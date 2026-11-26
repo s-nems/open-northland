@@ -169,7 +169,7 @@ zapisać mapy.” with the same lines and buttons.
 „Rozmiar: 120 x 120 pól (240 x 240 hexów)”, the size in cells and in the hexes „Pozycja” counts (opens resize); „Pozycja: 224, 264 (hexy)”
 with the hex line after it (see "View layers"); zoom buttons and the percentage.
 
-**Map view.** View bar „Widok”: „Siatka”, „Wysokości”, „Zasoby złóż”, „Chodzenie i budowa”, „Zajęte
+**Map view.** View bar „Widok”: „Siatka”, „Wysokości”, „Barwy”, „Zasoby złóż”, „Chodzenie i budowa”, „Zajęte
 hexy”, „Właściciele”, „Okolice startów”, „Rodzaje podłoża” (V); "View layers" below says what each draws. Minimap in the bottom right corner with three sizes (180, 240, up to 420 px) and a hide
 button; it starts at 240, at 180 in a map view narrower than 400 px, where the view bar drops its title. One hint card per side stage, top left: it leaves when the author does what it says or presses
 „Rozumiem”, and comes back only through help. The view pans a margin past the map's edge, measured
@@ -198,6 +198,7 @@ are editor design values in `layers/`.
 | „Zajęte hexy” | the outline of every hex an object takes, see below | „ciągła linia: obiekt blokuje przejście (drzewo, skała, złoże, budynek)”, „przerywana linia: tylko zajmuje hex (jednostka, drogowskaz albo miejsce przy budynku lub drzewie)” | not drawn under 12 px, as the grid |
 | „Właściciele” | a pennant in the owner's colour, with the owner's script number, over everything that has an owner, see below | „chorągiewka: właściciel, w środku numer gracza”, „bez chorągiewki: dzikie albo niczyje” | the pennant stays at every zoom; under 50 % it is a small flag without its number |
 | „Okolice startów” | a dashed ring in the player colour around each start, with the player number | „przerywana linia: okolica startu, w środku numer gracza” | always |
+| „Barwy” | a diamond on the vertex of every tinted cell in its tint over a light grey, in a dark rim | „romb w kolorze barwy: pole jest zabarwione” | not drawn under 12 px, as the grid |
 | „Rodzaje podłoża” (V) | the ground kinds flat, without shading or tint, and a dot on every hand-picked cell | „kropka: pole poprawione ręcznie”; until hand-picked cells exist, „Podłoże płaskimi kolorami, bez cieni i barw.” | always |
 
 „Chodzenie i budowa” gives every hex one of four states. The three land states differ in lightness

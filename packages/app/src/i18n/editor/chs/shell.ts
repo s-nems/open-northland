@@ -134,6 +134,11 @@ export const shell = {
       name: '地面种类',
       tip: '平面视图：只显示地面种类，不带阴影和色调',
     },
+    tints: {
+      name: '色调',
+      tip: '用游戏颜色表中的颜色着色的格子。标记从 {zoom} 缩放起可见',
+      later: '标记将从 {zoom} 缩放起出现（当前 {now}）。',
+    },
   },
   legendTitle: '图例',
   legendShow: '显示图例',
@@ -151,6 +156,7 @@ export const shell = {
     holds: '虚线：只占用该格（单位、路标，或建筑或树旁的空地）',
     owner: '小旗：所有者，旗内是玩家编号',
     nobody: '没有小旗：野生或无主',
+    tinted: '色调颜色的菱形：该格已着色',
   },
   hexStates: {
     build: '可通行可建造',
@@ -165,6 +171,8 @@ export const shell = {
     road: '道路，{ground}',
     level: '{building}，等级{level}',
     landscape: '地景物体',
+    tint: '色调 {entry}',
+    joint: '，',
   },
   minimapHide: '隐藏小地图',
   helpMouse: '鼠标',

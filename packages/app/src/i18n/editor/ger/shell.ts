@@ -141,6 +141,11 @@ export const shell = {
       name: 'Untergrundarten',
       tip: 'Eine flache Ansicht: nur die Arten des Untergrunds, ohne Schatten und Tönung',
     },
+    tints: {
+      name: 'Tönungen',
+      tip: 'Felder, die mit einer Farbe aus der Farbtabelle des Spiels getönt sind. Die Zeichen sind ab {zoom} Zoom zu sehen',
+      later: 'Die Zeichen erscheinen ab {zoom} Zoom (jetzt {now}).',
+    },
   },
   legendTitle: 'Legende',
   legendShow: 'Legende zeigen',
@@ -159,6 +164,7 @@ export const shell = {
       'gestrichelte Linie: belegt das Hexfeld nur (Einheit, Wegweiser oder der Platz neben einem Gebäude oder Baum)',
     owner: 'Wimpel: der Besitzer, darin die Nummer des Spielers',
     nobody: 'ohne Wimpel: wild oder herrenlos',
+    tinted: 'Rhombus in der Farbe der Tönung: Das Feld ist getönt',
   },
   hexStates: {
     build: 'Gehen und Bauen',
@@ -173,6 +179,8 @@ export const shell = {
     road: 'Straße, {ground}',
     level: '{building}, Stufe {level}',
     landscape: 'Landschaftsobjekt',
+    tint: 'Tönung {entry}',
+    joint: ', ',
   },
   minimapHide: 'Minikarte ausblenden',
   helpMouse: 'Maus',

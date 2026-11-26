@@ -10,15 +10,10 @@ import {
 } from '../../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../i18n/index.js';
+import { tintedSample, tintMultipliers } from '../../layers/tints.js';
 import { type GridPlace, gridWalk, keyboardFocusWithin } from '../../shell/keys.js';
 import { RECENT_GROUNDS } from './palette.js';
 
-/** A channel of the colour table multiplies the lit ground by its value over this, so 128 is neutral. */
-const NEUTRAL_CHANNEL = 128;
-const CHANNEL_MAX = 255;
-const RED_SHIFT = 16;
-const GREEN_SHIFT = 8;
-const CHANNEL_SHIFTS = [RED_SHIFT, GREEN_SHIFT, 0] as const;
 /** The swatches a row of the palette holds. An editor design value. */
 const TINT_COLUMNS = 10;
 /** How far a tint's mean multiplier strays from neutral before it counts as darker or brighter, and how
@@ -60,9 +55,7 @@ export interface TintEffect {
 }
 
 export function tintEffect(colour: number): TintEffect {
-  const [r, g, b] = CHANNEL_SHIFTS.map(
-    (shift) => ((colour >>> shift) & CHANNEL_MAX) / NEUTRAL_CHANNEL - 1,
-  ) as [number, number, number];
+  const [r, g, b] = tintMultipliers(colour).map((multiplier) => multiplier - 1) as [number, number, number];
   const mean = (r + g + b) / 3;
   const most = Math.max(r, g, b);
   const least = Math.min(r, g, b);
@@ -126,18 +119,6 @@ export function swatchEntryOf(palette: readonly number[], entry: number): number
   const colour = palette[entry];
   if (colour === undefined || colour === palette[NO_TINT]) return NO_TINT;
   return palette.indexOf(colour);
-}
-
-/** `sample`, a `0xRRGGBB` ground colour, multiplied by the table's `colour` as the game multiplies the
- *  lit ground by it. */
-function tintedSample(sample: number, colour: number): number {
-  let tinted = 0;
-  for (const shift of CHANNEL_SHIFTS) {
-    const channel =
-      (((sample >>> shift) & CHANNEL_MAX) * ((colour >>> shift) & CHANNEL_MAX)) / NEUTRAL_CHANNEL;
-    tinted |= Math.min(CHANNEL_MAX, Math.round(channel)) << shift;
-  }
-  return tinted;
 }
 
 /** `recent` with `entry` put first, the oldest dropped past the row's length. */

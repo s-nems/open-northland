@@ -2,7 +2,16 @@ import type { EditorMessages } from '../../../i18n/editor/index.js';
 
 /** The view bar's layers (UI.md "View layers"), in the bar's order, apart from their drawing so the
  *  bar's DOM needs no Pixi. */
-export const VIEW_LAYERS = ['grid', 'heights', 'amounts', 'walk', 'occupied', 'owners', 'flat'] as const;
+export const VIEW_LAYERS = [
+  'grid',
+  'heights',
+  'tints',
+  'amounts',
+  'walk',
+  'occupied',
+  'owners',
+  'flat',
+] as const;
 export type ViewLayerId = (typeof VIEW_LAYERS)[number];
 
 /** The layers that read single hexes: while one is on, the hex under the cursor is outlined. */
@@ -19,6 +28,8 @@ export const HEX_MARKS_FROM_ZOOM = GRID_FROM_ZOOM;
 /** „Zasoby złóż” writes its numbers from this zoom, where a crowded deposit field still reads. An editor
  *  design value. */
 export const AMOUNTS_FROM_ZOOM = 0.5;
+/** „Barwy” marks a cell from the grid's zoom, a hex 12 px wide. An editor design value. */
+export const TINT_MARKS_FROM_ZOOM = GRID_FROM_ZOOM;
 /** „Właściciele” writes the owner's number in a pennant from this zoom. An editor design value. */
 export const OWNER_NUMBERS_FROM_ZOOM = 0.5;
 
@@ -30,6 +41,7 @@ export const LEGEND_ROWS: Readonly<Record<ViewLayerId, readonly LegendSign[]>> =
   grid: ['grid'],
   heights: ['heights'],
   amounts: ['amounts'],
+  tints: ['tinted'],
   walk: ['build', 'walk', 'blocked', 'water'],
   occupied: ['blocks', 'holds'],
   owners: ['owner', 'nobody'],

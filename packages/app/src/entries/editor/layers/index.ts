@@ -16,6 +16,7 @@ import {
   HEX_LAYERS,
   HEX_MARKS_FROM_ZOOM,
   OWNER_NUMBERS_FROM_ZOOM,
+  TINT_MARKS_FROM_ZOOM,
   type ViewLayerId,
 } from './catalogue.js';
 import { type CellGrid, type CellRange, cellsOfNodes } from './cells.js';
@@ -26,6 +27,7 @@ import { createHoverOutline } from './hover.js';
 import { createOccupiedLayer } from './occupied.js';
 import { createOwnersLayer } from './owners.js';
 import { grownRange, type NodeGrid, type NodeRange, rangeCovers, visibleNodes } from './range.js';
+import { createTintsLayer } from './tints.js';
 import { createWalkLayer } from './walk.js';
 
 /** A drawn layer reaches this share of the view past each side, so a pan redraws it only now and then. */
@@ -34,6 +36,7 @@ const DRAWN_MARGIN = 0.25;
  *  world. */
 const GROUND_PARTS: readonly LayerPart[] = ['flat', 'wash', 'numbers', 'grid', 'amounts'];
 const WORLD_PARTS: readonly LayerPart[] = ['walk', 'marks', 'occupied', 'owners'];
+const TINT_PARTS: readonly LayerPart[] = ['tints'];
 
 /** The flat layer lies under the other layers of the ground. */
 const FLAT_CHILD_INDEX = 0;
@@ -42,10 +45,21 @@ const FLAT_CHILD_INDEX = 0;
 const UNREAD_GROUND = 0x808080;
 
 /** What a layer draws, each kept over its own part of the map. */
-type LayerPart = 'flat' | 'wash' | 'numbers' | 'grid' | 'amounts' | 'walk' | 'marks' | 'occupied' | 'owners';
+type LayerPart =
+  | 'flat'
+  | 'wash'
+  | 'numbers'
+  | 'grid'
+  | 'tints'
+  | 'amounts'
+  | 'walk'
+  | 'marks'
+  | 'occupied'
+  | 'owners';
 const PARTS_OF: Readonly<Record<ViewLayerId, readonly LayerPart[]>> = {
   grid: ['grid'],
   heights: ['wash', 'numbers'],
+  tints: ['tints'],
   amounts: ['amounts'],
   walk: ['walk', 'marks'],
   occupied: ['occupied'],
@@ -101,6 +115,8 @@ export interface ViewLayersDeps {
   readonly ownerColour: (player: number) => number;
   /** The deposits' and shoals' amounts, which „Zasoby złóż” writes beside them. */
   readonly amounts: AmountSource;
+  /** The map's tints, the lane the model edits, and the game's colour table, null until it is read. */
+  readonly tints: { readonly lane: Uint8Array; readonly table: () => readonly number[] | null };
 }
 
 /**
@@ -117,9 +133,9 @@ export interface ViewLayers {
   frame(view: Viewport, scale: number): void;
   /** The hex under the cursor, outlined while a hex layer is on; null over no hex. */
   hover(hex: Tile | null): void;
-  /** The ground or the world changed: the layers that draw it are drawn again where the view shows
-   *  them. The ground's layers take their flat colours anew. */
-  changed(what: 'ground' | 'world'): void;
+  /** The ground, the world or the tints changed: the layers that draw it are drawn again where the
+   *  view shows them. The ground's layers take their flat colours anew. */
+  changed(what: 'ground' | 'world' | 'tints'): void;
   /** The map's objects changed inside `box`: what the layers draw of them there is drawn again. */
   objectsChanged(box: NodeRange): void;
   dispose(): void;
@@ -134,6 +150,7 @@ export function createViewLayers({
   world,
   ownerColour,
   amounts,
+  tints,
 }: ViewLayersDeps): ViewLayers {
   const nodes: NodeGrid = nodeBounds(terrain);
   const cells: CellGrid = {
@@ -157,8 +174,10 @@ export function createViewLayers({
   // pennant marks a thing, and the cursor's hex shows under a tree or a roof.
   const owners = createOwnersLayer(world, elevation, ownerColour);
   const amountNumbers = createAmountsLayer(amounts, elevation);
+  const tinted = createTintsLayer(cells, tints.lane, tints.table);
   const overSprites = new Container();
   overSprites.addChild(
+    tinted.container,
     walk.wash,
     walk.marks,
     occupied.container,
@@ -203,6 +222,9 @@ export function createViewLayers({
     if (thick !== thickGrid) drawn.delete('grid');
     thickGrid = thick;
     if (outlined) keep('grid', visible, (range) => drawGrid(grid, range, cells, thick));
+    const tintMarked = on.has('tints') && scale >= TINT_MARKS_FROM_ZOOM;
+    tinted.container.visible = tintMarked;
+    if (tintMarked) keep('tints', visible, (range) => tinted.draw(cellsOf(range)));
     const amounted = on.has('amounts') && scale >= AMOUNTS_FROM_ZOOM;
     amountNumbers.container.visible = amounted;
     if (amounted) keep('amounts', visible, (range) => amountNumbers.draw(range));
@@ -258,7 +280,8 @@ export function createViewLayers({
         flat = createFlatLayer(cells, colours);
         root.addChildAt(flat.container, FLAT_CHILD_INDEX);
       }
-      for (const part of what === 'ground' ? GROUND_PARTS : WORLD_PARTS) drawn.delete(part);
+      const parts = what === 'ground' ? GROUND_PARTS : what === 'world' ? WORLD_PARTS : TINT_PARTS;
+      for (const part of parts) drawn.delete(part);
       if (last !== null) redraw(last.view, last.scale);
     },
     // Hidden or not, the numbers drawn so far follow, so zooming in shows no old number.
@@ -270,6 +293,7 @@ export function createViewLayers({
       occupied.dispose();
       owners.dispose();
       amountNumbers.dispose();
+      tinted.dispose();
       hovered.dispose();
       overSprites.destroy();
       grid.destroy();

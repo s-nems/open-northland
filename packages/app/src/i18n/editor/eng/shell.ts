@@ -137,6 +137,11 @@ export const shell = {
       name: 'Ground kinds',
       tip: 'A flat view: the kinds of ground alone, without shading or tint',
     },
+    tints: {
+      name: 'Tints',
+      tip: "The fields tinted with a colour of the game's table. The marks show from {zoom} zoom",
+      later: 'The marks show from {zoom} zoom (now {now}).',
+    },
   },
   legendTitle: 'Legend',
   legendShow: 'Show the legend',
@@ -154,6 +159,7 @@ export const shell = {
     holds: 'dashed line: only takes the hex (a unit, a signpost, or the ground beside a building or a tree)',
     owner: "pennant: the owner, the player's number inside",
     nobody: "no pennant: wild or nobody's",
+    tinted: "diamond in the tint's colour: the field is tinted",
   },
   hexStates: {
     build: 'walking and building',
@@ -168,6 +174,8 @@ export const shell = {
     road: 'Road, {ground}',
     level: '{building}, level {level}',
     landscape: 'Landscape object',
+    tint: 'tint {entry}',
+    joint: ', ',
   },
   minimapHide: 'Hide the minimap',
   helpMouse: 'Mouse',

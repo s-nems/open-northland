@@ -30,6 +30,7 @@ import type { ContentChoices, MapChoice } from '../stages/rules/addons/choices.j
 import type { ContentNames } from '../stages/rules/content-names.js';
 import { createRulesStage } from '../stages/rules/stage.js';
 import { createBrushOutline } from '../stages/terrain/outline.js';
+import { vertexOfNode } from '../stages/terrain/path.js';
 import { createRoadMarks, laysRoad } from '../stages/terrain/road-marks.js';
 import { createTerrainStage } from '../stages/terrain/stage.js';
 import { createWeatherOutline } from '../stages/terrain/weather-outline.js';
@@ -178,6 +179,12 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     width: deps.terrain.width,
     height: deps.terrain.height,
     liftAt: (col: number, row: number) => deps.elevation.liftAt(col, row),
+  };
+  /** The tint of the cell whose vertex lies nearest a node. */
+  const tintAt = (node: Tile): number => {
+    const { terrain } = deps.model.main;
+    const at = vertexOfNode(node.col, node.row, terrain.width, terrain.height);
+    return terrain.lanes.tints[at.row * terrain.width + at.column] ?? 0;
   };
   // The rules' places and group members, over every sprite, shown on the Reguły stage alone.
   const marks = createMarksLayer(cells, deps.elevation);
@@ -498,6 +505,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
       flatOf = { patterns, colours, flat: flatColoursOf(deps.terrain, deps.patternColours) };
     return flatOf.flat;
   };
+  let tintTable: readonly number[] | null = null;
   const layers = createViewLayers({
     renderer: deps.renderer,
     terrain: deps.terrain,
@@ -507,6 +515,15 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     world: () => deps.world().snapshot,
     ownerColour: deps.ownerColour,
     amounts: (range, visit) => objects.amounts(range, visit),
+    tints: { lane: deps.model.main.terrain.lanes.tints, table: () => tintTable },
+  });
+  // „Barwy” follows the tints as a stroke paints them, once the game's table is read.
+  void deps.tintTable.then((table) => {
+    tintTable = table;
+    layers.changed('tints');
+  });
+  const stopTints = deps.model.listen((change) => {
+    if (change.subMap === null && change.kind === 'cells' && change.lane === 'tints') layers.changed('tints');
   });
   deps.renderer.addViewMarks(ghost.container);
   const viewBar = createViewBar(shell, layers.heights, frame.view, (layer, on) => layers.set(layer, on));
@@ -675,7 +692,9 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
       armed.hover(mapShown ? (offMap ? beyond : node) : null, mapShown && offMap);
       const { hexes, hexNames } = deps.world();
       const hex = node === null ? null : hexAt(hexes, node.col, node.row);
-      status.showHexLine(node === null || hex === null ? null : hexLineText(hex, node, hexNames, shell));
+      status.showHexLine(
+        node === null || hex === null ? null : hexLineText(hex, node, hexNames, shell, tintAt(node)),
+      );
     },
     groundDrawn() {
       layers.changed('ground');
@@ -728,6 +747,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
       brushOutline.dispose();
       weatherOutline.dispose();
       roadMarks.dispose();
+      stopTints();
       rules.dispose();
       texts.dispose();
       objects.dispose();

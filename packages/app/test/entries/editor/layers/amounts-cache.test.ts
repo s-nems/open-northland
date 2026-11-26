@@ -24,6 +24,7 @@ function layers() {
     world: () => ({ tick: 0, entities: [], events: [] }) as never,
     ownerColour: () => 0,
     amounts: (range) => asked.push(range),
+    tints: { lane: new Uint8Array(CELLS * CELLS), table: () => null },
   });
   return { view, asked };
 }

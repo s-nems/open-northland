@@ -1,3 +1,4 @@
+import { NO_TINT } from '@open-northland/editor/terrain';
 import type { EditorMessages } from '../../../i18n/editor/index.js';
 import { formatMessage } from '../../../i18n/index.js';
 import type { Tile } from '../../../view/picking.js';
@@ -12,16 +13,24 @@ export interface HexLine {
 }
 
 /**
- * The hex line after „Pozycja” (UI.md "View layers"): what stands on the hex, or else its ground, then
- * what the hex allows in the legend's words, each after the separator. A thing with an owner names it;
- * a hex a thing keeps free lies beside it.
+ * The hex line after „Pozycja” (UI.md "View layers"): what stands on the hex, or else its ground, and
+ * the tint of its cell where it has one, then what the hex allows in the legend's words, each after the
+ * separator. A thing with an owner names it; a hex a thing keeps free lies beside it.
  */
-export function hexLineText(hex: Hex, at: Tile, names: HexNames, words: EditorMessages['shell']): HexLine {
+export function hexLineText(
+  hex: Hex,
+  at: Tile,
+  names: HexNames,
+  words: EditorMessages['shell'],
+  tint: number,
+): HexLine {
   const { separator } = words.hexLine;
   const thing = hex.taker === null ? null : names.thing(hex.taker);
-  const what = thing === null ? groundText(hex, at, names, words) : thingText(hex, thing, names, words);
+  const named = thing === null ? groundText(hex, at, names, words) : thingText(hex, thing, names, words);
+  const tinted = tint === NO_TINT ? null : formatMessage(words.hexLine.tint, { entry: tint });
+  const what = [named, tinted].filter((part) => part !== null).join(words.hexLine.joint);
   return {
-    what: what === null ? '' : `${separator}${what}`,
+    what: what === '' ? '' : `${separator}${what}`,
     state: `${separator}${words.hexStates[hex.state]}`,
   };
 }

@@ -29,8 +29,8 @@ function hex(state: Hex['state'], take: Hex['take'], id: number | null, road = f
 describe('the hex line', () => {
   it('says what stands on the hex with its owner, else its ground, then what it allows', async () => {
     const words = (await loadEditorMessages('pol')).shell;
-    const line = (of: Hex, at = AT) => {
-      const { what, state } = hexLineText(of, at, NAMES, words);
+    const line = (of: Hex, at = AT, tint = 0) => {
+      const { what, state } = hexLineText(of, at, NAMES, words, tint);
       return `${what}${state}`;
     };
     expect(line(hex('build', null, null))).toBe(' · Łąka · chodzenie i budowa');
@@ -40,5 +40,6 @@ describe('the hex line', () => {
     expect(line(hex('build', 'holds', SWORDSMAN))).toBe(' · Miecznik, gracz 1 (żółty) · chodzenie i budowa');
     expect(line(hex('build', null, null, true))).toBe(' · Droga, Łąka · chodzenie i budowa');
     expect(line(hex('water', null, null), { col: 3, row: 0 })).toBe(' · Głęboka woda · woda, tylko statki');
+    expect(line(hex('build', null, null), AT, 37)).toBe(' · Łąka, barwa 37 · chodzenie i budowa');
   });
 });

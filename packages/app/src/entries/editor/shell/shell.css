@@ -862,3 +862,8 @@
 .on-hud .editor-hexline__state--stale {
   opacity: 0.55;
 }
+.on-hud .editor-legend__row[data-sign="tinted"] .editor-legend__sign {
+  border: 1px solid #14110c;
+  background: linear-gradient(135deg, #c8a060, #6f8fb0);
+  transform: rotate(45deg) scale(0.75);
+}

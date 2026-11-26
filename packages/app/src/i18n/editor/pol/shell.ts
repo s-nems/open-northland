@@ -138,6 +138,11 @@ export const shell = {
       name: 'Rodzaje podłoża',
       tip: 'Płaski widok: same rodzaje podłoża, bez cieni i barw',
     },
+    tints: {
+      name: 'Barwy',
+      tip: 'Pola zabarwione kolorem z tabeli barw gry. Znaki widać od powiększenia {zoom}',
+      later: 'Znaki pojawią się od powiększenia {zoom} (teraz {now}).',
+    },
   },
   legendTitle: 'Legenda',
   legendShow: 'Pokaż legendę',
@@ -156,6 +161,7 @@ export const shell = {
       'przerywana linia: tylko zajmuje hex (jednostka, drogowskaz albo miejsce przy budynku lub drzewie)',
     owner: 'chorągiewka: właściciel, w środku numer gracza',
     nobody: 'bez chorągiewki: dzikie albo niczyje',
+    tinted: 'romb w kolorze barwy: pole jest zabarwione',
   },
   hexStates: {
     build: 'chodzenie i budowa',
@@ -170,6 +176,8 @@ export const shell = {
     road: 'Droga, {ground}',
     level: '{building}, poziom {level}',
     landscape: 'Obiekt krajobrazu',
+    tint: 'barwa {entry}',
+    joint: ', ',
   },
   minimapHide: 'Schowaj minimapę',
   helpMouse: 'Mysz',

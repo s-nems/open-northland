@@ -139,6 +139,11 @@ export const shell = {
       name: 'Tipi di suolo',
       tip: 'Una vista piatta: solo i tipi di suolo, senza ombre né tinte',
     },
+    tints: {
+      name: 'Tinte',
+      tip: 'Le caselle tinte con un colore della tabella del gioco. I segni si vedono dallo zoom {zoom}',
+      later: 'I segni compariranno dallo zoom {zoom} (ora {now}).',
+    },
   },
   legendTitle: 'Legenda',
   legendShow: 'Mostra la legenda',
@@ -157,6 +162,7 @@ export const shell = {
       "linea tratteggiata: occupa soltanto l'esagono (unità, cartello indicatore o spazio accanto a un edificio o a un albero)",
     owner: 'bandierina: il proprietario, dentro il numero del giocatore',
     nobody: 'senza bandierina: selvatico o di nessuno',
+    tinted: 'rombo nel colore della tinta: la casella è tinta',
   },
   hexStates: {
     build: 'passaggio e costruzione',
@@ -171,6 +177,8 @@ export const shell = {
     road: 'Strada, {ground}',
     level: '{building}, livello {level}',
     landscape: 'Oggetto del paesaggio',
+    tint: 'tinta {entry}',
+    joint: ', ',
   },
   minimapHide: 'Nascondi la minimappa',
   helpMouse: 'Mouse',
