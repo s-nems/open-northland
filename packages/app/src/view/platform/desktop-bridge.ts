@@ -29,11 +29,9 @@ export interface DesktopMapWrite {
  *  than rejections, whose message alone would reach the page. */
 export type DesktopMapCommit = 'committed' | 'full' | 'changed';
 
-/** The shell publishes installed files and metadata together and returns coherent file snapshots. */
-export interface DesktopMaps {
-  drop(file: File): Promise<DesktopMapPick>;
-  pick(kind: 'archive' | 'folder'): Promise<DesktopMapPick>;
-  cancelPick(): Promise<void>;
+/** The shell's map store: it publishes installed files and metadata together and returns coherent
+ *  file snapshots. */
+export interface DesktopMapStore {
   readSource(
     entryId: string,
   ): Promise<{ readonly record: unknown; readonly input: DesktopLocalMapInput } | null>;
@@ -49,6 +47,62 @@ export interface DesktopMaps {
   ): Promise<DesktopMapCommit>;
 }
 
+/** The shell's map store and its native pickers of a local map. */
+export interface DesktopMaps extends DesktopMapStore {
+  drop(file: File): Promise<DesktopMapPick>;
+  pick(kind: 'archive' | 'folder'): Promise<DesktopMapPick>;
+  cancelPick(): Promise<void>;
+}
+
 export function desktopMaps(): DesktopMaps | null {
   return typeof window === 'undefined' ? null : (window.desktop?.maps ?? null);
+}
+
+/** What the page posts to its own window with a port for the shell, whose preload spells it too. */
+const MAPS_PORT_MESSAGE = 'open-northland:maps-port';
+
+/**
+ * One end of a channel whose other end the shell serves its map store on, for a worker of this
+ * page: a worker sees no `window.desktop`. Null in a browser.
+ */
+export function desktopMapsPort(): MessagePort | null {
+  if (desktopMaps() === null) return null;
+  const { port1, port2 } = new MessageChannel();
+  window.postMessage(MAPS_PORT_MESSAGE, window.location.origin, [port2]);
+  return port1;
+}
+
+type MapStoreCall = keyof DesktopMapStore;
+
+/**
+ * The shell's map store over `port`, as the shell serves it there: each call is posted as
+ * `{ id, call, args }` and settles with the answer of the same `id`, a refused call rejecting with
+ * the shell's message.
+ */
+export function desktopMapStoreOver(port: MessagePort): DesktopMapStore {
+  let next = 0;
+  const pending = new Map<number, { resolve(value: unknown): void; reject(error: Error): void }>();
+  port.onmessage = (event: MessageEvent<{ id: number; value?: unknown; error?: string }>) => {
+    const { id, value, error } = event.data;
+    const asked = pending.get(id);
+    pending.delete(id);
+    if (error === undefined) asked?.resolve(value);
+    else asked?.reject(new Error(error));
+  };
+  const ask = <Call extends MapStoreCall>(
+    call: Call,
+    ...args: Parameters<DesktopMapStore[Call]>
+  ): ReturnType<DesktopMapStore[Call]> => {
+    const id = next++;
+    const answer = new Promise((resolve, reject) => pending.set(id, { resolve, reject }));
+    port.postMessage({ id, call, args });
+    return answer as ReturnType<DesktopMapStore[Call]>;
+  };
+  return {
+    readSource: (entryId) => ask('readSource', entryId),
+    readFile: (mapId, suffix) => ask('readFile', mapId, suffix),
+    list: () => ask('list'),
+    readMap: (mapId) => ask('readMap', mapId),
+    commit: (drop, put, sources) => ask('commit', drop, put, sources),
+  };
 }

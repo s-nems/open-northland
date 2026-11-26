@@ -1,5 +1,5 @@
 import { isMapFileSuffix, type MapFileSuffix } from '@open-northland/data/map-format';
-import type { DesktopMaps } from '../../view/platform/desktop-bridge.js';
+import type { DesktopMapStore } from '../../view/platform/desktop-bridge.js';
 import { completed, openDb } from '../../view/runtime/save-load/idb.js';
 import { localInputFromDesktop, localInputToDesktop } from '../local-import/desktop.js';
 import { storedLocalInput } from '../local-import/input.js';
@@ -199,7 +199,7 @@ export function browserInstalledMapStorage(): InstalledMapStorage {
 }
 
 /** The shell commits metadata and file generations together, outside browser quota. */
-export function desktopInstalledMapStorage(maps: DesktopMaps): InstalledMapStorage {
+export function desktopInstalledMapStorage(maps: DesktopMapStore): InstalledMapStorage {
   return {
     records: () => maps.list(),
     async readMap(mapId) {

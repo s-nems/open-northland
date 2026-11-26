@@ -152,9 +152,14 @@ export class InstalledMapChangedError extends Error {
 /** The one error a full store reaches the page as, on every platform: the web budget, the browser's
  *  quota or a full disk under the desktop store. */
 export class MapStorageFullError extends Error {
-  constructor(options?: ErrorOptions) {
+  /** Set when the web budget refused the map: the bytes of the maps and sources it never evicts,
+   *  and the budget they count against. */
+  readonly kept: { readonly bytes: number; readonly budget: number } | undefined;
+
+  constructor(options?: ErrorOptions & { readonly kept?: MapStorageFullError['kept'] }) {
     super('No space left to store the map', options);
     this.name = 'MapStorageFullError';
+    this.kept = options?.kept;
   }
 }
 
@@ -194,7 +199,7 @@ export function retainedEntries(
       protectedBytes += group.size;
     }
   const available = Math.max(0, budget - protectedBytes);
-  if (incomingSize > available) throw new MapStorageFullError();
+  if (incomingSize > available) throw new MapStorageFullError({ kept: { bytes: protectedBytes, budget } });
   let bytes = protectedBytes + incomingSize;
   const evictable = [...older.values()]
     .filter((group) => !group.protected)

@@ -145,9 +145,10 @@ describe('an installed map store', () => {
       ]),
     ).rejects.toThrow(/require their source/);
     // A user's map is never evicted to make room for a download.
-    await expect(store.install('big', [install(record('big', 'big', 2, BUDGET))])).rejects.toThrow(
-      MapStorageFullError,
-    );
+    await expect(store.install('big', [install(record('big', 'big', 2, BUDGET))])).rejects.toMatchObject({
+      name: 'MapStorageFullError',
+      kept: { bytes: 1, budget: BUDGET },
+    });
     expect([...records.keys()]).toEqual(['mine']);
   });
 
