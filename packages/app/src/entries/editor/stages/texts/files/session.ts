@@ -91,8 +91,8 @@ export interface FileSessionDeps {
   readonly changed: () => void;
   /** A batch left refusals anchored at `anchor`. */
   readonly refused: (anchor: RefusalAnchor) => void;
-  /** A replacement landed: the keyboard goes to the row of the file now in place. */
-  readonly replaced: (id: AssetId) => void;
+  /** A file entered the list or took another's place: the keyboard goes to its row. */
+  readonly landed: (id: AssetId, how: 'added' | 'replaced') => void;
   /** File `id` left the place it held, or the map, for a file that took its place. */
   readonly left: (id: AssetId) => void;
 }
@@ -184,6 +184,7 @@ export function createFileSession(deps: FileSessionDeps): FileSession {
         const anchor: RefusalAnchor = place.kind === 'list' ? { kind: 'list' } : { kind: 'slot', place };
         let added = 0;
         let last = '';
+        let landed: AssetId | null = null;
         try {
           // Each file enters in the order it was picked, whichever converted first.
           for (const { file, entry, outcome } of jobs) {
@@ -197,6 +198,7 @@ export function createFileSession(deps: FileSessionDeps): FileSession {
             else {
               added++;
               last = landedText(entered.text, place, before, entered.asset);
+              landed = entered.asset?.id ?? landed;
               if (before !== null && assetAt(model, place) !== before) deps.left(before);
             }
             deps.changed();
@@ -211,6 +213,7 @@ export function createFileSession(deps: FileSessionDeps): FileSession {
         else if (added === 1) deps.toast(last);
         else if (only !== undefined) deps.toast(formatMessage(toasts.refused, { name: only.file.name }));
         if (refusals.length > 0) deps.refused(anchor);
+        else if (place.kind === 'list' && landed !== null) deps.landed(landed, 'added');
       })();
     },
     replace(id, file) {
@@ -221,6 +224,8 @@ export function createFileSession(deps: FileSessionDeps): FileSession {
       const entry = start(file, { kind: 'list' }, id);
       deps.changed();
       void (async () => {
+        let refusedAt: RefusalAnchor | null = null;
+        let landed: AssetId | null = null;
         try {
           const outcome = await deps.converter.convert(file);
           // The file may have gone while its replacement converted: the new one then enters as a file
@@ -233,22 +238,29 @@ export function createFileSession(deps: FileSessionDeps): FileSession {
           );
           settle(entry);
           if ('refusal' in entered) {
-            const anchor: RefusalAnchor = still ? { kind: 'row', asset: id } : { kind: 'list' };
-            refuse(entered.refusal, anchor);
+            refusedAt = still ? { kind: 'row', asset: id } : { kind: 'list' };
+            refuse(entered.refusal, refusedAt);
             deps.toast(formatMessage(deps.words().words.toasts.refused, { name: file.name }));
-            deps.refused(anchor);
-            return;
+          } else {
+            deps.toast(
+              still
+                ? formatMessage(deps.words().words.toasts.replaced, {
+                    old: oldName,
+                    // A file the map held already is known by the name it first came under.
+                    name: sources.get(entered.asset?.id ?? '')?.name ?? file.name,
+                  })
+                : entered.text,
+            );
+            if (still) deps.left(id);
+            landed = entered.asset?.id ?? null;
           }
-          const name = entered.asset === undefined ? file.name : nameOf(entered.asset);
-          deps.toast(
-            still ? formatMessage(deps.words().words.toasts.replaced, { old: oldName, name }) : entered.text,
-          );
-          if (still) deps.left(id);
-          if (entered.asset !== undefined) deps.replaced(entered.asset.id);
         } finally {
           settle(entry);
           deps.changed();
         }
+        // After the list is drawn, so the keyboard lands on what it shows now.
+        if (refusedAt !== null) deps.refused(refusedAt);
+        else if (landed !== null) deps.landed(landed, 'replaced');
       })();
     },
     dismiss(place) {

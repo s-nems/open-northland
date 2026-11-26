@@ -21,6 +21,7 @@ export const texts = {
     translation: 'translation',
     newLanguage: 'new language: {language}',
     removeLanguage: 'removing a language: {language}',
+    startTranslation: 'start of a page translation: {language}',
     dropText: 'removing an unused text',
     author: 'map author',
     music: 'map music',
@@ -117,16 +118,39 @@ export const texts = {
     convertedNote:
       'This page comes from a converted map and keeps its own layout. Correct its title and text here: the layout, pictures, map views and colours stay.',
     paragraphTitle: 'Title',
+    paragraphTitleNumbered: 'Title {number}',
     paragraph: 'Paragraph {number}',
-    marks: {
-      picture: 'The page shows a picture here.',
-      view: 'The page shows a view of the map here.',
-      voice: 'The voice recording starts here.',
+    paragraphEmpty: 'empty paragraph: the player sees nothing here',
+    paragraphRefusals: {
+      emptyLine:
+        'A paragraph cannot hold an empty line inside, since the page keeps it as one paragraph. The former text stays.',
     },
-    convertedAbsent:
-      '{language}: the page does not exist in this language, so the player sees it in another language of the map.',
-    usedBy: '{label} (rule {rule})',
-    usedByMore: '{label} (rule {rule} and others)',
+    marks: {
+      picture: 'Picture',
+      pictureOf: 'Picture {at} of {of}',
+      view: counted('Map view', '{count} map views side by side'),
+      voice: 'Voice recording: {name}',
+      voiceNone: 'A voice recording the map lacks in this language',
+      moveNode: 'The game view moves to node x {x}, y {y}',
+      moveGroup: {
+        human: 'The game view moves to the people of group {id}',
+        vehicle: 'The game view moves to the vehicles of group {id}',
+        house: 'The game view moves to the buildings of group {id}',
+      },
+      inFiles: 'Show in Files',
+    },
+    convertedAbsent: '{language}: the page does not exist in this language. The player sees it in {shown}.',
+    convertedAbsentAll: '{language}: the page exists in no language, so the player sees nothing.',
+    startTranslation: 'Start the translation from the layout: {language}',
+    find: 'Search the paragraphs of this page',
+    findTip: 'Shows the paragraphs that hold every typed word, in both shown languages',
+    found: counted('{matched} of {count} paragraph matches.', '{matched} of {count} paragraphs match.'),
+    search: 'Search pages',
+    searchTip: 'Searches the page name, the rules that show it and its text',
+    foundPages: counted('{matched} of {count} page matches.', '{matched} of {count} pages match.'),
+    usedBy: 'rule {rule}',
+    usedByMore: 'rule {rule} and others',
+    named: '{label} ({where})',
     replace: 'Replace with an editor page',
     replaceNote:
       'The page takes the usual editor layout: title, picture, text, recording. Before that happens you see what this page loses.',
@@ -182,8 +206,9 @@ export const texts = {
     preview: 'How it looks in the mission book',
     previewLanguage: 'Preview language',
     fallbackShown: 'No translation {missing}: the text stands {shown}, as the player will see it.',
-    previewJump: 'Preview',
-    previewJumpTip: 'Scroll to the preview in the mission book',
+    previewJump: 'Preview beside',
+    previewJumpTip:
+      'Show the book beside the fields in place of the page list; a second press brings the list back',
     previewNote: 'The game shows this page the same way.',
     convertedPreview: 'The preview is approximate: the editor draws no map views in the book.',
     emptyText: 'The page has no text yet.',
@@ -363,7 +388,8 @@ export const texts = {
   table: {
     search: 'Search texts and rule names',
     searchLabel: 'Search the texts',
-    searchTip: 'Searches the rule number and name, the kind of text and both texts',
+    searchTip:
+      'Searches the rule number and name, the kind of text and both texts. The text of briefing pages is not here: search it on the Briefings tab.',
     missingOnly: 'Missing only',
     missingTip: 'Only the texts without a translation into {language}',
     needsLanguage: 'Add a second language first',

@@ -1,8 +1,9 @@
-import { briefingVoiceKey, callbackVoice, type Language } from '@open-northland/data';
+import { briefingVoiceKey, callbackVoice, type Language, textReadingOrder } from '@open-northland/data';
 import {
   type AssetId,
   type BriefingDocument,
   convertedPictureAsset,
+  convertedPictureFile,
   editorPageClips,
   type Page,
   type PageSources,
@@ -14,6 +15,7 @@ import { type MapModel, type MapScopeModel, scopeOf } from '@open-northland/edit
 import { type ScriptIndex, scriptIndex } from '@open-northland/editor/rules';
 import {
   addPage,
+  type ConvertedPage,
   convertedReplacement,
   deletePage,
   hasMadeUpLabel,
@@ -25,6 +27,7 @@ import {
   setConvertedText,
   setPagePicture,
   setPageVoice,
+  startPageTranslation,
   type TextEdit,
   type TextWords,
 } from '@open-northland/editor/texts';
@@ -32,6 +35,7 @@ import { voiceRecordings } from '../../../../../content/map-source/briefing-voic
 import { type MissionPage, pageText } from '../../../../../game/map/mission-brief.js';
 import { localizedMapText } from '../../../../../game/map/strings.js';
 import { element, setHidden, write } from '../../../../../hud/dom/parts/dom.js';
+import { hasWords, searchWords } from '../../../../../hud/dom/parts/name-search.js';
 import type { EditorMessages } from '../../../../../i18n/editor/index.js';
 import { formatMessage, type PluralForms, pluralForm } from '../../../../../i18n/index.js';
 import type { EditorDialog } from '../../../shell/dialog.js';
@@ -46,7 +50,8 @@ import { placeKey } from '../rows.js';
 import type { StaleMarks } from '../stale.js';
 import { createPageBook, type PageBookView } from './book.js';
 import { type PageChange, pageChange, seenPages } from './changes.js';
-import { convertedView } from './converted.js';
+import { type ConvertedMark, convertedView } from './converted.js';
+import type { ConvertedFormView, MarkLine } from './converted-form.js';
 import { openPageDeleteDialog } from './delete-dialog.js';
 import { createPageEditor, type PageEditorView, type PageFilesView, type PagePart } from './editor.js';
 import { createPageList, type PageListRow } from './list.js';
@@ -89,6 +94,8 @@ export interface PagesTabDeps {
   readonly undo: () => void;
   /** The map's files the page's slots and its preview take. */
   readonly files: PageFiles;
+  /** Show the map's file `id` in „Pliki”, the keyboard on its row. */
+  readonly openFile: (id: AssetId) => void;
 }
 
 export interface PagesTab {
@@ -97,6 +104,8 @@ export interface PagesTab {
   show(): void;
   /** Open page `place`, the keyboard on the field of `part` in `language`. */
   reveal(place: PagePlace, part: PagePart, language: Language): void;
+  /** Open converted page `place`, the keyboard on the paragraph block `block` holds in `language`. */
+  revealParagraph(place: PagePlace, language: Language, block: number): void;
   /** Take the documents the map holds now as the ones a later change is told against. */
   remember(): void;
   /** What the documents' change since {@link remember} did to the pages; null when no page changed. */
@@ -105,8 +114,8 @@ export interface PagesTab {
   open(change: PageChange): void;
   /** Draw the open page's file slots alone, as the uploads and the player stand. */
   showFiles(): void;
-  /** How page `place` is named where the author reads it: its label, and after a label the
-   *  conversion made up the first rule that shows the page. */
+  /** How page `place` is named where the author reads it: its label, after a label the conversion
+   *  made up the first rule that shows the page, and a sub-map's page after the sub-map's title. */
   nameOf(place: PagePlace): string;
   /** An upload into `place` was refused: the keyboard goes to the refusal while its page is open. */
   refused(place: PageSlotPlace): void;
@@ -139,8 +148,11 @@ export function createPagesTab(deps: PagesTabDeps): PagesTab {
     return index;
   };
   const required = (): Language => model.meta.language;
-  const counted = (forms: PluralForms, count: number): string =>
-    formatMessage(pluralForm(count, forms, deps.localeTag), { count });
+  const counted = (
+    forms: PluralForms,
+    count: number,
+    params: Readonly<Record<string, number>> = {},
+  ): string => formatMessage(pluralForm(count, forms, deps.localeTag), { ...params, count });
 
   /** Per briefing read, the clips its editor pages speak and the recording each clip plays. */
   const voicing = new WeakMap<
@@ -162,6 +174,8 @@ export function createPagesTab(deps: PagesTabDeps): PagesTab {
   let previewLanguage: Language | null = null;
   let rows: readonly PageRow[] = [];
   let dialog: EditorDialog | null = null;
+  /** What the list's search reads, a view choice of the session. */
+  let query = '';
   /** The link the keyboard left for the rule it opened. */
   let left: HTMLElement | null = null;
   /** The documents a later undo or redo is told against. */
@@ -174,19 +188,53 @@ export function createPagesTab(deps: PagesTabDeps): PagesTab {
       show();
     },
     add,
+    search(next) {
+      query = next;
+      show();
+    },
   });
   const detail = element('div', 'editor-pages__detail');
   const page = element('article', 'editor-pages__page');
-  const editor = createPageEditor(words.texts, names, deps.files.context, {
+  const editor = createPageEditor(words.texts, names, deps.localeTag, deps.files.context, {
     rename,
     delete: remove,
-    preview: () => book.element.scrollIntoView({ block: 'start' }),
-    replace,
-    paragraph(language, block, value) {
-      const row = current();
-      const edit =
-        row === undefined ? null : setConvertedText(model, row.subMap, row.id, language, block, value);
-      if (edit !== null) deps.commit(edit);
+    preview() {
+      besidePreview = !besidePreview;
+      placePreview();
+      editor.focusPreview();
+    },
+    converted: {
+      replace,
+      paragraph(language, block, value) {
+        const row = current();
+        const edit =
+          row === undefined ? null : setConvertedText(model, row.subMap, row.id, language, block, value);
+        if (edit === null || typeof edit === 'string') return edit;
+        deps.commit(edit);
+        return null;
+      },
+      focused(language, block) {
+        // The book reads the language of the paragraph the keyboard is in, and shows its spread.
+        if (previewLanguage !== language && (language === required() || language === deps.beside())) {
+          previewLanguage = language;
+          const row = current();
+          if (row !== undefined) book.show(bookView(row));
+        }
+        if (previewLanguage === language) book.turnTo(block);
+      },
+      startTranslation(language, from) {
+        const row = current();
+        if (row === undefined) return;
+        const edit = startPageTranslation(model, row.subMap, row.id, language, from, names[language]);
+        if (edit === null) return;
+        deps.commit(edit);
+        const page = scopeOf(model, row.subMap).briefing.pages.find((each) => each.id === row.id);
+        const blocks = page !== undefined && 'converted' in page ? (page.converted[language] ?? []) : [];
+        const first = blocks.findIndex((block) => block.kind === 'text');
+        if (first < 0 || !editor.focusParagraph(language, first)) list.focusCurrent();
+      },
+      openFile: (id) => deps.openFile(id),
+      leave: leaveField,
     },
     text(part, language, value) {
       const row = current();
@@ -243,19 +291,28 @@ export function createPagesTab(deps: PagesTabDeps): PagesTab {
     { media: deps.files.media, pictureUrl },
   );
   page.append(editor.element, book.element);
-  // „Podgląd” shows while the preview is scrolled out of the column.
-  const inView =
-    typeof IntersectionObserver === 'undefined'
-      ? null
-      : new IntersectionObserver(([seen]) => editor.offerPreview(seen?.isIntersecting === false), {
-          root: detail,
-        });
-  inView?.observe(book.element);
+  const sized = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => placePreview());
+  sized?.observe(root);
   const empty = element('div', 'editor-pages__empty');
   detail.append(page, empty);
   root.append(list.element, detail);
 
   const current = (): PageRow | undefined => rows.find((row) => row.key === selected);
+  /** The preview stands beside the form in place of the page list, a view choice of the session. */
+  let besidePreview = false;
+  /** Says where the preview stands, and offers „Podgląd obok” while the window is too narrow for the
+   *  list, the form and the book side by side. */
+  function placePreview(): void {
+    root.dataset.preview = besidePreview ? 'beside' : 'under';
+    const under = book.element.offsetTop > editor.element.offsetTop;
+    editor.offerPreview(besidePreview || under, besidePreview);
+  }
+  /** Esc in a field that holds nothing typed: the keyboard goes to the page's row, or to „Podgląd
+   *  obok” while the list is away. */
+  function leaveField(): void {
+    if (besidePreview) editor.focusPreview();
+    else list.focusCurrent();
+  }
   /** Where the preview shows a page's picture file from: the session's bytes of a picture the map
    *  lists, else nowhere. */
   function pictureUrl(file: string): string | null {
@@ -357,20 +414,41 @@ export function createPagesTab(deps: PagesTabDeps): PagesTab {
     return use.skipped ? `${rule}${words.texts.map.metaJoiner}${words.texts.table.skipped}` : rule;
   }
 
-  /** The label of `page`, and after one the conversion made up the first of the rules `uses` that
-   *  show the page. */
-  function shownName(briefing: BriefingDocument, page: Page, uses: readonly PageUse[]): string {
+  /** What tells a page whose label the conversion made up from the others: the first of the rules
+   *  `uses` that show it; null for a page that needs none or that no rule shows. */
+  function shownWhere(briefing: BriefingDocument, page: Page, uses: readonly PageUse[]): string | null {
     const [first, ...others] = uses;
-    if (first === undefined || !hasMadeUpLabel(briefing, page)) return page.label;
-    const named = others.length === 0 ? own.usedBy : own.usedByMore;
-    return formatMessage(named, { label: page.label, rule: ruleText(first) });
+    if (first === undefined || !hasMadeUpLabel(briefing, page)) return null;
+    return formatMessage(others.length === 0 ? own.usedBy : own.usedByMore, { rule: ruleText(first) });
   }
 
   function nameOf({ subMap, id }: PagePlace): string {
     const scope = subMap === null ? model.main : model.subMaps.get(subMap);
     const held = scope?.briefing.pages.find((each) => each.id === id);
     if (scope === undefined || held === undefined) return '';
-    return shownName(scope.briefing, held, pageUses(indexOf(scope), id));
+    const where = shownWhere(scope.briefing, held, pageUses(indexOf(scope), id));
+    const name = where === null ? held.label : formatMessage(own.named, { label: held.label, where });
+    // A sub-map's page may bear the label of a page of the main map.
+    if (subMap === null) return name;
+    const title = placeText({ kind: 'subMap', subMap }, null, model, words.texts);
+    return formatMessage(words.texts.where.scoped, { subMap: title, where: name });
+  }
+
+  /** What a search finds page `row` by: its name, the rules that show it, and its words in the
+   *  required language and the second one. */
+  function searchText(row: PageRow): string {
+    const shown = [required(), deps.beside()].filter((language) => language !== null);
+    const { page } = row;
+    const words =
+      'converted' in page
+        ? shown.flatMap((language) =>
+            (page.converted[language] ?? []).flatMap((block) => (block.kind === 'text' ? [block.text] : [])),
+          )
+        : Object.values(pageTexts(page)).flatMap((text) => {
+            const held = texts.entryOf({ kind: 'record', subMap: row.subMap, text })?.words ?? {};
+            return shown.flatMap((language) => held[language] ?? []);
+          });
+    return [page.label, ...row.uses.map(ruleText), ...words].join('\n');
   }
 
   function pairView(subMap: SubMapId | null, text: TextId | undefined, lines: boolean): PairView | null {
@@ -394,11 +472,56 @@ export function createPagesTab(deps: PagesTabDeps): PagesTab {
     const { title, body } = pageTexts(row.page);
     return {
       label: row.page.label,
-      converted: 'converted' in row.page ? convertedView(row.page, required(), deps.beside()) : null,
+      converted: 'converted' in row.page ? convertedForm(row, row.page) : null,
       title: pairView(row.subMap, title, false),
       body: pairView(row.subMap, body, true),
       files: filesView(row),
       uses: row.uses.map((use) => ({ rule: use.rule, text: useText(use), leads: row.subMap === null })),
+    };
+  }
+
+  function markLine(page: ConvertedPage, mark: ConvertedMark): MarkLine {
+    const { marks } = own;
+    switch (mark.kind) {
+      case 'picture':
+        return {
+          text: mark.of > 1 ? formatMessage(marks.pictureOf, { at: mark.at, of: mark.of }) : marks.picture,
+          thumb: pictureUrl(convertedPictureFile(mark.asset)),
+          file: model.meta.assets.some((asset) => asset.id === mark.asset) ? mark.asset : null,
+        };
+      case 'view':
+        return { text: counted(marks.view, mark.count), thumb: null, file: null };
+      case 'voice': {
+        const asset = page.voices?.[mark.language]?.[String(mark.clip)];
+        const name = asset === undefined ? null : deps.files.name(asset);
+        return name === null || asset === undefined
+          ? { text: marks.voiceNone, thumb: null, file: null }
+          : { text: formatMessage(marks.voice, { name }), thumb: null, file: asset };
+      }
+      case 'move': {
+        const { target } = mark;
+        const text =
+          target.kind === 'node'
+            ? formatMessage(marks.moveNode, { x: target.hx, y: target.hy })
+            : formatMessage(marks.moveGroup[target.group], { id: target.id });
+        return { text, thumb: null, file: null };
+      }
+    }
+  }
+
+  /** The form of converted page `page`: its rows, and each shown language it lacks with the language
+   *  a reader of it gets instead. */
+  function convertedForm(row: PageRow, page: ConvertedPage): ConvertedFormView {
+    const view = convertedView(page, required(), deps.beside());
+    return {
+      key: row.key,
+      rows: view.rows.map((each) =>
+        each.kind === 'mark' ? { kind: 'mark', line: markLine(page, each.mark) } : each,
+      ),
+      absent: view.absent.map((language) => ({
+        language,
+        from: textReadingOrder(language).find((each) => (page.converted[each]?.length ?? 0) > 0) ?? null,
+      })),
     };
   }
 
@@ -467,7 +590,9 @@ export function createPagesTab(deps: PagesTabDeps): PagesTab {
         : voicedSomewhere
           ? [formatMessage(own.voiceSilent, { inLanguage })]
           : [];
-    const notes = [row.made ? own.previewNote : own.convertedPreview, ...voiceLine];
+    // The book draws no view of the map, so a page that shows one reads otherwise than here.
+    const viewed = blocks.some((block) => block.kind === 'icons');
+    const notes = [...(row.made ? [own.previewNote] : viewed ? [own.convertedPreview] : []), ...voiceLine];
     return {
       key: row.key,
       mission: localizedMapText(model.meta.title, shown) ?? '',
@@ -483,11 +608,12 @@ export function createPagesTab(deps: PagesTabDeps): PagesTab {
     };
   }
 
-  function listRows(): PageListRow[] {
+  function listRows(listed: readonly PageRow[]): PageListRow[] {
     const beside = deps.beside();
-    return rows.map((row, at) => ({
+    return listed.map((row, at) => ({
       key: row.key,
-      label: shownName(scopeOf(model, row.subMap).briefing, row.page, row.uses),
+      label: row.page.label,
+      where: shownWhere(scopeOf(model, row.subMap).briefing, row.page, row.uses),
       state: !row.made
         ? own.converted
         : row.missing && beside !== null
@@ -495,7 +621,7 @@ export function createPagesTab(deps: PagesTabDeps): PagesTab {
           : own.made,
       rules: row.uses.length === 0 ? own.noRules : counted(own.rules, row.uses.length),
       heading:
-        row.subMap !== null && rows[at - 1]?.subMap !== row.subMap
+        row.subMap !== null && listed[at - 1]?.subMap !== row.subMap
           ? placeText({ kind: 'subMap', subMap: row.subMap }, null, model, words.texts)
           : null,
     }));
@@ -516,7 +642,11 @@ export function createPagesTab(deps: PagesTabDeps): PagesTab {
   function show(): void {
     rows = pageRows(model, texts, indexOf, required(), deps.beside());
     if (current() === undefined) selected = rows[0]?.key ?? null;
-    list.show(listRows(), selected);
+    const wanted = searchWords(query);
+    const listed = wanted.length === 0 ? rows : rows.filter((row) => hasWords(searchText(row), wanted));
+    const found = wanted.length === 0 ? '' : counted(own.foundPages, rows.length, { matched: listed.length });
+    list.show(listRows(listed), selected, found);
+    placePreview();
     const row = current();
     setHidden(page, row === undefined);
     setHidden(empty, row !== undefined);
@@ -537,6 +667,11 @@ export function createPagesTab(deps: PagesTabDeps): PagesTab {
       // A converted page holds no title or text of the editor's layout: its row takes the keyboard.
       if (current()?.made === true) editor.focusText(part, language);
       else list.focusCurrent();
+    },
+    revealParagraph(place, language, block) {
+      selected = pageKey(place);
+      show();
+      if (!editor.focusParagraph(language, block)) list.focusCurrent();
     },
     remember() {
       seen = seenPages(model);
@@ -576,7 +711,7 @@ export function createPagesTab(deps: PagesTabDeps): PagesTab {
     },
     dispose() {
       dialog?.close();
-      inView?.disconnect();
+      sized?.disconnect();
       book.dispose();
     },
   };

@@ -35,6 +35,8 @@ export const UPLOAD_ACCEPT = {
 export interface FileRow {
   readonly asset: Asset;
   readonly name: string;
+  /** The name it was uploaded under this session, where the row is named otherwise. */
+  readonly uploaded: string | null;
   /** What it was before it entered the map, for a file uploaded this session. */
   readonly source: string | null;
   readonly uses: readonly AssetUse[];
@@ -73,6 +75,9 @@ export interface FilesTabEvents {
   remove(row: FileRow): void;
   removeUnused(): void;
   open(use: AssetUse): void;
+  /** The URL of picture `id` for its row's thumbnail, asked once the row is in view; null without
+   *  its bytes. */
+  thumb(id: AssetId): string | null;
 }
 
 export interface FilesTab {
@@ -80,6 +85,8 @@ export interface FilesTab {
   show(view: FilesTabView): void;
   /** Puts the keyboard on „Zastąp” of the row of file `id`. */
   focusReplace(id: AssetId): void;
+  /** Brings the row of file `id` into view and puts the keyboard on it. */
+  focusRow(id: AssetId): void;
   /** Puts the keyboard on the row now at `index`, the last row past the end, or on „Dodaj plik” when
    *  no row is left: on the row and on none of its buttons, so a key held down acts on no other file. */
   focusRowAt(index: number): void;
@@ -94,8 +101,8 @@ export interface FilesTab {
  * format's caps, the drop area with „Dodaj plik”, what it takes and how many files convert, the last
  * batch's refusals, and the table of the map's files with where each is used and what can be done
  * with it. A recording that converts is a row without actions, and so is a file a replacement for
- * converts; a file nothing uses carries the tag „nieużywany”. A row takes the keyboard itself after
- * the file before it went.
+ * converts; a file nothing uses carries the tag „nieużywany”. A picture's row shows it small once the
+ * row comes into view. A row takes the keyboard itself after the file before it went.
  */
 export function createFilesTab(context: () => FileWordsContext, events: FilesTabEvents): FilesTab {
   const root = element('div', 'editor-texts__scrollbox editor-files');
@@ -206,13 +213,35 @@ export function createFilesTab(context: () => FileWordsContext, events: FilesTab
     );
   };
 
-  function nameCell(glyph: string, name: string): HTMLTableCellElement {
+  /** Sets a picture's thumbnail once its row comes into view, so a long list asks for no file it
+   *  does not show. */
+  const inView =
+    typeof IntersectionObserver === 'undefined'
+      ? null
+      : new IntersectionObserver(
+          (entries) => {
+            for (const { isIntersecting, target } of entries) {
+              if (!isIntersecting || !(target instanceof HTMLImageElement)) continue;
+              inView?.unobserve(target);
+              const url = events.thumb(target.dataset.thumb ?? '');
+              if (url !== null) target.src = url;
+            }
+          },
+          { root },
+        );
+
+  function nameCell(glyph: string, name: string, second: string | null = null): HTMLTableCellElement {
     const node = element('td', '');
     const label = element('span', 'editor-files__name', glyph);
-    const bold = element('b', '');
+    const bold = element('b', 'editor-maptext');
     write(bold, name);
     label.append(bold);
     node.append(label);
+    if (second !== null) {
+      const line = element('small', 'editor-files__uploaded');
+      write(line, second);
+      node.append(line);
+    }
     return node;
   }
 
@@ -265,7 +294,14 @@ export function createFilesTab(context: () => FileWordsContext, events: FilesTab
       const remove = action(words.remove, () => events.remove(row), 'on-button editor-files__remove');
       actions.append(look, replace, remove);
     }
-    const name = nameCell(recording ? SHELL_GLYPH.sound : SHELL_GLYPH.picture, row.name);
+    const name = nameCell(recording ? SHELL_GLYPH.sound : SHELL_GLYPH.picture, row.name, row.uploaded);
+    if (!recording && row.held) {
+      const thumb = element('img', 'editor-files__rowthumb');
+      thumb.alt = '';
+      thumb.dataset.thumb = row.asset.id;
+      name.querySelector('.editor-files__name')?.prepend(thumb);
+      inView?.observe(thumb);
+    }
     if (!row.held) {
       const missing = element('small', 'editor-files__missing');
       write(missing, words.missing);
@@ -383,6 +419,7 @@ export function createFilesTab(context: () => FileWordsContext, events: FilesTab
         ? null
         : {
             asset: focused.closest<HTMLElement>('tr')?.dataset.asset,
+            refused: focused.closest<HTMLElement>('tr')?.dataset.refused,
             button:
               focused instanceof HTMLButtonElement
                 ? {
@@ -392,6 +429,10 @@ export function createFilesTab(context: () => FileWordsContext, events: FilesTab
                 : null,
           };
       body.replaceChildren(...view.rows.flatMap((row) => fileRow(row, view)), ...ownRows.map(pendingRow));
+      inView?.takeRecords();
+      if (at?.refused !== undefined) {
+        body.querySelector<HTMLButtonElement>(`tr[data-refused="${at.refused}"] button`)?.focus();
+      }
       if (at !== null && at.asset !== undefined) {
         const row = body.querySelector<HTMLTableRowElement>(`tr[data-asset="${at.asset}"]`);
         if (at.button === null) row?.focus();
@@ -417,6 +458,11 @@ export function createFilesTab(context: () => FileWordsContext, events: FilesTab
       );
       button?.scrollIntoView({ block: 'nearest' });
       button?.focus();
+    },
+    focusRow(id) {
+      const row = body.querySelector<HTMLTableRowElement>(`tr[data-asset="${id}"]`);
+      row?.scrollIntoView({ block: 'nearest' });
+      row?.focus();
     },
     focusRowAt(index) {
       const rows = fileRows();

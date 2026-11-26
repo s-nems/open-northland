@@ -3,6 +3,7 @@ import { type BriefingVoice, briefingVoiceKey, callbackVoice, type Language } fr
 import type { AssetId } from '@open-northland/data/map-format';
 import type { MissionPage } from '../../../../../game/map/mission-brief.js';
 import { type BookReading, createBookWindow } from '../../../../../hud/dom/mission-book/book-window.js';
+import { pageSegments } from '../../../../../hud/dom/mission-book/page-segments.js';
 import { type BriefingVoicePlayer, sameVoice } from '../../../../../hud/dom/mission-book/voice-row.js';
 import { element, setHidden, write } from '../../../../../hud/dom/parts/dom.js';
 import { createSegmented } from '../../../../../hud/dom/parts/segmented.js';
@@ -51,6 +52,8 @@ export interface PageBookFiles {
 export interface PageBook {
   readonly element: HTMLElement;
   show(view: PageBookView): void;
+  /** Turn the book to the spread that shows block `block` of the shown page. */
+  turnTo(block: number): void;
   /** The player started, held or stopped a recording: the narration row follows. */
   played(): void;
   dispose(): void;
@@ -147,6 +150,11 @@ export function createPageBook(
       if (opened) book.open({ reading: READING, arrival: false, paused: false });
       else book.rebuild();
       follow();
+    },
+    turnTo(block) {
+      const blocks = view?.page.blocks ?? [];
+      // The segment the block made is the last one of the page read up to it.
+      book.turnToSegment(pageSegments(blocks.slice(0, block + 1)).segments.length - 1);
     },
     played: follow,
     dispose() {

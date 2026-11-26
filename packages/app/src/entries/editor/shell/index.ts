@@ -509,7 +509,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     if (step.stage === 'terrain') terrain.travelled();
     if (step.stage === 'players') players.travelled(step.name);
     if (step.stage === 'rules') rules.travelled();
-    if (step.stage === 'texts') texts.travelled();
+    if (step.stage === 'texts') texts.travelled(step.name);
     // The stage is named only where the step took the author to it.
     const here = step.stage === from;
     const template =

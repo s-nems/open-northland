@@ -1,5 +1,5 @@
 import type { MapDocuments } from '@open-northland/data/map-format';
-import { createHistory, type History } from '@open-northland/editor/history';
+import { createHistory, type History, type StepInfo } from '@open-northland/editor/history';
 import { type MapModel, openMapModel } from '@open-northland/editor/model';
 import { vi } from 'vitest';
 import { textsFixture } from '../../../editor/test/fixtures/texts.js';
@@ -153,3 +153,9 @@ export function buttonNamed(name: string): HTMLButtonElement {
 
 /** The model tells the stage a change after the step, in a microtask. */
 export const settled = () => Promise.resolve();
+
+/** The name of the step an undo or redo just took, as the shell hands it to the stage. */
+export function stepName(step: StepInfo | null): StepInfo['name'] {
+  if (step === null) throw new Error('no step to undo or redo');
+  return step.name;
+}

@@ -15,6 +15,7 @@ import {
   picture,
   recording,
   settled,
+  stepName,
   stubTextsLayout,
   tabNamed,
 } from '../../../../../support/texts-stage.js';
@@ -56,7 +57,7 @@ const rows = () =>
   [...document.querySelectorAll('.editor-pages__items > li')].map((item) =>
     item.classList.contains('editor-pages__heading')
       ? item.textContent
-      : [...item.querySelectorAll('b, small, span')].map((part) => part.textContent),
+      : [...item.querySelectorAll('b, small:not([hidden]), span')].map((part) => part.textContent),
   );
 const row = (label: string) => {
   const found = [...document.querySelectorAll<HTMLButtonElement>('.editor-pages__row')].find(
@@ -82,12 +83,12 @@ const paragraphs = () => [
 ];
 /** The marks between the paragraphs of the open converted page. */
 const between = () =>
-  [...document.querySelectorAll('.editor-pages__between')].map((mark) => mark.textContent);
+  [...document.querySelectorAll('.editor-pages__between > span')].map((mark) => mark.textContent);
 const PICTURE = '0123456789abcdef';
 const VOICE_PL = '1111111111111111';
 const pictureBlock = (id: string) => ({ kind: 'picture', file: `${id}.png`, width: 64, height: 64 }) as const;
 type Converted = Extract<Page, { readonly converted: unknown }>['converted'];
-/** A centred red title, two pictures and a view of the map in Polish and a title in English. */
+/** A centred red title, two pictures and a view of the map in Polish, and the same blocks in English. */
 const RICH_PAGE: Converted = {
   pol: [
     { kind: 'text', style: 'title', text: 'Wyprawa', align: 'center', color: 'red' },
@@ -96,7 +97,13 @@ const RICH_PAGE: Converted = {
     pictureBlock(VOICE_PL),
     { kind: 'icons', icons: [[1, 4, 4, 0]] },
   ],
-  eng: [{ kind: 'text', style: 'title', text: 'Voyage' }],
+  eng: [
+    { kind: 'text', style: 'title', text: 'Voyage' },
+    pictureBlock(PICTURE),
+    { kind: 'text', style: 'body', text: 'We sail north.' },
+    pictureBlock(VOICE_PL),
+    { kind: 'icons', icons: [[1, 4, 4, 0]] },
+  ],
 };
 /** Makes the converted page `pg2` hold `converted` and draws the tab again. */
 function setConverted(model: MapModel, converted: Converted = RICH_PAGE): void {
@@ -253,8 +260,7 @@ describe('the Odprawy tab', () => {
     change(fields()[2] as HTMLInputElement, 'Eryk przybił do brzegu o świcie.');
     click(row('Stara strona'));
     click(tabNamed('Mapa'));
-    history.undo();
-    stage.travelled();
+    stage.travelled(stepName(history.undo()));
     expect([current(), tabNamed('Odprawy').getAttribute('aria-selected')]).toEqual(['Wstęp', 'true']);
     expect(document.activeElement).toBe(fields()[2]);
     await settled();
@@ -262,8 +268,7 @@ describe('the Odprawy tab', () => {
 
     click(row('Stara strona'));
     click(deleteButton());
-    history.undo();
-    stage.travelled();
+    stage.travelled(stepName(history.undo()));
     expect(current()).toBe('Stara strona');
   });
 
@@ -295,12 +300,19 @@ describe('the Odprawy tab', () => {
     setConverted(model);
     click(row('Stara strona'));
     expect(nameField()?.readOnly).toBe(false);
-    expect(paragraphs().map((field) => field.value)).toEqual(['Wyprawa', 'Voyage', 'Płyniemy na pułnoc.']);
-    expect(between()).toEqual([
-      'W tym miejscu strona pokazuje obraz.',
-      'W tym miejscu strona pokazuje obraz.',
-      'W tym miejscu strona pokazuje widok mapy.',
+    expect(paragraphs().map((field) => field.value)).toEqual([
+      'Wyprawa',
+      'Voyage',
+      'Płyniemy na pułnoc.',
+      'We sail north.',
     ]);
+    expect(paragraphs().map((field) => field.getAttribute('aria-label'))).toEqual([
+      'Tytuł, Polski',
+      'Tytuł, English',
+      'Akapit 1, Polski',
+      'Akapit 1, English',
+    ]);
+    expect(between()).toEqual(['Obraz 1 z 2', 'Obraz 2 z 2', 'Widok mapy']);
     const before = model.main.briefing.pages[1];
     change(paragraphs()[2] as HTMLTextAreaElement, 'Płyniemy na północ.');
     const after = model.main.briefing.pages[1];
@@ -317,14 +329,12 @@ describe('the Odprawy tab', () => {
     history.undo();
 
     click(tabNamed('Mapa'));
-    history.undo();
-    stage.travelled();
+    stage.travelled(stepName(history.undo()));
     expect([current(), tabNamed('Odprawy').getAttribute('aria-selected')]).toEqual(['Stara strona', 'true']);
     expect(model.main.briefing.pages[1]).toBe(before);
     expect(document.activeElement).toBe(paragraphs()[2]);
     expect(paragraphs()[2]?.value).toBe('Płyniemy na pułnoc.');
-    history.redo();
-    stage.travelled();
+    stage.travelled(stepName(history.redo()));
     expect(document.activeElement).toBe(paragraphs()[2]);
     expect(paragraphs()[2]?.value).toBe('Płyniemy na północ.');
   });
@@ -334,11 +344,66 @@ describe('the Odprawy tab', () => {
     setConverted(model, { eng: [{ kind: 'text', style: 'title', text: 'Voyage' }] });
     click(row('Stara strona'));
     expect(paragraphs().map((field) => field.value)).toEqual(['Voyage']);
-    expect(document.querySelector('.editor-pages__converted')?.textContent).toContain(
-      'Polski: tej strony nie ma w tym języku, gracz zobaczy ją w innym języku mapy.',
+    expect(document.querySelector('.editor-pages__absent')?.textContent).toContain(
+      'Polski: tej strony nie ma w tym języku. Gracz zobaczy ją w języku English.',
     );
     change(paragraphs()[0] as HTMLTextAreaElement, 'Journey');
     expect(model.main.briefing.pages[1]).toMatchObject({ converted: { eng: [{ text: 'Journey' }] } });
+  });
+
+  it('starts a translation from the layout of the language the player gets, in one step, the keyboard on its first paragraph', async () => {
+    const { model, history } = await open();
+    setConverted(model, { eng: RICH_PAGE.eng ?? [] });
+    click(row('Stara strona'));
+    click(buttonNamed('Zacznij tłumaczenie z układu: English'));
+    const page = model.main.briefing.pages[1];
+    if (page === undefined || !('converted' in page)) throw new Error('the page stays converted');
+    expect(page.converted.pol?.map((block) => block.kind)).toEqual(RICH_PAGE.eng?.map((block) => block.kind));
+    expect(history.nextUndo?.name).toEqual({
+      key: 'texts.steps.startTranslation',
+      params: { language: 'Polski' },
+    });
+    expect(paragraphs().map((field) => field.value)).toEqual(['', 'Voyage', '', 'We sail north.']);
+    expect(document.activeElement).toBe(paragraphs()[0]);
+    expect(paragraphs()[0]?.placeholder).toBe('pusty akapit: gracz nic tu nie zobaczy');
+    expect(document.querySelector('.editor-pages__absent')?.textContent).toBe('');
+  });
+
+  it('refuses an empty line inside a paragraph beside its field, until the next text it takes', async () => {
+    const { model, history } = await open();
+    setConverted(model);
+    click(row('Stara strona'));
+    const refusal = () => document.querySelector<HTMLElement>('.editor-pages__refusal:not([hidden])');
+    change(paragraphs()[2] as HTMLTextAreaElement, 'Płyniemy.\n\nJutro.');
+    expect(refusal()?.textContent).toContain('Akapit nie może mieć pustej linii w środku');
+    expect(history.nextUndo).toBeNull();
+    expect(paragraphs()[2]?.value).toBe('Płyniemy na pułnoc.');
+    change(paragraphs()[2] as HTMLTextAreaElement, 'Płyniemy.\nJutro.');
+    expect(refusal()).toBeNull();
+    expect(history.nextUndo?.name.key).toBe('texts.steps.pageText');
+  });
+
+  it('finds the pages by name, rule and words, and gives Esc in an untouched paragraph to the page`s row', async () => {
+    const { model } = await open();
+    setConverted(model);
+    const search = document.querySelector<HTMLInputElement>('.editor-pages__search input');
+    const type = (value: string) => {
+      if (search === null) throw new Error('no search');
+      search.value = value;
+      search.dispatchEvent(new Event('input'));
+    };
+    type('pułnoc');
+    expect(rows()).toEqual([['Stara strona', 'z przekonwertowanej mapy', 'bez reguł']]);
+    expect(document.querySelector('.editor-pages__list .editor-pages__found')?.textContent).toBe(
+      'Pasuje 1 z 3 stron.',
+    );
+    type('odprawa');
+    expect(rows().map((each) => (Array.isArray(each) ? each[0] : each))).toEqual(['Wstęp']);
+    type('');
+    click(row('Stara strona'));
+    paragraphs()[0]?.focus();
+    key(paragraphs()[0] as Element, { key: 'Escape' });
+    expect(document.activeElement).toBe(row('Stara strona'));
   });
 
   it('asks before a converted page takes the editor`s layout, listing what the page loses', async () => {
@@ -368,8 +433,13 @@ describe('the Odprawy tab', () => {
     click(buttonNamed('Zastąp stronę'));
     expect(document.activeElement).toBe(fields()[0]);
     expect(model.main.briefing.pages[1]).toMatchObject({ id: 'pg2', label: 'Stara strona' });
-    expect(rows()[1]).toEqual(['Stara strona', 'brakuje tłumaczenia: English', 'bez reguł']);
-    expect(fields().map((field) => field.value)).toEqual(['Wyprawa', 'Voyage', 'Płyniemy na pułnoc.', '']);
+    expect(rows()[1]).toEqual(['Stara strona', 'strona edytora', 'bez reguł']);
+    expect(fields().map((field) => field.value)).toEqual([
+      'Wyprawa',
+      'Voyage',
+      'Płyniemy na pułnoc.',
+      'We sail north.',
+    ]);
     expect(history.nextUndo?.name.key).toBe('texts.steps.replacePage');
   });
 
@@ -389,10 +459,10 @@ describe('the Odprawy tab', () => {
     click(tabNamed('Mapa'));
     click(tabNamed('Odprawy'));
     expect(rows().slice(2, 4)).toEqual([
-      ['Strona 70 (reguła #5 „Kupiec” i inne)', 'z przekonwertowanej mapy', '2 reguły'],
+      ['Strona 70', 'reguła #5 „Kupiec” i inne', 'z przekonwertowanej mapy', '2 reguły'],
       ['Strona 71', 'z przekonwertowanej mapy', 'bez reguł'],
     ]);
-    click(row('Strona 70 (reguła #5 „Kupiec” i inne)'));
+    click(row('Strona 70'));
     expect(nameField()?.value).toBe('Strona 70');
     change(nameField() as HTMLInputElement, 'Rozmowa z kupcem');
     expect(rows()[2]).toEqual(['Rozmowa z kupcem', 'z przekonwertowanej mapy', '2 reguły']);
@@ -417,8 +487,9 @@ describe('the Odprawy tab', () => {
     expect(notes()).toContain(
       'Brak tłumaczenia po angielsku: tekst stoi po polsku, tak jak zobaczy go gracz.',
     );
+    // Only a page that shows a view of the map reads otherwise in the game than here.
     click(row('Stara strona'));
-    expect(notes()).toContain('Podgląd jest przybliżony');
+    expect(notes()).not.toContain('Podgląd jest przybliżony');
     click(buttonNamed('Nowa strona'));
     expect(notes()).toContain('Strona nie ma jeszcze tekstu.');
     expect(book()?.textContent).not.toContain('Ta mapa nie ma odprawy.');
@@ -510,14 +581,12 @@ describe('the slots of a page`s files', () => {
     });
 
     click(tabNamed('Mapa'));
-    history.undo();
-    stage.travelled();
+    stage.travelled(stepName(history.undo()));
     expect(tabNamed('Odprawy').getAttribute('aria-selected')).toBe('true');
     expect(document.activeElement).toBe(select(voiceSlot('English')));
     // A mouse user sees where the undo landed.
     expect(voiceSlot('English').querySelector('.editor-files__slot')?.hasAttribute('data-flash')).toBe(true);
-    history.undo();
-    stage.travelled();
+    stage.travelled(stepName(history.undo()));
     expect(document.activeElement).toBe(select(pictureSlot()));
     await settled();
     expect(chosen(pictureSlot())).toBe('Wstęp: obraz · 1 KiB');
@@ -540,7 +609,7 @@ describe('the slots of a page`s files', () => {
     expect(history.nextUndo?.name).toEqual({ key: 'texts.steps.pageVoice', params: { name: 'lektor.wav' } });
     // The English recording before it still plays on the converted page.
     expect(toasts.at(-1)).toBe('Nagranie „lektor.wav” zapisano jako Ogg Opus: 1 KiB.');
-    expect(chosen(voiceSlot('English'))).toBe('lektor.wav · 1 KiB');
+    expect(chosen(voiceSlot('English'))).toBe('Wstęp: nagranie (English) · 1 KiB');
 
     answers.set('fiord.png', Promise.resolve(picture(320, 200, { width: 320, height: 200 })));
     upload(pictureSlot(), 'fiord.png', 'image/png');
@@ -611,8 +680,7 @@ describe('the slots of a page`s files', () => {
     );
     pickIn(pictureSlot(), 'bez obrazu');
     expect([refusal(pictureSlot())?.hidden, refusal(voiceSlot('English'))?.hidden]).toEqual([true, false]);
-    history.undo();
-    stage.travelled();
+    stage.travelled(stepName(history.undo()));
     await settled();
     expect(refusal(voiceSlot('English'))?.hidden).toBe(true);
   });
@@ -639,7 +707,7 @@ describe('the slots of a page`s files', () => {
     answers.set('drugi.wav', Promise.resolve(recording(60)));
     upload(voiceSlot('English'), 'drugi.wav', 'audio/wav');
     await ticks();
-    expect(chosen(voiceSlot('English'))).toBe('drugi.wav · 1 KiB');
+    expect(chosen(voiceSlot('English'))).toBe('Wstęp: nagranie (English) · 1 KiB');
     pickIn(voiceSlot('English'), 'lektor.wav');
     expect(play()?.textContent).toBe('Odtwórz');
     // Nothing plays on out of view: another tab or another stage stops it.

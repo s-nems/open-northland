@@ -9,15 +9,17 @@ import {
 } from '../../../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../../../i18n/editor/index.js';
 import { shownMapText } from '../../../shell/map-text.js';
+import { createSearchField } from '../../../shell/search-field.js';
 
 type PagesWords = EditorMessages['texts']['pages'];
 
 /** A row of the page list as it reads. */
 export interface PageListRow {
   readonly key: string;
-  /** The page's name as the author reads it: its label, with the rule that shows it after a label
-   *  the conversion made up. */
   readonly label: string;
+  /** The rule that shows a page whose label the conversion made up, on a line of its own; null for a
+   *  page that needs none. */
+  readonly where: string | null;
   /** „strona edytora”, „brakuje tłumaczenia: English” or „z przekonwertowanej mapy”. */
   readonly state: string;
   /** How many rules show the page. */
@@ -29,11 +31,14 @@ export interface PageListRow {
 export interface PageListEvents {
   pick(key: string): void;
   add(): void;
+  /** The search reads `query` now. */
+  search(query: string): void;
 }
 
 export interface PageList {
   readonly element: HTMLElement;
-  show(rows: readonly PageListRow[], current: string | null): void;
+  /** Draw `rows`, those a search found of the `count` pages the map holds. */
+  show(rows: readonly PageListRow[], current: string | null, found: string): void;
   /** Put the keyboard on the current row. */
   focusCurrent(): void;
 }
@@ -47,8 +52,9 @@ const WALK: Readonly<Record<string, (at: number, count: number) => number>> = {
 };
 
 /**
- * The list column of „Odprawy” (UI.md "Tab „Odprawy”"): „Nowa strona”, „Odprawa na start”, and a row
- * per page with its name, its state and how many rules show it. The rows are one tab stop, walked with
+ * The list column of „Odprawy” (UI.md "Tab „Odprawy”"): „Nowa strona”, „Odprawa na start”, the search
+ * over the pages' names, rules and words, and a row per page with its name, its state and how many
+ * rules show it. The rows are one tab stop, walked with
  * the arrows, Home and End; walking picks the row.
  */
 export function createPageList(words: PagesWords, openingTip: string, events: PageListEvents): PageList {
@@ -65,9 +71,16 @@ export function createPageList(words: PagesWords, openingTip: string, events: Pa
   tools.append(add, opening);
   const note = element('p', 'editor-note');
   write(note, words.listNote);
+  const search = createSearchField(
+    { placeholder: words.search, label: words.search, tip: words.searchTip },
+    'editor-pages__search',
+    () => events.search(search.input.value),
+  );
+  const found = element('p', 'editor-note editor-pages__found');
+  found.setAttribute('aria-live', 'polite');
   const items = element('ul', 'editor-pages__items');
   setAttribute(items, 'aria-label', words.listLabel);
-  root.append(tools, note, items);
+  root.append(tools, note, search.element, found, items);
 
   let shown: readonly PageListRow[] = [];
   let current: string | null = null;
@@ -76,6 +89,7 @@ export function createPageList(words: PagesWords, openingTip: string, events: Pa
     readonly item: HTMLElement;
     readonly pick: HTMLButtonElement;
     readonly name: HTMLElement;
+    readonly where: HTMLElement;
     readonly state: HTMLElement;
     readonly rules: HTMLElement;
   }
@@ -87,12 +101,13 @@ export function createPageList(words: PagesWords, openingTip: string, events: Pa
     const item = element('li', '');
     const pick = button('editor-pages__row');
     const name = element('b', 'editor-pages__name editor-maptext');
+    const where = element('small', 'editor-pages__where editor-maptext');
     const state = element('small', 'editor-pages__state');
     const rules = element('span', 'editor-pages__rules');
-    pick.append(element('i', 'editor-pages__mark'), name, state, rules);
+    pick.append(element('i', 'editor-pages__mark'), name, where, state, rules);
     pick.addEventListener('click', () => events.pick(key));
     item.append(pick);
-    const made = { item, pick, name, state, rules };
+    const made = { item, pick, name, where, state, rules };
     nodes.set(key, made);
     return made;
   };
@@ -119,15 +134,17 @@ export function createPageList(words: PagesWords, openingTip: string, events: Pa
 
   return {
     element: root,
-    show(rows, picked) {
+    show(rows, picked, count) {
+      write(found, count);
       shown = rows;
       current = picked;
       const listed: HTMLElement[] = [];
       for (const row of rows) {
         if (row.heading !== null) listed.push(headingNode(row.heading));
-        const { item, pick, name, state, rules } = rowNodes(row.key);
+        const { item, pick, name, where, state, rules } = rowNodes(row.key);
         write(name, shownMapText(row.label));
-        setTip(pick, shownMapText(row.label));
+        write(where, row.where === null ? '' : shownMapText(row.where));
+        where.hidden = row.where === null;
         write(state, row.state);
         write(rules, row.rules);
         setAttribute(pick, 'aria-current', String(row.key === picked));

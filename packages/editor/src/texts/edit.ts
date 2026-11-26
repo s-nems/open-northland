@@ -36,6 +36,7 @@ export type TextStep =
   | 'translation'
   | 'newLanguage'
   | 'removeLanguage'
+  | 'startTranslation'
   | 'dropText'
   | 'author'
   | 'music'

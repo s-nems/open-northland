@@ -24,7 +24,7 @@ export interface FileWordsContext {
   readonly words: FilesWords;
   readonly names: Readonly<Record<Language, string>>;
   readonly localeTag: string;
-  /** How a page of scope `subMap` is named where the author reads it. */
+  /** How a page of scope `subMap` is named where the author reads it, a sub-map's after its title. */
   readonly pageName: (subMap: SubMapId | null, page: PageId) => string;
 }
 
@@ -73,19 +73,20 @@ export function recordingMinutes(tag: string): string {
 }
 
 /**
- * The name a file shows: the one it was uploaded under this session, else the first place that uses it,
- * with its place among that page's pictures or recordings where the page holds several, else its kind
- * and its number among the map's files.
+ * The name a file shows: the first place that uses it, with its place among that page's pictures or
+ * recordings where the page holds several, so a file in use is named the same before and after
+ * another takes its place; else the name it was uploaded under this session; else its kind and its
+ * number among the map's files.
  */
 export function fileName(
   asset: Asset,
   { uploaded, use, number }: FileNaming,
   context: FileWordsContext,
 ): string {
-  if (uploaded !== undefined) return uploaded;
   const { named, unnamed } = context.words;
   const picture = asset.type === 'image/png';
-  if (use === undefined) return formatMessage(picture ? unnamed.picture : unnamed.recording, { number });
+  if (use === undefined)
+    return uploaded ?? formatMessage(picture ? unnamed.picture : unnamed.recording, { number });
   if (use.kind === 'mapPicture') return named.mapPicture;
   const several = use.of > 1;
   const place = {

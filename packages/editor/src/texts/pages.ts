@@ -170,18 +170,28 @@ export function hasMadeUpLabel(briefing: BriefingDocument, page: Page): boolean 
   const repeat = REPEAT_SUFFIX.exec(page.label);
   if (repeat === null) return false;
   const first = page.label.slice(0, repeat.index);
-  return briefing.pages.some((each) => each.id !== page.id && each.label === first);
+  // A title too long for a label with its number was cut to make room for it.
+  const cut = page.label.length === MAX_LABEL_CHARS;
+  return briefing.pages.some(
+    (each) => each.id !== page.id && (each.label === first || (cut && each.label.startsWith(first))),
+  );
 }
 
 /** The line ends a field or a pasted text may hold, which a page stores as `\n`. */
 const LINE_END = /\r\n?/gu;
+/** A line that holds no more than spaces between two lines of a text. */
+const EMPTY_LINE_WITHIN = /\n[^\S\n]*\n/u;
+
+/** Why a paragraph of a converted page does not take a text: it holds an empty line, which would
+ *  read as two paragraphs while the page holds one block. */
+export type ParagraphRefusal = 'emptyLine';
 
 /**
  * The map with the paragraph at `block` of converted page `id` of scope `subMap` reading `value` in
  * `language`, its ends trimmed and its line ends plain; an empty value leaves the paragraph in place
  * without text. Every other block, language and recording of the page keeps its object, so the page
- * keeps its layout, pictures, map views and colours. Null where the page holds no paragraph there, as
- * when it went meanwhile.
+ * keeps its layout, pictures, map views and colours. A value with an empty line inside is refused: one
+ * paragraph is one block. Null where the page holds no paragraph there, as when it went meanwhile.
  */
 export function setConvertedText(
   map: MapContent,
@@ -190,7 +200,7 @@ export function setConvertedText(
   language: Language,
   block: number,
   value: string,
-): TextEdit | null {
+): TextEdit | ParagraphRefusal | null {
   const scope = subMap === null ? map.main : map.subMaps.get(subMap);
   const page = scope?.briefing.pages.find((each) => each.id === id);
   if (scope === undefined || page === undefined || !('converted' in page)) return null;
@@ -199,6 +209,7 @@ export function setConvertedText(
   if (blocks === undefined || held?.kind !== 'text') return null;
   const { briefing } = scope;
   const text = value.replace(LINE_END, '\n').trim();
+  if (EMPTY_LINE_WITHIN.test(text)) return 'emptyLine';
   const written = blocks.map((each, at) => (at === block ? { ...held, text } : each));
   const next =
     text === held.text
@@ -210,6 +221,67 @@ export function setConvertedText(
     swaps: [{ document: 'briefing', subMap, base: briefing, next, parts: TEXT_PARTS }],
     clipped: false,
   };
+}
+
+/**
+ * The map with converted page `id` of scope `subMap` holding `language`, which it lacks, as a copy of
+ * its blocks in `from` whose paragraphs hold no text yet: the layout, pictures, views of the map, moves
+ * of the main view and the places of its recordings stay, so the author translates paragraph by
+ * paragraph. The language plays no recording until the map holds one for it. The step names the
+ * language `name`. Null where the page holds `language` already or holds no `from`.
+ */
+export function startPageTranslation(
+  map: MapContent,
+  subMap: SubMapId | null,
+  id: PageId,
+  language: Language,
+  from: Language,
+  name: string,
+): TextEdit | null {
+  const scope = subMap === null ? map.main : map.subMaps.get(subMap);
+  const page = scope?.briefing.pages.find((each) => each.id === id);
+  if (scope === undefined || page === undefined || !('converted' in page)) return null;
+  const blocks = page.converted[from];
+  if (blocks === undefined || page.converted[language] !== undefined) return null;
+  const copied = blocks.map((block) => (block.kind === 'text' ? { ...block, text: '' } : block));
+  const converted: Partial<Record<Language, HypertextBlock[]>> = {};
+  for (const each of LANGUAGES) {
+    const held = each === language ? copied : page.converted[each];
+    if (held !== undefined) converted[each] = held;
+  }
+  const { briefing } = scope;
+  return {
+    step: textStep('startTranslation', { language: name }),
+    subMap,
+    swaps: [
+      {
+        document: 'briefing',
+        subMap,
+        base: briefing,
+        next: withPage(briefing, id, { ...page, converted }),
+        parts: BRIEFING_PARTS,
+      },
+    ],
+    clipped: false,
+  };
+}
+
+/** A paragraph of a converted page a reader of some language sees nothing of. */
+export interface EmptyParagraph {
+  readonly page: PageId;
+  readonly block: number;
+}
+
+/** The paragraphs the converted pages of `briefing` hold in `language` without text, in page order:
+ *  the book shows nothing in their place, so a language that holds one is not translated whole. */
+export function emptyParagraphs(briefing: BriefingDocument, language: Language): EmptyParagraph[] {
+  return briefing.pages.flatMap((page) =>
+    'converted' in page
+      ? (page.converted[language] ?? []).flatMap((block, at) =>
+          block.kind === 'text' && block.text === '' ? [{ page: page.id, block: at }] : [],
+        )
+      : [],
+  );
 }
 
 /** What a converted page holds that the editor's layout has no place for, counted. A count over the

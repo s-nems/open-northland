@@ -5,7 +5,10 @@ import { createHistory, type History } from '@open-northland/editor/history';
 import { type MapModel, openMapModel } from '@open-northland/editor/model';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { textsFixture } from '../../../../../../../editor/test/fixtures/texts.js';
-import { createTextsStage } from '../../../../../../src/entries/editor/stages/texts/stage.js';
+import {
+  createTextsStage,
+  type TextsStage,
+} from '../../../../../../src/entries/editor/stages/texts/stage.js';
 import type { UploadOutcome } from '../../../../../../src/entries/editor/uploads/convert.js';
 import { loadEditorMessages } from '../../../../../../src/i18n/editor/index.js';
 import { testSoundPlayer } from '../../../../../support/game-sounds.js';
@@ -16,6 +19,7 @@ import {
   later,
   picture,
   recording,
+  stepName,
 } from '../../../../../support/texts-stage.js';
 
 /** The texts fixture's picture on page „Wstęp”. */
@@ -27,6 +31,7 @@ interface Opened {
   readonly history: History;
   readonly toasts: string[];
   readonly answers: Map<string, Promise<UploadOutcome>>;
+  readonly stage: TextsStage;
 }
 
 async function open(): Promise<Opened> {
@@ -49,7 +54,7 @@ async function open(): Promise<Opened> {
     sounds: testSoundPlayer(),
   });
   document.body.append(stage.element);
-  return { model, history, toasts, answers };
+  return { model, history, toasts, answers, stage };
 }
 
 const tabNamed = (name: string) => {
@@ -196,7 +201,7 @@ describe('the „Pliki” tab', () => {
   });
 
   it('replaces a file with one the map has, says so, and puts the keyboard on the row left', async () => {
-    const { model, history, toasts, answers } = await open();
+    const { model, history, toasts, answers, stage } = await open();
     click(tabNamed('Pliki'));
     answers.set('nowy.wav', Promise.resolve(recording(30)));
     drop(new File([new Uint8Array(4)], 'nowy.wav', { type: 'audio/wav' }));
@@ -213,14 +218,36 @@ describe('the „Pliki” tab', () => {
     expect(toasts.at(-1)).toBe(
       'Zastąpiono: miejsca pliku „Wstęp: nagranie (Polski)” używają teraz pliku „nowy.wav”.',
     );
-    expect(names()).not.toContain('Wstęp: nagranie (Polski)');
-    expect(document.activeElement).toBe(rowButton('nowy.wav', 'Zastąp'));
+    // The file now in the place bears the place's name, over the name it came under.
+    expect(names()).not.toContain('nowy.wav');
+    expect(row('Wstęp: nagranie (Polski)')?.querySelector('.editor-files__uploaded')?.textContent).toBe(
+      'nowy.wav',
+    );
+    expect(document.activeElement).toBe(rowButton('Wstęp: nagranie (Polski)', 'Zastąp'));
     expect(history.nextUndo?.name).toEqual({
       key: 'texts.steps.replaceFile',
       params: { name: 'Wstęp: nagranie (Polski)' },
     });
-    history.undo();
+    // The undo stays on „Pliki”, the keyboard on the row of the file that came back.
+    click(tabNamed('Mapa'));
+    stage.travelled(stepName(history.undo()));
     expect(model.meta.assets.map((asset) => asset.id)).toContain('1111111111111111');
+    expect(tabNamed('Pliki').getAttribute('aria-selected')).toBe('true');
+    expect((document.activeElement as HTMLElement | null)?.dataset.asset).toBe('1111111111111111');
+  });
+
+  it('puts the keyboard on the row of a file just added, scrolled into view', async () => {
+    const { answers } = await open();
+    click(tabNamed('Pliki'));
+    const scrolled = vi.fn();
+    Element.prototype.scrollIntoView = scrolled;
+    answers.set('wioska.png', Promise.resolve(picture(64, 64, { width: 64, height: 64 })));
+    drop(new File([new Uint8Array(4)], 'wioska.png', { type: 'image/png' }));
+    await settled();
+    expect(document.activeElement).toBe(row('wioska.png'));
+    expect(scrolled.mock.contexts.map((node) => (node as HTMLElement).textContent)).toContain(
+      row('wioska.png')?.textContent,
+    );
   });
 
   it('adds a replacement as a file of its own when the file it was for went meanwhile', async () => {

@@ -25,14 +25,18 @@ export {
   type ConvertedReplacement,
   convertedReplacement,
   deletePage,
+  type EmptyParagraph,
+  emptyParagraphs,
   hasMadeUpLabel,
   type NewPage,
+  type ParagraphRefusal,
   pageFiles,
   renamePage,
   replaceConvertedPage,
   setConvertedText,
   setPagePicture,
   setPageVoice,
+  startPageTranslation,
 } from './pages.js';
 export { type TextWords, type WrittenText, writtenText } from './records.js';
 export { type TextUse, textUses } from './uses.js';

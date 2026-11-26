@@ -12,12 +12,11 @@ import {
 import { quietTextField } from '../../../../../hud/dom/parts/text-field.js';
 import type { EditorMessages } from '../../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../../i18n/index.js';
-import { hasHiddenCharacters } from '../../../shell/map-text.js';
 import { showStored } from '../../../shell/stored-text.js';
-import { createFieldPair, type FieldPair, type PairView, textField } from '../field-pair.js';
+import { createFieldPair, type PairView, textField } from '../field-pair.js';
 import { createFileSlot, type FileSlot, type FileSlotView } from '../files/slot.js';
 import type { FileWordsContext } from '../files/words.js';
-import type { ConvertedView, ParagraphCell } from './converted.js';
+import { type ConvertedFormEvents, type ConvertedFormView, createConvertedForm } from './converted-form.js';
 
 type TextsWords = EditorMessages['texts'];
 
@@ -27,9 +26,6 @@ const OFFERED_LABEL_CHARS = 64;
 const OFFERED_PAGE_TITLE_CHARS = 60;
 /** Lines the page's text opens with, an editor design value. */
 const BODY_ROWS = 7;
-/** Lines a paragraph of a converted page opens with before it grows with its text, an editor design
- *  value. */
-const PARAGRAPH_ROWS = 2;
 
 /** A text of an editor page. */
 export type PagePart = 'title' | 'body';
@@ -46,7 +42,7 @@ export interface PageUseView {
 export interface PageEditorView {
   readonly label: string;
   /** A converted page's paragraphs and what stands between them; null for a page made in the editor. */
-  readonly converted: ConvertedView | null;
+  readonly converted: ConvertedFormView | null;
   /** The title and text of a page made in the editor with their translations; null where it holds none. */
   readonly title: PairView | null;
   readonly body: PairView | null;
@@ -74,12 +70,11 @@ export interface PageFileEvents {
 export interface PageEditorEvents {
   rename(value: string): void;
   delete(): void;
-  /** Bring the preview into view. */
+  /** Show the preview beside the form in place of the page list, or the list again. */
   preview(): void;
-  replace(): void;
   text(part: PagePart, language: Language, value: string): void;
-  /** Write the paragraph block `block` of the converted page holds in `language`. */
-  paragraph(language: Language, block: number, value: string): void;
+  /** What the form of a converted page asks for. */
+  readonly converted: ConvertedFormEvents;
   /** Open `rule` at its line that shows the page; `from` is the link the keyboard returns to. */
   openUse(rule: string, from: HTMLElement): void;
   readonly files: PageFileEvents;
@@ -104,8 +99,11 @@ export interface PageEditor {
   focusFile(language: Language | null, from: 'near' | 'afar'): boolean;
   /** Put the keyboard on the refusal beside that slot. */
   focusRefusal(language: Language | null): void;
-  /** Offer „Podgląd” beside the name while the preview is out of view. */
-  offerPreview(offered: boolean): void;
+  /** Offer „Podgląd obok” beside the name while the preview stands under the form, pressed while it
+   *  stands beside it in place of the page list. */
+  offerPreview(offered: boolean, beside: boolean): void;
+  /** Put the keyboard on „Podgląd obok”. */
+  focusPreview(): void;
 }
 
 /**
@@ -118,6 +116,7 @@ export interface PageEditor {
 export function createPageEditor(
   words: TextsWords,
   names: Readonly<Record<Language, string>>,
+  localeTag: string,
   files: () => FileWordsContext,
   events: PageEditorEvents,
 ): PageEditor {
@@ -227,81 +226,11 @@ export function createPageEditor(
   const made = element('div', 'editor-pages__made');
   made.append(title.root, body.root, heading(own.picture), picture.element, heading(own.voice), voices);
 
-  const converted = element('div', 'editor-pages__converted');
-  const replace = button('on-button');
-  write(replace, own.replace);
-  replace.addEventListener('click', () => events.replace());
-  const callout = note(own.convertedNote);
-  callout.classList.add('editor-pages__callout');
-  const paragraphs = element('div', 'editor-pages__paragraphs');
-  const absent = note('');
-  converted.append(callout, paragraphs, absent, replace, note(own.replaceNote));
-
-  /** A paragraph's fields with the cells they show now, none while the page shows no such paragraph. */
-  interface ParagraphFields {
-    readonly pair: FieldPair;
-    cells: readonly ParagraphCell[];
-  }
-  /** Each paragraph's fields by its style and its place among the paragraphs of that style, kept while
-   *  the editor lives so a redraw keeps the keyboard and what was typed. */
-  const paragraphFields = new Map<string, ParagraphFields>();
-  const paragraphOf = (style: 'title' | 'body', number: number): ParagraphFields => {
-    const key = `${style}/${number}`;
-    const known = paragraphFields.get(key);
-    if (known !== undefined) return known;
-    const made: ParagraphFields = {
-      cells: [],
-      pair: createFieldPair({
-        words,
-        names,
-        caption: style === 'title' ? own.paragraphTitle : formatMessage(own.paragraph, { number }),
-        kind: style === 'title' ? words.kinds.pageTitle : words.kinds.pageText,
-        rows: PARAGRAPH_ROWS,
-        max: null,
-        commit(language, value) {
-          const cell = made.cells.find((each) => each.language === language);
-          if (cell !== undefined) events.paragraph(language, cell.block, value);
-        },
-      }),
-    };
-    made.pair.root.classList.add('editor-pages__paragraph');
-    paragraphFields.set(key, made);
-    return made;
-  };
-  const showConverted = (view: ConvertedView): void => {
-    const counts = { title: 0, body: 0 };
-    for (const held of paragraphFields.values()) held.cells = [];
-    const nodes = view.rows.map((row): HTMLElement => {
-      if (row.kind === 'mark') {
-        const mark = element('p', 'editor-pages__between');
-        write(mark, own.marks[row.mark]);
-        return mark;
-      }
-      const held = paragraphOf(row.style, ++counts[row.style]);
-      held.cells = row.cells;
-      const [first, second] = row.cells;
-      held.pair.show({
-        required: first.language,
-        beside: second?.language ?? null,
-        words: Object.fromEntries(row.cells.map((cell) => [cell.language, cell.text])),
-        stale: null,
-        hidden: row.cells.some((cell) => hasHiddenCharacters(cell.text, { lineBreaks: true })),
-      });
-      return held.pair.root;
-    });
-    setChildren(paragraphs, nodes);
-    setHidden(absent, view.absent.length === 0);
-    write(
-      absent,
-      view.absent
-        .map((language) => formatMessage(own.convertedAbsent, { language: names[language] }))
-        .join(' '),
-    );
-  };
+  const converted = createConvertedForm(words, names, localeTag, events.converted);
 
   const uses = element('ul', 'editor-pages__uses');
   const usesNone = note(own.usesNone);
-  root.append(head, nameNote, made, converted, heading(own.uses), uses, usesNone);
+  root.append(head, nameNote, made, converted.element, heading(own.uses), uses, usesNone);
 
   /** Each rule's link, kept while the page shows it, so a commit never replaces a link being pressed. */
   const links = new Map<string, { readonly item: HTMLElement; readonly link: HTMLButtonElement }>();
@@ -341,8 +270,8 @@ export function createPageEditor(
       shown = view;
       showStored(name, view.label);
       setHidden(made, view.converted !== null);
-      setHidden(converted, view.converted === null);
-      if (view.converted !== null) showConverted(view.converted);
+      setHidden(converted.element, view.converted === null);
+      if (view.converted !== null) converted.show(view.converted);
       setHidden(title.root, view.title === null);
       if (view.title !== null) title.show(view.title);
       setHidden(body.root, view.body === null);
@@ -354,21 +283,16 @@ export function createPageEditor(
       name.focus();
       name.select();
     },
-    offerPreview(offered) {
+    offerPreview(offered, beside) {
       setHidden(jump, !offered);
+      setAttribute(jump, 'aria-pressed', String(beside));
     },
     focusText(part, language) {
       (part === 'title' ? title : body).focus(language);
     },
-    focusParagraph(language, block) {
-      for (const { pair, cells } of paragraphFields.values()) {
-        if (!cells.some((cell) => cell.language === language && cell.block === block)) continue;
-        pair.focus(language);
-        return true;
-      }
-      return false;
-    },
-    focusReplace: () => replace.focus(),
+    focusParagraph: (language, block) => converted.focusParagraph(language, block),
+    focusReplace: () => converted.focusReplace(),
+    focusPreview: () => jump.focus(),
     showFiles,
     focusFile(language, from) {
       const slot = language === null ? picture : voiceSlots.get(language)?.slot;

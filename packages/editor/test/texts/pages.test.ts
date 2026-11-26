@@ -11,6 +11,7 @@ import {
   writeMapDocument,
 } from '@open-northland/data/map-format';
 import { describe, expect, it } from 'vitest';
+import { assetUses } from '../../src/assets/index.js';
 import { createHistory } from '../../src/history/index.js';
 import { type MapModel, openMapModel } from '../../src/model/index.js';
 import { scriptIndex } from '../../src/rules/index.js';
@@ -20,12 +21,14 @@ import {
   commitTextEdit,
   convertedReplacement,
   deletePage,
+  emptyParagraphs,
   hasMadeUpLabel,
   renamePage,
   replaceConvertedPage,
   setConvertedText,
   setPagePicture,
   setPageVoice,
+  startPageTranslation,
 } from '../../src/texts/index.js';
 import { SUB_MAP } from '../fixtures/map.js';
 import { TEXTS_CONTENT, textsFixture } from '../fixtures/texts.js';
@@ -88,8 +91,8 @@ const shownPages = (model: MapModel) =>
     .flatMap((line) => (line.op === 'PlayCutscene' ? [line.page] : []));
 
 /** What an edit made, which a map with ids left always makes. */
-function made<Made>(edit: Made | null): Made {
-  if (edit === null) throw new Error('nothing made');
+function made<Made>(edit: Made | string | null): Made {
+  if (edit === null || typeof edit === 'string') throw new Error(`nothing made: ${edit}`);
   return edit;
 }
 
@@ -227,6 +230,8 @@ describe('replacing a converted page with an editor page', () => {
   });
 });
 
+/** A title as long as a label holds, so its repeat is cut to make room for its number. */
+const LONG_TITLE = 'T'.repeat(MAX_LABEL_CHARS);
 const paragraph = (style: 'title' | 'body', words: string) => ({ kind: 'text', style, text: words }) as const;
 const picture = (id: string) => ({ kind: 'picture', file: `${id}.png`, width: 64, height: 64 }) as const;
 
@@ -296,6 +301,14 @@ describe('a paragraph of a converted page', () => {
     history.undo();
     const same = made(setConvertedText(model, null, 'pg2', 'eng', 1, 'North.'));
     expect(same.swaps.every((swap) => swap.document !== 'briefing' || swap.next === before)).toBe(true);
+  });
+
+  it('refuses a text with an empty line inside, which would read as two paragraphs of one block', () => {
+    const { model } = opened();
+    withConverted(model, page);
+    expect(setConvertedText(model, null, 'pg2', 'pol', 2, 'Płyniemy.\n \nJutro.')).toBe('emptyLine');
+    expect(setConvertedText(model, null, 'pg2', 'pol', 2, 'Płyniemy.\r\n\r\nJutro.')).toBe('emptyLine');
+    expect(typeof setConvertedText(model, null, 'pg2', 'pol', 2, '\n\nPłyniemy.\nJutro.\n\n')).toBe('object');
   });
 
   it('writes nothing where the page holds no paragraph', () => {
@@ -419,6 +432,63 @@ describe('what a converted page keeps and loses as an editor page', () => {
   });
 });
 
+describe('a translation of a converted page started from its layout', () => {
+  const page: Page = {
+    id: 'pg2',
+    label: 'Stara strona',
+    converted: {
+      pol: [
+        { ...paragraph('title', 'Wyprawa'), align: 'center', color: 'red' },
+        { kind: 'blank', lines: 2 },
+        picture(PICTURE),
+        paragraph('body', 'Płyniemy.'),
+        { kind: 'icons', icons: [[1, 4, 4, 0]] },
+        { kind: 'callback', args: [1000, 4, 6] },
+        { kind: 'callback', args: [2000, 1, 0] },
+      ],
+    },
+    voices: { pol: { '1': VOICE_PL } },
+  };
+
+  it('copies the layout with empty paragraphs in one step, and the map still loads with the same files in use', () => {
+    const { model, stored, history } = opened();
+    const before = withConverted(model, page);
+    const uses = () => JSON.stringify([...assetUses(model)]);
+    const usedBefore = uses();
+    commitTextEdit(model, history, made(startPageTranslation(model, null, 'pg2', 'ger', 'pol', 'Deutsch')));
+    const after = model.main.briefing.pages[1];
+    if (after === undefined || !('converted' in after) || !('converted' in page))
+      throw new Error('converted');
+    expect(Object.keys(after.converted)).toEqual(['pol', 'ger']);
+    expect(after.converted.pol).toBe(page.converted.pol);
+    expect(after.voices).toBe(page.voices);
+    expect(after.converted.ger).toEqual(
+      page.converted.pol?.map((block) => (block.kind === 'text' ? { ...block, text: '' } : block)),
+    );
+    expect(history.nextUndo?.name).toEqual({
+      key: 'texts.steps.startTranslation',
+      params: { language: 'Deutsch' },
+    });
+    expect(valid(model, stored)).toBe(true);
+    expect(uses()).toBe(usedBefore);
+    expect(emptyParagraphs(model.main.briefing, 'ger')).toEqual([
+      { page: 'pg2', block: 0 },
+      { page: 'pg2', block: 3 },
+    ]);
+    expect(emptyParagraphs(model.main.briefing, 'pol')).toEqual([]);
+    history.undo();
+    expect(model.main.briefing).toBe(before);
+  });
+
+  it('starts none for a language the page holds or from one it lacks', () => {
+    const { model } = opened();
+    withConverted(model, page);
+    expect(startPageTranslation(model, null, 'pg2', 'pol', 'pol', 'Polski')).toBeNull();
+    expect(startPageTranslation(model, null, 'pg2', 'ger', 'eng', 'Deutsch')).toBeNull();
+    expect(startPageTranslation(model, null, 'pg1', 'ger', 'pol', 'Deutsch')).toBeNull();
+  });
+});
+
 describe('a label the conversion made up', () => {
   it('is the number of an untitled page or the repeat of a title another page holds', () => {
     const { model } = opened();
@@ -430,6 +500,8 @@ describe('a label the conversion made up', () => {
       converted('pg73', 'ZADANIE (2)'),
       converted('pg74', 'Rok (1066)'),
       converted('pg75', 'Strona 9'),
+      converted('pg76', LONG_TITLE),
+      converted('pg77', `${LONG_TITLE.slice(0, MAX_LABEL_CHARS - ' (2)'.length)} (2)`),
       { id: 'pg1', label: 'Strona 1', layout: [] },
     ];
     const briefing = { ...model.main.briefing, pages };
@@ -440,6 +512,8 @@ describe('a label the conversion made up', () => {
       true,
       false,
       false,
+      false,
+      true,
       false,
     ]);
   });

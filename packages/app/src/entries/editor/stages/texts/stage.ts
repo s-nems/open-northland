@@ -1,10 +1,12 @@
 import { LANGUAGES, type Language } from '@open-northland/data';
-import type { GroupId, PageId, RuleId, TextId } from '@open-northland/data/map-format';
+import type { BriefingDocument, GroupId, PageId, RuleId, TextId } from '@open-northland/data/map-format';
 import { type History, swapChanges } from '@open-northland/editor/history';
 import type { CatalogueText, MapModel } from '@open-northland/editor/model';
 import {
   commitTextEdit,
   dropText,
+  type EmptyParagraph,
+  emptyParagraphs,
   type MapTextEntry,
   mapTexts,
   removeLanguage,
@@ -38,6 +40,7 @@ import type { UploadConverter } from '../../uploads/convert.js';
 import { createFilesPanel } from './files/panel.js';
 import { createLanguageBar } from './language-bar.js';
 import { createMapTab, mapTabView } from './map-tab.js';
+import type { PagePlace } from './pages/rows.js';
 import { createPagesTab, type RuleLineAt } from './pages/tab.js';
 import { openRemovalDialog } from './removal-dialog.js';
 import { countText, type RowContext, rowLeads, rowSearchText, rowView } from './row-words.js';
@@ -57,6 +60,10 @@ import './texts.css';
 
 /** The tabs of the stage (UI.md "Teksty i pliki"), in their order. */
 const TEXTS_TABS = ['map', 'ruleTexts', 'pages', 'files'] as const;
+/** The steps of the list of files: a file added there, removed or put in another's place. */
+const FILE_STEPS: ReadonlySet<string> = new Set(
+  (['newFile', 'removeFile', 'removeUnused', 'replaceFile'] as const).map((step) => `texts.steps.${step}`),
+);
 type TextsTab = (typeof TEXTS_TABS)[number];
 
 export interface TextsStageDeps {
@@ -103,9 +110,9 @@ export interface TextsStage {
   openPopover(): { close(): void } | undefined;
   /** Back from a place „Gdzie” led to: the keyboard returns to the cell it left. */
   returned(): void;
-  /** An undo or redo of a step of this stage just changed the map: a page it changed opens in
-   *  „Odprawy”. */
-  travelled(): void;
+  /** An undo or redo of step `step` of this stage just changed the map: a step of the list of files
+   *  opens „Pliki” on the file it changed, a page another step changed opens in „Odprawy”. */
+  travelled(step: CatalogueText): void;
   /** Another stage opened: no recording or music plays on out of view. */
   left(): void;
   /** Open page `page` of the main map in „Odprawy”, the keyboard on its title in the required
@@ -193,6 +200,16 @@ export function createTextsStage(deps: TextsStageDeps): TextsStage {
   const root = element('div', 'editor-texts');
   const bar = createLanguageBar(own, names, deps.frame, {
     pick(language, byKeyboard) {
+      // A language that misses only paragraphs of converted pages: the first of them opens.
+      const [empty] = texts.missingCount(language) === 0 ? emptyIn(language) : [];
+      if (empty !== undefined) {
+        beside = language;
+        besideChosen = true;
+        tab = 'pages';
+        render();
+        pages.revealParagraph(empty.place, language, empty.block);
+        return;
+      }
       const off = tab === 'ruleTexts' && filter === 'missing' && beside === language;
       filter = off ? 'rules' : 'missing';
       beside = language;
@@ -320,6 +337,11 @@ export function createTextsStage(deps: TextsStageDeps): TextsStage {
     toast: deps.toast,
     undo: () => history.undo(),
     files: files.pages,
+    openFile(id) {
+      tab = 'files';
+      render();
+      files.reveal(id);
+    },
   });
   panels.pages.append(pages.element);
 
@@ -538,6 +560,19 @@ export function createTextsStage(deps: TextsStageDeps): TextsStage {
     });
   }
 
+  /** Per briefing read, the paragraphs its converted pages hold without text in each language. */
+  const empties = new WeakMap<BriefingDocument, Map<Language, readonly EmptyParagraph[]>>();
+  /** The paragraphs of converted pages that hold no text in `language`, the main map's first. */
+  function emptyIn(language: Language): { readonly place: PagePlace; readonly block: number }[] {
+    return [model.main, ...model.subMaps.values()].flatMap(({ subMap, briefing }) => {
+      const known = empties.get(briefing) ?? new Map<Language, readonly EmptyParagraph[]>();
+      empties.set(briefing, known);
+      const found = known.get(language) ?? emptyParagraphs(briefing, language);
+      known.set(language, found);
+      return found.map(({ page, block }) => ({ place: { subMap, id: page }, block }));
+    });
+  }
+
   // ---------- drawing ----------
   function barView() {
     const main = required();
@@ -546,7 +581,8 @@ export function createTextsStage(deps: TextsStageDeps): TextsStage {
       required: main,
       optional: others.map((language) => ({
         language,
-        missing: texts.missingCount(language),
+        // A paragraph of a converted page emptied in the language shows the player nothing.
+        missing: texts.missingCount(language) + emptyIn(language).length,
       })),
       pressed: tab === 'ruleTexts' && filter === 'missing' ? beside : null,
       beside,
@@ -678,8 +714,15 @@ export function createTextsStage(deps: TextsStageDeps): TextsStage {
       files.silence();
       deps.sounds.stop();
     },
-    travelled() {
+    travelled(step) {
       files.travelled();
+      // A step of the list of files changed a file, whatever pages show it.
+      if (FILE_STEPS.has(step.key)) {
+        tab = 'files';
+        render();
+        files.revealChange(steps.before().meta.assets);
+        return;
+      }
       const change = pages.changed();
       if (change !== null) {
         tab = 'pages';

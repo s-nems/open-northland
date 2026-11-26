@@ -69,6 +69,8 @@ export interface PageFiles {
   dismiss(place: SlotPlace): void;
   /** How the step that puts file `id`, or none, in `place` names it. */
   pickName(place: SlotPlace, id: AssetId | null): string;
+  /** How the map's file `id` is named where the author reads it; null for a file the map lacks. */
+  name(id: AssetId): string | null;
 }
 
 /** The map's files in the Texts stage: the tab „Pliki” and the menu picture's slot on „Mapa”. */
@@ -84,6 +86,12 @@ export interface FilesPanel {
   readonly pages: PageFiles;
   /** An undo or redo changed the map: the slots' refusals go. */
   travelled(): void;
+  /** Show „Pliki” with the keyboard on the row of file `id`. */
+  reveal(id: AssetId): void;
+  /** After an undo or redo of a step of the list of files: the keyboard goes to the row of a file
+   *  that came, else to the row in the place of one that went. `before` is the list the step began
+   *  with. */
+  revealChange(before: readonly Asset[]): void;
   /** The tab or the stage that played a recording went out of view: it stops. */
   silence(): void;
   dispose(): void;
@@ -141,9 +149,11 @@ export function createFilesPanel(deps: FilesPanelDeps): FilesPanel {
     left(id) {
       if (media.current === id) media.stop();
     },
-    replaced(id) {
+    landed(id, how) {
+      if (!deps.shown()) return;
       show();
-      tab.focusReplace(id);
+      if (how === 'replaced') tab.focusReplace(id);
+      else tab.focusRow(id);
     },
   });
   const tab = createFilesTab(context, {
@@ -179,6 +189,7 @@ export function createFilesPanel(deps: FilesPanelDeps): FilesPanel {
       }
       tab.focusRowAt(0);
     },
+    thumb: (id) => media.url(id),
     open(use: AssetUse) {
       if (use.kind === 'mapPicture') {
         deps.open('map');
@@ -229,6 +240,12 @@ export function createFilesPanel(deps: FilesPanelDeps): FilesPanel {
     return fileName(asset, naming, context());
   }
 
+  /** The name `asset` was uploaded under, where its row is named by the place that uses it. */
+  function uploadedBeside(asset: Asset): string | null {
+    const uploaded = session.source(asset.id)?.name;
+    return uploaded === undefined || uploaded === nameOf(asset) ? null : uploaded;
+  }
+
   function show(): void {
     if (!deps.shown()) return;
     const { uses } = namers();
@@ -240,6 +257,7 @@ export function createFilesPanel(deps: FilesPanelDeps): FilesPanel {
       rows: model.meta.assets.map((asset) => ({
         asset,
         name: nameOf(asset),
+        uploaded: uploadedBeside(asset),
         source: sourceText(session.source(asset.id), asset, context()),
         uses: uses.get(asset.id) ?? [],
         held: model.assetFiles.get(asset.id) !== undefined,
@@ -323,6 +341,26 @@ export function createFilesPanel(deps: FilesPanelDeps): FilesPanel {
       return dialog;
     },
     travelled: () => session.dismissSlots(),
+    reveal(id) {
+      show();
+      tab.focusRow(id);
+    },
+    revealChange(before) {
+      show();
+      const held = new Set(before.map((asset) => asset.id));
+      const came = model.meta.assets.find((asset) => !held.has(asset.id));
+      if (came !== undefined) {
+        tab.focusRow(came.id);
+        return;
+      }
+      const kept = new Set(model.meta.assets.map((asset) => asset.id));
+      tab.focusRowAt(
+        Math.max(
+          0,
+          before.findIndex((asset) => !kept.has(asset.id)),
+        ),
+      );
+    },
     silence: () => media.stop(),
     pages: {
       context,
@@ -331,6 +369,10 @@ export function createFilesPanel(deps: FilesPanelDeps): FilesPanel {
       upload: (file, place) => session.upload([file], place),
       dismiss: (place) => session.dismiss(place),
       pickName,
+      name(id) {
+        const asset = model.meta.assets.find((each) => each.id === id);
+        return asset === undefined ? null : nameOf(asset);
+      },
     },
     dispose() {
       dialog?.close();

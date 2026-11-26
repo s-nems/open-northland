@@ -12,6 +12,7 @@ import {
   NO_UPLOADS,
   openTextsStage,
   settled,
+  stepName,
   stubTextsLayout,
   tabNamed,
 } from '../../../../support/texts-stage.js';
@@ -99,6 +100,45 @@ describe('the Texts stage', () => {
       { kind: 'group', group: 'g1' },
       { kind: 'addon', addon: 'gearSchedule' },
     ]);
+  });
+
+  it('counts a paragraph of a converted page emptied in a language as missing on its chip', async () => {
+    const { model } = await open();
+    expect(chip()?.textContent).toBe('English8brakuje');
+    const briefing = model.main.briefing;
+    const pages = briefing.pages.map((page) =>
+      'converted' in page
+        ? {
+            ...page,
+            converted: { ...page.converted, eng: [{ kind: 'text', style: 'body', text: '' } as const] },
+          }
+        : page,
+    );
+    model.setDocument(null, 'briefing', { ...briefing, pages }, ['texts']);
+    click(tabNamed('Mapa'));
+    expect(chip()?.textContent).toBe('English9brakuje');
+  });
+
+  it('walks the language chips with the arrows as one tab stop, and removes one with Delete', async () => {
+    const { model } = await open();
+    const strings = model.main.strings;
+    const texts = { ...strings.texts, t1: { ...strings.texts.t1, ger: 'Baue eine Siedlung' } };
+    model.setDocument(null, 'strings', { ...strings, texts }, ['texts']);
+    click(tabNamed('Mapa'));
+    const chips = () => [...document.querySelectorAll<HTMLElement>('.editor-texts__lang-main')];
+    expect(chips().map((each) => [each.querySelector('b')?.textContent, each.tabIndex])).toEqual([
+      ['English', 0],
+      ['Deutsch', -1],
+    ]);
+    expect(
+      [...document.querySelectorAll<HTMLElement>('.editor-texts__lang-remove')].map((each) => each.tabIndex),
+    ).toEqual([-1, -1]);
+    chips()[0]?.focus();
+    key(chips()[0] as Element, { key: 'ArrowRight' });
+    expect(document.activeElement).toBe(chips()[1]);
+    expect(chips().map((each) => each.tabIndex)).toEqual([-1, 0]);
+    key(chips()[1] as Element, { key: 'Delete' });
+    expect(document.querySelector('dialog')?.textContent).toContain('Deutsch');
   });
 
   it('opens the missing texts of a language from its chip, the count the same as the list', async () => {
@@ -219,8 +259,7 @@ describe('the Texts stage', () => {
     click(tabNamed('Mapa'));
     // The step is undone from another stage, which leaves the keyboard nowhere here.
     (document.activeElement as HTMLElement | null)?.blur();
-    history.undo();
-    stage.travelled();
+    stage.travelled(stepName(history.undo()));
     expect(model.main.strings.texts.t4).toEqual({ pol: 'Frankowie' });
     expect(document.activeElement).toBe(cell('Gracz 1', 'eng'));
     click(tabNamed('Mapa'));
@@ -229,19 +268,16 @@ describe('the Texts stage', () => {
     name.value = 'Fjordheim';
     name.dispatchEvent(new Event('change'));
     click(tabNamed('Teksty reguł'));
-    history.undo();
-    stage.travelled();
+    stage.travelled(stepName(history.undo()));
     expect([document.activeElement, name.value]).toEqual([name, 'Fiord']);
   });
 
   it('shows a redone text in the cell its undo left the keyboard on', async () => {
     const { model, history, stage } = await open();
     commit(cell('Gracz 1', 'eng'), 'Franks');
-    history.undo();
-    stage.travelled();
+    stage.travelled(stepName(history.undo()));
     expect(document.activeElement).toBe(cell('Gracz 1', 'eng'));
-    history.redo();
-    stage.travelled();
+    stage.travelled(stepName(history.redo()));
     await settled();
     expect([model.main.strings.texts.t4?.eng, cell('Gracz 1', 'eng').value]).toEqual(['Franks', 'Franks']);
   });
@@ -342,11 +378,9 @@ describe('the „Mapa” tab', () => {
     const name = field('Nazwa mapy, Polski');
     name.focus();
     change(name, 'Fiord Zachodni');
-    history.undo();
-    stage.travelled();
+    stage.travelled(stepName(history.undo()));
     expect([document.activeElement, name.value]).toEqual([name, 'Fiord']);
-    history.redo();
-    stage.travelled();
+    stage.travelled(stepName(history.redo()));
     expect(name.value).toBe('Fiord Zachodni');
   });
 

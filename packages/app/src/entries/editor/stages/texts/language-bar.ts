@@ -61,12 +61,23 @@ interface ChipParts {
   readonly main: HTMLButtonElement;
   readonly mark: HTMLElement;
   readonly word: HTMLElement;
+  readonly remove: HTMLButtonElement;
 }
+
+/** Keys that walk the chips: the chip that many places on, or the first or the last. */
+const CHIP_WALK: Readonly<Record<string, (at: number, count: number) => number>> = {
+  ArrowRight: (at, count) => Math.min(count - 1, at + 1),
+  ArrowLeft: (at) => Math.max(0, at - 1),
+  Home: () => 0,
+  End: (_, count) => count - 1,
+};
 
 /**
  * The language bar (UI.md "Language bar"): the required language, one chip per optional language with
  * its missing count and a remove button, „Dodaj język” with the game's languages the map lacks,
  * „Pokaż obok” and the fallback line. Language names are the game's own, each in its own language.
+ * The chips are one tab stop: the arrows, Home and End walk them, and Delete removes the one the
+ * keyboard is on.
  */
 export function createLanguageBar(
   words: EditorMessages['texts'],
@@ -99,6 +110,32 @@ export function createLanguageBar(
   let addPopover: Popover | null = null;
   const owned = new Map<Language, ChipParts>();
   let shown: LanguageBarView | null = null;
+  /** The chip Tab lands on: the one the keyboard was last on, else the first. */
+  let stop: Language | null = null;
+  const stopAt = (language: Language | null): void => {
+    stop = language;
+    for (const [each, parts] of owned) {
+      parts.main.tabIndex = each === language ? 0 : -1;
+      parts.remove.tabIndex = -1;
+    }
+  };
+  chips.addEventListener('keydown', (event) => {
+    const order = (shown?.optional ?? []).map((chip) => chip.language);
+    const at = order.findIndex((language) => owned.get(language)?.main === event.target);
+    const walk = CHIP_WALK[event.key];
+    const here = order[at];
+    if (here === undefined) return;
+    if (event.key === 'Delete') {
+      event.preventDefault();
+      events.remove(here);
+      return;
+    }
+    const next = walk === undefined ? undefined : order[walk(at, order.length)];
+    if (next === undefined) return;
+    event.preventDefault();
+    stopAt(next);
+    owned.get(next)?.main.focus();
+  });
 
   const chipOf = (language: Language): ChipParts => {
     const known = owned.get(language);
@@ -117,7 +154,9 @@ export function createLanguageBar(
     setTip(remove, bar.remove);
     remove.addEventListener('click', () => events.remove(language));
     chip.append(main, remove);
-    const parts = { root: chip, main, mark, word };
+    main.setAttribute('aria-keyshortcuts', 'Delete');
+    main.addEventListener('focus', () => stopAt(language));
+    const parts = { root: chip, main, mark, word, remove };
     owned.set(language, parts);
     return parts;
   };
@@ -173,6 +212,8 @@ export function createLanguageBar(
         setTip(parts.main, pressed ? bar.hideMissing : bar.showMissing);
         return parts.root;
       });
+      const languages = view.optional.map((chip) => chip.language);
+      stopAt(stop !== null && languages.includes(stop) ? stop : (languages[0] ?? null));
       // Chips move only among themselves: the popover of „Dodaj język” stands after its button.
       if (nodes.some((node, at) => (at === 0 ? required : nodes[at - 1])?.nextSibling !== node)) {
         add.before(...nodes);

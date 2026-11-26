@@ -4,7 +4,7 @@ import { element, setAttribute, setHidden, setTip, write } from '../../../../hud
 import { quietTextField } from '../../../../hud/dom/parts/text-field.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../i18n/index.js';
-import { showStored, writeStored } from '../../shell/stored-text.js';
+import { showStored, typedOver, writeStored } from '../../shell/stored-text.js';
 
 type TextsWords = EditorMessages['texts'];
 type Control = HTMLInputElement | HTMLTextAreaElement;
@@ -15,7 +15,7 @@ const COUNTER_FROM_SHARE = 0.8;
 /**
  * `control` as a field of the stage: with `max` its counter shows near the limit; Esc puts the stored
  * text back; a change commits, and the stored text, trimmed or cut, then stands in place of what was
- * typed.
+ * typed. With `leave`, Esc in a field that holds nothing typed calls it, to take the keyboard on.
  */
 export function textField<Field extends Control>(
   control: Field,
@@ -23,6 +23,7 @@ export function textField<Field extends Control>(
   max: number | null,
   stored: () => string,
   commit: (value: string) => void,
+  leave?: () => void,
 ): { readonly control: Field; readonly counter: HTMLElement } {
   const counter = element('span', 'editor-texts__counter');
   const count = (): void => {
@@ -40,6 +41,10 @@ export function textField<Field extends Control>(
   });
   control.addEventListener('keydown', (event) => {
     if (!(event instanceof KeyboardEvent) || event.key !== 'Escape') return;
+    if (leave !== undefined && !typedOver(control)) {
+      leave();
+      return;
+    }
     writeStored(control, stored());
     count();
     control.select();
@@ -69,6 +74,10 @@ export interface FieldPairSpec {
   readonly rows: number | null;
   readonly max: number | null;
   readonly commit: (language: Language, value: string) => void;
+  /** What an empty field says, of either language; absent, the second one says „brak tłumaczenia”. */
+  readonly empty?: string;
+  /** Esc in a field that holds nothing typed: take the keyboard on to another control. */
+  readonly leave?: () => void;
 }
 
 /** One text with its translation beside it: the required language's field and the second one's. */
@@ -108,6 +117,7 @@ export function createFieldPair(spec: FieldPairSpec): FieldPair {
         const language = target(at);
         if (language !== null) spec.commit(language, value);
       },
+      spec.leave,
     );
   };
   const root = element('div', 'editor-texts__pair');
@@ -115,6 +125,8 @@ export function createFieldPair(spec: FieldPairSpec): FieldPair {
   write(caption, spec.caption);
   const made = [make(0), make(1)] as const;
   const fields = [made[0].control, made[1].control] as const;
+  fields[0].placeholder = spec.empty ?? '';
+  fields[1].placeholder = spec.empty ?? words.map.untranslated;
   const tags = [element('span', 'editor-texts__tag'), element('span', 'editor-texts__tag')] as const;
   const first = element('label', 'editor-texts__pairfield');
   first.append(tags[0], fields[0], made[0].counter);
@@ -148,7 +160,6 @@ export function createFieldPair(spec: FieldPairSpec): FieldPair {
       if (beside === null) return;
       write(tags[1], names[beside]);
       showStored(fields[1], view.words[beside] ?? '');
-      fields[1].placeholder = words.map.untranslated;
       name(fields[1], beside);
       setHidden(stale, view.stale === null);
       write(stale, view.stale?.text ?? '');

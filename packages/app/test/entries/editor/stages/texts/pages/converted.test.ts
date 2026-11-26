@@ -1,62 +1,122 @@
 import type { ConvertedPage } from '@open-northland/editor/texts';
 import { describe, expect, it } from 'vitest';
-import { convertedView } from '../../../../../../src/entries/editor/stages/texts/pages/converted.js';
+import {
+  type ConvertedRow,
+  convertedView,
+} from '../../../../../../src/entries/editor/stages/texts/pages/converted.js';
 
 const text = (style: 'title' | 'body', words: string) => ({ kind: 'text', style, text: words }) as const;
+const picture = (id: string) => ({ kind: 'picture', file: `${id}.png`, width: 64, height: 64 }) as const;
+const FIRST = '0123456789abcdef';
+const SECOND = '1111111111111111';
+
+/** A row as a test reads it: a mark's kind, or each cell's language and words. */
+const read = (row: ConvertedRow) =>
+  row.kind === 'mark' ? row.mark.kind : row.cells.map((cell) => `${cell.language}: ${cell.text}`);
+const page = (converted: ConvertedPage['converted']): ConvertedPage => ({
+  id: 'pg2',
+  label: 'Stara strona',
+  converted,
+});
 
 describe('a converted page as its form shows it', () => {
-  const page: ConvertedPage = {
-    id: 'pg2',
-    label: 'Stara strona',
-    converted: {
-      pol: [
-        text('title', 'Wyprawa'),
-        { kind: 'blank', lines: 2 },
-        { kind: 'callback', args: [2000, 1, 0] },
-        { kind: 'callback', args: [1000, 0, 0] },
-        text('body', 'Płyniemy.'),
-      ],
-      eng: [
-        { kind: 'icons', icons: [[1, 4, 4, 0]] },
-        text('title', 'Voyage'),
-        text('body', 'We sail.'),
-        text('body', 'Soon.'),
-      ],
-    },
-  };
+  it('sets a translation beside its paragraph between the blocks both languages hold', () => {
+    const view = convertedView(
+      page({
+        pol: [
+          text('title', 'Wyprawa'),
+          { kind: 'blank', lines: 2 },
+          text('body', 'Płyniemy.'),
+          picture(FIRST),
+          text('body', 'Jutro.'),
+        ],
+        eng: [
+          text('title', 'Voyage'),
+          { kind: 'blank', lines: 1 },
+          text('body', 'We sail.'),
+          picture(FIRST),
+          text('body', 'Tomorrow.'),
+        ],
+      }),
+      'pol',
+      'eng',
+    );
+    expect(view.absent).toEqual([]);
+    expect(view.rows.map(read)).toEqual([
+      ['pol: Wyprawa', 'eng: Voyage'],
+      ['pol: Płyniemy.', 'eng: We sail.'],
+      'picture',
+      ['pol: Jutro.', 'eng: Tomorrow.'],
+    ]);
+  });
 
-  it('pairs the paragraphs of two languages in order and marks what the first one sets between them', () => {
-    expect(convertedView(page, 'pol', 'eng')).toEqual({
-      absent: [],
-      rows: [
-        {
-          kind: 'paragraph',
-          style: 'title',
-          cells: [
-            { language: 'pol', block: 0, text: 'Wyprawa' },
-            { language: 'eng', block: 1, text: 'Voyage' },
-          ],
-        },
-        { kind: 'mark', mark: 'voice' },
-        {
-          kind: 'paragraph',
-          style: 'body',
-          cells: [
-            { language: 'pol', block: 4, text: 'Płyniemy.' },
-            { language: 'eng', block: 2, text: 'We sail.' },
-          ],
-        },
-        { kind: 'paragraph', style: 'body', cells: [{ language: 'eng', block: 3, text: 'Soon.' }] },
-      ],
-    });
+  it('pairs no paragraph of a stretch whose languages hold other counts or styles, and pairs the next stretch again', () => {
+    // English opens with a title Polish lacks: by order alone every Polish paragraph would stand
+    // beside the translation of the one before it.
+    const view = convertedView(
+      page({
+        pol: [text('body', 'Przedzieranie.'), picture(FIRST), text('body', 'Legendy.')],
+        eng: [text('title', 'BAGHDAD'), text('body', 'After.'), picture(FIRST), text('body', 'Legends.')],
+      }),
+      'pol',
+      'eng',
+    );
+    expect(view.rows.map(read)).toEqual([
+      ['pol: Przedzieranie.'],
+      ['eng: BAGHDAD'],
+      ['eng: After.'],
+      'picture',
+      ['pol: Legendy.', 'eng: Legends.'],
+    ]);
+    const [, title, body] = view.rows;
+    expect(title?.kind === 'paragraph' ? title.cells[0] : null).toMatchObject({ style: 'title', number: 1 });
+    expect(body?.kind === 'paragraph' ? body.cells[0] : null).toMatchObject({ style: 'body', number: 1 });
+    const styled = convertedView(
+      page({ pol: [text('title', 'Tytuł')], eng: [text('body', 'Plain')] }),
+      'pol',
+      'eng',
+    );
+    expect(styled.rows.map(read)).toEqual([['pol: Tytuł'], ['eng: Plain']]);
+  });
+
+  it('marks each picture by its place among the page`s, the views, a recording and a move of the view', () => {
+    const view = convertedView(
+      page({
+        pol: [
+          picture(SECOND),
+          text('body', 'Tekst'),
+          picture(FIRST),
+          picture(SECOND),
+          {
+            kind: 'icons',
+            icons: [
+              [1, 4, 4, 0],
+              [0, 7, 0, 0],
+            ],
+          },
+          { kind: 'callback', args: [2000, 3, 0] },
+          { kind: 'callback', args: [1001, 7, 0] },
+          { kind: 'callback', args: [5, 0, 0] },
+        ],
+      }),
+      'pol',
+      null,
+    );
+    expect(view.rows.flatMap((row) => (row.kind === 'mark' ? [row.mark] : []))).toEqual([
+      { kind: 'picture', asset: SECOND, at: 1, of: 2 },
+      { kind: 'picture', asset: FIRST, at: 2, of: 2 },
+      { kind: 'picture', asset: SECOND, at: 1, of: 2 },
+      { kind: 'view', count: 2 },
+      { kind: 'voice', language: 'pol', clip: 3 },
+      { kind: 'move', target: { kind: 'group', group: 'human', id: 7 } },
+    ]);
   });
 
   it('shows the one language the page holds and names the shown one it lacks', () => {
-    const view = convertedView(page, 'ger', 'eng');
+    const held = page({ eng: [text('title', 'Voyage'), text('body', 'We sail.')] });
+    const view = convertedView(held, 'ger', 'eng');
     expect(view.absent).toEqual(['ger']);
-    expect(
-      view.rows.map((row) => (row.kind === 'mark' ? row.mark : row.cells.map((cell) => cell.text))),
-    ).toEqual(['view', ['Voyage'], ['We sail.'], ['Soon.']]);
-    expect(convertedView(page, 'ger', null)).toEqual({ rows: [], absent: ['ger'] });
+    expect(view.rows.map(read)).toEqual([['eng: Voyage'], ['eng: We sail.']]);
+    expect(convertedView(held, 'ger', null)).toEqual({ rows: [], absent: ['ger'] });
   });
 });

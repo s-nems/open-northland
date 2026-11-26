@@ -84,7 +84,8 @@ describe.runIf(hasRealIr() && existsSync(mapsDir()))('an edited paragraph of a c
         const before = books(model);
         const text = paragraph.text.replace(WORD, TYPED);
         const edit = setConvertedText(model, null, page.id, language, at, text);
-        if (edit === null) throw new Error(`${map} ${page.id} ${language} takes no text`);
+        if (edit === null || typeof edit === 'string')
+          throw new Error(`${map} ${page.id} ${language} takes no text`);
         commitTextEdit(model, history, edit);
 
         const after = books(model);

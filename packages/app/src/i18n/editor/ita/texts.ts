@@ -18,6 +18,7 @@ export const texts = {
     translation: 'traduzione del testo',
     newLanguage: 'nuova lingua: {language}',
     removeLanguage: 'rimozione della lingua: {language}',
+    startTranslation: 'inizio della traduzione di una pagina: {language}',
     dropText: 'rimozione di un testo inutilizzato',
     author: 'autore della mappa',
     music: 'musica della mappa',
@@ -109,16 +110,46 @@ export const texts = {
     convertedNote:
       'Questa pagina viene da una mappa convertita e mantiene la sua impaginazione. Qui puoi correggerne il titolo e il testo: impaginazione, immagini, viste della mappa e colori restano.',
     paragraphTitle: 'Titolo',
+    paragraphTitleNumbered: 'Titolo {number}',
     paragraph: 'Paragrafo {number}',
-    marks: {
-      picture: "In questo punto la pagina mostra un'immagine.",
-      view: 'In questo punto la pagina mostra una vista della mappa.',
-      voice: 'In questo punto inizia la registrazione della voce.',
+    paragraphEmpty: 'paragrafo vuoto: qui il giocatore non vede nulla',
+    paragraphRefusals: {
+      emptyLine:
+        'Un paragrafo non può contenere una riga vuota, perché la pagina lo tiene come un solo paragrafo. Resta il testo di prima.',
     },
-    convertedAbsent:
-      '{language}: la pagina non esiste in questa lingua, il giocatore la vedrà in un’altra lingua della mappa.',
-    usedBy: '{label} (regola {rule})',
-    usedByMore: '{label} (regola {rule} e altre)',
+    marks: {
+      picture: 'Immagine',
+      pictureOf: 'Immagine {at} di {of}',
+      view: counted('Vista della mappa', '{count} viste della mappa affiancate'),
+      voice: 'Registrazione della voce: {name}',
+      voiceNone: 'Una registrazione della voce che la mappa non ha in questa lingua',
+      moveNode: 'La vista di gioco si sposta sulla casella x {x}, y {y}',
+      moveGroup: {
+        human: 'La vista di gioco si sposta sulle persone del gruppo {id}',
+        vehicle: 'La vista di gioco si sposta sui veicoli del gruppo {id}',
+        house: 'La vista di gioco si sposta sugli edifici del gruppo {id}',
+      },
+      inFiles: 'Mostra in File',
+    },
+    convertedAbsent: '{language}: la pagina non esiste in questa lingua. Il giocatore la vedrà in {shown}.',
+    convertedAbsentAll:
+      '{language}: la pagina non esiste in nessuna lingua, quindi il giocatore non vedrà nulla.',
+    startTranslation: "Inizia la traduzione dall'impaginazione: {language}",
+    find: 'Cerca nei paragrafi di questa pagina',
+    findTip: 'Mostra i paragrafi che contengono tutte le parole digitate, in entrambe le lingue mostrate',
+    found: counted(
+      'Corrisponde {matched} di {count} paragrafo.',
+      'Corrispondono {matched} di {count} paragrafi.',
+    ),
+    search: 'Cerca pagine',
+    searchTip: 'Cerca nel nome della pagina, nelle regole che la mostrano e nel suo testo',
+    foundPages: counted(
+      'Corrisponde {matched} di {count} pagina.',
+      'Corrispondono {matched} di {count} pagine.',
+    ),
+    usedBy: 'regola {rule}',
+    usedByMore: 'regola {rule} e altre',
+    named: '{label} ({where})',
     replace: "Sostituisci con una pagina dell'editor",
     replaceNote:
       "La pagina prende la solita impaginazione dell'editor: titolo, immagine, testo, registrazione. Prima vedrai che cosa perde questa pagina.",
@@ -177,8 +208,9 @@ export const texts = {
     preview: 'Così appare nel libro della missione',
     previewLanguage: "Lingua dell'anteprima",
     fallbackShown: 'Manca la traduzione {missing}: il testo è {shown}, come lo vedrà il giocatore.',
-    previewJump: 'Anteprima',
-    previewJumpTip: "Scorri fino all'anteprima nel libro della missione",
+    previewJump: 'Anteprima a fianco',
+    previewJumpTip:
+      "Mostra il libro accanto ai campi al posto dell'elenco delle pagine; una seconda pressione riporta l'elenco",
     previewNote: 'Il gioco mostra questa pagina allo stesso modo.',
     convertedPreview: "L'anteprima è approssimativa: l'editor non disegna nel libro le viste della mappa.",
     emptyText: 'La pagina non ha ancora un testo.',
@@ -360,7 +392,8 @@ export const texts = {
   table: {
     search: 'Cerca nei testi e nei nomi delle regole',
     searchLabel: 'Cerca i testi',
-    searchTip: 'Cerca nel numero e nel nome della regola, nel tipo di testo e in entrambi i testi',
+    searchTip:
+      'Cerca nel numero e nel nome della regola, nel tipo di testo e in entrambi i testi. Il testo delle pagine di briefing non è qui: cercalo nella scheda dei briefing.',
     missingOnly: 'Solo mancanti',
     missingTip: 'Solo i testi senza traduzione: {language}',
     needsLanguage: 'Aggiungi prima una seconda lingua',
