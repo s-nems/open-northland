@@ -5,17 +5,15 @@ import { type MousePart, mouseGlyph } from './glyphs.js';
 /** One input of a hint: a mouse part drawn as a glyph, a key, or the joint between two inputs. */
 type HintInput = { readonly mouse: MousePart } | { readonly key: string } | { readonly joint: '+' | '/' };
 
-interface MouseHint {
+/** What a key or a button of a stage's tool does. */
+export interface ToolHint {
   readonly inputs: readonly HintInput[];
   readonly does: string;
 }
 
-/** What the left button does now, first (UI.md "Mouse"), then the hints that hold whatever the stage:
- *  moving the view and zooming. No stage has a tool yet, so the left button does nothing until a pick
- *  arms the map. */
-function hintsOf(words: EditorMessages['shell']['mouse']): readonly MouseHint[] {
+/** The hints that hold whatever the stage: moving the view and zooming. */
+function constantHints(words: EditorMessages['shell']['mouse']): readonly ToolHint[] {
   return [
-    { inputs: [{ mouse: 'left' }], does: words.nothing },
     {
       inputs: [{ mouse: 'middle' }, { joint: '/' }, { key: words.space }, { joint: '+' }, { mouse: 'left' }],
       does: words.moves,
@@ -44,34 +42,46 @@ function inputNode(input: HintInput, words: EditorMessages['shell']['mouse']): H
 
 /**
  * The status bar's line of what the mouse does now (UI.md "Mouse"): the left button's hint first, then
- * the hints that hold whatever the stage. The status bar decides which of them fit.
+ * the keys of the stage's tool, then the hints that hold whatever the stage. The status bar decides
+ * which of them fit.
  */
 export function createMouseLine(words: EditorMessages['shell']['mouse']): {
   readonly element: HTMLElement;
-  /** Each hint, the left button's first. */
-  readonly hints: readonly HTMLElement[];
-  /** What the left button does now, while the map is armed; null for nothing. */
+  /** The left button's hint. */
+  readonly left: HTMLElement;
+  /** The hints that hold whatever the stage, in their order. */
+  readonly constants: readonly HTMLElement[];
+  /** What the left button does now; null for nothing. */
   setLeft(does: string | null): void;
+  /** The hints of the stage's tool, which stand after the left button's; returns them in their order. */
+  setTool(hints: readonly ToolHint[]): readonly HTMLElement[];
 } {
   const line = element('p', 'editor-mouse');
   line.setAttribute('aria-live', 'polite');
-  const texts: HTMLElement[] = [];
-  const hints = hintsOf(words).map((hint) => {
+  const hintNode = (hint: ToolHint): { readonly node: HTMLElement; readonly does: HTMLElement } => {
     const node = element('span', 'editor-mouse__hint');
     for (const input of hint.inputs) node.append(inputNode(input, words));
     const does = element('span', '');
     write(does, hint.does);
-    texts.push(does);
     node.append(does);
-    line.append(node);
-    return node;
-  });
-  const [left] = texts;
+    return { node, does };
+  };
+  const left = hintNode({ inputs: [{ mouse: 'left' }], does: words.nothing });
+  const constants = constantHints(words).map((hint) => hintNode(hint).node);
+  line.append(left.node, ...constants);
+  let tool: readonly HTMLElement[] = [];
   return {
     element: line,
-    hints,
+    left: left.node,
+    constants,
     setLeft(does) {
-      if (left !== undefined) write(left, does ?? words.nothing);
+      write(left.does, does ?? words.nothing);
+    },
+    setTool(hints) {
+      for (const node of tool) node.remove();
+      tool = hints.map((hint) => hintNode(hint).node);
+      left.node.after(...tool);
+      return tool;
     },
   };
 }

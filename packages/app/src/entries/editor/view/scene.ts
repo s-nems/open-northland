@@ -2,6 +2,7 @@ import type { ContentSet } from '@open-northland/data';
 import {
   type Asset,
   assetRefusals,
+  groundView,
   type LoweredScript,
   MAP_DOCUMENT_SUFFIXES,
   MAP_DOCUMENTS,
@@ -11,6 +12,7 @@ import {
   validateMap,
 } from '@open-northland/data/map-format';
 import { type MapModel, openMapModel } from '@open-northland/editor/model';
+import { type GroundRules, groundRules } from '@open-northland/editor/terrain';
 import type { ElevationField, TerrainTextureSet, WorldRenderer } from '@open-northland/render';
 import type { Application } from 'pixi.js';
 import { loadGuiStrings, type UiString, uiStringLookup } from '../../../content/gui/gfx.js';
@@ -47,6 +49,7 @@ import { readStoredSettings } from '../../../view/settings/store.js';
 import { createDrawnWorld, type DrawnWorld, type ShownWorld } from './drawn-world.js';
 import { createGroundScene, type GroundScene } from './ground.js';
 import { type GroundColours, loadGroundColours } from './ground-colours.js';
+import { loadGroundSwatches } from './ground-swatches.js';
 import type { HexNamesDeps } from './hex-names.js';
 import { createDrawnLandscape, type DrawnLandscape } from './landscape.js';
 import { EDITOR_WORLD_SEED, type EditorWorld } from './world/build.js';
@@ -68,6 +71,10 @@ export interface MapScene {
   readonly worldHost: EditorWorldHost;
   /** The ground's colours from the map's own pages; null under a presentation pack's ground. */
   readonly colours: GroundColours | null;
+  /** The rules the ground tools bake by, and the colour of each ground they paint, none under a
+   *  presentation pack's ground. */
+  readonly groundRules: GroundRules;
+  readonly groundSwatches: Promise<ReadonlyMap<string, number>>;
   /** What the hex line names the things of a world and the ground by, but its words. */
   readonly hexNaming: (shown: ShownWorld) => Omit<HexNamesDeps, 'words'>;
   readonly content: ContentSet;
@@ -137,6 +144,16 @@ async function storedAsset(
   } catch (error) {
     return missing(String(error));
   }
+}
+
+/** The rules the ground tools bake by, from the content's pattern rows. */
+function groundRulesOf(ir: ContentIr): GroundRules {
+  const view = groundView({
+    gfxPatterns: ir.gfxPatterns ?? [],
+    gfxPatternPointTypes: ir.gfxPatternPointTypes ?? [],
+    trianglePatternTypes: ir.trianglePatternTypes ?? [],
+  });
+  return groundRules(view, ir.gfxPatternTransitions ?? []);
 }
 
 /** The script as the world build reads it, null for one the content cannot lower: the loader has
@@ -268,6 +285,9 @@ export async function buildMapScene(
         ? await loadGroundColours(terrain.width, terrain.height, ground.drawn.ground, textures)
         : null;
     if (colours !== null) renderer.setGroundColours(colours.cells, terrain.width, terrain.height);
+    const rules = groundRulesOf(ir);
+    const groundSwatches =
+      pack === null ? loadGroundSwatches(rules, textures) : Promise.resolve(new Map<string, number>());
     await boot.begin('objects');
     const landscape = createDrawnLandscape(
       terrain,
@@ -300,6 +320,8 @@ export async function buildMapScene(
       world: drawn,
       worldHost: host,
       colours,
+      groundRules: rules,
+      groundSwatches,
       content: naming,
       uiString,
       hexNaming: (shown) => ({

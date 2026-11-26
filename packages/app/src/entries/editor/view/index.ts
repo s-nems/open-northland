@@ -157,6 +157,8 @@ function mountMapView(
     elevation,
     patternColours: colours?.patterns ?? null,
     cellColours: colours?.cells ?? null,
+    groundRules: scene.groundRules,
+    groundSwatches: scene.groundSwatches,
     camera,
     history,
     model,

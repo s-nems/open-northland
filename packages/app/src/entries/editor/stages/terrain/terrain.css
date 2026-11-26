@@ -1,0 +1,215 @@
+/* The Terrain stage's panel: the tool grid, the options of the chosen tool and the ground palette. */
+
+.on-hud .editor-terrain {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.on-hud
+  .editor-terrain
+  :is(.editor-palette, .editor-terrain__section, .editor-terrain__row, .editor-slider)[hidden],
+.on-hud .editor-terrain .editor-note[hidden],
+.on-hud .editor-palette :is(.editor-swatch, .editor-palette__group)[hidden] {
+  display: none;
+}
+
+/* ---------- the tool grid ---------- */
+.on-hud .editor-tools {
+  flex-shrink: 0;
+}
+.on-hud .editor-tools__row {
+  display: grid;
+  grid-template-columns: repeat(var(--editor-tool-columns), minmax(0, 1fr));
+  gap: 0 6px;
+}
+.on-hud .editor-tools__group,
+.on-hud .editor-terrain__label {
+  margin: 8px 0 4px;
+  color: var(--bronze-hi);
+  font: 700 12.5px var(--font-caps);
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+}
+.on-hud .editor-tool {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 3px;
+  min-height: 52px;
+  padding: 5px 2px 4px;
+  border: 1px solid var(--wood-lo);
+  border-radius: 3px;
+  background: linear-gradient(var(--wood-hi), var(--wood-lo));
+  color: #f6ecd4;
+  font-size: 12.5px;
+  line-height: 1.1;
+  box-shadow:
+    inset 0 1px #fff3,
+    0 1px 2px #000a;
+}
+.on-hud .editor-tool .on-glyph {
+  width: 22px;
+  height: 22px;
+}
+.on-hud .editor-tool:hover {
+  background: linear-gradient(#8a6d4a, var(--wood));
+  border-color: var(--bronze-lo);
+}
+.on-hud .editor-tool[aria-pressed="true"] {
+  background: linear-gradient(var(--parchment-hi), var(--parchment));
+  border-color: #8d7549;
+  color: var(--ink);
+  font-weight: 700;
+}
+/* A tool that is not built keeps a readable name; the dashed edge says "not now". */
+.on-hud .editor-tool[aria-disabled="true"] {
+  border-style: dashed;
+  border-color: #fff4;
+  background: #0003;
+  color: #b3ab99;
+  box-shadow: none;
+  cursor: var(--cursor-not-allowed, not-allowed);
+}
+
+/* ---------- the chosen tool's options ---------- */
+/* What the map refused to give keeps its line while silent, so saying it shifts nothing. */
+.on-hud .editor-terrain__refusal {
+  flex-shrink: 0;
+  min-height: calc(1.35em + 8px);
+  margin: 4px 0 0;
+  padding: 4px 8px;
+  border-top: 1px solid #fff2;
+  border-left: 3px solid transparent;
+  color: var(--text-hi);
+  font-size: 13px;
+  line-height: 1.35;
+}
+.on-hud .editor-terrain__refusal--said {
+  border-left-color: var(--warning);
+  background: #0003;
+}
+.on-hud .editor-terrain__section {
+  display: grid;
+  flex-shrink: 0;
+  gap: 6px;
+}
+.on-hud .editor-terrain__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: var(--editor-min-target);
+}
+.on-hud .editor-terrain__row .on-segmented {
+  width: 170px;
+}
+.on-hud .editor-terrain .on-segmented > button {
+  min-height: var(--editor-min-target);
+}
+/* A switch's pointer target reaches 32 x 32 px around its pill (UI.md "Focus, contrast and size"). */
+.on-hud .editor-terrain .on-switch::before {
+  content: "";
+  position: absolute;
+  inset: calc((var(--switch-h) - var(--editor-min-target)) / 2)
+    calc((var(--switch-w) - var(--editor-min-target)) / 2);
+}
+.on-hud .editor-terrain__pick {
+  justify-self: start;
+}
+.on-hud .editor-slider {
+  display: grid;
+  grid-template-columns: 118px minmax(0, 1fr) 30px;
+  align-items: center;
+  gap: 8px;
+  min-height: var(--editor-min-target);
+}
+.on-hud .editor-slider input {
+  width: 100%;
+  height: var(--editor-min-target);
+  margin: 0;
+  accent-color: var(--bronze);
+}
+.on-hud .editor-slider output {
+  color: var(--text-hi);
+  font-weight: 700;
+  text-align: right;
+}
+
+/* ---------- the ground palette ---------- */
+/* The palette takes the panel's free height and scrolls its grounds, so the brush stays in sight. */
+.on-hud .editor-palette {
+  display: flex;
+  flex: 1 1 190px;
+  flex-direction: column;
+  gap: 6px;
+  min-height: 190px;
+}
+.on-hud .editor-palette__search {
+  flex: 0 0 34px;
+}
+.on-hud .editor-palette__groups {
+  flex: 1;
+  min-height: 0;
+  padding: 2px 4px;
+  border: 1px solid var(--wood-lo);
+  background: #0003;
+  overflow-y: auto;
+  scrollbar-color: var(--bronze-lo) transparent;
+  scrollbar-width: thin;
+}
+/* „Ostatnie” and its grounds share one line. */
+.on-hud .editor-palette__recent {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 8px;
+  min-height: 52px;
+}
+.on-hud .editor-palette__recent .editor-terrain__label {
+  margin: 0;
+}
+.on-hud .editor-palette__recent-row {
+  display: grid;
+  flex: 1;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 4px;
+}
+.on-hud .editor-palette__recent-row:empty {
+  display: none;
+}
+.on-hud .editor-palette__swatches {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 4px;
+}
+.on-hud .editor-swatch {
+  display: grid;
+  gap: 3px;
+  align-content: start;
+  min-height: var(--editor-min-target);
+  padding: 3px 3px 4px;
+  border: 1px solid transparent;
+  border-radius: 3px;
+  background: none;
+  color: var(--text);
+  font-size: 12px;
+  line-height: 1.1;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.on-hud .editor-swatch__chip {
+  height: 28px;
+  border: 1px solid #0009;
+  border-radius: 2px;
+  background: var(--editor-ground, #0004);
+  box-shadow: inset 0 0 0 1px #fff2;
+}
+.on-hud .editor-swatch:hover {
+  border-color: var(--bronze-lo);
+}
+.on-hud .editor-swatch[aria-pressed="true"] {
+  border-color: var(--bronze-hi);
+  background: #efd28f26;
+  color: var(--text-hi);
+  font-weight: 700;
+}

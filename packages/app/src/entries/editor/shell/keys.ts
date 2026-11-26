@@ -22,7 +22,7 @@ const LATIN_LETTER = /^[a-z]$/i;
 const LETTER_CODE_PREFIX = 'Key';
 
 /** The letter a key types, or on a layout without Latin letters the letter printed on its key. */
-function letterOf(event: KeyboardEvent): string | null {
+export function letterOf(event: KeyboardEvent): string | null {
   if (LATIN_LETTER.test(event.key)) return event.key.toLowerCase();
   if (event.code.startsWith(LETTER_CODE_PREFIX))
     return event.code.slice(LETTER_CODE_PREFIX.length).toLowerCase();

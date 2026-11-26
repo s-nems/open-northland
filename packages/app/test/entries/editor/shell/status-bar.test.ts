@@ -106,4 +106,45 @@ describe('the status bar', () => {
     roomAfter(0);
     expect(gone()).toEqual([]);
   });
+
+  it("says what the left button does, then the tool's keys, which leave after the constant hints", async () => {
+    let fit = (): void => {};
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor(callback: () => void) {
+          fit = callback;
+        }
+        observe(): void {}
+        disconnect(): void {}
+      },
+    );
+    const { bar } = await statusBar();
+    const line = bar.element.querySelector<HTMLElement>('.editor-mouse');
+    if (line === null) throw new Error('the bar has no mouse line');
+    bar.setMouse('paints ground', [
+      { inputs: [{ key: 'Alt' }, { joint: '+' }, { mouse: 'left' }], does: 'picks the ground' },
+      { inputs: [{ key: '[' }, { joint: '/' }, { key: ']' }], does: 'brush size' },
+    ]);
+    const said = (): string[] =>
+      [...line.querySelectorAll<HTMLElement>('.editor-mouse__hint')]
+        .filter((hint) => !hint.hidden)
+        .map((hint) => hint.lastElementChild?.textContent ?? '');
+    expect(said()).toEqual(['paints ground', 'picks the ground', 'brush size', 'moves the view', 'zooms']);
+    /** The line fits once `leaving` hints have left it. */
+    const roomAfter = (leaving: number): void => {
+      const hints = [...line.querySelectorAll<HTMLElement>('.editor-mouse__hint')];
+      Object.defineProperty(line, 'clientWidth', { configurable: true, get: () => 100 });
+      Object.defineProperty(line, 'scrollWidth', {
+        configurable: true,
+        get: () => (hints.filter((hint) => hint.hidden).length >= leaving ? 100 : 200),
+      });
+      fit();
+    };
+    roomAfter(3);
+    expect(said()).toEqual(['paints ground', 'picks the ground']);
+    bar.setMouse(null, []);
+    roomAfter(0);
+    expect(said()).toEqual(['nothing yet (tools being built)', 'moves the view', 'zooms']);
+  });
 });

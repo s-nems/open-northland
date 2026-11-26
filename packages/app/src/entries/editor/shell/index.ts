@@ -1,6 +1,7 @@
 import type { MetaDocument } from '@open-northland/data/map-format';
 import type { History, StepInfo } from '@open-northland/editor/history';
 import { type MapModel, STAGES, type StageId } from '@open-northland/editor/model';
+import type { GroundRules } from '@open-northland/editor/terrain';
 import type { Camera, ElevationField, SceneTerrain, WorldRenderer } from '@open-northland/render';
 import type { NodeFactsAnswer, WorldSnapshot } from '@open-northland/sim';
 import { element, write } from '../../../hud/dom/parts/dom.js';
@@ -24,6 +25,8 @@ import { createPlayersStage } from '../stages/players/stage.js';
 import type { ContentChoices, MapChoice } from '../stages/rules/addons/choices.js';
 import type { ContentNames } from '../stages/rules/content-names.js';
 import { createRulesStage } from '../stages/rules/stage.js';
+import { createBrushOutline } from '../stages/terrain/outline.js';
+import { createTerrainStage, type ToolMouse } from '../stages/terrain/stage.js';
 import { createTextsStage } from '../stages/texts/stage.js';
 import { createUploadConverter } from '../uploads/convert.js';
 import type { HexNames } from '../view/hex-names.js';
@@ -69,6 +72,9 @@ export interface EditorShellDeps {
    *  without ground lanes or pages. */
   readonly patternColours: readonly (number | undefined)[] | null;
   readonly cellColours: Uint32Array | null;
+  /** The rules the ground tools bake by, and the colour of each ground they paint. */
+  readonly groundRules: GroundRules;
+  readonly groundSwatches: Promise<ReadonlyMap<string, number>>;
   readonly camera: CameraController;
   readonly history: History;
   /** The map's documents open for editing, which every stage edits and the view draws. */
@@ -146,16 +152,50 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     },
     showProblems: () => showProblems(),
   });
+  const cells = {
+    width: deps.terrain.width,
+    height: deps.terrain.height,
+    liftAt: (col: number, row: number) => deps.elevation.liftAt(col, row),
+  };
   // The rules' places and group members, over every sprite, shown on the Reguły stage alone.
-  const marks = createMarksLayer(
-    {
-      width: deps.terrain.width,
-      height: deps.terrain.height,
-      liftAt: (col, row) => deps.elevation.liftAt(col, row),
-    },
-    deps.elevation,
-  );
+  const marks = createMarksLayer(cells, deps.elevation);
   deps.renderer.addViewMarks(marks.container);
+  /** What the left button does for the armed map and for the open stage's tool, the armed map's first. */
+  let armedMouse: string | null = null;
+  let toolMouse: ToolMouse | null = null;
+  const showMouse = (): void =>
+    status.setMouse(
+      armedMouse ?? toolMouse?.left ?? null,
+      armedMouse === null ? (toolMouse?.keys ?? []) : [],
+    );
+  // The brush's outline, over every sprite.
+  const brushOutline = createBrushOutline(cells);
+  deps.renderer.addViewMarks(brushOutline.container);
+  // The tools edit the map's model: without one the stage says it is not built.
+  const terrain =
+    deps.model === null
+      ? null
+      : createTerrainStage({
+          words,
+          model: deps.model,
+          history,
+          rules: deps.groundRules,
+          swatches: deps.groundSwatches,
+          busy: () => keys.openPopover() !== undefined,
+          map: {
+            canvas: deps.canvas,
+            nodeAt: deps.nodeAt,
+            spaceGrabs: () => camera.spaceGrabs(),
+            armed: () => armed.current() !== null,
+            outline: (at, brush) => brushOutline.show(at, brush),
+            setMouse(mouse) {
+              toolMouse = mouse;
+              showMouse();
+            },
+            arm: (pick) => armed.arm(pick),
+            reveal: (box) => fitNodes(box),
+          },
+        });
   // One player of the game's sounds for every stage, so one sound plays at a time.
   const soundClips = new Map(deps.ruleChoices.sounds.map((sound) => [sound.id, sound.clips]));
   const sounds = createGameSoundPlayer((id) => soundClips.get(id) ?? []);
@@ -289,6 +329,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
   });
   const markOf = (id: StageId): StageMark => stageMark(id, check.rows(), STARTED.has(id));
   const panels = createStagePanels(words, () => frame.togglePane(), {
+    ...(terrain === null ? {} : { terrain: { body: terrain.element } }),
     players: { body: players.element },
     rules: { body: rules.element, head: rules.head },
     texts: { body: texts.element },
@@ -350,7 +391,9 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     spaceGrabs: () => camera.spaceGrabs(),
     armed(mouse, keepPane) {
       frame.setArmed(mouse !== null, keepPane);
-      status.setLeftHint(mouse);
+      armedMouse = mouse;
+      showMouse();
+      terrain?.armedChanged();
     },
   });
   camera.setEdgeHold(frame.dragging);
@@ -407,6 +450,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     if (next !== 'texts') texts.left();
     if (next !== 'rules') rules.left();
     stage = next;
+    terrain?.shown(next === 'terrain');
     showMarks();
     frame.setStage(next);
     panels.show(next);
@@ -452,6 +496,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
         on: step.stage,
       };
     } else if (travelled?.on === step.stage && travelled.entry.current) travelled.entry.relabel(said);
+    if (step.stage === 'terrain') terrain?.travelled();
     if (step.stage === 'players') players.travelled(step.name);
     if (step.stage === 'rules') rules.travelled();
     if (step.stage === 'texts') texts.travelled();
@@ -510,11 +555,15 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
       status.showPosition(position);
       const node = position === null || position === 'offMap' ? null : position;
       layers.hover(mapShown ? node : null);
+      terrain?.hover(node);
       const { hexes, hexNames } = deps.world();
       const hex = node === null ? null : hexAt(hexes, node.col, node.row);
       status.showHexLine(node === null || hex === null ? '' : hexLineText(hex, node, hexNames, shell));
     },
-    groundDrawn: () => layers.changed('ground'),
+    groundDrawn() {
+      layers.changed('ground');
+      brushOutline.groundDrawn();
+    },
     groundSettled() {
       layers.changed('ground');
       minimap.redraw();
@@ -534,6 +583,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
         minimap.showView(shown);
         status.setZoom(scale);
         viewBar.setZoom(scale);
+        brushOutline.setScale(scale);
       }
       if (history.nextUndo !== shownUndo || history.nextRedo !== shownRedo) {
         shownUndo = history.nextUndo;
@@ -549,6 +599,8 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
       camera.setEdgeHold(null);
       for (const popover of popovers) popover.dispose();
       check.dispose();
+      terrain?.dispose();
+      brushOutline.dispose();
       rules.dispose();
       texts.dispose();
       sounds.dispose();

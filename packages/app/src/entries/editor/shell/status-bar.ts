@@ -14,7 +14,7 @@ import { nodeBounds } from '../../../view/picking.js';
 import { EDITOR_ZOOM_RANGE } from '../view/camera.js';
 import { SHELL_GLYPH } from './glyphs.js';
 import { BLOCKING_SIGN, type ProblemSummary, paintMark } from './marks.js';
-import { createMouseLine } from './mouse-line.js';
+import { createMouseLine, type ToolHint } from './mouse-line.js';
 import { type CursorPosition, createPositionReadout } from './position.js';
 import { writeRich } from './rich-text.js';
 
@@ -50,8 +50,9 @@ export interface StatusBar {
   /** While a wide stage hides the map, the mouse line greys, the zoom is refused and the position is
    *  blank. */
   setMapShown(shown: boolean): void;
-  /** What the left button does while the map is armed; null for its usual hint. */
-  setLeftHint(does: string | null): void;
+  /** What the left button does now, and the keys of the stage's tool after it; null for a left button
+   *  that does nothing. */
+  setMouse(left: string | null, tool: readonly ToolHint[]): void;
   dispose(): void;
 }
 
@@ -117,10 +118,10 @@ export function createStatusBar(
 
   bar.append(undo, redo, summary, trail, mouse.element, cells, position.element, hexLine, zoom);
   // A narrow bar drops whole parts, never a cut word (UI.md "Status bar"): the constant mouse hints from
-  // the right, then the map's size, last the left button's hint.
-  const [leftHint, ...constantHints] = mouse.hints;
-  const leaving = [...constantHints.reverse(), cells, ...(leftHint === undefined ? [] : [leftHint])];
+  // the right, then the tool's keys from the right, then the map's size, last the left button's hint.
+  let toolHints: readonly HTMLElement[] = [];
   const fit = (): void => {
+    const leaving = [...[...mouse.constants].reverse(), ...[...toolHints].reverse(), cells, mouse.left];
     for (const part of leaving) part.hidden = false;
     for (const part of leaving) {
       if (mouse.element.scrollWidth <= mouse.element.clientWidth) return;
@@ -179,7 +180,11 @@ export function createStatusBar(
       }
       showZoom();
     },
-    setLeftHint: (does) => mouse.setLeft(does),
+    setMouse(left, tool) {
+      mouse.setLeft(left);
+      toolHints = mouse.setTool(tool);
+      fit();
+    },
     dispose: () => observer.disconnect(),
   };
 }
