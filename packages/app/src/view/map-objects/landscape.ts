@@ -1,10 +1,14 @@
 import type { TerrainEntities, TerrainMapFile } from '@open-northland/data';
-import type { ElevationField, GroundWave, WorldRenderer } from '@open-northland/render';
+import type { ElevationField, GroundWave, MapObjectSprite, WorldRenderer } from '@open-northland/render';
 import type { Application } from 'pixi.js';
 import { loadAmbientCreatures } from '../../content/animal-gfx/index.js';
 import type { ContentIr } from '../../content/ir/rows.js';
 import { loadGroundWaves } from '../../content/map/ground-waves.js';
-import { type LoadedMapObjects, loadMapObjects } from '../../content/object-gfx/objects.js';
+import {
+  type LoadedMapObjects,
+  loadMapObjects,
+  type MapObjectsData,
+} from '../../content/object-gfx/objects.js';
 import { diag } from '../../diag/index.js';
 import type { PresentationPack } from '../../presentation/pack.js';
 
@@ -17,6 +21,49 @@ export interface DrawnLandscape {
 }
 
 const NO_LANDSCAPE: DrawnLandscape = { staticObjects: undefined, groundWaves: new Map() };
+
+/**
+ * The loader of a map's landscape objects: the presentation pack's, else the original art graded by
+ * `embr` accented by elevation hillshade, shared with the ground so an object cannot disagree with the
+ * ground under it.
+ */
+export function mapObjectLoader(
+  app: Application,
+  renderer: WorldRenderer,
+  ir: ContentIr,
+  elevation: ElevationField,
+  pack: PresentationPack | null,
+): (objects: MapObjectsData) => Promise<LoadedMapObjects> {
+  return (objects) =>
+    pack
+      ? pack.mapObjects(app.renderer, objects, ir, elevation)
+      : loadMapObjects(objects, ir, elevation, renderer.brightnessField());
+}
+
+/** The ambient swarms of a map's authored `entities`. They are original art, so a presentation pack's
+ *  world goes without them. */
+export async function ambientCreatureSprites(
+  entities: TerrainEntities | undefined,
+  ir: ContentIr,
+  elevation: ElevationField,
+  pack: PresentationPack | null,
+): Promise<readonly MapObjectSprite[]> {
+  if (pack !== null || entities === undefined) return [];
+  return loadAmbientCreatures(entities.animals, ir, elevation);
+}
+
+/** Hand the renderer the map's shore waves, which only shift the ground already drawn, so they apply
+ *  under a presentation pack too; they come back by placement ordinal. */
+export async function drawGroundWaves(
+  renderer: WorldRenderer,
+  objects: MapObjectsData,
+  ir: ContentIr,
+  elevation: ElevationField,
+): Promise<ReadonlyMap<number, GroundWave>> {
+  const loaded = await loadGroundWaves(objects, ir, elevation);
+  renderer.setGroundWaves(loaded.waves);
+  return loaded.byPlacement;
+}
 
 /**
  * Hand the renderer the map's landscape objects, the ambient swarms of its authored `entities` and its
@@ -37,11 +84,7 @@ export async function drawMapLandscape(
   let staticObjects: LoadedMapObjects | undefined;
   let groundWaves: ReadonlyMap<number, GroundWave> = new Map();
   try {
-    // `embr` accented by elevation hillshade, shared with the ground so an object cannot disagree with
-    // the ground under it.
-    const loaded = pack
-      ? await pack.mapObjects(app.renderer, map.objects, ir, elevation)
-      : await loadMapObjects(map.objects, ir, elevation, renderer.brightnessField());
+    const loaded = await mapObjectLoader(app, renderer, ir, elevation, pack)(map.objects);
     renderer.setMapObjects(loaded.sprites);
     // Assigned only after the layer accepted the sprites: static refs against an empty layer would
     // leave every virgin node invisible until first touch.
@@ -50,18 +93,12 @@ export async function drawMapLandscape(
     diag.warn('content', `map objects unavailable, bare ground fallback: ${String(err)}`);
   }
   try {
-    // The ambient swarms are original art, so a presentation pack's world goes without them.
-    if (pack === null && entities !== undefined) {
-      renderer.addMapObjects(await loadAmbientCreatures(entities.animals, ir, elevation));
-    }
+    renderer.addMapObjects(await ambientCreatureSprites(entities, ir, elevation, pack));
   } catch (err) {
     diag.warn('content', `ambient creatures unavailable: ${String(err)}`);
   }
   try {
-    // The waves only shift the ground already drawn, so they apply under a presentation pack too.
-    const loadedWaves = await loadGroundWaves(map.objects, ir, elevation);
-    renderer.setGroundWaves(loadedWaves.waves);
-    groundWaves = loadedWaves.byPlacement;
+    groundWaves = await drawGroundWaves(renderer, map.objects, ir, elevation);
   } catch (err) {
     diag.warn('content', `shore waves unavailable: ${String(err)}`);
   }
