@@ -4,6 +4,8 @@ import { boxOf, frames, positionAt } from './page.mjs';
 import { CHANGED_SUFFIX, holdsSoon, undoRedo } from './steps.mjs';
 
 const PLAYERS_TABS = ['roster', 'teams', 'room'];
+/** A player's row; a missing seat number stands as a gap row between them. */
+const PLAYER_ROW = '.editor-seat:not(.editor-seat--gap)';
 
 /** Whether the map holds `label` as player `seat`'s name, as `want` says, and its field shows the name
  *  the map holds. */
@@ -31,7 +33,7 @@ export async function passPlayers(pass) {
   await stageTab('players').click();
   await page.locator('.editor-players').waitFor();
   result.stageMs.players = Date.now() - openedAt;
-  const rows = await page.locator('.editor-seat').count();
+  const rows = await page.locator(PLAYER_ROW).count();
   if (rows !== facts.seats) fail(`players: the roster lists ${rows} of ${facts.seats} players`);
   await shot('players');
 
@@ -42,7 +44,7 @@ export async function passPlayers(pass) {
   if (rows === 0) return;
 
   // A player's new name is one step.
-  const seat = Number(await page.locator('.editor-seat').first().getAttribute('data-seat'));
+  const seat = Number(await page.locator(PLAYER_ROW).first().getAttribute('data-seat'));
   const name = page.locator(`[data-key="seat.${seat}.name"]`);
   const renamed = { seat, label: `${(await name.inputValue()) || 'Gracz'}${CHANGED_SUFFIX}` };
   await name.fill(renamed.label);
