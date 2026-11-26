@@ -13,9 +13,10 @@
   gap: 6px;
 }
 .on-hud .editor-choices__list {
+  --editor-choices-gap: 2px;
   display: grid;
   align-content: start;
-  gap: 2px;
+  gap: var(--editor-choices-gap);
   max-height: 300px;
   margin: 0;
   padding: 0;
@@ -26,15 +27,19 @@
 .on-hud .editor-choices > * {
   flex: none;
 }
+/* In the slot menu the list's parts stand in the menu's own column, so the list keeps its room. */
 .on-hud .editor-slot-menu > .editor-choices {
-  flex: 0 1 auto;
-  min-height: 0;
+  display: contents;
 }
-/* The list gives way last: it keeps the entries choice-list.ts names in view, and the popover scrolls
-   to what follows it. */
+/* The list gives way last: it keeps the entries choice-list.ts names in view, gaps between them
+   counted, and the popover scrolls to what follows it. */
 .on-hud .editor-choices > .editor-choices__list {
   flex: 0 1 auto;
-  min-height: calc(var(--editor-choices-kept, 0) * var(--editor-min-target));
+  min-height: calc(
+    var(--editor-choices-kept, 0) *
+    (var(--editor-min-target) + var(--editor-choices-gap)) -
+    var(--editor-choices-gap)
+  );
 }
 .on-hud .editor-choices__entry {
   display: flex;

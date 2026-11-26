@@ -75,8 +75,12 @@ export function createPopover(
     const room = downward ? roomBelow : roomAbove;
     if (height > room) body.style.maxHeight = `${Math.max(0, room)}px`;
     const top = downward ? below : above - Math.min(height, room);
-    const left = Math.min((at.left - box.left) / scale, frame.offsetWidth - body.offsetWidth - FRAME_EDGE);
-    body.style.left = `${Math.max(FRAME_EDGE, left)}px`;
+    // Across, it keeps inside the box too, narrowed to it where it is wider.
+    const leftmost = Math.max(0, (area.left - box.left) / scale) + FRAME_EDGE;
+    const rightmost = Math.min(frame.offsetWidth, (area.right - box.left) / scale) - FRAME_EDGE;
+    body.style.maxWidth = within === undefined ? '' : `${Math.max(0, rightmost - leftmost)}px`;
+    const left = Math.min((at.left - box.left) / scale, rightmost - body.offsetWidth);
+    body.style.left = `${Math.max(leftmost, left)}px`;
     body.style.top = `${Math.max(FRAME_EDGE, top)}px`;
   };
   const hide = (): void => {

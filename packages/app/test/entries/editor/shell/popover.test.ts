@@ -54,6 +54,21 @@ describe('a popover', () => {
     ]);
   });
 
+  it('keeps inside its column across too, narrowed to it where it is wider', () => {
+    const frame = document.body.appendChild(document.createElement('div'));
+    const column = frame.appendChild(document.createElement('div'));
+    const anchor = column.appendChild(document.createElement('button'));
+    Object.defineProperties(frame, { offsetWidth: { value: 1000 }, offsetHeight: { value: 700 } });
+    frame.getBoundingClientRect = () => box(0, 700) as DOMRect;
+    // The column spans 400 to 900 px; the control stands at 700 px, too far right for 340 px.
+    column.getBoundingClientRect = () => ({ ...box(0, 700), left: 400, right: 900 }) as DOMRect;
+    anchor.getBoundingClientRect = () => ({ ...box(100, 130), left: 700, right: 760 }) as DOMRect;
+    const popover = createPopover(frame, anchor, 'menu', 'Menu', { within: () => column });
+    Object.defineProperties(popover.body, { offsetHeight: { value: 200 }, offsetWidth: { value: 340 } });
+    popover.toggle();
+    expect([popover.body.style.left, popover.body.style.maxWidth]).toEqual(['552px', '484px']);
+  });
+
   it('closes when the focus leaves it, and hands the keyboard back when its control closes it', () => {
     const { anchor, after, popover, leave } = framed();
     popover.toggle();

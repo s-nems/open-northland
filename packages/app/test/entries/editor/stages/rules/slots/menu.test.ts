@@ -131,6 +131,17 @@ describe('a slot of the opened rule', () => {
     vi.useRealTimers();
   });
 
+  it('puts the keyboard on the entry a slot holds, not on the typed way beside its list', async () => {
+    await openRulesStage(withActions({ op: 'StartSubMission', map: 's1' }));
+    click(ruleRow(1));
+    const slot = [...document.querySelectorAll<HTMLElement>('[data-focus]')].find((node) =>
+      node.dataset.focus?.endsWith(':slot:map'),
+    );
+    click(slot as Element);
+    expect(menu()?.querySelector('input[type="text"]')).not.toBeNull();
+    expect(document.activeElement).toBe(entry('Jaskinia'));
+  });
+
   it('makes no undo step of a value the slot holds, typed or chosen again', async () => {
     const { history } = await openRulesStage(spawning());
     click(ruleRow(3));

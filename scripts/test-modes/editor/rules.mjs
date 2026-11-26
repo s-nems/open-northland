@@ -133,6 +133,13 @@ async function slotListRoom({ page, fail, shot }) {
   const shown = Math.floor((list.height + 1) / entry.height);
   if (shown < Math.min(count, SLOT_LIST_ROWS))
     fail(`rules: a slot's list shows ${shown} of its ${count} entries`);
+  // The popover keeps inside the opened rule's column, the map shown or not.
+  const popover = await boxOf(page, open);
+  const column = await boxOf(page, '.editor-rules__right');
+  if (popover !== null && column !== null) {
+    const out = Math.max(column.x - popover.x, popover.x + popover.width - (column.x + column.width));
+    if (out > 1) fail(`rules: a slot's popover stands ${Math.round(out)} px out of the rule's column`);
+  }
   await shot('rules-slot-list');
 }
 

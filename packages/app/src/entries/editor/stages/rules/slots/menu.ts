@@ -427,9 +427,14 @@ export function createSlotMenus(deps: SlotMenuDeps): SlotMenus {
         first.focus();
       });
       opened.toggle();
-      body.querySelector('[aria-pressed="true"]')?.scrollIntoView({ block: 'nearest' });
-      // A field to type in takes the keyboard at once; a list's search does too.
-      const field = body.querySelector<HTMLInputElement>('input[type="text"], input[type="search"]');
+      const held = body.querySelector<HTMLElement>('[aria-pressed="true"]');
+      held?.scrollIntoView({ block: 'nearest' });
+      // A list's search takes the keyboard at once, else the entry the slot holds, else a field to type
+      // in: a typed value beside a list is the other way to fill the slot.
+      const search = body.querySelector<HTMLInputElement>('input[type="search"]');
+      const field =
+        search ?? (held === null ? body.querySelector<HTMLInputElement>('input[type="text"]') : null);
+      if (field === null) held?.focus();
       field?.focus();
       field?.select();
     },
