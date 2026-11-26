@@ -211,7 +211,7 @@
   border: 2px solid #c1baa8;
   border-radius: 50%;
 }
-.on-hud .editor-save__mark .on-glyph {
+.on-hud .editor-save .editor-save__mark .on-glyph {
   width: 12px;
   height: 12px;
   color: inherit;
