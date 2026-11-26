@@ -452,6 +452,21 @@ it('finishes the cleanup of the first read before the queue moves on, even when 
   }
 });
 
+it('removes a partial manifest the first read could not, so the commit after it succeeds', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'on-desktop-stale-partial-'));
+  try {
+    await crashLeftovers(root);
+    const map = pack('cn-a', 'new');
+    expect(await createDesktopMapStore(root, refusingPartialOnce()).commit(['cn-a'], [map])).toBe(
+      'committed',
+    );
+    expect((await createDesktopMapStore(root).readMap('cn-a')).record).toEqual(map.record);
+    expect(await leftovers(root)).toEqual([]);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
 it('cleans a refused commit over an older manifest, so the next commit succeeds', async () => {
   for (const version of [2, 3]) {
     const root = await mkdtemp(join(tmpdir(), 'on-desktop-older-refused-'));

@@ -317,6 +317,8 @@ export function createDesktopMapStore(root: string, disk: MapDisk = nodeMapDisk)
         );
         const staged: string[] = [];
         try {
+          // A partial manifest the first read could not remove would refuse this commit's own.
+          await disk.remove(partial);
           for (const path of [root, join(root, GENERATIONS)])
             if (!(await storageFolder(path))) await disk.mkdir(path);
           for (const [i, map] of put.entries()) {
