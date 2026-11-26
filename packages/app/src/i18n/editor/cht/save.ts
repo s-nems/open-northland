@@ -31,6 +31,11 @@ export const save = {
   storedIntact: '{time} 的上次儲存完好無損。',
   notStoredYet: '這張地圖還不在「我的地圖」中。',
   changesKept: '你的變更留在開啟的編輯器裡：可以繼續工作，復原也有效。只有不儲存就關閉編輯器，它們才會遺失。',
+  unsavedSteps: {
+    one: '未儲存：{count}處變更。',
+    few: '未儲存：{count}處變更。',
+    many: '未儲存：{count}處變更。',
+  },
   action: {
     save: '儲存',
     saveCopy: '儲存副本',

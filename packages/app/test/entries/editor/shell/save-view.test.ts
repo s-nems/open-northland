@@ -16,10 +16,13 @@ beforeAll(async () => {
   words = (await loadEditorMessages('pol')).shell.save;
 });
 
-const view = (state: Parameters<typeof saveView>[0], copyOf: CopyOf = 'map') =>
-  saveView(state, copyOf, words, TAG, NOW);
-const failed = (failure: SaveFailure, savedAt: string | null = TODAY) =>
-  view({ status: 'failed', stored: savedAt !== null, failure, savedAt });
+type ViewedSaver = Parameters<typeof saveView>[0];
+const view = (
+  state: Omit<ViewedSaver, 'unsavedSteps'> & Partial<Pick<ViewedSaver, 'unsavedSteps'>>,
+  copyOf: CopyOf = 'map',
+) => saveView({ unsavedSteps: null, ...state }, copyOf, words, TAG, NOW);
+const failed = (failure: SaveFailure, savedAt: string | null = TODAY, unsavedSteps: number | null = null) =>
+  view({ status: 'failed', stored: savedAt !== null, failure, savedAt, unsavedSteps });
 
 describe('the save state as the author reads it', () => {
   it('says a copy is not in the library yet and what its first save does, before any save', () => {
@@ -72,12 +75,16 @@ describe('the save state as the author reads it', () => {
   });
 
   it('says a refused save left the last one whole and the changes in the editor, and offers to try again', () => {
-    const full = failed({ kind: 'full', where: 'disk', needs: 26 * MIB });
+    const full = failed({ kind: 'full', where: 'disk', needs: 26 * MIB }, TODAY, 3);
     expect(full).toMatchObject({ mark: 'failed', label: 'Nie zapisano', actions: ['retry'] });
     expect(full.lines.slice(1)).toEqual([
       'Ostatni zapis z 14:32 jest nienaruszony.',
+      'Niezapisane: 3 zmiany.',
       'Twoje zmiany są w otwartym edytorze: pracujesz dalej, cofanie działa. Przepadną dopiero, gdy zamkniesz edytor bez zapisu.',
     ]);
+    expect(failed({ kind: 'full', where: 'disk', needs: MIB }, TODAY, 5).lines[2]).toBe(
+      'Niezapisane: 5 zmian.',
+    );
     const other = failed({ kind: 'failed', message: 'Disk I/O failed' }, null);
     expect(other.lines.slice(0, 2)).toEqual([
       'Nie udało się zapisać mapy.',

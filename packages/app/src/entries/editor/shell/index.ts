@@ -37,6 +37,7 @@ import type { WorldStart } from '../layers/surroundings.js';
 import type { WorldBox } from '../marks/hexagon.js';
 import { createMarksLayer } from '../marks/layer.js';
 import { createStartMarks } from '../marks/starts.js';
+import { windowClock } from '../save/autosave.js';
 import type { CopyOf } from '../save/open.js';
 import type { MapSaver } from '../save/saver.js';
 import { createObjectGhost } from '../stages/objects/ghost.js';
@@ -61,6 +62,7 @@ import { createArmedMap } from './armed.js';
 import { followFieldEdit } from './field-edit.js';
 import { createShellFrame } from './frame.js';
 import { createGameSoundPlayer } from './game-sound.js';
+import { watchHeldPointer } from './held-pointer.js';
 import { fillHelp, menuButton } from './help.js';
 import { type CellTint, hexLineText } from './hex-line.js';
 import { createEditorHold } from './hold.js';
@@ -708,6 +710,9 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
   showMinimapStarts();
   const toasts = createToasts(frame.element);
   const hold = createEditorHold([frame.element, deps.canvas]);
+  const pointerHeld = watchHeldPointer(window, lifetime.signal);
+  /** Whether a field holds typing of the map it has not committed. */
+  let typingField = false;
 
   const save = createSaveState({
     words: shell.save,
@@ -721,6 +726,10 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     copyStamp: deps.copyStamp,
     onOpen: deps.onOpen,
     hold: (held) => hold.set(held),
+    changes: (listener) => deps.model.listen(listener),
+    // An autosave waits for a stroke, a drag, a held editor and typing to end.
+    busy: () => pointerHeld() || hold.held || typingField,
+    clock: windowClock,
   });
   // The way out asks first while the map holds changes no save stored.
   const leave = (): void => save.leaveAfterAsking(deps.onLeave);
@@ -852,7 +861,15 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
   };
   const typing = watchFieldTyping(window, lifetime.signal);
   // Typing a field has not committed is an edit no save holds yet.
-  followFieldEdit(window, typing, (pending) => deps.saver.setTyping(pending), lifetime.signal);
+  followFieldEdit(
+    window,
+    typing,
+    (pending) => {
+      typingField = pending;
+      deps.saver.setTyping(pending);
+    },
+    lifetime.signal,
+  );
   window.addEventListener('keydown', (event) => handleShellKey(event, keys, typing), {
     signal: lifetime.signal,
   });

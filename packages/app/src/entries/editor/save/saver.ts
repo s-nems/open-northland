@@ -57,6 +57,9 @@ export interface MapSaver {
   readonly stored: boolean;
   /** Whether the model holds changes no save has stored, or a field holds typing it has not taken. */
   readonly unsaved: boolean;
+  /** The undos or redos that lead back to the map the library holds; null where the history cannot
+   *  tell, as after a new step dropped the redos that led there. */
+  readonly unsavedSteps: number | null;
   /** Why the last save was refused; null once a save succeeds. */
   readonly failure: SaveFailure | null;
   /** The instant of the newest save the library holds, UTC; null for a map it holds nothing of. */
@@ -67,7 +70,9 @@ export interface MapSaver {
   /** Saves the map as it is open under a new identity, named as a copy, and leaves the stored one
    *  alone. A copy the editor opened takes its copy name in the model at its first save. */
   saveCopy(copy: CopyStamp): Promise<SaveOutcome>;
-  /** Whether a field holds typing of the map the model has not taken yet. */
+  /** Whether a field holds typing of the map the model has not taken yet, which no save holds. */
+  readonly typing: boolean;
+  /** Tells whether a field holds typing of the map the model has not taken yet. */
   setTyping(typing: boolean): void;
   /** Calls `listener` whenever the status, `stored` or `failure` changed. */
   listen(listener: () => void): () => void;
@@ -292,6 +297,9 @@ export function createMapSaver(deps: MapSaverDeps): MapSaver {
     get unsaved() {
       return unsaved();
     },
+    get unsavedSteps() {
+      return savedState === undefined ? null : (deps.history?.stepsTo(savedState) ?? null);
+    },
     get failure() {
       return failure;
     },
@@ -300,6 +308,9 @@ export function createMapSaver(deps: MapSaverDeps): MapSaver {
     },
     save: () => start(),
     saveCopy: (copy) => start(copy),
+    get typing() {
+      return typing;
+    },
     setTyping(now) {
       typing = now;
       follow();

@@ -1,5 +1,5 @@
 import type { EditorMessages } from '../../../i18n/editor/index.js';
-import { formatMessage } from '../../../i18n/index.js';
+import { formatMessage, pluralForm } from '../../../i18n/index.js';
 import type { CopyOf } from '../save/open.js';
 import type { SaveFailure } from '../save/protocol.js';
 import type { MapSaver } from '../save/saver.js';
@@ -73,9 +73,17 @@ export function saveCause(failure: SaveFailure, words: SaveWords, tag: string): 
   }
 }
 
+/** How many changes no save stored, counted in steps of the history; null when it cannot tell, or
+ *  when there are none. */
+export function unsavedStepsLine(steps: number | null, words: SaveWords, tag: string): string | null {
+  return steps === null || steps === 0
+    ? null
+    : formatMessage(pluralForm(steps, words.unsavedSteps, tag), { count: steps });
+}
+
 /** The save state of `saver` as the author reads it, the copy notice telling what `copyOf` is. */
 export function saveView(
-  saver: Pick<MapSaver, 'status' | 'stored' | 'failure' | 'savedAt'>,
+  saver: Pick<MapSaver, 'status' | 'stored' | 'failure' | 'savedAt' | 'unsavedSteps'>,
   copyOf: CopyOf,
   words: SaveWords,
   tag: string,
@@ -88,6 +96,7 @@ export function saveView(
   const label = words.state[mark];
   const tip = time === null ? label : formatMessage(words.tipSavedAt, { state: label, time });
   if (mark === 'failed' && failure !== null) {
+    const steps = unsavedStepsLine(saver.unsavedSteps, words, tag);
     return {
       mark,
       label,
@@ -98,6 +107,7 @@ export function saveView(
         ...(failure.kind === 'changed' || failure.kind === 'removed'
           ? []
           : [time === null ? words.notStoredYet : formatMessage(words.storedIntact, { time })]),
+        ...(steps === null ? [] : [steps]),
         words.changesKept,
       ],
       details: failure.kind === 'failed' ? failure.message : null,

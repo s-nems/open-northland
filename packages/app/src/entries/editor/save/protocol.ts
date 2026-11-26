@@ -49,6 +49,12 @@ export type SaveFailure =
   | { readonly kind: 'removed' }
   | { readonly kind: 'failed'; readonly message: string };
 
+/** Whether the same write may succeed when tried again: nothing was refused, or the store had no room
+ *  or failed. A map stored as another's or gone since refuses it every time. */
+export function mayRetry(failure: SaveFailure | null): boolean {
+  return failure?.kind !== 'changed' && failure?.kind !== 'removed';
+}
+
 export type SaveRequest =
   | {
       readonly kind: 'open';

@@ -33,6 +33,11 @@ export const save = {
   notStoredYet: 'Tej mapy nie ma jeszcze w „Moich mapach”.',
   changesKept:
     'Twoje zmiany są w otwartym edytorze: pracujesz dalej, cofanie działa. Przepadną dopiero, gdy zamkniesz edytor bez zapisu.',
+  unsavedSteps: {
+    one: 'Niezapisane: {count} zmiana.',
+    few: 'Niezapisane: {count} zmiany.',
+    many: 'Niezapisane: {count} zmian.',
+  },
   action: {
     save: 'Zapisz',
     saveCopy: 'Zapisz kopię',

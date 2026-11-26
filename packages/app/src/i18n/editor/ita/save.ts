@@ -34,6 +34,11 @@ export const save = {
   notStoredYet: 'Questa mappa non è ancora in «Le mie mappe».',
   changesKept:
     "Le tue modifiche sono nell'editor aperto: continui a lavorare e l'annullamento funziona. Si perdono solo se chiudi l'editor senza salvare.",
+  unsavedSteps: {
+    one: 'Modifiche non salvate: {count}.',
+    few: 'Modifiche non salvate: {count}.',
+    many: 'Modifiche non salvate: {count}.',
+  },
   action: {
     save: 'Salva',
     saveCopy: 'Salva la copia',

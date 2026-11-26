@@ -4,13 +4,22 @@ import { GLYPH } from '../../../hud/dom/icons.js';
 import { button, element, setTip, write } from '../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../i18n/editor/index.js';
 import { bcp47Tag, currentLocale, formatMessage, mapTextLanguage, messages } from '../../../i18n/index.js';
+import { type AutosaveClock, createAutosave } from '../save/autosave.js';
 import type { CopyOf } from '../save/open.js';
+import { mayRetry } from '../save/protocol.js';
 import type { MapSaver, SaveOutcome } from '../save/saver.js';
 import { openEditorDialog } from './dialog.js';
 import { SHELL_GLYPH } from './glyphs.js';
 import { shownMapText } from './map-text.js';
 import { createPopover, type Popover } from './popover.js';
-import { type SaveAction, type SaveMark, saveCause, saveTime, saveView } from './save-view.js';
+import {
+  type SaveAction,
+  type SaveMark,
+  saveCause,
+  saveTime,
+  saveView,
+  unsavedStepsLine,
+} from './save-view.js';
 
 /** Design px. */
 const DIALOG_WIDTH = 520;
@@ -43,6 +52,11 @@ export interface SaveStateDeps {
   readonly onOpen: (mapId: string) => void;
   /** Holds the editor still, its map and panels taking no input, or lets it go. */
   readonly hold: (held: boolean) => void;
+  /** Calls `listener` after each change of the map; the answer stops it. */
+  readonly changes: (listener: () => void) => () => void;
+  /** Whether an edit is under way, which no autosave interrupts. */
+  readonly busy: () => boolean;
+  readonly clock: AutosaveClock;
 }
 
 /** The top bar's save state (UI.md "Shell"): what the library holds of the open map, the save itself,
@@ -68,9 +82,12 @@ export function createSaveState(deps: SaveStateDeps): SaveState {
 
   /** The outcomes already told: saves asked for while one runs share its outcome and one toast. */
   const told = new WeakSet<SaveOutcome>();
+  /** Whether the last save that ended was refused, which a save on its own says only once. */
+  let refused = false;
   const finish = (outcome: SaveOutcome, wasStored: boolean): boolean => {
     if (told.has(outcome)) return outcome.saved;
     told.add(outcome);
+    refused = !outcome.saved;
     if (!outcome.saved) deps.toast(words.toast.failed);
     else if (wasStored) deps.toast(words.toast.saved);
     else {
@@ -80,6 +97,25 @@ export function createSaveState(deps: SaveStateDeps): SaveState {
     }
     return outcome.saved;
   };
+  /** A save the editor made on its own: a refusal is told once until a save succeeds, which says so. */
+  const finishQuietly = (outcome: SaveOutcome): void => {
+    if (told.has(outcome)) return;
+    told.add(outcome);
+    if (outcome.saved === refused) deps.toast(outcome.saved ? words.toast.saved : words.toast.failed);
+    refused = !outcome.saved;
+  };
+  const autosave = createAutosave({
+    saver,
+    changes: deps.changes,
+    busy: deps.busy,
+    clock: deps.clock,
+    ended: finishQuietly,
+  });
+  // A hidden page may be discarded or closed without a question: what is unsaved saves first.
+  const hidden = (): void => {
+    if (document.visibilityState === 'hidden') void autosave.now();
+  };
+  document.addEventListener('visibilitychange', hidden);
   const save = async (): Promise<boolean> => {
     const wasStored = saver.stored;
     return finish(await saver.save(), wasStored);
@@ -163,14 +199,9 @@ export function createSaveState(deps: SaveStateDeps): SaveState {
   const stop = saver.listen(show);
   show();
 
-  const leaveAfterAsking = (leave: () => void): void => {
-    if (!saver.unsaved && saver.status !== 'saving') {
-      leave();
-      return;
-    }
+  /** „Mapa nie jest zapisana”: what leaving would lose, and the ways out. */
+  const askBeforeLeaving = (leave: () => void): void => {
     const { failure } = saver;
-    // A map stored as another's or gone leaves only by a save under a new identity.
-    const asNew = failure?.kind === 'changed' || failure?.kind === 'removed';
     // A save that ended with changes left unsaved asks again rather than leave them behind.
     const saveAndLeave = (): void => void save().then((saved) => saved && leaveAfterAsking(leave));
     const dialog = openEditorDialog({
@@ -183,18 +214,38 @@ export function createSaveState(deps: SaveStateDeps): SaveState {
       actions: {
         cancel: words.leave.stay,
         choices: [{ label: words.leave.discard, run: leave }],
-        primary: asNew
+        // A map stored as another's or gone leaves only by a save under a new identity.
+        primary: !mayRetry(failure)
           ? { label: words.leave.saveAsNewAndLeave, run: () => void saveAsNew(leave) }
-          : { label: words.leave.saveAndLeave, run: saveAndLeave },
+          : { label: failure === null ? words.leave.saveAndLeave : words.action.retry, run: saveAndLeave },
         startOn: 'cancel',
       },
     });
     const time = saver.savedAt === null ? null : saveTime(saver.savedAt, tag);
+    const steps = unsavedStepsLine(saver.unsavedSteps, words, tag);
     dialog.body.append(
       ...(saver.stored ? [] : [paragraph(words.leave.copy)]),
       paragraph(words.leave.lose),
       ...(time === null ? [] : [paragraph(formatMessage(words.lastSave, { time }))]),
+      ...(steps === null ? [] : [paragraph(steps)]),
     );
+  };
+  const leaveAfterAsking = (leave: () => void): void => {
+    if (!saver.unsaved && saver.status !== 'saving') {
+      leave();
+      return;
+    }
+    // A map the library holds saves itself on the way out; a refused save, a copy no save stored yet
+    // and typing a field has not committed, which no save holds, ask.
+    if (!saver.stored || !mayRetry(saver.failure) || saver.typing) {
+      askBeforeLeaving(leave);
+      return;
+    }
+    void saver.save().then((outcome) => {
+      finishQuietly(outcome);
+      if (outcome.saved && !saver.unsaved) leave();
+      else askBeforeLeaving(leave);
+    });
   };
 
   return {
@@ -208,6 +259,8 @@ export function createSaveState(deps: SaveStateDeps): SaveState {
     },
     leaveAfterAsking,
     dispose() {
+      document.removeEventListener('visibilitychange', hidden);
+      autosave.dispose();
       stop();
       popover.dispose();
     },

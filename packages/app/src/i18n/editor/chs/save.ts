@@ -31,6 +31,11 @@ export const save = {
   storedIntact: '{time} 的上次保存完好无损。',
   notStoredYet: '这张地图还不在“我的地图”中。',
   changesKept: '你的更改留在打开的编辑器里：可以继续工作，撤销也有效。只有不保存就关闭编辑器，它们才会丢失。',
+  unsavedSteps: {
+    one: '未保存：{count}处更改。',
+    few: '未保存：{count}处更改。',
+    many: '未保存：{count}处更改。',
+  },
   action: {
     save: '保存',
     saveCopy: '保存副本',

@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { AUTOSAVE_QUIET_MS, type AutosaveClock } from '../../../../src/entries/editor/save/autosave.js';
 import type { SaveFailure } from '../../../../src/entries/editor/save/protocol.js';
 import type { MapSaver, SaveOutcome } from '../../../../src/entries/editor/save/saver.js';
 import { createSaveState } from '../../../../src/entries/editor/shell/save-state.js';
@@ -27,7 +28,10 @@ beforeEach(() => {
 });
 afterEach(() => document.body.replaceChildren());
 
-type SaverState = Pick<MapSaver, 'status' | 'stored' | 'unsaved' | 'failure' | 'savedAt'>;
+type SaverState = Pick<
+  MapSaver,
+  'status' | 'stored' | 'unsaved' | 'typing' | 'failure' | 'savedAt' | 'unsavedSteps'
+>;
 
 /** A saver in a state the test sets, whose saves answer as the test says. */
 function saverIn(state: Partial<SaverState>) {
@@ -38,6 +42,8 @@ function saverIn(state: Partial<SaverState>) {
     unsaved: false,
     failure: null,
     savedAt: '2026-11-25T14:32:00Z',
+    unsavedSteps: null,
+    typing: false,
     ...state,
   };
   const calls = {
@@ -64,9 +70,16 @@ function saverIn(state: Partial<SaverState>) {
     get savedAt() {
       return shown.savedAt;
     },
+    get unsavedSteps() {
+      return shown.unsavedSteps;
+    },
+    get typing() {
+      return shown.typing;
+    },
     async save() {
       calls.saves++;
       if (calls.next.saved) shown.unsaved = calls.unsavedAfter;
+      else Object.assign(shown, { status: 'failed', failure: calls.next.failure });
       return calls.next;
     },
     async saveCopy() {
@@ -91,12 +104,38 @@ function saverIn(state: Partial<SaverState>) {
   };
 }
 
+/** A clock the test moves by hand. */
+function handClock() {
+  let now = 0;
+  const timers = new Set<{ at: number; run: () => void }>();
+  const clock: AutosaveClock = {
+    now: () => now,
+    after(ms, run) {
+      const timer = { at: now + ms, run };
+      timers.add(timer);
+      return () => timers.delete(timer);
+    },
+  };
+  return {
+    clock,
+    advance(ms: number) {
+      now += ms;
+      for (const timer of [...timers].filter((waiting) => waiting.at <= now)) {
+        timers.delete(timer);
+        timer.run();
+      }
+    },
+  };
+}
+
 function mounted(saver: MapSaver) {
   const frame = document.body.appendChild(document.createElement('div'));
   const control = frame.appendChild(document.createElement('button'));
   const toasts: string[] = [];
   const opened: string[] = [];
   const holds: boolean[] = [];
+  const time = handClock();
+  let change: () => void = () => undefined;
   const state = createSaveState({
     words,
     control,
@@ -109,6 +148,12 @@ function mounted(saver: MapSaver) {
     copyStamp: () => COPY,
     onOpen: (mapId) => opened.push(mapId),
     hold: (held) => holds.push(held),
+    changes: (listener) => {
+      change = listener;
+      return () => undefined;
+    },
+    busy: () => false,
+    clock: time.clock,
   });
   /** Presses the button named `label`, the one inside `within` where the page holds two. */
   const press = (label: string, within = 'body'): void => {
@@ -119,7 +164,12 @@ function mounted(saver: MapSaver) {
     found.click();
   };
   const dialogText = (): string => document.querySelector('dialog')?.textContent ?? '';
-  return { state, control, toasts, opened, holds, press, dialogText };
+  /** The map changes, and the editor rests until an autosave is due. */
+  const editAndRest = (): void => {
+    change();
+    time.advance(AUTOSAVE_QUIET_MS);
+  };
+  return { state, control, toasts, opened, holds, press, dialogText, editAndRest };
 }
 
 const settled = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0));
@@ -188,13 +238,13 @@ describe('the save state of the top bar', () => {
     expect(details?.hasAttribute('open')).toBe(false);
   });
 
-  it('leaves at once when nothing is unsaved, and asks first otherwise', async () => {
+  it('leaves at once when nothing is unsaved, and asks first for a copy no save stored', async () => {
     const left: string[] = [];
     const clean = mounted(saverIn({}).saver);
     clean.state.leaveAfterAsking(() => left.push('clean'));
     expect([left, document.querySelector('dialog')]).toEqual([['clean'], null]);
 
-    const { saver, calls } = saverIn({ status: 'unsaved', unsaved: true });
+    const { saver, calls } = saverIn({ status: 'unsaved', unsaved: true, stored: false, savedAt: null });
     const dirty = mounted(saver);
     dirty.state.leaveAfterAsking(() => left.push('dirty'));
     expect(left).toEqual(['clean']);
@@ -213,13 +263,46 @@ describe('the save state of the top bar', () => {
     expect([left.at(-1), calls.saves]).toEqual(['saved', 1]);
   });
 
+  it('saves a stored map on the way out without asking, and asks with the cause when that save is refused', async () => {
+    const left: string[] = [];
+    const { saver, calls, turn } = saverIn({ status: 'unsaved', unsaved: true, unsavedSteps: 3 });
+    const { state, toasts, dialogText, press } = mounted(saver);
+    state.leaveAfterAsking(() => left.push('saved'));
+    await settled();
+    expect([left, calls.saves, document.querySelector('dialog'), toasts]).toEqual([['saved'], 1, null, []]);
+
+    const failure: SaveFailure = { kind: 'full', where: 'browser', needs: 26 * 1024 * 1024 };
+    calls.next = { saved: false, failure };
+    turn({ unsaved: true });
+    state.leaveAfterAsking(() => left.push('refused'));
+    await settled();
+    turn({ status: 'failed', failure });
+    expect([left, calls.saves]).toEqual([['saved'], 2]);
+    expect(dialogText()).toContain('Za mało miejsca w przeglądarce na tę mapę (26 MiB).');
+    expect(dialogText()).toContain('Ostatni zapis: ');
+    expect(dialogText()).toContain('Niezapisane: 3 zmiany.');
+    expect(toasts).toEqual(['Nie udało się zapisać mapy. Powód jest pod „Nie zapisano” na górnym pasku.']);
+    calls.next = { saved: true, mapId: MAP_ID, title: { pol: 'Dolina' } };
+    press('Spróbuj ponownie', 'dialog');
+    await settled();
+    expect([left, calls.saves]).toEqual([['saved', 'refused'], 3]);
+  });
+
+  it('asks at once before leaving a stored map whose field holds typing no save can hold', () => {
+    const left: string[] = [];
+    const { saver, calls } = saverIn({ status: 'unsaved', unsaved: true, typing: true });
+    const { state, dialogText } = mounted(saver);
+    state.leaveAfterAsking(() => left.push('left'));
+    expect([left, calls.saves]).toEqual([[], 0]);
+    expect(dialogText()).toContain('Mapa nie jest zapisana');
+  });
+
   it('asks again when the save before leaving left changes unsaved', async () => {
     const left: string[] = [];
     const { saver, calls } = saverIn({ status: 'unsaved', unsaved: true });
     calls.unsavedAfter = true;
     const { state, press, dialogText } = mounted(saver);
     state.leaveAfterAsking(() => left.push('left'));
-    press('Zapisz i wyjdź');
     await settled();
     expect([left, calls.saves]).toEqual([[], 1]);
     expect(dialogText()).toContain('Mapa nie jest zapisana');
@@ -228,6 +311,32 @@ describe('the save state of the top bar', () => {
     press('Zapisz i wyjdź');
     await settled();
     expect([left, calls.saves]).toEqual([['left'], 2]);
+  });
+
+  it('tells a refused autosave once, retries it after the next change, and says when it saved again', async () => {
+    const { saver, calls, turn } = saverIn({ status: 'unsaved', unsaved: true });
+    const { toasts, editAndRest, control } = mounted(saver);
+    const failure: SaveFailure = { kind: 'failed', message: 'x' };
+    calls.next = { saved: false, failure };
+    editAndRest();
+    await settled();
+    turn({ status: 'failed', failure, unsaved: true });
+    editAndRest();
+    await settled();
+    expect(calls.saves).toBe(2);
+    expect(toasts).toEqual(['Nie udało się zapisać mapy. Powód jest pod „Nie zapisano” na górnym pasku.']);
+    expect(control.dataset.state).toBe('failed');
+
+    calls.next = { saved: true, mapId: MAP_ID, title: { pol: 'Dolina' } };
+    editAndRest();
+    await settled();
+    expect(toasts.at(-1)).toBe('Mapa zapisana.');
+    expect(toasts).toHaveLength(2);
+    // A plain autosave says nothing.
+    turn({ unsaved: true });
+    editAndRest();
+    await settled();
+    expect([calls.saves, toasts.length]).toEqual([4, 2]);
   });
 
   it('leaves a removed map only by a save as a new map', async () => {

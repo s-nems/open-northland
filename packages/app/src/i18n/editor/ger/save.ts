@@ -35,6 +35,11 @@ export const save = {
   notStoredYet: 'Diese Karte steht noch nicht in „Meine Karten“.',
   changesKept:
     'Deine Änderungen sind im offenen Editor: Du arbeitest weiter, Rückgängig funktioniert. Sie gehen erst verloren, wenn du den Editor ohne Speichern schließt.',
+  unsavedSteps: {
+    one: 'Ungespeicherte Änderungen: {count}.',
+    few: 'Ungespeicherte Änderungen: {count}.',
+    many: 'Ungespeicherte Änderungen: {count}.',
+  },
   action: {
     save: 'Speichern',
     saveCopy: 'Kopie speichern',

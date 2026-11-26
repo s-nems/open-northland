@@ -32,6 +32,11 @@ export const save = {
   notStoredYet: 'This map is not in "My maps" yet.',
   changesKept:
     'Your changes are in the open editor: you keep working and undo works. They are lost only if you close the editor without saving.',
+  unsavedSteps: {
+    one: 'Unsaved changes: {count}.',
+    few: 'Unsaved changes: {count}.',
+    many: 'Unsaved changes: {count}.',
+  },
   action: {
     save: 'Save',
     saveCopy: 'Save the copy',
