@@ -407,11 +407,21 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
 function movedUnits(before: readonly LatticeNode[], after: readonly LatticeNode[]): NodeRange | null {
   const held = new Set(before);
   const kept = new Set(after);
-  const moved = [...before.filter((unit) => !kept.has(unit)), ...after.filter((unit) => !held.has(unit))];
-  if (moved.length === 0) return null;
-  const xs = moved.map((unit) => unit.hx);
-  const ys = moved.map((unit) => unit.hy);
-  return { x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) };
+  let box: NodeRange | null = null;
+  const grow = (unit: LatticeNode): void => {
+    box =
+      box === null
+        ? { x0: unit.hx, x1: unit.hx, y0: unit.hy, y1: unit.hy }
+        : {
+            x0: Math.min(box.x0, unit.hx),
+            x1: Math.max(box.x1, unit.hx),
+            y0: Math.min(box.y0, unit.hy),
+            y1: Math.max(box.y1, unit.hy),
+          };
+  };
+  for (const unit of before) if (!kept.has(unit)) grow(unit);
+  for (const unit of after) if (!held.has(unit)) grow(unit);
+  return box;
 }
 
 /** The players a wall may belong to, by script number: the authored name, or the lobby colour. */

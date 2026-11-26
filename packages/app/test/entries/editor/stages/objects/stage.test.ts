@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { groundTable } from '@open-northland/data/map-format';
+import { groundTable, MAX_LONG_LIST_ENTRIES } from '@open-northland/data/map-format';
 import { createHistory } from '@open-northland/editor/history';
 import { NO_OBJECT, openMapModel } from '@open-northland/editor/model';
 import { landscapeKinds } from '@open-northland/editor/objects';
@@ -185,6 +185,26 @@ describe('the Objects stage', () => {
     expect(foot?.querySelector('.editor-objects__found')?.textContent).toBe('2 z 3');
     stage.left();
     expect(seen.found.at(-1)).toBeNull();
+    stage.dispose();
+  });
+
+  it('brings into view a script edit that replaced every one of the most units a script holds', async () => {
+    const { stage, model, seen } = await openedStage();
+    // Every animal of a herd on one node: the first on (0, 0), the one replacing it on (5, 3).
+    const herd = (offset: number, hx: number, hy: number) =>
+      Array.from({ length: MAX_LONG_LIST_ENTRIES }, (_, at) => ({
+        id: `u${offset + at}` as const,
+        kind: 'animal' as const,
+        hx,
+        hy,
+        seat: 'wild' as const,
+        species: 'deers',
+      }));
+    const { script } = model.main;
+    model.setDocument(null, 'script', { ...script, units: herd(1, 0, 0) }, ['units']);
+    model.setDocument(null, 'script', { ...script, units: herd(1 + MAX_LONG_LIST_ENTRIES, 5, 3) }, ['units']);
+    stage.travelled();
+    expect(seen.revealed.at(-1)).toEqual({ x0: 0, x1: 5, y0: 0, y1: 3 });
     stage.dispose();
   });
 
