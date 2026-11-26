@@ -1091,8 +1091,9 @@ the first source language with texts for a converted one; the mockup shows Polis
   none. The game gives a piece no name, so the select lists `{number}: {name}` with the stem of the
   piece's first segment as the content names it („10: mission_viking1_standard”), and „utwór {number}”
   for a number without a segment. A play button beside the select plays the chosen piece's rendered
-  track; it stops when another piece is chosen, another tab opens or the stage is left, and a piece
-  the content holds no track of says so on a line under the select. The player's own settings „Muzyka”
+  track; it stops when another piece is chosen, another tab opens or the stage is left. A number the game
+  gives no piece („utwór 22”) says so on a line under the select („Pod tym numerem gra nie ma utworu do
+  odsłuchania.”), and so does a piece whose track could not be played. The player's own settings „Muzyka”
   (Mapa, Nacja) and „Pogoda” are not map settings and do not appear here; the map's weather is its
   weather areas (FORMAT.md `start.weather`), drawn with Teren's „Obszar pogody”, and rules.
 - On a Potyczka only name, description and picture show, followed by „Potyczka nie potrzebuje więcej.”;

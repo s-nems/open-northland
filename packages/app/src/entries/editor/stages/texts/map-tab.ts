@@ -167,7 +167,9 @@ export function createMapTab(
   const musicField = element('div', 'editor-texts__single editor-texts__music');
   const musicCaption = element('span', 'editor-texts__caption');
   write(musicCaption, map.music);
-  musicField.append(musicCaption, musicLine, musicFailed);
+  // A number the game gives no piece says so where the author looks, beside its button's reason.
+  const musicSilent = note(map.musicNoSegment);
+  musicField.append(musicCaption, musicLine, musicSilent, musicFailed);
   /** The piece the button plays, which stops once the map holds another one. */
   let listened: number | null = null;
 
@@ -239,6 +241,7 @@ export function createMapTab(
       music.setActive(view.music === null ? NO_MUSIC : `${view.music}`);
       if (view.music !== listened) sounds.player.stop();
       listened = view.music;
+      setHidden(musicSilent, view.music === null || musicStem(view.music) !== null);
       listen.show(
         view.music === null
           ? { sound: null, name: map.musicNone, silent: map.musicNoPiece }

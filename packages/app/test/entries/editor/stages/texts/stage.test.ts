@@ -376,9 +376,15 @@ describe('the „Mapa” tab', () => {
       'true',
       words.texts.map.musicNoPiece,
     ]);
+    const silent = () =>
+      [...document.querySelectorAll<HTMLElement>('.editor-texts__music .editor-note')].find(
+        (line) => line.textContent === words.texts.map.musicNoSegment,
+      );
+    expect(silent()?.hidden).toBe(true);
     choose('utwór 1');
-    expect(listen()?.dataset.tip).toBe(words.texts.map.musicNoSegment);
+    expect([listen()?.dataset.tip, silent()?.hidden]).toEqual([words.texts.map.musicNoSegment, false]);
     choose('10:');
+    expect(silent()?.hidden).toBe(true);
     click(listen() as HTMLButtonElement);
     await played();
     expect(media.playing()?.getAttribute('src')).toMatch(/mission_viking1_standard\.ogg$/);
