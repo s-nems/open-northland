@@ -63,7 +63,8 @@ async function convertPicture(bytes: Uint8Array<ArrayBuffer>, codecs: UploadCode
   if (decoded === null) return unreadable(true);
   try {
     const { png, width, height } = await fitPicture(decoded, (sides) => decoded.encode(sides));
-    return { upload: { kind: 'picture', png, width, height, source: header } };
+    const source = { width: header.width, height: header.height };
+    return { upload: { kind: 'picture', png, width, height, source } };
   } finally {
     decoded.close();
   }

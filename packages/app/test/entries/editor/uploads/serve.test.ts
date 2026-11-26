@@ -120,7 +120,7 @@ describe('converting an upload', () => {
         kind: 'picture',
         width: 1024,
         height: 768,
-        source: { format: 'png', width: 1600, height: 1200 },
+        source: { width: 1600, height: 1200 },
       },
     });
     expect(closed).toBe(true);

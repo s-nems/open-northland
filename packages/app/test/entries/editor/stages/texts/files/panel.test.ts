@@ -33,7 +33,7 @@ const picture = (
     png: new Uint8Array([width, height, 1]),
     width,
     height,
-    source: { format: 'jpeg', ...source },
+    source,
   },
 });
 

@@ -1,4 +1,3 @@
-import type { PictureFormat } from '@open-northland/formats/picture-header';
 import type { RecordingRefusal } from '@open-northland/map-import/recording';
 
 /** An uploaded file as the map stores it: a PNG with its sides, or an Ogg Opus recording. */
@@ -8,8 +7,8 @@ export type ConvertedUpload =
       readonly png: Uint8Array;
       readonly width: number;
       readonly height: number;
-      /** The uploaded file's format and sides, before the conversion. */
-      readonly source: { readonly format: PictureFormat; readonly width: number; readonly height: number };
+      /** The uploaded file's sides, before the conversion. */
+      readonly source: { readonly width: number; readonly height: number };
     }
   | { readonly kind: 'recording'; readonly ogg: Uint8Array };
 
