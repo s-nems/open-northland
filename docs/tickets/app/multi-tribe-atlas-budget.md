@@ -30,9 +30,9 @@ content tree over 8192 px in either dimension. Headless Chromium here reports `M
 and refuses the upload with `WebGL: INVALID_VALUE: texImage2D: width or height out of range`; the page
 then draws as nothing and no diagnostic names it.
 
-This is not new and not confined to the multi-civilization case: it reproduces on `?map=cn_1`, an
-all-viking world, because `ls_wonders3` reaches the GPU through the `landscapeGfx` map-object lane
-(12 rows name it), which the per-tribe building join does not touch. Loading each civilization's own
+This is not new and not confined to the multi-civilization case: it reproduces on
+`?map=cn_0&subMap=s1`, an all-viking world, because `ls_wonders3` reaches the GPU through the
+`landscapeGfx` map-object lane (12 rows name it), which the per-tribe building join does not touch. Loading each civilization's own
 building families adds a second route to the same pages on a tribe-5 world. The renderer checks no
 page against `MAX_TEXTURE_SIZE` on either route.
 
@@ -83,8 +83,8 @@ download, not memory: all 300 recolours would take 2491 MB.
 
 - `npm run test:content`: the budget assertion over the tribe sets above.
 - A synthetic-atlas unit test for the oversize guard, asserting the page is refused and reported.
-- The `texImage2D` rejection on `?map=cn_1` must be gone; it is reproducible under headless Chromium
-  (`MAX_TEXTURE_SIZE` 8192) without any special hardware.
+- The `texImage2D` rejection on `?map=cn_0&subMap=s1` must be gone; it is reproducible under headless
+  Chromium (`MAX_TEXTURE_SIZE` 8192) without any special hardware.
 - A human pass on `?map=boso_przez_swiat`, the six-civilization worst case: it must boot, and the
   wonders on `?map=arabskie_wyspy_wolna_gra_mieszana` must draw rather than come up black -
   **user's eyes**.

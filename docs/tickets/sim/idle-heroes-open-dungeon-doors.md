@@ -2,8 +2,8 @@
 
 **Area:** sim · **Focus:** combat pursuit · **Priority:** P2
 
-In `northland-campaign_02_02_sub` (TRZY ŻYCZENIA), an idle party can start chasing snakes behind
-closed doors. With seed 5, the heroes with mission object ids 3 and 5 chase a snake on a long walk
+In `northland-campaign_02_02` sub-map `s1` (TRZY ŻYCZENIA), an idle party can start chasing snakes
+behind closed doors. With seed 5, the heroes with mission object ids 3 and 5 chase a snake on a long walk
 around the dungeon. On approaching the door at (162,164), the script's mission 8 opens it at tick
 72. Hero 5 enters the chamber and dies at tick 181; seeds 1, 2, 3, 7 and 8 also lose that hero within
 90 seconds.

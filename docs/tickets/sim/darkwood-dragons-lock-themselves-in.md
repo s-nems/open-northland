@@ -2,14 +2,14 @@
 
 **Area:** sim · **Focus:** map-ai · **Priority:** P3
 
-In `saga-campaign_04_02_sub2` page 3 tells the player the black dragons guard the way to the crystal
-and must be lured into the Rainbow Chamber; mission 49 then reports them locked in. In this build the
+In `saga-campaign_04_02` sub-map `s2` page 3 tells the player the black dragons guard the way to
+the crystal and must be lured into the Rainbow Chamber; mission 49 then reports them locked in. In this build the
 dragons walk there on their own: the map AI program gives seats 3 and 4 one task,
 `defend 48 62 range 8 min 3 max 6` with condition 100000, which `docs/formats/MISSIONS.md` (AI data)
 reads as always active. At tick 10 the map AI issues all three dragons (script id 4, seat 3) an
 attack-move to (48,62); two reach the chamber about 30 seconds in, mission 48 hands them to seat 4,
 and the lure puzzle is solved before the heroes leave the entrance. Seen headless (standalone
-`?map=saga-campaign_04_02_sub2`) and in the browser after the parent's sub-mission start.
+`?map=saga-campaign_04_02&subMap=s2`) and in the browser after the parent's sub-mission start.
 
 ## Scope
 
