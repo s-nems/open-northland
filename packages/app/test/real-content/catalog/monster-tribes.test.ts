@@ -1,14 +1,14 @@
 import { existsSync } from 'node:fs';
 import { components, type Entity, systems } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
-import { characterTablesUnderTest, hasRealIr, rawIrUnderTest } from '../helpers.js';
+import { characterTablesUnderTest, hasRealIr, rawIrUnderTest, servedStem } from '../helpers.js';
 import { realMapPath, realMapWorld } from '../real-map-world.js';
 
 const { SettlerNeeds, MissionBehaviour, Person, Settler } = components;
 
-/** A decoded map whose `sethuman` records are 400 weresnakes on one seat and two saracen heroes on
+/** A decoded sub-map whose `sethuman` records are 400 weresnakes on one seat and two saracen heroes on
  *  another - the monster placement the synthetic fixtures can only approximate. */
-const MAP_ID = 'saracen_4_sub_1';
+const MAP_ID = servedStem('saracen_4', 's1');
 const RUN_TICKS = 600;
 
 /**

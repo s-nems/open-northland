@@ -3,7 +3,7 @@ import { resolve } from 'node:path';
 import { type HypertextBlock, HypertextBook } from '@open-northland/data';
 import { BriefingDocument, convertedPictureAsset } from '@open-northland/data/map-format';
 import { describe, expect, it } from 'vitest';
-import { contentDir, hasRealIr } from '../helpers.js';
+import { contentDir, hasRealIr, mapOfStem } from '../helpers.js';
 
 /**
  * Cross-file invariants for the decoded hypertext the mission window renders: the briefing documents
@@ -18,13 +18,13 @@ const ICON_MAP_AT_NODE = 1;
 
 /**
  * Map pictures the original German authoring places past their own map, kept by every translation:
- * `saga-campaign_04_01_sub1` (56 x 66 cells, a 112 x 132 node lattice) on its win page, and
+ * `saga-campaign_04_01.sub-s2` (56 x 66 cells, a 112 x 132 node lattice) on its win page, and
  * `saga-campaign_04_03` and `saga-campaign_04_05` (260 x 320 cells, 520 x 640 nodes) on pages 21 and
  * 22, whose x runs past 520. The map view projects such a node like any other and floors the off-map
  * margin with the world's backdrop.
  */
 const AUTHORED_OFF_MAP_NODES: ReadonlyMap<string, readonly (readonly [number, number])[]> = new Map([
-  ['saga-campaign_04_01_sub1.briefing.json', [[24, 287]]],
+  ['saga-campaign_04_01.sub-s2.briefing.json', [[24, 287]]],
   [
     'saga-campaign_04_03.briefing.json',
     [
@@ -67,7 +67,7 @@ describe.runIf(hasRealIr())('decoded hypertext', () => {
       for (const [page, blocks] of convertedPages(JSON.parse(readFileSync(resolve(dir, file), 'utf8')))) {
         const where = `${file} ${page}`;
         expect(blocks.length, where).toBeGreaterThan(0);
-        // `saga-campaign_04_04_sub1` pages 500 and 600, which its script plays when a hero dies, include
+        // `saga-campaign_04_04.sub-s1` pages 500 and 600, which its script plays when a hero dies, include
         // `briefings.txt` sections 500 and 600 the file lacks (it holds 100 and 200), so only their
         // camera callback is left, in the original German as in every translation.
         expect(
@@ -77,7 +77,8 @@ describe.runIf(hasRealIr())('decoded hypertext', () => {
         ).toBe(true);
         for (const block of blocks) {
           if (block.kind !== 'picture') continue;
-          const asset = resolve(dir, `${mapId}.asset-${convertedPictureAsset(block.file)}.png`);
+          // A sub-map's pages name the assets its map holds.
+          const asset = resolve(dir, `${mapOfStem(mapId)}.asset-${convertedPictureAsset(block.file)}.png`);
           expect(existsSync(asset), where).toBe(true);
         }
       }

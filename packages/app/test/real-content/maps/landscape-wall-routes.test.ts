@@ -1,11 +1,11 @@
 import { existsSync } from 'node:fs';
 import { components, dynamicBlockOverlay, findPath, TICKS_PER_SECOND } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
-import { hasRealIr } from '../helpers.js';
+import { hasRealIr, servedStem } from '../helpers.js';
 import { realMapPath, realMapScript, realMapWorld } from '../real-map-world.js';
 
-const NORTHLAND = 'northland-campaign_02_02_sub';
-const WONDER = 'wonder-campaign_03_02_sub';
+const NORTHLAND = servedStem('northland-campaign_02_02', 's1');
+const WONDER = servedStem('wonder-campaign_03_02', 's1');
 
 // Real map files stay local; the regression loads the same placements and rules as the app.
 describe.runIf(hasRealIr())('landscape walls and dungeon doors', () => {

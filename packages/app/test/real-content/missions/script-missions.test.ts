@@ -5,7 +5,7 @@ import type { Entity } from '@open-northland/sim';
 import { components, Simulation, systems, TICKS_PER_SECOND } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
 import { MISSION_NAME_FIELDS, resolveMissionScript, UNRESOLVED_NAME } from '../../../src/game/world/index.js';
-import { contentDir, hasRealIr, loadContentUnderTest, rawIrUnderTest } from '../helpers.js';
+import { contentDir, hasRealIr, loadContentUnderTest, rawIrUnderTest, servedStem } from '../helpers.js';
 import { realLoweredScripts, realMapWorld } from '../real-map-world.js';
 
 /**
@@ -27,7 +27,7 @@ const CAMPAIGN_MAP = 'ucieczka_z_gazy';
 
 /** The CnMod campaign map whose second mission is the corpus's first wave: `TimeGone 30`, then
  *  eleven swordsmen with no id and two heroes carrying ids 133 and 134. */
-const WAVE_MAP = 'cn_1';
+const WAVE_MAP = servedStem('cn_0', 's1');
 const WAVE_SECONDS = 30;
 const WAVE_PLAYER = 2;
 const WAVE_SIZE = 13;
