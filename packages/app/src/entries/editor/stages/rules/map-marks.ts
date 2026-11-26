@@ -194,19 +194,26 @@ export function createRuleMarks(deps: RuleMarksDeps): RuleMarks {
   const groupName = (group: Group): string =>
     group.label ?? formatMessage(deps.words.slots.groupNumber, { number: group.number });
 
+  /** The member each group's name stands on, kept while it stays a member so the name does not jump as
+   *  members come and go. */
+  const named = new Map<string, string>();
   /** The placed members of `groups`, those of `litGroup` lit. */
   const members = (groups: readonly Group[], litGroup: string | null): MemberMark[] => {
     const byGroup = membersOf(deps.script().units);
-    return groups.flatMap((group) =>
-      (byGroup.get(group.id) ?? []).map((unit, at) => ({
+    return groups.flatMap((group) => {
+      const placed = byGroup.get(group.id) ?? [];
+      const held = named.get(group.id);
+      const holder = placed.some((unit) => unit.id === held) ? held : placed[0]?.id;
+      if (holder !== undefined) named.set(group.id, holder);
+      return placed.map((unit) => ({
         hx: unit.hx,
         hy: unit.hy,
         round: ROUND_KINDS.has(unit.kind),
         colour: deps.map.ownerColour(unit.seat === 'wild' ? NAMED_SEAT_PLAYER : unit.seat),
-        label: at === 0 ? groupName(group) : null,
+        label: unit.id === holder ? groupName(group) : null,
         lit: group.id === litGroup,
-      })),
-    );
+      }));
+    });
   };
 
   const placeLabel = (place: Place): string => place.label ?? deps.where(place);

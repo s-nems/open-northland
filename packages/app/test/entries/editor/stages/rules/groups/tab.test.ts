@@ -338,4 +338,16 @@ describe('the Grupy tab', () => {
     click(other);
     expect([map.armed(), (document.activeElement as HTMLElement).dataset.id]).toEqual([null, 'g3']);
   });
+
+  it('keeps the name of a group on one member as members come and go', async () => {
+    const { map } = await openTab();
+    click(formButton('Wskaż na mapie, kto należy do grupy'));
+    const labelled = () => map.marks()?.members.find((member) => member.label !== null);
+    map.click(6, 6);
+    expect([labelled()?.hx, labelled()?.hy]).toEqual([2, 2]);
+    map.click(2, 2);
+    map.click(2, 2);
+    // u1 joined again before u3 in placement order, yet the name stays on u3.
+    expect([labelled()?.hx, labelled()?.hy]).toEqual([6, 6]);
+  });
 });

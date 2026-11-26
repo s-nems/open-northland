@@ -246,8 +246,13 @@ export function createThingLists<Kind extends string>(deps: ThingListsDeps<Kind>
       const list = lists.get(kind);
       if (list === undefined) return;
       if (ids !== list.ids) {
+        // The row the keyboard stood on that went hands it to the row that takes its place.
+        const was = list.focused === null ? undefined : list.places.get(list.focused);
+        const places = new Map(ids.map((id, at) => [id, at]));
+        if (was !== undefined && list.focused !== null && !places.has(list.focused))
+          list.focused = ids[was] ?? ids[was - 1] ?? null;
         list.ids = ids;
-        list.places = new Map(ids.map((id, at) => [id, at]));
+        list.places = places;
         write(list.count, String(ids.length));
         setStyleVar(list.box, '--editor-things-rows', `${ids.length * THING_ROW_PX}px`);
       }

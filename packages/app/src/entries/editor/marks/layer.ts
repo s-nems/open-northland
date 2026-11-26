@@ -6,6 +6,7 @@ import { DIAMOND_CORNERS, eachDiamondEdge, nodeDiamond } from '../layers/grid.js
 import { lineQuad } from '../layers/lines.js';
 import { grownRange, type NodeGrid, type NodeRange, rangeCovers, visibleNodes } from '../layers/range.js';
 import { areaRuns, covers, type NodeRun, squareRuns } from './coverage.js';
+import { membersIn, rowsOf } from './rows.js';
 
 /** A place drawn on the map: its node, its size in hexes (0 for a point) and its name. `lit` is the one
  *  the author edits or picks now. */
@@ -203,7 +204,7 @@ function createDrawing(
   const shapes = new Map<string, GraphicsContext>();
   let marks: MapMarks = NO_MARKS;
   /** The members of the marks by their row. */
-  let memberRows = new Map<number, MemberMark[]>();
+  let memberRows: ReadonlyMap<number, readonly MemberMark[]> = new Map();
   /** Set when the marks changed since they were last drawn. */
   let stale = true;
   /** The washes depend on the nodes drawn over only; the outlines, dots and badges on the zoom too. */
@@ -390,14 +391,10 @@ function createDrawing(
         .fill(lit ? GOLD : PARCHMENT)
         .stroke({ color: INK, width: OUTLINE_PX });
     }
-    // Only the rows the range holds are read, so a large group costs by what the view shows.
-    for (let hy = range?.y0 ?? 0; range !== null && hy <= range.y1; hy++) {
-      for (const member of memberRows.get(hy) ?? []) {
-        if (member.hx < range.x0 || member.hx > range.x1) continue;
-        placeDot(member, scale);
-        if (member.label !== null)
-          placeBadge(member.hx, member.hy, scale, member.label, member.lit).shape.clear();
-      }
+    for (const member of range === null ? [] : membersIn(memberRows, range)) {
+      placeDot(member, scale);
+      if (member.label !== null)
+        placeBadge(member.hx, member.hy, scale, member.label, member.lit).shape.clear();
     }
     for (const mesh of outlines) mesh.commit();
     drawn = { range, scale };
@@ -408,12 +405,7 @@ function createDrawing(
     set(next) {
       if (next === marks) return;
       marks = next;
-      memberRows = new Map();
-      for (const member of next.members) {
-        const row = memberRows.get(member.hy);
-        if (row === undefined) memberRows.set(member.hy, [member]);
-        else row.push(member);
-      }
+      memberRows = rowsOf(next.members);
       stale = true;
     },
     update(range, visible, scale) {
