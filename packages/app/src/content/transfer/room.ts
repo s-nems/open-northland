@@ -97,7 +97,6 @@ export function createRoomMapTransfer(options: RoomMapTransferOptions) {
   let locallyListed = false;
   let loaded = false;
   let loading = false;
-  let encodedMap: Promise<string> | undefined;
   /** The generation whose delivered blob is still decoding, so a retry's second copy is ignored. */
   let decodingGeneration: number | null = null;
   let cacheFingerprint: string | null = null;
@@ -200,24 +199,24 @@ export function createRoomMapTransfer(options: RoomMapTransferOptions) {
     if (!asked && !isDepositedOrigin(deliveryOrigin)) return;
     deposited = true;
     const encoded = documents;
-    encodedMap ??= encodeMapTransfer(
+    const active = generation;
+    const current = () => !disposed && generation === active;
+    encodeMapTransfer(
       encoded,
       { kind: deliveryOrigin },
       {
         ...(options.envelopes === undefined ? {} : { envelopes: options.envelopes }),
         filesLeftOut: (reason) => {
-          if (reason.kind === 'damaged') reportError(new MapFilesDamagedError(reason.problem));
+          if (reason.kind === 'damaged' && current()) reportError(new MapFilesDamagedError(reason.problem));
         },
       },
-    );
-    const active = generation;
-    encodedMap.then(
+    ).then(
       (bytes) => {
-        if (disposed || generation !== active || documents !== encoded || room?.state !== 'lobby') return;
+        if (!current() || documents !== encoded || room?.state !== 'lobby') return;
         options.client.sendBlob({ type: 'map', to: options.client.nick, tick: null, bytes });
       },
       (error: unknown) => {
-        if (!disposed && generation === active) reportError(error);
+        if (current()) reportError(error);
       },
     );
   }
@@ -227,7 +226,6 @@ export function createRoomMapTransfer(options: RoomMapTransferOptions) {
     abort = new AbortController();
     const signal = abort.signal;
     documents = null;
-    encodedMap = undefined;
     origin = undefined;
     locallyListed = false;
     loaded = false;
@@ -343,7 +341,6 @@ export function createRoomMapTransfer(options: RoomMapTransferOptions) {
         generation++;
         abort?.abort();
         documents = null;
-        encodedMap = undefined;
         loaded = false;
         loading = false;
         return;
@@ -357,7 +354,6 @@ export function createRoomMapTransfer(options: RoomMapTransferOptions) {
         generation++;
         abort?.abort();
         documents = null;
-        encodedMap = undefined;
         loaded = false;
         void load();
       } else if (!loaded && !loading) {
@@ -439,7 +435,6 @@ export function createRoomMapTransfer(options: RoomMapTransferOptions) {
       documents = null;
       prepared = null;
       roomPrepared = null;
-      encodedMap = undefined;
     },
   };
 }
