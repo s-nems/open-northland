@@ -67,6 +67,17 @@ applies; the design lives in [`docs/design/map-editor/`](../../docs/design/map-e
 - A stroke rewrites a triangle's pattern only where the triangle's material, the lowest-priority one
   of its corners, changed between the map before the stroke and after it. Imported ground the rules
   do not give back stays until a stroke changes what it rests on.
+- A brush is a width in cells centred on one vertex, so its widths are odd, and a stamp is the
+  vertices it covers with the distance of each from the centre (`brush.ts`). „Koło” measures on
+  ground whose vertices are equally far apart, so the six neighbours of a vertex lie one cell away;
+  „Kwadrat” covers as many rows as columns and measures by the farther of the two.
+- One stroke of a brush is one terrain edit and one undo step (`beginBrushStroke`): it makes the
+  upkeep, writes each stamp, tells the listeners, and settles before the edit finishes, also when a
+  stamp threw. „Woda” paints its material as „Podłoże” does and sets the covered heights to 0.
+- A height tool leaves a water vertex at its height, except „Podnieś”: a water vertex raised above
+  0 takes the land material most of its six neighbours hold, from the shore inwards, without the
+  stamp's step to its neighbours, and far from land the material the caller names. A stamp reads
+  every height before it writes one.
 - The ground rules are observations on the content maps, each named as one where it is written
   (`docs/design/map-editor/research/derived-lanes.md` holds the rates). The computed lanes' rules
   live in `@open-northland/data/map-format` (`derive/`); the editor calls them at a cell or over a

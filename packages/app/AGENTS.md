@@ -56,9 +56,12 @@ The root [`AGENTS.md`](../../AGENTS.md) still applies.
   steps it.
 - `entries/editor/view/bridge.ts` is the one way from the editor's map model to the view. It writes a
   changed box into the scene lanes the renderer reads in place (`ground.ts`), places the landscape
-  objects of a changed box again (`landscape.ts`), and at an edit's end asks the worker for the world
-  of the documents as they stand, which `drawn-world.ts` shows in place of the one before. No stage
-  draws the map itself.
+  objects of a changed box again (`landscape.ts`), and at an edit's end gives the shore waves on
+  moved ground their lift (`waves.ts`) and asks the worker for the world of the documents as they
+  stand, which `drawn-world.ts` shows in place of the one before. No stage draws the map itself: a
+  tool writes the model and ends its history step, as the Terrain stage's brush does through
+  `beginBrushStroke` (`entries/editor/stages/terrain/`), and draws over the map only what is not the
+  map, as the brush's outline.
 - No relayed world's `Simulation` is referenced on the main thread. The main thread reads the client
   through `RelayClientMirror` (the relay messages the worker's client applied, and its facts), each
   adopted world through that world's `WorkerSession`, and matches a save to the running world by
