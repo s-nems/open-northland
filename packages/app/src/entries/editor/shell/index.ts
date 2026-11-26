@@ -297,8 +297,8 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     canvas: deps.canvas,
     nodeAt: deps.nodeAt,
     spaceGrabs: () => camera.spaceGrabs(),
-    armed(mouse) {
-      frame.setArmed(mouse !== null);
+    armed(mouse, keepPane) {
+      frame.setArmed(mouse !== null, keepPane);
       status.setLeftHint(mouse);
     },
   });

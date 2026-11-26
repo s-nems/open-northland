@@ -33,8 +33,9 @@ export interface ShellFrame {
   /** Show or hide the open wide stage's map pane; a side stage has none. */
   togglePane(): void;
   /** While the map is armed a wide stage's pane shows, at least half of the frame, the rule list
-   *  stepping aside in a narrow frame; disarmed, the pane goes back to how it stood. */
-  setArmed(armed: boolean): void;
+   *  stepping aside in a narrow frame; disarmed, the pane goes back to how it stood, or stays as the pick
+   *  opened it with `keepPane`. */
+  setArmed(armed: boolean, keepPane?: boolean): void;
   /** Whether the author drags the splitter now. */
   dragging(): boolean;
   dispose(): void;
@@ -164,9 +165,11 @@ export function createShellFrame(
     togglePane() {
       setPane(paneState() === 'closed');
     },
-    setArmed(armed) {
+    setArmed(armed, keepPane = false) {
       if (!armed) {
         delete frame.dataset.armed;
+        // A pick from a list beside the map leaves the pane as the pick opened it.
+        if (keepPane) beforeArmed = null;
         if (beforeArmed !== null) {
           const { open, width } = beforeArmed;
           beforeArmed = null;

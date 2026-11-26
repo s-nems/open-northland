@@ -94,7 +94,7 @@ describe('shellKeyOf', () => {
 
 describe('handleShellKey', () => {
   /** The shell's actions as a log, with a popover that may be open and a map that may be armed. */
-  function shell(popoverOpen: boolean, mapArmed = false) {
+  function shell(popoverOpen: boolean, mapArmed = false, continuous = false) {
     const done: string[] = [];
     let open = popoverOpen;
     let armed = mapArmed;
@@ -115,6 +115,7 @@ describe('handleShellKey', () => {
                 armed = false;
                 done.push('disarm');
               },
+              continuous,
             }
           : null,
       help: () => done.push('help'),
@@ -157,6 +158,14 @@ describe('handleShellKey', () => {
     const armed = shell(false, true);
     armed.press({ key: 'Escape', code: 'Escape' });
     expect(armed.done).toEqual(['disarm']);
+  });
+
+  it('undoes and redoes through a continuous pick, which goes on', () => {
+    const { done, press } = shell(false, true, true);
+    press({ ctrlKey: true, key: 'z', code: 'KeyZ' });
+    press({ ctrlKey: true, key: 'y', code: 'KeyY' });
+    press({ key: 'Escape', code: 'Escape' });
+    expect(done).toEqual(['undo', 'redo', 'disarm']);
   });
 });
 

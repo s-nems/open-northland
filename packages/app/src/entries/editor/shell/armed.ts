@@ -28,6 +28,14 @@ export interface MapPick {
   readonly picked: (at: Tile, size: number) => void;
   /** The map stays armed after a pick, until Esc, as member picking does. */
   readonly stays: boolean;
+  /** The pick goes on through undo and redo, which step back and forth through what it made, as member
+   *  picking does; any other pick ends before them. */
+  readonly continuous?: boolean;
+  /** Enter on the banner picks node `at`, the one at the middle of the view, as a click there would:
+   *  the way to pick by keyboard. */
+  readonly enter?: (at: Tile) => void;
+  /** The map pane stays open after the pick ends, as the author picked from a list beside it. */
+  readonly keepsPane?: boolean;
   /** Esc, the right button, „Anuluj”, another stage or another pick ended it before it landed. */
   readonly cancelled: () => void;
 }
@@ -41,8 +49,9 @@ export interface ArmedMapDeps {
   readonly nodeAt: (clientX: number, clientY: number) => Tile | null;
   /** Whether a held Space gives the left button to grabbing the map, as the camera decides. */
   readonly spaceGrabs: () => boolean;
-  /** The map was armed with the left button's hint, or disarmed with null. */
-  readonly armed: (mouse: string | null) => void;
+  /** The map was armed with the left button's hint, or disarmed with null, the pane kept open after it
+   *  when `keepPane`. */
+  readonly armed: (mouse: string | null, keepPane: boolean) => void;
 }
 
 export interface ArmedMap {
@@ -51,8 +60,9 @@ export interface ArmedMap {
   cancel(): void;
   /** End an armed pick its owner is done with, without calling it cancelled. */
   release(): void;
-  /** The armed pick, which Esc cancels; null while the map is not armed. */
-  current(): { close(): void } | null;
+  /** The armed pick, which Esc cancels, and whether it goes on through undo and redo; null while the map
+   *  is not armed. */
+  current(): { close(): void; readonly continuous: boolean } | null;
   dispose(): void;
 }
 
@@ -84,11 +94,12 @@ export function createArmedMap(deps: ArmedMapDeps): ArmedMap {
   let pressed: { readonly at: Tile; readonly pointer: number } | null = null;
 
   const end = (): void => {
+    const keepPane = pick?.keepsPane === true;
     pick = null;
     pressed = null;
     banner.hidden = true;
     delete deps.view.dataset.armed;
-    deps.armed(null);
+    deps.armed(null, keepPane);
   };
   const cancel = (): void => {
     const ending = pick;
@@ -97,6 +108,17 @@ export function createArmedMap(deps: ArmedMapDeps): ArmedMap {
     ending.cancelled();
   };
   cancelButton.addEventListener('click', cancel);
+  // Enter on the banner picks the node at the middle of the view, where the pick takes it.
+  cancelButton.addEventListener('keydown', (event) => {
+    const picking = pick;
+    if (event.key !== 'Enter' || picking?.enter === undefined) return;
+    event.preventDefault();
+    const box = deps.view.getBoundingClientRect();
+    const at = deps.nodeAt(box.left + box.width / 2, box.top + box.height / 2);
+    if (at === null) return;
+    if (!picking.stays) end();
+    picking.enter(at);
+  });
 
   deps.canvas.addEventListener(
     'pointerdown',
@@ -162,14 +184,25 @@ export function createArmedMap(deps: ArmedMapDeps): ArmedMap {
       write(cancelButton, next.end ?? deps.words.armedCancel);
       banner.hidden = false;
       deps.view.dataset.armed = '';
-      deps.armed(next.mouse);
+      deps.armed(next.mouse, false);
+      // The keyboard waits on the banner, whose Esc and Enter answer the pick, never on a control the
+      // armed layout hides.
+      cancelButton.focus({ preventScroll: true });
     },
     cancel,
     release: end,
-    current: () => (pick === null ? null : { close: cancel }),
+    current: () => (pick === null ? null : { close: cancel, continuous: pick.continuous === true }),
     dispose() {
       lifetime.abort();
       banner.remove();
     },
   };
+}
+
+/** After a pick ended, give `control` the keyboard back unless the author took it elsewhere meanwhile, as
+ *  a click on another row does: only from the banner or from nowhere. */
+export function focusBack(control: HTMLElement): void {
+  const active = document.activeElement;
+  if (active === null || active === document.body || active.closest('.editor-armed') !== null)
+    control.focus();
 }

@@ -11,17 +11,21 @@ async function armedMap(grabs = false) {
   const canvas = document.body.appendChild(document.createElement('canvas'));
   canvas.setPointerCapture = () => {};
   const hints: (string | null)[] = [];
+  const kept: boolean[] = [];
   const map = createArmedMap({
     words: (await loadEditorMessages('pol')).shell,
     view,
     canvas,
     nodeAt: (x, y) => ({ col: x, row: y }),
     spaceGrabs: () => grabs,
-    armed: (mouse) => hints.push(mouse),
+    armed: (mouse, keepPane) => {
+      hints.push(mouse);
+      kept.push(keepPane);
+    },
   });
   const pointer = (type: string, col: number, row: number, button = 0) =>
     canvas.dispatchEvent(new MouseEvent(type, { clientX: col, clientY: row, button, bubbles: true }));
-  return { view, canvas, map, hints, pointer };
+  return { view, canvas, map, hints, kept, pointer };
 }
 
 function pick(drag: MapPick['drag'], stays = false) {
@@ -91,5 +95,19 @@ describe('the armed map', () => {
     pointer('pointerdown', 1, 1);
     pointer('pointercancel', 1, 1);
     expect(dropped).toHaveBeenCalledOnce();
+  });
+
+  it('waits on the banner, picks the middle of the view on Enter, and says whether the pane stays', async () => {
+    const { view, map, kept } = await armedMap();
+    view.getBoundingClientRect = () => ({ left: 10, top: 20, width: 100, height: 60 }) as DOMRect;
+    const entered: Tile[] = [];
+    const point = pick(null);
+    map.arm({ ...point.spec, enter: (at) => entered.push(at), keepsPane: true, continuous: true });
+    const cancel = view.querySelector<HTMLButtonElement>('.editor-armed button');
+    expect(document.activeElement).toBe(cancel);
+    expect(map.current()?.continuous).toBe(true);
+    cancel?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+    expect(entered).toEqual([{ col: 60, row: 50 }]);
+    expect([map.current(), kept]).toEqual([null, [false, true]]);
   });
 });
