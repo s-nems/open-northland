@@ -395,13 +395,12 @@ install opens the menu, an unverified `?map=` link lands on the gate, and a seed
 needs no content, only `npx playwright install chromium`. Every browser harness that opens the menu or
 a map seeds the flag through `scripts/browser/harness-settings.mjs` or its own one helper.
 
-The same run checks the web installed-map store against Chromium's own IndexedDB, on a blank page of
-the dev server: a one-document write runs in a strict transaction and leaves the other files
-byte-equal, and a failure at each request
-of a write (thrown, or an abort between tasks), a browser out of quota (a refused put, or an abort
-holding `QuotaExceededError`) and a write against a revision the map has left each leave the stored
-map, and a download the write evicts, wholly old or wholly new, quota reaching the page as
-`MapStorageFullError`.
+The web installed-map store's write rules run in `npm test` over `fake-indexeddb`, which a test file
+stubs in for itself. The same `test:gate` run checks what only a browser shows, against Chromium's
+own IndexedDB on a blank page of the dev server: an update runs in a strict transaction; a failure
+at each request of a write, thrown or as an abort between tasks, leaves the map and a download the
+write evicts wholly old or wholly new; and a browser out of quota (a refused put, or an abort holding
+`QuotaExceededError`) reaches the page as `MapStorageFullError`.
 
 ## Desktop boot and persistence
 

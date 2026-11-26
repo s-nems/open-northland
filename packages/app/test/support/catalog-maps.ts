@@ -10,8 +10,7 @@ import {
 } from '@open-northland/data/map-format';
 import type { LocalMapInput } from '../../src/content/local-import/input.js';
 import { localSourceRecord } from '../../src/content/local-import/source.js';
-import { type InstalledMapStorage, installedRecord } from '../../src/content/map-source/index.js';
-import { InstalledMapChangedError } from '../../src/content/map-source/installed.js';
+import type { InstalledMapStorage } from '../../src/content/map-source/index.js';
 import type { MapWrite } from '../../src/content/map-source/store.js';
 import { servedFingerprint, tinyTerrainDocument } from './world-maps.js';
 
@@ -155,7 +154,8 @@ export function catalogServer(
   };
 }
 
-/** Records and files in memory, as the web store keeps them in IndexedDB. */
+/** Records and files in memory, as the web store keeps them in IndexedDB, for whole maps alone: a write
+ *  that keeps a stored map's files runs over `browserInstalledMapStorage` and a fake IndexedDB. */
 export function memoryInstalledStorage() {
   const records = new Map<string, unknown>();
   const files = new Map<string, Uint8Array>();
@@ -178,14 +178,7 @@ export function memoryInstalledStorage() {
     }),
     readFile: async (mapId, suffix) => files.get(`${mapId}${suffix}`) ?? null,
     commit: async (drop, put: readonly MapWrite[], changes) => {
-      const fileKeys = (mapId: string) => [...files.keys()].filter((key) => key.startsWith(`${mapId}.`));
-      for (const { record, keep } of put)
-        if (
-          keep !== undefined &&
-          (installedRecord(records.get(record.mapId))?.revision !== keep.revision ||
-            keep.suffixes.some((suffix) => !files.has(`${record.mapId}${suffix}`)))
-        )
-          throw new InstalledMapChangedError();
+      if (put.some((map) => map.keep !== undefined)) throw new Error('The memory storage holds whole maps');
       for (const id of changes.drop) {
         sources.delete(id);
         records.delete(`source:${id}`);
@@ -196,14 +189,9 @@ export function memoryInstalledStorage() {
       }
       for (const mapId of drop) {
         records.delete(mapId);
-        for (const key of fileKeys(mapId)) files.delete(key);
+        for (const key of [...files.keys()]) if (key.startsWith(`${mapId}.`)) files.delete(key);
       }
-      for (const { record, files: bytes, keep } of put) {
-        const listed = new Set(
-          [...bytes.keys(), ...(keep?.suffixes ?? [])].map((suffix) => `${record.mapId}${suffix}`),
-        );
-        if (keep !== undefined)
-          for (const key of fileKeys(record.mapId)) if (!listed.has(key)) files.delete(key);
+      for (const { record, files: bytes } of put) {
         for (const [suffix, data] of bytes) files.set(`${record.mapId}${suffix}`, data);
         records.set(record.mapId, structuredClone(record));
       }

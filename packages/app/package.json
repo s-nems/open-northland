@@ -20,19 +20,20 @@
     "@open-northland/editor": "*",
     "@open-northland/formats": "*",
     "@open-northland/lockstep": "*",
+    "@open-northland/map-import": "*",
     "@open-northland/net-client": "*",
     "@open-northland/net-protocol": "*",
     "@open-northland/ownership": "*",
     "@open-northland/render": "*",
     "@open-northland/sim": "*",
     "@pmndrs/detect-gpu": "6.0.31",
-    "@open-northland/map-import": "*",
     "flag-icons": "7.6.0",
     "node-unrar-js": "2.0.2"
   },
   "devDependencies": {
     "@open-northland/net-server": "*",
     "esbuild": "^0.28.2",
+    "fake-indexeddb": "^6.2.8",
     "vite": "^8.3.8"
   }
 }

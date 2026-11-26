@@ -2,7 +2,8 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { MAP_FORMAT_VERSION, type MapFileSuffix } from '@open-northland/data/map-format';
-import { describe, expect, it } from 'vitest';
+import { IDBFactory, IDBKeyRange, IDBObjectStore } from 'fake-indexeddb';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { type MapDisk, nodeMapDisk } from '../../../../desktop/src/maps/disk.js';
 import { createDesktopMapStore } from '../../../../desktop/src/maps/store.js';
 import {
@@ -14,7 +15,11 @@ import {
   retainedEntries,
 } from '../../../src/content/map-source/index.js';
 import { InstalledMapChangedError } from '../../../src/content/map-source/installed.js';
-import { desktopInstalledMapStorage } from '../../../src/content/map-source/storage.js';
+import {
+  browserInstalledMapStorage,
+  desktopInstalledMapStorage,
+} from '../../../src/content/map-source/storage.js';
+import type { InstalledMapStore } from '../../../src/content/map-source/store.js';
 import type { DesktopMaps } from '../../../src/view/platform/desktop-bridge.js';
 import { memoryInstalledStorage, TINY_FINGERPRINT } from '../../support/catalog-maps.js';
 
@@ -185,7 +190,16 @@ function storedMap(n: number): { record: InstalledMapRecord; files: Map<MapFileS
   };
 }
 
-describe('a one-document update', () => {
+describe('a one-document update over the web storage', () => {
+  beforeEach(() => {
+    vi.stubGlobal('indexedDB', new IDBFactory());
+    vi.stubGlobal('IDBKeyRange', IDBKeyRange);
+  });
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
+
   /** The script rewritten, a recording added and the sub-map gone, at revision 2. */
   const next = (): InstalledMapRecord => ({
     ...record('a', 'a', 2, 4),
@@ -196,12 +210,12 @@ describe('a one-document update', () => {
     ['.script.json', text('new script')],
     [RECORDING, text('recording')],
   ]);
+  const mapIds = async (store: InstalledMapStore) => (await store.list()).map((item) => item.mapId).sort();
 
   it('writes the files it names, drops the ones its record leaves out and keeps the others byte-equal', async () => {
-    const { storage } = memoryInstalledStorage();
+    const storage = browserInstalledMapStorage();
     const store = createInstalledMapStore(storage, { budget: null });
-    const first = storedMap(1);
-    await store.install('a', [first]);
+    await store.install('a', [storedMap(1)]);
     await store.update(next(), written, revision(1));
     const stored = await storage.readMap('a');
     expect(stored.record).toEqual(next());
@@ -216,11 +230,21 @@ describe('a one-document update', () => {
   });
 
   it('refuses a write against a revision the map has left, a file it lacks or a stored asset, and keeps the map whole', async () => {
-    const { storage } = memoryInstalledStorage();
+    const storage = browserInstalledMapStorage();
     const store = createInstalledMapStore(storage, { budget: null });
     const first = storedMap(1);
     await store.install('a', [first]);
     await expect(store.update(next(), written, revision(3))).rejects.toBeInstanceOf(InstalledMapChangedError);
+    // The storage's own check, which a write that bypassed the store meets inside its transaction.
+    await expect(
+      storage.commit(
+        [],
+        [{ record: next(), files: written, keep: { revision: revision(3), suffixes: ['.json'] } }],
+        {
+          drop: [],
+        },
+      ),
+    ).rejects.toBeInstanceOf(InstalledMapChangedError);
     await expect(
       store.update({ ...next(), suffixes: [...next().suffixes, '.strings.json'] }, written, revision(1)),
     ).rejects.toThrow(/keeps only/);
@@ -233,19 +257,13 @@ describe('a one-document update', () => {
     await expect(
       store.update({ ...next(), suffixes: ['.json', '.script.json'] }, written, revision(1)),
     ).rejects.toThrow(/new record/);
-    const failing = createInstalledMapStore(
-      { ...storage, commit: () => Promise.reject(new MapStorageFullError()) },
-      { budget: null },
-    );
-    await expect(failing.update(next(), written, revision(1))).rejects.toBeInstanceOf(MapStorageFullError);
     const stored = await storage.readMap('a');
     expect(stored.record).toEqual(first.record);
     expect(texts(stored.files)).toEqual(texts(first.files));
   });
 
   it('counts its new size in the web budget, evicting an older download before refusing', async () => {
-    const { storage, records } = memoryInstalledStorage();
-    const store = createInstalledMapStore(storage, { budget: BUDGET });
+    const store = createInstalledMapStore(browserInstalledMapStorage(), { budget: BUDGET });
     await store.install('old', [install(record('old', 'old', 1, 30))]);
     const first = { ...storedMap(2), record: { ...storedMap(2).record, size: 30 } };
     await store.install('a', [first]);
@@ -255,14 +273,36 @@ describe('a one-document update', () => {
       revision: revision(n),
     });
     await store.update(grown(BUDGET - 30, 3), written, first.record.revision);
-    expect([...records.keys()].sort()).toEqual(['a', 'old']);
+    expect(await mapIds(store)).toEqual(['a', 'old']);
     const script = new Map([['.script.json' as const, text('later script')]]);
     await store.update(grown(BUDGET, 4), script, revision(3));
-    expect([...records.keys()]).toEqual(['a']);
+    expect(await mapIds(store)).toEqual(['a']);
     await expect(store.update(grown(BUDGET + 1, 5), script, revision(4))).rejects.toBeInstanceOf(
       MapStorageFullError,
     );
-    expect(installedRecord(records.get('a'))?.revision).toBe(revision(4));
+    expect((await store.list())[0]?.revision).toBe(revision(4));
+  });
+
+  it('keeps the map and the download it would evict when the browser refuses the write', async () => {
+    const storage = browserInstalledMapStorage();
+    const store = createInstalledMapStore(storage, { budget: BUDGET });
+    await store.install('old', [install(record('old', 'old', 1, 30))]);
+    const first = { ...storedMap(2), record: { ...storedMap(2).record, size: 30 } };
+    await store.install('a', [first]);
+    // The record's put, the write's last request, is refused for want of room.
+    const put = IDBObjectStore.prototype.put;
+    vi.spyOn(IDBObjectStore.prototype, 'put').mockImplementation(function (this: IDBObjectStore, value, key) {
+      if (key === 'a') throw new DOMException('', 'QuotaExceededError');
+      return put.call(this, value, key);
+    });
+    await expect(
+      store.update({ ...next(), size: BUDGET, revision: revision(3) }, written, first.record.revision),
+    ).rejects.toBeInstanceOf(MapStorageFullError);
+    vi.restoreAllMocks();
+    expect(await mapIds(store)).toEqual(['a', 'old']);
+    const stored = await storage.readMap('a');
+    expect(stored.record).toEqual(first.record);
+    expect(texts(stored.files)).toEqual(texts(first.files));
   });
 });
 

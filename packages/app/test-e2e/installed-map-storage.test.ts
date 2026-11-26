@@ -8,20 +8,19 @@ import {
 } from '../src/content/map-source/installed.js';
 import { startAppDevServer } from './dev-server.js';
 
-/** The web map store's writes against Chromium's own IndexedDB, over the app's dev server. */
+/** The web map store's writes against Chromium's own IndexedDB, over the app's dev server: what a fake
+ *  IndexedDB cannot show, a real transaction's durability, its event order and a browser's quota. */
 
 /** The modules under test, as the page holds them. */
 interface CheckWindow {
   readonly storageCheck: {
     readonly store: typeof import('../src/content/map-source/store.js');
-    readonly idb: typeof import('../src/view/runtime/save-load/idb.js');
   };
 }
 
 /** A page of the dev server's origin that runs nothing of the app, so the test alone touches storage. */
 const BLANK_PAGE = '/installed-map-storage-check.html';
 const STORE_MODULE = '/src/content/map-source/store.ts';
-const IDB_MODULE = '/src/view/runtime/save-load/idb.ts';
 const FINGERPRINT = 'a'.repeat(64);
 const PICTURE = '.asset-0123456789abcdef.png';
 const RECORDING = '.asset-fedcba9876543210.ogg';
@@ -51,13 +50,13 @@ async function freshContext(): Promise<BrowserContext> {
   return context;
 }
 
-/** A blank page holding the store and IndexedDB modules the dev server serves. */
+/** A blank page holding the store module the dev server serves. */
 async function blankPage(context: BrowserContext) {
   const page = await context.newPage();
   await page.goto(`${origin}${BLANK_PAGE}`);
   await page.addScriptTag({
     type: 'module',
-    content: `import * as store from '${STORE_MODULE}'; import * as idb from '${IDB_MODULE}'; window.storageCheck = { store, idb };`,
+    content: `import * as store from '${STORE_MODULE}'; window.storageCheck = { store };`,
   });
   await page.waitForFunction(() => 'storageCheck' in window);
   return page;
@@ -280,73 +279,4 @@ describe('the web installed-map store', () => {
       await context.close();
     }
   });
-
-  it('refuses a write against a revision the stored map has left, in the store and in the transaction', async () => {
-    const context = await freshContext();
-    const page = await blankPage(context);
-    const outcome = await page.evaluate(
-      async ({ first, second, written, kept }) => {
-        const { browserInstalledMapStorage, createInstalledMapStore } = (window as unknown as CheckWindow)
-          .storageCheck.store;
-        const encode = (text: string) => new TextEncoder().encode(text);
-        const storage = browserInstalledMapStorage();
-        const store = createInstalledMapStore(storage, { budget: null });
-        await store.install('a', [
-          { record: first, files: new Map(first.suffixes.map((suffix) => [suffix, encode(suffix)])) },
-        ]);
-        const files = new Map(written.map(([suffix, text]) => [suffix as MapFileSuffix, encode(text)]));
-        const stale = `${first.revision.slice(0, -1)}9`;
-        const inStore = await store.update(second, files, stale).then(
-          () => null,
-          (reason: unknown) => (reason instanceof Error ? reason.name : String(reason)),
-        );
-        const inTransaction = await storage
-          .commit([], [{ record: second, files, keep: { revision: stale, suffixes: kept } }], {
-            drop: [],
-          })
-          .then(
-            () => null,
-            (reason: unknown) => (reason instanceof Error ? reason.name : String(reason)),
-          );
-        return {
-          inStore,
-          inTransaction,
-          revision: ((await storage.readMap('a')).record as InstalledMapRecord).revision,
-        };
-      },
-      {
-        first: FIRST,
-        second: SECOND,
-        written: WRITTEN,
-        kept: ['.json', PICTURE] as MapFileSuffix[],
-      },
-    );
-    expect(outcome).toEqual({
-      inStore: 'InstalledMapChangedError',
-      inTransaction: 'InstalledMapChangedError',
-      revision: FIRST.revision,
-    });
-    await context.close();
-  });
-});
-
-it('a transaction fails with the error of the request that failed it', async () => {
-  const context = await freshContext();
-  const page = await blankPage(context);
-  const name = await page.evaluate(async () => {
-    const { completed, openDb } = (window as unknown as CheckWindow).storageCheck.idb;
-    const db = await openDb('request-error-check', (created) => created.createObjectStore('values'));
-    const txn = db.transaction('values', 'readwrite');
-    const done = completed(txn);
-    txn.objectStore('values').add(1, 'key');
-    txn.objectStore('values').add(2, 'key');
-    const reason = await done.then(
-      () => null,
-      (error: unknown) => (error instanceof DOMException ? error.name : String(error)),
-    );
-    db.close();
-    return reason;
-  });
-  expect(name).toBe('ConstraintError');
-  await context.close();
 });
