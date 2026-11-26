@@ -43,7 +43,7 @@ function bridged() {
       settled: () => Promise.resolve(),
     },
     colours,
-    world: { request: (change) => told.push(`world ${change}`), idle: () => Promise.resolve() },
+    world: { request: () => told.push('world'), idle: () => Promise.resolve() },
     onGroundDrawn: () => told.push('drawn'),
     onGroundSettled: () => told.push('settled'),
   });
@@ -86,19 +86,19 @@ describe('the bridge from the map model to the view', () => {
     told.length = 0;
     bridge.settle();
     await bridge.idle();
-    expect(told).toEqual(['world terrain', 'colours settled', 'finish', 'settled']);
+    expect(told).toEqual(['world', 'colours settled', 'finish', 'settled']);
     told.length = 0;
     bridge.settle();
     await bridge.idle();
     expect(told).toEqual([]);
   });
 
-  it('builds the world on the kept terrain for a script change, and anew once the terrain changed too', async () => {
+  it('asks for the world once at the end of an edit that changed the script, a road or an object', async () => {
     const { model, bridge, told } = bridged();
     model.setDocument(null, 'script', model.main.script, ['units']);
     bridge.settle();
     await bridge.idle();
-    expect(told).toEqual(['world script']);
+    expect(told).toEqual(['world']);
     told.length = 0;
     model.setDocument(null, 'script', model.main.script, ['units']);
     const edit = model.editTerrain(null);
@@ -106,7 +106,7 @@ describe('the bridge from the map model to the view', () => {
     edit.finish(STEP);
     bridge.settle();
     await bridge.idle();
-    expect(told).toEqual(['world terrain']);
+    expect(told).toEqual(['world']);
   });
 
   it('draws nothing for a text change, a hand-picked cell or a sub-map', async () => {

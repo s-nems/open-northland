@@ -6,7 +6,7 @@ import { diag } from '../../../diag/index.js';
 import type { GroundScene } from './ground.js';
 import { type GroundColours, joinedBox } from './ground-colours.js';
 import type { DrawnLandscape } from './landscape.js';
-import type { EditorWorldHost, WorldChange } from './world/index.js';
+import type { EditorWorldHost } from './world/index.js';
 
 /** What the bridge draws a model's changes on. */
 export interface BridgeDeps {
@@ -59,7 +59,8 @@ export function bindModelToView(deps: BridgeDeps): ModelBridge {
   let scheduled = false;
   /** What the changes since the last settle ask of an edit's end. */
   let groundDrawn = false;
-  let stale: WorldChange | null = null;
+  /** Whether the world is to be built again from the documents. */
+  let stale = false;
   let settling: Promise<void> = Promise.resolve();
 
   const flush = (): void => {
@@ -98,7 +99,7 @@ export function bindModelToView(deps: BridgeDeps): ModelBridge {
         }
         if (change.lane === 'groundA' || change.lane === 'groundB') colours?.changed(change.box);
         if (drawn !== null && LIFT_OR_SHADE_LANES.has(change.lane)) moved = joinedBox(moved, drawn.box);
-        if (WORLD_CELL_LANES.has(change.lane)) stale = 'terrain';
+        if (WORLD_CELL_LANES.has(change.lane)) stale = true;
         return;
       }
       case 'nodes':
@@ -106,14 +107,14 @@ export function bindModelToView(deps: BridgeDeps): ModelBridge {
           objects = joinedNodes(objects, change.box);
           schedule();
         }
-        stale = 'terrain';
+        stale = true;
         return;
       case 'names':
         if (change.dictionary === 'patterns' || change.dictionary === 'transitions')
           ground.renamed(change.dictionary);
         return;
       case 'document':
-        if (change.document === 'script') stale ??= 'script';
+        if (change.document === 'script') stale = true;
         return;
     }
   };
@@ -124,8 +125,8 @@ export function bindModelToView(deps: BridgeDeps): ModelBridge {
     const drawn = groundDrawn;
     groundDrawn = false;
     const asked = stale;
-    stale = null;
-    if (asked !== null) world.request(asked);
+    stale = false;
+    if (asked) world.request();
     if (!drawn) return;
     await colours?.settle();
     renderer.finishTerrainEdit();

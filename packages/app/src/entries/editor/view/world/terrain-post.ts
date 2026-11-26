@@ -1,0 +1,118 @@
+import { HALF_CELLS_PER_CELL } from '@open-northland/data';
+import {
+  type Bounds,
+  type EditorTerrain,
+  emptyBounds,
+  include,
+  type MapModel,
+  type TerrainDictionary,
+  type TerrainLane,
+  type TerrainLanes,
+  type TerrainNames,
+} from '@open-northland/editor/model';
+
+/** The rows of one lane's changed box: `values` holds columns `minX..maxX` of rows `minY..maxY`, row
+ *  after row, in the lane's own typed array; `stride` is the lane's row length, in cells or in nodes. */
+export interface LanePatch {
+  readonly lane: TerrainLane;
+  readonly stride: number;
+  readonly minX: number;
+  readonly maxX: number;
+  readonly minY: number;
+  readonly maxY: number;
+  readonly values: TerrainLanes[TerrainLane];
+}
+
+/**
+ * The main map's terrain as it crosses to the world's worker: whole when the map opens, then what
+ * changed since the post before, so an edit's post costs the boxes it changed and not the map.
+ */
+export type TerrainPost =
+  | { readonly kind: 'whole'; readonly terrain: EditorTerrain }
+  | {
+      readonly kind: 'patch';
+      readonly lanes: readonly LanePatch[];
+      /** Each dictionary that gained or lost names, whole. */
+      readonly names: Partial<TerrainNames>;
+    };
+
+/** The buffers of a post that move to the worker instead of being copied: a patch's own rows. */
+export function transferablesOf(post: TerrainPost): ArrayBuffer[] {
+  return post.kind === 'whole' ? [] : post.lanes.map((patch) => patch.values.buffer as ArrayBuffer);
+}
+
+/** What the main map's terrain changed in since it was last taken. */
+export interface TerrainOutbox {
+  /** The terrain's changes since the take before, the whole terrain the first time; null when nothing
+   *  changed. */
+  take(): TerrainPost | null;
+  dispose(): void;
+}
+
+export function createTerrainOutbox(model: MapModel): TerrainOutbox {
+  const terrain = model.main.terrain;
+  let whole = true;
+  /** Each changed lane's row length and the box it changed in. */
+  const boxes = new Map<TerrainLane, { readonly stride: number; readonly bounds: Bounds }>();
+  const renamed = new Set<TerrainDictionary>();
+  const boundsOf = (lane: TerrainLane, stride: number): Bounds => {
+    let box = boxes.get(lane);
+    if (box === undefined) {
+      box = { stride, bounds: emptyBounds() };
+      boxes.set(lane, box);
+    }
+    return box.bounds;
+  };
+  const stop = model.listen((change) => {
+    // Until the whole terrain is taken, it holds every change.
+    if (change.subMap !== null || whole) return;
+    if (change.kind === 'names') renamed.add(change.dictionary);
+    else if (change.kind === 'cells') {
+      const { minCol, maxCol, minRow, maxRow } = change.box;
+      include(boundsOf(change.lane, terrain.width), minCol, maxCol, minRow, maxRow);
+    } else if (change.kind === 'nodes') {
+      const { minHx, maxHx, minHy, maxHy } = change.box;
+      include(boundsOf(change.lane, terrain.width * HALF_CELLS_PER_CELL), minHx, maxHx, minHy, maxHy);
+    }
+  });
+  const rowsOf = (lane: TerrainLane, stride: number, { minX, maxX, minY, maxY }: Bounds): LanePatch => {
+    const from = terrain.lanes[lane];
+    const columns = maxX - minX + 1;
+    const values = from.slice(0, columns * (maxY - minY + 1));
+    for (let y = minY; y <= maxY; y++) {
+      values.set(from.subarray(y * stride + minX, y * stride + maxX + 1), (y - minY) * columns);
+    }
+    return { lane, stride, minX, maxX, minY, maxY, values };
+  };
+  return {
+    take() {
+      if (whole) {
+        whole = false;
+        return { kind: 'whole', terrain };
+      }
+      if (boxes.size === 0 && renamed.size === 0) return null;
+      const lanes = [...boxes].map(([lane, { stride, bounds }]) => rowsOf(lane, stride, bounds));
+      const names: Partial<Record<TerrainDictionary, readonly string[]>> = {};
+      for (const dictionary of renamed) names[dictionary] = [...terrain.names[dictionary]];
+      boxes.clear();
+      renamed.clear();
+      return { kind: 'patch', lanes, names };
+    },
+    dispose: stop,
+  };
+}
+
+/** `terrain`, the copy a `whole` post gave, with a later patch written into its lanes. */
+export function patchedTerrain(
+  terrain: EditorTerrain,
+  post: Extract<TerrainPost, { readonly kind: 'patch' }>,
+): EditorTerrain {
+  for (const { lane, stride, minX, maxX, minY, maxY, values } of post.lanes) {
+    const to = terrain.lanes[lane];
+    const columns = maxX - minX + 1;
+    for (let y = minY; y <= maxY; y++) {
+      to.set(values.subarray((y - minY) * columns, (y - minY + 1) * columns), y * stride + minX);
+    }
+  }
+  return { ...terrain, names: { ...terrain.names, ...post.names } };
+}

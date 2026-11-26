@@ -7,6 +7,7 @@ import type { ContentIr } from '../../../../../src/content/ir/rows.js';
 import { lowerMapTerrain } from '../../../../../src/content/map/loader.js';
 import { buildEditorWorld } from '../../../../../src/entries/editor/view/world/build.js';
 import { createEditorWorldBuilder } from '../../../../../src/entries/editor/view/world/rebuild.js';
+import type { TerrainPost } from '../../../../../src/entries/editor/view/world/terrain-post.js';
 import { buildMapWorldFromInputs } from '../../../../../src/entries/map/world-inputs.js';
 import { mapSession } from '../../../../../src/game/match/session-url.js';
 import { AUTHORED_ENTITIES, AUTHORED_ROWS } from '../../../../support/authored-entities.js';
@@ -61,6 +62,7 @@ const UNITS = scriptEntities(AUTHORED_ENTITIES);
 
 const INPUTS = { map: MAP, script: SEATS, entities: UNITS, ir: IR, content: null };
 const NODE_WIDTH = MAP.width * 2;
+const CELLS = MAP.width * MAP.height;
 /** Where the wall post of {@link MAP} stands. */
 const POST = { hx: 8, hy: 8 };
 
@@ -98,30 +100,51 @@ it('builds on the terrain of an earlier world the world a fresh build gives', ()
 });
 
 describe('the builder of one opened map', () => {
-  const terrain = editorTerrainOf(decodedTerrain(MAP.width, MAP.height));
+  const whole = (elevation = 0): TerrainPost => ({
+    kind: 'whole',
+    terrain: editorTerrainOf(
+      decodedTerrain(MAP.width, MAP.height, { elevation: new Uint8Array(CELLS).fill(elevation) }),
+    ),
+  });
   const request = { terrain: null, script: SEATS, entities: UNITS };
 
   it('keeps the terrain of the build before for a request without one', () => {
     const build = createEditorWorldBuilder({ ir: IR, content: null });
-    const first = build({ ...request, terrain });
+    const first = build({ ...request, terrain: whole() });
     expect(build(request)).toEqual(first);
     expect(first).toEqual(
       buildEditorWorld({ ...INPUTS, map: lowerMapTerrain(decodedTerrain(MAP.width, MAP.height), IR) }).world,
     );
   });
 
-  it('lowers the terrain a request carries in place of the one it held', () => {
+  it('builds on its terrain with the rows a patch carries written into it', () => {
     const build = createEditorWorldBuilder({ ir: IR, content: null });
-    build({ ...request, terrain });
-    const raised = editorTerrainOf(
-      decodedTerrain(MAP.width, MAP.height, { elevation: new Uint8Array(36).fill(9) }),
-    );
+    build({ ...request, terrain: whole() });
+    const raised: TerrainPost = {
+      kind: 'patch',
+      names: {},
+      lanes: [
+        {
+          lane: 'elevation',
+          stride: MAP.width,
+          minX: 0,
+          maxX: MAP.width - 1,
+          minY: 0,
+          maxY: MAP.height - 1,
+          values: new Uint8Array(CELLS).fill(9),
+        },
+      ],
+    };
     const fresh = createEditorWorldBuilder({ ir: IR, content: null });
-    expect(build({ ...request, terrain: raised })).toEqual(fresh({ ...request, terrain: raised }));
+    expect(build({ ...request, terrain: raised })).toEqual(fresh({ ...request, terrain: whole(9) }));
   });
 
-  it('refuses a first request without a terrain', () => {
-    expect(() => createEditorWorldBuilder({ ir: IR, content: null })(request)).toThrow(/carries the terrain/);
+  it('refuses a first request without the whole terrain', () => {
+    const build = createEditorWorldBuilder({ ir: IR, content: null });
+    expect(() => build(request)).toThrow(/carries the whole terrain/);
+    expect(() => build({ ...request, terrain: { kind: 'patch', lanes: [], names: {} } })).toThrow(
+      /carries the whole terrain/,
+    );
   });
 });
 

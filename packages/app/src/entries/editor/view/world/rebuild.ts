@@ -4,6 +4,7 @@ import type { ContentIr } from '../../../../content/ir/rows.js';
 import { lowerMapTerrain } from '../../../../content/map/loader.js';
 import type { WorldTerrain } from '../../../map/world.js';
 import { buildEditorWorld, type EditorWorld } from './build.js';
+import { patchedTerrain, type TerrainPost } from './terrain-post.js';
 
 /** What every world of one opened map is built on. */
 export interface EditorWorldContent {
@@ -14,9 +15,9 @@ export interface EditorWorldContent {
 
 /** The documents one world is built from: plain structured-cloneable data. */
 export interface EditorWorldRequest {
-  /** The map's terrain as it now stands, which crosses to the worker as a copy of its lanes; null
-   *  when it is the terrain of the build before. */
-  readonly terrain: EditorTerrain | null;
+  /** What the map's terrain changed in since the request before, whole in the first; null when it is
+   *  the terrain of the request before. */
+  readonly terrain: TerrainPost | null;
   /** The script as the world build reads it, and its authored units. */
   readonly script: MapScript | null;
   readonly entities: TerrainEntities | null;
@@ -25,20 +26,26 @@ export interface EditorWorldRequest {
 /**
  * Builds the editor's world again and again for one opened map. A request without a terrain builds on
  * the lowered map, the collision terrain and the terrain graph of the build before, which a unit edit
- * leaves as they are; a request with one lowers it as a match does and makes them anew.
+ * leaves as they are; a request with one writes it into the builder's own copy of the terrain, lowers
+ * that as a match does and makes them anew.
  */
 export function createEditorWorldBuilder({
   ir,
   content,
 }: EditorWorldContent): (request: EditorWorldRequest) => EditorWorld {
+  let terrain: EditorTerrain | null = null;
+  /** The lowering of `terrain` as it stands; null once a post changed it. */
   let map: TerrainMapFile | null = null;
   let kept: WorldTerrain | undefined;
-  return ({ terrain, script, entities }) => {
-    if (terrain !== null) {
-      map = lowerMapTerrain(decodedTerrainOf(terrain), ir);
+  return ({ terrain: post, script, entities }) => {
+    if (post?.kind === 'whole') terrain = post.terrain;
+    else if (post?.kind === 'patch' && terrain !== null) terrain = patchedTerrain(terrain, post);
+    if (post !== null) {
+      map = null;
       kept = undefined;
     }
-    if (map === null) throw new Error("the editor world's first build carries the terrain");
+    if (terrain === null) throw new Error("the editor world's first build carries the whole terrain");
+    map ??= lowerMapTerrain(decodedTerrainOf(terrain), ir);
     const adopted = kept;
     // A build that throws leaves a graph half taken over, so the next one makes its own.
     kept = undefined;

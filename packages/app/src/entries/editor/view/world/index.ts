@@ -3,6 +3,7 @@ import { endpointPort } from '../../../../session/worker/port.js';
 import { errorFromWire, type WireError, type WorkerFault } from '../../../../session/worker/protocol.js';
 import type { EditorWorld } from './build.js';
 import type { EditorWorldContent, EditorWorldRequest } from './rebuild.js';
+import { transferablesOf } from './terrain-post.js';
 
 /** What the view posts its world's worker: the content once, then each world's documents. */
 export type ToEditorWorld =
@@ -21,13 +22,9 @@ export type FromEditorWorld =
   | { readonly kind: 'refused'; readonly error: WireError; readonly log: readonly DiagEntry[] }
   | { readonly kind: 'fault'; readonly fault: WorkerFault };
 
-/** Which documents a world is asked for after: the script alone, or the terrain too. */
-export type WorldChange = 'script' | 'terrain';
-
 export interface EditorWorldHostDeps extends EditorWorldContent {
-  /** The documents as they stand when the worker is free to build them, the terrain only when it
-   *  changed since the build before. */
-  readonly read: (withTerrain: boolean) => EditorWorldRequest;
+  /** The documents as they stand when the worker is free to build them. */
+  readonly read: () => EditorWorldRequest;
   /** A world, with the request it was built from. */
   readonly onWorld: (world: EditorWorld, request: EditorWorldRequest) => void;
   /** The documents built no world, or the worker failed: the view keeps the world it draws. */
@@ -38,7 +35,7 @@ export interface EditorWorldHostDeps extends EditorWorldContent {
 export interface EditorWorldHost {
   /** Ask for the world of the documents as they stand. While a world builds, later asks wait and are
    *  answered together by one build of the newest documents. */
-  request(change: WorldChange): void;
+  request(): void;
   /** Resolves once no world builds or waits to. */
   idle(): Promise<void>;
   /** End the worker; nothing is told after. */
@@ -50,25 +47,23 @@ export function createEditorWorldHost(deps: EditorWorldHostDeps): EditorWorldHos
   const port = endpointPort(worker, () => worker.terminate());
   /** The request the worker builds now. */
   let building: EditorWorldRequest | null = null;
-  /** What was asked for since the worker took its request. */
-  let waiting: WorldChange | null = null;
-  /** Whether the worker last built the terrain as it stood then; false until a build with it succeeds. */
-  let terrainBuilt = false;
+  /** Whether a world was asked for since the worker took its request. */
+  let waiting = false;
   let idle: (() => void)[] = [];
   let disposed = false;
 
-  const post = (message: ToEditorWorld): void => port.post(message);
+  const post = (message: ToEditorWorld, transfer?: readonly ArrayBuffer[]): void =>
+    port.post(message, transfer);
   const next = (): void => {
-    if (waiting === null) {
+    if (!waiting) {
       for (const resolve of idle) resolve();
       idle = [];
       return;
     }
-    const withTerrain = waiting === 'terrain' || !terrainBuilt;
-    waiting = null;
-    building = deps.read(withTerrain);
-    if (withTerrain) terrainBuilt = false;
-    post({ kind: 'build', request: building });
+    waiting = false;
+    building = deps.read();
+    const { terrain } = building;
+    post({ kind: 'build', request: building }, terrain === null ? [] : transferablesOf(terrain));
   };
   const fail = (error: Error): void => {
     building = null;
@@ -93,7 +88,6 @@ export function createEditorWorldHost(deps: EditorWorldHostDeps): EditorWorldHos
     const request = building;
     if (request === null) return;
     building = null;
-    terrainBuilt = true;
     diag.info('boot', 'editor world built', {
       buildMs: Math.round(message.buildMs),
       receiveMs: Math.round(receiveMs),
@@ -106,14 +100,12 @@ export function createEditorWorldHost(deps: EditorWorldHostDeps): EditorWorldHos
   post({ kind: 'open', ir: deps.ir, content: deps.content });
 
   return {
-    request(change) {
-      if (waiting !== 'terrain') waiting = change;
+    request() {
+      waiting = true;
       if (building === null) next();
     },
     idle: () =>
-      building === null && waiting === null
-        ? Promise.resolve()
-        : new Promise<void>((resolve) => idle.push(resolve)),
+      building === null && !waiting ? Promise.resolve() : new Promise<void>((resolve) => idle.push(resolve)),
     dispose() {
       disposed = true;
       port.close();

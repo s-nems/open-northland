@@ -46,6 +46,7 @@ import { createDrawnLandscape, type DrawnLandscape } from './landscape.js';
 import { EDITOR_WORLD_SEED, type EditorWorld } from './world/build.js';
 import { createEditorWorldHost, type EditorWorldHost } from './world/index.js';
 import type { EditorWorldRequest } from './world/rebuild.js';
+import { createTerrainOutbox } from './world/terrain-post.js';
 
 /** The map drawn into a renderer from its model, with what the view's input and the bridge read. */
 export interface MapScene {
@@ -120,6 +121,7 @@ function startWorld(
   readonly host: EditorWorldHost;
   readonly first: Promise<{ world: EditorWorld; request: EditorWorldRequest }>;
 } {
+  const terrain = createTerrainOutbox(model);
   let settled = false;
   let resolve: (first: { world: EditorWorld; request: EditorWorldRequest }) => void = () => undefined;
   let reject: (error: Error) => void = () => undefined;
@@ -132,10 +134,10 @@ function startWorld(
   const host = createEditorWorldHost({
     ir,
     content,
-    read(withTerrain) {
+    read() {
       const lowered = loweredScript(model, ir);
       return {
-        terrain: withTerrain ? model.main.terrain : null,
+        terrain: terrain.take(),
         script: lowered?.script ?? null,
         entities: lowered?.entities ?? null,
       };
@@ -152,8 +154,17 @@ function startWorld(
       settled = true;
     },
   });
-  host.request('terrain');
-  return { host, first };
+  host.request();
+  return {
+    host: {
+      ...host,
+      dispose() {
+        terrain.dispose();
+        host.dispose();
+      },
+    },
+    first,
+  };
 }
 
 /**
