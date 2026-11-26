@@ -325,7 +325,10 @@ export function createPagesTab(deps: PagesTabDeps): PagesTab {
         : []),
       ...(pictured ? [own.pictureNotShown] : []),
     ];
-    const notes = [row.editable ? own.previewNote : own.convertedPreview, ...(voiced ? [own.voiceShown] : [])];
+    const notes = [
+      row.editable ? own.previewNote : own.convertedPreview,
+      ...(voiced ? [own.voiceShown] : []),
+    ];
     return {
       key: row.key,
       mission: localizedMapText(model.meta.title, shown) ?? '',

@@ -266,7 +266,9 @@ describe('the Odprawy tab', () => {
     const notes = () =>
       [...document.querySelectorAll('.editor-pages__previewnotes')].map((box) => box.textContent).join(' ');
     expect(notes()).toContain('Lektor czyta tę stronę.');
-    expect(notes()).toContain('Brak tłumaczenia po angielsku: tekst stoi po polsku, tak jak zobaczy go gracz.');
+    expect(notes()).toContain(
+      'Brak tłumaczenia po angielsku: tekst stoi po polsku, tak jak zobaczy go gracz.',
+    );
     click(row('Stara strona'));
     expect(notes()).toContain('Podgląd jest przybliżony');
     click(buttonNamed('Nowa strona'));
