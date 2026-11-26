@@ -6,6 +6,7 @@ import {
   encodeMapTransfer,
   verifyMapDocuments,
 } from '../../../src/content/transfer/index.js';
+import { MAP_DELIVERY_PATIENCE_MS, MapNotDeliveredError } from '../../../src/content/transfer/room.js';
 import { TINY_FINGERPRINT } from '../../support/catalog-maps.js';
 import { tinyTerrainDocument } from '../../support/world-maps.js';
 
@@ -137,20 +138,25 @@ it('never requests missing maps with unknown room origin and retries corrupt del
   await vi.waitFor(() => expect(s.transfer.verified()).not.toBeNull());
   s.transfer.dispose();
 });
-it('creator sends retained local documents only when the local catalog permits delivery', async () => {
+it('creator uploads one copy for every request, and only when the local catalog permits delivery', async () => {
   const s = setup(true, 'Host');
   s.transfer.observe(room());
   await vi.waitFor(() => expect(s.onVerified).toHaveBeenCalled());
-  s.transfer.observeBlob({ kind: 'mapRequest', from: 'Guest' });
+  // Every page serves a map its own index lists, so nothing goes up before someone asks.
+  expect(s.client.sendBlob).not.toHaveBeenCalled();
+  for (const from of ['Guest', 'Guest2', 'Guest3', 'Guest4'])
+    s.transfer.observeBlob({ kind: 'mapRequest', from });
+  // One deposit, which the relay serves everyone who asked; the others are not answered again.
   await vi.waitFor(() =>
     expect(s.client.sendBlob).toHaveBeenCalledWith({
       type: 'map',
-      to: 'Guest',
+      to: 'Host',
       tick: null,
       bytes: blob.bytes,
     }),
   );
-  // Every page serves a map its own index lists, so the creator leaves the relay no copy of it.
+  s.transfer.observeBlob({ kind: 'mapRequest', from: 'Guest' });
+  await new Promise((resolve) => setTimeout(resolve, 0));
   expect(s.client.sendBlob).toHaveBeenCalledOnce();
   s.transfer.dispose();
   const denied = setup(true, 'Host', transport(true, 'unknown'));
@@ -266,4 +272,37 @@ it('retrieves exact cached inputs in a running room without requesting another t
   expect(cacheRead).toHaveBeenCalledWith('island', { fingerprint: handle.fingerprint, origin: 'user' });
   expect(client.requestMap).not.toHaveBeenCalled();
   transfer.dispose();
+});
+
+it('asks again for a map that did not come, each wait twice the last, and gives up with a reason', async () => {
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
+  try {
+    const s = setup();
+    const asks: number[] = [];
+    let gaveUpAt: number | null = null;
+    s.client.requestMap.mockImplementation(() => asks.push(performance.now()));
+    s.onError.mockImplementation(() => {
+      gaveUpAt = performance.now();
+    });
+    s.transfer.observe(room());
+    await vi.waitFor(() => expect(asks).toHaveLength(1));
+    await vi.advanceTimersByTimeAsync(MAP_DELIVERY_PATIENCE_MS);
+    const [first = 0] = asks;
+    // The waits double from the relay's 2 s cooldown; the member gives up at the patience's end.
+    expect(asks.map((at) => at - first)).toEqual([0, 2000, 6000, 14000, 30000, 62000, 126000, 254000]);
+    expect(gaveUpAt === null ? null : gaveUpAt - first).toBe(MAP_DELIVERY_PATIENCE_MS);
+    expect(s.onError).toHaveBeenCalledWith(expect.any(MapNotDeliveredError));
+    s.transfer.dispose();
+
+    const served = setup();
+    served.transfer.observe(room());
+    await vi.waitFor(() => expect(served.client.requestMap).toHaveBeenCalledOnce());
+    served.transfer.observeBlob(blob);
+    await vi.advanceTimersByTimeAsync(MAP_DELIVERY_PATIENCE_MS);
+    expect(served.client.requestMap).toHaveBeenCalledOnce();
+    expect(served.onError).not.toHaveBeenCalled();
+    served.transfer.dispose();
+  } finally {
+    vi.useRealTimers();
+  }
 });

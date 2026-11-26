@@ -1,7 +1,11 @@
 import type { MapText } from '@open-northland/data';
 import { MAX_NICK_LENGTH, type RoomView } from '@open-northland/net-protocol';
 import { apiBaseUrl, loadMapSources } from '../../../content/map-source/index.js';
-import type { MapVerifyNotice } from '../../../content/transfer/index.js';
+import {
+  MAP_DELIVERY_PATIENCE_MINUTES,
+  MapNotDeliveredError,
+  type MapVerifyNotice,
+} from '../../../content/transfer/index.js';
 import { formatMessage, messages } from '../../../i18n/index.js';
 import type { LaunchEntry } from '../../../launch.js';
 import { type ConnectionEvent, NetworkConnection } from '../../../net/connection.js';
@@ -110,7 +114,14 @@ export function networkScreen(
     status.hidden = room !== null;
   };
   const failure = (error: unknown): void =>
-    notice(formatMessage(copy.failed, { reason: relayFailureText(error) }));
+    notice(
+      formatMessage(copy.failed, {
+        reason:
+          error instanceof MapNotDeliveredError
+            ? formatMessage(copy.mapNotDelivered, { minutes: MAP_DELIVERY_PATIENCE_MINUTES })
+            : relayFailureText(error),
+      }),
+    );
   const verifyNotice: MapVerifyNotice = {
     async show() {
       notice(copy.verifyingMap);

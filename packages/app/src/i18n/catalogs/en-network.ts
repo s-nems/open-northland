@@ -79,6 +79,7 @@ export const enNetwork = {
   banned: 'The host removed you from the room. You cannot join it again.',
   retry: 'Retry',
   saveInvalid: 'This save cannot be used for this multiplayer map.',
+  mapNotDelivered: "The room's creator did not send the map within {minutes} minutes.",
   missingMap: 'This map is missing. Only user and mod maps can be delivered by the creator.',
   mapLostOnReturn: "This browser no longer has the room's map, and the room cannot send it.",
   starting: 'Starting the shared game…',

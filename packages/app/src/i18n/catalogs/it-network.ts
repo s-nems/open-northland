@@ -83,6 +83,7 @@ export const itNetwork = {
   banned: "L'host ti ha rimosso dalla stanza. Non puoi più entrarvi.",
   retry: 'Riprova',
   saveInvalid: 'Questo salvataggio non può essere usato per questa mappa multiplayer.',
+  mapNotDelivered: 'Il creatore della stanza non ha inviato la mappa entro {minutes} minuti.',
   missingMap: 'Questa mappa non è disponibile. Il creatore può inviare solo mappe degli utenti e delle mod.',
   mapLostOnReturn: 'Questo browser non ha più la mappa della stanza e la stanza non può inviarla.',
   starting: 'Avvio della partita condivisa…',

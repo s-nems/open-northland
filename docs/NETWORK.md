@@ -562,20 +562,34 @@ the server cannot deliver it. The origin is advisory: clients must validate sour
 identity, payload schema and the expected map fingerprint.
 
 A `map` the creator addresses to itself is a deposit: the relay keeps it and forwards it to nobody. The
-creator deposits a `user` or `mod` origin map once the lobby settles on it, so a member returning to the
-started game without the map is served even when every guest already had it; a catalogue map and a map the
-page's own maps index lists are never deposited. The relay keeps the latest map text the creator delivered
+creator uploads the room's map at most once for each copy of it it loads, always as a deposit: a `user` or
+`mod` origin map once the lobby settles on it, so a member returning to the started game without the map
+is served even when every guest already had it, and a catalogue map or a map the page's own maps index
+lists only at the first `mapRequest`. Requests that reach it while that upload is under way, or after it,
+get nothing more, so a creator never has more than one map in flight and never passes the relay's traffic
+budget with maps: a map at `MAX_BLOB_BYTES` is about 42.7 MiB on the wire against a `BYTE_BURST` of two
+of them refilled at 1 MiB/s. While the deposit uploads, the creator's other lobby messages, Start
+included, wait behind it on its socket: at 10 Mbit/s about 28 s for a map with 24 MiB of files (computed
+from the measured wire size). The relay keeps the latest map text the creator delivered
 or deposited for the room's life, replaced by its next delivery or deposit. In the lobby the text counts
 only while it is the creator's current copy: the current creator sent it, and the map fingerprint that
 creator reports is the one it reported when sending. Start keeps such a text and drops any other, so a
 text another creator sent, or one the creator's report has moved past, is not served after Start.
 `requestMap` answers with the kept text as the same `blob { type: "map", from }` the creator sent: in the
 lobby while it is the creator's current copy, and after Start to any member, such as one that returns
-without the map. Otherwise, in the lobby, it sends the connected creator `mapRequest { from }` so a member
-can retry delivery; after Start it is refused with `mapNotKept`. Map replacement after Start is refused.
-The relay answers one member's map request, and separately its initial-save request, at most once per
-`TRANSFER_REQUEST_COOLDOWN_MS`, to bound small-request/large-response amplification; a client retries a
-map request refused with `retryTooSoon` once after it.
+without the map. Otherwise, in the lobby, it hands the connected creator one `mapRequest { from }` and
+keeps every member who asks meanwhile waiting; the copy the creator then delivers or deposits goes to each
+of them. That ask stands while the creator, the map fingerprint it reports, the room's world and the
+member it was made for stay; otherwise the next request asks the creator again. After Start a request is
+refused with `mapNotKept`. Map replacement after Start is refused. A member the relay is still sending a
+large message is refused with `retryTooSoon` rather than sent the map again. The relay answers one
+member's map request, and separately its initial-save request, at most once per
+`TRANSFER_REQUEST_COOLDOWN_MS`, to bound small-request/large-response amplification. A member in the
+lobby without the map asks again while it has not come, first after `TRANSFER_REQUEST_COOLDOWN_MS` and
+then after twice the last wait, until `MAP_DELIVERY_PATIENCE_MINUTES` (5) after its first ask, and then
+says the creator did not send the map; the growing wait keeps a relay that serves every request from
+sending one member a copy again while it still downloads the last. A client returning to a started game
+retries a map request refused with `retryTooSoon` once after it.
 
 A map's bytes are the clients' contract: gzip of the JSON envelope
 `{ version: 7, mapId, map, script, strings, briefing, meta, assets }`, so `MAX_BLOB_BYTES` bounds the
@@ -814,6 +828,7 @@ Each value verified against its constant; the owning package is in brackets.
 | `DISPUTE_WINDOW_TICKS`, `DISPUTE_RING_BYTES` [client] | 960, 24 MiB | Digest inputs a client keeps for a dispute. |
 | `MAX_QUEUED_COMMANDS` [client] | 100 | Local command outbox. |
 | `LINK_QUIET_MS`, `LINK_REPLACE_MS`, `TRANSFER_REPLACE_MS` [client] | 4 s, 8 s, 5 min | Quiet link; socket replacement; replacement while awaiting a transfer. |
+| `MAP_DELIVERY_PATIENCE_MINUTES` [app] | 5 | A lobby member's wait for the room's map after its first ask. |
 | `MAX_CACHED_MAPS`, `MAX_CACHED_MAP_BYTES` [app] | 4, about 170.7 MiB | Verified custom maps in browser storage: four transfer texts of `MAX_BLOB_BYTES` each. |
 | `MAX_MAP_DOCUMENT_BYTES`, `MAX_MAP_ASSET_BYTES`, `MAX_MAP_ASSETS` [data] | 64 MiB, 24 MiB, 512 | A map's documents, its files and their count; with the envelope's keys, about 96 MiB of inflated map envelope. |
 | `MAX_HELD_TICKS` [app] | 10 min at `MAX_SPEED` | Ticks the worker holds for a stopped display. |

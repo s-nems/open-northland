@@ -25,4 +25,10 @@ export {
 } from './documents.js';
 export { mapEnvelopeBytes } from './envelope.js';
 export { loadRoomMapDocuments } from './reload.js';
-export { createRoomMapTransfer, type MapVerifyNotice, type RoomMapTransferOptions } from './room.js';
+export {
+  createRoomMapTransfer,
+  MAP_DELIVERY_PATIENCE_MINUTES,
+  MapNotDeliveredError,
+  type MapVerifyNotice,
+  type RoomMapTransferOptions,
+} from './room.js';
