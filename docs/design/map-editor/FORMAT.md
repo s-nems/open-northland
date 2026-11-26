@@ -1023,7 +1023,10 @@ The loader checks in this order and stops at the first stage that refuses:
    asset ids unique in `meta.assets`, group numbers unique per kind, signal and tribute slots unique,
    seats unique.
 6. **References**: every reference resolves in its scope and to the right kind; no field of a typed
-   line or a computer seat is `null` ("empty field").
+   line or a computer seat is `null` ("empty field"). No sub-map's `StartSubMission` leads back to
+   it: one that starts its own sub-map (`references.subMapStartsItself`), and one whose target's
+   starts reach it again (`references.subMapCycle`), would nest sub-missions without end. A sub-map
+   may start another that never leads back.
 7. **Content names** against the running data pack, for every map whose `origin.kind` is not
    `original` ("World build", last paragraph).
 8. **Fit**: units and module points inside the lattice, every seat a module names among `seats`, as

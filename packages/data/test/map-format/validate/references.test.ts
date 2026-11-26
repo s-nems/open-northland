@@ -192,6 +192,45 @@ describe('references stage', () => {
     ).toEqual(['references.dangling @ s1/script seats.0.name']);
   });
 
+  describe('sub-map starts', () => {
+    const IDS = ['s1', 's2', 's3'] as const;
+    const listing = meta({ subMaps: IDS.map((id) => ({ id, title: { pol: id } })) });
+    const startsOf = (...targets: string[]) => [
+      rule(
+        'r1',
+        [],
+        targets.map((map) => ({ op: 'StartSubMission', map })),
+      ),
+    ];
+    /** The map whose main script starts `s1` and whose sub-maps start the targets `starts` names. */
+    const refusedStarts = (starts: Partial<Record<(typeof IDS)[number], readonly string[]>>) => {
+      const subMaps = Object.fromEntries(
+        IDS.map((id) => [
+          id,
+          subMap(id, {
+            script: script({ folders: [{ id: 'f1', rules: startsOf(...(starts[id] ?? [])) }] }, id),
+          }),
+        ]),
+      );
+      return refusalsOf(draft({ meta: listing, script: scriptWithRules(startsOf('s1')), subMaps }));
+    };
+    const at = (subMapId: string, line: number) => `${subMapId}/script folders.0.rules.0.actions.${line}.map`;
+
+    it('lets a sub-map start another that leads on and never back', () => {
+      expect(refusedStarts({ s1: ['s2', 's3'], s2: ['s3'] })).toEqual([]);
+    });
+
+    it('refuses a sub-map that names nothing, starts itself or starts a loop back to itself', () => {
+      expect(refusedStarts({ s1: ['s7'] })).toEqual([`references.dangling @ ${at('s1', 0)}`]);
+      expect(refusedStarts({ s2: ['s3', 's2'] })).toEqual([`references.subMapStartsItself @ ${at('s2', 1)}`]);
+      expect(refusedStarts({ s1: ['s2'], s2: ['s3'], s3: ['s1'] })).toEqual([
+        `references.subMapCycle @ ${at('s1', 0)}`,
+        `references.subMapCycle @ ${at('s2', 0)}`,
+        `references.subMapCycle @ ${at('s3', 0)}`,
+      ]);
+    });
+  });
+
   it('takes a picture where a page shows one and a recording where it plays one', () => {
     const image = picture(1);
     const voice = recording(2);

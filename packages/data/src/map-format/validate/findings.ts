@@ -86,6 +86,10 @@ export interface RefusalParams {
   'references.emptyField': None;
   'references.dangling': OfId;
   'references.wrongKind': OfId & Mismatch;
+  /** A sub-map's script starts its own sub-map. */
+  'references.subMapStartsItself': None;
+  /** A sub-map's script starts sub-map `id`, whose starts lead back to it. */
+  'references.subMapCycle': OfId;
   /** `pack` is the data pack the map's names were checked against when it was saved, absent for a
    *  converted original, which was never checked. */
   'contentNames.missing': { readonly kind: ContentNameKind; readonly name: string; readonly pack?: string };

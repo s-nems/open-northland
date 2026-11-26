@@ -8,6 +8,7 @@ import type { Group, ScriptDocument, Unit } from '../script.js';
 import { type FindingDocument, type FindingPath, Findings, type MapRefusal, refusal } from './findings.js';
 import { forEachRuleLine } from './lines.js';
 import type { ValidatedScope } from './scope.js';
+import { type SubMapStart, subMapLoopRefusals } from './sub-map-loops.js';
 
 /** The group kind a unit of each kind belongs to; a signpost joins none. */
 const UNIT_GROUPS: Readonly<Partial<Record<Unit['kind'], Group['kind']>>> = {
@@ -28,7 +29,7 @@ function slotTakesGroup(expected: Group['kind'], kind: Group['kind']): boolean {
 /**
  * Stage 6: every id a document names exists in its scope and is of the kind the field takes, and no
  * field of a typed line or a computer seat is null. A script names its own strings and briefing and
- * the map's assets and sub-maps.
+ * the map's assets and sub-maps, and no sub-map's starts lead back to it.
  */
 export function referenceRefusals(
   map: MapDocuments,
@@ -37,6 +38,7 @@ export function referenceRefusals(
   const refusals = new Findings<MapRefusal>();
   const assets = new Map(map.meta.assets.map((asset) => [asset.id, asset.type]));
   const subMaps = new Set<string>(map.meta.subMaps.map((subMap) => subMap.id));
+  const starts: SubMapStart[] = [];
   for (const { at, path, id, type } of assetReferences(map, scopes)) {
     const found = assets.get(id);
     if (found === undefined) refusals.push(refusal('references.dangling', at, path, { id }));
@@ -78,8 +80,10 @@ export function referenceRefusals(
       else if (target === 'page') known(path, id, ids.pages);
       else if (target === 'tribute') known(path, id, ids.tributes);
       else if (target === 'signal') known(path, id, ids.signals);
-      else if (target === 'subMap') known(path, id, subMaps);
-      else ofKind(path, id, ids.groups, (found) => slotTakesGroup(target, found), target);
+      else if (target === 'subMap') {
+        known(path, id, subMaps);
+        if (subMap !== null && subMaps.has(id)) starts.push({ from: subMap, to: id, path });
+      } else ofKind(path, id, ids.groups, (found) => slotTakesGroup(target, found), target);
     };
 
     for (const [index, row] of script.seats.entries()) {
@@ -128,6 +132,7 @@ export function referenceRefusals(
       }
     }
   }
+  for (const loop of subMapLoopRefusals(starts)) refusals.push(loop);
   return refusals;
 }
 
