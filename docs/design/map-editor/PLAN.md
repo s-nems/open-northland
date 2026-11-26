@@ -1216,6 +1216,11 @@ Goal: add, switch, rename and delete sub-maps; rules pick their target; export p
 - From M1-08b: deleting a sub-map is an `update` whose record leaves its `.sub-<id>` suffixes out,
   and the store deletes those files in the same step; adding one writes its four documents in `files`
   and lists them in the record.
+- From M1-07b: the shipped maps now hold their sub-maps (72 on 33 maps), so „Kopia mapy z gry” of
+  such a map has sub-maps; the view (`entries/editor/view/scene.ts`) draws the main map only and
+  lowers its script with the meta. The validator refuses a sub-map that starts itself or a loop of
+  sub-maps (`references.subMapStartsItself`, `references.subMapCycle`); a sub-map may start another
+  that leads on. A sub-map has no description: the mission book of a sub-map shows its title.
 
 #### M9-05 Original-format maps from disk (medium)
 Goal: an author picks or drops a map folder or archive in the original game's format; the editor
@@ -1264,6 +1269,11 @@ another release is refused with a clear message.
 - Scope: `packages/sim/src/save/`, `validateSavedMap` (`packages/app/src/entries/map/sub-missions.ts:40`),
   `SAVE_FORMAT_VERSION` bump with its fixture (FORMAT.md "Engine work" item 11).
 - Verify: standard gates, `npm run test:slow`, `npm run test:desktop`.
+- From M1-07b: the header holds `subMapId` (format 211), and `validateSavedMap` and the sub-mission
+  loader restore a sub-map save over that sub-map's documents (`savedWorld` in `sub-missions.ts`); what
+  is left is `mapRulesFingerprint`. A sub-map's save restores over its own terrain and script, but a
+  copy of the map whose other sub-maps or their order changed plays differently, so the header holds
+  the whole map's fingerprint for a sub-map's save too.
 
 #### M10-02 Translation review (medium)
 Goal: every editor string and sentence template reviewed in German, Russian, Italian and both Chinese
