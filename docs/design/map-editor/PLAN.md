@@ -371,7 +371,7 @@ make two packages unsafe to run at the same time. Only the integrator edits the 
 | M6-04 | Slot pickers and map picks | medium | M6-03b, M2-04a | - | no | todo |
 | M6-05 | Recipes and how the match ends | medium | M6-03b, M2-07, M1-06b | - | no | todo |
 | M6-06a | Dodatki: the siege form | medium | M0-D2, M6-01a, M6-03a | - | no | done |
-| M6-06b | Dodatki: the other forms and sub-map list | medium | M6-06a | - | no | todo |
+| M6-06b | Dodatki: the other forms and sub-map list | medium | M6-06a | - | no | done |
 | M6-07 | Tribute and signal forms | small | M6-04 | - | no | todo |
 | M7-D | Texts and files sign-off | small | - | UI.md, mockup files | yes | done |
 | M7-01 | Texts and translations | medium | M7-D, M1-05, M2-03, M2-05 | - | no | done |
