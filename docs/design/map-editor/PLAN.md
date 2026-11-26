@@ -924,13 +924,18 @@ Goal: sub-maps join their parent at import and play through the sub-map pair.
   pair joins, and `renamedMap` (`packages/map-import/src/convert.ts`) already moves the script
   document's header with the others.
 
+- From M1-06b: lowering writes a `StartSubMission` of a sub-map id as the pair
+  (`SUB_MAP_CAMPAIGN_ID`, the sub-map's place in `meta.subMaps` from 1), and nothing in the app reads
+  that campaign number yet: the transition would look the pair up among the campaign's maps and
+  throw "expected one map, found 0". This package resolves it inside the current map.
+
 #### M1-08 Transfer and map stores on v1 (medium)
 Goal: rooms, installed catalogue maps and the desktop store carry v1 documents.
 - Owner's ruling, one form of a map everywhere: every converter writes the v1 documents, the
   catalogue API included. The content build writes a small conversion view (the IR rows the lift
   joins on) and the API reads it from its data directory, keyed by the IR version; the app hands the
   same view to its import worker. The API's conversion store keys on the view's IR version with `MAP_FORMAT_VERSION` (FORMAT.md "Engine work" item 17).
-- Scope: `packages/app/src/content/transfer/` (envelope keys at `codec.ts:28`, envelope version 5 to 6),
+- Scope: `packages/app/src/content/transfer/` (envelope keys at `codec.ts:28`, envelope version 6 to 7),
   `packages/app/src/content/map-source/` (`files.ts` suffixes, record version 3 to 4 with its fixture),
   `packages/desktop/src/maps/` (the suffix rule at `installed.ts:21` accepts four voice languages and
   `.wav` only; manifest version 2 to 3), both sides of the IPC in one commit; the travel rule moved off
@@ -2320,7 +2325,7 @@ M7-02, in the game's book; each is one undo step; removing the file in â€žPlikiâ
 #### M7-04 A room sends the map's files (medium)
 Goal: a joining player receives pictures and voices with the documents, inside the 32 MiB limit
 (`packages/net-protocol/src/limits.ts:52`).
-- Scope: `packages/app/src/content/transfer/`, `cache-store.ts`; envelope version 6 to 7 with its
+- Scope: `packages/app/src/content/transfer/`, `cache-store.ts`; envelope version 7 to 8 with its
   fixture. The relay keeps the creator's map text for the room's life
   (`packages/net-server/src/relay/lobby/transfers.ts`): up to about 37 MB per room with 24 MiB of
   assets, against 2.4 MB for the largest corpus map's documents today, and a joiner receives about

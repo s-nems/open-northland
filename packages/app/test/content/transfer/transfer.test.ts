@@ -26,7 +26,7 @@ const expected = () => ({ mapId: 'island', fingerprint: handle().fingerprint, pr
 const wire = (value: unknown) => bytesToBase64(gzipSync(JSON.stringify(value)));
 /** The envelope a room sends for the island map, with `change` applied. */
 const envelope = (change: Record<string, unknown> = {}) => ({
-  version: 5,
+  version: 6,
   mapId: 'island',
   map: MAP,
   script: SCRIPT,
@@ -108,7 +108,7 @@ describe('verified map documents and bounded transfer', () => {
       envelope({ script: { players: 'bad' } }),
       envelope({ extra: true }),
       envelope({ strings: { pol: 'not a table' } }),
-      { version: 5, mapId: 'island', map: MAP, script: SCRIPT },
+      { version: 6, mapId: 'island', map: MAP, script: SCRIPT },
     ]) {
       await expect(decodeMapTransfer(wire(value), expected())).rejects.toThrow();
     }

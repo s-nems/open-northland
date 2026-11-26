@@ -64,7 +64,7 @@ export interface MapWorldOptions extends SimSessionRules {
   readonly seed: number;
   /** The map's terrain, or null when no map id resolved. */
   readonly map: TerrainMapFile | null;
-  /** The map's authored units (`MapScript.entities`), when it carries them. */
+  /** The map's authored units, lowered from its script document, when it has one. */
   readonly entities?: TerrainEntities;
   /** The served content IR. Null plays the demo strip, which the `?map=` entry never reaches: it halts
    *  on the missing terrain set first. */
