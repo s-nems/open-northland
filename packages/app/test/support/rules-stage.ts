@@ -3,6 +3,7 @@ import { createHistory, type History } from '@open-northland/editor/history';
 import type { MapModel } from '@open-northland/editor/model';
 import { vi } from 'vitest';
 import { openWithScript, rulesScript } from '../../../editor/test/fixtures/rules.js';
+import type { NodeRange } from '../../src/entries/editor/layers/range.js';
 import type { MapMarks, PlaceMark } from '../../src/entries/editor/marks/layer.js';
 import type { MapPick } from '../../src/entries/editor/shell/armed.js';
 import type { ContentChoices } from '../../src/entries/editor/stages/rules/addons/choices.js';
@@ -68,6 +69,8 @@ export interface FakeMap extends RulesMap {
   readonly marks: () => MapMarks | null;
   readonly previewed: () => PlaceMark | null;
   readonly revealed: () => readonly (readonly [number, number])[];
+  /** Every box of nodes the stage asked the view to fit, in order. */
+  readonly fitted: () => readonly NodeRange[];
   readonly armed: () => MapPick | null;
   /** A press on node `(col, row)` dragged `size` hexes, released, as the armed map takes it. */
   click(col: number, row: number, size?: number): void;
@@ -78,6 +81,7 @@ export function fakeMap(): FakeMap {
   let marks: MapMarks | null = null;
   let previewed: PlaceMark | null = null;
   const revealed: (readonly [number, number])[] = [];
+  const fitted: NodeRange[] = [];
   let armed: MapPick | null = null;
   return {
     show: (next) => {
@@ -88,6 +92,9 @@ export function fakeMap(): FakeMap {
     },
     reveal: (hx, hy) => {
       revealed.push([hx, hy]);
+    },
+    fit: (box) => {
+      fitted.push(box);
     },
     arm: (pick) => {
       armed?.cancelled();
@@ -105,6 +112,7 @@ export function fakeMap(): FakeMap {
     marks: () => marks,
     previewed: () => previewed,
     revealed: () => revealed,
+    fitted: () => fitted,
     armed: () => armed,
     click(col, row, size = 0) {
       const landing = armed;

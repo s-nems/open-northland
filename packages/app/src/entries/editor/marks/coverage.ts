@@ -1,5 +1,5 @@
 import { type HalfCellNode, rowReachLeft, rowReachRight } from '@open-northland/sim';
-import type { NodeGrid } from '../layers/range.js';
+import type { NodeGrid, NodeRange } from '../layers/range.js';
 
 /** The nodes of one row from column `from` to column `to`. */
 export interface NodeRun {
@@ -41,4 +41,18 @@ export function squareRuns(centre: HalfCellNode, half: number, nodes: NodeGrid):
 export function covers(runs: ReadonlyMap<number, NodeRun>, hx: number, hy: number): boolean {
   const run = runs.get(hy);
   return run !== undefined && hx >= run.from && hx <= run.to;
+}
+
+/** The box of the nodes `runs` hold; null for none. */
+export function runsBox(runs: readonly NodeRun[]): NodeRange | null {
+  const first = runs[0];
+  const last = runs.at(-1);
+  if (first === undefined || last === undefined) return null;
+  let x0 = first.from;
+  let x1 = first.to;
+  for (const run of runs) {
+    x0 = Math.min(x0, run.from);
+    x1 = Math.max(x1, run.to);
+  }
+  return { x0, x1, y0: first.hy, y1: last.hy };
 }

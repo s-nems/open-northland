@@ -19,6 +19,7 @@ import { createTooltip } from '../../../view/tooltip.js';
 import { createCheckStage, type MapProblems } from '../check/stage.js';
 import { hexAt } from '../layers/hexes.js';
 import { createViewLayers, flatColoursOf } from '../layers/index.js';
+import type { NodeRange } from '../layers/range.js';
 import { createMarksLayer } from '../marks/layer.js';
 import type { ContentChoices, MapChoice } from '../stages/rules/addons/choices.js';
 import type { ContentNames } from '../stages/rules/content-names.js';
@@ -51,6 +52,8 @@ export type { CursorPosition } from './position.js';
 /** A map the editor opens from the game is past every stage's first steps. */
 const STARTED: ReadonlySet<StageId> = new Set(STAGES);
 const OPENING_STAGE: StageId = 'terrain';
+/** The room a fitted mark keeps round it, as a share of its size. An editor design value. */
+const FIT_MARGIN = 1.2;
 
 export interface EditorShellDeps {
   readonly root: HudDomRoot;
@@ -166,6 +169,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
         const inside = at.x >= view.minX && at.x <= view.maxX && at.y >= view.minY && at.y <= view.maxY;
         if (!inside) camera.centreOn(at.x, at.y);
       },
+      fit: (box) => fitNodes(box),
       arm: (pick) => armed.arm(pick),
       cancel: () => armed.cancel(),
       release: () => armed.release(),
@@ -192,6 +196,38 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     toast: (text, action) => toasts.show(text, action),
     uploads: createUploadConverter(),
   });
+  /** Bring the nodes of `box` wholly into view, zooming out as far as the view's range allows when they
+   *  do not fit, and centred on them when they did not show whole. */
+  function fitNodes(box: NodeRange): void {
+    const corners = [
+      marks.worldOf(box.x0, box.y0),
+      marks.worldOf(box.x1, box.y0),
+      marks.worldOf(box.x0, box.y1),
+      marks.worldOf(box.x1, box.y1),
+    ];
+    const xs = corners.map((at) => at.x);
+    const ys = corners.map((at) => at.y);
+    const shown = {
+      minX: Math.min(...xs),
+      maxX: Math.max(...xs),
+      minY: Math.min(...ys),
+      maxY: Math.max(...ys),
+    };
+    const view = camera.uncoveredView();
+    const inside =
+      shown.minX >= view.minX &&
+      shown.maxX <= view.maxX &&
+      shown.minY >= view.minY &&
+      shown.maxY <= view.maxY;
+    if (inside) return;
+    const room = Math.min(
+      (view.maxX - view.minX) / Math.max(1, (shown.maxX - shown.minX) * FIT_MARGIN),
+      (view.maxY - view.minY) / Math.max(1, (shown.maxY - shown.minY) * FIT_MARGIN),
+    );
+    const scale = camera.camera().scale ?? 1;
+    if (room < 1) camera.zoomTo(scale * room);
+    camera.centreOn((shown.minX + shown.maxX) / 2, (shown.minY + shown.maxY) / 2);
+  }
   /** The trail `label` that leads back to the Texts stage as the author left it. */
   function trailBackToTexts(label: string): void {
     const back = (): void => {

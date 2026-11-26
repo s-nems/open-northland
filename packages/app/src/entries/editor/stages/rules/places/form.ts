@@ -43,6 +43,8 @@ export interface PlaceFormDeps {
   readonly name: (place: Place) => string;
   /** A place as its mark labels it: its name, or where it lies without one. */
   readonly label: (place: Place) => string;
+  /** Bring what `place` covers into view: after it moved or grew. */
+  readonly follow: (place: Place) => void;
 }
 
 export interface PlaceForm {
@@ -100,9 +102,16 @@ export function createPlaceForm(deps: PlaceFormDeps): PlaceForm {
     if (shown === null) return;
     deps.marks.preview(null);
     const { hx, hy, size } = { hx: shown.hx, hy: shown.hy, size: placeSize(shown), ...change };
-    deps.commit(setPlaceSpot(deps.script(), shown.id, { hx, hy, size }));
+    commitSpot(shown.id, { hx, hy, size });
+  };
+  /** Write place `id` at `spot`, and bring what it covers into view. */
+  const commitSpot = (id: Place['id'], spot: PlaceSpot): void => {
+    deps.commit(setPlaceSpot(deps.script(), id, spot));
+    const moved = deps.script().places.find((each) => each.id === id);
+    if (moved !== undefined) deps.follow(moved);
   };
   const inputs = new Map<Spot, HTMLInputElement>();
+  const notes: HTMLElement[] = [];
   const numbers = (spot: Spot, label: string) => {
     const note = createNote(true);
     const control = numberControl<Place>({
@@ -114,12 +123,15 @@ export function createPlaceForm(deps: PlaceFormDeps): PlaceForm {
       note,
       texts: typedTexts(form, 'number'),
       write: (value) => writeSpot({ [spot]: value }),
-      // A value the field took clears what it said before; a cut one says so again.
-      settled: () => setHidden(note.element, true),
     });
+    notes.push(note.element);
     inputs.set(spot, control.input);
     // What the author types is drawn at once; it becomes a step when kept.
-    control.input.addEventListener('input', preview);
+    control.input.addEventListener('input', () => {
+      // A new value typed clears what the field said of the last one; a cut one says so again.
+      setHidden(note.element, true);
+      preview();
+    });
     const shownField = field(
       rangedLabel(form, label, bounds[spot], false),
       control.element,
@@ -174,7 +186,7 @@ export function createPlaceForm(deps: PlaceFormDeps): PlaceForm {
       dropped: () => deps.marks.preview(null),
       picked: (at, dragged) => {
         deps.marks.preview(null);
-        deps.commit(setPlaceSpot(deps.script(), place.id, { hx: at.col, hy: at.row, size: sized(dragged) }));
+        commitSpot(place.id, { hx: at.col, hy: at.row, size: sized(dragged) });
         repick.focus();
       },
       stays: false,
@@ -211,6 +223,8 @@ export function createPlaceForm(deps: PlaceFormDeps): PlaceForm {
     element: root,
     show(place) {
       const kind = place.kind;
+      // What the fields said of another place's numbers goes with it.
+      if (place.id !== shown?.id) for (const note of notes) setHidden(note, true);
       shown = place;
       head.show({
         field: own.names[kind],

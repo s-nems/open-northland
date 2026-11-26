@@ -9,6 +9,7 @@ import {
 import { groupMembers, placeSize, type ScriptIndex } from '@open-northland/editor/rules';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../i18n/index.js';
+import type { NodeRange } from '../../layers/range.js';
 import { type MapMarks, type MemberMark, NO_MARKS, type PlaceMark } from '../../marks/layer.js';
 import type { MapPick } from '../../shell/armed.js';
 import type { FormPoint } from './addons/form.js';
@@ -23,6 +24,9 @@ export interface RulesMap {
   preview(mark: PlaceMark | null): void;
   /** Bring node `(hx, hy)` into view where the map does not show it. */
   reveal(hx: number, hy: number): void;
+  /** Bring the nodes of `box` wholly into view where the map does not show them, zooming out as far as
+   *  the view's range allows when they do not fit. */
+  fit(box: NodeRange): void;
   /** Arm the map for `pick`, ending any pick armed before. */
   arm(pick: MapPick): void;
   /** End the armed pick as cancelled. */
@@ -59,6 +63,7 @@ export function guardPicks(map: RulesMap, context: () => readonly unknown[]): Gu
     show: (marks) => map.show(marks),
     preview: (mark) => map.preview(mark),
     reveal: (hx, hy) => map.reveal(hx, hy),
+    fit: (box) => map.fit(box),
     ownerColour: (player) => map.ownerColour(player),
     arm(pick) {
       map.arm({

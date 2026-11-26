@@ -44,6 +44,8 @@ export interface PlacesTabDeps {
   readonly marks: RuleMarks;
   /** The map's lattice, which bounds a position. */
   readonly nodes: NodeGrid;
+  /** Bring what `place` covers into view: after it moved or grew. */
+  readonly follow: (place: Place) => void;
   /** The tab shows `place`, chosen `anew` when another one than before; null for none. */
   readonly shown: (place: Place | null, anew: boolean) => void;
 }
@@ -107,6 +109,7 @@ export function createPlacesTab(deps: PlacesTabDeps): ThingTab<Place> {
       map: deps.map,
       marks: deps.marks,
       name: nameOf,
+      follow: deps.follow,
       label: (place) => place.label ?? placeWhere(place, { reading, words: words.rules }),
     });
     detail.append(intro, form.element);

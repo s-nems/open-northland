@@ -3,6 +3,7 @@ import type { MapModel } from '@open-northland/editor/model';
 import type { ScriptEdit, ScriptIndex, TextScriptEdit } from '@open-northland/editor/rules';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { nodeBounds } from '../../../../view/picking.js';
+import { areaRuns, runsBox, squareRuns } from '../../marks/coverage.js';
 import type { TributeGoodChoice } from './addons/choices.js';
 import { createGroupsTab } from './groups/tab.js';
 import type { GuardedMap, RuleMarks, TabMarks } from './map-marks.js';
@@ -65,19 +66,30 @@ export interface ThingTabs {
 export function createThingTabs(deps: ThingTabsDeps): ThingTabs {
   const { map, marks } = deps;
   const nodes = nodeBounds(deps.model.main.terrain);
+  const clampX = (hx: number): number => Math.min(nodes.width - 1, Math.max(0, hx));
+  const clampY = (hy: number): number => Math.min(nodes.height - 1, Math.max(0, hy));
   /** Node `(hx, hy)`, or the nearest node of the map for one off it, brought into view. */
-  const revealNode = (hx: number, hy: number): void =>
-    map.reveal(Math.min(nodes.width - 1, Math.max(0, hx)), Math.min(nodes.height - 1, Math.max(0, hy)));
-  /** The tab `own` shows a thing anew: the map draws it, and an armed pick for another one ends. */
-  const shown = (
-    own: ThingTabId,
-    at: { readonly hx: number; readonly hy: number } | undefined,
-    anew: boolean,
-  ) => {
+  const revealNode = (hx: number, hy: number): void => map.reveal(clampX(hx), clampY(hy));
+  /** What place `place` covers of the map wholly in view, or the nearest node of the map for one off it. */
+  const fitPlace = (place: Place): void => {
+    const centre = { hx: place.hx, hy: place.hy };
+    const covered =
+      place.kind === 'area'
+        ? runsBox(areaRuns(centre, place.range, nodes))
+        : place.kind === 'square'
+          ? runsBox(squareRuns(centre, place.half, nodes))
+          : null;
+    const hx = clampX(place.hx);
+    const hy = clampY(place.hy);
+    map.fit(covered ?? { x0: hx, x1: hx, y0: hy, y1: hy });
+  };
+  /** The tab `own` shows a thing: the map draws it, an armed pick for another one ends, and one chosen
+   *  `anew` comes into view through `bring`. */
+  const shown = (own: ThingTabId, anew: boolean, bring: () => void): void => {
     if (deps.tab() !== own) return;
     map.check();
     marks.showTab(tabs.marks(own));
-    if (anew && at !== undefined) revealNode(at.hx, at.hy);
+    if (anew) bring();
   };
   const shared = {
     words: deps.words,
@@ -104,14 +116,19 @@ export function createThingTabs(deps: ThingTabsDeps): ThingTabs {
     reveal: () => deps.reveal('places'),
     map,
     marks,
-    shown: (place, anew) => shown('places', place ?? undefined, anew),
+    shown: (place, anew) => shown('places', anew, () => (place === null ? undefined : fitPlace(place))),
+    follow: fitPlace,
   });
   const groups = createGroupsTab({
     ...shared,
     reveal: () => deps.reveal('groups'),
     map,
     marks,
-    shown: (_group, members, anew) => shown('groups', members[0], anew),
+    shown: (_group, members, anew) =>
+      shown('groups', anew, () => {
+        const first = members[0];
+        if (first !== undefined) revealNode(first.hx, first.hy);
+      }),
   });
   const tabs: ThingTabs = {
     signals,

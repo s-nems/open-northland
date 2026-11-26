@@ -98,8 +98,11 @@ describe('the Miejsca tab', () => {
     ]);
     click(row('Obszar bez nazwy'));
     expect(form().querySelector<HTMLElement>('.editor-thing__warning')?.hidden).toBe(false);
-    // The view goes to the nearest node of the map for a place off it.
-    expect(map.revealed().at(-1)).toEqual([5, 3]);
+    // The view goes to the nearest node of the map for a place off it, and fits an area on it whole.
+    expect(map.fitted().at(-1)).toEqual({ x0: 5, x1: 5, y0: 3, y1: 3 });
+    click(row('Wioska'));
+    expect(map.fitted().at(-1)).toEqual({ x0: 0, x1: 5, y0: 0, y1: 3 });
+    click(row('Obszar bez nazwy'));
     expect(form().textContent).toContain('Używa go też plan komputera: gracz 1 (czerwony).');
   });
 
@@ -165,9 +168,16 @@ describe('the Miejsca tab', () => {
     expect(model.main.script.places[1]).toMatchObject({ hx: 5, hy: 1 });
     expect(history.nextUndo?.name.key).toBe('rules.steps.moveArea');
     expect(notes()).toEqual(['Przycięto do 5.']);
+    // Enter in a browser also fires the field's change, which reads the cut value back: the note stays.
+    keyed('place.hx').dispatchEvent(new Event('change'));
+    expect(notes()).toEqual(['Przycięto do 5.']);
     type(keyed('place.hx'), '4');
     expect(notes()).toEqual([]);
     expect(model.main.script.places[1]).toMatchObject({ hx: 4, hy: 1 });
+    type(keyed('place.hx'), '99');
+    click(row('Plaża'));
+    expect(notes()).toEqual([]);
+    click(row('Wioska'));
     // An undo of the move opens the area with the keyboard on its position.
     click(row('Plaża'));
     history.undo();
