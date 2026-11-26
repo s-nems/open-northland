@@ -291,9 +291,10 @@ const WEIGHT_SCALE = 1000;
 
 /**
  * The entries `query` finds, best first: each of its words, folded, must start a word of the entry's
- * name, its graphic's name or its category's words, or share its stem with one; an entry ranks by the
- * part each word was found in, the name first, then by the letters shared, then by the catalogue's
- * order.
+ * name, its graphic's name or its category's words, or share its stem with one. Where some entry is found
+ * by its names alone, only those are; the category's words find kinds only when no name does. An entry
+ * ranks by the part each word was found in, the name first, then by the letters shared, then by the
+ * catalogue's order.
  */
 export function searchCatalogue(
   entries: readonly CatalogueEntry[],
@@ -303,9 +304,15 @@ export function searchCatalogue(
   const words = folded(query, locale)
     .split(/\s+/)
     .filter((word) => word !== '');
-  const ranked: { readonly entry: CatalogueEntry; readonly rank: number; readonly at: number }[] = [];
+  const ranked: {
+    readonly entry: CatalogueEntry;
+    readonly rank: number;
+    readonly at: number;
+    readonly byName: boolean;
+  }[] = [];
   for (const [at, entry] of entries.entries()) {
     let rank = 0;
+    let byName = true;
     for (const word of words) {
       let best = 0;
       for (const part of ['name', 'graphic', 'category'] as const) {
@@ -316,9 +323,13 @@ export function searchCatalogue(
         rank = -1;
         break;
       }
+      if (best < PART_WEIGHTS.graphic * WEIGHT_SCALE) byName = false;
       rank += best;
     }
-    if (rank >= 0) ranked.push({ entry, rank, at });
+    if (rank >= 0) ranked.push({ entry, rank, at, byName });
   }
-  return ranked.sort((a, b) => b.rank - a.rank || a.at - b.at).map(({ entry }) => entry);
+  const named = ranked.filter((hit) => hit.byName);
+  return (named.length > 0 ? named : ranked)
+    .sort((a, b) => b.rank - a.rank || a.at - b.at)
+    .map(({ entry }) => entry);
 }

@@ -11,6 +11,7 @@ import {
   objectCatalogue,
   searchCatalogue,
 } from '../../../../../src/entries/editor/stages/objects/catalogue.js';
+import { goodName } from '../../../../../src/i18n/index.js';
 
 const VOID = 1;
 const TREE = 4;
@@ -21,6 +22,7 @@ const BREAD_PILE = 42;
 const WALL = 82;
 const CHEST = 85;
 const SKELETON = 87;
+const STONE_PILE = 17;
 const WALL_STRIKE = [9, WALL, 2, 1, 0];
 const frames = (count: number) => Array.from({ length: count }, (_, state) => ({ state, bobIds: [state] }));
 /** A body of `cells` cells in a row, at the full state. */
@@ -88,6 +90,7 @@ function content(): { readonly content: ContentSet; readonly ir: ContentIr } {
     }),
     logic(CHEST, 'chest_wooden', { maxValency: 100 }),
     logic(SKELETON, 'skeleton_falling', { maxValency: 1 }),
+    logic(STONE_PILE, 'stone'),
   ];
   const landscapeGfx = [
     graphic(0, 'beech 01', TREE, 3, 3),
@@ -104,6 +107,8 @@ function content(): { readonly content: ContentSet; readonly ir: ContentIr } {
     graphic(11, 'player01 sign 01', VOID, 1, 1, { editGroups: ['misc_signs'] }),
     graphic(12, 'gold mine 01', GOLD_MINE, 5, 5),
     graphic(13, 'skeleton 01', SKELETON, 1, 1),
+    graphic(14, 'stone pile 01', STONE_PILE, 5, 5),
+    graphic(15, 'stone heap 01', STONE_PILE, 5, 5),
   ];
   const gatheringPipeline = [
     {
@@ -121,7 +126,7 @@ function content(): { readonly content: ContentSet; readonly ir: ContentIr } {
   ];
   const goods = [
     { ...wood, id: 'wood' },
-    { ...stone, id: 'stone' },
+    { ...stone, id: 'stone', landscapeType: STONE_PILE },
     { ...bread, id: 'bread', landscapeType: BREAD_PILE },
   ];
   const irGoods = goods.map(({ typeId, id, landscapeType }) =>
@@ -133,9 +138,11 @@ function content(): { readonly content: ContentSet; readonly ir: ContentIr } {
   };
 }
 
-/** The game's tables: the wood and stone resources and the wooden chest by words of their own. */
+/** The game's tables: the wooden chest and the wood resource by words of their own, stone by its good's
+ *  name, which the rocks and the stone piles then share. */
+const STONE_RESOURCE_ROW = 103;
 const strings: UiString = (table, id, fallback) =>
-  table !== 'misc' ? fallback : id === 112 ? 'Skrzynia drewniana' : `misc ${id}`;
+  table !== 'misc' || id === STONE_RESOURCE_ROW ? fallback : id === 112 ? 'Skrzynia drewniana' : `misc ${id}`;
 const WORDS = {
   categories: {
     ...(Object.fromEntries(
@@ -185,6 +192,15 @@ describe('the objects catalogue', () => {
     expect(named.get('goods bread')?.label).not.toBe('goods bread');
   });
 
+  it('names piles by their good where only kinds with a family word share it, numbered where several do', () => {
+    const named = catalogue();
+    const stone = goodName({ id: 'stone' });
+    // The rocks share stone's name but read by their family; the two piles left share it numbered.
+    expect(
+      ['stones 01 grey', 'stone pile 01', 'stone heap 01'].map((name) => named.get(name)?.label),
+    ).toEqual(['Skała szara 1', `${stone} 1`, `${stone} 2`]);
+  });
+
   it('gives each kind the level field its object level means, a chest the contents the game names', () => {
     const named = catalogue();
     const field = (name: string) => named.get(name)?.level.kind;
@@ -224,17 +240,17 @@ describe('the objects catalogue', () => {
     ]);
   });
 
-  it('finds kinds folded, by word starts and stems, their names before their category', () => {
+  it('finds kinds folded, by word starts and stems, by their names alone where any name matches', () => {
     const all = entries();
     const names = (query: string) => searchCatalogue(all, query, 'pl').map((entry) => entry.kind.name);
     expect(names('BUK')).toEqual(['beech 01', 'beech 02', 'snow beech 01']);
     expect(names('zloto')).toEqual(['gold mine 01']);
-    expect(names('mury')).toEqual(['wall 01']);
-    // The chest by its name, the bread pile by the heading of its part of „Inne”.
-    expect(names('skrzynie')).toEqual(['chest 01', 'goods bread']);
+    expect(names('skrzynie')).toEqual(['chest 01']);
     expect(names('beech 02')).toEqual(['beech 02']);
-    expect(names('kwiaty')[0]).toBe('flowers 01');
-    expect(names('kwiaty').length).toBeGreaterThan(1);
+    // „Inne”'s words name flowers too, but the flowers' own name wins alone.
+    expect(names('kwiaty')).toEqual(['flowers 01']);
+    // No name says „mury”, so the heading of the walls' part finds them.
+    expect(names('mury')).toEqual(['wall 01']);
     expect(names('lost')).toEqual([]);
   });
 });
