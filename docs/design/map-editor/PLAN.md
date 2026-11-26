@@ -2222,9 +2222,9 @@ Goal: a joining player receives pictures and voices with the documents, inside t
   preview.
 - From M0-S7: its envelope builder that packs a map's documents with real assets as base64 in the
   JSON and reports the gzip, wire and inflated sizes against the bounds.
-- From M7-03: „Pliki” shows the note `texts.files.room` where the room bar goes (UI.md „Pokój: …
-  po kompresji”); this package replaces it with the envelope's gzip size against the relay limit.
-  The bytes come from `model.assetFiles`.
+- From M7-03: „Pliki” has no room bar yet (UI.md „Pokój: … po kompresji”): this package adds it under
+  the files' budget (`stages/texts/files/tab.ts`) with the envelope's gzip size against the relay
+  limit. The bytes come from `model.assetFiles`.
 
 ## M8 Check and export
 

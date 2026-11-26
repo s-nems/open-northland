@@ -1151,20 +1151,28 @@ this table edit the same record.
 - After an upload a toast states the conversion: „Nagranie zmniejszono z 4,2 do 0,6 MiB (Ogg Opus).”,
   „Obraz „przelecz.jpg” zapisano jako PNG: 1,2 MiB.” or, scaled down, „Obraz „przelecz.jpg”
   zmniejszono do 1024 × 683 px i zapisano jako PNG: 1,5 MiB.” A recording is always converted, an Ogg
-  Opus file and a stereo one (mixed to mono) included.
-- Error state: a refused file adds nothing and shows a red alert row under the drop area with the
-  reason and „Rozumiem”. It stays until dismissed or the next upload. The reasons: „Nie umiem odczytać
+  Opus file and a stereo one (mixed to mono) included. Several files picked together enter in the order
+  they were picked and end with one toast, „Dodano 9 z 11 plików.”; what each became („przed konwersją
+  4,2 MiB”, „zmniejszony z 3000 × 2000 px”) stays in its row for the session. Beside „Dodaj plik” a
+  moving mark counts the files that convert („Konwertuję 2 pliki…”).
+- Error state: a refused file adds nothing and shows, under the drop area, one line naming the file
+  and its reason, one per refused file of the batch, with one „Rozumiem”; a refused replacement shows
+  under the row it was for. They stay until dismissed or the next upload. The reasons: „Nie umiem odczytać
   pliku „nagranie.aiff”. Zapisz go jako WAV, MP3 albo FLAC.” (a picture: „…jako PNG albo JPG.”);
   „Nagranie „wstep.wav” po konwersji ma 1,8 MiB, limit to 1,5 MiB (około 6,5 minuty). Skróć je albo
   podziel.”; „Plik nie mieści się w limicie mapy: 23,8 MiB zajęte, ten ma 0,6 MiB, limit 24,0 MiB.”
 - File table: name with a kind glyph, kind, size (a recording also shows its size before conversion),
-  „Gdzie używany” as links to the tab and page, then „Podgląd” or „Odtwórz”, „Zastąp” (keeps every
-  use), „Usuń” (asks when the file is used; the uses become empty).
+  „Gdzie używany” as links to the tab and page, then „Podgląd” or „Odtwórz” (unavailable, with the
+  reason, for a file the editor holds no bytes of), „Zastąp” (keeps every use; the row says
+  „Konwertuję…” meanwhile, then a toast „Zastąpiono: miejsca pliku „X” używają teraz pliku „Y”.” and
+  the keyboard goes to that row), „Usuń” (asks when the file is used; the uses become empty; the
+  keyboard goes to the next row). „Usuń nieużywane” ends with „Usunięto 3 nieużywane pliki.”
 - A file nothing uses has a gold edge and the tag „nieużywany” with „a liczy się do limitu”; a line
   under the table offers „Usuń nieużywane”. Check shows one warning for all of them.
 - **File slot** (used by „Mapa” and „Odprawy”): a thumbnail or sound glyph, a select of the map's
   files of that kind with sizes, „Odtwórz” for a chosen recording, and „Dodaj plik”, which uploads
-  and assigns in one undo step. A refused upload opens „Pliki” on the error.
+  and assigns in one undo step; while it converts the thumbnail says so, and a refused upload shows
+  its reason under the slot.
 
 ### States, keys, storage
 
