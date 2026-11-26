@@ -15,7 +15,8 @@ export interface SearchField {
 
 /**
  * A stage's search field. Typing, the field's cross and Esc each call `onSearch`: Esc empties a field
- * that holds text, and leaves an empty one (UI.md "Keyboard").
+ * that holds text, and leaves an empty one (UI.md "Keyboard"). Its tip goes while the author types in it,
+ * so it never covers the hits.
  */
 export function createSearchField(
   words: SearchFieldWords,
@@ -27,10 +28,18 @@ export function createSearchField(
   input.type = 'search';
   input.placeholder = words.placeholder;
   input.setAttribute('aria-label', words.label);
-  setTip(field, words.tip);
   field.append(input);
-  input.addEventListener('input', onSearch);
-  input.addEventListener('search', onSearch);
+  const showTip = (): void =>
+    setTip(field, document.activeElement === input && input.value !== '' ? '' : words.tip);
+  const search = (): void => {
+    showTip();
+    onSearch();
+  };
+  showTip();
+  input.addEventListener('input', search);
+  input.addEventListener('search', search);
+  input.addEventListener('focus', showTip);
+  input.addEventListener('blur', showTip);
   input.addEventListener('keydown', (event) => {
     if (event.key !== 'Escape') return;
     if (input.value === '') {
@@ -39,7 +48,7 @@ export function createSearchField(
     }
     event.preventDefault();
     input.value = '';
-    onSearch();
+    search();
   });
   return { element: field, input };
 }
