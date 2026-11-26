@@ -7,25 +7,23 @@ import {
   placeRefusal,
   type ScriptEdit,
   type ScriptIndex,
-  type ThingRefusal,
 } from '@open-northland/editor/rules';
 import { element, setHidden } from '../../../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../../../i18n/editor/index.js';
 import { bcp47Tag, formatMessage, messages, pluralForm } from '../../../../../i18n/index.js';
-import { nodeBounds } from '../../../../../view/picking.js';
+import type { NodeGrid } from '../../../layers/range.js';
 import { notBuiltCard } from '../../../shell/panels.js';
 import type { GuardedMap, RuleMarks } from '../map-marks.js';
 import type { RuleReading } from '../reading.js';
 import { placeWhere } from '../slots/entries.js';
 import { type MapPickDeps, pickPlace } from '../slots/map-picks.js';
-import { computerSeats, computerUsers, rulesNaming, type ThingLine } from '../things/lines.js';
+import type { ThingLine } from '../things/lines.js';
 import type { ThingSection } from '../things/lists.js';
-import { createThingTab, listChange, type ThingTab } from '../things/tab.js';
+import { createThingTab, listChange, refusalText, type ThingTab } from '../things/tab.js';
 import type { UseCandidate } from '../uses.js';
 import { createPlaceForm, onMap } from './form.js';
 
 const KINDS: readonly PlaceKind[] = ['point', 'area', 'square'];
-const NONE: readonly Place[] = [];
 
 export interface PlacesTabDeps {
   readonly words: EditorMessages;
@@ -44,6 +42,8 @@ export interface PlacesTabDeps {
   readonly showUsers: (candidate: UseCandidate) => void;
   readonly map: GuardedMap;
   readonly marks: RuleMarks;
+  /** The map's lattice, which bounds a position. */
+  readonly nodes: NodeGrid;
   /** The tab shows `place`, chosen `anew` when another one than before; null for none. */
   readonly shown: (place: Place | null, anew: boolean) => void;
 }
@@ -56,12 +56,12 @@ export interface PlacesTabDeps {
 export function createPlacesTab(deps: PlacesTabDeps): ThingTab<Place> {
   const { words, model, reading, index } = deps;
   const own = words.rules.places;
-  const { slots, things } = words.rules;
+  const { slots } = words.rules;
   const { values } = words.rules.vocabulary;
   const tag = bcp47Tag();
   const scope = model.main;
   const script = (): ScriptDocument => scope.script;
-  const nodes = nodeBounds(scope.terrain);
+  const { nodes } = deps;
   const hexes = (count: number): string => formatMessage(pluralForm(count, values.hexes, tag), { count });
   /** A place as running text names it: „„Plaża””, or where it lies. */
   const nameOf = (place: Place): string =>
@@ -78,30 +78,17 @@ export function createPlacesTab(deps: PlacesTabDeps): ThingTab<Place> {
           : formatMessage(own.where.square, { ...at, half: hexes(place.half) });
     return onMap(place, nodes) ? text : formatMessage(own.offMap, { where: text });
   };
-  /** The places of each kind, read again only when the places are new. */
-  let held: ScriptDocument['places'] | null = null;
-  let byKind = new Map<PlaceKind, Place[]>();
-  const listed = (of: ScriptDocument, kind: PlaceKind): readonly Place[] => {
-    if (of.places !== held) {
-      held = of.places;
-      byKind = new Map();
-      for (const place of of.places) {
-        const list = byKind.get(place.kind);
-        if (list === undefined) byKind.set(place.kind, [place]);
-        else list.push(place);
-      }
-    }
-    return byKind.get(kind) ?? NONE;
-  };
   const section = (kind: PlaceKind): ThingSection => ({
     ...own.sections[kind],
     add: slots.adds[kind],
     addTip: slots.picks[kind],
   });
   let naming: { close(): void } | null = null;
-  /** Why „Dodaj” makes nothing now, in words, or null. */
-  const refusalText = (refused: ThingRefusal | null): string | null =>
-    refused === null ? null : refused === 'listFull' ? slots.listFull : words.shell.noFreeId;
+  /** Why „Dodaj” of `kind` makes nothing now, in words, or null. */
+  const refusalOf = (of: ScriptDocument, kind: PlaceKind): string | null => {
+    const refused = placeRefusal(of, kind);
+    return refused === null ? null : refusalText(words, refused);
+  };
 
   return createThingTab<PlaceKind, Place>({ ...deps, script }, (actions) => {
     const detail = element('div', 'editor-thing-detail');
@@ -130,7 +117,7 @@ export function createPlacesTab(deps: PlacesTabDeps): ThingTab<Place> {
       nodes,
       scale: deps.scale,
       closeLabel: messages().hud.shell.close,
-      taken: (kind, name) => labelTaken(listed(script(), kind), name),
+      taken: (kind, name) => labelTaken(actions.listed(kind), name),
       dialog: (open) => {
         naming = open;
       },
@@ -139,27 +126,17 @@ export function createPlacesTab(deps: PlacesTabDeps): ThingTab<Place> {
     return {
       kinds: KINDS,
       sections: { point: section('point'), area: section('area'), square: section('square') },
-      listed,
+      sources: (of) => [of.places],
       kindOf: (place) => place.kind,
-      row(place) {
-        const count = rulesNaming(index, place.id);
-        return {
-          name: place.label ?? own.unnamed[place.kind],
-          detail: whereOf(place),
-          state:
-            count === 0
-              ? things.noRules
-              : formatMessage(pluralForm(count, words.rules.list.rules, tag), { count }),
-        };
-      },
-      refusal: (of, kind) => refusalText(placeRefusal(of, kind)),
+      row: (place) => ({ name: place.label ?? own.unnamed[place.kind], detail: whereOf(place) }),
+      refusal: refusalOf,
       add(kind, note, made, back) {
-        const refused = refusalText(placeRefusal(script(), kind));
+        const refused = refusalOf(script(), kind);
         if (refused !== null) {
           note.say(refused);
           return;
         }
-        const proposed = freeLabel(listed(script(), kind), (number) =>
+        const proposed = freeLabel(actions.listed(kind), (number) =>
           formatMessage(slots.proposedPlaces[kind], { number }),
         );
         let added = false;
@@ -171,7 +148,7 @@ export function createPlacesTab(deps: PlacesTabDeps): ThingTab<Place> {
           (spot, name) => {
             const edit = addPlace(script(), spot, name);
             if (edit.id === null) {
-              note.say(edit.refused === 'listFull' ? slots.listFull : words.shell.noFreeId);
+              if (edit.refused !== null) note.say(refusalText(words, edit.refused));
               return;
             }
             added = true;
@@ -198,21 +175,14 @@ export function createPlacesTab(deps: PlacesTabDeps): ThingTab<Place> {
       changed: (before, now) => (before.places === now.places ? null : listChange(before.places, now.places)),
       deleting(place) {
         const name = nameOf(place);
-        const seats = computerUsers(index, place.id);
         const said = own.deleting;
         return {
           title: formatMessage(said.titles[place.kind], { name }),
           confirm: said.confirms[place.kind],
           deleted: formatMessage(said.deleted[place.kind], { name }),
           lines: said.lines,
-          notes:
-            seats.length === 0
-              ? []
-              : [
-                  formatMessage(said.computer, {
-                    seats: computerSeats(seats, reading.names, words.rules),
-                  }),
-                ],
+          notes: [],
+          computer: said.computer,
         };
       },
       documents: () => [scope.strings, scope.briefing],

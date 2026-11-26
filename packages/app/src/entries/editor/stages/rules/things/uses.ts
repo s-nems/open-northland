@@ -1,10 +1,11 @@
 import type { RuleId } from '@open-northland/data/map-format';
+import type { ScriptIndex } from '@open-northland/editor/rules';
 import { button, element, setHidden, write } from '../../../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../../i18n/index.js';
 import { cappedList, noteLine } from '../listing.js';
 import type { RuleReading } from '../reading.js';
-import type { ThingLine } from './lines.js';
+import { computerSeats, computerUsers, type LineUse, lineOf, rulesNaming, type ThingLine } from './lines.js';
 
 /** Editor design value: the lines a group lists before it counts the rest, which „Pokaż te reguły na
  *  liście” shows all of. */
@@ -126,5 +127,55 @@ export function createUsesView(deps: UsesDeps): UsesView {
       found?.focus();
       return found !== null;
     },
+  };
+}
+
+export interface LineUsesDeps extends UsesDeps {
+  readonly index: ScriptIndex;
+  /** What the line under the links says of the computer plans that name the thing, with `{seats}`. */
+  readonly computer: string;
+}
+
+export interface LineUses {
+  readonly element: HTMLElement;
+  /** Show the uses of thing `id`, `none` while no rule names it. */
+  show(id: string, none: string): void;
+  focusRule(rule: RuleId): boolean;
+}
+
+/**
+ * The uses of a place or a group: its lines under „W warunkach” and „W skutkach”, then one plain line
+ * naming the computer plans that use it, which the plan's own stage edits.
+ */
+export function createLineUses(deps: LineUsesDeps): LineUses {
+  const { words, index } = deps;
+  const uses = createUsesView(deps);
+  const computer = element('section', 'editor-thing__waits');
+  const line = element('p', '');
+  const later = element('p', 'editor-note editor-addon__hint');
+  write(later, words.things.computerLater);
+  computer.append(line, later);
+  const root = element('div', '');
+  root.append(uses.element, computer);
+  return {
+    element: root,
+    show(id, none) {
+      const lines = index
+        .usesOf(id)
+        .filter((use): use is LineUse => use.where === 'line')
+        .map((use) => lineOf(use));
+      uses.show(
+        [
+          { title: words.things.roles.conditions, lines: lines.filter((each) => each.list === 'conditions') },
+          { title: words.things.roles.actions, lines: lines.filter((each) => each.list === 'actions') },
+        ],
+        rulesNaming(index, id),
+        none,
+      );
+      const seats = computerUsers(index, id);
+      write(line, formatMessage(deps.computer, { seats: computerSeats(seats, deps.reading.names, words) }));
+      setHidden(computer, seats.length === 0);
+    },
+    focusRule: (rule) => uses.focusRule(rule),
   };
 }

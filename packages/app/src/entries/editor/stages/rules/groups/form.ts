@@ -13,16 +13,9 @@ import { bcp47Tag, formatMessage, pluralForm } from '../../../../../i18n/index.j
 import type { RuleReading } from '../reading.js';
 import { type MapPickDeps, pickMembers } from '../slots/map-picks.js';
 import { createThingHead } from '../things/head.js';
-import {
-  computerSeats,
-  computerUsers,
-  type LineUse,
-  lineOf,
-  rulesNaming,
-  type ThingLine,
-} from '../things/lines.js';
+import type { ThingLine } from '../things/lines.js';
 import type { ThingActions } from '../things/tab.js';
-import { createUsesView } from '../things/uses.js';
+import { createLineUses } from '../things/uses.js';
 
 export interface GroupFormDeps {
   readonly words: EditorMessages['rules'];
@@ -35,7 +28,7 @@ export interface GroupFormDeps {
   readonly open: (line: ThingLine) => void;
   readonly showAll: (group: Group) => void;
   /** What a member pick arms and draws. */
-  readonly picks: MapPickDeps;
+  readonly picks: Pick<MapPickDeps, 'words' | 'map' | 'marks'>;
   /** The placed members of group `group`. */
   readonly members: (group: Group) => readonly Unit[];
   /** A group as running text names it: „„Bjarni””, or its number without a name. */
@@ -114,28 +107,25 @@ export function createGroupForm(deps: GroupFormDeps): GroupForm {
     pick.focus();
   });
 
-  const uses = createUsesView({
+  const uses = createLineUses({
     words,
     heading: own.usedBy,
+    computer: own.computer,
     reading,
+    index,
     open: deps.open,
     showAll: () => {
       if (shown !== null) deps.showAll(shown);
     },
     home: () => root,
   });
-  const computer = element('section', 'editor-thing__waits');
-  const computerLine = element('p', '');
-  const later = element('p', 'editor-note editor-addon__hint');
-  write(later, words.things.computerLater);
-  computer.append(computerLine, later);
   const advanced = element('details', 'editor-group__advanced');
   const summary = element('summary', '');
   write(summary, own.advanced);
   const number = element('p', 'editor-note');
   advanced.append(summary, number);
 
-  root.append(head.element, lead, twins, count, tools, pickNote, uses.element, computer, advanced);
+  root.append(head.element, lead, twins, count, tools, pickNote, uses.element, advanced);
 
   return {
     element: root,
@@ -166,21 +156,7 @@ export function createGroupForm(deps: GroupFormDeps): GroupForm {
           : formatMessage(own.sharedNumber, { number: group.number, other: deps.name(other) }),
       );
       setHidden(twins, other === undefined);
-      const lines = index
-        .usesOf(group.id)
-        .filter((use): use is LineUse => use.where === 'line')
-        .map((use) => lineOf(use));
-      uses.show(
-        [
-          { title: words.things.roles.conditions, lines: lines.filter((line) => line.list === 'conditions') },
-          { title: words.things.roles.actions, lines: lines.filter((line) => line.list === 'actions') },
-        ],
-        rulesNaming(index, group.id),
-        own.unused,
-      );
-      const seats = computerUsers(index, group.id);
-      write(computerLine, formatMessage(own.computer, { seats: computerSeats(seats, reading.names, words) }));
-      setHidden(computer, seats.length === 0);
+      uses.show(group.id, own.unused);
       write(number, formatMessage(own.number, { number: group.number }));
     },
     focusName: () => head.focusName(),

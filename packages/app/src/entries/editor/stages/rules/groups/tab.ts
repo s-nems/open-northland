@@ -7,25 +7,21 @@ import {
   groupRefusal,
   type ScriptEdit,
   type ScriptIndex,
-  type ThingRefusal,
 } from '@open-northland/editor/rules';
 import { element, setHidden } from '../../../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../../../i18n/editor/index.js';
-import { bcp47Tag, formatMessage, messages, pluralForm } from '../../../../../i18n/index.js';
-import { nodeBounds } from '../../../../../view/picking.js';
+import { bcp47Tag, formatMessage, pluralForm } from '../../../../../i18n/index.js';
 import { notBuiltCard } from '../../../shell/panels.js';
 import type { GuardedMap, RuleMarks } from '../map-marks.js';
 import type { RuleReading } from '../reading.js';
-import type { MapPickDeps } from '../slots/map-picks.js';
-import { computerSeats, computerUsers, rulesNaming, type ThingLine } from '../things/lines.js';
+import type { ThingLine } from '../things/lines.js';
 import type { ThingSection } from '../things/lists.js';
-import { createThingTab, listChange, type ThingChange, type ThingTab } from '../things/tab.js';
+import { createThingTab, listChange, refusalText, type ThingChange, type ThingTab } from '../things/tab.js';
 import type { UseCandidate } from '../uses.js';
 import { createGroupForm } from './form.js';
 
 /** The kinds in the tab's order (UI.md "Points, areas, groups, recipes"). */
 const KINDS: readonly GroupKind[] = ['people', 'buildings', 'vehicles', 'animals'];
-const NONE: readonly Group[] = [];
 const NO_MEMBERS: readonly Unit[] = [];
 
 export interface GroupsTabDeps {
@@ -85,23 +81,9 @@ export function createGroupsTab(deps: GroupsTabDeps): ThingTab<Group> {
     group.label === undefined
       ? formatMessage(slots.groupNumber, { number: group.number })
       : formatMessage(values.quoted, { text: group.label });
-  /** The groups of each kind and the placed members of each group, read again only when new. */
-  let heldGroups: ScriptDocument['groups'] | null = null;
-  let byKind = new Map<GroupKind, Group[]>();
+  /** The placed members of each group, read again only when the units are new. */
   let heldUnits: ScriptDocument['units'] | null = null;
   let members: ReadonlyMap<GroupId, readonly Unit[]> = new Map();
-  const listed = (of: ScriptDocument, kind: GroupKind): readonly Group[] => {
-    if (of.groups !== heldGroups) {
-      heldGroups = of.groups;
-      byKind = new Map();
-      for (const group of of.groups) {
-        const list = byKind.get(group.kind);
-        if (list === undefined) byKind.set(group.kind, [group]);
-        else list.push(group);
-      }
-    }
-    return byKind.get(kind) ?? NONE;
-  };
   const membersOf = (group: Group): readonly Unit[] => {
     const { units } = script();
     if (units !== heldUnits) {
@@ -111,8 +93,10 @@ export function createGroupsTab(deps: GroupsTabDeps): ThingTab<Group> {
     return members.get(group.id) ?? NO_MEMBERS;
   };
   /** Why „Dodaj” makes nothing now, in words, or null. */
-  const refusalText = (refused: ThingRefusal | null): string | null =>
-    refused === null ? null : refused === 'listFull' ? slots.listFull : words.shell.noFreeId;
+  const refusalOf = (of: ScriptDocument): string | null => {
+    const refused = groupRefusal(of);
+    return refused === null ? null : refusalText(words, refused);
+  };
   const section = (kind: GroupKind): ThingSection => ({
     ...own.sections[kind],
     add: things.add,
@@ -122,16 +106,7 @@ export function createGroupsTab(deps: GroupsTabDeps): ThingTab<Group> {
   return createThingTab<GroupKind, Group>({ ...deps, script }, (actions) => {
     const detail = element('div', 'editor-thing-detail');
     const intro = notBuiltCard(own.intro.title, own.intro.text).card;
-    const picks: MapPickDeps = {
-      words: slots,
-      map: deps.map,
-      marks: deps.marks,
-      nodes: nodeBounds(scope.terrain),
-      scale: deps.scale,
-      closeLabel: messages().hud.shell.close,
-      taken: () => false,
-      dialog: () => {},
-    };
+    const picks = { words: slots, map: deps.map, marks: deps.marks };
     const form = createGroupForm({
       words: words.rules,
       reading,
@@ -157,33 +132,28 @@ export function createGroupsTab(deps: GroupsTabDeps): ThingTab<Group> {
         vehicles: section('vehicles'),
         animals: section('animals'),
       },
-      listed,
+      sources: (of) => [of.groups],
       kindOf: (group) => group.kind,
       row(group) {
-        const count = rulesNaming(index, group.id);
         const placed = membersOf(group).length;
         return {
           name: group.label ?? formatMessage(slots.groupNumber, { number: group.number }),
           detail: placed === 0 ? own.emptyAtStart : formatMessage(slots.members, { count: placed }),
-          state:
-            count === 0
-              ? things.noRules
-              : formatMessage(pluralForm(count, words.rules.list.rules, tag), { count }),
         };
       },
-      refusal: (of) => refusalText(groupRefusal(of)),
+      refusal: refusalOf,
       add(kind, note, made) {
-        const refused = refusalText(groupRefusal(script()));
+        const refused = refusalOf(script());
         if (refused !== null) {
           note.say(refused);
           return;
         }
-        const proposed = freeLabel(listed(script(), kind), (number) =>
+        const proposed = freeLabel(actions.listed(kind), (number) =>
           formatMessage(slots.groupProposed, { number }),
         );
         const edit = addGroup(script(), kind, proposed);
         if (edit.id === null) {
-          note.say(edit.refused === 'listFull' ? slots.listFull : words.shell.noFreeId);
+          if (edit.refused !== null) note.say(refusalText(words, edit.refused));
           return;
         }
         deps.commit(edit);
@@ -211,20 +181,14 @@ export function createGroupsTab(deps: GroupsTabDeps): ThingTab<Group> {
         const name = nameOf(group);
         const said = own.deleting;
         const placed = membersOf(group).length;
-        const seats = computerUsers(index, group.id);
         return {
           title: formatMessage(said.title, { name }),
           confirm: said.confirm,
           deleted: formatMessage(said.deleted, { name }),
           lines: said.lines,
-          notes: [
-            ...(placed === 0
-              ? []
-              : [formatMessage(pluralForm(placed, said.members, tag), { count: placed })]),
-            ...(seats.length === 0
-              ? []
-              : [formatMessage(said.computer, { seats: computerSeats(seats, reading.names, words.rules) })]),
-          ],
+          notes:
+            placed === 0 ? [] : [formatMessage(pluralForm(placed, said.members, tag), { count: placed })],
+          computer: said.computer,
         };
       },
       documents: () => [scope.strings, scope.briefing],

@@ -18,6 +18,7 @@ import { addPage } from '@open-northland/editor/texts';
 import { button, element, write } from '../../../../../hud/dom/parts/dom.js';
 import { formatMessage, messages } from '../../../../../i18n/index.js';
 import { GAP } from '../reading.js';
+import { refusalText } from '../things/tab.js';
 import type { SlotEditing } from './editing.js';
 import { type MapPickDeps, pickMembers, pickPlace } from './map-picks.js';
 import type { SlotMenuDeps } from './menu.js';
@@ -83,8 +84,8 @@ export function createSlotMakers(deps: SlotMenuDeps): SlotMakers {
     },
   };
   /** Why no new thing was made, in words; `full` says that every slot of its kind is taken. */
-  const refusal = (refused: ThingRefusal | null, full = ''): string =>
-    refused === 'noFreeSlot' ? full : refused === 'listFull' ? slots.listFull : words.shell.noFreeId;
+  const refusal = (refused: ThingRefusal | null, full?: string): string =>
+    refusalText(words, refused ?? 'noFreeId', full);
 
   /** Name a new thing in a dialog, then make it and set it in the slot as one step; `made` hears of
    *  the thing and answers whether it took the keyboard elsewhere. */

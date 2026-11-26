@@ -18,16 +18,9 @@ import type { GuardedMap, RuleMarks } from '../map-marks.js';
 import type { RuleReading } from '../reading.js';
 import { DRAGS, MIN_SIZE, previewOf } from '../slots/map-picks.js';
 import { createThingHead } from '../things/head.js';
-import {
-  computerSeats,
-  computerUsers,
-  type LineUse,
-  lineOf,
-  rulesNaming,
-  type ThingLine,
-} from '../things/lines.js';
+import type { ThingLine } from '../things/lines.js';
 import type { ThingActions } from '../things/tab.js';
-import { createUsesView } from '../things/uses.js';
+import { createLineUses } from '../things/uses.js';
 
 /** The numbers of a place the form edits, each its field's key. */
 type Spot = 'hx' | 'hy' | 'size';
@@ -193,23 +186,20 @@ export function createPlaceForm(deps: PlaceFormDeps): PlaceForm {
   }
 
   // ---------- who uses it ----------
-  const uses = createUsesView({
+  const uses = createLineUses({
     words,
     heading: own.usedBy,
+    computer: own.computer,
     reading,
+    index,
     open: deps.open,
     showAll: () => {
       if (shown !== null) deps.showAll(shown);
     },
     home: () => root,
   });
-  const computer = element('section', 'editor-thing__waits');
-  const computerLine = element('p', '');
-  const later = element('p', 'editor-note editor-addon__hint');
-  write(later, words.things.computerLater);
-  computer.append(computerLine, later);
 
-  root.append(head.element, lead, offMap, grid, hint, repick, uses.element, computer);
+  root.append(head.element, lead, offMap, grid, hint, repick, uses.element);
 
   const focusSpot = (spot: Spot): void => {
     const input = root.querySelector<HTMLInputElement>(`[${KEY_ATTRIBUTE}="place.${spot}"]`);
@@ -240,26 +230,7 @@ export function createPlaceForm(deps: PlaceFormDeps): PlaceForm {
         write(size.label, rangedLabel(form, label, bounds.size, false));
       }
       setHidden(size.element, kind === 'point');
-      const lines = index
-        .usesOf(place.id)
-        .filter((use): use is LineUse => use.where === 'line')
-        .map((use) => lineOf(use));
-      uses.show(
-        [
-          { title: words.things.roles.conditions, lines: lines.filter((line) => line.list === 'conditions') },
-          { title: words.things.roles.actions, lines: lines.filter((line) => line.list === 'actions') },
-        ],
-        rulesNaming(index, place.id),
-        own.unused[kind],
-      );
-      const seats = computerUsers(index, place.id);
-      write(
-        computerLine,
-        formatMessage(own.computer, {
-          seats: computerSeats(seats, reading.names, words),
-        }),
-      );
-      setHidden(computer, seats.length === 0);
+      uses.show(place.id, own.unused[kind]);
     },
     focusName: () => head.focusName(),
     focusChanged(was, place) {

@@ -12,15 +12,23 @@ import {
   type ScriptIndex,
   type ScriptThing,
   setThingLabel,
+  type ThingRefusal,
 } from '@open-northland/editor/rules';
 import { element } from '../../../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../../../i18n/editor/index.js';
-import { bcp47Tag, messages, type PluralForms } from '../../../../../i18n/index.js';
+import {
+  bcp47Tag,
+  formatMessage,
+  messages,
+  type PluralForms,
+  pluralForm,
+} from '../../../../../i18n/index.js';
 import type { Note } from '../addons/fields.js';
 import type { NamingLine } from '../deletion.js';
 import type { RuleReading } from '../reading.js';
 import { openThingDeleteDialog } from './delete-dialog.js';
-import { createThingLists, type ThingRowView, type ThingSection } from './lists.js';
+import { computerSeats, computerUsers, rulesNaming } from './lines.js';
+import { createThingLists, type ThingSection } from './lists.js';
 import './things.css';
 
 /** A thing a tab of the Reguły stage lists: a place, a group, a tribute or a signal. */
@@ -59,23 +67,40 @@ export interface ThingDetail<Thing> {
 }
 
 /** What deleting a thing says: the dialog's title and button, the toast after it, the dialog's count of
- *  the lines that name it, and what else the deletion leaves as it is. */
+ *  the lines that name it, what else the deletion leaves as it is, and what it says of the computer
+ *  plans that name the thing, with `{seats}`. */
 export interface ThingDeleting {
   readonly title: string;
   readonly confirm: string;
   readonly deleted: string;
   readonly lines: PluralForms;
   readonly notes: readonly string[];
+  readonly computer?: string;
+}
+
+/** What a row of a tab says of a thing beside the rules that use it: its name and a line of detail. */
+export interface ThingRowFace {
+  readonly name: string;
+  readonly detail: string;
+}
+
+/** Why „Dodaj” makes nothing, in words: `full` for every slot of the kind taken. */
+export function refusalText(words: EditorMessages, refused: ThingRefusal, full = ''): string {
+  return refused === 'noFreeSlot'
+    ? full
+    : refused === 'listFull'
+      ? words.rules.slots.listFull
+      : words.shell.noFreeId;
 }
 
 /** What a tab's own things are and how it shows them. */
 export interface ThingTabSpec<Kind extends string, Thing extends ListedThing> {
   readonly kinds: readonly Kind[];
   readonly sections: Readonly<Record<Kind, ThingSection>>;
-  /** The things of `kind` in `script`, in list order: the same list while what it reads stays. */
-  readonly listed: (script: ScriptDocument, kind: Kind) => readonly Thing[];
+  /** The lists of the script the tab's things stand in, in order: the same lists while they stay. */
+  readonly sources: (script: ScriptDocument) => readonly (readonly Thing[])[];
   readonly kindOf: (thing: Thing) => Kind;
-  readonly row: (thing: Thing) => ThingRowView;
+  readonly row: (thing: Thing) => ThingRowFace;
   /** Why „Dodaj” of `kind` makes nothing now, or null. */
   readonly refusal: (script: ScriptDocument, kind: Kind) => string | null;
   /** Make a thing of `kind`: `made` hears of it once it is in the script, `note` says beside „Dodaj” why
@@ -97,6 +122,8 @@ export interface ThingTabSpec<Kind extends string, Thing extends ListedThing> {
 
 /** What a tab's forms ask of the tab. */
 export interface ThingActions {
+  /** The things of `kind` in the script now, in list order. */
+  listed(kind: string): readonly ListedThing[];
   /** Write the typed name of thing `id`; why the map refused it, or null. */
   rename(id: ScriptThing, typed: string): LabelRefusal | null;
   /** Delete thing `id`, through the dialog while something names it. */
@@ -153,27 +180,29 @@ export function createThingTab<Kind extends string, Thing extends ListedThing>(
   let chosen: string | null = null;
   let dialog: { close(): void } | null = null;
 
-  const actions: ThingActions = {
-    rename(id, typed) {
-      const edit = setThingLabel(script(), id, typed);
-      if (edit.refused === null) deps.commit(edit);
-      return edit.refused;
-    },
-    delete: (id) => askToDelete(id),
-  };
-  const spec = build(actions);
-
-  /** The things of each kind and each thing by id, read again only when a list is new. */
+  /** The things of each kind and each thing by id, read again only when a source list is new. */
   let held: readonly (readonly Thing[])[] = [];
+  let byKind = new Map<Kind, Thing[]>();
   let byId = new Map<string, Thing>();
+  const none: readonly Thing[] = [];
   const ids = new WeakMap<readonly Thing[], readonly string[]>();
   const listsOf = (of: ScriptDocument): readonly (readonly Thing[])[] => {
-    const lists = spec.kinds.map((kind) => spec.listed(of, kind));
-    if (lists.length !== held.length || lists.some((list, at) => list !== held[at])) {
-      held = lists;
-      byId = new Map(lists.flatMap((list) => list.map((thing) => [thing.id, thing] as const)));
+    const sources = spec.sources(of);
+    if (sources.length !== held.length || sources.some((list, at) => list !== held[at])) {
+      held = sources;
+      byKind = new Map();
+      byId = new Map();
+      for (const list of sources) {
+        for (const thing of list) {
+          byId.set(thing.id, thing);
+          const kind = spec.kindOf(thing);
+          const kin = byKind.get(kind);
+          if (kin === undefined) byKind.set(kind, [thing]);
+          else kin.push(thing);
+        }
+      }
     }
-    return lists;
+    return spec.kinds.map((kind) => byKind.get(kind) ?? none);
   };
   const idsOf = (list: readonly Thing[]): readonly string[] => {
     const known = ids.get(list);
@@ -187,12 +216,36 @@ export function createThingTab<Kind extends string, Thing extends ListedThing>(
     return byId.get(id);
   };
 
+  const actions: ThingActions = {
+    listed(kind) {
+      const at = spec.kinds.indexOf(kind as Kind);
+      return listsOf(script())[at] ?? none;
+    },
+    rename(id, typed) {
+      const edit = setThingLabel(script(), id, typed);
+      if (edit.refused === null) deps.commit(edit);
+      return edit.refused;
+    },
+    delete: (id) => askToDelete(id),
+  };
+  const spec = build(actions);
+  const tag = bcp47Tag();
+  /** „14 reguł” or „bez reguł”. */
+  const stateOf = (id: string): string => {
+    const count = rulesNaming(index, id);
+    return count === 0
+      ? words.rules.things.noRules
+      : formatMessage(pluralForm(count, words.rules.list.rules, tag), { count });
+  };
+
   const lists = createThingLists<Kind>({
     kinds: spec.kinds,
     sections: spec.sections,
     row: (_kind, id) => {
       const thing = thingOf(id);
-      return thing === undefined ? { name: id, detail: '', state: '' } : spec.row(thing);
+      return thing === undefined
+        ? { name: id, detail: '', state: '' }
+        : { ...spec.row(thing), state: stateOf(id) };
     },
     choose(id) {
       chosen = id;
@@ -226,6 +279,14 @@ export function createThingTab<Kind extends string, Thing extends ListedThing>(
     if (thing === undefined) return;
     const kind = spec.kindOf(thing);
     const said = spec.deleting(thing);
+    const seats = computerUsers(index, id);
+    const notes =
+      said.computer === undefined || seats.length === 0
+        ? said.notes
+        : [
+            ...said.notes,
+            formatMessage(said.computer, { seats: computerSeats(seats, reading.names, words.rules) }),
+          ];
     const lines: NamingLine[] = index
       .usesOf(id)
       .flatMap((use) => (use.where === 'line' ? [{ rule: use.rule, list: use.list, index: use.index }] : []));
@@ -238,7 +299,7 @@ export function createThingTab<Kind extends string, Thing extends ListedThing>(
       deps.toast(said.deleted);
       if (next === null || !lists.focusRow(next)) lists.focusAdd(kind);
     };
-    if (lines.length === 0 && said.notes.length === 0) {
+    if (lines.length === 0 && notes.length === 0) {
       run();
       return;
     }
@@ -252,7 +313,7 @@ export function createThingTab<Kind extends string, Thing extends ListedThing>(
       lines,
       counted: said.lines,
       line: reading.namingLine,
-      notes: said.notes,
+      notes,
       deleted: run,
       closed: () => {
         dialog = null;

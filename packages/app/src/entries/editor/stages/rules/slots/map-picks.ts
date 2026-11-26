@@ -196,7 +196,11 @@ export interface MemberPickDeps {
  * came from, or takes it out again when it is a member already. Each click is one undo step, which keeps
  * the map armed.
  */
-export function pickMembers(deps: MapPickDeps, group: Group, members: MemberPickDeps): void {
+export function pickMembers(
+  deps: Pick<MapPickDeps, 'words' | 'map' | 'marks'>,
+  group: Group,
+  members: MemberPickDeps,
+): void {
   const { words, marks, map } = deps;
   const label = members.quoted(group);
   marks.lightGroup(group.id);

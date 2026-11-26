@@ -22,13 +22,13 @@ import {
 } from '@open-northland/editor/rules';
 import { element, setHidden } from '../../../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../../../i18n/editor/index.js';
-import { bcp47Tag, formatMessage, pluralForm } from '../../../../../i18n/index.js';
+import { bcp47Tag, formatMessage } from '../../../../../i18n/index.js';
 import { notBuiltCard } from '../../../shell/panels.js';
 import type { TributeGoodChoice } from '../addons/choices.js';
 import type { Note } from '../addons/fields.js';
 import type { RuleReading } from '../reading.js';
-import { rulesNaming, type ThingLine } from '../things/lines.js';
-import { createThingTab, listChange, type ThingTab } from '../things/tab.js';
+import type { ThingLine } from '../things/lines.js';
+import { createThingTab, listChange, refusalText, type ThingTab } from '../things/tab.js';
 import type { UseCandidate } from '../uses.js';
 import { signalWaits } from './links.js';
 import { createSignalForm } from './signal-form.js';
@@ -81,7 +81,6 @@ export function createSignalsTab(deps: SignalsTabDeps): ThingTab<Thing> {
   const own = words.rules.signals;
   const { slots, things } = words.rules;
   const { values } = words.rules.vocabulary;
-  const tag = bcp47Tag();
   const scope = model.main;
   const script = (): ScriptDocument => scope.script;
   const kindOf = (thing: Thing): Kind => (isTribute(thing) ? 'tribute' : 'signal');
@@ -212,7 +211,7 @@ export function createSignalsTab(deps: SignalsTabDeps): ThingTab<Thing> {
       const edit = (kind === 'tribute' ? addTribute : addSignal)(script(), proposed);
       if (edit.id === null) {
         if (edit.refused === 'noFreeSlot') note.say(kindWords[kind].full);
-        else deps.toast(edit.refused === 'listFull' ? slots.listFull : words.shell.noFreeId);
+        else if (edit.refused !== null) deps.toast(refusalText(words, edit.refused));
         return;
       }
       deps.commit(edit);
@@ -222,21 +221,15 @@ export function createSignalsTab(deps: SignalsTabDeps): ThingTab<Thing> {
     return {
       kinds: KINDS,
       sections: { tribute: kindWords.tribute.section, signal: kindWords.signal.section },
-      listed: (of, kind) => of[LISTS[kind]],
+      sources: (of) => [of.tributes, of.signals],
       kindOf,
-      row: (thing) => {
-        const count = rulesNaming(index, thing.id);
-        return {
-          name: thing.label ?? kindWords[kindOf(thing)].unnamed,
-          detail: formatMessage(slots.slot, { slot: thing.slot }),
-          state:
-            count === 0
-              ? things.noRules
-              : formatMessage(pluralForm(count, words.rules.list.rules, tag), { count }),
-        };
-      },
+      row: (thing) => ({
+        name: thing.label ?? kindWords[kindOf(thing)].unnamed,
+        detail: formatMessage(slots.slot, { slot: thing.slot }),
+      }),
       // Every slot taken refuses „Dodaj”, its reason in the tooltip and in the note a press says.
-      refusal: (of, kind) => (hasFreeSlot(of, LISTS[kind]) ? null : kindWords[kind].full),
+      refusal: (of: ScriptDocument, kind: Kind) =>
+        hasFreeSlot(of, LISTS[kind]) ? null : kindWords[kind].full,
       add: addThing,
       detail: {
         element: detail,

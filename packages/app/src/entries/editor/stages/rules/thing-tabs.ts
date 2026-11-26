@@ -100,6 +100,7 @@ export function createThingTabs(deps: ThingTabsDeps): ThingTabs {
   });
   const places = createPlacesTab({
     ...shared,
+    nodes,
     reveal: () => deps.reveal('places'),
     map,
     marks,
