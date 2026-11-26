@@ -88,6 +88,9 @@ export interface FilesTabEvents {
 export interface FilesTab {
   readonly element: HTMLElement;
   show(view: FilesTabView): void;
+  /** Draws the bar „Pokój” alone and leaves the rows, and the control a dialog gives the keyboard
+   *  back to on its close, in place. */
+  showRoom(room: FilesTabView['room']): void;
   /** Puts the keyboard on „Zastąp” of the row of file `id`. */
   focusReplace(id: AssetId): void;
   /** Brings the row of file `id` into view and puts the keyboard on it. */
@@ -383,8 +386,27 @@ export function createFilesTab(context: () => FileWordsContext, events: FilesTab
   /** The pending rows already shown, so a new one is scrolled into view once. */
   const shownPending = new Set<number>();
 
+  function showRoom(view: FilesTabView['room']): void {
+    const { words } = context();
+    const size = (bytes: number) => budgetSize(bytes, context());
+    const sent = view.size;
+    room.show({
+      share: sent.kind === 'measured' ? sent.bytes / view.maxBytes : 0,
+      line:
+        sent.kind === 'measured'
+          ? formatMessage(words.room, { used: size(sent.bytes), max: size(view.maxBytes) })
+          : sent.kind === 'failed'
+            ? words.roomFailed
+            : words.roomMeasuring,
+      tip: null,
+      label: words.roomLabel,
+      note: view.missing === null ? words.roomNote : formatMessage(words.roomMissing, { name: view.missing }),
+    });
+  }
+
   return {
     element: root,
+    showRoom,
     show(view) {
       const { words, localeTag } = context();
       const size = (bytes: number) => budgetSize(bytes, context());
@@ -395,22 +417,7 @@ export function createFilesTab(context: () => FileWordsContext, events: FilesTab
         label: words.budgetLabel,
         note: formatMessage(words.count, { count: view.budget.count, max: view.budget.maxCount }),
       });
-      const sent = view.room.size;
-      room.show({
-        share: sent.kind === 'measured' ? sent.bytes / view.room.maxBytes : 0,
-        line:
-          sent.kind === 'measured'
-            ? formatMessage(words.room, { used: size(sent.bytes), max: size(view.room.maxBytes) })
-            : sent.kind === 'failed'
-              ? words.roomFailed
-              : words.roomMeasuring,
-        tip: null,
-        label: words.roomLabel,
-        note:
-          view.room.missing === null
-            ? words.roomNote
-            : formatMessage(words.roomMissing, { name: view.room.missing }),
-      });
+      showRoom(view.room);
 
       write(dropText, words.drop);
       write(addLabel, words.add);

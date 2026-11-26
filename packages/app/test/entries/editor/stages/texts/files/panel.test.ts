@@ -364,6 +364,26 @@ describe('the „Pliki” tab', () => {
     const line = () => document.querySelectorAll('.editor-files__budget')[1]?.querySelector('p')?.textContent;
     await vi.waitFor(() => expect(line()).toBe('Pokój: nie udało się policzyć rozmiaru po kompresji.'));
   });
+
+  it('keeps the „Podgląd” a preview gives the keyboard back to when a measure lands while it is open', async () => {
+    let land = (_: number | null) => {};
+    await open(true, {
+      ...IN_THREAD_ENVELOPES,
+      measure: () =>
+        new Promise((resolve) => {
+          land = resolve;
+        }),
+    });
+    click(tabNamed('Pliki'));
+    const line = () => document.querySelectorAll('.editor-files__budget')[1]?.querySelector('p')?.textContent;
+    const look = rowButton('Wstęp: obraz', 'Podgląd');
+    look.focus();
+    click(look);
+    expect(document.querySelector('.editor-files__preview')).not.toBeNull();
+    land(MIB);
+    await vi.waitFor(() => expect(line()).toBe('Pokój: 1,0 MiB z 32,0 MiB po kompresji'));
+    expect(look.isConnected).toBe(true);
+  });
 });
 
 describe('the map picture slot', () => {

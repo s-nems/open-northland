@@ -30,7 +30,7 @@ import { createFileMedia, type FileMedia } from './media.js';
 import { createRoomSize } from './room-size.js';
 import { createFileSession, type PageSlotPlace, type SlotPlace, samePlace } from './session.js';
 import { createFileSlot, type FileSlotView } from './slot.js';
-import { createFilesTab, type FileRow } from './tab.js';
+import { createFilesTab, type FileRow, type FilesTabView } from './tab.js';
 import { type FileWordsContext, fileName, fileSize, sourceText, useText } from './words.js';
 
 /** A tab of the Texts stage that the files lead to. */
@@ -124,7 +124,8 @@ export function createFilesPanel(deps: FilesPanelDeps): FilesPanel {
   };
   const commit = (edit: DocumentEdit): void => commitDocumentEdit(model, history, edit);
 
-  const roomSize = createRoomSize(model, deps.envelopes, show);
+  // A measure lands at any time, a preview open or not: only the bar follows it.
+  const roomSize = createRoomSize(model, deps.envelopes, showRoom);
   const media = createFileMedia(model.assetFiles, () => {
     show();
     deps.slotsChanged();
@@ -258,7 +259,7 @@ export function createFilesPanel(deps: FilesPanelDeps): FilesPanel {
     tab.show({
       kind: model.meta.kind,
       budget: assetBudget(model.meta),
-      room: { size: roomSize.current(), maxBytes: MAX_MAP_TRANSFER_BYTES, missing: missingName() },
+      room: roomView(),
       rows: model.meta.assets.map((asset) => ({
         asset,
         name: nameOf(asset),
@@ -280,6 +281,14 @@ export function createFilesPanel(deps: FilesPanelDeps): FilesPanel {
         recording: ASSET_MAX_BYTES['audio/ogg'],
       },
     });
+  }
+
+  function roomView(): FilesTabView['room'] {
+    return { size: roomSize.current(), maxBytes: MAX_MAP_TRANSFER_BYTES, missing: missingName() };
+  }
+
+  function showRoom(): void {
+    if (deps.shown()) tab.showRoom(roomView());
   }
 
   /** The name of the first listed file the editor lacks the bytes of. */
