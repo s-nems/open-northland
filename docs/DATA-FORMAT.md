@@ -178,6 +178,9 @@ installed from the catalogue, and `unknown` for anything else, a loose `Data/map
 is found by (`docs/formats/MISSIONS.md`), so a `StartSubMission` finds its map without reading every
 document. Which menu lists a map from these is the menu's rule (`map-select-model.ts`). The meta
 document holds the same header as the map format's `listing` (`docs/design/map-editor/FORMAT.md`).
+A map other maps of its source joined as sub-maps carries `joined`: `mainFingerprint`, the
+fingerprint a conversion that keeps them apart gives it, and each sub-map's `id` with the `mapId` and
+`folder` it had apart, so a catalogue copy converted that way still meets it.
 
 The map's title and description (meta document `title` and `description`, `/maps-index` `name` and
 `description`) and each roster seat's `name` (the strings document's text the script names, and `/maps-index`) are `{ <lang>: text }`

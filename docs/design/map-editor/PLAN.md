@@ -1241,7 +1241,10 @@ UI.md "First screen, library, dialogs").
   stores, the catalogue install and its fingerprint check already take sub-maps. Two things to settle
   first: `prepareLocalImport` refuses a retained source whose folder list changed, and a joined
   conversion lists fewer maps than one made before; the API keeps a stored conversion under its IR and
-  format key, so an entry converted before stays unjoined until it is converted again.
+  format key, so an entry converted before stays unjoined until it is converted again. Until the API
+  joins, the catalogue meets a shipped map that joined sub-maps by `joined.mainFingerprint` in its
+  `maps-index.json` row and counts a catalogue map listed in `joined.subMaps` as covered by it
+  (`shippedMatch` in `entries/main-menu/catalogue/model.ts`); that rule goes when the API joins.
 - From M0-S7: the importer leaves a converted map's pictures as they are, since it also runs where
   no image decoder exists, and a picture over the side limit refuses the whole map at load. This
   entrance runs in the browser, so it downscales such a picture with the upload path's conversion

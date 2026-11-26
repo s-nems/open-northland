@@ -192,19 +192,25 @@ function joinedMap(
     documents,
     assets,
     subMaps,
-    index: mapsIndexEntry({
-      provenance,
-      terrain: decodeTerrain(parent.terrainDocument),
-      script: scriptDocument,
-      documents,
-      subMaps: [...subMaps].map(([id, subMap]) => ({
-        id,
-        terrain: decodeTerrain(subMap.terrainDocument),
-        script: subMap.scriptDocument,
-      })),
-      content: rules.tables.lowering,
-      minimap: parent.index.minimap,
-    }),
+    index: {
+      ...mapsIndexEntry({
+        provenance,
+        terrain: decodeTerrain(parent.terrainDocument),
+        script: scriptDocument,
+        documents,
+        subMaps: [...subMaps].map(([id, subMap]) => ({
+          id,
+          terrain: decodeTerrain(subMap.terrainDocument),
+          script: subMap.scriptDocument,
+        })),
+        content: rules.tables.lowering,
+        minimap: parent.index.minimap,
+      }),
+      joined: {
+        mainFingerprint: parent.index.fingerprint,
+        subMaps: [...ids].map(([target, id]) => ({ id, mapId: target.id, folder: target.folder })),
+      },
+    },
   };
   return { map, joined: ids };
 }

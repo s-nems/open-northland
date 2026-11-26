@@ -94,14 +94,20 @@ export interface ShippedMatch {
   readonly sameVersion: boolean | null;
 }
 
-/** The shipped listing rows by lower-cased id, the key a catalogue map's `folder` meets, and by the
- *  `titleKey` of each of their names. */
+/** The shipped listing rows by lower-cased id, the key a catalogue map's `folder` meets, by the
+ *  lower-cased id of each map joined into one as a sub-map, and by the `titleKey` of each of their
+ *  names. */
 export interface ShippedMaps {
   readonly byFolder: ReadonlyMap<string, MapsIndexEntry>;
+  readonly byJoinedFolder: ReadonlyMap<string, MapsIndexEntry>;
   readonly byTitle: ReadonlyMap<string, MapsIndexEntry>;
 }
 
-export const NO_SHIPPED_MAPS: ShippedMaps = { byFolder: new Map(), byTitle: new Map() };
+export const NO_SHIPPED_MAPS: ShippedMaps = {
+  byFolder: new Map(),
+  byJoinedFolder: new Map(),
+  byTitle: new Map(),
+};
 
 export function shippedMaps(entries: readonly MapsIndexEntry[]): ShippedMaps {
   const byTitle = new Map<string, MapsIndexEntry>();
@@ -115,12 +121,30 @@ export function shippedMaps(entries: readonly MapsIndexEntry[]): ShippedMaps {
       if (key !== '' && !byTitle.has(key)) byTitle.set(key, entry);
     }
   }
-  return { byFolder: new Map(entries.map((entry) => [entry.id.toLowerCase(), entry])), byTitle };
+  const byJoinedFolder = new Map(
+    entries.flatMap((entry) =>
+      (entry.joined?.subMaps ?? []).map(({ mapId }) => [mapId.toLowerCase(), entry] as const),
+    ),
+  );
+  return {
+    byFolder: new Map(entries.map((entry) => [entry.id.toLowerCase(), entry])),
+    byJoinedFolder,
+    byTitle,
+  };
 }
 
+/**
+ * The shipped map a catalogue map is. The catalogue converts without joining sub-maps (PLAN.md
+ * M9-05): a shipped map that joined some matches by its main map's rules, and a map joined into one
+ * counts as covered by it, its own rules not compared.
+ */
 function shippedMatch(map: CatalogBrowseMap, shipped: ShippedMaps): ShippedMatch | null {
-  const index = shipped.byFolder.get(map.folder.toLowerCase());
-  return index === undefined ? null : { index, sameVersion: index.fingerprint === map.fingerprint };
+  const folder = map.folder.toLowerCase();
+  const index = shipped.byFolder.get(folder);
+  if (index !== undefined)
+    return { index, sameVersion: (index.joined?.mainFingerprint ?? index.fingerprint) === map.fingerprint };
+  const parent = shipped.byJoinedFolder.get(folder);
+  return parent === undefined ? null : { index: parent, sameVersion: true };
 }
 
 /** How the pack's maps meet the shipped ones: null when none ships with the game. */

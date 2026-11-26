@@ -112,10 +112,11 @@ function storedFiles(map: ConvertedMap) {
 
 describe('joinSubMaps', () => {
   it("joins the one map a start's pair names into the map that starts it", async () => {
-    const { maps, joined: places } = await joined({
+    const apart = await converted({
       valley: starting('Dolina', CAVE_PAIR),
       cave: reachedBy('Jaskinia', CAVE_PAIR),
     });
+    const { maps, joined: places } = joinSubMaps(apart, everyMap(apart));
     expect(maps.map((map) => map.id)).toEqual(['valley']);
     expect(places).toEqual(new Map([['cave', { mapId: 'valley', subMap: 's1' }]]));
     const [valley] = maps;
@@ -138,6 +139,10 @@ describe('joinSubMaps', () => {
         { id: 's1', terrain: decodeTerrain(cave.terrainDocument), script: cave.scriptDocument },
       ]),
     );
+    expect(valley.index.joined).toEqual({
+      mainFingerprint: apart.find((map) => map.id === 'valley')?.index.fingerprint,
+      subMaps: [{ id: 's1', mapId: 'cave', folder: 'cave' }],
+    });
     expect(validateMap(storedFiles(valley), NO_NAMES)).toMatchObject({ ok: true });
     expect(validateMap(storedFiles(renamedMap(valley, 'kopia')), NO_NAMES)).toMatchObject({ ok: true });
   });

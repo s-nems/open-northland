@@ -288,6 +288,22 @@ describe('catalogue rows against the shipped maps', () => {
     expect(whole.status).toBe('inGame');
   });
 
+  it('meets a shipped map that joined its sub-mission maps by its main map, its joined maps covered', () => {
+    const joined = {
+      ...shippedRow('dolina', OTHER),
+      joined: {
+        mainFingerprint: TINY_FINGERPRINT,
+        subMaps: [{ id: 's1' as const, mapId: 'dolina_sub', folder: 'maps/community/Dolina_sub' }],
+      },
+    };
+    const rows = (folders: readonly string[], listed = joined) =>
+      catalogueRow(fromFolders('cn-dolina', folders), [], IR, MAP_FORMAT_VERSION, shippedMaps([listed]));
+    expect(rows(['dolina', 'dolina_sub']).status).toBe('inGame');
+    expect(rows(['dolina_sub']).shipped).toMatchObject({ index: { id: 'dolina' }, sameVersion: true });
+    const changedMain = { ...joined, joined: { ...joined.joined, mainFingerprint: OTHER } };
+    expect(rows(['dolina', 'dolina_sub'], changedMain).status).toBe('inGameChanged');
+  });
+
   it('plays an entry without a converted copy from the shipped map that carries its title', () => {
     const external = catalogEntry('cn-wyspa', [], {
       title: 'Wyspa',

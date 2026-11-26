@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { LANGUAGES } from '../../languages.js';
-import { AssetId } from '../../map-format/ids.js';
+import { AssetId, SubMapId } from '../../map-format/ids.js';
+import { MAX_SUB_MAPS } from '../../map-format/meta.js';
 import { MapMeta } from './meta.js';
 import { MapProvenance } from './provenance.js';
 import { MapPlayerSlot } from './script.js';
@@ -67,6 +68,17 @@ export const MapsIndexEntry = z.strictObject({
   game: MapMeta.shape.game,
   author: MapMeta.shape.author,
   roomDefaults: MapMeta.shape.roomDefaults,
+  /** Present on a map other maps of its source joined as sub-maps: its fingerprint as a conversion
+   *  that keeps them apart lists it, and each sub-map with the id and folder it has apart. */
+  joined: z
+    .strictObject({
+      mainFingerprint: z.string().regex(MAP_FINGERPRINT),
+      subMaps: z
+        .array(z.strictObject({ id: SubMapId, mapId: z.string().min(1), folder: MapProvenance.shape.folder }))
+        .min(1)
+        .max(MAX_SUB_MAPS),
+    })
+    .optional(),
 });
 export type MapsIndexEntry = z.infer<typeof MapsIndexEntry>;
 
