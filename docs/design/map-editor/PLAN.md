@@ -986,6 +986,8 @@ the shell rule that a click on a thing opens its stage (the 12 px rule); SPEC.md
   and the dialog „Usunąć obiekty z grup?”.
 - From any stage, a click on a thing on the map opens the stage that owns it with the thing
   selected.
+- From M6-08: the properties' „Grupy” links open the group's form in Reguły through
+  `RulesStage.openGroup(id)` (`stages/rules/stage.ts`), as the Texts stage's „Gdzie” does.
 
 Verify: each move, paste and delete is one undo step; a pasted object off the map is refused with
 its reason; the hit test on a 1000 x 1000 map with dense scenery is measured.
@@ -1085,8 +1087,6 @@ start (UI.md section 4).
 - Verify: a unit test that a person placed for a seat is a unit of that seat; preview.
 - From the design gaps: a building's properties carry „Oferty handlowe”, the same rows as the start
   detail; the foot of the stage says what the view hides of closed seats (UI.md section 4).
-- From M6-08: a selected unit's „Grupy” links open the group's form in Reguły through
-  `RulesStage.openGroup(id)` (`stages/rules/stage.ts`), as the Texts stage's „Gdzie” does.
 
 #### M5-03 Computer plan tab (medium)
 Goal: the per-seat conditions and tasks in sentence form, named conditions over the slots the format
