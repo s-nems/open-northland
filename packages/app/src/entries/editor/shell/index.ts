@@ -18,7 +18,7 @@ import type { Tile } from '../../../view/picking.js';
 import { readStoredSettings } from '../../../view/settings/store.js';
 import { createTooltip } from '../../../view/tooltip.js';
 import { createCheckStage, type MapProblems } from '../check/stage.js';
-import { GROUND_WASH_PARTNER, type ViewLayerId } from '../layers/catalogue.js';
+import { GROUND_WASH_PARTNER, type LegendSign, type ViewLayerId } from '../layers/catalogue.js';
 import type { FlatColours } from '../layers/flat.js';
 import { hexAt } from '../layers/hexes.js';
 import { createViewLayers, flatColoursOf } from '../layers/index.js';
@@ -77,6 +77,8 @@ const OPENING_STAGE: StageId = 'terrain';
 const OBJECT_LANES: ReadonlySet<string> = new Set(['objectType', 'objectLevel']);
 /** The room a fitted mark keeps round it, as a share of its size. An editor design value. */
 const FIT_MARGIN = 1.2;
+/** The rings the Gracze stage draws round its starts, which the legend explains while it is open. */
+const START_RINGS: readonly LegendSign[] = ['startRing', 'ghostRing', 'gapRing'];
 /** The layer the Gracze stage switches on, „Okolice startów”. */
 const STARTS_LAYER: ViewLayerId = 'starts';
 
@@ -597,6 +599,8 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
    *  back. */
   let groundBeforePlayers: ViewLayerId | undefined;
   const enterPlayers = (entering: boolean): void => {
+    layers.numberStarts(!entering);
+    viewBar.setStageRows(entering ? START_RINGS : []);
     if (entering) {
       const washes = [STARTS_LAYER, GROUND_WASH_PARTNER[STARTS_LAYER]];
       groundBeforePlayers = washes.find((layer) => layer !== undefined && viewBar.isOn(layer));
@@ -781,7 +785,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
         layers.frame(shown, scale);
         marks.frame(shown, scale);
         ghost.frame(shown, scale);
-        startMarks.frame(scale);
+        startMarks.frame(shown, scale);
         deps.units.frame(shown, scale);
         minimap.showView(shown);
         status.setZoom(scale);

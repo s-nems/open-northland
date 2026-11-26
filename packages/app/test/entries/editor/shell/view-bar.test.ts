@@ -82,6 +82,17 @@ describe('the view bar', () => {
     expect(bar.legend.querySelectorAll('li')).toHaveLength(4);
   });
 
+  it('explains after the layers the rings the open stage draws, until it clears them', async () => {
+    const { bar } = await viewBar();
+    bar.toggle('starts');
+    bar.setStageRows(['startRing', 'gapRing']);
+    const rows = () => [...bar.legend.querySelectorAll('li')].map((row) => row.dataset.sign ?? null);
+    expect(rows()).toEqual(['ring', 'startRing', 'gapRing']);
+    expect(bar.legend.querySelector('[data-sign="gapRing"]')?.textContent).toContain('36 hexes');
+    bar.setStageRows([]);
+    expect(rows()).toEqual(['ring']);
+  });
+
   it("folds the legend in a narrow view until the author opens it, then keeps the author's choice", async () => {
     const view = document.createElement('div');
     view.dataset.narrow = '';

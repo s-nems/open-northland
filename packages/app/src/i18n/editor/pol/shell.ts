@@ -167,6 +167,9 @@ export const shell = {
     nobody: 'bez chorągiewki: dzikie albo niczyje',
     tinted: 'romb w kolorze barwy: pole jest zabarwione',
     ring: 'przerywana linia: okolica startu, w środku numer gracza',
+    startRing: 'złota przerywana linia: teren wybranego startu, który powinien zostać do zabudowy',
+    ghostRing: 'przerywana linia wokół stawianego startu: teren, który zajmie jego zestaw',
+    gapRing: 'cienka czerwona linia: {gap} hexów od startu innego gracza, bliżej start nie stanie',
   },
   hexStates: {
     build: 'chodzenie i budowa',

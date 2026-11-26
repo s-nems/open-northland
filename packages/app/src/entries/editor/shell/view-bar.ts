@@ -1,3 +1,4 @@
+import { MIN_START_GAP_HEXES } from '@open-northland/editor/players';
 import { button, element, setAttribute, setHidden, setTip, write } from '../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../i18n/editor/index.js';
 import { bcp47Tag, formatMessage } from '../../../i18n/index.js';
@@ -9,6 +10,7 @@ import {
   HEX_MARKS_FROM_ZOOM,
   HEX_WASH,
   LEGEND_ROWS,
+  type LegendSign,
   OWNER_NUMBERS_FROM_ZOOM,
   TAKEN_RIM,
   TINT_MARKS_FROM_ZOOM,
@@ -45,6 +47,8 @@ export interface ViewBar {
   isOn(layer: ViewLayerId): boolean;
   /** The view's zoom, which a legend names while its layer waits for a closer one. */
   setZoom(scale: number): void;
+  /** The rows of what the open stage draws on the map itself, after the layers' rows; none to clear. */
+  setStageRows(signs: readonly LegendSign[]): void;
   dispose(): void;
 }
 
@@ -155,8 +159,15 @@ export function createViewBar(
     const zooms = { zoom: percent.format(wait.from), now: percent.format(scale) };
     return [...rows, { sign: null, text: formatMessage(wait.later, zooms) }];
   };
+  let stageRows: readonly LegendSign[] = [];
   const showLegend = (): void => {
-    const rows = VIEW_LAYERS.filter((layer) => on.has(layer)).flatMap(legendOf);
+    const rows = [
+      ...VIEW_LAYERS.filter((layer) => on.has(layer)).flatMap(legendOf),
+      ...stageRows.map((sign) => ({
+        sign,
+        text: formatMessage(words.legend[sign], { gap: MIN_START_GAP_HEXES }),
+      })),
+    ];
     const key = rows.map(({ sign, text }) => `${sign}:${text}`).join('\n');
     if (key === shownLegend) return;
     shownLegend = key;
@@ -204,6 +215,10 @@ export function createViewBar(
     isOn: (layer) => on.has(layer),
     setZoom(next) {
       scale = next;
+      showLegend();
+    },
+    setStageRows(signs) {
+      stageRows = signs;
       showLegend();
     },
     dispose: () => observer.disconnect(),

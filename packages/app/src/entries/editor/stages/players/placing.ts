@@ -196,6 +196,7 @@ export function createStartPlacing(ctx: PlayersContext, events: PlacingEvents): 
     const refused = 'refusal' in tried ? reasonOf(view, tried.refusal) : changeRefusal(tried.change);
     const colour = ctx.map.ownerColour(seat);
     ctx.map.ghost({
+      seat,
       ...node,
       colour,
       footprint: kit.footprint,

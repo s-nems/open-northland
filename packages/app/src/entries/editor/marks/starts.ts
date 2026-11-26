@@ -1,6 +1,7 @@
+import { MIN_START_GAP_HEXES } from '@open-northland/editor/players';
 import { BitmapText, Container, Graphics } from 'pixi.js';
 import { seatInk } from '../shell/seat-ink.js';
-import { dashedOutline, hexagonCorners, type NodeWorld } from './hexagon.js';
+import { dashedOutline, hexagonCorners, type NodeWorld, type WorldBox } from './hexagon.js';
 
 /** A start on the map, the Players stage's own mark (UI.md "Gracze"): its node, its player's colour and
  *  number, its name; a closed player's is hollow. The selected one shows the ground it covers. */
@@ -21,6 +22,8 @@ export interface StartMark {
  *  name, or red with a cross and the reason where it may not stand, ringed red round the node in its
  *  way where one is. */
 export interface StartGhost {
+  /** The player whose start it is, whose own start keeps no gap from it. */
+  readonly seat: number;
   readonly hx: number;
   readonly hy: number;
   readonly colour: number;
@@ -58,6 +61,8 @@ const CLOSED_DASH_PX = 4;
 const CLOSED_GAP_PX = 3;
 const CROSS_ARM_PX = 9;
 const CROSS_PX = 3;
+/** The line of the gap round every other start while one is placed. */
+const GAP_LINE_PX = 1.5;
 /** The red rings round the node in a refused start's way. */
 const BLOCKER_RADII_PX = [10, 16];
 const LABEL_FONT = 'Alegreya Sans, sans-serif';
@@ -65,6 +70,9 @@ const LABEL_PX = 13;
 const LABEL_PAD_X_PX = 6;
 const LABEL_PAD_Y_PX = 3;
 const LABEL_GAP_PX = 22;
+/** The ghost's label stands this far right of and below the pointer, and this far inside the view. */
+const GHOST_LABEL_OFFSET_PX = 18;
+const GHOST_LABEL_MARGIN_PX = 8;
 /** A start's name shows from this zoom; the selected start's and the ghost's always. */
 const LABEL_FROM_ZOOM = 0.6;
 const HALF = 0.5;
@@ -73,8 +81,8 @@ export interface StartMarks {
   readonly container: Container;
   show(starts: readonly StartMark[]): void;
   ghost(ghost: StartGhost | null): void;
-  /** Draw for the view's zoom `scale`. */
-  frame(scale: number): void;
+  /** Draw for the view's world box `view` and zoom `scale`. */
+  frame(view: WorldBox, scale: number): void;
   setShown(shown: boolean): void;
   dispose(): void;
 }
@@ -94,8 +102,16 @@ export function createStartMarks(world: NodeWorld): StartMarks {
   let starts: readonly StartMark[] = [];
   let shown: StartGhost | null = null;
   let scale = 1;
+  let view: WorldBox | null = null;
 
-  const label = (x: number, y: number, words: string, fill: number, back: boolean): void => {
+  /** A label centred on `(x, y)`; its size on screen. */
+  const label = (
+    x: number,
+    y: number,
+    words: string,
+    fill: number,
+    back: boolean,
+  ): { readonly width: number; readonly height: number; readonly box: Container } => {
     let made = pool[used];
     if (made === undefined) {
       const text = new BitmapText({
@@ -120,6 +136,7 @@ export function createStartMarks(world: NodeWorld): StartMarks {
       const h = made.text.height + 2 * LABEL_PAD_Y_PX;
       made.back.rect(-w / 2, -h / 2, w, h).fill({ color: LABEL_BACK, alpha: LABEL_BACK_ALPHA });
     }
+    return { width: made.text.width, height: made.text.height, box: made.box };
   };
 
   const outline = (points: readonly number[], colour: number, width: number, dash: boolean): void => {
@@ -164,6 +181,13 @@ export function createStartMarks(world: NodeWorld): StartMarks {
         label(at.x, at.y + LABEL_GAP_PX / scale, start.label, LABEL_TEXT, true);
     }
     if (shown !== null) {
+      // The gap every other start keeps, so the boundary is seen while the start is placed.
+      for (const start of starts) {
+        if (start.seat === shown.seat || start.closed) continue;
+        const gap = hexagonCorners(world, start.hx, start.hy, MIN_START_GAP_HEXES);
+        shapes.poly(gap).stroke({ color: INK, width: (GAP_LINE_PX + INK_PX) / scale });
+        shapes.poly(gap).stroke({ color: REFUSED, width: GAP_LINE_PX / scale });
+      }
       const { hx, hy, refused, colour } = shown;
       const ring = hexagonCorners(world, hx, hy, shown.ring);
       shapes.poly(ring).fill({ color: refused ? REFUSED : colour, alpha: RING_FILL_ALPHA });
@@ -197,8 +221,19 @@ export function createStartMarks(world: NodeWorld): StartMarks {
             .stroke({ color: REFUSED_FILL, width: CROSS_PX / scale });
         }
       }
-      const bottom = Math.max(...ring.filter((_, index) => index % 2 === 1));
-      label(at.x, bottom + LABEL_GAP_PX / scale, shown.label, refused ? REFUSED_TEXT : LABEL_TEXT, true);
+      // Beside the pointer, wholly inside the view at every zoom, above the other marks.
+      const made = label(at.x, at.y, shown.label, refused ? REFUSED_TEXT : LABEL_TEXT, true);
+      const halfW = (made.width / 2 + LABEL_PAD_X_PX) / scale;
+      const halfH = (made.height / 2 + LABEL_PAD_Y_PX) / scale;
+      let x = at.x + GHOST_LABEL_OFFSET_PX / scale + halfW;
+      let y = at.y + GHOST_LABEL_OFFSET_PX / scale + halfH;
+      if (view !== null) {
+        const margin = GHOST_LABEL_MARGIN_PX / scale;
+        x = Math.min(Math.max(x, view.minX + halfW + margin), view.maxX - halfW - margin);
+        y = Math.min(Math.max(y, view.minY + halfH + margin), view.maxY - halfH - margin);
+      }
+      made.box.position.set(x, y);
+      labels.setChildIndex(made.box, labels.children.length - 1);
     }
   };
 
@@ -212,9 +247,10 @@ export function createStartMarks(world: NodeWorld): StartMarks {
       shown = next;
       draw();
     },
-    frame(next) {
-      if (next === scale) return;
+    frame(box, next) {
+      if (next === scale && box === view) return;
       scale = next;
+      view = box;
       draw();
     },
     setShown(next) {

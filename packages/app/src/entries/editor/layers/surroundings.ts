@@ -27,8 +27,6 @@ const GAP_PX = 5;
 const NUMBER_FONT = 'Alegreya Sans, sans-serif';
 const NUMBER_PX = 13;
 const BADGE_RADIUS_PX = 10;
-/** The number stands inside the ring, this far under its top edge. */
-const NUMBER_INSET_PX = 18;
 const HALF = 0.5;
 
 /**
@@ -43,6 +41,8 @@ export interface SurroundingsLayer {
   readonly marks: Container;
   /** Draw the starts whose ground reaches `within`, their lines only there, sized for zoom `scale`. */
   draw(starts: readonly WorldStart[], scale: number, within: WorldBox): void;
+  /** Whether the players' numbers show: the Gracze stage draws its own marks on them. */
+  numbered(on: boolean): void;
   dispose(): void;
 }
 
@@ -114,13 +114,18 @@ export function createSurroundingsLayer(world: NodeWorld, map: WorldBox): Surrou
           .stroke({ color: INK, width: INK_PX });
         badge.number.text = String(start.seat);
         badge.number.tint = seatInk(start.colour);
-        badge.box.position.set(world(start.hx, start.hy).x, top + NUMBER_INSET_PX / scale);
+        // One number, in the middle, where the Gracze stage's own mark stands.
+        const middle = world(start.hx, start.hy);
+        badge.box.position.set(middle.x, middle.y);
         badge.box.scale.set(1 / scale);
       }
       for (let at = used; at < pool.length; at++) {
         const spare = pool[at];
         if (spare !== undefined) spare.box.visible = false;
       }
+    },
+    numbered(on) {
+      badges.visible = on;
     },
     dispose() {
       wash.destroy();

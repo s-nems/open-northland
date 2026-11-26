@@ -197,7 +197,7 @@ are editor design values in `layers/`.
 | „Chodzenie i budowa” | a wash over every hex by its state, see below | the four rows below | the colours stay at every zoom; the marks inside a hex leave under 12 px (below 35 %), as the grid |
 | „Zajęte hexy” | the outline of every hex an object takes, see below | „ciągła linia: obiekt blokuje przejście (drzewo, skała, złoże, budynek)”, „przerywana linia: tylko zajmuje hex (jednostka, drogowskaz albo miejsce przy budynku lub drzewie)” | not drawn under 12 px, as the grid |
 | „Właściciele” | a pennant in the owner's colour, with the owner's script number, over everything that has an owner, see below | „chorągiewka: właściciel, w środku numer gracza”, „bez chorągiewki: dzikie albo niczyje” | the pennant stays at every zoom; under 50 % it is a small flag without its number |
-| „Okolice startów” | a dashed ring in the player colour around each start, with the player number | „przerywana linia: okolica startu, w środku numer gracza” | always |
+| „Okolice startów” | a dashed ring in the player colour around each start, ending at the map's edge, with the player number in its middle (on the Gracze stage the stage's own start mark carries it) | „przerywana linia: okolica startu, w środku numer gracza” | always |
 | „Barwy” | a diamond on the vertex of every tinted cell in its tint over a light grey, in a dark rim | „romb w kolorze barwy: pole jest zabarwione” | not drawn under 12 px, as the grid |
 | „Rodzaje podłoża” (V) | the ground kinds flat, without shading or tint, and a dot on every hand-picked cell | „kropka: pole poprawione ręcznie”; until hand-picked cells exist, „Podłoże płaskimi kolorami, bez cieni i barw.” | always |
 
@@ -795,7 +795,9 @@ headquarters, which decides whether the game loads the map.)
 miejsce na mapie.” with „Anuluj”, the status line reads „Lewy: stawia start: gracz 1 (żółty)”, the
 cursor is a crosshair. A ghost follows the cursor: the footprint (solid hexagon in the player colour;
 radius 3, 4 or 5 hexes for the three kits) and the ring that should stay buildable (dashed; 12, 14,
-16 hexes; footprint radii and rings are editor design values in `kits.ts`), with the label „Start: 1 żółty · 164, 68” under it. A click places the start (undo step
+16 hexes; footprint radii and rings are editor design values in `kits.ts`), with the label „Start: 1 żółty · 164, 68” beside the pointer, kept inside the view at every zoom. While
+a start is placed, a thin red line runs 36 hexes round every other start: no start stands closer. The
+legend explains each ring the stage draws. A click places the start (undo step
 „start gracza 1”) and arms the next player without a start; after the last one the tool disarms and a
 toast says „Wszyscy gracze mają już miejsce startu.” Moving an existing start („Przestaw”) places
 once and disarms. Esc, right click, „Anuluj”, a tab change or a stage change disarm.

@@ -476,6 +476,18 @@
 .on-hud .editor-legend__row[data-sign="ring"] .editor-legend__sign::after {
   content: "1";
 }
+.on-hud .editor-legend__row[data-sign="startRing"] .editor-legend__sign {
+  border: 2px dashed #ffe9a8;
+  border-radius: 50%;
+}
+.on-hud .editor-legend__row[data-sign="ghostRing"] .editor-legend__sign {
+  border: 2px dashed var(--text-hi);
+  border-radius: 50%;
+}
+.on-hud .editor-legend__row[data-sign="gapRing"] .editor-legend__sign {
+  border: 2px solid #ff8f7a;
+  border-radius: 50%;
+}
 
 /* The minimap in the bottom right corner of the view, in the game's corner minimap frame. */
 .on-hud .editor-minimap-wrap {

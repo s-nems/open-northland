@@ -162,6 +162,9 @@ export const shell = {
     nobody: '沒有小旗：野生或無主',
     tinted: '色調顏色的菱形：該格已著色',
     ring: '虛線：起點周邊，內有玩家編號',
+    startRing: '金色虛線：所選起點的地面，應保持可建造',
+    ghostRing: '正在放置的起點周圍的虛線：它的配置佔用的地面',
+    gapRing: '紅色細線：距其他玩家起點 {gap} 格，起點不能更近',
   },
   hexStates: {
     build: '可通行可建造',

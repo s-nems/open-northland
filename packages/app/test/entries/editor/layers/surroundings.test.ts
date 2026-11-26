@@ -36,4 +36,15 @@ describe('„Okolice startów”', () => {
     expect(inside(layer.wash.getLocalBounds())).toBe(true);
     expect(inside(layer.marks.children[0]?.getLocalBounds() ?? { minX: -1, minY: -1 })).toBe(true);
   });
+
+  it("numbers a start once, in its middle, and leaves the number to the Gracze stage's own mark", () => {
+    const map = { minX: 0, maxX: 2000, minY: 0, maxY: 2000 };
+    const layer = createSurroundingsLayer((hx, hy) => ({ x: hx * 10, y: hy * 10 }), map);
+    layer.draw([{ seat: 3, hx: 100, hy: 100, colour: 0xff0000 }], 1, map);
+    const badges = layer.marks.children[1];
+    const badge = badges?.children[0];
+    expect([badge?.position.x, badge?.position.y]).toEqual([1000, 1000]);
+    layer.numbered(false);
+    expect(badges?.visible).toBe(false);
+  });
 });

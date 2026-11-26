@@ -170,6 +170,9 @@ export const shell = {
     nobody: 'ohne Wimpel: wild oder herrenlos',
     tinted: 'Rhombus in der Farbe der Tönung: Das Feld ist getönt',
     ring: 'gestrichelte Linie: Umgebung eines Starts, innen die Nummer des Spielers',
+    startRing: 'goldene gestrichelte Linie: Boden des gewählten Starts, der frei zum Bauen bleiben soll',
+    ghostRing: 'gestrichelte Linie um den Start, der gesetzt wird: Boden, den seine Ausstattung nimmt',
+    gapRing: 'dünne rote Linie: {gap} Hexe vom Start eines anderen Spielers, näher steht kein Start',
   },
   hexStates: {
     build: 'Gehen und Bauen',

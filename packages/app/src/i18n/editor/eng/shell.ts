@@ -165,6 +165,9 @@ export const shell = {
     nobody: "no pennant: wild or nobody's",
     tinted: "diamond in the tint's colour: the field is tinted",
     ring: "dashed line: a start's surroundings, the player's number inside",
+    startRing: "gold dashed line: the selected start's ground, which should stay free to build on",
+    ghostRing: 'dashed line round the start being placed: the ground its kit takes',
+    gapRing: "thin red line: {gap} hexes from another player's start, no start stands closer",
   },
   hexStates: {
     build: 'walking and building',
