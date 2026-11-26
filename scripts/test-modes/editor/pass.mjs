@@ -16,6 +16,8 @@ const POINTER_MOVE_PX = { x: 120, y: 70 };
 /** How far from its node a mark's diamond is looked for, and the least of its pixels that counts. */
 const MARK_RADIUS_PX = 12;
 const MIN_MARK_PIXELS = 6;
+/** Nodes in from the map's edge a place the pass looks for stands: the edge's nodes read off the map. */
+const EDGE_MARGIN_NODES = 4;
 /** The picture the pass uploads: small, and a colour no map file has. */
 const UPLOAD = { name: 'sprawdzenie.png', side: 16, colour: [200, 40, 160] };
 const CHANGED_SUFFIX = ' (sprawdzenie)';
@@ -25,13 +27,18 @@ const BOOT_PHASE_LINE = /^\[boot\] phase \{phase: (\w+)\}/;
 const PASS_STEPS = 3;
 
 /** What the map holds, read through the editor's debug handle, and the rule whose place the pass finds
- *  on the map: the first rule that names a point, else an area or a square. */
-function readMap() {
+ *  on the map: the first rule that names a point, else an area or a square, at least `margin` nodes in
+ *  from the map's edge, where „Pozycja” names the node under the pointer. */
+function readMap(margin) {
   const { model } = window.__opennorthlandEditor;
   const script = model.main.script;
   const rules = script.folders.flatMap((folder) => folder.rules);
   const kinds = ['point', 'area', 'square'];
-  const places = [...script.places].sort((a, b) => kinds.indexOf(a.kind) - kinds.indexOf(b.kind));
+  // The half-cell lattice has two nodes a cell each way.
+  const nodes = { width: model.main.terrain.width * 2, height: model.main.terrain.height * 2 };
+  const inside = ({ hx, hy }) =>
+    hx >= margin && hy >= margin && hx < nodes.width - margin && hy < nodes.height - margin;
+  const places = script.places.filter(inside).sort((a, b) => kinds.indexOf(a.kind) - kinds.indexOf(b.kind));
   let marked = null;
   for (const place of places) {
     const index = rules.findIndex((rule) => JSON.stringify(rule).includes(`":"${place.id}"`));
@@ -129,7 +136,7 @@ export async function passMap(browser, { origin, mapId, shots, viewport }) {
       { timeout: OPEN_TIMEOUT_MS },
     );
     result.openMs = Date.now() - openedAt;
-    pass.facts = await page.evaluate(readMap);
+    pass.facts = await page.evaluate(readMap, EDGE_MARGIN_NODES);
     result.facts = pass.facts;
     await passTerrain(pass);
     await passRules(pass);
