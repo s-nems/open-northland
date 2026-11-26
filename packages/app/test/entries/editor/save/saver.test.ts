@@ -2,7 +2,7 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { MapFileSuffix, MetaDocument } from '@open-northland/data/map-format';
-import { createHistory } from '@open-northland/editor/history';
+import { commitDocumentEdit, createHistory } from '@open-northland/editor/history';
 import { type MapModel, openMapModel } from '@open-northland/editor/model';
 import { IDBFactory, IDBKeyRange } from 'fake-indexeddb';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -451,6 +451,38 @@ describe('saving the open map into the web library', () => {
     expect([saver.status, saver.unsaved]).toEqual(['unsaved', true]);
     saver.setTyping(false);
     expect([saver.status, saver.unsaved, seen]).toEqual(['saved', false, ['unsaved', 'saved']]);
+  });
+
+  it('names a copy at its first save as a step of the history, which undoes as any edit does', async () => {
+    const { open } = watchedStorage();
+    const model = copiedModel();
+    const history = createHistory();
+    const saver = saverOf(model, false, () => directLink(open), {
+      history,
+      copyTitle: async (title) => ({ pol: `${title.pol} (kopia)` }),
+    });
+    commitDocumentEdit(model, history, {
+      stage: 'texts',
+      subMap: null,
+      step: { key: 'texts.steps.mapName', params: {} },
+      swaps: [
+        {
+          document: 'meta',
+          base: model.meta,
+          next: { ...model.meta, title: { pol: 'Wąwóz' } },
+          parts: ['texts'],
+        },
+      ],
+    });
+    await saver.save();
+    expect([model.meta.title, saver.status]).toEqual([{ pol: 'Wąwóz (kopia)' }, 'saved']);
+
+    history.undo();
+    await Promise.resolve();
+    expect([model.meta.title, saver.status]).toEqual([{ pol: 'Wąwóz' }, 'unsaved']);
+    history.redo();
+    await Promise.resolve();
+    expect([model.meta.title, saver.status]).toEqual([{ pol: 'Wąwóz (kopia)' }, 'saved']);
   });
 
   it('reads saved after an undo back to the last save, and unsaved after its redo or an undo past it', async () => {

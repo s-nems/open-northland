@@ -135,7 +135,7 @@ export function saverOf(
     stamp: () => SAVED,
     revision: storeRevision,
     copyTitle,
-    ...(history === undefined ? {} : { historyState: () => history.state }),
+    ...(history === undefined ? {} : { history }),
   });
 }
 

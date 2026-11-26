@@ -1,8 +1,12 @@
 import type { AssetId, LoweringRows, MapAssetFile, MetaDocument } from '@open-northland/data/map-format';
+import { commitDocumentEdit, type History } from '@open-northland/editor/history';
 import type { CopyStamp, SaveStamp } from '@open-northland/editor/io';
-import type { MapModel } from '@open-northland/editor/model';
+import type { CatalogueText, MapModel } from '@open-northland/editor/model';
 import { changesOf, postedMap } from './changes.js';
 import type { SaveFailure, SaveRequest, SaveResponse } from './protocol.js';
+
+/** The step a copy's name is in the history: the map's name changed, as the texts stage names it. */
+const COPY_NAME_STEP: CatalogueText = { key: 'texts.steps.mapName', params: {} };
 
 /** The page's end of the save worker. */
 export interface SaveLink {
@@ -25,10 +29,9 @@ export interface MapSaverDeps {
   readonly stamp: () => SaveStamp;
   /** A new store revision, a UUID. */
   readonly revision: () => string;
-  /** The undo history's state (`History.state`): undone back to the one of the last save, the map
-   *  reads saved, so the model changes through that history alone. Without it every change since
-   *  that save counts. */
-  readonly historyState?: () => object;
+  /** The undo history every change of the model goes through, the copy's name too: undone back to
+   *  its state at the last save, the map reads saved. Without it every change since that save counts. */
+  readonly history?: History;
   /** The title a copy of a map titled `title` takes in the library. */
   readonly copyTitle: (title: MetaDocument['title']) => Promise<MetaDocument['title']>;
 }
@@ -83,7 +86,7 @@ export function createMapSaver(deps: MapSaverDeps): MapSaver {
   /** The model's change count and the history's state the library holds, and the meta revision
    *  stored with them. */
   let savedGeneration = model.generation;
-  let savedState = deps.historyState?.();
+  let savedState = deps.history?.state;
   let storedRevision: number | null = deps.stored ? model.meta.identity.revision : null;
   let savedAt = deps.stored ? (model.meta.identity.saved?.at ?? null) : null;
   /** The assets the library is known to hold: of a stored map, the listed ones it opened with. */
@@ -112,8 +115,7 @@ export function createMapSaver(deps: MapSaverDeps): MapSaver {
   let typing = false;
   const unsaved = (): boolean =>
     typing ||
-    (model.generation > savedGeneration &&
-      (savedState === undefined || deps.historyState?.() !== savedState));
+    (model.generation > savedGeneration && (savedState === undefined || deps.history?.state !== savedState));
   const tell = (): void => {
     for (const listener of listeners) listener();
   };
@@ -225,12 +227,21 @@ export function createMapSaver(deps: MapSaverDeps): MapSaver {
   };
   /** Whether the open map has its name in the library: a copy takes its copy name at its first save. */
   let named = deps.stored;
-  /** `copy` under its copy name; for the open copy's first save, its copy name put in the model. */
+  /** `copy` under its copy name; for the open copy's first save, its copy name put in the model as a
+   *  step of the history. */
   const nameCopy = async (copy: CopyStamp | undefined): Promise<CopyStamp | undefined> => {
     if (copy !== undefined) return { ...copy, title: await deps.copyTitle(model.meta.title) };
     named = true;
     const title = await deps.copyTitle(model.meta.title);
-    model.setMeta({ ...model.meta, title }, ['texts']);
+    const next = { ...model.meta, title };
+    if (deps.history === undefined) model.setMeta(next, ['texts']);
+    else
+      commitDocumentEdit(model, deps.history, {
+        stage: 'texts',
+        subMap: null,
+        step: COPY_NAME_STEP,
+        swaps: [{ document: 'meta', base: model.meta, next, parts: ['texts'] }],
+      });
     return undefined;
   };
   const start = (copy?: CopyStamp): Promise<SaveOutcome> => {
@@ -243,7 +254,7 @@ export function createMapSaver(deps: MapSaverDeps): MapSaver {
       // A worker started now takes the map as it stands, before the changes are read.
       connected();
       at = model.generation;
-      return run(stamp, at, deps.historyState?.());
+      return run(stamp, at, deps.history?.state);
     };
     const outcome = (asked === 0 ? begin() : queue.then(begin)).finally(() => {
       asked -= 1;

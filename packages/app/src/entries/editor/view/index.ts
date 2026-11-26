@@ -233,7 +233,7 @@ function mountMapView(
     desktopPort: desktopMapsPort,
     stamp: saveStamp,
     revision: () => crypto.randomUUID(),
-    historyState: () => history.state,
+    history,
     // A library the page cannot read leaves the first copy name.
     copyTitle: async (title) => {
       const records =
