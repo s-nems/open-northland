@@ -8,11 +8,15 @@ const HQ = { kind: 'building', house: 'hq', level: 0 } as const;
 describe('placeShapes', () => {
   it('a unit stands on its node where it is free, else on the nearest free one, ring by ring', () => {
     const ground = testGround(20, 20, [{ hx: 5, hy: 5 }]);
-    const placed = placeShapes(ground, [
-      { shape: PERSON, at: { hx: 10, hy: 10 } },
-      { shape: PERSON, at: { hx: 10, hy: 10 } },
-      { shape: PERSON, at: { hx: 5, hy: 5 } },
-    ]);
+    const placed = placeShapes(
+      ground,
+      [
+        { shape: PERSON, at: { hx: 10, hy: 10 } },
+        { shape: PERSON, at: { hx: 10, hy: 10 } },
+        { shape: PERSON, at: { hx: 5, hy: 5 } },
+      ],
+      [],
+    );
     expect(placed).toEqual({
       nodes: [
         { hx: 10, hy: 10 },
@@ -24,11 +28,15 @@ describe('placeShapes', () => {
 
   it('people find the ground round the buildings placed before them, and buildings keep their rings apart', () => {
     const ground = testGround(20, 20);
-    const placed = placeShapes(ground, [
-      { shape: HQ, at: { hx: 8, hy: 8 } },
-      { shape: HQ, at: { hx: 9, hy: 8 } },
-      { shape: PERSON, at: { hx: 9, hy: 8 } },
-    ]);
+    const placed = placeShapes(
+      ground,
+      [
+        { shape: HQ, at: { hx: 8, hy: 8 } },
+        { shape: HQ, at: { hx: 9, hy: 8 } },
+        { shape: PERSON, at: { hx: 9, hy: 8 } },
+      ],
+      [],
+    );
     if (!('nodes' in placed)) throw new Error('every unit has room');
     const [first, second, person] = placed.nodes;
     expect(first).toEqual({ hx: 8, hy: 8 });
@@ -48,11 +56,22 @@ describe('placeShapes', () => {
         [{ shape: PERSON, at: { hx: 1, hy: 1 } }],
       ),
     ).toEqual({ nodes: [{ hx: 2, hy: 1 }] });
-    expect(placeShapes(ground, [{ shape: { kind: 'vehicle', sails: true }, at: { hx: 0, hy: 0 } }])).toEqual({
+    expect(
+      placeShapes(ground, [{ shape: { kind: 'vehicle', sails: true }, at: { hx: 0, hy: 0 } }], []),
+    ).toEqual({
       nodes: water,
     });
     const crowded = Array.from({ length: 6 * 6 }, () => ({ shape: PERSON, at: { hx: 0, hy: 0 } }));
-    expect(placeShapes(ground, crowded)).toEqual({ unplaced: 6 * 6 - 1 });
+    expect(placeShapes(ground, crowded, [])).toEqual({ unplaced: 6 * 6 - 1, blocker: null });
+    // A first request that must stand on its own node names the unit that stands there.
+    const standing = [{ shape: PERSON, at: { hx: 2, hy: 2 } }];
+    expect(placeShapes(ground, [{ shape: HQ, at: { hx: 1, hy: 2 } }], standing, true)).toEqual({
+      nodes: [{ hx: 1, hy: 2 }],
+    });
+    expect(placeShapes(ground, [{ shape: PERSON, at: { hx: 2, hy: 2 } }], standing, true)).toEqual({
+      unplaced: 0,
+      blocker: 0,
+    });
   });
 });
 

@@ -1,6 +1,12 @@
 import type { ScriptDocument, Seat, UnitId } from '@open-northland/data/map-format';
 import { freeId, type IdRefusal } from '../model/index.js';
-import { type PlacedShape, placeShapes, type StartGround, type StartNode } from './placing.js';
+import {
+  type PlacedShape,
+  type PlaceRequest,
+  placeShapes,
+  type StartGround,
+  type StartNode,
+} from './placing.js';
 
 type Unit = ScriptDocument['units'][number];
 type Person = Extract<Unit, { kind: 'person' }>;
@@ -18,13 +24,29 @@ export interface WantedUnit {
   readonly at: StartNode;
 }
 
-/** Why an edit of a start changed nothing: the units' ids ran out, or a unit found no node to stand on. */
-export type StartRefusal = IdRefusal | 'noRoom';
+/** Why an edit of a start changed nothing: the units' ids ran out, a unit found no node to stand on, or
+ *  a unit of the map stands where the start must. */
+export type StartRefusal = IdRefusal | 'noRoom' | 'taken';
 
-/** A start's edit: the script it makes and the units it put on a node they did not hold, or why not. */
+/** A start's edit: the script it makes and the units it put on a node they did not hold, or why not,
+ *  with the unit in the way of a start that must stand where it was put. */
 export type StartChange =
   | { readonly script: ScriptDocument; readonly placed: readonly Unit[] }
-  | { readonly refused: StartRefusal };
+  | { readonly refused: StartRefusal; readonly by?: Unit };
+
+/** The units of `units` as the placement takes those that stand. */
+export function standingOf(units: readonly Unit[], ground: StartGround): PlaceRequest[] {
+  return units.map((unit) => ({ shape: shapeOf(unit, ground, unit), at: unit }));
+}
+
+/** The refusal of a placement that found no node, naming the unit in the way of `standing`. */
+export function placementRefusal(
+  refusal: { readonly blocker: number | null },
+  standing: readonly Unit[],
+): { readonly refused: StartRefusal; readonly by?: Unit } {
+  const by = refusal.blocker === null ? undefined : standing[refusal.blocker];
+  return by === undefined ? { refused: 'noRoom' } : { refused: 'taken', by };
+}
 
 /** The units of `seat`, in the script's order. */
 export function seatUnits(script: ScriptDocument, seat: Seat): readonly Unit[] {
@@ -71,23 +93,25 @@ export function withoutUnits(script: ScriptDocument, ids: ReadonlySet<string>): 
 
 /**
  * `script` without the units of `removed` and with `added` standing on their nodes or the nearest the
- * ground lets them, beside the units of `seat` that stay, each under a new id. Refused when the ids run
+ * ground and every unit of the map that stays let them, each under a new id; with `exactFirst` the first
+ * stands on its own node or the edit is refused, naming the unit in its way. Refused when the ids run
  * out or a unit finds no node.
  */
 export function replaceUnits(
   script: ScriptDocument,
-  seat: Seat,
   removed: ReadonlySet<string>,
   added: readonly WantedUnit[],
   ground: StartGround,
+  exactFirst = false,
 ): StartChange {
-  const staying = seatUnits(script, seat).filter((unit) => !removed.has(unit.id));
+  const standing = script.units.filter((unit) => !removed.has(unit.id));
   const placing = placeShapes(
     ground,
     added.map(({ unit, at }) => ({ shape: shapeOf(unit, ground, at), at })),
-    staying.map((unit) => ({ shape: shapeOf(unit, ground, unit), at: unit })),
+    standingOf(standing, ground),
+    exactFirst,
   );
-  if ('unplaced' in placing) return { refused: 'noRoom' };
+  if ('unplaced' in placing) return placementRefusal(placing, standing);
   const kept = withoutUnits(script, removed);
   const placed: Unit[] = [];
   let last: UnitId | null = null;

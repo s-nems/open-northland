@@ -80,4 +80,32 @@ describe('copying a start', () => {
       [2, 'viking'],
     ]);
   });
+
+  it("each seat's copy takes its ground before the next seat's is placed", () => {
+    const building = (id: Unit['id'], seat: number, hx: number, hy: number): Unit => ({
+      id,
+      kind: 'building',
+      hx,
+      hy,
+      seat,
+      house: 'hq',
+      level: 0,
+    });
+    // Two seats whose starts lie two nodes apart: the second building copied for each would stand on
+    // ground the other's keeps.
+    const script = playersScript({
+      seats: [seatRow(0, 'blue'), seatRow(1, 'red'), seatRow(2, 'green')],
+      units: [
+        building('u1', 0, 0, 40),
+        building('u2', 0, 10, 10),
+        building('u3', 1, 20, 40),
+        building('u4', 2, 22, 40),
+      ],
+    });
+    const change = copyStart(script, 0, houses, () => testGround(60, 60), isHeadquarters);
+    if ('refused' in change) throw new Error('the start copies');
+    const kept = change.placed.flatMap((unit) => [-1, 0, 1, 2].map((dx) => `${unit.hx + dx},${unit.hy}`));
+    expect(change.placed).toHaveLength(2);
+    expect(new Set(kept).size).toBe(kept.length);
+  });
 });

@@ -32,7 +32,6 @@ export {
 } from './kits.js';
 export {
   type BuildingGround,
-  buildingFits,
   FREE_NODE_RINGS,
   offsetNode,
   type PlacedShape,

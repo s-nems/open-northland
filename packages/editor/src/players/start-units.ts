@@ -4,10 +4,12 @@ import { offsetNode, placeShapes, type StartGround, type StartNode, shiftedNode 
 import { type HeadquartersTest, seatHoldings } from './starts.js';
 import {
   type NewUnit,
+  placementRefusal,
   replaceUnits,
   type StartChange,
   seatUnits,
   shapeOf,
+  standingOf,
   type WantedUnit,
   withoutUnits,
 } from './units.js';
@@ -75,7 +77,7 @@ export function placeStart(
 ): StartChange | null {
   const tribe = script.seats.find((entry) => entry.seat === seat)?.tribe;
   const units = tribe === undefined ? null : kitUnits(KITS[kit], seat, tribe, houses, anchor);
-  return units === null ? null : replaceUnits(script, seat, new Set(), units, ground);
+  return units === null ? null : replaceUnits(script, new Set(), units, ground, true);
 }
 
 /**
@@ -98,11 +100,15 @@ export function moveStart(
     ...units.filter((unit) => unit !== start && unit.kind === 'building'),
     ...units.filter((unit) => unit !== start && unit.kind !== 'building'),
   ];
+  const leaving = new Set(order);
+  const standing = script.units.filter((unit) => !leaving.has(unit));
   const placing = placeShapes(
     ground,
     order.map((unit) => ({ shape: shapeOf(unit, ground, unit), at: shiftedNode(unit, start, anchor) })),
+    standingOf(standing, ground),
+    true,
   );
-  if ('unplaced' in placing) return { refused: 'noRoom' };
+  if ('unplaced' in placing) return placementRefusal(placing, standing);
   const moved = new Map(order.map((unit, at) => [unit, placing.nodes[at] ?? unit]));
   const placed: Unit[] = [];
   const next = script.units.map((unit) => {
@@ -140,7 +146,7 @@ export function setKit(
       .map((unit) => unit.id),
   );
   const stocked = headquarters === null ? script : withStock(script, headquarters.id, KITS[kit].stock);
-  return replaceUnits(stocked, seat, removed, headquarters === null ? units : units.slice(1), ground);
+  return replaceUnits(stocked, removed, headquarters === null ? units : units.slice(1), ground);
 }
 
 /** `script` with the stock of building `id` set to `stock`, rows of no goods left out. */
@@ -202,7 +208,7 @@ export function setPeople(
   }
   const person: NewUnit = { kind: 'person', seat, tribe, job };
   const added = Array.from({ length: count - held.length }, () => ({ unit: person, at: start }));
-  return replaceUnits(script, seat, new Set(), added, ground);
+  return replaceUnits(script, new Set(), added, ground);
 }
 
 /** `script` with a building of record `house` at `level` for `seat`, on the free ground nearest its
@@ -219,7 +225,6 @@ export function addBuilding(
   if (start === null) return { script, placed: [] };
   return replaceUnits(
     script,
-    seat,
     new Set(),
     [{ unit: { kind: 'building', seat, house, level }, at: start }],
     ground,

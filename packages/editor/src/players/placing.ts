@@ -57,54 +57,62 @@ export interface PlaceRequest {
  *  editor design value: the ring the rich kit keeps buildable. */
 export const FREE_NODE_RINGS = 16;
 
-/** The nodes one edit's units take: the ground its buildings keep clear, which no other building's may
- *  share, and the nodes its buildings' walls and its other units stand on. A building pushes the others
- *  aside, as the game's placement does. */
+/** The taker of a node an edit placed a unit on, beside the indexes of the units that stand. */
+const PLACED = -1;
+
+/** What the nodes an edit sees hold: the ground buildings keep clear, which no other building's may
+ *  share, and the nodes buildings' walls and other units stand on, each by its taker, the index of a
+ *  unit that stands or {@link PLACED}. A building pushes the other units aside, as the game's placement
+ *  does. */
 interface Taken {
-  readonly kept: Set<number>;
-  readonly stood: Set<number>;
+  readonly kept: Map<number, number>;
+  readonly stood: Map<number, number>;
+}
+
+/** What a unit takes where it fits. */
+interface Held {
+  readonly kept: readonly number[];
+  readonly stood: readonly number[];
 }
 
 const inMap = (ground: StartGround, hx: number, hy: number): boolean =>
   hx >= 0 && hy >= 0 && hx < ground.width && hy < ground.height;
 
-/** Whether `shape` may stand on `(hx, hy)` beside what `taken` holds, and what it then takes. */
+/** What `shape` takes on `(hx, hy)` beside what `taken` holds; where it does not fit, the standing unit
+ *  in its way, or null for the ground or the edit's own units. */
 function fit(
   ground: StartGround,
   shape: PlacedShape,
   hx: number,
   hy: number,
   taken: Taken,
-): { readonly kept: readonly number[]; readonly stood: readonly number[] } | null {
-  if (!inMap(ground, hx, hy)) return null;
+): { readonly held: Held } | { readonly blocker: number | null } {
+  const shut = { blocker: null };
+  if (!inMap(ground, hx, hy)) return shut;
   const node = hy * ground.width + hx;
   if (shape.kind !== 'building') {
-    if (taken.stood.has(node)) return null;
+    const taker = taken.stood.get(node);
+    if (taker !== undefined) return { blocker: taker === PLACED ? null : taker };
     const open = shape.kind === 'vehicle' && shape.sails ? ground.water(hx, hy) : ground.stands(hx, hy);
-    return open ? { kept: [], stood: [node] } : null;
+    return open ? { held: { kept: [], stood: [node] } } : shut;
   }
   const footprint = ground.footprint(shape.house, shape.level, { hx, hy });
-  if (footprint === null) return { kept: [], stood: [node] };
+  if (footprint === null) return { held: { kept: [], stood: [node] } };
   const kept: number[] = [];
   for (const at of footprint.kept) {
+    if (!inMap(ground, at.hx, at.hy)) return shut;
     const index = at.hy * ground.width + at.hx;
-    if (!inMap(ground, at.hx, at.hy) || !ground.keeps(at.hx, at.hy) || taken.kept.has(index)) return null;
+    const taker = taken.kept.get(index);
+    if (taker !== undefined) return { blocker: taker === PLACED ? null : taker };
+    if (!ground.keeps(at.hx, at.hy)) return shut;
     kept.push(index);
   }
   const stood: number[] = [];
   for (const at of footprint.walls) {
-    if (!inMap(ground, at.hx, at.hy) || !ground.walls(at.hx, at.hy)) return null;
+    if (!inMap(ground, at.hx, at.hy) || !ground.walls(at.hx, at.hy)) return shut;
     stood.push(at.hy * ground.width + at.hx);
   }
-  return { kept, stood };
-}
-
-/** Whether building `house` at `level` may stand with its anchor at `at` on `ground`, alone. */
-export function buildingFits(ground: StartGround, house: string, level: number, at: StartNode): boolean {
-  return (
-    fit(ground, { kind: 'building', house, level }, at.hx, at.hy, { kept: new Set(), stood: new Set() }) !==
-    null
-  );
+  return { held: { kept, stood } };
 }
 
 /** The node `cell` names from `anchor`: a footprint cell's offset, in the even-row frame. */
@@ -120,45 +128,62 @@ export function shiftedNode(node: StartNode, from: StartNode, to: StartNode): St
 }
 
 /**
- * The node each of `requests` stands on, in their order: its own node where the ground and the requests
- * before it let it, else the nearest node that does, searched outward ring by ring over the six
- * neighbours from its own node, or from the nearest node of the map where its own lies off it. Give the
- * buildings first, so the people find the ground round them. `staying` are units of the edit that keep
- * their nodes, whose ground no request takes. A refusal names the first request that found no node
- * within {@link FREE_NODE_RINGS}.
+ * The node each of `requests` stands on, in their order: its own node where the ground, the units that
+ * stand and the requests before it let it, else the nearest node that does, searched outward ring by
+ * ring over the six neighbours from its own node, or from the nearest node of the map where its own lies
+ * off it. Give the buildings first, so the people find the ground round them. `standing` are the units
+ * the edit leaves where they are, whose ground no request takes. With `exactFirst` the first request
+ * takes its own node or none. A refusal names the first request that found no node within
+ * {@link FREE_NODE_RINGS}, and for an exact first one the standing unit in its way.
  */
 export function placeShapes(
   ground: StartGround,
   requests: readonly PlaceRequest[],
-  staying: readonly PlaceRequest[] = [],
-): { readonly nodes: readonly StartNode[] } | { readonly unplaced: number } {
-  const taken: Taken = { kept: new Set(), stood: new Set() };
-  const take = (held: { readonly kept: readonly number[]; readonly stood: readonly number[] }): void => {
-    for (const node of held.kept) taken.kept.add(node);
-    for (const node of held.stood) taken.stood.add(node);
+  standing: readonly PlaceRequest[],
+  exactFirst = false,
+): { readonly nodes: readonly StartNode[] } | { readonly unplaced: number; readonly blocker: number | null } {
+  const taken: Taken = { kept: new Map(), stood: new Map() };
+  const take = (held: Held, taker: number): void => {
+    for (const node of held.kept) taken.kept.set(node, taker);
+    for (const node of held.stood) taken.stood.set(node, taker);
   };
   const index = (node: StartNode) => node.hy * ground.width + node.hx;
-  // What stays is put back as it stands, whatever the ground says of it now.
-  for (const { shape, at } of staying) {
-    const footprint = shape.kind === 'building' ? ground.footprint(shape.house, shape.level, at) : null;
-    take({ kept: footprint?.kept.map(index) ?? [], stood: footprint?.walls.map(index) ?? [index(at)] });
+  // What stands is put back as it stands, whatever the ground says of it now.
+  for (const [at, unit] of standing.entries()) {
+    if (!inMap(ground, unit.at.hx, unit.at.hy)) continue;
+    const { shape } = unit;
+    const footprint = shape.kind === 'building' ? ground.footprint(shape.house, shape.level, unit.at) : null;
+    const onMap = (node: StartNode) => inMap(ground, node.hx, node.hy);
+    take(
+      {
+        kept: footprint?.kept.filter(onMap).map(index) ?? [],
+        stood: footprint?.walls.filter(onMap).map(index) ?? [index(unit.at)],
+      },
+      at,
+    );
   }
   const nodes: StartNode[] = [];
   for (const [at, request] of requests.entries()) {
-    const found = nearest(ground, request, taken);
-    if (found === null) return { unplaced: at };
-    take(found.held);
+    const found = nearest(ground, request, taken, exactFirst && at === 0);
+    if ('blocker' in found) return { unplaced: at, blocker: found.blocker };
+    take(found.held, PLACED);
     nodes.push(found.node);
   }
   return { nodes };
 }
 
-/** The nearest node to `request.at` its shape fits on, with what it takes there. */
+/** The nearest node to `request.at` its shape fits on, with what it takes there; only its own node when
+ *  `exact`, else the standing unit in the way of that one. */
 function nearest(
   ground: StartGround,
   { shape, at }: PlaceRequest,
   taken: Taken,
-): { readonly node: StartNode; readonly held: NonNullable<ReturnType<typeof fit>> } | null {
+  exact: boolean,
+): { readonly node: StartNode; readonly held: Held } | { readonly blocker: number | null } {
+  if (exact) {
+    const tried = fit(ground, shape, at.hx, at.hy, taken);
+    return 'held' in tried ? { node: at, held: tried.held } : tried;
+  }
   const from = {
     hx: Math.min(Math.max(at.hx, 0), ground.width - 1),
     hy: Math.min(Math.max(at.hy, 0), ground.height - 1),
@@ -168,8 +193,8 @@ function nearest(
   for (let rings = 0; rings <= FREE_NODE_RINGS && ring.length > 0; rings++) {
     const next: StartNode[] = [];
     for (const node of ring) {
-      const held = fit(ground, shape, node.hx, node.hy, taken);
-      if (held !== null) return { node, held };
+      const tried = fit(ground, shape, node.hx, node.hy, taken);
+      if ('held' in tried) return { node, held: tried.held };
       for (let edge = 0; edge < HEX_EDGE_COUNT; edge++) {
         const hx = hexEdgeNeighbourX(node.hx, node.hy, edge);
         const hy = hexEdgeNeighbourY(node.hy, edge);
@@ -181,5 +206,5 @@ function nearest(
     }
     ring = next;
   }
-  return null;
+  return { blocker: null };
 }

@@ -81,7 +81,7 @@ export function copyStart(
     );
     const stocked =
       headquarters === null ? next : withStock(next, headquarters.id, sourceHeadquarters?.stock ?? []);
-    const change = replaceUnits(stocked, entry.seat, removed, wanted, groundOf(entry.seat));
+    const change = replaceUnits(stocked, removed, wanted, groundOf(entry.seat));
     if ('refused' in change) return change;
     next = change.script;
     placed.push(...change.placed);

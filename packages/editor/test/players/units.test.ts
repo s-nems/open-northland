@@ -40,6 +40,25 @@ describe('units of a seat', () => {
       unit: { kind: 'person' as const, seat: 0, tribe: 'viking', job: 'woman' },
       at: { hx: 0, hy: 0 },
     }));
-    expect(replaceUnits(scriptOf([]), 0, new Set(), wanted, tiny)).toEqual({ refused: 'noRoom' });
+    expect(replaceUnits(scriptOf([]), new Set(), wanted, tiny)).toEqual({ refused: 'noRoom' });
+  });
+
+  it("every unit of the map that stays takes its ground, another seat's too, which the drawn world may not show", () => {
+    // Seat 1 is closed, so the world holds none of its units: only the documents do.
+    const theirs: Unit = { id: 'u7', kind: 'building', hx: 10, hy: 10, seat: 1, house: 'hq', level: 0 };
+    const script = playersScript({
+      seats: [seatRow(0, 'blue'), seatRow(1, 'red', { type: 'none' })],
+      units: [theirs],
+    });
+    const ground = testGround(40, 40);
+    const woman = { kind: 'person' as const, seat: 0, tribe: 'viking', job: 'woman' };
+    const change = replaceUnits(script, new Set(), [{ unit: woman, at: { hx: 10, hy: 10 } }], ground);
+    if ('refused' in change) throw new Error('the woman finds a node');
+    expect(change.placed.map(({ hx, hy }) => [hx, hy])).not.toContainEqual([10, 10]);
+    const hq = { kind: 'building' as const, seat: 0, house: 'hq', level: 0 };
+    expect(replaceUnits(script, new Set(), [{ unit: hq, at: { hx: 11, hy: 10 } }], ground, true)).toEqual({
+      refused: 'taken',
+      by: theirs,
+    });
   });
 });

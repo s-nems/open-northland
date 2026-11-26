@@ -20,7 +20,7 @@ import { formatMessage } from '../../../../i18n/index.js';
 import type { Tile } from '../../../../view/picking.js';
 import type { PlayersContext } from './context.js';
 import { type OtherStart, type StartRefusal, startGround, startRefusal } from './start-ground.js';
-import { type PlayersView, seatName, seatText } from './view.js';
+import { contentName, type PlayersView, seatName, seatText } from './view.js';
 
 type Unit = ScriptDocument['units'][number];
 
@@ -131,9 +131,19 @@ export function createStartPlacing(ctx: PlayersContext, events: PlacingEvents): 
   };
   const reasonOf = (view: PlayersView, refusal: StartRefusal | string): string =>
     typeof refusal === 'string' ? refusal : refusalText(view, refusal);
+  /** A unit of the map by the game's name for it; null for a kind the stage does not name. */
+  const unitName = (unit: Unit): string | null => {
+    if (unit.kind === 'person') return contentName(ctx.words, ctx.choices, 'job', unit.job);
+    if (unit.kind !== 'building') return null;
+    const type = ctx.choices.houseType(unit.house, unit.level);
+    return type === undefined ? unit.house : contentName(ctx.words, ctx.choices, 'houseType', type.building);
+  };
   const changeRefusal = (change: StartChange): string | null => {
     if (!('refused' in change)) return null;
-    return change.refused === 'noFreeId' ? ctx.words.shell.noFreeId : own.noRoom;
+    if (change.refused === 'noFreeId') return ctx.words.shell.noFreeId;
+    if (change.refused === 'noRoom') return own.noRoom;
+    const name = change.by === undefined ? null : unitName(change.by);
+    return name === null ? own.reasons.takenUnknown : formatMessage(own.reasons.taken, { thing: name });
   };
 
   const hover = (seat: Seat, at: Tile | null, mouse: string): string | null => {
