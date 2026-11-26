@@ -309,9 +309,9 @@ export function createDesktopMapStore(root: string, disk: MapDisk = nodeMapDisk)
         const next = previous.maps.filter(
           (map) => !drop.has(map.mapId) && !put.some((item) => item.mapId === map.mapId),
         );
-        for (const path of [root, join(root, GENERATIONS)])
-          if (!(await storageFolder(path))) await disk.mkdir(path);
         try {
+          for (const path of [root, join(root, GENERATIONS)])
+            if (!(await storageFolder(path))) await disk.mkdir(path);
           for (const [i, map] of put.entries()) {
             const folder = randomUUID();
             const path = join(root, GENERATIONS, folder);
