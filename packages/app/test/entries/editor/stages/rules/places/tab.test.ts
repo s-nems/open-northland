@@ -214,11 +214,13 @@ describe('the Miejsca tab', () => {
     click(row('Plaża'));
     expect(notes()).toEqual([]);
     click(row('Wioska'));
-    // An undo of the move opens the area with the keyboard on its position.
+    // An undo of the move opens the area with the keyboard on its position, and the view goes with it.
     click(row('Plaża'));
+    const fits = map.fitted().length;
     history.undo();
     stage.travelled();
     expect([nameField().value, document.activeElement]).toEqual(['Wioska', keyed('place.hx')]);
+    expect([map.fitted().length > fits, map.fitted().at(-1)]).toEqual([true, { x0: 0, x1: 5, y0: 0, y1: 3 }]);
   });
 
   it('points a place out on the map again, a drag setting its size too, in one step', async () => {
@@ -300,14 +302,20 @@ describe('the Miejsca tab', () => {
     ).toBe('Mapa wyczerpała numery tego rodzaju: nowej rzeczy nie da się dodać.');
   });
 
-  it('opens a place from the opened rule: its „Używa:” link and its slot', async () => {
-    await openRulesStage(placed());
+  it('opens a place from the opened rule: its „Używa:” link, leaving a trail back, and its slot', async () => {
+    const { map, trails } = await openRulesStage(placed());
     click(ruleRow(3));
-    const link = [...document.querySelectorAll('.editor-rule__links .editor-link')].find(
+    // The rule opened brings the first thing its lines name into view: the member of its group.
+    expect(map.fitted().at(-1)).toEqual({ x0: 2, x1: 2, y0: 2, y1: 2 });
+    const link = [...document.querySelectorAll<HTMLElement>('.editor-rule__links .editor-link')].find(
       (each) => each.textContent === 'punkt „Plaża”',
     );
+    link?.focus();
     click(link as Element);
     expect([nameField().value, document.activeElement]).toEqual(['Plaża', nameField()]);
+    expect([trails.at(-1)?.label, trails.at(-1)?.back.label]).toEqual(['Miejsca', 'Wróć do: #3']);
+    trails.at(-1)?.back.run();
+    expect(document.activeElement).toBe(link);
     showTab('Reguły');
     const slot = [...document.querySelectorAll<HTMLElement>('[data-focus]')].find(
       (each) => each.dataset.focus === 'actions:0:slot:point',

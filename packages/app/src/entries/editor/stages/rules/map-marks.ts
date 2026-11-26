@@ -10,6 +10,7 @@ import { groupMembers, placeSize, type ScriptIndex } from '@open-northland/edito
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../i18n/index.js';
 import type { NodeGrid, NodeRange } from '../../layers/range.js';
+import { areaRuns, runsBox, squareRuns } from '../../marks/coverage.js';
 import { type MapMarks, type MemberMark, NO_MARKS, type PlaceMark } from '../../marks/layer.js';
 import type { BannerPick, MapPick } from '../../shell/armed.js';
 import type { FormPoint } from './addons/form.js';
@@ -128,6 +129,25 @@ export function guardPicks(
   };
 }
 
+/** Node `(hx, hy)`, or the nearest node of the map for one off it, as a box of one node. */
+function nodeBox(hx: number, hy: number, nodes: NodeGrid): NodeRange {
+  const x = Math.min(nodes.width - 1, Math.max(0, hx));
+  const y = Math.min(nodes.height - 1, Math.max(0, hy));
+  return { x0: x, x1: x, y0: y, y1: y };
+}
+
+/** The nodes `place` covers on the map, or the nearest node of the map for one off it. */
+export function placeBox(place: Place, nodes: NodeGrid): NodeRange {
+  const centre = { hx: place.hx, hy: place.hy };
+  const covered =
+    place.kind === 'area'
+      ? runsBox(areaRuns(centre, place.range, nodes))
+      : place.kind === 'square'
+        ? runsBox(squareRuns(centre, place.half, nodes))
+        : null;
+  return covered ?? nodeBox(place.hx, place.hy, nodes);
+}
+
 /** The unit kinds a dot marks round; the others are squares. */
 const ROUND_KINDS: ReadonlySet<string> = new Set(['person', 'animal']);
 
@@ -160,6 +180,8 @@ export interface RuleMarksDeps {
 export interface RuleMarks {
   /** Show the places and groups of rule `id`, none for null. */
   showRule(id: RuleId | null): void;
+  /** Bring the first place or placed member rule `id` names into view, unless it shows already. */
+  frameRule(id: RuleId): void;
   /** Show `mark` lit beside them: a place being picked or typed, a range being typed; null for none. */
   preview(mark: PlaceMark | null): void;
   /** Light group `id`'s members while they are picked; null for none. */
@@ -195,11 +217,10 @@ export function createRuleMarks(deps: RuleMarksDeps): RuleMarks {
   let lit: string | null = null;
   /** The group the author rests on in a list, lit over `lit`. */
   let peeked: string | null = null;
-  const reveal = (hx: number, hy: number): void =>
-    deps.map.reveal(
-      Math.min(deps.nodes.width - 1, Math.max(0, hx)),
-      Math.min(deps.nodes.height - 1, Math.max(0, hy)),
-    );
+  const reveal = (hx: number, hy: number): void => {
+    const { x0, y0 } = nodeBox(hx, hy, deps.nodes);
+    deps.map.reveal(x0, y0);
+  };
   let tab: TabMarks | null = null;
   let drawnFrom: readonly unknown[] = [];
   const membersOf = membersByGroup();
@@ -298,6 +319,18 @@ export function createRuleMarks(deps: RuleMarksDeps): RuleMarks {
     showRule(id) {
       rule = id;
       draw();
+    },
+    frameRule(id) {
+      if (deps.index.rule(id) === undefined) return;
+      const byGroup = membersOf(deps.script().units);
+      // The marks of a rule can lie all over the map: the first one its lines name stands for them.
+      for (const thing of usedThings(deps.index, deps.names, id)) {
+        const member = thing.kind === 'group' ? byGroup.get(thing.group.id)?.[0] : undefined;
+        if (thing.kind === 'place') deps.map.fit(placeBox(thing.place, deps.nodes));
+        else if (member !== undefined) deps.map.fit(nodeBox(member.hx, member.hy, deps.nodes));
+        else continue;
+        return;
+      }
     },
     preview: (mark) => deps.map.preview(mark),
     lightGroup(id) {

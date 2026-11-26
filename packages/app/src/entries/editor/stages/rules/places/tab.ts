@@ -5,6 +5,7 @@ import {
   labelTaken,
   type PlaceKind,
   placeRefusal,
+  placeSize,
   type ScriptEdit,
   type ScriptIndex,
 } from '@open-northland/editor/rules';
@@ -171,7 +172,14 @@ export function createPlacesTab(deps: PlacesTabDeps): ThingTab<Place> {
         },
         focusName: () => form.focusName(),
         focusOpened: () => form.focusName(),
-        focusChanged: (was, place) => form.focusChanged(was, place),
+        focusChanged(was, place) {
+          form.focusChanged(was, place);
+          // An undo or redo that moved the place or changed its size brings it into view.
+          const moved =
+            was !== undefined &&
+            (was.hx !== place.hx || was.hy !== place.hy || placeSize(was) !== placeSize(place));
+          if (moved) deps.follow(place);
+        },
         focusRule: (rule) => form.focusRule(rule),
       },
       changed: (before, now) => (before.places === now.places ? null : listChange(before.places, now.places)),

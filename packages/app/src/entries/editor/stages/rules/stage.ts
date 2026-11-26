@@ -104,6 +104,8 @@ export interface RulesStageDeps {
   readonly map: RulesMap;
   /** The player of the game's sounds, which a sound slot's list plays through. */
   readonly sounds: GameSoundPlayer;
+  /** Leave the trail `label` in the status bar, whose way back `back` runs inside this stage. */
+  readonly trail: (label: string, back: { readonly label: string; readonly run: () => void }) => void;
 }
 
 /** The Reguły stage. */
@@ -239,8 +241,8 @@ export function createRulesStage(deps: RulesStageDeps): RulesStage {
     openStage: deps.openStage,
     openPage: deps.openPage,
     openText: deps.openText,
-    openTribute: (id) => things.signals.open(id),
-    openThing: (id) => things.openThing(id),
+    openTribute: (id) => leaveRule(() => things.signals.open(id)),
+    openThing: (id) => leaveRule(() => things.openThing(id)),
   });
   // The right column shows the opened rule, or what the Dodatki or Trybuty i sygnały tab has chosen.
   const right = element('div', 'editor-rules__right');
@@ -303,6 +305,23 @@ export function createRulesStage(deps: RulesStageDeps): RulesStage {
     tab = 'rules';
     selectRule(line.rule);
     opened.focusLine(line.list, line.index);
+  }
+  /** Open what `go` opens from the open rule, a thing on another tab, leaving the trail back to the rule
+   *  with the keyboard where the author left it. */
+  function leaveRule(go: () => boolean): void {
+    const rule = selected;
+    const focused = document.activeElement;
+    const left = focused instanceof HTMLElement && opened.element.contains(focused) ? focused : null;
+    if (!go() || rule === null) return;
+    deps.trail(list.tabs[tab], {
+      label: formatMessage(words.shell.trailBack, { stage: reading.title(rule) }),
+      run() {
+        tab = 'rules';
+        selectRule(rule);
+        if (left?.isConnected === true) left.focus();
+        else opened.focusName();
+      },
+    });
   }
   /** The Reguły tab showing only the rules that name `candidate`. */
   function showUsers(candidate: UseCandidate): void {
@@ -480,8 +499,11 @@ export function createRulesStage(deps: RulesStageDeps): RulesStage {
     const order = rules().map((rule) => rule.id);
     const at = selected === null ? -1 : order.indexOf(selected);
     beside = { before: order[at - 1], after: at < 0 ? undefined : order[at + 1] };
-    // A rule opened anew opens at its top.
-    if (selected !== scrolledFor) right.scrollTop = 0;
+    // A rule opened anew opens at its top, its places and members in view.
+    if (selected !== scrolledFor) {
+      right.scrollTop = 0;
+      if (selected !== null && tab === 'rules') marks.frameRule(selected);
+    }
     scrolledFor = selected;
     if (lost) ruleList.focus();
   }

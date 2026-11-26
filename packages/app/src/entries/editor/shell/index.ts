@@ -307,6 +307,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     },
     scale: () => root.currentScale(),
     sounds,
+    trail: (label, back) => trail.show(label, 'rules', { steps: [], back }),
     map: {
       show: (shown) => marks.show(shown),
       preview: (mark) => marks.preview(mark),

@@ -3,10 +3,9 @@ import type { MapModel } from '@open-northland/editor/model';
 import type { ScriptEdit, ScriptIndex, TextScriptEdit } from '@open-northland/editor/rules';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { nodeBounds } from '../../../../view/picking.js';
-import { areaRuns, runsBox, squareRuns } from '../../marks/coverage.js';
 import type { TributeGoodChoice } from './addons/choices.js';
 import { createGroupsTab } from './groups/tab.js';
-import type { GuardedMap, RuleMarks, TabMarks } from './map-marks.js';
+import { type GuardedMap, placeBox, type RuleMarks, type TabMarks } from './map-marks.js';
 import { createPlacesTab } from './places/tab.js';
 import type { RuleReading } from './reading.js';
 import { createSignalsTab } from './signals/tab.js';
@@ -71,18 +70,7 @@ export function createThingTabs(deps: ThingTabsDeps): ThingTabs {
   /** Node `(hx, hy)`, or the nearest node of the map for one off it, brought into view. */
   const revealNode = (hx: number, hy: number): void => map.reveal(clampX(hx), clampY(hy));
   /** What place `place` covers of the map wholly in view, or the nearest node of the map for one off it. */
-  const fitPlace = (place: Place): void => {
-    const centre = { hx: place.hx, hy: place.hy };
-    const covered =
-      place.kind === 'area'
-        ? runsBox(areaRuns(centre, place.range, nodes))
-        : place.kind === 'square'
-          ? runsBox(squareRuns(centre, place.half, nodes))
-          : null;
-    const hx = clampX(place.hx);
-    const hy = clampY(place.hy);
-    map.fit(covered ?? { x0: hx, x1: hx, y0: hy, y1: hy });
-  };
+  const fitPlace = (place: Place): void => map.fit(placeBox(place, nodes));
   /** The tab `own` shows a thing: the map draws it, an armed pick for another one ends, and one chosen
    *  `anew` comes into view through `bring`. */
   const shown = (own: ThingTabId, anew: boolean, bring: () => void): void => {

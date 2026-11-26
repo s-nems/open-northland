@@ -139,6 +139,11 @@ export interface OpenedStage {
   readonly map: FakeMap;
   /** The player of the game's sounds over the content's sound choices. */
   readonly sounds: GameSoundPlayer;
+  /** Every trail the stage left, its label and its way back. */
+  readonly trails: {
+    readonly label: string;
+    readonly back: { readonly label: string; readonly run: () => void };
+  }[];
 }
 
 /** The Rules stage in Polish over the fixture's rules script, folder „Start” r1 to r3 and folder
@@ -154,6 +159,7 @@ export async function openRulesStage(
   const opens: string[] = [];
   const map = fakeMap();
   const sounds = testSoundPlayer(choices.sounds);
+  const trails: OpenedStage['trails'] = [];
   const stage = createRulesStage({
     words,
     model,
@@ -169,10 +175,11 @@ export async function openRulesStage(
     openText: (text) => opens.push(`text:${text}`),
     map,
     sounds,
+    trail: (label, back) => trails.push({ label, back }),
   });
   document.body.append(stage.element);
   stage.showProblems(null);
-  return { words, model, history, stage, toasts, opens, map, sounds };
+  return { words, model, history, stage, toasts, opens, map, sounds, trails };
 }
 
 export const ruleRows = () => [...document.querySelectorAll<HTMLButtonElement>('.editor-rules__row')];

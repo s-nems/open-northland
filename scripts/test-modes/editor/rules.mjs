@@ -1,7 +1,7 @@
 // The Reguły stage's part of the editor pass: the rule list, the other tabs, every add-on form, a
 // rule's mark on its place, and a rule's new name undone and redone.
 import { boxOf, frames, markPixelsNear, pointOfNode, positionAt } from './page.mjs';
-import { CHANGED_SUFFIX, holdsSoon, SETTLE_FRAMES, undoRedo } from './steps.mjs';
+import { CHANGED_SUFFIX, holdsSoon, keyboardStays, SETTLE_FRAMES, undoRedo } from './steps.mjs';
 
 const RULES_TABS = ['rules', 'places', 'groups', 'signals', 'addons'];
 /** How far from its node a mark's diamond is looked for, and the least of its pixels that counts. */
@@ -208,5 +208,28 @@ async function passRuleMarks(pass, pane) {
     if (next !== 'rules.steps.label') fail(`rules: choosing a slot's entry again made the step ${next}`);
     break;
   }
+  await passUsesTrail(pass, marked.number);
   await search.fill('');
+}
+
+/** The open rule's „Używa:” link opens what it names on its tab and leaves a trail whose way back
+ *  opens the rule again. */
+async function passUsesTrail({ page, fail, shot, renamed }, number) {
+  // The links of „Używa:” name a place or a group; those of the rules start with their number.
+  const link = page.locator('.editor-rule__links .editor-link:visible').filter({ hasNotText: /^#/ }).first();
+  if ((await link.count()) === 0) {
+    fail(`rules: rule #${number} offers no „Używa:” link`);
+    return;
+  }
+  await link.click();
+  const way = page.locator('.editor-trail__way:visible').last();
+  if (!((await way.textContent()) ?? '').includes(`#${number}`)) {
+    fail(`rules: the „Używa:” link of rule #${number} leaves no trail back to it`);
+    return;
+  }
+  await shot('rules-uses-trail');
+  await way.click();
+  if (!(await holdsSoon(page, ruleNamed, { ...renamed, want: true })))
+    fail(`rules: the trail does not lead back to rule #${number}`);
+  await keyboardStays(page, fail, 'rules: the trail led back to the rule');
 }
