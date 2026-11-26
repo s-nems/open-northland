@@ -1073,13 +1073,23 @@ the holder of the map library can tell.
 ## Fingerprints and saves
 
 - The **rules fingerprint** (`mapRulesFingerprint`, `packages/data/src/map-format/fingerprint.ts`):
-  SHA-256 (`jsonFingerprint`) of the terrain and script
-  documents of the map and of every sub-map, keyed by sub-map id, in the current version. Before
+  SHA-256 (`jsonFingerprint`) of the terrain and script documents of the main map and, when the map
+  lists sub-maps, a `subMaps` list of each sub-map's terrain and script under its id, in
+  `meta.subMaps` order, in the current version. The order is hashed because it numbers the lowered
+  sub-map starts ("World build" step 2): two copies whose sub-maps differ only in order play
+  differently. A map without sub-maps hashes its main map alone. Before
   hashing, headers are removed (a copy under a new identity matches its original), lanes are
   re-encoded at their narrowest width, an all-zero `tints` lane is removed, and so are the editor-only
   fields: every `label`, `materials` and `picks`. Strings,
   briefing, meta and assets stay out, so two players with the same rules and different translations
   play together. Assets are checked by their own hashes.
+- The **room fingerprint** (`roomRulesFingerprint`): a room plays the main map alone, since it sends
+  no sub-map document and the game starts no sub-mission in a network world. The room handshake
+  therefore hashes the main map's terrain and script as above and, when the map lists sub-maps, the
+  list of their ids in `meta.subMaps` order, read from the meta document the room sends; a sub-map's
+  documents never enter it. Two players whose sub-maps differ play the same match, but a different
+  order numbers the main script's sub-map starts differently, so a save of one would not restore on
+  the other's copy. For a map without sub-maps the two fingerprints are equal.
 - The order of a terrain dictionary and every name in it are hashed, a name no lane indexes
   included (`ground.patterns`, `transitions.records`, `objects.types`; `materials` stays out whole):
   one map written with a permuted dictionary and its lanes renumbered to match, or with one more
@@ -1089,7 +1099,10 @@ the holder of the map library can tell.
   holds records no cell draws); the editor model appends a name and its undo takes it off
   (`TerrainNames`, `packages/editor/src/model/terrain.ts`). A save without a terrain edit therefore
   keeps the fingerprint.
-- Listings, installed records, the room handshake and the catalogue use the rules fingerprint.
+- Listings, installed records and the catalogue use the rules fingerprint. The room handshake
+  (`verifyMapDocuments`), a room's catalogue announcement and the room map cache use the room
+  fingerprint. The two differ only for a map with sub-maps, so a reader that compares a listing row
+  with a room copy compares the rules fingerprint of the whole copy, never a room fingerprint.
 - A save header records `mapId`, `subMapId` (null on the main map) and `mapRulesFingerprint` beside
   today's `mapFingerprint` and program fingerprints; restore refuses a map whose rules fingerprint
   differs. That covers the heights and roughness the sim's `mapFingerprint` misses

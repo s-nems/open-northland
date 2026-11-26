@@ -85,6 +85,15 @@ describe('verified map documents and bounded transfer', () => {
     expect(readVerifiedMapDocuments(received)).toMatchObject(WORDS);
     expect(readVerifiedMapDocuments(handle())).toMatchObject({ strings: null, briefing: null, meta: null });
   });
+  it('names a map with sub-maps by their order, which numbers its sub-map starts', () => {
+    const listing = (ids: readonly ('s1' | 's2')[]) =>
+      verifyMapDocuments('island', MAP, SCRIPT, {
+        ...WORDS,
+        meta: metaDocument('island', { subMaps: ids.map((id) => ({ id, title: { pol: id } })) }),
+      }).fingerprint;
+    expect(listing(['s1', 's2'])).not.toBe(handle().fingerprint);
+    expect(listing(['s2', 's1'])).not.toBe(listing(['s1', 's2']));
+  });
   it('owns both source and returned values; forged handles cannot reach boot', () => {
     const map = structuredClone(MAP);
     const source = verifyMapDocuments('island', map, null);

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { bytesToBase64 } from '../../src/base64.js';
-import { mapRulesFingerprint } from '../../src/map-format/fingerprint.js';
+import { mapRulesFingerprint, roomRulesFingerprint } from '../../src/map-format/fingerprint.js';
 import { encodeLane } from '../../src/map-format/lanes.js';
 import { ScriptDocument } from '../../src/map-format/script.js';
 import { TerrainDocument } from '../../src/map-format/terrain.js';
@@ -13,11 +13,15 @@ const CELLS = 4;
 const U16_BYTES = 2;
 const POINT = { id: 'p1', kind: 'point', hx: 1, hy: 1 };
 
-function fingerprint(terrainFields: Fields = {}, scriptFields: Fields | null = {}): string {
-  return mapRulesFingerprint({
+function rules(terrainFields: Fields = {}, scriptFields: Fields | null = {}) {
+  return {
     terrain: decodeTerrain(TerrainDocument.parse(terrain(terrainFields))),
     script: scriptFields === null ? null : ScriptDocument.parse(script(scriptFields)),
-  });
+  };
+}
+
+function fingerprint(terrainFields: Fields = {}, scriptFields: Fields | null = {}): string {
+  return mapRulesFingerprint(rules(terrainFields, scriptFields));
 }
 
 describe('mapRulesFingerprint', () => {
@@ -48,5 +52,29 @@ describe('mapRulesFingerprint', () => {
     expect(fingerprint({ tints: encodeLane(new Uint8Array(CELLS)) })).toBe(base);
     const seats = [SEAT, { ...SEAT, seat: 1, colour: 'red' }];
     expect(fingerprint({}, { seats: [...seats].reverse() })).toBe(fingerprint({}, { seats }));
+  });
+});
+
+describe('the fingerprint of a map with sub-maps', () => {
+  const main = rules();
+  const hill = { id: 's1', ...rules({ elevation: encodeLane([0, 0, 0, 1]) }) } as const;
+  const cave = { id: 's2', ...rules({}, { places: [POINT] }) } as const;
+  const both = mapRulesFingerprint(main, [hill, cave]);
+
+  it('hashes each sub-map by its id in the listed order, which numbers the sub-map starts', () => {
+    expect(both).not.toBe(mapRulesFingerprint(main));
+    expect(mapRulesFingerprint(main, [cave, hill])).not.toBe(both);
+    expect(mapRulesFingerprint(main, [{ ...hill, id: 's3' }, cave])).not.toBe(both);
+    expect(mapRulesFingerprint(main, [hill, { ...cave, ...rules() }])).not.toBe(both);
+    const labelled = { ...cave, ...rules({}, { places: [{ ...POINT, label: 'Brama' }] }) };
+    expect(mapRulesFingerprint(main, [hill, labelled])).toBe(both);
+  });
+
+  it('hashes for a room the main map and the order of the sub-maps, which a room never plays', () => {
+    expect(roomRulesFingerprint(main, [])).toBe(mapRulesFingerprint(main));
+    const room = roomRulesFingerprint(main, ['s1', 's2']);
+    expect(room).not.toBe(roomRulesFingerprint(main, []));
+    expect(roomRulesFingerprint(main, ['s2', 's1'])).not.toBe(room);
+    expect(room).not.toBe(both);
   });
 });

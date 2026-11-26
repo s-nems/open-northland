@@ -6,9 +6,9 @@ import {
   MAP_DOCUMENTS,
   MAX_MAP_DOCUMENT_BYTES,
   type MetaDocument,
-  mapRulesFingerprint,
   placedDocument,
   placedTextDocument,
+  roomRulesFingerprint,
   ScriptDocument,
   type StringsDocument,
   TerrainDocument,
@@ -87,7 +87,7 @@ function deepFreeze<T>(value: T): T {
   return value;
 }
 
-/** Own the exact raw documents whose rules fingerprint was taken, and the map's text beside them.
+/** Own the exact raw documents whose room fingerprint was taken, and the map's text beside them.
  *  Throws on a document that is not its schema's. */
 export function verifyMapDocuments(
   mapId: string,
@@ -117,7 +117,10 @@ export function verifyMapDocuments(
   });
   const handle = Object.freeze({
     mapId,
-    fingerprint: mapRulesFingerprint({ terrain: lanes, script: parsed.script }),
+    fingerprint: roomRulesFingerprint(
+      { terrain: lanes, script: parsed.script },
+      parsed.meta?.subMaps.map((subMap) => subMap.id) ?? [],
+    ),
   });
   retained.set(handle, { raw, parsed });
   return handle;

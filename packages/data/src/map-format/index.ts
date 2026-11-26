@@ -36,7 +36,7 @@ export * from './content-names.js';
 export * from './conversion-view.js';
 export * from './derive/index.js';
 export * from './files.js';
-export { mapRulesFingerprint } from './fingerprint.js';
+export { mapRulesFingerprint, roomRulesFingerprint } from './fingerprint.js';
 export {
   type DocumentPlace,
   Header,

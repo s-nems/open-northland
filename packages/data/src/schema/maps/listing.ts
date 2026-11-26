@@ -35,7 +35,7 @@ export const MapSeatRelation = z.strictObject({
 export type MapSeatRelation = z.infer<typeof MapSeatRelation>;
 export type MapSeatStance = MapSeatRelation['stance'] | 'neutral';
 
-/** A hex SHA-256, the `mapRulesFingerprint` of a map's terrain and script documents. */
+/** A hex SHA-256: a map's `mapRulesFingerprint`, or the `roomRulesFingerprint` a room names it by. */
 export const MAP_FINGERPRINT = /^[a-f0-9]{64}$/;
 
 /** One `maps-index.json` entry: a decoded map's id joined with its menu sidecars. */
