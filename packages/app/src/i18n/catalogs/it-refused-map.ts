@@ -1,0 +1,72 @@
+export const itRefusedMap = {
+  draftTag: 'bozza',
+  newerTag: 'da una versione più recente del gioco',
+  draftLine: 'Il gioco non la caricherà: {reason}',
+  title: 'Il gioco non caricherà questa mappa.',
+  newerTitle: 'Su questa mappa non si può ancora giocare.',
+  draftNote: 'È una bozza dell’editor di mappe: correggila lì e tornerà nell’elenco come una mappa normale.',
+  openInEditor: 'Apri nell’editor',
+  cannotPlay: 'Il gioco non caricherà questa mappa',
+  reasons: {
+    assetTooLarge: 'Una delle immagini o registrazioni della mappa è troppo grande.',
+    tooLarge: 'La mappa è troppo grande perché il gioco la carichi.',
+    missingFiles: 'Manca una parte dei file della mappa.',
+    damaged: 'I file della mappa sono danneggiati.',
+    tooManySubMaps: 'La mappa ha più mappe secondarie di quante il gioco ne carichi ({max}).',
+    newer: 'Creata con la versione {release}. Aggiorna il gioco per giocarci.',
+    newerUnnamed: 'Creata con una versione più recente del gioco. Aggiorna il gioco per giocarci.',
+    emptyField: 'Nelle regole della mappa è rimasto un campo da compilare.',
+    dangling: 'La mappa rimanda a qualcosa che non contiene più.',
+    subMapStartsItself: 'Una mappa secondaria avvia se stessa.',
+    subMapCycle: 'Le mappe secondarie si avviano a vicenda senza fine.',
+    missingNames: {
+      tribe: {
+        one: 'La mappa usa una tribù che questa versione del gioco non ha: {names}.',
+        many: 'La mappa usa tribù che questa versione del gioco non ha: {names}.',
+      },
+      species: {
+        one: 'La mappa usa un animale che questa versione del gioco non ha: {names}.',
+        many: 'La mappa usa animali che questa versione del gioco non ha: {names}.',
+      },
+      job: {
+        one: 'La mappa usa un mestiere che questa versione del gioco non ha: {names}.',
+        many: 'La mappa usa mestieri che questa versione del gioco non ha: {names}.',
+      },
+      good: {
+        one: 'La mappa usa una merce che questa versione del gioco non ha: {names}.',
+        many: 'La mappa usa merci che questa versione del gioco non ha: {names}.',
+      },
+      vehicle: {
+        one: 'La mappa usa un veicolo che questa versione del gioco non ha: {names}.',
+        many: 'La mappa usa veicoli che questa versione del gioco non ha: {names}.',
+      },
+      building: {
+        one: 'La mappa usa un edificio che questa versione del gioco non ha: {names}.',
+        many: 'La mappa usa edifici che questa versione del gioco non ha: {names}.',
+      },
+      landscape: {
+        one: 'La mappa usa un oggetto del paesaggio che questa versione del gioco non ha: {names}.',
+        many: 'La mappa usa oggetti del paesaggio che questa versione del gioco non ha: {names}.',
+      },
+      experienceTrack: {
+        one: 'La mappa usa un tipo di esperienza che questa versione del gioco non ha: {names}.',
+        many: 'La mappa usa tipi di esperienza che questa versione del gioco non ha: {names}.',
+      },
+      palette: {
+        one: 'La mappa usa un aspetto dei coloni che questa versione del gioco non ha: {names}.',
+        many: 'La mappa usa aspetti dei coloni che questa versione del gioco non ha: {names}.',
+      },
+    },
+    name: '«{name}»',
+    moreNames: '{names} e altri {count}',
+    missingHouseLevel:
+      'La mappa usa l’edificio «{name}» al livello {level}, che questa versione del gioco non ha.',
+    offMap: 'Qualcosa sulla mappa si trova oltre il suo bordo.',
+    unlistedModuleSeat: 'Un’aggiunta della mappa indica il giocatore {seat}, che sulla mappa non c’è.',
+    pageTextTooLong: 'Il testo di una pagina del briefing è troppo lungo.',
+    assets: 'Un’immagine o una registrazione della mappa manca o è danneggiata.',
+    noPersonSeat: 'La mappa non ha un giocatore che una persona possa usare.',
+    seatWithoutUnit: 'Il giocatore {seat} ({name}) non ha nessuna unità.',
+    unnamedSeatWithoutUnit: 'Il giocatore {seat} non ha nessuna unità.',
+  },
+} as const;

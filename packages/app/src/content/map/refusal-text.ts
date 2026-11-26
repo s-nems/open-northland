@@ -1,0 +1,190 @@
+import type { MapsIndexPlayerSlot } from '@open-northland/data';
+import {
+  CONTENT_NAME_KINDS,
+  type ContentNameKind,
+  type RefusalReason,
+} from '@open-northland/data/map-format';
+import { localizedMapText } from '../../game/map/strings.js';
+import { bcp47Tag, currentLocale, formatMessage, type Messages, messages } from '../../i18n/index.js';
+
+/** A refusal as the game tells it: its reason and parameters, from a validation or read back from
+ *  where a list keeps it, so a parameter is checked before it is read. */
+export interface ShownRefusal {
+  readonly reason: RefusalReason;
+  readonly params: Readonly<Record<string, string | number>>;
+}
+
+/** The first stage that refuses a map: its first reasons, and how many more it has. */
+export interface ShownStage {
+  readonly refusals: readonly ShownRefusal[];
+  readonly omitted: number;
+}
+
+/** The most refusals of a stage a reason reads, the content names it lists among them: an interface
+ *  design value. */
+export const SHOWN_REFUSALS = 3;
+
+type Reasons = Messages['refusedMap']['reasons'];
+type NameKind = keyof Reasons['missingNames'];
+
+/** A house type and a house's graphics chain are both a building to a player. */
+const NAME_KINDS: Readonly<Record<ContentNameKind, NameKind>> = {
+  tribe: 'tribe',
+  species: 'species',
+  job: 'job',
+  good: 'good',
+  vehicle: 'vehicle',
+  houseType: 'building',
+  house: 'building',
+  landscape: 'landscape',
+  experienceTrack: 'experienceTrack',
+  palette: 'palette',
+};
+
+/**
+ * Why the game does not play a map, in one plain sentence of the reader's language: the first reason
+ * of the first stage that refuses it. Content the pack lacks is named, a few of the first kind and
+ * the count of the rest. A player is named from `players`, the map's listed roster. A parameter of
+ * the wrong type gives the reason's sentence without it.
+ */
+export function refusalText(stage: ShownStage, players: readonly MapsIndexPlayerSlot[] = []): string {
+  const reasons = messages().refusedMap.reasons;
+  const [first] = stage.refusals;
+  if (first === undefined) return reasons.damaged;
+  const { params } = first;
+  switch (first.reason) {
+    case 'size.assetTooLarge':
+      return reasons.assetTooLarge;
+    case 'size.documentsTooLarge':
+      return reasons.tooLarge;
+    case 'parse.missingDocument':
+      return reasons.missingFiles;
+    case 'parse.invalidJson':
+    case 'parse.unreadableHeader':
+    case 'parse.wrongDocument':
+    case 'parse.wrongMap':
+    case 'parse.wrongSubMap':
+    case 'parse.unlistedSubMap':
+    case 'shape.invalid':
+    case 'shape.lane':
+    case 'shape.listTooLong':
+    case 'shape.uncheckedRest':
+    case 'identity.repeatedId':
+    case 'identity.repeatedSeat':
+    case 'identity.repeatedValue':
+    case 'identity.repeatedSlot':
+    case 'identity.repeatedGroupNumber':
+    case 'identity.repeatedRelation':
+    case 'identity.repeatedLock':
+    case 'identity.repeatedPageLabel':
+    case 'identity.repeatedAsset':
+    case 'identity.repeatedGood':
+      return reasons.damaged;
+    case 'parse.tooManySubMaps':
+      return withNumbers(reasons.tooManySubMaps, params, ['max']) ?? reasons.damaged;
+    case 'version.newer': {
+      const release = stringParam(params, 'release');
+      return release === undefined || release === ''
+        ? reasons.newerUnnamed
+        : formatMessage(reasons.newer, { release });
+    }
+    case 'references.emptyField':
+      return reasons.emptyField;
+    case 'references.dangling':
+    case 'references.wrongKind':
+      return reasons.dangling;
+    case 'references.subMapStartsItself':
+      return reasons.subMapStartsItself;
+    case 'references.subMapCycle':
+      return reasons.subMapCycle;
+    case 'contentNames.missing':
+      return missingNamesText(stage, reasons);
+    case 'contentNames.missingHouseLevel': {
+      const name = stringParam(params, 'name');
+      const level = numberParam(params, 'level');
+      return name === undefined || level === undefined
+        ? reasons.damaged
+        : formatMessage(reasons.missingHouseLevel, { name, level });
+    }
+    case 'fit.offMap':
+      return reasons.offMap;
+    case 'fit.unlistedModuleSeat':
+      return withNumbers(reasons.unlistedModuleSeat, params, ['seat']) ?? reasons.damaged;
+    case 'fit.pageTextTooLong':
+      return reasons.pageTextTooLong;
+    case 'assets.missing':
+    case 'assets.wrongLength':
+    case 'assets.wrongHash':
+    case 'assets.wrongType':
+      return reasons.assets;
+    case 'playable.noPersonSeat':
+      return reasons.noPersonSeat;
+    case 'playable.personSeatWithoutUnit':
+      return seatWithoutUnitText(params, players, reasons);
+  }
+}
+
+/** The names the pack lacks among the first refusals, of the first one's kind, and the rest counted. */
+function missingNamesText(stage: ShownStage, reasons: Reasons): string {
+  const shown = stage.refusals.slice(0, SHOWN_REFUSALS);
+  const kind = contentKind(shown[0]?.params);
+  if (kind === undefined) return reasons.damaged;
+  const names = shown.flatMap((refusal) => {
+    const name = refusal.reason === 'contentNames.missing' ? stringParam(refusal.params, 'name') : undefined;
+    return name !== undefined && contentKind(refusal.params) === kind ? [name] : [];
+  });
+  const more = stage.refusals.length + stage.omitted - names.length;
+  const listed = names.map((name) => formatMessage(reasons.name, { name })).join(', ');
+  const forms = reasons.missingNames[NAME_KINDS[kind]];
+  return formatMessage(names.length === 1 && more === 0 ? forms.one : forms.many, {
+    names: more > 0 ? formatMessage(reasons.moreNames, { names: listed, count: more }) : listed,
+  });
+}
+
+function seatWithoutUnitText(
+  params: ShownRefusal['params'],
+  players: readonly MapsIndexPlayerSlot[],
+  reasons: Reasons,
+): string {
+  const seat = numberParam(params, 'seat');
+  if (seat === undefined) return reasons.damaged;
+  const slot = players.find((player) => player.player === seat);
+  const name =
+    slot === undefined
+      ? undefined
+      : (localizedMapText(slot.name, currentLocale()) ??
+        messages().animation.playerColors[slot.colorId]?.toLocaleLowerCase(bcp47Tag()));
+  return name === undefined
+    ? formatMessage(reasons.unnamedSeatWithoutUnit, { seat })
+    : formatMessage(reasons.seatWithoutUnit, { seat, name });
+}
+
+function contentKind(params: ShownRefusal['params'] | undefined): ContentNameKind | undefined {
+  const kind = params === undefined ? undefined : stringParam(params, 'kind');
+  return CONTENT_NAME_KINDS.find((candidate) => candidate === kind);
+}
+
+/** `template` with the named number parameters, or undefined when one is not a number. */
+function withNumbers(
+  template: string,
+  params: ShownRefusal['params'],
+  names: readonly string[],
+): string | undefined {
+  const values: Record<string, number> = {};
+  for (const name of names) {
+    const value = numberParam(params, name);
+    if (value === undefined) return undefined;
+    values[name] = value;
+  }
+  return formatMessage(template, values);
+}
+
+function stringParam(params: ShownRefusal['params'], name: string): string | undefined {
+  const value = params[name];
+  return typeof value === 'string' ? value : undefined;
+}
+
+function numberParam(params: ShownRefusal['params'], name: string): number | undefined {
+  const value = params[name];
+  return typeof value === 'number' && Number.isSafeInteger(value) ? value : undefined;
+}

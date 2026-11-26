@@ -1,0 +1,73 @@
+export const deRefusedMap = {
+  draftTag: 'Entwurf',
+  newerTag: 'aus einer neueren Spielversion',
+  draftLine: 'Das Spiel lädt sie nicht: {reason}',
+  title: 'Das Spiel lädt diese Karte nicht.',
+  newerTitle: 'Diese Karte lässt sich noch nicht spielen.',
+  draftNote:
+    'Es ist ein Entwurf aus dem Karteneditor: Korrigiere ihn dort, dann steht er wieder als normale Karte in der Liste.',
+  openInEditor: 'Im Editor öffnen',
+  cannotPlay: 'Das Spiel lädt diese Karte nicht',
+  reasons: {
+    assetTooLarge: 'Eines der Bilder oder Tonaufnahmen der Karte ist zu groß.',
+    tooLarge: 'Die Karte ist zu groß, als dass das Spiel sie laden könnte.',
+    missingFiles: 'Ein Teil der Kartendateien fehlt.',
+    damaged: 'Die Kartendateien sind beschädigt.',
+    tooManySubMaps: 'Die Karte hat mehr Unterkarten, als das Spiel lädt ({max}).',
+    newer: 'Erstellt mit Version {release}. Aktualisiere das Spiel, um sie zu spielen.',
+    newerUnnamed: 'Erstellt mit einer neueren Spielversion. Aktualisiere das Spiel, um sie zu spielen.',
+    emptyField: 'In den Regeln der Karte ist ein Feld nicht ausgefüllt.',
+    dangling: 'Die Karte verweist auf etwas, das es in ihr nicht mehr gibt.',
+    subMapStartsItself: 'Eine Unterkarte startet sich selbst.',
+    subMapCycle: 'Die Unterkarten starten sich gegenseitig ohne Ende.',
+    missingNames: {
+      tribe: {
+        one: 'Die Karte verwendet einen Stamm, den diese Spielversion nicht hat: {names}.',
+        many: 'Die Karte verwendet Stämme, die diese Spielversion nicht hat: {names}.',
+      },
+      species: {
+        one: 'Die Karte verwendet ein Tier, das diese Spielversion nicht hat: {names}.',
+        many: 'Die Karte verwendet Tiere, die diese Spielversion nicht hat: {names}.',
+      },
+      job: {
+        one: 'Die Karte verwendet einen Beruf, den diese Spielversion nicht hat: {names}.',
+        many: 'Die Karte verwendet Berufe, die diese Spielversion nicht hat: {names}.',
+      },
+      good: {
+        one: 'Die Karte verwendet eine Ware, die diese Spielversion nicht hat: {names}.',
+        many: 'Die Karte verwendet Waren, die diese Spielversion nicht hat: {names}.',
+      },
+      vehicle: {
+        one: 'Die Karte verwendet ein Fahrzeug, das diese Spielversion nicht hat: {names}.',
+        many: 'Die Karte verwendet Fahrzeuge, die diese Spielversion nicht hat: {names}.',
+      },
+      building: {
+        one: 'Die Karte verwendet ein Gebäude, das diese Spielversion nicht hat: {names}.',
+        many: 'Die Karte verwendet Gebäude, die diese Spielversion nicht hat: {names}.',
+      },
+      landscape: {
+        one: 'Die Karte verwendet ein Landschaftsobjekt, das diese Spielversion nicht hat: {names}.',
+        many: 'Die Karte verwendet Landschaftsobjekte, die diese Spielversion nicht hat: {names}.',
+      },
+      experienceTrack: {
+        one: 'Die Karte verwendet eine Erfahrungsart, die diese Spielversion nicht hat: {names}.',
+        many: 'Die Karte verwendet Erfahrungsarten, die diese Spielversion nicht hat: {names}.',
+      },
+      palette: {
+        one: 'Die Karte verwendet ein Siedleraussehen, das diese Spielversion nicht hat: {names}.',
+        many: 'Die Karte verwendet Siedleraussehen, die diese Spielversion nicht hat: {names}.',
+      },
+    },
+    name: '„{name}“',
+    moreNames: '{names} und {count} weitere',
+    missingHouseLevel:
+      'Die Karte verwendet das Gebäude „{name}“ auf Stufe {level}, die diese Spielversion nicht hat.',
+    offMap: 'Etwas auf der Karte steht außerhalb ihres Randes.',
+    unlistedModuleSeat: 'Ein Zusatz der Karte nennt Spieler {seat}, den es auf der Karte nicht gibt.',
+    pageTextTooLong: 'Der Text einer Briefing-Seite ist zu lang.',
+    assets: 'Ein Bild oder eine Tonaufnahme der Karte fehlt oder ist beschädigt.',
+    noPersonSeat: 'Die Karte hat keinen Spieler, den ein Mensch spielen kann.',
+    seatWithoutUnit: 'Spieler {seat} ({name}) hat keine einzige Einheit.',
+    unnamedSeatWithoutUnit: 'Spieler {seat} hat keine einzige Einheit.',
+  },
+} as const;

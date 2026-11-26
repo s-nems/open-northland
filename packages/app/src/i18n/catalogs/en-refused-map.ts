@@ -1,0 +1,76 @@
+/** Why the game does not play a map, in the lists that show it and when a start refuses it. */
+export const enRefusedMap = {
+  /** The tags after a refused map's name, beside „From editor”. */
+  draftTag: 'draft',
+  newerTag: 'from a newer version of the game',
+  /** A draft's third line in the list. */
+  draftLine: 'The game will not load it: {reason}',
+  title: 'The game will not load this map.',
+  newerTitle: 'This map cannot be played yet.',
+  draftNote: 'It is a draft from the map editor: fix it there and it returns to the list as a normal map.',
+  openInEditor: 'Open in editor',
+  /** The play button's hint on a refused map, and the title of a start the game refused. */
+  cannotPlay: 'The game will not load this map',
+  reasons: {
+    assetTooLarge: 'One of the map’s pictures or recordings is too large.',
+    tooLarge: 'The map is too large for the game to load.',
+    missingFiles: 'Some of the map’s files are missing.',
+    damaged: 'The map’s files are damaged.',
+    tooManySubMaps: 'The map has more sub-maps than the game loads ({max}).',
+    newer: 'Made with version {release}. Update the game to play it.',
+    newerUnnamed: 'Made with a newer version of the game. Update the game to play it.',
+    emptyField: 'A rule of the map has a field left to fill in.',
+    dangling: 'The map points to something it no longer holds.',
+    subMapStartsItself: 'A sub-map of the map starts itself.',
+    subMapCycle: 'The map’s sub-maps start one another without end.',
+    missingNames: {
+      tribe: {
+        one: 'The map uses a tribe this version of the game does not have: {names}.',
+        many: 'The map uses tribes this version of the game does not have: {names}.',
+      },
+      species: {
+        one: 'The map uses an animal this version of the game does not have: {names}.',
+        many: 'The map uses animals this version of the game does not have: {names}.',
+      },
+      job: {
+        one: 'The map uses a trade this version of the game does not have: {names}.',
+        many: 'The map uses trades this version of the game does not have: {names}.',
+      },
+      good: {
+        one: 'The map uses a good this version of the game does not have: {names}.',
+        many: 'The map uses goods this version of the game does not have: {names}.',
+      },
+      vehicle: {
+        one: 'The map uses a vehicle this version of the game does not have: {names}.',
+        many: 'The map uses vehicles this version of the game does not have: {names}.',
+      },
+      building: {
+        one: 'The map uses a building this version of the game does not have: {names}.',
+        many: 'The map uses buildings this version of the game does not have: {names}.',
+      },
+      landscape: {
+        one: 'The map uses a landscape object this version of the game does not have: {names}.',
+        many: 'The map uses landscape objects this version of the game does not have: {names}.',
+      },
+      experienceTrack: {
+        one: 'The map uses a kind of experience this version of the game does not have: {names}.',
+        many: 'The map uses kinds of experience this version of the game does not have: {names}.',
+      },
+      palette: {
+        one: 'The map uses a settler look this version of the game does not have: {names}.',
+        many: 'The map uses settler looks this version of the game does not have: {names}.',
+      },
+    },
+    name: '“{name}”',
+    moreNames: '{names} and {count} more',
+    missingHouseLevel:
+      'The map uses the building “{name}” at level {level}, which this version of the game does not have.',
+    offMap: 'Something on the map stands outside its edges.',
+    unlistedModuleSeat: 'An add-on of the map names player {seat}, whom the map does not have.',
+    pageTextTooLong: 'A briefing page’s text is too long.',
+    assets: 'A picture or recording of the map is missing or damaged.',
+    noPersonSeat: 'The map has no player a person can play.',
+    seatWithoutUnit: 'Player {seat} ({name}) has no unit.',
+    unnamedSeatWithoutUnit: 'Player {seat} has no unit.',
+  },
+} as const;

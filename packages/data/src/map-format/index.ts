@@ -124,15 +124,17 @@ export {
   type TextDocuments,
 } from './text-documents.js';
 export { assetRefusals } from './validate/assets.js';
-export type {
-  FindingPath,
-  MapRefusal,
-  MapWarning,
-  RefusalParams,
-  RefusalReason,
-  ValidationStage,
-  WarningId,
-  WarningParams,
+export {
+  CONTENT_NAME_KINDS,
+  type ContentNameKind,
+  type FindingPath,
+  type MapRefusal,
+  type MapWarning,
+  type RefusalParams,
+  type RefusalReason,
+  type ValidationStage,
+  type WarningId,
+  type WarningParams,
 } from './validate/findings.js';
 export { sizeRefusals } from './validate/read.js';
 export { assetReferences } from './validate/references.js';

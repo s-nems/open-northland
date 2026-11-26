@@ -7,6 +7,7 @@ import { chsMapCatalogue } from './catalogs/chs-map-catalogue.js';
 import { chsNetwork } from './catalogs/chs-network.js';
 import { chsNetworkRelay } from './catalogs/chs-network-relay.js';
 import { chsNetworkRoom } from './catalogs/chs-network-room.js';
+import { chsRefusedMap } from './catalogs/chs-refused-map.js';
 import { chsSurfaces } from './catalogs/chs-surfaces.js';
 import type { Messages } from './en.js';
 
@@ -16,6 +17,7 @@ export const chs = {
   knowledge: chsKnowledge,
   network: chsNetwork,
   mapCatalogue: chsMapCatalogue,
+  refusedMap: chsRefusedMap,
   networkRoom: chsNetworkRoom,
   networkRelay: chsNetworkRelay,
   ...chsContent,

@@ -1,0 +1,97 @@
+import type { MapsIndexPlayerSlot } from '@open-northland/data';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { refusalText, type ShownRefusal } from '../../../src/content/map/refusal-text.js';
+import { setActiveLocale } from '../../../src/i18n/index.js';
+
+const missing = (kind: string, name: string): ShownRefusal => ({
+  reason: 'contentNames.missing',
+  params: { kind, name },
+});
+
+const seat = (player: number, colorId: number, name?: string): MapsIndexPlayerSlot => ({
+  player,
+  type: 'human',
+  tribeId: 1,
+  colorId,
+  ...(name === undefined ? {} : { name: { pol: name } }),
+  claimable: true,
+  hidden: false,
+  aiAllowed: true,
+  noneAllowed: false,
+  hasComputerControl: false,
+});
+
+beforeEach(() => setActiveLocale('pol'));
+
+describe('refusalText', () => {
+  it('names the one building the pack lacks', () => {
+    expect(refusalText({ refusals: [missing('houseType', 'kuznia')], omitted: 0 })).toBe(
+      'Mapa używa budynku, którego nie ma w tej wersji gry: „kuznia”.',
+    );
+  });
+
+  it('names a few of the first kind and counts the rest of every kind', () => {
+    const refusals = [missing('good', 'miod'), missing('job', 'pszczelarz'), missing('good', 'wosk')];
+    expect(refusalText({ refusals: [...refusals, missing('good', 'piwo')], omitted: 6 })).toBe(
+      'Mapa używa towarów, których nie ma w tej wersji gry: „miod”, „wosk” i jeszcze 8.',
+    );
+  });
+
+  it('says which release made a map of a newer format, or only that it is newer', () => {
+    expect(
+      refusalText({
+        refusals: [{ reason: 'version.newer', params: { format: 2, release: '0.9.0' } }],
+        omitted: 0,
+      }),
+    ).toBe('Zrobiona w wersji 0.9.0. Zaktualizuj grę, żeby na niej zagrać.');
+    expect(
+      refusalText({
+        refusals: [{ reason: 'version.newer', params: { format: 2, release: '' } }],
+        omitted: 0,
+      }),
+    ).toBe('Zrobiona w nowszej wersji gry. Zaktualizuj grę, żeby na niej zagrać.');
+  });
+
+  it('names a player without a unit by its name, else its colour, else its number alone', () => {
+    const refusal = (number: number): ShownRefusal => ({
+      reason: 'playable.personSeatWithoutUnit',
+      params: { seat: number },
+    });
+    const players = [seat(3, 0, 'Kupcy z południa'), seat(4, 1)];
+    expect(refusalText({ refusals: [refusal(3)], omitted: 0 }, players)).toBe(
+      'Gracz 3 (Kupcy z południa) nie ma żadnej jednostki.',
+    );
+    expect(refusalText({ refusals: [refusal(4)], omitted: 0 }, players)).toMatch(
+      /^Gracz 4 \(\p{Ll}+\) nie ma/u,
+    );
+    expect(refusalText({ refusals: [refusal(5)], omitted: 0 }, players)).toBe(
+      'Gracz 5 nie ma żadnej jednostki.',
+    );
+  });
+
+  it('tells damaged files in one plain sentence whatever the stage found', () => {
+    for (const reason of ['parse.invalidJson', 'shape.lane', 'identity.repeatedId'] as const)
+      expect(
+        refusalText({ refusals: [{ reason, params: { detail: 'Unexpected token' } }], omitted: 0 }),
+      ).toBe('Pliki mapy są uszkodzone.');
+  });
+
+  it('gives a sentence without a parameter of the wrong type', () => {
+    expect(refusalText({ refusals: [missing('nonsense', 'x')], omitted: 0 })).toBe(
+      'Pliki mapy są uszkodzone.',
+    );
+    expect(
+      refusalText({
+        refusals: [{ reason: 'playable.personSeatWithoutUnit', params: { seat: 'three' } }],
+        omitted: 0,
+      }),
+    ).toBe('Pliki mapy są uszkodzone.');
+    expect(refusalText({ refusals: [], omitted: 0 })).toBe('Pliki mapy są uszkodzone.');
+  });
+
+  it('reads the same reason in the reader language only', () => {
+    const stage = { refusals: [missing('tribe', 'troll')], omitted: 0 };
+    setActiveLocale('eng');
+    expect(refusalText(stage)).toBe('The map uses a tribe this version of the game does not have: “troll”.');
+  });
+});

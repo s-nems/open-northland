@@ -13,18 +13,20 @@ export type ValidationStage =
   | 'assets'
   | 'playable';
 
-/** A kind of content a map names. */
-export type ContentNameKind =
-  | 'tribe'
-  | 'species'
-  | 'job'
-  | 'good'
-  | 'vehicle'
-  | 'houseType'
-  | 'house'
-  | 'landscape'
-  | 'experienceTrack'
-  | 'palette';
+/** The kinds of content a map names. */
+export const CONTENT_NAME_KINDS = [
+  'tribe',
+  'species',
+  'job',
+  'good',
+  'vehicle',
+  'houseType',
+  'house',
+  'landscape',
+  'experienceTrack',
+  'palette',
+] as const;
+export type ContentNameKind = (typeof CONTENT_NAME_KINDS)[number];
 
 type None = Record<string, never>;
 type OfAsset = {

@@ -7,6 +7,7 @@ import { deMapCatalogue } from './catalogs/de-map-catalogue.js';
 import { deNetwork } from './catalogs/de-network.js';
 import { deNetworkRelay } from './catalogs/de-network-relay.js';
 import { deNetworkRoom } from './catalogs/de-network-room.js';
+import { deRefusedMap } from './catalogs/de-refused-map.js';
 import { deSurfaces } from './catalogs/de-surfaces.js';
 import type { Messages } from './en.js';
 
@@ -16,6 +17,7 @@ export const de = {
   knowledge: deKnowledge,
   network: deNetwork,
   mapCatalogue: deMapCatalogue,
+  refusedMap: deRefusedMap,
   networkRoom: deNetworkRoom,
   networkRelay: deNetworkRelay,
   ...deContent,

@@ -1,0 +1,71 @@
+export const chtRefusedMap = {
+  draftTag: '草稿',
+  newerTag: '來自較新版本的遊戲',
+  draftLine: '遊戲不會載入它：{reason}',
+  title: '遊戲不會載入這張地圖。',
+  newerTitle: '暫時無法在這張地圖上遊戲。',
+  draftNote: '這是地圖編輯器中的草稿：在編輯器裡修好它，它就會作為普通地圖回到列表中。',
+  openInEditor: '在編輯器中開啟',
+  cannotPlay: '遊戲不會載入這張地圖',
+  reasons: {
+    assetTooLarge: '地圖中的某張圖片或某段錄音太大。',
+    tooLarge: '地圖太大，遊戲無法載入。',
+    missingFiles: '地圖缺少部分檔案。',
+    damaged: '地圖檔案已損壞。',
+    tooManySubMaps: '地圖的子地圖多於遊戲能載入的數量（{max}）。',
+    newer: '用 {release} 版本製作。請更新遊戲後再玩。',
+    newerUnnamed: '用較新版本的遊戲製作。請更新遊戲後再玩。',
+    emptyField: '地圖規則中還有未填寫的欄位。',
+    dangling: '地圖指向了其中已不存在的內容。',
+    subMapStartsItself: '某張子地圖會啟動它自己。',
+    subMapCycle: '子地圖相互啟動，永無止境。',
+    missingNames: {
+      tribe: {
+        one: '地圖使用了此版本遊戲中沒有的部族：{names}。',
+        many: '地圖使用了此版本遊戲中沒有的部族：{names}。',
+      },
+      species: {
+        one: '地圖使用了此版本遊戲中沒有的動物：{names}。',
+        many: '地圖使用了此版本遊戲中沒有的動物：{names}。',
+      },
+      job: {
+        one: '地圖使用了此版本遊戲中沒有的職業：{names}。',
+        many: '地圖使用了此版本遊戲中沒有的職業：{names}。',
+      },
+      good: {
+        one: '地圖使用了此版本遊戲中沒有的貨物：{names}。',
+        many: '地圖使用了此版本遊戲中沒有的貨物：{names}。',
+      },
+      vehicle: {
+        one: '地圖使用了此版本遊戲中沒有的載具：{names}。',
+        many: '地圖使用了此版本遊戲中沒有的載具：{names}。',
+      },
+      building: {
+        one: '地圖使用了此版本遊戲中沒有的建築：{names}。',
+        many: '地圖使用了此版本遊戲中沒有的建築：{names}。',
+      },
+      landscape: {
+        one: '地圖使用了此版本遊戲中沒有的地形物體：{names}。',
+        many: '地圖使用了此版本遊戲中沒有的地形物體：{names}。',
+      },
+      experienceTrack: {
+        one: '地圖使用了此版本遊戲中沒有的經驗類型：{names}。',
+        many: '地圖使用了此版本遊戲中沒有的經驗類型：{names}。',
+      },
+      palette: {
+        one: '地圖使用了此版本遊戲中沒有的居民外觀：{names}。',
+        many: '地圖使用了此版本遊戲中沒有的居民外觀：{names}。',
+      },
+    },
+    name: '「{name}」',
+    moreNames: '{names}，另外還有 {count} 項',
+    missingHouseLevel: '地圖使用了 {level} 級的建築「{name}」，而此版本遊戲中沒有該等級。',
+    offMap: '地圖上有東西位於地圖邊界之外。',
+    unlistedModuleSeat: '地圖的附加內容指向了地圖上不存在的玩家 {seat}。',
+    pageTextTooLong: '某個簡報頁面的文字太長。',
+    assets: '地圖的某張圖片或某段錄音缺失或已損壞。',
+    noPersonSeat: '地圖上沒有可由真人操控的玩家。',
+    seatWithoutUnit: '玩家 {seat}（{name}）沒有任何單位。',
+    unnamedSeatWithoutUnit: '玩家 {seat} 沒有任何單位。',
+  },
+} as const;
