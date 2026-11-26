@@ -186,6 +186,7 @@ export const texts = {
     before: '轉換前 {size}',
     scaledFrom: '由 {width} × {height} 畫素縮小',
     noBytes: '編輯器中沒有這個檔案，因此無法預覽或播放。',
+    missing: '檔案沒有從地圖載入：請替換或移除它。',
     converting: '正在轉換錄音…',
     convertingCount: counted('正在轉換 {count} 個檔案…'),
     unused: '未使用',

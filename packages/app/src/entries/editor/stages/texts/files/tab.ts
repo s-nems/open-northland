@@ -264,13 +264,13 @@ export function createFilesTab(context: () => FileWordsContext, events: FilesTab
       remove.dataset.action = 'remove';
       actions.append(look, replace, remove);
     }
-    tr.append(
-      nameCell(recording ? SHELL_GLYPH.sound : SHELL_GLYPH.picture, row.name),
-      cell(recording ? words.kinds.recording : words.kinds.picture),
-      size,
-      uses,
-      actions,
-    );
+    const name = nameCell(recording ? SHELL_GLYPH.sound : SHELL_GLYPH.picture, row.name);
+    if (!row.held) {
+      const missing = element('small', 'editor-files__missing');
+      write(missing, words.missing);
+      name.append(missing);
+    }
+    tr.append(name, cell(recording ? words.kinds.recording : words.kinds.picture), size, uses, actions);
     if (row.refusal === null) return [tr];
     const note = element('tr', 'editor-files__rowrefusal');
     const td = element('td', '');

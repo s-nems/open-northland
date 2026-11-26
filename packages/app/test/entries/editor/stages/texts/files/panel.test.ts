@@ -231,12 +231,15 @@ describe('the „Pliki” tab', () => {
     expect(toasts.at(-1)).toBe('Usunięto 1 nieużywany plik.');
   });
 
-  it('offers no preview or playing of a file whose bytes the session lacks, and says why', async () => {
+  it('says in the row that a file whose bytes the session lacks is missing, and offers no preview of it', async () => {
     await open();
     click(tabNamed('Pliki'));
     const look = rowButton('obraz 01234567', 'Podgląd');
     expect(look.getAttribute('aria-disabled')).toBe('true');
     expect(look.dataset.tip).toBe('Tego pliku nie ma w edytorze, więc nie da się go obejrzeć ani odsłuchać.');
+    expect(row('obraz 01234567')?.querySelector('.editor-files__missing')?.textContent).toBe(
+      'Plik nie wczytał się z mapy: zastąp go albo usuń.',
+    );
   });
 });
 

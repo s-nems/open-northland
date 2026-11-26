@@ -211,6 +211,7 @@ export const texts = {
     before: 'before conversion {size}',
     scaledFrom: 'scaled down from {width} × {height} px',
     noBytes: 'The editor does not hold this file, so it cannot be previewed or played.',
+    missing: 'The file did not load from the map: replace it or remove it.',
     converting: 'Converting the recording…',
     convertingCount: counted('Converting {count} file…', 'Converting {count} files…'),
     unused: 'unused',

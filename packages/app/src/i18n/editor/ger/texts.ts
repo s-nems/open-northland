@@ -203,6 +203,7 @@ export const texts = {
     before: 'vor der Umwandlung {size}',
     scaledFrom: 'verkleinert von {width} × {height} px',
     noBytes: 'Der Editor hat diese Datei nicht, darum lässt sie sich weder ansehen noch abspielen.',
+    missing: 'Die Datei wurde nicht aus der Karte geladen: Ersetze oder entferne sie.',
     converting: 'Wandle die Aufnahme um…',
     convertingCount: counted('Wandle {count} Datei um…', 'Wandle {count} Dateien um…'),
     unused: 'ungenutzt',

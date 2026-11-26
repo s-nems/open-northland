@@ -186,6 +186,7 @@ export const texts = {
     before: '转换前 {size}',
     scaledFrom: '由 {width} × {height} 像素缩小',
     noBytes: '编辑器中没有这个文件，因此无法预览或播放。',
+    missing: '文件没有从地图载入：请替换或移除它。',
     converting: '正在转换录音…',
     convertingCount: counted('正在转换 {count} 个文件…'),
     unused: '未使用',

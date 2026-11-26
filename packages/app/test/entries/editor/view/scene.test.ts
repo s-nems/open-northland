@@ -7,13 +7,15 @@ import {
   storedFiles,
   WIDTH,
 } from '../../../../../editor/test/fixtures/map.js';
+import { diag } from '../../../../src/diag/index.js';
 import { loadMapModel } from '../../../../src/entries/editor/view/scene.js';
 
 /** The text each document of the served map answers with, and the bytes of each served file after the
- *  map id; an absent one is a 404. */
+ *  map id; an absent one is a 404, and a `broken` one fails to read. */
 const served = vi.hoisted(() => ({
   documents: {} as Partial<Record<string, string>>,
   files: new Map<string, Uint8Array<ArrayBuffer>>(),
+  broken: new Set<string>(),
 }));
 
 vi.mock('../../../../src/content/map-source/index.js', async (original) => ({
@@ -22,8 +24,9 @@ vi.mock('../../../../src/content/map-source/index.js', async (original) => ({
     const kind = (Object.keys(MAP_DOCUMENT_SUFFIXES) as MapDocumentKind[]).find(
       (candidate) => path === `/maps/${MAP_ID}${MAP_DOCUMENT_SUFFIXES[candidate]}`,
     );
-    const body =
-      kind === undefined ? served.files.get(path.slice(`/maps/${MAP_ID}`.length)) : served.documents[kind];
+    const suffix = path.slice(`/maps/${MAP_ID}`.length);
+    if (served.broken.has(suffix)) throw new TypeError('Failed to fetch');
+    const body = kind === undefined ? served.files.get(suffix) : served.documents[kind];
     return body === undefined ? new Response(null, { status: 404 }) : new Response(body);
   },
 }));
@@ -42,6 +45,7 @@ describe('loadMapModel', () => {
   afterEach(() => {
     vi.restoreAllMocks();
     served.files.clear();
+    served.broken.clear();
   });
 
   it('opens the served documents of a map as its model', async () => {
@@ -75,6 +79,38 @@ describe('loadMapModel', () => {
     // A listed file the store lacks opens as missing, and the store's other files stay unread.
     expect(model?.assetFiles.get(missingId)).toBeUndefined();
     expect(model?.assetFiles.get(unlistedId)).toBeUndefined();
+  });
+
+  it('opens the map with a file the store holds wrongly or cannot read as missing', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const png = (last: number) => new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, last]);
+    const [kept, longer, other, broken] = [png(1), png(2), png(3), png(4)];
+    const listed = (bytes: Uint8Array) => ({
+      id: assetIdOf(bytes),
+      type: 'image/png',
+      bytes: bytes.length,
+      width: 1,
+      height: 1,
+    });
+    served.documents = mainMap([kept, longer, other, broken].map(listed));
+    const stored = (bytes: Uint8Array, held: Uint8Array<ArrayBuffer>) =>
+      served.files.set(`.asset-${assetIdOf(bytes)}.png`, held);
+    stored(kept, kept);
+    // Far more bytes than the meta document lists; bytes of the listed length that hash otherwise.
+    stored(longer, new Uint8Array(4 * 1024 * 1024));
+    stored(other, png(5));
+    served.broken.add(`.asset-${assetIdOf(broken)}.png`);
+    const model = await loadMapModel(MAP_ID, CONTENT_NAMES);
+    expect(model?.assetFiles.get(assetIdOf(kept))?.bytes).toEqual(kept);
+    expect([longer, other, broken].map((bytes) => model?.assetFiles.get(assetIdOf(bytes)))).toEqual([
+      undefined,
+      undefined,
+      undefined,
+    ]);
+    // Each file left out is said in the diagnostics, by its id.
+    const said = diag.entries().map((entry) => entry.message);
+    for (const bytes of [longer, other, broken])
+      expect(said.some((message) => message.includes(assetIdOf(bytes)))).toBe(true);
   });
 
   it('opens no model of a map that is not there', async () => {

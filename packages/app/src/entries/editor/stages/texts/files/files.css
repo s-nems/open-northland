@@ -142,6 +142,10 @@
   color: var(--text);
   font-size: 12.5px;
 }
+/* A listed file whose bytes did not load says so in its row, not only in a tooltip. */
+.on-hud .editor-files__table .editor-files__missing {
+  color: #ffb3a5;
+}
 .on-hud .editor-files__tag {
   padding: 1px 6px;
   border: 1px solid var(--bronze);

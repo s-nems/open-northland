@@ -206,6 +206,7 @@ export const texts = {
     before: 'przed konwersją {size}',
     scaledFrom: 'zmniejszony z {width} × {height} px',
     noBytes: 'Tego pliku nie ma w edytorze, więc nie da się go obejrzeć ani odsłuchać.',
+    missing: 'Plik nie wczytał się z mapy: zastąp go albo usuń.',
     converting: 'Konwertuję nagranie…',
     convertingCount: {
       one: 'Konwertuję {count} plik…',

@@ -202,6 +202,7 @@ export const texts = {
     before: 'prima della conversione {size}',
     scaledFrom: 'rimpicciolita da {width} × {height} px',
     noBytes: "L'editor non ha questo file, quindi non si può vedere né ascoltare.",
+    missing: 'Il file non si è caricato dalla mappa: sostituiscilo o rimuovilo.',
     converting: 'Converto la registrazione…',
     convertingCount: counted('Converto {count} file…', 'Converto {count} file…'),
     unused: 'inutilizzato',

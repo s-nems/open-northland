@@ -1,5 +1,7 @@
 import type { ContentSet } from '@open-northland/data';
 import {
+  type Asset,
+  assetRefusals,
   type LoweredScript,
   MAP_DOCUMENT_SUFFIXES,
   MAP_DOCUMENTS,
@@ -22,6 +24,7 @@ import {
 import { loadRealTerrain, MissingTerrainError } from '../../../content/map/terrain.js';
 import { assetFileSuffix } from '../../../content/map-source/files.js';
 import { mapFetch, mapFilePath } from '../../../content/map-source/index.js';
+import { readBodyCapped } from '../../../content/net.js';
 import { walkFootprintReach } from '../../../content/object-gfx/objects.js';
 import { diag } from '../../../diag/index.js';
 import { playerColour } from '../../../game/map/roster.js';
@@ -78,7 +81,7 @@ export interface MapScene {
  * the documents that pass the format's shape stage, so a map the game refuses to play still opens,
  * and the files of the assets its meta document lists. Null when the map is not there or its
  * documents are not a map's. The format's reader bounds every size the documents name, so a hostile
- * file is refused and never allocated by; the asset files were checked when the map was stored.
+ * file is refused and never allocated by.
  */
 export async function loadMapModel(mapId: string, content: MapContentNames): Promise<MapModel | null> {
   const fetchFile = await mapFetch(mapId);
@@ -100,16 +103,40 @@ export async function loadMapModel(mapId: string, content: MapContentNames): Pro
     diag.warn('content', `map ${mapId} does not open`, { stage: read.ok ? null : read.stage });
     return null;
   }
-  // Only the files the parsed meta document lists, by their ids, never a path the documents spell.
   const assets = await Promise.all(
     read.map.meta.assets.map(async (asset) => {
-      const response = await fetchFile(mapFilePath(mapId, assetFileSuffix(asset)));
-      if (!response.ok) return null;
-      const file: MapAssetFile = { type: asset.type, bytes: new Uint8Array(await response.arrayBuffer()) };
-      return [asset.id, file] as const;
+      const file = await storedAsset(mapId, asset, fetchFile);
+      return file === null ? null : ([asset.id, file] as const);
     }),
   );
   return openMapModel(read.map, new Map(assets.filter((entry) => entry !== null)));
+}
+
+/**
+ * The stored file of `asset`, read by its id and never by a path the documents spell, or null when the
+ * store lacks it, cannot read it, or holds other bytes than the meta document lists: the map opens and
+ * the file shows as missing. Its declared length caps what is read.
+ */
+async function storedAsset(
+  mapId: string,
+  asset: Asset,
+  fetchFile: (path: string) => Promise<Response>,
+): Promise<MapAssetFile | null> {
+  const missing = (why: string): null => {
+    diag.warn('content', `map ${mapId} opens without its file ${asset.id} (${why})`);
+    return null;
+  };
+  try {
+    const response = await fetchFile(mapFilePath(mapId, assetFileSuffix(asset)));
+    if (!response.ok) return missing(`HTTP ${response.status}`);
+    const bytes = await readBodyCapped(response, asset.bytes);
+    if (bytes === null) return missing(`more than ${asset.bytes} bytes`);
+    const file: MapAssetFile = { type: asset.type, bytes };
+    const [refused] = assetRefusals([asset], new Map([[asset.id, file]])).listed;
+    return refused === undefined ? file : missing(refused.reason);
+  } catch (error) {
+    return missing(String(error));
+  }
 }
 
 /** The script as the world build reads it, null for one the content cannot lower: the loader has
