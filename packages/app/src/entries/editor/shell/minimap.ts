@@ -5,6 +5,7 @@ import {
   terrainWorldBounds,
   type Viewport,
 } from '@open-northland/render';
+import { diag } from '../../../diag/index.js';
 import { GLYPH } from '../../../hud/dom/icons.js';
 import { button, element, setHidden, setTip, write } from '../../../hud/dom/parts/dom.js';
 import { createMinimapBacking } from '../../../hud/minimap/backing.js';
@@ -159,11 +160,17 @@ export function createEditorMinimap(deps: EditorMinimapDeps): EditorMinimap {
     const from = baker;
     const pxW = canvas.width;
     const pxH = canvas.height;
-    void from.bake(pxW, pxH, 'natural').then((picture) => {
-      if (disposed || from !== baker || canvas.width !== pxW || canvas.height !== pxH) return;
-      ground = new ImageData(new Uint8ClampedArray(picture.rgba), pxW, pxH);
-      drawGround();
-    });
+    void from.bake(pxW, pxH, 'natural').then(
+      (picture) => {
+        if (disposed || from !== baker || canvas.width !== pxW || canvas.height !== pxH) return;
+        ground = new ImageData(new Uint8ClampedArray(picture.rgba), pxW, pxH);
+        drawGround();
+      },
+      (error: unknown) => {
+        // A baker replaced or disposed ends the bakes it holds; any other failure keeps the picture.
+        if (!disposed && from === baker) diag.warn('hud', `minimap ground bake failed: ${String(error)}`);
+      },
+    );
   };
 
   const jumpTo = (event: PointerEvent): void => {
