@@ -606,7 +606,7 @@ recent row, clipboard, selection, find position.
 holds, teams and attitudes, the room's default settings, and for a veteran the computer plan.
 
 **Layout.** Side layout with the Check panel width (420 px). Top to bottom: title, the line „Jak kończy
-się gra: {choice}” with the link „Zmień w Regułach” (opens Reguły on the ending block), three tabs
+się gra: {choice}” with the link „Zmień w Regułach” (opens Reguły on the ending block and leaves „Wróć do: Gracze” in the trail), three tabs
 „Gracze i starty”, „Drużyny i stosunki”, „Ustawienia pokoju”, then the scrolling body. Two tables take
 the wide layout with the map as a pane: „Plan komputera (dla wprawnych)” and „Porównanie startów”.
 Each has „Wróć do listy graczy” (primary) and the pane button (`M`). Entering the stage turns the view
@@ -629,13 +629,17 @@ edge and its start is ringed on the map.
 | Start state | „Postaw start” (primary button) | Arms placement; while armed the button reads „Kliknij na mapie…” and is pressed, a second click disarms. When set it reads „✓ start 60, 68” (hexes) and a click centres the map on it |
 | Remove (x) | | Deletes the player; see "Deleting" |
 | Plemię | „Wiking” | The game's five civilizations. On a Potyczka a note under the select says the room lets a person play the seat as any other civilization, as it does today, so the tribe is only the room's starting pick. A converted seat of a monster tribe shows its tribe and cannot be changed |
-| Sterowanie | Potyczka: „Wybiera pokój”. Scenariusz: number 0 „Człowiek”, others „Komputer” | Potyczka offers „Wybiera pokój”, „Komputer”, „AI mapy”, „Zamknięte” („Człowiek” has no meaning there). Scenariusz offers „Człowiek”, „Komputer”, „AI mapy”, „Zamknięte” and keeps exactly one „Człowiek”: choosing it for another player turns the former one over to the computer in the same undo step, keeping its plan, so it reads „Komputer”, or „AI mapy” when it has a plan; a note with „Cofnij” says so. FORMAT.md "Seats and the lobby" says how each is written and what the game's lobby shows for it („Komputer” there reads „AI mapy”, the lobby's name for a seat no person takes). „AI mapy” is „Komputer” with a plan; choosing it opens „Plan komputera”. „Zamknięte” is "Zamknięty gracz" below |
+| Sterowanie | Potyczka: „Wybiera pokój”. Scenariusz: number 0 „Człowiek”, others „Komputer” | Potyczka offers „Wybiera pokój”, „Komputer”, „AI mapy”, „Zamknięte” („Człowiek” has no meaning there). Scenariusz offers „Człowiek”, „Komputer”, „AI mapy”, „Zamknięte” and keeps exactly one „Człowiek”: choosing it for another player turns the former one over to the computer in the same undo step, keeping its plan, so it reads „Komputer”, or „AI mapy” when it has a plan; a note with „Cofnij” says so. FORMAT.md "Seats and the lobby" says how each is written and what the game's lobby shows for it („Komputer” there reads „AI mapy”, the lobby's name for a seat no person takes). „AI mapy” is „Komputer” with a plan; choosing it opens „Plan komputera”. „Zamknięte” is "Zamknięty gracz" below. Each option carries a detail with what the lobby shows for it, and under the selected row a sentence says who can take the player and how the lobby shows it, in the lobby's words |
 | Drużyna | „bez drużyny” | „Drużyna 1” to „Drużyna 8” |
 
 Under the list: „Dodaj gracza” (takes the lowest free number, arms its start; disabled at 16 players,
-numbers 0 to 15),
-„Porównanie startów”, and a count line („Bez miejsca startu: 2 graczy. Gra nie wczyta mapy, dopóki
-ktoś go nie ma.”). It counts the players a person may take that own no unit: only those block play
+with the reason beside it: numbers 0 to 15),
+„Porównanie startów”, and a count line („Bez miejsca startu: 2 graczy. Takiej mapy gra jeszcze nie
+wczyta.”), which names what is wrong and never asks for a step the stage has no control for. On a
+Scenariusz without a „Człowiek” (a closed one counts as none) it adds a standing „Żaden gracz nie ma
+sterowania „Człowiek”: scenariusz potrzebuje jednego.” While placing starts, kits and deleting a
+player are not built, the stage's „w budowie” card under the list says so and where a player starts
+meanwhile. It counts the players a person may take that own no unit: only those block play
 (FORMAT.md "Validation" stage 10). With a closed player on the map the line adds „W grze: 3 graczy,
 1 zamknięty.” A computer player without a unit is a warning, and so is a person's
 seat without a headquarters on a Potyczka; on a Scenariusz a start of people only is normal.
@@ -723,13 +727,16 @@ people only is made by removing it from „Budynki” or by placing people in Ob
   this player until a rule lifts it. A map ban names a profession the player's people cannot learn,
   a building the player cannot put up, or a product the player's workshops cannot make. It is not
   about maps or sub-maps. Three rows of chips, „Zawody”, „Budynki”, „Wyroby”, each chip a thing with
-  an x; „Dodaj zakaz…” is one select grouped by the three kinds, listing what the player's tribe has
-  and is not banned yet. The editor writes each ban for the player's tribe with `allowed: false`;
+  an x; „Dodaj zakaz…” is one select grouped by the three kinds, listing what of the player's tribe a
+  ban acts on and is not banned yet: the trades a settler takes up (no life stages, heroes, animals or
+  vehicles), the buildings, the goods made or gathered; two records of one name carry their key. The editor writes each ban for the player's tribe with `allowed: false`;
   when a room lets a person play the seat as another civilization, the game moves the seat's rows to
   that civilization. A converted map's rows for another tribe show the tribe after the name („Koszary
   [plemię: Frank]”), and its `allowed: true` rows are kept and shown as one folded line („Wiersze
   „dozwolone” z mapy: 12”), since they forbid nothing. The note under the list counts the rules that
-  lift this player's bans („zdejmij zakaz mapy”, RULES.md R29, R30, R42) and links to them. Undo
+  lift one of this player's bans („zdejmij zakaz mapy”, RULES.md R29, R30, R42), the same thing for
+  the same tribe, and links to them. A tribe change moves the bans to the new tribe, and a line beside
+  the tribe says how many moved and how many rules, naming the old tribe, no longer lift them. Undo
   names „zakaz mapy: gracz 0”, „zdjęcie zakazu mapy: gracz 0”.
 - „Skopiuj start innym graczom”: copies kit, people, buildings, stock, papers and bans to every
   other player, never the position and never trade offers. One undo step, one toast with the count.
@@ -751,8 +758,9 @@ people only is made by removing it from „Budynki” or by placing people in Ob
 - „Dla wprawnych”, a closed disclosure that opens by itself when one of its switches is on: „Nie
   odpada z gry” (`neverDies`: the game does not count the player as defeated and leaves it out of
   the rivals to defeat) and „Ukryty na liście graczy” (`hideInMenu`, and the seat in `lobby.hidden`
-  on a map with a lobby table: the map card and the lobby do not list it). Each tooltip gives the
-  script key.
+  on a map with a lobby table: the map card and the lobby do not list it; disabled on a Scenariusz,
+  whose players nobody picks in a lobby, with that reason beside it). Each tooltip gives the script
+  key.
 - „Komputer”: for „Komputer” and „AI mapy” a note that the control alone is enough and the button
   „Plan komputera (dla wprawnych)”; for other controls a line saying why the plan is not offered.
 
@@ -782,8 +790,12 @@ Sprawdzenie.
   columns: toward whom) of 32 px cells: „P” on a round light-green cell, „N” on a dashed cell, „W” on a
   square red cell, so the three differ by letter and outline as well as colour. Default „wrogi”, which
   the editor writes for every pair (a pair with no row would start neutral); players of one team are
-  „przyjazny” and their cells cannot be changed in the grid (no lock is written). A click on a cell
-  selects the pair. On a Potyczka the editor writes „wrogi” between players of different teams and
+  „przyjazny”, and their pair keeps its attitudes and locks, so an ally may be locked: any other
+  attitude breaks the team up. A line beside the control that made the change names each team it
+  formed or broke up and says when the teams took other numbers, on this tab and in the row's team
+  select. The headers stay in view while the grid scrolls, row names take the room the cells leave,
+  and the grid is one tab stop walked with the arrows. A click on a cell selects the pair and brings
+  its editor into view. On a Potyczka the editor writes „wrogi” between players of different teams and
   shows no grid.
 - Pair editor under the grid: three buttons „przyjazny”, „neutralny”, „wrogi” and the switch „w obie
   strony”, on by default. On: one choice writes both directions. Off: two rows („0 wobec 2”, „2 wobec
@@ -804,7 +816,8 @@ One row, „Złoża”, the only room setting a map presets (SPEC "Players"; FOR
 (the default, which stores nothing). A line under it says that the room chooses every other setting
 („Mapa”, „Mgła wojny”, „Rozwój zawodów” and the rest) and that the map cannot lock any of them.
 On a Potyczka a switch „Kolory z mapy” stands above the row (FORMAT.md `lobby.fixedColours`): on, the
-room's colour pickers are locked and every player keeps the colour of its row. Off by default.
+room's colour pickers are locked and every player keeps the colour of its row. Off by default; the
+line under it says what the switch does now.
 
 ### Plan komputera (dla wprawnych)
 
