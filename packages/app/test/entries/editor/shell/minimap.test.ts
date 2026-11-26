@@ -71,4 +71,22 @@ describe("the editor's minimap", () => {
     expect(rejections).toEqual([]);
     minimap.dispose();
   });
+
+  it('leaves the keyboard where it was on a press on the map', async () => {
+    const view = document.body.appendChild(document.createElement('div'));
+    const minimap = createEditorMinimap({
+      words: (await loadEditorMessages('pol')).shell,
+      terrain: { width: 4, height: 4, typeIds: new Array<number>(16).fill(0) },
+      cellColours: null,
+      frame: DEFAULT_MINIMAP_FRAME,
+      view,
+      onJump: () => {},
+    });
+    view.append(minimap.element);
+    const press = new MouseEvent('mousedown', { bubbles: true, cancelable: true });
+    minimap.element.querySelector('.editor-minimap__map')?.dispatchEvent(press);
+    // The browser moves the focus as the default of a press, which the map takes back.
+    expect(press.defaultPrevented).toBe(true);
+    minimap.dispose();
+  });
 });

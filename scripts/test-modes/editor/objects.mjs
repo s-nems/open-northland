@@ -180,8 +180,8 @@ export async function passObjects(pass) {
     }
   }
 
-  // A tree refused on water: no step, nothing placed. Without water in view, the minimap's click takes
-  // the view to some, and the tree is chosen again from its chip.
+  // A tree refused on water: no step, nothing placed. Without water in view, a click of the minimap
+  // takes the view to some.
   const trees = page.locator('.editor-objects__chip', { hasText: words.trees });
   const onWater = (line) => line.includes(words.onWater);
   await trees.click();
@@ -196,7 +196,7 @@ export async function passObjects(pass) {
       : null;
   if (sea !== null) {
     await page.mouse.click(sea.x, sea.y);
-    await trees.click();
+    await keyboardStays(page, fail, 'objects: a click of the minimap');
     await frames(page);
     water = await findNode(page, view, onWater);
   }

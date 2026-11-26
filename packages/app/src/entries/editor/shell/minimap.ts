@@ -191,6 +191,8 @@ export function createEditorMinimap(deps: EditorMinimapDeps): EditorMinimap {
     canvas.setPointerCapture(event.pointerId);
     jumpTo(event);
   });
+  // The map takes no focus, so a press on it would drop the keyboard to the page: it stays where it was.
+  canvas.addEventListener('mousedown', (event) => event.preventDefault());
   canvas.addEventListener('pointermove', (event) => {
     if (canvas.hasPointerCapture(event.pointerId)) jumpTo(event);
   });
