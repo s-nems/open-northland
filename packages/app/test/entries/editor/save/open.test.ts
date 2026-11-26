@@ -1,17 +1,22 @@
 import { MAP_DOCUMENT_SUFFIXES, type MapDocumentKind } from '@open-northland/data/map-format';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CONTENT_NAMES, MAP_ID, storedFiles } from '../../../../../editor/test/fixtures/map.js';
+import type { MapSource } from '../../../../src/content/map-source/index.js';
+import * as sources from '../../../../src/content/map-source/index.js';
 import { openMapForEditing, saveStamp } from '../../../../src/entries/editor/save/open.js';
 import { COPY_ID, MADE, PACK } from './support.js';
 
 /** Whether the library lists the served map as one the editor saved, and whether the served map is
  *  a campaign mission. */
-const library = vi.hoisted(() => ({ editor: false, mission: false }));
+const library = { editor: false, mission: false };
 
-vi.mock('../../../../src/content/map-source/index.js', async (original) => ({
-  ...(await original<typeof import('../../../../src/content/map-source/index.js')>()),
-  findMapSource: async () => (library.editor ? { editor: true } : {}),
-  mapFetch: async () => async (path: string) => {
+/** The map source answers for the served map: spies on the imported namespace, since another file
+ *  may have loaded the opening with the real source first. */
+function serveMap(): void {
+  vi.spyOn(sources, 'findMapSource').mockImplementation(async () =>
+    library.editor ? ({ editor: true } as MapSource) : null,
+  );
+  vi.spyOn(sources, 'mapFetch').mockImplementation(async () => async (path: string) => {
     const { documents } = storedFiles();
     const meta = JSON.parse(documents.meta ?? '{}') as { subMaps: unknown[]; listing: object };
     const listing = library.mission
@@ -26,13 +31,15 @@ vi.mock('../../../../src/content/map-source/index.js', async (original) => ({
     );
     const body = kind === undefined ? undefined : served[kind];
     return body === undefined ? new Response(null, { status: 404 }) : new Response(body);
-  },
-}));
+  });
+}
 
 const COPY = { id: COPY_ID, made: MADE, pack: PACK };
 
 describe('opening a map for editing', () => {
+  beforeEach(serveMap);
   afterEach(() => {
+    vi.restoreAllMocks();
     library.editor = false;
     library.mission = false;
   });
