@@ -15,7 +15,8 @@ import { button, element, setHidden, write } from '../../../../../hud/dom/parts/
 import { createSwitch } from '../../../../../hud/dom/parts/switch.js';
 import type { EditorMessages } from '../../../../../i18n/editor/index.js';
 import { bcp47Tag, formatMessage } from '../../../../../i18n/index.js';
-import { createNote, field, textControl } from '../addons/fields.js';
+import { createNote } from '../../../shell/note.js';
+import { field, textControl } from '../addons/fields.js';
 import type { RuleReading } from '../reading.js';
 import { createSharedTextLine } from '../shared-text.js';
 import { LINK_KINDS, ruleLinks, usedThings } from './links.js';

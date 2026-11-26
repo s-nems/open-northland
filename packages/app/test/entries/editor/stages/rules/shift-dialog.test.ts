@@ -15,7 +15,7 @@ import {
 const dialog = () => document.querySelector<HTMLDialogElement>('dialog');
 const primary = () => document.querySelector<HTMLButtonElement>('dialog .on-button--primary');
 const amount = () => document.querySelector<HTMLInputElement>('dialog .editor-shift__amount');
-const refusal = () => document.querySelector<HTMLElement>('dialog .editor-addon__note');
+const refusal = () => document.querySelector<HTMLElement>('dialog .editor-fieldnote');
 /** Type `text` into the amount. */
 function type(text: string): void {
   const field = amount();

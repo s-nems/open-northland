@@ -5,16 +5,9 @@ import { element, setHidden, write } from '../../../../../hud/dom/parts/dom.js';
 import type { DropdownChoice } from '../../../../../hud/dom/parts/dropdown.js';
 import { formatMessage } from '../../../../../i18n/index.js';
 import { clockText } from '../../../shell/clock.js';
+import { createNote, type Note } from '../../../shell/note.js';
 import type { ContentChoice } from './choices.js';
-import {
-  type Control,
-  createNote,
-  field,
-  type Note,
-  pointControl,
-  type TypedTexts,
-  textControl,
-} from './fields.js';
+import { type Control, field, pointControl, type TypedTexts, textControl } from './fields.js';
 import type { FormContext, FormEdit, FormWords } from './form.js';
 
 // The parts every add-on form builds its groups from.

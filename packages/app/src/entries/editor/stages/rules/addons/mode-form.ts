@@ -9,8 +9,9 @@ import {
 } from '@open-northland/editor/rules';
 import { localizedMapText } from '../../../../../game/map/strings.js';
 import { formatMessage } from '../../../../../i18n/index.js';
+import { createNote } from '../../../shell/note.js';
 import type { MapChoice } from './choices.js';
-import { type Control, createNote, field, selectControl, textControl } from './fields.js';
+import { type Control, field, selectControl, textControl } from './fields.js';
 import { type AddonForm, type AddonFormDeps, createAddonForm, type FormContext } from './form.js';
 import { grid, section } from './parts.js';
 

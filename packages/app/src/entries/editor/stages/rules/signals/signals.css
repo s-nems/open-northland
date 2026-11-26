@@ -23,6 +23,6 @@
   border-color: var(--bronze-lo);
 }
 /* Without goods no amount can be refused, so their note keeps no line. */
-.on-hud .editor-thing .editor-addon__table[hidden] + .editor-addon__note.editor-addon__note--reserved {
+.on-hud .editor-thing .editor-addon__table[hidden] + .editor-fieldnote.editor-fieldnote--reserved {
   display: none;
 }

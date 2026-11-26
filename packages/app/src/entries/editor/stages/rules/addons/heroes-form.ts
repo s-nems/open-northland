@@ -20,16 +20,9 @@ import { systems } from '@open-northland/sim';
 import { element, write } from '../../../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../../i18n/index.js';
+import { createNote } from '../../../shell/note.js';
 import type { ContentChoice } from './choices.js';
-import {
-  type Control,
-  createNote,
-  field,
-  numberControl,
-  selectControl,
-  switchControl,
-  textControl,
-} from './fields.js';
+import { type Control, field, numberControl, selectControl, switchControl, textControl } from './fields.js';
 import { type AddonForm, type AddonFormDeps, createAddonForm, type FormContext, shapeOf } from './form.js';
 import { goodsList } from './lists.js';
 import { choicesOf, grid, pointField, rangedLabel, seatText, section, textOf, typedTexts } from './parts.js';

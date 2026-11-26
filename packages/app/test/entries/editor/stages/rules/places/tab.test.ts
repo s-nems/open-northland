@@ -58,7 +58,7 @@ const nameField = () => form().querySelector<HTMLInputElement>('.editor-thing__n
 const keyed = (name: string) =>
   form().querySelector<HTMLInputElement>(`[data-key="${name}"]`) as HTMLInputElement;
 const notes = () =>
-  [...form().querySelectorAll<HTMLElement>('.editor-addon__note')]
+  [...form().querySelectorAll<HTMLElement>('.editor-fieldnote')]
     .filter((note) => !note.hidden)
     .map((note) => note.textContent);
 /** Types `text` into `field` and keeps it with Enter. */
@@ -275,7 +275,7 @@ describe('the Miejsca tab', () => {
     click(add);
     expect([map.armed(), toasts]).toEqual([null, []]);
     expect(
-      document.querySelector('.editor-things:not([hidden]) .editor-addon__note:not([hidden])')?.textContent,
+      document.querySelector('.editor-things:not([hidden]) .editor-fieldnote:not([hidden])')?.textContent,
     ).toBe('Mapa wyczerpała numery tego rodzaju: nowej rzeczy nie da się dodać.');
   });
 

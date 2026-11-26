@@ -12,9 +12,10 @@ import { GLYPH } from '../../../../hud/dom/icons.js';
 import { button, element, setTip, write } from '../../../../hud/dom/parts/dom.js';
 import { type DropdownEntry, dropdownControl } from '../../../../hud/dom/parts/dropdown.js';
 import { bcp47Tag, formatMessage, pluralForm } from '../../../../i18n/index.js';
+import { focusedKey, focusKey, KEY_ATTRIBUTE } from '../../shell/control-key.js';
 import { shownMapText } from '../../shell/map-text.js';
 import type { NamedKind } from './choices.js';
-import { focusedKey, focusKey, KEY_ATTRIBUTE, noteLine, type PlayersContext } from './context.js';
+import { noteLine, type PlayersContext } from './context.js';
 import { contentName, type PlayersView } from './view.js';
 
 type SeatEntry = ScriptDocument['seats'][number];

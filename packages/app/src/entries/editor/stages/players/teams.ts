@@ -1,7 +1,8 @@
 import type { Seat } from '@open-northland/data/map-format';
 import { element, setHidden, setStyleVar, write } from '../../../../hud/dom/parts/dom.js';
+import { KEY_ATTRIBUTE } from '../../shell/control-key.js';
 import { seatChipOf } from '../../shell/seat-ink.js';
-import { KEY_ATTRIBUTE, noteLine, type PlayersContext } from './context.js';
+import { noteLine, type PlayersContext } from './context.js';
 import { createRelationsGrid } from './grid.js';
 import { createTeamPick, type TeamPick } from './team-pick.js';
 import { type PlayersView, seatName } from './view.js';

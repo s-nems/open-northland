@@ -14,7 +14,8 @@ import { button, element, setAttribute, setTip, write } from '../../../../hud/do
 import { createSegmented, type Segmented } from '../../../../hud/dom/parts/segmented.js';
 import { createSwitch } from '../../../../hud/dom/parts/switch.js';
 import { formatMessage, messages } from '../../../../i18n/index.js';
-import { focusedKey, focusKey, KEY_ATTRIBUTE, noteLine, type PlayersContext, switchRow } from './context.js';
+import { focusedKey, focusKey, KEY_ATTRIBUTE } from '../../shell/control-key.js';
+import { noteLine, type PlayersContext, switchRow } from './context.js';
 import { seatBadge } from './teams.js';
 import { type PlayersView, seatName, seatText } from './view.js';
 

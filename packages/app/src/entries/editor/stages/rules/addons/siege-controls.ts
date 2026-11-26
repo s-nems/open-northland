@@ -23,8 +23,9 @@ import {
 } from '@open-northland/editor/rules';
 import { write } from '../../../../../hud/dom/parts/dom.js';
 import { formatMessage } from '../../../../../i18n/index.js';
+import { createNote, type Note } from '../../../shell/note.js';
 import type { ContentChoice } from './choices.js';
-import { type Control, createNote, field, type Note, numberControl, selectControl } from './fields.js';
+import { type Control, field, numberControl, selectControl } from './fields.js';
 import {
   choicesOf,
   noticeFields,

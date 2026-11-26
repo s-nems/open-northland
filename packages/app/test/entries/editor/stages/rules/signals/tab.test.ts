@@ -91,7 +91,7 @@ const links = () =>
     ...[...group.querySelectorAll('.editor-thing__link')].map((link) => link.textContent),
   ]);
 const notes = () =>
-  [...form().querySelectorAll<HTMLElement>('.editor-addon__note')]
+  [...form().querySelectorAll<HTMLElement>('.editor-fieldnote')]
     .filter((note) => !note.hidden)
     .map((note) => note.textContent);
 /** Types `text` into `field` and keeps it with Enter. */

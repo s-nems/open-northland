@@ -3,8 +3,10 @@ import { GLYPH } from '../../../../../hud/dom/icons.js';
 import { button, element, setAttribute, setHidden, setTip, write } from '../../../../../hud/dom/parts/dom.js';
 import { type DropdownChoice, dropdownControl } from '../../../../../hud/dom/parts/dropdown.js';
 import { formatMessage } from '../../../../../i18n/index.js';
+import { KEY_ATTRIBUTE } from '../../../shell/control-key.js';
+import { createNote, type Note } from '../../../shell/note.js';
 import { type ContentChoice, repeatedNames } from './choices.js';
-import { type Control, createNote, field, KEY_ATTRIBUTE, type Note } from './fields.js';
+import { type Control, field } from './fields.js';
 import type { FormContext } from './form.js';
 import { seatText } from './parts.js';
 

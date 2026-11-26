@@ -120,7 +120,7 @@ export const type = (key: string, text: string) => {
 };
 /** What the shown form says beside its controls now. */
 export const notes = () =>
-  [...shownForm().querySelectorAll<HTMLElement>('.editor-addon__note')]
+  [...shownForm().querySelectorAll<HTMLElement>('.editor-fieldnote')]
     .filter((line) => !line.hidden)
     .map((line) => line.textContent);
 /** The timers a form waits on: the focus that follows a retimed row. */

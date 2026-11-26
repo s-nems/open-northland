@@ -224,7 +224,7 @@ describe('the Grupy tab', () => {
     click(addButton(0));
     expect(toasts).toEqual([]);
     expect(
-      document.querySelector('.editor-things:not([hidden]) .editor-addon__note:not([hidden])')?.textContent,
+      document.querySelector('.editor-things:not([hidden]) .editor-fieldnote:not([hidden])')?.textContent,
     ).toBe('Mapa wyczerpała numery tego rodzaju: nowej rzeczy nie da się dodać.');
   });
 

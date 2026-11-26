@@ -9,7 +9,9 @@ import {
 import { element, setHidden, write } from '../../../../../hud/dom/parts/dom.js';
 import { createSwitch } from '../../../../../hud/dom/parts/switch.js';
 import { formatMessage } from '../../../../../i18n/index.js';
-import { createNote, KEY_ATTRIBUTE, type Note, pointControl } from './fields.js';
+import { KEY_ATTRIBUTE } from '../../../shell/control-key.js';
+import { createNote, type Note } from '../../../shell/note.js';
+import { pointControl } from './fields.js';
 import { type FormSection, shapeOf } from './form.js';
 import { grid, pointField, section, typedTexts } from './parts.js';
 import { landingKey, landingsKey, marchKey } from './point-keys.js';

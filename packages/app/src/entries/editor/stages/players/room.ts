@@ -11,7 +11,8 @@ import { element, setHidden, write } from '../../../../hud/dom/parts/dom.js';
 import { dropdownControl } from '../../../../hud/dom/parts/dropdown.js';
 import { createSwitch } from '../../../../hud/dom/parts/switch.js';
 import { formatMessage, messages } from '../../../../i18n/index.js';
-import { KEY_ATTRIBUTE, noteLine, type PlayersContext, switchRow } from './context.js';
+import { KEY_ATTRIBUTE } from '../../shell/control-key.js';
+import { noteLine, type PlayersContext, switchRow } from './context.js';
 import type { PlayersView } from './view.js';
 
 /** The ore yield select's choice of no preset. */

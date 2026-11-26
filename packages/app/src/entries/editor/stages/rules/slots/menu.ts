@@ -30,9 +30,9 @@ import {
   type GameSoundPlayer,
   type PreviewButtons,
 } from '../../../shell/game-sound.js';
+import { createNote } from '../../../shell/note.js';
 import { createPopover, type Popover } from '../../../shell/popover.js';
 import type { ContentChoices } from '../addons/choices.js';
-import { createNote } from '../addons/fields.js';
 import type { GuardedMap, RuleMarks } from '../map-marks.js';
 import type { RuleReading } from '../reading.js';
 import { createSharedTextLine } from '../shared-text.js';

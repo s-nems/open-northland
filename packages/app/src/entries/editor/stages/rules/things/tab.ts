@@ -23,7 +23,7 @@ import {
   type PluralForms,
   pluralForm,
 } from '../../../../../i18n/index.js';
-import type { Note } from '../addons/fields.js';
+import type { Note } from '../../../shell/note.js';
 import type { NamingLine } from '../deletion.js';
 import type { RuleReading } from '../reading.js';
 import { openThingDeleteDialog } from './delete-dialog.js';

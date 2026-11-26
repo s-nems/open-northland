@@ -3,7 +3,8 @@ import { playerStep, scriptEdit, setTeam, teamOf } from '@open-northland/editor/
 import { element, setTip } from '../../../../hud/dom/parts/dom.js';
 import { type DropdownChoice, dropdownControl } from '../../../../hud/dom/parts/dropdown.js';
 import { formatMessage, messages } from '../../../../i18n/index.js';
-import { KEY_ATTRIBUTE, type PlayersContext } from './context.js';
+import { KEY_ATTRIBUTE } from '../../shell/control-key.js';
+import type { PlayersContext } from './context.js';
 import { type PlayersView, seatText } from './view.js';
 
 const NO_TEAM = 'none';

@@ -16,17 +16,11 @@ import { button, element, setAttribute, setHidden, setTip, write } from '../../.
 import { createSwitch } from '../../../../../hud/dom/parts/switch.js';
 import type { EditorMessages } from '../../../../../i18n/editor/index.js';
 import { bcp47Tag, formatMessage } from '../../../../../i18n/index.js';
+import { KEY_ATTRIBUTE } from '../../../shell/control-key.js';
+import { createNote, NOTE_CLASS, type Note } from '../../../shell/note.js';
 import type { MapNames } from '../names.js';
 import type { ContentChoices } from './choices.js';
-import {
-  type Control,
-  createNote,
-  HOME_ATTRIBUTE,
-  KEY_ATTRIBUTE,
-  NOTE_CLASS,
-  type Note,
-  type PointPick,
-} from './fields.js';
+import { type Control, HOME_ATTRIBUTE, type PointPick } from './fields.js';
 
 /** The words every add-on form shares. */
 export type FormWords = EditorMessages['rules']['addons']['form'];

@@ -2,7 +2,9 @@ import type { Bounds } from '@open-northland/editor/rules';
 import { GLYPH } from '../../../../../hud/dom/icons.js';
 import { button, element, setDisabled, setHidden, setTip, write } from '../../../../../hud/dom/parts/dom.js';
 import { clockText } from '../../../shell/clock.js';
-import { type Control, createNote, KEY_ATTRIBUTE, type Note, numberControl } from './fields.js';
+import { KEY_ATTRIBUTE } from '../../../shell/control-key.js';
+import { createNote, type Note } from '../../../shell/note.js';
+import { type Control, numberControl } from './fields.js';
 import type { FormContext, FormEdit } from './form.js';
 import { rangedLabel, typedTexts } from './parts.js';
 

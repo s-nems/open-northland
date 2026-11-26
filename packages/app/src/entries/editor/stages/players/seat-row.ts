@@ -23,8 +23,9 @@ import {
 import { type DropdownChoice, dropdownControl } from '../../../../hud/dom/parts/dropdown.js';
 import { quietTextField } from '../../../../hud/dom/parts/text-field.js';
 import { bcp47Tag, formatMessage, messages, pluralForm } from '../../../../i18n/index.js';
+import { KEY_ATTRIBUTE } from '../../shell/control-key.js';
 import { seatChipOf, seatColourName } from '../../shell/seat-ink.js';
-import { KEY_ATTRIBUTE, type PlayersContext } from './context.js';
+import type { PlayersContext } from './context.js';
 import { createTeamPick } from './team-pick.js';
 import { contentName, type PlayersView, typedName } from './view.js';
 

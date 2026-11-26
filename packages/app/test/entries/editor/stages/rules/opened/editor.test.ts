@@ -381,7 +381,7 @@ describe('the opened rule', () => {
     const field = control('goalText') as HTMLInputElement;
     const box = field.closest<HTMLElement>('.editor-rule__goaltext');
     const said = () =>
-      [...(box?.querySelectorAll<HTMLElement>('.editor-note, .editor-addon__note') ?? [])]
+      [...(box?.querySelectorAll<HTMLElement>('.editor-note, .editor-fieldnote') ?? [])]
         .filter((line) => !line.hidden)
         .map((line) => line.textContent);
     click(control('visible') as Element);
@@ -445,7 +445,7 @@ describe('the opened rule', () => {
     field.value = 'Cel';
     key(field, { key: 'Enter' });
     expect(rulesOf(model)[1]?.goalText).toBeUndefined();
-    const note = field.closest('.editor-addon__field')?.querySelector<HTMLElement>('.editor-addon__note');
+    const note = field.closest('.editor-addon__field')?.querySelector<HTMLElement>('.editor-fieldnote');
     expect([note?.hidden, note?.textContent]).toEqual([false, words.shell.noFreeId]);
     expect(document.activeElement).toBe(field);
   });

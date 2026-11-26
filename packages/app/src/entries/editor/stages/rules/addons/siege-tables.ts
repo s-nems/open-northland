@@ -11,7 +11,8 @@ import {
 } from '@open-northland/editor/rules';
 import { setAttribute } from '../../../../../hud/dom/parts/dom.js';
 import { formatMessage } from '../../../../../i18n/index.js';
-import { type Control, type Note, selectControl } from './fields.js';
+import type { Note } from '../../../shell/note.js';
+import { type Control, selectControl } from './fields.js';
 import { choicesOf } from './parts.js';
 import type { SiegeFormContext, SiegeWords } from './siege-form.js';
 import { rowsTable, numberColumn as sharedNumberColumn, type TableColumn, tableButton } from './tables.js';

@@ -12,7 +12,8 @@ import { GLYPH } from '../../../../hud/dom/icons.js';
 import { button, element, setTip, write } from '../../../../hud/dom/parts/dom.js';
 import { type DropdownChoice, dropdownControl } from '../../../../hud/dom/parts/dropdown.js';
 import { formatMessage, messages } from '../../../../i18n/index.js';
-import { focusedKey, focusKey, KEY_ATTRIBUTE, noteLine, type PlayersContext } from './context.js';
+import { focusedKey, focusKey, KEY_ATTRIBUTE } from '../../shell/control-key.js';
+import { noteLine, type PlayersContext } from './context.js';
 import { contentName, type PlayersView } from './view.js';
 
 type SeatEntry = ScriptDocument['seats'][number];

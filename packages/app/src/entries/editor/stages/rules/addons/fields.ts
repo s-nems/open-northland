@@ -14,6 +14,8 @@ import { createSwitch } from '../../../../../hud/dom/parts/switch.js';
 import { quietTextField } from '../../../../../hud/dom/parts/text-field.js';
 import { formatMessage } from '../../../../../i18n/index.js';
 import { clockText, readClock } from '../../../shell/clock.js';
+import { KEY_ATTRIBUTE } from '../../../shell/control-key.js';
+import { createNote, type Note } from '../../../shell/note.js';
 
 /**
  * A control of an add-on form: it shows a value of the module, and writes the author's change as one
@@ -28,47 +30,8 @@ export interface Control<Value> {
   show(value: Value, enabled: boolean): void;
 }
 
-/** The attribute a control's focusable part carries, which finds it again in a form drawn anew. */
-export const KEY_ATTRIBUTE = 'data-key';
 /** The attribute of the form that takes the focus when Esc leaves one of its fields. */
 export const HOME_ATTRIBUTE = 'data-esc-home';
-/** The class of every note of a form, which a new edit clears. */
-export const NOTE_CLASS = 'editor-addon__note';
-
-/** A line beside a control that says what the map refused, or how a typed value was taken. */
-export interface Note {
-  readonly element: HTMLElement;
-  say(text: string): void;
-  /** Watch `container`: the note goes once the focus leaves it, unless the leaving said it. */
-  clearsOnLeaving(container: HTMLElement): void;
-}
-
-/** A note; one that `reserves` keeps its line while silent, so what it says later shifts nothing. */
-export function createNote(reserves = false): Note {
-  const line = element('p', reserves ? `${NOTE_CLASS} ${NOTE_CLASS}--reserved` : NOTE_CLASS);
-  line.setAttribute('role', 'status');
-  line.hidden = true;
-  // A field that commits as the focus leaves it says its note in that same task; that note stays.
-  let fresh = false;
-  return {
-    element: line,
-    say(text) {
-      write(line, text);
-      setHidden(line, false);
-      fresh = true;
-      setTimeout(() => {
-        fresh = false;
-      });
-    },
-    clearsOnLeaving(container) {
-      container.addEventListener('focusout', (event) => {
-        const next = event.relatedTarget;
-        if (!fresh && !(next instanceof Node && container.contains(next))) setHidden(line, true);
-      });
-    },
-  };
-}
-
 /** A label over a control, the unit after it and its note under it. */
 export function field(
   label: string,

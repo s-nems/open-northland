@@ -20,7 +20,8 @@ import {
 import { element, write } from '../../../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../../i18n/index.js';
-import { type Control, createNote, field, type Note, selectControl } from './fields.js';
+import { createNote, type Note } from '../../../shell/note.js';
+import { type Control, field, selectControl } from './fields.js';
 import {
   type AddonForm,
   type AddonFormDeps,

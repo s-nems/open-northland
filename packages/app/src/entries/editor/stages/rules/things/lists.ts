@@ -11,7 +11,7 @@ import {
 } from '../../../../../hud/dom/parts/dom.js';
 import { focusBack } from '../../../shell/armed.js';
 import { keyboardFocusWithin, lineWalk } from '../../../shell/keys.js';
-import { createNote, type Note } from '../addons/fields.js';
+import { createNote, type Note } from '../../../shell/note.js';
 
 /** Design px of a row, a name over a line of detail. An editor design value. */
 const THING_ROW_PX = 48;

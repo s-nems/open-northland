@@ -11,8 +11,9 @@ import {
 import { button, element, setHidden, write } from '../../../../hud/dom/parts/dom.js';
 import { createSwitch } from '../../../../hud/dom/parts/switch.js';
 import { bcp47Tag, formatMessage, pluralForm } from '../../../../i18n/index.js';
+import { KEY_ATTRIBUTE } from '../../shell/control-key.js';
 import { createBansBlock } from './bans.js';
-import { KEY_ATTRIBUTE, noteLine, type PlayersContext, switchRow } from './context.js';
+import { noteLine, type PlayersContext, switchRow } from './context.js';
 import { createPapersBlock } from './papers.js';
 import { controlName } from './seat-row.js';
 import { type PlayersView, seatText } from './view.js';

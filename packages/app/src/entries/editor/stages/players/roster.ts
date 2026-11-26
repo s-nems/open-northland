@@ -16,7 +16,8 @@ import {
 import { GLYPH } from '../../../../hud/dom/icons.js';
 import { button, element, setHidden, setTip, write } from '../../../../hud/dom/parts/dom.js';
 import { bcp47Tag, formatMessage, messages, pluralForm } from '../../../../i18n/index.js';
-import { KEY_ATTRIBUTE, type PlayersContext } from './context.js';
+import { KEY_ATTRIBUTE } from '../../shell/control-key.js';
+import type { PlayersContext } from './context.js';
 import { createSeatDetail } from './detail.js';
 import { createSeatRow, type RowControl, rowKey, type SeatRow } from './seat-row.js';
 import { type PlayersView, seatText } from './view.js';
