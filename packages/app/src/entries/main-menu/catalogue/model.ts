@@ -21,7 +21,7 @@ import { titleKey } from './fold.js';
  * - `gameTooOld` / `serverTooOld`: converted for another content version or map format than this
  *   build's;
  * - `available`: downloadable; `installed`: playable; `updatable`: playable, with a newer conversion;
- * - `redownload`: installed for an older content version, downloadable again;
+ * - `redownload`: installed for an older content version or map format, downloadable again;
  * - `inGame`: every map of the pack ships with the game, same documents; Play starts the shipped map;
  * - `inGameChanged`: the pack's maps ship with the game in another version, or only some do; its own
  *   copy downloads beside the shipped one.

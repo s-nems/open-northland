@@ -266,6 +266,21 @@ describe('installing a catalogue entry', () => {
       ).rejects.toThrow(CatalogInstallError);
       expect(none.size).toBe(0);
     }
+    const twice = metaDocument('cn-deep', {
+      subMaps: [
+        { id: 's1', ...listed },
+        { id: 's1', ...listed },
+      ],
+    });
+    const { store: other, records: none } = store();
+    await expect(
+      installCatalogEntry(entry, {
+        api: API,
+        store: other,
+        fetchImpl: catalogServer([entry], { 'cn-deep.meta.json': twice, ...subMap }),
+      }),
+    ).rejects.toThrow(/twice/);
+    expect(none.size).toBe(0);
     expect(records.size).toBe(1);
   });
 

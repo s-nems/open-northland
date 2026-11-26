@@ -265,6 +265,8 @@ export async function installCatalogEntry(
           const meta = checkedDocument(map.mapId, kind, bytes, url);
           assets = meta.assets;
           subMaps = meta.subMaps.map((subMap) => subMap.id);
+          if (new Set(subMaps).size !== subMaps.length)
+            throw new CatalogInstallError('verify', `${url} lists a sub-map twice`);
           total += subMaps.length * SUB_MAP_DOCUMENTS.length + assets.length;
         } else if (kind !== undefined) {
           checkedDocument(map.mapId, kind, bytes, url);
