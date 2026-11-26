@@ -164,10 +164,14 @@ export function createStartPlacing(ctx: PlayersContext, events: PlacingEvents): 
   };
   const reasonOf = (view: PlayersView, refusal: StartRefusal | string): string =>
     typeof refusal === 'string' ? refusal : refusalText(view, refusal);
-  /** A unit of the map by the game's name for it; null for a kind the stage does not name. */
+  /** A unit of the map by the game's name for it; null for a species or vehicle the content lacks. */
   const unitName = (unit: Unit): string | null => {
     if (unit.kind === 'person') return contentName(ctx.words, ctx.choices, 'job', unit.job);
-    if (unit.kind !== 'building') return null;
+    // An animal, a vehicle and a signpost by the names the hex line gives them in the world.
+    const { hexNames } = ctx.map.world();
+    if (unit.kind === 'animal') return hexNames.unitName('animal', unit.species);
+    if (unit.kind === 'vehicle') return hexNames.unitName('vehicle', unit.vehicle);
+    if (unit.kind === 'signpost') return hexNames.unitName('signpost', '');
     const type = ctx.choices.houseType(unit.house, unit.level);
     return type === undefined ? unit.house : contentName(ctx.words, ctx.choices, 'houseType', type.building);
   };

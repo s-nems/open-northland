@@ -21,6 +21,7 @@ const NAMES: HexNames = {
   ground: (_hx, hy) => (hy === 0 ? 'Głęboka woda' : 'Łąka'),
   material: (_hx, hy) => (hy === 0 ? 'water 2x2' : 'meadow green'),
   ownerColour: () => 'żółty',
+  unitName: () => null,
 };
 
 function hex(state: Hex['state'], take: Hex['take'], id: number | null, road = false): Hex {

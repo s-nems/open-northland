@@ -105,6 +105,7 @@ async function open(
         ground: () => 'Łąka',
         material: () => 'meadow green',
         ownerColour: () => 'czerwony',
+        unitName: (kind: string) => (kind === 'animal' ? 'Wilk' : null),
       },
     }),
     starts: () => {},
@@ -420,6 +421,18 @@ describe('the Players stage', () => {
       'nie postawi tu startu: za blisko: Kobieta, gracz 1 (czerwony)',
     );
     expect(ghosts.at(-1)).toMatchObject({ refused: true, blocker: { hx: 50, hy: 50 } });
+  });
+
+  it('a refusal names an animal in the way by its species', async () => {
+    const wolf = { id: 'u1', kind: 'animal', hx: 50, hy: 50, seat: 1, species: 'wolf', behaviour: 1 };
+    const { armed } = await open(
+      { seats: [seatRow(0, 'blue'), seatRow(1, 'red')], units: [wolf] },
+      'scenario',
+    );
+    click(control('seat.0.place') as Element);
+    expect(armed.current?.hovering?.({ col: 50, row: 50 })).toBe(
+      'nie postawi tu startu: za blisko: Wilk, gracz 1 (czerwony)',
+    );
   });
 
   it('a player has a start when it has a headquarters: the chain and the count line go by it', async () => {

@@ -126,4 +126,15 @@ describe('the hex names', () => {
     expect(names.ground(0, 0)).toBe('Łąka');
     expect(names.ground(3, 1)).toBe('water all');
   });
+
+  it('names a unit of the documents by the names it has in the world', async () => {
+    const { names, words } = await editorNames();
+    const content = sandboxContent();
+    const animal = content.animals[0];
+    const species = content.tribes.find((tribe) => tribe.typeId === animal?.tribeType);
+    expect(names.unitName('signpost', '')).toBe('Drogowskaz');
+    expect(names.unitName('animal', species?.id ?? '')).toBeTruthy();
+    expect(names.unitName('vehicle', 'no such vehicle')).toBeNull();
+    expect(words.shell.hexLine.landscape).toBeTruthy();
+  });
 });

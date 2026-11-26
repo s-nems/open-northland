@@ -51,6 +51,9 @@ export interface HexNames {
   material(hx: number, hy: number): string | null;
   /** An owner's lobby colour as running text names it. */
   ownerColour(player: number): string;
+  /** A unit of the documents of `kind`, of species or vehicle `slug`, by the name the line gives it in
+   *  the world; null for a slug the content lacks. */
+  unitName(kind: 'animal' | 'vehicle' | 'signpost', slug: string): string | null;
 }
 
 export interface HexNamesDeps {
@@ -102,6 +105,8 @@ export function createHexNames({
     if (isWildlife(thing) && tribe !== undefined) return creatureName(content, tribe);
     return isSettler(thing) ? jobDisplayName(content, settlerJobType(thing)) : null;
   };
+  const tribeIds = new Map(content.tribes.map((row) => [row.id, row.typeId]));
+  const vehicleIds = new Map(content.vehicles.map((row) => [row.id, row.typeId]));
   const materialAt = (hx: number, hy: number): string | null =>
     ground === null
       ? null
@@ -134,6 +139,15 @@ export function createHexNames({
       return material === null ? null : (grounds[material] ?? material);
     },
     material: materialAt,
+    unitName(kind, slug) {
+      if (kind === 'signpost') return hud.signpost;
+      if (kind === 'animal') {
+        const tribe = tribeIds.get(slug);
+        return tribe === undefined ? null : creatureName(content, tribe);
+      }
+      const vehicle = vehicleIds.get(slug);
+      return vehicle === undefined ? null : vehicleTitle(content, vehicle);
+    },
     ownerColour(player) {
       const colour = playerColour(script, player);
       return (messages().animation.playerColors[colour] ?? String(colour)).toLocaleLowerCase(tag);
