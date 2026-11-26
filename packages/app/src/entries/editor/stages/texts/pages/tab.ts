@@ -386,10 +386,21 @@ export function createPagesTab(deps: PagesTabDeps): PagesTab {
       ...(pictureMissing ? [own.pictureMissing] : []),
       ...(voiceMissing ? [own.voiceMissing] : []),
     ];
-    const notes = [
-      row.editable ? own.previewNote : own.convertedPreview,
-      ...(spoken.length > 0 && !voiceMissing ? [own.voiceShown] : []),
-    ];
+    // A page that speaks in some language says whether it speaks in the one it reads in.
+    const voicedSomewhere =
+      'layout' in row.page
+        ? Object.keys(pageFiles(row.page).voices).length > 0
+        : Object.keys(row.page.voices ?? {}).length > 0;
+    const inLanguage = words.texts.inLanguage[shownIn];
+    const voiceLine =
+      spoken.length > 0
+        ? voiceMissing
+          ? []
+          : [formatMessage(own.voiceShown, { inLanguage })]
+        : voicedSomewhere
+          ? [formatMessage(own.voiceSilent, { inLanguage })]
+          : [];
+    const notes = [row.editable ? own.previewNote : own.convertedPreview, ...voiceLine];
     return {
       key: row.key,
       mission: localizedMapText(model.meta.title, shown) ?? '',

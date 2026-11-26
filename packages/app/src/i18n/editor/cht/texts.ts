@@ -113,7 +113,8 @@ export const texts = {
     emptyText: '這一頁還沒有正文。',
     pictureMissing: '編輯器中沒有這一頁的圖片，因此預覽不會繪製它。',
     voiceMissing: '編輯器中沒有這一頁的錄音，因此預覽無法播放它。',
-    voiceShown: '旁白會朗讀這一頁。',
+    voiceShown: '旁白會用{inLanguage}朗讀這一頁。',
+    voiceSilent: '這一頁的{inLanguage}版本沒有旁白，玩家只閱讀文本。',
     empty: {
       title: '這張地圖還沒有簡報',
       skirmish: '遭遇戰不需要簡報：玩家會立即開始。',

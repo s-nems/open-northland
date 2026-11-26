@@ -541,7 +541,7 @@ describe('the slots of a page`s files', () => {
     const notes = () =>
       [...document.querySelectorAll('.editor-pages__previewnotes')].map((box) => box.textContent).join(' ');
     expect(book()?.querySelector('.on-book__img')?.getAttribute('src')).toBe('blob:file');
-    expect(notes()).toContain('Lektor czyta tę stronę.');
+    expect(notes()).toContain('Lektor czyta tę stronę po polsku.');
     expect(notes()).not.toContain('nie ma w edytorze');
     const row = () => book()?.querySelector<HTMLElement>('.on-voice');
     const frame = () => new Promise((resolve) => requestAnimationFrame(() => resolve(undefined)));
@@ -562,6 +562,10 @@ describe('the slots of a page`s files', () => {
     expect(row()?.dataset.state).toBe('paused');
     // The slot holds and resumes the one recording the book holds.
     expect(voiceSlot('Polski').querySelector('.editor-files__slotplay')?.textContent).toBe('Odtwórz');
+    // The page keeps an English recording, so Polish says it reads without one.
+    pickIn(voiceSlot('Polski'), 'bez nagrania');
+    await settled();
+    expect(notes()).toContain('Gracz czyta tę stronę po polsku bez lektora.');
   });
 
   it('shows a page naming a file the map lacks or of the other kind without a preview, and plays nothing', async () => {

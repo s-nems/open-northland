@@ -125,7 +125,8 @@ export const texts = {
     emptyText: 'Strona nie ma jeszcze tekstu.',
     pictureMissing: 'Obrazu tej strony nie ma w edytorze, więc podgląd go nie rysuje.',
     voiceMissing: 'Nagrania tej strony nie ma w edytorze, więc podgląd go nie odtworzy.',
-    voiceShown: 'Lektor czyta tę stronę.',
+    voiceShown: 'Lektor czyta tę stronę {inLanguage}.',
+    voiceSilent: 'Gracz czyta tę stronę {inLanguage} bez lektora.',
     empty: {
       title: 'Ta mapa nie ma jeszcze odpraw',
       skirmish: 'Potyczka nie potrzebuje odprawy: gracze zaczynają od razu.',

@@ -124,7 +124,8 @@ export const texts = {
     emptyText: 'Die Seite hat noch keinen Text.',
     pictureMissing: 'Das Bild dieser Seite ist nicht im Editor, darum zeichnet die Vorschau es nicht.',
     voiceMissing: 'Die Aufnahme dieser Seite ist nicht im Editor, darum spielt die Vorschau sie nicht ab.',
-    voiceShown: 'Ein Sprecher liest diese Seite vor.',
+    voiceShown: 'Ein Sprecher liest diese Seite {inLanguage} vor.',
+    voiceSilent: 'Der Spieler liest diese Seite {inLanguage} ohne Sprecher.',
     empty: {
       title: 'Diese Karte hat noch keine Einleitung',
       skirmish: 'Ein Gefecht braucht keine Einleitung: Die Spieler fangen sofort an.',

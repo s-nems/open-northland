@@ -131,7 +131,8 @@ export const texts = {
     emptyText: 'The page has no text yet.',
     pictureMissing: "This page's picture is not in the editor, so the preview does not draw it.",
     voiceMissing: "This page's recording is not in the editor, so the preview cannot play it.",
-    voiceShown: 'A narrator reads this page.',
+    voiceShown: 'A narrator reads this page {inLanguage}.',
+    voiceSilent: 'The player reads this page {inLanguage} without a narrator.',
     empty: {
       title: 'This map has no briefing yet',
       skirmish: 'A skirmish needs no briefing: the players start at once.',

@@ -123,7 +123,8 @@ export const texts = {
     emptyText: 'La pagina non ha ancora un testo.',
     pictureMissing: "L'immagine di questa pagina non è nell'editor, quindi l'anteprima non la disegna.",
     voiceMissing: "La registrazione di questa pagina non è nell'editor, quindi l'anteprima non la riproduce.",
-    voiceShown: 'Un narratore legge questa pagina.',
+    voiceShown: 'Un narratore legge questa pagina {inLanguage}.',
+    voiceSilent: 'Il giocatore legge questa pagina {inLanguage} senza narratore.',
     empty: {
       title: 'Questa mappa non ha ancora un briefing',
       skirmish: 'Una schermaglia non ha bisogno di briefing: i giocatori iniziano subito.',
