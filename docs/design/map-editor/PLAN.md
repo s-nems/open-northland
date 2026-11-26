@@ -374,6 +374,7 @@ make two packages unsafe to run at the same time. Only the integrator edits the 
 | M6-06b | Dodatki: the other forms and sub-map list | medium | M6-06a | - | no | done |
 | M6-07 | Tribute and signal forms | small | M6-04 | - | no | done |
 | M6-08 | „Miejsca” and „Grupy” tabs | medium | M6-04, M6-07 | - | no | todo |
+| M6-09 | Goal text, „Przesuń czasy” and sound preview in the rules stage | small | M6-04, M7-01 | - | no | todo |
 | M7-D | Texts and files sign-off | small | - | UI.md, mockup files | yes | done |
 | M7-01 | Texts and translations | medium | M7-D, M1-05, M2-03, M2-05 | - | no | done |
 | M7-02 | Briefing pages | medium | M7-01 | - | no | done |
@@ -2167,6 +2168,23 @@ Read: UI.md, the rules stage („Miejsca”, „Grupy”, the left column and wh
 Verify: every edit is one undo step and undo opens what changed; a place or group that lines use
 deletes only through the dialog and leaves those slots empty; lists of tens of thousands of places
 draw a window; a script from another player with ids at their bounds opens every form.
+
+#### M6-09 Goal text, „Przesuń czasy” and sound preview in the rules stage (small)
+
+Three designed pieces of the rules stage that no package built. Read: UI.md, the opened rule
+(„Cele misji”), the list's bulk actions, the sound slot.
+
+- The opened rule's mission objective text is written in place, in the map's languages shown, as
+  one step with the rule (`commitScriptAndTextsEdit`); the tip `opened.goalTextLater` goes and
+  „Napisz w Tekstach” leads to the text's row.
+- The bulk action „Przesuń czasy” runs `shiftTimes` through its dialog as one undo step; the
+  disabled entry `bulk.notBuilt` goes.
+- The sound slot's list plays an entry, and the music select on the „Mapa” tab of the texts stage
+  plays a piece, both through one preview player for game sounds; `texts.map.musicListenLater`
+  goes. UI.md says what the music select lists.
+
+Verify: a new rule gets an objective text without leaving the rule and the texts table shows it;
+shifted times undo in one step; a sound stops when the popover closes or the stage is left.
 
 #### M7-01 Texts and translations (medium)
 Goal: one required language, optional languages with their missing lists, inline edits shared with
