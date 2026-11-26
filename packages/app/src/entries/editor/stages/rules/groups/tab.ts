@@ -14,6 +14,7 @@ import { bcp47Tag, formatMessage, pluralForm } from '../../../../../i18n/index.j
 import { notBuiltCard } from '../../../shell/panels.js';
 import type { GuardedMap, RuleMarks } from '../map-marks.js';
 import type { RuleReading } from '../reading.js';
+import { byNumber } from '../slots/entries.js';
 import { rulesNaming, type ThingLine } from '../things/lines.js';
 import type { ThingSection } from '../things/lists.js';
 import { createThingTab, listChange, refusalText, type ThingChange, type ThingTab } from '../things/tab.js';
@@ -155,6 +156,7 @@ export function createGroupsTab(deps: GroupsTabDeps): ThingTab<Group> {
       },
       sources: (of) => [of.groups],
       kindOf: (group) => group.kind,
+      order: byNumber,
       row(group) {
         const placed = membersOf(group).length;
         // Only a group some rule names is filled by the rules.

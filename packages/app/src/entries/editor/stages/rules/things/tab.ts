@@ -106,6 +106,8 @@ export interface ThingTabSpec<Kind extends string, Thing extends ListedThing> {
   /** The lists of the script the tab's things stand in, in order: the same lists while they stay. */
   readonly sources: (script: ScriptDocument) => readonly (readonly Thing[])[];
   readonly kindOf: (thing: Thing) => Kind;
+  /** The order of the things of a kind in the list; the script's own without it. */
+  readonly order?: (a: Thing, b: Thing) => number;
   readonly row: (thing: Thing) => ThingRowFace;
   /** Why „Dodaj” of `kind` makes nothing now, or null. */
   readonly refusal: (script: ScriptDocument, kind: Kind) => string | null;
@@ -198,19 +200,22 @@ export function createThingTab<Kind extends string, Thing extends ListedThing>(
     const sources = spec.sources(of);
     if (sources.length !== held.length || sources.some((list, at) => list !== held[at])) {
       held = sources;
-      byKind = new Map();
-      byId = new Map();
-      for (const list of sources) {
-        for (const thing of list) {
-          byId.set(thing.id, thing);
-          const kind = spec.kindOf(thing);
-          const kin = byKind.get(kind);
-          if (kin === undefined) byKind.set(kind, [thing]);
-          else kin.push(thing);
-        }
-      }
+      byKind = kindLists(sources);
+      byId = new Map(sources.flat().map((thing) => [thing.id, thing]));
     }
     return spec.kinds.map((kind) => byKind.get(kind) ?? none);
+  };
+  /** The things of `sources` by kind, each kind in the list's order. */
+  const kindLists = (sources: readonly (readonly Thing[])[]): Map<Kind, Thing[]> => {
+    const lists = new Map<Kind, Thing[]>();
+    for (const thing of sources.flat()) {
+      const kind = spec.kindOf(thing);
+      const kin = lists.get(kind);
+      if (kin === undefined) lists.set(kind, [thing]);
+      else kin.push(thing);
+    }
+    if (spec.order !== undefined) for (const kin of lists.values()) kin.sort(spec.order);
+    return lists;
   };
   const idsOf = (list: readonly Thing[]): readonly string[] => {
     const known = ids.get(list);
@@ -362,10 +367,7 @@ export function createThingTab<Kind extends string, Thing extends ListedThing>(
   /** The thing that stands where `id` stood among the things of `kind` in `of`, or before it, in the
    *  script now; null when that list is empty now. */
   function besideIn(of: ScriptDocument, kind: Kind, id: string): string | null {
-    const was = spec
-      .sources(of)
-      .flat()
-      .filter((each) => spec.kindOf(each) === kind);
+    const was = kindLists(spec.sources(of)).get(kind) ?? none;
     const at = was.findIndex((each) => each.id === id);
     const is = listsOf(script())[spec.kinds.indexOf(kind)] ?? none;
     return (is[at] ?? is[at - 1] ?? is.at(-1))?.id ?? null;

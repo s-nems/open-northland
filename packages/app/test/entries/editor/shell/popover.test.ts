@@ -14,6 +14,16 @@ function framed() {
 
 afterEach(() => document.body.replaceChildren());
 
+/** A box at `top` down to `bottom` in client px, the frame's width across. */
+const box = (top: number, bottom: number) => ({
+  top,
+  bottom,
+  left: 0,
+  right: 1000,
+  width: 1000,
+  height: bottom - top,
+});
+
 describe('a popover', () => {
   it('takes the focus itself, so no key presses a control in it by accident', () => {
     const { anchor, popover, leave } = framed();
@@ -22,6 +32,26 @@ describe('a popover', () => {
     expect(document.activeElement).toBe(popover.body);
     expect(document.activeElement).not.toBe(leave);
     expect(anchor.nextElementSibling).toBe(popover.body);
+  });
+
+  it('scrolls its column to take its control up where it fits on neither side, never past the top', () => {
+    const frame = document.body.appendChild(document.createElement('div'));
+    const column = frame.appendChild(document.createElement('div'));
+    const anchor = column.appendChild(document.createElement('button'));
+    Object.defineProperties(frame, { offsetWidth: { value: 1000 }, offsetHeight: { value: 700 } });
+    frame.getBoundingClientRect = () => box(0, 700) as DOMRect;
+    column.getBoundingClientRect = () => box(100, 700) as DOMRect;
+    // The control stands 400 px down the frame, less what the column scrolled.
+    anchor.getBoundingClientRect = () => box(400 - column.scrollTop, 430 - column.scrollTop) as DOMRect;
+    const popover = createPopover(frame, anchor, 'menu', 'Menu', { within: () => column });
+    Object.defineProperty(popover.body, 'offsetHeight', { value: 400 });
+    popover.toggle();
+    // Below the control 258 px are free and above it 288, of the 400 it needs: the column scrolls 142 px.
+    expect([column.scrollTop, popover.body.style.top, popover.body.style.maxHeight]).toEqual([
+      142,
+      '292px',
+      '',
+    ]);
   });
 
   it('closes when the focus leaves it, and hands the keyboard back when its control closes it', () => {

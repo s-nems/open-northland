@@ -70,6 +70,17 @@ describe('the entries of a slot list', () => {
     ]);
   });
 
+  it("lists a kind's groups by the number the script knows them by", async () => {
+    const from = await source();
+    const groups = [90, 6, 200].map((number) => ({ id: `g${number}`, kind: 'people', number }) as const);
+    const listed = slotChoices(
+      { kind: 'group', group: 'people', keep: false },
+      { list: 'actions', line: blankResult('SendHuman') },
+      { ...from, script: { ...from.script, groups } },
+    );
+    expect(listed?.map((entry) => entry.value)).toEqual(['g6', 'g90', 'g200', 'untagged']);
+  });
+
   it('names a tribute or a signal first, the number the game knows it by beside it', async () => {
     const from = await source();
     const line = { list: 'actions', line: blankResult('SetHumanX') } as const;

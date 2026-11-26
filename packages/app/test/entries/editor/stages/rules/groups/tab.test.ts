@@ -220,6 +220,14 @@ describe('the Grupy tab', () => {
       units: [...base.units, ...members],
     });
     expect(visibleRows().length).toBeLessThan(60);
+    // The groups stand by number, the largest last; the search finds it at once.
+    const search = document.querySelector<HTMLInputElement>(
+      '.editor-things:not([hidden]) input[type="search"]',
+    );
+    if (search === null) throw new Error('no search');
+    search.value = '__proto__';
+    search.dispatchEvent(new Event('input'));
+    click(visibleRows()[0] as Element);
     expect(form().querySelector('.editor-group__members')?.textContent).toBe('Na mapie: 20000 osób.');
     click(addButton(0));
     expect(toasts).toEqual([]);

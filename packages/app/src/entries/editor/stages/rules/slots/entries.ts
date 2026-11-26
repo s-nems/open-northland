@@ -90,6 +90,10 @@ function places(source: ChoiceSource, kind: Place['kind'], wholeMap: boolean): S
   return wholeMap ? [...listed, { label: source.words.slots.wholeMap, value: 'wholeMap' }] : listed;
 }
 
+/** Groups in the order of the numbers the script knows them by. */
+export const byNumber = (a: { readonly number: number }, b: { readonly number: number }): number =>
+  a.number - b.number;
+
 function groups(source: ChoiceSource, kind: string, keep: boolean): SlotChoice[] {
   const { slots } = source.words;
   const members = new Map<string, number>();
@@ -99,6 +103,7 @@ function groups(source: ChoiceSource, kind: string, keep: boolean): SlotChoice[]
   }
   const listed = source.script.groups
     .filter((group) => group.kind === kind)
+    .sort(byNumber)
     .map((group) => {
       const count = members.get(group.id) ?? 0;
       return {
@@ -141,8 +146,8 @@ function numbered(
 
 /**
  * The entries of the list a slot of kind `pick` opens on (RULES.md section 4), or null for a kind that
- * takes a typed value or a row of words instead. Lists of the map's things come in their order, the
- * content's by name.
+ * takes a typed value or a row of words instead. Lists of the map's things come in their order, groups
+ * by number, the content's by name.
  */
 export function slotChoices(
   pick: SlotPick,

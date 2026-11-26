@@ -9,7 +9,7 @@ import {
 import { groupMembers, placeSize, type ScriptIndex } from '@open-northland/editor/rules';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../i18n/index.js';
-import type { NodeRange } from '../../layers/range.js';
+import type { NodeGrid, NodeRange } from '../../layers/range.js';
 import { type MapMarks, type MemberMark, NO_MARKS, type PlaceMark } from '../../marks/layer.js';
 import type { BannerPick, MapPick } from '../../shell/armed.js';
 import type { FormPoint } from './addons/form.js';
@@ -152,6 +152,8 @@ export interface RuleMarksDeps {
   readonly words: EditorMessages['rules'];
   /** How a place without a name reads. */
   readonly where: (place: Place) => string;
+  /** The map's lattice, which a place or member brought into view is held inside. */
+  readonly nodes: NodeGrid;
 }
 
 /** What the map shows for the Reguły stage, kept up to date. */
@@ -162,6 +164,9 @@ export interface RuleMarks {
   preview(mark: PlaceMark | null): void;
   /** Light group `id`'s members while they are picked; null for none. */
   lightGroup(id: string | null): void;
+  /** Light place or group `id`, which the author rests on in a list, apart from the rest and bring it
+   *  into view; null, or an id of neither, for none. */
+  peek(id: string | null): void;
   /** Show `marks` in place of the rule's, or with null the rule's again. */
   showTab(marks: TabMarks | null): void;
 }
@@ -188,6 +193,13 @@ function membersByGroup(): (units: ScriptDocument['units']) => ReadonlyMap<strin
 export function createRuleMarks(deps: RuleMarksDeps): RuleMarks {
   let rule: RuleId | null = null;
   let lit: string | null = null;
+  /** The group the author rests on in a list, lit over `lit`. */
+  let peeked: string | null = null;
+  const reveal = (hx: number, hy: number): void =>
+    deps.map.reveal(
+      Math.min(deps.nodes.width - 1, Math.max(0, hx)),
+      Math.min(deps.nodes.height - 1, Math.max(0, hy)),
+    );
   let tab: TabMarks | null = null;
   let drawnFrom: readonly unknown[] = [];
   const membersOf = membersByGroup();
@@ -260,7 +272,7 @@ export function createRuleMarks(deps: RuleMarksDeps): RuleMarks {
   };
 
   const draw = (): void => {
-    const from = [rule, deps.script(), lit, tabSource(tab)];
+    const from = [rule, deps.script(), peeked ?? lit, tabSource(tab)];
     if (from.every((each, at) => each === drawnFrom[at])) return;
     drawnFrom = from;
     if (tab !== null) {
@@ -275,9 +287,10 @@ export function createRuleMarks(deps: RuleMarksDeps): RuleMarks {
       if (thing.kind === 'place') places.push(placeMark(thing.place, placeLabel(thing.place), false));
       else groups.push(thing.group);
     }
-    const litGroup = lit === null ? undefined : deps.names.group(lit);
+    const lighting = peeked ?? lit;
+    const litGroup = lighting === null ? undefined : deps.names.group(lighting);
     if (litGroup !== undefined && !groups.includes(litGroup)) groups.push(litGroup);
-    const shown = groups.length === 0 ? [] : members(groups, lit);
+    const shown = groups.length === 0 ? [] : members(groups, lighting);
     deps.map.show(places.length === 0 && shown.length === 0 ? NO_MARKS : { places, members: shown });
   };
 
@@ -290,6 +303,16 @@ export function createRuleMarks(deps: RuleMarksDeps): RuleMarks {
     lightGroup(id) {
       lit = id;
       draw();
+    },
+    peek(id) {
+      const place = id === null ? undefined : deps.names.place(id);
+      const group = id === null ? undefined : deps.names.group(id);
+      deps.map.preview(place === undefined ? null : placeMark(place, placeLabel(place), true));
+      peeked = group?.id ?? null;
+      draw();
+      const first = group === undefined ? undefined : membersOf(deps.script().units).get(group.id)?.[0];
+      const at = place ?? first;
+      if (at !== undefined) reveal(at.hx, at.hy);
     },
     showTab(marks) {
       tab = marks;

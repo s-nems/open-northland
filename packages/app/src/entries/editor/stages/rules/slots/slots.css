@@ -30,9 +30,10 @@
   flex: 0 1 auto;
   min-height: 0;
 }
+/* The list gives way last: it keeps five entries, and the popover scrolls to what follows it. */
 .on-hud .editor-choices > .editor-choices__list {
   flex: 0 1 auto;
-  min-height: calc(3 * var(--editor-min-target));
+  min-height: calc(5 * var(--editor-min-target));
 }
 .on-hud .editor-choices__entry {
   display: flex;

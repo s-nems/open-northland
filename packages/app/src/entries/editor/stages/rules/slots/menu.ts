@@ -237,7 +237,12 @@ export function createSlotMenus(deps: SlotMenuDeps): SlotMenus {
             }),
       };
     });
-    const list = choiceList(items, slots, target.noun);
+    // An entry of the map's places or groups the author rests on lights on the map.
+    const peek =
+      pick.kind === 'place' || pick.kind === 'group'
+        ? (at: number | null) => deps.marks.peek(at === null ? null : String(entries[at]?.value))
+        : undefined;
+    const list = choiceList(items, slots, target.noun, peek);
     return played === null ? [list] : [list, failed];
   };
 
@@ -370,6 +375,7 @@ export function createSlotMenus(deps: SlotMenuDeps): SlotMenus {
         leaving: left,
         hidden: () => {
           deps.marks.preview(null);
+          deps.marks.peek(null);
           silence();
         },
       });

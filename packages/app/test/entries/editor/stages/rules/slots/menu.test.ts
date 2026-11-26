@@ -92,6 +92,17 @@ describe('a slot of the opened rule', () => {
     expect(document.activeElement).toBe(control('actions:2:slot:point'));
   });
 
+  it('lights on the map the place the pointer rests on in the list, and no longer once it left', async () => {
+    const { map } = await openRulesStage();
+    click(ruleRow(5));
+    click(control('actions:2:slot:point'));
+    entry('Plaża').dispatchEvent(new Event('pointerenter'));
+    expect(map.previewed()).toEqual({ kind: 'point', hx: 10, hy: 12, size: 0, label: 'Plaża', lit: true });
+    expect(map.revealed().at(-1)).toEqual([5, 3]);
+    menu()?.querySelector('.editor-choices__list')?.dispatchEvent(new Event('pointerleave'));
+    expect(map.previewed()).toBeNull();
+  });
+
   it('makes no undo step of a value the slot holds, typed or chosen again', async () => {
     const { history } = await openRulesStage(spawning());
     click(ruleRow(3));
