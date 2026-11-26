@@ -34,9 +34,11 @@ converted content over the `app://` protocol. The root [`AGENTS.md`](../../AGENT
   `maps/` directory (`src/maps/store.ts`). One atomic manifest replacement publishes a complete pack
   once every file it names is flushed; a write may keep a stored map's unchanged files from its live
   generation, hard-linked where the file system allows and copied where it does not. Failed writes
-  preserve the previous manifest, and a full disk is answered as `full` rather than as an error,
-  since an IPC rejection keeps only its message. Reads and commits share one queue; cleanup follows
-  publication, and the first read of the manifest removes what a crash left. Original input paths
+  preserve the previous manifest and remove what they staged, and a full disk is answered as `full`
+  rather than as an error, since an IPC rejection keeps only its message. Reads and commits share one
+  queue; cleanup follows publication. The first read removes a partial manifest a crash left and,
+  under a manifest of this version, every generation it does not name; an older version's
+  generations stay until this build's first commit. Original input paths
   are metadata; retained bytes use numeric file slots in immutable generations. Native picks enforce
   shared import limits before reading and refuse symlinks. The app owns the record schema; the shell
   validates IPC shapes, paths, revisions and per-request sizes. There is no aggregate desktop storage

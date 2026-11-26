@@ -182,6 +182,9 @@ function keptPaths(
   return suffixes.map((suffix) => join(root, GENERATIONS, stored.folder, `${map.mapId}${suffix}`));
 }
 
+const namedFolders = (live: Manifest): readonly string[] =>
+  [...live.maps, ...live.sources].map((item) => item.folder);
+
 /** A folder of the store itself, never a symbolic link out of the profile. */
 async function storageFolder(path: string): Promise<boolean> {
   const info = await lstat(path).catch((error: NodeJS.ErrnoException) => {
@@ -202,24 +205,27 @@ export function createDesktopMapStore(root: string, disk: MapDisk = nodeMapDisk)
   let pending: Promise<unknown> = Promise.resolve();
   // One shell owns this profile. Listing thumbnails must not reparse the whole manifest per image.
   let current: Manifest | undefined;
-  /** Removes what the live manifest does not name: a staged generation or partial manifest a crash or a
-   *  failed commit left, and generations a commit replaced. */
+  const partial = join(root, PARTIAL_MANIFEST);
+  /** Removes the generation folders the live manifest does not name: what a crash or a failed cleanup
+   *  left, and generations a commit replaced. */
   const clean = async (live: Manifest): Promise<void> => {
     if (!(await storageFolder(root)) || !(await storageFolder(join(root, GENERATIONS)))) return;
-    const keep = new Set([...live.maps, ...live.sources].map((map) => map.folder));
+    const keep = new Set(namedFolders(live));
     const folders = await readdir(join(root, GENERATIONS));
-    await Promise.all([
-      disk.remove(join(root, PARTIAL_MANIFEST)),
-      ...folders
+    await Promise.all(
+      folders
         .filter((folder) => INSTALLED_MAP_GENERATION.test(folder) && !keep.has(folder))
         .map((folder) => disk.remove(join(root, GENERATIONS, folder))),
-    ]);
+    );
   };
   const liveMaps = async (): Promise<Manifest> => {
     if (current !== undefined) return current;
     const read = await manifest(root);
-    // A cleanup that fails leaves its folders to the next one.
-    if (read.owned) await clean(read.manifest).catch(() => undefined);
+    // No build reads a partial manifest, so one a crash left goes whatever the manifest's version; an
+    // older version's generations stay until this build commits. A failed cleanup is left to the next.
+    await Promise.all([disk.remove(partial), ...(read.owned ? [clean(read.manifest)] : [])]).catch(
+      () => undefined,
+    );
     current = read.manifest;
     return current;
   };
@@ -309,12 +315,14 @@ export function createDesktopMapStore(root: string, disk: MapDisk = nodeMapDisk)
         const next = previous.maps.filter(
           (map) => !drop.has(map.mapId) && !put.some((item) => item.mapId === map.mapId),
         );
+        const staged: string[] = [];
         try {
           for (const path of [root, join(root, GENERATIONS)])
             if (!(await storageFolder(path))) await disk.mkdir(path);
           for (const [i, map] of put.entries()) {
             const folder = randomUUID();
             const path = join(root, GENERATIONS, folder);
+            staged.push(folder);
             await disk.mkdir(path);
             for (const [suffix, bytes] of map.files)
               await disk.create(join(path, `${map.mapId}${suffix}`), bytes);
@@ -329,19 +337,27 @@ export function createDesktopMapStore(root: string, disk: MapDisk = nodeMapDisk)
           if (sourcePut !== undefined) {
             const folder = randomUUID();
             const path = join(root, GENERATIONS, folder);
+            staged.push(folder);
             await disk.mkdir(path);
             nextSources.push(await writeSource(disk, path, sourcePut, folder));
           }
-          const partial = join(root, PARTIAL_MANIFEST);
           await disk.create(
             partial,
             JSON.stringify({ version: MANIFEST_VERSION, maps: next, sources: nextSources }),
           );
           await disk.rename(partial, join(root, MANIFEST));
         } catch (error) {
-          // The manifest on disk says what is published; reading it again cleans what this commit staged.
+          // What the manifest on disk names is published. The folders this commit made beyond it and its
+          // partial manifest go, whatever that manifest's version.
           current = undefined;
-          await liveMaps().catch(() => undefined);
+          const live = await liveMaps().catch(() => undefined);
+          const named = new Set(live === undefined ? [] : namedFolders(live));
+          await Promise.allSettled([
+            disk.remove(partial),
+            ...staged
+              .filter((folder) => !named.has(folder))
+              .map((folder) => disk.remove(join(root, GENERATIONS, folder))),
+          ]);
           if (isFullDisk(error)) return 'full';
           throw error;
         }

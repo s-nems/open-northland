@@ -363,6 +363,40 @@ it('guards stale rebuilds of a local source and removes it with its maps', async
   }
 });
 
+it('cleans a refused commit over an older manifest, so the next commit succeeds', async () => {
+  for (const version of [2, 3]) {
+    const root = await mkdtemp(join(tmpdir(), 'on-desktop-older-refused-'));
+    try {
+      const older = randomUUID();
+      await mkdir(join(root, 'files', older), { recursive: true });
+      await writeFile(
+        join(root, 'installed.json'),
+        JSON.stringify({ version, maps: [{ invalid: 'old schema must not be interpreted' }], sources: [] }),
+      );
+      const refused: MapDisk = {
+        ...nodeMapDisk,
+        rename: async () => {
+          throw Object.assign(new Error('EPERM: operation not permitted, rename'), { code: 'EPERM' });
+        },
+      };
+      await expect(
+        createDesktopMapStore(root, refused).commit([], [pack('cn-a', 'refused')]),
+      ).rejects.toThrow(/EPERM/);
+      expect((await readdir(root)).sort()).toEqual(['files', 'installed.json']);
+      expect(await readdir(join(root, 'files'))).toEqual([older]);
+      // A crash between the partial manifest and its rename leaves the partial; the next start removes it.
+      await writeFile(join(root, 'installed.json.partial'), '{');
+      const map = pack('cn-a', 'stored');
+      expect(await createDesktopMapStore(root).commit([], [map])).toBe('committed');
+      expect((await createDesktopMapStore(root).readMap('cn-a')).record).toEqual(map.record);
+      expect((await readdir(root)).sort()).toEqual(['files', 'installed.json']);
+      expect(await readdir(join(root, 'files'))).toHaveLength(1);
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  }
+});
+
 it('reads an older manifest as empty and installs again, but refuses a newer or damaged one', async () => {
   const root = await mkdtemp(join(tmpdir(), 'on-desktop-obsolete-'));
   try {
