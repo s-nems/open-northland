@@ -1,3 +1,4 @@
+import type { Language } from '@open-northland/data';
 import {
   type Folder,
   type FolderId,
@@ -7,10 +8,12 @@ import {
   type Rule,
   type RuleId,
   type ScriptDocument,
+  type StringsDocument,
   type TextId,
 } from '@open-northland/data/map-format';
 import { type CatalogueText, freeId, type IdRefusal } from '../../model/index.js';
-import { type RuleStep, ruleStep, type ScriptEdit } from './edit.js';
+import { writtenText } from '../../texts/records.js';
+import { type RuleStep, ruleStep, type ScriptEdit, type TextScriptEdit } from './edit.js';
 
 /** A place among the rules: a folder and the position in it. */
 export interface RulePlace {
@@ -184,6 +187,23 @@ function settingStep(change: RuleSetting): RuleStep {
 export function setRule(script: ScriptDocument, id: RuleId, change: RuleSetting): ScriptEdit {
   const next = withRule(script, id, (rule) => withSetting(rule, change));
   return ruleEdit(script, next, ruleStep(settingStep(change)));
+}
+
+/**
+ * Rule `id`'s mission objective text reads `typed` in `language`, as `writtenText` writes a text: into
+ * the text the rule shows, or a new one; an emptied text leaves the rule without one, its record to the
+ * Texts stage. A new text the map has no id left for is refused, the rule as it was.
+ */
+export function setGoalText(
+  script: ScriptDocument,
+  strings: StringsDocument,
+  id: RuleId,
+  language: Language,
+  typed: string,
+): TextScriptEdit & { readonly refused: IdRefusal | null } {
+  const written = writtenText(strings, ruleOf(script, id).goalText, language, typed);
+  const edit = setRule(script, id, { setting: 'goalText', value: written.id });
+  return { ...edit, baseStrings: strings, records: written.records, refused: written.refused };
 }
 
 /** `rule` with one setting changed. An empty name and a rule not skipped leave their field out. */

@@ -182,6 +182,7 @@ export {
   type RulePlace,
   type RuleSetting,
   setFolderLabel,
+  setGoalText,
   setRule,
 } from './script/rules.js';
 export { type ActionRow, actionRowOf, actionRows } from './script/shortcuts.js';
