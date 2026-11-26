@@ -192,5 +192,11 @@ export const enMapCatalogue = {
     installedOn: 'Installed {date}',
     notListed: 'No longer listed in the catalogue',
     fromEditor: 'From the editor',
+    removeEditor: {
+      title: 'Remove “{name}”?',
+      prompt:
+        'You saved this map in the editor and only this library holds it. Once removed, it cannot be downloaded or loaded again.',
+      confirm: 'Remove map',
+    },
   },
 };

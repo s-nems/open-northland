@@ -1,13 +1,20 @@
 // @vitest-environment jsdom
 import { CATALOG_GAME_VERSION_HEADER, catalogBrowseEntry } from '@open-northland/data';
 import { IR_VERSION } from '@open-northland/data/ir-version';
+import { MAP_FORMAT_VERSION } from '@open-northland/data/map-format';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import * as mapList from '../../../../src/content/map/maps-index.js';
 import * as sources from '../../../../src/content/map-source/index.js';
 import { CARDS_PER_BATCH } from '../../../../src/entries/main-menu/catalogue/card-batches.js';
 import { catalogueView, initialCatalogueMemory } from '../../../../src/entries/main-menu/catalogue/view.js';
 import { messages } from '../../../../src/i18n/index.js';
-import { API, catalogEntry, catalogServer, memoryInstalledStorage } from '../../../support/catalog-maps.js';
+import {
+  API,
+  catalogEntry,
+  catalogServer,
+  memoryInstalledStorage,
+  TINY_FINGERPRINT,
+} from '../../../support/catalog-maps.js';
 
 const entries = Array.from({ length: 40 }, (_, i) => catalogEntry(`cn-${String(i).padStart(2, '0')}`));
 const disposals: (() => void)[] = [];
@@ -171,6 +178,57 @@ it.each(['list', 'sources'] as const)(
     expect((view.body.querySelector('.catalogue__main') as HTMLElement).inert).toBe(false);
   },
 );
+
+it('asks before removing a map of the editor, naming it, and keeps it on Keep', async () => {
+  const backing = memoryInstalledStorage();
+  const store = sources.createInstalledMapStore(backing.storage, { budget: null });
+  const mapId = 'mine';
+  const record: sources.InstalledMapRecord = {
+    version: sources.INSTALLED_MAP_RECORD_VERSION,
+    source: 'editor',
+    revision: '00000000-0000-4000-8000-000000000001',
+    mapId,
+    entryId: mapId,
+    fingerprint: TINY_FINGERPRINT,
+    irVersion: IR_VERSION,
+    mapFormat: MAP_FORMAT_VERSION,
+    languages: ['pol'],
+    index: {
+      id: mapId,
+      fingerprint: TINY_FINGERPRINT,
+      name: { pol: 'Moja dolina' },
+      minimap: false,
+      provenance: { kind: 'user', folder: mapId },
+    },
+    installedAt: 1,
+    size: 1,
+    suffixes: ['.json'],
+  };
+  await store.install(mapId, [{ record, files: new Map([['.json', new Uint8Array(1)]]) }]);
+  vi.spyOn(sources, 'installedMapStore').mockReturnValue(store);
+  const { view } = await mounted();
+  (view.tabs.children[1] as HTMLElement).click();
+  const copy = messages().mapCatalogue;
+  const press = (label: string): void =>
+    [...document.querySelectorAll<HTMLButtonElement>('button')]
+      .find((button) => button.textContent === label)
+      ?.click();
+
+  press(copy.remove);
+  const dialog = document.querySelector('.main-menu__dialog');
+  expect(dialog?.textContent).toContain(
+    copy.installedView.removeEditor.title.replace('{name}', 'Moja dolina'),
+  );
+  expect(dialog?.textContent).toContain(copy.installedView.removeEditor.prompt);
+  press(copy.localImport.keep);
+  await settle();
+  expect((await store.list()).map((item) => item.mapId)).toEqual([mapId]);
+
+  press(copy.remove);
+  press(copy.installedView.removeEditor.confirm);
+  await settle();
+  expect(await store.list()).toEqual([]);
+});
 
 it('prevents dropped files from navigating away while storage is unavailable', async () => {
   const store = sources.createInstalledMapStore(memoryInstalledStorage().storage, { budget: null });

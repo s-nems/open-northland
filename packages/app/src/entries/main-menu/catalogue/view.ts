@@ -16,9 +16,9 @@ import {
 import { errorText } from '../../../diag/error-text.js';
 import { bcp47Tag, compareLabels, formatMessage, messages, pluralForm } from '../../../i18n/index.js';
 import { runningGame, type VersionGap } from '../../../update/outdated.js';
-import { menuConfirm } from '../confirm.js';
+import { type MenuConfirmCopy, menuConfirm } from '../confirm.js';
 import { node } from '../dom.js';
-import { type MapSelectItem, mapSourceItem } from '../map-select/model.js';
+import { type MapSelectItem, mapItem, mapSourceItem } from '../map-select/model.js';
 import { versionGapCard } from '../version-gap.js';
 import { type CardDate, type CatalogueContext, formatCount } from './card.js';
 import { catalogueCardGrid } from './card-grid.js';
@@ -420,16 +420,34 @@ export function catalogueView(options: CatalogueViewOptions): CatalogueView {
       });
   }
 
-  async function removeInstall(entryId: string): Promise<void> {
-    if (store === null || storageState !== 'ready') return;
+  /** What removing an entry asks first: a player's own map cannot be fetched again. */
+  function removeQuestion(entryId: string): MenuConfirmCopy | null {
+    const { keep } = text.localImport;
     if (localSources.some((source) => source.entryId === entryId)) {
       const copy = text.localImport;
-      const accepted = await menuConfirm(body, {
+      return {
         title: copy.removeTitle,
         message: copy.removePrompt,
         confirm: copy.confirmRemove,
-        cancel: copy.keep,
-      });
+        cancel: keep,
+      };
+    }
+    const authored = installed.find((record) => record.entryId === entryId && record.source === 'editor');
+    if (authored === undefined) return null;
+    const copy = text.installedView.removeEditor;
+    return {
+      title: formatMessage(copy.title, { name: mapItem(authored.index).title }),
+      message: copy.prompt,
+      confirm: copy.confirm,
+      cancel: keep,
+    };
+  }
+
+  async function removeInstall(entryId: string): Promise<void> {
+    if (store === null || storageState !== 'ready') return;
+    const question = removeQuestion(entryId);
+    if (question !== null) {
+      const accepted = await menuConfirm(body, question);
       if (!accepted || scope.signal.aborted || storageState !== 'ready') return;
     }
     failures.delete(entryId);

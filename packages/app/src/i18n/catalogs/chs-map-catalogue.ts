@@ -190,5 +190,10 @@ export const chsMapCatalogue = {
     installedOn: '安装于 {date}',
     notListed: '已不在地图库中',
     fromEditor: '来自编辑器',
+    removeEditor: {
+      title: '移除“{name}”？',
+      prompt: '这张地图是在编辑器中保存的，只存在于这里。移除后将无法再次下载或载入。',
+      confirm: '移除地图',
+    },
   },
 };

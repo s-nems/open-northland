@@ -190,5 +190,10 @@ export const chtMapCatalogue = {
     installedOn: '安裝於 {date}',
     notListed: '已不在地圖庫中',
     fromEditor: '來自編輯器',
+    removeEditor: {
+      title: '要移除「{name}」嗎？',
+      prompt: '這張地圖是在編輯器中儲存的，只存在於這裡。移除後將無法再次下載或載入。',
+      confirm: '移除地圖',
+    },
   },
 };

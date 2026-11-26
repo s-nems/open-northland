@@ -195,5 +195,11 @@ export const plMapCatalogue = {
     installedOn: 'Zainstalowana {date}',
     notListed: 'Nie ma jej już w katalogu',
     fromEditor: 'Z edytora',
+    removeEditor: {
+      title: 'Usunąć mapę „{name}”?',
+      prompt:
+        'Tę mapę zapisano w edytorze i ma ją tylko ta biblioteka. Po usunięciu nie da się jej ponownie pobrać ani wczytać.',
+      confirm: 'Usuń mapę',
+    },
   },
 } as const;
