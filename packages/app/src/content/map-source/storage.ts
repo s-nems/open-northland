@@ -30,13 +30,14 @@ async function inDb<T>(
   stores: string | string[],
   mode: IDBTransactionMode,
   run: (txn: IDBTransaction) => T,
+  durability: IDBTransactionDurability = 'default',
 ): Promise<T> {
   const db = await openDb(DB_NAME, (created) => {
     created.createObjectStore(RECORDS);
     created.createObjectStore(FILES);
   });
   try {
-    const txn = db.transaction(stores, mode);
+    const txn = db.transaction(stores, mode, { durability });
     const done = completed(txn);
     try {
       const result = run(txn);
@@ -166,22 +167,30 @@ export function browserInstalledMapStorage(): InstalledMapStorage {
     },
     async commit(drop, put, sources) {
       let refusal: unknown;
+      // A write that keeps a stored map's files is an author's save: it completes only once on the
+      // device, so a power cut cannot bring back the map before it.
+      const durability = put.some((map) => map.keep !== undefined) ? 'strict' : 'default';
       try {
-        await inDb([RECORDS, FILES], 'readwrite', (txn) => {
-          const refuse = (reason: unknown) => {
-            refusal ??= reason;
-            try {
-              txn.abort();
-            } catch {
-              /* The transaction may already have aborted. */
-            }
-          };
-          dropInTxn(txn, drop);
-          sourceChanges(txn, sources);
-          for (const map of put)
-            if (map.keep === undefined) putInTxn(txn, map);
-            else replaceInTxn(txn, map, map.keep, refuse);
-        });
+        await inDb(
+          [RECORDS, FILES],
+          'readwrite',
+          (txn) => {
+            const refuse = (reason: unknown) => {
+              refusal ??= reason;
+              try {
+                txn.abort();
+              } catch {
+                /* The transaction may already have aborted. */
+              }
+            };
+            dropInTxn(txn, drop);
+            sourceChanges(txn, sources);
+            for (const map of put)
+              if (map.keep === undefined) putInTxn(txn, map);
+              else replaceInTxn(txn, map, map.keep, refuse);
+          },
+          durability,
+        );
       } catch (error) {
         throw storageFailure(refusal ?? error);
       }

@@ -112,7 +112,7 @@ const AFTER = {
 };
 
 describe('the web installed-map store', () => {
-  it('writes one document and leaves the other files byte-equal', async () => {
+  it('writes one document in a strict transaction and leaves the other files byte-equal', async () => {
     const context = await freshContext();
     const page = await blankPage(context);
     const stored = await page.evaluate(
@@ -125,13 +125,22 @@ describe('the web installed-map store', () => {
         await store.install('a', [
           { record: first, files: new Map(first.suffixes.map((suffix) => [suffix, encode(suffix)])) },
         ]);
+        // The durability each put's transaction was opened with.
+        const put = IDBObjectStore.prototype.put;
+        const durabilities = new Set<string>();
+        IDBObjectStore.prototype.put = function (this: IDBObjectStore, ...args: Parameters<typeof put>) {
+          durabilities.add(this.transaction.durability);
+          return put.apply(this, args);
+        };
         await store.update(
           second,
           new Map(written.map(([suffix, text]) => [suffix as MapFileSuffix, encode(text)])),
           first.revision,
         );
+        IDBObjectStore.prototype.put = put;
         const map = await storage.readMap('a');
         return {
+          durability: [...durabilities],
           revision: (map.record as InstalledMapRecord).revision,
           files: Object.fromEntries(
             [...map.files].map(([suffix, bytes]) => [suffix, new TextDecoder().decode(bytes)]),
@@ -140,7 +149,7 @@ describe('the web installed-map store', () => {
       },
       { first: FIRST, second: SECOND, written: WRITTEN },
     );
-    expect(stored).toEqual(AFTER);
+    expect(stored).toEqual({ ...AFTER, durability: ['strict'] });
     await context.close();
   });
 

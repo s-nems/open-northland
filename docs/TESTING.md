@@ -396,7 +396,8 @@ needs no content, only `npx playwright install chromium`. Every browser harness 
 a map seeds the flag through `scripts/browser/harness-settings.mjs` or its own one helper.
 
 The same run checks the web installed-map store against Chromium's own IndexedDB, on a blank page of
-the dev server: a one-document write leaves the other files byte-equal, and a failure at each request
+the dev server: a one-document write runs in a strict transaction and leaves the other files
+byte-equal, and a failure at each request
 of a write (thrown, or an abort between tasks), a browser out of quota (a refused put, or an abort
 holding `QuotaExceededError`) and a write against a revision the map has left each leave the stored
 map, and a download the write evicts, wholly old or wholly new, quota reaching the page as
