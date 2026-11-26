@@ -32,7 +32,7 @@ export function createEraseOptions(
   chips.setAttribute('role', 'toolbar');
   chips.setAttribute('aria-label', words.eraser.filter);
   const chipOf = FILTERS.map((filter) => {
-    const chip = button('on-button editor-objects__chip');
+    const chip = button('on-button editor-objects__filter');
     write(chip, filter === 'all' ? words.eraser.all : words.categories[filter].label);
     setTip(chip, filter === 'all' ? words.eraser.allTip : words.categories[filter].tip);
     chip.addEventListener('click', () => onChange({ filter }));

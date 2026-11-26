@@ -14,8 +14,9 @@ import {
 } from '../../../../../src/entries/editor/stages/objects/catalogue.js';
 import { goodName } from '../../../../../src/i18n/index.js';
 
-/** Animal tribes of the test's own numbering. */
-const SPECIES = { wolves: 120, bears: 121, butterflies: 122 } as const;
+/** Animal tribes of the content: the game draws the wolves and the bears, the dromedaries it draws no
+ *  look for, and the butterflies have no living record. */
+const SPECIES = { wolves: 20, bears: 8, butterflies: 35, dromedaries: 22 } as const;
 const VOID = 1;
 const TREE = 4;
 const TREE_FALLING = 5;
@@ -307,7 +308,7 @@ describe('the objects catalogue', () => {
     expect(names('lost')).toEqual([]);
   });
 
-  it('offers each living species once by its game name, the species without a life left out, then the shoal', () => {
+  it('offers each living species the game draws once by its game name, then the shoal', () => {
     const tribe = (typeId: number, id: string) => TribeType.parse({ typeId, id });
     const animal = (tribeType: number, name: string, hitpointsAdult: number) =>
       AnimalType.parse({ id: `animal_${tribeType}`, name, tribeType, hitpointsAdult });
@@ -317,12 +318,14 @@ describe('the objects catalogue', () => {
         tribe(SPECIES.wolves, 'wolves'),
         tribe(SPECIES.bears, 'bears'),
         tribe(SPECIES.butterflies, 'butterflies'),
+        tribe(SPECIES.dromedaries, 'dromedaries'),
       ],
       animals: [
         animal(SPECIES.wolves, 'Wilk', 1000),
         animal(SPECIES.bears, 'Niedźwiedź', 15000),
         animal(SPECIES.bears, 'Niedźwiedź', 15000),
         animal(SPECIES.butterflies, 'Motyl', 0),
+        animal(SPECIES.dromedaries, 'Dromader', 1000),
       ],
     };
     const offered = unitEntries(set, { ...WORDS, shoal: 'Ławica ryb' }, 'pl');

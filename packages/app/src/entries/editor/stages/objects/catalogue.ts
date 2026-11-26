@@ -8,6 +8,7 @@ import {
   SHOAL_FISH,
 } from '@open-northland/editor/objects';
 import { type ChestKind, systems } from '@open-northland/sim';
+import { ANIMAL_PALETTE_BY_TRIBE } from '../../../../catalog/animal-roster.js';
 import type { UiString } from '../../../../content/gui/gfx.js';
 import type { ContentIr } from '../../../../content/ir/rows.js';
 import { playerWallRows, WALL_LOGIC_ID } from '../../../../content/map/palisade-rows.js';
@@ -332,9 +333,11 @@ function withAlikes(entries: readonly LandscapeEntry[], keys: ReadonlyMap<string
 }
 
 /**
- * The animal species of the content that live, each once as the game names it and ordered by that name,
- * and the fish shoal: what „Zwierzęta” and „Ławice ryb” offer. A species without a living record, as the
- * butterflies, the game draws and never simulates, so the catalogue leaves it out.
+ * The animal species of the content that live and that the game draws, each once as the game names it
+ * and ordered by that name, and the fish shoal: what „Zwierzęta” and „Ławice ryb” offer. A species
+ * without a living record, as the butterflies, the game never simulates, and one without a look,
+ * as the dromedaries (`ANIMAL_PALETTE_BY_TRIBE`), would stand on the map unseen, so the catalogue leaves
+ * both out.
  */
 export function unitEntries(
   content: ContentSet,
@@ -349,7 +352,8 @@ export function unitEntries(
   const herds = new Map<string, HerdEntry>();
   for (const animal of content.animals) {
     const species = slugs.get(animal.tribeType);
-    if (species === undefined || herds.has(species) || (animal.hitpointsAdult ?? 0) <= 0) continue;
+    const lives = (animal.hitpointsAdult ?? 0) > 0 && ANIMAL_PALETTE_BY_TRIBE.has(animal.tribeType);
+    if (species === undefined || herds.has(species) || !lives) continue;
     const label = creatureName(content, animal.tribeType);
     herds.set(species, {
       thing: 'herd',

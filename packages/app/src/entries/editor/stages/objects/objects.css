@@ -48,7 +48,7 @@
   gap: 4px;
   flex-shrink: 0;
 }
-.on-hud.editor .editor-objects__chip {
+.on-hud.editor :is(.editor-objects__chip, .editor-objects__filter) {
   padding: 4px 8px;
   font-size: 13px;
 }
@@ -266,7 +266,8 @@
     .editor-objects__list,
     .editor-objects__picker,
     .editor-objects__options,
-    .editor-objects__eraser
+    .editor-objects__eraser,
+    .editor-objects__reveal-all
   )[hidden] {
   display: none;
 }
