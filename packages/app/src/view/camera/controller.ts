@@ -348,14 +348,15 @@ export function createCameraController(
     // The cursor shows the grab a press would take; a running drag shows its own.
     setCanvasCursor(canvas, 'grab', next ? 'grab' : null);
   };
-  // Space stays a control's where the keyboard focused one, as Tab then Space presses it on any page,
-  // and where the pointer rests on one. Over the map it is the drag's, so a button focused by an
-  // earlier click is not pressed by it.
+  // Space is a text field's while one holds the focus, and a control's where the pointer rests on one.
+  // With the pointer over the map it is the drag's whatever holds the focus, so a focused button or
+  // panel is not pressed by it. Until the pointer has moved, a control the keyboard focused keeps it,
+  // as Tab then Space presses it on any page.
   const holdSpace = (e: KeyboardEvent): void => {
     if (options.spaceDrag !== true || e.code !== SPACE_CODE || suspended || e.defaultPrevented) return;
     if (isFieldKey(e)) return;
     const focused = document.activeElement;
-    if (focused instanceof HTMLElement && focused.matches(':focus-visible')) return;
+    if (pointerSample === null && focused instanceof HTMLElement && focused.matches(':focus-visible')) return;
     if (pointerSample !== null && pointerGuard?.(pointerSample.x, pointerSample.y) === true) return;
     if (!spaceHeld) setSpaceHeld(true);
     e.preventDefault();

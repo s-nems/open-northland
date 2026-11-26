@@ -924,6 +924,14 @@ describe('createCameraController view options', () => {
     expect(leftDragPans(focused)).toBe(false);
     focused.ctl.dispose();
 
+    // With the pointer over the map Space grabs it, whatever control holds the focus.
+    const overMap = installView();
+    Object.assign(overMap.doc, { activeElement: button });
+    overMap.move(400, 300);
+    overMap.press('Space');
+    expect(leftDragPans(overMap)).toBe(true);
+    overMap.ctl.dispose();
+
     const hud = installView();
     hud.ctl.setPointerGuard((x) => x < 100);
     hud.move(50, 300);
