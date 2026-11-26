@@ -25,6 +25,7 @@ function layers() {
     ownerColour: () => 0,
     amounts: (range) => asked.push(range),
     tints: { lane: new Uint8Array(CELLS * CELLS), table: () => null },
+    starts: () => [],
   });
   return { view, asked };
 }

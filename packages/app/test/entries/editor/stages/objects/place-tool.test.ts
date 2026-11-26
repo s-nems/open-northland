@@ -166,6 +166,7 @@ describe('the place tool', () => {
       nodeAt: (x, y) => ({ col: x, row: y }),
       spaceGrabs: () => false,
       armed: () => {},
+      hint: () => {},
     });
     const { tool, model, seen } = await toolOver(
       (pick) => map.arm(pick),
@@ -216,6 +217,7 @@ describe('the place tool', () => {
       nodeAt: (x, y) => ({ col: x, row: y }),
       spaceGrabs: () => false,
       armed: () => {},
+      hint: () => {},
     });
     const { tool, seen } = await toolOver(
       (pick) => map.arm(pick),

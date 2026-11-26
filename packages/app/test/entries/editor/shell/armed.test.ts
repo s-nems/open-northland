@@ -55,7 +55,7 @@ describe('the armed map', () => {
     const { map, hints, pointer } = await armedMap();
     const hovered: (Tile | null)[] = [];
     const spot = pick(null);
-    map.hover({ col: 3, row: 4 });
+    map.hover({ col: 3, row: 4 }, false);
     map.arm({
       ...spot.spec,
       hovering: (at) => {
@@ -63,12 +63,16 @@ describe('the armed map', () => {
         return at?.col === 9 ? 'nie tutaj' : null;
       },
     });
-    map.hover({ col: 9, row: 4 });
-    map.hover({ col: 9, row: 4 });
+    map.hover({ col: 9, row: 4 }, false);
+    map.hover({ col: 9, row: 4 }, false);
     pointer('pointerdown', 9, 4);
     pointer('pointerup', 9, 4);
-    // Armed over a node, the pick hovers it at once; the same node twice is told once.
-    expect(hovered).toEqual([{ col: 3, row: 4 }, { col: 9, row: 4 }, null]);
+    // Armed over a node, the pick hovers it at once; the same node twice is told once, and the end of
+    // the pick is told by its own answers, not by a hover.
+    expect(hovered).toEqual([
+      { col: 3, row: 4 },
+      { col: 9, row: 4 },
+    ]);
     expect(hints).toEqual(['wskazuje punkt', 'wskazuje punkt', 'nie tutaj', null]);
   });
 
@@ -165,7 +169,7 @@ describe('the armed map', () => {
     expect([map.current(), kept]).toEqual([null, [false, true]]);
   });
 
-  it('takes no pick from a press dragged away before its release', async () => {
+  it("takes no pick from a banner pick's press dragged away before its release, and leaves a tool's alone", async () => {
     const { map, pointer } = await armedMap();
     const point = pick(null);
     map.arm(point.spec);
@@ -175,6 +179,11 @@ describe('the armed map', () => {
     pointer('pointerdown', 3, 3);
     pointer('pointerup', 5, 4);
     expect(point.picked).toHaveLength(1);
+    const stroke: Tile[] = [];
+    map.arm({ tool: true, drag: null, stays: true, picked: (at) => stroke.push(at), cancelled: () => {} });
+    pointer('pointerdown', 3, 3);
+    pointer('pointerup', 30, 3);
+    expect(stroke).toEqual([{ col: 3, row: 3 }]);
   });
 
   it('gives the banner the keyboard back after each pick of a pick that stays', async () => {

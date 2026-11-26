@@ -9,7 +9,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { openedFixture } from '../../../../../../editor/test/fixtures/map.js';
 import { playersScript, seatRow } from '../../../../../../editor/test/fixtures/players.js';
 import type { StartGhost } from '../../../../../src/entries/editor/marks/starts.js';
-import type { MapPick } from '../../../../../src/entries/editor/shell/armed.js';
+import type { BannerPick, MapPick } from '../../../../../src/entries/editor/shell/armed.js';
 import type { PlayerChoices } from '../../../../../src/entries/editor/stages/players/choices.js';
 import type { PlayersMap } from '../../../../../src/entries/editor/stages/players/context.js';
 import {
@@ -66,7 +66,7 @@ interface Opened {
   readonly toasts: { readonly text: string; readonly action: string | undefined }[];
   /** The map's picks the stage armed, the last one armed now while `armed` holds. */
   readonly picks: MapPick[];
-  readonly armed: { current: MapPick | null };
+  readonly armed: { current: BannerPick | null };
   readonly ghosts: (StartGhost | null)[];
   /** The nodes the stage brought into view. */
   readonly revealed: { readonly hx: number; readonly hy: number }[];
@@ -83,13 +83,14 @@ async function open(
   const history = createHistory();
   const toasts: { text: string; action: string | undefined }[] = [];
   const picks: MapPick[] = [];
-  const armed: { current: MapPick | null } = { current: null };
+  const armed: { current: BannerPick | null } = { current: null };
   const ghosts: (StartGhost | null)[] = [];
   const revealed: { hx: number; hy: number }[] = [];
   const onMap: PlayersMap = {
     arm(pick) {
       armed.current?.cancelled();
-      armed.current = pick;
+      // The stage arms the map with banner picks alone.
+      armed.current = pick.tool === true ? null : pick;
       picks.push(pick);
     },
     cancel() {
@@ -102,6 +103,7 @@ async function open(
       snapshot: { tick: 0, entities: [], events: [] },
       hexNames: {
         thing: () => null,
+        kind: () => 'other',
         ground: () => 'Łąka',
         material: () => 'meadow green',
         ownerColour: () => 'czerwony',
@@ -145,6 +147,8 @@ function pick(key: string, label: string): void {
 const shown = (key: string) => control(key)?.textContent;
 /** The model's documents are drawn after the step, in a microtask. */
 const drawn = () => Promise.resolve();
+/** A plain press on the map, without Alt. */
+const PRESS = { alt: false, clientX: 0, clientY: 0 };
 
 beforeEach(() => {
   Element.prototype.scrollIntoView = () => {};
@@ -342,13 +346,13 @@ describe('the Players stage', () => {
     );
     click(control('seat.0.place') as Element);
     expect(armed.current?.purpose).toBe('Postaw start: gracz 0 (niebieski). Kliknij miejsce na mapie.');
-    expect(armed.current?.hovering?.({ col: 50, row: 50 })).toBe('stawia start: gracz 0 (niebieski)');
+    expect(armed.current?.hovering?.({ col: 50, row: 50 }, false)).toBe('stawia start: gracz 0 (niebieski)');
     expect(ghosts.at(-1)).toMatchObject({ label: 'Start: 0 niebieski · 50, 50', refused: false });
     const parts: string[] = [];
     model.listen((change) => {
       if (change.kind === 'document') parts.push(...change.parts);
     });
-    armed.current?.picked({ col: 50, row: 50 }, 0);
+    armed.current?.picked({ col: 50, row: 50 }, 0, PRESS);
     await drawn();
     // A start's edit tells what reads units that they changed.
     expect(parts).toContain('units');
@@ -363,13 +367,13 @@ describe('the Players stage', () => {
     // The next player without a start is armed at once.
     expect(armed.current?.purpose).toContain('gracz 1 (czerwony)');
     const reason = 'za blisko startu, który ma gracz 0 (niebieski): mniej niż 36 hexów';
-    expect(armed.current?.hovering?.({ col: 60, row: 50 })).toBe(`nie postawi tu startu: ${reason}`);
+    expect(armed.current?.hovering?.({ col: 60, row: 50 }, false)).toBe(`nie postawi tu startu: ${reason}`);
     expect(ghosts.at(-1)).toMatchObject({ label: `Nie tutaj: ${reason}`, refused: true });
     const units = model.main.script.units.length;
-    armed.current?.picked({ col: 60, row: 50 }, 0);
+    armed.current?.picked({ col: 60, row: 50 }, 0, PRESS);
     expect(toasts.at(-1)?.text).toBe(`Tu nie da się postawić startu: ${reason}.`);
     expect(model.main.script.units).toHaveLength(units);
-    armed.current?.picked({ col: 150, row: 150 }, 0);
+    armed.current?.picked({ col: 150, row: 150 }, 0, PRESS);
     await drawn();
     expect(armed.current).toBeNull();
     expect(toasts.at(-1)?.text).toBe(words.players.placing.allPlaced);
@@ -417,7 +421,7 @@ describe('the Players stage', () => {
       'scenario',
     );
     click(control('seat.0.place') as Element);
-    expect(armed.current?.hovering?.({ col: 50, row: 50 })).toBe(
+    expect(armed.current?.hovering?.({ col: 50, row: 50 }, false)).toBe(
       'nie postawi tu startu: za blisko: Kobieta, gracz 1 (czerwony)',
     );
     expect(ghosts.at(-1)).toMatchObject({ refused: true, blocker: { hx: 50, hy: 50 } });
@@ -430,7 +434,7 @@ describe('the Players stage', () => {
       'scenario',
     );
     click(control('seat.0.place') as Element);
-    expect(armed.current?.hovering?.({ col: 50, row: 50 })).toBe(
+    expect(armed.current?.hovering?.({ col: 50, row: 50 }, false)).toBe(
       'nie postawi tu startu: za blisko: Wilk, gracz 1 (czerwony)',
     );
   });
@@ -449,14 +453,14 @@ describe('the Players stage', () => {
     expect(countLine()).toContain('Bez miejsca startu, czyli kwatery głównej: 2 graczy.');
     expect(countLine()).toContain(words.players.count.unloadable);
     click(control('seat.0.place') as Element);
-    armed.current?.picked({ col: 50, row: 50 }, 0);
+    armed.current?.picked({ col: 50, row: 50 }, 0, PRESS);
     await drawn();
     expect(armed.current?.purpose).toContain('gracz 1 (czerwony)');
     // The armed player's row carries the gold edge.
     expect(document.querySelector('.editor-seat[data-seat="1"]')?.getAttribute('aria-current')).toBe('true');
     expect(countLine()).toContain('Bez miejsca startu, czyli kwatery głównej: 1 gracz.');
     expect(countLine()).not.toContain(words.players.count.unloadable);
-    armed.current?.picked({ col: 150, row: 100 }, 0);
+    armed.current?.picked({ col: 150, row: 100 }, 0, PRESS);
     await drawn();
     expect(armed.current).toBeNull();
     expect(toasts.at(-1)?.text).toBe(words.players.placing.allPlaced);
@@ -534,7 +538,7 @@ describe('the Players stage', () => {
     await drawn();
     expect(shown('start.place')).toBe('Przestaw na mapie');
     click(control('start.place') as Element);
-    armed.current?.picked({ col: 60, row: 42 }, 0);
+    armed.current?.picked({ col: 60, row: 42 }, 0, PRESS);
     await drawn();
     expect(model.main.script.units.map(({ hx, hy }) => [hx, hy])).toEqual([
       [60, 42],
