@@ -9,6 +9,7 @@ import {
   setTip,
   write,
 } from '../../../../../hud/dom/parts/dom.js';
+import { focusBack } from '../../../shell/armed.js';
 import { keyboardFocusWithin, lineWalk } from '../../../shell/keys.js';
 import { createNote, type Note } from '../addons/fields.js';
 
@@ -57,7 +58,8 @@ export interface ThingLists<Kind extends string> {
   reveal(id: string): void;
   /** Put the keyboard on row `id`, scrolled into view; whether a list holds it. */
   focusRow(id: string): boolean;
-  focusAdd(kind: Kind): void;
+  /** Put the keyboard on „Dodaj” of `kind`; `gently` leaves it where the author took it meanwhile. */
+  focusAdd(kind: Kind, gently?: boolean): void;
   dispose(): void;
 }
 
@@ -265,8 +267,11 @@ export function createThingLists<Kind extends string>(deps: ThingListsDeps<Kind>
       draw(found.kind, found.list, true);
     },
     focusRow,
-    focusAdd(kind) {
-      lists.get(kind)?.add.focus();
+    focusAdd(kind, gently = false) {
+      const add = lists.get(kind)?.add;
+      if (add === undefined) return;
+      if (gently) focusBack(add);
+      else add.focus();
     },
     dispose: () => resize.disconnect(),
   };

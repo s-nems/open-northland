@@ -10,10 +10,11 @@ import {
 } from '../../../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../../../i18n/editor/index.js';
 import { bcp47Tag, formatMessage, pluralForm } from '../../../../../i18n/index.js';
+import { focusBack } from '../../../shell/armed.js';
 import type { RuleReading } from '../reading.js';
 import { type MapPickDeps, pickMembers } from '../slots/map-picks.js';
 import { createThingHead } from '../things/head.js';
-import type { ThingLine } from '../things/lines.js';
+import { rulesNaming, type ThingLine } from '../things/lines.js';
 import type { ThingActions } from '../things/tab.js';
 import { createLineUses } from '../things/uses.js';
 
@@ -24,6 +25,8 @@ export interface GroupFormDeps {
   readonly script: () => ScriptDocument;
   readonly actions: ThingActions;
   readonly commit: (edit: ScriptEdit) => void;
+  /** A member pick of the form ended. */
+  readonly pickEnded: () => void;
   readonly toast: (text: string) => void;
   readonly open: (line: ThingLine) => void;
   readonly showAll: (group: Group) => void;
@@ -74,13 +77,11 @@ export function createGroupForm(deps: GroupFormDeps): GroupForm {
   const twins = element('p', 'editor-thing__warning');
   const count = element('p', 'editor-group__members');
   const pick = button('on-button on-button--primary');
-  write(pick, words.slots.pickMembers);
   const clear = button('on-button');
   write(clear, own.emptyGroup);
   const tools = element('div', 'editor-group__tools');
   tools.append(pick, clear);
   const pickNote = element('p', 'editor-note');
-  write(pickNote, own.pickNote);
 
   pick.addEventListener('click', () => {
     const group = shown;
@@ -92,10 +93,12 @@ export function createGroupForm(deps: GroupFormDeps): GroupForm {
       commit: deps.commit,
       toast: deps.toast,
       quoted: deps.name,
+      keepsPane: true,
       ended: () => {
+        deps.pickEnded();
         picking = false;
         setAttribute(pick, 'aria-pressed', 'false');
-        if (root.isConnected) pick.focus();
+        if (root.isConnected) focusBack(pick);
       },
     });
   });
@@ -139,11 +142,14 @@ export function createGroupForm(deps: GroupFormDeps): GroupForm {
         about: own.about,
       });
       write(lead, own.leads[group.kind]);
+      write(pick, words.slots.pickMembers[group.kind]);
+      write(pickNote, own.pickNote[group.kind]);
       const placed = deps.members(group).length;
       write(
         count,
         placed === 0
-          ? own.nobody
+          ? // Only a group some rule names is filled by the rules.
+            [own.nobody[group.kind], ...(rulesNaming(index, group.id) > 0 ? [own.filled] : [])].join(' ')
           : formatMessage(pluralForm(placed, own.members[group.kind], tag), { count: placed }),
       );
       setDisabled(clear, placed === 0);

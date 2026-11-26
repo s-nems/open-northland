@@ -280,4 +280,17 @@ describe('the Miejsca tab', () => {
     click(buttonNamed('Pokaż w zakładce Miejsca'));
     expect([nameField().value, document.activeElement]).toEqual(['Plaża', nameField()]);
   });
+
+  it('adds a point by keyboard: Enter on the banner names one at the middle of the view', async () => {
+    const { model, map } = await openTab();
+    click(buttonNamed('Dodaj punkt'));
+    expect(map.armed()?.keepsPane).toBe(true);
+    map.armed()?.enter?.({ col: 3, row: 2 });
+    const numbers = [
+      ...document.querySelectorAll<HTMLInputElement>('dialog[open] .editor-name-dialog__number input'),
+    ];
+    expect(numbers.map((input) => input.value)).toEqual(['3', '2']);
+    click(dialogButton('Dodaj punkt'));
+    expect(model.main.script.places.at(-1)).toMatchObject({ kind: 'point', hx: 3, hy: 2 });
+  });
 });

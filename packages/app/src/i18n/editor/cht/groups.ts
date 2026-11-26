@@ -22,6 +22,7 @@ export const groups = {
   name: '群組名稱',
   unnamed: '未命名的群組',
   emptyAtStart: '開局時為空，由規則填充',
+  empty: '開局時為空',
   about: '名稱只有作者能看到：規則的句子用它稱呼這個群組。',
   leads: {
     people:
@@ -39,8 +40,19 @@ export const groups = {
     vehicles: anyCount('地圖上：{count} 輛載具。'),
     animals: anyCount('地圖上：{count} 只動物。'),
   },
-  nobody: '地圖上沒有任何成員屬於這個群組：由規則填充。',
-  pickNote: '在地圖上點擊應屬於群組的物件；點擊群組中的成員會將其移出。按 Esc 結束。',
+  nobody: {
+    people: '地圖上沒有任何成員屬於這個群組。',
+    buildings: '地圖上沒有任何成員屬於這個群組。',
+    vehicles: '地圖上沒有任何成員屬於這個群組。',
+    animals: '地圖上沒有任何成員屬於這個群組。',
+  },
+  filled: '由規則填充。',
+  pickNote: {
+    people: '在地圖上點擊應屬於群組的物件；點擊群組中的成員會將其移出。按 Esc 結束。',
+    buildings: '在地圖上點擊應屬於群組的物件；點擊群組中的成員會將其移出。按 Esc 結束。',
+    vehicles: '在地圖上點擊應屬於群組的物件；點擊群組中的成員會將其移出。按 Esc 結束。',
+    animals: '在地圖上點擊應屬於群組的物件；點擊群組中的成員會將其移出。按 Esc 結束。',
+  },
   emptyGroup: '移出群組中的所有成員',
   emptied: '群組 {group} 在地圖上已沒有成員。',
   sharedNumber: '群組 {other} 也使用編號 {number}：遊戲無法區分它們。',

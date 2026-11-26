@@ -37,9 +37,16 @@ export interface RulesMap {
   ownerColour(player: number): number;
 }
 
+/** A pick of the stage: `keeps` says whether it stays armed through a change of the script it did not
+ *  make itself, an undo or a redo; without it, any such change ends it. */
+export interface GuardedPick extends MapPick {
+  readonly keeps?: () => boolean;
+}
+
 /** The map as the stage's picks use it: a pick lasts while the rule, the tab and the script it was armed
- *  for stay, unless the pick made the change itself. */
+ *  for stay, unless the pick made the change itself or keeps through it. */
 export interface GuardedMap extends RulesMap {
+  arm(pick: GuardedPick): void;
   /** Run `change`, an edit the armed pick makes, which keeps it armed. */
   own(change: () => void): void;
   /** Cancel the armed pick once what it was armed for changed. */
@@ -47,14 +54,21 @@ export interface GuardedMap extends RulesMap {
 }
 
 /**
- * `map` with its picks bound to `context` (the open rule, the tab, the script): a pick armed for one
- * rule's line never lands in another rule, in a line that moved, or in a group an undo took away.
+ * `map` with its picks bound to the script and to `context` (the open rule, the tab, the thing chosen):
+ * a pick armed for one rule's line never lands in another rule, in a line that moved, or in a group an
+ * undo took away.
  */
-export function guardPicks(map: RulesMap, context: () => readonly unknown[]): GuardedMap {
-  let armedFor: readonly unknown[] | null = null;
+export function guardPicks(
+  map: RulesMap,
+  script: () => ScriptDocument,
+  context: () => readonly unknown[],
+): GuardedMap {
+  let armedFor: { readonly script: ScriptDocument; readonly context: readonly unknown[] } | null = null;
+  let keeps: (() => boolean) | undefined;
   let owning = false;
   const same = (a: readonly unknown[], b: readonly unknown[]): boolean =>
     a.length === b.length && a.every((each, at) => each === b[at]);
+  const snapshot = () => ({ script: script(), context: context() });
   const cancel = (): void => {
     armedFor = null;
     map.cancel();
@@ -66,18 +80,28 @@ export function guardPicks(map: RulesMap, context: () => readonly unknown[]): Gu
     fit: (box) => map.fit(box),
     ownerColour: (player) => map.ownerColour(player),
     arm(pick) {
+      const { enter } = pick;
       map.arm({
         ...pick,
         picked(at, size) {
           if (!pick.stays) armedFor = null;
           pick.picked(at, size);
         },
+        ...(enter === undefined
+          ? {}
+          : {
+              enter(at) {
+                if (!pick.stays) armedFor = null;
+                enter(at);
+              },
+            }),
         cancelled() {
           armedFor = null;
           pick.cancelled();
         },
       });
-      armedFor = context();
+      keeps = pick.keeps;
+      armedFor = snapshot();
     },
     cancel,
     release() {
@@ -90,11 +114,16 @@ export function guardPicks(map: RulesMap, context: () => readonly unknown[]): Gu
         change();
       } finally {
         owning = false;
-        if (armedFor !== null) armedFor = context();
+        if (armedFor !== null) armedFor = snapshot();
       }
     },
     check() {
-      if (armedFor !== null && !owning && !same(armedFor, context())) cancel();
+      if (armedFor === null || owning) return;
+      if (!same(armedFor.context, context())) cancel();
+      else if (armedFor.script !== script()) {
+        if (keeps?.() === true) armedFor = snapshot();
+        else cancel();
+      }
     },
   };
 }

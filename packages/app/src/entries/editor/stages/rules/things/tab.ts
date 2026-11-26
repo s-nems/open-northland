@@ -128,6 +128,8 @@ export interface ThingTabSpec<Kind extends string, Thing extends ListedThing> {
 export interface ThingActions {
   /** The things of `kind` in the script now, in list order. */
   listed(kind: string): readonly ListedThing[];
+  /** The thing the tab has chosen, or null. */
+  chosen(): ListedThing | null;
   /** Write the typed name of thing `id`; why the map refused it, or null. */
   rename(id: ScriptThing, typed: string): LabelRefusal | null;
   /** Delete thing `id`, through the dialog while something names it. */
@@ -225,6 +227,7 @@ export function createThingTab<Kind extends string, Thing extends ListedThing>(
       const at = spec.kinds.indexOf(kind as Kind);
       return listsOf(script())[at] ?? none;
     },
+    chosen: () => (chosen === null ? null : (thingOf(chosen) ?? null)),
     rename(id, typed) {
       const edit = setThingLabel(script(), id, typed);
       if (edit.refused === null) deps.commit(edit);
@@ -265,7 +268,7 @@ export function createThingTab<Kind extends string, Thing extends ListedThing>(
           const made = thingOf(id);
           if (made !== undefined) spec.detail.focusName(made);
         },
-        () => lists.focusAdd(kind),
+        () => lists.focusAdd(kind, true),
       ),
   });
 

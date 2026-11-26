@@ -161,6 +161,7 @@ export function createPlacesTab(deps: PlacesTabDeps): ThingTab<Place> {
           () => {
             if (!added) back();
           },
+          true,
         );
       },
       detail: {

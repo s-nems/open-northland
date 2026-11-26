@@ -186,10 +186,9 @@ function createRuleWorkspace(deps: RulesStageDeps, model: MapModel): RulesStage 
   let addonPoints: readonly FormPoint[] = [];
   // A pick ends as soon as the open rule, the tab, the place or group chosen or the script it was armed
   // for changes.
-  const map = guardPicks(deps.map, () => [
+  const map = guardPicks(deps.map, script, () => [
     selected,
     tab,
-    script(),
     things.places.chosen(),
     things.groups.chosen(),
   ]);

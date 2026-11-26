@@ -14,7 +14,7 @@ import { bcp47Tag, formatMessage, pluralForm } from '../../../../../i18n/index.j
 import { notBuiltCard } from '../../../shell/panels.js';
 import type { GuardedMap, RuleMarks } from '../map-marks.js';
 import type { RuleReading } from '../reading.js';
-import type { ThingLine } from '../things/lines.js';
+import { rulesNaming, type ThingLine } from '../things/lines.js';
 import type { ThingSection } from '../things/lists.js';
 import { createThingTab, listChange, refusalText, type ThingChange, type ThingTab } from '../things/tab.js';
 import type { UseCandidate } from '../uses.js';
@@ -46,21 +46,28 @@ export interface GroupsTabDeps {
   readonly shown: (group: Group | null, members: readonly Unit[], anew: boolean) => void;
 }
 
-/** The group a member change from `before` to `now` moved a placed unit into or out of; undefined when
- *  no unit's group changed. */
-function memberChange(before: ScriptDocument, now: ScriptDocument): Group | undefined {
+/** The group a member change from `before` to `now` moved a placed unit into or out of, `prefer` among
+ *  them where it is one; undefined when no unit's group changed. */
+function memberChange(
+  before: ScriptDocument,
+  now: ScriptDocument,
+  prefer: string | undefined,
+): Group | undefined {
   const groupOf = (unit: Unit | undefined) =>
     unit !== undefined && 'group' in unit ? unit.group : undefined;
   const length = Math.min(before.units.length, now.units.length);
+  let first: string | undefined;
   for (let at = 0; at < length; at++) {
     const was = before.units[at];
     const is = now.units[at];
     if (was === is || groupOf(was) === groupOf(is)) continue;
-    const id = groupOf(is) ?? groupOf(was);
-    const group = now.groups.find((each) => each.id === id);
-    if (group !== undefined) return group;
+    if (prefer !== undefined && (groupOf(is) === prefer || groupOf(was) === prefer)) {
+      first = prefer;
+      break;
+    }
+    first ??= groupOf(is) ?? groupOf(was);
   }
-  return undefined;
+  return first === undefined ? undefined : now.groups.find((each) => each.id === first);
 }
 
 /**
@@ -103,6 +110,16 @@ export function createGroupsTab(deps: GroupsTabDeps): ThingTab<Group> {
     addTip: own.addTips[kind],
   });
 
+  /** The scripts the member edits of this tab made, whose undo and redo this tab answers; a member edit
+   *  made from a rule's slot stays the rule's. */
+  const madeHere = new WeakSet<ScriptDocument>();
+  const commitHere = (edit: ScriptEdit): void => {
+    deps.commit(edit);
+    madeHere.add(script());
+  };
+  /** The script an undo or redo ended a member pick on, which leaves the picked group as it was. */
+  let pickEndedOn: ScriptDocument | null = null;
+
   return createThingTab<GroupKind, Group>({ ...deps, script }, (actions) => {
     const detail = element('div', 'editor-thing-detail');
     const intro = notBuiltCard(own.intro.title, own.intro.text).card;
@@ -113,7 +130,10 @@ export function createGroupsTab(deps: GroupsTabDeps): ThingTab<Group> {
       index,
       script,
       actions,
-      commit: deps.commit,
+      commit: commitHere,
+      pickEnded: () => {
+        pickEndedOn = script();
+      },
       toast: deps.toast,
       open: deps.openLine,
       showAll: (group) =>
@@ -136,9 +156,11 @@ export function createGroupsTab(deps: GroupsTabDeps): ThingTab<Group> {
       kindOf: (group) => group.kind,
       row(group) {
         const placed = membersOf(group).length;
+        // Only a group some rule names is filled by the rules.
+        const empty = rulesNaming(index, group.id) > 0 ? own.emptyAtStart : own.empty;
         return {
           name: group.label ?? formatMessage(slots.groupNumber, { number: group.number }),
-          detail: placed === 0 ? own.emptyAtStart : formatMessage(slots.members, { count: placed }),
+          detail: placed === 0 ? empty : formatMessage(slots.members, { count: placed }),
         };
       },
       refusal: refusalOf,
@@ -173,8 +195,10 @@ export function createGroupsTab(deps: GroupsTabDeps): ThingTab<Group> {
       },
       changed(before, now): ThingChange<Group> | null {
         if (before.groups !== now.groups) return listChange(before.groups, now.groups);
-        if (before.units === now.units) return null;
-        const group = memberChange(before, now);
+        if (before.units === now.units || now === pickEndedOn) return null;
+        if (!madeHere.has(before) && !madeHere.has(now)) return null;
+        // A member pick goes on through its own undo and redo on the group it picks for.
+        const group = memberChange(before, now, actions.chosen()?.id);
         return group === undefined ? null : { now: group, was: group };
       },
       deleting(group) {

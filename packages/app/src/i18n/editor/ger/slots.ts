@@ -57,7 +57,12 @@ export const slots = {
   },
   banners: {
     place: 'Auf der Karte zeigen: {slot}',
-    members: 'Klicke, wer zur Gruppe {group} kommt. Esc beendet es.',
+    members: {
+      people: 'Klicke, wer zur Gruppe {group} kommt. Esc beendet.',
+      buildings: 'Klicke, was zur Gruppe {group} kommt. Esc beendet.',
+      vehicles: 'Klicke, was zur Gruppe {group} kommt. Esc beendet.',
+      animals: 'Klicke, was zur Gruppe {group} kommt. Esc beendet.',
+    },
     formPoint: 'Auf der Karte zeigen: {point}',
   },
   bannerTips: {
@@ -69,6 +74,7 @@ export const slots = {
   taken: 'Diesen Namen gibt es schon.',
   movedFrom: 'Aus der Gruppe {group} verschoben.',
   removedFrom: 'Aus der Gruppe {group} genommen.',
+  addedTo: 'Zur Gruppe {group} hinzugefügt.',
   mice: {
     point: 'zeigt einen Punkt',
     area: 'zeigt die Mitte eines Gebiets, Ziehen setzt die Reichweite',
@@ -85,7 +91,12 @@ export const slots = {
     square: 'Halbe Seite (Hexfelder)',
     hint: 'In Hexfeldern, wie „Position“ in der Statusleiste sie zeigt. Die Karte zeichnet, was du eingibst.',
   },
-  pickMembers: 'Auf der Karte zeigen, wer zur Gruppe gehört',
+  pickMembers: {
+    people: 'Auf der Karte zeigen, wer zur Gruppe gehört',
+    buildings: 'Auf der Karte zeigen, was zur Gruppe gehört',
+    vehicles: 'Auf der Karte zeigen, was zur Gruppe gehört',
+    animals: 'Auf der Karte zeigen, was zur Gruppe gehört',
+  },
   noMember: 'Hier steht nichts, was diese Gruppe aufnehmen kann.',
   typed: {
     done: 'Fertig',

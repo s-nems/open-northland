@@ -22,6 +22,7 @@ export const groups = {
   name: '群组名称',
   unnamed: '未命名的群组',
   emptyAtStart: '开局时为空，由规则填充',
+  empty: '开局时为空',
   about: '名称只有作者能看到：规则的句子用它称呼这个群组。',
   leads: {
     people:
@@ -39,8 +40,19 @@ export const groups = {
     vehicles: anyCount('地图上：{count} 辆载具。'),
     animals: anyCount('地图上：{count} 只动物。'),
   },
-  nobody: '地图上没有任何成员属于这个群组：由规则填充。',
-  pickNote: '在地图上点击应属于群组的对象；点击群组中的成员会将其移出。按 Esc 结束。',
+  nobody: {
+    people: '地图上没有任何成员属于这个群组。',
+    buildings: '地图上没有任何成员属于这个群组。',
+    vehicles: '地图上没有任何成员属于这个群组。',
+    animals: '地图上没有任何成员属于这个群组。',
+  },
+  filled: '由规则填充。',
+  pickNote: {
+    people: '在地图上点击应属于群组的对象；点击群组中的成员会将其移出。按 Esc 结束。',
+    buildings: '在地图上点击应属于群组的对象；点击群组中的成员会将其移出。按 Esc 结束。',
+    vehicles: '在地图上点击应属于群组的对象；点击群组中的成员会将其移出。按 Esc 结束。',
+    animals: '在地图上点击应属于群组的对象；点击群组中的成员会将其移出。按 Esc 结束。',
+  },
   emptyGroup: '移出群组中的所有成员',
   emptied: '群组 {group} 在地图上已没有成员。',
   sharedNumber: '群组 {other} 也使用编号 {number}：游戏无法区分它们。',

@@ -55,7 +55,12 @@ export const slots = {
   },
   banners: {
     place: 'Pick on the map: {slot}',
-    members: 'Click who joins the group {group}. Esc ends it.',
+    members: {
+      people: 'Click who joins the group {group}. Esc ends.',
+      buildings: 'Click what joins the group {group}. Esc ends.',
+      vehicles: 'Click what joins the group {group}. Esc ends.',
+      animals: 'Click what joins the group {group}. Esc ends.',
+    },
     formPoint: 'Pick on the map: {point}',
   },
   bannerTips: {
@@ -67,6 +72,7 @@ export const slots = {
   taken: 'This name is already taken.',
   movedFrom: 'Moved from the group {group}.',
   removedFrom: 'Taken out of the group {group}.',
+  addedTo: 'Added to the group {group}.',
   mice: {
     point: 'picks a point',
     area: 'picks the middle of an area, a drag sets the range',
@@ -83,7 +89,12 @@ export const slots = {
     square: 'Half side (hexes)',
     hint: 'In hexes, as "Position" in the status bar reads them. The map draws what you type.',
   },
-  pickMembers: 'Pick on the map who belongs to the group',
+  pickMembers: {
+    people: 'Pick on the map who belongs to the group',
+    buildings: 'Pick on the map what belongs to the group',
+    vehicles: 'Pick on the map what belongs to the group',
+    animals: 'Pick on the map what belongs to the group',
+  },
   noMember: 'Nothing this group can take stands there.',
   typed: {
     done: 'Done',

@@ -30,6 +30,7 @@ export const groups = {
   name: 'Group name',
   unnamed: 'Unnamed group',
   emptyAtStart: 'empty at the start, rules fill it',
+  empty: 'empty at the start',
   about: 'Only the author sees the name: it is what the rules’ sentences call this group.',
   leads: {
     people:
@@ -47,9 +48,23 @@ export const groups = {
     vehicles: counted('On the map: {count} vehicle.', 'On the map: {count} vehicles.'),
     animals: counted('On the map: {count} animal.', 'On the map: {count} animals.'),
   },
-  nobody: 'Nobody on the map belongs to this group: rules fill it.',
-  pickNote:
-    'Click on the map those who belong to the group; clicking one of the group takes them out. Esc ends.',
+  nobody: {
+    people: 'Nobody on the map belongs to this group.',
+    buildings: 'Nothing on the map belongs to this group.',
+    vehicles: 'Nothing on the map belongs to this group.',
+    animals: 'Nothing on the map belongs to this group.',
+  },
+  filled: 'Rules fill it.',
+  pickNote: {
+    people:
+      'Click on the map those who belong to the group; clicking one of the group takes them out. Esc ends.',
+    buildings:
+      'Click on the map what belongs to the group; clicking something of the group takes it out. Esc ends.',
+    vehicles:
+      'Click on the map what belongs to the group; clicking something of the group takes it out. Esc ends.',
+    animals:
+      'Click on the map what belongs to the group; clicking something of the group takes it out. Esc ends.',
+  },
   emptyGroup: 'Take everyone out of the group',
   emptied: 'Group {group} has nobody on the map any more.',
   sharedNumber: 'Group {other} carries no. {number} too: the game cannot tell them apart.',

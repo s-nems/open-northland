@@ -57,7 +57,12 @@ export const slots = {
   },
   banners: {
     place: 'Indica sulla mappa: {slot}',
-    members: 'Fai clic su chi entra nel gruppo {group}. Esc termina.',
+    members: {
+      people: 'Fai clic su chi entra nel gruppo {group}. Esc termina.',
+      buildings: 'Fai clic su ciò che entra nel gruppo {group}. Esc termina.',
+      vehicles: 'Fai clic su ciò che entra nel gruppo {group}. Esc termina.',
+      animals: 'Fai clic su ciò che entra nel gruppo {group}. Esc termina.',
+    },
     formPoint: 'Indica sulla mappa: {point}',
   },
   bannerTips: {
@@ -69,6 +74,7 @@ export const slots = {
   taken: 'Questo nome c’è già.',
   movedFrom: 'Spostato dal gruppo {group}.',
   removedFrom: 'Tolto dal gruppo {group}.',
+  addedTo: 'Aggiunto al gruppo {group}.',
   mice: {
     point: 'indica un punto',
     area: 'indica il centro di un’area, trascinando imposti il raggio',
@@ -89,7 +95,12 @@ export const slots = {
     square: 'Mezzo lato (esagoni)',
     hint: 'In esagoni, come li mostra «Posizione» nella barra di stato. La mappa disegna ciò che scrivi.',
   },
-  pickMembers: 'Indica sulla mappa chi fa parte del gruppo',
+  pickMembers: {
+    people: 'Indica sulla mappa chi fa parte del gruppo',
+    buildings: 'Indica sulla mappa cosa fa parte del gruppo',
+    vehicles: 'Indica sulla mappa cosa fa parte del gruppo',
+    animals: 'Indica sulla mappa cosa fa parte del gruppo',
+  },
   noMember: 'Qui non c’è niente che questo gruppo possa accogliere.',
   typed: {
     done: 'Fatto',

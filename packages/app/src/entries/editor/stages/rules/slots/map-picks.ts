@@ -66,8 +66,8 @@ export function memberAt(units: readonly Unit[], group: Group, at: Tile): UnitId
 /**
  * „Wskaż na mapie nowy punkt”, „nowy obszar”, „nowy kwadrat” (UI.md "Opened rule"): the map arms with
  * the banner `texts` gives; a click sets the centre and a drag the range or the half side,
- * a plain click giving {@link CLICKED_SIZE}; then a dialog names the place, its position and size typed
- * again if need be and drawn as typed. The map stays armed while the dialog is open, and Esc there goes
+ * a plain click giving {@link CLICKED_SIZE}, as Enter on the banner does at the middle of the view; then a
+ * dialog names the place, its position and size typed again if need be and drawn as typed. The map stays armed while the dialog is open, and Esc there goes
  * back to the armed map. `made` makes the place; `ended` follows once the pick ended either way.
  */
 export function pickPlace(
@@ -76,9 +76,26 @@ export function pickPlace(
   texts: PlaceTexts,
   made: (place: NewPlace, name: string) => void,
   ended: () => void,
+  keepsPane = false,
 ): void {
   const { words, marks } = deps;
   let naming = false;
+  const name = (at: Tile, size: number): void => {
+    if (naming) return;
+    naming = true;
+    nameNewPlace(deps, kind, at, size === 0 ? CLICKED_SIZE : Math.max(MIN_SIZE, size), texts.proposed, {
+      named: (place, label) => {
+        // The pick is done before the place is made, which changes the script it was armed for.
+        deps.map.release();
+        made(place, label);
+        ended();
+      },
+      left: () => {
+        naming = false;
+        marks.preview(null);
+      },
+    });
+  };
   deps.map.arm({
     purpose: texts.purpose,
     detail: texts.detail,
@@ -90,22 +107,10 @@ export function pickPlace(
     dropped: () => {
       if (!naming) marks.preview(null);
     },
-    picked: (at, size) => {
-      if (naming) return;
-      naming = true;
-      nameNewPlace(deps, kind, at, size === 0 ? CLICKED_SIZE : Math.max(MIN_SIZE, size), texts.proposed, {
-        named: (place, name) => {
-          // The pick is done before the place is made, which changes the script it was armed for.
-          deps.map.release();
-          made(place, name);
-          ended();
-        },
-        left: () => {
-          naming = false;
-          marks.preview(null);
-        },
-      });
-    },
+    picked: name,
+    // Enter on the banner names a place at the middle of the view, its numbers typed in the dialog.
+    enter: (at) => name(at, 0),
+    keepsPane,
     stays: true,
     cancelled: () => {
       marks.preview(null);
@@ -188,13 +193,15 @@ export interface MemberPickDeps {
   /** A group as running text names it: „„Bjarni””. */
   readonly quoted: (group: Group) => string;
   readonly ended: () => void;
+  /** The map pane stays open after the pick, as the author picks from a list beside it. */
+  readonly keepsPane?: boolean;
 }
 
 /**
  * „Wskaż na mapie” of a group (RULES.md section 4): the map stays armed until „Zakończ” or Esc, its
- * members lit; a click puts the nearest placement of the group's kind into it, saying which group it
- * came from, or takes it out again when it is a member already. Each click is one undo step, which keeps
- * the map armed.
+ * members lit; a click puts the nearest placement of the group's kind into it, saying so and which
+ * group it came from, or takes it out again when it is a member already. Each click is one undo step;
+ * the pick goes on through undo and redo of its own clicks and ends on any other change of the script.
  */
 export function pickMembers(
   deps: Pick<MapPickDeps, 'words' | 'map' | 'marks'>,
@@ -203,9 +210,15 @@ export function pickMembers(
 ): void {
   const { words, marks, map } = deps;
   const label = members.quoted(group);
+  /** The scripts this pick has stood on, the one it was armed on first. */
+  const session = new Set<ScriptDocument>([members.script()]);
+  const commit = (edit: ScriptEdit): void => {
+    map.own(() => members.commit(edit));
+    session.add(members.script());
+  };
   marks.lightGroup(group.id);
   map.arm({
-    purpose: formatMessage(words.banners.members, { group: label }),
+    purpose: formatMessage(words.banners.members[group.kind], { group: label }),
     mouse: words.mice.members,
     end: words.endPick,
     drag: null,
@@ -219,15 +232,22 @@ export function pickMembers(
       }
       const from = 'group' in placed ? placed.group : undefined;
       if (from === group.id) {
-        map.own(() => members.commit(leaveGroup(script, unit)));
+        commit(leaveGroup(script, unit));
         members.toast(formatMessage(words.removedFrom, { group: label }));
         return;
       }
-      map.own(() => members.commit(joinGroup(script, unit, group.id)));
+      commit(joinGroup(script, unit, group.id));
       const left = from === undefined ? undefined : script.groups.find((each) => each.id === from);
-      if (left !== undefined) members.toast(formatMessage(words.movedFrom, { group: members.quoted(left) }));
+      members.toast(
+        left === undefined
+          ? formatMessage(words.addedTo, { group: label })
+          : formatMessage(words.movedFrom, { group: members.quoted(left) }),
+      );
     },
     stays: true,
+    continuous: true,
+    keeps: () => session.has(members.script()),
+    ...(members.keepsPane === true ? { keepsPane: true } : {}),
     cancelled: () => {
       marks.lightGroup(null);
       members.ended();

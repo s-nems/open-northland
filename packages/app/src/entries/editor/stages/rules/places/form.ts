@@ -12,6 +12,7 @@ import { button, element, setHidden, write } from '../../../../../hud/dom/parts/
 import type { EditorMessages } from '../../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../../i18n/index.js';
 import type { NodeGrid } from '../../../layers/range.js';
+import { focusBack } from '../../../shell/armed.js';
 import { createNote, field, HOME_ATTRIBUTE, KEY_ATTRIBUTE, numberControl } from '../addons/fields.js';
 import { rangedLabel, typedTexts } from '../addons/parts.js';
 import type { GuardedMap, RuleMarks } from '../map-marks.js';
@@ -187,12 +188,13 @@ export function createPlaceForm(deps: PlaceFormDeps): PlaceForm {
       picked: (at, dragged) => {
         deps.marks.preview(null);
         commitSpot(place.id, { hx: at.col, hy: at.row, size: sized(dragged) });
-        repick.focus();
+        focusBack(repick);
       },
       stays: false,
+      keepsPane: true,
       cancelled: () => {
         deps.marks.preview(null);
-        repick.focus();
+        focusBack(repick);
       },
     });
   }

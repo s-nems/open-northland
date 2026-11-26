@@ -86,7 +86,8 @@ describe('the Grupy tab', () => {
       ['Bjarni', 'na mapie: 1', '2 reguły'],
       ['Fala', 'na mapie: 1', 'bez reguł'],
       ['grupa 300', 'na mapie: 1', 'bez reguł'],
-      ['grupa 300', 'pusta na starcie, zapełniają ją reguły', 'bez reguł'],
+      // A group no rule names is only empty.
+      ['grupa 300', 'pusta na starcie', 'bez reguł'],
     ]);
     expect(form().querySelector('.editor-group__members')?.textContent).toBe('Na mapie: 1 osoba.');
     expect(map.marks()?.members).toEqual([
@@ -170,7 +171,7 @@ describe('the Grupy tab', () => {
     expect(history.nextUndo?.name.key).toBe('rules.steps.emptyGroup');
     expect(toasts.at(-1)).toBe('Grupa „Bjarni” nie ma już nikogo na mapie.');
     expect(form().querySelector('.editor-group__members')?.textContent).toBe(
-      'Na mapie nikt nie należy do tej grupy: zapełnią ją reguły.',
+      'Na mapie nikt nie należy do tej grupy. Zapełnią ją reguły.',
     );
   });
 
@@ -257,5 +258,84 @@ describe('the Grupy tab', () => {
       'Dostawy uzbrojenia w czasie',
       form,
     ]);
+  });
+
+  it('goes on picking for the same group through undo and redo, and ends on an older step', async () => {
+    const { model, history, map, toasts, stage } = await openTab();
+    click(row('Fala'));
+    nameField().value = 'Straż';
+    key(nameField(), { key: 'Enter' });
+    click(formButton('Wskaż na mapie, kto należy do grupy'));
+    map.click(2, 2);
+    expect(toasts.at(-1)).toBe('Przeniesiono z grupy „Bjarni”.');
+    map.click(4, 4);
+    map.click(2, 2);
+    expect(groupOf(model.main.script, 'u1')).toBeUndefined();
+    history.undo();
+    stage.travelled();
+    expect([map.armed() !== null, nameField().value, groupOf(model.main.script, 'u1')]).toEqual([
+      true,
+      'Straż',
+      'g3',
+    ]);
+    history.undo();
+    stage.travelled();
+    expect([map.armed() !== null, nameField().value, groupOf(model.main.script, 'u1')]).toEqual([
+      true,
+      'Straż',
+      'g1',
+    ]);
+    history.redo();
+    stage.travelled();
+    expect([map.armed() !== null, nameField().value]).toEqual([true, 'Straż']);
+    history.undo();
+    history.undo();
+    stage.travelled();
+    // The rename came before the pick: the pick ends, on the group it picked for.
+    expect([map.armed(), nameField().value]).toEqual([null, 'Fala']);
+  });
+
+  it('adds a member with a toast, and leaves a member change made from a rule to the rule', async () => {
+    const { history, map, toasts, stage } = await openRulesStage(grouped());
+    showTab('Grupy');
+    click(formButton('Wskaż na mapie, kto należy do grupy'));
+    map.click(6, 6);
+    map.click(6, 6);
+    map.click(6, 6);
+    expect(toasts.slice(-3)).toEqual([
+      'Przeniesiono z grupy „Fala”.',
+      'Usunięto z grupy „Bjarni”.',
+      'Dodano do grupy „Bjarni”.',
+    ]);
+    map.cancel();
+    showTab('Reguły');
+    click(ruleRow(3));
+    const slot = [...document.querySelectorAll<HTMLElement>('[data-focus]')].find(
+      (each) => each.dataset.focus === 'actions:0:slot:people',
+    );
+    click(slot as Element);
+    click(
+      [...document.querySelectorAll('button')].find(
+        (each) => each.textContent === 'Wskaż na mapie, kto należy do grupy',
+      ) as Element,
+    );
+    map.click(6, 6);
+    map.cancel();
+    history.undo();
+    stage.travelled();
+    // Made from the rule's slot: the undo stays on the rule.
+    expect(document.querySelector('.editor-things:not([hidden])')).toBeNull();
+    history.undo();
+    stage.travelled();
+    expect(nameField().value).toBe('Bjarni');
+  });
+
+  it('gives the keyboard to the row the author chose while a pick was armed', async () => {
+    const { map } = await openTab();
+    click(formButton('Wskaż na mapie, kto należy do grupy'));
+    const other = row('Fala');
+    other.focus();
+    click(other);
+    expect([map.armed(), (document.activeElement as HTMLElement).dataset.id]).toEqual([null, 'g3']);
   });
 });

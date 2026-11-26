@@ -201,7 +201,7 @@ export function createSlotMakers(deps: SlotMenuDeps): SlotMakers {
           });
         const shown = wide(slots.openGroup, () => editing.leaveFor(() => deps.openThing(held.id)));
         return [
-          wide(slots.pickMembers, () => editing.leaveFor(members)),
+          wide(slots.pickMembers[held.kind], () => editing.leaveFor(members)),
           shown,
           newGroup,
           note(slots.groupHint),

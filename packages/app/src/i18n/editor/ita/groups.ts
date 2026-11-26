@@ -39,6 +39,7 @@ export const groups = {
   name: 'Nome del gruppo',
   unnamed: 'Gruppo senza nome',
   emptyAtStart: 'vuoto all’inizio, lo riempiono le regole',
+  empty: 'vuoto all’inizio',
   about: 'Il nome lo vede solo l’autore: è così che le frasi delle regole chiamano questo gruppo.',
   leads: {
     people:
@@ -56,9 +57,23 @@ export const groups = {
     vehicles: counted('Sulla mappa: {count} veicolo.', 'Sulla mappa: {count} veicoli.'),
     animals: counted('Sulla mappa: {count} animale.', 'Sulla mappa: {count} animali.'),
   },
-  nobody: 'Sulla mappa nessuno fa parte di questo gruppo: lo riempiranno le regole.',
-  pickNote:
-    'Fai clic sulla mappa su chi deve far parte del gruppo; un clic su qualcuno del gruppo lo toglie. Esc termina.',
+  nobody: {
+    people: 'Sulla mappa nessuno fa parte di questo gruppo.',
+    buildings: 'Sulla mappa niente fa parte di questo gruppo.',
+    vehicles: 'Sulla mappa niente fa parte di questo gruppo.',
+    animals: 'Sulla mappa niente fa parte di questo gruppo.',
+  },
+  filled: 'Lo riempiranno le regole.',
+  pickNote: {
+    people:
+      'Fai clic sulla mappa su chi deve far parte del gruppo; un clic su qualcuno del gruppo lo toglie. Esc termina.',
+    buildings:
+      'Fai clic sulla mappa su ciò che deve far parte del gruppo; un clic su qualcosa del gruppo lo toglie. Esc termina.',
+    vehicles:
+      'Fai clic sulla mappa su ciò che deve far parte del gruppo; un clic su qualcosa del gruppo lo toglie. Esc termina.',
+    animals:
+      'Fai clic sulla mappa su ciò che deve far parte del gruppo; un clic su qualcosa del gruppo lo toglie. Esc termina.',
+  },
   emptyGroup: 'Togli tutti dal gruppo',
   emptied: 'Il gruppo {group} non ha più nessuno sulla mappa.',
   sharedNumber: 'Il n. {number} lo porta anche il gruppo {other}: il gioco non li distingue.',

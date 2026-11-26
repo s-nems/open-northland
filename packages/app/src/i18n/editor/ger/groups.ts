@@ -35,6 +35,7 @@ export const groups = {
   name: 'Name der Gruppe',
   unnamed: 'Gruppe ohne Namen',
   emptyAtStart: 'zu Beginn leer, Regeln füllen sie',
+  empty: 'zu Beginn leer',
   about: 'Den Namen sieht nur der Autor: So nennen die Sätze der Regeln diese Gruppe.',
   leads: {
     people:
@@ -52,9 +53,23 @@ export const groups = {
     vehicles: counted('Auf der Karte: {count} Fahrzeug.', 'Auf der Karte: {count} Fahrzeuge.'),
     animals: counted('Auf der Karte: {count} Tier.', 'Auf der Karte: {count} Tiere.'),
   },
-  nobody: 'Auf der Karte gehört niemand zu dieser Gruppe: Regeln füllen sie.',
-  pickNote:
-    'Klicke auf der Karte die an, die zur Gruppe gehören sollen; ein Klick auf jemanden aus der Gruppe nimmt ihn heraus. Esc beendet.',
+  nobody: {
+    people: 'Auf der Karte gehört niemand zu dieser Gruppe.',
+    buildings: 'Auf der Karte gehört nichts zu dieser Gruppe.',
+    vehicles: 'Auf der Karte gehört nichts zu dieser Gruppe.',
+    animals: 'Auf der Karte gehört nichts zu dieser Gruppe.',
+  },
+  filled: 'Regeln füllen sie.',
+  pickNote: {
+    people:
+      'Klicke auf der Karte die an, die zur Gruppe gehören sollen; ein Klick auf jemanden aus der Gruppe nimmt ihn heraus. Esc beendet.',
+    buildings:
+      'Klicke auf der Karte an, was zur Gruppe gehören soll; ein Klick auf etwas aus der Gruppe nimmt es heraus. Esc beendet.',
+    vehicles:
+      'Klicke auf der Karte an, was zur Gruppe gehören soll; ein Klick auf etwas aus der Gruppe nimmt es heraus. Esc beendet.',
+    animals:
+      'Klicke auf der Karte an, was zur Gruppe gehören soll; ein Klick auf etwas aus der Gruppe nimmt es heraus. Esc beendet.',
+  },
   emptyGroup: 'Alle aus der Gruppe nehmen',
   emptied: 'Gruppe {group} hat niemanden mehr auf der Karte.',
   sharedNumber: 'Nr. {number} trägt auch Gruppe {other}: Das Spiel kann sie nicht unterscheiden.',

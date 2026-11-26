@@ -51,7 +51,12 @@ export const slots = {
   picks: { point: '在地图上指定新点', area: '在地图上指定新区域', square: '在地图上指定新方形区域' },
   banners: {
     place: '在地图上指定：{slot}',
-    members: '点击要加入群组 {group} 的单位。按 Esc 结束。',
+    members: {
+      people: '点击要加入群组 {group} 的单位。按 Esc 结束。',
+      buildings: '点击要加入群组 {group} 的对象。按 Esc 结束。',
+      vehicles: '点击要加入群组 {group} 的对象。按 Esc 结束。',
+      animals: '点击要加入群组 {group} 的对象。按 Esc 结束。',
+    },
     formPoint: '在地图上指定：{point}',
   },
   bannerTips: {
@@ -63,6 +68,7 @@ export const slots = {
   taken: '这个名称已经存在。',
   movedFrom: '已从群组 {group} 移出。',
   removedFrom: '已从群组 {group} 移除。',
+  addedTo: '已加入群组 {group}。',
   mice: {
     point: '指定一个点',
     area: '指定区域中心，拖动设置范围',
@@ -79,7 +85,12 @@ export const slots = {
     square: '半边长（格）',
     hint: '以格为单位，与状态栏的“位置”相同。地图会画出你输入的内容。',
   },
-  pickMembers: '在地图上指定群组成员',
+  pickMembers: {
+    people: '在地图上指定群组成员',
+    buildings: '在地图上指定群组成员',
+    vehicles: '在地图上指定群组成员',
+    animals: '在地图上指定群组成员',
+  },
   noMember: '这里没有这个群组能接纳的东西。',
   typed: {
     done: '完成',

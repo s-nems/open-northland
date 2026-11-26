@@ -22,6 +22,7 @@ export const groups = {
   name: 'Nazwa grupy',
   unnamed: 'Grupa bez nazwy',
   emptyAtStart: 'pusta na starcie, zapełniają ją reguły',
+  empty: 'pusta na starcie',
   about: 'Nazwę widzi tylko autor: tak tę grupę nazywają zdania reguł.',
   leads: {
     people:
@@ -51,9 +52,23 @@ export const groups = {
       'Na mapie: {count} zwierząt.',
     ),
   },
-  nobody: 'Na mapie nikt nie należy do tej grupy: zapełnią ją reguły.',
-  pickNote:
-    'Klikaj na mapie tych, którzy mają należeć do grupy; kliknięcie kogoś z grupy wyjmuje go z niej. Esc kończy.',
+  nobody: {
+    people: 'Na mapie nikt nie należy do tej grupy.',
+    buildings: 'Na mapie nic nie należy do tej grupy.',
+    vehicles: 'Na mapie nic nie należy do tej grupy.',
+    animals: 'Na mapie nic nie należy do tej grupy.',
+  },
+  filled: 'Zapełnią ją reguły.',
+  pickNote: {
+    people:
+      'Klikaj na mapie tych, którzy mają należeć do grupy; kliknięcie kogoś z grupy wyjmuje go z niej. Esc kończy.',
+    buildings:
+      'Klikaj na mapie to, co ma należeć do grupy; kliknięcie czegoś z grupy wyjmuje to z niej. Esc kończy.',
+    vehicles:
+      'Klikaj na mapie to, co ma należeć do grupy; kliknięcie czegoś z grupy wyjmuje to z niej. Esc kończy.',
+    animals:
+      'Klikaj na mapie to, co ma należeć do grupy; kliknięcie czegoś z grupy wyjmuje to z niej. Esc kończy.',
+  },
   emptyGroup: 'Usuń wszystkich z grupy',
   emptied: 'Grupa {group} nie ma już nikogo na mapie.',
   sharedNumber: 'Nr {number} nosi też grupa {other}: gra ich nie rozróżni.',
