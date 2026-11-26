@@ -323,6 +323,8 @@ export const players = {
     stock: '起点的储备：玩家 {seat}',
     buildings: '起点的建筑：玩家 {seat}',
     copyStart: '复制玩家 {seat} 的起点',
+    deleteSeat: '删除玩家 {seat}',
+    offer: '交易报价：玩家 {seat}',
     oreYield: '房间设置：矿藏',
     fixedColours: '地图颜色',
   },

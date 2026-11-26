@@ -384,6 +384,8 @@ export const players = {
     stock: 'zapasy na starcie: gracz {seat}',
     buildings: 'budynki na starcie: gracz {seat}',
     copyStart: 'skopiowanie startu gracza {seat}',
+    deleteSeat: 'usunięcie gracza {seat}',
+    offer: 'oferta handlowa: gracz {seat}',
     oreYield: 'ustawienie pokoju: złoża',
     fixedColours: 'kolory z mapy',
   },

@@ -386,6 +386,8 @@ export const players = {
     stock: 'scorte alla partenza: giocatore {seat}',
     buildings: 'edifici alla partenza: giocatore {seat}',
     copyStart: 'copia della partenza del giocatore {seat}',
+    deleteSeat: 'eliminazione del giocatore {seat}',
+    offer: 'offerta commerciale: giocatore {seat}',
     oreYield: 'impostazione della stanza: giacimenti',
     fixedColours: 'colori della mappa',
   },

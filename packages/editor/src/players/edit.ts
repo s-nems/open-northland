@@ -26,6 +26,8 @@ export const PLAYER_STEPS = [
   'stock',
   'buildings',
   'copyStart',
+  'deleteSeat',
+  'offer',
   'oreYield',
   'fixedColours',
 ] as const;

@@ -383,6 +383,8 @@ export const players = {
     stock: 'Vorräte am Start: Spieler {seat}',
     buildings: 'Gebäude am Start: Spieler {seat}',
     copyStart: 'Start von Spieler {seat} kopiert',
+    deleteSeat: 'Spieler {seat} gelöscht',
+    offer: 'Handelsangebot: Spieler {seat}',
     oreYield: 'Raumeinstellung: Erzvorkommen',
     fixedColours: 'Farben der Karte',
   },

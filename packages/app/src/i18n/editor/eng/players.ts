@@ -374,6 +374,8 @@ export const players = {
     stock: 'stock at the start: player {seat}',
     buildings: 'buildings at the start: player {seat}',
     copyStart: 'copying the start of player {seat}',
+    deleteSeat: 'deleting player {seat}',
+    offer: 'trade offer: player {seat}',
     oreYield: 'room setting: ore yield',
     fixedColours: 'colours from the map',
   } satisfies Readonly<Record<PlayerStep, string>>,

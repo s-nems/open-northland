@@ -12,6 +12,7 @@ import {
   type Rule,
   type RuleId,
   type ScriptDocument,
+  type Seat,
   type SignalId,
   type SquareId,
   storedIn,
@@ -118,11 +119,20 @@ export function clearPage(script: ScriptDocument, id: PageId): Pick<ScriptEdit, 
   return clearReferences(script, new Set([id]), 'clear');
 }
 
+/**
+ * The script with every rule field that names seat `seat` emptied, for a seat that goes: the line stays
+ * with that field empty, which the game refuses until the author fills it. The same script when no
+ * field names the seat.
+ */
+export function clearSeat(script: ScriptDocument, seat: Seat): Pick<ScriptEdit, 'script' | 'parts'> {
+  return clearReferences(script, new Set([seat]), 'clear');
+}
+
 /** The script with every field that names one of `gone` emptied, or its line gone, and the parts of
  *  the model that changed with it; the same script when nothing names them. */
 function clearReferences(
   script: ScriptDocument,
-  gone: ReadonlySet<string>,
+  gone: ReadonlySet<Referent>,
   lines: DeletedLines,
 ): Pick<ScriptEdit, 'script' | 'parts'> {
   const parts = new Set<ModelPart>(['rules']);
@@ -143,7 +153,7 @@ function clearReferences(
 }
 
 /** `rule` with the fields that name one of `gone` emptied, or their lines gone. */
-function withoutReferences(rule: Rule, gone: ReadonlySet<string>, lines: DeletedLines): Rule {
+function withoutReferences(rule: Rule, gone: ReadonlySet<Referent>, lines: DeletedLines): Rule {
   const empty = (referent: Referent) => (isGone(referent, gone) ? null : undefined);
   const rewrite = <Line extends TypedGoal | TypedResult>(line: Line, fields: readonly LineField[]) => {
     if (lines === 'clear') return replaceReferents(line, fields, empty);
@@ -159,11 +169,11 @@ function withoutReferences(rule: Rule, gone: ReadonlySet<string>, lines: Deleted
   return conditions === rule.conditions && actions === rule.actions ? rule : { ...rule, conditions, actions };
 }
 
-const isGone = (referent: Referent | undefined, gone: ReadonlySet<string>): boolean =>
-  typeof referent === 'string' && gone.has(referent);
+const isGone = (referent: Referent | undefined, gone: ReadonlySet<Referent>): boolean =>
+  referent !== undefined && gone.has(referent);
 
 /** A computer seat with each place it names among `gone` emptied and a group among them left out. */
-function withoutComputerReferences(seat: ComputerSeat, gone: ReadonlySet<string>): ComputerSeat {
+function withoutComputerReferences(seat: ComputerSeat, gone: ReadonlySet<Referent>): ComputerSeat {
   let next: unknown = seat;
   for (const reference of computerReferences(seat)) {
     if (reference.names === 'condition' || reference.value === null || !gone.has(reference.value)) continue;

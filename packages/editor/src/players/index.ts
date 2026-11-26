@@ -13,6 +13,7 @@ export {
   type WrittenControl,
 } from './control.js';
 export { copyStart } from './copy-start.js';
+export { deleteSeat, type ModuleLoss, type SeatDeletion, type SeatLosses } from './delete-seat.js';
 export {
   commitPlayersEdit,
   metaSwap,

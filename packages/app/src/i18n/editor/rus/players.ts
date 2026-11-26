@@ -387,6 +387,8 @@ export const players = {
     stock: 'запасы на старте: игрок {seat}',
     buildings: 'здания на старте: игрок {seat}',
     copyStart: 'копирование старта игрока {seat}',
+    deleteSeat: 'удаление игрока {seat}',
+    offer: 'торговое предложение: игрок {seat}',
     oreYield: 'настройка комнаты: месторождения',
     fixedColours: 'цвета карты',
   },

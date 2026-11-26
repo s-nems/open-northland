@@ -324,6 +324,8 @@ export const players = {
     stock: '起點的儲備：玩家 {seat}',
     buildings: '起點的建築：玩家 {seat}',
     copyStart: '複製玩家 {seat} 的起點',
+    deleteSeat: '刪除玩家 {seat}',
+    offer: '交易報價：玩家 {seat}',
     oreYield: '房間設定：礦藏',
     fixedColours: '地圖顏色',
   },
