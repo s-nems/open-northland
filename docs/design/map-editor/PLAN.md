@@ -936,6 +936,9 @@ including failure.
   the library all the same. A refused write (`MapStorageFullError`, `InstalledMapChangedError` or
   another failure) leaves the stored map wholly the previous one, so a retry repeats the same write;
   `fullStoreText` (`entries/main-menu/catalogue/local-import.ts`) is the text a full store shows today.
+- From M2-07: a copy keeps the original map's title (`packages/editor/src/io/copy.ts`
+  `copyAsEditorMap`), so the library can hold two maps of one name; naming a copy belongs here.
+  An editor map is removed from the catalogue's installed list only after a question that names it.
 
 From the design audit: the map name in the top bar is an inline field (UI.md, top bar); library cards have the bin kept 30 days with „Przywróć” in the toast, „Powiel”, „Zagraj” and the two orders (UI.md, library); a card has no rename, the name is edited in the top bar and in the texts stage. This package removes `shell.libraryNotBuilt`.
 
@@ -996,6 +999,9 @@ Goal: add, switch, rename and delete sub-maps; rules pick their target; export p
 - From M6-10: the Reguły stage reads only the main map's script. A sub-map is named by its title,
   two of one title told apart by their place („KOLOS (mapa podrzędna 1)”, `subMap` in
   `stages/rules/names.ts`), in the sentence, the slot and its list alike.
+- From M2-07: the saved rules fingerprint hashes the sub-maps in `meta.subMaps` order, which numbers
+  them, and a save reads it again only when it writes a terrain or a script
+  (`packages/editor/src/io/save.ts` `saveMap`): reordering `meta.subMaps` must recompute it.
 
 #### M9-05 Original-format maps from disk (medium)
 Goal: an author picks or drops a map folder or archive in the original game's format; the editor
