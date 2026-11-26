@@ -437,6 +437,12 @@ export class WorldRenderer {
     return this.weather;
   }
 
+  /** The snapshots drawn from now on are of another world of the same map, built anew: its roads are
+   *  compared whole at the next {@link update}, since its counters start over. */
+  worldReplaced(): void {
+    this.roadShards.replaced();
+  }
+
   /** Hand the terrain the roads the viewer saw change since the last frame: one compare per frame, a
    *  diff per changed shard, and a recheck of the unseen changes when the sight moves. */
   private syncRoads(snapshot: WorldSnapshot): void {

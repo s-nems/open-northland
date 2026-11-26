@@ -56,4 +56,19 @@ describe('RoadShardTracker', () => {
     );
     expect(changes).toEqual({ added: [13], removed: [11, 200] });
   });
+
+  it('diffs every shard of a replaced world, whose counters start over', () => {
+    const tracker = new RoadShardTracker();
+    tracker.update(
+      snapshotOf(1, new Map([[WEST_SHARD_ID, { block: WEST_BLOCK, nodes: [10, 11], revision: 1 }]])),
+    );
+    const again = snapshotOf(
+      1,
+      new Map([[WEST_SHARD_ID, { block: WEST_BLOCK, nodes: [10, 30], revision: 1 }]]),
+    );
+    expect(tracker.update(again)).toBeNull();
+    tracker.replaced();
+    expect(tracker.update(again)).toEqual({ added: [30], removed: [11] });
+    expect(tracker.update(again)).toBeNull();
+  });
 });

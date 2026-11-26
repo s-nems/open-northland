@@ -10,17 +10,27 @@ export interface RoadChanges {
 /**
  * The road network's changes between the snapshots it is given: one revision compare per snapshot, and
  * per change a diff of only the shards whose value moved, so the cost follows the changed blocks
- * rather than the network.
+ * rather than the network. The revisions count within one world: after {@link replaced} the next
+ * snapshot is diffed shard by shard whatever its counters say.
  */
 export class RoadShardTracker {
   private revision = 0;
   /** The last shard value seen per carrier entity id. */
   private readonly held = new Map<number, RoadShardView>();
+  /** Set while the next snapshot is of another world, whose counters say nothing of the one before. */
+  private rescan = false;
+
+  /** The snapshots from now on are of another world. */
+  replaced(): void {
+    this.rescan = true;
+  }
 
   /** The changes since the previous call, or null when the network did not move. */
   update(snapshot: WorldSnapshot): RoadChanges | null {
     const revision = roadRevisionOf(snapshot);
-    if (revision === this.revision) return null;
+    const rescan = this.rescan;
+    this.rescan = false;
+    if (revision === this.revision && !rescan) return null;
     this.revision = revision;
     const added: number[] = [];
     const removed: number[] = [];
@@ -30,7 +40,7 @@ export class RoadShardTracker {
       if (shard === null) continue;
       seen.add(entity.id);
       const before = this.held.get(entity.id);
-      if (before === shard || before?.revision === shard.revision) continue;
+      if (before === shard || (before?.revision === shard.revision && !rescan)) continue;
       this.held.set(entity.id, shard);
       diffNodes(before?.nodes ?? [], shard.nodes, added, removed);
     }

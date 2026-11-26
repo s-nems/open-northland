@@ -144,6 +144,8 @@ export function createDrawnWorld(
       entities,
       buildings: world.sandboxBuildings ?? deps.content?.buildings ?? [],
     };
+    // Each world is built anew, so its road counters say nothing of the world drawn before.
+    renderer.worldReplaced();
     deps.bodies.bind(entities ?? undefined, world.snapshot);
     landscape.setBare(bareNodes(current));
     // The map's own weather areas, as the match lays them at load; no script runs to write more. A
