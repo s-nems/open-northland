@@ -43,9 +43,12 @@ export function contentNames(content: ContentSet, uiString: UiString): ContentNa
     const levels = houses.get(editName) ?? new Map<number, number>();
     houses.set(editName, levels.set(level, typeId));
   }
+  // A script's sound id plays the group the game binds it to: each `LogicSoundType` line of a named
+  // group binds it, a later group taking a repeated id (`buildSoundIndex`).
   const sounds = new Map<number, string>();
   for (const group of content.sounds.staticGroups) {
-    for (const id of group.logicSoundTypes) if (!sounds.has(id)) sounds.set(id, group.name);
+    if (group.name.trim() === '') continue;
+    for (const id of group.logicSoundTypes) sounds.set(id, group.name);
   }
   const tribeNames: Readonly<Record<number, string | undefined>> = messages().tribeNames;
   const buildingName = (row: Typed): string => localizedBuildingName(row.id, row.name ?? row.id);

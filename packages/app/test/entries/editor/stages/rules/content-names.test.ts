@@ -9,8 +9,8 @@ const SOLDIER = 31;
 const SMITHY = 31;
 const SMITHY_2 = 32;
 
-/** The test content with a smithy chain of two levels, as `[GfxHouse]` records bind it, and one sound
- *  group. */
+/** The test content with a smithy chain of two levels, as `[GfxHouse]` records bind it, and sound
+ *  groups, three of them binding one id. */
 function content(): ContentSet {
   const base = testContent();
   const [building] = base.buildings;
@@ -32,7 +32,15 @@ function content(): ContentSet {
       { ...building, typeId: SMITHY_2, id: 'work_smithy_01' },
     ],
     buildingBobs: [level(SMITHY, 0), level(SMITHY_2, 1)],
-    sounds: { ...base.sounds, staticGroups: [{ name: 'Magic Horn', logicSoundTypes: [56], sfx: [] }] },
+    sounds: {
+      ...base.sounds,
+      staticGroups: [
+        { name: 'Magic Horn', logicSoundTypes: [56], sfx: [] },
+        { name: 'Generic Viking Female', logicSoundTypes: [44], sfx: [] },
+        { name: 'Generic Latin Female', logicSoundTypes: [44], sfx: [] },
+        { name: ' ', logicSoundTypes: [44], sfx: [] },
+      ],
+    },
   };
 }
 
@@ -60,5 +68,9 @@ describe("the content's names in a rule's sentence", () => {
     expect(names.content('landscape', 'tree 01')).toBe('tree 01');
     expect(names.sound(56)).toBe('Magic Horn');
     expect(names.sound(57)).toBeUndefined();
+  });
+
+  it('names a sound id by the group the game plays for it: the last named group that binds it', () => {
+    expect(names.sound(44)).toBe('Generic Latin Female');
   });
 });

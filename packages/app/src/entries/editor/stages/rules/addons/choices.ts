@@ -1,3 +1,4 @@
+import { buildSoundIndex } from '@open-northland/audio';
 import type { ContentSet, MapsIndexEntry, MapTextLanguage } from '@open-northland/data';
 import { systems } from '@open-northland/sim';
 import { compareLabels } from '../../../../../i18n/index.js';
@@ -26,10 +27,12 @@ export interface TributeGoodChoice extends ContentChoice {
   readonly group: boolean;
 }
 
-/** A script sound id and the sound bank's own name of the group that plays it. */
+/** A script sound id, the sound bank's own name of the group that plays it and the group's clips, one
+ *  of which a play picks; none for a group the data leaves silent. */
 export interface SoundChoice {
   readonly id: number;
   readonly name: string;
+  readonly clips: readonly string[];
 }
 
 /** What the forms and the slots of the Reguły stage offer from the content, each list by name. */
@@ -107,10 +110,8 @@ export function contentChoices(content: ContentSet, names: ContentNames): Conten
   const animalTribes = new Set(content.animals.map((animal) => animal.tribeType));
   const tribeSlugs = new Map(content.tribes.map((tribe) => [tribe.typeId, tribe.id]));
   const logicTypes = new Map(content.landscape.map((type) => [type.typeId, type]));
-  const sounds = new Map<number, string>();
-  for (const group of content.sounds.staticGroups) {
-    for (const id of group.logicSoundTypes) if (!sounds.has(id)) sounds.set(id, group.name);
-  }
+  // The clips each sound id plays, as the game's sound bank binds them.
+  const sounds = buildSoundIndex(content.sounds, [], []).groupsByLogicSoundType;
   return {
     tribes: choices(
       'tribe',
@@ -181,7 +182,9 @@ export function contentChoices(content: ContentSet, names: ContentNames): Conten
         return [{ slug: editName, name: editName, largest: Math.min(maxValency ?? ofType, ofType) }];
       }),
     ),
-    sounds: [...sounds].sort(([a], [b]) => a - b).map(([id, name]) => ({ id, name })),
+    sounds: [...sounds]
+      .sort(([a], [b]) => a - b)
+      .map(([id, clips]) => ({ id, name: names.sound(id) ?? String(id), clips })),
   };
 }
 

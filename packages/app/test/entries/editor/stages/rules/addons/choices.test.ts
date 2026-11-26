@@ -75,7 +75,17 @@ describe('content choices of the add-on forms', () => {
       landscape: testContent().landscape.map((type) =>
         type.typeId === 2 ? { ...type, maxValency: 2 } : type,
       ),
-      sounds: { ...testContent().sounds, staticGroups: [{ name: 'Horn', logicSoundTypes: [7, 3] }] },
+      sounds: {
+        ...testContent().sounds,
+        staticGroups: [
+          {
+            name: 'Horn',
+            logicSoundTypes: [7, 3],
+            sfx: [{ file: 'static/horn.wav' }, { file: 'static/dummy.wav' }],
+          },
+          { name: 'Quiet', logicSoundTypes: [9], sfx: [{ file: 'static/dummy.wav' }] },
+        ],
+      },
     });
     const choices = contentChoices(content, NAMES);
     expect(slugs(choices.species)).toEqual([
@@ -98,9 +108,12 @@ describe('content choices of the add-on forms', () => {
       ['stone 01', 2],
       ['tree 01', 2],
     ]);
+    // Each id by the name the sentences give it, a number where they give none, with the clips the game
+    // plays for it: the data's silent placeholder plays nothing.
     expect(choices.sounds).toEqual([
-      { id: 3, name: 'Horn' },
-      { id: 7, name: 'Horn' },
+      { id: 3, name: '3', clips: ['static/horn.wav'] },
+      { id: 7, name: '7', clips: ['static/horn.wav'] },
+      { id: 9, name: '9', clips: [] },
     ]);
   });
 });
