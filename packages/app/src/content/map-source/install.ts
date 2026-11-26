@@ -3,7 +3,6 @@ import { IR_VERSION } from '@open-northland/data/ir-version';
 import {
   ASSET_MAX_BYTES,
   type Asset,
-  assetRefusals,
   BriefingDocument,
   type DocumentPlace,
   decodeTerrain,
@@ -45,10 +44,9 @@ import {
   convertedMaps,
   fetchCatalogEntry,
 } from './api.js';
+import { mapAssetsProblem } from './asset-check.js';
 import { assetFileSuffix, DOCUMENT_SUFFIXES } from './files.js';
 import { INSTALLED_MAP_RECORD_VERSION, type InstallableMap, type InstalledMapRecord } from './installed.js';
-import { boundedMapPicture } from './picture.js';
-import { boundedMapRecording } from './recording.js';
 import { type InstalledMapStore, installedMapStore } from './store.js';
 
 /** Bounds one in-memory installation, including all maps and their pictures. */
@@ -188,24 +186,6 @@ function downloadedDocuments(
   };
 }
 
-/** Checks the downloaded assets against the meta document that lists them, as a map's asset stage does,
- *  every picture's dimensions before a browser decodes it, and every recording's length before the
- *  narration decodes it whole. */
-function checkAssets(
-  mapId: string,
-  assets: readonly Asset[],
-  files: ReadonlyMap<string, MapAssetFile>,
-): void {
-  const refused = assetRefusals(assets, files);
-  if (!refused.empty) throw new CatalogInstallError('verify', `${mapId} assets do not match their listing`);
-  for (const { type, bytes } of files.values()) {
-    if (type === 'image/png' && !boundedMapPicture(bytes))
-      throw new CatalogInstallError('verify', `${mapId} holds a picture that is not a bounded PNG`);
-    if (type === 'audio/ogg' && !boundedMapRecording(bytes))
-      throw new CatalogInstallError('verify', `${mapId} holds a recording that is not a bounded Ogg Opus`);
-  }
-}
-
 /** The catalogue map's listing row as the game lists it: its own id and the catalogue provenance. */
 function installedIndex(entry: CatalogEntry, mapId: string, index: MapsIndexEntry): MapsIndexEntry {
   const folder = index.provenance?.folder ?? entry.id;
@@ -324,7 +304,8 @@ export async function installCatalogEntry(
       const bytes = files.get(assetFileSuffix(asset));
       if (bytes !== undefined) assetFiles.set(asset.id, { type: asset.type, bytes });
     }
-    checkAssets(map.mapId, assets, assetFiles);
+    const problem = mapAssetsProblem(assets, assetFiles);
+    if (problem !== null) throw new CatalogInstallError('verify', `${map.mapId} ${problem}`);
     const terrain = files.get(MAP_DOCUMENT_SUFFIXES.terrain);
     if (terrain === undefined) throw new CatalogInstallError('download', `${map.mapId} has no terrain`);
     const script = files.get(MAP_DOCUMENT_SUFFIXES.script);
