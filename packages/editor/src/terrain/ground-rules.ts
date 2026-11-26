@@ -11,9 +11,13 @@ import { type TransitionRecord, type TransitionRules, transitionRules } from './
 /** The tool that paints a material: „Podłoże” the land materials and void, „Woda” the waters. */
 export type GroundTool = 'ground' | 'water';
 
+/** What a vertex of a material is to the height tools: land, water, or the void off the playable map. */
+export type MaterialKind = 'land' | 'water' | 'void';
+
 export interface GroundMaterial {
   /** The `GfxPattern` edit group that names the material. */
   readonly name: string;
+  readonly kind: MaterialKind;
   /** Null for a material no tool paints: one without a full set of block patterns, other than void. */
   readonly tool: GroundTool | null;
 }
@@ -52,15 +56,18 @@ export function groundRules(view: GroundView, records: readonly TransitionRecord
   const tiles: readonly PatternTile[] = table.names.map((name, rank) =>
     patternTile(name, patterns[rank] ?? []),
   );
+  const kindOf = (rank: number): MaterialKind => {
+    if (rank === voidRank) return 'void';
+    return grounds.groundOf(tiles[rank]?.names[0] ?? '').kind === GROUND_WATER ? 'water' : 'land';
+  };
   const toolOf = (rank: number): GroundTool | null => {
     if (rank === voidRank) return 'ground';
-    const tile = tiles[rank];
-    if (tile === undefined || tile.names.length === 1) return null;
-    return grounds.groundOf(tile.names[0] ?? '').kind === GROUND_WATER ? 'water' : 'ground';
+    if (tiles[rank]?.names.length === 1) return null;
+    return kindOf(rank) === 'water' ? 'water' : 'ground';
   };
   const rankOfName = new Map(table.names.map((name, rank) => [name, rank]));
   return {
-    materials: table.names.map((name, rank) => ({ name, tool: toolOf(rank) })),
+    materials: table.names.map((name, rank) => ({ name, kind: kindOf(rank), tool: toolOf(rank) })),
     grounds,
     transitions: transitionRules(table, grounds, records),
     rankOf: (name) => rankOfName.get(name) ?? voidRank,
