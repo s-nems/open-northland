@@ -2,19 +2,12 @@ import {
   type Asset,
   type AssetId,
   assetRefusals,
-  MAP_DOCUMENT_SUFFIXES,
-  MAP_DOCUMENTS,
   type MapAssetFile,
   type MapContentNames,
   type MapDocuments,
-  type MapFileSuffix,
-  type MapFiles,
-  placedTextDocument,
-  SUB_MAP_DOCUMENTS,
-  type SubMapId,
-  subMapDocumentSuffix,
   validateMap,
 } from '@open-northland/data/map-format';
+import { readMapFiles } from '../../../content/map/documents.js';
 import { assetFileSuffix, mapFilePath } from '../../../content/map-source/files.js';
 import { readBodyCapped } from '../../../content/net.js';
 import type { ContentFetch } from '../../../content/url.js';
@@ -30,49 +23,18 @@ export type MapLoad =
 /**
  * Map `mapId` as its store serves it, an installed map's from its own store: the documents of the
  * map and of every sub-map it lists that pass the format's shape stage, so a map the game refuses to
- * play still opens, and the files of the assets its meta document lists. The format's reader bounds
- * every size the documents name, so a hostile file is refused and never allocated by.
+ * play still opens, and the files of the assets its meta document lists.
  */
 export async function loadMapDocuments(
   mapId: string,
   content: MapContentNames,
   fetchFile: ContentFetch,
 ): Promise<MapLoad> {
-  const absent: string[] = [];
-  const text = async (suffix: MapFileSuffix): Promise<string | undefined> => {
-    const response = await fetchFile(mapFilePath(mapId, suffix));
-    if (response.ok) return response.text();
-    absent.push(`${mapId}${suffix}`);
-    return undefined;
-  };
-  const documents = Object.fromEntries(
-    await Promise.all(
-      MAP_DOCUMENTS.map(async (kind) => [kind, await text(MAP_DOCUMENT_SUFFIXES[kind])] as const),
-    ),
-  );
-  // The model holds every sub-map the meta lists, which the validator requires of a whole copy.
-  const subMaps = new Map(
-    await Promise.all(
-      listedSubMaps(mapId, documents.meta).map(
-        async (subMap) =>
-          [
-            subMap,
-            Object.fromEntries(
-              await Promise.all(
-                SUB_MAP_DOCUMENTS.map(
-                  async (kind) => [kind, await text(subMapDocumentSuffix(subMap, kind))] as const,
-                ),
-              ),
-            ),
-          ] as const,
-      ),
-    ),
-  );
-  const files: MapFiles = { copy: 'whole', documents, subMaps, assets: null };
+  const { files, absent } = await readMapFiles(mapId, fetchFile);
   const read = validateMap(files, content);
   if (read.map === null) {
     // Without its meta document the map is not there; its other files are not worth naming then.
-    const missing = documents.meta === undefined ? [] : absent.sort();
+    const missing = files.documents.meta === undefined ? [] : absent;
     diag.warn('content', `map ${mapId} does not open`, { stage: read.ok ? null : read.stage, missing });
     return { map: null, missing };
   }
@@ -110,18 +72,4 @@ async function storedAsset(
   } catch (error) {
     return missing(String(error));
   }
-}
-
-/** The sub-maps the meta document `text` of map `mapId` lists; none for one that does not read as
- *  that map's meta, which the validator then refuses. */
-function listedSubMaps(mapId: string, text: string | undefined): readonly SubMapId[] {
-  if (text === undefined) return [];
-  let raw: unknown;
-  try {
-    raw = JSON.parse(text);
-  } catch {
-    return [];
-  }
-  const read = placedTextDocument('meta', raw, mapId);
-  return read.ok ? read.document.subMaps.map((subMap) => subMap.id) : [];
 }
