@@ -1,5 +1,5 @@
 import { type EditorTerrain, type MapModel, NO_OBJECT } from '@open-northland/editor/model';
-import type { MapObjectSprite } from '@open-northland/render';
+import { halfCellToScreenX, halfCellToScreenY, type MapObjectSprite } from '@open-northland/render';
 import { describe, expect, it } from 'vitest';
 import { openGround, uniformGround } from '../../../../../editor/test/support/ground.js';
 import type { LoadedMapObjects, MapObjectsData } from '../../../../src/content/object-gfx/objects.js';
@@ -225,5 +225,35 @@ describe('the landscape objects of the editor terrain on the renderer', () => {
     await loading;
     await landscape.settled();
     expect(fake.shown()).toEqual([STONE]);
+  });
+
+  it('picks a picture that reaches rows below its node', async () => {
+    const { terrain } = openMap();
+    // Every object stands as a picture 20 px wide whose top lies 60 px below its feet.
+    const below = { offsetX: -10, offsetY: 60, width: 20, height: 20, x: 0, y: 0 };
+    const loader = async (objects: MapObjectsData): Promise<LoadedMapObjects> => {
+      const byPlacement = new Map<number, MapObjectSprite>();
+      for (let ordinal = 0; ordinal * 3 < objects.placements.length; ordinal++) {
+        const [hx = 0, hy = 0] = objects.placements.slice(ordinal * 3, ordinal * 3 + 2);
+        byPlacement.set(ordinal, {
+          x: halfCellToScreenX(hx, hy),
+          y: halfCellToScreenY(hy),
+          scale: 1,
+          lift: 0,
+          frames: [below],
+          decor: false,
+          phase: 0,
+          source: { resource: null, pixelWidth: 0, pixelHeight: 0 },
+        } as unknown as MapObjectSprite);
+      }
+      return { sprites: [...byPlacement.values()], byPlacement };
+    };
+    const surface: LandscapeSurface = { addMapObjects() {}, removeMapObject() {}, moveMapObjects() {} };
+    const landscape = createDrawnLandscape(terrain, surface, loader, REACH);
+    await landscape.load();
+    // The tree at (2, 2): its picture spans 60 to 80 px below its feet.
+    const x = halfCellToScreenX(TREE.hx, TREE.hy);
+    const y = halfCellToScreenY(TREE.hy) + 70;
+    expect(landscape.objectAt(x, y, 0)).toBe(node(TREE.hx, TREE.hy));
   });
 });

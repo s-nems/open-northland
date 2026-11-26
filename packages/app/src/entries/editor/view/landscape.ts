@@ -34,10 +34,6 @@ interface Listed {
 
 /** A changed cell's brightness is read between cell centres, so it shades ground a cell further. */
 const SHADE_SAMPLE_CELLS = 1;
-/** How far an object's picture reaches from its node, in world px: up and to each side. Editor design
- *  values above the tallest and widest landscape pictures, which bound the nodes a pick looks at. */
-const PICTURE_REACH_UP_PX = 320;
-const PICTURE_REACH_SIDE_PX = 192;
 /** World px between two nodes of a row, and between two rows of the half-cell lattice. */
 const NODE_STEP_X = TILE_HALF_W;
 const NODE_STEP_Y = TILE_HALF_H / 2;
@@ -87,6 +83,17 @@ export function createDrawnLandscape(
   const nodeWidth = terrain.width * HALF_CELLS_PER_CELL;
   const nodeHeight = terrain.height * HALF_CELLS_PER_CELL;
   const placed = new Map<number, Placed>();
+  /** How far the pictures drawn so far reach from their nodes, in world px: up, down and to a side,
+   *  which bounds the nodes a pick looks at. */
+  const reach = { up: 0, down: 0, side: 0 };
+  const stretchReach = (sprite: MapObjectSprite): void => {
+    const bounds = mapObjectBounds(sprite, STILL_TICK);
+    if (bounds === undefined) return;
+    const feet = sprite.y - (sprite.lift ?? 0);
+    reach.up = Math.max(reach.up, feet - bounds.minY);
+    reach.down = Math.max(reach.down, bounds.maxY - feet);
+    reach.side = Math.max(reach.side, sprite.x - bounds.minX, bounds.maxX - sprite.x);
+  };
   let bare: ReadonlySet<number> = new Set();
   let queue: Promise<void> = Promise.resolve();
 
@@ -165,7 +172,10 @@ export function createDrawnLandscape(
       }
       // A type that draws nothing leaves no sprite.
       if (sprite === undefined) placed.delete(node);
-      else placed.set(node, { type, level, sprite });
+      else {
+        placed.set(node, { type, level, sprite });
+        stretchReach(sprite);
+      }
     }
     if (moves.size > 0) surface.moveMapObjects(moves);
     if (added.length > 0) surface.addMapObjects(added);
@@ -212,10 +222,10 @@ export function createDrawnLandscape(
       (await loader({ types: [type], placements: [0, 0, 0], levels: [level] })).byPlacement.get(0) ?? null,
     objectAt(wx, wy, maxLift) {
       const box = clip({
-        minHx: Math.floor((wx - PICTURE_REACH_SIDE_PX) / NODE_STEP_X),
-        maxHx: Math.ceil((wx + PICTURE_REACH_SIDE_PX) / NODE_STEP_X),
-        minHy: Math.floor(wy / NODE_STEP_Y) - 1,
-        maxHy: Math.ceil((wy + PICTURE_REACH_UP_PX + maxLift) / NODE_STEP_Y),
+        minHx: Math.floor((wx - reach.side) / NODE_STEP_X),
+        maxHx: Math.ceil((wx + reach.side) / NODE_STEP_X),
+        minHy: Math.floor((wy - reach.down) / NODE_STEP_Y) - 1,
+        maxHy: Math.ceil((wy + reach.up + maxLift) / NODE_STEP_Y),
       });
       let best: { readonly node: number; readonly sprite: MapObjectSprite } | null = null;
       for (let hy = box.minHy; hy <= box.maxHy; hy++) {
