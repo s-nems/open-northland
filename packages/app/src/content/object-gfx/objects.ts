@@ -1,4 +1,4 @@
-import { type FootprintCell, fullStateBlockAreaCells } from '@open-northland/data';
+import { type FootprintCell, footprintCellMaxAbsDx, fullStateBlockAreaCells } from '@open-northland/data';
 import {
   type AtlasFrame,
   type BrightnessField,
@@ -180,6 +180,21 @@ interface ResolvedStates {
   readonly missing: boolean;
   /** The atlases the type draws from. */
   readonly atlases: readonly string[];
+}
+
+/**
+ * How far from its node, in half-cell nodes along either axis, the walk footprint of any landscape
+ * record of `ir` reaches: the farthest ground an object's shade is graded by
+ * ({@link footprintBrightness}).
+ */
+export function walkFootprintReach(ir: ContentIr): number {
+  let reach = 0;
+  for (const record of ir.landscapeGfx ?? []) {
+    for (const cell of fullStateBlockAreaCells(record.walkBlockAreas)) {
+      reach = Math.max(reach, footprintCellMaxAbsDx(cell), Math.abs(cell.dy));
+    }
+  }
+  return reach;
 }
 
 /** The loader of one map's placement lists; see {@link mapObjectLoader}. */

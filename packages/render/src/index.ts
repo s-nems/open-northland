@@ -190,6 +190,7 @@ export {
   type CellBox,
   type CellTexture,
   type ElevationField,
+  makeBrightnessField,
   makeElevationField,
   patternSrcRect,
   projectNode,

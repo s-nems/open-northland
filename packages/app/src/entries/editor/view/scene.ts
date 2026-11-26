@@ -20,6 +20,7 @@ import {
 } from '../../../content/map/loader.js';
 import { loadRealTerrain, MissingTerrainError } from '../../../content/map/terrain.js';
 import { mapFetch, mapFilePath } from '../../../content/map-source/index.js';
+import { walkFootprintReach } from '../../../content/object-gfx/objects.js';
 import { diag } from '../../../diag/index.js';
 import { playerColour } from '../../../game/map/roster.js';
 import { sandboxContent, sandboxGoods } from '../../../game/sandbox/index.js';
@@ -233,6 +234,7 @@ export async function buildMapScene(
       terrain,
       renderer,
       landscapeObjectLoader(app, renderer, ir, elevation, pack),
+      walkFootprintReach(ir),
     );
     try {
       const objects = await landscape.load();

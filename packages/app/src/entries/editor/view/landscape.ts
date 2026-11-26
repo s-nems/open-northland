@@ -25,11 +25,13 @@ interface Listed {
   readonly typeOf: readonly string[];
 }
 
-/** How far past the edited cells an object is placed again: its node within one cell of them. */
-const MOVED_REACH_CELLS = 1;
+/** A changed cell's brightness is read between cell centres, so it shades ground a cell further. */
+const SHADE_SAMPLE_CELLS = 1;
 
 /**
  * The map's landscape objects on the renderer, one per node as the terrain's object lanes hold them.
+ * `footprintReach` is how many nodes from its node the widest walk footprint of the content reaches
+ * (`walkFootprintReach`): an object is shaded by the ground under its whole footprint.
  * A change places the objects of its box again through the map's own loader, so its cost follows the
  * box; the placing waits for art the loader has not read yet, and changes are drawn in the order they
  * were told. The objects on bare nodes, which the world draws itself or builds over, stay off the layer
@@ -41,7 +43,8 @@ export interface DrawnLandscape {
   load(): Promise<MapObjectsData>;
   /** The object lanes changed inside `box`. */
   objectsChanged(box: NodeBox): void;
-  /** The heights or the shade changed inside `box`: the objects standing there take the new ground. */
+  /** The heights or the shade changed inside `box`: the objects whose node or walk footprint lies on
+   *  it take the new ground. */
   groundChanged(box: CellBox): void;
   /** The nodes the world draws itself or stands on, row-major over the half-cell lattice. */
   setBare(nodes: ReadonlySet<number>): void;
@@ -53,6 +56,7 @@ export function createDrawnLandscape(
   terrain: EditorTerrain,
   surface: LandscapeSurface,
   loader: MapObjectLoader,
+  footprintReach: number,
 ): DrawnLandscape {
   const { lanes, names } = terrain;
   const nodeWidth = terrain.width * HALF_CELLS_PER_CELL;
@@ -157,10 +161,10 @@ export function createDrawnLandscape(
     groundChanged: (box) =>
       enqueue(async () => {
         await refresh({
-          minHx: (box.minCol - MOVED_REACH_CELLS) * HALF_CELLS_PER_CELL,
-          maxHx: (box.maxCol + MOVED_REACH_CELLS + 1) * HALF_CELLS_PER_CELL - 1,
-          minHy: (box.minRow - MOVED_REACH_CELLS) * HALF_CELLS_PER_CELL,
-          maxHy: (box.maxRow + MOVED_REACH_CELLS + 1) * HALF_CELLS_PER_CELL - 1,
+          minHx: (box.minCol - SHADE_SAMPLE_CELLS) * HALF_CELLS_PER_CELL - footprintReach,
+          maxHx: (box.maxCol + SHADE_SAMPLE_CELLS + 1) * HALF_CELLS_PER_CELL - 1 + footprintReach,
+          minHy: (box.minRow - SHADE_SAMPLE_CELLS) * HALF_CELLS_PER_CELL - footprintReach,
+          maxHy: (box.maxRow + SHADE_SAMPLE_CELLS + 1) * HALF_CELLS_PER_CELL - 1 + footprintReach,
         });
       }),
     setBare: (next) =>

@@ -11,6 +11,8 @@ import {
 const WIDTH = 8;
 const HEIGHT = 6;
 const NODE_WIDTH = WIDTH * 2;
+/** How far the widest walk footprint of the test's content reaches, in nodes. */
+const REACH = 3;
 const STEP = { name: { key: 'test', params: {} }, stage: 'objects' } as const;
 const node = (hx: number, hy: number): number => hy * NODE_WIDTH + hx;
 
@@ -59,6 +61,8 @@ function layer(terrain: EditorTerrain, typeOf: Map<MapObjectSprite, string>) {
         y: hy,
         scale: objects.levels?.[ordinal] ?? 0,
         lift: terrain.lanes.elevation[cell] ?? 0,
+        // A walk footprint that reaches REACH nodes east: the height there stands in for its shade.
+        brightness: terrain.lanes.elevation[Math.floor(hy / 2) * WIDTH + Math.floor((hx + REACH) / 2)] ?? 0,
         frames: [],
         decor: false,
         phase: 0,
@@ -94,7 +98,7 @@ function openMap(): { model: MapModel; terrain: EditorTerrain } {
 function drawn() {
   const { model, terrain } = openMap();
   const fake = layer(terrain, new Map());
-  const landscape = createDrawnLandscape(terrain, fake.surface, fake.loader);
+  const landscape = createDrawnLandscape(terrain, fake.surface, fake.loader, REACH);
   model.listen((change) => {
     if (change.kind === 'nodes') landscape.objectsChanged(change.box);
     else if (change.kind === 'cells' && change.lane === 'elevation') landscape.groundChanged(change.box);
@@ -161,6 +165,19 @@ describe('the landscape objects of the editor terrain on the renderer', () => {
     expect(calls).toMatchObject({ moved: 1, removed: 0, added: 2 });
   });
 
+  it('places an object again when the ground under the far end of its walk footprint changed', async () => {
+    const { model, landscape, sprites } = drawn();
+    await landscape.load();
+    const shadeOfStone = () => [...sprites].find((sprite) => sprite.x === STONE.hx)?.brightness;
+    expect(shadeOfStone()).toBe(0);
+    // The cell REACH nodes east of the stone's node, two cells from the cell it stands on.
+    const edit = model.editTerrain(null);
+    edit.set('elevation', Math.floor(STONE.hy / 2) * WIDTH + Math.floor((STONE.hx + REACH) / 2), 70);
+    edit.finish(STEP);
+    await landscape.settled();
+    expect(shadeOfStone()).toBe(70);
+  });
+
   it('keeps the objects on bare nodes off the layer and brings back the ones a later world frees', async () => {
     const { model, landscape, shown } = drawn();
     await landscape.load();
@@ -187,13 +204,18 @@ describe('the landscape objects of the editor terrain on the renderer', () => {
       release = resolve;
     });
     let first = true;
-    const landscape = createDrawnLandscape(terrain, fake.surface, async (objects) => {
-      const waits = first;
-      first = false;
-      const loaded = await fake.loader(objects);
-      if (waits) await held;
-      return loaded;
-    });
+    const landscape = createDrawnLandscape(
+      terrain,
+      fake.surface,
+      async (objects) => {
+        const waits = first;
+        first = false;
+        const loaded = await fake.loader(objects);
+        if (waits) await held;
+        return loaded;
+      },
+      REACH,
+    );
     const loading = landscape.load();
     const edit = model.editTerrain(null);
     edit.set('objectType', node(2, 2), NO_OBJECT);
