@@ -876,7 +876,7 @@ interface Asset {
 - A picture is a PNG of at most 2 MiB and 1024 px a side. The editor stores every uploaded picture as
   PNG and scales it down to fit both caps (see "Picture conversion"). The importer keeps converted
   pictures as they are: no corpus picture comes near either cap (the largest is 151 KiB and 593 px).
-- A recording is Ogg Opus, mono, 48 kHz, at most 1.5 MiB (about 6.5 minutes; the corpus's longest
+- A recording is Ogg Opus, mono (one channel, channel mapping family 0), 48 kHz, at most 1.5 MiB (about 6.5 minutes; the corpus's longest
   clip, 263 s, is 1,026 KiB). It is converted on upload in the editor and at import with one encoder
   and one setting (see "Recording conversion"), so within one JavaScript engine family the same
   source recording gets the same bytes and one asset id whichever way it enters a map. At import a clip longer than the cap holds at
@@ -887,9 +887,9 @@ interface Asset {
   asset id, each with a warning, until it fits; it is refused only when its pictures alone do not
   fit, and the rest of its archive still converts. Equal bytes are one asset; the loader refuses a
   listed file that is missing or whose SHA-256 does not start with its id, and ignores unlisted
-  files. An installed map's recordings are also counted packet by packet (RFC 6716
-  TOC bytes, never granule positions) and one that lasts longer than the cap holds, plus one packet,
-  is refused before anything decodes it. Measured against the corpus in
+  files. An installed map's recordings are also read before anything decodes them: one whose
+  OpusHead is not mono of mapping family 0, or whose packets (RFC 6716 TOC bytes, never granule
+  positions) last longer than the cap holds plus one packet, is refused. Measured against the corpus in
   [research/briefing-assets.md](research/briefing-assets.md): with recordings at 32 kbit/s every map
   fits, the largest (`straznicypolnocy`, 104 MiB of WAV with its sub-maps) at 18.98 MiB.
 - `meta.picture`, page `picture` and `voice` blocks and converted pages reference assets. An asset
@@ -928,8 +928,8 @@ interface Asset {
   (`packages/formats/src/audio/wav.ts`); any other file by the browser (`decodeAudioData`), which in
   Chromium reads float WAV, MP3, AAC in M4A, FLAC, Ogg Vorbis, Ogg Opus and WebM Opus. A file neither
   decodes is refused with its reason; Chromium refuses AIFF and CAF. Its length is asked before it
-  decodes: a WAV's header, an Ogg Opus file's packets (`oggOpusSeconds`), any other container's
-  declared length.
+  decodes: a WAV's header, an Ogg Opus file's packets and its family 0 head (`oggOpusLength`), any
+  other container's declared length. A source has one or two channels and is mixed to one.
 
 ### Picture conversion
 
