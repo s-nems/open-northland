@@ -1,0 +1,383 @@
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import type { MapFileSuffix } from '@open-northland/data/map-format';
+import { type MapModel, openMapModel } from '@open-northland/editor/model';
+import { IDBFactory, IDBKeyRange } from 'fake-indexeddb';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { type MapDisk, nodeMapDisk } from '../../../../../desktop/src/maps/disk.js';
+import { serveMapPort } from '../../../../../desktop/src/maps/port.js';
+import { createDesktopMapStore } from '../../../../../desktop/src/maps/store.js';
+import { SUB_MAP } from '../../../../../editor/test/fixtures/map.js';
+import { MapStorageFullError } from '../../../../src/content/map-source/installed.js';
+import {
+  browserInstalledMapStorage,
+  desktopInstalledMapStorage,
+} from '../../../../src/content/map-source/storage.js';
+import {
+  createInstalledMapStore,
+  type InstalledMapStorage,
+} from '../../../../src/content/map-source/store.js';
+import type { SaveStore } from '../../../../src/entries/editor/save/serve.js';
+import { desktopMapStoreOver } from '../../../../src/view/platform/desktop-bridge.js';
+import { COPY_ID, copiedModel, directLink, MADE, PACK, SAVED, saverOf, storedMap } from './support.js';
+
+const STROKE = { name: { key: 'heightStroke', params: {} }, stage: 'terrain' } as const;
+const OTHER_ID = '1b2c3d4e-5f60-4a7b-8c9d-0e1f2a3b4c5d';
+const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3]);
+const BUDGET = 1024 * 1024;
+
+function raise(model: MapModel, height: number) {
+  const edit = model.editTerrain(null);
+  edit.set('elevation', 4, height);
+  return edit.finish(STROKE);
+}
+
+const retitle = (model: MapModel, title: string): void =>
+  model.setMeta({ ...model.meta, title: { pol: title } }, ['texts']);
+
+/** The web storage, with the suffixes of every commit, and a commit it refuses on demand. */
+function watchedStorage() {
+  const storage = browserInstalledMapStorage();
+  const commits: MapFileSuffix[][] = [];
+  let refusal: unknown;
+  const watched: InstalledMapStorage = {
+    ...storage,
+    async commit(drop, put, sources) {
+      if (refusal !== undefined) {
+        const refused = refusal;
+        refusal = undefined;
+        throw refused;
+      }
+      await storage.commit(drop, put, sources);
+      commits.push(put.flatMap((map) => [...map.files.keys()]));
+    },
+  };
+  return {
+    storage,
+    commits,
+    refuseOnce: (error: unknown) => {
+      refusal = error;
+    },
+    open: (): SaveStore => ({
+      store: createInstalledMapStore(watched, { budget: BUDGET }),
+      fullOf: 'browser',
+    }),
+  };
+}
+
+describe('saving the open map into the web library', () => {
+  beforeEach(() => {
+    vi.stubGlobal('indexedDB', new IDBFactory());
+    vi.stubGlobal('IDBKeyRange', IDBKeyRange);
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('stores a copy as an editor map of its own, then writes only the documents that changed', async () => {
+    const { storage, commits, open } = watchedStorage();
+    const model = copiedModel();
+    const saver = saverOf(model, false, () => directLink(open));
+    expect([saver.status, saver.stored, saver.unsaved, saver.savedAt]).toEqual(['saved', false, false, null]);
+
+    expect(await saver.save()).toEqual({ saved: true, mapId: COPY_ID });
+    expect([saver.status, saver.stored, saver.savedAt]).toEqual(['saved', true, SAVED.at]);
+    const [record] = await createInstalledMapStore(storage, { budget: null }).list();
+    expect(record).toMatchObject({
+      source: 'editor',
+      mapId: COPY_ID,
+      entryId: COPY_ID,
+      index: { id: COPY_ID, provenance: { kind: 'user' }, name: { pol: 'Dolina' } },
+    });
+    const first = await storedMap(storage, COPY_ID);
+    expect(first.meta.identity).toEqual({ id: COPY_ID, revision: 1, created: MADE, saved: SAVED });
+    expect(first.meta.checkedAgainst).toEqual({ pack: PACK });
+    expect([...first.files.keys()].sort()).toEqual([...(record?.suffixes ?? [])].sort());
+    expect(record?.size).toBe([...first.files.values()].reduce((sum, bytes) => sum + bytes.byteLength, 0));
+
+    raise(model, 77);
+    retitle(model, 'Wąwóz');
+    expect(saver.status).toBe('unsaved');
+    await saver.save();
+    expect(commits.at(-1)?.sort()).toEqual(['.json', '.meta.json']);
+    const second = await storedMap(storage, COPY_ID);
+    expect(second.meta.title).toEqual({ pol: 'Wąwóz' });
+    expect(second.meta.identity.revision).toBe(2);
+    expect(second.files.get('.script.json')).toEqual(first.files.get('.script.json'));
+  });
+
+  it('writes nothing and keeps the revision for an edit undone before the save', async () => {
+    const { storage, commits, open } = watchedStorage();
+    const model = copiedModel();
+    const saver = saverOf(model, false, () => directLink(open));
+    await saver.save();
+    raise(model, 77)?.revert();
+    expect(saver.unsaved).toBe(true);
+
+    expect(await saver.save()).toEqual({ saved: true, mapId: COPY_ID });
+    expect(commits).toHaveLength(1);
+    expect(saver.status).toBe('saved');
+    expect((await storedMap(storage, COPY_ID)).meta.identity.revision).toBe(1);
+  });
+
+  it("writes a sub-map's document and a new picture back, and the picture only once", async () => {
+    const { storage, commits, open } = watchedStorage();
+    const model = copiedModel();
+    const saver = saverOf(model, false, () => directLink(open));
+    await saver.save();
+    const scope = model.subMaps.get(SUB_MAP);
+    if (scope === undefined) throw new Error('the fixture has a sub-map');
+    model.setDocument(SUB_MAP, 'strings', { ...scope.strings, texts: { t1: { pol: 'W jaskini' } } }, [
+      'texts',
+    ]);
+    const id = model.assetFiles.put({ type: 'image/png', bytes: PNG });
+    const picture = { id, type: 'image/png', bytes: PNG.byteLength, width: 1, height: 1 } as const;
+    model.setMeta({ ...model.meta, assets: [picture] }, ['texts']);
+    await saver.save();
+
+    const suffix = `.asset-${id}.png`;
+    expect(commits.at(-1)?.sort()).toEqual([suffix, '.meta.json', `.sub-${SUB_MAP}.strings.json`].sort());
+    const { files } = await storedMap(storage, COPY_ID);
+    expect(files.get(suffix as MapFileSuffix)).toEqual(PNG);
+    expect(new TextDecoder().decode(files.get(`.sub-${SUB_MAP}.strings.json`))).toContain('W jaskini');
+    retitle(model, 'Wąwóz');
+    await saver.save();
+    expect(commits.at(-1)).toEqual(['.meta.json']);
+  });
+
+  it('says how full the library is, keeps the map unsaved and whole, and stores it once there is room', async () => {
+    const { storage, open } = watchedStorage();
+    const model = copiedModel();
+    let budget = 100;
+    const saver = saverOf(model, false, () =>
+      directLink(() => ({ store: createInstalledMapStore(storage, { budget }), fullOf: 'browser' })),
+    );
+    raise(model, 77);
+
+    const refused = await saver.save();
+    expect(refused).toEqual({
+      saved: false,
+      failure: { kind: 'full', where: 'library', needs: expect.any(Number), used: 0, budget: 100 },
+    });
+    expect([saver.status, saver.stored, saver.unsaved]).toEqual(['failed', false, true]);
+    expect(await createInstalledMapStore(storage, { budget: null }).list()).toEqual([]);
+
+    // The same worker, the same changes: nothing has to be edited again.
+    budget = BUDGET;
+    const retried = saverOf(model, false, () => directLink(open));
+    expect(await retried.save()).toEqual({ saved: true, mapId: COPY_ID });
+    expect((await storedMap(storage, COPY_ID)).files.size).toBeGreaterThan(0);
+  });
+
+  it('names a browser out of room, keeps the stored map as it was and writes the same changes on the next save', async () => {
+    const { storage, commits, refuseOnce, open } = watchedStorage();
+    const model = copiedModel();
+    const saver = saverOf(model, false, () => directLink(open));
+    await saver.save();
+    const before = await storedMap(storage, COPY_ID);
+    raise(model, 77);
+
+    refuseOnce(new MapStorageFullError({ cause: new Error('quota') }));
+    expect(await saver.save()).toEqual({
+      saved: false,
+      failure: { kind: 'full', where: 'browser', needs: expect.any(Number) },
+    });
+    expect([saver.status, saver.unsaved, saver.failure?.kind, saver.savedAt]).toEqual([
+      'failed',
+      true,
+      'full',
+      SAVED.at,
+    ]);
+    expect((await storedMap(storage, COPY_ID)).files).toEqual(before.files);
+    retitle(model, 'Wąwóz');
+    expect(saver.status).toBe('failed');
+
+    expect((await saver.save()).saved).toBe(true);
+    expect([saver.status, saver.failure]).toEqual(['saved', null]);
+    expect(commits.at(-1)?.sort()).toEqual(['.json', '.meta.json']);
+    expect((await storedMap(storage, COPY_ID)).meta.title).toEqual({ pol: 'Wąwóz' });
+  });
+
+  it('says what else went wrong in the store and stays ready for the next save', async () => {
+    const { refuseOnce, open } = watchedStorage();
+    const model = copiedModel();
+    const saver = saverOf(model, false, () => directLink(open));
+    refuseOnce(new Error('the disk is on fire'));
+    expect(await saver.save()).toEqual({
+      saved: false,
+      failure: { kind: 'failed', message: 'the disk is on fire' },
+    });
+    expect((await saver.save()).saved).toBe(true);
+  });
+
+  it('never writes over a map somebody else saved since, and saves its own as a second map', async () => {
+    const { storage, open } = watchedStorage();
+    const model = copiedModel();
+    const saver = saverOf(model, false, () => directLink(open));
+    await saver.save();
+    // The same map opened from the library in another window, which saves first.
+    const elsewhere = openMapModel((await storedMap(storage, COPY_ID)).map);
+    const other = saverOf(elsewhere, true, () => directLink(open));
+    retitle(elsewhere, 'Cudza');
+    expect((await other.save()).saved).toBe(true);
+
+    retitle(model, 'Moja');
+    expect(await saver.save()).toEqual({ saved: false, failure: { kind: 'changed' } });
+    expect(await saver.save()).toEqual({ saved: false, failure: { kind: 'changed' } });
+    expect((await storedMap(storage, COPY_ID)).meta.title).toEqual({ pol: 'Cudza' });
+    expect(saver.unsaved).toBe(true);
+
+    expect(await saver.saveCopy({ id: OTHER_ID, made: SAVED, pack: PACK })).toEqual({
+      saved: true,
+      mapId: OTHER_ID,
+    });
+    const copy = await storedMap(storage, OTHER_ID);
+    expect(copy.meta).toMatchObject({
+      title: { pol: 'Moja' },
+      identity: { id: OTHER_ID, revision: 1 },
+      origin: { kind: 'editor', copyOf: COPY_ID },
+    });
+    expect((await storedMap(storage, COPY_ID)).meta.title).toEqual({ pol: 'Cudza' });
+    // The open map is still the one that was refused.
+    expect([saver.status, saver.unsaved]).toEqual(['failed', true]);
+  });
+
+  it('refuses a map opened from the library that was saved elsewhere before its first save here', async () => {
+    const { storage, open } = watchedStorage();
+    const first = saverOf(copiedModel(), false, () => directLink(open));
+    await first.save();
+    const stale = openMapModel((await storedMap(storage, COPY_ID)).map);
+    const elsewhere = openMapModel((await storedMap(storage, COPY_ID)).map);
+    const other = saverOf(elsewhere, true, () => directLink(open));
+    retitle(elsewhere, 'Cudza');
+    await other.save();
+
+    const saver = saverOf(stale, true, () => directLink(open));
+    retitle(stale, 'Moja');
+    expect(await saver.save()).toEqual({ saved: false, failure: { kind: 'changed' } });
+    expect((await storedMap(storage, COPY_ID)).meta.title).toEqual({ pol: 'Cudza' });
+  });
+
+  it('fails the save a dead worker held and saves through a new one, the map as it then stands', async () => {
+    const { storage, open } = watchedStorage();
+    const model = copiedModel();
+    const links: ReturnType<typeof directLink>[] = [];
+    const saver = saverOf(model, false, () => {
+      const link = directLink(open);
+      links.push(link);
+      return link;
+    });
+    await saver.save();
+    raise(model, 77);
+    links[0]?.hang();
+    const lost = saver.save();
+    links[0]?.die('out of memory');
+    expect(await lost).toEqual({ saved: false, failure: { kind: 'failed', message: 'out of memory' } });
+    expect(saver.status).toBe('failed');
+
+    retitle(model, 'Wąwóz');
+    expect((await saver.save()).saved).toBe(true);
+    expect(links).toHaveLength(2);
+    expect((await storedMap(storage, COPY_ID)).meta.title).toEqual({ pol: 'Wąwóz' });
+  });
+
+  it('tells its listeners when the map turns unsaved and when a save starts and ends', async () => {
+    const { open } = watchedStorage();
+    const model = copiedModel();
+    const saver = saverOf(model, false, () => directLink(open));
+    const seen: string[] = [];
+    saver.listen(() => seen.push(saver.status));
+    raise(model, 77);
+    raise(model, 78);
+    await saver.save();
+    expect(seen).toEqual(['unsaved', 'saving', 'saved']);
+  });
+});
+
+describe('saving the open map into the desktop library', () => {
+  let root: string;
+  beforeEach(async () => {
+    root = await mkdtemp(join(tmpdir(), 'on-editor-save-'));
+  });
+  afterEach(() => rm(root, { recursive: true, force: true }));
+
+  /** The shell's store on channels, as a worker of the page reaches it. */
+  function shell(disk: MapDisk = nodeMapDisk) {
+    const store = createDesktopMapStore(root, disk);
+    const ports: MessagePort[] = [];
+    const storage = (): InstalledMapStorage => {
+      const { port1, port2 } = new MessageChannel();
+      ports.push(port1, port2);
+      serveMapPort(
+        {
+          on: (_event, listener) =>
+            port2.addEventListener('message', (event) => listener({ data: event.data })),
+          postMessage: (message) => port2.postMessage(message),
+          start: () => port2.start(),
+        },
+        store,
+      );
+      return desktopInstalledMapStorage(desktopMapStoreOver(port1));
+    };
+    return {
+      open: (): SaveStore => ({
+        store: createInstalledMapStore(storage(), { budget: null }),
+        fullOf: 'disk',
+      }),
+      storage: storage(),
+      close() {
+        for (const port of ports) port.close();
+      },
+    };
+  }
+
+  it('saves through the shell over a port, one document at a time', async () => {
+    const desktop = shell();
+    try {
+      const model = copiedModel();
+      const saver = saverOf(model, false, () => directLink(desktop.open));
+      expect(await saver.save()).toEqual({ saved: true, mapId: COPY_ID });
+      retitle(model, 'Wąwóz');
+      raise(model, 77);
+      expect((await saver.save()).saved).toBe(true);
+      const stored = await storedMap(desktop.storage, COPY_ID);
+      expect(stored.meta).toMatchObject({ title: { pol: 'Wąwóz' }, identity: { revision: 2 } });
+    } finally {
+      desktop.close();
+    }
+  });
+
+  it('names a full disk and a map the shell holds at another revision, and keeps the stored map', async () => {
+    let full = false;
+    const disk: MapDisk = {
+      ...nodeMapDisk,
+      create: (path, data) =>
+        full
+          ? Promise.reject(Object.assign(new Error('ENOSPC: no space left on device'), { code: 'ENOSPC' }))
+          : nodeMapDisk.create(path, data),
+    };
+    const desktop = shell(disk);
+    try {
+      const model = copiedModel();
+      const saver = saverOf(model, false, () => directLink(desktop.open));
+      await saver.save();
+      retitle(model, 'Wąwóz');
+      full = true;
+      expect(await saver.save()).toEqual({
+        saved: false,
+        failure: { kind: 'full', where: 'disk', needs: expect.any(Number) },
+      });
+      full = false;
+      expect((await storedMap(desktop.storage, COPY_ID)).meta.title).toEqual({ pol: 'Dolina' });
+
+      // Another window of the shell saves the map first: the shell's revision check is the guard.
+      const elsewhere = openMapModel((await storedMap(desktop.storage, COPY_ID)).map);
+      const other = saverOf(elsewhere, true, () => directLink(desktop.open));
+      retitle(elsewhere, 'Cudza');
+      expect(await other.save()).toEqual({ saved: true, mapId: COPY_ID });
+      expect(await saver.save()).toEqual({ saved: false, failure: { kind: 'changed' } });
+      expect((await storedMap(desktop.storage, COPY_ID)).meta.title).toEqual({ pol: 'Cudza' });
+    } finally {
+      desktop.close();
+    }
+  });
+});

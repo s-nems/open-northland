@@ -1,0 +1,71 @@
+import type { EditedDocument, MapContent, MapModel, MapScopeModel } from '@open-northland/editor/model';
+import type { PostedChange } from './protocol.js';
+
+/** The map as a worker takes it: plain values, which a post clones. */
+export function postedMap(model: MapModel): MapContent {
+  const scope = ({ subMap, terrain, script, strings, briefing }: MapScopeModel): MapScopeModel => ({
+    subMap,
+    terrain,
+    script,
+    strings,
+    briefing,
+  });
+  return {
+    meta: model.meta,
+    main: scope(model.main),
+    subMaps: new Map([...model.subMaps].map(([id, subMap]) => [id, scope(subMap)])),
+  };
+}
+
+/** What the `edited` documents of `model` hold now, as a post carries it. The lanes are the model's
+ *  own, so the post clones them and never transfers them. */
+export function changesOf(model: MapModel, edited: readonly EditedDocument[]): PostedChange[] {
+  return edited.map((ref) => changeOf(model, ref));
+}
+
+function changeOf(model: MapModel, ref: EditedDocument): PostedChange {
+  if (ref.document === 'meta') return { subMap: null, document: 'meta', meta: model.meta };
+  const scope = ref.subMap === null ? model.main : model.subMaps.get(ref.subMap);
+  if (scope === undefined) throw new Error(`save: the map has no sub-map ${ref.subMap}`);
+  const { subMap } = ref;
+  switch (ref.document) {
+    case 'terrain': {
+      const { lanes, names, fish } = scope.terrain;
+      return {
+        subMap,
+        document: 'terrain',
+        lanes: Object.fromEntries(ref.lanes.map((lane) => [lane, lanes[lane]])),
+        names: Object.fromEntries(ref.dictionaries.map((dictionary) => [dictionary, names[dictionary]])),
+        fish,
+      };
+    }
+    case 'script':
+      return { subMap, document: 'script', value: scope.script };
+    case 'strings':
+      return { subMap, document: 'strings', value: scope.strings };
+    case 'briefing':
+      return { subMap, document: 'briefing', value: scope.briefing };
+  }
+}
+
+/** `map` with `change` in place: the worker's copy after a post. */
+export function changed(map: MapContent, change: PostedChange): MapContent {
+  if (change.document === 'meta') return { ...map, meta: change.meta };
+  const scope = change.subMap === null ? map.main : map.subMaps.get(change.subMap);
+  if (scope === undefined) throw new Error(`save: the map has no sub-map ${change.subMap}`);
+  const next: MapScopeModel =
+    change.document === 'terrain'
+      ? {
+          ...scope,
+          terrain: {
+            ...scope.terrain,
+            lanes: { ...scope.terrain.lanes, ...change.lanes },
+            names: { ...scope.terrain.names, ...change.names },
+            fish: change.fish,
+          },
+        }
+      : { ...scope, [change.document]: change.value };
+  return change.subMap === null
+    ? { ...map, main: next }
+    : { ...map, subMaps: new Map(map.subMaps).set(change.subMap, next) };
+}

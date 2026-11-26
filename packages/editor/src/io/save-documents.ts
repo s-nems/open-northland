@@ -23,7 +23,7 @@ export interface StoredMap {
 }
 
 /** A save's time and the game release that made it. */
-export type SaveStamp = Identity['saved'];
+export type SaveStamp = NonNullable<Identity['saved']>;
 
 /** One document a save writes, in canonical form. */
 export type DocumentWrite = DocumentRef & { readonly text: string };

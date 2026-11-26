@@ -1,0 +1,94 @@
+import {
+  type MapDocuments,
+  type MapFileSuffix,
+  type MapFiles,
+  type MetaDocument,
+  validateMap,
+} from '@open-northland/data/map-format';
+import { copyAsEditorMap, storedMapOf } from '@open-northland/editor/io';
+import { type MapModel, openMapModel } from '@open-northland/editor/model';
+import { CONTENT_NAMES, openedFixture } from '../../../../../editor/test/fixtures/map.js';
+import { LOWERING } from '../../../../../editor/test/io/support.js';
+import type { InstalledMapStorage } from '../../../../src/content/map-source/store.js';
+import type { SaveResponse } from '../../../../src/entries/editor/save/protocol.js';
+import { createMapSaver, type MapSaver, type SaveLink } from '../../../../src/entries/editor/save/saver.js';
+import { type SavePort, type SaveStore, serveSaves } from '../../../../src/entries/editor/save/serve.js';
+
+export const COPY_ID = '9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d';
+export const MADE = { release: '0.9.1', at: '2026-11-25T16:00:00Z' };
+export const SAVED = { release: '0.9.1', at: '2026-11-25T17:30:00Z' };
+export const PACK = 'ab'.repeat(32);
+
+/** The fixture map opened as a game map is: a copy under `COPY_ID` the library holds nothing of. */
+export function copiedModel(): MapModel {
+  return openMapModel(copyAsEditorMap(openedFixture().map, { id: COPY_ID, made: MADE, pack: PACK }));
+}
+
+/** Store revisions are unique across the workers of a test, as UUIDs are. */
+let revisions = 0;
+
+/** A link that runs the worker's server in this thread, every message cloned as a post clones it;
+ *  once it hangs or died it takes no request. */
+export function directLink(open: () => SaveStore): SaveLink & { hang(): void; die(reason: string): void } {
+  let receive: (response: SaveResponse) => void = () => undefined;
+  let failed: (error: Error) => void = () => undefined;
+  let dead = false;
+  const port: SavePort = {
+    postMessage: (message) => queueMicrotask(() => receive(structuredClone(message))),
+    onmessage: null,
+  };
+  serveSaves(port, {
+    open,
+    revision: () => `00000000-0000-4000-8000-${String(++revisions).padStart(12, '0')}`,
+    now: () => 1000,
+  });
+  return {
+    post(request, transfer = []) {
+      if (!dead) port.onmessage?.({ data: structuredClone(request, { transfer }) });
+    },
+    listen(onResponse, onFailure) {
+      receive = onResponse;
+      failed = onFailure;
+    },
+    close: () => undefined,
+    hang() {
+      dead = true;
+    },
+    die(reason) {
+      dead = true;
+      failed(new Error(reason));
+    },
+  };
+}
+
+/** A saver of `model` over `link`, stamping every save `SAVED`. */
+export function saverOf(model: MapModel, stored: boolean, connect: () => SaveLink): MapSaver {
+  return createMapSaver({
+    model,
+    stored,
+    content: LOWERING,
+    connect,
+    desktopPort: () => null,
+    stamp: () => SAVED,
+  });
+}
+
+/** What a storage holds of a map: its files, and its documents as the validator reads them. */
+export async function storedMap(
+  storage: InstalledMapStorage,
+  mapId: string,
+): Promise<{ map: MapDocuments; meta: MetaDocument; files: ReadonlyMap<MapFileSuffix, Uint8Array> }> {
+  const { files } = await storage.readMap(mapId);
+  const decoder = new TextDecoder();
+  const texts = new Map(
+    [...files].flatMap(([suffix, bytes]) =>
+      suffix.startsWith('.asset-') ? [] : [[suffix, decoder.decode(bytes)] as const],
+    ),
+  );
+  const read = validateMap(
+    { copy: 'whole', ...storedMapOf(texts), assets: null } satisfies MapFiles,
+    CONTENT_NAMES,
+  );
+  if (read.map === null) throw new Error(`the stored map does not open: ${JSON.stringify(read)}`);
+  return { map: read.map, meta: read.map.meta, files };
+}
