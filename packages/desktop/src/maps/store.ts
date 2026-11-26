@@ -212,7 +212,7 @@ export function createDesktopMapStore(root: string, disk: MapDisk = nodeMapDisk)
     if (!(await storageFolder(root)) || !(await storageFolder(join(root, GENERATIONS)))) return;
     const keep = new Set(namedFolders(live));
     const folders = await readdir(join(root, GENERATIONS));
-    await Promise.all(
+    await Promise.allSettled(
       folders
         .filter((folder) => INSTALLED_MAP_GENERATION.test(folder) && !keep.has(folder))
         .map((folder) => disk.remove(join(root, GENERATIONS, folder))),
@@ -222,10 +222,9 @@ export function createDesktopMapStore(root: string, disk: MapDisk = nodeMapDisk)
     if (current !== undefined) return current;
     const read = await manifest(root);
     // No build reads a partial manifest, so one a crash left goes whatever the manifest's version; an
-    // older version's generations stay until this build commits. A failed cleanup is left to the next.
-    await Promise.all([disk.remove(partial), ...(read.owned ? [clean(read.manifest)] : [])]).catch(
-      () => undefined,
-    );
+    // older version's generations stay until this build commits. Cleanup ends before the queue moves
+    // on, and what it fails to remove is left to the next one.
+    await Promise.allSettled([disk.remove(partial), ...(read.owned ? [clean(read.manifest)] : [])]);
     current = read.manifest;
     return current;
   };

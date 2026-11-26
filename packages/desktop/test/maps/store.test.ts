@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { mkdir, mkdtemp, readdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { type MapDisk, nodeMapDisk } from '../../src/maps/disk.js';
 import { createDesktopMapStore } from '../../src/maps/store.js';
 
@@ -395,6 +395,58 @@ it('guards stale rebuilds of a local source and removes it with its maps', async
     await store.commit(['user-test-1'], [], { drop: ['user-test'] });
     expect(await store.readSource('user-test')).toBeNull();
     expect(await readdir(join(root, 'files'))).toEqual([]);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+/** What a crash leaves beside a stored map: a staged generation and a partial manifest. */
+async function crashLeftovers(root: string): Promise<string> {
+  await createDesktopMapStore(root).commit([], [pack('cn-a', 'old')]);
+  const staged = randomUUID();
+  await mkdir(join(root, 'files', staged));
+  await writeFile(join(root, 'installed.json.partial'), '{');
+  return staged;
+}
+
+/** The real disk, refusing the first removal of the partial manifest as a held file is refused. */
+function refusingPartialOnce(remove: MapDisk['remove'] = nodeMapDisk.remove): MapDisk {
+  let refused = false;
+  return {
+    ...nodeMapDisk,
+    remove: async (path) => {
+      if (refused || !path.endsWith('installed.json.partial')) return remove(path);
+      refused = true;
+      throw Object.assign(new Error('EPERM: operation not permitted, unlink'), { code: 'EPERM' });
+    },
+  };
+}
+
+it('finishes the cleanup of the first read before the queue moves on, even when the partial manifest stays', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'on-desktop-stale-partial-'));
+  try {
+    const staged = await crashLeftovers(root);
+    // The staged generation's removal waits until the test lets it go.
+    let release = () => {};
+    const removal = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    let removing = false;
+    const disk = refusingPartialOnce(async (path) => {
+      if (path.endsWith(staged)) {
+        removing = true;
+        await removal;
+      }
+      return nodeMapDisk.remove(path);
+    });
+    const listed = createDesktopMapStore(root, disk)
+      .list()
+      .then(() => 'listed');
+    await vi.waitFor(() => expect(removing).toBe(true), { interval: 1 });
+    expect(await Promise.race([listed, Promise.resolve('waiting for cleanup')])).toBe('waiting for cleanup');
+    release();
+    expect(await listed).toBe('listed');
+    expect(await generations(root)).toHaveLength(1);
   } finally {
     await rm(root, { recursive: true, force: true });
   }
