@@ -13,6 +13,7 @@ import { bcp47Tag, formatMessage, pluralForm } from '../../../i18n/index.js';
 import { nodeBounds } from '../../../view/picking.js';
 import { EDITOR_ZOOM_RANGE } from '../view/camera.js';
 import { SHELL_GLYPH } from './glyphs.js';
+import type { HexLine } from './hex-line.js';
 import { BLOCKING_SIGN, type ProblemSummary, paintMark } from './marks.js';
 import { createMouseLine, type ToolHint } from './mouse-line.js';
 import { type CursorPosition, createPositionReadout } from './position.js';
@@ -45,7 +46,9 @@ export interface StatusBar {
   setSummary(summary: ProblemSummary): void;
   showPosition(position: CursorPosition): void;
   /** The hex line after the position; empty while the cursor is on no hex. */
-  showHexLine(line: string): void;
+  showHexLine(line: HexLine | null): void;
+  /** The editor world lags the map, or is the map's again: what a hex allows dims meanwhile. */
+  setWorldStale(stale: boolean): void;
   setZoom(scale: number): void;
   /** While a wide stage hides the map, the mouse line greys, the zoom is refused and the position is
    *  blank. */
@@ -99,6 +102,13 @@ export function createStatusBar(
   setTip(cells, formatMessage(words.sizeTip, { width: nodes.width, height: nodes.height }));
   const position = createPositionReadout(words, nodes);
   const hexLine = element('span', 'editor-status__item editor-hexline');
+  const hexWhat = element('span', '');
+  const hexState = element('span', 'editor-hexline__state');
+  hexLine.append(hexWhat, hexState);
+  const writeHexLine = (line: HexLine | null): void => {
+    write(hexWhat, line?.what ?? '');
+    write(hexState, line?.state ?? '');
+  };
 
   const zoom = element('div', 'editor-zoom');
   const zoomOut = button('on-medallion', GLYPH.minus);
@@ -165,7 +175,10 @@ export function createStatusBar(
       position.show(mapShown ? at : null);
     },
     showHexLine(line) {
-      write(hexLine, mapShown ? line : '');
+      writeHexLine(mapShown ? line : null);
+    },
+    setWorldStale(stale) {
+      hexState.classList.toggle('editor-hexline__state--stale', stale);
     },
     setZoom(next) {
       scale = next;
@@ -176,7 +189,7 @@ export function createStatusBar(
       mouse.element.classList.toggle('editor-mouse--off', !shown);
       if (!shown) {
         position.show(null);
-        write(hexLine, '');
+        writeHexLine(null);
       }
       showZoom();
     },

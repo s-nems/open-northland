@@ -80,7 +80,6 @@ export const terrain = {
     search: {
       placeholder: 'Search grounds',
       label: 'Search grounds',
-      tip: "Searches by the ground's name and by the game's material name",
     },
     recent: 'Recent',
     recentEmpty: 'The grounds you paint with will show here.',

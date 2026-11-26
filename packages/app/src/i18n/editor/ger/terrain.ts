@@ -82,7 +82,6 @@ export const terrain = {
     search: {
       placeholder: 'Untergrund suchen',
       label: 'Untergrund suchen',
-      tip: 'Sucht nach dem Namen des Untergrunds und nach dem Materialnamen des Spiels',
     },
     recent: 'Zuletzt',
     recentEmpty: 'Hier erscheinen die Untergründe, mit denen du malst.',

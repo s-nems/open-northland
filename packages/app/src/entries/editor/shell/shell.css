@@ -843,3 +843,8 @@
   display: block;
   visibility: hidden;
 }
+
+/* What a hex allows is read off the editor world: dimmed while that world is built again. */
+.on-hud .editor-hexline__state--stale {
+  opacity: 0.55;
+}

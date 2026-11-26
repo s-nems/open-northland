@@ -271,6 +271,26 @@ describe('the Terrain stage', () => {
     expect(document.activeElement).toBe(view.element);
   });
 
+  it('walks „Koło” and „Kwadrat” as one tab stop with the arrows, and the tool grid to its ends', async () => {
+    const { view, seen } = await stage();
+    view.hover({ col: 8, row: 6 });
+    focusArrivesBy('keyboard');
+    const strip = [
+      ...view.element.querySelectorAll<HTMLElement>('.editor-terrain__section .on-segmented'),
+    ].at(-1);
+    const [circle, square] = strip === undefined ? [] : [...strip.querySelectorAll('button')];
+    expect([circle?.tabIndex, square?.tabIndex]).toEqual([0, -1]);
+    circle?.focus();
+    circle?.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+    expect(seen.outline?.brush.shape).toBe('square');
+    expect(document.activeElement).toBe(square);
+    const level = view.element.querySelector<HTMLElement>('[data-tool="level"]');
+    level?.focus();
+    level?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Home', bubbles: true }));
+    const focused = document.activeElement;
+    expect(focused instanceof HTMLElement ? focused.dataset.tool : undefined).toBe('ground');
+  });
+
   it('brings what an undone stroke changed into view', async () => {
     const { view, history, click, seen } = await stage();
     click(4, 4);

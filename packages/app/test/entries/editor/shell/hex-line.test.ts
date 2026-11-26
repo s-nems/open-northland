@@ -28,7 +28,10 @@ function hex(state: Hex['state'], take: Hex['take'], id: number | null, road = f
 describe('the hex line', () => {
   it('says what stands on the hex with its owner, else its ground, then what it allows', async () => {
     const words = (await loadEditorMessages('pol')).shell;
-    const line = (of: Hex, at = AT) => hexLineText(of, at, NAMES, words);
+    const line = (of: Hex, at = AT) => {
+      const { what, state } = hexLineText(of, at, NAMES, words);
+      return `${what}${state}`;
+    };
     expect(line(hex('build', null, null))).toBe(' · Łąka · chodzenie i budowa');
     expect(line(hex('blocked', 'blocks', BARRACKS))).toBe(' · Koszary, gracz 1 (żółty) · nie do przejścia');
     expect(line(hex('walk', 'keeps', BARRACKS))).toBe(' · przy: Koszary, gracz 1 (żółty) · tylko chodzenie');

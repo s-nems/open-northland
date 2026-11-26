@@ -14,7 +14,12 @@ const GROUNDS = ['ice 2x2', 'meadow green', 'meadow dark', 'moss', 'sand 2x2', '
 async function palette() {
   const words = (await loadEditorMessages('pol')).terrain;
   const picked: string[] = [];
-  const view = createGroundPalette(words, GROUNDS, (ground) => picked.push(ground));
+  const left: string[] = [];
+  const view = createGroundPalette(words, GROUNDS, {
+    pick: (ground) => picked.push(ground),
+    waterTool: { names: ['water shallow'], open: () => left.push('water') },
+    leave: () => left.push('tools'),
+  });
   document.body.append(view.element);
   const search = view.element.querySelector<HTMLInputElement>('input');
   if (search === null) throw new Error('the palette has no search');
@@ -26,7 +31,7 @@ async function palette() {
     [...view.element.querySelectorAll<HTMLElement>('.editor-palette__groups .editor-swatch')]
       .filter((swatch) => !swatch.hidden)
       .map((swatch) => swatch.textContent ?? '');
-  return { view, picked, type, shown };
+  return { view, picked, left, search, type, shown };
 }
 
 afterEach(() => document.body.replaceChildren());
@@ -60,6 +65,9 @@ describe('the ground palette', () => {
     const { view, type, shown } = await palette();
     type('łąk');
     expect(shown()).toEqual(['Łąka', 'Ciemna łąka']);
+    // Without Polish marks and in any case.
+    type('LAKA ciemna');
+    expect(shown()).toEqual(['Ciemna łąka']);
     type('2X2');
     expect(shown()).toEqual(['Lód', 'Piasek plaży']);
     type('granit');
@@ -78,5 +86,34 @@ describe('the ground palette', () => {
     expect([...recent].map((swatch) => swatch.textContent)).toEqual(['Piasek plaży', 'Pustka']);
     recent[1]?.click();
     expect(picked).toEqual(['misc']);
+  });
+
+  it('points a search for water at the „Woda” tool when no ground matches', async () => {
+    const { view, left, type } = await palette();
+    type('plytka woda');
+    expect(view.element.textContent).toContain('Wodę maluje narzędzie „Woda”.');
+    view.element.querySelector<HTMLElement>('.editor-palette__water button')?.click();
+    expect(left).toEqual(['water']);
+    type('pustka');
+    expect(view.element.querySelector<HTMLElement>('.editor-palette__water')?.hidden).toBe(true);
+  });
+
+  it('empties the search on Esc and then leaves it for the tools, never for the page', async () => {
+    const { left, search, type } = await palette();
+    search.focus();
+    type('lod');
+    const escape = (): boolean =>
+      search.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+    escape();
+    expect([search.value, left]).toEqual(['', []]);
+    escape();
+    expect(left).toEqual(['tools']);
+  });
+
+  it('folds a group at its name, which says how many grounds it holds', async () => {
+    const { view } = await palette();
+    const land = view.element.querySelector<HTMLDetailsElement>('.editor-palette__group');
+    expect(land?.querySelector('summary')?.textContent).toBe('Ląd2');
+    expect(land?.open).toBe(true);
   });
 });

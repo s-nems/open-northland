@@ -4,17 +4,26 @@ import type { Tile } from '../../../view/picking.js';
 import type { Hex } from '../layers/hexes.js';
 import type { HexNames, NamedThing } from '../view/hex-names.js';
 
+/** The hex line's two parts, each after its separator: what the hex holds, and what it allows. */
+export interface HexLine {
+  readonly what: string;
+  /** Read from the editor world, so it lags the map while the world is built again. */
+  readonly state: string;
+}
+
 /**
  * The hex line after „Pozycja” (UI.md "View layers"): what stands on the hex, or else its ground, then
  * what the hex allows in the legend's words, each after the separator. A thing with an owner names it;
  * a hex a thing keeps free lies beside it.
  */
-export function hexLineText(hex: Hex, at: Tile, names: HexNames, words: EditorMessages['shell']): string {
+export function hexLineText(hex: Hex, at: Tile, names: HexNames, words: EditorMessages['shell']): HexLine {
   const { separator } = words.hexLine;
   const thing = hex.taker === null ? null : names.thing(hex.taker);
   const what = thing === null ? groundText(hex, at, names, words) : thingText(hex, thing, names, words);
-  const state = words.hexStates[hex.state];
-  return what === null ? `${separator}${state}` : `${separator}${what}${separator}${state}`;
+  return {
+    what: what === null ? '' : `${separator}${what}`,
+    state: `${separator}${words.hexStates[hex.state]}`,
+  };
 }
 
 function thingText(hex: Hex, thing: NamedThing, names: HexNames, words: EditorMessages['shell']): string {

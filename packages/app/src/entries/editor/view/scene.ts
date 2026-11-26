@@ -50,7 +50,7 @@ import { readStoredSettings } from '../../../view/settings/store.js';
 import { createDrawnWorld, type DrawnWorld, type ShownWorld } from './drawn-world.js';
 import { createGroundScene, type GroundScene } from './ground.js';
 import { type GroundColours, loadGroundColours } from './ground-colours.js';
-import { loadGroundSwatches } from './ground-swatches.js';
+import { type GroundSwatch, loadGroundSwatches } from './ground-swatches.js';
 import type { HexNamesDeps } from './hex-names.js';
 import { createDrawnLandscape, type DrawnLandscape } from './landscape.js';
 import { createDrawnWaves, type DrawnWaves } from './waves.js';
@@ -78,7 +78,7 @@ export interface MapScene {
   /** The rules the ground tools bake by, and the colour of each ground they paint, none under a
    *  presentation pack's ground. */
   readonly groundRules: GroundRules;
-  readonly groundSwatches: Promise<ReadonlyMap<string, number>>;
+  readonly groundSwatches: Promise<ReadonlyMap<string, GroundSwatch>>;
   /** What the hex line names the things of a world and the ground by, but its words. */
   readonly hexNaming: (shown: ShownWorld) => Omit<HexNamesDeps, 'words'>;
   readonly content: ContentSet;
@@ -291,7 +291,7 @@ export async function buildMapScene(
     if (colours !== null) renderer.setGroundColours(colours.cells, terrain.width, terrain.height);
     const rules = groundRulesOf(ir);
     const groundSwatches =
-      pack === null ? loadGroundSwatches(rules, textures) : Promise.resolve(new Map<string, number>());
+      pack === null ? loadGroundSwatches(rules, textures) : Promise.resolve(new Map<string, GroundSwatch>());
     await boot.begin('objects');
     const landscape = createDrawnLandscape(
       terrain,

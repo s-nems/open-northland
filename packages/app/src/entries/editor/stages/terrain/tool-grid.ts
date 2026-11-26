@@ -13,6 +13,9 @@ import {
   type ToolId,
 } from './tools.js';
 
+const FIRST_KEY = 'Home';
+const LAST_KEY = 'End';
+
 export interface ToolGrid {
   readonly element: HTMLElement;
   /** Light the tile of `tool`. */
@@ -82,11 +85,17 @@ export function createToolGrid(
     const tool = TOOL_IDS.find((id) => id === focused);
     const at = tool === undefined ? null : placeOf(tool);
     if (at === null || !keyboardFocused(event)) return;
-    const next = gridWalk(
-      event,
-      at,
-      lines.map((ids) => ids.length),
-    );
+    // Home and End go to the first and the last tool of the grid, the arrows to a neighbour.
+    const next =
+      event.key === FIRST_KEY
+        ? { line: 0, column: 0 }
+        : event.key === LAST_KEY
+          ? { line: lines.length - 1, column: (lines[lines.length - 1]?.length ?? 1) - 1 }
+          : gridWalk(
+              event,
+              at,
+              lines.map((ids) => ids.length),
+            );
     const walked = next === null ? undefined : lines[next.line]?.[next.column];
     const tile = walked === undefined ? undefined : tiles.get(walked);
     if (tile === undefined) return;

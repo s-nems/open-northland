@@ -82,7 +82,6 @@ export const terrain = {
     search: {
       placeholder: 'Cerca un suolo',
       label: 'Cerca un suolo',
-      tip: 'Cerca per nome del suolo e per nome del materiale del gioco',
     },
     recent: 'Recenti',
     recentEmpty: 'Qui compariranno i suoli con cui dipingi.',

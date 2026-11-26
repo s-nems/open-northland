@@ -17,6 +17,8 @@ const STEP = { name: { key: 'test', params: {} }, stage: 'terrain' } as const;
 function bridged() {
   const { model, terrain } = openGround(uniformGround(WIDTH, HEIGHT, 'meadow green', 'meadow 01'));
   const told: string[] = [];
+  /** How much had been told each time the bridge said the world lags. */
+  const lags: number[] = [];
   let whileColoursSettle = (): void => undefined;
   const box = ({ minCol, maxCol, minRow, maxRow }: CellBox) => `${minCol}..${maxCol} x ${minRow}..${maxRow}`;
   const colours: GroundColours = {
@@ -47,6 +49,7 @@ function bridged() {
     waves: { groundChanged: (lifted) => told.push(`waves ${box(lifted)}`) },
     colours,
     world: { request: () => told.push('world'), idle: () => Promise.resolve() },
+    onWorldStale: () => lags.push(told.length),
     onGroundDrawn: () => told.push('drawn'),
     onGroundSettled: () => told.push('settled'),
   });
@@ -54,6 +57,7 @@ function bridged() {
     model,
     bridge,
     told,
+    lags,
     /** Run `action` while the ground's colours are being settled. */
     duringColours(action: () => void): void {
       whileColoursSettle = action;
@@ -87,6 +91,17 @@ describe('the bridge from the map model to the view', () => {
     edit.finish(STEP);
     await Promise.resolve();
     expect(told).toEqual(['redraw height 0..2 x 0..0', 'drawn', 'moved 0..2 x 0..0', 'objects 9..9 x 7..7']);
+  });
+
+  it('says once that the world lags the map, and again after its next build was asked', async () => {
+    const { model, bridge, lags } = bridged();
+    const first = raiseAndPaint(model);
+    first?.revert();
+    expect(lags).toHaveLength(1);
+    bridge.settle();
+    await bridge.idle();
+    first?.apply();
+    expect(lags).toHaveLength(2);
   });
 
   it("asks for the world and finishes the ground at an edit's end, not while it is drawn", async () => {

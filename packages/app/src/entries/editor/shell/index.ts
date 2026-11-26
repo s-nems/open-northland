@@ -29,6 +29,7 @@ import { createBrushOutline } from '../stages/terrain/outline.js';
 import { createTerrainStage, type ToolMouse } from '../stages/terrain/stage.js';
 import { createTextsStage } from '../stages/texts/stage.js';
 import { createUploadConverter } from '../uploads/convert.js';
+import type { GroundSwatch } from '../view/ground-swatches.js';
 import type { HexNames } from '../view/hex-names.js';
 import { createArmedMap } from './armed.js';
 import { createShellFrame } from './frame.js';
@@ -74,7 +75,7 @@ export interface EditorShellDeps {
   readonly cellColours: Uint32Array | null;
   /** The rules the ground tools bake by, and the colour of each ground they paint. */
   readonly groundRules: GroundRules;
-  readonly groundSwatches: Promise<ReadonlyMap<string, number>>;
+  readonly groundSwatches: Promise<ReadonlyMap<string, GroundSwatch>>;
   readonly camera: CameraController;
   readonly history: History;
   /** The map's documents open for editing, which every stage edits and the view draws. */
@@ -112,6 +113,8 @@ export interface EditorShell {
   groundDrawn(): void;
   /** An edit of the ground ended and its colours are written: the minimap and the flat layer follow. */
   groundSettled(): void;
+  /** The map changed under the world the view shows: what the hex line reads off it lags. */
+  worldStale(): void;
   /** The view shows another world: the hex layers and the hex line follow. */
   worldShown(): void;
   /** Whether the map shows: a wide stage's closed pane hides it, and then nothing draws it. */
@@ -569,7 +572,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
       terrain?.hover(node);
       const { hexes, hexNames } = deps.world();
       const hex = node === null ? null : hexAt(hexes, node.col, node.row);
-      status.showHexLine(node === null || hex === null ? '' : hexLineText(hex, node, hexNames, shell));
+      status.showHexLine(node === null || hex === null ? null : hexLineText(hex, node, hexNames, shell));
     },
     groundDrawn() {
       layers.changed('ground');
@@ -579,7 +582,11 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
       layers.changed('ground');
       minimap.redraw();
     },
-    worldShown: () => layers.changed('world'),
+    worldStale: () => status.setWorldStale(true),
+    worldShown() {
+      status.setWorldStale(false);
+      layers.changed('world');
+    },
     mapShown: () => mapShown,
     afterFrame() {
       tips.refresh();

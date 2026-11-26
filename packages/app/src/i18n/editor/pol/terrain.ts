@@ -82,7 +82,6 @@ export const terrain = {
     search: {
       placeholder: 'Szukaj podłoża',
       label: 'Szukaj podłoża',
-      tip: 'Szuka po nazwie podłoża i po nazwie materiału z gry',
     },
     recent: 'Ostatnie',
     recentEmpty: 'Tu pojawią się podłoża, którymi malujesz.',

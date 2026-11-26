@@ -82,7 +82,6 @@ export const terrain = {
     search: {
       placeholder: '搜尋地面',
       label: '搜尋地面',
-      tip: '依地面名稱和遊戲中的材質名稱搜尋',
     },
     recent: '最近使用',
     recentEmpty: '你繪製用過的地面會顯示在這裡。',

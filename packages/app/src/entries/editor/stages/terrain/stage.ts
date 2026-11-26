@@ -22,6 +22,7 @@ import { focusBack, type MapPick } from '../../shell/armed.js';
 import { letterOf } from '../../shell/keys.js';
 import type { ToolHint } from '../../shell/mouse-line.js';
 import { joinedBox } from '../../view/ground-colours.js';
+import type { GroundSwatch } from '../../view/ground-swatches.js';
 import { createBrushInput } from './brush-input.js';
 import { createNumberField } from './number-field.js';
 import {
@@ -37,6 +38,7 @@ import {
 import { createGroundPalette, groupedGrounds, withRecent } from './palette.js';
 import { stampSpacing, type Vertex, vertexOfNode } from './path.js';
 import { createSlider } from './slider.js';
+import { walkStripWithArrows } from './strip-keys.js';
 import { createToolGrid } from './tool-grid.js';
 import {
   ADDING_TOOLS,
@@ -82,7 +84,7 @@ export interface TerrainStageDeps {
   /** The ground rules of the content the map is drawn with. */
   readonly rules: GroundRules;
   /** Each ground's colour, as the map's pages give it. */
-  readonly swatches: Promise<ReadonlyMap<string, number>>;
+  readonly swatches: Promise<ReadonlyMap<string, GroundSwatch>>;
   readonly map: TerrainMap;
   /** Whether a popover or a dialog holds the keys. */
   readonly busy: () => boolean;
@@ -137,10 +139,16 @@ export function createTerrainStage(deps: TerrainStageDeps): TerrainStage {
   const title = element('h3', 'editor-terrain__title');
   /** Takes down the note of the last pick the map refused. */
   let unsay: (() => void) | null = null;
-  const palette = createGroundPalette(words, grounds, (ground) => choose({ ground }));
-  void deps.swatches.then((colours) => palette.setColours(colours));
+  const palette = createGroundPalette(words, grounds, {
+    pick: (ground) => choose({ ground }),
+    // A search for water finds its tool.
+    waterTool: waters.length === 0 ? null : { names: waters, open: () => choose({ tool: 'water' }) },
+    leave: () => tools.focus(options.tool),
+  });
+  void deps.swatches.then((swatches) => palette.setSwatches(swatches));
 
   const waterKind = createSegmented(waters, words.waterKind, (water) => choose({ water }));
+  const syncWaterKeys = walkStripWithArrows(waterKind.element);
   const waterRow = row(words.waterKind, waterKind.element);
   waterRow.classList.add('editor-terrain__row--wide');
   const waterLabels = Object.fromEntries(
@@ -192,6 +200,7 @@ export function createTerrainStage(deps: TerrainStageDeps): TerrainStage {
   const shape = createSegmented(['circle', 'square'] as const, words.shape, (next) =>
     choose({ shape: next }),
   );
+  const syncShapeKeys = walkStripWithArrows(shape.element);
   const protect = createSwitch(words.protect, words.protectTip, (next) => choose({ protect: next }));
   const brushBox = element('div', 'editor-terrain__section');
   brushBox.append(size.element, row(words.shape, shape.element), row(words.protect, protect.element));
@@ -234,11 +243,13 @@ export function createTerrainStage(deps: TerrainStageDeps): TerrainStage {
     }
     palette.show(options.ground, recent);
     waterKind.update(waterLabels, options.water);
+    syncWaterKeys();
     strength.show(options.strength);
     height.show(options.height);
     exactHeight.show(options.height);
     size.show(options.size);
     shape.update({ circle: { label: words.circle }, square: { label: words.square } }, options.shape);
+    syncShapeKeys();
     protect.update(options.protect, true);
     if (open) map.setMouse(mouseOf());
     drawOutline();

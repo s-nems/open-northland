@@ -7,10 +7,12 @@ import {
   setTip,
   write,
 } from '../../../../hud/dom/parts/dom.js';
+import { hasWords, searchWords } from '../../../../hud/dom/parts/name-search.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../i18n/index.js';
 import { type GridPlace, gridWalk, keyboardFocusWithin } from '../../shell/keys.js';
 import { createSearchField } from '../../shell/search-field.js';
+import type { GroundSwatch } from '../../view/ground-swatches.js';
 import { groundName } from './options.js';
 
 type GroupId = keyof EditorMessages['terrain']['palette']['groups'];
@@ -70,23 +72,34 @@ export interface GroundPalette {
   readonly element: HTMLElement;
   /** Light the swatches of `chosen` and list `recent` under „Ostatnie”. */
   show(chosen: string, recent: readonly string[]): void;
-  /** Each ground's colour, as the map's pages give it. */
-  setColours(colours: ReadonlyMap<string, number>): void;
+  /** Each ground's swatch, as the map's pages give it. */
+  setSwatches(swatches: ReadonlyMap<string, GroundSwatch>): void;
+}
+
+export interface GroundPaletteEvents {
+  readonly pick: (ground: string) => void;
+  /** The waters „Woda” paints and the way to that tool, which a search that finds no ground but
+   *  names water offers; null for content without water. */
+  readonly waterTool: { readonly names: readonly string[]; readonly open: () => void } | null;
+  /** Esc left the empty search field: the keyboard goes where the stage says. */
+  readonly leave: () => void;
 }
 
 /**
- * The palette of „Podłoże” (UI.md "Teren"): a search by the ground's name and its material, the
- * grounds painted with last, and every ground the content offers by groups. One tab stop walked with
- * the arrows; a ground's material name is in its tooltip.
+ * The palette of „Podłoże” (UI.md "Teren"): a search by the ground's name and its material that folds
+ * case and diacritics, the grounds painted with last, and every ground the content offers in groups
+ * that fold, each with its count. One tab stop walked with the arrows; a ground's material name is in
+ * its tooltip.
  */
 export function createGroundPalette(
   words: EditorMessages['terrain'],
   grounds: readonly string[],
-  onPick: (ground: string) => void,
+  events: GroundPaletteEvents,
 ): GroundPalette {
   const own = words.palette;
   const root = element('div', 'editor-palette');
-  const search = createSearchField(own.search, 'editor-palette__search', () => filter());
+  // No tooltip: it would cover the grounds under the field.
+  const search = createSearchField({ ...own.search, tip: '' }, 'editor-palette__search', () => filter());
   const recentLine = element('div', 'editor-palette__recent');
   const recentLabel = element('h4', 'editor-terrain__label');
   write(recentLabel, own.recent);
@@ -97,14 +110,27 @@ export function createGroundPalette(
   const list = element('div', 'editor-palette__groups');
   const noMatch = element('p', 'editor-note');
   noMatch.hidden = true;
+  const toWater = element('p', 'editor-note editor-palette__water');
+  const toWaterText = element('span', '');
+  write(toWaterText, own.waterTool);
+  const toWaterButton = button('on-button');
+  write(toWaterButton, words.tools.water.name);
+  toWaterButton.addEventListener('click', () => events.waterTool?.open());
+  toWater.append(toWaterText, toWaterButton);
+  toWater.hidden = true;
 
-  let colours: ReadonlyMap<string, number> = new Map();
+  let swatches: ReadonlyMap<string, GroundSwatch> = new Map();
   let chosen = '';
-  const paint = (swatch: HTMLButtonElement): void => {
-    const material = swatch.dataset.ground ?? '';
-    const colour = colours.get(material);
-    if (colour !== undefined) setColourVar(swatch, '--editor-ground', colour);
-    setAttribute(swatch, 'aria-pressed', String(material === chosen));
+  const paint = (tile: HTMLButtonElement): void => {
+    const material = tile.dataset.ground ?? '';
+    const swatch = swatches.get(material);
+    const chip = tile.firstElementChild;
+    if (swatch !== undefined && chip instanceof HTMLElement) {
+      if (swatch.colour !== undefined) setColourVar(chip, '--editor-ground', swatch.colour);
+      chip.style.backgroundImage = `url("${swatch.page}")`;
+      chip.style.backgroundPosition = `${-swatch.x}px ${-swatch.y}px`;
+    }
+    setAttribute(tile, 'aria-pressed', String(material === chosen));
   };
   const swatchOf = (material: string): HTMLButtonElement => {
     const swatch = button('editor-swatch');
@@ -116,49 +142,74 @@ export function createGroundPalette(
     write(name, ground);
     setTip(swatch, formatMessage(own.swatchTip, { ground, material }));
     swatch.append(chip, name);
-    swatch.addEventListener('click', () => onPick(material));
+    swatch.addEventListener('click', () => events.pick(material));
     paint(swatch);
     return swatch;
   };
   const groups = groupedGrounds(grounds).map(({ id, materials }) => {
-    const section = element('section', 'editor-palette__group');
-    const title = element('h4', 'editor-terrain__label');
-    write(title, own.groups[id]);
-    const swatches = element('div', 'editor-palette__swatches');
+    const section = element('details', 'editor-palette__group');
+    section.open = true;
+    const title = element('summary', 'editor-terrain__label');
+    const name = element('span', '');
+    write(name, own.groups[id]);
+    const count = element('small', '');
+    write(count, String(materials.length));
+    title.append(name, count);
     const tiles = materials.map(swatchOf);
-    swatches.append(...tiles);
-    section.append(title, swatches);
+    const holder = element('div', 'editor-palette__swatches');
+    holder.append(...tiles);
+    section.append(title, holder);
+    // A folded group hands the swatch that held the keyboard's way in to another.
+    section.addEventListener('toggle', () => enter());
     list.append(section);
     return { section, tiles };
   });
-  root.append(search.element, recentLine, list, noMatch);
+  root.append(search.element, recentLine, list, noMatch, toWater);
 
-  const matches = (material: string, query: string): boolean =>
-    groundName(words, material).toLowerCase().includes(query) || material.toLowerCase().includes(query);
   const filter = (): void => {
-    const query = search.input.value.trim().toLowerCase();
+    const sought = searchWords(search.input.value);
+    const found = (material: string): boolean =>
+      hasWords(`${groundName(words, material)}\n${material}`, sought);
     let shown = 0;
     for (const { section, tiles } of groups) {
       let inGroup = 0;
       for (const tile of tiles) {
-        const hit = matches(tile.dataset.ground ?? '', query);
+        const hit = found(tile.dataset.ground ?? '');
         setHidden(tile, !hit);
         if (hit) inGroup++;
       }
       setHidden(section, inGroup === 0);
+      // A search opens the groups that hold what it found.
+      if (sought.length > 0 && inGroup > 0) section.open = true;
       shown += inGroup;
     }
+    const water =
+      shown === 0 &&
+      events.waterTool !== null &&
+      (hasWords(words.tools.water.name, sought) || events.waterTool.names.some(found));
     write(noMatch, formatMessage(own.noMatch, { query: search.input.value.trim() }));
-    setHidden(noMatch, shown > 0);
+    setHidden(noMatch, shown > 0 || water);
+    setHidden(toWater, !water);
     enter();
   };
+  // Esc leaves an empty search field for the stage's tools, never for the page.
+  root.addEventListener(
+    'keydown',
+    (event) => {
+      if (event.target !== search.input || event.key !== 'Escape' || search.input.value !== '') return;
+      event.preventDefault();
+      events.leave();
+    },
+    true,
+  );
 
   /** The swatches that show, by the lines they stand in. */
   const lines = (): HTMLButtonElement[][] => {
     const all: HTMLButtonElement[][] = [];
     const recent = [...recentRow.querySelectorAll<HTMLButtonElement>('.editor-swatch')];
     if (recent.length > 0) all.push(recent);
-    for (const { tiles } of groups) {
+    for (const { section, tiles } of groups) {
+      if (section.hidden || !section.open) continue;
       const visible = tiles.filter((tile) => !tile.hidden);
       for (let from = 0; from < visible.length; from += GROUP_COLUMNS)
         all.push(visible.slice(from, from + GROUP_COLUMNS));
@@ -167,7 +218,9 @@ export function createGroundPalette(
   };
   /** The keyboard enters the palette at the chosen ground, else at its first swatch. */
   const enter = (): void => {
-    if (root.contains(document.activeElement) && document.activeElement !== search.input) return;
+    const held = document.activeElement;
+    if (held instanceof HTMLElement && held.classList.contains('editor-swatch') && root.contains(held))
+      return;
     const all = lines().flat();
     const door = all.find((tile) => tile.dataset.ground === chosen) ?? all[0];
     for (const tile of root.querySelectorAll<HTMLButtonElement>('.editor-swatch'))
@@ -214,8 +267,8 @@ export function createGroundPalette(
       if (held !== undefined)
         recentRow.querySelector<HTMLButtonElement>(`[data-ground="${CSS.escape(held)}"]`)?.focus();
     },
-    setColours(next) {
-      colours = next;
+    setSwatches(next) {
+      swatches = next;
       for (const tile of root.querySelectorAll<HTMLButtonElement>('.editor-swatch')) paint(tile);
     },
   };

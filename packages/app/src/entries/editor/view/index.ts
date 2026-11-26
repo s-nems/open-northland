@@ -144,6 +144,7 @@ function mountMapView(
     waves: scene.waves,
     colours,
     world: scene.worldHost,
+    onWorldStale: () => shell.worldStale(),
     onGroundDrawn: () => shell.groundDrawn(),
     onGroundSettled: () => shell.groundSettled(),
   });

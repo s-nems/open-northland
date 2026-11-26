@@ -19,6 +19,9 @@ export interface BridgeDeps {
   /** Null under a ground the map's own pages do not colour. */
   readonly colours: GroundColours | null;
   readonly world: Pick<EditorWorldHost, 'request' | 'idle'>;
+  /** The map changed in a way the world is built from, for the first time since the last build was
+   *  asked: the world the view shows lags the map. */
+  readonly onWorldStale: () => void;
   /** The ground's lanes changed and the renderer draws them. */
   readonly onGroundDrawn: () => void;
   /** An edit that changed the ground ended, and the ground's colours are written. */
@@ -91,6 +94,10 @@ export function bindModelToView(deps: BridgeDeps): ModelBridge {
     });
   };
 
+  const lag = (): void => {
+    if (!stale) deps.onWorldStale();
+    stale = true;
+  };
   const onChange = (change: ModelChange): void => {
     // The view shows the main map.
     if (change.subMap !== null) return;
@@ -105,7 +112,7 @@ export function bindModelToView(deps: BridgeDeps): ModelBridge {
         if (change.lane === 'groundA' || change.lane === 'groundB') colours?.changed(change.box);
         if (change.lane === 'elevation') lifted = joinedBox(lifted, change.box);
         if (drawn !== null && LIFT_OR_SHADE_LANES.has(change.lane)) moved = joinedBox(moved, drawn.box);
-        if (WORLD_CELL_LANES.has(change.lane)) stale = true;
+        if (WORLD_CELL_LANES.has(change.lane)) lag();
         return;
       }
       case 'nodes':
@@ -113,14 +120,14 @@ export function bindModelToView(deps: BridgeDeps): ModelBridge {
           objects = joinedNodes(objects, change.box);
           schedule();
         }
-        stale = true;
+        lag();
         return;
       case 'names':
         if (change.dictionary === 'patterns' || change.dictionary === 'transitions')
           ground.renamed(change.dictionary);
         return;
       case 'document':
-        if (change.document === 'script') stale = true;
+        if (change.document === 'script') lag();
         return;
     }
   };
