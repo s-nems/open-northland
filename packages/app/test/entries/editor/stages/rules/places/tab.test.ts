@@ -161,6 +161,23 @@ describe('the Miejsca tab', () => {
     expect(model.main.script).toBe(renamed);
   });
 
+  it('shows an undo and a redo of a name in its field the keyboard stays in', async () => {
+    const { history } = await openTab();
+    click(row('Wioska'));
+    nameField().focus();
+    nameField().value = ' Wieś ';
+    key(nameField(), { key: 'Enter' });
+    expect(nameField().value).toBe('Wieś');
+    for (const [travel, name] of [
+      [() => history.undo(), 'Wioska'],
+      [() => history.redo(), 'Wieś'],
+    ] as const) {
+      travel();
+      await Promise.resolve();
+      expect([document.activeElement === nameField(), nameField().value]).toEqual([true, name]);
+    }
+  });
+
   it('moves and sizes a place as typed, each kept number one step, cutting it to the map and saying so', async () => {
     const { model, history, map, stage } = await openTab();
     click(row('Wioska'));

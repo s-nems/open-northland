@@ -1,8 +1,9 @@
 import { MAX_LABEL_CHARS } from '@open-northland/data/map-format';
 import type { LabelRefusal } from '@open-northland/editor/rules';
-import { button, element, setHidden, setValue, write } from '../../../../../hud/dom/parts/dom.js';
+import { button, element, setHidden, write } from '../../../../../hud/dom/parts/dom.js';
 import { quietTextField } from '../../../../../hud/dom/parts/text-field.js';
 import { createNote } from '../../../shell/note.js';
+import { showStored, writeStored } from '../../../shell/stored-text.js';
 
 /** What the head of a thing's form names and does. */
 export interface ThingHeadDeps {
@@ -58,28 +59,19 @@ export function createThingHead(deps: ThingHeadDeps): ThingHead {
   root.append(head, note.element, about);
 
   let held = '';
-  let restoring = false;
-  /** The map's name back in the field, which then holds no typing of its own, so undo steps the editor's
-   *  history again. */
-  const putBack = (): void => {
-    setValue(name, held);
-    restoring = true;
-    name.dispatchEvent(new Event('change'));
-    restoring = false;
-  };
   const settle = (): void => {
-    if (restoring) return;
     const typed = name.value.trim();
     if (typed === '') {
-      putBack();
+      writeStored(name, held);
       note.say(deps.empty);
       return;
     }
     if (typed === held || deps.rename(typed) !== 'taken') {
+      writeStored(name, typed);
       setHidden(note.element, true);
       return;
     }
-    putBack();
+    writeStored(name, held);
     note.say(deps.taken);
   };
   name.addEventListener('change', settle);
@@ -88,17 +80,15 @@ export function createThingHead(deps: ThingHeadDeps): ThingHead {
     if (event.isComposing) return;
     if (event.key === 'Enter') settle();
     if (event.key !== 'Escape') return;
-    setValue(name, held);
+    writeStored(name, held);
     deps.home().focus({ preventScroll: true });
   });
 
   return {
     element: root,
     show(view) {
-      // A name the author is typing stays until they keep it or leave it.
-      const typing = document.activeElement === name && name.value.trim() !== held;
       held = view.label ?? '';
-      if (!typing) setValue(name, held);
+      showStored(name, held);
       name.placeholder = view.unnamed;
       name.setAttribute('aria-label', view.field);
       write(number, view.number ?? '');
