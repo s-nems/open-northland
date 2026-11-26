@@ -219,9 +219,10 @@ const REPEAT_PACES: Tally = { interval: 116, pause: 4, unpaced: 407 };
 const SHORTCUT_PAIRS: Tally = { bothWays: 225, unlockHouse: 6, unlockJob: 6 };
 /** What `readEnding` reads for the corpus, by map kind, choice and what is written for it: every
  *  scenario ends by its own rules, and a skirmish by elimination unless its goal table hands the
- *  verdict to the script. */
+ *  verdict to the rules (11 maps) or its rules declare a player won or lost (18 maps, among them
+ *  `czarnoksieznik_z_szeolu`), where the game adds no last-one-standing rule. */
 const ENDING_READINGS: Tally = {
   'scenario ownRules current': 134,
-  'skirmish eliminate current': 34,
-  'skirmish ownRules current': 11,
+  'skirmish eliminate current': 16,
+  'skirmish ownRules current': 29,
 };

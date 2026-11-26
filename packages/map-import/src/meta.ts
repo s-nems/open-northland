@@ -1,8 +1,8 @@
 import {
+  decodeMissionResult,
   LANGUAGES,
   MAP_TEXT_LANGUAGES,
   type MapMeta,
-  type MapMultiplayerGoal,
   type MapProvenance,
   type MapScript,
   type MapText,
@@ -232,7 +232,7 @@ export function liftMeta(source: MetaSource, warn: (message: string) => void): M
     ...(description === undefined ? {} : { description }),
     language,
     kind,
-    ending: { choice: kind === 'skirmish' ? skirmishEnding(script?.multiplayerGoals ?? []) : 'ownRules' },
+    ending: { choice: kind === 'skirmish' ? skirmishEnding(script) : 'ownRules' },
     origin: { kind: 'original', folder: source.provenance.folder },
     listing: liftListing(meta, warn),
     ...(source.picture === undefined ? {} : { picture: source.picture }),
@@ -242,18 +242,26 @@ export function liftMeta(source: MetaSource, warn: (message: string) => void): M
   };
 }
 
+/** The results that decide a player's match. */
+const VERDICTS: ReadonlySet<string> = new Set(['MissionWon', 'MissionFailed']);
+
 /**
- * How a skirmish ends, read off its goal table as the editor would write it: the first goods or
- * inhabitants row names its choice, a row that hands the verdict to the script is the author's own
- * rules, and a table with neither is the game's own last-one-standing rule.
+ * How a skirmish ends, read off its goal table and its rules as the game plays them: the first goods
+ * or inhabitants row names its choice, and a row that hands the verdict to the rules is the author's
+ * own rules. Without such a row, rules that declare a player won or lost are the author's own rules
+ * too, since the game then adds no last-one-standing rule; with none of these the match is the game's
+ * own last-one-standing rule.
  */
-function skirmishEnding(goals: readonly MapMultiplayerGoal[]): MetaDocument['ending']['choice'] {
-  for (const goal of goals) {
+function skirmishEnding(script: MapScript | undefined): MetaDocument['ending']['choice'] {
+  for (const goal of script?.multiplayerGoals ?? []) {
     if (goal.kind === 'goods') return 'goods';
     if (goal.kind === 'inhabitants') return goal.soldiers ? 'soldiers' : 'inhabitants';
     return 'ownRules';
   }
-  return 'eliminate';
+  const verdict = script?.missions.some((mission) =>
+    mission.results.some((line) => VERDICTS.has(decodeMissionResult(line).opcode)),
+  );
+  return verdict === true ? 'ownRules' : 'eliminate';
 }
 
 function liftListing(meta: MapMeta, warn: (message: string) => void): MetaDocument['listing'] {

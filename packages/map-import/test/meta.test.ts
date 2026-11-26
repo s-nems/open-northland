@@ -220,6 +220,20 @@ describe('liftMeta', () => {
     expect(skirmish([{ kind: 'wonByMission' }]).ending).toEqual({ choice: 'ownRules' });
   });
 
+  it('reads a skirmish without a goal table whose rules declare a defeat as its own rules', () => {
+    const ruled = (result: string) =>
+      lift({
+        script: MapScript.parse({
+          multiplayer: {},
+          missions: [{ results: [{ key: 'result', values: [result, '0'] }] }],
+        }),
+      }).meta.ending;
+    // The game adds its last-one-standing rule only while no rule declares a player won or lost.
+    expect(ruled('MissionFailed')).toEqual({ choice: 'ownRules' });
+    expect(ruled('MissionWon')).toEqual({ choice: 'ownRules' });
+    expect(ruled('ExploreMap')).toEqual({ choice: 'eliminate' });
+  });
+
   it('lists the header`s menu lists, music, campaign, mode and room defaults', () => {
     const { meta } = lift({
       meta: {
