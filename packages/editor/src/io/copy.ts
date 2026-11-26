@@ -1,9 +1,11 @@
 import type {
+  BriefingDocument,
   Header,
   ListingType,
-  MapDocuments,
-  MapScope,
   MetaDocument,
+  ScriptDocument,
+  StringsDocument,
+  SubMapId,
 } from '@open-northland/data/map-format';
 import type { SaveStamp } from './save-documents.js';
 
@@ -23,22 +25,41 @@ const LISTINGS_OF_KIND: Readonly<Record<MetaDocument['kind'], readonly ListingTy
   scenario: ['userSinglePlayer'],
 };
 
+/** The documents of the main map or a sub-map, the terrain in whichever form its holder keeps it. */
+interface CopiedScope {
+  readonly terrain: { readonly header: Header };
+  readonly script: ScriptDocument;
+  readonly strings: StringsDocument;
+  readonly briefing: BriefingDocument;
+}
+
+/** A map's documents, as the format decodes them or as the editor's model holds them. */
+interface CopiedMap<Scope extends CopiedScope> {
+  readonly meta: MetaDocument;
+  readonly main: Scope;
+  readonly subMaps: ReadonlyMap<SubMapId, Scope>;
+}
+
 /**
  * `map` as a new editor map under `stamp.id`, the map it was copied from left as it is: every
  * document names the new id, and the meta document starts an identity at revision 1 that says which
  * map it copies. A converted original joins the lists its kind names and leaves its campaign, so
  * the copy shows among the author's maps and never as a mission. The copy shares the map's lanes.
  */
-export function copyAsEditorMap(map: MapDocuments, stamp: CopyStamp): MapDocuments {
+export function copyAsEditorMap<Scope extends CopiedScope>(
+  map: CopiedMap<Scope>,
+  stamp: CopyStamp,
+): CopiedMap<Scope> {
   const under = <Document extends { readonly header: Header }>(document: Document): Document => ({
     ...document,
     header: { ...document.header, map: stamp.id },
   });
-  const scope = ({ terrain, script, strings, briefing }: MapScope): MapScope => ({
-    terrain: under(terrain),
-    script: under(script),
-    strings: under(strings),
-    briefing: under(briefing),
+  const scope = (copied: Scope): Scope => ({
+    ...copied,
+    terrain: under(copied.terrain),
+    script: under(copied.script),
+    strings: under(copied.strings),
+    briefing: under(copied.briefing),
   });
   const { meta } = map;
   const { campaign: _campaign, ...listing } = meta.listing;
