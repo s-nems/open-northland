@@ -28,8 +28,9 @@ import { createWalkLayer } from './walk.js';
 
 /** A drawn layer reaches this share of the view past each side, so a pan redraws it only now and then. */
 const DRAWN_MARGIN = 0.25;
-/** The parts that draw the ground's lanes, and the ones that draw the editor world. */
-const GROUND_PARTS: readonly LayerPart[] = ['flat', 'wash', 'numbers'];
+/** The parts that draw the ground's lanes or lie on its heights, and the ones that draw the editor
+ *  world. */
+const GROUND_PARTS: readonly LayerPart[] = ['flat', 'wash', 'numbers', 'grid'];
 const WORLD_PARTS: readonly LayerPart[] = ['walk', 'marks', 'occupied', 'owners'];
 
 /** The flat layer lies under the other layers of the ground. */
