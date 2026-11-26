@@ -15,6 +15,7 @@ import {
   type InstalledMapRecord,
   installedRecord,
   MAX_INSTALLED_MAP_BYTES,
+  newerRecord,
   retainedEntries,
 } from './installed.js';
 import { browserInstalledMapStorage, desktopInstalledMapStorage } from './storage.js';
@@ -97,12 +98,12 @@ function rawMapId(raw: unknown): string | null {
 /** What the storage holds, as this build reads it. */
 interface StoredRecords {
   readonly valid: readonly InstalledMapRecord[];
-  /** Map ids of the records this build cannot read. */
+  /** Map ids of the records this build cannot read, a newer build's left out. */
   readonly broken: readonly string[];
   readonly sources: readonly LocalSourceRecord[];
 }
 
-/** The maps and local sources that leave with `entries`, and every record this build cannot read. */
+/** The maps and local sources that leave with `entries`, and the maps of every broken record. */
 function leaving(
   stored: StoredRecords,
   entries: ReadonlySet<string>,
@@ -158,7 +159,7 @@ export function createInstalledMapStore(
       }
       const record = installedRecord(item);
       if (record !== null) valid.push(record);
-      else {
+      else if (!newerRecord(item)) {
         const mapId = rawMapId(item);
         if (mapId !== null) broken.push(mapId);
       }

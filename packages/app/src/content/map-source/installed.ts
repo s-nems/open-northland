@@ -3,7 +3,8 @@ import { isMapFileSuffix, MAP_FORMAT_VERSION, type MapFileSuffix } from '@open-n
 import type { LocalSourceRecord } from '../local-import/source.js';
 import { isMapId } from '../transfer/documents.js';
 
-/** The stored record layout; a reader accepts exactly this version and drops every other record. */
+/** The stored record layout; a reader accepts exactly this version. A store drops an older record
+ *  and leaves a newer build's in place. */
 export const INSTALLED_MAP_RECORD_VERSION = 6;
 
 /** The web budget includes retained sources. Only catalogue downloads are evictable; local maps
@@ -118,6 +119,13 @@ export function installedRecord(raw: unknown): InstalledMapRecord | null {
     size: r.size,
     suffixes: r.suffixes,
   };
+}
+
+/** Whether a stored record carries a layout of a newer build than this one. */
+export function newerRecord(raw: unknown): boolean {
+  if (typeof raw !== 'object' || raw === null) return false;
+  const { version } = raw as Record<string, unknown>;
+  return typeof version === 'number' && version > INSTALLED_MAP_RECORD_VERSION;
 }
 
 interface EntryGroup {

@@ -269,6 +269,28 @@ describe('a one-document update over the web storage', () => {
     );
   });
 
+  it('never drops a record a newer build wrote, on an install, an update or a removal', async () => {
+    const storage = browserInstalledMapStorage();
+    const newer = { ...userRecord('newer', 'newer', 'editor'), version: INSTALLED_MAP_RECORD_VERSION + 1 };
+    const dropped: string[] = [];
+    const store = createInstalledMapStore(
+      {
+        ...storage,
+        records: async () => [...(await storage.records()), newer],
+        commit: (drop, put, sources) => {
+          dropped.push(...drop);
+          return storage.commit(drop, put, sources);
+        },
+      },
+      { budget: BUDGET },
+    );
+    await store.install('a', [storedMap(1)]);
+    await store.update(next(), written, revision(1));
+    await store.remove('a');
+    expect(await mapIds(store)).toEqual([]);
+    expect(dropped).toEqual(['a']);
+  });
+
   it('refuses a write against a revision the map has left, a file it lacks or a stored asset, and keeps the map whole', async () => {
     const storage = browserInstalledMapStorage();
     const store = createInstalledMapStore(storage, { budget: null });
