@@ -102,6 +102,8 @@ export interface RuleVocabulary {
     readonly numbered: string;
     /** A weather density, as the `{percent}` of the full density it gives. */
     readonly density: string;
+    /** A stored density `{value}` past the bounds the game clamps it to, and the `{percent}` it gives. */
+    readonly densityClamped: string;
     /** A tint, by its `{index}` in the palette of tints. */
     readonly tint: string;
     readonly campaignMap: string;

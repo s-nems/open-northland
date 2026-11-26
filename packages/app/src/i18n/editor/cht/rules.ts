@@ -802,6 +802,7 @@ export const rules = {
       rule: '#{number}',
       numbered: '{number} 號',
       density: '{percent}%',
+      densityClamped: '{value}（遊戲按 {percent}% 計算）',
       tint: '色板中的 {index} 號',
       campaignMap: '{mission}（戰役 {campaign}）',
       noText: '（無文本）',

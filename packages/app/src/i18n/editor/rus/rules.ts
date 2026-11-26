@@ -985,6 +985,7 @@ export const rules = {
       rule: '№{number}',
       numbered: '№ {number}',
       density: '{percent} %',
+      densityClamped: '{value} (игра считает {percent} %)',
       tint: '№ {index} из палитры оттенков',
       campaignMap: '{mission} из кампании {campaign}',
       noText: '(без текста)',

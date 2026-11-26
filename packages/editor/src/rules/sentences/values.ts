@@ -206,9 +206,13 @@ function mapText(value: unknown, context: SentenceContext): string {
 function integerText(name: string, value: number, style: SlotStyle, context: SentenceContext): string {
   const { values } = context.vocabulary;
   if (name === 'chestKinds') return maskText(value, MISSION_CHEST_KINDS, context.vocabulary.chests, context);
-  // The game clamps a density to none and the full density (reading).
+  // The game clamps a density to none and the full density (reading); a stored value past them shows
+  // beside what the game makes of it.
   if (name === 'density') {
-    return fill(values.density, { percent: Math.min(Math.max(value, 0), FULL_DENSITY_PERCENT) });
+    const percent = Math.min(Math.max(value, 0), FULL_DENSITY_PERCENT);
+    return percent === value
+      ? fill(values.density, { percent })
+      : fill(values.densityClamped, { value: String(value), percent });
   }
   if (name === 'tint') return fill(values.tint, { index: value });
   if (style.size && value < 0) return values.largest;
