@@ -2,21 +2,16 @@ import {
   type Asset,
   assetOfSuffix,
   assetSuffix,
+  isMapFileSuffix,
   MAP_DOCUMENT_SUFFIXES,
   type MapDocumentSuffix,
+  type MapFileSuffix,
 } from '@open-northland/data/map-format';
 import type { ContentFetch } from '../url.js';
 
 /** The documents a converted map ships under `/maps/<id><suffix>`. The pipeline's `.map.png`
  *  minimap is not among them, since a catalogue map has none. */
 export const DOCUMENT_SUFFIXES: readonly MapDocumentSuffix[] = Object.values(MAP_DOCUMENT_SUFFIXES);
-export type MapFileSuffix = MapDocumentSuffix | `.asset-${string}`;
-export function isMapFileSuffix(value: unknown): value is MapFileSuffix {
-  return (
-    typeof value === 'string' &&
-    (DOCUMENT_SUFFIXES.some((suffix) => suffix === value) || assetOfSuffix(value) !== null)
-  );
-}
 
 /** The stored suffix of one asset. */
 export function assetFileSuffix(asset: Pick<Asset, 'id' | 'type'>): MapFileSuffix {

@@ -88,3 +88,12 @@ export function assetOfSuffix(suffix: string): { readonly id: AssetId; readonly 
   const type = ASSET_TYPES.find((candidate) => ASSET_EXTENSIONS[candidate] === extension);
   return id === undefined || type === undefined ? null : { id, type };
 }
+
+/** What follows the map id in the name of one file of a map: a document or an asset. */
+export type MapFileSuffix = MapDocumentSuffix | `.asset-${string}`;
+const DOCUMENT_SUFFIX_LIST: readonly string[] = Object.values(MAP_DOCUMENT_SUFFIXES);
+
+/** Whether `value` names one of the files a map is stored and served as. */
+export function isMapFileSuffix(value: unknown): value is MapFileSuffix {
+  return typeof value === 'string' && (DOCUMENT_SUFFIX_LIST.includes(value) || assetOfSuffix(value) !== null);
+}

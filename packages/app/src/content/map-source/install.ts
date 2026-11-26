@@ -7,6 +7,7 @@ import {
   MAP_DOCUMENT_SUFFIXES,
   MAX_MAP_DOCUMENT_BYTES,
   type MapAssetFile,
+  type MapFileSuffix,
   placedTextDocument,
   TEXT_DOCUMENT_KINDS,
   type TextDocumentKind,
@@ -25,7 +26,7 @@ import {
   convertedMaps,
   fetchCatalogEntry,
 } from './api.js';
-import { assetFileSuffix, DOCUMENT_SUFFIXES, type MapFileSuffix } from './files.js';
+import { assetFileSuffix, DOCUMENT_SUFFIXES } from './files.js';
 import { INSTALLED_MAP_RECORD_VERSION, type InstallableMap, type InstalledMapRecord } from './installed.js';
 import { boundedMapPicture } from './picture.js';
 import { boundedMapRecording } from './recording.js';

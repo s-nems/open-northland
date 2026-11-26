@@ -1,9 +1,9 @@
+import { isMapFileSuffix, type MapFileSuffix } from '@open-northland/data/map-format';
 import type { DesktopMaps } from '../../view/platform/desktop-bridge.js';
 import { completed, openDb } from '../../view/runtime/save-load/idb.js';
 import { localInputFromDesktop, localInputToDesktop } from '../local-import/desktop.js';
 import { storedLocalInput } from '../local-import/input.js';
 import { localSourceRecord } from '../local-import/source.js';
-import { isMapFileSuffix, type MapFileSuffix } from './files.js';
 import type { InstalledMapStorage, SourceChanges } from './store.js';
 
 const DB_NAME = 'open-northland-installed-maps';

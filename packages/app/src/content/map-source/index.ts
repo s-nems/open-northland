@@ -9,7 +9,7 @@ export {
   fetchCatalog,
   fetchCatalogEntry,
 } from './api.js';
-export { type MapFileSuffix, mapFilePath, storedMapFetch } from './files.js';
+export { mapFilePath, storedMapFetch } from './files.js';
 export {
   CatalogInstallError,
   type CatalogInstallFailure,

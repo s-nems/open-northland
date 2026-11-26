@@ -2,6 +2,7 @@ import { type CatalogEntry, catalogBrowseEntry } from '@open-northland/data';
 import { IR_VERSION } from '@open-northland/data/ir-version';
 import {
   type BriefingDocument,
+  isMapFileSuffix,
   MAP_FORMAT_VERSION,
   type MetaDocument,
   ScriptDocument,
@@ -9,7 +10,6 @@ import {
 } from '@open-northland/data/map-format';
 import type { LocalMapInput } from '../../src/content/local-import/input.js';
 import { localSourceRecord } from '../../src/content/local-import/source.js';
-import { isMapFileSuffix } from '../../src/content/map-source/files.js';
 import type { InstallableMap, InstalledMapStorage } from '../../src/content/map-source/index.js';
 import { servedFingerprint, tinyTerrainDocument } from './world-maps.js';
 

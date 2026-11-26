@@ -1,6 +1,11 @@
 import { jsonFingerprint } from '@open-northland/data';
 import { IR_VERSION } from '@open-northland/data/ir-version';
-import { type MapConversionView, textLanguages } from '@open-northland/data/map-format';
+import {
+  isMapFileSuffix,
+  type MapConversionView,
+  type MapFileSuffix,
+  textLanguages,
+} from '@open-northland/data/map-format';
 import type { OggOpusEncoder } from '@open-northland/formats/audio/opus';
 import {
   type ConvertProgress,
@@ -14,7 +19,6 @@ import {
   renamedMap,
   treeFromFolder,
 } from '@open-northland/map-import';
-import { isMapFileSuffix, type MapFileSuffix } from '../map-source/files.js';
 import { INSTALLED_MAP_RECORD_VERSION, type InstallableMap } from '../map-source/installed.js';
 import { checkedLocalInput, type LocalMapInput, localInputBytes } from './input.js';
 import { LOCAL_SOURCE_VERSION, type LocalSourceRecord, type RetainedLocalSource } from './source.js';

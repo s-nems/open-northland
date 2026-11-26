@@ -1,3 +1,4 @@
+import type { MapFileSuffix } from '@open-northland/data/map-format';
 import { desktopMaps } from '../../view/platform/desktop-bridge.js';
 import { localInputBytes } from '../local-import/input.js';
 import {
@@ -7,7 +8,7 @@ import {
 } from '../local-import/source.js';
 import { isMapId } from '../transfer/documents.js';
 import type { ContentFetch } from '../url.js';
-import { assetFileSuffix, type MapFileSuffix, mapFileContentType, storedMapFetch } from './files.js';
+import { assetFileSuffix, mapFileContentType, storedMapFetch } from './files.js';
 import {
   type InstallableMap,
   type InstalledMapRecord,

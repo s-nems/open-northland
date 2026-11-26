@@ -1,7 +1,7 @@
 import { isLanguage, MAP_FINGERPRINT, MapsIndexEntry, type MapTextLanguage } from '@open-northland/data';
+import { isMapFileSuffix, type MapFileSuffix } from '@open-northland/data/map-format';
 import type { LocalSourceRecord } from '../local-import/source.js';
 import { isMapId } from '../transfer/documents.js';
-import { isMapFileSuffix, type MapFileSuffix } from './files.js';
 
 /** The stored record layout; a reader accepts exactly this version and drops every other record. */
 export const INSTALLED_MAP_RECORD_VERSION = 4;

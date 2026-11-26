@@ -2,7 +2,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import { pipeline } from 'node:stream/promises';
 import { createGunzip } from 'node:zlib';
 import { CATALOG_MAP_ID } from '@open-northland/data';
-import { assetOfSuffix, MAP_DOCUMENT_SUFFIXES } from '@open-northland/data/map-format';
+import { assetOfSuffix, isMapFileSuffix } from '@open-northland/data/map-format';
 import { jsonBody } from '../catalog/snapshot.js';
 import { acceptsGzip } from './encoding.js';
 import { holds, send, sendError, V1_HEADERS } from './response.js';
@@ -12,12 +12,7 @@ const JSON_TYPE = 'application/json; charset=utf-8';
 const OK = 200;
 const NOT_FOUND = 404;
 const NOT_MODIFIED = 304;
-/** The documents the content route serves, longest first so `.meta.json` wins over `.json`. The
- *  minimap is left out: the client renders previews itself. */
-const CONTENT_SUFFIXES: readonly string[] = Object.values(MAP_DOCUMENT_SUFFIXES).sort(
-  (a, b) => b.length - a.length,
-);
-/** Where an asset's suffix starts in a file name; a map id holds no dot. */
+/** Where a file's suffix starts in its name; a map id holds no dot. */
 const SUFFIX_START = '.';
 /** Stable map URLs can name a new conversion; caches must validate before reusing their bytes. */
 const CONTENT_CACHE = 'public, no-cache';
@@ -29,20 +24,14 @@ const HEX_RADIX = 16;
 /** What a quoted `filename` may hold: printable ASCII without the quote and backslash it would escape. */
 const UNQUOTABLE = /[^\x20-\x7e]|["\\]/g;
 
-/** The map id of a content file name and the type its suffix serves, or null unless both are valid. */
+/** The map id of a content file name and the type its suffix serves, or null unless both are valid.
+ *  The minimap is not a map file: the client renders previews itself. */
 function contentName(fileName: string): { mapId: string; type: string } | null {
   const start = fileName.indexOf(SUFFIX_START);
-  const asset = start < 0 ? null : assetOfSuffix(fileName.slice(start));
-  if (asset !== null) {
-    const mapId = fileName.slice(0, start);
-    return CATALOG_MAP_ID.test(mapId) ? { mapId, type: asset.type } : null;
-  }
-  for (const suffix of CONTENT_SUFFIXES) {
-    if (!fileName.endsWith(suffix)) continue;
-    const mapId = fileName.slice(0, -suffix.length);
-    return CATALOG_MAP_ID.test(mapId) ? { mapId, type: JSON_TYPE } : null;
-  }
-  return null;
+  const mapId = fileName.slice(0, start);
+  const suffix = fileName.slice(start);
+  if (start < 0 || !CATALOG_MAP_ID.test(mapId) || !isMapFileSuffix(suffix)) return null;
+  return { mapId, type: assetOfSuffix(suffix)?.type ?? JSON_TYPE };
 }
 
 /** An attachment named `name`: an ASCII `filename` for every client, the exact one as RFC 5987

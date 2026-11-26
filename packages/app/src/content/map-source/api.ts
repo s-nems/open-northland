@@ -4,10 +4,9 @@ import {
   type CatalogConvertedMap,
   CatalogEntry,
 } from '@open-northland/data';
-import { MAP_FORMAT_VERSION } from '@open-northland/data/map-format';
+import { MAP_FORMAT_VERSION, type MapFileSuffix } from '@open-northland/data/map-format';
 import { otherRelease } from '../../build-version.js';
 import { diag } from '../../diag/log.js';
-import type { MapFileSuffix } from './files.js';
 
 declare const __API_URL__: string | null;
 
