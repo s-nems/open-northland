@@ -322,7 +322,7 @@ make two packages unsafe to run at the same time. Only the integrator edits the 
 | M1-06b | Lowering and the world build switched | medium | M1-06a | - | no | done |
 | M1-07a | Listing, rules fingerprint, content stamp | medium | M1-06b | - | no | done |
 | M1-07b | Sub-maps joined and resolved | medium | M1-07a | `sim/src/save` | no | todo |
-| M1-08 | Transfer and map stores on v1 | medium | M1-05, M1-07a | - | no | todo |
+| M1-08 | Transfer and map stores on v1 | medium | M1-05, M1-07a | - | no | done |
 | M1-08b | Per-document writes in the map stores | medium | M1-08 | `desktop/src/maps`, `app/src/content/map-source/` | no | todo |
 | M1-09 | v1 fixture and remaining format contracts | small | M1-06b | - | no | todo |
 | M1-10 | Road seeding | medium | M1-04c, S5 | `sim/src/systems/roads`, goldens | no | done |
@@ -483,41 +483,6 @@ Goal: sub-maps join their parent at import and play through the sub-map pair.
   (`documents.ts`, the handle every comparer reads) and the room cache key
   (`<mapId>:<fingerprint>:<origin>`, `cache.ts`). If the listing fingerprint gains `subMaps`, every one
   of them must hash the same, or no joined catalogue map installs and no room matches.
-
-#### M1-08 Transfer and map stores on v1 (medium)
-Goal: rooms, installed catalogue maps and the desktop store carry v1 documents.
-- Owner's ruling, one form of a map everywhere: every converter writes the v1 documents, the
-  catalogue API included. The content build writes a small conversion view (the IR rows the lift
-  joins on) and the API reads it from its data directory, keyed by the IR version; the app hands the
-  same view to its import worker. The API's conversion store keys on the view's IR version with `MAP_FORMAT_VERSION` (FORMAT.md "Engine work" item 17).
-- Scope: `packages/app/src/content/transfer/` (envelope keys at `codec.ts:28`, envelope version 6 to 7),
-  `packages/app/src/content/map-source/` (`files.ts` suffixes, record version 3 to 4 with its fixture),
-  `packages/desktop/src/maps/` (the suffix rule at `installed.ts:21` accepts four voice languages and
-  `.wav` only; manifest version 2 to 3), both sides of the IPC in one commit; the travel rule moved off
-  `meta.provenance` to the listing row and installed record, so editor maps can be delivered
-  (`mapDeliveryAllowed`, `codec.ts`). A room never sends sub-map documents. FORMAT.md "Engine work" items
-  14 and 15 (documents). Not: sending assets through a room (M7-04).
-- Verify: standard gates, `npm run test:slow`, `npm run test:desktop`,
-  `ON_RELAY_PARITY=on npm run test:content`.
-- From M1-04c: envelope version 4 carries the terrain document as served. `verifyMapDocuments`
-  decodes it to refuse a bad lane, then the boot (`entries/map/boot.ts`) and the network save check
-  (`entries/main-menu/network/save.ts`) decode it again, about 8 ms each on lowcypustyni2: the verified
-  parse is frozen, and decoded lanes are typed arrays it cannot freeze, so the handle keeps the
-  document. The save check also lowers the terrain to restore the world, about 0.46 s on
-  lowcypustyni2, and the boot lowers it again; handing the lowered terrain on needs a cache keyed by
-  the handle and the IR. The local import's request (`LocalImportRequest`) carries the view, which
-  the main menu fetches from `/map-conversion-view/<irVersion>.json`.
-- From M1-07a: the API keys its stored conversions and the content path by IR version and map
-  format (`converted/<ir>-<format>/`, `/v1/content/<ir>/<format>/maps/`), but the catalogue verdict
-  (`CatalogConversion`, `serverStatus` in `entries/main-menu/catalogue/model.ts`) and the installed
-  record (`InstalledMapRecord`) gate on `irVersion` alone, and `CatalogConversion` takes no new
-  field, since released clients parse browse entries strictly. Before any `MAP_FORMAT_VERSION` bump
-  without an `IR_VERSION` bump, the API sends the map format in a response header beside
-  `CATALOG_GAME_VERSION_HEADER` and the client folds it into `serverStatus`, together with the
-  installed record's format; until then a format bump also bumps `IR_VERSION`. The listing row's
-  `provenance` is the converter's input (`MapsIndexSource.provenance`), not a document field. An
-  installed record and a room cache entry keep the fingerprint the old function wrote: the record
-  reads as an update once the API converts again, the cache entry misses.
 
 #### M1-08b Per-document writes in the map stores (medium)
 Goal: an autosave writes only the documents that changed, on web and desktop, and a full store
