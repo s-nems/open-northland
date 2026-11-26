@@ -93,6 +93,25 @@ function scanPoints(view) {
   return points;
 }
 
+/** The kinds standing in front of node `(hx, hy)` within `side` nodes either way and `rows` rows down,
+ *  whose pictures may cover the node's own. */
+const kindsInFront = ({ hx, hy, side, rows }) => {
+  const { terrain } = window.__opennorthlandEditor.model.main;
+  const width = terrain.width * 2;
+  const kinds = [];
+  for (let y = hy + 1; y <= hy + rows; y++) {
+    for (let x = hx - side; x <= hx + side; x++) {
+      if (x < 0 || x >= width || y >= terrain.height * 2) continue;
+      const name = terrain.names.objects[terrain.lanes.objectType[y * width + x]];
+      if (name !== undefined) kinds.push(name);
+    }
+  }
+  return kinds;
+};
+/** How far in front of a node a tall picture reaches back over it, in nodes: an editor pass value above
+ *  the content's tallest trees at the pass's zoom. */
+const FRONT_REACH = { side: 4, rows: 14 };
+
 /** The first point of the view over the map whose node holds no object and where the mouse line reads
  *  `wanted(line)`, with its node; null when none does. */
 async function findNode(page, view, wanted) {
@@ -190,15 +209,18 @@ export async function passObjects(pass) {
     await shot('objects-wall');
     if (wall !== null) {
       await undoRedo(pass, 'objects: a wall', 'objects', objectHeld, { ...wall, owner: seat });
-      // Alt + click on the wall, with a tree chosen, takes the wall's kind and owner.
+      // Alt + click on the wall, with a tree chosen, takes the picture under the pointer: the wall with
+      // its owner, unless an object in front covers it there.
+      const inFront = await page.evaluate(kindsInFront, { hx: wall.hx, hy: wall.hy, ...FRONT_REACH });
       await page.locator('.editor-objects__chip', { hasText: words.trees }).click();
       await page.keyboard.down('Alt');
       await page.mouse.click(wall.x, wall.y);
       await page.keyboard.up('Alt');
       await frames(page);
       const tip = (await page.locator(CHOSEN_TILE).getAttribute('data-tip')) ?? '';
-      if (!tip.includes(wall.name)) fail(`objects: Alt + click on the wall chose „${tip}”`);
-      if (seat !== null) {
+      const took = [wall.name, ...inFront].find((name) => tip.includes(name));
+      if (took === undefined) fail(`objects: Alt + click on the wall chose „${tip}”`);
+      if (seat !== null && took === wall.name) {
         const pressed = page.locator('.editor-objects__owner[aria-checked="true"]');
         if (Number(await pressed.textContent()) !== seat)
           fail('objects: Alt + click did not take the wall’s owner');
