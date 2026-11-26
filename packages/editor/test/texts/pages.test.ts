@@ -272,6 +272,14 @@ describe('a paragraph of a converted page', () => {
 
     history.undo();
     expect(model.main.briefing).toBe(before);
+
+    commitTextEdit(model, history, made(setConvertedText(model, null, 'pg2', 'pol', 0, 'Rejs')));
+    const titled = model.main.briefing.pages[1];
+    expect(titled !== undefined && 'converted' in titled ? titled.converted.pol?.[0] : null).toEqual({
+      ...paragraph('title', 'Rejs'),
+      align: 'center',
+      color: 'red',
+    });
   });
 
   it('is a translation in another language, keeps an emptied paragraph in place and makes no step of the same text', () => {
