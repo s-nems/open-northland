@@ -18,6 +18,7 @@ import {
   minimapToWorld,
   viewportRectOnMinimap,
   visibleMinimapRect,
+  worldToMinimap,
 } from '../../../hud/minimap/model.js';
 import type { EditorMessages } from '../../../i18n/editor/index.js';
 import { formatMessage, messages } from '../../../i18n/index.js';
@@ -149,13 +150,7 @@ export function createEditorMinimap(deps: EditorMinimapDeps): EditorMinimap {
     const numbered = layout.map.w >= NUMBERED_SIDE_PX;
     const radius = (numbered ? START_NUMBERED_RADIUS_PX : START_RADIUS_PX) * window.devicePixelRatio;
     for (const start of starts) {
-      const at = viewportRectOnMinimap(layout, bounds, {
-        minX: start.x,
-        maxX: start.x,
-        minY: start.y,
-        maxY: start.y,
-      });
-      if (at === null) continue;
+      const at = worldToMinimap(layout, bounds, start.x, start.y);
       const x = (at.x - layout.map.x) * sx;
       const y = (at.y - layout.map.y) * sy;
       viewContext.beginPath();
