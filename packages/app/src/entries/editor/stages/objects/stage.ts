@@ -261,7 +261,11 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
     const controls = recent.map(recentButton);
     for (const [entry, control] of recentButtons)
       setAttribute(control, 'aria-pressed', String(entry === chosen));
+    // The kind chosen from the row moves to its front, and a moved button loses the keyboard.
+    const focused = document.activeElement;
     setChildren(recentRow, [recentLabel, ...(controls.length === 0 ? [recentNone] : controls)]);
+    if (focused instanceof HTMLElement && focused !== document.activeElement && recentRow.contains(focused))
+      focused.focus({ preventScroll: true });
   }
   function showOptions(): void {
     options.show(chosen, levelOf(chosen), chosen.kind.ownable ? owner : null);
