@@ -320,6 +320,18 @@ export function createTerrainStage(deps: TerrainStageDeps): TerrainStage {
     },
   });
 
+  // A press on the map takes the keyboard from the panel; once the button is up the tool's tile holds
+  // it, never the page.
+  map.canvas.addEventListener(
+    'pointerup',
+    () => {
+      const held = document.activeElement;
+      if (open && !map.armed() && !deps.busy() && (held === null || held === document.body))
+        tools.focus(options.tool);
+    },
+    { signal: lifetime.signal },
+  );
+
   window.addEventListener(
     'keydown',
     (event) => {

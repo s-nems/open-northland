@@ -199,6 +199,14 @@ describe('the Terrain stage', () => {
     expect(focused instanceof HTMLElement ? focused.dataset.tool : undefined).toBe('ground');
   });
 
+  it("gives the keyboard to the tool's tile once a press on the map took it to the page", async () => {
+    const { key, click } = await stage();
+    key('g');
+    click(4, 4);
+    const focused = document.activeElement;
+    expect(focused instanceof HTMLElement ? focused.dataset.tool : undefined).toBe('smooth');
+  });
+
   it('brings what an undone stroke changed into view', async () => {
     const { view, history, click, seen } = await stage();
     click(4, 4);
