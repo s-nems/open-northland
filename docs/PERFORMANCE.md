@@ -463,6 +463,18 @@ move is timed from the edit to the frame that draws the world its worker rebuilt
 script; the first move is left out, and `report.md` gives the median, the fastest and the slowest of
 the rest beside the plan's target for the median.
 
+Last come the stroke rows, at 30 % under a clear sky: „Podłoże”, „Woda” and „Podnieś” with a brush of
+radius 5 (11 cells), and „Podłoże” and „Podnieś” with the widest brush (25 cells, radius 12). Each
+row presses its tool's key, sets the brush with `[` and `]`, and drags the mouse back and forth over
+the middle of the map, one stamp a step, 30 stamps in two seconds; the stroke is undone before the
+next row. A stamp is timed on the page thread twice: from its pointer event to the end of that
+task's region redraw ("stamp"), and on to the next task, which the frame's render comes before
+("with frame"). The first stamp of a stroke, which makes the edit's buffers, is given apart.
+`report.md` gives per row the stamps a second the drag delivered, the stamp's median, 95th
+percentile and worst beside the plan's 8 ms, the drag's RAF p95 beside the plan's 33 ms, and the
+stroke's end: its own task, the time until the view is idle again (the world rebuilt and drawn) and
+the long tasks in between.
+
 ## Render comparisons
 
 Capture both versions with the same paused checkpoint:

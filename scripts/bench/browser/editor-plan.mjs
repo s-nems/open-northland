@@ -37,6 +37,68 @@ export function unitEditSummary(times) {
   };
 }
 
+/**
+ * The stroke rows: a drag of `stamps` stamps over `dragMs` at the map's middle, a tool by its key and a
+ * brush width in cells, the widths of radius 5 and of the widest brush. A stamp is held to the map
+ * editor plan's target for its page-thread time, and the drag's frame intervals to the plan's p95. The
+ * drag goes back and forth across `spanPx` of the view at zoom `zoom`.
+ */
+export const STROKE = {
+  stamps: 30,
+  dragMs: 2000,
+  zoom: 0.3,
+  spanPx: 600,
+  targetStampMs: 8,
+  targetP95Ms: 33,
+  rows: [
+    { name: 'ground, radius 5', key: 'b', size: 11 },
+    { name: 'ground, radius 12', key: 'b', size: 25 },
+    { name: 'water, radius 5', key: 'w', size: 11 },
+    { name: 'height, radius 5', key: 'r', size: 11 },
+    { name: 'height, radius 12', key: 'r', size: 25 },
+  ],
+};
+
+/** World px of a cell's width and of a row's step at zoom 1, the map's projection. */
+const CELL_PX = 68;
+const ROW_PX = 38;
+
+/**
+ * The client points a drag visits after its press at `start`, one stamp apart: `spacing` vertices
+ * along a row, back and forth inside `spanPx`, stepping two rows of `spacing` down at each turn so a
+ * row's half-cell shift never moves a stamp.
+ */
+export function strokePath(start, spacing, zoom, stamps, spanPx) {
+  const stepX = spacing * CELL_PX * zoom;
+  const stepY = 2 * spacing * ROW_PX * zoom;
+  const points = [];
+  let { x, y } = start;
+  let direction = 1;
+  while (points.length < stamps) {
+    const next = x + direction * stepX;
+    if (Math.abs(next - start.x) > spanPx / 2) {
+      y += stepY;
+      direction = -direction;
+    } else x = next;
+    points.push({ x, y });
+  }
+  return points;
+}
+
+/** A stroke row's numbers: the stamps a second the drag gave, and the p50, p95 and worst of the
+ *  stamps' page-thread ms, the first stamp left out, which makes the edit's buffers. */
+export function strokeSummary(stampMs, dragMs) {
+  const counted = stampMs.slice(1);
+  return {
+    stamps: stampMs.length,
+    stampsPerSecond: dragMs > 0 ? (stampMs.length * 1000) / dragMs : null,
+    firstMs: stampMs[0] ?? null,
+    medianMs: quantile(counted, 0.5),
+    p95Ms: quantile(counted, 0.95),
+    maxMs: counted.length === 0 ? null : Math.max(...counted),
+  };
+}
+
 /** A panning window holds one arrow key this long, then the other, so the view stays over the map. */
 export const PAN_LEG_MS = 1500;
 export const PAN_KEYS = ['ArrowRight', 'ArrowLeft'];

@@ -21,6 +21,9 @@ import {
   PAN_KEYS,
   PAN_LEG_MS,
   parseMapSize,
+  STROKE,
+  strokePath,
+  strokeSummary,
   UNIT_EDIT,
   unitEditSummary,
   WINDOWS,
@@ -79,6 +82,19 @@ async function writeReport() {
         `| ${r.name}${r.pan ? ' (pans)' : ''} | ${r.layers.join(', ') || '-'} | ${r.valid ? 'yes' : 'no'} | ${r.raf.frames} | ${fixed(r.raf.p50, 2)} | ${fixed(r.raf.p95, 2)} | ${fixed(r.raf.p99, 2)} | ${fixed(r.raf.max, 1)} | ${r.raf.overBudget} | ${r.targetP95Ms} | ${r.raf.p95 < r.targetP95Ms ? 'yes' : 'no'} | ${fixed(r.mainThreadMsPerFrame, 2)} | ${r.openMs} |`,
     ),
     '',
+    ...(metadata.strokes
+      ? [
+          `Strokes at zoom ${STROKE.zoom}: ${STROKE.stamps} stamps dragged over ${STROKE.dragMs} ms. "stamp" is the page thread from the pointer event to the region redraw; "with frame" runs on to the next task, the frame's render included; the first stamp of a stroke is left out of the quantiles.`,
+          '',
+          '| stroke | valid | stamps | per s | first ms | stamp p50 | p95 | max | target | meets | with frame p50 | max | RAF p95 | target | end task ms | end to idle ms | long tasks at end (max ms) |',
+          '| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |',
+          ...metadata.strokes.map(
+            (r) =>
+              `| ${r.name} | ${r.valid ? 'yes' : 'no'} | ${r.stamp.stamps} | ${fixed(r.stamp.stampsPerSecond, 1)} | ${fixed(r.stamp.firstMs, 2)} | ${fixed(r.stamp.medianMs, 2)} | ${fixed(r.stamp.p95Ms, 2)} | ${fixed(r.stamp.maxMs, 2)} | ${STROKE.targetStampMs} | ${r.stamp.medianMs !== null && r.stamp.medianMs < STROKE.targetStampMs ? 'yes' : 'no'} | ${fixed(r.withFrame.medianMs, 2)} | ${fixed(r.withFrame.maxMs, 2)} | ${fixed(r.raf.p95, 2)} | ${STROKE.targetP95Ms} | ${fixed(r.endTaskMs, 2)} | ${fixed(r.endToIdleMs, 0)} | ${r.longTasks.count} (${fixed(r.longTasks.maxMs, 0)}) |`,
+          ),
+          '',
+        ]
+      : []),
     ...(metadata.unitEdit
       ? [
           '| unit edit | moves | median ms | min | max | target median | meets | valid |',
@@ -236,6 +252,179 @@ async function measureUnitEdit(page) {
   return report;
 }
 
+/** The numbers one drag of a stroke row left in the page. */
+function readStrokeProbe(page) {
+  return page.evaluate(() => {
+    const probe = window.__editorStroke;
+    probe.stop();
+    return {
+      stampMs: probe.stampMs,
+      withFrameMs: probe.withFrameMs,
+      intervals: probe.intervals,
+      endTaskMs: probe.endTaskMs,
+      longTasks: probe.longTasks,
+      hidden: probe.hidden || document.hidden,
+    };
+  });
+}
+
+/**
+ * Drag each stroke row's brush over the middle of the map with the mouse, as an author does, and time
+ * every stamp on the page thread: from the pointer event to the end of the region redraw the bridge
+ * runs in that task, and on to the next task, which the frame's render comes before. Each stroke is
+ * undone before the next.
+ */
+async function measureStrokes(page) {
+  const search = new URLSearchParams({
+    editor: mapId,
+    zoom: String(STROKE.zoom),
+    weather: 'clear',
+    fullscreen: 'off',
+  });
+  progress(`opening the stroke rows: ?${search}`);
+  await page.goto(new URL(`/?${search}`, url).href);
+  await page.waitForFunction(
+    () => document.querySelector('.boot-card') === null && document.querySelector('.editor-status'),
+    null,
+    { timeout: OPEN_TIMEOUT_MS },
+  );
+  await page.waitForTimeout(WARM_MS);
+  const view = await page.evaluate(() => {
+    const box = document.querySelector('.editor-view').getBoundingClientRect();
+    return { x: box.left + box.width / 2, y: box.top + box.height / 3 };
+  });
+  const reports = [];
+  for (const row of STROKE.rows) {
+    await page.keyboard.press(row.key);
+    // The sixth ground of the palette, one the middle of a map seldom holds already.
+    if (row.key === 'b') await page.locator('.editor-palette__groups .editor-swatch').nth(5).click();
+    const { spacing, steps } = await page.evaluate(async (size) => {
+      const { stampSpacing } = await import('/src/entries/editor/stages/terrain/path.ts');
+      const { steppedSize } = await import('/src/entries/editor/stages/terrain/options.ts');
+      const smallest = steppedSize(0, -1);
+      let steps = 0;
+      for (let at = smallest; at < size; at = steppedSize(at, 1)) steps++;
+      return { spacing: stampSpacing(size), steps, smallest };
+    }, row.size);
+    await page.evaluate(() => document.activeElement?.blur());
+    for (let press = 0; press < 20; press++) await page.keyboard.press('[');
+    for (let press = 0; press < steps; press++) await page.keyboard.press(']');
+    const path = strokePath(view, spacing, STROKE.zoom, STROKE.stamps - 1, STROKE.spanPx);
+    await page.mouse.move(view.x, view.y);
+    await page.waitForTimeout(MS_PER_SECOND);
+    const loadAtStart = machineLoad();
+    await page.evaluate(() => {
+      const { model } = window.__opennorthlandEditor;
+      const canvas = document.querySelector('canvas');
+      const probe = {
+        stampMs: [],
+        withFrameMs: [],
+        intervals: [],
+        endTaskMs: null,
+        longTasks: [],
+        hidden: document.hidden,
+        stop: () => {},
+      };
+      window.__editorStroke = probe;
+      let stamped = false;
+      let startedAt = 0;
+      let ending = false;
+      const stopModel = model.listen((change) => {
+        if (change.kind === 'cells') stamped = true;
+      });
+      const channel = new MessageChannel();
+      channel.port1.onmessage = () => {
+        if (stamped) probe.withFrameMs.push(performance.now() - startedAt);
+        stamped = false;
+      };
+      const lifetime = new AbortController();
+      const { signal } = lifetime;
+      const begin = () => {
+        startedAt = performance.now();
+      };
+      // After the brush's own listener, and so after the microtask in which the bridge redraws.
+      const end = () =>
+        queueMicrotask(() => {
+          const ms = performance.now() - startedAt;
+          if (ending) probe.endTaskMs = ms;
+          else if (stamped) probe.stampMs.push(ms);
+          channel.port2.postMessage(0);
+        });
+      for (const type of ['pointerdown', 'pointermove', 'pointerup']) {
+        canvas.addEventListener(
+          type,
+          () => {
+            ending = type === 'pointerup';
+            begin();
+          },
+          { capture: true, signal },
+        );
+        canvas.addEventListener(type, end, { signal });
+      }
+      const observer = new PerformanceObserver((list) => {
+        if (ending) for (const entry of list.getEntries()) probe.longTasks.push(entry.duration);
+      });
+      observer.observe({ type: 'longtask' });
+      let last = null;
+      let running = true;
+      const tick = (now) => {
+        if (!running) return;
+        probe.hidden ||= document.hidden;
+        if (last !== null && !ending) probe.intervals.push(now - last);
+        last = now;
+        requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+      probe.stop = () => {
+        running = false;
+        lifetime.abort();
+        stopModel();
+        observer.disconnect();
+      };
+    });
+    progress(`dragging ${row.name}`);
+    const dragStartedAt = Date.now();
+    await page.mouse.down();
+    for (const point of path) {
+      await page.waitForTimeout(STROKE.dragMs / STROKE.stamps);
+      await page.mouse.move(point.x, point.y);
+    }
+    const dragMs = Date.now() - dragStartedAt;
+    await page.mouse.up();
+    const endToIdleMs = await page.evaluate(async () => {
+      const start = performance.now();
+      await window.__opennorthlandEditor.idle();
+      await new Promise((resolve) => requestAnimationFrame(resolve));
+      return performance.now() - start;
+    });
+    const probe = await readStrokeProbe(page);
+    const loadAtEnd = machineLoad();
+    const stamp = strokeSummary(probe.stampMs, dragMs);
+    const report = {
+      name: row.name,
+      size: row.size,
+      spacing,
+      stamp,
+      withFrame: strokeSummary(probe.withFrameMs, dragMs),
+      raf: intervalQuantiles(probe.intervals, STROKE.targetP95Ms),
+      endTaskMs: probe.endTaskMs,
+      endToIdleMs,
+      longTasks: { count: probe.longTasks.length, maxMs: Math.max(0, ...probe.longTasks) },
+      valid: !probe.hidden && stamp.stamps > 1 && !overloaded(loadAtStart, loadAtEnd),
+      loadAtStart,
+      loadAtEnd,
+    };
+    progress(
+      `${row.name}: ${stamp.stamps} stamps, median ${fixed(stamp.medianMs, 2)} ms, worst ${fixed(stamp.maxMs, 2)} ms, target ${STROKE.targetStampMs} ms`,
+    );
+    reports.push(report);
+    await page.keyboard.press('Control+z');
+    await page.evaluate(() => window.__opennorthlandEditor.idle());
+  }
+  await page.screenshot({ path: resolve(output, 'strokes.png') });
+  return reports;
+}
+
 let browser;
 try {
   await mkdir(output, { recursive: true });
@@ -299,8 +488,11 @@ try {
   }
   metadata.unitEdit = await measureUnitEdit(page);
   await writeReport();
+  metadata.strokes = await measureStrokes(page);
+  await writeReport();
   const invalid = metadata.reports.filter((report) => !report.valid).map((report) => report.name);
   if (!metadata.unitEdit.valid) invalid.push('unit edit');
+  for (const stroke of metadata.strokes) if (!stroke.valid) invalid.push(stroke.name);
   if (metadata.errors.length > 0 || invalid.length > 0)
     throw new Error(
       `Invalid editor measurement: ${metadata.errors.length} browser errors, invalid windows: ${invalid.join(', ') || 'none'}`,

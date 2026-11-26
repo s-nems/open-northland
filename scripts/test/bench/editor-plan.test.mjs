@@ -4,6 +4,8 @@ import {
   mirrorTerrain,
   mirrorUnits,
   parseMapSize,
+  strokePath,
+  strokeSummary,
   unitEditSummary,
   WINDOWS,
 } from '../../bench/browser/editor-plan.mjs';
@@ -134,4 +136,29 @@ test('the unit edit row leaves the first move out and takes the median of the re
     maxMs: 180,
   });
   assert.deepEqual(unitEditSummary([900]), { moves: 0, medianMs: null, minMs: null, maxMs: null });
+});
+
+test('a stroke path visits one stamp a step, back and forth inside its span', () => {
+  // A stamp every 2 vertices at zoom 0.5: 68 px along a row, 76 px down at a turn.
+  const path = strokePath({ x: 500, y: 300 }, 2, 0.5, 6, 200);
+  assert.deepEqual(path, [
+    { x: 568, y: 300 },
+    { x: 568, y: 376 },
+    { x: 500, y: 376 },
+    { x: 432, y: 376 },
+    { x: 432, y: 452 },
+    { x: 500, y: 452 },
+  ]);
+});
+
+test('a stroke summary leaves the first stamp out of its quantiles', () => {
+  assert.deepEqual(strokeSummary([40, 2, 4, 6], 2000), {
+    stamps: 4,
+    stampsPerSecond: 2,
+    firstMs: 40,
+    medianMs: 4,
+    p95Ms: 6,
+    maxMs: 6,
+  });
+  assert.equal(strokeSummary([], 2000).medianMs, null);
 });
