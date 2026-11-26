@@ -75,7 +75,7 @@ describe('an editor page in the mission book', () => {
 });
 
 describe('the clips of editor pages', () => {
-  it('numbers each voice block on from the largest clip a converted page names', () => {
+  it('numbers each voice block on from the largest clip a converted page names that a callback can', () => {
     const briefing: BriefingDocument = {
       header,
       pages: [
@@ -84,7 +84,7 @@ describe('the clips of editor pages', () => {
           id: 'pg2',
           label: 'Stara',
           converted: { eng: [{ kind: 'callback', args: [2000, 12, 0] }] },
-          voices: { pol: { '9': VOICE } },
+          voices: { pol: { '9': VOICE, '99999999999999999999': VOICE } },
         },
         { id: 'pg3', label: 'Bez głosu', layout: [{ kind: 'title', text: 't1' }] },
         {

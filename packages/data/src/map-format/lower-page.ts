@@ -26,7 +26,11 @@ export function editorPageClips(briefing: BriefingDocument): ReadonlyMap<PageId,
       }
     }
     for (const clips of Object.values(page.voices ?? {})) {
-      for (const clip of Object.keys(clips)) last = Math.max(last, Number(clip));
+      for (const key of Object.keys(clips)) {
+        // A clip number no callback can name is left out, so it cannot push the numbering past use.
+        const clip = Number(key);
+        if (Number.isSafeInteger(clip)) last = Math.max(last, clip);
+      }
     }
   }
   const clips = new Map<PageId, readonly number[]>();
