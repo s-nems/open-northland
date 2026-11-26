@@ -1,4 +1,12 @@
 export {
+  type CensusKind,
+  type FindTarget,
+  findHits,
+  type ObjectCensus,
+  objectCensus,
+  sameKind,
+} from './census.js';
+export {
   type ErasedObjects,
   type EraserFilter,
   type EraserMarks,

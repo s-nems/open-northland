@@ -1,0 +1,81 @@
+import { HALF_CELLS_PER_CELL } from '@open-northland/data';
+import { describe, expect, it } from 'vitest';
+import type { MapModel } from '../../src/model/index.js';
+import { findHits, type LandscapeKind, objectCensus } from '../../src/objects/index.js';
+import { openGround, uniformGround } from '../support/ground.js';
+
+const WIDTH = 8;
+const HEIGHT = 8;
+const NODE_WIDTH = WIDTH * HALF_CELLS_PER_CELL;
+const STEP = { name: { key: 'test', params: {} }, stage: 'objects' } as const;
+const kind = (name: string, category: LandscapeKind['category']): LandscapeKind => ({
+  name,
+  category,
+  ground: { anywhere: true, land: true, water: true },
+  ownable: false,
+  highest: 1,
+  states: 1,
+});
+const KINDS = new Map([['tree', kind('tree', 'trees')]]);
+
+/** Two trees, a decor the content lacks, a shoal, three deer, a person of the open seat 0 and one of the
+ *  closed seat 1. */
+function opened(): MapModel {
+  const { model } = openGround(uniformGround(WIDTH, HEIGHT, 'meadow green', 'meadow 01'));
+  const edit = model.editTerrain(null);
+  const tree = edit.nameIndex('objects', 'tree');
+  edit.set('objectType', 5 * NODE_WIDTH + 3, tree);
+  edit.set('objectType', 1 * NODE_WIDTH + 9, tree);
+  edit.set('objectType', 2 * NODE_WIDTH + 2, edit.nameIndex('objects', 'lost decor'));
+  edit.addFish({ hx: 4, hy: 4, count: 3 });
+  edit.finish(STEP);
+  const { script } = model.main;
+  const deer = (id: `u${number}`, hx: number, hy: number) =>
+    ({ id, kind: 'animal', hx, hy, seat: 'wild', species: 'deers' }) as const;
+  model.setDocument(
+    null,
+    'script',
+    {
+      ...script,
+      seats: script.seats.map((entry) => (entry.seat === 1 ? { ...entry, type: 'none' } : entry)),
+      units: [...script.units, deer('u3', 6, 6), deer('u4', 7, 6), deer('u5', 0, 9)],
+    },
+    ['units', 'seats'],
+  );
+  return model;
+}
+
+describe('the census of the map', () => {
+  it('counts each category, animals by head, and leaves out what a closed seat owns', () => {
+    const census = objectCensus(opened().main, KINDS);
+    expect(Object.fromEntries(census.categories)).toEqual({
+      trees: 2,
+      other: 1,
+      fish: 1,
+      animals: 3,
+      owned: 1,
+    });
+    expect(census.kinds).toEqual([
+      { kind: { thing: 'landscape', name: 'tree' }, count: 2 },
+      { kind: { thing: 'landscape', name: 'lost decor' }, count: 1 },
+      { kind: { thing: 'shoal' }, count: 1 },
+      { kind: { thing: 'herd', species: 'deers' }, count: 3 },
+    ]);
+  });
+
+  it('finds every object of a kind or a category in reading order', () => {
+    const { main } = opened();
+    const tree = { thing: 'landscape', name: 'tree' } as const;
+    expect(findHits(main, KINDS, { by: 'kind', kind: tree })).toEqual([
+      { hx: 9, hy: 1 },
+      { hx: 3, hy: 5 },
+    ]);
+    expect(findHits(main, KINDS, { by: 'category', category: 'animals' })).toEqual([
+      { hx: 6, hy: 6 },
+      { hx: 7, hy: 6 },
+      { hx: 0, hy: 9 },
+    ]);
+    // The person of seat 0 stands on (1, 1); seat 1 is closed.
+    expect(findHits(main, KINDS, { by: 'category', category: 'owned' })).toEqual([{ hx: 1, hy: 1 }]);
+  });
+});

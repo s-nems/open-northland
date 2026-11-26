@@ -267,7 +267,8 @@
     .editor-objects__picker,
     .editor-objects__options,
     .editor-objects__eraser,
-    .editor-objects__reveal-all
+    .editor-objects__reveal-all,
+    .editor-objects__steps
   )[hidden] {
   display: none;
 }
@@ -282,4 +283,26 @@
 .on-hud .editor-objects__groups {
   margin: 0 0 8px;
   padding-left: 18px;
+}
+/* The foot (UI.md "Obiekty" layout): „Znajdź na mapie” with its steps, and the count line. */
+.on-hud .editor-objects__foot {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex-shrink: 0;
+  padding-top: 8px;
+  border-top: 1px solid color-mix(in srgb, var(--bronze) 45%, transparent);
+}
+.on-hud .editor-objects__steps {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.on-hud .editor-objects__found {
+  flex: 1;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.on-hud .editor-objects__count {
+  margin: 0;
 }

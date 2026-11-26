@@ -64,6 +64,8 @@ async function openedStage() {
     mouse: [] as (string | null)[],
     erasing: [] as (number[] | null)[],
     toasts: [] as string[],
+    found: [] as ({ hx: number; hy: number } | null)[],
+    centred: [] as { hx: number; hy: number }[],
   };
   const stage = createObjectsStage({
     words: await loadEditorMessages('pol'),
@@ -89,6 +91,7 @@ async function openedStage() {
       sprite: async () => null,
       chestReward: () => null,
       graphicLabel: () => null,
+      speciesLabel: (species) => species,
     },
     map: {
       canvas,
@@ -111,9 +114,9 @@ async function openedStage() {
       outline: () => {},
       marks: {
         erasing: (nodes) => seen.erasing.push(nodes === null ? null : [...nodes]),
-        found: () => {},
+        found: (at) => seen.found.push(at),
       },
-      centreOn: () => {},
+      centreOn: (hx, hy) => seen.centred.push({ hx, hy }),
       scale: () => 1,
     },
     toast: (text) => seen.toasts.push(text),
@@ -157,6 +160,31 @@ describe('the Objects stage', () => {
     expect(seen.erasing.at(-1)).toBeNull();
     history.undo();
     expect(lanes.objectType[2]).toBe(0);
+    stage.dispose();
+  });
+
+  it('counts the map by category and finds a category’s objects one by one, in reading order', async () => {
+    const { stage, seen } = await openedStage();
+    const foot = stage.element.querySelector('.editor-objects__foot');
+    // The fixture's tree, stone and wall are kinds the catalogue lacks, so „Inne”; one shoal; two people.
+    expect(foot?.querySelector('.editor-objects__count')?.textContent).toBe(
+      'Na mapie: 1 ławica, 3 inne obiekty, 2 budynki i ludzie.',
+    );
+    const option = (label: string) =>
+      [...(foot?.querySelectorAll<HTMLButtonElement>('[role="option"]') ?? [])].find(
+        (row) => row.textContent === label,
+      );
+    option('Inne')?.click();
+    expect([seen.centred.at(-1), seen.found.at(-1)]).toEqual([
+      { hx: 2, hy: 0 },
+      { hx: 2, hy: 0 },
+    ]);
+    const steps = foot?.querySelectorAll<HTMLButtonElement>('.editor-objects__steps button');
+    steps?.[1]?.click();
+    expect(seen.centred.at(-1)).toEqual({ hx: 3, hy: 1 });
+    expect(foot?.querySelector('.editor-objects__found')?.textContent).toBe('2 z 3');
+    stage.left();
+    expect(seen.found.at(-1)).toBeNull();
     stage.dispose();
   });
 

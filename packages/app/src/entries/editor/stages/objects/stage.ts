@@ -1,7 +1,7 @@
 import type { GroundTable } from '@open-northland/data/map-format';
 import type { History } from '@open-northland/editor/history';
 import type { MapModel } from '@open-northland/editor/model';
-import type { LandscapeKind, LatticeNode } from '@open-northland/editor/objects';
+import type { CensusKind, LandscapeKind, LatticeNode } from '@open-northland/editor/objects';
 import { BRUSH_SIZE } from '@open-northland/editor/terrain';
 import type { MapObjectSprite } from '@open-northland/render';
 import type { ChestKind } from '@open-northland/sim';
@@ -29,6 +29,7 @@ import {
 } from './catalogue.js';
 import { createEraseOptions } from './erase-options.js';
 import { createEraseTool, type EraserOptions } from './erase-tool.js';
+import { createFindFoot } from './find.js';
 import type { ObjectsMap } from './map.js';
 import { createPlaceOptions, type OwnerChoice } from './options.js';
 import { createPicker } from './picker.js';
@@ -66,6 +67,8 @@ export interface ObjectsContent {
   /** The label of the landscape graphic of content index `index`, which the hex line names it by; null
    *  for one the catalogue lacks. */
   readonly graphicLabel: (index: number) => string | null;
+  /** The game's name of an animal species by its slug, the slug where the content lacks it. */
+  readonly speciesLabel: (species: string) => string;
 }
 
 export interface ObjectsStageDeps {
@@ -216,6 +219,19 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
     toast: deps.toast,
     keyboardBack: () => root.focus({ preventScroll: true }),
   });
+  const foot = createFindFoot({
+    words,
+    scope: () => model.main,
+    kinds,
+    labelOf: (kind: CensusKind) =>
+      kind.thing === 'landscape'
+        ? (byName.get(kind.name)?.label ?? kind.name)
+        : kind.thing === 'herd'
+          ? content.speciesLabel(kind.species)
+          : words.shoal,
+    map: deps.map,
+  });
+  root.append(foot.element);
 
   const placeTool = createPlaceTool({
     words,
@@ -316,11 +332,13 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
       const before = units;
       units = model.main.script.units;
       changed = movedUnits(before, units) ?? changed;
+      foot.changed();
       return;
     }
     if (change.kind === 'fish' || (change.kind === 'nodes' && change.lane === 'objectType')) {
       const { minHx, maxHx, minHy, maxHy } = change.box;
       changed = { x0: minHx, x1: maxHx, y0: minHy, y1: maxHy };
+      foot.changed();
     }
   });
 
@@ -354,6 +372,7 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
     element: root,
     opened() {
       open = true;
+      foot.shown(true);
       if (tool === 'place') placeTool.arm();
       else if (tool === 'erase') eraseTool.refresh();
       else deps.map.setMouse(toolDown);
@@ -362,6 +381,7 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
       // Another stage opening while this one was not open leaves that stage's mouse line alone.
       if (!open) return;
       open = false;
+      foot.shown(false);
       placeTool.release();
       eraseTool.refresh();
       deps.map.setMouse(null);
@@ -377,6 +397,7 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
       stopListening();
       placeTool.dispose();
       eraseTool.dispose();
+      foot.dispose();
       picker.dispose();
     },
   };

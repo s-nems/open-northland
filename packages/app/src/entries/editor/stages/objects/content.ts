@@ -7,6 +7,7 @@ import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { bcp47Tag } from '../../../../i18n/index.js';
 import { buildingLabelsFromContent } from '../../../../view/game-tool-panel.js';
 import { chestRewardLabel } from '../../../../view/unit-controls/action-hint/chest-contents.js';
+import { creatureName } from '../../../../view/unit-controls/action-hint/nature-name.js';
 import type { DrawnLandscape } from '../../view/landscape.js';
 import { type CatalogueEntry, categoryOf, objectCatalogue, unitEntries } from './catalogue.js';
 import type { ObjectsContent } from './stage.js';
@@ -48,5 +49,9 @@ export function objectsContent(
     sprite: (name, level) => landscape.sprite(name, level),
     chestReward: (kind, contents) => chestRewardLabel(naming, kind, contents),
     graphicLabel: (index) => labels.get(names.get(index) ?? '') ?? null,
+    speciesLabel(species) {
+      const tribe = content.tribes.find((row) => row.id === species);
+      return tribe === undefined ? species : creatureName(content, tribe.typeId);
+    },
   };
 }
