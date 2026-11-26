@@ -74,7 +74,12 @@ export {
   type PageText,
 } from './lower/page.js';
 export { type LowerRefusal, ScriptNotLowered } from './lower/refusal.js';
-export { type LoweredScript, lowerScript, type ScriptSurroundings } from './lower/script.js';
+export {
+  type LoweredScript,
+  lowerScript,
+  type ScriptSurroundings,
+  WEATHER_SECTION,
+} from './lower/script.js';
 export { lowerTerrain } from './lower/terrain.js';
 export * from './materials.js';
 export {

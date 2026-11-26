@@ -56,7 +56,8 @@ const REPEAT_OPCODE = 'ActivateMission';
 /** The sections whose rows the game reads in order, so a row kept as a line stands at its place. */
 const PAPERS_SECTION = 'specialitems';
 const PERMISSIONS_SECTION = 'allowedthings';
-const WEATHER_SECTION = 'misc_weather';
+/** The section of the weather rows (FORMAT.md "Start"), which an edit of the list keeps its lines in. */
+export const WEATHER_SECTION = 'misc_weather';
 const GOALS_SECTION = 'misc_multiplayer_goals';
 const TRADES_SECTION = 'misc_tradeagreement';
 const ORDERED_SECTIONS: ReadonlySet<string> = new Set([

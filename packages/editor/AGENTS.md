@@ -80,6 +80,12 @@ applies; the design lives in [`docs/design/map-editor/`](../../docs/design/map-e
   material as „Podłoże” does and levels the covered vertices that were not water before the stroke
   to the height the vertex under the brush's centre had when it began, within the tools' cap; a
   vertex that already was water keeps its height.
+- „Barwa” writes one entry of the vertex colour table on each covered cell; with „Tylko ląd” a cell
+  whose vertex node is not of the land kind keeps its tint. „Droga” lays the one road on the covered
+  nodes of the land kind and lifts it from any; a road change tells the upkeep its nodes, whose
+  roughness rule reads the road. Both read a node's kind off the ground lattice of the cells round
+  the stamp (`ground-kinds.ts`). The weather areas a map starts with are the script's
+  `start.weather`, edited as one document step of the Terrain stage (`weather.ts`).
 - A height tool reads every height of a stamp before it writes one, tells the upkeep only heights
   it changed, and writes nothing above 250; a vertex an imported map holds higher stays until a
   tool lowers it (`cappedHeight`).

@@ -5,12 +5,15 @@ import type { GroundRules } from './ground-rules.js';
 import { groundStroke } from './ground-stroke.js';
 import { cappedHeight, type HeightTool, heightStroke } from './height-stroke.js';
 import { type TerrainUpkeep, terrainUpkeep } from './terrain-upkeep.js';
+import { type TintTool, tintStroke } from './tint-stroke.js';
 
-/** What a brush does at each stamp: „Podłoże” and „Woda” with their material, or a height tool. */
+/** What a brush does at each stamp: „Podłoże” and „Woda” with their material, a height tool, or
+ *  „Barwa” with its entry. */
 export type BrushTool =
   | { readonly kind: 'ground'; readonly material: string }
   | { readonly kind: 'water'; readonly material: string }
-  | HeightTool;
+  | HeightTool
+  | TintTool;
 
 export interface BrushStrokeOptions {
   /** „Chroń ręcznie poprawione pola” as it stands when the stroke begins. */
@@ -104,6 +107,10 @@ export function beginBrushStroke(
     const { elevation } = terrain.lanes;
     const wasWater = (cell: number): boolean =>
       rules.isWater(terrain.names.materials[open.before('materials', cell)] ?? '');
+    if (tool.kind === 'tint') {
+      const tints = tintStroke(terrain, open, rules.grounds, tool);
+      return { write: (stamp) => tints.stamp(stamp), upkeep };
+    }
     if (tool.kind !== 'ground' && tool.kind !== 'water') {
       const heights = heightStroke(terrain, open, upkeep, tool);
       return { write: (stamp) => heights.stamp(stamp), upkeep };

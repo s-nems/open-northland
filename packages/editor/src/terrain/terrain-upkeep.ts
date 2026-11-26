@@ -50,6 +50,8 @@ export interface TerrainUpkeep {
   groundChanged(box: CellBox): void;
   /** The heights of cells inside `box` changed. */
   elevationChanged(box: CellBox): void;
+  /** The road was laid or lifted on `nodes`, which the roughness rule reads there alone. */
+  roadsChanged(nodes: ArrayLike<number>): void;
   /** Once, after the edit's last write and before its `finish`. */
   settle(): void;
 }
@@ -193,6 +195,12 @@ export function terrainUpkeep(
     },
     elevationChanged(box) {
       noteShade(shadeReachOfElevation(box, width, height));
+    },
+    roadsChanged(nodes) {
+      for (let i = 0; i < nodes.length; i++) {
+        const node = nodes[i] ?? 0;
+        if (lanes.roughness[node] !== NO_ROUGHNESS_EXCEPTION) roughNodes.add(node);
+      }
     },
     settle() {
       const ground = { patterns: terrain.names.patterns, a: lanes.groundA, b: lanes.groundB };
