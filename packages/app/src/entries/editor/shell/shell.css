@@ -39,8 +39,8 @@
   box-shadow: inset 0 1px 3px #0006;
 }
 /* A refused control keeps a readable label; the dashed edge, not faintness, says "not now". Its focus
-   ring stays. */
-.on-hud.editor :is(.on-button, .on-medallion)[aria-disabled="true"] {
+   ring stays. A dialog's primary button the dialog refuses is disabled outright. */
+.on-hud.editor :is(.on-button, .on-medallion):is([aria-disabled="true"], :disabled) {
   border-style: dashed;
   border-color: #fff4;
   background: #0003;
@@ -48,7 +48,7 @@
   text-shadow: none;
   cursor: var(--cursor-not-allowed, not-allowed);
 }
-.on-hud.editor :is(.on-button, .on-medallion)[aria-disabled="true"]:not(:focus-visible) {
+.on-hud.editor :is(.on-button, .on-medallion):is([aria-disabled="true"], :disabled):not(:focus-visible) {
   box-shadow: none;
 }
 .on-hud.editor .on-glyph {
