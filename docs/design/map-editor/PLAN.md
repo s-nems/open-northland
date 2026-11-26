@@ -351,7 +351,7 @@ make two packages unsafe to run at the same time. Only the integrator edits the 
 | M3-05a | Region select, copy, paste, mirror, half turn | medium | M3-03, M4-01, M5-02b | - | no | todo |
 | M3-05b | Quarter turn and paste between maps | medium | M3-05a | - | no | todo |
 | M3-06 | Resize and blank map | medium | M3-01b, M4-01, M5-02b, M6-01a, M2-05 | - | no | todo |
-| M3-07 | Tint, road and weather tools | medium | M3-03, M1-06b | M3-03 files | no | todo |
+| M3-07 | Tint, road and weather tools | medium | M3-03, M1-06b | M3-03 files | no | done |
 | M3-08 | Selection fills and height noise | small | M3-05a | M3-03 files | no | todo |
 | M4-D | Objects stage sign-off | small | - | UI.md, mockup files | yes | done |
 | M4-01 | Landscape objects | medium | M4-D, M2-03, M2-05, M2-06, M2-08 | - | no | done |
@@ -599,33 +599,6 @@ map of a size up to 1000 x 1000 and one ground.
   keep the overlays they stored, and after growing the old frame stays bare until a stroke changes
   the ground there. Make `terrainUpkeep` after the resize, with the rules and the option of
   M3-03's note.
-
-#### M3-07 Tint, road and weather tools (medium)
-Goal: „Barwa”, „Droga” and „Obszar pogody” of UI.md section 3, all through the history.
-- From M0-D2: „Barwa” shows one swatch per distinct colour of the table (135 and „Bez barwy”),
-  each the lowest entry of its colour, with the entry number in the tooltip.
-- Read: UI.md section 3; FORMAT.md "Terrain document" (`tints`, `roads`) and "Start" (`weather`);
-  [engine-reuse.md](research/engine-reuse.md) on the tint path.
-- Scope: as M3-03, plus `packages/editor/src/terrain/weather.ts` for the weather areas. Tints redraw
-  through the path `SetVertexColor` uses (`applyTerrainVertexColors`); the weather field rebuilds
-  from the edited areas. „Droga” lays the one road as a set of nodes (FORMAT.md `roads`). Inputs: S3 on the vertex colour table. Produces the
-  four tool icons.
-- Verify: unit tests that „Tylko ląd” leaves a water cell's tint, that a road stroke skips water
-  nodes and that a stroke of each tool is one undo step; the `bench:editor` stroke window for a tint
-  stroke against "Measuring"; preview of a tinted map and of a map with rain and snow areas.
-- From M1-10: the world build lays the document's `roads` before tick zero: `lowerTerrain` writes
-  them to `TerrainMapFile.roads`, the collision terrain carries them as `TerrainMap.roads`, and
-  `newWorldSim` (`packages/app/src/game/world/build.ts`) calls `systems.seedMapRoads`. A stroke
-  therefore needs no game code: the match and the editor's world (`buildMapWorldFromInputs`) pick
-  the edited set up at their next build. Only the nodes `TerrainGraph.isWalkable` holds are laid:
-  water, rock, void and the map frame (land no lattice edge leaves) get none, so a stroke that keeps
-  to walkable ground is laid whole and a node elsewhere stays in the document unlaid. The static
-  layer keeps the map's scenery on the document's road nodes (`StaticLayerObjects.roads`, 1,136
-  objects stand on painted roads in the corpus, mostly grass and ferns); a road built in the match
-  clears its node's scenery as before.
-- From M1-06b: `start.weather` lowers to the script's weather rows unchanged, and `SetWeather` to
-  `hx hy half snow density` of its square place. `lowerTerrain` moved to
-  `packages/data/src/map-format/lower/terrain.ts` unchanged.
 
 #### M3-08 Selection fills and height noise (small)
 Goal: „Wypełnij podłożem…”, „Zamień podłoże…”, „Ustaw wysokość…” and „Nierówności”.
