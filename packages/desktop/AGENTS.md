@@ -36,14 +36,14 @@ converted content over the `app://` protocol. The root [`AGENTS.md`](../../AGENT
   generation, hard-linked where the file system allows and copied where it does not. Failed writes
   preserve the previous manifest and remove what they staged. A full disk is answered as `full`, and a
   write against a revision the stored map has left as `changed`, rather than as errors, since an IPC
-  rejection keeps only its message. Reads and commits share one
-  queue; cleanup follows publication. The first read removes a partial manifest a crash left and,
-  under a manifest of this version, every generation it does not name; an older version's
-  generations stay until this build's first commit. Original input paths
-  are metadata; retained bytes use numeric file slots in immutable generations. Native picks enforce
-  shared import limits before reading and refuse symlinks. The app owns the record schema; the shell
-  validates IPC shapes, paths, revisions and per-request sizes. There is no aggregate desktop storage
-  budget.
+  rejection keeps only its message. Reads and commits share one queue; cleanup follows publication.
+  The first read removes a partial manifest a crash left and, under a manifest of this version, every
+  generation it does not name; an older version's generations stay until this build's first commit.
+  The store's tests fail each disk change in turn, as a refusal and as a crash, but a missing flush
+  passes them: the flushes are kept by review. Original input paths are metadata; retained bytes use
+  numeric file slots in immutable generations. Native picks enforce shared import limits before
+  reading and refuse symlinks. The app owns the record schema; the shell validates IPC shapes, paths,
+  revisions and per-request sizes. There is no aggregate desktop storage budget.
 - The shell writes only window state, `original-game.json`, installed-map storage, recorded
   faults and its run file in its profile; Electron's crash reporter keeps local minidumps. Saves
   remain in the page's IndexedDB.

@@ -39,19 +39,33 @@ const byName = (files: Files) => new Map(files.map(([suffix, bytes]) => [suffix,
 
 const fullDisk = () => Object.assign(new Error('ENOSPC: no space left on device'), { code: 'ENOSPC' });
 
-/** The real disk, failing its `step`-th change with a full disk; after a crash every later change fails
- *  too, so the store cannot clean up behind it. */
+/** The real disk, failing its `step`-th change with a full disk. A failing `create` leaves the first
+ *  half of its file, as a disk filling up part way does. After a crash every later change fails too,
+ *  so the store cannot clean up behind it. */
 function failingDisk(step: number, crash: boolean) {
   let calls = 0;
+  const fails = () => {
+    calls++;
+    return calls === step || (crash && calls > step);
+  };
   const guard =
     <A extends unknown[]>(change: (...args: A) => Promise<void>) =>
-    (...args: A): Promise<void> => {
-      calls++;
-      return calls === step || (crash && calls > step) ? Promise.reject(fullDisk()) : change(...args);
-    };
+    (...args: A): Promise<void> =>
+      fails() ? Promise.reject(fullDisk()) : change(...args);
   const disk: MapDisk = {
     mkdir: guard(nodeMapDisk.mkdir),
-    create: guard(nodeMapDisk.create),
+    create: async (path, data) => {
+      if (!fails()) return nodeMapDisk.create(path, data);
+      if (calls === step)
+        await writeFile(
+          path,
+          typeof data === 'string' ? data.slice(0, data.length / 2) : data.subarray(0, data.byteLength / 2),
+          {
+            flag: 'wx',
+          },
+        );
+      throw fullDisk();
+    },
     link: guard(nodeMapDisk.link),
     copy: guard(nodeMapDisk.copy),
     rename: guard(nodeMapDisk.rename),
@@ -65,13 +79,21 @@ async function generations(root: string): Promise<string[]> {
   return (await readdir(join(root, 'files'))).sort();
 }
 
-/** How many generation folders the manifest on disk names. */
-async function named(root: string): Promise<number> {
-  const manifest = JSON.parse(await readFile(join(root, 'installed.json'), 'utf8')) as {
-    maps: unknown[];
-    sources: unknown[];
-  };
-  return manifest.maps.length + manifest.sources.length;
+/** What lies in the store's folder beside the manifest on disk and the generations it names. */
+async function leftovers(root: string): Promise<string[]> {
+  const entries: string[] = await readdir(root).catch((): string[] => []);
+  const manifest = entries.includes('installed.json')
+    ? (JSON.parse(await readFile(join(root, 'installed.json'), 'utf8')) as {
+        maps: { folder: string }[];
+        sources: { folder: string }[];
+      })
+    : { maps: [], sources: [] };
+  const named = new Set([...manifest.maps, ...manifest.sources].map((item) => item.folder));
+  const folders: string[] = await readdir(join(root, 'files')).catch((): string[] => []);
+  return [
+    ...entries.filter((entry) => entry !== 'files' && entry !== 'installed.json'),
+    ...folders.filter((folder) => !named.has(folder)).map((folder) => `files/${folder}`),
+  ];
 }
 
 describe('desktop installed packs', () => {
@@ -240,8 +262,8 @@ describe('a failure at any step of a commit', () => {
   /**
    * Fails each change of `commit` in turn, once as a refused write and once as a crash, over a store
    * `seed` filled, until a commit makes fewer changes than the step. After each, a restarted store must
-   * hold `stored` of either the old or the new state and no folder its manifest does not name, and the
-   * outcome must say which.
+   * hold `stored` of either the old or the new state and nothing its manifest does not name, and the
+   * outcome must say which. A missing flush passes: only a power cut would show it.
    */
   async function everyStep<T>(options: {
     readonly seed: (store: Store) => Promise<unknown>;
@@ -253,8 +275,9 @@ describe('a failure at any step of a commit', () => {
     for (let step = 1; ; step++) {
       let calls = 0;
       for (const crash of [false, true]) {
-        const root = await mkdtemp(join(tmpdir(), 'on-map-store-step-'));
-        roots.push(root);
+        const profile = await mkdtemp(join(tmpdir(), 'on-map-store-step-'));
+        roots.push(profile);
+        const root = join(profile, 'maps');
         await options.seed(createDesktopMapStore(root));
         const failing = failingDisk(step, crash);
         const outcome = await options.commit(createDesktopMapStore(root, failing.disk));
@@ -262,14 +285,12 @@ describe('a failure at any step of a commit', () => {
         const label = `step ${step}${crash ? ', crash' : ''}`;
         expect(calls < step ? ['committed'] : ['committed', 'full'], label).toContain(outcome);
         // A refused write cleans up at once; a crash leaves its folders to the next start.
-        if (!crash && outcome === 'full')
-          expect(await generations(root), label).toHaveLength(await named(root));
+        if (!crash && outcome === 'full') expect(await leftovers(root), label).toEqual([]);
         const restarted = createDesktopMapStore(root);
         expect(await options.stored(restarted), label).toEqual(
           outcome === 'committed' ? options.after : options.before,
         );
-        expect(await generations(root), label).toHaveLength((await restarted.list()).length);
-        expect((await readdir(root)).sort(), label).toEqual(['files', 'installed.json']);
+        expect(await leftovers(root), label).toEqual([]);
       }
       if (calls < step) return step - 1;
     }
@@ -300,6 +321,21 @@ describe('a failure at any step of a commit', () => {
     });
     // A folder, one written file, two kept, the manifest, its rename and the old folder's removal.
     expect(steps).toBeGreaterThanOrEqual(6);
+  });
+
+  it('leaves the first commit on an empty profile either absent or whole', async () => {
+    const map = fullPack('cn-a', 'first');
+    const state = async (store: Store) => {
+      const stored = await store.readMap('cn-a');
+      return { record: stored.record, files: byName(stored.files) };
+    };
+    await everyStep({
+      seed: async () => undefined,
+      commit: (store) => store.commit([], [map]),
+      stored: state,
+      before: { record: null, files: new Map() },
+      after: { record: map.record, files: byName(map.files) },
+    });
   });
 
   it('leaves a local map and its source wholly old or wholly new', async () => {
