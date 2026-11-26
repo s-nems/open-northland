@@ -9,18 +9,25 @@ import { hexStateOf } from '../../layers/hexes.js';
 import { lineQuad } from '../../layers/lines.js';
 import { grownRange, type NodeRange, rangeCovers, visibleNodes } from '../../layers/range.js';
 
-/** The look of the marks, after the mockup's road diamonds: a laid node in road brown with a light
- *  diamond, a waiting node in the walking layer's red with a white cross. Editor design values. */
-const LAID_WASH = { colour: 0x5a3d22, alpha: 0.7 };
+/** The look of the marks: a laid node a small light dot in a dark rim, so the road's own texture
+ *  shows round it, a waiting node the walking layer's red with a white cross. Editor design values. */
 const WAITING_WASH = { colour: 0xc4161c, alpha: 0.55 };
 const LAID_MARK = 0xf6ecd4;
+const LAID_RIM = 0x2a1c0e;
 const WAITING_MARK = 0xffffff;
-/** The mark's reach from the node's centre, and the cross's half thickness, as shares of the
+/** The marks' reach from the node's centre, and the cross's half thickness, as shares of the
  *  diamond's half width: the marks scale with the map, so a zoom draws them anew only for new ground. */
-const MARK_SHARE = 0.35;
+const WAITING_MARK_SHARE = 0.35;
+const LAID_DOT_SHARE = 0.16;
+const LAID_RIM_SHARE = 0.24;
 const CROSS_HALF_SHARE = 0.07;
 /** The marks are drawn this share of the view past each side, so a pan redraws them now and then. */
 const DRAWN_MARGIN = 0.25;
+
+/** A diamond round `(x, y)` reaching `across` to each side and `down` up and down. */
+function centredDiamond(mesh: WashMesh, x: number, y: number, across: number, down: number): void {
+  mesh.shape.quad(x, y - down, x + across, y, x, y + down, x - across, y);
+}
 
 /** Whether the game lays a road on a node of these facts: a walker may stand there. */
 export function laysRoad(facts: number): boolean {
@@ -51,17 +58,16 @@ export function createRoadMarks(
 ): RoadMarks {
   const nodes = nodeBounds(cells);
   const { roads } = model.main.terrain.lanes;
-  const laidFill = new WashMesh();
+  const laidRim = new WashMesh();
   const waitingFill = new WashMesh();
   const laidMark = new WashMesh();
   const waitingMark = new WashMesh();
-  laidFill.host.tint = LAID_WASH.colour;
-  laidFill.host.alpha = LAID_WASH.alpha;
+  laidRim.host.tint = LAID_RIM;
   waitingFill.host.tint = WAITING_WASH.colour;
   waitingFill.host.alpha = WAITING_WASH.alpha;
   laidMark.host.tint = LAID_MARK;
   waitingMark.host.tint = WAITING_MARK;
-  const meshes = [laidFill, waitingFill, laidMark, waitingMark];
+  const meshes = [laidRim, waitingFill, laidMark, waitingMark];
   const container = new Container();
   container.addChild(...meshes.map((mesh) => mesh.host));
   container.visible = false;
@@ -87,7 +93,16 @@ export function createRoadMarks(
         if (roads[node] !== IN_SET) continue;
         nodeDiamond(hx, hy, cells, corners);
         const lays = laysRoad(answer.facts[hy * answer.width + hx] ?? 0);
-        (lays ? laidFill : waitingFill).shape.quad(
+        const x = corners[0] ?? 0;
+        const y = ((corners[1] ?? 0) + (corners[5] ?? 0)) / 2;
+        const across = ((corners[2] ?? 0) - (corners[6] ?? 0)) / 2;
+        const down = ((corners[5] ?? 0) - (corners[1] ?? 0)) / 2;
+        if (lays) {
+          centredDiamond(laidRim, x, y, across * LAID_RIM_SHARE, down * LAID_RIM_SHARE);
+          centredDiamond(laidMark, x, y, across * LAID_DOT_SHARE, down * LAID_DOT_SHARE);
+          continue;
+        }
+        waitingFill.shape.quad(
           corners[0] ?? 0,
           corners[1] ?? 0,
           corners[2] ?? 0,
@@ -97,16 +112,11 @@ export function createRoadMarks(
           corners[6] ?? 0,
           corners[7] ?? 0,
         );
-        const x = corners[0] ?? 0;
-        const y = ((corners[1] ?? 0) + (corners[5] ?? 0)) / 2;
-        const across = ((corners[2] ?? 0) - (corners[6] ?? 0)) * (MARK_SHARE / 2);
-        const down = ((corners[5] ?? 0) - (corners[1] ?? 0)) * (MARK_SHARE / 2);
-        const crossHalf = ((corners[2] ?? 0) - (corners[6] ?? 0)) * (CROSS_HALF_SHARE / 2);
-        if (lays) laidMark.shape.quad(x, y - down, x + across, y, x, y + down, x - across, y);
-        else {
-          lineQuad(waitingMark, x - across, y - down, x + across, y + down, crossHalf);
-          lineQuad(waitingMark, x - across, y + down, x + across, y - down, crossHalf);
-        }
+        const crossAcross = across * WAITING_MARK_SHARE;
+        const crossDown = down * WAITING_MARK_SHARE;
+        const crossHalf = across * CROSS_HALF_SHARE;
+        lineQuad(waitingMark, x - crossAcross, y - crossDown, x + crossAcross, y + crossDown, crossHalf);
+        lineQuad(waitingMark, x - crossAcross, y + crossDown, x + crossAcross, y - crossDown, crossHalf);
       }
     }
     for (const mesh of meshes) mesh.commit();

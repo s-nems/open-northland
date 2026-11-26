@@ -345,7 +345,7 @@
   transform: rotate(45deg) scale(0.8);
 }
 .on-hud .editor-terrain__legend-laid::before {
-  background: radial-gradient(#f6ecd4 0 30%, #5a3d22 32%);
+  background: radial-gradient(#f6ecd4 0 22%, #2a1c0e 24% 34%, transparent 36%);
 }
 .on-hud .editor-terrain__legend-waiting::before {
   background:
