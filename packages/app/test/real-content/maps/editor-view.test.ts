@@ -10,6 +10,7 @@ import {
 } from '@open-northland/data';
 import {
   encodeTerrain,
+  type RuleId,
   ScriptDocument,
   TerrainDocument,
   transitionRef,
@@ -20,18 +21,26 @@ import { decodedTerrainOf, type MapModel, NO_OBJECT, openMapModel } from '@open-
 import { type LandscapeKind, landscapeKinds, placeLandscapeObject } from '@open-northland/editor/objects';
 import {
   addBuilding,
+  addOffer,
   addSeats,
+  commitPlayersEdit,
+  commitSeatDeletion,
   copyStart,
+  deleteSeat,
   freeSeats,
   headquartersOf,
   KIT_IDS,
   moveStart,
+  NEW_OFFER,
   placeStart,
+  playerStep,
   type StartChange,
+  scriptEdit,
   setKit,
   setTribe,
   startOf,
 } from '@open-northland/editor/players';
+import { deleteRules } from '@open-northland/editor/rules';
 import {
   type BrushTool,
   beginBrushStroke,
@@ -118,6 +127,13 @@ const SAMPLE_MAPS = [
  *  given another kit, copied and built on. */
 const KIT_MAP = 'magiczny_las';
 const FIRST_TRIBE = 'viking';
+/** The map with add-ons on which seats are deleted: the raider of the siege's first target, then the
+ *  seat of its stronghold, its gear, its hero and its death drops; and the map with the longest script,
+ *  whose seat 1 many rules name. */
+const ADDONS_MAP = 'specjalna_forteca_ragnarok';
+const DELETED_ADDON_SEATS: readonly number[] = [7, 6];
+const RULES_MAP = 'walhalla';
+const DELETED_RULES_SEAT: number = 1;
 /** How far east the moved start is tried, in nodes, the nearest first. */
 const MOVE_STEPS = [6, -6, 10, -10, 14, -14];
 
@@ -567,6 +583,72 @@ describe.skipIf(!hasRealIr())("the editor's view of a served map", () => {
 
       while (history.undo() !== null);
       expect(texts()).toEqual(original);
+    },
+    SAMPLE_TIMEOUT_MS,
+  );
+
+  it.each([
+    [ADDONS_MAP, DELETED_ADDON_SEATS],
+    [RULES_MAP, [DELETED_RULES_SEAT]],
+  ] as const)(
+    '%s: deleted players and a new trade offer load as the game loads them once the emptied rules go',
+    async (mapId, seats) => {
+      const { ir, model } = await openSample(mapId);
+      const { merge } = await loadContentUnderTest();
+      const history = createHistory();
+      const emptied = new Set<RuleId>();
+      for (const seat of seats) {
+        const deletion = deleteSeat(model, seat);
+        for (const rule of deletion.lost.rules) emptied.add(rule);
+        commitSeatDeletion(model, history, deletion);
+      }
+      // An offer in the first building of a player that stays: in its group, or in a group of its own.
+      const building = model.main.script.units.find(
+        (unit) => unit.kind === 'building' && unit.seat !== 'wild',
+      );
+      if (building === undefined) throw new Error(`${mapId} keeps a building`);
+      const base = model.main.script;
+      const offered = addOffer(base, building.id, NEW_OFFER, 'Faktoria');
+      expect(offered.refused).toBeNull();
+      commitPlayersEdit(model, history, scriptEdit(playerStep('offer', { seat: 0 }), base, offered.script));
+
+      // The game's full load of the documents, as it reads their text: a rule field the deletion emptied
+      // refuses the map until the author fills it or drops the rule.
+      const neighbours = { strings: model.main.strings, meta: model.meta };
+      const text = (edited: ScriptDocument) =>
+        ScriptDocument.parse(JSON.parse(writeMapDocument(ScriptDocument, edited)));
+      expect(emptied.size).toBeGreaterThan(0);
+      expect(() => lowerMapScript(text(model.main.script), ir, neighbours)).toThrow();
+      const fixed = deleteRules(model.main.script, [...emptied], 'remove').script;
+      const terrainText = writeMapDocument(
+        TerrainDocument,
+        encodeTerrain(decodedTerrainOf(model.main.terrain)),
+      );
+      const lowered = lowerMapScript(text(fixed), ir, neighbours);
+      const script = lowered.script;
+      // The add-ons must fit the seats the map keeps.
+      const { sim } = buildMapWorldFromInputs({
+        map: lowerMapTerrain(decodeTerrainDocument(JSON.parse(terrainText)), ir),
+        ir,
+        script,
+        entities: lowered.entities,
+        content: merge.content,
+        session: mapSession(
+          new URLSearchParams({ player: 'observer', seed: '1' }),
+          script === null ? [] : mapLobbySlots(script),
+        ),
+        missions: false,
+        save: null,
+      });
+      // Nothing of the deleted players stands: no unit, wall or gate.
+      const left = sim.snapshot().entities.filter((entity) => seats.includes(ownerPlayerOf(entity) ?? -1));
+      expect(left).toEqual([]);
+      const group = fixed.groups.find(
+        (each) => each.kind === 'buildings' && each.trades?.includes(NEW_OFFER) === true,
+      );
+      expect(script?.tradeAgreements).toContainEqual(
+        expect.objectContaining({ missionId: group?.number, giveAmount: NEW_OFFER.giveAmount }),
+      );
     },
     SAMPLE_TIMEOUT_MS,
   );

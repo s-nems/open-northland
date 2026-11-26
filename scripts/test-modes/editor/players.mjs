@@ -228,7 +228,8 @@ async function pointsRound(page, centre, offsets) {
 }
 
 /** „Dodaj ofertę w budynku…” of the first player that owns a building adds the offer in its first
- *  building as one step, undone and redone; at the game's limit of offers the control is refused. */
+ *  building as one step, undone, redone and undone again, so the map is left as it was; at the game's
+ *  limit of offers the control is refused. */
 async function passOffer(pass) {
   const { page, fail, shot } = pass;
   const seat = await page.evaluate(
@@ -260,6 +261,10 @@ async function passOffer(pass) {
   await keyboardStays(page, fail, 'players: an offer added');
   await shot('players-offer');
   await undoRedo(pass, 'players: a trade offer', 'players', offersHeld, { count: before + 1 });
+  // A building in no group took a group of its own; the stages after this one count the map's groups.
+  await page.keyboard.press('Control+z');
+  if (!(await holdsSoon(page, offersHeld, { count: before + 1, want: false })))
+    fail('players: the trade offer stays after its undo');
 }
 
 /** The new player's x deletes it, with its start, after the question that names what goes, as one step,
