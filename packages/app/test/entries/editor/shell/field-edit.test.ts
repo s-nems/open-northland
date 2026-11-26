@@ -1,10 +1,13 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { followFieldEdit } from '../../../../src/entries/editor/shell/field-edit.js';
 import { watchFieldTyping } from '../../../../src/entries/editor/shell/keys.js';
 import { showStored, writeStored } from '../../../../src/entries/editor/shell/stored-text.js';
 
-afterEach(() => document.body.replaceChildren());
+afterEach(() => {
+  vi.unstubAllGlobals();
+  document.body.replaceChildren();
+});
 
 /** The field edit followed on the page, with every answer it gave. */
 function followed() {
@@ -23,7 +26,7 @@ function field<Tag extends 'input' | 'textarea'>(tag: Tag, type?: string): HTMLE
 
 const fire = (target: EventTarget, type: string): boolean =>
   target.dispatchEvent(new Event(type, { bubbles: true }));
-const settled = (): Promise<void> => Promise.resolve();
+const settled = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0));
 
 describe('an edit in progress in a field', () => {
   it('holds from the first typing until the field commits it, on Enter or when it loses the keyboard', async () => {
@@ -54,14 +57,18 @@ describe('an edit in progress in a field', () => {
     expect(told).toEqual([]);
   });
 
-  it("ends once Esc puts the map's text back in the field", async () => {
+  it("ends once Esc puts the map's text back, which the field's own key handler does", async () => {
+    // A browser runs the microtasks a listener queued before the next listener runs.
+    vi.stubGlobal('queueMicrotask', (run: () => void) => run());
     const told = followed();
     const text = field('textarea');
     showStored(text, 'Fiord');
+    text.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape') writeStored(text, 'Fiord');
+    });
     text.value = 'Fiord X';
     fire(text, 'input');
     await settled();
-    writeStored(text, 'Fiord');
     text.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
     await settled();
     expect(told).toEqual([true, false]);

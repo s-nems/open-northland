@@ -123,19 +123,31 @@ const removeRecord = ({ database, mapId }) =>
     };
   });
 
+/** Whether the saver and the mark read the map as unsaved, as `want` says. */
+const markUnsaved = (want) => {
+  const { saver } = window.__opennorthlandEditor;
+  return (
+    saver.unsaved === want && (document.querySelector('.editor-save')?.dataset.state === 'unsaved') === want
+  );
+};
+
 /** A player's name typed into its field, which keeps the keyboard and has not committed it, counts as
- *  unsaved: the mark shows it and the way out asks first. */
+ *  unsaved until Esc puts the name back: the mark shows it and the way out asks first. */
 async function passTyping({ page, fail, shot, stageTab, innerTab }) {
   await stageTab('players').click();
   await innerTab('.editor-players', PLAYERS_TABS, 'roster').click();
   const name = page.locator('.editor-seat__name').first();
   if ((await name.count()) === 0) return;
-  await name.fill(`${await name.inputValue()}${CHANGED_SUFFIX}`);
-  const typing = await holdsSoon(page, () => {
-    const { saver } = window.__opennorthlandEditor;
-    return saver.unsaved && document.querySelector('.editor-save')?.dataset.state === 'unsaved';
-  });
-  if (!typing) fail('save: typing a field has not committed does not show as unsaved');
+  const typed = `${await name.inputValue()}${CHANGED_SUFFIX}`;
+  await name.fill(typed);
+  if (!(await holdsSoon(page, markUnsaved, true)))
+    fail('save: typing a field has not committed does not show as unsaved');
+  await name.press('Escape');
+  if (!(await holdsSoon(page, markUnsaved, false)))
+    fail('save: the typing Esc put back still shows as unsaved');
+  await name.fill(typed);
+  if (!(await holdsSoon(page, markUnsaved, true)))
+    fail('save: typing a field again does not show as unsaved');
   // A click from the page itself, which leaves the keyboard in the field.
   await page.evaluate(() => document.querySelector('.editor-leave')?.click());
   if ((await page.locator('dialog[open]').count()) === 0)

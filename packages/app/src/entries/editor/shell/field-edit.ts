@@ -20,7 +20,8 @@ const TURNING_EVENTS = ['input', 'change', 'focusin', 'focusout', 'keydown'] as 
 /**
  * Tells `onChange` whether the field that holds the keyboard holds typing of the map it has not
  * committed (`typing`): every stage commits on Enter or when the field loses the keyboard, so typing
- * stays only in the focused field. Read once the event is over, so a stage's own handler ran first.
+ * stays only in the focused field. Read in a task after the event, so the field's own handler ran
+ * first: a browser runs a listener's microtasks before the next listener, so a microtask would not do.
  */
 export function followFieldEdit(
   root: Window,
@@ -41,7 +42,7 @@ export function followFieldEdit(
   const later = (): void => {
     if (reading) return;
     reading = true;
-    queueMicrotask(read);
+    setTimeout(read, 0);
   };
   for (const type of TURNING_EVENTS) root.addEventListener(type, later, { capture: true, signal });
 }
