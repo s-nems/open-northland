@@ -38,18 +38,22 @@ export interface ListedThing {
 }
 
 /** What an undo or redo changed among a tab's things: the thing it made or changed, with what that was
- *  before (undefined for one it made), or that one went. */
-export type ThingChange<Thing> = { readonly now: Thing; readonly was: Thing | undefined } | 'gone';
+ *  before (undefined for one it made), or the thing that went. */
+export type ThingChange<Thing> =
+  | { readonly now: Thing; readonly was: Thing | undefined }
+  | { readonly gone: Thing | undefined };
 
 /** What a step changed in one list of things: the first thing of `is` that `was` lacks, a new one or one
- *  changed, else that one went. */
+ *  changed, else the first of `was` that went. */
 export function listChange<Thing extends ListedThing>(
   was: readonly Thing[],
   is: readonly Thing[],
 ): ThingChange<Thing> {
   const old = new Set(was);
   const made = is.find((each) => !old.has(each));
-  return made === undefined ? 'gone' : { now: made, was: was.find((each) => each.id === made.id) };
+  if (made !== undefined) return { now: made, was: was.find((each) => each.id === made.id) };
+  const kept = new Set(is.map((each) => each.id));
+  return { gone: was.find((each) => !kept.has(each.id)) };
 }
 
 /** The right column of a tab: the chosen thing's form, or a card while the tab lists nothing. */
@@ -341,6 +345,18 @@ export function createThingTab<Kind extends string, Thing extends ListedThing>(
     spec.shown?.(thing, anew);
   }
 
+  /** The thing that stands where `id` stood among the things of `kind` in `of`, or before it, in the
+   *  script now; null when that list is empty now. */
+  function besideIn(of: ScriptDocument, kind: Kind, id: string): string | null {
+    const was = spec
+      .sources(of)
+      .flatMap((list) => list)
+      .filter((each) => spec.kindOf(each) === kind);
+    const at = was.findIndex((each) => each.id === id);
+    const is = listsOf(script())[spec.kinds.indexOf(kind)] ?? none;
+    return (is[at] ?? is[at - 1] ?? is.at(-1))?.id ?? null;
+  }
+
   /** The first rule of `before` that `now` lacks. */
   function goneRule(before: ScriptDocument, now: ScriptDocument): RuleId | null {
     const kept = new Set(now.folders.flatMap((folder) => folder.rules.map((each) => each.id)));
@@ -370,7 +386,7 @@ export function createThingTab<Kind extends string, Thing extends ListedThing>(
       const change = spec.changed(before, now);
       if (change !== null) {
         if (!here && rule !== null) return false;
-        if (change !== 'gone') {
+        if ('now' in change) {
           chosen = change.now.id;
           deps.reveal();
           draw();
@@ -378,9 +394,12 @@ export function createThingTab<Kind extends string, Thing extends ListedThing>(
           return true;
         }
         if (!here) return false;
+        // The thing that went leaves the one beside it in its list chosen, as a deletion does.
+        const { gone } = change;
+        const kind = gone === undefined ? spec.kinds[0] : spec.kindOf(gone);
+        if (gone !== undefined && kind !== undefined) chosen = besideIn(before, kind, gone.id);
         draw();
-        const first = spec.kinds[0];
-        if ((chosen === null || !lists.focusRow(chosen)) && first !== undefined) lists.focusAdd(first);
+        if ((chosen === null || !lists.focusRow(chosen)) && kind !== undefined) lists.focusAdd(kind);
         return true;
       }
       const thing = chosen === null ? undefined : thingOf(chosen);

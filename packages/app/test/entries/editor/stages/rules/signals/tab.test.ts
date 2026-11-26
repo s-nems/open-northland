@@ -143,7 +143,8 @@ describe('the Trybuty i sygnały tab', () => {
     history.undo();
     stage.travelled();
     expect(rows()).toHaveLength(3);
-    expect(document.activeElement).toBe(row('Okup'));
+    // The tribute that went leaves the one beside it chosen.
+    expect(document.activeElement).toBe(row('Myto'));
     history.redo();
     stage.travelled();
     expect([document.activeElement, nameField().value]).toEqual([nameField(), 'Trybut 3']);

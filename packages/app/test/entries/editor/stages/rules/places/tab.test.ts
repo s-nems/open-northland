@@ -124,6 +124,8 @@ describe('the Miejsca tab', () => {
     history.undo();
     stage.travelled();
     expect(rows()).toHaveLength(4);
+    // The area that went leaves the one beside it in its list chosen, not the first point.
+    expect([nameField().value, document.activeElement]).toEqual(['', row('Obszar bez nazwy')]);
     history.redo();
     stage.travelled();
     expect([document.activeElement, nameField().value]).toEqual([nameField(), 'Obszar 3']);
