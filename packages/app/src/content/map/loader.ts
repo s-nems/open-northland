@@ -3,7 +3,6 @@ import {
   type BriefingDocument,
   type DecodedTerrain,
   decodeTerrain,
-  documentSuffix,
   type GroundTable,
   groundTable,
   groundView,
@@ -23,6 +22,7 @@ import {
   type StringsDocument,
   type SubMapDocumentKind,
   type SubMapId,
+  subMapDocumentSuffix,
   TerrainDocument,
   type TextDocumentKind,
   type TextDocuments,
@@ -98,7 +98,7 @@ export function groundMaterials({
 
 /** Where a map's `kind` document is served: the main map's, `subMap` null, or one sub-map's. */
 function documentPath(id: string, kind: SubMapDocumentKind, subMap: SubMapId | null): string {
-  return `/maps/${id}${documentSuffix(kind, subMap)}`;
+  return `/maps/${id}${subMap === null ? MAP_DOCUMENT_SUFFIXES[kind] : subMapDocumentSuffix(subMap, kind)}`;
 }
 
 /**

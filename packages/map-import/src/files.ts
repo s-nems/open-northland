@@ -1,12 +1,12 @@
 import {
   assetSuffix,
   BriefingDocument,
-  documentSuffix,
   MAP_DOCUMENT_SUFFIXES,
   MetaDocument,
   ScriptDocument,
   StringsDocument,
   type SubMapDocumentKind,
+  subMapDocumentSuffix,
   TerrainDocument,
   writeMapDocument,
 } from '@open-northland/data/map-format';
@@ -32,7 +32,7 @@ export function mapFiles(map: ConvertedMap): Map<string, string | Uint8Array> {
   files.set(`${map.id}${MAP_FILE_SUFFIXES.script}`, writeMapDocument(ScriptDocument, map.scriptDocument));
   files.set(`${map.id}${MAP_FILE_SUFFIXES.briefing}`, writeMapDocument(BriefingDocument, briefing));
   for (const [subMap, documents] of map.subMaps) {
-    const name = (kind: SubMapDocumentKind) => `${map.id}${documentSuffix(kind, subMap)}`;
+    const name = (kind: SubMapDocumentKind) => `${map.id}${subMapDocumentSuffix(subMap, kind)}`;
     files.set(name('terrain'), writeMapDocument(TerrainDocument, documents.terrainDocument));
     files.set(name('strings'), writeMapDocument(StringsDocument, documents.strings));
     files.set(name('script'), writeMapDocument(ScriptDocument, documents.scriptDocument));

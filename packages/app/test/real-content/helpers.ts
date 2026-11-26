@@ -8,11 +8,10 @@ import {
   type TerrainMapFile,
 } from '@open-northland/data';
 import {
-  documentSuffix,
-  MAP_DOCUMENT_SUFFIXES,
   type MapConversionView,
   mapConversionView,
   type SubMapId,
+  subMapStem,
 } from '@open-northland/data/map-format';
 import type { TransitionRecord } from '@open-northland/editor/terrain';
 import {
@@ -103,7 +102,7 @@ const TERRAIN_STEM = /^[^.]+(\.sub-s\d+)?$/;
 
 /** The stem the documents of map `mapId`, or of its sub-map `subMap`, are served under in `maps/`. */
 export function servedStem(mapId: string, subMap: SubMapId | null = null): string {
-  return `${mapId}${documentSuffix('terrain', subMap).slice(0, -MAP_DOCUMENT_SUFFIXES.terrain.length)}`;
+  return subMap === null ? mapId : subMapStem(mapId, subMap);
 }
 
 /** The map a served stem belongs to: a sub-map's stem names its map first. */

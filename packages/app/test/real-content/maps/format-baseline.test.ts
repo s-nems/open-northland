@@ -10,7 +10,7 @@ import {
   mapLobbySlots,
   TRANSITION_NONE,
 } from '@open-northland/data';
-import { NO_OVERLAY, type SubMapId } from '@open-northland/data/map-format';
+import { NO_OVERLAY, type SubMapId, subMapStem } from '@open-northland/data/map-format';
 import { exportSaveGame, mapFingerprint, SAVE_MAP_KEY, type Simulation } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
 import type { ContentIr } from '../../../src/content/ir/rows.js';
@@ -142,12 +142,9 @@ interface World {
   readonly subMap: SubMapId | null;
 }
 
-/** What a sub-map's key holds between its map id and its own, as its files name it. */
-const SUB_MAP_KEY_INFIX = '.sub-';
-
-/** The name a world's seams are filed under: its map id, a sub-map's followed by its own id. */
+/** The name a world's seams are filed under: its map id, or the name a sub-map's files take. */
 function worldKey({ mapId, subMap }: World): string {
-  return subMap === null ? mapId : `${mapId}${SUB_MAP_KEY_INFIX}${subMap}`;
+  return subMap === null ? mapId : subMapStem(mapId, subMap);
 }
 
 async function indexedWorlds(): Promise<World[]> {

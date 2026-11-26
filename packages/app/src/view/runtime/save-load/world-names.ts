@@ -1,21 +1,28 @@
 import type { MapsIndexEntry, MapTextLanguage } from '@open-northland/data';
+import { subMapStem } from '@open-northland/data/map-format';
 import type { SaveGameHeader } from '@open-northland/sim';
 import { loadMapSources } from '../../../content/map-source/index.js';
 import { localizedMapText } from '../../../game/map/strings.js';
 import { currentLocale, sceneCopy } from '../../../i18n/index.js';
 
-/** World tokens of scene entries; everything else is a decoded map id (`entries/scene/index.ts`). */
+/** World tokens of scene entries; everything else is a decoded map id or a sub-map of one
+ *  (`entries/scene/index.ts`). */
 export const SCENE_TOKEN_PREFIX = 'scene:';
-/** What a sub-map world's token holds between its map id, which holds no dot, and its sub-map id. */
-const SUB_MAP_TOKEN_INFIX = '.sub-';
 
 /** The world a save header names: the map id or scene token, and the sub-map of that map. */
 export type SavedWorld = Pick<SaveGameHeader, 'mapId' | 'subMapId'>;
 
 /** The one token a world's saves are listed, matched and autosaved under: its map id or scene token,
- *  and for a sub-map its map's id followed by the sub-map's. */
+ *  and for a sub-map the name its documents are served under, its map's id first. */
 export function worldTokenOf({ mapId, subMapId }: SavedWorld): string | null {
-  return mapId === null || subMapId === null ? mapId : `${mapId}${SUB_MAP_TOKEN_INFIX}${subMapId}`;
+  return mapId === null || subMapId === null ? mapId : subMapStem(mapId, subMapId);
+}
+
+/** The map a map world's token names: a sub-map's token names its map first, and a map id holds no
+ *  dot. */
+function mapOfToken(token: string): string {
+  const dot = token.indexOf('.');
+  return dot < 0 ? token : token.slice(0, dot);
 }
 
 export type WorldNameOf = (token: string | null) => string | null;
@@ -40,8 +47,7 @@ export function worldNamesOf(
       const id = token.slice(SCENE_TOKEN_PREFIX.length);
       return sceneCopy(id)?.title ?? id;
     }
-    const infix = token.indexOf(SUB_MAP_TOKEN_INFIX);
-    return byId.get(infix < 0 ? token : token.slice(0, infix)) ?? token;
+    return byId.get(mapOfToken(token)) ?? token;
   };
 }
 
