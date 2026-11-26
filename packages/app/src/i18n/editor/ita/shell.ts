@@ -170,9 +170,11 @@ export const shell = {
     nobody: 'senza bandierina: selvatico o di nessuno',
     tinted: 'rombo nel colore della tinta: la casella è tinta',
     ring: 'linea tratteggiata: dintorni di una partenza, dentro il numero del giocatore',
-    startRing: 'linea tratteggiata dorata: terreno della partenza scelta, che dovrebbe restare libero per costruire',
+    startRing:
+      'linea tratteggiata dorata: terreno della partenza scelta, che dovrebbe restare libero per costruire',
     ghostRing: 'linea tratteggiata attorno alla partenza da mettere: il terreno che occupa la sua dotazione',
-    gapRing: "linea rossa sottile: {gap} esagoni dalla partenza di un altro giocatore, più vicino nessuna partenza sta",
+    gapRing:
+      'linea rossa sottile: {gap} esagoni dalla partenza di un altro giocatore, più vicino nessuna partenza sta',
   },
   hexStates: {
     build: 'passaggio e costruzione',

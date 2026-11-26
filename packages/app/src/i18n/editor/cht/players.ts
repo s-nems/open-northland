@@ -273,16 +273,20 @@ export const players = {
     askRemove: '移除總部',
     askKeep: '取消',
     copy: '把起點複製給其他玩家',
-    copyNote: '用這個起點的副本替換其他玩家起點的人口、建築和儲備，並給他們同樣的文書和地圖禁令。起點在地圖上的位置和交易報價保持不變。',
+    copyNote:
+      '用這個起點的副本替換其他玩家起點的人口、建築和儲備，並給他們同樣的文書和地圖禁令。起點在地圖上的位置和交易報價保持不變。',
     copied: '{player}：起點已複製。起點在地圖上的位置沒有改變。',
     copiedUnplaced: counted('{count} 位沒有總部的玩家只得到了文書和地圖禁令。'),
     copiedSkipped: '因其他玩家的民族沒有而略過的建築：{count}。',
-    noHeadquarters: counted('這個玩家已有 {count} 個單位，但沒有總部就沒有起點。「{place}」會放下帶配置的總部，這些單位留在原地。'),
+    noHeadquarters: counted(
+      '這個玩家已有 {count} 個單位，但沒有總部就沒有起點。「{place}」會放下帶配置的總部，這些單位留在原地。',
+    ),
     askGroup: '組「{group}」將變為空組。',
     groupNumber: '第 {number} 號',
     outside: counted('起點之外的 {count} 個玩家單位留在原地：對起點的修改不會移動、替換或複製它們。'),
     kitAskTitle: '用配置替換起點？',
-    kitAskText: '起點除總部外還有 {buildings} 和 {people}。配置「{kit}」會用它自己的人口、建築和儲備替換它們。',
+    kitAskText:
+      '起點除總部外還有 {buildings} 和 {people}。配置「{kit}」會用它自己的人口、建築和儲備替換它們。',
     kitAskReplace: '用配置替換',
     buildingsCount: counted('{count} 座建築'),
     peopleCount: counted('{count} 個人'),
