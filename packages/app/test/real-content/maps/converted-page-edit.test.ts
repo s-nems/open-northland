@@ -1,14 +1,16 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { type HypertextBlock, LANGUAGES, type Language } from '@open-northland/data';
+import { type HypertextBlock, HypertextBook, LANGUAGES, type Language } from '@open-northland/data';
 import { BriefingDocument, type PageId, writeMapDocument } from '@open-northland/data/map-format';
 import { createHistory } from '@open-northland/editor/history';
 import { type MapModel, openMapModel } from '@open-northland/editor/model';
 import { commitTextEdit, setConvertedText } from '@open-northland/editor/texts';
 import { describe, expect, it } from 'vitest';
 import { decodeTerrainDocument } from '../../../src/content/map/loader.js';
+import { convertedView } from '../../../src/entries/editor/stages/texts/pages/converted.js';
 import { pageText } from '../../../src/game/map/mission-brief.js';
-import { hasRealIr, mapsDir } from '../helpers.js';
+import { pageSegments } from '../../../src/hud/dom/mission-book/page-segments.js';
+import { contentDir, hasRealIr, mapIds, mapsDir } from '../helpers.js';
 import { servedScript, servedTextDocuments } from './served-documents.js';
 
 /**
@@ -23,10 +25,14 @@ interface Sample {
   readonly map: string;
   readonly page: PageId | null;
   readonly holds: { readonly kind: HypertextBlock['kind']; readonly count: number };
+  /** The least languages the page plays a recording in. */
+  readonly voiced?: number;
 }
 const SAMPLES: readonly Sample[] = [
   { map: 'czarnoksieznik_z_szeolu', page: null, holds: { kind: 'picture', count: 6 } },
   { map: 'wonder-campaign_03_03', page: 'pg70', holds: { kind: 'icons', count: 1 } },
+  // Recordings in four languages and moves of the view.
+  { map: 'wonder-campaign_03_03', page: 'pg0', holds: { kind: 'callback', count: 1 }, voiced: 4 },
   { map: 'walhalla', page: null, holds: { kind: 'text', count: 1 } },
   { map: 'specjalna_forteca_ragnarok', page: null, holds: { kind: 'text', count: 1 } },
 ];
@@ -57,9 +63,50 @@ function books(model: MapModel): ReadonlyMap<string, readonly HypertextBlock[] |
 }
 
 describe.runIf(hasRealIr() && existsSync(mapsDir()))('an edited paragraph of a converted page', () => {
+  it('finds no paragraph without words on a served page or in a history book, which the book would now pass over', () => {
+    const wordless = (blocks: readonly HypertextBlock[]) =>
+      blocks.filter((block) => block.kind === 'text' && block.text.trim() === '').length;
+    let paragraphs = 0;
+    for (const id of mapIds()) {
+      for (const page of servedTextDocuments(id).briefing.pages) {
+        if (!('converted' in page)) continue;
+        for (const blocks of Object.values(page.converted)) {
+          paragraphs += blocks.length;
+          expect(wordless(blocks), `${id} ${page.id}`).toBe(0);
+        }
+      }
+    }
+    const history = resolve(contentDir(), 'gui', 'history');
+    for (const file of readdirSync(history)) {
+      const book = HypertextBook.parse(JSON.parse(readFileSync(resolve(history, file), 'utf8')));
+      for (const [page, blocks] of Object.entries(book.pages))
+        expect(wordless(blocks), `${file} ${page}`).toBe(0);
+    }
+    expect(paragraphs).toBeGreaterThan(0);
+  });
+
+  it('sets no translation beside the wrong paragraph where one language opens with a title the other lacks', () => {
+    const page = servedTextDocuments('asgard-campaign_01_10').briefing.pages.find(
+      (each) => each.id === 'pg0',
+    );
+    if (page === undefined || !('converted' in page)) throw new Error('no converted page pg0');
+    const rows = convertedView(page, 'pol', 'eng').rows.flatMap((row) =>
+      row.kind === 'paragraph' ? [row.cells] : [],
+    );
+    const [first, ...rest] = rows;
+    expect(first).toMatchObject([{ language: 'eng', style: 'title', number: 1 }]);
+    expect(rest.length).toBeGreaterThan(0);
+    for (const cells of rest) {
+      expect(cells.map((cell) => [cell.language, cell.style, cell.number])).toEqual([
+        ['pol', 'body', cells[0].number],
+        ['eng', 'body', cells[0].number],
+      ]);
+    }
+  });
+
   it.each(SAMPLES)(
     'changes one word of $map and keeps the rest of the page, $holds.kind blocks included',
-    ({ map, page: wanted, holds }) => {
+    ({ map, page: wanted, holds, voiced = 0 }) => {
       const { model, briefing: stored } = served(map);
       expect(written(model)).toBe(stored);
       const page = model.main.briefing.pages.find(
@@ -70,6 +117,7 @@ describe.runIf(hasRealIr() && existsSync(mapsDir()))('an edited paragraph of a c
             : each.id === wanted),
       );
       if (page === undefined || !('converted' in page)) throw new Error(`${map} has no such converted page`);
+      expect(Object.keys(page.voices ?? {}).length).toBeGreaterThanOrEqual(voiced);
       const kinds = (blocks: readonly HypertextBlock[]) => blocks.map((block) => block.kind);
       const history = createHistory();
       let edited = 0;
@@ -94,8 +142,26 @@ describe.runIf(hasRealIr() && existsSync(mapsDir()))('an edited paragraph of a c
         for (const key of changed) expect(before.get(key), key).toBe(blocks);
         expect(changed, language).toContain(`${page.id}/${language}`);
         const read = after.get(`${page.id}/${language}`) ?? [];
+        const wanted = blocks.map((block, index) => (index === at ? { ...paragraph, text } : block));
         expect(kinds(read)).toEqual(kinds(blocks));
-        expect(read).toEqual(blocks.map((block, index) => (index === at ? { ...paragraph, text } : block)));
+        expect(read).toEqual(wanted);
+        // The whole page is the page it was but for that one text: every other language's blocks and
+        // the recordings are the objects they were.
+        const now = model.main.briefing.pages.find((each) => each.id === page.id);
+        if (now === undefined || !('converted' in now)) throw new Error('the page stays converted');
+        expect(now).toEqual({ ...page, converted: { ...page.converted, [language]: wanted } });
+        expect(now.voices).toBe(page.voices);
+        for (const other of Object.keys(page.converted) as Language[]) {
+          if (other !== language) expect(now.converted[other]).toBe(page.converted[other]);
+        }
+        // The book sets the same segments and acts on the same callbacks, but for the word.
+        const set = pageSegments(read);
+        const was = pageSegments(blocks);
+        expect(set).toEqual(pageSegments(wanted));
+        expect(set.callbacks).toEqual(was.callbacks);
+        expect(set.segments.map((segment) => segment.kind)).toEqual(
+          was.segments.map((segment) => segment.kind),
+        );
         expect(written(model)).not.toBe(stored);
 
         history.undo();

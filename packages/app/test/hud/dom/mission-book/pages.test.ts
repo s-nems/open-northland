@@ -34,6 +34,21 @@ function goal(key: string, state: MissionGoal['state'], text = `Goal ${key}`): M
 }
 
 describe('pageSegments', () => {
+  it('reads on past a paragraph without words: the gap around it stays one, and no heading takes an emptied title`s place', () => {
+    const body = (text: string): HypertextBlock => ({ kind: 'text', style: 'body', text });
+    const gap: HypertextBlock = { kind: 'blank', lines: 2 };
+    const whole = pageSegments([body('Jeden.'), gap, body('Dwa.')]);
+    expect(pageSegments([body('Jeden.'), gap, body(' '), body('Dwa.')])).toEqual(whole);
+    expect(whole.segments.at(-1)?.space).toBe('wide');
+    const headed = pageSegments([
+      { kind: 'text', style: 'title', text: '' },
+      { kind: 'text', style: 'title', text: 'Targ' },
+      body('Tekst.'),
+    ]);
+    expect(headed.title).toBeNull();
+    expect(headed.segments[0]).toMatchObject({ kind: 'heading', text: 'Targ' });
+  });
+
   it('takes the first title as the page title and reads the rest as the author set it', () => {
     const blocks: HypertextBlock[] = [
       { kind: 'blank', lines: 1 },

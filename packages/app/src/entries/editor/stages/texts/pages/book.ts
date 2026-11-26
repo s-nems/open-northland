@@ -54,6 +54,8 @@ export interface PageBook {
   show(view: PageBookView): void;
   /** Turn the book to the spread that shows block `block` of the shown page. */
   turnTo(block: number): void;
+  /** The preview's box changed with the layout around it: the book is set again at its new size. */
+  resized(): void;
   /** The player started, held or stopped a recording: the narration row follows. */
   played(): void;
   dispose(): void;
@@ -156,6 +158,7 @@ export function createPageBook(
       // The segment the block made is the last one of the page read up to it.
       book.turnToSegment(pageSegments(blocks.slice(0, block + 1)).segments.length - 1);
     },
+    resized: () => book.rebuild(),
     played: follow,
     dispose() {
       if (frame !== null) cancelAnimationFrame(frame);

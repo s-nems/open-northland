@@ -96,12 +96,20 @@ export function pageSegments(blocks: readonly HypertextBlock[]): BookPage {
   const callbacks: BookCallback[] = [];
   const centredPage = centresProse(blocks);
   let title: string | null = null;
+  /** The page's first title paragraph was read, with words or without. */
+  let titled = false;
   /** Empty lines since the last block; none counted before the first. */
   let blanks: number | null = null;
   for (const b of blocks) {
     // A callback takes no room, so the author's empty lines around it still count as one gap.
     if (b.kind === 'callback') {
       callbacks.push({ before: segments.length, args: b.args });
+      continue;
+    }
+    // A paragraph without words takes no room and breaks no gap: the lines around it still count as
+    // one. A first title without words still is the page's title, so no later heading takes its place.
+    if (b.kind === 'text' && b.text.trim() === '') {
+      titled ||= b.style === 'title';
       continue;
     }
     const before = blanks;
@@ -120,8 +128,10 @@ export function pageSegments(blocks: readonly HypertextBlock[]): BookPage {
         break;
       }
       case 'text':
-        if (b.style === 'title' && title === null && b.text.trim() !== '') title = b.text.trim();
-        else textSegment(b, segments, centredPage, segments.length === 0 ? undefined : spaceOf(before));
+        if (b.style === 'title' && !titled) {
+          title = b.text.trim();
+          titled = true;
+        } else textSegment(b, segments, centredPage, segments.length === 0 ? undefined : spaceOf(before));
         break;
     }
   }
