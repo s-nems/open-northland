@@ -146,6 +146,11 @@
   color: var(--text-hi);
   font-size: 13px;
 }
+/* A note that keeps its line while silent: what it says later shifts no field. */
+.on-hud .editor-addon__note.editor-addon__note--reserved[hidden] {
+  display: block;
+  visibility: hidden;
+}
 /* Fields line up at their tops, so a note under one leaves its neighbours where they are. */
 .on-hud .editor-addon__grid {
   display: grid;

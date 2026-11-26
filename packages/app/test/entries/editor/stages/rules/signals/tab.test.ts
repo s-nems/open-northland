@@ -200,7 +200,13 @@ describe('the Trybuty i sygnały tab', () => {
     );
     pick('opening.payer', '0');
     pick('opening.receiver', '0');
-    expect(form().querySelector('.editor-thing__missing')?.textContent).toBe('Brakuje: opis, towar.');
+    // The payer's own seat is refused beside the field, which keeps what it held.
+    expect(notes()).toEqual(['Gracz nie może płacić trybutu samemu sobie.']);
+    expect(form().querySelector('.editor-thing__missing')?.textContent).toBe(
+      'Brakuje: dla gracza, opis, towar.',
+    );
+    pick('opening.receiver', '2');
+    expect(notes()).toEqual([]);
     const text = keyed<HTMLInputElement>('opening.text');
     text.value = 'Opłata za most';
     text.dispatchEvent(new Event('input'));
@@ -209,10 +215,6 @@ describe('the Trybuty i sygnały tab', () => {
     const amount = keyed<HTMLInputElement>('opening.goods.0.amount');
     amount.value = '40';
     amount.dispatchEvent(new Event('change'));
-    expect(form().querySelector('.editor-thing__missing')?.textContent).toBe(
-      'Gracz nie może płacić trybutu samemu sobie.',
-    );
-    pick('opening.receiver', '2');
     pick('opening.folder', 'Koniec');
     expect(add.getAttribute('aria-disabled')).toBeNull();
     click(add);
@@ -317,6 +319,9 @@ describe('the Trybuty i sygnały tab', () => {
     amount.value = '0';
     amount.dispatchEvent(new Event('change'));
     expect([amount.value, notes()]).toEqual(['1', ['Przycięto do 1.']]);
+    amount.value = '5';
+    amount.dispatchEvent(new Event('change'));
+    expect([amount.value, notes()]).toEqual(['5', []]);
   });
 
   it('caps the goods at five, keeping the pick out of reach while full', async () => {

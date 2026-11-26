@@ -141,25 +141,30 @@ export function createOpeningSection(deps: OpeningDeps): OpeningSection {
     controls.push(shown);
     return shown;
   };
-  const seatField = (gap: 'payer' | 'receiver', label: string) =>
-    field(
+  /** A seat of the rule; the seat the other field holds is refused beside it, the field keeping its own. */
+  const seatField = (gap: 'payer' | 'receiver', label: string) => {
+    const other = gap === 'payer' ? 'receiver' : 'payer';
+    const note = createNote(true);
+    const select = selectControl<Draft>({
+      key: `opening.${gap}`,
       label,
-      control(
-        selectControl<Draft>({
-          key: `opening.${gap}`,
-          label,
-          read: (value) => (value[gap] === null ? NO_CHOICE : String(value[gap])),
-          choices: seats,
-          write: (id) => {
-            draft[gap] = Number(id);
-            refresh();
-          },
-          unknown: (seat) => formatMessage(form.missingSeat, { seat }),
-        }),
-      ).element,
-      null,
-      createNote(),
-    ).element;
+      read: (value) => (value[gap] === null ? NO_CHOICE : String(value[gap])),
+      choices: seats,
+      write: (id) => {
+        const seat = Number(id);
+        if (seat === draft[other]) {
+          refresh();
+          note.say(own.sameSeat);
+          return;
+        }
+        setHidden(note.element, true);
+        draft[gap] = seat;
+        refresh();
+      },
+      unknown: (seat) => formatMessage(form.missingSeat, { seat }),
+    });
+    return field(label, control(select).element, null, note).element;
+  };
   const payer = seatField('payer', own.payer);
   const receiver = seatField('receiver', own.receiver);
   payer.append(noteLine(own.payerHint, 'editor-note editor-addon__hint'));
@@ -199,8 +204,11 @@ export function createOpeningSection(deps: OpeningDeps): OpeningSection {
   pickField.append(pick.root);
   const full = element('p', 'editor-note');
   write(full, formatMessage(own.goodsFull, { count: MISSION_TRIBUTE_GOODS }));
+  // One note under the goods tells what an amount field refused.
+  const amountNote = createNote(true);
+  amountNote.clearsOnLeaving(goodsTable);
   const goods = element('div', 'editor-addon__rows');
-  goods.append(goodsCaption, goodsTable, pickField, full);
+  goods.append(goodsCaption, goodsTable, amountNote.element, pickField, full);
 
   const folderField = field(
     own.folder,
@@ -234,10 +242,6 @@ export function createOpeningSection(deps: OpeningDeps): OpeningSection {
       focusKey(first === 'goods' ? 'opening.goods.add' : `opening.${first}`);
       return;
     }
-    if (sameSeat(draft)) {
-      focusKey('opening.receiver');
-      return;
-    }
     write(missing, '');
     written();
   });
@@ -266,7 +270,6 @@ export function createOpeningSection(deps: OpeningDeps): OpeningSection {
     goods: (value) => value.goods.length > 0,
   };
   const gapsOf = (value: Draft): Gap[] => GAPS.filter((gap) => !filled[gap](value));
-  const sameSeat = (value: Draft): boolean => value.payer !== null && value.payer === value.receiver;
   function focusKey(key: string): void {
     root.querySelector<HTMLElement>(`[${KEY_ATTRIBUTE}="${key}"]`)?.focus();
   }
@@ -310,16 +313,16 @@ export function createOpeningSection(deps: OpeningDeps): OpeningSection {
         write(group, own.group);
         name.append(group);
       }
-      const note = createNote();
       const amount: Control<Draft> = numberControl<Draft>({
         key: `opening.goods.${at}.amount`,
         label: `${own.amount} ${at + 1}`,
         read: (value) => value.goods[at]?.amount,
         bounds: () => amounts,
         tip: form.bounds,
-        note,
+        note: amountNote,
         texts: typedTexts(form, 'number'),
         write: (value) => {
+          setHidden(amountNote.element, true);
           const held = draft.goods[at];
           if (held !== undefined) held.amount = value;
           amount.show(draft, true);
@@ -328,8 +331,7 @@ export function createOpeningSection(deps: OpeningDeps): OpeningSection {
       amount.show(draft, true);
       amountFields.push(amount);
       const amountCell = element('td', '');
-      amountCell.append(amount.element, note.element);
-      note.clearsOnLeaving(amountCell);
+      amountCell.append(amount.element);
       const removeCell = element('td', 'editor-addon__remove-cell');
       const label = formatMessage(form.goods.remove, { name: shown });
       const remove = button('editor-addon__remove', GLYPH.close);
@@ -370,12 +372,9 @@ export function createOpeningSection(deps: OpeningDeps): OpeningSection {
     drawGoods();
     const gaps = gapsOf(draft);
     const parts = gaps.map((gap) => own.parts[gap]).join(own.joiner);
-    write(
-      missing,
-      gaps.length > 0 ? formatMessage(own.missing, { parts }) : sameSeat(draft) ? own.sameSeat : '',
-    );
-    setHidden(missing, gaps.length === 0 && !sameSeat(draft));
-    setDisabled(add, gaps.length > 0 || sameSeat(draft));
+    write(missing, gaps.length > 0 ? formatMessage(own.missing, { parts }) : '');
+    setHidden(missing, gaps.length === 0);
+    setDisabled(add, gaps.length > 0);
   }
 
   return {

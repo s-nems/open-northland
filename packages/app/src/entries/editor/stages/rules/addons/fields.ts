@@ -43,8 +43,9 @@ export interface Note {
   clearsOnLeaving(container: HTMLElement): void;
 }
 
-export function createNote(): Note {
-  const line = element('p', NOTE_CLASS);
+/** A note; one that `reserves` keeps its line while silent, so what it says later shifts nothing. */
+export function createNote(reserves = false): Note {
+  const line = element('p', reserves ? `${NOTE_CLASS} ${NOTE_CLASS}--reserved` : NOTE_CLASS);
   line.setAttribute('role', 'status');
   line.hidden = true;
   // A field that commits as the focus leaves it says its note in that same task; that note stays.
