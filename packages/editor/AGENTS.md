@@ -36,9 +36,11 @@ applies; the design lives in [`docs/design/map-editor/`](../../docs/design/map-e
   another document than the one in place. A rule edit is a function of the script, committed by
   `commitScriptEdit`; an edit of how the match ends also changes the meta document, and
   `commitEndingEdit` records both as one step, as `commitScriptAndTextsEdit` does for an edit that
-  names texts it writes. A record of the map's texts is written by `writeRecord` and a new one takes
-  `newTextId`; a text a rule, a slot or a form names is written through `writtenText`, which makes
-  the record where it names none (`texts/records.ts`), for the rules and the Texts stage alike.
+  names texts it writes. An edit of the Players stage (seats, relations, starts, room defaults, a
+  player's name) is committed by `commitPlayersEdit` (`players/`) as a step of that stage. A record
+  of the map's texts is written by `writeRecord` and a new one takes `newTextId`; a text a rule, a
+  slot or a form names is written through `writtenText`, which makes the record where it names none
+  (`texts/records.ts`), for the rules and the Texts stage alike.
 - The bytes of the map's assets sit in the model's `assetFiles` by the id their hash gives, those
   the map opened with and every one added since, for the session: an edit of the map's files changes
   only the meta and briefing documents, so its undo and redo find the bytes in place.

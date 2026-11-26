@@ -39,7 +39,7 @@ export interface SeatDetail {
  */
 export function createSeatDetail(
   ctx: PlayersContext,
-  events: { control(seat: Seat, control: SeatControl): void },
+  events: { reopen(seat: Seat, control: SeatControl): void },
 ): SeatDetail {
   const own = ctx.words.players.detail;
   const root = element('section', 'editor-players__detail');
@@ -88,7 +88,7 @@ export function createSeatDetail(
   let shown: SeatEntry | null = null;
   let reopenAs: SeatControl = 'computer';
   open.addEventListener('click', () => {
-    if (shown !== null) events.control(shown.seat, reopenAs);
+    if (shown !== null) events.reopen(shown.seat, reopenAs);
   });
   /** The player last shown: the disclosure opens by itself for a new one while a switch is on, and a
    *  switch turned off leaves it as the author left it. */

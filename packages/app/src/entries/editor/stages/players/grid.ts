@@ -10,7 +10,7 @@ import {
   stanceOf,
   teamOf,
 } from '@open-northland/editor/players';
-import { button, element, setAttribute, setHidden, setTip, write } from '../../../../hud/dom/parts/dom.js';
+import { button, element, setAttribute, setTip, write } from '../../../../hud/dom/parts/dom.js';
 import { createSegmented, type Segmented } from '../../../../hud/dom/parts/segmented.js';
 import { createSwitch } from '../../../../hud/dom/parts/switch.js';
 import { formatMessage, messages } from '../../../../i18n/index.js';
@@ -173,7 +173,9 @@ export function createRelationsGrid(ctx: PlayersContext): RelationsGrid {
         formatMessage(own.direction, directionWords(view, a, b)),
         (next) => commitStance(a, b, next, together),
       );
-      segments.element.setAttribute(KEY_ATTRIBUTE, `pair.${a}.${b}`);
+      // Each attitude keyed, so the keyboard stays on the one pressed once the pair is drawn anew.
+      for (const [at, choice] of segments.element.querySelectorAll('button').entries())
+        choice.setAttribute(KEY_ATTRIBUTE, `pair.${a}.${b}.${STANCES[at]}`);
       const options = Object.fromEntries(STANCES.map((each) => [each, { label: ctx.choices.stance(each) }]));
       segments.update(options as Readonly<Record<Stance, { label: string }>>, stance);
       return segments;
@@ -283,8 +285,13 @@ export function createRelationsGrid(ctx: PlayersContext): RelationsGrid {
       drawnPair = pairNow;
       drawPair(view);
     }
-    setHidden(legend, false);
-    if (key !== null && !root.contains(document.activeElement)) focusKey(root, key, root);
+    if (key === null || root.contains(document.activeElement)) return;
+    // A pair that became one team loses its editor: the keyboard goes to the pair's cell.
+    const cell =
+      selected === null
+        ? null
+        : root.querySelector<HTMLElement>(`[${KEY_ATTRIBUTE}="${cellKey(selected.from, selected.to)}"]`);
+    focusKey(root, key, cell ?? root);
   }
 
   return {

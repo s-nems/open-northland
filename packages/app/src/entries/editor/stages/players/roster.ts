@@ -1,4 +1,4 @@
-import type { Seat } from '@open-northland/data/map-format';
+import type { ComputerSeat, Seat } from '@open-northland/data/map-format';
 import {
   addSeats,
   freeSeats,
@@ -72,7 +72,13 @@ export function createRosterTab(ctx: PlayersContext): RosterTab {
   foot.append(add);
   const countLine = element('p', 'editor-note editor-players__countline');
   const roomNote = element('p', 'editor-note');
-  const detail = createSeatDetail(ctx, { control: (seat, control) => changeControl(seat, control) });
+  const detail = createSeatDetail(ctx, {
+    reopen(seat, control) {
+      changeControl(seat, control);
+      // The note and its button go with the closed state: the keyboard moves to the control it set.
+      reveal(seat, { row: 'control' });
+    },
+  });
   const roster = element('div', 'editor-players__body');
   roster.append(list, foot, countLine, roomNote, detail.element);
   root.append(question, roster);
@@ -222,23 +228,13 @@ export function createRosterTab(ctx: PlayersContext): RosterTab {
     show,
     reveal,
     focusFirst() {
-      const first = root.querySelector<HTMLElement>(
-        `[${KEY_ATTRIBUTE}^="${COUNT_KEY_PREFIX}"]:not([hidden] *)`,
-      );
-      const target =
-        ctx.read().script.seats.length === 0
-          ? first
-          : list.querySelector<HTMLElement>('.editor-seat__number');
-      target?.focus();
+      const empty = ctx.read().script.seats.length === 0;
+      (empty ? counts : list).querySelector<HTMLElement>('button')?.focus();
     },
   };
 }
 
 /** The lines a plan holds: its conditions, tasks and the lines kept as written. */
-function heldLines(plan: {
-  readonly conditions: readonly unknown[];
-  readonly tasks: readonly unknown[];
-  readonly unparsed: readonly unknown[];
-}): number {
+function heldLines(plan: ComputerSeat): number {
   return plan.conditions.length + plan.tasks.length + plan.unparsed.length;
 }

@@ -149,10 +149,11 @@ describe('the Players stage', () => {
     expect(document.activeElement).toBe(control('room.oreYield'));
   });
 
-  it('a converted map with sixteen seats and a tribe the game lacks draws, the tribe named as stored', async () => {
+  it('a converted map with sixteen seats and a tribe the game lacks draws, that tribe named as stored and open to a civilization', async () => {
     const seats = Array.from({ length: 16 }, (_, seat) => seatRow(seat, 'grey'));
     await open({ seats: [...seats.slice(1), seatRow(0, 'blue', { tribe: 'dragonkin' })] }, 'scenario');
     expect(shown('seat.0.tribe')).toBe('dragonkin (nie ma w grze)');
+    expect((control('seat.0.tribe') as HTMLButtonElement).disabled).toBe(false);
     expect((control('roster.add') as HTMLButtonElement).disabled).toBe(true);
   });
 });

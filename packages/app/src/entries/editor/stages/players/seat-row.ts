@@ -3,7 +3,6 @@ import type { ScriptDocument, Seat } from '@open-northland/data/map-format';
 import {
   OFFERED_CONTROLS,
   playerStep,
-  type SeatColour,
   type SeatControl,
   scriptEdit,
   seatControl,
@@ -26,7 +25,7 @@ import { bcp47Tag, formatMessage, messages, pluralForm } from '../../../../i18n/
 import { seatChipOf, seatColourName } from '../../shell/seat-ink.js';
 import { KEY_ATTRIBUTE, type PlayersContext } from './context.js';
 import { createTeamPick } from './team-pick.js';
-import { contentName, type PlayersView, seatText, typedName } from './view.js';
+import { contentName, type PlayersView, typedName } from './view.js';
 
 type SeatEntry = ScriptDocument['seats'][number];
 
@@ -129,9 +128,10 @@ export function createSeatRow(ctx: PlayersContext, seat: Seat, events: SeatRowEv
   const noStart = element('span', 'editor-seat__nostart');
 
   const colour = pickField(rowKey(seat, 'colour'), formatMessage(own.row.colourLabel, { seat }), (id) => {
+    const picked = MAP_PLAYER_COLORS.find((each) => each === id);
     const script = ctx.model.main.script;
-    // The dropdown offers only the lobby's colours.
-    ctx.commit(scriptEdit(playerStep('colour', { seat }), script, setColour(script, seat, id as SeatColour)));
+    if (picked !== undefined)
+      ctx.commit(scriptEdit(playerStep('colour', { seat }), script, setColour(script, seat, picked)));
   });
   const tribe = pickField(rowKey(seat, 'tribe'), formatMessage(own.row.tribeLabel, { seat }), (id) => {
     const script = ctx.model.main.script;
@@ -212,13 +212,16 @@ export function createSeatRow(ctx: PlayersContext, seat: Seat, events: SeatRowEv
       );
 
       const known = ctx.choices.tribes.map((choice) => ({ id: choice.slug, label: choice.name }));
-      const civilization = known.some((choice) => choice.id === entry.tribe);
+      // A monster tribe stays; a tribe the game lacks may be changed to a civilization.
+      const monster =
+        !known.some((choice) => choice.id === entry.tribe) &&
+        ctx.choices.name('tribe', entry.tribe) !== undefined;
       tribe.dropdown.setEntries(
         withHeld(known, entry.tribe, contentName(own, ctx.choices, 'tribe', entry.tribe)),
       );
       tribe.dropdown.setActive(entry.tribe);
-      tribe.dropdown.setDisabled(!civilization);
-      setTip(tribe.root, civilization ? '' : own.row.monsterTip);
+      tribe.dropdown.setDisabled(monster);
+      setTip(tribe.root, monster ? own.row.monsterTip : '');
 
       const offered = OFFERED_CONTROLS[view.kind].map((id) => ({ id, label: controlName(ctx, id) }));
       control.dropdown.setEntries(withHeld(offered, reads, controlName(ctx, reads)));
@@ -240,7 +243,6 @@ export function createSeatRow(ctx: PlayersContext, seat: Seat, events: SeatRowEv
             : '';
         closedLine.innerHTML = GLYPH.lock;
         closedLine.append(`${own.row.closedLine}${holds}${skirmish}`);
-        setTip(closedLine, seatText(own, view, seat, true));
       }
     },
   };
