@@ -190,7 +190,8 @@ export function playerChoices(
       const grass =
         building.buildOnBioPattern !== true ? [] : footprint === undefined ? [at] : placed(footprint.blocked);
       if (footprint === undefined) return { kept: [], walls: [], grass, anchor: at };
-      return { kept: placed(footprint.reserved), walls: placed(footprint.familyBody), grass };
+      const door = footprint.door === undefined ? {} : { door: offsetNode(at, footprint.door) };
+      return { kept: placed(footprint.reserved), walls: placed(footprint.familyBody), grass, ...door };
     },
     people: named(
       'job',

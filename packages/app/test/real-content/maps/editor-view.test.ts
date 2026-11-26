@@ -18,7 +18,14 @@ import {
 import { createHistory } from '@open-northland/editor/history';
 import { decodedTerrainOf, type MapModel, NO_OBJECT } from '@open-northland/editor/model';
 import { type LandscapeKind, landscapeKinds, placeLandscapeObject } from '@open-northland/editor/objects';
-import { addSeats, freeSeats, placeStart, seatHoldings } from '@open-northland/editor/players';
+import {
+  addSeats,
+  freeSeats,
+  KIT_IDS,
+  placeStart,
+  seatHoldings,
+  setTribe,
+} from '@open-northland/editor/players';
 import {
   type BrushTool,
   beginBrushStroke,
@@ -34,6 +41,7 @@ import {
   makeElevationField,
   terrainMapToScene,
 } from '@open-northland/render';
+import { nodeOfPosition } from '@open-northland/sim';
 import { describe, expect, it, vi } from 'vitest';
 import type { ContentIr } from '../../../src/content/ir/rows.js';
 import {
@@ -55,6 +63,7 @@ import { createEditorWorldBuilder } from '../../../src/entries/editor/view/world
 import { createTerrainOutbox } from '../../../src/entries/editor/view/world/terrain-post.js';
 import { buildMapWorldFromInputs } from '../../../src/entries/map/world-inputs.js';
 import { mapSession } from '../../../src/game/match/session-url.js';
+import { ownerPlayerOf, positionOf } from '../../../src/game/snapshot/index.js';
 import { hasRealIr, loadContentUnderTest, mapsDir, rawIrUnderTest, servedTerrain } from '../helpers.js';
 import { realLoweredScript } from '../real-map-world.js';
 
@@ -91,6 +100,8 @@ const SAMPLE_MAPS = [
   'lowcypustyni2',
   'wielka_kolonizacja_iii_1_0',
 ];
+/** The multiplayer map each tribe's kits are placed on. */
+const KIT_MAP = 'magiczny_las';
 /** Building each sample's worlds; a hang guard sized for a contended machine. */
 const SAMPLE_TIMEOUT_MS = 600_000;
 const STEP = { name: { key: 'test', params: {} }, stage: 'terrain' } as const;
@@ -205,26 +216,47 @@ function placed(sprites: ReadonlySet<MapObjectSprite>) {
 /** Where a start may first stand on a coarse walk of the map's nodes, as the Players stage refuses one. */
 const START_SEARCH_STEP = 8;
 
+/** `script` with a start of `kit` for each of `seats` on the first ground of `world` it may take, as
+ *  the Players stage refuses one, the starts before it standing. */
+function placedStarts(
+  script: ScriptDocument,
+  seats: readonly { readonly seat: number; readonly kit: (typeof KIT_IDS)[number] }[],
+  content: ContentSet,
+  world: EditorWorld,
+): ScriptDocument {
+  const choices = playerChoices(content, { content: (_kind, slug) => slug, stance: (stance) => stance });
+  const ground = startGround({ hexes: world.hexes, snapshot: world.snapshot }, choices.footprint, null);
+  let next = script;
+  for (const { seat, kit } of seats) {
+    const tribe = next.seats.find((entry) => entry.seat === seat)?.tribe ?? '';
+    const headquarters = choices.houses.headquarters(tribe);
+    if (headquarters === undefined) throw new Error(`${tribe} has a headquarters`);
+    const holdings = seatHoldings(next.units, choices.isHeadquarters);
+    const others = [...holdings].map(([other, { start }]) => ({ seat: other, hx: start.hx, hy: start.hy }));
+    const shape = { kind: 'building', ...headquarters } as const;
+    const placed = (): ScriptDocument | null => {
+      for (let hy = 0; hy < ground.height; hy += START_SEARCH_STEP) {
+        for (let hx = 0; hx < ground.width; hx += START_SEARCH_STEP) {
+          if (startRefusal(ground, world, shape, { hx, hy }, others) !== null) continue;
+          const change = placeStart(next, seat, kit, choices.houses, { hx, hy }, ground);
+          if (change !== null && 'script' in change) return change.script;
+        }
+      }
+      return null;
+    };
+    const change = placed();
+    if (change === null) throw new Error(`no ground on the map takes the start of seat ${seat}`);
+    next = change;
+  }
+  return next;
+}
+
 /** `model`'s script with a new player whose usual kit stands where its start may on `world`. */
 function placedStart(model: MapModel, content: ContentSet, world: EditorWorld): ScriptDocument {
-  const choices = playerChoices(content, { content: (_kind, slug) => slug, stance: (stance) => stance });
   const script = addSeats(model.main.script, model.meta.kind, 1);
   const seat = freeSeats(model.main.script)[0];
-  const headquarters = choices.houses.headquarters('viking');
-  if (seat === undefined || headquarters === undefined)
-    throw new Error('the map has room for a viking start');
-  const ground = startGround({ hexes: world.hexes, snapshot: world.snapshot }, choices.footprint, null);
-  const holdings = seatHoldings(script.units, choices.isHeadquarters);
-  const others = [...holdings].map(([other, { start }]) => ({ seat: other, hx: start.hx, hy: start.hy }));
-  const shape = { kind: 'building', ...headquarters } as const;
-  for (let hy = 0; hy < ground.height; hy += START_SEARCH_STEP) {
-    for (let hx = 0; hx < ground.width; hx += START_SEARCH_STEP) {
-      if (startRefusal(ground, world, shape, { hx, hy }, others) !== null) continue;
-      const change = placeStart(script, seat, 'usual', choices.houses, { hx, hy }, ground);
-      if (change !== null && 'script' in change) return change.script;
-    }
-  }
-  throw new Error('no ground on the map takes a start');
+  if (seat === undefined) throw new Error('the map has room for a start');
+  return placedStarts(script, [{ seat, kit: 'usual' }], content, world);
 }
 
 describe.skipIf(!hasRealIr())("the editor's view of a served map", () => {
@@ -505,6 +537,54 @@ describe.skipIf(!hasRealIr())("the editor's view of a served map", () => {
 
       while (history.undo() !== null);
       expect(texts()).toEqual(original);
+    },
+    SAMPLE_TIMEOUT_MS,
+  );
+
+  it(
+    "places each tribe's start with each kit as the game loads it: every unit the kit holds stands",
+    async () => {
+      const { ir, model } = await openSample(KIT_MAP);
+      const terrain = model.main.terrain;
+      const { merge } = await loadContentUnderTest();
+      const build = createEditorWorldBuilder({ ir, content: merge.content });
+      const lowered = (script: ScriptDocument) =>
+        lowerMapScript(script, ir, { strings: model.main.strings, meta: model.meta });
+      const opened = build({ terrain: { kind: 'whole', terrain }, ...lowered(model.main.script) });
+      const choices = playerChoices(merge.content, {
+        content: (_kind, slug) => slug,
+        stance: (stance) => stance,
+      });
+      const free = freeSeats(model.main.script).slice(0, KIT_IDS.length);
+      expect(free).toHaveLength(KIT_IDS.length);
+      expect(choices.tribes.length).toBeGreaterThan(1);
+      for (const { slug: tribe } of choices.tribes) {
+        let script = addSeats(model.main.script, model.meta.kind, KIT_IDS.length);
+        for (const seat of free) script = setTribe(script, seat, tribe);
+        script = placedStarts(
+          script,
+          free.map((seat, at) => ({ seat, kit: KIT_IDS[at] ?? 'usual' })),
+          merge.content,
+          opened,
+        );
+        // A full load of the edited documents, as the game's world is built from them.
+        const world = createEditorWorldBuilder({ ir, content: merge.content })({
+          terrain: { kind: 'whole', terrain },
+          ...lowered(script),
+        });
+        const stood = new Set(
+          world.snapshot.entities.flatMap((entity) => {
+            const position = positionOf(entity);
+            if (position === undefined) return [];
+            const node = nodeOfPosition(position.x, position.y);
+            return [`${ownerPlayerOf(entity)}:${node.hx},${node.hy}`];
+          }),
+        );
+        const kits = script.units.filter((unit) => free.includes(unit.seat as number));
+        expect(kits.length).toBeGreaterThan(KIT_IDS.length);
+        const missing = kits.filter((unit) => !stood.has(`${unit.seat}:${unit.hx},${unit.hy}`));
+        expect({ tribe, missing }).toEqual({ tribe, missing: [] });
+      }
     },
     SAMPLE_TIMEOUT_MS,
   );

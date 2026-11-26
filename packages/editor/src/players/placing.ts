@@ -13,12 +13,13 @@ export interface StartNode {
 }
 
 /** The nodes a building takes with its anchor on a node: the ground it keeps clear, its walls included,
- *  and the walls it stands on; the nodes of which one must be grass, for a building that needs grass
- *  under its walls; and for a building without a footprint its anchor, which a script may have closed
- *  to building. They may lie off the map. */
+ *  and the walls it stands on; its door, which no settler may stand on; the nodes of which one must be
+ *  grass, for a building that needs grass under its walls; and for a building without a footprint its
+ *  anchor, which a script may have closed to building. They may lie off the map. */
 export interface BuildingGround {
   readonly kept: readonly StartNode[];
   readonly walls: readonly StartNode[];
+  readonly door?: StartNode;
   readonly grass: readonly StartNode[];
   readonly anchor?: StartNode;
 }
@@ -41,6 +42,8 @@ export interface StartGround {
   walls(hx: number, hy: number): boolean;
   /** Whether a person, an animal, a cart or a signpost may stand on the node. */
   stands(hx: number, hy: number): boolean;
+  /** Whether a settler may walk over the node, whoever stands on it. */
+  walks(hx: number, hy: number): boolean;
   /** Whether the node is open water, where a ship sails. */
   water(hx: number, hy: number): boolean;
   /** Whether the node's ground is grass, which a well or a hive needs. */
@@ -70,17 +73,23 @@ const PLACED = -1;
 
 /** What the nodes an edit sees hold: the ground buildings keep clear, which no other building's may
  *  share, and the nodes buildings' walls and other units stand on, each by its taker, the index of a
- *  unit that stands or {@link PLACED}; and the units that stand which the edit may push aside. */
+ *  unit that stands or {@link PLACED}; which of those are walls and which nodes are doors; and the units
+ *  that stand which the edit may push aside. */
 interface Taken {
   readonly kept: Map<number, number>;
   readonly stood: Map<number, number>;
+  readonly walls: Set<number>;
+  readonly doors: Set<number>;
   readonly pushable: ReadonlySet<number>;
 }
 
-/** What a unit takes where it fits, and the standing units its walls push aside. */
+/** What a unit takes where it fits, a building its walls and door, and the standing units it pushes
+ *  aside. */
 interface Held {
   readonly kept: readonly number[];
   readonly stood: readonly number[];
+  readonly walls?: boolean;
+  readonly door?: number;
   readonly pushed?: readonly number[];
 }
 
@@ -92,6 +101,17 @@ export interface StandingUnit extends PlaceRequest {
 
 const inMap = (ground: StartGround, hx: number, hy: number): boolean =>
   hx >= 0 && hy >= 0 && hx < ground.width && hy < ground.height;
+
+/** Whether a settler on `(hx, hy)` has a neighbour to walk off to, which the game's load wants of
+ *  where it spawns: else it stands the settler elsewhere. */
+function hasWayOut(ground: StartGround, hx: number, hy: number, taken: Taken): boolean {
+  for (let edge = 0; edge < HEX_EDGE_COUNT; edge++) {
+    const x = hexEdgeNeighbourX(hx, hy, edge);
+    const y = hexEdgeNeighbourY(hy, edge);
+    if (inMap(ground, x, y) && ground.walks(x, y) && !taken.walls.has(y * ground.width + x)) return true;
+  }
+  return false;
+}
 
 /** What `shape` takes on `(hx, hy)` beside what `taken` holds; where it does not fit, the standing unit
  *  in its way, or null for the ground or the edit's own units. */
@@ -109,6 +129,9 @@ function fit(
     const taker = taken.stood.get(node);
     if (taker !== undefined) return { blocker: taker === PLACED ? null : taker };
     const open = shape.kind === 'vehicle' && shape.sails ? ground.water(hx, hy) : ground.stands(hx, hy);
+    // The game's load stands a settler off a door and out of a nook the walls close.
+    const settles = shape.kind === 'person' || shape.kind === 'animal';
+    if (settles && (taken.doors.has(node) || !hasWayOut(ground, hx, hy, taken))) return shut;
     return open ? { held: { kept: [], stood: [node] } } : shut;
   }
   const footprint = ground.footprint(shape.house, shape.level, { hx, hy });
@@ -134,6 +157,15 @@ function fit(
     if (under !== undefined) pushed.push(under);
     stood.push(index);
   }
+  // A settler on the door is stood elsewhere by the game's load, as one under the walls would be.
+  const { door } = footprint;
+  const doorIndex =
+    door !== undefined && inMap(ground, door.hx, door.hy) ? door.hy * ground.width + door.hx : undefined;
+  const atDoor =
+    doorIndex === undefined || taken.walls.has(doorIndex) ? undefined : taken.stood.get(doorIndex);
+  if (atDoor !== undefined && !taken.pushable.has(atDoor))
+    return { blocker: atDoor === PLACED ? null : atDoor };
+  if (atDoor !== undefined) pushed.push(atDoor);
   // The game's rule: one node of grass under the walls of a building that needs it is enough.
   const { grass, anchor } = footprint;
   if (grass.length > 0 && !grass.some((at) => inMap(ground, at.hx, at.hy) && ground.plants(at.hx, at.hy)))
@@ -146,7 +178,9 @@ function fit(
     if (taker !== undefined) return { blocker: taker === PLACED ? null : taker };
     return { held: { kept: [index], stood: [] } };
   }
-  return { held: { kept, stood, pushed } };
+  return {
+    held: { kept, stood, walls: true, ...(doorIndex === undefined ? {} : { door: doorIndex }), pushed },
+  };
 }
 
 /** The node `cell` names from `anchor`: a footprint cell's offset, in the even-row frame. */
@@ -208,10 +242,12 @@ export function placeShapes(
   const pushable = new Set(
     standing.flatMap((unit, at) => (unit.pushable && unit.shape.kind !== 'building' ? [at] : [])),
   );
-  const taken: Taken = { kept: new Map(), stood: new Map(), pushable };
+  const taken: Taken = { kept: new Map(), stood: new Map(), walls: new Set(), doors: new Set(), pushable };
   const take = (held: Held, taker: number): void => {
     for (const node of held.kept) taken.kept.set(node, taker);
     for (const node of held.stood) taken.stood.set(node, taker);
+    if (held.walls === true) for (const node of held.stood) taken.walls.add(node);
+    if (held.door !== undefined) taken.doors.add(held.door);
   };
   const index = (node: StartNode) => node.hy * ground.width + node.hx;
   // What stands is put back as it stands, whatever the ground says of it now.
@@ -220,10 +256,13 @@ export function placeShapes(
     const { shape } = unit;
     const footprint = shape.kind === 'building' ? ground.footprint(shape.house, shape.level, unit.at) : null;
     const onMap = (node: StartNode) => inMap(ground, node.hx, node.hy);
+    const door = footprint?.door;
     take(
       {
         kept: footprint?.kept.filter(onMap).map(index) ?? [],
         stood: footprint?.walls.filter(onMap).map(index) ?? [index(unit.at)],
+        walls: footprint !== null && footprint !== undefined,
+        ...(door !== undefined && onMap(door) ? { door: index(door) } : {}),
       },
       at,
     );

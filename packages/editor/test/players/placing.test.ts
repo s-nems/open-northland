@@ -1,3 +1,4 @@
+import { hexEdgeNeighbourX, hexEdgeNeighbourY } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import type { StartGround } from '../../src/players/placing.js';
 import { offsetNode, placeShapes, shiftedNode } from '../../src/players/placing.js';
@@ -70,6 +71,41 @@ describe('placeShapes', () => {
       unplaced: 0,
       blocker: 0,
     });
+  });
+
+  it("a unit of an invalid document off the map takes no node of the map's", () => {
+    const ground = testGround(6, 6);
+    const off = [{ shape: PERSON, at: { hx: 6, hy: 1 }, pushable: false }];
+    expect(placeShapes(ground, [{ shape: PERSON, at: { hx: 0, hy: 2 } }], off, true)).toMatchObject({
+      nodes: [{ hx: 0, hy: 2 }],
+    });
+  });
+
+  it("keeps a settler off a building's door and out of a nook its walls close, as the game's load does", () => {
+    const open = testGround(10, 10);
+    const door = { hx: 6, hy: 4 };
+    // A hut walled on one node with its door east of it, and a well walled round a nook at (2, 7).
+    const nook = { hx: 2, hy: 7 };
+    const ring = [0, 1, 2, 3, 4, 5].map((edge) => ({
+      hx: hexEdgeNeighbourX(nook.hx, nook.hy, edge),
+      hy: hexEdgeNeighbourY(nook.hy, edge),
+    }));
+    const ground: StartGround = {
+      ...open,
+      footprint: (house, _level, at) =>
+        house === 'hut'
+          ? { kept: [at], walls: [at], grass: [], door: offsetNode(at, { dx: 1, dy: 0 }) }
+          : { kept: ring, walls: ring, grass: [] },
+    };
+    const standing = [
+      { shape: { kind: 'building', house: 'hut', level: 0 } as const, at: { hx: 5, hy: 4 }, pushable: false },
+      { shape: { kind: 'building', house: 'ring', level: 0 } as const, at: nook, pushable: false },
+    ];
+    const at = (node: { hx: number; hy: number }) =>
+      placeShapes(ground, [{ shape: PERSON, at: node }], standing, true);
+    expect(at(door)).toEqual({ unplaced: 0, blocker: null });
+    expect(at(nook)).toEqual({ unplaced: 0, blocker: null });
+    expect(at({ hx: 7, hy: 4 })).toMatchObject({ nodes: [{ hx: 7, hy: 4 }] });
   });
 
   it("walls push the edited seat's own units aside and refuse another seat's", () => {

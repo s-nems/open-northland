@@ -74,6 +74,7 @@ export function startGround(world: StartWorld, footprint: FootprintOf, leaving: 
     keeps: allows(NODE_FACT.zone, GROUND_FACT.build),
     walls: allows(NODE_FACT.build, GROUND_FACT.build),
     stands: (hx, hy) => walks(hx, hy) && ((factsAt(hx, hy) & NODE_FACT.held) === 0 || waived(hx, hy)),
+    walks,
     water: (hx, hy) => (factsAt(hx, hy) & NODE_FACT.water) !== 0,
     plants: (hx, hy) => (groundAt(hx, hy) & GROUND_FACT.plant) !== 0,
     closed: (hx, hy) => (groundAt(hx, hy) & GROUND_FACT.closed) !== 0,
