@@ -1,4 +1,5 @@
 import type { Group, RuleId, ScriptDocument, TributeId } from '@open-northland/data/map-format';
+import { freeLabel } from '@open-northland/editor/model';
 import {
   addGroup,
   addPlace,
@@ -83,7 +84,6 @@ export function createSlotMakers(deps: SlotMenuDeps): SlotMakers {
       dialog = open;
     },
   };
-  const next = (list: readonly unknown[]) => list.length + 1;
   /** Why no new thing was made, in words; `full` says that every slot of its kind is taken. */
   const refusal = (refused: ThingRefusal | null, full = ''): string =>
     refused === 'noFreeSlot' ? full : refused === 'listFull' ? slots.listFull : slots.noFreeId;
@@ -150,8 +150,10 @@ export function createSlotMakers(deps: SlotMenuDeps): SlotMakers {
             ];
       case 'place': {
         const { place } = pick;
-        const count = next(scope.script.places.filter((each) => each.kind === place));
-        const proposed = formatMessage(slots.proposedPlaces[place], { number: count });
+        const proposed = freeLabel(
+          scope.script.places.filter((each) => each.kind === place),
+          (number) => formatMessage(slots.proposedPlaces[place], { number }),
+        );
         const made = (spot: NewPlace, name: string): void => {
           const added = addPlace(scope.script, spot, name);
           if (added.id === null) {
@@ -169,12 +171,13 @@ export function createSlotMakers(deps: SlotMenuDeps): SlotMakers {
       case 'group': {
         const { group } = pick;
         const held = typeof value === 'string' ? reading.names.group(value) : undefined;
-        const proposed = formatMessage(slots.groupProposed, { number: next(scope.script.groups) });
+        const kin = scope.script.groups.filter((each) => each.kind === group);
+        const proposed = freeLabel(kin, (number) => formatMessage(slots.groupProposed, { number }));
         const newGroup = wide(slots.newGroup, () =>
           askName(
             editing,
             { title: slots.newGroup, subtitle: slots.groupSubtitle, proposed, confirm: slots.addGroup },
-            scope.script.groups.filter((each) => each.kind === group),
+            kin,
             (script, name) => addGroup(script, group, name),
           ),
         );
@@ -202,7 +205,9 @@ export function createSlotMakers(deps: SlotMenuDeps): SlotMakers {
         return [wide(slots.pickMembers, () => editing.leaveFor(members)), newGroup, note(slots.groupHint)];
       }
       case 'tribute': {
-        const proposed = formatMessage(slots.tributeProposed, { number: next(scope.script.tributes) });
+        const proposed = freeLabel(scope.script.tributes, (number) =>
+          formatMessage(slots.tributeProposed, { number }),
+        );
         const texts = { title: slots.newTribute, proposed, confirm: slots.addTribute };
         const opens = !BUILDS_TRIBUTE.has(editing.slot.line.op);
         const made = (id: TributeId): boolean => {
@@ -216,7 +221,9 @@ export function createSlotMakers(deps: SlotMenuDeps): SlotMakers {
         ];
       }
       case 'signal': {
-        const proposed = formatMessage(slots.signalProposed, { number: next(scope.script.signals) });
+        const proposed = freeLabel(scope.script.signals, (number) =>
+          formatMessage(slots.signalProposed, { number }),
+        );
         const texts = { title: slots.newSignal, proposed, confirm: slots.addSignal };
         return [
           wide(slots.newSignal, () =>

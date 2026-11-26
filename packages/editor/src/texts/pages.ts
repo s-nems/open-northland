@@ -14,7 +14,7 @@ import {
   uniqueLabel,
 } from '@open-northland/data/map-format';
 import type { RecordChange } from '../history/index.js';
-import { type MapContent, nextId, scopeOf } from '../model/index.js';
+import { freeLabel, type MapContent, nextId, scopeOf } from '../model/index.js';
 import { clearPage } from '../rules/script/delete.js';
 import { type TextEdit, textStep } from './edit.js';
 import { BRIEFING_PARTS, newTextId, recordsSwap, TEXT_PARTS } from './records.js';
@@ -64,15 +64,16 @@ function layoutOf(title: TextId, body: TextId, picture: AssetId | undefined, voi
  */
 export function addPage(map: MapContent, subMap: SubMapId | null, label: (n: number) => string): NewPage {
   const { briefing, strings } = scopeOf(map, subMap);
-  const taken = new Set(briefing.pages.map((page) => page.label));
-  let n = briefing.pages.length + 1;
-  while (taken.has(label(n))) n++;
   const id = nextId(
     'pg',
     briefing.pages.map((page) => page.id),
   );
   const [title, body] = pageTexts(strings);
-  const page: LayoutPage = { id, label: label(n), layout: layoutOf(title, body, undefined, {}) };
+  const page: LayoutPage = {
+    id,
+    label: freeLabel(briefing.pages, label),
+    layout: layoutOf(title, body, undefined, {}),
+  };
   const records = new Map<TextId, RecordChange>([
     [title, { before: undefined, after: {} }],
     [body, { before: undefined, after: {} }],

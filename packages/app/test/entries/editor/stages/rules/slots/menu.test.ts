@@ -109,7 +109,8 @@ describe('a slot of the opened rule', () => {
     click(control('actions:0:slot:people'));
     click(buttonNamed('Nowa grupa'));
     const field = document.querySelector<HTMLInputElement>('dialog input');
-    expect(field?.value).toBe('Grupa 3');
+    // One people group stands already, under a name of its own.
+    expect(field?.value).toBe('Grupa 2');
     typeInto(field, 'Zwiad');
     expect(model.main.script.groups.at(-1)).toEqual({ id: 'g3', kind: 'people', number: 1, label: 'Zwiad' });
     expect(rulesOf(model)[2]?.actions[0]).toEqual({ op: 'SendHuman', people: 'g3', point: 'p1' });

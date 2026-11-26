@@ -8,7 +8,7 @@ import {
   storedIn,
   type TributeId,
 } from '@open-northland/data/map-format';
-import type { MapModel } from '@open-northland/editor/model';
+import { freeLabel, type MapModel } from '@open-northland/editor/model';
 import {
   addRuleWith,
   addSignal,
@@ -323,11 +323,10 @@ export function createSignalsTab(deps: SignalsTabDeps): SignalsTab {
 
   /** A new tribute or signal under the first „Trybut n” no other has, opened with its name selected. */
   function addThing(kind: Kind, note: ReturnType<typeof createNote>): void {
-    const rows: readonly Thing[] = script()[LISTS[kind]];
-    let number = rows.length + 1;
-    const proposed = () => formatMessage(kindWords[kind].proposed, { number });
-    while (labelTaken(rows, proposed())) number += 1;
-    const made = (kind === 'tribute' ? addTribute : addSignal)(script(), proposed());
+    const proposed = freeLabel(script()[LISTS[kind]], (number) =>
+      formatMessage(kindWords[kind].proposed, { number }),
+    );
+    const made = (kind === 'tribute' ? addTribute : addSignal)(script(), proposed);
     if (made.id === null) {
       if (made.refused === 'noFreeSlot') note.say(kindWords[kind].full);
       else deps.toast(made.refused === 'listFull' ? slots.listFull : slots.noFreeId);

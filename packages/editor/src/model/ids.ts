@@ -21,3 +21,15 @@ export function nextId<const Prefix extends string>(
   if (id === null) throw new RangeError(`no ${prefix} id is left`);
   return id;
 }
+
+/** The name an editor proposes for a new thing beside `rows`: `label(n)` for the first `n` from the count
+ *  of `rows` plus one that no row is named, so a proposal is never a taken name. */
+export function freeLabel(
+  rows: readonly { readonly label?: string | undefined }[],
+  label: (n: number) => string,
+): string {
+  const taken = new Set(rows.map((row) => row.label));
+  let n = rows.length + 1;
+  while (taken.has(label(n))) n += 1;
+  return label(n);
+}

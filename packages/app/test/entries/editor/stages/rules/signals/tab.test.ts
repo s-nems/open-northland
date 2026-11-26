@@ -428,6 +428,18 @@ describe('the Trybuty i sygnały tab', () => {
     expect(document.activeElement?.closest('.editor-rules__view, .editor-rules__list')).not.toBeNull();
   });
 
+  it('proposes a free name in the tab and in a slot alike', async () => {
+    const script = tributes();
+    const { model } = await openTab({ ...script, tributes: [{ id: 'tr1', slot: 0, label: 'Trybut 2' }] });
+    click(buttonNamed('Dodaj'));
+    expect(model.main.script.tributes.at(-1)?.label).toBe('Trybut 3');
+    showTab('Reguły');
+    click(ruleRow(5));
+    click(slot('conditions:2:slot:tribute'));
+    click(buttonNamed('Nowy trybut'));
+    expect(document.querySelector<HTMLInputElement>('dialog input')?.value).toBe('Trybut 4');
+  });
+
   it('opens a tribute made in a slot that waits for it, and leaves one made in the line that opens it', async () => {
     const { model } = await openRulesStage(tributes(), GOODS);
     const name = (text: string) => {
