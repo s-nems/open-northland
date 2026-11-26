@@ -321,7 +321,7 @@ make two packages unsafe to run at the same time. Only the integrator edits the 
 | M1-06a | Script lift in the importer | medium | M1-04c, M1-05, M1-03c, M0-D1 (S4 part) | - | no | done |
 | M1-06b | Lowering and the world build switched | medium | M1-06a | - | no | done |
 | M1-07a | Listing, rules fingerprint, content stamp | medium | M1-06b | - | no | done |
-| M1-07b | Sub-maps joined and resolved | medium | M1-07a | `sim/src/save` | no | todo |
+| M1-07b | Sub-maps joined and resolved | medium | M1-07a | `sim/src/save` | no | done |
 | M1-08 | Transfer and map stores on v1 | medium | M1-05, M1-07a | - | no | done |
 | M1-08b | Per-document writes in the map stores | medium | M1-08 | `desktop/src/maps`, `app/src/content/map-source/` | no | done |
 | M1-09 | v1 fixture and remaining format contracts | small | M1-06b | - | no | todo |
@@ -440,51 +440,6 @@ outcome into FORMAT.md, closes its unknown, and asks the owner where a choice is
 
 The owner sees every map load, look and play as before. Converters write v1 directly and never
 go through a migration chain (FORMAT.md "Import of original maps").
-
-#### M1-07b Sub-maps joined and resolved (medium)
-Goal: sub-maps join their parent at import and play through the sub-map pair.
-- Scope: `StartSubMission` by sub-map id instead of the campaign pair pool
-  (`packages/app/src/entries/map/sub-missions.ts`, `subMissionPool` and the transition lookup), joining
-  at import when every pair resolves to one map, the campaign catalogue
-  (`tools/asset-pipeline/src/stages/campaigns.ts`, `listings.ts`: joined sub-maps leave it), saves that
-  name a sub-mission map (bump `SAVE_FORMAT_VERSION` and regenerate its fixture here). FORMAT.md
-  "Engine work" items 9 and 13 (campaigns index).
-- Verify: `npm run test:content`; `npm run test:slow`; a campaign with a sub-mission played into and back
-  in a preview.
-- From M1-06a: a lifted `StartSubMission` holds the `{ campaign, mission }` form on every map
-  (`liftScript` knows one folder); this package rewrites the `map` field to the sub-map id where the
-  pair joins, and `renamedMap` (`packages/map-import/src/convert.ts`) already moves the script
-  document's header with the others.
-
-- From M1-06b: lowering writes a `StartSubMission` of a sub-map id as the pair
-  (`SUB_MAP_CAMPAIGN_ID`, the sub-map's place in `meta.subMaps` from 1), and nothing in the app reads
-  that campaign number yet: the transition would look the pair up among the campaign's maps and
-  throw "expected one map, found 0". This package resolves it inside the current map.
-- From M1-07a: `mapRulesFingerprint` (`packages/data/src/map-format/fingerprint.ts`) hashes the main
-  map's `{ terrain, script }`; joined sub-maps enter it as a `subMaps` key by sub-map id, present
-  only when the map has one, so a map without sub-maps keeps its fingerprint. Its callers are
-  `mapsIndexEntry` and `verifyMapDocuments`; a room sends no sub-map documents, so decide what the
-  handshake hashes. The order of `meta.subMaps` sets the lowered sub-map numbering
-  (`SUB_MAP_CAMPAIGN_ID` pairs) yet stays outside the hash, since meta is: reordering the sub-maps
-  changes what plays under an equal fingerprint unless their order joins the hash. The listing
-  lowers with `meta.subMaps`; the pipeline's `mapsIndexEntries` copies `MapDatConversion.index`, and
-  the campaign stage reads the mission slot through `missionOf` (`documents.meta.listing.campaign`).
-
-- From M1-08: the sub-map file suffixes have one owner, `packages/data/src/map-format/files.ts`
-  (`subMapDocumentSuffix`, `SUB_MAP_DOCUMENTS`, `isMapFileSuffix`); the web and desktop stores and the
-  API's content route accept `.sub-<subMapId>` documents through it. `mapFiles`
-  (`packages/map-import/src/files.ts`) must name sub-map files through `subMapDocumentSuffix`; the API's
-  conversion index (`ConversionService.index`, `conversion/service.ts`) keeps every `<mapId>.` file it
-  wrote, so it serves them as `mapFiles` names them, and the local import stores whatever `mapFiles`
-  emits. The catalogue install fetches the four documents of each sub-map in `meta.subMaps` and checks
-  them in `placedSubMapDocument` / `checkSubMapDocument` (`install.ts`): schema, header and terrain
-  lanes; those checks must match what the sub-map start reads. Every fingerprint comparer hashes the
-  main map's terrain and script only: the install's check against `CatalogConvertedMap.fingerprint`
-  (`installCatalogEntry`, `install.ts`), `installAnnouncedCatalogMap`'s comparison with the room's
-  announcement, `decodeMapTransfer` against the creator's report (`codec.ts`), `verifyMapDocuments`
-  (`documents.ts`, the handle every comparer reads) and the room cache key
-  (`<mapId>:<fingerprint>:<origin>`, `cache.ts`). If the listing fingerprint gains `subMaps`, every one
-  of them must hash the same, or no joined catalogue map installs and no room matches.
 
 #### M1-09 v1 fixture and remaining format contracts (small)
 Goal: the first fixture of the migration chain and the contract text that goes with it.
