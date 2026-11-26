@@ -79,6 +79,23 @@ describe('the Rules stage', () => {
     expect(numbers()).toHaveLength(5);
   });
 
+  it('finds a seat by the lines that name it, whichever form of its name the search takes', async () => {
+    await open();
+    const found = (phrase: string) => {
+      search(phrase);
+      return numbers();
+    };
+    const byWord = found('gracz 1');
+    expect(byWord.length).toBeGreaterThan(0);
+    expect([found('gracza 1'), found('1 (czerwony)'), found('GRACZ 1 (cz')]).toEqual([
+      byWord,
+      byWord,
+      byWord,
+    ]);
+    // Each row marks the seat where its sentence names it.
+    expect(rows().every((each) => each.querySelector('mark')?.textContent?.startsWith('1 ('))).toBe(true);
+  });
+
   it('says how the match ends over the tabs, and shows the rules that give a win or a defeat', async () => {
     const { stage } = await open();
     const ending = () => document.querySelector('.editor-rules__ending')?.textContent;

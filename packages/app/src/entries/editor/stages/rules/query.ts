@@ -41,14 +41,19 @@ export interface RuleFacts {
   /** Its name, sentence, goal text and script names as {@link foldPhrase} folds them; read only while
    *  the search has a phrase. */
   readonly text: () => string;
+  /** A line of it names seat `seat`; read only while the search names a seat. */
+  readonly namesSeat: (seat: number) => boolean;
 }
 
-/** The search field read: `#41` alone is that rule and no other, a bare number is also a phrase. */
+/** The search field read: `#41` alone is that rule and no other, a bare number is also a phrase, and
+ *  a phrase that names a seat is that seat. */
 export interface SearchQuery {
   readonly number: number | null;
   readonly only: boolean;
   /** The query as {@link foldPhrase} folds it; empty for none. */
   readonly phrase: string;
+  /** The seat the phrase names ({@link searchedSeat}), null for none. */
+  readonly seat: number | null;
 }
 
 /** The search, the toggled filters and the thing whose users the list shows. */
@@ -60,12 +65,42 @@ export interface ListQuery {
 
 const RULE_NUMBER = /^#(\d+)$/;
 const BARE_NUMBER = /^\d+$/;
-export function parseSearch(query: string): SearchQuery {
+/** `query` read, `seatOf` telling the seat a folded phrase names. */
+export function parseSearch(
+  query: string,
+  seatOf: (phrase: string) => number | null = () => null,
+): SearchQuery {
   const trimmed = query.trim();
   const only = RULE_NUMBER.exec(trimmed);
-  if (only !== null) return { number: Number(only[1]), only: true, phrase: '' };
+  if (only !== null) return { number: Number(only[1]), only: true, phrase: '', seat: null };
   const number = BARE_NUMBER.test(trimmed) ? Number(trimmed) : null;
-  return { number, only: false, phrase: foldPhrase(trimmed) };
+  const phrase = foldPhrase(trimmed);
+  return { number, only: false, phrase, seat: phrase === '' ? null : seatOf(phrase) };
+}
+
+const LEADING_NUMBER = /^(\d+)(.*)$/su;
+
+/**
+ * The seat a folded search phrase names, so every form of its name finds the same rules: a seat word
+ * of the language in one of its folded `forms` and a seat's number („gracza 3”), or a seat's number
+ * and the start of what follows it in running text („3 (cy”). `tails` holds each seat's running text
+ * from its number on, folded. A bare number names no seat: it stays a phrase of every text.
+ */
+export function searchedSeat(
+  phrase: string,
+  forms: readonly string[],
+  tails: ReadonlyMap<number, string>,
+): number | null {
+  for (const form of ['', ...forms]) {
+    if (!phrase.startsWith(form)) continue;
+    const rest = phrase.slice(form.length).trimStart();
+    const found = LEADING_NUMBER.exec(rest);
+    const seat = found === null ? undefined : Number(found[1]);
+    const tail = seat === undefined ? undefined : tails.get(seat);
+    if (seat === undefined || tail === undefined || (form === '' && found?.[2] === '')) continue;
+    if (tail.startsWith(rest)) return seat;
+  }
+  return null;
 }
 
 /** Whether the list shows less than every rule. */
@@ -95,8 +130,10 @@ function filterHolds(filter: RuleFilter, facts: RuleFacts): boolean {
   }
 }
 
-function searchHolds({ number, only, phrase }: SearchQuery, facts: RuleFacts): boolean {
+function searchHolds({ number, only, phrase, seat }: SearchQuery, facts: RuleFacts): boolean {
   if (only) return facts.number === number;
+  // A seat is found by the lines that name it, not by the words that happen to name it.
+  if (seat !== null) return facts.namesSeat(seat);
   if (phrase === '' || facts.number === number) return true;
   return phraseAt(facts.text(), phrase) >= 0;
 }

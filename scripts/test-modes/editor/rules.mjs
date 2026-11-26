@@ -96,22 +96,30 @@ const seatPhrase = () => {
   return null;
 };
 
-/** The search takes its words as one phrase, and every row it leaves marks where it found it. */
+/** A seat named in the search finds the rules that name it whichever form of its name it takes, and
+ *  every row it leaves marks the seat where its sentence names it. */
 async function passSearch({ page, fail, shot }) {
   const phrase = await page.evaluate(seatPhrase);
   if (phrase === null) return;
+  const seat = phrase.replace('gracz ', '');
   const search = page.locator('.editor-rules__tools input[type="search"]');
-  await search.fill(phrase);
-  await frames(page);
+  const rowsFor = async (query) => {
+    await search.fill(query);
+    await frames(page);
+    return page.locator('.editor-rules__row').count();
+  };
+  const counts = [await rowsFor(`gracza ${seat}`), await rowsFor(phrase)];
+  if (counts[0] !== counts[1])
+    fail(`rules: „gracza ${seat}” finds ${counts[0]} rules and „${phrase}” ${counts[1]}`);
   const marks = await page
     .locator('.editor-rules__row')
-    .evaluateAll((rows) => rows.map((row) => row.querySelector('mark')?.textContent?.toLowerCase() ?? null));
-  const unmarked = marks.filter((mark) => mark === null || !mark.startsWith(phrase)).length;
+    .evaluateAll((rows) => rows.map((row) => row.querySelector('mark')?.textContent ?? null));
+  const unmarked = marks.filter((mark) => mark === null || !mark.startsWith(`${seat} `)).length;
   if (marks.length === 0 || unmarked > 0)
-    fail(`rules: the search „${phrase}” leaves ${marks.length} rows, ${unmarked} without the phrase marked`);
+    fail(`rules: the search „${phrase}” leaves ${marks.length} rows, ${unmarked} without the seat marked`);
   await shot('rules-search');
   await search.fill('');
-  // Esc leaves the empty field, so the next keys reach the editor.
+  // Esc leaves the empty field for the list.
   await search.press('Escape');
 }
 

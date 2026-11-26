@@ -351,8 +351,8 @@ groups, briefing pages and files against the opened model, places a tree and a w
 player with „Postaw”, moves the view with Space + drag while a catalogue tile holds the keyboard and
 after a kind found by search was placed, and places nothing, takes the wall's kind and owner back with
 Alt + click and has a click of a tree on water refused without a step, rests the pointer on a rule's
-row until its sentence shows as the tooltip, searches a „gracz n” phrase and checks every row it
-leaves marks it, names a new folder and undoes it, checks the ending line's „Pokaż je” lists the rules
+row until its sentence shows as the tooltip, searches a seat as „gracz n” and „gracza n” and checks
+both find the same rules and every row marks the seat, names a new folder and undoes it, checks the ending line's „Pokaż je” lists the rules
 that give a win or a defeat, opens every add-on form, checks „Miejsca” takes the column and its search
 finds a place by where it lies, finds the mark of a rule that names that place on its node of the map,
 renames a player and changes its control, renames the rule, checks a slot's list keeps five entries in

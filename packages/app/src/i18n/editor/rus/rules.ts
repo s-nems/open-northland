@@ -107,6 +107,7 @@ export const rules = {
       addons: 'Дополнения',
     },
     toolsLabel: 'Инструменты списка правил',
+    seatWords: 'игрок, игрока, игроку, игроком, игроке',
     search: 'Поиск, #41',
     searchLabel: 'Искать правила',
     searchTip:

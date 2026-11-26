@@ -20,6 +20,7 @@ import {
   type DeletedLines,
   deleteRules,
   moveRules,
+  type Referent,
   type ResultOp,
   readEnding,
   replaceInRules,
@@ -31,6 +32,7 @@ import {
   type TextScriptEdit,
 } from '@open-northland/editor/rules';
 import { element, setHidden, write } from '../../../../hud/dom/parts/dom.js';
+import { foldPhrase } from '../../../../hud/dom/parts/name-search.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { bcp47Tag, formatMessage, messages, type PluralForms, pluralForm } from '../../../../i18n/index.js';
 import { nodeBounds } from '../../../../view/picking.js';
@@ -62,6 +64,8 @@ import {
   parseSearch,
   type RuleFacts,
   type RuleFilter,
+  type SearchQuery,
+  searchedSeat,
 } from './query.js';
 import { ruleReading } from './reading.js';
 import { openReplaceDialog, type ReplaceKind } from './replace-dialog.js';
@@ -183,7 +187,12 @@ export function createRulesStage(deps: RulesStageDeps): RulesStage {
 
   const script = (): ScriptDocument => scope.script;
   const rules = (): Rule[] => script().folders.flatMap((folder) => folder.rules);
-  const query = (): ListQuery => ({ search: parseSearch(search), filters, uses: uses?.referent ?? null });
+  const seats = createSeatSearch();
+  const query = (): ListQuery => ({
+    search: parseSearch(search, seats.of),
+    filters,
+    uses: uses?.referent ?? null,
+  });
   const commit = (edit: ScriptEdit): void => commitScriptEdit(model, history, null, edit);
   const bulkSteps = createBulkSteps();
   /** The rule each text was last written from in the opened rule. */
@@ -401,7 +410,7 @@ export function createRulesStage(deps: RulesStageDeps): RulesStage {
           selected: id === selected,
           picked: picked.has(id),
           warnings: warningsOf(id),
-          phrase: query().search.phrase,
+          phrase: markedPhrase(query().search),
         }),
       folder: (item) => {
         const folder = script().folders[item.at];
@@ -482,24 +491,61 @@ export function createRulesStage(deps: RulesStageDeps): RulesStage {
       .usesOf(id)
       .some((use) => use.where === 'line' && use.op === SWITCH_ON && use.rule !== id && !use.skipped);
   }
-  function factsOf(rule: Rule, run: number, users: ReadonlySet<RuleId> | null): RuleFacts {
+  /** The seats as the search knows them: the forms of the seat word, and each seat's running text from
+   *  its number on, read again when the seats or their names change. */
+  function createSeatSearch() {
+    const forms = list.seatWords.split(',').map((form) => foldPhrase(form));
+    let readFrom: readonly unknown[] = [];
+    let tails: ReadonlyMap<number, string> = new Map();
+    const read = (): ReadonlyMap<number, string> => {
+      const { seats: entries } = script();
+      if (readFrom[0] === entries && readFrom[1] === scope.strings) return tails;
+      readFrom = [entries, scope.strings];
+      tails = new Map(
+        entries.flatMap(({ seat }): [number, string][] => {
+          const text = foldPhrase(reading.names.seatText(seat));
+          const at = text.indexOf(String(seat));
+          return at < 0 ? [] : [[seat, text.slice(at)]];
+        }),
+      );
+      return tails;
+    };
+    return {
+      of: (phrase: string) => searchedSeat(phrase, forms, read()),
+      tail: (seat: number) => read().get(seat) ?? '',
+    };
+  }
+  /** What a row marks of the search: the phrase, or for a seat its running text, as its lines name it. */
+  function markedPhrase({ phrase, seat }: SearchQuery): string {
+    return seat === null ? phrase : seats.tail(seat);
+  }
+  function factsOf(
+    rule: Rule,
+    run: number,
+    users: ReadonlySet<RuleId> | null,
+    seatUsers: ReadonlySet<RuleId> | null,
+  ): RuleFacts {
     return {
       rule,
       number: run + 1,
+      namesSeat: () => seatUsers?.has(rule.id) === true,
       warnings: warningsOf(rule.id),
       unused: () => !rule.active && !switchedOnByOthers(rule.id),
       uses: users?.has(rule.id) === true,
       text: () => reading.search(rule),
     };
   }
+  /** The rules whose lines name `referent`. */
+  function lineUsers(referent: Referent): ReadonlySet<RuleId> {
+    return new Set(index.usesOf(referent).flatMap((use) => (use.where === 'line' ? [use.rule] : [])));
+  }
   function shownRules(current: ListQuery): ReadonlySet<RuleId> {
-    const users =
-      current.uses === null
-        ? null
-        : new Set(index.usesOf(current.uses).flatMap((use) => (use.where === 'line' ? [use.rule] : [])));
+    const users = current.uses === null ? null : lineUsers(current.uses);
+    const { seat } = current.search;
+    const seatUsers = seat === null ? null : lineUsers(seat);
     return new Set(
       rules()
-        .filter((rule, run) => matchesQuery(current, factsOf(rule, run, users)))
+        .filter((rule, run) => matchesQuery(current, factsOf(rule, run, users, seatUsers)))
         .map((rule) => rule.id),
     );
   }

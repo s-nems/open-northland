@@ -963,9 +963,11 @@ for all folders, or „Pasuje 12 z 198” with „Wyczyść filtry”.
   keyboard on it. „Nowy folder” puts the keyboard in the new folder's name; moving rules to a folder
   says the numbers they take.
 - Search matches names, sentences, goal texts, notes, script names and `#n` as one phrase, a number at
-  its start only from a number's first digit („gracz 3” finds „gracz 3” and „gracz 30”, not „13”); each
-  row shows where it matched, the phrase marked. `#41` alone opens exactly that rule, a bare number
-  also matches texts.
+  its start only from a number's first digit; each row shows where it matched, the phrase marked. A
+  seat word in any of its forms with a number, or a number with the start of a seat's name („gracz 3”,
+  „gracza 3”, „3 (cyjan)”), finds the rules whose lines name that seat, the seat marked in each row;
+  the forms come from the catalogue (`rules.list.seatWords`). `#41` alone opens exactly that rule, a
+  bare number also matches texts.
 - „Filtry” is a popover: toggles „Włączone na starcie”, „Wyłączone na starcie”, „Powtarzane”, „Cele
   misji”, „Z uwagami”, „Pominięte”, „Nieużywane”, and „Które używają”, a search-as-you-type field over
   players, points, areas and groups. The button shows the count of active filters.

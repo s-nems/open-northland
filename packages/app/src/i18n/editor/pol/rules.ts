@@ -107,6 +107,8 @@ export const rules = {
       addons: 'Dodatki',
     },
     toolsLabel: 'Narzędzia listy reguł',
+    // The forms of the seat word the rule search knows a seat by, a comma list.
+    seatWords: 'gracz, gracza, graczowi, graczem, graczu',
     search: 'Szukaj, #41',
     searchLabel: 'Szukaj reguł',
     searchTip:

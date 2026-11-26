@@ -94,6 +94,7 @@ export const rules = {
       addons: 'Add-ons',
     },
     toolsLabel: 'Rule list tools',
+    seatWords: 'player',
     search: 'Search, #41',
     searchLabel: 'Search the rules',
     searchTip:

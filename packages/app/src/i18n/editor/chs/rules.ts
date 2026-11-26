@@ -90,6 +90,7 @@ export const rules = {
       addons: '附加功能',
     },
     toolsLabel: '规则列表工具',
+    seatWords: '玩家',
     search: '搜索，#41',
     searchLabel: '搜索规则',
     searchTip: '在名称、句子、目标文字和脚本名称中搜索词语或名称。#41 打开该编号的规则。',

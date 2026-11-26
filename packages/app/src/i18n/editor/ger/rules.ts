@@ -93,6 +93,7 @@ export const rules = {
       addons: 'Zusätze',
     },
     toolsLabel: 'Werkzeuge der Regelliste',
+    seatWords: 'Spieler, Spielers, Spielern',
     search: 'Suche, #41',
     searchLabel: 'Regeln suchen',
     searchTip:
