@@ -13,6 +13,11 @@
     0 0 0 var(--editor-focus-ring-width) var(--editor-focus-ring),
     0 0 0 calc(var(--editor-focus-ring-width) + var(--editor-focus-edge-width)) var(--deep);
 }
+/* A row the keyboard landed on from afar (a jump, a warning, an undo), outlined for a moment. */
+.on-hud.editor [data-flash] {
+  outline: 3px solid #ffe9a8;
+  outline-offset: 2px;
+}
 .on-hud.editor .on-window__close {
   width: var(--editor-min-target);
   height: var(--editor-min-target);

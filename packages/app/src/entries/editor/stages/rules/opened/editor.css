@@ -253,12 +253,6 @@
   align-items: center;
   gap: 6px 12px;
 }
-/* A line or control a warning landed on, outlined for a moment. */
-.on-hud .editor-rule [data-flash] {
-  outline: 3px solid #ffe9a8;
-  outline-offset: 2px;
-}
-
 /* ---------- „Cele misji” and „Powiązania” ---------- */
 .on-hud .editor-rule__goal {
   justify-content: space-between;

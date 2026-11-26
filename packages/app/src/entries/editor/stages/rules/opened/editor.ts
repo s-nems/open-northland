@@ -18,6 +18,7 @@ import {
 import { GLYPH } from '../../../../../hud/dom/icons.js';
 import { button, element, setHidden, setTip, write } from '../../../../../hud/dom/parts/dom.js';
 import { type DropdownChoice, dropdownControl } from '../../../../../hud/dom/parts/dropdown.js';
+import { createFlash } from '../../../shell/flash.js';
 import { GAP } from '../reading.js';
 import { optionalLabel } from '../sentence-view.js';
 import type { SlotTarget } from '../slots/editing.js';
@@ -32,8 +33,6 @@ import './editor.css';
  *  0 to 3 (FORMAT.md "Rules"). */
 const REQUIRES: readonly Rule['require'][] = ['all', 'any', 'half', 'none'];
 const REQUIRE_KEYWORD = 'successfullif';
-/** How long a row a warning lands on stays outlined, in ms (UI.md "Opened rule"). */
-const FLASH_MS = 1600;
 /** The rows a warning outlines: a line, the state row, a list's lead and its add row. */
 const ROWS = 'li, .editor-rule__state, .editor-rule__lead, .editor-rule__add';
 
@@ -76,7 +75,7 @@ export function createRuleEditor(deps: RuleEditorDeps): RuleEditor {
   // Esc in the name field leaves the keyboard here.
   root.tabIndex = -1;
   let drawn: { readonly id: RuleId; readonly from: readonly unknown[] } | null = null;
-  let flashTimer: ReturnType<typeof setTimeout> | null = null;
+  const lit = createFlash();
   const current = (): Rule | undefined => (drawn === null ? undefined : index.rule(drawn.id)?.rule);
 
   /** The element of the drawn rule whose data attribute `name` holds `value`. */
@@ -92,14 +91,7 @@ export function createRuleEditor(deps: RuleEditorDeps): RuleEditor {
     return true;
   };
   /** Outline the row that holds `control` for a moment. */
-  const flash = (control: Element | null): void => {
-    const row = control?.closest<HTMLElement>(ROWS) ?? null;
-    if (row === null) return;
-    for (const lit of root.querySelectorAll<HTMLElement>('[data-flash]')) delete lit.dataset.flash;
-    row.dataset.flash = '';
-    if (flashTimer !== null) clearTimeout(flashTimer);
-    flashTimer = setTimeout(() => delete row.dataset.flash, FLASH_MS);
-  };
+  const flash = (control: Element | null): void => lit.show(control?.closest<HTMLElement>(ROWS) ?? null);
 
   // ---------- „Warunki” and „Skutki” ----------
   const lineActions: LineActions = {
@@ -338,7 +330,7 @@ export function createRuleEditor(deps: RuleEditorDeps): RuleEditor {
     focusName: () => head.focusName(),
     focusLine,
     dispose() {
-      if (flashTimer !== null) clearTimeout(flashTimer);
+      lit.dispose();
     },
   };
 }
