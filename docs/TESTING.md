@@ -386,7 +386,7 @@ The last two run the worker under `worker_threads` beside inline headless client
 relay. The worker cannot follow a virtual clock, so `PacedStage` (`test/support/net-worker/`)
 advances the network and relay by the real time each turn took.
 
-## Web original-game gate
+## Web original-game gate and map storage
 
 `npm run test:gate` serves the app from its Vite dev server, which checks only when the URL carries
 `originalGameCheck`, and drives headless Chromium through the browser build's original-game folder
@@ -394,6 +394,11 @@ check: a fresh profile sees the gate, an unrecognized folder shows the failure l
 install opens the menu, an unverified `?map=` link lands on the gate, and a seeded flag skips it. It
 needs no content, only `npx playwright install chromium`. Every browser harness that opens the menu or
 a map seeds the flag through `scripts/browser/harness-settings.mjs` or its own one helper.
+
+The same run checks the web installed-map store against Chromium's own IndexedDB, on a blank page of
+the dev server: a one-document write leaves the other files byte-equal, and a failure at each request
+of a write, a browser out of quota and a write against a revision the map has left each leave the
+stored map wholly old or wholly new, quota reaching the page as `MapStorageFullError`.
 
 ## Desktop boot and persistence
 
@@ -675,6 +680,7 @@ area the fix touched.
 | Sort comparators, the local float allowance, or the state hash | standard gates plus `npm run test:engines` when local content and the Playwright browsers exist |
 | The original-game gate, the settings store or the entry redirect | `npm run test:gate` |
 | The editor's shell, view or stages (`packages/app/src/entries/editor`), with local content | standard gates plus `npm run test:editor` against a dev server |
+| The installed-map stores (`app/src/content/map-source/store.ts`, `storage.ts`, `desktop/src/maps`) | standard gates plus `npm run test:gate` and `npm run test:desktop` |
 | Desktop boot or protocol, window mode, or save/load wiring | `npm run test:desktop` |
 | The web image (`deploy/web`) or the content URL layout | `npm run build`, `npm run web:image`, then `node deploy/web/smoke-image.mjs`: on a read-only root, the image serves the build's `/c/<content>/` tree immutable, redirects another hash to the bare path, and revalidates the bare paths ([web image](BUILDING.md#web-image)) |
 | Visual or audio work | matching automated checks plus a stated human review step |
