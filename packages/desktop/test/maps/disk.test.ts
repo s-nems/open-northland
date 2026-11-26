@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { retryingRename } from '../../src/maps/disk.js';
+import { retryingRename, syncFolder } from '../../src/maps/disk.js';
 
 /** A rename that fails with `code` the first `failures` times it is asked, then succeeds. */
 function renameFailing(failures: number, code: string) {
@@ -22,5 +22,18 @@ describe('a rename over a busy file', () => {
       retryingRename(renameFailing(Number.POSITIVE_INFINITY, 'EACCES'), noWait)('a', 'b'),
     ).rejects.toThrow(/EACCES/);
     await expect(retryingRename(renameFailing(1, 'ENOSPC'), noWait)('a', 'b')).rejects.toThrow(/ENOSPC/);
+  });
+});
+
+describe('a folder flush', () => {
+  const refusing = (code: string) => async (): Promise<void> => {
+    throw Object.assign(new Error(`${code}: fsync`), { code });
+  };
+
+  it('passes on a file system that cannot flush a folder, and fails on a real disk error', async () => {
+    await expect(syncFolder(refusing('EINVAL'))).resolves.toBeUndefined();
+    await expect(syncFolder(refusing('ENOTSUP'))).resolves.toBeUndefined();
+    for (const code of ['EIO', 'ENOSPC', 'EDQUOT', 'EROFS'])
+      await expect(syncFolder(refusing(code))).rejects.toThrow(code);
   });
 });

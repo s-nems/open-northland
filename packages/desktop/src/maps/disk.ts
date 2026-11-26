@@ -28,6 +28,20 @@ export function retryingRename(
   };
 }
 
+/** What a file system answers a folder flush it cannot make: some shared-folder mounts refuse a
+ *  directory fsync. A full disk, an I/O error or a read-only volume still fail. */
+const UNFLUSHABLE_FOLDER_CODES: ReadonlySet<string> = new Set(['EINVAL', 'ENOTSUP']);
+
+/** `sync` of an opened folder, passing over a file system that cannot flush one. */
+export async function syncFolder(sync: () => Promise<void>): Promise<void> {
+  try {
+    await sync();
+  } catch (error) {
+    const code = (error as NodeJS.ErrnoException | null)?.code;
+    if (code === undefined || !UNFLUSHABLE_FOLDER_CODES.has(code)) throw error;
+  }
+}
+
 /**
  * The changes the installed-map store makes on disk, one call per step, so a test can fail any one of
  * them. A file `create` or `copy` makes is flushed to the device before its promise resolves.
@@ -43,19 +57,11 @@ export interface MapDisk {
   copy(existing: string, path: string): Promise<void>;
   /** Moves a file over another, replacing it; a target another process holds for a moment is waited for. */
   rename(from: string, to: string): Promise<void>;
-  /** Flushes the names a folder holds to the device, so a new entry or a rename in it is kept. */
+  /** Flushes the names a folder holds to the device, so a new entry or a rename in it is kept, where
+   *  the file system can. */
   flushFolder(path: string): Promise<void>;
   /** Deletes a file or a folder with its contents; a missing one is not an error. */
   remove(path: string): Promise<void>;
-}
-
-async function flush(path: string, flags: string): Promise<void> {
-  const file = await open(path, flags);
-  try {
-    await file.sync();
-  } finally {
-    await file.close();
-  }
 }
 
 export const nodeMapDisk: MapDisk = {
@@ -75,13 +81,23 @@ export const nodeMapDisk: MapDisk = {
   async copy(existing, path) {
     await copyFile(existing, path, constants.COPYFILE_EXCL);
     // Windows flushes only a file opened for writing.
-    await flush(path, 'r+');
+    const file = await open(path, 'r+');
+    try {
+      await file.sync();
+    } finally {
+      await file.close();
+    }
   },
   rename: retryingRename(rename),
   async flushFolder(path) {
     // Windows opens no folder for flushing; NTFS journals the names itself.
     if (process.platform === 'win32') return;
-    await flush(path, 'r');
+    const folder = await open(path, 'r');
+    try {
+      await syncFolder(() => folder.sync());
+    } finally {
+      await folder.close();
+    }
   },
   remove: (path) => rm(path, { recursive: true, force: true }),
 };
