@@ -1,7 +1,8 @@
 import { createHash } from 'node:crypto';
 import { TRANSFER_REQUEST_COOLDOWN_MS } from '@open-northland/net-protocol';
 import { describe, expect, it } from 'vitest';
-import { MAP_ASK_LAPSE_MS } from '../../../src/relay/lobby/transfers.js';
+import { LobbyTransfers, MAP_ASK_LAPSE_MS } from '../../../src/relay/lobby/transfers.js';
+import { createMember, type Member } from '../../../src/relay/member.js';
 import { TEST_COMPATIBILITY } from '../../support/compatibility.js';
 import { SEATS, SETTINGS, stage, TOKEN_A, TOKEN_B, TOKEN_C } from '../../support/message-stage.js';
 
@@ -306,5 +307,33 @@ describe('the kept map', () => {
     a.send({ kind: 'leaveRoom' });
     b.send({ kind: 'requestMap' });
     expect(b.last('rejected')?.reason).toEqual({ code: 'creatorHasMap' });
+  });
+});
+
+describe('the members waiting for the creator`s copy', () => {
+  const LINK = { delayTicks: 2, roundTripMs: 0 };
+  /** The waiting list is the relay's own memory, which nothing outside it reads. */
+  const waitingOf = (transfers: LobbyTransfers) =>
+    (transfers as unknown as { ask: { waiting: ReadonlySet<Member> } | null }).ask?.waiting ?? null;
+
+  it('keeps only the members still in the room, and none once the game starts', () => {
+    const creator = createMember('token-creator-0123456789', 'Ania', 0, LINK);
+    const members = new Map<string, Member>([[creator.token, creator]]);
+    const settings = () => ({ ...SETTINGS, mapOrigin: 'user' as const });
+    const transfers = new LobbyTransfers(
+      settings,
+      members,
+      () => creator,
+      () => undefined,
+    );
+    for (let at = 0; at < 3; at++) {
+      const member = createMember(`token-member-${at}-0123456789`, `Gracz${at}`, 0, LINK);
+      members.set(member.token, member);
+      transfers.requestMap(member, at * TRANSFER_REQUEST_COOLDOWN_MS);
+      members.delete(member.token);
+    }
+    expect(waitingOf(transfers)?.size).toBe(1);
+    transfers.start();
+    expect(waitingOf(transfers)).toBeNull();
   });
 });

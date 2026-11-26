@@ -59,6 +59,7 @@ export class LobbyTransfers {
   start(): void {
     this.snapshot = null;
     this.kept = this.keptMap();
+    this.ask = null;
     this.started = true;
   }
 
@@ -167,6 +168,7 @@ export class LobbyTransfers {
         waiting: new Set([member]),
       };
     } else {
+      for (const waiting of ask.waiting) if (!this.present(waiting)) ask.waiting.delete(waiting);
       ask.waiting.add(member);
       const lapsed = now - ask.askedAt >= MAP_ASK_LAPSE_MS && creator.receivingBytes === 0;
       if (this.present(ask.askedFor) && !lapsed) return;
