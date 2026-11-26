@@ -23,11 +23,11 @@ import {
   addSeats,
   copyStart,
   freeSeats,
+  headquartersOf,
   KIT_IDS,
   moveStart,
   placeStart,
   type StartChange,
-  seatHoldings,
   setKit,
   setTribe,
   startOf,
@@ -258,8 +258,10 @@ function placedStarts(
     const tribe = next.seats.find((entry) => entry.seat === seat)?.tribe ?? '';
     const headquarters = choices.houses.headquarters(tribe);
     if (headquarters === undefined) throw new Error(`${tribe} has a headquarters`);
-    const holdings = seatHoldings(next.units, choices.isHeadquarters);
-    const others = [...holdings].map(([other, { start }]) => ({ seat: other, hx: start.hx, hy: start.hy }));
+    const others = next.seats.flatMap((entry) => {
+      const start = headquartersOf(next.units, entry.seat, choices.isHeadquarters);
+      return start === undefined ? [] : [{ seat: entry.seat, hx: start.hx, hy: start.hy }];
+    });
     const shape = { kind: 'building', ...headquarters } as const;
     const placed = (): ScriptDocument | null => {
       for (let hy = 0; hy < ground.height; hy += START_SEARCH_STEP) {

@@ -48,7 +48,7 @@ export function createViewReader(
     const { script, strings } = model.main;
     if (script.units !== units) {
       units = script.units;
-      holdings = seatHoldings(units, choices.isHeadquarters);
+      holdings = seatHoldings(units);
       const { width, height } = lattice();
       starts = new Map(
         script.seats.flatMap(({ seat }) => {
