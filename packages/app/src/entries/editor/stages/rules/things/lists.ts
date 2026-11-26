@@ -141,8 +141,9 @@ export function createThingLists<Kind extends string>(deps: ThingListsDeps<Kind>
   /** The rows the walk steps over, in list order. */
   let rows: readonly string[] = [];
   let drawn: { readonly from: number; readonly to: number } | null = null;
-  /** The folded words of each kind's rows, made on the first search after its things changed. */
-  const texts = new WeakMap<readonly string[], readonly string[]>();
+  /** The folded words of each kind's rows, made on the first search after the list was shown: a row's
+   *  words can change while its list keeps its things, as a group's count of members. */
+  let texts = new WeakMap<readonly string[], readonly string[]>();
   const textsOf = (kind: Kind, ids: readonly string[]): readonly string[] => {
     const known = texts.get(ids);
     if (known !== undefined) return known;
@@ -322,6 +323,7 @@ export function createThingLists<Kind extends string>(deps: ThingListsDeps<Kind>
     element: root,
     show(shown, now) {
       const was = shownKinds;
+      texts = new WeakMap();
       const kinds = new Map(deps.kinds.map((kind) => [kind, shown(kind)]));
       chosen = now;
       for (const [kind, { refusal }] of kinds) {

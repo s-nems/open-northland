@@ -26,11 +26,13 @@ const MARGIN_PX = 160;
 
 function lists(points: number, areas = 0) {
   const chosen: string[] = [];
+  /** What the areas' detail line says, which a test changes while the list keeps its things. */
+  const said = { area: 'obszar' };
   const made = createThingLists<Kind>({
     kinds: ['point', 'area'],
     sections: { point: section('punkt'), area: section('obszar') },
     words: WORDS,
-    row: (kind, id) => ({ name: id, detail: kind === 'point' ? `x ${id.slice(1)}` : 'obszar', state: '' }),
+    row: (kind, id) => ({ name: id, detail: kind === 'point' ? `x ${id.slice(1)}` : said.area, state: '' }),
     choose: (id) => chosen.push(id),
     add: () => {},
   });
@@ -51,7 +53,7 @@ function lists(points: number, areas = 0) {
     search.value = text;
     search.dispatchEvent(new Event('input'));
   };
-  return { made, ids, refusals, show, chosen, scroller, drawn, headings, type };
+  return { made, ids, refusals, show, chosen, scroller, drawn, headings, type, said };
 }
 
 beforeEach(stubRulesLayout);
@@ -82,7 +84,7 @@ describe('the list of a tab of things', () => {
   });
 
   it('keeps the rows whose name or detail holds the searched phrase, a kind without one left out', () => {
-    const { made, drawn, headings, type } = lists(40, 2);
+    const { made, drawn, headings, type, said, show } = lists(40, 2);
     type('X 3');
     // „x 3” starts 3 and 30 to 39, never 13 or 23.
     expect([drawn(), headings()]).toEqual([
@@ -91,6 +93,11 @@ describe('the list of a tab of things', () => {
     ]);
     type('obszar');
     expect([drawn(), headings()]).toEqual([['a1', 'a2'], ['obszar2']]);
+    // A row's words that change while its list keeps its things are searched anew once it shows again.
+    said.area = 'smocza jama';
+    show();
+    type('smocza');
+    expect(drawn()).toEqual(['a1', 'a2']);
     type('smok');
     expect(drawn()).toEqual([]);
     expect(made.element.querySelector<HTMLElement>('.editor-things__lists > .editor-note')?.hidden).toBe(
