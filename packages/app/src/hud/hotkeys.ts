@@ -10,9 +10,10 @@ import {
 /** Marks a control whose focused descendants keep their keys, as a dropdown's open list does. */
 export const FIELD_KEYS_ATTRIBUTE = 'data-field-keys';
 
-/** A slider types nothing: it keeps only the keys that move it. */
+/** A slider types nothing: it keeps only the keys that move it, which it reads by what they type, so
+ *  a numpad arrow with NumLock off moves it too. */
 const SLIDER_TYPE = 'range';
-const SLIDER_CODES: ReadonlySet<string> = new Set([
+const SLIDER_KEYS: ReadonlySet<string> = new Set([
   'ArrowUp',
   'ArrowDown',
   'ArrowLeft',
@@ -69,7 +70,7 @@ function inputIgnoresArrow(input: HTMLInputElement, code: string): boolean {
  *  keeps the keys that move it and no other. */
 export const isFieldKey = (e: KeyboardEvent): boolean =>
   e.target instanceof HTMLInputElement && e.target.type === SLIDER_TYPE
-    ? SLIDER_CODES.has(e.code)
+    ? SLIDER_KEYS.has(e.key)
     : isTypingTarget(e.target) &&
       !isFunctionKeyCode(e.code) &&
       !(e.target instanceof HTMLInputElement && inputIgnoresArrow(e.target, e.code));

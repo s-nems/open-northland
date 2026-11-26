@@ -44,7 +44,7 @@ export const terrain = {
     },
     water: {
       name: 'Wasser',
-      tip: 'Malt Wasser, das flach auf der Höhe der Stelle liegt, an der der Strich beginnt. Das Ufer entsteht von selbst',
+      tip: 'Malt Wasser. Neues Wasser liegt flach auf der Höhe der Stelle, an der der Strich beginnt; vorhandenes Wasser behält seine Höhen. Das Ufer entsteht von selbst',
       mouse: 'malt Wasser',
     },
     select: {

@@ -29,6 +29,8 @@ export interface GroundRules {
   readonly transitions: TransitionRules;
   /** The rank of the material `name`; a name the content lacks ranks as void. */
   rankOf(name: string): number;
+  /** Whether the material `name` is water, a tool's or one no tool paints. */
+  isWater(name: string): boolean;
   /** The pattern a triangle of the material of `rank` takes in the cell `(column, row)`; both
    *  triangles of a cell take the same one. */
   patternAt(rank: number, column: number, row: number): string;
@@ -59,11 +61,18 @@ export function groundRules(view: GroundView, records: readonly TransitionRecord
     return grounds.groundOf(tile.names[0] ?? '').kind === GROUND_WATER ? 'water' : 'ground';
   };
   const rankOfName = new Map(table.names.map((name, rank) => [name, rank]));
+  const waters = new Set(
+    table.names.filter(
+      (_name, rank) =>
+        rank !== voidRank && grounds.groundOf(tiles[rank]?.names[0] ?? '').kind === GROUND_WATER,
+    ),
+  );
   return {
     materials: table.names.map((name, rank) => ({ name, tool: toolOf(rank) })),
     grounds,
     transitions: transitionRules(table, grounds, records),
     rankOf: (name) => rankOfName.get(name) ?? voidRank,
+    isWater: (name) => waters.has(name),
     patternAt: (rank, column, row) => {
       const tile = tiles[rank];
       const name = tile?.names[(row % tile.rows) * tile.columns + (column % tile.columns)];

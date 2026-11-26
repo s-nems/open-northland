@@ -42,7 +42,7 @@ export const terrain = {
     },
     water: {
       name: 'Water',
-      tip: 'Paints water lying flat at the height of the place where the stroke begins. The shore forms by itself',
+      tip: 'Paints water. New water lies flat at the height of the place where the stroke begins; water that is there keeps its heights. The shore forms by itself',
       mouse: 'paints water',
     },
     select: {

@@ -307,10 +307,19 @@ describe.skipIf(!hasRealIr())("the editor's view of a served map", () => {
       for (const [at, tool] of tools.entries())
         strokeOf(tool, Math.min(width - 1, column0 + at * BRUSH_STROKES_APART));
       await expectAsLoaded();
-      // A ground undone and another painted in its place: the scene's dictionary and the map's now
-      // hold their names in different orders.
+      // A ground new to the map painted and undone, then another new ground in its place: the scene
+      // keeps the names the undo took from the map, so its dictionary and the map's part ways.
+      const unseen = painted.filter(
+        (material) =>
+          !terrain.names.patterns.includes(rules.patternAt(rules.rankOf(material.name), column0, row0)),
+      );
+      expect(unseen.length).toBeGreaterThan(1);
+      strokeOf({ kind: 'ground', material: unseen[0]?.name ?? '' }, column0);
       history.undo();
-      strokeOf({ kind: 'ground', material: painted[1]?.name ?? '' }, column0);
+      strokeOf({ kind: 'ground', material: unseen[1]?.name ?? '' }, column0);
+      const loadedPatterns = terrainMapToScene(lowerMapTerrain(decodedTerrainOf(terrain), ir)).ground
+        ?.patterns;
+      expect(ground.drawn.ground.patterns.slice(0, loadedPatterns?.length)).not.toEqual(loadedPatterns);
       await expectAsLoaded();
       while (history.undo() !== null);
       await expectAsLoaded();

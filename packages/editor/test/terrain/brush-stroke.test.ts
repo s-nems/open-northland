@@ -60,7 +60,7 @@ describe('brush stroke', () => {
     expect(snapshot(terrain)).toEqual(after);
   });
 
-  it('levels „Woda” to the height under the pointer where the stroke began, and leaves heights under „Podłoże”', () => {
+  it('levels new „Woda” to the height under the pointer where the stroke began, and leaves heights under „Podłoże”', () => {
     const water = stroke({ kind: 'water', material: 'water shallow' });
     // The stroke began on the vertex (4, 4), whose height the hill gives as 20 + (40 % 7).
     const level = 20 + ((4 * WIDTH + 4) % 7);
@@ -68,6 +68,56 @@ describe('brush stroke', () => {
     expect(covered.map((cell) => water.terrain.lanes.elevation[cell])).toEqual([level, level, level, level]);
     const ground = stroke({ kind: 'ground', material: 'mud 2x2' });
     expect(Array.from(ground.terrain.lanes.elevation)).toEqual(ground.before.lanes.elevation);
+  });
+
+  /** The hill with `water` cells turned to water, at the heights the hill gives them. */
+  const withWater = (water: (cell: number) => boolean, height = (cell: number) => 20 + (cell % 7)) => {
+    const rank = RULES.rankOf('water shallow');
+    const cells = Array.from({ length: WIDTH * WIDTH }, (_, cell) => (water(cell) ? rank : 0));
+    const elevation = Array.from({ length: WIDTH * WIDTH }, (_, cell) => height(cell));
+    return openGround({ ...bakedGround(RULES, WIDTH, WIDTH, cells), elevation });
+  };
+  const paintWater = ({ model }: ReturnType<typeof withWater>, column = 4) => {
+    const history = createHistory();
+    const painting = beginBrushStroke(
+      model,
+      history,
+      RULES,
+      { kind: 'water', material: 'water shallow' },
+      OPTIONS,
+      NAME,
+    );
+    painting.stamp(brushFootprint({ size: 3, shape: 'circle' }, WIDTH, WIDTH).stamp(column, 4));
+    painting.end();
+    return history;
+  };
+
+  it('levels only what was not water before the stroke, so a sea keeps its floor', () => {
+    // Water east of column 4: the stamp at (4, 4) covers land at 3 and 4 and sea at 5.
+    const map = withWater((cell) => cell % WIDTH > 4);
+    const before = Array.from(map.terrain.lanes.elevation);
+    paintWater(map);
+    const level = before[4 * WIDTH + 4];
+    const heights = (cells: readonly number[]) => cells.map((cell) => map.terrain.lanes.elevation[cell]);
+    expect(heights([4 * WIDTH + 3, 3 * WIDTH + 3, 5 * WIDTH + 3])).toEqual([level, level, level]);
+    expect(heights([4 * WIDTH + 5])).toEqual([before[4 * WIDTH + 5]]);
+    expect(before[4 * WIDTH + 5]).not.toBe(level);
+  });
+
+  it('leaves no step over water that already is that water, whatever its heights', () => {
+    const map = withWater(() => true);
+    expect(paintWater(map).nextUndo).toBeNull();
+  });
+
+  it('levels new water no higher than the tools write', () => {
+    // The stroke begins on a vertex an imported map holds at 254.
+    const map = withWater(
+      () => false,
+      (cell) => (cell === 4 * WIDTH + 4 ? 254 : 100),
+    );
+    paintWater(map);
+    expect(map.terrain.lanes.elevation[4 * WIDTH + 4]).toBe(254);
+    expect(map.terrain.lanes.elevation[4 * WIDTH + 3]).toBe(250);
   });
 
   it('takes everything back when it is cancelled, and leaves no step', () => {

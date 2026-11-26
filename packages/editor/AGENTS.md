@@ -77,8 +77,9 @@ applies; the design lives in [`docs/design/map-editor/`](../../docs/design/map-e
   wrote and leaves none.
 - Water is a ground like any other and its height is free, as on the content maps: the height tools
   move a water vertex as they move land, and no height turns water into land. „Woda” paints its
-  material as „Podłoże” does and levels the covered vertices to the height the vertex under the
-  brush's centre had when the stroke began.
+  material as „Podłoże” does and levels the covered vertices that were not water before the stroke
+  to the height the vertex under the brush's centre had when it began, within the tools' cap; a
+  vertex that already was water keeps its height.
 - A height tool reads every height of a stamp before it writes one, tells the upkeep only heights
   it changed, and writes nothing above 250; a vertex an imported map holds higher stays until a
   tool lowers it (`cappedHeight`).

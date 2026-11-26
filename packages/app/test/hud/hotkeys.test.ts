@@ -60,11 +60,22 @@ describe('isFieldKey', () => {
     expect(isFieldKey(pressIn('ArrowUp', input('number', '')))).toBe(true);
   });
 
-  it('keeps the keys that move a slider and leaves it every other key', () => {
-    for (const code of ['ArrowLeft', 'ArrowUp', 'Home', 'PageDown'])
-      expect(isFieldKey(pressIn(code, input('range', '3')))).toBe(true);
-    for (const code of ['Space', 'KeyW', 'BracketLeft'])
-      expect(isFieldKey(pressIn(code, input('range', '3')))).toBe(false);
+  it('keeps the keys that move a slider, by what they type, and leaves it every other key', () => {
+    const slider = (key: string, code = key): KeyboardEvent => ({
+      ...pressIn(code, input('range', '3')),
+      key,
+    });
+    for (const key of ['ArrowLeft', 'ArrowUp', 'Home', 'PageDown'])
+      expect(isFieldKey(slider(key))).toBe(true);
+    // With NumLock off the numpad's 4 types the left arrow.
+    expect(isFieldKey(slider('ArrowLeft', 'Numpad4'))).toBe(true);
+    expect(isFieldKey(slider('4', 'Numpad4'))).toBe(false);
+    for (const [key, code] of [
+      [' ', 'Space'],
+      ['w', 'KeyW'],
+      ['[', 'BracketLeft'],
+    ] as const)
+      expect(isFieldKey(slider(key, code))).toBe(false);
   });
 
   it('leaves the map the arrows of a checkbox', () => {

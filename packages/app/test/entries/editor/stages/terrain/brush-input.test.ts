@@ -8,6 +8,8 @@ interface Options {
   readonly grabs?: boolean;
   readonly paints?: boolean;
   readonly repeatMs?: number;
+  /** How many columns the map has slid under the screen. */
+  readonly slide?: { by: number };
   readonly spacing?: number;
   readonly reachesPointer?: boolean;
 }
@@ -19,7 +21,7 @@ function brush(options: Options = {}) {
   const told: string[] = [];
   const input = createBrushInput({
     canvas,
-    vertexAt: (x, y) => (x < 0 ? null : { column: x, row: y }),
+    vertexAt: (x, y) => (x < 0 ? null : { column: x + (options.slide?.by ?? 0), row: y }),
     spaceGrabs: () => options.grabs === true,
     paints: () => options.paints !== false,
     pick: (at: Vertex) => void told.push(`pick ${at.column},${at.row}`),
@@ -100,7 +102,7 @@ describe('the brush on the map', () => {
     chorded.pointer('pointermove', 3, 3, { buttons: 5 });
     chorded.pointer('pointermove', 4, 3, { buttons: 4 });
     chorded.pointer('pointermove', 6, 3, { buttons: 4 });
-    expect(chorded.told).toEqual(['begin', 'began', 'stamp 2,3', 'stamp 3,3', 'end', 'ended']);
+    expect(chorded.told).toEqual(['begin', 'began', 'stamp 2,3', 'end', 'ended']);
 
     const captured = brush();
     captured.pointer('pointerdown', 2, 3);
@@ -132,6 +134,35 @@ describe('the brush on the map', () => {
     window.dispatchEvent(escapeKey);
     expect(escapeKey.defaultPrevented).toBe(false);
     expect(idle.told).toEqual([]);
+  });
+
+  it('stamps nothing while another button grabs the view, and goes on where the pointer then stands', () => {
+    vi.useFakeTimers();
+    const { told, pointer } = brush({ repeatMs: 100 });
+    pointer('pointerdown', 2, 3);
+    pointer('pointermove', 5, 3, { buttons: 5 });
+    pointer('pointermove', 9, 3, { buttons: 5 });
+    vi.advanceTimersByTime(350);
+    pointer('pointermove', 9, 4);
+    pointer('pointerup', 9, 4);
+    expect(told).toEqual(['begin', 'began', 'stamp 2,3', 'stamp 9,4', 'end', 'ended']);
+    vi.useRealTimers();
+  });
+
+  it('does not repeat while the map slides under a still pointer', () => {
+    vi.useFakeTimers();
+    const slide = { by: 0 };
+    const { told, pointer } = brush({ repeatMs: 100, reachesPointer: false, slide });
+    pointer('pointerdown', 2, 3);
+    slide.by = 1;
+    vi.advanceTimersByTime(100);
+    slide.by = 2;
+    vi.advanceTimersByTime(100);
+    // The view came to rest: the vertex now under the pointer takes the repeat.
+    vi.advanceTimersByTime(200);
+    pointer('pointerup', 2, 3);
+    expect(told.filter((line) => line.startsWith('stamp'))).toEqual(['stamp 2,3', 'stamp 4,3', 'stamp 4,3']);
+    vi.useRealTimers();
   });
 
   it('repeats an adding tool under a held pointer at its rate, and not while the drag stamps', () => {

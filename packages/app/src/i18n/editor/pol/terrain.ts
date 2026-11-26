@@ -44,7 +44,7 @@ export const terrain = {
     },
     water: {
       name: 'Woda',
-      tip: 'Maluje wodę leżącą płasko na wysokości miejsca, w którym zaczynasz pociągnięcie. Brzeg powstaje sam',
+      tip: 'Maluje wodę. Nowa woda leży płasko na wysokości miejsca, w którym zaczynasz pociągnięcie; woda, która już jest, zachowuje swoje wysokości. Brzeg powstaje sam',
       mouse: 'maluje wodę',
     },
     select: {

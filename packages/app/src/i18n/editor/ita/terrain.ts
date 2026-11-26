@@ -44,7 +44,7 @@ export const terrain = {
     },
     water: {
       name: 'Acqua',
-      tip: "Dipinge acqua piana all'altezza del punto in cui inizia la pennellata. La riva nasce da sola",
+      tip: "Dipinge l'acqua. L'acqua nuova è piana all'altezza del punto in cui inizia la pennellata; l'acqua che c'è già conserva le sue altezze. La riva nasce da sola",
       mouse: "dipinge l'acqua",
     },
     select: {

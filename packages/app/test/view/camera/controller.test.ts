@@ -375,6 +375,16 @@ describe('createCameraController pan bindings', () => {
     ctl.dispose();
   });
 
+  it("leaves a focused slider its arrows, the numpad's with NumLock off among them", () => {
+    const { ctl, press } = install();
+    const Input = globalThis.HTMLInputElement as unknown as new () => EventTarget;
+    const slider = Object.assign(new Input(), { type: 'range' });
+    press('ArrowLeft', { key: 'ArrowLeft', target: slider });
+    press('Numpad4', { key: 'ArrowLeft', target: slider });
+    expect(panStep(ctl)).toBe(0);
+    ctl.dispose();
+  });
+
   it('follows a rebound pan key and ignores the freed default arrow', () => {
     const { ctl, press, release } = install({ ...DEFAULT_KEY_BINDINGS, panLeft: 'KeyJ' });
     press('ArrowLeft');

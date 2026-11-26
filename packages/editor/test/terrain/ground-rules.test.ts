@@ -17,6 +17,15 @@ describe('ground rules', () => {
     ]);
   });
 
+  it('tell water from every other material, a name the content lacks among them', () => {
+    expect(['water shallow', 'meadow green', 'misc', 'moss'].map((name) => rules.isWater(name))).toEqual([
+      true,
+      false,
+      false,
+      false,
+    ]);
+  });
+
   it('rank a material by its place, and a name the content lacks as void', () => {
     expect(['meadow green', 'water shallow', 'misc', 'moss'].map((name) => rules.rankOf(name))).toEqual([
       0, 2, 5, 5,

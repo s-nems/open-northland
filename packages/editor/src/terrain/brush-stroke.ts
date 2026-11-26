@@ -3,7 +3,7 @@ import type { CatalogueText, MapModel, TerrainEdit } from '../model/index.js';
 import type { BrushStamp } from './brush.js';
 import type { GroundRules } from './ground-rules.js';
 import { groundStroke } from './ground-stroke.js';
-import { type HeightTool, heightStroke } from './height-stroke.js';
+import { cappedHeight, type HeightTool, heightStroke } from './height-stroke.js';
 import { terrainUpkeep } from './terrain-upkeep.js';
 
 /** What a brush does at each stamp: „Podłoże” and „Woda” with their material, or a height tool. */
@@ -29,9 +29,9 @@ export interface BrushStroke {
 
 /**
  * Begins a stroke of `tool` on the main map of `model`, as the step `name` of `history`. „Woda”
- * writes its material on the covered vertices as „Podłoże” does and levels them to the height the
- * vertex under the brush's centre had when the stroke began, so water lies flat at the level of the
- * place. Throws what the tool refuses, a material the content lacks among it, and then leaves no
+ * writes its material on the covered vertices as „Podłoże” does and levels those that were not
+ * water before the stroke to the height the vertex under the brush's centre had when it began, so
+ * new water lies flat at the level of the place and a sea keeps its floor. Throws what the tool refuses, a material the content lacks among it, and then leaves no
  * step open.
  */
 export function beginBrushStroke(
@@ -66,6 +66,8 @@ export function beginBrushStroke(
     edit = open;
     const upkeep = terrainUpkeep(terrain, open, rules, options);
     const { elevation } = terrain.lanes;
+    const wasWater = (cell: number): boolean =>
+      rules.isWater(terrain.names.materials[open.before('materials', cell)] ?? '');
     let write: (stamp: BrushStamp) => void;
     if (tool.kind === 'ground' || tool.kind === 'water') {
       const ground = groundStroke(terrain, open, rules, upkeep, { material: tool.material, spread: true });
@@ -78,8 +80,10 @@ export function beginBrushStroke(
         if (!floods) return;
         let changed = false;
         for (const cell of stamp.cells) {
-          if (elevation[cell] === level) continue;
-          open.set('elevation', cell, level);
+          const now = elevation[cell] ?? 0;
+          const to = wasWater(cell) ? now : cappedHeight(now, level);
+          if (to === now) continue;
+          open.set('elevation', cell, to);
           changed = true;
         }
         if (changed) upkeep.elevationChanged(stamp.box);

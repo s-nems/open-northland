@@ -48,7 +48,8 @@ export interface BrushInput {
  * way, and the release ends the stroke, which is one undo step. A release the canvas never hears of
  * ends it too: a move without the left button, a lost capture, a window that lost the focus. Esc and
  * the right button cancel a stroke in progress. The wheel, the middle button and a Space grab stay the
- * camera's, also while a stroke is held.
+ * camera's, also while a stroke is held, and painting waits while the view moves: no stamp falls while
+ * another button is held, and a held tool does not repeat while the map slides under the pointer.
  */
 export function createBrushInput(deps: BrushInputDeps): BrushInput {
   const { canvas } = deps;
@@ -58,7 +59,11 @@ export function createBrushInput(deps: BrushInputDeps): BrushInput {
     | (OpenStroke & {
         readonly pointer: number;
         last: Vertex;
+        /** Where the pointer stands: on the screen, and the vertex last read under it. */
+        client: { readonly x: number; readonly y: number };
         at: Vertex;
+        /** Another button is held with the left: the camera has the drag. */
+        paused: boolean;
         stampedAt: number;
         timer: number | null;
       })
@@ -115,10 +120,24 @@ export function createBrushInput(deps: BrushInputDeps): BrushInput {
           ? null
           : window.setInterval(() => {
               const held = open;
-              if (held === null || held.repeatMs === null) return;
+              if (held === null || held.repeatMs === null || held.paused) return;
+              // The map slid under a still pointer, as the arrows and the edge slide it: wait for it.
+              const under = deps.vertexAt(held.client.x, held.client.y);
+              const slid = under === null || under.column !== held.at.column || under.row !== held.at.row;
+              if (under !== null) held.at = under;
+              if (slid) return;
               if (performance.now() - held.stampedAt >= held.repeatMs) guarded(() => stamp(held.at));
             }, began.repeatMs);
-      open = { ...began, pointer: event.pointerId, last: at, at, stampedAt: 0, timer };
+      open = {
+        ...began,
+        pointer: event.pointerId,
+        last: at,
+        client: { x: event.clientX, y: event.clientY },
+        at,
+        paused: false,
+        stampedAt: 0,
+        timer,
+      };
       deps.stroking('began');
       canvas.setPointerCapture(event.pointerId);
       guarded(() => stamp(at));
@@ -139,9 +158,21 @@ export function createBrushInput(deps: BrushInputDeps): BrushInput {
         end(null);
         return;
       }
+      open.client = { x: event.clientX, y: event.clientY };
+      // Another button with the left grabs the view: its moves are the camera's, and none stamps.
+      if (event.buttons !== LEFT_HELD) {
+        open.paused = true;
+        return;
+      }
       const to = deps.vertexAt(event.clientX, event.clientY);
       if (to === null) return;
       open.at = to;
+      // After a grab the stroke goes on from where the pointer stands, not along the way the map went.
+      if (open.paused) {
+        open.paused = false;
+        guarded(() => stamp(to));
+        return;
+      }
       const { last, spacing } = open;
       guarded(() => {
         for (const at of stampsAlong(last, to, spacing)) stamp(at);
