@@ -380,8 +380,9 @@ stopped at. It needs local content, so it never runs in CI.
 
 `--maps` takes a comma list; the default is six maps: a campaign map with a long script and many
 files, a multiplayer map with places, groups and tributes, a map with add-ons, the largest map, the
-map with the most rules and the largest script file, about two minutes on an Apple M2 Pro. Each
-stage's part of the pass is a module of its own beside `scripts/test-modes/editor/pass.mjs`.
+map with the most rules and the largest script file, about six minutes on an Apple M2 Pro with other
+work running (load average near 22). Each stage's part of the pass is a module of its own beside
+`scripts/test-modes/editor/pass.mjs`.
 
 ## Sim worker host
 
