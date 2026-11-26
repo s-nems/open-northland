@@ -359,7 +359,7 @@ make two packages unsafe to run at the same time. Only the integrator edits the 
 | M4-03 | Animals, fish, object eraser, find | medium | M4-01 | - | no | todo |
 | M4-04 | Object selection, properties, clipboard and the jump to a thing's stage | medium | M4-01, M4-03, M5-02a, M6-08 | - | no | todo |
 | M5-D | Players stage sign-off | small | - | UI.md, mockup files | yes | done |
-| M5-01 | Roster, relations, lobby and start settings | medium | M5-D, M2-03, M2-05, M1-06b | - | no | todo |
+| M5-01 | Roster, relations, lobby and start settings | medium | M5-D, M2-03, M2-05, M1-06b | - | no | done |
 | M5-02a | Starts and kits | medium | M5-01, M2-04b, M2-08, S3 | - | no | todo |
 | M5-02b | Units, families, deleting a seat | medium | M5-02a | - | no | todo |
 | M5-02c | Buildings and people in the Objects stage | small | M5-02b, M4-01 | - | no | todo |
@@ -912,61 +912,6 @@ the shell rule that a click on a thing opens its stage (the 12 px rule); SPEC.md
 
 Verify: each move, paste and delete is one undo step; a pasted object off the map is refused with
 its reason; the hit test on a 1000 x 1000 map with dense scenery is measured.
-
-#### M5-01 Roster, relations, lobby and start settings (medium)
-Goal: edit seats 0 to 15 with colour, name, tribe and control, relations (teams included), lobby
-options, the match goal table, the ore yield preset (the only room default) and the script's start
-section (papers, map bans).
-- From M2-04b: the view hides the units of a closed seat as a match does, since it is the match's
-  world. If the Players stage must show them, the seam is an option of `buildMapWorld`. A match's
-  own projections are absent in the editor: door signs, smoke, hearts over a player's animals, a
-  tower's crew flag, open gates; the owner decides here whether ownership marks get a view toggle.
-- Read: UI.md section 5; FORMAT.md "Seats and the lobby".
-- Scope: `packages/app/src/entries/editor/stages/players/`, reusing
-  `packages/app/src/entries/main-menu/lobby-controls/`; `packages/editor/src/players/seats.ts`.
-- Verify: unit tests that each control writes FORMAT.md's "Written as" row and that `mapLobbySlots` and
-  `authoredVacantMode` then read the lobby column; that teams read back from relations; preview of the
-  lobby on the saved map.
-- From the design gaps: UI.md section 5 now places what M5-D left open. This package builds
-  „Zamknięte” (the control, the row, the hollow start mark, the note with „Otwórz gracza”, the two
-  Sprawdzenie rows; the view keeps hiding the seat's units, so `buildMapWorld` needs no option),
-  „Papiery” and „Zakazy mapy” in the start detail, „Blokady tej pary”, the two „Dla wprawnych”
-  switches and „Kolory z mapy”. Before building, confirm against the lobby and the map card what
-  `hideInMenu` and `lobby.hidden` each hide, and that a `type: 'none'` seat may keep its lobby row
-  and its `computer[]` entry through validation; UI.md states both as the design intends them.
-  `start.papers` stores a building only, so a converted „Zezwolenie na naukę” or „na produkcję”
-  cannot name its profession or good: report what the lift does with those rows.
-- From M2-05b: a converted building or person of the script's player 20 shows no owner in the view:
-  the world build leaves an owner past seat 15 out (`components.isValidPlayer`), so „Właściciele” draws
-  no pennant for it and the grey „20” pennant UI.md once named cannot occur. Showing „20 dzikie” in
-  the view needs M1-06a to carry `seat: 'wild'` onto the unit and the world build to keep it on the
-  entity; decide here whether the editor shows it and how.
-- From M6-01b: the line „Jak kończy się gra: {choice}” reads `readEnding(meta, script)`: `choice`, and
-  `waiting` for „czeka na graczy”. On a skirmish the goal table's goods and inhabitants rows are the
-  ending's: `setEnding` writes and removes them and keeps the `wonByMission` and `lostByMission`
-  rows, so this stage writes no such row. A scenario's ending rule names seats: the lowest human seat
-  wins, and „Pokonanie rywali” waits for every other seat in use that can die (a `neverDies` seat is
-  no rival). After a roster change `readEnding(...).written` reads `outdated`; opening Reguły rewrites
-  it (M6-05).
-- From M7-01: a player's name is a record of the strings document (`seats[].name`). The player row
-  edits it as „Teksty reguł” does, with `setText` and `commitTextEdit` (`@open-northland/editor/texts`),
-  finding the record's entry by its `place` in `mapTexts(model).entries()`; the required language's
-  step is „nazwa gracza”. A new player's name takes `newTextId` (`texts/records.ts`). Player rows
-  in „Teksty reguł” lead nowhere yet: `rowLeads` (`stages/texts/row-words.ts`) gets the seat case.
-- From M1-06a: a converted building, person or animal of player 20 is `seat: 'wild'` on its unit,
-  and so is one of a player that is neither a seat nor 20 (none in the corpus); M1-06b's lowering
-  decides what reaches the entity. The corpus's seat rows lift
-  with `name` and `shortName` text ids, `neverDies` (349 lines) and `hideInMenu` (16 `[playermisc]`
-  lines, which the game does not read); 8 computer programs belong to seats the roster lacks, and
-  stay in `computer` without a seat row. A `[multiplayer]` `playerfixcolors` lifts to
-  `lobby.fixedColours` (3 maps true, 42 false).
-- From M1-06b: a unit of `seat: 'wild'` lowers to script player 20, which the world build gives
-  no owner, so nothing in the snapshot tells a wild building or person from an unowned one: the
-  view reads `'wild'` off the document's unit. A seat lowers to a roster row by its tribe's type id
-  (a civilization or monster the content joins, else the map does not lower), `computer` as `ai`,
-  its `name` as the strings document's text at lowering, so a renamed seat shows after the script
-  is lowered again. Seats, relations and locks lower in the document's order, which is ascending;
-  a relation or lock the document cannot hold as a pair lowers from `unparsed` after them.
 
 #### M5-02a Starts and kits (medium)
 Goal: a seat's start (its headquarters, or its first unit when it has none) placed and moved with its
