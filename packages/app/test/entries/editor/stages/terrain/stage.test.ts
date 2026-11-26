@@ -577,6 +577,15 @@ describe('the Terrain stage', () => {
       expect(lit(view)).toEqual(['true', 'false']);
     });
 
+    it('keeps the frame still while another button moves the view', async () => {
+      const { model, atNode } = await withAreas([]);
+      atNode('pointerdown', 2, 2);
+      atNode('pointermove', 4, 4);
+      atNode('pointermove', 20, 20, { buttons: 5 });
+      atNode('pointerup', 20, 20, { buttons: 0 });
+      expect(model.main.script.start.weather).toEqual([area(2, 2, 4, 4)]);
+    });
+
     it('removes a focused area with Delete', async () => {
       const { view, model } = await withAreas([area(2, 2, 4, 4), area(8, 2, 10, 4)]);
       const row = view.element.querySelectorAll<HTMLElement>('.editor-weather__area')[1];
