@@ -494,7 +494,10 @@ export function createRulesStage(deps: RulesStageDeps): RulesStage {
   /** The seats as the search knows them: the forms of the seat word, and each seat's running text from
    *  its number on, read again when the seats or their names change. */
   function createSeatSearch() {
-    const forms = list.seatWords.split(',').map((form) => foldPhrase(form));
+    const forms = list.seatWords
+      .split(',')
+      .map((form) => foldPhrase(form).trim())
+      .filter((form) => form !== '');
     let readFrom: readonly unknown[] = [];
     let tails: ReadonlyMap<number, string> = new Map();
     const read = (): ReadonlyMap<number, string> => {

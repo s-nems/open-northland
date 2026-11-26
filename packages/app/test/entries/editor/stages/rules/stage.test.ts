@@ -87,7 +87,9 @@ describe('the Rules stage', () => {
     };
     const byWord = found('gracz 1');
     expect(byWord.length).toBeGreaterThan(0);
-    expect([found('gracza 1'), found('1 (czerwony)'), found('GRACZ 1 (cz')]).toEqual([
+    // „graczowi 1” stands in no sentence: only the seat finds it.
+    expect([found('gracza 1'), found('graczowi 1'), found('1 (czerwony)'), found('GRACZ 1 (cz')]).toEqual([
+      byWord,
       byWord,
       byWord,
       byWord,
