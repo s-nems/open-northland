@@ -97,26 +97,33 @@ export function markPixelsNear(page, before, after, clip, point, radius) {
   );
 }
 
-/** A PNG of `width` x `height` px in one opaque colour, built byte by byte (RFC 2083). */
-export function plainPng(width, height, [red, green, blue]) {
-  const chunk = (type, data) => {
-    const length = Buffer.alloc(4);
-    length.writeUInt32BE(data.length);
-    const body = Buffer.concat([Buffer.from(type, 'ascii'), data]);
-    const sum = Buffer.alloc(4);
-    sum.writeUInt32BE(crc32(body));
-    return Buffer.concat([length, body, sum]);
+/** The PNG signature and the IHDR fields after the size (RFC 2083): 8 bits a channel, colour type 2
+ *  (RGB), deflate, the one filter method, no interlace. */
+const PNG_SIGNATURE = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
+const RGB_HEADER = [8, 2, 0, 0, 0];
+const RGB_BYTES = 3;
+const UINT32_BYTES = 4;
+/** Each row of pixels starts with its filter type; 0 is none. */
+const NO_FILTER = 0;
+
+/** A PNG of `width` x `height` px in one opaque colour, built byte by byte. */
+export function plainPng(width, height, colour) {
+  const uint32 = (value) => {
+    const bytes = Buffer.alloc(UINT32_BYTES);
+    bytes.writeUInt32BE(value);
+    return bytes;
   };
-  const header = Buffer.alloc(13);
-  header.writeUInt32BE(width, 0);
-  header.writeUInt32BE(height, 4);
-  // 8 bits a channel, colour type 2 (RGB), deflate, no filter method, no interlace.
-  header.set([8, 2, 0, 0, 0], 8);
-  const row = Buffer.concat([Buffer.from([0]), Buffer.alloc(width * 3)]);
-  for (let x = 0; x < width; x++) row.set([red, green, blue], 1 + x * 3);
+  const chunk = (type, data) => {
+    const body = Buffer.concat([Buffer.from(type, 'ascii'), data]);
+    return Buffer.concat([uint32(data.length), body, uint32(crc32(body))]);
+  };
+  const header = Buffer.concat([uint32(width), uint32(height), Buffer.from(RGB_HEADER)]);
+  const row = Buffer.alloc(1 + width * RGB_BYTES);
+  row[0] = NO_FILTER;
+  for (let x = 0; x < width; x++) row.set(colour, 1 + x * RGB_BYTES);
   const pixels = Buffer.concat(Array.from({ length: height }, () => row));
   return Buffer.concat([
-    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+    Buffer.from(PNG_SIGNATURE),
     chunk('IHDR', header),
     chunk('IDAT', deflateSync(pixels)),
     chunk('IEND', Buffer.alloc(0)),

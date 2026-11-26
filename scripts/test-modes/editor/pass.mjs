@@ -25,6 +25,8 @@ const CHANGED_SUFFIX = ' (sprawdzenie)';
 const BOOT_PHASE_LINE = /^\[boot\] phase \{phase: (\w+)\}/;
 /** The steps the pass made: a rule's name, a text and an upload. */
 const PASS_STEPS = 3;
+/** Frames for the view to draw what a choice moved or marked. */
+const SETTLE_FRAMES = 4;
 
 /** What the map holds, read through the editor's debug handle, and the rule whose place the pass finds
  *  on the map: the first rule that names a point, else an area or a square, at least `margin` nodes in
@@ -266,16 +268,16 @@ async function passRuleMarks(pass, pane) {
     if (!moved) break;
   }
   await placeRow.click();
-  await frames(page, 4);
+  await frames(page, SETTLE_FRAMES);
   await innerTab('.editor-rules', RULES_TABS, 'rules').click();
-  await frames(page, 4);
+  await frames(page, SETTLE_FRAMES);
   const before = await page.screenshot({ clip: pane });
   const search = page.locator('.editor-rules input[type="search"]');
   await search.fill(`#${marked.number}`);
   await page.locator(`.editor-rules__row[data-rule="${marked.id}"]`).click();
   const name = page.locator('.editor-rule__name:visible');
   await name.waitFor();
-  await frames(page, 4);
+  await frames(page, SETTLE_FRAMES);
   const after = await page.screenshot({ clip: pane });
   await shot('rules-opened');
   const node = { hx: marked.place.hx, hy: marked.place.hy };
