@@ -56,6 +56,9 @@ import { createTrail, type TrailEntry } from './trail.js';
 import { createViewBar } from './view-bar.js';
 import './shell.css';
 
+/** The key a held Space is, as the camera reads it. */
+const SPACE_CODE = 'Space';
+
 export type { CursorPosition } from './position.js';
 
 /** A map the editor opens from the game is past every stage's first steps. */
@@ -177,11 +180,25 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
   /** What the left button does for the armed map and for the open stage's tool, the armed map's first. */
   let armedMouse: string | null = null;
   let toolMouse: ToolMouse | null = null;
+  /** Whether a held Space grabs the map, so the left button moves the view whatever the tool. */
+  let grabbing = false;
   const showMouse = (): void =>
     status.setMouse(
-      armedMouse ?? toolMouse?.left ?? null,
-      armedMouse === null ? (toolMouse?.keys ?? []) : [],
+      grabbing ? shell.mouse.moves : (armedMouse ?? toolMouse?.left ?? null),
+      grabbing || armedMouse !== null ? [] : (toolMouse?.keys ?? []),
     );
+  // The camera decides whether a held Space grabs; the mouse line follows once it has.
+  const followSpace = (event: Event): void => {
+    if (event instanceof KeyboardEvent && event.code !== SPACE_CODE) return;
+    queueMicrotask(() => {
+      const next = camera.spaceGrabs();
+      if (next === grabbing) return;
+      grabbing = next;
+      showMouse();
+    });
+  };
+  for (const type of ['keydown', 'keyup', 'blur'] as const)
+    window.addEventListener(type, followSpace, { signal: lifetime.signal });
   // The brush's outline, over every sprite.
   const brushOutline = createBrushOutline(cells);
   deps.renderer.addViewMarks(brushOutline.container);
@@ -261,6 +278,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     toast: (text) => toasts.show(text),
     map: {
       canvas: deps.canvas,
+      nodeAt: deps.nodeAt,
       arm: (pick) => armed.arm(pick),
       release: () => armed.release(),
       setMouse(mouse) {

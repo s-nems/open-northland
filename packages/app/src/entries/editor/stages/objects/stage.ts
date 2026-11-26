@@ -30,6 +30,7 @@ const TOOLS = [
   { id: 'erase', key: 'E' },
 ] as const;
 type ToolId = (typeof TOOLS)[number]['id'];
+const LEFT_BUTTON = 0;
 /** The tools built so far; the others say they are still being built. */
 const BUILT_TOOLS: ReadonlySet<ToolId> = new Set(['place']);
 
@@ -220,6 +221,17 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
   }
 
   keepKeyboardOnPanel(deps.map.canvas, root, () => open, lifetime.signal);
+  // With the tool put down, Alt + click still takes the kind of the object under the pointer and so takes
+  // the tool up again.
+  deps.map.canvas.addEventListener(
+    'pointerup',
+    (event) => {
+      if (!open || tool !== null || !event.altKey || event.button !== LEFT_BUTTON) return;
+      const at = deps.map.nodeAt(event.clientX, event.clientY);
+      if (at !== null) placeTool.takeAt(at, { alt: true, clientX: event.clientX, clientY: event.clientY });
+    },
+    { signal: lifetime.signal },
+  );
   /** The nodes the last change of the map's objects touched, which an undo or a redo brings into view. */
   let changed: NodeRange | null = null;
   const stopListening = model.listen((change) => {

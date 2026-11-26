@@ -73,6 +73,7 @@ async function toolOver(arm?: (pick: MapPick) => void, release?: () => void) {
       },
       release: () => release?.(),
       canvas: document.createElement('canvas'),
+      nodeAt: (x, y) => ({ col: x, row: y }),
       setMouse(mouse) {
         seen.hints.push(mouse?.left ?? null);
         seen.keys = mouse?.keys.map((key) => key.does) ?? [];

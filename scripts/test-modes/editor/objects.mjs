@@ -25,8 +25,10 @@ const RGBA_STRIDE = 4;
 async function stageWords() {
   const i18n = await import('/src/i18n/index.ts');
   const editor = await import('/src/i18n/editor/index.ts');
-  const words = (await editor.loadEditorMessages(i18n.currentLocale())).objects;
+  const all = await editor.loadEditorMessages(i18n.currentLocale());
+  const words = all.objects;
   return {
+    moves: all.shell.mouse.moves,
     places: i18n.formatMessage(words.mouse.places, { kind: '' }),
     refused: i18n.formatMessage(words.mouse.refused, { reason: '' }),
     onWater: i18n.formatMessage(words.mouse.refused, { reason: words.refusals.landOnly }),
@@ -146,15 +148,21 @@ async function placeChosen({ page, fail }, view, words, what) {
 }
 
 /** Space + left drag over the middle of the view: the view moves and no step is made. */
-async function spaceDrag({ page, fail }, view, while_) {
+async function spaceDrag({ page, fail }, view, words, while_) {
   const centre = { x: view.x + view.width / 2, y: view.y + view.height / 2 };
   const before = await positionAt(page, centre.x, centre.y);
   await page.evaluate(() => {
     window.__editorPassStep = window.__opennorthlandEditor.history.nextUndo;
   });
+  const leftHint = () => page.locator(`${MOUSE_LINE} .editor-mouse__hint`).first().textContent();
   await page.keyboard.down('Space');
+  await frames(page);
+  if (!((await leftHint()) ?? '').includes(words.moves))
+    fail(`objects: with ${while_} the mouse line does not say a held Space moves the view`);
   await page.mouse.down();
   await page.mouse.move(centre.x + SPACE_DRAG_PX.x, centre.y + SPACE_DRAG_PX.y, { steps: SPACE_DRAG_STEPS });
+  if (!((await leftHint()) ?? '').includes(words.moves))
+    fail(`objects: with ${while_} the mouse line does not say the drag moves the view`);
   await page.mouse.up();
   await page.keyboard.up('Space');
   const after = await positionAt(page, centre.x, centre.y);
@@ -191,7 +199,7 @@ export async function passObjects(pass) {
 
   // Space + drag over the map moves the view and places nothing, with a catalogue tile holding the keyboard.
   await page.locator(CHOSEN_TILE).focus();
-  await spaceDrag(pass, view, 'a tile holding the keyboard');
+  await spaceDrag(pass, view, words, 'a tile holding the keyboard');
   // The same after the kind was found by search and placed: the click takes the keyboard off the field.
   const label = (await page.locator(`${CHOSEN_TILE} .editor-objects__label`).textContent()) ?? '';
   const search = page.locator('.editor-objects__search input');
@@ -199,7 +207,7 @@ export async function passObjects(pass) {
   await search.press('Enter');
   const searched = await placeChosen(pass, view, words, 'tree found by search');
   if (searched !== null) {
-    await spaceDrag(pass, view, 'a kind found by search and placed');
+    await spaceDrag(pass, view, words, 'a kind found by search and placed');
     if ((await search.inputValue()) !== label) fail('objects: Space + drag typed into the search field');
     await search.fill('');
   }

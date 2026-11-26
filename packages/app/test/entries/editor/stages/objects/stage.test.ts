@@ -76,6 +76,7 @@ async function openedStage() {
     },
     map: {
       canvas,
+      nodeAt: (x, y) => ({ col: x, row: y }),
       arm: (pick) => {
         seen.pick = pick;
       },
@@ -133,6 +134,22 @@ describe('the Objects stage', () => {
     tile.focus();
     tile.click();
     expect(document.activeElement).toBe(tile);
+    stage.dispose();
+  });
+
+  it('takes the tool up again with Alt + click on a placed kind while it is put down', async () => {
+    const { stage, canvas, pick, seen } = await openedStage();
+    pick.picked(FREE_NODE, 0, { alt: false, clientX: 0, clientY: 0 });
+    pick.cancelled();
+    canvas.dispatchEvent(
+      new MouseEvent('pointerup', {
+        altKey: true,
+        button: 0,
+        clientX: FREE_NODE.col,
+        clientY: FREE_NODE.row,
+      }),
+    );
+    expect([seen.pick !== pick, seen.mouse.at(-1)]).toEqual([true, 'stawia: Buk 1']);
     stage.dispose();
   });
 });

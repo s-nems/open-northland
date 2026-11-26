@@ -20,6 +20,8 @@ export interface ObjectsMap {
   /** End the armed pick without calling it cancelled. */
   release(): void;
   readonly canvas: HTMLElement;
+  /** The node under a client point of the map, or null off the map or over the interface. */
+  nodeAt(clientX: number, clientY: number): Tile | null;
   /** What the tool does with the mouse and the keys now, or null once it is put down. */
   setMouse(mouse: ToolMouse | null): void;
   /** Bring the nodes of `box` into view when none of them shows. */
@@ -74,6 +76,8 @@ export interface PlaceTool {
   release(): void;
   /** What it places changed: the ghost and the hint follow. */
   refresh(): void;
+  /** Alt + click on node `at`, armed or not: take the kind, level and owner of the object there. */
+  takeAt(at: Tile, press: MapPress): void;
   dispose(): void;
 }
 
@@ -259,6 +263,7 @@ export function createPlaceTool(deps: PlaceToolDeps): PlaceTool {
       map.release();
     },
     refresh: draw,
+    takeAt: (at, press) => take(at, press),
     dispose() {
       armed = false;
       lifetime.abort();
