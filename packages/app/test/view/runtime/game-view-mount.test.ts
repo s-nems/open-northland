@@ -2,6 +2,7 @@ import type { SoundDriver } from '@open-northland/audio';
 import { components, Simulation } from '@open-northland/sim';
 import { afterEach, expect, it, vi } from 'vitest';
 import { testContent } from '../../../../sim/test/fixtures/content.js';
+import * as campaignRuntime from '../../../src/campaign/runtime.js';
 import { currentDiagGameSession, setDiagGameSession } from '../../../src/diag/session.js';
 import * as hudDom from '../../../src/hud/dom/root.js';
 import { inlineSessionHost } from '../../../src/session/index.js';
@@ -9,6 +10,7 @@ import * as toolPanel from '../../../src/view/game-tool-panel.js';
 import * as presentation from '../../../src/view/runtime/game-presentation.js';
 import { type GameViewDeps, startGameView } from '../../../src/view/runtime/game-view.js';
 import * as tooltips from '../../../src/view/tooltip.js';
+import { campaignFixture } from '../../support/campaign.js';
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -106,3 +108,43 @@ it.each([false, true])(
     }
   },
 );
+
+/** A stand-in for every node, renderer and panel the mount touches: each property and call gives
+ *  itself back, and it is neither a promise nor iterable. */
+type StandIn = ((...args: unknown[]) => StandIn) & Record<PropertyKey, unknown>;
+const NOT_STOOD_IN: readonly PropertyKey[] = ['then', Symbol.iterator, Symbol.toPrimitive];
+const standIn: StandIn = new Proxy((() => standIn) as unknown as StandIn, {
+  get: (_target, key) => (NOT_STOOD_IN.includes(key) ? undefined : standIn),
+  apply: () => standIn,
+});
+
+it("gives the campaign runtime a sub-map's world, which is no campaign stage", async () => {
+  vi.stubGlobal('window', { location: { search: '' }, screen: { height: 1080 } });
+  vi.stubGlobal('document', standIn);
+  vi.spyOn(presentation, 'mountGamePresentation').mockResolvedValue(standIn as unknown as SoundDriver);
+  vi.spyOn(hudDom, 'mountHudDomRoot').mockReturnValue(standIn as never);
+  vi.spyOn(toolPanel, 'mountGameToolPanel').mockResolvedValue(standIn as never);
+  // The mount stops at the campaign runtime, which is all this asks about.
+  const reached = new Error('campaign runtime reached');
+  const created = vi.spyOn(campaignRuntime, 'createCampaignRuntime').mockImplementation(() => {
+    throw reached;
+  });
+  const deps = {
+    host: inlineSessionHost(new Simulation({ seed: 7, content: testContent() })),
+    params: new URLSearchParams(),
+    canvas: Object.assign(new EventTarget(), { getAttribute: () => null }),
+    initialViewport: { width: 1000, height: 600 },
+    app: standIn,
+    cameraCtl: standIn,
+    renderer: standIn,
+    driver: standIn,
+    saveEntrySearch: '?map=saga-campaign_04_05&subMap=s1',
+    mapSize: { width: 10, height: 10 },
+    campaign: campaignFixture(),
+    worldToken: 'saga-campaign_04_05',
+    subMapId: 's1',
+  } as unknown as GameViewDeps;
+  await expect(startGameView(deps)).rejects.toBe(reached);
+  expect(created).toHaveBeenCalledOnce();
+  expect(created.mock.calls[0]?.[0].mapId).toBe('saga-campaign_04_05.sub-s1');
+});
