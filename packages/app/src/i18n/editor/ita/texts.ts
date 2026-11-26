@@ -245,6 +245,7 @@ export const texts = {
       replaced: 'Sostituito: i punti di «{old}» ora usano «{name}».',
       previousUnused: "L'immagine della mappa precedente «{name}» resta nella scheda File come inutilizzata.",
       previousPageUnused: 'Il file precedente «{name}» resta nella scheda File come inutilizzato.',
+      pageGone: "La pagina a cui era destinato non c'è più: il file resta solo nella scheda File.",
       removedUnused: counted('Rimosso {count} file inutilizzato.', 'Rimossi {count} file inutilizzati.'),
     },
     refusals: {

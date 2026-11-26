@@ -253,6 +253,7 @@ export const texts = {
       replaced: 'Zastąpiono: miejsca pliku „{old}” używają teraz pliku „{name}”.',
       previousUnused: 'Poprzedni obraz mapy „{name}” zostaje w zakładce Pliki jako nieużywany.',
       previousPageUnused: 'Poprzedni plik „{name}” zostaje w zakładce Pliki jako nieużywany.',
+      pageGone: 'Strony, dla której był, już nie ma: plik zostaje tylko w zakładce Pliki.',
       removedUnused: {
         one: 'Usunięto {count} nieużywany plik.',
         few: 'Usunięto {count} nieużywane pliki.',

@@ -246,6 +246,8 @@ export const texts = {
       replaced: 'Ersetzt: Die Stellen von „{old}“ verwenden jetzt „{name}“.',
       previousUnused: 'Das vorige Kartenbild „{name}“ bleibt ungenutzt im Reiter Dateien.',
       previousPageUnused: 'Die vorige Datei „{name}“ bleibt ungenutzt im Reiter Dateien.',
+      pageGone:
+        'Die Seite, für die sie gedacht war, gibt es nicht mehr: Die Datei bleibt nur im Reiter Dateien.',
       removedUnused: counted('{count} ungenutzte Datei entfernt.', '{count} ungenutzte Dateien entfernt.'),
     },
     refusals: {

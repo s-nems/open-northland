@@ -184,15 +184,16 @@ export function createFileSession(deps: FileSessionDeps): FileSession {
         try {
           // Each file enters in the order it was picked, whichever converted first.
           for (const { file, entry, outcome } of jobs) {
+            const converted = await outcome;
             const before = assetAt(model, place);
-            const entered = take(file, await outcome, placeType(place), (asset) =>
+            const entered = take(file, converted, placeType(place), (asset) =>
               addAsset(model, asset, place, file.name),
             );
             settle(entry);
             if ('refusal' in entered) refuse(entered.refusal, anchor);
             else {
               added++;
-              last = withPrevious(entered.text, place, before);
+              last = landedText(entered.text, place, before, entered.asset);
               if (before !== null && assetAt(model, place) !== before) deps.left(before);
             }
             deps.changed();
@@ -255,14 +256,16 @@ export function createFileSession(deps: FileSessionDeps): FileSession {
     },
   };
 
-  /** `text`, and when the file put in a slot's place left the one it held unused, a sentence that
-   *  says so. */
-  function withPrevious(text: string, place: AssetPlace, before: AssetId | null): string {
-    if (place.kind === 'list' || before === null || assetAt(model, place) === before) return text;
-    if (assetUses(model).has(before)) return text;
-    const previous = model.meta.assets.find((asset) => asset.id === before);
-    if (previous === undefined) return text;
+  /** `text`, and for a slot's place a sentence when its page went while the file converted, so the
+   *  file stands in the list alone, or when the file put there left the one it held unused. */
+  function landedText(text: string, place: AssetPlace, before: AssetId | null, asset?: Asset): string {
+    if (place.kind === 'list') return text;
     const { toasts } = deps.words().words;
+    const now = assetAt(model, place);
+    if (asset !== undefined && now !== asset.id) return `${text} ${toasts.pageGone}`;
+    if (before === null || now === before || assetUses(model).has(before)) return text;
+    const previous = model.meta.assets.find((each) => each.id === before);
+    if (previous === undefined) return text;
     const sentence = place.kind === 'mapPicture' ? toasts.previousUnused : toasts.previousPageUnused;
     return `${text} ${formatMessage(sentence, { name: nameOf(previous) })}`;
   }

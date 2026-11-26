@@ -220,6 +220,7 @@ export const texts = {
       replaced: '已替換：原來使用「{old}」的地方現在使用「{name}」。',
       previousUnused: '之前的地圖圖片「{name}」作為未使用的檔案保留在「檔案」標籤頁中。',
       previousPageUnused: '之前的檔案「{name}」作為未使用的檔案保留在「檔案」標籤頁中。',
+      pageGone: '它所屬的頁面已不存在：檔案只保留在「檔案」標籤頁中。',
       removedUnused: counted('已刪除 {count} 個未使用的檔案。'),
     },
     refusals: {

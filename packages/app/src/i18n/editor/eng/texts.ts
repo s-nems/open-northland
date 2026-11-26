@@ -251,6 +251,7 @@ export const texts = {
       replaced: 'Replaced: the places of "{old}" now use "{name}".',
       previousUnused: 'The previous map picture "{name}" stays in Files as unused.',
       previousPageUnused: 'The previous file "{name}" stays in Files as unused.',
+      pageGone: 'The page it was for is gone: the file stays in Files only.',
       removedUnused: counted('Removed {count} unused file.', 'Removed {count} unused files.'),
     },
     refusals: {

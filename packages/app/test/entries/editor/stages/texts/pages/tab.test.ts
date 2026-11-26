@@ -410,6 +410,21 @@ describe('the slots of a page`s files', () => {
     expect(blocksOf(model)).toContainEqual({ kind: 'picture', asset: PICTURE });
   });
 
+  it('says a file whose page went while it converted stays in „Pliki” alone, and names no file left unused', async () => {
+    const { model, toasts, answers } = await openWithUploads();
+    const slow = later();
+    answers.set('lektor.wav', slow.answer);
+    upload(voiceSlot('Polski'), 'lektor.wav', 'audio/wav');
+    const briefing = model.main.briefing;
+    model.setDocument(null, 'briefing', { ...briefing, pages: briefing.pages.slice(1) }, ['texts', 'assets']);
+    slow.settle(recording(50));
+    await ticks();
+    expect(toasts.at(-1)).toBe(
+      'Nagranie „lektor.wav” zapisano jako Ogg Opus: 1 KiB. Strony, dla której był, już nie ma: plik zostaje tylko w zakładce Pliki.',
+    );
+    expect(model.meta.assets).toHaveLength(4);
+  });
+
   it('refuses a file of the other kind beside its slot alone, the keyboard on „Rozumiem” and back', async () => {
     const { model, answers } = await openWithUploads();
     answers.set('lektor.wav', Promise.resolve(recording(30)));
