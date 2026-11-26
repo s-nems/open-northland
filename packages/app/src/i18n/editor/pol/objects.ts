@@ -307,6 +307,7 @@ export const objects = {
     places: 'stawia: {kind}',
     refused: 'nic nie stawia: {reason}',
     takes: 'pobiera rodzaj',
+    putsDown: 'odkłada narzędzie',
   },
   picked: 'Pobrano z mapy: {kind}.',
   nothingToPick: 'Tu nie stoi żaden obiekt do pobrania.',

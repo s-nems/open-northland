@@ -15,15 +15,16 @@ export const SHELL_GLYPH = {
 } as const;
 
 /** Which part of the mouse a status-bar glyph lights. */
-export type MousePart = 'left' | 'middle' | 'wheel';
+export type MousePart = 'left' | 'right' | 'middle' | 'wheel';
 
 /** The body every mouse glyph shares: a rounded shell split into two buttons above the wheel. */
 const MOUSE_BODY = '<rect x="5" y="2.5" width="14" height="19" rx="7"/><path d="M12 2.5v7M5 9.5h14"/>';
 /** The wheel, lit whole for the middle button and the wheel. */
 const MOUSE_WHEEL = '<rect class="editor-mouse-glyph__lit" x="9.5" y="4" width="5" height="7.5" rx="2.5"/>';
-/** What each glyph fills or adds over the body: the whole left half, or the whole wheel. */
+/** What each glyph fills or adds over the body: the whole left or right half, or the whole wheel. */
 const MOUSE_PART: Readonly<Record<MousePart, string>> = {
   left: '<path class="editor-mouse-glyph__lit" d="M12 2.5A7 7 0 0 0 5 9.5v5a7 7 0 0 0 7 7Z"/>',
+  right: '<path class="editor-mouse-glyph__lit" d="M12 2.5A7 7 0 0 1 19 9.5v5a7 7 0 0 1-7 7Z"/>',
   middle: MOUSE_WHEEL,
   wheel: `${MOUSE_WHEEL}<path d="M1 7l1.5-2L4 7M1 12l1.5 2L4 12"/>`,
 };

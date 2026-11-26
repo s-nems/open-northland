@@ -65,10 +65,8 @@ export interface ArmedMapDeps {
   /** Whether a held Space gives the left button to grabbing the map, as the camera decides. */
   readonly spaceGrabs: () => boolean;
   /** The map was armed with the left button's hint, or disarmed with null, the pane kept open after it
-   *  when `keepPane`. */
+   *  when `keepPane`. A stage's tool arms neither: it tells the status bar itself. */
   readonly armed: (mouse: string | null, keepPane: boolean) => void;
-  /** A tool took up the left button with this hint, or put it down with null. */
-  readonly hint: (mouse: string | null) => void;
 }
 
 export interface ArmedMap {
@@ -83,8 +81,6 @@ export interface ArmedMap {
   /** The node under the pointer, or past the map's edge the node it would be on with `offMap` set; null
    *  over the interface: the armed pick follows it. */
   hover(at: Tile | null, offMap: boolean): void;
-  /** What the left button does now for the armed tool, as it says why a click there places nothing. */
-  hint(mouse: string): void;
   dispose(): void;
 }
 
@@ -129,8 +125,7 @@ export function createArmedMap(deps: ArmedMapDeps): ArmedMap {
     pressed = null;
     banner.hidden = true;
     delete deps.view.dataset.armed;
-    if (tool) deps.hint(null);
-    else deps.armed(null, keepPane);
+    if (!tool) deps.armed(null, keepPane);
   };
   const cancel = (): void => {
     const ending = pick;
@@ -217,10 +212,7 @@ export function createArmedMap(deps: ArmedMapDeps): ArmedMap {
     arm(next) {
       cancel();
       pick = next;
-      if (next.tool === true) {
-        deps.hint(next.mouse);
-        return;
-      }
+      if (next.tool === true) return;
       write(text, next.purpose);
       setTip(text, next.detail ?? '');
       write(cancelButton, next.end ?? deps.words.armedCancel);
@@ -235,9 +227,6 @@ export function createArmedMap(deps: ArmedMapDeps): ArmedMap {
     release: end,
     current: () => (pick === null ? null : { close: cancel, continuous: pick.continuous === true }),
     hover: (at, offMap) => pick?.hovering?.(at, offMap),
-    hint(mouse) {
-      if (pick?.tool === true) deps.hint(mouse);
-    },
     dispose() {
       lifetime.abort();
       banner.remove();

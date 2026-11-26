@@ -81,6 +81,7 @@ export const shell = {
   mouse: {
     left: '滑鼠左鍵',
     middle: '滑鼠中鍵',
+    right: '滑鼠右鍵',
     wheel: '滾輪',
     space: '空白鍵',
     moves: '移動視圖',

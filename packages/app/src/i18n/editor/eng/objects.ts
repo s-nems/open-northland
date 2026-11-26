@@ -303,6 +303,7 @@ export const objects = {
     places: 'places: {kind}',
     refused: 'places nothing: {reason}',
     takes: 'takes the kind',
+    putsDown: 'puts the tool down',
   },
   picked: 'Taken from the map: {kind}.',
   nothingToPick: 'No object stands here to take.',

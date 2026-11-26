@@ -260,9 +260,16 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     content: deps.objects,
     toast: (text) => toasts.show(text),
     map: {
+      canvas: deps.canvas,
       arm: (pick) => armed.arm(pick),
       release: () => armed.release(),
-      hint: (mouse) => armed.hint(mouse),
+      setMouse(mouse) {
+        toolMouse = mouse;
+        showMouse();
+      },
+      reveal(box) {
+        if (!meetsView(box)) fitNodes(box);
+      },
       ghost: (view) => ghost.show(view),
       buildingAt(hx, hy) {
         const { hexes, snapshot, hexNames } = deps.world();
@@ -440,10 +447,6 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
       armedMouse = mouse;
       showMouse();
       terrain.armedChanged();
-    },
-    hint(mouse) {
-      toolMouse = mouse === null ? null : { left: mouse, keys: [] };
-      showMouse();
     },
   });
   camera.setEdgeHold(frame.dragging);

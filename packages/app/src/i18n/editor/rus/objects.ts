@@ -307,6 +307,7 @@ export const objects = {
     places: 'ставит: {kind}',
     refused: 'ничего не ставит: {reason}',
     takes: 'берёт вид',
+    putsDown: 'откладывает инструмент',
   },
   picked: 'Взято с карты: {kind}.',
   nothingToPick: 'Здесь нет объекта, который можно взять.',

@@ -84,6 +84,7 @@ export const shell = {
   mouse: {
     left: 'Левая кнопка',
     middle: 'Средняя кнопка',
+    right: 'Правая кнопка',
     wheel: 'Колесо',
     space: 'Пробел',
     moves: 'двигает вид',

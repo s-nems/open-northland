@@ -53,7 +53,8 @@ async function toolOver(arm?: (pick: MapPick) => void, release?: () => void) {
     search: { name: [], graphic: [], category: [] },
   };
   const seen = {
-    hints: [] as string[],
+    hints: [] as (string | null)[],
+    keys: [] as string[],
     ghosts: [] as (GhostView | null)[],
     took: [] as unknown[],
     pick: null as MapPick | null,
@@ -70,7 +71,12 @@ async function toolOver(arm?: (pick: MapPick) => void, release?: () => void) {
         arm?.(pick);
       },
       release: () => release?.(),
-      hint: (mouse) => seen.hints.push(mouse),
+      canvas: document.createElement('canvas'),
+      setMouse(mouse) {
+        seen.hints.push(mouse?.left ?? null);
+        seen.keys = mouse?.keys.map((key) => key.does) ?? [];
+      },
+      reveal: () => {},
       ghost: (view) => seen.ghosts.push(view),
       buildingAt: (hx, hy) => (hx === BUILDING_NODE.col && hy === BUILDING_NODE.row ? 'Koszary' : null),
       // The pointer at client point (9, 9) is on the wall of node 20.
@@ -158,7 +164,6 @@ describe('the place tool', () => {
       nodeAt: (x, y) => ({ col: x, row: y }),
       spaceGrabs: () => false,
       armed: () => {},
-      hint: () => {},
     });
     const { tool, model, seen } = await toolOver(
       (pick) => map.arm(pick),
@@ -182,12 +187,15 @@ describe('the place tool', () => {
     document.body.replaceChildren();
   });
 
-  it('says it takes the kind while Alt is held, and hides the ghost meanwhile', async () => {
+  it('names its keys on the mouse line, says it takes the kind while Alt is held, and says nothing once put down', async () => {
     const { pick, seen } = await armedTool();
     pick.hovering?.(FREE_NODE, false);
+    expect(seen.keys).toEqual(['pobiera rodzaj', 'odkłada narzędzie']);
     window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Alt' }));
     expect([seen.hints.at(-1), seen.ghosts.at(-1)]).toEqual(['pobiera rodzaj', null]);
     window.dispatchEvent(new KeyboardEvent('keyup', { key: 'Alt' }));
     expect(seen.hints.at(-1)).toBe('stawia: Skała');
+    pick.cancelled();
+    expect([seen.hints.at(-1), seen.putDowns]).toEqual([null, 1]);
   });
 });

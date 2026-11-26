@@ -7,7 +7,9 @@ import type { MapObjectSprite } from '@open-northland/render';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../i18n/index.js';
 import type { Tile } from '../../../../view/picking.js';
+import type { NodeRange } from '../../layers/range.js';
 import type { MapPick, MapPress } from '../../shell/armed.js';
+import type { ToolHint, ToolMouse } from '../../shell/mouse-line.js';
 import type { CatalogueEntry } from './catalogue.js';
 import type { GhostView } from './ghost.js';
 
@@ -17,8 +19,11 @@ export interface ObjectsMap {
   arm(pick: MapPick): void;
   /** End the armed pick without calling it cancelled. */
   release(): void;
-  /** What the left button does now for the armed tool. */
-  hint(mouse: string): void;
+  readonly canvas: HTMLElement;
+  /** What the tool does with the mouse and the keys now, or null once it is put down. */
+  setMouse(mouse: ToolMouse | null): void;
+  /** Bring the nodes of `box` into view when none of them shows. */
+  reveal(box: NodeRange): void;
   /** Show the ghost, or hide it with null. */
   ghost(view: GhostView | null): void;
   /** The name of the building whose walls stand on node `(hx, hy)` in the world the view shows, null
@@ -58,6 +63,10 @@ export interface PlaceToolDeps {
   readonly putDown: () => void;
 }
 
+/** The keys the mouse line names for „Postaw”, as the keyboard prints them. */
+const ALT_KEY = 'Alt';
+const ESC_KEY = 'Esc';
+
 /** „Postaw” on the map: armed, it follows the pointer with the ghost and places on a click. */
 export interface PlaceTool {
   arm(): void;
@@ -91,6 +100,11 @@ export function createPlaceTool(deps: PlaceToolDeps): PlaceTool {
   /** The sprite of the kind and level the ghost shows, by `name:level`. */
   let sprite: { readonly key: string; readonly sprite: MapObjectSprite | null } | null = null;
   let wanted = '';
+  const keys: readonly ToolHint[] = [
+    { inputs: [{ key: ALT_KEY }, { joint: '+' }, { mouse: 'left' }], does: words.mouse.takes },
+    { inputs: [{ mouse: 'right' }, { joint: '/' }, { key: ESC_KEY }], does: words.mouse.putsDown },
+  ];
+  const tellMouse = (left: string): void => map.setMouse({ left, keys });
 
   /** Why a click on `at` places nothing, naming what stands there; null where it places. */
   const refusalAt = (at: Tile, placing: Placing): string | null => {
@@ -120,14 +134,14 @@ export function createPlaceTool(deps: PlaceToolDeps): PlaceTool {
     }
     const placesText = formatMessage(words.mouse.places, { kind: placing.entry.label });
     if (hover === null) {
-      map.hint(altHeld ? words.mouse.takes : placesText);
+      tellMouse(altHeld ? words.mouse.takes : placesText);
       map.ghost(null);
       return;
     }
     const { at, offMap } = hover;
     const reason = offMap ? words.refusals.outsideMap : refusalAt(at, placing);
     const refusedText = reason === null ? null : formatMessage(words.mouse.refused, { reason });
-    map.hint(altHeld ? words.mouse.takes : (refusedText ?? placesText));
+    tellMouse(altHeld ? words.mouse.takes : (refusedText ?? placesText));
     const overPlaced = placedAt !== null && at.col === placedAt.col && at.row === placedAt.row;
     map.ghost(
       overPlaced || altHeld
@@ -225,6 +239,7 @@ export function createPlaceTool(deps: PlaceToolDeps): PlaceTool {
         cancelled() {
           armed = false;
           map.ghost(null);
+          map.setMouse(null);
           deps.putDown();
         },
       });
@@ -234,6 +249,7 @@ export function createPlaceTool(deps: PlaceToolDeps): PlaceTool {
       if (!armed) return;
       armed = false;
       map.ghost(null);
+      map.setMouse(null);
       map.release();
     },
     refresh: draw,

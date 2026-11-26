@@ -88,6 +88,7 @@ export const shell = {
   mouse: {
     left: 'Linke Maustaste',
     middle: 'Mittlere Maustaste',
+    right: 'Rechte Maustaste',
     wheel: 'Mausrad',
     space: 'Leertaste',
     moves: 'verschiebt die Ansicht',

@@ -293,6 +293,7 @@ export const objects = {
     places: '放置：{kind}',
     refused: '什麼也不放：{reason}',
     takes: '取用種類',
+    putsDown: '放下工具',
   },
   picked: '已從地圖取用：{kind}。',
   nothingToPick: '這裡沒有可取用的物體。',
