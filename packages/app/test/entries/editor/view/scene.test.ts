@@ -6,7 +6,7 @@ import {
   SubMapId,
   subMapDocumentSuffix,
 } from '@open-northland/data/map-format';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   CONTENT_NAMES,
   HEIGHT,
@@ -14,20 +14,22 @@ import {
   storedFiles,
   WIDTH,
 } from '../../../../../editor/test/fixtures/map.js';
+import * as sources from '../../../../src/content/map-source/index.js';
 import { diag } from '../../../../src/diag/index.js';
 import { loadMapModel } from '../../../../src/entries/editor/view/scene.js';
 
 /** The text each document of the served map answers with, and the bytes of each served file after the
  *  map id; an absent one is a 404, and a `broken` one fails to read. */
-const served = vi.hoisted(() => ({
+const served = {
   documents: {} as Partial<Record<string, string>>,
   files: new Map<string, Uint8Array<ArrayBuffer>>(),
   broken: new Set<string>(),
-}));
+};
 
-vi.mock('../../../../src/content/map-source/index.js', async (original) => ({
-  ...(await original<typeof import('../../../../src/content/map-source/index.js')>()),
-  mapFetch: async () => async (path: string) => {
+/** The served map answers the paths of the map source: a spy on the imported namespace, since another
+ *  file may have loaded the scene with the real source first. */
+function serveMap(): void {
+  vi.spyOn(sources, 'mapFetch').mockImplementation(async () => async (path: string) => {
     const kind = (Object.keys(MAP_DOCUMENT_SUFFIXES) as MapDocumentKind[]).find(
       (candidate) => path === `/maps/${MAP_ID}${MAP_DOCUMENT_SUFFIXES[candidate]}`,
     );
@@ -35,8 +37,8 @@ vi.mock('../../../../src/content/map-source/index.js', async (original) => ({
     if (served.broken.has(suffix)) throw new TypeError('Failed to fetch');
     const body = kind === undefined ? served.files.get(suffix) : served.documents[kind];
     return body === undefined ? new Response(null, { status: 404 }) : new Response(body);
-  },
-}));
+  });
+}
 
 /** The fixture's main map as a store serves it, its meta listing `assets`. */
 function mainMap(assets: readonly unknown[] = []): Record<MapDocumentKind, string> {
@@ -49,6 +51,7 @@ function mainMap(assets: readonly unknown[] = []): Record<MapDocumentKind, strin
 }
 
 describe('loadMapModel', () => {
+  beforeEach(serveMap);
   afterEach(() => {
     vi.restoreAllMocks();
     served.files.clear();
