@@ -1,3 +1,4 @@
+import type { MapText } from '@open-northland/data';
 import { LockstepDriver, LoopbackTransport } from '@open-northland/lockstep';
 import {
   adminCommand,
@@ -48,6 +49,7 @@ import { installFakeIndexedDb, resetFakeIndexedDb } from '../../../support/fake-
  */
 
 const WORLD_TOKEN = 'demo-test';
+const CAVE_TITLE: MapText = { pol: 'Jaskinia', eng: 'Cave' };
 const ENTRY_SEARCH = '?map=demo-test&player=2';
 
 function demoSim(): Simulation {
@@ -139,6 +141,7 @@ interface StoredSlot {
   readonly bytes: SaveBytes;
   readonly meta: {
     mapId: string | null;
+    worldTitle?: MapText | null;
     tick: number;
     entry: string | null;
     seed: number;
@@ -175,6 +178,7 @@ function harness(
     replayStore?: ReplayStore;
     exit?: ExitLatch;
     subMapId?: string;
+    worldTitle?: MapText;
   } = {},
 ): Harness {
   let paused = overrides.startPaused === true;
@@ -200,6 +204,7 @@ function harness(
     host: inlineSessionHost(sim),
     worldToken: WORLD_TOKEN,
     subMapId: overrides.subMapId ?? null,
+    ...(overrides.worldTitle === undefined ? {} : { worldTitle: overrides.worldTitle }),
     entrySearch: ENTRY_SEARCH,
     setPaused: (value) => {
       paused = value;
@@ -227,6 +232,7 @@ function harness(
             id,
             name: id,
             mapId: slot.meta.mapId,
+            worldTitle: slot.meta.worldTitle ?? null,
             tick: slot.meta.tick,
             entry: slot.meta.entry,
             savedAt: 0,
@@ -332,6 +338,7 @@ describe('saveLoadSession save flow', () => {
     expect(doc.header.savedAt).toBeGreaterThan(0);
     expect(slot?.meta).toEqual({
       mapId: WORLD_TOKEN,
+      worldTitle: null,
       tick: sim.tick,
       entry: ENTRY_SEARCH,
       savedAt: doc.header.savedAt,
@@ -539,7 +546,7 @@ describe('saveLoadSession slot load and export', () => {
 
   it("saves a sub-map's world under its map and sub-map, and lists it apart from its map", async () => {
     const sim = demoSim();
-    const h = harness(sim, { subMapId: 's1' });
+    const h = harness(sim, { subMapId: 's1', worldTitle: CAVE_TITLE });
     expect(h.session.worldToken).toBe(`${WORLD_TOKEN}.sub-s1`);
     await h.session.saveGame('Cave');
     const slot = h.store.get('Cave');
@@ -547,7 +554,7 @@ describe('saveLoadSession slot load and export', () => {
       header: { mapId: string; subMapId: string };
     };
     expect(doc.header).toMatchObject({ mapId: WORLD_TOKEN, subMapId: 's1' });
-    expect(slot?.meta.mapId).toBe(`${WORLD_TOKEN}.sub-s1`);
+    expect(slot?.meta).toMatchObject({ mapId: `${WORLD_TOKEN}.sub-s1`, worldTitle: CAVE_TITLE });
     const main = exportSaveGame(demoSim(), { mapId: WORLD_TOKEN, entry: ENTRY_SEARCH });
     h.store.set('Main', {
       bytes: await compressSaveText(serializeSaveGame(main)),

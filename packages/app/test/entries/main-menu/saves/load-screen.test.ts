@@ -29,6 +29,7 @@ it('refuses a save of another content version before handing it to its entry', a
         id: 'old',
         name: 'old',
         mapId: 'forest',
+        worldTitle: null,
         tick: 0,
         entry: null,
         savedAt: 1,

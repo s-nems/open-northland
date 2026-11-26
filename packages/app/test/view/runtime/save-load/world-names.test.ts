@@ -39,9 +39,10 @@ describe('worldNamesOf', () => {
     expect(english('twierdza')).toBe('Fortress');
   });
 
-  it("names a sub-map's world by its map", () => {
+  it("names a sub-map's world by the title its saves recorded, else by its map", () => {
     const token = worldTokenOf({ mapId: 'twierdza', subMapId: 's2' });
     expect(token).toBe('twierdza.sub-s2');
+    expect(worldName(token, { pol: 'Lochy', eng: 'Dungeon' })).toBe('Lochy');
     expect(worldName(token)).toBe('Twierdza na wzgórzu');
     expect(worldTokenOf({ mapId: 'twierdza', subMapId: null })).toBe('twierdza');
   });

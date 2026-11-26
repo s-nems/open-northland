@@ -1,3 +1,4 @@
+import { MapText } from '@open-northland/data';
 import { messages } from '../../../i18n/index.js';
 import { autosaveNumber } from './autosave-slots.js';
 import { isSaveBytes, type SaveBytes } from './codec.js';
@@ -75,6 +76,7 @@ function storedMetaOf(value: unknown): Omit<SaveSlotInfo, 'id' | 'name'> {
   const raw = typeof value === 'object' && value !== null ? (value as Record<string, unknown>) : {};
   return {
     mapId: typeof raw.mapId === 'string' ? raw.mapId : null,
+    worldTitle: MapText.safeParse(raw.worldTitle).data ?? null,
     tick: typeof raw.tick === 'number' && Number.isInteger(raw.tick) && raw.tick >= 0 ? raw.tick : null,
     entry: typeof raw.entry === 'string' ? raw.entry : null,
     savedAt: typeof raw.savedAt === 'number' ? raw.savedAt : null,

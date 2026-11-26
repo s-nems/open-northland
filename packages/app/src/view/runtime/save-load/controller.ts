@@ -1,3 +1,4 @@
+import type { MapText } from '@open-northland/data';
 import type { ExportSaveOptions, SaveGame } from '@open-northland/sim';
 import { CLIENT_BUILD, GAME_VERSION } from '../../../build-version.js';
 import { contentLobbyFingerprint } from '../../../content/lobby-identity.js';
@@ -43,6 +44,8 @@ export interface SaveLoadDeps {
   readonly worldToken: string | null;
   /** The sub-map of that map the entry plays, exported as the header's `subMapId`; null for its main map. */
   readonly subMapId: string | null;
+  /** That sub-map's title, kept in its slots for the list to name them by; absent for a main map. */
+  readonly worldTitle?: MapText;
   /** The entry-selecting URL search, exported as the header's `entry` relaunch token. */
   readonly entrySearch: string | null;
   readonly setPaused: (paused: boolean) => void;
@@ -76,6 +79,8 @@ export interface SaveLoadSession {
   readonly worldToken: string | null;
   /** With `worldToken`, the running playthrough (`SaveSlotInfo.seed`). */
   readonly worldSeed: number | null;
+  /** The running sub-map's title (`SaveSlotInfo.worldTitle`). */
+  readonly worldTitle: MapText | null;
   /** Whether the session's replay can be captured, so the save window offers it. */
   readonly canSaveReplay: boolean;
   listSaves(): Promise<SaveSlotInfo[]>;
@@ -251,6 +256,7 @@ export function saveLoadSession(deps: SaveLoadDeps): SaveLoadSession {
   return {
     worldToken,
     worldSeed: deps.worldSeed ?? null,
+    worldTitle: deps.worldTitle ?? null,
     canSaveReplay,
 
     listSaves: () => deps.store.list(),
@@ -262,6 +268,7 @@ export function saveLoadSession(deps: SaveLoadDeps): SaveLoadSession {
         const thumbnail = await captureThumbnail();
         await deps.store.write(name, file.bytes, {
           mapId: worldToken,
+          worldTitle: deps.worldTitle ?? null,
           tick: file.header.tick,
           entry: deps.entrySearch,
           savedAt: file.header.savedAt,

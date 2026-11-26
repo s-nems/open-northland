@@ -1,4 +1,4 @@
-import type { MapsIndexEntry, MapTextLanguage } from '@open-northland/data';
+import type { MapsIndexEntry, MapText, MapTextLanguage } from '@open-northland/data';
 import { subMapStem } from '@open-northland/data/map-format';
 import type { SaveGameHeader } from '@open-northland/sim';
 import { loadMapSources } from '../../../content/map-source/index.js';
@@ -25,11 +25,12 @@ function mapOfToken(token: string): string {
   return dot < 0 ? token : token.slice(0, dot);
 }
 
-export type WorldNameOf = (token: string | null) => string | null;
+/** A world's display name from its token and, for a sub-map, the title its saves recorded. */
+export type WorldNameOf = (token: string | null, title?: MapText | null) => string | null;
 
 /**
  * The token-to-display-name join: a scene's localized title, a map's index display name in `lang`, a
- * sub-map world by its map's, or the raw token when neither source knows it.
+ * sub-map world by its title or else its map's, or the raw token when neither source knows it.
  */
 export function worldNamesOf(
   entries: readonly MapsIndexEntry[],
@@ -41,8 +42,10 @@ export function worldNamesOf(
       return name !== undefined ? [[entry.id, name] as const] : [];
     }),
   );
-  return (token) => {
+  return (token, title) => {
     if (token === null) return null;
+    const own = title === undefined || title === null ? undefined : localizedMapText(title, lang);
+    if (own !== undefined) return own;
     if (token.startsWith(SCENE_TOKEN_PREFIX)) {
       const id = token.slice(SCENE_TOKEN_PREFIX.length);
       return sceneCopy(id)?.title ?? id;

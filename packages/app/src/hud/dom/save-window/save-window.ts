@@ -156,7 +156,7 @@ export function createSaveWindow(
     if (!frame.window.element.contains(document.activeElement)) save.focus();
     if (selectName !== null) sheet.select(slotNamed(selectName)?.id ?? null);
     if (input.value === '') {
-      const world = worldName(deps.saveLoad.worldToken);
+      const world = worldName(deps.saveLoad.worldToken, deps.saveLoad.worldTitle);
       // `formatMessage` leaves the unknown `{n}` in place for `autoSaveName` to number.
       const template = world !== null ? formatMessage(copy.autoNameMap, { map: world }) : copy.autoName;
       input.value = autoSaveName(

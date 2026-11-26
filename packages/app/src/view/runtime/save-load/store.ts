@@ -1,3 +1,4 @@
+import type { MapText } from '@open-northland/data';
 import type { SaveBytes } from './codec.js';
 
 /** One listed save: the store identity plus the metadata the list UI shows; a field is null when
@@ -7,6 +8,8 @@ export interface SaveSlotInfo {
   readonly id: string;
   readonly name: string;
   readonly mapId: string | null;
+  /** The sub-map's title when the world is one, which the map listings do not name. */
+  readonly worldTitle: MapText | null;
   readonly tick: number | null;
   readonly entry: string | null;
   /** Milliseconds since the epoch. */
@@ -27,6 +30,7 @@ export interface SaveSlotInfo {
 export interface SaveSlotMeta {
   readonly savedAt: number | null;
   readonly mapId: string | null;
+  readonly worldTitle: MapText | null;
   readonly tick: number;
   readonly entry: string | null;
   readonly seed: number;

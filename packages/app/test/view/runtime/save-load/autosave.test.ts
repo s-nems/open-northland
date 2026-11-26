@@ -31,6 +31,7 @@ function fixture(minutes: 0 | 5 = 5, initialTick = 0, count: AutosaveCount = 3) 
       savedAt: ++writes,
       tick: writes * FIVE_MINUTES,
       mapId: 'test-map',
+      worldTitle: null,
       entry: null,
       seed: 1,
       thumbnail: null,

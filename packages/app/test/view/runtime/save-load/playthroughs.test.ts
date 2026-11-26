@@ -15,7 +15,7 @@ function slot(
   seed: number | null,
   tick = 0,
 ): SaveSlotInfo {
-  return { id: name, name, mapId, tick, entry: null, savedAt, seed, thumbnail: null };
+  return { id: name, name, mapId, worldTitle: null, tick, entry: null, savedAt, seed, thumbnail: null };
 }
 
 const names = (slots: readonly SaveSlotInfo[]): string[] => slots.map((s) => s.name);

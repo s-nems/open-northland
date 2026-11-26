@@ -58,6 +58,7 @@ function mount(
     recordOnLeave: async () => undefined,
     worldToken: null,
     worldSeed: null,
+    worldTitle: null,
     listSaves: async () => [],
     saveGame: async () => ({ kind: 'saved' }),
     stageForReload: async () => undefined,

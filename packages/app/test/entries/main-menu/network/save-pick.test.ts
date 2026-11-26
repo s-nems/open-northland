@@ -49,7 +49,17 @@ afterEach(() => {
 });
 
 function slot(name: string, savedAt: number, mapId = 'arena'): SaveSlotInfo {
-  return { id: name, name, mapId, tick: 0, entry: null, savedAt, seed: savedAt, thumbnail: null };
+  return {
+    id: name,
+    name,
+    mapId,
+    worldTitle: null,
+    tick: 0,
+    entry: null,
+    savedAt,
+    seed: savedAt,
+    thumbnail: null,
+  };
 }
 
 function storeOf(initial: readonly SaveSlotInfo[]): void {

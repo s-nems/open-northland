@@ -166,7 +166,8 @@ export function createSlotSheet(opts: SlotSheetOptions): SlotSheet {
     const item = element('li', 'on-saves__group');
     const head = button('on-saves__group-head', GLYPH.down);
     const title = element('span', 'on-saves__group-title');
-    title.append(textElement('strong', 'on-saves__group-name', worldName(playthrough.mapId) ?? '-'));
+    const world = worldName(playthrough.mapId, playthrough.slots[0]?.worldTitle);
+    title.append(textElement('strong', 'on-saves__group-name', world ?? '-'));
     if (playthrough.ordinal !== null) {
       const ordinal = formatMessage(copy.playthrough, { n: playthrough.ordinal });
       title.append(textElement('span', 'on-saves__group-ordinal', ordinal));
@@ -225,7 +226,7 @@ export function createSlotSheet(opts: SlotSheetOptions): SlotSheet {
     setTip(del, delLabel);
     item.append(pick, del);
     group.rows.append(item);
-    const haystack = foldText(`${slot.name} ${worldName(slot.mapId) ?? ''}`);
+    const haystack = foldText(`${slot.name} ${worldName(slot.mapId, slot.worldTitle) ?? ''}`);
     const row: Row = { slot, group, item, pick, del, haystack };
     pick.addEventListener('click', () => choose(row));
     pick.addEventListener('dblclick', () => opts.onActivate?.(slot));

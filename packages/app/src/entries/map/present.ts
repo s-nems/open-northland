@@ -373,6 +373,7 @@ export async function presentMapWorld(
         }),
     worldToken: mapId,
     subMapId,
+    ...(subMap === null ? {} : { subMapTitle: subMap.title }),
     worldSeed: hosted.seed,
     saveEntrySearch: formatSearch(
       withSubMapParam(sessionSearch(session, script === null ? [] : mapLobbySlots(script)), subMapId),

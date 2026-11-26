@@ -1,5 +1,5 @@
 import type { SceneryObject, SoundStatsView, UiCue, VoiceCall } from '@open-northland/audio';
-import type { Campaign } from '@open-northland/data';
+import type { Campaign, MapText } from '@open-northland/data';
 import { BUILDING_KIND, jobCanPray, type MapRelationFlag } from '@open-northland/data';
 import {
   type DayNightMode,
@@ -351,6 +351,8 @@ export interface GameViewDeps {
   /** The sub-map of the `worldToken` map the world plays, for save headers; absent or null for its
    *  main map. */
   readonly subMapId?: string | null;
+  /** That sub-map's title, which names its saves in the list. */
+  readonly subMapTitle?: MapText;
   /** The world seed, which with `worldToken` names the playthrough a save belongs to. */
   readonly worldSeed?: number;
   readonly saveEntrySearch?: string;
@@ -460,6 +462,7 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
     host,
     worldToken: deps.worldToken ?? null,
     subMapId: deps.subMapId ?? null,
+    ...(deps.subMapTitle === undefined ? {} : { worldTitle: deps.subMapTitle }),
     worldSeed: deps.worldSeed ?? null,
     ...(deps.sessionStartedAt === undefined ? {} : { sessionStartedAt: deps.sessionStartedAt }),
     captureThumbnail: () => worldThumbnail(renderer, app.screen.width),

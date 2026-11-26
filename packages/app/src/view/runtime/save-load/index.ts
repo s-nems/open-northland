@@ -23,6 +23,7 @@ export interface SaveLoadSessionOptions
     | 'captureSaveFile'
     | 'captureReplayFile'
     | 'worldSeed'
+    | 'worldTitle'
     | 'captureThumbnail'
     | 'exit'
   > {

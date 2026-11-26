@@ -43,7 +43,7 @@ const POLL_MS = 1;
 const settle = <T>(check: () => T): Promise<T> => vi.waitFor(check, { interval: POLL_MS });
 
 function slot(name: string, savedAt: number, mapId = HERE, seed = SEED): SaveSlotInfo {
-  return { id: name, name, mapId, tick: 600, entry: null, savedAt, seed, thumbnail: null };
+  return { id: name, name, mapId, worldTitle: null, tick: 600, entry: null, savedAt, seed, thumbnail: null };
 }
 
 function mount(initial: SaveSlotInfo[], settingsOverride?: GameSettingsRuntime) {
@@ -55,6 +55,7 @@ function mount(initial: SaveSlotInfo[], settingsOverride?: GameSettingsRuntime) 
     recordOnLeave: async () => undefined,
     worldToken: HERE,
     worldSeed: SEED,
+    worldTitle: null,
     listSaves: async () => [...slots].sort((a, b) => (b.savedAt ?? 0) - (a.savedAt ?? 0)),
     saveGame: vi.fn(async (name: string) => {
       slots = [...slots.filter((s) => s.name !== name), slot(name, ++clock)];
