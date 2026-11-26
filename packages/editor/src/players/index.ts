@@ -34,6 +34,20 @@ export {
   START_SURROUNDINGS_HEXES,
 } from './kits.js';
 export {
+  addOffer,
+  type BuildingsGroup,
+  NEW_OFFER,
+  OFFER_AMOUNTS,
+  OFFER_LIMIT,
+  type Offer,
+  type OfferHolder,
+  type OfferRefusal,
+  offerCount,
+  offersOf,
+  removeOffer,
+  setOffer,
+} from './offers.js';
+export {
   type BuildingGround,
   offsetNode,
   type PlacedShape,
