@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import {
+  type ContentSet,
   HALF_CELLS_PER_CELL,
   type MapScript,
   mapLobbySlots,
@@ -17,6 +18,7 @@ import {
 import { createHistory } from '@open-northland/editor/history';
 import { decodedTerrainOf, type MapModel, NO_OBJECT } from '@open-northland/editor/model';
 import { type LandscapeKind, landscapeKinds, placeLandscapeObject } from '@open-northland/editor/objects';
+import { addSeats, freeSeats, placeStart, seatHoldings } from '@open-northland/editor/players';
 import {
   type BrushTool,
   beginBrushStroke,
@@ -42,11 +44,13 @@ import {
   mapGroundTable,
 } from '../../../src/content/map/loader.js';
 import { mapObjectLoader, walkFootprintReach } from '../../../src/content/object-gfx/objects.js';
+import { playerChoices } from '../../../src/entries/editor/stages/players/choices.js';
+import { startGround, startRefusal } from '../../../src/entries/editor/stages/players/start-ground.js';
 import { bindModelToView } from '../../../src/entries/editor/view/bridge.js';
 import { createGroundScene } from '../../../src/entries/editor/view/ground.js';
 import { createDrawnLandscape, type LandscapeSurface } from '../../../src/entries/editor/view/landscape.js';
 import { groundRulesOf, loadMapModel } from '../../../src/entries/editor/view/scene.js';
-import { buildEditorWorld } from '../../../src/entries/editor/view/world/build.js';
+import { buildEditorWorld, type EditorWorld } from '../../../src/entries/editor/view/world/build.js';
 import { createEditorWorldBuilder } from '../../../src/entries/editor/view/world/rebuild.js';
 import { createTerrainOutbox } from '../../../src/entries/editor/view/world/terrain-post.js';
 import { buildMapWorldFromInputs } from '../../../src/entries/map/world-inputs.js';
@@ -198,6 +202,31 @@ function placed(sprites: ReadonlySet<MapObjectSprite>) {
     .sort((a, b) => Number(a[0]) - Number(b[0]) || Number(a[1]) - Number(b[1]));
 }
 
+/** Where a start may first stand on a coarse walk of the map's nodes, as the Players stage refuses one. */
+const START_SEARCH_STEP = 8;
+
+/** `model`'s script with a new player whose usual kit stands where its start may on `world`. */
+function placedStart(model: MapModel, content: ContentSet, world: EditorWorld): ScriptDocument {
+  const choices = playerChoices(content, { content: (_kind, slug) => slug, stance: (stance) => stance });
+  const script = addSeats(model.main.script, model.meta.kind, 1);
+  const seat = freeSeats(model.main.script)[0];
+  const headquarters = choices.houses.headquarters('viking');
+  if (seat === undefined || headquarters === undefined)
+    throw new Error('the map has room for a viking start');
+  const ground = startGround({ hexes: world.hexes, snapshot: world.snapshot }, choices.footprint, null);
+  const holdings = seatHoldings(script.units, choices.isHeadquarters);
+  const others = [...holdings].map(([other, { start }]) => ({ seat: other, hx: start.hx, hy: start.hy }));
+  const shape = { kind: 'building', ...headquarters } as const;
+  for (let hy = 0; hy < ground.height; hy += START_SEARCH_STEP) {
+    for (let hx = 0; hx < ground.width; hx += START_SEARCH_STEP) {
+      if (startRefusal(ground, world, shape, { hx, hy }, others) !== null) continue;
+      const change = placeStart(script, seat, 'usual', choices.houses, { hx, hy }, ground);
+      if (change !== null && 'script' in change) return change.script;
+    }
+  }
+  throw new Error('no ground on the map takes a start');
+}
+
 describe.skipIf(!hasRealIr())("the editor's view of a served map", () => {
   it.each(SAMPLE_MAPS)(
     '%s: draws the ground, the objects and the world a match draws',
@@ -245,12 +274,14 @@ describe.skipIf(!hasRealIr())("the editor's view of a served map", () => {
       const lowered = () =>
         lowerMapScript(model.main.script, ir, { strings: model.main.strings, meta: model.meta });
       const build = createEditorWorldBuilder(content);
-      build({ terrain: { kind: 'whole', terrain }, ...lowered() });
+      const opened = build({ terrain: { kind: 'whole', terrain }, ...lowered() });
 
-      // A unit edit: the first unit leaves the map. The world is built on the terrain kept.
+      // Unit edits: the first unit leaves the map, and a new player's start stands with the usual kit
+      // on the first open ground the start may take. The world is built on the terrain kept.
       const { units } = model.main.script;
       expect(units.length).toBeGreaterThan(1);
       model.setDocument(null, 'script', { ...model.main.script, units: units.slice(1) }, ['units']);
+      model.setDocument(null, 'script', placedStart(model, merge.content, opened), ['units', 'seats']);
       const onKept = build({ terrain: null, ...lowered() });
       const fresh = createEditorWorldBuilder(content)({ terrain: { kind: 'whole', terrain }, ...lowered() });
       expect(onKept).toEqual(fresh);
