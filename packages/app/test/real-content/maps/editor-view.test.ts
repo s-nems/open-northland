@@ -253,7 +253,7 @@ describe.skipIf(!hasRealIr())("the editor's view of a served map", () => {
         renderer: { updateTerrainRegion: () => {}, finishTerrainEdit: () => {} },
         ground,
         landscape,
-        waves: { groundChanged: () => {} },
+        waves: { groundChanged: () => {}, objectsChanged: () => {} },
         colours: null,
         world: { request: () => {}, idle: () => Promise.resolve() },
         onWorldStale: () => {},

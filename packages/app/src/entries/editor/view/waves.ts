@@ -1,7 +1,8 @@
-import { HALF_CELLS_PER_CELL, PLACEMENT_STRIDE } from '@open-northland/data';
+import { HALF_CELLS_PER_CELL, type NodeBox, PLACEMENT_STRIDE } from '@open-northland/data';
 import type { CellBox, ElevationField, GroundWave } from '@open-northland/render';
 import type { LoadedGroundWaves } from '../../../content/map/ground-waves.js';
 import type { MapObjectsData } from '../../../content/object-gfx/objects.js';
+import { diag } from '../../../diag/index.js';
 
 /** The renderer's shore waves, as the editor writes them. */
 export interface WaveSurface {
@@ -17,6 +18,19 @@ export interface DrawnWaves {
   load(objects: MapObjectsData): Promise<void>;
   /** The heights changed inside `box`. */
   groundChanged(box: CellBox): void;
+  /** The object lanes changed inside `box`: where a wave came or went there, the landscape's waves are
+   *  drawn again. */
+  objectsChanged(box: NodeBox): void;
+}
+
+/** What the waves read of the map's landscape objects. */
+export interface WaveLandscape {
+  /** The type of the object on node `node`, row-major over the half-cell lattice; undefined for none. */
+  typeAt(node: number): string | undefined;
+  /** Whether objects of `type` are shore waves. */
+  isWave(type: string): boolean;
+  /** The landscape's list of the map's objects as they stand now. */
+  list(): MapObjectsData;
 }
 
 /** A wave's quad reaches the ground of the cells beside its node. */
@@ -27,19 +41,39 @@ export function createDrawnWaves(
   loader: (objects: MapObjectsData) => Promise<LoadedGroundWaves>,
   elevation: Pick<ElevationField, 'liftAtNode'>,
   nodeWidth: number,
+  landscape: WaveLandscape,
 ): DrawnWaves {
   /** Each wave by the node it stands on, in the order the renderer draws them. */
   const byNode = new Map<number, GroundWave>();
+  /** Counts the loads asked, so only the newest one draws. */
+  let loads = 0;
+  const load = async (objects: MapObjectsData): Promise<void> => {
+    const asked = ++loads;
+    const { byPlacement } = await loader(objects);
+    if (asked !== loads) return;
+    byNode.clear();
+    for (const [placement, wave] of byPlacement) {
+      const hx = objects.placements[placement * PLACEMENT_STRIDE] ?? 0;
+      const hy = objects.placements[placement * PLACEMENT_STRIDE + 1] ?? 0;
+      byNode.set(hy * nodeWidth + hx, wave);
+    }
+    surface.setGroundWaves([...byNode.values()]);
+  };
   return {
-    async load(objects) {
-      const { byPlacement } = await loader(objects);
-      byNode.clear();
-      for (const [placement, wave] of byPlacement) {
-        const hx = objects.placements[placement * PLACEMENT_STRIDE] ?? 0;
-        const hy = objects.placements[placement * PLACEMENT_STRIDE + 1] ?? 0;
-        byNode.set(hy * nodeWidth + hx, wave);
+    load,
+    objectsChanged(box) {
+      let touched = false;
+      for (let hy = box.minHy; hy <= box.maxHy && !touched; hy++) {
+        for (let hx = box.minHx; hx <= box.maxHx && !touched; hx++) {
+          const node = hy * nodeWidth + hx;
+          const type = landscape.typeAt(node);
+          touched = byNode.has(node) || (type !== undefined && landscape.isWave(type));
+        }
       }
-      surface.setGroundWaves([...byNode.values()]);
+      if (!touched) return;
+      void load(landscape.list()).catch((error: unknown) => {
+        diag.warn('content', `shore waves not drawn again: ${String(error)}`);
+      });
     },
     groundChanged(box) {
       if (byNode.size === 0) return;

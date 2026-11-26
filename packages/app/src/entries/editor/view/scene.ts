@@ -16,11 +16,12 @@ import {
   subMapDocumentSuffix,
   validateMap,
 } from '@open-northland/data/map-format';
-import { type MapModel, openMapModel } from '@open-northland/editor/model';
+import { type MapModel, NO_OBJECT, openMapModel } from '@open-northland/editor/model';
 import { type GroundRules, groundRules } from '@open-northland/editor/terrain';
 import type { ElevationField, TerrainTextureSet, WorldRenderer } from '@open-northland/render';
 import type { Application } from 'pixi.js';
 import { loadGuiStrings, type UiString, uiStringLookup } from '../../../content/gui/gfx.js';
+import { landscapeRecordsByName } from '../../../content/ir/joins.js';
 import type { ContentIr } from '../../../content/ir/rows.js';
 import { loadGroundWaves } from '../../../content/map/ground-waves.js';
 import {
@@ -343,11 +344,17 @@ export async function buildMapScene(
       landscapeObjectLoader(app, renderer, ir, elevation, pack),
       walkFootprintReach(ir),
     );
+    const records = landscapeRecordsByName(ir);
     const waves = createDrawnWaves(
       renderer,
       (objects) => loadGroundWaves(objects, ir, elevation),
       elevation,
       terrain.width * HALF_CELLS_PER_CELL,
+      {
+        typeAt: (node) => terrain.names.objects[terrain.lanes.objectType[node] ?? NO_OBJECT],
+        isWave: (type) => records.get(type)?.userFxMatrix === true,
+        list: () => landscape.list(),
+      },
     );
     try {
       const objects = await landscape.load();

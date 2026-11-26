@@ -15,7 +15,7 @@ export interface BridgeDeps {
   readonly renderer: Pick<WorldRenderer, 'updateTerrainRegion' | 'finishTerrainEdit'>;
   readonly ground: GroundScene;
   readonly landscape: Pick<DrawnLandscape, 'objectsChanged' | 'groundChanged' | 'settled'>;
-  readonly waves: Pick<DrawnWaves, 'groundChanged'>;
+  readonly waves: Pick<DrawnWaves, 'groundChanged' | 'objectsChanged'>;
   /** Null under a ground the map's own pages do not colour. */
   readonly colours: GroundColours | null;
   readonly world: Pick<EditorWorldHost, 'request' | 'idle'>;
@@ -32,8 +32,9 @@ export interface BridgeDeps {
  * Draws the main map's changes of a model without loading the map again. What one task changed is on
  * the renderer before the next frame: the scene lanes of each changed box, one region redraw for the
  * boxes joined, the objects standing on moved ground and the objects whose lanes changed. What only
- * an edit's end needs waits for {@link ModelBridge.settle}: the shore waves on moved ground, the
- * ground's colours, the tone of grounded buildings, and the world, which the sim builds again from the documents as they then stand.
+ * an edit's end needs waits for {@link ModelBridge.settle}: the shore waves on moved ground or where a
+ * wave came or went, the ground's colours, the tone of grounded buildings, and the world, which the sim
+ * builds again from the documents as they then stand.
  */
 export interface ModelBridge {
   /** An edit ended: a stroke, a dialog's change, an undo or a redo. */
@@ -64,8 +65,9 @@ export function bindModelToView(deps: BridgeDeps): ModelBridge {
   let scheduled = false;
   /** What the changes since the last settle ask of an edit's end. */
   let groundDrawn = false;
-  /** The cells whose height changed. */
+  /** The cells whose height changed, and the nodes whose objects changed, for the shore waves. */
   let lifted: CellBox | null = null;
+  let objectsSince: NodeBox | null = null;
   /** Whether the world is to be built again from the documents. */
   let stale = false;
   let settling: Promise<void> = Promise.resolve();
@@ -118,6 +120,7 @@ export function bindModelToView(deps: BridgeDeps): ModelBridge {
       case 'nodes':
         if (change.lane !== 'roads' && change.lane !== 'roughness') {
           objects = joinedNodes(objects, change.box);
+          objectsSince = joinedNodes(objectsSince, change.box);
           schedule();
         }
         lag();
@@ -137,7 +140,9 @@ export function bindModelToView(deps: BridgeDeps): ModelBridge {
     if (disposed) return;
     flush();
     if (lifted !== null) waves.groundChanged(lifted);
+    if (objectsSince !== null) waves.objectsChanged(objectsSince);
     lifted = null;
+    objectsSince = null;
     const drawn = groundDrawn;
     groundDrawn = false;
     const asked = stale;

@@ -44,7 +44,11 @@ function bridged() {
       groundChanged: (moved) => told.push(`moved ${box(moved)}`),
       settled: () => Promise.resolve(),
     },
-    waves: { groundChanged: (lifted) => told.push(`waves ${box(lifted)}`) },
+    waves: {
+      groundChanged: (lifted) => told.push(`waves ${box(lifted)}`),
+      objectsChanged: ({ minHx, maxHx, minHy, maxHy }) =>
+        told.push(`wave objects ${minHx}..${maxHx} x ${minHy}..${maxHy}`),
+    },
     colours,
     world: { request: () => told.push('world'), idle: () => Promise.resolve() },
     onWorldStale: () => lags.push(told.length),
@@ -89,6 +93,18 @@ describe('the bridge from the map model to the view', () => {
     edit.finish(STEP);
     await Promise.resolve();
     expect(told).toEqual(['redraw height 0..2 x 0..0', 'drawn', 'moved 0..2 x 0..0', 'objects 9..9 x 7..7']);
+  });
+
+  it('tells the shore waves at the edit’s end where objects changed', async () => {
+    const { model, bridge, told } = bridged();
+    const edit = model.editTerrain(null);
+    edit.set('objectType', 7 * WIDTH * 2 + 9, edit.nameIndex('objects', 'tree'));
+    edit.finish(STEP);
+    await Promise.resolve();
+    expect(told.filter((line) => line.startsWith('wave'))).toEqual([]);
+    bridge.settle();
+    await bridge.idle();
+    expect(told.filter((line) => line.startsWith('wave'))).toEqual(['wave objects 9..9 x 7..7']);
   });
 
   it('says once that the world lags the map, and again after its next build was asked', async () => {
