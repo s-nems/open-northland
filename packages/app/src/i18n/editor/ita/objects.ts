@@ -15,7 +15,6 @@ export const objects = {
     eraseTip: 'Toglie gli oggetti sotto il pennello. Il terreno resta com’è.',
     key: 'Tasto: {key}',
     notBuilt: '{tip} Questo strumento è ancora in costruzione.',
-    missingIcon: 'Immagine mancante: l’icona dello strumento',
   },
   categories: {
     label: 'Cosa posi',

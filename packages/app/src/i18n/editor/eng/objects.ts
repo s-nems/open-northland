@@ -13,7 +13,6 @@ export const objects = {
     eraseTip: 'Removes the objects under the brush. Leaves the ground alone.',
     key: 'Key: {key}',
     notBuilt: '{tip} This tool is still being built.',
-    missingIcon: 'Missing picture: the tool icon',
   },
   categories: {
     label: 'What you place',

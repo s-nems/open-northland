@@ -15,7 +15,6 @@ export const objects = {
     eraseTip: '移除笔刷下的物体，不动地面。',
     key: '按键：{key}',
     notBuilt: '{tip} 这个工具还在制作中。',
-    missingIcon: '缺少图片：工具图标',
   },
   categories: {
     label: '放置什么',

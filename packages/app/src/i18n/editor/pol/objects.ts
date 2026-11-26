@@ -15,7 +15,6 @@ export const objects = {
     eraseTip: 'Usuwa obiekty pod pędzlem. Podłoża nie rusza.',
     key: 'Klawisz: {key}',
     notBuilt: '{tip} To narzędzie jeszcze powstaje.',
-    missingIcon: 'Brakująca grafika: ikona narzędzia',
   },
   categories: {
     label: 'Co stawiasz',

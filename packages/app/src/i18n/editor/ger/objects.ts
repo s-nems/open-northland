@@ -15,7 +15,6 @@ export const objects = {
     eraseTip: 'Entfernt die Objekte unter dem Pinsel. Der Boden bleibt, wie er ist.',
     key: 'Taste: {key}',
     notBuilt: '{tip} Dieses Werkzeug entsteht noch.',
-    missingIcon: 'Fehlendes Bild: das Werkzeugsymbol',
   },
   categories: {
     label: 'Was du setzt',
