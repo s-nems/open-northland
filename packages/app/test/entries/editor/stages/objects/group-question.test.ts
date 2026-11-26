@@ -20,8 +20,9 @@ afterEach(() => {
   document.body.replaceChildren();
 });
 
-/** The fixture with a deer of group `g1` and a deer of no group. */
-function scopeWithHerd() {
+/** The fixture with a deer of group `g1` and a deer of no group; with `ruled`, a rule waits for the
+ *  group's animals to die. */
+function scopeWithHerd(ruled = false) {
   const model = openMapModel(openedFixture().map);
   const { script } = model.main;
   const deer = (id: `u${number}`, group?: `g${number}`) =>
@@ -41,6 +42,24 @@ function scopeWithHerd() {
       ...script,
       groups: [{ id: 'g1', kind: 'animals', number: 7, label: 'Stado króla' }],
       units: [...script.units, deer('u3', 'g1'), deer('u4')],
+      folders: ruled
+        ? [
+            {
+              id: 'f1',
+              rules: [
+                {
+                  id: 'r1',
+                  active: true,
+                  visible: false,
+                  require: 'all',
+                  conditions: [{ op: 'AnimalsDied', animals: 'g1' }],
+                  actions: [],
+                  unparsed: [],
+                },
+              ],
+            },
+          ]
+        : script.folders,
     },
     ['units'],
   );
@@ -67,13 +86,33 @@ describe('the question before erasing animals of a group', () => {
     });
     const dialog = document.querySelector('dialog');
     expect(dialog?.querySelector('li')?.textContent).toBe(
-      'Grupa „Stado króla”: 1 z zaznaczonych, żadna reguła jej nie używa',
+      'Grupa „Stado króla”: 1 z 1, żadna reguła jej nie używa',
     );
+    // No rule names the group, so nothing says one does.
+    expect(dialog?.textContent).not.toContain('Reguły wskazują te grupy.');
     const outside = [...(dialog?.querySelectorAll('button') ?? [])].find(
       (button) => button.textContent === 'Tylko te spoza grup',
     );
     outside?.click();
     expect([calls, closed]).toEqual([[{ animals: ['u4'], count: 2 }], 1]);
+  });
+
+  it('says when the stroke leaves a group a rule names without members', async () => {
+    const words = await loadEditorMessages('pol');
+    askAboutGroups({
+      words,
+      scope: scopeWithHerd(true),
+      erased,
+      count: 3,
+      scale: 1,
+      erase: () => {},
+      closed: () => {},
+    });
+    const dialog = document.querySelector('dialog');
+    expect(dialog?.querySelector('li')?.textContent).toBe(
+      'Grupa „Stado króla”: 1 z 1, używa jej 1 reguła; grupa zostanie pusta, choć reguły ją wskazują',
+    );
+    expect(dialog?.textContent).toContain('Reguły wskazują te grupy.');
   });
 
   it('erases at once what holds no animal of a group', async () => {

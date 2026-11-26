@@ -99,7 +99,8 @@ export const objects = {
     subtitle: 'Regeln zeigen auf diese Gruppen.',
     labelled: 'Gruppe „{label}“',
     numbered: 'Gruppe {number}',
-    line: '{group}: {held} der markierten, {rules}',
+    line: '{group}: {held} von {total}, {rules}',
+    emptied: '{line}; die Gruppe bleibt leer, obwohl Regeln auf sie zeigen',
     rules: {
       one: '{count} Regel nutzt sie',
       few: '{count} Regeln nutzen sie',

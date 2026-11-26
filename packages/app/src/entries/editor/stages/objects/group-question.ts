@@ -25,9 +25,10 @@ export interface GroupQuestionDeps {
 
 /**
  * Erase what a stroke marked, asking first when a rule's group holds one of its animals (UI.md
- * "Selection and properties"): „Usunąć obiekty z grup?” with one line per group, how many of the marked
- * it holds and how many rules use it, and „Anuluj”, „Tylko te spoza grup” and „Usuń wszystkie”. Without
- * such an animal it erases at once.
+ * "Selection and properties"): „Usunąć obiekty z grup?” with one line per group, how many of its members
+ * are marked, how many rules use it and whether it is left empty, the subtitle only where a rule names a
+ * group, and „Anuluj”, „Tylko te spoza grup” and „Usuń wszystkie”. Without such an animal it erases at
+ * once.
  */
 export function askAboutGroups(deps: GroupQuestionDeps): void {
   const { scope, erased } = deps;
@@ -40,7 +41,13 @@ export function askAboutGroups(deps: GroupQuestionDeps): void {
   const words = deps.words.objects.groupQuestion;
   const tag = bcp47Tag();
   const index = scriptIndex(scope);
+  const members = new Map<string, number>();
+  for (const unit of scope.script.units) {
+    const group = unit.kind === 'signpost' ? undefined : unit.group;
+    if (group !== undefined) members.set(group, (members.get(group) ?? 0) + 1);
+  }
   const lines = element('ul', 'editor-objects__groups');
+  let named = false;
   for (const [id, held] of groups) {
     const group = scope.script.groups.find((candidate) => candidate.id === id);
     const name =
@@ -49,10 +56,14 @@ export function askAboutGroups(deps: GroupQuestionDeps): void {
         : formatMessage(words.labelled, { label: group.label });
     const rules = new Set(index.usesOf(id).flatMap((use) => (use.where === 'computer' ? [] : [use.rule])))
       .size;
+    named ||= rules > 0;
     const used =
       rules === 0 ? words.noRules : formatMessage(pluralForm(rules, words.rules, tag), { count: rules });
+    const total = members.get(id) ?? held;
+    const told = formatMessage(words.line, { group: name, held, total, rules: used });
+    // A group the stroke leaves without members still stands in the rules that name it.
     const line = element('li', '');
-    write(line, formatMessage(words.line, { group: name, held, rules: used }));
+    write(line, held === total && rules > 0 ? formatMessage(words.emptied, { line: told }) : told);
     lines.append(line);
   }
   const note = element('p', 'editor-note');
@@ -68,7 +79,7 @@ export function askAboutGroups(deps: GroupQuestionDeps): void {
   };
   const dialog = openEditorDialog({
     title: words.title,
-    subtitle: words.subtitle,
+    ...(named ? { subtitle: words.subtitle } : {}),
     width: DIALOG_WIDTH,
     closeLabel: messages().hud.shell.close,
     scale: deps.scale,

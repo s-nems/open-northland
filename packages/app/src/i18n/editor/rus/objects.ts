@@ -99,7 +99,8 @@ export const objects = {
     subtitle: 'Правила указывают на эти группы.',
     labelled: 'Группа «{label}»',
     numbered: 'Группа {number}',
-    line: '{group}: {held} из отмеченных, {rules}',
+    line: '{group}: {held} из {total}, {rules}',
+    emptied: '{line}; группа останется пустой, хотя правила на неё указывают',
     rules: {
       one: 'её использует {count} правило',
       few: 'её используют {count} правила',
