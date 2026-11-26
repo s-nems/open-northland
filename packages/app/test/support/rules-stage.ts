@@ -32,6 +32,7 @@ export const NO_CHOICES: ContentChoices = {
   ages: [],
   vehicles: [],
   goods: [],
+  tributeGoods: [],
   houses: [],
   landscapes: [],
   sounds: [],

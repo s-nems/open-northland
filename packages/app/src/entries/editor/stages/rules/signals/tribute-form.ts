@@ -2,7 +2,7 @@ import type { Folder, FolderId, RuleId, ScriptDocument, TributeId } from '@open-
 import type { LabelRefusal, ScriptIndex, TributeOpening } from '@open-northland/editor/rules';
 import { element, setHidden, write } from '../../../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../../../i18n/editor/index.js';
-import type { ContentChoice } from '../addons/choices.js';
+import type { TributeGoodChoice } from '../addons/choices.js';
 import type { RuleReading } from '../reading.js';
 import { createThingHead } from './head.js';
 import { rulesNaming, type ThingLine, TRIBUTE_ROLES, tributeLines } from './links.js';
@@ -15,7 +15,7 @@ export interface TributeFormDeps {
   readonly words: EditorMessages['rules'];
   readonly reading: RuleReading;
   readonly index: ScriptIndex;
-  readonly goods: readonly ContentChoice[];
+  readonly goods: readonly TributeGoodChoice[];
   readonly script: () => ScriptDocument;
   readonly languageTag: string;
   readonly rename: (id: TributeId, typed: string) => LabelRefusal | null;

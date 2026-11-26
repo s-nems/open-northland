@@ -22,7 +22,7 @@ import { type DropdownChoice, dropdownControl } from '../../../../../hud/dom/par
 import { quietTextField } from '../../../../../hud/dom/parts/text-field.js';
 import type { EditorMessages } from '../../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../../i18n/index.js';
-import type { ContentChoice } from '../addons/choices.js';
+import type { TributeGoodChoice } from '../addons/choices.js';
 import {
   type Control,
   createNote,
@@ -32,19 +32,20 @@ import {
   selectControl,
 } from '../addons/fields.js';
 import { goodsToAdd } from '../addons/lists.js';
-import { typedTexts } from '../addons/parts.js';
+import { rangedLabel, typedTexts } from '../addons/parts.js';
 import { tableHead } from '../addons/tables.js';
 import type { MapNames } from '../names.js';
 
-/** Editor design value: a good added asks for one, as amount fields start at 1 (RULES.md section 3). */
-const FIRST_AMOUNT = 1;
+/** A good a tribute asks none of asks nothing, so an amount starts at one, as a new good's does (RULES.md
+ *  section 3 "Amount 0"). */
+const LEAST_AMOUNT = 1;
 const NO_CHOICE = '';
 
-/** The amounts an `AddTributeGoods` line takes, as its slot does. */
+/** The amounts a tribute asks of a good: from one up to the most an `AddTributeGoods` line holds. */
 function amountBounds(): Bounds {
   const pick = slotPick({ list: 'actions', line: blankResult('AddTributeGoods') }, 'amount');
   if (pick.kind !== 'number') throw new Error('rules: a tribute good asks for a number');
-  return { min: pick.min, max: pick.max };
+  return { min: Math.max(LEAST_AMOUNT, pick.min), max: pick.max };
 }
 
 /** What the author fills in for one tribute's opening rule, kept for the editor session. */
@@ -63,7 +64,7 @@ const GAPS: readonly Gap[] = ['payer', 'receiver', 'text', 'goods'];
 export interface OpeningDeps {
   readonly words: EditorMessages['rules'];
   readonly names: MapNames;
-  readonly goods: readonly ContentChoice[];
+  readonly goods: readonly TributeGoodChoice[];
   readonly script: () => ScriptDocument;
   /** The map's language, as a text field's tag shows it: „PL”. */
   readonly languageTag: string;
@@ -160,14 +161,15 @@ export function createOpeningSection(deps: OpeningDeps): OpeningSection {
   write(goodsCaption, formatMessage(own.goods, { count: MISSION_TRIBUTE_GOODS }));
   const goodsBody = element('tbody', '');
   const goodsTable = element('table', 'editor-addon__table');
-  goodsTable.append(tableHead([{ label: own.good }, { label: own.amount }]), goodsBody);
+  const amountHeading = rangedLabel(form, own.amount, amounts, false);
+  goodsTable.append(tableHead([{ label: own.good }, { label: amountHeading }]), goodsBody);
   const pick = dropdownControl<string>({
     label: form.goods.add,
     className: 'on-res-select',
     entries: [],
     active: NO_CHOICE,
     onPick: (good) => {
-      draft.goods.push({ good, amount: FIRST_AMOUNT });
+      draft.goods.push({ good, amount: LEAST_AMOUNT });
       refresh();
       focusKey(`opening.goods.${draft.goods.length - 1}.amount`);
     },
@@ -281,10 +283,14 @@ export function createOpeningSection(deps: OpeningDeps): OpeningSection {
     const rows = draft.goods.map(({ good }, at) => {
       const row = element('tr', '');
       const name = element('td', '');
-      const shown =
-        deps.goods.find((each) => each.slug === good)?.name ??
-        formatMessage(form.missingName, { name: good });
+      const choice = deps.goods.find((each) => each.slug === good);
+      const shown = choice?.name ?? formatMessage(form.missingName, { name: good });
       write(name, shown);
+      if (choice?.group === true) {
+        const group = element('small', 'editor-thing__group-good');
+        write(group, own.group);
+        name.append(group);
+      }
       const note = createNote();
       const amount: Control<Draft> = numberControl<Draft>({
         key: `opening.goods.${at}.amount`,
@@ -329,6 +335,7 @@ export function createOpeningSection(deps: OpeningDeps): OpeningSection {
         deps.goods,
         draft.goods.map((each) => each.good),
         form.goods.add,
+        (choice) => (choice.group ? own.group : undefined),
       ),
     );
     pick.setActive(NO_CHOICE);

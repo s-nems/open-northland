@@ -57,6 +57,7 @@ export const signals = {
     textTip: 'Il giocatore la legge nella finestra della diplomazia.',
     goods: 'Merci (al massimo {count})',
     good: 'Merce',
+    group: 'o altro cibo dello stesso gruppo',
     amount: 'Quante',
     goodsFull: 'Un tributo chiede al massimo {count} merci.',
     folder: 'Cartella',

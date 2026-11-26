@@ -55,6 +55,7 @@ export const signals = {
     textTip: 'Gracz czyta go w oknie dyplomacji.',
     goods: 'Towary (najwyżej {count})',
     good: 'Towar',
+    group: 'lub inna żywność tej grupy',
     amount: 'Ile',
     goodsFull: 'Trybut prosi najwyżej o {count} towarów.',
     folder: 'Folder',

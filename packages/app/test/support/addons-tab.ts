@@ -26,6 +26,7 @@ const CHOICES: ContentChoices = {
   ages: [],
   vehicles: [],
   goods: [],
+  tributeGoods: [],
   houses: [],
   landscapes: [],
   sounds: [],

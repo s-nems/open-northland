@@ -57,6 +57,7 @@ export const signals = {
     textTip: 'Der Spieler liest sie im Diplomatiefenster.',
     goods: 'Waren (höchstens {count})',
     good: 'Ware',
+    group: 'oder andere Nahrung dieser Gruppe',
     amount: 'Wie viele',
     goodsFull: 'Ein Tribut fordert höchstens {count} Waren.',
     folder: 'Ordner',

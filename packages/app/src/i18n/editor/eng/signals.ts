@@ -54,6 +54,7 @@ export const signals = {
     textTip: 'The player reads it in the diplomacy window.',
     goods: 'Goods (at most {count})',
     good: 'Good',
+    group: 'or another food of its class',
     amount: 'How many',
     goodsFull: 'A tribute asks for at most {count} goods.',
     folder: 'Folder',

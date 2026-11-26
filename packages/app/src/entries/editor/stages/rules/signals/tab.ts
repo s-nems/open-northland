@@ -36,7 +36,7 @@ import type { EditorMessages } from '../../../../../i18n/editor/index.js';
 import { bcp47Tag, formatMessage, messages, pluralForm } from '../../../../../i18n/index.js';
 import { keyboardFocusWithin, lineWalk } from '../../../shell/keys.js';
 import { notBuiltCard } from '../../../shell/panels.js';
-import type { ContentChoice } from '../addons/choices.js';
+import type { TributeGoodChoice } from '../addons/choices.js';
 import { createNote } from '../addons/fields.js';
 import type { NamingLine } from '../deletion.js';
 import type { RuleReading } from '../reading.js';
@@ -66,7 +66,7 @@ export interface SignalsTabDeps {
   readonly reading: RuleReading;
   readonly index: ScriptIndex;
   /** The goods a tribute may ask for. */
-  readonly goods: readonly ContentChoice[];
+  readonly goods: readonly TributeGoodChoice[];
   readonly commit: (edit: ScriptEdit) => void;
   readonly commitText: (edit: TextScriptEdit) => void;
   readonly toast: (text: string) => void;

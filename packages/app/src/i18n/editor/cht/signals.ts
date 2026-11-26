@@ -51,6 +51,7 @@ export const signals = {
     textTip: '玩家在外交視窗中讀到它。',
     goods: '貨物（最多 {count} 種）',
     good: '貨物',
+    group: '或同類的其他食物',
     amount: '數量',
     goodsFull: '一個貢品最多索要 {count} 種貨物。',
     folder: '資料夾',

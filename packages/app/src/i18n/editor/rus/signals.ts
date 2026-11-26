@@ -55,6 +55,7 @@ export const signals = {
     textTip: 'Игрок читает его в окне дипломатии.',
     goods: 'Товары (не больше {count})',
     good: 'Товар',
+    group: 'или другая еда этой группы',
     amount: 'Сколько',
     goodsFull: 'Дань требует не больше {count} товаров.',
     folder: 'Папка',

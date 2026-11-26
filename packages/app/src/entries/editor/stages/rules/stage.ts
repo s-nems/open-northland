@@ -251,7 +251,7 @@ function createRuleWorkspace(deps: RulesStageDeps, model: MapModel): RulesStage 
     model,
     reading,
     index,
-    goods: deps.choices.goods,
+    goods: deps.choices.tributeGoods,
     commit,
     commitText,
     toast: deps.toast,

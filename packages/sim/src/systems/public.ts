@@ -328,7 +328,7 @@ export {
   WILDLIFE_DAMAGE_COLUMN,
 } from './readviews/combat.js';
 export { heroMayChangeSlot } from './readviews/equip-pick.js';
-export { EDIBLE_FORM_BY_DISH, edibleGoodFormOf, isFoodIn } from './readviews/food.js';
+export { EDIBLE_FORM_BY_DISH, edibleClassOf, edibleGoodFormOf, isFoodIn } from './readviews/food.js';
 // The content-derived job roles, so the profession picker and the action ring offer exactly what the
 // matching commands accept.
 export {

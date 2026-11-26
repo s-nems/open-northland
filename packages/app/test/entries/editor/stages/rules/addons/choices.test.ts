@@ -26,6 +26,23 @@ describe('content choices of the add-on forms', () => {
     expect(slugs(choices.carts)).toEqual(['cart_no_ox', 'handcart', 'oxcart']);
   });
 
+  it('offers a tribute only the goods a building stocks, a food met by any food of its class', () => {
+    const goods = contentChoices(testContent(), NAMES).tributeGoods;
+    expect(goods.map(({ slug, group }) => (group ? `${slug} (group)` : slug))).toEqual([
+      'bread (group)',
+      'food_simple (group)',
+      'leather',
+      'meat (group)',
+      'mushroom',
+      'plank',
+      'shoes',
+      'stone',
+      'sword',
+      'wheat',
+      'wood',
+    ]);
+  });
+
   it('offers the animals by species, their ages apart from the jobs, and each record with its size', () => {
     const content = parseContentSet({
       ...testContent(),

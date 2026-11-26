@@ -51,6 +51,7 @@ export const signals = {
     textTip: '玩家在外交窗口中读到它。',
     goods: '货物（最多 {count} 种）',
     good: '货物',
+    group: '或同类的其他食物',
     amount: '数量',
     goodsFull: '一个贡品最多索要 {count} 种货物。',
     folder: '文件夹',

@@ -21,6 +21,11 @@ export interface LandscapeChoice extends ContentChoice {
   readonly largest: number;
 }
 
+/** A good a tribute may ask for; `group` when any good of its food class pays it as well. */
+export interface TributeGoodChoice extends ContentChoice {
+  readonly group: boolean;
+}
+
 /** A script sound id and the sound bank's own name of the group that plays it. */
 export interface SoundChoice {
   readonly id: number;
@@ -50,11 +55,30 @@ export interface ContentChoices {
   readonly ages: readonly ContentChoice[];
   readonly vehicles: readonly ContentChoice[];
   readonly goods: readonly ContentChoice[];
+  /** The goods a payer can pay a tribute with: some building stocks the good, or a food of its class. */
+  readonly tributeGoods: readonly TributeGoodChoice[];
   /** Every `[GfxHouse]` record at each of its levels, ordered by name. */
   readonly houses: readonly HouseChoice[];
   readonly landscapes: readonly LandscapeChoice[];
   /** The ids a group of the sound bank binds, in order. */
   readonly sounds: readonly SoundChoice[];
+}
+
+/**
+ * The goods a tribute may ask for, by name: a payment takes a good from the payer's buildings, and a food
+ * is met by any food of its class one of them stocks (`systems.edibleClassOf`), so a good no building
+ * stocks, with no food of its class stocked either, can never be paid.
+ */
+function tributeGoods(content: ContentSet, names: ContentNames): TributeGoodChoice[] {
+  const stocked = new Set(content.buildings.flatMap((building) => building.stock.map((row) => row.goodType)));
+  const compare = compareLabels();
+  return content.goods
+    .flatMap((good) => {
+      const kin = systems.edibleClassOf(content, systems.edibleGoodFormOf(content, good.typeId));
+      const payable = kin.length > 0 ? kin.some((each) => stocked.has(each)) : stocked.has(good.typeId);
+      return payable ? [{ slug: good.id, name: names.content('good', good.id), group: kin.length > 1 }] : [];
+    })
+    .sort((a, b) => compare(a.name, b.name));
 }
 
 /** The names two entries of `list` share, which a list tells apart by each entry's own name. */
@@ -135,6 +159,7 @@ export function contentChoices(content: ContentSet, names: ContentNames): Conten
       'good',
       content.goods.map((good) => good.id),
     ),
+    tributeGoods: tributeGoods(content, names),
     houses: byName(
       content.buildingBobs.flatMap(({ editName, level, tribeId }) =>
         editName === undefined

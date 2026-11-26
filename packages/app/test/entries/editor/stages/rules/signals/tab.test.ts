@@ -17,9 +17,12 @@ import {
 
 const GOODS = {
   ...NO_CHOICES,
-  goods: [
-    { slug: 'gold', name: 'Złoto' },
-    { slug: 'wood', name: 'Drewno' },
+  tributeGoods: [
+    { slug: 'gold', name: 'Złoto', group: false },
+    { slug: 'wood', name: 'Drewno', group: false },
+    { slug: 'food_simple', name: 'Żywność', group: true },
+    { slug: 'cookie', name: 'Ciastko', group: false },
+    { slug: 'cookie_big', name: 'Ciastko', group: false },
   ],
 };
 
@@ -264,10 +267,42 @@ describe('the Trybuty i sygnały tab', () => {
     );
   });
 
+  it('asks at least one of a good, tells twin names apart and marks a food any food of its class pays', async () => {
+    await openTab();
+    click(row('Myto'));
+    const options = () =>
+      [...form().querySelectorAll('[data-key="opening.goods.add"] ~ [role="listbox"] [role="option"]')].map(
+        (option) => option.textContent,
+      );
+    expect(options()).toEqual([
+      'Dodaj towar',
+      'Złoto',
+      'Drewno',
+      'Żywnośćlub inna żywność tej grupy',
+      'Ciastkocookie',
+      'Ciastkocookie_big',
+    ]);
+    pick('opening.goods.add', 'Żywność');
+    expect(form().querySelector('.editor-addon__table tbody td')?.textContent).toBe(
+      'Żywnośćlub inna żywność tej grupy',
+    );
+    expect(form().querySelector('.editor-addon__table th:nth-child(2)')?.textContent).toBe(
+      'Ile (1 do 2147483647)',
+    );
+    const amount = keyed<HTMLInputElement>('opening.goods.0.amount');
+    amount.value = '0';
+    amount.dispatchEvent(new Event('change'));
+    expect([amount.value, notes()]).toEqual(['1', ['Przycięto do 1.']]);
+  });
+
   it('caps the goods at five, keeping the pick out of reach while full', async () => {
     const choices = {
       ...NO_CHOICES,
-      goods: Array.from({ length: 6 }, (_, n) => ({ slug: `g${n}`, name: `Towar ${n}` })),
+      tributeGoods: Array.from({ length: 6 }, (_, n) => ({
+        slug: `g${n}`,
+        name: `Towar ${n}`,
+        group: false,
+      })),
     };
     await openRulesStage(tributes(), choices);
     showTab('Trybuty i sygnały');
