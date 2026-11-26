@@ -7,6 +7,7 @@ import type { GoodIconPainter } from '../../../../hud/dom/good-art.js';
 import { button, element, setHidden, write } from '../../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../i18n/index.js';
+import { focusBack } from '../../shell/armed.js';
 import { focusedKey, focusKey, KEY_ATTRIBUTE } from '../../shell/control-key.js';
 import { createTabRow } from '../../shell/tab-row.js';
 import type { ToastAction } from '../../shell/toast.js';
@@ -134,11 +135,10 @@ export function createPlayersStage(deps: PlayersStageDeps): PlayersStage {
     ended(from, seat) {
       // Once the banner that held it is gone, the keyboard goes back where the map was armed from.
       queueMicrotask(() => {
-        const at = document.activeElement;
-        if ((at !== null && at !== document.body) || !root.isConnected || root.closest('[hidden]') !== null)
-          return;
+        if (!root.isConnected || root.closest('[hidden]') !== null) return;
         const row = root.querySelector<HTMLElement>(`[${KEY_ATTRIBUTE}="${rowKey(seat, 'number')}"]`);
-        focusKey(root, from ?? START_KEYS.place, row ?? root);
+        const back = root.querySelector<HTMLElement>(`[${KEY_ATTRIBUTE}="${from ?? START_KEYS.place}"]`);
+        focusBack(back ?? row ?? root);
       });
     },
   });

@@ -845,6 +845,11 @@
 .on-hud .editor-armed[hidden] {
   display: none;
 }
+/* The banner holds the keyboard while the map is armed, so the ring shows where it waits. */
+.on-hud .editor-armed:focus-visible {
+  outline: 2px solid var(--active);
+  outline-offset: 2px;
+}
 .on-hud .editor-view[data-armed] {
   box-shadow: inset 0 0 0 3px var(--active);
 }

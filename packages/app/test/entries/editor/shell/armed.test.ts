@@ -152,10 +152,15 @@ describe('the armed map', () => {
     const entered: Tile[] = [];
     const point = pick(null);
     map.arm({ ...point.spec, enter: (at) => entered.push(at), keepsPane: true, continuous: true });
+    const banner = view.querySelector<HTMLElement>('.editor-armed');
     const cancel = view.querySelector<HTMLButtonElement>('.editor-armed button');
-    expect(document.activeElement).toBe(cancel);
+    expect(document.activeElement).toBe(banner);
     expect(map.current()?.continuous).toBe(true);
-    cancel?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+    // Enter on „Anuluj” is the button's own: the browser presses it.
+    const enter = () => new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true });
+    expect(cancel?.dispatchEvent(enter())).toBe(true);
+    expect(entered).toEqual([]);
+    banner?.dispatchEvent(enter());
     expect(entered).toEqual([{ col: 60, row: 50 }]);
     expect([map.current(), kept]).toEqual([null, [false, true]]);
   });
@@ -163,11 +168,11 @@ describe('the armed map', () => {
   it('gives the banner the keyboard back after each pick of a pick that stays', async () => {
     const { view, map, pointer } = await armedMap();
     map.arm(pick(null, true).spec);
-    const cancel = view.querySelector<HTMLButtonElement>('.editor-armed button');
+    const banner = view.querySelector<HTMLElement>('.editor-armed');
     (document.activeElement as HTMLElement | null)?.blur();
     pointer('pointerdown', 3, 3);
     pointer('pointerup', 3, 3);
-    expect(document.activeElement).toBe(cancel);
+    expect(document.activeElement).toBe(banner);
   });
 
   it('arms a tool without a banner or a word to the status bar, tells it the pointer and Alt, and gives the keyboard back', async () => {

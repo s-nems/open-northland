@@ -125,6 +125,8 @@ export function createArmedMap(deps: ArmedMapDeps): ArmedMap {
   const banner = element('div', 'editor-armed on-panel');
   banner.setAttribute('role', 'status');
   banner.hidden = true;
+  // A banner pick's keyboard waits on the banner itself: Enter there picks, Enter on „Anuluj” presses it.
+  banner.tabIndex = -1;
   const text = element('span', 'editor-armed__text');
   const cancelButton = button('on-button');
   write(cancelButton, deps.words.armedCancel);
@@ -173,9 +175,15 @@ export function createArmedMap(deps: ArmedMapDeps): ArmedMap {
   };
   cancelButton.addEventListener('click', cancel);
   // Enter on the banner picks the node at the middle of the view, where the pick takes it.
-  cancelButton.addEventListener('keydown', (event) => {
+  banner.addEventListener('keydown', (event) => {
     const picking = pick;
-    if (event.key !== 'Enter' || picking === null || picking.tool === true || picking.enter === undefined)
+    if (
+      event.key !== 'Enter' ||
+      event.target !== banner ||
+      picking === null ||
+      picking.tool === true ||
+      picking.enter === undefined
+    )
       return;
     event.preventDefault();
     const box = deps.view.getBoundingClientRect();
@@ -230,7 +238,7 @@ export function createArmedMap(deps: ArmedMapDeps): ArmedMap {
       // tool gives it back to the control that held it, but never to a text field, where Space and the
       // arrows would type instead of moving the view.
       if (pick !== landing) return;
-      if (landing.tool !== true) cancelButton.focus({ preventScroll: true });
+      if (landing.tool !== true) banner.focus({ preventScroll: true });
       else if (
         focused instanceof HTMLElement &&
         focused !== document.body &&
@@ -279,7 +287,7 @@ export function createArmedMap(deps: ArmedMapDeps): ArmedMap {
       if (last !== null) hover();
       // The keyboard waits on the banner, whose Esc and Enter answer the pick, never on a control the
       // armed layout hides.
-      cancelButton.focus({ preventScroll: true });
+      banner.focus({ preventScroll: true });
     },
     cancel,
     release: end,
