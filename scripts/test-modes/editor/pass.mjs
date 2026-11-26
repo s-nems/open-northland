@@ -1,11 +1,13 @@
 // One map's pass through the editor: open it, read every landed stage with the map's own content,
-// make a change in each as an author would, undo and redo it, and find a rule's marks on the map.
+// make a change in each as an author would, undo and redo it, find a rule's marks on the map, and
+// save the copy the pass worked on into the library and play it.
 import { resolve } from 'node:path';
 import { seedHarnessSettings } from '../../browser/harness-settings.mjs';
 import { passObjects } from './objects.mjs';
 import { boxOf, positionAt } from './page.mjs';
 import { passPlayers } from './players.mjs';
 import { passRules, ruleNamed } from './rules.mjs';
+import { passSave } from './save.mjs';
 import { holdsSoon, keyboardStays } from './steps.mjs';
 import { passBrushes } from './terrain.mjs';
 import { passTexts } from './texts.mjs';
@@ -88,12 +90,16 @@ export function mapResult(mapId) {
  * `result`; every check that fails is a line of `failures`, and the page's errors a line of `errors`.
  */
 export async function passMap(browser, { origin, mapId, shots, viewport }, result) {
-  const page = await browser.newPage({ viewport });
-  await seedHarnessSettings(page);
+  // A context of its own: the library the save step fills is this map's alone, and goes with it.
+  const context = await browser.newContext({ viewport });
+  await seedHarnessSettings(context);
+  const page = await context.newPage();
   let openedAt = Date.now();
   page.on('console', (message) => {
     const phase = BOOT_PHASE_LINE.exec(message.text());
-    if (phase !== null) result.phases.push({ phase: phase[1], ms: Date.now() - openedAt });
+    // The save step opens the map a second time; the steps reported are the first opening's.
+    if (phase !== null && result.openMs === null)
+      result.phases.push({ phase: phase[1], ms: Date.now() - openedAt });
     if (message.type() === 'error') result.errors.push(message.text());
     if (message.type() === 'warning') result.warnings.push(message.text());
   });
@@ -103,9 +109,11 @@ export async function passMap(browser, { origin, mapId, shots, viewport }, resul
     page,
     result,
     fail: (message) => result.failures.push(message),
+    /** Where the shot `name` of this map is kept. */
+    shotFile: (name) => resolve(shots, `${mapId}-${name}.png`),
     shot: (name) => {
       result.lastStep = name;
-      return page.screenshot({ path: resolve(shots, `${mapId}-${name}.png`) });
+      return page.screenshot({ path: pass.shotFile(name) });
     },
     stageTab: (stage) => page.locator('.editor-stages__tab').nth(STAGE_TABS.indexOf(stage)),
     innerTab: (root, tabs, tab) => page.locator(`${root} .editor-tabs .on-tab`).nth(tabs.indexOf(tab)),
@@ -136,6 +144,7 @@ export async function passMap(browser, { origin, mapId, shots, viewport }, resul
       ['rules', passRules],
       ['texts', passTexts],
       ['undo across', passUndoAcross],
+      ['save', passSave],
     ]) {
       result.lastStep = step;
       await run(pass);
@@ -144,7 +153,7 @@ export async function passMap(browser, { origin, mapId, shots, viewport }, resul
     pass.fail(`stopped: ${error.message.split('\n')[0]}`);
     await pass.shot('stopped').catch(() => undefined);
   } finally {
-    await page.close();
+    await context.close();
   }
 }
 
