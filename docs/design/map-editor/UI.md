@@ -40,7 +40,7 @@ the left button's hint; a word is never cut.
 
 | Key | Does |
 | --- | --- |
-| Ctrl + Z, Ctrl + Shift + Z, Ctrl + Y | undo, redo (Cmd on a Mac). Inside a text field they belong to the field |
+| Ctrl + Z, Ctrl + Shift + Z, Ctrl + Y | undo, redo (Cmd on a Mac). Inside a text field they belong to the field while it holds typing it has not committed; after that they step the editor's history |
 | Arrows | pan the view whatever keys the player bound in the game. A tab row, a toolbar, a table or the splitter takes them only while it holds the keyboard focus (reached with the keyboard, shown by the focus ring) and moves there; after a click on it they pan as always |
 | Ctrl + plus, Ctrl + minus, Ctrl + 0 | zoom in, zoom out, zoom to 100 %; a step that crosses 100 % stops at it, which the wheel does not |
 | `[` and `]` | smaller and larger brush (Terrain, Objects) |

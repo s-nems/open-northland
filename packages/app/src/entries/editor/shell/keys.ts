@@ -28,13 +28,33 @@ function letterOf(event: KeyboardEvent): string | null {
   return null;
 }
 
+/** Whether a text field holds typing it has not committed. */
+export type FieldTyping = (field: EventTarget | null) => boolean;
+
+/**
+ * Which text fields hold typing they have not committed: input since the field took the focus or last
+ * committed with a change event. Watches until `signal` aborts.
+ */
+export function watchFieldTyping(root: Window, signal: AbortSignal): FieldTyping {
+  const typed = new WeakSet<EventTarget>();
+  const options = { capture: true, signal };
+  root.addEventListener('input', (event) => event.target !== null && typed.add(event.target), options);
+  const settle = (event: Event): void => {
+    if (event.target !== null) typed.delete(event.target);
+  };
+  root.addEventListener('change', settle, options);
+  root.addEventListener('focusin', settle, options);
+  return (field) => field !== null && typed.has(field);
+}
+
 /**
  * The shell's answer for a key, or null for a key it leaves to the focused control, the camera or a
- * stage, or to an input method composing text. Cmd stands for Ctrl on a Mac. Inside a text field undo,
- * redo and the letters are the field's; F1, F8 and Esc reach the shell from anywhere. A held key that
- * toggles or walks acts once.
+ * stage, or to an input method composing text. Cmd stands for Ctrl on a Mac. Inside a text field the
+ * letters are the field's, and so are undo and redo while the field holds typing it has not committed
+ * (`typing`): its typing first, then the editor's steps. F1, F8 and Esc reach the shell from anywhere.
+ * A held key that toggles or walks acts once.
  */
-export function shellKeyOf(event: KeyboardEvent): ShellKey | null {
+export function shellKeyOf(event: KeyboardEvent, typing: FieldTyping): ShellKey | null {
   if (event.isComposing) return null;
   if (event.key === 'F1') return event.repeat ? null : 'help';
   if (event.key === 'Escape') return 'escape';
@@ -42,8 +62,10 @@ export function shellKeyOf(event: KeyboardEvent): ShellKey | null {
     if (event.repeat || event.ctrlKey || event.metaKey || event.altKey) return null;
     return event.shiftKey ? 'previousProblem' : 'nextProblem';
   }
-  if (event.altKey || isFieldKey(event)) return null;
+  if (event.altKey) return null;
   const letter = letterOf(event);
+  const steps = (event.ctrlKey || event.metaKey) && (letter === UNDO_LETTER || letter === REDO_LETTER);
+  if (isFieldKey(event) && (!steps || typing(event.target))) return null;
   if (event.ctrlKey || event.metaKey) {
     if (letter === UNDO_LETTER) return event.shiftKey ? 'redo' : 'undo';
     if (letter === REDO_LETTER && !event.shiftKey) return 'redo';
@@ -68,8 +90,8 @@ export interface ShellKeyActions {
 }
 
 /** Answer a keydown on the window as the shell's keys say (UI.md "Keyboard"). */
-export function handleShellKey(event: KeyboardEvent, actions: ShellKeyActions): void {
-  const key = shellKeyOf(event);
+export function handleShellKey(event: KeyboardEvent, actions: ShellKeyActions, typing: FieldTyping): void {
+  const key = shellKeyOf(event, typing);
   if (key === null) return;
   const open = actions.openPopover();
   if (key === 'escape') {

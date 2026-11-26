@@ -1,18 +1,27 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest';
 import {
+  type FieldTyping,
   gridWalk,
   handleShellKey,
   lineWalk,
   rowWalk,
   type ShellKeyActions,
   shellKeyOf,
+  watchFieldTyping,
 } from '../../../../src/entries/editor/shell/keys.js';
 
+/** Every field holds typing it has not committed. */
+const TYPING: FieldTyping = () => true;
+
 /** The answer for a keydown dispatched at `target`, so the event carries it as a browser's does. */
-function keyAt(target: EventTarget, init: KeyboardEventInit): ReturnType<typeof shellKeyOf> | undefined {
+function keyAt(
+  target: EventTarget,
+  init: KeyboardEventInit,
+  typing: FieldTyping = TYPING,
+): ReturnType<typeof shellKeyOf> | undefined {
   let answer: ReturnType<typeof shellKeyOf> | undefined;
-  target.addEventListener('keydown', (event) => (answer = shellKeyOf(event as KeyboardEvent)), {
+  target.addEventListener('keydown', (event) => (answer = shellKeyOf(event as KeyboardEvent, typing)), {
     once: true,
   });
   target.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, ...init }));
@@ -42,6 +51,21 @@ describe('shellKeyOf', () => {
     expect(keyAt(field, { key: 'v', code: 'KeyV' })).toBeNull();
     expect(keyAt(field, { key: 'F1', code: 'F1' })).toBe('help');
     expect(keyAt(field, { key: 'Escape', code: 'Escape' })).toBe('escape');
+  });
+
+  it('leaves undo and redo to a field only while it holds typing it has not committed', () => {
+    const field = document.body.appendChild(document.createElement('textarea'));
+    const signal = new AbortController().signal;
+    const typing = watchFieldTyping(window, signal);
+    const undo = { ctrlKey: true, key: 'z', code: 'KeyZ' };
+    field.dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
+    expect(keyAt(field, undo, typing)).toBe('undo');
+    field.dispatchEvent(new Event('input', { bubbles: true }));
+    expect(keyAt(field, undo, typing)).toBeNull();
+    expect(keyAt(field, { ctrlKey: true, key: 'y', code: 'KeyY' }, typing)).toBeNull();
+    field.dispatchEvent(new Event('change', { bubbles: true }));
+    expect(keyAt(field, undo, typing)).toBe('undo');
+    expect(keyAt(field, { key: 'm', code: 'KeyM' }, typing)).toBeNull();
   });
 
   it('walks the problems with F8 and Shift + F8 from anywhere, once a press', () => {
@@ -101,7 +125,7 @@ describe('handleShellKey', () => {
     };
     const press = (init: KeyboardEventInit): boolean => {
       const event = new KeyboardEvent('keydown', { bubbles: true, cancelable: true, ...init });
-      handleShellKey(event, actions);
+      handleShellKey(event, actions, TYPING);
       return event.defaultPrevented;
     };
     return { done, press };

@@ -29,7 +29,7 @@ import { createArmedMap } from './armed.js';
 import { createShellFrame } from './frame.js';
 import { fillHelp, menuButton } from './help.js';
 import { hexLineText } from './hex-line.js';
-import { handleShellKey, type ShellKeyActions } from './keys.js';
+import { handleShellKey, type ShellKeyActions, watchFieldTyping } from './keys.js';
 import type { PaneState } from './layout.js';
 import { shownMapText } from './map-text.js';
 import { problemSummary, type StageMark, stageMark } from './marks.js';
@@ -334,7 +334,10 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     },
     mapPane: () => frame.togglePane(),
   };
-  window.addEventListener('keydown', (event) => handleShellKey(event, keys), { signal: lifetime.signal });
+  const typing = watchFieldTyping(window, lifetime.signal);
+  window.addEventListener('keydown', (event) => handleShellKey(event, keys, typing), {
+    signal: lifetime.signal,
+  });
   // The interface keeps the game HUD's scale for the window it is in.
   const rescale = (): void => {
     const view = displayViewOf(window.innerWidth, window.innerHeight);
