@@ -138,9 +138,9 @@ async function entryIds(dir: string): Promise<string[]> {
 export class ConversionStore {
   readonly convertedDir: string;
   private readonly archiveDir: string;
-  private readonly verifier = new ArchiveVerifier();
-
+  /** The directory under `converted/` that holds this version's output. */
   private readonly versionName: string;
+  private readonly verifier = new ArchiveVerifier();
 
   constructor(
     readonly dir: string,
