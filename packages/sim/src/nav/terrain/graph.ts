@@ -291,6 +291,19 @@ export class TerrainGraph extends TerrainEdges {
   }
 
   /**
+   * Drop the mirrored road network, as a graph no world has synced holds none: a world that takes over
+   * the graph of another counts its road revisions from the start again, so a revision the lanes
+   * already mirror would keep the other world's roads.
+   */
+  forgetRoads(): void {
+    for (const node of this.roadNodes) this.setRoad(node, false);
+    this.roadNodes = [];
+    this.roadDistances = undefined;
+    this.roadNetworks = undefined;
+    this.roadRevision = UNSYNCED_ROAD_REVISION;
+  }
+
+  /**
    * Mirror roads laid over `added` that took the network from revision `from` to `revision`, at a cost
    * that follows the added nodes and the ground they now serve rather than the map. Returns false, with
    * nothing changed, when the lanes do not hold revision `from` or no road was mirrored yet; the caller

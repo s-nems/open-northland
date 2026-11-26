@@ -188,6 +188,12 @@ export interface SimOptions {
   content: ContentSet;
   /** Dimensions plus a row-major landscape-typeId grid. Omitted for a mapless sim. */
   map?: TerrainMap;
+  /**
+   * The graph `buildTerrainGraph` made of this `map` and this content's landscape types for an earlier
+   * simulation, which is stepped no more: this one takes it over instead of building its own, and
+   * mirrors its own roads into it.
+   */
+  terrain?: TerrainGraph;
   /** The map's decoded mission script. Omitted for a world that runs no script. */
   missions?: MissionScript;
   /** The map's `[AIData]` rows. Omitted for a world whose map authored none. */
@@ -272,7 +278,8 @@ export class Simulation {
     if (opts.mapModules !== undefined) this.mapModules = opts.mapModules;
     if (opts.map !== undefined) {
       const typeIds = Int32Array.from(opts.map.typeIds);
-      this.terrain = buildTerrainGraph(opts.content, opts.map, typeIds);
+      this.terrain = opts.terrain ?? buildTerrainGraph(opts.content, opts.map, typeIds);
+      if (opts.terrain !== undefined) adoptGraph(opts.terrain, opts.map);
       this.mapIdentity = mapFingerprintInput(opts.map, this.terrain, typeIds);
       this.fog = new FogState(this.terrain, this.world);
     }
@@ -1059,4 +1066,15 @@ export function simFor({ content, seed, map, missions, mapAiScript, mapModules }
     ...(mapAiScript !== undefined ? { mapAiScript } : {}),
     ...(mapModules !== undefined ? { mapModules } : {}),
   });
+}
+
+/** Ready `graph`, which served another simulation of `map`, for a new one: the roads it mirrors were
+ *  that world's. Throws for a graph of another size. */
+function adoptGraph(graph: TerrainGraph, map: TerrainMap): void {
+  if (graph.width !== map.width || graph.height !== map.height) {
+    throw new Error(
+      `terrain graph of ${graph.width}x${graph.height} nodes adopted for a ${map.width}x${map.height} map`,
+    );
+  }
+  graph.forgetRoads();
 }
