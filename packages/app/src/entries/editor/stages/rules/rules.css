@@ -419,7 +419,9 @@
 .on-hud .editor-rules__view[data-lines="two"] .editor-rules__short {
   display: none;
 }
+/* The hit stands where the sentence stands, the second line, the tags beside the name over it. */
 .on-hud .editor-rules__view[data-lines="two"] .editor-rules__found {
+  grid-row: 2;
   grid-column: 2 / -1;
 }
 .on-hud .editor-rules__view[data-lines="two"] .editor-rules__sentence {
