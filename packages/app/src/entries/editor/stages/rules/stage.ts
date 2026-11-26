@@ -34,6 +34,7 @@ import { bcp47Tag, formatMessage, messages, type PluralForms, pluralForm } from 
 import type { GameSoundPlayer } from '../../shell/game-sound.js';
 import type { Problems } from '../../shell/marks.js';
 import { notBuiltCard } from '../../shell/panels.js';
+import { createStepWatch } from '../../shell/step-watch.js';
 import { createTabRow } from '../../shell/tab-row.js';
 import type { ContentChoices, MapChoice } from './addons/choices.js';
 import type { FormPoint } from './addons/form.js';
@@ -65,7 +66,7 @@ import { RULES_TABS, type RulesTab } from './tabs.js';
 import { createThingTabs } from './thing-tabs.js';
 import type { ThingLine } from './things/lines.js';
 import { createCountLine, createRuleToolbar } from './toolbar.js';
-import { changedByStep, createBulkSteps, createStepWatch } from './travel.js';
+import { changedByStep, createBulkSteps } from './travel.js';
 import { type UseCandidate, useCandidates } from './uses.js';
 import './rules.css';
 
@@ -759,7 +760,7 @@ function createRuleWorkspace(deps: RulesStageDeps, model: MapModel): RulesStage 
 
   // The list follows the main map's documents in place, an undo or redo of another stage's step
   // included: the script, and the texts, briefing and meta document its sentences read.
-  const steps = createStepWatch(scope, history);
+  const steps = createStepWatch(() => ({ script: scope.script, strings: scope.strings }), history);
   const unlisten = model.listen((change) => {
     if (change.kind !== 'document' || change.subMap !== null) return;
     steps.heard();

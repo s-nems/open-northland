@@ -1,5 +1,4 @@
 import type { RuleId, ScriptDocument, StringsDocument } from '@open-northland/data/map-format';
-import type { History, StepInfo } from '@open-northland/editor/history';
 import type { ScopeDocuments } from '@open-northland/editor/model';
 import type { ScriptEdit, ScriptIndex } from '@open-northland/editor/rules';
 import { GOAL_KEY, VISIBLE_KEY } from './opened/about.js';
@@ -19,29 +18,6 @@ export type RuleFocus =
 export interface RuleChange {
   readonly id: RuleId;
   readonly focus: RuleFocus | null;
-}
-
-/**
- * The main map's documents as they stood before the last step, which tell what an undo or redo of it
- * changed. A step's changes reach the model before the history records the step, so a change heard
- * once the history moved on begins the next step.
- */
-export function createStepWatch(scope: RuleDocuments, history: History) {
-  const read = (): RuleDocuments => ({ script: scope.script, strings: scope.strings });
-  let before = read();
-  let now = before;
-  let mark: readonly [StepInfo | null, StepInfo | null] = [history.nextUndo, history.nextRedo];
-  return {
-    /** Call on every change of the main map's documents. */
-    heard(): void {
-      if (mark[0] !== history.nextUndo || mark[1] !== history.nextRedo) {
-        before = now;
-        mark = [history.nextUndo, history.nextRedo];
-      }
-      now = read();
-    },
-    before: (): RuleDocuments => before,
-  };
 }
 
 /** The bulk selections edits of the rule list were made with, which an undo or redo of such an edit

@@ -230,6 +230,27 @@ describe('the Texts stage', () => {
     expect(document.activeElement).toBe(cell('#2 „Stary cel”', 'eng'));
   });
 
+  it('opens what an undo of its own step changed, pressed from elsewhere: the cell, or the map name', async () => {
+    const { model, history, stage } = await open();
+    commit(cell('Gracz 1', 'eng'), 'Franks');
+    click(tabNamed('Mapa'));
+    // The step is undone from another stage, which leaves the keyboard nowhere here.
+    (document.activeElement as HTMLElement | null)?.blur();
+    history.undo();
+    stage.travelled();
+    expect(model.main.strings.texts.t4).toEqual({ pol: 'Frankowie' });
+    expect(document.activeElement).toBe(cell('Gracz 1', 'eng'));
+    click(tabNamed('Mapa'));
+    const name = document.querySelector<HTMLInputElement>('.editor-texts__map input');
+    if (name === null) throw new Error('no name field');
+    name.value = 'Fjordheim';
+    name.dispatchEvent(new Event('change'));
+    click(tabNamed('Teksty reguł'));
+    history.undo();
+    stage.travelled();
+    expect([document.activeElement, name.value]).toEqual([name, 'Fiord']);
+  });
+
   it('adds a language for the session as an undo step, and asks before removing one with texts', async () => {
     const { history } = await open();
     click(buttonNamed('Dodaj język'));

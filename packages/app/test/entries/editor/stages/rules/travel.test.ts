@@ -11,7 +11,8 @@ import {
 import { commitTextEdit, mapTexts, setText } from '@open-northland/editor/texts';
 import { describe, expect, it } from 'vitest';
 import { openWithScript, rulesScript } from '../../../../../../editor/test/fixtures/rules.js';
-import { changedByStep, createStepWatch } from '../../../../../src/entries/editor/stages/rules/travel.js';
+import { createStepWatch } from '../../../../../src/entries/editor/shell/step-watch.js';
+import { changedByStep } from '../../../../../src/entries/editor/stages/rules/travel.js';
 
 /** The fixture's rules with a watch on every change of the main map's documents, and what the last
  *  step changed as an undo or redo leaves it. */
@@ -20,7 +21,7 @@ function watched() {
   const history = createHistory();
   const scope = model.main;
   const index = scriptIndex(scope);
-  const watch = createStepWatch(scope, history);
+  const watch = createStepWatch(() => ({ script: scope.script, strings: scope.strings }), history);
   model.listen((change) => {
     if (change.kind === 'document' && change.subMap === null) watch.heard();
   });

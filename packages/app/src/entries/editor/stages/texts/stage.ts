@@ -31,6 +31,7 @@ import type { EditorDialog } from '../../shell/dialog.js';
 import type { GameSoundPlayer } from '../../shell/game-sound.js';
 import { notBuiltCard } from '../../shell/panels.js';
 import { createSearchField } from '../../shell/search-field.js';
+import { createStepWatch } from '../../shell/step-watch.js';
 import { createTabRow } from '../../shell/tab-row.js';
 import type { ToastAction } from '../../shell/toast.js';
 import type { UploadConverter } from '../../uploads/convert.js';
@@ -51,6 +52,7 @@ import {
 } from './rows.js';
 import { createStaleMarks } from './stale.js';
 import { createTextTable, type TableCell } from './table.js';
+import { changedText, type TextChange, textDocuments } from './travel.js';
 import './texts.css';
 
 /** The tabs of the stage (UI.md "Teksty i pliki"), in their order. */
@@ -445,6 +447,30 @@ function createTextsWorkspace(deps: TextsStageDeps, model: MapModel): TextsStage
     mapTab.focus(row.kind === 'mapName' ? 'title' : 'description', beside ?? required());
   }
 
+  /** The text an undo or redo changed, in the language it changed in: the map's name or description on
+   *  „Mapa”, a record's cell in „Teksty reguł”. */
+  function showChanged({ place, language }: TextChange): void {
+    if (language !== required() && optional().includes(language)) {
+      beside = language;
+      besideChosen = true;
+    }
+    if (place.kind === 'title' || place.kind === 'description') {
+      tab = 'map';
+      render();
+      mapTab.focus(place.kind, language);
+      return;
+    }
+    if (place.kind !== 'record') return;
+    const key = placeKey(place);
+    // A text no rule or player shows is listed among „Nieużywane”.
+    const ofRules = filteredRows(allRows(), { kind: 'rules' }).some((row) => row.key === key);
+    tab = 'ruleTexts';
+    filter = ofRules ? 'rules' : 'unused';
+    clearSearch();
+    relist();
+    tableView.focus({ key, slot: language === beside ? 1 : 0 });
+  }
+
   // ---------- edits ----------
   function sessionChange(name: CatalogueText, apply: () => void, revert: () => void) {
     return { stage: 'texts', subMap: null, name, bytes: 0, apply, revert } as const;
@@ -636,8 +662,11 @@ function createTextsWorkspace(deps: TextsStageDeps, model: MapModel): TextsStage
   // The stage follows the documents in place, an undo or redo of any stage's step included; the
   // documents one step changes are listed once, after the step.
   let relisting = false;
+  const steps = createStepWatch(() => textDocuments(model), history);
   const unlisten = model.listen((change) => {
-    if (change.kind !== 'document' || committing || relisting) return;
+    if (change.kind !== 'document') return;
+    steps.heard();
+    if (committing || relisting) return;
     relisting = true;
     queueMicrotask(() => {
       relisting = false;
@@ -663,10 +692,14 @@ function createTextsWorkspace(deps: TextsStageDeps, model: MapModel): TextsStage
     travelled() {
       files.travelled();
       const change = pages.changed();
-      if (change === null) return;
-      tab = 'pages';
-      render();
-      pages.open(change);
+      if (change !== null) {
+        tab = 'pages';
+        render();
+        pages.open(change);
+        return;
+      }
+      const text = changedText(steps.before(), textDocuments(model));
+      if (text !== null) showChanged(text);
     },
     openPage(page) {
       tab = 'pages';
