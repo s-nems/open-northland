@@ -129,7 +129,8 @@ export const texts = {
     previewNote: 'The game shows this page the same way.',
     convertedPreview: 'The preview is approximate: the editor draws no map views in the book.',
     emptyText: 'The page has no text yet.',
-    pictureNotShown: "The preview does not draw this page's picture yet.",
+    pictureMissing: "This page's picture is not in the editor, so the preview does not draw it.",
+    voiceMissing: "This page's recording is not in the editor, so the preview cannot play it.",
     voiceShown: 'A narrator reads this page.',
     empty: {
       title: 'This map has no briefing yet',

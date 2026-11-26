@@ -195,7 +195,7 @@ export function createFilesPanel(deps: FilesPanelDeps): FilesPanel {
       })),
       pending: session.pending,
       refusals: listed,
-      playing: media.playing,
+      playing: media.current,
       caps: {
         picture: ASSET_MAX_BYTES['image/png'],
         side: MAX_PICTURE_SIDE,
@@ -227,7 +227,7 @@ export function createFilesPanel(deps: FilesPanelDeps): FilesPanel {
       refusals: session.refusals.flatMap((note) =>
         note.anchor.kind === 'slot' && samePlace(note.anchor.place, place) ? [note.text] : [],
       ),
-      playing: chosen !== null && media.playing === chosen,
+      playing: chosen !== null && media.current === chosen,
     };
   }
 
@@ -240,7 +240,7 @@ export function createFilesPanel(deps: FilesPanelDeps): FilesPanel {
   function remove(row: FileRow): void {
     const index = model.meta.assets.findIndex((asset) => asset.id === row.asset.id);
     const run = (): void => {
-      if (media.playing === row.asset.id) media.stop();
+      if (media.current === row.asset.id) media.stop();
       commit(removeAsset(model, row.asset.id, row.name));
       show();
       tab.focusAt(index, 'remove');

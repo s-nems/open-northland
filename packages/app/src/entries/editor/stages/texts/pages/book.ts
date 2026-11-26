@@ -1,12 +1,14 @@
 import { NARRATION_IDLE } from '@open-northland/audio';
-import { briefingVoiceKey, type Language } from '@open-northland/data';
+import { type BriefingVoice, briefingVoiceKey, type Language } from '@open-northland/data';
+import type { AssetId } from '@open-northland/data/map-format';
 import type { MissionPage } from '../../../../../game/map/mission-brief.js';
 import { type BookReading, createBookWindow } from '../../../../../hud/dom/mission-book/book-window.js';
-import type { BriefingVoicePlayer } from '../../../../../hud/dom/mission-book/voice-row.js';
+import { type BriefingVoicePlayer, sameVoice } from '../../../../../hud/dom/mission-book/voice-row.js';
 import { element, setHidden, write } from '../../../../../hud/dom/parts/dom.js';
 import { createSegmented } from '../../../../../hud/dom/parts/segmented.js';
 import type { EditorMessages } from '../../../../../i18n/editor/index.js';
 import type { CameraGestures } from '../../../../../view/camera/index.js';
+import type { FileMedia } from '../files/media.js';
 
 type PagesWords = EditorMessages['texts']['pages'];
 
@@ -25,8 +27,8 @@ export interface PageBookView {
   /** The map's name as the book prints it over the chapter. */
   readonly mission: string;
   readonly page: MissionPage;
-  /** The clips the page speaks that hold a recording, by `briefingVoiceKey`. */
-  readonly recorded: ReadonlySet<string>;
+  /** The recording each clip of the page's briefing plays, by `briefingVoiceKey`. */
+  readonly recordings: ReadonlyMap<string, AssetId>;
   /** The required language, the second one when the bar shows one, and the one the preview reads. */
   readonly languages: {
     readonly required: PreviewLanguage;
@@ -39,9 +41,18 @@ export interface PageBookView {
   readonly notes: readonly string[];
 }
 
+/** Where the preview finds the map's files: the player, and the URL of a page's picture file, null
+ *  where the session holds no such picture. */
+export interface PageBookFiles {
+  readonly media: FileMedia;
+  pictureUrl(file: string): string | null;
+}
+
 export interface PageBook {
   readonly element: HTMLElement;
   show(view: PageBookView): void;
+  /** The player started, held or stopped a recording: the narration row follows. */
+  played(): void;
   dispose(): void;
 }
 
@@ -53,10 +64,14 @@ const CHAPTERS: readonly (number | null)[] = [null];
  * „Tak wygląda w księdze misji” (UI.md "Tab „Odprawy”"): the page in the game's own mission book,
  * shrunk to fit its box and never past its own size, in the required language or the second one. The
  * book turns its pages as in a match; its tabs and close medallion belong to a match and do not show.
- * A wheel over it scrolls the tab, which in a match turns a page. The editor plays no recording: a
- * voiced page shows its narration row as unavailable and out of reach.
+ * A wheel over it scrolls the tab, which in a match turns a page. Its pictures come from the session's
+ * files, and a voiced page's narration row plays its recording on the editor's player.
  */
-export function createPageBook(words: PagesWords, pick: (language: Language) => void): PageBook {
+export function createPageBook(
+  words: PagesWords,
+  pick: (language: Language) => void,
+  files: PageBookFiles,
+): PageBook {
   const root = element('aside', 'editor-pages__preview');
   const head = element('div', 'editor-pages__previewhead');
   const title = element('h3', 'on-section');
@@ -82,17 +97,18 @@ export function createPageBook(words: PagesWords, pick: (language: Language) => 
       }),
     );
 
-  const silent: BriefingVoicePlayer = {
-    has: (voice) => view?.recorded.has(briefingVoiceKey(voice)) ?? false,
-    available: () => false,
-    play: () => undefined,
-    stop: () => undefined,
-    toggle: () => undefined,
-    seek: () => undefined,
-    rate: () => 1,
-    setRate: () => undefined,
-    state: () => ({ ...NARRATION_IDLE, voice: null }),
+  /** The narration row follows the player every frame while the preview's recording plays. */
+  let frame: number | null = null;
+  const follow = (): void => {
+    if (frame !== null) return;
+    const tick = (): void => {
+      frame = null;
+      book.refresh();
+      if (voice.state().status === 'playing') frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
   };
+  const voice = previewVoice(files.media, () => view?.recordings ?? new Map(), follow);
   const book = createBookWindow({
     plane: host,
     camera: NO_CAMERA,
@@ -106,10 +122,10 @@ export function createPageBook(words: PagesWords, pick: (language: Language) => 
     },
     history: null,
     missionHuman: () => null,
-    pictureUrl: () => null,
+    pictureUrl: (file) => files.pictureUrl(file),
     onShowOnMap: () => undefined,
     onCallback: () => undefined,
-    voice: silent,
+    voice,
     takeGoalMarks: () => new Map(),
     onDismiss: () => undefined,
     cue: () => undefined,
@@ -130,10 +146,68 @@ export function createPageBook(words: PagesWords, pick: (language: Language) => 
       say(notes, next.notes);
       if (opened) book.open({ reading: READING, arrival: false, paused: false });
       else book.rebuild();
-      for (const row of host.querySelectorAll('.on-voice')) row.setAttribute('inert', '');
+      follow();
     },
+    played: follow,
     dispose() {
+      if (frame !== null) cancelAnimationFrame(frame);
+      voice.stop();
       book.dispose();
+    },
+  };
+}
+
+/**
+ * The book's narration player over the editor's `media`: a clip speaks the recording `recordings` holds
+ * for it, can speak once the session holds its bytes, and its line is the one the book started while
+ * the player still stands on that recording. `follow` is told each time the line moves.
+ */
+function previewVoice(
+  media: FileMedia,
+  recordings: () => ReadonlyMap<string, AssetId>,
+  follow: () => void,
+): BriefingVoicePlayer {
+  let line: BriefingVoice | null = null;
+  const assetOf = (voice: BriefingVoice): AssetId | undefined => recordings().get(briefingVoiceKey(voice));
+  const speaking = (): BriefingVoice | null =>
+    line !== null && media.current !== null && media.current === assetOf(line) ? line : null;
+  const play = (voice: BriefingVoice): void => {
+    const asset = assetOf(voice);
+    if (asset === undefined) return;
+    line = voice;
+    media.play(asset);
+    follow();
+  };
+  return {
+    has: (voice) => assetOf(voice) !== undefined,
+    available(voice) {
+      const asset = assetOf(voice);
+      return asset !== undefined && media.url(asset) !== null;
+    },
+    play,
+    stop() {
+      if (speaking() !== null) media.stop();
+      line = null;
+    },
+    toggle(voice) {
+      if (!sameVoice(speaking(), voice)) play(voice);
+      else if (media.state().status === 'paused') media.resume();
+      else media.pause();
+      follow();
+    },
+    seek(voice, atS) {
+      if (!sameVoice(speaking(), voice)) return;
+      media.seek(atS);
+      follow();
+    },
+    rate: () => media.rate,
+    setRate(rate) {
+      media.setRate(rate);
+      follow();
+    },
+    state() {
+      const spoken = speaking();
+      return spoken === null ? { ...NARRATION_IDLE, voice: null } : { ...media.state(), voice: spoken };
     },
   };
 }

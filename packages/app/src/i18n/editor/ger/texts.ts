@@ -122,7 +122,8 @@ export const texts = {
     previewNote: 'Das Spiel zeigt diese Seite genauso.',
     convertedPreview: 'Die Vorschau ist ungefähr: Kartenansichten zeichnet der Editor im Buch nicht.',
     emptyText: 'Die Seite hat noch keinen Text.',
-    pictureNotShown: 'Die Vorschau zeichnet das Bild dieser Seite noch nicht.',
+    pictureMissing: 'Das Bild dieser Seite ist nicht im Editor, darum zeichnet die Vorschau es nicht.',
+    voiceMissing: 'Die Aufnahme dieser Seite ist nicht im Editor, darum spielt die Vorschau sie nicht ab.',
     voiceShown: 'Ein Sprecher liest diese Seite vor.',
     empty: {
       title: 'Diese Karte hat noch keine Einleitung',

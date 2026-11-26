@@ -111,7 +111,8 @@ export const texts = {
     previewNote: '游戏会以同样的方式显示这一页。',
     convertedPreview: '预览只是近似效果：编辑器不会在书中绘制地图视图。',
     emptyText: '这一页还没有正文。',
-    pictureNotShown: '预览还不会绘制这一页的图片。',
+    pictureMissing: '编辑器中没有这一页的图片，因此预览不会绘制它。',
+    voiceMissing: '编辑器中没有这一页的录音，因此预览无法播放它。',
     voiceShown: '旁白会朗读这一页。',
     empty: {
       title: '这张地图还没有简报',

@@ -266,11 +266,11 @@ describe('the Odprawy tab', () => {
     );
     click(english as Element);
     expect([title(), prose()]).toEqual(['Introduction', 'Eryk przybił do brzegu.']);
-    // The text reads in Polish, whose recording the narration row stands for.
-    expect(book()?.querySelector('.on-voice')?.hasAttribute('inert')).toBe(true);
     const notes = () =>
       [...document.querySelectorAll('.editor-pages__previewnotes')].map((box) => box.textContent).join(' ');
-    expect(notes()).toContain('Lektor czyta tę stronę.');
+    // The session holds no bytes of the fixture's files.
+    expect(notes()).toContain('Obrazu tej strony nie ma w edytorze, więc podgląd go nie rysuje.');
+    expect(notes()).toContain('Nagrania tej strony nie ma w edytorze, więc podgląd go nie odtworzy.');
     expect(notes()).toContain(
       'Brak tłumaczenia po angielsku: tekst stoi po polsku, tak jak zobaczy go gracz.',
     );
@@ -457,6 +457,35 @@ describe('the slots of a page`s files', () => {
     await settled();
     click(tabNamed('Odprawy'));
     expect(chosen(voiceSlot('Polski'))).toBe('bez nagrania');
+  });
+
+  it('draws the picture and plays the recording the slots set in the preview`s book', async () => {
+    const play = vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined);
+    vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => {});
+    const { answers } = await openWithUploads();
+    answers.set('fiord.png', Promise.resolve(picture(320, 200, { width: 320, height: 200 })));
+    answers.set('lektor.wav', Promise.resolve(recording(40)));
+    upload(pictureSlot(), 'fiord.png', 'image/png');
+    await ticks();
+    upload(voiceSlot('Polski'), 'lektor.wav', 'audio/wav');
+    await ticks();
+    const book = () => document.querySelector<HTMLElement>('.editor-pages__book');
+    const notes = () =>
+      [...document.querySelectorAll('.editor-pages__previewnotes')].map((box) => box.textContent).join(' ');
+    expect(book()?.querySelector('.on-book__img')?.getAttribute('src')).toBe('blob:file');
+    expect(notes()).toContain('Lektor czyta tę stronę.');
+    expect(notes()).not.toContain('nie ma w edytorze');
+    const row = () => book()?.querySelector<HTMLElement>('.on-voice');
+    const frame = () => new Promise((resolve) => requestAnimationFrame(() => resolve(undefined)));
+    await frame();
+    click(row()?.querySelector('[data-voice-toggle]') as Element);
+    await frame();
+    expect([play.mock.calls.length, row()?.dataset.state]).toEqual([1, 'playing']);
+    // The slot that holds the recording plays it too.
+    expect(voiceSlot('Polski').querySelector('.editor-files__slotplay')?.textContent).toBe('Zatrzymaj');
+    click(row()?.querySelector('[data-voice-toggle]') as Element);
+    await frame();
+    expect(row()?.dataset.state).toBe('paused');
   });
 
   it('shows a page naming a file the map lacks or of the other kind without a preview, and plays nothing', async () => {

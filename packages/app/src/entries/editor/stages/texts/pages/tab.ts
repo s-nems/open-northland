@@ -1,6 +1,8 @@
 import { briefingVoiceKey, callbackVoice, type Language } from '@open-northland/data';
 import {
+  type AssetId,
   type BriefingDocument,
+  convertedPictureAsset,
   editorPageClips,
   type PageSources,
   type RuleId,
@@ -123,15 +125,15 @@ export function createPagesTab(deps: PagesTabDeps): PagesTab {
   const counted = (forms: PluralForms, count: number): string =>
     formatMessage(pluralForm(count, forms, deps.localeTag), { count });
 
-  /** Per briefing read, the clips its editor pages speak and the recordings it holds by clip. */
+  /** Per briefing read, the clips its editor pages speak and the recording each clip plays. */
   const voicing = new WeakMap<
     BriefingDocument,
-    { readonly clips: PageSources['clips']; readonly recorded: ReadonlySet<string> }
+    { readonly clips: PageSources['clips']; readonly recordings: ReadonlyMap<string, AssetId> }
   >();
   const voicingOf = (briefing: BriefingDocument) => {
     let known = voicing.get(briefing);
     if (known === undefined) {
-      known = { clips: editorPageClips(briefing), recorded: new Set(voiceRecordings(briefing).keys()) };
+      known = { clips: editorPageClips(briefing), recordings: voiceRecordings(briefing) };
       voicing.set(briefing, known);
     }
     return known;
@@ -206,10 +208,14 @@ export function createPagesTab(deps: PagesTabDeps): PagesTab {
       stop: () => deps.files.media.stop(),
     },
   });
-  const book = createPageBook(own, (language) => {
-    previewLanguage = language;
-    show();
-  });
+  const book = createPageBook(
+    own,
+    (language) => {
+      previewLanguage = language;
+      show();
+    },
+    { media: deps.files.media, pictureUrl },
+  );
   page.append(editor.element, book.element);
   // „Podgląd” shows while the preview is scrolled out of the column.
   const inView =
@@ -224,6 +230,13 @@ export function createPagesTab(deps: PagesTabDeps): PagesTab {
   root.append(list.element, detail);
 
   const current = (): PageRow | undefined => rows.find((row) => row.key === selected);
+  /** Where the preview shows a page's picture file from: the session's bytes of a picture the map
+   *  lists, else nowhere. */
+  function pictureUrl(file: string): string | null {
+    const id = convertedPictureAsset(file);
+    const listed = model.meta.assets.some((asset) => asset.id === id && asset.type === 'image/png');
+    return listed ? deps.files.media.url(id) : null;
+  }
   /** The keyboard on the open page's slot of `language`, or on its row where no slot shows. */
   const focusFile = (language: Language | null): void => {
     if (current()?.editable !== true || !editor.focusFile(language)) list.focusCurrent();
@@ -333,19 +346,19 @@ export function createPagesTab(deps: PagesTabDeps): PagesTab {
     if (previewLanguage !== main && previewLanguage !== beside) previewLanguage = main;
     const shown = previewLanguage ?? main;
     const scope = scopeOf(model, row.subMap);
-    const { clips, recorded } = voicingOf(scope.briefing);
+    const { clips, recordings } = voicingOf(scope.briefing);
     const read = pageText(row.page, { strings: scope.strings, assets: model.meta.assets, clips }, shown);
-    const voiced = (read?.blocks ?? []).some((block) => {
+    const blocks = read?.blocks ?? [];
+    const spoken = blocks.flatMap((block) => {
       const voice = block.kind === 'callback' ? callbackVoice(read?.lang ?? null, block.args) : null;
-      return voice !== null && recorded.has(briefingVoiceKey(voice));
+      const asset = voice === null ? undefined : recordings.get(briefingVoiceKey(voice));
+      return asset === undefined ? [] : [asset];
     });
-    const pictured =
-      'layout' in row.page
-        ? row.page.layout.some((block) => block.kind === 'picture')
-        : Object.values(row.page.converted).some((blocks) =>
-            blocks.some((block) => block.kind === 'picture'),
-          );
-    const texted = (read?.blocks ?? []).some((block) => block.kind === 'text' && block.style === 'body');
+    const voiceMissing = spoken.some((asset) => deps.files.media.url(asset) === null);
+    const pictureMissing = blocks.some(
+      (block) => block.kind === 'picture' && pictureUrl(block.file) === null,
+    );
+    const texted = blocks.some((block) => block.kind === 'text' && block.style === 'body');
     // A text written in some language of the map but not the one shown reads in another, as for a player.
     const fallsBack = Object.values(pageTexts(row.page)).some((id) => {
       const held = scope.strings.texts[id];
@@ -362,17 +375,18 @@ export function createPagesTab(deps: PagesTabDeps): PagesTab {
             }),
           ]
         : []),
-      ...(pictured ? [own.pictureNotShown] : []),
+      ...(pictureMissing ? [own.pictureMissing] : []),
+      ...(voiceMissing ? [own.voiceMissing] : []),
     ];
     const notes = [
       row.editable ? own.previewNote : own.convertedPreview,
-      ...(voiced ? [own.voiceShown] : []),
+      ...(spoken.length > 0 && !voiceMissing ? [own.voiceShown] : []),
     ];
     return {
       key: row.key,
       mission: localizedMapText(model.meta.title, shown) ?? '',
       page: read === null ? EMPTY_PAGE : { title: '', ...read },
-      recorded,
+      recordings,
       languages: {
         required: { language: main, name: names[main] },
         beside: beside === null ? null : { language: beside, name: names[beside] },
@@ -450,6 +464,7 @@ export function createPagesTab(deps: PagesTabDeps): PagesTab {
     showFiles() {
       const row = current();
       if (row?.editable === true) editor.showFiles(filesView(row));
+      book.played();
     },
     refused(place) {
       const row = current();

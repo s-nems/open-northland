@@ -123,7 +123,8 @@ export const texts = {
     previewNote: 'Gra pokaże tę stronę tak samo.',
     convertedPreview: 'Podgląd jest przybliżony: widoków mapy edytor w księdze nie rysuje.',
     emptyText: 'Strona nie ma jeszcze tekstu.',
-    pictureNotShown: 'Podgląd nie rysuje jeszcze obrazu tej strony.',
+    pictureMissing: 'Obrazu tej strony nie ma w edytorze, więc podgląd go nie rysuje.',
+    voiceMissing: 'Nagrania tej strony nie ma w edytorze, więc podgląd go nie odtworzy.',
     voiceShown: 'Lektor czyta tę stronę.',
     empty: {
       title: 'Ta mapa nie ma jeszcze odpraw',

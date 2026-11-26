@@ -111,7 +111,8 @@ export const texts = {
     previewNote: '遊戲會以同樣的方式顯示這一頁。',
     convertedPreview: '預覽只是近似效果：編輯器不會在書中繪製地圖檢視。',
     emptyText: '這一頁還沒有正文。',
-    pictureNotShown: '預覽還不會繪製這一頁的圖片。',
+    pictureMissing: '編輯器中沒有這一頁的圖片，因此預覽不會繪製它。',
+    voiceMissing: '編輯器中沒有這一頁的錄音，因此預覽無法播放它。',
     voiceShown: '旁白會朗讀這一頁。',
     empty: {
       title: '這張地圖還沒有簡報',

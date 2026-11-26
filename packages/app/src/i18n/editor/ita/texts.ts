@@ -121,7 +121,8 @@ export const texts = {
     previewNote: 'Il gioco mostra questa pagina allo stesso modo.',
     convertedPreview: "L'anteprima è approssimativa: l'editor non disegna nel libro le viste della mappa.",
     emptyText: 'La pagina non ha ancora un testo.',
-    pictureNotShown: "L'anteprima non disegna ancora l'immagine di questa pagina.",
+    pictureMissing: "L'immagine di questa pagina non è nell'editor, quindi l'anteprima non la disegna.",
+    voiceMissing: "La registrazione di questa pagina non è nell'editor, quindi l'anteprima non la riproduce.",
     voiceShown: 'Un narratore legge questa pagina.',
     empty: {
       title: 'Questa mappa non ha ancora un briefing',
