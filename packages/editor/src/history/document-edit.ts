@@ -12,6 +12,7 @@ import {
   patchStrings,
   type ScopeDocuments,
   type StageId,
+  scopeOf,
   type TextRecord,
 } from '../model/index.js';
 import type { History } from './history.js';
@@ -100,12 +101,6 @@ export function commitDocumentEdit(model: MapModel, history: History, edit: Docu
 /** Whether `swap` changes its document. */
 export function swapChanges(swap: DocumentSwap): boolean {
   return swap.document === 'textRecords' ? swap.records.size > 0 : swap.next !== swap.base;
-}
-
-function scopeOf(model: MapModel, subMap: SubMapId | null): ScopeDocuments {
-  const scope = subMap === null ? model.main : model.subMaps.get(subMap);
-  if (scope === undefined) throw new Error(`map edit: the map has no sub-map ${subMap}`);
-  return scope;
 }
 
 function documentInPlace(model: MapModel, swap: DocumentSwap): object {

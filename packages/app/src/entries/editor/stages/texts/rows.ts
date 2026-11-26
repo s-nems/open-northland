@@ -1,6 +1,6 @@
 import type { Language } from '@open-northland/data';
 import type { GroupId, PageId, RuleId, SubMapId } from '@open-northland/data/map-format';
-import type { MapContent, ScopeDocuments } from '@open-northland/editor/model';
+import { type MapContent, type ScopeDocuments, scopeOf } from '@open-northland/editor/model';
 import type { GoalOp, ResultOp } from '@open-northland/editor/rules';
 import { isMissing, type MapTextEntry, type TextPlace, type TextUse } from '@open-northland/editor/texts';
 
@@ -199,8 +199,7 @@ export function createRowMaker(map: MapContent): (entry: MapTextEntry) => TextRo
     { readonly briefing: unknown; readonly names: ScriptNames }
   >();
   const namesOf = (subMap: SubMapId | null): ScriptNames => {
-    const scope = subMap === null ? map.main : map.subMaps.get(subMap);
-    if (scope === undefined) throw new Error(`texts: the map has no sub-map ${subMap}`);
+    const scope = scopeOf(map, subMap);
     const known = names.get(scope.script);
     if (known?.briefing === scope.briefing) return known.names;
     const made = scriptNames(scope);

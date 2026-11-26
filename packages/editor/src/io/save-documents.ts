@@ -10,7 +10,7 @@ import {
   TerrainDocument,
   writeMapDocument,
 } from '@open-northland/data/map-format';
-import { type DocumentRef, decodedTerrainOf, type MapContent } from '../model/index.js';
+import { type DocumentRef, decodedTerrainOf, type MapContent, scopeOf } from '../model/index.js';
 
 type Identity = MetaDocument['identity'];
 
@@ -69,8 +69,7 @@ export function saveDocuments(
 type ScopeRef = Extract<DocumentRef, { readonly document: SubMapDocumentKind }>;
 
 function scopeDocumentText(map: MapContent, { subMap, document }: ScopeRef): string {
-  const scope = subMap === null ? map.main : map.subMaps.get(subMap);
-  if (scope === undefined) throw new Error(`save: the map has no sub-map ${subMap}`);
+  const scope = scopeOf(map, subMap);
   switch (document) {
     case 'terrain':
       return writeMapDocument(TerrainDocument, encodeTerrain(decodedTerrainOf(scope.terrain)));
