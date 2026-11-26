@@ -12,7 +12,7 @@ import { addLine } from './lines.js';
 import { addRule, type RulePlace, setRule } from './rules.js';
 
 /** A good a tribute asks for, and how many of it. */
-export interface TributeGood {
+interface TributeGood {
   readonly good: string;
   readonly amount: number;
 }

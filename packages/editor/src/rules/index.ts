@@ -200,7 +200,7 @@ export {
   setSlotThingLabel,
   type ThingRefusal,
 } from './script/things.js';
-export { addTributeOpening, type TributeGood, type TributeOpening } from './script/tributes.js';
+export { addTributeOpening, type TributeOpening } from './script/tributes.js';
 export {
   type IndexedRule,
   type RuleSituation,
