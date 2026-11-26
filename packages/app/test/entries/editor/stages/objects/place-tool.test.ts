@@ -233,4 +233,13 @@ describe('the place tool', () => {
     expect(seen.ghosts.at(-1)).toBeNull();
     document.body.replaceChildren();
   });
+
+  it('draws nothing more once disposed, as the stage ends', async () => {
+    const { tool, pick, seen } = await armedTool();
+    tool.dispose();
+    const drawn = [seen.ghosts.length, seen.hints.length];
+    pick.hovering?.(FREE_NODE, false);
+    tool.refresh();
+    expect([seen.ghosts.length, seen.hints.length]).toEqual(drawn);
+  });
 });

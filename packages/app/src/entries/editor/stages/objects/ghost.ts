@@ -88,6 +88,8 @@ export function createObjectGhost(elevation: ElevationField): ObjectGhost {
   /** The sprite the body's texture was drawn from, and the refusal the badge says. */
   let drawnFrom: MapObjectSprite | null = null;
   let said: string | null = null;
+  /** The owner colour the ring was drawn in, null for none. */
+  let ringed: number | null = null;
   let scale = 1;
   let view: Viewport | null = null;
 
@@ -128,6 +130,19 @@ export function createObjectGhost(elevation: ElevationField): ObjectGhost {
       .stroke({ color: REFUSE_RED, width: LABEL_EDGE_PX });
   };
 
+  /** The owner's ring, drawn again only when the owner changes, not on every move of the pointer. */
+  const drawRing = (colour: number | null): void => {
+    if (colour === ringed) return;
+    ringed = colour;
+    ring.clear();
+    if (colour === null) return;
+    ring
+      .ellipse(0, 0, RING_RADIUS.x, RING_RADIUS.y)
+      .stroke({ color: RING_INK, width: RING_INK_WIDTH })
+      .ellipse(0, 0, RING_RADIUS.x, RING_RADIUS.y)
+      .stroke({ color: colour, width: RING_WIDTH });
+  };
+
   /** The badge and the digit keep their screen size, and the reason stays inside the view. */
   const fit = (): void => {
     badge.scale.set(1 / scale);
@@ -149,14 +164,7 @@ export function createObjectGhost(elevation: ElevationField): ObjectGhost {
       const refused = view.refusal !== null;
       body.alpha = refused ? REFUSED_ALPHA : GHOST_ALPHA;
       body.tint = refused ? REFUSED_TINT : UNTINTED;
-      ring.clear();
-      if (view.ring !== null) {
-        ring
-          .ellipse(0, 0, RING_RADIUS.x, RING_RADIUS.y)
-          .stroke({ color: RING_INK, width: RING_INK_WIDTH })
-          .ellipse(0, 0, RING_RADIUS.x, RING_RADIUS.y)
-          .stroke({ color: view.ring, width: RING_WIDTH });
-      }
+      drawRing(view.ring);
       drawBadge(view.refusal);
       digit.visible = view.amount !== null;
       if (view.amount !== null) {
