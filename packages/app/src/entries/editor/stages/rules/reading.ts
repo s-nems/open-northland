@@ -1,4 +1,4 @@
-import type { Rule, RuleId } from '@open-northland/data/map-format';
+import type { Rule, RuleId, TextId } from '@open-northland/data/map-format';
 import type { MapModel } from '@open-northland/editor/model';
 import {
   goalSentence,
@@ -8,6 +8,7 @@ import {
   type SentenceContext,
   sentenceText,
 } from '@open-northland/editor/rules';
+import { type TextUse, textUses } from '@open-northland/editor/texts';
 import { systems, TICKS_PER_SECOND } from '@open-northland/sim';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import {
@@ -54,6 +55,9 @@ export interface RuleReading {
   namingLine(line: NamingLine): string;
   /** The sentence of a line of a rule, an unfilled slot read as a gap; null for a line the rule lacks. */
   lineText(line: NamingLine): string | null;
+  /** How many places of the main map name text `text`: lines, objectives, players, groups, add-ons and
+   *  briefing pages. */
+  places(text: TextId): number;
 }
 
 /** The words of the model's main map in the editor's language; the map's texts in that language, else
@@ -84,6 +88,17 @@ export function ruleReading(
     (rule) => (rule.goalText === undefined ? undefined : names.text(rule.goalText)),
   );
   const quoted = (text: string): string => formatMessage(words.rules.vocabulary.values.quoted, { text });
+  /** The texts' uses, read again once the script or the briefing changed. */
+  let uses: {
+    readonly from: readonly unknown[];
+    readonly of: ReadonlyMap<TextId, readonly TextUse[]>;
+  } | null = null;
+  const places = (text: TextId): number => {
+    const from = [model.main.script, model.main.briefing];
+    if (uses === null || uses.from.some((document, at) => document !== from[at]))
+      uses = { from, of: textUses(model.main) };
+    return uses.of.get(text)?.length ?? 0;
+  };
 
   /** The pause of a repeating rule as its sentence reads it, or null without one. */
   const pauseOf = (rule: Rule): string | null => {
@@ -148,5 +163,6 @@ export function ruleReading(
         : formatMessage(list.namingLine, { rule: title(line.rule), line: text });
     },
     lineText,
+    places,
   };
 }

@@ -29,4 +29,4 @@ export {
   setPageVoice,
 } from './pages.js';
 export { type TextWords, type WrittenText, writtenText } from './records.js';
-export type { TextUse } from './uses.js';
+export { type TextUse, textUses } from './uses.js';

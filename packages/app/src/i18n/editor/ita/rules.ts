@@ -27,6 +27,7 @@ export const rules = {
     showGoal: 'visualizzazione negli obiettivi della missione',
     hideGoal: 'rimozione dagli obiettivi della missione',
     goalText: 'testo negli obiettivi della missione',
+    ownText: 'copia propria di un testo',
     require: 'modifica delle condizioni richieste',
     skip: 'esclusione della regola dalla partita',
     restore: 'ritorno della regola in partita',
@@ -363,6 +364,15 @@ export const rules = {
     groupJoiner: ' · ',
     writeInTexts: 'Traduci in Testi',
     writeInTextsTip: 'La riga di questo testo nella fase Testi e file, dove sono le sue altre lingue',
+    shared: {
+      line: counted(
+        'Questo testo è anche in {count} altro punto: una modifica li cambia entrambi.',
+        'Questo testo è anche in {count} altri punti: una modifica li cambia tutti.',
+      ),
+      own: 'Usa un testo separato',
+      ownTip:
+        'Questo punto riceve una copia propria del testo con le sue traduzioni; gli altri tengono quello vecchio.',
+    },
     copyName: '{name} (copia)',
     pauseUnpacedRemoved:
       'Tolta «{line}»: senza intervallo la regola scatta a ogni controllo, ogni {time}, finché le condizioni sono soddisfatte.',

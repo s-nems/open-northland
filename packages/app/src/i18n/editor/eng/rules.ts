@@ -27,6 +27,7 @@ export const rules = {
     showGoal: 'showing in mission objectives',
     hideGoal: 'hiding from mission objectives',
     goalText: 'text in mission objectives',
+    ownText: 'own copy of a text',
     require: 'changing how many conditions must hold',
     skip: 'leaving a rule out of the game',
     restore: 'bringing a rule back into the game',
@@ -359,6 +360,14 @@ export const rules = {
     groupJoiner: ' · ',
     writeInTexts: 'Translate in Texts',
     writeInTextsTip: "This text's row in the Texts and files stage, where its other languages are",
+    shared: {
+      line: counted(
+        'This text is also in {count} other place: a change changes both.',
+        'This text is also in {count} other places: a change changes them all.',
+      ),
+      own: 'Use a separate text',
+      ownTip: 'This place gets its own copy of the text with its translations; the others keep the old one.',
+    },
     copyName: '{name} (copy)',
     pauseUnpacedRemoved:
       'Removed "{line}": without a pause the rule fires at every check, every {time}, while its conditions hold.',

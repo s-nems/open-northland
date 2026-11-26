@@ -2,6 +2,7 @@ import type { Language } from '@open-northland/data';
 import type { Rule, RuleId, ScriptDocument, StringsDocument, TextId } from '@open-northland/data/map-format';
 import {
   groupText,
+  ownText,
   placeText,
   type ScriptEdit,
   type ScriptIndex,
@@ -16,6 +17,7 @@ import type { EditorMessages } from '../../../../../i18n/editor/index.js';
 import { bcp47Tag, formatMessage } from '../../../../../i18n/index.js';
 import { createNote, field, textControl } from '../addons/fields.js';
 import type { RuleReading } from '../reading.js';
+import { createSharedTextLine } from '../shared-text.js';
 import { LINK_KINDS, ruleLinks, usedThings } from './links.js';
 
 /** The focus keys of „Pokaż w celach misji”, of the objective's text and of the way to its row in
@@ -60,8 +62,9 @@ export interface RulePart {
 /**
  * „Cele misji” (UI.md "Opened rule"): „Pokaż w celach misji” and, while it is on or the rule has a
  * text there, the objective's text in the map's required language, written with the rule as one undo
- * step; a text the map has no id left for is refused with a note under the field. A rule with a text
- * leads to its row in Teksty i pliki, where its translations are.
+ * step; a text the map has no id left for is refused with a note under the field. A text other places
+ * name too says so under the field and offers this rule a copy of its own. A rule with a text leads to
+ * its row in Teksty i pliki, where its translations are.
  */
 export function createObjectives(deps: AboutDeps, current: () => Rule | undefined): RulePart {
   const opened = deps.words.rules.opened;
@@ -109,6 +112,16 @@ export function createObjectives(deps: AboutDeps, current: () => Rule | undefine
   goal.element.dataset.focus = GOAL_KEY;
   const goalField = field(label, goal.element, null, refusal).element;
   goalField.classList.add('editor-rule__goaltext');
+  const shared = createSharedTextLine(opened.shared, () => {
+    const rule = current();
+    if (rule === undefined) return;
+    const edit = ownText(deps.script(), deps.strings(), { rule: rule.id, at: 'goal' });
+    if (edit.refused !== null) refusal.say(deps.words.shell.noFreeId);
+    else deps.commitText(edit);
+    // The line goes with the shared text; the keyboard stays with the objective.
+    goal.element.focus();
+  });
+  goalField.append(shared.element);
 
   const toTexts = button('editor-link');
   toTexts.dataset.focus = TEXTS_KEY;
@@ -129,6 +142,7 @@ export function createObjectives(deps: AboutDeps, current: () => Rule | undefine
       if (rule.id !== shownRule) setHidden(refusal.element, true);
       shownRule = rule.id;
       goal.show(rule, true);
+      shared.show(rule.goalText === undefined ? 0 : deps.reading.places(rule.goalText));
       setHidden(goalField, !rule.visible && rule.goalText === undefined);
       setHidden(translations, rule.goalText === undefined);
     },

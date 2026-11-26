@@ -189,6 +189,25 @@ describe('a slot of the opened rule', () => {
     expect(model.main.strings.texts.t1).toEqual({ pol: 'Witaj' });
   });
 
+  it('offers a slot whose text other places share a copy of its own, which the field then writes', async () => {
+    const { model } = await openRulesStage();
+    click(ruleRow(2));
+    click(control('actions:0:slot:text'));
+    const line = () => menu()?.querySelector<HTMLElement>('.editor-shared');
+    expect(line()?.hidden).toBe(false);
+    const field = menu()?.querySelector<HTMLInputElement>('input');
+    if (field === null || field === undefined) throw new Error('no field');
+    field.value = 'Zapłać za most';
+    click(line()?.querySelector('button') as HTMLButtonElement);
+    expect([line()?.hidden, document.activeElement, field.value]).toEqual([true, field, 'Zapłać za most']);
+    key(field, { key: 'Enter' });
+    expect(rulesOf(model)[1]?.actions[0]).toMatchObject({ text: 't2' });
+    expect([model.main.strings.texts.t1, model.main.strings.texts.t2]).toEqual([
+      { pol: 'Witaj' },
+      { pol: 'Zapłać za most' },
+    ]);
+  });
+
   it('fills an optional part from its chip and leaves it out again', async () => {
     const { model } = await openRulesStage(spawning());
     click(ruleRow(1));

@@ -41,6 +41,7 @@ export const rules = {
     showGoal: 'pokazanie w celach misji',
     hideGoal: 'ukrycie w celach misji',
     goalText: 'tekst w celach misji',
+    ownText: 'osobny tekst',
     require: 'zmiana liczby wymaganych warunków',
     skip: 'pominięcie reguły w grze',
     restore: 'przywrócenie reguły do gry',
@@ -380,6 +381,15 @@ export const rules = {
     groupJoiner: ' · ',
     writeInTexts: 'Przetłumacz w Tekstach',
     writeInTextsTip: 'Wiersz tego tekstu w etapie Teksty i pliki, gdzie są jego inne języki',
+    shared: {
+      line: forms(
+        'Ten tekst jest też w {count} innym miejscu: zmiana zmieni go w obu.',
+        'Ten tekst jest też w {count} innych miejscach: zmiana zmieni je wszystkie.',
+        'Ten tekst jest też w {count} innych miejscach: zmiana zmieni je wszystkie.',
+      ),
+      own: 'Użyj osobnego tekstu',
+      ownTip: 'To miejsce dostanie własną kopię tekstu z tłumaczeniami; pozostałe zostaną przy starym.',
+    },
     copyName: '{name} (kopia)',
     pauseUnpacedRemoved:
       'Usunięto „{line}”: bez odstępu reguła zadziała przy każdym sprawdzeniu, co {time}, dopóki warunki są spełnione.',

@@ -136,7 +136,11 @@ export interface TextSpec {
 }
 
 /** A line of the map's text: Enter, the button or Tab take it, as a text the slot then names. */
-export function typedText(spec: TextSpec): { readonly element: HTMLElement; readonly pending: Pending } {
+export function typedText(spec: TextSpec): {
+  readonly element: HTMLElement;
+  readonly input: HTMLInputElement;
+  readonly pending: Pending;
+} {
   const line = element('div', 'editor-slot-menu__entry');
   const tag = element('span', 'editor-slot-menu__tag');
   write(tag, spec.tag);
@@ -163,7 +167,7 @@ export function typedText(spec: TextSpec): { readonly element: HTMLElement; read
     }
   });
   ok.addEventListener('click', take);
-  return { element: line, pending: { changed, take } };
+  return { element: line, input, pending: { changed, take } };
 }
 
 /** One of a few words, pressed when the slot holds it. */

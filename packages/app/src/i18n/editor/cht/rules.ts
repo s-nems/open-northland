@@ -24,6 +24,7 @@ export const rules = {
     showGoal: '在任務目標中顯示',
     hideGoal: '從任務目標中隱藏',
     goalText: '任務目標中的文字',
+    ownText: '單獨的文字副本',
     require: '修改需要成立的條件',
     skip: '在遊戲中略過規則',
     restore: '將規則放回遊戲',
@@ -328,6 +329,11 @@ export const rules = {
     groupJoiner: ' · ',
     writeInTexts: '在「文本」中翻譯',
     writeInTextsTip: '此文字在「文本和檔案」階段中的行，其他語言都在那裡',
+    shared: {
+      line: anyCount('這段文字還用於另外 {count} 處：修改會同時改變所有這些地方。'),
+      own: '使用單獨的文字',
+      ownTip: '此處會得到這段文字及其翻譯的獨立副本；其他地方保留原來的文字。',
+    },
     copyName: '{name}（副本）',
     pauseUnpacedRemoved:
       '已刪除「{line}」：沒有間隔時，條件成立期間規則會在每次檢查時觸發，每隔 {time} 一次。',

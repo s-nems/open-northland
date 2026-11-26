@@ -9,6 +9,7 @@ import {
 import type { MapModel, StageId } from '@open-northland/editor/model';
 import {
   filledSlot,
+  ownText,
   restingSlot,
   type ScriptEdit,
   type ScriptIndex,
@@ -31,8 +32,10 @@ import {
 } from '../../../shell/game-sound.js';
 import { createPopover, type Popover } from '../../../shell/popover.js';
 import type { ContentChoices } from '../addons/choices.js';
+import { createNote } from '../addons/fields.js';
 import type { GuardedMap, RuleMarks } from '../map-marks.js';
 import type { RuleReading } from '../reading.js';
+import { createSharedTextLine } from '../shared-text.js';
 import { type ChoiceEntry, choiceList } from './choice-list.js';
 import type { Pending, SlotEditing, SlotTarget } from './editing.js';
 import { type SlotChoice, slotChoices } from './entries.js';
@@ -259,7 +262,8 @@ export function createSlotMenus(deps: SlotMenuDeps): SlotMenus {
     switch (pick.kind) {
       case 'text': {
         const { language } = model.meta;
-        const named = typeof value === 'string' ? (value as TextId) : null;
+        // A copy of its own the slot takes while the popover is open becomes the text it writes.
+        let named = typeof value === 'string' ? (value as TextId) : null;
         const text = typedText({
           label: target.noun,
           text: named === null ? '' : (scope.strings.texts[named]?.[language] ?? ''),
@@ -269,9 +273,25 @@ export function createSlotMenus(deps: SlotMenuDeps): SlotMenus {
           leave: editing.leave,
         });
         editing.typing(text.pending);
+        const refused = createNote();
+        const shared = createSharedTextLine(words.rules.opened.shared, () => {
+          const { rule, list, index, field } = target;
+          const edit = ownText(scope.script, scope.strings, { rule, at: 'line', list, index, field });
+          if (edit.refused !== null) {
+            refused.say(words.shell.noFreeId);
+            return;
+          }
+          deps.commitText(edit);
+          const [copy] = edit.records.keys();
+          named = copy ?? named;
+          // What the author typed stays in the field, which keeps the keyboard as the line goes.
+          text.input.focus();
+          shared.show(1);
+        });
+        shared.show(named === null ? 0 : reading.places(named));
         const line = element('p', 'editor-note');
         write(line, slots.textNote);
-        parts.push(text.element, line);
+        parts.push(text.element, shared.element, refused.element, line);
         break;
       }
       case 'stance':

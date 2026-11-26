@@ -70,6 +70,16 @@ export function writtenText(
   return { id: named, records: writeRecord(strings, named, language, text), refused: null };
 }
 
+/** A new record holding the words text `id` holds in every language, and its id; refused, the record
+ *  not made, once the text ids ran out or where `strings` lacks the text. */
+export function copiedText(strings: StringsDocument, id: TextId): WrittenText {
+  const words = strings.texts[id];
+  if (words === undefined) return { id, records: new Map(), refused: null };
+  const copy = newTextId(strings);
+  if (copy === null) return { id, records: new Map(), refused: 'noFreeId' };
+  return { id: copy, records: new Map([[copy, { before: undefined, after: words }]]), refused: null };
+}
+
 /** The swap that writes `records` into `strings`, the strings document of scope `subMap`. */
 export function recordsSwap(
   subMap: SubMapId | null,

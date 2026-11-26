@@ -962,6 +962,10 @@ for all folders, or „Pasuje 12 z 198” with „Wyczyść filtry”.
   place as one undo step with the rule („tekst w celach misji”); emptying it leaves the rule without a
   text and the text to „Nieużywane”. A rule with a text leads to its row of „Teksty reguł” („Przetłumacz
   w Tekstach”), where its other languages are written. „Notatka”: editor only.
+- A text other places name too (converted maps share one text between many rules) says so under its
+  field, the objective's and a text slot's alike: „Ten tekst jest też w 2 innych miejscach: zmiana
+  zmieni je wszystkie.” with „Użyj osobnego tekstu”, which gives this place a copy of its own with its
+  translations, one undo step („osobny tekst”); the field then writes the copy.
   „Powiązania”: which rules switch it on or off or wait for it, as links, and „Używa:” its places and groups.
 
 ### Picker

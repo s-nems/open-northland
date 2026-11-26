@@ -26,6 +26,7 @@ export type RuleStep =
   | 'showGoal'
   | 'hideGoal'
   | 'goalText'
+  | 'ownText'
   | 'require'
   | 'skip'
   | 'restore'

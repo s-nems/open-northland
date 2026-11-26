@@ -356,6 +356,22 @@ describe('the opened rule', () => {
     ]);
   });
 
+  it('says under the objective that other places share its text, and gives the rule a copy of its own', async () => {
+    const { model, history, words } = await openRulesStage();
+    // r4's objective t1 is r2's tribute text and the title of a briefing page too.
+    click(ruleRow(4));
+    const line = () => document.querySelector<HTMLElement>('.editor-rule__goaltext .editor-shared');
+    expect([line()?.hidden, line()?.textContent]).toEqual([
+      false,
+      `Ten tekst jest też w 2 innych miejscach: zmiana zmieni je wszystkie. ${words.rules.opened.shared.own}`,
+    ]);
+    click(buttonNamed(words.rules.opened.shared.own));
+    expect([rulesOf(model)[3]?.goalText, model.main.strings.texts.t2]).toEqual(['t2', { pol: 'Witaj' }]);
+    expect(rulesOf(model)[1]?.actions[0]).toMatchObject({ text: 't1' });
+    expect(history.nextUndo?.name.key).toBe('rules.steps.ownText');
+    expect([line()?.hidden, document.activeElement]).toEqual([true, control('goalText')]);
+  });
+
   it('refuses a new objective text once the text ids ran out, saying so under the field', async () => {
     const { model, words } = await openRulesStage();
     model.setDocument(null, 'strings', { ...model.main.strings, texts: { t999999999: { pol: 'Ostatni' } } }, [

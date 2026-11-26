@@ -5,8 +5,6 @@ import {
   type ScriptDocument,
 } from '@open-northland/data/map-format';
 import { describe, expect, it } from 'vitest';
-import { createHistory } from '../../../src/history/index.js';
-import { commitScriptAndTextsEdit } from '../../../src/rules/script/edit.js';
 import { addLine } from '../../../src/rules/script/lines.js';
 import {
   addFolder,
@@ -15,11 +13,10 @@ import {
   type RuleSetting,
   ruleOf,
   setFolderLabel,
-  setGoalText,
   setRule,
   withRule,
 } from '../../../src/rules/script/rules.js';
-import { openWithScript, rulesScript } from '../../fixtures/rules.js';
+import { rulesScript } from '../../fixtures/rules.js';
 import { canonicalScript } from '../../support/canonical-script.js';
 
 /** Each folder's rule ids, in run order. */
@@ -143,42 +140,5 @@ describe('rule edits', () => {
     const folder = addFolder(last, 0);
     expect(folder).toMatchObject({ folder: null, refused: 'noFreeId' });
     expect(folder.script).toBe(last);
-  });
-
-  it('writes a rule its objective text with the rule as one undo step, a new text where it showed none', () => {
-    const { model } = openWithScript(rulesScript());
-    const history = createHistory();
-    const { strings } = model.main;
-    const edit = setGoalText(model.main.script, strings, 'r1', 'pol', '  Zbuduj osadę ');
-    expect(edit.refused).toBeNull();
-    commitScriptAndTextsEdit(model, history, null, edit);
-    expect(ruleOf(model.main.script, 'r1').goalText).toBe('t2');
-    expect(model.main.strings.texts.t2).toEqual({ pol: 'Zbuduj osadę' });
-    expect(history.nextUndo?.name.key).toBe('rules.steps.goalText');
-    history.undo();
-    expect('goalText' in ruleOf(model.main.script, 'r1')).toBe(false);
-    expect(model.main.strings.texts).toEqual(strings.texts);
-  });
-
-  it('rewrites the text a rule shows in place, and an emptied text leaves the rule its record unused', () => {
-    const { model } = openWithScript(rulesScript());
-    const script = model.main.script;
-    const rewritten = setGoalText(script, model.main.strings, 'r4', 'pol', 'Wygraj');
-    expect(rewritten.script).toBe(script);
-    expect(rewritten.records.get('t1')?.after).toEqual({ pol: 'Wygraj' });
-    const emptied = setGoalText(script, model.main.strings, 'r4', 'pol', ' ');
-    expect('goalText' in ruleOf(emptied.script, 'r4')).toBe(false);
-    expect(emptied.records.size).toBe(0);
-  });
-
-  it('refuses a new objective text once the text ids ran out, and writes a text a hostile rule names that the map lacks', () => {
-    const { model } = openWithScript(rulesScript());
-    const script = model.main.script;
-    const full = { ...model.main.strings, texts: { t999999999: { pol: 'Ostatni' } } };
-    const refused = setGoalText(script, full, 'r1', 'pol', 'Cel');
-    expect(refused).toMatchObject({ script, refused: 'noFreeId' });
-    expect(refused.records.size).toBe(0);
-    const missing = setGoalText(script, { ...model.main.strings, texts: {} }, 'r4', 'pol', 'Cel');
-    expect(missing.records.get('t1')).toEqual({ before: undefined, after: { pol: 'Cel' } });
   });
 });

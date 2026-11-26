@@ -176,6 +176,7 @@ export {
   setRequire,
   takesNoSecondTime,
 } from './script/repeat.js';
+export { ownText, type RuleText, type RuleTextEdit, setGoalText } from './script/rule-texts.js';
 export {
   addFolder,
   addRule,
@@ -183,7 +184,6 @@ export {
   type RulePlace,
   type RuleSetting,
   setFolderLabel,
-  setGoalText,
   setRule,
 } from './script/rules.js';
 export { type ActionRow, actionRowOf, actionRows } from './script/shortcuts.js';

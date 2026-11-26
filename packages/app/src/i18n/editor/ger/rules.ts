@@ -27,6 +27,7 @@ export const rules = {
     showGoal: 'in den Missionszielen zeigen',
     hideGoal: 'aus den Missionszielen nehmen',
     goalText: 'Text in den Missionszielen',
+    ownText: 'eigene Kopie eines Textes',
     require: 'nötige Bedingungen ändern',
     skip: 'Regel im Spiel auslassen',
     restore: 'Regel wieder ins Spiel nehmen',
@@ -364,6 +365,15 @@ export const rules = {
     writeInTexts: 'In Texte übersetzen',
     writeInTextsTip:
       'Die Zeile dieses Textes in der Stufe Texte und Dateien, wo seine anderen Sprachen stehen',
+    shared: {
+      line: counted(
+        'Dieser Text steht auch an {count} anderen Stelle: Eine Änderung ändert beide.',
+        'Dieser Text steht auch an {count} anderen Stellen: Eine Änderung ändert sie alle.',
+      ),
+      own: 'Eigenen Text verwenden',
+      ownTip:
+        'Diese Stelle bekommt eine eigene Kopie des Textes mit seinen Übersetzungen; die anderen behalten den alten.',
+    },
     copyName: '{name} (Kopie)',
     pauseUnpacedRemoved:
       'Entfernt: „{line}“. Ohne Abstand löst die Regel bei jeder Prüfung aus, alle {time}, solange die Bedingungen erfüllt sind.',
