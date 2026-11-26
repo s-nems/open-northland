@@ -1,4 +1,5 @@
 import { MapScript, mapLobbySlots, type TerrainMapFile } from '@open-northland/data';
+import { editorTerrainOf } from '@open-northland/editor/model';
 import { entitiesWith, NODE_FACT, nodeSetIndexOf } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
 import { JOB_SOLDIER_SWORD } from '../../../../../src/catalog/jobs.js';
@@ -97,20 +98,24 @@ it('builds on the terrain of an earlier world the world a fresh build gives', ()
 });
 
 describe('the builder of one opened map', () => {
-  const terrain = decodedTerrain(MAP.width, MAP.height);
+  const terrain = editorTerrainOf(decodedTerrain(MAP.width, MAP.height));
   const request = { terrain: null, script: SEATS, entities: UNITS };
 
   it('keeps the terrain of the build before for a request without one', () => {
     const build = createEditorWorldBuilder({ ir: IR, content: null });
     const first = build({ ...request, terrain });
     expect(build(request)).toEqual(first);
-    expect(first).toEqual(buildEditorWorld({ ...INPUTS, map: lowerMapTerrain(terrain, IR) }).world);
+    expect(first).toEqual(
+      buildEditorWorld({ ...INPUTS, map: lowerMapTerrain(decodedTerrain(MAP.width, MAP.height), IR) }).world,
+    );
   });
 
   it('lowers the terrain a request carries in place of the one it held', () => {
     const build = createEditorWorldBuilder({ ir: IR, content: null });
     build({ ...request, terrain });
-    const raised = decodedTerrain(MAP.width, MAP.height, { elevation: new Uint8Array(36).fill(9) });
+    const raised = editorTerrainOf(
+      decodedTerrain(MAP.width, MAP.height, { elevation: new Uint8Array(36).fill(9) }),
+    );
     const fresh = createEditorWorldBuilder({ ir: IR, content: null });
     expect(build({ ...request, terrain: raised })).toEqual(fresh({ ...request, terrain: raised }));
   });

@@ -7,7 +7,7 @@ import {
   type MapFiles,
   validateMap,
 } from '@open-northland/data/map-format';
-import { decodedTerrainOf, type MapModel, openMapModel } from '@open-northland/editor/model';
+import { type MapModel, openMapModel } from '@open-northland/editor/model';
 import type { ElevationField, TerrainTextureSet, WorldRenderer } from '@open-northland/render';
 import type { Application } from 'pixi.js';
 import { loadGuiStrings, type UiString, uiStringLookup } from '../../../content/gui/gfx.js';
@@ -135,7 +135,7 @@ function startWorld(
     read(withTerrain) {
       const lowered = loweredScript(model, ir);
       return {
-        terrain: withTerrain ? decodedTerrainOf(model.main.terrain) : null,
+        terrain: withTerrain ? model.main.terrain : null,
         script: lowered?.script ?? null,
         entities: lowered?.entities ?? null,
       };

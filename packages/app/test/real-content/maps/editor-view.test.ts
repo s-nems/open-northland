@@ -135,7 +135,7 @@ describe.skipIf(!hasRealIr())("the editor's view of a served map", () => {
 
       const { merge } = await loadContentUnderTest();
       const build = createEditorWorldBuilder({ ir, content: merge.content });
-      const world = build({ terrain: decodedTerrainOf(terrain), script, entities });
+      const world = build({ terrain, script, entities });
       const match = await matchStart(mapId, ir);
       expect(world.snapshot.entities).toEqual(match.entities);
       expect(world.hexes.facts).toEqual(match.facts);
@@ -153,14 +153,14 @@ describe.skipIf(!hasRealIr())("the editor's view of a served map", () => {
       const lowered = () =>
         lowerMapScript(model.main.script, ir, { strings: model.main.strings, meta: model.meta });
       const build = createEditorWorldBuilder(content);
-      build({ terrain: decodedTerrainOf(terrain), ...lowered() });
+      build({ terrain, ...lowered() });
 
       // A unit edit: the first unit leaves the map. The world is built on the terrain kept.
       const { units } = model.main.script;
       expect(units.length).toBeGreaterThan(1);
       model.setDocument(null, 'script', { ...model.main.script, units: units.slice(1) }, ['units']);
       const onKept = build({ terrain: null, ...lowered() });
-      const fresh = createEditorWorldBuilder(content)({ terrain: decodedTerrainOf(terrain), ...lowered() });
+      const fresh = createEditorWorldBuilder(content)({ terrain, ...lowered() });
       expect(onKept).toEqual(fresh);
 
       // A stroke: a hill of STROKE_CELLS x STROKE_CELLS cells at the map's middle, painted with the
