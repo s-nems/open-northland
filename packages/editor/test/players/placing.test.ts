@@ -18,7 +18,7 @@ describe('placeShapes', () => {
       ],
       [],
     );
-    expect(placed).toEqual({
+    expect(placed).toMatchObject({
       nodes: [
         { hx: 10, hy: 10 },
         { hx: 11, hy: 10 },
@@ -54,25 +54,41 @@ describe('placeShapes', () => {
       placeShapes(
         ground,
         [{ shape: PERSON, at: { hx: 1, hy: 1 } }],
-        [{ shape: PERSON, at: { hx: 1, hy: 1 } }],
+        [{ shape: PERSON, at: { hx: 1, hy: 1 }, pushable: false }],
       ),
-    ).toEqual({ nodes: [{ hx: 2, hy: 1 }] });
+    ).toMatchObject({ nodes: [{ hx: 2, hy: 1 }] });
     expect(
       placeShapes(ground, [{ shape: { kind: 'vehicle', sails: true }, at: { hx: 0, hy: 0 } }], []),
-    ).toEqual({
+    ).toMatchObject({
       nodes: water,
     });
     const crowded = Array.from({ length: 6 * 6 }, () => ({ shape: PERSON, at: { hx: 0, hy: 0 } }));
     expect(placeShapes(ground, crowded, [])).toEqual({ unplaced: 6 * 6 - 1, blocker: null });
     // A first request that must stand on its own node names the unit that stands there.
-    const standing = [{ shape: PERSON, at: { hx: 2, hy: 2 } }];
-    expect(placeShapes(ground, [{ shape: HQ, at: { hx: 1, hy: 2 } }], standing, true)).toEqual({
-      nodes: [{ hx: 1, hy: 2 }],
-    });
+    const standing = [{ shape: PERSON, at: { hx: 2, hy: 2 }, pushable: false }];
     expect(placeShapes(ground, [{ shape: PERSON, at: { hx: 2, hy: 2 } }], standing, true)).toEqual({
       unplaced: 0,
       blocker: 0,
     });
+  });
+
+  it("walls push the edited seat's own units aside and refuse another seat's", () => {
+    const ground = testGround(10, 10);
+    const hq = [{ shape: HQ, at: { hx: 1, hy: 2 } }];
+    const person = { shape: PERSON, at: { hx: 2, hy: 2 } };
+    expect(placeShapes(ground, hq, [{ ...person, pushable: false }], true)).toEqual({
+      unplaced: 0,
+      blocker: 0,
+    });
+    const pushed = placeShapes(ground, hq, [{ ...person, pushable: true }], true);
+    if (!('nodes' in pushed)) throw new Error('the headquarters stands');
+    expect(pushed.nodes).toEqual([{ hx: 1, hy: 2 }]);
+    const moved = pushed.pushed.get(0);
+    expect(moved).toBeDefined();
+    expect([
+      { hx: 1, hy: 2 },
+      { hx: 2, hy: 2 },
+    ]).not.toContainEqual(moved);
   });
 });
 
@@ -106,9 +122,9 @@ describe("the game's placement rule beside the footprint", () => {
     placeShapes(ground, [{ shape: { kind: 'building', house, level: 0 }, at: node }], [], true);
 
   it('a well stands where one node under its walls is grass, and a building without a footprint off a closed node', () => {
-    expect(at('well', { hx: 9, hy: 10 })).toEqual({ nodes: [{ hx: 9, hy: 10 }] });
+    expect(at('well', { hx: 9, hy: 10 })).toMatchObject({ nodes: [{ hx: 9, hy: 10 }] });
     expect(at('well', { hx: 3, hy: 10 })).toEqual({ unplaced: 0, blocker: null });
-    expect(at('flag', { hx: 6, hy: 5 })).toEqual({ nodes: [{ hx: 6, hy: 5 }] });
+    expect(at('flag', { hx: 6, hy: 5 })).toMatchObject({ nodes: [{ hx: 6, hy: 5 }] });
     expect(at('flag', closedAt)).toEqual({ unplaced: 0, blocker: null });
   });
 });

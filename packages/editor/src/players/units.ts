@@ -2,8 +2,8 @@ import type { ScriptDocument, UnitId } from '@open-northland/data/map-format';
 import { freeId, type IdRefusal } from '../model/index.js';
 import {
   type PlacedShape,
-  type PlaceRequest,
   placeShapes,
+  type StandingUnit,
   type StartGround,
   type StartNode,
 } from './placing.js';
@@ -35,9 +35,39 @@ export type StartChange =
   | { readonly script: ScriptDocument; readonly placed: readonly Unit[] }
   | { readonly refused: StartRefusal; readonly by?: Unit };
 
-/** The units of `units` as the placement takes those that stand. */
-export function standingOf(units: readonly Unit[], ground: StartGround): PlaceRequest[] {
-  return units.map((unit) => ({ shape: shapeOf(unit, ground, unit), at: unit }));
+/** The units of `units` as the placement takes those that stand: those of `seat` it may push aside. */
+export function standingOf(
+  units: readonly Unit[],
+  ground: StartGround,
+  seat: Unit['seat'] | null,
+): StandingUnit[] {
+  return units.map((unit) => ({
+    shape: shapeOf(unit, ground, unit),
+    at: unit,
+    pushable: unit.seat === seat,
+  }));
+}
+
+/** `units` with each of `standing` that `pushed` names on its new node, and the units that moved. */
+export function withPushed(
+  units: readonly Unit[],
+  standing: readonly Unit[],
+  pushed: ReadonlyMap<number, StartNode>,
+): { readonly units: Unit[]; readonly moved: Unit[] } {
+  const moves = new Map<Unit, StartNode>();
+  for (const [at, node] of pushed) {
+    const unit = standing[at];
+    if (unit !== undefined) moves.set(unit, node);
+  }
+  const moved: Unit[] = [];
+  const next = units.map((unit) => {
+    const node = moves.get(unit);
+    if (node === undefined) return unit;
+    const shifted = { ...unit, hx: node.hx, hy: node.hy };
+    moved.push(shifted);
+    return shifted;
+  });
+  return { units: next, moved };
 }
 
 /** The refusal of a placement that found no node, naming the unit in the way of `standing`. */
@@ -155,11 +185,12 @@ export function replaceUnits(
   const placing = placeShapes(
     ground,
     added.map(({ unit, at }) => ({ shape: shapeOf(unit, ground, at), at })),
-    standingOf(standing, ground),
+    standingOf(standing, ground, added[0]?.unit.seat ?? null),
     exactFirst,
   );
   if ('unplaced' in placing) return placementRefusal(placing, standing);
   const kept = withoutUnits(script, removed);
+  const shoved = withPushed(kept.units, standing, placing.pushed);
   const placed: Unit[] = [];
   let last: UnitId | null = null;
   for (const [at, node] of placing.nodes.entries()) {
@@ -169,7 +200,7 @@ export function replaceUnits(
     if (last === null) return { refused: 'noFreeId' };
     placed.push(placedUnit(wanted.unit, last, node));
   }
-  return { script: { ...kept, units: [...kept.units, ...placed] }, placed };
+  return { script: { ...kept, units: [...shoved.units, ...placed] }, placed: [...shoved.moved, ...placed] };
 }
 
 function placedUnit(unit: NewUnit, id: UnitId, { hx, hy }: StartNode): Unit {

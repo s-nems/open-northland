@@ -52,9 +52,12 @@ export function copyStart(
   };
   const source = startIn(script, from);
   const sourceTribe = script.seats.find((entry) => entry.seat === from)?.tribe;
-  const copied = (source?.units ?? [])
-    .slice(1)
-    .filter((unit) => unit.kind === 'building' || unit.kind === 'person');
+  // Buildings first, so the people find the ground round them.
+  const rest = (source?.units ?? []).slice(1);
+  const copied = [
+    ...rest.filter((unit) => unit.kind === 'building'),
+    ...rest.filter((unit) => unit.kind === 'person'),
+  ];
   let next = script;
   const placed: Unit[] = [];
   const unplaced: Seat[] = [];

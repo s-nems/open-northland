@@ -70,17 +70,24 @@ const PLACED = -1;
 
 /** What the nodes an edit sees hold: the ground buildings keep clear, which no other building's may
  *  share, and the nodes buildings' walls and other units stand on, each by its taker, the index of a
- *  unit that stands or {@link PLACED}. A building pushes the other units aside, as the game's placement
- *  does. */
+ *  unit that stands or {@link PLACED}; and the units that stand which the edit may push aside. */
 interface Taken {
   readonly kept: Map<number, number>;
   readonly stood: Map<number, number>;
+  readonly pushable: ReadonlySet<number>;
 }
 
-/** What a unit takes where it fits. */
+/** What a unit takes where it fits, and the standing units its walls push aside. */
 interface Held {
   readonly kept: readonly number[];
   readonly stood: readonly number[];
+  readonly pushed?: readonly number[];
+}
+
+/** A unit the edit leaves where it stands, unless a building it places stands its walls on it: then
+ *  a `pushable` one moves to the nearest free node, and any other refuses the building. */
+export interface StandingUnit extends PlaceRequest {
+  readonly pushable: boolean;
 }
 
 const inMap = (ground: StartGround, hx: number, hy: number): boolean =>
@@ -116,9 +123,16 @@ function fit(
     kept.push(index);
   }
   const stood: number[] = [];
+  const pushed: number[] = [];
   for (const at of footprint.walls) {
     if (!inMap(ground, at.hx, at.hy) || !ground.walls(at.hx, at.hy)) return shut;
-    stood.push(at.hy * ground.width + at.hx);
+    const index = at.hy * ground.width + at.hx;
+    // Neither the edit nor the game's load moves a unit from under walls: the edit pushes its own seat's.
+    const under = taken.stood.get(index);
+    if (under !== undefined && !taken.pushable.has(under))
+      return { blocker: under === PLACED ? null : under };
+    if (under !== undefined) pushed.push(under);
+    stood.push(index);
   }
   // The game's rule: one node of grass under the walls of a building that needs it is enough.
   const { grass, anchor } = footprint;
@@ -132,7 +146,7 @@ function fit(
     if (taker !== undefined) return { blocker: taker === PLACED ? null : taker };
     return { held: { kept: [index], stood: [] } };
   }
-  return { held: { kept, stood } };
+  return { held: { kept, stood, pushed } };
 }
 
 /** The node `cell` names from `anchor`: a footprint cell's offset, in the even-row frame. */
@@ -177,17 +191,24 @@ export function shiftedNode(node: StartNode, from: StartNode, to: StartNode): St
  * stand and the requests before it let it, else the nearest node that does, searched outward ring by
  * ring over the six neighbours from its own node, or from the nearest node of the map where its own lies
  * off it. Give the buildings first, so the people find the ground round them. `standing` are the units
- * the edit leaves where they are, whose ground no request takes. With `exactFirst` the first request
- * takes its own node or none. A refusal names the first request that found no node within
- * {@link FREE_NODE_RINGS}, and for an exact first one the standing unit in its way.
+ * the edit leaves where they are, whose ground no request takes, but for a pushable one under the walls
+ * of a building the edit places, which moves to the nearest free node and is told in `pushed` by its
+ * index. With `exactFirst` the first request takes its own node or none. A refusal names the first
+ * request that found no node within {@link FREE_NODE_RINGS}, and for an exact first one the standing unit
+ * in its way.
  */
 export function placeShapes(
   ground: StartGround,
   requests: readonly PlaceRequest[],
-  standing: readonly PlaceRequest[],
+  standing: readonly StandingUnit[],
   exactFirst = false,
-): { readonly nodes: readonly StartNode[] } | { readonly unplaced: number; readonly blocker: number | null } {
-  const taken: Taken = { kept: new Map(), stood: new Map() };
+):
+  | { readonly nodes: readonly StartNode[]; readonly pushed: ReadonlyMap<number, StartNode> }
+  | { readonly unplaced: number; readonly blocker: number | null } {
+  const pushable = new Set(
+    standing.flatMap((unit, at) => (unit.pushable && unit.shape.kind !== 'building' ? [at] : [])),
+  );
+  const taken: Taken = { kept: new Map(), stood: new Map(), pushable };
   const take = (held: Held, taker: number): void => {
     for (const node of held.kept) taken.kept.set(node, taker);
     for (const node of held.stood) taken.stood.set(node, taker);
@@ -208,13 +229,25 @@ export function placeShapes(
     );
   }
   const nodes: StartNode[] = [];
+  const shoved: number[] = [];
   for (const [at, request] of requests.entries()) {
     const found = nearest(ground, request, taken, exactFirst && at === 0);
     if ('blocker' in found) return { unplaced: at, blocker: found.blocker };
     take(found.held, PLACED);
+    shoved.push(...(found.held.pushed ?? []));
     nodes.push(found.node);
   }
-  return { nodes };
+  // The units the walls pushed stand anew once every request stands.
+  const pushed = new Map<number, StartNode>();
+  for (const at of shoved) {
+    const unit = standing[at];
+    if (unit === undefined || pushed.has(at)) continue;
+    const found = nearest(ground, unit, taken, false);
+    if ('blocker' in found) return { unplaced: requests.length, blocker: null };
+    take(found.held, at);
+    pushed.set(at, found.node);
+  }
+  return { nodes, pushed };
 }
 
 /** The nearest node to `request.at` its shape fits on, with what it takes there; only its own node when

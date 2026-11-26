@@ -13,6 +13,7 @@ import {
   standingOf,
   type WantedUnit,
   withoutUnits,
+  withPushed,
 } from './units.js';
 
 type Unit = ScriptDocument['units'][number];
@@ -151,19 +152,22 @@ export function moveStart(
       shape: shapeOf(unit, ground, unit),
       at: shiftedNode(unit, headquarters, anchor),
     })),
-    standingOf(standing, ground),
+    standingOf(standing, ground, seat),
     true,
   );
   if ('unplaced' in placing) return placementRefusal(placing, standing);
   const moved = new Map(order.map((unit, at) => [unit, placing.nodes[at] ?? unit]));
   const placed: Unit[] = [];
-  const next = script.units.map((unit) => {
+  const shifted = script.units.map((unit) => {
     const node = moved.get(unit);
     if (node === undefined || (node.hx === unit.hx && node.hy === unit.hy)) return unit;
-    const shifted = { ...unit, hx: node.hx, hy: node.hy };
-    placed.push(shifted);
-    return shifted;
+    const next = { ...unit, hx: node.hx, hy: node.hy };
+    placed.push(next);
+    return next;
   });
+  const shoved = withPushed(shifted, standing, placing.pushed);
+  placed.push(...shoved.moved);
+  const next = shoved.units;
   return placed.length === 0 ? { script, placed } : { script: { ...script, units: next }, placed };
 }
 

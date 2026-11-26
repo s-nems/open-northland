@@ -85,4 +85,27 @@ describe('units of a seat', () => {
     const script = scriptOf(units, { groups });
     expect(removalEffects(script, new Set(['u1', 'u2']))).toEqual({ emptied: [groups[0]], links: 2 });
   });
+
+  it("a building moves the seat's own person off its walls in the same edit, and refuses over another seat's", () => {
+    const ground = testGround(40, 40);
+    const hq = { kind: 'building' as const, seat: 0, house: 'hq', level: 0 };
+    const mine: Unit = { id: 'u2', kind: 'person', hx: 11, hy: 10, seat: 0, tribe: 'viking', job: 'woman' };
+    const change = replaceUnits(
+      scriptOf([mine]),
+      new Set(),
+      [{ unit: hq, at: { hx: 10, hy: 10 } }],
+      ground,
+      true,
+    );
+    if ('refused' in change) throw new Error('the headquarters stands');
+    const moved = change.script.units.find((unit) => unit.id === 'u2');
+    expect(moved === undefined ? null : [moved.hx, moved.hy]).not.toEqual([11, 10]);
+    expect(change.placed.map((unit) => unit.id)).toContain('u2');
+    const theirs: Unit = { ...mine, seat: 1 };
+    const script = playersScript({ seats: [seatRow(0, 'blue'), seatRow(1, 'red')], units: [theirs] });
+    expect(replaceUnits(script, new Set(), [{ unit: hq, at: { hx: 10, hy: 10 } }], ground, true)).toEqual({
+      refused: 'taken',
+      by: theirs,
+    });
+  });
 });
