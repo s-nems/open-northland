@@ -72,12 +72,14 @@ try {
 }
 
 writeFileSync(resolve(shots, 'report.json'), JSON.stringify(results, null, 2));
-console.log('| map | open ms | Reguły ms | Teksty ms | rules | files held | failures | console errors |');
-console.log('| --- | --- | --- | --- | --- | --- | --- | --- |');
+console.log(
+  '| map | open ms | Gracze ms | Reguły ms | Teksty ms | players | rules | files held | failures | console errors |',
+);
+console.log('| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |');
 for (const { mapId, openMs, stageMs, facts, failures, errors } of results) {
   const held = facts === null ? '-' : `${facts.held} / ${facts.assets}`;
   console.log(
-    `| ${mapId} | ${openMs ?? '-'} | ${stageMs.rules ?? '-'} | ${stageMs.texts ?? '-'} | ${facts?.rules ?? '-'} | ${held} | ${failures.length} | ${errors.length} |`,
+    `| ${mapId} | ${openMs ?? '-'} | ${stageMs.players ?? '-'} | ${stageMs.rules ?? '-'} | ${stageMs.texts ?? '-'} | ${facts?.seats ?? '-'} | ${facts?.rules ?? '-'} | ${held} | ${failures.length} | ${errors.length} |`,
   );
 }
 console.log(`test:editor: screenshots and report.json in ${shots}`);

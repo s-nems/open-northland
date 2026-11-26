@@ -3,6 +3,7 @@
 import { resolve } from 'node:path';
 import { seedHarnessSettings } from '../../browser/harness-settings.mjs';
 import { boxOf, positionAt } from './page.mjs';
+import { passPlayers } from './players.mjs';
 import { passRules, ruleNamed } from './rules.mjs';
 import { holdsSoon, keyboardStays } from './steps.mjs';
 import { passTexts } from './texts.mjs';
@@ -45,6 +46,7 @@ function readMap(margin) {
   const { assets } = model.meta;
   return {
     rules: rules.length,
+    seats: script.seats.length,
     marked,
     groups: script.groups.length,
     pages: model.main.briefing.pages.length,
@@ -112,6 +114,7 @@ export async function passMap(browser, { origin, mapId, shots, viewport }) {
     pass.facts = await page.evaluate(readMap, EDGE_MARGIN_NODES);
     result.facts = pass.facts;
     await passTerrain(pass);
+    await passPlayers(pass);
     await passRules(pass);
     await passTexts(pass);
     await passUndoAcross(pass);

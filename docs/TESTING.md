@@ -346,11 +346,11 @@ npm run test:boot -- --docker --angle=gl --boot-timeout-ms=240000    # Mesa llvm
 
 `npm run test:editor -- --origin=http://127.0.0.1:<port>` drives a running dev server of this
 checkout through the editor on real maps, one fresh headless Chromium page per map, as an author
-would. On each map it moves the pointer over the map and reads „Pozycja”, counts the rules, groups,
-briefing pages and files against the opened model, opens every add-on form, chooses a place in
-„Miejsca” and finds the mark of a rule that names it on that node of the map, renames the rule,
-writes a text of the table and uploads a picture, undoes and redoes each, and undoes back across
-stages to the rule's name. A map fails on any check that does not hold, the keyboard falling to the
+would. On each map it moves the pointer over the map and reads „Pozycja”, counts the players, rules,
+groups, briefing pages and files against the opened model, opens every add-on form, chooses a place
+in „Miejsca” and finds the mark of a rule that names it on that node of the map, renames a player and
+changes its control, renames the rule, writes a text of the table and uploads a picture, undoes and
+redoes each, and undoes back across stages to the rule's name. A map fails on any check that does not hold, the keyboard falling to the
 page body, or an error the page logs. It prints when each loading step began, the open time and the
 time each stage took to open, and leaves a screenshot of every step and `report.json` under
 `--shots` (default `bench-out/editor-pass/`). It needs local content, so it never runs in CI.
