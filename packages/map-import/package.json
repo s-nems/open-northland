@@ -10,6 +10,10 @@
       "source": "./src/index.ts",
       "default": "./dist/index.js"
     },
+    "./index-entry": {
+      "source": "./src/index-entry.ts",
+      "default": "./dist/index-entry.js"
+    },
     "./input": {
       "source": "./src/input.ts",
       "default": "./dist/input.js"

@@ -1,5 +1,6 @@
 import {
   type MapProvenance,
+  type MapScript,
   type MapsIndexEntry,
   mapLobbySlots,
   mapSeatRelations,
@@ -16,19 +17,23 @@ import {
 import { narratedLanguages } from './briefing.js';
 import type { ConvertedDocuments } from './documents.js';
 
-/** What a `maps-index.json` row is built from: a map's documents, and what only its converter knows. */
-export interface MapsIndexSource {
+/** What a `maps-index.json` row reads beside the map's rules fingerprint. */
+export interface MapsIndexRowSource {
   /** Where the map's files came from. */
   readonly provenance: MapProvenance;
-  readonly terrain: DecodedTerrain;
   readonly script: ScriptDocument;
   readonly documents: ConvertedDocuments;
-  /** Its sub-maps' rules, in `meta.subMaps` order. */
-  readonly subMaps: readonly SubMapRules[];
   /** The content rows the script's names lower through, as the game's lobby lowers them. */
   readonly content: LoweringRows;
   /** Whether the rasterized minimap `maps/<id>.map.png` exists. */
   readonly minimap: boolean;
+}
+
+/** What a `maps-index.json` row is built from: a map's documents, and what only its converter knows. */
+export interface MapsIndexSource extends MapsIndexRowSource {
+  readonly terrain: DecodedTerrain;
+  /** Its sub-maps' rules, in `meta.subMaps` order. */
+  readonly subMaps: readonly SubMapRules[];
 }
 
 /**
@@ -37,18 +42,36 @@ export interface MapsIndexSource {
  * Throws `ScriptNotLowered` for a script the content cannot lower.
  */
 export function mapsIndexEntry(map: MapsIndexSource): MapsIndexEntry {
-  const { meta, strings, briefing } = map.documents;
-  const { types, campaign, multiplayerOnly, mode, roomDefaults } = meta.listing;
+  return mapsIndexRow(map, mapRulesFingerprint({ terrain: map.terrain, script: map.script }, map.subMaps));
+}
+
+/** {@link mapsIndexEntry} for a holder that already knows the map's rules fingerprint, which costs a
+ *  pass over the terrain. */
+export function mapsIndexRow(map: MapsIndexRowSource, fingerprint: string): MapsIndexEntry {
+  const { strings, meta } = map.documents;
   const { script } = lowerScript(map.script, map.content, {
     texts: strings.texts,
     subMaps: meta.subMaps.map((subMap) => subMap.id),
   });
-  const players = mapLobbySlots(script);
-  const relations = mapSeatRelations(script);
+  return listedMap(map, fingerprint, script);
+}
+
+/** The row of a map whose script the content does not lower, a draft: it lists no seat, so the menu
+ *  shows the map and no lobby seats it. */
+export function draftMapsIndexRow(map: MapsIndexRowSource, fingerprint: string): MapsIndexEntry {
+  return listedMap(map, fingerprint, null);
+}
+
+/** The row of `map`, its seats read off `script`; none for a null one. */
+function listedMap(map: MapsIndexRowSource, fingerprint: string, script: MapScript | null): MapsIndexEntry {
+  const { meta, briefing } = map.documents;
+  const { types, campaign, multiplayerOnly, mode, roomDefaults } = meta.listing;
+  const players = script === null ? [] : mapLobbySlots(script);
+  const relations = script === null ? [] : mapSeatRelations(script);
   const narration = narratedLanguages(briefing);
   return {
     id: meta.identity.id,
-    fingerprint: mapRulesFingerprint({ terrain: map.terrain, script: map.script }, map.subMaps),
+    fingerprint,
     provenance: map.provenance,
     ...(campaign === undefined
       ? {}
@@ -60,7 +83,7 @@ export function mapsIndexEntry(map: MapsIndexSource): MapsIndexEntry {
     ...(narration.length > 0 ? { narration } : {}),
     ...(players.length > 0 ? { players } : {}),
     ...(relations.length > 0 ? { relations } : {}),
-    ...(script.multiplayer?.fixedColors === true ? { fixedColors: true } : {}),
+    ...(script?.multiplayer?.fixedColors === true ? { fixedColors: true } : {}),
     ...(types.length > 0 ? { mapTypes: types.map((type) => LISTING_TYPE_CODES[type]) } : {}),
     ...(multiplayerOnly === true ? { multiplayerOnly: true } : {}),
     ...(mode === undefined ? {} : { mode }),
