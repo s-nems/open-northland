@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { TRANSFER_REQUEST_COOLDOWN_MS } from '@open-northland/net-protocol';
 import { describe, expect, it } from 'vitest';
 import { TEST_COMPATIBILITY } from '../../support/compatibility.js';
-import { SEATS, SETTINGS, stage, TOKEN_A, TOKEN_B } from '../../support/message-stage.js';
+import { SEATS, SETTINGS, stage, TOKEN_A, TOKEN_B, TOKEN_C } from '../../support/message-stage.js';
 
 const bytes = Buffer.from('opaque save').toString('base64');
 const identity = { fingerprint: createHash('sha256').update(bytes).digest('hex'), tick: 73 };
@@ -69,7 +69,7 @@ describe('immutable lobby files', () => {
     a.send({ kind: 'setSeat', player: 2, mode: 'absent' });
     expect(a.last('rejected')?.reason).toEqual({ code: 'savedSeatsFixed' });
   });
-  it('locks saved overrides and routes map retries to the current creator', () => {
+  it('locks saved overrides and routes a map request to the current creator once while it is asked', () => {
     const { a, b, advance } = lobby();
     a.send({ kind: 'setSeat', player: 2, color: 3 });
     expect(a.last('rejected')?.reason).toEqual({ code: 'savedSeatsFixed' });
@@ -79,10 +79,9 @@ describe('immutable lobby files', () => {
     expect(a.last('mapRequest')).toEqual({ kind: 'mapRequest', from: 'Bartek' });
     b.send({ kind: 'requestMap' });
     expect(b.last('rejected')?.reason).toEqual({ code: 'retryTooSoon' });
-    expect(a.of('mapRequest')).toHaveLength(1);
     advance(TRANSFER_REQUEST_COOLDOWN_MS);
     b.send({ kind: 'requestMap' });
-    expect(a.of('mapRequest')).toHaveLength(2);
+    expect(a.of('mapRequest')).toHaveLength(1);
     b.send({ kind: 'blob', type: 'map', tick: null, to: null, bytes });
     expect(b.last('rejected')?.reason).toEqual({ code: 'creatorOnly' });
   });
@@ -210,6 +209,56 @@ describe('the kept map', () => {
     const [first, ...rest] = b.of('blob');
     expect(rest.length).toBeGreaterThan(0);
     for (const served of rest) expect(served).toBe(first);
+  });
+
+  it('asks the creator once for every member who wants the map and serves them all its one copy', () => {
+    const { a, b, introduce } = mapLobby();
+    const roomId = a.last('room')?.room.id;
+    const c = introduce(TOKEN_C, 'Cezary');
+    const d = introduce('token-d-0123456789ab', 'Dorota');
+    for (const p of [c, d]) p.send({ kind: 'joinRoom', roomId });
+    for (const p of [b, c, d]) p.send({ kind: 'requestMap' });
+    expect(a.of('mapRequest')).toEqual([{ kind: 'mapRequest', from: 'Bartek' }]);
+    expect([b, c, d].flatMap((p) => p.of('rejected'))).toEqual([]);
+    a.send(deliverTo('Bartek', mapText('first')));
+    for (const p of [b, c, d]) expect(p.of('blob').map((blob) => blob.bytes)).toEqual([mapText('first')]);
+    expect(a.of('blob')).toEqual([]);
+  });
+
+  it('serves the waiting members a deposit, and asks anew for a member once the one it asked for left', () => {
+    const { a, b, introduce, advance } = mapLobby();
+    const c = introduce(TOKEN_C, 'Cezary');
+    c.send({ kind: 'joinRoom', roomId: a.last('room')?.room.id });
+    b.send({ kind: 'requestMap' });
+    c.send({ kind: 'requestMap' });
+    b.send({ kind: 'leaveRoom' });
+    advance(TRANSFER_REQUEST_COOLDOWN_MS);
+    c.send({ kind: 'requestMap' });
+    expect(a.of('mapRequest').map((request) => request.from)).toEqual(['Bartek', 'Cezary']);
+    a.send(deliverTo('Ania', mapText('first')));
+    expect(c.of('blob').map((blob) => blob.bytes)).toEqual([mapText('first')]);
+    expect(b.of('blob')).toEqual([]);
+  });
+
+  it('drops the waiting members when the creator reports another map, and asks it again', () => {
+    const { a, b, advance } = mapLobby();
+    b.send({ kind: 'requestMap' });
+    a.send({ kind: 'setCompatibility', compatibility: { ...TEST_COMPATIBILITY, map: 'c'.repeat(64) } });
+    advance(TRANSFER_REQUEST_COOLDOWN_MS);
+    b.send({ kind: 'requestMap' });
+    expect(a.of('mapRequest')).toHaveLength(2);
+  });
+
+  it('sends a member the kept map again only once it has read the message it is still reading', () => {
+    const { a, b, relay, advance } = mapLobby();
+    a.send(deliverTo('Ania', mapText('first')));
+    relay.sending(b.handle, true);
+    b.send({ kind: 'requestMap' });
+    expect(b.last('rejected')?.reason).toEqual({ code: 'retryTooSoon' });
+    relay.sending(b.handle, false);
+    advance(TRANSFER_REQUEST_COOLDOWN_MS);
+    b.send({ kind: 'requestMap' });
+    expect(b.of('blob')).toHaveLength(1);
   });
 
   it('asks the creator again once it reports another copy of the map, and not a creator it passed to', () => {

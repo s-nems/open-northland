@@ -42,6 +42,7 @@ const SLOW_CORE_TESTS = [
   'packages/sim/test/systems/movement/army-geometry.test.ts',
   'packages/net-server/test/host/socket-recovery.test.ts',
   'packages/net-server/test/host/army-socket.test.ts',
+  'packages/net-server/test/host/map-requests.test.ts',
   'packages/net-server/test/relay/army-session.test.ts',
   'packages/net-server/test/relay/timing/command-responsiveness.test.ts',
 ];

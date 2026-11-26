@@ -230,6 +230,7 @@ export class Relay {
     const { room, member } = client;
     if (room !== null && member !== null) {
       member.receivingBytes = 0;
+      member.downloading = false;
       room.disconnect(member, now);
       this.dropIfEmpty(room);
     }
@@ -308,6 +309,7 @@ export class Relay {
   sending(client: ClientHandle, inFlight: boolean): void {
     if (!this.clients.has(client)) return;
     client.probe.downloading(inFlight);
+    if (client.member !== null) client.member.downloading = inFlight;
   }
 
   /** Answer a message the host will not hand over, without parsing it, as the relay refuses one. */

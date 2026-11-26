@@ -24,6 +24,8 @@ export interface Member {
   lastHeardAt: number;
   /** Bytes of a message from the client still arriving, such as a snapshot upload; 0 when none. */
   receivingBytes: number;
+  /** The transport is still sending the client a message it sends in parts, such as a map. */
+  downloading: boolean;
   /** The connection's input delay and round trip, as the relay last measured them. */
   delayTicks: number;
   roundTripMs: number;
@@ -147,6 +149,7 @@ export function createMember(
     joinOrder: 0,
     lastHeardAt: now,
     receivingBytes: 0,
+    downloading: false,
     delayTicks: link.delayTicks,
     roundTripMs: link.roundTripMs,
     jitterMs: link.jitterMs ?? 0,

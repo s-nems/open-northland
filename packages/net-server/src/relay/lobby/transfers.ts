@@ -17,9 +17,21 @@ interface KeptMap {
   readonly fingerprint: string | null;
 }
 
+/** The one `mapRequest` the relay has handed the creator while it holds no copy of its map, and the
+ *  members waiting for that copy. It counts while the creator, its reported map and the room's world
+ *  are the ones it was made for, and the member it was made for is still in the room. */
+interface MapAsk {
+  readonly creator: Member;
+  readonly fingerprint: string | null;
+  readonly world: string;
+  readonly askedFor: Member;
+  readonly waiting: Set<Member>;
+}
+
 export class LobbyTransfers {
   private snapshot: CachedSnapshot | null = null;
   private kept: KeptMap | null = null;
+  private ask: MapAsk | null = null;
   private started = false;
   private readonly mapRequests = new WeakMap<Member, number>();
   private readonly saveRequests = new WeakMap<Member, number>();
@@ -67,6 +79,7 @@ export class LobbyTransfers {
           uploader: member,
           fingerprint: member.compatibility?.map ?? null,
         };
+        this.serveWaiting(upload.to);
       }
       return refusal;
     }
@@ -110,7 +123,10 @@ export class LobbyTransfers {
     return false;
   }
 
-  /** Served from the kept text when the relay holds it; in the lobby, asked of the creator otherwise. */
+  /** Served from the kept text when the relay holds it. In the lobby otherwise the creator is asked once
+   *  and the member waits for the copy the creator sends, as every later asker does, so the creator
+   *  never owes more than one upload of the map. A member still reading a large message is not sent
+   *  the map again before it has read that one. */
   requestMap(member: Member, now: number): Refusal {
     if (this.settings().mapOrigin === undefined) return { code: 'mapDeliveryOff' };
     const kept = this.keptMap();
@@ -119,14 +135,64 @@ export class LobbyTransfers {
       if (this.started) return { code: 'mapNotKept' };
       if (creator === null || !creator.connected) return { code: 'mapProviderAway' };
       if (creator === member) return { code: 'creatorHasMap' };
+    } else if (member.downloading) {
+      return { code: 'retryTooSoon' };
     }
     if (this.tooSoon(this.mapRequests, member, now)) return { code: 'retryTooSoon' };
     if (kept !== null) {
       this.deliver(member, kept.message);
     } else if (creator !== null) {
-      this.deliver(creator, { kind: 'mapRequest', from: member.nick });
+      this.waitForCopy(creator, member);
     }
     return null;
+  }
+
+  /** `member` waits for the creator's copy, and the creator is asked for it unless an ask stands. */
+  private waitForCopy(creator: Member, member: Member): void {
+    const standing = this.standingAsk();
+    if (standing !== null) {
+      standing.waiting.add(member);
+      return;
+    }
+    this.ask = {
+      creator,
+      fingerprint: creator.compatibility?.map ?? null,
+      world: JSON.stringify(this.settings().world),
+      askedFor: member,
+      waiting: new Set([member]),
+    };
+    this.deliver(creator, { kind: 'mapRequest', from: member.nick });
+  }
+
+  /** The ask that still counts, dropping one made for another creator, map or world, or for a member
+   *  who has left. */
+  private standingAsk(): MapAsk | null {
+    const ask = this.ask;
+    const creator = this.creator();
+    if (
+      ask !== null &&
+      (ask.creator !== creator ||
+        ask.fingerprint !== (creator.compatibility?.map ?? null) ||
+        ask.world !== JSON.stringify(this.settings().world) ||
+        !this.present(ask.askedFor))
+    )
+      this.ask = null;
+    return this.ask;
+  }
+
+  /** The members waiting for the creator's copy get the copy it just sent, but the one it was sent to. */
+  private serveWaiting(sentTo: string | null): void {
+    const ask = this.standingAsk();
+    const kept = this.kept;
+    this.ask = null;
+    if (ask === null || kept === null) return;
+    for (const member of ask.waiting)
+      if (member.nick !== sentTo && member !== kept.uploader && this.present(member))
+        this.deliver(member, kept.message);
+  }
+
+  private present(member: Member): boolean {
+    return member.connected && this.members.get(member.token) === member;
   }
 
   /** The room's world is fixed, but in the lobby its creator may change or report another copy of the
