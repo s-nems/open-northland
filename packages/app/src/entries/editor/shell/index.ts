@@ -48,6 +48,7 @@ import type { GroundSwatch } from '../view/ground-swatches.js';
 import type { HexNames } from '../view/hex-names.js';
 import type { UnitPreview } from '../view/unit-preview.js';
 import { createArmedMap } from './armed.js';
+import { followFieldEdit } from './field-edit.js';
 import { createShellFrame } from './frame.js';
 import { createGameSoundPlayer } from './game-sound.js';
 import { fillHelp, menuButton } from './help.js';
@@ -793,6 +794,8 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     mapPane: () => frame.togglePane(),
   };
   const typing = watchFieldTyping(window, lifetime.signal);
+  // Typing a field has not committed is an edit no save holds yet.
+  followFieldEdit(window, typing, (pending) => deps.saver.setTyping(pending), lifetime.signal);
   window.addEventListener('keydown', (event) => handleShellKey(event, keys, typing), {
     signal: lifetime.signal,
   });

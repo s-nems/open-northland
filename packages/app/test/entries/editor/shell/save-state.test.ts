@@ -73,6 +73,7 @@ function saverIn(state: Partial<SaverState>) {
       calls.copies++;
       return calls.next;
     },
+    setTyping: () => undefined,
     listen(listener) {
       listeners.add(listener);
       return () => listeners.delete(listener);

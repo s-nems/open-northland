@@ -49,7 +49,7 @@ export interface MapSaver {
   readonly status: SaveStatus;
   /** Whether the library holds the map. */
   readonly stored: boolean;
-  /** Whether the model holds changes no save has stored. */
+  /** Whether the model holds changes no save has stored, or a field holds typing it has not taken. */
   readonly unsaved: boolean;
   /** Why the last save was refused; null once a save succeeds. */
   readonly failure: SaveFailure | null;
@@ -60,6 +60,8 @@ export interface MapSaver {
   save(): Promise<SaveOutcome>;
   /** Saves the map as it is open under a new identity and leaves the stored one alone. */
   saveCopy(copy: CopyStamp): Promise<SaveOutcome>;
+  /** Whether a field holds typing of the map the model has not taken yet. */
+  setTyping(typing: boolean): void;
   /** Calls `listener` whenever the status, `stored` or `failure` changed. */
   listen(listener: () => void): () => void;
   dispose(): void;
@@ -103,12 +105,20 @@ export function createMapSaver(deps: MapSaverDeps): MapSaver {
    *  hold; known again once a save is answered. */
   let unanswered: readonly string[] = [];
 
+  let typing = false;
   const unsaved = (): boolean =>
-    model.generation > savedGeneration && (savedState === undefined || deps.historyState?.() !== savedState);
+    typing ||
+    (model.generation > savedGeneration &&
+      (savedState === undefined || deps.historyState?.() !== savedState));
   const tell = (): void => {
     for (const listener of listeners) listener();
   };
   let wasUnsaved = unsaved();
+  const follow = (): void => {
+    if (unsaved() === wasUnsaved) return;
+    wasUnsaved = !wasUnsaved;
+    tell();
+  };
   let following = false;
   // Read once the change is over: an undo moves the history's state only after its last change.
   const stopModel = model.listen(() => {
@@ -116,9 +126,7 @@ export function createMapSaver(deps: MapSaverDeps): MapSaver {
     following = true;
     queueMicrotask(() => {
       following = false;
-      if (unsaved() === wasUnsaved) return;
-      wasUnsaved = !wasUnsaved;
-      tell();
+      follow();
     });
   });
 
@@ -265,6 +273,10 @@ export function createMapSaver(deps: MapSaverDeps): MapSaver {
     },
     save: () => start(),
     saveCopy: (copy) => start(copy),
+    setTyping(now) {
+      typing = now;
+      follow();
+    },
     listen(listener) {
       listeners.add(listener);
       return () => listeners.delete(listener);

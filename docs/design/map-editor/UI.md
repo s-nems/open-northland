@@ -133,6 +133,8 @@ count: warnings; round seal with a count: blocks play) and a tooltip naming the 
 map has none); the save state „Zapisano” / „Zapisywanie…” / „Nie zapisano” (opens „Zapisz do
 pliku” and the list of saved versions; saved versions are not required for the first merge, SPEC
 "Storage shared with the game", and the list is left out until they exist); „Zagraj” (F5); help (F1).
+Typing a field has not committed yet (a field commits on Enter or when it loses the keyboard) is an
+unsaved change: the save state shows it and leaving asks first.
 
 **„Nie zapisano”.** The map stays open and editable and its undo history stays; only the store refused
 the write. The popover names the cause with its numbers, one of three: „Za mało miejsca w bibliotece

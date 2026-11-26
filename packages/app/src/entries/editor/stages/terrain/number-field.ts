@@ -26,6 +26,8 @@ export function createNumberField(
 ): NumberField {
   const input = quietTextField(element('input', 'editor-number'));
   input.type = 'number';
+  // It sets the brush, not the map.
+  input.dataset.toolSetting = '';
   input.min = String(range.least);
   input.max = String(range.most);
   input.step = '1';

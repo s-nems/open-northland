@@ -417,6 +417,17 @@ describe('saving the open map into the web library', () => {
     expect(seen).toEqual(['unsaved', 'saving', 'saved']);
   });
 
+  it('counts typing a field has not committed as unsaved, and tells its listeners both ways', async () => {
+    const { open } = watchedStorage();
+    const saver = saverOf(copiedModel(), true, () => directLink(open));
+    const seen: string[] = [];
+    saver.listen(() => seen.push(saver.status));
+    saver.setTyping(true);
+    expect([saver.status, saver.unsaved]).toEqual(['unsaved', true]);
+    saver.setTyping(false);
+    expect([saver.status, saver.unsaved, seen]).toEqual(['saved', false, ['unsaved', 'saved']]);
+  });
+
   it('reads saved after an undo back to the last save, and unsaved after its redo or an undo past it', async () => {
     const { open } = watchedStorage();
     const model = copiedModel();
