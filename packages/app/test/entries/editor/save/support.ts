@@ -9,7 +9,11 @@ import { copyAsEditorMap, storedMapOf } from '@open-northland/editor/io';
 import { type MapModel, openMapModel } from '@open-northland/editor/model';
 import { CONTENT_NAMES, openedFixture } from '../../../../../editor/test/fixtures/map.js';
 import { LOWERING } from '../../../../../editor/test/io/support.js';
-import type { InstalledMapStorage } from '../../../../src/content/map-source/store.js';
+import { browserInstalledMapStorage } from '../../../../src/content/map-source/storage.js';
+import {
+  createInstalledMapStore,
+  type InstalledMapStorage,
+} from '../../../../src/content/map-source/store.js';
 import type { SaveResponse } from '../../../../src/entries/editor/save/protocol.js';
 import { createMapSaver, type MapSaver, type SaveLink } from '../../../../src/entries/editor/save/saver.js';
 import { type SavePort, type SaveStore, serveSaves } from '../../../../src/entries/editor/save/serve.js';
@@ -22,6 +26,39 @@ export const PACK = 'ab'.repeat(32);
 /** The fixture map opened as a game map is: a copy under `COPY_ID` the library holds nothing of. */
 export function copiedModel(): MapModel {
   return openMapModel(copyAsEditorMap(openedFixture().map, { id: COPY_ID, made: MADE, pack: PACK }));
+}
+
+/** The web budget of a test's library. */
+export const BUDGET = 1024 * 1024;
+
+/** The web storage, with the suffixes of every commit, and a commit it refuses on demand. */
+export function watchedStorage(budget: number = BUDGET) {
+  const storage = browserInstalledMapStorage();
+  const commits: MapFileSuffix[][] = [];
+  let refusal: unknown;
+  const watched: InstalledMapStorage = {
+    ...storage,
+    async commit(drop, put, sources) {
+      if (refusal !== undefined) {
+        const refused = refusal;
+        refusal = undefined;
+        throw refused;
+      }
+      await storage.commit(drop, put, sources);
+      commits.push(put.flatMap((map) => [...map.files.keys()]));
+    },
+  };
+  return {
+    storage,
+    commits,
+    refuseOnce: (error: unknown) => {
+      refusal = error;
+    },
+    open: (): SaveStore => ({
+      store: createInstalledMapStore(watched, { budget }),
+      fullOf: 'browser',
+    }),
+  };
 }
 
 /** Store revisions are unique across the savers of a test, as UUIDs are. */

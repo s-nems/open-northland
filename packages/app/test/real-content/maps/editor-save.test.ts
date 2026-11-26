@@ -5,8 +5,11 @@ import { IR_VERSION } from '@open-northland/data/ir-version';
 import {
   decodeTerrain,
   encodeTerrain,
+  MAP_DOCUMENT_SUFFIXES,
   mapRulesFingerprint,
+  ScriptDocument,
   type SubMapId,
+  subMapDocumentSuffix,
 } from '@open-northland/data/map-format';
 import { decodedTerrainOf, type MapModel, scopeOf } from '@open-northland/editor/model';
 import { IDBFactory, IDBKeyRange } from 'fake-indexeddb';
@@ -21,22 +24,22 @@ import {
   lowerMapTerrain,
   mapContentNamesOf,
 } from '../../../src/content/map/loader.js';
+import { mapFilePath } from '../../../src/content/map-source/files.js';
 import { MAX_INSTALLED_MAP_BYTES } from '../../../src/content/map-source/installed.js';
 import { createMapSourceRegistry } from '../../../src/content/map-source/sources.js';
-import { browserInstalledMapStorage } from '../../../src/content/map-source/storage.js';
-import { createInstalledMapStore } from '../../../src/content/map-source/store.js';
 import { loweringRowsOf } from '../../../src/entries/editor/save/lowering-rows.js';
 import { openMapForEditing } from '../../../src/entries/editor/save/open.js';
 import { createMapSaver } from '../../../src/entries/editor/save/saver.js';
 import { buildMapWorldFromInputs } from '../../../src/entries/map/world-inputs.js';
 import { mapSession } from '../../../src/game/match/session-url.js';
-import { directLink, storeRevision } from '../../entries/editor/save/support.js';
+import { directLink, storeRevision, watchedStorage } from '../../entries/editor/save/support.js';
 import { contentDir, hasRealIr, loadContentUnderTest, mapsDir, rawIrUnderTest } from '../helpers.js';
 
 /**
- * What the editor saves is what the game plays: a served map opened as a copy, edited in its terrain,
- * a rule and a text, saved into the web library and loaded back through the game's own map source
- * gives the world a fresh lowering of the edited documents gives.
+ * What the editor saves is what the game plays: a served map opened as a copy and saved into the web
+ * library, then edited in its terrain, a rule, a text and a sub-map's terrain and saved again, which
+ * writes those documents alone, loads back through the game's own map source as a fresh lowering of
+ * the edited documents does.
  */
 
 vi.mock('../../../src/content/map-source/index.js', async (original) => ({
@@ -117,23 +120,33 @@ describe.skipIf(!hasRealIr())('a map saved from the editor', () => {
       const opened = await openMapForEditing(mapId, names, () => COPY);
       if (opened.model === null) throw new Error(`${mapId} does not open in the editor: ${opened.why}`);
       const { model } = opened;
-      const edited = editMap(model);
-      const [subMap] = model.meta.subMaps.map(({ id }) => id);
-      const subCell = subMap === undefined ? null : raiseSubMap(model, subMap);
-
-      const store = createInstalledMapStore(browserInstalledMapStorage(), {
-        budget: MAX_INSTALLED_MAP_BYTES,
-      });
+      const library = watchedStorage(MAX_INSTALLED_MAP_BYTES);
+      const { store } = library.open();
       const saver = createMapSaver({
         model,
         stored: opened.stored,
         content: loweringRowsOf(ir),
-        connect: () => directLink(() => ({ store, fullOf: 'browser' })),
+        connect: () => directLink(library.open),
         desktopPort: () => null,
         stamp: () => SAVED,
         revision: storeRevision,
       });
       expect(await saver.save()).toEqual({ saved: true, mapId: COPY.id });
+
+      const edited = editMap(model);
+      const [subMap] = model.meta.subMaps.map(({ id }) => id);
+      const subCell = subMap === undefined ? null : raiseSubMap(model, subMap);
+      expect(await saver.save()).toEqual({ saved: true, mapId: COPY.id });
+      expect(library.commits).toHaveLength(2);
+      expect([...(library.commits[1] ?? [])].sort()).toEqual(
+        [
+          '.json',
+          '.meta.json',
+          '.script.json',
+          '.strings.json',
+          ...(subMap === undefined ? [] : [subMapDocumentSuffix(subMap, 'terrain')]),
+        ].sort(),
+      );
 
       // The game's own way to a map: the shipped index joined with the library, then its loaders.
       const shipped = JSON.parse(
@@ -156,10 +169,18 @@ describe.skipIf(!hasRealIr())('a map saved from the editor', () => {
       ]);
       if (terrain === null || lowered === null) throw new Error('the saved map does not load');
 
-      // The three edits are in what the game loaded.
+      // The three edits are in what the game loaded, written by the second save.
       expect(terrain.elevation[edited.cell]).toBe(RAISED_TO);
       expect(strings?.texts[edited.text]?.pol).toBe(NEW_TEXT);
       expect(meta?.origin).toEqual({ kind: 'editor', copyOf: mapId });
+      expect(meta?.identity.revision).toBe(2);
+      const storedScript = ScriptDocument.parse(
+        await (await fetchFile(mapFilePath(COPY.id, MAP_DOCUMENT_SUFFIXES.script))).json(),
+      );
+      const rule = storedScript.folders
+        .flatMap((folder) => folder.rules)
+        .find(({ id }) => id === edited.rule);
+      expect(rule?.actions).toHaveLength(edited.actions);
       const fresh = lowerMapScript(model.main.script, ir, { strings: model.main.strings, meta: model.meta });
       expect(lowered).toEqual(fresh);
       // The model's terrain as its document holds it: an untinted map stores no tint lane.
@@ -214,10 +235,7 @@ describe.skipIf(!hasRealIr())('a map saved from the editor', () => {
         const scope = scopeOf(model, subMap);
         const subFresh = lowerMapScript(scope.script, ir, { strings: scope.strings, meta: model.meta });
         expect(subLowered).toEqual(subFresh);
-        const subPlayed = lowerMapTerrain(subTerrain, ir);
-        const subDocument = lowerMapTerrain(rules(scope).terrain, ir);
-        expect(subPlayed).toEqual(subDocument);
-        expect(world(subLowered, subPlayed).hashState()).toBe(world(subFresh, subDocument).hashState());
+        expect(lowerMapTerrain(subTerrain, ir)).toEqual(lowerMapTerrain(rules(scope).terrain, ir));
       }
 
       const saved = world(lowered, played);

@@ -10,22 +10,29 @@ import { serveMapPort } from '../../../../../desktop/src/maps/port.js';
 import { createDesktopMapStore } from '../../../../../desktop/src/maps/store.js';
 import { SUB_MAP } from '../../../../../editor/test/fixtures/map.js';
 import { MapStorageFullError } from '../../../../src/content/map-source/installed.js';
-import {
-  browserInstalledMapStorage,
-  desktopInstalledMapStorage,
-} from '../../../../src/content/map-source/storage.js';
+import { desktopInstalledMapStorage } from '../../../../src/content/map-source/storage.js';
 import {
   createInstalledMapStore,
   type InstalledMapStorage,
 } from '../../../../src/content/map-source/store.js';
 import type { SaveStore } from '../../../../src/entries/editor/save/serve.js';
 import { desktopMapStoreOver } from '../../../../src/view/platform/desktop-bridge.js';
-import { COPY_ID, copiedModel, directLink, MADE, PACK, SAVED, saverOf, storedMap } from './support.js';
+import {
+  BUDGET,
+  COPY_ID,
+  copiedModel,
+  directLink,
+  MADE,
+  PACK,
+  SAVED,
+  saverOf,
+  storedMap,
+  watchedStorage,
+} from './support.js';
 
 const STROKE = { name: { key: 'heightStroke', params: {} }, stage: 'terrain' } as const;
 const OTHER_ID = '1b2c3d4e-5f60-4a7b-8c9d-0e1f2a3b4c5d';
 const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3]);
-const BUDGET = 1024 * 1024;
 
 function raise(model: MapModel, height: number) {
   const edit = model.editTerrain(null);
@@ -35,36 +42,6 @@ function raise(model: MapModel, height: number) {
 
 const retitle = (model: MapModel, title: string): void =>
   model.setMeta({ ...model.meta, title: { pol: title } }, ['texts']);
-
-/** The web storage, with the suffixes of every commit, and a commit it refuses on demand. */
-function watchedStorage() {
-  const storage = browserInstalledMapStorage();
-  const commits: MapFileSuffix[][] = [];
-  let refusal: unknown;
-  const watched: InstalledMapStorage = {
-    ...storage,
-    async commit(drop, put, sources) {
-      if (refusal !== undefined) {
-        const refused = refusal;
-        refusal = undefined;
-        throw refused;
-      }
-      await storage.commit(drop, put, sources);
-      commits.push(put.flatMap((map) => [...map.files.keys()]));
-    },
-  };
-  return {
-    storage,
-    commits,
-    refuseOnce: (error: unknown) => {
-      refusal = error;
-    },
-    open: (): SaveStore => ({
-      store: createInstalledMapStore(watched, { budget: BUDGET }),
-      fullOf: 'browser',
-    }),
-  };
-}
 
 describe('saving the open map into the web library', () => {
   beforeEach(() => {
