@@ -126,6 +126,7 @@ export type {
   WarningId,
   WarningParams,
 } from './validate/findings.js';
+export { sizeRefusals } from './validate/read.js';
 export { assetReferences } from './validate/references.js';
 export {
   type MapValidation,

@@ -8,10 +8,12 @@ import {
   type DocumentPlace,
   decodeTerrain,
   MAP_DOCUMENT_SUFFIXES,
+  MAP_DOCUMENTS,
   MAP_FORMAT_VERSION,
   MAX_MAP_DOCUMENT_BYTES,
   type MapAssetFile,
   type MapFileSuffix,
+  type MapFiles,
   type PlacedDocument,
   placedDocument,
   placedTextDocument,
@@ -20,6 +22,7 @@ import {
   SUB_MAP_DOCUMENTS,
   type SubMapDocumentKind,
   type SubMapId,
+  sizeRefusals,
   subMapDocumentSuffix,
   TEXT_DOCUMENT_KINDS,
   TerrainDocument,
@@ -171,6 +174,29 @@ function checkSubMapDocument(
   if (!read.ok) throw new CatalogInstallError('verify', `${url} does not match this build`);
 }
 
+/** The documents downloaded for one map, as the format's size stage reads them. */
+function downloadedDocuments(
+  files: ReadonlyMap<MapFileSuffix, Uint8Array>,
+  subMaps: readonly SubMapId[],
+): MapFiles {
+  const decoder = new TextDecoder();
+  const text = (suffix: MapFileSuffix): string | undefined => {
+    const bytes = files.get(suffix);
+    return bytes === undefined ? undefined : decoder.decode(bytes);
+  };
+  return {
+    copy: 'whole',
+    documents: Object.fromEntries(MAP_DOCUMENTS.map((kind) => [kind, text(MAP_DOCUMENT_SUFFIXES[kind])])),
+    subMaps: new Map(
+      subMaps.map((subMap) => [
+        subMap,
+        Object.fromEntries(SUB_MAP_DOCUMENTS.map((kind) => [kind, text(subMapDocumentSuffix(subMap, kind))])),
+      ]),
+    ),
+    assets: null,
+  };
+}
+
 /** Checks the downloaded assets against the meta document that lists them, as a map's asset stage does,
  *  every picture's dimensions before a browser decodes it, and every recording's length before the
  *  narration decodes it whole. */
@@ -289,6 +315,8 @@ export async function installCatalogEntry(
           ),
         );
       }
+      if (!sizeRefusals(downloadedDocuments(files, subMaps)).empty)
+        throw new CatalogInstallError('verify', `${map.mapId} documents exceed their size limit together`);
       for (const asset of assets) {
         signal.throwIfAborted();
         await fetchFile(assetFileSuffix(asset), ASSET_MAX_BYTES[asset.type]);

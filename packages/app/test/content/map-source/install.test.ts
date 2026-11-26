@@ -5,7 +5,7 @@ import {
   type MapTextLanguage,
 } from '@open-northland/data';
 import { IR_VERSION } from '@open-northland/data/ir-version';
-import { ASSET_MAX_BYTES, assetIdOf } from '@open-northland/data/map-format';
+import { ASSET_MAX_BYTES, assetIdOf, MAX_MAP_DOCUMENT_BYTES } from '@open-northland/data/map-format';
 import { encodePng } from '@open-northland/formats/png';
 import { describe, expect, it, vi } from 'vitest';
 import {
@@ -68,6 +68,24 @@ const pictureAsset = {
   height: 1,
 } as const;
 const recordingAsset = { id: assetIdOf(RECORDING), type: 'audio/ogg', bytes: RECORDING.length } as const;
+
+/** `document` as the same document of sub-map `subMap`. */
+const inSubMap = <Doc extends { readonly header: object }>(document: Doc, subMap = 's1') => ({
+  ...document,
+  header: { ...document.header, subMap },
+});
+/** A sub-map's title in its meta document listing. */
+const LISTED_SUB_MAP = { title: { pol: 'Jaskinia' } };
+
+/** The four documents of map `mapId`'s sub-map `s1` as the catalogue serves them, by file name. */
+function subMapFiles(mapId: string, strings = stringsDocument(mapId)): Record<string, unknown> {
+  return {
+    [`${mapId}.sub-s1.json`]: inSubMap({ ...TINY_MAP, header: { ...TINY_MAP.header, map: mapId } }),
+    [`${mapId}.sub-s1.script.json`]: inSubMap(scriptDocument(mapId)),
+    [`${mapId}.sub-s1.strings.json`]: inSubMap(strings),
+    [`${mapId}.sub-s1.briefing.json`]: inSubMap(briefingDocument(mapId)),
+  };
+}
 
 function store() {
   const memory = memoryInstalledStorage();
@@ -217,18 +235,9 @@ describe('installing a catalogue entry', () => {
 
   it('stores the four documents of every sub-map the meta document lists, each placed in its sub-map', async () => {
     const entry = catalogEntry('cn-deep');
-    const inSubMap = <Doc extends { readonly header: object }>(document: Doc, subMap = 's1') => ({
-      ...document,
-      header: { ...document.header, subMap },
-    });
-    const listed = { title: { pol: 'Jaskinia' } };
+    const listed = LISTED_SUB_MAP;
     const meta = { 'cn-deep.meta.json': metaDocument('cn-deep', { subMaps: [{ id: 's1', ...listed }] }) };
-    const subMap = {
-      'cn-deep.sub-s1.json': inSubMap({ ...TINY_MAP, header: { ...TINY_MAP.header, map: 'cn-deep' } }),
-      'cn-deep.sub-s1.script.json': inSubMap(scriptDocument('cn-deep')),
-      'cn-deep.sub-s1.strings.json': inSubMap(stringsDocument('cn-deep')),
-      'cn-deep.sub-s1.briefing.json': inSubMap(briefingDocument('cn-deep')),
-    };
+    const subMap = subMapFiles('cn-deep');
     const { store: target, records, files } = store();
     const progress = vi.fn();
     const server = catalogServer([entry], { ...meta, ...subMap });
@@ -254,7 +263,10 @@ describe('installing a catalogue entry', () => {
       { ...subMap, 'cn-deep.sub-s1.strings.json': inSubMap(stringsDocument('cn-deep'), 's2') },
       { ...subMap, 'cn-deep.sub-s1.briefing.json': briefingDocument('cn-deep') },
       // Two heights for one cell: the schema reads it, the lane decode refuses it.
-      { ...subMap, 'cn-deep.sub-s1.json': { ...subMap['cn-deep.sub-s1.json'], elevation: TWO_CELL_LANE } },
+      {
+        ...subMap,
+        'cn-deep.sub-s1.json': { ...(subMap['cn-deep.sub-s1.json'] as object), elevation: TWO_CELL_LANE },
+      },
     ]) {
       const { store: other, records: none } = store();
       await expect(
@@ -282,6 +294,33 @@ describe('installing a catalogue entry', () => {
     ).rejects.toThrow(/twice/);
     expect(none.size).toBe(0);
     expect(records.size).toBe(1);
+  });
+
+  it("refuses a map whose documents, its sub-maps' included, pass the format's cap together", async () => {
+    const entry = catalogEntry('cn-big');
+    const meta = metaDocument('cn-big', { subMaps: [{ id: 's1', ...LISTED_SUB_MAP }] });
+    // Two halves, each far under the cap on one file, so only the cap on all of them refuses.
+    const half = 'x'.repeat(MAX_MAP_DOCUMENT_BYTES / 2);
+    const served = (padding: number): Record<string, unknown> => ({
+      'cn-big.meta.json': meta,
+      'cn-big.strings.json': stringsDocument('cn-big', { t0: { pol: half } }),
+      ...subMapFiles('cn-big', stringsDocument('cn-big', { t0: { pol: 'x'.repeat(padding) } })),
+    });
+    const sizeOf = (documents: Record<string, unknown>): number =>
+      Object.values(documents).reduce<number>(
+        (bytes, document) => bytes + JSON.stringify(document).length,
+        0,
+      );
+    // The documents the server fills in itself: the terrain and the briefing, and no script.
+    const own = { terrain: TINY_MAP, briefing: briefingDocument('cn-big') };
+    const padding = MAX_MAP_DOCUMENT_BYTES - sizeOf(own) - sizeOf(served(0));
+    const { store: target, records } = store();
+    const install = (documents: Record<string, unknown>) =>
+      installCatalogEntry(entry, { api: API, store: target, fetchImpl: catalogServer([entry], documents) });
+    await expect(install(served(padding + 1))).rejects.toThrow(/together/);
+    expect(records.size).toBe(0);
+    await install(served(padding));
+    expect([...records.keys()]).toEqual(['cn-big']);
   });
 
   it('records the languages the catalogue lists, the ones an update compares', async () => {
