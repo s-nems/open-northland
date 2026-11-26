@@ -3,6 +3,7 @@
 import { type ScriptDocument, ScriptDocument as ScriptSchema } from '@open-northland/data/map-format';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { rulesScript } from '../../../../../../../editor/test/fixtures/rules.js';
+import { watchFieldTyping } from '../../../../../../src/entries/editor/shell/keys.js';
 import {
   buttonNamed,
   click,
@@ -145,8 +146,14 @@ describe('the Miejsca tab', () => {
     expect(model.main.script.places[1]?.label).toBe('Wieś');
     expect(history.nextUndo?.name.key).toBe('rules.steps.placeLabel');
     const renamed = model.main.script;
+    const lifetime = new AbortController();
+    const typing = watchFieldTyping(window, lifetime.signal);
+    nameField().dispatchEvent(new Event('input', { bubbles: true }));
     rename(' ');
     expect([nameField().value, model.main.script]).toEqual(['Wieś', renamed]);
+    // The refused text gone, the field holds no typing: Ctrl+Z steps the editor's history.
+    expect(typing(nameField())).toBe(false);
+    lifetime.abort();
     // A point may share the name; another area may not.
     click(row('Obszar bez nazwy'));
     rename('Wieś');

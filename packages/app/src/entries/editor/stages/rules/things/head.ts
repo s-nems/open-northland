@@ -58,10 +58,20 @@ export function createThingHead(deps: ThingHeadDeps): ThingHead {
   root.append(head, note.element, about);
 
   let held = '';
+  let restoring = false;
+  /** The map's name back in the field, which then holds no typing of its own, so undo steps the editor's
+   *  history again. */
+  const putBack = (): void => {
+    setValue(name, held);
+    restoring = true;
+    name.dispatchEvent(new Event('change'));
+    restoring = false;
+  };
   const settle = (): void => {
+    if (restoring) return;
     const typed = name.value.trim();
     if (typed === '') {
-      setValue(name, held);
+      putBack();
       note.say(deps.empty);
       return;
     }
@@ -69,7 +79,7 @@ export function createThingHead(deps: ThingHeadDeps): ThingHead {
       setHidden(note.element, true);
       return;
     }
-    setValue(name, held);
+    putBack();
     note.say(deps.taken);
   };
   name.addEventListener('change', settle);
