@@ -19,6 +19,8 @@ export interface PageChange {
   readonly text?: { readonly part: PagePart; readonly language: Language | null };
   /** The page's picture for a null `language`, else its recording in `language`. */
   readonly file?: { readonly language: Language | null };
+  /** The paragraph of a converted page that reads otherwise: its block in `language`. */
+  readonly paragraph?: { readonly language: Language; readonly block: number };
 }
 
 const PAGE_PARTS: readonly PagePart[] = ['title', 'body'];
@@ -36,7 +38,8 @@ export function seenPages(map: MapContent): ReadonlyMap<SubMapId | null, SeenPag
 /**
  * What a change from `seen` to the documents `map` holds now did to the pages, the first scope it
  * touched deciding: a page that came or changed, with its picture or the first language in registry
- * order its recording changed in, else the page in the place of one that went, else an editor page
+ * order its recording changed in or the first paragraph of a converted page that reads otherwise,
+ * else the page in the place of one that went, else an editor page
  * whose title or text changed, with the first language in registry order it changed in. Null when no
  * page changed.
  */
@@ -52,7 +55,12 @@ export function pageChange(
       const changed = briefing.pages.find((page) => held.get(page.id) !== page);
       if (changed !== undefined) {
         const file = fileChange(held.get(changed.id), changed);
-        return { place: { subMap, id: changed.id }, ...(file === undefined ? {} : { file }) };
+        const paragraph = paragraphChange(held.get(changed.id), changed);
+        return {
+          place: { subMap, id: changed.id },
+          ...(file === undefined ? {} : { file }),
+          ...(paragraph === undefined ? {} : { paragraph }),
+        };
       }
       const kept = new Set(briefing.pages.map((page) => page.id));
       const gone = before.briefing.pages.findIndex((page) => !kept.has(page.id));
@@ -86,4 +94,21 @@ function fileChange(before: Page | undefined, after: Page): PageChange['file'] {
   if (was.picture !== is.picture) return { language: null };
   const language = LANGUAGES.find((each) => was.voices[each] !== is.voices[each]);
   return language === undefined ? undefined : { language };
+}
+
+/** The first paragraph `after` reads otherwise than `before`, both converted with the same blocks in a
+ *  language: the first language in registry order, then the first block; none for any other change. */
+function paragraphChange(before: Page | undefined, after: Page): PageChange['paragraph'] {
+  if (before === undefined || !('converted' in before) || !('converted' in after)) return undefined;
+  for (const language of LANGUAGES) {
+    const was = before.converted[language];
+    const is = after.converted[language];
+    if (was === is || was === undefined || is === undefined || was.length !== is.length) continue;
+    const block = is.findIndex((each, at) => {
+      const held = was[at];
+      return each !== held && each.kind === 'text' && held?.kind === 'text' && each.text !== held.text;
+    });
+    if (block >= 0) return { language, block };
+  }
+  return undefined;
 }

@@ -13,7 +13,7 @@ import type { MapModel } from '@open-northland/editor/model';
 import { formatMessage } from '../../../../../i18n/index.js';
 import type { UploadConverter, UploadOutcome } from '../../../uploads/convert.js';
 import type { ConvertedUpload } from '../../../uploads/protocol.js';
-import { convertedText, type FileWordsContext, fileName, refusalText } from './words.js';
+import { convertedText, type FileWordsContext, refusalText } from './words.js';
 
 /** An upload that still converts: a row of „Pliki” for a recording, the row it replaces, or the slot. */
 export interface PendingUpload {
@@ -68,7 +68,8 @@ export interface FileSession {
   readonly refusals: readonly RefusalNote[];
   source(id: AssetId): FileSource | undefined;
   /** Converts each file, then enters them in the order they were picked, one step each; with a slot's
-   *  `place`, the file entering the map and its place in one step. A batch ends with one toast. */
+   *  `place`, the file entering the map and its place in one step. A batch ends with one toast, and
+   *  so does a single file the map did not take. */
   upload(files: readonly File[], place: AssetPlace): void;
   /** Converts `file` and puts it in place of the map's file `id` wherever that is used. */
   replace(id: AssetId, file: File): void;
@@ -83,6 +84,8 @@ export interface FileSessionDeps {
   readonly history: History;
   readonly converter: UploadConverter;
   readonly words: () => FileWordsContext;
+  /** How a file of the map is named where the author reads it. */
+  readonly nameOf: (asset: Asset) => string;
   readonly toast: (text: string) => void;
   /** The pending uploads or the refusals changed. */
   readonly changed: () => void;
@@ -103,7 +106,7 @@ export function createFileSession(deps: FileSessionDeps): FileSession {
   let refusals: RefusalNote[] = [];
   let nextKey = 0;
 
-  const nameOf = (asset: Asset): string => fileName(asset, sources.get(asset.id)?.name, deps.words());
+  const { nameOf } = deps;
   const start = (file: File, place: AssetPlace, replacing: AssetId | null): PendingUpload => {
     const recording = !file.type.startsWith('image/');
     const entry = {
@@ -202,10 +205,11 @@ export function createFileSession(deps: FileSessionDeps): FileSession {
           for (const { entry } of jobs) settle(entry);
           deps.changed();
         }
-        const context = deps.words();
-        if (jobs.length > 1)
-          deps.toast(formatMessage(context.words.toasts.batch, { added, count: jobs.length }));
+        const { toasts } = deps.words().words;
+        const [only] = jobs;
+        if (jobs.length > 1) deps.toast(formatMessage(toasts.batch, { added, count: jobs.length }));
         else if (added === 1) deps.toast(last);
+        else if (only !== undefined) deps.toast(formatMessage(toasts.refused, { name: only.file.name }));
         if (refusals.length > 0) deps.refused(anchor);
       })();
     },
@@ -231,6 +235,7 @@ export function createFileSession(deps: FileSessionDeps): FileSession {
           if ('refusal' in entered) {
             const anchor: RefusalAnchor = still ? { kind: 'row', asset: id } : { kind: 'list' };
             refuse(entered.refusal, anchor);
+            deps.toast(formatMessage(deps.words().words.toasts.refused, { name: file.name }));
             deps.refused(anchor);
             return;
           }

@@ -1,5 +1,10 @@
 import type { Language } from '@open-northland/data';
-import { type Asset, MAX_RECORDING_SECONDS } from '@open-northland/data/map-format';
+import {
+  type Asset,
+  MAX_RECORDING_SECONDS,
+  type PageId,
+  type SubMapId,
+} from '@open-northland/data/map-format';
 import type { AssetRefusal, AssetUse } from '@open-northland/editor/assets';
 import { MAX_RECORDING_SAMPLE_RATE } from '@open-northland/map-import/recording';
 import type { EditorMessages } from '../../../../../i18n/editor/index.js';
@@ -14,14 +19,23 @@ const MIB = KIB * KIB;
 const SECONDS_PER_MINUTE = 60;
 const HZ_PER_KHZ = 1000;
 const PIXELS_PER_MEGAPIXEL = 1_000_000;
-/** How many leading digits of its id an unnamed file shows. */
-const SHOWN_ID_DIGITS = 8;
-
 /** The words a file's sizes, names and messages read in. */
 export interface FileWordsContext {
   readonly words: FilesWords;
   readonly names: Readonly<Record<Language, string>>;
   readonly localeTag: string;
+  /** How a page of scope `subMap` is named where the author reads it. */
+  readonly pageName: (subMap: SubMapId | null, page: PageId) => string;
+}
+
+/** What names a file, which the map stores no name of. */
+export interface FileNaming {
+  /** The name it was uploaded under this session. */
+  readonly uploaded: string | undefined;
+  /** The first place that uses it. */
+  readonly use: AssetUse | undefined;
+  /** Its place, from 1, among the map's files. */
+  readonly number: number;
 }
 
 const decimal = (value: number, tag: string, digits: number) =>
@@ -58,18 +72,37 @@ export function recordingMinutes(tag: string): string {
   return decimal(Math.floor((MAX_RECORDING_SECONDS / SECONDS_PER_MINUTE) * 10) / 10, tag, 1);
 }
 
-/** The name a file shows: the one it was uploaded under this session, else its kind and the start of
- *  its id, since the map stores no file names. */
-export function fileName(asset: Asset, uploaded: string | undefined, { words }: FileWordsContext): string {
+/**
+ * The name a file shows: the one it was uploaded under this session, else the first place that uses it,
+ * with its place among that page's pictures or recordings where the page holds several, else its kind
+ * and its number among the map's files.
+ */
+export function fileName(
+  asset: Asset,
+  { uploaded, use, number }: FileNaming,
+  context: FileWordsContext,
+): string {
   if (uploaded !== undefined) return uploaded;
-  const id = asset.id.slice(0, SHOWN_ID_DIGITS);
-  return formatMessage(asset.type === 'image/png' ? words.unnamed.picture : words.unnamed.recording, { id });
+  const { named, unnamed } = context.words;
+  const picture = asset.type === 'image/png';
+  if (use === undefined) return formatMessage(picture ? unnamed.picture : unnamed.recording, { number });
+  if (use.kind === 'mapPicture') return named.mapPicture;
+  const several = use.of > 1;
+  const place = {
+    page: shownMapText(context.pageName(use.subMap, use.page)),
+    at: use.at,
+    of: use.of,
+    language: use.language === null ? '' : context.names[use.language],
+  };
+  if (use.language === null) return formatMessage(several ? named.pictureOf : named.picture, place);
+  return formatMessage(several ? named.recordingOf : named.recording, place);
 }
 
-/** Where a file is used, as „Gdzie używany” names it; a page's own label is shown safely. */
-export function useText(use: AssetUse, { words, names }: FileWordsContext): string {
+/** Where a file is used, as „Gdzie używany” names it; a page's name is shown safely. */
+export function useText(use: AssetUse, context: FileWordsContext): string {
+  const { words, names } = context;
   if (use.kind === 'mapPicture') return words.uses.mapPicture;
-  const label = shownMapText(use.label);
+  const label = shownMapText(context.pageName(use.subMap, use.page));
   if (use.language === null) return formatMessage(words.uses.page, { label });
   return formatMessage(words.uses.pageVoice, { label, language: names[use.language] });
 }

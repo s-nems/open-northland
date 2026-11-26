@@ -13,12 +13,15 @@ import { type MapModel, type MapScopeModel, scopeOf } from '@open-northland/edit
 import { type ScriptIndex, scriptIndex } from '@open-northland/editor/rules';
 import {
   addPage,
+  convertedLosses,
   deletePage,
+  hasMadeUpLabel,
   type MapTextEntry,
   type MapTexts,
   pageFiles,
   renamePage,
   replaceConvertedPage,
+  setConvertedText,
   setPagePicture,
   setPageVoice,
   type TextEdit,
@@ -42,10 +45,20 @@ import { placeKey } from '../rows.js';
 import type { StaleMarks } from '../stale.js';
 import { createPageBook, type PageBookView } from './book.js';
 import { type PageChange, pageChange, seenPages } from './changes.js';
+import { convertedView } from './converted.js';
 import { openPageDeleteDialog } from './delete-dialog.js';
 import { createPageEditor, type PageEditorView, type PageFilesView, type PagePart } from './editor.js';
 import { createPageList, type PageListRow } from './list.js';
-import { type PagePlace, type PageRow, type PageUse, pageKey, pageRows, pageTexts } from './rows.js';
+import { openPageReplaceDialog } from './replace-dialog.js';
+import {
+  type PagePlace,
+  type PageRow,
+  type PageUse,
+  pageKey,
+  pageRows,
+  pageTexts,
+  pageUses,
+} from './rows.js';
 import './pages.css';
 
 /** Where a rule shows a page: the line of its list. */
@@ -91,6 +104,9 @@ export interface PagesTab {
   open(change: PageChange): void;
   /** Draw the open page's file slots alone, as the uploads and the player stand. */
   showFiles(): void;
+  /** How page `place` is named where the author reads it: its label, and after a label the
+   *  conversion made up the first rule that shows the page. */
+  nameOf(place: PagePlace): string;
   /** An upload into `place` was refused: the keyboard goes to the refusal while its page is open. */
   refused(place: PageSlotPlace): void;
   /** Open the page of `place`, the keyboard on its slot, or on its row where no slot shows. */
@@ -164,16 +180,12 @@ export function createPagesTab(deps: PagesTabDeps): PagesTab {
     rename,
     delete: remove,
     preview: () => book.element.scrollIntoView({ block: 'start' }),
-    replace() {
+    replace,
+    paragraph(language, block, value) {
       const row = current();
-      if (row === undefined) return;
-      const replaced = replaceConvertedPage(model, row.subMap, row.id);
-      if (replaced === null) {
-        deps.toast(words.shell.noFreeId);
-        return;
-      }
-      deps.commit(replaced);
-      editor.focusText('title', required());
+      const edit =
+        row === undefined ? null : setConvertedText(model, row.subMap, row.id, language, block, value);
+      if (edit !== null) deps.commit(edit);
     },
     text(part, language, value) {
       const row = current();
@@ -252,7 +264,7 @@ export function createPagesTab(deps: PagesTabDeps): PagesTab {
   }
   /** The keyboard on the open page's slot of `language` from afar, or on its row where no slot shows. */
   const landOnFile = (language: Language | null): void => {
-    if (current()?.editable !== true || !editor.focusFile(language, 'afar')) list.focusCurrent();
+    if (current()?.made !== true || !editor.focusFile(language, 'afar')) list.focusCurrent();
   };
 
   function add(): void {
@@ -276,6 +288,31 @@ export function createPagesTab(deps: PagesTabDeps): PagesTab {
     else if (value.trim() !== '' && label !== value.trim()) {
       deps.toast(formatMessage(own.renamed, { label: shownMapText(label) }));
     }
+  }
+
+  function replace(): void {
+    const row = current();
+    if (row === undefined || !('converted' in row.page)) return;
+    dialog = openPageReplaceDialog({
+      words: own.replaceDialog,
+      label: row.page.label,
+      losses: convertedLosses(row.page),
+      localeTag: deps.localeTag,
+      scale: deps.scale(),
+      confirm() {
+        const replaced = replaceConvertedPage(model, row.subMap, row.id);
+        if (replaced === null) {
+          deps.toast(words.shell.noFreeId);
+          editor.focusReplace();
+          return;
+        }
+        deps.commit(replaced);
+        editor.focusText('title', required());
+      },
+      closed: () => {
+        dialog = null;
+      },
+    });
   }
 
   function remove(): void {
@@ -309,10 +346,24 @@ export function createPagesTab(deps: PagesTabDeps): PagesTab {
     });
   }
 
-  function useText(use: PageUse): string {
+  function ruleText(use: PageUse): string {
     const where = { kind: 'rule', rule: use.rule, number: use.number, label: use.label } as const;
-    const rule = placeText(where, null, model, words.texts);
+    return placeText(where, null, model, words.texts);
+  }
+
+  function useText(use: PageUse): string {
+    const rule = ruleText(use);
     return use.skipped ? `${rule}${words.texts.map.metaJoiner}${words.texts.table.skipped}` : rule;
+  }
+
+  function nameOf({ subMap, id }: PagePlace): string {
+    const scope = subMap === null ? model.main : model.subMaps.get(subMap);
+    const held = scope?.briefing.pages.find((each) => each.id === id);
+    if (scope === undefined || held === undefined) return '';
+    const [first, ...others] = hasMadeUpLabel(scope.briefing, held) ? pageUses(indexOf(scope), id) : [];
+    if (first === undefined) return held.label;
+    const named = others.length === 0 ? own.usedBy : own.usedByMore;
+    return formatMessage(named, { label: held.label, rule: ruleText(first) });
   }
 
   function pairView(subMap: SubMapId | null, text: TextId | undefined, lines: boolean): PairView | null {
@@ -336,7 +387,7 @@ export function createPagesTab(deps: PagesTabDeps): PagesTab {
     const { title, body } = pageTexts(row.page);
     return {
       label: row.page.label,
-      editable: row.editable,
+      converted: 'converted' in row.page ? convertedView(row.page, required(), deps.beside()) : null,
       title: pairView(row.subMap, title, false),
       body: pairView(row.subMap, body, true),
       files: filesView(row),
@@ -383,7 +434,7 @@ export function createPagesTab(deps: PagesTabDeps): PagesTab {
     });
     const shownIn = read?.lang ?? main;
     const gaps = [
-      ...(row.editable && !texted ? [own.emptyText] : []),
+      ...(row.made && !texted ? [own.emptyText] : []),
       ...(fallsBack && shownIn !== shown
         ? [
             formatMessage(own.fallbackShown, {
@@ -409,7 +460,7 @@ export function createPagesTab(deps: PagesTabDeps): PagesTab {
         : voicedSomewhere
           ? [formatMessage(own.voiceSilent, { inLanguage })]
           : [];
-    const notes = [row.editable ? own.previewNote : own.convertedPreview, ...voiceLine];
+    const notes = [row.made ? own.previewNote : own.convertedPreview, ...voiceLine];
     return {
       key: row.key,
       mission: localizedMapText(model.meta.title, shown) ?? '',
@@ -429,8 +480,8 @@ export function createPagesTab(deps: PagesTabDeps): PagesTab {
     const beside = deps.beside();
     return rows.map((row, at) => ({
       key: row.key,
-      label: row.page.label,
-      state: !row.editable
+      label: nameOf(row),
+      state: !row.made
         ? own.converted
         : row.missing && beside !== null
           ? formatMessage(own.missing, { language: names[beside] })
@@ -486,17 +537,21 @@ export function createPagesTab(deps: PagesTabDeps): PagesTab {
       selected = change.place === null ? null : pageKey(change.place);
       show();
       if (change.file !== undefined) landOnFile(change.file.language);
-      else if (change.text === undefined) list.focusCurrent();
+      else if (change.paragraph !== undefined) {
+        const { language, block } = change.paragraph;
+        if (!editor.focusParagraph(language, block)) list.focusCurrent();
+      } else if (change.text === undefined) list.focusCurrent();
       else editor.focusText(change.text.part, change.text.language ?? required());
     },
     showFiles() {
       const row = current();
-      if (row?.editable === true) editor.showFiles(filesView(row));
+      if (row?.made === true) editor.showFiles(filesView(row));
       book.played();
     },
+    nameOf,
     refused(place) {
       const row = current();
-      if (row?.editable !== true || row.subMap !== place.subMap || row.id !== place.page) return;
+      if (row?.made !== true || row.subMap !== place.subMap || row.id !== place.page) return;
       editor.showFiles(filesView(row));
       editor.focusRefusal(place.language);
     },

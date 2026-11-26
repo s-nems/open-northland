@@ -271,6 +271,7 @@ export function createTextsStage(deps: TextsStageDeps): TextsStage {
       render();
       pages.revealFile(place);
     },
+    pageName: (subMap, id) => pages.nameOf({ subMap, id }),
   });
   panels.files.append(files.tab);
 

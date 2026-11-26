@@ -12,10 +12,12 @@ import {
 import { quietTextField } from '../../../../../hud/dom/parts/text-field.js';
 import type { EditorMessages } from '../../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../../i18n/index.js';
+import { hasHiddenCharacters } from '../../../shell/map-text.js';
 import { showStored } from '../../../shell/stored-text.js';
-import { createFieldPair, type PairView, textField } from '../field-pair.js';
+import { createFieldPair, type FieldPair, type PairView, textField } from '../field-pair.js';
 import { createFileSlot, type FileSlot, type FileSlotView } from '../files/slot.js';
 import type { FileWordsContext } from '../files/words.js';
+import type { ConvertedRow, ConvertedView } from './converted.js';
 
 type TextsWords = EditorMessages['texts'];
 
@@ -25,6 +27,9 @@ const OFFERED_LABEL_CHARS = 64;
 const OFFERED_PAGE_TITLE_CHARS = 60;
 /** Lines the page's text opens with, an editor design value. */
 const BODY_ROWS = 7;
+/** Lines a paragraph of a converted page opens with before it grows with its text, an editor design
+ *  value. */
+const PARAGRAPH_ROWS = 2;
 
 /** A text of an editor page. */
 export type PagePart = 'title' | 'body';
@@ -40,9 +45,9 @@ export interface PageUseView {
 
 export interface PageEditorView {
   readonly label: string;
-  /** Made in the editor; a converted page is shown as it is. */
-  readonly editable: boolean;
-  /** The page's title and text with their translations; null where the page holds none. */
+  /** A converted page's paragraphs and what stands between them; null for a page made in the editor. */
+  readonly converted: ConvertedView | null;
+  /** The title and text of a page made in the editor with their translations; null where it holds none. */
   readonly title: PairView | null;
   readonly body: PairView | null;
   readonly files: PageFilesView;
@@ -73,6 +78,8 @@ export interface PageEditorEvents {
   preview(): void;
   replace(): void;
   text(part: PagePart, language: Language, value: string): void;
+  /** Write the paragraph block `block` of the converted page holds in `language`. */
+  paragraph(language: Language, block: number, value: string): void;
   /** Open `rule` at its line that shows the page; `from` is the link the keyboard returns to. */
   openUse(rule: string, from: HTMLElement): void;
   readonly files: PageFileEvents;
@@ -85,6 +92,11 @@ export interface PageEditor {
   focusName(): void;
   /** Put the keyboard on the field of `part` in `language`. */
   focusText(part: PagePart, language: Language): void;
+  /** Put the keyboard on the paragraph block `block` of the converted page holds in `language`; false
+   *  when the form shows no such paragraph. */
+  focusParagraph(language: Language, block: number): boolean;
+  /** Put the keyboard on „Zastąp stroną edytora”. */
+  focusReplace(): void;
   /** Draw the page's slots alone, as the uploads and the player stand. */
   showFiles(files: PageFilesView): void;
   /** Put the keyboard on the picture's slot, or on the recording's slot of `language`, outlining the
@@ -99,8 +111,9 @@ export interface PageEditor {
 /**
  * The open page of „Odprawy” (UI.md "Tab „Odprawy”"): its name over „Usuń”, then for a page made in
  * the editor its title and text beside their translations, the slot of its picture and a recording
- * slot per shown language; for a converted page the note that it keeps its own layout and „Zastąp
- * stroną edytora”; then the rules that show it. A field commits when it is left.
+ * slot per shown language; for a converted page the note that it keeps its own layout, a field per
+ * paragraph beside its translation, with a mark where a picture, a view of the map or a recording
+ * stands, and „Zastąp stroną edytora”; then the rules that show it. A field commits when it is left.
  */
 export function createPageEditor(
   words: TextsWords,
@@ -220,7 +233,70 @@ export function createPageEditor(
   replace.addEventListener('click', () => events.replace());
   const callout = note(own.convertedNote);
   callout.classList.add('editor-pages__callout');
-  converted.append(callout, replace, note(own.replaceNote));
+  const paragraphs = element('div', 'editor-pages__paragraphs');
+  const absent = note('');
+  converted.append(callout, paragraphs, absent, replace, note(own.replaceNote));
+
+  /** A paragraph's fields by its style and its place among the paragraphs of that style, kept while
+   *  the editor lives so a redraw keeps the keyboard and what was typed. */
+  const paragraphFields = new Map<string, { readonly pair: FieldPair; row: ConvertedRow | null }>();
+  const paragraphOf = (style: 'title' | 'body', number: number) => {
+    const key = `${style}/${number}`;
+    const known = paragraphFields.get(key);
+    if (known !== undefined) return known;
+    const made: { readonly pair: FieldPair; row: ConvertedRow | null } = {
+      row: null,
+      pair: createFieldPair({
+        words,
+        names,
+        caption: style === 'title' ? own.paragraphTitle : formatMessage(own.paragraph, { number }),
+        kind: style === 'title' ? words.kinds.pageTitle : words.kinds.pageText,
+        rows: PARAGRAPH_ROWS,
+        max: null,
+        commit(language, value) {
+          const cells = made.row?.kind === 'paragraph' ? made.row.cells : [];
+          const cell = cells.find((each) => each.language === language);
+          if (cell !== undefined) events.paragraph(language, cell.block, value);
+        },
+      }),
+    };
+    made.pair.root.classList.add('editor-pages__paragraph');
+    paragraphFields.set(key, made);
+    return made;
+  };
+  const showConverted = (view: ConvertedView): void => {
+    const counts = { title: 0, body: 0 };
+    for (const held of paragraphFields.values()) held.row = null;
+    const nodes = view.rows.map((row): HTMLElement => {
+      if (row.kind === 'mark') {
+        const mark = element('p', 'editor-pages__between');
+        write(mark, own.marks[row.mark]);
+        return mark;
+      }
+      const held = paragraphOf(row.style, ++counts[row.style]);
+      held.row = row;
+      const [first, second] = row.cells;
+      const texts = Object.fromEntries(row.cells.map((cell) => [cell.language, cell.text]));
+      if (first !== undefined) {
+        held.pair.show({
+          required: first.language,
+          beside: second?.language ?? null,
+          words: texts,
+          stale: null,
+          hidden: row.cells.some((cell) => hasHiddenCharacters(cell.text, { lineBreaks: true })),
+        });
+      }
+      return held.pair.root;
+    });
+    setChildren(paragraphs, nodes);
+    setHidden(absent, view.absent.length === 0);
+    write(
+      absent,
+      view.absent
+        .map((language) => formatMessage(own.convertedAbsent, { language: names[language] }))
+        .join(' '),
+    );
+  };
 
   const uses = element('ul', 'editor-pages__uses');
   const usesNone = note(own.usesNone);
@@ -263,9 +339,9 @@ export function createPageEditor(
       if (shown?.label !== view.label) sayName(false);
       shown = view;
       showStored(name, view.label);
-      name.readOnly = !view.editable;
-      setHidden(made, !view.editable);
-      setHidden(converted, view.editable);
+      setHidden(made, view.converted !== null);
+      setHidden(converted, view.converted === null);
+      if (view.converted !== null) showConverted(view.converted);
       setHidden(title.root, view.title === null);
       if (view.title !== null) title.show(view.title);
       setHidden(body.root, view.body === null);
@@ -283,6 +359,16 @@ export function createPageEditor(
     focusText(part, language) {
       (part === 'title' ? title : body).focus(language);
     },
+    focusParagraph(language, block) {
+      for (const { pair, row } of paragraphFields.values()) {
+        const cells = row?.kind === 'paragraph' ? row.cells : [];
+        if (!cells.some((cell) => cell.language === language && cell.block === block)) continue;
+        pair.focus(language);
+        return true;
+      }
+      return false;
+    },
+    focusReplace: () => replace.focus(),
     showFiles,
     focusFile(language, from) {
       const slot = language === null ? picture : voiceSlots.get(language)?.slot;

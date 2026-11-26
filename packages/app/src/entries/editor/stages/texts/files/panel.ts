@@ -1,5 +1,14 @@
 import type { Language } from '@open-northland/data';
-import { ASSET_MAX_BYTES, type Asset, type AssetId, MAX_PICTURE_SIDE } from '@open-northland/data/map-format';
+import {
+  ASSET_MAX_BYTES,
+  type Asset,
+  type AssetId,
+  type BriefingDocument,
+  MAX_PICTURE_SIDE,
+  type MetaDocument,
+  type PageId,
+  type SubMapId,
+} from '@open-northland/data/map-format';
 import {
   type AssetUse,
   assetBudget,
@@ -44,6 +53,8 @@ export interface FilesPanelDeps {
   readonly pageRefused: (place: PageSlotPlace) => void;
   /** Opens the page a file is used on, the keyboard on the slot that holds it. */
   readonly openPage: (place: PageSlotPlace) => void;
+  /** How a page of scope `subMap` is named where the author reads it. */
+  readonly pageName: (subMap: SubMapId | null, page: PageId) => string;
 }
 
 /** The map's files as a page of „Odprawy” takes them: its slots, and the pictures and recordings its
@@ -90,7 +101,12 @@ const MAP_PICTURE: SlotPlace = { kind: 'mapPicture' };
 export function createFilesPanel(deps: FilesPanelDeps): FilesPanel {
   const { model, history, words } = deps;
   const own = words.files;
-  const context = (): FileWordsContext => ({ words: own, names: deps.names, localeTag: deps.localeTag });
+  const context = (): FileWordsContext => ({
+    words: own,
+    names: deps.names,
+    localeTag: deps.localeTag,
+    pageName: deps.pageName,
+  });
   let dialog: EditorDialog | null = null;
   const closed = (): void => {
     dialog = null;
@@ -106,6 +122,7 @@ export function createFilesPanel(deps: FilesPanelDeps): FilesPanel {
     history,
     converter: deps.uploads,
     words: context,
+    nameOf,
     toast: deps.toast,
     changed: () => {
       show();
@@ -113,8 +130,10 @@ export function createFilesPanel(deps: FilesPanelDeps): FilesPanel {
       deps.slotsChanged();
     },
     refused(anchor) {
-      if (anchor.kind !== 'slot') deps.open('files');
-      else if (anchor.place.kind === 'mapPicture') {
+      if (anchor.kind !== 'slot') {
+        deps.open('files');
+        tab.focusRefusal(anchor.kind === 'row' ? anchor.asset : null);
+      } else if (anchor.place.kind === 'mapPicture') {
         showSlot();
         slot.focusRefusal();
       } else deps.pageRefused(anchor.place);
@@ -124,7 +143,7 @@ export function createFilesPanel(deps: FilesPanelDeps): FilesPanel {
     },
     replaced(id) {
       show();
-      tab.focusRow(id, 'replace');
+      tab.focusReplace(id);
     },
   });
   const tab = createFilesTab(context, {
@@ -158,7 +177,7 @@ export function createFilesPanel(deps: FilesPanelDeps): FilesPanel {
       if (typeof count === 'number' && count > 0) {
         deps.toast(formatMessage(pluralForm(count, own.toasts.removedUnused, deps.localeTag), { count }));
       }
-      tab.focusAt(0, 'remove');
+      tab.focusRowAt(0);
     },
     open(use: AssetUse) {
       if (use.kind === 'mapPicture') {
@@ -179,13 +198,40 @@ export function createFilesPanel(deps: FilesPanelDeps): FilesPanel {
     },
   });
 
+  /** What names the map's files beside the session, read again once a document that names files is
+   *  another: each file's uses, and its number among the map's files. */
+  let read: {
+    readonly meta: MetaDocument;
+    readonly briefings: readonly BriefingDocument[];
+    readonly uses: ReturnType<typeof assetUses>;
+    readonly numbers: ReadonlyMap<AssetId, number>;
+  } | null = null;
+  function namers(): NonNullable<typeof read> {
+    const briefings = [model.main, ...model.subMaps.values()].map((scope) => scope.briefing);
+    const same =
+      read?.meta === model.meta &&
+      read.briefings.length === briefings.length &&
+      read.briefings.every((briefing, at) => briefing === briefings[at]);
+    if (read === null || !same) {
+      const numbers = new Map(model.meta.assets.map((asset, at) => [asset.id, at + 1]));
+      read = { meta: model.meta, briefings, uses: assetUses(model), numbers };
+    }
+    return read;
+  }
+
   function nameOf(asset: Asset): string {
-    return fileName(asset, session.source(asset.id)?.name, context());
+    const { uses, numbers } = namers();
+    const naming = {
+      uploaded: session.source(asset.id)?.name,
+      use: uses.get(asset.id)?.[0],
+      number: numbers.get(asset.id) ?? 0,
+    };
+    return fileName(asset, naming, context());
   }
 
   function show(): void {
     if (!deps.shown()) return;
-    const uses = assetUses(model);
+    const { uses } = namers();
     const replacing = new Set(session.pending.flatMap((upload) => upload.replacing ?? []));
     const listed = session.refusals.filter((note) => note.anchor.kind === 'list').map((note) => note.text);
     tab.show({
@@ -252,7 +298,7 @@ export function createFilesPanel(deps: FilesPanelDeps): FilesPanel {
       if (media.current === row.asset.id) media.stop();
       commit(removeAsset(model, row.asset.id, row.name));
       show();
-      tab.focusAt(index, 'remove');
+      tab.focusRowAt(index);
     };
     if (row.uses.length === 0) {
       run();

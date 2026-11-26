@@ -28,8 +28,8 @@ export interface PageUse {
 export interface PageRow extends PagePlace {
   readonly key: string;
   readonly page: Page;
-  /** Made in the editor, so its texts are the author's to edit. */
-  readonly editable: boolean;
+  /** Made in the editor: its texts are records of the map's texts and it holds file slots. */
+  readonly made: boolean;
   /** Each rule that shows the page, once, in run order. */
   readonly uses: readonly PageUse[];
   /** An editor page whose title or text misses the second language. */
@@ -93,7 +93,7 @@ export function pageRows(
         id: page.id,
         key: pageKey({ subMap, id: page.id }),
         page,
-        editable: 'layout' in page,
+        made: 'layout' in page,
         uses: pageUses(index, page.id),
         missing: missing(title) || missing(body),
       });

@@ -259,3 +259,23 @@
   display: grid;
   gap: 4px;
 }
+
+/* ---------- a converted page's paragraphs ---------- */
+.on-hud .editor-pages__paragraphs {
+  display: grid;
+  justify-self: stretch;
+  gap: 2px;
+}
+/* A paragraph's field is as tall as its text. */
+.on-hud .editor-pages__paragraph .editor-texts__field {
+  field-sizing: content;
+  resize: vertical;
+}
+.on-hud .editor-pages__between {
+  margin: 0 0 10px;
+  padding-left: 10px;
+  border-left: 3px solid var(--wood-lo);
+  color: var(--text);
+  font-size: 13px;
+  font-style: italic;
+}

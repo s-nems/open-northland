@@ -75,18 +75,18 @@ export interface FilesTabEvents {
   open(use: AssetUse): void;
 }
 
-/** A button of a row the keyboard can be put on. */
-export type RowAction = 'replace' | 'remove';
-
 export interface FilesTab {
   readonly element: HTMLElement;
   show(view: FilesTabView): void;
-  /** Puts the keyboard on `action` of the row of file `id`. */
-  focusRow(id: AssetId, action: RowAction): void;
-  /** Puts the keyboard on `action` of the row now at `index`, the last row past the end, or on
-   *  „Dodaj plik” when no row is left. */
-  focusAt(index: number, action: RowAction): void;
+  /** Puts the keyboard on „Zastąp” of the row of file `id`. */
+  focusReplace(id: AssetId): void;
+  /** Puts the keyboard on the row now at `index`, the last row past the end, or on „Dodaj plik” when
+   *  no row is left: on the row and on none of its buttons, so a key held down acts on no other file. */
+  focusRowAt(index: number): void;
   focusAdd(): void;
+  /** Brings into view the refusals under the drop area, or under the row of file `row`, and puts the
+   *  keyboard on their „Rozumiem”. */
+  focusRefusal(row: AssetId | null): void;
 }
 
 /**
@@ -94,7 +94,8 @@ export interface FilesTab {
  * format's caps, the drop area with „Dodaj plik”, what it takes and how many files convert, the last
  * batch's refusals, and the table of the map's files with where each is used and what can be done
  * with it. A recording that converts is a row without actions, and so is a file a replacement for
- * converts; a file nothing uses carries the tag „nieużywany”.
+ * converts; a file nothing uses carries the tag „nieużywany”. A row takes the keyboard itself after
+ * the file before it went.
  */
 export function createFilesTab(context: () => FileWordsContext, events: FilesTabEvents): FilesTab {
   const root = element('div', 'editor-texts__scrollbox editor-files');
@@ -219,6 +220,7 @@ export function createFilesTab(context: () => FileWordsContext, events: FilesTab
     const { words } = context();
     const recording = row.asset.type === 'audio/ogg';
     const tr = element('tr', 'editor-files__row');
+    tr.tabIndex = -1;
     tr.dataset.asset = row.asset.id;
     if (row.uses.length === 0) tr.dataset.unused = 'true';
     const size = cell(
@@ -261,7 +263,6 @@ export function createFilesTab(context: () => FileWordsContext, events: FilesTab
       replace.dataset.action = 'replace';
       setTip(replace, words.replaceTip);
       const remove = action(words.remove, () => events.remove(row), 'on-button editor-files__remove');
-      remove.dataset.action = 'remove';
       actions.append(look, replace, remove);
     }
     const name = nameCell(recording ? SHELL_GLYPH.sound : SHELL_GLYPH.picture, row.name);
@@ -273,6 +274,7 @@ export function createFilesTab(context: () => FileWordsContext, events: FilesTab
     tr.append(name, cell(recording ? words.kinds.recording : words.kinds.picture), size, uses, actions);
     if (row.refusal === null) return [tr];
     const note = element('tr', 'editor-files__rowrefusal');
+    note.dataset.refused = row.asset.id;
     const td = element('td', '');
     td.colSpan = heads().length;
     const refused = alert('editor-files__error--row');
@@ -302,8 +304,6 @@ export function createFilesTab(context: () => FileWordsContext, events: FilesTab
     return [words.columns.name, words.columns.kind, words.columns.size, words.columns.uses, ''];
   }
 
-  const rowButton = (tr: Element | undefined, action: RowAction): HTMLButtonElement | null =>
-    tr?.querySelector<HTMLButtonElement>(`button[data-action="${action}"]`) ?? null;
   const fileRows = () => [...body.querySelectorAll<HTMLTableRowElement>('tr[data-asset]')];
   /** The pending rows already shown, so a new one is scrolled into view once. */
   const shownPending = new Set<number>();
@@ -376,20 +376,26 @@ export function createFilesTab(context: () => FileWordsContext, events: FilesTab
         headRow.append(th);
       }
       head.replaceChildren(headRow);
-      // A redraw keeps the keyboard on the button it was on.
+      // A redraw keeps the keyboard on the row or on the button it was on.
       const focused = document.activeElement;
-      const at =
-        focused instanceof HTMLButtonElement && body.contains(focused)
-          ? {
-              asset: focused.closest<HTMLElement>('tr')?.dataset.asset,
-              index: [...(focused.parentElement?.children ?? [])].indexOf(focused),
-              cell: focused.closest('td')?.cellIndex ?? -1,
-            }
-          : null;
+      const inRow = focused instanceof HTMLElement && body.contains(focused);
+      const at = !inRow
+        ? null
+        : {
+            asset: focused.closest<HTMLElement>('tr')?.dataset.asset,
+            button:
+              focused instanceof HTMLButtonElement
+                ? {
+                    index: [...(focused.parentElement?.children ?? [])].indexOf(focused),
+                    cell: focused.closest('td')?.cellIndex ?? -1,
+                  }
+                : null,
+          };
       body.replaceChildren(...view.rows.flatMap((row) => fileRow(row, view)), ...ownRows.map(pendingRow));
       if (at !== null && at.asset !== undefined) {
         const row = body.querySelector<HTMLTableRowElement>(`tr[data-asset="${at.asset}"]`);
-        row?.cells[at.cell]?.querySelectorAll('button')[at.index]?.focus();
+        if (at.button === null) row?.focus();
+        else row?.cells[at.button.cell]?.querySelectorAll('button')[at.button.index]?.focus();
       }
       for (const upload of ownRows) {
         if (shownPending.has(upload.key)) continue;
@@ -405,17 +411,22 @@ export function createFilesTab(context: () => FileWordsContext, events: FilesTab
       );
       write(removeUnused, words.removeUnused);
     },
-    focusRow(id, action) {
-      const button = rowButton(body.querySelector(`tr[data-asset="${id}"]`) ?? undefined, action);
+    focusReplace(id) {
+      const button = body.querySelector<HTMLButtonElement>(
+        `tr[data-asset="${id}"] button[data-action="replace"]`,
+      );
       button?.scrollIntoView({ block: 'nearest' });
       button?.focus();
     },
-    focusAt(index, action) {
+    focusRowAt(index) {
       const rows = fileRows();
-      const button = rowButton(rows[Math.min(index, rows.length - 1)], action);
-      if (button === null) add.focus();
-      else button.focus();
+      (rows[Math.min(index, rows.length - 1)] ?? add).focus();
     },
     focusAdd: () => add.focus(),
+    focusRefusal(row) {
+      const note = row === null ? error.node : body.querySelector(`tr[data-refused="${row}"]`);
+      note?.scrollIntoView({ block: 'nearest' });
+      note?.querySelector('button')?.focus();
+    },
   };
 }

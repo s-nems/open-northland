@@ -271,3 +271,9 @@
 .on-hud .editor-files__thumb[data-converting="true"] {
   border-color: var(--bronze-hi);
 }
+/* A row that took the keyboard after the file before it went. */
+.on-hud.editor .editor-files__row:focus-visible {
+  outline: var(--editor-focus-ring-width) solid var(--editor-focus-ring);
+  outline-offset: calc(-1 * var(--editor-focus-ring-width));
+  box-shadow: none;
+}
