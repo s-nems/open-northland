@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { DOCUMENT_SUFFIXES } from '../../app/src/content/map-source/files.js';
 import { INSTALLED_MAP_RECORD_VERSION } from '../../app/src/content/map-source/installed.js';
 import { StringsDocument, textLanguages } from '../../data/src/map-format/strings.js';
+import { MAP_FORMAT_VERSION } from '../../data/src/map-format/version.js';
 import { IR_VERSION } from '../../data/src/schema/content/ir-version.js';
 import { MapsIndexEntry } from '../../data/src/schema/maps/listing.js';
 
@@ -35,6 +36,7 @@ export async function installedMapFixture(content: string) {
       entryId: mapId,
       fingerprint: original.fingerprint,
       irVersion: IR_VERSION,
+      mapFormat: MAP_FORMAT_VERSION,
       languages: textLanguages(strings),
       index: { ...original, id: mapId, minimap: false, provenance: { kind: 'catalog', folder: originalId } },
       installedAt: Date.now(),

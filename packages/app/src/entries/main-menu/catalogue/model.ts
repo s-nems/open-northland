@@ -7,7 +7,7 @@ import {
   type MapTextLanguage,
 } from '@open-northland/data';
 import type { LocalSourceRecord } from '../../../content/local-import/source.js';
-import type { InstalledMapRecord } from '../../../content/map-source/index.js';
+import { convertedFor, type InstalledMapRecord } from '../../../content/map-source/index.js';
 import { titleKey } from './fold.js';
 
 /**
@@ -191,7 +191,9 @@ export function catalogueRow(
   shipped: ShippedMaps = NO_SHIPPED_MAPS,
 ): CatalogueRow {
   const maps = entry.conversion?.verdict === 'ok' ? entry.conversion.maps : [];
-  const current = installed.filter((record) => record.entryId === entry.id && record.irVersion === irVersion);
+  const current = installed.filter(
+    (record) => record.entryId === entry.id && convertedFor(record, irVersion),
+  );
   const served = serverStatus(entry, irVersion);
   const installedMain = mainCatalogMap(current);
   const mainMapId = entry.conversion?.verdict === 'ok' ? entry.conversion.mainMapId : null;

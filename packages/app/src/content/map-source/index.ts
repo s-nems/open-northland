@@ -18,6 +18,7 @@ export {
   installCatalogEntry,
 } from './install.js';
 export {
+  convertedFor,
   INSTALLED_MAP_RECORD_VERSION,
   type InstallableMap,
   type InstalledMapRecord,

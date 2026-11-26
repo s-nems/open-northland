@@ -3,7 +3,7 @@ import { IR_VERSION } from '@open-northland/data/ir-version';
 import { diag } from '../../diag/log.js';
 import { loadMapList } from '../map/maps-index.js';
 import { type ContentFetch, contentFetch } from '../url.js';
-import type { InstalledMapRecord } from './installed.js';
+import { convertedFor, type InstalledMapRecord } from './installed.js';
 import { type InstalledMapStore, installedMapStore } from './store.js';
 
 /** What an installed map remembers of the conversion it came from. */
@@ -21,7 +21,7 @@ export interface MapSource {
   readonly catalog?: InstalledMapRef;
   /** Present on an imported map; user maps travel through the relay, never an API reference. */
   readonly local?: InstalledMapRef;
-  /** Converted for another content version: must be rebuilt or downloaded before playing. */
+  /** Converted for another content version or map format: must be rebuilt or downloaded before playing. */
   readonly stale: boolean;
   /** Serves the map's `/maps/<id><suffix>` paths. */
   readonly fetch: ContentFetch;
@@ -58,7 +58,7 @@ export function mergeMapSources(
         fingerprint: record.fingerprint,
         irVersion: record.irVersion,
       },
-      stale: record.irVersion !== irVersion,
+      stale: !convertedFor(record, irVersion),
       fetch: files,
       ...(pictureUrl === null ? {} : { pictureUrl }),
     });

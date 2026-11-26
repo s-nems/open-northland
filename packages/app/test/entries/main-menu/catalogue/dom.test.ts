@@ -1,6 +1,7 @@
 import { catalogBrowseEntry, MAP_TYPE } from '@open-northland/data';
 // @vitest-environment jsdom
 import { IR_VERSION } from '@open-northland/data/ir-version';
+import { MAP_FORMAT_VERSION } from '@open-northland/data/map-format';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { catalogFileUrl, catalogThumbnailUrl } from '../../../../src/content/map-source/index.js';
 import {
@@ -179,6 +180,7 @@ function importedMap(n: number, sub = false): InstalledMapRecord {
     entryId: 'user-pack',
     fingerprint: TINY_FINGERPRINT,
     irVersion: IR_VERSION,
+    mapFormat: MAP_FORMAT_VERSION,
     languages: ['pol'],
     index: {
       id: mapId,

@@ -1,4 +1,5 @@
 import type { MapsIndexEntry } from '@open-northland/data';
+import { MAP_FORMAT_VERSION } from '@open-northland/data/map-format';
 import { describe, expect, it } from 'vitest';
 import { loadTerrainMap } from '../../../src/content/map/loader.js';
 import {
@@ -43,6 +44,7 @@ function record(
     entryId,
     fingerprint: TINY_FINGERPRINT,
     irVersion,
+    mapFormat: MAP_FORMAT_VERSION,
     languages: ['pol'],
     index: {
       id: mapId,
@@ -80,6 +82,7 @@ describe('the map source layer', () => {
       record('cn-a', 'cn-a'),
       record('cn-clash', 'cn-clash'),
       record('cn-old', 'cn-old', IR - 1),
+      { ...record('cn-format', 'cn-format'), mapFormat: MAP_FORMAT_VERSION + 1 },
     ]);
     const registry = createMapSourceRegistry({
       shipped: async () => shipped,
@@ -93,6 +96,7 @@ describe('the map source layer', () => {
         ['cn-clash', null, false],
         ['cn-a', 'cn-a', false],
         ['cn-old', 'cn-old', true],
+        ['cn-format', 'cn-format', true],
       ],
     );
     expect(sources[2]?.entry.provenance).toEqual({ kind: 'catalog', folder: 'cn-a' });

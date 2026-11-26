@@ -1,7 +1,7 @@
 import type { Asset } from './assets.js';
 import type { BriefingDocument } from './briefing.js';
-import type { MapDocumentKind } from './header.js';
-import { ASSET_ID_HEX_DIGITS, type AssetId, type SubMapId } from './ids.js';
+import { MAP_DOCUMENTS, type MapDocumentKind } from './header.js';
+import { ASSET_ID_HEX_DIGITS, type AssetId, SubMapId } from './ids.js';
 import type { MetaDocument } from './meta.js';
 import type { ScriptDocument } from './script.js';
 import type { StringsDocument } from './strings.js';
@@ -13,6 +13,9 @@ export const MAX_MAP_DOCUMENT_BYTES = 64 * 1024 * 1024;
 
 /** The documents a sub-map has of its own; the meta document is map-wide. */
 export type SubMapDocumentKind = Exclude<MapDocumentKind, 'meta'>;
+export const SUB_MAP_DOCUMENTS: readonly SubMapDocumentKind[] = MAP_DOCUMENTS.filter(
+  (kind): kind is SubMapDocumentKind => kind !== 'meta',
+);
 
 /** The JSON text of each document of one map or sub-map; a document its store lacks is absent. */
 export type DocumentTexts<Kind extends MapDocumentKind> = { readonly [K in Kind]?: string | undefined };
@@ -89,11 +92,30 @@ export function assetOfSuffix(suffix: string): { readonly id: AssetId; readonly 
   return id === undefined || type === undefined ? null : { id, type };
 }
 
-/** What follows the map id in the name of one file of a map: a document or an asset. */
-export type MapFileSuffix = MapDocumentSuffix | `.asset-${string}`;
+/** The suffix one document of a sub-map takes after the map id: `.sub-<subMapId>`, then the
+ *  document's own suffix. */
+export function subMapDocumentSuffix(subMap: SubMapId, kind: SubMapDocumentKind): `.sub-${string}` {
+  return `.sub-${subMap}${MAP_DOCUMENT_SUFFIXES[kind]}`;
+}
+const SUB_MAP_SUFFIX = /^\.sub-([^.]+)(\..+)$/;
+
+function isSubMapDocumentSuffix(suffix: string): boolean {
+  const [, subMap, document] = SUB_MAP_SUFFIX.exec(suffix) ?? [];
+  return (
+    SubMapId.safeParse(subMap).success &&
+    SUB_MAP_DOCUMENTS.some((kind) => MAP_DOCUMENT_SUFFIXES[kind] === document)
+  );
+}
+
+/** What follows the map id in the name of one file of a map: a document of the map or of one of
+ *  its sub-maps, or an asset. */
+export type MapFileSuffix = MapDocumentSuffix | `.sub-${string}` | `.asset-${string}`;
 const DOCUMENT_SUFFIX_LIST: readonly string[] = Object.values(MAP_DOCUMENT_SUFFIXES);
 
 /** Whether `value` names one of the files a map is stored and served as. */
 export function isMapFileSuffix(value: unknown): value is MapFileSuffix {
-  return typeof value === 'string' && (DOCUMENT_SUFFIX_LIST.includes(value) || assetOfSuffix(value) !== null);
+  return (
+    typeof value === 'string' &&
+    (DOCUMENT_SUFFIX_LIST.includes(value) || isSubMapDocumentSuffix(value) || assetOfSuffix(value) !== null)
+  );
 }

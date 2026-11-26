@@ -41,6 +41,21 @@ describe('desktop installed packs', () => {
     expect(await readdir(join(root, 'files'))).toEqual([]);
   });
 
+  it("keeps a sub-map's documents beside the map's across a restart", async () => {
+    const map = pack('cn-a', 'terrain');
+    const subMap = new TextEncoder().encode('sub-map terrain');
+    await createDesktopMapStore(root).commit(
+      [],
+      [{ ...map, files: [...map.files, ['.sub-s1.json', subMap]] }],
+    );
+    const restarted = createDesktopMapStore(root);
+    expect(await restarted.readFile('cn-a', '.sub-s1.json')).toEqual(subMap);
+    expect((await restarted.readMap('cn-a')).files.map(([suffix]) => suffix)).toEqual([
+      '.json',
+      '.sub-s1.json',
+    ]);
+  });
+
   it('reads a thumbnail without opening unrelated terrain files', async () => {
     const store = createDesktopMapStore(root);
     const map = pack('cn-a', 'terrain');
@@ -126,7 +141,7 @@ it('commits source and map generations atomically, guards stale rebuilds, and su
 it('reads an older manifest as empty and installs again, but refuses a newer or damaged one', async () => {
   const root = await mkdtemp(join(tmpdir(), 'on-desktop-obsolete-'));
   try {
-    for (const version of [1, 2]) {
+    for (const version of [1, 2, 3]) {
       await writeFile(
         join(root, 'installed.json'),
         JSON.stringify({ version, maps: [{ invalid: 'old schema must not be interpreted' }], sources: [] }),
@@ -137,16 +152,16 @@ it('reads an older manifest as empty and installs again, but refuses a newer or 
       await store.commit([], [map]);
       expect((await createDesktopMapStore(root).readMap('catalogue-reinstall')).record).toEqual(map.record);
     }
-    await writeFile(join(root, 'installed.json'), JSON.stringify({ version: 3, maps: [] }));
+    await writeFile(join(root, 'installed.json'), JSON.stringify({ version: 4, maps: [] }));
     await expect(createDesktopMapStore(root).list()).rejects.toThrow(/manifest/);
-    for (const version of [4, '2', null]) {
+    for (const version of [5, '2', null]) {
       await writeFile(join(root, 'installed.json'), JSON.stringify({ version, maps: [], sources: [] }));
       await expect(createDesktopMapStore(root).list()).rejects.toThrow(/manifest/);
     }
     // A newer build's files survive this build trying to install beside them.
     const newer = randomUUID();
     await mkdir(join(root, 'files', newer), { recursive: true });
-    await writeFile(join(root, 'installed.json'), JSON.stringify({ version: 4, maps: [], sources: [] }));
+    await writeFile(join(root, 'installed.json'), JSON.stringify({ version: 5, maps: [], sources: [] }));
     await expect(createDesktopMapStore(root).commit([], [pack('later', 'terrain')])).rejects.toThrow(
       /manifest/,
     );

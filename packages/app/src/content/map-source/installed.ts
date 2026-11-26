@@ -1,10 +1,10 @@
 import { isLanguage, MAP_FINGERPRINT, MapsIndexEntry, type MapTextLanguage } from '@open-northland/data';
-import { isMapFileSuffix, type MapFileSuffix } from '@open-northland/data/map-format';
+import { isMapFileSuffix, MAP_FORMAT_VERSION, type MapFileSuffix } from '@open-northland/data/map-format';
 import type { LocalSourceRecord } from '../local-import/source.js';
 import { isMapId } from '../transfer/documents.js';
 
 /** The stored record layout; a reader accepts exactly this version and drops every other record. */
-export const INSTALLED_MAP_RECORD_VERSION = 4;
+export const INSTALLED_MAP_RECORD_VERSION = 5;
 
 /** The web budget includes retained sources. Only catalogue downloads are evictable; local maps
  *  stay until removed. The desktop keeps its files on disk without an aggregate budget. */
@@ -20,6 +20,9 @@ export interface InstalledMapRecord {
   readonly fingerprint: string;
   /** The content version the files were converted for; another build rebuilds from its source or downloads it again. */
   readonly irVersion: number;
+  /** The `MAP_FORMAT_VERSION` the documents were written in, which another build treats as it treats
+   *  another content version. */
+  readonly mapFormat: number;
   /** The languages the catalogue listed for a download, a local import's converted table's otherwise; a
    *  catalogue map whose listing gained or lost one since (a translation overlay) is an update. */
   readonly languages: readonly MapTextLanguage[];
@@ -28,7 +31,17 @@ export interface InstalledMapRecord {
   readonly installedAt: number;
   /** The bytes of every stored file. */
   readonly size: number;
+  /** The map's documents, its sub-maps' and its assets. */
   readonly suffixes: readonly MapFileSuffix[];
+}
+
+/** Whether an installed map was converted for content of `irVersion` in this build's map format, so
+ *  this build plays it as stored. */
+export function convertedFor(
+  record: Pick<InstalledMapRecord, 'irVersion' | 'mapFormat'>,
+  irVersion: number,
+): boolean {
+  return record.irVersion === irVersion && record.mapFormat === MAP_FORMAT_VERSION;
 }
 
 /** One map's downloaded files, ready to store. */
@@ -60,6 +73,7 @@ export function installedRecord(raw: unknown): InstalledMapRecord | null {
     typeof r.fingerprint !== 'string' ||
     !MAP_FINGERPRINT.test(r.fingerprint) ||
     !isCount(r.irVersion) ||
+    !isCount(r.mapFormat) ||
     !isLanguageList(r.languages) ||
     !isCount(r.installedAt) ||
     !isCount(r.size) ||
@@ -80,6 +94,7 @@ export function installedRecord(raw: unknown): InstalledMapRecord | null {
     entryId: r.entryId,
     fingerprint: r.fingerprint,
     irVersion: r.irVersion,
+    mapFormat: r.mapFormat,
     languages: r.languages,
     index: index.data,
     installedAt: r.installedAt,

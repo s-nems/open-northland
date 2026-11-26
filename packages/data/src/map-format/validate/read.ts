@@ -5,6 +5,7 @@ import {
   type DocumentTexts,
   MAX_MAP_DOCUMENT_BYTES,
   type MapFiles,
+  SUB_MAP_DOCUMENTS,
   type SubMapDocumentKind,
 } from '../files.js';
 import { Header, headerMismatch, MAP_DOCUMENTS, type MapDocumentKind } from '../header.js';
@@ -19,8 +20,6 @@ import {
   type RefusalReason,
   refusal,
 } from './findings.js';
-
-const SUB_MAP_DOCUMENTS = MAP_DOCUMENTS.filter((kind): kind is SubMapDocumentKind => kind !== 'meta');
 
 /** The sub-maps a meta document lists, read before the document's shape is checked. */
 const ListedSubMaps = z.object({ subMaps: z.array(z.object({ id: SubMapId })) });

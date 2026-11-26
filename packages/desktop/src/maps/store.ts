@@ -18,7 +18,7 @@ import {
   writeSource,
 } from './local-source.js';
 
-const MANIFEST_VERSION = 3;
+const MANIFEST_VERSION = 4;
 const MANIFEST = 'installed.json';
 const GENERATIONS = 'files';
 /** Bounds one IPC request, not the total installed collection. */

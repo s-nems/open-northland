@@ -4,12 +4,25 @@ import {
   ASSET_MAX_BYTES,
   type Asset,
   assetRefusals,
+  BriefingDocument,
+  type DocumentPlace,
+  decodeTerrain,
   MAP_DOCUMENT_SUFFIXES,
+  MAP_FORMAT_VERSION,
   MAX_MAP_DOCUMENT_BYTES,
   type MapAssetFile,
   type MapFileSuffix,
+  type PlacedDocument,
+  placedDocument,
   placedTextDocument,
+  ScriptDocument,
+  StringsDocument,
+  SUB_MAP_DOCUMENTS,
+  type SubMapDocumentKind,
+  type SubMapId,
+  subMapDocumentSuffix,
   TEXT_DOCUMENT_KINDS,
+  TerrainDocument,
   type TextDocumentKind,
   type TextDocuments,
 } from '@open-northland/data/map-format';
@@ -120,6 +133,44 @@ function checkedDocument<K extends TextDocumentKind>(
   return read.document;
 }
 
+function placedSubMapDocument(
+  kind: SubMapDocumentKind,
+  raw: unknown,
+  place: DocumentPlace,
+): PlacedDocument<unknown> {
+  switch (kind) {
+    case 'terrain': {
+      const read = placedDocument(TerrainDocument, raw, place);
+      if (!read.ok) return read;
+      // A lane the format refuses fails the install rather than the sub-map's start.
+      try {
+        decodeTerrain(read.document);
+      } catch (error) {
+        return { ok: false, problem: String(error) };
+      }
+      return read;
+    }
+    case 'script':
+      return placedDocument(ScriptDocument, raw, place);
+    case 'strings':
+      return placedDocument(StringsDocument, raw, place);
+    case 'briefing':
+      return placedDocument(BriefingDocument, raw, place);
+  }
+}
+
+/** `bytes` as the `kind` document of sub-map `subMap` of map `mapId`, checked as the main map's are. */
+function checkSubMapDocument(
+  mapId: string,
+  subMap: SubMapId,
+  kind: SubMapDocumentKind,
+  bytes: Uint8Array,
+  url: string,
+): void {
+  const read = placedSubMapDocument(kind, json(bytes, url), { document: kind, map: mapId, subMap });
+  if (!read.ok) throw new CatalogInstallError('verify', `${url} does not match this build`);
+}
+
 /** Checks the downloaded assets against the meta document that lists them, as a map's asset stage does,
  *  every picture's dimensions before a browser decodes it, and every recording's length before the
  *  narration decodes it whole. */
@@ -147,7 +198,8 @@ function installedIndex(entry: CatalogEntry, mapId: string, index: MapsIndexEntr
 /**
  * Downloads every map of a converted catalogue entry, checks each file against what the server
  * announced (the fingerprint, the schemas, the size caps), and stores the entry as one install. A
- * campaign installs its main map with its sub maps.
+ * map takes the documents of the sub-maps its meta document lists; a campaign installs its maps
+ * together.
  */
 export async function installCatalogEntry(
   entry: CatalogEntry,
@@ -174,7 +226,13 @@ export async function installCatalogEntry(
       options.signal === undefined ? download.signal : AbortSignal.any([download.signal, options.signal]),
     );
     let assets: readonly Asset[] = [];
-    const fetchFile = async (suffix: MapFileSuffix, cap: number): Promise<void> => {
+    let subMaps: readonly SubMapId[] = [];
+    /** Downloads one file and keeps it once `check` accepts it. */
+    const fetchFile = async (
+      suffix: MapFileSuffix,
+      cap: number,
+      check?: (bytes: Uint8Array, url: string) => void,
+    ): Promise<void> => {
       const url = catalogSidecarUrl(options.api, irVersion, map.mapId, suffix);
       let response: Response;
       try {
@@ -190,14 +248,7 @@ export async function installCatalogEntry(
         downloadedBytes += bytes.byteLength;
         if (downloadedBytes > MAX_CATALOG_INSTALL_BYTES)
           throw new CatalogInstallError('download', `${entry.id} exceeds the installation size limit`);
-        const kind = CHECKED_DOCUMENTS.get(suffix);
-        if (kind === 'meta') {
-          // The meta document lists the assets to fetch next.
-          assets = checkedDocument(map.mapId, kind, bytes, url).assets;
-          total += assets.length;
-        } else if (kind !== undefined) {
-          checkedDocument(map.mapId, kind, bytes, url);
-        }
+        check?.(bytes, url);
         files.set(suffix, bytes);
       }
       if (!signal.aborted) {
@@ -205,9 +256,37 @@ export async function installCatalogEntry(
         options.onProgress?.({ done, total });
       }
     };
+    const checkMainDocument =
+      (suffix: MapFileSuffix) =>
+      (bytes: Uint8Array, url: string): void => {
+        const kind = CHECKED_DOCUMENTS.get(suffix);
+        if (kind === 'meta') {
+          // The meta document lists the sub-maps and assets to fetch next.
+          const meta = checkedDocument(map.mapId, kind, bytes, url);
+          assets = meta.assets;
+          subMaps = meta.subMaps.map((subMap) => subMap.id);
+          total += subMaps.length * SUB_MAP_DOCUMENTS.length + assets.length;
+        } else if (kind !== undefined) {
+          checkedDocument(map.mapId, kind, bytes, url);
+        }
+      };
     try {
-      await Promise.all(DOCUMENT_SUFFIXES.map((suffix) => fetchFile(suffix, MAX_MAP_DOCUMENT_BYTES)));
+      await Promise.all(
+        DOCUMENT_SUFFIXES.map((suffix) =>
+          fetchFile(suffix, MAX_MAP_DOCUMENT_BYTES, checkMainDocument(suffix)),
+        ),
+      );
       // The meta document supplies the allowlist; never fetch authored URLs or paths.
+      for (const subMap of subMaps) {
+        signal.throwIfAborted();
+        await Promise.all(
+          SUB_MAP_DOCUMENTS.map((kind) =>
+            fetchFile(subMapDocumentSuffix(subMap, kind), MAX_MAP_DOCUMENT_BYTES, (bytes, url) =>
+              checkSubMapDocument(map.mapId, subMap, kind, bytes, url),
+            ),
+          ),
+        );
+      }
       for (const asset of assets) {
         signal.throwIfAborted();
         await fetchFile(assetFileSuffix(asset), ASSET_MAX_BYTES[asset.type]);
@@ -247,6 +326,7 @@ export async function installCatalogEntry(
         entryId: entry.id,
         fingerprint,
         irVersion,
+        mapFormat: MAP_FORMAT_VERSION,
         languages: map.languages,
         index: installedIndex(entry, map.mapId, map.index),
         installedAt,

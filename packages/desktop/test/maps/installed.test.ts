@@ -26,6 +26,14 @@ describe('installed map writes from the renderer', () => {
     expect(() => parseInstalledMapFileWrite('island', '.png', BYTES)).toThrow(/suffix/);
   });
 
+  it("accepts a sub-map's four documents and no meta document of its own", () => {
+    expect(parseInstalledMapFileWrite('island', '.sub-s1.script.json', BYTES).suffix).toBe(
+      '.sub-s1.script.json',
+    );
+    expect(() => parseInstalledMapFileWrite('island', '.sub-s1.meta.json', BYTES)).toThrow(/suffix/);
+    expect(() => parseInstalledMapFileWrite('island', '.sub-../s1.json', BYTES)).toThrow(/suffix/);
+  });
+
   it.each([
     ['a path in the id', '../escape', '.json', BYTES, /map id/],
     ['a separator in the id', 'a/b', '.json', BYTES, /map id/],

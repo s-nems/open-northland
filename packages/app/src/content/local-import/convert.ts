@@ -2,6 +2,7 @@ import { jsonFingerprint } from '@open-northland/data';
 import { IR_VERSION } from '@open-northland/data/ir-version';
 import {
   isMapFileSuffix,
+  MAP_FORMAT_VERSION,
   type MapConversionView,
   type MapFileSuffix,
   textLanguages,
@@ -137,6 +138,7 @@ export async function prepareLocalImport(
         entryId,
         fingerprint: index.fingerprint,
         irVersion: options.irVersion ?? IR_VERSION,
+        mapFormat: MAP_FORMAT_VERSION,
         languages: textLanguages(renamed.documents.strings),
         index,
         installedAt: options.installedAt,

@@ -15,12 +15,15 @@ import {
 } from '../../../src/content/map-source/index.js';
 import {
   API,
+  briefingDocument,
   catalogEntry,
   catalogServer,
   memoryInstalledStorage,
   metaDocument,
+  scriptDocument,
   stringsDocument,
   TINY_FINGERPRINT,
+  TINY_MAP,
 } from '../../support/catalog-maps.js';
 import { silentOggOpus } from '../../support/ogg-opus.js';
 
@@ -44,6 +47,9 @@ function streamed(size: number): Response {
     }),
   );
 }
+
+/** A one-byte-per-cell lane of two cells. */
+const TWO_CELL_LANE = { encoding: 'u8', data: 'AAA=' } as const;
 
 /** A recording asset: two seconds of Ogg Opus. */
 const RECORDING = silentOggOpus(2);
@@ -190,6 +196,60 @@ describe('installing a catalogue entry', () => {
     expect([...records.keys()]).toEqual(['cn-pack', 'cn-pack-2']);
     expect(files.has(`cn-pack${picture}`)).toBe(true);
     expect(progress).toHaveBeenLastCalledWith({ done: 11, total: 11 });
+  });
+
+  it('stores the four documents of every sub-map the meta document lists, each placed in its sub-map', async () => {
+    const entry = catalogEntry('cn-deep');
+    const inSubMap = <Doc extends { readonly header: object }>(document: Doc, subMap = 's1') => ({
+      ...document,
+      header: { ...document.header, subMap },
+    });
+    const listed = { title: { pol: 'Jaskinia' } };
+    const meta = { 'cn-deep.meta.json': metaDocument('cn-deep', { subMaps: [{ id: 's1', ...listed }] }) };
+    const subMap = {
+      'cn-deep.sub-s1.json': inSubMap({ ...TINY_MAP, header: { ...TINY_MAP.header, map: 'cn-deep' } }),
+      'cn-deep.sub-s1.script.json': inSubMap(scriptDocument('cn-deep')),
+      'cn-deep.sub-s1.strings.json': inSubMap(stringsDocument('cn-deep')),
+      'cn-deep.sub-s1.briefing.json': inSubMap(briefingDocument('cn-deep')),
+    };
+    const { store: target, records, files } = store();
+    const progress = vi.fn();
+    const server = catalogServer([entry], { ...meta, ...subMap });
+    const [record] = await installCatalogEntry(entry, {
+      api: API,
+      store: target,
+      fetchImpl: server,
+      onProgress: progress,
+    });
+    const subMapSuffixes = [
+      '.sub-s1.json',
+      '.sub-s1.script.json',
+      '.sub-s1.strings.json',
+      '.sub-s1.briefing.json',
+    ];
+    expect(record?.suffixes.filter((suffix) => suffix.startsWith('.sub-'))).toEqual(subMapSuffixes);
+    expect(files.has('cn-deep.sub-s1.briefing.json')).toBe(true);
+    expect(progress).toHaveBeenLastCalledWith({ done: 9, total: 9 });
+
+    const { 'cn-deep.sub-s1.script.json': _script, ...withoutScript } = subMap;
+    for (const served of [
+      withoutScript,
+      { ...subMap, 'cn-deep.sub-s1.strings.json': inSubMap(stringsDocument('cn-deep'), 's2') },
+      { ...subMap, 'cn-deep.sub-s1.briefing.json': briefingDocument('cn-deep') },
+      // Two heights for one cell: the schema reads it, the lane decode refuses it.
+      { ...subMap, 'cn-deep.sub-s1.json': { ...subMap['cn-deep.sub-s1.json'], elevation: TWO_CELL_LANE } },
+    ]) {
+      const { store: other, records: none } = store();
+      await expect(
+        installCatalogEntry(entry, {
+          api: API,
+          store: other,
+          fetchImpl: catalogServer([entry], { ...meta, ...served }),
+        }),
+      ).rejects.toThrow(CatalogInstallError);
+      expect(none.size).toBe(0);
+    }
+    expect(records.size).toBe(1);
   });
 
   it('records the languages the catalogue lists, the ones an update compares', async () => {

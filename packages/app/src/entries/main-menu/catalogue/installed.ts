@@ -1,6 +1,9 @@
 import { IR_VERSION } from '@open-northland/data/ir-version';
-import type { InstalledMapRecord } from '../../../content/map-source/installed.js';
-import { MAX_INSTALLED_MAP_BYTES } from '../../../content/map-source/installed.js';
+import {
+  convertedFor,
+  type InstalledMapRecord,
+  MAX_INSTALLED_MAP_BYTES,
+} from '../../../content/map-source/installed.js';
 import { bcp47Tag, formatMessage, messages, pluralForm } from '../../../i18n/index.js';
 import { desktopMaps } from '../../../view/platform/desktop-bridge.js';
 import { node } from '../dom.js';
@@ -67,8 +70,8 @@ function groupRow(
     actions.append(downloadButton(row, ctx, 'main-menu__ghost is-accent'));
   if (row !== null && row.playableMapId !== null) actions.append(pickButton(row, ctx, 'main-menu__primary'));
   if (row === null) {
-    const playable = group.records.filter((record) => record.irVersion === IR_VERSION);
-    const selected = map?.irVersion === IR_VERSION ? map : undefined;
+    const playable = group.records.filter((record) => convertedFor(record, IR_VERSION));
+    const selected = map !== null && convertedFor(map, IR_VERSION) ? map : undefined;
     if (selected !== undefined) {
       const pick = node('button', 'main-menu__primary', ctx.purpose === 'choose' ? text.choose : text.play);
       pick.type = 'button';

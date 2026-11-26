@@ -1,3 +1,4 @@
+import { MAP_FORMAT_VERSION } from '@open-northland/data/map-format';
 import { describe, expect, it } from 'vitest';
 import {
   createInstalledMapStore,
@@ -18,6 +19,7 @@ function record(mapId: string, entryId: string, installedAt: number, size: numbe
     entryId,
     fingerprint: TINY_FINGERPRINT,
     irVersion: 1,
+    mapFormat: MAP_FORMAT_VERSION,
     languages: ['pol'],
     index: {
       id: mapId,
@@ -43,6 +45,10 @@ describe('installed map records', () => {
     expect(installedRecord({ ...good, revision: undefined })).toBeNull();
     expect(installedRecord({ ...good, mapId: '../x' })).toBeNull();
     expect(installedRecord({ ...good, suffixes: ['.meta.json'] })).toBeNull();
+    expect(installedRecord({ ...good, mapFormat: undefined })).toBeNull();
+    const withSubMap = { ...good, suffixes: ['.json', '.sub-s1.json'] };
+    expect(installedRecord(structuredClone(withSubMap))).toEqual(withSubMap);
+    expect(installedRecord({ ...good, suffixes: ['.json', '.sub-s1.meta.json'] })).toBeNull();
     expect(installedRecord({ ...good, suffixes: ['.json', '.exe'] })).toBeNull();
     expect(
       installedRecord({ ...good, index: { ...good.index, provenance: { kind: 'mod', folder: 'x' } } }),
