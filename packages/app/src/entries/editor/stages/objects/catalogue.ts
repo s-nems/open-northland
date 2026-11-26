@@ -17,7 +17,7 @@ import {
 import { compareLabels, formatMessage, messages } from '../../../../i18n/index.js';
 import { goodLabel } from '../../../../view/unit-controls/action-hint/counted-label.js';
 import { chestName, resourceName } from '../../../../view/unit-controls/action-hint/nature-name.js';
-import { type FamilyWords, familyLabel } from './names.js';
+import { type FamilyWords, familyLabels } from './names.js';
 
 /**
  * What a kind's object level means and the values a placement offers (UI.md "Options"): one value for
@@ -196,7 +196,10 @@ export function objectCatalogue(
   });
   // A kind takes the game's name no other kind shares, else its family's word; one without a word
   // takes the game's name it shares only with kinds that have one, numbered among those left without.
-  const families = named.map(({ kind }) => familyLabel(kind.name, words.names));
+  const families = familyLabels(
+    named.map(({ kind }) => kind.name),
+    words.names,
+  );
   const sharing = new Map<string, number>();
   const unnamedSharing = new Map<string, number>();
   for (const [at, { gameName }] of named.entries()) {

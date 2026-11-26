@@ -43,13 +43,35 @@ function familyWord(family: string, words: FamilyWords): string | null {
 }
 
 /**
- * A graphic's name for an author: its family's word with the graphic's number („Buk 1” for
- * `beech 01`), the word alone for a graphic without a number; null for a family without a word, which
- * keeps the graphic's own name.
+ * The graphics' names for an author, in their order: each family's word with the graphic's number
+ * („Buk 1” for `beech 01`), the word alone for a graphic without one; null for a family without a word,
+ * which keeps the graphic's own name. A family whose graphics' numbers repeat, as variants under one
+ * word do (`grass flower 01`, `grass flower_2 01`), numbers them from one in their order instead.
  */
-export function familyLabel(graphic: string, words: FamilyWords): string | null {
-  const word = familyWord(familyOf(graphic), words);
-  if (word === null) return null;
-  const number = graphic.match(NUMBERS)?.at(-1);
-  return number === undefined ? word : formatMessage(words.numbered, { name: word, number: Number(number) });
+export function familyLabels(graphics: readonly string[], words: FamilyWords): (string | null)[] {
+  const named = graphics.map((graphic) => {
+    const word = familyWord(familyOf(graphic), words);
+    const number = graphic.match(NUMBERS)?.at(-1);
+    return { word, number: number === undefined ? null : Number(number) };
+  });
+  const numbersOf = new Map<string, (number | null)[]>();
+  for (const { word, number } of named) {
+    if (word === null) continue;
+    const numbers = numbersOf.get(word) ?? [];
+    numbers.push(number);
+    numbersOf.set(word, numbers);
+  }
+  const repeating = new Set(
+    [...numbersOf].filter(([, numbers]) => new Set(numbers).size < numbers.length).map(([word]) => word),
+  );
+  const counted = new Map<string, number>();
+  return named.map(({ word, number }) => {
+    if (word === null) return null;
+    if (repeating.has(word)) {
+      const next = (counted.get(word) ?? 0) + 1;
+      counted.set(word, next);
+      return formatMessage(words.numbered, { name: word, number: next });
+    }
+    return number === null ? word : formatMessage(words.numbered, { name: word, number });
+  });
 }
