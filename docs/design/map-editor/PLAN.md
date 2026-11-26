@@ -1101,11 +1101,15 @@ kit; kits always place a headquarters.
   650 x 650 mirrored 801 ms (776 ms headed in `bench:editor`, its load gate not met), 1000 x 1000
   mirrored 1,776 ms. The 300 ms target is missed on the large maps: the worker's build is 760 of the
   801 ms, spent spawning the map's harvestables from its 600,000 objects and not in the caches the
-  second sim seam names, so that seam was not built; the main thread holds no task over 50 ms. Not
-  built: the building ghost and the node markers between a unit edit and the rebuilt world, which
-  need one unit lowered alone and the lowering is whole-document. The sprite sheet holds the tribes
+  second sim seam names, so that seam was not built; the main thread holds no task over 50 ms. The sprite sheet holds the tribes
   the opened map fields, so a unit of another tribe draws without its art until the map is opened
   again. Documents that build no world leave the drawn one and warn.
+- From M2-08, in this package's scope: the feedback between a unit edit and the rebuilt world. The
+  stage that makes the edit holds a building ghost (`updatePlacementGhost`) for a building or a
+  signpost, and a node marker (`updatePlacementOverlay`) for a settler, an animal, a vehicle and a
+  deleted unit, from the edit until `DrawnWorld.listen` answers with the world that has it. The stage
+  knows the unit's type, tribe and node, so nothing is lowered for it. M5-02b and M5-02c need the
+  same hold for their units, buildings and people: build it once, where all three reach it.
 
 From the design audit: this package also builds the view layer „Okolice startów” and switches it on when the Players stage is entered (UI.md, view layers and the Players stage).
 
@@ -1480,6 +1484,21 @@ From the design audit: build the hint card of each stage with „Rozumiem”, an
 #### M10-04 Performance pass (medium)
 Goal: every row of "Measuring" measured with `bench:editor` on 650 x 650 and 1000 x 1000, and fixed
 where it misses its target.
+- From M2-08: the baseline of the world's rebuild, headless Chromium 159 on an Apple M2 Pro at a load
+  of 7 to 16 on 10 cores. A unit edit, from the edit to the frame that draws the rebuilt world, on
+  the kept terrain: 801 ms on 650 x 650 mirrored (776 ms headed in `bench:editor`, load gate not
+  met), 474 ms on `wielka_kolonizacja_iii_1_0`, 1,776 ms on 1000 x 1000 mirrored, against the 300 ms
+  target; the worker's build is 760 of the 801 ms and the main thread holds no task over 50 ms. The
+  world after a terrain edit, built in the worker with its terrain made anew: 1.7 to 2.1 s on
+  650 x 650, 4.0 to 4.9 s on 1000 x 1000. A profile puts the build's time into the spawners that
+  each walk the map's whole object list (`forEachPlacement`, 600,000 objects on 650 x 650) and into
+  making the harvestables, not into the caches of M2-08's second sim seam, which was not built. The
+  spawn order sets the entity ids, and the renderer picks looks by id: a placement index by type, or
+  any other change of that order, changes the match's build too and is held to the format baseline
+  (`ON_FORMAT_BASELINE=compare`). At a stroke's end the editor's minimap makes a new bake worker with
+  the new scene (`shell/minimap.ts` `redraw`) and the scene is made over every cell on the main
+  thread, 28 to 33 ms on 650 x 650 and 56 to 90 ms on 1000 x 1000 with the buildings' tone: post the
+  scene, or its changed box, to the worker that is there.
 - From M6-06b: the gear form at the schema's largest (50 deliveries of 50 grants of 20 goods each)
   opens in about 2.5 s and shows again in 1.7 s (headless Chromium, Apple M2 Pro, load about 10); the
   content's siege map's 13 deliveries open within two frames. Collapse a delivery's grants past a
