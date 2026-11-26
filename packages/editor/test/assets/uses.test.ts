@@ -1,3 +1,4 @@
+import type { Page } from '@open-northland/data/map-format';
 import { describe, expect, it } from 'vitest';
 import { assetUses, setMapPicture } from '../../src/assets/index.js';
 import { commitDocumentEdit, createHistory } from '../../src/history/index.js';
@@ -19,15 +20,49 @@ describe('the uses of a file', () => {
     const { model, history } = opened();
     commitDocumentEdit(model, history, setMapPicture(model, PICTURE, 'obraz'));
     const uses = assetUses(model);
-    const page = (id: string, label: string, language: string | null) => ({
+    const page = (id: string, label: string, language: string | null, at = 1, of = 1) => ({
       kind: 'page',
       subMap: null,
       page: id,
       label,
       language,
+      at,
+      of,
     });
     expect(uses.get(PICTURE)).toEqual([{ kind: 'mapPicture' }, page('pg1', 'Wstęp', null)]);
     expect(uses.get(VOICE_PL)).toEqual([page('pg1', 'Wstęp', 'pol')]);
     expect(uses.get(VOICE_EN)).toEqual([page('pg1', 'Wstęp', 'eng'), page('pg2', 'Stara strona', 'eng')]);
+  });
+
+  it('numbers a page`s pictures and its recordings of one language in the page`s order, each once', () => {
+    const { model } = opened();
+    const picture = (id: string) => ({ kind: 'picture', file: `${id}.png`, width: 64, height: 64 }) as const;
+    const briefing = model.main.briefing;
+    const pages = briefing.pages.map(
+      (each): Page =>
+        each.id !== 'pg2'
+          ? each
+          : {
+              id: each.id,
+              label: each.label,
+              converted: {
+                pol: [picture(VOICE_PL), picture(PICTURE), picture(VOICE_PL)],
+                eng: [picture(PICTURE), picture(VOICE_EN)],
+              },
+              voices: { eng: { '1': VOICE_EN, '2': VOICE_PL } },
+            },
+    );
+    model.setDocument(null, 'briefing', { ...briefing, pages }, ['texts', 'assets']);
+    const uses = assetUses(model);
+    const placed = (id: string, language: string | null) =>
+      (uses.get(id) ?? []).flatMap((use) =>
+        use.kind === 'page' && use.page === 'pg2' && use.language === language ? [[use.at, use.of]] : [],
+      );
+    expect([VOICE_PL, PICTURE, VOICE_EN].map((id) => placed(id, null))).toEqual([
+      [[1, 3]],
+      [[2, 3]],
+      [[3, 3]],
+    ]);
+    expect([VOICE_EN, VOICE_PL].map((id) => placed(id, 'eng'))).toEqual([[[1, 2]], [[2, 2]]]);
   });
 });
