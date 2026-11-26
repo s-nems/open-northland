@@ -1,20 +1,22 @@
+import { pictureHeader } from '@open-northland/formats/picture-header';
 import { DEFAULT_IMPORT_LIMITS } from '@open-northland/map-import/input';
 
-const PNG_SIGNATURE = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a] as const;
+const PNG_SIGNATURE_BYTES = 8;
 const CHUNK_OVERHEAD = 12;
 const CHUNK_TYPE_OFFSET = 4;
-const CHUNK_DATA_OFFSET = 8;
 const IHDR_BYTES = 13;
 const IHDR = 0x49484452;
 const IDAT = 0x49444154;
 const IEND = 0x49454e44;
-const HEIGHT_OFFSET = 4;
 
-/** Bounds image dimensions before browser decoding and rejects incomplete PNG containers. */
+/** Bounds a PNG's dimensions, as its header declares them, before a browser decodes it, and rejects
+ *  an incomplete container: the header chunk first, image data, and the end chunk last. */
 export function boundedMapPicture(bytes: Uint8Array): boolean {
-  if (!PNG_SIGNATURE.every((byte, i) => bytes[i] === byte)) return false;
+  const header = pictureHeader(bytes);
+  if (header?.format !== 'png' || header.width * header.height > DEFAULT_IMPORT_LIMITS.picturePixels)
+    return false;
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-  let offset: number = PNG_SIGNATURE.length;
+  let offset = PNG_SIGNATURE_BYTES;
   let sawData = false;
   let sawHeader = false;
   while (offset + CHUNK_OVERHEAD <= bytes.byteLength) {
@@ -25,9 +27,6 @@ export function boundedMapPicture(bytes: Uint8Array): boolean {
     if (!sawHeader && type !== IHDR) return false;
     if (type === IHDR) {
       if (sawHeader || length !== IHDR_BYTES) return false;
-      const width = view.getUint32(offset + CHUNK_DATA_OFFSET);
-      const height = view.getUint32(offset + CHUNK_DATA_OFFSET + HEIGHT_OFFSET);
-      if (width === 0 || height === 0 || width * height > DEFAULT_IMPORT_LIMITS.picturePixels) return false;
       sawHeader = true;
     }
     if (type === IDAT && length > 0) sawData = true;
