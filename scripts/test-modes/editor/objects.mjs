@@ -145,6 +145,30 @@ async function placeChosen({ page, fail }, view, words, what) {
   return placed === null ? null : { ...spot, ...placed };
 }
 
+/** Space + left drag over the middle of the view: the view moves and no step is made. */
+async function spaceDrag({ page, fail }, view, while_) {
+  const centre = { x: view.x + view.width / 2, y: view.y + view.height / 2 };
+  const before = await positionAt(page, centre.x, centre.y);
+  await page.evaluate(() => {
+    window.__editorPassStep = window.__opennorthlandEditor.history.nextUndo;
+  });
+  await page.keyboard.down('Space');
+  await page.mouse.down();
+  await page.mouse.move(centre.x + SPACE_DRAG_PX.x, centre.y + SPACE_DRAG_PX.y, { steps: SPACE_DRAG_STEPS });
+  await page.mouse.up();
+  await page.keyboard.up('Space');
+  const after = await positionAt(page, centre.x, centre.y);
+  const still =
+    typeof before !== 'string' &&
+    typeof after !== 'string' &&
+    before.hx === after.hx &&
+    before.hy === after.hy;
+  if (still) fail(`objects: Space + drag with ${while_} does not move the view`);
+  if (!(await page.evaluate(() => window.__opennorthlandEditor.history.nextUndo === window.__editorPassStep)))
+    fail(`objects: Space + drag with ${while_} placed an object`);
+  await keyboardStays(page, fail, `objects: Space + drag with ${while_}`);
+}
+
 export async function passObjects(pass) {
   const { page, result, fail, shot, stageTab, facts } = pass;
   const openedAt = Date.now();
@@ -167,27 +191,18 @@ export async function passObjects(pass) {
 
   // Space + drag over the map moves the view and places nothing, with a catalogue tile holding the keyboard.
   await page.locator(CHOSEN_TILE).focus();
-  const centre = { x: view.x + view.width / 2, y: view.y + view.height / 2 };
-  const before = await positionAt(page, centre.x, centre.y);
-  await page.evaluate(() => {
-    window.__editorPassStep = window.__opennorthlandEditor.history.nextUndo;
-  });
-  await page.keyboard.down('Space');
-  await page.mouse.down();
-  await page.mouse.move(centre.x + SPACE_DRAG_PX.x, centre.y + SPACE_DRAG_PX.y, { steps: SPACE_DRAG_STEPS });
-  await page.mouse.up();
-  await page.keyboard.up('Space');
-  const after = await positionAt(page, centre.x, centre.y);
-  if (
-    typeof before !== 'string' &&
-    typeof after !== 'string' &&
-    before.hx === after.hx &&
-    before.hy === after.hy
-  )
-    fail('objects: Space + drag with a tile holding the keyboard does not move the view');
-  if (!(await page.evaluate(() => window.__opennorthlandEditor.history.nextUndo === window.__editorPassStep)))
-    fail('objects: Space + drag placed an object');
-  await keyboardStays(page, fail, 'objects: Space + drag');
+  await spaceDrag(pass, view, 'a tile holding the keyboard');
+  // The same after the kind was found by search and placed: the click takes the keyboard off the field.
+  const label = (await page.locator(`${CHOSEN_TILE} .editor-objects__label`).textContent()) ?? '';
+  const search = page.locator('.editor-objects__search input');
+  await search.fill(label);
+  await search.press('Enter');
+  const searched = await placeChosen(pass, view, words, 'tree found by search');
+  if (searched !== null) {
+    await spaceDrag(pass, view, 'a kind found by search and placed');
+    if ((await search.inputValue()) !== label) fail('objects: Space + drag typed into the search field');
+    await search.fill('');
+  }
 
   // A wall of the map's first player.
   await page.locator('.editor-objects__chip', { hasText: words.other }).click();

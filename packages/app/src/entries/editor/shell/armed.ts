@@ -1,5 +1,6 @@
 import { hexDistanceBetween } from '@open-northland/sim';
 import { button, element, setTip, write } from '../../../hud/dom/parts/dom.js';
+import { isTypingTarget } from '../../../hud/hotkeys.js';
 import type { EditorMessages } from '../../../i18n/editor/index.js';
 import type { Tile } from '../../../view/picking.js';
 
@@ -190,10 +191,16 @@ export function createArmedMap(deps: ArmedMapDeps): ArmedMap {
       if (!landing.stays) end();
       landing.picked(at, sizeOf(landing.drag, at, to), press);
       // A pick that stays keeps the keyboard on its banner, which the press on the map took it from; a
-      // tool gives it back to the control that held it.
+      // tool gives it back to the control that held it, but never to a text field, where Space and the
+      // arrows would type instead of moving the view.
       if (pick !== landing) return;
       if (landing.tool !== true) cancelButton.focus({ preventScroll: true });
-      else if (focused instanceof HTMLElement && focused !== document.body && focused.isConnected)
+      else if (
+        focused instanceof HTMLElement &&
+        focused !== document.body &&
+        focused.isConnected &&
+        !isTypingTarget(focused)
+      )
         focused.focus({ preventScroll: true });
     },
     { signal },

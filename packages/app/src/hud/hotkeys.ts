@@ -28,7 +28,7 @@ const SLIDER_KEYS: ReadonlySet<string> = new Set([
  * True when a keydown may belong to the focused control rather than the game: a text field being typed
  * into, or a `<select>` or dropdown list, whose own type-ahead jumps to an option by its letters.
  */
-const isTypingTarget = (target: EventTarget | null): boolean =>
+export const isTypingTarget = (target: EventTarget | null): boolean =>
   (target instanceof HTMLInputElement && target.type !== SLIDER_TYPE) ||
   target instanceof HTMLTextAreaElement ||
   target instanceof HTMLSelectElement ||

@@ -176,4 +176,16 @@ describe('the armed map', () => {
     map.current()?.close();
     expect(hints).toEqual([]);
   });
+
+  it('gives a tool no keyboard back to a text field after a click, so Space and the arrows move the view', async () => {
+    const { map, pointer } = await armedMap();
+    const search = document.body.appendChild(document.createElement('input'));
+    search.type = 'search';
+    search.focus();
+    map.arm({ ...pick(null, true).spec, tool: true });
+    pointer('pointerdown', 5, 6);
+    search.blur();
+    pointer('pointerup', 5, 6);
+    expect(document.activeElement).not.toBe(search);
+  });
 });
