@@ -36,6 +36,7 @@ import { type ListItem, listItems } from './layout.js';
 import { createRuleList, type RowPick } from './list.js';
 import { createRuleMarks, guardPicks, type RulesMap } from './map-marks.js';
 import { createRuleColumn } from './opened/column.js';
+import type { LineList } from './opened/lines.js';
 import {
   isFiltering,
   type ListQuery,
@@ -90,6 +91,9 @@ export interface RulesStage {
   showProblems(rows: Problems): void;
   /** Open rule `id` of the main map, shown in the list; any other id is left alone. */
   select(id: string): void;
+  /** After an undo or redo of a Reguły step: open the rule it changed and put the keyboard on the
+   *  first line that changed, or on the rule's name. */
+  travelled(): void;
   /** The stage's popover or dialog that is open, which takes the keys. */
   openPopover(): { close(): void } | undefined;
   dispose(): void;
@@ -111,6 +115,7 @@ export function createRulesStage(deps: RulesStageDeps): RulesStage {
       head: null,
       showProblems: () => {},
       select: () => {},
+      travelled: () => {},
       openPopover: () => undefined,
       dispose: () => {},
     };
@@ -597,8 +602,16 @@ function createRuleWorkspace(deps: RulesStageDeps, model: MapModel): RulesStage 
 
   // The list follows the main map's documents in place, an undo or redo of another stage's step
   // included: the script, and the texts, briefing and meta document its sentences read.
+  // The script before the last change and now, which tell what an undo or redo changed.
+  let prior = script();
+  let latest = prior;
   const unlisten = model.listen((change) => {
-    if (change.kind === 'document' && change.subMap === null) render();
+    if (change.kind !== 'document' || change.subMap !== null) return;
+    if (script() !== latest) {
+      prior = latest;
+      latest = script();
+    }
+    render();
   });
   render();
 
@@ -613,6 +626,13 @@ function createRuleWorkspace(deps: RulesStageDeps, model: MapModel): RulesStage 
     select(id) {
       const rule = RuleId.safeParse(id);
       if (rule.success && index.rule(rule.data) !== undefined) selectRule(rule.data);
+    },
+    travelled() {
+      const changed = tab === 'rules' ? changedRule(prior, latest) : null;
+      if (changed === null || index.rule(changed.id) === undefined) return;
+      if (selected !== changed.id) selectRule(changed.id);
+      if (changed.line === null) opened.focusName();
+      else opened.focusLine(changed.line.list, changed.line.at);
     },
     openPopover() {
       if (dialog !== null) return dialog;
@@ -631,6 +651,28 @@ function createRuleWorkspace(deps: RulesStageDeps, model: MapModel): RulesStage 
       ruleList.dispose();
     },
   };
+}
+
+/** The first rule of `now` that is not the object it was in `before`, and its first line that is not;
+ *  a line that went names the line before it. The documents share what an edit left unchanged. */
+function changedRule(
+  before: ScriptDocument,
+  now: ScriptDocument,
+): { readonly id: RuleId; readonly line: { readonly list: LineList; readonly at: number } | null } | null {
+  const was = new Map(before.folders.flatMap((folder) => folder.rules.map((rule) => [rule.id, rule])));
+  for (const rule of now.folders.flatMap((folder) => folder.rules)) {
+    const held = was.get(rule.id);
+    if (held === rule) continue;
+    for (const list of ['conditions', 'actions'] as const) {
+      const lines: readonly unknown[] = rule[list];
+      const earlier: readonly unknown[] = held?.[list] ?? [];
+      const at = lines.findIndex((line, n) => line !== earlier[n]);
+      const changed = at >= 0 ? at : lines.length < earlier.length ? lines.length - 1 : -1;
+      if (changed >= 0) return { id: rule.id, line: { list, at: changed } };
+    }
+    return { id: rule.id, line: null };
+  }
+  return null;
 }
 
 /** The warnings of each rule of the main map: the findings of warning rows about it. */

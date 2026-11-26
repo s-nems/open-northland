@@ -201,7 +201,12 @@ export function createRuleEditor(deps: RuleEditorDeps): RuleEditor {
   setTip(pauseChip, opened.addPauseTip);
   pauseChip.addEventListener('click', () => {
     const rule = current();
-    if (rule !== undefined) deps.commitPaced(addPause(deps.script(), rule.id), rule.id);
+    if (rule === undefined) return;
+    deps.commitPaced(addPause(deps.script(), rule.id), rule.id);
+    // The keyboard goes to the pause written, the first condition that was not there.
+    const after = current()?.conditions ?? [];
+    const added = after.findIndex((each, at) => each !== rule.conditions[at]);
+    if (added >= 0) focusLine('conditions', added);
   });
   conditionAdd.append(addButton('conditions', opened.addCondition), pauseChip);
 
@@ -284,6 +289,15 @@ export function createRuleEditor(deps: RuleEditorDeps): RuleEditor {
     links.update(rule.id);
   }
 
+  /** The keyboard on the first control of line `at` of `list`, the line in view and outlined. */
+  function focusLine(list: LineList, at: number): void {
+    const line = withData('line', lineKey(list, at, 'line'));
+    const first = line?.querySelector<HTMLElement>('[data-focus]') ?? null;
+    first?.focus({ preventScroll: true });
+    line?.scrollIntoView({ block: 'nearest' });
+    flash(line);
+  }
+
   /** After a line went, the keyboard goes to the same control of the line before, else to the list's
    *  add button. */
   function refocus(key: string): void {
@@ -322,13 +336,7 @@ export function createRuleEditor(deps: RuleEditorDeps): RuleEditor {
         refocus(focused);
     },
     focusName: () => head.focusName(),
-    focusLine(list, at) {
-      const line = withData('line', lineKey(list, at, 'line'));
-      const first = line?.querySelector<HTMLElement>('[data-focus]') ?? null;
-      first?.focus({ preventScroll: true });
-      line?.scrollIntoView({ block: 'nearest' });
-      flash(line);
-    },
+    focusLine,
     dispose() {
       if (flashTimer !== null) clearTimeout(flashTimer);
     },

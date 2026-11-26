@@ -88,6 +88,21 @@ describe('the opened rule', () => {
     expect(document.activeElement).toBe(control('pause'));
     click(control('pause') as Element);
     expect(rulesOf(model)[2]?.conditions.at(-1)).toEqual({ op: 'TimeGone', seconds: 60 });
+    expect(document.activeElement?.closest<HTMLElement>('[data-line]')?.dataset.line).toBe(
+      'conditions:1:line',
+    );
+  });
+
+  it('opens the rule an undo changed and puts the keyboard on the line that changed', async () => {
+    const { model, history, stage } = await openRulesStage();
+    click(ruleRow(1));
+    click(control('actions:2:up') as Element);
+    click(ruleRow(3));
+    history.undo();
+    stage.travelled();
+    expect(rulesOf(model)[0]?.actions.map((line) => line.op)[1]).toBe('ExploreArea');
+    expect(ruleRow(1).getAttribute('aria-selected') ?? ruleRow(1).getAttribute('aria-current')).toBe('true');
+    expect(document.activeElement?.closest<HTMLElement>('[data-line]')?.dataset.line).toBe('actions:1:line');
   });
 
   it('moves an action as one step, the keyboard staying on it', async () => {

@@ -308,6 +308,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
         from,
       );
     }
+    if (step.stage === 'rules') rules.travelled();
     // The stage is named only where the step took the author to it.
     const here = step.stage === from;
     const template =

@@ -86,6 +86,8 @@ export interface RuleColumn {
   showProblems(rows: readonly ProblemRow[] | null): void;
   /** Put the keyboard in the open rule's name. */
   focusName(): void;
+  /** Put the keyboard on line `at` of the open rule's `list`. */
+  focusLine(list: LineList, at: number): void;
   /** The picker, or a slot's popover or dialog, while it is open. */
   picker(): { close(): void } | null;
   dispose(): void;
@@ -281,6 +283,7 @@ export function createRuleColumn(deps: RuleColumnDeps): RuleColumn {
       show(shown);
     },
     focusName: () => editor.focusName(),
+    focusLine: (list, at) => editor.focusLine(list, at),
     picker: () => picker ?? slots.current(),
     dispose() {
       picker?.close();
