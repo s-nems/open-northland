@@ -98,6 +98,23 @@ describe("the editor's player of the game's sounds", () => {
     expect(sounds.state(THEME)).toBe('playing');
   });
 
+  it('asks for the music manifest again on the next piece after a read that brought none', async () => {
+    const read = vi
+      .fn<() => Promise<{ tracks: Record<string, ReturnType<typeof musicTrack>> } | null>>()
+      .mockResolvedValueOnce(null)
+      .mockRejectedValueOnce(new Error('offline'))
+      .mockResolvedValue({ tracks: { theme_viking_neutral: musicTrack('theme_viking_neutral.ogg') } });
+    const sounds = createGameSoundPlayer(() => [], read);
+    for (const _ of ['none', 'refused']) {
+      sounds.toggle(THEME);
+      await settled();
+      expect(sounds.state(THEME)).toBe('failed');
+    }
+    sounds.toggle(THEME);
+    await settled();
+    expect([sounds.state(THEME), read.mock.calls.length]).toEqual(['playing', 3]);
+  });
+
   it('knows what the content holds nothing to play for, and fails what it cannot play', async () => {
     const sounds = player();
     expect([sounds.has(HORN), sounds.has(QUIET), sounds.has(THEME), sounds.has(NO_SEGMENT)]).toEqual([

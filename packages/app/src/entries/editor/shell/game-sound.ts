@@ -66,7 +66,7 @@ const keyOf = (sound: GameSound): string =>
 /**
  * The player over the content: a sound id plays the first clip `clips` gives it, in the lossless
  * encoding every clip is served in; a music piece plays its stem's rendered track, which the music
- * manifest, read on the first piece played, names. A plain audio element plays either, outside the
+ * manifest, read on the first piece played and again after a read that brought none, names. A plain audio element plays either, outside the
  * game's mixer. A file the browser cannot fetch or play ends as a failure of its sound.
  */
 export function createGameSoundPlayer(
@@ -74,6 +74,7 @@ export function createGameSoundPlayer(
   manifest: () => Promise<MusicManifest | null> = loadMusicManifest,
 ): GameSoundPlayer {
   const listeners = new Set<() => void>();
+  /** The music manifest asked for; one that brought none is asked for again on the next piece. */
   let tracks: Promise<MusicManifest | null> | null = null;
   let audio: HTMLAudioElement | null = null;
   /** The sound asked for last, playing or loading, and the one that failed last. */
@@ -124,8 +125,11 @@ export function createGameSoundPlayer(
   };
   const musicUrl = async (piece: number): Promise<string | null> => {
     const stem = musicStem(piece);
-    tracks ??= manifest();
-    const track = stem === null ? undefined : (await tracks)?.tracks[stem];
+    if (stem === null) return null;
+    tracks ??= manifest().catch(() => null);
+    const read = await tracks;
+    if (read === null) tracks = null;
+    const track = read?.tracks[stem];
     return track === undefined ? null : contentUrl(`${DEFAULT_MUSIC_BASE_URL}${track.file}`);
   };
   const play = (sound: GameSound): void => {
