@@ -293,6 +293,10 @@
   padding-top: 8px;
   border-top: 1px solid color-mix(in srgb, var(--bronze) 45%, transparent);
 }
+/* The dropdown's own basis is a width, which a column would take for its height. */
+.on-hud .editor-objects__foot .on-res-select {
+  flex: none;
+}
 .on-hud .editor-objects__steps {
   display: flex;
   align-items: center;
