@@ -37,8 +37,8 @@ export type AssetRefusal =
 
 export type AssetEditResult = { readonly edit: DocumentEdit } | { readonly refused: AssetRefusal };
 
-/** Where an added file goes besides the list of the map's files. */
-export type AssetPlace = 'list' | 'mapPicture';
+/** Where an added file goes besides the list of the map's files: nowhere else, or the menu picture. */
+export type AssetPlace = { readonly kind: 'list' } | { readonly kind: 'mapPicture' };
 
 /** The parts of the map model an edit of the map's files touches. */
 const ASSET_PARTS = ['assets'] as const;
@@ -61,7 +61,7 @@ export function assetBudget(meta: MetaDocument): {
  * picture.
  */
 export function addAsset(map: MapContent, asset: Asset, place: AssetPlace, name: string): AssetEditResult {
-  if (place === 'mapPicture' && asset.type !== 'image/png') {
+  if (place.kind === 'mapPicture' && asset.type !== 'image/png') {
     return { refused: { kind: 'otherType', expected: 'image/png' } };
   }
   const max = ASSET_MAX_BYTES[asset.type];
@@ -77,14 +77,14 @@ export function addAsset(map: MapContent, asset: Asset, place: AssetPlace, name:
     }
   }
   const assets = listed ? base.assets : [...base.assets, asset];
-  const placed = place === 'list' || base.picture === asset.id;
+  const placed = place.kind === 'list' || base.picture === asset.id;
   const next =
     listed && placed
       ? base
-      : place === 'mapPicture'
+      : place.kind === 'mapPicture'
         ? { ...base, assets, picture: asset.id }
         : { ...base, assets };
-  const step = place === 'mapPicture' ? 'mapPicture' : 'newFile';
+  const step = place.kind === 'mapPicture' ? 'mapPicture' : 'newFile';
   return { edit: assetEdit(assetStep(step, { name }), [metaSwap(base, next)]) };
 }
 

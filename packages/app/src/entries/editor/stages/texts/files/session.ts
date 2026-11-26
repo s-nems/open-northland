@@ -94,7 +94,7 @@ export function createFileSession(deps: FileSessionDeps): FileSession {
       name: file.name,
       replacing,
       place,
-      row: recording && replacing === null && place === 'list',
+      row: recording && replacing === null && place.kind === 'list',
     };
     pending = [...pending, entry];
     return entry;
@@ -152,7 +152,7 @@ export function createFileSession(deps: FileSessionDeps): FileSession {
       }));
       deps.changed();
       void (async () => {
-        const anchor: RefusalAnchor = { kind: place === 'mapPicture' ? 'slot' : 'list' };
+        const anchor: RefusalAnchor = { kind: place.kind === 'mapPicture' ? 'slot' : 'list' };
         let added = 0;
         let last = '';
         try {
@@ -184,7 +184,7 @@ export function createFileSession(deps: FileSessionDeps): FileSession {
       const old = model.meta.assets.find((each) => each.id === id);
       if (old === undefined) return;
       const oldName = nameOf(old);
-      const entry = start(file, 'list', id);
+      const entry = start(file, { kind: 'list' }, id);
       deps.changed();
       void (async () => {
         try {
@@ -193,7 +193,9 @@ export function createFileSession(deps: FileSessionDeps): FileSession {
           // of its own.
           const still = model.meta.assets.some((each) => each.id === id);
           const entered = take(file, outcome, (asset) =>
-            still ? replaceAsset(model, id, asset, oldName) : addAsset(model, asset, 'list', file.name),
+            still
+              ? replaceAsset(model, id, asset, oldName)
+              : addAsset(model, asset, { kind: 'list' }, file.name),
           );
           settle(entry);
           if ('refusal' in entered) {

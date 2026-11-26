@@ -91,7 +91,7 @@ export function createFilesPanel(deps: FilesPanelDeps): FilesPanel {
     },
   });
   const tab = createFilesTab(context, {
-    add: (files) => session.upload(files, 'list'),
+    add: (files) => session.upload(files, { kind: 'list' }),
     dismiss() {
       session.dismiss();
       tab.focusAdd();
@@ -135,7 +135,7 @@ export function createFilesPanel(deps: FilesPanelDeps): FilesPanel {
       const picked = model.meta.assets.find((asset) => asset.id === id);
       commit(setMapPicture(model, id, picked === undefined ? own.slot.none : nameOf(picked)));
     },
-    upload: (file) => session.upload([file], 'mapPicture'),
+    upload: (file) => session.upload([file], { kind: 'mapPicture' }),
     dismiss() {
       session.dismiss();
       slot.focus();
@@ -187,7 +187,7 @@ export function createFilesPanel(deps: FilesPanelDeps): FilesPanel {
       ),
       chosen: picture ?? null,
       url,
-      converting: session.pending.some((upload) => upload.place === 'mapPicture'),
+      converting: session.pending.some((upload) => upload.place.kind === 'mapPicture'),
       refusals: session.refusals.filter((note) => note.anchor.kind === 'slot').map((note) => note.text),
     });
     return url;
