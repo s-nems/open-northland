@@ -78,7 +78,8 @@ function page(
   const out = new Uint8Array(HEADER_BYTES + segments.length + body);
   const view = new DataView(out.buffer);
   out.set(CAPTURE);
-  out[5] = flags; // byte 4 is the stream structure version, 0
+  out[VERSION_OFFSET] = STREAM_VERSION;
+  out[FLAGS_OFFSET] = flags;
   view.setBigInt64(GRANULE_OFFSET, BigInt(granule), true);
   view.setUint32(SERIAL_OFFSET, serial, true);
   view.setUint32(SEQUENCE_OFFSET, sequence, true);
@@ -116,26 +117,66 @@ function crcOver(start: number, bytes: Uint8Array): number {
   return crc;
 }
 
-/** One page as a reader sees it: whether it continues a packet of the page before, its lacing values
- *  (a value under 255 ends a packet) and the body they divide. */
-export interface OggPageView {
-  readonly continued: boolean;
-  readonly lacing: Uint8Array;
-  readonly body: Uint8Array;
-}
-
 const CRC_BYTES = 4;
 const STREAM_VERSION = 0;
 const VERSION_OFFSET = 4;
 const FLAGS_OFFSET = 5;
 
+/** One page as a reader sees it: whether it continues a packet of the page before, its lacing values
+ *  (a value under 255 ends a packet) and the body they divide. */
+interface OggPageView {
+  readonly continued: boolean;
+  readonly lacing: Uint8Array;
+  readonly body: Uint8Array;
+}
+
+/** Whether the first packet of the first page of `bytes` opens with the ASCII text `magic`, read from
+ *  the page header alone. */
+export function opensWithPacket(bytes: Uint8Array, magic: string): boolean {
+  const body = HEADER_BYTES + (bytes[SEGMENT_COUNT_OFFSET] ?? 0);
+  return CAPTURE.every((byte, i) => bytes[i] === byte) && asciiAt(bytes, body, magic);
+}
+
+/** Whether `bytes` holds the ASCII text `text` at `at`. */
+export function asciiAt(bytes: ArrayLike<number>, at: number, text: string): boolean {
+  return [...text].every((char, i) => bytes[at + i] === char.charCodeAt(0));
+}
+
 /**
- * Hands each page of `bytes` to `visit` in order, and answers whether `bytes` is nothing but whole
- * pages of one logical stream, each of version 0 with its checksum right; it stops at the first
- * page that is not, or when `visit` answers false. A decoder skips what a reader so strict refuses,
- * so a file it accepts holds no packet the reader did not see.
+ * Hands each packet of `bytes` to `visit` in order, as its first `headBytes` bytes and its length,
+ * and answers whether `bytes` is nothing but whole pages of one logical stream, each of version 0
+ * with its checksum right, every packet that continues on a page marked so and none left open at
+ * the end. It stops at the first page that is not, or when `visit` answers false. A decoder skips
+ * what a reader so strict refuses, so a file it accepts holds no packet the reader did not see.
  */
-export function readOggPages(bytes: Uint8Array, visit: (page: OggPageView) => boolean): boolean {
+export function readOggPackets(
+  bytes: Uint8Array,
+  headBytes: number,
+  visit: (head: readonly number[], length: number) => boolean,
+): boolean {
+  let head: number[] = [];
+  let length = 0;
+  let open = false;
+  const read = readOggPages(bytes, ({ continued, lacing, body }) => {
+    if (continued !== open) return false;
+    let at = 0;
+    for (const segment of lacing) {
+      for (let i = 0; i < segment && head.length < headBytes; i++) head.push(body[at + i] ?? 0);
+      at += segment;
+      length += segment;
+      open = segment === SEGMENT_BYTES;
+      if (open) continue;
+      if (!visit(head, length)) return false;
+      head = [];
+      length = 0;
+    }
+    return true;
+  });
+  return read && !open;
+}
+
+/** Hands each page of `bytes` to `visit`, as `readOggPackets` reads them. */
+function readOggPages(bytes: Uint8Array, visit: (page: OggPageView) => boolean): boolean {
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   let serial: number | null = null;
   let at = 0;

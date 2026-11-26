@@ -1,4 +1,4 @@
-import { isOggOpus, oggOpusSeconds } from '@open-northland/formats/audio/ogg-opus';
+import { isOggOpus, oggOpusLength } from '@open-northland/formats/audio/ogg-opus';
 import { inspectWav } from '@open-northland/formats/audio/wav';
 import { pictureHeader } from '@open-northland/formats/picture-header';
 import { MAX_RECORDING_SAMPLE_RATE, recordingRefusal } from '@open-northland/map-import/recording';
@@ -127,25 +127,29 @@ function kindOf(file: File): UploadKind {
   return sound || RECORDING_EXTENSIONS.has(extension) ? 'recording' : 'unknown';
 }
 
-/** A recording the browser decodes, as its channels, or why it gives none. Its length is asked
- *  first, since the decode holds the whole recording at once: an Ogg Opus file's packets give it,
- *  which no field of the file can misstate; any other container's declared length bounds one that
- *  declares it honestly. A container that declares none, as a recorder's WebM may, is decoded and its
- *  length asked after. */
+/** A recording the browser decodes, as its channels, or why it gives none. Its length and channels
+ *  are asked first, since the decode holds the whole recording at once: an Ogg Opus file's packets
+ *  and its family 0 head give them, which no field of the file can misstate; any other container's
+ *  declared length bounds one that declares it honestly. A container that declares none, as a
+ *  recorder's WebM may, is decoded and its length asked after. */
 async function decodedHere(
   bytes: Uint8Array<ArrayBuffer>,
   file: File,
 ): Promise<SamplesJob | { readonly refusal: UploadRefusal }> {
   const unreadable = { refusal: { kind: 'unreadable', as: kindOf(file) } } as const;
-  const seconds = isOggOpus(bytes) ? oggOpusSeconds(bytes) : await declaredSeconds(bytes, file.type);
-  if (seconds === null) return unreadable;
-  // The length alone is asked here: the channels are known once the samples are.
+  // Another container's channels are known once its samples are.
+  const declared = isOggOpus(bytes)
+    ? oggOpusLength(bytes)
+    : { seconds: await declaredSeconds(bytes, file.type), channels: 1 };
+  if (declared === null) return unreadable;
   const early = recordingRefusal({
-    frames: Math.ceil(seconds * MAX_RECORDING_SAMPLE_RATE),
+    frames: Math.ceil(declared.seconds * MAX_RECORDING_SAMPLE_RATE),
     sampleRate: MAX_RECORDING_SAMPLE_RATE,
-    channelCount: 1,
+    channelCount: declared.channels,
   });
-  if (early?.kind === 'long') return { refusal: { kind: 'recording', refusal: early } };
+  if (early?.kind === 'long' || early?.kind === 'channels') {
+    return { refusal: { kind: 'recording', refusal: early } };
+  }
   let audio: AudioBuffer;
   try {
     const context = new OfflineAudioContext({

@@ -8,6 +8,7 @@ export {
   MAX_RECORDING_SECONDS,
   MapAssets,
   RECORDING_BITRATE,
+  RECORDING_CHANNELS,
 } from './assets.js';
 export { MAX_LIST_ENTRIES, MAX_LONG_LIST_ENTRIES } from './bounded.js';
 export {

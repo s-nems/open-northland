@@ -6,12 +6,12 @@ const PRE_SKIP = 312;
 /** A 20 ms CELT packet of one frame with no coded data, which decoders play as silence. */
 const EMPTY_FRAME = Uint8Array.of(0xf8);
 
-/** An Ogg Opus stream of `seconds` of 1-byte 20 ms packets; its granule positions claim
- *  `claimedSeconds`, which a lying file sets below what its packets hold. */
-export function silentOggOpus(seconds: number, claimedSeconds = seconds): Uint8Array {
+/** An Ogg Opus stream of `seconds` of 1-byte 20 ms packets in `channelCount` channels; its granule
+ *  positions claim `claimedSeconds`, which a lying file sets below what its packets hold. */
+export function silentOggOpus(seconds: number, claimedSeconds = seconds, channelCount = 1): Uint8Array {
   const count = Math.ceil((seconds * RATE + PRE_SKIP) / PACKET_SAMPLES);
   return oggOpus({
-    channelCount: 1,
+    channelCount,
     inputSampleRate: RATE,
     preSkip: PRE_SKIP,
     packetSamples: PACKET_SAMPLES,
