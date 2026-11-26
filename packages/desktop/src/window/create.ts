@@ -19,12 +19,14 @@ import {
   COMMIT_MAPS_CHANNEL,
   DROP_LOCAL_MAP_CHANNEL,
   LIST_MAPS_CHANNEL,
+  MAPS_PORT_CHANNEL,
   PICK_LOCAL_MAP_CHANNEL,
   READ_MAP_CHANNEL,
   READ_MAP_FILE_CHANNEL,
   READ_MAP_SOURCE_CHANNEL,
 } from '../maps/channels.js';
 import { createLocalMapPicker } from '../maps/local-input.js';
+import { serveMapPort } from '../maps/port.js';
 import { createDesktopMapStore } from '../maps/store.js';
 import { ORIGINAL_GAME_STATUS_CHANNEL, PICK_ORIGINAL_GAME_CHANNEL } from '../original-game/channels.js';
 import {
@@ -228,6 +230,10 @@ export function createWindow({
   ipcMain.handle(COMMIT_MAPS_CHANNEL, (event, drop: unknown, put: unknown, sources: unknown) => {
     if (!fromGame(event)) throw new Error('Refused');
     return maps.commit(drop, put, sources);
+  });
+  ipcMain.on(MAPS_PORT_CHANNEL, (event) => {
+    const [port] = event.ports;
+    if (fromGame(event) && port !== undefined) serveMapPort(port, maps);
   });
   watchWindowFaults(win, { store: faults, startUrl, fromGame, run });
   win.on('enter-full-screen', () => win.webContents.send(FULLSCREEN_CHANGED_CHANNEL, true));

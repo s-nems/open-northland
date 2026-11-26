@@ -15,8 +15,11 @@ converted content over the `app://` protocol. The root [`AGENTS.md`](../../AGENT
   (pick/drop/cancel a local file or folder, list records, read a map snapshot, file or retained source,
   commit maps, or one map's changed files, and source together) and `window.desktop.faults` (pending
   faults, clear by id, build versions and machine facts, how the previous run ended), which the app
-  feature-detects. Keep that bridge narrow, validate every IPC argument and sender, and keep sandbox
-  and context isolation on.
+  feature-detects. It also forwards to the shell a `MessagePort` the page posts to its own window as
+  `open-northland:maps-port`, since a port does not cross the bridge: the shell serves the map
+  store's reads and its commit on that port (`src/maps/port.ts`), so a worker of the page writes a
+  map without the page's main thread. Keep that bridge narrow, validate every IPC argument and
+  sender, and keep sandbox and context isolation on.
   Saves live in the page's IndexedDB like in a browser. A page or mail link the game opens goes to
   the system browser or mail client, never a second window.
 - `src/cursor/` keeps the system cursor inside the focused game window in the mode the page sets
@@ -72,7 +75,7 @@ converted content over the `app://` protocol. The root [`AGENTS.md`](../../AGENT
   profile's `maps/` for installed maps and `faults/` for recorded faults. Do not duplicate that choice elsewhere.
 - Keep `main.ts` and `window/create.ts` free of logic worth a unit test; routing, containment and
   path rules live in `protocol/routing.ts`, `protocol/static-files.ts`, `protocol/file-response.ts`,
-  `maps/installed.ts`, `maps/store.ts`, `faults/store.ts`, `faults/redact.ts`, `faults/hung-stack.ts`,
+  `maps/installed.ts`, `maps/store.ts`, `maps/port.ts`, `faults/store.ts`, `faults/redact.ts`, `faults/hung-stack.ts`,
   `faults/reload-guard.ts`, `faults/shell-run.ts`, `faults/machine-facts.ts`, `paths.ts`, `window/state.ts`,
   `window/control.ts` and `cursor/confine.ts`, which import nothing from `electron`.
 

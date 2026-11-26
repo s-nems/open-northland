@@ -13,6 +13,8 @@ import {
   COMMIT_MAPS_CHANNEL,
   DROP_LOCAL_MAP_CHANNEL,
   LIST_MAPS_CHANNEL,
+  MAPS_PORT_CHANNEL,
+  MAPS_PORT_MESSAGE,
   PICK_LOCAL_MAP_CHANNEL,
   READ_MAP_CHANNEL,
   READ_MAP_FILE_CHANNEL,
@@ -42,6 +44,14 @@ const cursorConfine =
         },
       }
     : undefined;
+
+// A worker of the page reaches the map store over a port: the page posts one end to its own window,
+// since a port does not cross the bridge below, and the shell serves the store on it.
+window.addEventListener('message', (event) => {
+  if (event.source !== window || event.data !== MAPS_PORT_MESSAGE) return;
+  const [port] = event.ports;
+  if (port !== undefined) ipcRenderer.postMessage(MAPS_PORT_CHANNEL, null, [port]);
+});
 
 // The shape `packages/app/src/view/platform/host.ts` declares as `window.desktop`.
 contextBridge.exposeInMainWorld('desktop', {
