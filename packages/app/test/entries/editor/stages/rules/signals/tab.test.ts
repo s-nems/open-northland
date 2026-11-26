@@ -229,6 +229,41 @@ describe('the Trybuty i sygnały tab', () => {
     expect(keyed<HTMLInputElement>('opening.text').value).toBe('');
   });
 
+  it('opens what an undo or redo changed: a renamed tribute, an opening rule written from its form', async () => {
+    const { history, stage } = await openTab();
+    rename(nameField(), 'Okup 2');
+    click(row('Atak'));
+    history.undo();
+    stage.travelled();
+    expect([nameField().value, document.activeElement]).toEqual(['Okup', nameField()]);
+
+    click(row('Myto'));
+    pick('opening.payer', '0');
+    pick('opening.receiver', '1');
+    const text = keyed<HTMLInputElement>('opening.text');
+    text.value = 'Myto';
+    text.dispatchEvent(new Event('input'));
+    pick('opening.goods.add', 'Złoto');
+    click(keyed('opening.add'));
+    history.undo();
+    stage.travelled();
+    expect(document.activeElement).toBe(keyed('opening.payer'));
+    history.redo();
+    stage.travelled();
+    expect(document.activeElement?.textContent).toBe('#6 „Otwórz trybut „Myto””');
+  });
+
+  it('names a waiting seat the map lacks as such', async () => {
+    const script = tributes();
+    const computer = script.computer[0];
+    if (computer === undefined) throw new Error('no computer');
+    await openTab({ ...script, computer: [{ ...computer, seat: 7 }] });
+    click(row('Atak'));
+    expect(form().querySelector('.editor-thing__waits li span')?.textContent).toBe(
+      'gracz 7 (nie ma na mapie), warunek nr 3',
+    );
+  });
+
   it('caps the goods at five, keeping the pick out of reach while full', async () => {
     const choices = {
       ...NO_CHOICES,

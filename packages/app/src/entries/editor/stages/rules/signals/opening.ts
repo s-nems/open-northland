@@ -204,6 +204,7 @@ export function createOpeningSection(deps: OpeningDeps): OpeningSection {
     null,
     createNote(),
   ).element;
+  folderField.classList.add('editor-thing__folder');
 
   const missing = element('p', 'editor-note editor-thing__missing');
   missing.setAttribute('role', 'status');

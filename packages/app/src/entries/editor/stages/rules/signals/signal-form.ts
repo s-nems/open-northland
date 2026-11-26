@@ -78,8 +78,13 @@ export function createSignalForm(deps: SignalFormDeps): SignalForm {
   waits.append(waitsHeading, waitList, noWaits, later);
   root.append(head.element, lead, uses.element, waits);
 
-  const seatText = (seat: number): string =>
-    formatMessage(values.seat, { number: seat, name: reading.names.seatName(seat) ?? '' });
+  /** A seat as a sentence names it, or as one the map lacks. */
+  const seatText = (seat: number): string => {
+    const name = reading.names.seatName(seat);
+    return name === undefined
+      ? formatMessage(words.addons.form.missingSeat, { seat })
+      : formatMessage(values.seat, { number: seat, name });
+  };
 
   return {
     element: root,

@@ -192,7 +192,7 @@ export function createSignalsTab(deps: SignalsTabDeps): SignalsTab {
   };
   const sections = { tribute: section('tribute'), signal: section('signal') } as const;
 
-  const rowOf = (id: ThingId): HTMLButtonElement | null =>
+  const rowOf = (id: string): HTMLButtonElement | null =>
     [...list.querySelectorAll<HTMLButtonElement>('.editor-signals__row')].find(
       (row) => row.dataset.id === id,
     ) ?? null;
@@ -234,7 +234,7 @@ export function createSignalsTab(deps: SignalsTabDeps): SignalsTab {
     const full = (kind === 'tribute' ? addTribute : addSignal)(script(), undefined).refused !== null;
     setDisabled(add, full);
     setTip(add, full ? kindWords[kind].full : kindWords[kind].add);
-    if (focused !== undefined) rowOf(focused as ThingId)?.focus({ preventScroll: true });
+    if (focused !== undefined) rowOf(focused)?.focus({ preventScroll: true });
   }
 
   // ---------- the forms ----------
@@ -384,6 +384,11 @@ export function createSignalsTab(deps: SignalsTabDeps): SignalsTab {
     if (signal !== undefined) signals.show(signal);
   }
 
+  /** The first rule of `before` that `now` lacks. */
+  function goneRule(before: ScriptDocument, now: ScriptDocument): RuleId | null {
+    const kept = new Set(now.folders.flatMap((folder) => folder.rules.map((each) => each.id)));
+    return before.folders.flatMap((folder) => folder.rules).find((each) => !kept.has(each.id))?.id ?? null;
+  }
   /** Whether rule `rule` of `of` has a line that names `id`. */
   function ruleNames(of: ScriptDocument, rule: RuleId, id: ThingId): boolean {
     const found = of.folders.flatMap((folder) => folder.rules).find((each) => each.id === rule);
@@ -399,11 +404,13 @@ export function createSignalsTab(deps: SignalsTabDeps): SignalsTab {
       if (visible) draw();
     },
     open(id) {
+      const kind = kindOf(id);
+      if (kind === undefined) return;
       chosen = id;
       deps.reveal();
       draw();
-      if (kindOf(id) === 'tribute' && !tributes.opened()) tributes.focusOpening();
-      else formOf(kindOf(id) ?? 'signal').focusName();
+      if (kind === 'tribute' && !tributes.opened()) tributes.focusOpening();
+      else formOf(kind).focusName();
     },
     travelled(before, now, here, rule) {
       for (const kind of KINDS) {
@@ -425,12 +432,14 @@ export function createSignalsTab(deps: SignalsTabDeps): SignalsTab {
         (chosen === null ? sections[kind].add : rowOf(chosen))?.focus();
         return true;
       }
-      if (!here || chosen === null || rule === null) return false;
-      if (!ruleNames(before, rule, chosen) && !ruleNames(now, rule, chosen)) return false;
-      draw();
+      if (!here || chosen === null) return false;
       const kind = kindOf(chosen);
-      if (kind === undefined) return false;
-      if (!formOf(kind).focusRule(rule)) {
+      // An undo that took a rule away changed no rule of `now`.
+      const touched = rule ?? goneRule(before, now);
+      if (kind === undefined || touched === null) return false;
+      if (!ruleNames(before, touched, chosen) && !ruleNames(now, touched, chosen)) return false;
+      draw();
+      if (!formOf(kind).focusRule(touched)) {
         if (kind === 'tribute') tributes.focusOpening();
         else signals.focusName();
       }

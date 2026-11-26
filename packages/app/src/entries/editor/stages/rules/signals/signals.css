@@ -141,6 +141,9 @@
 .on-hud .editor-thing__opening .editor-addon__table {
   width: auto;
 }
+.on-hud .editor-thing__folder {
+  max-width: 360px;
+}
 .on-hud .editor-thing__missing {
   margin: 10px 0 6px;
 }
