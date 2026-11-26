@@ -73,8 +73,12 @@ export function createMapSaver(deps: MapSaverDeps): MapSaver {
   let savedGeneration = model.generation;
   let storedRevision: number | null = deps.stored ? model.meta.identity.revision : null;
   let savedAt = deps.stored ? (model.meta.identity.saved?.at ?? null) : null;
-  /** The assets the library is known to hold; unknown until the first answer, so empty. */
-  let storedAssets: ReadonlySet<AssetId> = new Set();
+  /** The assets the library is known to hold: of a stored map, the listed ones it opened with. */
+  let storedAssets: ReadonlySet<AssetId> = new Set(
+    deps.stored
+      ? model.meta.assets.flatMap(({ id }) => (model.assetFiles.get(id) === undefined ? [] : [id]))
+      : [],
+  );
   let failure: SaveFailure | null = null;
   /** The newest save of each kind not yet ended, which may answer the next one asked for. */
   const newest: Record<'plain' | 'copy', AskedSave | null> = { plain: null, copy: null };
@@ -117,6 +121,8 @@ export function createMapSaver(deps: MapSaverDeps): MapSaver {
       },
     );
     const desktop = deps.desktopPort();
+    // The lowering tables travel with the map, cloned once per worker: a worker fetching the content
+    // itself would parse the whole IR again and hold all of it for the few tables it reads.
     opened.post(
       { kind: 'open', map: postedMap(model), stored: storedRevision, content: deps.content, desktop },
       desktop === null ? [] : [desktop],

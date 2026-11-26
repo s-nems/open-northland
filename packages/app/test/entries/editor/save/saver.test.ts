@@ -176,6 +176,36 @@ describe('saving the open map into the web library', () => {
     expect(commits.at(-1)).toEqual(['.meta.json']);
   });
 
+  it('posts no picture a stored map opened with, which the library holds', async () => {
+    const { storage, open } = watchedStorage();
+    const model = copiedModel();
+    const id = model.assetFiles.put({ type: 'image/png', bytes: PNG });
+    const picture = { id, type: 'image/png', bytes: PNG.byteLength, width: 1, height: 1 } as const;
+    model.setMeta({ ...model.meta, assets: [picture] }, ['texts']);
+    await saverOf(model, false, () => directLink(open)).save();
+    const suffix = `.asset-${id}.png` as MapFileSuffix;
+    const stored = await storedMap(storage, COPY_ID);
+    const bytes = stored.files.get(suffix);
+    if (bytes === undefined) throw new Error('the library holds the picture');
+    const reopened = openMapModel(stored.map, new Map([[id, { type: 'image/png', bytes }]]));
+
+    const posted: number[] = [];
+    const saver = saverOf(reopened, true, () => {
+      const link = directLink(open);
+      return {
+        ...link,
+        post(request, transfer) {
+          if (request.kind === 'save') posted.push(request.assets.size);
+          link.post(request, transfer);
+        },
+      };
+    });
+    retitle(reopened, 'Wąwóz');
+    expect((await saver.save()).saved).toBe(true);
+    expect(posted).toEqual([0]);
+    expect((await storedMap(storage, COPY_ID)).files.get(suffix)).toEqual(PNG);
+  });
+
   it('says how full the library is, keeps the map unsaved and whole, and stores it once there is room', async () => {
     const { storage, open } = watchedStorage();
     const model = copiedModel();
