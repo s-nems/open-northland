@@ -149,6 +149,8 @@ describe('placing a landscape object', () => {
     expect(
       placeLandscapeObject(model, history, null, GROUNDS, kind('fx fog'), { ...water, level: 1 }, STEP),
     ).toBeNull();
+    // The ground answers before the fog that now stands there.
+    expect(placeLandscapeObject(model, history, null, GROUNDS, kind('tree 01'), tree, STEP)).toBe('landOnly');
     const shore = { ...freeNode(model, false), level: 100, owner: 0 };
     expect(placeLandscapeObject(model, history, null, GROUNDS, kind('wall 01'), shore, STEP)).toBeNull();
   });

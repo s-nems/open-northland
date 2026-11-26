@@ -148,8 +148,8 @@ function groundRefusal(ground: LandscapeGround): LandscapeRefusal | null {
 }
 
 /**
- * Why `place` of `kind` would place nothing on `terrain`, or null where it places: one object per node,
- * on ground its kind stands on as the game lays it, at a level it has, with an owner only on a wall or
+ * Why `place` of `kind` would place nothing on `terrain`, or null where it places: on ground its kind
+ * stands on as the game lays it, one object per node, at a level it has, with an owner only on a wall or
  * a gate. `grounds` reads the kind of the terrain's ground patterns. Its cost is the node's
  * surroundings, never the map.
  */
@@ -162,7 +162,7 @@ export function landscapeRefusal(
   const { hx, hy } = place;
   const nodeWidth = terrain.width * HALF_CELLS_PER_CELL;
   if (hx < 0 || hy < 0 || hx >= nodeWidth || hy >= terrain.height * HALF_CELLS_PER_CELL) return 'outsideMap';
-  if (terrain.lanes.objectType[hy * nodeWidth + hx] !== NO_OBJECT) return 'taken';
+  // The ground answers first: a tree over water stays off it whatever stands there.
   if (!kind.ground.anywhere) {
     const source = {
       width: terrain.width,
@@ -174,6 +174,7 @@ export function landscapeRefusal(
       (kind.ground.land && nodeKind === GROUND_LAND) || (kind.ground.water && nodeKind === GROUND_WATER);
     if (!takes) return groundRefusal(kind.ground);
   }
+  if (terrain.lanes.objectType[hy * nodeWidth + hx] !== NO_OBJECT) return 'taken';
   if (!Number.isInteger(place.level) || place.level < 1 || place.level > kind.highest) return 'level';
   const { owner } = place;
   if (owner !== null && (!kind.ownable || !Number.isInteger(owner) || owner < 0 || owner > SEAT_MAX))
