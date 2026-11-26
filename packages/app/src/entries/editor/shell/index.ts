@@ -313,6 +313,10 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
       preview: (mark) => marks.preview(mark),
       reveal: (hx, hy) => revealNode(hx, hy),
       fit: (box) => fitNodes(box),
+      keepView() {
+        const held = camera.camera();
+        return () => camera.jumpTo(held);
+      },
       shows(box) {
         const shown = worldBoxOf(box);
         const view = camera.uncoveredView();

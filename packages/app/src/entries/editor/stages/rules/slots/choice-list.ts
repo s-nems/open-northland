@@ -45,14 +45,14 @@ interface Row {
  * {@link SEARCH_FROM} entries. It draws the first {@link SHOWN_MOST} entries the search leaves, the
  * chosen one among them. Up and down walk the drawn entries and the search, Home and End reach the
  * ends; Enter or a click picks, and Enter in the search picks the one entry it leaves. A list with
- * nothing in it says so. `peek` hears of the entry the pointer or the keyboard rests on, and null once
- * the pointer leaves the list.
+ * nothing in it says so. `peek` hears of the entry the pointer or the keyboard rests on and by which,
+ * and null once the pointer leaves the list.
  */
 export function choiceList(
   entries: readonly ChoiceEntry[],
   words: ChoiceListWords,
   label: string,
-  peek?: (at: number | null) => void,
+  peek?: (at: number | null, by: 'pointer' | 'keyboard') => void,
 ): HTMLElement {
   const root = element('div', 'editor-choices');
   const list = element('ul', 'editor-choices__list');
@@ -87,8 +87,8 @@ export function choiceList(
     }
     row.addEventListener('click', entry.pick);
     if (peek !== undefined) {
-      row.addEventListener('pointerenter', () => peek(at));
-      row.addEventListener('focus', () => peek(at));
+      row.addEventListener('pointerenter', () => peek(at, 'pointer'));
+      row.addEventListener('focus', () => peek(at, 'keyboard'));
     }
     if (entry.beside !== undefined) {
       item.classList.add('editor-choices__paired');
@@ -132,7 +132,7 @@ export function choiceList(
   }
   draw([]);
   root.append(list, note);
-  if (peek !== undefined) list.addEventListener('pointerleave', () => peek(null));
+  if (peek !== undefined) list.addEventListener('pointerleave', () => peek(null, 'pointer'));
 
   // The search, then the entries drawn.
   const stops = (): HTMLElement[] => [...(search === null ? [] : [search]), ...drawn.map((each) => each.row)];

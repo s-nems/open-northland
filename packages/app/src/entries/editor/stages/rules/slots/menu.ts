@@ -44,6 +44,8 @@ import { createSlotMakers } from './makers.js';
 import { typedPart } from './typed.js';
 import './slots.css';
 
+/** How long the keyboard rests on an entry of the map's before the map brings it into view, in ms. */
+const PEEK_DWELL_MS = 400;
 /** The keys that lead from the panel into its first control. */
 const INTO_KEYS: ReadonlySet<string> = new Set(['ArrowDown', 'Home']);
 
@@ -107,6 +109,19 @@ export function createSlotMenus(deps: SlotMenuDeps): SlotMenus {
   let pending: Pending | null = null;
   /** Set while the author leaves the popover: an edit made then keeps the keyboard where it went. */
   let leaving = false;
+  /** The wait before the map brings an entry the keyboard rests on into view. */
+  let dwell: ReturnType<typeof setTimeout> | undefined;
+  /** Brings back the view the popover opened with, once a rest of the keyboard moved it; a choice
+   *  keeps the view where it went. */
+  let viewBack: (() => void) | null = null;
+  const stopDwell = (): void => {
+    clearTimeout(dwell);
+    dwell = undefined;
+  };
+  /** The popover goes with a choice made: the view stays where the author looked. */
+  const chosen = (): void => {
+    viewBack = null;
+  };
 
   /** The target's line as the script holds it now, or null once it is gone or another line stands at
    *  its index. */
@@ -125,6 +140,7 @@ export function createSlotMenus(deps: SlotMenuDeps): SlotMenus {
     deps.sounds.stop();
   };
   const closeMenu = (): void => {
+    stopDwell();
     // A popover the author is leaving hands the keyboard back to nobody.
     if (!leaving) popover?.close();
     popover?.dispose();
@@ -135,6 +151,7 @@ export function createSlotMenus(deps: SlotMenuDeps): SlotMenus {
   /** Commit the edit `change` makes of the target's line as it is now, none where it changes nothing,
    *  then give the slot the keyboard unless the author is leaving for another control. */
   const edit = (target: SlotTarget, change: (slot: SlotLine) => ScriptEdit | null): void => {
+    chosen();
     closeMenu();
     const now = found(target);
     if (now === null) return;
@@ -156,6 +173,7 @@ export function createSlotMenus(deps: SlotMenuDeps): SlotMenus {
       }),
     putPage: (made) => writePage(target, made),
     leaveFor(go) {
+      chosen();
       closeMenu();
       go();
     },
@@ -182,6 +200,7 @@ export function createSlotMenus(deps: SlotMenuDeps): SlotMenus {
 
   /** The text slot's line names a text reading `typed`, written into the map's texts in the same step. */
   function writeText(target: SlotTarget, named: TextId | null, typed: string): void {
+    chosen();
     closeMenu();
     const now = found(target);
     if (now === null) return;
@@ -199,6 +218,7 @@ export function createSlotMenus(deps: SlotMenuDeps): SlotMenus {
 
   /** The page slot's line names page `made`, which the same step makes; whether the line was there. */
   function writePage(target: SlotTarget, made: NewPage): boolean {
+    chosen();
     closeMenu();
     const now = found(target);
     if (now === null) return false;
@@ -237,10 +257,20 @@ export function createSlotMenus(deps: SlotMenuDeps): SlotMenus {
             }),
       };
     });
-    // An entry of the map's places or groups the author rests on lights on the map.
+    // An entry of the map's places or groups the author rests on lights on the map; the keyboard
+    // resting on one brings it into view after a while, the pointer passing over never moves the view.
     const peek =
       pick.kind === 'place' || pick.kind === 'group'
-        ? (at: number | null) => deps.marks.peek(at === null ? null : String(entries[at]?.value))
+        ? (at: number | null, by: 'pointer' | 'keyboard') => {
+            stopDwell();
+            const id = at === null ? null : String(entries[at]?.value);
+            deps.marks.peek(id);
+            if (id === null || by === 'pointer') return;
+            dwell = setTimeout(() => {
+              viewBack ??= deps.map.keepView();
+              deps.marks.bring(id);
+            }, PEEK_DWELL_MS);
+          }
         : undefined;
     const list = choiceList(items, slots, target.noun, peek);
     return played === null ? [list] : [list, failed];
@@ -375,8 +405,11 @@ export function createSlotMenus(deps: SlotMenuDeps): SlotMenus {
         within: deps.area,
         leaving: left,
         hidden: () => {
+          stopDwell();
           deps.marks.preview(null);
           deps.marks.peek(null);
+          viewBack?.();
+          viewBack = null;
           silence();
         },
       });

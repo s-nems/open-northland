@@ -30,6 +30,8 @@ export interface RulesMap {
   fit(box: NodeRange): void;
   /** Whether the view shows any node of `box`. */
   shows(box: NodeRange): boolean;
+  /** Hold the view as it stands; what it gives brings that view back. */
+  keepView(): () => void;
   /** Arm the map for `pick`, ending any pick armed before. */
   arm(pick: MapPick): void;
   /** End the armed pick as cancelled. */
@@ -82,6 +84,7 @@ export function guardPicks(
     reveal: (hx, hy) => map.reveal(hx, hy),
     fit: (box) => map.fit(box),
     shows: (box) => map.shows(box),
+    keepView: () => map.keepView(),
     ownerColour: (player) => map.ownerColour(player),
     arm(pick) {
       const { enter } = pick;
@@ -190,9 +193,11 @@ export interface RuleMarks {
   preview(mark: PlaceMark | null): void;
   /** Light group `id`'s members while they are picked; null for none. */
   lightGroup(id: string | null): void;
-  /** Light place or group `id`, which the author rests on in a list, apart from the rest and bring it
-   *  into view; null, or an id of neither, for none. */
+  /** Light place or group `id`, which the author rests on in a list, apart from the rest; null, or an
+   *  id of neither, for none. */
   peek(id: string | null): void;
+  /** Bring place `id`, or group `id`'s first placed member, into view where the view does not show it. */
+  bring(id: string): void;
   /** Show `marks` in place of the rule's, or with null the rule's again. */
   showTab(marks: TabMarks | null): void;
 }
@@ -348,8 +353,11 @@ export function createRuleMarks(deps: RuleMarksDeps): RuleMarks {
       deps.map.preview(place === undefined ? null : placeMark(place, placeLabel(place), true));
       peeked = group?.id ?? null;
       draw();
+    },
+    bring(id) {
+      const group = deps.names.group(id);
       const first = group === undefined ? undefined : membersOf(deps.script().units).get(group.id)?.[0];
-      const at = place ?? first;
+      const at = deps.names.place(id) ?? first;
       if (at !== undefined) reveal(at.hx, at.hy);
     },
     showTab(marks) {

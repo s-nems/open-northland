@@ -75,6 +75,8 @@ export interface FakeMap extends RulesMap {
   readonly fitted: () => readonly NodeRange[];
   /** Make the view show every node, or none. */
   showAll(on: boolean): void;
+  /** How many times a view the stage kept was brought back. */
+  readonly viewsBack: () => number;
   readonly armed: () => BannerPick | null;
   /** A press on node `(col, row)` dragged `size` hexes, released, as the armed map takes it. */
   click(col: number, row: number, size?: number): void;
@@ -88,6 +90,8 @@ export function fakeMap(): FakeMap {
   const fitted: NodeRange[] = [];
   /** The fake view shows nothing until a test says it shows everything. */
   let showsAll = false;
+  /** How many times a kept view was brought back. */
+  let viewsBack = 0;
   let armed: BannerPick | null = null;
   return {
     show: (next) => {
@@ -103,6 +107,10 @@ export function fakeMap(): FakeMap {
       fitted.push(box);
     },
     shows: () => showsAll,
+    keepView: () => () => {
+      viewsBack += 1;
+    },
+    viewsBack: () => viewsBack,
     showAll(on) {
       showsAll = on;
     },

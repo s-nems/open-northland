@@ -98,11 +98,37 @@ describe('a slot of the opened rule', () => {
     const { map } = await openRulesStage();
     click(ruleRow(5));
     click(control('actions:2:slot:point'));
+    const moves = map.revealed().length;
     entry('Plaża').dispatchEvent(new Event('pointerenter'));
     expect(map.previewed()).toEqual({ kind: 'point', hx: 10, hy: 12, size: 0, label: 'Plaża', lit: true });
-    expect(map.revealed().at(-1)).toEqual([5, 3]);
+    // The pointer passing over an entry never moves the view.
+    expect(map.revealed()).toHaveLength(moves);
     menu()?.querySelector('.editor-choices__list')?.dispatchEvent(new Event('pointerleave'));
     expect(map.previewed()).toBeNull();
+  });
+
+  it('brings the place the keyboard rests on into view after a while, and back once Esc closes', async () => {
+    vi.useFakeTimers();
+    const { map, stage } = await openRulesStage();
+    click(ruleRow(5));
+    click(control('actions:2:slot:point'));
+    const moves = map.revealed().length;
+    entry('Plaża').focus();
+    expect(map.previewed()?.label).toBe('Plaża');
+    vi.advanceTimersByTime(399);
+    expect(map.revealed()).toHaveLength(moves);
+    vi.advanceTimersByTime(1);
+    expect(map.revealed().at(-1)).toEqual([5, 3]);
+    // Esc reaches the popover through the shell, which closes the one the stage has open.
+    stage.openPopover()?.close();
+    expect([menu(), map.viewsBack()]).toEqual([null, 1]);
+    // A choice keeps the view where the author looked.
+    click(control('actions:2:slot:point'));
+    entry('Plaża').focus();
+    vi.advanceTimersByTime(400);
+    click(entry('Plaża'));
+    expect(map.viewsBack()).toBe(1);
+    vi.useRealTimers();
   });
 
   it('makes no undo step of a value the slot holds, typed or chosen again', async () => {

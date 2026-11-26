@@ -1011,6 +1011,9 @@ for all folders, or „Pasuje 12 z 198” with „Wyczyść filtry”.
   (RULES.md section 3 "Groups"; it carries a warning) and „Nowa grupa” with the line „Grupa pozwala
   potem wysłać tych ludzi dalej albo sprawdzić, czy żyją.” Page lists offer „Nowa
   strona odprawy” (opens Teksty i pliki with a trail back). A range is drawn on the map while typed.
+  A place or group entry the pointer passes over lights on the map without moving it; the keyboard
+  resting on one for 400 ms brings it into view, and closing the popover without a choice brings the
+  view it opened with back.
   A sound list shows the sound bank's own English names („Magic Horn”), which have no translation,
   each with a play button (RULES.md section 4) that plays a clip of the group the game binds to the id;
   a group the data leaves silent has its button unavailable with the reason. One sound plays at a time
