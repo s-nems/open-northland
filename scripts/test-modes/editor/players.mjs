@@ -1,6 +1,7 @@
 // The Gracze stage's part of the editor pass: a row per player of the map, the pointer over the map
 // beside the panel, the other tabs, and a player's new name and control, a new player's start placed
-// and the start moved, each undone and redone.
+// and the start moved, a trade offer added in a player's building and the new player deleted, each
+// undone and redone.
 import { boxOf, frames, pointOfNode, positionAt, zoomScale } from './page.mjs';
 import { CHANGED_SUFFIX, holdsSoon, keyboardStays, undoRedo } from './steps.mjs';
 
@@ -104,6 +105,23 @@ const controlWritten = ({ seat, written, shown, want }) => {
   return (now === written) === want && field === shown[want ? 'after' : 'before'];
 };
 
+/** How many trade offers the map holds, as `want` says: `count` with the step, one fewer undone. */
+const offersHeld = ({ count, want }) => {
+  const { groups } = window.__opennorthlandEditor.model.main.script;
+  const held = groups.reduce((sum, group) => sum + (group.trades?.length ?? 0), 0);
+  return held === (want ? count : count - 1);
+};
+
+/** Whether player `seat` is gone from the map and its row from the roster, as `want` says, and none of
+ *  its units stays where it is gone. */
+const seatDeleted = ({ seat, want }) => {
+  const { script } = window.__opennorthlandEditor.model.main;
+  const listed = script.seats.some((entry) => entry.seat === seat);
+  const owns = script.units.some((unit) => unit.seat === seat);
+  const row = document.querySelector(`.editor-seat[data-seat="${seat}"]`) !== null;
+  return want ? !listed && !owns && !row : listed && row;
+};
+
 export async function passPlayers(pass) {
   const { page, result, fail, shot, stageTab, innerTab, facts } = pass;
   const openedAt = Date.now();
@@ -156,7 +174,9 @@ export async function passPlayers(pass) {
     });
   }
 
-  await passStart(pass);
+  const added = await passStart(pass);
+  await passOffer(pass);
+  if (added !== null) await passDelete(pass, added);
 
   for (const tab of ['teams', 'room']) {
     await innerTab('.editor-players', PLAYERS_TABS, tab).click();
@@ -207,12 +227,67 @@ async function pointsRound(page, centre, offsets) {
   }));
 }
 
+/** „Dodaj ofertę w budynku…” of the first player that owns a building adds the offer in its first
+ *  building as one step, undone and redone; at the game's limit of offers the control is refused. */
+async function passOffer(pass) {
+  const { page, fail, shot } = pass;
+  const seat = await page.evaluate(
+    () =>
+      window.__opennorthlandEditor.model.main.script.units.find(
+        (unit) => unit.kind === 'building' && unit.seat !== 'wild',
+      )?.seat ?? null,
+  );
+  if (seat === null) return;
+  await page.locator(`[data-key="seat.${seat}.number"]`).click();
+  const add = page.locator('[data-key="offers.add"]');
+  await add.scrollIntoViewIfNeeded();
+  if (await add.isDisabled()) return;
+  const before = await page.evaluate(() =>
+    window.__opennorthlandEditor.model.main.script.groups.reduce(
+      (sum, group) => sum + (group.trades?.length ?? 0),
+      0,
+    ),
+  );
+  await add.click();
+  await page
+    .locator('[data-key="offers.add"] ~ [role="listbox"] [role="option"]:not([disabled])')
+    .first()
+    .click();
+  if (!(await holdsSoon(page, offersHeld, { count: before + 1, want: true }))) {
+    fail(`players: „Dodaj ofertę w budynku…” adds no offer for player ${seat}`);
+    return;
+  }
+  await keyboardStays(page, fail, 'players: an offer added');
+  await shot('players-offer');
+  await undoRedo(pass, 'players: a trade offer', 'players', offersHeld, { count: before + 1 });
+}
+
+/** The new player's x deletes it, with its start, after the question that names what goes, as one step,
+ *  undone and redone. */
+async function passDelete(pass, seat) {
+  const { page, fail, shot } = pass;
+  await page.locator(`[data-key="seat.${seat}.remove"]`).click();
+  const asked = page.locator('.editor-dialog');
+  if ((await asked.count()) === 0) fail(`players: deleting player ${seat} with a start asks nothing`);
+  else {
+    await shot('players-delete');
+    await asked.locator('.on-button--primary').click();
+  }
+  if (!(await holdsSoon(page, seatDeleted, { seat, want: true }))) {
+    fail(`players: player ${seat} stays after „Usuń gracza”`);
+    return;
+  }
+  await keyboardStays(page, fail, 'players: a player deleted');
+  await undoRedo(pass, 'players: a deleted player', 'players', seatDeleted, { seat });
+}
+
 /** „Dodaj gracza”, then the new player's start placed on open ground with its kit as one step, then
- *  moved by „Przestaw” as one step, each read in the map and undone and redone. */
+ *  moved by „Przestaw” as one step, each read in the map and undone and redone. The new player's
+ *  number, or null when the roster takes no player. */
 async function passStart(pass) {
   const { page, fail, shot } = pass;
   const add = page.locator('[data-key="roster.add"]');
-  if ((await add.count()) === 0 || (await add.isDisabled())) return;
+  if ((await add.count()) === 0 || (await add.isDisabled())) return null;
   const seatsOf = () => window.__opennorthlandEditor.model.main.script.seats.map((entry) => entry.seat);
   const before = await page.evaluate(seatsOf);
   await add.click();
@@ -220,7 +295,7 @@ async function passStart(pass) {
   const seat = (await page.evaluate(seatsOf)).find((each) => !before.includes(each));
   if (seat === undefined) {
     fail('players: „Dodaj gracza” adds no player');
-    return;
+    return null;
   }
   const zoom = page.locator('.editor-zoom .on-medallion');
   for (let step = 0; step < ZOOM_OUT_STEPS; step++) await zoom.first().click();
@@ -285,4 +360,5 @@ async function passStart(pass) {
   }
   for (let step = 0; step < ZOOM_OUT_STEPS; step++) await zoom.last().click();
   await frames(page);
+  return placed === null ? null : seat;
 }
