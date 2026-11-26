@@ -6,6 +6,9 @@ import type { ConvertedUpload, UploadRefusal, UploadRequest, UploadResponse } fr
 /** The largest file an upload reads, checked before it is read: a 6.5-minute recording as 24-bit
  *  stereo WAV at 96 kHz is 226 MB. An editor design value. */
 export const MAX_UPLOAD_BYTES = 256 * 1024 * 1024;
+/** How long the page waits for a recording's declared length before it decodes without one, an
+ *  editor design value. */
+const METADATA_WAIT_MS = 5000;
 
 export type UploadOutcome =
   | { readonly kind: 'converted'; readonly upload: ConvertedUpload }
@@ -93,12 +96,24 @@ function readsAsWav(bytes: Uint8Array): boolean {
   }
 }
 
-/** A recording the browser decodes, as its channels, or why it gives none. A file the browser does
- *  not read is a picture the decoders do not know when its type says it is an image. */
+/** A recording the browser decodes, as its channels, or why it gives none. The length its container
+ *  declares is asked first, since the decode holds the whole recording at once: a two-hour file is
+ *  refused before it costs gigabytes. A container that declares no length, as a recorder's WebM
+ *  may, is decoded and its length asked after. A file the browser does not read is a picture the
+ *  decoders do not know when its type says it is an image. */
 async function decodedHere(
   bytes: Uint8Array<ArrayBuffer>,
   type: string,
 ): Promise<SamplesJob | { readonly refusal: UploadRefusal }> {
+  const unreadable = { refusal: { kind: 'unreadable', picture: type.startsWith('image/') } } as const;
+  const declared = await declaredSeconds(bytes, type);
+  // The length alone is asked here: the channels are known once the samples are.
+  const early = recordingRefusal({
+    frames: Math.ceil(declared * MAX_RECORDING_SAMPLE_RATE),
+    sampleRate: MAX_RECORDING_SAMPLE_RATE,
+    channelCount: 1,
+  });
+  if (early?.kind === 'long') return { refusal: { kind: 'recording', refusal: early } };
   let audio: AudioBuffer;
   try {
     const context = new OfflineAudioContext({
@@ -108,7 +123,7 @@ async function decodedHere(
     });
     audio = await context.decodeAudioData(bytes.buffer);
   } catch {
-    return { refusal: { kind: 'unreadable', picture: type.startsWith('image/') } };
+    return unreadable;
   }
   const refusal = recordingRefusal({
     frames: audio.length,
@@ -118,4 +133,29 @@ async function decodedHere(
   if (refusal !== null) return { refusal: { kind: 'recording', refusal } };
   const channels = Array.from({ length: audio.numberOfChannels }, (_, at) => audio.getChannelData(at));
   return { kind: 'samples', channels, sampleRate: audio.sampleRate };
+}
+
+/** The seconds the media element reads from the file's container without decoding it, or 0 when it
+ *  reads none: a container that declares no length, or a file the element does not take, which the
+ *  decode then judges. */
+function declaredSeconds(bytes: Uint8Array<ArrayBuffer>, type: string): Promise<number> {
+  const url = URL.createObjectURL(new Blob([bytes], { type }));
+  const media = new Audio();
+  media.preload = 'metadata';
+  return new Promise<number>((resolve) => {
+    const timer = setTimeout(() => resolve(0), METADATA_WAIT_MS);
+    media.addEventListener('loadedmetadata', () => {
+      clearTimeout(timer);
+      resolve(Number.isFinite(media.duration) ? media.duration : 0);
+    });
+    media.addEventListener('error', () => {
+      clearTimeout(timer);
+      resolve(0);
+    });
+    media.src = url;
+  }).finally(() => {
+    media.removeAttribute('src');
+    media.load();
+    URL.revokeObjectURL(url);
+  });
 }

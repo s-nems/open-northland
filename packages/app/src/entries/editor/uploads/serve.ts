@@ -6,8 +6,8 @@ import { encodeRecording, recordingRefusal } from '@open-northland/map-import/re
 import type { ConvertedUpload, UploadRefusal, UploadRequest, UploadResponse } from './protocol.js';
 
 /** The most pixels a picture upload decodes to, read from its header first: above a 48-megapixel
- *  phone photograph, and 256 MiB as RGBA. An editor design value. */
-export const MAX_UPLOAD_PIXELS = 64 * 1024 * 1024;
+ *  phone photograph, and 256 MB as RGBA. An editor design value. */
+export const MAX_UPLOAD_PIXELS = 64_000_000;
 
 /** A picture decoded once, written as PNG at each size the fit asks for. */
 export interface DecodedPicture extends PictureSides {
