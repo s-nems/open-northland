@@ -1153,7 +1153,12 @@ this table edit the same record.
 
 - List: „Nowa strona” (primary), „Odprawa na start” (opens „Gotowe reguły” in Reguły with a trail back),
   then one row per page: name, state („strona edytora”, „brakuje tłumaczenia: English”, „z
-  przekonwertowanej mapy”) and the number of rules that show it („bez reguł”).
+  przekonwertowanej mapy”) and the number of rules that show it („bez reguł”). A converted page whose
+  label the conversion made up, the number of a page without a title („Strona 70”) or a title repeated
+  with „(2)”, reads with the first rule that shows it: „Strona 70 (reguła #19 „Bakshish_seenWar”)”,
+  with „i inne” when more rules do. The addition is shown only, never stored, and goes once the author
+  names the page; „Pliki” names the page the same way. A name takes two lines of the list and stands
+  whole in the row's tip.
 - Page editor, one layout for every page made in the editor: page name in the header (the page's
   `label`, how rules pick the page; the player never sees it; required and unique, so a new page is
   „Strona 1”, „Strona 2” and so on; a rename travels to every rule), „Tytuł (najwyżej
@@ -1168,8 +1173,20 @@ this table edit the same record.
   „Żadna reguła nie pokazuje tej strony, więc gracz jej nie zobaczy.”
 - „Usuń”: at once when no rule shows the page; otherwise a dialog lists the rules, whose slots become
   empty and appear in Sprawdzenie under „Blokuje grę”.
-- A page of a converted map is read-only: a note says it keeps its own layout, the preview is marked
-  approximate, and „Zastąp stroną edytora” converts it (title and text kept, layout becomes the one).
+- A page of a converted map keeps its own layout, and its words are the author's: under a note that
+  says so, each of its paragraphs is a field of its own, „Tytuł” for one set as a title and „Akapit 1”,
+  „Akapit 2” for the others, with the second language's paragraph of the same place beside it, and a
+  line between them where the page shows a picture, a view of the map or starts a recording. A field
+  writes that paragraph alone, trimmed, in one undo step („tekst odprawy”, in another language
+  „tłumaczenie tekstu”); the page's blocks, pictures, views, colours, alignment and recordings stay as
+  they are. An emptied paragraph stays in the page without text. A shown language the page holds no
+  blocks in gets a line saying so and no fields. The page's name is editable as any page's. The preview
+  is marked approximate.
+- „Zastąp stroną edytora” gives a converted page the editor's layout (title, text, first picture and
+  each language's first recording kept). It asks first: the dialog says what stays, lists what this
+  page loses by count (views of the map, further pictures, further recordings, coloured paragraphs,
+  aligned paragraphs, links to other pages) or that it loses nothing but its layout, opens on
+  „Anuluj”, and its primary button is „Zastąp stronę”. One undo step.
 - Empty state: Potyczka says a skirmish needs no briefing; Scenariusz explains what a briefing is and
   what the two buttons do.
 
@@ -1198,16 +1215,23 @@ this table edit the same record.
   moving mark counts the files that convert („Konwertuję 2 pliki…”).
 - Error state: a refused file adds nothing and shows, under the drop area, one line naming the file
   and its reason, one per refused file of the batch, with one „Rozumiem”; a refused replacement shows
-  under the row it was for. They stay until dismissed or the next upload. The reasons: „Nie umiem odczytać
+  under the row it was for. They stay until dismissed or the next upload. The lines are scrolled into
+  view with the keyboard on „Rozumiem”, and one refused file alone also gets the toast „Nie dodano pliku
+  „nagranie.aiff”.”, as a batch gets its count. The reasons: „Nie umiem odczytać
   pliku „nagranie.aiff”. Zapisz go jako WAV, MP3 albo FLAC.” (a picture: „…jako PNG albo JPG.”);
   „Nagranie „wstep.wav” po konwersji ma 1,8 MiB, limit to 1,5 MiB (około 6,5 minuty). Skróć je albo
   podziel.”; „Plik nie mieści się w limicie mapy: 23,8 MiB zajęte, ten ma 0,6 MiB, limit 24,0 MiB.”
+- A file's name: the name it was uploaded under this session; else, since the map stores no file
+  names, where it is used first: „obraz mapy”, „{strona}: obraz”, „{strona}: nagranie (Polski)”, with
+  „obraz 2 z 6” where the page shows several pictures or plays several recordings in that language;
+  else its kind and its number among the map's files („obraz nr 12”). Never its hash.
 - File table: name with a kind glyph, kind, size (a recording also shows its size before conversion),
   „Gdzie używany” as links to the tab and page, then „Podgląd” or „Odtwórz” (unavailable, with the
   reason, for a file the editor holds no bytes of), „Zastąp” (keeps every use; the row says
   „Konwertuję…” meanwhile, then a toast „Zastąpiono: miejsca pliku „X” używają teraz pliku „Y”.” and
   the keyboard goes to that row), „Usuń” (asks when the file is used; the uses become empty; the
-  keyboard goes to the next row). „Usuń nieużywane” ends with „Usunięto 3 nieużywane pliki.”
+  keyboard goes to the next row itself and to none of its buttons, so a key held down removes no
+  second file). „Usuń nieużywane” ends with „Usunięto 3 nieużywane pliki.”
 - A file nothing uses has a gold edge and the tag „nieużywany” with „a liczy się do limitu”; a line
   under the table offers „Usuń nieużywane”. Check shows one warning for all of them.
 - **File slot** (used by „Mapa” and „Odprawy”): a thumbnail or sound glyph, a select of the map's

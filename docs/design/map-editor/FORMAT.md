@@ -861,7 +861,9 @@ voice callback `[2000, clip, 0]` finds its recording in `voices[language][clip]`
 today's block type (`packages/data/src/schema/gui/hypertext.ts`). A key of `voices[language]` is the
 clip number in decimal without leading zeros. An empty `voices`, a language in it with no clip, or a
 voice block with no recording refuses the map. The importer labels a converted page with its first
-title line, or `Strona <n>` when it has none, made unique with ` (2)`, ` (3)`.
+title line, or `Strona <n>` when it has none, made unique with ` (2)`, ` (3)`. The editor writes the
+`text` of one `text` block of a converted page and nothing else of it, so the page renders as before
+but for those words.
 
 A page's `label` is the name the author and the rules see (RULES.md `{page}`); the player never sees
 it. The editor writes one layout: `title`, then `picture` when set, then `body`, then `voice` when set,

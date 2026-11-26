@@ -350,8 +350,9 @@ would. On each map it reads the size line and „Pozycja” over the map, counts
 groups, briefing pages and files against the opened model, opens every add-on form, chooses a place
 in „Miejsca” and finds the mark of a rule that names it on that node of the map, renames a player and
 changes its control, renames the rule, writes a text of the table with End, typing and Enter and
-checks the next cell stays in view, uploads a picture, undoes and redoes each (after Esc in a cell
-too), chooses a slot's entry again and checks it made no step, follows „Gdzie”, „Zmień w Regułach”
+checks the next cell stays in view, writes a paragraph of a converted briefing page and checks the
+page keeps every other block, picture and view of the map through the edit, its undo and its redo,
+uploads a picture, undoes and redoes each (after Esc in a cell too), chooses a slot's entry again and checks it made no step, follows „Gdzie”, „Zmień w Regułach”
 and the trail's way back, and undoes back across stages to the rule's name. A map fails on any check
 that does not hold, the keyboard falling to the page body, or an error the page logs. It prints when
 each loading step began, the open time and the time each stage took to open, and leaves a screenshot
