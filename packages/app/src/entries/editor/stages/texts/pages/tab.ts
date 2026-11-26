@@ -211,7 +211,7 @@ export function createPagesTab(deps: PagesTabDeps): PagesTab {
       dismiss(language) {
         const row = current();
         if (row !== undefined) deps.files.dismiss(slotPlace(row, language));
-        editor.focusFile(language);
+        editor.focusFile(language, 'near');
       },
       toggle: (id) => deps.files.media.toggle(id),
     },
@@ -245,9 +245,9 @@ export function createPagesTab(deps: PagesTabDeps): PagesTab {
     const listed = model.meta.assets.some((asset) => asset.id === id && asset.type === 'image/png');
     return listed ? deps.files.media.url(id) : null;
   }
-  /** The keyboard on the open page's slot of `language`, or on its row where no slot shows. */
-  const focusFile = (language: Language | null): void => {
-    if (current()?.editable !== true || !editor.focusFile(language)) list.focusCurrent();
+  /** The keyboard on the open page's slot of `language` from afar, or on its row where no slot shows. */
+  const landOnFile = (language: Language | null): void => {
+    if (current()?.editable !== true || !editor.focusFile(language, 'afar')) list.focusCurrent();
   };
 
   function add(): void {
@@ -465,7 +465,7 @@ export function createPagesTab(deps: PagesTabDeps): PagesTab {
     open(change) {
       selected = change.place === null ? null : pageKey(change.place);
       show();
-      if (change.file !== undefined) focusFile(change.file.language);
+      if (change.file !== undefined) landOnFile(change.file.language);
       else if (change.text === undefined) list.focusCurrent();
       else editor.focusText(change.text.part, change.text.language ?? required());
     },
@@ -483,7 +483,7 @@ export function createPagesTab(deps: PagesTabDeps): PagesTab {
     revealFile(place) {
       selected = pageKey({ subMap: place.subMap, id: place.page });
       show();
-      focusFile(place.language);
+      landOnFile(place.language);
     },
     dialog: () => dialog,
     returned() {

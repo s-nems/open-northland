@@ -86,9 +86,9 @@ export interface PageEditor {
   focusText(part: PagePart, language: Language): void;
   /** Draw the page's slots alone, as the uploads and the player stand. */
   showFiles(files: PageFilesView): void;
-  /** Put the keyboard on the picture's slot, or on the recording's slot of `language`; false when
-   *  that language shows no slot. */
-  focusFile(language: Language | null): boolean;
+  /** Put the keyboard on the picture's slot, or on the recording's slot of `language`, outlining the
+   *  slot for a moment when it lands there from afar; false when that language shows no slot. */
+  focusFile(language: Language | null, from: 'near' | 'afar'): boolean;
   /** Put the keyboard on the refusal beside that slot. */
   focusRefusal(language: Language | null): void;
   /** Offer „Podgląd” beside the name while the preview is out of view. */
@@ -283,14 +283,11 @@ export function createPageEditor(
       (part === 'title' ? title : body).focus(language);
     },
     showFiles,
-    focusFile(language) {
-      if (language === null) {
-        picture.focus();
-        return true;
-      }
-      const slot = voiceSlots.get(language)?.slot;
-      if (slot === undefined || !voices.contains(slot.element)) return false;
-      slot.focus();
+    focusFile(language, from) {
+      const slot = language === null ? picture : voiceSlots.get(language)?.slot;
+      if (slot === undefined || !made.contains(slot.element)) return false;
+      if (from === 'afar') slot.land();
+      else slot.focus();
       return true;
     },
     focusRefusal(language) {

@@ -11,6 +11,7 @@ import {
 } from '../../../../../hud/dom/parts/dom.js';
 import { type DropdownChoice, dropdownControl } from '../../../../../hud/dom/parts/dropdown.js';
 import { formatMessage } from '../../../../../i18n/index.js';
+import { createFlash } from '../../../shell/flash.js';
 import { SHELL_GLYPH } from '../../../shell/glyphs.js';
 import { UPLOAD_ACCEPT } from './tab.js';
 import type { FileWordsContext } from './words.js';
@@ -55,6 +56,8 @@ export interface FileSlot {
   show(view: FileSlotView): void;
   /** Puts the keyboard on the select. */
   focus(): void;
+  /** Puts the keyboard on the select from afar, outlining the slot for a moment. */
+  land(): void;
   /** Puts the keyboard on the refusal's „Rozumiem”. */
   focusRefusal(): void;
 }
@@ -119,6 +122,7 @@ export function createFileSlot(
   refusal.append(element('span', 'editor-files__errorglyph', SHELL_GLYPH.warning), refusalList, dismiss);
   wrapper.append(root, refusal);
   write(addLabel, words.add);
+  const lit = createFlash();
 
   return {
     element: wrapper,
@@ -165,6 +169,10 @@ export function createFileSlot(
       write(dismiss, current.dismiss);
     },
     focus: () => select.button.focus(),
+    land() {
+      select.button.focus();
+      lit.show(root);
+    },
     focusRefusal: () => dismiss.focus(),
   };
 }

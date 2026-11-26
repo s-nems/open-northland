@@ -371,6 +371,8 @@ describe('the slots of a page`s files', () => {
     stage.travelled();
     expect(tabNamed('Odprawy').getAttribute('aria-selected')).toBe('true');
     expect(document.activeElement).toBe(select(voiceSlot('English')));
+    // A mouse user sees where the undo landed.
+    expect(voiceSlot('English').querySelector('.editor-files__slot')?.hasAttribute('data-flash')).toBe(true);
     history.undo();
     stage.travelled();
     expect(document.activeElement).toBe(select(pictureSlot()));
@@ -438,6 +440,7 @@ describe('the slots of a page`s files', () => {
     click(refusal?.querySelector('button') as Element);
     expect(refusal?.hidden).toBe(true);
     expect(document.activeElement).toBe(select(pictureSlot()));
+    expect(pictureSlot().querySelector('[data-flash]')).toBeNull();
   });
 
   it('keeps one refusal per slot standing until that slot is set, dismissed, or a step is undone', async () => {

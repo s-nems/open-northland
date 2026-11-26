@@ -161,7 +161,7 @@ export function createFilesPanel(deps: FilesPanelDeps): FilesPanel {
     open(use: AssetUse) {
       if (use.kind === 'mapPicture') {
         deps.open('map');
-        slot.focus();
+        slot.land();
       } else deps.openPage({ kind: 'page', subMap: use.subMap, page: use.page, language: use.language });
     },
   });
