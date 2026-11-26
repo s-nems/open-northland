@@ -63,32 +63,41 @@ async function blankPage(context: BrowserContext) {
   return page;
 }
 
-function record(revision: number, suffixes: readonly string[]): InstalledMapRecord {
+/** Catalogue map `mapId` at `revision`, holding `size` bytes in its files `suffixes`. */
+function record(
+  mapId: string,
+  revision: number,
+  suffixes: readonly string[],
+  size: number,
+): InstalledMapRecord {
   return {
     version: INSTALLED_MAP_RECORD_VERSION,
     revision: `00000000-0000-0000-0000-${String(revision).padStart(12, '0')}`,
-    mapId: 'a',
-    entryId: 'a',
+    mapId,
+    entryId: mapId,
     fingerprint: FINGERPRINT,
     irVersion: 1,
     mapFormat: MAP_FORMAT_VERSION,
     languages: ['pol'],
     index: {
-      id: 'a',
+      id: mapId,
       fingerprint: FINGERPRINT,
       minimap: false,
-      provenance: { kind: 'catalog', folder: 'a' },
+      provenance: { kind: 'catalog', folder: mapId },
     },
     installedAt: revision,
-    size: 0,
+    size,
     suffixes: suffixes as MapFileSuffix[],
   };
 }
 
+/** A budget the update below passes only by evicting the older download `OLD`. */
+const BUDGET = 100;
+const OLD = record('old', 0, ['.json'], 40);
 /** Map `a` at revision 1, each file holding its own suffix. */
-const FIRST = record(1, ['.json', '.script.json', PICTURE, SUB_MAP]);
+const FIRST = record('a', 1, ['.json', '.script.json', PICTURE, SUB_MAP], 40);
 /** The script rewritten, a recording added and the sub-map gone. */
-const SECOND = record(2, ['.json', '.script.json', PICTURE, RECORDING]);
+const SECOND = record('a', 2, ['.json', '.script.json', PICTURE, RECORDING], 70);
 const WRITTEN: readonly (readonly [string, string])[] = [
   ['.script.json', 'new script'],
   [RECORDING, 'recording'],
@@ -135,23 +144,25 @@ describe('the web installed-map store', () => {
     await context.close();
   });
 
-  it('leaves the map wholly old or wholly new when any IndexedDB request of a write fails', async () => {
+  it('leaves the map and the download its write evicts wholly old or wholly new when any request fails', async () => {
     for (let step = 1; ; step++) {
       let calls = 0;
       for (const failure of ['throws', 'aborts'] as const) {
         const context = await freshContext();
         const page = await blankPage(context);
         const outcome = await page.evaluate(
-          async ({ first, second, written, step, failure }) => {
+          async ({ old, first, second, written, budget, step, failure }) => {
             const { browserInstalledMapStorage, createInstalledMapStore } = (window as unknown as CheckWindow)
               .storageCheck.store;
             const encode = (text: string) => new TextEncoder().encode(text);
             const storage = browserInstalledMapStorage();
-            const store = createInstalledMapStore(storage, { budget: null });
-            await store.install('a', [
-              { record: first, files: new Map(first.suffixes.map((suffix) => [suffix, encode(suffix)])) },
-            ]);
-            // The step-th request either throws as it is made, or is made and its transaction aborts.
+            const store = createInstalledMapStore(storage, { budget });
+            for (const map of [old, first])
+              await store.install(map.mapId, [
+                { record: map, files: new Map(map.suffixes.map((suffix) => [suffix, encode(suffix)])) },
+              ]);
+            // The step-th request either throws as it is made, or is made and its transaction aborts once
+            // the code placing it has run, as a browser aborts one between tasks.
             const methods = ['get', 'getAll', 'getAllKeys', 'put', 'delete'] as const;
             const prototype = IDBObjectStore.prototype as unknown as Record<
               string,
@@ -164,7 +175,8 @@ describe('the web installed-map store', () => {
                 made++;
                 if (made === step && failure === 'throws') throw new DOMException('injected', 'UnknownError');
                 const request = original?.apply(this, args);
-                if (made === step) this.transaction.abort();
+                const transaction = this.transaction;
+                if (made === step) queueMicrotask(() => transaction.abort());
                 return request;
               };
             const error = await store
@@ -187,59 +199,77 @@ describe('the web installed-map store', () => {
                 files: Object.fromEntries(
                   [...map.files].map(([suffix, bytes]) => [suffix, new TextDecoder().decode(bytes)]),
                 ),
+                old: (await storage.readMap('old')).files.size > 0,
               },
             };
           },
-          { first: FIRST, second: SECOND, written: WRITTEN, step, failure },
+          { old: OLD, first: FIRST, second: SECOND, written: WRITTEN, budget: BUDGET, step, failure },
         );
         calls = outcome.made;
         const label = `request ${step} ${failure}`;
-        expect(outcome.stored, label).toEqual(outcome.error === null ? AFTER : BEFORE);
+        expect(outcome.stored, label).toEqual(
+          outcome.error === null ? { ...AFTER, old: false } : { ...BEFORE, old: true },
+        );
         expect(outcome.error === null, label).toBe(calls < step);
         await context.close();
       }
       if (calls < step) {
-        // At least the store's read of its records, the sub-map's deletion and three puts.
-        expect(step - 1, 'every request of the write failed once').toBeGreaterThanOrEqual(5);
+        // At least the store's read of its records, the eviction, the sub-map's deletion and three puts.
+        expect(step - 1, 'every request of the write failed once').toBeGreaterThanOrEqual(7);
         return;
       }
     }
   });
 
   it('answers a browser out of quota with MapStorageFullError and keeps the map', async () => {
-    const context = await freshContext();
-    const page = await blankPage(context);
-    const outcome = await page.evaluate(
-      async ({ first, second, written }) => {
-        const { browserInstalledMapStorage, createInstalledMapStore } = (window as unknown as CheckWindow)
-          .storageCheck.store;
-        const encode = (text: string) => new TextEncoder().encode(text);
-        const storage = browserInstalledMapStorage();
-        const store = createInstalledMapStore(storage, { budget: null });
-        await store.install('a', [
-          { record: first, files: new Map(first.suffixes.map((suffix) => [suffix, encode(suffix)])) },
-        ]);
-        const put = IDBObjectStore.prototype.put;
-        IDBObjectStore.prototype.put = () => {
-          throw new DOMException('', 'QuotaExceededError');
-        };
-        const error = await store
-          .update(
-            second,
-            new Map(written.map(([suffix, text]) => [suffix as MapFileSuffix, encode(text)])),
-            first.revision,
-          )
-          .then(
-            () => null,
-            (reason: unknown) => (reason instanceof Error ? reason.name : String(reason)),
-          );
-        IDBObjectStore.prototype.put = put;
-        return { error, revision: ((await storage.readMap('a')).record as InstalledMapRecord).revision };
-      },
-      { first: FIRST, second: SECOND, written: WRITTEN },
-    );
-    expect(outcome).toEqual({ error: 'MapStorageFullError', revision: FIRST.revision });
-    await context.close();
+    for (const failure of ['throws', 'aborts'] as const) {
+      const context = await freshContext();
+      const page = await blankPage(context);
+      const outcome = await page.evaluate(
+        async ({ first, second, written, failure }) => {
+          const { browserInstalledMapStorage, createInstalledMapStore } = (window as unknown as CheckWindow)
+            .storageCheck.store;
+          const encode = (text: string) => new TextEncoder().encode(text);
+          const storage = browserInstalledMapStorage();
+          const store = createInstalledMapStore(storage, { budget: null });
+          await store.install('a', [
+            { record: first, files: new Map(first.suffixes.map((suffix) => [suffix, encode(suffix)])) },
+          ]);
+          // A browser refuses a put at once, or later aborts the transaction holding a QuotaExceededError.
+          const put = IDBObjectStore.prototype.put;
+          let aborting = false;
+          IDBObjectStore.prototype.put = function (this: IDBObjectStore, ...args: Parameters<typeof put>) {
+            const quota = new DOMException('', 'QuotaExceededError');
+            if (failure === 'throws') throw quota;
+            const request = put.apply(this, args);
+            const transaction = this.transaction;
+            if (!aborting) {
+              aborting = true;
+              queueMicrotask(() => {
+                Object.defineProperty(transaction, 'error', { value: quota });
+                transaction.abort();
+              });
+            }
+            return request;
+          };
+          const error = await store
+            .update(
+              second,
+              new Map(written.map(([suffix, text]) => [suffix as MapFileSuffix, encode(text)])),
+              first.revision,
+            )
+            .then(
+              () => null,
+              (reason: unknown) => (reason instanceof Error ? reason.name : String(reason)),
+            );
+          IDBObjectStore.prototype.put = put;
+          return { error, revision: ((await storage.readMap('a')).record as InstalledMapRecord).revision };
+        },
+        { first: FIRST, second: SECOND, written: WRITTEN, failure },
+      );
+      expect(outcome, failure).toEqual({ error: 'MapStorageFullError', revision: FIRST.revision });
+      await context.close();
+    }
   });
 
   it('refuses a write against a revision the stored map has left, in the store and in the transaction', async () => {

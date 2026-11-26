@@ -12,11 +12,12 @@ export function openDb(name: string, upgrade: (db: IDBDatabase) => void): Promis
 export function completed(txn: IDBTransaction): Promise<void> {
   return new Promise((resolve, reject) => {
     txn.oncomplete = () => resolve();
-    // A failed request's error reaches the transaction before the transaction aborts with it.
+    // A failed request's error reaches the transaction before the transaction holds it; an aborting
+    // transaction holds its cause while its pending requests report only that they were aborted.
     txn.onerror = (event) =>
       reject(
-        (event.target as { readonly error?: DOMException | null } | null)?.error ??
-          txn.error ??
+        txn.error ??
+          (event.target as { readonly error?: DOMException | null } | null)?.error ??
           new Error('IndexedDB transaction failed'),
       );
     txn.onabort = () => reject(txn.error ?? new Error('IndexedDB transaction aborted'));
