@@ -158,7 +158,7 @@ export function createTextTable(words: EditorMessages['texts']['table'], events:
     if (document.activeElement !== field) return;
     field.style.height = `${Math.min(field.scrollHeight, MAX_FIELD_PX)}px`;
   };
-  const showValue = (field: HTMLTextAreaElement, value: string): void => {
+  const writeCell = (field: HTMLTextAreaElement, value: string): void => {
     writeStored(field, value);
     fit(field);
   };
@@ -379,7 +379,7 @@ export function createTextTable(words: EditorMessages['texts']['table'], events:
     const value = view.lineBreaks ? field.value : field.value.replace(/\s*[\r\n]+\s*/g, ' ');
     events.commit(parts.row, view.language, value, value !== field.value);
     // The stored text, trimmed, or kept as it was where the edit was refused.
-    showValue(
+    writeCell(
       field,
       events.describe(parts.row).cells.find((cell) => cell.language === language)?.value ?? '',
     );
@@ -416,7 +416,7 @@ export function createTextTable(words: EditorMessages['texts']['table'], events:
     if (event.key === 'Escape' && field !== null) {
       // Esc puts the stored text back and stays; the shell's Esc closes nothing here.
       const view = events.describe(parts.row).cells.find((cell) => cell.language === field.dataset.language);
-      if (view !== undefined) showValue(field, view.value);
+      if (view !== undefined) writeCell(field, view.value);
       field.select();
       return;
     }
