@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import type { Asset } from '../../src/map-format/assets.js';
 import type { BriefingDocument } from '../../src/map-format/briefing.js';
-import { editorPageClips, type LayoutPage, lowerPage } from '../../src/map-format/lower-page.js';
+import {
+  editorPageClips,
+  type LayoutPage,
+  lowerPage,
+  MAX_PAGE_PARAGRAPHS,
+} from '../../src/map-format/lower-page.js';
 import type { StringsDocument } from '../../src/map-format/strings.js';
 import { callbackVoice } from '../../src/schema/maps/briefing.js';
 
@@ -60,6 +65,12 @@ describe('an editor page in the mission book', () => {
     ]);
     // No text at all reads in the reader's language.
     expect(lowerPage(PAGE, { strings: strings({}), assets: [] }, [], 'ger').lang).toBe('ger');
+  });
+
+  it('sets no more paragraphs than the book holds, however many the text has', () => {
+    const texts = strings({ t1: {}, t2: { pol: 'akapit\n\n'.repeat(150_000) } });
+    const page = lowerPage(PAGE, { strings: texts, assets: [] }, [], 'pol');
+    expect(page.blocks.filter((block) => block.kind === 'text')).toHaveLength(MAX_PAGE_PARAGRAPHS);
   });
 });
 

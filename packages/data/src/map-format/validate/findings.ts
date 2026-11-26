@@ -92,6 +92,8 @@ export interface RefusalParams {
   'contentNames.missingHouseLevel': { readonly name: string; readonly level: number; readonly pack?: string };
   'fit.offMap': { readonly hx: number; readonly hy: number };
   'fit.unlistedModuleSeat': OfSeat;
+  /** A language of an editor page's text holds more paragraphs than the book sets. */
+  'fit.pageTextTooLong': { readonly paragraphs: number; readonly max: number };
   'assets.missing': OfAsset;
   'assets.wrongLength': OfAsset & { readonly expected: number; readonly found: number };
   /** `found` is the id the file's bytes give. */

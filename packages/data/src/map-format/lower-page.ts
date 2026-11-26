@@ -2,6 +2,7 @@ import { type Language, textReadingOrder } from '../languages.js';
 import type { HypertextAlign, HypertextBlock } from '../schema/gui/hypertext.js';
 import { callbackClip, voiceCallback } from '../schema/maps/briefing.js';
 import type { Asset } from './assets.js';
+import { MAX_LIST_ENTRIES } from './bounded.js';
 import { type BriefingDocument, convertedPictureFile, type Page } from './briefing.js';
 import type { PageId, TextId } from './ids.js';
 import type { StringsDocument } from './strings.js';
@@ -55,17 +56,24 @@ export interface LoweredPage {
 
 /** A line that holds no more than spaces separates paragraphs. */
 const EMPTY_LINE = /^\s*$/u;
+/** The most paragraphs a page's text holds, as many as a converted page holds blocks; validation
+ *  refuses more and the book sets no more. */
+export const MAX_PAGE_PARAGRAPHS = MAX_LIST_ENTRIES;
 
-/** A body text as paragraphs, each separated from the one before by the empty lines between them. */
-function bodyBlocks(text: string, align: HypertextAlign | undefined): HypertextBlock[] {
-  const blocks: HypertextBlock[] = [];
-  const aligned = align === undefined ? {} : { align };
+/** A paragraph of a page's text and the empty lines before it; the first has none. */
+export interface PageParagraph {
+  readonly text: string;
+  readonly blanks: number;
+}
+
+/** The paragraphs of a page's text: its lines between empty ones, each with the empty lines before it. */
+export function pageParagraphs(text: string): PageParagraph[] {
+  const paragraphs: PageParagraph[] = [];
   let lines: string[] = [];
   let blanks = 0;
   const close = (): void => {
     if (lines.length === 0) return;
-    if (blocks.length > 0) blocks.push({ kind: 'blank', lines: blanks });
-    blocks.push({ kind: 'text', style: 'body', text: lines.join('\n').trim(), ...aligned });
+    paragraphs.push({ text: lines.join('\n').trim(), blanks: paragraphs.length === 0 ? 0 : blanks });
     lines = [];
     blanks = 0;
   };
@@ -78,7 +86,17 @@ function bodyBlocks(text: string, align: HypertextAlign | undefined): HypertextB
     blanks += 1;
   }
   close();
-  return blocks;
+  return paragraphs;
+}
+
+/** Adds to `blocks` a body text's first {@link MAX_PAGE_PARAGRAPHS} paragraphs, each after the empty
+ *  lines before it. */
+function addBody(blocks: HypertextBlock[], text: string, align: HypertextAlign | undefined): void {
+  const aligned = align === undefined ? {} : { align };
+  for (const paragraph of pageParagraphs(text).slice(0, MAX_PAGE_PARAGRAPHS)) {
+    if (paragraph.blanks > 0) blocks.push({ kind: 'blank', lines: paragraph.blanks });
+    blocks.push({ kind: 'text', style: 'body', text: paragraph.text, ...aligned });
+  }
 }
 
 /**
@@ -120,7 +138,7 @@ export function lowerPage(
         const found = read(block.text);
         if (found === null) break;
         bodyLang ??= found.lang;
-        blocks.push(...bodyBlocks(found.text, block.align));
+        addBody(blocks, found.text, block.align);
         break;
       }
       case 'picture': {

@@ -1000,8 +1000,9 @@ The loader checks in this order and stops at the first stage that refuses:
    line or a computer seat is `null` ("empty field").
 7. **Content names** against the running data pack, for every map whose `origin.kind` is not
    `original` ("World build", last paragraph).
-8. **Fit**: units and module points inside the lattice, and every seat a module names among
-   `seats`, as the world build asks of modules (`assertMapModulesFitMap`).
+8. **Fit**: units and module points inside the lattice, every seat a module names among `seats`, as
+   the world build asks of modules (`assertMapModulesFitMap`), and an editor page's text at most 4096
+   paragraphs in each language, as many as a converted page holds blocks (`pageParagraphs`).
 9. **Assets**: every listed file present, its length equal to `bytes`, hash and type matching: the
    file is stored under the listed type's suffix and its bytes open as that type's files do (the PNG
    signature, the Ogg capture pattern). A file of another length is refused for its length alone.
