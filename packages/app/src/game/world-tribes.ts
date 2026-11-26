@@ -3,6 +3,7 @@ import {
   contentJoins,
   decodeMissionResult,
   type MapScript,
+  type TerrainEntities,
 } from '@open-northland/data';
 import type { FlowingThing } from './match/seat-flows.js';
 import { MAP_TRIBES, type SeatTribeRemap } from './match/seat-tribes.js';
@@ -23,7 +24,7 @@ export type WorldTribes = readonly [number, ...number[]];
  */
 export function worldTribes(
   script: (Pick<MapScript, 'players'> & Partial<Pick<MapScript, 'missions' | 'ai'>>) | null,
-  entities: MapScript['entities'],
+  entities: TerrainEntities | undefined,
   rows: AuthoredJoinRows,
   seatTribes: SeatTribeRemap = MAP_TRIBES,
 ): WorldTribes {

@@ -11,6 +11,7 @@ import {
   verifyMapDocuments,
 } from '../../../../src/content/transfer/index.js';
 import { roomAssets } from '../../../../src/entries/main-menu/network/assets.js';
+import { scriptDocument } from '../../../support/catalog-maps.js';
 import { decodedTerrain } from '../../../support/world-maps.js';
 
 const IDENTITY = { fingerprint: 'c'.repeat(64), tick: 0 };
@@ -120,6 +121,7 @@ function harness(verify = vi.fn(async () => SAVE)) {
       compatibility: load,
       verifySave: verify,
       validateSave: validate,
+      content: async () => ({ tribes: [{ typeId: 1, id: 'viking' }] }),
     },
     changed,
   );
@@ -136,17 +138,18 @@ function harness(verify = vi.fn(async () => SAVE)) {
 }
 
 describe('room assets coordinator', () => {
-  it('exposes transferred hidden slots without a local map listing and repaints the room', () => {
+  it('exposes transferred hidden slots without a local map listing and repaints the room', async () => {
     const h = harness();
     h.assets.observe(room());
-    const received = verifyMapDocuments('forest', FOREST, {
-      players: [
-        { player: 0, type: 'human', tribeId: 1, colorId: 0 },
-        { player: 6, type: 'none', tribeId: 1, colorId: 6 },
+    const script = scriptDocument('forest', {
+      seats: [
+        { seat: 0, type: 'human', tribe: 'viking', colour: 'blue' },
+        { seat: 6, type: 'none', tribe: 'viking', colour: 'red' },
       ],
-      multiplayer: { hiddenSlots: [6] },
+      lobby: { offers: [], hidden: [6], fixedColours: false, unparsed: [] },
     });
-    h.deliver(received);
+    h.deliver(verifyMapDocuments('forest', FOREST, script));
+    await settle();
     expect(h.assets.mapSlots()?.map((slot) => [slot.player, slot.hidden])).toEqual([
       [0, false],
       [6, true],

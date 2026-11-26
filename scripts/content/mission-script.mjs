@@ -1,23 +1,22 @@
 #!/usr/bin/env node
 // A readable dump of one generated map's mission script: every mission with its decoded goals and
 // results, the opcodes this build cannot run marked, goal texts and briefing pages in one language.
-// It reads the generated sidecars only, so it shows what the game runs, corrections included.
+// It reads the generated documents only, the script as the game lowers it, so it shows what the game
+// runs, corrections included.
 //
 // Usage: node scripts/content/mission-script.mjs <map id> [--lang pol|eng|ger|rus] [--pages] [--mission <n>]
 //   --pages      also print every briefing page's text (long)
 //   --mission n  print one mission, with the pages its results open
 // Needs the workspace built (npx tsc --build) and generated content (ON_CONTENT_DIR or content/).
-import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { contentDir } from './dir.mjs';
+import { loweredScript, servedDocument } from './lowered-script.mjs';
 
 let decodeMissionGoal;
 let decodeMissionResult;
-let MAP_DOCUMENT_SUFFIXES;
 let systems;
 try {
   ({ decodeMissionGoal, decodeMissionResult } = await import('../../packages/data/dist/index.js'));
-  ({ MAP_DOCUMENT_SUFFIXES } = await import('../../packages/data/dist/map-format/index.js'));
   ({ systems } = await import('../../packages/sim/dist/index.js'));
 } catch (err) {
   console.error(`mission-script needs the workspace built (npx tsc --build): ${String(err)}`);
@@ -41,22 +40,19 @@ if (mapId === undefined) {
   process.exit(2);
 }
 
-const mapsDir = resolve(contentDir(), 'maps');
-/** One of the map's documents by its kind, or undefined when the map has none. */
-const sidecar = (kind) => {
-  const path = resolve(mapsDir, `${mapId}${MAP_DOCUMENT_SUFFIXES[kind]}`);
-  return existsSync(path) ? JSON.parse(readFileSync(path, 'utf8')) : undefined;
-};
-const script = sidecar('script');
-if (script === undefined) {
-  console.error(`no ${mapId}${MAP_DOCUMENT_SUFFIXES.script} under ${mapsDir} (ON_CONTENT_DIR or content/)`);
+const lowered = await loweredScript(mapId);
+if (lowered === undefined) {
+  console.error(
+    `no script document of ${mapId} under ${resolve(contentDir(), 'maps')} (ON_CONTENT_DIR or content/)`,
+  );
   process.exit(1);
 }
-const meta = sidecar('meta') ?? {};
-const strings = sidecar('strings')?.texts ?? {};
+const { script } = lowered;
+const meta = (await servedDocument(mapId, 'meta')) ?? {};
+const strings = (await servedDocument(mapId, 'strings'))?.texts ?? {};
 /** Each converted page's blocks in `lang`, by its cutscene number (`pg<n>`). */
 const briefing = Object.fromEntries(
-  (sidecar('briefing')?.pages ?? [])
+  ((await servedDocument(mapId, 'briefing'))?.pages ?? [])
     .filter((page) => page.converted?.[lang] !== undefined)
     .map((page) => [page.id.slice('pg'.length), page.converted[lang]]),
 );
@@ -123,18 +119,10 @@ const campaign = meta.listing?.campaign;
 console.log(
   `types: ${types || 'none'}${campaign ? `; campaign ${campaign.campaign} mission ${campaign.mission}` : ''}`,
 );
-console.log(`source: ${script.source?.file ?? '?'}`);
 
 console.log('\n## Seats');
 for (const seat of script.players ?? []) {
-  const flags = [
-    seat.claimable ? 'claimable' : '',
-    seat.hidden ? 'hidden' : '',
-    seat.aiAllowed ? 'ai-allowed' : '',
-  ]
-    .filter(Boolean)
-    .join(' ');
-  console.log(`  player ${seat.player}: ${seat.type} tribe ${seat.tribeId} ${flags}`.trimEnd());
+  console.log(`  player ${seat.player}: ${seat.type} tribe ${seat.tribeId}`);
 }
 if ((script.diplomacy ?? []).length > 0) {
   const rows = script.diplomacy.map((row) => `${row.from}->${row.to} ${row.state}`);

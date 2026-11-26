@@ -21,9 +21,10 @@ import type { ContentIr } from '../../content/ir/rows.js';
 import {
   loadMapBriefing,
   loadMapMeta,
-  loadMapScript,
   loadMapStrings,
+  loadScriptDocument,
   loadTerrainMap,
+  lowerMapScript,
   lowerMapTerrain,
 } from '../../content/map/loader.js';
 import { loadRealTerrain, MissingTerrainError } from '../../content/map/terrain.js';
@@ -139,7 +140,7 @@ export interface AssembledMapWorld<H extends HostedMapWorld = HostedMapWorld> {
   readonly elevation: ElevationField;
   readonly loaded: LoadedMap;
   readonly ir: ContentIr | null;
-  readonly script: Awaited<ReturnType<typeof loadMapScript>>;
+  readonly script: MapScript | null;
   readonly meta: Awaited<ReturnType<typeof loadMapMeta>>;
   readonly briefing: Awaited<ReturnType<typeof loadMapBriefing>>;
   readonly strings: Awaited<ReturnType<typeof loadMapStrings>>;
@@ -257,17 +258,12 @@ export async function assembleMapWorld<H extends HostedMapWorld>(
         : mapId !== null
           ? await loadTerrainMap(mapId, files)
           : null;
-    // A roster-less map keeps the defaults: seat 0, and colour = slot id.
-    const [script, meta, briefing, strings] = await Promise.all([
-      verified !== undefined ? verified.script : mapId !== null ? loadMapScript(mapId, files) : null,
+    const [scriptDocument, meta, briefing, strings] = await Promise.all([
+      verified !== undefined ? verified.script : mapId !== null ? loadScriptDocument(mapId, files) : null,
       verified !== undefined ? verified.meta : mapId !== null ? loadMapMeta(mapId, files) : null,
       verified !== undefined ? verified.briefing : mapId !== null ? loadMapBriefing(mapId, files) : null,
       verified !== undefined ? verified.strings : mapId !== null ? loadMapStrings(mapId, files) : null,
     ]);
-    if (plan.multiplayer) assertMultiplayerMap(script);
-    const session = plan.sessionFor(script === null ? [] : mapLobbySlots(script));
-    const playerColourOf = seatColourOf(session);
-    diag.info('boot', 'game start', { entry: 'map', decodedMap: decoded !== null, session });
     await boot.begin('content');
     // Started before the content await rather than after it: the sheet cannot pick its tribes until the
     // IR lands, so serialising the two documents would push every atlas fetch back by one round trip.
@@ -275,13 +271,22 @@ export async function assembleMapWorld<H extends HostedMapWorld>(
     const realContent = await loadLocalizedRealContentOrHalt(params);
     if (realContent === CONTENT_HALTED) return null;
     const ir = await irLoad;
+    // A script lowers over the content, so the session it seats waits for the content too. A
+    // roster-less map keeps the defaults: seat 0, and colour = slot id.
+    const lowered =
+      scriptDocument === null || ir === null ? null : lowerMapScript(scriptDocument, ir, { strings, meta });
+    const script = lowered?.script ?? null;
+    if (plan.multiplayer) assertMultiplayerMap(script);
+    const session = plan.sessionFor(script === null ? [] : mapLobbySlots(script));
+    const playerColourOf = seatColourOf(session);
+    diag.info('boot', 'game start', { entry: 'map', decodedMap: decoded !== null, session });
     // Without content a map cannot be lowered; the boot then halts on the missing terrain set.
     const loaded = decoded === null || ir === null ? null : lowerMapTerrain(decoded, ir);
     const terrainGrid = terrainSceneFor(loaded ?? undefined);
     // Flat without a map. The renderer builds its own field for the ground mesh; this instance lifts
     // the map objects at load and drives elevation-aware picking.
     const elevation = makeElevationField(loaded?.elevation, loaded?.width ?? 0, loaded?.height ?? 0);
-    const entities = script?.entities;
+    const entities = lowered?.entities;
     // Every civilization the map fields brings its own building and settler pages, so the sheet loads
     // exactly the seats' and the authored entities' tribes.
     const seating = sessionSeating(session, script, ir ?? {});
@@ -300,6 +305,7 @@ export async function assembleMapWorld<H extends HostedMapWorld>(
       map: loaded,
       ir,
       script,
+      entities: entities ?? null,
       content: realContent?.content ?? null,
       session,
       // `?missions=off` is a local diagnostic; the descriptor carries no such rule, so a relayed

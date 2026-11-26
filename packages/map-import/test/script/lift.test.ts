@@ -1,4 +1,4 @@
-import type { MapScript } from '@open-northland/data';
+import type { TerrainEntities } from '@open-northland/data';
 import {
   decodeTerrain,
   MAX_LIST_ENTRIES,
@@ -228,21 +228,18 @@ describe('liftScript on hostile scripts', () => {
   });
 
   it('refuses a map whose placed unit holds a number no unit stores', () => {
-    const script = scriptOf('[playerdata]\nplayer 0 1 1 0\n');
-    const absurd: MapScript = {
-      ...script,
-      entities: {
-        buildings: [],
-        humans: [{ tribe: 'viking', role: 'collector', player: 0, hx: 2, hy: 2, behaviourFlags: 2 ** 40 }],
-        animals: [],
-        vehicles: [],
-        guides: [],
-        familyLinks: [],
-      },
+    const { script } = scriptOf('[playerdata]\nplayer 0 1 1 0\n');
+    const absurd: TerrainEntities = {
+      buildings: [],
+      humans: [{ tribe: 'viking', role: 'collector', player: 0, hx: 2, hy: 2, behaviourFlags: 2 ** 40 }],
+      animals: [],
+      vehicles: [],
+      guides: [],
+      familyLinks: [],
     };
-    expect(() => liftScript({ id: 'wyspa', script: absurd, lattice: LATTICE }, TABLES.script)).toThrow(
-      /^script: the map makes no valid script document: placed person 1/,
-    );
+    expect(() =>
+      liftScript({ id: 'wyspa', script, entities: absurd, lattice: LATTICE }, TABLES.script),
+    ).toThrow(/^script: the map makes no valid script document: placed person 1/);
   });
 
   it('keeps the lines nothing reads up to the cap of a list and cuts a line to the cap of its tokens', () => {
@@ -287,7 +284,7 @@ describe('liftScript on hostile scripts', () => {
         `[misc_humannames]\n${each((n) => `setname ${n + 1} ${n}`)}\n` +
         `[AIData]\n${each((n) => `HAI_DisableHouseBuild ${n % 16} ${n}`)}\nAI_Disable 3\n` +
         each((n) => ruleOf(`goal "FindPosByHumans" ${n + 1} ${n} 4 2`));
-      const script = scriptOf(ini);
+      const { script } = scriptOf(ini);
       const start = performance.now();
       liftScript({ id: 'wyspa', script, lattice: LATTICE }, TABLES.script);
       return performance.now() - start;

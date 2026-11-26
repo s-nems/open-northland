@@ -1,6 +1,6 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { StringsDocument } from '@open-northland/data/map-format';
+import { ScriptDocument, StringsDocument } from '@open-northland/data/map-format';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { buildStringCif } from '../../../../packages/formats/test/fixtures/cif.js';
 import { groundedMapDat, TABLES } from '../../../../packages/map-import/test/support/maps.js';
@@ -282,9 +282,12 @@ describe('map string corrections', () => {
     );
     const { strings, corrections } = await convertMaps([{ ...MAP_ENTRY, id: 5, from: null }]);
     expect(strings.pol).toEqual({ 1: 'Zbuduj ul.', 4: 'Inne', 5: MAP_ENTRY.to });
-    const script = JSON.parse(await readFile(join(temp.out, `maps/${MAP_ID}.script.json`), 'utf8'));
-    expect(script.missions[0].description).toBe(MAP_ENTRY.to);
-    expect(script.missions[0].goals[0].values).toEqual(['HumansWithHome', '0', '2']);
+    const script = ScriptDocument.parse(
+      JSON.parse(await readFile(join(temp.out, `maps/${MAP_ID}.script.json`), 'utf8')),
+    );
+    const [rule] = script.folders[0]?.rules ?? [];
+    expect(rule?.goalText).toBe('t5');
+    expect(rule?.conditions).toEqual([{ op: 'HumansWithHome', player: 0, amount: 2 }]);
     const input = { 1: 'untouched' };
     expect(corrections.correct('pol', MAP_ID, input)).toEqual({ 1: 'untouched', 5: MAP_ENTRY.to });
     expect(input).toEqual({ 1: 'untouched' });

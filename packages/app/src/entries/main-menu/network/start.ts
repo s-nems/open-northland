@@ -1,6 +1,7 @@
 import { compatibilityIssues } from '@open-northland/net-protocol';
+import { loadIr } from '../../../content/ir/load.js';
 import { loadLobbyCompatibility } from '../../../content/lobby-identity.js';
-import { loadRoomMapDocuments, readVerifiedMapDocuments } from '../../../content/transfer/index.js';
+import { loadRoomMapDocuments, lowerVerifiedMapScript } from '../../../content/transfer/index.js';
 import { assertMapRoomSeats } from '../../../game/match/session-roster.js';
 import { messages } from '../../../i18n/index.js';
 import type { LaunchEntry } from '../../../launch.js';
@@ -41,7 +42,10 @@ export async function launchNetworkGame(
     if (issues.length > 0) throw new Error(compatibilityIssuesText(issues));
   }
   if (!current()) return;
-  assertMapRoomSeats(room.seats, readVerifiedMapDocuments(map).script);
+  const ir = await loadIr();
+  if (!current()) return;
+  if (ir === null) throw new Error('Missing game content');
+  assertMapRoomSeats(room.seats, lowerVerifiedMapScript(map, ir)?.script ?? null);
   stageNetworkHandover({ connection, map, initialSave: assets.initialSave() }, abandoned);
   const search = new URLSearchParams({ relay: connection.url, room: room.id, network: '1' });
   launch(targetSearch(`?${search}`));

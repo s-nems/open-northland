@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { groundTable } from '../../../src/map-format/derive/ground.js';
-import { lowerTerrain } from '../../../src/map-format/lower.js';
+import { lowerTerrain } from '../../../src/map-format/lower/terrain.js';
 import type { DecodedTerrain } from '../../../src/map-format/terrain-lanes.js';
 import { GROUND_VIEW, groundMap, PATTERN } from '../../support/ground.js';
 

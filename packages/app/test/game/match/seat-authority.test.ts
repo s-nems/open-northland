@@ -20,6 +20,7 @@ const boot = {
   map: null,
   ir: null,
   script,
+  entities: null,
   content: null,
   session,
   missions: null,

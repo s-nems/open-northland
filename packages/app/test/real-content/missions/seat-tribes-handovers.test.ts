@@ -1,18 +1,26 @@
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { existsSync } from 'node:fs';
 import {
   decodeMissionResult,
   isCivilizationTribe,
-  MapScript,
+  type MapScript,
   type MapScriptLine,
   mapLobbySlots,
 } from '@open-northland/data';
+import type { LoweredScript } from '@open-northland/data/map-format';
 import { components, type Entity, type SimEvent, systems } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
 import type { ContentIr } from '../../../src/content/ir/rows.js';
 import { buildMapWorldFromInputs } from '../../../src/entries/map/world-inputs.js';
 import { mapSession } from '../../../src/game/match/session-url.js';
-import { contentDir, hasRealIr, loadContentUnderTest, rawIrUnderTest, servedTerrain } from '../helpers.js';
+import {
+  hasRealIr,
+  loadContentUnderTest,
+  mapIds,
+  mapsDir,
+  rawIrUnderTest,
+  servedTerrain,
+} from '../helpers.js';
+import { realLoweredScript } from '../real-map-world.js';
 
 /**
  * Every map whose script hands things between seats, played with the person's seat on another
@@ -47,12 +55,22 @@ const HANDOVERS = new Set([
   'ChangeVehiclesPlayerId',
 ]);
 
-function mapsDir(): string {
-  return resolve(contentDir(), 'maps');
+const lowered = new Map<string, LoweredScript>();
+
+/** The map's lowered script, read once: the cases and their runs read each several times. */
+function loweredOf(mapId: string): LoweredScript {
+  let found = lowered.get(mapId);
+  if (found === undefined) {
+    const read = realLoweredScript(mapId);
+    if (read === null) throw new Error(`${mapId}: the script document does not lower`);
+    found = read;
+    lowered.set(mapId, found);
+  }
+  return found;
 }
 
 function readScript(mapId: string): MapScript {
-  return MapScript.parse(JSON.parse(readFileSync(resolve(mapsDir(), `${mapId}.script.json`), 'utf8')));
+  return loweredOf(mapId).script;
 }
 
 function linesOf(script: MapScript, opcodes: ReadonlySet<string>): MapScriptLine[] {
@@ -62,13 +80,8 @@ function linesOf(script: MapScript, opcodes: ReadonlySet<string>): MapScriptLine
 }
 
 function handoverMaps(): string[] {
-  if (!existsSync(mapsDir())) return [];
-  return readdirSync(mapsDir())
-    .filter((file) => file.endsWith('.script.json'))
-    .map((file) => file.slice(0, -'.script.json'.length))
-    .filter((mapId) => existsSync(resolve(mapsDir(), `${mapId}.json`)))
-    .filter((mapId) => linesOf(readScript(mapId), HANDOVERS).length > 0)
-    .sort();
+  if (!hasRealIr() || !existsSync(mapsDir())) return [];
+  return mapIds().filter((mapId) => linesOf(readScript(mapId), HANDOVERS).length > 0);
 }
 
 /** The script with its own missions idle and one mission that runs every spawn, then every id stamp,
@@ -181,7 +194,7 @@ function handsPeopleToBoth(mapId: string, script: MapScript, a: number, b: numbe
   );
   if (both.size === 0) return false;
   const name = (rawIrUnderTest() as ContentIr).tribes?.find((tribe) => tribe.typeId === people)?.id;
-  const { entities } = readScript(mapId);
+  const { entities } = loweredOf(mapId);
   const carries = (
     kind: string,
     things: readonly { player: number; tribe: string; missionId?: number | undefined }[],
@@ -193,7 +206,7 @@ function handsPeopleToBoth(mapId: string, script: MapScript, a: number, b: numbe
         thing.tribe === name &&
         both.has(`${kind} ${thing.missionId}`),
     );
-  return carries('human', entities?.humans ?? []) || carries('vehicle', entities?.vehicles ?? []);
+  return carries('human', entities.humans) || carries('vehicle', entities.vehicles);
 }
 
 /** The script with `swapped`'s roster row authored as its other people. */
@@ -227,6 +240,7 @@ describe.runIf(hasRealIr())('a seat played as another civilization through its h
         map,
         ir,
         script: forcedScript(script),
+        entities: loweredOf(mapId).entities,
         content: merge.content,
         session: mapSession(params, slots),
         missions: true,

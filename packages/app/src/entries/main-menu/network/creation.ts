@@ -2,11 +2,12 @@ import { mapLobbySlots } from '@open-northland/data';
 import type { ComputerDifficulty, SessionSeat } from '@open-northland/lockstep';
 import { prepareInitialSave } from '@open-northland/net-client';
 import type { RoomSeatSetup, RoomSettings } from '@open-northland/net-protocol';
+import { loadIr } from '../../../content/ir/load.js';
 import { findMapSource } from '../../../content/map-source/index.js';
 import {
   loadPersistedMap,
   loadVerifiedMapDocuments,
-  readVerifiedMapDocuments,
+  lowerVerifiedMapScript,
 } from '../../../content/transfer/index.js';
 import { assertMultiplayerMap } from '../../../game/map/multiplayer.js';
 import { withMapOreYield } from '../../../game/match/session-rules.js';
@@ -38,7 +39,9 @@ export async function prepareRoomCreation(choice: CreateChoice, params: URLSearc
   const handle = local ?? cached?.handle ?? null;
   if (handle === null) throw new Error('Missing map');
   const world = save === null ? ({ kind: 'map', mapId } as const) : savedMapWorld(save, mapId);
-  const script = readVerifiedMapDocuments(handle).script;
+  const ir = await loadIr();
+  if (ir === null) throw new Error('Missing game content');
+  const script = lowerVerifiedMapScript(handle, ir)?.script ?? null;
   assertMultiplayerMap(script);
   const metadata = playable?.entry;
   const players = script === null ? [] : mapLobbySlots(script);

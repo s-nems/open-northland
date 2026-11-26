@@ -1,16 +1,24 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { type AuthoredJoinRows, type ContentSet, MapScript, mapLobbySlots } from '@open-northland/data';
+import { type AuthoredJoinRows, type ContentSet, type MapScript, mapLobbySlots } from '@open-northland/data';
+import {
+  type LoweredScript,
+  MAP_DOCUMENT_SUFFIXES,
+  MetaDocument,
+  ScriptDocument,
+  StringsDocument,
+} from '@open-northland/data/map-format';
 import { type GameSession, NO_RULE_OVERRIDES, type SessionRules } from '@open-northland/lockstep';
 import type { SaveGame, Simulation } from '@open-northland/sim';
 import type { ContentIr } from '../../src/content/ir/rows.js';
+import { lowerMapScript } from '../../src/content/map/loader.js';
 import { buildMapWorld, restoreMapWorld } from '../../src/entries/map/world.js';
 import { buildMapWorldFromInputs, type MapWorldInputs } from '../../src/entries/map/world-inputs.js';
 import { matchParticipants, neverDiesSeats } from '../../src/game/match/participants.js';
 import { onOffParam } from '../../src/game/match/session-rules.js';
 import { mapIdParam, mapSession } from '../../src/game/match/session-url.js';
 import { mapScriptWorld } from '../../src/game/world/index.js';
-import { contentDir, loadContentUnderTest, rawIrUnderTest, servedTerrain } from './helpers.js';
+import { contentDir, loadContentUnderTest, mapIds, rawIrUnderTest, servedTerrain } from './helpers.js';
 
 /**
  * The one headless build of a REAL decoded map - the `?map=<id>&computer=<seats>&fog=<mode>` world through the
@@ -59,12 +67,39 @@ export function realMapPath(mapId: string): string {
   return resolve(contentDir(), `maps/${mapId}.json`);
 }
 
-/** The map's `.script.json` sidecar, absent for a map that ships none - the browser's `loadMapScript`
- *  twin, so the headless world seeds the same diplomacy rows the entry does. */
+/** The map's script document as the game lowers it over the content under test, with its authored
+ *  units; null for a map that ships none. The browser's `loadMapScript` twin. */
+export function realLoweredScript(mapId: string): LoweredScript | null {
+  const read = <Document>(
+    kind: keyof typeof MAP_DOCUMENT_SUFFIXES,
+    schema: { parse(raw: unknown): Document },
+  ) => {
+    const path = resolve(contentDir(), `maps/${mapId}${MAP_DOCUMENT_SUFFIXES[kind]}`);
+    return existsSync(path) ? schema.parse(JSON.parse(readFileSync(path, 'utf8'))) : null;
+  };
+  const document = read('script', ScriptDocument);
+  if (document === null) return null;
+  const ir = rawIrUnderTest() as ContentIr;
+  return lowerMapScript(document, ir, {
+    strings: read('strings', StringsDocument),
+    meta: read('meta', MetaDocument),
+  });
+}
+
+/** The map's script as the world build reads it, absent for a map that ships none, so the headless
+ *  world seeds the same diplomacy rows the entry does. */
 export function realMapScript(mapId: string): MapScript | null {
-  const path = resolve(contentDir(), `maps/${mapId}.script.json`);
-  if (!existsSync(path)) return null;
-  return MapScript.parse(JSON.parse(readFileSync(path, 'utf8')));
+  return realLoweredScript(mapId)?.script ?? null;
+}
+
+/** Every map of the content under test with its lowered script, sorted by map id. Throws on a script
+ *  the content does not lower, so a corpus pass cannot skip one. */
+export function realLoweredScripts(): readonly (readonly [string, LoweredScript])[] {
+  return mapIds().map((mapId) => {
+    const lowered = realLoweredScript(mapId);
+    if (lowered === null) throw new Error(`${mapId}: the script document does not lower`);
+    return [mapId, lowered] as const;
+  });
 }
 
 /** Build the world. Throws when the map is absent or resolves no authored placements - a run that
@@ -75,14 +110,15 @@ export async function realMapWorld(options: RealMapWorldOptions): Promise<RealMa
   // Named explicitly: a mistyped map id otherwise surfaces as a bare ENOENT from inside vitest.
   if (!existsSync(mapPath)) throw new Error(`no decoded map at ${mapPath}`);
   const map = servedTerrain(options.mapId);
-  const script = options.script ?? realMapScript(options.mapId);
+  const lowered = realLoweredScript(options.mapId);
+  const script = options.script ?? lowered?.script ?? null;
   const ir = rawIrUnderTest() as ContentIr & AuthoredJoinRows;
   const humanSeats = options.humanSeats ?? [];
   const missionWorld = mapScriptWorld(script, ir);
   const world = buildMapWorld({
     seed: options.seed ?? MAP_SEED,
     map,
-    ...(script?.entities === undefined ? {} : { entities: script.entities }),
+    ...(lowered === null ? {} : { entities: lowered.entities }),
     ir,
     // Only `content` matters here: the real-content override replaces the sandbox build whole, so a
     // footprint overlay would be ignored (see resolveWorldContent).
@@ -127,10 +163,12 @@ export async function realMapWorldOfSession(
   const mapPath = realMapPath(mapId);
   if (!existsSync(mapPath)) throw new Error(`no decoded map at ${mapPath}`);
   const map = servedTerrain(mapId);
+  const lowered = realLoweredScript(mapId);
   const { sim } = buildMapWorldFromInputs({
     map,
     ir: rawIrUnderTest() as ContentIr,
-    script: realMapScript(mapId),
+    script: lowered?.script ?? null,
+    entities: lowered?.entities ?? null,
     content: merge.content,
     session,
     missions: options.missions ?? null,
@@ -158,11 +196,12 @@ export async function restoreRealMapWorld(mapId: string, save: SaveGame): Promis
   if (!existsSync(mapPath)) throw new Error(`no decoded map at ${mapPath}`);
   const map = servedTerrain(mapId);
   const ir = rawIrUnderTest() as ContentIr & AuthoredJoinRows;
-  const script = realMapScript(mapId);
+  const lowered = realLoweredScript(mapId);
+  const script = lowered?.script ?? null;
   return restoreMapWorld(
     {
       map,
-      ...(script?.entities === undefined ? {} : { entities: script.entities }),
+      ...(lowered === null ? {} : { entities: lowered.entities }),
       ir,
       content: { content: merge.content },
       script: mapScriptWorld(script, ir),
@@ -177,12 +216,14 @@ export async function realMapWorldInputs(search: string): Promise<MapWorldInputs
   const params = new URLSearchParams(search);
   const mapId = mapIdParam(params);
   if (mapId === null) throw new Error(`the search names no map: ${search}`);
-  const script = realMapScript(mapId);
+  const lowered = realLoweredScript(mapId);
+  const script = lowered?.script ?? null;
   const { merge } = await loadContentUnderTest();
   return {
     map: servedTerrain(mapId),
     ir: rawIrUnderTest() as ContentIr,
     script,
+    entities: lowered?.entities ?? null,
     content: merge.content,
     session: mapSession(params, script === null ? [] : mapLobbySlots(script)),
     missions: null,

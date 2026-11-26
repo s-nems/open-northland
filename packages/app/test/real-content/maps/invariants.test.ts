@@ -4,7 +4,6 @@ import {
   footprintCellDx,
   fullStateBlockAreaCells,
   type LandscapeBlockArea,
-  MapScript,
   type TerrainMapFile,
 } from '@open-northland/data';
 import { MetaDocument } from '@open-northland/data/map-format';
@@ -22,6 +21,7 @@ import {
   rawIrUnderTest,
   servedTerrain,
 } from '../helpers.js';
+import { realLoweredScripts } from '../real-map-world.js';
 
 /**
  * Cross-file invariants between the decoded maps (`<content>/maps/*.json`) and the IR - the seam a
@@ -62,16 +62,6 @@ function parsedMaps(): ReadonlyMap<string, TerrainMapFile> {
   return parsed;
 }
 
-/** Every map's script sidecar, by map id. */
-function scripts(): ReadonlyMap<string, MapScript> {
-  return new Map(
-    mapIds().map((id) => [
-      id,
-      MapScript.parse(JSON.parse(readFileSync(resolve(mapsDir(), `${id}.script.json`), 'utf8'))),
-    ]),
-  );
-}
-
 describe.runIf(hasRealIr() && existsSync(mapsDir()))('decoded map invariants', () => {
   it(
     'ships at least one decoded map and every one passes the loader',
@@ -82,17 +72,14 @@ describe.runIf(hasRealIr() && existsSync(mapsDir()))('decoded map invariants', (
     MAP_PARSE_TIMEOUT_MS,
   );
 
-  it('every script sidecar passes the MapScript schema and most maps carry a Human slot', () => {
-    const files = readdirSync(mapsDir())
-      .filter((f) => f.endsWith('.script.json'))
-      .sort();
+  it('every script document lowers over the IR and most maps carry a Human slot', () => {
+    const scripts = realLoweredScripts();
     // The corpus ships playerdata on ~115 of the 125 maps; a run emitting none means the script
     // stage silently broke, not that the sources lost their rosters.
-    expect(files.length).toBeGreaterThan(50);
+    expect(scripts.length).toBeGreaterThan(50);
     let withHumanSeat = 0;
     let withMultiplayerTable = 0;
-    for (const f of files) {
-      const script = MapScript.parse(JSON.parse(readFileSync(resolve(mapsDir(), f), 'utf8')));
+    for (const [, { script }] of scripts) {
       if (script.players.some((p) => p.type === 'human')) withHumanSeat++;
       if (script.multiplayer !== undefined) withMultiplayerTable++;
     }
@@ -141,12 +128,12 @@ describe.runIf(hasRealIr() && existsSync(mapsDir()))('decoded map invariants', (
       const { real } = await loadContentUnderTest();
       const known = new Set(real.vehicles.flatMap((v) => [v.id, v.name ?? v.id]));
       let crews = 0;
-      for (const [id, { entities }] of scripts()) {
-        const placed = entities?.vehicles ?? [];
+      for (const [id, { entities }] of realLoweredScripts()) {
+        const placed = entities.vehicles;
         const unknown = placed.map((v) => v.type).filter((t) => !known.has(t));
         expect(unknown, `map ${id} places vehicle types absent from ir.json`).toEqual([]);
         const spots = new Set(placed.map((v) => `${v.hx},${v.hy}`));
-        for (const human of entities?.humans ?? []) {
+        for (const human of entities.humans) {
           const crew = human.boardVehicleAt;
           if (crew === undefined) continue;
           crews++;

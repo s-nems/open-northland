@@ -1,4 +1,4 @@
-import type { ContentSet, MapScript, TerrainMapFile } from '@open-northland/data';
+import type { ContentSet, MapScript, TerrainEntities, TerrainMapFile } from '@open-northland/data';
 import { assertMapModulesFitMap, type MapModulesContentNames, mapLobbySlots } from '@open-northland/data';
 import { IR_VERSION } from '@open-northland/data/ir-version';
 import { type GameSession, localPlayerOf, parseSavedSessionMetadata } from '@open-northland/lockstep';
@@ -35,8 +35,9 @@ export interface MapWorldInputs {
   /** The map's terrain; null plays the demo strip. */
   readonly map: TerrainMapFile | null;
   readonly ir: ContentIr | null;
-  /** The map's script, which carries its authored units. */
   readonly script: MapScript | null;
+  /** The map's authored units, which its script document carries. */
+  readonly entities: TerrainEntities | null;
   /** Real decoded content; null runs the sandbox catalog. */
   readonly content: ContentSet | null;
   readonly session: GameSession;
@@ -70,7 +71,7 @@ export function buildMapWorldFromInputs(inputs: MapWorldInputs): BuiltWorld<MapW
   const worldOptions = {
     script: missionWorld,
     map,
-    ...(script?.entities === undefined ? {} : { entities: script.entities }),
+    ...(inputs.entities === null ? {} : { entities: inputs.entities }),
     ir,
     playerRoster: seated.script?.players ?? [],
     specialItems: script?.specialItems ?? [],

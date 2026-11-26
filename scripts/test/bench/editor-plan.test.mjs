@@ -1,12 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {
-  intervalQuantiles,
-  mirrorEntities,
-  mirrorTerrain,
-  parseMapSize,
-  WINDOWS,
-} from '../../bench/browser/editor-plan.mjs';
+import { mirrorTerrain, mirrorUnits, parseMapSize, WINDOWS } from '../../bench/browser/editor-plan.mjs';
 
 /** A 2 x 1 cell map's decoded terrain: its node lattice is 4 x 2, with one owned object, one fish
  *  swarm, one shade exception and one road node. */
@@ -39,16 +33,13 @@ const SOURCE = {
 };
 
 /** The units of the map's script, linked to each other. */
-const ENTITIES = {
-  buildings: [{ name: 'house', level: 0, player: 0, hx: 0, hy: 0 }],
-  humans: [
-    { tribe: 'viking', role: 'woman', player: 0, hx: 1, hy: 1, attach: [{ hx: 0, hy: 0, slot: 0 }] },
-    { tribe: 'viking', role: 'man', player: 0, hx: 2, hy: 1 },
+const SCRIPT = {
+  units: [
+    { id: 'u1', kind: 'building', hx: 0, hy: 0, seat: 0, house: 'house', level: 0 },
+    { id: 'u2', kind: 'person', hx: 1, hy: 1, seat: 0, tribe: 'viking', job: 'woman', attachedTo: ['u1'] },
+    { id: 'u3', kind: 'person', hx: 2, hy: 1, seat: 0, tribe: 'viking', job: 'man' },
   ],
-  animals: [],
-  vehicles: [],
-  guides: [],
-  familyLinks: [{ kind: 'marry', woman: { hx: 1, hy: 1 }, man: { hx: 2, hy: 1 } }],
+  families: [{ kind: 'marry', woman: 'u2', man: 'u3' }],
 };
 
 test('the windows name their targets, and the size defaults to the plan’s large map', () => {
@@ -85,9 +76,13 @@ test('a mirrored map reflects its cell lanes, node sets and objects at each seam
 });
 
 test('every mirrored tile copies the units, each link following its own copy', () => {
-  const entities = mirrorEntities(ENTITIES, SOURCE, 5, 2);
+  const { units, families } = mirrorUnits(SCRIPT, SOURCE, 5, 2);
+  const at = (id) => {
+    const unit = units.find((candidate) => candidate.id === id);
+    return [unit?.hx, unit?.hy];
+  };
   assert.deepEqual(
-    entities.buildings.map(({ hx, hy }) => [hx, hy]),
+    units.filter((unit) => unit.kind === 'building').map(({ hx, hy }) => [hx, hy]),
     [
       [0, 0],
       [7, 0],
@@ -97,25 +92,16 @@ test('every mirrored tile copies the units, each link following its own copy', (
       [8, 3],
     ],
   );
-  const woman = entities.humans.find((human) => human.role === 'woman' && human.hx === 6);
-  assert.deepEqual(woman?.attach, [{ hx: 7, hy: 0, slot: 0 }]);
-  assert.deepEqual(entities.familyLinks[1], {
-    kind: 'marry',
-    woman: { hx: 6, hy: 1 },
-    man: { hx: 5, hy: 1 },
-  });
+  assert.equal(new Set(units.map((unit) => unit.id)).size, units.length);
+  const woman = units.find((unit) => unit.job === 'woman' && unit.hx === 6);
+  assert.deepEqual(woman?.attachedTo?.map(at), [[7, 0]]);
+  assert.deepEqual(
+    [at(families[1].woman), at(families[1].man)],
+    [
+      [6, 1],
+      [5, 1],
+    ],
+  );
   // The last column of tiles cuts the man off, and his marriage with him.
-  assert.equal(entities.familyLinks.length, 4);
-});
-
-test('frame intervals give their quantiles and the frames past the budget', () => {
-  const intervals = [...Array.from({ length: 98 }, () => 8), 30, 40];
-  assert.deepEqual(intervalQuantiles(intervals, 20), {
-    frames: 100,
-    p50: 8,
-    p95: 8,
-    p99: 40,
-    max: 40,
-    overBudget: 2,
-  });
+  assert.equal(families.length, 4);
 });

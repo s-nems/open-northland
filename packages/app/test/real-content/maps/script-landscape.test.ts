@@ -1,24 +1,23 @@
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { MapScript, VertexPalette } from '@open-northland/data';
+import { VertexPalette } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import type { ContentIr } from '../../../src/content/ir/rows.js';
 import { scriptLandscapeTypes } from '../../../src/content/map/script-landscape.js';
 import { resolveMissionScript } from '../../../src/game/world/mission-script.js';
 import { contentDir, hasRealIr, rawIrUnderTest } from '../helpers.js';
+import { realLoweredScripts } from '../real-map-world.js';
 
 describe.runIf(hasRealIr())('script landscape content joins', () => {
   it('resolves every authored SetLandscape to a numeric catalog graphic', () => {
     const ir = rawIrUnderTest() as ContentIr;
     const ids = new Set(scriptLandscapeTypes(ir).map((type) => type.typeId));
-    const maps = resolve(contentDir(), 'maps');
     let placements = 0;
-    for (const file of readdirSync(maps).filter((name) => name.endsWith('.script.json'))) {
-      const script = MapScript.parse(JSON.parse(readFileSync(resolve(maps, file), 'utf8')));
+    for (const [mapId, { script }] of realLoweredScripts()) {
       for (const mission of resolveMissionScript(script.missions, ir).script.missions) {
         for (const op of mission.results) {
           if (op.opcode !== 'SetLandscape') continue;
-          expect(ids.has(op.landscape), `${file}: unresolved landscape`).toBe(true);
+          expect(ids.has(op.landscape), `${mapId}: unresolved landscape`).toBe(true);
           placements++;
         }
       }

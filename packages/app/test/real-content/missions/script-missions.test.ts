@@ -1,16 +1,16 @@
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { type AuthoredJoinRows, MapScript, MISSION_BEHAVIOUR } from '@open-northland/data';
+import { type AuthoredJoinRows, MISSION_BEHAVIOUR } from '@open-northland/data';
 import type { Entity } from '@open-northland/sim';
 import { components, Simulation, systems, TICKS_PER_SECOND } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
 import { MISSION_NAME_FIELDS, resolveMissionScript, UNRESOLVED_NAME } from '../../../src/game/world/index.js';
 import { contentDir, hasRealIr, loadContentUnderTest, rawIrUnderTest } from '../helpers.js';
-import { realMapWorld } from '../real-map-world.js';
+import { realLoweredScripts, realMapWorld } from '../real-map-world.js';
 
 /**
  * The whole corpus through the map-script join and then through the engine: every mission of every
- * generated sidecar resolves against the served catalog, and the largest script runs its passes
+ * map's lowered script resolves against the served catalog, and the largest script runs its passes
  * without the sim throwing on an opcode it cannot evaluate.
  */
 
@@ -40,16 +40,6 @@ const HERO_BEHAVIOUR =
   MISSION_BEHAVIOUR.SHOES_DO_NOT_WEAR |
   MISSION_BEHAVIOUR.NO_JOB_EXPERIENCE;
 
-function mapsDir(): string {
-  return resolve(contentDir(), 'maps');
-}
-
-function sidecars(): string[] {
-  return readdirSync(mapsDir())
-    .filter((f) => f.endsWith('.script.json'))
-    .sort();
-}
-
 /** Whether a name field holds a resolved id. The house-instance kind resolves to a type and its
  *  tribe at once, so it answers with a pair rather than a bare id. */
 function resolvedName(value: unknown): boolean {
@@ -72,10 +62,6 @@ function humansOf(sim: Simulation, player: number): number {
  *  `none` to a stock, which loads as the no-op every unknown name does. */
 const AUTHORED_EMPTY_NAMES = new Set(['none']);
 
-function scriptOf(file: string): MapScript {
-  return MapScript.parse(JSON.parse(readFileSync(resolve(mapsDir(), file), 'utf8')));
-}
-
 describe.runIf(hasRealIr() && existsSync(resolve(contentDir(), 'maps')))(
   'the map-script join over the real corpus',
   () => {
@@ -84,8 +70,7 @@ describe.runIf(hasRealIr() && existsSync(resolve(contentDir(), 'maps')))(
       const resolvedPerField = new Map(MISSION_NAME_FIELDS.map((field) => [field, 0]));
       const unknown = new Set<string>();
       let missions = 0;
-      for (const file of sidecars()) {
-        const script = scriptOf(file);
+      for (const [, { script }] of realLoweredScripts()) {
         const join = resolveMissionScript(script.missions, rows);
         missions += script.missions.length;
         for (const name of join.unresolvedNames) if (!AUTHORED_EMPTY_NAMES.has(name)) unknown.add(name);
@@ -112,8 +97,8 @@ describe.runIf(hasRealIr() && existsSync(resolve(contentDir(), 'maps')))(
 
     it('runs the largest script through the engine without throwing', async () => {
       const rows = rawIrUnderTest() as AuthoredJoinRows;
-      const largest = sidecars()
-        .map((file) => scriptOf(file))
+      const largest = realLoweredScripts()
+        .map(([, { script }]) => script)
         .reduce((a, b) => (b.missions.length > a.missions.length ? b : a));
       const { script } = resolveMissionScript(largest.missions, rows);
       const sim = new Simulation({

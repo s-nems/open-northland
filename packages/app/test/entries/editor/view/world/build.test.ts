@@ -47,23 +47,23 @@ const MAP: TerrainMapFile = {
   objects: { types: ['tree', 'wall_01'], placements: [6, 8, 0, 8, 8, 1, 10, 8, 0], owners: [null, 0, null] },
 };
 
-/** A person's seat and a computer's, whose control the match's session sets up in its second tick,
- *  with AUTHORED_ENTITIES's units. */
+/** A person's seat and a computer's, whose control the match's session sets up in its second tick. */
 const SEATS = MapScript.parse({
   players: [
     { player: 0, type: 'human', tribeId: 1, colorId: 0 },
     { player: 1, type: 'ai', tribeId: 1, colorId: 1 },
   ],
-  entities: scriptEntities(AUTHORED_ENTITIES),
 });
+const UNITS = scriptEntities(AUTHORED_ENTITIES);
 
 it("draws every entity as a match's start has it, its id included", () => {
-  const world = buildEditorWorld({ map: MAP, script: SEATS, ir: IR, content: null });
+  const world = buildEditorWorld({ map: MAP, script: SEATS, entities: UNITS, ir: IR, content: null });
   const session = mapSession(new URLSearchParams({ player: 'observer', seed: '1' }), mapLobbySlots(SEATS));
   const match = buildMapWorldFromInputs({
     map: MAP,
     ir: IR,
     script: SEATS,
+    entities: UNITS,
     content: null,
     session,
     missions: false,
@@ -74,7 +74,7 @@ it("draws every entity as a match's start has it, its id included", () => {
 });
 
 it('leaves the resource nodes to the static layer and draws the walls as entities', () => {
-  const world = buildEditorWorld({ map: MAP, script: SEATS, ir: IR, content: null });
+  const world = buildEditorWorld({ map: MAP, script: SEATS, entities: UNITS, ir: IR, content: null });
   expect(world.harvestablePlacements.map(([, placement]) => placement)).toEqual([0, 2]);
   expect(entitiesWith(world.snapshot, 'Resource')).toHaveLength(0);
   expect(entitiesWith(world.snapshot, 'Palisade')).toHaveLength(1);
@@ -82,7 +82,7 @@ it('leaves the resource nodes to the static layer and draws the walls as entitie
 });
 
 it('names the resource nodes it leaves out by their good, and the builder by the hex he holds', () => {
-  const world = buildEditorWorld({ map: MAP, script: SEATS, ir: IR, content: null });
+  const world = buildEditorWorld({ map: MAP, script: SEATS, entities: UNITS, ir: IR, content: null });
   expect([...world.resourceGoods.values()]).toEqual([WOOD, WOOD]);
   const [builder] = entitiesWith(world.snapshot, 'Settler');
   const { hexes } = world;
@@ -104,10 +104,10 @@ it('starts two seats the map leaves unrelated at peace, so their soldiers stand'
       { player: 0, type: 'human', tribeId: 1, colorId: 0 },
       { player: 1, type: 'human', tribeId: 1, colorId: 1 },
     ],
-    entities: scriptEntities({ buildings: [], humans: [soldier(0, 4), soldier(1, 6)], animals: [] }),
   });
+  const entities = scriptEntities({ buildings: [], humans: [soldier(0, 4), soldier(1, 6)], animals: [] });
   const rows = { ...IR, jobs: [{ typeId: JOB_SOLDIER_SWORD, id: 'soldier_sword', name: 'soldier_sword' }] };
-  const { snapshot } = buildEditorWorld({ map, script, ir: rows, content: null });
+  const { snapshot } = buildEditorWorld({ map, script, entities, ir: rows, content: null });
   expect(entitiesWith(snapshot, 'Settler')).toHaveLength(2);
   expect(entitiesWith(snapshot, 'Engagement')).toHaveLength(0);
 });

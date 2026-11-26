@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { ScriptDocument } from '@open-northland/data/map-format';
 import { decodeCifStringArray } from '@open-northland/formats/cif';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { buildStringCif } from '../../../../packages/formats/test/fixtures/cif.js';
@@ -15,7 +16,7 @@ const LINES = [
   { level: 2, text: 'debuginfo "lesson"' },
   { level: 2, text: 'goal "BuildHouses" 0 "work pottery 02" 1 0' },
   { level: 1, text: 'StaticObjects' },
-  { level: 2, text: 'sethuman 0 "viking" "civilist" 0 0 1 0' },
+  { level: 2, text: 'sethuman 0 "viking" "collector" 0 0 1 0' },
 ];
 const bytes = buildStringCif(LINES);
 const digest = createHash('sha256').update(bytes).digest('hex');
@@ -91,8 +92,10 @@ describe('decoded CIF source corrections', () => {
     expect(map?.script?.missions[0]?.goals).toEqual([
       { key: 'goal', values: ['GoodsGlobal', '0', 'crockery', '1'] },
     ]);
-    const script = JSON.parse(await readFile(join(temp.path, 'out/maps/sample.script.json'), 'utf8'));
-    expect(script.entities.humans).toHaveLength(1);
+    const script = ScriptDocument.parse(
+      JSON.parse(await readFile(join(temp.path, 'out/maps/sample.script.json'), 'utf8')),
+    );
+    expect(script.units.map((unit) => unit.kind)).toEqual(['person']);
     expect(Uint8Array.from(await corrections.read(join(data, FILE)))).toEqual(bytes);
     expect(() => corrections.assertApplied()).not.toThrow();
   });

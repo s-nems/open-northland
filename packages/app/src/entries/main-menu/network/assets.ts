@@ -1,4 +1,5 @@
 import {
+  type MapScript,
   type MapSeatRelation,
   type MapsIndexPlayerSlot,
   mapLobbySlots,
@@ -12,11 +13,12 @@ import {
   type ServerMessage,
   sameCompatibility,
 } from '@open-northland/net-protocol';
+import { loadIr } from '../../../content/ir/load.js';
 import { loadLobbyCompatibility } from '../../../content/lobby-identity.js';
 import {
   createRoomMapTransfer,
+  lowerVerifiedMapScript,
   type MapVerifyNotice,
-  readVerifiedMapDocuments,
   type VerifiedMapDocuments,
 } from '../../../content/transfer/index.js';
 import { type PreparedNetworkSave, validateNetworkSave } from './save.js';
@@ -27,6 +29,8 @@ interface AssetServices {
   readonly verifySave: typeof verifyInitialSave;
   readonly validateSave: typeof validateNetworkSave;
   readonly verifyNotice: MapVerifyNotice;
+  /** The content a verified map's script lowers over. */
+  readonly content: typeof loadIr;
 }
 
 export function roomAssets(
@@ -39,6 +43,7 @@ export function roomAssets(
 ) {
   const loadCompatibility =
     services.compatibility ?? ((mapId, map) => loadLobbyCompatibility(mapId, undefined, undefined, map));
+  const loadContent = services.content ?? loadIr;
   const verify = services.verifySave ?? verifyInitialSave;
   const validate = services.validateSave ?? validateNetworkSave;
   let room: RoomView | null = null;
@@ -65,16 +70,31 @@ export function roomAssets(
     onVerified(handle) {
       if (disposed || room?.state !== 'lobby') return;
       map = handle;
-      const script = handle === null ? null : readVerifiedMapDocuments(handle).script;
-      const previousSlots = mapSlots;
-      mapSlots = script === null ? null : mapLobbySlots(script);
-      mapRelations = script === null ? null : mapSeatRelations(script);
-      if (mapSlots !== previousSlots) onChanged();
+      if (handle === null) seat(null);
+      else void seatVerified(handle);
       invalidateValidation();
       void refresh();
       if (handle !== null) onMap();
     },
   });
+
+  function seat(script: MapScript | null): void {
+    const previousSlots = mapSlots;
+    mapSlots = script === null ? null : mapLobbySlots(script);
+    mapRelations = script === null ? null : mapSeatRelations(script);
+    if (mapSlots !== previousSlots) onChanged();
+  }
+
+  /** The seats of a verified map, once the content its script lowers over is in. */
+  async function seatVerified(handle: VerifiedMapDocuments): Promise<void> {
+    try {
+      const ir = await loadContent();
+      if (disposed || map !== handle) return;
+      seat(ir === null ? null : (lowerVerifiedMapScript(handle, ir)?.script ?? null));
+    } catch (error) {
+      if (!disposed && map === handle) onError(error);
+    }
+  }
 
   function invalidateValidation(): void {
     validationRevision++;

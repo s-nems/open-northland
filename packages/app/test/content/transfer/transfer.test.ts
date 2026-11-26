@@ -10,12 +10,18 @@ import {
   readVerifiedMapDocuments,
   verifyMapDocuments,
 } from '../../../src/content/transfer/index.js';
-import { briefingDocument, metaDocument, stringsDocument } from '../../support/catalog-maps.js';
+import {
+  briefingDocument,
+  metaDocument,
+  scriptDocument,
+  stringsDocument,
+} from '../../support/catalog-maps.js';
 import { decodedTerrain, tinyTerrainDocument } from '../../support/world-maps.js';
 
 const MAP = tinyTerrainDocument();
+const SCRIPT = scriptDocument('island');
 const origin = { kind: 'user' } as const;
-const handle = () => verifyMapDocuments('island', MAP, { players: [] });
+const handle = () => verifyMapDocuments('island', MAP, SCRIPT);
 const expected = () => ({ mapId: 'island', fingerprint: handle().fingerprint, provenance: origin });
 const wire = (value: unknown) => bytesToBase64(gzipSync(JSON.stringify(value)));
 /** The envelope a room sends for the island map, with `change` applied. */
@@ -23,7 +29,7 @@ const envelope = (change: Record<string, unknown> = {}) => ({
   version: 5,
   mapId: 'island',
   map: MAP,
-  script: { players: [] },
+  script: SCRIPT,
   strings: null,
   briefing: null,
   meta: null,
@@ -55,13 +61,13 @@ describe('verified map documents and bounded transfer', () => {
   it('preserves the exact map/script identity and parsed boot inputs', async () => {
     const source = handle();
     const received = await decodeMapTransfer(await encodeMapTransfer(source, origin), expected());
-    expect(received.fingerprint).toBe(mapDocumentsFingerprint({ map: MAP, script: { players: [] } }));
+    expect(received.fingerprint).toBe(mapDocumentsFingerprint({ map: MAP, script: SCRIPT }));
     expect(readVerifiedMapDocuments(received)).toEqual(readVerifiedMapDocuments(source));
     expect(() => readVerifiedMapDocuments(received, 'different')).toThrow();
   });
   it("carries the map's strings, briefing and meta outside its fingerprint", async () => {
     await expect(decodeMapTransfer(wire(envelope()), expected())).resolves.toMatchObject({ mapId: 'island' });
-    const source = verifyMapDocuments('island', MAP, { players: [] }, WORDS);
+    const source = verifyMapDocuments('island', MAP, SCRIPT, WORDS);
     expect(source.fingerprint).toBe(handle().fingerprint);
     const received = await decodeMapTransfer(await encodeMapTransfer(source, origin), expected());
     expect(readVerifiedMapDocuments(received)).toMatchObject(WORDS);
@@ -102,7 +108,7 @@ describe('verified map documents and bounded transfer', () => {
       envelope({ script: { players: 'bad' } }),
       envelope({ extra: true }),
       envelope({ strings: { pol: 'not a table' } }),
-      { version: 5, mapId: 'island', map: MAP, script: { players: [] } },
+      { version: 5, mapId: 'island', map: MAP, script: SCRIPT },
     ]) {
       await expect(decodeMapTransfer(wire(value), expected())).rejects.toThrow();
     }
@@ -122,8 +128,8 @@ describe('verified map documents and bounded transfer', () => {
     await expect(loadVerifiedMapDocuments('island', fetchImpl)).rejects.toThrow(/limit/);
   });
   it('can retain a large local document while refusing its relay envelope', async () => {
-    const source = verifyMapDocuments('island', MAP, {
-      misc: [
+    const script = scriptDocument('island', {
+      unparsed: [
         {
           section: 'playermisc',
           key: 'text',
@@ -131,6 +137,7 @@ describe('verified map documents and bounded transfer', () => {
         },
       ],
     });
+    const source = verifyMapDocuments('island', MAP, script);
     expect(source.fingerprint).toMatch(/^[a-f0-9]{64}$/);
     await expect(encodeMapTransfer(source, origin)).rejects.toThrow(/envelope exceeds/);
   }, 30_000);
@@ -146,7 +153,7 @@ describe('verified map documents and bounded transfer', () => {
   it('plays a local text document that is not this map`s as its schema reads it as absent', async () => {
     const files: Record<string, unknown> = {
       '/maps/island.json': MAP,
-      '/maps/island.script.json': { players: [] },
+      '/maps/island.script.json': SCRIPT,
       '/maps/island.strings.json': { pol: 'not a table' },
       '/maps/island.briefing.json': briefingDocument('other_island'),
       '/maps/island.meta.json': WORDS.meta,

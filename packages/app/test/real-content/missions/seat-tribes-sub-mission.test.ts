@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { MapScript, mapLobbySlots } from '@open-northland/data';
+import { mapLobbySlots } from '@open-northland/data';
+import type { LoweredScript } from '@open-northland/data/map-format';
 import { components, exportSaveGame, type SaveGame, type Simulation } from '@open-northland/sim';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ContentIr } from '../../../src/content/ir/rows.js';
@@ -14,6 +15,7 @@ import { mapSession } from '../../../src/game/match/session-url.js';
 import { worldTribes } from '../../../src/game/world-tribes.js';
 import { TINY_FINGERPRINT } from '../../support/catalog-maps.js';
 import { contentDir, hasRealIr, loadContentUnderTest, rawIrUnderTest, servedTerrain } from '../helpers.js';
+import { realLoweredScript } from '../real-map-world.js';
 
 /** The main map's script opens this sub-mission (`StartSubMission 0 59504`) and it ends back home. */
 const PARENT = 'wilczy_lad';
@@ -29,10 +31,10 @@ const XENA = 101;
 const SIEGFRIED = 102;
 const OPENING_TICKS = 5;
 
-function readScript(mapId: string): MapScript {
-  return MapScript.parse(
-    JSON.parse(readFileSync(resolve(contentDir(), 'maps', `${mapId}.script.json`), 'utf8')),
-  );
+function readScript(mapId: string): LoweredScript {
+  const lowered = realLoweredScript(mapId);
+  if (lowered === null) throw new Error(`${mapId} ships no script`);
+  return lowered;
 }
 
 function heroTribes(sim: Simulation): ReadonlyMap<number, number> {
@@ -76,11 +78,12 @@ describe.runIf(hasRealIr())(`${PARENT} played as franks through its sub-mission`
     const entry = `map=${PARENT}&player=${HUMAN_SEAT}&tribes=${HUMAN_SEAT}:${FRANK}`;
     const params = new URLSearchParams(entry);
     const build = (mapId: string, search: URLSearchParams, save: SaveGame | null) => {
-      const script = readScript(mapId);
+      const { script, entities } = readScript(mapId);
       return buildMapWorldFromInputs({
         map: servedTerrain(mapId),
         ir,
         script,
+        entities,
         content: merge.content,
         session: mapSession(search, mapLobbySlots(script)),
         missions: null,
@@ -112,10 +115,10 @@ describe.runIf(hasRealIr())(`${PARENT} played as franks through its sub-mission`
         [SIEGFRIED, FRANK],
       ]),
     );
-    const childScript = readScript(CHILD);
+    const { script: childScript, entities: childEntities } = readScript(CHILD);
     const seating = sessionSeating(mapSession(childSearch, mapLobbySlots(childScript)), childScript, ir);
     expect(seating.players.find((row) => row.player === HUMAN_SEAT)?.tribeId).toBe(FRANK);
-    expect(worldTribes(seating, childScript.entities, ir, seating.remap)).toEqual(
+    expect(worldTribes(seating, childEntities, ir, seating.remap)).toEqual(
       expect.arrayContaining([VIKING, FRANK, BYZANTINE]),
     );
 

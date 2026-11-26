@@ -1,4 +1,10 @@
-import { type ContentSet, type MapScript, mapLobbySlots, type TerrainMapFile } from '@open-northland/data';
+import {
+  type ContentSet,
+  type MapScript,
+  mapLobbySlots,
+  type TerrainEntities,
+  type TerrainMapFile,
+} from '@open-northland/data';
 import { OBSERVER_SEAT } from '@open-northland/lockstep';
 import type { LandscapeEditView, MissionScript, NodeFactsAnswer, WorldSnapshot } from '@open-northland/sim';
 import type { ContentIr } from '../../../../content/ir/rows.js';
@@ -10,6 +16,8 @@ import { buildMapWorldFromInputs, type MapWorldPlacements } from '../../../map/w
 export interface EditorWorldInputs {
   readonly map: TerrainMapFile;
   readonly script: MapScript | null;
+  /** The map's authored units. */
+  readonly entities: TerrainEntities | null;
   readonly ir: ContentIr;
   /** Null builds on the sandbox catalog. */
   readonly content: ContentSet | null;
@@ -41,13 +49,15 @@ export const EDITOR_WORLD_SEED = 1;
  * match's id and position, so the looks the renderer picks by id are the match's. The resource nodes
  * and bushes the static layer draws until they are worked leave the snapshot.
  */
-export function buildEditorWorld({ map, script, ir, content }: EditorWorldInputs): EditorWorld {
+export function buildEditorWorld(inputs: EditorWorldInputs): EditorWorld {
+  const { map, script, ir, content } = inputs;
   const params = new URLSearchParams({ player: OBSERVER_SEAT, seed: String(EDITOR_WORLD_SEED) });
   const session = mapSession(params, script === null ? [] : mapLobbySlots(script));
   const { sim, extras } = buildMapWorldFromInputs({
     map,
     ir,
     script,
+    entities: inputs.entities,
     content,
     session,
     missions: false,

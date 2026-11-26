@@ -1,12 +1,11 @@
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
-import { MapScript, mapLobbySlots } from '@open-northland/data';
+import { mapLobbySlots } from '@open-northland/data';
 import { components, nodeOfPosition, playerCommand } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
 import type { ContentIr } from '../../../src/content/ir/rows.js';
 import { buildMapWorldFromInputs } from '../../../src/entries/map/world-inputs.js';
 import { mapSession } from '../../../src/game/match/session-url.js';
-import { contentDir, hasRealIr, loadContentUnderTest, rawIrUnderTest, servedTerrain } from '../helpers.js';
+import { hasRealIr, loadContentUnderTest, rawIrUnderTest, servedTerrain } from '../helpers.js';
+import { realLoweredScript } from '../real-map-world.js';
 
 /**
  * A mountain path on wybrzeze_czarow that the original keeps open between stone heaps: the map's own
@@ -31,14 +30,16 @@ describe.runIf(hasRealIr())(`${MAP_ID} mountain path`, () => {
   }, async () => {
     const ir = rawIrUnderTest() as ContentIr;
     const { merge } = await loadContentUnderTest();
-    const root = resolve(contentDir(), 'maps');
     const map = servedTerrain(MAP_ID);
-    const script = MapScript.parse(JSON.parse(readFileSync(resolve(root, `${MAP_ID}.script.json`), 'utf8')));
+    const lowered = realLoweredScript(MAP_ID);
+    if (lowered === null) throw new Error(`${MAP_ID} ships no script`);
+    const { script, entities } = lowered;
     const session = mapSession(new URLSearchParams(`map=${MAP_ID}&player=0`), mapLobbySlots(script));
     const { sim } = buildMapWorldFromInputs({
       map,
       ir,
       script,
+      entities,
       content: merge.content,
       session,
       missions: null,

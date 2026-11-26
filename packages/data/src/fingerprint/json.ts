@@ -56,12 +56,14 @@ function withoutHeader(document: unknown): unknown {
   return content;
 }
 
-/** A map's identity: its terrain and script documents with the terrain's header and every `source`
+/** A map's identity: its terrain and script documents with their headers and every `source`
  *  provenance object left out, so one map converted from two folder paths, or renamed, hashes the
  *  same. */
 export function mapDocumentsFingerprint(documents: {
   readonly map: unknown;
   readonly script: unknown;
 }): string {
-  return jsonFingerprint(withoutProvenance({ map: withoutHeader(documents.map), script: documents.script }));
+  return jsonFingerprint(
+    withoutProvenance({ map: withoutHeader(documents.map), script: withoutHeader(documents.script) }),
+  );
 }

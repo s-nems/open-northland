@@ -292,6 +292,8 @@ export interface ContentIr {
     name?: string;
     atomicBindings?: readonly { jobType: number; atomicId: number; animation: string }[];
   }[];
+  /** The experience tracks, narrowed to the slug a placed settler's experience names one by. */
+  readonly jobExperience?: readonly { typeId?: number; id?: string }[];
   /** The `atomicanimations.ini` clips, narrowed to the `length` in ticks each runs for. */
   readonly atomicAnimations?: readonly { name: string; length: number }[];
   /** The `[jobbasegraphics]` join: which bob sets each `(tribe, job)` human composes. */

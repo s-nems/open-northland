@@ -1,5 +1,5 @@
 import { existsSync } from 'node:fs';
-import type { AuthoredJoinRows, MapMission } from '@open-northland/data';
+import type { AuthoredJoinRows } from '@open-northland/data';
 import { components, systems } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
 import { ATTACK_ATOMIC } from '../../../src/catalog/atomics.js';
@@ -11,7 +11,7 @@ import {
 import { JOB_HERO_SWORD, JOB_SOLDIER_UNARMED } from '../../../src/catalog/jobs.js';
 import { resolveMissionScript } from '../../../src/game/world/index.js';
 import { hasRealIr, loadContentUnderTest, rawIrUnderTest } from '../helpers.js';
-import { realMapPath, realMapScript, realMapWorld } from '../real-map-world.js';
+import { realLoweredScript, realMapPath, realMapScript, realMapWorld } from '../real-map-world.js';
 
 const { Health, Settler, Stance } = components;
 
@@ -30,17 +30,18 @@ const DRAGON_WEAPON = {
   maxRange: 3,
   damage: { '0': 500, '1': 250, '2': 320, '3': 125, '4': 125, '6': 85, '7': 215, '8': 375, '9': 500 },
 };
+const DRAGON_SLUG = 'dragon';
 const DRAGON_ATTACK_TICKS = 59;
 const DRAGON_BLOWS = 5;
 
-/** The saga map whose tribute buys Byzantine wooden spearmen, the 8th Wonder map that places them, and the
- *  community map that places nameless axe heroes. */
+/** The saga map whose tribute buys the dragons its source writes as Byzantine wooden spearmen, the 8th
+ *  Wonder map that places them, and the community map that places nameless axe heroes. */
 const TRIBUTE_MAP = 'saga-campaign_04_01';
 const DRAGON_MAP = 'wonder-campaign_03_02';
 const AXE_HERO_MAP = 'upadek_krola';
 
 function mapHumans(mapId: string): readonly { readonly tribe: string; readonly role: string }[] {
-  return realMapScript(mapId)?.entities?.humans ?? [];
+  return realLoweredScript(mapId)?.entities.humans ?? [];
 }
 
 function settlersOf(sim: Awaited<ReturnType<typeof realMapWorld>>['sim']) {
@@ -52,7 +53,7 @@ describe.runIf(hasRealIr())('the dragon tribe and the retired trades in our data
     const { merge } = await loadContentUnderTest();
     const { content } = merge;
     const dragon = content.tribes.find((tribe) => tribe.typeId === MONSTER_TRIBE_DRAGON);
-    expect(dragon?.id).toBe('dragon');
+    expect(dragon?.id).toBe(DRAGON_SLUG);
     expect(dragon?.monster).toEqual({ hitpoints: DRAGON_HITPOINTS });
     expect(dragon?.permissions?.job).toEqual([JOB_SOLDIER_UNARMED]);
 
@@ -97,15 +98,14 @@ describe.runIf(hasRealIr())('the dragon tribe and the retired trades in our data
     () => {
       const script = realMapScript(TRIBUTE_MAP);
       if (script === null) throw new Error(`${TRIBUTE_MAP} ships no script`);
-      const authored = (missions: readonly MapMission[]) =>
-        missions
-          .flatMap((m) => m.results)
-          .filter((r) => r.values[0] === 'SetHuman' && r.values[3] === 'soldier_spear_wooden');
-      expect(authored(script.missions).length).toBeGreaterThan(0);
+      const spearmen = script.missions
+        .flatMap((m) => m.results)
+        .filter((r) => r.values[0] === 'SetHuman' && r.values[3] === 'soldier_spear_wooden');
+      expect(spearmen).toEqual([]);
       const { script: joined } = resolveMissionScript(script.missions, rawIrUnderTest() as AuthoredJoinRows);
       const spawns = joined.missions.flatMap((m) => m.results).filter((r) => r.opcode === 'SetHuman');
       const dragons = spawns.filter((r) => r.tribe === MONSTER_TRIBE_DRAGON);
-      expect(dragons).toHaveLength(authored(script.missions).length);
+      expect(dragons.length).toBeGreaterThan(0);
       for (const spawn of dragons) expect(spawn.job).toBe(JOB_SOLDIER_UNARMED);
     },
   );
@@ -113,9 +113,7 @@ describe.runIf(hasRealIr())('the dragon tribe and the retired trades in our data
   it.runIf(existsSync(realMapPath(DRAGON_MAP)))(
     'places the 8th Wonder map dragons as the dragon tribe, 20000 hitpoints and defending',
     async () => {
-      const placed = mapHumans(DRAGON_MAP).filter(
-        (h) => h.tribe === 'byzantine' && h.role === 'soldier_spear_wooden',
-      ).length;
+      const placed = mapHumans(DRAGON_MAP).filter((h) => h.tribe === DRAGON_SLUG).length;
       expect(placed).toBeGreaterThan(0);
       const { sim } = await realMapWorld({ mapId: DRAGON_MAP, machineSeats: [] });
       const dragons = settlersOf(sim).filter((s) => s.tribe === MONSTER_TRIBE_DRAGON);

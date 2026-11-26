@@ -1,12 +1,13 @@
 #!/usr/bin/env node
-// How much of the local corpus's mission scripts this build can run: every `[MissionData]` goal and
-// result line of every generated map sidecar, split into the opcodes the sim evaluates and the ones
+// How much of the local corpus's mission scripts this build can run: every goal and result line of
+// every generated map's script as the game lowers it, split into the opcodes the sim evaluates and the ones
 // it reports as unsupported. Each stage of the map-scripts epic states its coverage delta with this.
 //
 // Usage: node scripts/content/mission-coverage.mjs [--per-map] [--top <n>]
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { contentDir } from './dir.mjs';
+import { loweredScript } from './lowered-script.mjs';
 
 // The npm command builds these packages before loading their opcode tables.
 let decodeMissionGoal;
@@ -49,8 +50,9 @@ let tokenMismatches = 0;
 for (const file of readdirSync(mapsDir)
   .filter((f) => f.endsWith('.script.json'))
   .sort()) {
-  const script = JSON.parse(readFileSync(resolve(mapsDir, file), 'utf8'));
-  const row = { map: file.replace('.script.json', ''), ran: 0, missing: 0 };
+  const map = file.slice(0, -'.script.json'.length);
+  const { script } = await loweredScript(map);
+  const row = { map, ran: 0, missing: 0 };
   for (const mission of script.missions ?? []) {
     missions++;
     const missingBefore = row.missing;

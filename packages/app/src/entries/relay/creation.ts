@@ -1,6 +1,7 @@
 import { mapLobbySlots } from '@open-northland/data';
 import { MAX_ROOM_NAME_LENGTH, type RoomSeatSetup, type RoomSettings } from '@open-northland/net-protocol';
-import { loadMapMeta, loadMapScript } from '../../content/map/loader.js';
+import { loadIr } from '../../content/ir/load.js';
+import { loadMapMeta, loadMapStrings, loadScriptDocument, lowerMapScript } from '../../content/map/loader.js';
 import { mapFetch } from '../../content/map-source/index.js';
 import { assertMultiplayerMap } from '../../game/map/multiplayer.js';
 import { sessionRuleOverrides, withMapOreYield } from '../../game/match/session-rules.js';
@@ -23,7 +24,16 @@ interface RoomCreation {
  *  richness defaulting to the map's own. */
 export async function roomCreation(params: URLSearchParams, mapId: string): Promise<RoomCreation> {
   const files = await mapFetch(mapId);
-  const [script, meta] = await Promise.all([loadMapScript(mapId, files), loadMapMeta(mapId, files)]);
+  const [document, meta, strings, ir] = await Promise.all([
+    loadScriptDocument(mapId, files),
+    loadMapMeta(mapId, files),
+    loadMapStrings(mapId, files),
+    loadIr(),
+  ]);
+  const script =
+    document === null || ir === null
+      ? null
+      : (lowerMapScript(document, ir, { strings, meta })?.script ?? null);
   assertMultiplayerMap(script);
   return {
     settings: {

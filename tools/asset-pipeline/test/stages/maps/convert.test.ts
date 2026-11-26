@@ -1,6 +1,6 @@
 import { mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { MetaDocument, StringsDocument } from '@open-northland/data/map-format';
+import { MetaDocument, ScriptDocument, StringsDocument } from '@open-northland/data/map-format';
 import { encodePcx } from '@open-northland/formats/pcx';
 import { decodePng } from '@open-northland/formats/png';
 import { DEFAULT_IMPORT_LIMITS, mapIdFromPath } from '@open-northland/map-import';
@@ -106,20 +106,27 @@ describe('convertMapDatTree', () => {
         '[MissionData]',
         'goal "HumansDied" 5',
         '[StaticObjects]',
-        'sethuman 0 "viking" "hero_sword_BJARNI" 12 34 5 0',
+        'sethuman 0 "viking" "collector" 1 1 5 0',
       ].join('\r\n'),
     );
     await convertMapDatTree({ data: game }, out, TABLES);
-    const script = JSON.parse(await readFile(join(out, 'maps', 'forteca.script.json'), 'utf8'));
-    expect(script.entities.humans).toEqual([
-      { tribe: 'viking', role: 'hero_sword_BJARNI', player: 0, hx: 12, hy: 34, missionId: 5 },
-    ]);
+    const people = async () => {
+      const script = ScriptDocument.parse(
+        JSON.parse(await readFile(join(out, 'maps', 'forteca.script.json'), 'utf8')),
+      );
+      return script.units.map((unit) =>
+        unit.kind === 'person' ? [unit.tribe, unit.job, unit.seat, unit.hx, unit.hy] : [unit.kind],
+      );
+    };
+    expect(await people()).toEqual([['viking', 'collector', 0, 1, 1]]);
 
     // The included file is the usual home and wins when both carry the section.
-    await writeFile(join(dir, 'staticobjects.inc'), '[StaticObjects]\nsethuman 1 "frank" "woman" 1 2 0 0\n');
+    await writeFile(
+      join(dir, 'staticobjects.inc'),
+      '[StaticObjects]\nsethuman 1 "frank" "collector" 1 0 0 0\n',
+    );
     await convertMapDatTree({ data: game }, out, TABLES);
-    const included = JSON.parse(await readFile(join(out, 'maps', 'forteca.script.json'), 'utf8'));
-    expect(included.entities.humans).toEqual([{ tribe: 'frank', role: 'woman', player: 1, hx: 1, hy: 2 }]);
+    expect(await people()).toEqual([['frank', 'collector', 1, 1, 0]]);
   });
 
   it('reports a [StaticObjects] verb the decoder does not know, which then fails the run', async () => {

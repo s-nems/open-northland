@@ -8,27 +8,26 @@ import {
 } from '@open-northland/data';
 import type { MetaDocument, ScriptDocument, Unit } from '@open-northland/data/map-format';
 import { actionRows, readEnding, repeatTimes, scriptIndex } from '@open-northland/editor/rules';
-import { conversionTables, type ScriptLiftReport } from '@open-northland/map-import';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { resolveAuthoredPlacements } from '../../../src/game/world/authored-placements.js';
-import { conversionViewUnderTest, hasRealIr, mapIds, mapsDir, rawIrUnderTest } from '../helpers.js';
-import { liftedScript, servedScript, servedTextDocuments } from './served-documents.js';
+import { hasRealIr, mapIds, mapsDir, rawIrUnderTest } from '../helpers.js';
+import { realLoweredScript } from '../real-map-world.js';
+import { servedScript, servedTextDocuments } from './served-documents.js';
 
 /**
- * Every script of the content lifted into the v1 script document over the same run's IR. The counts
- * are those of the shipped corpus: 179 maps, 7,234 rules, 44,418 lines. The terrain corpus test
- * holds what needs a map's decoded terrain: the format's stages and the save in the editor.
+ * Every v1 script document the content serves, over the same run's IR. The counts are those of the
+ * shipped corpus: 179 maps, 7,234 rules, 44,418 lines. The terrain corpus test holds what needs a
+ * map's decoded terrain: the format's stages and the save in the editor.
  */
 
-/** Lifting and reading every map; a hang guard sized for a contended machine. */
+/** Reading and lowering every map; a hang guard sized for a contended machine. */
 const CORPUS_TIMEOUT_MS = 600_000;
 
-interface LiftedMap {
+interface ServedMap {
   readonly id: string;
   readonly cells: { readonly width: number; readonly height: number };
   readonly meta: MetaDocument;
   readonly script: ScriptDocument;
-  readonly report: ScriptLiftReport;
 }
 
 type Tally = Record<string, number>;
@@ -37,33 +36,24 @@ function bump(tally: Tally, key: string, count = 1): void {
   tally[key] = (tally[key] ?? 0) + count;
 }
 
-/** The sum of one part of every map's lift report, by reason. */
-function total(maps: readonly LiftedMap[], part: keyof ScriptLiftReport): Tally {
-  const sums: Tally = {};
-  for (const { report } of maps)
-    for (const [reason, count] of Object.entries(report[part])) bump(sums, reason, count);
-  return sums;
-}
-
 const rulesOf = (script: ScriptDocument) => script.folders.flatMap((folder) => folder.rules);
 const linesOf = (script: ScriptDocument) =>
   rulesOf(script).flatMap((rule) => [...rule.conditions, ...rule.actions]);
 
 type UnitOf<Kind extends Unit['kind']> = Extract<Unit, { kind: Kind }>;
 
-/** The rows the comparison joins a lifted name back through. */
+/** The rows the comparison joins a stored name back through. */
 type JoinRows = AuthoredJoinRows & {
   readonly jobExperience: readonly { readonly typeId: number; readonly id: string }[];
 };
 
 /**
- * Where a lifted map's units differ from the placements the world build makes of the same served
- * script: per kind, the first unit that is another record, node, owner or group number, or has
+ * Where a map's units differ from the placements the world build makes of its lowered script: per kind, the first unit that is another record, node, owner or group number, or has
  * another stock, home, workplace, vehicle seat or experience; and the family links by their nodes.
  */
-function placementDifferences(map: LiftedMap, rows: JoinRows): string[] {
-  const entities = servedScript(map.id)?.entities;
-  if (entities === undefined) return map.script.units.length === 0 ? [] : [`${map.id}: units of no source`];
+function placementDifferences(map: ServedMap, rows: JoinRows): string[] {
+  const entities = realLoweredScript(map.id)?.entities;
+  if (entities === undefined) return [`${map.id}: the script does not lower`];
   const joins = contentJoins(rows);
   const lattice = {
     width: map.cells.width * HALF_CELLS_PER_CELL,
@@ -82,7 +72,7 @@ function placementDifferences(map: LiftedMap, rows: JoinRows): string[] {
   };
   const spot = (node: { readonly x: number; readonly y: number } | undefined) =>
     node === undefined ? undefined : `${node.x},${node.y}`;
-  /** Goods by type id with their amounts summed, as the lift stores one entry per good. */
+  /** Goods by type id with their amounts summed, as a unit stores one entry per good. */
   const stocked = (goods: readonly (readonly [number | undefined, number])[]) => {
     const sums = new Map<number | undefined, number>();
     for (const [good, amount] of goods) sums.set(good, (sums.get(good) ?? 0) + amount);
@@ -107,7 +97,7 @@ function placementDifferences(map: LiftedMap, rows: JoinRows): string[] {
       (row): row is Extract<(typeof placements)[number], { kind: Kind }> => row.kind === kind,
     );
 
-  const lifted = {
+  const stored = {
     building: units('building').map((unit) => {
       const hit = joins.buildingBob(unit.house, unit.level);
       return [
@@ -193,8 +183,8 @@ function placementDifferences(map: LiftedMap, rows: JoinRows): string[] {
     signpost: placed('signpost').map((row) => [row.x, row.y, row.owner]),
   };
   const differences: string[] = [];
-  for (const kind of Object.keys(lifted) as (keyof typeof lifted)[]) {
-    const [ours, theirs] = [lifted[kind].map(String), built[kind].map(String)];
+  for (const kind of Object.keys(stored) as (keyof typeof stored)[]) {
+    const [ours, theirs] = [stored[kind].map(String), built[kind].map(String)];
     const at = ours.findIndex((row, index) => row !== theirs[index]);
     if (at >= 0 || ours.length !== theirs.length)
       differences.push(
@@ -216,66 +206,26 @@ function placementDifferences(map: LiftedMap, rows: JoinRows): string[] {
 }
 
 describe.runIf(hasRealIr() && existsSync(mapsDir()))('v1 script documents of the content maps', () => {
-  let maps: readonly LiftedMap[] = [];
+  let maps: readonly ServedMap[] = [];
   beforeAll(() => {
-    const tables = conversionTables(conversionViewUnderTest());
-    maps = mapIds().map((id): LiftedMap => {
+    maps = mapIds().map((id): ServedMap => {
       const { width, height } = JSON.parse(readFileSync(resolve(mapsDir(), `${id}.json`), 'utf8'));
-      const cells = { width, height };
-      const { document, report } = liftedScript(id, cells, tables);
-      return { id, cells, meta: servedTextDocuments(id).meta, script: document, report };
+      return {
+        id,
+        cells: { width, height },
+        meta: servedTextDocuments(id).meta,
+        script: servedScript(id).document,
+      };
     });
   }, CORPUS_TIMEOUT_MS);
 
-  it('type every line but the raw lines of four reasons, on 17 maps', () => {
+  it('type every line but 98 raw lines, on 17 maps', () => {
     const lines = maps.flatMap((map) => linesOf(map.script));
     const repeats = maps.flatMap((map) => rulesOf(map.script)).filter((rule) => rule.repeat === true).length;
     // A repeating rule's closing self-activation is the rule's `repeat`, no line.
     expect(lines.length + repeats).toBe(44_418);
     expect(lines.filter((line) => line.op === 'raw')).toHaveLength(98);
-    expect(total(maps, 'rawLines')).toEqual({
-      unknownOpcode: 34,
-      playerNotASeat: 34,
-      stanceUnreadable: 28,
-      ruleOutOfScript: 2,
-    });
-    expect(maps.filter((map) => Object.keys(map.report.rawLines).length > 0)).toHaveLength(17);
-  });
-
-  it('keep verbatim or leave out only the rows of these reasons', () => {
-    expect(total(maps, 'unparsed')).toEqual({
-      // 124 `startposition` lines, 4 `setpalette` under `[misc_humannames]`, 8 stray lines, 2 lobby
-      // continuation lines, a `tradeagreement` short of its numbers and the `HAI_Disable` that names
-      // no seat.
-      undecodedLine: 140,
-      // `[allowedthings]` rows for the retired trades 36 to 39.
-      nameWithoutRecord: 8,
-      // A `diplomacy` row toward player 20.
-      seatPastSeats: 1,
-    });
-    expect(total(maps, 'dropped')).toEqual({
-      // Diplomacy rows, relation locks, first-sighting pairs and seat names written again.
-      repeatedRow: 124,
-      nameOfUnlistedSeat: 4,
-      repeatedConditionSlot: 12,
-      // What the world build skips too: the next test holds the units to its placements.
-      unitNameUnresolved: 7,
-      unitOffMap: 2,
-      buildingOnTakenNode: 1,
-      // 86 gatherers told to gather a good no record names.
-      unitDetailUnresolved: 86,
-    });
-  });
-
-  it('change the form of these rows and nothing else', () => {
-    expect(total(maps, 'changed')).toEqual({
-      repeat: 527,
-      wholeMap: 403,
-      tokenCount: 308,
-      // 90 spawn lines and 553 placed people the content plays as another tribe and trade.
-      legacyUnit: 643,
-      surplusConditionSlots: 1,
-    });
+    expect(maps.filter((map) => linesOf(map.script).some((line) => line.op === 'raw'))).toHaveLength(17);
   });
 
   it('place the units the world build places, as the same content records', () => {
@@ -341,7 +291,7 @@ describe.runIf(hasRealIr() && existsSync(mapsDir()))('v1 script documents of the
     expect(pairs).toEqual(SHORTCUT_PAIRS);
   });
 
-  it("read each map's ending as the lift set it", () => {
+  it("read each map's ending as its documents set it", () => {
     const readings: Tally = {};
     for (const { meta, script } of maps) {
       const { choice, written } = readEnding(meta, script);

@@ -1,16 +1,21 @@
-import { MapScript, type TerrainMapFile } from '@open-northland/data';
+import type { TerrainMapFile } from '@open-northland/data';
 import {
   type BriefingDocument,
   type DecodedTerrain,
   decodeTerrain,
   groundTable,
   groundView,
+  type LoweredScript,
+  lowerScript,
   lowerTerrain,
   MAP_DOCUMENT_SUFFIXES,
   type MaterialTable,
   type MetaDocument,
   materialTable,
+  placedDocument,
   placedTextDocument,
+  ScriptDocument,
+  ScriptNotLowered,
   type StringsDocument,
   TerrainDocument,
   type TextDocumentKind,
@@ -140,25 +145,72 @@ export function loadMapStrings(
 }
 
 /**
- * Load a decoded map's script sidecar: the player roster, diplomacy and mission triggers. A 404 is normal
- * absence and returns null silently; a malformed file returns null with a warning, so the entry degrades
- * to the roster-less defaults.
+ * Load a map's script document: its seats, rules and units. A 404 is normal absence and returns null
+ * silently; a document the format refuses, or one its header places in another map, returns null with
+ * a warning, so the entry degrades to the roster-less defaults.
  */
-export async function loadMapScript(
+export async function loadScriptDocument(
   id: string,
   fetchImpl: ContentFetch = contentFetch,
-): Promise<MapScript | null> {
+): Promise<ScriptDocument | null> {
   const safe = safeMapId(id);
   if (safe === null) return null;
+  const path = `/maps/${safe}${MAP_DOCUMENT_SUFFIXES.script}`;
   try {
-    const res = await fetchImpl(`/maps/${safe}${MAP_DOCUMENT_SUFFIXES.script}`);
+    const res = await fetchImpl(path);
     if (!res.ok) return null;
-    return MapScript.parse(await res.json());
+    const read = placedDocument(ScriptDocument, await res.json(), {
+      document: 'script',
+      map: safe,
+      subMap: null,
+    });
+    if (read.ok) return read.document;
+    diag.warn('content', `malformed ${path} (${read.problem})`);
   } catch (err) {
-    diag.warn(
-      'content',
-      `loadMapScript: malformed /maps/${safe}${MAP_DOCUMENT_SUFFIXES.script} (${String(err)})`,
-    );
+    diag.warn('content', `unreadable ${path} (${String(err)})`);
+  }
+  return null;
+}
+
+/** The map's documents a script is lowered beside; an absent one names no seat and no sub-map. */
+export interface ScriptNeighbours {
+  readonly strings?: StringsDocument | null;
+  readonly meta?: MetaDocument | null;
+}
+
+/**
+ * The script the world build reads of a script document: its names joined to the content's type ids,
+ * its rules as the triggers the mission decoder reads, its units as authored placements. Null with a
+ * warning for a document the content cannot lower, which then plays as a map without a script.
+ */
+export function lowerMapScript(
+  document: ScriptDocument,
+  ir: ContentIr,
+  { strings, meta }: ScriptNeighbours = {},
+): LoweredScript | null {
+  try {
+    return lowerScript(document, ir, {
+      ...(strings == null ? {} : { texts: strings.texts }),
+      ...(meta == null ? {} : { subMaps: meta.subMaps.map((subMap) => subMap.id) }),
+    });
+  } catch (err) {
+    if (!(err instanceof ScriptNotLowered)) throw err;
+    diag.warn('content', `the script of ${document.header.map} does not lower (${err.message})`);
     return null;
   }
+}
+
+/** A map's script as the world build reads it, loaded with the documents it is lowered beside; null
+ *  when the map has none or it does not lower. */
+export async function loadMapScript(
+  id: string,
+  ir: ContentIr,
+  fetchImpl: ContentFetch = contentFetch,
+): Promise<LoweredScript | null> {
+  const [document, strings, meta] = await Promise.all([
+    loadScriptDocument(id, fetchImpl),
+    loadMapStrings(id, fetchImpl),
+    loadMapMeta(id, fetchImpl),
+  ]);
+  return document === null ? null : lowerMapScript(document, ir, { strings, meta });
 }

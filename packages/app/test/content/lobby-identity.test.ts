@@ -2,6 +2,7 @@ import { IR_VERSION, parseContentSet } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import { loadLobbyCompatibility } from '../../src/content/lobby-identity.js';
 import { verifyMapDocuments } from '../../src/content/transfer/index.js';
+import { scriptDocument } from '../support/catalog-maps.js';
 import { tinyTerrainDocument } from '../support/world-maps.js';
 
 const IR = parseContentSet({
@@ -33,7 +34,7 @@ describe('lobby world identity', () => {
   it('detects edited map cells and scripts independently from content', async () => {
     const original = await identity();
     const changedMap = await identity({ '/maps/island.json': tinyTerrainDocument(1) });
-    const changedScript = await identity({ '/maps/island.script.json': { players: [] } });
+    const changedScript = await identity({ '/maps/island.script.json': scriptDocument('island') });
     expect(changedMap.map).not.toBe(original.map);
     expect(changedScript.map).not.toBe(original.map);
     expect(changedMap.content).toBe(original.content);

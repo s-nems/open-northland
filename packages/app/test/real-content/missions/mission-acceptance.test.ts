@@ -1,6 +1,3 @@
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
-import { MapScript } from '@open-northland/data';
 import { NO_RULE_OVERRIDES } from '@open-northland/lockstep';
 import {
   components,
@@ -16,7 +13,8 @@ import { describe, expect, it } from 'vitest';
 import type { ContentIr } from '../../../src/content/ir/rows.js';
 import { buildMapWorld, type MapWorldOptions, restoreMapWorld } from '../../../src/entries/map/world.js';
 import { mapScriptWorld } from '../../../src/game/world/mission-script.js';
-import { contentDir, hasRealIr, loadContentUnderTest, rawIrUnderTest, servedTerrain } from '../helpers.js';
+import { hasRealIr, loadContentUnderTest, rawIrUnderTest, servedTerrain } from '../helpers.js';
+import { realLoweredScript } from '../real-map-world.js';
 
 const MAP_ID = 'wielkie_sprzatanie_2_0';
 const CONTACT_MISSION = 1;
@@ -40,13 +38,14 @@ describe.runIf(hasRealIr())('scripted story-map acceptance', () => {
   it('opens contact briefings and reaches the Sphinx encounter across restore, but not the walled pigeon chest', async () => {
     const ir = rawIrUnderTest() as ContentIr;
     const { merge } = await loadContentUnderTest();
-    const root = resolve(contentDir(), 'maps');
     const map = servedTerrain(MAP_ID);
-    const script = MapScript.parse(JSON.parse(readFileSync(resolve(root, `${MAP_ID}.script.json`), 'utf8')));
+    const lowered = realLoweredScript(MAP_ID);
+    if (lowered === null) throw new Error(`${MAP_ID} ships no script`);
+    const { script, entities } = lowered;
     const options: MapWorldOptions = {
       seed: 7,
       map,
-      ...(script.entities === undefined ? {} : { entities: script.entities }),
+      entities,
       ir,
       content: { content: merge.content },
       machineSeats: [],

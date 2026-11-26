@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { MapScript, mapLobbySlots } from '@open-northland/data';
+import { mapLobbySlots } from '@open-northland/data';
 import { exportSaveGame } from '@open-northland/sim';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import * as irLoader from '../../../src/content/ir/load.js';
@@ -11,6 +11,7 @@ import { validateNetworkSave } from '../../../src/entries/main-menu/network/save
 import { buildMapWorldFromInputs } from '../../../src/entries/map/world-inputs.js';
 import { mapSession } from '../../../src/game/match/session-url.js';
 import { contentDir, hasRealIr, loadContentUnderTest, rawIrUnderTest, servedTerrain } from '../helpers.js';
+import { realLoweredScript } from '../real-map-world.js';
 
 /** A multiplayer map whose missions name the authored Viking tribe, so a chosen nation rewrites them. */
 const MAP = 'bogata_kotlina';
@@ -28,7 +29,9 @@ describe.runIf(hasRealIr())('a single-player save offered to a network room', ()
     const read = (suffix: string): unknown =>
       JSON.parse(readFileSync(resolve(contentDir(), 'maps', `${MAP}${suffix}`), 'utf8'));
     const map = servedTerrain(MAP);
-    const script = MapScript.parse(read('.script.json'));
+    const lowered = realLoweredScript(MAP);
+    if (lowered === null) throw new Error(`${MAP} ships no script`);
+    const { script, entities } = lowered;
     const seat = mapLobbySlots(script).find((slot) => slot.claimable && !slot.hidden);
     if (seat === undefined) throw new Error(`${MAP} has no claimable seat`);
     const entry = `map=${MAP}&player=${seat.player}&tribes=${seat.player}:${FRANK}`;
@@ -36,6 +39,7 @@ describe.runIf(hasRealIr())('a single-player save offered to a network room', ()
       map,
       ir,
       script,
+      entities,
       content: merge.content,
       session: mapSession(new URLSearchParams(entry), mapLobbySlots(script)),
       missions: null,
@@ -45,7 +49,14 @@ describe.runIf(hasRealIr())('a single-player save offered to a network room', ()
     const save = exportSaveGame(sim, { mapId: MAP, entry });
 
     await expect(
-      validateNetworkSave(save, verifyMapDocuments(MAP, read('.json'), read('.script.json'))),
+      validateNetworkSave(
+        save,
+        verifyMapDocuments(MAP, read('.json'), read('.script.json'), {
+          strings: read('.strings.json'),
+          briefing: read('.briefing.json'),
+          meta: read('.meta.json'),
+        }),
+      ),
     ).resolves.toBeDefined();
   });
 });

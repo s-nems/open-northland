@@ -16,8 +16,8 @@ import {
 import { repoRoot } from '../../content/dir.mjs';
 import {
   intervalQuantiles,
-  mirrorEntities,
   mirrorTerrain,
+  mirrorUnits,
   PAN_KEYS,
   PAN_LEG_MS,
   parseMapSize,
@@ -196,11 +196,7 @@ try {
     const script = await read('.script.json');
     const served = {
       '.json': JSON.stringify(mirrored),
-      '.script.json': JSON.stringify(
-        script.entities === undefined
-          ? script
-          : { ...script, entities: mirrorEntities(script.entities, source, size.width, size.height) },
-      ),
+      '.script.json': JSON.stringify({ ...script, ...mirrorUnits(script, source, size.width, size.height) }),
     };
     for (const [suffix, body] of Object.entries(served)) {
       await page.route(

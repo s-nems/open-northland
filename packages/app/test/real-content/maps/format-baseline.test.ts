@@ -168,12 +168,13 @@ function scriptSeams(sim: Simulation, put: (seam: string, value: unknown) => voi
 
 /** Every seam of one map, keyed by a name a failure reports. */
 async function seamHashes(mapId: string): Promise<Seams> {
-  const [document, script] = await Promise.all([
+  const ir = rawIrUnderTest() as ContentIr & AuthoredJoinRows;
+  const [document, lowered] = await Promise.all([
     loadTerrainMap(mapId, diskFetch),
-    loadMapScript(mapId, diskFetch),
+    loadMapScript(mapId, ir, diskFetch),
   ]);
   if (document === null) throw new Error(`${mapId}: the terrain loader refused the map`);
-  const ir = rawIrUnderTest() as ContentIr & AuthoredJoinRows;
+  const script = lowered?.script ?? null;
   const map = lowerMapTerrain(document, ir);
   const { merge } = await loadContentUnderTest();
   const seams: Seams = {};
@@ -188,6 +189,7 @@ async function seamHashes(mapId: string): Promise<Seams> {
     map,
     ir,
     script,
+    entities: lowered?.entities ?? null,
     content: merge.content,
     session,
     missions: null,
@@ -204,8 +206,8 @@ async function seamHashes(mapId: string): Promise<Seams> {
   } = sessionMapScript(session, script, ir).world;
   for (const [key, value] of Object.entries(setup)) put(`script.${key}`, value);
 
-  if (script?.entities !== undefined) {
-    const { placements, familyLinks } = resolveAuthoredPlacements(script.entities, ir, sim.terrain, setup);
+  if (lowered !== null) {
+    const { placements, familyLinks } = resolveAuthoredPlacements(lowered.entities, ir, sim.terrain, setup);
     for (const kind of new Set(placements.map((placement) => placement.kind)))
       put(
         `placements.${kind}`,

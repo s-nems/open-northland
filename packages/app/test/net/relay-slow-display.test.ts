@@ -67,6 +67,7 @@ function fallbackBoot(session: GameSession): MapWorkerBoot {
     map: null,
     ir: null,
     script: null,
+    entities: null,
     content: null,
     session: { ...session, localSeat: OWNER_SEAT },
     missions: null,

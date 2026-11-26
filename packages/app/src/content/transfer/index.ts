@@ -14,6 +14,7 @@ export {
 export {
   isMapId,
   loadVerifiedMapDocuments,
+  lowerVerifiedMapScript,
   MAX_MAP_TRANSFER_BYTES,
   readVerifiedMapDocuments,
   type VerifiedMapDocuments,

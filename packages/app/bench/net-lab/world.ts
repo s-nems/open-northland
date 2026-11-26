@@ -18,7 +18,7 @@ import {
 import { restoreSavedSeats, savedRoster } from '../../src/entries/main-menu/network/saved-roster.js';
 import type { MapWorkerBoot } from '../../src/entries/map/world-inputs.js';
 import { loadContentUnderTest, rawIrUnderTest, servedTerrain } from '../../test/real-content/helpers.js';
-import { realMapScript } from '../../test/real-content/real-map-world.js';
+import { realLoweredScript, realMapScript } from '../../test/real-content/real-map-world.js';
 import type { ComputerDifficulty } from './config.js';
 import type { LabSeats } from './report.js';
 
@@ -188,11 +188,12 @@ export function observerSession(
 export async function worldBoot(mapId: string): Promise<(session: GameSession) => MapWorkerBoot> {
   const { merge } = await loadContentUnderTest();
   const ir = rawIrUnderTest() as ContentIr;
-  const script = realMapScript(mapId);
+  const lowered = realLoweredScript(mapId);
   return (session) => ({
     map: servedTerrain(mapId),
     ir,
-    script,
+    script: lowered?.script ?? null,
+    entities: lowered?.entities ?? null,
     content: merge.content,
     session,
     missions: null,

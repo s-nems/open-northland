@@ -1,6 +1,5 @@
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
-import { MapScript, MISSION_BEHAVIOUR, mapLobbySlots } from '@open-northland/data';
+import { type MapScript, MISSION_BEHAVIOUR, mapLobbySlots } from '@open-northland/data';
+import type { LoweredScript } from '@open-northland/data/map-format';
 import { NO_RULE_OVERRIDES, type PeaceMinutes } from '@open-northland/lockstep';
 import {
   components,
@@ -16,7 +15,8 @@ import { buildMapWorld, type MapWorldOptions } from '../../../src/entries/map/wo
 import { mapSession } from '../../../src/game/match/session-url.js';
 import { sessionWorldOptions } from '../../../src/game/match/session-world.js';
 import { mapScriptWorld } from '../../../src/game/world/mission-script.js';
-import { contentDir, hasRealIr, loadContentUnderTest, rawIrUnderTest, servedTerrain } from '../helpers.js';
+import { hasRealIr, loadContentUnderTest, rawIrUnderTest, servedTerrain } from '../helpers.js';
+import { realLoweredScript } from '../real-map-world.js';
 
 const MAP_ID = 'specjalna_forteca';
 /** The besieged fortress and its six raiding seats, all `HAI_Disable`d by the map. */
@@ -54,18 +54,23 @@ const RAIDER_DISTANCE = 16;
 /** Ticks for the catapult to find the raider and loose its first stone at him. */
 const SHOT_TICKS = 120;
 
+function fortressScript(): LoweredScript {
+  const lowered = realLoweredScript(MAP_ID);
+  if (lowered === null) throw new Error(`${MAP_ID} ships no script`);
+  return lowered;
+}
+
 async function fortressWorld(
   peace: PeaceMinutes | null = null,
 ): Promise<{ sim: Simulation; script: MapScript }> {
   const ir = rawIrUnderTest() as ContentIr;
   const { merge } = await loadContentUnderTest();
-  const root = resolve(contentDir(), 'maps');
   const map = servedTerrain(MAP_ID);
-  const script = MapScript.parse(JSON.parse(readFileSync(resolve(root, `${MAP_ID}.script.json`), 'utf8')));
+  const { script, entities } = fortressScript();
   const options: MapWorldOptions = {
     seed: 7,
     map,
-    ...(script.entities === undefined ? {} : { entities: script.entities }),
+    entities,
     ir,
     content: { content: merge.content },
     machineSeats: [...ALLY_SEATS, ...FORTRESS_SEATS],
@@ -120,8 +125,7 @@ function ownedSoldiers(sim: Simulation, seat: number): number {
 describe.runIf(hasRealIr())('the fortress map’s authored AI seats', () => {
   it('seats every computer player from the search the lobby writes, which names the offered seats only', async () => {
     const ir = rawIrUnderTest() as ContentIr;
-    const root = resolve(contentDir(), 'maps');
-    const script = MapScript.parse(JSON.parse(readFileSync(resolve(root, `${MAP_ID}.script.json`), 'utf8')));
+    const { script } = fortressScript();
     const search = new URLSearchParams(`map=${MAP_ID}&player=0&computer=${LOBBY_SEATS.join(',')}`);
     const session = mapSession(search, mapLobbySlots(script));
     const { machineSeats, peaceSeats } = sessionWorldOptions(session, script, mapScriptWorld(script, ir));

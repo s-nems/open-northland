@@ -2,7 +2,7 @@ import {
   HALF_CELLS_PER_CELL,
   type MapMeta,
   type MapProvenance,
-  MapScript,
+  type MapScript,
   type MapsIndexEntry,
   mapDocumentsFingerprint,
 } from '@open-northland/data';
@@ -137,9 +137,10 @@ export interface ConvertedMap {
   readonly terrainDocument: TerrainDocument;
   /** What the folder's header says for the menu, which its listing row reads. */
   readonly meta: MapMeta;
-  /** `maps/<id>.script.json`, when the map ships a decodable script; it carries the authored units. */
+  /** The folder's script as its sections decode, which the listing row reads; absent when the map
+   *  ships no decodable script. */
   readonly script?: MapScript;
-  /** The script as the format's document, which no file holds while the game reads `script`. */
+  /** `maps/<id>.script.json`: the script and the authored units. */
   readonly scriptDocument: ScriptDocument;
   /** `maps/<id>.meta.json`, `.strings.json` and `.briefing.json`. */
   readonly documents: ConvertedDocuments;
@@ -252,13 +253,14 @@ function liftFolderScript(
   folder: MapFolder,
   id: string,
   script: MapScript | undefined,
+  entities: MapStaticObjects | undefined,
   cells: Pick<MapDatTerrainFile, 'width' | 'height'>,
   tables: ConversionTables,
 ): LiftedScript {
   const lattice = { width: cells.width * HALF_CELLS_PER_CELL, height: cells.height * HALF_CELLS_PER_CELL };
   let lifted: LiftedScript;
   try {
-    lifted = liftScript({ id, script, lattice }, tables.script);
+    lifted = liftScript({ id, script, entities, lattice }, tables.script);
   } catch (err) {
     throw new MapImportError('decode-failed', `${folder.rel}: ${errorMessage(err)}`);
   }
@@ -267,8 +269,8 @@ function liftFolderScript(
 }
 
 /** The fingerprint of the documents as `mapFiles` writes them: through JSON, which drops `undefined`. */
-function servedFingerprint(terrain: TerrainDocument, script: MapScript | undefined): string {
-  return mapDocumentsFingerprint(JSON.parse(JSON.stringify({ map: terrain, script: script ?? null })));
+function servedFingerprint(terrain: TerrainDocument, script: ScriptDocument): string {
+  return mapDocumentsFingerprint(JSON.parse(JSON.stringify({ map: terrain, script })));
 }
 
 /** A decoder's refusal of an over-limit header as the import's `too-large`; anything else unchanged. */
@@ -386,11 +388,8 @@ export async function convertMapFolder(
     folder.warn(`script undecodable: ${errorMessage(err)}`);
   }
   if (additions !== undefined) script = scriptWithModules(folder, additions, script, terrain, stringTables);
-  // Units without a decodable script ride in an otherwise empty one, which lists no seat.
-  if (entities !== undefined)
-    script = script === undefined ? MapScript.parse({ entities }) : { ...script, entities };
 
-  const lifted = liftFolderScript(folder, id, script, terrain, options.tables);
+  const lifted = liftFolderScript(folder, id, script, entities, terrain, options.tables);
 
   report('briefing');
   const availableCharacters = Math.min(
@@ -468,7 +467,7 @@ export async function convertMapFolder(
     ...(minimap === undefined ? {} : { minimap }),
     index: mapsIndexEntry({
       id,
-      fingerprint: servedFingerprint(terrainDocument, script),
+      fingerprint: servedFingerprint(terrainDocument, lifted.document),
       meta,
       ...(script === undefined ? {} : { script }),
       picture: documents.meta.picture,

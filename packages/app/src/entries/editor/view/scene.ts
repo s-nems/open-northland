@@ -1,5 +1,5 @@
-import type { ContentSet, MapScript, TerrainMapFile } from '@open-northland/data';
-import type { DecodedTerrain } from '@open-northland/data/map-format';
+import type { ContentSet, TerrainMapFile } from '@open-northland/data';
+import type { DecodedTerrain, ScriptDocument } from '@open-northland/data/map-format';
 import { DEFAULT_DAY_NIGHT_MODE } from '@open-northland/lockstep';
 import {
   type ElevationField,
@@ -14,8 +14,9 @@ import { loadGuiStrings, uiStringLookup } from '../../../content/gui/gfx.js';
 import { loadIr } from '../../../content/ir/load.js';
 import {
   groundMaterials,
-  loadMapScript,
+  loadScriptDocument,
   loadTerrainMap,
+  lowerMapScript,
   lowerMapTerrain,
 } from '../../../content/map/loader.js';
 import { loadRealTerrain, MissingTerrainError } from '../../../content/map/terrain.js';
@@ -52,7 +53,7 @@ import { buildEditorWorldOffThread } from './world/index.js';
  *  areas. */
 export interface MapDocuments {
   readonly terrain: DecodedTerrain;
-  readonly script: MapScript | null;
+  readonly script: ScriptDocument | null;
 }
 
 /** The map drawn into a renderer, with what the view's input reads beside it. */
@@ -82,7 +83,10 @@ export interface MapScene {
  *  when the map is not there or does not parse. */
 export async function loadMapDocuments(mapId: string): Promise<MapDocuments | null> {
   const files = await mapFetch(mapId);
-  const [terrain, script] = await Promise.all([loadTerrainMap(mapId, files), loadMapScript(mapId, files)]);
+  const [terrain, script] = await Promise.all([
+    loadTerrainMap(mapId, files),
+    loadScriptDocument(mapId, files),
+  ]);
   return terrain === null ? null : { terrain, script };
 }
 
@@ -95,7 +99,7 @@ export async function loadMapDocuments(mapId: string): Promise<MapDocuments | nu
 export async function buildMapScene(
   app: Application,
   params: URLSearchParams,
-  { terrain: decoded, script }: MapDocuments,
+  { terrain: decoded, script: document }: MapDocuments,
   boot: BootProgress,
 ): Promise<MapScene | null> {
   const pack = presentationPack(params);
@@ -108,8 +112,10 @@ export async function buildMapScene(
   }
   const content = realContent?.content ?? null;
   const map = lowerMapTerrain(decoded, ir);
-  const entities = script?.entities;
-  const build = buildEditorWorldOffThread({ map, script, ir, content });
+  const lowered = document === null ? null : lowerMapScript(document, ir);
+  const script = lowered?.script ?? null;
+  const entities = lowered?.entities;
+  const build = buildEditorWorldOffThread({ map, script, entities: entities ?? null, ir, content });
   try {
     await boot.begin('sprites');
     const goods = content?.goods ?? sandboxGoods();

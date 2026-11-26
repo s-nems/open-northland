@@ -235,13 +235,12 @@ export function resolveAuthoredPlacements(
   for (const h of entities.humans) {
     // A blank tribe and job is a map's hidden man; any other unknown name is dropped (docs/formats/MISSIONS.md).
     const placeholder = isBlankName(h.tribe) && isBlankName(h.role);
-    const authoredJob = placeholder ? JOB_IDLE : joins.job(h.role);
-    const authoredTribe = placeholder ? NO_PEOPLE_TRIBE : joins.tribe(h.tribe);
-    if (authoredJob === undefined || authoredTribe === undefined || !inBounds(h.hx, h.hy)) {
+    const jobType = placeholder ? JOB_IDLE : joins.job(h.role);
+    const tribe = placeholder ? NO_PEOPLE_TRIBE : joins.tribe(h.tribe);
+    if (jobType === undefined || tribe === undefined || !inBounds(h.hx, h.hy)) {
       skipped++;
       continue;
     }
-    const { tribe, job: jobType } = joins.unit(authoredTribe, authoredJob);
     const nameStringId = h.missionId === undefined ? undefined : nameByHumanId.get(h.missionId);
     if (h.missionId !== undefined && nameStringId !== undefined) nameByHumanId.delete(h.missionId);
     const paletteRecipes = h.missionId === undefined ? undefined : recipesByHumanId.get(h.missionId);

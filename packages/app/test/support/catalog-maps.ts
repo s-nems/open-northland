@@ -4,6 +4,7 @@ import {
   type BriefingDocument,
   MAP_FORMAT_VERSION,
   type MetaDocument,
+  ScriptDocument,
   type StringsDocument,
 } from '@open-northland/data/map-format';
 import type { LocalMapInput } from '../../src/content/local-import/input.js';
@@ -45,6 +46,28 @@ export function stringsDocument(mapId: string, texts: StringsDocument['texts'] =
 /** The briefing document of a map holding `pages`. */
 export function briefingDocument(mapId: string, pages: BriefingDocument['pages'] = []): BriefingDocument {
   return { header: { document: 'briefing', format: MAP_FORMAT_VERSION, map: mapId }, pages };
+}
+
+/** The script document of a map without a seat, a unit or a rule, with `fields` over it. */
+export function scriptDocument(mapId: string, fields: Partial<ScriptDocument> = {}): ScriptDocument {
+  return ScriptDocument.parse({
+    header: { document: 'script', format: MAP_FORMAT_VERSION, map: mapId },
+    seats: [],
+    relations: [],
+    relationLocks: [],
+    places: [],
+    groups: [],
+    signals: [],
+    tributes: [],
+    units: [],
+    families: [],
+    start: { papers: [], permissions: [], weather: [] },
+    folders: [{ id: 'f1', rules: [] }],
+    computer: [],
+    modules: {},
+    unparsed: [],
+    ...fields,
+  });
 }
 
 /** The documents of a map with nothing in them, as the catalogue serves them. */

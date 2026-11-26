@@ -42,16 +42,19 @@ export async function validateSavedMap(inputs: Inputs, save: SaveGame): Promise<
   if (target === null) throw new Error('Saved mission has no map identity');
   if (target.startsWith(SCENE_TOKEN_PREFIX)) return;
   const files = await mapFetch(target);
-  const [terrain, source] = await Promise.all([loadTerrainMap(target, files), loadMapScript(target, files)]);
-  if (terrain === null || source === null || inputs.ir === null)
-    throw new Error('Saved map content is unavailable');
+  if (inputs.ir === null) throw new Error('Saved map content is unavailable');
+  const [terrain, source] = await Promise.all([
+    loadTerrainMap(target, files),
+    loadMapScript(target, inputs.ir, files),
+  ]);
+  if (terrain === null || source === null) throw new Error('Saved map content is unavailable');
   restoreMapWorld(
     {
       map: lowerMapTerrain(terrain, inputs.ir),
-      ...(source.entities === undefined ? {} : { entities: source.entities }),
+      entities: source.entities,
       ir: inputs.ir,
       content: inputs.content,
-      script: savedScriptWorld(source, inputs.ir, save),
+      script: savedScriptWorld(source.script, inputs.ir, save),
     },
     save,
   );
@@ -103,7 +106,7 @@ async function returnToParent(inputs: Inputs, current: SaveGame): Promise<SaveGa
   if (ir === null) throw new Error('Sub-mission content is unavailable');
   const { map, entities, source } = await subMissionMap(target, ir);
   if (relaunchSearch(parent.header) === null) throw new Error('Parent mission cannot be relaunched');
-  restoreMapWorld({ map, ...entities, script: savedScriptWorld(source, ir, parent), ir, content }, parent);
+  restoreMapWorld({ map, entities, script: savedScriptWorld(source, ir, parent), ir, content }, parent);
   return parent;
 }
 
@@ -127,7 +130,7 @@ export async function freshSubMission(
   const seated = sessionMapScript(session, source, ir);
   const world = buildMapWorld({
     map,
-    ...entities,
+    entities,
     playerRoster: seated.script?.players ?? [],
     specialItems: source.specialItems,
     script: seated.world,
@@ -144,9 +147,11 @@ export async function freshSubMission(
 
 async function subMissionMap(target: string, ir: NonNullable<Inputs['ir']>) {
   const files = await mapFetch(target);
-  const [terrain, source] = await Promise.all([loadTerrainMap(target, files), loadMapScript(target, files)]);
-  if (terrain === null || source === null)
+  const [terrain, lowered] = await Promise.all([
+    loadTerrainMap(target, files),
+    loadMapScript(target, ir, files),
+  ]);
+  if (terrain === null || lowered === null)
     throw new Error(`Sub-mission ${target}: map or script is unavailable`);
-  const map = lowerMapTerrain(terrain, ir);
-  return { map, entities: source.entities === undefined ? {} : { entities: source.entities }, source };
+  return { map: lowerMapTerrain(terrain, ir), entities: lowered.entities, source: lowered.script };
 }

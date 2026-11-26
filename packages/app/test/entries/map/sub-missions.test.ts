@@ -25,12 +25,10 @@ const inputs = {
   content: {},
   params: new URLSearchParams('map=parent&lang=pl'),
 };
-const source = MapScript.parse({
-  players: [],
-  diplomacy: [],
-  missions: [],
+const source = {
+  script: MapScript.parse({ players: [], diplomacy: [], missions: [] }),
   entities: scriptEntities(AUTHORED_ENTITIES),
-});
+};
 function parentSave() {
   const { sim } = buildMapWorld({
     ...inputs,

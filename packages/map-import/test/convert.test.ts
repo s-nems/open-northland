@@ -1,10 +1,10 @@
+import { MAP_ADDITIONS_FILE, MAP_ADDITIONS_VERSION, mapDocumentsFingerprint } from '@open-northland/data';
 import {
-  MAP_ADDITIONS_FILE,
-  MAP_ADDITIONS_VERSION,
-  mapDocumentsFingerprint,
-  mapLobbySlots,
-} from '@open-northland/data';
-import { decodeTerrain, MetaDocument, writeMapDocument } from '@open-northland/data/map-format';
+  decodeTerrain,
+  MetaDocument,
+  ScriptDocument,
+  writeMapDocument,
+} from '@open-northland/data/map-format';
 import { CIF_SLOT_DECODE_UNITS, type CifLine } from '@open-northland/formats/cif';
 import { encodeMapDat, encodeMapSize, packMapLayer } from '@open-northland/formats/mapdat/index';
 import { encodePcx } from '@open-northland/formats/pcx';
@@ -386,7 +386,7 @@ describe('mapFiles', () => {
       'arena.briefing.json',
     ]);
     expect(files.get('arena.meta.json')).toBe(writeMapDocument(MetaDocument, map.documents.meta));
-    expect(files.get('arena.script.json')).toBe(`${JSON.stringify(map.script)}\n`);
+    expect(files.get('arena.script.json')).toBe(writeMapDocument(ScriptDocument, map.scriptDocument));
   });
 
   it('converts the briefing voices the pages speak and the folder ships to recordings, per language', async () => {
@@ -576,23 +576,22 @@ it('keeps untrusted briefing limits while explicitly trusted folder and pack con
   expect((await convertMapTree(tree, trusted)).maps).toHaveLength(3);
 });
 
-it('serves the authored units in the script, an otherwise empty one when no script decodes', async () => {
-  const units = '[StaticObjects]\nsethuman 0 "viking" "civilist" 0 0 1 0\n';
+it('serves the authored units in the script document, also when no script decodes', async () => {
+  const units = '[StaticObjects]\nsethuman 0 "viking" "collector" 0 0 1 0\n';
   const scripted = await convertMapFolder(
     treeOf({ ...plaintextMap('Wyspa'), 'staticobjects.inc': units }),
     '',
     { tables: TABLES, opus: testOpus, provenance: 'user' },
   );
-  expect(scripted.script?.entities?.humans).toHaveLength(1);
+  expect(scripted.scriptDocument.units.map((unit) => unit.kind)).toEqual(['person']);
   const unscripted = await convertMapFolder(treeOf({ 'map.dat': mapDat(), 'staticobjects.inc': units }), '', {
     tables: TABLES,
     opus: testOpus,
     provenance: 'user',
   });
-  const { script } = unscripted;
-  if (script === undefined) throw new Error('the units came without a script');
-  expect(script.entities?.humans).toHaveLength(1);
-  expect(mapLobbySlots(script)).toEqual([]);
+  expect(unscripted.script).toBeUndefined();
+  expect(unscripted.scriptDocument.units.map((unit) => unit.kind)).toEqual(['person']);
+  expect(unscripted.scriptDocument.seats).toEqual([]);
 });
 
 it('corrects map CIF by source folder path even when the published campaign id is remapped', async () => {
@@ -601,7 +600,7 @@ it('corrects map CIF by source folder path even when the published campaign id i
     { level: 2, text: 'debuginfo "sample"' },
     { level: 2, text: 'goal "True"' },
     { level: 1, text: 'StaticObjects' },
-    { level: 2, text: 'sethuman 0 "viking" "civilist" 0 0 1 0' },
+    { level: 2, text: 'sethuman 0 "viking" "collector" 0 0 1 0' },
   ]);
   const tree = treeOf({ 'Campaign/Stage/map.dat': mapDat(), 'Campaign/Stage/map.cif': cif });
   const hook = vi.fn((file: string, bytes: Uint8Array, lines: readonly CifLine[]) => {
@@ -621,7 +620,7 @@ it('corrects map CIF by source folder path even when the published campaign id i
   expect(hook).toHaveBeenCalledOnce();
   expect(converted.id).toBe('published-stage');
   expect(converted.script?.missions[0]?.goals[0]?.values).toEqual(['GoodsGlobal', '0', 'crockery', '1']);
-  expect(converted.script?.entities?.humans).toHaveLength(1);
+  expect(converted.scriptDocument.units.map((unit) => unit.kind)).toEqual(['person']);
 });
 
 it('propagates a CIF correction refusal instead of silently dropping optional map layers', async () => {

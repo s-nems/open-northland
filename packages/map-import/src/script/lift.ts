@@ -1,4 +1,4 @@
-import { MapScript } from '@open-northland/data';
+import { MapScript, type TerrainEntities } from '@open-northland/data';
 import { MAP_FORMAT_VERSION, type MapId, ScriptDocument, type TextId } from '@open-northland/data/map-format';
 import { computerSeatLines, liftComputer } from './computer.js';
 import { liftGroupRows } from './groups.js';
@@ -14,8 +14,10 @@ import { type Lattice, liftUnits } from './units.js';
 /** One original map's decoded script. */
 export interface ScriptSource {
   readonly id: MapId;
-  /** The folder's script with its modules and authored units; undefined for a folder without one. */
+  /** The folder's script with its modules; undefined for a folder without one. */
   readonly script: MapScript | undefined;
+  /** The folder's authored units, when it carries them. */
+  readonly entities?: TerrainEntities | undefined;
   /** The size of the map's lattice in nodes, which every unit must lie on. */
   readonly lattice: Lattice;
 }
@@ -36,7 +38,10 @@ export interface LiftedScript {
  * Throws `ScriptRefused` (`script:` prefix) for a script no document holds: something the game reads
  * is past a list's cap or outside its field's range and has no raw or `unparsed` place.
  */
-export function liftScript({ id, script: source, lattice }: ScriptSource, names: ScriptNames): LiftedScript {
+export function liftScript(
+  { id, script: source, entities, lattice }: ScriptSource,
+  names: ScriptNames,
+): LiftedScript {
   const script = source ?? MapScript.parse({});
   const registry = new ScriptRegistry();
   const tally = new LiftTally();
@@ -46,7 +51,7 @@ export function liftScript({ id, script: source, lattice }: ScriptSource, names:
   };
   const context = { names, registry, tally, texts };
 
-  const { units, families } = liftUnits({ ...context, lattice }, script.entities);
+  const { units, families } = liftUnits({ ...context, lattice }, entities);
   const groupRows = liftGroupRows(context, script);
   const folders = liftRules(
     { ...context, rules: script.missions.length, buildingNumbers: buildingSlotNumbers(script.missions) },

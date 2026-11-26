@@ -157,42 +157,42 @@ export function mirrorTerrain(source, width, height) {
 }
 
 /**
- * A map script's authored units copied into every tile of its `source`-sized map mirrored out to
- * `width x height` cells, each link following its own copy.
+ * A script document's units and families copied into every tile of its `source`-sized map mirrored
+ * out to `width x height` cells. Each copy takes the next unit id, and a link follows the copy of its
+ * own tile; a link to a unit the last tiles cut off goes with it.
  */
-export function mirrorEntities(entities, source, width, height) {
+export function mirrorUnits({ units, families }, source, width, height) {
   const nodes = lattice(source.width, source.height, width, height);
-  const out = { buildings: [], humans: [], animals: [], vehicles: [], guides: [], familyLinks: [] };
+  const out = { units: [], families: [] };
   for (const tile of tiles(nodes.sourceWidth, nodes.sourceHeight, nodes.width, nodes.height)) {
-    const moved = (point) => nodeInTile(point.hx, point.hy, tile, nodes);
-    for (const kind of ['buildings', 'animals', 'vehicles', 'guides']) {
-      for (const row of entities[kind] ?? []) {
-        const at = moved(row);
-        if (at !== null) out[kind].push({ ...row, ...at });
-      }
-    }
-    for (const human of entities.humans ?? []) {
-      const at = moved(human);
+    const copyOf = new Map();
+    const copies = [];
+    for (const unit of units) {
+      const at = nodeInTile(unit.hx, unit.hy, tile, nodes);
       if (at === null) continue;
-      const copy = { ...human, ...at };
-      if (human.attach !== undefined) {
-        copy.attach = human.attach.flatMap((row) => {
-          const to = moved(row);
-          return to === null ? [] : [{ ...row, ...to }];
-        });
-      }
-      if (human.boardVehicleAt !== undefined) {
-        const to = moved(human.boardVehicleAt);
-        if (to === null) delete copy.boardVehicleAt;
-        else copy.boardVehicleAt = { ...human.boardVehicleAt, ...to };
-      }
-      out.humans.push(copy);
+      const id = `u${out.units.length + copies.length + 1}`;
+      copyOf.set(unit.id, id);
+      copies.push({ ...unit, ...at, id });
     }
-    for (const link of entities.familyLinks ?? []) {
-      const [first, second] = link.kind === 'marry' ? ['woman', 'man'] : ['child', 'woman'];
-      const a = moved(link[first]);
-      const b = moved(link[second]);
-      if (a !== null && b !== null) out.familyLinks.push({ kind: link.kind, [first]: a, [second]: b });
+    for (const copy of copies) {
+      if (copy.attachedTo !== undefined) {
+        const attachedTo = copy.attachedTo.flatMap((id) => (copyOf.has(id) ? [copyOf.get(id)] : []));
+        if (attachedTo.length > 0) copy.attachedTo = attachedTo;
+        else delete copy.attachedTo;
+      }
+      if (copy.crews !== undefined) {
+        const vehicle = copyOf.get(copy.crews.vehicle);
+        if (vehicle === undefined) delete copy.crews;
+        else copy.crews = { ...copy.crews, vehicle };
+      }
+      out.units.push(copy);
+    }
+    for (const family of families) {
+      const [first, second] = family.kind === 'marry' ? ['woman', 'man'] : ['child', 'woman'];
+      const a = copyOf.get(family[first]);
+      const b = copyOf.get(family[second]);
+      if (a !== undefined && b !== undefined)
+        out.families.push({ kind: family.kind, [first]: a, [second]: b });
     }
   }
   return out;

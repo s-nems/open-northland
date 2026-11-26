@@ -1,18 +1,23 @@
-import { MapScript, mapDocumentsFingerprint } from '@open-northland/data';
+import { mapDocumentsFingerprint } from '@open-northland/data';
 import {
   type BriefingDocument,
   decodeTerrain,
+  type LoweredScript,
   MAP_DOCUMENT_SUFFIXES,
   MAP_DOCUMENTS,
   MAX_MAP_DOCUMENT_BYTES,
   type MetaDocument,
+  placedDocument,
   placedTextDocument,
+  ScriptDocument,
   type StringsDocument,
   TerrainDocument,
   type TextDocumentKind,
   type TextDocuments,
 } from '@open-northland/data/map-format';
 import { MAX_BLOB_BYTES } from '@open-northland/net-protocol';
+import type { ContentIr } from '../ir/rows.js';
+import { lowerMapScript } from '../map/loader.js';
 import { type ContentFetch, contentFetch } from '../url.js';
 
 export const MAX_MAP_TRANSFER_BYTES = MAX_BLOB_BYTES;
@@ -34,10 +39,11 @@ interface Documents extends MapTextDocuments {
   readonly script: unknown;
 }
 /** The boot inputs parsed from the documents, shared by every reader of one verified handle. The
- *  terrain stays a document, which each reader decodes into lanes of its own. */
+ *  terrain stays a document, which each reader decodes into lanes of its own, and the script one,
+ *  which each reader lowers over its content. */
 interface ParsedDocuments {
   readonly map: TerrainDocument;
-  readonly script: ReturnType<typeof MapScript.parse> | null;
+  readonly script: ScriptDocument | null;
   readonly strings: StringsDocument | null;
   readonly briefing: BriefingDocument | null;
   readonly meta: MetaDocument | null;
@@ -55,6 +61,14 @@ export function isMapId(mapId: string): boolean {
 
 export function validMapId(mapId: string): void {
   if (!isMapId(mapId)) throw new Error('Invalid lobby map id');
+}
+
+/** `raw` as map `mapId`'s script document, null as absent; throws when it is not one. */
+function placedScript(mapId: string, raw: unknown): ScriptDocument | null {
+  if (raw === null) return null;
+  const read = placedDocument(ScriptDocument, raw, { document: 'script', map: mapId, subMap: null });
+  if (!read.ok) throw new Error(`The script document is not this map's: ${read.problem}`);
+  return read.document;
 }
 
 /** `raw` as map `mapId`'s `kind` document, null as absent; throws when it is not one. */
@@ -96,7 +110,7 @@ export function verifyMapDocuments(
   decodeTerrain(terrain);
   const parsed = deepFreeze({
     map: terrain,
-    script: raw.script === null ? null : MapScript.parse(raw.script),
+    script: placedScript(mapId, raw.script),
     strings: placed(mapId, 'strings', raw.strings),
     briefing: placed(mapId, 'briefing', raw.briefing),
     meta: placed(mapId, 'meta', raw.meta),
@@ -127,6 +141,17 @@ export function readVerifiedMapDocuments(
 ): ParsedDocuments {
   if (handle.mapId !== mapId) throw new Error('Verified map does not match boot map');
   return retainedOf(handle).parsed;
+}
+
+/** The verified script as the world build reads it over the content `ir`; null when the map has none
+ *  or it does not lower. */
+export function lowerVerifiedMapScript(
+  handle: VerifiedMapDocuments,
+  ir: ContentIr,
+  mapId: string = handle.mapId,
+): LoweredScript | null {
+  const { script, strings, meta } = readVerifiedMapDocuments(handle, mapId);
+  return script === null ? null : lowerMapScript(script, ir, { strings, meta });
 }
 
 async function readDocument(path: string, fetchImpl: ContentFetch): Promise<unknown> {

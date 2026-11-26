@@ -6,40 +6,49 @@ import { lowerMapTerrain } from '../../../src/content/map/loader.js';
 import {
   decodeMapTransfer,
   encodeMapTransfer,
+  lowerVerifiedMapScript,
   readVerifiedMapDocuments,
   verifyMapDocuments,
 } from '../../../src/content/transfer/index.js';
 import { buildMapWorld } from '../../../src/entries/map/world.js';
-import { AUTHORED_ENTITIES, AUTHORED_ROWS } from '../../support/authored-entities.js';
-import { authoredTerrainDocument, scriptEntities } from '../../support/world-maps.js';
+import { AUTHORED_ROWS } from '../../support/authored-entities.js';
+import { scriptDocument } from '../../support/catalog-maps.js';
+import { authoredTerrainDocument } from '../../support/world-maps.js';
 
 it('boots transferred authored map and roster with the same world hash', async () => {
-  const source = verifyMapDocuments('island', authoredTerrainDocument(), {
-    entities: scriptEntities(AUTHORED_ENTITIES),
-    players: [
-      { player: 0, type: 'human', tribeId: 1, colorId: 2 },
-      { player: 1, type: 'ai', tribeId: 1, colorId: 3 },
+  const script = scriptDocument('island', {
+    seats: [
+      { seat: 0, type: 'human', tribe: 'viking', colour: 'yellow' },
+      { seat: 1, type: 'computer', tribe: 'viking', colour: 'cyan' },
     ],
-    diplomacy: [{ from: 0, to: 1, state: 'friend' }],
+    relations: [{ from: 0, to: 1, stance: 'friend' }],
+    units: [
+      { id: 'u1', kind: 'building', hx: 8, hy: 4, seat: 0, house: 'viking barracks', level: 0 },
+      { id: 'u2', kind: 'person', hx: 3, hy: 5, seat: 0, tribe: 'viking', job: 'builder' },
+    ],
   });
+  const source = verifyMapDocuments('island', authoredTerrainDocument(), script);
   const received = await decodeMapTransfer(await encodeMapTransfer(source, { kind: 'user' }), {
     mapId: 'island',
     fingerprint: source.fingerprint,
     provenance: { kind: 'user' },
   });
   const worlds = [source, received].map((handle) => {
-    const { map, script } = readVerifiedMapDocuments(handle);
+    const { map } = readVerifiedMapDocuments(handle);
     const ir = AUTHORED_ROWS as ContentIr;
+    const lowered = lowerVerifiedMapScript(handle, ir);
+    if (lowered === null) throw new Error('the script did not lower');
+    const { script, entities } = lowered;
     return buildMapWorld({
       map: lowerMapTerrain(decodeTerrain(map), ir),
-      ...(script?.entities === undefined ? {} : { entities: script.entities }),
+      entities,
       ir,
       content: {},
       seed: 7,
       machineSeats: [],
       assistantSeats: [],
-      playerRoster: script?.players ?? [],
-      diplomacy: script?.diplomacy ?? [],
+      playerRoster: script.players,
+      diplomacy: script.diplomacy,
       ...NO_RULE_OVERRIDES,
     });
   });

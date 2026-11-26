@@ -256,6 +256,7 @@ it('resumes valid Computer and Idle transitions and preserves unchanged controll
     map,
     ir: null,
     script,
+    entities: null,
     content: null,
     session: previous,
     missions: null,

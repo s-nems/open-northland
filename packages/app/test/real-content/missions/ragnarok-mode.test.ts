@@ -7,7 +7,7 @@ import {
   MISSION_BEHAVIOUR,
   mapLobbySlots,
 } from '@open-northland/data';
-import { StringsDocument } from '@open-northland/data/map-format';
+import { type LoweredScript, StringsDocument } from '@open-northland/data/map-format';
 import { NO_RULE_OVERRIDES } from '@open-northland/lockstep';
 import {
   components,
@@ -23,7 +23,7 @@ import type { ContentIr } from '../../../src/content/ir/rows.js';
 import { buildMapWorld } from '../../../src/entries/map/world.js';
 import { mapScriptWorld } from '../../../src/game/world/mission-script.js';
 import { contentDir, hasRealIr, loadContentUnderTest, rawIrUnderTest, servedTerrain } from '../helpers.js';
-import { realMapPath, realMapScript, realMapSessionWorld } from '../real-map-world.js';
+import { realLoweredScript, realMapPath, realMapSessionWorld } from '../real-map-world.js';
 
 /** Ragnarök, the fortress map played as a siege: a map of its own whose script carries the modules. */
 const MAP_ID = 'specjalna_forteca_ragnarok';
@@ -34,10 +34,14 @@ const LORD_SCALE_PCT = 120;
 
 const shipped = (): boolean => hasRealIr() && existsSync(realMapPath(MAP_ID));
 
-function script(): MapScript {
-  const found = realMapScript(MAP_ID);
+function lowered(): LoweredScript {
+  const found = realLoweredScript(MAP_ID);
   if (found === null) throw new Error(`no decoded script for ${MAP_ID}`);
   return found;
+}
+
+function script(): MapScript {
+  return lowered().script;
 }
 
 function realMapStrings(): StringsDocument {
@@ -180,8 +184,8 @@ describe.runIf(shipped())('every player seat of a Ragnarök world', () => {
 
     // The gatherers' authored picks, which the counters above do not show.
     const picks = (seat: number) =>
-      (script().entities?.humans ?? [])
-        .filter((h) => h.player === seat)
+      lowered()
+        .entities.humans.filter((h) => h.player === seat)
         .map((h) => `${h.role} ${h.producedGood ?? ''}`)
         .sort();
     for (const seat of PLAYER_SEATS) expect(picks(seat), `seat ${seat}`).toEqual(picks(0));
@@ -281,11 +285,11 @@ describe.runIf(shipped())('a Ragnarök attack', () => {
   ): Promise<Simulation> {
     const ir = rawIrUnderTest() as ContentIr;
     const { merge } = await loadContentUnderTest();
-    const shippedScript = script();
+    const { script: shippedScript, entities } = lowered();
     return buildMapWorld({
       seed: 7,
       map: servedTerrain(MAP_ID),
-      ...(shippedScript.entities === undefined ? {} : { entities: shippedScript.entities }),
+      entities,
       ir,
       content: { content: merge.content },
       machineSeats: [...COMPUTER_SEATS, ...FORTRESS_SIDE],

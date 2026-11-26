@@ -1,7 +1,6 @@
 import { z } from 'zod';
 import { MapModules } from '../../map-modules/schema.js';
 import { Provenance } from '../record.js';
-import { TerrainEntities } from './entities.js';
 import { MapText } from './strings.js';
 
 /**
@@ -463,8 +462,6 @@ export const MapScript = z.strictObject({
   missions: z.array(MapMission).default([]),
   /** The rules this engine adds over the script, from the folder's `opennorthland.json`. */
   modules: MapModules.optional(),
-  /** The authored units: the `map.cif` `StaticObjects` placements, when the map carries them. */
-  entities: TerrainEntities.optional(),
   source: Provenance.optional(),
 });
 export type MapScript = z.infer<typeof MapScript>;

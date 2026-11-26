@@ -14,6 +14,7 @@ import { lowerMapTerrain } from '../../../content/map/loader.js';
 import { loadRuntimeRealContent } from '../../../content/real-content.js';
 import {
   isMapId,
+  lowerVerifiedMapScript,
   readVerifiedMapDocuments,
   type VerifiedMapDocuments,
 } from '../../../content/transfer/index.js';
@@ -42,7 +43,9 @@ export async function validateNetworkSave(save: SaveGame, handle: VerifiedMapDoc
   if (save.header.mapId !== handle.mapId) throw new Error('Save belongs to another map');
   const [ir, runtime] = await Promise.all([loadIr(), loadRuntimeRealContent()]);
   if (ir === null || runtime === null) throw new Error('Missing game content');
-  const { map, script } = readVerifiedMapDocuments(handle);
+  const { map } = readVerifiedMapDocuments(handle);
+  const lowered = lowerVerifiedMapScript(handle, ir);
+  const script = lowered?.script ?? null;
   assertMultiplayerMap(script);
   const slots = script === null ? [] : mapLobbySlots(script);
   restoreSavedSeats(
@@ -59,7 +62,7 @@ export async function validateNetworkSave(save: SaveGame, handle: VerifiedMapDoc
   const { sim } = restoreMapWorld(
     {
       map: lowerMapTerrain(decodeTerrain(map), ir),
-      ...(script?.entities === undefined ? {} : { entities: script.entities }),
+      ...(lowered === null ? {} : { entities: lowered.entities }),
       ir,
       playerRoster: seated.script?.players ?? [],
       script: seated.world,

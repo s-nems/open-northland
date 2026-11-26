@@ -351,7 +351,8 @@ describe('a session with a changed seat', () => {
     const inputs = {
       map: authoredMapFile(),
       ir: rows as ContentIr,
-      script: { ...roster, entities: scriptEntities(AUTHORED_ENTITIES) },
+      script: roster,
+      entities: scriptEntities(AUTHORED_ENTITIES),
       content: null,
       session: session([seat(0, SARACEN), seat(2)]),
       missions: null,

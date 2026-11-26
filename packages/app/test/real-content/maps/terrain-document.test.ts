@@ -11,9 +11,7 @@ import {
   mapConversionViewPath,
   mapStageRefusals,
   materialTable,
-  ScriptDocument,
   transitionRef,
-  writeMapDocument,
 } from '@open-northland/data/map-format';
 import { saveDocuments } from '@open-northland/editor/io';
 import { type DocumentRef, openMapModel } from '@open-northland/editor/model';
@@ -29,7 +27,6 @@ import {
   triangleRankB,
   VOID_KIND,
 } from '@open-northland/editor/terrain';
-import { type ConversionTables, conversionTables } from '@open-northland/map-import';
 import { PAIR_BY_CORNERS } from '@open-northland/render/data';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { decodeTerrainDocument } from '../../../src/content/map/loader.js';
@@ -42,10 +39,10 @@ import {
   rawIrUnderTest,
   transitionRecordsUnderTest,
 } from '../helpers.js';
-import { liftedScript, servedTextDocuments } from './served-documents.js';
+import { servedScript, servedTextDocuments } from './served-documents.js';
 
 /** The v1 terrain documents the content serves, read as the loader reads them, and each map whole
- *  with its other served documents and its lifted script. */
+ *  with its other served documents. */
 
 /** Decoding every map; a hang guard sized for a contended machine. */
 const CORPUS_TIMEOUT_MS = 600_000;
@@ -179,7 +176,7 @@ function contentNamesUnderTest(): MapContentNames {
 }
 
 /**
- * Map `id` whole, as its served documents and its lifted script make it: what the format's stages
+ * Map `id` whole, as its served documents make it: what the format's stages
  * after the shape stage refuse it for, and the documents a save writes after it opened in the editor
  * with nothing edited, every document a candidate. `text` is the served terrain document.
  */
@@ -187,16 +184,15 @@ function wholeMap(
   id: string,
   text: string,
   terrain: DecodedTerrain,
-  tables: ConversionTables,
   names: MapContentNames,
 ): Pick<ServedMap, 'refusals' | 'savedDocuments'> {
   const { texts, meta, strings, briefing } = servedTextDocuments(id);
-  const script = liftedScript(id, terrain, tables).document;
-  const map = { meta, main: { terrain, script, strings, briefing }, subMaps: new Map() };
+  const script = servedScript(id);
+  const map = { meta, main: { terrain, script: script.document, strings, briefing }, subMaps: new Map() };
   const refusals = mapStageRefusals(map, null, names).flatMap(({ stage, refusals: reasons }) =>
     reasons.map((refusal) => `${stage}: ${refusal.reason} at ${refusal.path.join('.')}`),
   );
-  const stored = { ...texts, terrain: text, script: writeMapDocument(ScriptDocument, script) };
+  const stored = { ...texts, terrain: text, script: script.text };
   // Last: the model takes the decoded lanes as its own, though it writes none of them here.
   const model = openMapModel(map);
   const save = saveDocuments(model, MAIN_DOCUMENTS, { documents: stored, subMaps: new Map() }, SAVED);
@@ -207,7 +203,6 @@ function servedMap(
   id: string,
   materials: MaterialTable,
   rules: GroundRules,
-  tables: ConversionTables,
   names: MapContentNames,
 ): ServedMap {
   const text = readFileSync(resolve(mapsDir(), `${id}.json`), 'utf8');
@@ -219,7 +214,7 @@ function servedMap(
     shadeExceptions: terrain.shade.cells.length,
     nodes: terrain.width * terrain.height * HALF_CELLS_PER_CELL * HALF_CELLS_PER_CELL,
     roughnessExceptions: terrain.roughness.nodes.length,
-    ...wholeMap(id, text, terrain, tables, names),
+    ...wholeMap(id, text, terrain, names),
   };
 }
 
@@ -234,9 +229,8 @@ describe.runIf(hasRealIr() && existsSync(mapsDir()))('v1 terrain documents of th
     const view = conversionViewUnderTest();
     const materials = materialTable(view);
     const rules = groundRules(view, transitionRecordsUnderTest());
-    const tables = conversionTables(view);
     const names = contentNamesUnderTest();
-    maps = mapIds().map((id) => servedMap(id, materials, rules, tables, names));
+    maps = mapIds().map((id) => servedMap(id, materials, rules, names));
   }, CORPUS_TIMEOUT_MS);
 
   it('were lifted with the conversion view the content serves beside its IR', () => {
@@ -268,7 +262,7 @@ describe.runIf(hasRealIr() && existsSync(mapsDir()))('v1 terrain documents of th
     expect(sum(maps, 'shadeExceptions')).toBe(0);
   });
 
-  it('pass every stage of the format with their strings, briefing, meta and lifted script', () => {
+  it('pass every stage of the format with their strings, briefing, meta and script', () => {
     expect(maps.flatMap(({ id, refusals }) => refusals.map((refusal) => `${id}: ${refusal}`))).toEqual([]);
   });
 

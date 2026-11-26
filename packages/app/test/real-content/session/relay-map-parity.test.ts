@@ -20,7 +20,13 @@ import { assemblePacedRoom, PacedStage } from '../../support/net-worker/paced-st
 import { WorkerHeadlessClient } from '../../support/net-worker/worker-headless-client.js';
 import { bundleTestWorker } from '../../support/session-worker/start-worker.js';
 import { hasRealIr, loadContentUnderTest, rawIrUnderTest, servedTerrain } from '../helpers.js';
-import { realMapPath, realMapScript, realMapWorld, restoreRealMapWorld } from '../real-map-world.js';
+import {
+  realLoweredScript,
+  realMapPath,
+  realMapScript,
+  realMapWorld,
+  restoreRealMapWorld,
+} from '../real-map-world.js';
 
 /**
  * The relay proven on the map a session is played on: every client assembles the world from the
@@ -119,11 +125,12 @@ async function relayedMapBoot(mapId: string): Promise<(session: GameSession) => 
   const { merge } = await loadContentUnderTest();
   const map = servedTerrain(mapId);
   const ir = rawIrUnderTest() as ContentIr;
-  const script = realMapScript(mapId);
+  const lowered = realLoweredScript(mapId);
   return (session) => ({
     map,
     ir,
-    script,
+    script: lowered?.script ?? null,
+    entities: lowered?.entities ?? null,
     content: merge.content,
     session,
     missions: null,

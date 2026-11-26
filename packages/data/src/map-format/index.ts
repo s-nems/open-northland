@@ -43,6 +43,7 @@ export {
   MAP_DOCUMENTS,
   type MapDocumentKind,
   type PlacedDocument,
+  placedDocument,
 } from './header.js';
 export * from './ids.js';
 export * from './lanes.js';
