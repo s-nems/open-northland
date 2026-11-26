@@ -142,7 +142,11 @@ export function createBansBlock(ctx: PlayersContext): BansBlock {
         group: own.kinds[kind],
         choices: offered[kind]
           .filter((choice) => !banned.has(`${kind}${SEPARATOR}${choice.slug}`))
-          .map((choice) => ({ id: `${kind}${SEPARATOR}${choice.slug}`, label: choice.name })),
+          .map((choice) => ({
+            id: `${kind}${SEPARATOR}${choice.slug}`,
+            label: choice.name,
+            ...(choice.detail === undefined ? {} : { detail: choice.detail }),
+          })),
       })),
     ];
     const add = dropdownControl<string>({

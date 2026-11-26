@@ -2,20 +2,23 @@ import type { ContentSet } from '@open-northland/data';
 import type { BanKind, HeadquartersTest } from '@open-northland/editor/players';
 import type { SentenceNames } from '@open-northland/editor/rules';
 import { systems } from '@open-northland/sim';
+import { PROFESSIONS } from '../../../../catalog/professions.js';
 import { compareLabels } from '../../../../i18n/index.js';
 
-/** A content name the stage offers: its slug and its name in the shown language. */
+/** A content name the stage offers: its slug and its name in the shown language, with the slug as a
+ *  detail where another record of the list has the same name. */
 export interface NamedSlug {
   readonly slug: string;
   readonly name: string;
+  readonly detail?: string;
 }
 
 /** What the Players stage offers and names from the content, the same on every map. */
 export interface PlayerChoices {
   /** The civilizations a player may be, by name. */
   readonly tribes: readonly NamedSlug[];
-  /** What a player of `tribe` may be banned from: the professions, buildings and products the tribe
-   *  has, each kind by name. A tribe the content lacks has none. */
+  /** What a ban of a player of `tribe` can act on, each kind by name: the trades a settler takes up, the
+   *  buildings and the goods made or gathered, of those the tribe has. A tribe the content lacks has none. */
   bansOf(tribe: string): Readonly<Record<BanKind, readonly NamedSlug[]>>;
   /** The buildings a paper of a player of `tribe` may put up, by name. */
   buildingsOf(tribe: string): readonly NamedSlug[];
@@ -29,8 +32,6 @@ export interface PlayerChoices {
 /** The kinds of content name the stage shows. */
 export type NamedKind = 'tribe' | 'job' | 'houseType' | 'good';
 
-/** The jobs `jobtypes.ini` gives an animal for its age, which no player learns. */
-const ANIMAL_AGES: ReadonlySet<string> = new Set(['baby_animal', 'adult_animal']);
 const NO_BANS: Readonly<Record<BanKind, readonly NamedSlug[]>> = { job: [], house: [], good: [] };
 
 interface Typed {
@@ -43,13 +44,32 @@ export function playerChoices(
   names: Pick<SentenceNames, 'content' | 'stance'>,
 ): PlayerChoices {
   const compare = compareLabels();
-  const named = (kind: NamedKind, rows: readonly Typed[]): NamedSlug[] =>
-    rows
-      .map((row) => ({ slug: row.id, name: names.content(kind, row.id) }))
-      .sort((a, b) => compare(a.name, b.name));
-  const produced = new Set(content.buildings.flatMap((building) => building.produces));
-  const jobs = content.jobs.filter((job) => !ANIMAL_AGES.has(job.id));
-  const goods = content.goods.filter((good) => produced.has(good.typeId));
+  const named = (kind: NamedKind, rows: readonly Typed[]): NamedSlug[] => {
+    const listed = rows.map((row) => ({ slug: row.id, name: names.content(kind, row.id) }));
+    const counts = new Map<string, number>();
+    for (const { name } of listed) counts.set(name, (counts.get(name) ?? 0) + 1);
+    return listed
+      .map((row) => ((counts.get(row.name) ?? 0) > 1 ? { ...row, detail: row.slug } : row))
+      .sort((a, b) => compare(a.name, b.name) || compare(a.slug, b.slug));
+  };
+  // A job ban stops a settler taking up the trade: the roster's trades, a workplace's or a tribe's
+  // trades and the soldier classes. Life stages, heroes, animals and vehicles take up none.
+  const trades = new Set([
+    ...PROFESSIONS.map((profession) => profession.jobType),
+    ...content.buildings.flatMap((building) => building.workers.map((worker) => worker.jobType)),
+    ...content.tribes.flatMap((tribe) =>
+      tribe.jobEnables.flatMap((edge) => (edge.kind === 'job' ? [edge.targetId] : [])),
+    ),
+  ]);
+  const jobs = content.jobs.filter(
+    (job) => trades.has(job.typeId) || systems.isSoldierJob(content, job.typeId),
+  );
+  // A good ban stops a house making it and a settler gathering it.
+  const made = new Set([
+    ...content.buildings.flatMap((building) => building.produces),
+    ...content.gatheringPipeline.map((gathered) => gathered.goodType),
+  ]);
+  const goods = content.goods.filter((good) => made.has(good.typeId));
   const tribes = new Map(content.tribes.map((tribe) => [tribe.id, tribe]));
   const known: Readonly<Record<NamedKind, ReadonlySet<string>>> = {
     tribe: new Set(tribes.keys()),

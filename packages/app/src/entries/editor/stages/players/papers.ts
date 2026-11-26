@@ -60,7 +60,11 @@ export function createPapersBlock(ctx: PlayersContext): PapersBlock {
     const papers = papersOf(view.script, seat);
     const buildings = ctx.choices.buildingsOf(entry.tribe);
     const houseName = (slug: string) => contentName(ctx.words, ctx.choices, 'houseType', slug);
-    const houses = buildings.map((building) => ({ id: building.slug, label: building.name }));
+    const houses = buildings.map((building) => ({
+      id: building.slug,
+      label: building.name,
+      ...(building.detail === undefined ? {} : { detail: building.detail }),
+    }));
     const title = element('h4', 'editor-players__label');
     write(title, own.title);
     const count = element('span', 'editor-players__count');
