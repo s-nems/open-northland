@@ -192,7 +192,11 @@ describe('the place tool', () => {
     pick.hovering?.(FREE_NODE, false);
     expect(seen.keys).toEqual(['pobiera rodzaj', 'odkłada narzędzie']);
     window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Alt' }));
-    expect([seen.hints.at(-1), seen.ghosts.at(-1)]).toEqual(['pobiera rodzaj', null]);
+    expect([seen.hints.at(-1), seen.ghosts.at(-1), seen.keys]).toEqual([
+      'pobiera rodzaj',
+      null,
+      ['odkłada narzędzie'],
+    ]);
     window.dispatchEvent(new KeyboardEvent('keyup', { key: 'Alt' }));
     expect(seen.hints.at(-1)).toBe('stawia: Skała');
     pick.cancelled();

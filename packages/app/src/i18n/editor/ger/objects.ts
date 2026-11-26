@@ -307,6 +307,7 @@ export const objects = {
     refused: 'setzt nichts: {reason}',
     takes: 'übernimmt die Art',
     putsDown: 'legt das Werkzeug weg',
+    toolDown: 'nichts, das Werkzeug ist weggelegt',
   },
   picked: 'Von der Karte übernommen: {kind}.',
   nothingToPick: 'Hier steht kein Objekt zum Übernehmen.',

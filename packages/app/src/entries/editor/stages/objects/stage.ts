@@ -12,6 +12,7 @@ import type { AmountSource } from '../../layers/amounts.js';
 import type { NodeRange } from '../../layers/range.js';
 import { type GridLines, rovingGrid } from '../../shell/grid.js';
 import { letterOf } from '../../shell/keys.js';
+import type { ToolMouse } from '../../shell/mouse-line.js';
 import { keepKeyboardOnPanel } from '../../shell/panel-keyboard.js';
 import { seatColourName } from '../../shell/seat-ink.js';
 import { depositAmounts, depositUnits, resourceTint } from './amounts.js';
@@ -94,6 +95,9 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
       amounts,
       dispose: () => {},
     };
+
+  /** What the mouse does on the stage with the tool put down. */
+  const toolDown: ToolMouse = { left: words.mouse.toolDown, keys: [] };
 
   /** What the author chose, for the session. */
   let tool: ToolId | null = 'place';
@@ -190,6 +194,7 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
     putDown() {
       tool = null;
       show();
+      deps.map.setMouse(toolDown);
     },
   });
 
@@ -244,10 +249,12 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
     opened() {
       open = true;
       if (tool === 'place') placeTool.arm();
+      else deps.map.setMouse(toolDown);
     },
     left() {
       open = false;
       placeTool.release();
+      deps.map.setMouse(null);
     },
     travelled() {
       if (changed !== null) deps.map.reveal(changed);

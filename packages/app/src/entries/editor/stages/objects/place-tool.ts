@@ -100,11 +100,17 @@ export function createPlaceTool(deps: PlaceToolDeps): PlaceTool {
   /** The sprite of the kind and level the ghost shows, by `name:level`. */
   let sprite: { readonly key: string; readonly sprite: MapObjectSprite | null } | null = null;
   let wanted = '';
-  const keys: readonly ToolHint[] = [
-    { inputs: [{ key: ALT_KEY }, { joint: '+' }, { mouse: 'left' }], does: words.mouse.takes },
-    { inputs: [{ mouse: 'right' }, { joint: '/' }, { key: ESC_KEY }], does: words.mouse.putsDown },
-  ];
-  const tellMouse = (left: string): void => map.setMouse({ left, keys });
+  const takeKey: ToolHint = {
+    inputs: [{ key: ALT_KEY }, { joint: '+' }, { mouse: 'left' }],
+    does: words.mouse.takes,
+  };
+  const putDownKey: ToolHint = {
+    inputs: [{ mouse: 'right' }, { joint: '/' }, { key: ESC_KEY }],
+    does: words.mouse.putsDown,
+  };
+  // While Alt is held the left button's hint says what Alt + click does already.
+  const tellMouse = (left: string): void =>
+    map.setMouse({ left, keys: altHeld ? [putDownKey] : [takeKey, putDownKey] });
 
   /** Why a click on `at` places nothing, naming what stands there; null where it places. */
   const refusalAt = (at: Tile, placing: Placing): string | null => {

@@ -304,6 +304,7 @@ export const objects = {
     refused: 'places nothing: {reason}',
     takes: 'takes the kind',
     putsDown: 'puts the tool down',
+    toolDown: 'nothing, the tool is put down',
   },
   picked: 'Taken from the map: {kind}.',
   nothingToPick: 'No object stands here to take.',

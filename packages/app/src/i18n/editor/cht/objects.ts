@@ -294,6 +294,7 @@ export const objects = {
     refused: '什麼也不放：{reason}',
     takes: '取用種類',
     putsDown: '放下工具',
+    toolDown: '無，工具已放下',
   },
   picked: '已從地圖取用：{kind}。',
   nothingToPick: '這裡沒有可取用的物體。',

@@ -49,7 +49,7 @@ async function openedStage() {
   const model = openMapModel(openedFixture().map);
   const history = createHistory();
   const canvas = document.body.appendChild(document.createElement('canvas'));
-  const seen = { pick: null as MapPick | null, revealed: [] as NodeRange[] };
+  const seen = { pick: null as MapPick | null, revealed: [] as NodeRange[], mouse: [] as (string | null)[] };
   const stage = createObjectsStage({
     words: await loadEditorMessages('pol'),
     model,
@@ -79,7 +79,7 @@ async function openedStage() {
         seen.pick = pick;
       },
       release: () => {},
-      setMouse: () => {},
+      setMouse: (mouse) => seen.mouse.push(mouse?.left ?? null),
       reveal: (box) => seen.revealed.push(box),
       ghost: () => {},
       buildingAt: () => null,
@@ -113,6 +113,15 @@ describe('the Objects stage', () => {
     (document.activeElement as HTMLElement | null)?.blur();
     canvas.dispatchEvent(new Event('pointerup'));
     expect(document.activeElement).toBe(stage.element);
+    stage.dispose();
+  });
+
+  it('says on the mouse line that the tool is put down, also when the stage opens again, and nothing once left', async () => {
+    const { stage, pick, seen } = await openedStage();
+    pick.cancelled();
+    stage.left();
+    stage.opened();
+    expect(seen.mouse.slice(-4)).toEqual([null, 'nic, narzędzie odłożone', null, 'nic, narzędzie odłożone']);
     stage.dispose();
   });
 });
