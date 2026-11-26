@@ -1078,6 +1078,15 @@ the holder of the map library can tell.
   fields: every `label`, `materials` and `picks`. Strings,
   briefing, meta and assets stay out, so two players with the same rules and different translations
   play together. Assets are checked by their own hashes.
+- The order of a terrain dictionary and every name in it are hashed, a name no lane indexes
+  included (`ground.patterns`, `transitions.records`, `objects.types`; `materials` stays out whole):
+  one map written with a permuted dictionary and its lanes renumbered to match, or with one more
+  name, gets another fingerprint. The format sets no canonical dictionary order, so a writer keeps a
+  dictionary as it read it, in its order and with its unused names, and appends a name it adds. The
+  importer writes the source's order and every transition record the source lists (each content map
+  holds records no cell draws); the editor model appends a name and its undo takes it off
+  (`TerrainNames`, `packages/editor/src/model/terrain.ts`). A save without a terrain edit therefore
+  keeps the fingerprint.
 - Listings, installed records, the room handshake and the catalogue use the rules fingerprint.
 - A save header records `mapId`, `subMapId` (null on the main map) and `mapRulesFingerprint` beside
   today's `mapFingerprint` and program fingerprints; restore refuses a map whose rules fingerprint
