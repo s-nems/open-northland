@@ -45,6 +45,8 @@ export interface WeatherToolDeps {
   readonly leave: () => void;
   /** Say a passing note by the status bar. */
   readonly say: (text: string) => void;
+  /** Take back the passing note: the author did something the tool accepted. */
+  readonly quiet: () => void;
 }
 
 /** „Obszar pogody” (UI.md "Teren"): its options, the map's areas and the drags that make them. */
@@ -89,6 +91,7 @@ export function createWeatherTool(deps: WeatherToolDeps): WeatherTool {
     commitWeather(model, history, edit, step(key));
     // What the author just did shows; only an undo or redo brings an area into view.
     changed = null;
+    deps.quiet();
   };
   const selectedArea = (): WeatherArea | undefined => (selected === null ? undefined : areas()[selected]);
   /** The selected area with `patch`, as one step. */
@@ -145,6 +148,7 @@ export function createWeatherTool(deps: WeatherToolDeps): WeatherTool {
   function select(index: number | null, reveal = false): void {
     const area = index === null ? undefined : areas()[index];
     selected = area === undefined ? null : index;
+    deps.quiet();
     if (area !== undefined && reveal) map.reveal(rangeOf(rectOf(area)));
     draw();
   }

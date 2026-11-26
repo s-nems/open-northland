@@ -318,6 +318,10 @@ export function createTerrainStage(deps: TerrainStageDeps): TerrainStage {
     draws: () => open && options.tool === 'weather' && !map.armed() && !deps.busy(),
     leave: () => tools.focus(options.tool),
     say: (text) => say(text),
+    quiet: () => {
+      unsay?.();
+      unsay = null;
+    },
   });
 
   const sections: readonly { readonly node: HTMLElement; readonly tools: readonly UsableToolId[] }[] = [

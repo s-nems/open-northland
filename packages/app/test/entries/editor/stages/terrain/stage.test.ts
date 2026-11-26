@@ -614,6 +614,28 @@ describe('the Terrain stage', () => {
       expect(model.main.script.start.weather).toEqual([area(2, 2, 4, 4)]);
     });
 
+    it('says a drag was taken back until the next drag, selection or removal is accepted', async () => {
+      const { model, atNode, key, seen } = await withAreas([area(2, 2, 4, 4)]);
+      const cancelled = 'Przeciąganie anulowane: żaden obszar się nie zmienił.';
+      const cancel = () => {
+        atNode('pointerdown', 10, 10);
+        atNode('pointermove', 14, 14);
+        key('Escape');
+        atNode('pointerup', 14, 14, { buttons: 0 });
+        expect(seen.said).toEqual([cancelled]);
+      };
+      cancel();
+      atNode('pointerdown', 10, 10);
+      atNode('pointermove', 14, 14);
+      atNode('pointerup', 14, 14, { buttons: 0 });
+      expect(model.main.script.start.weather).toHaveLength(2);
+      expect(seen.said).toEqual([]);
+      cancel();
+      atNode('pointerdown', 3, 3);
+      atNode('pointerup', 3, 3, { buttons: 0 });
+      expect(seen.said).toEqual([]);
+    });
+
     it('removes a focused area with Delete', async () => {
       const { view, model } = await withAreas([area(2, 2, 4, 4), area(8, 2, 10, 4)]);
       const row = view.element.querySelectorAll<HTMLElement>('.editor-weather__area')[1];
