@@ -1,5 +1,5 @@
 import { mapHoldsNode, mapModulePoints, mapModuleSeats } from '../../map-modules/fit.js';
-import { MAX_PAGE_PARAGRAPHS, pageParagraphs } from '../lower-page.js';
+import { MAX_PAGE_PARAGRAPHS, pageParagraphs } from '../lower/page.js';
 import { type FindingDocument, Findings, type MapRefusal, refusal } from './findings.js';
 import type { ValidatedScope } from './scope.js';
 

@@ -64,16 +64,16 @@ export {
   type TypedResult,
 } from './lines.js';
 export type { LoweringRows } from './lower/names.js';
-export { type LowerRefusal, ScriptNotLowered } from './lower/refusal.js';
-export { type LoweredScript, lowerScript, type ScriptSurroundings } from './lower/script.js';
-export { lowerTerrain } from './lower/terrain.js';
 export {
   editorPageClips,
   type LayoutPage,
   lowerPage,
   type PageSources,
   type PageText,
-} from './lower-page.js';
+} from './lower/page.js';
+export { type LowerRefusal, ScriptNotLowered } from './lower/refusal.js';
+export { type LoweredScript, lowerScript, type ScriptSurroundings } from './lower/script.js';
+export { lowerTerrain } from './lower/terrain.js';
 export * from './materials.js';
 export {
   FrozenMeta,

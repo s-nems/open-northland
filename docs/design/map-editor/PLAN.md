@@ -2300,7 +2300,7 @@ from S7.
   (`stages/texts/pages/book.ts`) is the game's mission book: it takes no picture URL and its narration
   player is silent (notes `pictureNotShown`, `voiceShown`); give it the map's asset URLs and a player.
   In a match an editor page's picture and recordings already resolve by asset id
-  (`lowerPage`, `editorPageClips` in `data/map-format/lower-page.ts`; `mapBriefingPictures`,
+  (`lowerPage`, `editorPageClips` in `data/map-format/lower/page.ts`; `mapBriefingPictures`,
   `mapBriefingVoices`), so a voice uploaded here plays in a match.
 
 #### M7-05 Picture and recording slots on a briefing page (small)

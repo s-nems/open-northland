@@ -1,14 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import type { Asset } from '../../src/map-format/assets.js';
-import type { BriefingDocument } from '../../src/map-format/briefing.js';
+import type { Asset } from '../../../src/map-format/assets.js';
+import type { BriefingDocument } from '../../../src/map-format/briefing.js';
 import {
   editorPageClips,
   type LayoutPage,
   lowerPage,
   MAX_PAGE_PARAGRAPHS,
-} from '../../src/map-format/lower-page.js';
-import type { StringsDocument } from '../../src/map-format/strings.js';
-import { callbackVoice } from '../../src/schema/maps/briefing.js';
+} from '../../../src/map-format/lower/page.js';
+import type { StringsDocument } from '../../../src/map-format/strings.js';
+import { callbackVoice } from '../../../src/schema/maps/briefing.js';
 
 const header = { document: 'briefing', format: 1, map: 'wyspa' } as const;
 const PICTURE = '0123456789abcdef';

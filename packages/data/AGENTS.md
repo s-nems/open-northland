@@ -48,8 +48,8 @@
   document to the game's in-memory terrain (`TerrainMapFile` in `src/schema/maps/terrain/`), a
   script document to the script and authored units (`MapScript`, `TerrainEntities`), names joined
   through the content joins and kept lines read back through `src/script-lines/`. It refuses with
-  `ScriptNotLowered`, a reason and a path, and never with a raw error. `lower-page.ts` lowers an editor's briefing page to the
-  hypertext blocks the mission book reads.
+  `ScriptNotLowered`, a reason and a path, and never with a raw error; and an editor's briefing
+  page to the hypertext blocks the mission book reads.
 - `src/` root: lookups and pure helpers over parsed content, the content joins a map's names resolve
   through, and the base64 byte pair that map lanes and the network codecs share.
 

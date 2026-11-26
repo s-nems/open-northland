@@ -1,11 +1,11 @@
-import { type Language, textReadingOrder } from '../languages.js';
-import type { HypertextAlign, HypertextBlock } from '../schema/gui/hypertext.js';
-import { callbackClip, voiceCallback } from '../schema/maps/briefing.js';
-import type { Asset } from './assets.js';
-import { MAX_LIST_ENTRIES } from './bounded.js';
-import { type BriefingDocument, convertedPictureFile, type Page } from './briefing.js';
-import type { PageId, TextId } from './ids.js';
-import type { StringsDocument } from './strings.js';
+import { type Language, textReadingOrder } from '../../languages.js';
+import type { HypertextAlign, HypertextBlock } from '../../schema/gui/hypertext.js';
+import { callbackClip, voiceCallback } from '../../schema/maps/briefing.js';
+import type { Asset } from '../assets.js';
+import { MAX_LIST_ENTRIES } from '../bounded.js';
+import { type BriefingDocument, convertedPictureFile, type Page } from '../briefing.js';
+import type { PageId, TextId } from '../ids.js';
+import type { StringsDocument } from '../strings.js';
 
 /** A briefing page made in the editor: one layout, its texts in the strings document. */
 export type LayoutPage = Extract<Page, { readonly layout: unknown }>;

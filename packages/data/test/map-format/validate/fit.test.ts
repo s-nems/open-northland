@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MAX_PAGE_PARAGRAPHS } from '../../../src/map-format/lower-page.js';
+import { MAX_PAGE_PARAGRAPHS } from '../../../src/map-format/lower/page.js';
 import { briefing, draft, PERSON, refusalsOf, SEAT, script, strings, warningsOf } from './fixture.js';
 
 /** The fixture map is 2 x 2 cells, so its lattice ends at node 3. */
