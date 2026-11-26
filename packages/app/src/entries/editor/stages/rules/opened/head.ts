@@ -13,6 +13,7 @@ import { createSwitch } from '../../../../../hud/dom/parts/switch.js';
 import { quietTextField } from '../../../../../hud/dom/parts/text-field.js';
 import type { EditorMessages } from '../../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../../i18n/index.js';
+import { showStored, writeStored } from '../../../shell/stored-text.js';
 import { ARROWS } from './line-view.js';
 
 /** The focus key of the name field. */
@@ -79,11 +80,9 @@ export function createRuleHead(
   setTip(name, opened.labelTip);
   const commitName = act((rule) => {
     const typed = name.value.trim();
-    if (typed === '' && rule.label !== undefined) {
-      name.value = rule.label;
-      return;
-    }
-    deps.commit(setRule(deps.script(), rule.id, { setting: 'label', value: typed }));
+    if (typed !== '' || rule.label === undefined)
+      deps.commit(setRule(deps.script(), rule.id, { setting: 'label', value: typed }));
+    writeStored(name, current()?.label ?? '');
   });
   name.addEventListener('change', commitName);
   name.addEventListener('keydown', (event) => {
@@ -91,7 +90,7 @@ export function createRuleHead(
     if (event.isComposing) return;
     if (event.key === 'Enter') commitName();
     if (event.key !== 'Escape') return;
-    name.value = current()?.label ?? '';
+    writeStored(name, current()?.label ?? '');
     column.focus();
   });
   const control = (key: string, text: string): HTMLButtonElement => {
@@ -203,7 +202,8 @@ export function createRuleHead(
     update(rule, at, text, fresh) {
       place = at;
       write(number, formatMessage(deps.words.rules.list.number, { number: at.run + 1 }));
-      if (fresh || document.activeElement !== name) name.value = rule.label ?? '';
+      if (fresh) writeStored(name, rule.label ?? '');
+      else showStored(name, rule.label ?? '');
       setDisabled(up, at.first);
       setTip(up, at.first ? opened.firstInFolder : opened.upTip);
       setDisabled(down, at.last);

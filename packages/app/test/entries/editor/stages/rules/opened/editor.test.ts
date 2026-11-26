@@ -205,6 +205,23 @@ describe('the opened rule', () => {
     );
   });
 
+  it('shows an undo and a redo of its name in the name field the keyboard stays in', async () => {
+    const { model, history, stage } = await openRulesStage();
+    click(ruleRow(1));
+    const field = name();
+    if (field === null) throw new Error('no name field');
+    field.focus();
+    field.value = ' Fala ';
+    key(field, { key: 'Enter' });
+    expect([rulesOf(model)[0]?.label, field.value]).toEqual(['Fala', 'Fala']);
+    history.undo();
+    stage.travelled();
+    expect([document.activeElement, field.value]).toEqual([field, 'Odprawa']);
+    history.redo();
+    stage.travelled();
+    expect(field.value).toBe('Fala');
+  });
+
   it('takes no Enter of an input method as the name, and keeps an empty name from clearing it', async () => {
     const { model } = await openRulesStage();
     click(ruleRow(1));

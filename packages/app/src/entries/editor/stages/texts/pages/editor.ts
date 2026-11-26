@@ -12,7 +12,8 @@ import {
 import { quietTextField } from '../../../../../hud/dom/parts/text-field.js';
 import type { EditorMessages } from '../../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../../i18n/index.js';
-import { createFieldPair, type PairView, showValue, textField } from '../field-pair.js';
+import { showStored } from '../../../shell/stored-text.js';
+import { createFieldPair, type PairView, textField } from '../field-pair.js';
 import { createFileSlot, type FileSlot, type FileSlotView } from '../files/slot.js';
 import type { FileWordsContext } from '../files/words.js';
 
@@ -261,7 +262,7 @@ export function createPageEditor(
     show(view) {
       if (shown?.label !== view.label) sayName(false);
       shown = view;
-      showValue(name, view.label);
+      showStored(name, view.label);
       name.readOnly = !view.editable;
       setHidden(made, !view.editable);
       setHidden(converted, view.editable);

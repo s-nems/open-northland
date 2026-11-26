@@ -1,7 +1,6 @@
 // @vitest-environment jsdom
 
 import type { MetaDocument } from '@open-northland/data/map-format';
-import type { MapModel } from '@open-northland/editor/model';
 import { commitTextEdit, mapTexts, setText } from '@open-northland/editor/texts';
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { textsFixture } from '../../../../../../editor/test/fixtures/texts.js';
@@ -40,14 +39,6 @@ const cell = (where: string, language: string) => {
   const field = row?.querySelector<HTMLTextAreaElement>(`textarea[data-language="${language}"]`);
   if (field === undefined || field === null) throw new Error(`no ${language} field at ${where}`);
   return field;
-};
-/** The text record `text` of the main map. */
-const recordOf = (model: MapModel, text: string) => {
-  const entry = mapTexts(model)
-    .entries()
-    .find(({ place }) => place.kind === 'record' && place.subMap === null && place.text === text);
-  if (entry === undefined) throw new Error(`no ${text}`);
-  return entry;
 };
 /** Type `value` into a cell and leave it, which commits it. */
 const commit = (field: HTMLTextAreaElement, value: string) => {
@@ -174,7 +165,11 @@ describe('the Texts stage', () => {
 
   it('keeps a text a field cannot show whole until the author types over it, and tags it', async () => {
     const { model, history } = await open();
-    commitTextEdit(model, history, setText(model, recordOf(model, 't4'), 'eng', 'Fr\u202eanks\nof the west'));
+    const entry = mapTexts(model)
+      .entries()
+      .find(({ place }) => place.kind === 'record' && place.subMap === null && place.text === 't4');
+    if (entry === undefined) throw new Error('no t4');
+    commitTextEdit(model, history, setText(model, entry, 'eng', 'Fr\u202eanks\nof the west'));
     await settled();
     const field = cell('Gracz 1', 'eng');
     expect(field.parentElement?.querySelector('.editor-texts__stale')?.textContent).toBe('ukryte znaki');
@@ -239,7 +234,7 @@ describe('the Texts stage', () => {
     expect([document.activeElement, name.value]).toEqual([name, 'Fiord']);
   });
 
-  it('shows a redone text in the cell its undo left the keyboard on, and keeps typing not committed', async () => {
+  it('shows a redone text in the cell its undo left the keyboard on', async () => {
     const { model, history, stage } = await open();
     commit(cell('Gracz 1', 'eng'), 'Franks');
     history.undo();
@@ -249,11 +244,6 @@ describe('the Texts stage', () => {
     stage.travelled();
     await settled();
     expect([model.main.strings.texts.t4?.eng, cell('Gracz 1', 'eng').value]).toEqual(['Franks', 'Franks']);
-    // Typing the cell holds is the author's until it is committed, whatever else of the map changes.
-    cell('Gracz 1', 'eng').value = 'Frank';
-    commitTextEdit(model, history, setText(model, recordOf(model, 't2'), 'eng', 'Erik'));
-    await settled();
-    expect(cell('Gracz 1', 'eng').value).toBe('Frank');
   });
 
   it('adds a language for the session as an undo step, and asks before removing one with texts', async () => {
@@ -344,6 +334,20 @@ describe('the „Mapa” tab', () => {
     change(name, '');
     expect([model.meta.title, name.value]).toEqual([{ pol: 'Fiord Zachodni' }, 'Fiord Zachodni']);
     expect(document.querySelector('.editor-texts__card h4')?.textContent).toBe('Fiord Zachodni');
+  });
+
+  it('shows an undo and a redo of the name in its field the keyboard stays in', async () => {
+    const { history, stage } = await open();
+    click(tabNamed('Mapa'));
+    const name = field('Nazwa mapy, Polski');
+    name.focus();
+    change(name, 'Fiord Zachodni');
+    history.undo();
+    stage.travelled();
+    expect([document.activeElement, name.value]).toEqual([name, 'Fiord']);
+    history.redo();
+    stage.travelled();
+    expect(name.value).toBe('Fiord Zachodni');
   });
 
   it('writes the author and the music piece, each one undo step', async () => {

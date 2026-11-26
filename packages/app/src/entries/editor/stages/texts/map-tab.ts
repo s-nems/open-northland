@@ -13,7 +13,8 @@ import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { formatMessage, pluralForm } from '../../../../i18n/index.js';
 import { createPreviewButtons, type GameSoundPlayer, musicStem } from '../../shell/game-sound.js';
 import { hasHiddenCharacters, shownMapText } from '../../shell/map-text.js';
-import { createFieldPair, showValue, textField } from './field-pair.js';
+import { showStored } from '../../shell/stored-text.js';
+import { createFieldPair, textField } from './field-pair.js';
 import type { RowContext } from './row-words.js';
 
 /** The longest map name and description the editor offers, editor design values (UI.md "Tab „Mapa”");
@@ -237,7 +238,7 @@ export function createMapTab(
         stale: view.stale.description,
         hidden: view.hidden.description,
       });
-      showValue(author, view.author);
+      showStored(author, view.author);
       music.setActive(view.music === null ? NO_MUSIC : `${view.music}`);
       if (view.music !== listened) sounds.player.stop();
       listened = view.music;

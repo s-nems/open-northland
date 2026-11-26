@@ -4,17 +4,13 @@ import { element, setAttribute, setHidden, setTip, write } from '../../../../hud
 import { quietTextField } from '../../../../hud/dom/parts/text-field.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../i18n/index.js';
+import { showStored, writeStored } from '../../shell/stored-text.js';
 
 type TextsWords = EditorMessages['texts'];
 type Control = HTMLInputElement | HTMLTextAreaElement;
 
 /** A field shows how many characters it holds from this share of its limit on, an editor design value. */
 const COUNTER_FROM_SHARE = 0.8;
-
-/** `control` shows `value` unless it holds the keyboard, whose typing it keeps. */
-export function showValue(control: Control, value: string): void {
-  if (document.activeElement !== control && control.value !== value) control.value = value;
-}
 
 /**
  * `control` as a field of the stage: with `max` its counter shows near the limit; Esc puts the stored
@@ -39,12 +35,12 @@ export function textField<Field extends Control>(
   control.addEventListener('input', count);
   control.addEventListener('change', () => {
     commit(control.value);
-    control.value = stored();
+    writeStored(control, stored());
     count();
   });
   control.addEventListener('keydown', (event) => {
     if (!(event instanceof KeyboardEvent) || event.key !== 'Escape') return;
-    control.value = stored();
+    writeStored(control, stored());
     count();
     control.select();
   });
@@ -146,12 +142,12 @@ export function createFieldPair(spec: FieldPairSpec): FieldPair {
       const { required, beside } = view;
       setHidden(hidden, !view.hidden);
       write(tags[0], names[required]);
-      showValue(fields[0], view.words[required] ?? '');
+      showStored(fields[0], view.words[required] ?? '');
       name(fields[0], required);
       setHidden(second, beside === null);
       if (beside === null) return;
       write(tags[1], names[beside]);
-      showValue(fields[1], view.words[beside] ?? '');
+      showStored(fields[1], view.words[beside] ?? '');
       fields[1].placeholder = words.map.untranslated;
       name(fields[1], beside);
       setHidden(stale, view.stale === null);
