@@ -1,5 +1,5 @@
 import { NARRATION_IDLE } from '@open-northland/audio';
-import { type BriefingVoice, briefingVoiceKey, type Language } from '@open-northland/data';
+import { type BriefingVoice, briefingVoiceKey, callbackVoice, type Language } from '@open-northland/data';
 import type { AssetId } from '@open-northland/data/map-format';
 import type { MissionPage } from '../../../../../game/map/mission-brief.js';
 import { type BookReading, createBookWindow } from '../../../../../hud/dom/mission-book/book-window.js';
@@ -108,7 +108,7 @@ export function createPageBook(
     };
     frame = requestAnimationFrame(tick);
   };
-  const voice = previewVoice(files.media, () => view?.recordings ?? new Map(), follow);
+  const voice = previewVoice(files.media, () => view, follow);
   const book = createBookWindow({
     plane: host,
     camera: NO_CAMERA,
@@ -158,19 +158,33 @@ export function createPageBook(
 }
 
 /**
- * The book's narration player over the editor's `media`: a clip speaks the recording `recordings` holds
- * for it, can speak once the session holds its bytes, and its line is the one the book started while
- * the player still stands on that recording. `follow` is told each time the line moves.
+ * The book's narration player over the editor's `media`: a clip speaks the recording the shown view's
+ * `recordings` holds for it, and can speak once the session holds its bytes. Its line is the clip the
+ * book started while the player stands on that recording, else the shown page's clip whose recording
+ * the player stands on, as a slot started it. `follow` is told each time the line moves.
  */
 function previewVoice(
   media: FileMedia,
-  recordings: () => ReadonlyMap<string, AssetId>,
+  shown: () => PageBookView | null,
   follow: () => void,
 ): BriefingVoicePlayer {
   let line: BriefingVoice | null = null;
-  const assetOf = (voice: BriefingVoice): AssetId | undefined => recordings().get(briefingVoiceKey(voice));
-  const speaking = (): BriefingVoice | null =>
-    line !== null && media.current !== null && media.current === assetOf(line) ? line : null;
+  const assetOf = (voice: BriefingVoice): AssetId | undefined =>
+    shown()?.recordings.get(briefingVoiceKey(voice));
+  /** The clips the shown page speaks. */
+  const spoken = (): BriefingVoice[] => {
+    const page = shown()?.page;
+    return (page?.blocks ?? []).flatMap((block) => {
+      const voice = block.kind === 'callback' ? callbackVoice(page?.lang ?? null, block.args) : null;
+      return voice === null ? [] : [voice];
+    });
+  };
+  const speaking = (): BriefingVoice | null => {
+    const current = media.current;
+    if (current === null) return null;
+    if (line !== null && assetOf(line) === current) return line;
+    return spoken().find((voice) => assetOf(voice) === current) ?? null;
+  };
   const play = (voice: BriefingVoice): void => {
     const asset = assetOf(voice);
     if (asset === undefined) return;
@@ -207,8 +221,8 @@ function previewVoice(
       follow();
     },
     state() {
-      const spoken = speaking();
-      return spoken === null ? { ...NARRATION_IDLE, voice: null } : { ...media.state(), voice: spoken };
+      const voice = speaking();
+      return voice === null ? { ...NARRATION_IDLE, voice: null } : { ...media.state(), voice };
     },
   };
 }

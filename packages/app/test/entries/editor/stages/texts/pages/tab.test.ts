@@ -476,12 +476,18 @@ describe('the slots of a page`s files', () => {
     expect(notes()).not.toContain('nie ma w edytorze');
     const row = () => book()?.querySelector<HTMLElement>('.on-voice');
     const frame = () => new Promise((resolve) => requestAnimationFrame(() => resolve(undefined)));
+    const slotPlay = () => voiceSlot('Polski').querySelector('.editor-files__slotplay') as Element;
     await frame();
-    click(row()?.querySelector('[data-voice-toggle]') as Element);
+    // The slot plays the recording, and the book follows it without having played it.
+    click(slotPlay());
     await frame();
     expect([play.mock.calls.length, row()?.dataset.state]).toEqual([1, 'playing']);
-    // The slot that holds the recording plays it too.
-    expect(voiceSlot('Polski').querySelector('.editor-files__slotplay')?.textContent).toBe('Pauza');
+    click(row()?.querySelector('[data-voice-toggle]') as Element);
+    await frame();
+    expect([play.mock.calls.length, row()?.dataset.state]).toEqual([1, 'paused']);
+    click(row()?.querySelector('[data-voice-toggle]') as Element);
+    await frame();
+    expect([row()?.dataset.state, slotPlay().textContent]).toEqual(['playing', 'Pauza']);
     click(row()?.querySelector('[data-voice-toggle]') as Element);
     await frame();
     expect(row()?.dataset.state).toBe('paused');
