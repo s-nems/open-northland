@@ -86,6 +86,7 @@ export async function openAddons(
     openText: () => {},
     map: fakeMap(),
     sounds: testSoundPlayer(),
+    trail: () => {},
   });
   document.body.append(stage.element);
   const addons = tabs().at(-1);

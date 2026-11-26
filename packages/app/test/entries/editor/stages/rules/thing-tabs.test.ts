@@ -10,6 +10,7 @@ import { ruleReading } from '../../../../../src/entries/editor/stages/rules/read
 import type { RulesTab } from '../../../../../src/entries/editor/stages/rules/tabs.js';
 import { createThingTabs } from '../../../../../src/entries/editor/stages/rules/thing-tabs.js';
 import { loadEditorMessages } from '../../../../../src/i18n/editor/index.js';
+import { nodeBounds } from '../../../../../src/view/picking.js';
 import { fakeMap, STORED_NAMES, stubRulesLayout } from '../../../../support/rules-stage.js';
 
 /** The tabs of things over the fixture, its area `a1` on the 6 x 4 nodes of the fixture map. */
@@ -37,6 +38,7 @@ async function thingTabs() {
     script: () => model.main.script,
     words: words.rules,
     where: (place) => place.id,
+    nodes: nodeBounds(model.main.terrain),
   });
   const things = createThingTabs({
     words,
