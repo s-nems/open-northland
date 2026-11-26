@@ -626,6 +626,12 @@ start (UI.md section 4).
 - Verify: a unit test that a person placed for a seat is a unit of that seat; preview.
 - From the design gaps: a building's properties carry „Oferty handlowe”, the same rows as the start
   detail; the foot of the stage says what the view hides of closed seats (UI.md section 4).
+- From M5-02b: offers go through `offersOf`, `addOffer` (a building in no group gets one named after
+  it), `setOffer` and `removeOffer` (`packages/editor/src/players/offers.ts`); the Players stage draws
+  them in `createOffersBlock` (`stages/players/offers.ts`), whose card and offer rows the building's
+  properties can share once moved; `buildingName` is in `stages/players/view.ts`. The line „Z mapy: …”
+  and the chip „20 dzikie” were not built in Gracze, which has no per-unit view: UI.md places them in a
+  unit's properties. The corpus holds no player-20 building or person, only animals.
 
 #### M5-03 Computer plan tab (medium)
 Goal: the per-seat conditions and tasks in sentence form, named conditions over the slots the format
@@ -759,6 +765,9 @@ check with its stable id.
 - From the design gaps: rows for a closed seat that owns units or is named by rules, for a trade
   offer at a building of a seat no computer runs, and one row per kind of import finding (UI.md
   section 8).
+- From M5-02b: deleting a seat empties the rule fields that name it (blocking) and leaves other seats'
+  plan conditions and tasks naming it, which the format cannot empty (`script.unlistedSeat`); the
+  delete question promises Sprawdzenie lists both.
 - From M2-03: a check runs on the `MapModel` and reads its documents and lanes directly; wire the
   checker with `model.listen((change) => checker.markChanged(change.parts))`. The validator's stages
   take `MapDocuments`, whose terrain is `decodedTerrainOf`, a full pass (51 / 129 ms a scope on

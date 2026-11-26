@@ -696,9 +696,14 @@ bans, offers and plan, and rules keep naming it; choosing another control brings
 
 **Deleting.** Numbers never change. A deleted number leaves a dashed gap row „Numer 1 jest wolny.
 Numery się nie zmieniają.” between its neighbours, and the next added player fills the lowest gap. It
-removes the player's units with it. If rules use the player, a dialog lists up to 8 of them and the
-rest as a count, says those fields become empty and that Sprawdzenie lists them as blocking play, and offers „Anuluj” and „Usuń gracza”. Attitudes of the player
-are removed with it. One undo step.
+removes the player's units, walls and gates with it, the links other units hold to them, the trade
+offers of the groups its buildings leave without a building, its papers, bans and plan, and its name
+where nothing else names it; the add-ons leave it out as Dodatki would (a siege target goes, the siege
+goes off with its stronghold or last target). A player that holds nothing but its row goes at once,
+with „Cofnij” in the toast; any other asks first in a dialog that names, with counts, what goes,
+lists up to 8 of the rules that use the player and the rest as a count, says those fields become
+empty and that Sprawdzenie lists them as blocking play, and offers „Anuluj” and „Usuń gracza”.
+Attitudes of the player are removed with it. One undo step.
 
 **Start detail** (selected player, under the list). For its edits a start is the player's first
 headquarters and the player's units within the start's surroundings (`START_SURROUNDINGS_HEXES`, the
