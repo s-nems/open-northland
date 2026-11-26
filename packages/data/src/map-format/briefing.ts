@@ -71,6 +71,14 @@ export function uniqueLabel(label: string, taken: Set<string>): string {
   return unique;
 }
 
+/** The word before its number in the label of a converted page that shows no title. */
+const UNTITLED_PAGE = 'Strona';
+
+/** The label a converted page that shows no title takes: its number `n` of `pg<n>` after one word. */
+export function untitledPageLabel(n: number): string {
+  return `${UNTITLED_PAGE} ${n}`;
+}
+
 /** A page's label is the name the author and the rules see; the player never sees it. */
 const pageName = { id: PageId, label: Label };
 

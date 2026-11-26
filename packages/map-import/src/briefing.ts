@@ -17,6 +17,7 @@ import {
   type Page,
   PageId,
   uniqueLabel,
+  untitledPageLabel,
 } from '@open-northland/data/map-format';
 import {
   DEFAULT_HYPERTEXT_CHARACTERS,
@@ -179,9 +180,6 @@ function readPage(folder: MapFolder, lang: string, id: number): string | undefin
   }
 }
 
-/** The label of a page that shows no title, followed by its cutscene id. */
-const UNTITLED_PAGE = 'Strona';
-
 /**
  * The briefing document of the pages `ids` names, in that order: each page converted as `pages`
  * renders it per language, with the recording `recordingOf` gives each clip its callbacks speak. A
@@ -217,7 +215,7 @@ export function briefingDocument(
           voices[lang] = { ...voices[lang], [String(voice.id)]: recording };
         }
       }
-      const label = uniqueLabel(firstTitleLine(converted) ?? `${UNTITLED_PAGE} ${id}`, labels);
+      const label = uniqueLabel(firstTitleLine(converted) ?? untitledPageLabel(id), labels);
       return {
         id: `pg${id}`,
         label,

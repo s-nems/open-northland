@@ -18,6 +18,7 @@ export {
   type Page,
   type PageBlock,
   uniqueLabel,
+  untitledPageLabel,
 } from './briefing.js';
 export { writeMapDocument } from './canonical.js';
 export {
