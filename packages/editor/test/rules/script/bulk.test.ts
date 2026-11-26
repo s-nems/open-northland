@@ -42,6 +42,30 @@ describe('bulk edits', () => {
     expect(() => replaceInRules(rulesScript(), ['r1'], 0, 16)).toThrow('no seat');
   });
 
+  it("gives a tribe left out beside a swapped seat the new seat's tribe, and keeps one the author chose", () => {
+    const spawn = (tribe: string) =>
+      ({
+        op: 'SetHumanX',
+        player: 1,
+        tribe,
+        job: 'carrier',
+        point: 'p1',
+        people: 'untagged',
+        behaviour: 0,
+        amount: 2,
+      }) as const;
+    const script = withRule(rulesScript(), 'r4', (rule) => ({
+      ...rule,
+      actions: [...rule.actions, spawn('viking'), spawn('saracen')],
+    }));
+    // Seat 1 plays the vikings, seat 2 the franks.
+    const edit = replaceInRules(script, ['r4'], 1, 2);
+    expect(ruleOf(edit.script, 'r4').actions.slice(1)).toEqual([
+      { ...spawn('frank'), player: 2 },
+      { ...spawn('saracen'), player: 2 },
+    ]);
+  });
+
   it('replaces a place or a group by one of its kind and refuses another kind', () => {
     const places = [...rulesScript().places, { id: 'p2', kind: 'point', hx: 1, hy: 1 } as const];
     const point = replaceInRules({ ...rulesScript(), places }, ['r3', 'r5'], 'p1', 'p2');

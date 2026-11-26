@@ -3,13 +3,16 @@ import {
   GOAL_FIELDS,
   GoalLine,
   type GroupId,
+  type LineField,
   MAX_LONG_LIST_ENTRIES,
   type Place,
   RESULT_FIELDS,
   type RuleId,
   type ScriptDocument,
   Seat,
+  storedIn,
 } from '@open-northland/data/map-format';
+import { filledSlot, type SlotLine } from '../slots.js';
 import { ruleStep, type ScriptEdit } from './edit.js';
 import { replaceReferents } from './references.js';
 import { pausable, repeatTimes } from './repeat.js';
@@ -80,8 +83,8 @@ function kindOf(script: ScriptDocument, referent: Replaced): string {
 
 /**
  * Every field of the lines of rules `ids` that names `from` made to name `to`: a seat for a seat, or a
- * place or group for one of the same kind. Other rules, the computer seats and the units keep naming
- * `from`.
+ * place or group for one of the same kind. A tribe left out beside a swapped seat takes the new seat's
+ * tribe, as a slot edit gives it. Other rules, the computer seats and the units keep naming `from`.
  */
 export function replaceInRules(
   script: ScriptDocument,
@@ -99,12 +102,25 @@ export function replaceInRules(
       step,
     );
   const swap = (referent: unknown) => (referent === from ? to : undefined);
+  const seatTribes = { seatTribe: (seat: number) => script.seats.find((each) => each.seat === seat)?.tribe };
+  /** `slot` with its referents swapped, its fields written as a slot edit writes them, so a tribe left
+   *  out beside the seat goes with the seat. */
+  const swapped = <Slot extends SlotLine>(slot: Slot, fields: readonly LineField[]): Slot['line'] => {
+    const replaced = replaceReferents(slot.line, fields, swap);
+    if (replaced === slot.line) return slot.line;
+    const values = Object.fromEntries(
+      fields
+        .filter(({ name }) => storedIn(replaced, name) !== storedIn(slot.line, name))
+        .map(({ name }) => [name, storedIn(replaced, name)]),
+    );
+    return filledSlot(slot, values, seatTribes).line;
+  };
   const next = withRules(script, ids, (rule) => {
     const conditions = rewritten(rule.conditions, (line) =>
-      line.op === 'raw' ? line : replaceReferents(line, GOAL_FIELDS[line.op], swap),
+      line.op === 'raw' ? line : swapped({ list: 'conditions', line }, GOAL_FIELDS[line.op]),
     );
     const actions = rewritten(rule.actions, (line) =>
-      line.op === 'raw' ? line : replaceReferents(line, RESULT_FIELDS[line.op], swap),
+      line.op === 'raw' ? line : swapped({ list: 'actions', line }, RESULT_FIELDS[line.op]),
     );
     return conditions === rule.conditions && actions === rule.actions
       ? rule
