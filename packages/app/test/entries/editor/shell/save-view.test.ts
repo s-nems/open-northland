@@ -67,18 +67,21 @@ describe('the save state as the author reads it', () => {
       'Ostatni zapis z 14:32 jest nienaruszony.',
       'Twoje zmiany są w otwartym edytorze: pracujesz dalej, cofanie działa. Przepadną dopiero, gdy zamkniesz edytor bez zapisu.',
     ]);
-    const other = failed({ kind: 'failed', message: 'QuotaExceededError' }, null);
-    expect(other.lines.slice(0, 3)).toEqual([
+    const other = failed({ kind: 'failed', message: 'Disk I/O failed' }, null);
+    expect(other.lines.slice(0, 2)).toEqual([
       'Nie udało się zapisać mapy.',
-      'Szczegóły: QuotaExceededError',
       'Tej mapy nie ma jeszcze w „Moich mapach”.',
     ]);
+    expect([other.details, full.details]).toEqual(['Disk I/O failed', null]);
   });
 
   it('offers a map saved elsewhere only ways out that write over nothing', () => {
     const changed = failed({ kind: 'changed' });
     expect(changed.actions).toEqual(['saveAsNew', 'openStored']);
-    expect(changed.lines[0]).toContain('nie zapisze na niej twoich zmian');
+    expect(changed.lines).toEqual([
+      'Tę mapę zapisano w międzyczasie w innym oknie: w „Moich mapach” jest teraz tamta wersja. Żeby jej nie nadpisać, edytor nie zapisze na niej twoich zmian.',
+      'Twoje zmiany są w otwartym edytorze: pracujesz dalej, cofanie działa. Przepadną dopiero, gdy zamkniesz edytor bez zapisu.',
+    ]);
   });
 
   it('says a removed map is gone and offers only a save as a new map', () => {

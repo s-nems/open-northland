@@ -20,11 +20,11 @@ export const save = {
     browser: 'Not enough room in the browser for this map ({needs} MiB).',
     disk: 'Not enough room on the disk for this map ({needs} MiB).',
     changed:
-      'This map was saved somewhere else in the meantime, for example in another window. To overwrite nothing, the editor will not save your changes onto it.',
+      'This map was saved in another window in the meantime: "My maps" now holds that version. To overwrite nothing, the editor will not save your changes onto it.',
     removed: 'The saved map was removed from "My maps" in the meantime, for example in another window.',
     failed: 'The map could not be saved.',
   },
-  details: 'Details: {message}',
+  details: 'Details',
   storedIntact: 'The last save from {time} is intact.',
   notStoredYet: 'This map is not in "My maps" yet.',
   changesKept:

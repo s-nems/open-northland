@@ -18,6 +18,8 @@ export interface SaveView {
   readonly tip: string;
   /** The popover's lines, the first saying what the state means. */
   readonly lines: readonly string[];
+  /** The technical text of a failure, shown on request; null for every other state. */
+  readonly details: string | null;
   readonly actions: readonly SaveAction[];
 }
 
@@ -90,23 +92,25 @@ export function saveView(
       tip,
       lines: [
         saveCause(failure, words, tag),
-        ...(failure.kind === 'failed' ? [formatMessage(words.details, { message: failure.message })] : []),
-        ...(failure.kind === 'removed'
+        // The store holds another's version of a map saved elsewhere, and none of a removed one.
+        ...(failure.kind === 'changed' || failure.kind === 'removed'
           ? []
           : [time === null ? words.notStoredYet : formatMessage(words.storedIntact, { time })]),
         words.changesKept,
       ],
+      details: failure.kind === 'failed' ? failure.message : null,
       actions: REFUSED_ACTIONS[failure.kind],
     };
   }
+  const shown = { mark, label, tip, details: null };
   switch (mark) {
     case 'copy':
-      return { mark, label, tip, lines: [words.about.copy], actions: ['saveCopy'] };
+      return { ...shown, lines: [words.about.copy], actions: ['saveCopy'] };
     case 'unsaved':
-      return { mark, label, tip, lines: [words.about.unsaved, ...lastSave], actions: ['save'] };
+      return { ...shown, lines: [words.about.unsaved, ...lastSave], actions: ['save'] };
     case 'saving':
-      return { mark, label, tip, lines: [words.about.saving], actions: [] };
+      return { ...shown, lines: [words.about.saving], actions: [] };
     default:
-      return { mark, label, tip, lines: [words.about.saved, ...lastSave], actions: [] };
+      return { ...shown, lines: [words.about.saved, ...lastSave], actions: [] };
   }
 }

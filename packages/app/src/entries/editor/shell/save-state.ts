@@ -121,7 +121,12 @@ export function createSaveState(deps: SaveStateDeps): SaveState {
       write(key, words.saveKey);
       actions.append(key);
     }
-    popover.body.replaceChildren(lead, ...rest.map(paragraph), ...(view.actions.length > 0 ? [actions] : []));
+    popover.body.replaceChildren(
+      lead,
+      ...(view.details === null ? [] : [disclosure(words.details, view.details)]),
+      ...rest.map(paragraph),
+      ...(view.actions.length > 0 ? [actions] : []),
+    );
   };
   const stop = saver.listen(show);
   show();
@@ -175,6 +180,15 @@ export function createSaveState(deps: SaveStateDeps): SaveState {
       popover.dispose();
     },
   };
+}
+
+/** `text` behind a summary line that shows it on request. */
+function disclosure(summary: string, text: string): HTMLElement {
+  const box = element('details', 'editor-savestate__details');
+  const line = element('summary', 'editor-savestate__summary');
+  write(line, summary);
+  box.append(line, paragraph(text));
+  return box;
 }
 
 function paragraph(text: string): HTMLElement {

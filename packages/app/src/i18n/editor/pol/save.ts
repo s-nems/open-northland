@@ -21,11 +21,11 @@ export const save = {
     browser: 'Za mało miejsca w przeglądarce na tę mapę ({needs} MiB).',
     disk: 'Za mało miejsca na dysku na tę mapę ({needs} MiB).',
     changed:
-      'Tę mapę zapisano w międzyczasie gdzie indziej, na przykład w innym oknie. Żeby niczego nie nadpisać, edytor nie zapisze na niej twoich zmian.',
+      'Tę mapę zapisano w międzyczasie w innym oknie: w „Moich mapach” jest teraz tamta wersja. Żeby jej nie nadpisać, edytor nie zapisze na niej twoich zmian.',
     removed: 'Zapisaną mapę usunięto w międzyczasie z „Moich map”, na przykład w innym oknie.',
     failed: 'Nie udało się zapisać mapy.',
   },
-  details: 'Szczegóły: {message}',
+  details: 'Szczegóły',
   storedIntact: 'Ostatni zapis z {time} jest nienaruszony.',
   notStoredYet: 'Tej mapy nie ma jeszcze w „Moich mapach”.',
   changesKept:

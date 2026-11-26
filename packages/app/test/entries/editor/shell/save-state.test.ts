@@ -158,6 +158,18 @@ describe('the save state of the top bar', () => {
     expect(control.dataset.state).toBe('failed');
     expect(state.popover.body.textContent).toContain('Za mało miejsca na dysku na tę mapę (26 MiB).');
     expect(state.popover.body.textContent).toContain('Spróbuj ponownie');
+    expect(state.popover.body.querySelector('details')).toBeNull();
+  });
+
+  it('keeps the technical text of a failure behind „Szczegóły”', () => {
+    const { saver } = saverIn({ status: 'failed', failure: { kind: 'failed', message: 'Disk I/O failed' } });
+    const { state } = mounted(saver);
+    const [lead, details] = state.popover.body.children;
+    expect(lead?.textContent).toBe('Nie udało się zapisać mapy.');
+    expect(details?.tagName).toBe('DETAILS');
+    expect(details?.querySelector('summary')?.textContent).toBe('Szczegóły');
+    expect(details?.textContent).toContain('Disk I/O failed');
+    expect(details?.hasAttribute('open')).toBe(false);
   });
 
   it('leaves at once when nothing is unsaved, and asks first otherwise', async () => {

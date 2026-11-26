@@ -144,7 +144,10 @@ pracujesz dalej, cofanie działa. Przepadną dopiero, gdy zamkniesz edytor bez z
 undo steps made since the last write that succeeded. Then „Zapisz do pliku”, which always works and
 writes the map as it is open now, „Otwórz Moje mapy”, which lists the maps with their sizes so the
 author can delete some, and „Spróbuj ponownie” (primary). Any other failure reads „Nie udało się
-zapisać mapy.” with the same lines and buttons.
+zapisać mapy.” with the same lines and buttons, its technical text folded under „Szczegóły”. A map
+saved in another window since says that „Moje mapy” now holds that window's version and offers
+„Zapisz jako nową mapę” and „Wczytaj zapisaną wersję”; a map removed since says so and offers
+„Zapisz jako nową mapę” alone. Neither claims a last save is intact.
 
 - How it shows: the save state turns into a round red seal with an exclamation mark and the bold
   words „Nie zapisano”; its tooltip gives the time of the last save. One toast says „Nie udało się

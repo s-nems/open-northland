@@ -21,12 +21,12 @@ export const save = {
     browser: 'Zu wenig Platz im Browser für diese Karte ({needs} MiB).',
     disk: 'Zu wenig Platz auf dem Datenträger für diese Karte ({needs} MiB).',
     changed:
-      'Diese Karte wurde inzwischen woanders gespeichert, zum Beispiel in einem anderen Fenster. Damit nichts überschrieben wird, speichert der Editor deine Änderungen nicht darüber.',
+      'Diese Karte wurde inzwischen in einem anderen Fenster gespeichert: In „Meine Karten“ steht jetzt diese Fassung. Damit nichts überschrieben wird, speichert der Editor deine Änderungen nicht darüber.',
     removed:
       'Die gespeicherte Karte wurde inzwischen aus „Meine Karten“ entfernt, zum Beispiel in einem anderen Fenster.',
     failed: 'Die Karte konnte nicht gespeichert werden.',
   },
-  details: 'Einzelheiten: {message}',
+  details: 'Einzelheiten',
   storedIntact: 'Der letzte Speicherstand von {time} ist unversehrt.',
   notStoredYet: 'Diese Karte steht noch nicht in „Meine Karten“.',
   changesKept:

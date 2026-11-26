@@ -261,6 +261,10 @@
   color: var(--text-hi);
   font-size: 14px;
 }
+.on-hud .editor-savestate__summary {
+  cursor: pointer;
+  color: var(--text-dim);
+}
 .on-hud .editor-savestate__actions {
   display: flex;
   flex-wrap: wrap;
