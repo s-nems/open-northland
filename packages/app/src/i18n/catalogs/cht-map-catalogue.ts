@@ -189,5 +189,6 @@ export const chtMapCatalogue = {
     maps: { one: '{count} 張地圖', few: '{count} 張地圖', many: '{count} 張地圖' },
     installedOn: '安裝於 {date}',
     notListed: '已不在地圖庫中',
+    fromEditor: '來自編輯器',
   },
 };

@@ -191,5 +191,6 @@ export const enMapCatalogue = {
     maps: { one: '{count} map', few: '{count} maps', many: '{count} maps' },
     installedOn: 'Installed {date}',
     notListed: 'No longer listed in the catalogue',
+    fromEditor: 'From the editor',
   },
 };

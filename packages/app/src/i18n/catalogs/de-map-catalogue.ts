@@ -194,5 +194,6 @@ export const deMapCatalogue = {
     maps: { one: '{count} Karte', few: '{count} Karten', many: '{count} Karten' },
     installedOn: 'Installiert am {date}',
     notListed: 'Nicht mehr im Katalog',
+    fromEditor: 'Aus dem Editor',
   },
 } as const;

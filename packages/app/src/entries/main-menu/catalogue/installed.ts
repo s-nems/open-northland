@@ -55,9 +55,11 @@ function groupRow(
       : []),
     ...(group.source !== undefined
       ? [text.localImport.local]
-      : row === null
-        ? [text.installedView.notListed]
-        : []),
+      : group.records.some((record) => record.source === 'editor')
+        ? [text.installedView.fromEditor]
+        : row === null
+          ? [text.installedView.notListed]
+          : []),
   ];
   const meta = node('div', 'catalogue-installed__meta', parts.join(' · '));
   const info = node('div', 'catalogue-installed__info');

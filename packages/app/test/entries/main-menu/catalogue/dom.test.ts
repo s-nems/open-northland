@@ -267,3 +267,25 @@ it('keeps a downloaded pack playable as one entry while its catalogue is unavail
   expect(pick).toHaveBeenCalledWith(records[0]);
   expect(pane.root.querySelector('select')).toBeNull();
 });
+
+it("lists a map the editor saved as the editor's, playable and never as one the catalogue dropped", () => {
+  const authored: InstalledMapRecord = {
+    ...importedMap(1),
+    source: 'editor',
+    mapId: 'mine',
+    entryId: 'mine',
+    // Saved under an older content version: an editor map plays all the same.
+    irVersion: IR_VERSION - 1,
+  };
+  const saved = { ...authored, index: { ...authored.index, id: 'mine' } };
+  const pick = vi.fn();
+  const rebuild = vi.fn();
+  const pane = installedPane(ctx, { pick, rebuild });
+  pane.paint(installedGroups([saved], []), null);
+  const meta = pane.root.querySelector('.catalogue-installed__meta')?.textContent ?? '';
+  expect(meta).toContain(messages().mapCatalogue.installedView.fromEditor);
+  expect(meta).not.toContain(messages().mapCatalogue.installedView.notListed);
+  pane.root.querySelector<HTMLButtonElement>('.main-menu__primary')?.click();
+  expect(pick).toHaveBeenCalledWith(saved);
+  expect(pane.root.textContent).not.toContain(messages().mapCatalogue.localImport.stale);
+});

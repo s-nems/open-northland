@@ -196,5 +196,6 @@ export const ruMapCatalogue = {
     maps: { one: '{count} карта', few: '{count} карты', many: '{count} карт' },
     installedOn: 'Установлена {date}',
     notListed: 'Больше нет в каталоге',
+    fromEditor: 'Из редактора',
   },
 } as const;

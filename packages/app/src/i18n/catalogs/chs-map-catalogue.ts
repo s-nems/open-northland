@@ -189,5 +189,6 @@ export const chsMapCatalogue = {
     maps: { one: '{count} 张地图', few: '{count} 张地图', many: '{count} 张地图' },
     installedOn: '安装于 {date}',
     notListed: '已不在地图库中',
+    fromEditor: '来自编辑器',
   },
 };

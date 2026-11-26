@@ -210,5 +210,6 @@ export const itMapCatalogue = {
     maps: { one: '{count} mappa', few: '{count} mappe', many: '{count} mappe' },
     installedOn: 'Installata il {date}',
     notListed: 'Non più presente nel catalogo',
+    fromEditor: "Dall'editor",
   },
 };
