@@ -18,6 +18,8 @@ export interface FileMedia {
   stop(): void;
   /** The recording the player stands on, playing or held, or null. */
   readonly current: AssetId | null;
+  /** The recording that sounds now: none while the current one is held. */
+  readonly playing: AssetId | null;
   /** Where the current recording stands. */
   state(): NarrationState;
   /** The tempo every recording plays at, 1 as recorded. */
@@ -96,6 +98,9 @@ export function createFileMedia(files: AssetFiles, changed: () => void): FileMed
     stop,
     get current() {
       return current;
+    },
+    get playing() {
+      return held ? null : current;
     },
     state() {
       if (audio === null) return NARRATION_IDLE;

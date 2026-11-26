@@ -486,6 +486,8 @@ describe('the slots of a page`s files', () => {
     click(row()?.querySelector('[data-voice-toggle]') as Element);
     await frame();
     expect(row()?.dataset.state).toBe('paused');
+    // A held recording sounds nowhere: the slot offers to play it again.
+    expect(voiceSlot('Polski').querySelector('.editor-files__slotplay')?.textContent).toBe('Odtwórz');
   });
 
   it('shows a page naming a file the map lacks or of the other kind without a preview, and plays nothing', async () => {

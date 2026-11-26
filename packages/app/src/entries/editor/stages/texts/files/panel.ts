@@ -195,7 +195,7 @@ export function createFilesPanel(deps: FilesPanelDeps): FilesPanel {
       })),
       pending: session.pending,
       refusals: listed,
-      playing: media.current,
+      playing: media.playing,
       caps: {
         picture: ASSET_MAX_BYTES['image/png'],
         side: MAX_PICTURE_SIDE,
@@ -227,7 +227,7 @@ export function createFilesPanel(deps: FilesPanelDeps): FilesPanel {
       refusals: session.refusals.flatMap((note) =>
         note.anchor.kind === 'slot' && samePlace(note.anchor.place, place) ? [note.text] : [],
       ),
-      playing: chosen !== null && media.current === chosen,
+      playing: chosen !== null && media.playing === chosen,
     };
   }
 
