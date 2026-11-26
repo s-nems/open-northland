@@ -149,6 +149,8 @@ export function createCatalogueTiles(
   return {
     element: root,
     show(groups, chosen, armed, empty) {
+      // Before the tiles move into their new lines, which takes the keyboard from a moved tile.
+      const focused = document.activeElement;
       const nodes: HTMLElement[] = [];
       lines = [];
       for (const { heading, entries } of groups) {
@@ -161,7 +163,6 @@ export function createCatalogueTiles(
         setChildren(grid, shown);
         nodes.push(grid);
       }
-      const focused = document.activeElement;
       setChildren(list, nodes);
       if (focused instanceof HTMLElement && focused !== document.activeElement && list.contains(focused))
         focused.focus({ preventScroll: true });

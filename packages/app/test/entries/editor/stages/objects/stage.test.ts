@@ -125,4 +125,14 @@ describe('the Objects stage', () => {
     expect(seen.mouse.slice(-4)).toEqual([null, 'nic, narzędzie odłożone', null, 'nic, narzędzie odłożone']);
     stage.dispose();
   });
+
+  it('keeps the keyboard on a tile chosen by keyboard', async () => {
+    const { stage } = await openedStage();
+    const tile = stage.element.querySelector<HTMLButtonElement>('.editor-objects__tile');
+    if (tile === null) throw new Error('no tile');
+    tile.focus();
+    tile.click();
+    expect(document.activeElement).toBe(tile);
+    stage.dispose();
+  });
 });
