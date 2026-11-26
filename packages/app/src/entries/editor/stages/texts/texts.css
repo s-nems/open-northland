@@ -445,6 +445,8 @@
   resize: none;
   overflow: hidden;
 }
+/* A key the caret cannot follow, End at the end of the text among them, scrolls the field alone and
+   never the table under it. */
 .on-hud .editor-texts__cell:focus {
   z-index: 3;
   max-height: var(--editor-texts-field-max);
@@ -453,6 +455,7 @@
   box-shadow: 0 6px 16px #000a;
   opacity: 1;
   overflow-y: auto;
+  overscroll-behavior: contain;
 }
 .on-hud .editor-texts__cellbox:hover .editor-texts__show {
   background: #0003;
