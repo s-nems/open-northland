@@ -16,7 +16,6 @@ import { focusedKey, focusKey, KEY_ATTRIBUTE } from '../../shell/control-key.js'
 import { createNote } from '../../shell/note.js';
 import { countedLabel, noteLine, type PlayersContext } from './context.js';
 import type { StartPlacing } from './placing.js';
-import { startGround } from './start-ground.js';
 import { createStartLists, LIST_KEYS } from './start-lists.js';
 import { type PlayersView, seatText } from './view.js';
 
@@ -55,7 +54,7 @@ export function createStartBlock(
   let drawn: readonly unknown[] = [];
   const refusals = ctx.words.players.placing;
 
-  const ground = (seat: Seat) => startGround(ctx.map.world(), ctx.choices.footprint, seat);
+  const ground = (seat: Seat) => placing.ground(seat);
   const isHeadquarters = ctx.choices.isHeadquarters;
   const lists = createStartLists(ctx, placing, scale, () => root);
 

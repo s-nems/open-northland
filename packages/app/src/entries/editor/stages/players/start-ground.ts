@@ -8,12 +8,14 @@ import {
 } from '@open-northland/editor/players';
 import {
   entityById,
+  GROUND_FACT,
   hexDistanceBetween,
   NODE_FACT,
   type NodeFactsAnswer,
+  nodeOfPosition,
   type WorldSnapshot,
 } from '@open-northland/sim';
-import { ownerPlayerOf } from '../../../../game/snapshot/index.js';
+import { ownerPlayerOf, positionOf } from '../../../../game/snapshot/index.js';
 import { type HexTaker, hexAt } from '../../layers/hexes.js';
 
 /** The editor world a start is placed on: what every node allows and what stands there. */
@@ -28,34 +30,54 @@ export type FootprintOf = (house: string, level: number, at: StartNode) => Build
 /** The node facts that something stands on or keeps clear. */
 const TAKEN = NODE_FACT.blocked | NODE_FACT.kept | NODE_FACT.held;
 
+/** The ground of a world, which says where it waived a leaving unit's take. */
+export interface WorldGround extends StartGround {
+  waived(hx: number, hy: number): boolean;
+}
+
+/** The units an edit takes off their nodes: they are the seat's, and they stood on these nodes. */
+export interface Leaving {
+  readonly seat: Seat;
+  readonly units: readonly StartNode[];
+}
+
 /**
- * The ground of `world` for an edit of `seat`'s start: each node as the world answers it, a node only
- * the seat's own things take counted open but for water, as the edit moves or replaces them. A building
- * keeps a node of the facts' margin and stands its walls where the facts let building, as the game's
- * placement rule reads them; a person stands where a settler may and no other unit does.
+ * The ground of `world` for an edit, each node as the world answers it, as the game's placement rule
+ * reads it: a building keeps a node of the facts' margin and stands its walls where they let building,
+ * a person stands where a settler may and no other unit does. A node only a unit of `leaving` takes
+ * counts as its ground alone, since the edit moves or replaces that unit: the take is waived, never what
+ * the ground itself allows.
  */
-export function startGround(world: StartWorld, footprint: FootprintOf, seat: Seat | null): StartGround {
+export function startGround(world: StartWorld, footprint: FootprintOf, leaving: Leaving | null): WorldGround {
   const { hexes, snapshot } = world;
-  const factsAt = (hx: number, hy: number): number => hexes.facts[hy * hexes.width + hx] ?? 0;
-  const own = (hx: number, hy: number): boolean => {
-    if (seat === null || (factsAt(hx, hy) & TAKEN) === 0) return false;
+  const at = (hx: number, hy: number) => hy * hexes.width + hx;
+  const factsAt = (hx: number, hy: number): number => hexes.facts[at(hx, hy)] ?? 0;
+  const groundAt = (hx: number, hy: number): number => hexes.ground[at(hx, hy)] ?? 0;
+  const left = new Set(leaving?.units.map((node) => at(node.hx, node.hy)));
+  /** Whether a unit of `leaving` is what the facts name on the node. */
+  const waived = (hx: number, hy: number): boolean => {
+    if (leaving === null || (factsAt(hx, hy) & TAKEN) === 0) return false;
     const taker = hexAt(hexes, hx, hy)?.taker;
     const thing = taker?.kind === 'entity' ? entityById(snapshot, taker.id) : undefined;
-    return thing !== undefined && ownerPlayerOf(thing) === seat;
+    const position = thing === undefined ? undefined : positionOf(thing);
+    if (thing === undefined || position === undefined || ownerPlayerOf(thing) !== leaving.seat) return false;
+    const node = nodeOfPosition(position.x, position.y);
+    return left.has(at(node.hx, node.hy));
   };
-  const open = (fact: number) => (hx: number, hy: number) => {
-    const facts = factsAt(hx, hy);
-    return (facts & fact) !== 0 || ((facts & NODE_FACT.water) === 0 && own(hx, hy));
-  };
-  const free = open(NODE_FACT.walk);
+  const allows = (fact: number, ground: number) => (hx: number, hy: number) =>
+    waived(hx, hy) ? (groundAt(hx, hy) & ground) !== 0 : (factsAt(hx, hy) & fact) !== 0;
+  const walks = allows(NODE_FACT.walk, GROUND_FACT.walk);
   return {
     width: hexes.width,
     height: hexes.height,
     footprint,
-    keeps: open(NODE_FACT.zone),
-    walls: open(NODE_FACT.build),
-    stands: (hx, hy) => free(hx, hy) && ((factsAt(hx, hy) & NODE_FACT.held) === 0 || own(hx, hy)),
+    keeps: allows(NODE_FACT.zone, GROUND_FACT.build),
+    walls: allows(NODE_FACT.build, GROUND_FACT.build),
+    stands: (hx, hy) => walks(hx, hy) && ((factsAt(hx, hy) & NODE_FACT.held) === 0 || waived(hx, hy)),
     water: (hx, hy) => (factsAt(hx, hy) & NODE_FACT.water) !== 0,
+    plants: (hx, hy) => (groundAt(hx, hy) & GROUND_FACT.plant) !== 0,
+    closed: (hx, hy) => (groundAt(hx, hy) & GROUND_FACT.closed) !== 0,
+    waived,
   };
 }
 
@@ -79,7 +101,7 @@ export interface OtherStart extends StartNode {
  * where it may. A building takes every node of its footprint; any other start the node alone.
  */
 export function startRefusal(
-  ground: StartGround,
+  ground: WorldGround,
   world: StartWorld,
   start: PlacedShape,
   anchor: StartNode,
@@ -101,7 +123,8 @@ export function startRefusal(
         : anchor;
   if (shut !== undefined) {
     const hex = hexAt(world.hexes, shut.hx, shut.hy);
-    return hex === null || hex.take === null
+    // What a leaving unit took is its ground's refusal, never the unit's.
+    return hex === null || hex.take === null || ground.waived(shut.hx, shut.hy)
       ? { kind: 'ground', building }
       : { kind: 'taken', taker: hex.taker };
   }

@@ -14,6 +14,7 @@ import {
   Signpost,
   Vehicle,
 } from '../components/index.js';
+import { landscapeEditState } from '../components/landscape.js';
 import type { Entity, World } from '../ecs/world.js';
 import { nodeOfPosition } from '../nav/halfcell.js';
 import type { NodeId, TerrainGraph } from '../nav/terrain/index.js';
@@ -56,6 +57,18 @@ export const NODE_FACT = {
   zone: 128,
 } as const;
 
+/** The bits of {@link NodeFactsAnswer.ground}: what a node's ground allows, whatever stands on it. */
+export const GROUND_FACT = {
+  /** A settler may stand on the ground. */
+  walk: 1,
+  /** A building's reserved zone may cover the ground. */
+  build: 2,
+  /** Crops grow there, and a well or a hive may stand on it. */
+  plant: 4,
+  /** A script closed the node to building. */
+  closed: 8,
+} as const;
+
 /** The bits of a node an object takes. */
 const TAKEN = NODE_FACT.blocked | NODE_FACT.kept | NODE_FACT.held;
 
@@ -69,6 +82,8 @@ export interface NodeFactsAnswer {
   readonly height: number;
   /** {@link NODE_FACT} bits per node, row-major. */
   readonly facts: Uint8Array;
+  /** {@link GROUND_FACT} bits per node, row-major: the ground under what the facts say takes it. */
+  readonly ground: Uint8Array;
   /** The nodes an object blocks, keeps or holds, packed ascending as a {@link NodeSetAnswer}. */
   readonly taken: NodeSetAnswer;
   /** The entity that takes each node of {@link taken}, in its order, else {@link NO_TAKER}. */
@@ -139,6 +154,8 @@ export function nodeFactsAnswer(world: World, content: ContentSet, terrain: Terr
   const blocked = walkBlockMask(world, { content }, terrain).levelled();
   const grid = placementBlockerGrid(world, content, terrain);
   const facts = new Uint8Array(nodeCount);
+  const ground = new Uint8Array(nodeCount);
+  const { forbidden } = landscapeEditState(world);
   let takenCount = 0;
   for (let y = 0; y < height; y++) {
     for (let x = 0; x < width; x++) {
@@ -159,6 +176,11 @@ export function nodeFactsAnswer(world: World, content: ContentSet, terrain: Terr
       else if (claimed !== UNCLAIMED) bits |= NODE_FACT.held;
       facts[node] = bits;
       if ((bits & TAKEN) !== 0) takenCount++;
+      ground[node] =
+        (terrain.isWalkable(node) ? GROUND_FACT.walk : 0) |
+        (terrain.isBuildable(node) ? GROUND_FACT.build : 0) |
+        (terrain.isPlantable(node) ? GROUND_FACT.plant : 0) |
+        (forbidden.has(node) ? GROUND_FACT.closed : 0);
     }
   }
 
@@ -175,7 +197,7 @@ export function nodeFactsAnswer(world: World, content: ContentSet, terrain: Terr
     }
     at++;
   }
-  return { width, height, facts, taken, takerEntities, takerLandscapes };
+  return { width, height, facts, ground, taken, takerEntities, takerLandscapes };
 }
 
 /** Hand the node `e` stands on to `visit`. */

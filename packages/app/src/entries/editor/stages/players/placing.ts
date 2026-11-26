@@ -9,6 +9,7 @@ import {
   placeStart,
   playerStep,
   type StartChange,
+  type StartGround,
   type StartNode,
   scriptEdit,
   seatControl,
@@ -16,7 +17,13 @@ import {
 import { formatMessage } from '../../../../i18n/index.js';
 import type { Tile } from '../../../../view/picking.js';
 import type { PlayersContext } from './context.js';
-import { type OtherStart, type StartRefusal, startGround, startRefusal } from './start-ground.js';
+import {
+  type OtherStart,
+  type StartRefusal,
+  startGround,
+  startRefusal,
+  type WorldGround,
+} from './start-ground.js';
 import { contentName, type PlayersView, seatName, seatText } from './view.js';
 
 type Unit = ScriptDocument['units'][number];
@@ -34,6 +41,8 @@ export interface StartPlacing {
   kitOf(view: PlayersView, seat: Seat): KitId;
   /** Remember that `seat`'s start was given `kit`. */
   chose(seat: Seat, kit: KitId): void;
+  /** The ground an edit of `seat`'s start places units on, the start's own units leaving it. */
+  ground(seat: Seat): StartGround;
   /** Why the map refused a start's edit, in words. */
   refusalText(view: PlayersView, refusal: StartRefusal): string;
   /** Put `change` in place as the undo step `step`, its units held on the map until the world has them;
@@ -58,6 +67,14 @@ export function createStartPlacing(ctx: PlayersContext, events: PlacingEvents): 
   const chosen = new Map<Seat, KitId>();
   let armedSeat: Seat | null = null;
 
+  const groundOf = (view: PlayersView, seat: Seat): WorldGround => {
+    const start = view.starts.get(seat);
+    return startGround(
+      ctx.map.world(),
+      ctx.choices.footprint,
+      start === undefined ? null : { seat, units: start.units },
+    );
+  };
   const kitFor = (view: PlayersView, seat: Seat): KitId => {
     const start = view.starts.get(seat);
     return chosen.get(seat) ?? (start === undefined ? null : kitOf(start)) ?? DEFAULT_KIT;
@@ -120,7 +137,7 @@ export function createStartPlacing(ctx: PlayersContext, events: PlacingEvents): 
     at: StartNode,
   ): { readonly refusal: StartRefusal | string } | { readonly change: StartChange } => {
     const moving = view.starts.has(seat);
-    const ground = startGround(ctx.map.world(), ctx.choices.footprint, moving ? seat : null);
+    const ground = groundOf(view, seat);
     const headquarters = headquartersFor(view, seat);
     if (headquarters === undefined) return { refusal: own.noHeadquarters };
     const shape = { kind: 'building', house: headquarters.house, level: headquarters.level } as const;
@@ -259,6 +276,7 @@ export function createStartPlacing(ctx: PlayersContext, events: PlacingEvents): 
     armed: () => armedSeat,
     kitOf: kitFor,
     chose: (seat, kit) => chosen.set(seat, kit),
+    ground: (seat) => groundOf(ctx.read(), seat),
     refusalText,
     commit,
   };

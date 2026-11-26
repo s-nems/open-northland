@@ -1,4 +1,4 @@
-import { buildingFootprintFor, type ContentSet } from '@open-northland/data';
+import { buildingFootprintFor, type ContentSet, type FootprintCell } from '@open-northland/data';
 import {
   type BanKind,
   type BuildingGround,
@@ -183,15 +183,14 @@ export function playerChoices(
     footprint(house, level, at) {
       const type = houseType(house, level);
       const building = type === undefined ? undefined : buildings.get(type.typeId);
-      const footprint =
-        building === undefined || type === undefined
-          ? undefined
-          : buildingFootprintFor(building, type.tribe, house);
-      if (footprint === undefined) return null;
-      return {
-        kept: footprint.reserved.map((cell) => offsetNode(at, cell)),
-        walls: footprint.familyBody.map((cell) => offsetNode(at, cell)),
-      };
+      if (building === undefined || type === undefined) return null;
+      const footprint = buildingFootprintFor(building, type.tribe, house);
+      const placed = (cells: readonly FootprintCell[]) => cells.map((cell) => offsetNode(at, cell));
+      // The game's rule: a well or a hive needs grass under its walls, or under its anchor without them.
+      const grass =
+        building.buildOnBioPattern !== true ? [] : footprint === undefined ? [at] : placed(footprint.blocked);
+      if (footprint === undefined) return { kept: [], walls: [], grass, anchor: at };
+      return { kept: placed(footprint.reserved), walls: placed(footprint.familyBody), grass };
     },
     people: named(
       'job',

@@ -20,7 +20,6 @@ import { shownMapText } from '../../shell/map-text.js';
 import { createNote } from '../../shell/note.js';
 import { countedLabel, noteLine, type PlayersContext } from './context.js';
 import type { StartPlacing } from './placing.js';
-import { startGround } from './start-ground.js';
 import { createStepper, type StepperRange } from './stepper.js';
 import { contentName, type PlayersView, seatText } from './view.js';
 
@@ -61,7 +60,7 @@ export function createStartLists(
   home: () => HTMLElement,
 ): StartLists {
   const own = ctx.words.players.start;
-  const ground = (seat: Seat) => startGround(ctx.map.world(), ctx.choices.footprint, seat);
+  const ground = (seat: Seat) => placing.ground(seat);
   const isHeadquarters = ctx.choices.isHeadquarters;
   /** Put `change` in place as `step` of `seat`, saying `said` beside control `at` once it is taken; a
    *  seat without a start has no lists to edit. */

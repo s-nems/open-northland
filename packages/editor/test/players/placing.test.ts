@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import type { StartGround } from '../../src/players/placing.js';
 import { offsetNode, placeShapes, shiftedNode } from '../../src/players/placing.js';
 import { testGround } from '../fixtures/start-ground.js';
 
@@ -85,5 +86,29 @@ describe('the lattice', () => {
     const to = { hx: 20, hy: 13 };
     expect(shiftedNode({ hx: 10, hy: 11 }, from, to)).toEqual({ hx: 21, hy: 14 });
     expect(shiftedNode(from, from, to)).toEqual(to);
+  });
+});
+
+describe("the game's placement rule beside the footprint", () => {
+  const open = testGround(20, 20);
+  const grassAt = { hx: 10, hy: 10 };
+  const closedAt = { hx: 5, hy: 5 };
+  const ground: StartGround = {
+    ...open,
+    footprint: (house, _level, at) =>
+      house === 'well'
+        ? { kept: [at], walls: [at], grass: [at, offsetNode(at, { dx: 1, dy: 0 })] }
+        : { kept: [], walls: [], grass: [], anchor: at },
+    plants: (hx, hy) => hx === grassAt.hx && hy === grassAt.hy,
+    closed: (hx, hy) => hx === closedAt.hx && hy === closedAt.hy,
+  };
+  const at = (house: string, node: { hx: number; hy: number }) =>
+    placeShapes(ground, [{ shape: { kind: 'building', house, level: 0 }, at: node }], [], true);
+
+  it('a well stands where one node under its walls is grass, and a building without a footprint off a closed node', () => {
+    expect(at('well', { hx: 9, hy: 10 })).toEqual({ nodes: [{ hx: 9, hy: 10 }] });
+    expect(at('well', { hx: 3, hy: 10 })).toEqual({ unplaced: 0, blocker: null });
+    expect(at('flag', { hx: 6, hy: 5 })).toEqual({ nodes: [{ hx: 6, hy: 5 }] });
+    expect(at('flag', closedAt)).toEqual({ unplaced: 0, blocker: null });
   });
 });

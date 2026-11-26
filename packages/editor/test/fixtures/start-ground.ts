@@ -28,11 +28,17 @@ export function testGround(
     height,
     footprint: (house, _level, at): BuildingGround | null =>
       house === 'hq'
-        ? { kept: KEPT.map((cell) => offsetNode(at, cell)), walls: WALLS.map((cell) => offsetNode(at, cell)) }
+        ? {
+            kept: KEPT.map((cell) => offsetNode(at, cell)),
+            walls: WALLS.map((cell) => offsetNode(at, cell)),
+            grass: [],
+          }
         : null,
     keeps: open,
     walls: open,
     stands: open,
     water: (hx, hy) => wet.has(key(hx, hy)),
+    plants: open,
+    closed: () => false,
   };
 }

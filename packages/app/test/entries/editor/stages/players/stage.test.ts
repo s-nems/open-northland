@@ -4,7 +4,7 @@ import { mapLobbySlots } from '@open-northland/data';
 import { type LoweringRows, lowerScript, MetaDocument } from '@open-northland/data/map-format';
 import { createHistory, type History } from '@open-northland/editor/history';
 import { type MapModel, openMapModel } from '@open-northland/editor/model';
-import { NODE_FACT, type NodeFactsAnswer } from '@open-northland/sim';
+import { GROUND_FACT, NODE_FACT, type NodeFactsAnswer } from '@open-northland/sim';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { openedFixture } from '../../../../../../editor/test/fixtures/map.js';
 import { playersScript, seatRow } from '../../../../../../editor/test/fixtures/players.js';
@@ -36,7 +36,7 @@ const CHOICES: PlayerChoices = {
   houses: { headquarters: () => ({ house: HQ, level: 0 }), forTribe: (house, level) => ({ house, level }) },
   houseType: (house) => (house === HQ ? { building: 'headquarters', typeId: 1, tribe: 1 } : undefined),
   houseOfType: () => undefined,
-  footprint: (_house, _level, at) => ({ kept: [at], walls: [at] }),
+  footprint: (_house, _level, at) => ({ kept: [at], walls: [at], grass: [] }),
   people: [{ slug: 'woman', name: 'Kobieta' }],
   goods: [{ slug: 'wood', name: 'Drewno' }],
   name: (_, slug) => NAMES[slug],
@@ -52,6 +52,9 @@ const HEXES: NodeFactsAnswer = {
   taken: new Uint32Array(0),
   takerEntities: new Int32Array(0),
   takerLandscapes: new Int32Array(0),
+  ground: new Uint8Array(WORLD_NODES * WORLD_NODES).fill(
+    GROUND_FACT.walk | GROUND_FACT.build | GROUND_FACT.plant,
+  ),
 };
 
 interface Opened {

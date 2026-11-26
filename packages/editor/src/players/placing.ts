@@ -13,10 +13,14 @@ export interface StartNode {
 }
 
 /** The nodes a building takes with its anchor on a node: the ground it keeps clear, its walls included,
- *  and the walls it stands on. They may lie off the map. */
+ *  and the walls it stands on; the nodes of which one must be grass, for a building that needs grass
+ *  under its walls; and for a building without a footprint its anchor, which a script may have closed
+ *  to building. They may lie off the map. */
 export interface BuildingGround {
   readonly kept: readonly StartNode[];
   readonly walls: readonly StartNode[];
+  readonly grass: readonly StartNode[];
+  readonly anchor?: StartNode;
 }
 
 /**
@@ -39,6 +43,10 @@ export interface StartGround {
   stands(hx: number, hy: number): boolean;
   /** Whether the node is open water, where a ship sails. */
   water(hx: number, hy: number): boolean;
+  /** Whether the node's ground is grass, which a well or a hive needs. */
+  plants(hx: number, hy: number): boolean;
+  /** Whether a script closed the node to building. */
+  closed(hx: number, hy: number): boolean;
 }
 
 /** What placing a unit asks of the ground: a building's house and level, whether a vehicle sails. */
@@ -111,6 +119,18 @@ function fit(
   for (const at of footprint.walls) {
     if (!inMap(ground, at.hx, at.hy) || !ground.walls(at.hx, at.hy)) return shut;
     stood.push(at.hy * ground.width + at.hx);
+  }
+  // The game's rule: one node of grass under the walls of a building that needs it is enough.
+  const { grass, anchor } = footprint;
+  if (grass.length > 0 && !grass.some((at) => inMap(ground, at.hx, at.hy) && ground.plants(at.hx, at.hy)))
+    return shut;
+  if (anchor !== undefined) {
+    // Without a footprint a building blocks nothing; its anchor only must stay its own.
+    const index = anchor.hy * ground.width + anchor.hx;
+    if (ground.closed(anchor.hx, anchor.hy)) return shut;
+    const taker = taken.kept.get(index);
+    if (taker !== undefined) return { blocker: taker === PLACED ? null : taker };
+    return { held: { kept: [index], stood: [] } };
   }
   return { held: { kept, stood } };
 }

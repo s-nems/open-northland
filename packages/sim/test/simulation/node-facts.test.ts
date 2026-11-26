@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { Building, Palisade, Position } from '../../src/components/index.js';
 import type { Entity } from '../../src/ecs/world.js';
 import {
+  GROUND_FACT,
   NO_TAKER,
   NODE_FACT,
   type NodeFactsAnswer,
@@ -168,6 +169,18 @@ describe("a map's node facts", () => {
     expect(factsAt(answer, east(TREE_AT))).toEqual({ facts: ['walk', 'kept', 'zone'], taker: tree });
     expect(factsAt(answer, ROCK_AT)).toEqual({ facts: ['blocked'], taker: 'rock' });
     expect(factsAt(answer, east(ROCK_AT))).toEqual({ facts: ['walk', 'kept', 'zone'], taker: 'rock' });
+  });
+
+  it('read the ground under what takes a node apart from it: under a hut its ground still takes a building', () => {
+    const { sim } = world();
+    const answer = answerOf(sim);
+    const groundAt = (at: { readonly x: number; readonly y: number }) =>
+      answer.ground[at.y * answer.width + at.x] ?? 0;
+    expect(groundAt(HUT_AT) & GROUND_FACT.build).toBe(GROUND_FACT.build);
+    expect(groundAt(OPEN_NODE) & (GROUND_FACT.walk | GROUND_FACT.build)).toBe(
+      GROUND_FACT.walk | GROUND_FACT.build,
+    );
+    expect(groundAt(WATER_NODE) & (GROUND_FACT.walk | GROUND_FACT.build)).toBe(0);
   });
 
   it("block a building's walls and keep the ground round them free in its name", () => {

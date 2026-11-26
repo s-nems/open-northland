@@ -27,6 +27,7 @@ function stripes(): NodeFactsAnswer {
     taken: new Uint32Array(),
     takerEntities: new Int32Array(),
     takerLandscapes: new Int32Array(),
+    ground: new Uint8Array(),
   };
 }
 

@@ -24,6 +24,7 @@ describe('a hex of the world', () => {
       taken: Uint32Array.of(0, 1, 2, 3),
       takerEntities: Int32Array.of(7, 9, NO_TAKER, NO_TAKER),
       takerLandscapes: Int32Array.of(NO_TAKER, NO_TAKER, 690, 690),
+      ground: new Uint8Array(4),
     };
     expect(hexAt(answer, 0, 0)).toEqual({
       state: 'blocked',
