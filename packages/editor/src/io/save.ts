@@ -22,7 +22,13 @@ import {
   type MapsIndexRowSource,
   mapsIndexRow,
 } from '@open-northland/map-import/index-entry';
-import { type DocumentRef, decodedTerrainOf, type MapContent } from '../model/index.js';
+import {
+  type DocumentRef,
+  decodedTerrainOf,
+  type MapContent,
+  type MapScopeModel,
+  scopeOf,
+} from '../model/index.js';
 import { newMapDocuments, type SaveStamp, type StoredMap, saveDocuments } from './save-documents.js';
 
 /** A map as its store holds it between two saves. */
@@ -30,7 +36,7 @@ export interface SavedMap {
   readonly stored: StoredMap;
   /** The suffixes of the asset files the store holds. */
   readonly assets: ReadonlySet<MapFileSuffix>;
-  /** The rules fingerprint of the stored terrain and script. */
+  /** The rules fingerprint of the stored terrains and scripts, the sub-maps' with the main map's. */
   readonly fingerprint: string;
 }
 
@@ -64,8 +70,8 @@ export interface MapSaveDeps {
  * documents that differ from the stored ones (`saveDocuments`). An asset is written once, when the
  * meta document lists it and the store lacks it, and leaves the store when the meta document lists
  * it no more; a listed asset nobody holds the bytes of is left out, and the map opens without it.
- * The rules fingerprint is read again only when a terrain or a script is written, since it costs a
- * pass over the terrain. A script the content cannot lower still saves, listed without seats.
+ * The rules fingerprint, the main map's and every sub-map's together, is read again only when a
+ * terrain or a script of any of them is written, since it costs a pass over each terrain. A script the content cannot lower still saves, listed without seats.
  */
 export function saveMap(
   map: MapContent,
@@ -145,13 +151,18 @@ function subMapDocumentOf(suffix: MapFileSuffix): DocumentRef | null {
   return subMap === undefined || document === undefined ? null : { subMap: subMap as SubMapId, document };
 }
 
-/** The rules fingerprint of the map as the model holds it, a pass over the terrain. */
+/** The rules fingerprint of the map as the model holds it, its sub-maps in the meta document's
+ *  order, which numbers them: a pass over every terrain. */
 function rulesFingerprint(map: MapContent): string {
-  return mapRulesFingerprint({ terrain: decodedTerrainOf(map.main.terrain), script: map.main.script });
+  const rules = ({ terrain, script }: MapScopeModel) => ({ terrain: decodedTerrainOf(terrain), script });
+  return mapRulesFingerprint(
+    rules(map.main),
+    map.meta.subMaps.map(({ id }) => ({ id, ...rules(scopeOf(map, id)) })),
+  );
 }
 
 /** The map's row as the game lists a player's own map; a draft's when the content cannot lower its
- *  script. No minimap is stored for it. */
+ *  script. No minimap is stored for it, and it is one map with its own sub-maps, not a joined one. */
 function listingRow(map: MapContent, fingerprint: string, content: LoweringRows): MapsIndexEntry {
   const source: MapsIndexRowSource = {
     provenance: { kind: 'user', folder: map.meta.identity.id },

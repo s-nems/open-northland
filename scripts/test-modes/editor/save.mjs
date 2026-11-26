@@ -135,7 +135,8 @@ export async function passSave({ page, fail, shot, shotFile, result }) {
     );
   if (!reopened) fail('save: the saved copy does not open again with its edits');
   else if (!(await page.evaluate(saveState)).stored) fail('save: the reopened copy is not the stored map');
-  await passGame(page, { fail, shotFile, mapId: saved.mapId, edited: again });
+  const subMap = await page.evaluate(() => window.__opennorthlandEditor.model.meta.subMaps[0]?.id ?? null);
+  await passGame(page, { fail, shotFile, mapId: saved.mapId, edited: again, subMap });
 
   // The copy leaves the library, so a second run starts as this one did.
   const left = await page.evaluate(
@@ -152,8 +153,9 @@ export async function passSave({ page, fail, shot, shotFile, result }) {
     fail('save: the saved copy could not be removed from the library');
 }
 
-/** The game's New Game list names the saved map, and a match on it shows the raised cell. */
-async function passGame(editor, { fail, shotFile, mapId, edited }) {
+/** The game's New Game list names the saved map, a match on it shows the raised cell, and its first
+ *  sub-map starts. */
+async function passGame(editor, { fail, shotFile, mapId, edited, subMap }) {
   const origin = new URL(editor.url()).origin;
   const game = await editor.context().newPage();
   try {
@@ -197,6 +199,25 @@ async function passGame(editor, { fail, shotFile, mapId, edited }) {
     if (lifts === null) fail('save: a match on the saved map does not start');
     else if (!(lifts[0] > lifts[1])) fail(`save: the match does not show the raised cell (${lifts})`);
     await game.screenshot({ path: shotFile('save-match') });
+
+    // The copy kept its sub-maps: the first one plays too.
+    if (subMap !== null) {
+      await game.goto(
+        `${origin}/?${new URLSearchParams({ map: mapId, subMap, fullscreen: 'off', seed: '1' })}`,
+      );
+      const started = await game
+        .waitForFunction(
+          () => window.__opennorthland !== undefined && document.querySelector('.boot-card') === null,
+          null,
+          { timeout: OPEN_TIMEOUT_MS },
+        )
+        .then(
+          () => true,
+          () => false,
+        );
+      if (!started) fail(`save: sub-map ${subMap} of the saved map does not start`);
+      await game.screenshot({ path: shotFile('save-sub-map') });
+    }
   } finally {
     await game.close();
   }

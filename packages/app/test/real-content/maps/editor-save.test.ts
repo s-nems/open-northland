@@ -2,8 +2,13 @@ import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { MAP_TYPE, type MapsIndexEntry, mapLobbySlots } from '@open-northland/data';
 import { IR_VERSION } from '@open-northland/data/ir-version';
-import { decodeTerrain, encodeTerrain } from '@open-northland/data/map-format';
-import { decodedTerrainOf, type MapModel } from '@open-northland/editor/model';
+import {
+  decodeTerrain,
+  encodeTerrain,
+  mapRulesFingerprint,
+  type SubMapId,
+} from '@open-northland/data/map-format';
+import { decodedTerrainOf, type MapModel, scopeOf } from '@open-northland/editor/model';
 import { IDBFactory, IDBKeyRange } from 'fake-indexeddb';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ContentIr } from '../../../src/content/ir/rows.js';
@@ -44,8 +49,9 @@ vi.mock('../../../src/content/map-source/index.js', async (original) => ({
   },
 }));
 
-/** A multiplayer map with a picture, and a campaign mission with a long script and briefing files. */
-const SAMPLE_MAPS = ['magiczny_las', 'wonder-campaign_03_03'];
+/** A multiplayer map with a picture, a campaign mission with a long script, briefing files and three
+ *  sub-maps, and a mission with one sub-map. */
+const SAMPLE_MAPS = ['magiczny_las', 'wonder-campaign_03_03', 'saga-campaign_04_05'];
 const SAMPLE_TIMEOUT_MS = 600_000;
 const COPY = {
   id: '9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d',
@@ -56,6 +62,16 @@ const SAVED = { release: 'dev', at: '2026-11-25T17:30:00Z' };
 const STROKE = { name: { key: 'test', params: {} }, stage: 'terrain' } as const;
 const RAISED_TO = 200;
 const NEW_TEXT = 'Tekst zmieniony w edytorze';
+
+/** Raises the middle cell of sub-map `subMap`; answers the cell. */
+function raiseSubMap(model: MapModel, subMap: SubMapId): number {
+  const { terrain } = scopeOf(model, subMap);
+  const cell = Math.floor(terrain.height / 2) * terrain.width + Math.floor(terrain.width / 2);
+  const edit = model.editTerrain(subMap);
+  edit.set('elevation', cell, RAISED_TO);
+  edit.finish(STROKE);
+  return cell;
+}
 
 /** The three edits: a raised cell in the middle of the map, the first rule that has an action
  *  without its last one, and the first text in Polish. */
@@ -99,9 +115,11 @@ describe.skipIf(!hasRealIr())('a map saved from the editor', () => {
       const names = mapContentNamesOf(ir);
       if (names === null) throw new Error('the IR under test has no ground rows');
       const opened = await openMapForEditing(mapId, names, () => COPY);
-      if (typeof opened === 'string') throw new Error(`${mapId} does not open in the editor: ${opened}`);
+      if (opened.model === null) throw new Error(`${mapId} does not open in the editor: ${opened.why}`);
       const { model } = opened;
       const edited = editMap(model);
+      const [subMap] = model.meta.subMaps.map(({ id }) => id);
+      const subCell = subMap === undefined ? null : raiseSubMap(model, subMap);
 
       const store = createInstalledMapStore(browserInstalledMapStorage(), {
         budget: MAX_INSTALLED_MAP_BYTES,
@@ -170,6 +188,37 @@ describe.skipIf(!hasRealIr())('a map saved from the editor', () => {
           missions: true,
           save: null,
         }).sim;
+      // The whole map's rules name the row: the main map's and each sub-map's, as the game hashes them.
+      const rules = (scope: MapModel['main']) => ({
+        terrain: decodeTerrain(encodeTerrain(decodedTerrainOf(scope.terrain))),
+        script: scope.script,
+      });
+      expect(row?.fingerprint).toBe(
+        mapRulesFingerprint(
+          rules(model.main),
+          model.meta.subMaps.map(({ id }) => ({ id, ...rules(scopeOf(model, id)) })),
+        ),
+      );
+      expect(row?.joined).toBeUndefined();
+      expect(meta?.subMaps).toEqual(model.meta.subMaps);
+
+      // A sub-map of the copy loads as the game loads one, with its edit in it.
+      if (subMap !== undefined && subCell !== null) {
+        const [subTerrain, subLowered] = await Promise.all([
+          loadTerrainMap(COPY.id, fetchFile, subMap),
+          loadMapScript(COPY.id, ir, fetchFile, subMap),
+        ]);
+        if (subTerrain === null || subLowered === null) throw new Error('the saved sub-map does not load');
+        expect(subTerrain.elevation[subCell]).toBe(RAISED_TO);
+        const scope = scopeOf(model, subMap);
+        const subFresh = lowerMapScript(scope.script, ir, { strings: scope.strings, meta: model.meta });
+        expect(subLowered).toEqual(subFresh);
+        const subPlayed = lowerMapTerrain(subTerrain, ir);
+        const subDocument = lowerMapTerrain(rules(scope).terrain, ir);
+        expect(subPlayed).toEqual(subDocument);
+        expect(world(subLowered, subPlayed).hashState()).toBe(world(subFresh, subDocument).hashState());
+      }
+
       const saved = world(lowered, played);
       const expected = world(fresh, lowerMapTerrain(document, ir));
       expect(saved.hashState()).toBe(expected.hashState());

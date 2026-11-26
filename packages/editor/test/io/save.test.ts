@@ -90,6 +90,13 @@ describe('saving a map', () => {
     const terrain = saved(saveMap(model, model.edited(since), texts.saved, DEPS));
     expect(terrain.saved.fingerprint).not.toBe(first.saved.fingerprint);
     expect(terrain.index.fingerprint).toBe(terrain.saved.fingerprint);
+
+    // A sub-map plays too: its terrain is in the fingerprint, and the row is no joined map's.
+    since = model.generation;
+    raise(model, SUB_MAP, 30);
+    const subMap = saved(saveMap(model, model.edited(since), terrain.saved, DEPS));
+    expect(subMap.saved.fingerprint).not.toBe(terrain.saved.fingerprint);
+    expect(subMap.index.joined).toBeUndefined();
   });
 
   it('writes a listed asset once, keeps it on later saves and drops it when the map lists it no more', () => {
