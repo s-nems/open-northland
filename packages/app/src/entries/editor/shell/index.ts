@@ -273,6 +273,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     toast: (text, action) => toasts.show(text, action),
     openEnding() {
       openStage('rules');
+      rules.focusList();
       trailBack('players', words.players.ending.trail, () => players.returned());
     },
     openRule(rule) {
@@ -411,6 +412,15 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     panels.show(next);
     showProblems();
     trail.stageOpened(next);
+    keepKeyboard();
+  }
+
+  /** A control the stage switch hid, a link of the stage left or the trail's way back, gives the keyboard
+   *  to the open stage's tab, so it never drops to the page; a jump then puts it where it leads. */
+  function keepKeyboard(): void {
+    const active = document.activeElement;
+    if (active instanceof HTMLElement && active.isConnected && active.closest('[hidden]') !== null)
+      tabs.focusSelected();
   }
 
   /** The trail an undo or redo left on the stage it opened, which a further step of that stage renames. */
@@ -428,8 +438,19 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
       stage: where,
     });
     if (step.stage !== from) {
+      // The way back gives the keyboard back to the control the step was pressed on.
+      const left = document.activeElement;
       openStage(step.stage);
-      travelled = { entry: trail.show(said, from), on: step.stage };
+      const back = (): void => {
+        openStage(from);
+        if (left instanceof HTMLElement && left.isConnected && left.closest('[hidden]') === null)
+          left.focus({ preventScroll: true });
+      };
+      const way = formatMessage(shell.trailBack, { stage: stageName(from) });
+      travelled = {
+        entry: trail.show(said, from, { steps: [], back: { label: way, run: back } }),
+        on: step.stage,
+      };
     } else if (travelled?.on === step.stage && travelled.entry.current) travelled.entry.relabel(said);
     if (step.stage === 'players') players.travelled(step.name);
     if (step.stage === 'rules') rules.travelled();

@@ -180,14 +180,18 @@ describe('the opened rule', () => {
     expect(document.activeElement).toBe(name());
   });
 
-  it('opens a rule asked for by id, letting go of a search that hides it', async () => {
+  it('opens a rule asked for by id on its name, letting go of a search that hides it', async () => {
     const { stage } = await openRulesStage();
     searchRules('bjarni');
     stage.select('r4');
     expect(ruleRow(4).getAttribute('aria-current')).toBe('true');
-    expect(opened()?.hidden).toBe(false);
+    expect([opened()?.hidden, document.activeElement]).toEqual([false, name()]);
     stage.select('a1');
     expect(ruleRow(4).getAttribute('aria-current')).toBe('true');
+    // Asked for the list, from another tab, the stage shows it with the keyboard in it.
+    click([...document.querySelectorAll('.editor-rules .on-tab')][1] as Element);
+    stage.focusList();
+    expect(document.activeElement?.closest('.editor-rules__view')).not.toBeNull();
   });
 
   it('keeps the controls in place through the commit of a typed name, so the click that blurred the name lands', async () => {

@@ -9,6 +9,8 @@ export interface StageTabs {
   readonly element: HTMLElement;
   /** Select `stage` and show every stage's mark. */
   update(stage: StageId, markOf: (stage: StageId) => StageMark): void;
+  /** Hand the keyboard to the selected stage's tab. */
+  focusSelected(): void;
 }
 
 /**
@@ -59,6 +61,11 @@ export function createStageTabs(words: EditorMessages, onPick: (stage: StageId) 
         setAttribute(tab, 'aria-label', tip);
         setTip(tab, tip);
       }
+    },
+    focusSelected() {
+      tabs
+        .find(({ tab }) => tab.getAttribute('aria-selected') === 'true')
+        ?.tab.focus({ preventScroll: true });
     },
   };
 }

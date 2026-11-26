@@ -113,9 +113,11 @@ export interface RulesStage {
   readonly head: HTMLElement;
   /** Read the map's problems: a rule's warnings. */
   showProblems(rows: Problems): void;
-  /** Open rule `id` of the main map, shown in the list, the keyboard on `line` of it when given; any
-   *  other id is left alone. */
+  /** Open rule `id` of the main map, shown in the list, the keyboard on `line` of it when given, else
+   *  on its name; any other id is left alone. */
   select(id: string, line?: { readonly list: LineList; readonly index: number }): void;
+  /** Show the rule list, the keyboard in it. */
+  focusList(): void;
   /** After an undo or redo of a Reguły step: open the rule it changed and put the keyboard on the
    *  first line that changed, or on the rule's name. */
   travelled(): void;
@@ -766,6 +768,14 @@ export function createRulesStage(deps: RulesStageDeps): RulesStage {
       if (!rule.success || index.rule(rule.data) === undefined) return;
       selectRule(rule.data);
       if (line !== undefined) opened.focusLine(line.list, line.index);
+      else opened.focusName();
+    },
+    focusList() {
+      if (tab !== 'rules') {
+        tab = 'rules';
+        drawTabs();
+      }
+      ruleList.focus();
     },
     travelled() {
       const before = steps.before();
