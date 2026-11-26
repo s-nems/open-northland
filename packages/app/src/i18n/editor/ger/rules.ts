@@ -1,5 +1,6 @@
 import type { EditorMessages } from '../eng/index.js';
 import { addons } from './addons.js';
+import { signals } from './signals.js';
 import { slots } from './slots.js';
 
 /** `one` for the count 1, `many` for every other; German has no `few`. */
@@ -146,7 +147,14 @@ export const rules = {
       usesNone: 'So etwas gibt es auf dieser Karte nicht.',
       chosen: '{kind}: {name}',
       remove: 'Abnehmen',
-      kinds: { seat: 'Spieler', point: 'Punkt', area: 'Bereich', group: 'Gruppe' },
+      kinds: {
+        seat: 'Spieler',
+        point: 'Punkt',
+        area: 'Bereich',
+        group: 'Gruppe',
+        tribute: 'Tribut',
+        signal: 'Signal',
+      },
     },
     bulk: {
       picked: '{count} gewählt',
@@ -985,4 +993,5 @@ export const rules = {
   },
   addons,
   slots,
+  signals,
 } as const satisfies EditorMessages['rules'];

@@ -52,6 +52,8 @@ export interface RuleReading {
   title(id: RuleId): string;
   /** A line of another rule with its rule's title: „#7 „Fala 1”: włącz regułę „Fala 2””. */
   namingLine(line: NamingLine): string;
+  /** The sentence of a line of a rule, an unfilled slot read as a gap; null for a line the rule lacks. */
+  lineText(line: NamingLine): string | null;
 }
 
 /** The words of the model's main map in the editor's language; the map's texts in that language, else
@@ -95,6 +97,18 @@ export function ruleReading(
     const pause = pauseOf(rule);
     return pause === null ? list.tags.repeat : formatMessage(list.tags.repeatPause, { pause });
   };
+  const lineText = ({ rule, list: where, index: at }: NamingLine): string | null => {
+    const holder = index.rule(rule)?.rule;
+    const condition = where === 'conditions' ? holder?.conditions[at] : undefined;
+    const action = where === 'actions' ? holder?.actions[at] : undefined;
+    const sentence =
+      condition !== undefined
+        ? goalSentence(condition, context)
+        : action !== undefined
+          ? resultSentence(action, context)
+          : null;
+    return sentence === null ? null : sentenceText(sentence, GAP);
+  };
   const title = (id: RuleId): string => {
     const found = index.rule(id);
     if (found === undefined) return id;
@@ -127,18 +141,12 @@ export function ruleReading(
       };
     },
     title,
-    namingLine({ rule, list: where, index: at }) {
-      const holder = index.rule(rule)?.rule;
-      const condition = where === 'conditions' ? holder?.conditions[at] : undefined;
-      const action = where === 'actions' ? holder?.actions[at] : undefined;
-      const sentence =
-        condition !== undefined
-          ? goalSentence(condition, context)
-          : action !== undefined
-            ? resultSentence(action, context)
-            : null;
-      if (sentence === null) return title(rule);
-      return formatMessage(list.namingLine, { rule: title(rule), line: sentenceText(sentence, GAP) });
+    namingLine(line) {
+      const text = lineText(line);
+      return text === null
+        ? title(line.rule)
+        : formatMessage(list.namingLine, { rule: title(line.rule), line: text });
     },
+    lineText,
   };
 }

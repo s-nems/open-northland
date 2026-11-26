@@ -1,6 +1,7 @@
 import type { Rule } from '@open-northland/data/map-format';
 import type { RuleStep, RuleVocabulary, Shortcut, SlotName } from '@open-northland/editor/rules';
 import { addons } from './addons.js';
+import { signals } from './signals.js';
 import { slots } from './slots.js';
 
 /** `one` for the count 1, `many` for every other; English has no `few`. */
@@ -146,7 +147,14 @@ export const rules = {
       usesNone: 'Nothing like that is on this map.',
       chosen: '{kind}: {name}',
       remove: 'Take off',
-      kinds: { seat: 'player', point: 'point', area: 'area', group: 'group' },
+      kinds: {
+        seat: 'player',
+        point: 'point',
+        area: 'area',
+        group: 'group',
+        tribute: 'tribute',
+        signal: 'signal',
+      },
     },
     bulk: {
       picked: '{count} selected',
@@ -971,4 +979,5 @@ export const rules = {
   } satisfies RuleVocabulary,
   addons,
   slots,
+  signals,
 } as const;

@@ -1,5 +1,6 @@
 import type { EditorMessages } from '../eng/index.js';
 import { addons } from './addons.js';
+import { signals } from './signals.js';
 import { slots } from './slots.js';
 
 const forms = (one: string, few: string, many: string) => ({ one, few, many });
@@ -158,7 +159,14 @@ export const rules = {
       usesNone: 'Такого на этой карте нет.',
       chosen: '{kind}: {name}',
       remove: 'Снять',
-      kinds: { seat: 'игрок', point: 'точка', area: 'область', group: 'группа' },
+      kinds: {
+        seat: 'игрок',
+        point: 'точка',
+        area: 'область',
+        group: 'группа',
+        tribute: 'дань',
+        signal: 'сигнал',
+      },
     },
     bulk: {
       picked: 'Выбрано: {count}',
@@ -1011,4 +1019,5 @@ export const rules = {
   },
   addons,
   slots,
+  signals,
 } as const satisfies EditorMessages['rules'];

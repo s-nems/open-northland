@@ -1,5 +1,6 @@
 import type { EditorMessages } from '../eng/index.js';
 import { addons } from './addons.js';
+import { signals } from './signals.js';
 import { slots } from './slots.js';
 
 /** Chinese has no plural: every count reads the same text. */
@@ -138,7 +139,7 @@ export const rules = {
       usesNone: '這張地圖上沒有這樣的物件。',
       chosen: '{kind}：{name}',
       remove: '取下',
-      kinds: { seat: '玩家', point: '點', area: '區域', group: '群組' },
+      kinds: { seat: '玩家', point: '點', area: '區域', group: '群組', tribute: '貢品', signal: '訊號' },
     },
     bulk: {
       picked: '已選擇 {count} 條',
@@ -856,4 +857,5 @@ export const rules = {
   },
   addons,
   slots,
+  signals,
 } as const satisfies EditorMessages['rules'];

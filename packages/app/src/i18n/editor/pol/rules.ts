@@ -1,5 +1,6 @@
 import type { EditorMessages } from '../eng/index.js';
 import { addons } from './addons.js';
+import { signals } from './signals.js';
 import { slots } from './slots.js';
 
 const forms = (one: string, few: string, many: string) => ({ one, few, many });
@@ -158,7 +159,14 @@ export const rules = {
       usesNone: 'Nic takiego nie ma na tej mapie.',
       chosen: '{kind}: {name}',
       remove: 'Zdejmij',
-      kinds: { seat: 'gracz', point: 'punkt', area: 'obszar', group: 'grupa' },
+      kinds: {
+        seat: 'gracz',
+        point: 'punkt',
+        area: 'obszar',
+        group: 'grupa',
+        tribute: 'trybut',
+        signal: 'sygnał',
+      },
     },
     bulk: {
       picked: 'Zaznaczono {count}',
@@ -993,4 +1001,5 @@ export const rules = {
   },
   addons,
   slots,
+  signals,
 } as const satisfies EditorMessages['rules'];

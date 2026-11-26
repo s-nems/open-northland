@@ -1,5 +1,6 @@
 import type { EditorMessages } from '../eng/index.js';
 import { addons } from './addons.js';
+import { signals } from './signals.js';
 import { slots } from './slots.js';
 
 /** `one` for the count 1, `many` for every other; Italian has no `few`. */
@@ -148,7 +149,14 @@ export const rules = {
       usesNone: "Non c'è niente del genere su questa mappa.",
       chosen: '{kind}: {name}',
       remove: 'Togli',
-      kinds: { seat: 'giocatore', point: 'punto', area: 'area', group: 'gruppo' },
+      kinds: {
+        seat: 'giocatore',
+        point: 'punto',
+        area: 'area',
+        group: 'gruppo',
+        tribute: 'tributo',
+        signal: 'segnale',
+      },
     },
     bulk: {
       picked: 'Selezionate: {count}',
@@ -990,4 +998,5 @@ export const rules = {
   },
   addons,
   slots,
+  signals,
 } as const satisfies EditorMessages['rules'];
