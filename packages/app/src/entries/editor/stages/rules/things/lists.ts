@@ -63,6 +63,7 @@ export interface ThingLists<Kind extends string> {
 
 /** One list: its rows, the row the keyboard or the choice holds, and what is drawn of it. */
 interface ListState {
+  readonly box: HTMLElement;
   readonly scroller: HTMLElement;
   readonly rows: HTMLUListElement;
   readonly add: HTMLButtonElement;
@@ -184,6 +185,7 @@ export function createThingLists<Kind extends string>(deps: ThingListsDeps<Kind>
     box.append(head, note.element, scroller, empty);
     root.append(box);
     const list: ListState = {
+      box,
       scroller,
       rows,
       add,
@@ -235,11 +237,12 @@ export function createThingLists<Kind extends string>(deps: ThingListsDeps<Kind>
       if (ids !== list.ids) {
         list.ids = ids;
         list.places = new Map(ids.map((id, at) => [id, at]));
-        setStyleVar(list.scroller, '--editor-things-rows', `${ids.length * THING_ROW_PX}px`);
+        setStyleVar(list.box, '--editor-things-rows', `${ids.length * THING_ROW_PX}px`);
       }
       list.chosen = chosen;
       setHidden(list.empty, ids.length > 0);
       setHidden(list.scroller, ids.length === 0);
+      setAttribute(list.box, 'data-empty', String(ids.length === 0));
       // A refused „Dodaj” says why in its tooltip, and in the note a press says.
       setDisabled(list.add, refusal !== null);
       setTip(list.add, refusal ?? deps.sections[kind].addTip);
