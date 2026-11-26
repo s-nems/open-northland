@@ -793,6 +793,10 @@ Goal: „Wypełnij podłożem…”, „Zamień podłoże…”, „Ustaw wysoko
 - From M0-D2: „Wypełnij podłożem…” writes exactly the vertices inside the selection, without the
   stamp's step to neighbours; void is a ground it may write.
 - Scope: as M3-03 and M3-05a; the noise amounts are editor design values beside the brush constants.
+- From M3-03: water is a ground like any other (the content maps hold 92% of their water vertices
+  above 0): „Nierówności” and „Ustaw wysokość…” move water as land. Add the noise as a kind of
+  `HeightTool` (`packages/editor/src/terrain/height-stroke.ts`); `heightFalloff` and `cappedHeight`
+  are there, and `ADDING_TOOLS` (`stages/terrain/tools.ts`) decides whether a held pointer repeats.
 - Verify: unit tests that a replace changes exactly the vertices of the first ground and reports
   their count, that hand-picked cells stay under „Chroń ręcznie poprawione pola”, and that the same
   seed gives the same heights; preview of a whole-map replace on a 650 x 650 map.
@@ -832,6 +836,27 @@ levels, one object per node; walls and gates with owners.
 - From M2-09: as for M3-03, the stage takes `deps.model` and `deps.history`; its part of the live pass
   is `scripts/test-modes/editor/objects.mjs`. A field that shows a map text uses `showStored` and
   `writeStored` (`entries/editor/shell/stored-text.ts`), so an undo shows in the field the keyboard is in.
+
+- From M3-03: the Terrain stage landed the shell seams a map tool needs; reuse them, never a second
+  copy. Space pan is one rule of the camera (`holdSpace`, `view/camera/controller.ts`): with the
+  pointer over the map Space grabs it whatever control holds the focus, a catalogue tile included,
+  except a text field, and a slider keeps only the keys that move it (`isFieldKey`); a tool only
+  asks `camera.spaceGrabs()` before it takes a left press and handles no Space of its own. The mouse
+  line is `StatusBar.setMouse(left, toolHints)`, fed by the shell's `showMouse` from the open
+  stage's `map.setMouse({ left, keys })` (`ToolMouse`, `ToolHint`); an armed pick's hint wins and
+  hides the tool's keys. `meetsView(box)` beside `fitNodes` (`shell/index.ts`) moves the view to an
+  undone edit only when none of it shows. A search folds case and Polish marks through
+  `searchWords` and `hasWords` (`hud/dom/parts/name-search.ts`), as the ground palette does.
+  `createTwoToneLine` (`layers/lines.ts`) draws a light line in a dark halo, as the hover outline
+  and the brush outline (`stages/terrain/outline.ts`, any `Brush`) do. The shore waves are
+  `scene.waves` (`view/waves.ts`): they follow heights by themselves, and an edit that adds or
+  removes a wave object calls `waves.load(objects)` with the landscape's list again. For a brush:
+  `brushFootprint` and `BRUSH_SIZE` (`@open-northland/editor/terrain`), `createBrushInput`
+  (`stages/terrain/brush-input.ts`: a stroke ends on a release the canvas never hears of, Esc and
+  the right button cancel it, a held adding tool repeats), `stampSpacing`, `createSlider`,
+  `createNumberField`, `walkStripWithArrows`; move one to `shell/` when the Objects stage takes it.
+  `Toasts.show` returns the function that takes its toast down, for a refusal that clears on the
+  next accepted pick. After a press on the map the stage's panel takes the keyboard, never the page.
 
 From the design audit: this package also builds the view layer „Zasoby złóż” (UI.md, view layers) and replaces the stage card `shell.notBuilt` and `mouse.nothing` for the Objects stage.
 
