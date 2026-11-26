@@ -1,4 +1,4 @@
-import type { ScriptDocument, Seat } from '@open-northland/data/map-format';
+import type { ScriptDocument, Seat, UnitId } from '@open-northland/data/map-format';
 import { type StartGround, shiftedNode } from './placing.js';
 import { type HouseOf, idsOf, startOf, withStock } from './start-units.js';
 import type { HeadquartersTest } from './starts.js';
@@ -18,17 +18,27 @@ type CopyChange =
   | { readonly refused: StartRefusal };
 
 /** `unit` of the start being copied, as a unit of `seat` and `tribe`: a building under `tribe`'s record,
- *  a person of `tribe`; none of what joins it to the source's other units or groups. Null for a unit
- *  the tribe has no record for, or a kind a start's copy leaves. */
-function copiedUnit(unit: Unit, seat: Seat, tribe: string, houses: HouseOf): NewUnit | null {
+ *  a person of `tribe` with the fields it carries; of what joins it to the source's other units, only a
+ *  home or workplace in the source's headquarters, which becomes the target's `headquarters`, since the
+ *  source's other linked units stay out of a start. Null for a unit the tribe has no record for, or a
+ *  kind a start's copy leaves. */
+function copiedUnit(
+  unit: Unit,
+  seat: Seat,
+  tribe: string,
+  houses: HouseOf,
+  from: UnitId,
+  headquarters: UnitId,
+): NewUnit | null {
   if (unit.kind === 'building') {
     const record = houses.forTribe(unit.house, unit.level, tribe);
     if (record === undefined) return null;
     return { kind: 'building', seat, ...record, ...(unit.stock === undefined ? {} : { stock: unit.stock }) };
   }
   if (unit.kind !== 'person') return null;
-  const { id: _, hx: __, hy: ___, attachedTo: ____, crews: _____, group: ______, ...rest } = unit;
-  return { ...rest, seat, tribe };
+  const { id: _, hx: __, hy: ___, attachedTo, crews: _____, group: ______, ...rest } = unit;
+  const homes = (attachedTo ?? []).filter((id) => id === from).map(() => headquarters);
+  return { ...rest, seat, tribe, ...(homes.length === 0 ? {} : { attachedTo: homes }) };
 }
 
 /**
@@ -72,7 +82,14 @@ export function copyStart(
     }
     const wanted: WantedUnit[] = [];
     for (const unit of copied) {
-      const made = copiedUnit(unit, entry.seat, entry.tribe, houses);
+      const made = copiedUnit(
+        unit,
+        entry.seat,
+        entry.tribe,
+        houses,
+        source.headquarters.id,
+        start.headquarters.id,
+      );
       if (made === null) skipped += 1;
       else wanted.push({ unit: made, at: shiftedNode(unit, source.headquarters, start.headquarters) });
     }

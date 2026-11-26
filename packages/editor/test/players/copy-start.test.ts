@@ -108,4 +108,36 @@ describe('copying a start', () => {
     expect(change.placed).toHaveLength(2);
     expect(new Set(kept).size).toBe(kept.length);
   });
+
+  it("a copied person keeps the fields it carries, and a home in the source's headquarters becomes one in the target's", () => {
+    const units: Unit[] = [
+      { id: 'u1', kind: 'building', hx: 40, hy: 40, seat: 0, house: 'hq', level: 0 },
+      {
+        id: 'u2',
+        kind: 'person',
+        hx: 42,
+        hy: 40,
+        seat: 0,
+        tribe: 'viking',
+        job: 'carrier',
+        attachedTo: ['u1'],
+        behaviour: 4,
+        gathers: 'wood',
+        experience: [{ track: 72, amount: 30 }],
+      },
+      { id: 'u3', kind: 'building', hx: 120, hy: 120, seat: 1, house: 'hq', level: 0 },
+    ];
+    const script = playersScript({ seats: [seatRow(0, 'blue'), seatRow(1, 'red')], units });
+    const change = copyStart(script, 0, houses, () => ground, isHeadquarters);
+    if ('refused' in change) throw new Error('the start copies');
+    const [copied] = change.placed;
+    expect(copied).toMatchObject({
+      kind: 'person',
+      seat: 1,
+      attachedTo: ['u3'],
+      behaviour: 4,
+      gathers: 'wood',
+      experience: [{ track: 72, amount: 30 }],
+    });
+  });
 });
