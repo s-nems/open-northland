@@ -46,10 +46,12 @@ export function editorPageClips(briefing: BriefingDocument): ReadonlyMap<PageId,
   return clips;
 }
 
-/** What an editor page reads beside its layout: its scope's texts and the map's assets. */
+/** What an editor page reads beside its layout: its scope's texts, the map's assets, and the clips
+ *  `editorPageClips` gives its scope's voice blocks. */
 export interface PageSources {
   readonly strings: StringsDocument | null;
   readonly assets: readonly Asset[];
+  readonly clips: ReadonlyMap<PageId, readonly number[]>;
 }
 
 /** A briefing page as the mission book reads it, and the language its text is shown in; null for a
@@ -107,16 +109,16 @@ function addBody(blocks: HypertextBlock[], text: string, align: HypertextAlign |
 /**
  * Editor page `page` rendered for a reader of `lang` (FORMAT.md "World build"): its title and body read
  * along the reader's text order, each body paragraph a paragraph of the book, its picture by the asset
- * that holds it, and each voice block a callback speaking `clips` in block order. The page reads in
+ * that holds it, and each voice block a callback speaking its clip of `sources.clips`. The page reads in
  * the language its body is shown in, else its title, else the reader's.
  */
 export function lowerPage(
   page: LayoutPage,
-  { strings, assets }: PageSources,
-  clips: readonly number[],
+  { strings, assets, clips: scopeClips }: PageSources,
   lang: Language,
 ): PageText {
   const order = textReadingOrder(lang);
+  const clips = scopeClips.get(page.id) ?? [];
   const read = (id: TextId): { readonly text: string; readonly lang: Language } | null => {
     const words = strings?.texts[id];
     for (const code of order) {

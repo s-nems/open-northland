@@ -1,5 +1,12 @@
 import { briefingVoiceKey, callbackVoice, type Language } from '@open-northland/data';
-import type { RuleId, SubMapId, TextId } from '@open-northland/data/map-format';
+import {
+  type BriefingDocument,
+  editorPageClips,
+  type PageSources,
+  type RuleId,
+  type SubMapId,
+  type TextId,
+} from '@open-northland/data/map-format';
 import { type MapModel, type MapScopeModel, scopeOf } from '@open-northland/editor/model';
 import { type ScriptIndex, scriptIndex } from '@open-northland/editor/rules';
 import {
@@ -95,6 +102,20 @@ export function createPagesTab(deps: PagesTabDeps): PagesTab {
   const required = (): Language => model.meta.language;
   const counted = (forms: PluralForms, count: number): string =>
     formatMessage(pluralForm(count, forms, deps.localeTag), { count });
+
+  /** Per briefing read, the clips its editor pages speak and the recordings it holds by clip. */
+  const voicing = new WeakMap<
+    BriefingDocument,
+    { readonly clips: PageSources['clips']; readonly recorded: ReadonlySet<string> }
+  >();
+  const voicingOf = (briefing: BriefingDocument) => {
+    let known = voicing.get(briefing);
+    if (known === undefined) {
+      known = { clips: editorPageClips(briefing), recorded: new Set(voiceRecordings(briefing).keys()) };
+      voicing.set(briefing, known);
+    }
+    return known;
+  };
 
   /** The open page's key; the first page's when it is gone. */
   let selected: string | null = null;
@@ -253,13 +274,8 @@ export function createPagesTab(deps: PagesTabDeps): PagesTab {
     if (previewLanguage !== main && previewLanguage !== beside) previewLanguage = main;
     const shown = previewLanguage ?? main;
     const scope = scopeOf(model, row.subMap);
-    const read = pageText(
-      scope.briefing,
-      row.page,
-      { strings: scope.strings, assets: model.meta.assets },
-      shown,
-    );
-    const recorded = new Set(voiceRecordings(scope.briefing).keys());
+    const { clips, recorded } = voicingOf(scope.briefing);
+    const read = pageText(row.page, { strings: scope.strings, assets: model.meta.assets, clips }, shown);
     const voiced = (read?.blocks ?? []).some((block) => {
       const voice = block.kind === 'callback' ? callbackVoice(read?.lang ?? null, block.args) : null;
       return voice !== null && recorded.has(briefingVoiceKey(voice));

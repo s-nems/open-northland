@@ -1,5 +1,10 @@
 import type { HypertextBlock, Language } from '@open-northland/data';
-import type { BriefingDocument, PageSources, PageText } from '@open-northland/data/map-format';
+import {
+  type BriefingDocument,
+  editorPageClips,
+  type PageSources,
+  type PageText,
+} from '@open-northland/data/map-format';
 import type { MissionStatus } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
 import {
@@ -72,7 +77,7 @@ function briefingOf(converted: Partial<Record<Language, HypertextBlock[]>>): Bri
 }
 
 /** A converted page reads nothing beside its blocks. */
-const NO_SOURCES: PageSources = { strings: null, assets: [] };
+const NO_SOURCES: PageSources = { strings: null, assets: [], clips: new Map() };
 
 describe('briefingPage and missionBrief', () => {
   const POLISH: HypertextBlock[] = [
@@ -127,7 +132,7 @@ describe('briefingPage and missionBrief', () => {
       header: { document: 'strings', format: 1, map: 'burza' },
       texts: { t1: { pol: 'Plan', eng: 'The plan' } },
     } as const;
-    expect(briefingPage(made, { strings, assets: [] }, 'eng', 500)).toEqual({
+    expect(briefingPage(made, { strings, assets: [], clips: editorPageClips(made) }, 'eng', 500)).toEqual({
       blocks: [
         { kind: 'text', style: 'title', text: 'The plan' },
         { kind: 'callback', args: [2000, 5, 0] },

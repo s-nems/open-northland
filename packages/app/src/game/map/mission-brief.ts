@@ -1,7 +1,6 @@
 import { type HypertextBlock, type MapTextLanguage, textReadingOrder } from '@open-northland/data';
 import {
   type BriefingDocument,
-  editorPageClips,
   lowerPage,
   type MetaDocument,
   type Page,
@@ -124,18 +123,13 @@ export function briefingPage(
   id: number | null,
 ): PageText | null {
   const page = id === null ? undefined : briefing?.pages.find((candidate) => candidate.id === `pg${id}`);
-  return briefing === null || page === undefined ? null : pageText(briefing, page, sources, lang);
+  return page === undefined ? null : pageText(page, sources, lang);
 }
 
-/** Page `page` of `briefing` for a reader of `lang`: a converted page in the first authoring language
+/** Page `page` for a reader of `lang`: a converted page in the first authoring language
  *  along the reader's order that renders it, a page made in the editor rendered from its texts. */
-export function pageText(
-  briefing: BriefingDocument,
-  page: Page,
-  sources: PageSources,
-  lang: MapTextLanguage,
-): PageText | null {
-  if ('layout' in page) return lowerPage(page, sources, editorPageClips(briefing).get(page.id) ?? [], lang);
+export function pageText(page: Page, sources: PageSources, lang: MapTextLanguage): PageText | null {
+  if ('layout' in page) return lowerPage(page, sources, lang);
   for (const candidate of textReadingOrder(lang)) {
     const blocks = page.converted[candidate];
     if (blocks !== undefined && blocks.length > 0) return { blocks, lang: candidate };

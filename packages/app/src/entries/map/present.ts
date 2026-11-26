@@ -1,4 +1,5 @@
 import { mapLobbySlots } from '@open-northland/data';
+import { editorPageClips, type PageSources } from '@open-northland/data/map-format';
 import {
   DEFAULT_DAY_NIGHT_MODE,
   DEFAULT_WEATHER_MODE,
@@ -247,6 +248,11 @@ export async function presentMapWorld(
     markShown = () => resolve(true);
   });
   const pictures = await mapBriefingPictures(mapId, world.briefing);
+  const pageSources: PageSources = {
+    strings: world.strings,
+    assets: meta?.assets ?? [],
+    clips: world.briefing === null ? new Map() : editorPageClips(world.briefing),
+  };
   const missionVoices = await mapBriefingVoices(mapId, world.briefing);
   const campaign =
     runtime.sharedClock === true || mapId === null ? undefined : campaignForMap(await loadCampaigns(), mapId);
@@ -364,13 +370,7 @@ export async function presentMapWorld(
         : (localizedMapText(meta?.listing.mode?.name, currentLocale()) ?? null),
     missionBriefSource: {
       matchObjectives: briefingMatchObjectives(host.missions),
-      page: (id) =>
-        briefingPage(
-          world.briefing,
-          { strings: world.strings, assets: meta?.assets ?? [] },
-          currentLocale(),
-          id,
-        ),
+      page: (id) => briefingPage(world.briefing, pageSources, currentLocale(), id),
       fallback: mapBriefFallback(meta, currentLocale()),
       skirmishGoal:
         !isSpectator(session) && hasEliminationGoal(hosted.matchRules, localPlayer)

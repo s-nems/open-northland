@@ -38,7 +38,11 @@ describe('an editor page in the mission book', () => {
       t1: { pol: 'Wstęp', eng: 'Introduction' },
       t2: { pol: 'Eryk przybił do brzegu.' },
     });
-    const english = lowerPage(PAGE, { strings: texts, assets: ASSETS }, [7], 'eng');
+    const english = lowerPage(
+      PAGE,
+      { strings: texts, assets: ASSETS, clips: new Map([['pg3', [7]]]) },
+      'eng',
+    );
     expect(english.lang).toBe('pol');
     expect(english.blocks).toEqual([
       { kind: 'text', style: 'title', text: 'Introduction' },
@@ -55,7 +59,7 @@ describe('an editor page in the mission book', () => {
 
   it('sets the body`s paragraphs apart by the empty lines between them, a line break kept inside one', () => {
     const texts = strings({ t1: {}, t2: { pol: '\nPierwszy\nwiersz\n\nDrugi\n \n\nTrzeci\n\n' } });
-    const page = lowerPage(PAGE, { strings: texts, assets: [] }, [], 'pol');
+    const page = lowerPage(PAGE, { strings: texts, assets: [], clips: new Map() }, 'pol');
     expect(page.blocks).toEqual([
       { kind: 'text', style: 'body', text: 'Pierwszy\nwiersz' },
       { kind: 'blank', lines: 1 },
@@ -64,12 +68,12 @@ describe('an editor page in the mission book', () => {
       { kind: 'text', style: 'body', text: 'Trzeci' },
     ]);
     // No text at all reads in the reader's language.
-    expect(lowerPage(PAGE, { strings: strings({}), assets: [] }, [], 'ger').lang).toBe('ger');
+    expect(lowerPage(PAGE, { strings: strings({}), assets: [], clips: new Map() }, 'ger').lang).toBe('ger');
   });
 
   it('sets no more paragraphs than the book holds, however many the text has', () => {
     const texts = strings({ t1: {}, t2: { pol: 'akapit\n\n'.repeat(150_000) } });
-    const page = lowerPage(PAGE, { strings: texts, assets: [] }, [], 'pol');
+    const page = lowerPage(PAGE, { strings: texts, assets: [], clips: new Map() }, 'pol');
     expect(page.blocks.filter((block) => block.kind === 'text')).toHaveLength(MAX_PAGE_PARAGRAPHS);
   });
 });
