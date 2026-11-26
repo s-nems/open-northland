@@ -82,7 +82,8 @@ describe('the Rules stage', () => {
   it('says how the match ends over the tabs, and shows the rules that give a win or a defeat', async () => {
     const { stage } = await open();
     const ending = () => document.querySelector('.editor-rules__ending')?.textContent;
-    expect(ending()).toBe('Jak kończy się gra: Własne reguły1 reguła daje wygraną albo porażkęPokaż je');
+    // Wins and defeats are counted apart: the fixture's r4 declares a player won.
+    expect(ending()).toBe('Jak kończy się gra: Własne reguły1 reguła wygranej, 0 reguł porażkiPokaż je');
     click([...document.querySelectorAll('.editor-rules .on-tab')][1] as Element);
     // Asked from the Gracze stage, the list shows those rules with the keyboard in it.
     stage.showEnding();

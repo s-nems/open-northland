@@ -151,7 +151,9 @@ export const rules = {
     hits: { goal: '任務目標：', script: '腳本中：' },
     ending: {
       label: '遊戲如何結束',
-      count: anyCount('{count} 條規則帶來勝利或失敗'),
+      wins: anyCount('{count} 條勝利規則'),
+      defeats: anyCount('{count} 條失敗規則'),
+      counts: '{wins}，{defeats}',
       none: '沒有規則帶來勝利或失敗。',
       show: '顯示這些規則',
     },

@@ -869,7 +869,10 @@ export function createRulesStage(deps: RulesStageDeps): RulesStage {
       else opened.focusName();
     },
     showEnding() {
-      if (readEnding(model.meta, script()).choice === 'ownRules' && rules().some(declaresVerdict)) {
+      if (
+        readEnding(model.meta, script()).choice === 'ownRules' &&
+        rules().some((rule) => declaresVerdict(rule))
+      ) {
         showVerdicts();
         return;
       }

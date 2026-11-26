@@ -178,11 +178,9 @@ export const rules = {
     hits: { goal: 'cel misji:', script: 'w skrypcie:' },
     ending: {
       label: 'Jak kończy się gra',
-      count: forms(
-        '{count} reguła daje wygraną albo porażkę',
-        '{count} reguły dają wygraną albo porażkę',
-        '{count} reguł daje wygraną albo porażkę',
-      ),
+      wins: forms('{count} reguła wygranej', '{count} reguły wygranej', '{count} reguł wygranej'),
+      defeats: forms('{count} reguła porażki', '{count} reguły porażki', '{count} reguł porażki'),
+      counts: '{wins}, {defeats}',
       none: 'Żadna reguła nie daje wygranej ani porażki.',
       show: 'Pokaż je',
     },

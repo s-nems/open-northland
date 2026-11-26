@@ -932,7 +932,7 @@ detail paragraph (closed by default; it opens by itself after a change).
 | „Towary” | both | count 1 and up (200) and a good. Potyczka: a goal table row, no rules. Scenariusz: one rule in a folder of that name, the human player wins on reaching the count |
 | „Mieszkańcy” | both | count and „mieszkańców” / „żołnierzy”. Potyczka: a goal table row. Scenariusz: one rule in a folder of that name, as for „Towary” |
 | „Limit czasu” | Scenariusz only | time (60:00), „wygrywa” / „przegrywa”; one rule in a folder „Limit czasu”. Not offered on a Potyczka: nobody could be named as the winner |
-| „Własne reguły” | Scenariusz default | nothing written; counts rules that give a win or a defeat, „Pokaż je” filters the list |
+| „Własne reguły” | Scenariusz default | nothing written; counts the rules that give a win and those that give a defeat apart („1 reguła wygranej, 2 reguły porażki”), „Pokaż je” filters the list |
 
 Rules for the writer: a choice that needs players writes nothing while the map has fewer than two; the
 line shows „czeka na graczy” and the detail says „Najpierw dodaj graczy” with a button to Gracze. The

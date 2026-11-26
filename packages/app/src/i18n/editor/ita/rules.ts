@@ -164,10 +164,9 @@ export const rules = {
     hits: { goal: 'obiettivo:', script: 'nello script:' },
     ending: {
       label: 'Come finisce la partita',
-      count: counted(
-        '{count} regola dà una vittoria o una sconfitta',
-        '{count} regole danno una vittoria o una sconfitta',
-      ),
+      wins: counted('{count} regola di vittoria', '{count} regole di vittoria'),
+      defeats: counted('{count} regola di sconfitta', '{count} regole di sconfitta'),
+      counts: '{wins}, {defeats}',
       none: 'Nessuna regola dà una vittoria o una sconfitta.',
       show: 'Mostrale',
     },

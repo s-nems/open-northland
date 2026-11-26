@@ -15,12 +15,15 @@ export const RULE_FILTERS = [
 ] as const;
 export type RuleFilter = (typeof RULE_FILTERS)[number];
 
-/** The actions that declare a player won or lost. */
-const VERDICTS: ReadonlySet<string> = new Set(['MissionWon', 'MissionFailed']);
+/** The action that declares a player won, and the one that declares a player lost. */
+const VERDICTS = { won: 'MissionWon', lost: 'MissionFailed' } as const;
+type Verdict = keyof typeof VERDICTS;
 
-/** Whether `rule` declares a player won or lost: a rule that ends the game for a player. */
-export function declaresVerdict(rule: Rule): boolean {
-  return rule.actions.some((line) => VERDICTS.has(line.op));
+/** Whether `rule` declares a player won or lost, or only `verdict`: a rule that ends the game for a
+ *  player. */
+export function declaresVerdict(rule: Rule, verdict?: Verdict): boolean {
+  const ops: readonly string[] = verdict === undefined ? Object.values(VERDICTS) : [VERDICTS[verdict]];
+  return rule.actions.some((line) => ops.includes(line.op));
 }
 
 /** What the search and the filters read of a rule. */

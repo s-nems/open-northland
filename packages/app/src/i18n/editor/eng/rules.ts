@@ -165,7 +165,9 @@ export const rules = {
     hits: { goal: 'mission goal:', script: 'in the script:' },
     ending: {
       label: 'How the match ends',
-      count: counted('{count} rule gives a win or a defeat', '{count} rules give a win or a defeat'),
+      wins: counted('{count} win rule', '{count} win rules'),
+      defeats: counted('{count} defeat rule', '{count} defeat rules'),
+      counts: '{wins}, {defeats}',
       none: 'No rule gives a win or a defeat.',
       show: 'Show them',
     },

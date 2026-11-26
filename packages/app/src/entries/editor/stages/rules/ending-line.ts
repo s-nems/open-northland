@@ -2,7 +2,7 @@ import type { MapModel } from '@open-northland/editor/model';
 import { readEnding } from '@open-northland/editor/rules';
 import { button, element, setHidden, write } from '../../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
-import { bcp47Tag, formatMessage, pluralForm } from '../../../../i18n/index.js';
+import { bcp47Tag, formatMessage, type PluralForms, pluralForm } from '../../../../i18n/index.js';
 import { declaresVerdict } from './query.js';
 
 export interface EndingLineDeps {
@@ -49,16 +49,23 @@ export function createEndingLine(deps: EndingLineDeps): EndingLine {
           : own.choices[reading.choice];
       write(choice, reading.waiting ? formatMessage(own.waiting, { choice: name }) : name);
       const byRules = reading.choice === 'ownRules';
-      const count = main.script.folders.reduce(
-        (sum, folder) => sum + folder.rules.filter(declaresVerdict).length,
-        0,
-      );
+      const all = main.script.folders.flatMap((folder) => folder.rules);
+      // A rule that gives one player a win and another a defeat counts on both sides.
+      const wins = all.filter((rule) => declaresVerdict(rule, 'won')).length;
+      const defeats = all.filter((rule) => declaresVerdict(rule, 'lost')).length;
+      const counted = (count: number, forms: PluralForms) =>
+        formatMessage(pluralForm(count, forms, bcp47Tag()), { count });
       write(
         rules,
-        count === 0 ? said.none : formatMessage(pluralForm(count, said.count, bcp47Tag()), { count }),
+        wins + defeats === 0
+          ? said.none
+          : formatMessage(said.counts, {
+              wins: counted(wins, said.wins),
+              defeats: counted(defeats, said.defeats),
+            }),
       );
       setHidden(rules, !byRules);
-      setHidden(show, !byRules || count === 0);
+      setHidden(show, !byRules || wins + defeats === 0);
     },
   };
 }

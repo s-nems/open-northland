@@ -787,8 +787,8 @@ match-end setting. Produces the recipe pictures.
   `require` to its `successfullif` code; a `MissionWon` or `MissionFailed` is found in the lowered
   program as before.
 - From M6-10: the ending line stands over the Reguły tabs (`stages/rules/ending-line.ts`): the choice
-  as the Gracze stage words it, and under „Własne reguły” the count of rules that declare a win or a
-  defeat with „Pokaż je”, which turns on the filter „Wygrana i porażka” (`declaresVerdict` in
+  as the Gracze stage words it, and under „Własne reguły” the counts of rules that declare a win and
+  a defeat with „Pokaż je”, which turns on the filter „Wygrana i porażka” (`declaresVerdict` in
   `stages/rules/query.ts`); replace the choice's text with the select, keep the rest. „Zmień w
   Regułach” calls `RulesStage.showEnding`. The importer reads a skirmish as the game plays it:
   `eliminate` exactly where the game adds its last-one-standing row (no rule names `MissionWon` or
