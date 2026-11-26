@@ -28,5 +28,5 @@ export {
   setPagePicture,
   setPageVoice,
 } from './pages.js';
-export type { TextWords } from './records.js';
+export { type TextWords, type WrittenText, writtenText } from './records.js';
 export type { TextUse } from './uses.js';

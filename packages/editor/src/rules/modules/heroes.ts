@@ -1,6 +1,7 @@
 import { type Language, MAP_HEROES_BOUNDS, type MapCells } from '@open-northland/data';
 import type { ScriptDocument, Seat, StringsDocument } from '@open-northland/data/map-format';
 import type { CatalogueText, IdRefusal } from '../../model/index.js';
+import { writtenText } from '../../texts/records.js';
 import type { TextScriptEdit } from '../script/edit.js';
 import {
   assertNode,
@@ -17,7 +18,6 @@ import {
   refusedModuleEdit,
   switchModule,
 } from './module.js';
-import { writtenLine } from './notice.js';
 import { changedRow, type Rows, rowAt, withoutRow } from './rows.js';
 
 // The heroes of a map's modules (the „Bohaterowie” form of the Dodatki tab): defenders placed once at
@@ -234,7 +234,7 @@ export function deleteHeroGood(script: ScriptDocument, row: number, index: numbe
 }
 
 /**
- * Hero `row`'s name reads `typed` in `language`, as `writtenLine` writes a line of the map's texts:
+ * Hero `row`'s name reads `typed` in `language`, as `writtenText` writes a text of the map:
  * into the text he names, or a new one; an emptied name leaves him unnamed, his text to the Texts stage.
  * A new name the map has no text id left for is refused, the hero as he was.
  */
@@ -247,7 +247,7 @@ export function setHeroName(
 ): TextScriptEdit & { readonly refused: IdRefusal | null } {
   const heroes = moduleOf(script, 'heroes');
   const hero = rowAt(heroes.placed, row, 'heroes');
-  const written = writtenLine(strings, hero.name, language, typed);
+  const written = writtenText(strings, hero.name, language, typed);
   const { name: _, ...unnamed } = hero;
   const named = written.id === undefined ? unnamed : { ...unnamed, name: written.id };
   const next =

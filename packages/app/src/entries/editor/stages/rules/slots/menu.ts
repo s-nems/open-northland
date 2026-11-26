@@ -16,11 +16,10 @@ import {
   type SlotPick,
   setLine,
   slotPick,
-  slotText,
   type TextScriptEdit,
   TRAIT_PRESETS,
 } from '@open-northland/editor/rules';
-import type { NewPage, TextEdit } from '@open-northland/editor/texts';
+import { type NewPage, type TextEdit, writtenText } from '@open-northland/editor/texts';
 import { button, element, write } from '../../../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../../../i18n/editor/index.js';
 import { bcp47Tag } from '../../../../../i18n/index.js';
@@ -168,13 +167,13 @@ export function createSlotMenus(deps: SlotMenuDeps): SlotMenus {
     closeMenu();
     const now = found(target);
     if (now === null) return;
-    const written = slotText(scope.strings, named, model.meta.language, typed);
+    const written = writtenText(scope.strings, named ?? undefined, model.meta.language, typed);
     if (written.refused !== null) {
       deps.toast(words.shell.noFreeId);
       if (!leaving) target.refocus();
       return;
     }
-    const line = filledSlot(now, { [target.field]: written.text }, names);
+    const line = filledSlot(now, { [target.field]: written.id ?? null }, names);
     const changed = setLine(scope.script, target.rule, target.index, line);
     deps.commitText({ ...changed, baseStrings: scope.strings, records: written.records });
     if (!leaving) target.refocus();

@@ -7,7 +7,7 @@ import type {
   TributeId,
 } from '@open-northland/data/map-format';
 import type { IdRefusal } from '../../model/index.js';
-import { slotText } from '../slots.js';
+import { writtenText } from '../../texts/records.js';
 import { ruleStep, type TextScriptEdit } from './edit.js';
 import { addLine } from './lines.js';
 import { addRule, type RulePlace, setRule } from './rules.js';
@@ -54,7 +54,7 @@ export function addTributeOpening(
   if (new Set(goods.map((each) => each.good)).size < goods.length)
     throw new RangeError('rules: a tribute asks for each good once');
   const added = addRule(script, place);
-  const written = slotText(strings, null, language, opening.text);
+  const written = writtenText(strings, undefined, language, opening.text);
   const refused = added.refused ?? written.refused;
   if (added.rule === null || refused !== null) {
     const step = ruleStep('openTribute');
@@ -70,13 +70,12 @@ export function addTributeOpening(
     };
   }
   let next = setRule(added.script, added.rule, { setting: 'label', value: label }).script;
-  const { records, text } = written;
   const open = {
     op: 'CreateTribute',
     tribute,
     player: opening.payer,
     otherPlayer: opening.receiver,
-    text,
+    text: written.id ?? null,
   } as const;
   next = addLine(next, added.rule, { list: 'actions', line: open }).script;
   for (const { good, amount } of goods) {
@@ -89,7 +88,7 @@ export function addTributeOpening(
     step: ruleStep('openTribute'),
     parts: added.parts,
     baseStrings: strings,
-    records,
+    records: written.records,
     rule: added.rule,
     refused: null,
   };

@@ -255,5 +255,4 @@ export {
   type SlotLine,
   type SlotPick,
   slotPick,
-  slotText,
 } from './slots.js';

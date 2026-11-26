@@ -37,7 +37,8 @@ applies; the design lives in [`docs/design/map-editor/`](../../docs/design/map-e
   `commitScriptEdit`; an edit of how the match ends also changes the meta document, and
   `commitEndingEdit` records both as one step, as `commitScriptAndTextsEdit` does for an edit that
   names texts it writes. A record of the map's texts is written by `writeRecord` and a new one takes
-  `newTextId` (`texts/records.ts`), for the rules and the Texts stage alike.
+  `newTextId`; a text a rule, a slot or a form names is written through `writtenText`, which makes
+  the record where it names none (`texts/records.ts`), for the rules and the Texts stage alike.
 - The bytes of the map's assets sit in the model's `assetFiles` by the id their hash gives, those
   the map opened with and every one added since, for the session: an edit of the map's files changes
   only the meta and briefing documents, so its undo and redo find the bytes in place.

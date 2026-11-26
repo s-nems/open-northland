@@ -1,7 +1,7 @@
 import { LANGUAGES, type Language } from '@open-northland/data';
 import type { StringsDocument, SubMapId, TextId } from '@open-northland/data/map-format';
 import type { DocumentSwap, RecordChange } from '../history/index.js';
-import { freeId } from '../model/index.js';
+import { freeId, type IdRefusal } from '../model/index.js';
 
 /** A text in each language it is written in. */
 export type TextWords = Readonly<Partial<Record<Language, string>>>;
@@ -42,6 +42,32 @@ export function writeRecord(
   const words = before ?? {};
   const after = withWords(words, language, value);
   return after === words ? new Map() : new Map([[id, { before, after }]]);
+}
+
+/** A text of the map as an edit leaves it: the record it names, none, and the records it writes; or
+ *  refused, naming what it did, when the map has no id left for a new text. */
+export interface WrittenText {
+  readonly id: TextId | undefined;
+  readonly records: ReadonlyMap<TextId, RecordChange>;
+  readonly refused: IdRefusal | null;
+}
+
+/**
+ * The text `id` names, or a new one when it names none, reading `typed` in `language`, its ends
+ * trimmed. An emptied text names no record: its record stays for the Texts stage to list as unused
+ * (UI.md „Teksty reguł”). No record changes where the text reads so already.
+ */
+export function writtenText(
+  strings: StringsDocument,
+  id: TextId | undefined,
+  language: Language,
+  typed: string,
+): WrittenText {
+  const text = typed.trim();
+  if (text === '') return { id: undefined, records: new Map(), refused: null };
+  const named = id ?? newTextId(strings);
+  if (named === null) return { id, records: new Map(), refused: 'noFreeId' };
+  return { id: named, records: writeRecord(strings, named, language, text), refused: null };
 }
 
 /** The swap that writes `records` into `strings`, the strings document of scope `subMap`. */

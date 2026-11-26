@@ -1,8 +1,7 @@
-import { StringsDocument, type TypedGoal, type TypedResult } from '@open-northland/data/map-format';
+import type { TypedGoal, TypedResult } from '@open-northland/data/map-format';
 import { describe, expect, it } from 'vitest';
 import { blankGoal, blankResult } from '../../src/rules/script/lines.js';
-import { filledSlot, restingSlot, type SlotLine, slotPick, slotText } from '../../src/rules/slots.js';
-import { MAP_ID } from '../fixtures/map.js';
+import { filledSlot, restingSlot, type SlotLine, slotPick } from '../../src/rules/slots.js';
 
 const action = (line: TypedResult): SlotLine => ({ list: 'actions', line });
 const condition = (line: TypedGoal): SlotLine => ({ list: 'conditions', line });
@@ -77,36 +76,5 @@ describe('a slot edit', () => {
     expect(restingSlot(spawn, 'people', names).line).toMatchObject({ people: 'untagged' });
     expect(restingSlot(spawn, 'tribe', names).line).toMatchObject({ tribe: 'frank' });
     expect(() => restingSlot(spawn, 'job', names)).toThrow('optional');
-  });
-});
-
-describe('a text slot', () => {
-  const strings = StringsDocument.parse({
-    header: { document: 'strings', format: 1, map: MAP_ID },
-    texts: { t1: { pol: 'Brama', eng: 'Gate' }, t4: { pol: 'Most' } },
-  });
-
-  it('rewrites the text it names in the language typed, keeping its other languages', () => {
-    const written = slotText(strings, 't1', 'pol', '  Brama zachodnia ');
-    expect(written.text).toBe('t1');
-    expect(written.records.get('t1')?.after).toEqual({ pol: 'Brama zachodnia', eng: 'Gate' });
-    expect(slotText(strings, 't1', 'pol', 'Brama').records.size).toBe(0);
-  });
-
-  it('writes a new text for an empty slot and names none once emptied', () => {
-    const written = slotText(strings, null, 'pol', 'Wieża');
-    expect(written.text).toBe('t5');
-    expect(written.records.get('t5')).toEqual({ before: undefined, after: { pol: 'Wieża' } });
-    expect(slotText(strings, 't4', 'pol', '   ')).toEqual({ records: new Map(), text: null, refused: null });
-  });
-
-  it('refuses a new text once the map has no text id left, the slot keeping what it names', () => {
-    const full = { ...strings, texts: { ...strings.texts, t999999999: { pol: 'Ostatni' } } };
-    expect(slotText(full, null, 'pol', 'Wieża')).toEqual({
-      records: new Map(),
-      text: null,
-      refused: 'noFreeId',
-    });
-    expect(slotText(full, 't4', 'pol', 'Wieża').refused).toBeNull();
   });
 });

@@ -1,5 +1,4 @@
 import {
-  type Language,
   MAP_WEATHER_DENSITY_FULL,
   MISSION_GUI_MARKERS,
   MISSION_INFO_LINES,
@@ -11,16 +10,11 @@ import {
   type LineField,
   RESULT_FIELDS,
   Stance,
-  type StringsDocument,
   storedIn,
-  type TextId,
   type TypedGoal,
   type TypedResult,
   UINT32_MAX,
 } from '@open-northland/data/map-format';
-import type { RecordChange } from '../history/index.js';
-import type { IdRefusal } from '../model/index.js';
-import { newTextId, writeRecord } from '../texts/records.js';
 import { SEAT_TRIBE } from './catalogue.js';
 import type { Bounds } from './modules/module.js';
 import type { GroupKind, PlaceKind } from './script/things.js';
@@ -235,26 +229,4 @@ export function restingSlot<Slot extends SlotLine>(slot: Slot, name: string, nam
   const seat = storedIn(slot.line, SEAT_FIELD);
   const tribe = typeof seat === 'number' ? (names.seatTribe(seat) ?? null) : null;
   return filledSlot(slot, { [name]: tribe }, names);
-}
-
-/**
- * What a text slot holds once the author typed `typed` in `language`, its ends trimmed: the text it
- * names already, rewritten, or a new one, with the records that write it; an emptied slot names none,
- * and its text stays for the Texts stage. No record changes where the text reads so already. A new text
- * the map has no id left for is refused, and the slot keeps what it names.
- */
-export function slotText(
-  strings: StringsDocument,
-  named: TextId | null,
-  language: Language,
-  typed: string,
-): {
-  readonly records: ReadonlyMap<TextId, RecordChange>;
-  readonly text: TextId | null;
-  readonly refused: IdRefusal | null;
-} {
-  if (typed.trim() === '') return { records: new Map(), text: null, refused: null };
-  const id = named ?? newTextId(strings);
-  if (id === null) return { records: new Map(), text: named, refused: 'noFreeId' };
-  return { records: writeRecord(strings, id, language, typed), text: id, refused: null };
 }
