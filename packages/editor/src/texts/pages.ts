@@ -1,4 +1,10 @@
-import { callbackClip, type HypertextBlock, LANGUAGES, type Language } from '@open-northland/data';
+import {
+  callbackClip,
+  callbackView,
+  type HypertextBlock,
+  LANGUAGES,
+  type Language,
+} from '@open-northland/data';
 import {
   type AssetId,
   type BriefingDocument,
@@ -206,47 +212,114 @@ export function setConvertedText(
   };
 }
 
-/** What a converted page holds that the editor's layout has no place for, counted. */
+/** What a converted page holds that the editor's layout has no place for, counted. A count over the
+ *  page's text is the one of the language that loses most. */
 export interface ConvertedLosses {
-  /** Views of the map and figures of its people, in the language that shows most. */
+  /** Views of the map and figures of its people the page draws. */
   readonly views: number;
-  /** Pictures after the first one. */
+  /** Times the page moves the main view to a place or a group as it is read. */
+  readonly moves: number;
+  /** Pictures shown after the one that stays, a picture shown again counted again. */
   readonly pictures: number;
   /** Recordings after each language's first. */
   readonly recordings: number;
-  /** Paragraphs set in a colour of their own, in the language that holds most. */
+  /** Headings after the first, which read on as plain text. */
+  readonly headings: number;
+  /** Paragraphs set in a colour of their own. */
   readonly coloured: number;
-  /** Paragraphs centred, justified or set to the right, in the language that holds most. */
-  readonly aligned: number;
-  /** Paragraphs that open another page, in the language that holds most. */
+  readonly centred: number;
+  readonly justified: number;
+  /** Paragraphs set to the right. */
+  readonly right: number;
+  /** Paragraphs that open another page. */
   readonly links: number;
 }
 
-/** What {@link replaceConvertedPage} takes from `page`. */
-export function convertedLosses(page: ConvertedPage): ConvertedLosses {
-  const pictures = new Set<AssetId>();
-  let views = 0;
-  let coloured = 0;
-  let aligned = 0;
-  let links = 0;
-  for (const blocks of Object.values(page.converted)) {
+/** What {@link replaceConvertedPage} makes of a page: what the editor's layout keeps of it and what
+ *  it takes. */
+export interface ConvertedReplacement {
+  readonly keeps: {
+    readonly title: boolean;
+    readonly text: boolean;
+    readonly picture: boolean;
+    readonly recording: boolean;
+  };
+  readonly loses: ConvertedLosses;
+}
+
+const count = <Item>(items: readonly Item[], is: (item: Item) => boolean): number => items.filter(is).length;
+
+export function convertedReplacement(page: ConvertedPage): ConvertedReplacement {
+  const read = LANGUAGES.flatMap((language) => {
+    const blocks = page.converted[language];
+    return blocks === undefined ? [] : [{ language, blocks, kept: readConverted(blocks) }];
+  });
+  const picture = read.find(({ kept }) => kept.picture !== undefined)?.kept.picture;
+  const loses = {
+    views: 0,
+    moves: 0,
+    pictures: 0,
+    recordings: 0,
+    headings: 0,
+    coloured: 0,
+    centred: 0,
+    justified: 0,
+    right: 0,
+    links: 0,
+  };
+  const most = (key: keyof ConvertedLosses, held: number): void => {
+    loses[key] = Math.max(loses[key], held);
+  };
+  let recording = false;
+  for (const { language, blocks, kept } of read) {
     const paragraphs = blocks.filter((block) => block.kind === 'text');
-    const icons = blocks.flatMap((block) => (block.kind === 'icons' ? block.icons : []));
-    views = Math.max(views, icons.length);
-    coloured = Math.max(coloured, paragraphs.filter((block) => block.color !== undefined).length);
-    aligned = Math.max(aligned, paragraphs.filter((block) => block.align !== undefined).length);
-    links = Math.max(links, paragraphs.filter((block) => block.link !== undefined).length);
-    for (const block of blocks) if (block.kind === 'picture') pictures.add(convertedPictureAsset(block.file));
+    const headings = count(paragraphs, (block) => block.style === 'title' && block.text.trim() !== '');
+    const pictures = count(blocks, (block) => block.kind === 'picture');
+    most('views', blocks.flatMap((block) => (block.kind === 'icons' ? block.icons : [])).length);
+    most(
+      'moves',
+      count(blocks, (block) => block.kind === 'callback' && callbackView(block.args) !== null),
+    );
+    most('pictures', pictures - (kept.picture !== undefined && kept.picture === picture ? 1 : 0));
+    most('headings', Math.max(0, headings - 1));
+    most(
+      'coloured',
+      count(paragraphs, (block) => block.color !== undefined),
+    );
+    most(
+      'centred',
+      count(paragraphs, (block) => block.align === 'center'),
+    );
+    most(
+      'justified',
+      count(paragraphs, (block) => block.align === 'justify'),
+    );
+    most(
+      'right',
+      count(paragraphs, (block) => block.align === 'right'),
+    );
+    most(
+      'links',
+      count(paragraphs, (block) => block.link !== undefined),
+    );
+    const clips = page.voices?.[language] ?? {};
+    const stays = kept.clip !== undefined && clips[String(kept.clip)] !== undefined;
+    recording ||= stays;
+    loses.recordings += Object.keys(clips).length - (stays ? 1 : 0);
   }
-  let recordings = 0;
-  for (const language of LANGUAGES) {
-    const clips = page.voices?.[language];
-    if (clips === undefined) continue;
-    const first = readConverted(page.converted[language] ?? []).clip;
-    const kept = first !== undefined && clips[String(first)] !== undefined;
-    recordings += Object.keys(clips).length - (kept ? 1 : 0);
+  // A language that renders no block may still hold clips, which go with the page's own layout.
+  for (const [language, clips] of Object.entries(page.voices ?? {})) {
+    if (!read.some((each) => each.language === language)) loses.recordings += Object.keys(clips).length;
   }
-  return { views, pictures: Math.max(0, pictures.size - 1), recordings, coloured, aligned, links };
+  return {
+    keeps: {
+      title: read.some(({ kept }) => kept.title !== ''),
+      text: read.some(({ kept }) => kept.body !== ''),
+      picture: picture !== undefined,
+      recording,
+    },
+    loses,
+  };
 }
 
 /** What one language of a converted page keeps in the editor's layout. */

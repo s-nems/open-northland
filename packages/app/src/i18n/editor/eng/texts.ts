@@ -132,17 +132,48 @@ export const texts = {
       'The page takes the usual editor layout: title, picture, text, recording. Before that happens you see what this page loses.',
     replaceDialog: {
       title: 'Replace the page "{label}" with an editor page?',
-      stays:
-        'The title, the text, the first picture and the first voice recording in each language stay. The layout becomes the usual one: title, picture, text.',
-      loses: 'This page loses:',
+      stays: 'These stay: {kept}.',
+      layout: 'The page takes the usual editor layout.',
+      kept: {
+        title: 'the title',
+        text: 'the text',
+        picture: 'the first picture',
+        recording: 'the first voice recording in each language',
+      },
+      loses: 'What this page loses:',
       losesNothing: 'Apart from its own layout this page loses nothing.',
       losses: {
-        views: counted('{count} map view', '{count} map views'),
-        pictures: counted('{count} further picture', '{count} further pictures'),
-        recordings: counted('{count} further voice recording', '{count} further voice recordings'),
-        coloured: counted('the colour of {count} paragraph', 'the colours of {count} paragraphs'),
-        aligned: counted('the alignment of {count} paragraph', 'the alignment of {count} paragraphs'),
-        links: counted('{count} link to another page', '{count} links to other pages'),
+        views: counted('{count} map view goes', '{count} map views go'),
+        moves: counted('{count} move of the game view goes', '{count} moves of the game view go'),
+        pictures: counted('{count} further picture goes', '{count} further pictures go'),
+        recordings: counted(
+          '{count} further voice recording leaves the page',
+          '{count} further voice recordings leave the page',
+        ),
+        headings: counted(
+          '{count} further heading becomes plain text',
+          '{count} further headings become plain text',
+        ),
+        coloured: counted(
+          '{count} coloured paragraph loses its colour',
+          '{count} coloured paragraphs lose their colour',
+        ),
+        centred: counted(
+          '{count} centred paragraph moves to the left edge',
+          '{count} centred paragraphs move to the left edge',
+        ),
+        justified: counted(
+          '{count} justified paragraph moves to the left edge',
+          '{count} justified paragraphs move to the left edge',
+        ),
+        right: counted(
+          '{count} right-aligned paragraph moves to the left edge',
+          '{count} right-aligned paragraphs move to the left edge',
+        ),
+        links: counted(
+          '{count} link to another page stops working',
+          '{count} links to other pages stop working',
+        ),
       },
       undo: 'Undo (Ctrl + Z) brings the page back.',
       cancel: 'Cancel',

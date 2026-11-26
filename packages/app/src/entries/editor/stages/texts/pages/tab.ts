@@ -14,7 +14,7 @@ import { type MapModel, type MapScopeModel, scopeOf } from '@open-northland/edit
 import { type ScriptIndex, scriptIndex } from '@open-northland/editor/rules';
 import {
   addPage,
-  convertedLosses,
+  convertedReplacement,
   deletePage,
   hasMadeUpLabel,
   type MapTextEntry,
@@ -297,7 +297,7 @@ export function createPagesTab(deps: PagesTabDeps): PagesTab {
     dialog = openPageReplaceDialog({
       words: own.replaceDialog,
       label: row.page.label,
-      losses: convertedLosses(row.page),
+      replacement: convertedReplacement(row.page),
       localeTag: deps.localeTag,
       scale: deps.scale(),
       confirm() {

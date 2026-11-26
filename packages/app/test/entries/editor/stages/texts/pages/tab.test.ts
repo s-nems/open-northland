@@ -351,7 +351,13 @@ describe('the Odprawy tab', () => {
     expect(dialog()?.getAttribute('aria-label')).toBe('Zastąpić stronę „Stara strona” stroną edytora?');
     expect(
       [...(dialog()?.querySelectorAll('.editor-dialog__list li') ?? [])].map((item) => item.textContent),
-    ).toEqual(['1 widok mapy', '1 dalszy obraz', 'kolor 1 akapitu', 'wyrównanie 1 akapitu']);
+    ).toEqual([
+      '1 widok mapy zniknie',
+      '1 dalszy obraz zniknie',
+      '1 kolorowy akapit straci kolor',
+      '1 wyśrodkowany akapit stanie przy lewej krawędzi',
+    ]);
+    expect(dialog()?.textContent).toContain('Zostaną: tytuł, tekst i pierwszy obraz.');
     expect(document.activeElement?.textContent).toBe('Anuluj');
     click(buttonNamed('Anuluj'));
     expect(dialog()).toBeNull();

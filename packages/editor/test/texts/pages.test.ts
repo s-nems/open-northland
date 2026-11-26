@@ -16,8 +16,9 @@ import { type MapModel, openMapModel } from '../../src/model/index.js';
 import { scriptIndex } from '../../src/rules/index.js';
 import {
   addPage,
+  type ConvertedPage,
   commitTextEdit,
-  convertedLosses,
+  convertedReplacement,
   deletePage,
   hasMadeUpLabel,
   renamePage,
@@ -308,16 +309,33 @@ describe('a paragraph of a converted page', () => {
   });
 });
 
-describe('what a converted page loses as an editor page', () => {
+describe('what a converted page keeps and loses as an editor page', () => {
+  const NOTHING = {
+    views: 0,
+    moves: 0,
+    pictures: 0,
+    recordings: 0,
+    headings: 0,
+    coloured: 0,
+    centred: 0,
+    justified: 0,
+    right: 0,
+    links: 0,
+  };
+  const page = (converted: ConvertedPage['converted'], voices?: ConvertedPage['voices']): ConvertedPage => ({
+    id: 'pg2',
+    label: 'Stara strona',
+    converted,
+    ...(voices === undefined ? {} : { voices }),
+  });
+
   it('counts the views, the pictures and recordings past the first, and the set paragraphs', () => {
-    const page: Page = {
-      id: 'pg2',
-      label: 'Stara strona',
-      converted: {
+    const rich = page(
+      {
         pol: [
           { ...paragraph('title', 'Wyprawa'), align: 'center', color: 'red' },
           picture(PICTURE),
-          { ...paragraph('body', 'Dalej'), link: 'pg3' },
+          { ...paragraph('body', 'Dalej'), link: 'pg3', align: 'right' },
           picture(VOICE_PL),
           {
             kind: 'icons',
@@ -332,30 +350,71 @@ describe('what a converted page loses as an editor page', () => {
         eng: [
           { ...paragraph('title', 'Voyage'), align: 'center' },
           { ...paragraph('body', 'On'), align: 'center' },
+          { ...paragraph('body', 'And on'), align: 'justify' },
           picture(PICTURE),
           { kind: 'icons', icons: [[1, 4, 4, 0]] },
         ],
       },
-      voices: { pol: { '1': VOICE_PL, '2': VOICE_EN }, eng: { '7': VOICE_EN } },
-    };
-    if (!('converted' in page)) throw new Error('a converted page');
-    expect(convertedLosses(page)).toEqual({
-      views: 2,
-      pictures: 1,
-      recordings: 2,
-      coloured: 1,
-      aligned: 2,
-      links: 1,
+      { pol: { '1': VOICE_PL, '2': VOICE_EN }, eng: { '7': VOICE_EN } },
+    );
+    expect(convertedReplacement(rich)).toEqual({
+      keeps: { title: true, text: true, picture: true, recording: true },
+      loses: {
+        ...NOTHING,
+        views: 2,
+        pictures: 1,
+        recordings: 2,
+        coloured: 1,
+        centred: 2,
+        justified: 1,
+        right: 1,
+        links: 1,
+      },
     });
-    expect(
-      convertedLosses({ id: 'pg3', label: 'Pusta', converted: { pol: [paragraph('body', 'Tekst')] } }),
-    ).toEqual({
-      views: 0,
-      pictures: 0,
-      recordings: 0,
-      coloured: 0,
-      aligned: 0,
-      links: 0,
+  });
+
+  it('counts each time the page moves the view, and no recording`s callback', () => {
+    const moving = page({
+      pol: [
+        paragraph('body', 'Tekst'),
+        { kind: 'callback', args: [1000, 40, 60] },
+        { kind: 'callback', args: [1001, 7, 0] },
+        { kind: 'callback', args: [2000, 1, 0] },
+      ],
+      eng: [paragraph('body', 'Text'), { kind: 'callback', args: [1003, 7, 0] }],
+    });
+    expect(convertedReplacement(moving)).toEqual({
+      keeps: { title: false, text: true, picture: false, recording: false },
+      loses: { ...NOTHING, moves: 2 },
+    });
+  });
+
+  it('counts a picture shown again, and every picture of a language that opens with another one', () => {
+    const repeated = page({
+      pol: [picture(PICTURE), paragraph('body', 'Tekst'), picture(PICTURE), picture(PICTURE)],
+      eng: [picture(VOICE_PL)],
+    });
+    expect(convertedReplacement(repeated).loses).toEqual({ ...NOTHING, pictures: 2 });
+    const other = page({ pol: [picture(PICTURE)], eng: [picture(VOICE_PL), picture(VOICE_PL)] });
+    expect(convertedReplacement(other).loses).toEqual({ ...NOTHING, pictures: 2 });
+  });
+
+  it('counts the headings after the first, which the layout reads as text, and promises no title a page lacks', () => {
+    const headed = page({
+      pol: [
+        paragraph('title', ''),
+        paragraph('title', 'Jeden'),
+        paragraph('title', 'Dwa'),
+        paragraph('title', 'Trzy'),
+      ],
+    });
+    expect(convertedReplacement(headed)).toEqual({
+      keeps: { title: true, text: true, picture: false, recording: false },
+      loses: { ...NOTHING, headings: 2 },
+    });
+    expect(convertedReplacement(page({ pol: [paragraph('body', 'Tekst')] }))).toEqual({
+      keeps: { title: false, text: true, picture: false, recording: false },
+      loses: NOTHING,
     });
   });
 });

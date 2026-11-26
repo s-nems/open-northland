@@ -124,20 +124,51 @@ export const texts = {
       "La pagina prende la solita impaginazione dell'editor: titolo, immagine, testo, registrazione. Prima vedrai che cosa perde questa pagina.",
     replaceDialog: {
       title: "Sostituire la pagina «{label}» con una pagina dell'editor?",
-      stays:
-        "Restano il titolo, il testo, la prima immagine e la prima registrazione della voce in ogni lingua. L'impaginazione diventa quella solita: titolo, immagine, testo.",
-      loses: 'Questa pagina perde:',
+      stays: 'Restano: {kept}.',
+      layout: "La pagina prende la solita impaginazione dell'editor.",
+      kept: {
+        title: 'il titolo',
+        text: 'il testo',
+        picture: 'la prima immagine',
+        recording: 'la prima registrazione della voce in ogni lingua',
+      },
+      loses: 'Che cosa perde questa pagina:',
       losesNothing: 'A parte la sua impaginazione, questa pagina non perde nulla.',
       losses: {
-        views: counted('{count} vista della mappa', '{count} viste della mappa'),
-        pictures: counted('{count} altra immagine', '{count} altre immagini'),
-        recordings: counted(
-          '{count} altra registrazione della voce',
-          '{count} altre registrazioni della voce',
+        views: counted('{count} vista della mappa sparisce', '{count} viste della mappa spariscono'),
+        moves: counted(
+          '{count} spostamento della vista di gioco sparisce',
+          '{count} spostamenti della vista di gioco spariscono',
         ),
-        coloured: counted('il colore di {count} paragrafo', 'i colori di {count} paragrafi'),
-        aligned: counted("l'allineamento di {count} paragrafo", "l'allineamento di {count} paragrafi"),
-        links: counted("{count} collegamento a un'altra pagina", '{count} collegamenti ad altre pagine'),
+        pictures: counted('{count} altra immagine sparisce', '{count} altre immagini spariscono'),
+        recordings: counted(
+          '{count} altra registrazione della voce lascia la pagina',
+          '{count} altre registrazioni della voce lasciano la pagina',
+        ),
+        headings: counted(
+          '{count} altro titolo diventa testo semplice',
+          '{count} altri titoli diventano testo semplice',
+        ),
+        coloured: counted(
+          '{count} paragrafo colorato perde il colore',
+          '{count} paragrafi colorati perdono il colore',
+        ),
+        centred: counted(
+          '{count} paragrafo centrato va al margine sinistro',
+          '{count} paragrafi centrati vanno al margine sinistro',
+        ),
+        justified: counted(
+          '{count} paragrafo giustificato va al margine sinistro',
+          '{count} paragrafi giustificati vanno al margine sinistro',
+        ),
+        right: counted(
+          '{count} paragrafo allineato a destra va al margine sinistro',
+          '{count} paragrafi allineati a destra vanno al margine sinistro',
+        ),
+        links: counted(
+          "{count} collegamento a un'altra pagina smette di funzionare",
+          '{count} collegamenti ad altre pagine smettono di funzionare',
+        ),
       },
       undo: 'Annulla (Ctrl + Z) riporta la pagina.',
       cancel: 'Annulla',

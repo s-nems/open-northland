@@ -125,17 +125,51 @@ export const texts = {
       'Die Seite bekommt das übliche Layout des Editors: Titel, Bild, Text, Aufnahme. Vorher siehst du, was diese Seite verliert.',
     replaceDialog: {
       title: 'Seite „{label}“ durch eine Seite des Editors ersetzen?',
-      stays:
-        'Titel, Text, das erste Bild und die erste Sprecheraufnahme jeder Sprache bleiben. Das Layout wird das übliche: Titel, Bild, Text.',
-      loses: 'Diese Seite verliert:',
+      stays: 'Es bleiben: {kept}.',
+      layout: 'Die Seite bekommt das übliche Layout des Editors.',
+      kept: {
+        title: 'der Titel',
+        text: 'der Text',
+        picture: 'das erste Bild',
+        recording: 'die erste Sprecheraufnahme jeder Sprache',
+      },
+      loses: 'Was diese Seite verliert:',
       losesNothing: 'Außer ihrem eigenen Layout verliert diese Seite nichts.',
       losses: {
-        views: counted('{count} Kartenansicht', '{count} Kartenansichten'),
-        pictures: counted('{count} weiteres Bild', '{count} weitere Bilder'),
-        recordings: counted('{count} weitere Sprecheraufnahme', '{count} weitere Sprecheraufnahmen'),
-        coloured: counted('die Farbe von {count} Absatz', 'die Farben von {count} Absätzen'),
-        aligned: counted('die Ausrichtung von {count} Absatz', 'die Ausrichtung von {count} Absätzen'),
-        links: counted('{count} Verweis auf eine andere Seite', '{count} Verweise auf andere Seiten'),
+        views: counted('{count} Kartenansicht fällt weg', '{count} Kartenansichten fallen weg'),
+        moves: counted(
+          '{count} Schwenk der Spielansicht fällt weg',
+          '{count} Schwenks der Spielansicht fallen weg',
+        ),
+        pictures: counted('{count} weiteres Bild fällt weg', '{count} weitere Bilder fallen weg'),
+        recordings: counted(
+          '{count} weitere Sprecheraufnahme verschwindet von der Seite',
+          '{count} weitere Sprecheraufnahmen verschwinden von der Seite',
+        ),
+        headings: counted(
+          '{count} weitere Überschrift wird zu einfachem Text',
+          '{count} weitere Überschriften werden zu einfachem Text',
+        ),
+        coloured: counted(
+          '{count} farbiger Absatz verliert seine Farbe',
+          '{count} farbige Absätze verlieren ihre Farbe',
+        ),
+        centred: counted(
+          '{count} zentrierter Absatz rückt an den linken Rand',
+          '{count} zentrierte Absätze rücken an den linken Rand',
+        ),
+        justified: counted(
+          '{count} Absatz im Blocksatz rückt an den linken Rand',
+          '{count} Absätze im Blocksatz rücken an den linken Rand',
+        ),
+        right: counted(
+          '{count} rechtsbündiger Absatz rückt an den linken Rand',
+          '{count} rechtsbündige Absätze rücken an den linken Rand',
+        ),
+        links: counted(
+          '{count} Verweis auf eine andere Seite funktioniert nicht mehr',
+          '{count} Verweise auf andere Seiten funktionieren nicht mehr',
+        ),
       },
       undo: 'Rückgängig (Strg + Z) holt die Seite zurück.',
       cancel: 'Abbrechen',
