@@ -92,33 +92,37 @@ async function passAddons({ page, fail, shot, innerTab }) {
   }
 }
 
-/** A place chosen in „Miejsca” comes into view; the rule that names it, opened, draws its mark on that
- *  node; and the rule's new name is one step. */
+/** „Miejsca” is one list that takes the column's height, and its search finds a place by where it
+ *  lies; the place chosen comes into view; the rule that names it, opened, draws its mark on that node;
+ *  and the rule's new name is one step. */
 async function passRuleMarks(pass, pane) {
   const { page, fail, shot, innerTab, facts } = pass;
   const marked = facts.marked;
   if (marked === null) return;
   await innerTab('.editor-rules', RULES_TABS, 'places').click();
+  const column = await boxOf(page, '.editor-rules__left');
+  const list = await boxOf(page, '.editor-things__scroll:visible');
+  if (column === null || list === null || list.height < column.height / 2)
+    fail(
+      `rules: „Miejsca” lists in ${Math.round(list?.height ?? 0)} px of a ${Math.round(column?.height ?? 0)} px column`,
+    );
+  const placeSearch = page.locator('.editor-things:visible input[type="search"]');
+  await placeSearch.fill(`${marked.place.hx}, ${marked.place.hy}`);
   const placeRow = page.locator(`.editor-things__row[data-id="${marked.place.id}"]`);
-  const scroller = page.locator('.editor-things__scroll:visible').first();
-  // The list draws the rows in view; it scrolls until the place's row is drawn.
-  while ((await placeRow.count()) === 0) {
-    const moved = await scroller.evaluate((node) => {
-      const top = node.scrollTop;
-      node.scrollBy(0, node.clientHeight / 2);
-      return node.scrollTop !== top;
-    });
-    await frames(page, 1);
-    if (!moved) break;
+  if ((await placeRow.count()) === 0) {
+    fail(`rules: the search of „Miejsca” does not find ${marked.place.hx}, ${marked.place.hy}`);
+    return;
   }
+  await shot('rules-places-search');
   await placeRow.click();
+  await placeSearch.fill('');
   await frames(page, SETTLE_FRAMES);
   await innerTab('.editor-rules', RULES_TABS, 'rules').click();
   await frames(page, SETTLE_FRAMES);
   const before = await page.screenshot({ clip: pane });
   await frames(page, SETTLE_FRAMES);
   const beforeAgain = await page.screenshot({ clip: pane });
-  const search = page.locator('.editor-rules input[type="search"]');
+  const search = page.locator('.editor-rules__tools input[type="search"]');
   await search.fill(`#${marked.number}`);
   await page.locator(`.editor-rules__row[data-rule="${marked.id}"]`).click();
   const name = page.locator('.editor-rule__name:visible');

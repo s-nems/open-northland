@@ -42,6 +42,9 @@ async function openTab(script: ScriptDocument = placed()) {
   return opened;
 }
 
+/** The rows of the fixture's places without a name, titled by where they lie. */
+const UNNAMED_AREA = '30, 32 (zasięg 8 hexów)';
+const UNNAMED_SQUARE = '4, 3 (pół boku 6 hexów)';
 const visibleRows = () => [...document.querySelectorAll('.editor-things:not([hidden]) .editor-things__row')];
 const rows = () => visibleRows().map((row) => [...row.children].map((part) => part.textContent));
 const row = (name: string) => {
@@ -88,22 +91,23 @@ describe('the Miejsca tab', () => {
   it('lists points, areas and squares by name, where they lie and the rules that use them', async () => {
     const { map } = await openTab();
     expect(rows()).toEqual([
-      ['Plaża', 'x 1, y 2', '1 reguła'],
-      ['Wioska', 'x 2, y 1, zasięg 5 hexów', '1 reguła'],
-      ['Obszar bez nazwy', 'x 30, y 32, zasięg 8 hexów, poza mapą', 'bez reguł'],
-      ['Kwadrat bez nazwy', 'x 4, y 3, pół boku 6 hexów', '1 reguła'],
+      ['Plaża', '1, 2', '1 reguła'],
+      ['Wioska', '2, 1 (zasięg 5 hexów)', '1 reguła'],
+      // A place without a name is titled by where it lies.
+      ['30, 32 (zasięg 8 hexów)', 'Obszar bez nazwy, poza mapą', 'bez reguł'],
+      ['4, 3 (pół boku 6 hexów)', 'Kwadrat bez nazwy', '1 reguła'],
     ]);
     expect(nameField().value).toBe('Plaża');
     expect(map.marks()?.places).toEqual([
       { kind: 'point', hx: 1, hy: 2, size: 0, label: 'Plaża', lit: true },
     ]);
-    click(row('Obszar bez nazwy'));
+    click(row(UNNAMED_AREA));
     expect(form().querySelector<HTMLElement>('.editor-thing__warning')?.hidden).toBe(false);
     // The view goes to the nearest node of the map for a place off it, and fits an area on it whole.
     expect(map.fitted().at(-1)).toEqual({ x0: 5, x1: 5, y0: 3, y1: 3 });
     click(row('Wioska'));
     expect(map.fitted().at(-1)).toEqual({ x0: 0, x1: 5, y0: 0, y1: 3 });
-    click(row('Obszar bez nazwy'));
+    click(row(UNNAMED_AREA));
     expect(form().textContent).toContain('Używa go też plan komputera: gracz 1 (czerwony).');
   });
 
@@ -129,7 +133,7 @@ describe('the Miejsca tab', () => {
     stage.travelled();
     expect(rows()).toHaveLength(4);
     // The area that went leaves the one beside it in its list chosen, not the first point.
-    expect([nameField().value, document.activeElement]).toEqual(['', row('Obszar bez nazwy')]);
+    expect([nameField().value, document.activeElement]).toEqual(['', row(UNNAMED_AREA)]);
     history.redo();
     stage.travelled();
     expect([document.activeElement, nameField().value]).toEqual([nameField(), 'Obszar 3']);
@@ -155,7 +159,7 @@ describe('the Miejsca tab', () => {
     expect(typing(nameField())).toBe(false);
     lifetime.abort();
     // A point may share the name; another area may not.
-    click(row('Obszar bez nazwy'));
+    click(row(UNNAMED_AREA));
     rename('Wieś');
     expect(nameField().value).toBe('');
     expect(model.main.script).toBe(renamed);
@@ -219,7 +223,7 @@ describe('the Miejsca tab', () => {
 
   it('points a place out on the map again, a drag setting its size too, in one step', async () => {
     const { model, history, map } = await openTab();
-    click(row('Kwadrat bez nazwy'));
+    click(row(UNNAMED_SQUARE));
     click(buttonNamed('Wskaż na mapie od nowa'));
     expect(map.armed()?.drag).toBe('half');
     map.click(0, 1);
@@ -241,12 +245,12 @@ describe('the Miejsca tab', () => {
     expect(waits).toEqual({ op: 'FindPosByHumans', people: 'g1', area: null });
     expect(history.nextUndo?.name.key).toBe('rules.steps.deletePlace');
     expect(toasts.at(-1)).toBe('Usunięto obszar „Wioska”.');
-    expect(document.activeElement).toBe(row('Obszar bez nazwy'));
+    expect(document.activeElement).toBe(row(UNNAMED_AREA));
   });
 
   it('shows the rules that use a square on the list', async () => {
     await openTab();
-    click(row('Kwadrat bez nazwy'));
+    click(row(UNNAMED_SQUARE));
     click(buttonNamed('Pokaż te reguły na liście (1)'));
     expect(ruleRows().map((rule) => rule.querySelector('.editor-rules__number')?.textContent)).toEqual(['5']);
   });

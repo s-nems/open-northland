@@ -99,6 +99,8 @@ export function refusalText(words: EditorMessages, refused: ThingRefusal, full =
 
 /** What a tab's own things are and how it shows them. */
 export interface ThingTabSpec<Kind extends string, Thing extends ListedThing> {
+  /** The list's accessible name. */
+  readonly label: string;
   readonly kinds: readonly Kind[];
   readonly sections: Readonly<Record<Kind, ThingSection>>;
   /** The lists of the script the tab's things stand in, in order: the same lists while they stay. */
@@ -245,9 +247,16 @@ export function createThingTab<Kind extends string, Thing extends ListedThing>(
       : formatMessage(pluralForm(count, words.rules.list.rules, tag), { count });
   };
 
+  const { things } = words.rules;
   const lists = createThingLists<Kind>({
     kinds: spec.kinds,
     sections: spec.sections,
+    words: {
+      label: spec.label,
+      search: { placeholder: things.search, label: things.searchLabel, tip: things.searchTip },
+      noMatch: things.noMatch,
+      shownOf: words.rules.list.folderShown,
+    },
     row: (_kind, id) => {
       const thing = thingOf(id);
       return thing === undefined
@@ -339,8 +348,10 @@ export function createThingTab<Kind extends string, Thing extends ListedThing>(
     if (from.length === drawnFrom.length && from.every((each, at) => each === drawnFrom[at])) return;
     const anew = chosen !== drawnFrom.at(-1);
     drawnFrom = from;
-    for (const [at, kind] of spec.kinds.entries())
-      lists.show(kind, idsOf(all[at] ?? []), chosen, spec.refusal(current, kind));
+    lists.show((kind) => {
+      const at = spec.kinds.indexOf(kind);
+      return { ids: idsOf(all[at] ?? none), refusal: spec.refusal(current, kind) };
+    }, chosen);
     // A row chosen anew, a new one among them, scrolls into its list's view.
     if (anew && chosen !== null) lists.reveal(chosen);
     const thing = chosen === null ? null : (byId.get(chosen) ?? null);

@@ -78,7 +78,7 @@ function memberChange(
 export function createGroupsTab(deps: GroupsTabDeps): ThingTab<Group> {
   const { words, model, reading, index } = deps;
   const own = words.rules.groups;
-  const { slots, things } = words.rules;
+  const { slots } = words.rules;
   const { values } = words.rules.vocabulary;
   const tag = bcp47Tag();
   const scope = model.main;
@@ -106,7 +106,7 @@ export function createGroupsTab(deps: GroupsTabDeps): ThingTab<Group> {
   };
   const section = (kind: GroupKind): ThingSection => ({
     ...own.sections[kind],
-    add: things.add,
+    add: own.sections[kind].title,
     addTip: own.addTips[kind],
   });
 
@@ -145,6 +145,7 @@ export function createGroupsTab(deps: GroupsTabDeps): ThingTab<Group> {
     detail.append(intro, form.element);
 
     return {
+      label: own.intro.title,
       kinds: KINDS,
       sections: {
         people: section('people'),

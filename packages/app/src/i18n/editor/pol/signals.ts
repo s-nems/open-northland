@@ -5,8 +5,6 @@ const forms = (one: string, few: string, many: string) => ({ one, few, many });
 export const signals = {
   tributes: 'Trybuty',
   signals: 'Sygnały',
-  tributesLabel: 'Trybuty mapy',
-  signalsLabel: 'Sygnały mapy',
   noTributes: 'Mapa nie ma jeszcze trybutów.',
   noSignals: 'Mapa nie ma jeszcze sygnałów.',
   introTitle: 'Trybuty i sygnały',

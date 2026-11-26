@@ -5,8 +5,6 @@ const forms = (one: string, few: string, many: string) => ({ one, few, many });
 export const signals = {
   tributes: 'Дани',
   signals: 'Сигналы',
-  tributesLabel: 'Дани карты',
-  signalsLabel: 'Сигналы карты',
   noTributes: 'На карте ещё нет даней.',
   noSignals: 'На карте ещё нет сигналов.',
   introTitle: 'Дани и сигналы',

@@ -8,10 +8,10 @@ export const groups = {
     text: '群组是规则所涉及的、有名称的一群人、建筑、载具或动物：规则让群组继续行进、清点它，或检查其中是否还有人活着。从列表中选择一个群组，或添加新的。',
   },
   sections: {
-    people: { title: '人', label: '人的群组', none: '地图还没有人的群组。' },
-    buildings: { title: '建筑', label: '建筑群组', none: '地图还没有建筑群组。' },
-    vehicles: { title: '载具', label: '载具群组', none: '地图还没有载具群组。' },
-    animals: { title: '动物', label: '动物群组', none: '地图还没有动物群组。' },
+    people: { title: '人', none: '地图还没有人的群组。' },
+    buildings: { title: '建筑', none: '地图还没有建筑群组。' },
+    vehicles: { title: '载具', none: '地图还没有载具群组。' },
+    animals: { title: '动物', none: '地图还没有动物群组。' },
   },
   addTips: {
     people: '添加人的群组',

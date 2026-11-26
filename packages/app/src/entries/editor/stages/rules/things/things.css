@@ -1,14 +1,9 @@
 /* A tab of things in the Reguły stage: its lists on the left, the chosen one's form on the right. Sizes
    are design px of the HUD plane and editor design values. */
-/* Each list scrolls on its own under its heading, so a long one never hides the next; the tab scrolls
-   as a whole only while the lists' least heights do not fit. The heading row's height is an editor
-   design value. */
+/* One list of every kind under its heading scrolls under the search and the add buttons, and takes
+   the column's height; a line's height comes from lists.ts. */
 .on-hud .editor-things {
-  --editor-things-head: 44px;
-  padding: 0 12px 12px;
-  overflow-y: auto;
-  scrollbar-color: var(--bronze-lo) transparent;
-  scrollbar-width: thin;
+  overflow: hidden;
 }
 .on-hud .editor-things__lists {
   display: flex;
@@ -16,46 +11,44 @@
   flex-direction: column;
   min-height: 0;
 }
-/* A list asks for its rows, at most a screen of them, so a long list does not outweigh the others as
-   they shrink to fit; it keeps three rows, or all of a shorter list. */
-.on-hud .editor-things__section {
-  display: flex;
-  flex: 0 1 calc(var(--editor-things-head) + min(var(--editor-things-rows, 0px), 100vh));
-  flex-direction: column;
-  min-height: calc(
-    var(--editor-things-head) +
-    min(var(--editor-things-rows, 0px), 3 * var(--editor-things-row))
-  );
-}
-.on-hud .editor-things__section[data-empty="true"] {
-  flex: none;
-}
-.on-hud .editor-things__section + .editor-things__section {
-  margin-top: 14px;
-}
-.on-hud .editor-things__head {
+.on-hud .editor-things__tools {
   display: flex;
   flex: none;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  height: var(--editor-things-head);
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 6px 12px 4px;
 }
-.on-hud .editor-things__count {
-  margin-left: 8px;
-  color: var(--muted);
-  font-variant-numeric: tabular-nums;
+/* The search's least width, an editor design value: its placeholder whole, the add buttons beside it
+   where they fit. */
+.on-hud .editor-things__search {
+  flex: 1 1 150px;
+  min-width: 150px;
+  min-height: var(--editor-min-target);
+  padding-block: 0;
+}
+.on-hud.editor .editor-things__tools .on-button {
+  padding: 4px 6px;
+  white-space: nowrap;
+}
+.on-hud .editor-things__notes {
+  flex: none;
+  padding: 0 12px;
+}
+.on-hud .editor-things__lists > .editor-note {
+  padding: 8px 12px;
 }
 .on-hud .editor-things__scroll {
   flex: 1 1 auto;
   min-height: 0;
+  padding: 0 12px 12px;
   overflow-y: auto;
   scrollbar-color: var(--bronze-lo) transparent;
+  scrollbar-gutter: stable;
   scrollbar-width: thin;
 }
 .on-hud .editor-things__rows {
   position: relative;
-  height: var(--editor-things-rows, 0px);
+  height: var(--editor-things-height, 0px);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -64,7 +57,28 @@
   position: absolute;
   right: 0;
   left: 0;
+}
+.on-hud .editor-things__line--row {
   height: var(--editor-things-row);
+}
+.on-hud .editor-things__line--heading {
+  display: flex;
+  align-items: flex-end;
+  height: var(--editor-things-heading);
+  padding-bottom: 4px;
+}
+.on-hud .editor-things__line--none {
+  display: flex;
+  align-items: center;
+  height: var(--editor-things-none);
+}
+.on-hud .editor-things__title {
+  margin: 0;
+}
+.on-hud .editor-things__count {
+  margin-left: 8px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
 }
 .on-hud .editor-things__row {
   display: grid;

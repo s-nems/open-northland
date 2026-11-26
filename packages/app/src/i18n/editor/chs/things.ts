@@ -1,7 +1,10 @@
 import type { EditorMessages } from '../eng/index.js';
 
 export const things = {
-  add: '添加',
+  search: '搜索',
+  searchLabel: '在列表中搜索',
+  searchTip: '在名称以及每行名称下方的内容中查找：位置、地图上的数量、编号。',
+  noMatch: '没有符合搜索的内容。',
   noRules: '没有规则',
   nameEmpty: '名称不能为空。',
   delete: '删除',

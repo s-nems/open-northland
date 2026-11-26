@@ -22,7 +22,7 @@ import { loadEditorMessages } from '../../../../../../src/i18n/editor/index.js';
 import { STORED_NAMES, stubRulesLayout } from '../../../../../support/rules-stage.js';
 
 const KINDS: readonly PlaceKind[] = ['point', 'area', 'square'];
-const SECTION = { title: 'Lista', label: 'Lista', add: 'Dodaj', addTip: 'Dodaj', none: 'Brak.' };
+const SECTION = { title: 'Lista', add: 'Dodaj', addTip: 'Dodaj', none: 'Brak.' };
 
 /** A frame over the fixture's places with a detail that logs where it puts the keyboard. */
 async function frame() {
@@ -51,6 +51,7 @@ async function frame() {
     (given) => {
       actions = given;
       return {
+        label: 'Lista',
         kinds: KINDS,
         sections: { point: SECTION, area: SECTION, square: SECTION },
         sources: (of) => [of.places],
@@ -146,7 +147,7 @@ describe('the frame of a tab of things', () => {
 
   it('closes a dialog its own picks opened when the stage goes', async () => {
     const { tab, open } = await frame();
-    (document.querySelector('.editor-things__head .on-button') as HTMLElement).click();
+    (document.querySelector('.editor-things__tools .on-button') as HTMLElement).click();
     expect(open()).not.toBeNull();
     tab.dispose();
     expect(open()).toBeNull();

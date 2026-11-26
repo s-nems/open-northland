@@ -8,18 +8,16 @@ export const groups = {
     text: 'A group is named people, buildings, vehicles or animals the rules are about: a rule sends a group on, counts it or checks whether anyone of it lives. Pick a group from the list or add a new one.',
   },
   sections: {
-    people: { title: 'People', label: 'Groups of people', none: 'The map has no groups of people yet.' },
+    people: { title: 'People', none: 'The map has no groups of people yet.' },
     buildings: {
       title: 'Buildings',
-      label: 'Groups of buildings',
       none: 'The map has no groups of buildings yet.',
     },
     vehicles: {
       title: 'Vehicles',
-      label: 'Groups of vehicles',
       none: 'The map has no groups of vehicles yet.',
     },
-    animals: { title: 'Animals', label: 'Groups of animals', none: 'The map has no groups of animals yet.' },
+    animals: { title: 'Animals', none: 'The map has no groups of animals yet.' },
   },
   addTips: {
     people: 'Add a group of people',

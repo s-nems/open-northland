@@ -66,7 +66,7 @@ const dialogButton = (name: string) => {
 };
 /** „Dodaj” of the `at`-th list of the tab. */
 const addButton = (at: number) =>
-  document.querySelectorAll('.editor-things:not([hidden]) .editor-things__head .on-button')[at] as Element;
+  document.querySelectorAll('.editor-things:not([hidden]) .editor-things__tools .on-button')[at] as Element;
 const groupOf = (script: ScriptDocument, unit: string) => {
   const found = script.units.find((each) => each.id === unit);
   return found !== undefined && 'group' in found ? found.group : undefined;

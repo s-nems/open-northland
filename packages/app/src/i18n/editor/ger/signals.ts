@@ -6,8 +6,6 @@ const counted = (one: string, many: string) => ({ one, few: many, many });
 export const signals = {
   tributes: 'Tribute',
   signals: 'Signale',
-  tributesLabel: 'Tribute der Karte',
-  signalsLabel: 'Signale der Karte',
   noTributes: 'Die Karte hat noch keine Tribute.',
   noSignals: 'Die Karte hat noch keine Signale.',
   introTitle: 'Tribute und Signale',

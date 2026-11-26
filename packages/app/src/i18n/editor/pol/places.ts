@@ -8,9 +8,9 @@ export const places = {
     text: 'Punkt, obszar i kwadrat to nazwane miejsca mapy, które wskazują reguły. Wybierz jedno z listy albo dodaj nowe: wskażesz je na mapie i nazwiesz.',
   },
   sections: {
-    point: { title: 'Punkty', label: 'Punkty mapy', none: 'Mapa nie ma jeszcze punktów.' },
-    area: { title: 'Obszary', label: 'Obszary mapy', none: 'Mapa nie ma jeszcze obszarów.' },
-    square: { title: 'Kwadraty', label: 'Kwadraty mapy', none: 'Mapa nie ma jeszcze kwadratów.' },
+    point: { title: 'Punkty', none: 'Mapa nie ma jeszcze punktów.' },
+    area: { title: 'Obszary', none: 'Mapa nie ma jeszcze obszarów.' },
+    square: { title: 'Kwadraty', none: 'Mapa nie ma jeszcze kwadratów.' },
   },
   addTips: {
     point: 'Kliknij na mapie miejsce punktu, potem go nazwiesz.',
@@ -19,11 +19,6 @@ export const places = {
   },
   unnamed: { point: 'Punkt bez nazwy', area: 'Obszar bez nazwy', square: 'Kwadrat bez nazwy' },
   names: { point: 'Nazwa punktu', area: 'Nazwa obszaru', square: 'Nazwa kwadratu' },
-  where: {
-    point: 'x {x}, y {y}',
-    area: 'x {x}, y {y}, zasięg {range}',
-    square: 'x {x}, y {y}, pół boku {half}',
-  },
   offMap: '{where}, poza mapą',
   about: 'Nazwę widzi tylko autor: tak to miejsce nazywają zdania reguł.',
   leads: {

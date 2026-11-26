@@ -8,10 +8,10 @@ export const groups = {
     text: 'Grupa to nazwani ludzie, budynki, wehikuły albo zwierzęta, których dotyczą reguły: reguła wysyła grupę dalej, liczy ją albo sprawdza, czy ktoś z niej żyje. Wybierz grupę z listy albo dodaj nową.',
   },
   sections: {
-    people: { title: 'Ludzie', label: 'Grupy ludzi', none: 'Mapa nie ma jeszcze grup ludzi.' },
-    buildings: { title: 'Budynki', label: 'Grupy budynków', none: 'Mapa nie ma jeszcze grup budynków.' },
-    vehicles: { title: 'Wehikuły', label: 'Grupy wehikułów', none: 'Mapa nie ma jeszcze grup wehikułów.' },
-    animals: { title: 'Zwierzęta', label: 'Grupy zwierząt', none: 'Mapa nie ma jeszcze grup zwierząt.' },
+    people: { title: 'Ludzie', none: 'Mapa nie ma jeszcze grup ludzi.' },
+    buildings: { title: 'Budynki', none: 'Mapa nie ma jeszcze grup budynków.' },
+    vehicles: { title: 'Wehikuły', none: 'Mapa nie ma jeszcze grup wehikułów.' },
+    animals: { title: 'Zwierzęta', none: 'Mapa nie ma jeszcze grup zwierząt.' },
   },
   addTips: {
     people: 'Dodaj grupę ludzi',

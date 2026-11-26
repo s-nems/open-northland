@@ -79,7 +79,7 @@ export interface SignalsTabDeps {
 export function createSignalsTab(deps: SignalsTabDeps): ThingTab<Thing> {
   const { words, model, reading, index } = deps;
   const own = words.rules.signals;
-  const { slots, things } = words.rules;
+  const { slots } = words.rules;
   const { values } = words.rules.vocabulary;
   const scope = model.main;
   const script = (): ScriptDocument => scope.script;
@@ -97,8 +97,7 @@ export function createSignalsTab(deps: SignalsTabDeps): ThingTab<Thing> {
       unnamed: slots.tributeUnnamed,
       section: {
         title: own.tributes,
-        label: own.tributesLabel,
-        add: things.add,
+        add: slots.addTribute,
         addTip: slots.addTribute,
         none: own.noTributes,
       },
@@ -109,8 +108,7 @@ export function createSignalsTab(deps: SignalsTabDeps): ThingTab<Thing> {
       unnamed: slots.signalUnnamed,
       section: {
         title: own.signals,
-        label: own.signalsLabel,
-        add: things.add,
+        add: slots.addSignal,
         addTip: slots.addSignal,
         none: own.noSignals,
       },
@@ -219,6 +217,7 @@ export function createSignalsTab(deps: SignalsTabDeps): ThingTab<Thing> {
     }
 
     return {
+      label: own.introTitle,
       kinds: KINDS,
       sections: { tribute: kindWords.tribute.section, signal: kindWords.signal.section },
       sources: (of) => [of.tributes, of.signals],

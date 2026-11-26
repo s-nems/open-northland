@@ -11,20 +11,17 @@ export const groups = {
   sections: {
     people: {
       title: 'Leute',
-      label: 'Gruppen von Leuten',
       none: 'Die Karte hat noch keine Gruppen von Leuten.',
     },
     buildings: {
       title: 'Gebäude',
-      label: 'Gebäudegruppen',
       none: 'Die Karte hat noch keine Gebäudegruppen.',
     },
     vehicles: {
       title: 'Fahrzeuge',
-      label: 'Fahrzeuggruppen',
       none: 'Die Karte hat noch keine Fahrzeuggruppen.',
     },
-    animals: { title: 'Tiere', label: 'Tiergruppen', none: 'Die Karte hat noch keine Tiergruppen.' },
+    animals: { title: 'Tiere', none: 'Die Karte hat noch keine Tiergruppen.' },
   },
   addTips: {
     people: 'Gruppe von Leuten hinzufügen',

@@ -1,7 +1,11 @@
 import type { EditorMessages } from '../eng/index.js';
 
 export const things = {
-  add: 'Hinzufügen',
+  search: 'Suchen',
+  searchLabel: 'In der Liste suchen',
+  searchTip:
+    'Sucht in den Namen und in dem, was eine Zeile unter dem Namen sagt: wo es liegt, wie viele die Karte hat, seine Nummer.',
+  noMatch: 'Nichts passt zur Suche.',
   noRules: 'keine Regeln',
   nameEmpty: 'Der Name darf nicht leer sein.',
   delete: 'Löschen',

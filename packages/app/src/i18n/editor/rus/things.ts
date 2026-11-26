@@ -1,7 +1,11 @@
 import type { EditorMessages } from '../eng/index.js';
 
 export const things = {
-  add: 'Добавить',
+  search: 'Поиск',
+  searchLabel: 'Искать в списке',
+  searchTip:
+    'Ищет в названиях и в том, что строка говорит под названием: где это, сколько их на карте, его номер.',
+  noMatch: 'Ничего не подходит под поиск.',
   noRules: 'без правил',
   nameEmpty: 'Название не может быть пустым.',
   delete: 'Удалить',

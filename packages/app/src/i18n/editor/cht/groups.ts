@@ -8,10 +8,10 @@ export const groups = {
     text: '群組是規則所涉及的、有名稱的一群人、建築、載具或動物：規則讓群組繼續行進、清點它，或檢查其中是否還有人活著。從清單中選擇一個群組，或新增新的。',
   },
   sections: {
-    people: { title: '人', label: '人的群組', none: '地圖還沒有人的群組。' },
-    buildings: { title: '建築', label: '建築群組', none: '地圖還沒有建築群組。' },
-    vehicles: { title: '載具', label: '載具群組', none: '地圖還沒有載具群組。' },
-    animals: { title: '動物', label: '動物群組', none: '地圖還沒有動物群組。' },
+    people: { title: '人', none: '地圖還沒有人的群組。' },
+    buildings: { title: '建築', none: '地圖還沒有建築群組。' },
+    vehicles: { title: '載具', none: '地圖還沒有載具群組。' },
+    animals: { title: '動物', none: '地圖還沒有動物群組。' },
   },
   addTips: {
     people: '新增人的群組',

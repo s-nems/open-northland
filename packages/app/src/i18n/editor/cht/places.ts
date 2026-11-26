@@ -8,9 +8,9 @@ export const places = {
     text: '點、區域和方形區域是地圖上有名稱的地點，供規則指向。從清單中選擇一個，或新增新的：先在地圖上指定它，再為它命名。',
   },
   sections: {
-    point: { title: '點', label: '地圖的點', none: '地圖還沒有點。' },
-    area: { title: '區域', label: '地圖的區域', none: '地圖還沒有區域。' },
-    square: { title: '方形區域', label: '地圖的方形區域', none: '地圖還沒有方形區域。' },
+    point: { title: '點', none: '地圖還沒有點。' },
+    area: { title: '區域', none: '地圖還沒有區域。' },
+    square: { title: '方形區域', none: '地圖還沒有方形區域。' },
   },
   addTips: {
     point: '在地圖上點擊點的位置，然後為它命名。',
@@ -19,11 +19,6 @@ export const places = {
   },
   unnamed: { point: '未命名的點', area: '未命名的區域', square: '未命名的方形區域' },
   names: { point: '點的名稱', area: '區域的名稱', square: '方形區域的名稱' },
-  where: {
-    point: 'x {x}，y {y}',
-    area: 'x {x}，y {y}，範圍 {range}',
-    square: 'x {x}，y {y}，半邊長 {half}',
-  },
   offMap: '{where}，在地圖之外',
   about: '名稱只有作者能看到：規則的句子用它稱呼這個地點。',
   leads: {

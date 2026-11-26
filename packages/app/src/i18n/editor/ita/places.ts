@@ -9,9 +9,9 @@ export const places = {
     text: 'Punti, aree e quadrati sono luoghi della mappa con un nome, a cui le regole rimandano. Scegline uno dall’elenco o aggiungine uno nuovo: lo indichi sulla mappa e gli dai un nome.',
   },
   sections: {
-    point: { title: 'Punti', label: 'Punti della mappa', none: 'La mappa non ha ancora punti.' },
-    area: { title: 'Aree', label: 'Aree della mappa', none: 'La mappa non ha ancora aree.' },
-    square: { title: 'Quadrati', label: 'Quadrati della mappa', none: 'La mappa non ha ancora quadrati.' },
+    point: { title: 'Punti', none: 'La mappa non ha ancora punti.' },
+    area: { title: 'Aree', none: 'La mappa non ha ancora aree.' },
+    square: { title: 'Quadrati', none: 'La mappa non ha ancora quadrati.' },
   },
   addTips: {
     point: 'Fai clic sulla mappa dove va il punto, poi gli dai un nome.',
@@ -21,11 +21,6 @@ export const places = {
   },
   unnamed: { point: 'Punto senza nome', area: 'Area senza nome', square: 'Quadrato senza nome' },
   names: { point: 'Nome del punto', area: 'Nome dell’area', square: 'Nome del quadrato' },
-  where: {
-    point: 'x {x}, y {y}',
-    area: 'x {x}, y {y}, raggio {range}',
-    square: 'x {x}, y {y}, mezzo lato {half}',
-  },
   offMap: '{where}, fuori dalla mappa',
   about: 'Il nome lo vede solo l’autore: è così che le frasi delle regole chiamano questo luogo.',
   leads: {

@@ -10,7 +10,7 @@ import {
 } from '@open-northland/editor/rules';
 import { element, setHidden } from '../../../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../../../i18n/editor/index.js';
-import { bcp47Tag, formatMessage, messages, pluralForm } from '../../../../../i18n/index.js';
+import { formatMessage, messages } from '../../../../../i18n/index.js';
 import type { NodeGrid } from '../../../layers/range.js';
 import { notBuiltCard } from '../../../shell/panels.js';
 import type { GuardedMap, RuleMarks } from '../map-marks.js';
@@ -60,31 +60,28 @@ export function createPlacesTab(deps: PlacesTabDeps): ThingTab<Place> {
   const own = words.rules.places;
   const { slots } = words.rules;
   const { values } = words.rules.vocabulary;
-  const tag = bcp47Tag();
   const scope = model.main;
   const script = (): ScriptDocument => scope.script;
   const { nodes } = deps;
-  const hexes = (count: number): string => formatMessage(pluralForm(count, values.hexes, tag), { count });
+  /** Where a place lies, as the sentences name a place without a name: „10, 12 (zasięg 5 hexów)”. */
+  const whereOf = (place: Place): string => placeWhere(place, { reading, words: words.rules });
   /** A place as running text names it: „„Plaża””, or where it lies. */
   const nameOf = (place: Place): string =>
-    place.label === undefined
-      ? placeWhere(place, { reading, words: words.rules })
-      : formatMessage(values.quoted, { text: place.label });
-  const whereOf = (place: Place): string => {
-    const at = { x: place.hx, y: place.hy };
-    const text =
-      place.kind === 'point'
-        ? formatMessage(own.where.point, at)
-        : place.kind === 'area'
-          ? formatMessage(own.where.area, { ...at, range: hexes(place.range) })
-          : formatMessage(own.where.square, { ...at, half: hexes(place.half) });
-    return onMap(place, nodes) ? text : formatMessage(own.offMap, { where: text });
-  };
+    place.label === undefined ? whereOf(place) : formatMessage(values.quoted, { text: place.label });
   const section = (kind: PlaceKind): ThingSection => ({
     ...own.sections[kind],
     add: slots.adds[kind],
     addTip: slots.picks[kind],
   });
+  /** A row: a place by its name over where it lies, or one without a name by where it lies over what it
+   *  is, and that it lies off the map. */
+  const rowOf = (place: Place) => {
+    const detail = place.label === undefined ? own.unnamed[place.kind] : whereOf(place);
+    return {
+      name: place.label ?? whereOf(place),
+      detail: onMap(place, nodes) ? detail : formatMessage(own.offMap, { where: detail }),
+    };
+  };
   let naming: { close(): void } | null = null;
   /** Why „Dodaj” of `kind` makes nothing now, in words, or null. */
   const refusalOf = (of: ScriptDocument, kind: PlaceKind): string | null => {
@@ -110,7 +107,7 @@ export function createPlacesTab(deps: PlacesTabDeps): ThingTab<Place> {
       marks: deps.marks,
       name: nameOf,
       follow: deps.follow,
-      label: (place) => place.label ?? placeWhere(place, { reading, words: words.rules }),
+      label: (place) => place.label ?? whereOf(place),
     });
     detail.append(intro, form.element);
     const pickDeps: MapPickDeps = {
@@ -127,11 +124,12 @@ export function createPlacesTab(deps: PlacesTabDeps): ThingTab<Place> {
     };
 
     return {
+      label: own.intro.title,
       kinds: KINDS,
       sections: { point: section('point'), area: section('area'), square: section('square') },
       sources: (of) => [of.places],
       kindOf: (place) => place.kind,
-      row: (place) => ({ name: place.label ?? own.unnamed[place.kind], detail: whereOf(place) }),
+      row: rowOf,
       refusal: refusalOf,
       add(kind, note, made, back) {
         const refused = refusalOf(script(), kind);

@@ -1,7 +1,10 @@
 import type { EditorMessages } from '../eng/index.js';
 
 export const things = {
-  add: 'Dodaj',
+  search: 'Szukaj',
+  searchLabel: 'Szukaj na liście',
+  searchTip: 'Szuka w nazwach i w tym, co wiersz mówi pod nazwą: położeniu, liczbie na mapie, numerze.',
+  noMatch: 'Nic nie pasuje do wyszukiwania.',
   noRules: 'bez reguł',
   nameEmpty: 'Nazwa nie może być pusta.',
   delete: 'Usuń',

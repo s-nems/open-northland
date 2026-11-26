@@ -8,9 +8,9 @@ export const places = {
     text: 'Points, areas and squares are named places of the map that rules point at. Pick one from the list or add a new one: you point it out on the map and name it.',
   },
   sections: {
-    point: { title: 'Points', label: 'Points of the map', none: 'The map has no points yet.' },
-    area: { title: 'Areas', label: 'Areas of the map', none: 'The map has no areas yet.' },
-    square: { title: 'Squares', label: 'Squares of the map', none: 'The map has no squares yet.' },
+    point: { title: 'Points', none: 'The map has no points yet.' },
+    area: { title: 'Areas', none: 'The map has no areas yet.' },
+    square: { title: 'Squares', none: 'The map has no squares yet.' },
   },
   addTips: {
     point: 'Click the point’s place on the map, then name it.',
@@ -19,11 +19,6 @@ export const places = {
   },
   unnamed: { point: 'Unnamed point', area: 'Unnamed area', square: 'Unnamed square' },
   names: { point: 'Point name', area: 'Area name', square: 'Square name' },
-  where: {
-    point: 'x {x}, y {y}',
-    area: 'x {x}, y {y}, range {range}',
-    square: 'x {x}, y {y}, half side {half}',
-  },
   offMap: '{where}, off the map',
   about: 'Only the author sees the name: it is what the rules’ sentences call this place.',
   leads: {

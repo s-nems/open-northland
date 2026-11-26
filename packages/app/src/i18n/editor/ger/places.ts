@@ -9,9 +9,9 @@ export const places = {
     text: 'Punkte, Gebiete und Quadrate sind benannte Orte der Karte, auf die Regeln zeigen. Wähle einen aus der Liste oder füge einen neuen hinzu: Du zeigst ihn auf der Karte und benennst ihn.',
   },
   sections: {
-    point: { title: 'Punkte', label: 'Punkte der Karte', none: 'Die Karte hat noch keine Punkte.' },
-    area: { title: 'Gebiete', label: 'Gebiete der Karte', none: 'Die Karte hat noch keine Gebiete.' },
-    square: { title: 'Quadrate', label: 'Quadrate der Karte', none: 'Die Karte hat noch keine Quadrate.' },
+    point: { title: 'Punkte', none: 'Die Karte hat noch keine Punkte.' },
+    area: { title: 'Gebiete', none: 'Die Karte hat noch keine Gebiete.' },
+    square: { title: 'Quadrate', none: 'Die Karte hat noch keine Quadrate.' },
   },
   addTips: {
     point: 'Klicke auf der Karte die Stelle des Punkts an und benenne ihn dann.',
@@ -21,11 +21,6 @@ export const places = {
   },
   unnamed: { point: 'Punkt ohne Namen', area: 'Gebiet ohne Namen', square: 'Quadrat ohne Namen' },
   names: { point: 'Name des Punkts', area: 'Name des Gebiets', square: 'Name des Quadrats' },
-  where: {
-    point: 'x {x}, y {y}',
-    area: 'x {x}, y {y}, Reichweite {range}',
-    square: 'x {x}, y {y}, halbe Seite {half}',
-  },
   offMap: '{where}, außerhalb der Karte',
   about: 'Den Namen sieht nur der Autor: So nennen die Sätze der Regeln diesen Ort.',
   leads: {

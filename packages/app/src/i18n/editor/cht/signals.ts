@@ -5,8 +5,6 @@ const anyCount = (text: string) => ({ one: text, few: text, many: text });
 export const signals = {
   tributes: '貢品',
   signals: '訊號',
-  tributesLabel: '地圖的貢品',
-  signalsLabel: '地圖的訊號',
   noTributes: '地圖還沒有貢品。',
   noSignals: '地圖還沒有訊號。',
   introTitle: '貢品與訊號',

@@ -1,6 +1,10 @@
 /** The words every thing tab of the Rules stage shares: its lists, a thing's form and its deletion. */
 export const things = {
-  add: 'Add',
+  search: 'Search',
+  searchLabel: 'Search the list',
+  searchTip:
+    'Looks in the names and in what a row says under its name: where it lies, how many the map holds, its number.',
+  noMatch: 'Nothing matches the search.',
   noRules: 'no rules',
   nameEmpty: 'The name cannot be empty.',
   delete: 'Delete',

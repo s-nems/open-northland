@@ -11,22 +11,18 @@ export const groups = {
   sections: {
     people: {
       title: 'Persone',
-      label: 'Gruppi di persone',
       none: 'La mappa non ha ancora gruppi di persone.',
     },
     buildings: {
       title: 'Edifici',
-      label: 'Gruppi di edifici',
       none: 'La mappa non ha ancora gruppi di edifici.',
     },
     vehicles: {
       title: 'Veicoli',
-      label: 'Gruppi di veicoli',
       none: 'La mappa non ha ancora gruppi di veicoli.',
     },
     animals: {
       title: 'Animali',
-      label: 'Gruppi di animali',
       none: 'La mappa non ha ancora gruppi di animali.',
     },
   },
