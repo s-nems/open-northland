@@ -44,11 +44,11 @@ export function createSignalForm(deps: SignalFormDeps): SignalForm {
   let shown: Signal | null = null;
   const head = createThingHead({
     label: own.signalName,
-    nameTip: own.nameTip,
     unnamed: words.slots.signalUnnamed,
     slotWords: words.slots.slot,
-    slotTip: own.signalSlotTip,
+    about: own.aboutSignal,
     deleteLabel: own.delete,
+    empty: own.nameEmpty,
     taken: words.slots.taken,
     rename: (typed) => (shown === null ? null : deps.rename(shown.id, typed)),
     delete: () => {

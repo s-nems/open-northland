@@ -17,10 +17,11 @@ export const signals = {
     'Ein Tribut ist eine Zahlung in Waren, die ein Spieler im Diplomatiefenster leistet. Ein Signal ist ein Zeichen für den Computer eines Spielers: Eine Regel sendet es, und der Plan des Computers wartet darauf. Wähle eines aus der Liste oder füge ein neues hinzu.',
   tributeName: 'Name des Tributs',
   signalName: 'Name des Signals',
-  nameTip: 'Nur der Autor sieht ihn.',
-  tributeSlotTip: 'Die Nummer des Tributs im Spiel, 0 bis 39. Der Editor vergibt sie selbst.',
-  signalSlotTip:
-    'Die Nummer des Signals im Spiel, 0 bis 99: Eine Computerbedingung mit dieser Nummer wartet darauf. Der Editor vergibt sie selbst.',
+  aboutTribute:
+    'Den Namen sieht nur der Autor. Das Spiel kennt diesen Tribut als Nr. {slot}, die der Editor selbst vergeben hat.',
+  aboutSignal:
+    'Den Namen sieht nur der Autor. Das Spiel kennt dieses Signal als Nr. {slot}, die der Editor selbst vergeben hat: Eine Computerbedingung mit dieser Nummer wartet darauf.',
+  nameEmpty: 'Der Name darf nicht leer sein.',
   delete: 'Löschen',
   tributeLead:
     'Ein Tribut nimmt einem Spieler Waren ab, sobald er ihn im Diplomatiefenster bezahlt. Der Spieler, bei dem der Tribut dort steht, bekommt nichts.',

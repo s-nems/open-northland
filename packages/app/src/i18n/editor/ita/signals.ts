@@ -17,10 +17,11 @@ export const signals = {
     'Un tributo è un pagamento in merci che un giocatore versa nella finestra della diplomazia. Un segnale è un avviso per il computer di un giocatore: una regola lo invia e il piano del computer lo aspetta. Scegline uno dalla lista o aggiungine uno nuovo.',
   tributeName: 'Nome del tributo',
   signalName: 'Nome del segnale',
-  nameTip: "Lo vede solo l'autore.",
-  tributeSlotTip: "Il numero del tributo nel gioco, da 0 a 39. Lo assegna l'editor da solo.",
-  signalSlotTip:
-    "Il numero del segnale nel gioco, da 0 a 99: una condizione del computer con questo numero lo aspetta. Lo assegna l'editor da solo.",
+  aboutTribute:
+    "Il nome lo vede solo l'autore. Il gioco conosce questo tributo come n. {slot}, assegnato dall'editor.",
+  aboutSignal:
+    "Il nome lo vede solo l'autore. Il gioco conosce questo segnale come n. {slot}, assegnato dall'editor: una condizione del computer con questo numero lo aspetta.",
+  nameEmpty: 'Il nome non può essere vuoto.',
   delete: 'Elimina',
   tributeLead:
     'Un tributo toglie merci a un giocatore quando lo paga nella finestra della diplomazia. Il giocatore accanto al quale il tributo compare lì non riceve nulla.',

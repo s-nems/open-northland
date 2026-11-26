@@ -152,3 +152,6 @@
   color: var(--muted);
   font-size: 12px;
 }
+.on-hud .editor-thing__about {
+  margin: 0;
+}

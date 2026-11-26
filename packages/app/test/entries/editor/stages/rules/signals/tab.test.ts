@@ -124,6 +124,9 @@ describe('the Trybuty i sygnały tab', () => {
     ]);
     expect(row('Okup').getAttribute('aria-current')).toBe('true');
     expect(nameField().value).toBe('Okup');
+    expect(form().querySelector('.editor-thing__about')?.textContent).toBe(
+      'Nazwę widzi tylko autor. Gra zna ten trybut jako nr 0, który edytor nadał sam.',
+    );
     click(row('Atak'));
     expect(nameField().value).toBe('Atak');
     expect(nameField().getAttribute('aria-label')).toBe('Nazwa sygnału');
@@ -153,9 +156,9 @@ describe('the Trybuty i sygnały tab', () => {
     rename(nameField(), 'Myto');
     expect([nameField().value, notes()]).toEqual(['Okup dla Franków', ['Taka nazwa już jest.']]);
     rename(nameField(), '  ');
-    expect(nameField().value).toBe('Okup dla Franków');
+    expect([nameField().value, notes()]).toEqual(['Okup dla Franków', ['Nazwa nie może być pusta.']]);
     rename(nameField(), 'Okup dla Franków');
-    expect(model.main.script).toBe(renamed);
+    expect([model.main.script, notes()]).toEqual([renamed, []]);
   });
 
   it('links each line that opens, prices, awaits or withdraws the tribute to its rule', async () => {

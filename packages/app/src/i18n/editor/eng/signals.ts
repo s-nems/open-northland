@@ -16,10 +16,11 @@ export const signals = {
     'A tribute is a payment in goods that a player makes in the diplomacy window. A signal is a sign for a player’s computer: a rule sends it and the computer’s plan waits for it. Pick one from the list or add a new one.',
   tributeName: 'Tribute name',
   signalName: 'Signal name',
-  nameTip: 'Only the author sees it.',
-  tributeSlotTip: 'The tribute’s number in the game, 0 to 39. The editor gives it by itself.',
-  signalSlotTip:
-    'The signal’s number in the game, 0 to 99: a computer condition with this number waits for it. The editor gives it by itself.',
+  aboutTribute:
+    'Only the author sees the name. The game knows this tribute as no. {slot}, which the editor gave it.',
+  aboutSignal:
+    'Only the author sees the name. The game knows this signal as no. {slot}, which the editor gave it: a computer condition with this number waits for it.',
+  nameEmpty: 'The name cannot be empty.',
   delete: 'Delete',
   tributeLead:
     'A tribute takes goods from a player once they pay it in the diplomacy window. The player it stands beside there gets nothing.',

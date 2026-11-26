@@ -16,10 +16,10 @@ export const signals = {
     'Trybut to opłata w towarach, którą gracz płaci w oknie dyplomacji. Sygnał to znak dla komputera gracza: reguła go nadaje, a plan komputera na niego czeka. Wybierz jeden z listy albo dodaj nowy.',
   tributeName: 'Nazwa trybutu',
   signalName: 'Nazwa sygnału',
-  nameTip: 'Widzi ją tylko autor.',
-  tributeSlotTip: 'Numer trybutu w grze, od 0 do 39. Edytor nadaje go sam.',
-  signalSlotTip:
-    'Numer sygnału w grze, od 0 do 99: czeka na niego warunek komputera o tym numerze. Edytor nadaje go sam.',
+  aboutTribute: 'Nazwę widzi tylko autor. Gra zna ten trybut jako nr {slot}, który edytor nadał sam.',
+  aboutSignal:
+    'Nazwę widzi tylko autor. Gra zna ten sygnał jako nr {slot}, który edytor nadał sam: na ten numer czeka warunek komputera.',
+  nameEmpty: 'Nazwa nie może być pusta.',
   delete: 'Usuń',
   tributeLead:
     'Trybut zabiera graczowi towary, gdy ten zapłaci go w oknie dyplomacji. Gracz, przy którym trybut tam stoi, niczego nie dostaje.',

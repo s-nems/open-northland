@@ -56,11 +56,11 @@ export function createTributeForm(deps: TributeFormDeps): TributeForm {
   let shown: Tribute | null = null;
   const head = createThingHead({
     label: own.tributeName,
-    nameTip: own.nameTip,
     unnamed: words.slots.tributeUnnamed,
     slotWords: words.slots.slot,
-    slotTip: own.tributeSlotTip,
+    about: own.aboutTribute,
     deleteLabel: own.delete,
+    empty: own.nameEmpty,
     taken: words.slots.taken,
     rename: (typed) => (shown === null ? null : deps.rename(shown.id, typed)),
     delete: () => {
