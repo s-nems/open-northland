@@ -1,21 +1,38 @@
 /* The popover of a slot of the opened rule (UI.md "Opened rule"). Editor design values. */
+/* Cut to the room it has, only the list scrolls: the heading, the search and the picks on the map
+   stay in view. */
 .on-hud .editor-slot-menu {
-  display: grid;
+  display: flex;
+  flex-direction: column;
   gap: 8px;
   width: 340px;
 }
 .on-hud .editor-choices {
-  display: grid;
+  display: flex;
+  flex-direction: column;
   gap: 6px;
 }
 .on-hud .editor-choices__list {
   display: grid;
+  align-content: start;
   gap: 2px;
   max-height: 300px;
   margin: 0;
   padding: 0;
   overflow-y: auto;
   list-style: none;
+}
+.on-hud .editor-slot-menu > *,
+.on-hud .editor-choices > * {
+  flex: none;
+}
+.on-hud .editor-slot-menu > .editor-choices {
+  flex: 0 1 auto;
+  min-height: 0;
+}
+.on-hud .editor-choices > .editor-choices__list {
+  flex: 0 1 auto;
+  min-height: calc(3 * var(--editor-min-target));
 }
 .on-hud .editor-choices__entry {
   display: flex;
