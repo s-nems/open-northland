@@ -326,8 +326,14 @@ describe('the Players stage', () => {
     expect(armed.current?.purpose).toBe('Postaw start: gracz 0 (niebieski). Kliknij miejsce na mapie.');
     expect(armed.current?.hovering?.({ col: 50, row: 50 })).toBe('stawia start: gracz 0 (niebieski)');
     expect(ghosts.at(-1)).toMatchObject({ label: 'Start: 0 niebieski · 50, 50', refused: false });
+    const parts: string[] = [];
+    model.listen((change) => {
+      if (change.kind === 'document') parts.push(...change.parts);
+    });
     armed.current?.picked({ col: 50, row: 50 }, 0);
     await drawn();
+    // A start's edit tells what reads units that they changed.
+    expect(parts).toContain('units');
     expect(model.main.script.units[0]).toMatchObject({
       kind: 'building',
       house: HQ,

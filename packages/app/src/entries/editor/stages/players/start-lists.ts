@@ -4,9 +4,9 @@ import {
   playerStep,
   removalEffects,
   type StartChange,
-  scriptEdit,
   setPeople,
   setStock,
+  startEdit,
   withoutUnits,
 } from '@open-northland/editor/players';
 import { goodIconMarkup } from '../../../../hud/dom/good-art.js';
@@ -77,7 +77,7 @@ export function createStartLists(
     return refused;
   };
   const edit = (next: ScriptDocument, step: Parameters<typeof playerStep>[0], seat: Seat): void => {
-    ctx.commit(scriptEdit(playerStep(step, { seat }), ctx.read().script, next));
+    ctx.commit(startEdit(playerStep(step, { seat }), ctx.read().script, next));
   };
   /** `count` of `good` in the stock of `seat`'s headquarters, `said` beside `at` once it is taken. */
   const stockEdit = (seat: Seat, good: string, count: number, at: string, said: string): string | null => {

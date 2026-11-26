@@ -5,9 +5,9 @@ import {
   type KitId,
   kitOf,
   playerStep,
-  scriptEdit,
   seatControl,
   setKit,
+  startEdit,
 } from '@open-northland/editor/players';
 import { button, element, setAttribute, setTip, write } from '../../../../hud/dom/parts/dom.js';
 import { createSegmented } from '../../../../hud/dom/parts/segmented.js';
@@ -151,7 +151,7 @@ export function createStartBlock(
         copyNote.say(change.refused === 'noFreeId' ? ctx.words.shell.noFreeId : refusals.noRoom);
         return;
       }
-      ctx.commit(scriptEdit(playerStep('copyStart', { seat }), now.script, change.script));
+      ctx.commit(startEdit(playerStep('copyStart', { seat }), now.script, change.script));
       ctx.map.units.hold(change.placed);
       const player = seatText(ctx.words.players, now, seat);
       const parts = [formatMessage(own.copied, { player, count: others })];

@@ -11,8 +11,8 @@ import {
   type StartChange,
   type StartGround,
   type StartNode,
-  scriptEdit,
   seatControl,
+  startEdit,
 } from '@open-northland/editor/players';
 import { formatMessage } from '../../../../i18n/index.js';
 import type { Tile } from '../../../../view/picking.js';
@@ -212,7 +212,7 @@ export function createStartPlacing(ctx: PlayersContext, events: PlacingEvents): 
 
   const commit: StartPlacing['commit'] = (view, change, step) => {
     if ('refused' in change) return changeRefusal(change);
-    ctx.commit(scriptEdit(playerStep(...step), view.script, change.script));
+    ctx.commit(startEdit(playerStep(...step), view.script, change.script));
     ctx.map.units.hold(change.placed);
     return null;
   };

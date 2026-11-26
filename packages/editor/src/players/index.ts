@@ -21,6 +21,7 @@ export {
   type PlayersEdit,
   playerStep,
   scriptEdit,
+  startEdit,
 } from './edit.js';
 export {
   DEFAULT_KIT,
