@@ -27,6 +27,9 @@ const HANDCART = 1;
 const RING_HUT = 98;
 /** A building of one node, walls and margin alike, whose placement answers for that node alone. */
 const ONE_NODE_HUT = 97;
+/** A building whose margin is one node and which has no walls, whose placement answers for that
+ *  node as a margin's. */
+const MARGIN_HUT = 96;
 const ONE_NODE = [{ dx: 0, dy: 0 }];
 /** A rock the map lays: its node blocks walking, the next one east keeps buildings off. */
 const ROCK = 700;
@@ -84,6 +87,12 @@ function world(): World {
           id: 'one_node_hut',
           kind: 'storage',
           footprint: { blocked: ONE_NODE, familyBody: ONE_NODE, reserved: ONE_NODE, door: { dx: 0, dy: 1 } },
+        },
+        {
+          typeId: MARGIN_HUT,
+          id: 'margin_hut',
+          kind: 'storage',
+          footprint: { blocked: [], familyBody: [], reserved: ONE_NODE, door: { dx: 0, dy: 1 } },
         },
       ],
     }),
@@ -147,7 +156,7 @@ const east = (at: { readonly x: number; readonly y: number }) => ({ x: at.x + 1,
 describe("a map's node facts", () => {
   it('read open ground as walking and building and water as neither', () => {
     const answer = answerOf(world().sim);
-    expect(factsAt(answer, OPEN_NODE)).toEqual({ facts: ['walk', 'build'], taker: null });
+    expect(factsAt(answer, OPEN_NODE)).toEqual({ facts: ['walk', 'build', 'zone'], taker: null });
     expect(factsAt(answer, WATER_NODE)).toEqual({ facts: ['water'], taker: null });
   });
 
@@ -155,9 +164,10 @@ describe("a map's node facts", () => {
     const { sim, tree } = world();
     const answer = answerOf(sim);
     expect(factsAt(answer, TREE_AT)).toEqual({ facts: ['blocked'], taker: tree });
-    expect(factsAt(answer, east(TREE_AT))).toEqual({ facts: ['walk', 'kept'], taker: tree });
+    // A building's margin may cover a tree's, never its walls.
+    expect(factsAt(answer, east(TREE_AT))).toEqual({ facts: ['walk', 'kept', 'zone'], taker: tree });
     expect(factsAt(answer, ROCK_AT)).toEqual({ facts: ['blocked'], taker: 'rock' });
-    expect(factsAt(answer, east(ROCK_AT))).toEqual({ facts: ['walk', 'kept'], taker: 'rock' });
+    expect(factsAt(answer, east(ROCK_AT))).toEqual({ facts: ['walk', 'kept', 'zone'], taker: 'rock' });
   });
 
   it("block a building's walls and keep the ground round them free in its name", () => {
@@ -171,31 +181,37 @@ describe("a map's node facts", () => {
     const { sim } = world();
     const answer = answerOf(sim);
     const [wall] = sim.world.canonicalQuery(Palisade);
-    expect(factsAt(answer, WALL_AT)).toEqual({ facts: ['blocked'], taker: wall });
-    expect(factsAt(answer, ROAD_AT)).toEqual({ facts: ['walk', 'build', 'road'], taker: null });
+    expect(factsAt(answer, WALL_AT)).toEqual({ facts: ['blocked', 'zone'], taker: wall });
+    expect(factsAt(answer, ROAD_AT)).toEqual({ facts: ['walk', 'build', 'road', 'zone'], taker: null });
   });
 
   it('hold the node a settler, a vehicle or a signpost stands on, where a building may still stand', () => {
     const { sim, man, cart, post } = world();
     const answer = answerOf(sim);
-    expect(factsAt(answer, SETTLER_AT)).toEqual({ facts: ['walk', 'build', 'held'], taker: man });
+    expect(factsAt(answer, SETTLER_AT)).toEqual({ facts: ['walk', 'build', 'held', 'zone'], taker: man });
     // A building pushes a vehicle and a signpost aside rather than refusing their ground.
-    expect(factsAt(answer, CART_AT)).toEqual({ facts: ['walk', 'build', 'held'], taker: cart });
-    expect(factsAt(answer, POST_AT)).toEqual({ facts: ['walk', 'build', 'held'], taker: post });
+    expect(factsAt(answer, CART_AT)).toEqual({ facts: ['walk', 'build', 'held', 'zone'], taker: cart });
+    expect(factsAt(answer, POST_AT)).toEqual({ facts: ['walk', 'build', 'held', 'zone'], taker: post });
   });
 
-  it('answer building on every node as the placement command does for a building of that one node', () => {
-    const { sim } = world();
-    const answer = answerOf(sim);
-    const probe = sim.placementProbe(ONE_NODE_HUT);
-    if (probe === null) throw new Error('mapped sim expected');
-    const parted: string[] = [];
-    for (let y = 0; y < answer.height; y++) {
-      for (let x = 0; x < answer.width; x++) {
-        const build = ((answer.facts[y * answer.width + x] ?? 0) & NODE_FACT.build) !== 0;
-        if (build !== probe.canPlace(x, y)) parted.push(`${x},${y}`);
+  it.each([
+    ['walls', NODE_FACT.build, ONE_NODE_HUT],
+    ['margin', NODE_FACT.zone, MARGIN_HUT],
+  ])(
+    "answer a building's %s on every node as the placement command does for a building of that one node",
+    (_part, fact, hut) => {
+      const { sim } = world();
+      const answer = answerOf(sim);
+      const probe = sim.placementProbe(hut);
+      if (probe === null) throw new Error('mapped sim expected');
+      const parted: string[] = [];
+      for (let y = 0; y < answer.height; y++) {
+        for (let x = 0; x < answer.width; x++) {
+          const holds = ((answer.facts[y * answer.width + x] ?? 0) & fact) !== 0;
+          if (holds !== probe.canPlace(x, y)) parted.push(`${x},${y}`);
+        }
       }
-    }
-    expect(parted).toEqual([]);
-  });
+      expect(parted).toEqual([]);
+    },
+  );
 });
