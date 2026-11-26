@@ -112,12 +112,26 @@ export function strokeSummary(stampMs, dragMs) {
   };
 }
 
+/** The placing row: clicks of „Postaw” on free nodes over the view, each placing one object; a click's
+ *  main-thread time from the button's release to the next task (PLAN.md "Measuring"). */
+export const PLACING = { clicks: 12, tries: 200, spacingPx: 37, settleMs: 50, targetMs: 8 };
+
+/** The row's numbers of the clicks' times in ms, the first left out. */
+export function placingSummary(times) {
+  const counted = times.slice(1);
+  return {
+    clicks: counted.length,
+    medianMs: quantile(counted, 0.5),
+    maxMs: counted.length === 0 ? null : Math.max(...counted),
+  };
+}
+
 /** A panning window holds one arrow key this long, then the other, so the view stays over the map. */
 export const PAN_LEG_MS = 1500;
 export const PAN_KEYS = ['ArrowRight', 'ArrowLeft'];
 
 /** The parts of a run, in order. */
-export const PARTS = ['windows', 'unitEdit', 'strokes'];
+export const PARTS = ['windows', 'unitEdit', 'strokes', 'placing'];
 
 /** `ON_BENCH_EDITOR_PARTS`: the parts to run, comma-separated; every part when unset. */
 export function parseParts(text) {

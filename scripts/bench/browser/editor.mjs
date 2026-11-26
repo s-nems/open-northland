@@ -21,8 +21,10 @@ import {
   mirrorUnits,
   PAN_KEYS,
   PAN_LEG_MS,
+  PLACING,
   parseMapSize,
   parseParts,
+  placingSummary,
   STROKE,
   strokePath,
   strokeSummary,
@@ -106,6 +108,14 @@ async function writeReport() {
           '| unit edit | moves | median ms | min | max | target median | meets | valid |',
           '| --- | --- | --- | --- | --- | --- | --- | --- |',
           `| a building moved, edit to the rebuilt world drawn | ${metadata.unitEdit.moves} | ${fixed(metadata.unitEdit.medianMs, 0)} | ${fixed(metadata.unitEdit.minMs, 0)} | ${fixed(metadata.unitEdit.maxMs, 0)} | ${UNIT_EDIT.targetMs} | ${metadata.unitEdit.medianMs < UNIT_EDIT.targetMs ? 'yes' : 'no'} | ${metadata.unitEdit.valid ? 'yes' : 'no'} |`,
+          '',
+        ]
+      : []),
+    ...(metadata.placing
+      ? [
+          `| placing | objects on the map | clicks | median ms | max | target median | meets | valid |`,
+          '| --- | --- | --- | --- | --- | --- | --- | --- |',
+          `| a click of „Postaw”, release to the next task | ${metadata.placing.objects} | ${metadata.placing.clicks} | ${fixed(metadata.placing.medianMs, 2)} | ${fixed(metadata.placing.maxMs, 2)} | ${PLACING.targetMs} | ${metadata.placing.medianMs < PLACING.targetMs ? 'yes' : 'no'} | ${metadata.placing.valid ? 'yes' : 'no'} |`,
           '',
         ]
       : []),
@@ -441,6 +451,67 @@ async function measureStrokes(page) {
   return reports;
 }
 
+/**
+ * Open the Objects stage with „Postaw” and click free nodes over the view, each click one placed object,
+ * timing each from the button's release to the next task: the stage's checks, the edit and its undo step,
+ * and the bridge's redraw of the node box. The world rebuilt off the main thread is not counted.
+ */
+async function measurePlacing(page) {
+  const search = new URLSearchParams({ editor: mapId, zoom: '1', weather: 'clear', fullscreen: 'off' });
+  progress(`opening the placing row: ?${search}`);
+  await page.goto(new URL(`/?${search}`, url).href);
+  await page.waitForFunction(
+    () => document.querySelector('.boot-card') === null && document.querySelector('.editor-status'),
+    null,
+    { timeout: OPEN_TIMEOUT_MS },
+  );
+  await page.click('.editor-stages .on-tab:nth-child(2)');
+  await page.waitForTimeout(WARM_MS);
+  const loadAtStart = machineLoad();
+  await page.evaluate(() => {
+    const probe = { released: 0, times: [] };
+    window.__editorPlacing = probe;
+    const canvas = document.querySelector('canvas');
+    canvas?.addEventListener('pointerup', () => (probe.released = performance.now()), { capture: true });
+    window.__opennorthlandEditor.model.listen((change) => {
+      if (change.kind !== 'nodes' || change.lane !== 'objectType' || probe.released === 0) return;
+      const released = probe.released;
+      probe.released = 0;
+      setTimeout(() => probe.times.push(performance.now() - released), 0);
+    });
+  });
+  const { NO_OBJECT } = await import('../../../packages/editor/dist/model/index.js');
+  const objects = await page.evaluate((empty) => {
+    let count = 0;
+    for (const type of window.__opennorthlandEditor.model.main.terrain.lanes.objectType)
+      if (type !== empty) count++;
+    return count;
+  }, NO_OBJECT);
+  // Points over the view's middle, a row apart, until enough of them placed an object.
+  const view = await page.locator('.editor-view').boundingBox();
+  if (view === null) throw new Error('the map view is not on the page');
+  const across = Math.floor(view.width / 2 / PLACING.spacingPx);
+  const placed = () => page.evaluate(() => window.__editorPlacing.times.length);
+  for (let at = 0; at < PLACING.tries && (await placed()) < PLACING.clicks; at++) {
+    const x = view.x + view.width / 4 + (at % across) * PLACING.spacingPx;
+    const y = view.y + view.height / 4 + Math.floor(at / across) * PLACING.spacingPx;
+    await page.mouse.click(x, y);
+    await page.waitForTimeout(PLACING.settleMs);
+  }
+  const times = await page.evaluate(() => window.__editorPlacing.times);
+  const loadAtEnd = machineLoad();
+  const report = {
+    ...placingSummary(times),
+    objects,
+    times,
+    valid: times.length > 1 && !overloaded(loadAtStart, loadAtEnd),
+    loadAtStart,
+    loadAtEnd,
+  };
+  progress(`placing: median ${fixed(report.medianMs, 2)} ms, target ${PLACING.targetMs} ms`);
+  return report;
+}
+
 let browser;
 try {
   await mkdir(output, { recursive: true });
@@ -506,9 +577,12 @@ try {
   await writeReport();
   if (parts.includes('strokes')) metadata.strokes = await measureStrokes(page);
   await writeReport();
+  if (parts.includes('placing')) metadata.placing = await measurePlacing(page);
+  await writeReport();
   const invalid = metadata.reports.filter((report) => !report.valid).map((report) => report.name);
   if (metadata.unitEdit?.valid === false) invalid.push('unit edit');
   for (const stroke of metadata.strokes ?? []) if (!stroke.valid) invalid.push(stroke.name);
+  if (metadata.placing?.valid === false) invalid.push('placing');
   if (metadata.errors.length > 0 || invalid.length > 0)
     throw new Error(
       `Invalid editor measurement: ${metadata.errors.length} browser errors, invalid windows: ${invalid.join(', ') || 'none'}`,
