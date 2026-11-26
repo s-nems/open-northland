@@ -1,7 +1,7 @@
 import type { Language } from '@open-northland/data';
-import type { Asset } from '@open-northland/data/map-format';
+import { type Asset, MAX_RECORDING_SECONDS } from '@open-northland/data/map-format';
 import type { AssetRefusal, AssetUse } from '@open-northland/editor/assets';
-import { MAX_RECORDING_SAMPLE_RATE, MAX_RECORDING_SECONDS } from '@open-northland/map-import/recording';
+import { MAX_RECORDING_SAMPLE_RATE } from '@open-northland/map-import/recording';
 import type { EditorMessages } from '../../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../../i18n/index.js';
 import { shownMapText } from '../../../shell/map-text.js';

@@ -5,7 +5,9 @@ export {
   MAX_MAP_ASSET_BYTES,
   MAX_MAP_ASSETS,
   MAX_PICTURE_SIDE,
+  MAX_RECORDING_SECONDS,
   MapAssets,
+  RECORDING_BITRATE,
 } from './assets.js';
 export { MAX_LIST_ENTRIES, MAX_LONG_LIST_ENTRIES } from './bounded.js';
 export {

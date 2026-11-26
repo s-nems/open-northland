@@ -8,6 +8,11 @@ const MAX_PICTURE_BYTES = 2 * MIB;
 /** The longest side of a picture, in px. */
 export const MAX_PICTURE_SIDE = 1024;
 const MAX_RECORDING_BYTES = MIB + MIB / 2;
+/** Every recording's bit rate (FORMAT.md "Recording conversion"). */
+export const RECORDING_BITRATE = 32_000;
+const BITS_PER_BYTE = 8;
+/** The longest recording the cap holds at that rate, about 393 s. */
+export const MAX_RECORDING_SECONDS = (MAX_RECORDING_BYTES * BITS_PER_BYTE) / RECORDING_BITRATE;
 /** The most assets one map lists. */
 export const MAX_MAP_ASSETS = 512;
 /** The most bytes the assets of one map hold together. */

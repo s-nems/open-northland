@@ -1,6 +1,6 @@
+import { MAX_RECORDING_SECONDS } from '@open-northland/data/map-format';
 import { describe, expect, it } from 'vitest';
 import type { RenderedPages } from '../src/briefing.js';
-import { MAX_RECORDING_SECONDS } from '../src/recording.js';
 import { convertBriefingVoices } from '../src/voices.js';
 import { testFolder } from './support/folder.js';
 import { testOpus } from './support/opus.js';

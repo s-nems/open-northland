@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
+import { MAX_RECORDING_SECONDS } from '@open-northland/data/map-format';
 import { lazyOggOpusEncoder, OGG_OPUS_WASM } from '@open-northland/formats/audio/opus';
-import { MAX_RECORDING_SECONDS } from '@open-northland/map-import/recording';
 import { describe, expect, it } from 'vitest';
 import {
   convertUpload,
