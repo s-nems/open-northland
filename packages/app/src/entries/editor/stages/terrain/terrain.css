@@ -5,6 +5,10 @@
   flex-direction: column;
   gap: 8px;
 }
+/* The panel holds the keyboard after a press on the map; it is no control, so it shows no ring. */
+.on-hud.editor .editor-terrain:focus-visible {
+  box-shadow: none;
+}
 .on-hud
   .editor-terrain
   :is(.editor-palette, .editor-terrain__section, .editor-terrain__row, .editor-slider)[hidden],

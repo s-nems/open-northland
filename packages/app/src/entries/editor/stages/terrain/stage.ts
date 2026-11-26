@@ -61,7 +61,7 @@ export interface TerrainMap {
   /** What the tool does now, or null once the stage is left. */
   setMouse(mouse: ToolMouse | null): void;
   arm(pick: MapPick): void;
-  /** Bring the nodes of `box` into view when they are not. */
+  /** Bring the nodes of `box` into view when none of them shows. */
   reveal(box: NodeRange): void;
 }
 
@@ -320,14 +320,15 @@ export function createTerrainStage(deps: TerrainStageDeps): TerrainStage {
     },
   });
 
-  // A press on the map takes the keyboard from the panel; once the button is up the tool's tile holds
-  // it, never the page.
+  // A press on the map takes the keyboard from the panel; once the button is up the panel holds it,
+  // never the page, so Tab goes on from the tools and the arrows still pan.
+  root.tabIndex = -1;
   map.canvas.addEventListener(
     'pointerup',
     () => {
       const held = document.activeElement;
       if (open && !map.armed() && !deps.busy() && (held === null || held === document.body))
-        tools.focus(options.tool);
+        root.focus({ preventScroll: true });
     },
     { signal: lifetime.signal },
   );

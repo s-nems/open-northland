@@ -2,7 +2,7 @@ import type { MetaDocument } from '@open-northland/data/map-format';
 import type { History, StepInfo } from '@open-northland/editor/history';
 import { type MapModel, STAGES, type StageId } from '@open-northland/editor/model';
 import type { GroundRules } from '@open-northland/editor/terrain';
-import type { Camera, ElevationField, SceneTerrain, WorldRenderer } from '@open-northland/render';
+import type { Camera, ElevationField, SceneTerrain, Viewport, WorldRenderer } from '@open-northland/render';
 import type { NodeFactsAnswer, WorldSnapshot } from '@open-northland/sim';
 import { element, write } from '../../../hud/dom/parts/dom.js';
 import { attachTipLayer } from '../../../hud/dom/parts/tip-layer.js';
@@ -193,7 +193,9 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
               showMouse();
             },
             arm: (pick) => armed.arm(pick),
-            reveal: (box) => fitNodes(box),
+            reveal(box) {
+              if (!meetsView(box)) fitNodes(box);
+            },
           },
         });
   // One player of the game's sounds for every stage, so one sound plays at a time.
@@ -263,9 +265,8 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     uploads: createUploadConverter(),
     sounds,
   });
-  /** Bring the nodes of `box` wholly into view, zooming out as far as the view's range allows when they
-   *  do not fit, and centred on them when they did not show whole. */
-  function fitNodes(box: NodeRange): void {
+  /** The world box the nodes of `box` stand in. */
+  function worldBoxOf(box: NodeRange): Viewport {
     const corners = [
       marks.worldOf(box.x0, box.y0),
       marks.worldOf(box.x1, box.y0),
@@ -274,12 +275,20 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     ];
     const xs = corners.map((at) => at.x);
     const ys = corners.map((at) => at.y);
-    const shown = {
-      minX: Math.min(...xs),
-      maxX: Math.max(...xs),
-      minY: Math.min(...ys),
-      maxY: Math.max(...ys),
-    };
+    return { minX: Math.min(...xs), maxX: Math.max(...xs), minY: Math.min(...ys), maxY: Math.max(...ys) };
+  }
+  /** Whether any of the nodes of `box` show in the view. */
+  function meetsView(box: NodeRange): boolean {
+    const shown = worldBoxOf(box);
+    const view = camera.uncoveredView();
+    return (
+      shown.minX <= view.maxX && shown.maxX >= view.minX && shown.minY <= view.maxY && shown.maxY >= view.minY
+    );
+  }
+  /** Bring the nodes of `box` wholly into view, zooming out as far as the view's range allows when they
+   *  do not fit, and centred on them when they did not show whole. */
+  function fitNodes(box: NodeRange): void {
+    const shown = worldBoxOf(box);
     const view = camera.uncoveredView();
     const inside =
       shown.minX >= view.minX &&
