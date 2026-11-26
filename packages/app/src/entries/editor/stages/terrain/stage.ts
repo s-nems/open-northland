@@ -99,10 +99,6 @@ const LARGER_KEY = ']';
 const SMALLER_CODE = 'BracketLeft';
 const LARGER_CODE = 'BracketRight';
 
-/** Whether the focused control keeps a key of the stage: a field that types does, a slider does not. */
-const keepsKey = (event: KeyboardEvent): boolean =>
-  isFieldKey(event) && !(event.target instanceof HTMLInputElement && event.target.type === 'range');
-
 /** The land material most vertices of `terrain` hold, which a bottom lifted far from land takes; the
  *  first ground of the palette on a map without land. */
 function commonLand(terrain: EditorTerrain, rules: GroundRules): string {
@@ -335,7 +331,7 @@ export function createTerrainStage(deps: TerrainStageDeps): TerrainStage {
     'keydown',
     (event) => {
       if (!open || event.isComposing || event.ctrlKey || event.metaKey || event.altKey) return;
-      if (keepsKey(event) || deps.busy() || map.armed()) return;
+      if (isFieldKey(event) || deps.busy() || map.armed()) return;
       const smaller = event.key === SMALLER_KEY || event.code === SMALLER_CODE;
       const larger = event.key === LARGER_KEY || event.code === LARGER_CODE;
       if (smaller || larger) {

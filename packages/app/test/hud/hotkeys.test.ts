@@ -60,6 +60,13 @@ describe('isFieldKey', () => {
     expect(isFieldKey(pressIn('ArrowUp', input('number', '')))).toBe(true);
   });
 
+  it('keeps the keys that move a slider and leaves it every other key', () => {
+    for (const code of ['ArrowLeft', 'ArrowUp', 'Home', 'PageDown'])
+      expect(isFieldKey(pressIn(code, input('range', '3')))).toBe(true);
+    for (const code of ['Space', 'KeyW', 'BracketLeft'])
+      expect(isFieldKey(pressIn(code, input('range', '3')))).toBe(false);
+  });
+
   it('leaves the map the arrows of a checkbox', () => {
     expect(isFieldKey(pressIn('ArrowDown', input('checkbox', 'on')))).toBe(false);
     expect(isFieldKey(pressIn('Space', input('checkbox', 'on')))).toBe(true);

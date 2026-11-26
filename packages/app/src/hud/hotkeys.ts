@@ -10,12 +10,25 @@ import {
 /** Marks a control whose focused descendants keep their keys, as a dropdown's open list does. */
 export const FIELD_KEYS_ATTRIBUTE = 'data-field-keys';
 
+/** A slider types nothing: it keeps only the keys that move it. */
+const SLIDER_TYPE = 'range';
+const SLIDER_CODES: ReadonlySet<string> = new Set([
+  'ArrowUp',
+  'ArrowDown',
+  'ArrowLeft',
+  'ArrowRight',
+  'Home',
+  'End',
+  'PageUp',
+  'PageDown',
+]);
+
 /**
  * True when a keydown may belong to the focused control rather than the game: a text field being typed
  * into, or a `<select>` or dropdown list, whose own type-ahead jumps to an option by its letters.
  */
 const isTypingTarget = (target: EventTarget | null): boolean =>
-  target instanceof HTMLInputElement ||
+  (target instanceof HTMLInputElement && target.type !== SLIDER_TYPE) ||
   target instanceof HTMLTextAreaElement ||
   target instanceof HTMLSelectElement ||
   (target instanceof HTMLElement &&
@@ -52,11 +65,14 @@ function inputIgnoresArrow(input: HTMLInputElement, code: string): boolean {
 }
 
 /** True when the focused control keeps this keydown. No field types an F-key, so an F-row press stays
- *  the game's even from inside one, and an arrow the field cannot use stays the game's too. */
+ *  the game's even from inside one, and an arrow the field cannot use stays the game's too. A slider
+ *  keeps the keys that move it and no other. */
 export const isFieldKey = (e: KeyboardEvent): boolean =>
-  isTypingTarget(e.target) &&
-  !isFunctionKeyCode(e.code) &&
-  !(e.target instanceof HTMLInputElement && inputIgnoresArrow(e.target, e.code));
+  e.target instanceof HTMLInputElement && e.target.type === SLIDER_TYPE
+    ? SLIDER_CODES.has(e.code)
+    : isTypingTarget(e.target) &&
+      !isFunctionKeyCode(e.code) &&
+      !(e.target instanceof HTMLInputElement && inputIgnoresArrow(e.target, e.code));
 
 /** True for an exact, non-repeating action chord the focused control does not keep. */
 export function isActionHotkey(e: KeyboardEvent, bindings: KeyBindings, action: KeybindingAction): boolean {
