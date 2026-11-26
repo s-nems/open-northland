@@ -65,12 +65,12 @@ const ROW_PX = 38;
 
 /**
  * The client points a drag visits after its press at `start`, one stamp apart: `spacing` vertices
- * along a row, back and forth inside `spanPx`, stepping two rows of `spacing` down at each turn so a
- * row's half-cell shift never moves a stamp.
+ * along a row, back and forth inside `spanPx`, stepping `spacing` rows down at each turn. The
+ * ground's lift moves the vertex under a point, so a step may now and then give no stamp or two.
  */
 export function strokePath(start, spacing, zoom, stamps, spanPx) {
   const stepX = spacing * CELL_PX * zoom;
-  const stepY = 2 * spacing * ROW_PX * zoom;
+  const stepY = spacing * ROW_PX * zoom;
   const points = [];
   let { x, y } = start;
   let direction = 1;
@@ -102,6 +102,19 @@ export function strokeSummary(stampMs, dragMs) {
 /** A panning window holds one arrow key this long, then the other, so the view stays over the map. */
 export const PAN_LEG_MS = 1500;
 export const PAN_KEYS = ['ArrowRight', 'ArrowLeft'];
+
+/** The parts of a run, in order. */
+export const PARTS = ['windows', 'unitEdit', 'strokes'];
+
+/** `ON_BENCH_EDITOR_PARTS`: the parts to run, comma-separated; every part when unset. */
+export function parseParts(text) {
+  if (text === undefined || text === '') return PARTS;
+  const asked = text.split(',').map((part) => part.trim());
+  const unknown = asked.filter((part) => !PARTS.includes(part));
+  if (unknown.length > 0)
+    throw new Error(`ON_BENCH_EDITOR_PARTS takes ${PARTS.join(', ')}, not '${unknown.join(', ')}'`);
+  return PARTS.filter((part) => asked.includes(part));
+}
 
 /** The map editor plan's large map, in cells. */
 const DEFAULT_SIZE = { width: 650, height: 650 };

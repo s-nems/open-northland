@@ -4,6 +4,7 @@ import {
   mirrorTerrain,
   mirrorUnits,
   parseMapSize,
+  parseParts,
   strokePath,
   strokeSummary,
   unitEditSummary,
@@ -139,15 +140,15 @@ test('the unit edit row leaves the first move out and takes the median of the re
 });
 
 test('a stroke path visits one stamp a step, back and forth inside its span', () => {
-  // A stamp every 2 vertices at zoom 0.5: 68 px along a row, 76 px down at a turn.
+  // A stamp every 2 vertices at zoom 0.5: 68 px along a row, 38 px down at a turn.
   const path = strokePath({ x: 500, y: 300 }, 2, 0.5, 6, 200);
   assert.deepEqual(path, [
     { x: 568, y: 300 },
-    { x: 568, y: 376 },
-    { x: 500, y: 376 },
+    { x: 568, y: 338 },
+    { x: 500, y: 338 },
+    { x: 432, y: 338 },
     { x: 432, y: 376 },
-    { x: 432, y: 452 },
-    { x: 500, y: 452 },
+    { x: 500, y: 376 },
   ]);
 });
 
@@ -161,4 +162,10 @@ test('a stroke summary leaves the first stamp out of its quantiles', () => {
     maxMs: 6,
   });
   assert.equal(strokeSummary([], 2000).medianMs, null);
+});
+
+test('the parts of a run are all of them unless some are named, in their order', () => {
+  assert.deepEqual(parseParts(undefined), ['windows', 'unitEdit', 'strokes']);
+  assert.deepEqual(parseParts('strokes, windows'), ['windows', 'strokes']);
+  assert.throws(() => parseParts('stamps'), /ON_BENCH_EDITOR_PARTS/);
 });

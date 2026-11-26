@@ -21,6 +21,7 @@ import {
   PAN_KEYS,
   PAN_LEG_MS,
   parseMapSize,
+  parseParts,
   STROKE,
   strokePath,
   strokeSummary,
@@ -35,6 +36,7 @@ if (!mapId || !origin || process.argv.length > 6)
 const seconds = Number(secondsText);
 if (!Number.isFinite(seconds) || seconds < 1) throw new Error('window seconds must be positive');
 const size = parseMapSize(process.env.ON_BENCH_EDITOR_SIZE);
+const parts = parseParts(process.env.ON_BENCH_EDITOR_PARTS);
 const url = new URL(origin);
 if (!['http:', 'https:'].includes(url.protocol)) throw new Error('Origin must be an HTTP development server');
 /** Unmeasured settling once the view shows: first draws, texture binds, the weather's first fall. */
@@ -482,17 +484,17 @@ try {
     };
   });
   metadata.hardware = hardware;
-  for (const [name, spec] of Object.entries(WINDOWS)) {
+  for (const [name, spec] of parts.includes('windows') ? Object.entries(WINDOWS) : []) {
     metadata.reports.push(await measureWindow(page, cdp, name, spec, zooms));
     await writeReport();
   }
-  metadata.unitEdit = await measureUnitEdit(page);
+  if (parts.includes('unitEdit')) metadata.unitEdit = await measureUnitEdit(page);
   await writeReport();
-  metadata.strokes = await measureStrokes(page);
+  if (parts.includes('strokes')) metadata.strokes = await measureStrokes(page);
   await writeReport();
   const invalid = metadata.reports.filter((report) => !report.valid).map((report) => report.name);
-  if (!metadata.unitEdit.valid) invalid.push('unit edit');
-  for (const stroke of metadata.strokes) if (!stroke.valid) invalid.push(stroke.name);
+  if (metadata.unitEdit?.valid === false) invalid.push('unit edit');
+  for (const stroke of metadata.strokes ?? []) if (!stroke.valid) invalid.push(stroke.name);
   if (metadata.errors.length > 0 || invalid.length > 0)
     throw new Error(
       `Invalid editor measurement: ${metadata.errors.length} browser errors, invalid windows: ${invalid.join(', ') || 'none'}`,

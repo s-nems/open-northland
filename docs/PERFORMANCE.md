@@ -475,6 +475,9 @@ percentile and worst beside the plan's 8 ms, the drag's RAF p95 beside the plan'
 stroke's end: its own task, the time until the view is idle again (the world rebuilt and drawn) and
 the long tasks in between.
 
+`ON_BENCH_EDITOR_PARTS` names the parts to run, comma-separated: `windows`, `unitEdit`, `strokes`;
+unset runs all three.
+
 ## Render comparisons
 
 Capture both versions with the same paused checkpoint:
