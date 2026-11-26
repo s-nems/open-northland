@@ -31,6 +31,8 @@ export const texts = {
     removeUnused: '刪除未使用的檔案（{count}）',
     replaceFile: '替換檔案「{name}」',
     mapPicture: '地圖圖片：{name}',
+    pagePicture: '簡報圖片：{name}',
+    pageVoice: '旁白錄音：{name}',
   },
   inLanguage: {
     pol: '波蘭語',

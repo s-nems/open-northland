@@ -29,6 +29,8 @@ export const texts = {
     removeUnused: 'usunięcie nieużywanych plików ({count})',
     replaceFile: 'zastąpienie pliku „{name}”',
     mapPicture: 'obraz mapy: {name}',
+    pagePicture: 'obraz odprawy: {name}',
+    pageVoice: 'nagranie lektora: {name}',
   },
   inLanguage: {
     pol: 'po polsku',

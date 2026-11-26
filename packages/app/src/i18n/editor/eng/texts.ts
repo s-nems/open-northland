@@ -35,6 +35,8 @@ export const texts = {
     removeUnused: 'removing unused files ({count})',
     replaceFile: 'replacing the file "{name}"',
     mapPicture: 'map picture: {name}',
+    pagePicture: 'briefing picture: {name}',
+    pageVoice: 'narrator recording: {name}',
   } satisfies Readonly<Record<TextStep | AssetStep, string>>,
   /** A language in running text: "10 texts missing in English". */
   inLanguage: {

@@ -82,7 +82,7 @@ is no root barrel, so a folder's owner never edits a shared file. Tests mirror `
 | `objects/` | landscape objects, scatter presets, animals and fish |
 | `players/` | seats, relations, starts and kits |
 | `rules/` | the rule model (`script/`: edits of the script's rules with their undo steps, and the index of what names what), its sentence renderer (`sentences/`), the condition and action catalogue, and the forms of the Dodatki tab (`modules/`: edits of the script's modules and of the map's mode in the meta document) |
-| `texts/` | the map's texts in every language: where each lives and what names it, missing translations, text edits, the removal of a language, briefing pages (`pages.ts`: a new page, a rename, a removal that empties the rule fields showing it, a converted page replaced by the editor's layout), and the write of one record (`records.ts`) the rules share |
+| `texts/` | the map's texts in every language: where each lives and what names it, missing translations, text edits, the removal of a language, briefing pages (`pages.ts`: a new page, a rename, a removal that empties the rule fields showing it, a converted page replaced by the editor's layout, a page's picture and its recording in a language), and the write of one record (`records.ts`) the rules share |
 | `assets/` | the map's pictures and recordings: what uses each, adding, replacing and removing one with its uses, and the caps of the format's "Assets" |
 | `check/` | the problem model and its table of check ids |
 | `io/` | load and save of the map folder in canonical form, export |

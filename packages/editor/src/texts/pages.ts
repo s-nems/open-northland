@@ -20,6 +20,8 @@ import { type TextEdit, textStep } from './edit.js';
 import { BRIEFING_PARTS, newTextId, recordsSwap, TEXT_PARTS } from './records.js';
 
 type ConvertedPage = Extract<Page, { readonly converted: unknown }>;
+type TextBlock = Extract<PageBlock, { readonly kind: 'title' | 'body' }>;
+type Voices = Readonly<Partial<Record<Language, AssetId>>>;
 
 /** A page the editor made, and the edit that adds it. */
 export interface NewPage {
@@ -45,20 +47,41 @@ function pageTexts(strings: Parameters<typeof newTextId>[0]): readonly [TextId, 
   return [title, nextId('t', [title])];
 }
 
+/** What the editor's one layout holds of a page: its first title and body, its first picture and the
+ *  recordings of its first voice block. */
+interface Layout {
+  readonly title: TextBlock | undefined;
+  readonly body: TextBlock | undefined;
+  readonly picture: AssetId | undefined;
+  readonly voices: Voices;
+}
+
+const textBlock = (kind: TextBlock['kind'], text: TextId): TextBlock => ({ kind, text });
+
 /** The editor's one layout (FORMAT.md "Briefing document"): the title, the picture when set, the body,
  *  the voice when set. */
-function layoutOf(
-  title: TextId,
-  body: TextId,
-  picture: AssetId | undefined,
-  voices: Partial<Record<Language, AssetId>>,
-): PageBlock[] {
+function layoutOf({ title, picture, body, voices }: Layout): PageBlock[] {
   return [
-    { kind: 'title', text: title },
+    ...(title === undefined ? [] : [title]),
     ...(picture === undefined ? [] : [{ kind: 'picture', asset: picture } as const]),
-    { kind: 'body', text: body },
+    ...(body === undefined ? [] : [body]),
     ...(Object.keys(voices).length === 0 ? [] : [{ kind: 'voice', assets: voices } as const]),
   ];
+}
+
+/** What `page`'s blocks, in whatever order they stand, give the editor's one layout. */
+function readLayout(page: LayoutPage): Layout {
+  let title: TextBlock | undefined;
+  let body: TextBlock | undefined;
+  let picture: AssetId | undefined;
+  let voices: Voices | undefined;
+  for (const block of page.layout) {
+    if (block.kind === 'title') title ??= block;
+    else if (block.kind === 'body') body ??= block;
+    else if (block.kind === 'picture') picture ??= block.asset;
+    else if (block.kind === 'voice') voices ??= block.assets;
+  }
+  return { title, body, picture, voices: voices ?? {} };
 }
 
 /**
@@ -76,7 +99,13 @@ export function addPage(map: MapContent, subMap: SubMapId | null, label: (n: num
     briefing.pages.map((page) => page.id),
   );
   const [title, body] = pageTexts(strings);
-  const page: LayoutPage = { id, label: label(n), layout: layoutOf(title, body, undefined, {}) };
+  const layout = layoutOf({
+    title: textBlock('title', title),
+    body: textBlock('body', body),
+    picture: undefined,
+    voices: {},
+  });
+  const page: LayoutPage = { id, label: label(n), layout };
   const records = new Map<TextId, RecordChange>([
     [title, { before: undefined, after: {} }],
     [body, { before: undefined, after: {} }],
@@ -213,7 +242,13 @@ export function replaceConvertedPage(map: MapContent, subMap: SubMapId | null, i
     if (recording !== undefined) voices[language] = recording;
   }
   const [title, body] = pageTexts(strings);
-  const made: LayoutPage = { id, label: page.label, layout: layoutOf(title, body, picture, voices) };
+  const layout = layoutOf({
+    title: textBlock('title', title),
+    body: textBlock('body', body),
+    picture,
+    voices,
+  });
+  const made: LayoutPage = { id, label: page.label, layout };
   const records = new Map<TextId, RecordChange>([
     [title, { before: undefined, after: titleWords }],
     [body, { before: undefined, after: bodyWords }],
@@ -231,6 +266,80 @@ export function replaceConvertedPage(map: MapContent, subMap: SubMapId | null, i
         parts: BRIEFING_PARTS,
       },
     ],
+    clipped: false,
+  };
+}
+
+/**
+ * The map with editor page `id` of scope `subMap` showing `picture`, one of the map's pictures, or none
+ * for null, written in the editor's one layout; the step names the picture `name`. Null when the scope
+ * holds no editor page `id`, as when it went while a file for it converted.
+ */
+export function setPagePicture(
+  map: MapContent,
+  subMap: SubMapId | null,
+  id: PageId,
+  picture: AssetId | null,
+  name: string,
+): TextEdit | null {
+  return relaid(map, subMap, id, textStep('pagePicture', { name }), (layout) => ({
+    ...layout,
+    picture: picture ?? undefined,
+  }));
+}
+
+/**
+ * The map with editor page `id` of scope `subMap` playing `voice`, one of the map's recordings, in
+ * `language`, or no recording there for null, written as {@link setPagePicture} writes; a page left
+ * with no recording loses its voice block.
+ */
+export function setPageVoice(
+  map: MapContent,
+  subMap: SubMapId | null,
+  id: PageId,
+  language: Language,
+  voice: AssetId | null,
+  name: string,
+): TextEdit | null {
+  return relaid(map, subMap, id, textStep('pageVoice', { name }), (layout) => ({
+    ...layout,
+    voices: withVoice(layout.voices, language, voice),
+  }));
+}
+
+/** `voices` with `voice` in `language`, the languages in registry order, or without it for null;
+ *  `voices` itself when that changes nothing. */
+function withVoice(voices: Voices, language: Language, voice: AssetId | null): Voices {
+  if ((voices[language] ?? null) === voice) return voices;
+  const next: Partial<Record<Language, AssetId>> = {};
+  for (const each of LANGUAGES) {
+    const kept = each === language ? voice : voices[each];
+    if (kept !== undefined && kept !== null) next[each] = kept;
+  }
+  return next;
+}
+
+/** The edit that writes editor page `id` of scope `subMap` as `change` makes its layout, or keeps the
+ *  briefing when the picture and the recordings stay; null without such a page. */
+function relaid(
+  map: MapContent,
+  subMap: SubMapId | null,
+  id: PageId,
+  step: TextEdit['step'],
+  change: (layout: Layout) => Layout,
+): TextEdit | null {
+  const scope = subMap === null ? map.main : map.subMaps.get(subMap);
+  const page = scope?.briefing.pages.find((each) => each.id === id);
+  if (scope === undefined || page === undefined || !('layout' in page)) return null;
+  const { briefing } = scope;
+  const held = readLayout(page);
+  const wanted = change(held);
+  const kept = wanted.picture === held.picture && wanted.voices === held.voices;
+  const next = kept ? briefing : withPage(briefing, id, { ...page, layout: layoutOf(wanted) });
+  return {
+    step,
+    subMap,
+    swaps: [{ document: 'briefing', subMap, base: briefing, next, parts: BRIEFING_PARTS }],
     clipped: false,
   };
 }

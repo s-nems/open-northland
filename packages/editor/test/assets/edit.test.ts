@@ -6,6 +6,7 @@ import {
   MAX_MAP_ASSET_BYTES,
   MAX_MAP_ASSETS,
   type MetaDocument,
+  type Page,
 } from '@open-northland/data/map-format';
 import { describe, expect, it } from 'vitest';
 import {
@@ -17,6 +18,7 @@ import {
 } from '../../src/assets/index.js';
 import { commitDocumentEdit, createHistory, type DocumentEdit } from '../../src/history/index.js';
 import { type MapModel, openMapModel } from '../../src/model/index.js';
+import { SUB_MAP } from '../fixtures/map.js';
 import { revalidated, textsFixture } from '../fixtures/texts.js';
 
 /** The texts fixture's files: a picture on page `pg1`, its Polish and English recordings, the English
@@ -47,6 +49,8 @@ function stored(model: MapModel, bytes: Uint8Array, type: Asset['type']): Asset 
 }
 
 const ids = (meta: MetaDocument) => meta.assets.map((asset) => asset.id);
+/** The blocks of an editor page; none for a converted or missing one. */
+const blocks = (page: Page | undefined) => (page !== undefined && 'layout' in page ? page.layout : []);
 
 describe('adding a file', () => {
   it('lists equal bytes once, under the id their hash gives', () => {
@@ -89,6 +93,49 @@ describe('adding a file', () => {
     expect(addAsset(model, recording, MAP_PICTURE, 'plik')).toEqual({
       refused: { kind: 'otherType', expected: 'image/png' },
     });
+  });
+
+  it('puts a file on a page in the same step, named for the page, and refuses the other type', () => {
+    const { model, history, stored: files } = opened();
+    const picturePlace = { kind: 'page', subMap: SUB_MAP, page: 'pg1', language: null } as const;
+    const voicePlace = { kind: 'page', subMap: null, page: 'pg1', language: 'ger' } as const;
+    const picture = stored(model, new Uint8Array([9]), 'image/png');
+    const recording = stored(model, new Uint8Array([8]), 'audio/ogg');
+    expect(addAsset(model, recording, picturePlace, 'a.wav')).toEqual({
+      refused: { kind: 'otherType', expected: 'image/png' },
+    });
+    expect(addAsset(model, picture, voicePlace, 'a.png')).toEqual({
+      refused: { kind: 'otherType', expected: 'audio/ogg' },
+    });
+    const onPage = accepted(addAsset(model, picture, picturePlace, 'jaskinia.png'));
+    expect([onPage.subMap, onPage.step]).toEqual([
+      SUB_MAP,
+      { key: 'texts.steps.pagePicture', params: { name: 'jaskinia.png' } },
+    ]);
+    commitDocumentEdit(model, history, onPage);
+    commitDocumentEdit(model, history, accepted(addAsset(model, recording, voicePlace, 'lektor.wav')));
+    expect(ids(model.meta).slice(3)).toEqual([picture.id, recording.id]);
+    expect(blocks(model.subMaps.get(SUB_MAP)?.briefing.pages[0])).toContainEqual({
+      kind: 'picture',
+      asset: picture.id,
+    });
+    expect(blocks(model.main.briefing.pages[0]).at(-1)).toEqual({
+      kind: 'voice',
+      assets: { pol: VOICE_PL, eng: VOICE_EN, ger: recording.id },
+    });
+    expect(revalidated(model, files).ok).toBe(true);
+    history.undo();
+    expect(ids(model.meta)).not.toContain(recording.id);
+    expect(assetUses(model).has(recording.id)).toBe(false);
+  });
+
+  it('leaves the file in the list alone when its page went while it converted', () => {
+    const { model } = opened();
+    const recording = stored(model, new Uint8Array([8]), 'audio/ogg');
+    const gone = { kind: 'page', subMap: null, page: 'pg9', language: 'pol' } as const;
+    const edit = accepted(addAsset(model, recording, gone, 'lektor.wav'));
+    expect(edit.step).toEqual({ key: 'texts.steps.newFile', params: { name: 'lektor.wav' } });
+    expect(edit.swaps.map((swap) => swap.document)).toEqual(['meta']);
   });
 
   it('refuses a file over its type’s cap, the file past the count cap and bytes past the map’s cap', () => {

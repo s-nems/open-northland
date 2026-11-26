@@ -3,6 +3,7 @@ import {
   MAX_LABEL_CHARS,
   type MapDocuments,
   MetaDocument,
+  type Page,
   type Rule,
   ScriptDocument,
   StringsDocument,
@@ -19,10 +20,15 @@ import {
   deletePage,
   renamePage,
   replaceConvertedPage,
+  setPagePicture,
+  setPageVoice,
+  type TextEdit,
 } from '../../src/texts/index.js';
+import { SUB_MAP } from '../fixtures/map.js';
 import { TEXTS_CONTENT, textsFixture } from '../fixtures/texts.js';
 
 const PICTURE = '0123456789abcdef';
+const VOICE_PL = '1111111111111111';
 const VOICE_EN = '2222222222222222';
 const label = (n: number) => `Strona ${n}`;
 
@@ -199,5 +205,94 @@ describe('replacing a converted page with an editor page', () => {
     history.undo();
     expect(model.main.briefing.pages[1]).toEqual(converted.pages[1]);
     expect(model.main.strings.texts.t14).toBeUndefined();
+  });
+});
+
+/** The blocks of an editor page; none for a converted or missing one. */
+const blocks = (page: Page | undefined) => (page !== undefined && 'layout' in page ? page.layout : []);
+
+/** An edit the model made, for a page it holds. */
+function made(edit: TextEdit | null): TextEdit {
+  if (edit === null) throw new Error('no editor page');
+  return edit;
+}
+
+describe('a page`s picture and recordings', () => {
+  it('writes the one layout, each change one undo step named after the file, and the map loads', () => {
+    const { model, stored, history } = opened();
+    const layout = () => blocks(model.main.briefing.pages[0]);
+    commitTextEdit(model, history, made(setPagePicture(model, null, 'pg1', null, 'bez obrazu')));
+    expect(layout()).toEqual([
+      { kind: 'title', text: 't10' },
+      { kind: 'body', text: 't11' },
+      { kind: 'voice', assets: { pol: VOICE_PL, eng: VOICE_EN } },
+    ]);
+    expect(history.nextUndo?.name).toEqual({
+      key: 'texts.steps.pagePicture',
+      params: { name: 'bez obrazu' },
+    });
+    commitTextEdit(model, history, made(setPageVoice(model, null, 'pg1', 'pol', null, 'bez nagrania')));
+    commitTextEdit(model, history, made(setPageVoice(model, null, 'pg1', 'eng', null, 'bez nagrania')));
+    expect(layout()).toEqual([
+      { kind: 'title', text: 't10' },
+      { kind: 'body', text: 't11' },
+    ]);
+    expect(valid(model, stored)).toBe(true);
+
+    commitTextEdit(model, history, made(setPageVoice(model, null, 'pg1', 'ger', VOICE_EN, 'wstep.wav')));
+    commitTextEdit(model, history, made(setPageVoice(model, null, 'pg1', 'pol', VOICE_PL, 'wstep.wav')));
+    commitTextEdit(model, history, made(setPagePicture(model, null, 'pg1', PICTURE, 'fiord.png')));
+    expect(layout()).toEqual([
+      { kind: 'title', text: 't10' },
+      { kind: 'picture', asset: PICTURE },
+      { kind: 'body', text: 't11' },
+      { kind: 'voice', assets: { pol: VOICE_PL, ger: VOICE_EN } },
+    ]);
+    expect(Object.keys((layout().at(-1) as { assets: object }).assets)).toEqual(['pol', 'ger']);
+    expect(history.nextUndo?.name).toEqual({ key: 'texts.steps.pagePicture', params: { name: 'fiord.png' } });
+    history.undo();
+    expect(layout().some((block) => block.kind === 'picture')).toBe(false);
+    expect(valid(model, stored)).toBe(true);
+  });
+
+  it('writes a page of another block order in the one layout, its title and text as they were', () => {
+    const { model, history } = opened();
+    const briefing = model.main.briefing;
+    const handMade: Page = {
+      id: 'pg1',
+      label: 'Wstęp',
+      layout: [
+        { kind: 'voice', assets: { eng: VOICE_EN } },
+        { kind: 'body', text: 't11' },
+        { kind: 'blank', lines: 2 },
+        { kind: 'picture', asset: PICTURE },
+        { kind: 'title', text: 't10', align: 'center' },
+      ],
+    };
+    model.setDocument(null, 'briefing', { ...briefing, pages: [handMade, ...briefing.pages.slice(1)] }, [
+      'texts',
+    ]);
+    commitTextEdit(model, history, made(setPageVoice(model, null, 'pg1', 'pol', VOICE_PL, 'wstep.wav')));
+    expect(blocks(model.main.briefing.pages[0])).toEqual([
+      { kind: 'title', text: 't10', align: 'center' },
+      { kind: 'picture', asset: PICTURE },
+      { kind: 'body', text: 't11' },
+      { kind: 'voice', assets: { pol: VOICE_PL, eng: VOICE_EN } },
+    ]);
+    // A sub-map's page with a title alone takes a picture under it.
+    commitTextEdit(model, history, made(setPagePicture(model, SUB_MAP, 'pg1', PICTURE, 'fiord.png')));
+    expect(blocks(model.subMaps.get(SUB_MAP)?.briefing.pages[0])).toEqual([
+      { kind: 'title', text: 't1' },
+      { kind: 'picture', asset: PICTURE },
+    ]);
+  });
+
+  it('keeps the briefing when the file stays, and makes no edit for a page that is gone or converted', () => {
+    const { model } = opened();
+    const same = made(setPagePicture(model, null, 'pg1', PICTURE, 'fiord.png'));
+    expect(same.swaps.every((swap) => swap.document !== 'briefing' || swap.next === swap.base)).toBe(true);
+    expect(setPagePicture(model, null, 'pg9', PICTURE, 'fiord.png')).toBeNull();
+    expect(setPageVoice(model, null, 'pg2', 'pol', VOICE_PL, 'wstep.wav')).toBeNull();
+    expect(setPagePicture(model, 's9', 'pg1', PICTURE, 'fiord.png')).toBeNull();
   });
 });

@@ -42,7 +42,9 @@ export type TextStep =
   | 'newPage'
   | 'pageLabel'
   | 'deletePage'
-  | 'replacePage';
+  | 'replacePage'
+  | 'pagePicture'
+  | 'pageVoice';
 
 export function textStep(step: TextStep, params: CatalogueText['params'] = {}): CatalogueText {
   return { key: `texts.steps.${step}`, params };

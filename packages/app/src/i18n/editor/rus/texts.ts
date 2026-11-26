@@ -29,6 +29,8 @@ export const texts = {
     removeUnused: 'удаление неиспользуемых файлов ({count})',
     replaceFile: 'замена файла «{name}»',
     mapPicture: 'картинка карты: {name}',
+    pagePicture: 'картинка брифинга: {name}',
+    pageVoice: 'запись диктора: {name}',
   },
   inLanguage: {
     pol: 'на польском',

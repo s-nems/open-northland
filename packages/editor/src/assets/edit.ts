@@ -1,3 +1,4 @@
+import type { Language } from '@open-northland/data';
 import {
   ASSET_MAX_BYTES,
   type Asset,
@@ -9,9 +10,13 @@ import {
   type MetaDocument,
   type Page,
   type PageBlock,
+  type PageId,
+  type SubMapId,
 } from '@open-northland/data/map-format';
 import type { DocumentEdit, DocumentSwap } from '../history/index.js';
 import type { CatalogueText, MapContent } from '../model/index.js';
+import type { TextEdit } from '../texts/edit.js';
+import { setPagePicture, setPageVoice } from '../texts/pages.js';
 import { assetUses } from './uses.js';
 
 /** The undo steps of the map's files, each a key under `texts.steps` of the editor catalogue. */
@@ -37,8 +42,30 @@ export type AssetRefusal =
 
 export type AssetEditResult = { readonly edit: DocumentEdit } | { readonly refused: AssetRefusal };
 
-/** Where an added file goes besides the list of the map's files: nowhere else, or the menu picture. */
-export type AssetPlace = { readonly kind: 'list' } | { readonly kind: 'mapPicture' };
+/** Where an added file goes besides the list of the map's files: nowhere else, the menu picture, or
+ *  an editor page's picture or recording. */
+export type AssetPlace =
+  | { readonly kind: 'list' }
+  | { readonly kind: 'mapPicture' }
+  | {
+      readonly kind: 'page';
+      readonly subMap: SubMapId | null;
+      readonly page: PageId;
+      /** The language of the page's recording; null for its picture. */
+      readonly language: Language | null;
+    };
+
+/** The type of file `place` takes; null where either type goes. */
+function placeType(place: AssetPlace): Asset['type'] | null {
+  switch (place.kind) {
+    case 'list':
+      return null;
+    case 'mapPicture':
+      return 'image/png';
+    case 'page':
+      return place.language === null ? 'image/png' : 'audio/ogg';
+  }
+}
 
 /** The parts of the map model an edit of the map's files touches. */
 const ASSET_PARTS = ['assets'] as const;
@@ -55,15 +82,14 @@ export function assetBudget(meta: MetaDocument): {
 }
 
 /**
- * The map with `asset` among its files, and with it as the menu picture when `place` says so, in one
- * step that names the file `name`. Equal bytes are one asset: a file the map lists already is not
- * listed again. Refused past the caps of the format's "Assets", and for a recording as the menu
- * picture.
+ * The map with `asset` among its files and in `place`, in one step that names the file `name`, or the
+ * page's step for a page. Equal bytes are one asset: a file the map lists already is not listed again.
+ * Refused past the caps of the format's "Assets" and for a file of the other type than its place
+ * takes. A page that went while the file converted leaves the file in the list alone.
  */
 export function addAsset(map: MapContent, asset: Asset, place: AssetPlace, name: string): AssetEditResult {
-  if (place.kind === 'mapPicture' && asset.type !== 'image/png') {
-    return { refused: { kind: 'otherType', expected: 'image/png' } };
-  }
+  const expected = placeType(place);
+  if (expected !== null && asset.type !== expected) return { refused: { kind: 'otherType', expected } };
   const max = ASSET_MAX_BYTES[asset.type];
   if (asset.bytes > max)
     return { refused: { kind: 'fileTooLarge', type: asset.type, bytes: asset.bytes, max } };
@@ -77,15 +103,29 @@ export function addAsset(map: MapContent, asset: Asset, place: AssetPlace, name:
     }
   }
   const assets = listed ? base.assets : [...base.assets, asset];
-  const placed = place.kind === 'list' || base.picture === asset.id;
-  const next =
-    listed && placed
-      ? base
-      : place.kind === 'mapPicture'
-        ? { ...base, assets, picture: asset.id }
-        : { ...base, assets };
+  const menu = place.kind === 'mapPicture' && base.picture !== asset.id;
+  const meta = metaSwap(
+    base,
+    menu ? { ...base, assets, picture: asset.id } : listed ? base : { ...base, assets },
+  );
+  const page = place.kind === 'page' ? pageEdit(map, place, asset.id, name) : null;
+  if (page !== null) {
+    return { edit: { stage: 'texts', subMap: page.subMap, step: page.step, swaps: [meta, ...page.swaps] } };
+  }
   const step = place.kind === 'mapPicture' ? 'mapPicture' : 'newFile';
-  return { edit: assetEdit(assetStep(step, { name }), [metaSwap(base, next)]) };
+  return { edit: assetEdit(assetStep(step, { name }), [meta]) };
+}
+
+/** The page edit that puts the file `id` in its place on the page; null without that page. */
+function pageEdit(
+  map: MapContent,
+  place: Extract<AssetPlace, { readonly kind: 'page' }>,
+  id: AssetId,
+  name: string,
+): TextEdit | null {
+  return place.language === null
+    ? setPagePicture(map, place.subMap, place.page, id, name)
+    : setPageVoice(map, place.subMap, place.page, place.language, id, name);
 }
 
 /** The map with `picture`, one of its files, as its menu picture, or with none; the step names the
