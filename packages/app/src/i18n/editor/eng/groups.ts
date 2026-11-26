@@ -1,0 +1,73 @@
+/** `one` for the count 1, `many` for every other; English has no `few`. */
+const counted = (one: string, many: string) => ({ one, few: many, many });
+
+/** The "Groups" tab of the Rules stage: its groups by kind and a group's form. */
+export const groups = {
+  intro: {
+    title: 'Groups',
+    text: 'A group is named people, buildings, vehicles or animals the rules are about: a rule sends a group on, counts it or checks whether anyone of it lives. Pick a group from the list or add a new one.',
+  },
+  sections: {
+    people: { title: 'People', label: 'Groups of people', none: 'The map has no groups of people yet.' },
+    buildings: {
+      title: 'Buildings',
+      label: 'Groups of buildings',
+      none: 'The map has no groups of buildings yet.',
+    },
+    vehicles: {
+      title: 'Vehicles',
+      label: 'Groups of vehicles',
+      none: 'The map has no groups of vehicles yet.',
+    },
+    animals: { title: 'Animals', label: 'Groups of animals', none: 'The map has no groups of animals yet.' },
+  },
+  addTips: {
+    people: 'Add a group of people',
+    buildings: 'Add a group of buildings',
+    vehicles: 'Add a group of vehicles',
+    animals: 'Add a group of animals',
+  },
+  name: 'Group name',
+  unnamed: 'Unnamed group',
+  emptyAtStart: 'empty at the start, rules fill it',
+  about: 'Only the author sees the name: it is what the rules’ sentences call this group.',
+  leads: {
+    people:
+      'The group holds the people placed on the map that you point out here, and those a rule with a "group" field creates. A rule sends them on, counts them or checks whether they live.',
+    buildings:
+      'The group holds the buildings placed on the map that you point out here, and those a rule with a "group" field builds. A rule counts them, adds goods to them or checks whether they stand.',
+    vehicles:
+      'The group holds the vehicles placed on the map that you point out here, and those a rule with a "group" field creates. A rule sends them on or checks whether they are there.',
+    animals:
+      'The group holds the animals placed on the map that you point out here, and those a rule with a "group" field creates. A rule counts them or checks whether they live.',
+  },
+  members: {
+    people: counted('On the map: {count} person.', 'On the map: {count} people.'),
+    buildings: counted('On the map: {count} building.', 'On the map: {count} buildings.'),
+    vehicles: counted('On the map: {count} vehicle.', 'On the map: {count} vehicles.'),
+    animals: counted('On the map: {count} animal.', 'On the map: {count} animals.'),
+  },
+  nobody: 'Nobody on the map belongs to this group: rules fill it.',
+  pickNote:
+    'Click on the map those who belong to the group; clicking one of the group takes them out. Esc ends.',
+  emptyGroup: 'Take everyone out of the group',
+  emptied: 'Group {group} has nobody on the map any more.',
+  sharedNumber: 'Group {other} carries no. {number} too: the game cannot tell them apart.',
+  advanced: 'For experts',
+  number:
+    'The game knows this group as no. {number}. The editor or the original map gave it. Rules and computer plans point to the group by its name, so the number need not change.',
+  usedBy: 'Rules that use it',
+  unused: 'No rule uses this group.',
+  computer: 'A computer plan uses it too: {seats}.',
+  deleting: {
+    title: 'Delete group {name}?',
+    confirm: 'Delete group',
+    deleted: 'Deleted group {name}.',
+    lines: counted('{count} line of the rules uses it.', '{count} lines of the rules use it.'),
+    members: counted(
+      '{count} member on the map is left without a group.',
+      '{count} members on the map are left without a group.',
+    ),
+    computer: 'The computer plan ({seats}) loses this group.',
+  },
+} as const;

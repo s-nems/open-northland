@@ -154,6 +154,15 @@ export function addGroup(
   return appended(script, script.groups, MAX_LONG_LIST_ENTRIES, id, row, put, 'newGroup');
 }
 
+/** The other groups the game cannot tell from `group`: those of its number space under its number, as
+ *  an original map can hold them. */
+export function numberTwins(groups: readonly Group[], group: Group): readonly Group[] {
+  const space = NUMBER_SPACE[group.kind];
+  return groups.filter(
+    (other) => other.id !== group.id && other.number === group.number && space.includes(other.kind),
+  );
+}
+
 /** Whether a slot of the game's is left for a new tribute or signal. */
 export function hasFreeSlot(script: ScriptDocument, list: 'tributes' | 'signals'): boolean {
   return (

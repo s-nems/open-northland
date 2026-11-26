@@ -1,5 +1,6 @@
 import type { EditorMessages } from '../eng/index.js';
 import { addons } from './addons.js';
+import { groups } from './groups.js';
 import { places } from './places.js';
 import { signals } from './signals.js';
 import { slots } from './slots.js';
@@ -103,7 +104,6 @@ export const rules = {
       signals: 'Дань и сигналы',
       addons: 'Дополнения',
     },
-    tabNotBuilt: 'Эта вкладка ещё в разработке. Правила карты находятся на вкладке «Правила».',
     toolsLabel: 'Инструменты списка правил',
     search: 'Поиск, #41',
     searchLabel: 'Искать правила',
@@ -1035,4 +1035,5 @@ export const rules = {
   signals,
   things,
   places,
+  groups,
 } as const satisfies EditorMessages['rules'];

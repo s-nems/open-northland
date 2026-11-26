@@ -8,6 +8,7 @@ import {
   emptyGroup,
   groupMembers,
   joinGroup,
+  numberTwins,
   setPlaceSpot,
   setThingLabel,
 } from '../../../src/rules/script/things.js';
@@ -182,5 +183,14 @@ describe('new things of the script', () => {
       ['g1', ['u1', 'u3']],
       ['g2', ['u2']],
     ]);
+  });
+
+  it('finds the groups the game cannot tell apart, buildings and animals sharing their numbers', () => {
+    const script = rulesScript();
+    const animals = { id: 'g3', kind: 'animals', number: 300 } as const;
+    const people = { id: 'g4', kind: 'people', number: 300 } as const;
+    const groups = [...script.groups, animals, people];
+    expect(numberTwins(groups, animals).map((group) => group.id)).toEqual(['g2']);
+    expect(numberTwins(groups, people)).toEqual([]);
   });
 });

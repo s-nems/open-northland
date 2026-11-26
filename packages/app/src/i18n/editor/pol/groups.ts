@@ -1,0 +1,82 @@
+import type { EditorMessages } from '../eng/index.js';
+
+const forms = (one: string, few: string, many: string) => ({ one, few, many });
+
+export const groups = {
+  intro: {
+    title: 'Grupy',
+    text: 'Grupa to nazwani ludzie, budynki, wehikuły albo zwierzęta, których dotyczą reguły: reguła wysyła grupę dalej, liczy ją albo sprawdza, czy ktoś z niej żyje. Wybierz grupę z listy albo dodaj nową.',
+  },
+  sections: {
+    people: { title: 'Ludzie', label: 'Grupy ludzi', none: 'Mapa nie ma jeszcze grup ludzi.' },
+    buildings: { title: 'Budynki', label: 'Grupy budynków', none: 'Mapa nie ma jeszcze grup budynków.' },
+    vehicles: { title: 'Wehikuły', label: 'Grupy wehikułów', none: 'Mapa nie ma jeszcze grup wehikułów.' },
+    animals: { title: 'Zwierzęta', label: 'Grupy zwierząt', none: 'Mapa nie ma jeszcze grup zwierząt.' },
+  },
+  addTips: {
+    people: 'Dodaj grupę ludzi',
+    buildings: 'Dodaj grupę budynków',
+    vehicles: 'Dodaj grupę wehikułów',
+    animals: 'Dodaj grupę zwierząt',
+  },
+  name: 'Nazwa grupy',
+  unnamed: 'Grupa bez nazwy',
+  emptyAtStart: 'pusta na starcie, zapełniają ją reguły',
+  about: 'Nazwę widzi tylko autor: tak tę grupę nazywają zdania reguł.',
+  leads: {
+    people:
+      'Do grupy należą ludzie postawieni na mapie, których tu wskażesz, i ci, których stworzy reguła z polem „grupa”. Reguła wysyła ich dalej, liczy ich albo sprawdza, czy żyją.',
+    buildings:
+      'Do grupy należą budynki postawione na mapie, które tu wskażesz, i te, które postawi reguła z polem „grupa”. Reguła liczy je, dokłada im towarów albo sprawdza, czy stoją.',
+    vehicles:
+      'Do grupy należą wehikuły postawione na mapie, które tu wskażesz, i te, które stworzy reguła z polem „grupa”. Reguła wysyła je dalej albo sprawdza, czy są.',
+    animals:
+      'Do grupy należą zwierzęta postawione na mapie, które tu wskażesz, i te, które stworzy reguła z polem „grupa”. Reguła liczy je albo sprawdza, czy żyją.',
+  },
+  members: {
+    people: forms('Na mapie: {count} osoba.', 'Na mapie: {count} osoby.', 'Na mapie: {count} osób.'),
+    buildings: forms(
+      'Na mapie: {count} budynek.',
+      'Na mapie: {count} budynki.',
+      'Na mapie: {count} budynków.',
+    ),
+    vehicles: forms(
+      'Na mapie: {count} wehikuł.',
+      'Na mapie: {count} wehikuły.',
+      'Na mapie: {count} wehikułów.',
+    ),
+    animals: forms(
+      'Na mapie: {count} zwierzę.',
+      'Na mapie: {count} zwierzęta.',
+      'Na mapie: {count} zwierząt.',
+    ),
+  },
+  nobody: 'Na mapie nikt nie należy do tej grupy: zapełnią ją reguły.',
+  pickNote:
+    'Klikaj na mapie tych, którzy mają należeć do grupy; kliknięcie kogoś z grupy wyjmuje go z niej. Esc kończy.',
+  emptyGroup: 'Usuń wszystkich z grupy',
+  emptied: 'Grupa {group} nie ma już nikogo na mapie.',
+  sharedNumber: 'Nr {number} nosi też grupa {other}: gra ich nie rozróżni.',
+  advanced: 'Dla wprawnych',
+  number:
+    'Gra zna tę grupę jako nr {number}. Numer nadał edytor albo oryginalna mapa. Reguły i plany komputera wskazują grupę po nazwie, więc numeru nie trzeba zmieniać.',
+  usedBy: 'Używają jej reguły',
+  unused: 'Żadna reguła nie używa tej grupy.',
+  computer: 'Używa jej też plan komputera: {seats}.',
+  deleting: {
+    title: 'Usunąć grupę {name}?',
+    confirm: 'Usuń grupę',
+    deleted: 'Usunięto grupę {name}.',
+    lines: forms(
+      'Używa jej {count} linia reguł.',
+      'Używają jej {count} linie reguł.',
+      'Używa jej {count} linii reguł.',
+    ),
+    members: forms(
+      'Na mapie {count} członek grupy zostanie bez grupy.',
+      'Na mapie {count} członków grupy zostanie bez grupy.',
+      'Na mapie {count} członków grupy zostanie bez grupy.',
+    ),
+    computer: 'Plan komputera ({seats}) straci tę grupę.',
+  },
+} as const satisfies EditorMessages['rules']['groups'];

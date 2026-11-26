@@ -1,5 +1,6 @@
 import type { EditorMessages } from '../eng/index.js';
 import { addons } from './addons.js';
+import { groups } from './groups.js';
 import { places } from './places.js';
 import { signals } from './signals.js';
 import { slots } from './slots.js';
@@ -103,7 +104,6 @@ export const rules = {
       signals: 'Trybuty i sygnały',
       addons: 'Dodatki',
     },
-    tabNotBuilt: 'Ta zakładka jeszcze powstaje. Reguły mapy są w zakładce „Reguły”.',
     toolsLabel: 'Narzędzia listy reguł',
     search: 'Szukaj, #41',
     searchLabel: 'Szukaj reguł',
@@ -1017,4 +1017,5 @@ export const rules = {
   signals,
   things,
   places,
+  groups,
 } as const satisfies EditorMessages['rules'];

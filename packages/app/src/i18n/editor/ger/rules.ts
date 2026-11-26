@@ -1,5 +1,6 @@
 import type { EditorMessages } from '../eng/index.js';
 import { addons } from './addons.js';
+import { groups } from './groups.js';
 import { places } from './places.js';
 import { signals } from './signals.js';
 import { slots } from './slots.js';
@@ -89,7 +90,6 @@ export const rules = {
       signals: 'Tribute und Signale',
       addons: 'Zusätze',
     },
-    tabNotBuilt: 'Dieser Reiter ist noch im Bau. Die Regeln der Karte stehen im Reiter „Regeln“.',
     toolsLabel: 'Werkzeuge der Regelliste',
     search: 'Suche, #41',
     searchLabel: 'Regeln suchen',
@@ -1009,4 +1009,5 @@ export const rules = {
   signals,
   things,
   places,
+  groups,
 } as const satisfies EditorMessages['rules'];

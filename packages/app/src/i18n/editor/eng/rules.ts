@@ -1,6 +1,7 @@
 import type { Rule } from '@open-northland/data/map-format';
 import type { RuleStep, RuleVocabulary, Shortcut, SlotName } from '@open-northland/editor/rules';
 import { addons } from './addons.js';
+import { groups } from './groups.js';
 import { places } from './places.js';
 import { signals } from './signals.js';
 import { slots } from './slots.js';
@@ -90,7 +91,6 @@ export const rules = {
       signals: 'Tributes and signals',
       addons: 'Add-ons',
     },
-    tabNotBuilt: 'This tab is still being built. The map\'s rules are on the "Rules" tab.',
     toolsLabel: 'Rule list tools',
     search: 'Search, #41',
     searchLabel: 'Search the rules',
@@ -995,4 +995,5 @@ export const rules = {
   signals,
   things,
   places,
+  groups,
 } as const;

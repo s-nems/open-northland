@@ -164,3 +164,27 @@
 .on-hud .editor-thing__about {
   margin: 0;
 }
+.on-hud .editor-place__numbers {
+  margin-top: 10px;
+}
+.on-hud .editor-group__members {
+  margin: 10px 0 0;
+  color: var(--text-hi);
+}
+.on-hud .editor-group__tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 10px 0 4px;
+}
+.on-hud .editor-group__advanced {
+  margin-top: 16px;
+}
+.on-hud .editor-group__advanced summary {
+  display: flex;
+  align-items: center;
+  min-height: var(--editor-min-target);
+  color: var(--bronze-hi);
+  font-weight: 700;
+  cursor: pointer;
+}

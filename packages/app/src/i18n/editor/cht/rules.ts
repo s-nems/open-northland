@@ -1,5 +1,6 @@
 import type { EditorMessages } from '../eng/index.js';
 import { addons } from './addons.js';
+import { groups } from './groups.js';
 import { places } from './places.js';
 import { signals } from './signals.js';
 import { slots } from './slots.js';
@@ -86,7 +87,6 @@ export const rules = {
       signals: '貢品與訊號',
       addons: '附加功能',
     },
-    tabNotBuilt: '這個標籤頁仍在製作中。地圖的規則在「規則」標籤頁裡。',
     toolsLabel: '規則清單工具',
     search: '搜尋，#41',
     searchLabel: '搜尋規則',
@@ -880,4 +880,5 @@ export const rules = {
   signals,
   things,
   places,
+  groups,
 } as const satisfies EditorMessages['rules'];

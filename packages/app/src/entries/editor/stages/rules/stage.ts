@@ -42,6 +42,7 @@ import type { ContentNames } from './content-names.js';
 import { openDeleteDialog } from './delete-dialog.js';
 import { deletionOf } from './deletion.js';
 import { createFilterPopover } from './filters.js';
+import { createGroupsTab } from './groups/tab.js';
 import { type ListItem, listItems } from './layout.js';
 import { createRuleList, type RowPick } from './list.js';
 import { createRuleMarks, guardPicks, type RulesMap, type TabMarks } from './map-marks.js';
@@ -183,7 +184,7 @@ function createRuleWorkspace(deps: RulesStageDeps, model: MapModel): RulesStage 
   let addonPoints: readonly FormPoint[] = [];
   // A pick ends as soon as the open rule, the tab, the place or group chosen or the script it was armed
   // for changes.
-  const map = guardPicks(deps.map, () => [selected, tab, script(), placesTab.chosen()]);
+  const map = guardPicks(deps.map, () => [selected, tab, script(), placesTab.chosen(), groupsTab.chosen()]);
   const marks = createRuleMarks({
     map,
     index,
@@ -232,8 +233,6 @@ function createRuleWorkspace(deps: RulesStageDeps, model: MapModel): RulesStage 
     drawTabs();
   });
   const rulesPanel = element('div', 'editor-rules__panel');
-  const otherPanel = element('div', 'editor-rules__panel editor-rules__other');
-  otherPanel.append(notBuiltCard(words.shell.notBuiltTitle, list.tabNotBuilt).card);
   const addons = createAddonsTab({
     words: words.rules.addons,
     model,
@@ -294,8 +293,32 @@ function createRuleWorkspace(deps: RulesStageDeps, model: MapModel): RulesStage 
       if (anew && place !== null) revealNode(place.hx, place.hy);
     },
   });
-  left.append(tabs.element, rulesPanel, otherPanel, addons.list, signalsTab.list, placesTab.list);
-  right.append(addons.detail, signalsTab.detail, placesTab.detail);
+  const groupsTab = createGroupsTab({
+    words,
+    model,
+    reading,
+    index,
+    commit,
+    toast: deps.toast,
+    scale: deps.scale,
+    reveal() {
+      tab = 'groups';
+      drawTabs();
+    },
+    openLine,
+    showUsers,
+    map,
+    marks,
+    shown(_group, members, anew) {
+      if (tab !== 'groups') return;
+      map.check();
+      marks.showTab(tabMarks());
+      const first = members[0];
+      if (anew && first !== undefined) revealNode(first.hx, first.hy);
+    },
+  });
+  left.append(tabs.element, rulesPanel, addons.list, signalsTab.list, placesTab.list, groupsTab.list);
+  right.append(addons.detail, signalsTab.detail, placesTab.detail, groupsTab.detail);
   /** The rule of `line` open on the Reguły tab, the keyboard on that line. */
   function openLine(line: ThingLine): void {
     tab = 'rules';
@@ -326,7 +349,10 @@ function createRuleWorkspace(deps: RulesStageDeps, model: MapModel): RulesStage 
         const place: Place | null = placesTab.chosen();
         return place === null ? { kind: 'none' } : { kind: 'place', place };
       }
-      case 'groups':
+      case 'groups': {
+        const group = groupsTab.chosen();
+        return group === null ? { kind: 'none' } : { kind: 'group', group };
+      }
       case 'signals':
         return { kind: 'none' };
     }
@@ -336,6 +362,7 @@ function createRuleWorkspace(deps: RulesStageDeps, model: MapModel): RulesStage 
   const thingTabs = [
     ['signals', signalsTab],
     ['places', placesTab],
+    ['groups', groupsTab],
   ] as const;
 
   const tools = createRuleToolbar(list, () => onSearch());
@@ -526,9 +553,8 @@ function createRuleWorkspace(deps: RulesStageDeps, model: MapModel): RulesStage 
       addons: null,
     });
     setHidden(rulesPanel, tab !== 'rules');
-    setHidden(otherPanel, tab !== 'groups');
     setHidden(addons.list, tab !== 'addons');
-    setHidden(opened.element, tab !== 'rules' && tab !== 'groups');
+    setHidden(opened.element, tab !== 'rules');
     setHidden(addons.detail, tab !== 'addons');
     for (const [own, thingTab] of thingTabs) {
       setHidden(thingTab.list, tab !== own);
