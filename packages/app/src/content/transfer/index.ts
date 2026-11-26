@@ -12,6 +12,7 @@ export {
   mapDeliveryAllowed,
 } from './codec.js';
 export {
+  deliveredMapFiles,
   isMapId,
   loadVerifiedMapDocuments,
   lowerVerifiedMapScript,

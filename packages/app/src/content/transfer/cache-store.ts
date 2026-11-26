@@ -1,9 +1,11 @@
 import { completed, openDb } from '../../view/runtime/save-load/idb.js';
-import { type DeliverableMapOrigin, isDeliverableMapOrigin } from './codec.js';
+import { type DeliverableMapOrigin, isDeliverableMapOrigin, MAX_MAP_TRANSFER_TEXT_LENGTH } from './codec.js';
 import { isMapId } from './documents.js';
 
 export const MAX_CACHED_MAPS = 4;
-export const MAX_CACHED_MAP_BYTES = 64 * 1024 * 1024;
+/** The transfer text the cache keeps, `MAX_CACHED_MAPS` maps each as large as the relay carries, about
+ *  171 MiB. */
+export const MAX_CACHED_MAP_BYTES = MAX_CACHED_MAPS * MAX_MAP_TRANSFER_TEXT_LENGTH;
 export interface CachedMapMeta {
   readonly key: string;
   readonly mapId: string;

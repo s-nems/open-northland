@@ -578,16 +578,34 @@ The relay answers one member's map request, and separately its initial-save requ
 map request refused with `retryTooSoon` once after it.
 
 A map's bytes are the clients' contract: gzip of the JSON envelope
-`{ version: 6, mapId, map, script, strings, briefing, meta }`, so `MAX_BLOB_BYTES` bounds the compressed
-map. The fingerprint covers `map` and `script`; `strings`, `briefing` and `meta` are the map's words,
-checked against their schemas and `null` when the map has none, so a member who already holds the map
-under the same fingerprint keeps the words of their own copy. The envelope never carries a sub-map's
-documents. A receiver refuses anything but a gzip stream and stops
-inflating past `MAX_MAP_DOCUMENT_BYTES` plus the envelope's keys. A client keeps the custom maps it
-verified in browser storage, up to `MAX_CACHED_MAPS` maps and `MAX_CACHED_MAP_BYTES` of encoded transfer
-text (a delivered map is stored as the text it arrived in), and validates a copy again against its
-fingerprint and permitted origin before playing it; base and unknown origins are never served from that
-store. A catalogue map fetched from the catalogue's server joins the player's installed catalogue maps.
+`{ version: 7, mapId, map, script, strings, briefing, meta, assets }`, so `MAX_BLOB_BYTES` bounds the
+compressed map. The fingerprint covers `map` and `script`; `strings`, `briefing` and `meta` are the map's
+words, checked against their schemas and `null` when the map has none, so a member who already holds the
+map under the same fingerprint keeps the words and files of their own copy. `assets` lists the pictures
+and recordings `meta.assets` names, in its order, each as `{ id, data }` with `data` the file's base64,
+or is `null` when no file travels: the map lists none, or its documents and files together pass
+`MAX_BLOB_BYTES`, and the sender then sends the documents alone, as it does when its own copy cannot give
+back a listed file. A joiner without the files plays without pictures and recordings. The envelope never
+carries a sub-map's documents.
+
+A receiver refuses anything but a gzip stream and stops inflating past `MAX_MAP_DOCUMENT_BYTES`, the
+envelope's keys, the base64 of `MAX_MAP_ASSET_BYTES` and an entry's own bytes for each of `MAX_MAP_ASSETS`.
+It reads at most `MAX_MAP_ASSETS` entries and decodes an entry only once its id has the format's form,
+appears once, and its base64 holds no more than one file's cap and no more than `MAX_MAP_ASSET_BYTES`
+with the entries before it. The fingerprint leaves the files out, as it leaves the words out, so a
+joiner takes the files as the creator's by their hashes: a file is the one the creator's meta document
+lists when its SHA-256 starts with the listed id and it passes the checks an installed map's file
+passes (its listed length and type, a picture's header within its caps, a recording mono and no longer
+than the cap holds). Only the room's creator's `map` blob is read, so these are the files the creator's
+copy lists. A file the meta document does not list, a listed one missing, or one that fails a check
+refuses the whole envelope, as a fingerprint mismatch does: nothing of it is stored or shown, and the
+member sees the delivery fail.
+
+A client keeps the custom maps it verified in browser storage, up to `MAX_CACHED_MAPS` maps and
+`MAX_CACHED_MAP_BYTES` of encoded transfer text (a delivered map is stored as the text it arrived in,
+files included), and validates a copy again against its fingerprint and permitted origin before playing
+it; base and unknown origins are never served from that store. A catalogue map fetched from the
+catalogue's server joins the player's installed catalogue maps.
 
 ### Saves
 
@@ -796,7 +814,8 @@ Each value verified against its constant; the owning package is in brackets.
 | `DISPUTE_WINDOW_TICKS`, `DISPUTE_RING_BYTES` [client] | 960, 24 MiB | Digest inputs a client keeps for a dispute. |
 | `MAX_QUEUED_COMMANDS` [client] | 100 | Local command outbox. |
 | `LINK_QUIET_MS`, `LINK_REPLACE_MS`, `TRANSFER_REPLACE_MS` [client] | 4 s, 8 s, 5 min | Quiet link; socket replacement; replacement while awaiting a transfer. |
-| `MAX_CACHED_MAPS`, `MAX_CACHED_MAP_BYTES` [app], `MAX_MAP_DOCUMENT_BYTES` [data] | 4, 64 MiB, 64 MiB | Verified custom maps in browser storage; an inflated map envelope. |
+| `MAX_CACHED_MAPS`, `MAX_CACHED_MAP_BYTES` [app] | 4, about 170.7 MiB | Verified custom maps in browser storage: four transfer texts of `MAX_BLOB_BYTES` each. |
+| `MAX_MAP_DOCUMENT_BYTES`, `MAX_MAP_ASSET_BYTES`, `MAX_MAP_ASSETS` [data] | 64 MiB, 24 MiB, 512 | A map's documents, its files and their count; with the envelope's keys, about 96 MiB of inflated map envelope. |
 | `MAX_HELD_TICKS` [app] | 10 min at `MAX_SPEED` | Ticks the worker holds for a stopped display. |
 | `MESSAGES_PER_SECOND`, `MESSAGE_BURST`, `BYTES_PER_SECOND`, `BYTE_BURST` [server] | 256, 512, 1 MiB, two blob messages | Traffic per connection. |
 | `RECOVERY_BURST` [server] | 4, one more every 2 s | `loaded`, `saveOrders`, `requestInitialSave`, `requestMap` per connection. |

@@ -1,10 +1,16 @@
 import {
+  ASSET_MAX_BYTES,
+  type Asset,
+  type AssetId,
+  assetOfSuffix,
   type BriefingDocument,
   decodeTerrain,
   type LoweredScript,
   MAP_DOCUMENT_SUFFIXES,
   MAP_DOCUMENTS,
   MAX_MAP_DOCUMENT_BYTES,
+  type MapAssetFile,
+  type MapFileSuffix,
   type MetaDocument,
   placedDocument,
   placedTextDocument,
@@ -16,8 +22,11 @@ import {
   type TextDocuments,
 } from '@open-northland/data/map-format';
 import { MAX_BLOB_BYTES } from '@open-northland/net-protocol';
+import { diag } from '../../diag/log.js';
 import type { ContentIr } from '../ir/rows.js';
 import { lowerMapScript } from '../map/loader.js';
+import { mapAssetsProblem } from '../map-source/asset-check.js';
+import { assetFileSuffix, type MapFileSource, mapFilePath, storedMapFetch } from '../map-source/files.js';
 import { type ContentFetch, contentFetch } from '../url.js';
 
 export const MAX_MAP_TRANSFER_BYTES = MAX_BLOB_BYTES;
@@ -34,7 +43,8 @@ export interface MapTextDocuments {
   readonly meta: unknown;
 }
 const NO_TEXT_DOCUMENTS: MapTextDocuments = { strings: null, briefing: null, meta: null };
-interface Documents extends MapTextDocuments {
+/** The documents a room envelope carries: the fingerprinted two and the map's words. */
+export interface MapTransferDocuments extends MapTextDocuments {
   readonly map: unknown;
   readonly script: unknown;
 }
@@ -48,10 +58,19 @@ interface ParsedDocuments {
   readonly briefing: BriefingDocument | null;
   readonly meta: MetaDocument | null;
 }
+/** A verified map's asset files: none, the ones a room delivered, checked against the meta document's
+ *  listing, or the ones of the store its documents were read from, which hold what they listed when
+ *  the map was installed. */
+type HeldAssets =
+  | { readonly kind: 'none' }
+  | { readonly kind: 'delivered'; readonly files: ReadonlyMap<AssetId, MapAssetFile> }
+  | { readonly kind: 'stored'; readonly fetch: ContentFetch };
 interface Retained {
-  readonly raw: Documents;
+  readonly raw: MapTransferDocuments;
   readonly parsed: ParsedDocuments;
+  readonly assets: HeldAssets;
 }
+const NO_ASSETS: HeldAssets = { kind: 'none' };
 const retained = new WeakMap<VerifiedMapDocuments, Retained>();
 
 /** A map id names a file on every peer, so it is one plain ASCII token. */
@@ -87,13 +106,48 @@ function deepFreeze<T>(value: T): T {
   return value;
 }
 
-/** Own the exact raw documents whose room fingerprint was taken, and the map's text beside them.
- *  Throws on a document that is not its schema's. */
+/** Own the exact raw documents whose room fingerprint was taken, the map's text beside them, and the
+ *  asset files a room `delivered` by asset id. Throws on a document that is not its schema's and on
+ *  delivered files that are not exactly the meta document's listing as an install checks it. */
 export function verifyMapDocuments(
   mapId: string,
   map: unknown,
   script: unknown,
   words: MapTextDocuments = NO_TEXT_DOCUMENTS,
+  delivered: ReadonlyMap<AssetId, Uint8Array> | null = null,
+): VerifiedMapDocuments {
+  return verified(mapId, map, script, words, (meta) =>
+    delivered === null
+      ? NO_ASSETS
+      : { kind: 'delivered', files: deliveredFiles(meta?.assets ?? [], delivered) },
+  );
+}
+
+/** The `delivered` files as the `listing` types them, once they are exactly its files and pass the
+ *  checks of an installed map's files. */
+function deliveredFiles(
+  listing: readonly Asset[],
+  delivered: ReadonlyMap<AssetId, Uint8Array>,
+): ReadonlyMap<AssetId, MapAssetFile> {
+  const listed = new Set(listing.map((asset) => asset.id));
+  if ([...delivered.keys()].some((id) => !listed.has(id)))
+    throw new Error('Map files include one the meta document does not list');
+  const files = new Map<AssetId, MapAssetFile>();
+  for (const { id, type } of listing) {
+    const bytes = delivered.get(id);
+    if (bytes !== undefined) files.set(id, { type, bytes });
+  }
+  const problem = mapAssetsProblem(listing, files);
+  if (problem !== null) throw new Error(`Map files refused: ${problem}`);
+  return files;
+}
+
+function verified(
+  mapId: string,
+  map: unknown,
+  script: unknown,
+  words: MapTextDocuments,
+  assets: (meta: MetaDocument | null) => HeldAssets,
 ): VerifiedMapDocuments {
   validMapId(mapId);
   const { strings, briefing, meta } = words;
@@ -104,7 +158,7 @@ export function verifyMapDocuments(
   ) {
     throw new Error('Map documents exceed local size limit');
   }
-  const raw: Documents = JSON.parse(text);
+  const raw: MapTransferDocuments = JSON.parse(text);
   const terrain = TerrainDocument.parse(raw.map);
   // A lane the format refuses fails the handle here rather than the boot that reads it.
   const lanes = decodeTerrain(terrain);
@@ -115,6 +169,7 @@ export function verifyMapDocuments(
     briefing: placed(mapId, 'briefing', raw.briefing),
     meta: placed(mapId, 'meta', raw.meta),
   });
+  const held = assets(parsed.meta);
   const handle = Object.freeze({
     mapId,
     fingerprint: roomRulesFingerprint(
@@ -122,7 +177,7 @@ export function verifyMapDocuments(
       parsed.meta?.subMaps.map((subMap) => subMap.id) ?? [],
     ),
   });
-  retained.set(handle, { raw, parsed });
+  retained.set(handle, { raw, parsed, assets: held });
   return handle;
 }
 
@@ -133,8 +188,52 @@ function retainedOf(handle: VerifiedMapDocuments): Retained {
 }
 
 /** The verified raw documents themselves, for the transfer envelope to serialize; never mutate them. */
-export function rawVerifiedMapDocuments(handle: VerifiedMapDocuments): Documents {
+export function rawVerifiedMapDocuments(handle: VerifiedMapDocuments): MapTransferDocuments {
   return retainedOf(handle).raw;
+}
+
+/** The asset files `handle` holds, in the meta document's order, for a room envelope to carry; null
+ *  when it holds none, or when its store cannot give back each file it lists at that file's length. */
+export async function heldMapAssets(
+  handle: VerifiedMapDocuments,
+): Promise<ReadonlyMap<AssetId, MapAssetFile> | null> {
+  const { assets, parsed } = retainedOf(handle);
+  if (assets.kind !== 'stored') return assets.kind === 'delivered' ? assets.files : null;
+  const files = new Map<AssetId, MapAssetFile>();
+  try {
+    for (const asset of parsed.meta?.assets ?? [])
+      files.set(asset.id, await storedAsset(handle.mapId, asset, assets.fetch));
+  } catch (error) {
+    diag.warn('content', 'map files unreadable for a room', { mapId: handle.mapId, error: String(error) });
+    return null;
+  }
+  return files;
+}
+
+/** One listed file of a map's store, refused when it declares more than its type's cap and at any
+ *  other length than listed. */
+async function storedAsset(mapId: string, asset: Asset, fetchImpl: ContentFetch): Promise<MapAssetFile> {
+  const response = await fetchImpl(mapFilePath(mapId, assetFileSuffix(asset)));
+  if (!response.ok) throw new Error(`HTTP ${response.status} for ${asset.id}`);
+  if (Number(response.headers.get('content-length')) > ASSET_MAX_BYTES[asset.type])
+    throw new Error(`${asset.id} exceeds its size limit`);
+  const bytes = new Uint8Array(await response.arrayBuffer());
+  if (bytes.byteLength !== asset.bytes) throw new Error(`${asset.id} is not its listed length`);
+  return { type: asset.type, bytes };
+}
+
+/** Where the mission book reads the files a room delivered with `handle`; null for a copy whose files,
+ *  if any, are its store's. */
+export function deliveredMapFiles(handle: VerifiedMapDocuments): MapFileSource | null {
+  const { assets } = retainedOf(handle);
+  if (assets.kind !== 'delivered') return null;
+  const read = async (suffix: MapFileSuffix): Promise<Uint8Array | null> => {
+    const asset = assetOfSuffix(suffix);
+    if (asset === null) return null;
+    const file = assets.files.get(asset.id);
+    return file?.type === asset.type ? file.bytes : null;
+  };
+  return { mapId: handle.mapId, fetch: storedMapFetch(handle.mapId, read), served: false };
 }
 
 /** The boot inputs, parsed once at verification and frozen. */
@@ -205,5 +304,8 @@ export async function loadVerifiedMapDocuments(
     return placedTextDocument(kind, value, mapId).ok ? value : null;
   };
   const words = { strings: own('strings'), briefing: own('briefing'), meta: own('meta') };
-  return verifyMapDocuments(mapId, map, read.get('script') ?? null, words);
+  return verified(mapId, map, read.get('script') ?? null, words, () => ({
+    kind: 'stored',
+    fetch: fetchImpl,
+  }));
 }

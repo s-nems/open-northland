@@ -22,6 +22,7 @@ import { findMapSource, mapFileSource } from '../../content/map-source/sources.j
 import { loadFellingClips } from '../../content/object-gfx/felling-clips.js';
 import { mapFootfallGround } from '../../content/object-gfx/footfall.js';
 import { loadMapObjects, type MapObjectsData } from '../../content/object-gfx/objects.js';
+import { deliveredMapFiles } from '../../content/transfer/index.js';
 import { petNamesOf } from '../../game/character-names/pet-names.js';
 import { briefingMatchObjectives, briefingPage, mapBriefFallback } from '../../game/map/mission-brief.js';
 import { playerTribe } from '../../game/map/roster.js';
@@ -253,7 +254,9 @@ export async function presentMapWorld(
   const shown = new Promise<true>((resolve) => {
     markShown = () => resolve(true);
   });
-  const mapFiles = mapId === null ? null : mapFileSource(await findMapSource(mapId));
+  // A copy a room delivered with its files shows them; any other the files of the map's own source.
+  const delivered = world.plan.verifiedMap === undefined ? null : deliveredMapFiles(world.plan.verifiedMap);
+  const mapFiles = delivered ?? (mapId === null ? null : mapFileSource(await findMapSource(mapId)));
   const pictures = await mapBriefingPictures(world.briefing, mapFiles);
   const pageSources: PageSources = {
     strings: world.strings,

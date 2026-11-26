@@ -903,18 +903,19 @@ interface Asset {
 - `meta.picture`, page `picture` and `voice` blocks and converted pages reference assets. An asset
   nothing references warns and the editor drops it on save.
 - The room sends a joining player the five documents of the main map and its assets in one gzip
-  envelope within the 32 MiB relay limit. It never sends sub-map documents: sub-maps are
-  single-player only, and the game refuses sub-mission transitions in a network world. When the whole
-  envelope does not fit, it sends the documents without assets and the joiner plays without pictures
-  and recordings. The editor shows the map's compressed size against the limit. An envelope with
-  16 MiB of assets and the largest corpus map's documents measured 18.19 MiB of gzip; assets travel
-  as base64 strings in the JSON, which gzip reclaims, so the gzip is the documents' gzip plus the
-  assets' raw size. With 24 MiB of assets that is about 26.4 MiB (computed), inside the limit with
-  5.6 MiB to spare; a 1000 x 1000 map's documents (about 5.8 MiB of gzip) bring it to about
+  envelope within the 32 MiB relay limit ([NETWORK.md](../../NETWORK.md) "Maps" holds its layout and
+  bounds). It never sends sub-map documents: sub-maps are single-player only, and the game refuses
+  sub-mission transitions in a network world. When the whole envelope does not fit, it sends the
+  documents without assets and the joiner plays without pictures and recordings: the book draws
+  neither, never a broken image. The editor shows the map's compressed size against the limit. An
+  envelope with 16 MiB of assets and the largest corpus map's documents measured 18.19 MiB of gzip;
+  assets travel as base64 strings in the JSON, which gzip reclaims, so the gzip is the documents' gzip
+  plus the assets' raw size. With 24 MiB of assets that is about 26.4 MiB (computed), inside the limit
+  with 5.6 MiB to spare; a 1000 x 1000 map's documents (about 5.8 MiB of gzip) bring it to about
   29.9 MiB (computed).
-- Until the envelope carries assets ("Engine work" item 15), it sends the documents alone. A joining
-  player whose own copy of the map is neither shipped nor installed sees the pages without their
-  pictures and without voice rows: the book draws neither, never a broken image.
+- A delivered asset passes the checks an installed one passes before it is stored or shown; its id,
+  the start of its SHA-256, is how the joiner knows it is the file the host's meta document lists, and
+  any file that fails refuses the whole delivery ([NETWORK.md](../../NETWORK.md) "Maps").
 
 ### Recording conversion
 
@@ -1379,14 +1380,11 @@ Replacement for the root `AGENTS.md` section "Persisted state":
     map's changed documents alone and never rewrites its assets (PLAN.md M1-08b). The desktop store
     (manifest version 3) takes the format's documents and asset suffixes; it takes the `.sub-*`
     suffixes and bumps its manifest with the app's record. Medium.
-15. **Room transfer**: it sends only the five documents today (`packages/app/src/content/transfer/codec.ts:28`);
-    a new envelope version with the main map's assets and never a sub-map's documents, the inflate and
-    cache bounds raised for assets: the inflate bound of a received envelope from
-    `MAX_MAP_DOCUMENT_BYTES` + 1 KiB (64 MiB, `codec.ts`) to that plus the base64 of 24 MiB of assets
-    (32 MiB) and their keys, about 96 MiB (100,700,000 bytes, computed); `MAX_CACHED_MAP_BYTES`
-    (`cache-store.ts`) from 64 to 144 MiB, a proposal: one envelope with 24 MiB of assets is about
-    35.2 MiB of stored base64 text (computed), so 128 MiB holds three and the four maps
-    `MAX_CACHED_MAPS` keeps need 144 MiB. The travel rule moves off
+15. **Room transfer**: envelope version 7 carries the main map's assets and never a sub-map's
+    documents (`packages/app/src/content/transfer/codec.ts`). A received envelope inflates to at most
+    `MAX_MAP_DOCUMENT_BYTES` + 1 KiB, the base64 of 24 MiB of assets (32 MiB) and 40 bytes of entry for
+    each of 512 assets, 100,684,800 bytes; the room map cache (`cache-store.ts`) holds
+    `MAX_CACHED_MAPS` transfer texts of the relay's blob cap, about 170.7 MiB. The travel rule moves off
     `meta.provenance` to the listing row and installed record, editor maps deliverable
     (`codec.ts:12-22`). Medium.
 16. **Briefing presentation**: editor pages through lowering, recordings and pictures by asset
@@ -1484,8 +1482,8 @@ Each names the spike that settles it (PLAN.md M0) and the default an implementer
   1,026 KiB); the side cap drops from 2048 to 1024 px, which a photograph needs to fit 2 MiB as PNG
   (1.47 MiB at 1024 px, 2.23 at 1280, 5.23 at 2048). The envelope with 16 MiB of assets and the
   largest map's documents measured 18.19 MiB of gzip; with 24 MiB it is about 26.4 MiB (computed),
-  inside the 32 MiB relay limit; receiving it needs the
-  raised inflate bound and room map cache of "Engine work" item 15. The lane-set part is closed by
+  inside the 32 MiB relay limit; receiving it takes the inflate bound and room map cache of "Engine
+  work" item 15. The lane-set part is closed by
   M0-S6 ([lane-encoding.md](research/lane-encoding.md), "Library writes at size"): a synthetic
   1000 x 1000 map with 1.66 million objects has a 24.55 MB terrain and a 26.07 MB pack, within the 64 MiB
   document cap. In Chromium on the reference machine it loads in 593 ms, 48 ms of it the encoded lanes
