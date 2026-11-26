@@ -1173,10 +1173,11 @@ form everywhere; no reader finishes a conversion another one started.
   place: `at` is the number of typed rows of its list that stood before it in the source, and
   lowering reads it back there. That holds for the papers, permissions, weather rectangles, match
   goals and trades of the script and for a computer seat's tasks; a row without `at` is read after
-  the typed rows. Trades lower in the order of their groups, so a kept trade stands among them by
-  its count and the order of trades of different groups is the groups' order, not the source's
-  (the corpus's trades change order on 20 maps; the sim keeps at most 60 and no corpus map has
-  more). A rule keeps what its header cannot hold in its own
+  the typed rows. A kept trade's `at` counts the typed trades of its own house before it, and
+  lowering reads it back among that group's trades, so each house reads its trades in the source's
+  order. Trades lower group by group, so the order of trades of different houses is the groups'
+  order, not the source's (the corpus's trades change order on 20 maps; the sim keeps at most 60
+  and no corpus map has more). A rule keeps what its header cannot hold in its own
   `unparsed`: a `debuginfo` longer than a label, a `description` that is no text id.
 - **Computer rows the typed form cannot hold** stay in the seat's `unparsed` as the line the original
   reads, key and tokens, with times in the authored minutes and seconds: a condition, task, limit or

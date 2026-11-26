@@ -94,4 +94,31 @@ describe('a lifted script, lowered', () => {
     expect(script.missions[0]).toMatchObject({ successfullIf: 0 });
     expect(lines(script.missions[0]?.goals ?? [])).toEqual(['goal TimeGone 5', 'goal TimeGone 2147483647']);
   });
+
+  it('gives each house its trades in the order the source wrote them, a kept one among them', () => {
+    // The placed house makes the group of number 1 first, so the trades lower in another order
+    // than the source's; good 9 has no record, so its trade is kept as a line.
+    const ini =
+      '[StaticObjects]\nsethouse 0 "viking home" 0 1 4 4 1\n' +
+      '[misc_tradeagreement]\ntradeagreement 2 1 2 2 1\ntradeagreement 2 9 1 1 1\n' +
+      'tradeagreement 1 2 1 1 1\ntradeagreement 2 2 3 1 1\n';
+    const { script: source } = scriptOf(ini);
+    const { script } = relowered(ini);
+    const ofHouse = (rows: typeof source.tradeAgreements, house: number) =>
+      rows.filter((row) => row.missionId === house);
+    expect(script.tradeAgreements.map((row) => row.missionId)).toEqual([1, 2, 2, 2]);
+    expect(ofHouse(script.tradeAgreements, 2)).toEqual(ofHouse(source.tradeAgreements, 2));
+    expect(ofHouse(script.tradeAgreements, 1)).toEqual(ofHouse(source.tradeAgreements, 1));
+  });
+
+  it('gives back every OnExternal line of a slot, whose raised flag the game reads', () => {
+    const ini =
+      '[playerdata]\nplayer 0 1 1 0\n' +
+      '[AIData]\nAI_SetCondition_OnExternal 0 3 0\nAI_SetCondition_True 0 4\nAI_SetCondition_OnExternal 0 3 1\n';
+    expect(relowered(ini).script.ai[0]?.conditions).toEqual([
+      { kind: 'onExternal', slot: 3, raised: false },
+      { kind: 'true', slot: 4 },
+      { kind: 'onExternal', slot: 3, raised: true },
+    ]);
+  });
 });

@@ -101,7 +101,7 @@ export function liftGroupRows(context: GroupContext, script: GroupRows): RawSect
     }
   }
 
-  // A trade is kept with its place among the typed trades, whose order the game reads.
+  // A trade is kept with its place among the typed trades of its house, whose order the house reads.
   type TradeRow = { readonly source: readonly number[]; readonly reason?: UnparsedReason };
   const sourceRows: TradeRow[] = [];
   const trades = byNumber<Trade>();
@@ -124,10 +124,12 @@ export function liftGroupRows(context: GroupContext, script: GroupRows): RawSect
       registry.amendGroup(group.id, (held) => (held.kind === 'buildings' ? { ...held, trades: list } : held));
     } else groupless.set(missionId, group.reason);
   }
-  let typed = 0;
+  const typedOf = new Map<number, number>();
   for (const { source, reason: refused } of sourceRows) {
-    const reason = refused ?? groupless.get(source[0] ?? 0);
-    if (reason === undefined) typed++;
+    const [missionId = 0] = source;
+    const reason = refused ?? groupless.get(missionId);
+    const typed = typedOf.get(missionId) ?? 0;
+    if (reason === undefined) typedOf.set(missionId, typed + 1);
     else keep(reason, 'misc_tradeagreement', 'tradeagreement', source, typed);
   }
   return kept;

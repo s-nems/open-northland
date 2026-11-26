@@ -203,39 +203,49 @@ function lowerRoster(
   inSourceOrder(weather, keptOf(WEATHER_SECTION), (rectangle) => rows.weather.push(rectangle), read);
 }
 
-/** The names, palettes and trades the groups carry, as the rows of their sections; `keptTrades` are
- *  the trades kept as lines, which stand at their place among the groups' trades. */
+/**
+ * The names, palettes and trades the groups carry, as the rows of their sections. `keptTrades` are
+ * the trades kept as lines: each stands at its place among the trades of the group whose number it
+ * names, and one of a number no buildings group holds after them all.
+ */
 function lowerGroupRows(
   groups: readonly Group[],
   names: LoweringNames,
   rows: ScriptRows,
   keptTrades: readonly RawSection[],
 ): void {
-  const trades: MapScript['tradeAgreements'] = [];
+  const keptOf = new Map<number | undefined, RawSection[]>();
+  for (const line of keptTrades) {
+    const number = safeInt(line.values[0]);
+    keptOf.set(number, [...(keptOf.get(number) ?? []), line]);
+  }
+  const read = (line: RawSection): void => readKeptLine(rows, line);
   for (const [index, group] of groups.entries()) {
     if (group.kind === 'people') {
       if (group.name !== undefined)
         rows.humanNames.push({ humanId: group.number, stringId: idNumber(group.name) });
       for (const recipe of group.palettes ?? []) rows.humanPalettes.push({ humanId: group.number, recipe });
     } else if (group.kind === 'buildings') {
-      for (const [at, trade] of (group.trades ?? []).entries()) {
-        const where = `groups.${index}.trades.${at}`;
-        trades.push({
-          missionId: group.number,
-          giveGood: names.good(trade.give, `${where}.give`),
-          giveAmount: trade.giveAmount,
-          takeGood: names.good(trade.take, `${where}.take`),
-          takeAmount: trade.takeAmount,
-        });
-      }
+      const kept = keptOf.get(group.number) ?? [];
+      keptOf.delete(group.number);
+      inSourceOrder(
+        group.trades ?? [],
+        kept,
+        (trade, at) => {
+          const where = `groups.${index}.trades.${at}`;
+          rows.tradeAgreements.push({
+            missionId: group.number,
+            giveGood: names.good(trade.give, `${where}.give`),
+            giveAmount: trade.giveAmount,
+            takeGood: names.good(trade.take, `${where}.take`),
+            takeAmount: trade.takeAmount,
+          });
+        },
+        read,
+      );
     }
   }
-  inSourceOrder(
-    trades,
-    keptTrades,
-    (trade) => rows.tradeAgreements.push(trade),
-    (line) => readKeptLine(rows, line),
-  );
+  for (const lines of keptOf.values()) for (const line of lines) read(line);
 }
 
 /** A skipped rule: one that does nothing, so every other rule keeps its index. */
