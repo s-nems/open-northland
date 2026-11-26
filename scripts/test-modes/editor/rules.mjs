@@ -33,6 +33,7 @@ export async function passRules(pass) {
     fail(`rules: the list says „${listed}” of ${facts.rules} rules`);
   await shot('rules');
   await passRowTip(pass);
+  await passSearch(pass);
 
   // The map pane shows the marks; a narrow window opens with it hidden.
   if ((await boxOf(page, '.editor-view')) === null) await page.keyboard.press('m');
@@ -75,6 +76,34 @@ async function passRowTip({ page, fail }) {
   if (!(await holdsSoon(page, tipShows, sentence)))
     fail('rules: a rule row shows no tooltip with its sentence');
   await page.mouse.move(box.x + box.width / 2, box.y - box.height);
+}
+
+/** The first „gracz n” a rule's sentence holds, or null. */
+const seatPhrase = () => {
+  for (const row of document.querySelectorAll('.editor-rules__row')) {
+    const found = /gracz \d+/.exec(row.getAttribute('aria-description') ?? '');
+    if (found !== null) return found[0];
+  }
+  return null;
+};
+
+/** The search takes its words as one phrase, and every row it leaves marks where it found it. */
+async function passSearch({ page, fail, shot }) {
+  const phrase = await page.evaluate(seatPhrase);
+  if (phrase === null) return;
+  const search = page.locator('.editor-rules__tools input[type="search"]');
+  await search.fill(phrase);
+  await frames(page);
+  const marks = await page
+    .locator('.editor-rules__row')
+    .evaluateAll((rows) => rows.map((row) => row.querySelector('mark')?.textContent?.toLowerCase() ?? null));
+  const unmarked = marks.filter((mark) => mark === null || !mark.startsWith(phrase)).length;
+  if (marks.length === 0 || unmarked > 0)
+    fail(`rules: the search „${phrase}” leaves ${marks.length} rows, ${unmarked} without the phrase marked`);
+  await shot('rules-search');
+  await search.fill('');
+  // Esc leaves the empty field, so the next keys reach the editor.
+  await search.press('Escape');
 }
 
 /** Every add-on of „Dodatki” opens its form. */

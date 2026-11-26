@@ -265,6 +265,27 @@
 .on-hud .editor-rules__sentence {
   display: none;
 }
+/* Where the search found a rule: the words around the phrase, the phrase marked, in place of the short
+   form and of the second line. */
+.on-hud .editor-rules__found {
+  min-width: 0;
+  overflow: hidden;
+  color: #d9d0bb;
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.on-hud .editor-rules__foundfield {
+  margin-right: 4px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.on-hud .editor-rules__mark {
+  padding: 0 1px;
+  border-radius: 2px;
+  background: #efd28f4d;
+  color: var(--text-hi);
+}
 .on-hud .editor-rules__tags {
   display: flex;
   align-items: center;
@@ -324,6 +345,9 @@
 }
 .on-hud .editor-rules__view[data-lines="two"] .editor-rules__short {
   display: none;
+}
+.on-hud .editor-rules__view[data-lines="two"] .editor-rules__found {
+  grid-column: 2 / -1;
 }
 .on-hud .editor-rules__view[data-lines="two"] .editor-rules__sentence {
   display: -webkit-box;

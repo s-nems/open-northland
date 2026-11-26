@@ -140,6 +140,7 @@ export const rules = {
         'Füge Regeln hinzu, wenn du Ereignisse willst: Angriffe zu festen Zeiten, Ziele mit Belohnung, Einleitungen.',
     },
     namingLine: '{rule}: {line}',
+    hits: { goal: 'Missionsziel:', script: 'im Skript:' },
     filters: {
       title: 'Nur Regeln zeigen',
       toggles: {

@@ -152,6 +152,7 @@ export const rules = {
       later: 'Reguły dodasz, gdy zechcesz zdarzeń: ataków o ustalonej porze, celów z nagrodą, odpraw.',
     },
     namingLine: '{rule}: {line}',
+    hits: { goal: 'cel misji:', script: 'w skrypcie:' },
     filters: {
       title: 'Pokaż tylko reguły',
       toggles: {

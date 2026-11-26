@@ -7,13 +7,23 @@ import {
   type SentenceContext,
   sentenceText,
 } from '@open-northland/editor/rules';
-import { foldText } from '../../../../hud/dom/parts/name-search.js';
+import { searchText } from './query.js';
+
+/** The texts of a rule the search reads, each as the author sees it. */
+export interface RuleFields {
+  readonly label: string;
+  readonly sentence: string;
+  readonly goal: string;
+  /** The script names of its lines, a space between two. */
+  readonly script: string;
+}
 
 /** A rule's whole sentence, as structure and as text, and the words the search finds it by. */
 export interface RuleText {
   readonly sentence: Sentence;
   readonly plain: string;
-  /** Its name, sentence, goal text and script names, folded as a query is. */
+  readonly fields: RuleFields;
+  /** Its fields as the search folds a query, a line break between two. */
   readonly search: string;
 }
 
@@ -54,14 +64,14 @@ export function ruleTexts(
     if (known !== undefined) return known;
     const sentence = ruleSentence(rule, index.situation(rule.id), context);
     const plain = sentenceText(sentence, gap);
-    const words = [
-      rule.label ?? '',
-      plain,
-      goalText(rule) ?? '',
-      ...rule.conditions.map(scriptName),
-      ...rule.actions.map(scriptName),
-    ];
-    const text = { sentence, plain, search: foldText(words.join('\n')) };
+    const fields: RuleFields = {
+      label: rule.label ?? '',
+      sentence: plain,
+      goal: goalText(rule) ?? '',
+      script: [...rule.conditions.map(scriptName), ...rule.actions.map(scriptName)].join(' '),
+    };
+    const search = searchText([fields.label, fields.sentence, fields.goal, fields.script].join('\n'));
+    const text = { sentence, plain, fields, search };
     texts.set(rule.id, text);
     return text;
   };

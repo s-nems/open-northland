@@ -341,7 +341,12 @@ export function createRulesStage(deps: RulesStageDeps): RulesStage {
     list,
     {
       rule: (id) =>
-        reading.row(id, { selected: id === selected, picked: picked.has(id), warnings: warningsOf(id) }),
+        reading.row(id, {
+          selected: id === selected,
+          picked: picked.has(id),
+          warnings: warningsOf(id),
+          phrase: query().search.phrase,
+        }),
       folder: (item) => {
         const folder = script().folders[item.at];
         const warned = folder?.rules.filter((rule) => warningsOf(rule.id) > 0).length ?? 0;

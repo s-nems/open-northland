@@ -139,6 +139,7 @@ export const rules = {
         'Aggiungi regole quando vuoi degli eventi: attacchi a orari fissi, obiettivi con ricompensa, briefing.',
     },
     namingLine: '{rule}: {line}',
+    hits: { goal: 'obiettivo:', script: 'nello script:' },
     filters: {
       title: 'Mostra solo le regole',
       toggles: {

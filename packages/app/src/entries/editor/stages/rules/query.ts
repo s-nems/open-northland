@@ -63,6 +63,41 @@ export function phraseAt(text: string, phrase: string, from = 0): number {
   return -1;
 }
 
+/** A space within one field, of which a run folds to one. */
+const SPACE = /[^\S\n]/;
+
+/**
+ * Where `phrase`, as {@link searchText} folds it, first stands in `text`, in `text`'s own characters;
+ * null where it does not.
+ */
+export function phraseIn(
+  text: string,
+  phrase: string,
+): { readonly start: number; readonly end: number } | null {
+  let folded = '';
+  /** Per folded character, the original character's start and end. */
+  const starts: number[] = [];
+  const ends: number[] = [];
+  let at = 0;
+  let spaced = false;
+  for (const char of text) {
+    const space = SPACE.test(char);
+    const made = space ? (spaced ? '' : ' ') : foldText(char);
+    spaced = space;
+    for (let unit = 0; unit < made.length; unit++) {
+      starts.push(at);
+      ends.push(at + char.length);
+    }
+    folded += made;
+    at += char.length;
+  }
+  const found = phraseAt(folded, phrase);
+  if (found < 0 || phrase === '') return null;
+  const start = starts[found];
+  const end = ends[found + phrase.length - 1];
+  return start === undefined || end === undefined ? null : { start, end };
+}
+
 export function parseSearch(query: string): SearchQuery {
   const trimmed = query.trim();
   const only = RULE_NUMBER.exec(trimmed);

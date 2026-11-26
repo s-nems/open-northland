@@ -133,6 +133,7 @@ export const rules = {
       later: '想要事件时再添加规则：定时进攻、带奖励的目标、简报。',
     },
     namingLine: '{rule}：{line}',
+    hits: { goal: '任务目标：', script: '脚本中：' },
     filters: {
       title: '只显示规则',
       toggles: {

@@ -20,10 +20,11 @@ import {
 } from '../../../../i18n/index.js';
 import type { ContentNames } from './content-names.js';
 import type { NamingLine } from './deletion.js';
-import type { RuleRowView } from './list.js';
+import type { RuleHit, RuleRowView } from './list.js';
 import { type MapNames, mapNames } from './names.js';
+import { phraseIn } from './query.js';
 import { shortForm } from './short.js';
-import { ruleTexts } from './texts.js';
+import { type RuleFields, ruleTexts } from './texts.js';
 
 /** Seconds between two checks of the rules, which a repeating rule without a time waits. */
 const CHECK_SECONDS = systems.MISSION_EVALUATION_TICKS / TICKS_PER_SECOND;
@@ -35,6 +36,33 @@ export interface RowMarks {
   readonly selected: boolean;
   readonly picked: boolean;
   readonly warnings: number;
+  /** The search's phrase, as the search folds it, whose place the row shows; empty for none. */
+  readonly phrase: string;
+}
+
+/** Characters a hit's line keeps before the hit, an editor design value. */
+const HIT_LEAD_CHARS = 24;
+const HIT_FIELDS = ['label', 'sentence', 'goal', 'script'] as const;
+
+/** Where `phrase` stands in `fields`, the first field that holds it, with the words before it cut to
+ *  {@link HIT_LEAD_CHARS} and a whole word outside the name; null where none holds it. */
+function hitIn(fields: RuleFields, phrase: string): RuleHit | null {
+  for (const field of HIT_FIELDS) {
+    const text = fields[field];
+    const found = phraseIn(text, phrase);
+    if (found === null) continue;
+    const lead = field === 'label' ? 0 : Math.max(0, found.start - HIT_LEAD_CHARS);
+    // A cut line starts at a word.
+    const before = text.slice(lead, found.start);
+    const word = lead > 0 ? before.indexOf(' ') + 1 : 0;
+    return {
+      field,
+      before: `${lead > 0 ? GAP : ''}${before.slice(word)}`,
+      match: text.slice(found.start, found.end),
+      after: text.slice(found.end),
+    };
+  }
+  return null;
 }
 
 /** How the stage words the rules of the main map. */
@@ -137,7 +165,7 @@ export function ruleReading(
     sentence: (rule) => texts(rule).plain,
     pause: pauseOf,
     search: (rule) => texts(rule).search,
-    row(id, marks) {
+    row(id, { phrase, ...marks }) {
       const found = index.rule(id);
       if (found === undefined) throw new Error(`rules: the list shows a rule ${id} the script lacks`);
       const { rule, run } = found;
@@ -148,6 +176,7 @@ export function ruleReading(
         label: rule.label,
         short: shortForm(rule, situation, ruleSentence(rule, situation, brief), brief, GAP, tag),
         sentence: text.plain,
+        hit: phrase === '' ? null : hitIn(text.fields, phrase),
         repeat: repeatTip(rule),
         goal: rule.visible,
         offAtStart: !rule.active,

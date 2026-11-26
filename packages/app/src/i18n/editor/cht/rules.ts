@@ -133,6 +133,7 @@ export const rules = {
       later: '想要事件時再新增規則：定時進攻、帶獎勵的目標、簡報。',
     },
     namingLine: '{rule}：{line}',
+    hits: { goal: '任務目標：', script: '腳本中：' },
     filters: {
       title: '只顯示規則',
       toggles: {

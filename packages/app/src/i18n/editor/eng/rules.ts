@@ -140,6 +140,7 @@ export const rules = {
       later: 'Add rules when you want events: attacks at set times, objectives with rewards, briefings.',
     },
     namingLine: '{rule}: {line}',
+    hits: { goal: 'mission goal:', script: 'in the script:' },
     filters: {
       title: 'Show only rules',
       toggles: {

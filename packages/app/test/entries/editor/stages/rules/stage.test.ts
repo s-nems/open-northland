@@ -57,12 +57,21 @@ describe('the Rules stage', () => {
     expect(summary()).toBe('5 reguł, 2 foldery, w kolejności sprawdzania');
   });
 
-  it('narrows the list by the words of the search, and opens exactly the rule #n names', async () => {
+  it('narrows the list by the phrase of the search, and opens exactly the rule #n names', async () => {
     await open();
-    // Group „Bjarni” is named by r2's condition and r3's action.
+    // Group „Bjarni” is named by r2's condition and r3's action; each row shows where, the phrase marked.
     search('bjarni');
     expect(numbers()).toEqual(['2', '3']);
     expect(summary()).toBe('Pasuje 2 z 5');
+    const hit = row(2).querySelector('.editor-rules__found');
+    expect([hit?.querySelector('mark')?.textContent, row(2).querySelector('.editor-rules__short')]).toEqual([
+      'Bjarni',
+      null,
+    ]);
+    search('odpr');
+    expect(row(1).querySelector('.editor-rules__name')?.innerHTML).toBe(
+      '<mark class="editor-rules__mark">Odpr</mark>awa',
+    );
     search('#4');
     expect(numbers()).toEqual(['4']);
     expect(row(4).getAttribute('aria-current')).toBe('true');

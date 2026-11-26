@@ -35,6 +35,14 @@ const TWO_LINES_FROM_PX = 1800;
  *  draw. */
 const DRAWN_MARGIN_PX = 160;
 
+/** Where the search's phrase stands in a rule: the field, the words before it, the match and the rest. */
+export interface RuleHit {
+  readonly field: 'label' | 'sentence' | 'goal' | 'script';
+  readonly before: string;
+  readonly match: string;
+  readonly after: string;
+}
+
 /** What a rule's row shows. */
 export interface RuleRowView {
   readonly number: number;
@@ -42,6 +50,9 @@ export interface RuleRowView {
   readonly short: ShortForm;
   /** The whole sentence: the row's tooltip, and its second line in two-line rows. */
   readonly sentence: string;
+  /** Where the search found the rule, which the row shows in place of its short form and its second
+   *  line, or in its name; null while the search has no phrase or found the rule by its number. */
+  readonly hit: RuleHit | null;
   /** The repeat glyph's tooltip; null for a rule that fires once. */
   readonly repeat: string | null;
   readonly goal: boolean;
@@ -193,6 +204,23 @@ export function createRuleList(
     node.append(arrow, segment('editor-rules__effect', action, moreActions));
     return node;
   };
+  const marked = (text: string): HTMLElement => {
+    const node = element('mark', 'editor-rules__mark');
+    write(node, text);
+    return node;
+  };
+  /** The words around the search's phrase, the field named where it is not the sentence. */
+  const hitView = (hit: RuleHit): HTMLElement => {
+    const node = element('span', 'editor-rules__found');
+    const where = hit.field === 'goal' ? words.hits.goal : hit.field === 'script' ? words.hits.script : null;
+    if (where !== null) {
+      const label = element('small', 'editor-rules__foundfield');
+      write(label, where);
+      node.append(label);
+    }
+    node.append(hit.before, marked(hit.match), hit.after);
+    return node;
+  };
   const tagView = (text: string, tip: string, dashed = false): HTMLElement => {
     const node = element(
       'span',
@@ -218,7 +246,9 @@ export function createRuleList(
     const number = element('span', 'editor-rules__number');
     write(number, String(view.number));
     const name = element('b', 'editor-rules__name');
-    write(name, view.label ?? '');
+    const { hit } = view;
+    if (hit?.field === 'label') name.append(hit.before, marked(hit.match), hit.after);
+    else write(name, view.label ?? '');
     const tags = element('span', 'editor-rules__tags');
     if (view.repeat !== null) {
       const glyph = element('span', 'editor-rules__tag editor-rules__tag--glyph', GLYPH.replay);
@@ -234,12 +264,14 @@ export function createRuleList(
       });
       tags.append(warningMark(view.warnings, tip));
     }
-    const sentence = element('span', 'editor-rules__sentence');
-    write(sentence, view.sentence);
     // The sentence is the tip of the row's content, which the pointer rests on; on the row itself a
     // keyboard focus would show it over the next rows.
     const content = element('span', 'editor-rules__content');
-    content.append(number, name, shortView(view.short), tags, sentence);
+    if (hit === null || hit.field === 'label') {
+      const sentence = element('span', 'editor-rules__sentence');
+      write(sentence, view.sentence);
+      content.append(number, name, shortView(view.short), tags, sentence);
+    } else content.append(number, name, hitView(hit), tags);
     setTip(content, view.sentence);
     row.setAttribute('aria-description', view.sentence);
     row.append(content);
