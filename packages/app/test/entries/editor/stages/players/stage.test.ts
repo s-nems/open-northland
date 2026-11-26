@@ -350,6 +350,26 @@ describe('the Players stage', () => {
     expect(document.activeElement).toBe(control('offers.add'));
   });
 
+  it('a converted map past the offers the game registers draws them, refuses another and says why', async () => {
+    const offer = { give: 'wood', giveAmount: 5000, take: 'iron', takeAmount: 1 };
+    const groups = [
+      { id: 'g1', kind: 'buildings', number: 1, trades: Array.from({ length: 61 }, () => offer) },
+    ];
+    const units = [
+      { id: 'u1', kind: 'building', hx: 100, hy: 100, seat: 0, house: HQ, level: 0, group: 'g1' },
+    ];
+    await open({ seats: [seatRow(0, 'blue')], units, groups }, 'skirmish');
+    click(control('seat.0.number') as Element);
+    await drawn();
+    expect(document.querySelectorAll('.editor-players__offer')).toHaveLength(61);
+    expect((control('offers.add') as HTMLButtonElement).disabled).toBe(true);
+    const block = control('offers.add')?.closest('section')?.textContent;
+    expect(block).toContain('Na mapie jest już 60 ofert: więcej gra nie zarejestruje.');
+    expect(block).toContain('Na mapie jest 61 ofert, a gra rejestruje tylko pierwsze 60.');
+    // An amount past the editor's bound shows as the map holds it.
+    expect((control('offers.g1.0.giveAmount.count') as HTMLInputElement).value).toBe('5000');
+  });
+
   it('a player that holds nothing goes at once, and the last one leaves the question', async () => {
     const { model } = await open({ seats: [seatRow(0, 'blue')] }, 'skirmish');
     click(control('seat.0.remove') as Element);

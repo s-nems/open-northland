@@ -1,4 +1,4 @@
-import type { ScriptDocument } from '@open-northland/data/map-format';
+import type { ScriptDocument, Seat } from '@open-northland/data/map-format';
 import {
   addOffer,
   type BuildingsGroup,
@@ -10,6 +10,7 @@ import {
   offersOf,
   playerStep,
   removeOffer,
+  type SeatControl,
   scriptEdit,
   seatControl,
   setOffer,
@@ -34,7 +35,7 @@ export const ADD_OFFER_KEY = 'offers.add';
 /** An offer's amounts step one by one. */
 const AMOUNT: StepperRange = { ...OFFER_AMOUNTS, step: 1 };
 /** The controls under which the game trades at the seat's buildings: those of a computer. */
-const TRADING_CONTROLS: ReadonlySet<string> = new Set(['computer', 'mapAi']);
+const TRADING_CONTROLS: ReadonlySet<SeatControl> = new Set<SeatControl>(['computer', 'mapAi']);
 
 /** The block „Oferty handlowe” of a player's start detail. */
 export interface OffersBlock {
@@ -54,7 +55,7 @@ export function createOffersBlock(ctx: PlayersContext): OffersBlock {
   const root = element('section', 'editor-players__block');
   let drawn: readonly unknown[] = [];
 
-  const commit = (seat: number, next: ScriptDocument): void => {
+  const commit = (seat: Seat, next: ScriptDocument): void => {
     ctx.commit(scriptEdit(playerStep('offer', { seat }), ctx.model.main.script, next));
   };
 
@@ -104,12 +105,13 @@ export function createOffersBlock(ctx: PlayersContext): OffersBlock {
     add.setDisabled(full || buildings.length === 0);
     const addField = element('span', 'on-res-field editor-players__select editor-players__adder');
     addField.append(add.root);
-    setTip(addField, full ? formatMessage(own.full, { max: OFFER_LIMIT }) : '');
     const holder = element('div', '');
     holder.append(addField, note.element);
     note.clearsOnLeaving(holder);
     nodes.push(holder);
-    if (buildings.length === 0) nodes.push(noteLine(own.noBuildings));
+    // A disabled control says why beside it.
+    if (full) nodes.push(noteLine(formatMessage(own.full, { max: OFFER_LIMIT })));
+    else if (buildings.length === 0) nodes.push(noteLine(own.noBuildings));
 
     const control = seatControl(view.script, entry);
     const who = TRADING_CONTROLS.has(control)
@@ -126,7 +128,7 @@ export function createOffersBlock(ctx: PlayersContext): OffersBlock {
   /** The offers of `group`, which holds `buildings`: its one building's name, or the line that the
    *  whole group has them; then each offer. */
   function card(
-    seat: number,
+    seat: Seat,
     group: BuildingsGroup,
     buildings: readonly Building[],
     offers: readonly Offer[],
@@ -163,7 +165,7 @@ export function createOffersBlock(ctx: PlayersContext): OffersBlock {
 
   /** One offer: the merchant gives, then gets, each an amount and a good, and its remove button. */
   function offerRow(
-    seat: number,
+    seat: Seat,
     group: BuildingsGroup,
     index: number,
     offer: Offer,
