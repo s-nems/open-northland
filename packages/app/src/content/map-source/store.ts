@@ -1,4 +1,4 @@
-import type { MapFileSuffix } from '@open-northland/data/map-format';
+import { assetOfSuffix, type MapFileSuffix } from '@open-northland/data/map-format';
 import { desktopMaps } from '../../view/platform/desktop-bridge.js';
 import { localInputBytes } from '../local-import/input.js';
 import {
@@ -26,6 +26,17 @@ export interface SourceChanges {
   readonly put?: RetainedLocalSource;
 }
 
+/** The files of a stored map a write leaves in place, from the stored map at `revision`. */
+export interface KeptFiles {
+  readonly revision: string;
+  readonly suffixes: readonly MapFileSuffix[];
+}
+
+/** One map's files to store: the whole map, or with `keep` the files that change. */
+export interface MapWrite extends InstallableMap {
+  readonly keep?: KeptFiles;
+}
+
 /** The raw storage under an installed-map store: records, and the files where the store keeps them. */
 export interface InstalledMapStorage {
   records(): Promise<readonly unknown[]>;
@@ -35,8 +46,10 @@ export interface InstalledMapStorage {
     mapId: string,
   ): Promise<{ readonly record: unknown; readonly files: ReadonlyMap<MapFileSuffix, Uint8Array> }>;
   readFile(mapId: string, suffix: MapFileSuffix): Promise<Uint8Array | null>;
-  /** Drops the named maps' records and files, then stores the new maps, as one step where it can. */
-  commit(drop: readonly string[], put: readonly InstallableMap[], sources: SourceChanges): Promise<void>;
+  /** Drops the named maps' records and files, then stores the new maps, as one step. A write with
+   *  `keep` replaces the stored map's other files and refuses a stored map at another revision. Rejects
+   *  with `MapStorageFullError` when the browser or the disk has no room. */
+  commit(drop: readonly string[], put: readonly MapWrite[], sources: SourceChanges): Promise<void>;
 }
 
 export interface InstalledMapStore {
@@ -51,6 +64,13 @@ export interface InstalledMapStore {
     expectedSource?: LocalSourceRecord,
   ): Promise<void>;
   remove(entryId: string): Promise<void>;
+  /** Stores `record` over the stored map at revision `base`, writing `files` and keeping the other
+   *  files `record` lists, in one step. A stored asset is never written again. */
+  update(
+    record: InstalledMapRecord,
+    files: ReadonlyMap<MapFileSuffix, Uint8Array>,
+    base: string,
+  ): Promise<void>;
   /** A fetch that serves the map's `/maps/` paths. */
   fetchFor(record: InstalledMapRecord): ContentFetch;
   /** Where the map's authored picture shows from, or null when it has none. */
@@ -98,6 +118,14 @@ export class LocalSourceChangedError extends Error {
   constructor() {
     super('Local source changed during conversion');
     this.name = 'LocalSourceChangedError';
+  }
+}
+
+/** An update made against a revision the stored map has left. */
+export class InstalledMapChangedError extends Error {
+  constructor() {
+    super('Installed map changed before writing');
+    this.name = 'InstalledMapChangedError';
   }
 }
 
@@ -227,6 +255,51 @@ export function createInstalledMapStore(
         const drop = leaving(await read(), new Set([entryId]));
         await storage.commit(drop.maps, [], { drop: drop.sources });
         forgetPictures(drop.maps);
+      });
+    },
+    update(record, files, base) {
+      return mutate(async () => {
+        const written = [...files.keys()];
+        if (
+          installedRecord(record) === null ||
+          record.revision === base ||
+          new Set(record.suffixes).size !== record.suffixes.length ||
+          written.some((suffix) => !record.suffixes.includes(suffix))
+        )
+          throw new Error('An update stores a new record listing every file it writes');
+        const stored = await read();
+        const current = stored.valid.find((item) => item.mapId === record.mapId);
+        if (current?.revision !== base) throw new InstalledMapChangedError();
+        const kept = record.suffixes.filter((suffix) => !files.has(suffix));
+        if (current.entryId !== record.entryId || kept.some((suffix) => !current.suffixes.includes(suffix)))
+          throw new Error('An update keeps only files of the stored map');
+        if (written.some((suffix) => assetOfSuffix(suffix) !== null && current.suffixes.includes(suffix)))
+          throw new Error('A stored asset is never written again');
+        const entry = stored.valid
+          .filter((item) => item.entryId === record.entryId)
+          .map((item) => (item.mapId === record.mapId ? record : item));
+        const keep =
+          options.budget === null
+            ? null
+            : retainedEntries(
+                stored.valid,
+                entry,
+                options.budget,
+                stored.sources,
+                stored.sources.find((item) => item.entryId === record.entryId),
+              );
+        const drop = leaving(
+          stored,
+          new Set(
+            stored.valid
+              .filter((item) => keep !== null && !keep.has(item.entryId))
+              .map((item) => item.entryId),
+          ),
+        );
+        await storage.commit(drop.maps, [{ record, files, keep: { revision: base, suffixes: kept } }], {
+          drop: drop.sources,
+        });
+        forgetPictures([...drop.maps, record.mapId]);
       });
     },
     fetchFor(record) {

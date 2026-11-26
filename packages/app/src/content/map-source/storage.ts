@@ -4,8 +4,8 @@ import { completed, openDb } from '../../view/runtime/save-load/idb.js';
 import { localInputFromDesktop, localInputToDesktop } from '../local-import/desktop.js';
 import { storedLocalInput } from '../local-import/input.js';
 import { localSourceRecord } from '../local-import/source.js';
-import { MapStorageFullError } from './installed.js';
-import type { InstalledMapStorage, SourceChanges } from './store.js';
+import { type InstallableMap, installedRecord, MapStorageFullError } from './installed.js';
+import type { InstalledMapStorage, KeptFiles, SourceChanges } from './store.js';
 
 const DB_NAME = 'open-northland-installed-maps';
 const RECORDS = 'records';
@@ -14,6 +14,12 @@ const FILES = 'files';
 const sourceKey = (entryId: string): string => `source:${entryId}`;
 
 const fileKey = (mapId: string, suffix: MapFileSuffix): string => `${mapId}${suffix}`;
+
+/** The keys of every file of one map. */
+function mapFileRange(mapId: string): IDBKeyRange {
+  const prefix = `${mapId}.`;
+  return IDBKeyRange.bound(prefix, `${prefix}\uffff`);
+}
 
 async function inDb<T>(
   stores: string | string[],
@@ -53,10 +59,52 @@ async function idbRecords(): Promise<readonly unknown[]> {
 function dropInTxn(txn: IDBTransaction, drop: readonly string[]): void {
   for (const mapId of drop) {
     txn.objectStore(RECORDS).delete(mapId);
-    const prefix = `${mapId}.`;
-    txn.objectStore(FILES).delete(IDBKeyRange.bound(prefix, `${prefix}\uffff`));
+    txn.objectStore(FILES).delete(mapFileRange(mapId));
   }
 }
+
+function putInTxn(txn: IDBTransaction, { record, files }: InstallableMap): void {
+  for (const [suffix, bytes] of files) txn.objectStore(FILES).put(bytes, fileKey(record.mapId, suffix));
+  txn.objectStore(RECORDS).put(record, record.mapId);
+}
+
+/** Writes `map` over the stored map, which must be at `keep.revision` and hold every kept file: its
+ *  files neither written nor kept go. Reads and writes share the transaction, so no other write lands
+ *  between them; `refuse` aborts it instead. */
+function replaceInTxn(
+  txn: IDBTransaction,
+  map: InstallableMap,
+  keep: KeptFiles,
+  refuse: (reason: unknown) => void,
+): void {
+  const { mapId } = map.record;
+  const stored = txn.objectStore(RECORDS).get(mapId);
+  const keys = txn.objectStore(FILES).getAllKeys(mapFileRange(mapId));
+  keys.onsuccess = () => {
+    try {
+      const present = new Set(keys.result);
+      if (
+        installedRecord(stored.result)?.revision !== keep.revision ||
+        keep.suffixes.some((suffix) => !present.has(fileKey(mapId, suffix)))
+      ) {
+        refuse(new Error('Installed map changed before writing'));
+        return;
+      }
+      const listed = new Set([...map.files.keys(), ...keep.suffixes].map((suffix) => fileKey(mapId, suffix)));
+      for (const key of present)
+        if (typeof key === 'string' && !listed.has(key)) txn.objectStore(FILES).delete(key);
+      putInTxn(txn, map);
+    } catch (error) {
+      refuse(error);
+    }
+  };
+}
+
+/** The error a browser out of room reaches the page as, else the failure itself. */
+const storageFailure = (error: unknown): unknown =>
+  error instanceof DOMException && error.name === 'QuotaExceededError'
+    ? new MapStorageFullError({ cause: error })
+    : error;
 
 function sourceChanges(txn: IDBTransaction, changes: SourceChanges): void {
   for (const entryId of changes.drop) {
@@ -84,8 +132,7 @@ export function browserInstalledMapStorage(): InstalledMapStorage {
       return record === null || input === null ? null : { record, input };
     },
     async readMap(mapId) {
-      const prefix = `${mapId}.`;
-      const range = IDBKeyRange.bound(prefix, `${prefix}\uffff`);
+      const range = mapFileRange(mapId);
       const requests = await inDb([RECORDS, FILES], 'readonly', (txn) => ({
         record: txn.objectStore(RECORDS).get(mapId),
         keys: txn.objectStore(FILES).getAllKeys(range),
@@ -113,15 +160,26 @@ export function browserInstalledMapStorage(): InstalledMapStorage {
           : null;
     },
     async commit(drop, put, sources) {
-      await inDb([RECORDS, FILES], 'readwrite', (txn) => {
-        dropInTxn(txn, drop);
-        sourceChanges(txn, sources);
-        for (const { record, files } of put) {
-          for (const [suffix, bytes] of files)
-            txn.objectStore(FILES).put(bytes, fileKey(record.mapId, suffix));
-          txn.objectStore(RECORDS).put(record, record.mapId);
-        }
-      });
+      let refusal: unknown;
+      try {
+        await inDb([RECORDS, FILES], 'readwrite', (txn) => {
+          const refuse = (reason: unknown) => {
+            refusal ??= reason;
+            try {
+              txn.abort();
+            } catch {
+              /* The transaction may already have aborted. */
+            }
+          };
+          dropInTxn(txn, drop);
+          sourceChanges(txn, sources);
+          for (const map of put)
+            if (map.keep === undefined) putInTxn(txn, map);
+            else replaceInTxn(txn, map, map.keep, refuse);
+        });
+      } catch (error) {
+        throw storageFailure(refusal ?? error);
+      }
     },
   };
 }
@@ -149,7 +207,11 @@ export function desktopInstalledMapStorage(maps: DesktopMaps): InstalledMapStora
     async commit(drop, put, sources) {
       const outcome = await maps.commit(
         drop,
-        put.map(({ record, files }) => ({ record, files: [...files] })),
+        put.map(({ record, files, keep }) => ({
+          record,
+          files: [...files],
+          ...(keep === undefined ? {} : { keep }),
+        })),
         {
           drop: sources.drop,
           ...(sources.put === undefined

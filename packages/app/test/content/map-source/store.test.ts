@@ -1,7 +1,7 @@
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { MAP_FORMAT_VERSION } from '@open-northland/data/map-format';
+import { MAP_FORMAT_VERSION, type MapFileSuffix } from '@open-northland/data/map-format';
 import { describe, expect, it } from 'vitest';
 import { type MapDisk, nodeMapDisk } from '../../../../desktop/src/maps/disk.js';
 import { createDesktopMapStore } from '../../../../desktop/src/maps/store.js';
@@ -14,6 +14,7 @@ import {
   retainedEntries,
 } from '../../../src/content/map-source/index.js';
 import { desktopInstalledMapStorage } from '../../../src/content/map-source/storage.js';
+import { InstalledMapChangedError } from '../../../src/content/map-source/store.js';
 import type { DesktopMaps } from '../../../src/view/platform/desktop-bridge.js';
 import { memoryInstalledStorage, TINY_FINGERPRINT } from '../../support/catalog-maps.js';
 
@@ -165,6 +166,106 @@ describe('an installed map store', () => {
   });
 });
 
+/** A revision id numbered `n`. */
+const revision = (n: number) => `00000000-0000-0000-0000-${String(n).padStart(12, '0')}`;
+const PICTURE = '.asset-0123456789abcdef.png' as const;
+const RECORDING = '.asset-fedcba9876543210.ogg' as const;
+const SUB_MAP = '.sub-s1.json' as const;
+const text = (value: string) => new TextEncoder().encode(value);
+/** A stored map's files as text, by suffix. */
+const texts = (stored: ReadonlyMap<string, Uint8Array>) =>
+  new Map([...stored].map(([suffix, bytes]) => [suffix, new TextDecoder().decode(bytes)]));
+
+/** Map `a` with a terrain, a script, a picture and one sub-map's terrain, each holding its suffix. */
+function storedMap(n: number): { record: InstalledMapRecord; files: Map<MapFileSuffix, Uint8Array> } {
+  const suffixes: MapFileSuffix[] = ['.json', '.script.json', PICTURE, SUB_MAP];
+  return {
+    record: { ...record('a', 'a', n, 4), revision: revision(n), suffixes },
+    files: new Map(suffixes.map((suffix) => [suffix, text(suffix)])),
+  };
+}
+
+describe('a one-document update', () => {
+  /** The script rewritten, a recording added and the sub-map gone, at revision 2. */
+  const next = (): InstalledMapRecord => ({
+    ...record('a', 'a', 2, 4),
+    revision: revision(2),
+    suffixes: ['.json', '.script.json', PICTURE, RECORDING],
+  });
+  const written = new Map<MapFileSuffix, Uint8Array>([
+    ['.script.json', text('new script')],
+    [RECORDING, text('recording')],
+  ]);
+
+  it('writes the files it names, drops the ones its record leaves out and keeps the others byte-equal', async () => {
+    const { storage } = memoryInstalledStorage();
+    const store = createInstalledMapStore(storage, { budget: null });
+    const first = storedMap(1);
+    await store.install('a', [first]);
+    await store.update(next(), written, revision(1));
+    const stored = await storage.readMap('a');
+    expect(stored.record).toEqual(next());
+    expect(texts(stored.files)).toEqual(
+      new Map([
+        ['.json', '.json'],
+        ['.script.json', 'new script'],
+        [PICTURE, PICTURE],
+        [RECORDING, 'recording'],
+      ]),
+    );
+  });
+
+  it('refuses a write against a revision the map has left, a file it lacks or a stored asset, and keeps the map whole', async () => {
+    const { storage } = memoryInstalledStorage();
+    const store = createInstalledMapStore(storage, { budget: null });
+    const first = storedMap(1);
+    await store.install('a', [first]);
+    await expect(store.update(next(), written, revision(3))).rejects.toBeInstanceOf(InstalledMapChangedError);
+    await expect(
+      store.update({ ...next(), suffixes: [...next().suffixes, '.strings.json'] }, written, revision(1)),
+    ).rejects.toThrow(/keeps only/);
+    await expect(
+      store.update(next(), new Map([...written, [PICTURE, text('again')]]), revision(1)),
+    ).rejects.toThrow(/asset/);
+    await expect(store.update({ ...next(), revision: revision(1) }, written, revision(1))).rejects.toThrow(
+      /new record/,
+    );
+    await expect(
+      store.update({ ...next(), suffixes: ['.json', '.script.json'] }, written, revision(1)),
+    ).rejects.toThrow(/new record/);
+    const failing = createInstalledMapStore(
+      { ...storage, commit: () => Promise.reject(new MapStorageFullError()) },
+      { budget: null },
+    );
+    await expect(failing.update(next(), written, revision(1))).rejects.toBeInstanceOf(MapStorageFullError);
+    const stored = await storage.readMap('a');
+    expect(stored.record).toEqual(first.record);
+    expect(texts(stored.files)).toEqual(texts(first.files));
+  });
+
+  it('counts its new size in the web budget, evicting an older download before refusing', async () => {
+    const { storage, records } = memoryInstalledStorage();
+    const store = createInstalledMapStore(storage, { budget: BUDGET });
+    await store.install('old', [install(record('old', 'old', 1, 30))]);
+    const first = { ...storedMap(2), record: { ...storedMap(2).record, size: 30 } };
+    await store.install('a', [first]);
+    const grown = (size: number, n: number): InstalledMapRecord => ({
+      ...next(),
+      size,
+      revision: revision(n),
+    });
+    await store.update(grown(BUDGET - 30, 3), written, first.record.revision);
+    expect([...records.keys()].sort()).toEqual(['a', 'old']);
+    const script = new Map([['.script.json' as const, text('later script')]]);
+    await store.update(grown(BUDGET, 4), script, revision(3));
+    expect([...records.keys()]).toEqual(['a']);
+    await expect(store.update(grown(BUDGET + 1, 5), script, revision(4))).rejects.toBeInstanceOf(
+      MapStorageFullError,
+    );
+    expect(installedRecord(records.get('a'))?.revision).toBe(revision(4));
+  });
+});
+
 describe('an installed map store over the desktop shell', () => {
   /** The page's bridge to a shell store rooted in `root`, writing through `disk`. */
   const bridge = (root: string, disk: MapDisk = nodeMapDisk): DesktopMaps => ({
@@ -180,24 +281,28 @@ describe('an installed map store over the desktop shell', () => {
     },
   };
 
-  it('answers a full disk with the error a full web store gives, and keeps the stored map', async () => {
+  it('writes one document through the shell, and answers a full disk as a full web store does', async () => {
     const root = await mkdtemp(join(tmpdir(), 'on-app-desktop-full-'));
     try {
-      const first = record('a', 'a', 1, 1);
-      await createInstalledMapStore(desktopInstalledMapStorage(bridge(root)), { budget: null }).install('a', [
-        install(first),
-      ]);
+      const storage = desktopInstalledMapStorage(bridge(root));
+      const store = createInstalledMapStore(storage, { budget: null });
+      const first = storedMap(1);
+      await store.install('a', [first]);
+      const second: InstalledMapRecord = { ...first.record, revision: revision(2) };
+      await store.update(second, new Map([['.script.json', text('new script')]]), revision(1));
       const full = createInstalledMapStore(desktopInstalledMapStorage(bridge(root, fullDisk)), {
         budget: null,
       });
       await expect(
-        full.install('a', [
-          install({ ...record('a', 'a', 2, 1), revision: '00000000-0000-0000-0000-000000000002' }),
-        ]),
+        full.update(
+          { ...second, revision: revision(3) },
+          new Map([['.script.json', text('lost')]]),
+          revision(2),
+        ),
       ).rejects.toBeInstanceOf(MapStorageFullError);
-      expect(
-        await createInstalledMapStore(desktopInstalledMapStorage(bridge(root)), { budget: null }).list(),
-      ).toEqual([first]);
+      const stored = await desktopInstalledMapStorage(bridge(root)).readMap('a');
+      expect(stored.record).toEqual(second);
+      expect(texts(stored.files)).toEqual(new Map([...texts(first.files), ['.script.json', 'new script']]));
     } finally {
       await rm(root, { recursive: true, force: true });
     }

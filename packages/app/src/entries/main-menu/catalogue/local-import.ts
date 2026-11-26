@@ -16,11 +16,7 @@ import { isImportedMainMap } from './model.js';
 
 export function localImportMessage(error: unknown): { text: string; full: boolean } {
   const text = messages().mapCatalogue.localImport;
-  if (
-    error instanceof MapStorageFullError ||
-    (error instanceof DOMException && error.name === 'QuotaExceededError')
-  )
-    return { text: text.full, full: true };
+  if (error instanceof MapStorageFullError) return { text: text.full, full: true };
   if (error instanceof LocalImportError || error instanceof MapImportError) {
     const failure = error instanceof LocalImportError ? error.failure : error.kind;
     const lines = {
