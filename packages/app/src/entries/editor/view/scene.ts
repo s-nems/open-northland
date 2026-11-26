@@ -23,6 +23,7 @@ import {
 import { loadRealTerrain, MissingTerrainError } from '../../../content/map/terrain.js';
 import { mapFetch } from '../../../content/map-source/index.js';
 import type { LoadedMapObjects } from '../../../content/object-gfx/objects.js';
+import { diag } from '../../../diag/index.js';
 import { playerColour } from '../../../game/map/roster.js';
 import { sandboxContent, sandboxGoods } from '../../../game/sandbox/index.js';
 import { worldTribes } from '../../../game/world-tribes.js';
@@ -80,9 +81,11 @@ export interface MapScene {
   readonly ownerColour: (player: number) => number;
 }
 
-/** Null for a script the game cannot read, which the loader has warned of; any other failure is thrown. */
-function withoutUnreadableScript(err: unknown): null {
-  if (!(err instanceof MapScriptUnreadable)) throw err;
+/** Null for a script that was not read: the loader has warned of one the game cannot read, and a
+ *  failed fetch is warned of here. The map then draws without its script. */
+function withoutScript(err: unknown): null {
+  if (!(err instanceof MapScriptUnreadable))
+    diag.warn('content', `the map's script was not loaded (${String(err)})`);
   return null;
 }
 
@@ -92,8 +95,7 @@ export async function loadMapDocuments(mapId: string): Promise<MapDocuments | nu
   const files = await mapFetch(mapId);
   const [terrain, script] = await Promise.all([
     loadTerrainMap(mapId, files),
-    // A script that is no script document draws as a map without one.
-    loadScriptDocument(mapId, files).catch(withoutUnreadableScript),
+    loadScriptDocument(mapId, files).catch(withoutScript),
   ]);
   return terrain === null ? null : { terrain, script };
 }
@@ -124,7 +126,7 @@ export async function buildMapScene(
   try {
     lowered = document === null ? null : lowerMapScript(document, ir);
   } catch (err) {
-    withoutUnreadableScript(err);
+    if (!(err instanceof MapScriptUnreadable)) throw err;
   }
   const script = lowered?.script ?? null;
   const entities = lowered?.entities;

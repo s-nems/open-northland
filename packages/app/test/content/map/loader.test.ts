@@ -163,6 +163,15 @@ describe('loadScriptDocument and lowerMapScript', () => {
     );
   });
 
+  it('leaves a failed fetch its own failure, which says nothing of the script', async () => {
+    const offline = vi.fn(async () => {
+      throw new TypeError('Failed to fetch');
+    }) as unknown as typeof fetch;
+    const failure = await loadScriptDocument('cn_1', offline).catch((err: unknown) => err);
+    expect(failure).toBeInstanceOf(TypeError);
+    expect(failure).not.toBeInstanceOf(MapScriptUnreadable);
+  });
+
   it('lowers a document over the content, and says so where the content cannot', () => {
     vi.spyOn(console, 'warn').mockImplementation(() => {});
     const seated = (tribe: string) =>

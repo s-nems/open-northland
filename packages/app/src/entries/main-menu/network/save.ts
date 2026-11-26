@@ -20,6 +20,7 @@ import {
 } from '../../../content/transfer/index.js';
 import { assertMultiplayerMap } from '../../../game/map/multiplayer.js';
 import { sessionMapScript } from '../../../game/match/seat-tribes.js';
+import { messages } from '../../../i18n/index.js';
 import { decodeSaveText, type SaveBytes } from '../../../view/runtime/save-load/codec.js';
 import { evaluateSaveDocument } from '../../../view/runtime/save-load/evaluate.js';
 import { restoreMapWorld } from '../../map/world.js';
@@ -42,7 +43,7 @@ export async function readNetworkSave(bytes: SaveBytes): Promise<SaveGame> {
 export async function validateNetworkSave(save: SaveGame, handle: VerifiedMapDocuments) {
   if (save.header.mapId !== handle.mapId) throw new Error('Save belongs to another map');
   const [ir, runtime] = await Promise.all([loadIr(), loadRuntimeRealContent()]);
-  if (ir === null || runtime === null) throw new Error('Missing game content');
+  if (ir === null || runtime === null) throw new Error(messages().common.missingContentTitle);
   const { map } = readVerifiedMapDocuments(handle);
   const lowered = lowerVerifiedMapScript(handle, ir);
   const script = lowered?.script ?? null;

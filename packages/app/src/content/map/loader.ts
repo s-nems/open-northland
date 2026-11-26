@@ -150,15 +150,22 @@ export function loadMapStrings(
  * one the content cannot lower. Its message tells the player so; `cause` says what was wrong.
  */
 export class MapScriptUnreadable extends Error {
-  constructor(mapId: string, cause: string) {
+  constructor(cause: string) {
     super(messages().common.unreadableScriptTitle, { cause });
-    diag.warn('content', `the script of ${mapId} cannot be read (${cause})`);
   }
+}
+
+/** The failure of reading map `mapId`'s script, logged with what was wrong. */
+function unreadableScript(mapId: string, cause: string): MapScriptUnreadable {
+  diag.warn('content', `the script of ${mapId} cannot be read (${cause})`);
+  return new MapScriptUnreadable(cause);
 }
 
 /**
  * Load a map's script document: its seats, rules and units. A 404 is normal absence and returns null;
- * a file that is there and is not this map's script document throws `MapScriptUnreadable`.
+ * a file that is there and is not this map's script document throws `MapScriptUnreadable`. A fetch
+ * that fails, or a body that does not arrive, rejects with its own error: the script was not read,
+ * which says nothing about whether it can be.
  */
 export async function loadScriptDocument(
   id: string,
@@ -172,10 +179,12 @@ export async function loadScriptDocument(
   try {
     raw = await res.json();
   } catch (err) {
-    throw new MapScriptUnreadable(safe, String(err));
+    // A body that is no JSON is a script nobody can read; any other failure is the transport's.
+    if (!(err instanceof SyntaxError)) throw err;
+    throw unreadableScript(safe, String(err));
   }
   const read = placedDocument(ScriptDocument, raw, { document: 'script', map: safe, subMap: null });
-  if (!read.ok) throw new MapScriptUnreadable(safe, read.problem);
+  if (!read.ok) throw unreadableScript(safe, read.problem);
   return read.document;
 }
 
@@ -202,7 +211,7 @@ export function lowerMapScript(
     });
   } catch (err) {
     if (!(err instanceof ScriptNotLowered)) throw err;
-    throw new MapScriptUnreadable(document.header.map, err.message);
+    throw unreadableScript(document.header.map, err.message);
   }
 }
 
