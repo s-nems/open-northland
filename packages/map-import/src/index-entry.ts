@@ -11,6 +11,7 @@ import {
   lowerScript,
   mapRulesFingerprint,
   type ScriptDocument,
+  type SubMapRules,
 } from '@open-northland/data/map-format';
 import { narratedLanguages } from './briefing.js';
 import type { ConvertedDocuments } from './documents.js';
@@ -22,6 +23,8 @@ export interface MapsIndexSource {
   readonly terrain: DecodedTerrain;
   readonly script: ScriptDocument;
   readonly documents: ConvertedDocuments;
+  /** Its sub-maps' rules, in `meta.subMaps` order. */
+  readonly subMaps: readonly SubMapRules[];
   /** The content rows the script's names lower through, as the game's lobby lowers them. */
   readonly content: LoweringRows;
   /** Whether the rasterized minimap `maps/<id>.map.png` exists. */
@@ -45,7 +48,7 @@ export function mapsIndexEntry(map: MapsIndexSource): MapsIndexEntry {
   const narration = narratedLanguages(briefing);
   return {
     id: meta.identity.id,
-    fingerprint: mapRulesFingerprint({ terrain: map.terrain, script: map.script }),
+    fingerprint: mapRulesFingerprint({ terrain: map.terrain, script: map.script }, map.subMaps),
     provenance: map.provenance,
     ...(campaign === undefined
       ? {}

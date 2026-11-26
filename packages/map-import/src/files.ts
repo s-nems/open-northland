@@ -1,10 +1,12 @@
 import {
   assetSuffix,
   BriefingDocument,
+  documentSuffix,
   MAP_DOCUMENT_SUFFIXES,
   MetaDocument,
   ScriptDocument,
   StringsDocument,
+  type SubMapDocumentKind,
   TerrainDocument,
   writeMapDocument,
 } from '@open-northland/data/map-format';
@@ -20,7 +22,7 @@ export function mapFileNames(id: string): string[] {
 }
 
 /** The files one map owns under `maps/`, by file name, exactly as the content tree serves them: the
- *  format's documents in their canonical form. */
+ *  format's documents in their canonical form, its sub-maps' among them. */
 export function mapFiles(map: ConvertedMap): Map<string, string | Uint8Array> {
   const files = new Map<string, string | Uint8Array>();
   const { meta, strings, briefing } = map.documents;
@@ -29,6 +31,13 @@ export function mapFiles(map: ConvertedMap): Map<string, string | Uint8Array> {
   files.set(`${map.id}${MAP_FILE_SUFFIXES.meta}`, writeMapDocument(MetaDocument, meta));
   files.set(`${map.id}${MAP_FILE_SUFFIXES.script}`, writeMapDocument(ScriptDocument, map.scriptDocument));
   files.set(`${map.id}${MAP_FILE_SUFFIXES.briefing}`, writeMapDocument(BriefingDocument, briefing));
+  for (const [subMap, documents] of map.subMaps) {
+    const name = (kind: SubMapDocumentKind) => `${map.id}${documentSuffix(kind, subMap)}`;
+    files.set(name('terrain'), writeMapDocument(TerrainDocument, documents.terrainDocument));
+    files.set(name('strings'), writeMapDocument(StringsDocument, documents.strings));
+    files.set(name('script'), writeMapDocument(ScriptDocument, documents.scriptDocument));
+    files.set(name('briefing'), writeMapDocument(BriefingDocument, documents.briefing));
+  }
   if (map.minimap !== undefined) files.set(`${map.id}${MAP_FILE_SUFFIXES.minimap}`, map.minimap);
   for (const [id, { type, bytes }] of map.assets) files.set(`${map.id}${assetSuffix({ id, type })}`, bytes);
   return files;

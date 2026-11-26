@@ -6,10 +6,13 @@ import {
 } from '@open-northland/data';
 import {
   type AssetId,
+  type BriefingDocument,
   decodeTerrain,
   type MapAssetFile,
   type ScriptDocument,
   ScriptNotLowered,
+  type StringsDocument,
+  type SubMapId,
   type TerrainDocument,
 } from '@open-northland/data/map-format';
 import type { OggOpusEncoder } from '@open-northland/formats/audio/opus';
@@ -146,8 +149,11 @@ export interface ConvertedMap {
   readonly scriptReport: ScriptLiftReport;
   /** `maps/<id>.meta.json`, `.strings.json` and `.briefing.json`. */
   readonly documents: ConvertedDocuments;
-  /** `maps/<id>.asset-<assetId>.png` and `.ogg`: the pictures and recordings the documents name. */
+  /** `maps/<id>.asset-<assetId>.png` and `.ogg`: the pictures and recordings the documents name,
+   *  its sub-maps' pages included. */
   readonly assets: ReadonlyMap<AssetId, MapAssetFile>;
+  /** The sub-maps joined into it, in `meta.subMaps` order; empty until `joinSubMaps` joins any. */
+  readonly subMaps: ReadonlyMap<SubMapId, ConvertedSubMap>;
   /** `maps/<id>.map.png`, the minimap rasterized from the terrain. */
   readonly minimap?: Uint8Array;
   /** The map's `maps-index.json` row, read off its documents. */
@@ -160,21 +166,46 @@ export interface ConvertedMap {
   readonly overlays: readonly MapOverlayOutcome[];
 }
 
-/** `map` under the id `id`: its index row and its documents' headers take the id too. */
+/** One joined sub-map's documents: `maps/<id>.sub-<subMapId>.json`, `.script.json`, `.strings.json`
+ *  and `.briefing.json`. */
+export interface ConvertedSubMap {
+  readonly terrainDocument: TerrainDocument;
+  readonly scriptDocument: ScriptDocument;
+  readonly strings: StringsDocument;
+  readonly briefing: BriefingDocument;
+}
+
+/** `map` under the id `id`: its index row and its documents' headers take the id too, its
+ *  sub-maps' included. */
 export function renamedMap(map: ConvertedMap, id: string): ConvertedMap {
   const { terrainDocument, scriptDocument } = map;
   const { meta, strings, briefing } = map.documents;
+  const placed = <Doc extends { readonly header: { readonly map: string } }>(document: Doc): Doc => ({
+    ...document,
+    header: { ...document.header, map: id },
+  });
   return {
     ...map,
     id,
     index: { ...map.index, id },
-    terrainDocument: { ...terrainDocument, header: { ...terrainDocument.header, map: id } },
-    scriptDocument: { ...scriptDocument, header: { ...scriptDocument.header, map: id } },
+    terrainDocument: placed(terrainDocument),
+    scriptDocument: placed(scriptDocument),
     documents: {
-      meta: { ...meta, header: { ...meta.header, map: id }, identity: { ...meta.identity, id } },
-      strings: { ...strings, header: { ...strings.header, map: id } },
-      briefing: { ...briefing, header: { ...briefing.header, map: id } },
+      meta: { ...placed(meta), identity: { ...meta.identity, id } },
+      strings: placed(strings),
+      briefing: placed(briefing),
     },
+    subMaps: new Map(
+      [...map.subMaps].map(([subMap, documents]) => [
+        subMap,
+        {
+          terrainDocument: placed(documents.terrainDocument),
+          scriptDocument: placed(documents.scriptDocument),
+          strings: placed(documents.strings),
+          briefing: placed(documents.briefing),
+        },
+      ]),
+    ),
   };
 }
 
@@ -470,12 +501,14 @@ export async function convertMapFolder(
     scriptReport: lifted.report,
     documents,
     assets,
+    subMaps: new Map(),
     ...(minimap === undefined ? {} : { minimap }),
     index: listingRow(folder, {
       provenance,
       terrain: decodeTerrain(terrainDocument),
       script: lifted.document,
       documents,
+      subMaps: [],
       content: options.tables.lowering,
       minimap: minimap !== undefined,
     }),

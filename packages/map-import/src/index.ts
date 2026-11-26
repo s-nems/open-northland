@@ -11,6 +11,7 @@ export {
 } from './archives/open.js';
 export {
   type ConvertedMap,
+  type ConvertedSubMap,
   type ConvertOptions,
   type ConvertProgress,
   type ConvertStage,
@@ -47,6 +48,7 @@ export type {
   ScriptLiftReport,
   UnparsedReason,
 } from './script/report.js';
+export { type JoinedSubMaps, joinSubMaps, type SubMapJoinRules } from './sub-maps.js';
 export { type ConversionTables, conversionTables } from './tables.js';
 export { type MapDatTerrainFile, mapDatToTerrain } from './terrain/index.js';
 export { liftTerrain } from './terrain/lift.js';

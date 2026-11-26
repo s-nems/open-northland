@@ -75,6 +75,17 @@ export const MAP_DOCUMENT_SUFFIXES = {
 } as const satisfies Record<MapDocumentKind, string>;
 export type MapDocumentSuffix = (typeof MAP_DOCUMENT_SUFFIXES)[MapDocumentKind];
 
+/** What a sub-map's documents carry between the map id and their main map's suffixes. */
+const SUB_MAP_SUFFIX_PREFIX = '.sub-';
+
+/** The suffix a `kind` document of the main map, `subMap` null, or of one sub-map is stored and
+ *  served under after the map id: a sub-map's takes `.sub-<subMapId>` before its kind's suffix. */
+export function documentSuffix(kind: SubMapDocumentKind, subMap: SubMapId | null): string {
+  return subMap === null
+    ? MAP_DOCUMENT_SUFFIXES[kind]
+    : `${SUB_MAP_SUFFIX_PREFIX}${subMap}${MAP_DOCUMENT_SUFFIXES[kind]}`;
+}
+
 /** The extension each asset type is stored under. */
 const ASSET_EXTENSIONS = { 'image/png': '.png', 'audio/ogg': '.ogg' } as const satisfies Record<
   Asset['type'],

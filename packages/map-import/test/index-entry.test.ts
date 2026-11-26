@@ -68,6 +68,7 @@ describe('mapsIndexEntry', () => {
         meta: { ...meta, picture: ASSET, listing },
         briefing: { ...briefing, pages: [voiced] },
       },
+      subMaps: [],
       content: TABLES.lowering,
       minimap: true,
     });
