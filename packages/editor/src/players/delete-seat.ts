@@ -194,10 +194,9 @@ function losses(
   };
 }
 
-/** `script` with `edit` in place of its module where the edit was taken, or with the module switched off
- *  where the edit refused, since the module would keep no seat or row. */
+/** The script of `edit` where the edit was taken, or with the module switched off where the edit refused,
+ *  since the module would keep no seat or row. */
 function orOff(
-  script: ScriptDocument,
   edit: ModuleEdit<string>,
   off: () => ModuleEdit<string>,
 ): { readonly script: ScriptDocument; readonly off: boolean } {
@@ -224,9 +223,7 @@ function withoutSeatInModules(
       // From the last, so each row's index still names it.
       for (const row of rows.reverse()) {
         if (off) break;
-        const done = orOff(next, deleteSiegeRow(next, { table: 'targets' }, row), () =>
-          switchSiege(next, null),
-        );
+        const done = orOff(deleteSiegeRow(next, { table: 'targets' }, row), () => switchSiege(next, null));
         next = done.script;
         off = done.off;
       }
@@ -234,7 +231,7 @@ function withoutSeatInModules(
     }
   }
   if (gearSchedule?.seats.includes(seat) === true) {
-    const done = orOff(next, setGearSeat(next, seat, false), () => switchGearSchedule(next, null));
+    const done = orOff(setGearSeat(next, seat, false), () => switchGearSchedule(next, null));
     next = done.script;
     lost.push({ module: 'gearSchedule', off: done.off, count: 1 });
   }
@@ -243,14 +240,14 @@ function withoutSeatInModules(
     let off = false;
     for (const row of rows.reverse()) {
       if (off) break;
-      const done = orOff(next, deleteHero(next, row), () => switchHeroes(next, null));
+      const done = orOff(deleteHero(next, row), () => switchHeroes(next, null));
       next = done.script;
       off = done.off;
     }
     if (rows.length > 0) lost.push({ module: 'heroes', off, count: rows.length });
   }
   if (deathDrops?.withheldSeats.includes(seat) === true) {
-    const done = orOff(next, setWithheldSeat(next, seat, false), () => switchDeathDrops(next, null));
+    const done = orOff(setWithheldSeat(next, seat, false), () => switchDeathDrops(next, null));
     next = done.script;
     lost.push({ module: 'deathDrops', off: done.off, count: 1 });
   }
