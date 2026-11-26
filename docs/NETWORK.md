@@ -604,15 +604,17 @@ compressed map. Its integers are 32-bit little-endian: a 12-byte header of the A
 version and the byte length of the documents; the documents as the UTF-8 JSON
 `{ mapId, map, script, strings, briefing, meta }`; then each picture and recording `meta.assets` lists,
 in its order, as its id in 16 ASCII hex digits, its byte length and its bytes. No file passes through
-the JSON. The fingerprint covers the rules: `map`, `script` and whatever of `meta` the rules read. The rest of
-`meta`, `strings` and `briefing` are the map's words, checked against their schemas and `null` when the
-map has none, so a member who already holds the map under the same fingerprint keeps the words and files
-of their own copy. No file follows the documents
-when the map lists none, or its documents and files together pass `MAX_BLOB_BYTES`, or a listed file of
-the sender's own copy is missing or fails the checks every receiver runs; the sender then sends the
-documents alone, notes why in its diagnostics, and for a damaged copy tells its player in the lobby,
-and the joiner plays without pictures and recordings. The sender writes the envelope in a worker. The
-envelope never carries a sub-map's documents.
+the JSON. The fingerprint covers the rules: `map`, `script` and the ordered ids of `meta`'s sub-maps
+(`roomRulesFingerprint`). The rest of `meta`, `strings` and `briefing` are the map's words, checked
+against their schemas and `null` when the map has none, so a member who already holds the map under the
+same fingerprint keeps the words and files of their own copy. No file follows the documents when the map
+lists none, or its documents and files together pass `MAX_BLOB_BYTES`, or a listed file of the sender's
+own copy is missing or fails the checks every receiver runs; the sender then sends the documents alone,
+notes why in its diagnostics, and for a damaged copy tells its player in the lobby, and the joiner plays
+without pictures and recordings. The sender writes the envelope in a worker. The envelope never carries
+a sub-map's documents: a multiplayer room refuses any map that starts a sub-mission, so no sub-map is
+played or shown in a room. Assets are map-wide, so the files it sends are every one `meta.assets` lists,
+also one only a sub-map's pages use.
 
 A receiver refuses anything but a gzip stream and stops inflating past the header, `MAX_MAP_DOCUMENT_BYTES`
 plus 1 KiB of documents JSON, `MAX_MAP_ASSET_BYTES` and a file header for each of `MAX_MAP_ASSETS`. It
