@@ -2,9 +2,11 @@ import { type ScriptDocument, ScriptDocument as ScriptSchema } from '@open-north
 import { scriptIndex } from '@open-northland/editor/rules';
 import { describe, expect, it } from 'vitest';
 import { rulesScript } from '../../../../../../../editor/test/fixtures/rules.js';
+import { testNames } from '../../../../../../../editor/test/support/rule-vocabulary.js';
 import {
   signalLines,
   signalWaits,
+  tributeAsks,
   tributeLines,
 } from '../../../../../../src/entries/editor/stages/rules/signals/links.js';
 import { rulesNaming } from '../../../../../../src/entries/editor/stages/rules/things/lines.js';
@@ -91,5 +93,33 @@ describe('what the rules and the computers do with a tribute or a signal', () =>
       { seat: 2, index: 0, label: 'Brama', raised: true },
     ]);
     expect(signalWaits(named(), 9)).toEqual([]);
+  });
+
+  it('titles a tribute by its first three goods and counts the rest in words', () => {
+    const base = named();
+    const goods = ['stone', 'food', 'water', 'iron'].map((good) => ({
+      op: 'AddTributeGoods',
+      tribute: 'tr1',
+      good,
+      amount: 5,
+    }));
+    const script = ScriptSchema.parse({
+      ...base,
+      folders: base.folders.map((folder) => ({
+        ...folder,
+        rules: folder.rules.map((rule) =>
+          rule.id === 'r4' ? { ...rule, actions: [...rule.actions, ...goods] } : rule,
+        ),
+      })),
+    });
+    const names = testNames({ content: (_kind, name) => name });
+    const words = {
+      asks: '{amount} × {good}',
+      list: ', ',
+      more: { one: 'i {count} inny', few: 'i {count} inne', many: 'i {count} innych' },
+    };
+    expect(tributeAsks(scriptIndex({ script }), 'tr1', names, words)).toBe(
+      '20 × wood, 5 × stone, 5 × food i 2 inne',
+    );
   });
 });

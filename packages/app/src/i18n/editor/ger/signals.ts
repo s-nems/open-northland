@@ -9,6 +9,7 @@ export const signals = {
   noTributes: 'Die Karte hat noch keine Tribute.',
   noSignals: 'Die Karte hat noch keine Signale.',
   asks: '{amount} × {good}',
+  asksMore: { one: 'und {count} weitere', few: 'und {count} weitere', many: 'und {count} weitere' },
   introTitle: 'Tribute und Signale',
   intro:
     'Ein Tribut ist eine Zahlung in Waren, die ein Spieler im Diplomatiefenster leistet. Ein Signal ist ein Zeichen für den Computer eines Spielers: Eine Regel sendet es, und der Plan des Computers wartet darauf. Wähle eines aus der Liste oder füge ein neues hinzu.',

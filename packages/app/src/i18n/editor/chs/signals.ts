@@ -8,6 +8,7 @@ export const signals = {
   noTributes: '地图还没有贡品。',
   noSignals: '地图还没有信号。',
   asks: '{amount} × {good}',
+  asksMore: { one: '等另外 {count} 种', few: '等另外 {count} 种', many: '等另外 {count} 种' },
   introTitle: '贡品与信号',
   intro:
     '贡品是玩家在外交窗口中用货物支付的款项。信号是给某个玩家电脑的暗号：规则发出它，电脑的计划等待它。从列表中选择一个，或添加一个新的。',

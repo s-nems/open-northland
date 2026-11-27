@@ -7,7 +7,7 @@ import {
 } from '@open-northland/data/map-format';
 import type { ScriptIndex, SentenceNames } from '@open-northland/editor/rules';
 import type { EditorMessages } from '../../../../../i18n/editor/index.js';
-import { formatMessage } from '../../../../../i18n/index.js';
+import { bcp47Tag, formatMessage, type PluralForms, pluralForm } from '../../../../../i18n/index.js';
 import { type LineUse, lineOf, type ThingLine } from '../things/lines.js';
 
 /** What a rule's line does with a tribute: opens it, asks a good of it, waits for it to be paid, or
@@ -74,8 +74,9 @@ export function tributeAsks(
     formatMessage(words.asks, { amount, good: names.content('good', good) }),
   );
   const title = goods.slice(0, TITLE_GOODS).join(words.list);
-  return goods.length > TITLE_GOODS
-    ? `${title} ${formatMessage(words.more, { count: goods.length - TITLE_GOODS })}`
+  const rest = goods.length - TITLE_GOODS;
+  return rest > 0
+    ? `${title} ${formatMessage(pluralForm(rest, words.more, bcp47Tag()), { count: rest })}`
     : title;
 }
 
@@ -83,14 +84,14 @@ export function tributeAsks(
 export interface AskWords {
   readonly asks: string;
   readonly list: string;
-  readonly more: string;
+  readonly more: PluralForms;
 }
 
 /** The words of a tribute's title in the editor's catalogue. */
 export const askWords = (words: EditorMessages['rules']): AskWords => ({
   asks: words.signals.asks,
   list: words.vocabulary.values.list,
-  more: words.list.more,
+  more: words.signals.asksMore,
 });
 
 /** The lines that send or withdraw signal `id`, and the seats the lines that send it name. */

@@ -8,7 +8,7 @@ import type { RuleReading } from '../reading.js';
 import { createThingHead } from '../things/head.js';
 import { rulesNaming, type ThingLine } from '../things/lines.js';
 import { createUsesView, lackLine } from '../things/uses.js';
-import { TRIBUTE_ROLES, tributeLines } from './links.js';
+import { askWords, TRIBUTE_ROLES, tributeAsks, tributeLines } from './links.js';
 import { createOpeningSection } from './opening.js';
 
 type Tribute = ScriptDocument['tributes'][number];
@@ -111,7 +111,8 @@ export function createTributeForm(deps: TributeFormDeps): TributeForm {
       head.show({
         field: own.tributeName,
         label: tribute.label,
-        unnamed: words.slots.tributeUnnamed,
+        // Without a name the head reads the goods asked, as the list titles the tribute.
+        unnamed: tributeAsks(index, tribute.id, reading.names, askWords(words)) ?? words.slots.tributeUnnamed,
         number: formatMessage(words.slots.slot, { slot: tribute.slot }),
         about: formatMessage(own.aboutTribute, { slot: tribute.slot }),
       });
