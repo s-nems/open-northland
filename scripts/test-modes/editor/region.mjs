@@ -1,6 +1,6 @@
-// The „Zaznacz” part of the editor pass: a region of the Teren stage copied, pasted, turned a quarter
-// and moved, each undone, and the keyboard kept off the page body; and once a run, a region copied on
-// one map pasted on another the editor opens in the same tab.
+// The „Zaznacz” part of the editor pass: a region of the Teren stage copied, pasted, turned a quarter,
+// moved and filled with a ground, each undone, and the keyboard kept off the page body; and once a run,
+// a region copied on one map pasted on another the editor opens in the same tab.
 import { resolve } from 'node:path';
 import { seedHarnessSettings } from '../../browser/harness-settings.mjs';
 import { boxOf, frames } from './page.mjs';
@@ -166,8 +166,39 @@ export async function passRegion(pass) {
     await undone('the move');
   }
   await page.keyboard.press('Escape');
+  await passFill(pass, select, before);
+  await page.keyboard.press('Escape');
   await page.keyboard.press('b');
   await idle(page);
+}
+
+/** The ground a fill writes: void, which no selection of a game map holds everywhere. */
+const FILL_GROUND = 'misc';
+const FILLED = 'terrain.steps.fillGround';
+
+/** „Wypełnij podłożem…” over the pass's rectangle: the dialog says how many cells change, the fill
+ *  lands as one step, undone and redone, the keyboard never on the page body; then undone again, so the
+ *  map hashes to `before`. */
+async function passFill(pass, select, before) {
+  const { page, fail, shot } = pass;
+  await select();
+  await page.locator('.editor-region__fills [data-fill="ground"]').click();
+  const dialog = page.locator('dialog[open]');
+  await dialog.locator(`.editor-swatch[data-ground="${FILL_GROUND}"]`).first().click();
+  const count = (await dialog.locator('.editor-fill__count').textContent()) ?? '';
+  if (!count.startsWith('Zmieni'))
+    fail(`region: the fill's dialog does not say how many cells change (${count})`);
+  await shot('region-fill');
+  await dialog.locator('.on-button--primary').click();
+  await idle(page);
+  if ((await page.evaluate(nextStep)) !== FILLED) {
+    fail('region: „Wypełnij podłożem…” left no step');
+    return;
+  }
+  await keyboardStays(page, fail, 'region: a fill');
+  await undoRedo(pass, 'region: a fill', 'terrain', mapIs, { after: await page.evaluate(mapHash) });
+  await page.keyboard.press('Control+z');
+  if (!(await holdsSoon(page, mapIs, { after: before, want: true }))) fail('region: the fill was not undone');
 }
 
 /** A map opens in seconds; a loaded machine takes far longer. */
