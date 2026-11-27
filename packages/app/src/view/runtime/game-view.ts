@@ -121,6 +121,7 @@ import type { CameraController } from '../camera/index.js';
 import { cameraCenteredOnWorld, clientToScreen as clientToScreenPx } from '../camera/index.js';
 import { clearCanvasCursors } from '../cursors/element.js';
 import { createDiplomacyActions } from '../diplomacy-actions.js';
+import { editorReturnEntry, editorReturnOf } from '../editor-address.js';
 import { ATTACK_MUSIC } from '../escalation/attack-music.js';
 import { mountSiegePresentation } from '../escalation/index.js';
 import {
@@ -166,6 +167,7 @@ import { mountScriptTints } from '../script/tints.js';
 import { patchStoredSettings, readStoredSettings } from '../settings/store.js';
 import { installSpectatorKeys } from '../spectator-keys.js';
 import { createShortfallLook } from '../speed-shortfall.js';
+import { targetSearch } from '../target-search.js';
 import { createTooltip, TOOLTIP_Z_INDEX } from '../tooltip.js';
 import { type ControlGroupMembers, isControlGroupMember } from '../unit-controls/control-groups.js';
 import { createUnitControls, type UnitControls } from '../unit-controls/index.js';
@@ -535,6 +537,8 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
     }
     leaveWorld(`?${search}`);
   };
+  // A local match started from the editor leads back to it; no shared one ever does.
+  const editorReturn = sharedClock ? null : editorReturnOf(params);
   const replayStart = sharedClock ? null : replayPlan(params, deps.parentSave, deps.restartSubMission);
   const replay: ReplayOffer | undefined =
     replayStart === null
@@ -1650,6 +1654,9 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
     systemMenu = createSystemMenu({
       onQuit: quitToMenu,
       ...(replay !== undefined ? { restart: replay } : {}),
+      ...(editorReturn === null
+        ? {}
+        : { returnToEditor: () => leaveWorld(targetSearch(editorReturnEntry(editorReturn))) }),
       saveLoad: {
         ...saveLoad,
         forcePause: () => pauseHolds.hold(PAUSE_HOLDER_MENU),

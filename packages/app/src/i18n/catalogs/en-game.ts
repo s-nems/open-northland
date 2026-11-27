@@ -256,6 +256,7 @@ export const enGame = {
     systemMenuDetails: {
       leaveGame: 'Leave game',
       restartMap: 'Restart map',
+      backToEditor: 'Back to the editor',
       resume: 'Return to game',
       paused: 'Game paused',
       multiplayer: 'Multiplayer game continues',

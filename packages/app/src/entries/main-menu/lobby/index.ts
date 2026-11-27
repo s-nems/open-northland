@@ -3,6 +3,7 @@ import { mapOreYield } from '../../../game/match/session-rules.js';
 import { drawSessionSeed } from '../../../game/match/session-url.js';
 import { messages } from '../../../i18n/index.js';
 import type { LaunchEntry } from '../../../launch.js';
+import type { EditorReturn } from '../../../view/editor-address.js';
 import { targetSearch } from '../../../view/target-search.js';
 import { mapItemLineup, seatStanceReader } from '../lineup/model.js';
 import { lineupRoster, lineupTitle, relationLine } from '../lineup/view.js';
@@ -19,6 +20,7 @@ import {
   lobbyStartEntry,
   localLobbyOptions,
   oreYieldAcrossMaps,
+  startLeadingBack,
 } from './model.js';
 import { lobbyOptionsCard } from './options-card.js';
 import {
@@ -34,12 +36,14 @@ import {
 } from './roster-state.js';
 
 /** The lobby of `item`, a base map whose modes it offers to choose from; the chosen mode or the base is the
- *  played map the roster, the details card and the launch read. */
+ *  played map the roster, the details card and the launch read. A start on the map `back` names leads
+ *  back to the editor. */
 export function lobbyScreen(
   item: MapSelectItem,
   open: (screen: MenuScreen) => void,
   rosters: Map<string, RosterState>,
   launch: LaunchEntry,
+  back: EditorReturn | null,
 ): MountedScreen {
   const copy = messages().mainMenu;
   const lobby = copy.lobby;
@@ -270,8 +274,9 @@ export function lobbyScreen(
   window.addEventListener('keydown', onKeydown, true);
 
   start.addEventListener('click', () => {
-    if (!start.disabled)
-      launch(targetSearch(lobbyStartEntry(played.id, state, players, options, drawSessionSeed())));
+    if (start.disabled) return;
+    const entry = lobbyStartEntry(played.id, state, players, options, drawSessionSeed());
+    launch(targetSearch(startLeadingBack(entry, played.id, back)));
   });
 
   return {

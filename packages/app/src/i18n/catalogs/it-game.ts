@@ -254,6 +254,7 @@ export const itGame = {
     systemMenuDetails: {
       leaveGame: 'Abbandona la partita',
       restartMap: 'Ricomincia la mappa',
+      backToEditor: "Torna all'editor",
       resume: 'Torna al gioco',
       paused: 'Gioco in pausa',
       multiplayer: 'La partita multiplayer continua',

@@ -280,6 +280,7 @@ export const deGame = {
     systemMenuDetails: {
       leaveGame: 'Spiel verlassen',
       restartMap: 'Karte neu starten',
+      backToEditor: 'Zurück zum Editor',
       resume: 'Zurück zum Spiel',
       paused: 'Spiel pausiert',
       multiplayer: 'Mehrspielerspiel läuft weiter',

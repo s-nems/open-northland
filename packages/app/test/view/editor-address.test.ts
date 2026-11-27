@@ -1,10 +1,65 @@
 import { describe, expect, it } from 'vitest';
-import { editorEntry, REFUSALS_STAGE } from '../../src/view/editor-address.js';
+import {
+  EDITOR_RETURN_PARAM,
+  editorEntry,
+  editorReturnEntry,
+  editorReturnOf,
+  REFUSALS_STAGE,
+  withEditorReturn,
+  withoutEditorReturn,
+} from '../../src/view/editor-address.js';
+
+const returnOf = (value: string) => editorReturnOf(new URLSearchParams({ [EDITOR_RETURN_PARAM]: value }));
 
 describe('editorEntry', () => {
   it('opens the first screen, a map, or a map on a stage', () => {
     expect(editorEntry()).toBe('?editor');
     expect(editorEntry('walhalla')).toBe('?editor=walhalla');
     expect(editorEntry('walhalla', REFUSALS_STAGE)).toBe('?editor=walhalla&stage=check');
+  });
+});
+
+describe('the way back to the editor', () => {
+  it('leads to the editor on the map and the stage it names', () => {
+    const back = returnOf('4f0c2a9e-77a1-4c11-9d0e-3b1f6a2c8d10:rules');
+    expect(back).toEqual({ mapId: '4f0c2a9e-77a1-4c11-9d0e-3b1f6a2c8d10', stage: 'rules' });
+    expect(back === null ? null : editorReturnEntry(back)).toBe(
+      '?editor=4f0c2a9e-77a1-4c11-9d0e-3b1f6a2c8d10&stage=rules',
+    );
+  });
+
+  it('is none for a page that carries none, or one that names no valid map or stage', () => {
+    expect(editorReturnOf(new URLSearchParams('map=walhalla'))).toBeNull();
+    for (const forged of [
+      '',
+      'walhalla',
+      'walhalla:',
+      ':rules',
+      'walhalla:rules:check',
+      '../walhalla:rules',
+      'https://example.com:rules',
+      '//example.com/x:rules',
+      'walhalla:Rules',
+      'walhalla:rules/../x',
+      `${'a'.repeat(129)}:rules`,
+    ])
+      expect(returnOf(forged), forged).toBeNull();
+  });
+
+  it('opens nothing but the editor on this page, whatever the value', () => {
+    const back = returnOf('walhalla:check');
+    if (back === null) throw new Error('a valid way back reads as none');
+    const entry = editorReturnEntry(back);
+    expect(entry.startsWith('?')).toBe(true);
+    expect(new URL(entry, 'http://127.0.0.1:5194/').origin).toBe('http://127.0.0.1:5194');
+    expect([...new URLSearchParams(entry.slice(1)).keys()]).toEqual(['editor', 'stage']);
+  });
+
+  it('is set on a search and taken off it, the rest of the search kept', () => {
+    const search = new URLSearchParams('map=walhalla&seed=7');
+    const carried = withEditorReturn(search, { mapId: 'walhalla', stage: 'players' });
+    expect(editorReturnOf(carried)).toEqual({ mapId: 'walhalla', stage: 'players' });
+    expect(withoutEditorReturn(carried).toString()).toBe('map=walhalla&seed=7');
+    expect(search.toString()).toBe('map=walhalla&seed=7');
   });
 });

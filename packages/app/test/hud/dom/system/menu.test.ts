@@ -42,6 +42,7 @@ function mount(
     paused?: boolean;
     onNetwork?: () => void;
     restart?: ReplayOffer;
+    returnToEditor?: () => void;
     surrender?: { available(): boolean; start(): void };
     previewBus?: (bus: SoundBus) => void;
     onSettingsLeft?: (opened: MenuSettings, closed: MenuSettings) => void;
@@ -226,6 +227,20 @@ describe('system menu navigation', () => {
     menu.dispose();
     mount().menu.toggle();
     expect(document.querySelector('.on-system-menu')?.textContent).not.toContain(restart);
+  });
+
+  it('leads back to the editor only from a match started there, the match held until it leaves', () => {
+    const returnToEditor = vi.fn();
+    const back = messages().hud.systemMenuDetails.backToEditor;
+    const { menu, paused } = mount({ returnToEditor });
+    menu.toggle();
+    button(back).click();
+    expect(returnToEditor).toHaveBeenCalledOnce();
+    expect(menu.isOpen()).toBe(true);
+    expect(paused()).toBe(true);
+    menu.dispose();
+    mount().menu.toggle();
+    expect(document.querySelector('.on-system-menu')?.textContent).not.toContain(back);
   });
 
   it('offers surrender beside leaving only while the seat may, and gives up only after its confirmation', async () => {

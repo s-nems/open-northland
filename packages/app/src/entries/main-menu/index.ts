@@ -1,9 +1,10 @@
+import { apiBaseUrl, listedMapSources } from '../../content/map-source/index.js';
 import { diag } from '../../diag/index.js';
 import { messages } from '../../i18n/index.js';
 import { type LaunchEntry, swapToEntry } from '../../launch.js';
 import { abandonNetworkHandover } from '../../net/handover.js';
 import { BRAND_LOGO_STACKED, BRAND_LOGO_STACKED_SIZE } from '../../view/boot/brand-art.js';
-import { editorEntry } from '../../view/editor-address.js';
+import { editorEntry, editorReturnOf } from '../../view/editor-address.js';
 import { warmGraphicsInBackground } from '../../view/graphics/shader-warmup.js';
 import { touchOnlyDevice } from '../../view/platform/device-notice.js';
 import { bindDisplayMode } from '../../view/platform/fullscreen.js';
@@ -21,7 +22,7 @@ import { mountFullscreenPrompt } from './fullscreen-prompt.js';
 import { knowledgeScreen } from './knowledge.js';
 import { lobbyScreen } from './lobby/index.js';
 import type { RosterState } from './lobby/roster-state.js';
-import { initialMapSelectMemory, type MapSelectItem } from './map-select/model.js';
+import { initialMapSelectMemory, lobbyItemOf, type MapSelectItem } from './map-select/model.js';
 import { mapSelectScreen } from './map-select/screen.js';
 import {
   backTarget,
@@ -188,6 +189,8 @@ export async function renderMainMenu(canvas: HTMLCanvasElement, params: URLSearc
     });
   };
 
+  // The way back to the editor a menu opened by „Zagraj” carries, which its lobby's start keeps.
+  const editorReturn = editorReturnOf(params);
   let screen: MenuScreen = 'main';
   // Screen state that outlives the screens themselves, so a round trip keeps the filter and seats.
   const mapSelectMemory = initialMapSelectMemory('free');
@@ -221,7 +224,9 @@ export async function renderMainMenu(canvas: HTMLCanvasElement, params: URLSearc
         return replaysScreen(show, launch);
       case 'lobby':
         // Only `openLobby` leads here, with its map already set.
-        return lobbyMap === null ? screenFor('newGame') : lobbyScreen(lobbyMap, show, rosters, launch);
+        return lobbyMap === null
+          ? screenFor('newGame')
+          : lobbyScreen(lobbyMap, show, rosters, launch, editorReturn);
       case 'settings':
         return settingsScreen(show, settingsMemory, scope.signal, fullscreenPrompt.relabel, sound);
       case 'credits':
@@ -258,13 +263,33 @@ export async function renderMainMenu(canvas: HTMLCanvasElement, params: URLSearc
   };
   const deepLink = deepLinkScreen(params.get('menu'));
   mapSelectMemory.content = deepLink.content;
-  const firstScreen = deepLink.screen;
+  // „Zagraj” of the editor opens the lobby on its map; the lobby's way back lists every map, the edited
+  // one selected.
+  if (editorReturn !== null) {
+    mapSelectMemory.filter = 'all';
+    mapSelectMemory.selectedId = editorReturn.mapId;
+  }
+  const openFirst = (): void => {
+    if (editorReturn === null) {
+      show(deepLink.screen);
+      return;
+    }
+    const mapId = editorReturn.mapId;
+    void listedMapSources()
+      .catch(() => [])
+      .then((sources) => {
+        const item = lobbyItemOf(sources, mapId, apiBaseUrl());
+        // A map New Game would not start shows there, its row saying why.
+        if (item === null) show('newGame');
+        else openLobby(item);
+      });
+  };
   if (await gateOwed) {
     // The gate stands in for the first screen and darkens like a sub-screen; passing it opens the menu.
     root.classList.add('is-sub');
-    content.replaceChildren(originalGameGateScreen(updateSettings, () => show(firstScreen)));
+    content.replaceChildren(originalGameGateScreen(updateSettings, openFirst));
   } else {
-    show(firstScreen);
+    openFirst();
   }
 
   const onKeydown = (event: KeyboardEvent): void => {

@@ -252,6 +252,7 @@ export const plGame = {
     systemMenuDetails: {
       leaveGame: 'Opuść grę',
       restartMap: 'Restart mapy',
+      backToEditor: 'Wróć do edytora',
       resume: 'Powrót do gry',
       paused: 'Gra wstrzymana',
       multiplayer: 'Rozgrywka sieciowa trwa dalej',

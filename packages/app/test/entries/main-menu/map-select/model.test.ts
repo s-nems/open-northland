@@ -1,12 +1,14 @@
 import type { MapsIndexPlayerSlot } from '@open-northland/data';
 import { MAP_TYPE } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
+import type { MapSource } from '../../../../src/content/map-source/index.js';
 import {
   defaultMapPreview,
   filterItems,
   foldMapModes,
   initialMapSelectMemory,
   listedIn,
+  lobbyItemOf,
   type MapSelectItem,
   mapCategory,
   mapItem,
@@ -447,5 +449,34 @@ describe('pluralForm', () => {
   it('maps English "other" onto the many form', () => {
     expect(pluralForm(1, forms, 'en')).toBe('{count} mapa');
     expect(pluralForm(4, forms, 'en')).toBe('{count} map');
+  });
+});
+
+describe('lobbyItemOf', () => {
+  const source = (id: string, types: readonly number[], extra: Partial<MapSource> = {}): MapSource => ({
+    entry: { id, fingerprint: TINY_FINGERPRINT, minimap: false, mapTypes: [...types], players: [slot(0)] },
+    stale: false,
+    editor: true,
+    fetch: () => Promise.reject(new Error('No map files in this test')),
+    ...extra,
+  });
+  const draft = {
+    kind: 'draft',
+    stage: { stage: 'playable', refusals: [], omitted: 0 },
+  } as const satisfies MapSource['refused'];
+  const sources = [
+    source('skirmish', [MAP_TYPE.USER_SINGLE_PLAYER_FREE, MAP_TYPE.USER_MULTI_PLAYER_FREE]),
+    source('draft', [MAP_TYPE.USER_SINGLE_PLAYER_FREE], { refused: draft }),
+    source('mission', [MAP_TYPE.SINGLE_PLAYER_CAMPAIGN]),
+  ];
+
+  it('opens the lobby on a map New Game lists for a local game and the game plays', () => {
+    expect(lobbyItemOf(sources, 'skirmish', 'https://api.test')?.id).toBe('skirmish');
+  });
+
+  it('opens none on a draft, a map no local list takes or a map nobody has', () => {
+    expect(lobbyItemOf(sources, 'draft', 'https://api.test')).toBeNull();
+    expect(lobbyItemOf(sources, 'mission', 'https://api.test')).toBeNull();
+    expect(lobbyItemOf(sources, 'gone', 'https://api.test')).toBeNull();
   });
 });

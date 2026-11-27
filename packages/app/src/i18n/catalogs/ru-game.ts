@@ -279,6 +279,7 @@ export const ruGame = {
     systemMenuDetails: {
       leaveGame: 'Покинуть игру',
       restartMap: 'Перезапустить карту',
+      backToEditor: 'Вернуться в редактор',
       resume: 'Вернуться в игру',
       paused: 'Игра приостановлена',
       multiplayer: 'Сетевая игра продолжается',

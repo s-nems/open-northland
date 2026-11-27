@@ -12,6 +12,8 @@ import type { ReplayOffer } from '../../hud/dom/match-result.js';
 import { openSubMissionWindow } from '../../hud/dom/sub-mission-window.js';
 import { swapToEntry } from '../../launch.js';
 import type { SessionHost } from '../../session/index.js';
+import { editorReturnOf, withEditorReturn, withoutEditorReturn } from '../editor-address.js';
+import { formatSearch } from '../params.js';
 import type { ExitLatch } from './entry-exit.js';
 import { compressSaveText } from './save-load/codec.js';
 import { clearPendingLoad, storePendingLoad } from './save-load/pending-store.js';
@@ -47,7 +49,7 @@ export function replayPlan(
       const search = relaunchSearch(target.header);
       if (search === null) throw new Error('Sub-mission has no map identity');
       await storePendingLoad(await compressSaveText(serializeSaveGame(target)), true);
-      return search;
+      return formatSearch(keepingWayBack(new URLSearchParams(search), params));
     },
   };
 }
@@ -60,6 +62,19 @@ export function startReplay(plan: ReplayPlan, exit: ExitLatch, leave: (search: s
     diag.warn('missions', `replay failed: ${String(err)}`);
     exit.release();
   });
+}
+
+/** The entry a save of the page `params` records: a save keeps no way back to the editor, so a later
+ *  session it loads in is an ordinary one. */
+export function savedEntry(params: URLSearchParams): string {
+  return `?${withoutEditorReturn(params)}`;
+}
+
+/** `target`, the search of another map of the match or of its replay: the match goes on there, and so
+ *  does the way back to the editor the page `params` carry. */
+export function keepingWayBack(target: URLSearchParams, params: URLSearchParams): URLSearchParams {
+  const back = editorReturnOf(params);
+  return back === null ? target : withEditorReturn(target, back);
 }
 
 export type PrepareSubMission = (transition: SubMissionTransition, current: SaveGame) => Promise<SaveGame>;
@@ -112,7 +127,7 @@ export function createSubMissions(deps: SubMissionDeps): {
       const current = await capture({
         mapId: deps.worldToken,
         ...(deps.subMapId === null ? {} : { subMapId: deps.subMapId }),
-        entry: `?${deps.params}`,
+        entry: savedEntry(deps.params),
         ...(deps.viewState !== undefined ? { view: deps.viewState() } : {}),
         ...(deps.presentation !== undefined ? { presentation: deps.presentation() } : {}),
         ...(deps.parent !== undefined ? { parent: deps.parent } : {}),
@@ -122,7 +137,7 @@ export function createSubMissions(deps: SubMissionDeps): {
       if (search === null) throw new Error('Sub-mission has no map identity');
       await deps.recordOnLeave();
       await storePendingLoad(await compressSaveText(serializeSaveGame(target)), true);
-      await swapToEntry(search, () => {
+      await swapToEntry(formatSearch(keepingWayBack(new URLSearchParams(search), deps.params)), () => {
         leaving = true;
         deps.teardown();
       });

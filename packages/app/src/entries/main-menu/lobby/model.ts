@@ -35,6 +35,7 @@ import {
   seatMode,
   sessionSearch,
 } from '../../../game/match/session-url.js';
+import { type EditorReturn, withEditorReturn } from '../../../view/editor-address.js';
 import { formatSearch } from '../../../view/params.js';
 import type { MapSelectItem } from '../map-select/model.js';
 import {
@@ -238,6 +239,13 @@ export function lobbyStartEntry(
   seed: number,
 ): string {
   return formatSearch(sessionSearch(lobbySession(mapId, state, players, options, seed), players));
+}
+
+/** A start `entry` on map `mapId`, leading back to the editor by `back` when that is the map `back`
+ *  names: a match on any other map the menu reaches is an ordinary one. */
+export function startLeadingBack(entry: string, mapId: string, back: EditorReturn | null): string {
+  if (back === null || back.mapId !== mapId) return entry;
+  return formatSearch(withEditorReturn(new URLSearchParams(entry), back));
 }
 
 /** A lobby's ore richness after its map changes from `from` to `to` (a mode switched on or off), with

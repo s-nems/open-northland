@@ -252,6 +252,7 @@ export const chtGame = {
     systemMenuDetails: {
       leaveGame: '離開遊戲',
       restartMap: '重新開始地圖',
+      backToEditor: '返回編輯器',
       resume: '返回遊戲',
       paused: '遊戲已暫停',
       multiplayer: '多人遊戲持續進行中',

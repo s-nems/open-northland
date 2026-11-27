@@ -25,6 +25,16 @@ describe('entrySearch', () => {
   });
 });
 
+describe('a match started from the editor', () => {
+  it('neither saves its way back with the session nor carries it to the menu', () => {
+    const current = new URLSearchParams(
+      'map=twierdza&player=0&seed=4&lang=pol&editorReturn=twierdza%3Arules',
+    );
+    expect(entrySearch(current)).toBe('?map=twierdza&player=0&seed=4');
+    expect(menuSearch(current)).toBe('?lang=pol');
+  });
+});
+
 describe('menuSearch', () => {
   it('keeps the server overrides across a game, so the next menu reads the same sources', () => {
     expect(

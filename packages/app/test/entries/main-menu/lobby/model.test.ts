@@ -8,6 +8,7 @@ import {
   lobbyStartEntry,
   localLobbyOptions,
   oreYieldAcrossMaps,
+  startLeadingBack,
 } from '../../../../src/entries/main-menu/lobby/model.js';
 import {
   claimSeat,
@@ -20,6 +21,7 @@ import {
   setVacantMode,
 } from '../../../../src/entries/main-menu/lobby/roster-state.js';
 import { mapSession } from '../../../../src/game/match/session-url.js';
+import { editorReturnOf } from '../../../../src/view/editor-address.js';
 
 /** `TRIBE_TYPE_HUMAN_*` codes the rosters below name. */
 const VIKING = 1;
@@ -278,6 +280,24 @@ describe('lobbySession', () => {
         lobbyStartEntry('zatoka', recoloured ?? initialRosterState(players), players, OPTIONS, SEED),
       ).get('colors'),
     ).toBe('2:3');
+  });
+});
+
+describe('a start from the editor', () => {
+  const players = [slot(0, { claimable: true, type: 'human' }), slot(1)];
+  const back = { mapId: 'zatoka', stage: 'rules' };
+  const startOn = (mapId: string): string =>
+    lobbyStartEntry(mapId, claimSeat(initialRosterState(players), 0), players, OPTIONS, SEED);
+
+  it('leads the match on the edited map back to the editor, and plays the same session', () => {
+    const entry = new URLSearchParams(startLeadingBack(startOn('zatoka'), 'zatoka', back).slice(1));
+    expect(editorReturnOf(entry)).toEqual(back);
+    expect(mapSession(entry, players)).toEqual(mapSession(new URLSearchParams(startOn('zatoka')), players));
+  });
+
+  it('starts a match on any other map, or without a way back, as an ordinary one', () => {
+    expect(startLeadingBack(startOn('fiord'), 'fiord', back)).toBe(startOn('fiord'));
+    expect(startLeadingBack(startOn('zatoka'), 'zatoka', null)).toBe(startOn('zatoka'));
   });
 });
 

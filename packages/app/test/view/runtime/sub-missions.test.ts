@@ -13,7 +13,20 @@ import * as launch from '../../../src/launch.js';
 import { createExitLatch } from '../../../src/view/runtime/entry-exit.js';
 import * as codec from '../../../src/view/runtime/save-load/codec.js';
 import * as pending from '../../../src/view/runtime/save-load/pending-store.js';
-import { createSubMissions, replayPlan, startReplay } from '../../../src/view/runtime/sub-missions.js';
+import { storePendingLoad } from '../../../src/view/runtime/save-load/pending-store.js';
+import {
+  createSubMissions,
+  keepingWayBack,
+  replayPlan,
+  savedEntry,
+  startReplay,
+} from '../../../src/view/runtime/sub-missions.js';
+
+// The staged save goes to IndexedDB, which the test has none of.
+vi.mock(import('../../../src/view/runtime/save-load/pending-store.js'), async (importOriginal) => ({
+  ...(await importOriginal()),
+  storePendingLoad: vi.fn(async () => undefined),
+}));
 
 const sim = new Simulation({ seed: 3, content: testContent() });
 const save = (options: ExportSaveOptions): SaveGame => exportSaveGame(sim, options);
@@ -30,6 +43,31 @@ describe('replayPlan', () => {
   it('offers no replay of a sub-mission it cannot restart', () => {
     const main = save({ mapId: 'saga', entry: '?map=saga' });
     expect(replayPlan(new URLSearchParams('map=isle'), main, undefined)).toBeNull();
+  });
+});
+
+describe('a match started from the editor', () => {
+  const back = 'editorReturn=saga%3Arules';
+
+  it('keeps its way back on another map of the match and on a replay', async () => {
+    const params = new URLSearchParams(`map=isle&seed=42&${back}`);
+    expect(keepingWayBack(new URLSearchParams('map=cave&subMap=s1'), params).toString()).toBe(
+      `map=cave&subMap=s1&${back}`,
+    );
+    expect(await replayPlan(params, undefined, undefined)?.prepare()).toBe(`?map=isle&${back}`);
+    const main = save({ mapId: 'saga', entry: savedEntry(new URLSearchParams(`map=saga&seed=42&${back}`)) });
+    const restarted = save({ mapId: 'isle', entry: '?map=isle', parent: main });
+    const plan = replayPlan(params, main, async () => restarted);
+    expect(plan?.scope).toBe('subMission');
+    expect(await plan?.prepare()).toBe(`?map=isle&${back}`);
+    expect(storePendingLoad).toHaveBeenCalledOnce();
+  });
+
+  it('saves its entry without the way back, so a later session loading the save is an ordinary one', () => {
+    expect(savedEntry(new URLSearchParams(`map=saga&player=1&${back}`))).toBe('?map=saga&player=1');
+    expect(keepingWayBack(new URLSearchParams('map=cave'), new URLSearchParams('map=saga')).toString()).toBe(
+      'map=cave',
+    );
   });
 });
 
@@ -68,7 +106,7 @@ describe('createSubMissions', () => {
     const trace: string[] = [];
     // jsdom has neither a compression stream nor IndexedDB, and the next entry needs a renderer.
     vi.spyOn(codec, 'compressSaveText').mockResolvedValue(new Uint8Array());
-    vi.spyOn(pending, 'storePendingLoad').mockImplementation(async () => void trace.push('stage'));
+    vi.mocked(storePendingLoad).mockImplementationOnce(async () => void trace.push('stage'));
     vi.spyOn(launch, 'swapToEntry').mockImplementation(async (_search, teardown) => teardown());
     const subMissions = createSubMissions({
       host: { exportSave: async (options) => save(options ?? {}) },

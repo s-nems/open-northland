@@ -29,6 +29,8 @@ export interface SystemMenuDeps {
   readonly onQuit: () => void;
   /** Absent where a fresh boot cannot replay the world. */
   readonly restart?: ReplayOffer;
+  /** Leaves the match for the editor it was started from; absent for every other match. */
+  readonly returnToEditor?: () => void;
   readonly saveLoad: SaveLoadSession;
   readonly settings: GameSettingsRuntime;
   readonly hud: Pick<HudPlane, 'element' | 'currentScale'>;
@@ -231,6 +233,9 @@ export function createSystemMenu(deps: SystemMenuDeps): SystemMenu {
       }),
     );
   if (restart !== null) frame.body.append(restart);
+  const toEditor = deps.returnToEditor;
+  // The menu stays open, and the match held, until the editor takes the page over.
+  if (toEditor !== undefined) frame.body.append(button(text.backToEditor, GLYPH.pen, toEditor));
   frame.body.append(exits, support);
   document.body.append(backdrop);
   hidePanels();
