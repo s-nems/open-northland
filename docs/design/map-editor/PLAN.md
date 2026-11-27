@@ -347,7 +347,7 @@ make two packages unsafe to run at the same time. Only the integrator edits the 
 | M3-02b | Region rebuild of objects and minimap | medium | M3-02a | `world-renderer.ts` | no | done |
 | M3-02c | Typed-array ground mesher and shared terrain shaders | medium | M3-02a | - | no | done |
 | M3-03 | Ground, height and water brushes | medium | M3-01b, M3-02b, M3-02c, M2-05, M2-06, M2-08 | - | no | done |
-| M3-04 | Popraw pole and hand-picked cells | medium | M3-03 | M3-03 files | no | todo |
+| M3-04 | Popraw pole and hand-picked cells | medium | M3-03 | M3-03 files | no | done |
 | M3-05a | Region select, copy, paste, mirror, half turn | medium | M3-03, M4-01, M5-02b | - | no | todo |
 | M3-05b | Quarter turn and paste between maps | medium | M3-05a | - | no | todo |
 | M3-06 | Resize and blank map | medium | M3-01b, M4-01, M5-02b, M6-01a, M2-05 | - | no | todo |
@@ -462,25 +462,6 @@ Goal: the first fixture of the migration chain and the contract text that goes w
 ## M2 Editor opens any map read-only
 
 ## M3 Terrain
-
-#### M3-04 Popraw pole and hand-picked cells (medium)
-Goal: pick a transition or a shade in one cell; show hand-picked cells; keep them as FORMAT.md says.
-- Scope: as M3-03.
-- From M3-01b: `rules.transitions` (`@open-northland/editor/terrain`) reads the content for the
-  rule: `kindOf(pattern)` and `kindOfRecord(record)` give a ground kind as an index into
-  `GROUND_KINDS` (`@open-northland/data/map-format`), `recordAt` one of a kind's first two records
-  by the place. A lane value is `overlayValue(edit.nameIndex('transitions', record), pair)`, the
-  pair of a corner mask `pairOfCorners(triangle, corners)` (`terrain/transition-rule.ts`, not yet
-  exported from the folder; `PAIR_BY_CORNERS` of `@open-northland/render/data` is the table). A
-  cell in `picks` is skipped by every stroke; a cell an edit takes out of `picks`
-  (`edit.set('picks', cell, OUT_OF_SET)`) takes the rule's overlay in every layer the next time
-  `transitionBake(terrain, edit, rules.transitions).rewrite(box)` passes it
-  (`terrain/transition-bake.ts`), which is what „Przywróć dobór automatyczny” needs for one cell:
-  the upkeep's `covered` frees a cell together with its six neighbours. `edit.before(lane, index)`
-  reads a value as it was before the edit.
-- Verify: a test that a variant writes the expected `transitions` values and joins `picks`;
-  „Przywróć dobór automatyczny” removes the pick and the exception; preview with the „Rodzaje podłoża”
-  view.
 
 #### M3-05a Region select, copy, paste, mirror, half turn (medium)
 Goal: select, copy, paste, move, mirror and half turn a region with its terrain, objects and units.
