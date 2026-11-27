@@ -280,8 +280,7 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
       else owner = next;
       show();
     },
-    placeStart: deps.placeStart,
-    openPlayers: deps.openPlayers,
+    starts: { placeStart: deps.placeStart, openPlayers: deps.openPlayers },
   });
   const eraseOptions = createEraseOptions(words, (next) => {
     eraser = { ...eraser, ...next };

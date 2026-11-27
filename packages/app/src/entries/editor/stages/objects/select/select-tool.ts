@@ -41,6 +41,8 @@ const DELETE_KEY = 'Delete';
 const SHIFT_KEY = 'Shift';
 const COPY_KEYS = 'Ctrl + C';
 const PASTE_KEYS = 'Ctrl + V';
+/** The node lanes of a landscape object: its kind, level and owner. */
+const OBJECT_LANES: ReadonlySet<string> = new Set(['objectType', 'objectLevel', 'objectOwner']);
 
 export interface SelectToolDeps {
   readonly words: EditorMessages;
@@ -229,14 +231,16 @@ export function createSelectTool(deps: SelectToolDeps): SelectTool {
     deps.changed();
     draw();
   };
+  // Only a change that can touch what is selected reads the selection again: a stroke of another tool
+  // over the map costs it nothing while no object of the kind it writes is selected.
   const stopListening = model.listen((change) => {
     if (change.subMap !== null) return;
-    const things =
-      (change.kind === 'document' && change.document === 'script') ||
-      change.kind === 'fish' ||
-      (change.kind === 'nodes' && change.lane === 'objectType') ||
+    const touches =
+      (change.kind === 'document' && change.document === 'script' && selection.units.size > 0) ||
+      (change.kind === 'fish' && selection.shoals.size > 0) ||
+      (change.kind === 'nodes' && OBJECT_LANES.has(change.lane) && selection.nodes.size > 0) ||
       change.kind === 'terrain';
-    if (!things) return;
+    if (!touches) return;
     const held = heldObjects(model.main, selection);
     if (held !== selection) selection = held;
     ringAgain();

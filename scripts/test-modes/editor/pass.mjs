@@ -17,6 +17,7 @@ import { passRegion } from './region.mjs';
 import { passRules, ruleNamed } from './rules.mjs';
 import { passSave } from './save.mjs';
 import { passScatter } from './scatter.mjs';
+import { passSelect } from './select.mjs';
 import { holdsSoon, keyboardStays, PASS_LOCALE, STEP_TIMEOUT_MS } from './steps.mjs';
 import { passSubMaps } from './sub-maps.mjs';
 import { passBrushes, passResize } from './terrain.mjs';
@@ -162,6 +163,7 @@ export async function passMap(browser, { origin, mapId, shots, viewport }, resul
       ['kind', passKind],
       ['herds', passHerds],
       ['owned', passOwned],
+      ['select', passSelect],
       ['sub-maps', passSubMaps],
       ['save', passSave],
       ['play', passPlay],

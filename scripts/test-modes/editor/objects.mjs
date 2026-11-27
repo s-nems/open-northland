@@ -118,7 +118,7 @@ function scanPoints(view) {
 
 /** The kinds standing in front of node `(hx, hy)` within `side` nodes either way and `rows` rows down,
  *  whose pictures may cover the node's own. */
-const kindsInFront = ({ hx, hy, side, rows }) => {
+export const kindsInFront = ({ hx, hy, side, rows }) => {
   const { terrain } = window.__opennorthlandEditor.model.main;
   const width = terrain.width * 2;
   const kinds = [];
@@ -133,11 +133,19 @@ const kindsInFront = ({ hx, hy, side, rows }) => {
 };
 /** How far in front of a node a tall picture reaches back over it, in nodes: an editor pass value above
  *  the content's tallest trees at the pass's zoom. */
-const FRONT_REACH = { side: 4, rows: 14 };
+export const FRONT_REACH = { side: 4, rows: 14 };
 
 /** The first point of the view over the map whose node holds no object and where the mouse line and the
  *  hex line read `wanted(line, hexLine)`, with its node; null when none does. */
 export async function findNode(page, view, wanted) {
+  const [found = null] = await findNodes(page, view, wanted, 1);
+  return found;
+}
+
+/** Up to `count` free nodes in view whose mouse line reads `wanted(line, hexLine)`, each with its screen
+ *  point, in the order the scan meets them. */
+export async function findNodes(page, view, wanted, count) {
+  const found = [];
   for (const point of scanPoints(view)) {
     const onMap = await page.evaluate(
       ({ x, y }) => document.elementFromPoint(x, y)?.tagName === 'CANVAS',
@@ -146,11 +154,13 @@ export async function findNode(page, view, wanted) {
     if (!onMap) continue;
     const at = await positionAt(page, point.x, point.y);
     if (typeof at === 'string' || (await page.evaluate(objectOn, at)) !== null) continue;
+    if (found.some((node) => node.hx === at.hx && node.hy === at.hy)) continue;
     const mouse = (await page.locator(MOUSE_LINE).textContent()) ?? '';
-    if (wanted(mouse, (await page.locator('.editor-hexline').textContent()) ?? ''))
-      return { ...point, ...at };
+    if (!wanted(mouse, (await page.locator('.editor-hexline').textContent()) ?? '')) continue;
+    found.push({ ...point, ...at });
+    if (found.length === count) break;
   }
-  return null;
+  return found;
 }
 
 /** Place the chosen kind on a free node the mouse line says it takes; the placed object, or null. */

@@ -117,8 +117,6 @@ export function createObjectProperties(deps: ObjectPropertiesDeps): ObjectProper
       const held = shown?.kind === 'landscape' ? fieldsAt(shown.node) : null;
       if (shown?.kind === 'landscape' && held !== null) edit(shown.node, { ...held, owner }, 'owner');
     },
-    placeStart: () => {},
-    openPlayers: () => {},
   });
   const nodeOf = (node: number): LatticeNode => ({
     hx: node % nodeWidth(),

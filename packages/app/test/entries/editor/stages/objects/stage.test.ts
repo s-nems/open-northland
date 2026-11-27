@@ -897,6 +897,29 @@ describe('„Zaznacz” of the Objects stage', () => {
     stage.dispose();
   });
 
+  it('changes the level of one object as one undo step, and the properties follow the undo', async () => {
+    const { stage, model, history, canvas } = await selectingStage();
+    // A beech of the catalogue at its first level on the empty node.
+    const edit = model.editTerrain(null);
+    edit.set('objectType', nodeOf(EMPTY_AT), edit.nameIndex('objects', 'beech 01'));
+    edit.set('objectLevel', nodeOf(EMPTY_AT), 1);
+    edit.finish({ name: { key: 'test', params: {} }, stage: 'objects' });
+    click(canvas, EMPTY_AT.col, EMPTY_AT.row);
+    const level = () =>
+      stage.element.querySelector<HTMLButtonElement>(
+        '.editor-objects__selected .editor-objects__options .on-res-select-btn',
+      );
+    level()?.click();
+    [...stage.element.querySelectorAll<HTMLElement>('.editor-objects__selected .on-res-select-option')]
+      .at(-1)
+      ?.click();
+    expect(model.main.terrain.lanes.objectLevel[nodeOf(EMPTY_AT)]).toBe(TREE?.highest);
+    expect(history.nextUndo?.name).toEqual({ key: 'objects.steps.object', params: { kind: 'Buk 1' } });
+    history.undo();
+    expect(level()?.textContent).toBe('etap 1 z 3');
+    stage.dispose();
+  });
+
   it('shows a thing another stage asks for, selected and in view', async () => {
     const { stage, seen } = await openedStage();
     stage.showThing({ kind: 'landscape', node: nodeOf(STONE_AT) });

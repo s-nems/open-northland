@@ -41,10 +41,14 @@ export interface PlaceOptionsDeps {
   readonly chestReward: (kind: ChestKind, contents: number) => string | null;
   readonly onLevel: (level: number) => void;
   readonly onOwner: (owner: number | null) => void;
-  /** Open the Players stage with `seat`'s start armed, as its „Postaw start” does. */
-  readonly placeStart: (seat: number) => void;
-  /** Open the Players stage. */
-  readonly openPlayers: () => void;
+  /** The ways to Gracze a unit's owner offers: „Postaw start” of a player without a start and the stage
+   *  itself; the properties of a placed object offer none. */
+  readonly starts?: {
+    /** Open the Players stage with `seat`'s start armed. */
+    readonly placeStart: (seat: number) => void;
+    /** Open the Players stage. */
+    readonly openPlayers: () => void;
+  };
 }
 
 export interface PlaceOptions {
@@ -187,6 +191,8 @@ export function createPlaceOptions(deps: PlaceOptionsDeps): PlaceOptions {
    *  with no player at all the line that leads to the Players stage (UI.md "Options"). One line, so the
    *  options keep their room beside a roster of many players without a start. */
   function startLines(owners: readonly OwnerChoice[], chosen: number | null): HTMLElement[] {
+    const { starts } = deps;
+    if (starts === undefined) return [];
     const line = (text: string, label: string, run: () => void): HTMLElement => {
       const note = element('p', 'editor-note');
       write(note, `${text} `);
@@ -197,14 +203,14 @@ export function createPlaceOptions(deps: PlaceOptionsDeps): PlaceOptions {
       return note;
     };
     if (owners.length === 0)
-      return [line(words.options.noPlayersUnit, words.options.openPlayers, deps.openPlayers)];
+      return [line(words.options.noPlayersUnit, words.options.openPlayers, starts.openPlayers)];
     return owners
       .filter((owner) => owner.withoutStart && owner.seat === chosen)
       .map((owner) =>
         line(
           formatMessage(words.options.noStart, { player: owner.seat, name: owner.name }),
           words.options.placeStart,
-          () => deps.placeStart(owner.seat),
+          () => starts.placeStart(owner.seat),
         ),
       );
   }
