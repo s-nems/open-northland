@@ -278,6 +278,16 @@ export async function passRegion(pass) {
     await frames(page);
     await page.mouse.click(at.x, at.y);
     if (await page.locator('dialog[open]').isVisible()) {
+      // UI.md: a question that takes something away opens on „Anuluj”, never with the page body focused.
+      const onCancel = await page.evaluate(() => {
+        const focused = document.activeElement;
+        return (
+          focused instanceof HTMLButtonElement &&
+          focused.closest('dialog[open]') !== null &&
+          !focused.classList.contains('on-button--primary')
+        );
+      });
+      if (!onCancel) fail('region: the question a drop asks does not hold the keyboard on „Anuluj”');
       await shot(`region-question-${step}`);
       await page.locator('dialog[open] .on-button--primary').click();
     }

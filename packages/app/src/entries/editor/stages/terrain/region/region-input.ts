@@ -36,34 +36,41 @@ export interface RegionInput {
 
 /**
  * The left button on the map for „Zaznacz” (UI.md "Teren"): a drag selects the rectangle it covers,
- * a click while a ghost follows the pointer puts it down. Esc and the right button step back once, the
+ * a click while a ghost follows the pointer puts it down where it is released. Esc and the right button step back once, the
  * drag first. The camera keeps the wheel, the middle button and a Space grab.
  */
 export function createRegionInput(deps: RegionInputDeps): RegionInput {
   const { canvas } = deps;
   const lifetime = new AbortController();
   const { signal } = lifetime;
-  let drag: { readonly pointer: number; readonly from: Tile; to: Tile; moved: boolean } | null = null;
+  /** A press of the left button: a drag of a selection, or a drop that lands where it is released, so
+   *  the press has moved the focus before a question it asks takes it. */
+  let drag: {
+    readonly pointer: number;
+    readonly drops: boolean;
+    readonly from: Tile;
+    to: Tile;
+    moved: boolean;
+  } | null = null;
 
   const end = (keep: boolean): void => {
     const ending = drag;
     if (ending === null) return;
     drag = null;
     if (!keep) return;
-    if (ending.moved) deps.dragged(ending.from, ending.to, true);
+    if (ending.drops) deps.clicked(ending.to);
+    else if (ending.moved) deps.dragged(ending.from, ending.to, true);
     else deps.clicked(ending.from);
   };
+  /** A press that ended without its release: a drag keeps its rectangle, a drop lands nowhere. */
+  const lost = (): void => end(drag?.drops !== true);
   canvas.addEventListener(
     'pointerdown',
     (event) => {
       if (event.button !== LEFT_BUTTON || drag !== null || !deps.active() || deps.spaceGrabs()) return;
       const at = deps.nodeAt(event.clientX, event.clientY);
       if (at === null) return;
-      if (deps.pointer() === 'drop') {
-        deps.clicked(at);
-        return;
-      }
-      drag = { pointer: event.pointerId, from: at, to: at, moved: false };
+      drag = { pointer: event.pointerId, drops: deps.pointer() === 'drop', from: at, to: at, moved: false };
       canvas.setPointerCapture(event.pointerId);
     },
     { signal },
@@ -77,8 +84,9 @@ export function createRegionInput(deps: RegionInputDeps): RegionInput {
       }
       if (drag.pointer !== event.pointerId) return;
       if ((event.buttons & RIGHT_HELD) !== 0) {
+        const dragging = !drag.drops;
         end(false);
-        deps.back(true);
+        deps.back(dragging);
         return;
       }
       if ((event.buttons & LEFT_HELD) === 0) return end(true);
@@ -89,7 +97,8 @@ export function createRegionInput(deps: RegionInputDeps): RegionInput {
       if (at === null || (at.col === drag.to.col && at.row === drag.to.row)) return;
       drag.to = at;
       drag.moved = true;
-      deps.dragged(drag.from, at, false);
+      if (drag.drops) deps.hovered(at);
+      else deps.dragged(drag.from, at, false);
     },
     { signal },
   );
@@ -100,13 +109,13 @@ export function createRegionInput(deps: RegionInputDeps): RegionInput {
       if (drag?.pointer === event.pointerId && event.button === LEFT_BUTTON) end(true);
     },
     (event) => {
-      if (drag?.pointer === event.pointerId) end(true);
+      if (drag?.pointer === event.pointerId) lost();
     },
   );
-  window.addEventListener('blur', () => end(true), { signal });
+  window.addEventListener('blur', lost, { signal });
   const back = (event: Event): void => {
     if (!deps.active()) return;
-    const dragging = drag !== null;
+    const dragging = drag !== null && !drag.drops;
     end(false);
     if (deps.back(dragging)) event.preventDefault();
   };
