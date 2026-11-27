@@ -153,6 +153,9 @@ export function createPlanView(deps: PlanViewDeps): PlanView {
   const root = element('section', 'editor-plan');
   root.tabIndex = -1;
   let shown: Seat | null = null;
+  /** Whether the shown seat held a plan when it was shown: a plan an edit makes blank again goes, for
+   *  a seat that held none. */
+  let heldWhenShown = true;
   let originals = false;
 
   const plan = (): ComputerSeat => seatPlan(ctx.model.main.script, shown ?? 0);
@@ -184,7 +187,7 @@ export function createPlanView(deps: PlanViewDeps): PlanView {
    *  „Cofnij”. */
   const commit = (next: ComputerSeat, step: PlanStep, at?: number, made?: ScriptDocument): void => {
     const before = plan();
-    ctx.commit(planEdit(ctx.model.main.script, next, step, at, made));
+    ctx.commit(planEdit(ctx.model.main.script, next, step, at, made, heldWhenShown));
     refresh();
     if (step === 'condition') sayRenumbered(before, next);
   };
@@ -679,6 +682,7 @@ export function createPlanView(deps: PlanViewDeps): PlanView {
   function show(seat: Seat): void {
     if (seat !== shown) slots.close();
     shown = seat;
+    heldWhenShown = planOf(ctx.model.main.script, seat) !== undefined;
     refresh();
   }
 

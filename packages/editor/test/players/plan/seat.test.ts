@@ -1,11 +1,13 @@
 import type { ComputerSeat } from '@open-northland/data/map-format';
 import { describe, expect, it } from 'vitest';
+import { planEdit } from '../../../src/players/plan/edit.js';
 import {
   setModuleRuns,
   setPeopleCap,
   setPeopleGoal,
   setSoldiersPost,
 } from '../../../src/players/plan/seat.js';
+import { playersScript, seatRow } from '../../fixtures/players.js';
 
 const plan: ComputerSeat = {
   seat: 2,
@@ -35,5 +37,14 @@ describe("a computer seat's switches", () => {
     expect(setSoldiersPost({ ...plan, defaultPosition: 'a1' }, undefined)).not.toHaveProperty(
       'defaultPosition',
     );
+  });
+
+  it("drops a plan an edit made blank again from a seat that held none, and keeps another's", () => {
+    const script = playersScript({ seats: [seatRow(2, 'red')] });
+    const blank = { ...plan, disabledModules: [] };
+    // The script stays as it was, which records no step.
+    expect(planEdit(script, blank, 'planSwitch', undefined, script, false).swaps[0]?.next).toBe(script);
+    const kept = planEdit(script, blank, 'planSwitch', undefined, script, true);
+    expect(kept.swaps[0]?.next).toMatchObject({ computer: [blank] });
   });
 });
