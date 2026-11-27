@@ -1,5 +1,5 @@
 import type { Group, GroupId, ScriptDocument, Unit } from '@open-northland/data/map-format';
-import { freeLabel, type MapModel, type MapScopeModel } from '@open-northland/editor/model';
+import { freeLabel, type MapScopeModel } from '@open-northland/editor/model';
 import {
   addGroup,
   type GroupKind,
@@ -27,7 +27,6 @@ const NO_MEMBERS: readonly Unit[] = [];
 
 export interface GroupsTabDeps {
   readonly words: EditorMessages;
-  readonly model: MapModel;
   /** The main map or the sub-map the view shows, which the stage edits. */
   readonly scope: MapScopeModel;
   readonly reading: RuleReading;
@@ -82,7 +81,7 @@ function memberChange(
  * places in it and „14 reguł” or „bez reguł”; the chosen one's form beside them.
  */
 export function createGroupsTab(deps: GroupsTabDeps): ThingTab<Group> {
-  const { words, model, reading, index } = deps;
+  const { words, reading, index } = deps;
   const own = words.rules.groups;
   const { slots } = words.rules;
   const { values } = words.rules.vocabulary;

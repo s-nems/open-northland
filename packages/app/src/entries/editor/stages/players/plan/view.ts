@@ -264,7 +264,6 @@ export function createPlanView(deps: PlanViewDeps): PlanView {
   // ---------- the slots and the lines ----------
   const slots = createPlanSlots({
     words,
-    model: ctx.model,
     scope: ctx.scope,
     reading,
     index: ctx.rules,

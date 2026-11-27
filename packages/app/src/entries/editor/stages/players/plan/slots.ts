@@ -5,7 +5,7 @@ import {
   type ScriptDocument,
   Stance,
 } from '@open-northland/data/map-format';
-import type { MapModel, MapScopeModel } from '@open-northland/editor/model';
+import type { MapScopeModel } from '@open-northland/editor/model';
 import { freeLabel } from '@open-northland/editor/model';
 import {
   addCombined,
@@ -82,7 +82,6 @@ export interface PlanSlotTarget {
 
 export interface PlanSlotDeps {
   readonly words: EditorMessages;
-  readonly model: MapModel;
   /** The main map or the sub-map the view shows, which the stage edits. */
   readonly scope: MapScopeModel;
   readonly reading: RuleReading;
@@ -129,7 +128,7 @@ export interface PlanSlots {
  * on a second „Gotowe”.
  */
 export function createPlanSlots(deps: PlanSlotDeps): PlanSlots {
-  const { words, model, scope, reading } = deps;
+  const { words, scope, reading } = deps;
   const slots = words.rules.slots;
   const own = words.players.plan;
   const vocabulary = words.rules.vocabulary;
