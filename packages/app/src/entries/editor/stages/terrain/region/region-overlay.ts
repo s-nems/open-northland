@@ -80,6 +80,57 @@ interface Window {
   readonly maxColumn: number;
 }
 
+/** A word on the map at its screen size, in a framed box that hangs under its point. */
+interface Badge {
+  readonly container: Container;
+  /** Show `text` under world point `at`, its frame `edge`, kept inside `view`; null hides it. */
+  show(
+    text: string | null,
+    edge: number,
+    at: readonly [number, number] | null,
+    view: Viewport | null,
+    scale: number,
+  ): void;
+}
+
+function createBadge(): Badge {
+  const container = new Container();
+  const back = new Graphics();
+  const label = new BitmapText({
+    text: '',
+    style: { fontFamily: LABEL_FONT, fontSize: LABEL_PX, fill: LABEL_INK },
+  });
+  label.anchor.set(HALF, 0);
+  container.addChild(back, label);
+  return {
+    container,
+    show(text, edge, at, view, scale) {
+      container.visible = text !== null && at !== null;
+      if (text === null || at === null) return;
+      if (label.text !== text) label.text = text;
+      label.position.set(0, LABEL_GAP_PX);
+      back
+        .clear()
+        .rect(
+          -label.width * HALF - LABEL_PAD_X_PX,
+          LABEL_GAP_PX - LABEL_PAD_Y_PX,
+          label.width + 2 * LABEL_PAD_X_PX,
+          label.height + 2 * LABEL_PAD_Y_PX,
+        )
+        .fill({ color: LABEL_BACK, alpha: LABEL_BACK_ALPHA })
+        .stroke({ color: edge, width: 1 });
+      container.scale.set(1 / scale);
+      const [x, y] = at;
+      // The word stays inside the view.
+      const reach = (label.width * HALF + LABEL_PAD_X_PX) / scale;
+      container.position.set(
+        view === null ? x : Math.min(Math.max(x, view.minX + reach), view.maxX - reach),
+        y,
+      );
+    },
+  };
+}
+
 /**
  * The region tool's marks over the map (UI.md "Teren", „Zaznacz”): a gold frame round the selected
  * cells on the ground, and the clipboard's ghost, its ground in flat colours at its own heights with
@@ -93,16 +144,11 @@ export function createRegionOverlay(cells: CellGrid): RegionOverlay {
   const ghost = new Container();
   const frameLine = createTwoToneLine(GHOST_LINE);
   const marks = new Graphics();
-  const badge = new Container();
-  const back = new Graphics();
-  const label = new BitmapText({
-    text: '',
-    style: { fontFamily: LABEL_FONT, fontSize: LABEL_PX, fill: LABEL_INK },
-  });
-  label.anchor.set(HALF, 0);
-  badge.addChild(back, label);
+  // The ghost's word at the pointer and the selection's note at its corner, each in sight of the other.
+  const ghostBadge = createBadge();
+  const noteBadge = createBadge();
   ghost.addChild(frameLine.container, marks);
-  container.addChild(selection.container, ghost, badge);
+  container.addChild(selection.container, ghost, noteBadge.container, ghostBadge.container);
   let shown: RegionOverlayView | null = null;
   let view: Viewport | null = null;
   let scale = 1;
@@ -268,33 +314,27 @@ export function createRegionOverlay(cells: CellGrid): RegionOverlay {
     frameLine.commit();
   };
 
-  /** The word under the pointer, at its screen size, and the ghost's look, refused or not. */
-  const drawBadge = (): void => {
+  /** The ghost's word under the pointer, refused or not, and the selection's note under its corner. */
+  const drawBadges = (): void => {
     const shownGhost = shown?.ghost ?? null;
     const note = shown?.selection?.note ?? null;
-    badge.visible = shownGhost !== null || note !== null;
-    if (!badge.visible) return;
-    const text = shownGhost?.label ?? note ?? '';
-    if (label.text !== text) label.text = text;
-    label.position.set(0, LABEL_GAP_PX);
-    back
-      .clear()
-      .rect(
-        -label.width * HALF - LABEL_PAD_X_PX,
-        LABEL_GAP_PX - LABEL_PAD_Y_PX,
-        label.width + 2 * LABEL_PAD_X_PX,
-        label.height + 2 * LABEL_PAD_Y_PX,
-      )
-      .fill({ color: LABEL_BACK, alpha: LABEL_BACK_ALPHA })
-      .stroke({ color: shownGhost?.refused === true ? REFUSE_EDGE : NOTE_EDGE, width: 1 });
-    badge.scale.set(1 / scale);
-    const [x, y] =
+    const cells = shown?.selection?.cells;
+    noteBadge.show(
+      note,
+      NOTE_EDGE,
+      cells === undefined ? null : groundAt(cells.minCol, cells.minRow),
+      view,
+      scale,
+    );
+    ghostBadge.show(
+      shownGhost?.label ?? null,
+      shownGhost?.refused === true ? REFUSE_EDGE : NOTE_EDGE,
       shownGhost === null
-        ? groundAt(shown?.selection?.cells.minCol ?? 0, shown?.selection?.cells.minRow ?? 0)
-        : groundAt(Math.floor(shownGhost.pointer.hx / 2), Math.floor(shownGhost.pointer.hy / 2));
-    // The word stays inside the view.
-    const reach = (label.width * HALF + LABEL_PAD_X_PX) / scale;
-    badge.position.set(view === null ? x : Math.min(Math.max(x, view.minX + reach), view.maxX - reach), y);
+        ? null
+        : groundAt(Math.floor(shownGhost.pointer.hx / 2), Math.floor(shownGhost.pointer.hy / 2)),
+      view,
+      scale,
+    );
   };
 
   /** The ghost where it stands now: moved, and drawn again where the view needs a part it lacks. */
@@ -328,18 +368,18 @@ export function createRegionOverlay(cells: CellGrid): RegionOverlay {
       shown = next;
       if (selectionChanged) drawSelection();
       placeGhost();
-      drawBadge();
+      drawBadges();
     },
     frame(next, nextScale) {
       view = next;
       scale = nextScale;
       drawSelection();
       placeGhost();
-      drawBadge();
+      drawBadges();
     },
     groundDrawn() {
       drawSelection();
-      drawBadge();
+      drawBadges();
     },
     dispose() {
       mesh?.destroy();
