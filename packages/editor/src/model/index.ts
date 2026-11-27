@@ -33,6 +33,32 @@ export {
   type TerrainLosses,
   terrainLosses,
 } from './resize.js';
+export {
+  cellsBetween,
+  emptyRegionLanes,
+  halfTurnedRegion,
+  holdsNode,
+  interiorTriangle,
+  mirroredRegion,
+  placedCell,
+  placedNode,
+  placeFits,
+  placeNear,
+  placeOfCells,
+  type Region,
+  type RegionLayer,
+  type RegionNodes,
+  type RegionPlace,
+  type RegionShape,
+  type RegionTriangles,
+  regionBytes,
+  regionNode,
+  regionSteps,
+  regionVertex,
+  shapeOfCells,
+  stepsOfNode,
+  vertexIndexAt,
+} from './region.js';
 export { STAGES, type StageId } from './stages.js';
 export {
   patchStrings,
