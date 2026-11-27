@@ -383,6 +383,18 @@ describe('the Players stage', () => {
     expect(model.main.script.modules.siege?.attacks.targets).toHaveLength(1);
   });
 
+  it('deleting the last player a person may take asks first, saying the map will not load', async () => {
+    const { model } = await open(
+      { seats: [seatRow(0, 'blue', { type: 'human' }), seatRow(1, 'red')] },
+      'scenario',
+    );
+    click(control('seat.0.remove') as Element);
+    expect(document.querySelector('.editor-dialog')?.textContent).toContain(
+      'Na mapie nie zostanie żaden gracz, którym może zagrać człowiek: gra nie wczyta mapy, dopóki takiego nie dodasz.',
+    );
+    expect(model.main.script.seats).toHaveLength(2);
+  });
+
   it('a player that holds nothing goes at once, and the last one leaves the question', async () => {
     const { model } = await open({ seats: [seatRow(0, 'blue')] }, 'skirmish');
     click(control('seat.0.remove') as Element);

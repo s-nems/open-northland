@@ -39,6 +39,10 @@ export const players = {
     also: 'Spariscono anche: {list}.',
     papers: counted('{count} documento iniziale', '{count} documenti iniziali'),
     bans: counted('{count} divieto della mappa', '{count} divieti della mappa'),
+    startPositions: counted(
+      '{count} posizione di partenza della mappa convertita',
+      '{count} posizioni di partenza della mappa convertita',
+    ),
     plan: 'il piano del computer',
     rules: counted('Lo usa {count} regola:', 'Lo usano {count} regole:'),
     rulesMore: counted('e ancora {count} regola', 'e ancora {count} regole'),
@@ -62,6 +66,8 @@ export const players = {
       deathDrops: "L'aggiunta «{name}» non riguarda più questo giocatore.",
       off: "L'aggiunta «{name}» si disattiva: senza questo giocatore non vi resta nessuno.",
     },
+    lastPerson:
+      'Sulla mappa non resta alcun giocatore che una persona possa prendere: il gioco non la carica finché non ne aggiungi uno.',
     confirm: 'Elimina il giocatore',
     done: '{player} eliminato. Gli altri giocatori mantengono i loro numeri.',
   },

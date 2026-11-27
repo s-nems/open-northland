@@ -44,6 +44,11 @@ export const players = {
     also: 'Znikają też: {list}.',
     papers: forms('{count} papier na start', '{count} papiery na start', '{count} papierów na start'),
     bans: forms('{count} zakaz mapy', '{count} zakazy mapy', '{count} zakazów mapy'),
+    startPositions: forms(
+      '{count} pozycja startowa z przekonwertowanej mapy',
+      '{count} pozycje startowe z przekonwertowanej mapy',
+      '{count} pozycji startowych z przekonwertowanej mapy',
+    ),
     plan: 'plan komputera',
     rules: forms('Używa go {count} reguła:', 'Używają go {count} reguły:', 'Używa go {count} reguł:'),
     rulesMore: forms('i jeszcze {count} reguła', 'i jeszcze {count} reguły', 'i jeszcze {count} reguł'),
@@ -70,6 +75,8 @@ export const players = {
       deathDrops: 'Dodatek „{name}” przestaje dotyczyć tego gracza.',
       off: 'Dodatek „{name}” się wyłącza: bez tego gracza nie zostaje w nim nikt.',
     },
+    lastPerson:
+      'Na mapie nie zostanie żaden gracz, którym może zagrać człowiek: gra nie wczyta mapy, dopóki takiego nie dodasz.',
     confirm: 'Usuń gracza',
     done: 'Usunięto: {player}. Numery pozostałych graczy się nie zmieniają.',
   },

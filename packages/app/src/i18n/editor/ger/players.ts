@@ -39,6 +39,10 @@ export const players = {
     also: 'Ebenfalls weg: {list}.',
     papers: counted('{count} Brief zum Start', '{count} Briefe zum Start'),
     bans: counted('{count} Kartenverbot', '{count} Kartenverbote'),
+    startPositions: counted(
+      '{count} Startposition der umgewandelten Karte',
+      '{count} Startpositionen der umgewandelten Karte',
+    ),
     plan: 'der Computerplan',
     rules: counted('{count} Regel verwendet ihn:', '{count} Regeln verwenden ihn:'),
     rulesMore: counted('und {count} weitere Regel', 'und {count} weitere Regeln'),
@@ -63,6 +67,8 @@ export const players = {
       deathDrops: 'Das Zusatzmodul „{name}“ gilt nicht mehr für diesen Spieler.',
       off: 'Das Zusatzmodul „{name}“ wird ausgeschaltet: Ohne diesen Spieler bleibt niemand darin.',
     },
+    lastPerson:
+      'Auf der Karte bleibt kein Spieler, den ein Mensch übernehmen kann: Das Spiel lädt sie erst, wenn du einen hinzufügst.',
     confirm: 'Spieler löschen',
     done: '{player} gelöscht. Die übrigen Spieler behalten ihre Nummern.',
   },

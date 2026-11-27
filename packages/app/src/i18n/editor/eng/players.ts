@@ -40,6 +40,10 @@ export const players = {
     also: 'Also gone: {list}.',
     papers: counted('{count} start paper', '{count} start papers'),
     bans: counted('{count} map ban', '{count} map bans'),
+    startPositions: counted(
+      '{count} start position of the converted map',
+      '{count} start positions of the converted map',
+    ),
     plan: 'the computer plan',
     rules: counted('{count} rule uses it:', '{count} rules use it:'),
     rulesMore: counted('and {count} more rule', 'and {count} more rules'),
@@ -62,6 +66,8 @@ export const players = {
       deathDrops: 'The add-on “{name}” no longer applies to this player.',
       off: 'The add-on “{name}” switches off: without this player nobody is left in it.',
     },
+    lastPerson:
+      'No player a person can take is left on the map: the game will not load it until you add one.',
     confirm: 'Delete player',
     done: 'Deleted {player}. The other players keep their numbers.',
   },
