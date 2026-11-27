@@ -904,6 +904,21 @@ condition by name from a list that always holds „zawsze” and „nigdy”. Re
 in every line; removing one leaves empty slots, which block play until filled. A line the editor cannot read stays as raw text with a
 warning. „Oryginalne nazwy” prints the script keyword under each line.
 
+A condition's name is the first slot of its line, a popover with the name and „Bez nazwy”; a
+condition without a name reads „warunek 13”, numbered from one by the slot the game knows it by, so the
+number stays while other conditions move or go. Under a task the condition it waits for reads in words.
+A combination of „spełnione są wszystkie” or „spełniony jest któryś” offers „+ warunek” up to the
+game's ten; a condition a delay counts from is not removed, and the refusal beside „Dodaj warunek” names
+the delay. Picking a signal moves the condition to the signal's slot (RULES.md section 6), and „Nowy
+sygnał” makes one in the same step. A seat a person plays has no plan: its detail says the map keeps the
+plan it holds unchanged. A „Komputer” seat opens a blank plan with a line that its first change writes
+the plan and the control then reads „AI mapy”. Without an area „Gdzie stoją wolni żołnierze” reads „tam,
+gdzie stoją” (FORMAT.md "Computer seats": no line, the soldiers stay put). A number past the plan's
+offered range is taken on a second „Gotowe”. The map pane draws the places the plan names, and a place
+slot's „Wskaż na mapie nowy obszar” picks a new one there. „Do uzupełnienia: 2 pola” stands under the
+header while a field is empty, with „Pokaż pierwsze”; the standing notice „Gra nie wczyta tej mapy”
+opens the plan on that field.
+
 ### Porównanie startów
 
 Wide layout. One row per player: chip, position, then „Miejsce pod budowę” (cells), „Drzewa”,

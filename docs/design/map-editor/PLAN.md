@@ -595,6 +595,13 @@ check with its stable id.
 - From M5-02b: deleting a seat empties the rule fields that name it (blocking) and leaves other seats'
   plan conditions and tasks naming it, which the format cannot empty (`script.unlistedSeat`); the
   delete question promises Sprawdzenie lists both.
+- From M5-03: the plan tab reads a seat the roster lacks as „gracz 6 (nie ma na mapie)” and lets the
+  author pick another. A plan's emptied field is `references.emptyField` at `['computer', i, ...]`;
+  the Players stage opens it with `openPlan(seat, path)`, as the standing notice „Gra nie wczyta tej
+  mapy” does. Candidate rows: an `onExternal` condition at a slot no signal takes (the plan reads
+  „żaden sygnał”), a task or combination waiting for a slot no condition holds („warunek, którego nie
+  ma w planie”), the kept plan of a seat a person plays (27 seats in the corpus), a number past the
+  range the plan offers (corpus weights up to 100200), and the plan's `unparsed` lines.
 - From M2-03: a check runs on the `MapModel` and reads its documents and lanes directly; wire the
   checker with `model.listen((change) => checker.markChanged(change.parts))`. The validator's stages
   take `MapDocuments`, whose terrain is `decodedTerrainOf`, a full pass (51 / 129 ms a scope on
