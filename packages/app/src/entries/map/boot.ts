@@ -52,6 +52,7 @@ import { type PresentationPack, presentationPack } from '../../presentation/pack
 import type { SessionHost } from '../../session/index.js';
 import { HERO_PRESETS } from '../../view/admin-debug/spawn-catalog.js';
 import { type BootPhase, type BootProgress, mountBootProgress } from '../../view/boot/progress.js';
+import { draftEntry } from '../../view/editor-address.js';
 import { graphicsShaderWarmup } from '../../view/graphics/shader-warmup.js';
 import { drawMapLandscape } from '../../view/map-objects/landscape.js';
 import { webglAvailable } from '../../view/platform/browser-support.js';
@@ -265,7 +266,7 @@ async function openedMap(
   // The author fixes a map of the editor there; a newer one this build cannot edit either.
   const editable = source?.editor === true && checked.stage !== 'version';
   const naming = refusalNaming(source?.entry.players ?? [], source?.editor === true);
-  haltOnRefusedMap(mapId, refusalText(checked, naming), editable);
+  haltOnRefusedMap(mapId, refusalText(checked, naming), editable ? draftEntry(mapId) : null);
   return REFUSED;
 }
 

@@ -5,7 +5,7 @@ import {
   asksToPlay,
   OPENING_STAGE,
   openingSearch,
-  withoutPlay,
+  withoutAsking,
   withStage,
 } from '../../../src/entries/editor/address.js';
 import {
@@ -41,7 +41,7 @@ describe('the question about the match start', () => {
     const search = openingSearch('dolina', true, new URLSearchParams('lang=pol'));
     expect(asksToPlay(paramsOf(search))).toBe(true);
     expect(asksToPlay(paramsOf(openingSearch('dolina', false, new URLSearchParams())))).toBe(false);
-    const asked = withoutPlay(`http://127.0.0.1:5194/${search}`);
+    const asked = withoutAsking(`http://127.0.0.1:5194/${search}&fix=seat-0`);
     expect(asked.search).toBe('?lang=pol&editor=dolina');
   });
 });

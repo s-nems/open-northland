@@ -356,6 +356,8 @@ export const players = {
   start: {
     position: 'Position: {x}, {y} (Hexfelder)',
     nowhere: 'Noch ohne Platz auf der Karte.',
+    noUnit:
+      'Dieser Spieler hat keine einzige Einheit, darum lädt das Spiel die Karte nicht: Setze seinen Start oder Einheiten dieses Spielers.',
     place: 'Start setzen',
     move: 'Auf der Karte versetzen',
     armed: 'Auf die Karte klicken…',

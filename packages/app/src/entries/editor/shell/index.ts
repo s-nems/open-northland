@@ -24,7 +24,7 @@ import { createBrushOutline } from '../brush/outline.js';
 import { vertexOfNode } from '../brush/path.js';
 import { createExportFoot } from '../check/export-foot.js';
 import { createGameRefusals, refusalsOn } from '../check/game-refusals.js';
-import { createRefusalNotice, type RefusalWays } from '../check/refusal-notice.js';
+import { createRefusalNotice, type RefusalWays, refusalWay } from '../check/refusal-notice.js';
 import { createCheckStage, type MapProblems } from '../check/stage.js';
 import {
   GROUND_WASH_PARTNER,
@@ -228,6 +228,8 @@ export interface EditorShell {
   afterFrame(): void;
   /** „Zagraj” on the open map. */
   play(): void;
+  /** Goes to the fix of the first reason the game refuses the map for, where the editor has one. */
+  showFix(): void;
   dispose(): void;
 }
 
@@ -641,7 +643,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     },
     openSeat(seat) {
       openStage('players');
-      players.openSeat(seat);
+      players.openSeat(seat, 'start');
     },
     openPlan(seat, path) {
       openStage('players');
@@ -1085,7 +1087,8 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
   showMapName(model.meta);
   openStage(deps.openingStage);
   // The keyboard starts in the open stage, never on the page.
-  panels.focusFirst(deps.openingStage);
+  // A stage with no control yet, as Sprawdzenie while it lists nothing, gives it to its tab.
+  if (!panels.focusFirst(deps.openingStage)) tabs.focusSelected();
   if (deps.notice !== null) {
     // Beside it „Cofnij” for the step that built the view, and the rules left to fill in, one click away.
     const unfilled = model.main.script.folders.reduce(
@@ -1141,6 +1144,10 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     },
     mapShown: () => mapShown,
     play: () => play.start(),
+    showFix() {
+      const [first] = gameRefusals.current();
+      if (first !== undefined) refusalWay(first, deps.model, refusalWays)?.run();
+    },
     afterFrame() {
       tips.refresh();
       const view = camera.camera();

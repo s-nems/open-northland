@@ -578,10 +578,13 @@ check with its stable id.
   checker with `model.listen((change) => checker.markChanged(change.parts))`. The validator's stages
   take `MapDocuments`, whose terrain is `decodedTerrainOf`, a full pass (51 / 129 ms a scope on
   650 / 1000): run them off the main thread, and only after the terrain changed.
-- From M9-03: „Otwórz w edytorze” on a draft and on a refused start opens the editor on Sprawdzenie
-  (`editorEntry(id, REFUSALS_STAGE)`, `view/editor-address.ts`), and „Zagraj”'s refusal dialog offers
-  „Otwórz Sprawdzenie”; until the list holds the „Blokuje grę” rows, only the notice over the map says
-  them. „Zagraj” reads `createGameRefusals` (`play/flow.ts` `playStep`): once the problem model has
+- From M9-03: until this list holds the „Blokuje grę” rows, „Otwórz w edytorze” on a draft and on a
+  refused start opens the editor at the fix of the first reason, which the editor reads from the map
+  with its places (`draftEntry` in `view/editor-address.ts` asks with `fix`; the shell takes the
+  notice's way, `refusalWay`): a player without a unit on Gracze, a rule's empty field on Reguły with
+  „Do uzupełnienia”, a computer plan's on its field, anything else on Sprawdzenie; switch it to
+  Sprawdzenie with the row marked once the list exists (UI.md). „Zagraj”'s refusal dialog offers
+  „Otwórz Sprawdzenie”. „Zagraj” reads `createGameRefusals` (`play/flow.ts` `playStep`): once the problem model has
   the blocking rows, it reads those, one owner.
 - From M6-01a: rule checks import `../rules/script/` and hold one `scriptIndex` per scope. Unused
   places and groups: an empty `usesOf(id)`; computer-plan uses count, unit membership does not. A

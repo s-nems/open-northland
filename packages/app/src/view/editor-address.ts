@@ -9,8 +9,24 @@ export const EDITOR_PARAM = 'editor';
 export const EDITOR_STAGE_PARAM = 'stage';
 
 /** The editor's stage that holds what the game refuses a map for (UI.md „Sprawdzenie”), which a
- *  draft opens on. */
+ *  draft opens on when the kind of its first reason names no place to fix it. */
 export const REFUSALS_STAGE = 'check';
+
+/** `?fix`: once the map is open, the editor goes to the fix of the first reason the game refuses it
+ *  for, as its notice's way leads: a player without a unit, a rule's or a computer plan's field left
+ *  empty; a reason with no way stays on Sprawdzenie. */
+export const EDITOR_FIX_PARAM = 'fix';
+
+/** Whether the address `params` asks to go to the fix of the first reason. */
+export const asksToFix = (params: URLSearchParams): boolean => params.has(EDITOR_FIX_PARAM);
+
+/** The entry that opens the editor on draft `mapId` at the fix of the first reason the game refuses
+ *  it for, which the editor reads from the map itself, with its places. */
+export function draftEntry(mapId: string): string {
+  const search = new URLSearchParams(editorEntry(mapId, REFUSALS_STAGE));
+  search.set(EDITOR_FIX_PARAM, '');
+  return `?${search}`;
+}
 
 /** The entry that opens the editor, on map `mapId` where one is given, on its stage `stage`. */
 export function editorEntry(mapId?: string, stage?: string): string {

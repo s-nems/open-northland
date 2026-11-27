@@ -242,10 +242,10 @@ describe('assembleMapWorld with the world hosted during the art load', () => {
     serveFixture((kind, text) => (kind === 'script' ? text.replaceAll('"viking"', '"troll"') : text));
     expect(await assemble(map)).toBeNull();
     expect(mocks.haltOnRefusedMap.mock.calls).toEqual([
-      [MAP_ID, 'Pliki mapy są uszkodzone.', false],
-      [MAP_ID, 'Brakuje części plików mapy.', false],
-      [MAP_ID, 'Brakuje części plików mapy.', false],
-      [MAP_ID, 'Mapa używa plemienia, którego nie ma w tej wersji gry: „troll”.', false],
+      [MAP_ID, 'Pliki mapy są uszkodzone.', null],
+      [MAP_ID, 'Brakuje części plików mapy.', null],
+      [MAP_ID, 'Brakuje części plików mapy.', null],
+      [MAP_ID, 'Mapa używa plemienia, którego nie ma w tej wersji gry: „troll”.', null],
     ]);
     expect(hostWorld).not.toHaveBeenCalled();
     expect(mocks.appDestroy).toHaveBeenCalledTimes(4);
@@ -265,7 +265,10 @@ describe('assembleMapWorld with the world hosted during the art load', () => {
     expect(await assemble(map)).toBeNull();
     serveFixture((_, text) => text.replace('"format":1', '"format":2'));
     expect(await assemble(map)).toBeNull();
-    expect(mocks.haltOnRefusedMap.mock.calls.map(([, , editable]) => editable)).toEqual([true, false]);
+    expect(mocks.haltOnRefusedMap.mock.calls.map(([, , editor]) => editor)).toEqual([
+      `?editor=${MAP_ID}&stage=check&fix=`,
+      null,
+    ]);
   });
 
   it('surfaces a sprite failure only once the worker it started has stood up', async () => {

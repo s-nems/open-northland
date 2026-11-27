@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
+  asksToFix,
+  draftEntry,
   EDITOR_RETURN_PARAM,
   editorEntry,
   editorReturnEntry,
@@ -61,5 +63,18 @@ describe('the way back to the editor', () => {
     expect(editorReturnOf(carried)).toEqual({ mapId: 'walhalla', stage: 'players' });
     expect(withoutEditorReturn(carried).toString()).toBe('map=walhalla&seed=7');
     expect(search.toString()).toBe('map=walhalla&seed=7');
+  });
+});
+
+describe('a draft opened from the game', () => {
+  it('opens on Sprawdzenie and asks the editor for the fix of its first reason', () => {
+    const entry = draftEntry('szkic');
+    expect(Object.fromEntries(new URLSearchParams(entry))).toEqual({
+      editor: 'szkic',
+      stage: 'check',
+      fix: '',
+    });
+    expect(asksToFix(new URLSearchParams(entry))).toBe(true);
+    expect(asksToFix(new URLSearchParams(editorEntry('szkic')))).toBe(false);
   });
 });

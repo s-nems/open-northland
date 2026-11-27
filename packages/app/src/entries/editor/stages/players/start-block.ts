@@ -6,6 +6,7 @@ import {
   kitOf,
   playerStep,
   seatControl,
+  seatEligibility,
   setKit,
   startEdit,
 } from '@open-northland/editor/players';
@@ -78,7 +79,10 @@ export function createStartBlock(
         ? formatMessage(own.position, { x: start.headquarters.hx, y: start.headquarters.hy })
         : held > 0
           ? formatMessage(pluralForm(held, own.noHeadquarters, bcp47Tag()), { count: held, place: own.place })
-          : own.nowhere,
+          : // A seat a person may take that owns no unit is a refusal of the game: the line says the fix.
+            seatEligibility(view.script, entry).claimable && !closed
+            ? own.noUnit
+            : own.nowhere,
     );
     const armed = placing.armed() === seat;
     const place = button(start === undefined ? 'on-button on-button--primary' : 'on-button');

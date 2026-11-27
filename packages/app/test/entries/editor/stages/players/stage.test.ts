@@ -677,4 +677,23 @@ describe('the Players stage', () => {
     );
     expect(shown('seat.1.place')).toBe('Postaw start');
   });
+
+  it("a person's player without a unit says the fix, and the game's refusal opens it on „Postaw start”", async () => {
+    const { stage } = await openPlayersStage(
+      { seats: [seatRow(0, 'blue', { type: 'human' }), seatRow(1, 'red')], units: [] },
+      'scenario',
+    );
+    stage.openSeat(0, 'start');
+    await drawn();
+    expect(document.querySelector('.editor-players__position')?.textContent).toContain(
+      'Ten gracz nie ma żadnej jednostki, więc gra nie wczyta mapy: postaw start albo jednostki tego gracza.',
+    );
+    expect(document.activeElement?.getAttribute('data-key')).toBe('start.place');
+    // A computer's player without a unit loads: its line says only where it stands.
+    stage.openSeat(1, 'start');
+    await drawn();
+    expect(document.querySelector('.editor-players__position')?.textContent).toContain(
+      'Jeszcze bez miejsca na mapie.',
+    );
+  });
 });

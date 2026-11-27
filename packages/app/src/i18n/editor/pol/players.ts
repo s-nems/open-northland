@@ -360,6 +360,8 @@ export const players = {
   start: {
     position: 'Pozycja: {x}, {y} (hexy)',
     nowhere: 'Jeszcze bez miejsca na mapie.',
+    noUnit:
+      'Ten gracz nie ma żadnej jednostki, więc gra nie wczyta mapy: postaw start albo jednostki tego gracza.',
     place: 'Postaw start',
     move: 'Przestaw na mapie',
     armed: 'Kliknij na mapie…',

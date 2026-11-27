@@ -84,8 +84,9 @@ export interface PlayersStage {
   /** After an undo or redo of Gracze step `step`: open the tab it changed and put the keyboard on the
    *  control that shows the change. */
   travelled(step: CatalogueText): void;
-  /** Open the roster on the name of `seat`, as a player's row of „Teksty reguł” leads here. */
-  openSeat(seat: Seat): void;
+  /** Open the roster on `seat`: on its name, as a player's row of „Teksty reguł” leads here, or on its
+   *  start, as the game's refusal of a player without a unit does. */
+  openSeat(seat: Seat, at?: 'name' | 'start'): void;
   /** Back from Reguły, where a link led: the keyboard returns to the link. */
   returned(): void;
   /** Open the computer plan of `seat`, the keyboard on the field `path` names, else on its first
@@ -340,11 +341,11 @@ export function createPlayersStage(deps: PlayersStageDeps): PlayersStage {
       } else if (target.tab === 'teams') teams.reveal(target);
       else room.focus(target.key);
     },
-    openSeat(seat) {
+    openSeat(seat, at = 'name') {
       if (planOpen) closePlan();
       tab = 'roster';
       render();
-      roster.reveal(seat, { row: 'name' });
+      roster.reveal(seat, at === 'name' ? { row: 'name' } : { key: START_KEYS.place });
     },
     returned() {
       if (left === null) return;

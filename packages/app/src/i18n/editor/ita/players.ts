@@ -359,6 +359,8 @@ export const players = {
   start: {
     position: 'Posizione: {x}, {y} (esagoni)',
     nowhere: 'Ancora senza posto sulla mappa.',
+    noUnit:
+      'Questo giocatore non ha nessuna unità, quindi il gioco non caricherà la mappa: posiziona il suo inizio o unità di questo giocatore.',
     place: 'Posiziona la partenza',
     move: 'Sposta sulla mappa',
     armed: 'Fai clic sulla mappa…',

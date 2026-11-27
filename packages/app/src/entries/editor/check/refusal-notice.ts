@@ -38,10 +38,45 @@ export function editorSeats(model: MapModel): SeatNaming {
   };
 }
 
+/** The computer plan `stage`'s first reason is an empty field of, its seat and the field's path in
+ *  it; null for any other reason. */
+function emptyPlanField(stage: StageRefusals, model: MapModel) {
+  const [first] = stage.refusals;
+  if (first?.reason !== 'references.emptyField' || first.document !== 'script') return null;
+  const [list, row, ...field] = first.path;
+  const plan = list === 'computer' && typeof row === 'number' ? model.main.script.computer[row] : undefined;
+  return plan === undefined ? null : { seat: plan.seat, field };
+}
+
+/** The way to the fix of a reason: what its button says, and where it leads. */
+export interface RefusalWay {
+  readonly label: 'openUnfilled' | 'openPlan' | 'openSeat';
+  readonly run: () => void;
+}
+
+/**
+ * The way to the fix of `stage`'s first reason where the editor has one: the rules with a field left
+ * empty, a computer plan's empty field, or a player without a unit; null for a reason with none. The
+ * notice's buttons and a draft opened from the game's list both take it.
+ */
+export function refusalWay(stage: StageRefusals, model: MapModel, ways: RefusalWays): RefusalWay | null {
+  const [first] = stage.refusals;
+  if (first?.reason === 'references.emptyField' && first.document === 'script' && first.path[0] === 'folders')
+    return { label: 'openUnfilled', run: ways.openUnfilled };
+  const planField = emptyPlanField(stage, model);
+  if (planField !== null)
+    return { label: 'openPlan', run: () => ways.openPlan(planField.seat, planField.field) };
+  if (first?.reason === 'playable.personSeatWithoutUnit') {
+    const { seat } = first.params;
+    return { label: 'openSeat', run: () => ways.openSeat(seat) };
+  }
+  return null;
+}
+
 /**
  * The rows of what the game refuses the map for, each stage's first reason as the game's list words
- * it, with the way to its fix where the editor has one: a rule's empty field, a computer plan's empty
- * field and a player without a unit. The notice over the map and „Zagraj” both list them.
+ * it, with the way to its fix where the editor has one. The notice over the map and „Zagraj” both
+ * list them.
  */
 export function refusalRows(
   refusals: readonly StageRefusals[],
@@ -51,38 +86,13 @@ export function refusalRows(
 ): HTMLElement[] {
   const words = messages.check.gameRefusals;
   const { missingSeat } = messages.shell;
-  /** The computer plan a stage's first reason is an empty field of, and the field's path in it. */
-  const emptyPlanField = (stage: StageRefusals) => {
-    const [first] = stage.refusals;
-    if (first?.reason !== 'references.emptyField' || first.document !== 'script') return null;
-    const [list, row, ...field] = first.path;
-    const plan = list === 'computer' && typeof row === 'number' ? model.main.script.computer[row] : undefined;
-    return plan === undefined ? null : { seat: plan.seat, field };
-  };
-  const wayOf = (stage: StageRefusals): HTMLButtonElement | null => {
-    const [first] = stage.refusals;
-    if (
-      first?.reason === 'references.emptyField' &&
-      first.document === 'script' &&
-      first.path[0] === 'folders'
-    )
-      return wayButton(words.openUnfilled, ways.openUnfilled);
-    const planField = emptyPlanField(stage);
-    if (planField !== null)
-      return wayButton(words.openPlan, () => ways.openPlan(planField.seat, planField.field));
-    if (first?.reason === 'playable.personSeatWithoutUnit') {
-      const { seat } = first.params;
-      return wayButton(words.openSeat, () => ways.openSeat(seat));
-    }
-    return null;
-  };
   const seats = editorSeats(model);
   return refusals.map((stage) => {
     const row = element('li', 'editor-refusals__row');
     row.innerHTML = GLYPH.warning;
     const said = element('span', '');
     // An empty field of a computer plan is named by its plan and seat, not as a rule's.
-    const seat = emptyPlanField(stage)?.seat;
+    const seat = emptyPlanField(stage, model)?.seat;
     write(
       said,
       seat === undefined
@@ -90,8 +100,8 @@ export function refusalRows(
         : formatMessage(words.emptyPlan, { seat, name: seats.name(seat) ?? missingSeat }),
     );
     row.append(said);
-    const way = wayOf(stage);
-    if (way !== null) row.append(way);
+    const way = refusalWay(stage, model, ways);
+    if (way !== null) row.append(wayButton(words[way.label], way.run));
     return row;
   });
 }

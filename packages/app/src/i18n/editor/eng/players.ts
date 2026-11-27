@@ -346,6 +346,8 @@ export const players = {
   start: {
     position: 'Position: {x}, {y} (hexes)',
     nowhere: 'No place on the map yet.',
+    noUnit:
+      'This player has no unit, so the game will not load the map: place its start or units of this player.',
     place: 'Place start',
     move: 'Move on the map',
     armed: 'Click on the map…',

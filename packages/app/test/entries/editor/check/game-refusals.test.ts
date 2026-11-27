@@ -8,7 +8,7 @@ import {
   refusalStageOf,
   refusalsOn,
 } from '../../../../src/entries/editor/check/game-refusals.js';
-import { createRefusalNotice } from '../../../../src/entries/editor/check/refusal-notice.js';
+import { createRefusalNotice, refusalWay } from '../../../../src/entries/editor/check/refusal-notice.js';
 import { editorMessages } from '../../../../src/i18n/editor/pol/index.js';
 import { setActiveLocale } from '../../../../src/i18n/index.js';
 
@@ -79,6 +79,30 @@ describe("the game's refusals of the open map", () => {
     expect(openSeat).toHaveBeenCalledExactlyOnceWith(0);
     notice.show([]);
     expect(notice.element.hidden).toBe(true);
+  });
+
+  it('takes the way of the first reason a draft opens at, and none for a reason without one', () => {
+    const model = openMapModel(openedFixture().map);
+    editScript(model, (script) => ({ ...script, units: [] }));
+    const ways = { openUnfilled: vi.fn(), openSeat: vi.fn(), openPlan: vi.fn() };
+    const [first] = createGameRefusals(model, CONTENT_NAMES).current();
+    if (first === undefined) throw new Error('the map without units plays');
+    refusalWay(first, model, ways)?.run();
+    expect(ways.openSeat).toHaveBeenCalledExactlyOnceWith(0);
+    const tribe = {
+      stage: 'contentNames' as const,
+      refusals: [
+        {
+          reason: 'contentNames.missing' as const,
+          params: { kind: 'tribe' as const, name: 'troll' },
+          document: 'script' as const,
+          subMap: null,
+          path: ['seats', 0, 'tribe'],
+        },
+      ],
+      omitted: 0,
+    };
+    expect(refusalWay(tribe, model, ways)).toBeNull();
   });
 
   it("leads a rule's empty field to the rules left to fill, and a computer plan's to its field", () => {

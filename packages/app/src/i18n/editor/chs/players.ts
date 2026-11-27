@@ -296,6 +296,7 @@ export const players = {
   start: {
     position: '位置：{x}, {y}（格）',
     nowhere: '地图上还没有位置。',
+    noUnit: '这名玩家没有任何单位，所以游戏不会载入这张地图：放置起点或这名玩家的单位。',
     place: '放置起点',
     move: '在地图上移动',
     armed: '点击地图…',

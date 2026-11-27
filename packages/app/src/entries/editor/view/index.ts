@@ -25,7 +25,7 @@ import {
   mountBootProgress,
 } from '../../../view/boot/progress.js';
 import { type CameraController, clientToScreen } from '../../../view/camera/index.js';
-import { matchStartEntry } from '../../../view/editor-address.js';
+import { asksToFix, matchStartEntry } from '../../../view/editor-address.js';
 import { linkWorldPrograms } from '../../../view/graphics/night-shaders.js';
 import { graphicsShaderWarmup } from '../../../view/graphics/shader-warmup.js';
 import { carriedParams, menuSearch } from '../../../view/params.js';
@@ -39,7 +39,7 @@ import { haltOnMissingContent, haltOnMissingGraphics } from '../../../view/runti
 import { createWorldTeardown } from '../../../view/runtime/world-teardown.js';
 import { readStoredSettings, windowBacking } from '../../../view/settings/store.js';
 import { targetSearch } from '../../../view/target-search.js';
-import { addressedStage, asksToPlay, openingSearch, withoutPlay, withStage } from '../address.js';
+import { addressedStage, asksToPlay, openingSearch, withoutAsking, withStage } from '../address.js';
 import { type CellGrid, cellUnder } from '../layers/cells.js';
 import { createLibraryClient, workerLibraryLink } from '../library/client.js';
 import { showEditorNotice } from '../notice.js';
@@ -260,16 +260,19 @@ async function showMapView(
     if (mounted === null) app.destroy(false, { children: true });
   }
   await boot.finish();
-  // „Zagraj” on a library card opened the map to ask about its match start; a reload asks no more.
-  if (asksToPlay(new URLSearchParams(window.location.search))) {
-    replaceEntryUrl(withoutPlay(window.location.href));
-    mounted.play();
-  }
+  // A draft's „Otwórz w edytorze” shows the fix of its first reason, and „Zagraj” on a library card
+  // asks about the match start; a reload asks neither again.
+  const address = new URLSearchParams(window.location.search);
+  replaceEntryUrl(withoutAsking(window.location.href));
+  if (asksToFix(address)) mounted.fix();
+  if (asksToPlay(address)) mounted.play();
   return true;
 }
 
 /** The open map's view, for what its address asks once it shows. */
 interface MapView {
+  /** Goes to the fix of the first reason the game refuses the map for. */
+  fix(): void;
   /** „Zagraj” on the open map. */
   play(): void;
 }
@@ -560,7 +563,7 @@ function mountMapView(
       session.dispose();
     },
   });
-  return { play: () => shell.play() };
+  return { fix: () => shell.showFix(), play: () => shell.play() };
 
   /**
    * Builds the view anew for the terrain now in place, its camera over the cells it showed. A build that

@@ -12,8 +12,8 @@ export interface StagePanels {
   /** Hand the keyboard to the open wide stage's map button. */
   focusPaneButton(stage: StageId): void;
   /** Hand the keyboard to the first control of `stage` a Tab reaches, without the ring a key gives it,
-   *  so the arrows go on panning the map until a key walks there. */
-  focusFirst(stage: StageId): void;
+   *  so the arrows go on panning the map until a key walks there; false when the stage has none. */
+  focusFirst(stage: StageId): boolean;
 }
 
 /** The controls a Tab stops at. */
@@ -118,6 +118,7 @@ export function createStagePanels(
           control.tabIndex >= 0 && !control.matches(':disabled') && control.closest('[hidden]') === null,
       );
       first?.focus({ preventScroll: true, focusVisible: false });
+      return first !== undefined;
     },
   };
 }
