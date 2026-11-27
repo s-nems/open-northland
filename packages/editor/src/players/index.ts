@@ -172,6 +172,8 @@ export {
   removalEffects,
   type StartChange,
   type StartRefusal,
+  tradedGroupsLeft,
   untaggedCounters,
   withoutUnits,
+  withoutUnitsAndTrades,
 } from './units.js';

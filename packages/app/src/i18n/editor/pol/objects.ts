@@ -86,14 +86,19 @@ export const objects = {
       many: '{count} budynków i ludzi',
     },
   },
+  hidden: {
+    line: 'Ukryte: {objects} zamkniętego gracza {seat}. Gra ich nie tworzy.',
+    objects: { one: '{count} obiekt', few: '{count} obiekty', many: '{count} obiektów' },
+    open: 'Otwórz etap Gracze',
+  },
   eraser: {
     filter: 'Co usuwa gumka',
     all: 'Wszystko',
     allTip:
-      'Wszystko pod gumką: rośliny, skały, złoża, zwierzęta, ryby, efekty i inne. Budynki i ludzie zostają.',
+      'Wszystko pod gumką: rośliny, skały, złoża, zwierzęta, ryby, efekty, inne oraz budynki i ludzie.',
     size: 'Rozmiar gumki',
     sizeTip: 'Zmniejsz lub zwiększ gumkę: [ i ]',
-    note: 'Usuwa obiekty pod gumką, podłoża nie rusza. Jedno pociągnięcie to jedno cofnięcie. O zwierzęta z grup reguł gumka najpierw zapyta.',
+    note: 'Usuwa obiekty pod gumką, podłoża nie rusza. Jedno pociągnięcie to jedno cofnięcie. O obiekty z grup reguł i o ich powiązania gumka najpierw zapyta.',
     cancelled: 'Usuwanie przerwane, nic nie zniknęło.',
   },
   scatter: {
@@ -262,7 +267,18 @@ export const objects = {
       many: 'używa jej {count} reguł',
     },
     noRules: 'żadna reguła jej nie używa',
-    note: 'Usunięte zwierzęta znikną też z grupy, więc reguły mogą zadziałać inaczej. Cofnij (Ctrl + Z) przywraca wszystko.',
+    note: 'Usunięte obiekty znikną też z grup, więc reguły mogą zadziałać inaczej. Cofnij (Ctrl + Z) przywraca wszystko.',
+    linksTitle: 'Usunąć obiekty z ich powiązaniami?',
+    links: {
+      one: 'znika {count} powiązanie innej jednostki z nimi: dom, praca, rodzina albo załoga',
+      few: 'znikają {count} powiązania innych jednostek z nimi: dom, praca, rodzina albo załoga',
+      many: 'znika {count} powiązań innych jednostek z nimi: dom, praca, rodzina albo załoga',
+    },
+    offers: {
+      one: 'znika {count} oferta handlowa grupy, która zostaje bez budynku',
+      few: 'znikają {count} oferty handlowe grup, które zostają bez budynku',
+      many: 'znika {count} ofert handlowych grup, które zostają bez budynku',
+    },
     cancel: 'Anuluj',
     outside: 'Tylko te spoza grup',
     all: 'Usuń wszystkie',

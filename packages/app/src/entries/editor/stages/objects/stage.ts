@@ -1,4 +1,4 @@
-import type { GroundTable } from '@open-northland/data/map-format';
+import type { GroundTable, Seat } from '@open-northland/data/map-format';
 import type { History } from '@open-northland/editor/history';
 import type { MapModel } from '@open-northland/editor/model';
 import {
@@ -23,6 +23,7 @@ import { letterOf } from '../../shell/keys.js';
 import type { ToolMouse } from '../../shell/mouse-line.js';
 import { keepKeyboardOnPanel } from '../../shell/panel-keyboard.js';
 import { seatColourName } from '../../shell/seat-ink.js';
+import type { PlayerChoices } from '../players/choices.js';
 import { depositAmounts, depositUnits, FISH_TINT, PLAIN_TINT, resourceTint } from './amounts.js';
 import {
   type CatalogueEntry,
@@ -35,9 +36,11 @@ import {
 import { createEraseOptions } from './erase-options.js';
 import { createEraseTool, type EraserOptions } from './erase-tool.js';
 import { createFindFoot } from './find.js';
+import { createHiddenLine } from './hidden-line.js';
 import { kindPickerKinds } from './kind-picker.js';
 import type { ObjectsMap } from './map.js';
 import { createPlaceOptions, type OwnerChoice } from './options.js';
+import { ownedNames } from './owned-names.js';
 import { createPicker } from './picker.js';
 import { createPlaceTool, type Taken } from './place-tool.js';
 import { createScatterBlock } from './scatter-block.js';
@@ -80,6 +83,10 @@ export interface ObjectsContent {
   readonly animalPicture: (image: HTMLImageElement, species: string, boxPx: number) => boolean;
   /** Fill a good icon's frame with the swarm fish, `boxPx` square. */
   readonly fishPicture: (frame: HTMLElement, boxPx: number) => void;
+  /** The game's name of a vehicle type by its slug; null for one the content lacks. */
+  readonly vehicleName: (slug: string) => string | null;
+  /** The game's name of a signpost. */
+  readonly signpost: string;
 }
 
 export interface ObjectsStageDeps {
@@ -87,8 +94,12 @@ export interface ObjectsStageDeps {
   readonly model: MapModel;
   readonly history: History;
   readonly content: ObjectsContent;
+  /** What the Players stage names and offers from the content, which the units a seat owns read. */
+  readonly choices: PlayerChoices;
   readonly map: ObjectsMap;
   readonly toast: (text: string) => void;
+  /** Open player `seat` in the Players stage, leaving the way back here. */
+  readonly openSeat: (seat: Seat) => void;
   /** Whether a popover or a dialog holds the keys. */
   readonly busy: () => boolean;
 }
@@ -251,18 +262,34 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
   });
   block.prepend(scatter.picker);
   block.append(scatter.options);
+  const owned = ownedNames({
+    words: deps.words,
+    choices: deps.choices,
+    vehicleName: content.vehicleName,
+    signpost: content.signpost,
+  });
   const foot = createFindFoot({
     words,
     scope: () => model.main,
     kinds,
-    labelOf: (kind: CensusKind) =>
-      kind.thing === 'landscape'
-        ? (byName.get(kind.name)?.label ?? kind.name)
-        : kind.thing === 'herd'
-          ? content.speciesLabel(kind.species)
-          : words.shoal,
+    ownedKind: owned.kindOf,
+    labelOf: (kind: CensusKind) => {
+      switch (kind.thing) {
+        case 'landscape':
+          return byName.get(kind.name)?.label ?? kind.name;
+        case 'herd':
+          return content.speciesLabel(kind.species);
+        case 'owned':
+          return owned.label(kind.kind);
+        case 'shoal':
+          return words.shoal;
+      }
+    },
     map: deps.map,
   });
+  const hidden = createHiddenLine(words, deps.openSeat);
+  foot.element.append(hidden.element);
+  hidden.show(model.main.script);
   root.append(foot.element);
 
   const placeTool = createPlaceTool({
@@ -379,6 +406,7 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
       changed = movedUnits(before, units) ?? changed;
       // A change of the seats shows or hides units that did not move.
       foot.changed(null);
+      hidden.show(model.main.script);
       return;
     }
     if (change.kind === 'fish' || (change.kind === 'nodes' && change.lane === 'objectType')) {

@@ -22,6 +22,8 @@ const KINDS = new Map([
   ['tree', kind('tree', 'trees')],
   ['rock', kind('rock', 'rocks')],
 ]);
+/** No building stands on a node of the world. */
+const NO_BUILDING = () => null;
 
 /** A meadow with a tree on (10, 10), a rock on (11, 10), a shoal and a deer on (10, 11), and a person. */
 function opened(): MapModel {
@@ -47,15 +49,15 @@ function opened(): MapModel {
 }
 
 describe('the eraser', () => {
-  it('takes off what the filter marks in one undo step, and leaves the ground and the people', () => {
+  it('takes off what the filter marks in one undo step, people too, and leaves the ground', () => {
     const model = opened();
     const history = createHistory();
     const { terrain } = model.main;
     const ground = [...terrain.lanes.groundA];
     const units = model.main.script.units;
-    const marks = eraserMarks(model.main, KINDS, 'all');
+    const marks = eraserMarks(model.main, KINDS, 'all', NO_BUILDING);
     marks.mark(brushNodes(terrain, { hx: 10, hy: 10 }, 3));
-    expect(marks.count).toBe(4);
+    expect(marks.count).toBe(5);
     expect([...marks.where].sort((a, b) => a - b)).toEqual([node(10, 10), node(11, 10), node(10, 11)]);
     eraseObjects(model, history, null, marks.marked, STEP);
 
@@ -64,7 +66,7 @@ describe('the eraser', () => {
       NO_OBJECT,
     ]);
     expect(terrain.fish).toEqual([]);
-    expect(model.main.script.units.map((unit) => unit.id)).toEqual(['u1', 'u2', 'u10']);
+    expect(model.main.script.units.map((unit) => unit.id)).toEqual(['u1', 'u2']);
     expect([...terrain.lanes.groundA]).toEqual(ground);
     expect(history.undo()?.name).toEqual(STEP.name);
     expect(terrain.lanes.objectType[node(10, 10)]).not.toBe(NO_OBJECT);
@@ -77,19 +79,78 @@ describe('the eraser', () => {
     const model = opened();
     const history = createHistory();
     const covered = brushNodes(model.main.terrain, { hx: 10, hy: 10 }, 3);
-    const trees = eraserMarks(model.main, KINDS, 'trees');
+    const trees = eraserMarks(model.main, KINDS, 'trees', NO_BUILDING);
     trees.mark(covered);
-    expect([[...trees.marked.nodes], trees.marked.shoals.size, trees.marked.animals.size]).toEqual([
+    expect([[...trees.marked.nodes], trees.marked.shoals.size, trees.marked.units.size]).toEqual([
       [node(10, 10)],
       0,
       0,
     ]);
-    const animals = eraserMarks(model.main, KINDS, 'animals');
+    const animals = eraserMarks(model.main, KINDS, 'animals', NO_BUILDING);
     animals.mark(covered);
-    expect([...animals.marked.animals]).toEqual(['u9']);
-    const effects = eraserMarks(model.main, KINDS, 'effects');
+    expect([...animals.marked.units]).toEqual(['u9']);
+    const owned = eraserMarks(model.main, KINDS, 'owned', NO_BUILDING);
+    owned.mark(covered);
+    expect([...owned.marked.units]).toEqual(['u10']);
+    const effects = eraserMarks(model.main, KINDS, 'effects', NO_BUILDING);
     effects.mark(covered);
     eraseObjects(model, history, null, effects.marked, STEP);
     expect(history.nextUndo).toBeNull();
+  });
+
+  it("takes a building by its walls with the links to it and its group's offers, never a closed seat's unit", () => {
+    const model = opened();
+    const history = createHistory();
+    const { script } = model.main;
+    const house = {
+      id: 'u11',
+      kind: 'building',
+      hx: 4,
+      hy: 4,
+      seat: 0,
+      house: 'home',
+      level: 0,
+      group: 'g1',
+    } as const;
+    const lodger = {
+      id: 'u12' as const,
+      kind: 'person' as const,
+      hx: 2,
+      hy: 2,
+      seat: 0,
+      tribe: 'viking',
+      job: 'carrier',
+      attachedTo: ['u11' as const],
+    };
+    const hidden = {
+      id: 'u13',
+      kind: 'person',
+      hx: 5,
+      hy: 4,
+      seat: 1,
+      tribe: 'viking',
+      job: 'carrier',
+    } as const;
+    const offer = { give: 'wood', giveAmount: 1, take: 'iron', takeAmount: 1 };
+    model.setDocument(
+      null,
+      'script',
+      {
+        ...script,
+        seats: script.seats.map((entry) => (entry.seat === 1 ? { ...entry, type: 'none' } : entry)),
+        groups: [{ id: 'g1', kind: 'buildings', number: 1, trades: [offer] }],
+        units: [...script.units, house, lodger, hidden],
+      },
+      ['units', 'seats'],
+    );
+    // The building's walls stand on the node east of its anchor in the world.
+    const marks = eraserMarks(model.main, KINDS, 'owned', (at) => (at === node(5, 4) ? 'u11' : null));
+    marks.mark([node(5, 4)]);
+    expect([...marks.marked.units]).toEqual(['u11']);
+    eraseObjects(model, history, null, marks.marked, STEP);
+    const after = model.main.script;
+    expect(after.units.map((unit) => unit.id)).toEqual(['u1', 'u2', 'u9', 'u10', 'u12', 'u13']);
+    expect(after.units.find((unit) => unit.id === 'u12')).not.toHaveProperty('attachedTo');
+    expect(after.groups).toEqual([{ id: 'g1', kind: 'buildings', number: 1 }]);
   });
 });

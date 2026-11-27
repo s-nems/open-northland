@@ -99,6 +99,7 @@ async function toolOver(
       reveal: () => {},
       ghost: (view) => seen.ghosts.push(view),
       buildingAt: (hx, hy) => (hx === BUILDING_NODE.col && hy === BUILDING_NODE.row ? 'Koszary' : null),
+      buildingOn: () => null,
       // The pointer at client point (9, 9) is on the wall of node 20.
       objectAt: (x, y) => (x === DRAWN_WALL.x && y === DRAWN_WALL.y ? { col: 2, row: 3 } : null),
       walkable: (hx) => hx !== UNWALKED_COLUMN,

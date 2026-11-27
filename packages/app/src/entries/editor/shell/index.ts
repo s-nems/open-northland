@@ -75,6 +75,7 @@ import type { GroundArt } from '../view/ground-art.js';
 import type { GroundSwatch } from '../view/ground-swatches.js';
 import type { HexNames } from '../view/hex-names.js';
 import type { UnitPreview } from '../view/unit-preview.js';
+import { createWorldUnits } from '../view/world-units.js';
 import { createArmedMap } from './armed.js';
 import { followFieldEdit } from './field-edit.js';
 import { createShellFrame } from './frame.js';
@@ -460,13 +461,20 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
   // marks and the ring of a found object.
   const ghost = createObjectGhost(deps.elevation);
   const objectMarks = createObjectMarks(deps.elevation, nodeBounds(deps.terrain));
+  const worldUnits = createWorldUnits(() => deps.model.main.script.units);
   const objects = createObjectsStage({
     words,
     model: deps.model,
     history,
     content: deps.objects,
+    choices: deps.playerChoices,
     toast: (text) => toasts.show(text),
     busy: () => keys.openPopover() !== undefined,
+    openSeat(seat) {
+      openStage('players');
+      players.openSeat(seat);
+      trailBack('objects', words.objects.hidden.open, () => undefined);
+    },
     map: {
       canvas: deps.canvas,
       spaceGrabs: () => camera.spaceGrabs(),
@@ -495,6 +503,13 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
         const thing = taker?.kind === 'entity' ? entityById(snapshot, taker.id) : undefined;
         if (taker == null || thing === undefined || !isBuilding(thing)) return null;
         return hexNames.thing(taker)?.name ?? null;
+      },
+      buildingOn(node) {
+        const { hexes, snapshot } = deps.world();
+        const hex = hexAt(hexes, node % hexes.width, Math.floor(node / hexes.width));
+        if (hex?.take !== 'blocks' || hex.taker?.kind !== 'entity') return null;
+        const unit = worldUnits.unitOf(snapshot, hex.taker.id);
+        return unit?.kind === 'building' ? unit.id : null;
       },
       objectAt: deps.objectAt,
       walkable(hx, hy) {

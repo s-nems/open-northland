@@ -11,6 +11,7 @@ import type { NodeRange } from '../../../../../src/entries/editor/layers/range.j
 import type { MapPick } from '../../../../../src/entries/editor/shell/armed.js';
 import { createObjectsStage } from '../../../../../src/entries/editor/stages/objects/stage.js';
 import { loadEditorMessages } from '../../../../../src/i18n/editor/index.js';
+import { CHOICES } from '../../../../support/players-stage.js';
 
 /** The fixture's patterns: `meadow 01` walks, `water 01` is water. */
 const GROUNDS = groundTable({
@@ -67,7 +68,10 @@ afterEach(() => {
   document.body.replaceChildren();
 });
 
-async function openedStage(model = openMapModel(openedFixture().map)) {
+async function openedStage(
+  model = openMapModel(openedFixture().map),
+  openSeat: (seat: number) => void = () => {},
+) {
   if (TREE === undefined) throw new Error('no tree kind');
   const history = createHistory();
   const canvas = document.body.appendChild(document.createElement('canvas'));
@@ -114,7 +118,10 @@ async function openedStage(model = openMapModel(openedFixture().map)) {
       speciesLabel: (species) => species,
       animalPicture: () => false,
       fishPicture: () => {},
+      vehicleName: () => null,
+      signpost: 'Drogowskaz',
     },
+    choices: CHOICES,
     map: {
       canvas,
       nodeAt: (x, y) => ({ col: x, row: y }),
@@ -128,6 +135,7 @@ async function openedStage(model = openMapModel(openedFixture().map)) {
       reveal: (box) => seen.revealed.push(box),
       ghost: (view) => seen.ghosts.push(view === null ? null : (view.refusal ?? view.note)),
       buildingAt: () => null,
+      buildingOn: () => null,
       objectAt: () => null,
       walkable: () => true,
       ownerColour: () => 0,
@@ -146,6 +154,7 @@ async function openedStage(model = openMapModel(openedFixture().map)) {
     },
     toast: (text) => seen.toasts.push(text),
     busy: () => false,
+    openSeat,
   });
   document.body.append(stage.element);
   stage.opened();
@@ -233,6 +242,35 @@ describe('the Objects stage', () => {
     expect(foot?.querySelector('.editor-objects__found')?.textContent).toBe('2 z 3');
     stage.left();
     expect(seen.found.at(-1)).toBeNull();
+    stage.dispose();
+  });
+
+  it('finds people by trade, and says under the count what a closed player owns, with the way to it', async () => {
+    const model = openMapModel(openedFixture().map);
+    const opened: number[] = [];
+    const { stage, seen } = await openedStage(model, (seat) => opened.push(seat));
+    // The fixture's two people are carriers of seats 0 and 1, which the catalogue names by their slug.
+    chooseFound(stage.element, 'carrier (nie ma w grze) (2)');
+    expect([seen.centred.at(-1), stage.element.querySelector('.editor-objects__found')?.textContent]).toEqual(
+      [{ hx: 1, hy: 1 }, '1 z 2'],
+    );
+    const hidden = () => stage.element.querySelector<HTMLElement>('.editor-objects__hidden');
+    expect(hidden()?.hidden).toBe(true);
+    const { script } = model.main;
+    model.setDocument(
+      null,
+      'script',
+      {
+        ...script,
+        seats: script.seats.map((entry) => (entry.seat === 1 ? { ...entry, type: 'none' } : entry)),
+      },
+      ['seats'],
+    );
+    expect(hidden()?.textContent).toBe(
+      'Ukryte: 1 obiekt zamkniętego gracza 1. Gra ich nie tworzy. Otwórz etap Gracze',
+    );
+    hidden()?.querySelector('button')?.click();
+    expect(opened).toEqual([1]);
     stage.dispose();
   });
 

@@ -6,11 +6,8 @@ import { createSlider } from '../../controls/slider.js';
 import { type GridLines, rovingGrid } from '../../shell/grid.js';
 import type { EraserOptions } from './erase-tool.js';
 
-/** What „Gumka” offers to take off: everything, or one category of the ones the stage places so far. */
-const FILTERS: readonly EraserFilter[] = [
-  'all',
-  ...OBJECT_CATEGORIES.filter((category) => category !== 'owned'),
-];
+/** What „Gumka” offers to take off: everything, or one category. */
+const FILTERS: readonly EraserFilter[] = ['all', ...OBJECT_CATEGORIES];
 
 export interface EraseOptionsPanel {
   readonly element: HTMLElement;

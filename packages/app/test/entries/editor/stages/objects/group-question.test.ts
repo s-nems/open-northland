@@ -66,7 +66,7 @@ function scopeWithHerd(ruled = false) {
   return model.main;
 }
 
-const erased: ErasedObjects = { nodes: new Set([2]), shoals: new Set(), animals: new Set(['u3', 'u4']) };
+const erased: ErasedObjects = { nodes: new Set([2]), shoals: new Set(), units: new Set(['u3', 'u4']) };
 
 describe('the question before erasing animals of a group', () => {
   it('names each group with how many marked it holds, and erases only those outside groups when asked', async () => {
@@ -79,7 +79,7 @@ describe('the question before erasing animals of a group', () => {
       erased,
       count: 3,
       scale: 1,
-      erase: (what, count) => calls.push({ animals: [...what.animals], count }),
+      erase: (what, count) => calls.push({ animals: [...what.units], count }),
       closed: () => {
         closed++;
       },
@@ -121,12 +121,54 @@ describe('the question before erasing animals of a group', () => {
     askAboutGroups({
       words,
       scope: openMapModel(openedFixture().map).main,
-      erased: { ...erased, animals: new Set() },
+      erased: { ...erased, units: new Set() },
       count: 1,
       scale: 1,
       erase: (_what, count) => calls.push(count),
       closed: () => {},
     });
     expect([calls, document.querySelector('dialog')]).toEqual([[1], null]);
+  });
+
+  it("asks before taking a building others live in and its group's offers, naming the losses with counts", async () => {
+    const words = await loadEditorMessages('pol');
+    const model = openMapModel(openedFixture().map);
+    const { script } = model.main;
+    const offer = { give: 'wood', giveAmount: 1, take: 'iron', takeAmount: 1 };
+    model.setDocument(
+      null,
+      'script',
+      {
+        ...script,
+        groups: [{ id: 'g2', kind: 'buildings', number: 3, trades: [offer, offer] }],
+        units: [
+          ...script.units.map((unit) =>
+            unit.kind === 'person' ? { ...unit, attachedTo: ['u9' as const] } : unit,
+          ),
+          { id: 'u9', kind: 'building', hx: 6, hy: 6, seat: 0, house: 'home', level: 0, group: 'g2' },
+        ],
+      },
+      ['units'],
+    );
+    const calls: string[][] = [];
+    askAboutGroups({
+      words,
+      scope: model.main,
+      erased: { nodes: new Set(), shoals: new Set(), units: new Set(['u9']) },
+      count: 1,
+      scale: 1,
+      erase: (what) => calls.push([...what.units]),
+      closed: () => {},
+    });
+    const dialog = document.querySelector('dialog');
+    expect([...(dialog?.querySelectorAll('li') ?? [])].map((line) => line.textContent)).toEqual([
+      'Grupa 3: 1 z 1, żadna reguła jej nie używa',
+      'znikają 2 powiązania innych jednostek z nimi: dom, praca, rodzina albo załoga',
+      'znikają 2 oferty handlowe grup, które zostają bez budynku',
+    ]);
+    [...(dialog?.querySelectorAll('button') ?? [])]
+      .find((button) => button.textContent === 'Usuń wszystkie')
+      ?.click();
+    expect(calls).toEqual([['u9']]);
   });
 });

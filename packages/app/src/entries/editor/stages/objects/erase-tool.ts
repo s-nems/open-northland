@@ -53,9 +53,10 @@ const SMALLER_KEY = '[';
 const LARGER_KEY = ']';
 
 /**
- * „Gumka” (UI.md "Eraser"): a drag marks the objects under the brush that the filter takes, each crossed
- * out in red until the button comes up; the release takes them off as one undo step, ground left as it
- * is, after asking about the animals a rule's group holds. Esc and the right button take the marks back
+ * „Gumka” (UI.md "Eraser"): a drag marks the objects under the brush that the filter takes, a building
+ * by its walls too, each crossed out in red until the button comes up; the release takes them off as one
+ * undo step, ground left as it is, after asking about the units a rule's group holds and the links and
+ * offers that go with them. Esc and the right button take the marks back
  * and erase nothing. The brush stamps on the nodes the pointer passes, so a brush one cell wide takes
  * the object of one node.
  */
@@ -111,7 +112,7 @@ export function createEraseTool(deps: EraseToolDeps): EraseTool {
     pick: () => {},
     begin() {
       const { filter, size } = deps.options();
-      const open = eraserMarks(model.main, deps.kinds, filter);
+      const open = eraserMarks(model.main, deps.kinds, filter, (node) => map.buildingOn(node));
       marks = open;
       // The brush's stamp spacing counted in nodes, half the way it counts in vertices, so a drag of a
       // brush one cell wide misses no node.

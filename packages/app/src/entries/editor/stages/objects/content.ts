@@ -4,10 +4,11 @@ import { systems } from '@open-northland/sim';
 import type { UiString } from '../../../../content/gui/gfx.js';
 import type { ContentIr } from '../../../../content/ir/rows.js';
 import { mapGroundTable } from '../../../../content/map/loader.js';
+import { vehicleTitle } from '../../../../hud/details-panel/model/context.js';
 import { createGoodIconPainter } from '../../../../hud/dom/good-art.js';
 import { createKnowledgeArt } from '../../../../hud/dom/knowledge/art.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
-import { bcp47Tag } from '../../../../i18n/index.js';
+import { bcp47Tag, messages } from '../../../../i18n/index.js';
 import { buildingLabelsFromContent } from '../../../../view/game-tool-panel.js';
 import { chestRewardLabel } from '../../../../view/unit-controls/action-hint/chest-contents.js';
 import { creatureName } from '../../../../view/unit-controls/action-hint/nature-name.js';
@@ -67,5 +68,10 @@ export function objectsContent(
     fishPicture(frame, boxPx) {
       if (fishGood !== undefined) goodIcon(frame, fishGood, boxPx);
     },
+    vehicleName(slug) {
+      const vehicle = content.vehicles.find((row) => row.id === slug);
+      return vehicle === undefined ? null : vehicleTitle(content, vehicle.typeId);
+    },
+    signpost: messages().hud.signpost,
   };
 }

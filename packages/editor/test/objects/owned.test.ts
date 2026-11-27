@@ -20,7 +20,12 @@ const isHeadquarters = (house: string) => house === 'hq';
 const SIZE = 200;
 const ground = testGround(SIZE, SIZE);
 const HQ: Unit = { id: 'u1', kind: 'building', hx: 100, hy: 100, seat: 0, house: 'hq', level: 0 };
-const woman = (id: Unit['id'], hx: number, hy: number, seat: Unit['seat'] = 0): Unit => ({
+const woman = (
+  id: Unit['id'],
+  hx: number,
+  hy: number,
+  seat: Unit['seat'] = 0,
+): Extract<Unit, { kind: 'person' }> => ({
   id,
   kind: 'person',
   hx,

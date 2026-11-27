@@ -86,14 +86,19 @@ export const objects = {
       many: '{count} Gebäude und Menschen',
     },
   },
+  hidden: {
+    line: 'Verborgen: {objects} des geschlossenen Spielers {seat}. Das Spiel erzeugt sie nicht.',
+    objects: { one: '{count} Objekt', few: '{count} Objekte', many: '{count} Objekte' },
+    open: 'Etappe Spieler öffnen',
+  },
   eraser: {
     filter: 'Was der Radierer entfernt',
     all: 'Alles',
     allTip:
-      'Alles unter dem Radierer: Pflanzen, Felsen, Vorkommen, Tiere, Fische, Effekte und der Rest. Gebäude und Leute bleiben.',
+      'Alles unter dem Radierer: Pflanzen, Felsen, Vorkommen, Tiere, Fische, Effekte, der Rest sowie Gebäude und Leute.',
     size: 'Radierergröße',
     sizeTip: 'Radierer kleiner oder größer machen: [ und ]',
-    note: 'Entfernt die Objekte unter dem Radierer, der Boden bleibt, wie er ist. Ein Strich ist ein Schritt zum Rückgängigmachen. Bei Tieren aus der Gruppe einer Regel fragt der Radierer zuerst.',
+    note: 'Entfernt die Objekte unter dem Radierer, der Boden bleibt, wie er ist. Ein Strich ist ein Schritt zum Rückgängigmachen. Bei Objekten aus der Gruppe einer Regel und bei ihren Verbindungen fragt der Radierer zuerst.',
     cancelled: 'Radieren abgebrochen, nichts wurde entfernt.',
   },
   scatter: {
@@ -263,7 +268,18 @@ export const objects = {
       many: '{count} Regeln nutzen sie',
     },
     noRules: 'keine Regel nutzt sie',
-    note: 'Entfernte Tiere verlassen auch die Gruppe, die Regeln können also anders ablaufen. Rückgängig (Strg + Z) holt alles zurück.',
+    note: 'Entfernte Objekte verlassen auch ihre Gruppen, die Regeln können also anders ablaufen. Rückgängig (Strg + Z) holt alles zurück.',
+    linksTitle: 'Objekte mit ihren Verbindungen entfernen?',
+    links: {
+      one: '{count} Verbindung einer anderen Einheit zu ihnen fällt weg: Wohnhaus, Arbeitsplatz, Familie oder Besatzung',
+      few: '{count} Verbindungen anderer Einheiten zu ihnen fallen weg: Wohnhaus, Arbeitsplatz, Familie oder Besatzung',
+      many: '{count} Verbindungen anderer Einheiten zu ihnen fallen weg: Wohnhaus, Arbeitsplatz, Familie oder Besatzung',
+    },
+    offers: {
+      one: '{count} Handelsangebot einer Gruppe ohne Gebäude fällt weg',
+      few: '{count} Handelsangebote von Gruppen ohne Gebäude fallen weg',
+      many: '{count} Handelsangebote von Gruppen ohne Gebäude fallen weg',
+    },
     cancel: 'Abbrechen',
     outside: 'Nur die außerhalb von Gruppen',
     all: 'Alle entfernen',

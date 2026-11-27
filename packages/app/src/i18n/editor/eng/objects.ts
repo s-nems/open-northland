@@ -84,14 +84,19 @@ export const objects = {
       many: '{count} buildings and people',
     },
   },
+  hidden: {
+    line: 'Hidden: {objects} of closed player {seat}. The game does not create them.',
+    objects: { one: '{count} object', few: '{count} objects', many: '{count} objects' },
+    open: 'Open the Players stage',
+  },
   eraser: {
     filter: 'What the eraser removes',
     all: 'Everything',
     allTip:
-      'Everything under the eraser: plants, rocks, deposits, animals, fish, effects and the rest. Buildings and people stay.',
+      'Everything under the eraser: plants, rocks, deposits, animals, fish, effects, the rest, and buildings and people.',
     size: 'Eraser size',
     sizeTip: 'Make the eraser smaller or larger: [ and ]',
-    note: 'Removes the objects under the eraser and leaves the ground alone. One stroke is one undo step. For animals of a rule’s group the eraser asks first.',
+    note: 'Removes the objects under the eraser and leaves the ground alone. One stroke is one undo step. For objects of a rule’s group and for their links the eraser asks first.',
     cancelled: 'Erasing stopped, nothing was removed.',
   },
   scatter: {
@@ -256,7 +261,18 @@ export const objects = {
     emptied: '{line}; the group is left empty while rules point at it',
     rules: { one: 'used by {count} rule', few: 'used by {count} rules', many: 'used by {count} rules' },
     noRules: 'no rule uses it',
-    note: 'Removed animals leave the group too, so the rules may play differently. Undo (Ctrl + Z) brings everything back.',
+    note: 'Removed objects leave their groups too, so the rules may play differently. Undo (Ctrl + Z) brings everything back.',
+    linksTitle: 'Remove the objects with their links?',
+    links: {
+      one: '{count} link of another unit to them goes: a home, a workplace, a family or a crew',
+      few: '{count} links of other units to them go: a home, a workplace, a family or a crew',
+      many: '{count} links of other units to them go: a home, a workplace, a family or a crew',
+    },
+    offers: {
+      one: '{count} trade offer of a group left without a building goes',
+      few: '{count} trade offers of groups left without a building go',
+      many: '{count} trade offers of groups left without a building go',
+    },
     cancel: 'Cancel',
     outside: 'Only those outside groups',
     all: 'Remove all',

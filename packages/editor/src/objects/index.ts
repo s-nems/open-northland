@@ -3,10 +3,13 @@ export {
   createObjectCounts,
   type FindTarget,
   findHits,
+  hiddenUnits,
   type ObjectCensus,
   type ObjectCounts,
+  type OwnedKindOf,
 } from './census.js';
 export {
+  type BuildingOn,
   type ErasedObjects,
   type EraserFilter,
   type EraserMarks,

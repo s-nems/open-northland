@@ -86,14 +86,19 @@ export const objects = {
       many: '{count} edifici e persone',
     },
   },
+  hidden: {
+    line: 'Nascosti: {objects} del giocatore chiuso {seat}. Il gioco non li crea.',
+    objects: { one: '{count} oggetto', few: '{count} oggetti', many: '{count} oggetti' },
+    open: 'Apri la fase Giocatori',
+  },
   eraser: {
     filter: 'Cosa toglie la gomma',
     all: 'Tutto',
     allTip:
-      'Tutto ciò che sta sotto la gomma: piante, rocce, giacimenti, animali, pesci, effetti e il resto. Edifici e persone restano.',
+      'Tutto ciò che sta sotto la gomma: piante, rocce, giacimenti, animali, pesci, effetti, il resto, edifici e persone.',
     size: 'Dimensione della gomma',
     sizeTip: 'Rimpicciolisci o ingrandisci la gomma: [ e ]',
-    note: 'Toglie gli oggetti sotto la gomma e lascia il terreno com’è. Un tratto è un passo da annullare. Per gli animali del gruppo di una regola la gomma chiede prima.',
+    note: 'Toglie gli oggetti sotto la gomma e lascia il terreno com’è. Un tratto è un passo da annullare. Per gli oggetti del gruppo di una regola e per i loro legami la gomma chiede prima.',
     cancelled: 'Cancellazione interrotta, non è stato tolto nulla.',
   },
   scatter: {
@@ -258,7 +263,18 @@ export const objects = {
     emptied: '{line}; il gruppo resta vuoto, anche se delle regole lo indicano',
     rules: { one: 'lo usa {count} regola', few: 'lo usano {count} regole', many: 'lo usano {count} regole' },
     noRules: 'nessuna regola lo usa',
-    note: 'Gli animali tolti lasciano anche il gruppo, quindi le regole possono andare diversamente. Annulla (Ctrl + Z) rimette tutto.',
+    note: 'Gli oggetti tolti lasciano anche i loro gruppi, quindi le regole possono andare diversamente. Annulla (Ctrl + Z) rimette tutto.',
+    linksTitle: 'Togliere gli oggetti con i loro legami?',
+    links: {
+      one: 'sparisce {count} legame di un’altra unità con loro: casa, lavoro, famiglia o equipaggio',
+      few: 'spariscono {count} legami di altre unità con loro: casa, lavoro, famiglia o equipaggio',
+      many: 'spariscono {count} legami di altre unità con loro: casa, lavoro, famiglia o equipaggio',
+    },
+    offers: {
+      one: 'sparisce {count} offerta commerciale di un gruppo che resta senza edificio',
+      few: 'spariscono {count} offerte commerciali di gruppi che restano senza edificio',
+      many: 'spariscono {count} offerte commerciali di gruppi che restano senza edificio',
+    },
     cancel: 'Annulla',
     outside: 'Solo quelli fuori dai gruppi',
     all: 'Togli tutti',

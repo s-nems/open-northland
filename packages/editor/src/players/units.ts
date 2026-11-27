@@ -1,5 +1,6 @@
 import {
   GOAL_FIELDS,
+  type GroupId,
   type RuleId,
   type ScriptDocument,
   storedIn,
@@ -106,7 +107,7 @@ export function shapeOf(unit: Unit | NewUnit, ground: StartGround, at: StartNode
 }
 
 /** The group `unit` belongs to; a signpost belongs to none. */
-export const groupOf = (unit: Unit): string | undefined =>
+export const groupOf = (unit: Unit): GroupId | undefined =>
   unit.kind === 'signpost' ? undefined : unit.group;
 
 /** The units a line of the script names: in a family link, as a person's home or workplace, or as the

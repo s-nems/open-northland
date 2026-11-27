@@ -1,19 +1,26 @@
 import { HALF_CELLS_PER_CELL, type NodeBox } from '@open-northland/data';
-import type { ScriptDocument } from '@open-northland/data/map-format';
+import type { ScriptDocument, Seat } from '@open-northland/data/map-format';
 import { type EditorTerrain, type MapScopeModel, NO_OBJECT } from '../model/index.js';
 import type { LandscapeKind, ObjectCategory } from './landscape.js';
 import { type LatticeNode, nodeIndex, onLattice } from './nodes.js';
+import type { OwnedUnit } from './owned.js';
 
 type Unit = ScriptDocument['units'][number];
 
-/** One kind of object the map holds: a landscape kind by name, an animal species by slug, or the shoal. */
+/** One kind of object the map holds: a landscape kind by name, an animal species by slug, the shoal, or a
+ *  kind of the units a seat owns by the key {@link OwnedKindOf} gives it. */
 export type CensusKind =
   | { readonly thing: 'landscape'; readonly name: string }
   | { readonly thing: 'herd'; readonly species: string }
-  | { readonly thing: 'shoal' };
+  | { readonly thing: 'shoal' }
+  | { readonly thing: 'owned'; readonly kind: string };
+
+/** The key a building, person, vehicle or signpost is counted and found under, one per kind the game
+ *  names: a building by its type, a person by trade, a vehicle by type. */
+export type OwnedKindOf = (unit: OwnedUnit) => string;
 
 /** What the map holds (UI.md "Eraser, find, count line"): how many objects of each category, animals by
- *  head, and each kind with its count, the kinds of buildings and people aside. */
+ *  head, and each kind with its count. */
 export interface ObjectCensus {
   readonly categories: ReadonlyMap<ObjectCategory, number>;
   readonly kinds: readonly { readonly kind: CensusKind; readonly count: number }[];
@@ -25,9 +32,23 @@ export type FindTarget =
   | { readonly by: 'kind'; readonly kind: CensusKind };
 
 /** The seats whose units the view holds: every seat but a closed one, and the wild owner. */
-function shownUnits(script: ScriptDocument): (unit: Unit) => boolean {
-  const closed = new Set(script.seats.flatMap((entry) => (entry.type === 'none' ? [entry.seat] : [])));
+export function shownUnits(script: ScriptDocument): (unit: Unit) => boolean {
+  const closed = closedSeats(script);
   return (unit) => unit.seat === 'wild' || !closed.has(unit.seat);
+}
+
+const closedSeats = (script: ScriptDocument): ReadonlySet<Seat> =>
+  new Set(script.seats.flatMap((entry) => (entry.type === 'none' ? [entry.seat] : [])));
+
+/** How many units each closed seat owns, which the view does not hold (UI.md "Zamknięty gracz"), in seat
+ *  order; a closed seat that owns none is left out. */
+export function hiddenUnits(script: ScriptDocument): ReadonlyMap<Seat, number> {
+  const closed = closedSeats(script);
+  const hidden = new Map<Seat, number>();
+  if (closed.size === 0) return hidden;
+  for (const { seat } of script.units)
+    if (seat !== 'wild' && closed.has(seat)) hidden.set(seat, (hidden.get(seat) ?? 0) + 1);
+  return new Map([...hidden].sort(([a], [b]) => a - b));
 }
 
 /** The category of a landscape object named `name`: a kind the content lacks counts under „Inne”. */
@@ -58,6 +79,7 @@ export interface ObjectCounts {
 export function createObjectCounts(
   scope: MapScopeModel,
   kinds: ReadonlyMap<string, LandscapeKind>,
+  ownedKind: OwnedKindOf,
 ): ObjectCounts {
   // Read live: a resize puts another terrain in the scope, which `census` counts anew.
   let terrain = scope.terrain;
@@ -121,26 +143,29 @@ export function createObjectCounts(
       if (terrain !== scope.terrain || lane !== terrain.lanes.objectType) reset();
       for (let band = 0; band < dirty.length; band++) if (dirty[band] === true) recount(band);
       const { script } = scope;
-      if (units?.script !== script) units = { script, counted: unitCounts(scope) };
+      if (units?.script !== script) units = { script, counted: unitCounts(scope, ownedKind) };
       return censusOf(terrain, kinds, totals, units.counted);
     },
   };
 }
 
-/** The animals by species and the count of the other units the view holds. */
+/** The animals by species and the other units by their kind's key, of the units the view holds. */
 interface UnitCounts {
   readonly species: ReadonlyMap<string, number>;
-  readonly owned: number;
+  readonly owned: ReadonlyMap<string, number>;
 }
 
-function unitCounts({ terrain, script }: MapScopeModel): UnitCounts {
+function unitCounts({ terrain, script }: MapScopeModel, ownedKind: OwnedKindOf): UnitCounts {
   const species = new Map<string, number>();
-  let owned = 0;
+  const owned = new Map<string, number>();
   const shown = shownUnits(script);
   for (const unit of script.units) {
     if (!shown(unit) || !onLattice(terrain, unit.hx, unit.hy)) continue;
     if (unit.kind === 'animal') species.set(unit.species, (species.get(unit.species) ?? 0) + 1);
-    else owned++;
+    else {
+      const kind = ownedKind(unit);
+      owned.set(kind, (owned.get(kind) ?? 0) + 1);
+    }
   }
   return { species, owned };
 }
@@ -166,10 +191,13 @@ function censusOf(
   const shoals = shoalNodes(terrain).length;
   if (shoals > 0) counted.push({ kind: { thing: 'shoal' }, count: shoals });
   add('fish', shoals);
-  add('owned', units.owned);
   for (const [slug, count] of units.species) {
     counted.push({ kind: { thing: 'herd', species: slug }, count });
     add('animals', count);
+  }
+  for (const [kind, count] of units.owned) {
+    counted.push({ kind: { thing: 'owned', kind }, count });
+    add('owned', count);
   }
   return { categories, kinds: counted };
 }
@@ -183,6 +211,7 @@ export function findHits(
   scope: MapScopeModel,
   kinds: ReadonlyMap<string, LandscapeKind>,
   target: FindTarget,
+  ownedKind: OwnedKindOf,
 ): LatticeNode[] {
   const { terrain, script } = scope;
   const takes = (category: ObjectCategory, kind: CensusKind): boolean =>
@@ -198,7 +227,7 @@ export function findHits(
     const found =
       unit.kind === 'animal'
         ? takes('animals', { thing: 'herd', species: unit.species })
-        : target.by === 'category' && target.category === 'owned';
+        : takes('owned', { thing: 'owned', kind: ownedKind(unit) });
     if (found) hits.push({ hx: unit.hx, hy: unit.hy });
   }
   if (hits.length === 0) return landscape;
@@ -234,5 +263,6 @@ function landscapeHits(terrain: EditorTerrain, takes: (name: string) => boolean,
 function sameKind(a: CensusKind, b: CensusKind): boolean {
   if (a.thing === 'landscape') return b.thing === 'landscape' && a.name === b.name;
   if (a.thing === 'herd') return b.thing === 'herd' && a.species === b.species;
+  if (a.thing === 'owned') return b.thing === 'owned' && a.kind === b.kind;
   return b.thing === 'shoal';
 }

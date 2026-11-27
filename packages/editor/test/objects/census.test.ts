@@ -1,7 +1,13 @@
 import { HALF_CELLS_PER_CELL } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import { type FishShoal, type MapModel, movedTerrain, NO_OBJECT } from '../../src/model/index.js';
-import { createObjectCounts, findHits, type LandscapeKind } from '../../src/objects/index.js';
+import {
+  createObjectCounts,
+  findHits,
+  hiddenUnits,
+  type LandscapeKind,
+  type OwnedKindOf,
+} from '../../src/objects/index.js';
 import { openGround, uniformGround } from '../support/ground.js';
 
 const WIDTH = 8;
@@ -19,6 +25,8 @@ const kind = (name: string, category: LandscapeKind['category']): LandscapeKind 
   states: 1,
 });
 const KINDS = new Map([['tree', kind('tree', 'trees')]]);
+/** A unit a seat owns counts under its kind and its trade. */
+const OWNED: OwnedKindOf = (unit) => (unit.kind === 'person' ? `person:${unit.job}` : unit.kind);
 
 /** Two trees, a decor the content lacks, a shoal, three deer, a person of the open seat 0 and one of the
  *  closed seat 1. */
@@ -55,12 +63,14 @@ describe('the census of the map', () => {
     edit.finish(STEP);
     // A list the loader would refuse: the census still reads only the lattice.
     (model.main.terrain.fish as FishShoal[]).push({ hx: NODE_WIDTH, hy: 0, count: 2 });
-    expect(createObjectCounts(model.main, KINDS).census().categories.get('fish')).toBe(1);
-    expect(findHits(model.main, KINDS, { by: 'kind', kind: { thing: 'shoal' } })).toEqual([{ hx: 4, hy: 4 }]);
+    expect(createObjectCounts(model.main, KINDS, OWNED).census().categories.get('fish')).toBe(1);
+    expect(findHits(model.main, KINDS, { by: 'kind', kind: { thing: 'shoal' } }, OWNED)).toEqual([
+      { hx: 4, hy: 4 },
+    ]);
   });
 
   it('counts each category, animals by head, and leaves out what a closed seat owns', () => {
-    const census = createObjectCounts(opened().main, KINDS).census();
+    const census = createObjectCounts(opened().main, KINDS, OWNED).census();
     expect(Object.fromEntries(census.categories)).toEqual({
       trees: 2,
       other: 1,
@@ -73,29 +83,42 @@ describe('the census of the map', () => {
       { kind: { thing: 'landscape', name: 'lost decor' }, count: 1 },
       { kind: { thing: 'shoal' }, count: 1 },
       { kind: { thing: 'herd', species: 'deers' }, count: 3 },
+      { kind: { thing: 'owned', kind: 'person:carrier' }, count: 1 },
     ]);
+  });
+
+  it('says how many units each closed seat owns, which the view leaves out', () => {
+    const { main } = opened();
+    expect(hiddenUnits(main.script)).toEqual(new Map([[1, 1]]));
+    const open = {
+      ...main.script,
+      seats: main.script.seats.map((entry) => ({ ...entry, type: 'human' as const })),
+    };
+    expect(hiddenUnits(open)).toEqual(new Map());
   });
 
   it('finds every object of a kind or a category in reading order', () => {
     const { main } = opened();
     const tree = { thing: 'landscape', name: 'tree' } as const;
-    expect(findHits(main, KINDS, { by: 'kind', kind: tree })).toEqual([
+    expect(findHits(main, KINDS, { by: 'kind', kind: tree }, OWNED)).toEqual([
       { hx: 9, hy: 1 },
       { hx: 3, hy: 5 },
     ]);
-    expect(findHits(main, KINDS, { by: 'category', category: 'animals' })).toEqual([
+    expect(findHits(main, KINDS, { by: 'category', category: 'animals' }, OWNED)).toEqual([
       { hx: 6, hy: 6 },
       { hx: 7, hy: 6 },
       { hx: 0, hy: 9 },
     ]);
     // The person of seat 0 stands on (1, 1); seat 1 is closed.
-    expect(findHits(main, KINDS, { by: 'category', category: 'owned' })).toEqual([{ hx: 1, hy: 1 }]);
+    expect(findHits(main, KINDS, { by: 'category', category: 'owned' }, OWNED)).toEqual([{ hx: 1, hy: 1 }]);
+    const carriers = { thing: 'owned', kind: 'person:carrier' } as const;
+    expect(findHits(main, KINDS, { by: 'kind', kind: carriers }, OWNED)).toEqual([{ hx: 1, hy: 1 }]);
   });
 
   it('follows the edits it is told of, also across the rows its bands split the map at', () => {
     const { model } = openGround(uniformGround(WIDE, WIDE, 'meadow green', 'meadow 01'));
     const wide = WIDE * HALF_CELLS_PER_CELL;
-    const counts = createObjectCounts(model.main, KINDS);
+    const counts = createObjectCounts(model.main, KINDS, OWNED);
     const told = model.listen((change) => {
       if (change.kind === 'nodes' && change.lane === 'objectType') counts.changed(change.box);
     });
@@ -122,7 +145,7 @@ describe('the census of the map', () => {
 
   it('counts anew once a resize puts another terrain in place, and once its undo puts the old one back', () => {
     const model = opened();
-    const counts = createObjectCounts(model.main, KINDS);
+    const counts = createObjectCounts(model.main, KINDS, OWNED);
     const trees = () => counts.census().categories.get('trees');
     expect(trees()).toBe(2);
     // Half the width, kept on the west: the tree at node (9, 1) is cut off.

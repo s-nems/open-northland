@@ -8,6 +8,7 @@ import {
   type LatticeNode,
   OBJECT_CATEGORIES,
   type ObjectCategory,
+  type OwnedKindOf,
 } from '@open-northland/editor/objects';
 import { button, element, setDisabled, setHidden, write } from '../../../../hud/dom/parts/dom.js';
 import { type DropdownEntry, dropdownControl } from '../../../../hud/dom/parts/dropdown.js';
@@ -26,6 +27,8 @@ export interface FindDeps {
   readonly scope: () => MapScopeModel;
   /** Every landscape kind of the content by name, which a category reads. */
   readonly kinds: ReadonlyMap<string, LandscapeKind>;
+  /** The key the units a seat owns are counted and found under. */
+  readonly ownedKind: OwnedKindOf;
   /** The catalogue's name of a kind the map holds. */
   readonly labelOf: (kind: CensusKind) => string;
   readonly map: Pick<ObjectsMap, 'centreOn' | 'marks'>;
@@ -47,18 +50,23 @@ export interface FindFoot {
 function idOf(target: FindTarget): string {
   if (target.by === 'category') return `category:${target.category}`;
   const { kind } = target;
-  return kind.thing === 'landscape'
-    ? `kind:landscape:${kind.name}`
-    : kind.thing === 'herd'
-      ? `kind:herd:${kind.species}`
-      : 'kind:shoal';
+  switch (kind.thing) {
+    case 'landscape':
+      return `kind:landscape:${kind.name}`;
+    case 'herd':
+      return `kind:herd:${kind.species}`;
+    case 'owned':
+      return `kind:owned:${kind.kind}`;
+    case 'shoal':
+      return 'kind:shoal';
+  }
 }
 
 /** Whether `target` finds units, which a change of the script without a box may have moved. */
 function findsUnits(target: FindTarget): boolean {
   return target.by === 'category'
     ? target.category === 'animals' || target.category === 'owned'
-    : target.kind.thing === 'herd';
+    : target.kind.thing === 'herd' || target.kind.thing === 'owned';
 }
 
 /** Where `hit` falls in `hits`, which run in reading order: its index, or the index of the first hit
@@ -85,7 +93,7 @@ export function createFindFoot(deps: FindDeps): FindFoot {
   const tag = bcp47Tag();
   const compare = compareLabels(tag);
   const root = element('div', 'editor-objects__foot');
-  const counts = createObjectCounts(deps.scope(), deps.kinds);
+  const counts = createObjectCounts(deps.scope(), deps.kinds, deps.ownedKind);
   let targets = new Map<string, FindTarget>();
   let target: FindTarget | null = null;
   let hits: readonly LatticeNode[] = [];
@@ -112,7 +120,7 @@ export function createFindFoot(deps: FindDeps): FindFoot {
     onPick(id) {
       target = targets.get(id) ?? null;
       picker.setActive(target === null ? NOTHING : id);
-      hits = target === null ? [] : findHits(deps.scope(), deps.kinds, target);
+      hits = target === null ? [] : findHits(deps.scope(), deps.kinds, target, deps.ownedKind);
       hitsStale = false;
       at = -1;
       step(1);
@@ -135,7 +143,7 @@ export function createFindFoot(deps: FindDeps): FindFoot {
   function findAgain(): void {
     hitsStale = false;
     const shown = hits[at];
-    hits = target === null ? [] : findHits(deps.scope(), deps.kinds, target);
+    hits = target === null ? [] : findHits(deps.scope(), deps.kinds, target, deps.ownedKind);
     at = shown === undefined ? -1 : placeOf(hits, shown);
     const kept = hits[at];
     deps.map.marks.found(open && kept !== undefined ? kept : null);

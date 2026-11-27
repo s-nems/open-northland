@@ -1,6 +1,8 @@
 import type { GroupId, SubMapId, UnitId } from '@open-northland/data/map-format';
 import { commitDocumentEdit, type History } from '../history/index.js';
 import { type EditStep, type MapModel, type MapScopeModel, NO_OBJECT, scopeOf } from '../model/index.js';
+import { groupOf, withoutUnitsAndTrades } from '../players/units.js';
+import { shownUnits } from './census.js';
 import type { LandscapeKind, ObjectCategory } from './landscape.js';
 import { nodeIndex, onLattice } from './nodes.js';
 
@@ -8,12 +10,16 @@ import { nodeIndex, onLattice } from './nodes.js';
 export type EraserFilter = 'all' | ObjectCategory;
 
 /** What a stroke of the eraser takes off: the nodes of landscape objects, the shoals by their place in
- *  the terrain's list, and animal units by id. */
+ *  the terrain's list, and units by id. */
 export interface ErasedObjects {
   readonly nodes: ReadonlySet<number>;
   readonly shoals: ReadonlySet<number>;
-  readonly animals: ReadonlySet<UnitId>;
+  readonly units: ReadonlySet<UnitId>;
 }
+
+/** The building whose walls stand on a node, by an index into the node lanes, in the world the view
+ *  shows; null for none. */
+export type BuildingOn = (node: number) => UnitId | null;
 
 /** The objects one stroke of the eraser has marked so far. */
 export interface EraserMarks {
@@ -22,20 +28,22 @@ export interface EraserMarks {
   readonly marked: ErasedObjects;
   /** The nodes every marked object stands on, as indexes into the node lanes. */
   readonly where: ReadonlySet<number>;
-  /** How many objects are marked: the landscape objects, the shoals and the animals, each one. */
+  /** How many objects are marked: the landscape objects, the shoals and the units, each one. */
   readonly count: number;
 }
 
 /**
  * The marks of one stroke of the eraser on `scope` with `filter`: the landscape objects of the kinds
- * `kinds` puts in the filter's category, and the shoals and animals where the filter takes them. A
- * building, a person, a vehicle or a signpost stays. It reads the units and shoals once as it begins;
- * then a mark costs the nodes it covers.
+ * `kinds` puts in the filter's category, and the shoals, the animals and the buildings, people, vehicles
+ * and signposts where the filter takes them, a unit on its node and a building also on its walls
+ * (`buildingOn`). A closed seat's units, which the view does not hold, stay. It reads the units and
+ * shoals once as it begins; then a mark costs the nodes it covers.
  */
 export function eraserMarks(
   scope: MapScopeModel,
   kinds: ReadonlyMap<string, LandscapeKind>,
   filter: EraserFilter,
+  buildingOn: BuildingOn,
 ): EraserMarks {
   const { terrain } = scope;
   const takes = (category: ObjectCategory): boolean => filter === 'all' || filter === category;
@@ -48,15 +56,17 @@ export function eraserMarks(
     }
     return index;
   };
-  const animalsAt = byNode(
-    takes('animals')
-      ? scope.script.units.flatMap((unit) =>
-          unit.kind === 'animal' && onLattice(terrain, unit.hx, unit.hy)
-            ? [[nodeIndex(terrain, unit.hx, unit.hy), unit.id] as const]
-            : [],
-        )
-      : [],
+  const shown = shownUnits(scope.script);
+  const unitsAt = byNode(
+    scope.script.units.flatMap((unit) =>
+      shown(unit) &&
+      takes(unit.kind === 'animal' ? 'animals' : 'owned') &&
+      onLattice(terrain, unit.hx, unit.hy)
+        ? [[nodeIndex(terrain, unit.hx, unit.hy), unit.id] as const]
+        : [],
+    ),
   );
+  const walls = takes('owned');
   const shoalsAt = byNode(
     takes('fish')
       ? terrain.fish.flatMap((shoal, at) =>
@@ -68,7 +78,7 @@ export function eraserMarks(
   );
   const nodes = new Set<number>();
   const shoals = new Set<number>();
-  const animals = new Set<UnitId>();
+  const units = new Set<UnitId>();
   const where = new Set<number>();
   return {
     mark(covered) {
@@ -80,33 +90,37 @@ export function eraserMarks(
         if (type !== NO_OBJECT && (filter === 'all' || (kind !== undefined && takes(kind.category))))
           nodes.add(node);
         for (const at of shoalsAt.get(node) ?? []) shoals.add(at);
-        for (const id of animalsAt.get(node) ?? []) animals.add(id);
-        if (nodes.has(node) || shoalsAt.has(node) || animalsAt.has(node)) where.add(node);
+        for (const id of unitsAt.get(node) ?? []) units.add(id);
+        const building = walls ? buildingOn(node) : null;
+        if (building !== null) units.add(building);
+        if (nodes.has(node) || shoalsAt.has(node) || unitsAt.has(node) || building !== null) where.add(node);
       }
     },
-    marked: { nodes, shoals, animals },
+    marked: { nodes, shoals, units },
     where,
     get count() {
-      return nodes.size + shoals.size + animals.size;
+      return nodes.size + shoals.size + units.size;
     },
   };
 }
 
-/** The groups the animals of `erased` belong to, each with how many of them it holds. */
+/** The groups the units of `erased` belong to, each with how many of them it holds. */
 export function erasedGroups(scope: MapScopeModel, erased: ErasedObjects): ReadonlyMap<GroupId, number> {
   const groups = new Map<GroupId, number>();
   for (const unit of scope.script.units) {
-    if (unit.kind !== 'animal' || unit.group === undefined || !erased.animals.has(unit.id)) continue;
-    groups.set(unit.group, (groups.get(unit.group) ?? 0) + 1);
+    const group = groupOf(unit);
+    if (group === undefined || !erased.units.has(unit.id)) continue;
+    groups.set(group, (groups.get(group) ?? 0) + 1);
   }
   return groups;
 }
 
 /**
  * Take `erased` off the main map or sub-map `subMap` as one undo step named by `step`: its landscape
- * objects and shoals in one edit of the terrain, its animals in one edit of the script. Ground stays as
- * it is. Nothing names an animal unit, so no other unit or family loses a reference; an animal a rule's
- * group holds leaves the group. Leaves no step when it takes nothing off.
+ * objects and shoals in one edit of the terrain, its units in one edit of the script with every link
+ * another unit holds to them and the offers of a group of buildings left without a building
+ * (`withoutUnitsAndTrades`). Ground stays as it is. A unit a rule's group holds leaves the group. Leaves
+ * no step when it takes nothing off.
  */
 export function eraseObjects(
   model: MapModel,
@@ -116,9 +130,9 @@ export function eraseObjects(
   step: EditStep,
 ): void {
   const { terrain, script } = scopeOf(model, subMap);
-  const units = script.units.filter((unit) => !(unit.kind === 'animal' && erased.animals.has(unit.id)));
+  const next = withoutUnitsAndTrades(script, erased.units);
   const onTerrain = erased.nodes.size > 0 || erased.shoals.size > 0;
-  if (!onTerrain && units.length === script.units.length) return;
+  if (!onTerrain && next === script) return;
   history.begin(step.name);
   try {
     if (onTerrain) {
@@ -134,12 +148,12 @@ export function eraseObjects(
         if (change !== null) history.record(change);
       }
     }
-    if (units.length !== script.units.length) {
+    if (next !== script) {
       commitDocumentEdit(model, history, {
         stage: step.stage,
         subMap,
         step: step.name,
-        swaps: [{ document: 'script', subMap, base: script, next: { ...script, units }, parts: ['units'] }],
+        swaps: [{ document: 'script', subMap, base: script, next, parts: ['units'] }],
       });
     }
   } finally {

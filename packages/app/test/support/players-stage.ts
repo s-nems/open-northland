@@ -32,7 +32,7 @@ const NAMES: Readonly<Record<string, string>> = {
 };
 /** The headquarters every tribe of the fixture stands its start as: one node, walls and margin alike. */
 export const HQ = 'hq';
-const CHOICES: PlayerChoices = {
+export const CHOICES: PlayerChoices = {
   tribes: ['viking', 'frank'].map((slug) => ({ slug, name: NAMES[slug] ?? slug })),
   bansOf: () => ({ job: [], house: [], good: [] }),
   buildingsOf: () => [],

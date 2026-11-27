@@ -338,3 +338,21 @@
 .on-hud .editor-objects__count {
   margin: 0;
 }
+/* What the view hides of closed players, under the count: a dashed line each. */
+.on-hud .editor-objects__hidden p {
+  margin: 0;
+  padding-top: 4px;
+  border-top: 1px dashed var(--wood-lo);
+}
+/* A link in the stage's words: to Gracze. */
+.on-hud .editor-objects__link {
+  min-height: var(--editor-min-target);
+  padding: 0 2px;
+  border: 0;
+  background: none;
+  color: #ffe9a8;
+  font: inherit;
+  text-align: left;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}

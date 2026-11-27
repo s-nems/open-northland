@@ -1,5 +1,6 @@
 import type { MapScopeModel } from '@open-northland/editor/model';
 import { type ErasedObjects, erasedGroups } from '@open-northland/editor/objects';
+import { removalEffects, tradedGroupsLeft } from '@open-northland/editor/players';
 import { scriptIndex } from '@open-northland/editor/rules';
 import { element, write } from '../../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
@@ -24,16 +25,25 @@ export interface GroupQuestionDeps {
 }
 
 /**
- * Erase what a stroke marked, asking first when a rule's group holds one of its animals (UI.md
- * "Selection and properties"): „Usunąć obiekty z grup?” with one line per group, how many of its members
- * are marked, how many rules use it and whether it is left empty, the subtitle only where a rule names a
- * group, and „Anuluj”, „Tylko te spoza grup” and „Usuń wszystkie”. Without such an animal it erases at
- * once.
+ * Take off what an eraser's stroke or „Usuń” marked, asking first when that loses more than the objects
+ * themselves (UI.md "Selection and properties"): „Usunąć obiekty z grup?” with one line per group a
+ * marked unit is in, how many of its members are marked, how many rules use it and whether it is left
+ * empty, the subtitle only where a rule names a group, and „Anuluj”, „Tylko te spoza grup” and „Usuń
+ * wszystkie”; the links other units hold to the marked ones (a home, a workplace, a family, a crew) and
+ * the trade offers of a group of buildings left without a building, each with its count. Without such a
+ * loss it takes them off at once.
  */
 export function askAboutGroups(deps: GroupQuestionDeps): void {
   const { scope, erased } = deps;
   const groups = erasedGroups(scope, erased);
-  if (groups.size === 0) {
+  const { links } = removalEffects(scope.script, erased.units);
+  const traded = tradedGroupsLeft(scope.script, erased.units);
+  const offers = scope.script.groups.reduce(
+    (sum, group) =>
+      sum + (group.kind === 'buildings' && traded.has(group.id) ? (group.trades?.length ?? 0) : 0),
+    0,
+  );
+  if (groups.size === 0 && links === 0 && offers === 0) {
     deps.erase(erased, deps.count);
     deps.closed();
     return;
@@ -66,19 +76,27 @@ export function askAboutGroups(deps: GroupQuestionDeps): void {
     write(line, held === total && rules > 0 ? formatMessage(words.emptied, { line: told }) : told);
     lines.append(line);
   }
+  const lost = (count: number, forms: EditorMessages['objects']['groupQuestion']['links']): void => {
+    if (count === 0) return;
+    const line = element('li', '');
+    write(line, formatMessage(pluralForm(count, forms, tag), { count }));
+    lines.append(line);
+  };
+  lost(links, words.links);
+  lost(offers, words.offers);
   const note = element('p', 'editor-note');
   write(note, words.note);
   const grouped = new Set(
     scope.script.units.flatMap((unit) =>
-      unit.kind === 'animal' && unit.group !== undefined && groups.has(unit.group) ? [unit.id] : [],
+      unit.kind !== 'signpost' && unit.group !== undefined && groups.has(unit.group) ? [unit.id] : [],
     ),
   );
   const outside: ErasedObjects = {
     ...erased,
-    animals: new Set([...erased.animals].filter((id) => !grouped.has(id))),
+    units: new Set([...erased.units].filter((id) => !grouped.has(id))),
   };
   const dialog = openEditorDialog({
-    title: words.title,
+    title: groups.size > 0 ? words.title : words.linksTitle,
     ...(named ? { subtitle: words.subtitle } : {}),
     width: DIALOG_WIDTH,
     closeLabel: messages().hud.shell.close,
@@ -86,12 +104,15 @@ export function askAboutGroups(deps: GroupQuestionDeps): void {
     closed: deps.closed,
     actions: {
       cancel: words.cancel,
-      choices: [
-        {
-          label: words.outside,
-          run: () => deps.erase(outside, deps.count - (erased.animals.size - outside.animals.size)),
-        },
-      ],
+      choices:
+        groups.size === 0
+          ? []
+          : [
+              {
+                label: words.outside,
+                run: () => deps.erase(outside, deps.count - (erased.units.size - outside.units.size)),
+              },
+            ],
       primary: { label: words.all, run: () => deps.erase(erased, deps.count) },
       startOn: 'cancel',
     },

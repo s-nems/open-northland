@@ -1,3 +1,4 @@
+import type { UnitId } from '@open-northland/data/map-format';
 import type { Tile } from '../../../../view/picking.js';
 import type { OutlineCentre, OutlineShape } from '../../brush/outline.js';
 import type { NodeRange } from '../../layers/range.js';
@@ -24,6 +25,9 @@ export interface ObjectsMap {
   /** The name of the building whose walls stand on node `(hx, hy)` in the world the view shows, null
    *  for none: the game clears the landscape objects there when it places the building. */
   buildingAt(hx: number, hy: number): string | null;
+  /** The building whose walls stand on a node, by an index into the node lanes, in the world the view
+   *  shows; null for none. */
+  buildingOn(node: number): UnitId | null;
   /** The node of the landscape object drawn front-most under a client point; null for none. */
   objectAt(clientX: number, clientY: number): Tile | null;
   /** Whether a settler can walk node `(hx, hy)` in the world the view shows. */
