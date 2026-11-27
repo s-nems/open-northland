@@ -355,7 +355,7 @@ make two packages unsafe to run at the same time. Only the integrator edits the 
 | M3-08 | Selection fills and height noise | small | M3-05a | M3-03 files | no | todo |
 | M4-D | Objects stage sign-off | small | - | UI.md, mockup files | yes | done |
 | M4-01 | Landscape objects | medium | M4-D, M2-03, M2-05, M2-06, M2-08 | - | no | done |
-| M4-02 | Scatter brushes | medium | M4-01 | - | no | todo |
+| M4-02 | Scatter brushes | medium | M4-01 | - | no | done |
 | M4-03 | Animals, fish, object eraser, find | medium | M4-01 | - | no | done |
 | M4-04 | Object selection, properties, clipboard and the jump to a thing's stage | medium | M4-01, M4-03, M5-02a, M6-08 | - | no | todo |
 | M5-D | Players stage sign-off | small | - | UI.md, mockup files | yes | done |
@@ -386,12 +386,12 @@ make two packages unsafe to run at the same time. Only the integrator edits the 
 | M7-05 | Picture and recording slots on a briefing page | small | M7-02, M7-03 | - | no | done |
 | M7-06 | Texts and files on real maps | medium | M2-09 | - | no | done |
 | M8-01 | Problem model | medium | M2-01 | - | yes | done |
-| M8-02 | Game-side refusals and drafts | medium | M1-07a, M2-07 | `app/src/content/map-source/sources.ts` | no | todo |
+| M8-02 | Game-side refusals and drafts | medium | M1-07a, M2-07 | `app/src/content/map-source/sources.ts` | no | done |
 | M8-03 | Check stage and jump-to | medium | M8-01, M2-05, M0-D2 | - | no | done |
 | M8-04 | Checks catalogue | medium | M8-01, M6-01a, M5-02b, M4-03 | - | no | todo |
 | M8-05 | Zip export and import | medium | M2-07, M7-03 | - | no | todo |
 | M9-D | Library, first screen and Zagraj sign-off | small | - | UI.md, mockup files | yes | done |
-| M9-01 | Moje mapy and autosave | medium | M2-07, M9-D | - | no | todo |
+| M9-01 | Moje mapy and autosave | medium | M2-07, M9-D | - | no | done |
 | M9-02 | First screen and New map | medium | M9-01, M3-06 | - | no | todo |
 | M9-03 | Zagraj and the way back | medium | M9-01, M8-02 | system menu, lobby | no | todo |
 | M9-04 | Sub-maps in the editor | medium | M9-01, M6-04, M8-05, M1-07b | - | no | todo |
@@ -538,28 +538,6 @@ Goal: „Wypełnij podłożem…”, „Zamień podłoże…”, „Ustaw wysoko
 
 ## M4 Objects
 
-#### M4-02 Scatter brushes (medium)
-Goal: one stroke places a natural group, from presets kept as data
-(`packages/editor/src/objects/presets.ts`, editor design values), seeded per stroke. Produces the
-fifteen scatter preset pictures.
-- Verify: a unit test on a hand-built 20 x 20 grid that a stroke never puts a kind on ground its preset
-  excludes, never two objects on one node, and with „Tylko tam, gdzie to rośnie” off still never a land
-  object on water; preview; owner review of the look.
-- From the design gaps: „Rozsiej” places grown plants; the switch „Różny wiek” draws each plant's
-  growth state by the stroke's seed (UI.md section 4 "Options").
-- From M2-03: one scatter stroke is ONE terrain edit, never an edit an object: an edit allocates a
-  lane-length buffer for each object lane it touches (about 24.5 MiB at 1000 x 1000, 1.4 ms and up to
-  4.8 ms for one placed object), which a stroke pays once.
-- From M4-03: the Objects stage's census (`objectCensus`, `stages/objects/find.ts`) is one full pass
-  over the object lane per edit, about 7.6 ms on 450 x 550 and projected 30 to 40 ms on 1000 x 1000,
-  and `findHits` runs again per edit. Before a tool that commits per stamp, make it counts per band of
-  node rows recounted for the change box, build the find list when its dropdown opens, and compute the
-  hits again on „Poprzedni”/„Następny” or when the change box meets the hit shown.
-- From M4-03: `brush-input`, `outline` and `path` move from `stages/terrain/` to a shared
-  `entries/editor/brush/`, and `slider` and `number-field` to a folder of controls, as one move commit
-  with their tests, every importer and the path named in `packages/app/AGENTS.md`; the Objects stage's
-  „Gumka” imports them from the Terrain stage until then.
-
 ## M5 Players and starts
 
 #### M4-04 Object selection, properties, clipboard and the jump to a thing's stage (medium)
@@ -700,25 +678,6 @@ match-end setting. Produces the recipe pictures.
 
 ## M7 Texts and files
 
-#### M8-02 Game-side refusals and drafts (medium)
-Goal: the game refuses a map naming content the pack lacks, with the names; lists a newer-format map
-as "made with release X"; lists a draft greyed with its reason (today `playableMapSources` drops
-stale maps, `packages/app/src/content/map-source/sources.ts:137`); the loader refuses with a reason
-where today a malformed document falls back to null (`packages/app/src/content/map/loader.ts:31`,
-`packages/app/src/entries/map/boot.ts:250`; FORMAT.md "Engine work" item 6).
-- Scope: `packages/app/src/content/map-source/`, `packages/app/src/content/map/`, the New Game list;
-  Knowledge articles about the map list, if any, every language.
-- Verify: unit tests per refusal kind; preview.
-- From the design gaps: UI.md "An editor map in the game's map list" is the row: the tag „Z edytora”
-  on every map of „Moje mapy”, and for a draft the dashed row, the tag „wersja robocza”, the first
-  reason as a third line, a card that explains and offers „Otwórz w edytorze”, and a disabled play
-  button, also in a room's map picker. A newer-format map is the same row without the editor button.
-
-- From M1-08: the catalogue install checks a sub-map's documents with its own
-  `placedSubMapDocument` (`content/map-source/install.ts`), which repeats data's read and shape stages
-  for one document; when the game adopts `validateMap`'s stages, the install uses them too and that
-  function goes.
-
 #### M8-04 Checks catalogue (medium)
 Goal: the rule traps of RULES.md section 3, no way to win, seats that own no unit, a Potyczka person
 seat without a headquarters (warning), unreachable
@@ -817,50 +776,6 @@ From the design audit: build the Check stage foot with the export note and „Za
 - From M8-02: an imported copy is stored through `install` with a record whose `check` the import
   computes with `savedCheck` over the stored texts, as the save worker does
   (`entries/editor/save/serve.ts`); without it the game cannot list the copy as a draft.
-
-#### M9-01 Moje mapy and autosave (medium)
-Goal: the library with delete, sort and search, autosave at S6's cadence, save states
-including failure.
-- Cadence, as editor design values: an autosave starts about 2 s after the last finished operation,
-  never during a stroke or a drag; under continuous work at most every 30 s; always before „Zagraj”
-  and when the author leaves the editor; nothing when no document is dirty. At 1000 x 1000 a save
-  takes 120 to 180 ms wall in the worker, and 30 s bounds the work a crash can lose.
-- The web build asks `navigator.storage.persist()` when the first editor map is saved, so the browser
-  does not evict the library under storage pressure.
-- Owner choice: whether editor maps count against `MAX_INSTALLED_MAP_BYTES`
-  (`packages/app/src/content/map-source/installed.ts`, 512 MiB of uncompressed sizes), which holds
-  about 20 maps of 1000 x 1000 or 11 with full assets. Recommended: keep editor maps out of the
-  catalogue budget and bound them only by the browser's quota, and show each map's size in „Moje mapy”.
-- Opening a map from the library loads in a worker: decode, checks and computed lanes there (593 ms at
-  1000 x 1000), the typed lanes handed to the page by transfer, and continents built on the ground
-  lattice the collision build already computes (`packages/app/src/content/map/collision.ts`) instead
-  of a second one.
-- From M0-S6, worth carrying into `bench:editor`: the longest main-thread task during an asynchronous
-  save, read from the largest gap between ticks of a `MessageChannel` loop, with the synchronous time
-  inside the store call beside it; and the 650 x 650 and 1000 x 1000 v1 packs built by mirroring the
-  largest converted map.
-- Verify: a unit test that autosave of an unchanged map writes nothing; the `bench:editor` script
-  autosave and library-to-first-frame numbers against "Measuring"; preview.
-- From the design gaps: UI.md "„Nie zapisano”" is the failure state: the seal and one toast, the
-  popover with the cause, the last save and the unsaved count, retries on the autosave's cadence
-  only, and the dialog „Mapa nie jest zapisana” before „Wróć do menu”, another map, or a closed tab
-  or window.
-- From M2-03: "nothing when no document is dirty" is `model.edited(savedAt)` being empty; the save
-  step is M2-07's note.
-- From M1-08b: nothing in the app asks `navigator.storage.persist()` yet. An update's strict
-  transaction survives a power cut, but an origin the browser evicts under storage pressure loses
-  the library all the same. A refused write (`MapStorageFullError`, `InstalledMapChangedError` or
-  another failure) leaves the stored map wholly the previous one, so a retry repeats the same write;
-  `fullStoreText` (`entries/main-menu/catalogue/local-import.ts`) is the text a full store shows today.
-- From M2-07: a copy whose title a listed map carries in every language takes „{nazwa} (kopia)” at
-  its first save and a further copy of that name the next free number; a copy renamed in any language
-  keeps its name (`entries/editor/save/copy-name.ts`, the words in `mapCatalogue.copyName`).
-  Left for the owner here: whether the first save asks for a name; „Zapisz do pliku” and „Otwórz
-  Moje mapy” in the failure popover; whether removing an editor map lives only in „Moje mapy” (the
-  catalogue's installed list removes one today, after a question that names it); grouping the copies
-  of a campaign and showing which map a copy was made from (`meta.origin.copyOf`).
-
-From the design audit: the map name in the top bar is an inline field (UI.md, top bar); library cards have the bin kept 30 days with „Przywróć” in the toast, „Powiel”, „Zagraj” and the two orders (UI.md, library); a card has no rename, the name is edited in the top bar and in the texts stage. This package removes `shell.libraryNotBuilt`.
 
 #### M9-02 First screen and New map (medium)
 Goal: blank map (size, ground, skirmish or scenario setting the defaults) or a game map opened as a
