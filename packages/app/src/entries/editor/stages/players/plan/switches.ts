@@ -22,9 +22,9 @@ import {
 import { dropdownControl } from '../../../../../hud/dom/parts/dropdown.js';
 import { createSwitch } from '../../../../../hud/dom/parts/switch.js';
 import { bcp47Tag, formatMessage, pluralForm } from '../../../../../i18n/index.js';
+import { createStepper } from '../../../controls/stepper.js';
 import { KEY_ATTRIBUTE } from '../../../shell/control-key.js';
 import { countedLabel, noteLine, type PlayersContext, switchRow } from '../context.js';
-import { createStepper } from '../stepper.js';
 
 /** The script keys of the two switches and the seven modules, which their tips name. */
 const SWITCH_KEYS: Readonly<Record<PlanSwitch, string>> = {

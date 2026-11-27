@@ -18,12 +18,12 @@ import { GLYPH } from '../../../../hud/dom/icons.js';
 import { button, element, setTip, write } from '../../../../hud/dom/parts/dom.js';
 import { type DropdownChoice, dropdownControl } from '../../../../hud/dom/parts/dropdown.js';
 import { bcp47Tag, formatMessage, pluralForm } from '../../../../i18n/index.js';
+import { createStepper, type StepperRange } from '../../controls/stepper.js';
 import { focusedKey, focusFirstKey, KEY_ATTRIBUTE } from '../../shell/control-key.js';
 import { shownMapText } from '../../shell/map-text.js';
 import { createNote } from '../../shell/note.js';
 import { countedLabel, noteLine, type PlayersContext } from './context.js';
 import { controlName } from './seat-row.js';
-import { createStepper, type StepperRange } from './stepper.js';
 import { buildingName, type PlayersView } from './view.js';
 
 type SeatEntry = ScriptDocument['seats'][number];

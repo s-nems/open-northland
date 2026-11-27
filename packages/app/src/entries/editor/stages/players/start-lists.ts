@@ -14,13 +14,13 @@ import { GLYPH } from '../../../../hud/dom/icons.js';
 import { button, element, setTip, write } from '../../../../hud/dom/parts/dom.js';
 import { type DropdownChoice, dropdownControl } from '../../../../hud/dom/parts/dropdown.js';
 import { bcp47Tag, formatMessage, pluralForm } from '../../../../i18n/index.js';
+import { createStepper, type StepperRange } from '../../controls/stepper.js';
 import { focusFirstKey, KEY_ATTRIBUTE } from '../../shell/control-key.js';
 import { shownMapText } from '../../shell/map-text.js';
 import { createNote } from '../../shell/note.js';
 import { countedLabel, noteLine, type PlayersContext } from './context.js';
 import type { StartPlacing } from './placing.js';
 import { askFirst, countersLine } from './start-asks.js';
-import { createStepper, type StepperRange } from './stepper.js';
 import { buildingName, contentName, type PlayersView, seatText } from './view.js';
 
 type SeatEntry = ScriptDocument['seats'][number];
