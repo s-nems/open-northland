@@ -351,6 +351,24 @@ describe('the Players stage', () => {
     expect(document.activeElement).toBe(control('offers.add'));
   });
 
+  it("the offer that reaches the game's limit takes the keyboard to its row, never to the page", async () => {
+    const offer = { give: 'wood', giveAmount: 10, take: 'iron', takeAmount: 2 };
+    const groups = [
+      { id: 'g1', kind: 'buildings', number: 1, trades: Array.from({ length: 59 }, () => offer) },
+    ];
+    const units = [
+      { id: 'u1', kind: 'building', hx: 100, hy: 100, seat: 0, house: HQ, level: 0, group: 'g1' },
+    ];
+    await open({ seats: [seatRow(0, 'blue')], units, groups }, 'skirmish');
+    click(control('seat.0.number') as Element);
+    await drawn();
+    control('offers.add')?.focus();
+    pick('offers.add', 'Kwatera główna');
+    await drawn();
+    expect((control('offers.add') as HTMLButtonElement).disabled).toBe(true);
+    expect(document.activeElement).toBe(control('offers.g1.59.giveAmount.count'));
+  });
+
   it('a converted map past the offers the game registers draws them, refuses another and says why', async () => {
     const offer = { give: 'wood', giveAmount: 5000, take: 'iron', takeAmount: 1 };
     const groups = [

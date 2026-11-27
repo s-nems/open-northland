@@ -18,7 +18,7 @@ import { GLYPH } from '../../../../hud/dom/icons.js';
 import { button, element, setTip, write } from '../../../../hud/dom/parts/dom.js';
 import { type DropdownChoice, dropdownControl } from '../../../../hud/dom/parts/dropdown.js';
 import { bcp47Tag, formatMessage, pluralForm } from '../../../../i18n/index.js';
-import { focusedKey, focusKey, KEY_ATTRIBUTE } from '../../shell/control-key.js';
+import { focusedKey, focusFirstKey, KEY_ATTRIBUTE } from '../../shell/control-key.js';
 import { shownMapText } from '../../shell/map-text.js';
 import { createNote } from '../../shell/note.js';
 import { countedLabel, noteLine, type PlayersContext } from './context.js';
@@ -36,6 +36,14 @@ const AMOUNT: StepperRange = { ...OFFER_AMOUNTS, step: 1 };
 /** The controls under which the game trades at the seat's buildings: those of a computer. */
 const TRADING_CONTROLS: ReadonlySet<SeatControl> = new Set<SeatControl>(['computer', 'mapAi']);
 
+/** The key of the first amount of the last offer of building `id`'s group in `script`. */
+function newOfferKey(script: ScriptDocument, id: string): string | null {
+  const unit = script.units.find((each) => each.id === id);
+  const group = script.groups.find((each) => unit?.kind === 'building' && each.id === unit.group);
+  if (group?.kind !== 'buildings') return null;
+  return `offers.${group.id}.${(group.trades?.length ?? 0) - 1}.giveAmount.count`;
+}
+
 /** The block „Oferty handlowe” of a player's start detail. */
 export interface OffersBlock {
   readonly element: HTMLElement;
@@ -52,7 +60,11 @@ export interface OffersBlock {
 export function createOffersBlock(ctx: PlayersContext): OffersBlock {
   const own = ctx.words.players.offers;
   const root = element('section', 'editor-players__block');
+  // Holds the keyboard where the control it was on is gone and the add control is off.
+  root.tabIndex = -1;
   let drawn: readonly unknown[] = [];
+  /** The control a new offer hands the keyboard to once the block is drawn with it. */
+  let focusNext: string | null = null;
 
   const commit = (seat: Seat, next: ScriptDocument): void => {
     ctx.commit(scriptEdit(playerStep('offer', { seat }), ctx.model.main.script, next));
@@ -88,8 +100,10 @@ export function createOffersBlock(ctx: PlayersContext): OffersBlock {
         const building = buildings.find((each) => each.id === id);
         if (building === undefined) return;
         const made = addOffer(ctx.model.main.script, building.id, NEW_OFFER, buildingName(ctx, building));
-        if (made.refused === null) commit(seat, made.script);
-        else
+        if (made.refused === null) {
+          focusNext = newOfferKey(made.script, building.id);
+          commit(seat, made.script);
+        } else
           note.say(
             made.refused === 'full'
               ? formatMessage(own.full, { max: OFFER_LIMIT })
@@ -233,13 +247,14 @@ export function createOffersBlock(ctx: PlayersContext): OffersBlock {
   return {
     element: root,
     show(view, entry) {
-      const now = [entry, view.script.groups, view.script.units, view.script.seats, view.script.lobby];
+      const { script } = view;
+      const now = [entry, script.groups, script.units, script.seats, script.lobby, script.unparsed];
       if (now.every((held, at) => held === drawn[at])) return;
       drawn = now;
-      const key = focusedKey(root);
+      const key = focusNext ?? focusedKey(root);
+      focusNext = null;
       draw(view, entry);
-      if (key !== null)
-        focusKey(root, key, root.querySelector<HTMLElement>(`[${KEY_ATTRIBUTE}="${ADD_OFFER_KEY}"]`) ?? root);
+      if (key !== null) focusFirstKey(root, [key, ADD_OFFER_KEY], root);
     },
   };
 }
