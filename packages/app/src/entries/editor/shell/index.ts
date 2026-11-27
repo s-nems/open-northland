@@ -99,6 +99,8 @@ const FIT_MARGIN = 1.2;
 const START_RINGS: readonly LegendSign[] = ['startRing'];
 /** And while a start is being placed, its ghost's ring and the gap round the other starts. */
 const PLACING_RINGS: readonly LegendSign[] = ['startRing', 'ghostRing', 'gapRing'];
+/** What the shell's keys close of a modal dialog that closes itself on Esc: nothing. */
+const LEFT_TO_ITS_DIALOG = { close: () => undefined };
 /** The layer the Gracze stage switches on, „Okolice startów”. */
 const STARTS_LAYER: ViewLayerId = 'starts';
 
@@ -855,7 +857,8 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
   const keys: ShellKeyActions = {
     openPopover: () =>
       popovers.find((popover) => popover.open) ??
-      (library.shown ? library : undefined) ??
+      // The library takes the keys; Esc closes its innermost dialog through that dialog alone.
+      (library.shown ? LEFT_TO_ITS_DIALOG : undefined) ??
       rules.openPopover() ??
       texts.openPopover(),
     armed: () => armed.current(),

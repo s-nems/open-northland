@@ -138,6 +138,8 @@ describe('„Moje mapy”', () => {
     expect((await store.list()).find((record) => record.mapId === OTHER_ID)?.editor?.binnedAt).toBe(NOW);
     press(toast ?? undefined, 'Przywróć');
     await vi.waitFor(() => expect(cards()).toHaveLength(2));
+    // The toast's button left with the toast: the keyboard is on the map brought back.
+    await vi.waitFor(() => expect(cardOf(OTHER_ID)?.contains(document.activeElement)).toBe(true));
     expect((await store.list()).every((record) => record.editor?.binnedAt === null)).toBe(true);
   });
 
@@ -162,6 +164,8 @@ describe('„Moje mapy”', () => {
     press(document.querySelector('.editor-library__binhead') ?? undefined, 'Opróżnij kosz');
     press([...document.querySelectorAll('dialog')].at(-1), 'Usuń na zawsze');
     await vi.waitFor(async () => expect(await store.list()).toHaveLength(1));
+    // The question's button and the bin's are gone: the keyboard stays in the library.
+    await vi.waitFor(() => expect(document.activeElement?.closest('dialog.editor-library')).not.toBeNull());
     library.close();
 
     // A map binned longer ago than the bin keeps leaves when the library opens.

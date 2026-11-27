@@ -124,6 +124,9 @@ export function createLibrary(deps: LibraryDeps): Library {
       unreadable = true;
     }
     render();
+    // A step that took away the control holding the keyboard, a card or a closed question's button,
+    // leaves it in the library.
+    keyboardHome();
   }
   const shelfDeps = () => ({
     now: deps.now(),
@@ -196,7 +199,8 @@ export function createLibrary(deps: LibraryDeps): Library {
     };
     toast(formatMessage(own.toast.binned, { name: nameOf(card.name), days: BIN_KEEPS_DAYS }), {
       label: own.action.restore,
-      run: () => void restore(binned, card.name),
+      // The toast's button leaves with the toast: the keyboard goes to the map brought back.
+      run: () => void restore(binned, card.name).then(() => focusCard(binned.mapId)),
     });
   }
   async function restore(record: InstalledMapRecord, name: string | null): Promise<void> {
@@ -363,9 +367,19 @@ export function createLibrary(deps: LibraryDeps): Library {
     const buttons = card === undefined ? [] : [...card.querySelectorAll('button')];
     (buttons[held.at] ?? buttons[0] ?? parts.search.input).focus({ preventScroll: false });
   }
+  /** The keyboard on card `mapId`'s first button, else back in the library. */
   function focusCard(mapId: string): void {
     const card = parts?.grid.querySelector<HTMLElement>(`.editor-card[data-map-id="${CSS.escape(mapId)}"]`);
-    card?.querySelector('button')?.focus();
+    const first = card?.querySelector('button');
+    if (first === null || first === undefined) keyboardHome();
+    else first.focus();
+  }
+  /** The keyboard on the search field when a step took away the control that held it. */
+  function keyboardHome(): void {
+    const at = document.activeElement;
+    if (dialog === null || (at instanceof Node && at !== document.body && dialog.element.contains(at)))
+      return;
+    parts?.search.input.focus();
   }
 
   function close(): void {
