@@ -6,8 +6,6 @@ import {
   RESIZE_ANCHORS,
   type ResizeAnchor,
   type ResizeFrame,
-  type SideRefusal,
-  sideRefusal,
 } from '@open-northland/editor/model';
 import type { ObjectCategory } from '@open-northland/editor/objects';
 import type { HeadquartersTest } from '@open-northland/editor/players';
@@ -31,6 +29,7 @@ import {
 import { quietTextField } from '../../../../hud/dom/parts/text-field.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { bcp47Tag, formatMessage, messages, type PluralForms, pluralForm } from '../../../../i18n/index.js';
+import { type ReadSide, readSide, sideRefusalText } from '../../controls/side.js';
 import { openEditorDialog } from '../../shell/dialog.js';
 import { createNote } from '../../shell/note.js';
 import { emptiedLines, lostLines, rowsMovedOver, sideLines, strayLines } from './resize-lines.js';
@@ -42,7 +41,6 @@ const PICTURE_PX = 168;
 const ANCHOR_COLUMNS = 3;
 /** The side the picker starts on: the map grows or shrinks evenly round its middle. */
 const FIRST_ANCHOR: ResizeAnchor = 'c';
-const WHOLE = /^\s*-?\d+\s*$/;
 
 export interface ResizeDialogDeps {
   readonly words: EditorMessages;
@@ -56,15 +54,6 @@ export interface ResizeDialogDeps {
   /** The interface scale of the editor's plane, which the dialog's own plane takes. */
   readonly scale: number;
   readonly closed: () => void;
-}
-
-/** A side as typed: its number, or why the field refuses it. */
-type ReadSide = { readonly side: number } | { readonly refused: SideRefusal };
-
-function readSide(typed: string): ReadSide {
-  const side = WHOLE.test(typed) ? Number(typed) : Number.NaN;
-  const refused = sideRefusal(side);
-  return refused === null ? { side } : { refused };
 }
 
 /**
@@ -216,9 +205,9 @@ export function openResizeDialog(deps: ResizeDialogDeps): { close(): void } {
   /** Why the field refuses its side, in the field's own words; null for a side it takes. */
   function refusalText(read: ReadSide, was: number): string | null {
     if (!('refused' in read)) return null;
-    const bounds = { least: MAP_SIDE.least, most: MAP_SIDE.most };
-    if (read.refused === 'tooLarge' && was >= MAP_SIDE.most) return formatMessage(own.refusals.atCap, bounds);
-    return formatMessage(own.refusals[read.refused], bounds);
+    if (read.refused === 'tooLarge' && was >= MAP_SIDE.most)
+      return formatMessage(own.refusals.atCap, { least: MAP_SIDE.least, most: MAP_SIDE.most });
+    return sideRefusalText(read.refused, own);
   }
 
   function choose(next: ResizeAnchor, focus: boolean): void {
