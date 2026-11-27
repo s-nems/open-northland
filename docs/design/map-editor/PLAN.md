@@ -349,7 +349,7 @@ make two packages unsafe to run at the same time. Only the integrator edits the 
 | M3-03 | Ground, height and water brushes | medium | M3-01b, M3-02b, M3-02c, M2-05, M2-06, M2-08 | - | no | done |
 | M3-04 | Popraw pole and hand-picked cells | medium | M3-03 | M3-03 files | no | done |
 | M3-05a | Region select, copy, paste, mirror, half turn | medium | M3-03, M4-01, M5-02b | - | no | done |
-| M3-05b | Quarter turn and paste between maps | medium | M3-05a | - | no | todo |
+| M3-05b | Quarter turn and paste between maps | medium | M3-05a | - | no | done |
 | M3-06 | Resize and blank map | medium | M3-01b, M4-01, M5-02b, M6-01a, M2-05 | - | no | done |
 | M3-07 | Tint, road and weather tools | medium | M3-03, M1-06b | M3-03 files | no | done |
 | M3-08 | Selection fills and height noise | small | M3-05a | M3-03 files | no | todo |
@@ -463,20 +463,6 @@ Goal: the first fixture of the migration chain and the contract text that goes w
 ## M2 Editor opens any map read-only
 
 ## M3 Terrain
-
-#### M3-05b Quarter turn and paste between maps (medium)
-Goal: the quarter turn resamples and says so; the clipboard survives opening another map.
-- Verify: unit test that a quarter turn of a region of one ground gives a region of that ground with
-  the turned size; preview between two maps.
-- From M3-05a: a `Region` (`packages/editor/src/model/region.ts`) holds names, not the map's
-  indexes, so it pastes on any map; its units still name seats, tribes and houses of the map it came
-  from, which a paste between maps must map or refuse. The quarter turn is a third case beside
-  `mirroredRegion` and `halfTurnedRegion`, with a layout of its own in `turnedEntry`
-  (`stages/terrain/region/clipboard.ts`); its tile waits, dashed, in the panel and under Shift + O.
-  The clipboard is the session's (`EditorSession.regionClipboard`), so it survives a view built anew;
-  surviving another map means holding it above the session. A region carries per triangle whether
-  the rules tiled it where it was copied and what the transition rule laid there: a resampled
-  triangle has neither, so it takes the rule's tile and overlays where it lands.
 
 #### M3-08 Selection fills and height noise (small)
 Goal: „Wypełnij podłożem…”, „Zamień podłoże…”, „Ustaw wysokość…” and „Nierówności”.
