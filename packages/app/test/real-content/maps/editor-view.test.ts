@@ -25,6 +25,8 @@ import {
   type NewOwnedUnit,
   placeLandscapeObject,
   placeOwned,
+  startReach,
+  unitsNear,
 } from '@open-northland/editor/objects';
 import {
   addBuilding,
@@ -707,11 +709,13 @@ describe.skipIf(!hasRealIr())("the editor's view of a served map", () => {
         });
         const { width, height } = world.hexes;
         const { reach, step } = OWNED_SEARCH;
+        const seatReach = startReach(script, seat, choices.isHeadquarters, width, height);
+        const near = unitsNear(script.units);
         for (let dy = -reach; dy <= reach; dy += step) {
           for (let dx = -reach; dx <= reach; dx += step) {
             const at = { hx: origin.hx + dx, hy: origin.hy + dy };
             if (at.hx < 0 || at.hy < 0 || at.hx >= width || at.hy >= height) continue;
-            const start = joinedStart(script, seat, at, choices.isHeadquarters, width, height);
+            const start = joinedStart(seatReach, at);
             const ground = startGround(
               { hexes: world.hexes, snapshot: world.snapshot },
               choices.footprint,
@@ -725,7 +729,7 @@ describe.skipIf(!hasRealIr())("the editor's view of a served map", () => {
               startRefusal(ground, { hexes: world.hexes, snapshot: world.snapshot }, shape, at, []) !== null
             )
               continue;
-            const change = placeOwned(script, unit, at, ground, start, sails);
+            const change = placeOwned(script, unit, at, { ground, start, sails, near });
             if ('script' in change) return change.script;
           }
         }

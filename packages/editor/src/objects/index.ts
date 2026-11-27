@@ -44,17 +44,25 @@ export {
 } from './landscape.js';
 export { brushNodes, groundKindAt, type LatticeNode } from './nodes.js';
 export {
+  crewTiesLost,
   isOwnedUnit,
   joinedStart,
   type NewOwnedUnit,
   type OwnedChange,
   type OwnedRefusal,
+  type OwnedRefused,
+  type OwnedScope,
   type OwnedUnit,
+  ownedRefusal,
   placeOwned,
   restandOwned,
   type Sails,
+  type StartReach,
   setJob,
   setOwner,
+  startReach,
+  type UnitsNear,
+  unitsNear,
 } from './owned.js';
 export {
   DENSITY,

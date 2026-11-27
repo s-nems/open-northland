@@ -1,14 +1,26 @@
-import { MAX_LONG_LIST_ENTRIES, type ScriptDocument, type Seat } from '@open-northland/data/map-format';
+import {
+  MAX_LONG_LIST_ENTRIES,
+  type ScriptDocument,
+  type Seat,
+  type UnitId,
+} from '@open-northland/data/map-format';
 import type { MapModel } from '@open-northland/editor/model';
 import {
   isOwnedUnit,
   joinedStart,
   type NewOwnedUnit,
   type OwnedChange,
+  type OwnedRefused,
+  type OwnedScope,
   type OwnedUnit,
+  ownedRefusal,
   placeOwned,
   restandOwned,
   type Sails,
+  type StartReach,
+  startReach,
+  type UnitsNear,
+  unitsNear,
 } from '@open-northland/editor/objects';
 import type { PlacedShape, StartNode } from '@open-northland/editor/players';
 import { localizedMapText } from '../../../../../game/map/strings.js';
@@ -24,6 +36,9 @@ import type { OwnedNames } from './names.js';
 
 type Unit = ScriptDocument['units'][number];
 
+/** The id a unit's trial stands under before it is placed: no unit of the map has it. */
+const PREVIEW_ID: UnitId = 'u0';
+
 /** An owned unit's edit tried on the map: why not, in words, or the script it makes and the units it put
  *  on a node they did not hold, the edited unit first. */
 export type OwnedTrial =
@@ -35,6 +50,9 @@ export interface OwnedPlacing {
   /** The unit of kind `entry` that „Postaw” places for `seat`, of the seat's tribe, or why none in
    *  words: no player is chosen, or the tribe has no record of the building. */
   unitOf(entry: OwnedEntry, seat: Seat | null): NewOwnedUnit | { readonly refusal: string };
+  /** Why `unit`, new, may not stand on `at` for its seat, in words, or null where it may: what a pointer
+   *  asks on every node it passes, which costs the units near the node. */
+  refusalAt(unit: NewOwnedUnit, at: StartNode): string | null;
   /** `unit`, new, on `at` for its seat. */
   place(unit: NewOwnedUnit, at: StartNode): OwnedTrial;
   /** `unit`, held by the map under its id, as it is given: moved, or on another level of its chain. */
@@ -112,7 +130,7 @@ export function createOwnedPlacing(deps: OwnedPlacingDeps): OwnedPlacing {
     }
   };
   /** The words of an edit's refusal. */
-  const changeRefusal = (change: Extract<OwnedChange, { refused: unknown }>, building: boolean): string => {
+  const changeRefusal = (change: OwnedRefused, building: boolean): string => {
     switch (change.refused) {
       case 'noFreeId':
         return own.noFreeId;
@@ -131,28 +149,43 @@ export function createOwnedPlacing(deps: OwnedPlacingDeps): OwnedPlacing {
       }
     }
   };
-  /** The edit `edit` makes of `unit` on its seat's ground, the take of the units `leaving` waived. */
-  const trial = (
+  /** The start each seat's units join, and the units by where they stand, kept while the script stands. */
+  let read: {
+    readonly script: object;
+    readonly reach: Map<Seat, StartReach | null>;
+    readonly near: UnitsNear;
+  } | null = null;
+  const cached = (width: number, height: number) => {
+    const { script } = model.main;
+    if (read?.script !== script) read = { script, reach: new Map(), near: unitsNear(script.units) };
+    const held = read;
+    return {
+      near: held.near,
+      reach(seat: Seat): StartReach | null {
+        if (!held.reach.has(seat))
+          held.reach.set(seat, startReach(script, seat, choices.isHeadquarters, width, height));
+        return held.reach.get(seat) ?? null;
+      },
+    };
+  };
+  /** What an edit of `unit` reads on the world the view shows, the take of the units `leaving` and of the
+   *  start it joins waived; or why its node is off the map or its ground takes no such unit, in words. */
+  const scopeOf = (
     unit: NewOwnedUnit & StartNode,
     leaving: readonly Unit[],
-    edit: (
-      ground: ReturnType<typeof startGround>,
-      start: ReturnType<typeof joinedStart>,
-    ) => OwnedChange | null,
-  ): OwnedTrial => {
+  ): { readonly scope: OwnedScope } | { readonly refusal: string } => {
     const world = deps.world();
     const { width, height } = world.hexes;
-    const { script } = model.main;
     if (unit.hx < 0 || unit.hy < 0 || unit.hx >= width || unit.hy >= height)
       return { refusal: own.outsideMap };
+    const { near, reach } = cached(width, height);
+    // A unit of player 20 has no owner in the world: its own take is waived as an ownerless one.
     const seat = unit.seat === 'wild' ? null : unit.seat;
-    const start =
-      seat === null ? null : joinedStart(script, seat, unit, choices.isHeadquarters, width, height);
-    const ground = startGround(
-      world,
-      choices.footprint,
-      seat === null ? null : { seat, units: [...leaving, ...(start?.units ?? [])] },
-    );
+    const start = seat === null ? null : joinedStart(reach(seat), unit);
+    const ground = startGround(world, choices.footprint, {
+      seat,
+      units: [...leaving, ...(start?.units ?? [])],
+    });
     const shape: PlacedShape =
       unit.kind === 'building'
         ? { kind: 'building', house: unit.house, level: unit.level }
@@ -160,8 +193,17 @@ export function createOwnedPlacing(deps: OwnedPlacingDeps): OwnedPlacing {
           ? { kind: 'vehicle', sails: deps.sails(unit.vehicle) }
           : { kind: unit.kind };
     const refused = groundRefusal(world, ground, shape, unit);
-    if (refused !== null) return { refusal: refused };
-    const change = edit(ground, start);
+    return refused === null ? { scope: { ground, start, sails: deps.sails, near } } : { refusal: refused };
+  };
+  /** The edit `edit` makes of `unit` in the scope of its node, or why not in words. */
+  const trial = (
+    unit: NewOwnedUnit & StartNode,
+    leaving: readonly Unit[],
+    edit: (scope: OwnedScope) => OwnedChange | null,
+  ): OwnedTrial => {
+    const scoped = scopeOf(unit, leaving);
+    if ('refusal' in scoped) return scoped;
+    const change = edit(scoped.scope);
     if (change === null) return { refusal: own.taken };
     return 'refused' in change ? { refusal: changeRefusal(change, unit.kind === 'building') } : change;
   };
@@ -187,15 +229,22 @@ export function createOwnedPlacing(deps: OwnedPlacingDeps): OwnedPlacing {
           return { kind: 'signpost', seat };
       }
     },
+    refusalAt(unit, at) {
+      const placed = { ...unit, id: PREVIEW_ID, ...at };
+      const scoped = scopeOf(placed, []);
+      if ('refusal' in scoped) return scoped.refusal;
+      if (model.main.script.units.length >= MAX_LONG_LIST_ENTRIES)
+        return changeRefusal({ refused: 'unitsFull' }, false);
+      const refused = ownedRefusal(placed, null, scoped.scope);
+      return refused === null ? null : changeRefusal(refused, unit.kind === 'building');
+    },
     place(unit, at) {
-      return trial({ ...unit, ...at }, [], (ground, start) =>
-        placeOwned(model.main.script, unit, at, ground, start, deps.sails),
-      );
+      return trial({ ...unit, ...at }, [], (scope) => placeOwned(model.main.script, unit, at, scope));
     },
     restand(unit) {
       const held = model.main.script.units.find((each) => each.id === unit.id);
-      return trial(unit, held === undefined ? [] : [held], (ground, start) =>
-        restandOwned(model.main.script, unit, ground, start, deps.sails),
+      return trial(unit, held === undefined ? [] : [held], (scope) =>
+        restandOwned(model.main.script, unit, scope),
       );
     },
   };

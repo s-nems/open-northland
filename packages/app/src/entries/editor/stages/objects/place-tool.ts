@@ -9,6 +9,7 @@ import {
   herdRefusal,
   type LatticeNode,
   landscapeRefusal,
+  type NewOwnedUnit,
   placeAnimals,
   placeLandscapeObject,
   placeShoal,
@@ -26,7 +27,7 @@ import { PLAIN_TINT } from './amounts.js';
 import type { CatalogueEntry, OwnedEntry } from './catalogue.js';
 import type { GhostView } from './ghost.js';
 import type { ObjectsMap } from './map.js';
-import type { OwnedPlacing, OwnedTrial } from './owned/placing.js';
+import type { OwnedPlacing } from './owned/placing.js';
 
 /** What Alt + click took off a node: a landscape object with its level and owner, a shoal with its fish,
  *  or an animal's species. */
@@ -89,13 +90,15 @@ const PREVIEW_ID = 'u0';
 
 type Unit = MapModel['main']['script']['units'][number];
 
-/** A trial of an owned unit on a node for the chosen kind and owner, and the unit it would place. */
+/** A trial of an owned unit on a node for the chosen kind and owner: why it would not stand there, null
+ *  where it would, and the unit a click places, shown before it is placed. */
 interface OwnedTried {
   readonly script: object;
   readonly entry: OwnedEntry;
   readonly owner: number | null;
   readonly at: Tile;
-  readonly trial: OwnedTrial;
+  readonly refusal: string | null;
+  readonly unit: NewOwnedUnit | null;
   readonly shown: Unit | null;
 }
 
@@ -186,22 +189,25 @@ export function createPlaceTool(deps: PlaceToolDeps): PlaceTool {
     if (same && tried !== null) return tried;
     const unit = deps.owned.unitOf(entry, owner);
     const node = { hx: at.col, hy: at.row };
-    tried = {
-      script,
-      entry,
-      owner,
-      at,
-      trial: 'refusal' in unit ? unit : deps.owned.place(unit, node),
-      shown: 'refusal' in unit ? null : { ...unit, id: PREVIEW_ID, ...node },
-    };
+    tried =
+      'refusal' in unit
+        ? { script, entry, owner, at, refusal: unit.refusal, unit: null, shown: null }
+        : {
+            script,
+            entry,
+            owner,
+            at,
+            refusal: deps.owned.refusalAt(unit, node),
+            unit,
+            shown: { ...unit, id: PREVIEW_ID, ...node },
+          };
     return tried;
   };
   /** Why a click on `at` places nothing, naming what stands there; null where it places. */
   const refusalAt = (at: Tile, placing: Placing): string | null => {
     const { entry } = placing;
     if (entry.thing === 'owned') {
-      const { trial } = ownedTrial(at, entry, placing.owner);
-      return 'refusal' in trial ? trial.refusal : null;
+      return ownedTrial(at, entry, placing.owner).refusal;
     }
     if (entry.thing === 'shoal') {
       const refusal = shoalRefusal(terrain, deps.grounds, { hx: at.col, hy: at.row, count: placing.level });
@@ -290,8 +296,9 @@ export function createPlaceTool(deps: PlaceToolDeps): PlaceTool {
     const { entry, level } = placing;
     const node = { hx: at.col, hy: at.row };
     if (entry.thing === 'owned') {
-      const { trial, script } = ownedTrial(at, entry, placing.owner);
-      if ('refusal' in trial || script !== model.main.script) return false;
+      const { unit } = ownedTrial(at, entry, placing.owner);
+      const trial = unit === null ? null : deps.owned.place(unit, node);
+      if (trial === null || 'refusal' in trial) return false;
       commitDocumentEdit(model, deps.history, {
         stage: 'objects',
         subMap: null,

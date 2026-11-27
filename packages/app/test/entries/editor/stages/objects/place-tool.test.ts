@@ -49,6 +49,7 @@ const UNWALKED_COLUMN = 5;
 /** The landscape and animal kinds these tests place never try a unit of a seat. */
 const NO_OWNED: OwnedPlacing = {
   unitOf: () => ({ refusal: 'none' }),
+  refusalAt: () => 'none',
   place: () => ({ refusal: 'none' }),
   restand: () => ({ refusal: 'none' }),
 };

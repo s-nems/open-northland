@@ -1,15 +1,21 @@
 import { MAX_LONG_LIST_ENTRIES, type ScriptDocument } from '@open-northland/data/map-format';
 import { describe, expect, it } from 'vitest';
 import {
+  crewTiesLost,
   joinedStart,
   type OwnedChange,
+  type OwnedScope,
   type OwnedUnit,
+  ownedRefusal,
   placeOwned,
   restandOwned,
   setJob,
   setOwner,
+  startReach,
+  unitsNear,
 } from '../../src/objects/owned.js';
 import { START_SURROUNDINGS_HEXES } from '../../src/players/kits.js';
+import type { StartGround } from '../../src/players/placing.js';
 import { startOf } from '../../src/players/start-units.js';
 import { playersScript, seatRow } from '../fixtures/players.js';
 import { testGround } from '../fixtures/start-ground.js';
@@ -43,36 +49,44 @@ const done = (change: OwnedChange | null): ScriptDocument => {
 };
 /** The test's ships are those of type `ship_small`. */
 const sails = (vehicle: string) => vehicle === 'ship_small';
-const startAt = (script: ScriptDocument, at: { readonly hx: number; readonly hy: number }, seat = 0) =>
-  joinedStart(script, seat, at, isHeadquarters, SIZE, SIZE);
+type Node = { readonly hx: number; readonly hy: number };
+const startAt = (script: ScriptDocument, at: Node, seat = 0) =>
+  joinedStart(startReach(script, seat, isHeadquarters, SIZE, SIZE), at);
+/** What an edit of a unit of `seat` on `at` reads: `on`, the start it joins there, the units near. */
+const scopeAt = (script: ScriptDocument, at: Node, seat = 0, on: StartGround = ground): OwnedScope => ({
+  ground: on,
+  start: startAt(script, at, seat),
+  sails,
+  near: unitsNear(script.units),
+});
+/** A scope of no start. */
+const outside = (script: ScriptDocument, on: StartGround = ground): OwnedScope => ({
+  ground: on,
+  start: null,
+  sails,
+  near: unitsNear(script.units),
+});
 /** A building of the test ground placed for `seat` on `at`, from the start it joins there. */
-const placeHouse = (script: ScriptDocument, at: { readonly hx: number; readonly hy: number }, seat = 0) =>
-  placeOwned(
-    script,
-    { kind: 'building', seat, house: 'hq', level: 0 },
-    at,
-    ground,
-    startAt(script, at, seat),
-    sails,
-  );
+const placeHouse = (script: ScriptDocument, at: Node, seat = 0) =>
+  placeOwned(script, { kind: 'building', seat, house: 'hq', level: 0 }, at, scopeAt(script, at, seat));
 
 describe('placing an owned unit', () => {
   it('makes a person placed for a seat a unit of that seat on the very node, under a new id', () => {
     const script = scriptOf([HQ]);
     const at = { hx: 40, hy: 40 };
     const person = { kind: 'person', seat: 1, tribe: 'frank', job: 'woman' } as const;
-    const next = done(placeOwned(script, person, at, ground, startAt(script, at, 1), sails));
+    const next = done(placeOwned(script, person, at, scopeAt(script, at, 1)));
     expect(next.units).toEqual([HQ, { ...person, id: 'u2', ...at }]);
   });
 
   it('makes a unit placed within a start a unit of that start, and one outside it not', () => {
     const script = scriptOf([HQ]);
     const inside = { hx: 100, hy: 100 + START_SURROUNDINGS_HEXES - 1 };
-    const outside = { hx: 100, hy: 100 + START_SURROUNDINGS_HEXES + 2 };
+    const away = { hx: 100, hy: 100 + START_SURROUNDINGS_HEXES + 2 };
     const person = { kind: 'person', seat: 0, tribe: 'viking', job: 'woman' } as const;
-    const near = done(placeOwned(script, person, inside, ground, startAt(script, inside), sails));
+    const near = done(placeOwned(script, person, inside, scopeAt(script, inside)));
     expect(startOf(near, 0, isHeadquarters, SIZE, SIZE)?.units.map((unit) => unit.id)).toEqual(['u1', 'u2']);
-    const far = done(placeOwned(script, person, outside, ground, startAt(script, outside), sails));
+    const far = done(placeOwned(script, person, away, scopeAt(script, away)));
     expect(startOf(far, 0, isHeadquarters, SIZE, SIZE)).toMatchObject({ units: [HQ], outside: 1 });
     // Another seat's start takes no unit of this seat.
     expect(startAt(script, inside, 1)).toBeNull();
@@ -97,21 +111,21 @@ describe('placing an owned unit', () => {
   it('refuses a node the ground does not take, and refuses once the ids or the list run out', () => {
     const shut = testGround(SIZE, SIZE, [{ hx: 10, hy: 10 }]);
     const person = { kind: 'person', seat: 0, tribe: 'viking', job: 'woman' } as const;
-    expect(placeOwned(scriptOf([]), person, { hx: 10, hy: 10 }, shut, null, sails)).toEqual({
+    expect(placeOwned(scriptOf([]), person, { hx: 10, hy: 10 }, outside(scriptOf([]), shut))).toEqual({
       refused: 'noRoom',
     });
-    expect(placeOwned(scriptOf([]), person, { hx: SIZE, hy: 0 }, ground, null, sails)).toEqual({
+    expect(placeOwned(scriptOf([]), person, { hx: SIZE, hy: 0 }, outside(scriptOf([])))).toEqual({
       refused: 'noRoom',
     });
     // A script at the format's cap of units takes no more.
     const full = Array.from({ length: MAX_LONG_LIST_ENTRIES }, (_, at) =>
       woman(`u${at + 1}`, at % SIZE, 199),
     );
-    expect(placeOwned(scriptOf(full), person, { hx: 5, hy: 5 }, ground, null, sails)).toEqual({
+    expect(placeOwned(scriptOf(full), person, { hx: 5, hy: 5 }, outside(scriptOf([])))).toEqual({
       refused: 'unitsFull',
     });
     const last = woman('u999999999', 1, 1);
-    expect(placeOwned(scriptOf([last]), person, { hx: 5, hy: 5 }, ground, null, sails)).toEqual({
+    expect(placeOwned(scriptOf([last]), person, { hx: 5, hy: 5 }, outside(scriptOf([last])))).toEqual({
       refused: 'noFreeId',
     });
   });
@@ -123,10 +137,12 @@ describe('placing an owned unit', () => {
     const cart = { ...ship, vehicle: 'handcart' };
     const sea = { hx: 50, hy: 50 };
     const land = { hx: 52, hy: 50 };
-    expect(done(placeOwned(scriptOf([]), ship, sea, wet, null, sails)).units).toHaveLength(1);
-    expect(placeOwned(scriptOf([]), ship, land, wet, null, sails)).toEqual({ refused: 'waterOnly' });
-    expect(placeOwned(scriptOf([]), cart, sea, wet, null, sails)).toEqual({ refused: 'landOnly' });
-    expect(done(placeOwned(scriptOf([]), cart, land, wet, null, sails)).units).toHaveLength(1);
+    expect(done(placeOwned(scriptOf([]), ship, sea, outside(scriptOf([]), wet))).units).toHaveLength(1);
+    expect(placeOwned(scriptOf([]), ship, land, outside(scriptOf([]), wet))).toEqual({
+      refused: 'waterOnly',
+    });
+    expect(placeOwned(scriptOf([]), cart, sea, outside(scriptOf([]), wet))).toEqual({ refused: 'landOnly' });
+    expect(done(placeOwned(scriptOf([]), cart, land, outside(scriptOf([]), wet))).units).toHaveLength(1);
   });
 });
 
@@ -142,19 +158,19 @@ describe('editing an owned unit', () => {
   it('moves a unit with every field it holds, links by id kept', () => {
     const script = scriptOf([HQ, home, settler]);
     const moved = { ...settler, hx: 44, hy: 40 } as OwnedUnit;
-    const next = done(restandOwned(script, moved, ground, null, sails));
+    const next = done(restandOwned(script, moved, outside(script)));
     expect(next.units).toEqual([HQ, home, moved]);
     const building = { ...home, hx: 64, hy: 64 } as OwnedUnit;
-    expect(done(restandOwned(script, building, ground, null, sails)).units[1]).toEqual(building);
+    expect(done(restandOwned(script, building, outside(script))).units[1]).toEqual(building);
   });
 
   it('refuses a move onto another unit, naming it, and says nothing of a unit the map lacks', () => {
     const script = scriptOf([HQ, home, settler]);
-    expect(restandOwned(script, { ...settler, hx: 60, hy: 60 } as OwnedUnit, ground, null, sails)).toEqual({
+    expect(restandOwned(script, { ...settler, hx: 60, hy: 60 } as OwnedUnit, outside(script))).toEqual({
       refused: 'taken',
       by: home,
     });
-    expect(restandOwned(script, woman('u9', 1, 1) as OwnedUnit, ground, null, sails)).toBeNull();
+    expect(restandOwned(script, woman('u9', 1, 1) as OwnedUnit, outside(script))).toBeNull();
   });
 
   it('gives a unit another owner and a person another trade, every other field kept', () => {
@@ -165,5 +181,50 @@ describe('editing an owned unit', () => {
     expect(setJob(script, 'u2', 'woodcutter')).toBe(script);
     const wild: Unit = { ...home, seat: 'wild' };
     expect(setOwner(scriptOf([wild]), 'u2', 0).units[0]).toEqual({ ...home, seat: 0 });
+  });
+
+  it('breaks the crew ties another owner leaves across two owners, in the same edit, and says how many', () => {
+    const ship: Unit = {
+      id: 'u5',
+      kind: 'vehicle',
+      hx: 10,
+      hy: 10,
+      seat: 0,
+      tribe: 'viking',
+      vehicle: 'ship_small',
+    };
+    const sailor = { ...woman('u6', 12, 10), crews: { vehicle: 'u5' as const, inside: true } };
+    const stranger = { ...woman('u7', 14, 10, 1), crews: { vehicle: 'u5' as const, inside: false } };
+    const script = scriptOf([ship, sailor, stranger]);
+    // Given to player 1, the ship keeps the crewman of player 1 and loses the one of player 0.
+    expect(crewTiesLost(script, 'u5', 1)).toBe(1);
+    const given = setOwner(script, 'u5', 1);
+    expect(given.units).toEqual([{ ...ship, seat: 1 }, woman('u6', 12, 10), stranger]);
+    // A crewman given to another player than the ship's leaves its place in the crew.
+    expect(crewTiesLost(script, 'u6', 1)).toBe(1);
+    expect(setOwner(script, 'u6', 1).units[1]).toEqual(woman('u6', 12, 10, 1));
+    expect(crewTiesLost(script, 'u7', 0)).toBe(0);
+    expect(setOwner(script, 'u7', 0).units[2]).toEqual({ ...stranger, seat: 0 });
+  });
+});
+
+describe('the units near a node', () => {
+  it('give each trial the units that can be in its way, and a trial says what the edit would', () => {
+    const near = woman('u2', 41, 40);
+    const far = woman('u3', 180, 180);
+    const script = scriptOf([near, far]);
+    const units = unitsNear(script.units);
+    expect(units({ hx: 40, hy: 40 }).map((unit) => unit.id)).toEqual(['u2']);
+    const house = { id: 'u0', kind: 'building', seat: 0, house: 'hq', level: 0, hx: 40, hy: 40 } as const;
+    expect(ownedRefusal(house, null, outside(script))).toEqual({ refused: 'taken', by: near });
+    // The unit that moves leaves its own node.
+    expect(ownedRefusal({ ...near, hx: 42 }, 'u2', outside(script))).toBeNull();
+    expect(
+      placeOwned(script, { kind: 'building', seat: 0, house: 'hq', level: 0 }, house, outside(script)),
+    ).toEqual({
+      refused: 'taken',
+      by: near,
+    });
+    expect(ownedRefusal({ ...house, hx: 100 }, null, outside(script))).toBeNull();
   });
 });

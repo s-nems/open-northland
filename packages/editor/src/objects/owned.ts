@@ -12,6 +12,7 @@ import type { HeadquartersTest } from '../players/starts.js';
 import { placementRefusal, shapeOf, standingOf, withPushed } from '../players/units.js';
 
 type Unit = ScriptDocument['units'][number];
+type Person = Extract<Unit, { readonly kind: 'person' }>;
 
 /** A unit a seat owns that the Objects stage places one at a time: a building, a person, a vehicle or a
  *  signpost (UI.md "Obiekty", „Budynki i ludzie”). Animals are placed as herds. */
@@ -32,15 +33,34 @@ export const isOwnedUnit = (unit: Unit): unit is OwnedUnit => unit.kind !== 'ani
  *  a unit of the map stands in its way (`taken`). */
 export type OwnedRefusal = IdRefusal | 'unitsFull' | 'waterOnly' | 'landOnly' | 'noRoom' | 'taken';
 
+/** An owned unit's edit refused, with the unit in the way. */
+export interface OwnedRefused {
+  readonly refused: OwnedRefusal;
+  readonly by?: Unit;
+}
+
+/** An owned unit's edit: the script it makes and the units it put on a node they did not hold, the edited
+ *  unit first; or why not. */
+export type OwnedChange =
+  | { readonly script: ScriptDocument; readonly placed: readonly Unit[] }
+  | OwnedRefused;
+
 /** Whether a vehicle of type `vehicle` sails, as a ship does on water alone; every other vehicle drives on
  *  land. */
 export type Sails = (vehicle: string) => boolean;
 
-/** An owned unit's edit: the script it makes and the units it put on a node they did not hold, the edited
- *  unit first; or why not, with the unit in the way. */
-export type OwnedChange =
-  | { readonly script: ScriptDocument; readonly placed: readonly Unit[] }
-  | { readonly refused: OwnedRefusal; readonly by?: Unit };
+/** The units within {@link NEAR_NODES} of a node, and maybe a few more: those that can block a unit put
+ *  there or be pushed aside by it. */
+export type UnitsNear = (at: StartNode) => readonly Unit[];
+
+/** What a unit's edit reads besides the script: the map's ground with the take of the leaving units
+ *  waived, the start the unit joins there, which vehicles sail, and the units near its node. */
+export interface OwnedScope {
+  readonly ground: StartGround;
+  readonly start: Start | null;
+  readonly sails: Sails;
+  readonly near: UnitsNear;
+}
 
 /** How far from the node an edit puts a unit on the units of the map can block it or be pushed aside:
  *  more than the rings a pushed unit searches (16) and twice the reach of the content's largest
@@ -48,39 +68,84 @@ export type OwnedChange =
 const NEAR_NODES = 64;
 
 /**
- * The start of `seat` a unit on `at` belongs to: the seat's start when `at` lies within
- * {@link START_SURROUNDINGS_HEXES} of its headquarters, as `startOf` takes a unit no group holds and no
- * line names; null for a node outside it or a seat without a start. `width` and `height` are the
- * lattice's nodes.
+ * The units of `units` by squares {@link NEAR_NODES} across: a pass over them once, then a look at the
+ * nine squares round a node, so a unit's trial costs the units near it, not the map's.
  */
-export function joinedStart(
+export function unitsNear(units: readonly Unit[]): UnitsNear {
+  const squares = new Map<string, Unit[]>();
+  const keyOf = (column: number, row: number): string => `${column},${row}`;
+  for (const unit of units) {
+    const key = keyOf(Math.floor(unit.hx / NEAR_NODES), Math.floor(unit.hy / NEAR_NODES));
+    const held = squares.get(key);
+    if (held === undefined) squares.set(key, [unit]);
+    else held.push(unit);
+  }
+  return ({ hx, hy }) => {
+    const column = Math.floor(hx / NEAR_NODES);
+    const row = Math.floor(hy / NEAR_NODES);
+    const near: Unit[] = [];
+    for (let y = row - 1; y <= row + 1; y++)
+      for (let x = column - 1; x <= column + 1; x++) near.push(...(squares.get(keyOf(x, y)) ?? []));
+    return near;
+  };
+}
+
+/** A seat's start and the nodes of its surroundings, as `hy * width + hx`, which a unit placed there joins. */
+export interface StartReach {
+  readonly start: Start;
+  readonly around: ReadonlySet<number>;
+  readonly width: number;
+}
+
+/** The start of `seat` with its surroundings ({@link START_SURROUNDINGS_HEXES} round its headquarters);
+ *  null for a seat without a start. Its cost is a pass over the units and the surroundings' nodes, so a
+ *  caller keeps it while the script stands. `width` and `height` are the lattice's nodes. */
+export function startReach(
   script: ScriptDocument,
   seat: Seat,
-  at: StartNode,
   isHeadquarters: HeadquartersTest,
   width: number,
   height: number,
-): Start | null {
+): StartReach | null {
   const start = startOf(script, seat, isHeadquarters, width, height);
   if (start === null) return null;
-  const around = nodesWithin(start.headquarters, START_SURROUNDINGS_HEXES, width, height);
-  return around.has(at.hy * width + at.hx) ? start : null;
+  return { start, around: nodesWithin(start.headquarters, START_SURROUNDINGS_HEXES, width, height), width };
+}
+
+/**
+ * The start a unit on `at` belongs to, of `reach`: the seat's start when `at` lies within its
+ * surroundings, as `startOf` takes a unit no group holds and no line names; null outside it or without a
+ * start.
+ */
+export function joinedStart(reach: StartReach | null, at: StartNode): Start | null {
+  return reach !== null && reach.around.has(at.hy * reach.width + at.hx) ? reach.start : null;
+}
+
+/**
+ * Why `unit` may not stand exactly on its node, naming the unit in the way, or null where it may, as
+ * {@link placeOwned} and {@link restandOwned} would take it; the unit of id `replacing` leaves its node.
+ * It costs the units near the node, so a pointer may ask it on every node it passes.
+ */
+export function ownedRefusal(
+  unit: OwnedUnit,
+  replacing: UnitId | null,
+  scope: OwnedScope,
+): OwnedRefused | null {
+  const fitted = fit(unit, replacing, scope);
+  return 'refused' in fitted ? fitted : null;
 }
 
 /**
  * `script` with `unit` standing exactly on `at` under a new id, or why not, naming the unit in the way
- * (UI.md "Refusal"). The placement keeps the game's load rules (`placeShapes`): a unit of `start`, the
- * start it joins ({@link joinedStart}), that a placed building stands its walls or door on moves to the
- * nearest free node; any other unit in the way refuses. A ship stands on water, every other unit on land
- * (`sails`). `ground` is the map's ground with the take of `start`'s units waived.
+ * (UI.md "Refusal"). The placement keeps the game's load rules (`placeShapes`): a unit of the start it
+ * joins ({@link joinedStart}) that a placed building stands its walls or door on moves to the nearest free
+ * node; any other unit in the way refuses. A ship stands on water, every other unit on land.
  */
 export function placeOwned(
   script: ScriptDocument,
   unit: NewOwnedUnit,
   at: StartNode,
-  ground: StartGround,
-  start: Start | null,
-  sails: Sails,
+  scope: OwnedScope,
 ): OwnedChange {
   if (script.units.length >= MAX_LONG_LIST_ENTRIES) return { refused: 'unitsFull' };
   const id = freeId(
@@ -88,42 +153,40 @@ export function placeOwned(
     script.units.map((each) => each.id),
   );
   if (id === null) return { refused: 'noFreeId' };
-  return stood(script, { ...unit, id, hx: at.hx, hy: at.hy }, null, ground, start, sails);
+  return stood(script, { ...unit, id, hx: at.hx, hy: at.hy }, null, scope);
 }
 
 /**
  * `script` with unit `unit.id` replaced by `unit`, every field the format stores kept as `unit` holds
  * them, standing exactly on its node: a move, or a building on another level of its chain. As
- * {@link placeOwned} places it, the unit's own take waived in `ground` with those of `start`'s units.
- * Null when the script holds no such unit.
+ * {@link placeOwned} places it, the unit's own take waived in the ground. Null when the script holds no
+ * such unit.
  */
-export function restandOwned(
-  script: ScriptDocument,
-  unit: OwnedUnit,
-  ground: StartGround,
-  start: Start | null,
-  sails: Sails,
-): OwnedChange | null {
+export function restandOwned(script: ScriptDocument, unit: OwnedUnit, scope: OwnedScope): OwnedChange | null {
   const at = script.units.findIndex((each) => each.id === unit.id);
   if (at < 0) return null;
-  return stood(script, unit, at, ground, start, sails);
+  return stood(script, unit, at, scope);
 }
 
-/** `script` with `unit` on its node, in place of the unit at index `replacing` or after the others. */
-function stood(
-  script: ScriptDocument,
+/** A placement that found every unit its node. */
+type Placed = Exclude<ReturnType<typeof placeShapes>, { readonly unplaced: number }>;
+
+/** Where `unit` stands among the units near it, the unit of id `replacing` left out: the placement and
+ *  the units it stood aside, or why not. */
+function fit(
   unit: OwnedUnit,
-  replacing: number | null,
-  ground: StartGround,
-  start: Start | null,
-  sails: Sails,
-): OwnedChange {
+  replacing: UnitId | null,
+  { ground, start, sails, near }: OwnedScope,
+): { readonly placing: Placed; readonly standing: readonly Unit[] } | OwnedRefused {
   // A vehicle sails or drives by its type, never by the node it is put on.
   if (unit.kind === 'vehicle' && sails(unit.vehicle) !== ground.water(unit.hx, unit.hy))
     return { refused: sails(unit.vehicle) ? 'waterOnly' : 'landOnly' };
-  const near = (other: Unit) =>
-    Math.abs(other.hx - unit.hx) <= NEAR_NODES && Math.abs(other.hy - unit.hy) <= NEAR_NODES;
-  const standing = script.units.filter((other, at) => at !== replacing && near(other));
+  const standing = near(unit).filter(
+    (other) =>
+      other.id !== replacing &&
+      Math.abs(other.hx - unit.hx) <= NEAR_NODES &&
+      Math.abs(other.hy - unit.hy) <= NEAR_NODES,
+  );
   const pushable = new Set(start?.units.map((each) => each.id));
   const placing = placeShapes(
     ground,
@@ -131,36 +194,65 @@ function stood(
     standingOf(standing, ground, pushable),
     true,
   );
-  if ('unplaced' in placing) return placementRefusal(placing, standing);
+  return 'unplaced' in placing ? placementRefusal(placing, standing) : { placing, standing };
+}
+
+/** `script` with `unit` on its node, in place of the unit at index `replacing` or after the others. */
+function stood(
+  script: ScriptDocument,
+  unit: OwnedUnit,
+  replacing: number | null,
+  scope: OwnedScope,
+): OwnedChange {
+  const fitted = fit(unit, replacing === null ? null : (script.units[replacing]?.id ?? null), scope);
+  if ('refused' in fitted) return fitted;
+  const { placing, standing } = fitted;
   const kept =
     replacing === null ? script.units : script.units.map((each, at) => (at === replacing ? unit : each));
   const shoved = withPushed(replacing === null ? [...kept, unit] : kept, standing, placing.pushed);
   return { script: { ...script, units: shoved.units }, placed: [unit, ...shoved.moved] };
 }
 
-/** `script` with the unit of `id` owned by `seat`, its other fields kept; unchanged for a unit it does not
- *  hold or one `seat` owns already. */
+/** How many crew ties giving the unit of `id` to `seat` breaks: the game seats a crew only of the
+ *  vehicle's owner, so a vehicle loses its crew of other owners and a person the vehicle it crews. */
+export function crewTiesLost(script: ScriptDocument, id: UnitId, seat: Seat): number {
+  return script.units.filter((unit) => unit.kind === 'person' && brokenTie(script, unit, id, seat)).length;
+}
+
+/** Whether giving the unit of `id` to `seat` breaks `person`'s crew tie. */
+function brokenTie(script: ScriptDocument, person: Person, id: UnitId, seat: Seat): boolean {
+  const { crews } = person;
+  if (crews === undefined) return false;
+  if (person.id === id) {
+    const vehicle = script.units.find((unit) => unit.id === crews.vehicle);
+    return vehicle !== undefined && vehicle.seat !== seat;
+  }
+  return crews.vehicle === id && person.seat !== seat;
+}
+
+/**
+ * `script` with the unit of `id` owned by `seat`, its other fields kept, and without the crew ties the
+ * change breaks ({@link crewTiesLost}), which the game would drop at load; unchanged for a unit it does not
+ * hold or one `seat` owns already.
+ */
 export function setOwner(script: ScriptDocument, id: UnitId, seat: Seat): ScriptDocument {
-  return withUnit(script, id, (unit) => (unit.seat === seat ? unit : { ...unit, seat }));
+  const held = script.units.find((unit) => unit.id === id);
+  if (held === undefined || !isOwnedUnit(held) || held.seat === seat) return script;
+  return {
+    ...script,
+    units: script.units.map((unit) => {
+      const owned = unit.id === id ? { ...unit, seat } : unit;
+      if (owned.kind !== 'person' || !brokenTie(script, owned, id, seat)) return owned;
+      const { crews: _, ...rest } = owned;
+      return rest;
+    }),
+  };
 }
 
 /** `script` with the person of `id` taking up trade `job`, its other fields kept. */
 export function setJob(script: ScriptDocument, id: UnitId, job: string): ScriptDocument {
-  return withUnit(script, id, (unit) =>
-    unit.kind !== 'person' || unit.job === job ? unit : { ...unit, job },
-  );
-}
-
-/** `script` with the owned unit of `id` as `change` makes it; the very script where it changes nothing. */
-function withUnit(
-  script: ScriptDocument,
-  id: UnitId,
-  change: (unit: OwnedUnit) => OwnedUnit,
-): ScriptDocument {
   const at = script.units.findIndex((unit) => unit.id === id);
   const unit = script.units[at];
-  if (unit === undefined || !isOwnedUnit(unit)) return script;
-  const next = change(unit);
-  if (next === unit) return script;
-  return { ...script, units: script.units.map((each, index) => (index === at ? next : each)) };
+  if (unit?.kind !== 'person' || unit.job === job) return script;
+  return { ...script, units: script.units.map((each, index) => (index === at ? { ...unit, job } : each)) };
 }

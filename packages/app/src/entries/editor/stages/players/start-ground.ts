@@ -35,9 +35,10 @@ export interface WorldGround extends StartGround {
   waived(hx: number, hy: number): boolean;
 }
 
-/** The units an edit takes off their nodes: they are the seat's, and they stood on these nodes. */
+/** The units an edit takes off their nodes: they are the seat's, null for units of player 20, whom the
+ *  world gives no owner, and they stood on these nodes. */
 export interface Leaving {
-  readonly seat: Seat;
+  readonly seat: Seat | null;
   readonly units: readonly StartNode[];
 }
 
@@ -60,7 +61,8 @@ export function startGround(world: StartWorld, footprint: FootprintOf, leaving: 
     const taker = hexAt(hexes, hx, hy)?.taker;
     const thing = taker?.kind === 'entity' ? entityById(snapshot, taker.id) : undefined;
     const position = thing === undefined ? undefined : positionOf(thing);
-    if (thing === undefined || position === undefined || ownerPlayerOf(thing) !== leaving.seat) return false;
+    if (thing === undefined || position === undefined || (ownerPlayerOf(thing) ?? null) !== leaving.seat)
+      return false;
     const node = nodeOfPosition(position.x, position.y);
     return left.has(at(node.hx, node.hy));
   };
