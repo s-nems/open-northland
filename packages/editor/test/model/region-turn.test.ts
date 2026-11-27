@@ -81,7 +81,10 @@ describe('quarter turn', () => {
       // As many nodes, none shared, each one of the turned region's.
       const named = JSON.stringify(shape);
       expect(new Set(places).size, named).toBe(region.nodes.objects.at.length);
-      expect(places.every((at) => holdsNode(turned, ...regionSteps(turned, at))), named).toBe(true);
+      expect(
+        places.every((at) => holdsNode(turned, ...regionSteps(turned, at))),
+        named,
+      ).toBe(true);
       // The vertex of row k and column j lands on row j, column rows - 1 - k, its object with it.
       for (let row = 0; row < shape.rows; row++) {
         for (let column = 0; column < shape.columns; column++) {
