@@ -1,7 +1,6 @@
 import type { ComputerSeat } from '@open-northland/data/map-format';
 import { describe, expect, it } from 'vitest';
-import { conditionUses, emptyPlanFields, soldierShares } from '../../../src/players/plan/read.js';
-import { setPeopleCap, setPeopleGoal } from '../../../src/players/plan/seat.js';
+import { conditionUses, emptyPlanFields, slotUsers, soldierShares } from '../../../src/players/plan/read.js';
 
 const plan: ComputerSeat = {
   seat: 2,
@@ -31,9 +30,8 @@ describe('reading a computer plan', () => {
     expect(emptyPlanFields(plan)).toEqual([['defaultPosition'], ['tasks', 1, 'area']]);
   });
 
-  it("leaves the game's default people and no cap out", () => {
-    expect(setPeopleGoal({ ...plan, unitLimit: 40 }, 80)).not.toHaveProperty('unitLimit');
-    expect(setPeopleCap({ ...plan, maxUnitLimit: 5 }, 0)).not.toHaveProperty('maxUnitLimit');
-    expect(setPeopleGoal(plan, 0).unitLimit).toBe(0);
+  it('names the rows that wait for a slot, join it or count from it', () => {
+    expect(slotUsers(plan, 4)).toEqual({ conditions: [0], tasks: [0, 2] });
+    expect(slotUsers(plan, 9)).toEqual({ conditions: [], tasks: [] });
   });
 });
