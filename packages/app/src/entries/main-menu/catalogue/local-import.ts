@@ -84,9 +84,14 @@ export function localImportControls(options: LocalImportControlsOptions) {
     progress.removeAttribute('value');
     paintBusy();
     try {
+      // A drop's entries are read before the first await, while the browser still lends them.
+      const [view, input] = await Promise.all([
+        loadMapConversionView(),
+        typeof source === 'function' ? source(controller.signal) : source,
+      ]);
       const settings = {
         store: options.store,
-        view: await loadMapConversionView(),
+        view,
         signal: controller.signal,
         onProgress,
         onSaving: () => {
@@ -96,12 +101,9 @@ export function localImportControls(options: LocalImportControlsOptions) {
         },
       };
       const prepared: PreparedLocalImport =
-        typeof source === 'string'
-          ? await reconvertLocalMap(source, settings)
-          : await installLocalMap(
-              typeof source === 'function' ? await source(controller.signal) : source,
-              settings,
-            );
+        typeof input === 'string'
+          ? await reconvertLocalMap(input, settings)
+          : await installLocalMap(input, settings);
       if (disposed) return;
       status.textContent = formatMessage(prepared.skipped.length > 0 ? text.partial : text.success, {
         count: prepared.maps.filter((map) => isImportedMainMap(map.record.index)).length,
