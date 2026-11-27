@@ -111,8 +111,10 @@ export async function passHerds(pass) {
     }
   }
 
-  // „Gumka” takes the herd off in one step and leaves the ground; the hex line follows.
+  // „Gumka” takes the herd off in one step and leaves the ground; the hex line follows. „Wszystko” takes
+  // buildings and people too, whose groups and links it asks about first: the stroke takes animals alone.
   await page.locator('.editor-objects__tool').nth(ERASE_TOOL).click();
+  await page.locator('.editor-objects__eraser .editor-objects__filter', { hasText: words.animals }).click();
   if (herd !== null) {
     await positionAt(page, herd.x, herd.y);
     if (!((await page.locator(MOUSE_LINE).textContent()) ?? '').includes(words.erases))

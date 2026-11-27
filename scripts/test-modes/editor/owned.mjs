@@ -3,7 +3,7 @@
 // house, gives it to the next player and moves it by its position; „Gumka” on „Budynki i ludzie” takes
 // the woman off; then every step of the part is undone, so the stages after it find the map as it was.
 import { CHIP, findNode, SHOWN_PICKER } from './objects.mjs';
-import { boxOf, frames } from './page.mjs';
+import { boxOf, frames, pointOfNode } from './page.mjs';
 import { holdsSoon, keyboardStays, undoRedo } from './steps.mjs';
 
 const PLACE_TOOL = 1;
@@ -48,14 +48,18 @@ async function chooseFound(page, query) {
   await search.fill('');
 }
 
-/** Place the chosen kind on the first node in view the mouse line says it takes; the unit, or null. */
+/** Place the chosen kind on the first node in view the mouse line says it takes, the view taken to the
+ *  map's middle by the minimap where none in view does; the unit, or null. */
 async function placeChosen({ page, fail }, view, words, what) {
   const before = await page.evaluate(lastUnit);
-  const spot = await findNode(
-    page,
-    view,
-    (line) => line.includes(words.places) && !line.includes(words.refused),
-  );
+  const takes = (line) => line.includes(words.places) && !line.includes(words.refused);
+  let spot = await findNode(page, view, takes);
+  const minimap = await boxOf(page, '.editor-minimap__map');
+  if (spot === null && minimap !== null) {
+    await page.mouse.click(minimap.x + minimap.width / 2, minimap.y + minimap.height / 2);
+    await frames(page);
+    spot = await findNode(page, view, takes);
+  }
   if (spot === null) {
     fail(`owned: no node in view takes ${what}`);
     return null;
@@ -116,7 +120,9 @@ export async function passOwned(pass) {
   // „Zaznacz”: the house's properties; another owner and a move, each one undo step.
   if (house !== null) {
     await page.locator('.editor-objects__tool').nth(SELECT_TOOL).click();
-    await page.mouse.click(house.x, house.y);
+    // The view may have moved since the house was placed.
+    const at = (await pointOfNode(page, view, house.unit)) ?? house;
+    await page.mouse.click(at.x, at.y);
     await frames(page);
     const props = page.locator('.editor-objects__props:visible');
     if ((await props.count()) === 0) fail('owned: „Zaznacz” shows no properties of the house');
@@ -149,9 +155,10 @@ export async function passOwned(pass) {
   if (woman !== null) {
     await page.locator('.editor-objects__tool').nth(ERASE_TOOL).click();
     await page.locator('.editor-objects__eraser .editor-objects__filter', { hasText: words.owned }).click();
-    await page.mouse.move(woman.x, woman.y);
+    const at = (await pointOfNode(page, view, woman.unit)) ?? woman;
+    await page.mouse.move(at.x, at.y);
     await page.mouse.down();
-    await page.mouse.move(woman.x + 2, woman.y + 1);
+    await page.mouse.move(at.x + 2, at.y + 1);
     await page.mouse.up();
     // A house the woman's brush also covered asks first; the pass takes both.
     const all = page.locator('dialog[open] .on-button--primary').first();
