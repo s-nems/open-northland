@@ -7,7 +7,7 @@ import {
   type MapDocumentSuffix,
   type MapFileSuffix,
 } from '@open-northland/data/map-format';
-import type { ContentFetch } from '../url.js';
+import { type ContentFetch, contentUrl } from '../url.js';
 
 /** The documents a converted map ships under `/maps/<id><suffix>`. The pipeline's `.map.png`
  *  minimap is not among them, since a catalogue map has none. */
@@ -25,6 +25,11 @@ export const MAPS_PATH = '/maps/';
 
 export function mapFilePath(mapId: string, suffix: MapFileSuffix): string {
   return `${MAPS_PATH}${mapId}${suffix}`;
+}
+
+/** The URL of the terrain minimap the pipeline draws for a shipped map, `/maps/<id>.map.png`. */
+export function minimapUrl(mapId: string): string {
+  return contentUrl(`${MAPS_PATH}${encodeURIComponent(mapId)}.map.png`);
 }
 
 const JSON_TYPE = 'application/json';

@@ -8,7 +8,7 @@ import type {
   OriginalGame,
 } from '@open-northland/data';
 import { isMultiplayerMapType, MAP_TYPE } from '@open-northland/data';
-import { assetFileSuffix, mapFilePath } from '../../../content/map-source/files.js';
+import { assetFileSuffix, mapFilePath, minimapUrl } from '../../../content/map-source/files.js';
 import {
   catalogEntryThumbnailUrl,
   type ListedRefusal,
@@ -274,7 +274,7 @@ export function defaultMapPreview(item: MapSelectItem): MapPreviewView | null {
 /** The preview's URL; a map shows the picture `pictureUrl` names, else its terrain minimap. */
 export function mapPreviewUrl(item: Pick<MapSelectItem, 'id' | 'pictureUrl'>, view: MapPreviewView): string {
   if (view === 'picture' && item.pictureUrl !== undefined) return item.pictureUrl;
-  return contentUrl(`/maps/${encodeURIComponent(item.id)}.map.png`);
+  return minimapUrl(item.id);
 }
 
 /** Survives leaving the screen, so a lobby round trip re-enters with the same filter and selection. */
