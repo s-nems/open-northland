@@ -143,8 +143,11 @@ export function createPlanSlots(deps: PlanSlotDeps): PlanSlots {
   let dialog: { close(): void } | null = null;
   /** A typed value of the open popover, taken when the author leaves it. */
   let pending: { changed(): boolean; take(): boolean } | null = null;
+  /** Set while the author leaves the popover: an edit made then keeps the keyboard where it went. */
+  let leaving = false;
   const closeMenu = (): void => {
-    popover?.close();
+    // A popover the author is leaving hands the keyboard back to nobody.
+    if (!leaving) popover?.close();
     popover?.dispose();
     popover = null;
     pending = null;
@@ -169,7 +172,7 @@ export function createPlanSlots(deps: PlanSlotDeps): PlanSlots {
     const result = change(deps.plan());
     if ('plan' in result) deps.commit(result.plan, stepOf(target), target.index, made);
     else deps.toast(deps.refusal(result));
-    target.refocus();
+    if (!leaving) target.refocus();
   };
   /** `field` of the target's row holding `value`, as a plan change. */
   const setField =
@@ -589,7 +592,13 @@ export function createPlanSlots(deps: PlanSlotDeps): PlanSlots {
         within: deps.area,
         leaving: () => {
           const typed = pending;
-          return typed === null || !typed.changed() || typed.take();
+          if (typed === null || !typed.changed()) return true;
+          leaving = true;
+          try {
+            return typed.take();
+          } finally {
+            leaving = false;
+          }
         },
         hidden: () => {
           deps.marks.peek(null);

@@ -11,7 +11,14 @@ import {
   setPlanSwitch,
   setSoldiersPost,
 } from '@open-northland/editor/players';
-import { button, element, setAttribute, setDisabled, write } from '../../../../../hud/dom/parts/dom.js';
+import {
+  button,
+  element,
+  setAttribute,
+  setDisabled,
+  setTip,
+  write,
+} from '../../../../../hud/dom/parts/dom.js';
 import { dropdownControl } from '../../../../../hud/dom/parts/dropdown.js';
 import { createSwitch } from '../../../../../hud/dom/parts/switch.js';
 import { bcp47Tag, formatMessage, pluralForm } from '../../../../../i18n/index.js';
@@ -113,6 +120,7 @@ export function createSwitches(deps: SwitchesDeps): Switches {
     },
   });
   postChoice.button.setAttribute(KEY_ATTRIBUTE, SWITCH_CONTROL_KEYS.post);
+  setTip(postLabel, formatMessage(own.key, { key: POST_KEY }));
   const pick = button('on-button');
   write(pick, own.postPick);
   pick.addEventListener('click', () => deps.pickPost(() => postChoice.button.focus()));
@@ -149,8 +157,13 @@ export function createSwitches(deps: SwitchesDeps): Switches {
       const cap = plan.maxUnitLimit ?? 0;
       const range = { ...PLAN_BOUNDS.people, step: PERSON };
       const said = (at: string) => ctx.told(at);
+      const keyed = (text: string, key: string): HTMLElement => {
+        const label = countedLabel(text);
+        setTip(label, formatMessage(own.key, { key }));
+        return label;
+      };
       numbers.replaceChildren(
-        countedLabel(own.people),
+        keyed(own.people, PEOPLE_KEY),
         createStepper(ctx.words.players.start, {
           key: SWITCH_CONTROL_KEYS.people,
           name: own.people,
@@ -165,7 +178,7 @@ export function createSwitches(deps: SwitchesDeps): Switches {
           },
         }),
         noteLine(formatMessage(own.peopleNote, { count: DEFAULT_PEOPLE, ...PLAN_BOUNDS.people })),
-        countedLabel(own.cap),
+        keyed(own.cap, CAP_KEY),
         createStepper(ctx.words.players.start, {
           key: SWITCH_CONTROL_KEYS.cap,
           name: own.cap,
