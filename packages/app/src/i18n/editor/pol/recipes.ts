@@ -190,6 +190,7 @@ export const recipes = {
       unlock: 'Odblokowanie budynku',
       reveal: 'Odkrycie obszaru',
     },
+    menMost: 'Najwyżej {max} ludzi naraz: tylu gra stawia jedną linią reguły.',
     amount: 'Ile',
     good: 'Czego',
     job: 'Jacy ludzie',

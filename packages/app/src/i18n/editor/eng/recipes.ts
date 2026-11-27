@@ -190,6 +190,7 @@ export const recipes = {
       unlock: 'Unlock of a building',
       reveal: 'A revealed area',
     },
+    menMost: 'At most {max} people at once: as many as the game places with one line of a rule.',
     amount: 'How many',
     good: 'Of what',
     job: 'Which people',

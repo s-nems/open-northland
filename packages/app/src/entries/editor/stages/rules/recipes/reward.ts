@@ -1,7 +1,10 @@
+import { MISSION_SPAWN_HUMANS } from '@open-northland/data';
 import type { Seat } from '@open-northland/data/map-format';
 import { blankResult, type PlaceChoice, type Reward, slotPick } from '@open-northland/editor/rules';
 import { element, setHidden } from '../../../../../hud/dom/parts/dom.js';
+import { formatMessage } from '../../../../../i18n/index.js';
 import type { PlaceMark } from '../../../marks/layer.js';
+import { noteLine } from '../listing.js';
 import {
   choiceField,
   contentEntries,
@@ -84,6 +87,17 @@ export function rewardFields(ctx: RecipeContext, recipe: string, draft: () => Re
     min: LEAST_AMOUNT,
     max,
   });
+  const men = numberField(ctx, {
+    key: 'recipe.reward.men',
+    label: said.amount,
+    read: () => Math.min(draft().amount, MISSION_SPAWN_HUMANS),
+    write: (value) => {
+      draft().amount = value;
+    },
+    min: LEAST_AMOUNT,
+    max: MISSION_SPAWN_HUMANS,
+  });
+  men.element.append(noteLine(formatMessage(said.menMost, { max: MISSION_SPAWN_HUMANS })));
   const goodField = choiceField(
     ctx,
     'recipe.reward.good',
@@ -140,6 +154,7 @@ export function rewardFields(ctx: RecipeContext, recipe: string, draft: () => Re
   grid.append(
     kind.element,
     amount.element,
+    men.element,
     goodField.element,
     jobField.element,
     houseField.element,
@@ -147,14 +162,15 @@ export function rewardFields(ctx: RecipeContext, recipe: string, draft: () => Re
     area.element,
   );
   const shows = {
-    amount: ['goods', 'units'],
+    amount: ['goods'],
+    men: ['units'],
     good: ['goods'],
     job: ['units'],
     house: ['unlock'],
     point: ['units'],
     area: ['reveal'],
   } as const;
-  const parts = { amount, good: goodField, job: jobField, house: houseField, point, area };
+  const parts = { amount, men, good: goodField, job: jobField, house: houseField, point, area };
   return {
     element: grid,
     show() {
@@ -190,7 +206,7 @@ export function rewardFields(ctx: RecipeContext, recipe: string, draft: () => Re
           const slug = job();
           return slug === null || at === null || tribe === null
             ? null
-            : { kind: 'units', tribe, job: slug, amount: count, point: at };
+            : { kind: 'units', tribe, job: slug, amount: Math.min(count, MISSION_SPAWN_HUMANS), point: at };
         }
         case 'unlock': {
           const slug = house();

@@ -194,6 +194,7 @@ export const recipes = {
       unlock: 'Sblocco di un edificio',
       reveal: 'Una zona scoperta',
     },
+    menMost: 'Al massimo {max} persone alla volta: tante ne piazza il gioco con una riga di una regola.',
     amount: 'Quanti',
     good: 'Di cosa',
     job: 'Quali persone',

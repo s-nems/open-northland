@@ -199,6 +199,7 @@ export const recipes = {
       unlock: 'Freischaltung eines Gebäudes',
       reveal: 'Ein aufgedecktes Gebiet',
     },
+    menMost: 'Höchstens {max} Leute auf einmal: so viele setzt das Spiel mit einer Zeile einer Regel.',
     amount: 'Wie viele',
     good: 'Wovon',
     job: 'Welche Leute',

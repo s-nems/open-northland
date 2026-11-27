@@ -183,6 +183,7 @@ export const recipes = {
       unlock: '解鎖建築',
       reveal: '揭開區域',
     },
+    menMost: '一次最多 {max} 人：遊戲用規則的一行最多放置這麼多人。',
     amount: '數量',
     good: '物品',
     job: '哪些人員',
