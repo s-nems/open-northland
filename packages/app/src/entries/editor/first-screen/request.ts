@@ -1,9 +1,6 @@
 import { clipText } from '@open-northland/data/map-format';
-import type { CellSize, SideRefusal } from '@open-northland/editor/model';
+import type { CellSize } from '@open-northland/editor/model';
 import type { MapKind } from '@open-northland/editor/players';
-import { EDITOR_PARAM } from '../../../view/editor-address.js';
-import { formatSearch } from '../../../view/params.js';
-import { readSide } from '../controls/side.js';
 import { withoutHiddenCharacters } from '../shell/map-text.js';
 import { OFFERED_NAME_CHARS } from '../stages/texts/map-tab.js';
 
@@ -43,65 +40,8 @@ export const NEW_MAP_GROUNDS = [
 /** The kind „Nowa mapa” starts on: a skirmish needs no rules. An editor design value. */
 export const DEFAULT_KIND: MapKind = 'skirmish';
 
-/** The `?new=` value naming the kind of the new map `?editor` opens; the other parameters name the
- *  rest of the request. A first save drops all of them. */
-export const NEW_MAP_PARAM = 'new';
-const WIDTH_PARAM = 'width';
-const HEIGHT_PARAM = 'height';
-const GROUND_PARAM = 'ground';
-const NAME_PARAM = 'name';
-export const NEW_MAP_PARAMS = [NEW_MAP_PARAM, WIDTH_PARAM, HEIGHT_PARAM, GROUND_PARAM, NAME_PARAM] as const;
-
-const KINDS: readonly MapKind[] = ['skirmish', 'scenario'];
-
 /** A new map's name as its field takes it: without hidden characters, trimmed and cut to what the
  *  editor offers. */
 export function typedName(typed: string): string {
   return clipText(withoutHiddenCharacters(typed).trim(), OFFERED_NAME_CHARS).trim();
-}
-
-/** The search that opens `request` in the editor, beside the parameters `carried` keeps. */
-export function newMapSearch(request: NewMapRequest, carried: URLSearchParams): string {
-  const search = new URLSearchParams(carried);
-  search.set(EDITOR_PARAM, '');
-  search.set(NEW_MAP_PARAM, request.kind);
-  search.set(WIDTH_PARAM, String(request.size.width));
-  search.set(HEIGHT_PARAM, String(request.size.height));
-  search.set(GROUND_PARAM, request.ground);
-  if (request.name !== '') search.set(NAME_PARAM, request.name);
-  return formatSearch(search);
-}
-
-/** Why an address names no new map the editor makes: a kind it lacks, a side it refuses, or a ground
- *  none of `grounds`. */
-export type NewMapRefusal =
-  | { readonly refused: 'kind' }
-  | { readonly refused: 'side'; readonly why: SideRefusal }
-  | { readonly refused: 'ground' };
-
-/**
- * The new map `params` asks for, or null where they ask for none. Every part is read as a link may
- * carry anything: the kind is one of the two, each side a whole number the editor takes, the ground one
- * of `grounds`; a missing side or ground takes the default, and the name is cleaned as its field
- * takes it.
- */
-export function readNewMapRequest(
-  params: URLSearchParams,
-  grounds: readonly string[],
-): NewMapRequest | NewMapRefusal | null {
-  const kind = params.get(NEW_MAP_PARAM);
-  if (kind === null) return null;
-  const known = KINDS.find((each) => each === kind);
-  if (known === undefined) return { refused: 'kind' };
-  const sides = [params.get(WIDTH_PARAM), params.get(HEIGHT_PARAM)].map((typed) =>
-    readSide(typed ?? String(DEFAULT_SIDE)),
-  );
-  const [width, height] = sides;
-  if (width === undefined || height === undefined) return { refused: 'kind' };
-  if ('refused' in width) return { refused: 'side', why: width.refused };
-  if ('refused' in height) return { refused: 'side', why: height.refused };
-  const ground = params.get(GROUND_PARAM) ?? DEFAULT_GROUND;
-  if (!grounds.includes(ground)) return { refused: 'ground' };
-  const name = typedName(params.get(NAME_PARAM) ?? '');
-  return { kind: known, size: { width: width.side, height: height.side }, ground, name };
 }

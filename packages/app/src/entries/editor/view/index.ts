@@ -33,9 +33,17 @@ import { haltOnMissingContent, haltOnMissingGraphics } from '../../../view/runti
 import { createWorldTeardown } from '../../../view/runtime/world-teardown.js';
 import { readStoredSettings, windowBacking } from '../../../view/settings/store.js';
 import { targetSearch } from '../../../view/target-search.js';
-import { addressedStage, asksToPlay, cameBack, openingSearch, withoutAsking, withStage } from '../address.js';
+import {
+  addressedStage,
+  asksToPlay,
+  cameBack,
+  newMapSearch,
+  openingSearch,
+  withoutAsking,
+  withStage,
+} from '../address.js';
 import { mountMapBootCard, REBUILT_VIEW_BOOT_PHASES } from '../boot-card.js';
-import { type NewMapRequest, newMapSearch } from '../first-screen/request.js';
+import type { NewMapRequest } from '../first-screen/request.js';
 import { createStartDialogs } from '../first-screen/start.js';
 import { type CellGrid, cellUnder } from '../layers/cells.js';
 import { createLibraryClient, workerLibraryLink } from '../library/client.js';

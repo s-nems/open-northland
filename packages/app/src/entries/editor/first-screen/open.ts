@@ -6,13 +6,12 @@ import { carriedParams, menuSearch } from '../../../view/params.js';
 import { desktopMapsPort } from '../../../view/platform/desktop-bridge.js';
 import { createEntryExit } from '../../../view/runtime/entry-exit.js';
 import { haltOnMissingContent } from '../../../view/runtime/world-bootstrap.js';
-import { openingSearch } from '../address.js';
+import { newMapSearch, openingSearch } from '../address.js';
 import { createLibraryClient, workerLibraryLink } from '../library/client.js';
 import { listedTitles } from '../save/copy-name.js';
 import { loweringRowsOf } from '../save/lowering-rows.js';
 import { copyStamp } from '../save/open.js';
 import { libraryKept } from '../save/persist.js';
-import { newMapSearch } from './request.js';
 import { createStartDialogs } from './start.js';
 import { showFirstScreen } from './view.js';
 

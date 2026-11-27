@@ -1,10 +1,9 @@
 import type { LoweringRows, MapContentNames, MetaDocument } from '@open-northland/data/map-format';
 import { createHistory, type History } from '@open-northland/editor/history';
 import { holdEditorPlace } from '../../../update/watcher.js';
-import { EDITOR_PARAM } from '../../../view/editor-address.js';
 import { desktopMapsPort } from '../../../view/platform/desktop-bridge.js';
 import { holdDocument, replaceEntryUrl } from '../../../view/platform/navigation-guard.js';
-import { NEW_MAP_PARAMS } from '../first-screen/request.js';
+import { savedAddress } from '../address.js';
 import type { LibraryClient } from '../library/client.js';
 import { copyTitle, listedTitles } from '../save/copy-name.js';
 import { type OpenedMap, saveStamp } from '../save/open.js';
@@ -85,10 +84,7 @@ export function openEditorSession(
     if (saver.stored) void keepLibrary();
     if (addressed || !saver.stored) return;
     addressed = true;
-    const url = new URL(window.location.href);
-    url.searchParams.set(EDITOR_PARAM, saver.mapId);
-    for (const param of NEW_MAP_PARAMS) url.searchParams.delete(param);
-    replaceEntryUrl(url);
+    replaceEntryUrl(savedAddress(window.location.href, saver.mapId));
   };
   const stopFollowingSaves = saver.listen(followSaves);
   followSaves();

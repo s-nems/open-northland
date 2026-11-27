@@ -4,20 +4,30 @@ import {
   addressedStage,
   asksToPlay,
   cameBack,
+  newMapSearch,
   OPENING_STAGE,
   openingSearch,
+  readNewMapRequest,
+  savedAddress,
   withoutAsking,
   withStage,
 } from '../../../src/entries/editor/address.js';
 import {
+  DEFAULT_GROUND,
+  DEFAULT_SIDE,
+  NEW_MAP_GROUNDS,
+} from '../../../src/entries/editor/first-screen/request.js';
+import {
   editorEntry,
   editorReturnEntry,
   editorReturnOf,
+  NEW_MAP_PARAMS,
   REFUSALS_STAGE,
   withEditorReturn,
 } from '../../../src/view/editor-address.js';
 
 const paramsOf = (search: string): URLSearchParams => new URLSearchParams(search.slice(1));
+const SAVED_ID = '6f1c2b3a-4d5e-4f60-8a7b-9c0d1e2f3a4b';
 
 describe('addressedStage', () => {
   it('opens the stage the address names, the opening stage for none or one the editor lacks', () => {
@@ -63,5 +73,55 @@ describe('the way back from a match', () => {
     expect(cameBack(paramsOf(entry))).toBe(true);
     expect(addressedStage(paramsOf(entry))).toBe('rules');
     expect(cameBack(withoutAsking(`http://127.0.0.1:5194/${entry}`).searchParams)).toBe(false);
+  });
+});
+
+const read = (search: string) => readNewMapRequest(new URLSearchParams(search), NEW_MAP_GROUNDS);
+
+describe('the address of a new map', () => {
+  it("takes the saved map's own id once the library holds it, without what asked for a new map", () => {
+    const asked = newMapSearch(
+      { kind: 'skirmish', size: { width: 150, height: 150 }, ground: DEFAULT_GROUND, name: 'Wyspa' },
+      new URLSearchParams({ lang: 'pl' }),
+    );
+    const saved = savedAddress(`http://127.0.0.1/${asked}`, SAVED_ID);
+    expect(saved.search).toBe(`?lang=pl&editor=${SAVED_ID}`);
+  });
+
+  it('reads back what „Nowa mapa” asked for, beside the parameters it carries', () => {
+    const request = {
+      kind: 'scenario',
+      size: { width: 120, height: 900 },
+      ground: 'sand 2x2',
+      name: 'Wyspa & ląd',
+    } as const;
+    const search = newMapSearch(request, new URLSearchParams({ lang: 'pl' }));
+    const params = new URLSearchParams(search);
+    expect([params.get('editor'), params.get('lang')]).toEqual(['', 'pl']);
+    expect(readNewMapRequest(params, NEW_MAP_GROUNDS)).toEqual(request);
+    expect(Object.values(NEW_MAP_PARAMS).every((param) => param === 'name' || params.has(param))).toBe(true);
+  });
+
+  it('asks for no new map without `new`, and takes the defaults for a missing side or ground', () => {
+    expect(read('editor=')).toBeNull();
+    expect(read('new=skirmish')).toEqual({
+      kind: 'skirmish',
+      size: { width: DEFAULT_SIDE, height: DEFAULT_SIDE },
+      ground: DEFAULT_GROUND,
+      name: '',
+    });
+  });
+
+  it('refuses a forged kind, side or ground without throwing, and cuts a long name', () => {
+    expect(read('new=campaign')).toEqual({ refused: 'kind' });
+    expect(read('new=skirmish&width=1001')).toEqual({ refused: 'side', why: 'tooLarge' });
+    expect(read('new=skirmish&height=59')).toEqual({ refused: 'side', why: 'tooSmall' });
+    expect(read('new=skirmish&width=2e2')).toEqual({ refused: 'side', why: 'notWhole' });
+    expect(read('new=skirmish&ground=mountain+3x3')).toEqual({ refused: 'ground' });
+    // Controls, direction marks and invisible joiners leave the name, as its field takes typing.
+    const hidden = read('new=scenario&name=%00%01%1B%E2%80%AEa%E2%80%8Bb%0A');
+    expect(hidden !== null && 'name' in hidden ? hidden.name : null).toBe('ab');
+    const long = read(`new=scenario&name=${'x'.repeat(300)}`);
+    expect(long !== null && 'name' in long ? long.name.length : null).toBe(40);
   });
 });

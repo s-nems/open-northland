@@ -99,7 +99,8 @@ The root [`AGENTS.md`](../../AGENTS.md) still applies.
   `view/editor-address.ts` alone, never from a module of the editor.
 - `entries/editor/first-screen/` is the editor without a map: „Nowa mapa”, a game map opened as a
   copy, and „Moje mapy” over it once the author has maps. A new map opens at
-  `?editor&new=<kind>&width=&height=&ground=&name=` (`request.ts`), each part read as a forged link
+  `?editor&new=<kind>&width=&height=&ground=&name=` (named in `view/editor-address.ts`, read in
+  `entries/editor/address.ts`), each part read as a forged link
   may carry it, as a map no store holds until its first save, which takes `?editor=<id>`; its pictures
   are drawn at run time from the content's own ground texture and a shipped map's minimap.
 - No relayed world's `Simulation` is referenced on the main thread. The main thread reads the client

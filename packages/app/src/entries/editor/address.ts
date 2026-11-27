@@ -1,10 +1,14 @@
-import { STAGES, type StageId } from '@open-northland/editor/model';
+import { type SideRefusal, STAGES, type StageId } from '@open-northland/editor/model';
+import type { MapKind } from '@open-northland/editor/players';
 import {
   EDITOR_FIX_PARAM,
   EDITOR_PARAM,
   EDITOR_RETURNED_PARAM,
   EDITOR_STAGE_PARAM,
+  NEW_MAP_PARAMS,
 } from '../../view/editor-address.js';
+import { readSide } from './controls/side.js';
+import { DEFAULT_GROUND, DEFAULT_SIDE, type NewMapRequest, typedName } from './first-screen/request.js';
 
 /** The stage a map opens on when its address names none the editor has. */
 export const OPENING_STAGE: StageId = 'terrain';
@@ -48,4 +52,59 @@ export function openingSearch(mapId: string, play: boolean, carried: URLSearchPa
   search.set(EDITOR_PARAM, mapId);
   if (play) search.set(PLAY_PARAM, '');
   return `?${search}`;
+}
+
+const KINDS: readonly MapKind[] = ['skirmish', 'scenario'];
+
+/** The editor's address for the new map `request` asks for, with the page's carried settings `carried`. */
+export function newMapSearch(request: NewMapRequest, carried: URLSearchParams): string {
+  const search = new URLSearchParams(carried);
+  search.set(EDITOR_PARAM, '');
+  search.set(NEW_MAP_PARAMS.kind, request.kind);
+  search.set(NEW_MAP_PARAMS.width, String(request.size.width));
+  search.set(NEW_MAP_PARAMS.height, String(request.size.height));
+  search.set(NEW_MAP_PARAMS.ground, request.ground);
+  if (request.name !== '') search.set(NEW_MAP_PARAMS.name, request.name);
+  return `?${search}`;
+}
+
+/** `href` of a map the library now holds as `mapId`: its own id, without what asked for a new map, so a
+ *  reload opens the saved map. */
+export function savedAddress(href: string, mapId: string): URL {
+  const url = new URL(href);
+  url.searchParams.set(EDITOR_PARAM, mapId);
+  for (const param of Object.values(NEW_MAP_PARAMS)) url.searchParams.delete(param);
+  return url;
+}
+
+/** Why an address names no new map the editor makes: a kind it lacks, a side it refuses, or a ground
+ *  none of the offered. */
+export type NewMapRefusal =
+  | { readonly refused: 'kind' }
+  | { readonly refused: 'side'; readonly why: SideRefusal }
+  | { readonly refused: 'ground' };
+
+/**
+ * The new map `params` asks for, or null where they ask for none. Every part is read as a link may
+ * carry anything: the kind is one of the two, each side a whole number the editor takes, the ground one
+ * of `grounds`; a missing side or ground takes the default, and the name is cleaned as its field
+ * takes it.
+ */
+export function readNewMapRequest(
+  params: URLSearchParams,
+  grounds: readonly string[],
+): NewMapRequest | NewMapRefusal | null {
+  const kind = params.get(NEW_MAP_PARAMS.kind);
+  if (kind === null) return null;
+  const known = KINDS.find((each) => each === kind);
+  if (known === undefined) return { refused: 'kind' };
+  const read = (param: string) => readSide(params.get(param) ?? String(DEFAULT_SIDE));
+  const width = read(NEW_MAP_PARAMS.width);
+  const height = read(NEW_MAP_PARAMS.height);
+  if ('refused' in width) return { refused: 'side', why: width.refused };
+  if ('refused' in height) return { refused: 'side', why: height.refused };
+  const ground = params.get(NEW_MAP_PARAMS.ground) ?? DEFAULT_GROUND;
+  if (!grounds.includes(ground)) return { refused: 'ground' };
+  const name = typedName(params.get(NEW_MAP_PARAMS.name) ?? '');
+  return { kind: known, size: { width: width.side, height: height.side }, ground, name };
 }

@@ -3,9 +3,10 @@ import { currentLocale } from '../../i18n/index.js';
 import type { EntryRunner } from '../../routes.js';
 import { EDITOR_PARAM } from '../../view/editor-address.js';
 import { carriedParams, formatSearch } from '../../view/params.js';
+import { type NewMapRefusal, readNewMapRequest } from './address.js';
 import { mountMapBootCard } from './boot-card.js';
 import { sideRefusalText } from './controls/side.js';
-import { NEW_MAP_GROUNDS, type NewMapRefusal, readNewMapRequest } from './first-screen/request.js';
+import { NEW_MAP_GROUNDS } from './first-screen/request.js';
 import { showEditorNotice } from './notice.js';
 import './editor.css';
 
