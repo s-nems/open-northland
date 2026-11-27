@@ -525,6 +525,8 @@ export function createLibrary(deps: LibraryDeps): Library {
     });
     opened.element.classList.add('editor-library');
     dialog = opened;
+    // The library opens on the maps; the bin is a view the author steps into each time.
+    binShown = false;
     parts = buildParts(opened);
     toasts = createToasts(opened.window);
     render();

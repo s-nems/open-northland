@@ -199,6 +199,8 @@ describe('„Moje mapy”', () => {
       kept.revision,
     );
     library.show();
+    // Closed on the bin, the library opens again on the maps.
+    expect(document.querySelector('.editor-library__bin')?.getAttribute('aria-pressed')).toBe('false');
     await vi.waitFor(async () => expect(await store.list()).toEqual([]));
   });
 
