@@ -46,9 +46,13 @@ const FIXTURE_TICKS = 24;
 const ROAD_ROW = 4;
 const ROAD_FROM_HX = 12;
 const ROAD_TO_HX = 15;
-const FIXTURE_MAP_ID = 'fixture';
-/** A sub-map of the fixture map, so the header holds both world fields. */
-const FIXTURE_SUB_MAP_ID = 's1';
+/** The fixture map, one of its sub-maps and the rules fingerprint of its documents, so the header
+ *  holds every world field. */
+const FIXTURE_WORLD = {
+  mapId: 'fixture',
+  subMapId: 's1',
+  mapRulesFingerprint: 'f1'.repeat(32),
+} as const;
 /** A road ordered but not yet laid. */
 const ROAD_SITE = { hx: 2, hy: 12 };
 
@@ -103,9 +107,7 @@ describe('committed save fixture', () => {
     const sim = fixtureSim();
     expect([...sim.world.query(VehicleDrive)]).toHaveLength(1); // the layout covers a drive under way
     expect([...sim.world.query(RoadSite)]).toHaveLength(1);
-    const bytes = serializeSaveGame(
-      exportSaveGame(sim, { mapId: FIXTURE_MAP_ID, subMapId: FIXTURE_SUB_MAP_ID }),
-    );
+    const bytes = serializeSaveGame(exportSaveGame(sim, FIXTURE_WORLD));
     if (process.env.UPDATE_SAVE_FIXTURE === '1') writeFileSync(FIXTURE_PATH, `${bytes}\n`);
     expect(readFileSync(FIXTURE_PATH, 'utf8')).toBe(`${bytes}\n`);
   });
@@ -116,10 +118,9 @@ describe('committed save fixture', () => {
     const sim = restoreSimulation(save, {
       content: testContent(),
       map: grassCellMap(MAP_CELLS, MAP_CELLS),
+      mapRulesFingerprint: FIXTURE_WORLD.mapRulesFingerprint,
     });
     expect(sim.checkInvariants()).toEqual([]);
-    expect(
-      serializeSaveGame(exportSaveGame(sim, { mapId: FIXTURE_MAP_ID, subMapId: FIXTURE_SUB_MAP_ID })),
-    ).toBe(committed);
+    expect(serializeSaveGame(exportSaveGame(sim, FIXTURE_WORLD))).toBe(committed);
   });
 });

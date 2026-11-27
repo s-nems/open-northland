@@ -258,6 +258,22 @@ describe('restoreSimulation rejection', () => {
     expect(() => restoredFromDoc(mapless, 'mapped')).toThrow(/save\.header\.mapFingerprint/);
   });
 
+  it('restores a save that records map rules onto those rules alone, and one that records none onto any', () => {
+    const rules = 'c0'.repeat(32);
+    const sim = new Simulation({ seed: 1, content: testContent() });
+    const recorded = parseSaveGame(
+      JSON.parse(serializeSaveGame(exportSaveGame(sim, { mapRulesFingerprint: rules }))),
+    );
+    const content = testContent();
+    expect(() => restoreSimulation(recorded, { content, mapRulesFingerprint: 'c1'.repeat(32) })).toThrow(
+      /save\.header\.mapRulesFingerprint/,
+    );
+    expect(() => restoreSimulation(recorded, { content })).toThrow(/save\.header\.mapRulesFingerprint/);
+    expect(restoreSimulation(recorded, { content, mapRulesFingerprint: rules }).tick).toBe(sim.tick);
+    const unrecorded = parseSaveGame(docOf(sim));
+    expect(restoreSimulation(unrecorded, { content, mapRulesFingerprint: rules }).tick).toBe(sim.tick);
+  });
+
   it('rejects an unknown component identifier by name', () => {
     const sim = new Simulation({ seed: 1, content: testContent() });
     sim.world.add(sim.world.create(), defineComponent<{ n: number }>('RenamedProbe', 'economy'), { n: 1 });

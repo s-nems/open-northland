@@ -21,7 +21,13 @@ import type { MissionScript } from '../systems/missions/index.js';
 import { syncRoadLane } from '../systems/roads/index.js';
 import { REVEALED_BYTE } from '../systems/vision/index.js';
 import { simContentFingerprint } from './content-fingerprint.js';
-import { type ComponentSection, type FogSection, SAVE_MAP_KEY, type SaveGame } from './format.js';
+import {
+  type ComponentSection,
+  type FogSection,
+  SAVE_MAP_KEY,
+  type SaveGame,
+  type SaveGameHeader,
+} from './format.js';
 import { warmWorldIndexes } from './warm.js';
 
 export interface RestoreOptions {
@@ -35,6 +41,18 @@ export interface RestoreOptions {
   mapAiScript?: MapAiScript;
   /** The map's modules, which must be the ones the run was saved under. */
   mapModules?: MapModules;
+  /** The caller's fingerprint of the map documents the target is built from, as the save header
+   *  records one; a save that records one restores only onto the same. */
+  mapRulesFingerprint?: string;
+}
+
+/** Whether `header` was taken on other map documents than the ones `current` fingerprints: it records
+ *  a rules fingerprint and `current` is another or none. A save that records none fits any map. */
+export function savedOnOtherMapRules(
+  header: Pick<SaveGameHeader, 'mapRulesFingerprint'>,
+  current: string | null,
+): boolean {
+  return header.mapRulesFingerprint !== null && header.mapRulesFingerprint !== current;
 }
 
 /**
@@ -56,6 +74,9 @@ export function restoreSimulation(save: SaveGame, opts: RestoreOptions): Simulat
     header.contentFingerprint !== simContentFingerprint(opts.content)
   ) {
     throw new Error('save.header.contentFingerprint: the loaded content differs from the save');
+  }
+  if (savedOnOtherMapRules(header, opts.mapRulesFingerprint ?? null)) {
+    throw new Error('save.header.mapRulesFingerprint: the restore target is built from other map documents');
   }
   const missionFingerprint = opts.missions === undefined ? null : jsonFingerprint(opts.missions);
   if (header.missionScriptFingerprint !== missionFingerprint) {

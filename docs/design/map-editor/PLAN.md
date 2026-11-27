@@ -268,7 +268,7 @@ commits on `main` in those 30 days: `app/src/i18n/catalogs` 276, `sim/src/save` 
   intermediate tip loads and plays every map. Game code keeps its in-memory world-build inputs; the
   world build lowers v1 ids and names to the numeric program the sim runs today, which FORMAT.md
   names as its principle.
-- **Version numbers.** `IR_VERSION`, `SAVE_FORMAT_VERSION` (now 214), the installed-map record version
+- **Version numbers.** `IR_VERSION`, `SAVE_FORMAT_VERSION` (now 215), the installed-map record version
   (3), the desktop manifest version (2) and the room envelope version (4) collide with `main` on every
   rebase that bumps them. Resolve by taking `main`'s value plus one.
 - **Goldens.** The format switch aims at no sim change on the corpus. A golden or state hash that

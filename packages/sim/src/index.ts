@@ -261,6 +261,7 @@ export {
   type SaveGame,
   type SaveGameHeader,
   type SaveGameSection,
+  savedOnOtherMapRules,
   serializeSaveGame,
   serializeSaveGameParts,
   warmWorldIndexes,

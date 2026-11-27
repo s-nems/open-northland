@@ -244,11 +244,13 @@ A save is one JSON document produced by `exportSaveGame` and `serializeSaveGame`
 { "header": { "...": "..." }, "sections": [], "presentation": null }
 ```
 
-- `header` holds `{kind, formatVersion, irVersion, contentFingerprint, missionScriptFingerprint, mapAiScriptFingerprint, mapModulesFingerprint, savedAt, mapId, subMapId, mapFingerprint, entry,
-  session, view, seed, tick}` and is the document's first key, so a reader classifies compatibility
-  without touching sections. A later format may compress the sections but never the header.
-  `subMapId` names the sub-map of the `mapId` map the run plays, null on its main map; like `mapId`
-  it is opaque to the sim. `entry` is a
+- `header` holds `{kind, formatVersion, irVersion, contentFingerprint, missionScriptFingerprint, mapAiScriptFingerprint, mapModulesFingerprint, savedAt, mapId, subMapId, mapRulesFingerprint,
+  mapFingerprint, entry, session, view, seed, tick}` and is the document's first key, so a reader
+  classifies compatibility without touching sections. A later format may compress the sections but
+  never the header. `subMapId` names the sub-map of the `mapId` map the run plays, null on its main
+  map; like `mapId` it is opaque to the sim. `mapRulesFingerprint` is the caller's fingerprint of the
+  map documents the run was built from, opaque to the sim too: a restore refuses a save that records
+  one onto a target handed another or none, and a save that records none restores onto any. `entry` is a
   caller-recorded relaunch token, opaque to the sim like `mapId`: the app stores the entry URL
   search that reboots the session, so a load launched outside a running world (the main menu's save
   list) can reproduce the seat and session flags.

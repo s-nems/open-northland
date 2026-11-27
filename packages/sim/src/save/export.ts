@@ -12,7 +12,7 @@ import {
   type SaveGame,
   type SaveGameSection,
 } from './format.js';
-import { parseSavedAt } from './header-fields.js';
+import { parseContentFingerprint, parseSavedAt } from './header-fields.js';
 import { parsedPresentation, parseSaveGame } from './parse.js';
 
 export interface ExportSaveOptions {
@@ -30,6 +30,9 @@ export interface ExportSaveOptions {
   /** The sub-map of the `mapId` world the run plays (the app uses the map format's sub-map id). Omit
    *  for its main map. */
   subMapId?: string;
+  /** The caller's fingerprint of the map documents the world was built from (the app uses the map
+   *  format's rules fingerprint), a lowercase SHA-256 digest. Omit for a world with none. */
+  readonly mapRulesFingerprint?: string;
   /** The caller's relaunch token (the app uses the entry URL search), recorded so a loader can
    *  reboot the session the save came from. Omit when there is nothing to reboot into. */
   entry?: string;
@@ -127,6 +130,7 @@ function captureSave(
       savedAt,
       mapId: opts.mapId ?? null,
       subMapId: opts.subMapId ?? null,
+      mapRulesFingerprint: parseContentFingerprint(opts.mapRulesFingerprint ?? null, 'mapRulesFingerprint'),
       mapFingerprint: sim.mapFingerprint ?? null,
       entry: opts.entry ?? null,
       session: copyCallerMetadata(opts.session ?? null, 'session'),

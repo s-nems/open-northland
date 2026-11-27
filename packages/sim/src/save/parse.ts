@@ -76,6 +76,7 @@ function parsedHeader(value: unknown): SaveGameHeader {
     savedAt: parseSavedAt(raw.savedAt),
     mapId: asNullableString(raw.mapId, `${at}.mapId`),
     subMapId: asNullableString(raw.subMapId, `${at}.subMapId`),
+    mapRulesFingerprint: parseContentFingerprint(raw.mapRulesFingerprint, 'mapRulesFingerprint'),
     mapFingerprint: asNullableString(raw.mapFingerprint, `${at}.mapFingerprint`),
     entry: asNullableString(raw.entry, `${at}.entry`),
     session: copyCallerMetadata(raw.session, 'session'),

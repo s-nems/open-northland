@@ -25,6 +25,8 @@ const VIKING = 1;
 /** More entries than one part of the part-wise serializer holds. */
 const LONG_STORE = 1000;
 const SAWMILL = 2; // fixture building 2, a standing house as the fog eye
+/** A caller's fingerprint of the map documents a world was built from. */
+const RULES_FINGERPRINT = 'ab'.repeat(32);
 
 function sectionIds(save: SaveGame): string[] {
   return save.sections.map((s) => s.id);
@@ -68,6 +70,9 @@ describe('exportSaveGame header', () => {
     for (const savedAt of [-1, 0.5, Number.NaN, Number.POSITIVE_INFINITY, Number.MAX_SAFE_INTEGER]) {
       expect(() => exportSaveGame(sim, { savedAt })).toThrow(/savedAt/);
     }
+    expect(() => exportSaveGame(sim, { mapRulesFingerprint: 'AB'.repeat(32) })).toThrow(
+      /mapRulesFingerprint/,
+    );
   });
 
   it('names the format, the content identity, the map, and the run position', () => {
@@ -77,6 +82,7 @@ describe('exportSaveGame header', () => {
     const save = exportSaveGame(sim, {
       mapId: 'campaign_01',
       subMapId: 's2',
+      mapRulesFingerprint: RULES_FINGERPRINT,
       entry: '?map=campaign_01&subMap=s2&player=2',
     });
     expect(save.header).toEqual({
@@ -90,6 +96,7 @@ describe('exportSaveGame header', () => {
       savedAt: null,
       mapId: 'campaign_01',
       subMapId: 's2',
+      mapRulesFingerprint: RULES_FINGERPRINT,
       mapFingerprint: sim.mapFingerprint,
       entry: '?map=campaign_01&subMap=s2&player=2',
       session: null,
@@ -103,6 +110,7 @@ describe('exportSaveGame header', () => {
     const save = exportSaveGame(new Simulation({ seed: 1, content: testContent() }));
     expect(save.header.mapId).toBeNull();
     expect(save.header.subMapId).toBeNull();
+    expect(save.header.mapRulesFingerprint).toBeNull();
     expect(save.header.mapFingerprint).toBeNull();
     expect(save.header.entry).toBeNull();
   });
