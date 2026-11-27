@@ -104,6 +104,7 @@ describe('the map list with maps of the editor', () => {
     expect(row('Moja').classList.contains('is-refused')).toBe(false);
     expect(text(row('Szkic').querySelector('.main-menu__map-row-name'))).toBe('SzkicZ edytorawersja robocza');
     expect(row('Szkic').classList.contains('is-refused')).toBe(true);
+    expect(row('Szkic').title).toBe('Gracz 4 (Kupcy z południa) nie ma żadnej jednostki.');
     expect(text(row('Szkic').querySelector('.main-menu__map-row-reason'))).toBe(
       'Gracz 4 (Kupcy z południa) nie ma żadnej jednostki.',
     );
