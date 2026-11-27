@@ -463,6 +463,8 @@ local port. It checks:
 - that development starts windowed on both a fresh profile and a profile remembering fullscreen;
 - that the editor saves a copy of a game map through the shell's port, opens it again after a
   relaunch, writes a later save over it into one generation folder, and that a match plays it;
+- that „Zapisz do pliku” writes the map's zip where a stubbed save dialog says, holding nothing but
+  the map's files, and „Wczytaj z pliku” reads it back through a stubbed open dialog as a copy;
 - a second launch, which finds no original game and opens on the gate screen: a store link goes to
   the system browser, and picks answered through a stubbed folder dialog show the failure line, then
   open the menu and record the install;
