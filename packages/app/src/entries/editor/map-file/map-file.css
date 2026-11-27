@@ -51,12 +51,12 @@
   align-items: center;
   cursor: pointer;
 }
-.on-hud .editor-mapfile__choice label > span {
-  grid-column: 2;
-}
 .on-hud .editor-mapfile__choice span {
   color: var(--muted);
   font-size: 13px;
+}
+.on-hud .editor-mapfile__choice label > span {
+  grid-column: 2;
 }
 .on-hud .editor-mapfile__choice--refused {
   border-style: dashed;
