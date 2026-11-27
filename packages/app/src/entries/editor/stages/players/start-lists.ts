@@ -14,10 +14,9 @@ import { button, element, setTip, write } from '../../../../hud/dom/parts/dom.js
 import { bcp47Tag, formatMessage, pluralForm } from '../../../../i18n/index.js';
 import { createStepper, type StepperRange } from '../../controls/stepper.js';
 import { focusFirstKey, KEY_ATTRIBUTE } from '../../shell/control-key.js';
-import { shownMapText } from '../../shell/map-text.js';
 import { listAdder, listRow } from '../../units/list.js';
 import { stockList } from '../../units/stock.js';
-import { countedLabel, noteLine, type PlayersContext } from './context.js';
+import { countedLabel, groupTitle, noteLine, type PlayersContext } from './context.js';
 import type { StartPlacing } from './placing.js';
 import { askFirst, countersLine } from './start-asks.js';
 import { buildingName, contentName, type PlayersView, seatText } from './view.js';
@@ -224,14 +223,7 @@ export function createStartLists(
           ? []
           : [noteLine(formatMessage(pluralForm(goods, own.stockGoes, tag), { count: goods }))]),
         ...effects.emptied.map((group) =>
-          noteLine(
-            formatMessage(own.askGroup, {
-              group:
-                group.label === undefined
-                  ? formatMessage(own.groupNumber, { number: group.number })
-                  : shownMapText(group.label),
-            }),
-          ),
+          noteLine(formatMessage(own.askGroup, { group: groupTitle(ctx.words, group) })),
         ),
         ...(effects.links === 0
           ? []

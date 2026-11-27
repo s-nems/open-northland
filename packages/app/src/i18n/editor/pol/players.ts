@@ -268,7 +268,7 @@ export const players = {
     takeAmount: 'Ile dostaje kupiec',
     takeGood: 'Co dostaje kupiec',
     remove: 'Usuń ofertę: {building}',
-    group: 'Te oferty ma cała grupa „{group}” ({buildings}).',
+    group: 'Te oferty ma cała grupa {group} ({buildings}).',
     buildings: forms('{count} budynek', '{count} budynki', '{count} budynków'),
     at: '{x}, {y}',
     add: 'Dodaj ofertę w budynku…',
@@ -422,7 +422,7 @@ export const players = {
       'Gracz ma już {count} jednostki, ale bez kwatery głównej nie ma startu. „{place}” stawia kwaterę z zestawem, a te jednostki zostają na miejscu.',
       'Gracz ma już {count} jednostek, ale bez kwatery głównej nie ma startu. „{place}” stawia kwaterę z zestawem, a te jednostki zostają na miejscu.',
     ),
-    askGroup: 'Grupa „{group}” zostanie pusta.',
+    askGroup: 'Grupa {group} zostanie pusta.',
     groupNumber: 'nr {number}',
     outside: forms(
       '{count} jednostka gracza poza startem zostaje na miejscu: start jej nie przenosi, nie wymienia ani nie kopiuje.',

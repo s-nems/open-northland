@@ -444,7 +444,7 @@ export const texts = {
     ruleNumber: '#{number}',
     player: '玩家 {seat}',
     group: '群组“{label}”',
-    groupNumber: '群组 {number}',
+    groupNumber: '群组 {number} 号',
     addons: {
       siege: '附加功能：围攻',
       gearSchedule: '附加功能：定时装备',

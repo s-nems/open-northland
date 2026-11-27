@@ -527,7 +527,7 @@ export const texts = {
     ruleNumber: '#{number}',
     player: 'Spieler {seat}',
     group: 'Gruppe „{label}“',
-    groupNumber: 'Gruppe {number}',
+    groupNumber: 'Gruppe Nr. {number}',
     addons: {
       siege: 'Zusätze: Belagerung',
       gearSchedule: 'Zusätze: Ausrüstung im Lauf der Zeit',

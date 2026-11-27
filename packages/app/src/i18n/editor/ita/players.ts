@@ -263,7 +263,7 @@ export const players = {
     takeAmount: 'Quanto riceve il mercante',
     takeGood: 'Che cosa riceve il mercante',
     remove: "Rimuovi l'offerta: {building}",
-    group: "Queste offerte appartengono all'intero gruppo «{group}» ({buildings}).",
+    group: "Queste offerte appartengono all'intero gruppo {group} ({buildings}).",
     buildings: counted('{count} edificio', '{count} edifici'),
     at: '{x}, {y}',
     add: "Aggiungi un'offerta in un edificio…",
@@ -420,7 +420,7 @@ export const players = {
       "Il giocatore ha già {count} unità, ma senza quartier generale non ha una partenza. «{place}» mette un quartier generale con la dotazione, e l'unità resta dov'è.",
       'Il giocatore ha già {count} unità, ma senza quartier generale non ha una partenza. «{place}» mette un quartier generale con la dotazione, e le unità restano dove sono.',
     ),
-    askGroup: 'Il gruppo «{group}» resta vuoto.',
+    askGroup: 'Il gruppo {group} resta vuoto.',
     groupNumber: 'n. {number}',
     outside: counted(
       "{count} unità del giocatore fuori dalla partenza resta dov'è: le modifiche alla partenza non la spostano, non la sostituiscono e non la copiano.",

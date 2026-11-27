@@ -11,7 +11,7 @@ export const slots = {
   noSeats: '地圖還沒有玩家。',
   openPlayers: '開啟「玩家」',
   wholeMap: '整張地圖',
-  groupNumber: '群組 {number}',
+  groupNumber: '群組 {number} 號',
   emptyGroup: '開局時為空',
   members: '地圖上：{count}',
   untagged: '所有沒有群組的（所有玩家）',

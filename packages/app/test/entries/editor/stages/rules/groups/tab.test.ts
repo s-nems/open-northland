@@ -85,9 +85,9 @@ describe('the Grupy tab', () => {
     expect(rows()).toEqual([
       ['Bjarni', 'na mapie: 1', '2 reguły'],
       ['Fala', 'na mapie: 1', 'bez reguł'],
-      ['grupa 300', 'na mapie: 1', 'bez reguł'],
+      ['grupa nr 300', 'na mapie: 1', 'bez reguł'],
       // A group no rule names is only empty.
-      ['grupa 300', 'pusta na starcie', 'bez reguł'],
+      ['grupa nr 300', 'pusta na starcie', 'bez reguł'],
     ]);
     expect(form().querySelector('.editor-group__members')?.textContent).toBe('Na mapie: 1 osoba.');
     expect(map.marks()?.members).toEqual([
@@ -96,7 +96,7 @@ describe('the Grupy tab', () => {
     expect(form().textContent).toContain('Używa jej też plan komputera: gracz 1 (czerwony).');
     click(visibleRows()[3] as Element);
     expect(form().querySelector('.editor-thing__warning')?.textContent).toBe(
-      'Nr 300 nosi też grupa grupa 300: gra ich nie rozróżni.',
+      'Nr 300 nosi też grupa nr 300: gra ich nie rozróżni.',
     );
     expect(form().querySelector('.editor-group__advanced')?.textContent).toContain(
       'Gra zna tę grupę jako nr 300.',

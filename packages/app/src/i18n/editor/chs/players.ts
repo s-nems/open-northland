@@ -210,7 +210,7 @@ export const players = {
     takeAmount: '商人获得多少',
     takeGood: '商人获得什么',
     remove: '删除报价：{building}',
-    group: '这些报价属于整个组“{group}”（{buildings}）。',
+    group: '这些报价属于整个组{group}（{buildings}）。',
     buildings: counted('{count} 座建筑'),
     at: '{x}, {y}',
     add: '在建筑中添加报价…',
@@ -351,7 +351,7 @@ export const players = {
     noHeadquarters: counted(
       '这个玩家已有 {count} 个单位，但没有总部就没有起点。“{place}”会放下带配置的总部，这些单位留在原地。',
     ),
-    askGroup: '组“{group}”将变为空组。',
+    askGroup: '组{group}将变为空组。',
     groupNumber: '第 {number} 号',
     outside: counted('起点之外的 {count} 个玩家单位留在原地：对起点的修改不会移动、替换或复制它们。'),
     kitAskTitle: '用配置替换起点？',

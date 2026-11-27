@@ -2,8 +2,7 @@ import type { Seat } from '@open-northland/data/map-format';
 import { deleteSeat, type ModuleLoss, type SeatLosses } from '@open-northland/editor/players';
 import { element, write } from '../../../../hud/dom/parts/dom.js';
 import { bcp47Tag, formatMessage, pluralForm } from '../../../../i18n/index.js';
-import { shownMapText } from '../../shell/map-text.js';
-import { noteLine, type PlayersContext, ruleName } from './context.js';
+import { groupTitle, noteLine, type PlayersContext, ruleName } from './context.js';
 import { askFirst } from './start-asks.js';
 import { seatText } from './view.js';
 
@@ -103,11 +102,7 @@ function lossLines(ctx: PlayersContext, lost: SeatLosses): HTMLElement[] {
   if (lost.links > 0) lines.push(noteLine(counted(own.links, lost.links)));
   const start = ctx.words.players.start;
   for (const group of lost.emptied) {
-    const name =
-      group.label === undefined
-        ? formatMessage(start.groupNumber, { number: group.number })
-        : shownMapText(group.label);
-    lines.push(noteLine(formatMessage(start.askGroup, { group: name })));
+    lines.push(noteLine(formatMessage(start.askGroup, { group: groupTitle(ctx.words, group) })));
   }
   if (lost.offers > 0) lines.push(noteLine(counted(own.offers, lost.offers)));
   const also = [

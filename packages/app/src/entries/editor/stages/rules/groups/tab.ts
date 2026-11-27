@@ -88,10 +88,11 @@ export function createGroupsTab(deps: GroupsTabDeps): ThingTab<Group> {
   const tag = bcp47Tag();
   const { scope } = deps;
   const script = (): ScriptDocument => scope.script;
-  /** A group as running text names it: „„Bjarni””, or „grupa 200” without a name. */
+  /** A group as running text names it after the word for a group: „„Bjarni””, or „nr 200” without a
+   *  name. */
   const nameOf = (group: Group): string =>
     group.label === undefined
-      ? formatMessage(slots.groupNumber, { number: group.number })
+      ? formatMessage(values.numbered, { number: group.number })
       : formatMessage(values.quoted, { text: group.label });
   /** The placed members of each group, read again only when the units are new. */
   let heldUnits: ScriptDocument['units'] | null = null;

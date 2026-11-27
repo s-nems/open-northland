@@ -210,7 +210,7 @@ export const players = {
     takeAmount: '商人獲得多少',
     takeGood: '商人獲得什麼',
     remove: '刪除報價：{building}',
-    group: '這些報價屬於整個組「{group}」（{buildings}）。',
+    group: '這些報價屬於整個組{group}（{buildings}）。',
     buildings: counted('{count} 座建築'),
     at: '{x}, {y}',
     add: '在建築中新增報價…',
@@ -351,7 +351,7 @@ export const players = {
     noHeadquarters: counted(
       '這個玩家已有 {count} 個單位，但沒有總部就沒有起點。「{place}」會放下帶配置的總部，這些單位留在原地。',
     ),
-    askGroup: '組「{group}」將變為空組。',
+    askGroup: '組{group}將變為空組。',
     groupNumber: '第 {number} 號',
     outside: counted('起點之外的 {count} 個玩家單位留在原地：對起點的修改不會移動、替換或複製它們。'),
     kitAskTitle: '用配置替換起點？',

@@ -11,7 +11,7 @@ export const slots = {
   noSeats: 'На карте пока нет игроков.',
   openPlayers: 'Открыть «Игроки»',
   wholeMap: 'всю карту',
-  groupNumber: 'группа {number}',
+  groupNumber: 'группа № {number}',
   emptyGroup: 'пуста в начале',
   members: 'на карте: {count}',
   untagged: 'все без группы (все игроки)',

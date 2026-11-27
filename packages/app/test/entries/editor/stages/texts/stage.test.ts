@@ -96,7 +96,7 @@ describe('the Texts stage', () => {
       [...document.querySelectorAll('.editor-texts__row')]
         .find((row) => row.querySelector('.editor-texts__where')?.textContent?.startsWith(where))
         ?.querySelector('.editor-texts__link:not([hidden])');
-    click(link('Grupa 200') as Element);
+    click(link('Grupa nr 200') as Element);
     click(link('Dodatki') as Element);
     expect(openedThings).toEqual([
       { kind: 'group', group: 'g1' },

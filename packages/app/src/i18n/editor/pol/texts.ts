@@ -574,7 +574,7 @@ export const texts = {
     ruleNumber: '#{number}',
     player: 'Gracz {seat}',
     group: 'Grupa „{label}”',
-    groupNumber: 'Grupa {number}',
+    groupNumber: 'Grupa nr {number}',
     addons: {
       siege: 'Dodatki: Oblężenie',
       gearSchedule: 'Dodatki: Dostawy uzbrojenia w czasie',

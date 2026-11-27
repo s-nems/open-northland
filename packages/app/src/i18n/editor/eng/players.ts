@@ -254,7 +254,7 @@ export const players = {
     takeAmount: 'How many the merchant gets',
     takeGood: 'What the merchant gets',
     remove: 'Remove offer: {building}',
-    group: 'The whole group “{group}” ({buildings}) has these offers.',
+    group: 'The whole group {group} ({buildings}) has these offers.',
     buildings: counted('{count} building', '{count} buildings'),
     at: '{x}, {y}',
     add: 'Add an offer in a building…',
@@ -407,7 +407,7 @@ export const players = {
       'The player already has {count} unit, but without a headquarters there is no start. "{place}" places a headquarters with the kit, and the unit stays where it is.',
       'The player already has {count} units, but without a headquarters there is no start. "{place}" places a headquarters with the kit, and the units stay where they are.',
     ),
-    askGroup: 'The group "{group}" is left empty.',
+    askGroup: 'The group {group} is left empty.',
     groupNumber: 'no. {number}',
     outside: counted(
       "{count} unit of the player outside the start stays where it is: the start's edits do not move, replace or copy it.",

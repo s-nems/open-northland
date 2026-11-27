@@ -577,7 +577,7 @@ export const texts = {
     ruleNumber: '#{number}',
     player: 'Игрок {seat}',
     group: 'Группа «{label}»',
-    groupNumber: 'Группа {number}',
+    groupNumber: 'Группа № {number}',
     addons: {
       siege: 'Дополнения: Осада',
       gearSchedule: 'Дополнения: Снаряжение со временем',

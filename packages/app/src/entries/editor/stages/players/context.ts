@@ -1,4 +1,4 @@
-import type { RuleId, Seat } from '@open-northland/data/map-format';
+import type { Group, RuleId, Seat } from '@open-northland/data/map-format';
 import type { MapModel, MapScopeModel } from '@open-northland/editor/model';
 import type { PlayersEdit, SeatDeletion } from '@open-northland/editor/players';
 import type { ScriptIndex } from '@open-northland/editor/rules';
@@ -91,6 +91,13 @@ export function ruleName(ctx: PlayersContext, rule: RuleId): string {
   return label === undefined
     ? formatMessage(own.ruleNumber, { number })
     : formatMessage(own.rule, { number, label: shownMapText(label) });
+}
+
+/** Group `group` as a sentence names it: its name in quotes, or „nr 12” when it has none. */
+export function groupTitle(words: EditorMessages, group: Pick<Group, 'label' | 'number'>): string {
+  return group.label === undefined
+    ? formatMessage(words.players.start.groupNumber, { number: group.number })
+    : formatMessage(words.rules.vocabulary.values.quoted, { text: shownMapText(group.label) });
 }
 
 /** A link to rule `rule` by its number and label, which opens it in Reguły with the way back here. */

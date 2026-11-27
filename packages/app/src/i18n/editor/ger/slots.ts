@@ -11,7 +11,7 @@ export const slots = {
   noSeats: 'Die Karte hat noch keine Spieler.',
   openPlayers: 'Spieler öffnen',
   wholeMap: 'die ganze Karte',
-  groupNumber: 'Gruppe {number}',
+  groupNumber: 'Gruppe Nr. {number}',
   emptyGroup: 'zu Beginn leer',
   members: 'auf der Karte: {count}',
   untagged: 'alle ohne Gruppe (alle Spieler)',

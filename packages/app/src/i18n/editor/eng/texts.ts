@@ -524,7 +524,7 @@ export const texts = {
     ruleNumber: '#{number}',
     player: 'Player {seat}',
     group: 'Group "{label}"',
-    groupNumber: 'Group {number}',
+    groupNumber: 'Group no. {number}',
     addons: { siege: 'Add-ons: Siege', gearSchedule: 'Add-ons: Gear over time', heroes: 'Add-ons: Heroes' },
     page: 'Briefing "{label}"',
     map: 'Map',

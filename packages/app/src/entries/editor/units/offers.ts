@@ -20,9 +20,8 @@ import type { EditorMessages } from '../../../i18n/editor/index.js';
 import { bcp47Tag, formatMessage, pluralForm } from '../../../i18n/index.js';
 import { createStepper, type StepperRange } from '../controls/stepper.js';
 import { focusedKey, focusFirstKey, KEY_ATTRIBUTE } from '../shell/control-key.js';
-import { shownMapText } from '../shell/map-text.js';
 import { createNote } from '../shell/note.js';
-import { countedLabel, noteLine } from '../stages/players/context.js';
+import { countedLabel, groupTitle, noteLine } from '../stages/players/context.js';
 
 type SeatEntry = ScriptDocument['seats'][number];
 type Building = Extract<ScriptDocument['units'][number], { kind: 'building' }>;
@@ -203,15 +202,11 @@ export function createOffersBlock(deps: OffersDeps): OffersBlock {
       write(at, formatMessage(own.at, { x: only.hx, y: only.hy }));
       title.append(' ', at);
     } else {
-      const name =
-        group.label === undefined
-          ? formatMessage(deps.words.players.start.groupNumber, { number: group.number })
-          : shownMapText(group.label);
       const count = buildings.length;
       write(
         title,
         formatMessage(own.group, {
-          group: name,
+          group: groupTitle(deps.words, group),
           buildings: formatMessage(pluralForm(count, own.buildings, bcp47Tag()), { count }),
         }),
       );

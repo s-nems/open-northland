@@ -261,7 +261,7 @@ export const players = {
     takeAmount: 'Wie viel der Händler bekommt',
     takeGood: 'Was der Händler bekommt',
     remove: 'Angebot entfernen: {building}',
-    group: 'Diese Angebote hat die ganze Gruppe „{group}“ ({buildings}).',
+    group: 'Diese Angebote hat die ganze Gruppe {group} ({buildings}).',
     buildings: counted('{count} Gebäude', '{count} Gebäude'),
     at: '{x}, {y}',
     add: 'Angebot in einem Gebäude hinzufügen…',
@@ -418,7 +418,7 @@ export const players = {
       'Der Spieler hat schon {count} Einheit, aber ohne Hauptquartier keinen Start. „{place}“ stellt ein Hauptquartier mit der Ausstattung auf, und die Einheit bleibt, wo sie ist.',
       'Der Spieler hat schon {count} Einheiten, aber ohne Hauptquartier keinen Start. „{place}“ stellt ein Hauptquartier mit der Ausstattung auf, und die Einheiten bleiben, wo sie sind.',
     ),
-    askGroup: 'Die Gruppe „{group}“ bleibt leer.',
+    askGroup: 'Die Gruppe {group} bleibt leer.',
     groupNumber: 'Nr. {number}',
     outside: counted(
       '{count} Einheit des Spielers außerhalb des Starts bleibt, wo sie ist: die Änderungen am Start versetzen, ersetzen oder kopieren sie nicht.',
