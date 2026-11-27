@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   addressedStage,
   asksToPlay,
+  cameBack,
   OPENING_STAGE,
   openingSearch,
   withoutAsking,
@@ -10,6 +11,7 @@ import {
 } from '../../../src/entries/editor/address.js';
 import {
   editorEntry,
+  editorReturnEntry,
   editorReturnOf,
   REFUSALS_STAGE,
   withEditorReturn,
@@ -41,7 +43,7 @@ describe('the question about the match start', () => {
     const search = openingSearch('dolina', true, new URLSearchParams('lang=pol'));
     expect(asksToPlay(paramsOf(search))).toBe(true);
     expect(asksToPlay(paramsOf(openingSearch('dolina', false, new URLSearchParams())))).toBe(false);
-    const asked = withoutAsking(`http://127.0.0.1:5194/${search}&fix=seat-0`);
+    const asked = withoutAsking(`http://127.0.0.1:5194/${search}&fix=seat-0&returned=`);
     expect(asked.search).toBe('?lang=pol&editor=dolina');
   });
 });
@@ -52,5 +54,14 @@ describe('the way back to a stage', () => {
       const carried = withEditorReturn(new URLSearchParams('map=walhalla'), { mapId: 'walhalla', stage });
       expect(editorReturnOf(carried)).toEqual({ mapId: 'walhalla', stage });
     }
+  });
+});
+
+describe('the way back from a match', () => {
+  it('opens the editor once told it came back, which a reload is not', () => {
+    const entry = editorReturnEntry({ mapId: 'dolina', stage: 'rules' });
+    expect(cameBack(paramsOf(entry))).toBe(true);
+    expect(addressedStage(paramsOf(entry))).toBe('rules');
+    expect(cameBack(withoutAsking(`http://127.0.0.1:5194/${entry}`).searchParams)).toBe(false);
   });
 });

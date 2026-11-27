@@ -73,8 +73,15 @@ export function withoutEditorReturn(search: URLSearchParams): URLSearchParams {
   return next;
 }
 
-/** The entry the way back opens: the editor on its map and stage. */
-export const editorReturnEntry = (back: EditorReturn): string => editorEntry(back.mapId, back.stage);
+/** `?returned`: the editor opens by a match's way back, and says once that the map is as saved. */
+export const EDITOR_RETURNED_PARAM = 'returned';
+
+/** The entry the way back opens: the editor on its map and stage, told it came back from the match. */
+export function editorReturnEntry(back: EditorReturn): string {
+  const search = new URLSearchParams(editorEntry(back.mapId, back.stage));
+  search.set(EDITOR_RETURNED_PARAM, '');
+  return `?${search}`;
+}
 
 /** The entry „Zagraj” of the editor opens: the game's menu, which shows the lobby of the map `back`
  *  names and whose start there leads back. */

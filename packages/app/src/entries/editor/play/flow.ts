@@ -55,6 +55,8 @@ export interface PlayDeps {
   readonly commitTyping: () => void;
   /** Whether the editor is held still, as from a save on the way out to the handover. */
   readonly held: () => boolean;
+  /** The name a copy's first save gives it, in the reader's language. */
+  readonly copyName: () => Promise<string>;
   /** Hands the page to the game's match start on the stored map, leading back by `back`. */
   readonly play: (back: EditorReturn) => void;
 }
@@ -144,8 +146,9 @@ export function createPlay(deps: PlayDeps): Play {
     return formatMessage(own.start.human, { name, seat, lobby: lobbySeatNumber(seat) });
   };
 
-  /** „Zagraj na tej mapie”: what happens and how to come back; its primary saves and plays. */
-  const explain = (): void => {
+  /** „Zagraj na tej mapie”: what happens and how to come back, and for a copy the name its first save
+   *  gives it (`copyName`); its primary saves and plays. */
+  const explain = (copyName: string | null): void => {
     const said = own.start;
     const dialog = ask({
       title: said.title,
@@ -157,22 +160,31 @@ export function createPlay(deps: PlayDeps): Play {
     const human = humanSeat();
     dialog.body.append(
       paragraph(said.body),
-      ...(deps.saved().stored ? [] : [paragraph(said.copy)]),
+      ...(copyName === null ? [] : [paragraph(formatMessage(said.copy, { name: copyName }))]),
       ...(human === null ? [] : [paragraph(human)]),
       paragraph(said.back, 'editor-play__back'),
     );
   };
 
+  /** Whether the name of a copy is being read for the dialog about to open. */
+  let naming = false;
   return {
     start() {
-      // A dialog of its own asks already, or the editor is on its way into the match.
-      if (asking !== null || deps.held()) return;
+      // A dialog of its own asks already or is about to, or the editor is on its way into the match.
+      if (asking !== null || naming || deps.held()) return;
       deps.commitTyping();
       const refusals = deps.refusals();
       const step = playStep(refusals, deps.saved().failure);
       if (step === 'refuse') refuse(refusals);
       else if (step === 'unsaved') deps.save.saveToPlay(go);
-      else explain();
+      else if (deps.saved().stored) explain(null);
+      else {
+        naming = true;
+        void deps.copyName().then((name) => {
+          naming = false;
+          if (!deps.held()) explain(name);
+        });
+      }
     },
     dispose: () => asking?.close(),
   };

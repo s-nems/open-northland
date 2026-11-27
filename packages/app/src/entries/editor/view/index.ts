@@ -39,7 +39,7 @@ import { haltOnMissingContent, haltOnMissingGraphics } from '../../../view/runti
 import { createWorldTeardown } from '../../../view/runtime/world-teardown.js';
 import { readStoredSettings, windowBacking } from '../../../view/settings/store.js';
 import { targetSearch } from '../../../view/target-search.js';
-import { addressedStage, asksToPlay, openingSearch, withoutAsking, withStage } from '../address.js';
+import { addressedStage, asksToPlay, cameBack, openingSearch, withoutAsking, withStage } from '../address.js';
 import { type CellGrid, cellUnder } from '../layers/cells.js';
 import { createLibraryClient, workerLibraryLink } from '../library/client.js';
 import { showEditorNotice } from '../notice.js';
@@ -453,7 +453,12 @@ function mountMapView(
       revision: session.revision,
       now: () => Date.now(),
     },
-    notice: reopening?.notice ?? null,
+    // A view built anew says why; one the way back from a match opens, that the map is as saved.
+    notice:
+      reopening?.notice ??
+      (cameBack(new URLSearchParams(window.location.search))
+        ? { text: words.shell.play.returned, undo: false }
+        : null),
     // The address names the open stage, so a reload, a view built anew or the browser's way back opens
     // it again.
     openingStage: addressedStage(new URLSearchParams(window.location.search)),

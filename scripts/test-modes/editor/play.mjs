@@ -84,6 +84,9 @@ const reopened = ({ col, row }) => {
     title: model.meta.title[model.meta.language] ?? null,
     raised: model.main.terrain.lanes.elevation[row * model.main.terrain.width + col],
     history: history.nextUndo !== null || history.nextRedo !== null,
+    said: [...document.querySelectorAll('.editor-toast')].some((toast) =>
+      toast.textContent?.includes('Historia cofania zaczyna się od nowa'),
+    ),
   };
 };
 
@@ -271,7 +274,8 @@ export async function passPlay(pass) {
       again.unsaved ||
       again.title !== edited.title ||
       again.raised !== RAISED_TO ||
-      again.history
+      again.history ||
+      !again.said
     )
       fail(
         `play: the way back does not open the saved copy on ${STAGE} with its edit (${JSON.stringify(again)})`,

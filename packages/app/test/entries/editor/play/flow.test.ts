@@ -41,6 +41,7 @@ function mounted(model: MapModel, saved: { stored: boolean; failure: SaveFailure
     scale: () => 1,
     commitTyping: () => undefined,
     held: () => hold.held,
+    copyName: async () => 'Dolina (kopia)',
     play: (back) => played.push(back),
   });
   const press = (label: string): void => {
@@ -120,10 +121,14 @@ describe('„Zagraj”', () => {
     expect(played).toEqual([{ mapId: MAP_ID, stage: 'rules' }]);
   });
 
-  it('says a copy enters the library as a new map', () => {
+  it('names the copy its first save puts into the library, and asks once while it reads the name', async () => {
     const { play, dialogText } = mounted(openMapModel(openedFixture().map), { stored: false, failure: null });
     play.start();
-    expect(dialogText()).toContain('Ta kopia trafi przy tym do „Moich map” jako nowa mapa.');
+    play.start();
+    await vi.waitFor(() =>
+      expect(dialogText()).toContain('Ta kopia trafi do „Moich map” jako „Dolina (kopia)”.'),
+    );
+    expect(document.querySelectorAll('dialog')).toHaveLength(1);
   });
 
   it('leaves a refused write to the save, which asks before anything starts', () => {

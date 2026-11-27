@@ -26,7 +26,7 @@ describe('the way back to the editor', () => {
     const back = returnOf('4f0c2a9e-77a1-4c11-9d0e-3b1f6a2c8d10:rules');
     expect(back).toEqual({ mapId: '4f0c2a9e-77a1-4c11-9d0e-3b1f6a2c8d10', stage: 'rules' });
     expect(back === null ? null : editorReturnEntry(back)).toBe(
-      '?editor=4f0c2a9e-77a1-4c11-9d0e-3b1f6a2c8d10&stage=rules',
+      '?editor=4f0c2a9e-77a1-4c11-9d0e-3b1f6a2c8d10&stage=rules&returned=',
     );
   });
 
@@ -54,7 +54,7 @@ describe('the way back to the editor', () => {
     const entry = editorReturnEntry(back);
     expect(entry.startsWith('?')).toBe(true);
     expect(new URL(entry, 'http://127.0.0.1:5194/').origin).toBe('http://127.0.0.1:5194');
-    expect([...new URLSearchParams(entry.slice(1)).keys()]).toEqual(['editor', 'stage']);
+    expect([...new URLSearchParams(entry.slice(1)).keys()]).toEqual(['editor', 'stage', 'returned']);
   });
 
   it('is set on a search and taken off it, the rest of the search kept', () => {

@@ -7,13 +7,14 @@ import { type GroundRules, NO_TINT } from '@open-northland/editor/terrain';
 import type { Camera, ElevationField, SceneTerrain, Viewport, WorldRenderer } from '@open-northland/render';
 import { entityById, type NodeFactsAnswer, type WorldSnapshot } from '@open-northland/sim';
 import { workerEnvelopes } from '../../../content/transfer/index.js';
+import { localizedMapText } from '../../../game/map/strings.js';
 import { isBuilding } from '../../../game/snapshot/index.js';
 import type { GoodIconPainter } from '../../../hud/dom/good-art.js';
 import { attachTipLayer } from '../../../hud/dom/parts/tip-layer.js';
 import type { HudDomRoot } from '../../../hud/dom/root.js';
 import { displayViewOf, uiScaleFor } from '../../../hud/ui-scale.js';
 import { type EditorMessages, editorText } from '../../../i18n/editor/index.js';
-import { bcp47Tag, formatMessage, messages } from '../../../i18n/index.js';
+import { bcp47Tag, currentLocale, formatMessage, mapTextLanguage, messages } from '../../../i18n/index.js';
 import type { CameraController } from '../../../view/camera/index.js';
 import type { EditorReturn } from '../../../view/editor-address.js';
 import { nodeBounds, type Tile } from '../../../view/picking.js';
@@ -46,6 +47,7 @@ import { createMarksLayer, type MarksLayer } from '../marks/layer.js';
 import { createStartMarks } from '../marks/starts.js';
 import { createPlay } from '../play/flow.js';
 import { windowClock } from '../save/autosave.js';
+import { copyTitle } from '../save/copy-name.js';
 import type { CopyOf } from '../save/open.js';
 import type { MapSaver } from '../save/saver.js';
 import { createObjectGhost } from '../stages/objects/ghost.js';
@@ -78,6 +80,7 @@ import { type CellTint, hexLineText } from './hex-line.js';
 import { createEditorHold } from './hold.js';
 import { handleShellKey, type ShellKeyActions, watchFieldTyping } from './keys.js';
 import type { PaneState } from './layout.js';
+import { shownMapText } from './map-text.js';
 import { problemSummary, type StageMark, stageMark } from './marks.js';
 import { createEditorMinimap } from './minimap.js';
 import type { ToolMouse } from './mouse-line.js';
@@ -897,6 +900,12 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     scale: () => root.currentScale(),
     commitTyping,
     held: () => hold.held,
+    async copyName() {
+      const { title } = deps.model.meta;
+      // The rule a save names a copy by, among the titles the game and the bin hold.
+      const named = copyTitle(title, await deps.library.takenTitles()) ?? title;
+      return shownMapText(localizedMapText(named, mapTextLanguage(currentLocale())) ?? deps.saver.mapId);
+    },
     play: deps.onPlay,
   });
   top.play.addEventListener('click', () => play.start());

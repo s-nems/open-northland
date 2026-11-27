@@ -19,10 +19,12 @@ export const play = {
     cancel: 'Annulla',
     openCheck: 'Apri Verifica',
   },
+  returned:
+    'La mappa è com’era salvata prima della partita. La cronologia degli annullamenti ricomincia da capo.',
   start: {
     title: 'Gioca su questa mappa',
     body: 'L’editor salva la mappa e apre il normale avvio della partita: scegli i giocatori e le impostazioni come su ogni mappa. È lo stesso gioco, senza modalità di prova.',
-    copy: 'Questa copia entra così in «Le mie mappe» come nuova mappa. La mappa del gioco resta com’è.',
+    copy: 'Questa copia entra in «Le mie mappe» come «{name}». La mappa del gioco resta com’è.',
     human: 'In questo scenario giochi come «{name}» (giocatore {seat}, nella lobby Giocatore {lobby}).',
     back: 'Per tornare, nel gioco premi Esc e scegli «Torna all’editor» nel menu di gioco. L’editor si apre sulla stessa fase.',
     cancel: 'Annulla',
