@@ -108,8 +108,10 @@ export interface PlayersStage {
   openPlan(seat: Seat, path?: readonly (string | number)[]): void;
   /** Name what the map button of the plan and the comparison does now. */
   setPane(state: PaneState): void;
-  /** The view shows another world: an open comparison measures it. */
+  /** The view shows another world: an open comparison measures it while the stage shows. */
   worldShown(): void;
+  /** The stage shows again: an open comparison measures the map as it stands now. */
+  opened(): void;
   /** The popover or dialog open in the stage, which takes the keys. */
   openPopover(): { close(): void } | undefined;
   dispose(): void;
@@ -276,6 +278,8 @@ export function createPlayersStage(deps: PlayersStageDeps): PlayersStage {
     },
     togglePane: deps.togglePane,
   });
+  /** Whether the stage shows now: another stage's tab hides its panel. */
+  const showing = (): boolean => root.isConnected && root.closest('[hidden]') === null;
   /** The wide view shown in place of the tabs, null while the tabs show. */
   let wide: 'plan' | 'compare' | null = null;
   root.append(ending, tabs.element, body, planView.element, compareView.element);
@@ -330,7 +334,8 @@ export function createPlayersStage(deps: PlayersStageDeps): PlayersStage {
     }
     if (wide === 'compare') {
       showStarts(read());
-      compareView.refresh();
+      // Hidden behind another stage, the comparison measures again once the stage shows.
+      if (showing()) compareView.refresh();
       return;
     }
     const view = read();
@@ -443,6 +448,9 @@ export function createPlayersStage(deps: PlayersStageDeps): PlayersStage {
       compareView.setPane(state);
     },
     worldShown() {
+      if (wide === 'compare' && showing()) compareView.refresh();
+    },
+    opened() {
       if (wide === 'compare') compareView.refresh();
     },
     openPopover: () => planView.popover() ?? undefined,

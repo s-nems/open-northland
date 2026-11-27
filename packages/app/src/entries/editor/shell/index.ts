@@ -1067,6 +1067,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     trail.stageOpened(next);
     if (next === 'objects') objects.opened();
     if (next === 'rules' && entering) rules.opened();
+    if (next === 'players' && entering) players.opened();
     keepKeyboard();
     deps.onStage(next);
   }
