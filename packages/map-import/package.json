@@ -21,6 +21,10 @@
     "./recording": {
       "source": "./src/recording.ts",
       "default": "./dist/recording.js"
+    },
+    "./map-zip": {
+      "source": "./src/map-zip.ts",
+      "default": "./dist/map-zip.js"
     }
   },
   "scripts": {

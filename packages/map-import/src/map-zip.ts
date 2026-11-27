@@ -1,0 +1,239 @@
+import {
+  ASSET_MAX_BYTES,
+  type AssetId,
+  assetOfSuffix,
+  isMapFileSuffix,
+  MAP_DOCUMENT_SUFFIXES,
+  MAX_MAP_ASSET_BYTES,
+  MAX_MAP_ASSETS,
+  MAX_MAP_DOCUMENT_BYTES,
+  MAX_MAP_FILES,
+  type MapAssetFile,
+  type MapFileSuffix,
+  MapId,
+} from '@open-northland/data/map-format';
+import { type ZipOptions, type Zippable, zipSync } from 'fflate';
+import { detectArchiveFormat, type KeepEntry } from './archives/entries.js';
+import { unpackZip, ZipEntryRefused } from './archives/zip.js';
+import { MapImportError } from './errors.js';
+import { DEFAULT_IMPORT_LIMITS, type ImportLimits } from './limits.js';
+import { TreeBuilder } from './tree.js';
+
+/** The time every entry is stamped with: the zip format's first instant, 1980-01-01 00:00. A zip
+ *  writes the local time, so it is made in the zone of the moment it is written, and a map gives the
+ *  same bytes on every machine and day. */
+const FIRST_YEAR = 1980;
+const noTime = (): Date => new Date(FIRST_YEAR, 0, 1);
+/** Documents are JSON text with base64 lanes, which deflate well. */
+const DOCUMENT_LEVEL = 6;
+/** Pictures and recordings are compressed already: they are stored as they are. */
+const ASSET_LEVEL = 0;
+
+/** The entries a map's zip may list: every file a map has (`MAX_MAP_FILES`), and as many again for
+ *  what a tool that packs the zip anew adds beside them, a folder entry or a resource fork per file. */
+export const MAX_MAP_ZIP_ENTRIES = 2 * MAX_MAP_FILES;
+/** What one entry adds to a zip beyond its bytes: its local and central headers with its name in
+ *  each, the longest name of a map's file being 157 characters (a 128-character map id and a
+ *  sub-map's briefing suffix), with room to spare. */
+const ZIP_ENTRY_OVERHEAD_BYTES = 1024;
+/** The end-of-central-directory record a zip ends with (APPNOTE 4.3.16), here without a comment. */
+const END_RECORD_BYTES = 22;
+const END_RECORD_SIGNATURE = 0x06054b50;
+const END_RECORD_COMMENT_LENGTH = 20;
+/** The largest zip of a map: its documents and its assets at their caps, stored without compression,
+ *  under the headers of the most entries the zip may list. A larger file is refused unread. */
+export const MAX_MAP_ZIP_BYTES =
+  MAX_MAP_DOCUMENT_BYTES +
+  MAX_MAP_ASSET_BYTES +
+  MAX_MAP_ZIP_ENTRIES * ZIP_ENTRY_OVERHEAD_BYTES +
+  END_RECORD_BYTES;
+
+/** What the unpacking may hold at once: every document and every asset at its cap. */
+const MAP_ZIP_LIMITS: ImportLimits = {
+  ...DEFAULT_IMPORT_LIMITS,
+  archiveBytes: MAX_MAP_ZIP_BYTES,
+  unpackedBytes: MAX_MAP_DOCUMENT_BYTES + MAX_MAP_ASSET_BYTES,
+  entryBytes: MAX_MAP_DOCUMENT_BYTES,
+  entries: MAX_MAP_ZIP_ENTRIES,
+};
+
+/** The name a map's file takes in its zip: the name its store serves it by, without `/maps/`. */
+export function mapZipEntryName(mapId: string, suffix: MapFileSuffix): string {
+  return `${mapId}${suffix}`;
+}
+
+/**
+ * Map `mapId`'s `files` as the one zip it moves between machines in (FORMAT.md "Files of a map"): each
+ * file at the root, in the order of their names, stamped with one fixed time and nothing else (no
+ * comment, no extra field, no attributes), so the same files always give the same bytes and the zip
+ * holds only the map.
+ */
+export function mapZip(
+  mapId: string,
+  files: ReadonlyMap<MapFileSuffix, Uint8Array>,
+): Uint8Array<ArrayBuffer> {
+  const named = [...files].map(([suffix, bytes]) => [mapZipEntryName(mapId, suffix), suffix, bytes] as const);
+  named.sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
+  const entries: Zippable = {};
+  for (const [name, suffix, bytes] of named) {
+    const options: ZipOptions = {
+      level: assetOfSuffix(suffix) === null ? DOCUMENT_LEVEL : ASSET_LEVEL,
+      mtime: noTime(),
+    };
+    entries[name] = [bytes, options];
+  }
+  // fflate writes the zip into an array of its own, never a shared buffer.
+  return zipSync(entries) as Uint8Array<ArrayBuffer>;
+}
+
+/**
+ * Why a file is not read as a map's zip, nothing of it kept:
+ * - `tooLarge`: larger than the zip of the largest map, refused before it is read;
+ * - `noMap`: no zip, or a zip with no map's meta document at its root: no map the editor saved;
+ * - `damaged`: cut short, with bytes after its end, or headers and bodies that do not agree;
+ * - `locked`: an entry of the map encrypted, or packed by a method the game does not read;
+ * - `overfull`: more entries, or a file or files larger, than a map holds;
+ * - `badName`: an entry named with a control character, from the root or a drive, or with a step out
+ *   of the archive, or a link in place of a file of the map;
+ * - `sameName`: two entries that name one file once case and Unicode forms are folded;
+ * - `severalMaps`: the meta documents of more than one map.
+ */
+export type MapZipRefusal =
+  | 'tooLarge'
+  | 'noMap'
+  | 'damaged'
+  | 'locked'
+  | 'overfull'
+  | 'badName'
+  | 'sameName'
+  | 'severalMaps';
+
+/** The files of the one map a zip holds, by the suffixes their names give after the map id, before
+ *  any of them is trusted; or why the zip is not read. */
+export type MapZipRead =
+  | {
+      readonly ok: true;
+      readonly mapId: MapId;
+      /** The documents, decoded as UTF-8. */
+      readonly texts: ReadonlyMap<MapFileSuffix, string>;
+      /** The asset files by asset id, typed by their names. */
+      readonly assets: ReadonlyMap<AssetId, MapAssetFile>;
+    }
+  | { readonly ok: false; readonly refusal: MapZipRefusal };
+
+/** A refusal raised while the zip is listed, which the zip reader passes on as its own. */
+class MapZipRefused extends MapImportError {
+  constructor(readonly refusal: MapZipRefusal) {
+    super('unsupported-archive', `map zip: ${refusal}`);
+  }
+}
+const refuse = (refusal: MapZipRefusal): never => {
+  throw new MapZipRefused(refusal);
+};
+
+const CONTROL_BELOW = 0x20;
+const DELETE = 0x7f;
+
+/** Whether `name` names a path no map's zip holds: a control character, a path from the root or a
+ *  drive, or a step out of the archive. */
+function unsafeName(name: string): boolean {
+  for (let at = 0; at < name.length; at++) {
+    const code = name.charCodeAt(at);
+    if (code < CONTROL_BELOW || code === DELETE) return true;
+  }
+  const parts = name.replace(/\\/g, '/').split('/');
+  return parts[0] === '' || parts.some((part) => part === '..' || part.includes(':'));
+}
+
+/** The map and the file of it an entry's name gives, or null for a name that names none at the root. */
+function mapFileOf(name: string): { readonly mapId: MapId; readonly suffix: MapFileSuffix } | null {
+  // A map id holds no dot, so its first dot starts the suffix.
+  const dot = name.indexOf('.');
+  if (dot < 0) return null;
+  const mapId = MapId.safeParse(name.slice(0, dot));
+  const suffix = name.slice(dot);
+  return mapId.success && isMapFileSuffix(suffix) ? { mapId: mapId.data, suffix } : null;
+}
+
+/**
+ * The map a zip of {@link mapZip} holds, read from `bytes` as hostile input: everything is bounded
+ * before it is allocated, entry by entry by what the listing declares and while inflating by what an
+ * entry really holds, against the format's caps on a map's documents and assets. Entries that name no
+ * file of a map (folders, notes, what an archiver adds) are listed and never inflated. Never throws;
+ * the documents are left to the format's validator.
+ */
+export async function readMapZip(bytes: Uint8Array): Promise<MapZipRead> {
+  const refused = (refusal: MapZipRefusal): MapZipRead => ({ ok: false, refusal });
+  if (bytes.length > MAX_MAP_ZIP_BYTES) return refused('tooLarge');
+  if (detectArchiveFormat(bytes) !== 'zip') return refused('noMap');
+  // The editor writes no comment, so the end record closes the file.
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  const end = bytes.length - END_RECORD_BYTES;
+  if (
+    end < 0 ||
+    view.getUint32(end, true) !== END_RECORD_SIGNATURE ||
+    view.getUint16(end + END_RECORD_COMMENT_LENGTH, true) !== 0
+  )
+    return refused('damaged');
+  const folded = new Set<string>();
+  let documentBytes = 0;
+  let assetBytes = 0;
+  let assets = 0;
+  const keep: KeepEntry = (name, size = 0) => {
+    if (unsafeName(name)) refuse('badName');
+    const fold = name.normalize('NFKC').toLowerCase();
+    if (folded.has(fold)) refuse('sameName');
+    folded.add(fold);
+    const file = mapFileOf(name);
+    if (file === null) return false;
+    const asset = assetOfSuffix(file.suffix);
+    if (asset === null) {
+      documentBytes += size;
+      if (documentBytes > MAX_MAP_DOCUMENT_BYTES) refuse('overfull');
+      return true;
+    }
+    assets += 1;
+    assetBytes += size;
+    if (size > ASSET_MAX_BYTES[asset.type] || assetBytes > MAX_MAP_ASSET_BYTES || assets > MAX_MAP_ASSETS)
+      refuse('overfull');
+    return true;
+  };
+  let entries: Awaited<ReturnType<typeof unpackZip>>;
+  try {
+    entries = await unpackZip(bytes, new TreeBuilder(MAP_ZIP_LIMITS, 'map zip'), keep);
+  } catch (error) {
+    return refused(refusalOf(error));
+  }
+  const placed = entries.flatMap((entry) => {
+    const file = mapFileOf(entry.path);
+    return file === null ? [] : [{ ...file, bytes: entry.bytes }];
+  });
+  const [mapId, ...others] = new Set(
+    placed.filter(({ suffix }) => suffix === MAP_DOCUMENT_SUFFIXES.meta).map((file) => file.mapId),
+  );
+  if (mapId === undefined) return refused('noMap');
+  if (others.length > 0) return refused('severalMaps');
+  const decoder = new TextDecoder('utf-8', { fatal: true });
+  const texts = new Map<MapFileSuffix, string>();
+  const files = new Map<AssetId, MapAssetFile>();
+  for (const { suffix, bytes: body } of placed.filter((file) => file.mapId === mapId)) {
+    const asset = assetOfSuffix(suffix);
+    if (asset !== null) files.set(asset.id, { type: asset.type, bytes: body });
+    else {
+      try {
+        texts.set(suffix, decoder.decode(body));
+      } catch {
+        return refused('damaged');
+      }
+    }
+  }
+  return { ok: true, mapId, texts, assets: files };
+}
+
+/** What the zip reader's failure says about the file. */
+function refusalOf(error: unknown): MapZipRefusal {
+  if (error instanceof MapZipRefused) return error.refusal;
+  if (error instanceof ZipEntryRefused) return error.problem === 'link' ? 'badName' : 'locked';
+  if (error instanceof MapImportError && error.kind === 'too-large') return 'overfull';
+  return 'damaged';
+}
