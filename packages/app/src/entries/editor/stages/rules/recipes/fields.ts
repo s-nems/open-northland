@@ -1,4 +1,4 @@
-import type { PageId, Place, RuleId, Seat } from '@open-northland/data/map-format';
+import type { PageId, Place, Rule, RuleId, Seat } from '@open-northland/data/map-format';
 import type { MapModel } from '@open-northland/editor/model';
 import {
   heldPlace,
@@ -9,22 +9,20 @@ import {
 } from '@open-northland/editor/rules';
 import { GLYPH } from '../../../../../hud/dom/icons.js';
 import { button, element, setHidden, setTip, setValue, write } from '../../../../../hud/dom/parts/dom.js';
-import {
-  type DropdownChoice,
-  type DropdownEntry,
-  dropdownControl,
-} from '../../../../../hud/dom/parts/dropdown.js';
+import { type DropdownChoice, dropdownControl } from '../../../../../hud/dom/parts/dropdown.js';
 import { quietTextField } from '../../../../../hud/dom/parts/text-field.js';
 import type { EditorMessages } from '../../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../../i18n/index.js';
 import type { PlaceMark } from '../../../marks/layer.js';
 import { KEY_ATTRIBUTE } from '../../../shell/control-key.js';
 import { createNote, type Note } from '../../../shell/note.js';
+import { createPopover, type Popover } from '../../../shell/popover.js';
 import type { ContentChoice, ContentChoices } from '../addons/choices.js';
 import { type Control, field, numberControl, selectControl, switchControl } from '../addons/fields.js';
 import { typedTexts } from '../addons/parts.js';
 import type { GuardedMap } from '../map-marks.js';
 import type { RuleReading } from '../reading.js';
+import { type ChoiceEntry, choiceList } from '../slots/choice-list.js';
 import { placeWhere } from '../slots/entries.js';
 import { type MapPickDeps, pickPlace } from '../slots/map-picks.js';
 
@@ -36,6 +34,10 @@ export interface RecipeContext {
   readonly choices: ContentChoices;
   /** What a place pick arms the map with. */
   readonly picks: MapPickDeps;
+  /** The editor's frame, which a list's popover keeps inside. */
+  readonly frame: () => HTMLElement;
+  /** Open rule `id` in the list, as „Przejdź do tej reguły” does. */
+  readonly openRule: (id: RuleId) => void;
   readonly map: GuardedMap;
   /** The map's language as a text field's tag shows it: „PL”. */
   readonly languageTag: string;
@@ -197,68 +199,107 @@ export function switchField(
   return formField(label, control);
 }
 
-/** `rule` while the map holds it; a rule another stage or an undo took away reads as not chosen. */
-export function liveRule(ctx: RecipeContext, rule: RuleId | null): RuleId | null {
-  return rule !== null && ctx.reading.names.rule(rule) !== undefined ? rule : null;
+/** Why a rule field does not take `rule`, in a few words; null where it does. */
+export type RuleRefusal = (rule: Rule) => string | null;
+
+/** `rule` while the map holds it and `refusal` takes it: a rule another stage or an undo took away, or
+ *  changed so it no longer fits, reads as not chosen. */
+export function liveRule(ctx: RecipeContext, rule: RuleId | null, refusal: RuleRefusal): RuleId | null {
+  if (rule === null) return null;
+  const held = ctx.model.main.script.folders
+    .flatMap((folder) => folder.rules)
+    .find((each) => each.id === rule);
+  return held !== undefined && refusal(held) === null ? rule : null;
 }
 
 /**
- * A rule of the map, under its folder, by its run number and name. The list is made as it opens, so a
- * map of hundreds of rules costs nothing while the author types in the form.
+ * A rule of the map, as a slot's rule list offers it (UI.md "Opened rule"): a button with the rule's
+ * title opens the list with its search, each rule the field does not take shown with why, and
+ * „Przejdź do tej reguły” for the rule chosen. The list is made as it opens, so a map of hundreds of
+ * rules costs nothing while the author types in the form.
  */
 export function ruleField(
   ctx: RecipeContext,
-  key: string,
-  label: string,
-  read: () => RuleId | null,
-  put: (rule: RuleId) => void,
+  options: {
+    readonly key: string;
+    readonly label: string;
+    readonly read: () => RuleId | null;
+    readonly put: (rule: RuleId) => void;
+    readonly refusal: RuleRefusal;
+  },
 ): FormControl {
-  const own = ctx.words.rules.recipes.field;
-  const choose: DropdownChoice<string> = { id: '', label: own.choose, disabled: true };
-  const entry = (id: RuleId): DropdownChoice<RuleId> => {
-    const rule = ctx.reading.names.rule(id);
-    const number = rule?.number ?? 0;
-    return {
-      id,
-      label:
-        rule?.label === undefined
-          ? formatMessage(own.ruleNumber, { number })
-          : formatMessage(own.ruleEntry, { number, name: rule.label }),
-    };
+  const { words, reading } = ctx;
+  const held = () => liveRule(ctx, options.read(), options.refusal);
+  const anchor = button('on-res-select-btn editor-recipe__rule');
+  anchor.setAttribute(KEY_ATTRIBUTE, options.key);
+  anchor.setAttribute('aria-label', options.label);
+  let popover: Popover | null = null;
+  const close = (): void => {
+    popover?.close();
+    popover?.dispose();
+    popover = null;
   };
-  const all = (): DropdownEntry<string>[] => [
-    choose,
-    ...ctx.model.main.script.folders.map((folder, at) => ({
-      group: folder.label ?? formatMessage(own.folderNumber, { number: at + 1 }),
-      choices: folder.rules.map((rule) => entry(rule.id)),
-    })),
-  ];
-  const dropdown = dropdownControl<string>({
-    label,
-    className: 'on-res-select',
-    entries: [],
-    active: '',
-    onPick: (id) => {
-      const rule = ctx.model.main.script.folders
-        .flatMap((folder) => folder.rules)
-        .find((each) => each.id === id);
-      if (rule !== undefined) put(rule.id);
-      ctx.changed();
-    },
-    beforeOpen: () => {
-      dropdown.setEntries(all());
-      dropdown.setActive(liveRule(ctx, read()) ?? '');
-    },
+  anchor.addEventListener('click', () => {
+    if (popover !== null) {
+      close();
+      return;
+    }
+    const opened = createPopover(ctx.frame(), anchor, 'editor-slot-menu', options.label, {
+      hidden: () => {
+        popover?.dispose();
+        popover = null;
+      },
+    });
+    popover = opened;
+    const chosen = held();
+    const entries: ChoiceEntry[] = ctx.model.main.script.folders.flatMap((folder) =>
+      folder.rules.map((rule) => {
+        const refused = options.refusal(rule);
+        return {
+          label: reading.title(rule.id),
+          chosen: rule.id === chosen,
+          ...(refused === null ? {} : { refused }),
+          pick: () => {
+            options.put(rule.id);
+            close();
+            anchor.focus();
+            ctx.changed();
+          },
+        };
+      }),
+    );
+    const parts: HTMLElement[] = [choiceList(entries, words.rules.slots, options.label)];
+    if (chosen !== null) {
+      const go = button('on-button editor-recipe__go');
+      write(go, words.rules.slots.goToRule);
+      go.addEventListener('click', () => {
+        close();
+        ctx.openRule(chosen);
+      });
+      parts.push(go);
+    }
+    opened.body.append(...parts);
+    // Esc closes the list alone and gives the keyboard back to its button.
+    opened.body.addEventListener('keydown', (event) => {
+      if (event.key !== 'Escape') return;
+      event.preventDefault();
+      event.stopPropagation();
+      close();
+      anchor.focus();
+    });
+    opened.toggle();
+    (
+      opened.body.querySelector<HTMLElement>('input[type="search"]') ??
+      opened.body.querySelector<HTMLElement>('[aria-pressed="true"]')
+    )?.focus();
   });
-  dropdown.button.setAttribute(KEY_ATTRIBUTE, key);
   const holder = element('span', 'on-res-field editor-addon__select');
-  holder.append(dropdown.root);
+  holder.append(anchor);
   return {
-    element: field(label, holder, null, createNote()).element,
+    element: field(options.label, holder, null, createNote()).element,
     show() {
-      const held = liveRule(ctx, read());
-      dropdown.setEntries(held === null ? [choose] : [choose, entry(held)]);
-      dropdown.setActive(held ?? '');
+      const rule = held();
+      write(anchor, rule === null ? words.rules.recipes.field.choose : reading.title(rule));
     },
   };
 }

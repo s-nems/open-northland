@@ -25,6 +25,7 @@ export const recipes = {
   },
   refused: {
     gone: 'Qualcosa che questo modulo indica è sparito dalla mappa. Sceglilo di nuovo.',
+    unfit: 'La regola indicata dal modulo è cambiata e qui non va più bene. Sceglila di nuovo.',
     empty: 'Queste regole pronte non scriverebbero nessuna regola.',
   },
   field: {
@@ -39,9 +40,6 @@ export const recipes = {
     banner: '{recipe}: {field}',
     bannerTip: 'Fai clic sulla mappa sul luogo per il campo «{field}» delle regole pronte.',
     page: 'pagina del briefing',
-    ruleEntry: '#{number} {name}',
-    ruleNumber: '#{number}',
-    folderNumber: 'Cartella {number}',
     lobbyPage: 'Su una mappa con stanza, ogni giocatore della stanza vede questa pagina.',
     lobbyCamera: 'Su una mappa con stanza, la visuale si sposta per ogni giocatore della stanza.',
   },
@@ -239,6 +237,8 @@ export const recipes = {
     next: 'Attiva il prossimo obiettivo',
     rule: 'Quale regola',
     nextNote: 'Quella regola viene attivata e compare negli obiettivi della missione.',
+    noGoal: 'non ha testo negli obiettivi della missione: il giocatore non vedrebbe nulla',
+    onAtStart: 'è attiva dall’inizio: aspetta già le sue condizioni',
     page: 'Briefing all’arrivo',
     ruleName: 'Arrivo: {name}',
     pageLabel: 'Arrivo',

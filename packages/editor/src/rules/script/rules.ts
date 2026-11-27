@@ -109,6 +109,16 @@ export function withRule(script: ScriptDocument, id: RuleId, change: (rule: Rule
 
 export const ruleOf = (script: ScriptDocument, id: RuleId): Rule => locate(script, id).rule;
 
+/** Why „reguła … już zadziałała” holds for `rule` from the start, before it ever fires: the game reads
+ *  that condition as the rule's verdict over its last check, and a rule never checked has every
+ *  condition unmet, which a rule without conditions, a rule waiting for none of its conditions and a
+ *  rule the game plays empty all pass. Null for a rule the condition waits for. */
+export function doneAtStart(rule: Rule): 'skipped' | 'noConditions' | 'noneOf' | null {
+  if (rule.skip === true) return 'skipped';
+  if (rule.require === 'none') return 'noneOf';
+  return rule.conditions.length === 0 && rule.require !== 'any' ? 'noConditions' : null;
+}
+
 /** The id of every rule of `script`, in run order. */
 export const ruleIds = (script: ScriptDocument): RuleId[] =>
   script.folders.flatMap((folder) => folder.rules.map((rule) => rule.id));

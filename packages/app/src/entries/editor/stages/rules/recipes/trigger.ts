@@ -1,6 +1,7 @@
 import type { Group, GroupId, RuleId, Seat } from '@open-northland/data/map-format';
 import {
   blankGoal,
+  doneAtStart,
   type PlaceChoice,
   type Reacher,
   slotPick,
@@ -20,6 +21,7 @@ import {
   placeField,
   placeMark,
   type RecipeContext,
+  type RuleRefusal,
   ruleField,
   seated,
   seatField,
@@ -145,6 +147,12 @@ export function triggerFields<Kind extends Trigger['kind']>(
 ): TriggerFields<Kind> {
   const said = ctx.words.rules.recipes.trigger;
   const { draft, key } = options;
+  const { doneAtStart: done } = ctx.words.rules.slots;
+  /** „już zadziałała” waits only for a rule the game does not read as done from the start. */
+  const waitsFor: RuleRefusal = (held) => {
+    const why = doneAtStart(held);
+    return why === null ? null : done[why];
+  };
   const time = slotPick({ list: 'conditions', line: blankGoal('TimeGone') }, 'seconds');
   const player = (): Seat | null => {
     const seat = draft().player ?? options.seats.player();
@@ -180,15 +188,15 @@ export function triggerFields<Kind extends Trigger['kind']>(
     max: time.kind === 'time' ? time.max : LEAST_SECONDS,
     clock: true,
   });
-  const rule = ruleField(
-    ctx,
-    `${key}.rule`,
-    said.rule,
-    () => draft().rule,
-    (id) => {
+  const rule = ruleField(ctx, {
+    key: `${key}.rule`,
+    label: said.rule,
+    read: () => draft().rule,
+    put: (id) => {
       draft().rule = id;
     },
-  );
+    refusal: waitsFor,
+  });
   const meets = seatField(ctx, `${key}.player`, said.player, player, (seat) => {
     draft().player = seat;
   });
@@ -251,7 +259,7 @@ export function triggerFields<Kind extends Trigger['kind']>(
       case 'time':
         return { kind: 'time', seconds: set.seconds };
       case 'rule': {
-        const id = liveRule(ctx, set.rule);
+        const id = liveRule(ctx, set.rule, waitsFor);
         return id === null ? null : { kind: 'rule', rule: id };
       }
       case 'met': {
@@ -284,7 +292,7 @@ export function triggerFields<Kind extends Trigger['kind']>(
         case 'time':
           return [];
         case 'rule':
-          return liveRule(ctx, draft().rule) === null ? [said.parts.rule] : [];
+          return liveRule(ctx, draft().rule, waitsFor) === null ? [said.parts.rule] : [];
         case 'met':
           return player() === null || other() === null || !apart() ? [said.parts.met] : [];
         case 'reached':

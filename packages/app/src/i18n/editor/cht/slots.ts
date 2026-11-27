@@ -38,6 +38,11 @@ export const slots = {
   cancel: '取消',
   newPage: '新建簡報頁',
   goToRule: '轉到這條規則',
+  doneAtStart: {
+    noConditions: '它沒有條件：遊戲會立即視為已滿足',
+    noneOf: '它等待「所有條件都不成立」：遊戲會立即視為已滿足',
+    skipped: '它在遊戲中被跳過：遊戲會立即視為已滿足',
+  },
   openPlace: '在「地點」標籤頁中顯示',
   openGroup: '在「群組」標籤頁中顯示',
   subMapApart: '{title}（子地圖 {number}）',

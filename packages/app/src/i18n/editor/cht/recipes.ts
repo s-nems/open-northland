@@ -21,6 +21,7 @@ export const recipes = {
   },
   refused: {
     gone: '這個表單指定的某樣東西已從地圖上消失。請重新選擇。',
+    unfit: '表單所選的規則已改變，不再適用於這裡。請重新選擇。',
     empty: '這些現成規則不會寫入任何規則。',
   },
   field: {
@@ -35,9 +36,6 @@ export const recipes = {
     banner: '{recipe}：{field}',
     bannerTip: '在地圖上點選現成規則欄位「{field}」的位置。',
     page: '簡報頁',
-    ruleEntry: '#{number} {name}',
-    ruleNumber: '#{number}',
-    folderNumber: '資料夾 {number}',
     lobbyPage: '在有房間的地圖上，房間裡的每位玩家都會看到這一頁。',
     lobbyCamera: '在有房間的地圖上，房間裡每位玩家的視角都會移動。',
   },
@@ -222,6 +220,8 @@ export const recipes = {
     next: '啟用下一個目標',
     rule: '哪條規則',
     nextNote: '那條規則會被啟用，並顯示在任務目標中。',
+    noGoal: '它在任務目標中沒有文字：玩家什麼也看不到',
+    onAtStart: '它在開局時已啟用：已經在等待自己的條件',
     page: '抵達時的簡報',
     ruleName: '抵達：{name}',
     pageLabel: '抵達',

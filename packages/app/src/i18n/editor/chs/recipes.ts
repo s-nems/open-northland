@@ -21,6 +21,7 @@ export const recipes = {
   },
   refused: {
     gone: '这个表单指定的某样东西已从地图上消失。请重新选择。',
+    unfit: '表单所选的规则已改变，不再适用于这里。请重新选择。',
     empty: '这些现成规则不会写入任何规则。',
   },
   field: {
@@ -35,9 +36,6 @@ export const recipes = {
     banner: '{recipe}：{field}',
     bannerTip: '在地图上点击现成规则字段“{field}”的位置。',
     page: '简报页',
-    ruleEntry: '#{number} {name}',
-    ruleNumber: '#{number}',
-    folderNumber: '文件夹 {number}',
     lobbyPage: '在有房间的地图上，房间里的每位玩家都会看到这一页。',
     lobbyCamera: '在有房间的地图上，房间里每位玩家的视角都会移动。',
   },
@@ -222,6 +220,8 @@ export const recipes = {
     next: '启用下一个目标',
     rule: '哪条规则',
     nextNote: '那条规则会被启用，并显示在任务目标中。',
+    noGoal: '它在任务目标中没有文字：玩家什么也看不到',
+    onAtStart: '它在开局时已启用：已经在等待自己的条件',
     page: '抵达时的简报',
     ruleName: '抵达：{name}',
     pageLabel: '抵达',

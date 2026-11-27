@@ -38,6 +38,11 @@ export const slots = {
   cancel: 'Annulla',
   newPage: 'Nuova pagina del briefing',
   goToRule: 'Vai a questa regola',
+  doneAtStart: {
+    noConditions: 'non ha condizioni: il gioco la considera soddisfatta subito',
+    noneOf: 'aspetta «nessuna delle condizioni»: il gioco la considera soddisfatta subito',
+    skipped: 'è saltata nel gioco: il gioco la considera soddisfatta subito',
+  },
   openPlace: 'Mostra nella scheda Luoghi',
   openGroup: 'Mostra nella scheda Gruppi',
   subMapApart: '{title} (mappa secondaria {number})',

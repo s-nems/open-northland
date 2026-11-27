@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { HALF_CELLS_PER_CELL, type MapsIndexEntry, mapLobbySlots } from '@open-northland/data';
 import { IR_VERSION } from '@open-northland/data/ir-version';
-import type { Rule, ScriptDocument, Unit } from '@open-northland/data/map-format';
+import type { Rule, ScriptDocument, TextId, Unit } from '@open-northland/data/map-format';
 import { commitDocumentEdit, createHistory, type History } from '@open-northland/editor/history';
 import { type MapModel, NO_OBJECT } from '@open-northland/editor/model';
 import {
@@ -427,11 +427,14 @@ describe.skipIf(!hasRealIr())('recipes saved from the editor', () => {
       let page = '';
       const sim = await savedWorld((model, history) => {
         bare(model);
+        // The next objective is off at the start and has a text for the mission objectives: any of the map's.
+        const [text] = Object.keys(model.main.strings.texts) as TextId[];
         const next: Rule = {
           id: 'r1',
           label: 'Następny cel',
           active: false,
           visible: false,
+          ...(text === undefined ? {} : { goalText: text }),
           require: 'all',
           conditions: [{ op: 'TimeGone', seconds: TIMED_SECONDS }],
           actions: [],

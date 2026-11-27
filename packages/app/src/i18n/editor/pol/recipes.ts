@@ -25,6 +25,7 @@ export const recipes = {
   },
   refused: {
     gone: 'Coś, co wskazuje ten formularz, zniknęło z mapy. Wybierz to jeszcze raz.',
+    unfit: 'Reguła wybrana w formularzu zmieniła się i już tu nie pasuje. Wybierz ją jeszcze raz.',
     empty: 'Te gotowe reguły nie zapisałyby żadnej reguły.',
   },
   field: {
@@ -39,9 +40,6 @@ export const recipes = {
     banner: '{recipe}: {field}',
     bannerTip: 'Kliknij na mapie miejsce dla pola „{field}” gotowych reguł.',
     page: 'strona odprawy',
-    ruleEntry: '#{number} {name}',
-    ruleNumber: '#{number}',
-    folderNumber: 'Folder {number}',
     lobbyPage: 'Na mapie z pokojem tę stronę zobaczy każdy gracz w pokoju.',
     lobbyCamera: 'Na mapie z pokojem kamera przesunie się każdemu graczowi w pokoju.',
   },
@@ -229,6 +227,8 @@ export const recipes = {
     next: 'Włącz następny cel',
     rule: 'Która reguła',
     nextNote: 'Ta reguła się włączy i pokaże w celach misji.',
+    noGoal: 'nie ma tekstu w celach misji: gracz nic by nie zobaczył',
+    onAtStart: 'jest włączona na starcie: już czeka na swoje warunki',
     page: 'Odprawa po dotarciu',
     ruleName: 'Dotarcie: {name}',
     pageLabel: 'Dotarcie',

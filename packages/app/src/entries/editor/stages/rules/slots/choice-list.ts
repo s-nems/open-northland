@@ -16,11 +16,13 @@ const KEPT_IN_VIEW = 5;
 
 /** One entry of a slot's list: its words, a quiet note after them, the colour of a seat, and whether
  *  the slot holds it now; `beside` makes a control of its own after the entry, as a sound's play
- *  button, drawn with the entry. */
+ *  button, drawn with the entry. An entry the slot does not take shows `refused`, why, and picks
+ *  nothing. */
 export interface ChoiceEntry {
   readonly label: string;
   readonly detail?: string;
   readonly swatch?: string;
+  readonly refused?: string;
   readonly chosen: boolean;
   readonly pick: () => void;
   readonly beside?: () => HTMLElement;
@@ -80,12 +82,14 @@ export function choiceList(
     const name = element('span', '');
     write(name, entry.label);
     row.append(name);
-    if (entry.detail !== undefined) {
+    const note = entry.refused ?? entry.detail;
+    if (note !== undefined) {
       const detail = element('small', '');
-      write(detail, entry.detail);
+      write(detail, note);
       row.append(detail);
     }
-    row.addEventListener('click', entry.pick);
+    if (entry.refused === undefined) row.addEventListener('click', entry.pick);
+    else setAttribute(row, 'aria-disabled', 'true');
     if (peek !== undefined) {
       row.addEventListener('pointerenter', () => peek(at, 'pointer'));
       row.addEventListener('focus', () => peek(at, 'keyboard'));

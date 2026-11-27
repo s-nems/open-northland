@@ -25,6 +25,8 @@ export const recipes = {
   },
   refused: {
     gone: 'Etwas, das dieses Formular nennt, ist von der Karte verschwunden. Wähle es noch einmal.',
+    unfit:
+      'Die Regel, die das Formular nennt, hat sich geändert und passt hier nicht mehr. Wähle sie noch einmal.',
     empty: 'Diese fertigen Regeln würden keine Regel schreiben.',
   },
   field: {
@@ -39,9 +41,6 @@ export const recipes = {
     banner: '{recipe}: {field}',
     bannerTip: 'Klicke auf der Karte den Ort für das Feld „{field}“ der fertigen Regeln.',
     page: 'Einleitungsseite',
-    ruleEntry: '#{number} {name}',
-    ruleNumber: '#{number}',
-    folderNumber: 'Ordner {number}',
     lobbyPage: 'Auf einer Karte mit Raum sieht jeder Spieler im Raum diese Seite.',
     lobbyCamera: 'Auf einer Karte mit Raum bewegt sich die Kamera für jeden Spieler im Raum.',
   },
@@ -238,6 +237,8 @@ export const recipes = {
     next: 'Das nächste Ziel einschalten',
     rule: 'Welche Regel',
     nextNote: 'Diese Regel wird eingeschaltet und in den Missionszielen gezeigt.',
+    noGoal: 'sie hat keinen Text in den Missionszielen: der Spieler sähe nichts',
+    onAtStart: 'sie ist zu Beginn eingeschaltet: sie wartet schon auf ihre Bedingungen',
     page: 'Einleitung bei der Ankunft',
     ruleName: 'Ankunft: {name}',
     pageLabel: 'Ankunft',

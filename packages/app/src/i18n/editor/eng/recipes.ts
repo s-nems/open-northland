@@ -24,6 +24,7 @@ export const recipes = {
   },
   refused: {
     gone: 'Something this form names is gone from the map. Choose it again.',
+    unfit: 'The rule the form names has changed and fits here no more. Choose it again.',
     empty: 'These recipes would write no rule.',
   },
   field: {
@@ -38,9 +39,6 @@ export const recipes = {
     banner: '{recipe}: {field}',
     bannerTip: 'Click the place on the map for the field “{field}” of the recipe.',
     page: 'briefing page',
-    ruleEntry: '#{number} {name}',
-    ruleNumber: '#{number}',
-    folderNumber: 'Folder {number}',
     lobbyPage: 'On a map with a room, every player of the room sees this page.',
     lobbyCamera: 'On a map with a room, the camera moves for every player of the room.',
   },
@@ -229,6 +227,8 @@ export const recipes = {
     next: 'Switch on the next objective',
     rule: 'Which rule',
     nextNote: 'That rule is switched on and shown in the mission objectives.',
+    noGoal: 'it has no text in the mission objectives: the player would see nothing',
+    onAtStart: 'it is on at the start: it already waits for its conditions',
     page: 'Briefing on arrival',
     ruleName: 'Arrival: {name}',
     pageLabel: 'Arrival',

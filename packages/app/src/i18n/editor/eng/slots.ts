@@ -37,6 +37,11 @@ export const slots = {
   cancel: 'Cancel',
   newPage: 'New briefing page',
   goToRule: 'Go to this rule',
+  doneAtStart: {
+    noConditions: 'it has no conditions: the game counts it as met at once',
+    noneOf: 'it waits for “none of the conditions”: the game counts it as met at once',
+    skipped: 'it is skipped in the game: the game counts it as met at once',
+  },
   openPlace: 'Show in the Places tab',
   openGroup: 'Show in the Groups tab',
   subMapApart: '{title} (sub-map {number})',

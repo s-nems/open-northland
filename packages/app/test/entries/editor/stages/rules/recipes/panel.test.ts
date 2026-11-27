@@ -52,14 +52,18 @@ function type(key: string, text: string): void {
   field.value = text;
   field.dispatchEvent(new Event('input'));
 }
-/** Open the dropdown keyed `key`, whose list a rule field makes as it opens; jsdom shows no popover. */
-function openList(key: string): void {
+/** The entries of the rule list the rule field keyed `key` opens: each title and why it is refused. */
+function openRules(key: string): HTMLButtonElement[] {
   const button = panel().querySelector(`[data-key="${key}"]`);
-  const list = panel().querySelector(`[data-key="${key}"] ~ [role="listbox"]`);
-  if (button === null || list === null) throw new Error(`no dropdown ${key}`);
-  Object.assign(list, { showPopover() {} });
+  if (button === null) throw new Error(`no rule field ${key}`);
   click(button);
+  return [...document.querySelectorAll<HTMLButtonElement>('.editor-slot-menu .editor-choices__entry')];
 }
+const entryNamed = (entries: readonly HTMLButtonElement[], start: string) => {
+  const found = entries.find((entry) => entry.textContent?.startsWith(start));
+  if (found === undefined) throw new Error(`no rule ${start}`);
+  return found;
+};
 /** A lobby that lets a person or the computer take seat 1, and no rule that ends the match. */
 const roomScript = () =>
   ScriptSchema.parse({
@@ -285,9 +289,31 @@ describe('„Gotowe reguły”', () => {
     pickChoice('recipe.reveal.what', 'Całą mapę', panel());
     pickChoice('recipe.reveal.trigger.kind', 'Gdy zadziała inna reguła', panel());
     expect(missing()).toBe('Brakuje: która reguła.');
-    // The rules are listed as the list opens, under their folders.
-    openList('recipe.reveal.trigger.rule');
-    pickChoice('recipe.reveal.trigger.rule', '#2', panel());
+    // A rule the game reads as done from the start is listed with why and picks nothing.
+    const { script: before } = model.main;
+    model.setDocument(
+      null,
+      'script',
+      {
+        ...before,
+        folders: before.folders.map((folder) => ({
+          ...folder,
+          rules: folder.rules.map((rule) =>
+            rule.id === 'r3' ? { ...rule, require: 'none' as const } : rule,
+          ),
+        })),
+      },
+      ['rules'],
+    );
+    const entries = openRules('recipe.reveal.trigger.rule');
+    const done = entryNamed(entries, '#3');
+    expect([done.getAttribute('aria-disabled'), done.textContent]).toEqual([
+      'true',
+      '#3czeka na „żaden z warunków”: gra uzna ją za spełnioną od razu',
+    ]);
+    click(done);
+    expect(missing()).toBe('Brakuje: która reguła.');
+    click(entryNamed(entries, '#2'));
     expect(missing()).toBe('');
     expect(preview()).toEqual([
       'OdkrycieGdy reguła #2 już zadziałała: odkryj graczowi 0 (niebieski) całą mapę. Raz.',
@@ -402,21 +428,46 @@ describe('„Gotowe reguły”', () => {
   });
 
   it('ask what happens once a place is reached, and switch on and show the next objective', async () => {
-    const { model } = await openRulesStage(rulesScript(), CHOICES);
+    const script = rulesScript();
+    const objective = ScriptSchema.parse({
+      ...script,
+      folders: script.folders.map((folder) => ({
+        ...folder,
+        rules: folder.rules.map((rule) => (rule.id === 'r2' ? { ...rule, goalText: 't1' } : rule)),
+      })),
+    });
+    const { model } = await openRulesStage(objective, CHOICES);
     click(card('reach'));
     pickChoice('recipe.reach.area', 'Wioska', panel());
     expect(missing()).toBe('Brakuje: co się stanie.');
     click(panel().querySelector('[data-key="recipe.reach.next"]') as Element);
     expect(missing()).toBe('Brakuje: następny cel.');
-    openList('recipe.reach.rule');
-    pickChoice('recipe.reach.rule', '#4', panel());
+    // Only a rule off at the start with a text in the mission objectives is offered.
+    const entries = openRules('recipe.reach.rule');
+    expect(entries.map((entry) => entry.getAttribute('aria-disabled') ?? '')).toEqual([
+      'true',
+      '',
+      'true',
+      'true',
+      'true',
+    ]);
+    expect(entryNamed(entries, '#4').textContent).toContain('jest włączona na starcie');
+    click(entryNamed(entries, '#2'));
+    // „Przejdź do tej reguły” opens it in the list.
+    openRules('recipe.reach.rule');
+    click(buttonNamed('Przejdź do tej reguły'));
+    expect(panel().hidden).toBe(true);
+    // Back in „Gotowe reguły” the form still holds what the author set.
+    click(buttonNamed('Gotowe reguły'));
+    click(card('reach'));
+    expect(missing()).toBe('');
     click(buttonNamed('Utwórz reguły'));
     expect(rulesOf(model).at(-1)).toMatchObject({
       label: 'Dotarcie: Wioska',
       conditions: [{ op: 'FindPosByPlayersMapMoveable', player: 0, area: 'a1' }],
       actions: [
-        { op: 'ActivateMission', rule: 'r4' },
-        { op: 'SetVisible', rule: 'r4', flag: true },
+        { op: 'ActivateMission', rule: 'r2' },
+        { op: 'SetVisible', rule: 'r2', flag: true },
       ],
     });
   });

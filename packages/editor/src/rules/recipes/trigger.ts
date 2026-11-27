@@ -1,4 +1,5 @@
 import type { AreaId, GoalLine, RuleId, Seat } from '@open-northland/data/map-format';
+import { doneAtStart } from '../script/rules.js';
 import type { GroupChoice, PlaceChoice, RecipeWriter } from './writer.js';
 
 /** Who reaching an area counts: anyone of a seat, a person or a vehicle, or someone of a people group. */
@@ -6,7 +7,8 @@ export type Reacher = { readonly seat: Seat } | { readonly group: GroupChoice };
 
 /**
  * When a recipe's rule fires (RULES.md section 5): at the start, after a time of play, once another
- * rule has fired, once a seat has met another, or once `who` stands in an area.
+ * rule has fired (one the condition waits for, `doneAtStart`), once a seat has met another, or once
+ * `who` stands in an area.
  */
 export type Trigger =
   | { readonly kind: 'start' }
@@ -25,7 +27,7 @@ export function triggerLines(writer: RecipeWriter, trigger: Trigger): readonly G
     case 'time':
       return [{ op: 'TimeGone', seconds: trigger.seconds }];
     case 'rule': {
-      const rule = writer.rule(trigger.rule);
+      const rule = writer.rule(trigger.rule, (held) => doneAtStart(held) === null);
       return rule === null ? null : [{ op: 'IsMissionDone', rule }];
     }
     case 'met':

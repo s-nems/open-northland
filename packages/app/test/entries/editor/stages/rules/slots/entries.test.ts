@@ -1,5 +1,5 @@
 import { ScriptDocument, type TypedResult } from '@open-northland/data/map-format';
-import { blankResult, scriptIndex } from '@open-northland/editor/rules';
+import { blankGoal, blankResult, scriptIndex } from '@open-northland/editor/rules';
 import { describe, expect, it } from 'vitest';
 import { openWithScript, rulesScript } from '../../../../../../../editor/test/fixtures/rules.js';
 import { ruleReading } from '../../../../../../src/entries/editor/stages/rules/reading.js';
@@ -30,6 +30,30 @@ async function source(script = rulesScript()) {
 }
 
 describe('the entries of a slot list', () => {
+  it('offers „już zadziałała” no rule the game reads as done from the start, saying why', async () => {
+    const script = rulesScript();
+    const folders = script.folders.map((folder) => ({
+      ...folder,
+      rules: folder.rules.map((rule) => (rule.id === 'r2' ? { ...rule, conditions: [] } : rule)),
+    }));
+    const from = await source(ScriptDocument.parse({ ...script, folders }));
+    const done = slotChoices(
+      { kind: 'rule' },
+      { list: 'conditions', line: blankGoal('IsMissionDone') },
+      from,
+    );
+    expect(done?.map((entry) => [entry.value, entry.refused])).toEqual([
+      ['r1', undefined],
+      ['r2', 'nie ma warunków: gra uzna ją za spełnioną od razu'],
+      ['r3', undefined],
+      ['r4', undefined],
+      ['r5', undefined],
+    ]);
+    // Switching such a rule on is another matter: every rule is offered.
+    const on = slotChoices({ kind: 'rule' }, { list: 'actions', line: blankResult('ActivateMission') }, from);
+    expect(on?.every((entry) => entry.refused === undefined)).toBe(true);
+  });
+
   it('offers the buildings of the tribe the seat plays, each with its level, and every one without a seat', async () => {
     const from = await source();
     const house = (player: number | null) =>

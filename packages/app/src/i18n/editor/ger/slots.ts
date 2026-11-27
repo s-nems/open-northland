@@ -38,6 +38,11 @@ export const slots = {
   cancel: 'Abbrechen',
   newPage: 'Neue Seite der Einleitung',
   goToRule: 'Zu dieser Regel',
+  doneAtStart: {
+    noConditions: 'sie hat keine Bedingungen: das Spiel zählt sie sofort als erfüllt',
+    noneOf: 'sie wartet auf „keine der Bedingungen“: das Spiel zählt sie sofort als erfüllt',
+    skipped: 'sie wird im Spiel übersprungen: das Spiel zählt sie sofort als erfüllt',
+  },
   openPlace: 'Im Reiter Orte zeigen',
   openGroup: 'Im Reiter Gruppen zeigen',
   subMapApart: '{title} (Unterkarte {number})',

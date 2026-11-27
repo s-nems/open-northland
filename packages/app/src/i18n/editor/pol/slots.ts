@@ -38,6 +38,11 @@ export const slots = {
   cancel: 'Anuluj',
   newPage: 'Nowa strona odprawy',
   goToRule: 'Przejdź do tej reguły',
+  doneAtStart: {
+    noConditions: 'nie ma warunków: gra uzna ją za spełnioną od razu',
+    noneOf: 'czeka na „żaden z warunków”: gra uzna ją za spełnioną od razu',
+    skipped: 'jest pominięta w grze: gra uzna ją za spełnioną od razu',
+  },
   openPlace: 'Pokaż w zakładce Miejsca',
   openGroup: 'Pokaż w zakładce Grupy',
   subMapApart: '{title} (mapa podrzędna {number})',

@@ -4,7 +4,7 @@ import {
   type ScriptDocument,
   storedIn,
 } from '@open-northland/data/map-format';
-import type { ScriptIndex, SlotLine, SlotPick } from '@open-northland/editor/rules';
+import { doneAtStart, type ScriptIndex, type SlotLine, type SlotPick } from '@open-northland/editor/rules';
 import type { EditorMessages } from '../../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../../i18n/index.js';
 import { type ContentChoice, type ContentChoices, repeatedNames } from '../addons/choices.js';
@@ -16,6 +16,8 @@ import { askWords, tributeAsks } from '../signals/links.js';
 export interface SlotChoice {
   readonly label: string;
   readonly detail?: string;
+  /** Why the slot does not take this entry; absent where it does. */
+  readonly refused?: string;
   /** A seat's lobby colour in CSS. */
   readonly swatch?: string;
   readonly value: unknown;
@@ -193,10 +195,20 @@ export function slotChoices(
       return places(source, pick.place, pick.wholeMap);
     case 'group':
       return groups(source, pick.group, pick.keep);
-    case 'rule':
+    case 'rule': {
+      // „już zadziałała” holds from the start for a rule the game reads as done before it fires.
+      const waits = slot.line.op === 'IsMissionDone';
       return source.script.folders.flatMap((folder) =>
-        folder.rules.map((rule) => ({ label: reading.title(rule.id), value: rule.id })),
+        folder.rules.map((rule) => {
+          const done = waits ? doneAtStart(rule) : null;
+          return {
+            label: reading.title(rule.id),
+            value: rule.id,
+            ...(done === null ? {} : { refused: slots.doneAtStart[done] }),
+          };
+        }),
       );
+    }
     case 'page':
       return source.pages.map((page) => ({ label: page.label, value: page.id }));
     case 'tribute':

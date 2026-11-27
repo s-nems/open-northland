@@ -152,7 +152,7 @@ export function createRecipePanel(deps: RecipePanelDeps): RecipePanel {
       const why = edit.refused ?? 'noFreeId';
       write(
         refused,
-        why === 'gone' || why === 'empty'
+        why === 'gone' || why === 'unfit' || why === 'empty'
           ? own.refused[why]
           : refusalText(words, why, words.rules.slots.noFreeTribute),
       );

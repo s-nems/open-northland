@@ -265,6 +265,13 @@ export function createRulesStage(deps: RulesStageDeps): RulesStage {
         },
       },
       map,
+      frame: deps.frame,
+      openRule(id) {
+        clearQuery();
+        tab = 'rules';
+        selectRule(id);
+        opened.focusName();
+      },
       languageTag: bcp47Tag(model.meta.language).toUpperCase(),
       toast: deps.toast,
     },

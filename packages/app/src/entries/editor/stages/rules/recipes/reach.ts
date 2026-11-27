@@ -1,5 +1,5 @@
 import type { Place, RuleId, Seat } from '@open-northland/data/map-format';
-import { type PlaceChoice, reachPlace } from '@open-northland/editor/rules';
+import { nextObjective, type PlaceChoice, reachPlace } from '@open-northland/editor/rules';
 import { element, setHidden, write } from '../../../../../hud/dom/parts/dom.js';
 import { formatMessage } from '../../../../../i18n/index.js';
 import { KEY_ATTRIBUTE } from '../../../shell/control-key.js';
@@ -17,6 +17,7 @@ import {
   placeField,
   placeMark,
   type RecipeContext,
+  type RuleRefusal,
   ruleField,
   seated,
   seatField,
@@ -107,15 +108,18 @@ export function createReachForm(ctx: RecipeContext): RecipeView {
       draft.next = on;
     },
   );
-  const rule = ruleField(
-    ctx,
-    'recipe.reach.rule',
-    said.rule,
-    () => draft.rule,
-    (id) => {
+  /** The next objective is a rule off at the start with a text in the mission objectives. */
+  const objective: RuleRefusal = (held) =>
+    nextObjective(held) ? null : held.active ? said.onAtStart : said.noGoal;
+  const rule = ruleField(ctx, {
+    key: 'recipe.reach.rule',
+    label: said.rule,
+    read: () => draft.rule,
+    put: (id) => {
       draft.rule = id;
     },
-  );
+    refusal: objective,
+  });
   const nextNote = noteLine(said.nextNote);
   const page = pageField(ctx, {
     key: 'recipe.reach.page',
@@ -169,7 +173,7 @@ export function createReachForm(ctx: RecipeContext): RecipeView {
       if (liveChoice(ctx, draft.area) === null) parts.push(said.parts.area);
       if (!does()) parts.push(said.parts.actions);
       if (draft.reveal && (revealTo() === null || revealed.value() === null)) parts.push(said.parts.reveal);
-      if (draft.next && liveRule(ctx, draft.rule) === null) parts.push(said.parts.next);
+      if (draft.next && liveRule(ctx, draft.rule, objective) === null) parts.push(said.parts.next);
       if (pageGone(ctx, draft)) parts.push(own.field.page);
       else if (pageWaits(draft)) parts.push(said.parts.body);
       return parts;
@@ -179,7 +183,7 @@ export function createReachForm(ctx: RecipeContext): RecipeView {
       const target = liveChoice(ctx, draft.area);
       const seat = revealTo();
       const shownArea = revealed.value();
-      const nextRule = draft.next ? liveRule(ctx, draft.rule) : null;
+      const nextRule = draft.next ? liveRule(ctx, draft.rule, objective) : null;
       if (reaching === null || target === null || (draft.reveal && (seat === null || shownArea === null)))
         throw new Error('rules: the reach recipe misses a field');
       return reachPlace(

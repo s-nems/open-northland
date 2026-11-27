@@ -105,15 +105,17 @@ export interface RecipeWriter {
   /** A new text reading `typed`; null for a blank one too, which a recipe's form never sends. */
   text(typed: string): TextId | null;
   tribute(label: string): TributeId | null;
-  /** A rule of the map the recipe's rules name, while the map holds it. */
-  rule(id: RuleId): RuleId | null;
+  /** A rule of the map the recipe's rules name, while the map holds it and it `fits` what the recipe
+   *  asks of it. */
+  rule(id: RuleId, fits?: (rule: Rule) => boolean): RuleId | null;
   /** The ids of the next `count` rules, which the recipe's rules take in their order. */
   ruleIds(count: number): readonly RuleId[] | null;
 }
 
 /** Why a recipe wrote nothing: what ran out (`ThingRefusal`), a place, group, person, rule or page of the
- *  map it names that is gone (`gone`), or no rule to write (`empty`). */
-export type RecipeRefusal = ThingRefusal | 'gone' | 'empty';
+ *  map it names that is gone (`gone`), a rule of the map that no longer fits its field (`unfit`), or no
+ *  rule to write (`empty`). */
+export type RecipeRefusal = ThingRefusal | 'gone' | 'unfit' | 'empty';
 
 /** One recipe written: the edit of the script, the texts and the briefing it makes as one undo step,
  *  its folder and rules; or refused, naming why, every document as it was. */
@@ -227,9 +229,11 @@ export function writeRecipe(
       script = made.script;
       return made.id;
     },
-    rule(id) {
+    rule(id, fits) {
       if (refused !== null) return null;
-      return ruleIds(script).includes(id) ? id : refuse('gone');
+      const rule = script.folders.flatMap((folder) => folder.rules).find((each) => each.id === id);
+      if (rule === undefined) return refuse('gone');
+      return fits === undefined || fits(rule) ? id : refuse('unfit');
     },
     ruleIds(count) {
       if (refused !== null) return null;

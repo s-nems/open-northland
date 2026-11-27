@@ -1,4 +1,4 @@
-import type { Place, ResultLine, RuleId, Seat } from '@open-northland/data/map-format';
+import type { Place, ResultLine, Rule, RuleId, Seat } from '@open-northland/data/map-format';
 import type { MapContent } from '../../model/index.js';
 import { revealedArea } from './reveal.js';
 import { type Reacher, reachedLine } from './trigger.js';
@@ -16,6 +16,10 @@ export interface ReachPlace {
   /** The next objective: a rule of the map switched on and shown in the mission objectives; null for none. */
   readonly next: RuleId | null;
 }
+
+/** Whether `rule` can be the next objective: off at the start, so switching it on starts it, and with a
+ *  text the mission objectives show once it is shown there. */
+export const nextObjective = (rule: Rule): boolean => !rule.active && rule.goalText !== undefined;
 
 /** The names the recipe writes in the author's language: its folder's, its rule's after the area it
  *  waits for, and a new page's. */
@@ -38,7 +42,7 @@ export function reachPlace(map: MapContent, values: ReachPlace, names: ReachName
     const reached = area === null ? null : reachedLine(writer, values.who, area);
     const { reveal } = values;
     const revealed = reveal === null ? undefined : revealedArea(writer, reveal.area);
-    const next = values.next === null ? undefined : writer.rule(values.next);
+    const next = values.next === null ? undefined : writer.rule(values.next, nextObjective);
     const page = values.page === null ? undefined : writer.page(values.page, names.page);
     const [id] = writer.ruleIds(1) ?? [];
     const place = writer.script().places.find((each) => each.id === area);

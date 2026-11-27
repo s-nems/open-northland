@@ -244,6 +244,7 @@ export function createSlotMenus(deps: SlotMenuDeps): SlotMenus {
         label: entry.label,
         ...(entry.detail === undefined ? {} : { detail: entry.detail }),
         ...(entry.swatch === undefined ? {} : { swatch: entry.swatch }),
+        ...(entry.refused === undefined ? {} : { refused: entry.refused }),
         chosen: holds(entry),
         pick: () => editing.put({ [target.field]: entry.value, ...entry.with }),
         ...(played === null || typeof id !== 'number'

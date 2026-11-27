@@ -128,7 +128,7 @@ export {
   type PassageNames,
   type PassageObjects,
 } from './recipes/passage.js';
-export { type ReachNames, type ReachPlace, reachPlace } from './recipes/reach.js';
+export { nextObjective, type ReachNames, type ReachPlace, reachPlace } from './recipes/reach.js';
 export {
   type ReinforcementNames,
   type ReinforcementShip,
@@ -235,6 +235,7 @@ export { ownText, type RuleText, type RuleTextEdit, setGoalText } from './script
 export {
   addFolder,
   addRule,
+  doneAtStart,
   moveRule,
   type RulePlace,
   type RuleSetting,

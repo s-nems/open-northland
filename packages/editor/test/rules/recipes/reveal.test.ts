@@ -1,3 +1,4 @@
+import type { RuleId } from '@open-northland/data/map-format';
 import { describe, expect, it } from 'vitest';
 import { revealArea } from '../../../src/rules/recipes/reveal.js';
 import { openWithScript, rulesScript } from '../../fixtures/rules.js';
@@ -47,13 +48,21 @@ describe('„Odkryj obszar”', () => {
     ]);
   });
 
-  it('refuses a rule to wait for that left the map', () => {
+  it('refuses a rule to wait for that left the map, or one the game reads as done from the start', () => {
     const { model } = openWithScript(rulesScript());
-    const written = revealArea(
-      model,
-      { player: 0, area: 'wholeMap', trigger: { kind: 'rule', rule: 'r99' }, camera: null },
-      NAMES,
-    );
-    expect([written.refused, written.folder]).toEqual(['gone', null]);
+    const after = (rule: RuleId) =>
+      revealArea(
+        model,
+        { player: 0, area: 'wholeMap', trigger: { kind: 'rule', rule }, camera: null },
+        NAMES,
+      );
+    expect([after('r99').refused, after('r99').folder]).toEqual(['gone', null]);
+    const script = rulesScript();
+    const folders = script.folders.map((folder) => ({
+      ...folder,
+      rules: folder.rules.map((rule) => (rule.id === 'r2' ? { ...rule, conditions: [] } : rule)),
+    }));
+    model.setDocument(null, 'script', { ...script, folders }, ['rules']);
+    expect(after('r2').refused).toBe('unfit');
   });
 });

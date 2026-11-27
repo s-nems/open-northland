@@ -1,8 +1,18 @@
-import type { Place } from '@open-northland/data/map-format';
+import { type Place, type RuleId, ScriptDocument } from '@open-northland/data/map-format';
 import { describe, expect, it } from 'vitest';
 import { reachPlace } from '../../../src/rules/recipes/reach.js';
 import { openWithScript, rulesScript } from '../../fixtures/rules.js';
 import { swapped } from '../../support/recipes.js';
+
+/** The fixture with `r2`, off at the start, given the text `t1` in the mission objectives. */
+function withObjective(): ScriptDocument {
+  const script = rulesScript();
+  const folders = script.folders.map((folder) => ({
+    ...folder,
+    rules: folder.rules.map((rule) => (rule.id === 'r2' ? { ...rule, goalText: 't1' as const } : rule)),
+  }));
+  return ScriptDocument.parse({ ...script, folders });
+}
 
 const NAMES = {
   folder: 'Dotrzyj do miejsca',
@@ -12,7 +22,7 @@ const NAMES = {
 
 describe('„Dotrzyj do miejsca”', () => {
   it('waits for anyone of the seat in the area, reveals, switches on and shows the next objective, then the page', () => {
-    const { model } = openWithScript(rulesScript());
+    const { model } = openWithScript(withObjective());
     const written = reachPlace(
       model,
       {
@@ -20,7 +30,7 @@ describe('„Dotrzyj do miejsca”', () => {
         area: { held: 'a1' },
         page: { held: 'pg1' },
         reveal: { player: 0, area: 'wholeMap' },
-        next: 'r4',
+        next: 'r2',
       },
       NAMES,
     );
@@ -31,8 +41,8 @@ describe('„Dotrzyj do miejsca”', () => {
       conditions: [{ op: 'FindPosByPlayersMapMoveable', player: 0, area: 'a1' }],
       actions: [
         { op: 'ExploreArea', player: 0, area: 'wholeMap' },
-        { op: 'ActivateMission', rule: 'r4' },
-        { op: 'SetVisible', rule: 'r4', flag: true },
+        { op: 'ActivateMission', rule: 'r2' },
+        { op: 'SetVisible', rule: 'r2', flag: true },
         { op: 'PlayCutscene', page: 'pg1', replay: false },
       ],
     });
@@ -57,5 +67,17 @@ describe('„Dotrzyj do miejsca”', () => {
     });
     expect(reachPlace(model, { ...values, who: { group: { held: 'g9' } } }, NAMES).refused).toBe('gone');
     expect(() => reachPlace(model, { ...values, reveal: null }, NAMES)).toThrow(RangeError);
+  });
+
+  it('refuses a next objective on at the start or without a text in the mission objectives', () => {
+    const { model } = openWithScript(rulesScript());
+    const next = (rule: RuleId) =>
+      reachPlace(
+        model,
+        { who: { seat: 0 }, area: { held: 'a1' }, page: null, reveal: null, next: rule },
+        NAMES,
+      ).refused;
+    // r4 is on at the start, r2 has no text.
+    expect([next('r4'), next('r2')]).toEqual(['unfit', 'unfit']);
   });
 });

@@ -10,6 +10,7 @@ import { addLine } from '../../../src/rules/script/lines.js';
 import {
   addFolder,
   addRule,
+  doneAtStart,
   moveRule,
   type RuleSetting,
   removeFolder,
@@ -171,5 +172,17 @@ describe('rule edits', () => {
     const folder = addFolder(last, 0);
     expect(folder).toMatchObject({ folder: null, refused: 'noFreeId' });
     expect(folder.script).toBe(last);
+  });
+});
+
+describe('a rule „już zadziałała” reads as done from the start', () => {
+  it('is one without conditions, one waiting for none of them, or one the game plays empty', () => {
+    const rule = ruleOf(rulesScript(), 'r1');
+    expect(doneAtStart(rule)).toBeNull();
+    expect(doneAtStart({ ...rule, conditions: [] })).toBe('noConditions');
+    expect(doneAtStart({ ...rule, require: 'none' })).toBe('noneOf');
+    expect(doneAtStart({ ...rule, skip: true })).toBe('skipped');
+    // Any of no conditions never holds, so the rule waits.
+    expect(doneAtStart({ ...rule, conditions: [], require: 'any' })).toBeNull();
   });
 });
