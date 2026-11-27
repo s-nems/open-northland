@@ -118,6 +118,14 @@
 .on-hud .editor-first__foot > [hidden] {
   display: none;
 }
+/* The line under the foot's ways to load a map, centred under them. */
+.on-hud .editor-first .editor-library__file {
+  justify-content: center;
+  text-align: center;
+}
+.on-hud .editor-first .editor-library__file p {
+  flex-grow: 0;
+}
 
 /* ---------- „Nowa mapa” ---------- */
 .on-hud .editor-first__label {

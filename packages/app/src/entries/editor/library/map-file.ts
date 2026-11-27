@@ -84,6 +84,9 @@ type NewMapOrder = Pick<ImportOrder, 'copy' | 'taken' | 'storeRevision'>;
  *  and the asset files by asset id. */
 interface UntrustedMap {
   readonly mapId: string;
+  /** Whether a store somewhere holds the map under `mapId`, which its copy then names: a zip's map
+   *  does, a conversion's does not. */
+  readonly stored: boolean;
   readonly texts: ReadonlyMap<MapFileSuffix, string>;
   readonly assets: ReadonlyMap<AssetId, MapAssetFile>;
 }
@@ -100,7 +103,7 @@ export async function importMapZip(into: ImportInto, order: ImportOrder, now: nu
   if (order.file.size > MAX_MAP_ZIP_BYTES) refuse({ kind: 'zip', refusal: 'tooLarge' });
   const zip = await readMapZip(new Uint8Array(await order.file.arrayBuffer()));
   if (!zip.ok) return refuse({ kind: 'zip', refusal: zip.refusal });
-  return (await storeNewMap(into, zip, order, now)).imported;
+  return (await storeNewMap(into, { ...zip, stored: true }, order, now)).imported;
 }
 
 type ConvertedOrder = Extract<LibraryRequest, { kind: 'importConverted' }>;
@@ -126,7 +129,12 @@ export async function importConvertedMap(
       }
     }
   }
-  const stored = await storeNewMap(into, { mapId: order.converted.mapId, texts, assets }, order, now);
+  const stored = await storeNewMap(
+    into,
+    { mapId: order.converted.mapId, stored: false, texts, assets },
+    order,
+    now,
+  );
   return { map: stored.imported, notes: conversionNotes(order.converted.report, stored.read) };
 }
 
@@ -136,8 +144,9 @@ export async function importConvertedMap(
  * in only when its documents read as a map's, as the game's loader reads them, and every picture and
  * recording it lists is among its files and passes the checks an installed map's files pass. A map
  * the game would refuse past that goes in as a draft, its check stored as a save stores it. It keeps
- * its title unless a map of `order.taken` carries it in every language; then it takes a copy name.
- * Answers the map stored and its documents as they were read.
+ * its title unless a map of `order.taken` carries it in every language; then it takes a copy name, and
+ * it names the map it copies only where a store holds that one. Answers the map stored and its
+ * documents as they were read.
  */
 async function storeNewMap(
   into: ImportInto,
@@ -160,8 +169,10 @@ async function storeNewMap(
   if (mapAssetsProblem(map.meta.assets, held) !== null) refuse({ kind: 'assets' });
   const { store, fullOf } = into.save;
   const title = copyTitle(map.meta.title, order.taken);
+  const copy = copyAsEditorMap(map, title === null ? order.copy : { ...order.copy, title });
+  // A map no store holds is no map the copy could lead back to.
   const model = openMapModel(
-    copyAsEditorMap(map, title === null ? order.copy : { ...order.copy, title }),
+    files.stored ? copy : { ...copy, meta: { ...copy.meta, origin: { kind: 'editor' } } },
     held,
   );
   const save = saveMap(model, [], null, {

@@ -55,7 +55,8 @@ describe('a converted original stored in the library', () => {
     const meta = MetaDocument.parse(
       JSON.parse(new TextDecoder().decode(stored.files.get(MAP_DOCUMENT_SUFFIXES.meta))),
     );
-    expect(meta.origin).toEqual({ kind: 'editor', copyOf: first.mapId });
+    // No store holds the converted original, so the copy names none.
+    expect(meta.origin).toEqual({ kind: 'editor' });
     const records = await watched.open().store.list();
     expect(records.map((record) => [record.mapId, record.source])).toEqual([[FIRST.id, 'editor']]);
     // Beside who the map is, the copy holds what the conversion wrote but the stamps a copy takes.
