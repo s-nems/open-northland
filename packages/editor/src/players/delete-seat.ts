@@ -1,3 +1,4 @@
+import { START_POSITIONS_SECTION } from '@open-northland/data';
 import {
   computerSeats,
   type RuleId,
@@ -17,7 +18,7 @@ import { clearSeat } from '../rules/script/delete.js';
 import { scriptIndex } from '../rules/script/used-by.js';
 import { recordsSwap } from '../texts/records.js';
 import { textUses } from '../texts/uses.js';
-import { isBlankPlan, planOf } from './control.js';
+import { isBlankPlan, planOf, seatEligibility } from './control.js';
 import { commitPlayersEdit, type PlayersEdit, playerStep, scriptSwap } from './edit.js';
 import { removalEffects, withoutUnits } from './units.js';
 
@@ -51,9 +52,12 @@ export interface SeatLosses {
   readonly rules: readonly RuleId[];
   /** The conditions and tasks of other seats' plans that name it: they then name a seat the map lacks. */
   readonly planLines: number;
-  /** Its start papers and map ban rows. */
+  /** Its start papers and map ban rows, and a converted map's start positions of it. */
   readonly papers: number;
   readonly bans: number;
+  readonly startPositions: number;
+  /** Whether it is the last seat a person may take: the map then plays only once another is added. */
+  readonly lastPerson: boolean;
   /** Whether it held a computer plan that is not blank. */
   readonly plan: boolean;
   readonly modules: readonly ModuleLoss[];
@@ -78,7 +82,8 @@ const NO_UNITS: Readonly<Record<Unit['kind'], number>> = {
  * The main map without seat `seat` (UI.md "Deleting"), as one step: its roster row, its attitudes and
  * their locks, its lobby rows, start papers, map bans and plan, its units with every link other units
  * hold to them, its walls and gates, the trade offers of the groups its buildings leave without a
- * building, and its name's texts where nothing else names them. Every rule field that names it goes
+ * building, a converted map's start positions of it, and its name's texts where nothing else names
+ * them. Every rule field that names it goes
  * empty; the siege loses the targets it is in, or goes off with its stronghold; the gear schedule and
  * the death drops leave it out, and its heroes go; an add-on that would keep no seat or hero goes off.
  * No other seat's number changes. A seat the roster lacks deletes nothing.
@@ -119,6 +124,7 @@ export function deleteSeat(map: MapContent, seat: Seat): SeatDeletion {
       permissions: start.permissions.filter((row) => row.seat !== seat),
     },
     computer: cleared.computer.filter((row) => row.seat !== seat),
+    unparsed: cleared.unparsed.filter((line) => !startPositionOf(line, seat)),
   };
   const named = textUses({ ...map.main, script: next });
   const records = new Map<TextId, RecordChange>();
@@ -169,6 +175,10 @@ function ownedObjects(terrain: EditorTerrain, seat: Seat): number[] {
   return nodes;
 }
 
+/** Whether `line` is a converted map's start position of `seat`, which no reader takes. */
+const startPositionOf = (line: ScriptDocument['unparsed'][number], seat: Seat): boolean =>
+  line.section === START_POSITIONS_SECTION && line.values[0] === String(seat);
+
 /** The groups of buildings with trade offers that hold a building of `ids` and none besides. */
 function tradedGroupsLeft(script: ScriptDocument, ids: ReadonlySet<string>): ReadonlySet<string> {
   const left = new Set<string>();
@@ -216,6 +226,7 @@ function losses(
     .filter((row) => row.seat !== seat)
     .reduce((sum, row) => sum + computerSeats(row).filter(({ value }) => value === seat).length, 0);
   const plan = planOf(script, seat);
+  const claimable = script.seats.filter((entry) => seatEligibility(script, entry).claimable);
   return {
     units,
     objects: objects.length,
@@ -226,6 +237,8 @@ function losses(
     planLines,
     papers: script.start.papers.filter((row) => row.seat === seat).length,
     bans: script.start.permissions.filter((row) => row.seat === seat).length,
+    startPositions: script.unparsed.filter((line) => startPositionOf(line, seat)).length,
+    lastPerson: claimable.length === 1 && claimable[0]?.seat === seat,
     plan: plan !== undefined && !isBlankPlan(plan),
     modules,
   };

@@ -228,6 +228,20 @@ describe('deleteSeat', () => {
     expect(model.main.terrain.lanes.objectType[20]).toBe(wall);
   });
 
+  it("drops a converted map's start positions of the seat and says when no seat for a person is left", () => {
+    const position = (seat: number) => ({
+      section: 'misc_startpositions',
+      key: 'startposition',
+      values: [String(seat), '33', '97'],
+    });
+    const model = mapWith(ScriptDocument.parse({ ...rulesScript(), unparsed: [position(1), position(2)] }));
+    const edit = deleteSeat(model, 1);
+    expect(edit.lost).toMatchObject({ startPositions: 1, lastPerson: false });
+    expect(deleted(model, 1).unparsed).toEqual([position(2)]);
+    // Seat 0 is the only seat a person may take.
+    expect(deleteSeat(model, 0).lost.lastPerson).toBe(true);
+  });
+
   it('deletes nothing for a seat the roster lacks', () => {
     expect(deleteSeat(mapWith(rulesScript()), 9).swaps).toEqual([]);
   });

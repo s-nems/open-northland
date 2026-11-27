@@ -265,8 +265,9 @@ function permissionRow(
   return { player, tribe, kind, typeId, allowed };
 }
 
-/** The section of a seat's authored start positions, which nothing reads: its lines are kept. */
-const START_POSITIONS_SECTION = 'misc_startpositions';
+/** The section of a seat's authored start positions, `startposition <seat> <x> <y>`, which nothing
+ *  reads: its lines are kept. */
+export const START_POSITIONS_SECTION = 'misc_startpositions';
 
 /**
  * Folds the lines of one script section into `rows`; `section` is its lower-cased name, and `code`
