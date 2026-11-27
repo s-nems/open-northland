@@ -1,3 +1,4 @@
+import { isRefusalReason } from '@open-northland/data/map-format';
 import { describe, expect, it } from 'vitest';
 import type { Finding } from '../../src/check/checker.js';
 import type { CheckId } from '../../src/check/ids.js';
@@ -16,13 +17,17 @@ function finding(
   check: CheckId,
   subject: ProblemSubject = MAP,
   params: Record<string, string | number> = {},
-) {
+): Finding {
   return {
     check,
     subject,
     message: { key: `check.${check}`, params },
-    fix: { key: `check.fix.${check}`, params: { subject: subjectKey(subject) } },
-  } satisfies Finding;
+    fix: {
+      label: { key: `check.fix.${check}`, params: { subject: subjectKey(subject) } },
+      to: { kind: 'players' },
+    },
+    ...(isRefusalReason(check) ? { stage: 'players' } : {}),
+  };
 }
 
 const subjectsOf = (row: ProblemRow): ProblemSubject[] => row.findings.map((finding) => finding.subject);
@@ -35,7 +40,7 @@ describe('problem report', () => {
   it('lists the to-do steps in place of the Playable refusals while the map has no seat', () => {
     const rows = buildProblemReport(
       [
-        finding('players.noPersonSeat'),
+        finding('playable.noPersonSeat'),
         finding('players.addPlayers'),
         finding('players.placeStarts'),
         finding('texts.writeDescription'),
@@ -59,36 +64,53 @@ describe('problem report', () => {
   it('blocks play by a person seat without a unit once seats exist, never by a missing description', () => {
     const seat = { subMap: null, thing: { kind: 'seat', seat: 2 } } satisfies ProblemSubject;
     const rows = buildProblemReport(
-      [finding('players.personSeatWithoutUnit', seat), finding('texts.writeDescription')],
+      [finding('playable.personSeatWithoutUnit', seat), finding('texts.writeDescription')],
       [],
     );
     expect(rows.map((row) => [row.check, row.section, row.stage, row.blocksPlay])).toEqual([
-      ['players.personSeatWithoutUnit', 'blocks', 'players', true],
+      ['playable.personSeatWithoutUnit', 'blocks', 'players', true],
       ['texts.writeDescription', 'todo', 'texts', false],
     ]);
   });
 
-  it('orders rows by section, then by the check table, whatever order the findings came in', () => {
+  it("orders rows by section, refusals by the game's stages, then by the check table", () => {
     const rows = buildProblemReport(
       [
         finding('terrain.unknownMaterial', cell(1)),
-        finding('players.personSeatWithoutUnit'),
-        finding('players.noPersonSeat'),
+        finding('rules.rawLine'),
+        finding('playable.personSeatWithoutUnit'),
+        finding('references.emptyField'),
       ],
       [],
     );
     expect(rows.map((row) => row.check)).toEqual([
-      'players.noPersonSeat',
-      'players.personSeatWithoutUnit',
+      'references.emptyField',
+      'playable.personSeatWithoutUnit',
+      'rules.rawLine',
       'terrain.unknownMaterial',
+    ]);
+  });
+
+  it('keeps equal refusals of two stages apart', () => {
+    const rows = buildProblemReport(
+      [
+        { ...finding('references.emptyField'), stage: 'rules' },
+        { ...finding('references.emptyField'), stage: 'players' },
+        { ...finding('references.emptyField'), stage: 'rules' },
+      ],
+      [],
+    );
+    expect(rows.map((row) => [row.stage, row.findings.length])).toEqual([
+      ['rules', 2],
+      ['players', 1],
     ]);
   });
 
   it('keeps a marked refusal or step out of the intended section', () => {
     const rows = buildProblemReport(
-      [finding('players.noPersonSeat'), finding('texts.writeDescription')],
+      [finding('playable.noPersonSeat'), finding('texts.writeDescription')],
       [
-        { check: 'players.noPersonSeat', subject: '/map' },
+        { check: 'playable.noPersonSeat', subject: '/map' },
         { check: 'texts.writeDescription', subject: '/map' },
       ],
     );
@@ -120,7 +142,7 @@ describe('problem report', () => {
       [],
     );
     expect(rows.map(subjectsOf)).toEqual([[cell(1), cell(3, 's1')], [cell(2)]]);
-    expect(rows[0]?.findings.map((folded) => folded.fix?.params)).toEqual([
+    expect(rows[0]?.findings.map((folded) => folded.fix?.label.params)).toEqual([
       { subject: '/cell1' },
       { subject: 's1/cell3' },
     ]);

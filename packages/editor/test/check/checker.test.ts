@@ -2,18 +2,18 @@ import { describe, expect, it } from 'vitest';
 import { type Check, createProblemChecker } from '../../src/check/checker.js';
 
 interface Model {
-  unknownMaterialCells: number[];
+  seatless: number[];
   hasDescription: boolean;
 }
 
-const TERRAIN: Check<Model> = {
-  ids: ['terrain.unknownMaterial'],
+const SEATS: Check<Model> = {
+  ids: ['players.addPlayers'],
   run: (model) =>
-    model.unknownMaterialCells.map((cell) => ({
-      check: 'terrain.unknownMaterial',
+    model.seatless.map((cell) => ({
+      check: 'players.addPlayers',
       subject: { subMap: null, thing: { kind: 'cell', cell } },
-      message: { key: 'check.terrain.unknownMaterial', params: {} },
-      fix: { key: 'check.showOnMap', params: {} },
+      message: { key: 'check.players.addPlayers', params: {} },
+      fix: { label: { key: 'check.addPlayers', params: {} }, to: { kind: 'players' } },
     })),
 };
 
@@ -27,37 +27,37 @@ const TEXTS: Check<Model> = {
             check: 'texts.writeDescription',
             subject: { subMap: null, thing: { kind: 'map' } },
             message: { key: 'check.texts.writeDescription', params: {} },
-            fix: { key: 'check.writeDescription', params: {} },
+            fix: { label: { key: 'check.writeDescription', params: {} }, to: { kind: 'description' } },
           },
         ],
 };
 
 describe('problem checker', () => {
   it('reruns only the checks that read a changed part', () => {
-    const model: Model = { unknownMaterialCells: [7], hasDescription: false };
-    const checker = createProblemChecker([TERRAIN, TEXTS]);
+    const model: Model = { seatless: [7], hasDescription: false };
+    const checker = createProblemChecker([SEATS, TEXTS]);
     expect(checker.refresh(model).map((finding) => finding.check)).toEqual([
-      'terrain.unknownMaterial',
+      'players.addPlayers',
       'texts.writeDescription',
     ]);
 
-    model.unknownMaterialCells = [];
+    model.seatless = [];
     model.hasDescription = true;
     checker.markChanged(['texts']);
     expect(checker.refresh(model)).toEqual([
       expect.objectContaining({
-        check: 'terrain.unknownMaterial',
+        check: 'players.addPlayers',
         subject: { subMap: null, thing: { kind: 'cell', cell: 7 } },
       }),
     ]);
 
-    checker.markChanged(['terrain']);
+    checker.markChanged(['seats']);
     expect(checker.refresh(model)).toEqual([]);
   });
 
   it('refuses an id claimed by two checks', () => {
-    expect(() =>
-      createProblemChecker([TERRAIN, { ids: ['terrain.unknownMaterial'], run: () => [] }]),
-    ).toThrow('terrain.unknownMaterial');
+    expect(() => createProblemChecker([SEATS, { ids: ['players.addPlayers'], run: () => [] }])).toThrow(
+      'players.addPlayers',
+    );
   });
 });

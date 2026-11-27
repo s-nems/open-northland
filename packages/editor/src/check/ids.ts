@@ -1,34 +1,76 @@
-import type { ValidationStage } from '@open-northland/data/map-format';
+import {
+  isRefusalReason,
+  type RefusalReason,
+  VALIDATION_STAGES,
+  type ValidationStage,
+} from '@open-northland/data/map-format';
 import { type ModelPart, STAGES, type StageId } from '../model/index.js';
 
 /**
- * `blocks`: the game refuses the map at `refusal`. `warning`: worth checking, may be marked intended.
- * `todo`: a step before the first game. A step that `replacesPlayable` fires only while the map has
- * no player; it then hides the Playable refusals and blocks play in their place, and once a player
- * exists the Playable refusals show instead.
+ * `warning`: worth checking, may be marked intended. `todo`: a step before the first game. A step
+ * that `replacesPlayable` fires only while the map has no player; it then hides the Playable refusals
+ * and blocks play in their place, and once a player exists the Playable refusals show instead.
+ * `reads` are the parts of the map whose change runs the check again.
  */
 export type CheckDefinition =
-  | { readonly severity: 'blocks'; readonly reads: readonly ModelPart[]; readonly refusal: ValidationStage }
   | { readonly severity: 'warning'; readonly reads: readonly ModelPart[] }
   | { readonly severity: 'todo'; readonly reads: readonly ModelPart[]; readonly replacesPlayable?: true };
 
+/** A reason the game's stages refuse the map for: it blocks play from its stage on. */
+export interface RefusalDefinition {
+  readonly severity: 'blocks';
+  readonly refusal: ValidationStage;
+}
+
+/** Every part of the map, which the format's validator reads. */
+const WHOLE_MAP: readonly ModelPart[] = ['terrain', 'objects', 'units', 'seats', 'rules', 'texts', 'assets'];
+
 /**
- * Every check id, `<stage>.<camelCase>`. Ids are stored in a map's `intended` marks: renaming one is
- * a format migration step. Table order is the order of rows within a section of the list.
+ * The editor's own checks, `<stage>.<camelCase>`, the stage being the one that fixes the problem.
+ * Ids are stored in a map's `intended` marks: renaming one is a format migration step. Table order is
+ * the order of rows within a section of the list.
  */
 export const CHECKS = {
-  'players.noPersonSeat': { severity: 'blocks', reads: ['seats'], refusal: 'playable' },
-  'players.personSeatWithoutUnit': { severity: 'blocks', reads: ['seats', 'units'], refusal: 'playable' },
   'players.addPlayers': { severity: 'todo', reads: ['seats'], replacesPlayable: true },
   'players.placeStarts': { severity: 'todo', reads: ['seats'], replacesPlayable: true },
+  'players.unlistedSeat': { severity: 'warning', reads: WHOLE_MAP },
+  'rules.rawLine': { severity: 'warning', reads: WHOLE_MAP },
+  'rules.repeatWithoutPause': { severity: 'warning', reads: WHOLE_MAP },
+  'rules.wildSeatUnread': { severity: 'warning', reads: WHOLE_MAP },
+  'rules.animalsReadBuildings': { severity: 'warning', reads: WHOLE_MAP },
+  'rules.placeOffMap': { severity: 'warning', reads: WHOLE_MAP },
+  'rules.endingFolderGone': { severity: 'warning', reads: WHOLE_MAP },
   'texts.writeDescription': { severity: 'todo', reads: ['texts'] },
-  'terrain.unknownMaterial': { severity: 'warning', reads: ['terrain'] },
+  'texts.missingMainLanguage': { severity: 'warning', reads: WHOLE_MAP },
+  'texts.unusedFile': { severity: 'warning', reads: WHOLE_MAP },
+  'terrain.unknownMaterial': { severity: 'warning', reads: WHOLE_MAP },
+  'terrain.unknownPattern': { severity: 'warning', reads: WHOLE_MAP },
+  'terrain.unknownTransition': { severity: 'warning', reads: WHOLE_MAP },
+  'objects.unknownObjectType': { severity: 'warning', reads: WHOLE_MAP },
+  'check.staleMark': { severity: 'warning', reads: WHOLE_MAP },
 } as const satisfies Readonly<Record<`${StageId}.${string}`, CheckDefinition>>;
 
-export type CheckId = keyof typeof CHECKS;
+export type EditorCheckId = keyof typeof CHECKS;
 
-export function stageOfCheck(id: CheckId): StageId {
+/** Every check id: the editor's own, and the reasons of the game's stages (`references.emptyField`),
+ *  which the format's validator names and which block play. */
+export type CheckId = EditorCheckId | RefusalReason;
+
+export function definitionOf(id: CheckId): CheckDefinition | RefusalDefinition {
+  if (isRefusalReason(id)) return { severity: 'blocks', refusal: refusalStageOf(id) };
+  return CHECKS[id];
+}
+
+/** The editor stage that an editor check's id names. */
+export function stageOfCheck(id: EditorCheckId): StageId {
   const stage = STAGES.find((candidate) => id.startsWith(`${candidate}.`));
   if (stage === undefined) throw new Error(`check id ${id} names no stage`);
+  return stage;
+}
+
+/** The game's stage that refuses the map for `reason`, which its id names. */
+function refusalStageOf(reason: RefusalReason): ValidationStage {
+  const stage = VALIDATION_STAGES.find((candidate) => reason.startsWith(`${candidate}.`));
+  if (stage === undefined) throw new Error(`refusal ${reason} names no stage`);
   return stage;
 }

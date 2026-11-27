@@ -7,7 +7,7 @@ import { loadEditorMessages } from '../../../../src/i18n/editor/index.js';
 function row(section: ProblemRow['section'], stage: StageId): ProblemRow {
   return {
     section,
-    check: 'players.noPersonSeat',
+    check: 'playable.noPersonSeat',
     stage,
     message: { key: 'check.row', params: {} },
     findings: [],

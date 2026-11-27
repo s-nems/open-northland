@@ -1,5 +1,12 @@
-export { type Check, createProblemChecker, type Finding, type ProblemChecker } from './checker.js';
-export type { CheckId } from './ids.js';
+export {
+  type Check,
+  createProblemChecker,
+  type Finding,
+  type NodeAt,
+  type ProblemChecker,
+} from './checker.js';
+export type { AddonName, Fix, FixPlace } from './fix.js';
+export { type CheckId, definitionOf, type EditorCheckId } from './ids.js';
 export {
   buildProblemReport,
   countProblems,
@@ -12,3 +19,4 @@ export {
   problemRowKey,
 } from './report.js';
 export { type ProblemSubject, subjectKey } from './subject.js';
+export { gameStageFindings } from './validation.js';

@@ -15,7 +15,7 @@ function finding(cell: number, fix: string | null = `fix${cell}`): Finding {
     check: 'terrain.unknownMaterial',
     subject: { subMap: null, thing: { kind: 'cell', cell } },
     message: { key: 'test.row', params: {} },
-    fix: fix === null ? null : { key: `test.${fix}`, params: {} },
+    fix: fix === null ? null : { label: { key: `test.${fix}`, params: {} }, to: { kind: 'players' } },
   };
 }
 

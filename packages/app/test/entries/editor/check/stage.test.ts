@@ -37,7 +37,7 @@ function row(
       check: 'terrain.unknownMaterial',
       subject,
       message,
-      fix: { key: `test.fix-${name}-${at}`, params: {} },
+      fix: { label: { key: `test.fix-${name}-${at}`, params: {} }, to: { kind: 'players' } },
     })),
     blocksPlay: section === 'blocks',
   };

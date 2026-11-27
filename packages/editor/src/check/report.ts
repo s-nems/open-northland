@@ -1,6 +1,14 @@
+import { isRefusalReason, VALIDATION_STAGES } from '@open-northland/data/map-format';
 import type { CatalogueText, StageId } from '../model/index.js';
 import type { Finding } from './checker.js';
-import { CHECKS, type CheckDefinition, type CheckId, stageOfCheck } from './ids.js';
+import {
+  CHECKS,
+  type CheckDefinition,
+  type CheckId,
+  definitionOf,
+  type RefusalDefinition,
+  stageOfCheck,
+} from './ids.js';
 import { type ProblemSubject, subjectKey } from './subject.js';
 
 /** A warning the author marked „Tak ma być”, as `meta.intended` stores it. */
@@ -31,20 +39,25 @@ export interface ProblemCounts {
   readonly todo: number;
 }
 
-const TABLE_ORDER: ReadonlyMap<string, number> = new Map(Object.keys(CHECKS).map((id, index) => [id, index]));
+/** Refusals in the order of the game's stages, then the editor's checks in `CHECKS` order. */
+const TABLE_ORDER: ReadonlyMap<string, number> = new Map(
+  [...VALIDATION_STAGES, ...Object.keys(CHECKS)].map((id, index) => [id, index]),
+);
+
+type Definition = CheckDefinition | RefusalDefinition;
 
 /**
- * The rows of the check list from fresh findings, in section order and then `CHECKS` order. A firing
- * step that replaces Playable hides the Playable refusals; a warning with a matching mark moves to
- * `intended`.
+ * The rows of the check list from fresh findings, in section order and then table order, refusals in
+ * the order of the game's stages. A firing step that replaces Playable hides the Playable refusals; a
+ * warning with a matching mark moves to `intended`. Equal findings of another stage stay apart.
  */
 export function buildProblemReport(
   findings: readonly Finding[],
   intended: readonly IntendedMark[],
 ): readonly ProblemRow[] {
   const marks = new Set(intended.map(markKey));
-  const replacing = findings.some(({ check }) => replacesPlayable(CHECKS[check]));
-  const hidesRefusal = replacing && findings.some(({ check }) => isPlayableRefusal(CHECKS[check]));
+  const replacing = findings.some(({ check }) => replacesPlayable(definitionOf(check)));
+  const hidesRefusal = replacing && findings.some(({ check }) => isPlayableRefusal(definitionOf(check)));
 
   type FoldedRow = ProblemRow & { findings: Finding[] };
   const sections: Record<ProblemSection, Map<string, FoldedRow>> = {
@@ -54,11 +67,12 @@ export function buildProblemReport(
     intended: new Map(),
   };
   for (const finding of [...findings].sort((a, b) => tableIndex(a.check) - tableIndex(b.check))) {
-    const definition: CheckDefinition = CHECKS[finding.check];
+    const definition = definitionOf(finding.check);
     if (replacing && isPlayableRefusal(definition)) continue;
     const section = sectionOf(definition, marks.has(markKey(intendedMark(finding.check, finding.subject))));
     const rows = sections[section];
-    const fold = foldKey(finding.check, finding.message);
+    const stage = stageOfFinding(finding);
+    const fold = foldKey(finding.check, stage, finding.message);
     const row = rows.get(fold);
     if (row !== undefined) {
       row.findings.push(finding);
@@ -67,7 +81,7 @@ export function buildProblemReport(
     rows.set(fold, {
       section,
       check: finding.check,
-      stage: stageOfCheck(finding.check),
+      stage,
       message: finding.message,
       findings: [finding],
       blocksPlay: definition.severity === 'blocks' || (replacesPlayable(definition) && hidesRefusal),
@@ -78,7 +92,7 @@ export function buildProblemReport(
 
 /** A row's identity across rebuilds of the list: its section and what it folds. */
 export function problemRowKey(row: ProblemRow): string {
-  return `${row.section}\n${foldKey(row.check, row.message)}`;
+  return `${row.section}\n${foldKey(row.check, row.stage, row.message)}`;
 }
 
 /** Rows counted on the tabs and the status bar, of one stage or all; intended rows leave the count. */
@@ -106,7 +120,7 @@ export function intendedMarksToSave(
 ): readonly IntendedMark[] {
   const firing = new Set(
     findings
-      .filter((finding) => CHECKS[finding.check].severity === 'warning')
+      .filter((finding) => definitionOf(finding.check).severity === 'warning')
       .map((finding) => markKey(intendedMark(finding.check, finding.subject))),
   );
   const kept = new Map<string, IntendedMark>();
@@ -117,21 +131,27 @@ export function intendedMarksToSave(
   return [...kept.values()];
 }
 
-function replacesPlayable(definition: CheckDefinition): boolean {
+/** The stage a finding's row stands under: the one its check's id names, a refusal's own. */
+function stageOfFinding(finding: Finding): StageId {
+  return isRefusalReason(finding.check) ? (finding.stage ?? 'check') : stageOfCheck(finding.check);
+}
+
+function replacesPlayable(definition: Definition): boolean {
   return definition.severity === 'todo' && definition.replacesPlayable === true;
 }
 
-function isPlayableRefusal(definition: CheckDefinition): boolean {
+function isPlayableRefusal(definition: Definition): boolean {
   return definition.severity === 'blocks' && definition.refusal === 'playable';
 }
 
-function sectionOf(definition: CheckDefinition, marked: boolean): ProblemSection {
+function sectionOf(definition: Definition, marked: boolean): ProblemSection {
   if (definition.severity === 'warning') return marked ? 'intended' : 'warning';
   return definition.severity;
 }
 
 function tableIndex(check: CheckId): number {
-  const index = TABLE_ORDER.get(check);
+  const definition = definitionOf(check);
+  const index = TABLE_ORDER.get(definition.severity === 'blocks' ? definition.refusal : check);
   if (index === undefined) throw new Error(`check id ${check} is not in the table`);
   return index;
 }
@@ -140,8 +160,8 @@ function markKey(mark: IntendedMark): string {
   return `${mark.check}\n${mark.subject}`;
 }
 
-function foldKey(check: CheckId, message: CatalogueText): string {
-  return `${check}\n${message.key}\n${paramsKey(message)}`;
+function foldKey(check: CheckId, stage: StageId, message: CatalogueText): string {
+  return `${check}\n${stage}\n${message.key}\n${paramsKey(message)}`;
 }
 
 function paramsKey(message: CatalogueText): string {

@@ -133,7 +133,7 @@ export function createProblemList(words: EditorMessages, events: ProblemListEven
     const links = element('ul', 'editor-check__fold');
     for (const { fix, at } of linked) {
       const link = control(row, `link${at}`, button('editor-check__link'));
-      write(link, editorText(words, fix));
+      write(link, editorText(words, fix.label));
       if (state.current?.index === index && state.current.finding === at)
         link.setAttribute('aria-current', 'true');
       link.addEventListener('click', () => events.fix(index, at));
@@ -193,7 +193,7 @@ export function createProblemList(words: EditorMessages, events: ProblemListEven
       if (links !== null) item.append(links);
     } else if (fix !== null) {
       const main = control(row, 'main', button('on-button on-button--primary', GLYPH.arrow));
-      main.prepend(editorText(words, fix));
+      main.prepend(editorText(words, fix.label));
       main.addEventListener('click', () => events.fix(index, 0));
       actions.append(main);
     }

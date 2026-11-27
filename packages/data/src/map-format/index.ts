@@ -129,6 +129,7 @@ export {
   CONTENT_NAME_KINDS,
   type ContentNameKind,
   type FindingPath,
+  type FindingPlace,
   isRefusalReason,
   type MapRefusal,
   type MapWarning,
