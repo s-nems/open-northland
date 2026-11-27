@@ -6,6 +6,7 @@ import {
   halfTurnedRegion,
   holdsNode,
   linePieces,
+  MOST_NAMES,
   mirroredRegion,
   quarterTurnedRegion,
   type Region,
@@ -14,6 +15,7 @@ import {
 } from '@open-northland/editor/model';
 import { copyRegion, groundRules } from '@open-northland/editor/terrain';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
 import {
   bakedGround,
   drawnLayer,
@@ -221,6 +223,22 @@ describe('the Terrain stage', () => {
     history.undo();
     expect(Array.from(terrain.lanes.elevation).every((height) => height === 20)).toBe(true);
     expect(history.nextUndo).toBeNull();
+  });
+
+  it('refuses a ground stroke whose patterns the full dictionary has no room for, and says why', async () => {
+    const { model, terrain, history, seen, view, click } = await stage();
+    const fill = model.editTerrain(null);
+    for (let at = terrain.names.patterns.length; at < MOST_NAMES.patterns; at++)
+      fill.nameIndex('patterns', `filler ${at}`);
+    const fillers = fill.finish({ name: { key: 'fillers', params: {} }, stage: 'terrain' });
+    if (fillers === null) throw new Error('the fillers changed nothing');
+    history.record(fillers);
+    const materials = Array.from(terrain.lanes.materials);
+    view.element.querySelector<HTMLButtonElement>('.editor-swatch[data-ground="mud 2x2"]')?.click();
+    click(4, 4);
+    expect(seen.said).toEqual(['Mapa ma już najwięcej rodzajów podłoża lub obiektów, ile zapisuje']);
+    expect(Array.from(terrain.lanes.materials)).toEqual(materials);
+    expect(history.nextUndo?.name.key).toBe('fillers');
   });
 
   it('chooses a tool by its letter, once while the letter is held, and never under Ctrl', async () => {

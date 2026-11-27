@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createHistory } from '../../src/history/index.js';
-import type { EditorTerrain, TerrainLane } from '../../src/model/index.js';
+import { type EditorTerrain, MOST_NAMES, type TerrainLane } from '../../src/model/index.js';
 import { brushFootprint } from '../../src/terrain/brush.js';
 import { type BrushTool, beginBrushStroke } from '../../src/terrain/brush-stroke.js';
 import { groundRules } from '../../src/terrain/ground-rules.js';
@@ -150,6 +150,36 @@ describe('brush stroke', () => {
   it('leaves no step when it changed nothing', () => {
     const { history } = stroke({ kind: 'ground', material: 'meadow green' });
     expect(history.nextUndo).toBeNull();
+  });
+
+  it('refuses before it writes a ground whose patterns a full dictionary has no room for', () => {
+    // The patterns' dictionary holds the most names it takes: the meadow's patterns and fillers.
+    const meadow = bakedGround(RULES, WIDTH, WIDTH, new Array<number>(WIDTH * WIDTH).fill(0));
+    const fillers = Array.from(
+      { length: MOST_NAMES.patterns - meadow.patterns.length },
+      (_, at) => `filler ${at}`,
+    );
+    const { model, terrain } = openGround({ ...meadow, patterns: [...meadow.patterns, ...fillers] });
+    const history = createHistory();
+    const before = snapshot(terrain);
+    expect(() =>
+      beginBrushStroke(model, history, null, RULES, { kind: 'ground', material: 'mud 2x2' }, OPTIONS, NAME),
+    ).toThrow(RangeError);
+    expect(snapshot(terrain)).toEqual(before);
+    expect(history.nextUndo).toBeNull();
+    // A tool that writes no name still paints.
+    const raise = beginBrushStroke(
+      model,
+      history,
+      null,
+      RULES,
+      { kind: 'raise', strength: 1 },
+      OPTIONS,
+      NAME,
+    );
+    raise.stamp(brushFootprint({ size: 3, shape: 'circle' }, WIDTH, WIDTH).stamp(4, 4));
+    raise.end();
+    expect(history.nextUndo?.name).toEqual(NAME);
   });
 
   it('refuses a material the content lacks and leaves the history and the model free', () => {

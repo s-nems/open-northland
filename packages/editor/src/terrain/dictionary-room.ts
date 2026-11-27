@@ -26,3 +26,9 @@ export function namesFit(terrain: EditorTerrain, added: AddedNames): boolean {
     return held.size + fresh.size <= MOST_NAMES[dictionary];
   });
 }
+
+/** Whether the terrain's dictionaries have room for every name a write of the ground `material` may
+ *  add: the material and what {@link groundWriteNames} lists. */
+export function groundFits(terrain: EditorTerrain, rules: GroundRules, material: string): boolean {
+  return namesFit(terrain, { materials: [material], ...groundWriteNames(rules) });
+}

@@ -2,6 +2,7 @@ import type { SubMapId } from '@open-northland/data/map-format';
 import type { History } from '../history/index.js';
 import { type CatalogueText, type MapModel, scopeOf, type TerrainEdit } from '../model/index.js';
 import type { BrushStamp } from './brush.js';
+import { groundFits } from './dictionary-room.js';
 import type { GroundRules } from './ground-rules.js';
 import { groundStroke } from './ground-stroke.js';
 import { cappedHeight, type HeightTool, heightStroke } from './height-stroke.js';
@@ -92,8 +93,9 @@ export function beginStroke<Stamp>(
  * Begins a stroke of `tool` on the main map or sub-map `subMap` of `model`, as the step `name` of `history`. „Woda”
  * writes its material on the covered vertices as „Podłoże” does and levels those that were not
  * water before the stroke to the height the vertex under the brush's centre had when it began, so
- * new water lies flat at the level of the place and a sea keeps its floor. Throws what the tool refuses, a material the content lacks among it, and then leaves no
- * step open.
+ * new water lies flat at the level of the place and a sea keeps its floor. Throws what the tool refuses,
+ * before it writes anything: a material the content lacks, or one whose names the terrain's
+ * dictionaries have no room for (`groundFits`); then it leaves no step open.
  */
 export function beginBrushStroke(
   model: MapModel,
@@ -105,6 +107,9 @@ export function beginBrushStroke(
   name: CatalogueText,
 ): BrushStroke {
   const { terrain } = scopeOf(model, subMap);
+  // A dictionary that fills in the middle of a stamp would leave its triangles half baked.
+  if ((tool.kind === 'ground' || tool.kind === 'water') && !groundFits(terrain, rules, tool.material))
+    throw new RangeError(`brush stroke: the dictionaries have no room for ${tool.material}`);
   return beginStroke(model, history, subMap, name, (open) => {
     const upkeep = terrainUpkeep(terrain, open, rules, options);
     const { elevation } = terrain.lanes;

@@ -32,8 +32,9 @@ export interface BrushInputDeps {
   readonly paints: () => boolean;
   /** Alt + click on a vertex, which takes from the map and never paints. */
   readonly pick: (at: Vertex) => void;
-  /** Begins a stroke with the tool and options as they stand. */
-  readonly begin: () => OpenStroke;
+  /** Begins a stroke with the tool and options as they stand; null when the tool refuses to begin,
+   *  having said why. */
+  readonly begin: () => OpenStroke | null;
   /** A stroke began, or ended: kept as one undo step, or `cancelled` and taken back. */
   readonly stroking: (state: 'began' | 'ended' | 'cancelled') => void;
 }
@@ -119,6 +120,7 @@ export function createBrushInput(deps: BrushInputDeps): BrushInput {
         return;
       }
       const began = deps.begin();
+      if (began === null) return;
       const timer =
         began.repeatMs === null
           ? null

@@ -4,7 +4,7 @@ import type { History } from '../history/index.js';
 import { type CatalogueText, type EditorTerrain, type MapModel, scopeOf } from '../model/index.js';
 import type { BrushStamp } from './brush.js';
 import { type BrushStrokeOptions, beginStroke } from './brush-stroke.js';
-import { groundWriteNames, namesFit } from './dictionary-room.js';
+import { groundFits } from './dictionary-room.js';
 import type { GroundRules } from './ground-rules.js';
 import { groundStroke } from './ground-stroke.js';
 import { heightStroke } from './height-stroke.js';
@@ -112,7 +112,7 @@ export function fillRefusal(
   if (fillCount(terrain, box, fill) === 0) return 'nothing';
   if (fill.kind === 'height') return null;
   const material = fill.kind === 'ground' ? fill.material : fill.to;
-  return namesFit(terrain, { materials: [material], ...groundWriteNames(rules) }) ? null : 'names';
+  return groundFits(terrain, rules, material) ? null : 'names';
 }
 
 /** The most vertices one band of a fill writes. A fill is written band by band of whole rows, so a

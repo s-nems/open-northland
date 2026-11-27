@@ -97,7 +97,8 @@ applies; the design lives in [`docs/design/map-editor/`](../../docs/design/map-e
 - One stroke of a brush is one terrain edit and one undo step (`beginBrushStroke`): it makes the
   upkeep, writes each stamp, tells the listeners, and settles before the edit finishes, also when a
   stamp threw. A stroke that changed nothing leaves no step, and a cancelled one takes back what it
-  wrote and leaves none.
+  wrote and leaves none. A ground stroke whose names the dictionaries have no room for is refused
+  before it writes (`groundFits`), as a fill is.
 - Water is a ground like any other and its height is free, as on the content maps: the height tools
   move a water vertex as they move land, and no height turns water into land. „Woda” paints its
   material as „Podłoże” does and levels the covered vertices that were not water before the stroke

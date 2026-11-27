@@ -14,6 +14,7 @@ export {
   sameLayers,
   type TransitionVariant,
 } from './cell-fix.js';
+export { groundFits } from './dictionary-room.js';
 export {
   beginFill,
   type FillRefusal,

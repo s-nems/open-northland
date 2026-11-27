@@ -9,6 +9,7 @@ import {
   brushFootprint,
   type Cell,
   type GroundRules,
+  groundFits,
   HEIGHT_RANGE,
   NO_TINT,
   NOISE_PATTERNS,
@@ -606,7 +607,7 @@ export function createTerrainStage(deps: TerrainStageDeps): TerrainStage {
 
   /** The road stroke in progress, whose skipped water nodes its end tells of. */
   let road: RoadStroke | null = null;
-  const beginStroke = (): OpenStroke => {
+  const beginStroke = (): OpenStroke | null => {
     quiet();
     tintedSome = false;
     const { tool } = options;
@@ -643,6 +644,11 @@ export function createTerrainStage(deps: TerrainStageDeps): TerrainStage {
       };
     }
     if (!isBrushTool(tool)) throw new Error(`terrain stage: ${tool} paints with no brush`);
+    const painted = tool === 'ground' ? options.ground : tool === 'water' ? options.water : null;
+    if (painted !== null && !groundFits(scope.terrain, rules, painted)) {
+      say(words.region.refusals.names);
+      return null;
+    }
     if (tool === 'ground') recent = withRecent(recent, options.ground);
     if (tool === 'tint' && options.tint !== NO_TINT) recentTints = withRecentTint(recentTints, options.tint);
     const stroke = beginBrushStroke(
