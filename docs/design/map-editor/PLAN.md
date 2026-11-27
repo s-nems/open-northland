@@ -526,6 +526,18 @@ the shell rule that a click on a thing opens its stage (the 12 px rule); SPEC.md
   `terrain/region/plan.ts`); a single object's clipboard here may choose otherwise, as UI.md section
   4 lets a copy keep its home, but should say the same in its question when it puts units out of the
   way (`lostLines`, `stages/terrain/region/region-question.ts`).
+- From M5-02c: „Zaznacz” is built for one unit of „Budynki i ludzie” (`stages/objects/select-tool.ts`):
+  a click takes the sprite the view draws front-most (`ObjectsMap.unitAt`, the view's `unitEntityAt`
+  over the frame's drawn items), else the unit on the node or the building whose walls stand there
+  (`owned-hit.ts`). This package widens it to a set of any objects with the filter, the rectangle,
+  Shift, drag moves and the clipboard; the properties of one unit stay `createOwnedProperties`
+  (`owned-properties.ts`: owner chips with „20 dzikie”, level, trade, „Pozycja (hexy)”, „Zapasy w
+  budynku”, „Oferty handlowe”, „Z mapy: …”), and it adds the links „Grupy” and „Używają go reguły”. A
+  move or paste of a unit goes through `restandOwned` or `placeOwned`
+  (`packages/editor/src/objects/owned.ts`), which keep the game's load rules and the start rule. „Postaw”'s
+  Esc still puts the tool down; UI.md has it select „Zaznacz” once the whole tool lands. A deletion asks
+  through `askAboutGroups` (`group-question.ts`), which also counts the links and offers a removal loses.
+  „Rodzina” (UI.md: „Małżonek”, „Dziecko kobiety”) is not built.
 
 Verify: each move, paste and delete is one undo step; a pasted object off the map is refused with
 its reason; the hit test on a 1000 x 1000 map with dense scenery is measured.

@@ -1,4 +1,4 @@
-import type { ScriptDocument } from '@open-northland/data/map-format';
+import { MAX_LONG_LIST_ENTRIES, type ScriptDocument } from '@open-northland/data/map-format';
 import { describe, expect, it } from 'vitest';
 import {
   joinedStart,
@@ -102,6 +102,11 @@ describe('placing an owned unit', () => {
     });
     expect(placeOwned(scriptOf([]), person, { hx: SIZE, hy: 0 }, ground, null, sails)).toEqual({
       refused: 'noRoom',
+    });
+    // A script at the format's cap of units takes no more.
+    const full = Array.from({ length: MAX_LONG_LIST_ENTRIES }, (_, at) => woman(`u${at + 1}`, at % SIZE, 199));
+    expect(placeOwned(scriptOf(full), person, { hx: 5, hy: 5 }, ground, null, sails)).toEqual({
+      refused: 'unitsFull',
     });
     const last = woman('u999999999', 1, 1);
     expect(placeOwned(scriptOf([last]), person, { hx: 5, hy: 5 }, ground, null, sails)).toEqual({
