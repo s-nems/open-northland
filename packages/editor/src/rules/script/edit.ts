@@ -88,7 +88,8 @@ export interface ScriptEdit {
   readonly parts: readonly ModelPart[];
 }
 
-/** A script edit of the main map that changes the meta document too, from `baseMeta` to `meta`. */
+/** A script edit that carries the meta document from `baseMeta` to `meta`; on a sub-map the two are
+ *  the same document. */
 export type MetaScriptEdit = ScriptEdit & {
   readonly baseMeta: MetaDocument;
   readonly meta: MetaDocument;
