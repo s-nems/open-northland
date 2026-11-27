@@ -118,7 +118,7 @@ export function startReach(
  * start.
  */
 export function joinedStart(reach: StartReach | null, at: StartNode): Start | null {
-  return reach !== null && reach.around.has(at.hy * reach.width + at.hx) ? reach.start : null;
+  return reach?.around.has(at.hy * reach.width + at.hx) ? reach.start : null;
 }
 
 /**
@@ -213,13 +213,8 @@ function stood(
   return { script: { ...script, units: shoved.units }, placed: [unit, ...shoved.moved] };
 }
 
-/** How many crew ties giving the unit of `id` to `seat` breaks: the game seats a crew only of the
+/** Whether giving the unit of `id` to `seat` breaks `person`'s crew tie: the game seats a crew only of the
  *  vehicle's owner, so a vehicle loses its crew of other owners and a person the vehicle it crews. */
-export function crewTiesLost(script: ScriptDocument, id: UnitId, seat: Seat): number {
-  return script.units.filter((unit) => unit.kind === 'person' && brokenTie(script, unit, id, seat)).length;
-}
-
-/** Whether giving the unit of `id` to `seat` breaks `person`'s crew tie. */
 function brokenTie(script: ScriptDocument, person: Person, id: UnitId, seat: Seat): boolean {
   const { crews } = person;
   if (crews === undefined) return false;
@@ -232,8 +227,8 @@ function brokenTie(script: ScriptDocument, person: Person, id: UnitId, seat: Sea
 
 /**
  * `script` with the unit of `id` owned by `seat`, its other fields kept, and without the crew ties the
- * change breaks ({@link crewTiesLost}), which the game would drop at load; unchanged for a unit it does not
- * hold or one `seat` owns already.
+ * change breaks, which the game would drop at load; unchanged for a unit it does not hold or one `seat`
+ * owns already.
  */
 export function setOwner(script: ScriptDocument, id: UnitId, seat: Seat): ScriptDocument {
   const held = script.units.find((unit) => unit.id === id);

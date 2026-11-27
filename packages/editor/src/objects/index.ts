@@ -44,7 +44,6 @@ export {
 } from './landscape.js';
 export { brushNodes, groundKindAt, type LatticeNode } from './nodes.js';
 export {
-  crewTiesLost,
   isOwnedUnit,
   joinedStart,
   type NewOwnedUnit,

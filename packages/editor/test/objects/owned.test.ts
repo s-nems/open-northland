@@ -1,7 +1,6 @@
 import { MAX_LONG_LIST_ENTRIES, type ScriptDocument } from '@open-northland/data/map-format';
 import { describe, expect, it } from 'vitest';
 import {
-  crewTiesLost,
   joinedStart,
   type OwnedChange,
   type OwnedScope,
@@ -183,7 +182,7 @@ describe('editing an owned unit', () => {
     expect(setOwner(scriptOf([wild]), 'u2', 0).units[0]).toEqual({ ...home, seat: 0 });
   });
 
-  it('breaks the crew ties another owner leaves across two owners, in the same edit, and says how many', () => {
+  it('breaks the crew ties another owner leaves across two owners, in the same edit', () => {
     const ship: Unit = {
       id: 'u5',
       kind: 'vehicle',
@@ -197,13 +196,10 @@ describe('editing an owned unit', () => {
     const stranger = { ...woman('u7', 14, 10, 1), crews: { vehicle: 'u5' as const, inside: false } };
     const script = scriptOf([ship, sailor, stranger]);
     // Given to player 1, the ship keeps the crewman of player 1 and loses the one of player 0.
-    expect(crewTiesLost(script, 'u5', 1)).toBe(1);
     const given = setOwner(script, 'u5', 1);
     expect(given.units).toEqual([{ ...ship, seat: 1 }, woman('u6', 12, 10), stranger]);
     // A crewman given to another player than the ship's leaves its place in the crew.
-    expect(crewTiesLost(script, 'u6', 1)).toBe(1);
     expect(setOwner(script, 'u6', 1).units[1]).toEqual(woman('u6', 12, 10, 1));
-    expect(crewTiesLost(script, 'u7', 0)).toBe(0);
     expect(setOwner(script, 'u7', 0).units[2]).toEqual({ ...stranger, seat: 0 });
   });
 });
