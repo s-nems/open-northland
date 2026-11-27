@@ -444,7 +444,7 @@ time, runs as one journey in four tiers. Their maps, edits and tick count are te
   back hold exactly those edits and differ from the unedited copy nowhere else, a revision more
   aside. The smallest map, the largest, the scenario with the most rules, a skirmish and a mission
   with a sub-map then build, from what they saved and through the game's loaders, the world the
-  editor's documents build, and run 100 ticks. Two builds from one seed are not compared: the
+  editor's documents build, and run. Two builds from one seed are not compared: the
   goldens and the fuzz suite own that.
 - `test:content`, `maps/editor-from-disk.test.ts`: three content maps' ground, heights and landscape
   objects written in code as the old game's `map.dat` beside a small authored roster go in through the

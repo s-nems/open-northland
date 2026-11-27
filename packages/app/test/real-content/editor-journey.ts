@@ -64,6 +64,8 @@ const BRUSH = { size: 5, shape: 'circle' } as const;
 /** Cells round a stamp its upkeep may rewrite: the overlays of the triangles touching a covered vertex,
  *  the shade of the cells beside a moved height and the roughness of their nodes. */
 const STAMP_REACH_CELLS = 3;
+/** Cells each way from a stamp's centre that its edit may change: the brush's radius and that reach. */
+const STAMP_BOX_CELLS = (BRUSH.size - 1) / 2 + STAMP_REACH_CELLS;
 const RAISE: BrushTool = { kind: 'raise', strength: 3 };
 /** The highest height a raise writes, which a vertex there already keeps. */
 const RAISED_CAP = 250;
@@ -93,8 +95,8 @@ export interface JourneyContent {
 export interface JourneyEdits {
   /** Per scope, the boxes its terrain lanes may change in. */
   readonly terrain: ReadonlyMap<SubMapId | null, readonly NodeBox[]>;
-  /** The values the stamp at the main map's middle wrote: its cell, material, tint and the height
-   *  before the raise. */
+  /** The stamps at the main map's middle: their cell, the material painted and the height before the
+   *  raise. */
   readonly stamp: { readonly cell: number; readonly material: string; readonly height: number };
   /** The ground stamp on the first sub-map: the sub-map, its middle cell and the material; null for a
    *  map without sub-maps. */
@@ -109,7 +111,7 @@ export interface JourneyEdits {
   readonly text: string | null;
 }
 
-/** The node box of `cells` round the vertex `(column, row)` and `reach` cells more. */
+/** The box of the nodes up to `cells` cells each way from the vertex `(column, row)`. */
 function boxRound(column: number, row: number, cells: number): NodeBox {
   const hx = column * HALF_CELLS_PER_CELL + (row & 1);
   const hy = row * HALF_CELLS_PER_CELL;
@@ -208,7 +210,7 @@ export function makeJourneyEdits(
   const cell = middle.row * terrain.width + middle.column;
   const material = paintedMaterial(terrain, rules, cell);
   const height = terrain.lanes.elevation[cell] ?? 0;
-  const stampBox = boxRound(middle.column, middle.row, (BRUSH.size - 1) / 2 + STAMP_REACH_CELLS);
+  const stampBox = boxRound(middle.column, middle.row, STAMP_BOX_CELLS);
   stampMiddle(model, history, null, rules, { kind: 'ground', material });
   stampMiddle(model, history, null, rules, RAISE);
   stampMiddle(model, history, null, rules, { kind: 'tint', entry: TINT_ENTRY, landOnly: false });
@@ -276,9 +278,7 @@ export function makeJourneyEdits(
     const subCell = subMiddle.row * sub.width + subMiddle.column;
     const subMaterial = paintedMaterial(sub, rules, subCell);
     stampMiddle(model, history, first.id, rules, { kind: 'ground', material: subMaterial });
-    terrainBoxes.set(first.id, [
-      boxRound(subMiddle.column, subMiddle.row, (BRUSH.size - 1) / 2 + STAMP_REACH_CELLS),
-    ]);
+    terrainBoxes.set(first.id, [boxRound(subMiddle.column, subMiddle.row, STAMP_BOX_CELLS)]);
     subStamp = { subMap: first.id, cell: subCell, material: subMaterial };
   }
   return {

@@ -236,8 +236,9 @@ const sizeOf = () => {
 };
 
 /** „Zmień rozmiar mapy” from the size in the status bar, pressed as an author does from the map: a side
- *  below the least refused beside its field, Esc closing it with nothing changed, then a growth on the east and the south as one step, the
- *  view built anew, undone and redone; the map stays grown for the save at the pass's end. */
+ *  below the least refused beside its field, Esc closing it with nothing changed, then a growth on the
+ *  east and the south as one step, the view built anew, undone and redone; the map stays grown for the
+ *  save at the pass's end. */
 /** „Cofnij” in the page's language. */
 async function undoWord() {
   const i18n = await import('/src/i18n/index.ts');
