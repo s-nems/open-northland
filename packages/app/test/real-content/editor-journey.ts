@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { type ContentSet, HALF_CELLS_PER_CELL, mapLobbySlots } from '@open-northland/data';
 import type { DecodedTerrain, LoweredScript, MapDocuments, SubMapId } from '@open-northland/data/map-format';
 import { createHistory, type History } from '@open-northland/editor/history';
@@ -40,7 +41,7 @@ import { buildMapWorldFromInputs } from '../../src/entries/map/world-inputs.js';
 import { mapSession } from '../../src/game/match/session-url.js';
 
 /**
- * The scripted journey of PLAN.md M10-07: one edit per stage on a map the editor opened as a copy,
+ * The editor journey's scripted part: one edit per stage on a map the editor opened as a copy,
  * what the documents read back after its save may differ in, and the world a saved map plays. Every
  * number here is a test design value.
  */
@@ -69,8 +70,9 @@ const STAMP_BOX_CELLS = (BRUSH.size - 1) / 2 + STAMP_REACH_CELLS;
 const RAISE: BrushTool = { kind: 'raise', strength: 3 };
 /** The highest height a raise writes, which a vertex there already keeps. */
 const RAISED_CAP = 250;
-/** An entry of the vertex colour table, not untinted. */
-const TINT_ENTRY = 5;
+/** Entries of the vertex colour table, not untinted: the stamp writes the first unless the middle
+ *  cell holds it already. */
+const TINT_ENTRIES = [5, 6] as const;
 /** Where the journey places a tree and starts its search for a free node: a share of the map each way. */
 const TREE_AT = 0.25;
 /** Rings of nodes searched round that place for one the tree stands on. */
@@ -97,7 +99,12 @@ export interface JourneyEdits {
   readonly terrain: ReadonlyMap<SubMapId | null, readonly NodeBox[]>;
   /** The stamps at the main map's middle: their cell, the material painted and the height before the
    *  raise. */
-  readonly stamp: { readonly cell: number; readonly material: string; readonly height: number };
+  readonly stamp: {
+    readonly cell: number;
+    readonly material: string;
+    readonly height: number;
+    readonly tint: number;
+  };
   /** The ground stamp on the first sub-map: the sub-map, its middle cell and the material; null for a
    *  map without sub-maps. */
   readonly subStamp: { readonly subMap: SubMapId; readonly cell: number; readonly material: string } | null;
@@ -210,10 +217,11 @@ export function makeJourneyEdits(
   const cell = middle.row * terrain.width + middle.column;
   const material = paintedMaterial(terrain, rules, cell);
   const height = terrain.lanes.elevation[cell] ?? 0;
+  const tint = TINT_ENTRIES.find((entry) => entry !== terrain.lanes.tints[cell]) ?? TINT_ENTRIES[0];
   const stampBox = boxRound(middle.column, middle.row, STAMP_BOX_CELLS);
   stampMiddle(model, history, null, rules, { kind: 'ground', material });
   stampMiddle(model, history, null, rules, RAISE);
-  stampMiddle(model, history, null, rules, { kind: 'tint', entry: TINT_ENTRY, landOnly: false });
+  stampMiddle(model, history, null, rules, { kind: 'tint', entry: tint, landOnly: false });
   const boxes: NodeBox[] = [stampBox];
 
   const tree = [...kinds.values()].find((kind) => kind.category === TREES && kind.ground.land);
@@ -283,7 +291,7 @@ export function makeJourneyEdits(
   }
   return {
     terrain: terrainBoxes,
-    stamp: { cell, material, height },
+    stamp: { cell, material, height, tint },
     subStamp,
     placed,
     removed,
@@ -421,7 +429,7 @@ function missingEdits(mapBefore: MapDocuments, mapAfter: MapDocuments, edits: Jo
   const before = mapBefore.main;
   const after = mapAfter.main;
   const terrain = editorTerrainOf(after.terrain);
-  const { cell, material, height } = edits.stamp;
+  const { cell, material, height, tint } = edits.stamp;
   if (!holdsMaterial(terrain, cell, material)) missing.push('the painted ground');
   const sub = edits.subStamp === null ? undefined : mapAfter.subMaps.get(edits.subStamp.subMap);
   if (
@@ -432,7 +440,7 @@ function missingEdits(mapBefore: MapDocuments, mapAfter: MapDocuments, edits: Jo
     missing.push(`the painted ground of ${edits.subStamp.subMap}`);
   if ((terrain.lanes.elevation[cell] ?? 0) <= height && height < RAISED_CAP)
     missing.push('the raised height');
-  if (terrain.lanes.tints[cell] !== TINT_ENTRY) missing.push('the tint');
+  if (terrain.lanes.tints[cell] !== tint) missing.push('the tint');
   if (edits.placed !== null && terrain.lanes.objectType[edits.placed] === NO_OBJECT) missing.push('the tree');
   if (edits.removed !== null && terrain.lanes.objectType[edits.removed] !== NO_OBJECT)
     missing.push('the object taken off');
@@ -481,4 +489,15 @@ export function modelWorld(model: MapModel, played: PlayedContent): Simulation {
   const { terrain, script, strings } = model.main;
   const lowered = lowerMapScript(script, played.ir, { strings, meta: model.meta });
   return journeyWorld(decodedTerrainOf(terrain), lowered, played);
+}
+
+/** What tells two built worlds apart: the state hash, which leaves out the ground and the rules, the
+ *  fingerprint of the map the world stands on, and a digest of the missions it runs. */
+export function worldFacts(sim: Simulation): { state: string; map: string | null; missions: string } {
+  const missions = JSON.stringify(sim.missions?.missions ?? []);
+  return {
+    state: sim.hashState(),
+    map: sim.mapFingerprint ?? null,
+    missions: createHash('sha256').update(missions).digest('hex'),
+  };
 }

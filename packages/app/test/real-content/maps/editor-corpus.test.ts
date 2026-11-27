@@ -14,13 +14,7 @@ import {
   mapChecks,
   mapGround,
 } from '@open-northland/editor/check';
-import {
-  copyAsEditorMap,
-  type MapSave,
-  type MapSaveDeps,
-  saveMap,
-  storedTexts,
-} from '@open-northland/editor/io';
+import { copyAsEditorMap, type MapSave, type MapSaveDeps, saveMap } from '@open-northland/editor/io';
 import { decodedTerrainOf, type MapModel, openMapModel } from '@open-northland/editor/model';
 import { landscapeKinds } from '@open-northland/editor/objects';
 import type { HeadquartersTest } from '@open-northland/editor/players';
@@ -45,6 +39,7 @@ import {
   makeJourneyEdits,
   modelWorld,
   PLAYED_MAPS,
+  worldFacts,
 } from '../editor-journey.js';
 import {
   conversionViewUnderTest,
@@ -61,7 +56,7 @@ import {
  * check: a map the game ships has no row that blocks play, and the copy the editor opens of it blocks
  * play exactly where the game refuses that copy once saved, its documents read through every stage of
  * the loader. `ON_CHECK_COUNTS=<file>` writes how many maps and findings each check gives. The
- * journey (PLAN.md M10-07): the copy takes one edit per stage, is saved over its first save and opened
+ * journey: the copy takes one edit per stage, is saved over its first save and opened
  * again, and holds exactly those edits; a handful of the edited copies build, from what they saved,
  * the world the editor's documents build, and play.
  */
@@ -97,14 +92,14 @@ interface Journeyed {
   readonly id: string;
   readonly unexpected: readonly string[];
   /** Which edits the map held something for. */
-  readonly made: { readonly start: boolean; readonly rule: boolean; readonly text: boolean };
+  readonly made: Readonly<Record<'placed' | 'removed' | 'start' | 'rule' | 'text' | 'subMap', boolean>>;
 }
 
 /** A copy the journey edited whose world the file plays: its files as the store holds them after the
- *  second save, and the state hash of the world the editor's documents built. */
+ *  second save, and what tells apart the world the editor's documents built. */
 interface Played {
   readonly files: ReadonlyMap<string, string | Uint8Array>;
-  readonly hash: string;
+  readonly facts: ReturnType<typeof worldFacts>;
 }
 
 /** A served file of the content, as the editor's library reads one. */
@@ -113,13 +108,15 @@ async function servedFile(path: string): Promise<Response> {
   return existsSync(file) ? new Response(readFileSync(file)) : new Response(null, { status: 404 });
 }
 
-/** The files of the copy as its store holds them once `saves` are written in turn, by path. */
-function storedFiles(saves: readonly MapSave[]): Map<string, string | Uint8Array> {
+/** The files of the copy by path as its store holds them after `first` and then `second`, if any:
+ *  the store keeps the files the last save names, each as that save wrote it or, kept, as before. */
+function storedFiles(first: MapSave, second: MapSave | null): Map<string, string | Uint8Array> {
+  const before = new Map<string, string | Uint8Array>([...first.documents, ...first.assets]);
+  const last = second ?? first;
   const files = new Map<string, string | Uint8Array>();
-  for (const save of saves) {
-    for (const [suffix, bytes] of save.assets) files.set(mapFilePath(COPY.id, suffix), bytes);
-    for (const [suffix, text] of storedTexts(save.saved.stored))
-      files.set(mapFilePath(COPY.id, suffix), text);
+  for (const suffix of last.suffixes) {
+    const file = last.documents.get(suffix) ?? last.assets.get(suffix) ?? before.get(suffix);
+    if (file !== undefined) files.set(mapFilePath(COPY.id, suffix), file);
   }
   return files;
 }
@@ -227,9 +224,9 @@ async function readEveryMap(): Promise<Corpus> {
     const generation = copy.generation;
     const edits = makeJourneyEdits(copy, journeyContent);
     const second = saveMap(copy, copy.edited(generation), save.saved, deps);
-    const files = storedFiles(second === null ? [save] : [save, second]);
+    const files = storedFiles(save, second);
     const [before, after] = await Promise.all([
-      loadMapDocuments(COPY.id, names, storeFetch(storedFiles([save]))),
+      loadMapDocuments(COPY.id, names, storeFetch(storedFiles(save, null))),
       loadMapDocuments(COPY.id, names, storeFetch(files)),
     ]);
     journeyed.push({
@@ -238,10 +235,17 @@ async function readEveryMap(): Promise<Corpus> {
         before.map === null || after.map === null
           ? ['the copy does not open again']
           : journeyDifferences(before.map, after.map, edits),
-      made: { start: edits.moved.size > 0, rule: edits.rule !== null, text: edits.text !== null },
+      made: {
+        placed: edits.placed !== null,
+        removed: edits.removed !== null,
+        start: edits.moved.size > 0,
+        rule: edits.rule !== null,
+        text: edits.text !== null,
+        subMap: edits.subStamp !== null,
+      },
     });
     if (PLAYED_MAPS.includes(id))
-      played.set(id, { files, hash: modelWorld(copy, { ir, content: merge.content }).hashState() });
+      played.set(id, { files, facts: worldFacts(modelWorld(copy, { ir, content: merge.content })) });
   }
   const out = process.env.ON_CHECK_COUNTS;
   if (out !== undefined) writeFileSync(out, `${JSON.stringify(countsOf(checked), null, 1)}\n`);
@@ -290,13 +294,9 @@ describe.runIf(hasRealIr() && existsSync(mapsDir()))(
     it('opens again holding exactly its edits after a save over the first', () => {
       const journeyed = read?.journeyed ?? [];
       // Every edit was made on some map, so none of them went untested.
-      const made = (edit: keyof Journeyed['made']) => journeyed.some((map) => map.made[edit]);
-      expect([journeyed.length > 0, made('start'), made('rule'), made('text')]).toEqual([
-        true,
-        true,
-        true,
-        true,
-      ]);
+      const edits = ['placed', 'removed', 'start', 'rule', 'text', 'subMap'] as const;
+      const unmade = edits.filter((edit) => !journeyed.some((map) => map.made[edit]));
+      expect([journeyed.length > 0, unmade]).toEqual([true, []]);
       expect(journeyed.flatMap(({ id, unexpected }) => unexpected.map((line) => `${id}: ${line}`))).toEqual(
         [],
       );
@@ -317,8 +317,9 @@ describe.runIf(hasRealIr() && existsSync(mapsDir()))(
         ]);
         if (terrain === null || lowered === null) throw new Error(`the saved copy of ${mapId} does not load`);
         const sim = journeyWorld(terrain, lowered, { ir, content: merge.content });
-        expect(sim.hashState()).toBe(saved.hash);
+        expect(worldFacts(sim)).toEqual(saved.facts);
         sim.run(JOURNEY_TICKS);
+        expect(sim.checkInvariants()).toEqual([]);
       },
       PLAY_TIMEOUT_MS,
     );

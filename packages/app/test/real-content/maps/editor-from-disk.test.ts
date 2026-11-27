@@ -28,6 +28,7 @@ import {
   journeyWorld,
   makeJourneyEdits,
   modelWorld,
+  worldFacts,
 } from '../editor-journey.js';
 import {
   conversionViewUnderTest,
@@ -39,7 +40,7 @@ import {
 } from '../helpers.js';
 
 /**
- * The journey from disk (PLAN.md M10-07): a content map's ground, heights and landscape in the old
+ * The editor journey from disk: a content map's ground, heights and landscape in the old
  * game's folder form, written in code from its generated terrain beside a small authored roster,
  * goes in through the original-format entrance as an author's folder does, takes the journey's
  * edits, is saved over what the entrance stored and read back holding exactly those edits, and its
@@ -77,7 +78,7 @@ const folder = (name: string, files: Record<string, string | Uint8Array>): Local
   })),
 });
 
-describe.skipIf(!hasRealIr())('the journey of a map from disk', () => {
+describe.runIf(hasRealIr() && existsSync(mapsDir()))('the journey of a map from disk', () => {
   beforeEach(() => {
     vi.stubGlobal('indexedDB', new IDBFactory());
     vi.stubGlobal('IDBKeyRange', IDBKeyRange);
@@ -99,7 +100,12 @@ describe.skipIf(!hasRealIr())('the journey of a map from disk', () => {
       const { 'map.dat': _authored, ...roster } = plaintextMap(mapId);
       const files = {
         ...roster,
-        'map.dat': terrainMapDat(served.map.main.terrain, (pattern) => logicTypes.get(pattern) ?? 0),
+        'map.dat': terrainMapDat(served.map.main.terrain, (pattern) => {
+          const logicType = logicTypes.get(pattern);
+          if (logicType === undefined)
+            throw new Error(`${mapId} names the pattern ${pattern}, which the content lacks`);
+          return logicType;
+        }),
       };
 
       // The entrance stores the folder's map as a new map of the library.
@@ -171,8 +177,9 @@ describe.skipIf(!hasRealIr())('the journey of a map from disk', () => {
       if (terrain === null || lowered === null) throw new Error(`the saved ${mapId} does not load`);
       const played = { ir, content: merge.content };
       const sim = journeyWorld(terrain, lowered, played);
-      expect(sim.hashState()).toBe(modelWorld(model, played).hashState());
+      expect(worldFacts(sim)).toEqual(worldFacts(modelWorld(model, played)));
       sim.run(JOURNEY_TICKS);
+      expect(sim.checkInvariants()).toEqual([]);
     },
     FROM_DISK_TIMEOUT_MS,
   );
