@@ -372,7 +372,7 @@ make two packages unsafe to run at the same time. Only the integrator edits the 
 | M6-03b | Rule editor and picker | medium | M6-03a, M6-01b | - | no | done |
 | M6-04 | Slot pickers and map picks | medium | M6-03b, M2-04a | - | no | done |
 | M6-05 | Recipes 1 to 5 and how the match ends | medium | M6-03b, M2-07, M1-06b | - | no | done |
-| M6-05b | Recipes 6 to 12 | medium | M6-05 | - | no | todo |
+| M6-05b | Recipes 6 to 12 | medium | M6-05 | - | no | done |
 | M6-06a | Dodatki: the siege form | medium | M0-D2, M6-01a, M6-03a | - | no | done |
 | M6-06b | Dodatki: the other forms and sub-map list | medium | M6-06a | - | no | done |
 | M6-07 | Tribute and signal forms | small | M6-04 | - | no | done |
@@ -578,79 +578,6 @@ Goal: per start, buildable space, trees, stone, deposits, fish and walking dista
 - Verify: unit tests on a hand-built map with known counts and a known route length.
 
 ## M6 Rules
-
-#### M6-05b Recipes 6 to 12 (medium)
-Goal: the seven remaining recipes of RULES.md section 5 (6 to 12) as functions and forms, with their
-pictures, on the core the first five use.
-- From M6-05: the match-end select and recipes 1 to 5 are built (Odprawa na start, Porażka po
-  śmierci postaci, Fale ataków, Cel z nagrodą, Sklep). A recipe is a function over `writeRecipe`
-  (one step over script, texts and briefing; refuses `gone` for a held id that no longer exists and
-  `empty` for no rules) and a form under `stages/rules/recipes/` with the shared fields of
-  `fields.ts` (a held id that left the map reads as not chosen), the sentence preview, „Brakuje: …”
-  and map picks. Goods, people and building fields start empty; the panel's line „W planie” names
-  what is not built and goes away with the last recipe. Each recipe has a headless proof in
-  `packages/app/test/real-content/missions/editor-recipes.test.ts`. The game's last-one-standing
-  rule has one owner, `addsLastStanding` in the format package.
-- From M0-D2: the scenario ending that writes the elimination rule is „Pokonanie rywali”, and so is
-  its folder.
-- Verify: per recipe a unit test of the rules it writes; one recipe's rules fire in a headless run of
-  the saved map through `npm run mission:script`; preview.
-- From M6-01b: the writer is `setEnding(meta, script, setting, label, edited?)`, committed with
-  `commitEndingEdit` as one step over the script and the meta document. `label` is the choice's name
-  in the author's language and names a new folder; rewriting the same choice keeps the names, and
-  rewriting a rule nobody changed keeps its folder's and its own id even when the choice changes, so
-  a rule that waits for it now waits for the new ending. `readEnding` gives the line its state:
-  `setting` holds the numbers read back from the written rule or row, null where nothing written
-  holds them (the form then shows UI.md's defaults, 200 and 60:00, which the map does not store);
-  `written: 'edited'` (ending rules, or goal table rows that count goods or people, the author
-  changed) asks „Zostaw jako moje reguły” (`'keep'`) or „Usuń te reguły” (`'remove'`), and
-  `setEnding` throws there without the answer; kept rows stay and get no row written over them.
-  `removed` names the folder that went and counts the goal table rows that went, for the toast with
-  „Cofnij”; the lines of other rules that named a rule that went are emptied, so the toast can count
-  `usesOf` of its rules before the commit. On opening Reguły, when not `waiting` and
-  `written` is `none` or `outdated` for a choice that writes a rule, write it with `setting` or the
-  form's values and say so in a toast. A recipe that writes a shortcut's lines uses `addShortcut`.
-- From M6-03b: while no rule is open the right column shows the card `opened.nothingOpen`
-  (`stages/rules/opened/column.ts`, `show(null)`); „Gotowe reguły” take its place there.
-- From M1-06a: over the lifted corpus `readEnding` reads `current` on every map: `ownRules` on the
-  134 scenarios and on the 11 skirmishes whose goal table holds `goalwonbymission`, `eliminate` on
-  the other 34 skirmishes. No corpus goal table holds a goods or inhabitants row, so no map reads
-  `edited` and none offers a setting to prefill. `actionRows` pairs 225 `SetDiplomacy` rows written
-  both ways, 6 house unlocks and 6 job unlocks; `repeatTimes` reads an interval on 116 of the 527
-  repeating rules, a pause on 4, and no time on 407, which fire at every check while their
-  conditions hold.
-- From M6-04: a recipe's place field is the slot's pick: `pickPlace(deps, kind, purpose, proposed,
-  made, ended)` from `stages/rules/slots/map-picks.ts` arms the map, the dialog names the place with
-  its position typed again and drawn as typed, and `made` gets the new place to write with
-  `addPlace`; a preview mark goes through `RuleMarks.preview`. New groups take `addGroup` (the lowest
-  number the kind's space lacks).
-- From M7-02: „Odprawa na start” in the list of the Odprawy tab (`stages/texts/pages/list.ts`) is
-  disabled with the tip `rules.list.recipesNotBuilt`; it opens „Gotowe reguły” in Reguły with a trail
-  back (UI.md "Tab „Odprawy”"). A recipe that shows a page writes it with `addPage`.
-- From M6-08: `pickPlace` takes its banner as `{ purpose, detail, proposed }`, so a recipe's field
-  words its own; what the map shows while a tab other than the rule list is open is
-  `RuleMarks.showTab` (`TabMarks`), and a recipe's form adds its kind there. Places and groups a recipe
-  makes show at once in „Miejsca” and „Grupy”.
-- From M6-07: „Sklep” opens and prices its tribute with `addTributeOpening(script, strings, language,
-  opening, place, label)` (`rules/script/tributes.ts`): one rule, on at start, with `CreateTribute`
-  and one `AddTributeGoods` per good, at most `MISSION_TRIBUTE_GOODS`, the description written as a
-  new text; commit it with `commitScriptAndTextsEdit`. A form whose values are a draft for the session
-  until one button writes them is `stages/rules/signals/opening.ts`, built on the add-on controls.
-- From M1-06b: `goals` lower to the match's goal table with goods as type ids, and a document
-  without `goals` to no table; the `lobby`'s presence alone makes the lowered script a multiplayer
-  one that plays by that table (`mapScriptWorld`). `repeat` lowers to a last `ActivateMission` of
-  the rule's own index, `skip` to a rule that does nothing and keeps the next rule's index, and
-  `require` to its `successfullif` code; a `MissionWon` or `MissionFailed` is found in the lowered
-  program as before.
-- From M6-10: the ending line stands over the Reguły tabs (`stages/rules/ending-line.ts`): the choice
-  as the Gracze stage words it, and under „Własne reguły” the counts of rules that declare a win and
-  a defeat with „Pokaż je”, which turns on the filter „Wygrana i porażka” (`declaresVerdict` in
-  `stages/rules/query.ts`); replace the choice's text with the select, keep the rest. „Zmień w
-  Regułach” calls `RulesStage.showEnding`. The importer reads a skirmish as the game plays it:
-  `eliminate` exactly where the game adds its last-one-standing row (no rule names `MissionWon` or
-  `MissionFailed` and no row counts goods or people, also beside a row waiting for a verdict),
-  `ownRules` elsewhere unless its first row counts goods or people. Over the corpus `readEnding`
-  reads `ownRules` on 28 skirmishes and `eliminate` on 17.
 
 ## M7 Texts and files
 
