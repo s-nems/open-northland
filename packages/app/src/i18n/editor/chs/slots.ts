@@ -102,6 +102,7 @@ export const slots = {
   typed: {
     done: '完成',
     bounds: '从 {min} 到 {max}。',
+    from: '不少于 {min}。',
     notWhole: '请输入整数。',
     notTime: '请以 mm:ss 或 h:mm:ss 输入时间，或者直接输入秒数。',
     below: '至少 {min}。',

@@ -1,4 +1,4 @@
-import type { TextId } from '@open-northland/data/map-format';
+import { INT32_MAX, type TextId } from '@open-northland/data/map-format';
 import type { Bounds, ModuleNode, ModuleNotice } from '@open-northland/editor/rules';
 import { localizedMapText } from '../../../../../game/map/strings.js';
 import { element, setHidden, write } from '../../../../../hud/dom/parts/dom.js';
@@ -38,10 +38,12 @@ export function typedTexts(form: FormWords, kind: 'number' | 'time' | 'point'): 
 }
 
 /** A label with the bounds the author has to keep: up to the most, or from the least and up to the
- *  most; a time shows only a least above the shortest step of the clock. */
+ *  most; a time, and a number whose most is only the format's whole-number cap, show only a least
+ *  above nothing. */
 export function rangedLabel(form: FormWords, label: string, { min, max }: Bounds, clock: boolean): string {
   const { ranges } = form;
   if (clock) return min > SECOND ? formatMessage(ranges.from, { label, min: clockText(min) }) : label;
+  if (max >= INT32_MAX) return min > 0 ? formatMessage(ranges.from, { label, min }) : label;
   return formatMessage(min === 0 ? ranges.to : ranges.between, { label, min, max });
 }
 

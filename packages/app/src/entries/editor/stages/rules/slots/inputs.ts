@@ -1,3 +1,4 @@
+import { INT32_MAX } from '@open-northland/data/map-format';
 import { button, element, setAttribute, write } from '../../../../../hud/dom/parts/dom.js';
 import { quietTextField } from '../../../../../hud/dom/parts/text-field.js';
 import { formatMessage } from '../../../../../i18n/index.js';
@@ -13,6 +14,8 @@ export interface TypedWords {
   readonly done: string;
   /** `{min}` to `{max}`. */
   readonly bounds: string;
+  /** `{min}` and up, for a value whose top is only the format's whole-number cap. */
+  readonly from: string;
   readonly notWhole: string;
   readonly notTime: string;
   /** `{min}`. */
@@ -92,9 +95,12 @@ export function typedValue(spec: TypedSpec): TypedField {
   line.append(input, ok);
   const note = element('p', 'editor-note');
   note.setAttribute('role', 'status');
+  const min = shownValue(spec, spec.min);
   const hint =
     spec.hint ??
-    formatMessage(spec.words.bounds, { min: shownValue(spec, spec.min), max: shownValue(spec, spec.max) });
+    (spec.max >= INT32_MAX
+      ? formatMessage(spec.words.from, { min })
+      : formatMessage(spec.words.bounds, { min, max: shownValue(spec, spec.max) }));
   write(note, hint);
   root.append(line, note);
 

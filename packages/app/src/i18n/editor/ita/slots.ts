@@ -112,6 +112,7 @@ export const slots = {
   typed: {
     done: 'Fatto',
     bounds: 'Da {min} a {max}.',
+    from: 'Da {min} in su.',
     notWhole: 'Scrivi un numero intero.',
     notTime: 'Scrivi il tempo come mm:ss o h:mm:ss, oppure in secondi.',
     below: 'Almeno {min}.',

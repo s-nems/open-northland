@@ -318,9 +318,7 @@ describe('the Trybuty i sygnały tab', () => {
     expect(form().querySelector('.editor-addon__table tbody td')?.textContent).toBe(
       'Żywnośćlub inna żywność tej grupy',
     );
-    expect(form().querySelector('.editor-addon__table th:nth-child(2)')?.textContent).toBe(
-      'Ile (1 do 2147483647)',
-    );
+    expect(form().querySelector('.editor-addon__table th:nth-child(2)')?.textContent).toBe('Ile (od 1)');
     const amount = keyed<HTMLInputElement>('opening.goods.0.amount');
     amount.value = '0';
     amount.dispatchEvent(new Event('change'));

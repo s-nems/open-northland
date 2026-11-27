@@ -108,6 +108,7 @@ export const slots = {
   typed: {
     done: 'Готово',
     bounds: 'От {min} до {max}.',
+    from: 'От {min} и больше.',
     notWhole: 'Введите целое число.',
     notTime: 'Введите время как мм:сс или ч:мм:сс, или в секундах.',
     below: 'Не меньше {min}.',

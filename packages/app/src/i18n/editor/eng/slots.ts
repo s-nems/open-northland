@@ -106,6 +106,7 @@ export const slots = {
   typed: {
     done: 'Done',
     bounds: 'From {min} to {max}.',
+    from: '{min} or more.',
     notWhole: 'Type a whole number.',
     notTime: 'Type the time as mm:ss or h:mm:ss, or as seconds.',
     below: 'At least {min}.',

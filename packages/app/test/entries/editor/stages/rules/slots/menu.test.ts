@@ -234,6 +234,8 @@ describe('a slot of the opened rule', () => {
     click(ruleRow(1));
     click(control('actions:3:slot:amount'));
     const amount = menu()?.querySelector('input');
+    // The format's whole-number cap is no bound an author keeps: the note gives only the least.
+    expect(menu()?.querySelector('[role="status"]')?.textContent).toBe('Od 0 wzwyż.');
     typeInto(amount, '99999999999');
     expect(rulesOf(model)[0]?.actions[3]).toMatchObject({ amount: 4 });
     expect(menu()?.querySelector('[role="status"]')?.textContent).toBe('Najwięcej 2147483647.');

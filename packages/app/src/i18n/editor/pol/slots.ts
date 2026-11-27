@@ -108,6 +108,7 @@ export const slots = {
   typed: {
     done: 'Gotowe',
     bounds: 'Od {min} do {max}.',
+    from: 'Od {min} wzwyż.',
     notWhole: 'Wpisz liczbę całkowitą.',
     notTime: 'Wpisz czas jako mm:ss albo h:mm:ss, albo w sekundach.',
     below: 'Najmniej {min}.',
