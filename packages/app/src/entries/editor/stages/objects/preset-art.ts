@@ -61,8 +61,8 @@ export function createPresetArt(
   };
 }
 
-/** The graphics a landscape preset's picture shows, one a place: its parts' first graphics by weight,
- *  the leading part again where it has fewer parts than places. */
+/** The graphics a landscape preset's picture shows, back to front: its parts' first graphics by weight
+ *  with the leading part's in front, and the leading part again where it has fewer parts than places. */
 function groupOf(preset: LandscapePreset, kinds: ReadonlyMap<string, LandscapeKind>): LandscapeKind[] {
   const graphicsOf = (part: LandscapePart): LandscapeKind[] =>
     (Object.values(part.kinds)[0] ?? []).flatMap((name) => kinds.get(name) ?? []);
@@ -74,7 +74,8 @@ function groupOf(preset: LandscapePreset, kinds: ReadonlyMap<string, LandscapeKi
     if (next === undefined) break;
     chosen.push(next);
   }
-  return chosen;
+  // The leading kind stands in front, where the picture shows it whole.
+  return [...chosen.slice(1), ...chosen.slice(0, 1)];
 }
 
 /** Draws `sprites` on their places, the group fitted into the square and kept to the game's scale. */

@@ -97,6 +97,17 @@
 }
 /* The catalogue shrinks first and stops at its least height; the picker never shrinks below what it
    holds, so the options under it never cover it. */
+/* More tiles past the list's lower edge: a shade along that edge says so. */
+.on-hud .editor-objects__catalogue[data-more]::after {
+  content: "";
+  position: sticky;
+  bottom: 0;
+  display: block;
+  height: 18px;
+  margin-top: -18px;
+  background: linear-gradient(transparent, #000c);
+  pointer-events: none;
+}
 .on-hud .editor-objects__picker {
   display: flex;
   flex: 1;

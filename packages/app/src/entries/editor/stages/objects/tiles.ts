@@ -57,6 +57,13 @@ export function createCatalogueTiles<Entry>(
   const headings = new Map<string, HTMLElement>();
   /** The tiles shown, line by line under their headings. */
   let lines: HTMLButtonElement[][] = [];
+  const lifetime = new AbortController();
+  /** Whether tiles lie past the list's lower edge, which a shade along that edge says. */
+  const markMore = (): void => {
+    root.toggleAttribute('data-more', root.scrollTop + root.clientHeight < root.scrollHeight - 1);
+  };
+  root.addEventListener('scroll', markMore, { passive: true, signal: lifetime.signal });
+  window.addEventListener('resize', markMore, { signal: lifetime.signal });
 
   const observer = new IntersectionObserver(
     (seen) => {
@@ -158,6 +165,8 @@ export function createCatalogueTiles<Entry>(
       none.hidden = lines.length > 0;
       list.hidden = lines.length === 0;
       roving.rest();
+      // Once the options under the list took their height for what is shown now.
+      window.setTimeout(markMore, 0);
     },
     focusFirst() {
       const first = flat()[0];
@@ -170,6 +179,9 @@ export function createCatalogueTiles<Entry>(
     top() {
       root.scrollTop = 0;
     },
-    dispose: () => observer.disconnect(),
+    dispose() {
+      observer.disconnect();
+      lifetime.abort();
+    },
   };
 }
