@@ -173,7 +173,10 @@ export async function passMapFile(pass, mapId) {
     .waitFor({ timeout: FILE_TIMEOUT_MS })
     .then(() => refusal.textContent())
     .catch(() => null);
-  if (refused !== 'Nie wczytano pliku „zdjecie.png”. W tym pliku nie ma mapy zapisanej w edytorze.')
+  if (
+    refused !==
+    'Nie wczytano pliku „zdjecie.png”. Nieobsługiwane archiwum. Wybierz ZIP, RAR, C2M, EXE instalatora albo folder mapy.'
+  )
     fail(`map file: a file with no map is refused as „${refused}”`);
   if ((await page.locator('.editor-library .editor-card').count()) !== before)
     fail('map file: a refused file changed the library');

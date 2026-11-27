@@ -1,13 +1,14 @@
 #!/usr/bin/env node
-// Walks a new author from the menu through the first screen, then opens real maps in the editor of a
-// running dev server and works each landed stage on them as an author would (docs/TESTING.md "Editor
-// pass"). Local only: it needs generated content.
+// Walks a new author from the menu through the first screen, loads maps in the old game's format, then
+// opens real maps in the editor of a running dev server and works each landed stage on them as an
+// author would (docs/TESTING.md "Editor pass"). Local only: it needs generated content.
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { chromium } from 'playwright';
 import { VIEWPORT, verifyDevServer } from '../browser/session.mjs';
 import { passFirstScreen } from './editor/first-screen.mjs';
+import { passOriginal } from './editor/original.mjs';
 import { mapResult, passMap } from './editor/pass.mjs';
 
 /** A campaign map with a long script and many files, a multiplayer map with places, groups and
@@ -88,10 +89,14 @@ async function watched(name, result, run) {
 }
 
 try {
-  // The first screen's journey once, then each map.
+  // The first screen's journey and the original-format entrance once, then each map.
   const first = mapResult('first screen');
   await watched('first screen', first, () =>
     passFirstScreen(browser, { origin: options.origin, shots, viewport: VIEWPORT }, first),
+  );
+  const original = mapResult('original format');
+  await watched('original format', original, () =>
+    passOriginal(browser, { origin: options.origin, shots, viewport: VIEWPORT }, original),
   );
   for (const mapId of maps) {
     const result = mapResult(mapId);

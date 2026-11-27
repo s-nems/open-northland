@@ -354,7 +354,11 @@ new unsaved skirmish of that name and size, a stroke paints it, the first Ctrl+S
 own address, „Moje mapy” shows its card and opens over the first screen once the author has a map,
 the file saved from the card and read back in with the first screen's „Wczytaj z pliku” opens as a
 map of its own, a starter map opens as a copy, and „Nowa mapa” from „Moje mapy” over the copy's unsaved change asks
-„Mapa nie jest zapisana” and stays on „Zostań w edytorze”. On each map it reads the size line and „Pozycja” over the map, counts the players, rules,
+„Mapa nie jest zapisana” and stays on „Zostań w edytorze”. Then, in a context of its own, maps in
+the old game's format built from the importer's test support go in from the first screen: a lone
+map.dat cut short is refused beside the buttons, a folder of three maps lists the two that convert
+to tick and names the third, stores both and shows „Wczytano 2 z 3 map” over „Moje mapy”, and a
+folder of one map opens in the editor with „Mapa wczytana” (`original.mjs`). On each map it reads the size line and „Pozycja” over the map, counts the players, rules,
 groups, briefing pages and files against the opened model, places a tree and a wall of the first
 player with „Postaw”, moves the view with Space + drag while a catalogue tile holds the keyboard and
 after a kind found by search was placed, and places nothing, takes the wall's kind and owner back
