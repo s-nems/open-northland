@@ -12,7 +12,7 @@ import { createTooltip } from '../../../view/tooltip.js';
 import { libraryShelf } from '../library/cards.js';
 import { createLibrary, type Library, type LibraryDeps } from '../library/view.js';
 import { createMapFileLoad } from '../map-file/load.js';
-import { menuButton } from '../shell/help.js';
+import { menuButton } from '../shell/menu-button.js';
 import type { GameMapRow } from './game-map-rows.js';
 import { rowLine, rowName } from './game-maps-dialog.js';
 import { blankMapPicture } from './pictures.js';

@@ -1,6 +1,6 @@
-import { button, element, write } from '../../../hud/dom/parts/dom.js';
+import { element, write } from '../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../i18n/editor/index.js';
-import { messages } from '../../../i18n/index.js';
+import { menuButton } from '../shell/menu-button.js';
 
 type HelpRow = keyof EditorMessages['shell']['helpRows'];
 
@@ -41,14 +41,6 @@ function section(title: string): HTMLElement {
   const heading = element('h3', 'on-section');
   write(heading, title);
   return heading;
-}
-
-/** „Wróć do menu”, the game's own words for leaving to its main menu. */
-export function menuButton(onLeave: () => void): HTMLButtonElement {
-  const leave = button('on-button editor-leave');
-  write(leave, messages().hud.returnToMenu);
-  leave.addEventListener('click', onLeave);
-  return leave;
 }
 
 /** Fill the help popover (F1): the mouse, the keys, and the way back to the game's menu. */

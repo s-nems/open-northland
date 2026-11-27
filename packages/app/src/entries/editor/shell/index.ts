@@ -37,6 +37,7 @@ import { editorSeats, rowSentence } from '../check/sentence.js';
 import { createCheckStage } from '../check/stage.js';
 import type { NewMapRequest } from '../first-screen/request.js';
 import type { StartDialogs } from '../first-screen/start.js';
+import { fillHelp } from '../help/help.js';
 import {
   GROUND_WASH_PARTNER,
   HAND_FIXED_ROWS,
@@ -91,7 +92,6 @@ import { followFieldEdit } from './field-edit.js';
 import { createShellFrame } from './frame.js';
 import { createGameSoundPlayer } from './game-sound.js';
 import { watchHeldPointer } from './held-pointer.js';
-import { fillHelp } from './help.js';
 import { type CellTint, hexLineText } from './hex-line.js';
 import { createEditorHold } from './hold.js';
 import { handleShellKey, type ShellKeyActions, watchFieldTyping } from './keys.js';
