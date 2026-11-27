@@ -333,11 +333,14 @@ export function openMapModel(
     assertSameHeader(meta.header, next.header);
     const id = state.subMap;
     if (id === null) throw new Error('map model: the main map is no sub-map');
+    // A hostile meta document may list one id twice: the sub-maps it lists, each once, are compared.
     const others = [...subMaps.keys()].filter((held) => held !== id);
-    const listed = next.subMaps.map((entry) => entry.id);
+    const listed = new Set(next.subMaps.map((entry) => entry.id));
     const expected = adds ? [...others, id] : others;
-    if (listed.length !== expected.length || !expected.every((held) => listed.includes(held))) {
-      throw new Error(`map model: the meta document lists ${listed.join(', ')}, not ${expected.join(', ')}`);
+    if (listed.size !== expected.length || !expected.every((held) => listed.has(held))) {
+      throw new Error(
+        `map model: the meta document lists ${[...listed].join(', ')}, not ${expected.join(', ')}`,
+      );
     }
     const before = meta;
     const put = (listing: MetaDocument, held: boolean): void => {

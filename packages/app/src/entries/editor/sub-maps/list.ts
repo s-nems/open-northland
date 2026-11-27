@@ -116,7 +116,8 @@ export function createSubMapList(deps: SubMapListDeps): SubMapList {
     if (listed === shown) return;
     shown = listed;
     for (const id of [...held.keys()]) if (!listed.some((subMap) => subMap.id === id)) held.delete(id);
-    const items = listed.map(({ id }) => {
+    // A hostile meta document may list one sub-map twice; it is one row.
+    const items = [...new Set(listed.map(({ id }) => id))].map((id) => {
       const row = held.get(id) ?? rowOf(id);
       held.set(id, row);
       const title = titleOf(id);

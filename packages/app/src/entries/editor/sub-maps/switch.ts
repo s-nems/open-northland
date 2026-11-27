@@ -60,7 +60,8 @@ export function createScopeSwitch(
     const listed = model.meta.subMaps;
     setHidden(anchor, listed.length === 0);
     write(label, nameOf(deps.shown));
-    const items = [null, ...listed.map(({ id }) => id)].map((subMap) => {
+    // A hostile meta document may list one sub-map twice; it is one choice.
+    const items = [null, ...new Set(listed.map(({ id }) => id))].map((subMap) => {
       const item = element('li', '');
       const choice = button('editor-scope__item');
       write(choice, nameOf(subMap));
