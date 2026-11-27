@@ -51,7 +51,7 @@ export function createPapersBlock(ctx: PlayersContext): PapersBlock {
   let drawn: readonly unknown[] = [];
 
   const commit = (seat: number, next: (script: ScriptDocument) => ScriptDocument): void => {
-    const script = ctx.model.main.script;
+    const script = ctx.scope.script;
     ctx.commit(scriptEdit(playerStep('paper', { seat }), script, next(script)));
   };
 

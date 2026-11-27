@@ -1,5 +1,5 @@
 import type { History } from '@open-northland/editor/history';
-import type { MapModel, ModelChange } from '@open-northland/editor/model';
+import type { MapModel, MapScopeModel, ModelChange } from '@open-northland/editor/model';
 import {
   beginShadeStroke,
   type Cell,
@@ -51,6 +51,8 @@ export interface FixMap {
 export interface FixToolDeps {
   readonly words: EditorMessages['terrain'];
   readonly model: MapModel;
+  /** The main map or the sub-map the view shows, which the stage edits. */
+  readonly scope: MapScopeModel;
   readonly history: History;
   readonly rules: GroundRules;
   readonly pictures: CellPictures;
@@ -90,9 +92,9 @@ const sameCell = (a: Cell | null, b: Cell | null): boolean =>
   a === b || (a !== null && b !== null && a.column === b.column && a.row === b.row);
 
 export function createFixTool(deps: FixToolDeps): FixTool {
-  const { model, history, rules, map } = deps;
+  const { model, scope, history, rules, map } = deps;
   const words = deps.words.fix;
-  const { terrain } = model.main;
+  const { terrain } = scope;
   const lifetime = new AbortController();
   let chosen: Cell | null = null;
   let hovered: Cell | null = null;
@@ -121,7 +123,7 @@ export function createFixTool(deps: FixToolDeps): FixTool {
       endShade();
       deps.quiet();
       if (fix.picked && sameVariant(fix.held, variant)) return;
-      pickTransition(model, history, rules, at, variant, step('fixTransition'));
+      pickTransition(model, history, scope.subMap, rules, at, variant, step('fixTransition'));
     },
     stored() {
       const at = chosen;
@@ -130,14 +132,14 @@ export function createFixTool(deps: FixToolDeps): FixTool {
       endShade();
       deps.quiet();
       if (fix.picked === back.picked && sameLayers(fix, back)) return;
-      restoreLook(model, history, rules, at, back, step('fixStored'));
+      restoreLook(model, history, scope.subMap, rules, at, back, step('fixStored'));
     },
     shade(value) {
       const at = chosen;
       if (at === null) return;
       if (shading === null) {
         deps.quiet();
-        shading = beginShadeStroke(model, history, rules, at, step('fixShade'));
+        shading = beginShadeStroke(model, history, scope.subMap, rules, at, step('fixShade'));
       }
       shading.stamp(value);
     },
@@ -151,7 +153,7 @@ export function createFixTool(deps: FixToolDeps): FixTool {
         return;
       }
       deps.quiet();
-      restoreAutomatic(model, history, rules, at, step('fixRestore'));
+      restoreAutomatic(model, history, scope.subMap, rules, at, step('fixRestore'));
     },
   });
 
@@ -182,7 +184,7 @@ export function createFixTool(deps: FixToolDeps): FixTool {
     );
   };
   const stopListening = model.listen((change) => {
-    if (change.subMap !== null || chosen === null) return;
+    if (change.subMap !== scope.subMap || chosen === null) return;
     const names =
       change.kind === 'names' && (change.dictionary === 'patterns' || change.dictionary === 'transitions');
     const pictures =

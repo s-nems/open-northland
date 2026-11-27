@@ -55,8 +55,8 @@ export function createUnlockForm(ctx: RecipeContext): RecipeView {
   });
   let draft = blank();
   const player = (): Seat | null => {
-    const seat = draft.player ?? humanSeat(ctx.model);
-    return seated(ctx.model, seat) ? seat : null;
+    const seat = draft.player ?? humanSeat(ctx.scope);
+    return seated(ctx.scope, seat) ? seat : null;
   };
   const tribe = (): string | null => draft.tribe ?? tribeOf(ctx, player());
   const seat = seatField(ctx, 'recipe.unlock.player', said.player, player, (next) => {
@@ -174,6 +174,7 @@ export function createUnlockForm(ctx: RecipeContext): RecipeView {
         throw new Error('rules: the unlock recipe misses a field');
       return unlock(
         ctx.model,
+        ctx.scope.subMap,
         { player: seatOf, tribe: kindOf, thing: unlocked, trigger: when, page: pageChoice(draft) },
         { folder: own.names.unlock, rule: said.rule, page: said.pageLabel },
       );

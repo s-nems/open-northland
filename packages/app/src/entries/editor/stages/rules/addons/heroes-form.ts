@@ -42,7 +42,7 @@ const pointKey = (row: number) => `heroes.${row}.point`;
  */
 export function createHeroesForm(deps: AddonFormDeps & { readonly openPlayers: () => void }): AddonForm {
   const words = deps.words.heroes;
-  const scope = deps.model.main;
+  const { scope } = deps;
   const cells = { width: scope.terrain.width, height: scope.terrain.height };
   return createAddonForm<Heroes, HeroRefusal>(deps, {
     key: 'heroes',

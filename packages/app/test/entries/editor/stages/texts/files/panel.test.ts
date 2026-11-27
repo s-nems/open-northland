@@ -53,6 +53,7 @@ async function open(held = false, envelopes: EnvelopeWriter = IN_THREAD_ENVELOPE
   const stage = createTextsStage({
     words,
     model,
+    scope: model.main,
     history,
     frame: () => document.body,
     scale: () => 1,

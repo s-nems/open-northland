@@ -19,7 +19,7 @@ const rowsOf = (model: MapModel, check: Finding['check']) =>
 describe('game stage findings', () => {
   it('leads each field a deleted seat emptied to its rule line, and names the field by its kind', () => {
     const { model } = openWithScript(rulesScript());
-    commitSeatDeletion(model, createHistory(), deleteSeat(model, 1));
+    commitSeatDeletion(model, createHistory(), deleteSeat(model.main, 1));
     const fill = (rule: string, number: number, index: number, field: string) => ({
       subject: { subMap: null, thing: { kind: 'id', id: rule } },
       stage: 'rules',

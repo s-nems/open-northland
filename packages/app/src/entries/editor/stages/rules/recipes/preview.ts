@@ -5,7 +5,7 @@ import type {
   TextId,
 } from '@open-northland/data/map-format';
 import type { RecordChange } from '@open-northland/editor/history';
-import { type MapModel, patchStrings } from '@open-northland/editor/model';
+import { type MapModel, type MapScopeModel, patchStrings } from '@open-northland/editor/model';
 import { type RecipeEdit, ruleSentence, scriptIndex, sentenceText } from '@open-northland/editor/rules';
 import type { EditorMessages } from '../../../../../i18n/editor/index.js';
 import { currentLocale, mapTextLanguage } from '../../../../../i18n/index.js';
@@ -26,22 +26,23 @@ export interface PreviewRule {
  */
 export function createRecipePreview(
   model: MapModel,
+  shown: MapScopeModel,
   reading: RuleReading,
   content: ContentNames,
   words: EditorMessages,
 ): (edit: RecipeEdit) => readonly PreviewRule[] {
   const scope: { script: ScriptDocument; strings: StringsDocument; briefing: BriefingDocument } = {
-    script: model.main.script,
-    strings: model.main.strings,
-    briefing: model.main.briefing,
+    script: shown.script,
+    strings: shown.strings,
+    briefing: shown.briefing,
   };
   const index = scriptIndex(scope);
   const names = mapNames(scope, () => model.meta, index, content, mapTextLanguage(currentLocale()), words);
   const context = { ...reading.context, names };
   return (edit) => {
-    scope.script = model.main.script;
-    scope.strings = model.main.strings;
-    scope.briefing = model.main.briefing;
+    scope.script = shown.script;
+    scope.strings = shown.strings;
+    scope.briefing = shown.briefing;
     for (const swap of edit.edit.swaps) {
       if (swap.document === 'script') scope.script = swap.next;
       if (swap.document === 'briefing') scope.briefing = swap.next;

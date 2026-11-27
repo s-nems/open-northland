@@ -1,4 +1,5 @@
 import { HALF_CELLS_PER_CELL } from '@open-northland/data';
+import type { SubMapId } from '@open-northland/data/map-format';
 import {
   type Bounds,
   type EditorTerrain,
@@ -6,6 +7,7 @@ import {
   type FishShoal,
   include,
   type MapModel,
+  scopeOf,
   type TerrainDictionary,
   type TerrainLane,
   type TerrainLanes,
@@ -25,7 +27,7 @@ export interface LanePatch {
 }
 
 /**
- * The main map's terrain as it crosses to the world's worker: whole when the map opens, then what
+ * The terrain of the main map or a sub-map as it crosses to the world's worker: whole when the map opens, then what
  * changed since the post before, so an edit's post costs the boxes it changed and not the map.
  */
 export type TerrainPost =
@@ -44,7 +46,7 @@ export function transferablesOf(post: TerrainPost): ArrayBuffer[] {
   return post.kind === 'whole' ? [] : post.lanes.map((patch) => patch.values.buffer as ArrayBuffer);
 }
 
-/** What the main map's terrain changed in since it was last taken. */
+/** What the terrain of one scope changed in since it was last taken. */
 export interface TerrainOutbox {
   /** The terrain's changes since the take before, the whole terrain the first time; null when nothing
    *  changed. */
@@ -52,7 +54,8 @@ export interface TerrainOutbox {
   dispose(): void;
 }
 
-export function createTerrainOutbox(model: MapModel): TerrainOutbox {
+export function createTerrainOutbox(model: MapModel, subMap: SubMapId | null): TerrainOutbox {
+  const scope = scopeOf(model, subMap);
   let whole = true;
   /** Each changed lane's row length and the box it changed in. */
   const boxes = new Map<TerrainLane, { readonly stride: number; readonly bounds: Bounds }>();
@@ -67,7 +70,7 @@ export function createTerrainOutbox(model: MapModel): TerrainOutbox {
     return box.bounds;
   };
   const stop = model.listen((change) => {
-    if (change.subMap !== null) return;
+    if (change.subMap !== subMap) return;
     // A terrain put in place whole, as a resize does, crosses whole again.
     if (change.kind === 'terrain') {
       whole = true;
@@ -81,20 +84,14 @@ export function createTerrainOutbox(model: MapModel): TerrainOutbox {
     else if (change.kind === 'fish') fished = true;
     else if (change.kind === 'cells') {
       const { minCol, maxCol, minRow, maxRow } = change.box;
-      include(boundsOf(change.lane, model.main.terrain.width), minCol, maxCol, minRow, maxRow);
+      include(boundsOf(change.lane, scope.terrain.width), minCol, maxCol, minRow, maxRow);
     } else if (change.kind === 'nodes') {
       const { minHx, maxHx, minHy, maxHy } = change.box;
-      include(
-        boundsOf(change.lane, model.main.terrain.width * HALF_CELLS_PER_CELL),
-        minHx,
-        maxHx,
-        minHy,
-        maxHy,
-      );
+      include(boundsOf(change.lane, scope.terrain.width * HALF_CELLS_PER_CELL), minHx, maxHx, minHy, maxHy);
     }
   });
   const rowsOf = (lane: TerrainLane, stride: number, { minX, maxX, minY, maxY }: Bounds): LanePatch => {
-    const from = model.main.terrain.lanes[lane];
+    const from = scope.terrain.lanes[lane];
     const columns = maxX - minX + 1;
     const values = from.slice(0, columns * (maxY - minY + 1));
     for (let y = minY; y <= maxY; y++) {
@@ -104,7 +101,7 @@ export function createTerrainOutbox(model: MapModel): TerrainOutbox {
   };
   return {
     take() {
-      const { terrain } = model.main;
+      const { terrain } = scope;
       if (whole) {
         whole = false;
         return { kind: 'whole', terrain };

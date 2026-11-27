@@ -50,10 +50,10 @@ export function removeSeat(
   const entry = view.script.seats.find((row) => row.seat === seat);
   if (entry === undefined) return;
   const player = seatText(ctx.words.players, view, seat);
-  const asked = deleteSeat(ctx.model, seat);
+  const asked = deleteSeat(ctx.scope, seat);
   // The deletion is made from the documents as they stand when the author confirms it.
   const run = (): void => {
-    const edit = deleteSeat(ctx.model, seat);
+    const edit = deleteSeat(ctx.scope, seat);
     if (edit.swaps.length === 0) return;
     ctx.deleteSeat(edit);
     // The rules the deletion left to fill in are one click away, beside „Cofnij”.

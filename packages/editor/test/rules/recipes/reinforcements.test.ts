@@ -34,7 +34,8 @@ const BY_LAND: Reinforcements = {
 describe('„Posiłki”', () => {
   it('gives the seat its men at the arrival point by land, then moves the camera there', () => {
     const { model } = openWithScript(rulesScript());
-    const [rule] = swapped(model, reinforcements(model, BY_LAND, NAMES)).script.folders.at(-1)?.rules ?? [];
+    const [rule] =
+      swapped(model, reinforcements(model, null, BY_LAND, NAMES)).script.folders.at(-1)?.rules ?? [];
     const man = {
       op: 'SetHumanX',
       player: 0,
@@ -67,7 +68,7 @@ describe('„Posiłki”', () => {
       },
       page: { held: 'pg1' },
     };
-    const { script } = swapped(model, reinforcements(model, values, NAMES));
+    const { script } = swapped(model, reinforcements(model, null, values, NAMES));
     const [board, at, landing] = script.places.slice(-3);
     const [men, ship] = script.groups.slice(-2);
     expect([men?.kind, men?.label, ship?.kind, ship?.label]).toEqual([
@@ -136,7 +137,7 @@ describe('„Posiłki”', () => {
     const { model } = openWithScript(rulesScript());
     const ship = { vehicleType: 'ship_small', seats: 19, at: { held: 'p1' }, board: { held: 'p1' } } as const;
     const values: Reinforcements = { ...BY_LAND, ship, camera: false };
-    const { script } = swapped(model, reinforcements(model, values, NAMES));
+    const { script } = swapped(model, reinforcements(model, null, values, NAMES));
     expect(script.folders.at(-1)?.rules.map((rule) => rule.label)).toEqual(['Posiłki', 'Posiłki wysiadają']);
   });
 
@@ -151,7 +152,10 @@ describe('„Posiłki”', () => {
       { ...script, groups: [...script.groups, { id: 'g9', kind: 'vehicles', number: 1 }] },
       ['rules'],
     );
-    const written = swapped(model, reinforcements(model, { ...BY_LAND, ship, camera: false }, NAMES)).script;
+    const written = swapped(
+      model,
+      reinforcements(model, null, { ...BY_LAND, ship, camera: false }, NAMES),
+    ).script;
     const [men, vessel] = written.groups.slice(-2);
     // The men skip 1, which the vehicles hold; the ship skips 1, its own space's, and 2, the men's.
     expect([men?.kind, men?.number, vessel?.kind, vessel?.number]).toEqual(['people', 2, 'vehicles', 3]);
@@ -159,8 +163,8 @@ describe('„Posiłki”', () => {
 
   it('refuses no men, or more than the ship seats', () => {
     const { model } = openWithScript(rulesScript());
-    expect(() => reinforcements(model, { ...BY_LAND, troops: [] }, NAMES)).toThrow(RangeError);
+    expect(() => reinforcements(model, null, { ...BY_LAND, troops: [] }, NAMES)).toThrow(RangeError);
     const ship = { vehicleType: 'ship_big', seats: 9, at: { held: 'p1' }, board: { held: 'p1' } } as const;
-    expect(() => reinforcements(model, { ...BY_LAND, ship }, NAMES)).toThrow(RangeError);
+    expect(() => reinforcements(model, null, { ...BY_LAND, ship }, NAMES)).toThrow(RangeError);
   });
 });

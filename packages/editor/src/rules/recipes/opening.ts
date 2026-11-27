@@ -1,3 +1,4 @@
+import type { SubMapId } from '@open-northland/data/map-format';
 import type { MapContent } from '../../model/index.js';
 import { type PageChoice, type RecipeEdit, writeRecipe } from './writer.js';
 
@@ -21,8 +22,13 @@ export interface OpeningNames {
  * rule, whose only condition always holds, listed until the match is won, so the rule holds that
  * condition as the corpus's 134 opening rules do.
  */
-export function openingBriefing(map: MapContent, values: OpeningBriefing, names: OpeningNames): RecipeEdit {
-  return writeRecipe(map, names.folder, (writer) => {
+export function openingBriefing(
+  map: MapContent,
+  subMap: SubMapId | null,
+  values: OpeningBriefing,
+  names: OpeningNames,
+): RecipeEdit {
+  return writeRecipe(map, subMap, names.folder, (writer) => {
     const page = writer.page(values.page, names.page);
     const ids = writer.ruleIds(1);
     const goal = values.objective.trim() === '' ? undefined : writer.text(values.objective);

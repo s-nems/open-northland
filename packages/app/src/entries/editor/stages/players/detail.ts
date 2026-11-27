@@ -73,9 +73,8 @@ export function createSeatDetail(
   const bans = createBansBlock(ctx);
   const offers = createOffersBlock({
     words: ctx.words,
-    script: () => ctx.model.main.script,
-    commit: (seat, next) =>
-      ctx.commit(scriptEdit(playerStep('offer', { seat }), ctx.model.main.script, next)),
+    script: () => ctx.scope.script,
+    commit: (seat, next) => ctx.commit(scriptEdit(playerStep('offer', { seat }), ctx.scope.script, next)),
     goods: ctx.choices.goods,
     goodIcons: ctx.goodIcons,
     buildingName: (building) => buildingName(ctx, building),
@@ -100,12 +99,12 @@ export function createSeatDetail(
     own.advanced.neverDies,
     SEAT_LINE_KEYS.neverDies,
     (seat, on) => {
-      const script = ctx.model.main.script;
+      const script = ctx.scope.script;
       ctx.commit(scriptEdit(playerStep('neverDies', { seat }), script, setNeverDies(script, seat, on)));
     },
   );
   const hidden = flag(FLAG_KEYS.hideInMenu, own.advanced.hidden, SEAT_LINE_KEYS.hideInMenu, (seat, on) => {
-    const script = ctx.model.main.script;
+    const script = ctx.scope.script;
     ctx.commit(scriptEdit(playerStep('hideInMenu', { seat }), script, setHiddenInMenu(script, seat, on)));
   });
   write(neverDies.note, own.advanced.neverDiesNote);

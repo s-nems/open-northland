@@ -1,5 +1,5 @@
 import type { History } from '@open-northland/editor/history';
-import type { MapModel } from '@open-northland/editor/model';
+import type { MapModel, MapScopeModel } from '@open-northland/editor/model';
 import {
   brushNodes,
   type EraserFilter,
@@ -27,6 +27,8 @@ export interface EraserOptions {
 export interface EraseToolDeps {
   readonly words: EditorMessages;
   readonly model: MapModel;
+  /** The main map or the sub-map the view shows, which the stage edits. */
+  readonly scope: MapScopeModel;
   readonly history: History;
   /** Every landscape kind of the content by name, which the filter reads the category of. */
   readonly kinds: ReadonlyMap<string, LandscapeKind>;
@@ -61,9 +63,9 @@ const LARGER_KEY = ']';
  * the object of one node.
  */
 export function createEraseTool(deps: EraseToolDeps): EraseTool {
-  const { model, map } = deps;
+  const { model, scope, map } = deps;
   const words = deps.words.objects;
-  const { terrain } = model.main;
+  const { terrain } = scope;
   let hovered: OutlineCentre | null = null;
   let marks: EraserMarks | null = null;
   /** Whether the outline is shown, so a tool that is put away hides it once and then leaves it be. */
@@ -87,11 +89,11 @@ export function createEraseTool(deps: EraseToolDeps): EraseTool {
       ({ name: { key: 'objects.steps.erase', params: { count } }, stage: 'objects' }) as const;
     askAboutGroups({
       words: deps.words,
-      scope: model.main,
+      scope: scope,
       erased: marked.marked,
       scale: map.scale(),
       erase(erased, count) {
-        eraseObjects(model, deps.history, null, erased, step(count));
+        eraseObjects(model, deps.history, scope.subMap, erased, step(count));
       },
       closed() {
         map.marks.erasing(null);
@@ -112,7 +114,7 @@ export function createEraseTool(deps: EraseToolDeps): EraseTool {
     pick: () => {},
     begin() {
       const { filter, size } = deps.options();
-      const open = eraserMarks(model.main, deps.kinds, filter, (node) => map.buildingOn(node));
+      const open = eraserMarks(scope, deps.kinds, filter, (node) => map.buildingOn(node));
       marks = open;
       // The brush's stamp spacing counted in nodes, half the way it counts in vertices, so a drag of a
       // brush one cell wide misses no node.

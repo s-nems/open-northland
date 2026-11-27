@@ -1,4 +1,4 @@
-import type { AreaId, ResultLine, Seat } from '@open-northland/data/map-format';
+import type { AreaId, ResultLine, Seat, SubMapId } from '@open-northland/data/map-format';
 import type { MapContent } from '../../model/index.js';
 import { type Trigger, triggerLines } from './trigger.js';
 import { type PlaceChoice, type RecipeEdit, type RecipeWriter, writeRecipe } from './writer.js';
@@ -22,8 +22,13 @@ export interface RevealNames {
 
 /** „Odkryj obszar”: one rule, on at start, that reveals the area or the whole map to the seat when the
  *  trigger holds, then moves the camera where asked. */
-export function revealArea(map: MapContent, values: RevealArea, names: RevealNames): RecipeEdit {
-  return writeRecipe(map, names.folder, (writer) => {
+export function revealArea(
+  map: MapContent,
+  subMap: SubMapId | null,
+  values: RevealArea,
+  names: RevealNames,
+): RecipeEdit {
+  return writeRecipe(map, subMap, names.folder, (writer) => {
     const conditions = triggerLines(writer, values.trigger);
     const area = revealedArea(writer, values.area);
     const camera = values.camera === null ? undefined : writer.place(values.camera);

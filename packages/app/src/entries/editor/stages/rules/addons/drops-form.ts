@@ -17,7 +17,7 @@ import { section } from './parts.js';
  */
 export function createDropsForm(deps: AddonFormDeps & { readonly openPlayers: () => void }): AddonForm {
   const words = deps.words.deathDrops;
-  const scope = deps.model.main;
+  const { scope } = deps;
   return createAddonForm<DeathDrops, SeatListRefusal>(deps, {
     key: 'deathDrops',
     name: deps.words.kinds.deathDrops.name,

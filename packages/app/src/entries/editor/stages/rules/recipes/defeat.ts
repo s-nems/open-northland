@@ -43,7 +43,7 @@ const PICKED = 'picked';
 export function createDefeatForm(ctx: RecipeContext): RecipeView {
   const own = ctx.words.rules.recipes;
   const said = own.defeat;
-  const script = () => ctx.model.main.script;
+  const script = () => ctx.scope.script;
   const blank = (): Draft => ({ hero: null, loser: null, page: 'new', title: said.pageLabel, body: '' });
   let draft = blank();
   const quoted = (text: string) => formatMessage(ctx.words.rules.vocabulary.values.quoted, { text });
@@ -120,7 +120,7 @@ export function createDefeatForm(ctx: RecipeContext): RecipeView {
         }
         ctx.map.release();
         draft.hero = { unit: unit.id };
-        if (draft.loser === null && unit.seat !== 'wild' && seated(ctx.model, unit.seat))
+        if (draft.loser === null && unit.seat !== 'wild' && seated(ctx.scope, unit.seat))
           draft.loser = unit.seat;
         ctx.changed();
         back();
@@ -137,7 +137,7 @@ export function createDefeatForm(ctx: RecipeContext): RecipeView {
     ctx,
     'recipe.defeat.loser',
     said.loser,
-    () => draft.loser ?? humanSeat(ctx.model),
+    () => draft.loser ?? humanSeat(ctx.scope),
     (seat) => {
       draft.loser = seat;
     },
@@ -162,8 +162,8 @@ export function createDefeatForm(ctx: RecipeContext): RecipeView {
   const root = element('div', 'editor-recipe__fields');
   root.append(heroField, moves, loser.element, page.element, lobby);
   const loserSeat = (): Seat | null => {
-    const seat = draft.loser ?? humanSeat(ctx.model);
-    return seated(ctx.model, seat) ? seat : null;
+    const seat = draft.loser ?? humanSeat(ctx.scope);
+    return seated(ctx.scope, seat) ? seat : null;
   };
 
   return {
@@ -208,6 +208,7 @@ export function createDefeatForm(ctx: RecipeContext): RecipeView {
       if (heroGroup === null || seat === null) throw new Error('rules: the defeat recipe misses a field');
       return defeatOnDeath(
         ctx.model,
+        ctx.scope.subMap,
         { hero: heroGroup, loser: seat, page: pageChoice(draft) },
         { folder: own.names.defeat, rule: said.rule, page: said.pageLabel },
       );

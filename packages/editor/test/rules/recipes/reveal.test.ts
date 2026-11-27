@@ -11,6 +11,7 @@ describe('„Odkryj obszar”', () => {
     const { model } = openWithScript(rulesScript());
     const written = revealArea(
       model,
+      null,
       { player: 0, area: { held: 'a1' }, trigger: { kind: 'start' }, camera: { held: 'p1' } },
       NAMES,
     );
@@ -30,6 +31,7 @@ describe('„Odkryj obszar”', () => {
     const { model } = openWithScript(rulesScript());
     const timed = revealArea(
       model,
+      null,
       { player: 1, area: 'wholeMap', trigger: { kind: 'time', seconds: 90 }, camera: null },
       NAMES,
     );
@@ -40,6 +42,7 @@ describe('„Odkryj obszar”', () => {
     ]);
     const after = revealArea(
       model,
+      null,
       { player: 0, area: 'wholeMap', trigger: { kind: 'rule', rule: 'r2' }, camera: null },
       NAMES,
     );
@@ -53,6 +56,7 @@ describe('„Odkryj obszar”', () => {
     const after = (rule: RuleId) =>
       revealArea(
         model,
+        null,
         { player: 0, area: 'wholeMap', trigger: { kind: 'rule', rule }, camera: null },
         NAMES,
       );

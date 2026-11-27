@@ -1,5 +1,5 @@
 import type { Rule, RuleId, TextId } from '@open-northland/data/map-format';
-import type { MapModel } from '@open-northland/editor/model';
+import type { MapModel, MapScopeModel } from '@open-northland/editor/model';
 import {
   goalSentence,
   resultSentence,
@@ -90,24 +90,18 @@ export interface RuleReading {
   places(text: TextId): number;
 }
 
-/** The words of the model's main map in the editor's language; the map's texts in that language, else
+/** The words of the shown scope `scope` of `model` in the editor's language; the map's texts in that language, else
  *  in the one its readers fall back to. */
 export function ruleReading(
   model: MapModel,
+  scope: MapScopeModel,
   index: ScriptIndex,
   content: ContentNames,
   words: EditorMessages,
 ): RuleReading {
   const list = words.rules.list;
   const tag = bcp47Tag();
-  const names = mapNames(
-    model.main,
-    () => model.meta,
-    index,
-    content,
-    mapTextLanguage(currentLocale()),
-    words,
-  );
+  const names = mapNames(scope, () => model.meta, index, content, mapTextLanguage(currentLocale()), words);
   const context: SentenceContext = {
     vocabulary: words.rules.vocabulary,
     names,
@@ -117,7 +111,7 @@ export function ruleReading(
   // A row's short form reads its lines without their asides.
   const brief: SentenceContext = { ...context, brief: true };
   const texts = ruleTexts(
-    model.main,
+    scope,
     () => model.meta,
     index,
     context,
@@ -131,9 +125,9 @@ export function ruleReading(
     readonly of: ReadonlyMap<TextId, readonly TextUse[]>;
   } | null = null;
   const places = (text: TextId): number => {
-    const from = [model.main.script, model.main.briefing];
+    const from = [scope.script, scope.briefing];
     if (uses === null || uses.from.some((document, at) => document !== from[at]))
-      uses = { from, of: textUses(model.main) };
+      uses = { from, of: textUses(scope) };
     return uses.of.get(text)?.length ?? 0;
   };
 

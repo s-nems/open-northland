@@ -1,5 +1,11 @@
 import { BRIGHTNESS_NEUTRAL, SHADE_MAX, TRANSITION_PAIRS } from '@open-northland/data';
-import { NO_OVERLAY, overlayValue, shadeRule, transitionRef } from '@open-northland/data/map-format';
+import {
+  NO_OVERLAY,
+  overlayValue,
+  type SubMapId,
+  shadeRule,
+  transitionRef,
+} from '@open-northland/data/map-format';
 import { growBox } from '@open-northland/render/data';
 import type { History } from '../history/index.js';
 import {
@@ -10,6 +16,7 @@ import {
   type MapModel,
   NO_SHADE_EXCEPTION,
   OUT_OF_SET,
+  scopeOf,
   type TerrainEdit,
 } from '../model/index.js';
 import { beginStroke, type Stroke } from './brush-stroke.js';
@@ -188,7 +195,7 @@ function assertOnMap({ width, height }: EditorTerrain, { column, row }: Cell): v
 }
 
 /**
- * Writes `variant` into layer 1 of both triangles of the cell of the main map of `model` and puts the
+ * Writes `variant` into layer 1 of both triangles of the cell of the main map or sub-map `subMap` of `model` and puts the
  * cell in `picks`, as one undo step `name` of `history`, none where the cell holds it already; it
  * leaves layer 2 as it is. Throws a RangeError for a cell off the map or a variant {@link cellFixAt}
  * does not offer there.
@@ -196,16 +203,17 @@ function assertOnMap({ width, height }: EditorTerrain, { column, row }: Cell): v
 export function pickTransition(
   model: MapModel,
   history: History,
+  subMap: SubMapId | null,
   rules: GroundRules,
   cell: Cell,
   variant: TransitionVariant,
   name: CatalogueText,
 ): void {
-  const { terrain } = model.main;
+  const { terrain } = scopeOf(model, subMap);
   if (!cellFixAt(terrain, rules, cell).variants.some((offered) => sameVariant(offered, variant)))
     throw new RangeError(`cell fix: ${variant.record} ${variant.pair} is no variant of the cell`);
   const index = cell.row * terrain.width + cell.column;
-  writeOnce(model, history, rules, name, (edit) => {
+  writeOnce(model, history, subMap, rules, name, (edit) => {
     const value = overlayValue(edit.nameIndex('transitions', variant.record), variant.pair);
     for (const { lane } of FIRST_LAYERS)
       if (terrain.lanes[lane][index] !== value) edit.set(lane, index, value);
@@ -214,7 +222,7 @@ export function pickTransition(
 }
 
 /**
- * Begins „Cień zbocza” on the cell of the main map of `model`, as the step `name` of `history`: each
+ * Begins „Cień zbocza” on the cell of the main map or sub-map `subMap` of `model`, as the step `name` of `history`: each
  * stamp gives the cell a shade, so a slider's run is one undo step. A shade the shading rule gives the
  * cell leaves no exception. Throws a RangeError for a cell off the map, and a stamp throws one for a
  * shade outside {@link SHADE_RANGE}.
@@ -222,16 +230,17 @@ export function pickTransition(
 export function beginShadeStroke(
   model: MapModel,
   history: History,
+  subMap: SubMapId | null,
   rules: GroundRules,
   cell: Cell,
   name: CatalogueText,
 ): Stroke<number> {
-  const { terrain } = model.main;
+  const { terrain } = scopeOf(model, subMap);
   assertOnMap(terrain, cell);
   const index = cell.row * terrain.width + cell.column;
   // The stroke changes no height or ground, so the rule's answer holds through it.
   const ruled = shadeAtCell(terrain, rules, cell);
-  return beginStroke<number>(model, history, name, (edit) => ({
+  return beginStroke<number>(model, history, subMap, name, (edit) => ({
     upkeep: terrainUpkeep(terrain, edit, rules, { protectHandPicked: true }),
     write(shade) {
       if (!Number.isInteger(shade) || shade < SHADE_RANGE.least || shade > SHADE_RANGE.most)
@@ -243,7 +252,7 @@ export function beginShadeStroke(
 }
 
 /**
- * „Przywróć dobór automatyczny”: takes the cell of the main map of `model` out of `picks`, drops its
+ * „Przywróć dobór automatyczny”: takes the cell of the main map or sub-map `subMap` of `model` out of `picks`, drops its
  * `shade` exception and gives it the transition rule's overlays in every layer, as one undo step
  * `name` of `history`, none where the cell is {@link CellFix.automatic} already. Throws a RangeError for
  * a cell off the map.
@@ -251,14 +260,15 @@ export function beginShadeStroke(
 export function restoreAutomatic(
   model: MapModel,
   history: History,
+  subMap: SubMapId | null,
   rules: GroundRules,
   cell: Cell,
   name: CatalogueText,
 ): void {
-  const { terrain } = model.main;
+  const { terrain } = scopeOf(model, subMap);
   assertOnMap(terrain, cell);
   const index = cell.row * terrain.width + cell.column;
-  writeOnce(model, history, rules, name, (edit) => {
+  writeOnce(model, history, subMap, rules, name, (edit) => {
     if (terrain.lanes.picks[index] !== OUT_OF_SET) edit.set('picks', index, OUT_OF_SET);
     if (terrain.lanes.shade[index] !== NO_SHADE_EXCEPTION) edit.set('shade', index, NO_SHADE_EXCEPTION);
     transitionBake(terrain, edit, rules.transitions).reset({
@@ -271,24 +281,25 @@ export function restoreAutomatic(
 }
 
 /**
- * „Teraz”: gives the cell of the main map of `model` the overlays and the place in `picks` of `look`,
+ * „Teraz”: gives the cell of the main map or sub-map `subMap` of `model` the overlays and the place in `picks` of `look`,
  * as one undo step `name` of `history`, none where it holds them already; its shade stays. Throws a
  * RangeError for a cell off the map or a look of other than four layers.
  */
 export function restoreLook(
   model: MapModel,
   history: History,
+  subMap: SubMapId | null,
   rules: GroundRules,
   cell: Cell,
   look: CellLook,
   name: CatalogueText,
 ): void {
-  const { terrain } = model.main;
+  const { terrain } = scopeOf(model, subMap);
   assertOnMap(terrain, cell);
   if (look.layers.length !== CELL_LAYERS.length)
     throw new RangeError(`cell fix: a look of ${look.layers.length} layers`);
   const index = cell.row * terrain.width + cell.column;
-  writeOnce(model, history, rules, name, (edit) => {
+  writeOnce(model, history, subMap, rules, name, (edit) => {
     for (const [slot, { lane }] of CELL_LAYERS.entries()) {
       const variant = look.layers[slot] ?? null;
       const value =
@@ -302,17 +313,18 @@ export function restoreLook(
   });
 }
 
-/** One write of the main map of `model` as the step `name`, which a write that changed nothing leaves
+/** One write of the main map or sub-map `subMap` of `model` as the step `name`, which a write that changed nothing leaves
  *  out of `history`. */
 function writeOnce(
   model: MapModel,
   history: History,
+  subMap: SubMapId | null,
   rules: GroundRules,
   name: CatalogueText,
   write: (edit: TerrainEdit) => void,
 ): void {
-  const { terrain } = model.main;
-  const stroke = beginStroke<null>(model, history, name, (edit) => ({
+  const { terrain } = scopeOf(model, subMap);
+  const stroke = beginStroke<null>(model, history, subMap, name, (edit) => ({
     upkeep: terrainUpkeep(terrain, edit, rules, { protectHandPicked: true }),
     write: () => write(edit),
   }));

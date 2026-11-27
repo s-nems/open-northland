@@ -6,7 +6,7 @@ import {
   type ScriptDocument,
   TributeId,
 } from '@open-northland/data/map-format';
-import { freeLabel, type MapModel } from '@open-northland/editor/model';
+import { freeLabel, type MapModel, type MapScopeModel } from '@open-northland/editor/model';
 import {
   addRuleWith,
   addSignal,
@@ -50,6 +50,8 @@ const isTribute = (thing: Thing): thing is Tribute => TributeId.safeParse(thing.
 export interface SignalsTabDeps {
   readonly words: EditorMessages;
   readonly model: MapModel;
+  /** The main map or the sub-map the view shows, which the stage edits. */
+  readonly scope: MapScopeModel;
   readonly reading: RuleReading;
   readonly index: ScriptIndex;
   /** The goods a tribute may ask for. */
@@ -84,7 +86,7 @@ export function createSignalsTab(deps: SignalsTabDeps): ThingTab<Thing> {
   const own = words.rules.signals;
   const { slots } = words.rules;
   const { values } = words.rules.vocabulary;
-  const scope = model.main;
+  const { scope } = deps;
   const script = (): ScriptDocument => scope.script;
   const kindOf = (thing: Thing): Kind => (isTribute(thing) ? 'tribute' : 'signal');
   /** A tribute without a name is titled by what it asks; null for a signal or a tribute that asks none. */

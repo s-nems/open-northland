@@ -1,8 +1,19 @@
 import { HALF_CELLS_PER_CELL, MAP_WEATHER_DENSITY_FULL } from '@open-northland/data';
-import { MAX_LIST_ENTRIES, type ScriptDocument, WEATHER_SECTION } from '@open-northland/data/map-format';
+import {
+  MAX_LIST_ENTRIES,
+  type ScriptDocument,
+  type SubMapId,
+  WEATHER_SECTION,
+} from '@open-northland/data/map-format';
 import { WEATHER_KINDS } from '@open-northland/render/data';
 import { commitDocumentEdit, type History } from '../history/index.js';
-import type { CatalogueText, EditorTerrain, MapModel, ModelPart } from '../model/index.js';
+import {
+  type CatalogueText,
+  type EditorTerrain,
+  type MapModel,
+  type ModelPart,
+  scopeOf,
+} from '../model/index.js';
 
 /** One weather area the map starts with: its kind, its rectangle of nodes and its density. */
 export type WeatherArea = ScriptDocument['start']['weather'][number];
@@ -83,19 +94,20 @@ export function withoutWeatherArea(script: ScriptDocument, index: number): Scrip
   };
 }
 
-/** Puts `edit` of the main map's script, one of the functions above, in place as one undo step of the
- *  Terrain stage named `step`. */
+/** Puts `edit` of the script of the main map or sub-map `subMap`, one of the functions above, in place
+ *  as one undo step of the Terrain stage named `step`. */
 export function commitWeather(
   model: MapModel,
   history: History,
+  subMap: SubMapId | null,
   edit: (script: ScriptDocument) => ScriptDocument,
   step: CatalogueText,
 ): void {
-  const base = model.main.script;
+  const base = scopeOf(model, subMap).script;
   commitDocumentEdit(model, history, {
     stage: 'terrain',
-    subMap: null,
+    subMap,
     step,
-    swaps: [{ document: 'script', subMap: null, base, next: edit(base), parts: WEATHER_PARTS }],
+    swaps: [{ document: 'script', subMap, base, next: edit(base), parts: WEATHER_PARTS }],
   });
 }

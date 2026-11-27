@@ -42,6 +42,7 @@ function meadowOnMountain(): { model: MapModel; terrain: EditorTerrain } {
   const painting = beginBrushStroke(
     opened.model,
     createHistory(),
+    null,
     RULES,
     { kind: 'ground', material: 'meadow green' },
     { protectHandPicked: true },
@@ -92,7 +93,7 @@ describe('cell fix', () => {
     const before = snapshot(terrain);
     const variant = { record: 'meadow 2', pair: 4 };
 
-    pickTransition(model, history, RULES, BESIDE, variant, NAME);
+    pickTransition(model, history, null, RULES, BESIDE, variant, NAME);
     expect(drawnLayer(terrain, lanes.transitionsA1[cell] ?? NO_OVERLAY)).toBe('meadow 2 4');
     expect(drawnLayer(terrain, lanes.transitionsB1[cell] ?? NO_OVERLAY)).toBe('meadow 2 4');
     expect([lanes.transitionsA2[cell], lanes.picks[cell]]).toEqual([layer2, IN_SET]);
@@ -125,45 +126,45 @@ describe('cell fix', () => {
       null,
     ]);
     const before = snapshot(terrain);
-    pickTransition(model, history, RULES, BESIDE, { record: 'meadow 1', pair: 0 }, NAME);
-    restoreAutomatic(model, history, RULES, BESIDE, NAME);
-    restoreLook(model, history, RULES, BESIDE, look, NAME);
+    pickTransition(model, history, null, RULES, BESIDE, { record: 'meadow 1', pair: 0 }, NAME);
+    restoreAutomatic(model, history, null, RULES, BESIDE, NAME);
+    restoreLook(model, history, null, RULES, BESIDE, look, NAME);
     expect(snapshot(terrain).lanes).toEqual(before.lanes);
     const step = history.nextUndo;
-    restoreLook(model, history, RULES, BESIDE, look, NAME);
+    restoreLook(model, history, null, RULES, BESIDE, look, NAME);
     expect(history.nextUndo).toBe(step);
     history.undo();
     expect(cellFixAt(terrain, RULES, BESIDE).automatic).toBe(true);
     // A picked look comes back picked.
-    pickTransition(model, history, RULES, BESIDE, { record: 'meadow 1', pair: 4 }, NAME);
+    pickTransition(model, history, null, RULES, BESIDE, { record: 'meadow 1', pair: 4 }, NAME);
     const picked = cellFixAt(terrain, RULES, BESIDE);
-    restoreAutomatic(model, history, RULES, BESIDE, NAME);
-    restoreLook(model, history, RULES, BESIDE, picked, NAME);
+    restoreAutomatic(model, history, null, RULES, BESIDE, NAME);
+    restoreLook(model, history, null, RULES, BESIDE, picked, NAME);
     expect(terrain.lanes.picks[cell]).toBe(IN_SET);
     expect(drawnLayer(terrain, terrain.lanes.transitionsB1[cell] ?? NO_OVERLAY)).toBe('meadow 1 4');
-    expect(() => restoreLook(model, history, RULES, BESIDE, { layers: [], picked: false }, NAME)).toThrow(
-      RangeError,
-    );
+    expect(() =>
+      restoreLook(model, history, null, RULES, BESIDE, { layers: [], picked: false }, NAME),
+    ).toThrow(RangeError);
   });
 
   it('leaves no step where the cell holds the variant already, and refuses one it does not offer', () => {
     const { model, terrain } = meadowOnMountain();
     const history = createHistory();
-    pickTransition(model, history, RULES, BESIDE, { record: 'meadow 1', pair: 0 }, NAME);
+    pickTransition(model, history, null, RULES, BESIDE, { record: 'meadow 1', pair: 0 }, NAME);
     history.undo();
     history.redo();
     const after = snapshot(terrain);
-    pickTransition(model, history, RULES, BESIDE, { record: 'meadow 1', pair: 0 }, NAME);
+    pickTransition(model, history, null, RULES, BESIDE, { record: 'meadow 1', pair: 0 }, NAME);
     expect(history.undo()).not.toBeNull();
     expect(history.undo()).toBeNull();
     history.redo();
     expect(snapshot(terrain)).toEqual(after);
-    expect(() => pickTransition(model, history, RULES, BESIDE, { record: 'coast 1', pair: 0 }, NAME)).toThrow(
-      RangeError,
-    );
-    expect(() => pickTransition(model, history, RULES, AWAY, { record: 'meadow 1', pair: 0 }, NAME)).toThrow(
-      RangeError,
-    );
+    expect(() =>
+      pickTransition(model, history, null, RULES, BESIDE, { record: 'coast 1', pair: 0 }, NAME),
+    ).toThrow(RangeError);
+    expect(() =>
+      pickTransition(model, history, null, RULES, AWAY, { record: 'meadow 1', pair: 0 }, NAME),
+    ).toThrow(RangeError);
     expect(() => cellFixAt(terrain, RULES, { column: WIDTH, row: 0 })).toThrow(RangeError);
     expect(snapshot(terrain)).toEqual(after);
   });
@@ -172,13 +173,14 @@ describe('cell fix', () => {
     const { model, terrain } = meadowOnMountain();
     const history = createHistory();
     const cell = at(BESIDE.column, BESIDE.row);
-    pickTransition(model, history, RULES, BESIDE, { record: 'meadow 2', pair: 5 }, NAME);
+    pickTransition(model, history, null, RULES, BESIDE, { record: 'meadow 2', pair: 5 }, NAME);
     const picked = terrain.lanes.transitionsB1[cell];
     const footprint = brushFootprint({ size: 1, shape: 'circle' }, WIDTH, WIDTH);
     const paint = (protectHandPicked: boolean) => {
       const painting = beginBrushStroke(
         model,
         history,
+        null,
         RULES,
         { kind: 'ground', material: 'meadow green' },
         { protectHandPicked },
@@ -198,7 +200,7 @@ describe('cell fix', () => {
     const history = createHistory();
     const cell = at(BESIDE.column, BESIDE.row);
     const ruled = cellFixAt(terrain, RULES, BESIDE).shade;
-    const run = beginShadeStroke(model, history, RULES, BESIDE, NAME);
+    const run = beginShadeStroke(model, history, null, RULES, BESIDE, NAME);
     for (const shade of [ruled + 3, ruled + 9, 200]) run.stamp(shade);
     run.end();
     expect(terrain.lanes.shade[cell]).toBe(200);
@@ -208,7 +210,7 @@ describe('cell fix', () => {
     expect(history.nextUndo).toBeNull();
 
     history.redo();
-    const back = beginShadeStroke(model, history, RULES, BESIDE, NAME);
+    const back = beginShadeStroke(model, history, null, RULES, BESIDE, NAME);
     back.stamp(ruled);
     expect(() => back.stamp(256)).toThrow(RangeError);
     // The lane's own mark of no exception is no shade either.
@@ -223,8 +225,8 @@ describe('cell fix', () => {
     const history = createHistory();
     const cell = at(BESIDE.column, BESIDE.row);
     const ruled = snapshot(terrain);
-    pickTransition(model, history, RULES, BESIDE, { record: 'meadow 1', pair: 2 }, NAME);
-    const shade = beginShadeStroke(model, history, RULES, BESIDE, NAME);
+    pickTransition(model, history, null, RULES, BESIDE, { record: 'meadow 1', pair: 2 }, NAME);
+    const shade = beginShadeStroke(model, history, null, RULES, BESIDE, NAME);
     shade.stamp(40);
     shade.end();
     // An overlay the rule does not give, as an imported map may hold one, in layer 2.
@@ -233,7 +235,7 @@ describe('cell fix', () => {
     imported.finish({ name: NAME, stage: 'terrain' });
     const fixed = snapshot(terrain);
 
-    restoreAutomatic(model, history, RULES, BESIDE, NAME);
+    restoreAutomatic(model, history, null, RULES, BESIDE, NAME);
     expect(cellFixAt(terrain, RULES, BESIDE)).toMatchObject({
       picked: false,
       shadeSet: false,
@@ -258,14 +260,14 @@ describe('cell fix', () => {
     imported2.set('transitionsA2', otherCell, overlayValue(imported2.nameIndex('transitions', 'coast 1'), 4));
     imported2.finish({ name: NAME, stage: 'terrain' });
     expect(cellFixAt(terrain, RULES, other)).toMatchObject({ picked: false, automatic: false });
-    restoreAutomatic(model, history, RULES, other, NAME);
+    restoreAutomatic(model, history, null, RULES, other, NAME);
     expect(terrain.lanes.transitionsA2[otherCell]).toBe(ruled.lanes.transitionsA2?.[otherCell]);
     expect(cellFixAt(terrain, RULES, other).automatic).toBe(true);
 
     // A cell as the rule leaves it gives no step.
     const plain = { column: 7, row: 6 };
     const steps = history.nextUndo;
-    restoreAutomatic(model, history, RULES, plain, NAME);
+    restoreAutomatic(model, history, null, RULES, plain, NAME);
     expect(history.nextUndo).toBe(steps);
   });
 });

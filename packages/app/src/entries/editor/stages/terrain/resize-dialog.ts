@@ -3,6 +3,7 @@ import {
   type CellSize,
   MAP_SIDE,
   type MapModel,
+  type MapScopeModel,
   RESIZE_ANCHORS,
   type ResizeAnchor,
   type ResizeFrame,
@@ -45,6 +46,8 @@ const FIRST_ANCHOR: ResizeAnchor = 'c';
 export interface ResizeDialogDeps {
   readonly words: EditorMessages;
   readonly model: MapModel;
+  /** The main map or the sub-map the view shows, which the stage edits. */
+  readonly scope: MapScopeModel;
   readonly history: History;
   readonly rules: GroundRules;
   /** The category of a landscape kind by its name, as the Obiekty catalogue shows it; „Inne” for one the
@@ -66,7 +69,7 @@ export interface ResizeDialogDeps {
  * the map, which its list would no longer tell.
  */
 export function openResizeDialog(deps: ResizeDialogDeps): { close(): void } {
-  const { words, model } = deps;
+  const { words, model, scope } = deps;
   const own = words.terrain.resize;
   const tag = bcp47Tag();
   const counted = (
@@ -74,7 +77,7 @@ export function openResizeDialog(deps: ResizeDialogDeps): { close(): void } {
     count: number,
     values: Readonly<Record<string, string | number>> = {},
   ) => formatMessage(pluralForm(count, forms, tag), { count, ...values });
-  const current: CellSize = { width: model.main.terrain.width, height: model.main.terrain.height };
+  const current: CellSize = { width: scope.terrain.width, height: scope.terrain.height };
   let anchor: ResizeAnchor = FIRST_ANCHOR;
   let preview: ResizePreview | null = null;
   let cuts = false;
@@ -96,7 +99,7 @@ export function openResizeDialog(deps: ResizeDialogDeps): { close(): void } {
         run: () => {
           const request = requested();
           if (request === null) return;
-          commitResize(model, deps.history, deps.rules, planResize(model, null, request));
+          commitResize(model, deps.history, deps.rules, planResize(model, scope.subMap, request));
         },
       },
     },
@@ -232,7 +235,7 @@ export function openResizeDialog(deps: ResizeDialogDeps): { close(): void } {
       else note.say(refused);
     }
     const request = requested();
-    preview = request === null ? null : previewResize(model, null, request);
+    preview = request === null ? null : previewResize(model, scope.subMap, request);
     const same =
       preview !== null && preview.frame.width === current.width && preview.frame.height === current.height;
     cuts = preview !== null && losesAnything(preview.lost);
@@ -287,7 +290,7 @@ export function openResizeDialog(deps: ResizeDialogDeps): { close(): void } {
     const cutsSomewhere =
       frame.width < current.width || frame.height < current.height || frame.west < 0 || frame.north < 0;
     if (cutsSomewhere) {
-      const items = lostLines({ ...deps, script: model.main.script }, shown.lost);
+      const items = lostLines({ ...deps, script: scope.script }, shown.lost);
       if (items.length === 0) paragraph(own.nothingLost);
       else {
         paragraph(own.lost, 'editor-resize__lost');

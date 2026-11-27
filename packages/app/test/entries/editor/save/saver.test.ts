@@ -1,7 +1,12 @@
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { type MapFileSuffix, type MetaDocument, validateMap } from '@open-northland/data/map-format';
+import {
+  type MapFileSuffix,
+  type MetaDocument,
+  type SubMapId,
+  validateMap,
+} from '@open-northland/data/map-format';
 import { commitDocumentEdit, createHistory } from '@open-northland/editor/history';
 import { storedMapOf } from '@open-northland/editor/io';
 import { type MapModel, movedTerrain, openMapModel, resizeFrame } from '@open-northland/editor/model';
@@ -37,7 +42,7 @@ import {
 
 const STROKE = { name: { key: 'heightStroke', params: {} }, stage: 'terrain' } as const;
 const SUB_MAP_STEP = { name: { key: 'rules.steps.addSubMap', params: {} }, stage: 'rules' } as const;
-const ADDED = 's2';
+const ADDED: SubMapId = 's2';
 const OTHER_ID = '1b2c3d4e-5f60-4a7b-8c9d-0e1f2a3b4c5d';
 const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3]);
 

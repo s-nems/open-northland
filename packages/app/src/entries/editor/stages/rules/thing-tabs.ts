@@ -1,5 +1,5 @@
 import type { Folder, FolderId, Group, Place, ScriptDocument } from '@open-northland/data/map-format';
-import type { MapModel } from '@open-northland/editor/model';
+import type { MapModel, MapScopeModel } from '@open-northland/editor/model';
 import type { ScriptEdit, ScriptIndex, TextScriptEdit } from '@open-northland/editor/rules';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { nodeBounds } from '../../../../view/picking.js';
@@ -20,6 +20,8 @@ export type ThingTabId = Extract<RulesTab, 'signals' | 'places' | 'groups'>;
 export interface ThingTabsDeps {
   readonly words: EditorMessages;
   readonly model: MapModel;
+  /** The main map or the sub-map the view shows, which the stage edits. */
+  readonly scope: MapScopeModel;
   readonly reading: RuleReading;
   readonly index: ScriptIndex;
   /** The goods a tribute may ask for. */
@@ -67,7 +69,7 @@ export interface ThingTabs {
  */
 export function createThingTabs(deps: ThingTabsDeps): ThingTabs {
   const { map, marks } = deps;
-  const nodes = nodeBounds(deps.model.main.terrain);
+  const nodes = nodeBounds(deps.scope.terrain);
   const clampX = (hx: number): number => Math.min(nodes.width - 1, Math.max(0, hx));
   const clampY = (hy: number): number => Math.min(nodes.height - 1, Math.max(0, hy));
   /** Node `(hx, hy)`, or the nearest node of the map for one off it, brought into view. */
@@ -85,6 +87,7 @@ export function createThingTabs(deps: ThingTabsDeps): ThingTabs {
   const shared = {
     words: deps.words,
     model: deps.model,
+    scope: deps.scope,
     reading: deps.reading,
     index: deps.index,
     commit: deps.commit,

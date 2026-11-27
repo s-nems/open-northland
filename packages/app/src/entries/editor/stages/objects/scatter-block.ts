@@ -1,5 +1,5 @@
 import type { History } from '@open-northland/editor/history';
-import type { MapModel } from '@open-northland/editor/model';
+import type { MapModel, MapScopeModel } from '@open-northland/editor/model';
 import {
   DENSITY,
   type FreeNodes,
@@ -23,6 +23,8 @@ const SCATTER_SIZE = 7;
 export interface ScatterBlockDeps {
   readonly words: EditorMessages;
   readonly model: MapModel;
+  /** The main map or the sub-map the view shows, which the stage edits. */
+  readonly scope: MapScopeModel;
   readonly history: History;
   readonly content: ObjectsContent;
   /** Every landscape kind of the content by name. */
@@ -106,6 +108,7 @@ export function createScatterBlock(deps: ScatterBlockDeps): ScatterBlock {
   const tool = createScatterTool({
     words,
     model: deps.model,
+    scope: deps.scope,
     history: deps.history,
     grounds: content.grounds,
     kinds,

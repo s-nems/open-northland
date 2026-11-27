@@ -9,7 +9,7 @@ describe('„Odprawa na start”', () => {
   it('shows a new page at the start and keeps the mission book open on it, listed with its objective', () => {
     const { model } = openWithScript(rulesScript());
     const page = { title: 'Wyprawa', body: 'Zbuduj osadę i przetrwaj zimę.' };
-    const written = openingBriefing(model, { page, objective: 'Przetrwaj do wiosny' }, NAMES);
+    const written = openingBriefing(model, null, { page, objective: 'Przetrwaj do wiosny' }, NAMES);
     const { script, strings, briefing } = swapped(model, written);
     const [rule] = script.folders.at(-1)?.rules ?? [];
     const made = briefing.pages.at(-1);
@@ -29,7 +29,7 @@ describe('„Odprawa na start”', () => {
 
   it('shows a page the map holds, and without an objective stays out of the mission objectives', () => {
     const { model } = openWithScript(rulesScript());
-    const written = openingBriefing(model, { page: { held: 'pg1' }, objective: ' ' }, NAMES);
+    const written = openingBriefing(model, null, { page: { held: 'pg1' }, objective: ' ' }, NAMES);
     const { script, briefing } = swapped(model, written);
     const [rule] = script.folders.at(-1)?.rules ?? [];
     expect(rule).toMatchObject({

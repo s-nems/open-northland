@@ -1,4 +1,5 @@
 import type { NodeBox } from '@open-northland/data';
+import type { SubMapId } from '@open-northland/data/map-format';
 import type { History } from '@open-northland/editor/history';
 import type { CellShift, MapModel, ModelChange } from '@open-northland/editor/model';
 import type { CellBox, TerrainEdit, WorldRenderer } from '@open-northland/render';
@@ -13,6 +14,8 @@ import type { EditorWorldHost } from './world/index.js';
 /** What the bridge draws a model's changes on. */
 export interface BridgeDeps {
   readonly model: MapModel;
+  /** The main map or the sub-map the view draws. */
+  readonly subMap: SubMapId | null;
   readonly renderer: Pick<WorldRenderer, 'updateTerrainRegion' | 'finishTerrainEdit'>;
   readonly ground: GroundScene;
   readonly landscape: Pick<DrawnLandscape, 'objectsChanged' | 'groundChanged' | 'settled'>;
@@ -35,7 +38,7 @@ export interface BridgeDeps {
 }
 
 /**
- * Draws the main map's changes of a model without loading the map again. What one task changed is on
+ * Draws the changes of the main map or the sub-map a view shows without loading the map again. What one task changed is on
  * the renderer before the next frame: the scene lanes of each changed box, one region redraw for the
  * boxes joined, the objects standing on moved ground and the objects whose lanes changed. What only
  * an edit's end needs waits for {@link ModelBridge.settle}: the shore waves on moved ground or where a
@@ -113,8 +116,7 @@ export function bindModelToView(deps: BridgeDeps): ModelBridge {
     stale = true;
   };
   const onChange = (change: ModelChange): void => {
-    // The view shows the main map.
-    if (change.subMap !== null) return;
+    if (change.subMap !== deps.subMap) return;
     if (change.kind === 'terrain') {
       const { columns, rows } = change.moved;
       replaced = { columns: (replaced?.columns ?? 0) + columns, rows: (replaced?.rows ?? 0) + rows };

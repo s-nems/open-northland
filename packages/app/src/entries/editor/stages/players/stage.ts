@@ -1,6 +1,6 @@
 import type { RuleId, Seat } from '@open-northland/data/map-format';
 import type { History } from '@open-northland/editor/history';
-import type { CatalogueText, MapModel } from '@open-northland/editor/model';
+import type { CatalogueText, MapModel, MapScopeModel } from '@open-northland/editor/model';
 import {
   commitPlayersEdit,
   commitSeatDeletion,
@@ -49,6 +49,8 @@ export interface PlayersStageDeps {
   readonly words: EditorMessages;
   /** The open map. */
   readonly model: MapModel;
+  /** The main map or the sub-map the view shows, which the stage edits. */
+  readonly scope: MapScopeModel;
   readonly history: History;
   readonly choices: PlayerChoices;
   readonly toast: (text: string, actions?: ToastActions) => void;
@@ -125,9 +127,9 @@ export interface PlayersStage {
  * the players model, and the stage follows the documents the model holds, an undo included.
  */
 export function createPlayersStage(deps: PlayersStageDeps): PlayersStage {
-  const { words, history, model } = deps;
+  const { words, history, model, scope } = deps;
   const own = words.players;
-  const read = createViewReader(model, deps.choices, () => deps.map.world().hexes);
+  const read = createViewReader(model, scope, deps.choices, () => deps.map.world().hexes);
   /** The keyboard's place when a link led to another stage, which `returned` gives back. */
   let left: { readonly tab: PlayersTab; readonly key: string } | null = null;
   /** Keep the keyboard's place before a link leads to another stage. */
@@ -140,8 +142,9 @@ export function createPlayersStage(deps: PlayersStageDeps): PlayersStage {
   const ctx: PlayersContext = {
     words,
     model,
+    scope,
     choices: deps.choices,
-    rules: scriptIndex(model.main),
+    rules: scriptIndex(scope),
     read,
     commit(edit, at) {
       const before = read();
@@ -223,20 +226,20 @@ export function createPlayersStage(deps: PlayersStageDeps): PlayersStage {
   body.append(...Object.values(panels));
 
   // „Plan komputera”: the wide layout in place of the tabs, while it is open.
-  const reading = ruleReading(model, ctx.rules, deps.ruleContent, words);
+  const reading = ruleReading(model, scope, ctx.rules, deps.ruleContent, words);
   const planMap = guardPicks(
     deps.planMap,
-    () => model.main.script,
+    () => scope.script,
     () => [planView.seat()],
   );
   const planMarks = createRuleMarks({
     map: planMap,
     index: ctx.rules,
     names: reading.names,
-    script: () => model.main.script,
+    script: () => scope.script,
     words: words.rules,
     where: (place) => placeWhere(place, { reading, words: words.rules }),
-    nodes: nodeBounds(model.main.terrain),
+    nodes: nodeBounds(scope.terrain),
   });
   const planView = createPlanView({
     ctx,
@@ -251,7 +254,7 @@ export function createPlayersStage(deps: PlayersStageDeps): PlayersStage {
     trail: deps.trail,
   });
   // „Porównanie startów”: the wide layout in place of the tabs, while it is open.
-  const comparison = createStartComparison(model, deps.objectMeasure, deps.choices);
+  const comparison = createStartComparison(scope, deps.objectMeasure, deps.choices);
   /** Where the map stands, which a row of the comparison opens when it is hidden. */
   let pane: PaneState = 'side';
   const compareView = createCompareView({

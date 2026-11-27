@@ -77,10 +77,10 @@ export interface RecipePanel {
  * author set in a form stays for the editor session.
  */
 export function createRecipePanel(deps: RecipePanelDeps): RecipePanel {
-  const { words, model } = deps.context;
+  const { words, model, scope } = deps.context;
   const own = words.rules.recipes;
   const ctx: RecipeContext = { ...deps.context, changed: () => refresh() };
-  const preview = createRecipePreview(model, deps.context.reading, deps.content, words);
+  const preview = createRecipePreview(model, scope, deps.context.reading, deps.content, words);
   const views = new Map<RecipeId, RecipeView>();
   let recipe: RecipeId | null = null;
 
@@ -174,7 +174,7 @@ export function createRecipePanel(deps: RecipePanelDeps): RecipePanel {
   }
   /** Whether the map has the seats a recipe that names players needs. */
   function hasPlayers(): boolean {
-    return model.main.script.seats.filter((row) => row.type !== 'none').length >= MIN_PLAYERS;
+    return scope.script.seats.filter((row) => row.type !== 'none').length >= MIN_PLAYERS;
   }
   function open(next: RecipeId | null, focus = false): void {
     recipe = next;
@@ -197,7 +197,7 @@ export function createRecipePanel(deps: RecipePanelDeps): RecipePanel {
   function refresh(): void {
     setHidden(
       pickRule,
-      model.main.script.folders.every((folder) => folder.rules.length === 0),
+      scope.script.folders.every((folder) => folder.rules.length === 0),
     );
     const view = recipe === null ? undefined : views.get(recipe);
     if (recipe === null || view === undefined) {

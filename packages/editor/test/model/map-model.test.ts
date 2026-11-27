@@ -1,3 +1,4 @@
+import type { SubMapId } from '@open-northland/data/map-format';
 import { describe, expect, it, vi } from 'vitest';
 import { createHistory } from '../../src/history/index.js';
 import {
@@ -386,5 +387,5 @@ describe('map model', () => {
   });
 });
 
-const ADDED = 's2';
+const ADDED: SubMapId = 's2';
 const STEP = { name: { key: 'rules.steps.addSubMap', params: {} }, stage: 'rules' } as const;

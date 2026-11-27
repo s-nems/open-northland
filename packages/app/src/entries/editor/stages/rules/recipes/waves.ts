@@ -78,8 +78,8 @@ export function createWavesForm(ctx: RecipeContext): RecipeView {
   };
   let draft = blank();
   const attacker = (): Seat | null => {
-    const seat = draft.attacker ?? armedComputerSeat(ctx.model);
-    return seated(ctx.model, seat) ? seat : null;
+    const seat = draft.attacker ?? armedComputerSeat(ctx.scope);
+    return seated(ctx.scope, seat) ? seat : null;
   };
   const tribe = (): string | null => {
     const seat = attacker();
@@ -249,6 +249,7 @@ export function createWavesForm(ctx: RecipeContext): RecipeView {
         throw new Error('rules: the attack waves recipe misses a field');
       return attackWaves(
         ctx.model,
+        ctx.scope.subMap,
         {
           attacker: seat,
           tribe: kind,

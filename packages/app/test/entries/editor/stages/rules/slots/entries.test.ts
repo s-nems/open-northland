@@ -17,7 +17,7 @@ async function source(script = rulesScript()) {
   const words = await loadEditorMessages('pol');
   const { model } = openWithScript(script);
   const index = scriptIndex(model.main);
-  const reading = ruleReading(model, index, STORED_NAMES, words);
+  const reading = ruleReading(model, model.main, index, STORED_NAMES, words);
   return {
     script: model.main.script,
     index,

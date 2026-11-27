@@ -95,6 +95,7 @@ async function openedStage(
   const stage = createObjectsStage({
     words: await loadEditorMessages('pol'),
     model,
+    scope: model.main,
     history,
     content: {
       catalogue: [

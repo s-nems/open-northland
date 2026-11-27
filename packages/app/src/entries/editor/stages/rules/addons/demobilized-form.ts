@@ -15,7 +15,7 @@ type Demobilized = NonNullable<ScriptDocument['modules']['demobilizedStart']>;
  */
 export function createDemobilizedForm(deps: AddonFormDeps): AddonForm {
   const words = deps.words.demobilizedStart;
-  const scope = deps.model.main;
+  const { scope } = deps;
   return createAddonForm<Demobilized, never>(deps, {
     key: 'demobilizedStart',
     name: deps.words.kinds.demobilizedStart.name,

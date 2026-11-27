@@ -6,8 +6,9 @@ import {
   hexEdgeNeighbourY,
   type NodeBox,
 } from '@open-northland/data';
+import type { SubMapId } from '@open-northland/data/map-format';
 import type { History } from '../history/index.js';
-import { type CatalogueText, IN_SET, type MapModel, OUT_OF_SET } from '../model/index.js';
+import { type CatalogueText, IN_SET, type MapModel, OUT_OF_SET, scopeOf } from '../model/index.js';
 import { beginStroke, type Stroke } from './brush-stroke.js';
 import { groundKindsIn } from './ground-kinds.js';
 import type { GroundRules } from './ground-rules.js';
@@ -90,7 +91,7 @@ export interface RoadStroke extends Stroke<RoadStamp> {
 }
 
 /**
- * Begins a stroke of „Droga” on the main map of `model`, as the step `name` of `history`: one terrain
+ * Begins a stroke of „Droga” on the main map or sub-map `subMap` of `model`, as the step `name` of `history`: one terrain
  * edit of the road's nodes. Laying takes only the nodes of the land kind the ground lattice gives, so
  * water and void get no road; lifting takes the road off every covered node. A roughness exception
  * on a node it changed leaves the lane where the rule then gives its value.
@@ -98,17 +99,18 @@ export interface RoadStroke extends Stroke<RoadStamp> {
 export function beginRoadStroke(
   model: MapModel,
   history: History,
+  subMap: SubMapId | null,
   rules: GroundRules,
   mode: RoadMode,
   name: CatalogueText,
 ): RoadStroke {
-  const { terrain } = model.main;
+  const { terrain } = scopeOf(model, subMap);
   const { lanes } = terrain;
   const nodeWidth = terrain.width * HALF_CELLS_PER_CELL;
   const to = mode === 'lay' ? IN_SET : OUT_OF_SET;
   let skipped = 0;
   const laid: number[] = [];
-  const stroke = beginStroke<RoadStamp>(model, history, name, (open) => {
+  const stroke = beginStroke<RoadStamp>(model, history, subMap, name, (open) => {
     // A road stroke covers no vertex, so the hand-picked cells are not its to free.
     const upkeep = terrainUpkeep(terrain, open, rules, { protectHandPicked: true });
     const changed: number[] = [];

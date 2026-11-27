@@ -90,6 +90,7 @@ async function toolOver(
   const tool = createPlaceTool({
     words,
     model,
+    scope: model.main,
     history,
     grounds: GROUNDS,
     free: freeNodes(model.main, (hx, hy) => hx === BUILDING_NODE.col && hy === BUILDING_NODE.row),

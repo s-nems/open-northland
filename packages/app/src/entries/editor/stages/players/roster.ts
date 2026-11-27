@@ -135,7 +135,7 @@ export function createRosterTab(
     },
     armed: () => placing.armed(),
     name(seat: Seat, typed: string): string | null {
-      const edit = setSeatName(ctx.model, seat, typed);
+      const edit = setSeatName(ctx.model, ctx.scope.subMap, seat, typed);
       if (edit.refused !== null) return ctx.words.shell.noFreeId;
       ctx.commit(edit);
       return null;

@@ -75,7 +75,7 @@ function liveGroup(ctx: RecipeContext, id: GroupId): Group | undefined {
 /** `draft` as a reacher while what it names stands on the map. */
 export function liveReacher(ctx: RecipeContext, draft: ReacherDraft): Reacher | null {
   if (draft === null) return null;
-  if ('seat' in draft) return seated(ctx.model, draft.seat) ? draft : null;
+  if ('seat' in draft) return seated(ctx.scope, draft.seat) ? draft : null;
   return liveGroup(ctx, draft.group) === undefined ? null : { group: { held: draft.group } };
 }
 
@@ -105,13 +105,13 @@ export function reacherField(
     },
     choices: () => [
       { id: '', label: ctx.words.rules.recipes.field.choose, disabled: true },
-      ...ctx.model.main.script.seats
+      ...ctx.scope.script.seats
         .filter((row) => row.type !== 'none')
         .map(({ seat }) => ({
           id: `${SEAT}${seat}`,
           label: formatMessage(said.anyone, { seat: names.seatText(seat, 'oblique') }),
         })),
-      ...ctx.model.main.script.groups
+      ...ctx.scope.script.groups
         .filter((group) => group.kind === 'people')
         .map((group) => ({
           id: `${GROUP}${group.id}`,
@@ -119,8 +119,8 @@ export function reacherField(
         })),
     ],
     write: (id) => {
-      const seat = ctx.model.main.script.seats.find((row) => `${SEAT}${row.seat}` === id);
-      const group = ctx.model.main.script.groups.find((each) => `${GROUP}${each.id}` === id);
+      const seat = ctx.scope.script.seats.find((row) => `${SEAT}${row.seat}` === id);
+      const group = ctx.scope.script.groups.find((each) => `${GROUP}${each.id}` === id);
       if (seat !== undefined) put({ seat: seat.seat });
       else if (group !== undefined) put({ group: group.id });
       ctx.changed();
@@ -156,11 +156,11 @@ export function triggerFields<Kind extends Trigger['kind']>(
   const time = slotPick({ list: 'conditions', line: blankGoal('TimeGone') }, 'seconds');
   const player = (): Seat | null => {
     const seat = draft().player ?? options.seats.player();
-    return seated(ctx.model, seat) ? seat : null;
+    return seated(ctx.scope, seat) ? seat : null;
   };
   const other = (): Seat | null => {
     const seat = draft().other ?? options.seats.other();
-    return seated(ctx.model, seat) ? seat : null;
+    return seated(ctx.scope, seat) ? seat : null;
   };
   const who = (): ReacherDraft => {
     const seat = options.seats.player();

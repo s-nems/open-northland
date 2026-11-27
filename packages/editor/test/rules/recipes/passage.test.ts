@@ -11,6 +11,7 @@ describe('„Otwórz przejście”', () => {
     const places = model.main.script.places.length;
     const written = openPath(
       model,
+      null,
       {
         objects: {
           kind: 'points',
@@ -47,7 +48,7 @@ describe('„Otwórz przejście”', () => {
       sound: null,
       page: { held: 'pg1' },
     } as const;
-    const [rule] = swapped(model, openPath(model, values, NAMES)).script.folders.at(-1)?.rules ?? [];
+    const [rule] = swapped(model, openPath(model, null, values, NAMES)).script.folders.at(-1)?.rules ?? [];
     expect([rule?.conditions, rule?.actions]).toEqual([
       [{ op: 'TimeGone', seconds: 120 }],
       [
@@ -56,8 +57,8 @@ describe('„Otwórz przejście”', () => {
       ],
     ]);
     const many = Array.from({ length: MAX_PASSAGE_OBJECTS + 1 }, () => ({ held: 'p1' }) as const);
-    expect(() => openPath(model, { ...values, objects: { kind: 'points', points: many } }, NAMES)).toThrow(
-      RangeError,
-    );
+    expect(() =>
+      openPath(model, null, { ...values, objects: { kind: 'points', points: many } }, NAMES),
+    ).toThrow(RangeError);
   });
 });

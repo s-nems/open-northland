@@ -47,6 +47,7 @@ async function opened(width = 70, height = 64) {
   openResizeDialog({
     words,
     model,
+    scope: model.main,
     history,
     rules: RULES,
     categoryOf: () => 'trees',

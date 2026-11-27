@@ -20,7 +20,7 @@ const SHOP: Shop = {
 describe('„Sklep: trybut za nagrodę”', () => {
   it('opens the tribute with its whole price at the start, and rewards the payment once', () => {
     const { model } = openWithScript(rulesScript());
-    const { script, strings } = swapped(model, shop(model, SHOP, NAMES));
+    const { script, strings } = swapped(model, shop(model, null, SHOP, NAMES));
     const tribute = script.tributes.at(-1);
     expect(tribute).toMatchObject({ label: 'Sklep', slot: 1 });
     const [opening, paid] = script.folders.at(-1)?.rules ?? [];
@@ -50,7 +50,7 @@ describe('„Sklep: trybut za nagrodę”', () => {
 
   it('asks the same price again after each payment of a shop that opens again', () => {
     const { model } = openWithScript(rulesScript());
-    const { script } = swapped(model, shop(model, { ...SHOP, repeat: true }, NAMES));
+    const { script } = swapped(model, shop(model, null, { ...SHOP, repeat: true }, NAMES));
     const [opening, paid] = script.folders.at(-1)?.rules ?? [];
     expect(paid?.repeat).toBe(true);
     expect(paid?.actions.slice(1)).toEqual(opening?.actions.slice(0, -1));
@@ -61,11 +61,12 @@ describe('„Sklep: trybut za nagrodę”', () => {
   it('refuses a price without goods, with more than a tribute asks or with a good twice', () => {
     const { model } = openWithScript(rulesScript());
     const many = Array.from({ length: MISSION_TRIBUTE_GOODS + 1 }, (_, n) => ({ good: `g${n}`, amount: 1 }));
-    expect(() => shop(model, { ...SHOP, price: [] }, NAMES)).toThrow(RangeError);
-    expect(() => shop(model, { ...SHOP, price: many }, NAMES)).toThrow(RangeError);
+    expect(() => shop(model, null, { ...SHOP, price: [] }, NAMES)).toThrow(RangeError);
+    expect(() => shop(model, null, { ...SHOP, price: many }, NAMES)).toThrow(RangeError);
     expect(() =>
       shop(
         model,
+        null,
         {
           ...SHOP,
           price: [SHOP.price[0], SHOP.price[0]].flatMap((each) => (each === undefined ? [] : [each])),

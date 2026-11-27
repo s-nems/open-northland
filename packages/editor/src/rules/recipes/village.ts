@@ -1,4 +1,4 @@
-import type { ResultLine, Seat } from '@open-northland/data/map-format';
+import type { ResultLine, Seat, SubMapId } from '@open-northland/data/map-format';
 import type { MapContent } from '../../model/index.js';
 import { type Trigger, triggerLines } from './trigger.js';
 import { type PageChoice, type RecipeEdit, writeRecipe } from './writer.js';
@@ -24,10 +24,15 @@ export interface VillageNames {
 
 /** „Wioska się przyłącza”: one rule, on at start: once the trigger holds, the player takes over
  *  everything of the village's seat, people, buildings and vehicles, then the page shows. */
-export function villageJoins(map: MapContent, values: VillageJoins, names: VillageNames): RecipeEdit {
+export function villageJoins(
+  map: MapContent,
+  subMap: SubMapId | null,
+  values: VillageJoins,
+  names: VillageNames,
+): RecipeEdit {
   const { village, player } = values;
   if (village === player) throw new RangeError(`rules: a village joins another seat, not ${player} itself`);
-  return writeRecipe(map, names.folder, (writer) => {
+  return writeRecipe(map, subMap, names.folder, (writer) => {
     const conditions = triggerLines(writer, values.trigger);
     const page = values.page === null ? undefined : writer.page(values.page, names.page);
     const [id] = writer.ruleIds(1) ?? [];

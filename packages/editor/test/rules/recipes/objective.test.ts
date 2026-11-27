@@ -10,6 +10,7 @@ describe('„Cel z nagrodą”', () => {
     const { model } = openWithScript(rulesScript());
     const written = objectiveWithReward(
       model,
+      null,
       {
         player: 0,
         text: 'Zgromadź 50 × Drewno w wiosce',
@@ -41,6 +42,7 @@ describe('„Cel z nagrodą”', () => {
     const { model } = openWithScript(rulesScript());
     const build = objectiveWithReward(
       model,
+      null,
       {
         player: 0,
         text: 'Zbuduj dwa domy',
@@ -60,6 +62,7 @@ describe('„Cel z nagrodą”', () => {
     ]);
     const people = objectiveWithReward(
       model,
+      null,
       {
         player: 0,
         text: 'Miej 30 mieszkańców',
@@ -91,6 +94,7 @@ describe('„Cel z nagrodą”', () => {
     ]);
     const reach = objectiveWithReward(
       model,
+      null,
       {
         player: 0,
         text: 'Dotrzyj do wioski',

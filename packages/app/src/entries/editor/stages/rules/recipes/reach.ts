@@ -59,14 +59,14 @@ export function createReachForm(ctx: RecipeContext): RecipeView {
   });
   let draft = blank();
   const who = (): ReacherDraft => {
-    const seat = humanSeat(ctx.model);
+    const seat = humanSeat(ctx.scope);
     return draft.who ?? (seat === null ? null : { seat });
   };
   const revealTo = (): Seat | null => {
     const reaching = who();
     const seat =
-      draft.revealTo ?? (reaching !== null && 'seat' in reaching ? reaching.seat : humanSeat(ctx.model));
-    return seated(ctx.model, seat) ? seat : null;
+      draft.revealTo ?? (reaching !== null && 'seat' in reaching ? reaching.seat : humanSeat(ctx.scope));
+    return seated(ctx.scope, seat) ? seat : null;
   };
   const reacher = reacherField(ctx, 'recipe.reach.who', said.who, who, (next) => {
     draft.who = next;
@@ -188,6 +188,7 @@ export function createReachForm(ctx: RecipeContext): RecipeView {
         throw new Error('rules: the reach recipe misses a field');
       return reachPlace(
         ctx.model,
+        ctx.scope.subMap,
         {
           who: reaching,
           area: target,

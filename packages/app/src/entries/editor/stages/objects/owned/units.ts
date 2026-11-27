@@ -1,5 +1,5 @@
 import { commitDocumentEdit, type History } from '@open-northland/editor/history';
-import type { MapModel } from '@open-northland/editor/model';
+import type { MapModel, MapScopeModel } from '@open-northland/editor/model';
 import { eraseObjects, type OwnedUnit } from '@open-northland/editor/objects';
 import type { GoodIconPainter } from '../../../../../hud/dom/good-art.js';
 import type { EditorMessages } from '../../../../../i18n/editor/index.js';
@@ -33,6 +33,8 @@ export interface OwnedUnits {
 export interface OwnedUnitsDeps {
   readonly words: EditorMessages;
   readonly model: MapModel;
+  /** The main map or the sub-map the view shows, whose units the stage edits. */
+  readonly scope: MapScopeModel;
   readonly history: History;
   readonly choices: PlayerChoices;
   readonly content: Pick<ObjectsContent, 'vehicles' | 'vehicleName' | 'signpost' | 'houseLevels'>;
@@ -66,7 +68,7 @@ export function ownedCatalogue(
 }
 
 export function createOwnedUnits(deps: OwnedUnitsDeps): OwnedUnits {
-  const { model, choices, content, map } = deps;
+  const { model, scope, choices, content, map } = deps;
   const names = ownedNames({
     words: deps.words,
     choices,
@@ -76,7 +78,7 @@ export function createOwnedUnits(deps: OwnedUnitsDeps): OwnedUnits {
   const sails = new Map(content.vehicles.map((vehicle) => [vehicle.slug, vehicle.sails]));
   const placing = createOwnedPlacing({
     words: deps.words,
-    model,
+    scope,
     choices,
     names,
     sails: (vehicle) => sails.get(vehicle) === true,
@@ -85,9 +87,9 @@ export function createOwnedUnits(deps: OwnedUnitsDeps): OwnedUnits {
   const commit: OwnedPropertiesDeps['commit'] = (next, step, unit, placed = []) => {
     commitDocumentEdit(model, deps.history, {
       stage: 'objects',
-      subMap: null,
+      subMap: scope.subMap,
       step: { key: `objects.properties.steps.${step}`, params: { kind: names.unitName(unit) } },
-      swaps: [{ document: 'script', subMap: null, base: model.main.script, next, parts: ['units'] }],
+      swaps: [{ document: 'script', subMap: scope.subMap, base: scope.script, next, parts: ['units'] }],
     });
     if (placed.length > 0) map.units.hold(placed);
   };
@@ -98,17 +100,17 @@ export function createOwnedUnits(deps: OwnedUnitsDeps): OwnedUnits {
     } as const;
     askAboutGroups({
       words: deps.words,
-      scope: model.main,
+      scope,
       erased: { nodes: new Set(), shoals: new Set(), units: new Set([unit.id]) },
       count: 1,
       scale: map.scale(),
-      erase: (erased) => eraseObjects(model, deps.history, null, erased, step),
+      erase: (erased) => eraseObjects(model, deps.history, scope.subMap, erased, step),
       closed: deps.keyboardBack,
     });
   };
   const properties = createOwnedProperties({
     words: deps.words,
-    model,
+    scope,
     choices,
     names,
     placing,
@@ -122,6 +124,7 @@ export function createOwnedUnits(deps: OwnedUnitsDeps): OwnedUnits {
   const select = createSelectTool({
     words: deps.words.objects,
     model,
+    scope,
     map,
     properties,
     putDown: deps.putDown,
@@ -132,7 +135,7 @@ export function createOwnedUnits(deps: OwnedUnitsDeps): OwnedUnits {
     properties,
     select,
     takenAt(hx, hy) {
-      const unit = ownedOn(model, map, hx, hy);
+      const unit = ownedOn(scope, map, hx, hy);
       if (unit === null) return null;
       const slug =
         unit.kind === 'building'

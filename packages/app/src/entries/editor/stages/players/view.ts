@@ -1,6 +1,6 @@
 import type { Language } from '@open-northland/data';
 import type { MetaDocument, ScriptDocument, Seat, StringsDocument } from '@open-northland/data/map-format';
-import type { MapModel } from '@open-northland/editor/model';
+import type { MapModel, MapScopeModel } from '@open-northland/editor/model';
 import {
   type SeatHoldings,
   type Start,
@@ -17,7 +17,7 @@ import type { NamedKind, PlayerChoices } from './choices.js';
 
 type SeatEntry = ScriptDocument['seats'][number];
 
-/** The main map as the Players stage reads it at one moment. */
+/** The shown scope as the Players stage reads it at one moment, with the map's meta document. */
 export interface PlayersView {
   readonly meta: MetaDocument;
   readonly script: ScriptDocument;
@@ -39,6 +39,7 @@ export interface PlayersView {
  *  `lattice` is the size in nodes of the world the starts stand in. */
 export function createViewReader(
   model: MapModel,
+  scope: MapScopeModel,
   choices: Pick<PlayerChoices, 'isHeadquarters'>,
   lattice: () => { readonly width: number; readonly height: number },
 ): () => PlayersView {
@@ -51,7 +52,7 @@ export function createViewReader(
   let folders: ScriptDocument['folders'] | undefined;
   let unfilled = 0;
   return () => {
-    const { script, strings } = model.main;
+    const { script, strings } = scope;
     if (script.units !== units) {
       units = script.units;
       holdings = seatHoldings(units);

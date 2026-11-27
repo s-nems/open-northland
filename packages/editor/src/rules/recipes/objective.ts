@@ -1,4 +1,4 @@
-import type { GoalLine, ResultLine, Seat } from '@open-northland/data/map-format';
+import type { GoalLine, ResultLine, Seat, SubMapId } from '@open-northland/data/map-format';
 import type { MapContent } from '../../model/index.js';
 import { type Reward, rewardLines } from './rewards.js';
 import { reachedLine } from './trigger.js';
@@ -75,10 +75,11 @@ function askLine(writer: RecipeWriter, player: Seat, ask: Ask): GoalLine | null 
  */
 export function objectiveWithReward(
   map: MapContent,
+  subMap: SubMapId | null,
   values: ObjectiveWithReward,
   names: ObjectiveNames,
 ): RecipeEdit {
-  return writeRecipe(map, names.folder, (writer) => {
+  return writeRecipe(map, subMap, names.folder, (writer) => {
     const condition = askLine(writer, values.player, values.ask);
     const reward = rewardLines(writer, values.player, values.reward);
     const page = values.page === null ? undefined : writer.page(values.page, names.page);

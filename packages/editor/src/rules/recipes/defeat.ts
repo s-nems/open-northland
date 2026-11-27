@@ -1,4 +1,4 @@
-import type { ResultLine, Seat } from '@open-northland/data/map-format';
+import type { ResultLine, Seat, SubMapId } from '@open-northland/data/map-format';
 import type { MapContent } from '../../model/index.js';
 import { type GroupChoice, type PageChoice, type RecipeEdit, writeRecipe } from './writer.js';
 
@@ -23,8 +23,13 @@ export interface DefeatNames {
  * page shows, the seat loses and every rule switches off, the corpus's pairing of `HumansDied` with
  * `MissionFailed` and `DisableAll`.
  */
-export function defeatOnDeath(map: MapContent, values: DefeatOnDeath, names: DefeatNames): RecipeEdit {
-  return writeRecipe(map, names.folder, (writer) => {
+export function defeatOnDeath(
+  map: MapContent,
+  subMap: SubMapId | null,
+  values: DefeatOnDeath,
+  names: DefeatNames,
+): RecipeEdit {
+  return writeRecipe(map, subMap, names.folder, (writer) => {
     const group = writer.group(values.hero, 'people');
     const page = values.page === null ? undefined : writer.page(values.page, names.page);
     const [id] = writer.ruleIds(1) ?? [];

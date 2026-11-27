@@ -13,7 +13,7 @@ const STEP = { name: { key: 'test', params: {} }, stage: 'terrain' } as const;
 
 function opened() {
   const { model, terrain } = openGround(uniformGround(WIDTH, HEIGHT, 'meadow green', 'meadow 01'));
-  return { model, terrain, outbox: createTerrainOutbox(model) };
+  return { model, terrain, outbox: createTerrainOutbox(model, null) };
 }
 
 it('posts the whole terrain first, then nothing until the terrain changes', () => {

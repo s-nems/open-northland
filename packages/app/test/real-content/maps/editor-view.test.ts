@@ -399,6 +399,7 @@ describe.skipIf(!hasRealIr())("the editor's view of a served map", () => {
       await landscape.load();
       const bridge = bindModelToView({
         model,
+        subMap: null,
         renderer: { updateTerrainRegion: () => {}, finishTerrainEdit: () => {} },
         ground,
         landscape,
@@ -458,7 +459,7 @@ describe.skipIf(!hasRealIr())("the editor's view of a served map", () => {
       const footprint = brushFootprint(BRUSH, width, height);
       const options = { protectHandPicked: false };
       const strokeOf = (tool: BrushTool, column: number): void => {
-        const brush = beginBrushStroke(model, history, rules, tool, options, STEP.name);
+        const brush = beginBrushStroke(model, history, null, rules, tool, options, STEP.name);
         brush.stamp(footprint.stamp(column, row0));
         brush.stamp(footprint.stamp(column, row0 + 1));
         brush.end();
@@ -537,7 +538,7 @@ describe.skipIf(!hasRealIr())("the editor's view of a served map", () => {
       const lowered = () =>
         lowerMapScript(model.main.script, ir, { strings: model.main.strings, meta: model.meta });
       // The view's world: the whole terrain once, then what each edit changed, as its worker gets them.
-      const outbox = createTerrainOutbox(model);
+      const outbox = createTerrainOutbox(model, null);
       const build = createEditorWorldBuilder(content);
       const posted = () => {
         const post = outbox.take();
@@ -553,6 +554,7 @@ describe.skipIf(!hasRealIr())("the editor's view of a served map", () => {
       const tint = beginBrushStroke(
         model,
         history,
+        null,
         rules,
         { kind: 'tint', entry: TINT_ENTRY, landOnly: true },
         { protectHandPicked: true },
@@ -562,7 +564,7 @@ describe.skipIf(!hasRealIr())("the editor's view of a served map", () => {
       tint.stamp(brush.stamp(column, row));
       tint.stamp(brush.stamp(column + 1, row + 1));
       tint.end();
-      const road = beginRoadStroke(model, history, rules, 'lay', STEP.name);
+      const road = beginRoadStroke(model, history, null, rules, 'lay', STEP.name);
       const nodes = roadFootprint(ROAD_WIDTH_NODES, width, height);
       for (let step = 0; step < ROAD_NODES; step++)
         road.stamp(nodes.stamp(2 * column - step, 2 * row + step));
@@ -573,7 +575,7 @@ describe.skipIf(!hasRealIr())("the editor's view of a served map", () => {
         max: { hx: 2 * column + WEATHER_NODES, hy: 2 * row + WEATHER_NODES },
         density: WEATHER_DENSITY,
       };
-      commitWeather(model, history, (script) => withWeatherArea(script, terrain, area), STEP.name);
+      commitWeather(model, history, null, (script) => withWeatherArea(script, terrain, area), STEP.name);
       const edited = texts();
       expect(edited.terrain).not.toBe(original.terrain);
       expect(edited.script).not.toBe(original.script);
@@ -616,7 +618,7 @@ describe.skipIf(!hasRealIr())("the editor's view of a served map", () => {
       const history = createHistory();
       const emptied = new Set<RuleId>();
       for (const seat of seats) {
-        const deletion = deleteSeat(model, seat);
+        const deletion = deleteSeat(model.main, seat);
         for (const rule of deletion.lost.rules) emptied.add(rule);
         commitSeatDeletion(model, history, deletion);
       }

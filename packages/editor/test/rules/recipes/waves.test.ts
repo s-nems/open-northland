@@ -35,7 +35,7 @@ const WAVES: AttackWaves = {
 describe('„Fale ataków”', () => {
   it('writes endless waves as one repeating rule that gives the men and sends their group', () => {
     const { model } = openWithScript(rulesScript());
-    const { script } = swapped(model, attackWaves(model, WAVES, NAMES));
+    const { script } = swapped(model, attackWaves(model, null, WAVES, NAMES));
     const spawn = script.places.at(-1);
     const group = script.groups.at(-1);
     expect(spawn).toMatchObject({ kind: 'point', hx: 50, hy: 60, label: 'Przystań' });
@@ -68,7 +68,7 @@ describe('„Fale ataków”', () => {
 
   it('leads endless waves with a first wave of its own time, which switches the repeating rule on', () => {
     const { model } = openWithScript(rulesScript());
-    const { script } = swapped(model, attackWaves(model, { ...WAVES, first: FIVE_MINUTES }, NAMES));
+    const { script } = swapped(model, attackWaves(model, null, { ...WAVES, first: FIVE_MINUTES }, NAMES));
     const [first, wave] = script.folders.at(-1)?.rules ?? [];
     expect(first).toMatchObject({
       label: 'Pierwsza fala',
@@ -86,7 +86,10 @@ describe('„Fale ataków”', () => {
 
   it('writes a set number of waves as a chain, each switching on the next', () => {
     const { model } = openWithScript(rulesScript());
-    const { script } = swapped(model, attackWaves(model, { ...WAVES, first: FIVE_MINUTES, waves: 3 }, NAMES));
+    const { script } = swapped(
+      model,
+      attackWaves(model, null, { ...WAVES, first: FIVE_MINUTES, waves: 3 }, NAMES),
+    );
     const rules = script.folders.at(-1)?.rules ?? [];
     expect(rules.map((rule) => [rule.label, rule.active, rule.repeat, rule.conditions])).toEqual([
       ['Fala 1', true, undefined, [{ op: 'TimeGone', seconds: FIVE_MINUTES }]],
@@ -98,7 +101,7 @@ describe('„Fale ataków”', () => {
       { op: 'ActivateMission', rule: rules[2]?.id },
       { op: 'SendHuman', people: script.groups.at(-1)?.id, point: 'p1' },
     ]);
-    expect(() => attackWaves(model, { ...WAVES, waves: MAX_WAVES + 1 }, NAMES)).toThrow(RangeError);
+    expect(() => attackWaves(model, null, { ...WAVES, waves: MAX_WAVES + 1 }, NAMES)).toThrow(RangeError);
   });
 
   it('refuses a wave of more men than one brings, or waves closer than the map can hold', () => {
@@ -107,8 +110,10 @@ describe('„Fale ataków”', () => {
       { job: 'swordsman', amount: MISSION_SPAWN_HUMANS },
       { job: 'archer', amount: 1 },
     ];
-    expect(() => attackWaves(model, { ...WAVES, troops: crowd }, NAMES)).toThrow(RangeError);
-    expect(() => attackWaves(model, { ...WAVES, interval: MIN_WAVE_SECONDS - 1 }, NAMES)).toThrow(RangeError);
-    expect(attackWaves(model, { ...WAVES, interval: MIN_WAVE_SECONDS }, NAMES).refused).toBeNull();
+    expect(() => attackWaves(model, null, { ...WAVES, troops: crowd }, NAMES)).toThrow(RangeError);
+    expect(() => attackWaves(model, null, { ...WAVES, interval: MIN_WAVE_SECONDS - 1 }, NAMES)).toThrow(
+      RangeError,
+    );
+    expect(attackWaves(model, null, { ...WAVES, interval: MIN_WAVE_SECONDS }, NAMES).refused).toBeNull();
   });
 });

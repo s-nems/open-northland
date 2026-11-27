@@ -74,7 +74,7 @@ export function createPassageForm(ctx: RecipeContext): RecipeView {
     body: '',
   });
   let draft = blank();
-  const terrain = () => ctx.model.main.terrain;
+  const terrain = () => ctx.scope.terrain;
   /** The index of node `(hx, hy)` in the terrain's node lanes; null off the map. */
   const nodeOf = (hx: number, hy: number): number | null => {
     const { width, height } = terrain();
@@ -179,7 +179,7 @@ export function createPassageForm(ctx: RecipeContext): RecipeView {
     recipe: own.names.passage,
     kinds: ['reached', 'rule', 'time'],
     draft: () => draft.trigger,
-    seats: { player: () => humanSeat(ctx.model), other: () => null },
+    seats: { player: () => humanSeat(ctx.scope), other: () => null },
   });
   const sound = switchField(
     ctx,
@@ -318,6 +318,7 @@ export function createPassageForm(ctx: RecipeContext): RecipeView {
       if (what === null || when === null) throw new Error('rules: the passage recipe misses a field');
       return openPath(
         ctx.model,
+        ctx.scope.subMap,
         { objects: what, trigger: when, sound: soundOf(), page: pageChoice(draft) },
         { folder: own.names.passage, rule: said.rule, page: said.pageLabel },
       );

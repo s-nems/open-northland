@@ -75,6 +75,7 @@ export async function openAddons(
   const stage = createRulesStage({
     words,
     model,
+    scope: model.main,
     history,
     content: STORED_NAMES,
     choices: CHOICES,

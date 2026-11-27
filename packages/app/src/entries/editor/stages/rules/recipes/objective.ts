@@ -73,8 +73,8 @@ export function createObjectiveForm(ctx: RecipeContext): RecipeView {
   });
   let draft = blank();
   const player = (): Seat | null => {
-    const seat = draft.player ?? humanSeat(ctx.model);
-    return seated(ctx.model, seat) ? seat : null;
+    const seat = draft.player ?? humanSeat(ctx.scope);
+    return seated(ctx.scope, seat) ? seat : null;
   };
   const good = () => draft.good;
   const house = () => draft.house;
@@ -238,6 +238,7 @@ export function createObjectiveForm(ctx: RecipeContext): RecipeView {
         throw new Error('rules: the objective recipe misses a field');
       return objectiveWithReward(
         ctx.model,
+        ctx.scope.subMap,
         { player: seatOf, text: draft.text, ask: what, reward: given, page: pageChoice(draft) },
         { folder: own.names.objective, rule: said.rule, page: said.pageLabel },
       );

@@ -1,4 +1,4 @@
-import type { ResultLine, Seat } from '@open-northland/data/map-format';
+import type { ResultLine, Seat, SubMapId } from '@open-northland/data/map-format';
 import type { MapContent } from '../../model/index.js';
 import type { Stance } from '../../players/relations.js';
 import { shortcutLines } from '../script/shortcuts.js';
@@ -29,10 +29,15 @@ export interface AttitudeNames {
  * „Zmiana stosunku”: one rule, on at start, that sets the attitude of each seat toward the other, as
  * „w obie strony” writes it, then locks it between them where asked and shows the page.
  */
-export function attitudeChange(map: MapContent, values: AttitudeChange, names: AttitudeNames): RecipeEdit {
+export function attitudeChange(
+  map: MapContent,
+  subMap: SubMapId | null,
+  values: AttitudeChange,
+  names: AttitudeNames,
+): RecipeEdit {
   const { player, other } = values;
   if (player === other) throw new RangeError(`rules: an attitude names two seats, not ${player} twice`);
-  return writeRecipe(map, names.folder, (writer) => {
+  return writeRecipe(map, subMap, names.folder, (writer) => {
     const conditions = triggerLines(writer, values.trigger);
     const page = values.page === null ? undefined : writer.page(values.page, names.page);
     const [id] = writer.ruleIds(1) ?? [];

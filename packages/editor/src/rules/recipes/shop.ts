@@ -1,5 +1,5 @@
 import { MISSION_TRIBUTE_GOODS } from '@open-northland/data';
-import type { ResultLine, Seat, TextId, TributeId } from '@open-northland/data/map-format';
+import type { ResultLine, Seat, SubMapId, TextId, TributeId } from '@open-northland/data/map-format';
 import type { MapContent } from '../../model/index.js';
 import { type Reward, rewardLines } from './rewards.js';
 import { type RecipeEdit, writeRecipe } from './writer.js';
@@ -37,13 +37,13 @@ export interface ShopNames {
  * empty, then switches on the rule that waits for the payment and gives the reward; a shop that opens
  * again asks the same price anew after the reward and repeats.
  */
-export function shop(map: MapContent, values: Shop, names: ShopNames): RecipeEdit {
+export function shop(map: MapContent, subMap: SubMapId | null, values: Shop, names: ShopNames): RecipeEdit {
   const { price } = values;
   if (price.length === 0 || price.length > MISSION_TRIBUTE_GOODS)
     throw new RangeError(`rules: a shop asks for 1 to ${MISSION_TRIBUTE_GOODS} goods`);
   if (new Set(price.map((each) => each.good)).size < price.length)
     throw new RangeError('rules: a shop asks for each good once');
-  return writeRecipe(map, names.folder, (writer) => {
+  return writeRecipe(map, subMap, names.folder, (writer) => {
     const tribute = writer.tribute(names.tribute);
     const text = writer.text(values.text);
     const reward = rewardLines(writer, values.buyer, values.reward);

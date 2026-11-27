@@ -4,10 +4,11 @@ import {
   type RuleId,
   type ScriptDocument,
   type Seat,
+  type SubMapId,
   type TextId,
 } from '@open-northland/data/map-format';
 import type { Change, History, RecordChange } from '../history/index.js';
-import { type EditorTerrain, type MapContent, type MapModel, NO_OBJECT } from '../model/index.js';
+import { type EditorTerrain, type MapModel, type MapScopeModel, NO_OBJECT } from '../model/index.js';
 import { setWithheldSeat, switchDeathDrops } from '../rules/modules/death-drops.js';
 import { setGearSeat, switchGearSchedule } from '../rules/modules/gear.js';
 import { deleteHero, switchHeroes } from '../rules/modules/heroes.js';
@@ -63,9 +64,13 @@ export interface SeatLosses {
   readonly modules: readonly ModuleLoss[];
 }
 
-/** A seat's deletion: the documents it makes, the nodes of the main map whose objects it takes away and
- *  what goes. */
-export type SeatDeletion = PlayersEdit & { readonly objects: readonly number[]; readonly lost: SeatLosses };
+/** A seat's deletion: the documents it makes, the scope it deletes the seat from, the nodes of that
+ *  scope whose objects it takes away and what goes. */
+export type SeatDeletion = PlayersEdit & {
+  readonly subMap: SubMapId | null;
+  readonly objects: readonly number[];
+  readonly lost: SeatLosses;
+};
 
 /** The parts of the map model a seat's deletion touches. */
 const DELETE_PARTS = ['seats', 'units', 'rules'] as const;
@@ -79,7 +84,7 @@ const NO_UNITS: Readonly<Record<Unit['kind'], number>> = {
 };
 
 /**
- * The main map without seat `seat` (UI.md "Deleting"), as one step: its roster row, its attitudes and
+ * The main map or sub-map `scope` without seat `seat` (UI.md "Deleting"), as one step: its roster row, its attitudes and
  * their locks, its lobby rows, start papers, map bans and plan, its units with every link other units
  * hold to them, its walls and gates, the trade offers of the groups its buildings leave without a
  * building, a converted map's start positions of it, and its name's texts where nothing else names
@@ -88,11 +93,12 @@ const NO_UNITS: Readonly<Record<Unit['kind'], number>> = {
  * the death drops leave it out, and its heroes go; an add-on that would keep no seat or hero goes off.
  * No other seat's number changes. A seat the roster lacks deletes nothing.
  */
-export function deleteSeat(map: MapContent, seat: Seat): SeatDeletion {
+export function deleteSeat(scope: MapScopeModel, seat: Seat): SeatDeletion {
   const step = playerStep('deleteSeat', { seat });
-  const { script, strings, terrain } = map.main;
+  const { subMap, script, strings, terrain } = scope;
   const entry = script.seats.find((row) => row.seat === seat);
-  if (entry === undefined) return { step, swaps: [], objects: [], lost: losses(script, seat, [], []) };
+  if (entry === undefined)
+    return { step, swaps: [], subMap, objects: [], lost: losses(script, seat, [], []) };
   const objects = ownedObjects(terrain, seat);
 
   const modules = withoutSeatInModules(script, seat);
@@ -122,7 +128,7 @@ export function deleteSeat(map: MapContent, seat: Seat): SeatDeletion {
     computer: cleared.computer.filter((row) => row.seat !== seat),
     unparsed: cleared.unparsed.filter((line) => !startPositionOf(line, seat)),
   };
-  const named = textUses({ ...map.main, script: next });
+  const named = textUses({ ...scope, script: next });
   const records = new Map<TextId, RecordChange>();
   for (const text of [entry.name, entry.shortName]) {
     const before = text === undefined ? undefined : strings.texts[text];
@@ -133,8 +139,9 @@ export function deleteSeat(map: MapContent, seat: Seat): SeatDeletion {
     step,
     swaps: [
       scriptSwap(script, next, DELETE_PARTS),
-      ...(records.size === 0 ? [] : [recordsSwap(null, strings, records)]),
+      ...(records.size === 0 ? [] : [recordsSwap(subMap, strings, records)]),
     ],
+    subMap,
     objects,
     lost: losses(script, seat, objects, modules.lost, traded),
   };
@@ -142,7 +149,7 @@ export function deleteSeat(map: MapContent, seat: Seat): SeatDeletion {
 
 /**
  * Puts `deletion` in place as one undo step of the Players stage: its documents, then the walls and gates
- * it takes off the main map's terrain. Refuses a deletion made from other documents than those in
+ * it takes off its scope's terrain. Refuses a deletion made from other documents than those in
  * place, before it changes anything.
  */
 export function commitSeatDeletion(model: MapModel, history: History, deletion: SeatDeletion): void {
@@ -150,7 +157,7 @@ export function commitSeatDeletion(model: MapModel, history: History, deletion: 
   try {
     commitPlayersEdit(model, history, deletion);
     if (deletion.objects.length === 0) return;
-    const edit = model.editTerrain(null);
+    const edit = model.editTerrain(deletion.subMap);
     let change: Change | null = null;
     try {
       for (const node of deletion.objects) edit.set('objectType', node, NO_OBJECT);

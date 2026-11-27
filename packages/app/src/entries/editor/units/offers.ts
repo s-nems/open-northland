@@ -53,7 +53,7 @@ export interface OfferGood {
 /** What the block „Oferty handlowe” reads and does. */
 export interface OffersDeps {
   readonly words: EditorMessages;
-  /** The main map's script as it stands. */
+  /** The script of the main map or the sub-map the stage edits, as it stands. */
   readonly script: () => ScriptDocument;
   /** Put `next`, an edit of the offers at a building of `seat`, in place as one undo step. */
   readonly commit: (seat: Seat, next: ScriptDocument) => void;

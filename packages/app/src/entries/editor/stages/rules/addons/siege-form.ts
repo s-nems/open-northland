@@ -46,7 +46,7 @@ const PARTS: readonly SiegePart[] = ['landings', 'catapults', 'builders', 'porte
  */
 export function createSiegeForm(deps: AddonFormDeps & { readonly openPlayers: () => void }): AddonForm {
   const words = deps.words.siege;
-  const scope = deps.model.main;
+  const { scope } = deps;
   const cells = { width: scope.terrain.width, height: scope.terrain.height };
   const keptParts: KeptParts = {};
   return createAddonForm<Siege, SiegeRefusal>(deps, {

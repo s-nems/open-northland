@@ -35,7 +35,7 @@ function stroke(tool: BrushTool) {
     if (change.kind === 'cells') changes.push(change.lane);
   });
   const footprint = brushFootprint({ size: 3, shape: 'circle' }, WIDTH, WIDTH);
-  const painting = beginBrushStroke(model, history, RULES, tool, OPTIONS, NAME);
+  const painting = beginBrushStroke(model, history, null, RULES, tool, OPTIONS, NAME);
   painting.stamp(footprint.stamp(4, 4));
   const toldByStamp = [...changes];
   painting.stamp(footprint.stamp(5, 4));
@@ -82,6 +82,7 @@ describe('brush stroke', () => {
     const painting = beginBrushStroke(
       model,
       history,
+      null,
       RULES,
       { kind: 'water', material: 'water shallow' },
       OPTIONS,
@@ -128,6 +129,7 @@ describe('brush stroke', () => {
     const painting = beginBrushStroke(
       model,
       history,
+      null,
       RULES,
       { kind: 'water', material: 'water shallow' },
       OPTIONS,
@@ -154,9 +156,17 @@ describe('brush stroke', () => {
     const { model } = hill();
     const history = createHistory();
     expect(() =>
-      beginBrushStroke(model, history, RULES, { kind: 'ground', material: 'moss' }, OPTIONS, NAME),
+      beginBrushStroke(model, history, null, RULES, { kind: 'ground', material: 'moss' }, OPTIONS, NAME),
     ).toThrow(RangeError);
-    const again = beginBrushStroke(model, history, RULES, { kind: 'lower', strength: 1 }, OPTIONS, NAME);
+    const again = beginBrushStroke(
+      model,
+      history,
+      null,
+      RULES,
+      { kind: 'lower', strength: 1 },
+      OPTIONS,
+      NAME,
+    );
     again.end();
     expect(history.nextUndo).toBeNull();
   });

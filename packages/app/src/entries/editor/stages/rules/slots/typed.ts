@@ -10,7 +10,7 @@ import type { SlotMenuDeps } from './menu.js';
 /** A separate map's pair of numbers, as the field stores them. */
 const PAIR_FIELDS = ['campaign', 'mission'] as const;
 
-type TypedDeps = Pick<SlotMenuDeps, 'words' | 'model' | 'reading' | 'choices' | 'marks'>;
+type TypedDeps = Pick<SlotMenuDeps, 'words' | 'scope' | 'reading' | 'choices' | 'marks'>;
 
 /** How a typed value shows: as a match time, shifted to count from one, with a note of its own. */
 interface TypedLook {
@@ -33,7 +33,7 @@ function ringOf(deps: TypedDeps, line: SlotLine, range: number | null): PlaceMar
     const member =
       group === undefined
         ? undefined
-        : deps.model.main.script.units.find((unit) => 'group' in unit && unit.group === group.id);
+        : deps.scope.script.units.find((unit) => 'group' in unit && unit.group === group.id);
     const at = member ?? names.place(value);
     if (at === undefined) continue;
     const { values } = deps.words.rules.vocabulary;

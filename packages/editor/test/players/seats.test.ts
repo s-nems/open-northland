@@ -96,18 +96,18 @@ describe('seat settings', () => {
 describe('setSeatName', () => {
   it('writes a named seat its text, gives an unnamed one a new text, and refuses once ids ran out', () => {
     const model = openMapModel(openedFixture().map);
-    const named = setSeatName(model, 0, '  Osada Eryka ');
+    const named = setSeatName(model, null, 0, '  Osada Eryka ');
     const [script, records] = named.swaps;
     expect(script?.document === 'script' ? script.next.seats[0]?.name : null).toBe('t2');
     expect(records?.document === 'textRecords' ? records.records.get('t2')?.after : null).toEqual({
       pol: 'Osada Eryka',
     });
-    expect(setSeatName(model, 0, '   ').swaps).toEqual([]);
+    expect(setSeatName(model, null, 0, '   ').swaps).toEqual([]);
 
     const history = createHistory();
     commitPlayersEdit(model, history, named);
     expect(history.nextUndo?.stage).toBe('players');
-    const renamed = setSeatName(model, 0, 'Osada Olafa');
+    const renamed = setSeatName(model, null, 0, 'Osada Olafa');
     expect(renamed.swaps.map((swap) => swap.document)).toEqual(['textRecords']);
     commitPlayersEdit(model, history, renamed);
     expect(model.main.strings.texts.t2).toEqual({ pol: 'Osada Olafa' });
@@ -116,6 +116,6 @@ describe('setSeatName', () => {
       ...model,
       main: { ...model.main, strings: { ...model.main.strings, texts: { t999999999: {} } } },
     };
-    expect(setSeatName(full, 1, 'Osada').refused).toBe('noFreeId');
+    expect(setSeatName(full, null, 1, 'Osada').refused).toBe('noFreeId');
   });
 });

@@ -65,7 +65,7 @@ const note = (text: string): HTMLElement => {
 export function createSlotMakers(deps: SlotMenuDeps): SlotMakers {
   const { words, reading } = deps;
   const slots = words.rules.slots;
-  const scope = deps.model.main;
+  const { scope } = deps;
   let dialog: { close(): void } | null = null;
   const pickDeps: MapPickDeps = {
     words: slots,

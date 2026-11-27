@@ -1,6 +1,7 @@
 import { buildingFootprintFor, type MapText } from '@open-northland/data';
+import type { SubMapId } from '@open-northland/data/map-format';
 import type { StepInfo } from '@open-northland/editor/history';
-import type { CellShift } from '@open-northland/editor/model';
+import { type CellShift, scopeOf } from '@open-northland/editor/model';
 import { headquartersOf } from '@open-northland/editor/players';
 import { type Camera, createWindowPixiApp, type DrawItem, tileToScreen } from '@open-northland/render';
 import type { Application } from 'pixi.js';
@@ -204,7 +205,7 @@ export async function openMapView(
   });
   let shown = false;
   try {
-    const showing = showMapView({ params, mapId, words, ir, session, listed }, canvas, boot, null);
+    const showing = showMapView({ params, mapId, words, ir, session, listed }, canvas, boot, null, null);
     session.waitFor(showing.then(() => undefined));
     shown = await showing;
   } finally {
@@ -228,22 +229,23 @@ function newMap(request: NewMapRequest, ir: ContentIr, words: EditorMessages): O
 }
 
 /**
- * Draws the open map of `setup` on `canvas` and mounts the editor over it, opening where `reopening`
- * says for a view built anew. False when missing or stale content halted the boot with the game's
- * notice.
+ * Draws the main map or sub-map `subMap` of the open map of `setup` on `canvas` and mounts the editor
+ * over it, opening where `reopening` says for a view built anew. False when missing or stale content
+ * halted the boot with the game's notice.
  */
 async function showMapView(
   setup: MapViewSetup,
   canvas: HTMLCanvasElement,
   boot: BootProgress,
   reopening: Reopening | null,
+  subMap: SubMapId | null,
 ): Promise<boolean> {
   // Before the renderer starts, so the programs compile through the loading steps.
   const shaders = graphicsShaderWarmup();
   const app = await createWindowPixiApp(canvas, windowBacking(readStoredSettings(), window.devicePixelRatio));
   let mounted: MapView | null = null;
   try {
-    const scene = await buildMapScene(app, setup.params, setup.session.opened.model, setup.ir, boot);
+    const scene = await buildMapScene(app, setup.params, setup.session.opened.model, subMap, setup.ir, boot);
     if (scene === null) return false;
     await boot.begin('shaders');
     await linkWorldPrograms(app.renderer, shaders, scene.world.canShowNight, () =>
@@ -251,7 +253,7 @@ async function showMapView(
     );
     // A map converted from the original format says once what its conversion carried over.
     const converted = reopening === null ? takeConvertedNote(setup.mapId) : null;
-    mounted = mountMapView(setup, canvas, app, scene, await setup.listed, reopening, converted);
+    mounted = mountMapView(setup, canvas, app, scene, await setup.listed, reopening, subMap, converted);
   } finally {
     if (mounted === null) app.destroy(false, { children: true });
   }
@@ -307,8 +309,8 @@ function movedCentre(centre: MapCentre, moved: CellShift): MapCentre {
 }
 
 /**
- * The camera and the editor's shell over the drawn map, until the author leaves or a new terrain is
- * put in place, after which the view is built anew over the same session.
+ * The camera and the editor's shell over the drawn main map or sub-map `subMap`, until the author leaves
+ * or a new terrain is put in place, after which the view is built anew over the same session.
  */
 function mountMapView(
   setup: MapViewSetup,
@@ -317,10 +319,12 @@ function mountMapView(
   scene: MapScene,
   { ruleMaps, gameMapName }: ListedMaps,
   reopening: Reopening | null,
+  subMap: SubMapId | null,
   converted: ConvertedNote | null,
 ): MapView {
   const { params, ir, words, mapId, session } = setup;
   const { model, copyOf } = session.opened;
+  const scope = scopeOf(model, subMap);
   const { history, saver } = session;
   const { renderer, elevation, world, colours } = scene;
   const terrainGrid = scene.ground.drawn;
@@ -351,7 +355,7 @@ function mountMapView(
   const ruleContent = contentNames(scene.content, scene.uiString, (graphic) => objectLabels.get(graphic));
   const choices = playerChoices(scene.content, ruleContent);
   const shellWorldOf = (shown: ShownWorld): ShellWorld => {
-    const { script } = model.main;
+    const { script } = scope;
     return {
       snapshot: shown.world.snapshot,
       hexes: shown.world.hexes,
@@ -382,7 +386,7 @@ function mountMapView(
   const units = createUnitPreview({
     renderer,
     world,
-    units: () => model.main.script.units,
+    units: () => scope.script.units,
     cells,
     elevation,
     houseType: choices.houseType,
@@ -395,6 +399,7 @@ function mountMapView(
   let shellWorld = shellWorldOf(world.shown());
   const bridge = bindModelToView({
     model,
+    subMap,
     renderer,
     ground: scene.ground,
     landscape: scene.landscape,
@@ -424,6 +429,7 @@ function mountMapView(
     camera,
     history,
     model,
+    scope,
     ruleContent,
     ruleChoices: contentChoices(scene.content, ruleContent),
     ruleMaps,
@@ -505,7 +511,7 @@ function mountMapView(
   let replacedAt: MapCentre | null = null;
   let undoing: StepInfo | null = null;
   const stopHolding = model.listen((change) => {
-    if (change.kind !== 'terrain' || change.subMap !== null || replacedAt !== null) return;
+    if (change.kind !== 'terrain' || change.subMap !== subMap || replacedAt !== null) return;
     replacedAt = centreOf(camera);
     undoing = history.nextUndo;
   });
@@ -625,7 +631,7 @@ function mountMapView(
     // An undo put the terrain there when the step it was taking back now waits to be redone.
     const back = undoing !== null && history.nextRedo === undoing ? 'redo' : 'undo';
     let canvas = teardown();
-    const { width, height } = model.main.terrain;
+    const { width, height } = scope.terrain;
     const text = formatMessage(words.terrain.resize.rebuilt, { width, height });
     const failed = words.terrain.resize.rebuildFailed;
     const shown = reopenView(
@@ -633,7 +639,13 @@ function mountMapView(
       { camera: before, notice: { text: failed, undo: false } },
       {
         show(reopening) {
-          return showMapView(setup, canvas, mountMapBootCard(words, REBUILT_VIEW_BOOT_PHASES), reopening);
+          return showMapView(
+            setup,
+            canvas,
+            mountMapBootCard(words, REBUILT_VIEW_BOOT_PHASES),
+            reopening,
+            subMap,
+          );
         },
         takeBack() {
           // A view the failed build left half made hears none of it.

@@ -48,8 +48,8 @@ export function playerStep(step: PlayerStep, params: CatalogueText['params'] = {
   return { key: `players.steps.${step}`, params };
 }
 
-/** Documents of the main map made from those in place by one edit of the Players stage, with the name
- *  of its undo step. A document the edit left as it was keeps its object. */
+/** Documents of the main map or a sub-map made from those in place by one edit of the Players stage,
+ *  with the name of its undo step. A document the edit left as it was keeps its object. */
 export interface PlayersEdit {
   readonly step: CatalogueText;
   readonly swaps: readonly DocumentSwap[];
@@ -60,13 +60,13 @@ export interface PlayersEdit {
 const SEAT_PARTS = ['seats'] as const;
 const START_PARTS = ['seats', 'units'] as const;
 
-/** The swap that puts `next` in place of the main map's script `base`. */
+/** The swap that puts `next` in place of the script `base`, of the scope its header names. */
 export function scriptSwap(
   base: ScriptDocument,
   next: ScriptDocument,
   parts: readonly ModelPart[] = SEAT_PARTS,
 ): DocumentSwap {
-  return { document: 'script', subMap: null, base, next, parts };
+  return { document: 'script', subMap: base.header.subMap ?? null, base, next, parts };
 }
 
 /** The swap that puts `next` in place of the meta document `base`. */
@@ -74,18 +74,20 @@ export function metaSwap(base: MetaDocument, next: MetaDocument): DocumentSwap {
   return { document: 'meta', base, next, parts: SEAT_PARTS };
 }
 
-/** An edit of the main map's script alone. */
+/** An edit of one script alone. */
 export function scriptEdit(step: CatalogueText, base: ScriptDocument, next: ScriptDocument): PlayersEdit {
   return { step, swaps: [scriptSwap(base, next)] };
 }
 
-/** An edit of the main map's script that places, moves or takes away a start's units. */
+/** An edit of one script that places, moves or takes away a start's units. */
 export function startEdit(step: CatalogueText, base: ScriptDocument, next: ScriptDocument): PlayersEdit {
   return { step, swaps: [scriptSwap(base, next, START_PARTS)] };
 }
 
-/** Puts the documents of `edit` in place as one undo step of the Players stage; refuses an edit made
- *  from other documents than those in place. An edit that changed nothing records no step. */
+/** Puts the documents of `edit` in place as one undo step of the Players stage, of the scope its first
+ *  document of a scope names; refuses an edit made from other documents than those in place. An edit
+ *  that changed nothing records no step. */
 export function commitPlayersEdit(model: MapModel, history: History, edit: PlayersEdit): void {
-  commitDocumentEdit(model, history, { stage: 'players', subMap: null, step: edit.step, swaps: edit.swaps });
+  const subMap = edit.swaps.flatMap((swap) => (swap.document === 'meta' ? [] : [swap.subMap]))[0] ?? null;
+  commitDocumentEdit(model, history, { stage: 'players', subMap, step: edit.step, swaps: edit.swaps });
 }

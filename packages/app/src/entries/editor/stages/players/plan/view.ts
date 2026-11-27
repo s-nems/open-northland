@@ -158,11 +158,11 @@ export function createPlanView(deps: PlanViewDeps): PlanView {
   let heldWhenShown = true;
   let originals = false;
 
-  const plan = (): ComputerSeat => seatPlan(ctx.model.main.script, shown ?? 0);
+  const plan = (): ComputerSeat => seatPlan(ctx.scope.script, shown ?? 0);
   const hud = messages().hud;
   const names = (): PlanNames => {
     const current = plan();
-    const { signals } = ctx.model.main.script;
+    const { signals } = ctx.scope.script;
     return {
       condition: conditionNames(current, reading.context),
       signal: (slot) => {
@@ -187,7 +187,7 @@ export function createPlanView(deps: PlanViewDeps): PlanView {
    *  „Cofnij”. */
   const commit = (next: ComputerSeat, step: PlanStep, at?: number, made?: ScriptDocument): void => {
     const before = plan();
-    ctx.commit(planEdit(ctx.model.main.script, next, step, at, made, heldWhenShown));
+    ctx.commit(planEdit(ctx.scope.script, next, step, at, made, heldWhenShown));
     refresh();
     if (step === 'condition') sayRenumbered(before, next);
   };
@@ -265,6 +265,7 @@ export function createPlanView(deps: PlanViewDeps): PlanView {
   const slots = createPlanSlots({
     words,
     model: ctx.model,
+    scope: ctx.scope,
     reading,
     index: ctx.rules,
     choices: deps.choices,
@@ -278,7 +279,7 @@ export function createPlanView(deps: PlanViewDeps): PlanView {
     toast: (text) => ctx.toast(text),
     map: deps.map,
     marks: deps.marks,
-    nodes: nodeBounds(ctx.model.main.terrain),
+    nodes: nodeBounds(ctx.scope.terrain),
   });
   const lineWords: LineWords = {
     ...words.rules.opened,
@@ -448,7 +449,7 @@ export function createPlanView(deps: PlanViewDeps): PlanView {
   // ---------- adding a line ----------
   let adding: Popover | null = null;
   const defaults = (): RowDefaults => {
-    const { script } = ctx.model.main;
+    const { script } = ctx.scope;
     const seat = shown ?? 0;
     const other = script.seats.find((entry) => entry.seat !== seat)?.seat ?? seat;
     const tribe = script.seats.find((entry) => entry.seat === seat)?.tribe ?? '';
@@ -619,7 +620,7 @@ export function createPlanView(deps: PlanViewDeps): PlanView {
         reference.names === 'place' && reference.value !== null ? [reference.value] : [],
       ),
     );
-    const places = ctx.model.main.script.places
+    const places = ctx.scope.script.places
       .filter((place) => ids.has(place.id))
       .map((place) => ({
         kind: place.kind,
@@ -682,7 +683,7 @@ export function createPlanView(deps: PlanViewDeps): PlanView {
   function show(seat: Seat): void {
     if (seat !== shown) slots.close();
     shown = seat;
-    heldWhenShown = planOf(ctx.model.main.script, seat) !== undefined;
+    heldWhenShown = planOf(ctx.scope.script, seat) !== undefined;
     refresh();
   }
 

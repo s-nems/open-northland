@@ -162,7 +162,7 @@ export function createSeatRow(ctx: PlayersContext, seat: Seat, events: SeatRowEv
 
   const colour = pickField(rowKey(seat, 'colour'), formatMessage(own.row.colourLabel, { seat }), (id) => {
     const picked = MAP_PLAYER_COLORS.find((each) => each === id);
-    const script = ctx.model.main.script;
+    const script = ctx.scope.script;
     if (picked !== undefined)
       ctx.commit(scriptEdit(playerStep('colour', { seat }), script, setColour(script, seat, picked)));
   });

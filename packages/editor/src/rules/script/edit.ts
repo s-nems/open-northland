@@ -163,19 +163,20 @@ export function commitScriptAndTextsEdit(
   });
 }
 
-/** As {@link commitScriptEdit} for the main map, with the documents `made` changes put in place and
- *  undone in the same step, named as `made` is: a new briefing page and its texts that a line names. */
+/** As {@link commitScriptEdit}, with the documents `made` changes put in place and undone in the same
+ *  step, named as `made` is: a new briefing page and its texts that a line names. */
 export function commitScriptAndPageEdit(
   model: MapModel,
   history: History,
+  subMap: SubMapId | null,
   edit: ScriptEdit,
   made: TextEdit,
 ): void {
   commitDocumentEdit(model, history, {
     stage: 'rules',
-    subMap: null,
+    subMap,
     step: made.step,
-    swaps: [scriptSwap(null, edit), ...made.swaps],
+    swaps: [scriptSwap(subMap, edit), ...made.swaps],
   });
 }
 

@@ -25,6 +25,7 @@ describe('„Dotrzyj do miejsca”', () => {
     const { model } = openWithScript(withObjective());
     const written = reachPlace(
       model,
+      null,
       {
         who: { seat: 0 },
         area: { held: 'a1' },
@@ -57,7 +58,7 @@ describe('„Dotrzyj do miejsca”', () => {
       reveal: { player: 1, area: { held: 'a2' } },
       next: null,
     } as const;
-    const { script } = swapped(model, reachPlace(model, values, NAMES));
+    const { script } = swapped(model, reachPlace(model, null, values, NAMES));
     const area = script.places.at(-1);
     const [rule] = script.folders.at(-1)?.rules ?? [];
     expect(rule).toMatchObject({
@@ -65,8 +66,10 @@ describe('„Dotrzyj do miejsca”', () => {
       conditions: [{ op: 'FindPosByHumans', people: 'g1', area: area?.id }],
       actions: [{ op: 'ExploreArea', player: 1, area: 'a2' }],
     });
-    expect(reachPlace(model, { ...values, who: { group: { held: 'g9' } } }, NAMES).refused).toBe('gone');
-    expect(() => reachPlace(model, { ...values, reveal: null }, NAMES)).toThrow(RangeError);
+    expect(reachPlace(model, null, { ...values, who: { group: { held: 'g9' } } }, NAMES).refused).toBe(
+      'gone',
+    );
+    expect(() => reachPlace(model, null, { ...values, reveal: null }, NAMES)).toThrow(RangeError);
   });
 
   it('refuses a next objective on at the start or without a text in the mission objectives', () => {
@@ -74,6 +77,7 @@ describe('„Dotrzyj do miejsca”', () => {
     const next = (rule: RuleId) =>
       reachPlace(
         model,
+        null,
         { who: { seat: 0 }, area: { held: 'a1' }, page: null, reveal: null, next: rule },
         NAMES,
       ).refused;

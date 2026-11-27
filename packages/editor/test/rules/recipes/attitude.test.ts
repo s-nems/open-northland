@@ -10,6 +10,7 @@ describe('„Zmiana stosunku”', () => {
     const { model } = openWithScript(rulesScript());
     const written = attitudeChange(
       model,
+      null,
       {
         player: 0,
         other: 2,
@@ -43,11 +44,12 @@ describe('„Zmiana stosunku”', () => {
       lock: false,
       page: null,
     } as const;
-    const [rule] = swapped(model, attitudeChange(model, values, NAMES)).script.folders.at(-1)?.rules ?? [];
+    const [rule] =
+      swapped(model, attitudeChange(model, null, values, NAMES)).script.folders.at(-1)?.rules ?? [];
     expect([rule?.conditions, rule?.actions.map((line) => line.op)]).toEqual([
       [{ op: 'TimeGone', seconds: 600 }],
       ['SetDiplomacy', 'SetDiplomacy'],
     ]);
-    expect(() => attitudeChange(model, { ...values, other: 1 }, NAMES)).toThrow(RangeError);
+    expect(() => attitudeChange(model, null, { ...values, other: 1 }, NAMES)).toThrow(RangeError);
   });
 });

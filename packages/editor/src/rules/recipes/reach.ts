@@ -1,4 +1,4 @@
-import type { Place, ResultLine, Rule, RuleId, Seat } from '@open-northland/data/map-format';
+import type { Place, ResultLine, Rule, RuleId, Seat, SubMapId } from '@open-northland/data/map-format';
 import type { MapContent } from '../../model/index.js';
 import { revealedArea } from './reveal.js';
 import { type Reacher, reachedLine } from './trigger.js';
@@ -34,10 +34,15 @@ export interface ReachNames {
  * group is there, the corpus's two most used conditions after a time, it reveals, switches on and
  * shows the next objective, then shows the page, as the author chose.
  */
-export function reachPlace(map: MapContent, values: ReachPlace, names: ReachNames): RecipeEdit {
+export function reachPlace(
+  map: MapContent,
+  subMap: SubMapId | null,
+  values: ReachPlace,
+  names: ReachNames,
+): RecipeEdit {
   if (values.page === null && values.reveal === null && values.next === null)
     throw new RangeError('rules: reaching a place does at least one thing');
-  return writeRecipe(map, names.folder, (writer) => {
+  return writeRecipe(map, subMap, names.folder, (writer) => {
     const area = writer.place(values.area);
     const reached = area === null ? null : reachedLine(writer, values.who, area);
     const { reveal } = values;

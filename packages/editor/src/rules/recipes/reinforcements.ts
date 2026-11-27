@@ -1,5 +1,13 @@
 import { MISSION_SPAWN_HUMANS } from '@open-northland/data';
-import type { AreaId, GroupId, PageId, PointId, ResultLine, Seat } from '@open-northland/data/map-format';
+import type {
+  AreaId,
+  GroupId,
+  PageId,
+  PointId,
+  ResultLine,
+  Seat,
+  SubMapId,
+} from '@open-northland/data/map-format';
 import type { MapContent } from '../../model/index.js';
 import { type Trigger, triggerLines } from './trigger.js';
 import type { Troop } from './waves.js';
@@ -70,6 +78,7 @@ export const LANDING_REACH = 10;
  */
 export function reinforcements(
   map: MapContent,
+  subMap: SubMapId | null,
   values: Reinforcements,
   names: ReinforcementNames,
 ): RecipeEdit {
@@ -79,7 +88,7 @@ export function reinforcements(
   if (values.troops.length === 0 || men > most)
     throw new RangeError(`rules: reinforcements bring 1 to ${most} men, not ${men}`);
   const { ship } = values;
-  return writeRecipe(map, names.folder, (writer) =>
+  return writeRecipe(map, subMap, names.folder, (writer) =>
     ship === null ? byLand(writer, values, names) : bySea(writer, values, ship, names),
   );
 }

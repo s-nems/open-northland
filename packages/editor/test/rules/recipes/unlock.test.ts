@@ -9,8 +9,8 @@ describe('„Odblokuj budynek, zawód lub wyrób”', () => {
   it('lifts the map ban and gives the discovery of a building, a profession or a product', () => {
     const { model } = openWithScript(rulesScript());
     const trigger = { kind: 'time', seconds: 300 } as const;
-    const lines = (thing: Parameters<typeof unlock>[1]['thing']) => {
-      const written = unlock(model, { player: 0, tribe: 'viking', thing, trigger, page: null }, NAMES);
+    const lines = (thing: Parameters<typeof unlock>[2]['thing']) => {
+      const written = unlock(model, null, { player: 0, tribe: 'viking', thing, trigger, page: null }, NAMES);
       return swapped(model, written).script.folders.at(-1)?.rules[0];
     };
     expect(lines({ kind: 'house', houseType: 'school' })).toMatchObject({
@@ -35,6 +35,7 @@ describe('„Odblokuj budynek, zawód lub wyrób”', () => {
     const { model } = openWithScript(rulesScript());
     const written = unlock(
       model,
+      null,
       {
         player: 0,
         tribe: 'frank',

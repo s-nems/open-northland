@@ -87,7 +87,7 @@ export function createBansBlock(ctx: PlayersContext): BansBlock {
   let drawn: readonly unknown[] = [];
 
   const commit = (seat: number, step: 'ban' | 'unban', next: (script: ScriptDocument) => ScriptDocument) => {
-    const script = ctx.model.main.script;
+    const script = ctx.scope.script;
     ctx.commit(scriptEdit(playerStep(step, { seat }), script, next(script)));
   };
 

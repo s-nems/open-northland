@@ -51,12 +51,12 @@ export function createAttitudeForm(ctx: RecipeContext): RecipeView {
   });
   let draft = blank();
   const player = (): Seat | null => {
-    const seat = draft.player ?? humanSeat(ctx.model);
-    return seated(ctx.model, seat) ? seat : null;
+    const seat = draft.player ?? humanSeat(ctx.scope);
+    return seated(ctx.scope, seat) ? seat : null;
   };
   const other = (): Seat | null => {
-    const seat = draft.other ?? computerSeat(ctx.model, player());
-    return seated(ctx.model, seat) ? seat : null;
+    const seat = draft.other ?? computerSeat(ctx.scope, player());
+    return seated(ctx.scope, seat) ? seat : null;
   };
   const playerField = seatField(ctx, 'recipe.attitude.player', said.player, player, (seat) => {
     draft.player = seat;
@@ -129,7 +129,7 @@ export function createAttitudeForm(ctx: RecipeContext): RecipeView {
     show() {
       for (const control of [playerField, otherField, stance, lock, trigger, page]) control.show();
       setHidden(sameSeat, apart());
-      const { script } = ctx.model.main;
+      const { script } = ctx.scope;
       setHidden(
         friends,
         draft.stance !== 'friend' || script.lobby === undefined || !endsByLastStanding(script),
@@ -152,6 +152,7 @@ export function createAttitudeForm(ctx: RecipeContext): RecipeView {
         throw new Error('rules: the attitude recipe misses a field');
       return attitudeChange(
         ctx.model,
+        ctx.scope.subMap,
         {
           player: a,
           other: b,

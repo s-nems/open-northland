@@ -1,5 +1,5 @@
 import type { History } from '@open-northland/editor/history';
-import type { MapModel } from '@open-northland/editor/model';
+import { type MapModel, type MapScopeModel, touchesScope } from '@open-northland/editor/model';
 import { button, element, setAttribute, setHidden, write } from '../../../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../../i18n/index.js';
@@ -23,6 +23,8 @@ export type Addon = (typeof ADDONS)[number];
 export interface AddonsTabDeps {
   readonly words: EditorMessages['rules']['addons'];
   readonly model: MapModel;
+  /** The main map or the sub-map the view shows, which the stage edits. */
+  readonly scope: MapScopeModel;
   readonly history: History;
   readonly choices: ContentChoices;
   /** The maps the game lists, which a mode may be of. */
@@ -49,7 +51,7 @@ export interface AddonsTab {
  * Each form is made when it is first chosen. All follow the main map's documents, undo included.
  */
 export function createAddonsTab(deps: AddonsTabDeps): AddonsTab {
-  const { words, model } = deps;
+  const { words, model, scope } = deps;
   const list = element('div', 'editor-rules__panel editor-addons');
   const heading = element('h3', 'on-section');
   write(heading, words.heading);
@@ -113,7 +115,7 @@ export function createAddonsTab(deps: AddonsTabDeps): AddonsTab {
   }
   /** What the list says of an add-on: off, or on with the count of what it holds. */
   function stateOf(addon: Addon): string {
-    const { siege, gearSchedule, heroes, deathDrops, demobilizedStart } = model.main.script.modules;
+    const { siege, gearSchedule, heroes, deathDrops, demobilizedStart } = scope.script.modules;
     switch (addon) {
       case 'siege':
         return siege === undefined
@@ -160,7 +162,7 @@ export function createAddonsTab(deps: AddonsTabDeps): AddonsTab {
   }
 
   const unlisten = model.listen((change) => {
-    if (change.kind === 'document' && change.subMap === null) draw();
+    if (touchesScope(change, scope.subMap)) draw();
   });
   draw();
   return {

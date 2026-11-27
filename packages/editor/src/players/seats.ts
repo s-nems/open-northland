@@ -1,6 +1,6 @@
 import { MAP_PLAYER_COLORS } from '@open-northland/data';
-import { type ScriptDocument, SEAT_MAX, type Seat } from '@open-northland/data/map-format';
-import type { IdRefusal, MapContent } from '../model/index.js';
+import { type ScriptDocument, SEAT_MAX, type Seat, type SubMapId } from '@open-northland/data/map-format';
+import { type IdRefusal, type MapContent, scopeOf } from '../model/index.js';
 import { newTextId, recordsSwap, writeRecord } from '../texts/records.js';
 import { type MapKind, planOf, seatControl, setControl } from './control.js';
 import { type PlayersEdit, playerStep, scriptSwap } from './edit.js';
@@ -141,19 +141,20 @@ export function setHiddenInMenu(script: ScriptDocument, seat: Seat, on: boolean)
 export type NameEdit = PlayersEdit & { readonly refused: IdRefusal | null };
 
 /**
- * The map with `seat` named `typed` in the map's required language, trimmed: its name's text written,
+ * The main map or sub-map `subMap` of `map` with `seat` named `typed` in the map's required language,
+ * trimmed: its name's text written,
  * or a new text the seat names. An emptied name of a seat without one changes nothing, as does a name
  * that reads so already.
  */
-export function setSeatName(map: MapContent, seat: Seat, typed: string): NameEdit {
+export function setSeatName(map: MapContent, subMap: SubMapId | null, seat: Seat, typed: string): NameEdit {
   const step = playerStep('name', { seat });
-  const { script, strings } = map.main;
+  const { script, strings } = scopeOf(map, subMap);
   const language = map.meta.language;
   const entry = seatEntry(script, seat);
   if (entry === undefined) return { step, swaps: [], refused: null };
   if (entry.name !== undefined) {
     const records = writeRecord(strings, entry.name, language, typed);
-    return { step, swaps: [recordsSwap(null, strings, records)], refused: null };
+    return { step, swaps: [recordsSwap(subMap, strings, records)], refused: null };
   }
   if (typed.trim() === '') return { step, swaps: [], refused: null };
   const id = newTextId(strings);
@@ -161,7 +162,10 @@ export function setSeatName(map: MapContent, seat: Seat, typed: string): NameEdi
   const named = { ...script, seats: script.seats.map((row) => (row === entry ? { ...row, name: id } : row)) };
   return {
     step,
-    swaps: [scriptSwap(script, named), recordsSwap(null, strings, writeRecord(strings, id, language, typed))],
+    swaps: [
+      scriptSwap(script, named),
+      recordsSwap(subMap, strings, writeRecord(strings, id, language, typed)),
+    ],
     refused: null,
   };
 }

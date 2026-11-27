@@ -1,5 +1,5 @@
 import type { History } from '@open-northland/editor/history';
-import type { MapModel } from '@open-northland/editor/model';
+import type { MapModel, MapScopeModel } from '@open-northland/editor/model';
 import {
   commitWeather,
   DENSITY_STEP,
@@ -37,6 +37,8 @@ export interface WeatherMap {
 export interface WeatherToolDeps {
   readonly words: EditorMessages['terrain'];
   readonly model: MapModel;
+  /** The main map or the sub-map the view shows, which the stage edits. */
+  readonly scope: MapScopeModel;
   readonly history: History;
   readonly map: WeatherMap;
   /** Whether the left button draws areas now: the tool is chosen, its stage open, the map free. */
@@ -65,9 +67,9 @@ const sameArea = (a: WeatherArea | undefined, b: WeatherArea | undefined): boole
   JSON.stringify(a) === JSON.stringify(b);
 
 export function createWeatherTool(deps: WeatherToolDeps): WeatherTool {
-  const { model, history, map } = deps;
+  const { model, scope, history, map } = deps;
   const words = deps.words.weather;
-  const areas = (): readonly WeatherArea[] => model.main.script.start.weather;
+  const areas = (): readonly WeatherArea[] => scope.script.start.weather;
   /** The kind and stored density the next new area takes; selecting an area leaves them. */
   let next: { kind: WeatherKind; density: number } = {
     kind: 'rain',
@@ -85,10 +87,10 @@ export function createWeatherTool(deps: WeatherToolDeps): WeatherTool {
     params: key === 'weatherAdded' ? { kind: words.kinds[next.kind] } : {},
   });
   const commit = (
-    edit: Parameters<typeof commitWeather>[2],
+    edit: Parameters<typeof commitWeather>[3],
     key: 'weatherAdded' | 'weatherChanged' | 'weatherRemoved',
   ): void => {
-    commitWeather(model, history, edit, step(key));
+    commitWeather(model, history, scope.subMap, edit, step(key));
     // What the author just did shows; only an undo or redo brings an area into view.
     changed = null;
     deps.quiet();
@@ -101,7 +103,7 @@ export function createWeatherTool(deps: WeatherToolDeps): WeatherTool {
     if (at === null || area === undefined) return;
     const changedArea = { ...area, ...patch };
     if (sameArea(changedArea, area)) return;
-    commit((script) => withWeatherAreaAt(script, model.main.terrain, at, changedArea), 'weatherChanged');
+    commit((script) => withWeatherAreaAt(script, scope.terrain, at, changedArea), 'weatherChanged');
   };
 
   // The controls edit the selected area, and with none the next one.
@@ -155,7 +157,7 @@ export function createWeatherTool(deps: WeatherToolDeps): WeatherTool {
 
   let seen = areas();
   const stopListening = model.listen((change) => {
-    if (change.kind !== 'document' || change.document !== 'script' || change.subMap !== null) return;
+    if (change.kind !== 'document' || change.document !== 'script' || change.subMap !== scope.subMap) return;
     const now = areas();
     if (now === seen) return;
     // A drag made on the list before it changed would land on another area.
@@ -187,7 +189,7 @@ export function createWeatherTool(deps: WeatherToolDeps): WeatherTool {
       const corners = { min: { hx: rect.x0, hy: rect.y0 }, max: { hx: rect.x1, hy: rect.y1 } };
       if (index === null) {
         const area: WeatherArea = { weather: next.kind, ...corners, density: next.density };
-        commit((script) => withWeatherArea(script, model.main.terrain, area), 'weatherAdded');
+        commit((script) => withWeatherArea(script, scope.terrain, area), 'weatherAdded');
       } else {
         selected = index;
         changeSelected(corners);

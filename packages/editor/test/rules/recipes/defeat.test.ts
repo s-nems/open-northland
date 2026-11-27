@@ -10,6 +10,7 @@ describe('„Porażka po śmierci postaci”', () => {
     const { model } = openWithScript(rulesScript());
     const written = defeatOnDeath(
       model,
+      null,
       { hero: { label: 'Wódz', members: ['u3'] }, loser: 0, page: { title: 'Koniec', body: 'Wódz zginął.' } },
       NAMES,
     );
@@ -36,7 +37,7 @@ describe('„Porażka po śmierci postaci”', () => {
 
   it('waits for a group the map holds, and loses without a page when none is asked for', () => {
     const { model } = openWithScript(rulesScript());
-    const written = defeatOnDeath(model, { hero: { held: 'g1' }, loser: 0, page: null }, NAMES);
+    const written = defeatOnDeath(model, null, { hero: { held: 'g1' }, loser: 0, page: null }, NAMES);
     const { script } = swapped(model, written);
     expect(script.groups).toBe(model.main.script.groups);
     expect(script.folders.at(-1)?.rules[0]?.actions).toEqual([

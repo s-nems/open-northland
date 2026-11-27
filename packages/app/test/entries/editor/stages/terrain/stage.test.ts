@@ -88,6 +88,7 @@ async function stage() {
   const view = createTerrainStage({
     words,
     model,
+    scope: model.main,
     history,
     rules: RULES,
     swatches: Promise.resolve(new Map()),

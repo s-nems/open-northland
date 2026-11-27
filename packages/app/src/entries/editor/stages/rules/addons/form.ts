@@ -1,7 +1,7 @@
 import { HALF_CELLS_PER_CELL, type Language } from '@open-northland/data';
 import type { MetaDocument, ScriptDocument, StringsDocument } from '@open-northland/data/map-format';
 import type { History } from '@open-northland/editor/history';
-import type { IdRefusal, MapModel } from '@open-northland/editor/model';
+import type { IdRefusal, MapModel, MapScopeModel } from '@open-northland/editor/model';
 import {
   commitEndingEdit,
   commitScriptAndTextsEdit,
@@ -29,6 +29,8 @@ export type FormWords = EditorMessages['rules']['addons']['form'];
 export interface AddonFormDeps {
   readonly words: EditorMessages['rules']['addons'];
   readonly model: MapModel;
+  /** The main map or the sub-map the view shows, which the stage edits. */
+  readonly scope: MapScopeModel;
   readonly history: History;
   readonly choices: ContentChoices;
   readonly names: MapNames;
@@ -175,7 +177,7 @@ export function createAddonForm<Value, Refusal extends string>(
 ): AddonForm {
   const { model, history } = deps;
   const form = deps.words.form;
-  const scope = model.main;
+  const { scope } = deps;
   const cells = { width: scope.terrain.width, height: scope.terrain.height };
   let kept: Value | null = null;
   let unset = new Set<string>();

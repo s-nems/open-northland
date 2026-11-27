@@ -1,4 +1,4 @@
-import type { ResultLine, Seat } from '@open-northland/data/map-format';
+import type { ResultLine, Seat, SubMapId } from '@open-northland/data/map-format';
 import type { MapContent } from '../../model/index.js';
 import { shortcutLines } from '../script/shortcuts.js';
 import { type Trigger, triggerLines } from './trigger.js';
@@ -43,8 +43,13 @@ function unlockLines(player: Seat, tribe: string, thing: Unlockable): readonly R
 
 /** „Odblokuj”: one rule, on at start, that unlocks the building, profession or product for the seat
  *  when the trigger holds, both its lines as „odblokuj” writes them, then shows the page. */
-export function unlock(map: MapContent, values: Unlock, names: UnlockNames): RecipeEdit {
-  return writeRecipe(map, names.folder, (writer) => {
+export function unlock(
+  map: MapContent,
+  subMap: SubMapId | null,
+  values: Unlock,
+  names: UnlockNames,
+): RecipeEdit {
+  return writeRecipe(map, subMap, names.folder, (writer) => {
     const conditions = triggerLines(writer, values.trigger);
     const page = values.page === null ? undefined : writer.page(values.page, names.page);
     const [id] = writer.ruleIds(1) ?? [];

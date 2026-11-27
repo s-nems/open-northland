@@ -23,7 +23,7 @@ async function thingTabs() {
   const { model } = openWithScript(ScriptDocument.parse({ ...base, places }));
   const history = createHistory();
   const index = scriptIndex(model.main);
-  const reading = ruleReading(model, index, STORED_NAMES, words);
+  const reading = ruleReading(model, model.main, index, STORED_NAMES, words);
   let tab: RulesTab = 'rules';
   const raw = fakeMap();
   const map = guardPicks(
@@ -43,6 +43,7 @@ async function thingTabs() {
   const things = createThingTabs({
     words,
     model,
+    scope: model.main,
     reading,
     index,
     goods: [],

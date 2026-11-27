@@ -1,6 +1,6 @@
 import type { GroundTable, Seat } from '@open-northland/data/map-format';
 import type { History } from '@open-northland/editor/history';
-import type { MapModel } from '@open-northland/editor/model';
+import type { MapModel, MapScopeModel } from '@open-northland/editor/model';
 import {
   type CensusKind,
   freeNodes,
@@ -105,6 +105,8 @@ export interface ObjectsContent {
 export interface ObjectsStageDeps {
   readonly words: EditorMessages;
   readonly model: MapModel;
+  /** The main map or the sub-map the view shows, which the stage edits. */
+  readonly scope: MapScopeModel;
   readonly history: History;
   readonly content: ObjectsContent;
   /** What the Players stage names and offers from the content, which the units a seat owns read. */
@@ -146,7 +148,7 @@ export interface ObjectsStage {
  * stroke is one undo step.
  */
 export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
-  const { model, content } = deps;
+  const { model, scope, content } = deps;
   const words = deps.words.objects;
   const lifetime = new AbortController();
   const catalogue: readonly CatalogueEntry[] = [
@@ -156,7 +158,7 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
   const byName = new Map(
     catalogue.flatMap((entry) => (entry.thing === 'landscape' ? [[entry.kind.name, entry] as const] : [])),
   );
-  const amounts = depositAmounts(model.main.terrain, catalogue);
+  const amounts = depositAmounts(scope.terrain, catalogue);
   const root = element('div', 'editor-stage__body editor-objects');
   const first =
     catalogue.find((entry) => categoryOf(entry) === 'trees' && !rarelyPlaced(entry)) ?? catalogue[0];
@@ -184,7 +186,7 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
   /** The owner a unit is placed for: the one chosen while the map lists it, else the lowest player. */
   const unitOwnerNow = (): number | null => {
     // A closed player is not in the match, so a unit given to one would vanish from the view at once.
-    const seats = model.main.script.seats.flatMap((entry) => (entry.type === 'none' ? [] : [entry.seat]));
+    const seats = scope.script.seats.flatMap((entry) => (entry.type === 'none' ? [] : [entry.seat]));
     return unitOwner !== null && seats.includes(unitOwner)
       ? unitOwner
       : seats.length === 0
@@ -246,7 +248,7 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
   });
   const options = createPlaceOptions({
     words,
-    owners: () => ownerChoices(model, deps.map, deps.choices.isHeadquarters),
+    owners: () => ownerChoices(scope, deps.map, deps.choices.isHeadquarters),
     chestReward: content.chestReward,
     onLevel(level) {
       keepLevel(chosen, level);
@@ -273,10 +275,11 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
   );
   // One answer for every tool whether a node is free for a landscape object; a building's walls come from
   // the world the view shows.
-  const free = freeNodes(model.main, (hx, hy) => deps.map.buildingAt(hx, hy) !== null);
+  const free = freeNodes(scope, (hx, hy) => deps.map.buildingAt(hx, hy) !== null);
   const eraseTool = createEraseTool({
     words: deps.words,
     model,
+    scope,
     history: deps.history,
     kinds,
     map: deps.map,
@@ -288,6 +291,7 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
   const scatter = createScatterBlock({
     words: deps.words,
     model,
+    scope,
     history: deps.history,
     content,
     kinds,
@@ -305,12 +309,13 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
   const ownedUnits = createOwnedUnits({
     words: deps.words,
     model,
+    scope,
     history: deps.history,
     choices: deps.choices,
     content,
     map: deps.map,
     goodIcons: deps.goodIcons,
-    owners: () => ownerChoices(model, deps.map, deps.choices.isHeadquarters).filter((owner) => !owner.closed),
+    owners: () => ownerChoices(scope, deps.map, deps.choices.isHeadquarters).filter((owner) => !owner.closed),
     keyboardBack: () => root.focus({ preventScroll: true }),
     putDown() {
       tool = null;
@@ -321,7 +326,7 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
   const owned = ownedUnits.names;
   const foot = createFindFoot({
     words,
-    scope: () => model.main,
+    scope: () => scope,
     kinds,
     ownedKind: owned.kindOf,
     labelOf: (kind: CensusKind) => {
@@ -340,12 +345,13 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
   });
   const hidden = createHiddenLine(words, deps.openSeat);
   foot.element.append(hidden.element);
-  hidden.show(model.main.script);
+  hidden.show(scope.script);
   root.append(foot.element);
 
   const placeTool = createPlaceTool({
     words,
     model,
+    scope,
     history: deps.history,
     grounds: content.grounds,
     free,
@@ -434,7 +440,7 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
     const placing =
       open &&
       ((tool === 'place' && chosen.thing === 'shoal') || (tool === 'scatter' && scatter.sowsShoals()));
-    deps.map.marks.shoals(placing ? model.main.terrain.fish : null);
+    deps.map.marks.shoals(placing ? scope.terrain.fish : null);
   }
   function chooseTool(id: ToolId): void {
     tool = id;
@@ -468,17 +474,17 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
    *  brings into view. */
   let changed: NodeRange | null = null;
   /** The units as the last change of the script left them. */
-  let units = model.main.script.units;
+  let units = scope.script.units;
   const stopListening = model.listen((change) => {
-    if (change.subMap !== null) return;
+    if (change.subMap !== scope.subMap) return;
     if (change.kind === 'document' && change.document === 'script') {
       const before = units;
-      units = model.main.script.units;
+      units = scope.script.units;
       changed = movedUnits(before, units) ?? changed;
       // A change of the seats shows or hides units that did not move, and a change of the seats or their
       // headquarters changes the owners „Postaw” offers, also while another stage is open.
       foot.changed(null);
-      hidden.show(model.main.script);
+      hidden.show(scope.script);
       if (change.parts.some((part) => part === 'seats' || part === 'units'))
         options.show(chosen, levelOf(chosen), ownerFor(chosen), tool === 'place');
       return;
@@ -600,17 +606,17 @@ function movedUnits(before: readonly LatticeNode[], after: readonly LatticeNode[
 /** The players a wall or a unit may belong to, by script number: the authored name, or the lobby
  *  colour; and whether an open player has no start, a headquarters. */
 function ownerChoices(
-  model: MapModel,
+  scope: MapScopeModel,
   map: ObjectsMap,
   isHeadquarters: HeadquartersTest,
 ): readonly OwnerChoice[] {
-  const { script } = model.main;
+  const { script } = scope;
   return [...script.seats]
     .sort((a, b) => a.seat - b.seat)
     .map((seat) => ({
       seat: seat.seat,
       colour: map.ownerColour(seat.seat),
-      name: seatNaming(model, seat.seat)?.name ?? seatColourName(seat.colour),
+      name: seatNaming(scope, seat.seat)?.name ?? seatColourName(seat.colour),
       closed: seat.type === 'none',
       withoutStart:
         seat.type !== 'none' && headquartersOf(script.units, seat.seat, isHeadquarters) === undefined,

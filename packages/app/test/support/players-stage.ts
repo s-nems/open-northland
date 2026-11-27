@@ -148,6 +148,7 @@ export async function openPlayersStage(
   const stage = createPlayersStage({
     words,
     model,
+    scope: model.main,
     history,
     choices: CHOICES,
     toast(text, actions) {

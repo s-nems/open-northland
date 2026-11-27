@@ -193,6 +193,7 @@ export async function openRulesStage(
   const stage = createRulesStage({
     words,
     model,
+    scope: model.main,
     history,
     content: STORED_NAMES,
     choices,

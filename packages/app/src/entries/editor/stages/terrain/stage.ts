@@ -1,6 +1,6 @@
 import { HALF_CELLS_PER_CELL } from '@open-northland/data';
 import type { History } from '@open-northland/editor/history';
-import type { MapModel } from '@open-northland/editor/model';
+import type { MapModel, MapScopeModel } from '@open-northland/editor/model';
 import type { HeadquartersTest } from '@open-northland/editor/players';
 import {
   BRUSH_SIZE,
@@ -110,6 +110,8 @@ export interface TerrainMap {
 export interface TerrainStageDeps {
   readonly words: EditorMessages;
   readonly model: MapModel;
+  /** The main map or the sub-map the view shows, which the stage edits. */
+  readonly scope: MapScopeModel;
   readonly history: History;
   /** The ground rules of the content the map is drawn with. */
   readonly rules: GroundRules;
@@ -160,9 +162,9 @@ const LARGER_CODE = 'BracketRight';
 const FALLBACK_TINT_SAMPLE = 0x6f9a48;
 
 export function createTerrainStage(deps: TerrainStageDeps): TerrainStage {
-  const { model, history, rules, map } = deps;
+  const { model, scope, history, rules, map } = deps;
   const words = deps.words.terrain;
-  const { terrain } = model.main;
+  const { terrain } = scope;
   const lifetime = new AbortController();
   const waters = materialsOf(rules, 'water');
 
@@ -180,7 +182,7 @@ export function createTerrainStage(deps: TerrainStageDeps): TerrainStage {
   /** Whether the stroke in progress changed a tint. */
   let tintedSome = false;
   const stopListening = model.listen((change) => {
-    if (change.subMap !== null) return;
+    if (change.subMap !== scope.subMap) return;
     if (change.kind === 'cells' && change.lane === 'tints') tintedSome = true;
     if (change.kind === 'cells') {
       const { minCol, maxCol, minRow, maxRow } = change.box;
@@ -335,6 +337,7 @@ export function createTerrainStage(deps: TerrainStageDeps): TerrainStage {
   const weather = createWeatherTool({
     words,
     model,
+    scope,
     history,
     map: {
       canvas: map.canvas,
@@ -352,6 +355,7 @@ export function createTerrainStage(deps: TerrainStageDeps): TerrainStage {
   const fix = createFixTool({
     words,
     model,
+    scope,
     history,
     rules,
     pictures: createCellPictures(deps.groundArt),
@@ -588,7 +592,14 @@ export function createTerrainStage(deps: TerrainStageDeps): TerrainStage {
       };
     }
     if (tool === 'road') {
-      const stroke = beginRoadStroke(model, history, rules, options.road, strokeName(options, 'road', words));
+      const stroke = beginRoadStroke(
+        model,
+        history,
+        scope.subMap,
+        rules,
+        options.road,
+        strokeName(options, 'road', words),
+      );
       const stamps = roadFootprint(options.roadWidth, terrain.width, terrain.height);
       const bounds = nodeBounds(terrain);
       road = stroke;
@@ -607,6 +618,7 @@ export function createTerrainStage(deps: TerrainStageDeps): TerrainStage {
     const stroke = beginBrushStroke(
       model,
       history,
+      scope.subMap,
       rules,
       brushToolOf(options, tool),
       { protectHandPicked: options.protect },

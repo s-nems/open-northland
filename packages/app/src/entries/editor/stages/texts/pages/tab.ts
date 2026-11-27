@@ -77,6 +77,8 @@ export interface RuleLineAt {
 export interface PagesTabDeps {
   readonly words: EditorMessages;
   readonly model: MapModel;
+  /** The main map or the sub-map the view shows, which a new page belongs to. */
+  readonly scope: MapScopeModel;
   readonly texts: MapTexts;
   readonly names: Readonly<Record<Language, string>>;
   readonly localeTag: string;
@@ -273,7 +275,7 @@ export function createPagesTab(deps: PagesTabDeps): PagesTab {
     openUse(rule, link) {
       const row = current();
       const use = row?.uses.find((each) => each.rule === rule);
-      if (row === undefined || use === undefined || row.subMap !== null) return;
+      if (row === undefined || use === undefined || row.subMap !== deps.scope.subMap) return;
       left = link;
       const trail = formatMessage(words.texts.where.page, { label: shownMapText(row.page.label) });
       deps.openRule(use.rule, { list: use.list, index: use.index }, trail);
@@ -367,12 +369,13 @@ export function createPagesTab(deps: PagesTabDeps): PagesTab {
   };
 
   function add(): void {
-    const made = addPage(model, null, (number) => formatMessage(own.newLabel, { number }));
+    const { subMap } = deps.scope;
+    const made = addPage(model, subMap, (number) => formatMessage(own.newLabel, { number }));
     if (made === null) {
       deps.toast(words.shell.noFreeId);
       return;
     }
-    selected = pageKey({ subMap: null, id: made.page });
+    selected = pageKey({ subMap, id: made.page });
     deps.commit(made.edit);
     editor.focusName();
   }
@@ -517,7 +520,11 @@ export function createPagesTab(deps: PagesTabDeps): PagesTab {
       title: pairView(row.subMap, title, false),
       body: pairView(row.subMap, body, true),
       files: filesView(row),
-      uses: row.uses.map((use) => ({ rule: use.rule, text: useText(use), leads: row.subMap === null })),
+      uses: row.uses.map((use) => ({
+        rule: use.rule,
+        text: useText(use),
+        leads: row.subMap === deps.scope.subMap,
+      })),
     };
   }
 

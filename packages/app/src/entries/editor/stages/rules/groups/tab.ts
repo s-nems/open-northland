@@ -1,5 +1,5 @@
 import type { Group, GroupId, ScriptDocument, Unit } from '@open-northland/data/map-format';
-import { freeLabel, type MapModel } from '@open-northland/editor/model';
+import { freeLabel, type MapModel, type MapScopeModel } from '@open-northland/editor/model';
 import {
   addGroup,
   type GroupKind,
@@ -28,6 +28,8 @@ const NO_MEMBERS: readonly Unit[] = [];
 export interface GroupsTabDeps {
   readonly words: EditorMessages;
   readonly model: MapModel;
+  /** The main map or the sub-map the view shows, which the stage edits. */
+  readonly scope: MapScopeModel;
   readonly reading: RuleReading;
   readonly index: ScriptIndex;
   readonly commit: (edit: ScriptEdit) => void;
@@ -85,7 +87,7 @@ export function createGroupsTab(deps: GroupsTabDeps): ThingTab<Group> {
   const { slots } = words.rules;
   const { values } = words.rules.vocabulary;
   const tag = bcp47Tag();
-  const scope = model.main;
+  const { scope } = deps;
   const script = (): ScriptDocument => scope.script;
   /** A group as running text names it: „„Bjarni””, or „grupa 200” without a name. */
   const nameOf = (group: Group): string =>

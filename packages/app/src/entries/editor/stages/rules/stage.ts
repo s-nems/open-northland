@@ -6,11 +6,12 @@ import {
   type Rule,
   RuleId,
   type ScriptDocument,
+  type SubMapId,
   type TextId,
 } from '@open-northland/data/map-format';
 import type { ProblemRow } from '@open-northland/editor/check';
 import type { History } from '@open-northland/editor/history';
-import type { MapModel, StageId } from '@open-northland/editor/model';
+import { type MapModel, type MapScopeModel, type StageId, touchesScope } from '@open-northland/editor/model';
 import {
   addFolder,
   addRule,
@@ -92,6 +93,8 @@ export interface RulesStageDeps {
   readonly words: EditorMessages;
   /** The open map. */
   readonly model: MapModel;
+  /** The main map or the sub-map the view shows, which the stage edits. */
+  readonly scope: MapScopeModel;
   readonly history: History;
   readonly content: ContentNames;
   /** What the add-on forms offer from the content. */
@@ -179,9 +182,9 @@ export function createRulesStage(deps: RulesStageDeps): RulesStage {
   const tag = bcp47Tag();
   const counted = (forms: typeof list.rules, count: number): string =>
     formatMessage(pluralForm(count, forms, tag), { count });
-  const scope = model.main;
+  const { scope } = deps;
   const index = scriptIndex(scope);
-  const reading = ruleReading(model, index, deps.content, words);
+  const reading = ruleReading(model, scope, index, deps.content, words);
 
   let tab: RulesTab = 'rules';
   let search = '';
@@ -211,7 +214,7 @@ export function createRulesStage(deps: RulesStageDeps): RulesStage {
     filters,
     uses: uses?.referent ?? null,
   });
-  const commit = (edit: ScriptEdit): void => commitScriptEdit(model, history, null, edit);
+  const commit = (edit: ScriptEdit): void => commitScriptEdit(model, history, scope.subMap, edit);
   const bulkSteps = createBulkSteps();
   /** The rule each text was last written from in the opened rule. */
   const writtenFrom = new Map<string, RuleId>();
@@ -220,7 +223,8 @@ export function createRulesStage(deps: RulesStageDeps): RulesStage {
     bulkSteps.made(edit, [...picked]);
     commit(edit);
   };
-  const commitText = (edit: TextScriptEdit): void => commitScriptAndTextsEdit(model, history, null, edit);
+  const commitText = (edit: TextScriptEdit): void =>
+    commitScriptAndTextsEdit(model, history, scope.subMap, edit);
 
   // ---------- the left column: tabs, tools, count line, list ----------
   const root = element('div', 'editor-rules');
@@ -243,19 +247,20 @@ export function createRulesStage(deps: RulesStageDeps): RulesStage {
     script,
     words: words.rules,
     where: (place) => placeWhere(place, { reading, words: words.rules }),
-    nodes: nodeBounds(model.main.terrain),
+    nodes: nodeBounds(scope.terrain),
   });
   const recipes = createRecipePanel({
     context: {
       words,
       model,
+      scope,
       reading,
       choices: deps.choices,
       picks: {
         words: words.rules.slots,
         map,
         marks,
-        nodes: nodeBounds(model.main.terrain),
+        nodes: nodeBounds(scope.terrain),
         scale: deps.scale,
         closeLabel: messages().hud.shell.close,
         taken: (kind, name) =>
@@ -307,6 +312,7 @@ export function createRulesStage(deps: RulesStageDeps): RulesStage {
   const opened = createRuleColumn({
     words,
     model,
+    scope,
     reading,
     index,
     map,
@@ -320,7 +326,7 @@ export function createRulesStage(deps: RulesStageDeps): RulesStage {
       if (selected !== null) for (const text of edit.records.keys()) writtenFrom.set(text, selected);
       commitText(edit);
     },
-    commitPage: (edit, made) => commitScriptAndPageEdit(model, history, edit, made),
+    commitPage: (edit, made) => commitScriptAndPageEdit(model, history, scope.subMap, edit, made),
     choices: deps.choices,
     frame: deps.frame,
     toast: deps.toast,
@@ -370,6 +376,7 @@ export function createRulesStage(deps: RulesStageDeps): RulesStage {
   const addons = createAddonsTab({
     words: words.rules.addons,
     model,
+    scope,
     history,
     choices: deps.choices,
     maps: deps.maps,
@@ -387,6 +394,7 @@ export function createRulesStage(deps: RulesStageDeps): RulesStage {
   const things = createThingTabs({
     words,
     model,
+    scope,
     reading,
     index,
     goods: deps.choices.tributeGoods,
@@ -1022,7 +1030,7 @@ export function createRulesStage(deps: RulesStageDeps): RulesStage {
   // included: the script, and the texts, briefing and meta document its sentences read.
   const steps = createStepWatch(() => ({ script: scope.script, strings: scope.strings }), history);
   const unlisten = model.listen((change) => {
-    if (change.kind !== 'document' || change.subMap !== null) return;
+    if (!touchesScope(change, scope.subMap)) return;
     steps.heard();
     render();
   });
@@ -1032,7 +1040,7 @@ export function createRulesStage(deps: RulesStageDeps): RulesStage {
     element: root,
     head: opened.head,
     showProblems(rows) {
-      warnings = ruleWarnings(rows);
+      warnings = ruleWarnings(rows, scope.subMap);
       opened.showProblems(rows);
       render();
     },
@@ -1116,13 +1124,13 @@ export function createRulesStage(deps: RulesStageDeps): RulesStage {
   };
 }
 
-/** The warnings of each rule of the main map: the findings of warning rows about it. */
-function ruleWarnings(rows: readonly ProblemRow[]): ReadonlyMap<string, number> {
+/** The warnings of each rule of the main map or sub-map `subMap`: the findings of warning rows about it. */
+function ruleWarnings(rows: readonly ProblemRow[], subMap: SubMapId | null): ReadonlyMap<string, number> {
   const counts = new Map<string, number>();
   for (const row of rows) {
     if (row.section !== 'warning') continue;
     for (const { subject } of row.findings) {
-      if (subject.subMap !== null || subject.thing.kind !== 'id') continue;
+      if (subject.subMap !== subMap || subject.thing.kind !== 'id') continue;
       counts.set(subject.thing.id, (counts.get(subject.thing.id) ?? 0) + 1);
     }
   }

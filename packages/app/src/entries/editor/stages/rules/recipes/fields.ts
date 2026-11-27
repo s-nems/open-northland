@@ -1,5 +1,5 @@
 import type { GroundTable, PageId, Place, Rule, RuleId, Seat } from '@open-northland/data/map-format';
-import type { MapModel } from '@open-northland/editor/model';
+import type { MapModel, MapScopeModel } from '@open-northland/editor/model';
 import {
   heldPlace,
   madePlace,
@@ -30,6 +30,8 @@ import { type MapPickDeps, pickPlace } from '../slots/map-picks.js';
 export interface RecipeContext {
   readonly words: EditorMessages;
   readonly model: MapModel;
+  /** The main map or the sub-map the view shows, which the stage edits. */
+  readonly scope: MapScopeModel;
   readonly reading: RuleReading;
   readonly choices: ContentChoices;
   /** What a place pick arms the map with. */
@@ -70,33 +72,33 @@ export function formField(
 
 /** The seats of the map in use, by number and name. */
 export function seatChoices(ctx: RecipeContext): DropdownChoice<string>[] {
-  return ctx.model.main.script.seats
+  return ctx.scope.script.seats
     .filter((row) => row.type !== 'none')
     .map(({ seat }) => ({ id: String(seat), label: ctx.reading.names.seatText(seat) }));
 }
 
 /** The lowest seat a person controls, else the lowest seat in use; null on a map without seats. */
-export function humanSeat(model: MapModel): Seat | null {
-  const seats = model.main.script.seats.filter((row) => row.type !== 'none');
+export function humanSeat(scope: MapScopeModel): Seat | null {
+  const seats = scope.script.seats.filter((row) => row.type !== 'none');
   return (seats.find((row) => row.type === 'human') ?? seats[0])?.seat ?? null;
 }
 
 /** The lowest seat a computer controls, else the last seat in use that is not `besides`. */
-export function computerSeat(model: MapModel, besides: Seat | null): Seat | null {
-  const seats = model.main.script.seats.filter((row) => row.type !== 'none' && row.seat !== besides);
+export function computerSeat(scope: MapScopeModel, besides: Seat | null): Seat | null {
+  const seats = scope.script.seats.filter((row) => row.type !== 'none' && row.seat !== besides);
   return (seats.find((row) => row.type === 'computer') ?? seats.at(-1))?.seat ?? null;
 }
 
 /** The lowest seat a computer controls that has units on the map; null for none. */
-export function armedComputerSeat(model: MapModel): Seat | null {
-  const { seats, units } = model.main.script;
+export function armedComputerSeat(scope: MapScopeModel): Seat | null {
+  const { seats, units } = scope.script;
   const armed = seats.find((row) => row.type === 'computer' && units.some((unit) => unit.seat === row.seat));
   return armed?.seat ?? null;
 }
 
 /** Whether `seat` is a seat of the map in use. */
-export function seated(model: MapModel, seat: Seat | null): seat is Seat {
-  return model.main.script.seats.some((row) => row.seat === seat && row.type !== 'none');
+export function seated(scope: MapScopeModel, seat: Seat | null): seat is Seat {
+  return scope.script.seats.some((row) => row.seat === seat && row.type !== 'none');
 }
 
 export function seatField(
@@ -208,9 +210,7 @@ export type RuleRefusal = (rule: Rule) => string | null;
  *  changed so it no longer fits, reads as not chosen. */
 export function liveRule(ctx: RecipeContext, rule: RuleId | null, refusal: RuleRefusal): RuleId | null {
   if (rule === null) return null;
-  const held = ctx.model.main.script.folders
-    .flatMap((folder) => folder.rules)
-    .find((each) => each.id === rule);
+  const held = ctx.scope.script.folders.flatMap((folder) => folder.rules).find((each) => each.id === rule);
   return held !== undefined && refusal(held) === null ? rule : null;
 }
 
@@ -254,7 +254,7 @@ export function ruleField(
     });
     popover = opened;
     const chosen = held();
-    const entries: ChoiceEntry[] = ctx.model.main.script.folders.flatMap((folder) =>
+    const entries: ChoiceEntry[] = ctx.scope.script.folders.flatMap((folder) =>
       folder.rules.map((rule) => {
         const refused = options.refusal(rule);
         return {
@@ -365,7 +365,7 @@ export function liveChoice<Kind extends PlaceKind>(
 /** Whether the draft's page is one the map no longer holds. */
 export function pageGone(ctx: RecipeContext, draft: { readonly page: PageDraft }): boolean {
   const { page } = draft;
-  return typeof page !== 'string' && !ctx.model.main.briefing.pages.some((each) => each.id === page.held);
+  return typeof page !== 'string' && !ctx.scope.briefing.pages.some((each) => each.id === page.held);
 }
 
 /** The value of a new place the draft holds in a place field's list. */
@@ -404,7 +404,7 @@ export function placeField<Kind extends PlaceKind>(
       const held = options.read();
       return [
         { id: '', label: own.choose, disabled: true },
-        ...ctx.model.main.script.places
+        ...ctx.scope.script.places
           .filter((place) => place.kind === options.kind)
           .map((place) => ({ id: place.id, label: nameOf(place) })),
         ...(held !== null && 'place' in held
@@ -413,7 +413,7 @@ export function placeField<Kind extends PlaceKind>(
       ];
     },
     write: (id) => {
-      const place = ctx.model.main.script.places.find((each) => each.id === id);
+      const place = ctx.scope.script.places.find((each) => each.id === id);
       const choice = place === undefined ? null : heldPlace(place, options.kind);
       if (choice !== null) options.write(choice);
       ctx.changed();
@@ -474,7 +474,7 @@ export function pageField(
     () => [
       ...(options.optional ? [{ id: NONE, label: own.noPage }] : []),
       { id: NEW, label: own.newPage },
-      ...ctx.model.main.briefing.pages.map((page) => ({ id: page.id, label: page.label })),
+      ...ctx.scope.briefing.pages.map((page) => ({ id: page.id, label: page.label })),
     ],
     () => {
       const draft = options.read();
@@ -483,7 +483,7 @@ export function pageField(
       return typeof page === 'string' ? page : page.held;
     },
     (id) => {
-      const page = ctx.model.main.briefing.pages.find((each) => each.id === id);
+      const page = ctx.scope.briefing.pages.find((each) => each.id === id);
       options.write(page !== undefined ? { held: page.id } : id === NONE ? 'none' : 'new');
     },
   );
@@ -514,7 +514,7 @@ export function pageField(
     element: holder,
     show() {
       select.show();
-      setHidden(room, ctx.model.main.script.lobby === undefined || options.read().page === 'none');
+      setHidden(room, ctx.scope.script.lobby === undefined || options.read().page === 'none');
       const fresh = options.read().page === 'new';
       setHidden(title.element, !fresh);
       setHidden(body.element, !fresh);

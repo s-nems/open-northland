@@ -5,7 +5,7 @@ import {
   type ScriptDocument,
   Stance,
 } from '@open-northland/data/map-format';
-import type { MapModel } from '@open-northland/editor/model';
+import type { MapModel, MapScopeModel } from '@open-northland/editor/model';
 import { freeLabel } from '@open-northland/editor/model';
 import {
   addCombined,
@@ -83,6 +83,8 @@ export interface PlanSlotTarget {
 export interface PlanSlotDeps {
   readonly words: EditorMessages;
   readonly model: MapModel;
+  /** The main map or the sub-map the view shows, which the stage edits. */
+  readonly scope: MapScopeModel;
   readonly reading: RuleReading;
   readonly index: ScriptIndex;
   readonly choices: ContentChoices;
@@ -127,7 +129,7 @@ export interface PlanSlots {
  * on a second „Gotowe”.
  */
 export function createPlanSlots(deps: PlanSlotDeps): PlanSlots {
-  const { words, model, reading } = deps;
+  const { words, model, scope, reading } = deps;
   const slots = words.rules.slots;
   const own = words.players.plan;
   const vocabulary = words.rules.vocabulary;
@@ -182,7 +184,7 @@ export function createPlanSlots(deps: PlanSlotDeps): PlanSlots {
   const put = (target: PlanSlotTarget, value: unknown, made?: ScriptDocument): void => {
     const row = rowOf(target);
     // A value the row holds already, chosen again, is no undo step.
-    if (row !== null && heldValue(row, target.field, model.main.script) === value && made === undefined) {
+    if (row !== null && heldValue(row, target.field, scope.script) === value && made === undefined) {
       closeMenu();
       target.refocus();
       return;
@@ -191,7 +193,7 @@ export function createPlanSlots(deps: PlanSlotDeps): PlanSlots {
   };
 
   const source = () => ({
-    script: model.main.script,
+    script: scope.script,
     index: deps.index,
     pages: [],
     subMaps: [],
@@ -359,7 +361,7 @@ export function createPlanSlots(deps: PlanSlotDeps): PlanSlots {
       closeLabel: messages().hud.shell.close,
       taken: (kind, name) =>
         labelTaken(
-          model.main.script.places.filter((each) => each.kind === kind),
+          scope.script.places.filter((each) => each.kind === kind),
           name,
         ),
       dialog: (open) => {
@@ -367,7 +369,7 @@ export function createPlanSlots(deps: PlanSlotDeps): PlanSlots {
       },
     };
     const proposed = freeLabel(
-      model.main.script.places.filter((each) => each.kind === place),
+      scope.script.places.filter((each) => each.kind === place),
       (number) => formatMessage(slots.proposedPlaces[place], { number }),
     );
     const texts = {
@@ -376,7 +378,7 @@ export function createPlanSlots(deps: PlanSlotDeps): PlanSlots {
       proposed,
     };
     const named = (spot: NewPlace, name: string): void => {
-      const added = addPlace(model.main.script, spot, name);
+      const added = addPlace(scope.script, spot, name);
       if (added.id === null) {
         deps.toast(refusalText(words, added.refused ?? 'noFreeId'));
         return;
@@ -409,19 +411,19 @@ export function createPlanSlots(deps: PlanSlotDeps): PlanSlots {
     write(control, own.choices.addSignal);
     control.addEventListener('click', () => {
       closeMenu();
-      const { script } = model.main;
+      const { script } = scope;
       dialog = openNameDialog({
         title: slots.newSignal,
         proposed: freeLabel(script.signals, (number) => formatMessage(slots.signalProposed, { number })),
         confirm: slots.addSignal,
         label: slots.nameLabel,
         cancel: slots.cancel,
-        taken: (name) => labelTaken(model.main.script.signals, name),
+        taken: (name) => labelTaken(scope.script.signals, name),
         words: { ...slots.typed, taken: slots.taken },
         closeLabel: messages().hud.shell.close,
         scale: deps.scale(),
         named: (name) => {
-          const made = addSignal(model.main.script, name);
+          const made = addSignal(scope.script, name);
           const signal = made.script.signals.find((each) => each.id === made.id);
           if (signal === undefined) {
             deps.toast(slots.noFreeSignal);
@@ -444,7 +446,7 @@ export function createPlanSlots(deps: PlanSlotDeps): PlanSlots {
     row: PlanCondition | PlanTask,
     pick: PlanPick | null,
   ): HTMLElement[] {
-    const held = heldValue(row, target.field, model.main.script);
+    const held = heldValue(row, target.field, scope.script);
     if (target.field === NAME_FIELD) return nameField(target, held);
     if (pick === null) return [];
     const words = (choices: readonly { label: string; value: unknown }[]) =>
@@ -536,7 +538,7 @@ export function createPlanSlots(deps: PlanSlotDeps): PlanSlots {
         ];
       }
       case 'signal': {
-        const signals = model.main.script.signals.map((signal) => ({
+        const signals = scope.script.signals.map((signal) => ({
           label: signal.label ?? slots.signalUnnamed,
           detail: formatMessage(slots.slot, { slot: signal.slot }),
           value: signal.id,
@@ -547,7 +549,7 @@ export function createPlanSlots(deps: PlanSlotDeps): PlanSlots {
             detail: entry.detail,
             chosen: entry.value === held,
             pick: () => {
-              const slot = model.main.script.signals.find((each) => each.id === entry.value)?.slot;
+              const slot = scope.script.signals.find((each) => each.id === entry.value)?.slot;
               if (slot !== undefined) edit(target, (plan) => setSignalSlot(plan, target.index, slot));
             },
           })),

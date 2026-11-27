@@ -46,7 +46,7 @@ const { minEntries, steps: mostSteps } = MAP_GEAR_SCHEDULE_BOUNDS;
  */
 export function createGearForm(deps: AddonFormDeps & { readonly openPlayers: () => void }): AddonForm {
   const words = deps.words.gearSchedule;
-  const scope = deps.model.main;
+  const { scope } = deps;
   return createAddonForm<GearSchedule, GearRefusal>(deps, {
     key: 'gearSchedule',
     name: deps.words.kinds.gearSchedule.name,

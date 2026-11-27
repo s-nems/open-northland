@@ -24,7 +24,7 @@ const documents = (model: MapModel) =>
 /** A recipe that makes one of everything: a point, a group with a member, a page, a text, a tribute
  *  and a rule that names them all. */
 function everything(model: MapModel) {
-  return writeRecipe(model, 'Wszystko', (writer) => {
+  return writeRecipe(model, null, 'Wszystko', (writer) => {
     const point = writer.place({ place: { kind: 'point', hx: 7, hy: 9 }, label: 'Plaża' });
     const group = writer.group({ label: 'Bjarni', members: ['u3'] }, 'people');
     const page = writer.page({ title: 'Atak', body: 'Wróg nadchodzi.' }, 'Odprawa');
@@ -110,7 +110,7 @@ describe('a recipe', () => {
   it('is refused where a place, group, person or page it names went from the map meanwhile', () => {
     const { model } = openWithScript(rulesScript());
     const naming = (pick: (writer: RecipeWriter) => unknown) =>
-      writeRecipe(model, 'Stare', (writer) => {
+      writeRecipe(model, null, 'Stare', (writer) => {
         pick(writer);
         const [id] = writer.ruleIds(1) ?? [];
         return id === undefined
@@ -128,7 +128,7 @@ describe('a recipe', () => {
 
   it('is refused where it has no rule to write, writing no empty folder', () => {
     const { model } = openWithScript(rulesScript());
-    const written = writeRecipe(model, 'Pusto', () => []);
+    const written = writeRecipe(model, null, 'Pusto', () => []);
     expect(written.refused).toBe('empty');
     expect(written.folder).toBeNull();
   });
@@ -136,7 +136,7 @@ describe('a recipe', () => {
   it('never writes a rule with a field left empty', () => {
     const { model } = openWithScript(rulesScript());
     expect(() =>
-      writeRecipe(model, 'Dziura', (writer) => {
+      writeRecipe(model, null, 'Dziura', (writer) => {
         const [id] = writer.ruleIds(1) ?? [];
         if (id === undefined) return [];
         return [

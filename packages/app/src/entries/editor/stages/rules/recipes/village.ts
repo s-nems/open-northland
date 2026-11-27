@@ -43,12 +43,12 @@ export function createVillageForm(ctx: RecipeContext): RecipeView {
   });
   let draft = blank();
   const player = (): Seat | null => {
-    const seat = draft.player ?? humanSeat(ctx.model);
-    return seated(ctx.model, seat) ? seat : null;
+    const seat = draft.player ?? humanSeat(ctx.scope);
+    return seated(ctx.scope, seat) ? seat : null;
   };
   const village = (): Seat | null => {
-    const seat = draft.village ?? computerSeat(ctx.model, player());
-    return seated(ctx.model, seat) ? seat : null;
+    const seat = draft.village ?? computerSeat(ctx.scope, player());
+    return seated(ctx.scope, seat) ? seat : null;
   };
   const villageField = seatField(ctx, 'recipe.village.village', said.village, village, (seat) => {
     draft.village = seat;
@@ -112,7 +112,7 @@ export function createVillageForm(ctx: RecipeContext): RecipeView {
           : '',
       );
       setHidden(takes, !known);
-      const { script } = ctx.model.main;
+      const { script } = ctx.scope;
       const entry = script.seats.find((row) => row.seat === from);
       const mortal = entry !== undefined && entry.neverDies !== true;
       write(
@@ -148,6 +148,7 @@ export function createVillageForm(ctx: RecipeContext): RecipeView {
         throw new Error('rules: the village recipe misses a field');
       return villageJoins(
         ctx.model,
+        ctx.scope.subMap,
         { village: from, player: to, trigger: when, page: pageChoice(draft) },
         { folder: own.names.village, rule: said.rule, page: said.pageLabel },
       );

@@ -2,7 +2,13 @@ import type { MetaDocument } from '@open-northland/data/map-format';
 import type { CheckId, Finding, ProblemRow } from '@open-northland/editor/check';
 import type { History, StepInfo } from '@open-northland/editor/history';
 import type { CopyStamp } from '@open-northland/editor/io';
-import { type MapModel, type NodeBox, STAGES, type StageId } from '@open-northland/editor/model';
+import {
+  type MapModel,
+  type MapScopeModel,
+  type NodeBox,
+  STAGES,
+  type StageId,
+} from '@open-northland/editor/model';
 import { hasEmptyField } from '@open-northland/editor/rules';
 import { type GroundRules, NO_TINT } from '@open-northland/editor/terrain';
 import type { Camera, ElevationField, SceneTerrain, Viewport, WorldRenderer } from '@open-northland/render';
@@ -158,8 +164,10 @@ export interface EditorShellDeps {
   readonly tintTable: Promise<readonly number[] | null>;
   readonly camera: CameraController;
   readonly history: History;
-  /** The map's documents open for editing, which every stage edits and the view draws. */
+  /** The map's documents open for editing. */
   readonly model: MapModel;
+  /** The main map or the sub-map the view draws, which every stage edits. */
+  readonly scope: MapScopeModel;
   /** What a rule's sentence names from the content and the game's catalogues. */
   readonly ruleContent: ContentNames;
   /** What the add-on forms offer from the content. */
@@ -374,13 +382,14 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
   deps.renderer.addViewMarks(weatherOutline.container);
   const cellOutline = createCellOutline(cells);
   deps.renderer.addViewMarks(cellOutline.container);
-  const roadMarks = createRoadMarks(cells, deps.elevation, deps.model, () => deps.world().hexes);
+  const roadMarks = createRoadMarks(cells, deps.elevation, deps.model, deps.scope, () => deps.world().hexes);
   deps.renderer.addViewMarks(roadMarks.container);
   const regionOverlay = createRegionOverlay(cells);
   deps.renderer.addViewMarks(regionOverlay.container);
   const terrain = createTerrainStage({
     words,
     model: deps.model,
+    scope: deps.scope,
     history,
     rules: deps.groundRules,
     swatches: deps.groundSwatches,
@@ -433,6 +442,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
   const rules = createRulesStage({
     words,
     model: deps.model,
+    scope: deps.scope,
     history,
     content: deps.ruleContent,
     choices: deps.ruleChoices,
@@ -466,10 +476,11 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
   // marks and the ring of a found object.
   const ghost = createObjectGhost(deps.elevation);
   const objectMarks = createObjectMarks(deps.elevation, nodeBounds(deps.terrain));
-  const worldUnits = createWorldUnits(() => deps.model.main.script.units);
+  const worldUnits = createWorldUnits(() => deps.scope.script.units);
   const objects = createObjectsStage({
     words,
     model: deps.model,
+    scope: deps.scope,
     history,
     content: deps.objects,
     choices: deps.playerChoices,
@@ -543,6 +554,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
   const texts = createTextsStage({
     words,
     model: deps.model,
+    scope: deps.scope,
     history,
     frame: () => frame.element,
     scale: () => root.currentScale(),
@@ -660,6 +672,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
   const players = createPlayersStage({
     words,
     model: deps.model,
+    scope: deps.scope,
     history,
     choices: deps.playerChoices,
     toast: (text, action) => toasts.show(text, action),
@@ -801,6 +814,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     resizing = openResizeDialog({
       words,
       model: deps.model,
+      scope: deps.scope,
       history,
       rules: deps.groundRules,
       categoryOf: (name) => categories.get(name) ?? 'other',
@@ -890,7 +904,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
   let tintTable: readonly number[] | null = null;
   /** The tint of the cell whose vertex lies nearest a node. */
   const tintAt = (node: Tile): CellTint => {
-    const { terrain } = deps.model.main;
+    const { terrain } = deps.scope;
     const at = vertexOfNode(node.col, node.row, terrain.width, terrain.height);
     const entry = terrain.lanes.tints[at.row * terrain.width + at.column] ?? NO_TINT;
     return { entry, colour: tintTable === null ? null : (tintTable[entry] ?? null) };
@@ -905,8 +919,8 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     ownerColour: deps.ownerColour,
     amounts: (range, visit) => objects.amounts(range, visit),
     starts: () => deps.world().starts,
-    tints: { lane: deps.model.main.terrain.lanes.tints, table: () => tintTable },
-    handFixed: deps.model.main.terrain.lanes,
+    tints: { lane: deps.scope.terrain.lanes.tints, table: () => tintTable },
+    handFixed: deps.scope.terrain.lanes,
   });
   // „Barwy” follows the tints as a stroke paints them, once the game's table is read.
   void deps.tintTable.then((table) => {
@@ -914,10 +928,10 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     layers.changed('tints');
   });
   // „Rodzaje podłoża”'s legend says whether a cell of the map is fixed by hand.
-  const fixedCount = countFixedByHand(deps.model.main.terrain.lanes, deps.model.main.terrain.width);
+  const fixedCount = countFixedByHand(deps.scope.terrain.lanes, deps.scope.terrain.width);
   const showFixedLegend = (): void => viewBar.setLayerRows('flat', fixedCount.any() ? HAND_FIXED_ROWS : null);
   const stopMarkedLanes = deps.model.listen((change) => {
-    if (change.subMap !== null || change.kind !== 'cells') return;
+    if (change.subMap !== deps.scope.subMap || change.kind !== 'cells') return;
     if (change.lane === 'tints') layers.changed('tints');
     if (change.lane !== 'picks' && change.lane !== 'shade') return;
     layers.changed('picks');
@@ -1183,7 +1197,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
   const unlistenName = model.listen((change) => {
     if (change.kind === 'document' && change.document === 'meta') showMapName(model.meta);
     const objects = change.kind === 'fish' || (change.kind === 'nodes' && OBJECT_LANES.has(change.lane));
-    if (objects && change.subMap === null) objectsChanged(change.box);
+    if (objects && change.subMap === deps.scope.subMap) objectsChanged(change.box);
   });
   showMapName(model.meta);
   openStage(deps.openingStage);
@@ -1192,7 +1206,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
   if (!panels.focusFirst(deps.openingStage)) tabs.focusSelected();
   if (deps.notice !== null) {
     // Beside it „Cofnij” for the step that built the view, and the rules left to fill in, one click away.
-    const unfilled = model.main.script.folders.reduce(
+    const unfilled = deps.scope.script.folders.reduce(
       (sum, folder) => sum + folder.rules.filter(hasEmptyField).length,
       0,
     );

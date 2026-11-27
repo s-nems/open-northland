@@ -33,6 +33,7 @@ function bridged() {
   };
   const bridge = bindModelToView({
     model,
+    subMap: null,
     renderer: {
       updateTerrainRegion: (region, edit) => told.push(`redraw ${edit} ${box(region)}`),
       finishTerrainEdit: () => told.push('finish'),

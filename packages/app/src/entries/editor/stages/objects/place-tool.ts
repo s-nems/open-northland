@@ -1,7 +1,7 @@
 import { HALF_CELLS_PER_CELL } from '@open-northland/data';
 import { type GroundTable, MAX_FISH_SWARMS, MAX_LONG_LIST_ENTRIES } from '@open-northland/data/map-format';
 import { commitDocumentEdit, type History } from '@open-northland/editor/history';
-import { type MapModel, NO_OBJECT, NO_OWNER } from '@open-northland/editor/model';
+import { type MapModel, type MapScopeModel, NO_OBJECT, NO_OWNER } from '@open-northland/editor/model';
 import {
   type FreeNodes,
   type HerdRefusal,
@@ -57,6 +57,8 @@ export interface Placing {
 export interface PlaceToolDeps {
   readonly words: EditorMessages['objects'];
   readonly model: MapModel;
+  /** The main map or the sub-map the view shows, which the stage edits. */
+  readonly scope: MapScopeModel;
   readonly history: History;
   readonly grounds: GroundTable;
   /** Which nodes are free for a landscape object, the answer „Rozsiej” sows by too. */
@@ -123,8 +125,8 @@ export interface PlaceTool {
  * just placed until the pointer leaves its node or the history steps.
  */
 export function createPlaceTool(deps: PlaceToolDeps): PlaceTool {
-  const { words, model, map } = deps;
-  const { terrain } = model.main;
+  const { words, model, scope, map } = deps;
+  const { terrain } = scope;
   const nodeWidth = terrain.width * HALF_CELLS_PER_CELL;
   const lifetime = new AbortController();
   let armed = false;
@@ -152,7 +154,7 @@ export function createPlaceTool(deps: PlaceToolDeps): PlaceTool {
   /** The nodes the units stand on, read again once the script changed. */
   let units: { readonly script: object; readonly nodes: ReadonlySet<number> } | null = null;
   const takenByUnits = (): ReadonlySet<number> => {
-    const { script } = model.main;
+    const { script } = scope;
     if (units?.script !== script) units = { script, nodes: unitNodes(terrain, script.units) };
     return units.nodes;
   };
@@ -179,7 +181,7 @@ export function createPlaceTool(deps: PlaceToolDeps): PlaceTool {
   let tried: OwnedTried | null = null;
   /** The owned unit of `entry` for `owner` tried on `at`, as the map stands. */
   const ownedTrial = (at: Tile, entry: OwnedEntry, owner: number | null): OwnedTried => {
-    const { script } = model.main;
+    const { script } = scope;
     const same =
       tried?.script === script &&
       tried.entry === entry &&
@@ -301,10 +303,16 @@ export function createPlaceTool(deps: PlaceToolDeps): PlaceTool {
       if (trial === null || 'refusal' in trial) return false;
       commitDocumentEdit(model, deps.history, {
         stage: 'objects',
-        subMap: null,
+        subMap: scope.subMap,
         step: { key: 'objects.steps.place', params: { kind: entry.label } },
         swaps: [
-          { document: 'script', subMap: null, base: model.main.script, next: trial.script, parts: ['units'] },
+          {
+            document: 'script',
+            subMap: scope.subMap,
+            base: scope.script,
+            next: trial.script,
+            parts: ['units'],
+          },
         ],
       });
       map.units.hold(trial.placed);
@@ -313,7 +321,9 @@ export function createPlaceTool(deps: PlaceToolDeps): PlaceTool {
     if (entry.thing === 'shoal') {
       const name = { key: 'objects.steps.shoal', params: { count: level } };
       const step = { name, stage: 'objects' } as const;
-      return placeShoal(model, deps.history, null, deps.grounds, { ...node, count: level }, step) === null;
+      return (
+        placeShoal(model, deps.history, scope.subMap, deps.grounds, { ...node, count: level }, step) === null
+      );
     }
     if (entry.thing === 'herd') {
       const nodes = herdAt(at, level);
@@ -335,7 +345,9 @@ export function createPlaceTool(deps: PlaceToolDeps): PlaceTool {
       stage: 'objects',
     } as const;
     const place = { ...node, level, owner: placing.owner };
-    return placeLandscapeObject(model, deps.history, null, deps.grounds, entry.kind, place, step) === null;
+    return (
+      placeLandscapeObject(model, deps.history, scope.subMap, deps.grounds, entry.kind, place, step) === null
+    );
   };
   const place = (at: Tile): void => {
     const placing = deps.placing();
@@ -367,7 +379,7 @@ export function createPlaceTool(deps: PlaceToolDeps): PlaceTool {
       deps.took({ thing: 'shoal', count: shoal.count });
       return;
     }
-    const animal = model.main.script.units.find(
+    const animal = scope.script.units.find(
       (unit) => unit.kind === 'animal' && unit.hx === at.col && unit.hy === at.row,
     );
     if (animal?.kind === 'animal') {
@@ -382,7 +394,7 @@ export function createPlaceTool(deps: PlaceToolDeps): PlaceTool {
   const stop = model.listen((change) => {
     const objects = change.kind === 'nodes' && change.lane === 'objectType';
     const units = change.kind === 'document' && change.document === 'script';
-    if (change.subMap !== null || !(objects || units || change.kind === 'fish')) return;
+    if (change.subMap !== scope.subMap || !(objects || units || change.kind === 'fish')) return;
     if (!ownEdit) placedAt = null;
     draw();
   });

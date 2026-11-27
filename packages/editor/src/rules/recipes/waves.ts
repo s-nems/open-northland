@@ -4,6 +4,7 @@ import {
   type ResultLine,
   type RuleId,
   type Seat,
+  type SubMapId,
 } from '@open-northland/data/map-format';
 import type { MapContent } from '../../model/index.js';
 import {
@@ -61,7 +62,12 @@ export interface WaveNames {
  * repeating rule „Co {interval}”, led by a rule of the first wave that switches it on where the first wave
  * comes at another time; a set number is a chain of rules, each switching on the next.
  */
-export function attackWaves(map: MapContent, values: AttackWaves, names: WaveNames): RecipeEdit {
+export function attackWaves(
+  map: MapContent,
+  subMap: SubMapId | null,
+  values: AttackWaves,
+  names: WaveNames,
+): RecipeEdit {
   if (values.waves !== 'endless' && (values.waves < 1 || values.waves > MAX_WAVES))
     throw new RangeError(`rules: attack waves come 1 to ${MAX_WAVES} times, not ${values.waves}`);
   const men = values.troops.reduce((sum, troop) => sum + troop.amount, 0);
@@ -69,7 +75,7 @@ export function attackWaves(map: MapContent, values: AttackWaves, names: WaveNam
     throw new RangeError(`rules: a wave brings at most ${MISSION_SPAWN_HUMANS} men, not ${men}`);
   if (values.interval < MIN_WAVE_SECONDS)
     throw new RangeError(`rules: waves come at most every ${MIN_WAVE_SECONDS} s, not ${values.interval}`);
-  return writeRecipe(map, names.folder, (writer) => {
+  return writeRecipe(map, subMap, names.folder, (writer) => {
     const spawn = writer.place(values.spawn);
     const target = writer.place(values.target);
     const group = writer.group(values.group, 'people');

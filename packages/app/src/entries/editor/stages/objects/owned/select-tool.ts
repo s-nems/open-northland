@@ -1,5 +1,5 @@
 import type { UnitId } from '@open-northland/data/map-format';
-import type { MapModel } from '@open-northland/editor/model';
+import type { MapModel, MapScopeModel } from '@open-northland/editor/model';
 import { isOwnedUnit, type OwnedUnit } from '@open-northland/editor/objects';
 import type { EditorMessages } from '../../../../../i18n/editor/index.js';
 import type { ToolHint } from '../../../shell/mouse-line.js';
@@ -14,6 +14,8 @@ const DELETE_KEY = 'Delete';
 export interface SelectToolDeps {
   readonly words: EditorMessages['objects'];
   readonly model: MapModel;
+  /** The main map or the sub-map the view shows, whose units it selects. */
+  readonly scope: MapScopeModel;
   readonly map: ObjectsMap;
   readonly properties: OwnedProperties;
   /** Esc or the right button with nothing selected put the tool down. */
@@ -42,12 +44,12 @@ export interface SelectTool {
  * down. The selection follows the unit through every edit and leaves when the map no longer holds it.
  */
 export function createSelectTool(deps: SelectToolDeps): SelectTool {
-  const { model, map, words } = deps;
+  const { model, scope, map, words } = deps;
   let armed = false;
   let open = false;
   let chosen: UnitId | null = null;
   const unitOf = (id: UnitId | null): OwnedUnit | null => {
-    const unit = id === null ? undefined : model.main.script.units.find((each) => each.id === id);
+    const unit = id === null ? undefined : scope.script.units.find((each) => each.id === id);
     return unit !== undefined && isOwnedUnit(unit) ? unit : null;
   };
   const putDownKey: ToolHint = {
@@ -71,7 +73,7 @@ export function createSelectTool(deps: SelectToolDeps): SelectTool {
       });
   };
   const stop = model.listen((change) => {
-    if (change.subMap === null && change.kind === 'document' && change.document === 'script') show();
+    if (change.subMap === scope.subMap && change.kind === 'document' && change.document === 'script') show();
   });
   const arm = (): void => {
     if (armed) return;
@@ -83,7 +85,7 @@ export function createSelectTool(deps: SelectToolDeps): SelectTool {
       tool: true,
       picked(at, _size, press) {
         const drawn = unitOf(map.unitAt(press.clientX, press.clientY));
-        chosen = (drawn ?? ownedOn(model, map, at.col, at.row))?.id ?? null;
+        chosen = (drawn ?? ownedOn(scope, map, at.col, at.row))?.id ?? null;
         show();
       },
       cancelled() {

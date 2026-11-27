@@ -1,4 +1,4 @@
-import { IN_SET, type MapModel } from '@open-northland/editor/model';
+import { IN_SET, type MapModel, type MapScopeModel } from '@open-northland/editor/model';
 import { type ElevationField, type Viewport, WashMesh } from '@open-northland/render';
 import type { NodeFactsAnswer } from '@open-northland/sim';
 import { Container } from 'pixi.js';
@@ -54,10 +54,11 @@ export function createRoadMarks(
   cells: CellGrid,
   elevation: ElevationField,
   model: MapModel,
+  scope: MapScopeModel,
   facts: () => NodeFactsAnswer,
 ): RoadMarks {
   const nodes = nodeBounds(cells);
-  const { roads } = model.main.terrain.lanes;
+  const { roads } = scope.terrain.lanes;
   const laidRim = new WashMesh();
   const waitingFill = new WashMesh();
   const laidMark = new WashMesh();
@@ -76,7 +77,7 @@ export function createRoadMarks(
   let stale = true;
   let drawn: { readonly range: NodeRange | null; readonly facts: NodeFactsAnswer } | null = null;
   const stopListening = model.listen((change) => {
-    if (change.subMap !== null || change.kind !== 'nodes' || change.lane !== 'roads') return;
+    if (change.subMap !== scope.subMap || change.kind !== 'nodes' || change.lane !== 'roads') return;
     // A change off the drawn nodes shows once the view reaches it.
     const range = drawn?.range;
     const { box } = change;

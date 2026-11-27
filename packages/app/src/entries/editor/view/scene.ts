@@ -1,6 +1,6 @@
 import { type ContentSet, HALF_CELLS_PER_CELL } from '@open-northland/data';
-import { groundView, type LoweredScript } from '@open-northland/data/map-format';
-import { type MapModel, NO_OBJECT } from '@open-northland/editor/model';
+import { groundView, type LoweredScript, type SubMapId } from '@open-northland/data/map-format';
+import { type MapModel, NO_OBJECT, scopeOf } from '@open-northland/editor/model';
 import { type GroundRules, groundRules } from '@open-northland/editor/terrain';
 import type { ElevationField, TerrainTextureSet, WorldRenderer } from '@open-northland/render';
 import type { Application } from 'pixi.js';
@@ -88,22 +88,24 @@ export function groundRulesOf(ir: ContentIr): GroundRules {
   return groundRules(view, ir.gfxPatternTransitions ?? []);
 }
 
-/** The script as the world build reads it (`drawnScript`), null for one the content cannot lower: the
- *  loader has warned, and the map draws without its script. */
-function loweredScript(model: MapModel, ir: ContentIr): LoweredScript | null {
+/** The script of the main map or sub-map `subMap` as the world build reads it (`drawnScript`), null for
+ *  one the content cannot lower: the loader has warned, and the map draws without its script. */
+function loweredScript(model: MapModel, subMap: SubMapId | null, ir: ContentIr): LoweredScript | null {
+  const scope = scopeOf(model, subMap);
   try {
-    const script = drawnScript(model.main.script);
-    return lowerMapScript(script, ir, { strings: model.main.strings, meta: model.meta });
+    const script = drawnScript(scope.script);
+    return lowerMapScript(script, ir, { strings: scope.strings, meta: model.meta });
   } catch (err) {
     if (!(err instanceof MapScriptUnreadable)) throw err;
     return null;
   }
 }
 
-/** The world of the model's documents as they stand, built off the main thread; `onLater` takes every
- *  world after the first. */
+/** The world of the documents of the main map or sub-map `subMap` as they stand, built off the main
+ *  thread; `onLater` takes every world after the first. */
 function startWorld(
   model: MapModel,
+  subMap: SubMapId | null,
   ir: ContentIr,
   content: ContentSet | null,
   onLater: (world: EditorWorld, request: EditorWorldRequest) => void,
@@ -111,7 +113,7 @@ function startWorld(
   readonly host: EditorWorldHost;
   readonly first: Promise<{ world: EditorWorld; request: EditorWorldRequest }>;
 } {
-  const terrain = createTerrainOutbox(model);
+  const terrain = createTerrainOutbox(model, subMap);
   let settled = false;
   let resolve: (first: { world: EditorWorld; request: EditorWorldRequest }) => void = () => undefined;
   let reject: (error: Error) => void = () => undefined;
@@ -125,7 +127,7 @@ function startWorld(
     ir,
     content,
     read() {
-      const lowered = loweredScript(model, ir);
+      const lowered = loweredScript(model, subMap, ir);
       return {
         terrain: terrain.take(),
         script: lowered?.script ?? null,
@@ -158,7 +160,7 @@ function startWorld(
 }
 
 /**
- * Draw the model's main map as a match's boot draws it, through the same loaders and the presentation
+ * Draw the main map or sub-map `subMap` of the model as a match's boot draws it, through the same loaders and the presentation
  * pack: the ground with the map's tints, every landscape object a static quad, and the units of the
  * editor's world, which its worker builds while the art loads. Null when missing or stale content
  * halted the boot with the game's notice.
@@ -167,6 +169,7 @@ export async function buildMapScene(
   app: Application,
   params: URLSearchParams,
   model: MapModel,
+  subMap: SubMapId | null,
   ir: ContentIr,
   boot: BootProgress,
 ): Promise<MapScene | null> {
@@ -175,13 +178,15 @@ export async function buildMapScene(
   const realContent = await loadLocalizedRealContentOrHalt(params);
   if (realContent === CONTENT_HALTED) return null;
   const content = realContent?.content ?? null;
-  const terrain = model.main.terrain;
+  const { terrain } = scopeOf(model, subMap);
   let drawn: DrawnWorld | null = null;
-  const { host, first } = startWorld(model, ir, content, (world, request) => drawn?.show(world, request));
+  const { host, first } = startWorld(model, subMap, ir, content, (world, request) =>
+    drawn?.show(world, request),
+  );
   let built = false;
   try {
     await boot.begin('sprites');
-    const opened = loweredScript(model, ir);
+    const opened = loweredScript(model, subMap, ir);
     const goods = content?.goods ?? sandboxGoods();
     const tribes = worldTribes(opened?.script ?? null, opened?.entities, ir);
     const bodies = worldBodySheet(

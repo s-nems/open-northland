@@ -1,6 +1,6 @@
 import { type GroundTable, MAX_FISH_SWARMS, MAX_LONG_LIST_ENTRIES } from '@open-northland/data/map-format';
 import type { History } from '@open-northland/editor/history';
-import type { MapModel } from '@open-northland/editor/model';
+import type { MapModel, MapScopeModel } from '@open-northland/editor/model';
 import {
   beginScatter,
   type FreeNodes,
@@ -40,6 +40,8 @@ export interface Sowing {
 export interface ScatterToolDeps {
   readonly words: EditorMessages;
   readonly model: MapModel;
+  /** The main map or the sub-map the view shows, which the stage edits. */
+  readonly scope: MapScopeModel;
   readonly history: History;
   readonly grounds: GroundTable;
   /** Every landscape kind of the content by name. */
@@ -115,7 +117,7 @@ export function scatterRefusalText(
  * and sow nothing. Each stroke draws from a seed of its own.
  */
 export function createScatterTool(deps: ScatterToolDeps): ScatterTool {
-  const { model, map } = deps;
+  const { model, scope, map } = deps;
   const words = deps.words.objects;
   const { scatter } = words;
   const tag = bcp47Tag();
@@ -151,7 +153,7 @@ export function createScatterTool(deps: ScatterToolDeps): ScatterTool {
     const { entry, options } = sowing;
     const key = `${at.hx},${at.hy}|${entry.preset.id}|${options.size}|${options.density}|${options.onlyWhereItGrows}|${[...options.parts].join(',')}|${model.generation}`;
     if (estimated?.key === key) return estimated;
-    const { count, refusal } = scatterEstimate(model.main, content, entry.preset, options, at);
+    const { count, refusal } = scatterEstimate(scope, content, entry.preset, options, at);
     estimated =
       refusal === null
         ? { key, text: formatMessage(scatter.estimate, { things: counted(entry, count) }), refused: false }
@@ -245,7 +247,7 @@ export function createScatterTool(deps: ScatterToolDeps): ScatterTool {
   const write = (sowing: Sowing, sown: readonly Sown[], count: number): void => {
     const { entry } = sowing;
     const name = { key: 'objects.steps.scatter', params: { preset: entry.label, count } };
-    const refused = writeScatter(model, deps.history, null, sown, { name, stage: 'objects' });
+    const refused = writeScatter(model, deps.history, scope.subMap, sown, { name, stage: 'objects' });
     if (refused !== null)
       deps.toast(formatMessage(scatter.nothing, { reason: scatterRefusalText(words, entry, refused) }));
   };
@@ -263,7 +265,7 @@ export function createScatterTool(deps: ScatterToolDeps): ScatterTool {
     begin() {
       const sowing = deps.sowing();
       const rng = new Rng(deps.seed());
-      const open = beginScatter(model.main, content, sowing.entry.preset, sowing.options, () => rng.next());
+      const open = beginScatter(scope, content, sowing.entry.preset, sowing.options, () => rng.next());
       stroke = { sowing, scatter: open, ghosts: 0 };
       // The brush's stamp spacing counted in nodes, half the way it counts in vertices, so a drag of a
       // narrow brush misses no node.

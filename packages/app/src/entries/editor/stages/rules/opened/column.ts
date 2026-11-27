@@ -1,6 +1,6 @@
 import type { PageId, RuleId, TextId, TributeId } from '@open-northland/data/map-format';
 import type { ProblemRow } from '@open-northland/editor/check';
-import type { MapModel, StageId } from '@open-northland/editor/model';
+import type { MapModel, MapScopeModel, StageId } from '@open-northland/editor/model';
 import {
   addEntry,
   type CatalogueSearch,
@@ -53,6 +53,8 @@ const SAID_BY_REMARKS: ReadonlySet<string> = new Set([
 export interface RuleColumnDeps {
   readonly words: EditorMessages;
   readonly model: MapModel;
+  /** The main map or the sub-map the view shows, which the stage edits. */
+  readonly scope: MapScopeModel;
   readonly reading: RuleReading;
   readonly index: ScriptIndex;
   /** Commit an edit of the main map's script as one undo step. */
@@ -125,7 +127,7 @@ export interface RuleColumn {
 export function createRuleColumn(deps: RuleColumnDeps): RuleColumn {
   const { words, model, reading, index } = deps;
   const opened = words.rules.opened;
-  const scope = model.main;
+  const { scope } = deps;
   const script = () => scope.script;
   let shown: RuleId | null = null;
   let originals = false;
@@ -137,6 +139,7 @@ export function createRuleColumn(deps: RuleColumnDeps): RuleColumn {
   const slots = createSlotMenus({
     words,
     model,
+    scope,
     reading,
     index,
     choices: deps.choices,
@@ -153,7 +156,7 @@ export function createRuleColumn(deps: RuleColumnDeps): RuleColumn {
     toast: deps.toast,
     map: deps.map,
     marks: deps.marks,
-    nodes: nodeBounds(model.main.terrain),
+    nodes: nodeBounds(scope.terrain),
     area: deps.area,
     sounds: deps.sounds,
   });
@@ -308,7 +311,7 @@ export function createRuleColumn(deps: RuleColumnDeps): RuleColumn {
         if (row.section !== 'warning' || SAID_BY_REMARKS.has(row.check)) continue;
         const sentence = rowSentence(words, row, seats);
         for (const { subject } of row.findings) {
-          if (subject.subMap !== null || subject.thing.kind !== 'id') continue;
+          if (subject.subMap !== scope.subMap || subject.thing.kind !== 'id') continue;
           const said = byRule.get(subject.thing.id) ?? [];
           if (!said.includes(sentence)) said.push(sentence);
           byRule.set(subject.thing.id, said);

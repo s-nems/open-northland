@@ -247,6 +247,7 @@ describe.skipIf(!hasRealIr())('recipes saved from the editor', () => {
         target = { hx: to.hx, hy: to.hy };
         const edit = attackWaves(
           model,
+          null,
           {
             attacker: ATTACKER,
             tribe: from.tribe,
@@ -302,6 +303,7 @@ describe.skipIf(!hasRealIr())('recipes saved from the editor', () => {
         const hero = unitOf(model, HUMAN, 'scout');
         const edit = defeatOnDeath(
           model,
+          null,
           {
             hero: { label: 'Zwiadowca', members: [hero.id] },
             loser: HUMAN,
@@ -362,6 +364,7 @@ describe.skipIf(!hasRealIr())('recipes saved from the editor', () => {
         near = { hx: buyer.hx, hy: buyer.hy };
         const edit = shop(
           model,
+          null,
           {
             buyer: HUMAN,
             seller: ATTACKER,
@@ -405,6 +408,7 @@ describe.skipIf(!hasRealIr())('recipes saved from the editor', () => {
         const at = unitOf(model, HUMAN);
         const edit = objectiveWithReward(
           model,
+          null,
           {
             player: HUMAN,
             text: 'Miej pięciu mieszkańców',
@@ -456,6 +460,7 @@ describe.skipIf(!hasRealIr())('recipes saved from the editor', () => {
         model.setDocument(null, 'script', { ...script, folders }, ['rules']);
         const edit = reachPlace(
           model,
+          null,
           {
             who: { seat: HUMAN },
             area: { place: { kind: 'area', ...FAR, range: AREA_RANGE }, label: 'Obóz' },
@@ -496,6 +501,7 @@ describe.skipIf(!hasRealIr())('recipes saved from the editor', () => {
         bare(model);
         const edit = revealArea(
           model,
+          null,
           {
             player: HUMAN,
             area: { place: { kind: 'area', ...centre, range: AREA_RANGE }, label: 'Obóz' },
@@ -541,6 +547,7 @@ describe.skipIf(!hasRealIr())('recipes saved from the editor', () => {
         model.setDocument(null, 'script', { ...script, folders }, ['rules']);
         const edit = revealArea(
           model,
+          null,
           { player: HUMAN, area: 'wholeMap', trigger: { kind: 'rule', rule: first.id }, camera: null },
           { folder: 'Odkryj obszar', rule: 'Odkrycie' },
         );
@@ -563,6 +570,7 @@ describe.skipIf(!hasRealIr())('recipes saved from the editor', () => {
         bare(model);
         const edit = attitudeChange(
           model,
+          null,
           {
             player: HUMAN,
             other: ATTACKER,
@@ -599,6 +607,7 @@ describe.skipIf(!hasRealIr())('recipes saved from the editor', () => {
         bare(model);
         const edit = villageJoins(
           model,
+          null,
           {
             village: ATTACKER,
             player: HUMAN,
@@ -658,6 +667,7 @@ describe.skipIf(!hasRealIr())('recipes saved from the editor', () => {
         model.setDocument(null, 'script', { ...script, start }, ['rules', 'seats']);
         const edit = unlock(
           model,
+          null,
           {
             player: HUMAN,
             tribe: seat?.tribe ?? '',
@@ -694,6 +704,7 @@ describe.skipIf(!hasRealIr())('recipes saved from the editor', () => {
         picked = objectNodes(model).slice(0, PASSAGE_OBJECTS);
         const edit = openPath(
           model,
+          null,
           {
             objects: {
               kind: 'points',
@@ -731,6 +742,7 @@ describe.skipIf(!hasRealIr())('recipes saved from the editor', () => {
         arrival = { hx: at.hx, hy: at.hy };
         const edit = reinforcements(
           model,
+          null,
           {
             player: HUMAN,
             tribe: at.tribe,
@@ -780,6 +792,7 @@ describe.skipIf(!hasRealIr())('recipes saved from the editor', () => {
         arrival = { hx: landing?.hx ?? 0, hy: landing?.hy ?? 0 };
         const edit = reinforcements(
           model,
+          null,
           {
             player: seat,
             tribe: model.main.script.seats.find((row) => row.seat === seat)?.tribe ?? '',

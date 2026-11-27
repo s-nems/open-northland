@@ -76,7 +76,7 @@ export function createRelationsGrid(ctx: PlayersContext): RelationsGrid {
   let drawnPair: readonly unknown[] = [];
 
   const commitStance = (from: Seat, to: Seat, stance: Stance, both: boolean): void => {
-    const script = ctx.model.main.script;
+    const script = ctx.scope.script;
     ctx.commit(
       scriptEdit(playerStep('stance', { from, to }), script, setStance(script, from, to, stance, both)),
       PAIR_KEY,
@@ -212,7 +212,7 @@ export function createRelationsGrid(ctx: PlayersContext): RelationsGrid {
         return;
       }
       apart.delete(pairId(from, to));
-      const script = ctx.model.main.script;
+      const script = ctx.scope.script;
       const next = setStance(script, from, to, stanceOf(script, from, to), true);
       ctx.commit(
         scriptEdit(playerStep('bothWays', { a: Math.min(from, to), b: Math.max(from, to) }), script, next),
@@ -260,7 +260,7 @@ export function createRelationsGrid(ctx: PlayersContext): RelationsGrid {
         label,
         formatMessage(own.locks.key, { key: LOCK_LINE_KEYS[kind] }),
         (next) => {
-          const script = ctx.model.main.script;
+          const script = ctx.scope.script;
           const step = playerStep('lock', { a: Math.min(a, b), b: Math.max(a, b), kind });
           ctx.commit(scriptEdit(step, script, setLock(script, kind, a, b, next)));
         },

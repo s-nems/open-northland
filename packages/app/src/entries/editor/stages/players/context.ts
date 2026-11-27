@@ -1,5 +1,5 @@
 import type { RuleId, Seat } from '@open-northland/data/map-format';
-import type { MapModel } from '@open-northland/editor/model';
+import type { MapModel, MapScopeModel } from '@open-northland/editor/model';
 import type { PlayersEdit, SeatDeletion } from '@open-northland/editor/players';
 import type { ScriptIndex } from '@open-northland/editor/rules';
 import type { GoodIconPainter } from '../../../../hud/dom/good-art.js';
@@ -36,10 +36,12 @@ export interface PlayersMap {
 export interface PlayersContext {
   readonly words: EditorMessages;
   readonly model: MapModel;
+  /** The main map or the sub-map the view shows, which the stage edits. */
+  readonly scope: MapScopeModel;
   readonly choices: PlayerChoices;
-  /** What names what in the main map's script, which the stage reads the rules through. */
+  /** What names what in the shown script, which the stage reads the rules through. */
   readonly rules: ScriptIndex;
-  /** The main map as it stands now. */
+  /** The shown scope as it stands now. */
   read(): PlayersView;
   /** Put `edit` in place as one undo step; an edit that changes nothing records none. `at` is the key of
    *  the control the edit came from: what the edit did to the teams is said beside it. Every commit

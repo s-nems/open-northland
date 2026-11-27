@@ -85,8 +85,8 @@ export function createReinforcementsForm(ctx: RecipeContext): RecipeView {
   });
   let draft = blank();
   const player = (): Seat | null => {
-    const seat = draft.player ?? humanSeat(ctx.model);
-    return seated(ctx.model, seat) ? seat : null;
+    const seat = draft.player ?? humanSeat(ctx.scope);
+    return seated(ctx.scope, seat) ? seat : null;
   };
   const tribe = (): string | null => draft.tribe ?? tribeOf(ctx, player());
   const ship = (): ShipChoice | undefined =>
@@ -256,7 +256,7 @@ export function createReinforcementsForm(ctx: RecipeContext): RecipeView {
     return 'held' in live ? (ctx.reading.names.place(live.held) ?? null) : live.place;
   };
   const groundAt = (hx: number, hy: number): number => {
-    const { terrain } = ctx.model.main;
+    const { terrain } = ctx.scope;
     const inside =
       hx >= 0 &&
       hy >= 0 &&
@@ -304,7 +304,7 @@ export function createReinforcementsForm(ctx: RecipeContext): RecipeView {
       setHidden(seats, carried === undefined);
       write(tooMany, stranded() ? said.notAboard : formatMessage(said.tooMany, { max: most() }));
       setHidden(tooMany, fits());
-      setHidden(room, !draft.camera || ctx.model.main.script.lobby === undefined);
+      setHidden(room, !draft.camera || ctx.scope.script.lobby === undefined);
     },
     focus: () => root.querySelector<HTMLElement>(`[${KEY_ATTRIBUTE}]`)?.focus(),
     missing() {
@@ -338,6 +338,7 @@ export function createReinforcementsForm(ctx: RecipeContext): RecipeView {
       if (draft.byShip && bySea === null) throw new Error('rules: the reinforcements recipe misses its ship');
       return reinforcements(
         ctx.model,
+        ctx.scope.subMap,
         {
           player: seatOf,
           tribe: kindOf,

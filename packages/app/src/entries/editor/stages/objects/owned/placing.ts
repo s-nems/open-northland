@@ -4,7 +4,7 @@ import {
   type Seat,
   type UnitId,
 } from '@open-northland/data/map-format';
-import type { MapModel } from '@open-northland/editor/model';
+import type { MapScopeModel } from '@open-northland/editor/model';
 import {
   isOwnedUnit,
   joinedStart,
@@ -61,7 +61,8 @@ export interface OwnedPlacing {
 
 export interface OwnedPlacingDeps {
   readonly words: EditorMessages;
-  readonly model: MapModel;
+  /** The main map or the sub-map the view shows, whose units it places. */
+  readonly scope: MapScopeModel;
   readonly choices: PlayerChoices;
   readonly names: OwnedNames;
   readonly sails: Sails;
@@ -69,10 +70,13 @@ export interface OwnedPlacingDeps {
   readonly world: () => StartWorld & { readonly hexNames: HexNames };
 }
 
-/** How a seat of `model`'s main map is named in running text: its authored name, else its colour;
- *  undefined for a seat the roster lacks. */
-export function seatNaming(model: MapModel, seat: Seat): SeatNaming | undefined {
-  const { script, strings } = model.main;
+/** How a seat of `scope` is named in running text: its authored name, else its colour; undefined for a
+ *  seat the roster lacks. */
+export function seatNaming(
+  scope: Pick<MapScopeModel, 'script' | 'strings'>,
+  seat: Seat,
+): SeatNaming | undefined {
+  const { script, strings } = scope;
   const entry = script.seats.find((row) => row.seat === seat);
   if (entry === undefined) return undefined;
   const language = mapTextLanguage(currentLocale());
@@ -88,12 +92,12 @@ export function seatNaming(model: MapModel, seat: Seat): SeatNaming | undefined 
  * units a building may push aside.
  */
 export function createOwnedPlacing(deps: OwnedPlacingDeps): OwnedPlacing {
-  const { model, choices } = deps;
+  const { choices } = deps;
   const own = deps.words.objects.refusals;
   /** „zajęte: Kobieta, gracz 1 (czerwony)”: a thing by its name and, for one a listed player owns, the
    *  player. */
   const takenText = (thing: string, owner: number | null): string => {
-    const naming = owner === null ? undefined : seatNaming(model, owner);
+    const naming = owner === null ? undefined : seatNaming(deps.scope, owner);
     return owner === null || naming === undefined
       ? formatMessage(own.takenBy, { thing })
       : formatMessage(own.takenOwned, { thing, player: seatText(deps.words.shell, owner, naming) });
@@ -156,7 +160,7 @@ export function createOwnedPlacing(deps: OwnedPlacingDeps): OwnedPlacing {
     readonly near: UnitsNear;
   } | null = null;
   const cached = (width: number, height: number) => {
-    const { script } = model.main;
+    const { script } = deps.scope;
     if (read?.script !== script) read = { script, reach: new Map(), near: unitsNear(script.units) };
     const held = read;
     return {
@@ -210,7 +214,7 @@ export function createOwnedPlacing(deps: OwnedPlacingDeps): OwnedPlacing {
   return {
     unitOf(entry, seat) {
       const tribe =
-        seat === null ? undefined : model.main.script.seats.find((row) => row.seat === seat)?.tribe;
+        seat === null ? undefined : deps.scope.script.seats.find((row) => row.seat === seat)?.tribe;
       if (seat === null || tribe === undefined) return { refusal: own.noOwner };
       switch (entry.kind) {
         case 'building': {
@@ -233,18 +237,18 @@ export function createOwnedPlacing(deps: OwnedPlacingDeps): OwnedPlacing {
       const placed = { ...unit, id: PREVIEW_ID, ...at };
       const scoped = scopeOf(placed, []);
       if ('refusal' in scoped) return scoped.refusal;
-      if (model.main.script.units.length >= MAX_LONG_LIST_ENTRIES)
+      if (deps.scope.script.units.length >= MAX_LONG_LIST_ENTRIES)
         return changeRefusal({ refused: 'unitsFull' }, false);
       const refused = ownedRefusal(placed, null, scoped.scope);
       return refused === null ? null : changeRefusal(refused, unit.kind === 'building');
     },
     place(unit, at) {
-      return trial({ ...unit, ...at }, [], (scope) => placeOwned(model.main.script, unit, at, scope));
+      return trial({ ...unit, ...at }, [], (scope) => placeOwned(deps.scope.script, unit, at, scope));
     },
     restand(unit) {
-      const held = model.main.script.units.find((each) => each.id === unit.id);
+      const held = deps.scope.script.units.find((each) => each.id === unit.id);
       return trial(unit, held === undefined ? [] : [held], (scope) =>
-        restandOwned(model.main.script, unit, scope),
+        restandOwned(deps.scope.script, unit, scope),
       );
     },
   };

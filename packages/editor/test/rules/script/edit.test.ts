@@ -98,7 +98,7 @@ describe('committing a script edit', () => {
     const show = { op: 'PlayCutscene', page: made.page, replay: false } as const;
     const line = setLine(model.main.script, 'r1', 0, { list: 'actions', line: show });
     const before = { script: model.main.script, briefing: model.main.briefing };
-    commitScriptAndPageEdit(model, history, line, made.edit);
+    commitScriptAndPageEdit(model, history, null, line, made.edit);
     expect(model.main.briefing.pages.at(-1)?.id).toBe(made.page);
     expect(ruleOf(model.main.script, 'r1').actions[0]).toEqual(show);
     expect(history.nextUndo).toEqual({ name: made.edit.step, stage: 'rules', subMap: null });

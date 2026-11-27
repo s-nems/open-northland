@@ -35,7 +35,7 @@ describe('the road marks', () => {
     let answer = { width: nodes, height: nodes, facts: new Uint8Array(nodes * nodes) } as NodeFactsAnswer;
     const cells = { width: WIDTH, height: WIDTH, liftAt: () => 0 };
     const elevation = { maxLift: 0, liftAt: () => 0, liftAtNode: () => 0 };
-    const marks = createRoadMarks(cells, elevation, model, () => answer);
+    const marks = createRoadMarks(cells, elevation, model, model.main, () => answer);
     const draws = vi.spyOn(WashGeometry.prototype, 'clear');
     const drawn = (view = CORNER): number => {
       draws.mockClear();
@@ -44,7 +44,7 @@ describe('the road marks', () => {
       return draws.mock.calls.length / 4;
     };
     const lay = (hx: number, hy: number) => {
-      const road = beginRoadStroke(model, history, RULES, 'lay', NAME);
+      const road = beginRoadStroke(model, history, null, RULES, 'lay', NAME);
       road.stamp(roadFootprint(1, WIDTH, WIDTH).stamp(hx, hy));
       road.end();
     };

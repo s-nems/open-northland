@@ -56,11 +56,11 @@ describe('weather areas', () => {
     const model = open([RAIN]);
     const history = createHistory();
     const before = model.main.script;
-    commitWeather(model, history, (script) => withWeatherArea(script, model.main.terrain, SNOW), NAME);
+    commitWeather(model, history, null, (script) => withWeatherArea(script, model.main.terrain, SNOW), NAME);
     expect(model.main.script.start.weather).toEqual([RAIN, SNOW]);
     expect(history.undo()).toEqual({ name: NAME, stage: 'terrain', subMap: null });
     expect(model.main.script).toBe(before);
-    commitWeather(model, history, (script) => script, NAME);
+    commitWeather(model, history, null, (script) => script, NAME);
     expect(history.nextUndo).toBeNull();
   });
 });

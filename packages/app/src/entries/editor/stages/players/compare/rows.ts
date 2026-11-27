@@ -1,4 +1,4 @@
-import type { MapModel } from '@open-northland/editor/model';
+import type { MapScopeModel } from '@open-northland/editor/model';
 import {
   type ComparedGround,
   type ComparedSeat,
@@ -15,22 +15,23 @@ export interface ComparedWorld {
   readonly groundEdges: ArrayLike<number>;
 }
 
-/** The comparison of the main map's starts, measured again only when what it reads changed. */
+/** The comparison of the starts of the main map or a sub-map, measured again only when what it reads
+ *  changed. */
 export interface StartComparison {
-  /** Every seat of the main map in number order, measured over `world`. */
+  /** Every seat of the scope in number order, measured over `world`. */
   rows(world: ComparedWorld): readonly ComparedSeat[];
   /** Let go of the rows, the world they read and the walks' scratch; the next rows measure anew. */
   release(): void;
 }
 
 /**
- * The comparison of `model`'s main map ({@link compareStarts}) over the editor world: a settler walks
+ * The comparison of the starts of `scope` ({@link compareStarts}) over the editor world: a settler walks
  * the nodes the world's facts let it, a building's walls stand where they let building, the objects as
  * `measure` reads them. The rows are measured again after a change of the units, the seats, the
  * relations or the world, never per frame.
  */
 export function createStartComparison(
-  model: MapModel,
+  scope: Pick<MapScopeModel, 'script' | 'terrain'>,
   measure: ObjectMeasure,
   choices: Pick<PlayerChoices, 'footprint' | 'isHeadquarters'>,
 ): StartComparison {
@@ -53,7 +54,7 @@ export function createStartComparison(
 
   return {
     rows(world) {
-      const { script, terrain } = model.main;
+      const { script, terrain } = scope;
       const reads = [script.units, script.seats, script.relations, world.hexes, world.groundEdges];
       if (measured === null || reads.some((read, at) => read !== measured?.reads[at])) {
         const ground = groundOf(world);

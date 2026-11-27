@@ -9,7 +9,7 @@ import type {
 } from '@open-northland/data/map-format';
 import type { AssetStep } from '@open-northland/editor/assets';
 import { type History, swapChanges } from '@open-northland/editor/history';
-import type { CatalogueText, MapModel } from '@open-northland/editor/model';
+import type { CatalogueText, MapModel, MapScopeModel } from '@open-northland/editor/model';
 import {
   commitTextEdit,
   dropText,
@@ -83,6 +83,8 @@ export interface TextsStageDeps {
   readonly words: EditorMessages;
   /** The open map. */
   readonly model: MapModel;
+  /** The main map or the sub-map the view shows, which a new page and the rules' links belong to. */
+  readonly scope: MapScopeModel;
   readonly history: History;
   /** The editor's frame, which a popover keeps inside. */
   readonly frame: () => HTMLElement;
@@ -157,7 +159,7 @@ export interface TextsStage {
  * follows the documents the model holds, an undo included.
  */
 export function createTextsStage(deps: TextsStageDeps): TextsStage {
-  const { words, history, model } = deps;
+  const { words, history, model, scope } = deps;
   const own = words.texts;
   const table = own.table;
   const tag = bcp47Tag();
@@ -359,6 +361,7 @@ export function createTextsStage(deps: TextsStageDeps): TextsStage {
   const pages = createPagesTab({
     words,
     model,
+    scope,
     texts,
     names,
     localeTag: tag,
@@ -467,6 +470,7 @@ export function createTextsStage(deps: TextsStageDeps): TextsStage {
   function rowContext(): RowContext {
     return {
       map: model,
+      shown: scope.subMap,
       words: own,
       names,
       required: required(),
@@ -478,7 +482,7 @@ export function createTextsStage(deps: TextsStageDeps): TextsStage {
   }
 
   function openRow(row: TextRow): void {
-    if (!rowLeads(row)) return;
+    if (!rowLeads(row, scope.subMap)) return;
     const { where } = row;
     if (where.kind === 'rule' || where.kind === 'group' || where.kind === 'addon') {
       left = tableView.focused() ?? { key: row.key, slot: 0 };
@@ -809,7 +813,7 @@ export function createTextsStage(deps: TextsStageDeps): TextsStage {
     openPage(page) {
       tab = 'pages';
       render();
-      pages.reveal({ subMap: null, id: page }, 'title', required());
+      pages.reveal({ subMap: scope.subMap, id: page }, 'title', required());
     },
     openText(text) {
       tab = 'ruleTexts';
@@ -817,7 +821,7 @@ export function createTextsStage(deps: TextsStageDeps): TextsStage {
       clearSearch();
       relist();
       tableView.focus({
-        key: placeKey({ kind: 'record', subMap: null, text }),
+        key: placeKey({ kind: 'record', subMap: scope.subMap, text }),
         slot: beside === null ? 0 : 1,
       });
     },

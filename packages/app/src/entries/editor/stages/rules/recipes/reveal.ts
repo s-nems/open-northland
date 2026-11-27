@@ -104,8 +104,8 @@ export function createRevealForm(ctx: RecipeContext): RecipeView {
   });
   let draft = blank();
   const player = (): Seat | null => {
-    const seat = draft.player ?? humanSeat(ctx.model);
-    return seated(ctx.model, seat) ? seat : null;
+    const seat = draft.player ?? humanSeat(ctx.scope);
+    return seated(ctx.scope, seat) ? seat : null;
   };
   const seat = seatField(ctx, 'recipe.reveal.player', said.player, player, (next) => {
     draft.player = next;
@@ -160,7 +160,7 @@ export function createRevealForm(ctx: RecipeContext): RecipeView {
       camera.show();
       setHidden(point.element, !draft.camera);
       if (draft.camera) point.show();
-      setHidden(room, !draft.camera || ctx.model.main.script.lobby === undefined);
+      setHidden(room, !draft.camera || ctx.scope.script.lobby === undefined);
     },
     focus: () => root.querySelector<HTMLElement>(`[${KEY_ATTRIBUTE}]`)?.focus(),
     missing() {
@@ -180,6 +180,7 @@ export function createRevealForm(ctx: RecipeContext): RecipeView {
         throw new Error('rules: the reveal recipe misses a field');
       return revealArea(
         ctx.model,
+        ctx.scope.subMap,
         { player: seatOf, area, trigger: when, camera: at },
         { folder: own.names.reveal, rule: said.rule },
       );

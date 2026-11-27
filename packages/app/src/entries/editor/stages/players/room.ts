@@ -38,7 +38,7 @@ export function createRoomTab(ctx: PlayersContext): RoomTab {
   const root = element('div', 'editor-players__room');
 
   const colours = createSwitch(own.fixedColours, own.fixedColoursTip, (on) => {
-    const script = ctx.model.main.script;
+    const script = ctx.scope.script;
     ctx.commit(scriptEdit(playerStep('fixedColours'), script, setFixedColours(script, on)));
   });
   colours.element.setAttribute(KEY_ATTRIBUTE, COLOURS_KEY);

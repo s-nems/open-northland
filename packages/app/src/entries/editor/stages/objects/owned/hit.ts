@@ -1,5 +1,5 @@
 import { HALF_CELLS_PER_CELL } from '@open-northland/data';
-import type { MapModel } from '@open-northland/editor/model';
+import type { MapScopeModel } from '@open-northland/editor/model';
 import { isOwnedUnit, type OwnedUnit, shownUnits } from '@open-northland/editor/objects';
 import type { ObjectsMap } from '../map.js';
 
@@ -9,12 +9,12 @@ import type { ObjectsMap } from '../map.js';
  * there in the world the view shows. Null for none. It costs a pass over the units.
  */
 export function ownedOn(
-  model: MapModel,
+  scope: Pick<MapScopeModel, 'script' | 'terrain'>,
   map: Pick<ObjectsMap, 'buildingOn'>,
   hx: number,
   hy: number,
 ): OwnedUnit | null {
-  const { script, terrain } = model.main;
+  const { script, terrain } = scope;
   const shown = shownUnits(script);
   const standing = script.units.find(
     (unit): unit is OwnedUnit => isOwnedUnit(unit) && unit.hx === hx && unit.hy === hy && shown(unit),

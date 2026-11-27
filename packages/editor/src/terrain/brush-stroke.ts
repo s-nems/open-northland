@@ -1,5 +1,6 @@
+import type { SubMapId } from '@open-northland/data/map-format';
 import type { History } from '../history/index.js';
-import type { CatalogueText, MapModel, TerrainEdit } from '../model/index.js';
+import { type CatalogueText, type MapModel, scopeOf, type TerrainEdit } from '../model/index.js';
 import type { BrushStamp } from './brush.js';
 import type { GroundRules } from './ground-rules.js';
 import { groundStroke } from './ground-stroke.js';
@@ -40,12 +41,13 @@ export interface StrokeWrites<Stamp> {
 }
 
 /**
- * Begins a stroke on the main map of `model`, as the step `name` of `history`: `open` makes its writes
+ * Begins a stroke on the main map or sub-map `subMap` of `model`, as the step `name` of `history`: `open` makes its writes
  * over the stroke's one terrain edit. Throws what `open` refuses, and then leaves no step open.
  */
 export function beginStroke<Stamp>(
   model: MapModel,
   history: History,
+  subMap: SubMapId | null,
   name: CatalogueText,
   open: (edit: TerrainEdit) => StrokeWrites<Stamp>,
 ): Stroke<Stamp> {
@@ -68,7 +70,7 @@ export function beginStroke<Stamp>(
     }
   };
   try {
-    const opened = model.editTerrain(null);
+    const opened = model.editTerrain(subMap);
     edit = opened;
     const { write, upkeep } = open(opened);
     return {
@@ -87,7 +89,7 @@ export function beginStroke<Stamp>(
 }
 
 /**
- * Begins a stroke of `tool` on the main map of `model`, as the step `name` of `history`. „Woda”
+ * Begins a stroke of `tool` on the main map or sub-map `subMap` of `model`, as the step `name` of `history`. „Woda”
  * writes its material on the covered vertices as „Podłoże” does and levels those that were not
  * water before the stroke to the height the vertex under the brush's centre had when it began, so
  * new water lies flat at the level of the place and a sea keeps its floor. Throws what the tool refuses, a material the content lacks among it, and then leaves no
@@ -96,13 +98,14 @@ export function beginStroke<Stamp>(
 export function beginBrushStroke(
   model: MapModel,
   history: History,
+  subMap: SubMapId | null,
   rules: GroundRules,
   tool: BrushTool,
   options: BrushStrokeOptions,
   name: CatalogueText,
 ): BrushStroke {
-  const { terrain } = model.main;
-  return beginStroke(model, history, name, (open) => {
+  const { terrain } = scopeOf(model, subMap);
+  return beginStroke(model, history, subMap, name, (open) => {
     const upkeep = terrainUpkeep(terrain, open, rules, options);
     const { elevation } = terrain.lanes;
     const wasWater = (cell: number): boolean =>

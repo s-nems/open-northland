@@ -1,5 +1,5 @@
 import type { Place, ScriptDocument } from '@open-northland/data/map-format';
-import { freeLabel, type MapModel } from '@open-northland/editor/model';
+import { freeLabel, type MapModel, type MapScopeModel } from '@open-northland/editor/model';
 import {
   addPlace,
   labelTaken,
@@ -29,6 +29,8 @@ const KINDS: readonly PlaceKind[] = ['point', 'area', 'square'];
 export interface PlacesTabDeps {
   readonly words: EditorMessages;
   readonly model: MapModel;
+  /** The main map or the sub-map the view shows, which the stage edits. */
+  readonly scope: MapScopeModel;
   readonly reading: RuleReading;
   readonly index: ScriptIndex;
   readonly commit: (edit: ScriptEdit) => void;
@@ -64,7 +66,7 @@ export function createPlacesTab(deps: PlacesTabDeps): ThingTab<Place> {
   const own = words.rules.places;
   const { slots } = words.rules;
   const { values } = words.rules.vocabulary;
-  const scope = model.main;
+  const { scope } = deps;
   const script = (): ScriptDocument => scope.script;
   const { nodes } = deps;
   /** Where a place lies, as the sentences name a place without a name: „10, 12 (zasięg 5 hexów)”. */

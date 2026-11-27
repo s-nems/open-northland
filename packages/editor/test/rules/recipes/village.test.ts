@@ -10,6 +10,7 @@ describe('„Wioska się przyłącza”', () => {
     const { model } = openWithScript(rulesScript());
     const written = villageJoins(
       model,
+      null,
       {
         village: 2,
         player: 0,
@@ -38,8 +39,9 @@ describe('„Wioska się przyłącza”', () => {
       trigger: { kind: 'reached', who: { seat: 0 }, area: { held: 'a1' } },
       page: null,
     } as const;
-    const [rule] = swapped(model, villageJoins(model, values, NAMES)).script.folders.at(-1)?.rules ?? [];
+    const [rule] =
+      swapped(model, villageJoins(model, null, values, NAMES)).script.folders.at(-1)?.rules ?? [];
     expect(rule?.conditions).toEqual([{ op: 'FindPosByPlayersMapMoveable', player: 0, area: 'a1' }]);
-    expect(() => villageJoins(model, { ...values, village: 0 }, NAMES)).toThrow(RangeError);
+    expect(() => villageJoins(model, null, { ...values, village: 0 }, NAMES)).toThrow(RangeError);
   });
 });

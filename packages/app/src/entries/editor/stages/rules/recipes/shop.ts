@@ -52,12 +52,12 @@ export function createShopForm(ctx: RecipeContext): RecipeView {
   });
   let draft = blank();
   const buyer = (): Seat | null => {
-    const seat = draft.buyer ?? humanSeat(ctx.model);
-    return seated(ctx.model, seat) ? seat : null;
+    const seat = draft.buyer ?? humanSeat(ctx.scope);
+    return seated(ctx.scope, seat) ? seat : null;
   };
   const seller = (): Seat | null => {
-    const seat = draft.seller ?? computerSeat(ctx.model, buyer());
-    return seated(ctx.model, seat) ? seat : null;
+    const seat = draft.seller ?? computerSeat(ctx.scope, buyer());
+    return seated(ctx.scope, seat) ? seat : null;
   };
   const price = (): AmountRow[] => draft.price;
   const buyerField = seatField(ctx, 'recipe.shop.buyer', said.buyer, buyer, (seat) => {
@@ -145,6 +145,7 @@ export function createShopForm(ctx: RecipeContext): RecipeView {
         throw new Error('rules: the shop recipe misses a field');
       return shop(
         ctx.model,
+        ctx.scope.subMap,
         {
           buyer: payer,
           seller: shopSeat,

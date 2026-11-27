@@ -44,7 +44,7 @@ describe("a unit's trial on the map", () => {
     };
     const placing = createOwnedPlacing({
       words,
-      model,
+      scope: model.main,
       choices: CHOICES,
       names: ownedNames({ words, choices: CHOICES, vehicleName: () => null, signpost: 'Drogowskaz' }),
       sails: () => false,

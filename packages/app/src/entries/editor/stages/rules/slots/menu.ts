@@ -6,7 +6,7 @@ import {
   type TextId,
   type TributeId,
 } from '@open-northland/data/map-format';
-import type { MapModel, StageId } from '@open-northland/editor/model';
+import type { MapModel, MapScopeModel, StageId } from '@open-northland/editor/model';
 import {
   filledSlot,
   ownText,
@@ -52,6 +52,8 @@ const INTO_KEYS: ReadonlySet<string> = new Set(['ArrowDown', 'Home']);
 export interface SlotMenuDeps {
   readonly words: EditorMessages;
   readonly model: MapModel;
+  /** The main map or the sub-map the view shows, which the stage edits. */
+  readonly scope: MapScopeModel;
   readonly reading: RuleReading;
   readonly index: ScriptIndex;
   readonly choices: ContentChoices;
@@ -102,7 +104,7 @@ export function createSlotMenus(deps: SlotMenuDeps): SlotMenus {
   const { words, model, reading } = deps;
   const slots = words.rules.slots;
   const { names } = reading;
-  const scope = model.main;
+  const { scope } = deps;
   const makers = createSlotMakers(deps);
   let popover: Popover | null = null;
   /** The value typed into the open popover, which leaving it takes. */

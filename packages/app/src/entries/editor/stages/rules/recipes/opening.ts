@@ -66,6 +66,7 @@ export function createOpeningForm(ctx: RecipeContext): RecipeView {
       const shown = pageChoice(draft) ?? { title: draft.title, body: draft.body };
       return openingBriefing(
         ctx.model,
+        ctx.scope.subMap,
         { page: shown, objective: draft.objective },
         { folder: own.names.opening, rule: own.opening.rule, page: own.opening.pageLabel },
       );

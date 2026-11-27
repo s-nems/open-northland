@@ -30,7 +30,7 @@ async function frame() {
   const { model } = openWithScript(rulesScript());
   const history = createHistory();
   const index = scriptIndex(model.main);
-  const reading = ruleReading(model, index, STORED_NAMES, words);
+  const reading = ruleReading(model, model.main, index, STORED_NAMES, words);
   const toasts: string[] = [];
   const focused: string[] = [];
   const shown: (string | null)[] = [];

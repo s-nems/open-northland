@@ -29,7 +29,15 @@ function tint(landOnly: boolean, entry = ENTRY) {
   const footprint = brushFootprint({ size: 5, shape: 'square' }, WIDTH, WIDTH);
   const stamp = footprint.stamp(4, 4);
   const covered = Array.from(stamp.cells);
-  const painting = beginBrushStroke(model, history, RULES, { kind: 'tint', entry, landOnly }, OPTIONS, NAME);
+  const painting = beginBrushStroke(
+    model,
+    history,
+    null,
+    RULES,
+    { kind: 'tint', entry, landOnly },
+    OPTIONS,
+    NAME,
+  );
   painting.stamp(stamp);
   painting.end();
   return { terrain, history, covered };
@@ -61,7 +69,7 @@ describe('tint stroke', () => {
     const { model } = coast();
     const history = createHistory();
     const tool = { kind: 'tint', entry: 256, landOnly: false } as const;
-    expect(() => beginBrushStroke(model, history, RULES, tool, OPTIONS, NAME)).toThrow(RangeError);
+    expect(() => beginBrushStroke(model, history, null, RULES, tool, OPTIONS, NAME)).toThrow(RangeError);
     expect(history.nextUndo).toBeNull();
   });
 });

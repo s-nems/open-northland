@@ -1,6 +1,6 @@
 import { HALF_CELLS_PER_CELL } from '@open-northland/data';
 import type { ScriptDocument } from '@open-northland/data/map-format';
-import type { MapModel } from '@open-northland/editor/model';
+import type { MapScopeModel } from '@open-northland/editor/model';
 import { type OwnedUnit, setJob, setOwner } from '@open-northland/editor/objects';
 import { setStock } from '@open-northland/editor/players';
 import type { GoodIconPainter } from '../../../../../hud/dom/good-art.js';
@@ -44,7 +44,8 @@ export type UnitStep = 'owner' | 'level' | 'job' | 'move' | 'stock' | 'offer';
 /** What the properties read and do. */
 export interface OwnedPropertiesDeps {
   readonly words: EditorMessages;
-  readonly model: MapModel;
+  /** The main map or the sub-map the view shows, whose units it edits. */
+  readonly scope: MapScopeModel;
   readonly choices: PlayerChoices;
   readonly names: OwnedNames;
   readonly placing: OwnedPlacing;
@@ -91,7 +92,7 @@ export function keptFields(unit: OwnedUnit): readonly KeptField[] {
  * and „Odznacz”. Each edit is one undo step; a refused move or level says why beside its control.
  */
 export function createOwnedProperties(deps: OwnedPropertiesDeps): OwnedProperties {
-  const { model } = deps;
+  const { scope } = deps;
   const own = deps.words.objects.properties;
   const root = element('section', 'editor-objects__properties');
   // Holds the keyboard where the control it was on is gone.
@@ -110,7 +111,7 @@ export function createOwnedProperties(deps: OwnedPropertiesDeps): OwnedPropertie
   let again = false;
   const offers = createOffersBlock({
     words: deps.words,
-    script: () => model.main.script,
+    script: () => scope.script,
     commit: (_seat, next) => {
       if (shown !== null) deps.commit(next, 'offer', shown);
     },
@@ -154,7 +155,7 @@ export function createOwnedProperties(deps: OwnedPropertiesDeps): OwnedPropertie
       paintOwnerChip(deps.words.objects, chip, choice);
       chip.setAttribute('aria-checked', String(choice.seat === unit.seat));
       chip.addEventListener('click', () =>
-        deps.commit(setOwner(model.main.script, unit.id, choice.seat), 'owner', unit),
+        deps.commit(setOwner(scope.script, unit.id, choice.seat), 'owner', unit),
       );
       return chip;
     });
@@ -204,14 +205,14 @@ export function createOwnedProperties(deps: OwnedPropertiesDeps): OwnedPropertie
         ...(known ? [] : [{ id: unit.job, label: contentName(deps.words, deps.choices, 'job', unit.job) }]),
       ],
       active: unit.job,
-      onPick: (job) => deps.commit(setJob(model.main.script, unit.id, job), 'job', unit),
+      onPick: (job) => deps.commit(setJob(scope.script, unit.id, job), 'job', unit),
     });
     pick.button.setAttribute(KEY_ATTRIBUTE, KEYS.job);
     return field(own.job, pick.root);
   }
 
   function positionRow(unit: OwnedUnit): HTMLElement {
-    const { terrain } = model.main;
+    const { terrain } = scope;
     const width = terrain.width * HALF_CELLS_PER_CELL;
     const height = terrain.height * HALF_CELLS_PER_CELL;
     const axis = (
@@ -247,7 +248,7 @@ export function createOwnedProperties(deps: OwnedPropertiesDeps): OwnedPropertie
     const note = element('p', 'editor-note');
     if (unit.kind === 'person' && unit.crews !== undefined) write(note, own.crewPerson);
     else if (unit.kind === 'vehicle') {
-      const count = model.main.script.units.filter(
+      const count = scope.script.units.filter(
         (each) => each.kind === 'person' && each.crews?.vehicle === unit.id,
       ).length;
       if (count === 0) return [];
@@ -313,7 +314,7 @@ export function createOwnedProperties(deps: OwnedPropertiesDeps): OwnedPropertie
     setHidden(empty, unit !== null);
     setHidden(body, unit === null);
     if (unit === null) return;
-    if (!keep) drawnScript = model.main.script;
+    if (!keep) drawnScript = scope.script;
     const key = focusedKey(root);
     const title = element('h4', 'editor-objects__title');
     write(title, deps.names.unitName(unit));
@@ -340,16 +341,16 @@ export function createOwnedProperties(deps: OwnedPropertiesDeps): OwnedPropertie
           goodIcons: deps.goodIcons,
           told: (at) => notices.get(at) ?? '',
           set(good, count, at, note) {
-            deps.commit(setStock(model.main.script, unit.id, good, count), 'stock', unit);
+            deps.commit(setStock(scope.script, unit.id, good, count), 'stock', unit);
             if (note !== '') notices.set(at, note);
             return null;
           },
         }),
       );
       const seat =
-        unit.seat === 'wild' ? undefined : model.main.script.seats.find((row) => row.seat === unit.seat);
+        unit.seat === 'wild' ? undefined : scope.script.seats.find((row) => row.seat === unit.seat);
       if (seat !== undefined) {
-        offers.show(model.main.script, { seat, building: unit });
+        offers.show(scope.script, { seat, building: unit });
         nodes.push(offers.element);
       }
     }
@@ -364,7 +365,7 @@ export function createOwnedProperties(deps: OwnedPropertiesDeps): OwnedPropertie
   return {
     element: root,
     show(unit) {
-      const script = model.main.script;
+      const script = scope.script;
       // An edit clears what the edits before it said.
       if (script !== drawnScript) notices.clear();
       if (unit === shown && script === drawnScript) return;

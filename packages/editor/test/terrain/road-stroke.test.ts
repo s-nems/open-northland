@@ -27,7 +27,7 @@ function coast() {
 function drag(map: ReturnType<typeof coast>, mode: RoadMode, width = 1) {
   const history = createHistory();
   const footprint = roadFootprint(width, WIDTH, WIDTH);
-  const road = beginRoadStroke(map.model, history, RULES, mode, NAME);
+  const road = beginRoadStroke(map.model, history, null, RULES, mode, NAME);
   for (let hx = 2; hx <= 15; hx++) road.stamp(footprint.stamp(hx, 8));
   road.end();
   return { history, skipped: road.skipped, laid: road.laid };

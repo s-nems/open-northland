@@ -18,13 +18,14 @@ import {
   type ScriptDocument,
   type SquareId,
   type StringsDocument,
+  type SubMapId,
   type TextId,
   type TributeId,
   type UnitId,
   uniqueLabel,
 } from '@open-northland/data/map-format';
 import type { DocumentEdit, RecordChange } from '../../history/index.js';
-import { freeId, type MapContent, patchStrings } from '../../model/index.js';
+import { freeId, type MapContent, type MapScopeModel, patchStrings, scopeOf } from '../../model/index.js';
 import { addPage, renamePage } from '../../texts/pages.js';
 import { BRIEFING_PARTS, recordsSwap, writeRecord, writtenText } from '../../texts/records.js';
 import { ruleStep } from '../script/edit.js';
@@ -133,7 +134,8 @@ function freeName(rows: readonly { readonly label?: string | undefined }[], labe
 }
 
 /**
- * The rules `write` makes, in a new folder at the end named `name` (RULES.md section 5), with the places,
+ * The rules `write` makes in the main map or sub-map `subMap`, in a new folder at the end named `name`
+ * (RULES.md section 5), with the places,
  * groups, pages, texts and tributes it made on the way, as one undo step of the Reguły stage named after
  * the recipe. A recipe writes only rules whose every field is filled; one that would leave a field empty
  * is a defect and throws, as does a line the format refuses. Refused, the documents as they were, once
@@ -142,10 +144,11 @@ function freeName(rows: readonly { readonly label?: string | undefined }[], labe
  */
 export function writeRecipe(
   map: MapContent,
+  subMap: SubMapId | null,
   name: string,
   write: (writer: RecipeWriter) => readonly RecipeRule[],
 ): RecipeEdit {
-  const { main } = map;
+  const main = scopeOf(map, subMap);
   const language = map.meta.language;
   let script = main.script;
   let strings: StringsDocument = main.strings;
@@ -198,15 +201,20 @@ export function writeRecipe(
       if (refused !== null) return null;
       if ('held' in choice)
         return briefing.pages.some((each) => each.id === choice.held) ? choice.held : refuse('gone');
-      const scope = { ...map, main: { ...main, script, strings, briefing } };
+      const scope = withScope(map, { ...main, script, strings, briefing });
       // The page takes `label` once it is made, told apart from a page that has it already.
-      const made = addPage(scope, null, String);
+      const made = addPage(scope, subMap, String);
       if (made === null) return refuse('noFreeId');
       for (const swap of made.edit.swaps) {
         if (swap.document === 'briefing') briefing = swap.next;
         if (swap.document === 'textRecords') record(swap.records);
       }
-      const renamed = renamePage({ ...scope, main: { ...scope.main, briefing } }, null, made.page, label);
+      const renamed = renamePage(
+        withScope(map, { ...main, script, strings, briefing }),
+        subMap,
+        made.page,
+        label,
+      );
       for (const swap of renamed.swaps) if (swap.document === 'briefing') briefing = swap.next;
       const page = briefing.pages.find((each) => each.id === made.page);
       const layout = page !== undefined && 'layout' in page ? page.layout : [];
@@ -252,17 +260,17 @@ export function writeRecipe(
   if (refused === null && rules.length === 0) refuse('empty');
   const folder = refused === null ? folderFor(script, name, rules) : null;
   if (folder === null || 'refused' in folder) {
-    return unchanged(map, name, folder === null ? (refused ?? 'noFreeId') : folder.refused);
+    return unchanged(main, name, folder === null ? (refused ?? 'noFreeId') : folder.refused);
   }
   return {
     edit: {
       stage: 'rules',
-      subMap: null,
+      subMap,
       step: ruleStep('recipe', { name }),
       swaps: [
-        { document: 'script', subMap: null, base: main.script, next: folder.script, parts: RECIPE_PARTS },
-        recordsSwap(null, main.strings, records),
-        { document: 'briefing', subMap: null, base: main.briefing, next: briefing, parts: BRIEFING_PARTS },
+        { document: 'script', subMap, base: main.script, next: folder.script, parts: RECIPE_PARTS },
+        recordsSwap(subMap, main.strings, records),
+        { document: 'briefing', subMap, base: main.briefing, next: briefing, parts: BRIEFING_PARTS },
       ],
     },
     folder: folder.id,
@@ -319,20 +327,24 @@ function addTo(rules: readonly Rule[], spec: RecipeRule): Rule[] {
   return inserted(rules, rules.length, rule, MAX_LONG_LIST_ENTRIES);
 }
 
-/** The recipe's edit that changes nothing, refused for `why`. */
-function unchanged(map: MapContent, name: string, why: RecipeRefusal): RecipeEdit {
-  const { main } = map;
+/** The recipe's edit of `scope` that changes nothing, refused for `why`. */
+function unchanged(scope: MapScopeModel, name: string, why: RecipeRefusal): RecipeEdit {
+  const { subMap, script } = scope;
   return {
     edit: {
       stage: 'rules',
-      subMap: null,
+      subMap,
       step: ruleStep('recipe', { name }),
-      swaps: [
-        { document: 'script', subMap: null, base: main.script, next: main.script, parts: RECIPE_PARTS },
-      ],
+      swaps: [{ document: 'script', subMap, base: script, next: script, parts: RECIPE_PARTS }],
     },
     folder: null,
     rules: [],
     refused: why,
   };
+}
+
+/** `map` with `scope` in place of its own main map or sub-map. */
+function withScope(map: MapContent, scope: MapScopeModel): MapContent {
+  if (scope.subMap === null) return { ...map, main: scope };
+  return { ...map, subMaps: new Map(map.subMaps).set(scope.subMap, scope) };
 }

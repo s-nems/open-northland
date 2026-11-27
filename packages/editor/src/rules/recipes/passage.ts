@@ -1,4 +1,4 @@
-import type { ResultLine } from '@open-northland/data/map-format';
+import type { ResultLine, SubMapId } from '@open-northland/data/map-format';
 import type { MapContent } from '../../model/index.js';
 import { type Trigger, triggerLines } from './trigger.js';
 import { type PageChoice, type PlaceChoice, type RecipeEdit, writeRecipe } from './writer.js';
@@ -34,14 +34,19 @@ export interface PassageNames {
  * „Otwórz przejście”: one rule, on at start, that removes the objects once the trigger holds, the
  * corpus's pairing of an area reached with `RemoveLandscape`, then plays the sound and shows the page.
  */
-export function openPath(map: MapContent, values: OpenPath, names: PassageNames): RecipeEdit {
+export function openPath(
+  map: MapContent,
+  subMap: SubMapId | null,
+  values: OpenPath,
+  names: PassageNames,
+): RecipeEdit {
   const { objects } = values;
   if (
     objects.kind === 'points' &&
     (objects.points.length === 0 || objects.points.length > MAX_PASSAGE_OBJECTS)
   )
     throw new RangeError(`rules: a passage removes 1 to ${MAX_PASSAGE_OBJECTS} objects one by one`);
-  return writeRecipe(map, names.folder, (writer) => {
+  return writeRecipe(map, subMap, names.folder, (writer) => {
     const conditions = triggerLines(writer, values.trigger);
     const removed: ResultLine[] = [];
     if (objects.kind === 'area') {

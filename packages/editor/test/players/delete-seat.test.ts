@@ -21,14 +21,14 @@ function mapWith(script: ScriptDocument): MapModel {
 
 /** The script a seat's deletion leaves in place. */
 function deleted(model: MapModel, seat: number): ScriptDocument {
-  commitSeatDeletion(model, createHistory(), deleteSeat(model, seat));
+  commitSeatDeletion(model, createHistory(), deleteSeat(model.main, seat));
   return model.main.script;
 }
 
 describe('deleteSeat', () => {
   it('takes the seat its units and its plan, and empties the rule fields that name it', () => {
     const model = mapWith(rulesScript());
-    const edit = deleteSeat(model, 1);
+    const edit = deleteSeat(model.main, 1);
     expect(edit.lost).toMatchObject({
       units: { building: 1, person: 1, animal: 0, vehicle: 0, signpost: 0 },
       rules: ['r2'],
@@ -90,7 +90,7 @@ describe('deleteSeat', () => {
       computer: [{ ...heldPlan(0), conditions: [{ slot: 1, kind: 'onPlayerDead', player: 1 }] }],
     });
     const model = mapWith(script);
-    const edit = deleteSeat(model, 1);
+    const edit = deleteSeat(model.main, 1);
     expect(edit.lost).toMatchObject({
       units: { building: 1, person: 1, vehicle: 1, signpost: 1 },
       links: 3,
@@ -130,7 +130,7 @@ describe('deleteSeat', () => {
       ['texts'],
     );
     const before = { script: model.main.script, strings: model.main.strings };
-    commitSeatDeletion(model, history, deleteSeat(model, 2));
+    commitSeatDeletion(model, history, deleteSeat(model.main, 2));
     expect(Object.keys(model.main.strings.texts)).toEqual(['t1']);
     history.undo();
     expect(model.main.script).toBe(before.script);
@@ -160,7 +160,7 @@ describe('deleteSeat', () => {
       computer: [],
     });
     const model = mapWith(script);
-    expect(deleteSeat(model, 1).lost.offers).toBe(2);
+    expect(deleteSeat(model.main, 1).lost.offers).toBe(2);
     const next = deleted(model, 1);
     expect(next.groups).toEqual([
       { id: 'g1', kind: 'buildings', number: 1 },
@@ -172,16 +172,16 @@ describe('deleteSeat', () => {
     const target = deleted(mapWith(siegeScript()), 0);
     expect(target.modules.siege?.attacks.targets.map(({ seat, raider }) => [seat, raider])).toEqual([[1, 4]]);
     const raider = mapWith(siegeScript());
-    expect(deleteSeat(raider, 4).lost.modules).toEqual([{ module: 'siege', off: false, count: 1 }]);
+    expect(deleteSeat(raider.main, 4).lost.modules).toEqual([{ module: 'siege', off: false, count: 1 }]);
     expect(deleted(mapWith(siegeScript()), 5).modules.siege).toBeUndefined();
     const lastTarget = mapWith(target);
-    expect(deleteSeat(lastTarget, 4).lost.modules).toEqual([{ module: 'siege', off: true, count: 1 }]);
+    expect(deleteSeat(lastTarget.main, 4).lost.modules).toEqual([{ module: 'siege', off: true, count: 1 }]);
     expect(deleted(lastTarget, 4).modules.siege).toBeUndefined();
   });
 
   it('leaves it out of the gear and the death drops and deletes its heroes, each add-on off with its last', () => {
     const model = mapWith(modulesScript());
-    expect(deleteSeat(model, 2).lost.modules).toEqual([
+    expect(deleteSeat(model.main, 2).lost.modules).toEqual([
       { module: 'gearSchedule', off: false, count: 1 },
       { module: 'heroes', off: true, count: 1 },
       { module: 'deathDrops', off: false, count: 1 },
@@ -205,7 +205,7 @@ describe('deleteSeat', () => {
     };
     expect(wall.owner).toBe(1);
     const history = createHistory();
-    const edit = deleteSeat(model, 1);
+    const edit = deleteSeat(model.main, 1);
     expect(edit.lost.objects).toBe(1);
     commitSeatDeletion(model, history, edit);
     expect(model.main.terrain.lanes.objectType[20]).toBe(NO_OBJECT);
@@ -221,7 +221,7 @@ describe('deleteSeat', () => {
 
   it('refuses a deletion made from other documents before it takes a wall off the map', () => {
     const model = mapWith(rulesScript());
-    const stale = deleteSeat(model, 1);
+    const stale = deleteSeat(model.main, 1);
     model.setDocument(null, 'script', { ...model.main.script, relations: [] }, ['seats']);
     const wall = model.main.terrain.lanes.objectType[20];
     expect(() => commitSeatDeletion(model, createHistory(), stale)).toThrow();
@@ -235,14 +235,14 @@ describe('deleteSeat', () => {
       values: [String(seat), '33', '97'],
     });
     const model = mapWith(ScriptDocument.parse({ ...rulesScript(), unparsed: [position(1), position(2)] }));
-    const edit = deleteSeat(model, 1);
+    const edit = deleteSeat(model.main, 1);
     expect(edit.lost).toMatchObject({ startPositions: 1, lastPerson: false });
     expect(deleted(model, 1).unparsed).toEqual([position(2)]);
     // Seat 0 is the only seat a person may take.
-    expect(deleteSeat(model, 0).lost.lastPerson).toBe(true);
+    expect(deleteSeat(model.main, 0).lost.lastPerson).toBe(true);
   });
 
   it('deletes nothing for a seat the roster lacks', () => {
-    expect(deleteSeat(mapWith(rulesScript()), 9).swaps).toEqual([]);
+    expect(deleteSeat(mapWith(rulesScript()).main, 9).swaps).toEqual([]);
   });
 });

@@ -16,6 +16,8 @@ type TextsWords = EditorMessages['texts'];
 /** What the words of the table read: the map, the session's choices and the catalogue. */
 export interface RowContext {
   readonly map: MapContent;
+  /** The main map or the sub-map the view shows, whose rules, groups, add-ons and players a row leads to. */
+  readonly shown: SubMapId | null;
   readonly words: TextsWords;
   readonly names: Readonly<Record<Language, string>>;
   readonly required: Language;
@@ -121,12 +123,13 @@ function offeredLength(row: TextRow): number | null {
   }
 }
 
-/** Whether „Gdzie” leads somewhere: a rule, a people group, an add-on or a player of the main map, a
+/** Whether „Gdzie” leads somewhere: a rule, a people group, an add-on or a player of the scope `shown`, a
  *  briefing page, or the map's name or description. */
-export function rowLeads(row: TextRow): boolean {
+export function rowLeads(row: TextRow, shown: SubMapId | null): boolean {
   const { kind } = row.where;
   return (
-    ((kind === 'rule' || kind === 'group' || kind === 'addon' || kind === 'player') && row.subMap === null) ||
+    ((kind === 'rule' || kind === 'group' || kind === 'addon' || kind === 'player') &&
+      row.subMap === shown) ||
     kind === 'page' ||
     row.kind === 'mapName' ||
     row.kind === 'mapDescription'
@@ -170,7 +173,7 @@ export function rowView(row: TextRow, entry: MapTextEntry, context: RowContext):
       others.length === 0
         ? ''
         : formatMessage(table.otherPlaces, { places: others.join(table.placesJoiner) }),
-    link: rowLeads(row) ? (row.where.kind === 'rule' ? table.openRule : table.openMap) : null,
+    link: rowLeads(row, context.shown) ? (row.where.kind === 'rule' ? table.openRule : table.openMap) : null,
     kind: kindParts.join(words.map.metaJoiner),
     cells: beside === null ? [cell(required, false)] : [cell(required, false), cell(beside, true)],
     drop: context.unused && row.unnamed,
