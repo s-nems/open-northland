@@ -52,9 +52,11 @@ function hitIn(fields: RuleFields, phrase: string): RuleHit | null {
     const found = phraseIn(text, phrase);
     if (found === null) continue;
     const lead = field === 'label' ? 0 : Math.max(0, found.start - HIT_LEAD_CHARS);
-    // A cut line starts at a word.
+    // A cut line starts at a word: where the cut falls inside one, it starts after it, or at the hit.
     const before = text.slice(lead, found.start);
-    const word = lead > 0 ? before.indexOf(' ') + 1 : 0;
+    const space = before.indexOf(' ');
+    const atWord = lead === 0 || text[lead - 1] === ' ';
+    const word = atWord ? 0 : space < 0 ? before.length : space + 1;
     return {
       field,
       before: `${lead > 0 ? GAP : ''}${before.slice(word)}`,
