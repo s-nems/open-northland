@@ -30,6 +30,8 @@ export interface ShellFrame {
   /** Where the map shows: nothing covers the canvas here. */
   readonly view: HTMLElement;
   setStage(stage: StageId): void;
+  /** Give side stage `stage` the wide layout while a table of it is open, or its own again. */
+  setWide(stage: StageId, wide: boolean): void;
   /** Show or hide the open wide stage's map pane; a side stage has none. */
   togglePane(): void;
   /** While the map is armed a wide stage's pane shows, at least half of the frame, the rule list
@@ -73,12 +75,15 @@ export function createShellFrame(
   frame.append(parts.top, parts.panel, splitter, view, parts.status);
 
   let stage: StageId | null = null;
+  /** The side stages a table of which takes the wide layout now. */
+  const widened = new Set<StageId>();
+  const layoutOf = (of: StageId) => (widened.has(of) ? 'wide' : STAGE_LAYOUT[of]);
   const paneOpen = new Map<StageId, boolean>();
   let paneWidth: number | null = null;
   /** How the pane stood when the map was armed, put back once it is not. */
   let beforeArmed: { readonly open: boolean; readonly width: number | null } | null = null;
   const frameWidth = (): number => frame.offsetWidth;
-  const wide = (): boolean => stage !== null && STAGE_LAYOUT[stage] === 'wide';
+  const wide = (): boolean => stage !== null && layoutOf(stage) === 'wide';
   const paneState = (): PaneState => {
     if (stage === null || !wide()) return 'side';
     return paneOpen.get(stage) === true ? 'open' : 'closed';
@@ -97,6 +102,16 @@ export function createShellFrame(
   const setPane = (open: boolean): void => {
     if (stage === null || !wide()) return;
     paneOpen.set(stage, open);
+    applyPane();
+  };
+
+  const applyLayout = (): void => {
+    if (stage === null) return;
+    setAttribute(frame, 'data-layout', layoutOf(stage));
+    if (wide()) {
+      if (paneWidth === null) setPaneWidth(defaultPaneWidth(frameWidth()));
+      if (!paneOpen.has(stage)) paneOpen.set(stage, paneStartsOpen(stage, frameWidth()));
+    }
     applyPane();
   };
 
@@ -154,13 +169,13 @@ export function createShellFrame(
     setStage(next) {
       stage = next;
       setAttribute(frame, 'data-stage', next);
-      setAttribute(frame, 'data-layout', STAGE_LAYOUT[next]);
       setStyleVar(frame, '--editor-panel-width', `${sidePanelWidth(next)}px`);
-      if (wide()) {
-        if (paneWidth === null) setPaneWidth(defaultPaneWidth(frameWidth()));
-        if (!paneOpen.has(next)) paneOpen.set(next, paneStartsOpen(next, frameWidth()));
-      }
-      applyPane();
+      applyLayout();
+    },
+    setWide(of, on) {
+      if (on) widened.add(of);
+      else widened.delete(of);
+      if (of === stage) applyLayout();
     },
     togglePane() {
       setPane(paneState() === 'closed');
