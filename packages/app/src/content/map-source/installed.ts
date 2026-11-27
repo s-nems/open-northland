@@ -119,15 +119,17 @@ export function savedCheck(
     : read.map === null
       ? [read]
       : mapStageRefusals(read.map, null, names);
+  return { ...stamp, refused: stages.map(checkedStage) };
+}
+
+/** A stage that refuses a map as a record keeps it: its first reasons, as a list tells them. */
+export function checkedStage({ stage, refusals, omitted }: StageRefusals): CheckedStage {
   return {
-    ...stamp,
-    refused: stages.map(({ stage, refusals, omitted }) => ({
-      stage,
-      refusals: refusals
-        .slice(0, SHOWN_REFUSALS)
-        .map(({ reason, params }) => ({ reason, params: shown(params) })),
-      omitted: omitted + Math.max(0, refusals.length - SHOWN_REFUSALS),
-    })),
+    stage,
+    refusals: refusals
+      .slice(0, SHOWN_REFUSALS)
+      .map(({ reason, params }) => ({ reason, params: shown(params) })),
+    omitted: omitted + Math.max(0, refusals.length - SHOWN_REFUSALS),
   };
 }
 
