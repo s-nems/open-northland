@@ -2,8 +2,9 @@
 // a draft lists why the game refuses it and starts nothing; an edited copy saves, the menu's lobby
 // shows it, the match plays the edit, a reload of the match keeps the way back, and „Wróć do edytora”
 // in the pause menu opens the saved map on the stage the author left, with the edit and no history.
-// A library card's „Zagraj” on the open map asks the same question. The copy leaves the library at
-// the end, so the next run starts as this one did.
+// A library card's „Zagraj” on the open map asks the same question. A game saved in the match before
+// the author edits the map again is refused by the menu's „Wczytaj grę”, which says the map changed.
+// The copy leaves the library at the end, so the next run starts as this one did.
 import { seedHarnessSettings } from '../../browser/harness-settings.mjs';
 import { CHANGED_SUFFIX, holdsSoon, keyboardStays, PASS_LOCALE, STEP_TIMEOUT_MS } from './steps.mjs';
 
@@ -18,6 +19,12 @@ const OPEN_TIMEOUT_MS = 180_000;
 /** Esc presses the pass tries for the pause menu: the first may close the opening briefing. */
 const MENU_TRIES = 6;
 const MENU_TRY_MS = 1_500;
+/** The slot the match is saved into before the author edits the map again. */
+const SAVE_NAME = 'Przed zmianą';
+/** What „Wczytaj grę” says of a save taken before its map changed. */
+const MAP_CHANGED = 'Mapa zmieniła się od czasu tego zapisu, więc nie da się go wczytać.';
+/** Cells right of the raised one the pass raises after the save. */
+const LATER_CELL_STEP = 2;
 
 const editorOpen = () =>
   document.querySelector('.boot-card') === null &&
@@ -66,6 +73,16 @@ const editMap = ({ suffix, height }) => {
   const raised = edit.finish({ name: { key: 'terrain.steps.raise', params: {} }, stage: 'terrain' });
   if (raised !== null) history.record(raised);
   return { title, col, row, height };
+};
+
+/** Raises one cell more as a step of its own, the map's edit after the match was saved. */
+const raiseCell = ({ col, row, height }) => {
+  const { model, history } = window.__opennorthlandEditor;
+  const edit = model.editTerrain(null);
+  edit.set('elevation', row * model.main.terrain.width + col, height);
+  const raised = edit.finish({ name: { key: 'terrain.steps.raise', params: {} }, stage: 'terrain' });
+  if (raised !== null) history.record(raised);
+  return raised !== null;
 };
 
 /** What the editor shows after the way back: its address, stage, save state, the edit and history. */
@@ -120,6 +137,25 @@ const opens = (page, check, arg) =>
     () => true,
     () => false,
   );
+
+/** Saves the running match from its open pause menu into slot `name` and comes back to the menu;
+ *  whether the slot was written. */
+async function saveMatch(page, name) {
+  await page.getByRole('button', { name: 'Zapisz grę' }).click();
+  const saves = page.locator('.on-saves--save');
+  await saves.locator('#on-saves-name').fill(name);
+  await saves.locator('.on-saves__save').click();
+  // The list keeps a game's saves folded under its head, so the slot's row is there but not shown.
+  const written = await saves
+    .locator('.on-saves__row .on-saves__name', { hasText: name })
+    .waitFor({ state: 'attached', timeout: OPEN_TIMEOUT_MS })
+    .then(
+      () => true,
+      () => false,
+    );
+  await page.keyboard.press('Escape');
+  return written;
+}
 
 /** Presses Esc until the pause menu shows; whether it did. */
 async function pauseMenu(page) {
@@ -257,6 +293,7 @@ export async function passPlay(pass) {
       fail('play: Esc does not open the pause menu');
       return;
     }
+    if (!(await saveMatch(page, SAVE_NAME))) fail(`play: the match does not save into „${SAVE_NAME}”`);
     const back = page.getByRole('button', { name: 'Wróć do edytora' });
     if ((await back.count()) !== 1) {
       fail('play: the pause menu of a match from the editor offers no „Wróć do edytora”');
@@ -299,6 +336,28 @@ export async function passPlay(pass) {
     if (!asked) fail("play: the open map's card does not ask about the match start");
     else await page.locator('dialog[open]').getByRole('button', { name: 'Anuluj' }).click();
     await keyboardStays(page, fail, "play: the card's question closed");
+
+    // The map changes after the match was saved: „Wczytaj grę” refuses that save and says why.
+    await page.keyboard.press('Escape');
+    const later = { col: edited.col + LATER_CELL_STEP, row: edited.row, height: RAISED_TO };
+    if (!(await page.evaluate(raiseCell, later))) fail('play: the map takes no edit after the match');
+    await page.keyboard.press('Control+s');
+    const saved = () => window.__opennorthlandEditor.saver.status === 'saved';
+    if (!(await holdsSoon(page, saved))) fail('play: the edit after the match does not save');
+    await page.goto(`${origin}/?fullscreen=off`);
+    await page.getByRole('button', { name: 'Wczytaj grę' }).click();
+    const load = page.getByRole('button', { name: 'Wczytaj', exact: true });
+    await holdsSoon(page, () => document.querySelector('.main-menu__screen .on-saves__row') !== null);
+    await load.click();
+    const refusedLoad = (text) => document.querySelector('.on-saves__status')?.textContent === text;
+    if (!(await holdsSoon(page, refusedLoad, MAP_CHANGED)))
+      fail(
+        `play: „Wczytaj grę” does not refuse the save taken before the edit (${await page
+          .locator('.on-saves__status')
+          .textContent()})`,
+      );
+    if (new URL(page.url()).searchParams.has('map')) fail('play: the refused save left the menu');
+    await shot('play-save-refused');
   } finally {
     if (!(await page.evaluate(dropLibrary, DATABASE).catch(() => false)))
       fail('play: the copy could not leave the library');
