@@ -356,7 +356,7 @@ make two packages unsafe to run at the same time. Only the integrator edits the 
 | M4-D | Objects stage sign-off | small | - | UI.md, mockup files | yes | done |
 | M4-01 | Landscape objects | medium | M4-D, M2-03, M2-05, M2-06, M2-08 | - | no | done |
 | M4-02 | Scatter brushes | medium | M4-01 | - | no | todo |
-| M4-03 | Animals, fish, object eraser, find | medium | M4-01 | - | no | todo |
+| M4-03 | Animals, fish, object eraser, find | medium | M4-01 | - | no | done |
 | M4-04 | Object selection, properties, clipboard and the jump to a thing's stage | medium | M4-01, M4-03, M5-02a, M6-08 | - | no | todo |
 | M5-D | Players stage sign-off | small | - | UI.md, mockup files | yes | done |
 | M5-01 | Roster, relations, lobby and start settings | medium | M5-D, M2-03, M2-05, M1-06b | - | no | done |
@@ -640,17 +640,6 @@ fifteen scatter preset pictures.
   `entries/editor/brush/`, and `slider` and `number-field` to a folder of controls, as one move commit
   with their tests, every importer and the path named in `packages/app/AGENTS.md`; the Objects stage's
   „Gumka” imports them from the Terrain stage until then.
-
-#### M4-03 Animals, fish, object eraser, find (medium)
-Goal: animals as units, fish swarms, the eraser that leaves ground alone, find on map, the walking
-and building view layer.
-- Verify: unit tests that a herd of N places N animal units and that a shoal off water is refused;
-  preview.
-- From the design gaps: the 501st shoal is refused at the cursor with „na mapie jest już 500 ławic”
-  (UI.md section 4 "Refusal").
-- From M2-03: an eraser stroke and a herd are one edit each, as in M4-02. The terrain's `fish` is
-  held as the document's list with no edit of its own yet: this package adds it to the terrain edit,
-  with its undo and a change told to the listeners.
 
 ## M5 Players and starts
 
