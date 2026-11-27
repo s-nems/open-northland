@@ -205,12 +205,28 @@ async function passFill(pass, select, before) {
 const REPLACED = 'terrain.steps.replaceGround';
 /** A whole-map fill outlasts this many frames even on a small map; a loaded machine takes far longer. */
 const WHOLE_MAP_FILL_MS = 300_000;
-/** The flat view's toggle and whether a save runs, which a held editor leaves alone. Self-contained. */
-const heldState = () => ({
-  flat: document.querySelector('.editor-viewbar [data-layer="flat"]')?.getAttribute('aria-pressed') ?? null,
-  saving: window.__opennorthlandEditor.saver.status === 'saving',
-  stage: document.querySelector('.editor-stages__tab[aria-selected="true"]')?.textContent ?? null,
-});
+/**
+ * While the dialog of a running fill shows: Ctrl + S, V and F8 pressed on what holds the keyboard, and
+ * the flat view's toggle, a running save and the stage tab before and after them, or null without the
+ * dialog. In one task, so no band of the fill lands between. Self-contained.
+ */
+const pressWhileHeld = () => {
+  if (document.querySelector('dialog[open] [role="status"]') === null) return null;
+  const state = () => ({
+    flat: document.querySelector('.editor-viewbar [data-layer="flat"]')?.getAttribute('aria-pressed') ?? null,
+    saving: window.__opennorthlandEditor.saver.status === 'saving',
+    stage: document.querySelector('.editor-stages__tab[aria-selected="true"]')?.textContent ?? null,
+  });
+  const before = state();
+  const target = document.activeElement ?? document.body;
+  for (const key of [
+    { key: 's', code: 'KeyS', ctrlKey: true },
+    { key: 'v', code: 'KeyV' },
+    { key: 'F8', code: 'F8' },
+  ])
+    target.dispatchEvent(new KeyboardEvent('keydown', { ...key, bubbles: true, cancelable: true }));
+  return { before, after: state() };
+};
 
 /** „Zamień podłoże…” with nothing selected: the whole map's commonest ground turned to void, more cells
  *  than one band, so a dialog shows how far it is. Ctrl + S, V and F8 pressed meanwhile reach nothing:
@@ -222,19 +238,13 @@ async function passWholeMapFill(pass, before) {
   await page.locator('.editor-region__fills [data-fill="replace"]').click();
   const asking = page.locator('dialog[open]');
   await asking.locator(`.editor-swatch[data-ground="${FILL_GROUND}"]`).first().click();
-  const held = await page.evaluate(heldState);
   await asking.locator('.on-button--primary').click();
-  const running = await page
-    .locator('dialog[open] [role="status"]')
-    .isVisible()
-    .catch(() => false);
-  if (!running) fail('region: a whole-map fill shows no dialog of how far it is');
+  const pressed = await page.evaluate(pressWhileHeld);
+  if (pressed === null) fail('region: a whole-map fill shows no dialog of how far it is');
   else {
+    if (JSON.stringify(pressed.after) !== JSON.stringify(pressed.before))
+      fail(`region: a key acted while a fill held the editor (${JSON.stringify(pressed)})`);
     await shot('region-fill-running');
-    for (const key of ['Control+s', 'v', 'F8']) await page.keyboard.press(key);
-    const meanwhile = await page.evaluate(heldState);
-    if (meanwhile.saving || meanwhile.flat !== held.flat || meanwhile.stage !== held.stage)
-      fail(`region: a key acted while a fill held the editor (${JSON.stringify(meanwhile)})`);
   }
   await page.waitForFunction(() => document.querySelector('dialog[open]') === null, null, {
     timeout: WHOLE_MAP_FILL_MS,
