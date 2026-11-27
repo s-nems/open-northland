@@ -112,6 +112,19 @@ describe('the problem list', () => {
     expect(buttonNamed('Tak ma być (wszystkie)')).toBeDefined();
   });
 
+  it('hands the keyboard to a marked row that leads nowhere, so its sentence is read', async () => {
+    const list = await listOf(
+      [row('blocks', 'players', 'troll', [finding(0, null)])],
+      {},
+      {
+        ...STILL,
+        current: { index: 0, finding: 0 },
+      },
+    );
+    list.focusCurrent();
+    expect(document.activeElement).toBe(rowsOf('blocks')[0]);
+  });
+
   it('opens a folded row while the walk stands on it, its finding current', async () => {
     const fold = row('intended', 'terrain', 'lava', [finding(4), finding(9)]);
     await listOf([fold], {}, { notes: [], current: { index: 0, finding: 1 }, position: '', walkable: false });

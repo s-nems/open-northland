@@ -15,9 +15,6 @@ const STAGE_INDEX = 3;
 const RAISED_TO = 250;
 /** A map, a menu and a match open in seconds; a loaded machine takes far longer. */
 const OPEN_TIMEOUT_MS = 180_000;
-/** How long the pass waits after an edit before it asks: the editor reads the game's refusals again
- *  250 ms after the last change (`REFUSALS_SETTLE_MS`), and a loaded machine takes longer. */
-const NOTICE_WAIT_MS = 600;
 /** Esc presses the pass tries for the pause menu: the first may close the opening briefing. */
 const MENU_TRIES = 6;
 const MENU_TRY_MS = 1_500;
@@ -167,7 +164,6 @@ export async function passPlay(pass) {
 
     // A draft: „Zagraj” lists why the game refuses it, with the way to the fix, and starts nothing.
     await page.evaluate(emptyUnits);
-    await page.waitForTimeout(NOTICE_WAIT_MS);
     await page.keyboard.press('F5');
     const refusal = page.locator('dialog[open]');
     await refusal.waitFor();
@@ -188,7 +184,9 @@ export async function passPlay(pass) {
       fail("play: a draft's „Zagraj” left the editor or saved the map");
     await keyboardStays(page, fail, 'play: the refusal closed');
     await page.keyboard.press('Control+z');
-    if (!(await holdsSoon(page, () => document.querySelector('.editor-refusals')?.hidden === true)))
+    const unblocked = () =>
+      document.querySelectorAll('.editor-check__list[data-section="blocks"] > li').length === 0;
+    if (!(await holdsSoon(page, unblocked)))
       fail('play: the undone draft still shows why the game refuses it');
     // The undo opened the stage of its step; the pass plays from its own again.
     await page.locator('.editor-stages__tab').nth(STAGE_INDEX).click();

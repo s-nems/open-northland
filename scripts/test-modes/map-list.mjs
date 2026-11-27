@@ -282,11 +282,12 @@ try {
     draft,
     { timeout: OPEN_TIMEOUT_MS },
   );
-  // The editor says what the list said, and the stage that holds the reason shows it.
-  const notice = page.locator('.editor-refusals:not([hidden])');
-  await notice.waitFor({ timeout: OPEN_TIMEOUT_MS });
-  const noticed = (await notice.textContent()) ?? '';
-  if (!noticed.startsWith('Gra nie wczyta tej mapy:') || !noticed.includes('„troll”'))
+  // Sprawdzenie says what the list said on its first row that blocks play, marked, and the stage
+  // that holds the reason shows it.
+  const marked = page.locator('.editor-check__list[data-section="blocks"] > li[aria-current="true"]');
+  await marked.waitFor({ timeout: OPEN_TIMEOUT_MS });
+  const noticed = (await marked.textContent()) ?? '';
+  if (!noticed.includes('„troll”'))
     fail(`the editor does not say why the game will not load the draft: ${noticed}`);
   const players = await page.evaluate(
     () =>
@@ -300,10 +301,13 @@ try {
   const opened = await page.evaluate(() => ({
     stage: new URLSearchParams(window.location.search).get('stage'),
     tab: document.querySelector('.editor-stages__tab[aria-selected="true"]')?.textContent ?? null,
-    body: document.activeElement === document.body,
+    onRow:
+      document.activeElement?.closest(
+        '.editor-check__list[data-section="blocks"] > li[aria-current="true"]',
+      ) !== null,
   }));
-  // A missing tribe names no place to fix it: Sprawdzenie, the keyboard on its tab.
-  if (opened.stage !== 'check' || !opened.tab?.includes('Sprawdzenie') || opened.body)
+  // Sprawdzenie, the keyboard on the marked row.
+  if (opened.stage !== 'check' || !opened.tab?.includes('Sprawdzenie') || !opened.onRow)
     fail(`the draft's card does not open the editor on Sprawdzenie: ${JSON.stringify(opened)}`);
   await page.screenshot({ path: resolve(shots, `editor-draft-${page.viewportSize()?.width}.png`) });
 } catch (error) {

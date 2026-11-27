@@ -68,7 +68,7 @@ export interface ProblemList {
   show(rows: readonly ProblemRow[], state: ListState): void;
   /** Scroll the current row into view. */
   reveal(): void;
-  /** Hand the keyboard to the current row's main button, else to its first one. */
+  /** Hand the keyboard to the current row's main button, else to its first one, else to the row. */
   focusCurrent(): void;
 }
 
@@ -303,10 +303,15 @@ export function createProblemList(words: EditorMessages, events: ProblemListEven
     reveal,
     focusCurrent() {
       const row = currentRow();
-      const main =
-        row?.querySelector<HTMLButtonElement>('.on-button--primary') ?? row?.querySelector('button');
-      if (main === null || main === undefined) reveal();
-      else main.focus();
+      if (!(row instanceof HTMLElement)) return;
+      const main = row.querySelector<HTMLButtonElement>('.on-button--primary') ?? row.querySelector('button');
+      if (main !== null) {
+        main.focus();
+        return;
+      }
+      // A row with no button holds the keyboard itself, so its sentence is read out.
+      row.tabIndex = -1;
+      row.focus();
     },
   };
 }
