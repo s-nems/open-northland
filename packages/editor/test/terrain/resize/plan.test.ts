@@ -179,10 +179,20 @@ describe('commit resize', () => {
   });
 
   it('bakes the edges of a crop as the rules bake a whole map, and says what goes', () => {
+    for (const anchor of ['se', 'nw', 'e'] as const) {
+      const cut = ruledMap();
+      resize(cut.model, cut.history, { width: 60, height: 60, anchor });
+      expect(
+        misbaked(cut.model.main.terrain, () => false),
+        anchor,
+      ).toEqual([]);
+      expect(
+        misruled(cut.model.main.terrain, () => false),
+        anchor,
+      ).toEqual([]);
+    }
     const { model, history } = ruledMap();
     const plan = resize(model, history, { width: 60, height: 60, anchor: 'c' });
-    expect(misbaked(model.main.terrain, () => false)).toEqual([]);
-    expect(misruled(model.main.terrain, () => false)).toEqual([]);
     // The fixture's person u1 stands on node (1, 1), two cells into the west side the crop cuts.
     expect(plan.lost.units.map((unit) => unit.id)).toEqual(['u1']);
     expect(losesAnything(plan.lost)).toBe(true);

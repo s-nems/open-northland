@@ -165,10 +165,11 @@ describe('moved terrain and its losses', () => {
 
   it('counts by kind what a crop cuts off: objects, shoals, road, tints and hand-fixed cells', () => {
     const terrain = filledTerrain();
-    const frame = resizeFrame(SIZE, { width: 60, height: 60, anchor: 'nw' });
+    // Keeps the old map's cells 20..79 across and 10..69 down.
+    const frame = resizeFrame(SIZE, { width: 60, height: 60, anchor: 'se' });
     const lost = terrainLosses(terrain, frame);
-    const keptNode = (node: number) => node % 160 < 120 && Math.floor(node / 160) < 120;
-    const keptCell = (cell: number) => cell % 80 < 60 && Math.floor(cell / 80) < 60;
+    const keptNode = (node: number) => node % 160 >= 40 && Math.floor(node / 160) >= 20;
+    const keptCell = (cell: number) => cell % 80 >= 20 && Math.floor(cell / 80) >= 10;
     const count = (
       lane: ArrayLike<number>,
       kept: (index: number) => boolean,
