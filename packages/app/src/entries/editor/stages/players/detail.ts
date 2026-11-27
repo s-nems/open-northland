@@ -15,14 +15,14 @@ import { button, element, setHidden, write } from '../../../../hud/dom/parts/dom
 import { createSwitch } from '../../../../hud/dom/parts/switch.js';
 import { bcp47Tag, formatMessage, pluralForm } from '../../../../i18n/index.js';
 import { KEY_ATTRIBUTE } from '../../shell/control-key.js';
+import { createOffersBlock } from '../../units/offers.js';
 import { createBansBlock } from './bans.js';
 import { countedLabel, noteLine, type PlayersContext, switchRow } from './context.js';
-import { createOffersBlock } from './offers.js';
 import { createPapersBlock } from './papers.js';
 import type { StartPlacing } from './placing.js';
 import { controlName } from './seat-row.js';
 import { createStartBlock } from './start-block.js';
-import { type PlayersView, seatText } from './view.js';
+import { buildingName, type PlayersView, seatText } from './view.js';
 
 type SeatEntry = ScriptDocument['seats'][number];
 
@@ -71,7 +71,18 @@ export function createSeatDetail(
   const start = createStartBlock(ctx, placing, scale);
   const papers = createPapersBlock(ctx);
   const bans = createBansBlock(ctx);
-  const offers = createOffersBlock(ctx);
+  const offers = createOffersBlock({
+    words: ctx.words,
+    script: () => ctx.model.main.script,
+    commit: (seat, next) =>
+      ctx.commit(scriptEdit(playerStep('offer', { seat }), ctx.model.main.script, next)),
+    goods: ctx.choices.goods,
+    goodIcons: ctx.goodIcons,
+    buildingName: (building) => buildingName(ctx, building),
+    controlName: (control) => controlName(ctx, control),
+    tell: ctx.tell,
+    told: ctx.told,
+  });
 
   const advanced = element('details', 'editor-players__advanced');
   const summary = element('summary', '');
@@ -171,7 +182,7 @@ export function createSeatDetail(
       start.show(view, entry);
       papers.show(view, entry);
       bans.show(view, entry);
-      offers.show(view, entry);
+      offers.show(view.script, entry);
 
       const dies = entry.neverDies === true;
       const hides = hiddenInMenu(view.script, seat);

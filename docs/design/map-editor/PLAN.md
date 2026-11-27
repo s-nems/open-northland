@@ -541,7 +541,7 @@ start (UI.md section 4).
   detail; the foot of the stage says what the view hides of closed seats (UI.md section 4).
 - From M5-02b: offers go through `offersOf`, `addOffer` (a building in no group gets one named after
   it), `setOffer` and `removeOffer` (`packages/editor/src/players/offers.ts`); the Players stage draws
-  them in `createOffersBlock` (`stages/players/offers.ts`), whose card and offer rows the building's
+  them in `createOffersBlock` (`entries/editor/units/offers.ts`), whose card and offer rows the building's
   properties can share once moved; `buildingName` is in `stages/players/view.ts`. The line „Z mapy: …”
   and the chip „20 dzikie” were not built in Gracze, which has no per-unit view: UI.md places them in a
   unit's properties (the owner's ruling: the package that builds them lands both). The corpus holds no

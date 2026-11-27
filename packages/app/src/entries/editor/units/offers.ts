@@ -7,24 +7,22 @@ import {
   OFFER_LIMIT,
   type Offer,
   offersOf,
-  playerStep,
   removeOffer,
   type SeatControl,
-  scriptEdit,
   seatControl,
   setOffer,
 } from '@open-northland/editor/players';
-import { GLYPH } from '../../../../hud/dom/icons.js';
-import { button, element, setTip, write } from '../../../../hud/dom/parts/dom.js';
-import { type DropdownChoice, dropdownControl } from '../../../../hud/dom/parts/dropdown.js';
-import { bcp47Tag, formatMessage, pluralForm } from '../../../../i18n/index.js';
-import { createStepper, type StepperRange } from '../../controls/stepper.js';
-import { focusedKey, focusFirstKey, KEY_ATTRIBUTE } from '../../shell/control-key.js';
-import { shownMapText } from '../../shell/map-text.js';
-import { createNote } from '../../shell/note.js';
-import { countedLabel, noteLine, type PlayersContext } from './context.js';
-import { controlName } from './seat-row.js';
-import { buildingName, type PlayersView } from './view.js';
+import type { GoodIconPainter } from '../../../hud/dom/good-art.js';
+import { GLYPH } from '../../../hud/dom/icons.js';
+import { button, element, setTip, write } from '../../../hud/dom/parts/dom.js';
+import { type DropdownChoice, dropdownControl } from '../../../hud/dom/parts/dropdown.js';
+import type { EditorMessages } from '../../../i18n/editor/index.js';
+import { bcp47Tag, formatMessage, pluralForm } from '../../../i18n/index.js';
+import { createStepper, type StepperRange } from '../controls/stepper.js';
+import { focusedKey, focusFirstKey, KEY_ATTRIBUTE } from '../shell/control-key.js';
+import { shownMapText } from '../shell/map-text.js';
+import { createNote } from '../shell/note.js';
+import { countedLabel, noteLine } from '../stages/players/context.js';
 
 type SeatEntry = ScriptDocument['seats'][number];
 type Building = Extract<ScriptDocument['units'][number], { kind: 'building' }>;
@@ -44,10 +42,36 @@ function newOfferKey(script: ScriptDocument, id: string): string | null {
   return `offers.${group.id}.${(group.trades?.length ?? 0) - 1}.giveAmount.count`;
 }
 
+/** A good an offer may give or take: its slug and its name, with the slug as a detail where another
+ *  good has the same name. */
+export interface OfferGood {
+  readonly slug: string;
+  readonly name: string;
+  readonly detail?: string;
+}
+
+/** What the block „Oferty handlowe” reads and does. */
+export interface OffersDeps {
+  readonly words: EditorMessages;
+  /** The main map's script as it stands. */
+  readonly script: () => ScriptDocument;
+  /** Put `next`, an edit of the offers at a building of `seat`, in place as one undo step. */
+  readonly commit: (seat: Seat, next: ScriptDocument) => void;
+  readonly goods: readonly OfferGood[];
+  readonly goodIcons: GoodIconPainter;
+  /** A placed building by the game's name of its type. */
+  readonly buildingName: (building: Building) => string;
+  /** A seat's control in the words the lobby shows for it. */
+  readonly controlName: (control: SeatControl) => string;
+  /** Say `text` beside the control of key `at` until the next edit; what is said there. */
+  tell(at: string, text: string): void;
+  told(at: string): string;
+}
+
 /** The block „Oferty handlowe” of a player's start detail. */
 export interface OffersBlock {
   readonly element: HTMLElement;
-  show(view: PlayersView, entry: SeatEntry): void;
+  show(script: ScriptDocument, entry: SeatEntry): void;
 }
 
 /**
@@ -57,8 +81,8 @@ export interface OffersBlock {
  * buildings: a building in no group gets a group of its own, named after it. The note says who may
  * trade there, and how many of the map's offers the game registers.
  */
-export function createOffersBlock(ctx: PlayersContext): OffersBlock {
-  const own = ctx.words.players.offers;
+export function createOffersBlock(deps: OffersDeps): OffersBlock {
+  const own = deps.words.players.offers;
   const root = element('section', 'editor-players__block');
   // Holds the keyboard where the control it was on is gone and the add control is off.
   root.tabIndex = -1;
@@ -66,27 +90,25 @@ export function createOffersBlock(ctx: PlayersContext): OffersBlock {
   /** The control a new offer hands the keyboard to once the block is drawn with it. */
   let focusNext: string | null = null;
 
-  const commit = (seat: Seat, next: ScriptDocument): void => {
-    ctx.commit(scriptEdit(playerStep('offer', { seat }), ctx.model.main.script, next));
-  };
+  const { commit } = deps;
 
-  function draw(view: PlayersView, entry: SeatEntry): void {
+  function draw(script: ScriptDocument, entry: SeatEntry): void {
     const { seat } = entry;
-    const holders = offersOf(view.script, seat);
+    const holders = offersOf(script, seat);
     const shown = holders.reduce((sum, holder) => sum + holder.offers.length, 0);
     const nodes: HTMLElement[] = [countedLabel(own.title, shown)];
     for (const holder of holders) nodes.push(card(seat, holder.group, holder.buildings, holder.offers));
 
-    const buildings = view.script.units.filter(
+    const buildings = script.units.filter(
       (unit): unit is Building => unit.kind === 'building' && unit.seat === seat,
     );
-    const total = tradeAgreementCount(view.script);
+    const total = tradeAgreementCount(script);
     const note = createNote();
     const choices: DropdownChoice<string>[] = [
       { id: '', label: own.add, disabled: true },
       ...buildings.map((building) => ({
         id: building.id,
-        label: buildingName(ctx, building),
+        label: deps.buildingName(building),
         detail: formatMessage(own.at, { x: building.hx, y: building.hy }),
       })),
     ];
@@ -99,7 +121,7 @@ export function createOffersBlock(ctx: PlayersContext): OffersBlock {
         add.setActive('');
         const building = buildings.find((each) => each.id === id);
         if (building === undefined) return;
-        const made = addOffer(ctx.model.main.script, building.id, NEW_OFFER, buildingName(ctx, building));
+        const made = addOffer(deps.script(), building.id, NEW_OFFER, deps.buildingName(building));
         if (made.refused === null) {
           focusNext = newOfferKey(made.script, building.id);
           commit(seat, made.script);
@@ -109,7 +131,7 @@ export function createOffersBlock(ctx: PlayersContext): OffersBlock {
               ? formatMessage(own.full, { max: OFFER_LIMIT })
               : made.refused === 'listFull'
                 ? own.listFull
-                : ctx.words.shell.noFreeId,
+                : deps.words.shell.noFreeId,
           );
       },
     });
@@ -126,10 +148,10 @@ export function createOffersBlock(ctx: PlayersContext): OffersBlock {
     if (full) nodes.push(noteLine(formatMessage(own.full, { max: OFFER_LIMIT })));
     else if (buildings.length === 0) nodes.push(noteLine(own.noBuildings));
 
-    const control = seatControl(view.script, entry);
+    const control = seatControl(script, entry);
     const who = TRADING_CONTROLS.has(control)
       ? own.computer
-      : formatMessage(own.notComputer, { control: controlName(ctx, control) });
+      : formatMessage(own.notComputer, { control: deps.controlName(control) });
     const count =
       total > OFFER_LIMIT
         ? formatMessage(own.over, { count: total, max: OFFER_LIMIT })
@@ -150,14 +172,14 @@ export function createOffersBlock(ctx: PlayersContext): OffersBlock {
     const [only] = buildings;
     const title = element('p', 'editor-players__offer-title');
     if (buildings.length === 1 && only !== undefined) {
-      write(title, buildingName(ctx, only));
+      write(title, deps.buildingName(only));
       const at = element('small', 'editor-players__count');
       write(at, formatMessage(own.at, { x: only.hx, y: only.hy }));
       title.append(' ', at);
     } else {
       const name =
         group.label === undefined
-          ? formatMessage(ctx.words.players.start.groupNumber, { number: group.number })
+          ? formatMessage(deps.words.players.start.groupNumber, { number: group.number })
           : shownMapText(group.label);
       const count = buildings.length;
       write(
@@ -185,7 +207,7 @@ export function createOffersBlock(ctx: PlayersContext): OffersBlock {
     place: string,
   ): HTMLElement {
     const key = `offers.${group.id}.${index}`;
-    const set = (next: Offer): void => commit(seat, setOffer(ctx.model.main.script, group.id, index, next));
+    const set = (next: Offer): void => commit(seat, setOffer(deps.script(), group.id, index, next));
     const side = (
       label: string,
       amount: 'giveAmount' | 'takeAmount',
@@ -194,30 +216,30 @@ export function createOffersBlock(ctx: PlayersContext): OffersBlock {
     ): HTMLElement[] => {
       const words = element('span', 'editor-players__offer-side');
       write(words, label);
-      const stepper = createStepper(ctx.words.players.start, {
+      const stepper = createStepper(deps.words.players.start, {
         key: `${key}.${amount}`,
         name: names.amount,
         range: AMOUNT,
         value: offer[amount],
         enabled: true,
-        said: ctx.told(`${key}.${amount}`),
+        said: deps.told(`${key}.${amount}`),
         set(count, said) {
           set({ ...offer, [amount]: count });
-          if (said !== '') ctx.tell(`${key}.${amount}`, said);
+          if (said !== '') deps.tell(`${key}.${amount}`, said);
           return null;
         },
       });
       const pick = dropdownControl<string>({
         label: names.good,
         className: 'on-res-select',
-        entries: ctx.choices.goods.map((choice) => ({
+        entries: deps.goods.map((choice) => ({
           id: choice.slug,
           label: choice.name,
           goodId: choice.slug,
           ...(choice.detail === undefined ? {} : { detail: choice.detail }),
         })),
         active: offer[good],
-        icons: ctx.goodIcons,
+        icons: deps.goodIcons,
         onPick: (slug) => set({ ...offer, [good]: slug }),
       });
       pick.button.setAttribute(KEY_ATTRIBUTE, `${key}.${good}`);
@@ -235,7 +257,7 @@ export function createOffersBlock(ctx: PlayersContext): OffersBlock {
     const removeLabel = formatMessage(own.remove, { building: place });
     remove.setAttribute('aria-label', removeLabel);
     setTip(remove, removeLabel);
-    remove.addEventListener('click', () => commit(seat, removeOffer(ctx.model.main.script, group.id, index)));
+    remove.addEventListener('click', () => commit(seat, removeOffer(deps.script(), group.id, index)));
     item.append(
       ...side(own.give, 'giveAmount', 'give', { amount: own.giveAmount, good: own.giveGood }),
       remove,
@@ -246,14 +268,13 @@ export function createOffersBlock(ctx: PlayersContext): OffersBlock {
 
   return {
     element: root,
-    show(view, entry) {
-      const { script } = view;
+    show(script, entry) {
       const now = [entry, script.groups, script.units, script.seats, script.lobby, script.unparsed];
       if (now.every((held, at) => held === drawn[at])) return;
       drawn = now;
       const key = focusNext ?? focusedKey(root);
       focusNext = null;
-      draw(view, entry);
+      draw(script, entry);
       if (key !== null) focusFirstKey(root, [key, ADD_OFFER_KEY], root);
     },
   };

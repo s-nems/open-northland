@@ -1,11 +1,11 @@
 import type { Seat } from '@open-northland/data/map-format';
 import type { CatalogueText } from '@open-northland/editor/model';
 import { PLAYER_STEPS, type PlayerStep } from '@open-northland/editor/players';
+import { ADD_OFFER_KEY } from '../../units/offers.js';
 import { lineKey } from '../rules/opened/line-view.js';
 import { ADD_BAN_KEY } from './bans.js';
 import { FLAG_KEYS } from './detail.js';
 import { BOTH_KEY, lockKey } from './grid.js';
-import { ADD_OFFER_KEY } from './offers.js';
 import { ADD_PAPER_KEY } from './papers.js';
 import { SWITCH_CONTROL_KEYS } from './plan/switches.js';
 import { COLOURS_KEY, ORE_KEY } from './room.js';
