@@ -16,6 +16,7 @@ export const subMaps = {
   ending:
     'Jak kończy się gra, ustala mapa główna. Mapa podrzędna oddaje jej grę skutkiem „wróć na mapę główną”.',
   room: 'Mapa podrzędna gra tylko w grze jednoosobowej: ustawienia pokoju ma mapa główna.',
+  emptyRules: 'Mapa podrzędna zwykle zaczyna od odprawy i celu.',
   list: {
     heading: 'Mapy podrzędne',
     note: 'Mapa może mieć w sobie inne mapy, na przykład jaskinię. Reguła przenosi tam gracza skutkiem „przejdź na mapę podrzędną”. Mapy podrzędne grają tylko w grze jednoosobowej.',

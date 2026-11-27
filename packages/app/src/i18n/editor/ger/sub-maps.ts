@@ -16,6 +16,7 @@ export const subMaps = {
   ending:
     'Wie das Spiel endet, legt die Hauptkarte fest. Eine Unterkarte gibt das Spiel mit der Aktion „kehre zur Hauptkarte zurück“ an sie zurück.',
   room: 'Eine Unterkarte läuft nur im Einzelspieler: die Raumeinstellungen hat die Hauptkarte.',
+  emptyRules: 'Eine Unterkarte beginnt meist mit einer Einleitung und einem Ziel.',
   list: {
     heading: 'Unterkarten',
     note: 'Eine Karte kann andere Karten enthalten, etwa eine Höhle. Eine Regel bringt den Spieler mit der Aktion „wechsle zur Unterkarte“ dorthin. Unterkarten laufen nur im Einzelspieler.',

@@ -16,6 +16,7 @@ export const subMaps = {
   ending:
     'The main map sets how the match ends. A sub-map hands the match back to it with the action "return to the main map".',
   room: 'A sub-map plays in single-player only: its main map holds the room settings.',
+  emptyRules: 'A sub-map usually starts with a briefing and an objective.',
   list: {
     heading: 'Sub-maps',
     note: 'A map may hold other maps, a cave for example. A rule takes the player there with the action "travel to the sub-map". Sub-maps play in single-player only.',

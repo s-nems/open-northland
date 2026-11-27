@@ -16,6 +16,7 @@ export const subMaps = {
   ending:
     "Come finisce la partita lo stabilisce la mappa principale. Una mappa secondaria le restituisce la partita con l'azione «torna alla mappa principale».",
   room: 'Una mappa secondaria si gioca solo in giocatore singolo: le impostazioni della stanza sono della mappa principale.',
+  emptyRules: 'Una mappa secondaria di solito inizia con un briefing e un obiettivo.',
   list: {
     heading: 'Mappe secondarie',
     note: "Una mappa può contenere altre mappe, per esempio una grotta. Una regola vi porta il giocatore con l'azione «passa alla mappa secondaria». Le mappe secondarie si giocano solo in giocatore singolo.",

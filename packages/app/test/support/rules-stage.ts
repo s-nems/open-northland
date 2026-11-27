@@ -1,6 +1,6 @@
-import { groundTable, type Rule, type ScriptDocument } from '@open-northland/data/map-format';
+import { groundTable, type Rule, type ScriptDocument, type SubMapId } from '@open-northland/data/map-format';
 import { createHistory, type History } from '@open-northland/editor/history';
-import type { MapModel } from '@open-northland/editor/model';
+import { type MapModel, scopeOf } from '@open-northland/editor/model';
 import { vi } from 'vitest';
 import { openWithScript, rulesScript } from '../../../editor/test/fixtures/rules.js';
 import type { NodeRange } from '../../src/entries/editor/layers/range.js';
@@ -177,10 +177,12 @@ export interface OpenedStage {
 }
 
 /** The Rules stage in Polish over the fixture's rules script, folder „Start” r1 to r3 and folder
- *  „Koniec” r4, r5, or over `script`, offering `choices` from the content. */
+ *  „Koniec” r4, r5, or over `script`, offering `choices` from the content; on the fixture's sub-map
+ *  `subMap`, whose script has one folder without rules, where one is given. */
 export async function openRulesStage(
   script: ScriptDocument = rulesScript(),
   choices: ContentChoices = NO_CHOICES,
+  subMap: SubMapId | null = null,
 ): Promise<OpenedStage> {
   const words = await loadEditorMessages('pol');
   const { model } = openWithScript(script);
@@ -193,7 +195,7 @@ export async function openRulesStage(
   const stage = createRulesStage({
     words,
     model,
-    scope: model.main,
+    scope: scopeOf(model, subMap),
     history,
     content: STORED_NAMES,
     choices,

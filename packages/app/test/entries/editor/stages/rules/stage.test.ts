@@ -3,12 +3,14 @@
 import { type ScriptDocument, ScriptDocument as ScriptSchema } from '@open-northland/data/map-format';
 import type { ProblemRow } from '@open-northland/editor/check';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { SUB_MAP } from '../../../../../../editor/test/fixtures/map.js';
 import { rulesScript } from '../../../../../../editor/test/fixtures/rules.js';
 import { focusArrivesBy, pressOnFocus } from '../../../../support/keyboard-focus.js';
 import {
   buttonNamed,
   click,
   key,
+  NO_CHOICES,
   openRulesStage as open,
   ruleRow as row,
   ruleRows as rows,
@@ -314,6 +316,14 @@ describe('the Rules stage', () => {
       'Folder 2',
       'Folder 2',
     ]);
+  });
+
+  it('says on a sub-map without rules what a sub-map starts with, whatever the kind of the map', async () => {
+    const { model, words } = await open(rulesScript(), NO_CHOICES, SUB_MAP);
+    model.setMeta({ ...model.meta, kind: 'skirmish' }, ['texts']);
+    const card = document.querySelector('.editor-rules__empty')?.textContent ?? '';
+    expect(card).toContain(words.subMaps.emptyRules);
+    expect(card).not.toContain(words.rules.list.empty.skirmish);
   });
 
   it('renames a folder in its heading, removes one into its neighbour and says what moving rules renumbers', async () => {

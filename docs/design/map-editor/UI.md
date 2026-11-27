@@ -1207,7 +1207,8 @@ those rules. „Dodaj mapę podrzędną” opens „Nowa mapa
 podrzędna” with the size, ground and name of „Nowa mapa”, and the new sub-map shows at once. The top
 bar's switch lists „Mapa główna”, every sub-map and „Dodaj mapę podrzędną”; switching builds the view
 anew on the stage open. A sub-map's Reguły and Gracze say in place of „Jak kończy się gra” and
-„Ustawienia pokoju” that the main map holds them. An undo of another map's step shows that map and
+„Ustawienia pokoju” that the main map holds them, and its Reguły without rules says what a sub-map
+starts with, whatever the kind of the map. An undo of another map's step shows that map and
 says so („Cofnięto: … (mapa podrzędna „…”)”).
 
 **Session.** The bulk selection, the „Oryginalne nazwy” switch, recipe form values.

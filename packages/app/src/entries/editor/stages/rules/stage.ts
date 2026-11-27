@@ -751,11 +751,14 @@ export function createRulesStage(deps: RulesStageDeps): RulesStage {
     return node;
   }
   function showEmpty(): void {
-    const kind = model.meta.kind;
-    emptyNote.replaceChildren(
-      notBuiltCard(list.empty.title, kind === 'skirmish' ? list.empty.skirmish : list.empty.scenario).card,
-      paragraph(list.empty.later),
-    );
+    // A sub-map plays in single-player only, whatever the kind of its map.
+    const note =
+      scope.subMap !== null
+        ? words.subMaps.emptyRules
+        : model.meta.kind === 'skirmish'
+          ? list.empty.skirmish
+          : list.empty.scenario;
+    emptyNote.replaceChildren(notBuiltCard(list.empty.title, note).card, paragraph(list.empty.later));
   }
   function drawTabs(): void {
     // Back on the rule the trail leads to, however the author came, the trail has said its part.
