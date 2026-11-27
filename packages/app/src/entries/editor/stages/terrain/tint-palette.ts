@@ -43,6 +43,8 @@ const WARM: ReadonlySet<TintHue> = new Set(['red', 'orange', 'yellow']);
 const COOL: ReadonlySet<TintHue> = new Set(['cyan', 'blue', 'purple']);
 /** The palette's groups, in its order. */
 const TINT_GROUPS: readonly TintGroup[] = ['darker', 'brighter', 'warmer', 'cooler', 'other'];
+/** The lightnesses in the order a group lists them, so darker and brighter swatches never alternate. */
+const TINT_LIGHTS: readonly TintLight[] = ['same', 'darker', 'brighter'];
 
 /** What a table colour does to the ground it multiplies: its group, its lightness and hue, and the
  *  mean of its multipliers and its hue angle, which order it in the group. */
@@ -96,7 +98,8 @@ export function tintName(words: TintWords, colour: number, entry: number): strin
 /**
  * The entries the palette offers (UI.md "Teren", „Barwa”): one per colour of entries 1 to 255 other
  * than the neutral colour of entry 0, each the lowest entry of its colour, by their group and, in a
- * group, from the mildest to the strongest and round the hues.
+ * group, the equally light first, then the darker, then the brighter, each from the mildest to the
+ * strongest and round the hues.
  */
 function tintSwatches(
   palette: readonly number[],
@@ -113,6 +116,7 @@ function tintSwatches(
   return swatches.sort(
     (a, b) =>
       TINT_GROUPS.indexOf(a.effect.group) - TINT_GROUPS.indexOf(b.effect.group) ||
+      TINT_LIGHTS.indexOf(a.effect.light) - TINT_LIGHTS.indexOf(b.effect.light) ||
       Math.abs(a.effect.mean) - Math.abs(b.effect.mean) ||
       a.effect.angle - b.effect.angle,
   );

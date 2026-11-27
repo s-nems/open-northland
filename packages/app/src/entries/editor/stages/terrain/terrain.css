@@ -226,11 +226,15 @@
 }
 
 /* ---------- „Barwa” ---------- */
-/* The groups of swatches take the panel's free height, at least as much as the ground palette, and
-   scroll under „Ostatnie” and „Bez barwy”, so the brush stays in sight. */
+/* The groups of swatches take the panel's free height and scroll under „Ostatnie” and „Bez barwy”; at
+   their least the brush's shape still shows at 768 px. */
 .on-hud .editor-tints {
-  flex: 1 1 300px;
-  min-height: 300px;
+  flex: 1 1 265px;
+  min-height: 265px;
+}
+/* A tint's swatch carries no name, so its recent line is as low as „Bez barwy”. */
+.on-hud .editor-tints .editor-palette__recent {
+  min-height: var(--editor-min-target);
 }
 .on-hud .editor-tints__groups {
   flex: 1;
