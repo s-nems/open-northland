@@ -257,9 +257,10 @@ describe('the save state of the top bar', () => {
     expect(state.popover.body.textContent).toContain('Za mało miejsca na dysku na tę mapę (26 MiB).');
     expect(state.popover.body.textContent).toContain('Spróbuj ponownie');
     expect(state.popover.body.querySelector('details')).toBeNull();
-    // „Otwórz Moje mapy”, where the author can make room.
+    // „Otwórz Moje mapy”, where the author can make room, and the map as it is open in a file.
     press('Otwórz Moje mapy');
-    expect(library.opened).toBe(1);
+    press('Zapisz do pliku');
+    expect([library.opened, library.exported]).toEqual([1, 1]);
   });
 
   it('keeps the technical text of a failure behind „Szczegóły”', () => {
@@ -301,7 +302,7 @@ describe('the save state of the top bar', () => {
   it('saves a stored map on the way out without asking, and asks with the cause when that save is refused', async () => {
     const left: string[] = [];
     const { saver, calls, turn } = saverIn({ status: 'unsaved', unsaved: true, unsavedSteps: 3 });
-    const { state, toasts, dialogText, press } = mounted(saver);
+    const { state, toasts, dialogText, press, library } = mounted(saver);
     state.leaveAfterAsking(() => left.push('saved'));
     await settled();
     expect([left, calls.saves, document.querySelector('dialog'), toasts]).toEqual([['saved'], 1, null, []]);
@@ -321,6 +322,14 @@ describe('the save state of the top bar', () => {
     press('Spróbuj ponownie', 'dialog');
     await settled();
     expect([left, calls.saves]).toEqual([['saved', 'refused'], 3]);
+    // The question also offers the map as it is open in a file, and stays in the editor after it.
+    calls.next = { saved: false, failure };
+    turn({ unsaved: true });
+    state.leaveAfterAsking(() => left.push('filed'));
+    await settled();
+    turn({ status: 'failed', failure });
+    press('Zapisz do pliku', 'dialog');
+    expect([left.length, library.exported]).toEqual([2, 1]);
   });
 
   it('asks at once before leaving a stored map whose field holds typing no save can hold', () => {
