@@ -613,6 +613,10 @@ describe.skipIf(!hasRealIr())('recipes saved from the editor', () => {
       runUntil(sim, log, 0, 1, SLACK_SECONDS);
       expect(fired(sim, 0), missionTable(sim)).toBe(true);
       expect([personsOf(sim, ATTACKER).length, personsOf(sim, HUMAN).length]).toEqual([0, ours + theirs]);
+      // Left with nothing, the village is out of the game once the death check has looked.
+      expect(components.isPlayerDead(sim.world, ATTACKER)).toBe(false);
+      run(sim, log, systems.MATCH_DEATH_GRACE_TICKS + 2 * systems.MATCH_DEATH_CHECK_INTERVAL_TICKS);
+      expect(components.isPlayerDead(sim.world, ATTACKER)).toBe(true);
       expect(problems(log)).toEqual([]);
     },
     TIMEOUT_MS,

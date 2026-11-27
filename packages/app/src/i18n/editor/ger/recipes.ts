@@ -283,6 +283,9 @@ export const recipes = {
     player: 'Wer es übernimmt',
     sameSeat: 'Das Dorf und der Übernehmende sind zwei verschiedene Spieler.',
     takes: '{player} übernimmt alles von {village}: Leute, Gebäude und Fahrzeuge.',
+    out: '{village} bleibt ohne alles und scheidet bei der nächsten Prüfung aus dem Spiel aus.',
+    stays: '{village} bleibt ohne alles, scheidet aber nicht aus: Auf dieser Karte kann er nicht sterben.',
+    lobbyEnds: 'Auf einer Karte mit Raum kann das Spiel dann enden.',
     lobbyPerson:
       'In einem Raum kann ein Mensch {village} spielen und steht nach der Übernahme mit nichts da.',
     page: 'Einleitung nach dem Anschluss',

@@ -82,11 +82,15 @@ export function createVillageForm(ctx: RecipeContext): RecipeView {
   write(sameSeat, said.sameSeat);
   const takes = element('p', 'editor-note');
   // A seat a person may take in the room loses everything to the take-over.
+  // What is left of the village: a seat that can die is out of the game, and the match may end.
+  const left = element('p', 'editor-note');
+  const ends = element('p', 'editor-note');
+  write(ends, said.lobbyEnds);
   const person = element('p', 'editor-note');
   const seats = element('div', 'editor-addon__grid');
   seats.append(villageField.element, playerField.element);
   const root = element('div', 'editor-recipe__fields');
-  root.append(seats, sameSeat, takes, person, trigger.element, page.element);
+  root.append(seats, sameSeat, takes, left, ends, person, trigger.element, page.element);
   const apart = (): boolean => village() === null || village() !== player();
 
   return {
@@ -110,6 +114,13 @@ export function createVillageForm(ctx: RecipeContext): RecipeView {
       setHidden(takes, !known);
       const { script } = ctx.model.main;
       const entry = script.seats.find((row) => row.seat === from);
+      const mortal = entry !== undefined && entry.neverDies !== true;
+      write(
+        left,
+        known ? formatMessage(mortal ? said.out : said.stays, { village: names.seatText(from) }) : '',
+      );
+      setHidden(left, !known);
+      setHidden(ends, !known || !mortal || script.lobby === undefined);
       const claimable =
         script.lobby !== undefined && entry !== undefined && seatEligibility(script, entry).claimable;
       write(

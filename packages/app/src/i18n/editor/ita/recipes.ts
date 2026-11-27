@@ -284,6 +284,9 @@ export const recipes = {
     player: 'Chi ne prende il controllo',
     sameSeat: 'Il villaggio e chi ne prende il controllo sono due giocatori diversi.',
     takes: '{player} prende il controllo di tutto ciò che ha {village}: persone, edifici e veicoli.',
+    out: '{village} resta senza nulla ed esce dal gioco al controllo successivo.',
+    stays: '{village} resta senza nulla ma non esce dal gioco: su questa mappa non può morire.',
+    lobbyEnds: 'Su una mappa con stanza la partita può finire allora.',
     lobbyPerson:
       'In una stanza una persona può giocare come {village}, e dopo il passaggio resta senza niente.',
     page: 'Briefing dopo l’unione',

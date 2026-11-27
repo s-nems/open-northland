@@ -348,16 +348,26 @@ describe('„Gotowe reguły”', () => {
     ]);
   });
 
-  it('say on a map with a room that a person may play the village that joins', async () => {
-    await openRulesStage(roomScript(), CHOICES);
+  it('say the village that joins is out of the game, the match may end in a room, and a person may play it', async () => {
+    const script = roomScript();
+    const seats = script.seats.map((row) => (row.seat === 2 ? { ...row, neverDies: true as const } : row));
+    await openRulesStage(ScriptSchema.parse({ ...script, seats }), CHOICES);
     click(card('village'));
     const notes = () =>
-      [...panel().querySelectorAll<HTMLElement>('.editor-note')].filter((node) => !node.hidden);
-    expect(notes().map((node) => node.textContent)).toContain(
+      [...panel().querySelectorAll<HTMLElement>('.editor-recipe__fields > .editor-note')]
+        .filter((node) => !node.hidden)
+        .map((node) => node.textContent);
+    expect(notes()).toEqual([
+      'gracz 0 (niebieski) przejmie wszystko, co ma gracz 1 (czerwony): ludzi, budynki i wehikuły.',
+      'gracz 1 (czerwony) zostaje z niczym i odpada z gry przy najbliższym sprawdzeniu.',
+      'Na mapie z pokojem mecz może się wtedy skończyć.',
       'W pokoju gracza 1 (czerwony) może prowadzić człowiek, a przejęcie zostawi go z niczym.',
-    );
+    ]);
+    // A seat that cannot die stays in the game, and nobody in the room may play it.
     pickChoice('recipe.village.village', 'gracz 2', panel());
-    expect(notes().some((node) => node.textContent?.startsWith('W pokoju') === true)).toBe(false);
+    expect(notes().slice(1)).toEqual([
+      'gracz 2 (żółty) zostaje z niczym, ale nie odpada z gry: na tej mapie nie może zginąć.',
+    ]);
   });
 
   it('pick the objects of a passage on the map, take one off again, and forget one another stage removed', async () => {
