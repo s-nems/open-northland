@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import type { Command } from '@open-northland/sim';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { JOB_ARCHER_LONG, JOB_CIVILIST, JOB_SOLDIER_SWORD } from '../../../src/catalog/jobs.js';
 import { messages } from '../../../src/i18n/index.js';
 import { HOLD_REPEAT_DELAY_MS, HOLD_REPEAT_INTERVAL_MS } from '../../../src/view/admin-debug/hold-repeat.js';
@@ -47,6 +47,8 @@ function mount() {
     setZoomOutUnlocked: () => undefined,
   });
   plane.append(handle.toggle);
+  // Its window listeners outlive the DOM a test clears: an armed tool would keep eating Escape.
+  onTestFinished(() => handle.dispose());
   const tile = (label: string): HTMLButtonElement => {
     const found = [...plane.querySelectorAll<HTMLButtonElement>('.on-admin__tile')].find((b) =>
       b.textContent?.startsWith(label),

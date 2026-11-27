@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, onTestFinished } from 'vitest';
 import { withComputerLevel, withSeatNick } from '../../../../src/game/match/seat-names.js';
 import { PLAYERS_SIGHT, switchableViewerSeat, type WatchTarget } from '../../../../src/game/viewer-seat.js';
 import { createObserverPicker } from '../../../../src/hud/dom/system/observer-picker.js';
@@ -30,6 +30,8 @@ function mount(nickOf?: (player: number) => string | undefined) {
     },
   });
   document.body.append(picker.element);
+  // Its document listeners outlive the DOM a test clears: an open list would keep eating Escape.
+  onTestFinished(() => picker.dispose());
   picker.refresh();
   const button = picker.element.querySelector('.on-picker__button');
   if (!(button instanceof HTMLButtonElement)) throw new Error('no picker button');
