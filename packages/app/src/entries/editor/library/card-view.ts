@@ -107,6 +107,7 @@ export function mapCardElement(
     );
   const broken = card.missing !== null && card.missing.length > 0;
   if (broken) root.append(line('editor-card__problem', words.missing));
+  else if (card.draft) root.append(line('editor-card__problem', words.draftLine));
   if (card.open) root.append(line('editor-card__open', words.openNow));
   const first = element('div', 'editor-card__actions');
   const open = action(words.action.open, true, () => actions.open(card), broken ? words.missing : null);

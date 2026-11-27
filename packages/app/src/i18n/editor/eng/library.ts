@@ -38,6 +38,7 @@ export const library = {
   playTip: 'Opens the map and asks about the game start',
   playOpenTip: 'Asks about the game start on the open map',
   playDraft: 'The game will not load a draft. Open the map: the editor says what to fix.',
+  draftLine: 'Draft: the game does not load it yet.',
   removeOpen: 'You cannot remove this map while it is open in the editor.',
   duplicating: 'Duplicating…',
   toast: {
