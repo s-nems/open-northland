@@ -1,0 +1,157 @@
+import { MapsIndexEntry, type MapText, type MapTextLanguage } from '@open-northland/data';
+import { LISTING_TYPE_CODES, type MapFileSuffix } from '@open-northland/data/map-format';
+import { type InstalledMapRecord, inBin } from '../../../content/map-source/installed.js';
+import type { StoredInventory, UnreadableRecord } from '../../../content/map-source/store.js';
+import { localizedMapText } from '../../../game/map/strings.js';
+import { findsWords, searchWords } from '../../../hud/dom/parts/name-search.js';
+
+/** How long the bin keeps a map before it leaves for good, an editor design value (UI.md "First
+ *  screen, library, dialogs"). */
+export const BIN_KEEPS_DAYS = 30;
+const DAY_MS = 24 * 60 * 60 * 1000;
+const BIN_KEEPS_MS = BIN_KEEPS_DAYS * DAY_MS;
+
+export type MapKind = 'skirmish' | 'scenario';
+
+/** A map of the library as its card shows it, read off its record alone. */
+export interface MapCard {
+  readonly record: InstalledMapRecord;
+  /** The map's name in the reader's language, or null for one without a name. */
+  readonly name: string | null;
+  readonly kind: MapKind;
+  readonly width: number;
+  readonly height: number;
+  /** The seats the game's lobby lists. */
+  readonly players: number;
+  /** The instant of its last save, ms since the epoch. */
+  readonly savedAt: number;
+  readonly bytes: number;
+  /** What it is a copy of: the name of that map, `''` for a map no longer known, null for no copy. */
+  readonly copyOf: string | null;
+  /** The files the store lacks; empty for a whole map, null where the store cannot tell. */
+  readonly missing: readonly MapFileSuffix[] | null;
+  /** Whether it is the map open in the editor. */
+  readonly open: boolean;
+  /** What a search reads: its name in every language. */
+  readonly words: string;
+}
+
+/** A stored map of the editor this build does not read, with why. */
+export interface UnreadableCard {
+  readonly mapId: string;
+  readonly name: string | null;
+  readonly why: UnreadableRecord['why'];
+}
+
+/** A map in the bin, and when the bin lets it go for good. */
+export interface BinCard {
+  readonly record: InstalledMapRecord;
+  readonly name: string | null;
+  readonly binnedAt: number;
+  readonly leavesAt: number;
+  readonly words: string;
+}
+
+/** What „Moje mapy” lists. */
+export interface LibraryShelf {
+  readonly maps: readonly MapCard[];
+  readonly unreadable: readonly UnreadableCard[];
+  readonly bin: readonly BinCard[];
+  /** Maps whose time in the bin ran out, which the library removes for good. */
+  readonly expired: readonly InstalledMapRecord[];
+}
+
+export interface ShelfDeps {
+  readonly now: number;
+  /** The map open in the editor. */
+  readonly openMapId: string;
+  readonly language: MapTextLanguage;
+  /** The name of a map the game knows, which a copy may be of; undefined for one it does not. */
+  readonly gameMapName: (mapId: string) => MapText | undefined;
+}
+
+/** Every language of a name, which a search reads. */
+const searchText = (name: MapText | undefined): string => Object.values(name ?? {}).join('\n');
+
+/** The name a record that does not read may still carry; null for none. */
+function unreadableName(raw: unknown, language: MapTextLanguage): string | null {
+  const index = typeof raw === 'object' && raw !== null ? Reflect.get(raw, 'index') : undefined;
+  const name = typeof index === 'object' && index !== null ? Reflect.get(index, 'name') : undefined;
+  const read = MapsIndexEntry.shape.name.safeParse(name);
+  return read.success ? (localizedMapText(read.data, language) ?? null) : null;
+}
+
+/**
+ * What „Moje mapy” lists of `inventory`: the editor's maps, those in the bin apart and those whose
+ * time there ran out; the stored maps of the editor this build does not read, a newer build's left
+ * alone. Read off the records alone, so a list of hundreds of maps reads none of their files.
+ */
+export function libraryShelf(inventory: StoredInventory, deps: ShelfDeps): LibraryShelf {
+  const authored = inventory.maps.filter((record) => record.source === 'editor');
+  const names = new Map(authored.map((record) => [record.mapId, record.index.name]));
+  const nameOf = (record: InstalledMapRecord): string | null =>
+    localizedMapText(record.index.name, deps.language) ?? null;
+  const copyOf = (mapId: string | null): string | null => {
+    if (mapId === null) return null;
+    return localizedMapText(names.get(mapId) ?? deps.gameMapName(mapId), deps.language) ?? '';
+  };
+  const multiplayer = LISTING_TYPE_CODES.userMultiplayer;
+  const maps: MapCard[] = [];
+  const bin: BinCard[] = [];
+  const expired: InstalledMapRecord[] = [];
+  for (const record of authored) {
+    const facts = record.editor;
+    if (facts === undefined) continue;
+    if (inBin(record) && facts.binnedAt !== null) {
+      const leavesAt = facts.binnedAt + BIN_KEEPS_MS;
+      if (leavesAt <= deps.now) expired.push(record);
+      else
+        bin.push({
+          record,
+          name: nameOf(record),
+          binnedAt: facts.binnedAt,
+          leavesAt,
+          words: searchText(record.index.name),
+        });
+      continue;
+    }
+    maps.push({
+      record,
+      name: nameOf(record),
+      kind: record.index.mapTypes?.includes(multiplayer) === true ? 'skirmish' : 'scenario',
+      width: facts.width,
+      height: facts.height,
+      players: (record.index.players ?? []).filter((seat) => !seat.hidden).length,
+      savedAt: record.installedAt,
+      bytes: record.size,
+      copyOf: copyOf(facts.copyOf),
+      missing: inventory.missing === null ? null : (inventory.missing.get(record.mapId) ?? []),
+      open: record.mapId === deps.openMapId,
+      words: searchText(record.index.name),
+    });
+  }
+  const unreadable = inventory.unreadable.flatMap((item): UnreadableCard[] => {
+    const source = typeof item.raw === 'object' && item.raw !== null ? Reflect.get(item.raw, 'source') : null;
+    return source === 'editor'
+      ? [{ mapId: item.mapId, name: unreadableName(item.raw, deps.language), why: item.why }]
+      : [];
+  });
+  return { maps, unreadable, bin, expired };
+}
+
+/** The two orders of the list. */
+export type LibraryOrder = 'recent' | 'name';
+
+/** The cards a search finds, in `order`: the last saved first, or by name as `collator` sorts it. */
+export function shownCards<Card extends { readonly name: string | null; readonly words: string }>(
+  cards: readonly Card[],
+  query: string,
+  order: LibraryOrder,
+  collator: Intl.Collator,
+  savedAt: (card: Card) => number,
+): readonly Card[] {
+  const words = searchWords(query);
+  const found = cards.filter((card) => findsWords(card.words, words));
+  const byName = (a: Card, b: Card): number => collator.compare(a.name ?? '', b.name ?? '');
+  return [...found].sort(order === 'name' ? byName : (a, b) => savedAt(b) - savedAt(a) || byName(a, b));
+}
