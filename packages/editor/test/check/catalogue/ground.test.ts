@@ -1,6 +1,7 @@
 import { GROUND_LAND, GROUND_WATER, HALF_CELLS_PER_CELL } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import { groundFindings, mapGround } from '../../../src/check/catalogue/ground.js';
+import { stageOfFix } from '../../../src/check/fix.js';
 import { subjectKey } from '../../../src/check/subject.js';
 import { openMapModel } from '../../../src/model/index.js';
 import { openedFixture } from '../../fixtures/map.js';
@@ -37,6 +38,7 @@ const found = (model: ReturnType<typeof mapWith>) =>
       check: finding.check,
       message: finding.message.key,
       subject: subjectKey(finding.subject),
+      ...(finding.fix?.to.kind === 'unit' ? { fixedIn: stageOfFix(finding.fix.to) } : {}),
       node: finding.node,
     }),
   );
@@ -67,6 +69,8 @@ describe('the checks of the ground', () => {
         check: 'objects.unitOffLand',
         message: 'check.problems.objects.unitOffLand',
         subject: '/u1',
+        // A player's unit is fixed where Obiekty shows it selected.
+        fixedIn: 'objects',
         node: { hx: 19, hy: 4 },
       },
     ]);

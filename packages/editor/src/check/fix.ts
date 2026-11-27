@@ -38,8 +38,8 @@ export type FixPlace =
   /** A field of the seat's computer plan, by its path in the plan. */
   | { readonly kind: 'plan'; readonly seat: Seat; readonly path: readonly (string | number)[] }
   | { readonly kind: 'players' }
-  /** A unit on the map, in the stage of its owner: a seat's in Gracze, the wild's in Obiekty. */
-  | { readonly kind: 'unit'; readonly unit: UnitId; readonly stage: 'players' | 'objects' }
+  /** A unit on the map, which Obiekty shows selected. */
+  | { readonly kind: 'unit'; readonly unit: UnitId }
   | { readonly kind: 'text'; readonly subMap: SubMapId | null; readonly text: TextId }
   | { readonly kind: 'page'; readonly subMap: SubMapId | null; readonly page: PageId }
   /** The table of „Teksty reguł” with only the texts `language` misses, the first of them focused. */
@@ -69,6 +69,7 @@ export function stageOfFix(to: FixPlace): StageId {
     case 'file':
       return 'texts';
     case 'unit':
+      return 'objects';
     case 'map':
       return to.stage;
   }

@@ -61,7 +61,7 @@ export function groundFindings(
     // A crew rides its vehicle, a ship on the water.
     const aboard = unit.kind === 'person' && unit.crews !== undefined;
     if (!ON_LAND.has(unit.kind) || aboard || kindAt(unit.hx, unit.hy) === GROUND_LAND) continue;
-    const to = { kind: 'unit', unit: unit.id, stage: unit.seat === 'wild' ? 'objects' : 'players' } as const;
+    const to = { kind: 'unit', unit: unit.id } as const;
     const subject = mainSubject({ kind: 'id', id: unit.id });
     findings.push({
       ...finding(map, 'objects.unitOffLand', subject, { key: 'objects.unitOffLand' }, to),

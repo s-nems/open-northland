@@ -165,11 +165,10 @@ function scriptPlace(
     case 'units': {
       const unit = script.units[at];
       if (unit === undefined) return null;
-      const owner = unit.seat === 'wild' ? 'objects' : 'players';
       return {
         subject: subject({ kind: 'id', id: unit.id }),
-        stage: owner,
-        to: { kind: 'unit', unit: unit.id, stage: owner },
+        stage: 'objects',
+        to: { kind: 'unit', unit: unit.id },
         node: { hx: unit.hx, hy: unit.hy },
       };
     }

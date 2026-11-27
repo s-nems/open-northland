@@ -840,9 +840,9 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
       case 'file':
         texts.openFile(to.asset);
         break;
-      // A unit the stage selects; the view moves to the place.
+      // The unit selected in Obiekty, in view.
       case 'unit':
-        if (to.stage === 'objects') objects.showThing({ kind: 'unit', id: to.unit });
+        objects.showThing({ kind: 'unit', id: to.unit });
         break;
       case 'place':
       case 'map':
