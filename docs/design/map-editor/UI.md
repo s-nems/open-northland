@@ -597,6 +597,8 @@ jest zajęte”, „poza mapą”, „na mapie jest już 500 ławic” (the form
 - The game seats in a vehicle only people of its owner, so an owner change leaves out the crew ties it
   breaks, in the same undo step; a line under „Właściciel” of a vehicle with a crew, or of a person in
   one, says so before.
+- An owner change keeps what the unit is: a person's and a vehicle's tribe and a building's record stay,
+  also when the new owner plays another tribe.
 
 ### Eraser, find, count line
 
