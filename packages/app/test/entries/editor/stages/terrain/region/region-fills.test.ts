@@ -172,6 +172,31 @@ describe('the fills of a selection', () => {
     ]);
   });
 
+  it('says before a fill how many units the chosen ground takes the land from, and names the whole map', async () => {
+    // The map's two people stand on plaster at (0, 0) and on mud at (1, 1).
+    const { press, select, dialog, inDialog } = await fills();
+    const stranded = (): string | null => {
+      const line = inDialog('.editor-fill__stranded');
+      return line === null || line.hidden ? null : line.textContent;
+    };
+    select({ minCol: 0, maxCol: 3, minRow: 0, maxRow: 5 });
+    press('ground');
+    expect(stranded()).toBeNull();
+    pickGround(dialog(), 'misc');
+    expect(stranded()).toBe(
+      'Na polach, które się zmienią, stoją 2 jednostki, które nie staną na tym podłożu: zostaną na miejscu. „Sprawdzenie” je wymieni.',
+    );
+    dialog()?.close();
+    select(null);
+    press('replace');
+    expect(dialog()?.getAttribute('aria-label')).toBe('Zamień podłoże na całej mapie');
+    pickGround(dialog(), 'misc');
+    // Mud, the commonest ground, under one of them.
+    expect(stranded()).toBe(
+      'Na polach, które się zmienią, stoi 1 jednostka, która nie stanie na tym podłożu: zostanie na miejscu. „Sprawdzenie” ją wymieni.',
+    );
+  });
+
   it('sets the height typed in its dialog and refuses one outside 0 to 250 on its own line', async () => {
     const { press, select, count, confirm, stepName, terrain, inDialog } = await fills();
     select(BOX);

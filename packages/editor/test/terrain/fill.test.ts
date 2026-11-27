@@ -19,8 +19,10 @@ import {
   fillRefusal,
   groundCounts,
   type SelectionFill,
+  strandedUnits,
 } from '../../src/terrain/fill.js';
 import { groundRules } from '../../src/terrain/ground-rules.js';
+import { playersScript, seatRow } from '../fixtures/players.js';
 import { bakedGround, GROUND_TRANSITIONS, GROUND_VIEW, openGround, randomBelow } from '../support/ground.js';
 import { misbaked, misruled } from '../support/ruled-checks.js';
 
@@ -256,6 +258,42 @@ describe('a fill of a selection', () => {
     expect(snapshot(terrain)).toEqual(main);
     history.undo();
     expect(Array.from(sub.lanes.elevation).includes(140)).toBe(false);
+  });
+
+  it('counts the units inside that need land and stand where a fill lays water or void', () => {
+    const { terrain } = patchwork();
+    const materials = materialNames(terrain);
+    const nodeOf = (cell: number) => ({
+      hx: 2 * (cell % SIDE) + (Math.floor(cell / SIDE) & 1),
+      hy: 2 * Math.floor(cell / SIDE),
+    });
+    const cells = (want: (cell: number) => boolean) =>
+      materials.flatMap((_, cell) => (want(cell) ? [cell] : []));
+    const [first, second] = cells((cell) => inBox(cell) && materials[cell] === 'mud 2x2');
+    const [wet] = cells((cell) => inBox(cell) && materials[cell] === 'water shallow');
+    const [outside] = cells((cell) => !inBox(cell) && materials[cell] === 'mud 2x2');
+    if (first === undefined || second === undefined || wet === undefined || outside === undefined)
+      throw new Error('the patchwork lacks the cells the test stands units on');
+    const person = { kind: 'person', seat: 0, tribe: 'viking', job: 'carrier' } as const;
+    // Two people on mud inside, one in the water inside and one on mud outside; a ship inside.
+    const units = [
+      { id: 'u1', ...person, ...nodeOf(first) },
+      { id: 'u2', ...person, ...nodeOf(second) },
+      { id: 'u3', ...person, ...nodeOf(wet) },
+      { id: 'u4', ...person, ...nodeOf(outside) },
+      { id: 'u5', kind: 'vehicle', seat: 0, tribe: 'viking', vehicle: 'ship', ...nodeOf(first) },
+    ];
+    const scope = {
+      terrain,
+      script: playersScript({ seats: [seatRow(0, 'blue', { type: 'human' })], units }),
+    };
+    const stranded = (fill: SelectionFill) => strandedUnits(scope, RULES, BOX, fill);
+    expect(stranded({ kind: 'ground', material: 'water shallow' })).toBe(2);
+    expect(stranded({ kind: 'ground', material: 'misc' })).toBe(2);
+    expect(stranded({ kind: 'replace', from: 'mud 2x2', to: 'misc' })).toBe(2);
+    expect(stranded({ kind: 'replace', from: 'plaster 1x1', to: 'misc' })).toBe(0);
+    expect(stranded({ kind: 'ground', material: 'meadow green' })).toBe(0);
+    expect(stranded({ kind: 'height', height: 0 })).toBe(0);
   });
 
   it('refuses a fill that changes nothing, and leaves no step', () => {

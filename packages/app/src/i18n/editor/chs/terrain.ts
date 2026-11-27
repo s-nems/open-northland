@@ -395,6 +395,7 @@ export const terrain = {
     titles: {
       ground: '用地面填充',
       replace: '替换地面',
+      replaceWholeMap: '在整张地图上替换地面',
       height: '设定高度',
     },
     selection: '选区：{columns} x {rows} 地块。',
@@ -425,6 +426,17 @@ export const terrain = {
     runningNote: '大面积会分块改变，以免编辑器卡住。“取消”会让地图保持改变之前的样子。',
     cancelled: '已取消：地图保持改变之前的样子。',
     failed: '填充因错误中断：地图保持改变之前的样子。',
+    protectTip: '填充会跳过手动修正过的格子：保留它们的地面接缝和阴影',
+    stranded: {
+      one: '将改变的地块上有 {count} 个单位无法站在这种地面上：它们会留在原地。',
+      few: '将改变的地块上有 {count} 个单位无法站在这种地面上：它们会留在原地。',
+      many: '将改变的地块上有 {count} 个单位无法站在这种地面上：它们会留在原地。',
+    },
+    strandedChecked: {
+      one: '“检查”会列出它们。',
+      few: '“检查”会列出它们。',
+      many: '“检查”会列出它们。',
+    },
   },
   resize: {
     title: '更改地图大小',

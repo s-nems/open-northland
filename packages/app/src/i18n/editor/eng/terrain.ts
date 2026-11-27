@@ -404,6 +404,7 @@ export const terrain = {
     titles: {
       ground: 'Fill with ground',
       replace: 'Replace ground',
+      replaceWholeMap: 'Replace ground on the whole map',
       height: 'Set height',
     },
     selection: 'Selection: {columns} x {rows} cells.',
@@ -435,6 +436,17 @@ export const terrain = {
       'A large area changes piece by piece so the editor does not stall. "Cancel" leaves the map as it was.',
     cancelled: 'Cancelled: the map is as it was.',
     failed: 'An error stopped the fill: the map is as it was.',
+    protectTip: 'The fill passes over hand-fixed cells: it keeps their ground edges and shade',
+    stranded: {
+      one: '{count} unit stands on cells that change and cannot stand on this ground: it stays where it is.',
+      few: '{count} units stand on cells that change and cannot stand on this ground: they stay where they are.',
+      many: '{count} units stand on cells that change and cannot stand on this ground: they stay where they are.',
+    },
+    strandedChecked: {
+      one: '"Check" will list it.',
+      few: '"Check" will list them.',
+      many: '"Check" will list them.',
+    },
   },
   resize: {
     title: 'Resize the map',

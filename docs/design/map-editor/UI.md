@@ -479,7 +479,12 @@ third are disabled without a selection, their tooltip saying so. The three sit l
 „Zaznacz”, each opening a dialog with the switch „Chroń ręcznie poprawione pola” and a line that says
 how many cells change, or why nothing would, while its button waits: the area holds that ground or
 height already, the same ground is chosen twice, or the map holds as many kinds of ground as it can
-store. A dialog closes when the map changes under it. A fill of more than 16,384 cells is written in
+store. When the chosen ground is water or void, the dialog also says how many units that need land
+stand on the cells it changes: they stay where they stand, as under a brush, and on the main map
+Sprawdzenie lists them. „Zamień podłoże…” without a selection names the whole map in its title. A
+dialog closes when the map changes under it. While a fill is written band by band the editor holds
+still: no key of the shell, save, autosave or switch of stage or map reaches it, and when it ends the
+keyboard returns to the stage's panel. A fill of more than 16,384 cells is written in
 bands of whole rows, one a frame, under a dialog that says how far it is; its „Anuluj”, Esc or close
 button takes back what it wrote and leaves no step. The band is an editor design value.
 

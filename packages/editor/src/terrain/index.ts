@@ -23,6 +23,7 @@ export {
   fillRefusal,
   groundCounts,
   type SelectionFill,
+  strandedUnits,
 } from './fill.js';
 export { type GroundMaterial, type GroundRules, type GroundTool, groundRules } from './ground-rules.js';
 export { type GroundPaint, type GroundStroke, groundStroke } from './ground-stroke.js';

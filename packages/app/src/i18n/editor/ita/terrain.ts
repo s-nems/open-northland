@@ -412,6 +412,7 @@ export const terrain = {
     titles: {
       ground: 'Riempi di suolo',
       replace: 'Sostituisci suolo',
+      replaceWholeMap: 'Sostituisci suolo su tutta la mappa',
       height: 'Imposta altezza',
     },
     selection: 'Selezione: {columns} x {rows} caselle.',
@@ -443,6 +444,17 @@ export const terrain = {
       "Un'area grande cambia a pezzi, così l'editor non si blocca. «Annulla» lascia la mappa com'era prima.",
     cancelled: "Annullato: la mappa è com'era prima.",
     failed: "Un errore ha interrotto il riempimento: la mappa è com'era prima.",
+    protectTip: "Il riempimento salta le caselle ritoccate a mano: ne tiene i passaggi tra suoli e l'ombra",
+    stranded: {
+      one: "Sulle caselle che cambiano sta {count} unità che non può stare su questo suolo: resta dov'è.",
+      few: 'Sulle caselle che cambiano stanno {count} unità che non possono stare su questo suolo: restano dove sono.',
+      many: 'Sulle caselle che cambiano stanno {count} unità che non possono stare su questo suolo: restano dove sono.',
+    },
+    strandedChecked: {
+      one: '«Verifica» la elencherà.',
+      few: '«Verifica» le elencherà.',
+      many: '«Verifica» le elencherà.',
+    },
   },
   resize: {
     title: 'Cambia la dimensione della mappa',

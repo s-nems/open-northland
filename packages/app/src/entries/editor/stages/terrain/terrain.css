@@ -65,15 +65,6 @@
   color: var(--ink);
   font-weight: 700;
 }
-/* A tool that is not built keeps a readable name; the dashed edge says "not now". */
-.on-hud .editor-tool[aria-disabled="true"] {
-  border-style: dashed;
-  border-color: #fff4;
-  background: #0003;
-  color: #b3ab99;
-  box-shadow: none;
-  cursor: var(--cursor-not-allowed, not-allowed);
-}
 
 /* ---------- the chosen tool's options ---------- */
 .on-hud .editor-terrain__title {
@@ -522,4 +513,11 @@
 }
 .on-hud .editor-fill__count--refused {
   border-left-color: var(--warning);
+}
+.on-hud .editor-fill__stranded {
+  margin: 0 0 4px;
+  padding: 4px 8px;
+  border-left: 3px solid var(--warning);
+  background: #0003;
+  color: var(--text-hi);
 }

@@ -7,9 +7,10 @@ import {
   fillRefusal,
   type GroundRules,
   type SelectionFill,
+  strandedUnits,
 } from '@open-northland/editor/terrain';
 import type { CellBox } from '@open-northland/render/data';
-import { button, element, setDisabled, setTip, write } from '../../../../../hud/dom/parts/dom.js';
+import { button, element, setDisabled, setHidden, setTip, write } from '../../../../../hud/dom/parts/dom.js';
 import { createSwitch } from '../../../../../hud/dom/parts/switch.js';
 import type { EditorMessages } from '../../../../../i18n/editor/index.js';
 import { bcp47Tag, formatMessage, messages, pluralForm } from '../../../../../i18n/index.js';
@@ -115,6 +116,9 @@ export function createRegionFills(deps: RegionFillsDeps): RegionFills {
           rows: box.maxRow - box.minRow + 1,
         });
   };
+  /** A dialog's title: a replace without a selection says it reaches the whole map. */
+  const titleOf = (kind: FillKind, box: CellBox | null): string =>
+    kind === 'replace' && box === null ? own.titles.replaceWholeMap : own.titles[kind];
   const stepOf = (fill: SelectionFill): CatalogueText => {
     switch (fill.kind) {
       case 'ground':
@@ -149,7 +153,7 @@ export function createRegionFills(deps: RegionFillsDeps): RegionFills {
     deps.asking(true);
     stopRun = writeFill(begun, {
       words: own,
-      title: own.titles[fill.kind],
+      title: titleOf(fill.kind, box),
       scale: deps.scale(),
       nextFrame: (step) => requestAnimationFrame(step),
       began: () => {
@@ -182,7 +186,7 @@ export function createRegionFills(deps: RegionFillsDeps): RegionFills {
     const formDeps = { words, terrain: scope.terrain, choices, swatches };
     const form = kind === 'height' ? heightForm(formDeps) : groundForm(formDeps, kind, box);
     const dialog: AskingDialog = openEditorDialog({
-      title: own.titles[kind],
+      title: titleOf(kind, box),
       subtitle: areaText(box),
       width: DIALOG_WIDTH,
       scale: deps.scale(),
@@ -206,9 +210,10 @@ export function createRegionFills(deps: RegionFillsDeps): RegionFills {
     const stopListening = model.listen(() => dialog.close());
     const line = element('p', 'editor-fill__count');
     line.setAttribute('role', 'status');
+    const stranded = element('p', 'editor-fill__stranded');
     const protectSwitch = createSwitch(
       words.protect,
-      formatMessage(words.toolTip, { tip: words.protectTip, key: ENTER_KEY }),
+      formatMessage(words.toolTip, { tip: own.protectTip, key: ENTER_KEY }),
       (next) => {
         protect = next;
         protectSwitch.update(protect, true);
@@ -229,9 +234,18 @@ export function createRegionFills(deps: RegionFillsDeps): RegionFills {
       line.classList.toggle('editor-fill__count--refused', refused !== null);
       setDisabled(dialog.primary, refused !== null);
       setTip(dialog.primary, refused === null ? '' : refusalText(refused, kind));
+      // Units the fill takes the land from stay where they stand; the main map's check lists them.
+      const count = refused === null ? strandedUnits(scope, deps.rules, box, fill) : 0;
+      const tag = bcp47Tag();
+      const lines = [
+        formatMessage(pluralForm(count, own.stranded, tag), { count }),
+        ...(scope.subMap === null ? [pluralForm(count, own.strandedChecked, tag)] : []),
+      ];
+      write(stranded, lines.join(' '));
+      setHidden(stranded, count === 0);
     };
     form.mount(dialog, settle);
-    dialog.body.append(line, protectRow);
+    dialog.body.append(line, stranded, protectRow);
     settle();
   }
 

@@ -414,6 +414,7 @@ export const terrain = {
     titles: {
       ground: 'Mit Untergrund füllen',
       replace: 'Untergrund ersetzen',
+      replaceWholeMap: 'Untergrund auf der ganzen Karte ersetzen',
       height: 'Höhe setzen',
     },
     selection: 'Auswahl: {columns} x {rows} Felder.',
@@ -445,6 +446,17 @@ export const terrain = {
       'Eine große Fläche ändert sich Stück für Stück, damit der Editor nicht hängt. „Abbrechen“ lässt die Karte, wie sie vorher war.',
     cancelled: 'Abgebrochen: Die Karte ist wie vorher.',
     failed: 'Ein Fehler hat das Füllen abgebrochen: Die Karte ist wie vorher.',
+    protectTip: 'Das Füllen lässt von Hand korrigierte Felder aus: Ihre Übergänge und ihr Schatten bleiben',
+    stranded: {
+      one: 'Auf Feldern, die sich ändern, steht {count} Einheit, die auf diesem Untergrund nicht stehen kann: Sie bleibt, wo sie ist.',
+      few: 'Auf Feldern, die sich ändern, stehen {count} Einheiten, die auf diesem Untergrund nicht stehen können: Sie bleiben, wo sie sind.',
+      many: 'Auf Feldern, die sich ändern, stehen {count} Einheiten, die auf diesem Untergrund nicht stehen können: Sie bleiben, wo sie sind.',
+    },
+    strandedChecked: {
+      one: '„Prüfung“ führt sie auf.',
+      few: '„Prüfung“ führt sie auf.',
+      many: '„Prüfung“ führt sie auf.',
+    },
   },
   resize: {
     title: 'Kartengröße ändern',

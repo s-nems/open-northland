@@ -405,6 +405,7 @@ export const terrain = {
     titles: {
       ground: 'Wypełnij podłożem',
       replace: 'Zamień podłoże',
+      replaceWholeMap: 'Zamień podłoże na całej mapie',
       height: 'Ustaw wysokość',
     },
     selection: 'Zaznaczenie: {columns} x {rows} pól.',
@@ -436,6 +437,17 @@ export const terrain = {
       'Duży obszar zmienia się po kawałku, żeby edytor nie stanął. „Anuluj” zostawia mapę taką jak przed zmianą.',
     cancelled: 'Anulowano: mapa jest taka jak przed zmianą.',
     failed: 'Wypełnianie przerwał błąd: mapa jest taka jak przed nim.',
+    protectTip: 'Wypełnienie omija pola poprawione ręcznie: zostawia ich styki podłoży i cień',
+    stranded: {
+      one: 'Na polach, które się zmienią, stoi {count} jednostka, która nie stanie na tym podłożu: zostanie na miejscu.',
+      few: 'Na polach, które się zmienią, stoją {count} jednostki, które nie staną na tym podłożu: zostaną na miejscu.',
+      many: 'Na polach, które się zmienią, stoi {count} jednostek, które nie staną na tym podłożu: zostaną na miejscu.',
+    },
+    strandedChecked: {
+      one: '„Sprawdzenie” ją wymieni.',
+      few: '„Sprawdzenie” je wymieni.',
+      many: '„Sprawdzenie” je wymieni.',
+    },
   },
   resize: {
     title: 'Zmień rozmiar mapy',

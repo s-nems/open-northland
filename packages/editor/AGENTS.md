@@ -136,6 +136,7 @@ applies; the design lives in [`docs/design/map-editor/`](../../docs/design/map-e
   without a selection, „Ustaw wysokość…” one height. It is one terrain edit and one undo step,
   written band by band of whole rows (`FILL_BAND_CELLS`) so the page draws between them, and it
   refuses a fill that would change nothing or whose ground a full dictionary has no room for.
+  `strandedUnits` counts the units that need land and stand on land the fill turns to water or void.
 - A height tool reads every height of a stamp before it writes one, tells the upkeep only heights
   it changed, and writes nothing above 250; a vertex an imported map holds higher stays until a
   tool lowers it (`cappedHeight`). „Nierówności” moves each covered vertex by the whole amount its

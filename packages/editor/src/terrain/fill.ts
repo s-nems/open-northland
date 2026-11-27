@@ -1,7 +1,15 @@
-import type { SubMapId } from '@open-northland/data/map-format';
+import { GROUND_LAND } from '@open-northland/data';
+import type { ScriptDocument, SubMapId } from '@open-northland/data/map-format';
 import type { CellBox } from '@open-northland/render/data';
 import type { History } from '../history/index.js';
-import { type CatalogueText, type EditorTerrain, type MapModel, scopeOf } from '../model/index.js';
+import {
+  type CatalogueText,
+  cellOfNode,
+  type EditorTerrain,
+  type MapModel,
+  scopeOf,
+  standsOnLand,
+} from '../model/index.js';
 import type { BrushStamp } from './brush.js';
 import { type BrushStrokeOptions, beginStroke } from './brush-stroke.js';
 import { groundFits } from './dictionary-room.js';
@@ -100,6 +108,38 @@ export function fillCount(terrain: EditorTerrain, box: CellBox | null, fill: Sel
       if (changes(cell)) count++;
     });
   return count;
+}
+
+/** Whether the material `name` lies as land, as its first pattern's ground says; one the content
+ *  lacks lies as void. */
+const isLand = (rules: GroundRules, name: string): boolean =>
+  rules.grounds.groundOf(rules.patternAt(rules.rankOf(name), 0, 0)).kind === GROUND_LAND;
+
+/**
+ * How many units inside `box` of `scope`, the whole map without one, need land under them
+ * (`standsOnLand`) and stand on a cell of land that `fill` gives water or void. They stay where they
+ * stand, as a brush leaves them.
+ */
+export function strandedUnits(
+  scope: { readonly terrain: EditorTerrain; readonly script: ScriptDocument },
+  rules: GroundRules,
+  box: CellBox | null,
+  fill: SelectionFill,
+): number {
+  const { terrain, script } = scope;
+  const area = areaOf(terrain, box);
+  if (fill.kind === 'height' || area === null) return 0;
+  if (isLand(rules, fill.kind === 'ground' ? fill.material : fill.to)) return 0;
+  const land = terrain.names.materials.map((name) => isLand(rules, name));
+  const { reaches } = fillTest(terrain, fill);
+  return script.units.filter((unit) => {
+    if (!standsOnLand(unit)) return false;
+    const cell = cellOfNode(unit.hx, unit.hy, terrain.width);
+    const column = cell % terrain.width;
+    const row = (cell - column) / terrain.width;
+    const inside = column >= area.minCol && column <= area.maxCol && row >= area.minRow && row <= area.maxRow;
+    return inside && reaches(cell) && land[terrain.lanes.materials[cell] ?? 0] === true;
+  }).length;
 }
 
 /** Why `fill` inside `box` would write nothing on `terrain`, or null when it writes. */
