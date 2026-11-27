@@ -112,6 +112,22 @@ describe('saving the open map into the web library', () => {
     expect(second.files.get('.script.json')).toEqual(first.files.get('.script.json'));
   });
 
+  it('stores only the intended marks the check keeps, and leaves the open map its marks', async () => {
+    const { storage, open } = watchedStorage();
+    const model = copiedModel();
+    const kept = { check: 'rules.unusedGroup', subject: '/map' };
+    const stale = { check: 'rules.unusedGroup', subject: '/g9' };
+    model.setMeta({ ...model.meta, intended: [kept, stale] }, []);
+    const saver = saverOf(model, false, () => directLink(open), {
+      keptMarks: (intended) => intended.filter((mark) => mark.subject === kept.subject),
+    });
+    await saver.save();
+    expect([(await storedMap(storage, COPY_ID)).meta.intended, model.meta.intended]).toEqual([
+      [kept],
+      [kept, stale],
+    ]);
+  });
+
   it('stores a terrain a resize put in place whole, at its new size', async () => {
     const { storage, open } = watchedStorage();
     const model = copiedModel();

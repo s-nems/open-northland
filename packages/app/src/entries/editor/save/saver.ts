@@ -7,9 +7,9 @@ import type {
 } from '@open-northland/data/map-format';
 import { commitDocumentEdit, type History } from '@open-northland/editor/history';
 import type { CopyStamp, SaveStamp } from '@open-northland/editor/io';
-import type { CatalogueText, MapModel } from '@open-northland/editor/model';
+import type { CatalogueText, EditedDocument, MapModel } from '@open-northland/editor/model';
 import type { ZipExport } from '../map-file/refusal.js';
-import { changesOf, postedMap } from './changes.js';
+import { changesOf, type PostedChange, postedMap } from './changes.js';
 import type { SaveFailure, SaveRequest, SaveResponse } from './protocol.js';
 
 /** The step a copy's name is in the history: the map's name changed, as the texts stage names it. */
@@ -43,6 +43,9 @@ export interface MapSaverDeps {
   readonly history?: History;
   /** The title a copy of a map titled `title` takes among the listed maps; null keeps the title. */
   readonly copyTitle: (title: MetaDocument['title']) => Promise<MetaDocument['title'] | null>;
+  /** The intended marks a save keeps of the map's: a mark whose warning no longer fires is dropped
+   *  (FORMAT.md "Meta document"). Without it every mark stays. */
+  readonly keptMarks?: (intended: MetaDocument['intended']) => MetaDocument['intended'];
 }
 
 /** What the top bar's save state shows. */
@@ -107,6 +110,20 @@ interface AskedSave {
 export function createMapSaver(deps: MapSaverDeps): MapSaver {
   const { model } = deps;
   const listeners = new Set<() => void>();
+  /** The meta document as a save writes it. */
+  const savedMeta = (meta: MetaDocument): MetaDocument =>
+    deps.keptMarks === undefined ? meta : { ...meta, intended: deps.keptMarks(meta.intended) };
+  /** What changed since the last save the store took, the meta document too while a save would drop
+   *  some of its marks, whether or not it changed. */
+  const changes = (): PostedChange[] => {
+    const edited = model.edited(savedGeneration);
+    const drops = savedMeta(model.meta).intended.length !== model.meta.intended.length;
+    const meta = drops && !edited.some(({ document }) => document === 'meta');
+    const posted: readonly EditedDocument[] = meta
+      ? [{ subMap: null, document: 'meta', lanes: [], dictionaries: [] }, ...edited]
+      : edited;
+    return changesOf(model, posted, savedMeta);
+  };
   /** The model's change count and the history's state the library holds, and the meta revision
    *  stored with them. */
   let savedGeneration = model.generation;
@@ -234,7 +251,7 @@ export function createMapSaver(deps: MapSaverDeps): MapSaver {
     const stamp = deps.stamp();
     const response = await ask({
       revision: deps.revision(),
-      changes: changesOf(model, model.edited(savedGeneration)),
+      changes: changes(),
       assets: assetsToSend(copy !== undefined),
       stamp,
       ...(copy === undefined ? {} : { copy }),
@@ -341,7 +358,7 @@ export function createMapSaver(deps: MapSaverDeps): MapSaver {
         (id) => ({
           kind: 'export',
           id,
-          changes: changesOf(model, model.edited(savedGeneration)),
+          changes: changes(),
           assets: assetsToSend(true),
           stamp: deps.stamp(),
         }),

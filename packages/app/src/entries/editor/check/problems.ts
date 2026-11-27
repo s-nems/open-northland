@@ -5,6 +5,7 @@ import {
   createProblemChecker,
   type IntendedMark,
   intendedMark,
+  intendedMarksToSave,
   type ProblemRow,
 } from '@open-northland/editor/check';
 import { commitDocumentEdit, type History } from '@open-northland/editor/history';
@@ -28,6 +29,8 @@ export interface MapProblems {
   /** Mark every finding of a warning row intended, or take the marks back, as one step; false when
    *  the map holds as many marks as the format keeps. */
   setIntended(row: ProblemRow, intended: boolean): boolean;
+  /** The marks of `intended` a save keeps: those whose warning still fires, each once. */
+  keptMarks(intended: readonly IntendedMark[]): readonly IntendedMark[];
   /** `changed` hears each answer of the game's stages. */
   listen(changed: () => void): () => void;
   dispose(): void;
@@ -114,6 +117,7 @@ export function createMapProblems(deps: MapProblemsDeps): MapProblems {
       });
       return true;
     },
+    keptMarks: (intended) => intendedMarksToSave([...game.findings, ...checker.refresh(model)], intended),
     listen(changed) {
       listeners.add(changed);
       return () => listeners.delete(changed);

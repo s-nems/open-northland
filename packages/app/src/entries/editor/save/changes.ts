@@ -48,14 +48,22 @@ export function postedMap(model: MapModel): MapContent {
   };
 }
 
-/** What the `edited` documents of `model` hold now, as a post carries it. The lanes are the model's
- *  own, so the post clones them and never transfers them. */
-export function changesOf(model: MapModel, edited: readonly EditedDocument[]): PostedChange[] {
-  return edited.map((ref) => changeOf(model, ref));
+/** What the `edited` documents of `model` hold now, as a post carries it, the meta document as
+ *  `metaOf` makes it. The lanes are the model's own, so the post clones them and never transfers them. */
+export function changesOf(
+  model: MapModel,
+  edited: readonly EditedDocument[],
+  metaOf: (meta: MetaDocument) => MetaDocument = (meta) => meta,
+): PostedChange[] {
+  return edited.map((ref) => changeOf(model, ref, metaOf));
 }
 
-function changeOf(model: MapModel, ref: EditedDocument): PostedChange {
-  if (ref.document === 'meta') return { subMap: null, document: 'meta', meta: model.meta };
+function changeOf(
+  model: MapModel,
+  ref: EditedDocument,
+  metaOf: (meta: MetaDocument) => MetaDocument,
+): PostedChange {
+  if (ref.document === 'meta') return { subMap: null, document: 'meta', meta: metaOf(model.meta) };
   const scope = ref.subMap === null ? model.main : model.subMaps.get(ref.subMap);
   if (scope === undefined) throw new Error(`save: the map has no sub-map ${ref.subMap}`);
   const { subMap } = ref;

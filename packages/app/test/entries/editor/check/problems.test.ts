@@ -96,6 +96,23 @@ describe('the map problems', () => {
     problems.dispose();
   });
 
+  it('keeps for a save the marks whose warning still fires, each once', async () => {
+    const model = openMapModel(openedFixture().map);
+    const problems = createMapProblems({
+      model,
+      history: createHistory(),
+      checks: [titled('Stara')],
+      game: gameOf(model),
+    });
+    retitle(model, 'Stara mapa');
+    const firing = { check: 'rules.endingFolderGone', subject: '/map' };
+    const gone = { check: 'rules.endingFolderGone', subject: '/r9' };
+    expect(problems.keptMarks([firing, gone, firing])).toEqual([firing]);
+    retitle(model, 'Nowa mapa');
+    expect(problems.keptMarks([firing])).toEqual([]);
+    problems.dispose();
+  });
+
   it('marks a warning row intended in the map as one step, and the undo takes the mark back', async () => {
     const model = openMapModel(openedFixture().map);
     const history = createHistory();

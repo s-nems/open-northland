@@ -81,6 +81,8 @@ export function openEditorSession(
   const history = settlingHistory(createHistory(), () => view?.settle());
   const copyTitleOf = async (title: MetaDocument['title']): Promise<MetaDocument['title'] | null> =>
     copyTitle(title, await listedTitles());
+  /** Made by the first view, with the content it loaded. */
+  let problems: MapProblems | null = null;
   const saver = createMapSaver({
     model,
     stored,
@@ -92,8 +94,8 @@ export function openEditorSession(
     revision,
     history,
     copyTitle: copyTitleOf,
+    keptMarks: (intended) => (problems === null ? intended : [...problems.keptMarks(intended)]),
   });
-  let problems: MapProblems | null = null;
   // A copy or a new map takes its own address once the library holds it, so a reload opens it.
   let addressed = stored;
   const followSaves = (): void => {

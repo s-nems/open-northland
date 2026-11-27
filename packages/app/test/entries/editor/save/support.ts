@@ -122,7 +122,8 @@ export function saverOf(
   {
     history,
     copyTitle = async () => null,
-  }: Partial<Pick<MapSaverDeps, 'copyTitle'>> & {
+    keptMarks,
+  }: Partial<Pick<MapSaverDeps, 'copyTitle' | 'keptMarks'>> & {
     readonly history?: History;
   } = {},
 ): MapSaver {
@@ -137,6 +138,7 @@ export function saverOf(
     revision: storeRevision,
     copyTitle,
     ...(history === undefined ? {} : { history }),
+    ...(keptMarks === undefined ? {} : { keptMarks }),
   });
 }
 
