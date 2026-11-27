@@ -104,7 +104,7 @@ const shownTitle = () => {
   const { model } = window.__opennorthlandEditor;
   return {
     title: model.meta.title[model.meta.language] ?? null,
-    bar: document.querySelector('.editor-mapname')?.textContent ?? null,
+    bar: document.querySelector('.editor-mapname')?.value ?? null,
     toast: [...document.querySelectorAll('.editor-toast')].at(-1)?.textContent ?? '',
   };
 };

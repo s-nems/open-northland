@@ -127,6 +127,9 @@ export interface TextsStage {
   /** Open text `text` of the main map in „Teksty reguł”, the keyboard on its row in the second
    *  language shown, else in the required one. */
   openText(text: TextId): void;
+  /** Writes „Nazwa mapy” in the required language as the stage's own field writes it, for the top
+   *  bar's field. */
+  renameMap(name: string): void;
   dispose(): void;
 }
 
@@ -780,6 +783,11 @@ export function createTextsStage(deps: TextsStageDeps): TextsStage {
         key: placeKey({ kind: 'record', subMap: null, text }),
         slot: beside === null ? 0 : 1,
       });
+    },
+    renameMap(name) {
+      const entry = texts.entryOf({ kind: 'title' });
+      if (entry !== undefined) commitText(entry, required(), name);
+      showMap();
     },
     dispose() {
       unlisten();

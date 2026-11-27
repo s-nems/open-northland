@@ -68,7 +68,6 @@ import { type CellTint, hexLineText } from './hex-line.js';
 import { createEditorHold } from './hold.js';
 import { handleShellKey, type ShellKeyActions, watchFieldTyping } from './keys.js';
 import type { PaneState } from './layout.js';
-import { shownMapText } from './map-text.js';
 import { problemSummary, type StageMark, stageMark } from './marks.js';
 import { createEditorMinimap } from './minimap.js';
 import type { ToolMouse } from './mouse-line.js';
@@ -209,7 +208,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
   let mapShown = true;
 
   const tabs = createStageTabs(words, (next) => openStage(next));
-  const top = createTopBar(shell, tabs.element);
+  const top = createTopBar(shell, tabs.element, (name) => texts.renameMap(name));
   const trail = createTrail(shell, stageName, (next) => openStage(next));
   const check = createCheckStage({
     words,
@@ -918,7 +917,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
   // The open map's name is „Nazwa mapy” of Teksty i pliki, in the map's required language.
   const { model } = deps;
   const showMapName = (meta: MetaDocument): void =>
-    top.setMapName(shownMapText(meta.title[meta.language] ?? Object.values(meta.title)[0] ?? deps.mapId));
+    top.setMapName(meta.title[meta.language] ?? Object.values(meta.title)[0] ?? deps.mapId);
   const unlistenName = model.listen((change) => {
     if (change.kind === 'document' && change.document === 'meta') showMapName(model.meta);
     const objects = change.kind === 'fish' || (change.kind === 'nodes' && OBJECT_LANES.has(change.lane));

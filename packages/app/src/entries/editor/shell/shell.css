@@ -172,13 +172,26 @@
   flex: 1 1 0;
   min-width: 0;
 }
+/* The map's name, a field that reads as the bar's title until it is hovered or holds the keyboard. */
 .on-hud .editor-mapname {
+  width: 100%;
+  min-width: 0;
+  max-width: 420px;
+  min-height: var(--editor-min-target);
   overflow: hidden;
   padding: 4px 6px;
+  border: 1px solid transparent;
+  border-radius: 3px;
+  background: none;
   color: var(--text-hi);
   font: 700 16px var(--font-title);
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+.on-hud .editor-mapname:hover,
+.on-hud .editor-mapname:focus {
+  border-color: var(--bronze);
+  background: #0006;
 }
 /* The save state (shell/save-state.ts). Shape tells the states apart, not only colour: a dot for a
    map with changes, a tick once saved, a round red seal when a save was refused. */

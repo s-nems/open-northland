@@ -195,6 +195,21 @@ describe('the Texts stage', () => {
     expect(chip()?.textContent).toBe('English8brakuje');
   });
 
+  it('renames the map from the top bar as a step of the stage, marking its translation „do sprawdzenia”', async () => {
+    const { model, history, stage } = await open();
+    const required = model.meta.language;
+    const before = model.meta.title[required];
+    stage.renameMap(' Nowa dolina ');
+    expect(model.meta.title[required]).toBe('Nowa dolina');
+    expect(history.nextUndo?.name).toEqual({ key: 'texts.steps.mapName', params: {} });
+    click(tabNamed('Mapa'));
+    expect(document.querySelector('.editor-texts__map .editor-texts__stale')?.textContent).toBe(
+      'do sprawdzenia',
+    );
+    history.undo();
+    expect(model.meta.title[required]).toBe(before);
+  });
+
   it('marks a translation „do sprawdzenia” once its required text changed, until written anew', async () => {
     await open();
     commit(cell('Gracz 0', 'pol'), 'Eryk Rudy');
