@@ -9,6 +9,7 @@ import { boxOf, positionAt } from './page.mjs';
 import { passPlayers } from './players.mjs';
 import { passRules, ruleNamed } from './rules.mjs';
 import { passSave } from './save.mjs';
+import { passScatter } from './scatter.mjs';
 import { holdsSoon, keyboardStays } from './steps.mjs';
 import { passBrushes } from './terrain.mjs';
 import { passTexts } from './texts.mjs';
@@ -141,6 +142,7 @@ export async function passMap(browser, { origin, mapId, shots, viewport }, resul
       ['terrain', passTerrain],
       ['brushes', passBrushes],
       ['objects', passObjects],
+      ['scatter', passScatter],
       ['players', passPlayers],
       ['rules', passRules],
       ['texts', passTexts],

@@ -1,13 +1,17 @@
-// The Obiekty stage's part of the editor pass: „Postaw” taken up as the stage opens, a tree and a wall
-// with an owner placed and each undone and redone, a click on water refused, and Alt + click taking the
-// wall's kind and owner back into the options.
+// The Obiekty stage's part of the editor pass: „Rozsiej” taken up as the stage opens, then with „Postaw” a
+// tree and a wall with an owner placed and each undone and redone, a click on water refused, and Alt +
+// click taking the wall's kind and owner back into the options.
 import { boxOf, frames, positionAt } from './page.mjs';
 import { holdsSoon, keyboardStays, undoRedo } from './steps.mjs';
 
-/** „Postaw” among the stage's tool tiles. */
+/** „Rozsiej” and „Postaw” among the stage's tool tiles. */
+const SCATTER_TOOL = 0;
 const PLACE_TOOL = 1;
 const MOUSE_LINE = '.editor-mouse';
-const CHOSEN_TILE = '.editor-objects__tile[aria-selected="true"]';
+/** The catalogue of the tool chosen: „Rozsiej” and „Postaw” each keep one, and one of them is hidden. */
+export const SHOWN_PICKER = '.editor-objects__picker:not([hidden])';
+export const CHIP = `${SHOWN_PICKER} .editor-objects__chip`;
+const CHOSEN_TILE = `${SHOWN_PICKER} .editor-objects__tile[aria-selected="true"]`;
 /** The part of the view the pass looks for a node in, as fractions of its box: clear of the view bar
  *  above and the minimap below on the right. */
 const SCAN = { left: 0.12, right: 0.7, top: 0.18, bottom: 0.8, columns: 14, rows: 10 };
@@ -202,8 +206,9 @@ export async function passObjects(pass) {
   await stageTab('objects').click();
   await page.locator('.editor-objects').waitFor();
   result.stageMs.objects = Date.now() - openedAt;
-  if ((await page.locator('.editor-objects__tool').nth(PLACE_TOOL).getAttribute('aria-pressed')) !== 'true')
-    fail('objects: „Postaw” is not taken up as the stage opens');
+  if ((await page.locator('.editor-objects__tool').nth(SCATTER_TOOL).getAttribute('aria-pressed')) !== 'true')
+    fail('objects: „Rozsiej” is not taken up as the stage opens');
+  await page.locator('.editor-objects__tool').nth(PLACE_TOOL).click();
   const view = await boxOf(page, '.editor-view');
   if (view === null) {
     fail('objects: the map view does not show');
@@ -221,7 +226,7 @@ export async function passObjects(pass) {
   await spaceDrag(pass, view, words, 'a tile holding the keyboard');
   // The same after the kind was found by search and placed: the click takes the keyboard off the field.
   const label = (await page.locator(`${CHOSEN_TILE} .editor-objects__label`).textContent()) ?? '';
-  const search = page.locator('.editor-objects__search input');
+  const search = page.locator(`${SHOWN_PICKER} .editor-objects__search input`);
   await search.fill(label);
   await search.press('Enter');
   const searched = await placeChosen(pass, view, words, 'tree found by search');
@@ -232,7 +237,7 @@ export async function passObjects(pass) {
   }
 
   // An owned wall of the map's first player.
-  await page.locator('.editor-objects__chip', { hasText: words.other }).click();
+  await page.locator(CHIP, { hasText: words.other }).click();
   const walls = page
     .locator('.editor-objects__heading', { hasText: words.walls })
     .locator('xpath=following-sibling::div[1]')
@@ -259,7 +264,7 @@ export async function passObjects(pass) {
       // Alt + click on the wall, with a tree chosen, takes the picture under the pointer: the wall with
       // its owner, unless an object in front covers it there.
       const inFront = await page.evaluate(kindsInFront, { hx: wall.hx, hy: wall.hy, ...FRONT_REACH });
-      await page.locator('.editor-objects__chip', { hasText: words.trees }).click();
+      await page.locator(CHIP, { hasText: words.trees }).click();
       await page.keyboard.down('Alt');
       await page.mouse.click(wall.x, wall.y);
       await page.keyboard.up('Alt');
@@ -278,7 +283,7 @@ export async function passObjects(pass) {
 
   // A tree refused on water: no step, nothing placed. Without water in view, a click of the minimap
   // takes the view to some.
-  const trees = page.locator('.editor-objects__chip', { hasText: words.trees });
+  const trees = page.locator(CHIP, { hasText: words.trees });
   await trees.click();
   const water = await findWater(pass, view, (line) => line.includes(words.onWater));
   if (water === null) result.warnings.push('objects: no water found to refuse a tree on');

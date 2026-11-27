@@ -4,7 +4,7 @@
 // off in one step with the ground untouched and the hex line following, Space + drag moving the view with
 // the eraser chosen, a shoal refused on land and placed on water, and „Znajdź na mapie” showing a
 // category's first object without changing the tool.
-import { findNode, findWater } from './objects.mjs';
+import { CHIP, findNode, findWater } from './objects.mjs';
 import { boxOf, frames, positionAt } from './page.mjs';
 import { holdsSoon, keyboardStays, undoRedo } from './steps.mjs';
 
@@ -74,8 +74,9 @@ export async function passHerds(pass) {
   const words = await page.evaluate(herdWords);
   const placesHere = (line) => line.includes(words.places) && !line.includes(words.refused);
 
-  // A herd: N animal units in one step.
-  await page.locator('.editor-objects__chip', { hasText: words.animals }).click();
+  // A herd: N animal units in one step, with „Postaw”.
+  await page.locator('.editor-objects__tool').nth(PLACE_TOOL).click();
+  await page.locator(CHIP, { hasText: words.animals }).click();
   // A hex where buildings may stand has nothing that keeps it, so the hex line names what stands there.
   const open = (line, hexLine) => placesHere(line) && hexLine.endsWith(words.build);
   let spot = await findNode(page, view, open);
@@ -155,7 +156,7 @@ export async function passHerds(pass) {
 
   // A shoal: refused on land, placed on water. The chip takes „Postaw” up again.
   await page.locator('.editor-objects__tool').nth(PLACE_TOOL).click();
-  await page.locator('.editor-objects__chip', { hasText: words.fish }).click();
+  await page.locator(CHIP, { hasText: words.fish }).click();
   const land = await findNode(page, view, (line) => line.includes(words.fishOnLand));
   if (land !== null) {
     const before = await page.evaluate(held);
