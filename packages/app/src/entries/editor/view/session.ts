@@ -2,10 +2,10 @@ import type { LoweringRows, MapContentNames, MetaDocument } from '@open-northlan
 import { createHistory, type History } from '@open-northland/editor/history';
 import { inBin, installedMapStore, loadMapSources } from '../../../content/map-source/index.js';
 import { holdEditorPlace } from '../../../update/watcher.js';
+import { EDITOR_PARAM } from '../../../view/editor-address.js';
 import { desktopMapsPort } from '../../../view/platform/desktop-bridge.js';
 import { holdDocument, replaceEntryUrl } from '../../../view/platform/navigation-guard.js';
 import type { LibraryClient } from '../library/client.js';
-import { EDITOR_PARAM } from '../param.js';
 import { copyTitle } from '../save/copy-name.js';
 import { type OpenedMap, saveStamp } from '../save/open.js';
 import { keepLibrary } from '../save/persist.js';

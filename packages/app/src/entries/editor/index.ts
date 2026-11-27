@@ -1,8 +1,8 @@
 import { type EditorMessages, loadEditorMessages } from '../../i18n/editor/index.js';
 import { currentLocale, formatMessage } from '../../i18n/index.js';
 import type { EntryRunner } from '../../routes.js';
+import { EDITOR_PARAM } from '../../view/editor-address.js';
 import { showEditorNotice } from './notice.js';
-import { EDITOR_PARAM } from './param.js';
 import { openMapView } from './view/index.js';
 import './editor.css';
 

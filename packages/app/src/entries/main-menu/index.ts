@@ -3,6 +3,7 @@ import { messages } from '../../i18n/index.js';
 import { type LaunchEntry, swapToEntry } from '../../launch.js';
 import { abandonNetworkHandover } from '../../net/handover.js';
 import { BRAND_LOGO_STACKED, BRAND_LOGO_STACKED_SIZE } from '../../view/boot/brand-art.js';
+import { editorEntry } from '../../view/editor-address.js';
 import { warmGraphicsInBackground } from '../../view/graphics/shader-warmup.js';
 import { touchOnlyDevice } from '../../view/platform/device-notice.js';
 import { bindDisplayMode } from '../../view/platform/fullscreen.js';
@@ -25,7 +26,6 @@ import { mapSelectScreen } from './map-select/screen.js';
 import {
   backTarget,
   deepLinkScreen,
-  editorEntry,
   type MainNavItem,
   type MenuScreen,
   type MountedScreen,

@@ -1,4 +1,5 @@
 import { GAME_VERSION } from '../../build-version.js';
+import { editorEntry } from '../../view/editor-address.js';
 import type { MapContentTab } from './map-select/model.js';
 
 export type MenuScreen =
@@ -35,10 +36,6 @@ export type MainNavItem =
   /** Leaves the menu for the entry `entry` names. */
   | { readonly id: 'editor'; readonly kind: 'launch'; readonly entry: string }
   | { readonly id: 'exit'; readonly kind: 'exit' };
-
-/** The entry that opens the editor, on map `mapId` where one is given. */
-export const editorEntry = (mapId?: string): string =>
-  mapId === undefined ? '?editor' : `?editor=${encodeURIComponent(mapId)}`;
 
 /** Main-screen nav in display order. */
 export const MAIN_NAV: readonly MainNavItem[] = [

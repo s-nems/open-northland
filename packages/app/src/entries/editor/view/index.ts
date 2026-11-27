@@ -25,6 +25,7 @@ import {
   mountBootProgress,
 } from '../../../view/boot/progress.js';
 import { type CameraController, clientToScreen } from '../../../view/camera/index.js';
+import { EDITOR_PARAM } from '../../../view/editor-address.js';
 import { linkWorldPrograms } from '../../../view/graphics/night-shaders.js';
 import { graphicsShaderWarmup } from '../../../view/graphics/shader-warmup.js';
 import { carriedParams, formatSearch, menuSearch } from '../../../view/params.js';
@@ -39,7 +40,7 @@ import { readStoredSettings, windowBacking } from '../../../view/settings/store.
 import { type CellGrid, cellUnder } from '../layers/cells.js';
 import { createLibraryClient, workerLibraryLink } from '../library/client.js';
 import { showEditorNotice } from '../notice.js';
-import { DEV_BLANK_GROUND_PARAM, DEV_BLANK_MAP, EDITOR_PARAM } from '../param.js';
+import { DEV_BLANK_GROUND_PARAM, DEV_BLANK_MAP } from '../param.js';
 import { loweringRowsOf } from '../save/lowering-rows.js';
 import {
   copyStamp,
