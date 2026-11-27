@@ -104,7 +104,9 @@ describe('placing an owned unit', () => {
       refused: 'noRoom',
     });
     // A script at the format's cap of units takes no more.
-    const full = Array.from({ length: MAX_LONG_LIST_ENTRIES }, (_, at) => woman(`u${at + 1}`, at % SIZE, 199));
+    const full = Array.from({ length: MAX_LONG_LIST_ENTRIES }, (_, at) =>
+      woman(`u${at + 1}`, at % SIZE, 199),
+    );
     expect(placeOwned(scriptOf(full), person, { hx: 5, hy: 5 }, ground, null, sails)).toEqual({
       refused: 'unitsFull',
     });
