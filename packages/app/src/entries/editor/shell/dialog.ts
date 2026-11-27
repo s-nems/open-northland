@@ -3,6 +3,7 @@ import { attachTipLayer } from '../../../hud/dom/parts/tip-layer.js';
 import { createHudPlane } from '../../../hud/dom/root.js';
 import { createHudWindow } from '../../../hud/dom/window.js';
 import { createTooltip } from '../../../view/tooltip.js';
+import './dialog.css';
 
 /** What can take the keyboard in a dialog. */
 const FOCUSABLE = 'button, input, select, textarea, [tabindex]';

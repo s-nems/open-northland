@@ -60,12 +60,6 @@
 .on-hud.editor .on-tab:not([aria-selected="true"]) {
   color: #fff6de;
 }
-.on-hud .editor-note {
-  margin: 0;
-  color: var(--muted);
-  font-size: 13px;
-  line-height: 1.35;
-}
 
 /* A stage's row of tabs (shell/tab-row.ts). */
 /* A column too narrow for its tabs takes them on a second line, never under the column beside it. */
@@ -932,52 +926,6 @@
   font-size: 12px;
 }
 
-/* ---------- a dialog, modal over the editor in a plane of its own (dialog.ts) ---------- */
-.editor-dialog {
-  position: fixed;
-  inset: 0;
-  width: 100%;
-  max-width: none;
-  height: 100%;
-  max-height: none;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  overflow: hidden;
-  background: transparent;
-}
-.editor-dialog::backdrop {
-  background: #0006;
-}
-.on-hud .editor-dialog__window {
-  top: 50%;
-  left: 50%;
-  max-width: calc(100% - 32px);
-  max-height: calc(100% - 56px);
-  overflow-y: auto;
-  transform: translate(-50%, -50%);
-}
-.on-hud .editor-dialog__list {
-  display: grid;
-  gap: 4px;
-  margin: 0 0 10px;
-  padding-left: 18px;
-  overflow-wrap: anywhere;
-}
-.on-hud .editor-dialog__window .editor-note,
-.on-hud .editor-dialog__choice {
-  margin: 0 0 8px;
-}
-.on-hud .editor-dialog__content {
-  display: contents;
-}
-.on-hud .editor-dialog__foot {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: 8px;
-  margin-top: 12px;
-}
 /* The primary button of a dialog whose action takes something off the map: red wax, light ink. Its
    label says what goes, so the colour is never the only sign. */
 .on-hud .on-button.on-button--primary.editor-danger {
