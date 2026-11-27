@@ -133,7 +133,7 @@ export const objects = {
       },
       bigRocks: {
         label: '巨石滩',
-        tip: '大中型岩石：岩地上为灰色，沙漠和草地上为褐色，雪地上为覆雪的。',
+        tip: '零星散落的大岩石：岩地上为灰色，沙漠和草地上为褐色，雪地上为覆雪的。',
         words: '巨石 岩石 石峰',
         count: { one: '{count} 块巨石', few: '{count} 块巨石', many: '{count} 块巨石' },
         things: '巨石',
@@ -168,14 +168,14 @@ export const objects = {
       },
       game: {
         label: '野生猎物',
-        tip: '狍子、鹿、野猪和野兔的兽群，彼此相隔，放在动物能走到的地方。',
+        tip: '狍子、鹿、野猪和野兔的兽群，每十几格一群，放在动物能走到的地方。',
         words: '猎物 动物 狩猎 狍子 鹿 野猪 野兔',
         count: { one: '{count} 群', few: '{count} 群', many: '{count} 群' },
         things: '兽群',
       },
       predators: {
         label: '猛兽',
-        tip: '狼和熊成群，彼此相隔，放在动物能走到的地方。',
+        tip: '狼和熊，每十几格一群，放在动物能走到的地方。',
         words: '猛兽 狼 熊',
         count: { one: '{count} 群', few: '{count} 群', many: '{count} 群' },
         things: '兽群',
@@ -214,6 +214,8 @@ export const objects = {
     estimate: '约 {things}',
     nothing: '这里什么也没放下：{reason}。',
     cancelled: '散布已中止，什么也没放下。',
+    skipped: '已略过 {things}：{reasons}。',
+    skippedBy: { unit: '人和动物脚下', building: '建筑下', road: '道路上' },
     grows: '{things}不长{where}',
     lies: '{things}不会出现{where}',
     where: {
@@ -551,6 +553,8 @@ export const objects = {
     fishOnWater: '鱼只能在水中',
     shoalsFull: '地图上已有 {most} 个鱼群',
     noWay: '这里无法走到',
+    unitHere: '这里有人、动物或车辆',
+    roadHere: '这里有道路',
     noRoom: '这里没有放兽群的空地',
     count: '这个数字超出范围',
     noFreeId: '地图的单位编号已用完',

@@ -149,7 +149,7 @@ export const objects = {
       },
       bigRocks: {
         label: 'Boulder field',
-        tip: 'Large and medium rocks: grey on rock, brown on desert and meadow, snowy on snow.',
+        tip: 'Single large rocks scattered loosely: grey on rock, brown on desert and meadow, snowy on snow.',
         words: 'boulders rocks crags spires',
         count: { one: '{count} boulder', few: '{count} boulders', many: '{count} boulders' },
         things: 'boulders',
@@ -184,14 +184,14 @@ export const objects = {
       },
       game: {
         label: 'Wild game',
-        tip: 'Herds of deer, stags, boars and hares apart from each other, where animals can walk.',
+        tip: 'Herds of deer, stags, boars and hares, one herd every dozen cells or so, where animals can walk.',
         words: 'game animals hunting deer stags boars hares',
         count: { one: '{count} herd', few: '{count} herds', many: '{count} herds' },
         things: 'herds',
       },
       predators: {
         label: 'Predators',
-        tip: 'Wolves and bears in herds apart from each other, where animals can walk.',
+        tip: 'Wolves and bears, one herd every dozen cells or so, where animals can walk.',
         words: 'predators wolves bears',
         count: { one: '{count} herd', few: '{count} herds', many: '{count} herds' },
         things: 'herds',
@@ -231,6 +231,8 @@ export const objects = {
     estimate: 'about {things}',
     nothing: 'Nothing was placed here: {reason}.',
     cancelled: 'Scattering stopped, nothing was placed.',
+    skipped: 'Left out {things}: {reasons}.',
+    skippedBy: { unit: 'under people and animals', building: 'under buildings', road: 'on the road' },
     grows: '{things} do not grow {where}',
     lies: '{things} do not lie {where}',
     where: {
@@ -569,6 +571,8 @@ export const objects = {
     fishOnWater: 'fish only on water',
     shoalsFull: 'the map holds {most} shoals already',
     noWay: 'no way to walk here',
+    unitHere: 'a person, an animal or a vehicle stands here',
+    roadHere: 'the road runs here',
     noRoom: 'no free ground for a herd here',
     count: 'this number is out of range',
     noFreeId: 'the map has run out of unit numbers',

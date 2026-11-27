@@ -3,6 +3,7 @@ import { type GroundTable, MAX_FISH_SWARMS, MAX_LONG_LIST_ENTRIES } from '@open-
 import type { History } from '@open-northland/editor/history';
 import { type MapModel, NO_OBJECT, NO_OWNER } from '@open-northland/editor/model';
 import {
+  type FreeNodes,
   type HerdRefusal,
   herdNodes,
   herdRefusal,
@@ -50,6 +51,8 @@ export interface PlaceToolDeps {
   readonly model: MapModel;
   readonly history: History;
   readonly grounds: GroundTable;
+  /** Which nodes are free for a landscape object, the answer „Rozsiej” sows by too. */
+  readonly free: FreeNodes;
   readonly map: ObjectsMap;
   /** The sprite the map's loader gives a kind at a level. */
   readonly sprite: (name: string, level: number) => Promise<MapObjectSprite | null>;
@@ -164,8 +167,16 @@ export function createPlaceTool(deps: PlaceToolDeps): PlaceTool {
         : formatMessage(words.refusals.takenBy, { thing: deps.labelOf(name) });
     }
     if (refusal !== null) return words.refusals[refusal];
-    const building = map.buildingAt(at.col, at.row);
-    return building === null ? null : formatMessage(words.refusals.takenBy, { thing: building });
+    switch (deps.free.takerAt(at.col, at.row)) {
+      case 'building':
+        return formatMessage(words.refusals.takenBy, { thing: map.buildingAt(at.col, at.row) ?? '' });
+      case 'unit':
+        return words.refusals.unitHere;
+      case 'road':
+        return words.refusals.roadHere;
+      default:
+        return null;
+    }
   };
   const draw = (): void => {
     if (!armed) return;

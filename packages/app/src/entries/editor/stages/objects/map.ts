@@ -36,7 +36,7 @@ export interface ObjectsMap {
   outline(at: OutlineCentre | null, shape: OutlineShape): void;
   /** The crosses over the objects „Gumka” marks, the ring round the one „Znajdź na mapie” shows, the
    *  shoals while the shoal is chosen and the ghosts of what a stroke of „Rozsiej” sows. */
-  readonly marks: Pick<ObjectMarks, 'erasing' | 'found' | 'shoals' | 'sowing'>;
+  readonly marks: Pick<ObjectMarks, 'erasing' | 'found' | 'shoals' | 'sowing' | 'sown'>;
   /** Centre the view on node `(hx, hy)`. */
   centreOn(hx: number, hy: number): void;
   /** The interface scale of the editor's plane, which a dialog takes. */

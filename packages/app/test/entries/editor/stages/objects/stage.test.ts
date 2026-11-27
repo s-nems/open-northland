@@ -34,6 +34,7 @@ const PLACE_TOOL = 1;
 const ERASE_TOOL = 3;
 /** A meadow wide enough for a stroke's stamps to sow before it ends, and a stroke's seed. */
 const MEADOW_SIZE = 12;
+const FAR_NODE = 20;
 const STROKE_SEED = 7;
 /** The fixture's node (4, 0), the vertex of a cell whose triangles and those round it are water. */
 const WATER_NODE = { col: 4, row: 0 };
@@ -82,6 +83,7 @@ async function openedStage(model = openMapModel(openedFixture().map)) {
     shoals: [] as (number | null)[],
     centred: [] as { hx: number; hy: number }[],
     sowing: [] as (number | null)[],
+    sown: [] as number[],
     ghosts: [] as (string | null)[],
   };
   const stage = createObjectsStage({
@@ -137,6 +139,7 @@ async function openedStage(model = openMapModel(openedFixture().map)) {
         found: (at) => seen.found.push(at),
         shoals: (list) => seen.shoals.push(list === null ? null : list.length),
         sowing: (things) => seen.sowing.push(things === null ? null : things.length),
+        sown: (added) => seen.sown.push(added.length),
       },
       centreOn: (hx, hy) => seen.centred.push({ hx, hy }),
       scale: () => 1,
@@ -377,7 +380,7 @@ describe('the Objects stage', () => {
     stage.dispose();
   });
 
-  it('opens on „Rozsiej” and sows a stroke as one undo step, its ghosts shown only while it lasts', async () => {
+  it('opens on „Rozsiej” and sows a stroke as one undo step, each ghost drawn once while it lasts', async () => {
     // Every stroke draws from one seed, so its stamps sow the same things each run.
     vi.spyOn(crypto, 'getRandomValues').mockImplementation((array) => {
       if (array instanceof Uint32Array) array.fill(STROKE_SEED);
@@ -389,9 +392,13 @@ describe('the Objects stage', () => {
     stage.hover({ col: 1, row: 1 });
     expect(seen.ghosts.at(-1)).toMatch(/^około \d+ drzew/);
     press(canvas, 'pointerdown', 1, 1);
-    press(canvas, 'pointermove', 2, 2);
-    expect(seen.sowing.at(-1)).toBeGreaterThan(0);
-    press(canvas, 'pointerup', 2, 2, 0);
+    // Far enough for the brush to leave the nodes it began on, which are decided as it leaves them.
+    press(canvas, 'pointermove', FAR_NODE, FAR_NODE);
+    const drawn = seen.sown.reduce((sum, added) => sum + added, 0);
+    expect(drawn).toBeGreaterThan(0);
+    // Each stamp draws only what it added: the ghosts drawn are as many as the label counts.
+    expect(seen.ghosts.at(-1)).toMatch(new RegExp(`^${drawn} drzew`));
+    press(canvas, 'pointerup', FAR_NODE, FAR_NODE, 0);
     expect(seen.sowing.at(-1)).toBeNull();
     expect(history.nextUndo?.name).toEqual({
       key: 'objects.steps.scatter',

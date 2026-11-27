@@ -1,6 +1,11 @@
 import type { History } from '@open-northland/editor/history';
 import type { MapModel } from '@open-northland/editor/model';
-import { DENSITY, type LandscapeKind, type ScatterOptions } from '@open-northland/editor/objects';
+import {
+  DENSITY,
+  type FreeNodes,
+  type LandscapeKind,
+  type ScatterOptions,
+} from '@open-northland/editor/objects';
 import { BRUSH_SIZE } from '@open-northland/editor/terrain';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import type { Tile } from '../../../../view/picking.js';
@@ -22,6 +27,8 @@ export interface ScatterBlockDeps {
   readonly content: ObjectsContent;
   /** Every landscape kind of the content by name. */
   readonly kinds: ReadonlyMap<string, LandscapeKind>;
+  /** Which nodes are free for a landscape object. */
+  readonly free: FreeNodes;
   readonly map: ObjectsMap;
   readonly toast: (text: string) => void;
   /** Whether the stage is open with „Rozsiej” chosen, and nothing else holds the keys. */
@@ -102,6 +109,7 @@ export function createScatterBlock(deps: ScatterBlockDeps): ScatterBlock {
     history: deps.history,
     grounds: content.grounds,
     kinds,
+    free: deps.free,
     sprite: content.sprite,
     map: deps.map,
     sowing: () => ({ entry: preset, options: options() }),

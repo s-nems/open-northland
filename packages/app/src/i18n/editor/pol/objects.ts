@@ -151,7 +151,7 @@ export const objects = {
       },
       bigRocks: {
         label: 'Głazowisko',
-        tip: 'Duże i średnie skały: szare na skale, brunatne na pustyni i łące, ośnieżone na śniegu.',
+        tip: 'Pojedyncze duże skały rozrzucone luźno: szare na skale, brunatne na pustyni i łące, ośnieżone na śniegu.',
         words: 'głazowisko głazy skały iglice',
         count: { one: '{count} głaz', few: '{count} głazy', many: '{count} głazów' },
         things: 'głazy',
@@ -186,14 +186,14 @@ export const objects = {
       },
       game: {
         label: 'Dzika zwierzyna',
-        tip: 'Stada saren, jeleni, dzików i zajęcy z dala od siebie, tam, gdzie da się dojść.',
+        tip: 'Stada saren, jeleni, dzików i zajęcy, jedno stado na kilkanaście pól, tam, gdzie da się dojść.',
         words: 'zwierzyna zwierzęta polowanie sarny jelenie dziki zające',
         count: { one: '{count} stado', few: '{count} stada', many: '{count} stad' },
         things: 'stada',
       },
       predators: {
         label: 'Drapieżniki',
-        tip: 'Wilki i niedźwiedzie w stadach z dala od siebie, tam, gdzie da się dojść.',
+        tip: 'Wilki i niedźwiedzie, jedno stado na kilkanaście pól, tam, gdzie da się dojść.',
         words: 'drapieżniki wilki niedźwiedzie',
         count: { one: '{count} stado', few: '{count} stada', many: '{count} stad' },
         things: 'stada',
@@ -233,6 +233,8 @@ export const objects = {
     estimate: 'około {things}',
     nothing: 'Nic tu nie stanęło: {reason}.',
     cancelled: 'Rozsiewanie przerwane, nic nie stanęło.',
+    skipped: 'Pominięto {things}: {reasons}.',
+    skippedBy: { unit: 'pod ludźmi i zwierzętami', building: 'pod budynkami', road: 'na drodze' },
     grows: '{things} nie rosną {where}',
     lies: '{things} nie leżą {where}',
     where: {
@@ -576,6 +578,8 @@ export const objects = {
     fishOnWater: 'ryby tylko na wodzie',
     shoalsFull: 'na mapie jest już {most} ławic',
     noWay: 'tu nie da się dojść',
+    unitHere: 'tu stoi człowiek, zwierzę albo wehikuł',
+    roadHere: 'tu biegnie droga',
     noRoom: 'tu nie ma miejsca na stado',
     count: 'ta liczba jest poza zakresem',
     noFreeId: 'na mapie skończyły się numery jednostek',

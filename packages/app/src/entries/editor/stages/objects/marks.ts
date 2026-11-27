@@ -62,6 +62,8 @@ export interface ObjectMarks {
   shoals(list: readonly FishShoal[] | null): void;
   /** Show the ghosts of what a stroke of „Rozsiej” has sown so far; none with null. */
   sowing(things: readonly SownMark[] | null): void;
+  /** Add the ghosts of what a stamp sowed, drawing those in view and leaving the others drawn. */
+  sown(added: readonly SownMark[]): void;
   /** The view moved: `view` is the world box the uncovered part of the screen shows, at `scale`. */
   frame(view: Viewport, scale: number): void;
   dispose(): void;
@@ -79,7 +81,7 @@ export function createObjectMarks(elevation: ElevationField, nodes: NodeGrid): O
   container.addChild(shoalMarks, counts, sown, sownMarks, crosses, ring);
   /** The sprites of the ghosts drawn, and those kept for the next draw. */
   const spareSprites: Sprite[] = [];
-  let sowing: readonly SownMark[] | null = null;
+  let sowing: SownMark[] | null = null;
   /** The counts drawn, and those kept for the next draw. */
   const spare: BitmapText[] = [];
   let shoalList: readonly FishShoal[] | null = null;
@@ -134,13 +136,11 @@ export function createObjectMarks(elevation: ElevationField, nodes: NodeGrid): O
       .fill({ color: FISH_TINT, alpha: SHOAL_FILL_ALPHA })
       .stroke({ color: SHOAL_INK, width: SHOAL_INK_WIDTH });
   };
-  /** The ghosts of the sown things in view, each sprite before the ones higher up the screen. */
-  const drawSown = (): void => {
-    for (const ghost of sown.removeChildren() as Sprite[]) spareSprites.push(ghost);
-    sownMarks.clear();
-    const range = view === null || sowing === null ? null : visibleNodes(view, elevation.maxLift, nodes);
-    if (range === null || sowing === null) return;
-    for (const { hx, hy, picture, tint } of sowing) {
+  /** Draw the ghosts of `things` that the view shows, each sprite before the ones higher up the screen. */
+  const drawGhosts = (things: readonly SownMark[]): void => {
+    const range = view === null ? null : visibleNodes(view, elevation.maxLift, nodes);
+    if (range === null) return;
+    for (const { hx, hy, picture, tint } of things) {
       if (hx < range.x0 || hx > range.x1 || hy < range.y0 || hy > range.y1) continue;
       const x = xOf(hx, hy);
       const y = yOf(hx, hy);
@@ -158,6 +158,12 @@ export function createObjectMarks(elevation: ElevationField, nodes: NodeGrid): O
       ghost.zIndex = y;
       sown.addChild(ghost);
     }
+  };
+  /** The ghosts of every sown thing in view, drawn afresh. */
+  const drawSown = (): void => {
+    for (const ghost of sown.removeChildren() as Sprite[]) spareSprites.push(ghost);
+    sownMarks.clear();
+    if (sowing !== null) drawGhosts(sowing);
   };
   const drawRing = (): void => {
     ring.clear();
@@ -187,8 +193,13 @@ export function createObjectMarks(elevation: ElevationField, nodes: NodeGrid): O
       drawShoals();
     },
     sowing(things) {
-      sowing = things;
+      sowing = things === null ? null : [...things];
       drawSown();
+    },
+    sown(added) {
+      sowing ??= [];
+      sowing.push(...added);
+      drawGhosts(added);
     },
     frame(next, nextScale) {
       view = next;

@@ -151,7 +151,7 @@ export const objects = {
       },
       bigRocks: {
         label: 'Blockfeld',
-        tip: 'Große und mittlere Felsen: grau auf Fels, braun auf Wüste und Wiese, verschneit auf Schnee.',
+        tip: 'Einzelne große Felsen, locker verstreut: grau auf Fels, braun auf Wüste und Wiese, verschneit auf Schnee.',
         words: 'blockfeld felsblöcke felsen felsnadeln',
         count: { one: '{count} Felsblock', few: '{count} Felsblöcke', many: '{count} Felsblöcke' },
         things: 'Felsblöcke',
@@ -186,14 +186,14 @@ export const objects = {
       },
       game: {
         label: 'Wild',
-        tip: 'Herden von Rehen, Hirschen, Wildschweinen und Hasen mit Abstand zueinander, wo Tiere gehen können.',
+        tip: 'Herden von Rehen, Hirschen, Wildschweinen und Hasen, eine Herde auf ein Dutzend Felder, wo Tiere gehen können.',
         words: 'wild tiere jagd rehe hirsche wildschweine hasen',
         count: { one: '{count} Herde', few: '{count} Herden', many: '{count} Herden' },
         things: 'Herden',
       },
       predators: {
         label: 'Raubtiere',
-        tip: 'Wölfe und Bären in Herden mit Abstand zueinander, wo Tiere gehen können.',
+        tip: 'Wölfe und Bären, eine Herde auf ein Dutzend Felder, wo Tiere gehen können.',
         words: 'raubtiere wölfe bären',
         count: { one: '{count} Herde', few: '{count} Herden', many: '{count} Herden' },
         things: 'Herden',
@@ -234,6 +234,8 @@ export const objects = {
     estimate: 'etwa {things}',
     nothing: 'Hier wurde nichts gesetzt: {reason}.',
     cancelled: 'Streuen abgebrochen, nichts wurde gesetzt.',
+    skipped: '{things} ausgelassen: {reasons}.',
+    skippedBy: { unit: 'unter Menschen und Tieren', building: 'unter Gebäuden', road: 'auf der Straße' },
     grows: '{things} wachsen nicht {where}',
     lies: '{things} liegen nicht {where}',
     where: {
@@ -577,6 +579,8 @@ export const objects = {
     fishOnWater: 'Fische nur im Wasser',
     shoalsFull: 'die Karte hat schon {most} Schwärme',
     noWay: 'hierher kommt niemand zu Fuß',
+    unitHere: 'hier steht ein Mensch, ein Tier oder ein Fahrzeug',
+    roadHere: 'hier verläuft die Straße',
     noRoom: 'hier ist kein Platz für eine Herde',
     count: 'diese Zahl liegt außerhalb des Bereichs',
     noFreeId: 'der Karte gehen die Einheitennummern aus',

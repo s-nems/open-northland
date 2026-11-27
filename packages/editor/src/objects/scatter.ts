@@ -20,10 +20,10 @@ import {
   type EditStep,
   type MapModel,
   type MapScopeModel,
-  NO_OBJECT,
   scopeOf,
 } from '../model/index.js';
 import { SHOAL_FISH } from './fish.js';
+import type { FreeNodes, NodeTaker } from './free.js';
 import { type AnimalStands, herdNodes, placeAnimals, unitNodes } from './herd.js';
 import type { LandscapeKind } from './landscape.js';
 import { brushNodes, brushReach, type LatticeNode, nodeIndex, onLattice } from './nodes.js';
@@ -40,7 +40,7 @@ import {
 } from './presets.js';
 
 /** Numbers from 0 up to 1, the same run of them for the same seed; a stroke draws every choice from it. */
-export type Random = () => number;
+type Random = () => number;
 
 /** How „Rozsiej” sows (UI.md "Options"). */
 export interface ScatterOptions {
@@ -58,12 +58,17 @@ export interface ScatterOptions {
 }
 
 /** What sowing reads besides the map: the kind of the ground patterns, the content's landscape kinds by
- *  name and where an animal can stand in the world the view shows. */
+ *  name, which nodes are free for a landscape object and where an animal can stand in the world the view
+ *  shows. */
 export interface ScatterContent {
   readonly grounds: GroundTable;
   readonly kinds: ReadonlyMap<string, LandscapeKind>;
+  readonly free: FreeNodes;
   readonly stands: AnimalStands;
 }
+
+/** What keeps a sown thing off a node a stroke would have sown: a unit, a building's walls or the road. */
+export type SkippedBy = Exclude<NodeTaker, 'object'>;
 
 /** One thing a stroke sows: a landscape object with its level, one animal of a herd, or a shoal. */
 export type Sown =
@@ -101,8 +106,12 @@ export interface ScatterStroke {
   readonly count: number;
   /** The most common reason the nodes it covered took nothing; null where none refused. */
   refusal(): ScatterRefusal | null;
-  /** End the stroke: one that sowed nothing sows the node nearest its first stamp that takes something,
-   *  as a click should place what it can. Returns what it sowed. */
+  /** How many things it would have sown where a unit, a building or the road stands, by what stands
+   *  there. */
+  readonly skipped: ReadonlyMap<SkippedBy, number>;
+  /** End the stroke: the nodes the brush still covers are decided, and one that sowed nothing sows the
+   *  free node nearest its first stamp that takes something, as a click should place what it can.
+   *  Returns what it sowed. */
   end(): readonly Sown[];
 }
 
@@ -211,9 +220,11 @@ function materialGrounds(terrain: EditorTerrain): (GroundName | null)[] {
   return terrain.names.materials.map((material) => groupOf.get(material) ?? null);
 }
 
-/** What a node offers a preset of landscape objects: the ground group most of its corners lie on, or why
- *  it takes nothing. */
-type LandscapeSpot = { readonly ground: GroundName | null } | ScatterRefusal;
+/** What a node offers a preset of landscape objects: the ground group most of its corners lie on and what
+ *  keeps a sown thing off it, or why it takes nothing. */
+type LandscapeSpot =
+  | { readonly ground: GroundName | null; readonly blocked: SkippedBy | null }
+  | ScatterRefusal;
 
 const isRefusal = (spot: LandscapeSpot): spot is ScatterRefusal => 'reason' in spot;
 
@@ -257,12 +268,8 @@ function landscapeSpots(
     return (node) =>
       kinds[(Math.floor(node / nodeWidth) - minHy) * columns + ((node % nodeWidth) - minHx)] ?? GROUND_WATER;
   };
-  /** What `node` offers, its ground kind read by `kindOf`, with `taken` the nodes sown so far. */
-  const spotAt = (
-    node: number,
-    kindOf: (node: number) => number,
-    taken: ReadonlySet<number>,
-  ): LandscapeSpot => {
+  /** What `node` offers, its ground kind read by `kindOf`. */
+  const spotAt = (node: number, kindOf: (node: number) => number): LandscapeSpot => {
     // The ground answers first: a tree over water stays off it whatever stands there.
     const kind = kindOf(node);
     if (kind === GROUND_WATER) return { reason: 'water' };
@@ -282,7 +289,8 @@ function landscapeSpots(
     }
     if (options.onlyWhereItGrows && preset.steepest !== null && high - low > preset.steepest)
       return { reason: 'steep' };
-    if (terrain.lanes.objectType[node] !== NO_OBJECT || taken.has(node)) return { reason: 'taken' };
+    const taker = content.free.takerAt(node % nodeWidth, Math.floor(node / nodeWidth));
+    if (taker === 'object') return { reason: 'taken' };
     let ground: GroundName | null = null;
     let most = 0;
     for (const name of GROUND_NAMES) {
@@ -292,7 +300,7 @@ function landscapeSpots(
         ground = name;
       }
     }
-    return { ground };
+    return { ground, blocked: taker };
   };
   /** The parts left on that grow on `ground`; off the switch, every part left on where none does. */
   const partsFor = (ground: GroundName | null): readonly LandscapePart[] => {
@@ -360,13 +368,15 @@ export function beginScatter(
 ): ScatterStroke {
   const sown: Sown[] = [];
   const refusals = refusalTally();
+  const skipped = new Map<SkippedBy, number>();
+  const tally: StrokeTally = { sown, refusals, skipped };
   let count = 0;
   const stamp =
     preset.sows === 'landscape'
-      ? landscapeStamper(scope, content, preset, options, random, sown, refusals)
+      ? landscapeStamper(scope, content, preset, options, random, tally)
       : preset.sows === 'herds'
-        ? herdStamper(scope, content, preset, options, random, sown, refusals)
-        : shoalStamper(scope, content, preset, options, sown, refusals);
+        ? herdStamper(scope, content, preset, options, random, tally)
+        : shoalStamper(scope, content, preset, options, tally);
   return {
     stamp(at) {
       count += stamp.stamp(at);
@@ -376,18 +386,37 @@ export function beginScatter(
       return count;
     },
     refusal: () => refusals.most(),
+    skipped,
     end() {
+      count += stamp.finish();
       if (count === 0) count += stamp.fallback();
       return sown;
     },
   };
 }
 
-/** A stamper of one kind of preset: a stamp sows and says how many things it added; the fallback sows
- *  the one a stroke that sowed nothing may still sow. */
+/** A stamper of one kind of preset: a stamp sows and says how many things it added, the finish sows what
+ *  waited for the brush to leave it, and the fallback sows the one a stroke that sowed nothing may still
+ *  sow. */
 interface Stamper {
   stamp(at: LatticeNode): number;
+  finish(): number;
   fallback(): number;
+}
+
+/** Where a stamper writes what it sowed, why nodes took nothing and what it skipped. */
+interface StrokeTally {
+  readonly sown: Sown[];
+  readonly refusals: ReturnType<typeof refusalTally>;
+  readonly skipped: Map<SkippedBy, number>;
+}
+
+/** A node the brush covers and has not left: what it offers and the least share of the radius any stamp
+ *  came to, which its chance thins out by. */
+interface Covered {
+  readonly ground: GroundName | null;
+  readonly blocked: SkippedBy | null;
+  reach: number;
 }
 
 function landscapeStamper(
@@ -396,15 +425,14 @@ function landscapeStamper(
   preset: LandscapePreset,
   options: ScatterOptions,
   random: Random,
-  sown: Sown[],
-  refusals: ReturnType<typeof refusalTally>,
+  { sown, refusals, skipped }: StrokeTally,
 ): Stamper {
   const { terrain } = scope;
   const spots = landscapeSpots(scope, content, preset, options);
   const share = densityShare(preset, options);
   const seed = Math.floor(random() * UINT32_RANGE);
-  const visited = new Set<number>();
-  const taken = new Set<number>();
+  const seen = new Set<number>();
+  const covered = new Map<number, Covered>();
   /** The free node nearest the first stamp's centre that takes something, for a stroke that sows none. */
   let first: LatticeNode | null = null;
   let nearest: { readonly node: number; readonly ground: GroundName | null; readonly reach: number } | null =
@@ -425,19 +453,39 @@ function landscapeStamper(
       kind,
       level,
     });
-    taken.add(node);
     return true;
+  };
+  /** Decide `node` by its chance at the brush's nearest pass: sow it, or count it skipped where something
+   *  stands; the count it added. */
+  const decide = (node: number, { ground, blocked, reach }: Covered): number => {
+    const hx = node % spots.nodeWidth;
+    const hy = Math.floor(node / spots.nodeWidth);
+    const clump = 1 - preset.clumping + 2 * preset.clumping * clumpAt(seed, hx, hy);
+    if (random() >= share * edgeWeight(reach) * clump) return 0;
+    if (blocked !== null) {
+      skipped.set(blocked, (skipped.get(blocked) ?? 0) + 1);
+      return 0;
+    }
+    return sow(node, ground) ? 1 : 0;
   };
   return {
     stamp(at) {
       const start = first ?? at;
       first = start;
-      const nodes = brushNodes(terrain, at, options.size).filter((node) => !visited.has(node));
-      const kindOf = spots.kindsOf(nodes);
-      let added = 0;
+      const nodes = brushNodes(terrain, at, options.size);
+      const kindOf = spots.kindsOf(nodes.filter((node) => !seen.has(node)));
       for (const node of nodes) {
-        visited.add(node);
-        const spot = spots.spotAt(node, kindOf, taken);
+        const hx = node % spots.nodeWidth;
+        const hy = Math.floor(node / spots.nodeWidth);
+        const reach = brushReach(at, hx, hy, options.size);
+        const held = covered.get(node);
+        if (held !== undefined) {
+          held.reach = Math.min(held.reach, reach);
+          continue;
+        }
+        if (seen.has(node)) continue;
+        seen.add(node);
+        const spot = spots.spotAt(node, kindOf);
         if (isRefusal(spot)) {
           refusals.add(spot);
           continue;
@@ -446,16 +494,26 @@ function landscapeStamper(
           refusals.add({ reason: 'ground', ground: spot.ground });
           continue;
         }
-        const hx = node % spots.nodeWidth;
-        const hy = Math.floor(node / spots.nodeWidth);
-        const reach = brushReach(start, hx, hy, options.size);
-        if (nearest === null || reach < nearest.reach) nearest = { node, ground: spot.ground, reach };
-        const chance =
-          share *
-          edgeWeight(brushReach(at, hx, hy, options.size)) *
-          (1 - preset.clumping + 2 * preset.clumping * clumpAt(seed, hx, hy));
-        if (random() < chance && sow(node, spot.ground)) added++;
+        const fromStart = brushReach(start, hx, hy, options.size);
+        if (spot.blocked === null && (nearest === null || fromStart < nearest.reach))
+          nearest = { node, ground: spot.ground, reach: fromStart };
+        covered.set(node, { ground: spot.ground, blocked: spot.blocked, reach });
       }
+      // A node is decided once the brush has left it, at the nearest it came, so a drag sows its middle as
+      // densely as a click sows its own.
+      const under = new Set(nodes);
+      let added = 0;
+      for (const [node, held] of covered) {
+        if (under.has(node)) continue;
+        covered.delete(node);
+        added += decide(node, held);
+      }
+      return added;
+    },
+    finish() {
+      let added = 0;
+      for (const [node, held] of covered) added += decide(node, held);
+      covered.clear();
       return added;
     },
     fallback() {
@@ -470,8 +528,7 @@ function herdStamper(
   preset: HerdPreset,
   options: ScatterOptions,
   random: Random,
-  sown: Sown[],
-  refusals: ReturnType<typeof refusalTally>,
+  { sown, refusals }: StrokeTally,
 ): Stamper {
   const { terrain } = scope;
   const taken = new Set(unitNodes(terrain, scope.script.units));
@@ -507,6 +564,7 @@ function herdStamper(
       }
       return 1;
     },
+    finish: () => 0,
     fallback: () => 0,
   };
 }
@@ -516,8 +574,7 @@ function shoalStamper(
   content: ScatterContent,
   preset: ShoalPreset,
   options: ScatterOptions,
-  sown: Sown[],
-  refusals: ReturnType<typeof refusalTally>,
+  { sown, refusals }: StrokeTally,
 ): Stamper {
   const { terrain } = scope;
   const spacing = spacingPx(preset, options);
@@ -551,6 +608,7 @@ function shoalStamper(
       sown.push({ thing: 'shoal', hx, hy, count: SHOAL_FISH.initial });
       return 1;
     },
+    finish: () => 0,
     fallback: () => 0,
   };
 }
@@ -578,13 +636,16 @@ export function scatterEstimate(
   const nodes = brushNodes(scope.terrain, at, options.size);
   const kindOf = spots.kindsOf(nodes);
   const refusals = refusalTally();
-  const none = new Set<number>();
   let expected = 0;
   let open = 0;
   for (const node of nodes) {
-    const spot = spots.spotAt(node, kindOf, none);
-    if (isRefusal(spot) || spots.partsFor(spot.ground).length === 0) {
-      refusals.add(isRefusal(spot) ? spot : { reason: 'ground', ground: spot.ground });
+    const spot = spots.spotAt(node, kindOf);
+    if (isRefusal(spot)) {
+      refusals.add(spot);
+      continue;
+    }
+    if (spot.blocked !== null || spots.partsFor(spot.ground).length === 0) {
+      refusals.add(spot.blocked !== null ? { reason: 'taken' } : { reason: 'ground', ground: spot.ground });
       continue;
     }
     open++;

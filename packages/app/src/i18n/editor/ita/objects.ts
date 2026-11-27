@@ -151,7 +151,7 @@ export const objects = {
       },
       bigRocks: {
         label: 'Campo di massi',
-        tip: 'Rocce grandi e medie: grigie sulla roccia, brune sul deserto e sul prato, innevate sulla neve.',
+        tip: 'Grandi rocce isolate, sparse qua e là: grigie sulla roccia, brune sul deserto e sul prato, innevate sulla neve.',
         words: 'massi rocce guglie',
         count: { one: '{count} masso', few: '{count} massi', many: '{count} massi' },
         things: 'i massi',
@@ -186,14 +186,14 @@ export const objects = {
       },
       game: {
         label: 'Selvaggina',
-        tip: 'Branchi di caprioli, cervi, cinghiali e lepri lontani tra loro, dove gli animali possono camminare.',
+        tip: 'Branchi di caprioli, cervi, cinghiali e lepri, un branco ogni dozzina di campi, dove gli animali possono camminare.',
         words: 'selvaggina animali caccia caprioli cervi cinghiali lepri',
         count: { one: '{count} branco', few: '{count} branchi', many: '{count} branchi' },
         things: 'i branchi',
       },
       predators: {
         label: 'Predatori',
-        tip: 'Lupi e orsi in branchi lontani tra loro, dove gli animali possono camminare.',
+        tip: 'Lupi e orsi, un branco ogni dozzina di campi, dove gli animali possono camminare.',
         words: 'predatori lupi orsi',
         count: { one: '{count} branco', few: '{count} branchi', many: '{count} branchi' },
         things: 'i branchi',
@@ -233,6 +233,8 @@ export const objects = {
     estimate: 'circa {things}',
     nothing: 'Qui non è stato posato nulla: {reason}.',
     cancelled: 'Spargimento interrotto, non è stato posato nulla.',
+    skipped: 'Tralasciati: {things} ({reasons}).',
+    skippedBy: { unit: 'sotto persone e animali', building: 'sotto gli edifici', road: 'sulla strada' },
     grows: '{things} non crescono {where}',
     lies: '{things} non stanno {where}',
     where: {
@@ -572,6 +574,8 @@ export const objects = {
     fishOnWater: 'pesci solo in acqua',
     shoalsFull: 'la mappa ha già {most} banchi',
     noWay: 'qui non si arriva a piedi',
+    unitHere: 'qui sta una persona, un animale o un veicolo',
+    roadHere: 'qui passa la strada',
     noRoom: "qui non c'è posto per un branco",
     count: 'questo numero è fuori intervallo',
     noFreeId: 'la mappa ha finito i numeri delle unità',

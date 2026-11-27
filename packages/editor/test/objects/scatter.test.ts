@@ -2,9 +2,10 @@ import { GROUND_WATER, HALF_CELLS_PER_CELL } from '@open-northland/data';
 import { groundLatticeOf, groundTable } from '@open-northland/data/map-format';
 import { describe, expect, it } from 'vitest';
 import { createHistory } from '../../src/history/index.js';
-import { type MapModel, NO_OBJECT } from '../../src/model/index.js';
+import { IN_SET, type MapModel, NO_OBJECT } from '../../src/model/index.js';
 import {
   beginScatter,
+  freeNodes,
   type LandscapeKind,
   SCATTER_PRESETS,
   type ScatterOptions,
@@ -13,7 +14,8 @@ import {
   scatterEstimate,
   writeScatter,
 } from '../../src/objects/index.js';
-import { openGround } from '../support/ground.js';
+import { DENSITY_FACTORS } from '../../src/objects/presets.js';
+import { openGround, uniformGround } from '../support/ground.js';
 
 /** The hand-built map: 20 x 20 cells, meadow in its west half, mountain in its east half, a lake of water
  *  in the middle of its north. */
@@ -43,6 +45,21 @@ const EVERY_NODE = Array.from({ length: NODES_ACROSS * NODES_ACROSS }, (_, node)
   hx: node % NODES_ACROSS,
   hy: Math.floor(node / NODES_ACROSS),
 }));
+/** A long meadow for a straight drag along its middle row: its size in cells, where the stroke starts in
+ *  from the ends, how far apart its stamps fall, the share of the radius the measured band reaches either
+ *  side, and how far its density may stray from the preset's share at the density. */
+const LONG = {
+  width: 400,
+  height: 40,
+  sizes: [5, 11, 25],
+  from: 60,
+  every: 2,
+  bandRows: 0.5,
+  tolerance: 0.25,
+};
+/** A block of the west meadow, clear of the stand and the mountain, `side` nodes wide: `rows` of animals,
+ *  as many of road and as many under building walls. */
+const VILLAGE = { x0: 2, y0: 30, side: 14, rows: 2, blocks: 3 } as const;
 /** A brush wide enough that a stamp at every fifth node covers the map. */
 const WIDE = 5;
 const STAMP_EVERY = 5;
@@ -72,6 +89,14 @@ const KINDS = new Map<string, LandscapeKind>(
     },
   ]),
 );
+
+/** What sowing reads besides the map, with no building's walls on any node. */
+const contentOf = (model: MapModel) => ({
+  grounds: GROUNDS,
+  kinds: KINDS,
+  free: freeNodes(model.main, () => false),
+  stands: () => true,
+});
 
 /** Numbers 0 up to 1 from `seed`, the same run for the same seed. */
 function seeded(seed: number): () => number {
@@ -123,13 +148,7 @@ const options = (overrides: Partial<ScatterOptions> = {}): ScatterOptions => ({
 
 /** One stroke of `preset` stamped across the whole map, ended. */
 function sowAll(model: MapModel, preset: ScatterPreset, with_: ScatterOptions, seed = 1): readonly Sown[] {
-  const stroke = beginScatter(
-    model.main,
-    { grounds: GROUNDS, kinds: KINDS, stands: () => true },
-    preset,
-    with_,
-    seeded(seed),
-  );
+  const stroke = beginScatter(model.main, contentOf(model), preset, with_, seeded(seed));
   for (const at of EVERY_NODE) if (at.hx % STAMP_EVERY === 0 && at.hy % STAMP_EVERY === 0) stroke.stamp(at);
   return stroke.end();
 }
@@ -201,9 +220,10 @@ describe('a stroke of „Rozsiej”', () => {
   });
 
   it('sows one thing for a click of a narrow brush that its chance passed over, where the node takes it', () => {
+    const model = opened();
     const stroke = beginScatter(
-      opened().main,
-      { grounds: GROUNDS, kinds: KINDS, stands: () => true },
+      model.main,
+      contentOf(model),
       presetOf('forest'),
       options({ size: 1, density: 1 }),
       () => 1 - Number.EPSILON,
@@ -219,7 +239,7 @@ describe('a stroke of „Rozsiej”', () => {
     const edit = model.editTerrain(null);
     edit.set('objectType', lake.hy * NODES_ACROSS + lake.hx, edit.nameIndex('objects', 'beech 01'));
     edit.finish(STEP);
-    const content = { grounds: GROUNDS, kinds: KINDS, stands: () => true };
+    const content = contentOf(model);
     const stroke = beginScatter(model.main, content, presetOf('forest'), options({ size: 1 }), seeded(5));
     stroke.stamp(lake);
     expect(stroke.refusal()).toEqual({ reason: 'water' });
@@ -227,7 +247,7 @@ describe('a stroke of „Rozsiej”', () => {
 
   it('says why a stroke on the mountain sows nothing, and estimates a click on the meadow', () => {
     const model = opened();
-    const content = { grounds: GROUNDS, kinds: KINDS, stands: () => true };
+    const content = contentOf(model);
     const stroke = beginScatter(model.main, content, presetOf('palms'), options({ size: 1 }), seeded(2));
     stroke.stamp({ hx: 34, hy: 30 });
     expect([stroke.end(), stroke.refusal()]).toEqual([[], { reason: 'ground', ground: 'mountain' }]);
@@ -258,7 +278,7 @@ describe('a stroke of „Rozsiej”', () => {
     const walks = (hx: number) => hx < NODES_ACROSS / 2;
     const stroke = beginScatter(
       model.main,
-      { grounds: GROUNDS, kinds: KINDS, stands: walks },
+      { ...contentOf(model), stands: walks },
       presetOf('game'),
       options({ density: DENSEST }),
       seeded(3),
@@ -278,7 +298,7 @@ describe('a stroke of „Rozsiej”', () => {
 
   it('sows shoals on water only', () => {
     const model = opened();
-    const content = { grounds: GROUNDS, kinds: KINDS, stands: () => true };
+    const content = contentOf(model);
     const stroke = beginScatter(
       model.main,
       content,
@@ -291,5 +311,86 @@ describe('a stroke of „Rozsiej”', () => {
     const sown = stroke.end();
     expect(sown.length).toBeGreaterThan(0);
     expect(sown.every(({ hx, hy }) => kinds[hy * NODES_ACROSS + hx] === GROUND_WATER)).toBe(true);
+  });
+
+  it('sows the middle of a long drag as densely as a click sows its own, at every size and density', () => {
+    const { model } = openGround(uniformGround(LONG.width, LONG.height, 'meadow green', 'meadow 01'));
+    const forest = presetOf('forest');
+    if (forest.sows !== 'landscape') throw new Error('the forest sows landscape');
+    const nodesAcross = LONG.width * HALF_CELLS_PER_CELL;
+    const middle = LONG.height;
+    for (const size of LONG.sizes) {
+      for (const [step, factor] of DENSITY_FACTORS.entries()) {
+        const stroke = beginScatter(
+          model.main,
+          contentOf(model),
+          forest,
+          options({ size, density: step + 1 }),
+          seeded(size + step),
+        );
+        for (let hx = LONG.from; hx <= nodesAcross - LONG.from; hx += LONG.every)
+          stroke.stamp({ hx, hy: middle });
+        const sown = new Set(stroke.end().map(({ hx, hy }) => hy * nodesAcross + hx));
+        // The band the brush's solid middle passed over, away from the stroke's two ends.
+        const rows = Math.floor(size * LONG.bandRows);
+        let nodes = 0;
+        let taken = 0;
+        for (let hy = middle - rows; hy <= middle + rows; hy++)
+          for (let hx = LONG.from + 2 * size; hx <= nodesAcross - LONG.from - 2 * size; hx++) {
+            nodes++;
+            if (sown.has(hy * nodesAcross + hx)) taken++;
+          }
+        expect(Math.abs(taken / nodes / (forest.share * factor) - 1)).toBeLessThan(LONG.tolerance);
+      }
+    }
+  });
+
+  it('never sows where a unit, a building or the road stands, and counts what it left out there', () => {
+    const model = opened();
+    // Rows of animals, then of road, then building walls under the rest.
+    const units = Array.from({ length: VILLAGE.side * VILLAGE.rows }, (_, at) => ({
+      id: `u${at + 1}` as const,
+      kind: 'animal' as const,
+      hx: VILLAGE.x0 + (at % VILLAGE.side),
+      hy: VILLAGE.y0 + Math.floor(at / VILLAGE.side),
+      seat: 'wild' as const,
+      species: 'deers',
+    }));
+    model.setDocument(
+      null,
+      'script',
+      { ...model.main.script, units: [...model.main.script.units, ...units] },
+      ['units'],
+    );
+    const edit = model.editTerrain(null);
+    for (let at = 0; at < VILLAGE.side * VILLAGE.rows; at++) {
+      const hy = VILLAGE.y0 + VILLAGE.rows + Math.floor(at / VILLAGE.side);
+      edit.set('roads', hy * NODES_ACROSS + VILLAGE.x0 + (at % VILLAGE.side), IN_SET);
+    }
+    edit.finish(STEP);
+    const building = (hx: number, hy: number) =>
+      hy >= VILLAGE.y0 + 2 * VILLAGE.rows &&
+      hy < VILLAGE.y0 + VILLAGE.blocks * VILLAGE.rows &&
+      hx >= VILLAGE.x0 &&
+      hx < VILLAGE.x0 + VILLAGE.side;
+    const stroke = beginScatter(
+      model.main,
+      { ...contentOf(model), free: freeNodes(model.main, building) },
+      presetOf('forest'),
+      options(),
+      seeded(9),
+    );
+    for (const at of EVERY_NODE) if (at.hx % STAMP_EVERY === 0 && at.hy % STAMP_EVERY === 0) stroke.stamp(at);
+    const inVillage = stroke
+      .end()
+      .filter(
+        ({ hx, hy }) =>
+          hx >= VILLAGE.x0 &&
+          hx < VILLAGE.x0 + VILLAGE.side &&
+          hy >= VILLAGE.y0 &&
+          hy < VILLAGE.y0 + VILLAGE.blocks * VILLAGE.rows,
+      );
+    expect(inVillage).toEqual([]);
+    expect([...stroke.skipped.keys()].sort()).toEqual(['building', 'road', 'unit']);
   });
 });

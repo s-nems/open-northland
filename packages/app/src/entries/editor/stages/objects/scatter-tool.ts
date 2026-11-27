@@ -3,12 +3,14 @@ import type { History } from '@open-northland/editor/history';
 import type { MapModel } from '@open-northland/editor/model';
 import {
   beginScatter,
+  type FreeNodes,
   type LandscapeKind,
   type ScatterContent,
   type ScatterOptions,
   type ScatterRefusal,
   type ScatterStroke,
   type ScatterWriteRefusal,
+  type SkippedBy,
   type Sown,
   scatterEstimate,
   writeScatter,
@@ -42,6 +44,8 @@ export interface ScatterToolDeps {
   readonly grounds: GroundTable;
   /** Every landscape kind of the content by name. */
   readonly kinds: ReadonlyMap<string, LandscapeKind>;
+  /** Which nodes are free for a landscape object, the answer „Postaw” places by too. */
+  readonly free: FreeNodes;
   readonly sprite: (name: string, level: number) => Promise<MapObjectSprite | null>;
   readonly map: ObjectsMap;
   readonly sowing: () => Sowing;
@@ -66,6 +70,8 @@ export interface ScatterTool {
 const SMALLER_KEY = '[';
 const LARGER_KEY = ']';
 const ESC_KEY = 'Esc';
+/** What a stroke left out, named in this order. */
+const SKIPPED_ORDER: readonly SkippedBy[] = ['building', 'unit', 'road'];
 
 /** The words that say why `refusal` sows nothing for `entry`. */
 export function scatterRefusalText(
@@ -113,9 +119,14 @@ export function createScatterTool(deps: ScatterToolDeps): ScatterTool {
   const words = deps.words.objects;
   const { scatter } = words;
   const tag = bcp47Tag();
-  const content: ScatterContent = { grounds: deps.grounds, kinds: deps.kinds, stands: map.walkable };
+  const content: ScatterContent = {
+    grounds: deps.grounds,
+    kinds: deps.kinds,
+    free: deps.free,
+    stands: map.walkable,
+  };
   let hovered: OutlineCentre | null = null;
-  let stroke: { readonly sowing: Sowing; readonly scatter: ScatterStroke } | null = null;
+  let stroke: { readonly sowing: Sowing; readonly scatter: ScatterStroke; ghosts: number } | null = null;
   /** Whether the outline and the word at the pointer are shown, so a tool put away hides them once. */
   let shown = false;
   /** The estimate last read, by what it read: the node, the preset, the options and the map's edit. */
@@ -147,16 +158,19 @@ export function createScatterTool(deps: ScatterToolDeps): ScatterTool {
         : { key, text: scatterRefusalText(words, entry, refusal), refused: true };
     return estimated;
   };
-  /** The ghosts of what the stroke has sown. */
-  const showSown = (sown: readonly Sown[]): void => {
-    map.marks.sowing(
-      sown.map((thing) => ({
-        hx: thing.hx,
-        hy: thing.hy,
-        picture: thing.thing === 'landscape' ? pictureOf(thing.kind.name, thing.level) : null,
-        tint: thing.thing === 'shoal' ? FISH_TINT : PLAIN_TINT,
-      })),
-    );
+  /** The ghost of a sown thing. */
+  const markOf = (thing: Sown): SownMark => ({
+    hx: thing.hx,
+    hy: thing.hy,
+    picture: thing.thing === 'landscape' ? pictureOf(thing.kind.name, thing.level) : null,
+    tint: thing.thing === 'shoal' ? FISH_TINT : PLAIN_TINT,
+  });
+  /** The ghosts of what the stroke sowed since they were last drawn: a stamp draws what it added. */
+  const showSown = (): void => {
+    if (stroke === null) return;
+    const { sown } = stroke.scatter;
+    map.marks.sown(sown.slice(stroke.ghosts).map(markOf));
+    stroke.ghosts = sown.length;
   };
   /** The ghost picture of `name` at `level`; null until the map's loader gives it, then the ghosts are
    *  drawn again. */
@@ -174,7 +188,8 @@ export function createScatterTool(deps: ScatterToolDeps): ScatterTool {
           ? null
           : { texture, offsetX: frame.offsetX, offsetY: frame.offsetY },
       );
-      if (stroke !== null) showSown(stroke.scatter.sown);
+      // A picture that came after its ghosts were drawn: the stroke's ghosts are drawn again with it.
+      if (stroke !== null) map.marks.sowing(stroke.scatter.sown.map(markOf));
     });
     return null;
   };
@@ -218,6 +233,15 @@ export function createScatterTool(deps: ScatterToolDeps): ScatterTool {
       keys,
     });
   };
+  /** What a stroke left out where units, buildings or the road stand, in words; null for nothing. */
+  const skippedText = (entry: PresetEntry, skipped: ReadonlyMap<SkippedBy, number>): string | null => {
+    const total = [...skipped.values()].reduce((sum, count) => sum + count, 0);
+    if (total === 0) return null;
+    const reasons = SKIPPED_ORDER.filter((by) => (skipped.get(by) ?? 0) > 0).map(
+      (by) => scatter.skippedBy[by],
+    );
+    return formatMessage(scatter.skipped, { things: counted(entry, total), reasons: reasons.join(', ') });
+  };
   const write = (sowing: Sowing, sown: readonly Sown[], count: number): void => {
     const { entry } = sowing;
     const name = { key: 'objects.steps.scatter', params: { preset: entry.label, count } };
@@ -240,7 +264,7 @@ export function createScatterTool(deps: ScatterToolDeps): ScatterTool {
       const sowing = deps.sowing();
       const rng = new Rng(deps.seed());
       const open = beginScatter(model.main, content, sowing.entry.preset, sowing.options, () => rng.next());
-      stroke = { sowing, scatter: open };
+      stroke = { sowing, scatter: open, ghosts: 0 };
       // The brush's stamp spacing counted in nodes, half the way it counts in vertices, so a drag of a
       // narrow brush misses no node.
       const spacing = stampSpacing(sowing.options.size);
@@ -265,12 +289,14 @@ export function createScatterTool(deps: ScatterToolDeps): ScatterTool {
               return;
             }
             write(sowing, sown, count);
+            const skipped = skippedText(sowing.entry, open.skipped);
+            if (skipped !== null) deps.toast(skipped);
           },
           cancel: close,
         },
         stamp(at) {
           open.stamp({ hx: at.column, hy: at.row });
-          showSown(open.sown);
+          showSown();
           refresh();
         },
         along: (from, to) => stampsAlong(from, to, spacing),

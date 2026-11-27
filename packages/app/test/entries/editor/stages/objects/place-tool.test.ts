@@ -4,7 +4,7 @@ import { GROUND_WATER } from '@open-northland/data';
 import { groundLatticeOf, groundTable } from '@open-northland/data/map-format';
 import { createHistory } from '@open-northland/editor/history';
 import { NO_OBJECT, openMapModel } from '@open-northland/editor/model';
-import { landscapeKinds } from '@open-northland/editor/objects';
+import { freeNodes, landscapeKinds } from '@open-northland/editor/objects';
 import { describe, expect, it } from 'vitest';
 import { openedFixture } from '../../../../../../editor/test/fixtures/map.js';
 import { createArmedMap, type MapPick } from '../../../../../src/entries/editor/shell/armed.js';
@@ -32,6 +32,9 @@ const ROCK = landscapeKinds({
 const TREE_NODE = { col: 2, row: 0 };
 const FREE_NODE = { col: 0, row: 0 };
 const BUILDING_NODE = { col: 4, row: 0 };
+/** The fixture's person of seat 0 stands on node (1, 1), and its road runs over node (2, 1). */
+const PERSON_NODE = { col: 1, row: 1 };
+const ROAD_NODE = { col: 2, row: 1 };
 const DRAWN_WALL = { x: 9, y: 9 };
 const CLICK = { alt: false, clientX: 0, clientY: 0 };
 const ALT_CLICK = { ...CLICK, alt: true };
@@ -80,6 +83,7 @@ async function toolOver(
     model,
     history,
     grounds: GROUNDS,
+    free: freeNodes(model.main, (hx, hy) => hx === BUILDING_NODE.col && hy === BUILDING_NODE.row),
     map: {
       arm: (pick) => {
         seen.pick = pick;
@@ -102,7 +106,7 @@ async function toolOver(
       spaceGrabs: () => false,
       armed: () => false,
       outline: () => {},
-      marks: { erasing: () => {}, found: () => {}, shoals: () => {}, sowing: () => {} },
+      marks: { erasing: () => {}, found: () => {}, shoals: () => {}, sowing: () => {}, sown: () => {} },
       centreOn: () => {},
       scale: () => 1,
     },
@@ -135,6 +139,10 @@ describe('the place tool', () => {
     expect(seen.hints.at(-1)).toBe('nic nie stawia: zajęte: Drzewo 1');
     pick.hovering?.(BUILDING_NODE, false);
     expect(seen.ghosts.at(-1)?.refusal).toBe('zajęte: Koszary');
+    pick.hovering?.(PERSON_NODE, false);
+    expect(seen.ghosts.at(-1)?.refusal).toBe('tu stoi człowiek, zwierzę albo wehikuł');
+    pick.hovering?.(ROAD_NODE, false);
+    expect(seen.ghosts.at(-1)?.refusal).toBe('tu biegnie droga');
     pick.hovering?.({ col: -2, row: 0 }, true);
     expect([seen.ghosts.at(-1)?.refusal, seen.hints.at(-1)]).toEqual([
       'poza mapą',

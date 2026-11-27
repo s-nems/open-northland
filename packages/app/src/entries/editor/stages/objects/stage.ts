@@ -1,7 +1,12 @@
 import type { GroundTable } from '@open-northland/data/map-format';
 import type { History } from '@open-northland/editor/history';
 import type { MapModel } from '@open-northland/editor/model';
-import type { CensusKind, LandscapeKind, LatticeNode } from '@open-northland/editor/objects';
+import {
+  type CensusKind,
+  freeNodes,
+  type LandscapeKind,
+  type LatticeNode,
+} from '@open-northland/editor/objects';
 import { BRUSH_SIZE } from '@open-northland/editor/terrain';
 import type { MapObjectSprite } from '@open-northland/render';
 import type { ChestKind } from '@open-northland/sim';
@@ -215,6 +220,9 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
       entry.thing === 'landscape' ? [[entry.kind.name, entry.kind] as const] : [],
     ),
   );
+  // One answer for every tool whether a node is free for a landscape object; a building's walls come from
+  // the world the view shows.
+  const free = freeNodes(model.main, (hx, hy) => deps.map.buildingAt(hx, hy) !== null);
   const eraseTool = createEraseTool({
     words: deps.words,
     model,
@@ -232,6 +240,7 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
     history: deps.history,
     content,
     kinds,
+    free,
     map: deps.map,
     toast: deps.toast,
     scatters: () => open && tool === 'scatter' && !deps.busy(),
@@ -261,6 +270,7 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
     model,
     history: deps.history,
     grounds: content.grounds,
+    free,
     map: deps.map,
     sprite: content.sprite,
     labelOf: (name) => byName.get(name)?.label ?? name,
