@@ -96,6 +96,7 @@ export const planWords = {
     '待填写：{count} 个字段。填写前游戏不会载入这张地图。',
     '待填写：{count} 个字段。填写前游戏不会载入这张地图。',
   ),
+  blank: '这名玩家还没有计划：电脑自行操控它。第一次修改会写入计划，控制方式变为“{mapAi}”。',
   unfilledGo: '显示第一个',
   switches: {
     title: '玩家开关',

@@ -20,6 +20,7 @@ import {
   type PlanChange,
   type PlanStep,
   planEdit,
+  planOf,
   type RowDefaults,
   removeCondition,
   removeTask,
@@ -82,7 +83,12 @@ const KEYS = {
   addCondition: 'conditions:add',
   addTask: 'actions:add',
 } as const;
-const DELETE_GAP = ', ';
+/** The undo step of each edit of a line of either list. */
+type RowEdit = 'remove' | 'move' | 'change';
+const ROW_STEPS: Readonly<Record<LineList, Readonly<Record<RowEdit, PlanStep>>>> = {
+  conditions: { remove: 'conditionRemove', move: 'conditionMove', change: 'condition' },
+  actions: { remove: 'taskRemove', move: 'taskMove', change: 'task' },
+};
 
 export interface PlanViewDeps {
   readonly ctx: PlayersContext;
@@ -107,9 +113,11 @@ export interface PlanView {
   seat(): Seat | null;
   /** Draw the shown plan again from the documents in place, keeping the keyboard where it is. */
   refresh(): void;
-  /** Put the keyboard on control `key` of the plan, a line's own or the form's; on the plan's first
-   *  empty field for `unfilled`. */
+  /** Put the keyboard on control `key` of the plan, a line's own or the form's, else on the add button
+   *  of the list a line of `key` stood in. */
   focus(key: string): void;
+  /** Put the keyboard on the plan's first field to fill in, else on its way back. */
+  focusStart(): void;
   /** Put the keyboard on the field `path` of the plan names, as a use or a refusal names it. */
   focusPath(path: readonly (string | number)[]): void;
   setPane(state: PaneState): void;
@@ -178,7 +186,9 @@ export function createPlanView(deps: PlanViewDeps): PlanView {
       case 'countedFrom': {
         const named = names();
         const rows = plan().conditions;
-        const list = change.by.map((at) => named.condition(rows[at]?.slot ?? -1) ?? GAP).join(DELETE_GAP);
+        const list = change.by
+          .map((at) => named.condition(rows[at]?.slot ?? -1) ?? GAP)
+          .join(words.rules.vocabulary.values.list);
         return formatMessage(refusals.countedFrom, { names: list });
       }
       case 'noSource':
@@ -242,6 +252,8 @@ export function createPlanView(deps: PlanViewDeps): PlanView {
     if (first !== undefined) focusPath(first);
   });
   unfilled.append(unfilledText, ' ', unfilledGo);
+  const blank = element('p', 'editor-note editor-plan__blank');
+  write(blank, formatMessage(own.blank, { mapAi: messages().mainMenu.lobby.vacantMapAi }));
 
   // ---------- the slots and the lines ----------
   const slots = createPlanSlots({
@@ -270,18 +282,7 @@ export function createPlanView(deps: PlanViewDeps): PlanView {
     actionUp: own.rowUp,
     actionDown: own.rowDown,
   };
-  const step = (list: LineList, kind: 'remove' | 'move' | 'change'): PlanStep =>
-    list === 'conditions'
-      ? kind === 'remove'
-        ? 'conditionRemove'
-        : kind === 'move'
-          ? 'conditionMove'
-          : 'condition'
-      : kind === 'remove'
-        ? 'taskRemove'
-        : kind === 'move'
-          ? 'taskMove'
-          : 'task';
+  const step = (list: LineList, kind: RowEdit): PlanStep => ROW_STEPS[list][kind];
   const kindAt = (list: LineList, index: number): string | undefined =>
     (list === 'conditions' ? plan().conditions[index] : plan().tasks[index])?.kind;
   const notes = { conditions: createNote(), actions: createNote() };
@@ -454,7 +455,9 @@ export function createPlanView(deps: PlanViewDeps): PlanView {
   const keptList = element('ul', 'editor-plan__keptlist');
   const keptNote = element('p', 'editor-note');
   write(keptNote, own.kept.note);
-  kept.append(...section(own.kept.title, ''), keptNote, keptList);
+  const keptTitle = element('h4', 'on-section');
+  write(keptTitle, own.kept.title);
+  kept.append(keptTitle, keptNote, keptList);
 
   const lines = element('section', 'editor-plan__lines');
   lines.append(
@@ -492,7 +495,7 @@ export function createPlanView(deps: PlanViewDeps): PlanView {
   });
   const body = element('div', 'editor-plan__body');
   body.append(switches.element, lines);
-  root.append(head, unfilled, body);
+  root.append(head, blank, unfilled, body);
 
   /** Bring the control of `key` into view and give it the keyboard; whether the plan shows one. */
   function focusControl(key: string): boolean {
@@ -557,6 +560,7 @@ export function createPlanView(deps: PlanViewDeps): PlanView {
       })),
     );
     seatChoice.setActive(String(current.seat));
+    setHidden(blank, planOf(view.script, current.seat) !== undefined);
     const empty = emptyPlanFields(current).length;
     setHidden(unfilled, empty === 0);
     write(unfilledText, formatMessage(pluralForm(empty, own.unfilled, tag), { count: empty }));
@@ -600,18 +604,16 @@ export function createPlanView(deps: PlanViewDeps): PlanView {
     seat: () => shown,
     refresh,
     focus(key) {
-      if (key === KEYS.unfilled) {
-        const [first] = emptyPlanFields(plan());
-        if (first !== undefined) {
-          focusPath(first);
-          return;
-        }
-      }
       if (focusControl(key) || focusLineKey(key)) return;
       // A line an undo took away leaves the keyboard on its list's add button.
       const [list] = key.split(':');
       const add = list === 'conditions' ? KEYS.addCondition : list === 'actions' ? KEYS.addTask : null;
       if (add === null || !focusControl(add)) back.focus();
+    },
+    focusStart() {
+      const [first] = emptyPlanFields(plan());
+      if (first === undefined) back.focus();
+      else focusPath(first);
     },
     focusPath,
     setPane(state) {

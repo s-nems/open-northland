@@ -97,6 +97,8 @@ export const planWords = {
     'Do uzupełnienia: {count} pola. Gra nie wczyta tej mapy, dopóki ich nie uzupełnisz.',
     'Do uzupełnienia: {count} pól. Gra nie wczyta tej mapy, dopóki ich nie uzupełnisz.',
   ),
+  blank:
+    'Ten gracz nie ma jeszcze planu: komputer prowadzi go sam. Pierwsza zmiana zapisze plan, a sterowanie zmieni się na „{mapAi}”.',
   unfilledGo: 'Pokaż pierwsze',
   switches: {
     title: 'Przełączniki gracza',

@@ -235,7 +235,7 @@ export function createPlayersStage(deps: PlayersStageDeps): PlayersStage {
     planView.show(seat);
     render();
     if (path !== undefined) planView.focusPath(path);
-    else planView.focus('plan.unfilled');
+    else planView.focusStart();
   }
   /** „Wróć do listy graczy”: the seat's detail again, the keyboard on its way into the plan. */
   function closePlan(): void {

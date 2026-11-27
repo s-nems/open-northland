@@ -96,6 +96,8 @@ export const planWords = {
     'To fill in: {count} fields. The game will not load this map until they are filled.',
     'To fill in: {count} fields. The game will not load this map until they are filled.',
   ),
+  blank:
+    'This player has no plan yet: the computer runs it on its own. The first change writes the plan, and the control becomes “{mapAi}”.',
   unfilledGo: 'Show the first one',
   switches: {
     title: 'Player switches',

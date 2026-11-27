@@ -89,3 +89,6 @@
     monospace;
   overflow-wrap: anywhere;
 }
+.on-hud .editor-plan__blank {
+  margin: 0 18px 6px;
+}

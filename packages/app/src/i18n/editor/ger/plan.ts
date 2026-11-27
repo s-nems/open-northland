@@ -98,6 +98,8 @@ export const planWords = {
     'Auszufüllen: {count} Felder. Das Spiel lädt diese Karte erst, wenn sie ausgefüllt sind.',
     'Auszufüllen: {count} Felder. Das Spiel lädt diese Karte erst, wenn sie ausgefüllt sind.',
   ),
+  blank:
+    'Dieser Spieler hat noch keinen Plan: Der Computer führt ihn selbst. Die erste Änderung schreibt den Plan, und die Steuerung wird zu „{mapAi}“.',
   unfilledGo: 'Das erste zeigen',
   switches: {
     title: 'Schalter des Spielers',

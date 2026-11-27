@@ -98,6 +98,8 @@ export const planWords = {
     'Da compilare: {count} campi. Il gioco non carica questa mappa finché non li compili.',
     'Da compilare: {count} campi. Il gioco non carica questa mappa finché non li compili.',
   ),
+  blank:
+    'Questo giocatore non ha ancora un piano: il computer lo guida da solo. La prima modifica scrive il piano e il controllo diventa «{mapAi}».',
   unfilledGo: 'Mostra il primo',
   switches: {
     title: 'Interruttori del giocatore',
