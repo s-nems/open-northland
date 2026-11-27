@@ -30,6 +30,7 @@ import {
 import { createEraseOptions } from './erase-options.js';
 import { createEraseTool, type EraserOptions } from './erase-tool.js';
 import { createFindFoot } from './find.js';
+import { kindPickerKinds } from './kind-picker.js';
 import type { ObjectsMap } from './map.js';
 import { createPlaceOptions, type OwnerChoice } from './options.js';
 import { createPicker } from './picker.js';
@@ -178,7 +179,8 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
   const picker = createPicker({
     words,
     catalogue,
-    sprite: content.sprite,
+    kinds: kindPickerKinds(words, content.sprite),
+    label: words.catalogue,
     onChoose(entry, remembered) {
       if (remembered) picker.remember(entry);
       select(entry);

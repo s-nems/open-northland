@@ -1,33 +1,35 @@
-import type { MapObjectSprite } from '@open-northland/render';
 import { GLYPH } from '../../../../hud/dom/icons.js';
 import { button, element, setAttribute, setChildren, setTip, write } from '../../../../hud/dom/parts/dom.js';
 import { pictureSlot } from '../../../../hud/dom/static-picture.js';
-import type { EditorMessages } from '../../../../i18n/editor/index.js';
-import { formatMessage } from '../../../../i18n/index.js';
 import { type GridLines, rovingGrid } from '../../shell/grid.js';
-import { type CatalogueEntry, pictureOf } from './catalogue.js';
-import { createObjectThumbs } from './thumbs.js';
 
 /** Tiles to a line (UI.md "Catalogue"). */
 const TILES_PER_LINE = 3;
-/** The corner mark of a kind the game draws with another kind's picture. */
-const ALIKE_MARK = '≈';
 
 /** Tiles under a heading; a null heading shows none. */
-export interface TileGroup {
+export interface TileGroup<Entry> {
   readonly heading: string | null;
-  readonly entries: readonly CatalogueEntry[];
+  readonly entries: readonly Entry[];
 }
 
-export interface CatalogueTiles {
+/** How an entry shows as a tile: its label, its tooltip, the marks in its corner and its picture,
+ *  drawn into `image`; false where it has none to draw. */
+export interface TileLook<Entry> {
+  label(entry: Entry): string;
+  tip(entry: Entry): string;
+  marks(entry: Entry): readonly HTMLElement[];
+  paint(entry: Entry, image: HTMLImageElement): Promise<boolean>;
+}
+
+export interface CatalogueTiles<Entry> {
   readonly element: HTMLElement;
   /** Show `groups` as tiles, `chosen` pressed while the tool is `armed`; `empty` in place of tiles
    *  when there are none. */
-  show(groups: readonly TileGroup[], chosen: CatalogueEntry, armed: boolean, empty: string): void;
+  show(groups: readonly TileGroup<Entry>[], chosen: Entry, armed: boolean, empty: string): void;
   /** Hand the keyboard to the first tile shown; false when none is. */
   focusFirst(): boolean;
   /** Scroll `entry`'s tile into view. */
-  reveal(entry: CatalogueEntry): void;
+  reveal(entry: Entry): void;
   /** Scroll the list to its top. */
   top(): void;
   dispose(): void;
@@ -37,23 +39,21 @@ export interface CatalogueTiles {
  * The catalogue's tiles, a thumbnail and a label each, three to a line under their headings, one tab
  * stop with Home and End on the first and the last tile and Page Up and Page Down a view of lines at a
  * time. A tile is made once and kept for the session, and its picture is drawn the first time it
- * scrolls into view from the sprite the map's loader gives the kind; a kind that draws nothing shows a
- * star. A rock shows its size.
+ * scrolls into view; an entry without one shows a star.
  */
-export function createCatalogueTiles(
-  words: EditorMessages['objects'],
-  sprite: (name: string, level: number) => Promise<MapObjectSprite | null>,
-  onChoose: (entry: CatalogueEntry) => void,
-): CatalogueTiles {
+export function createCatalogueTiles<Entry>(
+  label: string,
+  look: TileLook<Entry>,
+  onChoose: (entry: Entry) => void,
+): CatalogueTiles<Entry> {
   const root = element('div', 'editor-objects__catalogue');
   const list = element('div', 'editor-objects__list');
   list.setAttribute('role', 'listbox');
-  list.setAttribute('aria-label', words.catalogue);
+  list.setAttribute('aria-label', label);
   const none = element('p', 'editor-note editor-objects__none');
   root.append(list, none);
-  const thumbs = createObjectThumbs();
-  const tiles = new Map<CatalogueEntry, HTMLButtonElement>();
-  const entryOf = new Map<Element, CatalogueEntry>();
+  const tiles = new Map<Entry, HTMLButtonElement>();
+  const entryOf = new Map<Element, Entry>();
   const headings = new Map<string, HTMLElement>();
   /** The tiles shown, line by line under their headings. */
   let lines: HTMLButtonElement[][] = [];
@@ -65,45 +65,23 @@ export function createCatalogueTiles(
         if (!isIntersecting || entry === undefined) continue;
         observer.unobserve(target);
         const image = target.querySelector('img');
-        const picture = pictureOf(entry);
-        const blank = (): void => image?.replaceWith(element('span', 'editor-objects__blank', GLYPH.star));
-        if (picture === null) blank();
-        else
-          void sprite(picture.name, picture.level).then((drawn) => {
-            if (image === null || thumbs.paint(image, `${picture.name}:${picture.level}`, drawn)) return;
-            blank();
-          });
+        if (image === null) continue;
+        void look.paint(entry, image).then((drawn) => {
+          if (!drawn) image.replaceWith(element('span', 'editor-objects__blank', GLYPH.star));
+        });
       }
     },
     { root },
   );
-  const tileOf = (entry: CatalogueEntry): HTMLButtonElement => {
+  const tileOf = (entry: Entry): HTMLButtonElement => {
     const known = tiles.get(entry);
     if (known !== undefined) return known;
     const tile = button('editor-objects__tile');
     tile.setAttribute('role', 'option');
     const label = element('span', 'editor-objects__label');
-    write(label, entry.label);
-    tile.append(pictureSlot(), label);
-    let tip =
-      entry.thing === 'landscape'
-        ? formatMessage(words.tileTip, { name: entry.label, graphic: entry.kind.name })
-        : entry.label;
-    if (entry.thing === 'landscape' && entry.size !== null) {
-      const size = words.sizes[entry.size];
-      const mark = element('span', 'editor-objects__size');
-      write(mark, size.mark);
-      tile.append(mark);
-      tip = `${tip} · ${formatMessage(words.sizeTip, { size: size.tip })}`;
-    }
-    if (entry.thing === 'landscape' && entry.alike !== null) {
-      // The game draws it with another kind's picture: the tile says so, so it is not taken for that kind.
-      const mark = element('span', 'editor-objects__alike');
-      write(mark, ALIKE_MARK);
-      tile.append(mark);
-      tip = `${tip} · ${formatMessage(words.alikeTip, { kind: entry.alike })}`;
-    }
-    setTip(tile, tip);
+    write(label, look.label(entry));
+    tile.append(pictureSlot(), label, ...look.marks(entry));
+    setTip(tile, look.tip(entry));
     tile.addEventListener('click', () => onChoose(entry));
     tile.addEventListener('focus', () => tile.scrollIntoView({ block: 'nearest' }));
     tiles.set(entry, tile);

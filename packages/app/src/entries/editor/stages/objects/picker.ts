@@ -1,5 +1,4 @@
-import { OBJECT_CATEGORIES, type ObjectCategory } from '@open-northland/editor/objects';
-import type { MapObjectSprite } from '@open-northland/render';
+import type { ObjectCategory } from '@open-northland/editor/objects';
 import { button, element, setAttribute, setChildren, setTip, write } from '../../../../hud/dom/parts/dom.js';
 import { createSwitch } from '../../../../hud/dom/parts/switch.js';
 import { pictureSlot } from '../../../../hud/dom/static-picture.js';
@@ -7,76 +6,89 @@ import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../i18n/index.js';
 import { type GridLines, rovingGrid } from '../../shell/grid.js';
 import { createSearchField } from '../../shell/search-field.js';
-import { type CatalogueEntry, categoryOf, pictureOf, rarelyPlaced, searchCatalogue } from './catalogue.js';
-import { OTHER_GROUPS } from './groups.js';
-import { createObjectThumbs } from './thumbs.js';
-import { createCatalogueTiles, type TileGroup } from './tiles.js';
+import { type SearchWords, searchCatalogue } from './catalogue.js';
+import { createCatalogueTiles, type TileGroup, type TileLook } from './tiles.js';
 
-/** The categories whose things the stage places so far: all but the buildings and people. */
-const PLACED_CATEGORIES: ReadonlySet<ObjectCategory> = new Set(
-  OBJECT_CATEGORIES.filter((category) => category !== 'owned'),
-);
-/** Kinds the „Ostatnie” row keeps. An editor design value after UI.md. */
+/** Entries „Ostatnie” keeps. An editor design value after UI.md. */
 const RECENT_KINDS = 4;
 
-export interface PickerDeps {
-  readonly words: EditorMessages['objects'];
-  /** Every kind, in the catalogue's order. */
-  readonly catalogue: readonly CatalogueEntry[];
-  readonly sprite: (name: string, level: number) => Promise<MapObjectSprite | null>;
-  /** The author chose `entry`: from a tile, „Ostatnie” or search, which `remembered` says puts it in
-   *  „Ostatnie”, or as a category's first kind. */
-  readonly onChoose: (entry: CatalogueEntry, remembered: boolean) => void;
+/** What a picker lists: entries search can find by their words. */
+export interface PickerEntry {
+  readonly search: SearchWords;
 }
 
-/** The catalogue of „Postaw”: chips, „Pokaż wszystkie”, „Ostatnie”, search and tiles. */
-export interface Picker {
+/** How a picker shows its entries: the chips, each category's tiles and each entry's tile. */
+export interface PickerKinds<Entry extends PickerEntry> {
+  /** The chips in their order; a disabled one names why in its tooltip. */
+  readonly chips: readonly { readonly id: ObjectCategory; readonly disabled: string | null }[];
+  readonly categoryOf: (entry: Entry) => ObjectCategory;
+  /** Whether `entry` shows only with „Pokaż wszystkie”; a catalogue without such entries shows no switch. */
+  readonly rarelyPlaced: (entry: Entry) => boolean;
+  /** The tiles of a category's `entries`, under headings where the category has parts. */
+  readonly groups: (entries: readonly Entry[], category: ObjectCategory) => readonly TileGroup<Entry>[];
+  readonly look: TileLook<Entry>;
+}
+
+export interface PickerDeps<Entry extends PickerEntry> {
+  readonly words: EditorMessages['objects'];
+  /** Every entry, in the catalogue's order. */
+  readonly catalogue: readonly Entry[];
+  readonly kinds: PickerKinds<Entry>;
+  /** The accessible name of the tiles' list. */
+  readonly label: string;
+  /** The author chose `entry`: from a tile, „Ostatnie” or search, which `remembered` says puts it in
+   *  „Ostatnie”, or as a category's first entry. */
+  readonly onChoose: (entry: Entry, remembered: boolean) => void;
+}
+
+/** A catalogue: chips, „Pokaż wszystkie”, „Ostatnie”, search and tiles. */
+export interface Picker<Entry> {
   readonly element: HTMLElement;
   /** Show the catalogue with `chosen` pressed, and whether the tool is taken up. */
-  show(chosen: CatalogueEntry, armed: boolean): void;
+  show(chosen: Entry, armed: boolean): void;
   /** Put `entry` first in „Ostatnie”. */
-  remember(entry: CatalogueEntry): void;
+  remember(entry: Entry): void;
   /** Open `entry`'s category unless search is on, and scroll its tile into view. */
-  reveal(entry: CatalogueEntry): void;
-  /** The first kind of a category, which a chip chooses. */
-  firstOf(category: ObjectCategory): CatalogueEntry | undefined;
+  reveal(entry: Entry): void;
+  /** The first entry of a category, which a chip chooses. */
+  firstOf(category: ObjectCategory): Entry | undefined;
   dispose(): void;
 }
 
 /**
- * The catalogue of „Postaw” (UI.md "Catalogue"): one chip per category, the ones placed with tools still
- * being built left out; „Pokaż wszystkie” for the graphics an author rarely places; „Ostatnie” with
- * thumbnails; the search over every category, ranked, whose Enter or Down goes to the first hit; and the
- * tiles, „Inne” under its headings.
+ * A catalogue of the Obiekty stage (UI.md "Catalogue"): one chip per category; „Pokaż wszystkie” for the
+ * entries an author rarely places; „Ostatnie” with thumbnails; the search over every category, ranked,
+ * whose Enter or Down goes to the first hit; and the tiles, under their category's headings.
  */
-export function createPicker(deps: PickerDeps): Picker {
-  const { words, catalogue } = deps;
+export function createPicker<Entry extends PickerEntry>(deps: PickerDeps<Entry>): Picker<Entry> {
+  const { words, catalogue, kinds } = deps;
+  const { categoryOf, rarelyPlaced } = kinds;
   const root = element('div', 'editor-objects__picker');
   let category: ObjectCategory = 'trees';
   let showAll = false;
-  let recent: CatalogueEntry[] = [];
-  let chosen: CatalogueEntry | null = null;
+  let recent: Entry[] = [];
+  let chosen: Entry | null = null;
   let armed = true;
-  const shownKinds = (): readonly CatalogueEntry[] =>
+  const shownKinds = (): readonly Entry[] =>
     showAll ? catalogue : catalogue.filter((entry) => !rarelyPlaced(entry));
 
   const chips = element('div', 'editor-objects__chips');
   chips.setAttribute('role', 'toolbar');
   chips.setAttribute('aria-label', words.categories.label);
-  // A category whose things the stage places with a tool still being built waits off the panel, so the
-  // tiles keep the room.
-  const chipOf = OBJECT_CATEGORIES.filter((id) => PLACED_CATEGORIES.has(id)).map((id) => {
+  const chipOf = kinds.chips.map(({ id, disabled }) => {
     const chip = button('on-button editor-objects__chip');
     write(chip, words.categories[id].label);
-    setTip(chip, words.categories[id].tip);
+    setTip(chip, disabled ?? words.categories[id].tip);
+    if (disabled !== null) chip.setAttribute('aria-disabled', 'true');
     chip.addEventListener('click', () => {
+      if (disabled !== null) return;
       category = id;
       search.input.value = '';
       const first = picker.firstOf(id);
       const held = chosen !== null && categoryOf(chosen) === id;
       if (first !== undefined && !held) deps.onChoose(first, false);
       else draw();
-      // The list opens on the armed kind where the category holds it, else at its top.
+      // The list opens on the armed entry where the category holds it, else at its top.
       if (held && chosen !== null) tiles.reveal(chosen);
       else tiles.top();
     });
@@ -93,28 +105,26 @@ export function createPicker(deps: PickerDeps): Picker {
     draw();
   });
   allRow.append(all.element, allLabel);
+  allRow.hidden = !catalogue.some(rarelyPlaced);
 
   const recentRow = element('div', 'editor-objects__recent');
   const recentLabel = element('span', 'editor-objects__caption');
   write(recentLabel, words.recent);
   const recentNone = element('span', 'editor-note');
   write(recentNone, words.recentNone);
-  const thumbs = createObjectThumbs();
-  const recentButtons = new Map<CatalogueEntry, HTMLButtonElement>();
-  const recentButton = (entry: CatalogueEntry): HTMLButtonElement => {
+  const recentButtons = new Map<Entry, HTMLButtonElement>();
+  const recentButton = (entry: Entry): HTMLButtonElement => {
     const known = recentButtons.get(entry);
     if (known !== undefined) return known;
     const control = button('on-button editor-objects__recent-kind');
-    control.setAttribute('aria-label', entry.label);
-    setTip(control, entry.label);
+    const label = kinds.look.label(entry);
+    control.setAttribute('aria-label', label);
+    setTip(control, label);
     const image = pictureSlot();
     control.append(image);
-    const picture = pictureOf(entry);
-    if (picture === null) write(control, entry.label);
-    else
-      void deps.sprite(picture.name, picture.level).then((drawn) => {
-        if (!thumbs.paint(image, `${picture.name}:${picture.level}`, drawn)) write(control, entry.label);
-      });
+    void kinds.look.paint(entry, image).then((drawn) => {
+      if (!drawn) write(control, label);
+    });
     control.addEventListener('click', () => {
       deps.onChoose(entry, true);
       tiles.reveal(entry);
@@ -136,7 +146,7 @@ export function createPicker(deps: PickerDeps): Picker {
     event.preventDefault();
     deps.onChoose(first, true);
   });
-  const tiles = createCatalogueTiles(words, deps.sprite, (entry) => deps.onChoose(entry, true));
+  const tiles = createCatalogueTiles(deps.label, kinds.look, (entry) => deps.onChoose(entry, true));
   const revealAll = button('on-button editor-objects__reveal-all');
   write(revealAll, words.showAll);
   revealAll.hidden = true;
@@ -149,7 +159,7 @@ export function createPicker(deps: PickerDeps): Picker {
 
   /** What the tiles show now: the ranked hits of a search, those found by their names first and those
    *  only their category finds apart, else the category, „Inne” in its parts. */
-  const groups = (): readonly TileGroup[] => {
+  const groups = (): readonly TileGroup<Entry>[] => {
     const query = search.input.value.trim();
     if (query !== '') {
       const hits = searchCatalogue(shownKinds(), query);
@@ -158,12 +168,10 @@ export function createPicker(deps: PickerDeps): Picker {
         { heading: hits.byName.length > 0 ? words.fromCategories : null, entries: hits.byCategory },
       ];
     }
-    const entries = shownKinds().filter((entry) => categoryOf(entry) === category);
-    if (category !== 'other') return [{ heading: null, entries }];
-    return OTHER_GROUPS.map((group) => ({
-      heading: words.groups[group],
-      entries: entries.filter((entry) => entry.thing === 'landscape' && entry.group === group),
-    }));
+    return kinds.groups(
+      shownKinds().filter((entry) => categoryOf(entry) === category),
+      category,
+    );
   };
   const draw = (): void => {
     const searching = search.input.value.trim() !== '';
@@ -196,12 +204,15 @@ export function createPicker(deps: PickerDeps): Picker {
     revealAll.hidden = !onlyHidden;
   };
 
-  const picker: Picker = {
+  const picker: Picker<Entry> = {
     element: root,
     show(next, nextArmed) {
       chosen = next;
       armed = nextArmed;
-      if (search.input.value.trim() === '' && PLACED_CATEGORIES.has(categoryOf(next)))
+      if (
+        search.input.value.trim() === '' &&
+        kinds.chips.some(({ id, disabled }) => id === categoryOf(next) && disabled === null)
+      )
         category = categoryOf(next);
       // A kind chosen out of the rarely placed ones keeps them shown.
       if (rarelyPlaced(next)) showAll = true;

@@ -390,7 +390,7 @@ const FIND_WEIGHT = 1_000_000;
 const PART_WEIGHT = 1000;
 
 /** What a search finds: the entries it finds by their names, then those only their category finds. */
-export interface CatalogueHits<Entry extends CatalogueEntry = CatalogueEntry> {
+export interface CatalogueHits<Entry> {
   readonly byName: readonly Entry[];
   readonly byCategory: readonly Entry[];
 }
@@ -402,7 +402,7 @@ export interface CatalogueHits<Entry extends CatalogueEntry = CatalogueEntry> {
  * word's start ranks above its stem above a find inside a word, then the name above the graphic above the
  * category, then the letters shared, then the catalogue's order.
  */
-export function searchCatalogue<Entry extends CatalogueEntry>(
+export function searchCatalogue<Entry extends { readonly search: SearchWords }>(
   entries: readonly Entry[],
   query: string,
 ): CatalogueHits<Entry> {
