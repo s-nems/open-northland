@@ -23,7 +23,7 @@ import {
   dismissBootProgress,
   mountBootProgress,
 } from '../../../view/boot/progress.js';
-import { clientToScreen } from '../../../view/camera/index.js';
+import { type CameraController, clientToScreen } from '../../../view/camera/index.js';
 import { linkWorldPrograms } from '../../../view/graphics/night-shaders.js';
 import { graphicsShaderWarmup } from '../../../view/graphics/shader-warmup.js';
 import { carriedParams, formatSearch, menuSearch } from '../../../view/params.js';
@@ -55,7 +55,7 @@ import { playerChoices } from '../stages/players/choices.js';
 import { contentChoices, type MapChoice, mapChoices } from '../stages/rules/addons/choices.js';
 import { contentNames } from '../stages/rules/content-names.js';
 import { bindModelToView } from './bridge.js';
-import { createMapCamera } from './camera.js';
+import { createMapCamera, type MapCentre } from './camera.js';
 import type { ShownWorld } from './drawn-world.js';
 import { createHexNames } from './hex-names.js';
 import { startMapViewLoop } from './loop.js';
@@ -118,9 +118,10 @@ interface ListedMaps {
   readonly gameMapName: (mapId: string) => MapText | undefined;
 }
 
-/** Where a view built anew opens: the camera over the same part of the map, and what the shell says. */
+/** Where a view built anew opens: over the same cells as the view before, at its zoom, and what the
+ *  shell says. */
 interface Reopening {
-  readonly camera: Camera;
+  readonly camera: MapCentre;
   readonly notice: string;
 }
 
@@ -264,11 +265,15 @@ async function showMapView(
   return true;
 }
 
-/** The camera that shows the cells it shows now once they moved by `moved`. */
-function movedCamera(camera: Camera, moved: CellShift): Camera {
-  const scale = camera.scale ?? 1;
+/** The world point at the middle of the uncovered view and its zoom, moved on with the cells by `moved`. */
+function movedCentre(camera: CameraController, moved: CellShift): MapCentre {
+  const view = camera.uncoveredView();
   const shift = tileToScreen(moved.columns, moved.rows);
-  return { ...camera, offsetX: camera.offsetX - shift.x * scale, offsetY: camera.offsetY - shift.y * scale };
+  return {
+    x: (view.minX + view.maxX) / 2 + shift.x,
+    y: (view.minY + view.maxY) / 2 + shift.y,
+    scale: camera.camera().scale ?? 1,
+  };
 }
 
 /**
@@ -524,7 +529,7 @@ function mountMapView(
   });
   /** Builds the view anew for the terrain now in place, its camera over the cells it showed. */
   function rebuild(moved: CellShift): void {
-    const reopened = movedCamera(camera.camera(), moved);
+    const reopened = movedCentre(camera, moved);
     const fresh = teardown();
     const { width, height } = model.main.terrain;
     const notice = formatMessage(words.terrain.resize.rebuilt, { width, height });

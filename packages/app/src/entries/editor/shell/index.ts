@@ -630,6 +630,8 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     if (resizing !== null) return;
     for (const popover of popovers) popover.close();
     armed.cancel();
+    // The pointer rests by the screen's edge, on the size it pressed: the map holds still under the dialog.
+    camera.setSuspended(true);
     resizing = openResizeDialog({
       words,
       model: deps.model,
@@ -640,6 +642,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
       scale: root.currentScale(),
       closed: () => {
         resizing = null;
+        camera.setSuspended(!mapShown);
       },
     });
   }

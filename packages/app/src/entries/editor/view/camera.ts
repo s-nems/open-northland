@@ -1,4 +1,4 @@
-import { type Camera, type SceneTerrain, terrainWorldBounds } from '@open-northland/render';
+import { type SceneTerrain, terrainWorldBounds } from '@open-northland/render';
 import type { Application } from 'pixi.js';
 import { isFieldKey } from '../../../hud/hotkeys.js';
 import { DEFAULT_KEY_BINDINGS } from '../../../hud/keybindings.js';
@@ -6,11 +6,19 @@ import { displayViewOf, startWorldZoomFor } from '../../../hud/ui-scale.js';
 import {
   type CameraController,
   cameraCenteredOnTile,
+  cameraCenteredOnWorld,
   createCameraController,
   type ZoomRange,
 } from '../../../view/camera/index.js';
 import { mapCenterParam, mapZoomParam } from '../../../view/camera/map-params.js';
 import { readStoredSettings } from '../../../view/settings/store.js';
+
+/** A world point to put at the middle of the uncovered view, and the zoom. */
+export interface MapCentre {
+  readonly x: number;
+  readonly y: number;
+  readonly scale: number;
+}
 
 /** UI.md "Mouse": the wheel zooms from 20 % to 300 %. Editor design values. */
 export const EDITOR_ZOOM_RANGE: ZoomRange = { min: 0.2, max: 3 };
@@ -39,8 +47,9 @@ export function zoomKeyOf(event: KeyboardEvent): 1 | -1 | 'actualSize' | null {
  * included, held to the editor's zoom range. The middle button, or Space and the left button, grab the
  * map; the arrows pan whatever the game binds them to; the wheel zooms a step an event, as in a match, and the zoom keys
  * by steps, halting at 100 %. Integer scaling stays off: its levels end at 50 %, above the editor's
- * floor. It opens on `reopened`, the view a map built anew keeps, else on `?center` and `?zoom` when
- * the address pins them, else on the map's middle at the game's opening zoom.
+ * floor. It opens on `reopened`, the middle and the zoom a view built anew keeps, else on `?center` and
+ * `?zoom` when the address pins them, else on the map's middle at the game's opening zoom; the point
+ * stays at the middle of the uncovered view as the panels take their room.
  */
 export function createMapCamera(
   canvas: HTMLCanvasElement,
@@ -48,12 +57,14 @@ export function createMapCamera(
   params: URLSearchParams,
   terrain: SceneTerrain,
   signal: AbortSignal,
-  reopened: Camera | null = null,
+  reopened: MapCentre | null = null,
 ): CameraController {
   const { width, height } = app.screen;
   const zoom = mapZoomParam(params, startWorldZoomFor(displayViewOf(width, height)), EDITOR_ZOOM_RANGE);
   const opening =
-    reopened ??
+    (reopened === null
+      ? null
+      : cameraCenteredOnWorld(reopened.x, reopened.y, reopened.scale, width, height)) ??
     mapCenterParam(params, width, height, zoom) ??
     cameraCenteredOnTile(terrain.width / 2, terrain.height / 2, zoom, width, height);
   const camera = createCameraController(
