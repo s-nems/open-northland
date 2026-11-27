@@ -748,7 +748,7 @@ export const objects = {
     nothingCopied: 'Schowek jest pusty.',
     ghostPaste: 'Kliknij, żeby wkleić',
     ghostMove: 'Puść, żeby przenieść',
-    standRefused: '{thing}: {reason}',
+    standRefused: '{thing} ({reason})',
     refusals: {
       offMap: 'nie mieści się tu na mapie',
       unitsFull: 'mapa miałaby więcej niż {most} jednostek',
@@ -764,10 +764,10 @@ export const objects = {
       many: 'Wklejone jednostki tracą {count} powiązań z jednostkami spoza skopiowanych lub z grupami: {list}.',
     },
     leftParts: {
-      homes: 'domy i miejsca pracy {count}',
-      crews: 'załogi {count}',
-      families: 'więzi rodzinne {count}',
-      groups: 'grupy {count}',
+      homes: 'domy i miejsca pracy ({count})',
+      crews: 'załogi ({count})',
+      families: 'więzi rodzinne ({count})',
+      groups: 'grupy ({count})',
     },
     leftJoint: ', ',
     seatless: 'Niewklejone jednostki graczy, których ta mapa nie ma: {count}.',

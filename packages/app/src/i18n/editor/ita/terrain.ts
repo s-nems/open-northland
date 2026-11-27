@@ -280,9 +280,9 @@ export const terrain = {
     note: 'Le caselle ritoccate a mano si vedono nella vista «Tipi di suolo» (tasto V). Il pennello le salta finché «Proteggi le caselle ritoccate a mano» è attivo.',
   },
   region: {
-    idle: 'Trascina un rettangolo sulla mappa: selezioni esattamente ciò che copre sullo schermo.',
+    idle: 'Trascina un rettangolo sulla mappa: selezioni le caselle che copre.',
     selected:
-      'Selezionato: {columns} x {rows} caselle. Copialo, taglialo o spostalo, oppure seleziona di nuovo.',
+      'Selezionato un frammento di {columns} x {rows} caselle. Copialo, taglialo o spostalo, oppure seleziona di nuovo.',
     pasting:
       "Incolla: l'anteprima segue il puntatore. Un clic incolla, quante volte vuoi. Esc o il tasto destro termina.",
     moving: 'Sposta: nulla sparisce finché non fai clic sul nuovo posto. Esc o il tasto destro annulla.',
@@ -301,11 +301,11 @@ export const terrain = {
     needsCopy: 'Prima copia un frammento',
     layout: 'Disposizione del frammento incollato',
     mirrorX: 'Specchia in orizzontale',
-    mirrorXTip: 'Scambia sinistra e destra. Esatto',
+    mirrorXTip: 'Scambia sinistra e destra. Esatto, solo il disegno del suolo posato a mano su una mappa del gioco non si capovolge',
     mirrorY: 'Specchia in verticale',
-    mirrorYTip: 'Scambia alto e basso. Esatto',
+    mirrorYTip: 'Scambia alto e basso. Esatto, solo il disegno del suolo posato a mano su una mappa del gioco non si capovolge',
     halfTurn: 'Ruota di 180°',
-    halfTurnTip: 'Mezzo giro. Esatto',
+    halfTurnTip: 'Mezzo giro. Esatto, solo il disegno del suolo posato a mano su una mappa del gioco non ruota',
     quarterTurn: 'Ruota di 90°',
     quarterTurnTip:
       'Un quarto di giro. La griglia della mappa non è quadrata, quindi la forma risulta stirata',
@@ -390,10 +390,10 @@ export const terrain = {
       many: 'Le unità incollate perdono {count} legami con unità fuori dal frammento o con gruppi: {list}.',
     },
     leftParts: {
-      homes: 'case e posti di lavoro {count}',
-      crews: 'equipaggi {count}',
-      families: 'legami familiari {count}',
-      groups: 'gruppi {count}',
+      homes: 'case e posti di lavoro ({count})',
+      crews: 'equipaggi ({count})',
+      families: 'legami familiari ({count})',
+      groups: 'gruppi ({count})',
     },
     seatless: 'Unità non incollate di giocatori che questa mappa non ha: {count}.',
     unowned: 'Mura e porte senza proprietario, perché questa mappa non ha il loro giocatore: {count}.',

@@ -746,7 +746,7 @@ export const objects = {
     nothingCopied: 'Gli appunti sono vuoti.',
     ghostPaste: 'Clicca per incollare',
     ghostMove: 'Rilascia per spostare',
-    standRefused: '{thing}: {reason}',
+    standRefused: '{thing} ({reason})',
     refusals: {
       offMap: 'qui non entra nella mappa',
       unitsFull: 'la mappa avrebbe più di {most} unità',
@@ -762,10 +762,10 @@ export const objects = {
       many: 'Le unità incollate perdono {count} legami con unità non copiate o con gruppi: {list}.',
     },
     leftParts: {
-      homes: 'case e posti di lavoro {count}',
-      crews: 'equipaggi {count}',
-      families: 'legami familiari {count}',
-      groups: 'gruppi {count}',
+      homes: 'case e posti di lavoro ({count})',
+      crews: 'equipaggi ({count})',
+      families: 'legami familiari ({count})',
+      groups: 'gruppi ({count})',
     },
     leftJoint: ', ',
     seatless: 'Unità non incollate di giocatori che questa mappa non ha: {count}.',

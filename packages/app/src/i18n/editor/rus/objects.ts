@@ -746,7 +746,7 @@ export const objects = {
     nothingCopied: 'Буфер пуст.',
     ghostPaste: 'Щёлкните, чтобы вставить',
     ghostMove: 'Отпустите, чтобы передвинуть',
-    standRefused: '{thing}: {reason}',
+    standRefused: '{thing} ({reason})',
     refusals: {
       offMap: 'здесь не помещается на карте',
       unitsFull: 'на карте было бы больше {most} единиц',
@@ -762,10 +762,10 @@ export const objects = {
       many: 'Вставленные единицы теряют {count} связей с нескопированными единицами или с группами: {list}.',
     },
     leftParts: {
-      homes: 'дома и места работы {count}',
-      crews: 'экипажи {count}',
-      families: 'семейные связи {count}',
-      groups: 'группы {count}',
+      homes: 'дома и места работы ({count})',
+      crews: 'экипажи ({count})',
+      families: 'семейные связи ({count})',
+      groups: 'группы ({count})',
     },
     leftJoint: ', ',
     seatless: 'Не вставлены единицы игроков, которых на этой карте нет: {count}.',

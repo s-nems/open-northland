@@ -712,7 +712,7 @@ export const objects = {
     nothingCopied: '剪貼簿是空的。',
     ghostPaste: '點擊即貼上',
     ghostMove: '放開即移動',
-    standRefused: '{thing}：{reason}',
+    standRefused: '{thing}（{reason}）',
     refusals: {
       offMap: '這裡放不進地圖',
       unitsFull: '地圖上的單位會超過 {most} 個',
@@ -728,10 +728,10 @@ export const objects = {
       many: '貼上的單位失去 {count} 條與未複製單位或與群組的關聯：{list}。',
     },
     leftParts: {
-      homes: '住所和工作地點 {count}',
-      crews: '乘員 {count}',
-      families: '家庭關係 {count}',
-      groups: '群組 {count}',
+      homes: '住所和工作地點（{count}）',
+      crews: '乘員（{count}）',
+      families: '家庭關係（{count}）',
+      groups: '群組（{count}）',
     },
     leftJoint: '，',
     seatless: '未貼上的單位，其玩家在這張地圖上不存在：{count}。',

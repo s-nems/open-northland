@@ -467,7 +467,7 @@ describe('the Objects stage', () => {
     y2.value = '2';
     y2.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
     expect(props()?.textContent).toContain(
-      'Nie zmieniono: carrier (nie ma w grze): zajęte: carrier (nie ma w grze), gracz 1 (czerwony).',
+      'Nie zmieniono: carrier (nie ma w grze) (zajęte: carrier (nie ma w grze), gracz 1 (czerwony)).',
     );
     pressEscape();
     expect(props()?.closest('section')?.hidden).toBe(true);
@@ -782,7 +782,7 @@ describe('„Zaznacz” of the Objects stage', () => {
     expect(history.nextUndo?.name).toEqual({ key: 'objects.steps.paste', params: { count: 1 } });
     // A paste onto an object is refused, said at the pointer, and changes nothing.
     click(canvas, STONE_AT.col, STONE_AT.row);
-    expect(seen.ghosts.at(-1)).toBe('tree 01: zajęte: stone 01');
+    expect(seen.ghosts.at(-1)).toBe('tree 01 (zajęte: stone 01)');
     expect(history.nextUndo?.name).toEqual({ key: 'objects.steps.paste', params: { count: 1 } });
     history.undo();
     expect(lanes.objectType[nodeOf(EMPTY_AT)]).toBe(NO_OBJECT);
@@ -851,7 +851,7 @@ describe('„Zaznacz” of the Objects stage', () => {
     // The selection followed its tree.
     expect(seen.selected.at(-1)).toEqual([nodeOf(EMPTY_AT)]);
     drag(canvas, EMPTY_AT, STONE_AT);
-    expect(seen.ghosts.at(-1)).toBe('tree 01: zajęte: stone 01');
+    expect(seen.ghosts.at(-1)).toBe('tree 01 (zajęte: stone 01)');
     expect(lanes.objectType[nodeOf(EMPTY_AT)]).toBe(0);
     history.undo();
     expect(lanes.objectType[nodeOf(TREE_AT)]).toBe(0);
@@ -891,7 +891,7 @@ describe('„Zaznacz” of the Objects stage', () => {
       press(canvas, 'pointermove', STONE_AT.col, STONE_AT.row);
       expect(seen.ghosts.at(-1)).toBe('Puść, żeby przenieść');
       vi.advanceTimersByTime(REST_MS);
-      expect(seen.ghosts.at(-1)).toBe('tree 01: zajęte: stone 01');
+      expect(seen.ghosts.at(-1)).toBe('tree 01 (zajęte: stone 01)');
       press(canvas, 'pointerup', STONE_AT.col, STONE_AT.row, 0);
       press(canvas, 'click', STONE_AT.col, STONE_AT.row, 0);
       key('c', { ctrlKey: true });
@@ -899,7 +899,7 @@ describe('„Zaznacz” of the Objects stage', () => {
       press(canvas, 'pointermove', EMPTY_AT.col, EMPTY_AT.row, 0);
       press(canvas, 'pointermove', STONE_AT.col, STONE_AT.row, 0);
       vi.advanceTimersByTime(REST_MS);
-      expect(seen.ghosts.at(-1)).toBe('tree 01: zajęte: stone 01');
+      expect(seen.ghosts.at(-1)).toBe('tree 01 (zajęte: stone 01)');
     } finally {
       vi.useRealTimers();
     }

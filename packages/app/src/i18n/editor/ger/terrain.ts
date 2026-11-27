@@ -280,8 +280,9 @@ export const terrain = {
     note: 'Von Hand korrigierte Felder zeigt die Ansicht „Untergrundarten“ (Taste V). Der Pinsel lässt sie aus, solange „Von Hand korrigierte Felder schützen“ eingeschaltet ist.',
   },
   region: {
-    idle: 'Ziehe ein Rechteck auf der Karte: Du wählst genau das, was es auf dem Bildschirm umfasst.',
-    selected: 'Gewählt: {columns} x {rows} Felder. Kopiere, schneide aus oder verschiebe es, oder wähle neu.',
+    idle: 'Ziehe ein Rechteck auf der Karte: Du wählst die Felder, die es umfasst.',
+    selected:
+      'Gewählt: ein Ausschnitt von {columns} x {rows} Feldern. Kopiere, schneide aus oder verschiebe ihn, oder wähle neu.',
     pasting:
       'Einfügen: Die Vorschau folgt dem Zeiger. Ein Klick fügt ein, so oft du willst. Esc oder die rechte Taste beendet es.',
     moving:
@@ -301,11 +302,11 @@ export const terrain = {
     needsCopy: 'Kopiere zuerst einen Ausschnitt',
     layout: 'Lage des eingefügten Ausschnitts',
     mirrorX: 'Waagerecht spiegeln',
-    mirrorXTip: 'Tauscht links und rechts. Genau',
+    mirrorXTip: 'Tauscht links und rechts. Genau, nur ein von Hand gelegtes Bodenbild einer Spielkarte wird nicht gespiegelt',
     mirrorY: 'Senkrecht spiegeln',
-    mirrorYTip: 'Tauscht oben und unten. Genau',
+    mirrorYTip: 'Tauscht oben und unten. Genau, nur ein von Hand gelegtes Bodenbild einer Spielkarte wird nicht gespiegelt',
     halfTurn: 'Um 180° drehen',
-    halfTurnTip: 'Eine halbe Drehung. Genau',
+    halfTurnTip: 'Eine halbe Drehung. Genau, nur ein von Hand gelegtes Bodenbild einer Spielkarte wird nicht gedreht',
     quarterTurn: 'Um 90° drehen',
     quarterTurnTip:
       'Eine Vierteldrehung. Das Raster der Karte ist nicht quadratisch, daher wird die Form gestreckt',
@@ -391,10 +392,10 @@ export const terrain = {
       many: 'Die eingefügten Einheiten verlieren {count} Verbindungen zu Einheiten außerhalb des Ausschnitts oder zu Gruppen: {list}.',
     },
     leftParts: {
-      homes: 'Zuhause und Arbeitsplätze {count}',
-      crews: 'Besatzungen {count}',
-      families: 'Familienbande {count}',
-      groups: 'Gruppen {count}',
+      homes: 'Zuhause und Arbeitsplätze ({count})',
+      crews: 'Besatzungen ({count})',
+      families: 'Familienbande ({count})',
+      groups: 'Gruppen ({count})',
     },
     seatless: 'Nicht eingefügte Einheiten von Spielern, die diese Karte nicht hat: {count}.',
     unowned: 'Mauern und Tore ohne Besitzer, weil diese Karte ihren Spieler nicht hat: {count}.',

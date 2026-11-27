@@ -712,7 +712,7 @@ export const objects = {
     nothingCopied: '剪贴板是空的。',
     ghostPaste: '点击即粘贴',
     ghostMove: '松开即移动',
-    standRefused: '{thing}：{reason}',
+    standRefused: '{thing}（{reason}）',
     refusals: {
       offMap: '这里放不进地图',
       unitsFull: '地图上的单位会超过 {most} 个',
@@ -728,10 +728,10 @@ export const objects = {
       many: '粘贴的单位失去 {count} 条与未复制单位或与群组的关联：{list}。',
     },
     leftParts: {
-      homes: '住所和工作地点 {count}',
-      crews: '乘员 {count}',
-      families: '家庭关系 {count}',
-      groups: '群组 {count}',
+      homes: '住所和工作地点（{count}）',
+      crews: '乘员（{count}）',
+      families: '家庭关系（{count}）',
+      groups: '群组（{count}）',
     },
     leftJoint: '，',
     seatless: '未粘贴的单位，其玩家在这张地图上不存在：{count}。',

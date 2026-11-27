@@ -752,7 +752,7 @@ export const objects = {
     nothingCopied: 'Die Zwischenablage ist leer.',
     ghostPaste: 'Klicke zum Einfügen',
     ghostMove: 'Loslassen zum Verschieben',
-    standRefused: '{thing}: {reason}',
+    standRefused: '{thing} ({reason})',
     refusals: {
       offMap: 'passt hier nicht auf die Karte',
       unitsFull: 'die Karte hätte mehr als {most} Einheiten',
@@ -768,10 +768,10 @@ export const objects = {
       many: 'Die eingefügten Einheiten verlieren {count} Verbindungen zu nicht kopierten Einheiten oder zu Gruppen: {list}.',
     },
     leftParts: {
-      homes: 'Zuhause und Arbeitsplätze {count}',
-      crews: 'Besatzungen {count}',
-      families: 'Familienbande {count}',
-      groups: 'Gruppen {count}',
+      homes: 'Zuhause und Arbeitsplätze ({count})',
+      crews: 'Besatzungen ({count})',
+      families: 'Familienbande ({count})',
+      groups: 'Gruppen ({count})',
     },
     leftJoint: ', ',
     seatless: 'Nicht eingefügte Einheiten von Spielern, die diese Karte nicht hat: {count}.',

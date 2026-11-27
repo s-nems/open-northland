@@ -744,7 +744,7 @@ export const objects = {
     nothingCopied: 'The clipboard is empty.',
     ghostPaste: 'Click to paste',
     ghostMove: 'Release to move',
-    standRefused: '{thing}: {reason}',
+    standRefused: '{thing} ({reason})',
     refusals: {
       offMap: 'does not fit on the map here',
       unitsFull: 'the map would hold more than {most} units',
@@ -760,10 +760,10 @@ export const objects = {
       many: 'The pasted units leave out {count} links to units not copied or to groups: {list}.',
     },
     leftParts: {
-      homes: 'homes and workplaces {count}',
-      crews: 'crews {count}',
-      families: 'family links {count}',
-      groups: 'groups {count}',
+      homes: 'homes and workplaces ({count})',
+      crews: 'crews ({count})',
+      families: 'family links ({count})',
+      groups: 'groups ({count})',
     },
     leftJoint: ', ',
     seatless: 'Units of players this map does not have, left out: {count}.',
