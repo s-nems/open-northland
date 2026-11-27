@@ -416,7 +416,7 @@ export const terrain = {
     },
     selection: 'Selezione: {columns} x {rows} caselle.',
     wholeMap: 'Non è selezionato nulla, quindi tutta la mappa: {width} x {height} caselle.',
-    edge: 'Cambiano solo le caselle della selezione, niente oltre. Sul bordo un triangolo tra una casella selezionata e quella accanto può tenere il suolo della vicina.',
+    edge: 'Cambiano solo le caselle della selezione, niente oltre. Un triangolo sul bordo, tra una casella selezionata e quella accanto, mostra uno dei due suoli, quindi può tenere il suolo della vicina.',
     from: 'Sostituisci questo suolo',
     to: 'con questo suolo',
     held: '{ground}: {count}',

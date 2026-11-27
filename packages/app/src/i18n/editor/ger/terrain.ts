@@ -418,7 +418,7 @@ export const terrain = {
     },
     selection: 'Auswahl: {columns} x {rows} Felder.',
     wholeMap: 'Nichts ist ausgewählt, also die ganze Karte: {width} x {height} Felder.',
-    edge: 'Nur die Felder der Auswahl ändern sich, nichts darüber hinaus. An ihrem Rand kann ein Dreieck zwischen einem gewählten Feld und dem Feld daneben den Untergrund des Nachbarn behalten.',
+    edge: 'Nur die Felder der Auswahl ändern sich, nichts darüber hinaus. Ein Dreieck an ihrem Rand, zwischen einem gewählten Feld und dem Feld daneben, zeigt einen der beiden Untergründe und kann so den Untergrund des Nachbarn behalten.',
     from: 'Diesen Untergrund ersetzen',
     to: 'durch diesen Untergrund',
     held: '{ground}: {count}',

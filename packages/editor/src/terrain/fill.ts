@@ -116,9 +116,9 @@ export function fillRefusal(
 }
 
 /** The most vertices one band of a fill writes. A fill is written band by band of whole rows, so a
- *  large one leaves the page time to draw between them; one band costs about what a stroke's end
- *  costs. An editor design value. */
-export const FILL_BAND_CELLS = 32_768;
+ *  large one leaves the page time to draw between them: the view redraws each band as it lands, and
+ *  smaller bands redraw the same blocks of ground more often. An editor design value. */
+export const FILL_BAND_CELLS = 16_384;
 
 /** A fill being written, band by band: one terrain edit and one undo step. */
 export interface FillRun {

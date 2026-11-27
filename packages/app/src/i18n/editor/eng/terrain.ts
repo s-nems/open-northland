@@ -408,7 +408,7 @@ export const terrain = {
     },
     selection: 'Selection: {columns} x {rows} cells.',
     wholeMap: 'Nothing is selected, so the whole map: {width} x {height} cells.',
-    edge: "Only the cells of the selection change, nothing past it. At its edge a triangle between a selected cell and the cell beside it may keep the neighbour's ground.",
+    edge: "Only the cells of the selection change, nothing past it. A triangle at its edge, between a selected cell and the cell beside it, shows one of the two grounds, so it may keep the neighbour's ground.",
     from: 'Replace this ground',
     to: 'with this ground',
     held: '{ground}: {count}',

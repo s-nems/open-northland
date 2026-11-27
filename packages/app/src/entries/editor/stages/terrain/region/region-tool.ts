@@ -226,7 +226,7 @@ export function createRegionTool(deps: RegionToolDeps): RegionTool {
     say: deps.say,
     quiet: deps.quiet,
   });
-  panel.append(state, actionRow, layoutLabel, turnRow, copied, fills.element, switchRow, stays);
+  panel.append(state, actionRow, layoutLabel, turnRow, copied, switchRow, stays, fills.element);
 
   const entry = (): ClipboardEntry | null =>
     mode === 'move' ? moving : mode === 'paste' ? deps.clipboard.held : null;

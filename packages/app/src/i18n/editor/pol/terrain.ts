@@ -409,7 +409,7 @@ export const terrain = {
     },
     selection: 'Zaznaczenie: {columns} x {rows} pól.',
     wholeMap: 'Nic nie jest zaznaczone, więc cała mapa: {width} x {height} pól.',
-    edge: 'Zmieniają się tylko pola zaznaczenia, nic poza nim. Na brzegu trójkąt między polem zaznaczenia a polem obok może zostać przy podłożu sąsiada.',
+    edge: 'Zmieniają się tylko pola zaznaczenia, nic poza nim. Trójkąt na brzegu, między polem zaznaczenia a polem obok, pokazuje jedno z dwóch podłoży, więc może zostać przy podłożu sąsiada.',
     from: 'Zamień to podłoże',
     to: 'na to podłoże',
     held: '{ground}: {count}',

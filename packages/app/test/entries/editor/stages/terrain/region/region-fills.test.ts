@@ -211,8 +211,7 @@ describe('the fills of a selection', () => {
         expect(seen.said).toEqual(['Anulowano: mapa jest taka jak przed zmianą.']);
         continue;
       }
-      vi.advanceTimersToNextFrame();
-      vi.advanceTimersToNextFrame();
+      for (let frame = 0; frame < side && dialog() !== null; frame++) vi.advanceTimersToNextFrame();
       expect(dialog()).toBeNull();
       expect(flat(50)).toBe(true);
       expect(history.nextUndo?.name.key).toBe('terrain.steps.fillHeight');
