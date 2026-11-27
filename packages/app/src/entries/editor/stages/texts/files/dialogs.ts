@@ -37,6 +37,7 @@ export function openFileDialog(deps: {
       cancel: words.cancel,
       primary: { label: words.confirm, run: deps.confirm },
       startOn: 'cancel',
+      danger: true,
     },
   });
   dialog.body.append(

@@ -24,6 +24,8 @@ export interface DialogActions {
   /** `'cancel'` opens the dialog on the cancel button and lets Enter close it, for a choice that takes
    *  something away; otherwise Enter outside a button presses the primary one. */
   readonly startOn?: 'cancel';
+  /** The primary button deletes or replaces what the author made, and wears the red of that. */
+  readonly danger?: true;
 }
 
 export interface EditorDialogSpec {
@@ -147,6 +149,7 @@ export function openEditorDialog(spec: EditorDialogSpec): EditorDialog | AskingD
   write(cancel, actions.cancel);
   cancel.addEventListener('click', close);
   const primary = actionButton(actions.primary, true);
+  if (actions.danger === true) primary.classList.add('editor-danger');
   foot.append(cancel, ...(actions.choices ?? []).map((choice) => actionButton(choice, false)), primary);
   window.body.append(body, foot);
   const startsOnCancel = actions.startOn === 'cancel';

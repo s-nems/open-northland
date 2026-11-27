@@ -48,7 +48,12 @@ export function openThingDeleteDialog(deps: ThingDeleteDeps): { close(): void } 
     scale: deps.scale,
     closeLabel: deps.closeLabel,
     closed: deps.closed,
-    actions: { cancel: own.cancel, primary: { label: deps.confirm, run: deps.deleted }, startOn: 'cancel' },
+    actions: {
+      cancel: own.cancel,
+      primary: { label: deps.confirm, run: deps.deleted },
+      startOn: 'cancel',
+      danger: true,
+    },
   });
   dialog.body.append(...body);
   return { close: dialog.close };

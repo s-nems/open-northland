@@ -329,6 +329,7 @@ export function createLibrary(deps: LibraryDeps): Library {
         cancel: own.bin.cancel,
         primary: { label: own.bin.confirm, run: () => void run() },
         startOn: 'cancel',
+        danger: true,
       },
     });
     const text = element('p', 'editor-note');

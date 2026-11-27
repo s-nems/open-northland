@@ -147,6 +147,7 @@ export function createSubMapActions(deps: SubMapActionsDeps): SubMapActions {
         actions: {
           cancel: said.cancel,
           startOn: 'cancel',
+          danger: true,
           primary: { label: said.confirm, run: () => removeNow(id, title, lost.emptied) },
         },
       });

@@ -94,6 +94,7 @@ export function openDeleteDialog(deps: DeleteDialogDeps): DeleteDialog {
         label: counted(named === 0 ? words.delete : words.deleteWithLines, rules),
         run: choose('remove'),
       },
+      danger: true,
     },
   });
   dialog.body.append(...body);

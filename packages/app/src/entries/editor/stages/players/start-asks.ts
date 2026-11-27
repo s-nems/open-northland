@@ -33,6 +33,7 @@ export function askFirst(ctx: PlayersContext, scale: number, ask: Ask): AskingDi
       cancel: ctx.words.players.start.askKeep,
       primary: { label: ask.confirm, run: ask.run },
       startOn: 'cancel',
+      danger: true,
     },
   });
   dialog.body.append(...ask.lines);

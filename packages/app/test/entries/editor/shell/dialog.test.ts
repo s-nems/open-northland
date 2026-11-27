@@ -19,7 +19,7 @@ afterEach(() => {
 });
 
 /** A dialog that asks, with one choice beside its primary button, and what its buttons ran. */
-function asking(startOn?: DialogActions['startOn']) {
+function asking(startOn?: DialogActions['startOn'], danger?: DialogActions['danger']) {
   const ran: string[] = [];
   const closed = vi.fn();
   const dialog = openEditorDialog({
@@ -33,6 +33,7 @@ function asking(startOn?: DialogActions['startOn']) {
       choices: [{ label: 'Zostaw linie', run: () => ran.push('keep') }],
       primary: { label: 'Usuń', run: () => ran.push('remove') },
       ...(startOn === undefined ? {} : { startOn }),
+      ...(danger === undefined ? {} : { danger }),
     },
   });
   const field = dialog.body.appendChild(document.createElement('input'));
@@ -75,6 +76,7 @@ describe('a dialog that asks', () => {
     const { dialog, ran, closed, field } = asking();
     expect(footLabels(dialog.window)).toEqual(['Anuluj', 'Zostaw linie', 'Usuń']);
     expect(dialog.body.nextElementSibling?.className).toBe('editor-dialog__foot');
+    expect(dialog.primary.classList.contains('editor-danger')).toBe(false);
     expect(document.activeElement).toBe(dialog.window);
     enter(field);
     expect(ran).toEqual(['remove']);
@@ -103,8 +105,10 @@ describe('a dialog that asks', () => {
   });
 
   it('opens on the cancel button for a choice that takes something away, and Enter cancels', () => {
-    const { dialog, ran, closed } = asking('cancel');
+    const { dialog, ran, closed } = asking('cancel', true);
     expect(document.activeElement?.textContent).toBe('Anuluj');
+    // A primary button that deletes wears red; the plain one does not.
+    expect(dialog.primary.classList.contains('editor-danger')).toBe(true);
     enter(dialog.window);
     expect(ran).toEqual([]);
     expect(closed).toHaveBeenCalledOnce();
