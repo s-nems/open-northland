@@ -9,6 +9,7 @@ import type { MapViewTarget } from '@open-northland/render';
 import type { MissionInfoRow } from '../../../game/map/info-lines.js';
 import type { MissionGoal, MissionPage } from '../../../game/map/mission-brief.js';
 import { bcp47Tag, formatMessage, isLocale, messages } from '../../../i18n/index.js';
+import type { CameraGestures } from '../../../view/camera/index.js';
 import { navBeamRect } from '../../nav-beam.js';
 import { NOTICE_COLUMN, TOP_BAR_HEIGHT } from '../../regions.js';
 import { GLYPH } from '../icons.js';
@@ -67,6 +68,8 @@ export interface BookReading {
 
 export interface BookWindowDeps {
   readonly plane: HTMLElement;
+  /** What the arrival's dim hands on, since it covers the map's canvas. */
+  readonly camera: CameraGestures;
   /** The chapters so far, oldest first; each is a briefing page, or the map's fallback text (null). */
   readonly chapters: () => readonly (number | null)[];
   readonly page: (page: number | null) => MissionPage;
@@ -644,6 +647,8 @@ export function createBookWindow(deps: BookWindowDeps): BookWindow {
   scene.addEventListener('click', onClick);
   scene.addEventListener('dblclick', onDoubleClick);
   book.addEventListener('wheel', onWheel, { passive: false });
+  dim.addEventListener('wheel', (event) => deps.camera.wheel(event), { passive: false });
+  dim.addEventListener('mousedown', (event) => deps.camera.press(event));
   scene.addEventListener('load', onLoad, true);
   scene.addEventListener('error', onError, true);
   const onResize = (): void => {

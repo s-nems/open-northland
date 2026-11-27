@@ -4,6 +4,7 @@ import type { MissionInfoRow } from '../../../../src/game/map/info-lines.js';
 import { createBookWindow } from '../../../../src/hud/dom/mission-book/book-window.js';
 import { GoalMarks } from '../../../../src/hud/dom/mission-book/goal-marks.js';
 import { createGoalSlip } from '../../../../src/hud/dom/mission-book/goal-slip.js';
+import { STILL_CAMERA } from '../../../support/still-camera.js';
 
 const count = (have: number): readonly MissionInfoRow[] => [
   { kind: 'progress', label: 'Diamonds', have, need: 10 },
@@ -109,6 +110,7 @@ it('refreshes counters on an open goal page even when the mission list stays unc
   const goals: [] = [];
   const book = createBookWindow({
     plane: document.body,
+    camera: STILL_CAMERA,
     voice: null,
     chapters: () => [],
     page: () => ({ title: '', blocks: [], lang: null }),

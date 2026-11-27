@@ -762,6 +762,7 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
       plane: hudDom.element,
       barLead,
       camera: () => cameraCtl.camera(),
+      cameraGestures: cameraCtl.gestures,
       enqueue: issueCommand,
       ...(sharedClock ? {} : { enqueueTrusted: issueTrusted }),
       assistant: {

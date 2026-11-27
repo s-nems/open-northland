@@ -50,7 +50,7 @@ import type { ClientPoint } from '../hud/tool-panel/wall-demolish.js';
 import { bcp47Tag, compareLabels, currentLocale, goodName, type Locale } from '../i18n/index.js';
 import type { PresentationPack } from '../presentation/pack.js';
 import type { SessionHost } from '../session/index.js';
-import { clientToScreen, screenScale } from './camera/index.js';
+import { type CameraGestures, clientToScreen, screenScale } from './camera/index.js';
 import { nodeBounds, screenToWorld, worldToTile } from './picking.js';
 
 /**
@@ -67,6 +67,7 @@ export interface GameToolPanelDeps {
   /** The node standing first in the system bar. */
   readonly barLead?: HTMLElement;
   readonly camera: () => Camera;
+  readonly cameraGestures: CameraGestures;
   /** A closure, so it follows a scene restart. */
   readonly enqueue: (command: PlayerCommand) => void;
   /** The admin channel for the debug tools' standing-wall line; absent where world edits are off. */
@@ -308,6 +309,7 @@ export async function mountGameToolPanel(deps: GameToolPanelDeps): Promise<GameT
     settlerName: deps.settlerName,
     canvas: deps.canvas,
     plane: deps.plane,
+    cameraGestures: deps.cameraGestures,
     ...(deps.barLead !== undefined ? { barLead: deps.barLead } : {}),
     buildings: deps.buildings,
     knowledge: deps.knowledge,
