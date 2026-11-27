@@ -242,6 +242,22 @@ function lowerGroupRows(
   for (const lines of keptOf.values()) for (const line of lines) read(line);
 }
 
+/**
+ * How many trade agreements the map hands the game: every trade of its groups of buildings, and each
+ * kept `tradeagreement` line the game's reader makes a row of (a line short of its five numbers it
+ * skips).
+ */
+export function tradeAgreementCount(document: ScriptDocument): number {
+  const typed = document.groups.reduce(
+    (sum, group) => sum + (group.kind === 'buildings' ? (group.trades?.length ?? 0) : 0),
+    0,
+  );
+  const rows = emptyScriptRows();
+  const kept = document.unparsed.filter((line) => line.section === TRADES_SECTION);
+  foldScriptSection(rows, TRADES_SECTION, kept, decimalCode);
+  return typed + rows.tradeAgreements.length;
+}
+
 /** A skipped rule: one that does nothing, so every other rule keeps its index. */
 const SKIPPED_RULE: MapMission = {
   descriptionStringId: NO_GOAL_TEXT,

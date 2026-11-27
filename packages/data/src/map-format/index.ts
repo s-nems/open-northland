@@ -79,6 +79,7 @@ export {
   type LoweredScript,
   lowerScript,
   type ScriptSurroundings,
+  tradeAgreementCount,
   WEATHER_SECTION,
 } from './lower/script.js';
 export { lowerTerrain } from './lower/terrain.js';

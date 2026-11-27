@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { LoweringRows } from '../../../src/map-format/lower/names.js';
 import { ScriptNotLowered } from '../../../src/map-format/lower/refusal.js';
-import { lowerScript } from '../../../src/map-format/lower/script.js';
+import { lowerScript, tradeAgreementCount } from '../../../src/map-format/lower/script.js';
 import { ScriptDocument } from '../../../src/map-format/script.js';
 import { rule, script, scriptWithRules } from '../validate/fixture.js';
 
@@ -259,6 +259,28 @@ describe('lowerScript, roster', () => {
     expect(rows.tradeAgreements).toEqual([
       { missionId: 31, giveGood: 4, giveAmount: 2, takeGood: 5, takeAmount: 1 },
     ]);
+  });
+
+  it('counts the trade agreements the map hands the game: typed trades and kept lines the reader takes', () => {
+    const document = ScriptDocument.parse(
+      script({
+        groups: [
+          {
+            id: 'g2',
+            kind: 'buildings',
+            number: 31,
+            trades: [{ give: 'wood', giveAmount: 2, take: 'stone', takeAmount: 1 }],
+          },
+        ],
+        unparsed: [
+          { section: 'misc_tradeagreement', key: 'tradeagreement', values: ['31', '50', '3', '5', '1'] },
+          // Short of its five numbers, which the reader skips.
+          { section: 'misc_tradeagreement', key: 'tradeagreement', values: ['4', '8', '20', '53'] },
+        ],
+      }),
+    );
+    expect(tradeAgreementCount(document)).toBe(2);
+    expect(lowerScript(document, ROWS).script.tradeAgreements).toHaveLength(tradeAgreementCount(document));
   });
 
   it('reads the rows kept as lines back as the original reads them, after the typed rows', () => {
