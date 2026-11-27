@@ -115,10 +115,10 @@ export function createAttitudeForm(ctx: RecipeContext): RecipeView {
   root.append(
     seats,
     noteLine(said.bothWays),
+    noteLine(said.lockTip),
     sameSeat,
     friends,
     trigger.element,
-    noteLine(said.lockTip),
     page.element,
   );
   const apart = (): boolean => player() === null || player() !== other();

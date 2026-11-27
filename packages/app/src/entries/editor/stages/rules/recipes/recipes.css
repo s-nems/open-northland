@@ -23,7 +23,10 @@
     .editor-recipe__missing,
     .editor-fieldnote,
     .editor-note,
-    .editor-addon__field
+    .editor-addon__field,
+    .editor-addon__grid,
+    .editor-recipe__fields,
+    .editor-recipe__objects
   )[hidden] {
   display: none;
 }
@@ -147,6 +150,16 @@
 .on-hud .editor-recipe__text {
   min-height: 96px;
   resize: vertical;
+}
+.on-hud .editor-recipe__objects {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.on-hud .editor-recipe__pick {
+  justify-self: start;
 }
 .on-hud .editor-recipe__amounts {
   display: grid;
