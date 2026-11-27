@@ -9,15 +9,12 @@ import {
   slotPick,
   type Troop,
 } from '@open-northland/editor/rules';
-import { GLYPH } from '../../../../../hud/dom/icons.js';
-import { button, element, setHidden, setTip, write } from '../../../../../hud/dom/parts/dom.js';
-import { dropdownControl } from '../../../../../hud/dom/parts/dropdown.js';
+import { element, setHidden, write } from '../../../../../hud/dom/parts/dom.js';
 import { formatMessage } from '../../../../../i18n/index.js';
 import { KEY_ATTRIBUTE } from '../../../shell/control-key.js';
-import { createNote } from '../../../shell/note.js';
-import { numberControl } from '../addons/fields.js';
-import { typedTexts } from '../addons/parts.js';
 import {
+  type AmountRow,
+  amountRows,
   choiceField,
   computerSeat,
   contentEntries,
@@ -48,7 +45,7 @@ const COUNTED = 'counted';
 interface Draft {
   attacker: Seat | null;
   tribe: string | null;
-  troops: Troop[];
+  troops: AmountRow[];
   spawn: PlaceChoice<'point'> | null;
   target: PlaceChoice<'point'> | null;
   endless: boolean;
@@ -68,7 +65,7 @@ export function createWavesForm(ctx: RecipeContext): RecipeView {
     return {
       attacker: null,
       tribe: null,
-      troops: job === undefined ? [] : [{ job, amount: DEFAULT_MEN }],
+      troops: job === undefined ? [] : [{ slug: job, amount: DEFAULT_MEN }],
       spawn: null,
       target: null,
       endless: true,
@@ -123,7 +120,18 @@ export function createWavesForm(ctx: RecipeContext): RecipeView {
       draft.tribe = slug;
     },
   );
-  const troops = createTroops(ctx, () => draft.troops, men);
+  const troops = amountRows(ctx, {
+    key: 'recipe.waves.troop',
+    caption: said.troops,
+    add: said.addTroop,
+    remove: said.removeTroop,
+    amount: said.amount,
+    choices: () => ctx.choices.soldiers,
+    rows: () => draft.troops,
+    bounds: men,
+    fresh: DEFAULT_MEN,
+    most: ctx.choices.soldiers.length,
+  });
   const spawn = placeField(ctx, {
     key: 'recipe.waves.spawn',
     label: said.spawn,
@@ -235,7 +243,7 @@ export function createWavesForm(ctx: RecipeContext): RecipeView {
         {
           attacker: seat,
           tribe: kind,
-          troops: draft.troops,
+          troops: draft.troops.map(({ slug, amount }): Troop => ({ job: slug, amount })),
           spawn: from,
           target: to,
           group: { label: said.group, members: [] },
@@ -267,96 +275,4 @@ export function createWavesForm(ctx: RecipeContext): RecipeView {
 function largest(pick: SlotPick): number {
   if (pick.kind === 'number' || pick.kind === 'time') return pick.max;
   throw new Error('rules: a wave counts men and times with numbers');
-}
-
-/** The professions of a wave and how many men of each, with a dropdown that adds a profession. */
-function createTroops(
-  ctx: RecipeContext,
-  troops: () => Troop[],
-  men: { readonly min: number; readonly max: number },
-): { readonly element: HTMLElement; show(): void } {
-  const said = ctx.words.rules.recipes.waves;
-  const form = ctx.words.rules.addons.form;
-  const root = element('div', 'editor-addon__rows');
-  const caption = element('h5', 'editor-addon__caption');
-  write(caption, said.troops);
-  const rows = element('div', 'editor-recipe__troops');
-  const note = createNote(true);
-  note.clearsOnLeaving(rows);
-  const add = dropdownControl<string>({
-    label: said.addTroop,
-    className: 'on-res-select',
-    entries: [],
-    active: '',
-    onPick: (job) => {
-      troops().push({ job, amount: DEFAULT_MEN });
-      ctx.changed();
-      rows
-        .querySelector<HTMLElement>(`[${KEY_ATTRIBUTE}="recipe.waves.troop.${troops().length - 1}"]`)
-        ?.focus();
-    },
-  });
-  add.button.setAttribute(KEY_ATTRIBUTE, 'recipe.waves.addTroop');
-  const addField = element('span', 'on-res-field editor-addon__select editor-addon__pick');
-  addField.append(add.root);
-  root.append(caption, rows, note.element, addField);
-  const jobName = (job: string) =>
-    ctx.choices.soldiers.find((choice) => choice.slug === job)?.name ?? ctx.reading.names.content('job', job);
-  let drawn = '';
-  let amounts: { show(value: null, enabled: boolean): void }[] = [];
-  return {
-    element: root,
-    show() {
-      const shape = troops()
-        .map((troop) => troop.job)
-        .join(',');
-      add.setEntries([
-        { id: '', label: said.addTroop, disabled: true },
-        ...ctx.choices.soldiers
-          .filter((choice) => !troops().some((troop) => troop.job === choice.slug))
-          .map((choice) => ({ id: choice.slug, label: choice.name })),
-      ]);
-      add.setActive('');
-      if (shape === drawn) {
-        for (const amount of amounts) amount.show(null, true);
-        return;
-      }
-      drawn = shape;
-      amounts = [];
-      rows.replaceChildren(
-        ...troops().map((troop, at) => {
-          const row = element('div', 'editor-recipe__troop');
-          const name = element('span', 'editor-recipe__troop-name');
-          write(name, jobName(troop.job));
-          const amount = numberControl<null>({
-            key: `recipe.waves.troop.${at}`,
-            label: `${said.amount}: ${jobName(troop.job)}`,
-            read: () => troops()[at]?.amount,
-            bounds: () => men,
-            tip: form.bounds,
-            note,
-            texts: typedTexts(form, 'number'),
-            write: (value) => {
-              const held = troops()[at];
-              if (held !== undefined) troops()[at] = { ...held, amount: value };
-              ctx.changed();
-            },
-          });
-          amount.show(null, true);
-          amounts.push(amount);
-          const label = formatMessage(said.removeTroop, { name: jobName(troop.job) });
-          const remove = button('editor-addon__remove', GLYPH.close);
-          remove.setAttribute('aria-label', label);
-          setTip(remove, label);
-          remove.addEventListener('click', () => {
-            troops().splice(at, 1);
-            ctx.changed();
-            add.button.focus();
-          });
-          row.append(name, amount.element, remove);
-          return row;
-        }),
-      );
-    },
-  };
 }
