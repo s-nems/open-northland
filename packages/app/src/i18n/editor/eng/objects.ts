@@ -205,6 +205,10 @@ export const objects = {
       },
     },
     parts: {
+      mushrooms: 'Mushrooms',
+      herbs: 'Herbs',
+      bloom: 'Blooms',
+      flowers: 'Flowers',
       smallRocks: 'Small rocks',
       mediumRocks: 'Medium rocks',
       largeRocks: 'Large rocks',

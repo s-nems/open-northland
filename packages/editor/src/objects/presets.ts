@@ -34,8 +34,17 @@ export type GroundName = keyof typeof GROUNDS;
 /** The ground groups, in the order a tie between them goes to the first. */
 export const GROUND_NAMES = Object.keys(GROUNDS) as readonly GroundName[];
 
-/** The words of parts whose graphics' families do not name them: rocks by their size. */
-export type PartWord = 'smallRocks' | 'mediumRocks' | 'largeRocks' | 'rockRemains';
+/** The words of parts whose graphics' families do not name them shortly: rocks by their size, every
+ *  mushroom as one, and a meadow's herbs. */
+export type PartWord =
+  | 'smallRocks'
+  | 'mediumRocks'
+  | 'largeRocks'
+  | 'rockRemains'
+  | 'mushrooms'
+  | 'herbs'
+  | 'bloom'
+  | 'flowers';
 
 /** A part of a preset of landscape objects: how often it is drawn against the others, its graphics on
  *  each ground it grows on, every one alike, and its word where its first graphic's family does not name
@@ -146,7 +155,9 @@ const ROCK_REMAINS: LandscapePart['kinds'] = {
   meadow: [...SMALL_ROCKS, ...MEDIUM_ROCKS].map((number) => `stones ${number} khaki rest`),
   snow: [...SMALL_ROCKS, ...MEDIUM_ROCKS].map((number) => `stones ${number} Snow rest`),
 };
-const MUSHROOM_FAMILIES = ['agaric', 'agaric brown', 'agaric green', 'grey', 'green', 'red'];
+const MUSHROOMS = ['agaric', 'agaric brown', 'agaric green', 'grey', 'green', 'red'].flatMap((family) =>
+  numbered(`mushroom ${family} #`, 1, 6),
+);
 
 /** Trees within three cells' width of a tree on the pack's maps: 23 of the 113 nodes in the median. */
 const TREE_SHARE = 0.2;
@@ -241,10 +252,11 @@ export const SCATTER_PRESETS: readonly ScatterPreset[] = [
     sows: 'landscape',
     category: 'trees',
     parts: [
-      ...MUSHROOM_FAMILIES.map((family) => {
-        const kinds = numbered(`mushroom ${family} #`, 1, 6);
-        return { weight: 2, kinds: { meadow: kinds, mud: kinds } };
-      }),
+      {
+        weight: 6,
+        kinds: { meadow: MUSHROOMS, mud: MUSHROOMS },
+        word: 'mushrooms',
+      },
       { weight: 1, kinds: BUSHES },
     ],
     share: MUSHROOM_SHARE,
@@ -256,10 +268,11 @@ export const SCATTER_PRESETS: readonly ScatterPreset[] = [
     sows: 'landscape',
     category: 'trees',
     parts: [
-      { weight: 3, kinds: { meadow: ['herb mine 01'], desertStone: ['herb mine 01'] } },
-      { weight: 1, kinds: { meadow: ['herb 01'] } },
+      { weight: 3, kinds: { meadow: ['herb mine 01'], desertStone: ['herb mine 01'] }, word: 'herbs' },
+      { weight: 1, kinds: { meadow: ['herb 01'] }, word: 'bloom' },
       {
         weight: 2,
+        word: 'flowers',
         kinds: {
           meadow: [
             ...numbered('grass flower #', 1, 8),
@@ -278,8 +291,7 @@ export const SCATTER_PRESETS: readonly ScatterPreset[] = [
     sows: 'landscape',
     category: 'rocks',
     parts: [
-      { weight: 2, kinds: rocks(SMALL_ROCKS), word: 'smallRocks' },
-      { weight: 1, kinds: rocks(MEDIUM_ROCKS), word: 'mediumRocks' },
+      { weight: 3, kinds: rocks(SMALL_ROCKS), word: 'smallRocks' },
       { weight: 2, kinds: ROCK_REMAINS, word: 'rockRemains' },
       {
         weight: 3,

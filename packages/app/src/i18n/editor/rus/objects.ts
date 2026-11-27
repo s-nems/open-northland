@@ -207,6 +207,10 @@ export const objects = {
       },
     },
     parts: {
+      mushrooms: 'Грибы',
+      herbs: 'Травы',
+      bloom: 'Цветущая трава',
+      flowers: 'Цветы',
       smallRocks: 'Мелкие скалы',
       mediumRocks: 'Средние скалы',
       largeRocks: 'Большие скалы',

@@ -189,6 +189,10 @@ export const objects = {
       },
     },
     parts: {
+      mushrooms: '蘑菇',
+      herbs: '藥草',
+      bloom: '花草',
+      flowers: '野花',
       smallRocks: '小岩石',
       mediumRocks: '中岩石',
       largeRocks: '大岩石',

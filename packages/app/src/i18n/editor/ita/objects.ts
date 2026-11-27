@@ -207,6 +207,10 @@ export const objects = {
       },
     },
     parts: {
+      mushrooms: 'Funghi',
+      herbs: 'Erbe',
+      bloom: 'Fiori d’erba',
+      flowers: 'Fiori',
       smallRocks: 'Rocce piccole',
       mediumRocks: 'Rocce medie',
       largeRocks: 'Rocce grandi',
