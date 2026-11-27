@@ -95,6 +95,8 @@ async function openedStage(
     released: false,
     revealed: [] as NodeRange[],
     mouse: [] as (string | null)[],
+    /** How many key hints follow the left button's, by each setting of the mouse line. */
+    mouseKeys: [] as number[],
     erasing: [] as (number[] | null)[],
     toasts: [] as string[],
     found: [] as ({ hx: number; hy: number } | null)[],
@@ -153,7 +155,10 @@ async function openedStage(
       release: () => {
         seen.released = true;
       },
-      setMouse: (mouse) => seen.mouse.push(mouse?.left ?? null),
+      setMouse: (mouse) => {
+        seen.mouse.push(mouse?.left ?? null);
+        seen.mouseKeys.push(mouse?.keys.length ?? 0);
+      },
       reveal: (box) => seen.revealed.push(box),
       shownNodes: () => ({ x0: 0, x1: 99, y0: 0, y1: 99 }),
       ghost: (view) => seen.ghosts.push(view === null ? null : (view.refusal ?? view.note)),
@@ -844,7 +849,12 @@ describe('„Zaznacz” of the Objects stage', () => {
   it('moves the selection by a drag as one undo step, and refuses a drop onto another object', async () => {
     const { stage, model, history, canvas, seen } = await selectingStage();
     click(canvas, TREE_AT.col, TREE_AT.row);
-    drag(canvas, TREE_AT, EMPTY_AT);
+    // While the drag lasts the mouse line offers no click.
+    press(canvas, 'pointerdown', TREE_AT.col, TREE_AT.row);
+    press(canvas, 'pointermove', EMPTY_AT.col, EMPTY_AT.row);
+    expect([seen.mouse.at(-1), seen.mouseKeys.at(-1)]).toEqual(['przenosi zaznaczone', 0]);
+    press(canvas, 'pointerup', EMPTY_AT.col, EMPTY_AT.row, 0);
+    press(canvas, 'click', EMPTY_AT.col, EMPTY_AT.row, 0);
     const { lanes } = model.main.terrain;
     expect([lanes.objectType[nodeOf(TREE_AT)], lanes.objectType[nodeOf(EMPTY_AT)]]).toEqual([NO_OBJECT, 0]);
     expect(history.nextUndo?.name).toEqual({ key: 'objects.steps.move', params: { count: 1 } });

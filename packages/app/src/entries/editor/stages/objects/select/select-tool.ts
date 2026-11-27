@@ -165,20 +165,23 @@ export function createSelectTool(deps: SelectToolDeps): SelectTool {
       const any = setSize(selection) > 0;
       map.setMouse({
         left,
+        // A drag of the selection holds the button, so no click hint applies until its release.
         keys:
           mode === 'paste'
             ? [hint(back, words.mouse.endsPaste)]
-            : [
-                hint([{ key: SHIFT_KEY }, { joint: '+' }, { mouse: 'left' }], words.mouse.adds),
-                ...(any
-                  ? [
-                      hint(back, words.mouse.deselects),
-                      hint([{ key: DELETE_KEY }], words.mouse.removes),
-                      hint([{ key: COPY_KEYS }], words.mouse.copies),
-                    ]
-                  : []),
-                ...(deps.clipboard.held === null ? [] : [hint([{ key: PASTE_KEYS }], words.mouse.pastes)]),
-              ],
+            : grabbed !== null
+              ? []
+              : [
+                  hint([{ key: SHIFT_KEY }, { joint: '+' }, { mouse: 'left' }], words.mouse.adds),
+                  ...(any
+                    ? [
+                        hint(back, words.mouse.deselects),
+                        hint([{ key: DELETE_KEY }], words.mouse.removes),
+                        hint([{ key: COPY_KEYS }], words.mouse.copies),
+                      ]
+                    : []),
+                  ...(deps.clipboard.held === null ? [] : [hint([{ key: PASTE_KEYS }], words.mouse.pastes)]),
+                ],
       });
     }
     if (drawnRings !== rings) map.marks.selected(rings);
