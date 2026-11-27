@@ -38,7 +38,7 @@ export function showSeveralLoaded(deps: SeveralLoadedDeps): void {
     subtitle: deps.name,
     width: DIALOG_WIDTH,
     scale: deps.scale,
-    closeLabel: own.ok,
+    closeLabel: messages().hud.shell.close,
     closed: deps.closed,
   });
   const note = element('p', 'editor-note');

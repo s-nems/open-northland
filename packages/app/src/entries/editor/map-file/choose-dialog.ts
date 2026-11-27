@@ -39,7 +39,7 @@ export function chooseConvertedMaps(deps: ChooseMapsDeps): Promise<readonly numb
       subtitle: formatMessage(pluralForm(count, own.subtitle, deps.tag), { name: deps.name, count }),
       width: DIALOG_WIDTH,
       scale: deps.scale,
-      closeLabel: own.cancel,
+      closeLabel: messages().hud.shell.close,
       // The primary button closes the dialog before it runs, so the answer is read a step later.
       closed: () => queueMicrotask(() => resolve(answer)),
       actions: {
