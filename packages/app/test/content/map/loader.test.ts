@@ -1,7 +1,6 @@
 import { encodeTerrain } from '@open-northland/data/map-format';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
-  loadMapBriefing,
   loadMapMeta,
   loadMapScript,
   loadMapStrings,
@@ -10,12 +9,7 @@ import {
   lowerMapScript,
   MapScriptUnreadable,
 } from '../../../src/content/map/loader.js';
-import {
-  briefingDocument,
-  metaDocument,
-  scriptDocument,
-  stringsDocument,
-} from '../../support/catalog-maps.js';
+import { metaDocument, scriptDocument, stringsDocument } from '../../support/catalog-maps.js';
 import { decodedTerrain } from '../../support/world-maps.js';
 
 /**
@@ -63,7 +57,7 @@ describe('loadTerrainMap', () => {
 
   it('falls back to null on a document the format refuses', async () => {
     // A lane longer than its grid, and a document of the old served shape: the loader swallows the
-    // refusal into a null fallback so the entry degrades to the synthetic strip.
+    // refusal into a null.
     const lanes = encodeTerrain(decodedTerrain(3, 3));
     const long = { ...lanes, width: 2 };
     for (const bad of [long, { width: 3, height: 3, typeIds: new Array(9).fill(1) }]) {
@@ -73,7 +67,7 @@ describe('loadTerrainMap', () => {
   });
 });
 
-describe('loadMapMeta and loadMapBriefing', () => {
+describe('loadMapMeta', () => {
   it('reads the meta document, and nothing from a 404, an unsafe id or another map`s document', async () => {
     const meta = metaDocument('wody_nilu', {
       title: { pol: 'Wody Nilu' },
@@ -87,20 +81,6 @@ describe('loadMapMeta and loadMapBriefing', () => {
     expect(await loadMapMeta('inna_mapa', fetchImpl as unknown as typeof fetch)).toBeNull();
     const unknown = vi.fn(async () => jsonResponse({ ...meta, bogus: 1 }));
     expect(await loadMapMeta('wody_nilu', unknown as unknown as typeof fetch)).toBeNull();
-  });
-
-  it('validates the briefing document and degrades a malformed one to null', async () => {
-    const good = briefingDocument('burza_piaskowa', [
-      { id: 'pg500', label: 'BURZA', converted: { pol: [{ kind: 'text', style: 'title', text: 'BURZA' }] } },
-    ]);
-    const fetchImpl = vi.fn(async (_url: string) => jsonResponse(good));
-    expect(await loadMapBriefing('burza_piaskowa', fetchImpl as unknown as typeof fetch)).toEqual(good);
-    expect(fetchImpl.mock.calls[0]?.[0]).toContain('/maps/burza_piaskowa.briefing.json');
-    const unlabelled = { ...good, pages: good.pages.map((page) => ({ ...page, label: '' })) };
-    const malformed = vi.fn(async () => jsonResponse(unlabelled));
-    expect(await loadMapBriefing('burza_piaskowa', malformed as unknown as typeof fetch)).toBeNull();
-    const missing = vi.fn(async () => jsonResponse(null, false, 404));
-    expect(await loadMapBriefing('burza_piaskowa', missing as unknown as typeof fetch)).toBeNull();
   });
 });
 

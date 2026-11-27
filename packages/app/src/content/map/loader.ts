@@ -1,6 +1,5 @@
 import { HumanPalettes, type TerrainMapFile } from '@open-northland/data';
 import {
-  type BriefingDocument,
   type DecodedTerrain,
   decodeTerrain,
   type GroundTable,
@@ -33,8 +32,8 @@ import type { ContentIr } from '../ir/rows.js';
 import { type ContentFetch, contentFetch } from '../url.js';
 
 /**
- * The map fetch boundary: app-layer I/O for a map's documents, never allowed in the pure sim. The maps
- * are gitignored, so a checkout without `content/` degrades to the demo world.
+ * The map fetch boundary: app-layer I/O for a map's documents, never allowed in the pure sim. A map
+ * start reads and checks the whole map through `documents.ts`; these read one document each.
  */
 
 /**
@@ -104,8 +103,7 @@ function documentPath(id: string, kind: SubMapDocumentKind, subMap: SubMapId | n
 /**
  * Load a map's terrain document (`/maps/<id>.json`, a sub-map's `/maps/<id>.sub-<subMap>.json`) with
  * its lanes decoded, which `lowerMapTerrain` turns into the terrain the renderer and sim read once the
- * content is in. Returns null (and logs) on a bad id, a 404, or a malformed document, so the entry
- * degrades to the synthetic strip. `fetchImpl` is injectable for testing without a network.
+ * content is in. Returns null (and logs) on a bad id, a 404, or a malformed document.
  */
 export async function loadTerrainMap(
   id: string,
@@ -121,23 +119,19 @@ export async function loadTerrainMap(
     const path = documentPath(safe, 'terrain', subMap);
     const res = await fetchImpl(path);
     if (!res.ok) {
-      diag.warn('content', `loadTerrainMap: ${path} -> HTTP ${res.status} (falling back to the strip)`);
+      diag.warn('content', `loadTerrainMap: ${path} -> HTTP ${res.status}`);
       return null;
     }
     return decodeTerrainDocument(await res.json());
   } catch (err) {
-    diag.warn(
-      'content',
-      `loadTerrainMap: failed to load "${safe}" (${String(err)}); falling back to the strip`,
-    );
+    diag.warn('content', `loadTerrainMap: failed to load "${safe}" (${String(err)})`);
     return null;
   }
 }
 
 /**
  * One of a map's documents as its schema parses it, or null when it is absent, malformed, or placed
- * by its header in another map; all but absence warn. The map then plays without it: no music, no
- * names or pages.
+ * by its header in another map; all but absence warn.
  */
 async function loadTextDocument<K extends TextDocumentKind>(
   id: string,
@@ -167,15 +161,6 @@ export function loadMapMeta(
   fetchImpl: ContentFetch = contentFetch,
 ): Promise<MetaDocument | null> {
   return loadTextDocument(id, 'meta', fetchImpl);
-}
-
-/** A map's or one sub-map's briefing document: the mission-window pages its script opens. */
-export function loadMapBriefing(
-  id: string,
-  fetchImpl: ContentFetch = contentFetch,
-  subMap: SubMapId | null = null,
-): Promise<BriefingDocument | null> {
-  return loadTextDocument(id, 'briefing', fetchImpl, subMap);
 }
 
 /** A map's or one sub-map's strings document: the texts its script and the meta name by id. */

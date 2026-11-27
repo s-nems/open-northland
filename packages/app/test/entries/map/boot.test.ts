@@ -11,7 +11,9 @@ const mocks = vi.hoisted(() => ({
   haltOnFailedRestore: vi.fn(),
   haltOnMissingGraphics: vi.fn(),
   haltOnUnknownSubMap: vi.fn(),
-  meta: vi.fn(),
+  haltOnRefusedMap: vi.fn(),
+  ir: vi.fn(),
+  served: new Map<string, string>(),
   realContent: vi.fn(),
   contentHalted: Symbol('content halted'),
   webgl: vi.fn(),
@@ -34,7 +36,7 @@ vi.mock('../../../src/view/settings/store.js', async (original) => {
     readStoredSettings: () => ({ ...store.defaultSettings(), renderScale: 1, debugToolsEnabled: false }),
   };
 });
-vi.mock('../../../src/content/ir/load.js', () => ({ loadIr: async () => null }));
+vi.mock('../../../src/content/ir/load.js', () => ({ loadIr: mocks.ir }));
 vi.mock('../../../src/content/sprite-sheet/index.js', () => ({ resolveSpriteSheet: mocks.sprites }));
 vi.mock('../../../src/content/map/terrain.js', async (original) => ({
   ...(await original<typeof import('../../../src/content/map/terrain.js')>()),
@@ -50,20 +52,47 @@ vi.mock('../../../src/view/runtime/world-bootstrap.js', () => ({
   haltOnFailedRestore: mocks.haltOnFailedRestore,
   haltOnMissingGraphics: mocks.haltOnMissingGraphics,
   haltOnUnknownSubMap: mocks.haltOnUnknownSubMap,
+  haltOnRefusedMap: mocks.haltOnRefusedMap,
 }));
-vi.mock('../../../src/content/map-source/index.js', () => ({ mapFetch: async () => fetch }));
+// The served map's files by path; any other path is a 404.
+vi.mock('../../../src/content/map-source/index.js', () => ({
+  mapFetch: async () => async (path: string) => {
+    const body = mocks.served.get(path);
+    return body === undefined ? new Response(null, { status: 404 }) : new Response(body);
+  },
+  findMapSource: async () => null,
+}));
 vi.mock('../../../src/content/map/loader.js', async (original) => ({
   ...(await original<typeof import('../../../src/content/map/loader.js')>()),
-  loadTerrainMap: async () => null,
-  loadScriptDocument: async () => null,
-  loadMapMeta: mocks.meta,
-  loadMapBriefing: async () => null,
-  loadMapStrings: async () => null,
+  mapContentNamesOf: () => CONTENT_NAMES,
 }));
 vi.mock('../../../src/view/platform/browser-support.js', () => ({ webglAvailable: mocks.webgl }));
 
+import {
+  MAP_DOCUMENT_SUFFIXES,
+  type MapDocumentKind,
+  SUB_MAP_DOCUMENTS,
+  subMapDocumentSuffix,
+} from '@open-northland/data/map-format';
+import { CONTENT_NAMES, MAP_ID, SUB_MAP, storedFiles } from '../../../../editor/test/fixtures/map.js';
 import { MissingTerrainError } from '../../../src/content/map/terrain.js';
 import { assembleMapWorld } from '../../../src/entries/map/boot.js';
+import { setActiveLocale } from '../../../src/i18n/index.js';
+
+/** Serves the editor fixture's map, its documents changed by `edit`. */
+function serveFixture(edit: (kind: MapDocumentKind, text: string) => string | undefined = (_, text) => text) {
+  mocks.served.clear();
+  const { documents, subMaps } = storedFiles();
+  for (const [kind, text] of Object.entries(documents) as [MapDocumentKind, string][]) {
+    const served = edit(kind, text);
+    if (served !== undefined) mocks.served.set(`/maps/${MAP_ID}${MAP_DOCUMENT_SUFFIXES[kind]}`, served);
+  }
+  for (const [, texts] of subMaps)
+    for (const kind of SUB_MAP_DOCUMENTS) {
+      const text = texts[kind];
+      if (text !== undefined) mocks.served.set(`/maps/${MAP_ID}${subMapDocumentSuffix(SUB_MAP, kind)}`, text);
+    }
+}
 
 const SESSION: GameSession = {
   world: { kind: 'map', mapId: 'forest' },
@@ -107,6 +136,8 @@ describe('assembleMapWorld with the world hosted during the art load', () => {
     mocks.terrain.mockResolvedValue({});
     mocks.realContent.mockResolvedValue(null);
     mocks.webgl.mockReturnValue(true);
+    mocks.ir.mockResolvedValue(null);
+    setActiveLocale('pol');
   });
 
   it('halts before the renderer and the world when the browser gives no WebGL context', async () => {
@@ -185,12 +216,33 @@ describe('assembleMapWorld with the world hosted during the art load', () => {
 
   it('refuses a sub-map its map does not list before the world is hosted', async () => {
     const hostWorld = vi.fn(async () => HOSTED);
-    mocks.meta.mockResolvedValue({ subMaps: [{ id: 's1', title: { pol: 'Jaskinia' } }] });
-    const cave = { ...plan(hostWorld, false), mapId: 'forest', subMapId: 's99' as const };
+    mocks.ir.mockResolvedValue({});
+    serveFixture();
+    const cave = { ...plan(hostWorld, false), mapId: MAP_ID, subMapId: 's99' as const };
     expect(await assemble(cave)).toBeNull();
-    expect(mocks.haltOnUnknownSubMap).toHaveBeenCalledExactlyOnceWith('forest', 's99');
+    expect(mocks.haltOnUnknownSubMap).toHaveBeenCalledExactlyOnceWith(MAP_ID, 's99');
     expect(hostWorld).not.toHaveBeenCalled();
     expect(mocks.appDestroy).toHaveBeenCalledTimes(1);
+  });
+
+  it('halts with the reason on a map the format refuses, rather than play part of it', async () => {
+    const hostWorld = vi.fn(async () => HOSTED);
+    mocks.ir.mockResolvedValue({});
+    const map = { ...plan(hostWorld, false), mapId: MAP_ID };
+    // A terrain cut short, a briefing the store lacks, and a map that is not there at all.
+    serveFixture((kind, text) => (kind === 'terrain' ? text.slice(0, text.length / 2) : text));
+    expect(await assemble(map)).toBeNull();
+    serveFixture((kind, text) => (kind === 'briefing' ? undefined : text));
+    expect(await assemble(map)).toBeNull();
+    mocks.served.clear();
+    expect(await assemble(map)).toBeNull();
+    expect(mocks.haltOnRefusedMap.mock.calls).toEqual([
+      [MAP_ID, 'Pliki mapy są uszkodzone.'],
+      [MAP_ID, 'Brakuje części plików mapy.'],
+      [MAP_ID, 'Brakuje części plików mapy.'],
+    ]);
+    expect(hostWorld).not.toHaveBeenCalled();
+    expect(mocks.appDestroy).toHaveBeenCalledTimes(3);
   });
 
   it('surfaces a sprite failure only once the worker it started has stood up', async () => {

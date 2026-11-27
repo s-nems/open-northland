@@ -139,6 +139,16 @@ export function haltOnUnreadableScript(): void {
   ]);
 }
 
+/** Halt a boot whose map the game refuses to load, saying why in `reason`, rather than play part of it. */
+export function haltOnRefusedMap(mapId: string, reason: string): void {
+  diag.warn('content', `map ${mapId} refused: ${reason}`);
+  dismissBootProgress();
+  releaseDocument();
+  mountMessage(messages().refusedMap.cannotPlay, reason, [
+    navButton(messages().common.backToMenu, false, ''),
+  ]);
+}
+
 /** Halt a boot whose address names a sub-map its map does not list, or no sub-map id at all. */
 export function haltOnUnknownSubMap(mapId: string | null, subMap: string): void {
   const copy = messages().common;

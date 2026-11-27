@@ -1,9 +1,13 @@
 import { type MapScript, mapLobbySlots, type TerrainMapFile } from '@open-northland/data';
 import {
+  type BriefingDocument,
   decodeTerrain,
   listedForMultiplayer,
+  type MapDocuments,
   type MetaDocument,
+  type StringsDocument,
   type SubMapId,
+  validateMap,
 } from '@open-northland/data/map-format';
 import { type GameSession, seatColourOf } from '@open-northland/lockstep';
 import {
@@ -23,21 +27,18 @@ import { MONSTER_TRIBES } from '../../catalog/creatures.js';
 import { WONDER_TRIBE } from '../../catalog/wonders.js';
 import { loadIr } from '../../content/ir/load.js';
 import type { ContentIr } from '../../content/ir/rows.js';
+import { type ReadMapFiles, readMapFiles } from '../../content/map/documents.js';
 import {
-  loadMapBriefing,
-  loadMapMeta,
-  loadMapStrings,
-  loadScriptDocument,
-  loadTerrainMap,
   lowerMapScript,
   lowerMapTerrain,
   MapScriptUnreadable,
+  mapContentNamesOf,
 } from '../../content/map/loader.js';
+import { refusalText } from '../../content/map/refusal-text.js';
 import { loadRealTerrain, MissingTerrainError } from '../../content/map/terrain.js';
-import { mapFetch } from '../../content/map-source/index.js';
+import { findMapSource, mapFetch } from '../../content/map-source/index.js';
 import type { LoadedMapObjects } from '../../content/object-gfx/objects.js';
 import { readVerifiedMapDocuments, type VerifiedMapDocuments } from '../../content/transfer/index.js';
-import { contentFetch } from '../../content/url.js';
 import { type DiagEntry, diag, hashTraceFor, setDiagGameSession } from '../../diag/index.js';
 import { assertMultiplayerMap } from '../../game/map/multiplayer.js';
 import { sessionSeating } from '../../game/match/seat-tribes.js';
@@ -61,6 +62,7 @@ import {
   haltOnFailedRestore,
   haltOnMissingContent,
   haltOnMissingGraphics,
+  haltOnRefusedMap,
   haltOnUnknownSubMap,
   haltOnUnreadableScript,
   loadLocalizedRealContentOrHalt,
@@ -152,11 +154,11 @@ export interface AssembledMapWorld<H extends HostedMapWorld = HostedMapWorld> {
   readonly loaded: LoadedMap;
   readonly ir: ContentIr | null;
   readonly script: MapScript | null;
-  readonly meta: Awaited<ReturnType<typeof loadMapMeta>>;
+  readonly meta: MetaDocument | null;
   /** The sub-map the world plays as the map's meta lists it; null for the main map. */
   readonly subMap: MetaDocument['subMaps'][number] | null;
-  readonly briefing: Awaited<ReturnType<typeof loadMapBriefing>>;
-  readonly strings: Awaited<ReturnType<typeof loadMapStrings>>;
+  readonly briefing: BriefingDocument | null;
+  readonly strings: StringsDocument | null;
   readonly tribes: WorldTribes;
   /** The roster as the session plays it, each seat on the civilization the lobby chose. */
   readonly seatedPlayers: MapScript['players'];
@@ -234,6 +236,35 @@ class EarlyHosting<H extends HostedMapWorld> {
   }
 }
 
+/** Stands for a map the game refused to load, whose boot halted with the reason. */
+const REFUSED = Symbol('refused');
+
+/**
+ * The documents of map `mapId` as the format's stages check them against the content, or null for
+ * content without the names they are checked by, on which the boot halts for its missing terrain. A map
+ * the stages refuse halts the boot with the first reason, naming its player from the map's list row.
+ */
+async function openedMap(
+  mapId: string,
+  stored: ReadMapFiles,
+  ir: ContentIr,
+): Promise<MapDocuments | typeof REFUSED | null> {
+  const names = mapContentNamesOf(ir);
+  if (names === null) return null;
+  const checked = validateMap(stored.files, names);
+  if (checked.ok) {
+    if (checked.warnings.length > 0)
+      diag.info('content', `map ${mapId} loads with warnings`, {
+        count: checked.warnings.length + checked.omittedWarnings,
+        first: checked.warnings[0]?.warning,
+      });
+    return checked.map;
+  }
+  const players = (await findMapSource(mapId).catch(() => null))?.entry.players ?? [];
+  haltOnRefusedMap(mapId, refusalText(checked, players));
+  return REFUSED;
+}
+
 /** Assemble the map's world up to a sim standing at a tick boundary; null when the boot halted. */
 export async function assembleMapWorld<H extends HostedMapWorld>(
   canvas: HTMLCanvasElement,
@@ -265,30 +296,8 @@ export async function assembleMapWorld<H extends HostedMapWorld>(
   try {
     await boot.begin('map');
     // An installed catalogue map loads from its own store; every other map from the page's `/maps/`.
-    const files = mapId !== null ? await mapFetch(mapId) : contentFetch;
-    const decoded =
-      verified !== undefined
-        ? decodeTerrain(verified.map)
-        : mapId !== null
-          ? await loadTerrainMap(mapId, files, subMapId)
-          : null;
-    const [scriptDocument, meta, briefing, strings] =
-      verified !== undefined
-        ? [verified.script, verified.meta, verified.briefing, verified.strings]
-        : mapId === null
-          ? [null, null, null, null]
-          : await Promise.all([
-              loadScriptDocument(mapId, files, subMapId),
-              loadMapMeta(mapId, files),
-              loadMapBriefing(mapId, files, subMapId),
-              loadMapStrings(mapId, files, subMapId),
-            ]);
-    const subMap =
-      subMapId === null ? null : (meta?.subMaps.find((listed) => listed.id === subMapId) ?? null);
-    if (subMapId !== null && subMap === null) {
-      haltOnUnknownSubMap(mapId, subMapId);
-      return null;
-    }
+    const stored =
+      verified === undefined && mapId !== null ? await readMapFiles(mapId, await mapFetch(mapId)) : null;
     await boot.begin('content');
     // Started before the content await rather than after it: the sheet cannot pick its tribes until the
     // IR lands, so serialising the two documents would push every atlas fetch back by one round trip.
@@ -296,6 +305,23 @@ export async function assembleMapWorld<H extends HostedMapWorld>(
     const realContent = await loadLocalizedRealContentOrHalt(params);
     if (realContent === CONTENT_HALTED) return null;
     const ir = await irLoad;
+    const opened =
+      stored === null || mapId === null || ir === null ? null : await openedMap(mapId, stored, ir);
+    if (opened === REFUSED) return null;
+    const scope =
+      opened === null || subMapId === null ? (opened?.main ?? null) : (opened.subMaps.get(subMapId) ?? null);
+    const meta = verified !== undefined ? verified.meta : (opened?.meta ?? null);
+    const subMap =
+      subMapId === null ? null : (meta?.subMaps.find((listed) => listed.id === subMapId) ?? null);
+    // Without content the map is not read, and the boot halts for its missing terrain.
+    if (subMapId !== null && (verified !== undefined || opened !== null) && subMap === null) {
+      haltOnUnknownSubMap(mapId, subMapId);
+      return null;
+    }
+    const decoded = verified !== undefined ? decodeTerrain(verified.map) : (scope?.terrain ?? null);
+    const scriptDocument = verified !== undefined ? verified.script : (scope?.script ?? null);
+    const briefing = verified !== undefined ? verified.briefing : (scope?.briefing ?? null);
+    const strings = verified !== undefined ? verified.strings : (scope?.strings ?? null);
     // A script lowers over the content, so the session it seats waits for the content too. A
     // roster-less map keeps the defaults: seat 0, and colour = slot id.
     const lowered =
