@@ -5,8 +5,15 @@ import { IR_VERSION } from '@open-northland/data/ir-version';
 import type { ScriptDocument, Unit } from '@open-northland/data/map-format';
 import { commitDocumentEdit, createHistory, type History } from '@open-northland/editor/history';
 import type { MapModel } from '@open-northland/editor/model';
-import { attackWaves, commitEndingEdit, defeatOnDeath, setEnding } from '@open-northland/editor/rules';
-import { type Simulation, systems } from '@open-northland/sim';
+import {
+  attackWaves,
+  commitEndingEdit,
+  defeatOnDeath,
+  objectiveWithReward,
+  setEnding,
+  shop,
+} from '@open-northland/editor/rules';
+import { hexDistanceBetween, type Simulation, systems } from '@open-northland/sim';
 import { IDBFactory, IDBKeyRange } from 'fake-indexeddb';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ContentIr } from '../../../src/content/ir/rows.js';
@@ -31,7 +38,10 @@ import {
   fired,
   kill,
   missionTable,
+  nodeOf,
+  payTribute,
   personsOf,
+  placeFinished,
   problems,
   run,
   SECOND,
@@ -68,6 +78,15 @@ const ATTACKER = 1;
 /** A wave every half minute of play, so the run sees two. */
 const WAVE_SECONDS = 30;
 const MEN = 3;
+/** Seconds before the wave's time the run looks for a wave too early. */
+const EARLY_SECONDS = 5;
+/** Seconds the wave marches before the run measures how far it came. */
+const MARCH_SECONDS = 15;
+/** The shop's price in wood, and the men a reward brings. */
+const PRICE = 5;
+const REWARD_MEN = 2;
+/** People the objective asks seat 0 to have, fewer than it starts with. */
+const PEOPLE_ASKED = 5;
 /** Seconds of play a run waits for a rule at most beyond its time: a check every 3 s, and the
  *  soldiers' deaths settling. */
 const SLACK_SECONDS = 20;
@@ -126,12 +145,13 @@ async function savedWorld(edit: (model: MapModel, history: History) => void): Pr
   }).sim;
 }
 
-/** The map without its own rules, and with every seat mortal, so only what a test writes decides. */
+/** The map without its own rules, with every seat mortal and none allied at the start, so only what a
+ *  test writes decides. */
 function bare(model: MapModel): void {
   const { script } = model.main;
   const seats = script.seats.map(({ neverDies: _, ...seat }) => seat);
   const folders = [{ id: script.folders[0]?.id ?? 'f1', rules: [] }];
-  const next: ScriptDocument = { ...script, seats, folders };
+  const next: ScriptDocument = { ...script, seats, folders, relations: [] };
   model.setDocument(null, 'script', next, ['rules', 'seats']);
 }
 
@@ -175,10 +195,12 @@ describe.skipIf(!hasRealIr())('recipes saved from the editor', () => {
       );
       if (soldier === undefined) throw new Error('the content has no soldier');
       let number = 0;
+      let target = { hx: 0, hy: 0 };
       const sim = await savedWorld((model, history) => {
         bare(model);
         const from = unitOf(model, ATTACKER);
         const to = unitOf(model, HUMAN);
+        target = { hx: to.hx, hy: to.hy };
         const edit = attackWaves(
           model,
           {
@@ -199,10 +221,24 @@ describe.skipIf(!hasRealIr())('recipes saved from the editor', () => {
       });
       const log = createLog();
       const before = personsOf(sim, ATTACKER, soldier.id).length;
-      runUntil(sim, log, 0, 1, WAVE_SECONDS + SLACK_SECONDS);
+      // Nothing comes before the wave's time.
+      run(sim, log, (WAVE_SECONDS - EARLY_SECONDS) * SECOND);
+      expect(fired(sim, 0), missionTable(sim)).toBe(false);
+      expect(personsOf(sim, ATTACKER, soldier.id).length).toBe(before);
+      runUntil(sim, log, 0, 1, EARLY_SECONDS + SLACK_SECONDS);
       expect(fired(sim, 0), missionTable(sim)).toBe(true);
       expect(personsOf(sim, ATTACKER, soldier.id).length).toBe(before + MEN);
-      expect(withMissionId(sim, number)).toHaveLength(MEN);
+      const wave = withMissionId(sim, number);
+      expect(wave).toHaveLength(MEN);
+      // The wave marches on the target: its men stand nearer to it a while later.
+      const distance = () =>
+        wave.reduce((sum, man) => {
+          const at = nodeOf(sim, man);
+          return sum + hexDistanceBetween(at.hx, at.hy, target.hx, target.hy);
+        }, 0);
+      const start = distance();
+      run(sim, log, MARCH_SECONDS * SECOND);
+      expect(distance()).toBeLessThan(start);
       // The rule switches itself on again and the next wave comes an interval later.
       runUntil(sim, log, 0, 2, WAVE_SECONDS + SLACK_SECONDS);
       expect(sim.missionStatus()[0]?.fireCount, missionTable(sim)).toBe(2);
@@ -258,15 +294,108 @@ describe.skipIf(!hasRealIr())('recipes saved from the editor', () => {
         );
       });
       const log = createLog();
-      run(sim, log, SECOND * SLACK_SECONDS);
+      // Past the death check's grace seat 2, which has nobody, is out; seat 1 still stands.
+      run(sim, log, systems.MATCH_DEATH_GRACE_TICKS + 2 * systems.MATCH_DEATH_CHECK_INTERVAL_TICKS);
       expect(fired(sim, 0), 'a rival stands, so the match goes on').toBe(false);
       kill(sim, log, personsOf(sim, ATTACKER), 'the rival falls');
-      // The game counts a seat out only once its first minute of grace has gone.
-      runUntil(sim, log, 0, 1, systems.MATCH_DEATH_GRACE_TICKS / SECOND + SLACK_SECONDS);
+      runUntil(sim, log, 0, 1, SLACK_SECONDS);
       expect(fired(sim, 0), missionTable(sim)).toBe(true);
       expect(eventsOfKind(log, 'playerWon').map((event) => event.player)).toEqual([HUMAN]);
       expect(problems(log)).toEqual([]);
     },
     TIMEOUT_MS,
   );
+
+  it(
+    '„Sklep”: the tribute opens with its price at the start, and its payment brings the reward',
+    async () => {
+      const soldier = await soldierJob();
+      let slot = 0;
+      let near = { hx: 0, hy: 0 };
+      const sim = await savedWorld((model, history) => {
+        bare(model);
+        const buyer = unitOf(model, HUMAN);
+        near = { hx: buyer.hx, hy: buyer.hy };
+        const edit = shop(
+          model,
+          {
+            buyer: HUMAN,
+            seller: ATTACKER,
+            text: 'Wojsko za drewno',
+            price: [{ good: 'wood', amount: PRICE }],
+            reward: {
+              kind: 'units',
+              tribe: buyer.tribe,
+              job: soldier,
+              amount: REWARD_MEN,
+              point: { place: { kind: 'point', hx: buyer.hx, hy: buyer.hy }, label: 'Brama' },
+            },
+            repeat: false,
+          },
+          { folder: 'Sklep', opening: 'Sklep otwarty', paid: 'Sklep', tribute: 'Sklep' },
+        );
+        commitDocumentEdit(model, history, edit.edit);
+        slot = model.main.script.tributes.at(-1)?.slot ?? 0;
+      });
+      const log = createLog();
+      run(sim, log, SECOND);
+      expect(fired(sim, 0), missionTable(sim)).toBe(true);
+      expect(fired(sim, 1), 'the shop waits for its payment').toBe(false);
+      placeFinished(sim, log, HUMAN, 'stock_00', near.hx, near.hy, { ignoreGate: true });
+      const before = personsOf(sim, HUMAN, soldier).length;
+      payTribute(sim, log, HUMAN, slot);
+      runUntil(sim, log, 1, 1, SLACK_SECONDS);
+      expect(fired(sim, 1), missionTable(sim)).toBe(true);
+      expect(personsOf(sim, HUMAN, soldier).length).toBe(before + REWARD_MEN);
+      expect(problems(log)).toEqual([]);
+    },
+    TIMEOUT_MS,
+  );
+
+  it(
+    '„Cel z nagrodą”: the objective shows, and once met the reward comes',
+    async () => {
+      const soldier = await soldierJob();
+      const sim = await savedWorld((model, history) => {
+        bare(model);
+        const at = unitOf(model, HUMAN);
+        const edit = objectiveWithReward(
+          model,
+          {
+            player: HUMAN,
+            text: 'Miej pięciu mieszkańców',
+            ask: { kind: 'people', amount: PEOPLE_ASKED },
+            reward: {
+              kind: 'units',
+              tribe: at.tribe,
+              job: soldier,
+              amount: REWARD_MEN,
+              point: { place: { kind: 'point', hx: at.hx, hy: at.hy }, label: 'Nagroda' },
+            },
+            page: null,
+          },
+          { folder: 'Cel z nagrodą', rule: 'Cel', page: 'Cel spełniony' },
+        );
+        commitDocumentEdit(model, history, edit.edit);
+      });
+      const log = createLog();
+      expect(sim.missionStatus()[0]?.visible).toBe(true);
+      const before = personsOf(sim, HUMAN, soldier).length;
+      runUntil(sim, log, 0, 1, SLACK_SECONDS);
+      expect(fired(sim, 0), missionTable(sim)).toBe(true);
+      expect(personsOf(sim, HUMAN, soldier).length).toBe(before + REWARD_MEN);
+      expect(problems(log)).toEqual([]);
+    },
+    TIMEOUT_MS,
+  );
 });
+
+/** The first soldiers' trade of the content under test. */
+async function soldierJob(): Promise<string> {
+  const { merge } = await loadContentUnderTest();
+  const soldier = merge.content.jobs.find(
+    (job) => systems.isFighterJobRow(job) && !systems.isHeroJobRow(job),
+  );
+  if (soldier === undefined) throw new Error('the content has no soldier');
+  return soldier.id;
+}
