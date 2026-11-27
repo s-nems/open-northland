@@ -28,6 +28,15 @@ describe('saving a map’s file through the shell', () => {
     expect(await readdir(root)).toEqual(['Dolina.zip']);
   });
 
+  it('writes a file whose name is as long as a file system takes, staging it under a short name', async () => {
+    // 254 characters and bytes: as long as a name gets wherever a file system counts either.
+    const name = `${'a'.repeat(250)}.zip`;
+    const save = createMapFileSaver(async () => join(root, name));
+    expect(await save(name, ZIP)).toEqual({ kind: 'saved', name });
+    expect(await readdir(root)).toEqual([name]);
+    expect(() => mapFileName(`${'ж'.repeat(126)}.zip`)).toThrow();
+  });
+
   it('writes nothing when the author closes the dialog, and says why a write failed', async () => {
     expect(await createMapFileSaver(async () => undefined)('Dolina.zip', ZIP)).toEqual({ kind: 'cancelled' });
     const failing = createMapFileSaver(

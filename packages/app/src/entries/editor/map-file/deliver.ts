@@ -13,9 +13,9 @@ const ZIP_TYPE = 'application/zip';
 /** A download reads its address after the click returns; the page lets the address go a minute
  *  later. An editor design value. */
 const DOWNLOAD_KEPT_MS = 60_000;
-/** The most characters of a map's name its file name keeps, well under the 255 every common file
- *  system takes. An editor design value. */
-const MAX_FILE_NAME_CHARS = 120;
+/** The longest file name the common file systems take, in UTF-8 bytes; NTFS counts 255 UTF-16 units,
+ *  which as many bytes always hold. */
+const MAX_FILE_NAME_BYTES = 255;
 /** Characters a file name holds on no common file system: Windows refuses these, and every system
  *  refuses the separators and the control characters. */
 const NOT_IN_FILE_NAMES = new Set(['<', '>', ':', '"', '/', '\\', '|', '?', '*']);
@@ -33,8 +33,15 @@ export function mapFileName(name: string | null, draft: boolean, words: EditorMe
     .replace(/\s+/g, ' ')
     // Windows drops a name's trailing dots and spaces, and a leading dot hides a file elsewhere.
     .replace(/^[. ]+|[. ]+$/g, '');
-  const base = [...(kept === '' ? words.unnamed : kept)].slice(0, MAX_FILE_NAME_CHARS).join('').trim();
-  return formatMessage(draft ? words.draftName : words.name, { name: base });
+  const pattern = draft ? words.draftName : words.name;
+  const encoder = new TextEncoder();
+  const chars = [...(kept === '' ? words.unnamed : kept)];
+  let offered = formatMessage(pattern, { name: chars.join('') });
+  while (encoder.encode(offered).length > MAX_FILE_NAME_BYTES && chars.length > 0) {
+    chars.pop();
+    offered = formatMessage(pattern, { name: chars.join('').trimEnd() });
+  }
+  return offered;
 }
 
 /** Hands `zip` to the author as the file `name`: through the shell's save dialog on desktop, as a

@@ -1,6 +1,6 @@
-import { randomUUID } from 'node:crypto';
+import { randomBytes } from 'node:crypto';
 import { rename, rm, writeFile } from 'node:fs/promises';
-import { basename } from 'node:path';
+import { basename, dirname, join } from 'node:path';
 import { MAX_MAP_ZIP_BYTES } from '@open-northland/map-import/map-zip';
 
 /** How the save dialog for a map's file ended, as the page's bridge reads it. */
@@ -10,8 +10,11 @@ export type MapFileSave =
   | { readonly kind: 'failed'; readonly message: string };
 
 const ZIP_EXTENSION = '.zip';
-/** The longest file name the common file systems take, in UTF-16 units. */
-const MAX_FILE_NAME_CHARS = 255;
+/** The longest file name the common file systems take, in UTF-8 bytes; NTFS counts 255 UTF-16 units,
+ *  which as many bytes always hold. */
+const MAX_FILE_NAME_BYTES = 255;
+/** The random part of a staged file's name: short, so the staged name fits wherever the file's does. */
+const STAGE_ID_BYTES = 6;
 /** A control character of any Unicode block, C0, DEL or C1. */
 const CONTROL = /\p{Cc}/u;
 /** Characters Windows refuses in a file name, beside the separators every system refuses. */
@@ -19,7 +22,11 @@ const NOT_IN_FILE_NAMES = /[<>:"/\\|?*]/;
 
 /** The file name the page offers a map's file under: one plain name of a zip, no path. */
 export function mapFileName(value: unknown): string {
-  if (typeof value !== 'string' || value.length > MAX_FILE_NAME_CHARS || !value.endsWith(ZIP_EXTENSION))
+  if (
+    typeof value !== 'string' ||
+    Buffer.byteLength(value, 'utf8') > MAX_FILE_NAME_BYTES ||
+    !value.endsWith(ZIP_EXTENSION)
+  )
     throw new Error('Invalid map file name');
   if (CONTROL.test(value) || NOT_IN_FILE_NAMES.test(value) || value.startsWith('.'))
     throw new Error('Invalid map file name');
@@ -29,7 +36,7 @@ export function mapFileName(value: unknown): string {
 /** Writes `bytes` to `path` whole or not at all: beside it first, then in its place, so a failed
  *  write never leaves half a file under the author's name. */
 async function writeWhole(path: string, bytes: Uint8Array): Promise<void> {
-  const staged = `${path}.${randomUUID()}.part`;
+  const staged = join(dirname(path), `.${randomBytes(STAGE_ID_BYTES).toString('hex')}.part`);
   try {
     await writeFile(staged, bytes, { flag: 'wx' });
     await rename(staged, path);

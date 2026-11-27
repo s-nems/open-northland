@@ -23,7 +23,13 @@ describe('the name a map’s file is offered under', () => {
     expect(mapFileName('..Wyspa\u0007 Ognia\u0085. ', false, words)).toBe('Wyspa Ognia.zip');
     expect(mapFileName(null, false, words)).toBe('Mapa.zip');
     expect(mapFileName('???', true, words)).toBe('Mapa (wersja robocza).zip');
-    expect(mapFileName('ź'.repeat(500), false, words)).toBe(`${'ź'.repeat(120)}.zip`);
+    // A name is bounded by the bytes a file system counts: two a Cyrillic letter, three a Chinese one.
+    const cyrillic = mapFileName('ж'.repeat(300), true, words);
+    expect(new TextEncoder().encode(cyrillic).length).toBeLessThanOrEqual(255);
+    expect(cyrillic).toMatch(/^ж+ \(wersja robocza\)\.zip$/);
+    expect(new TextEncoder().encode(mapFileName('龍'.repeat(300), false, words)).length).toBeLessThanOrEqual(
+      255,
+    );
   });
 });
 
