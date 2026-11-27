@@ -232,7 +232,7 @@ export const objects = {
     mixedAges: 'Verschiedenes Alter',
     mixedAgesTip:
       'Jede Pflanze bekommt eine zufällige Wachstumsstufe. Aus, werden Pflanzen ausgewachsen gestreut.',
-    mix: 'Zusammensetzung',
+    mix: 'Mischung',
     mixTip: 'Was aus der Vorlage gestreut wird.',
     mixLast: 'Eine Art bleibt immer an.',
     estimate: 'etwa {things}',
