@@ -18,6 +18,7 @@ import {
   moveCondition,
   moveTask,
   type PlanChange,
+  type PlanRefusal,
   type PlanStep,
   planEdit,
   planOf,
@@ -64,6 +65,7 @@ import { choiceList } from '../../rules/slots/choice-list.js';
 import { placeWhere } from '../../rules/slots/entries.js';
 import type { PlayersContext } from '../context.js';
 import { seatText } from '../view.js';
+import { planRefusalText } from './refusals.js';
 import { conditionViews, type PlanReading, taskViews } from './rows.js';
 import { createPlanSlots } from './slots.js';
 import { createSwitches, SWITCH_CONTROL_KEYS } from './switches.js';
@@ -172,32 +174,8 @@ export function createPlanView(deps: PlanViewDeps): PlanView {
     seldomSeconds: SELDOM_SECONDS,
     tag,
   });
-  const refusalOf = (change: Exclude<PlanChange, { plan: ComputerSeat }>): string => {
-    const { refusals } = own;
-    switch (change.refused) {
-      case 'slotsFull':
-        return formatMessage(refusals.slotsFull, { count: plan().conditions.length });
-      case 'tasksFull':
-        return formatMessage(refusals.tasksFull, { count: plan().tasks.length });
-      case 'nameTaken':
-        return refusals.nameTaken;
-      case 'nameLong':
-        return refusals.nameLong;
-      case 'countedFrom': {
-        const named = names();
-        const rows = plan().conditions;
-        const list = change.by
-          .map((at) => named.condition(rows[at]?.slot ?? -1) ?? GAP)
-          .join(words.rules.vocabulary.values.list);
-        return formatMessage(refusals.countedFrom, { names: list });
-      }
-      case 'noSource':
-        return refusals.noSource;
-      case 'combinedFull':
-      case 'combinedLast':
-        return refusals[change.refused];
-    }
-  };
+  const refusalOf = (change: PlanRefusal): string =>
+    planRefusalText(own.refusals, change, plan(), names(), words.rules.vocabulary.values.list);
   /** Put `next` in place as the shown seat's plan, then draw it at once, so the keyboard lands on the
    *  control drawn anew. */
   const commit = (next: ComputerSeat, step: PlanStep, at?: number, made?: ScriptDocument): void => {

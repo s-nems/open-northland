@@ -94,7 +94,7 @@ describe('a computer plan', () => {
   it('keeps a name once among its conditions', () => {
     const named = changed(setConditionLabel(plan(), 0, ' Brama '));
     expect(named.conditions[0]?.label).toBe('Brama');
-    expect(setConditionLabel(named, 1, 'Brama')).toEqual({ refused: 'nameTaken' });
+    expect(setConditionLabel(named, 1, 'Brama')).toEqual({ refused: 'nameTaken', name: 'Brama' });
     expect(changed(setConditionLabel(named, 0, '')).conditions[0]).not.toHaveProperty('label');
   });
 

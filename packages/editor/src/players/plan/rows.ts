@@ -26,7 +26,8 @@ import {
  * conditions as the game reads or would join none.
  */
 export type PlanRefusal =
-  | { readonly refused: 'slotsFull' | 'tasksFull' | 'nameTaken' | 'nameLong' }
+  | { readonly refused: 'slotsFull' | 'tasksFull' | 'nameLong' }
+  | { readonly refused: 'nameTaken'; readonly name: string }
   | { readonly refused: 'countedFrom'; readonly by: readonly number[] }
   | { readonly refused: 'noSource' | 'combinedFull' | 'combinedLast' };
 export type PlanChange = { readonly plan: ComputerSeat } | PlanRefusal;
@@ -109,7 +110,7 @@ export function setConditionLabel(plan: ComputerSeat, index: number, label: stri
   const name = label.trim();
   if (name.length > MAX_LABEL_CHARS) return { refused: 'nameLong' };
   if (name !== '' && plan.conditions.some((other, i) => i !== index && other.label === name))
-    return { refused: 'nameTaken' };
+    return { refused: 'nameTaken', name };
   const next = name === '' ? withoutField(row, 'label') : { ...row, label: name };
   return {
     plan: { ...plan, conditions: plan.conditions.map((each, i) => (i === index ? next : each)) },

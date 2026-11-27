@@ -13,6 +13,7 @@ import {
   type PlanChange,
   type PlanCondition,
   type PlanPick,
+  type PlanRefusal,
   type PlanStep,
   type PlanTask,
   planPick,
@@ -94,7 +95,7 @@ export interface PlanSlotDeps {
    *  made in first, as one undo step. */
   readonly commit: (plan: ComputerSeat, step: PlanStep, at: number, made?: ScriptDocument) => void;
   /** The words of a refusal of the plan. */
-  readonly refusal: (change: Exclude<PlanChange, { plan: ComputerSeat }>) => string;
+  readonly refusal: (change: PlanRefusal) => string;
   readonly toast: (text: string) => void;
   readonly map: GuardedMap;
   readonly marks: RuleMarks;
