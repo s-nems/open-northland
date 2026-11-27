@@ -1,7 +1,7 @@
 // The Gracze stage's part of the editor pass: a row per player of the map, the pointer over the map
 // beside the panel, the other tabs, and a player's new name and control, a new player's start placed
 // and the start moved, a trade offer added in a player's building and the new player deleted, each
-// undone and redone.
+// undone and redone; the comparison of the starts read against the map.
 import { boxOf, frames, pointOfNode, positionAt, zoomScale } from './page.mjs';
 import { CHANGED_SUFFIX, holdsSoon, keyboardStays, undoRedo } from './steps.mjs';
 
@@ -190,6 +190,7 @@ export async function passPlayers(pass) {
   if (added !== null) await passDelete(pass, added);
   await passUnfilled(pass);
   await passPlan(pass);
+  await passCompare(pass);
 
   for (const tab of ['teams', 'room']) {
     await innerTab('.editor-players', PLAYERS_TABS, tab).click();
@@ -371,6 +372,82 @@ async function passPlan(pass) {
   if ((await page.locator('.editor-frame').getAttribute('data-layout')) !== 'side')
     fail('players: the side layout does not come back with the list');
   await keyboardStays(page, fail, 'players: back from the plan');
+}
+
+/** What „Porównanie startów” shows: a row per player with the player's number, its value cells, and
+ *  per column the marked values and every value of a row with values. */
+const comparisonShown = () => {
+  const rows = [...document.querySelectorAll('.editor-compare tbody tr')];
+  // A value leads with its digits, grouped by spaces; a cell of words alone, as „brak rywala”, has none.
+  const number = (text) => {
+    const digits = text.match(/^\d[\d\s\u00a0\u202f]*/)?.[0];
+    return digits === undefined ? Number.NaN : Number(digits.replace(/[\s\u00a0\u202f]/g, ''));
+  };
+  return rows.map((row) => ({
+    seat: Number(row.getAttribute('data-seat')),
+    picked: row.querySelector('.editor-compare__pick') !== null,
+    values: [...row.querySelectorAll('td:not(.editor-compare__why)')].map((cell) => ({
+      value: number(cell.querySelector('b')?.textContent ?? ''),
+      marked: cell.getAttribute('data-low') === 'true',
+    })),
+  }));
+};
+
+/**
+ * „Porównanie startów” from its button under the list: the wide layout with a row per player, where a
+ * column's mark stands on its lowest value, a row's player selects it and shows the map, and „Wróć do
+ * listy graczy” brings back the list, the keyboard on a control each time.
+ */
+async function passCompare(pass) {
+  const { page, result, fail, shot, facts } = pass;
+  const opener = page.locator('[data-key="roster.compare"]');
+  await opener.scrollIntoViewIfNeeded();
+  const openedAt = Date.now();
+  await opener.click();
+  const compare = page.locator('.editor-compare');
+  if (!(await compare.isVisible())) {
+    fail('players: „Porównanie startów” does not open');
+    return;
+  }
+  result.stageMs.compare = Date.now() - openedAt;
+  if ((await page.locator('.editor-frame').getAttribute('data-layout')) !== 'wide')
+    fail('players: the comparison does not take the wide layout');
+  await keyboardStays(page, fail, 'players: the comparison opened');
+  const rows = await page.evaluate(comparisonShown);
+  if (rows.length !== facts.seats)
+    fail(`players: the comparison lists ${rows.length} of ${facts.seats} players`);
+  const measured = rows.filter((row) => row.values.length > 0);
+  const columns = measured[0]?.values.length ?? 0;
+  for (let column = 0; column < columns; column++) {
+    const cells = measured.map((row) => row.values[column]).filter((cell) => cell !== undefined);
+    const marked = cells.filter((cell) => cell.marked);
+    const lowest = Math.min(...cells.filter((cell) => !Number.isNaN(cell.value)).map((cell) => cell.value));
+    if (marked.some((cell) => cell.value !== lowest))
+      fail(`players: column ${column + 1} of the comparison marks a value above its lowest, ${lowest}`);
+  }
+  await shot('players-compare');
+
+  const picked = rows.find((row) => row.picked);
+  if (picked !== undefined) {
+    await page.locator(`[data-key="compare.seat.${picked.seat}"]`).click();
+    await frames(page);
+    if (
+      (await page.locator(`.editor-compare tr[data-seat="${picked.seat}"]`).getAttribute('aria-current')) !==
+      'true'
+    )
+      fail(`players: a click on player ${picked.seat} of the comparison does not select it`);
+    if (!(await page.locator('.editor-view').isVisible()))
+      fail(`players: a click on player ${picked.seat} of the comparison does not show the map`);
+    await keyboardStays(page, fail, 'players: a player of the comparison picked');
+    await shot('players-compare-map');
+  }
+
+  await page.locator('[data-key="compare.back"]').click();
+  if (await compare.isVisible()) fail('players: „Wróć do listy graczy” leaves the comparison open');
+  if ((await page.locator('.editor-frame').getAttribute('data-layout')) !== 'side')
+    fail('players: the side layout does not come back from the comparison');
+  if (!(await page.evaluate(() => document.activeElement?.getAttribute('data-key') === 'roster.compare')))
+    fail('players: the keyboard does not return to „Porównanie startów”');
 }
 
 /** The new player's x deletes it, with its start, after the question that names what goes, as one step,
