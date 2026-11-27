@@ -23,12 +23,12 @@ import type { MissionResultOp } from '../script.js';
 import { addStock, countsAsOwnStock, roomFor, takeStock, typeStoresGood } from '../stock.js';
 import { missionHouses } from '../targets.js';
 
-/** Put the amount into every house carrying the id that has a slot for the good, full or not. */
+/** Put the amount into every house carrying the id that has a slot for the good, up to the slot's
+ *  capacity; what does not fit is lost. */
 export function addGoodsToHouses(pass: MissionPass, id: number, good: number, amount: number): void {
   const { world, ctx } = pass;
-  for (const e of missionHouses(world, id)) {
-    if (typeStoresGood(ctx, world.get(e, Building).buildingType, good)) addStock(world, e, good, amount);
-  }
+  for (const e of missionHouses(world, id))
+    addStock(world, e, good, Math.min(amount, roomFor(world, ctx, e, good)));
 }
 
 /** Book, stow and ask for the amount in every vehicle carrying the id that can hold the good; the

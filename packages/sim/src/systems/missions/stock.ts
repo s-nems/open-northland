@@ -29,8 +29,7 @@ export function stockOf(world: World, e: Entity, good: number): number {
   return world.tryGet(e, Stockpile)?.amounts.get(good) ?? 0;
 }
 
-/** Add to a store's pile, over its capacity if that is where the amount lands: a script gift is not a
- *  delivery, and the original's stock write clamps nothing. */
+/** Add to a store's pile as given; a caller that must respect the slot clamps with {@link roomFor}. */
 export function addStock(world: World, e: Entity, good: number, amount: number): void {
   if (amount > 0) setStockAmount(world, e, good, stockOf(world, e, good) + amount);
 }

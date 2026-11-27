@@ -148,14 +148,14 @@ function areaOp(
 }
 
 describe('AddGoodsToHouses', () => {
-  it('gives every house carrying the id the amount, over its slot capacity, and only those', () => {
+  it('gives every house carrying the id the amount up to its slot capacity, and only those', () => {
     const sim = placedSim([{ opcode: 'AddGoodsToHouses', objectId: GROUP, good: WOOD, amount: 50 }]);
     place(sim, { type: HEADQUARTERS, missionId: GROUP });
     place(sim, { type: SAWMILL, at: FAR, missionId: GROUP });
     place(sim, { type: HEADQUARTERS, at: ELSEWHERE, missionId: OTHER_GROUP });
     const { before, after } = loadPassDelta(sim, WOOD);
-    expect(after).toEqual([(before[0] ?? 0) + 50, (before[1] ?? 0) + 50, before[2]]);
-    expect(after[1]).toBeGreaterThan(SAWMILL_WOOD_CAPACITY); // filled past the slot, as the original's write does
+    expect(after).toEqual([(before[0] ?? 0) + 50, SAWMILL_WOOD_CAPACITY, before[2]]);
+    expect((before[1] ?? 0) + 50).toBeGreaterThan(SAWMILL_WOOD_CAPACITY);
   });
 
   it('reaches a product slot as readily as a storage slot', () => {

@@ -371,7 +371,7 @@ reports `missionUnsupported` once; the same tickets carry them.
 | 28 | `AddTributeGoods` | 28, 6, 7 | add to the slot's demand for the good or append a new one, up to 5 kinds, and mark the slot unpaid; skipped on a closed slot (reading) | sim | 1135 |
 | 29 | `AllowJob` | 1, 3, 4 | allow the job for the player's tribe and refresh its humans | sim | 5 |
 | 30 | `AllowHouse` | 1, 3, 15 | allow the house type for the player's tribe | sim | 11 |
-| 31 | `AddGoodsToHouses` | 14, 6, 7 | add the amount to every house with the id that has a slot for the good; the write is not capped at the slot | sim | 459 |
+| 31 | `AddGoodsToHouses` | 14, 6, 7 | add the amount to every house with the id that has a slot for the good, up to the slot's capacity (the original's write is not capped; a refill every pass would show stocks far past the slot) | sim | 459 |
 | 32 | `StartSubMission` | 31, 22 | after the pass: resolve campaign/map pair, freeze and embed parent save, load a separate world | both | 46 |
 | 33 | `EndSubMission` | | after the pass: validate and restore the embedded parent world | both | 42 |
 | 34 | `ChangeVehiclesPlayerId` | 12, 1 | hand vehicles with the id to the player; the crews keep their owner and their seats | sim | 28 |
