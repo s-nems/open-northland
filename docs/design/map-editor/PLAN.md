@@ -371,7 +371,8 @@ make two packages unsafe to run at the same time. Only the integrator edits the 
 | M6-03a | Rule list | medium | M6-01a, M6-02, M2-05, M0-D2 | - | no | done |
 | M6-03b | Rule editor and picker | medium | M6-03a, M6-01b | - | no | done |
 | M6-04 | Slot pickers and map picks | medium | M6-03b, M2-04a | - | no | done |
-| M6-05 | Recipes and how the match ends | medium | M6-03b, M2-07, M1-06b | - | no | todo |
+| M6-05 | Recipes 1 to 5 and how the match ends | medium | M6-03b, M2-07, M1-06b | - | no | done |
+| M6-05b | Recipes 6 to 12 | medium | M6-05 | - | no | todo |
 | M6-06a | Dodatki: the siege form | medium | M0-D2, M6-01a, M6-03a | - | no | done |
 | M6-06b | Dodatki: the other forms and sub-map list | medium | M6-06a | - | no | done |
 | M6-07 | Tribute and signal forms | small | M6-04 | - | no | done |
@@ -401,7 +402,7 @@ make two packages unsafe to run at the same time. Only the integrator edits the 
 | M10-03 | Editor help pages | small | M9-03 | - | no | todo |
 | M10-04 | Performance pass | medium | M3-03, M9-01, M6-03a | - | no | todo |
 | M10-05 | Contracts and docs | small | every package except M10-06 | AGENTS files | no | todo |
-| M10-07 | End-to-end journeys | medium | M9-03, M9-04, M9-05, M8-05, M3-07, M4-03, M5-02c, M6-05, M7-02 | - | no | todo |
+| M10-07 | End-to-end journeys | medium | M9-03, M9-04, M9-05, M8-05, M3-07, M4-03, M5-02c, M6-05b, M7-02 | - | no | todo |
 | M10-06 | Final rebase, gates and review | medium | every other package | - | no | todo |
 
 Day one, in parallel: M0-S1 to M0-S7; M1-01 (then M1-03a on its tip); M1-02; M2-01 (integrate it
@@ -612,9 +613,18 @@ Goal: per start, buildable space, trees, stone, deposits, fish and walking dista
 
 ## M6 Rules
 
-#### M6-05 Recipes and how the match ends (medium)
-Goal: the twelve recipes of RULES.md section 5 as functions and forms, and the always-visible
-match-end setting. Produces the recipe pictures.
+#### M6-05b Recipes 6 to 12 (medium)
+Goal: the seven remaining recipes of RULES.md section 5 (6 to 12) as functions and forms, with their
+pictures, on the core the first five use.
+- From M6-05: the match-end select and recipes 1 to 5 are built (Odprawa na start, Porażka po
+  śmierci postaci, Fale ataków, Cel z nagrodą, Sklep). A recipe is a function over `writeRecipe`
+  (one step over script, texts and briefing; refuses `gone` for a held id that no longer exists and
+  `empty` for no rules) and a form under `stages/rules/recipes/` with the shared fields of
+  `fields.ts` (a held id that left the map reads as not chosen), the sentence preview, „Brakuje: …”
+  and map picks. Goods, people and building fields start empty; the panel's line „W planie” names
+  what is not built and goes away with the last recipe. Each recipe has a headless proof in
+  `packages/app/test/real-content/missions/editor-recipes.test.ts`. The game's last-one-standing
+  rule has one owner, `addsLastStanding` in the format package.
 - From M0-D2: the scenario ending that writes the elimination rule is „Pokonanie rywali”, and so is
   its folder.
 - Verify: per recipe a unit test of the rules it writes; one recipe's rules fire in a headless run of
