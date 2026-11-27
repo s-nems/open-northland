@@ -66,13 +66,15 @@ import {
   mapContentNamesOf,
   mapGroundTable,
 } from '../../../src/content/map/loader.js';
+import { mapFetch } from '../../../src/content/map-source/index.js';
 import { mapObjectLoader, walkFootprintReach } from '../../../src/content/object-gfx/objects.js';
+import { loadMapDocuments } from '../../../src/entries/editor/save/documents.js';
 import { playerChoices } from '../../../src/entries/editor/stages/players/choices.js';
 import { startGround, startRefusal } from '../../../src/entries/editor/stages/players/start-ground.js';
 import { bindModelToView } from '../../../src/entries/editor/view/bridge.js';
 import { createGroundScene } from '../../../src/entries/editor/view/ground.js';
 import { createDrawnLandscape, type LandscapeSurface } from '../../../src/entries/editor/view/landscape.js';
-import { groundRulesOf, loadMapDocuments } from '../../../src/entries/editor/view/scene.js';
+import { groundRulesOf } from '../../../src/entries/editor/view/scene.js';
 import { buildEditorWorld, type EditorWorld } from '../../../src/entries/editor/view/world/build.js';
 import { createEditorWorldBuilder } from '../../../src/entries/editor/view/world/rebuild.js';
 import { createTerrainOutbox } from '../../../src/entries/editor/view/world/terrain-post.js';
@@ -172,7 +174,7 @@ async function openSample(mapId: string): Promise<Sample> {
   const ir = rawIrUnderTest() as ContentIr;
   const names = mapContentNamesOf(ir);
   if (names === null) throw new Error('the IR under test has no ground rows');
-  const loaded = await loadMapDocuments(mapId, names);
+  const loaded = await loadMapDocuments(mapId, names, await mapFetch(mapId));
   if (loaded.map === null) throw new Error(`${mapId} does not open in the editor`);
   const model = openMapModel(loaded.map, loaded.assets);
   const lowered = lowerMapScript(model.main.script, ir, { strings: model.main.strings, meta: model.meta });

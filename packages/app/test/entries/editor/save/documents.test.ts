@@ -6,7 +6,7 @@ import {
   SubMapId,
   subMapDocumentSuffix,
 } from '@open-northland/data/map-format';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   CONTENT_NAMES,
   HEIGHT,
@@ -14,9 +14,8 @@ import {
   storedFiles,
   WIDTH,
 } from '../../../../../editor/test/fixtures/map.js';
-import * as sources from '../../../../src/content/map-source/index.js';
 import { diag } from '../../../../src/diag/index.js';
-import { loadMapDocuments } from '../../../../src/entries/editor/view/scene.js';
+import { loadMapDocuments as loadServed } from '../../../../src/entries/editor/save/documents.js';
 
 /** The text each document of the served map answers with, and the bytes of each served file after the
  *  map id; an absent one is a 404, and a `broken` one fails to read. */
@@ -26,19 +25,18 @@ const served = {
   broken: new Set<string>(),
 };
 
-/** The served map answers the paths of the map source: a spy on the imported namespace, since another
- *  file may have loaded the scene with the real source first. */
-function serveMap(): void {
-  vi.spyOn(sources, 'mapFetch').mockImplementation(async () => async (path: string) => {
-    const kind = (Object.keys(MAP_DOCUMENT_SUFFIXES) as MapDocumentKind[]).find(
-      (candidate) => path === `/maps/${MAP_ID}${MAP_DOCUMENT_SUFFIXES[candidate]}`,
-    );
-    const suffix = path.slice(`/maps/${MAP_ID}`.length);
-    if (served.broken.has(suffix)) throw new TypeError('Failed to fetch');
-    const body = kind === undefined ? served.files.get(suffix) : served.documents[kind];
-    return body === undefined ? new Response(null, { status: 404 }) : new Response(body);
-  });
+/** The served map's files, as its store answers the paths of the map source. */
+async function serve(path: string): Promise<Response> {
+  const kind = (Object.keys(MAP_DOCUMENT_SUFFIXES) as MapDocumentKind[]).find(
+    (candidate) => path === `/maps/${MAP_ID}${MAP_DOCUMENT_SUFFIXES[candidate]}`,
+  );
+  const suffix = path.slice(`/maps/${MAP_ID}`.length);
+  if (served.broken.has(suffix)) throw new TypeError('Failed to fetch');
+  const body = kind === undefined ? served.files.get(suffix) : served.documents[kind];
+  return body === undefined ? new Response(null, { status: 404 }) : new Response(body);
 }
+
+const loadMapDocuments = (mapId: string, content: typeof CONTENT_NAMES) => loadServed(mapId, content, serve);
 
 /** The fixture's main map as a store serves it, its meta listing `assets`. */
 function mainMap(assets: readonly unknown[] = []): Record<MapDocumentKind, string> {
@@ -51,7 +49,6 @@ function mainMap(assets: readonly unknown[] = []): Record<MapDocumentKind, strin
 }
 
 describe('loadMapDocuments', () => {
-  beforeEach(serveMap);
   afterEach(() => {
     vi.restoreAllMocks();
     served.files.clear();

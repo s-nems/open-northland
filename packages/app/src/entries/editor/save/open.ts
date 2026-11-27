@@ -2,8 +2,8 @@ import type { MapContentNames } from '@open-northland/data/map-format';
 import { type CopyStamp, copyAsEditorMap, type SaveStamp } from '@open-northland/editor/io';
 import { type MapModel, openMapModel } from '@open-northland/editor/model';
 import { DATA_PACK, GAME_VERSION } from '../../../build-version.js';
-import { findMapSource } from '../../../content/map-source/index.js';
-import { loadMapDocuments } from '../view/scene.js';
+import { findMapSource, mapFetch } from '../../../content/map-source/index.js';
+import { loadMapDocuments } from './documents.js';
 
 const MILLISECONDS = /\.\d{3}Z$/;
 
@@ -46,7 +46,10 @@ export async function openMapForEditing(
   content: MapContentNames,
   newCopy: () => CopyStamp | null = copyStamp,
 ): Promise<OpenedMap | Unopened> {
-  const [source, loaded] = await Promise.all([findMapSource(mapId), loadMapDocuments(mapId, content)]);
+  const [source, loaded] = await Promise.all([
+    findMapSource(mapId),
+    mapFetch(mapId).then((fetchFile) => loadMapDocuments(mapId, content, fetchFile)),
+  ]);
   if (loaded.map === null) return { model: null, why: 'missing', missing: loaded.missing };
   if (source?.editor === true) {
     return { model: openMapModel(loaded.map, loaded.assets), stored: true, copyOf: 'map' };
