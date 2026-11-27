@@ -633,6 +633,17 @@ describe.skipIf(!hasRealIr())('recipes saved from the editor', () => {
         const seat = model.main.script.seats.find((row) => row.seat === HUMAN);
         tribe = merge.content.tribes.find((row) => row.id === seat?.tribe)?.typeId ?? 0;
         house = merge.content.buildings.at(-1)?.id ?? '';
+        // The map bans the house for the seat, so only the rule's lifting of the ban allows it.
+        const { script } = model.main;
+        const ban = {
+          seat: HUMAN,
+          tribe: seat?.tribe ?? '',
+          kind: 'house',
+          name: house,
+          allowed: false,
+        } as const;
+        const start = { ...script.start, permissions: [...script.start.permissions, ban] };
+        model.setDocument(null, 'script', { ...script, start }, ['rules', 'seats']);
         const edit = unlock(
           model,
           {
@@ -653,7 +664,7 @@ describe.skipIf(!hasRealIr())('recipes saved from the editor', () => {
         return { allowed, enabled };
       };
       run(sim, log, (TIMED_SECONDS - EARLY_SECONDS) * SECOND);
-      expect(status()).not.toEqual({ allowed: true, enabled: true });
+      expect(status().allowed).toBe(false);
       runUntil(sim, log, 0, 1, EARLY_SECONDS + SLACK_SECONDS);
       expect(fired(sim, 0), missionTable(sim)).toBe(true);
       expect(status()).toEqual({ allowed: true, enabled: true });
