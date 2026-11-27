@@ -1,14 +1,16 @@
-import { Building, JobAssignment, ownerOf } from '../../../../components/index.js';
-import type { Entity } from '../../../../ecs/world.js';
+import { Building, JobAssignment, ownerOf, Settler } from '../../../../components/index.js';
+import type { Entity, World } from '../../../../ecs/world.js';
 import type { SpatialGate } from '../../../../nav/node-circle.js';
 import type { NodeId } from '../../../../nav/terrain/index.js';
+import type { ContentContext } from '../../../context.js';
 import { interactionNodeId } from '../../../footprint/interaction.js';
 import { finishedTemples, templeFuelShortfall } from '../../../lifecycle/temple/index.js';
-import { templeFuelGoods, templeFuelSlotOf } from '../../../readviews/index.js';
-import { jobLimitAt, landReachAt } from '../../../signposts/index.js';
+import { isDruidJob, templeFuelGoods, templeFuelSlotOf } from '../../../readviews/index.js';
+import { craftsmanLimitAt, jobLimitAt, landReachAt } from '../../../signposts/index.js';
 import { manhattan } from '../../../spatial/metric.js';
 import { rankLength, rankWalk } from '../../../spatial/walk-rank.js';
-import { mergedRecipeOf } from '../../../stores/index.js';
+import { assignedWorkers } from '../../../stores/assigned-workers.js';
+import { isCarrierJob, mergedRecipeOf } from '../../../stores/index.js';
 import { walkFetchInput, walkPickupBatch } from '../../atomics/start.js';
 import { type PlannerContext, planRank } from '../../planner/context.js';
 import { nearestStoreHolding, unclaimedStockOf } from '../../targets/index.js';
@@ -27,8 +29,9 @@ export interface ShortTemple {
  * Of the settler's player's finished temples whose fuel `burns` admits and whose store still takes a unit
  * beyond what it holds and the loads on their way, the one holding least, so every temple gets a unit
  * before any fills; on a tie the nearest by the settler's rank length to its door ({@link planRank}), then
- * the lower id. Only a door inside `gate` counts. Null when none. A player's temples are few, so they are walked rather than
- * searched.
+ * the lower id. Only a door inside `gate` counts, and a druid skips a temple with a porter of its own,
+ * whose work that is (owner ruling). Null when none. A player's temples are few, so they are walked
+ * rather than searched.
  */
 export function templeShortOf(
   plan: PlannerContext,
@@ -42,8 +45,10 @@ export function templeShortOf(
   let bestShortfall = 0;
   let bestDistance = Number.POSITIVE_INFINITY;
   const walk = rankWalk(planRank(plan));
+  const druid = isDruidJob(ctx.content, plan.jobType);
   for (const temple of finishedTemples(world, ctx)) {
     if (ownerOf(world, temple) !== owner) continue;
+    if (druid && hasPorter(world, ctx, temple)) continue;
     const type = world.tryGet(temple, Building)?.buildingType;
     const goodType = type === undefined ? undefined : templeFuelSlotOf(ctx.content, type)?.goodType;
     if (goodType === undefined || !burns(goodType)) continue;
@@ -62,10 +67,19 @@ export function templeShortOf(
   return best;
 }
 
+function hasPorter(world: World, ctx: ContentContext, temple: Entity): boolean {
+  return assignedWorkers(world, temple).some((worker) => {
+    const job = world.tryGet(worker, Settler)?.jobType;
+    return job !== undefined && job !== null && isCarrierJob(ctx, job);
+  });
+}
+
 /**
- * Where a settler looks for a temple to feed: inside the confinement the door of his post carries for his
- * trade, so the walk toward one temple never brings a farther one into a range that moves with him and
- * draws him past his post's reach. A settler with no post, or a trade nothing confines, keeps `own`.
+ * Where a settler looks for a temple to feed and its fuel: inside the confinement the door of his post
+ * carries for his trade, so the walk toward one temple never brings a farther one into a range that moves
+ * with him and draws him past his post's reach. A druid, whom signposts otherwise leave free, feeds them
+ * inside a craftsman's reach of his hut (owner ruling). A settler with no post, or with signpost
+ * navigation off, keeps `own`.
  */
 export function templeFeedGate(plan: PlannerContext, own: SpatialGate): SpatialGate {
   const { world, ctx, terrain, entity, owner, jobType } = plan;
@@ -73,7 +87,12 @@ export function templeFeedGate(plan: PlannerContext, own: SpatialGate): SpatialG
   if (post === undefined || owner === undefined) return own;
   const door = interactionNodeId(world, ctx, terrain, post);
   if (door === null) return own;
-  return jobLimitAt(world, ctx.content, terrain, jobType, owner, terrain.xOf(door), terrain.yOf(door)) ?? own;
+  const hx = terrain.xOf(door);
+  const hy = terrain.yOf(door);
+  const limit = isDruidJob(ctx.content, jobType)
+    ? craftsmanLimitAt(world, ctx.content, terrain, owner, hx, hy)
+    : jobLimitAt(world, ctx.content, terrain, jobType, owner, hx, hy);
+  return limit ?? own;
 }
 
 /**

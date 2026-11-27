@@ -475,6 +475,20 @@ export function jobLimitAt(
   return computeNavigationLimit(world, content, terrain, jobType, player, hx, hy);
 }
 
+/** The confinement an ordinary craftsman carries standing on `(hx, hy)`, for an errand a trade signposts
+ *  leave free still runs inside them (the druid's oil). Null with signpost navigation off. */
+export function craftsmanLimitAt(
+  world: World,
+  content: ContentSet,
+  terrain: TerrainGraph,
+  player: number,
+  hx: number,
+  hy: number,
+): NavigationLimit | null {
+  if (!signpostNavigationEnabled(world)) return null;
+  return confinementAt(world, content, terrain, false, player, hx, hy);
+}
+
 function computeNavigationLimit(
   world: World,
   content: ContentSet,
@@ -486,6 +500,18 @@ function computeNavigationLimit(
 ): NavigationLimit | null {
   if (!confinedJob(content, jobType)) return null;
   const carrier = walkRangeOf(content, jobType) === CARRIER_WALK_RANGE_NODES;
+  return confinementAt(world, content, terrain, carrier, player, hx, hy);
+}
+
+function confinementAt(
+  world: World,
+  content: ContentSet,
+  terrain: TerrainGraph,
+  carrier: boolean,
+  player: number,
+  hx: number,
+  hy: number,
+): NavigationLimit {
   const revision = signpostNetworkRevision(world);
   let held = walkConfinements.get(world);
   if (held === undefined) {

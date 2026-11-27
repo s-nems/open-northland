@@ -29,8 +29,8 @@ import {
   WOOD,
 } from '../../../economy/production/producer-supply/support.js';
 
-// The temple's fuel: the sawmill's plank stands in for the druids' holy oil, so the carpenter is the
-// druid who makes it.
+// The temple's fuel: the sawmill's plank stands in for the druids' holy oil, and the carpenter takes the
+// druid's role, whom signposts otherwise leave free.
 
 const PLAYER = 0;
 /** The fixture temple (`prayerSite: 'temple'`). */
@@ -42,11 +42,13 @@ const DELIVERY_TICKS = 3000;
 const LONG_STRIP = 80;
 const FAR_TEMPLE_X = 70;
 
-/** {@link testContent} with a temple that burns planks out of a store of five and posts a porter. */
+/** {@link testContent} with a temple that burns planks out of a store of five and posts a porter, and the
+ *  carpenter as the druid. */
 function fuelledContent(): ContentSet {
   const base = testContent();
   return parseContentSet({
     ...base,
+    jobs: base.jobs.map((j) => (j.typeId === CARPENTER ? { ...j, id: 'druid' } : j)),
     buildings: base.buildings.map((b) =>
       b.typeId === TEMPLE
         ? {
@@ -165,7 +167,35 @@ describe('temple fuel - the druids feed the temples, porters and every carrier h
     expect(sim.world.has(maker, SupplyRun)).toBe(false);
   });
 
-  it("sends one of the temple's porter and the maker for its last free unit, not both", () => {
+  it('fetches no fuel from a store past his reach, however near his walk has brought him', () => {
+    const sim = new Simulation({ seed: 1, content: fuelledContent(), map: grassMap(LONG_STRIP, 1) });
+    setSignpostNavigation(sim.world, true);
+    owned(sim, buildingAt(sim, TEMPLE, 2, 0));
+    owned(sim, buildingAt(sim, HEADQUARTERS, FAR_TEMPLE_X, 0, [[PLANK, 2]]));
+    const mill = owned(sim, buildingAt(sim, SAWMILL, 0, 0));
+    const maker = owned(sim, settlerAt(sim, FAR_TEMPLE_X - 1, 0, CARPENTER, mill));
+
+    plannerSystem(sim.world, ctxOf(sim));
+
+    expect(sim.world.has(maker, SupplyRun)).toBe(false);
+  });
+
+  it('leaves a temple with a porter to him and feeds one without', () => {
+    const sim = new Simulation({ seed: 1, content: fuelledContent(), map: grassMap(16, 1) });
+    const staffed = owned(sim, buildingAt(sim, TEMPLE, 0, 0));
+    // Fuller than the staffed one, so only the porter rule turns the maker away from it.
+    const unstaffed = owned(sim, buildingAt(sim, TEMPLE, 12, 0, [[PLANK, 2]]));
+    // Two units, so the porter's own fetch leaves the maker one.
+    const mill = owned(sim, buildingAt(sim, SAWMILL, 3, 0, [[PLANK, 2]]));
+    owned(sim, settlerAt(sim, 0, 0, CARRIER, staffed));
+    const maker = owned(sim, settlerAt(sim, 3, 0, CARPENTER, mill));
+
+    plannerSystem(sim.world, ctxOf(sim));
+
+    expect(sim.world.tryGet(maker, SupplyRun)?.site).toBe(unstaffed);
+  });
+
+  it("sends one of the temple's porter and a carrier for its last free unit, not both", () => {
     const sim = new Simulation({ seed: 1, content: fuelledContent(), map: grassMap(16, 1) });
     const temple = owned(sim, buildingAt(sim, TEMPLE, 0, 0, [[PLANK, FUEL_CAPACITY - 1]]));
     owned(sim, buildingAt(sim, HEADQUARTERS, 12, 0, [[PLANK, 2]]));
