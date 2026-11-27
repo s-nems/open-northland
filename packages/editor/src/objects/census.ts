@@ -59,7 +59,8 @@ export function createObjectCounts(
   scope: MapScopeModel,
   kinds: ReadonlyMap<string, LandscapeKind>,
 ): ObjectCounts {
-  const { terrain } = scope;
+  // Read live: a resize puts another terrain in the scope, which `census` counts anew.
+  let terrain = scope.terrain;
   let lane = terrain.lanes.objectType;
   let nodeWidth = 0;
   /** Each band's types and their counts, as pairs, and the sum of every band by type. */
@@ -68,6 +69,7 @@ export function createObjectCounts(
   let totals: number[] = [];
   let units: { readonly script: ScriptDocument; readonly counted: UnitCounts } | null = null;
   const reset = (): void => {
+    terrain = scope.terrain;
     lane = terrain.lanes.objectType;
     nodeWidth = terrain.width * HALF_CELLS_PER_CELL;
     const rows = terrain.height * HALF_CELLS_PER_CELL;
@@ -109,14 +111,14 @@ export function createObjectCounts(
   };
   return {
     changed(box) {
-      if (lane !== terrain.lanes.objectType) return;
+      if (terrain !== scope.terrain || lane !== terrain.lanes.objectType) return;
       const first = Math.max(0, Math.floor(box.minHy / BAND_ROWS));
       const last = Math.min(dirty.length - 1, Math.floor(box.maxHy / BAND_ROWS));
       for (let band = first; band <= last; band++) dirty[band] = true;
     },
     census() {
-      // A resize puts other arrays in place: everything is counted again.
-      if (lane !== terrain.lanes.objectType || nodeWidth !== terrain.width * HALF_CELLS_PER_CELL) reset();
+      // A resize puts another terrain in place, and its undo the old one: everything is counted again.
+      if (terrain !== scope.terrain || lane !== terrain.lanes.objectType) reset();
       for (let band = 0; band < dirty.length; band++) if (dirty[band] === true) recount(band);
       const { script } = scope;
       if (units?.script !== script) units = { script, counted: unitCounts(scope) };

@@ -1,5 +1,5 @@
 import type { ScriptDocument } from '@open-northland/data/map-format';
-import { IN_SET, type MapScopeModel, NO_OBJECT } from '../model/index.js';
+import { type EditorTerrain, IN_SET, type MapScopeModel, NO_OBJECT } from '../model/index.js';
 import { unitNodes } from './herd.js';
 import { nodeIndex, onLattice } from './nodes.js';
 
@@ -19,19 +19,24 @@ export interface FreeNodes {
 
 /**
  * The one answer of the Objects stage's tools whether a node is free for a landscape object: no object,
- * unit, building wall or road stands there. It reads the units' nodes again once the script is another
- * document; a node costs a look in each lane and `buildingAt`.
+ * unit, building wall or road stands there. It reads the units' nodes again once the script or the
+ * terrain is another document; a node costs a look in each lane and `buildingAt`.
  */
 export function freeNodes(scope: MapScopeModel, buildingAt: BuildingAt): FreeNodes {
-  const { terrain } = scope;
-  let units: { readonly script: ScriptDocument; readonly nodes: ReadonlySet<number> } | null = null;
+  let units: {
+    readonly script: ScriptDocument;
+    readonly terrain: EditorTerrain;
+    readonly nodes: ReadonlySet<number>;
+  } | null = null;
   return {
     takerAt(hx, hy) {
+      // Read live: a resize puts another terrain and script in the scope.
+      const { terrain, script } = scope;
       if (!onLattice(terrain, hx, hy)) return null;
       const node = nodeIndex(terrain, hx, hy);
       if (terrain.lanes.objectType[node] !== NO_OBJECT) return 'object';
-      const { script } = scope;
-      if (units?.script !== script) units = { script, nodes: unitNodes(terrain, script.units) };
+      if (units?.script !== script || units.terrain !== terrain)
+        units = { script, terrain, nodes: unitNodes(terrain, script.units) };
       if (units.nodes.has(node)) return 'unit';
       if (buildingAt(hx, hy)) return 'building';
       return terrain.lanes.roads[node] === IN_SET ? 'road' : null;

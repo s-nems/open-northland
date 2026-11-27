@@ -1,6 +1,6 @@
 import { HALF_CELLS_PER_CELL } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
-import { type FishShoal, type MapModel, NO_OBJECT } from '../../src/model/index.js';
+import { type FishShoal, type MapModel, movedTerrain, NO_OBJECT } from '../../src/model/index.js';
 import { createObjectCounts, findHits, type LandscapeKind } from '../../src/objects/index.js';
 import { openGround, uniformGround } from '../support/ground.js';
 
@@ -118,5 +118,21 @@ describe('the census of the map', () => {
     change?.revert();
     expect(trees()).toBe(5);
     told();
+  });
+
+  it('counts anew once a resize puts another terrain in place, and once its undo puts the old one back', () => {
+    const model = opened();
+    const counts = createObjectCounts(model.main, KINDS);
+    const trees = () => counts.census().categories.get('trees');
+    expect(trees()).toBe(2);
+    // Half the width, kept on the west: the tree at node (9, 1) is cut off.
+    const frame = { width: WIDTH / 2, height: HEIGHT, west: 0, north: 0 };
+    const change = model.replaceTerrain(null, movedTerrain(model.main.terrain, frame), STEP, {
+      columns: 0,
+      rows: 0,
+    });
+    expect(trees()).toBe(1);
+    change.revert();
+    expect(trees()).toBe(2);
   });
 });

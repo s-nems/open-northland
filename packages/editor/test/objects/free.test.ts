@@ -1,6 +1,6 @@
 import { HALF_CELLS_PER_CELL } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
-import { IN_SET } from '../../src/model/index.js';
+import { IN_SET, movedTerrain } from '../../src/model/index.js';
 import { freeNodes } from '../../src/objects/index.js';
 import { openGround, uniformGround } from '../support/ground.js';
 
@@ -35,5 +35,20 @@ describe('the nodes free for a landscape object', () => {
       'road',
       null,
     ]);
+  });
+
+  it('answers for the terrain a resize put in place', () => {
+    const { model } = openGround(uniformGround(SIZE, SIZE, 'meadow green', 'meadow 01'));
+    const edit = model.editTerrain(null);
+    edit.set('objectType', AT.object[1] * NODES_ACROSS + AT.object[0], edit.nameIndex('objects', 'tree'));
+    edit.finish(STEP);
+    const free = freeNodes(model.main, () => false);
+    const [hx, hy] = AT.object;
+    // Two cells more in the west move every node four half-cells east.
+    const movedHx = hx + 2 * HALF_CELLS_PER_CELL;
+    expect(free.takerAt(movedHx, hy)).toBeNull();
+    const frame = { width: SIZE + 2, height: SIZE, west: 2, north: 0 };
+    model.replaceTerrain(null, movedTerrain(model.main.terrain, frame), STEP, { columns: 2, rows: 0 });
+    expect(free.takerAt(movedHx, hy)).toBe('object');
   });
 });
