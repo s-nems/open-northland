@@ -64,7 +64,7 @@ export interface HerdPart {
 }
 
 /** The presets' ids, in the catalogue's order (UI.md "Catalogue"). */
-export const PRESET_IDS = [
+const PRESET_IDS = [
   'forest',
   'conifers',
   'beeches',
@@ -159,6 +159,14 @@ const MUSHROOMS = ['agaric', 'agaric brown', 'agaric green', 'grey', 'green', 'r
   numbered(`mushroom ${family} #`, 1, 6),
 );
 
+/** How often a part is drawn against the others of its preset, as an author mixes them. Editor design
+ *  values: the kind a preset is named after leads, its companions fill in, undergrowth and rare kinds
+ *  come seldom, and a preset of nearly one kind gives it six draws to one. */
+const LEADS = 3;
+const FILLS = 2;
+const SELDOM = 1;
+const NEARLY_ALL = 6;
+
 /** Trees within three cells' width of a tree on the pack's maps: 23 of the 113 nodes in the median. */
 const TREE_SHARE = 0.2;
 /** Of a palm: 14 of 113. */
@@ -169,8 +177,10 @@ const MUSHROOM_SHARE = 0.12;
 const HERB_SHARE = 0.09;
 /** Of a pebble of debris: 11 of 113. */
 const RUBBLE_SHARE = 0.1;
-/** Of a rock: 24 of 113. */
-const ROCK_SHARE = 0.21;
+/** Of a rock: 24 of 113 in the median, 36 at the upper quarter, where a quarry stands dense. A field of
+ *  boulders is decoration: a quarter of the median, so its rocks stand alone. */
+const QUARRY_SHARE = 0.32;
+const BOULDER_SHARE = 0.05;
 /** Of an iron deposit: 19 of 113; of a gold deposit 18; of a clay deposit 24. */
 const IRON_SHARE = 0.17;
 const GOLD_SHARE = 0.16;
@@ -204,10 +214,10 @@ export const SCATTER_PRESETS: readonly ScatterPreset[] = [
     sows: 'landscape',
     category: 'trees',
     parts: [
-      { weight: 3, kinds: BEECHES },
-      { weight: 2, kinds: { meadow: numbered('walnut #', 1, 3), snow: ['walnut snow 01'] } },
-      { weight: 2, kinds: FIRS },
-      { weight: 1, kinds: BUSHES },
+      { weight: LEADS, kinds: BEECHES },
+      { weight: FILLS, kinds: { meadow: numbered('walnut #', 1, 3), snow: ['walnut snow 01'] } },
+      { weight: FILLS, kinds: FIRS },
+      { weight: SELDOM, kinds: BUSHES },
     ],
     share: TREE_SHARE,
     clumping: FOREST_CLUMPING,
@@ -218,9 +228,9 @@ export const SCATTER_PRESETS: readonly ScatterPreset[] = [
     sows: 'landscape',
     category: 'trees',
     parts: [
-      { weight: 3, kinds: FIRS },
-      { weight: 3, kinds: { meadow: numbered('pine #', 1, 2), snow: numbered('snow pine #', 1, 2) } },
-      { weight: 1, kinds: { meadow: numbered('yew #', 1, 2), snow: numbered('snow yew #', 1, 2) } },
+      { weight: LEADS, kinds: FIRS },
+      { weight: LEADS, kinds: { meadow: numbered('pine #', 1, 2), snow: numbered('snow pine #', 1, 2) } },
+      { weight: SELDOM, kinds: { meadow: numbered('yew #', 1, 2), snow: numbered('snow yew #', 1, 2) } },
     ],
     share: TREE_SHARE,
     clumping: FOREST_CLUMPING,
@@ -231,8 +241,8 @@ export const SCATTER_PRESETS: readonly ScatterPreset[] = [
     sows: 'landscape',
     category: 'trees',
     parts: [
-      { weight: 5, kinds: BEECHES },
-      { weight: 1, kinds: BUSHES },
+      { weight: NEARLY_ALL, kinds: BEECHES },
+      { weight: SELDOM, kinds: BUSHES },
     ],
     share: TREE_SHARE,
     clumping: GROVE_CLUMPING,
@@ -242,7 +252,7 @@ export const SCATTER_PRESETS: readonly ScatterPreset[] = [
     id: 'palms',
     sows: 'landscape',
     category: 'trees',
-    parts: [{ weight: 1, kinds: { meadow: numbered('palm #', 1, 4), desert: numbered('palm #', 1, 4) } }],
+    parts: [{ weight: LEADS, kinds: { meadow: numbered('palm #', 1, 4), desert: numbered('palm #', 1, 4) } }],
     share: PALM_SHARE,
     clumping: GROVE_CLUMPING,
     steepest: PLANT_STEEPEST,
@@ -253,11 +263,11 @@ export const SCATTER_PRESETS: readonly ScatterPreset[] = [
     category: 'trees',
     parts: [
       {
-        weight: 6,
+        weight: NEARLY_ALL,
         kinds: { meadow: MUSHROOMS, mud: MUSHROOMS },
         word: 'mushrooms',
       },
-      { weight: 1, kinds: BUSHES },
+      { weight: SELDOM, kinds: BUSHES },
     ],
     share: MUSHROOM_SHARE,
     clumping: MUSHROOM_CLUMPING,
@@ -268,10 +278,10 @@ export const SCATTER_PRESETS: readonly ScatterPreset[] = [
     sows: 'landscape',
     category: 'trees',
     parts: [
-      { weight: 3, kinds: { meadow: ['herb mine 01'], desertStone: ['herb mine 01'] }, word: 'herbs' },
-      { weight: 1, kinds: { meadow: ['herb 01'] }, word: 'bloom' },
+      { weight: LEADS, kinds: { meadow: ['herb mine 01'], desertStone: ['herb mine 01'] }, word: 'herbs' },
+      { weight: SELDOM, kinds: { meadow: ['herb 01'] }, word: 'bloom' },
       {
-        weight: 2,
+        weight: FILLS,
         word: 'flowers',
         kinds: {
           meadow: [
@@ -291,10 +301,10 @@ export const SCATTER_PRESETS: readonly ScatterPreset[] = [
     sows: 'landscape',
     category: 'rocks',
     parts: [
-      { weight: 3, kinds: rocks(SMALL_ROCKS), word: 'smallRocks' },
-      { weight: 2, kinds: ROCK_REMAINS, word: 'rockRemains' },
+      { weight: LEADS, kinds: rocks(SMALL_ROCKS), word: 'smallRocks' },
+      { weight: FILLS, kinds: ROCK_REMAINS, word: 'rockRemains' },
       {
-        weight: 3,
+        weight: LEADS,
         kinds: Object.fromEntries(
           (['mountain', 'desertStone', 'desert', 'meadow', 'snow'] as const).map((ground) => [
             ground,
@@ -311,19 +321,16 @@ export const SCATTER_PRESETS: readonly ScatterPreset[] = [
     id: 'bigRocks',
     sows: 'landscape',
     category: 'rocks',
-    parts: [
-      { weight: 3, kinds: rocks(LARGE_ROCKS), word: 'largeRocks' },
-      { weight: 1, kinds: rocks(MEDIUM_ROCKS), word: 'mediumRocks' },
-    ],
-    share: ROCK_SHARE,
-    clumping: SEAM_CLUMPING,
+    parts: [{ weight: LEADS, kinds: rocks(LARGE_ROCKS), word: 'largeRocks' }],
+    share: BOULDER_SHARE,
+    clumping: LOOSE_CLUMPING,
     steepest: null,
   },
   {
     id: 'iron',
     sows: 'landscape',
     category: 'deposits',
-    parts: [{ weight: 1, kinds: { mountain: numbered('iron mine #', 1, 3) } }],
+    parts: [{ weight: LEADS, kinds: { mountain: numbered('iron mine #', 1, 3) } }],
     share: IRON_SHARE,
     clumping: SEAM_CLUMPING,
     steepest: null,
@@ -332,7 +339,7 @@ export const SCATTER_PRESETS: readonly ScatterPreset[] = [
     id: 'gold',
     sows: 'landscape',
     category: 'deposits',
-    parts: [{ weight: 1, kinds: { mountain: numbered('gold mine #', 1, 3) } }],
+    parts: [{ weight: LEADS, kinds: { mountain: numbered('gold mine #', 1, 3) } }],
     share: GOLD_SHARE,
     clumping: SEAM_CLUMPING,
     steepest: null,
@@ -342,10 +349,10 @@ export const SCATTER_PRESETS: readonly ScatterPreset[] = [
     sows: 'landscape',
     category: 'deposits',
     parts: [
-      { weight: 2, kinds: rocks(MEDIUM_ROCKS), word: 'mediumRocks' },
-      { weight: 2, kinds: rocks(LARGE_ROCKS), word: 'largeRocks' },
+      { weight: LEADS, kinds: rocks(MEDIUM_ROCKS), word: 'mediumRocks' },
+      { weight: LEADS, kinds: rocks(LARGE_ROCKS), word: 'largeRocks' },
     ],
-    share: ROCK_SHARE,
+    share: QUARRY_SHARE,
     clumping: SEAM_CLUMPING,
     steepest: null,
   },
@@ -353,7 +360,7 @@ export const SCATTER_PRESETS: readonly ScatterPreset[] = [
     id: 'clay',
     sows: 'landscape',
     category: 'deposits',
-    parts: [{ weight: 1, kinds: { mud: numbered('clay mine #', 1, 2) } }],
+    parts: [{ weight: LEADS, kinds: { mud: numbered('clay mine #', 1, 2) } }],
     share: CLAY_SHARE,
     clumping: SEAM_CLUMPING,
     steepest: null,
@@ -363,10 +370,10 @@ export const SCATTER_PRESETS: readonly ScatterPreset[] = [
     sows: 'herds',
     category: 'animals',
     parts: [
-      { weight: 3, species: 'deers', herd: DEER_HERD },
-      { weight: 1, species: 'stags', herd: DEER_HERD },
-      { weight: 2, species: 'boars', herd: DEER_HERD },
-      { weight: 2, species: 'hares', herd: HARE_HERD },
+      { weight: LEADS, species: 'deers', herd: DEER_HERD },
+      { weight: SELDOM, species: 'stags', herd: DEER_HERD },
+      { weight: FILLS, species: 'boars', herd: DEER_HERD },
+      { weight: FILLS, species: 'hares', herd: HARE_HERD },
     ],
     spacing: GAME_SPACING,
   },
@@ -375,8 +382,8 @@ export const SCATTER_PRESETS: readonly ScatterPreset[] = [
     sows: 'herds',
     category: 'animals',
     parts: [
-      { weight: 3, species: 'wolves', herd: WOLF_PACK },
-      { weight: 1, species: 'bears', herd: BEAR_HERD },
+      { weight: LEADS, species: 'wolves', herd: WOLF_PACK },
+      { weight: SELDOM, species: 'bears', herd: BEAR_HERD },
     ],
     spacing: PREDATOR_SPACING,
   },
