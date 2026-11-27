@@ -1,41 +1,8 @@
-import type {
-  AssetId,
-  LoweringRows,
-  MapAssetFile,
-  MapContentNames,
-  MetaDocument,
-  SubMapId,
-} from '@open-northland/data/map-format';
+import type { AssetId, LoweringRows, MapAssetFile, MapContentNames } from '@open-northland/data/map-format';
 import type { CopyStamp, SaveStamp } from '@open-northland/editor/io';
-import type {
-  EditorTerrain,
-  MapContent,
-  ScopeDocuments,
-  TerrainLanes,
-  TerrainNames,
-} from '@open-northland/editor/model';
+import type { MapContent } from '@open-northland/editor/model';
 import type { MissingFile } from '../map-file/refusal.js';
-
-/** One document as it changed since the save before: a value document whole, a terrain as the lanes
- *  and dictionaries that changed, each whole, with its size, which a resize changes, and its fish. */
-export type PostedChange =
-  | { readonly subMap: null; readonly document: 'meta'; readonly meta: MetaDocument }
-  | {
-      readonly [Kind in keyof ScopeDocuments]: {
-        readonly subMap: SubMapId | null;
-        readonly document: Kind;
-        readonly value: ScopeDocuments[Kind];
-      };
-    }[keyof ScopeDocuments]
-  | {
-      readonly subMap: SubMapId | null;
-      readonly document: 'terrain';
-      readonly width: number;
-      readonly height: number;
-      readonly lanes: Partial<TerrainLanes>;
-      readonly names: Partial<TerrainNames>;
-      readonly fish: EditorTerrain['fish'];
-    };
+import type { PostedChange } from './changes.js';
 
 /** Why a save wrote nothing: the store has no room, the stored map is no longer the one the editor
  *  opened or is gone, or anything else went wrong. Either way the stored map is as it was. */

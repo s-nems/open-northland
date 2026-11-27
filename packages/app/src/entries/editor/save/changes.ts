@@ -1,5 +1,36 @@
-import type { EditedDocument, MapContent, MapModel, MapScopeModel } from '@open-northland/editor/model';
-import type { PostedChange } from './protocol.js';
+import type { MetaDocument, SubMapId } from '@open-northland/data/map-format';
+import type {
+  EditedDocument,
+  EditorTerrain,
+  MapContent,
+  MapModel,
+  MapScopeModel,
+  ScopeDocuments,
+  TerrainLanes,
+  TerrainNames,
+} from '@open-northland/editor/model';
+
+/** One document as it changed since a worker's copy last took one: a value document whole, a terrain
+ *  as the lanes and dictionaries that changed, each whole, with its size, which a resize changes, and
+ *  its fish. */
+export type PostedChange =
+  | { readonly subMap: null; readonly document: 'meta'; readonly meta: MetaDocument }
+  | {
+      readonly [Kind in keyof ScopeDocuments]: {
+        readonly subMap: SubMapId | null;
+        readonly document: Kind;
+        readonly value: ScopeDocuments[Kind];
+      };
+    }[keyof ScopeDocuments]
+  | {
+      readonly subMap: SubMapId | null;
+      readonly document: 'terrain';
+      readonly width: number;
+      readonly height: number;
+      readonly lanes: Partial<TerrainLanes>;
+      readonly names: Partial<TerrainNames>;
+      readonly fish: EditorTerrain['fish'];
+    };
 
 /** The map as a worker takes it: plain values, which a post clones. */
 export function postedMap(model: MapModel): MapContent {
