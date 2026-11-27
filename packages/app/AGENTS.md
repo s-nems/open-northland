@@ -91,6 +91,12 @@ The root [`AGENTS.md`](../../AGENTS.md) still applies.
   the id, with the record `editorRecord` builds, checked as the game reads it. A save's first write of
   a map goes through `installNew` too, so neither ever replaces a map. The open map's file comes from the save
   worker, as a save of it would store it now (`entries/editor/map-file/`).
+- `entries/editor/play/` is „Zagraj”. Only the game's refusals stop it; it saves through the saver's
+  queue and hands the page to the menu with the way back (`editorReturn`, `view/editor-address.ts`),
+  whose lobby start, sub-map hand-overs and restart carry it and whose pause menu leads back to the
+  editor's map and stage. Only the live session carries the way back: a save's entry, the menu and
+  any other match drop it, and the menu and the match build the editor's address from
+  `view/editor-address.ts` alone, never from a module of the editor.
 - No relayed world's `Simulation` is referenced on the main thread. The main thread reads the client
   through `RelayClientMirror` (the relay messages the worker's client applied, and its facts), each
   adopted world through that world's `WorkerSession`, and matches a save to the running world by

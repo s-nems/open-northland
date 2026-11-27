@@ -389,8 +389,13 @@ opens its own map again
 (`map-file.mjs`); once the copy's record is taken out of the library a save says the map
 was removed and offers „Zapisz jako nową mapę” alone, which holds the editor (an undo reaches
 nothing) until the new map opens with the last edit; the copies then leave the library, which the
-context held alone. A map fails on any check that does not hold, the keyboard falling to the page
-body, or an error the page logs. It prints when each loading step began, the open time and the time
+context held alone. Then „Zagraj”, in a context of its own opened on Reguły by its address: with every
+unit taken away F5 lists why the game refuses the map, with the way to the fix, and starts nothing;
+undone, an edited copy explains the match start and the way back, saves, and the menu's lobby shows
+the copy; the match shows the raised cell, keeps its pause menu's „Wróć do edytora” after a reload,
+and that entry opens the saved copy on Reguły with the edit and no history; the open map's card in
+„Moje mapy” asks the same question. A map fails on any check that does not hold, the keyboard
+falling to the page body, or an error the page logs. It prints when each loading step began, the open time and the time
 each stage took to open, and leaves a screenshot of every step and `report.json` under `--shots`
 (default `bench-out/editor-pass/`). A map that makes no end within six minutes stops the run with
 the partial report and the step it stopped at. It needs local content, so it never runs in CI.

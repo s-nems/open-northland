@@ -1,16 +1,18 @@
 // One map's pass through the editor: open it, read every landed stage with the map's own content,
-// make a change in each as an author would, undo and redo it, find a rule's marks on the map, and
-// save the copy the pass worked on into the library and play it.
+// make a change in each as an author would, undo and redo it, find a rule's marks on the map, save
+// the copy the pass worked on into the library and play it, and play an edited copy with „Zagraj”
+// and come back to the editor from the match.
 import { resolve } from 'node:path';
 import { seedHarnessSettings } from '../../browser/harness-settings.mjs';
 import { passHerds } from './herds.mjs';
 import { passObjects } from './objects.mjs';
 import { boxOf, positionAt } from './page.mjs';
+import { passPlay } from './play.mjs';
 import { passPlayers } from './players.mjs';
 import { passRules, ruleNamed } from './rules.mjs';
 import { passSave } from './save.mjs';
 import { passScatter } from './scatter.mjs';
-import { holdsSoon, keyboardStays } from './steps.mjs';
+import { holdsSoon, keyboardStays, STEP_TIMEOUT_MS } from './steps.mjs';
 import { passBrushes, passResize } from './terrain.mjs';
 import { passTexts } from './texts.mjs';
 
@@ -18,7 +20,6 @@ import { passTexts } from './texts.mjs';
 const STAGE_TABS = ['terrain', 'objects', 'players', 'rules', 'texts', 'check'];
 /** A 650 x 650 map opens in seconds; a loaded machine takes far longer. */
 const OPEN_TIMEOUT_MS = 180_000;
-const STEP_TIMEOUT_MS = 30_000;
 /** The pointer's second spot, away from the first, in px. */
 const POINTER_MOVE_PX = { x: 120, y: 70 };
 /** Nodes in from the map's edge a place the pass looks for stands: the edge's nodes read off the map. */
@@ -150,6 +151,7 @@ export async function passMap(browser, { origin, mapId, shots, viewport }, resul
       ['undo across', passUndoAcross],
       ['herds', passHerds],
       ['save', passSave],
+      ['play', passPlay],
     ]) {
       result.lastStep = step;
       await run(pass);

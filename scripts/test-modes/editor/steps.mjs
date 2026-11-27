@@ -5,6 +5,8 @@
 export const CHANGED_SUFFIX = ' (sprawdzenie)';
 /** Frames for the view to draw what a choice moved or marked. */
 export const SETTLE_FRAMES = 4;
+/** One step of a page waits this long for what it expects. */
+export const STEP_TIMEOUT_MS = 30_000;
 
 /** The next undo and redo steps: their stage and the key of their name. */
 const historySteps = () => {
