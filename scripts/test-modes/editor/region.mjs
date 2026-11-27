@@ -206,11 +206,14 @@ const REPLACED = 'terrain.steps.replaceGround';
 /** A whole-map fill outlasts this many frames even on a small map; a loaded machine takes far longer. */
 const WHOLE_MAP_FILL_MS = 300_000;
 /**
- * While the dialog of a running fill shows: Ctrl + S, V and F8 pressed on what holds the keyboard, and
- * the flat view's toggle, a running save and the stage tab before and after them, or null without the
- * dialog. In one task, so no band of the fill lands between. Self-contained.
+ * The fill's own button pressed, then, while the dialog of the running fill shows, Ctrl + S, V and F8
+ * pressed on what holds the keyboard: the flat view's toggle, a running save and the stage tab before
+ * and after them, or null without the dialog. In one task, so no band of the fill lands between.
+ * Self-contained.
  */
 const pressWhileHeld = () => {
+  document.querySelector('dialog[open] .on-button--primary')?.click();
+  if (document.querySelector('dialog[open] .editor-fill__count') !== null) return null;
   if (document.querySelector('dialog[open] [role="status"]') === null) return null;
   const state = () => ({
     flat: document.querySelector('.editor-viewbar [data-layer="flat"]')?.getAttribute('aria-pressed') ?? null,
@@ -238,7 +241,6 @@ async function passWholeMapFill(pass, before) {
   await page.locator('.editor-region__fills [data-fill="replace"]').click();
   const asking = page.locator('dialog[open]');
   await asking.locator(`.editor-swatch[data-ground="${FILL_GROUND}"]`).first().click();
-  await asking.locator('.on-button--primary').click();
   const pressed = await page.evaluate(pressWhileHeld);
   if (pressed === null) fail('region: a whole-map fill shows no dialog of how far it is');
   else {
