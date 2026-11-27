@@ -34,6 +34,7 @@ import {
 import { mapFetch } from '../../../src/content/map-source/index.js';
 import { loadMapDocuments } from '../../../src/entries/editor/save/documents.js';
 import { groundRulesOf } from '../../../src/entries/editor/view/scene.js';
+import { drawnScript } from '../../../src/entries/editor/view/world/drawn-script.js';
 import { buildMapWorldFromInputs } from '../../../src/entries/map/world-inputs.js';
 import { mapSession } from '../../../src/game/match/session-url.js';
 import {
@@ -112,15 +113,17 @@ function kindOf(entity: Parameters<typeof positionOf>[0]): string {
 }
 
 /** The units of the match an observer starts on the model's documents as the game reads their text,
- *  each as `kind owner x y` with its place moved on by `moved` cells, sorted. */
+ *  its script as `read` takes it, each as `kind owner x y` with its place moved on by `moved` cells,
+ *  sorted. */
 async function matchUnits(
   model: MapModel,
   ir: ContentIr,
   moved: { readonly columns: number; readonly rows: number } = { columns: 0, rows: 0 },
+  read: (script: ScriptDocument) => ScriptDocument = (script) => script,
 ): Promise<string[]> {
   const { merge } = await loadContentUnderTest();
   const texts = scopeTexts(model.main);
-  const lowered = lowerMapScript(ScriptDocument.parse(JSON.parse(texts.script)), ir, {
+  const lowered = lowerMapScript(read(ScriptDocument.parse(JSON.parse(texts.script))), ir, {
     strings: model.main.strings,
     meta: model.meta,
   });
@@ -258,6 +261,9 @@ describe.skipIf(!hasRealIr())('a resized served map', () => {
       const emptied = model.main.script.folders.flatMap((folder) =>
         folder.rules.filter(hasEmptyField).map((rule) => rule.id),
       );
+      // The editor's world draws what the crop keeps while those rules and plan fields wait to be filled
+      // in (walhalla's centre crop empties 11 rules, the campaign map's 15 and a soldiers' post).
+      const drawn = await matchUnits(model, ir, undefined, drawnScript);
       const fixed =
         emptied.length === 0 ? model.main.script : deleteRules(model.main.script, emptied, 'remove').script;
       model.setDocument(null, 'script', fixed, ['rules']);
@@ -271,6 +277,7 @@ describe.skipIf(!hasRealIr())('a resized served map', () => {
       expect(refusalsOf(model, names).filter((refusal) => !refusedBefore.includes(refusal))).toEqual([]);
       const left = await matchUnits(model, ir);
       expect(left.length).toBeGreaterThan(0);
+      expect(drawn).toEqual(left);
       expect(left.length).toBeLessThanOrEqual(unitsBefore.length);
     },
     SAMPLE_TIMEOUT_MS,

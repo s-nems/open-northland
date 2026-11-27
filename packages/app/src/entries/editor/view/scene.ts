@@ -43,6 +43,7 @@ import type { HexNamesDeps } from './hex-names.js';
 import { createDrawnLandscape, type DrawnLandscape } from './landscape.js';
 import { createDrawnWaves, type DrawnWaves } from './waves.js';
 import { EDITOR_WORLD_SEED, type EditorWorld } from './world/build.js';
+import { drawnScript } from './world/drawn-script.js';
 import { createEditorWorldHost, type EditorWorldHost } from './world/index.js';
 import type { EditorWorldRequest } from './world/rebuild.js';
 import { createTerrainOutbox } from './world/terrain-post.js';
@@ -87,11 +88,12 @@ export function groundRulesOf(ir: ContentIr): GroundRules {
   return groundRules(view, ir.gfxPatternTransitions ?? []);
 }
 
-/** The script as the world build reads it, null for one the content cannot lower: the loader has
- *  warned, and the map draws without its script. */
+/** The script as the world build reads it (`drawnScript`), null for one the content cannot lower: the
+ *  loader has warned, and the map draws without its script. */
 function loweredScript(model: MapModel, ir: ContentIr): LoweredScript | null {
   try {
-    return lowerMapScript(model.main.script, ir, { strings: model.main.strings, meta: model.meta });
+    const script = drawnScript(model.main.script);
+    return lowerMapScript(script, ir, { strings: model.main.strings, meta: model.meta });
   } catch (err) {
     if (!(err instanceof MapScriptUnreadable)) throw err;
     return null;
