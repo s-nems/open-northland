@@ -1,12 +1,6 @@
+import { MISSION_SPAWN_HUMANS } from '@open-northland/data';
 import type { Seat } from '@open-northland/data/map-format';
-import {
-  blankResult,
-  MAX_WAVE_MEN,
-  type PlaceChoice,
-  reinforcements,
-  slotPick,
-  type Troop,
-} from '@open-northland/editor/rules';
+import { type PlaceChoice, reinforcements, type Troop } from '@open-northland/editor/rules';
 import { element, setHidden, write } from '../../../../../hud/dom/parts/dom.js';
 import { formatMessage } from '../../../../../i18n/index.js';
 import { KEY_ATTRIBUTE } from '../../../shell/control-key.js';
@@ -86,14 +80,8 @@ export function createReinforcementsForm(ctx: RecipeContext): RecipeView {
   const tribe = (): string | null => draft.tribe ?? tribeOf(ctx, player());
   const ship = (): ShipChoice | undefined =>
     draft.byShip ? ctx.choices.ships.find((choice) => choice.slug === draft.ship) : undefined;
-  const lineMost = slotPick({ list: 'actions', line: blankResult('SetHumanX') }, 'amount');
-  /** The most men the reinforcements bring: what one line brings at most, or the ship's seats. */
-  const most = (): number =>
-    Math.min(
-      MAX_WAVE_MEN,
-      lineMost.kind === 'number' ? lineMost.max : MAX_WAVE_MEN,
-      ship()?.seats ?? MAX_WAVE_MEN,
-    );
+  /** The most men the reinforcements bring: what one line places at most, or the ship's seats. */
+  const most = (): number => Math.min(MISSION_SPAWN_HUMANS, ship()?.seats ?? MISSION_SPAWN_HUMANS);
   const men = (): number => draft.troops.reduce((sum, troop) => sum + troop.amount, 0);
   /** The professions the men may be of: soldiers, those the ship takes aboard when they come by ship. */
   const professions = () => {
@@ -128,7 +116,7 @@ export function createReinforcementsForm(ctx: RecipeContext): RecipeView {
     amount: said.amount,
     choices: professions,
     rows: () => draft.troops,
-    bounds: { min: LEAST_MEN, max: MAX_WAVE_MEN },
+    bounds: { min: LEAST_MEN, max: MISSION_SPAWN_HUMANS },
     fresh: DEFAULT_MEN,
     most: ctx.choices.soldiers.length,
   });

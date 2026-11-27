@@ -1,7 +1,8 @@
+import { MISSION_SPAWN_HUMANS } from '@open-northland/data';
 import type { GroupId, PointId, ResultLine, Seat } from '@open-northland/data/map-format';
 import type { MapContent } from '../../model/index.js';
 import { type Trigger, triggerLines } from './trigger.js';
-import { MAX_WAVE_MEN, type Troop } from './waves.js';
+import type { Troop } from './waves.js';
 import {
   type GroupChoice,
   type PageChoice,
@@ -62,7 +63,8 @@ export function reinforcements(
   names: ReinforcementNames,
 ): RecipeEdit {
   const men = values.troops.reduce((sum, troop) => sum + troop.amount, 0);
-  const most = values.ship === null ? MAX_WAVE_MEN : Math.min(MAX_WAVE_MEN, values.ship.seats);
+  const most =
+    values.ship === null ? MISSION_SPAWN_HUMANS : Math.min(MISSION_SPAWN_HUMANS, values.ship.seats);
   if (values.troops.length === 0 || men > most)
     throw new RangeError(`rules: reinforcements bring 1 to ${most} men, not ${men}`);
   return writeRecipe(map, names.folder, (writer) => {

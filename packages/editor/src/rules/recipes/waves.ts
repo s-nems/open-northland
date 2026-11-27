@@ -1,3 +1,4 @@
+import { MISSION_SPAWN_HUMANS } from '@open-northland/data';
 import {
   MAX_LONG_LIST_ENTRIES,
   type ResultLine,
@@ -15,12 +16,10 @@ import {
 
 /** Editor design value: the most waves a set number of waves writes, one rule each. */
 export const MAX_WAVES = 20;
-/** Editor design value: the most men one wave brings, the siege add-on's bound of a launch. */
-export const MAX_WAVE_MEN = 500;
 const SECONDS_PER_HOUR = 3600;
-/** The shortest time between two waves: an hour of the largest waves brings no more men than a map
- *  holds placed units (the format's unit cap). */
-export const MIN_WAVE_SECONDS = Math.ceil((SECONDS_PER_HOUR * MAX_WAVE_MEN) / MAX_LONG_LIST_ENTRIES);
+/** The shortest time between two waves: an hour of the largest waves, as many men as one line places,
+ *  brings no more men than a map holds placed units (the format's unit cap). */
+export const MIN_WAVE_SECONDS = Math.ceil((SECONDS_PER_HOUR * MISSION_SPAWN_HUMANS) / MAX_LONG_LIST_ENTRIES);
 /** A wave's men take no behaviour trait: they fight as the attacker's computer leads them. */
 const NO_TRAITS = 0;
 
@@ -66,8 +65,8 @@ export function attackWaves(map: MapContent, values: AttackWaves, names: WaveNam
   if (values.waves !== 'endless' && (values.waves < 1 || values.waves > MAX_WAVES))
     throw new RangeError(`rules: attack waves come 1 to ${MAX_WAVES} times, not ${values.waves}`);
   const men = values.troops.reduce((sum, troop) => sum + troop.amount, 0);
-  if (men > MAX_WAVE_MEN)
-    throw new RangeError(`rules: a wave brings at most ${MAX_WAVE_MEN} men, not ${men}`);
+  if (men > MISSION_SPAWN_HUMANS)
+    throw new RangeError(`rules: a wave brings at most ${MISSION_SPAWN_HUMANS} men, not ${men}`);
   if (values.interval < MIN_WAVE_SECONDS)
     throw new RangeError(`rules: waves come at most every ${MIN_WAVE_SECONDS} s, not ${values.interval}`);
   return writeRecipe(map, names.folder, (writer) => {

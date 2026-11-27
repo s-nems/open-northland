@@ -1,9 +1,8 @@
+import { MISSION_SPAWN_HUMANS } from '@open-northland/data';
 import type { Seat } from '@open-northland/data/map-format';
 import {
   attackWaves,
   blankGoal,
-  blankResult,
-  MAX_WAVE_MEN,
   MAX_WAVES,
   MIN_WAVE_SECONDS,
   type PlaceChoice,
@@ -86,14 +85,9 @@ export function createWavesForm(ctx: RecipeContext): RecipeView {
     const seat = attacker();
     return draft.tribe ?? (seat === null ? null : (ctx.reading.names.seatTribe(seat) ?? null));
   };
-  const men = {
-    min: LEAST_MEN,
-    max: Math.min(
-      MAX_WAVE_MEN,
-      largest(slotPick({ list: 'actions', line: blankResult('SetHumanX') }, 'amount')),
-    ),
-  };
-  const crowded = (): boolean => draft.troops.reduce((sum, troop) => sum + troop.amount, 0) > MAX_WAVE_MEN;
+  const men = { min: LEAST_MEN, max: MISSION_SPAWN_HUMANS };
+  const crowded = (): boolean =>
+    draft.troops.reduce((sum, troop) => sum + troop.amount, 0) > MISSION_SPAWN_HUMANS;
   const longest = largest(slotPick({ list: 'conditions', line: blankGoal('TimeGone') }, 'seconds'));
 
   const question = element('div', 'editor-recipe__question');
@@ -208,10 +202,10 @@ export function createWavesForm(ctx: RecipeContext): RecipeView {
   });
   // Why the interval has a least: what a map holds.
   interval.element.append(
-    noteLine(formatMessage(said.shortest, { time: clockText(MIN_WAVE_SECONDS), men: MAX_WAVE_MEN })),
+    noteLine(formatMessage(said.shortest, { time: clockText(MIN_WAVE_SECONDS), men: MISSION_SPAWN_HUMANS })),
   );
   const tooMany = element('p', 'editor-fieldnote');
-  write(tooMany, formatMessage(said.tooMany, { max: MAX_WAVE_MEN }));
+  write(tooMany, formatMessage(said.tooMany, { max: MISSION_SPAWN_HUMANS }));
   const intervalLabel = interval.element.querySelector('.editor-addon__label');
   const grid = element('div', 'editor-addon__grid');
   grid.append(

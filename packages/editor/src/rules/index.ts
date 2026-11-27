@@ -144,7 +144,6 @@ export { type VillageJoins, type VillageNames, villageJoins } from './recipes/vi
 export {
   type AttackWaves,
   attackWaves,
-  MAX_WAVE_MEN,
   MAX_WAVES,
   MIN_WAVE_SECONDS,
   type Troop,

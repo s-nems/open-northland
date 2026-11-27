@@ -1,4 +1,9 @@
-export { MISSION_REMOVED_VEHICLES, MISSION_TELEPORT_HUMANS, MISSION_TELEPORT_VEHICLES } from './caps.js';
+export {
+  MISSION_REMOVED_VEHICLES,
+  MISSION_SPAWN_HUMANS,
+  MISSION_TELEPORT_HUMANS,
+  MISSION_TELEPORT_VEHICLES,
+} from './caps.js';
 export type { MissionDecodeWarning, MissionWarn } from './decode.js';
 export { decodeMissionGoal, decodeMissionResult } from './decode.js';
 export {

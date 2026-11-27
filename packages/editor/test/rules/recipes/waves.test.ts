@@ -1,8 +1,8 @@
+import { MISSION_SPAWN_HUMANS } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import {
   type AttackWaves,
   attackWaves,
-  MAX_WAVE_MEN,
   MAX_WAVES,
   MIN_WAVE_SECONDS,
 } from '../../../src/rules/recipes/waves.js';
@@ -104,7 +104,7 @@ describe('„Fale ataków”', () => {
   it('refuses a wave of more men than one brings, or waves closer than the map can hold', () => {
     const { model } = openWithScript(rulesScript());
     const crowd = [
-      { job: 'swordsman', amount: MAX_WAVE_MEN },
+      { job: 'swordsman', amount: MISSION_SPAWN_HUMANS },
       { job: 'archer', amount: 1 },
     ];
     expect(() => attackWaves(model, { ...WAVES, troops: crowd }, NAMES)).toThrow(RangeError);
