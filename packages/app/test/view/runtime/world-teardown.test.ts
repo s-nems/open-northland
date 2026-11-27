@@ -18,7 +18,12 @@ it('tears a world down once and answers the canvas that took its place', () => {
     disposeSession: () => told.push('session'),
   });
   const fresh = teardown();
-  expect([fresh.isConnected, fresh === canvas, fresh.id, canvas.isConnected]).toEqual([true, false, 'game', false]);
+  expect([fresh.isConnected, fresh === canvas, fresh.id, canvas.isConnected]).toEqual([
+    true,
+    false,
+    'game',
+    false,
+  ]);
   expect(teardown()).toBe(fresh);
   expect(told).toEqual(['session', 'camera', 'renderer', 'app']);
 });
