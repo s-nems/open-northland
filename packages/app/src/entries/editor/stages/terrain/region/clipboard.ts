@@ -29,9 +29,10 @@ export interface RegionSource {
 }
 
 /** The copied region turned a quarter, resampled once, and the pieces its roads and walls make before
- *  and after the turn, which breaks a line along a slant. */
+ *  and after the turn, which breaks a line along a slant. The region goes once the tool is left, where
+ *  the clipboard does not lie as it, and a later turn resamples it again. */
 export interface QuarterTurn {
-  readonly region: Region;
+  readonly region: Region | null;
   readonly before: LinePieces;
   readonly after: LinePieces;
 }
@@ -125,13 +126,25 @@ export function turnedEntry(entry: ClipboardEntry, turn: RegionTurn): ClipboardE
       return next(halfTurnedRegion(entry.region), { x: !x, y: !y, quarter });
     case 'quarterTurn': {
       if (quarter) return next(laidOut(entry.copied, !y, !x), { x: !y, y: !x, quarter: false });
-      const turned = entry.quarter ?? quarterTurnOf(entry.copied);
+      const kept = entry.quarter?.region ?? null;
+      const turned =
+        kept !== null && entry.quarter !== null
+          ? { ...entry.quarter, region: kept }
+          : quarterTurnOf(entry.copied);
       return next(laidOut(turned.region, y, x), { x: y, y: x, quarter: true }, turned);
     }
   }
 }
 
-function quarterTurnOf(copied: Region): QuarterTurn {
+/** `entry` without the turned region it keeps for a later turn, unless it lies as that region now: a
+ *  copy of a whole 1000 x 1000 map holds tens of MB a region. */
+export function withoutKeptTurn(entry: ClipboardEntry): ClipboardEntry {
+  const { quarter } = entry;
+  if (quarter === null || quarter.region === null || quarter.region === entry.region) return entry;
+  return { ...entry, quarter: { ...quarter, region: null } };
+}
+
+function quarterTurnOf(copied: Region): QuarterTurn & { readonly region: Region } {
   const region = quarterTurnedRegion(copied);
   return { region, before: linePieces(copied), after: linePieces(region) };
 }

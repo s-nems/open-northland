@@ -14,6 +14,7 @@ import {
   copiedEntry,
   type RegionTurn,
   turnedEntry,
+  withoutKeptTurn,
 } from '../../../../../../src/entries/editor/stages/terrain/region/clipboard.js';
 
 /** The most vertices or nodes whose index a height or a level can tag. */
@@ -88,5 +89,24 @@ describe('the clipboard laid out', () => {
       const four = turned(entry, 'quarterTurn', 'quarterTurn', 'quarterTurn', 'quarterTurn');
       expect([four.layout, four.region], named).toEqual(['same', region]);
     }
+  });
+
+  it('lets go of the turned region it keeps unless it lies as it, and turns the same without it', () => {
+    const region = taggedRegion({ columns: 5, rows: 4, shift: 0 });
+    const entry = copiedEntry(region, SOURCE);
+    const lying = turned(entry, 'quarterTurn');
+    expect(withoutKeptTurn(lying)).toBe(lying);
+    const mirrored = turned(entry, 'quarterTurn', 'mirrorX');
+    const lighter = withoutKeptTurn(mirrored);
+    expect(lighter.quarter?.region).toBeNull();
+    expect([lighter.quarter?.before, lighter.quarter?.after]).toEqual([
+      mirrored.quarter?.before,
+      mirrored.quarter?.after,
+    ]);
+    const back = turned(lighter, 'quarterTurn', 'quarterTurn');
+    expect([back.layout, back.region]).toEqual([
+      turned(mirrored, 'quarterTurn', 'quarterTurn').layout,
+      turned(mirrored, 'quarterTurn', 'quarterTurn').region,
+    ]);
   });
 });

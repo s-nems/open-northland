@@ -46,6 +46,7 @@ import {
   type RegionSource,
   type RegionTurn,
   turnedEntry,
+  withoutKeptTurn,
 } from './clipboard.js';
 import type { FillChoices } from './fill-forms.js';
 import { createRegionFills } from './region-fills.js';
@@ -645,6 +646,7 @@ export function createRegionTool(deps: RegionToolDeps): RegionTool {
         moving = null;
         mode = 'select';
         refused = null;
+        if (deps.clipboard.held !== null) deps.clipboard.held = withoutKeptTurn(deps.clipboard.held);
         update();
       }
       draw();
