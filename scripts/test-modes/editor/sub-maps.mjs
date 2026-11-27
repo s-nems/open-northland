@@ -25,8 +25,14 @@ async function rebuilt(page) {
   await page.evaluate(() => window.__opennorthlandEditor.idle());
 }
 
-/** The sub-map the address names, null for the main map. */
-const addressed = (page) => new URL(page.url()).searchParams.get('submap');
+/** The view of `subMap`, null for the main map, has replaced the one before: the address names it once
+ *  the old view is gone, which happens a task after the step that asked, then the new one stands. */
+async function shows(page, subMap) {
+  await page.waitForFunction((id) => new URL(location.href).searchParams.get('submap') === id, subMap, {
+    timeout: REBUILT_TIMEOUT_MS,
+  });
+  await rebuilt(page);
+}
 
 /** What the map holds of its sub-maps: their ids and each one's size and rule count. */
 const subMapFacts = () => {
@@ -41,11 +47,11 @@ const subMapFacts = () => {
   });
 };
 
-/** Picks entry `at` of the switch's menu: 0 is the main map. */
-async function switchTo(page, at) {
+/** Picks entry `at` of the switch's menu, 0 the main map, which shows `subMap`. */
+async function switchTo(page, at, subMap) {
   await page.locator('.editor-scope').click();
   await page.locator('.editor-scope__item').nth(at).click();
-  await rebuilt(page);
+  await shows(page, subMap);
 }
 
 async function openAddons(page, stageTab) {
@@ -64,8 +70,7 @@ export async function passSubMaps(pass) {
 async function passSwitch({ page, fail, shot, stageTab }, first) {
   if (!(await page.locator('.editor-scope').isVisible()))
     fail('sub-maps: the map has sub-maps and no switch');
-  await switchTo(page, 1);
-  if (addressed(page) !== first.id) fail(`sub-maps: the address names ${addressed(page)}, not ${first.id}`);
+  await switchTo(page, 1, first.id);
   const size = (await page.locator('.editor-status__item').first().textContent()) ?? '';
   if (!size.includes(first.cells))
     fail(`sub-maps: the size line reads „${size}”, not the sub-map's ${first.cells}`);
@@ -74,21 +79,17 @@ async function passSwitch({ page, fail, shot, stageTab }, first) {
   await page.getByRole('button', { name: 'Dodaj regułę' }).click();
   const added = await page.evaluate(subMapFacts);
   if (added[0]?.rules !== first.rules + 1) fail('sub-maps: „Dodaj regułę” added no rule to the sub-map');
-  await switchTo(page, 0);
-  if (addressed(page) !== null) fail('sub-maps: the main map keeps a sub-map in its address');
+  await switchTo(page, 0, null);
   // The undo of the sub-map's step shows that sub-map again and says so.
   await page.keyboard.press('Control+z');
-  await page.waitForFunction((id) => new URL(location.href).searchParams.get('submap') === id, first.id, {
-    timeout: REBUILT_TIMEOUT_MS,
-  });
-  await rebuilt(page);
+  await shows(page, first.id);
   const toast = (await page.locator('.editor-toast').allTextContents()).join(' ');
   if (!toast.includes('mapa podrzędna')) fail(`sub-maps: the undo shows no word of the sub-map: „${toast}”`);
   const undone = await page.evaluate(subMapFacts);
   if (undone[0]?.rules !== first.rules) fail('sub-maps: the undo left the rule in the sub-map');
   await keyboardStays(page, fail, 'sub-maps: undone in the sub-map');
   await shot('sub-map-undone');
-  await switchTo(page, 0);
+  await switchTo(page, 0, null);
 }
 
 /** A map without sub-maps: add one, undo it from inside it, redo it, delete it. */
@@ -98,10 +99,7 @@ async function passAdding({ page, fail, shot, stageTab }) {
   await page.waitForSelector('dialog[open] .editor-first__nameinput');
   await shot('sub-map-add');
   await page.keyboard.press('Enter');
-  await page.waitForFunction(() => new URL(location.href).searchParams.get('submap') === 's1', null, {
-    timeout: REBUILT_TIMEOUT_MS,
-  });
-  await rebuilt(page);
+  await shows(page, 's1');
   const added = await page.evaluate(subMapFacts);
   if (added.length !== 1) fail(`sub-maps: „Dodaj mapę podrzędną” left ${added.length} sub-maps`);
   if (!(await page.locator('.editor-scope').isVisible())) fail('sub-maps: the new sub-map shows no switch');
@@ -109,10 +107,7 @@ async function passAdding({ page, fail, shot, stageTab }) {
   await shot('sub-map-added');
   // Its undo takes the sub-map shown off: the main map shows and says it is gone.
   await page.keyboard.press('Control+z');
-  await page.waitForFunction(() => new URL(location.href).searchParams.get('submap') === null, null, {
-    timeout: REBUILT_TIMEOUT_MS,
-  });
-  await rebuilt(page);
+  await shows(page, null);
   const toast = (await page.locator('.editor-toast').allTextContents()).join(' ');
   if (!toast.includes('już nie ma'))
     fail(`sub-maps: the main map does not say the sub-map is gone: „${toast}”`);
