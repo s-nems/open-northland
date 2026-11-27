@@ -1,8 +1,7 @@
 // One map's pass through the editor: open it, read the help and every landed stage with the map's own
 // content, make a change in each as an author would, undo and redo it, find a rule's marks on the map,
 // follow the Check stage's rows of a draft to their fixes, show a sub-map and add one, save the copy
-// the pass worked on into the library and play it, and play an edited copy with „Zagraj” and come back
-// to the editor from the match.
+// the pass worked on into the library and play it, and press „Zagraj” on a draft.
 import { resolve } from 'node:path';
 import { seedHarnessSettings } from '../../browser/harness-settings.mjs';
 import { passCheck } from './check.mjs';
