@@ -208,6 +208,26 @@ describe('„Moje mapy”', () => {
     ]);
   });
 
+  it('draws a card it cannot draw as a map that does not read, and the rest of the list with it', async () => {
+    const { library } = await twoMaps((store) => ({
+      store: () => ({
+        ...store,
+        async inventory() {
+          const read = await store.inventory();
+          const [first, ...rest] = read.maps;
+          // Past what a date holds, as no record this build reads can be.
+          return {
+            ...read,
+            maps: [...rest, ...(first === undefined ? [] : [{ ...first, installedAt: 1e300 }])],
+          };
+        },
+      }),
+    }));
+    library.show();
+    await vi.waitFor(() => expect(cards()).toHaveLength(2));
+    expect(document.querySelectorAll('.editor-library .editor-card--unreadable')).toHaveLength(1);
+  });
+
   it('says it could not read the library rather than throw', async () => {
     const { library } = await twoMaps();
     const broken = createLibrary({

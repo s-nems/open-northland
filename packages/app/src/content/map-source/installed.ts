@@ -85,6 +85,10 @@ export interface InstallableMap {
 
 const isCount = (value: unknown): value is number =>
   typeof value === 'number' && Number.isSafeInteger(value) && value >= 0;
+/** The last instant a `Date` holds, ms since the epoch: ±100,000,000 days. */
+const LAST_DATE_MS = 8.64e15;
+/** An instant a record stores, which a date can show. */
+const isInstant = (value: unknown): value is number => isCount(value) && value <= LAST_DATE_MS;
 
 const isLanguageList = (value: unknown): value is MapTextLanguage[] =>
   Array.isArray(value) && value.every(isLanguage);
@@ -102,7 +106,7 @@ function editorFacts(raw: unknown): EditorMapFacts | null {
     !isPositiveCount(r.width) ||
     !isPositiveCount(r.height) ||
     (r.copyOf !== null && (typeof r.copyOf !== 'string' || !isMapId(r.copyOf))) ||
-    (r.binnedAt !== null && !isCount(r.binnedAt))
+    (r.binnedAt !== null && !isInstant(r.binnedAt))
   )
     return null;
   return { width: r.width, height: r.height, copyOf: r.copyOf, binnedAt: r.binnedAt };
@@ -126,7 +130,7 @@ export function installedRecord(raw: unknown): InstalledMapRecord | null {
     !isCount(r.irVersion) ||
     !isCount(r.mapFormat) ||
     !isLanguageList(r.languages) ||
-    !isCount(r.installedAt) ||
+    !isInstant(r.installedAt) ||
     !isCount(r.size) ||
     !isSuffixList(r.suffixes)
   )

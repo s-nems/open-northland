@@ -4,8 +4,9 @@ import {
   INSTALLED_MAP_RECORD_VERSION,
   type InstalledMapRecord,
 } from '../../../../src/content/map-source/installed.js';
-import type { StoredInventory } from '../../../../src/content/map-source/store.js';
+import { createInstalledMapStore, type StoredInventory } from '../../../../src/content/map-source/store.js';
 import { BIN_KEEPS_DAYS, libraryShelf, shownCards } from '../../../../src/entries/editor/library/cards.js';
+import { memoryInstalledStorage } from '../../../support/catalog-maps.js';
 
 const DAY = 24 * 60 * 60 * 1000;
 const NOW = Date.parse('2026-11-27T10:00:00Z');
@@ -165,6 +166,26 @@ describe('what „Moje mapy” lists', () => {
       ['Świeża', NOW + (BIN_KEEPS_DAYS - 1) * DAY],
     ]);
     expect(shelf.expired).toEqual([old]);
+  });
+
+  it('reads a map dated past what a date holds as broken, through the store, and lists the others', async () => {
+    const { storage, records } = memoryInstalledStorage();
+    const kept = authored('kept', 'Dobra');
+    records.set('kept', kept);
+    records.set('future', authored('future', 'Z daleka', {}, { installedAt: Number.MAX_SAFE_INTEGER }));
+    records.set('binned', authored('binned', 'Wyrzucona', { binnedAt: Number.MAX_SAFE_INTEGER }));
+    const store = createInstalledMapStore(storage, { budget: null });
+    const shelf = libraryShelf(await store.inventory(), {
+      now: NOW,
+      openMapId: '',
+      language: 'pol',
+      gameMapName: () => undefined,
+    });
+    expect(shelf.maps.map((card) => card.name)).toEqual(['Dobra']);
+    expect(shelf.unreadable.map(({ mapId, why }) => [mapId, why]).sort()).toEqual([
+      ['binned', 'broken'],
+      ['future', 'broken'],
+    ]);
   });
 
   it('says what is wrong per map, and never throws on a hostile store', () => {

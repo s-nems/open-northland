@@ -305,7 +305,7 @@ export function createLibrary(deps: LibraryDeps): Library {
       const shown = shownCards(binned, query, order, collator, (card: BinCard) => card.binnedAt);
       cards.push(
         ...shown.map((card) =>
-          binCardElement(card, text, (chosen) => void restore(chosen.record, chosen.name)),
+          drawn(card, () => binCardElement(card, text, (chosen) => void restore(chosen.record, chosen.name))),
         ),
       );
       if (shown.length === 0) cards.push(emptyLine(binned.length === 0 ? own.bin.empty : own.noMatch));
@@ -313,11 +313,13 @@ export function createLibrary(deps: LibraryDeps): Library {
       const shown = shownCards(shelf.maps, query, order, collator, (card: MapCard) => card.savedAt);
       cards.push(
         ...shown.map((card) =>
-          mapCardElement(card, text, copying.has(card.record.mapId), {
-            open: openCard,
-            duplicate: (chosen) => void duplicate(chosen),
-            remove: (chosen) => void remove(chosen),
-          }),
+          drawn(card, () =>
+            mapCardElement(card, text, copying.has(card.record.mapId), {
+              open: openCard,
+              duplicate: (chosen) => void duplicate(chosen),
+              remove: (chosen) => void remove(chosen),
+            }),
+          ),
         ),
         ...shelf.unreadable.map((card) => unreadableCardElement(card, own)),
       );
@@ -326,6 +328,14 @@ export function createLibrary(deps: LibraryDeps): Library {
     grid.replaceChildren(...cards);
     giveBack(grid, held);
   }
+  /** A card as `draw` makes it; one it cannot draw says its map does not read, and the list stands. */
+  const drawn = (card: MapCard | BinCard, draw: () => HTMLElement): HTMLElement => {
+    try {
+      return draw();
+    } catch {
+      return unreadableCardElement({ mapId: card.record.mapId, name: card.name, why: 'broken' }, own);
+    }
+  };
   const emptyLine = (text: string): HTMLElement => {
     const line = element('p', 'editor-note editor-library__empty');
     write(line, text);
