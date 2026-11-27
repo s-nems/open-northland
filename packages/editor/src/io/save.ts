@@ -101,7 +101,7 @@ export function saveMap(
   return {
     documents: new Map(writes.map((write) => [documentSuffix(write), write.text])),
     assets,
-    suffixes: [...documentSuffixes(stored), ...stays],
+    suffixes: [...storedTexts(stored).keys(), ...stays],
     saved: { stored, assets: stays, fingerprint },
     index: listingRow(map, fingerprint, deps.content),
     languages: textLanguages(map.main.strings),
@@ -127,17 +127,21 @@ function documentSuffix({ subMap, document }: DocumentRef): MapFileSuffix {
   return subMap === null ? MAP_DOCUMENT_SUFFIXES[document] : subMapDocumentSuffix(subMap, document);
 }
 
-function documentSuffixes(stored: StoredMap): MapFileSuffix[] {
-  return [
-    ...MAP_DOCUMENTS.filter((kind) => stored.documents[kind] !== undefined).map(
-      (kind) => MAP_DOCUMENT_SUFFIXES[kind],
-    ),
-    ...[...stored.subMaps].flatMap(([subMap, texts]) =>
-      SUB_MAP_DOCUMENTS.filter((kind) => texts[kind] !== undefined).map((kind) =>
-        subMapDocumentSuffix(SubMapId.parse(subMap), kind),
-      ),
-    ),
-  ];
+/** The texts of a stored map's documents by the suffix each is stored under, the main map's first:
+ *  what `storedMapOf` reads back. */
+export function storedTexts(stored: StoredMap): Map<MapFileSuffix, string> {
+  const texts = new Map<MapFileSuffix, string>();
+  for (const kind of MAP_DOCUMENTS) {
+    const text = stored.documents[kind];
+    if (text !== undefined) texts.set(MAP_DOCUMENT_SUFFIXES[kind], text);
+  }
+  for (const [subMap, documents] of stored.subMaps) {
+    for (const kind of SUB_MAP_DOCUMENTS) {
+      const text = documents[kind];
+      if (text !== undefined) texts.set(subMapDocumentSuffix(SubMapId.parse(subMap), kind), text);
+    }
+  }
+  return texts;
 }
 
 const DOCUMENT_OF_SUFFIX: ReadonlyMap<string, DocumentRef> = new Map(

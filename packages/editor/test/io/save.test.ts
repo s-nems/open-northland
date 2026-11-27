@@ -6,7 +6,7 @@ import {
   validateMap,
 } from '@open-northland/data/map-format';
 import { describe, expect, it } from 'vitest';
-import { type MapSave, type SavedMap, saveMap, storedMapOf } from '../../src/io/save.js';
+import { type MapSave, type SavedMap, saveMap, storedMapOf, storedTexts } from '../../src/io/save.js';
 import { type MapModel, openMapModel } from '../../src/model/index.js';
 import { CONTENT_NAMES, MAP_ID, openedFixture, SUB_MAP } from '../fixtures/map.js';
 import { filesOf, LOWERING } from './support.js';
@@ -49,6 +49,7 @@ describe('saving a map', () => {
     expect([...first.documents.keys()].sort()).toEqual([...MAIN, ...SUB].sort());
     expect([...first.suffixes].sort()).toEqual([...MAIN, ...SUB].sort());
     expect(first.saved.stored).toEqual(storedMapOf(first.documents));
+    expect(storedTexts(first.saved.stored)).toEqual(first.documents);
     const read = validateMap(filesOf(first.documents), CONTENT_NAMES);
     expect(read.ok).toBe(true);
     // The store now holds what the model holds: saving again writes nothing.

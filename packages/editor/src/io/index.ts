@@ -1,5 +1,12 @@
 export { type CopyStamp, copyAsEditorMap } from './copy.js';
-export { type MapSave, type MapSaveDeps, type SavedMap, saveMap, storedMapOf } from './save.js';
+export {
+  type MapSave,
+  type MapSaveDeps,
+  type SavedMap,
+  saveMap,
+  storedMapOf,
+  storedTexts,
+} from './save.js';
 export {
   type DocumentsSave,
   type DocumentWrite,
