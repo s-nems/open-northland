@@ -1,0 +1,196 @@
+import type { LoweringRows } from '@open-northland/data/map-format';
+import { MetaDocument } from '@open-northland/data/map-format';
+import { createHistory, type History } from '@open-northland/editor/history';
+import { type MapModel, openMapModel } from '@open-northland/editor/model';
+import { GROUND_FACT, NODE_FACT, type NodeFactsAnswer } from '@open-northland/sim';
+import { afterEach, beforeEach, vi } from 'vitest';
+import { openedFixture } from '../../../editor/test/fixtures/map.js';
+import { playersScript } from '../../../editor/test/fixtures/players.js';
+import type { StartGhost } from '../../src/entries/editor/marks/starts.js';
+import type { BannerPick, MapPick } from '../../src/entries/editor/shell/armed.js';
+import type { ToastAction } from '../../src/entries/editor/shell/toast.js';
+import type { PlayerChoices } from '../../src/entries/editor/stages/players/choices.js';
+import type { PlayersMap } from '../../src/entries/editor/stages/players/context.js';
+import { createPlayersStage, type PlayersStage } from '../../src/entries/editor/stages/players/stage.js';
+import { type EditorMessages, loadEditorMessages } from '../../src/i18n/editor/index.js';
+import { fakeMap, NO_CHOICES, STORED_NAMES } from './rules-stage.js';
+
+// The Gracze stage over a fixture map in jsdom: its words, model and history, and what it asked of the
+// map and the toasts.
+
+export const ROWS: LoweringRows = {
+  tribes: [
+    { typeId: 1, id: 'viking' },
+    { typeId: 2, id: 'frank' },
+  ],
+};
+const NAMES: Readonly<Record<string, string>> = {
+  viking: 'Wiking',
+  frank: 'Frank',
+  woman: 'Kobieta',
+  headquarters: 'Kwatera główna',
+};
+/** The headquarters every tribe of the fixture stands its start as: one node, walls and margin alike. */
+export const HQ = 'hq';
+const CHOICES: PlayerChoices = {
+  tribes: ['viking', 'frank'].map((slug) => ({ slug, name: NAMES[slug] ?? slug })),
+  bansOf: () => ({ job: [], house: [], good: [] }),
+  buildingsOf: () => [],
+  isHeadquarters: (house) => house === HQ,
+  houses: { headquarters: () => ({ house: HQ, level: 0 }), forTribe: (house, level) => ({ house, level }) },
+  houseType: (house) => (house === HQ ? { building: 'headquarters', typeId: 1, tribe: 1 } : undefined),
+  houseOfType: () => undefined,
+  footprint: (_house, _level, at) => ({ kept: [at], walls: [at], grass: [] }),
+  people: [{ slug: 'woman', name: 'Kobieta' }],
+  goods: [{ slug: 'wood', name: 'Drewno' }],
+  name: (_, slug) => NAMES[slug],
+  stance: (stance) => stance,
+};
+/** The fixture's world: a 200 x 200 lattice open everywhere, with nothing on it. */
+const WORLD_NODES = 200;
+const OPEN = NODE_FACT.walk | NODE_FACT.build | NODE_FACT.zone;
+const HEXES: NodeFactsAnswer = {
+  width: WORLD_NODES,
+  height: WORLD_NODES,
+  facts: new Uint8Array(WORLD_NODES * WORLD_NODES).fill(OPEN),
+  taken: new Uint32Array(0),
+  takerEntities: new Int32Array(0),
+  takerLandscapes: new Int32Array(0),
+  ground: new Uint8Array(WORLD_NODES * WORLD_NODES).fill(
+    GROUND_FACT.walk | GROUND_FACT.build | GROUND_FACT.plant,
+  ),
+};
+
+export interface Opened {
+  readonly words: EditorMessages;
+  readonly model: MapModel;
+  readonly history: History;
+  readonly stage: PlayersStage;
+  /** The toasts the stage showed, each with its actions' labels. */
+  readonly toasts: { readonly text: string; readonly action: string | undefined }[];
+  /** How many times the stage opened Reguły on the rules to fill in. */
+  readonly unfilledOpened: { count: number };
+  /** The map's picks the stage armed, the last one armed now while `armed` holds. */
+  readonly picks: MapPick[];
+  readonly armed: { current: BannerPick | null };
+  readonly ghosts: (StartGhost | null)[];
+  /** The nodes the stage brought into view. */
+  readonly revealed: { readonly hx: number; readonly hy: number }[];
+}
+
+export async function openPlayersStage(
+  fields: Readonly<Record<string, unknown>>,
+  kind: 'skirmish' | 'scenario',
+): Promise<Opened> {
+  const words = await loadEditorMessages('pol');
+  const { map } = openedFixture();
+  const meta = MetaDocument.parse({ ...map.meta, kind });
+  const model = openMapModel({ ...map, meta, main: { ...map.main, script: playersScript(fields) } });
+  const history = createHistory();
+  const toasts: { text: string; action: string | undefined }[] = [];
+  const unfilledOpened = { count: 0 };
+  const picks: MapPick[] = [];
+  const armed: { current: BannerPick | null } = { current: null };
+  const ghosts: (StartGhost | null)[] = [];
+  const revealed: { hx: number; hy: number }[] = [];
+  const onMap: PlayersMap = {
+    arm(pick) {
+      armed.current?.cancelled();
+      // The stage arms the map with banner picks alone.
+      armed.current = pick.tool === true ? null : pick;
+      picks.push(pick);
+    },
+    cancel() {
+      const ending = armed.current;
+      armed.current = null;
+      ending?.cancelled();
+    },
+    world: () => ({
+      hexes: HEXES,
+      snapshot: { tick: 0, entities: [], events: [] },
+      hexNames: {
+        thing: () => null,
+        kind: () => 'other',
+        ground: () => 'Łąka',
+        material: () => 'meadow green',
+        ownerColour: () => 'czerwony',
+        unitName: (kind: string) => (kind === 'animal' ? 'Wilk' : null),
+      },
+    }),
+    starts: () => {},
+    ghost: (ghost) => ghosts.push(ghost),
+    units: { hover: () => {}, hold: () => {}, frame: () => {}, dispose: () => {} },
+    ownerColour: () => 0xff0000,
+  };
+  const stage = createPlayersStage({
+    words,
+    model,
+    history,
+    choices: CHOICES,
+    toast(text, actions) {
+      const listed = actions === undefined ? [] : 'run' in actions ? [actions] : actions;
+      toasts.push({
+        text,
+        action: listed.length === 0 ? undefined : listed.map((each) => each.label).join(' · '),
+      });
+      toastActions = listed;
+    },
+    openUnfilled: () => {
+      unfilledOpened.count += 1;
+    },
+    openEnding: () => {},
+    openRule: () => {},
+    centreOn: () => {},
+    reveal: (hx, hy) => revealed.push({ hx, hy }),
+    undo: () => history.undo(),
+    map: onMap,
+    scale: () => 1,
+    goodIcons: () => {},
+    ruleContent: STORED_NAMES,
+    ruleChoices: NO_CHOICES,
+    planMap: fakeMap(),
+    frame: () => document.body,
+    wide: () => {},
+    togglePane: () => {},
+  });
+  document.body.append(stage.element);
+  return { words, model, history, stage, toasts, unfilledOpened, picks, armed, ghosts, revealed };
+}
+
+/** The actions of the last toast. */
+let toastActions: readonly ToastAction[] = [];
+export const lastToastActions = (): readonly ToastAction[] => toastActions;
+export const click = (node: Element) => node.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+export const control = (key: string) => document.querySelector<HTMLElement>(`[data-key="${key}"]`);
+/** Picks the choice of the dropdown `key` whose label starts with `label`. */
+export function pick(key: string, label: string): void {
+  const option = [
+    ...document.querySelectorAll(`[data-key="${key}"] ~ [role="listbox"] [role="option"]`),
+  ].find((node) => node.textContent?.startsWith(label));
+  if (option === undefined) throw new Error(`no choice ${label} in ${key}`);
+  click(option);
+}
+export const shown = (key: string) => control(key)?.textContent;
+/** The model's documents are drawn after the step, in a microtask. */
+export const drawn = () => Promise.resolve();
+/** A plain press on the map, without Alt. */
+export const PRESS = { alt: false, clientX: 0, clientY: 0 };
+
+/** The page parts jsdom lacks and a clean page after each test of the stage. */
+export function usePlayersStageDom(): void {
+  beforeEach(() => {
+    Element.prototype.scrollIntoView = () => {};
+    // jsdom has no modal dialogs: the asking dialogs open and close as the browser's do.
+    HTMLDialogElement.prototype.showModal = function (this: HTMLDialogElement) {
+      this.open = true;
+    };
+    HTMLDialogElement.prototype.close = function (this: HTMLDialogElement) {
+      this.open = false;
+      this.dispatchEvent(new Event('close'));
+    };
+  });
+  afterEach(() => {
+    vi.restoreAllMocks();
+    document.body.replaceChildren();
+  });
+}

@@ -1,199 +1,26 @@
 // @vitest-environment jsdom
 
 import { mapLobbySlots } from '@open-northland/data';
-import { type LoweringRows, lowerScript, MetaDocument } from '@open-northland/data/map-format';
-import { createHistory, type History } from '@open-northland/editor/history';
-import { type MapModel, openMapModel } from '@open-northland/editor/model';
-import { GROUND_FACT, NODE_FACT, type NodeFactsAnswer } from '@open-northland/sim';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { openedFixture } from '../../../../../../editor/test/fixtures/map.js';
-import { playersScript, seatRow } from '../../../../../../editor/test/fixtures/players.js';
+import { lowerScript } from '@open-northland/data/map-format';
+import { describe, expect, it } from 'vitest';
+import { seatRow } from '../../../../../../editor/test/fixtures/players.js';
 import { siegeScript } from '../../../../../../editor/test/fixtures/siege.js';
-import type { StartGhost } from '../../../../../src/entries/editor/marks/starts.js';
-import type { BannerPick, MapPick } from '../../../../../src/entries/editor/shell/armed.js';
-import type { ToastAction } from '../../../../../src/entries/editor/shell/toast.js';
-import type { PlayerChoices } from '../../../../../src/entries/editor/stages/players/choices.js';
-import type { PlayersMap } from '../../../../../src/entries/editor/stages/players/context.js';
-import {
-  createPlayersStage,
-  type PlayersStage,
-} from '../../../../../src/entries/editor/stages/players/stage.js';
 import { authoredVacantMode, vacantOffers } from '../../../../../src/entries/main-menu/lobby/roster-state.js';
-import { type EditorMessages, loadEditorMessages } from '../../../../../src/i18n/editor/index.js';
-import { fakeMap, NO_CHOICES, STORED_NAMES } from '../../../../support/rules-stage.js';
+import {
+  click,
+  control,
+  drawn,
+  HQ,
+  lastToastActions,
+  openPlayersStage,
+  PRESS,
+  pick,
+  ROWS,
+  shown,
+  usePlayersStageDom,
+} from '../../../../support/players-stage.js';
 
-const ROWS: LoweringRows = {
-  tribes: [
-    { typeId: 1, id: 'viking' },
-    { typeId: 2, id: 'frank' },
-  ],
-};
-const NAMES: Readonly<Record<string, string>> = {
-  viking: 'Wiking',
-  frank: 'Frank',
-  woman: 'Kobieta',
-  headquarters: 'Kwatera główna',
-};
-/** The headquarters every tribe of the fixture stands its start as: one node, walls and margin alike. */
-const HQ = 'hq';
-const CHOICES: PlayerChoices = {
-  tribes: ['viking', 'frank'].map((slug) => ({ slug, name: NAMES[slug] ?? slug })),
-  bansOf: () => ({ job: [], house: [], good: [] }),
-  buildingsOf: () => [],
-  isHeadquarters: (house) => house === HQ,
-  houses: { headquarters: () => ({ house: HQ, level: 0 }), forTribe: (house, level) => ({ house, level }) },
-  houseType: (house) => (house === HQ ? { building: 'headquarters', typeId: 1, tribe: 1 } : undefined),
-  houseOfType: () => undefined,
-  footprint: (_house, _level, at) => ({ kept: [at], walls: [at], grass: [] }),
-  people: [{ slug: 'woman', name: 'Kobieta' }],
-  goods: [{ slug: 'wood', name: 'Drewno' }],
-  name: (_, slug) => NAMES[slug],
-  stance: (stance) => stance,
-};
-/** The fixture's world: a 200 x 200 lattice open everywhere, with nothing on it. */
-const WORLD_NODES = 200;
-const OPEN = NODE_FACT.walk | NODE_FACT.build | NODE_FACT.zone;
-const HEXES: NodeFactsAnswer = {
-  width: WORLD_NODES,
-  height: WORLD_NODES,
-  facts: new Uint8Array(WORLD_NODES * WORLD_NODES).fill(OPEN),
-  taken: new Uint32Array(0),
-  takerEntities: new Int32Array(0),
-  takerLandscapes: new Int32Array(0),
-  ground: new Uint8Array(WORLD_NODES * WORLD_NODES).fill(
-    GROUND_FACT.walk | GROUND_FACT.build | GROUND_FACT.plant,
-  ),
-};
-
-interface Opened {
-  readonly words: EditorMessages;
-  readonly model: MapModel;
-  readonly history: History;
-  readonly stage: PlayersStage;
-  /** The toasts the stage showed, each with its actions' labels. */
-  readonly toasts: { readonly text: string; readonly action: string | undefined }[];
-  /** How many times the stage opened Reguły on the rules to fill in. */
-  readonly unfilledOpened: { count: number };
-  /** The map's picks the stage armed, the last one armed now while `armed` holds. */
-  readonly picks: MapPick[];
-  readonly armed: { current: BannerPick | null };
-  readonly ghosts: (StartGhost | null)[];
-  /** The nodes the stage brought into view. */
-  readonly revealed: { readonly hx: number; readonly hy: number }[];
-}
-
-async function open(
-  fields: Readonly<Record<string, unknown>>,
-  kind: 'skirmish' | 'scenario',
-): Promise<Opened> {
-  const words = await loadEditorMessages('pol');
-  const { map } = openedFixture();
-  const meta = MetaDocument.parse({ ...map.meta, kind });
-  const model = openMapModel({ ...map, meta, main: { ...map.main, script: playersScript(fields) } });
-  const history = createHistory();
-  const toasts: { text: string; action: string | undefined }[] = [];
-  const unfilledOpened = { count: 0 };
-  const picks: MapPick[] = [];
-  const armed: { current: BannerPick | null } = { current: null };
-  const ghosts: (StartGhost | null)[] = [];
-  const revealed: { hx: number; hy: number }[] = [];
-  const onMap: PlayersMap = {
-    arm(pick) {
-      armed.current?.cancelled();
-      // The stage arms the map with banner picks alone.
-      armed.current = pick.tool === true ? null : pick;
-      picks.push(pick);
-    },
-    cancel() {
-      const ending = armed.current;
-      armed.current = null;
-      ending?.cancelled();
-    },
-    world: () => ({
-      hexes: HEXES,
-      snapshot: { tick: 0, entities: [], events: [] },
-      hexNames: {
-        thing: () => null,
-        kind: () => 'other',
-        ground: () => 'Łąka',
-        material: () => 'meadow green',
-        ownerColour: () => 'czerwony',
-        unitName: (kind: string) => (kind === 'animal' ? 'Wilk' : null),
-      },
-    }),
-    starts: () => {},
-    ghost: (ghost) => ghosts.push(ghost),
-    units: { hover: () => {}, hold: () => {}, frame: () => {}, dispose: () => {} },
-    ownerColour: () => 0xff0000,
-  };
-  const stage = createPlayersStage({
-    words,
-    model,
-    history,
-    choices: CHOICES,
-    toast(text, actions) {
-      const listed = actions === undefined ? [] : 'run' in actions ? [actions] : actions;
-      toasts.push({
-        text,
-        action: listed.length === 0 ? undefined : listed.map((each) => each.label).join(' · '),
-      });
-      toastActions = listed;
-    },
-    openUnfilled: () => {
-      unfilledOpened.count += 1;
-    },
-    openEnding: () => {},
-    openRule: () => {},
-    centreOn: () => {},
-    reveal: (hx, hy) => revealed.push({ hx, hy }),
-    undo: () => history.undo(),
-    map: onMap,
-    scale: () => 1,
-    goodIcons: () => {},
-    ruleContent: STORED_NAMES,
-    ruleChoices: NO_CHOICES,
-    planMap: fakeMap(),
-    frame: () => document.body,
-    wide: () => {},
-    togglePane: () => {},
-  });
-  document.body.append(stage.element);
-  return { words, model, history, stage, toasts, unfilledOpened, picks, armed, ghosts, revealed };
-}
-
-/** The actions of the last toast. */
-let toastActions: readonly ToastAction[] = [];
-const click = (node: Element) => node.dispatchEvent(new MouseEvent('click', { bubbles: true }));
-const control = (key: string) => document.querySelector<HTMLElement>(`[data-key="${key}"]`);
-/** Picks the choice of the dropdown `key` whose label starts with `label`. */
-function pick(key: string, label: string): void {
-  const option = [
-    ...document.querySelectorAll(`[data-key="${key}"] ~ [role="listbox"] [role="option"]`),
-  ].find((node) => node.textContent?.startsWith(label));
-  if (option === undefined) throw new Error(`no choice ${label} in ${key}`);
-  click(option);
-}
-const shown = (key: string) => control(key)?.textContent;
-/** The model's documents are drawn after the step, in a microtask. */
-const drawn = () => Promise.resolve();
-/** A plain press on the map, without Alt. */
-const PRESS = { alt: false, clientX: 0, clientY: 0 };
-
-beforeEach(() => {
-  Element.prototype.scrollIntoView = () => {};
-  // jsdom has no modal dialogs: the asking dialogs open and close as the browser's do.
-  HTMLDialogElement.prototype.showModal = function (this: HTMLDialogElement) {
-    this.open = true;
-  };
-  HTMLDialogElement.prototype.close = function (this: HTMLDialogElement) {
-    this.open = false;
-    this.dispatchEvent(new Event('close'));
-  };
-});
-afterEach(() => {
-  vi.restoreAllMocks();
-  document.body.replaceChildren();
-});
+usePlayersStageDom();
 
 describe('the Players stage', () => {
   it('writes each control so the lobby shows the seat as the format says', async () => {
@@ -212,7 +39,7 @@ describe('the Players stage', () => {
       ['scenario', 'Zamknięte', { claimable: false, vacant: 'absent', offers: ['absent'] }],
     ] as const;
     for (const [kind, label, lobby] of cases) {
-      const { model } = await open(twoSeats, kind);
+      const { model } = await openPlayersStage(twoSeats, kind);
       pick('seat.1.control', label);
       await drawn();
       // „AI mapy” opens the seat's plan; the list shows the control once the author goes back to it.
@@ -234,7 +61,7 @@ describe('the Players stage', () => {
   });
 
   it('a new team with a player reads back as one team in both rows', async () => {
-    const { model } = await open(
+    const { model } = await openPlayersStage(
       { seats: [seatRow(0, 'blue'), seatRow(1, 'red'), seatRow(2, 'yellow')] },
       'skirmish',
     );
@@ -252,7 +79,10 @@ describe('the Players stage', () => {
   });
 
   it('an undo opens the tab it changed and hands the keyboard to the control', async () => {
-    const { history, stage } = await open({ seats: [seatRow(0, 'blue'), seatRow(1, 'red')] }, 'skirmish');
+    const { history, stage } = await openPlayersStage(
+      { seats: [seatRow(0, 'blue'), seatRow(1, 'red')] },
+      'skirmish',
+    );
     click(document.querySelectorAll('.editor-players .on-tab')[2] as Element);
     pick('room.oreYield', '×5');
     await drawn();
@@ -268,14 +98,17 @@ describe('the Players stage', () => {
 
   it('a converted map with sixteen seats and a tribe the game lacks draws, that tribe named as stored and open to a civilization', async () => {
     const seats = Array.from({ length: 16 }, (_, seat) => seatRow(seat, 'grey'));
-    await open({ seats: [...seats.slice(1), seatRow(0, 'blue', { tribe: 'dragonkin' })] }, 'scenario');
+    await openPlayersStage(
+      { seats: [...seats.slice(1), seatRow(0, 'blue', { tribe: 'dragonkin' })] },
+      'scenario',
+    );
     expect(shown('seat.0.tribe')).toBe('dragonkin (nie ma w grze)');
     expect((control('seat.0.tribe') as HTMLButtonElement).disabled).toBe(false);
     expect((control('roster.add') as HTMLButtonElement).disabled).toBe(true);
   });
 
   it('each control says who plays the player and what the lobby shows, the selected row in a sentence', async () => {
-    await open({ seats: [seatRow(0, 'blue', { type: 'human' }), seatRow(1, 'red')] }, 'scenario');
+    await openPlayersStage({ seats: [seatRow(0, 'blue', { type: 'human' }), seatRow(1, 'red')] }, 'scenario');
     const option = [
       ...document.querySelectorAll('[data-key="seat.1.control"] ~ [role="listbox"] [role="option"]'),
     ]
@@ -307,7 +140,7 @@ describe('the Players stage', () => {
       actions: [],
     };
     const seats = [seatRow(0, 'blue', { type: 'human' }), seatRow(1, 'red'), seatRow(2, 'yellow')];
-    const { model, history, stage, toasts, unfilledOpened } = await open(
+    const { model, history, stage, toasts, unfilledOpened } = await openPlayersStage(
       { seats, units, folders: [{ id: 'f1', rules: [rule] }] },
       'scenario',
     );
@@ -338,7 +171,7 @@ describe('the Players stage', () => {
     expect(control('roster.unfilled')?.closest('p')?.textContent).toBe(
       '1 reguła ma puste pole: gra nie wczyta mapy, dopóki go nie uzupełnisz. Pokaż reguły do uzupełnienia (1)',
     );
-    toastActions[1]?.run();
+    lastToastActions()[1]?.run();
     click(control('roster.unfilled') as Element);
     expect(unfilledOpened.count).toBe(2);
     const step = history.undo();
@@ -351,7 +184,7 @@ describe('the Players stage', () => {
 
   it("an offer in a building of no group makes the building's own group, one undo step, and says a person's seat does not trade", async () => {
     const units = [{ id: 'u1', kind: 'building', hx: 100, hy: 100, seat: 0, house: HQ, level: 0 }];
-    const { model, history, stage } = await open(
+    const { model, history, stage } = await openPlayersStage(
       { seats: [seatRow(0, 'blue', { type: 'human' })], units },
       'scenario',
     );
@@ -396,7 +229,7 @@ describe('the Players stage', () => {
     const units = [
       { id: 'u1', kind: 'building', hx: 100, hy: 100, seat: 0, house: HQ, level: 0, group: 'g1' },
     ];
-    await open({ seats: [seatRow(0, 'blue')], units, groups }, 'skirmish');
+    await openPlayersStage({ seats: [seatRow(0, 'blue')], units, groups }, 'skirmish');
     click(control('seat.0.number') as Element);
     await drawn();
     control('offers.add')?.focus();
@@ -414,7 +247,7 @@ describe('the Players stage', () => {
     const units = [
       { id: 'u1', kind: 'building', hx: 100, hy: 100, seat: 0, house: HQ, level: 0, group: 'g1' },
     ];
-    await open({ seats: [seatRow(0, 'blue')], units, groups }, 'skirmish');
+    await openPlayersStage({ seats: [seatRow(0, 'blue')], units, groups }, 'skirmish');
     click(control('seat.0.number') as Element);
     await drawn();
     expect(document.querySelectorAll('.editor-players__offer')).toHaveLength(61);
@@ -427,7 +260,7 @@ describe('the Players stage', () => {
   });
 
   it('deleting a raider of the siege says the add-on loses its target', async () => {
-    const { model } = await open({ ...siegeScript() }, 'scenario');
+    const { model } = await openPlayersStage({ ...siegeScript() }, 'scenario');
     click(control('seat.4.remove') as Element);
     const asked = document.querySelector('.editor-dialog');
     expect(asked?.textContent).toContain(
@@ -441,7 +274,7 @@ describe('the Players stage', () => {
   it('an undo under the delete question closes it and deletes nothing', async () => {
     const units = [{ id: 'u1', kind: 'building', hx: 100, hy: 100, seat: 1, house: HQ, level: 0 }];
     const seats = [seatRow(0, 'blue', { type: 'human' }), seatRow(1, 'red')];
-    const { model, history } = await open({ seats, units }, 'scenario');
+    const { model, history } = await openPlayersStage({ seats, units }, 'scenario');
     const name = control('seat.0.name') as HTMLInputElement;
     name.value = 'Osada';
     name.dispatchEvent(new Event('change'));
@@ -456,7 +289,7 @@ describe('the Players stage', () => {
   });
 
   it('deleting the last player a person may take asks first, saying the map will not load', async () => {
-    const { model } = await open(
+    const { model } = await openPlayersStage(
       { seats: [seatRow(0, 'blue', { type: 'human' }), seatRow(1, 'red')] },
       'scenario',
     );
@@ -468,7 +301,7 @@ describe('the Players stage', () => {
   });
 
   it('a player that holds nothing goes at once, and the last one leaves the question', async () => {
-    const { model } = await open({ seats: [seatRow(0, 'blue')] }, 'skirmish');
+    const { model } = await openPlayersStage({ seats: [seatRow(0, 'blue')] }, 'skirmish');
     click(control('seat.0.remove') as Element);
     await drawn();
     expect(document.querySelector('.editor-dialog')).toBeNull();
@@ -477,7 +310,7 @@ describe('the Players stage', () => {
   });
 
   it('a scenario keeps one person: a second says whom it turned over, with Cofnij, and none is a standing line', async () => {
-    const { toasts } = await open(
+    const { toasts } = await openPlayersStage(
       { seats: [seatRow(0, 'blue', { type: 'human' }), seatRow(1, 'red')] },
       'scenario',
     );
@@ -501,7 +334,7 @@ describe('the Players stage', () => {
     const seats = [0, 1, 2, 3].map((seat) =>
       seatRow(seat, ['blue', 'red', 'yellow', 'green'][seat] ?? 'grey'),
     );
-    const { model } = await open({ seats }, 'scenario');
+    const { model } = await openPlayersStage({ seats }, 'scenario');
     click(document.querySelectorAll('.editor-players .on-tab')[1] as Element);
     click(control('grid.2.3') as Element);
     click(control('pair.2.3.friend') as Element);
@@ -516,7 +349,7 @@ describe('the Players stage', () => {
   });
 
   it('an undo and a redo of a name show in its field the keyboard stays in', async () => {
-    const { history, stage } = await open({ seats: [seatRow(0, 'blue')] }, 'skirmish');
+    const { history, stage } = await openPlayersStage({ seats: [seatRow(0, 'blue')] }, 'skirmish');
     const name = () => control('seat.0.name') as HTMLInputElement;
     name().focus();
     name().value = 'Osada';
@@ -536,7 +369,10 @@ describe('the Players stage', () => {
 
   it('a name is trimmed, spaces alone are refused beside the field, and a tribe change says the bans moved', async () => {
     const permissions = [{ seat: 0, tribe: 'viking', kind: 'job', name: 'smith', allowed: false }];
-    await open({ seats: [seatRow(0, 'blue')], start: { papers: [], permissions, weather: [] } }, 'skirmish');
+    await openPlayersStage(
+      { seats: [seatRow(0, 'blue')], start: { papers: [], permissions, weather: [] } },
+      'skirmish',
+    );
     const name = control('seat.0.name') as HTMLInputElement;
     name.value = '   ';
     name.dispatchEvent(new Event('change'));
@@ -557,7 +393,7 @@ describe('the Players stage', () => {
   });
 
   it('„Postaw start” follows the cursor, places the kit as one step, walks on, and refuses a start too near another', async () => {
-    const { model, history, armed, ghosts, toasts, words } = await open(
+    const { model, history, armed, ghosts, toasts, words } = await openPlayersStage(
       { seats: [seatRow(0, 'blue'), seatRow(1, 'red')] },
       'scenario',
     );
@@ -597,7 +433,7 @@ describe('the Players stage', () => {
   });
 
   it('the keyboard goes back to the control that armed the map once it ends', async () => {
-    const { armed } = await open({ seats: [seatRow(0, 'blue'), seatRow(1, 'red')] }, 'scenario');
+    const { armed } = await openPlayersStage({ seats: [seatRow(0, 'blue'), seatRow(1, 'red')] }, 'scenario');
     const place = control('seat.0.place') as HTMLElement;
     place.focus();
     click(place);
@@ -615,7 +451,7 @@ describe('the Players stage', () => {
       { id: 'u1', kind: 'building', hx: 100, hy: 100, seat: 0, house: HQ, level: 0 },
       { id: 'u2', kind: 'person', hx: 102, hy: 100, seat: 0, tribe: 'viking', job: 'woman' },
     ];
-    const { model } = await open({ seats: [seatRow(0, 'blue')], units }, 'skirmish');
+    const { model } = await openPlayersStage({ seats: [seatRow(0, 'blue')], units }, 'skirmish');
     click(control('seat.0.number') as Element);
     await drawn();
     const key = (target: Element | null, name: string) =>
@@ -633,7 +469,7 @@ describe('the Players stage', () => {
 
   it('a refusal names the unit in the way with its owner and rings its node', async () => {
     const theirs = { id: 'u1', kind: 'person', hx: 50, hy: 50, seat: 1, tribe: 'viking', job: 'woman' };
-    const { armed, ghosts } = await open(
+    const { armed, ghosts } = await openPlayersStage(
       { seats: [seatRow(0, 'blue'), seatRow(1, 'red')], units: [theirs] },
       'scenario',
     );
@@ -646,7 +482,7 @@ describe('the Players stage', () => {
 
   it('a refusal names an animal in the way by its species', async () => {
     const wolf = { id: 'u1', kind: 'animal', hx: 50, hy: 50, seat: 1, species: 'wolf', behaviour: 1 };
-    const { armed } = await open(
+    const { armed } = await openPlayersStage(
       { seats: [seatRow(0, 'blue'), seatRow(1, 'red')], units: [wolf] },
       'scenario',
     );
@@ -659,7 +495,7 @@ describe('the Players stage', () => {
   it('a player has a start when it has a headquarters: the chain and the count line go by it', async () => {
     // Player 1 holds a person but no headquarters.
     const person = { id: 'u1', kind: 'person', hx: 150, hy: 150, seat: 1, tribe: 'viking', job: 'woman' };
-    const { armed, toasts, words } = await open(
+    const { armed, toasts, words } = await openPlayersStage(
       {
         seats: [seatRow(0, 'blue', { type: 'human' }), seatRow(1, 'red', { type: 'human' })],
         units: [person],
@@ -692,7 +528,7 @@ describe('the Players stage', () => {
       { id: 'u4', kind: 'person', hx: 154, hy: 150, seat: 1, tribe: 'viking', job: 'woman' },
     ];
     const seats = [seatRow(0, 'blue'), seatRow(1, 'red'), seatRow(2, 'yellow')];
-    const { model, toasts } = await open({ seats, units }, 'skirmish');
+    const { model, toasts } = await openPlayersStage({ seats, units }, 'skirmish');
     click(control('seat.0.number') as Element);
     await drawn();
     click(control('start.copy') as Element);
@@ -724,7 +560,7 @@ describe('the Players stage', () => {
       conditions: [counting],
       actions: [],
     };
-    const { model } = await open(
+    const { model } = await openPlayersStage(
       { seats: [seatRow(0, 'blue')], units, folders: [{ id: 'f1', rules: [rule] }] },
       'skirmish',
     );
@@ -747,7 +583,7 @@ describe('the Players stage', () => {
       { id: 'u1', kind: 'building', hx: 40, hy: 40, seat: 0, house: HQ, level: 0 },
       { id: 'u2', kind: 'person', hx: 41, hy: 41, seat: 0, tribe: 'viking', job: 'woman' },
     ];
-    const { model, history, armed, stage, revealed } = await open(
+    const { model, history, armed, stage, revealed } = await openPlayersStage(
       { seats: [seatRow(0, 'blue')], units },
       'scenario',
     );
@@ -772,7 +608,7 @@ describe('the Players stage', () => {
 
   it('people and stock step by count, a typed count past the top takes the top and says so, and a kit replaces them', async () => {
     const units = [{ id: 'u1', kind: 'building', hx: 100, hy: 100, seat: 0, house: HQ, level: 0 }];
-    const { model } = await open({ seats: [seatRow(0, 'blue')], units }, 'skirmish');
+    const { model } = await openPlayersStage({ seats: [seatRow(0, 'blue')], units }, 'skirmish');
     click(control('seat.0.number') as Element);
     await drawn();
     expect(document.querySelector('.editor-players__start .editor-note')?.textContent).toBe(
@@ -826,7 +662,7 @@ describe('the Players stage', () => {
       { id: 'u4', kind: 'person', hx: 120, hy: 120, seat: 1, tribe: 'viking', job: 'woman' },
     ];
     const groups = [{ id: 'g1', kind: 'people', number: 1 }];
-    await open({ seats: [seatRow(0, 'blue'), seatRow(1, 'red')], units, groups }, 'scenario');
+    await openPlayersStage({ seats: [seatRow(0, 'blue'), seatRow(1, 'red')], units, groups }, 'scenario');
     click(control('seat.0.number') as Element);
     await drawn();
     expect(document.querySelector('.editor-players__start')?.textContent).toContain(
@@ -840,83 +676,5 @@ describe('the Players stage', () => {
       'Gracz ma już 1 jednostkę, ale bez kwatery głównej nie ma startu.',
     );
     expect(shown('seat.1.place')).toBe('Postaw start');
-  });
-});
-
-/** Seat 1's plan: soldiers of seat 7, which the map lacks, at slot 2; a delay at slot 4 counted from
- *  slot 2; one task defending area a1 while slot 2 holds. */
-const PLANNED = {
-  seats: [seatRow(0, 'blue', { type: 'human' }), seatRow(1, 'red')],
-  places: [{ id: 'a1', kind: 'area', hx: 20, hy: 20, range: 4, label: 'Brama' }],
-  computer: [
-    {
-      seat: 1,
-      allDisabled: false,
-      computerDisabled: false,
-      disabledModules: [],
-      conditions: [
-        { slot: 2, kind: 'onNumberOfSoldiers', sticky: false, count: 5, player: 7 },
-        {
-          slot: 4,
-          kind: 'onConditionChangeDelayed',
-          sticky: false,
-          source: 2,
-          onActivation: true,
-          delayTicks: 720,
-        },
-      ],
-      tasks: [{ kind: 'defend', priority: 10, condition: 2, area: 'a1', min: 1, max: 4 }],
-      unparsed: [],
-    },
-  ],
-};
-const planLine = (list: 'conditions' | 'actions', at: number) =>
-  document.querySelector(`.editor-plan [data-line="${list}:${at}:line"]`);
-const planControl = (key: string) =>
-  document.querySelector<HTMLElement>(`.editor-plan [data-focus="${key}"]`);
-
-describe('the computer plan', () => {
-  it("opens from a computer seat's detail, reads its lines as sentences and goes back to the seat", async () => {
-    await open(PLANNED, 'scenario');
-    click(control('seat.0.number') as Element);
-    await drawn();
-    // A person's seat has no plan to open.
-    expect(control('detail.plan')?.closest('[hidden]')).not.toBeNull();
-    click(control('seat.1.number') as Element);
-    await drawn();
-    click(control('detail.plan') as Element);
-    expect(document.querySelector('.editor-plan')?.closest('[hidden]')).toBeNull();
-    // The flag the line leaves off is offered beside its words.
-    expect(planLine('conditions', 0)?.querySelector('.editor-rule__text')?.textContent).toBe(
-      'warunek 3: gracz 7 (nie ma na mapie) ma żołnierzy: co najmniej 5 i zostaje spełniony, gdy raz był',
-    );
-    expect(planLine('actions', 0)?.textContent).toContain(
-      'dopóki warunek 3: broń obszaru „Brama”, od 1 do 4 żołnierzy, waga 10',
-    );
-    click(planControl('plan.back') as Element);
-    expect(document.activeElement).toBe(control('detail.plan'));
-  });
-
-  it('takes a pick as one undo step with the keyboard back on its slot, and refuses a removal a delay needs', async () => {
-    const { model, history } = await open(PLANNED, 'scenario');
-    const before = JSON.stringify(model.main.script);
-    click(control('seat.1.number') as Element);
-    await drawn();
-    click(control('detail.plan') as Element);
-    click(planControl('conditions:0:slot:player') as Element);
-    const blue = [...document.querySelectorAll('.editor-slot-menu .editor-choices__entry')].find((entry) =>
-      entry.textContent?.startsWith('gracz 0'),
-    );
-    click(blue as Element);
-    expect(model.main.script.computer[0]?.conditions[0]).toMatchObject({ player: 0 });
-    expect(document.activeElement).toBe(planControl('conditions:0:slot:player'));
-    history.undo();
-    expect(JSON.stringify(model.main.script)).toBe(before);
-    await drawn();
-    click(planControl('conditions:0:remove') as Element);
-    expect(document.querySelector('.editor-plan .editor-fieldnote:not([hidden])')?.textContent).toBe(
-      'Najpierw zmień warunki, które liczą czas od tego: warunek 5.',
-    );
-    expect(JSON.stringify(model.main.script)).toBe(before);
   });
 });

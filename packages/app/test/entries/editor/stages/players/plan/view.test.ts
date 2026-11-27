@@ -1,0 +1,91 @@
+// @vitest-environment jsdom
+
+import { describe, expect, it } from 'vitest';
+import { seatRow } from '../../../../../../../editor/test/fixtures/players.js';
+import {
+  click,
+  control,
+  drawn,
+  openPlayersStage,
+  usePlayersStageDom,
+} from '../../../../../support/players-stage.js';
+
+usePlayersStageDom();
+
+/** Seat 1's plan: soldiers of seat 7, which the map lacks, at slot 2; a delay at slot 4 counted from
+ *  slot 2; one task defending area a1 while slot 2 holds. */
+const PLANNED = {
+  seats: [seatRow(0, 'blue', { type: 'human' }), seatRow(1, 'red')],
+  places: [{ id: 'a1', kind: 'area', hx: 20, hy: 20, range: 4, label: 'Brama' }],
+  computer: [
+    {
+      seat: 1,
+      allDisabled: false,
+      computerDisabled: false,
+      disabledModules: [],
+      conditions: [
+        { slot: 2, kind: 'onNumberOfSoldiers', sticky: false, count: 5, player: 7 },
+        {
+          slot: 4,
+          kind: 'onConditionChangeDelayed',
+          sticky: false,
+          source: 2,
+          onActivation: true,
+          delayTicks: 720,
+        },
+      ],
+      tasks: [{ kind: 'defend', priority: 10, condition: 2, area: 'a1', min: 1, max: 4 }],
+      unparsed: [],
+    },
+  ],
+};
+const planLine = (list: 'conditions' | 'actions', at: number) =>
+  document.querySelector(`.editor-plan [data-line="${list}:${at}:line"]`);
+const planControl = (key: string) =>
+  document.querySelector<HTMLElement>(`.editor-plan [data-focus="${key}"]`);
+
+describe('the computer plan', () => {
+  it("opens from a computer seat's detail, reads its lines as sentences and goes back to the seat", async () => {
+    await openPlayersStage(PLANNED, 'scenario');
+    click(control('seat.0.number') as Element);
+    await drawn();
+    // A person's seat has no plan to open.
+    expect(control('detail.plan')?.closest('[hidden]')).not.toBeNull();
+    click(control('seat.1.number') as Element);
+    await drawn();
+    click(control('detail.plan') as Element);
+    expect(document.querySelector('.editor-plan')?.closest('[hidden]')).toBeNull();
+    // The flag the line leaves off is offered beside its words.
+    expect(planLine('conditions', 0)?.querySelector('.editor-rule__text')?.textContent).toBe(
+      'warunek 3: gracz 7 (nie ma na mapie) ma żołnierzy: co najmniej 5 i zostaje spełniony, gdy raz był',
+    );
+    expect(planLine('actions', 0)?.textContent).toContain(
+      'dopóki warunek 3: broń obszaru „Brama”, od 1 do 4 żołnierzy, waga 10',
+    );
+    click(planControl('plan.back') as Element);
+    expect(document.activeElement).toBe(control('detail.plan'));
+  });
+
+  it('takes a pick as one undo step with the keyboard back on its slot, and refuses a removal a delay needs', async () => {
+    const { model, history } = await openPlayersStage(PLANNED, 'scenario');
+    const before = JSON.stringify(model.main.script);
+    click(control('seat.1.number') as Element);
+    await drawn();
+    click(control('detail.plan') as Element);
+    click(planControl('conditions:0:slot:player') as Element);
+    const blue = [...document.querySelectorAll('.editor-slot-menu .editor-choices__entry')].find((entry) =>
+      entry.textContent?.startsWith('gracz 0'),
+    );
+    click(blue as Element);
+    expect(model.main.script.computer[0]?.conditions[0]).toMatchObject({ player: 0 });
+    expect(document.activeElement).toBe(planControl('conditions:0:slot:player'));
+    history.undo();
+    expect(JSON.stringify(model.main.script)).toBe(before);
+    await drawn();
+    click(planControl('conditions:0:remove') as Element);
+    expect(document.querySelector('.editor-plan .editor-fieldnote:not([hidden])')?.textContent).toBe(
+      'Najpierw zmień warunki, które liczą czas od tego: warunek 5.',
+    );
+    expect(JSON.stringify(model.main.script)).toBe(before);
+  });
+});
