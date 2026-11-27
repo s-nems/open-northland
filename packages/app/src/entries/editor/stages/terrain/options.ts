@@ -7,17 +7,18 @@ import {
   type GroundRules,
   HEIGHT_RANGE,
   NO_TINT,
+  NOISE_PATTERNS,
   ROAD_WIDTH,
   type RoadMode,
   type Strength,
 } from '@open-northland/editor/terrain';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
-import type { BrushToolId, UsableToolId } from './tools.js';
+import type { BrushToolId, ToolId } from './tools.js';
 
 /** The tool and its options, kept while the editor is open (UI.md "Stored in the map or only in the
  *  session"). */
 export interface TerrainOptions {
-  readonly tool: UsableToolId;
+  readonly tool: ToolId;
   /** The material „Podłoże” paints. */
   readonly ground: string;
   /** The material „Woda” paints. */
@@ -25,6 +26,8 @@ export interface TerrainOptions {
   readonly size: number;
   readonly shape: BrushShape;
   readonly strength: Strength;
+  /** The pattern of the bumps „Nierówności” makes. */
+  readonly pattern: number;
   /** The height „Ustaw wysokość” sets. */
   readonly height: number;
   readonly protect: boolean;
@@ -51,6 +54,7 @@ export function openingOptions(rules: GroundRules, ground: string): TerrainOptio
     size: BRUSH_SIZE.initial,
     shape: 'circle',
     strength: 1,
+    pattern: NOISE_PATTERNS.initial,
     height: HEIGHT_RANGE.initial,
     protect: true,
     tint: NO_TINT,
@@ -71,6 +75,11 @@ export function steppedSize(options: TerrainOptions, direction: 1 | -1): Partial
   return { size: Math.min(BRUSH_SIZE.most, Math.max(BRUSH_SIZE.least, size)) };
 }
 
+/** The pattern „Inny wzór” takes after `pattern`: the next one, the first after the last. */
+export function nextPattern(pattern: number): number {
+  return pattern >= NOISE_PATTERNS.most ? NOISE_PATTERNS.least : pattern + 1;
+}
+
 export function brushOf({ size, shape }: TerrainOptions): Brush {
   return { size, shape };
 }
@@ -86,6 +95,8 @@ export function brushToolOf(options: TerrainOptions, tool: BrushToolId): BrushTo
       return { kind: 'tint', entry: options.tint, landOnly: options.landOnly };
     case 'level':
       return { kind: 'level', height: options.height };
+    case 'noise':
+      return { kind: 'noise', strength: options.strength, pattern: options.pattern };
     default:
       return { kind: tool, strength: options.strength };
   }
@@ -116,6 +127,8 @@ export function strokeName(
       return { key: options.road === 'lay' ? 'terrain.steps.road' : 'terrain.steps.roadRemoved', params: {} };
     case 'level':
       return { key: 'terrain.steps.level', params: { height: options.height } };
+    case 'noise':
+      return { key: 'terrain.steps.noise', params: { pattern: options.pattern } };
     default:
       return { key: `terrain.steps.${tool}`, params: {} };
   }

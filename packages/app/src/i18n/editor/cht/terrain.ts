@@ -90,7 +90,8 @@ export const terrain = {
     },
     noise: {
       name: '起伏',
-      tip: '隨機抬高和降低畫筆下的地形',
+      tip: '按圖案抬高和降低畫筆下的地形，水域也一樣。同一圖案在同一位置產生相同的起伏',
+      mouse: '製造起伏',
     },
     weather: {
       name: '天氣區域',
@@ -99,7 +100,6 @@ export const terrain = {
     },
   },
   toolTip: '{tip}（{key}）',
-  toolWaits: '{tip}。此工具尚不可用。',
   palette: {
     search: {
       placeholder: '搜尋地面',
@@ -158,6 +158,13 @@ export const terrain = {
   unpaintable: '沒有工具能繪製「{ground}」，所以未拾取任何內容。',
   heightExact: '高度數值',
   heightRefused: '高度是 {min} 到 {max} 之間的整數。',
+  noise: {
+    pattern: '圖案',
+    patternTip: '起伏圖案的編號，{min} 到 {max}。同一圖案在同一位置產生相同的起伏',
+    patternRefused: '圖案是 {min} 到 {max} 之間的整數。',
+    another: '換一個圖案',
+    anotherTip: '使用下一個圖案：其他位置會升高和降低',
+  },
   strokeCancelled: '已取消這一筆：地圖恢復到落筆前。',
   tint: {
     palette: '色調',
@@ -502,6 +509,7 @@ export const terrain = {
     lower: '降低地形',
     smooth: '平滑地形',
     level: '設定高度（{height}）',
+    noise: '地形起伏（圖案 {pattern}）',
     tint: '繪製色調（{entry}）',
     untint: '去除色調',
     road: '鋪設道路',

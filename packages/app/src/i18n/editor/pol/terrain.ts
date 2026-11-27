@@ -90,7 +90,8 @@ export const terrain = {
     },
     noise: {
       name: 'Nierówności',
-      tip: 'Losowo podnosi i obniża teren pod pędzlem',
+      tip: 'Podnosi i obniża teren pod pędzlem według wzoru, wodę też. Ten sam wzór w tym samym miejscu daje te same nierówności',
+      mouse: 'robi nierówności',
     },
     weather: {
       name: 'Obszar pogody',
@@ -99,7 +100,6 @@ export const terrain = {
     },
   },
   toolTip: '{tip} ({key})',
-  toolWaits: '{tip}. To narzędzie jeszcze nie działa.',
   palette: {
     search: {
       placeholder: 'Szukaj podłoża',
@@ -159,6 +159,14 @@ export const terrain = {
   unpaintable: 'Podłoża „{ground}” nie maluje żadne narzędzie, więc nic nie pobrano.',
   heightExact: 'Wysokość jako liczba',
   heightRefused: 'Wysokość to liczba całkowita od {min} do {max}.',
+  noise: {
+    pattern: 'Wzór',
+    patternTip:
+      'Numer wzoru nierówności, od {min} do {max}. Ten sam wzór w tym samym miejscu daje te same nierówności',
+    patternRefused: 'Wzór to liczba całkowita od {min} do {max}.',
+    another: 'Inny wzór',
+    anotherTip: 'Bierze następny wzór: w górę i w dół pójdą inne miejsca',
+  },
   strokeCancelled: 'Pociągnięcie anulowane: mapa jest taka jak przed nim.',
   tint: {
     palette: 'Barwy',
@@ -516,6 +524,7 @@ export const terrain = {
     lower: 'obniżenie terenu',
     smooth: 'wygładzenie terenu',
     level: 'ustawienie wysokości ({height})',
+    noise: 'nierówności terenu (wzór {pattern})',
     tint: 'malowanie barwy ({entry})',
     untint: 'zdjęcie barwy',
     road: 'położenie drogi',

@@ -90,7 +90,8 @@ export const terrain = {
     },
     noise: {
       name: 'Unebenheiten',
-      tip: 'Hebt und senkt das Gelände unter dem Pinsel zufällig',
+      tip: 'Hebt und senkt das Gelände unter dem Pinsel nach einem Muster, Wasser auch. Dasselbe Muster an derselben Stelle ergibt dieselben Unebenheiten',
+      mouse: 'macht Unebenheiten',
     },
     weather: {
       name: 'Wettergebiet',
@@ -99,7 +100,6 @@ export const terrain = {
     },
   },
   toolTip: '{tip} ({key})',
-  toolWaits: '{tip}. Dieses Werkzeug funktioniert noch nicht.',
   palette: {
     search: {
       placeholder: 'Untergrund suchen',
@@ -159,6 +159,14 @@ export const terrain = {
   unpaintable: 'Kein Werkzeug malt „{ground}“, also wurde nichts übernommen.',
   heightExact: 'Höhe als Zahl',
   heightRefused: 'Die Höhe ist eine ganze Zahl von {min} bis {max}.',
+  noise: {
+    pattern: 'Muster',
+    patternTip:
+      'Die Nummer des Musters der Unebenheiten, von {min} bis {max}. Dasselbe Muster an derselben Stelle ergibt dieselben Unebenheiten',
+    patternRefused: 'Das Muster ist eine ganze Zahl von {min} bis {max}.',
+    another: 'Anderes Muster',
+    anotherTip: 'Nimmt das nächste Muster: andere Stellen gehen hoch und runter',
+  },
   strokeCancelled: 'Strich abgebrochen: Die Karte ist wie vor ihm.',
   tint: {
     palette: 'Tönungen',
@@ -527,6 +535,7 @@ export const terrain = {
     lower: 'Absenken des Geländes',
     smooth: 'Glätten des Geländes',
     level: 'Setzen der Höhe ({height})',
+    noise: 'Unebenheiten des Geländes (Muster {pattern})',
     tint: 'Malen der Tönung ({entry})',
     untint: 'Wegnehmen der Tönung',
     road: 'Legen der Straße',

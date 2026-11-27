@@ -15,28 +15,8 @@ export const TOOL_IDS = [
 ] as const;
 export type ToolId = (typeof TOOL_IDS)[number];
 
-/** The tools that work: the grid lets the author choose them, and their letters arm them. */
-export const USABLE_TOOLS = [
-  'ground',
-  'water',
-  'tint',
-  'road',
-  'select',
-  'fix',
-  'raise',
-  'lower',
-  'smooth',
-  'level',
-  'weather',
-] as const;
-export type UsableToolId = (typeof USABLE_TOOLS)[number];
-
-export function isUsableTool(tool: ToolId): tool is UsableToolId {
-  return (USABLE_TOOLS as readonly ToolId[]).includes(tool);
-}
-
 /** The tools that paint with the brush of cells. */
-export const BRUSH_TOOLS = ['ground', 'water', 'tint', 'raise', 'lower', 'smooth', 'level'] as const;
+export const BRUSH_TOOLS = ['ground', 'water', 'tint', 'raise', 'lower', 'smooth', 'noise', 'level'] as const;
 export type BrushToolId = (typeof BRUSH_TOOLS)[number];
 
 export function isBrushTool(tool: ToolId): tool is BrushToolId {
@@ -87,11 +67,12 @@ export const TOOL_PICKS: Readonly<Record<BrushToolId, 'ground' | 'tint' | 'heigh
   raise: 'height',
   lower: 'height',
   smooth: 'height',
+  noise: 'height',
   level: 'height',
 };
 
 /** The tools whose every stamp adds to the one before, so a held pointer repeats them. */
-export const ADDING_TOOLS: ReadonlySet<BrushToolId> = new Set(['raise', 'lower', 'smooth']);
+export const ADDING_TOOLS: ReadonlySet<BrushToolId> = new Set(['raise', 'lower', 'smooth', 'noise']);
 
 /** A held adding tool stamps again this long after its last stamp: ten stamps a second, so the
  *  lowest strength lifts the centre 50 units a second, slow enough to stop on a height. An editor

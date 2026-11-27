@@ -11,6 +11,7 @@ import {
   type GroundRules,
   HEIGHT_RANGE,
   NO_TINT,
+  NOISE_PATTERNS,
   ROAD_WIDTH,
   type RoadStroke,
   roadFootprint,
@@ -43,6 +44,7 @@ import {
   brushToolOf,
   groundName,
   materialsOf,
+  nextPattern,
   openingOptions,
   steppedSize,
   strokeName,
@@ -61,10 +63,10 @@ import {
   BRUSH_TOOLS,
   isBrushTool,
   STAMP_REPEAT_MS,
+  TOOL_IDS,
   TOOL_LETTERS,
   TOOL_PICKS,
-  USABLE_TOOLS,
-  type UsableToolId,
+  type ToolId,
 } from './tools.js';
 import type { WeatherOutlineView } from './weather-outline.js';
 import { createWeatherTool } from './weather-tool.js';
@@ -315,6 +317,23 @@ export function createTerrainStage(deps: TerrainStageDeps): TerrainStage {
   const heightBox = element('div', 'editor-terrain__section');
   heightBox.append(heightLine, exactHeight.note, pickHeight);
 
+  const patternRange = { min: NOISE_PATTERNS.least, max: NOISE_PATTERNS.most };
+  const pattern = createNumberField(
+    words.noise.pattern,
+    formatMessage(words.noise.patternTip, patternRange),
+    NOISE_PATTERNS,
+    formatMessage(words.noise.patternRefused, patternRange),
+    (value) => choose({ pattern: value }),
+  );
+  const anotherPattern = button('on-button');
+  write(anotherPattern, words.noise.another);
+  setTip(anotherPattern, words.noise.anotherTip);
+  anotherPattern.addEventListener('click', () => choose({ pattern: nextPattern(options.pattern) }));
+  const patternLine = element('div', 'editor-terrain__pattern');
+  patternLine.append(pattern.input, anotherPattern);
+  const noiseBox = element('div', 'editor-terrain__section');
+  noiseBox.append(row(words.noise.pattern, patternLine), pattern.note);
+
   const size = createSlider(words.size, words.sizeTip, BRUSH_SIZE, (value) => choose({ size: value }));
   const shape = createSegmented(['circle', 'square'] as const, words.shape, (next) =>
     choose({ shape: next }),
@@ -394,16 +413,17 @@ export function createTerrainStage(deps: TerrainStageDeps): TerrainStage {
     },
   });
 
-  const sections: readonly { readonly node: HTMLElement; readonly tools: readonly UsableToolId[] }[] = [
+  const sections: readonly { readonly node: HTMLElement; readonly tools: readonly ToolId[] }[] = [
     { node: palette.element, tools: ['ground'] },
     { node: waterRow, tools: ['water'] },
     { node: tints.element, tools: ['tint'] },
     { node: landOnlyRow, tools: ['tint'] },
     { node: roadBox, tools: ['road'] },
-    { node: strength.element, tools: ['raise', 'lower', 'smooth'] },
+    { node: strength.element, tools: ['raise', 'lower', 'smooth', 'noise'] },
     { node: heightBox, tools: ['level'] },
+    { node: noiseBox, tools: ['noise'] },
     { node: brushBox, tools: BRUSH_TOOLS },
-    { node: protectRow, tools: ['ground', 'water', 'raise', 'lower', 'smooth', 'level'] },
+    { node: protectRow, tools: ['ground', 'water', 'raise', 'lower', 'smooth', 'noise', 'level'] },
     { node: weather.panel, tools: ['weather'] },
     { node: fix.panel, tools: ['fix'] },
     { node: region.panel, tools: ['select'] },
@@ -518,6 +538,7 @@ export function createTerrainStage(deps: TerrainStageDeps): TerrainStage {
     syncRoadKeys();
     roadWidth.show(options.roadWidth);
     strength.show(options.strength);
+    pattern.show(options.pattern);
     height.show(options.height);
     exactHeight.show(options.height);
     size.show(options.size);
@@ -717,7 +738,7 @@ export function createTerrainStage(deps: TerrainStageDeps): TerrainStage {
       // A held letter chooses its tool once (UI.md "Keyboard").
       if (event.shiftKey || event.repeat) return;
       const letter = letterOf(event);
-      const tool = USABLE_TOOLS.find((id) => TOOL_LETTERS[id] === letter);
+      const tool = TOOL_IDS.find((id) => TOOL_LETTERS[id] === letter);
       if (tool === undefined) return;
       event.preventDefault();
       choose({ tool });

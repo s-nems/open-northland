@@ -90,7 +90,8 @@ export const terrain = {
     },
     noise: {
       name: 'Irregolarità',
-      tip: 'Alza e abbassa a caso il terreno sotto il pennello',
+      tip: "Alza e abbassa il terreno sotto il pennello secondo un motivo, anche l'acqua. Lo stesso motivo nello stesso punto dà le stesse irregolarità",
+      mouse: 'crea irregolarità',
     },
     weather: {
       name: 'Area meteo',
@@ -99,7 +100,6 @@ export const terrain = {
     },
   },
   toolTip: '{tip} ({key})',
-  toolWaits: '{tip}. Questo strumento non funziona ancora.',
   palette: {
     search: {
       placeholder: 'Cerca un suolo',
@@ -159,6 +159,14 @@ export const terrain = {
   unpaintable: 'Nessuno strumento dipinge «{ground}», quindi non è stato preso nulla.',
   heightExact: 'Altezza come numero',
   heightRefused: "L'altezza è un numero intero da {min} a {max}.",
+  noise: {
+    pattern: 'Motivo',
+    patternTip:
+      'Il numero del motivo delle irregolarità, da {min} a {max}. Lo stesso motivo nello stesso punto dà le stesse irregolarità',
+    patternRefused: 'Il motivo è un numero intero da {min} a {max}.',
+    another: 'Altro motivo',
+    anotherTip: 'Prende il motivo successivo: salgono e scendono altri punti',
+  },
   strokeCancelled: 'Pennellata annullata: la mappa è come prima.',
   tint: {
     palette: 'Tinte',
@@ -525,6 +533,7 @@ export const terrain = {
     lower: 'abbassamento del terreno',
     smooth: 'levigatura del terreno',
     level: "impostazione dell'altezza ({height})",
+    noise: 'irregolarità del terreno (motivo {pattern})',
     tint: 'pittura della tinta ({entry})',
     untint: 'rimozione della tinta',
     road: 'posa della strada',

@@ -131,7 +131,9 @@ applies; the design lives in [`docs/design/map-editor/`](../../docs/design/map-e
   stay where they are. One edit is one step, refused when anything changed since it was planned.
 - A height tool reads every height of a stamp before it writes one, tells the upkeep only heights
   it changed, and writes nothing above 250; a vertex an imported map holds higher stays until a
-  tool lowers it (`cappedHeight`).
+  tool lowers it (`cappedHeight`). „Nierówności” moves each covered vertex by the whole amount its
+  pattern gives that vertex (`noiseAmount`), with the falloff of „Podnieś”: a pattern number makes the
+  same bumps wherever it is stroked, and no randomness enters the package.
 - The ground rules are observations on the content maps, each named as one where it is written
   (`docs/design/map-editor/research/derived-lanes.md` holds the rates). The computed lanes' rules
   live in `@open-northland/data/map-format` (`derive/`); the editor calls them at a cell or over a

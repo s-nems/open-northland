@@ -88,7 +88,8 @@ export const terrain = {
     },
     noise: {
       name: 'Roughen',
-      tip: 'Raises and lowers the terrain under the brush by chance amounts',
+      tip: 'Raises and lowers the terrain under the brush by a pattern, water too. The same pattern in the same place gives the same bumps',
+      mouse: 'roughens the terrain',
     },
     weather: {
       name: 'Weather area',
@@ -97,7 +98,6 @@ export const terrain = {
     },
   },
   toolTip: '{tip} ({key})',
-  toolWaits: '{tip}. This tool does not work yet.',
   palette: {
     search: {
       placeholder: 'Search grounds',
@@ -157,6 +157,14 @@ export const terrain = {
   unpaintable: 'No tool paints "{ground}", so nothing was picked.',
   heightExact: 'Height as a number',
   heightRefused: 'The height is a whole number from {min} to {max}.',
+  noise: {
+    pattern: 'Pattern',
+    patternTip:
+      "The number of the bumps' pattern, from {min} to {max}. The same pattern in the same place gives the same bumps",
+    patternRefused: 'A pattern is a whole number from {min} to {max}.',
+    another: 'Another pattern',
+    anotherTip: 'Takes the next pattern: other places go up and down',
+  },
   strokeCancelled: 'Stroke cancelled: the map is as it was before it.',
   tint: {
     palette: 'Tints',
@@ -516,6 +524,7 @@ export const terrain = {
     lower: 'lowering terrain',
     smooth: 'smoothing terrain',
     level: 'setting height ({height})',
+    noise: 'roughening terrain (pattern {pattern})',
     tint: 'painting tint ({entry})',
     untint: 'taking the tint off',
     road: 'laying the road',

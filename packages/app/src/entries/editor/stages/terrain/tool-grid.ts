@@ -1,17 +1,9 @@
-import { button, element, setAttribute, setDisabled, setTip, write } from '../../../../hud/dom/parts/dom.js';
+import { button, element, setAttribute, setTip, write } from '../../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../i18n/index.js';
 import { type GridPlace, gridWalk, keyboardFocusWithin } from '../../shell/keys.js';
 import { TOOL_GLYPH } from './glyphs.js';
-import {
-  isUsableTool,
-  TOOL_COLUMNS,
-  TOOL_IDS,
-  TOOL_LETTERS,
-  TOOL_ROWS,
-  type ToolId,
-  type UsableToolId,
-} from './tools.js';
+import { TOOL_COLUMNS, TOOL_IDS, TOOL_LETTERS, TOOL_ROWS, type ToolId } from './tools.js';
 
 const FIRST_KEY = 'Home';
 const LAST_KEY = 'End';
@@ -19,20 +11,16 @@ const LAST_KEY = 'End';
 export interface ToolGrid {
   readonly element: HTMLElement;
   /** Light the tile of `tool`. */
-  show(tool: UsableToolId): void;
+  show(tool: ToolId): void;
   /** Hand the keyboard to the tile of `tool`. */
-  focus(tool: UsableToolId): void;
+  focus(tool: ToolId): void;
 }
 
 /**
  * The stage's tools (UI.md "Teren"): tiles six to a row under the names of their groups, one tab stop
- * walked with the arrows, Home and End. A tool that is not built shows with a dashed edge, takes no
- * press and says so in its tooltip.
+ * walked with the arrows, Home and End.
  */
-export function createToolGrid(
-  words: EditorMessages['terrain'],
-  onPick: (tool: UsableToolId) => void,
-): ToolGrid {
+export function createToolGrid(words: EditorMessages['terrain'], onPick: (tool: ToolId) => void): ToolGrid {
   const grid = element('div', 'editor-tools');
   grid.setAttribute('role', 'toolbar');
   grid.setAttribute('aria-label', words.toolGrid);
@@ -54,13 +42,8 @@ export function createToolGrid(
         tile.append(name);
         tile.dataset.tool = id;
         const key = TOOL_LETTERS[id].toUpperCase();
-        if (isUsableTool(id)) {
-          setTip(tile, formatMessage(words.toolTip, { tip: words.tools[id].tip, key }));
-          tile.addEventListener('click', () => onPick(id));
-        } else {
-          setDisabled(tile, true);
-          setTip(tile, formatMessage(words.toolWaits, { tip: words.tools[id].tip }));
-        }
+        setTip(tile, formatMessage(words.toolTip, { tip: words.tools[id].tip, key }));
+        tile.addEventListener('click', () => onPick(id));
         tiles.set(id, tile);
         ids.push(id);
         line.append(tile);

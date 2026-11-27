@@ -119,6 +119,14 @@
   align-items: center;
   gap: 8px;
 }
+.on-hud .editor-terrain__pattern {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.on-hud .editor-terrain__pattern .editor-number {
+  width: 72px;
+}
 .on-hud .editor-terrain__pick {
   justify-self: start;
 }

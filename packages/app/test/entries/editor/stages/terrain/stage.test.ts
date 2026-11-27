@@ -233,9 +233,28 @@ describe('the Terrain stage', () => {
     key('w', { repeat: true });
     key('w', { ctrlKey: true });
     expect(chosenTool()).toBe('raise');
-    // A tool that is not built has no key.
+  });
+
+  it('roughens with „Nierówności” by its pattern, the same bumps for the same pattern, another with „Inny wzór”', async () => {
+    const { view, terrain, history, key, click, stepName } = await stage();
+    const field = (): HTMLInputElement | null =>
+      view.element.querySelector<HTMLInputElement>('.editor-terrain__pattern .editor-number');
+    const heights = (): number[] => Array.from(terrain.lanes.elevation);
     key('n');
-    expect(chosenTool()).toBe('raise');
+    expect(field()?.value).toBe('1');
+    click(4, 4);
+    expect(stepName()).toBe('nierówności terenu (wzór 1)');
+    const first = heights();
+    expect(first.some((height) => height !== 20)).toBe(true);
+    history.undo();
+    click(4, 4);
+    expect(heights()).toEqual(first);
+    history.undo();
+    view.element.querySelector<HTMLButtonElement>('.editor-terrain__pattern .on-button')?.click();
+    expect(field()?.value).toBe('2');
+    click(4, 4);
+    expect(stepName()).toBe('nierówności terenu (wzór 2)');
+    expect(heights()).not.toEqual(first);
   });
 
   it('steps the brush with [ and ] inside its range and outlines it under the pointer', async () => {

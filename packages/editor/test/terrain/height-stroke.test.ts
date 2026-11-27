@@ -7,6 +7,8 @@ import {
   type HeightTool,
   heightFalloff,
   heightStroke,
+  NOISE_PATTERNS,
+  noiseAmount,
 } from '../../src/terrain/height-stroke.js';
 import { terrainUpkeep } from '../../src/terrain/terrain-upkeep.js';
 import {
@@ -49,6 +51,16 @@ function stamp(model: MapModel, terrain: EditorTerrain, tool: HeightTool, brush:
 const heights = (terrain: EditorTerrain) => Array.from(terrain.lanes.elevation);
 const materials = ({ names, lanes }: EditorTerrain) =>
   Array.from(lanes.materials, (at) => names.materials[at]);
+/** The heights one stamp of strength 3 and pattern 7 at the vertex 12 leaves on flat ground at 100. */
+const PATTERN_SEVEN: readonly number[] = Object.assign(flat(100), {
+  6: 104,
+  7: 96,
+  11: 107,
+  12: 118,
+  13: 92,
+  16: 110,
+  17: 90,
+});
 const ONE: Brush = { size: 1, shape: 'circle' };
 const THREE: Brush = { size: 3, shape: 'circle' };
 /** The vertex 12 and the six beside it. */
@@ -148,6 +160,7 @@ describe('height stroke', () => {
       [{ kind: 'level', height: 40 }, 40],
       [{ kind: 'raise', strength: 1 }, 23],
       [{ kind: 'lower', strength: 1 }, 13],
+      [{ kind: 'noise', strength: 3, pattern: 1 }, 18 + noiseAmount(1, 12, 25)],
     ] as const) {
       const { model, terrain } = openGround({
         ...bakedGround(RULES, WIDTH, WIDTH, cells),
@@ -180,6 +193,40 @@ describe('height stroke', () => {
     stroke.stamp(brushFootprint(THREE, WIDTH, WIDTH).stamp(2, 2));
     expect(told).toEqual([]);
     expect(edit.finish(STEP)).toBeNull();
+  });
+});
+
+describe('„Nierówności”', () => {
+  it('moves the vertices of a stamp by the same whole amounts for the same pattern', () => {
+    const { model, terrain } = meadow(flat(100));
+    stamp(model, terrain, { kind: 'noise', strength: 3, pattern: 7 }, THREE);
+    // The centre by its whole amount, the ring by half of theirs, rounded toward the height before.
+    expect(heights(terrain)).toEqual(PATTERN_SEVEN);
+  });
+
+  it('gives another pattern other bumps', () => {
+    const [seven, eight] = [7, 8].map((pattern) => {
+      const { model, terrain } = meadow(flat(100));
+      stamp(model, terrain, { kind: 'noise', strength: 3, pattern }, THREE);
+      return heights(terrain);
+    });
+    expect(eight).not.toEqual(seven);
+  });
+
+  it('moves a vertex at most the step of its strength, up and down', () => {
+    for (const most of [5, 10, 25]) {
+      const amounts = Array.from({ length: 10_000 }, (_, cell) =>
+        noiseAmount(NOISE_PATTERNS.initial, cell, most),
+      );
+      expect(amounts.every(Number.isInteger)).toBe(true);
+      expect([Math.min(...amounts), Math.max(...amounts)]).toEqual([-most, most]);
+    }
+  });
+
+  it('refuses a pattern outside its range', () => {
+    const { model, terrain } = meadow(flat(100));
+    for (const pattern of [0, NOISE_PATTERNS.most + 1, 1.5])
+      expect(() => stamp(model, terrain, { kind: 'noise', strength: 1, pattern }, ONE)).toThrow(RangeError);
   });
 });
 

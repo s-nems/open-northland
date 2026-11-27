@@ -21,10 +21,17 @@ const SMOOTH_SHARES: Readonly<Record<Strength, readonly [number, number]>> = {
   2: [1, 2],
   3: [1, 1],
 };
+/** The most one stamp of „Nierówności” moves the vertex under the brush's centre, up or down, by
+ *  strength. Editor design values. */
+const NOISE_STEPS: Readonly<Record<Strength, number>> = { 1: 5, 2: 10, 3: 25 };
+/** The patterns „Nierówności” offers, each its own bumps. Editor design values. */
+export const NOISE_PATTERNS = { least: 1, most: 9999, initial: 1 } as const;
 
-/** What a height stroke does at each stamp. */
+/** What a height stroke does at each stamp. „Nierówności” moves each vertex by the amount its pattern
+ *  gives it there. */
 export type HeightTool =
   | { readonly kind: 'raise' | 'lower' | 'smooth'; readonly strength: Strength }
+  | { readonly kind: 'noise'; readonly strength: Strength; readonly pattern: number }
   | { readonly kind: 'level'; readonly height: number };
 
 export interface HeightStroke {
@@ -38,6 +45,23 @@ export interface HeightStroke {
  */
 export function heightFalloff(step: number, distance: number, radius: number): number {
   return Math.floor((step * (radius + 1 - distance)) / (radius + 1));
+}
+
+/** Odd multipliers that spread the bits of a vertex and a pattern over the hash (32-bit). */
+const HASH_CELL = 0x9e3779b1;
+const HASH_PATTERN = 0x85ebca77;
+const HASH_MIX = [0x7feb352d, 0x846ca68b] as const;
+
+/**
+ * The whole amount from `-most` to `most` the pattern `pattern` gives the vertex of the cell `cell`:
+ * the same for the same three, and as good as unrelated from one vertex to the next. Integers only.
+ */
+export function noiseAmount(pattern: number, cell: number, most: number): number {
+  let hash = Math.imul(cell, HASH_CELL) ^ Math.imul(pattern, HASH_PATTERN);
+  hash = Math.imul(hash ^ (hash >>> 16), HASH_MIX[0]);
+  hash = Math.imul(hash ^ (hash >>> 15), HASH_MIX[1]);
+  hash ^= hash >>> 16;
+  return ((hash >>> 0) % (2 * most + 1)) - most;
 }
 
 /**
@@ -65,6 +89,11 @@ export function heightStroke(
     const { least, most } = HEIGHT_RANGE;
     if (!Number.isInteger(tool.height) || tool.height < least || tool.height > most)
       throw new RangeError(`height stroke: no height ${tool.height} in ${least} to ${most}`);
+  }
+  if (tool.kind === 'noise') {
+    const { least, most } = NOISE_PATTERNS;
+    if (!Number.isInteger(tool.pattern) || tool.pattern < least || tool.pattern > most)
+      throw new RangeError(`height stroke: no pattern ${tool.pattern} in ${least} to ${most}`);
   }
   const { width, height, lanes } = terrain;
   const { elevation } = lanes;
@@ -94,6 +123,10 @@ export function heightStroke(
         return now - heightFalloff(HEIGHT_STEPS[tool.strength], distance, radius);
       case 'level':
         return tool.height;
+      case 'noise': {
+        const amount = noiseAmount(tool.pattern, cell, NOISE_STEPS[tool.strength]);
+        return now + Math.sign(amount) * heightFalloff(Math.abs(amount), distance, radius);
+      }
       case 'smooth': {
         const [sum, count] = beside(cell);
         if (count === 0) return now;
