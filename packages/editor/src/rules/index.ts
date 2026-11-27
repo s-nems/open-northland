@@ -112,6 +112,7 @@ export {
   siegeColumnBounds,
   siegeTableState,
 } from './modules/siege-rows.js';
+export { type AttitudeChange, type AttitudeNames, attitudeChange } from './recipes/attitude.js';
 export { type DefeatNames, type DefeatOnDeath, defeatOnDeath } from './recipes/defeat.js';
 export {
   type Ask,
@@ -120,8 +121,26 @@ export {
   objectiveWithReward,
 } from './recipes/objective.js';
 export { type OpeningBriefing, type OpeningNames, openingBriefing } from './recipes/opening.js';
+export {
+  MAX_PASSAGE_OBJECTS,
+  type OpenPath,
+  openPath,
+  type PassageNames,
+  type PassageObjects,
+} from './recipes/passage.js';
+export { type ReachNames, type ReachPlace, reachPlace } from './recipes/reach.js';
+export {
+  type ReinforcementNames,
+  type ReinforcementShip,
+  type Reinforcements,
+  reinforcements,
+} from './recipes/reinforcements.js';
+export { type RevealArea, type RevealNames, revealArea } from './recipes/reveal.js';
 export type { Reward } from './recipes/rewards.js';
 export { type PriceGood, type Shop, type ShopNames, shop } from './recipes/shop.js';
+export type { Reacher, Trigger } from './recipes/trigger.js';
+export { type Unlock, type Unlockable, type UnlockNames, unlock } from './recipes/unlock.js';
+export { type VillageJoins, type VillageNames, villageJoins } from './recipes/village.js';
 export {
   type AttackWaves,
   attackWaves,

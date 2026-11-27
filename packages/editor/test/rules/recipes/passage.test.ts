@@ -1,0 +1,63 @@
+import { describe, expect, it } from 'vitest';
+import { MAX_PASSAGE_OBJECTS, openPath } from '../../../src/rules/recipes/passage.js';
+import { openWithScript, rulesScript } from '../../fixtures/rules.js';
+import { swapped } from '../../support/recipes.js';
+
+const NAMES = { folder: 'Otwórz przejście', rule: 'Przejście', page: 'Przejście' };
+
+describe('„Otwórz przejście”', () => {
+  it('removes each object at its new point once the seat reached the area, then plays the sound', () => {
+    const { model } = openWithScript(rulesScript());
+    const places = model.main.script.places.length;
+    const written = openPath(
+      model,
+      {
+        objects: {
+          kind: 'points',
+          points: [
+            { place: { kind: 'point', hx: 4, hy: 6 }, label: 'Przejście' },
+            { place: { kind: 'point', hx: 5, hy: 7 }, label: 'Przejście' },
+          ],
+        },
+        trigger: { kind: 'reached', who: { seat: 0 }, area: { held: 'a1' } },
+        sound: { sound: 12, point: { held: 'p1' } },
+        page: null,
+      },
+      NAMES,
+    );
+    const { script } = swapped(model, written);
+    const made = script.places.slice(places);
+    expect(made.map((place) => place.label)).toEqual(['Przejście', 'Przejście (2)']);
+    expect(script.folders.at(-1)?.rules[0]).toMatchObject({
+      active: true,
+      conditions: [{ op: 'FindPosByPlayersMapMoveable', player: 0, area: 'a1' }],
+      actions: [
+        { op: 'RemoveLandscape', point: made[0]?.id },
+        { op: 'RemoveLandscape', point: made[1]?.id },
+        { op: 'PlaySound', sound: 12, point: 'p1' },
+      ],
+    });
+  });
+
+  it('clears every object of an area after a time and shows the page, and bounds the objects one by one', () => {
+    const { model } = openWithScript(rulesScript());
+    const values = {
+      objects: { kind: 'area', area: { held: 'a2' } },
+      trigger: { kind: 'time', seconds: 120 },
+      sound: null,
+      page: { held: 'pg1' },
+    } as const;
+    const [rule] = swapped(model, openPath(model, values, NAMES)).script.folders.at(-1)?.rules ?? [];
+    expect([rule?.conditions, rule?.actions]).toEqual([
+      [{ op: 'TimeGone', seconds: 120 }],
+      [
+        { op: 'RemoveLandscapesInArea', area: 'a2' },
+        { op: 'PlayCutscene', page: 'pg1', replay: false },
+      ],
+    ]);
+    const many = Array.from({ length: MAX_PASSAGE_OBJECTS + 1 }, () => ({ held: 'p1' }) as const);
+    expect(() => openPath(model, { ...values, objects: { kind: 'points', points: many } }, NAMES)).toThrow(
+      RangeError,
+    );
+  });
+});
