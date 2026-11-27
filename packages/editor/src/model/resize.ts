@@ -116,7 +116,7 @@ export interface TerrainLosses {
 }
 
 /** The cells of the old map a frame keeps, in the new map's columns and rows. */
-interface Overlap {
+export interface Overlap {
   readonly minCol: number;
   readonly maxCol: number;
   readonly minRow: number;
@@ -178,12 +178,8 @@ const EMPTY: { readonly [Lane in keyof TerrainLanes]: number } = {
  * else, its patterns waiting to be baked by the ground rules. The shoals keep their order. The terrain
  * is left as it was. It costs a pass over the new lanes.
  */
-export function movedTerrain(
-  terrain: EditorTerrain,
-  frame: ResizeFrame,
-): { readonly terrain: EditorTerrain; readonly lost: TerrainLosses } {
+export function movedTerrain(terrain: EditorTerrain, frame: ResizeFrame): EditorTerrain {
   const { width, height, lanes } = terrain;
-  const overlap = overlapOf(terrain, frame);
   const moved = {} as { -readonly [Lane in keyof TerrainLanes]: TerrainLanes[Lane] };
   for (const name of Object.keys(lanes) as (keyof TerrainLanes)[]) {
     const from: Lane = lanes[name];
@@ -223,63 +219,60 @@ export function movedTerrain(
     if (mapHoldsNode(frame, at.hx, at.hy)) fish.push({ ...at, count: shoal.count });
   }
   return {
-    terrain: {
-      header: terrain.header,
-      width: frame.width,
-      height: frame.height,
-      names: {
-        materials: [...terrain.names.materials],
-        patterns: [...terrain.names.patterns],
-        transitions: [...terrain.names.transitions],
-        objects: [...terrain.names.objects],
-      },
-      lanes: moved,
-      fish,
+    header: terrain.header,
+    width: frame.width,
+    height: frame.height,
+    names: {
+      materials: [...terrain.names.materials],
+      patterns: [...terrain.names.patterns],
+      transitions: [...terrain.names.transitions],
+      objects: [...terrain.names.objects],
     },
-    lost: lostOfTerrain(terrain, overlap, frame, terrain.fish.length - fish.length),
+    lanes: moved,
+    fish,
   };
 }
 
-/** What `terrain` holds outside the cells and nodes `overlap` keeps. */
-function lostOfTerrain(
-  terrain: EditorTerrain,
-  overlap: Overlap,
-  frame: ResizeFrame,
-  shoals: number,
-): TerrainLosses {
+/** What `terrain` loses to a resize to `frame`: what it holds on the cells and nodes the frame cuts off.
+ *  It costs a pass over those alone. */
+export function terrainLosses(terrain: EditorTerrain, frame: ResizeFrame): TerrainLosses {
   const { width, height, lanes, names } = terrain;
-  const kept = keptBox(overlap, frame);
+  const kept = keptBox(overlapOf(terrain, frame), frame);
   let [tinted, handFixed] = [0, 0];
-  for (let row = 0; row < height; row++) {
-    for (let column = 0; column < width; column++) {
-      if (
-        column >= kept.cells.minHx &&
-        column <= kept.cells.maxHx &&
-        row >= kept.cells.minHy &&
-        row <= kept.cells.maxHy
-      )
-        continue;
-      const cell = row * width + column;
-      if ((lanes.tints[cell] ?? 0) !== 0) tinted++;
-      if (lanes.picks[cell] === IN_SET || lanes.shade[cell] !== NO_SHADE_EXCEPTION) handFixed++;
-    }
-  }
+  forEachCut(width, height, kept.cells, (cell) => {
+    if ((lanes.tints[cell] ?? 0) !== 0) tinted++;
+    if (lanes.picks[cell] === IN_SET || lanes.shade[cell] !== NO_SHADE_EXCEPTION) handFixed++;
+  });
   const objects = new Map<string, number>();
   let [owned, roads] = [0, 0];
-  const nodeWidth = width * HALF_CELLS_PER_CELL;
-  for (let node = 0; node < lanes.objectType.length; node++) {
-    const hx = node % nodeWidth;
-    const hy = (node - hx) / nodeWidth;
-    const { nodes } = kept;
-    if (hx >= nodes.minHx && hx <= nodes.maxHx && hy >= nodes.minHy && hy <= nodes.maxHy) continue;
+  forEachCut(width * HALF_CELLS_PER_CELL, height * HALF_CELLS_PER_CELL, kept.nodes, (node) => {
     if (lanes.roads[node] === IN_SET) roads++;
     const type = lanes.objectType[node] ?? NO_OBJECT;
-    if (type === NO_OBJECT) continue;
+    if (type === NO_OBJECT) return;
     const name = names.objects[type] ?? '';
     objects.set(name, (objects.get(name) ?? 0) + 1);
     if (lanes.objectOwner[node] !== NO_OWNER) owned++;
-  }
+  });
+  const shift = nodeShift(frame);
+  const shoals = terrain.fish.filter((shoal) => {
+    const at = shift(shoal.hx, shoal.hy);
+    return !mapHoldsNode(frame, at.hx, at.hy);
+  }).length;
   return { objects, owned, shoals, roads, tinted, handFixed };
+}
+
+/** Calls `cut` with the index of each place of a `width x height` grid outside the box `kept`. */
+function forEachCut(width: number, height: number, kept: NodeBox, cut: (index: number) => void): void {
+  for (let y = 0; y < height; y++) {
+    const keptRow = y >= kept.minHy && y <= kept.maxHy;
+    const row = y * width;
+    if (!keptRow) {
+      for (let x = 0; x < width; x++) cut(row + x);
+      continue;
+    }
+    for (let x = 0; x < kept.minHx; x++) cut(row + x);
+    for (let x = kept.maxHx + 1; x < width; x++) cut(row + x);
+  }
 }
 
 /** The old map's cells and nodes `overlap` keeps, in the old map's own columns and rows. */

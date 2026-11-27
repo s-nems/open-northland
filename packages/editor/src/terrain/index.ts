@@ -19,7 +19,15 @@ export { type GroundPaint, type GroundStroke, groundStroke } from './ground-stro
 export { HEIGHT_RANGE, STRENGTHS, type Strength } from './height-stroke.js';
 export { TILING_BLOCKS } from './pattern-tile.js';
 export type { PlaceLoss, ScriptLosses, SiegeLoss } from './resize/documents.js';
-export { commitResize, losesAnything, type MapResize, planResize, type ResizeLosses } from './resize/plan.js';
+export {
+  commitResize,
+  losesAnything,
+  type MapResize,
+  planResize,
+  previewResize,
+  type ResizeLosses,
+  type ResizePreview,
+} from './resize/plan.js';
 export { beginRoadStroke, ROAD_WIDTH, type RoadMode, type RoadStroke, roadFootprint } from './road-stroke.js';
 export {
   shadeReachOfElevation,

@@ -13,6 +13,7 @@ import {
   resizeFrame,
   scopeOf,
   type TerrainLosses,
+  terrainLosses,
 } from '../../model/index.js';
 import type { GroundRules } from '../ground-rules.js';
 import { movedMarks, movedScript, type ScriptLosses } from './documents.js';
@@ -24,11 +25,19 @@ export interface ResizeLosses extends TerrainLosses, ScriptLosses {
   readonly marks: number;
 }
 
+/** What a resize would do, as the author sees it before: where it puts the map, what it cuts off, and
+ *  the rule lines kept as written that it leaves as they are, numbers and all, where the map's corner
+ *  moves (zero where it stays). */
+export interface ResizePreview {
+  readonly frame: ResizeFrame;
+  readonly lost: ResizeLosses;
+  readonly rawLines: number;
+}
+
 /** A resize of the main map or a sub-map, made from the documents in place and put in place by
  *  {@link commitResize} as one undo step. */
-export interface MapResize {
+export interface MapResize extends ResizePreview {
   readonly subMap: SubMapId | null;
-  readonly frame: ResizeFrame;
   /** The documents it was made from, which must stand in place when it is committed. */
   readonly base: {
     readonly terrain: EditorTerrain;
@@ -38,10 +47,6 @@ export interface MapResize {
   readonly terrain: EditorTerrain;
   readonly script: ScriptDocument;
   readonly meta: MetaDocument;
-  readonly lost: ResizeLosses;
-  /** The rule lines kept as written, which a move of the map's corner leaves as they are, numbers and
-   *  all; zero where the corner stays. */
-  readonly rawLines: number;
 }
 
 /** The parts of the model a resize's documents touch. */
@@ -52,6 +57,34 @@ function resizeStep(frame: ResizeFrame): CatalogueText {
   return { key: 'terrain.steps.resize', params: { width: frame.width, height: frame.height } };
 }
 
+/** The documents of the scope `subMap` of `map` in `frame`, and the preview of the resize. */
+function resizedDocuments(map: MapContent, subMap: SubMapId | null, request: ResizeRequest) {
+  const { terrain, script } = scopeOf(map, subMap);
+  const frame = resizeFrame(terrain, request);
+  const documents = movedScript(script, terrain, frame, nodeShift(frame));
+  const marks = movedMarks(map.meta, subMap, terrain, frame);
+  const corner = frame.west !== 0 || frame.north !== 0;
+  const preview: ResizePreview = {
+    frame,
+    lost: { ...terrainLosses(terrain, frame), ...documents.lost, marks: marks.removed },
+    rawLines: corner ? rawLinesOf(script) : 0,
+  };
+  return { preview, script: documents.script, meta: marks.meta };
+}
+
+/**
+ * What the resize `request` of the scope `subMap` of `map` would do, its new lanes left unmade: a pass
+ * over the cells and nodes it cuts off and over the script. Throws a RangeError for a size
+ * `sideRefusal` refuses.
+ */
+export function previewResize(
+  map: MapContent,
+  subMap: SubMapId | null,
+  request: ResizeRequest,
+): ResizePreview {
+  return resizedDocuments(map, subMap, request).preview;
+}
+
 /**
  * The resize `request` of the scope `subMap` of `map`, its other scopes left as they are: the terrain
  * in its new frame (`movedTerrain`), the script with everything on the map at its moved node and what
@@ -59,22 +92,15 @@ function resizeStep(frame: ResizeFrame): CatalogueText {
  * RangeError for a size `sideRefusal` refuses.
  */
 export function planResize(map: MapContent, subMap: SubMapId | null, request: ResizeRequest): MapResize {
-  const scope = scopeOf(map, subMap);
-  const { terrain, script } = scope;
-  const frame = resizeFrame(terrain, request);
-  const moved = movedTerrain(terrain, frame);
-  const documents = movedScript(script, terrain, frame, nodeShift(frame));
-  const marks = movedMarks(map.meta, subMap, terrain, frame);
-  const corner = frame.west !== 0 || frame.north !== 0;
+  const { terrain, script } = scopeOf(map, subMap);
+  const resized = resizedDocuments(map, subMap, request);
   return {
+    ...resized.preview,
     subMap,
-    frame,
     base: { terrain, script, meta: map.meta },
-    terrain: moved.terrain,
-    script: documents.script,
-    meta: marks.meta,
-    lost: { ...moved.lost, ...documents.lost, marks: marks.removed },
-    rawLines: corner ? rawLinesOf(script) : 0,
+    terrain: movedTerrain(terrain, resized.preview.frame),
+    script: resized.script,
+    meta: resized.meta,
   };
 }
 

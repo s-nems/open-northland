@@ -94,7 +94,7 @@ describe('saving the open map into the web library', () => {
     await saver.save();
     const { terrain } = model.main;
     const frame = resizeFrame(terrain, { width: 61, height: 60, anchor: 'se' });
-    model.replaceTerrain(null, movedTerrain(terrain, frame).terrain, STROKE, {
+    model.replaceTerrain(null, movedTerrain(terrain, frame), STROKE, {
       columns: frame.west,
       rows: frame.north,
     });

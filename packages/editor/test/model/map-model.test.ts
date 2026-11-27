@@ -289,7 +289,7 @@ describe('map model', () => {
     const heard: ModelChange[] = [];
     model.listen((change) => heard.push(change));
     const generation = model.generation;
-    const grown = movedTerrain(before, resizeFrame(before, { width: 61, height: 62, anchor: 'nw' })).terrain;
+    const grown = movedTerrain(before, resizeFrame(before, { width: 61, height: 62, anchor: 'nw' }));
     const change = model.replaceTerrain(null, grown, STROKE, { columns: 0, rows: 2 });
 
     expect([model.main.terrain.width, model.main.terrain.lanes]).toEqual([61, grown.lanes]);

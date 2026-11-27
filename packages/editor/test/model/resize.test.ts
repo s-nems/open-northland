@@ -13,6 +13,7 @@ import {
   resizeFrame,
   sideRefusal,
   type TerrainLane,
+  terrainLosses,
 } from '../../src/model/index.js';
 import { openedFixture } from '../fixtures/map.js';
 import { randomBelow } from '../support/ground.js';
@@ -110,7 +111,7 @@ describe('resize frame', () => {
   });
 });
 
-describe('moved terrain', () => {
+describe('moved terrain and its losses', () => {
   const frames: readonly ResizeFrame[] = [
     resizeFrame(SIZE, { width: 95, height: 84, anchor: 'se' }),
     resizeFrame(SIZE, { width: 61, height: 60, anchor: 'c' }),
@@ -120,7 +121,7 @@ describe('moved terrain', () => {
   it('keeps every cell and node the frame keeps at its moved place, in every lane', () => {
     const terrain = filledTerrain();
     for (const frame of frames) {
-      const { terrain: moved } = movedTerrain(terrain, frame);
+      const moved = movedTerrain(terrain, frame);
       for (const lane of Object.keys(terrain.lanes) as TerrainLane[]) {
         const cells = terrain.lanes[lane].length === SIZE.width * SIZE.height;
         const scale = cells ? 1 : HALF_CELLS_PER_CELL;
@@ -144,7 +145,7 @@ describe('moved terrain', () => {
     const terrain = filledTerrain();
     const frame = frames[0];
     if (frame === undefined) throw new Error('a frame');
-    const { terrain: moved } = movedTerrain(terrain, frame);
+    const moved = movedTerrain(terrain, frame);
     // Cell (0, 0) of the new map is new: the old map's corner (0, 0) is nearest.
     for (const lane of ['materials', 'elevation', 'tints'] as const) {
       expect(at(moved, lane, 0, 0)).toBe(at(terrain, lane, 0, 0));
@@ -165,7 +166,7 @@ describe('moved terrain', () => {
   it('counts by kind what a crop cuts off: objects, shoals, road, tints and hand-fixed cells', () => {
     const terrain = filledTerrain();
     const frame = resizeFrame(SIZE, { width: 60, height: 60, anchor: 'nw' });
-    const { lost } = movedTerrain(terrain, frame);
+    const lost = terrainLosses(terrain, frame);
     const keptNode = (node: number) => node % 160 < 120 && Math.floor(node / 160) < 120;
     const keptCell = (cell: number) => cell % 80 < 60 && Math.floor(cell / 80) < 60;
     const count = (

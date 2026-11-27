@@ -31,6 +31,7 @@ export {
   type SideRefusal,
   sideRefusal,
   type TerrainLosses,
+  terrainLosses,
 } from './resize.js';
 export { STAGES, type StageId } from './stages.js';
 export {

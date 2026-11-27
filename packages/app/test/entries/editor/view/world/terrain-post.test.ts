@@ -79,7 +79,7 @@ it('posts a terrain a resize put in place whole, with what changed on it after',
   const { model, outbox } = opened();
   outbox.take();
   const { terrain } = model.main;
-  const grown = movedTerrain(terrain, resizeFrame(terrain, { width: 61, height: 60, anchor: 'c' })).terrain;
+  const grown = movedTerrain(terrain, resizeFrame(terrain, { width: 61, height: 60, anchor: 'c' }));
   model.replaceTerrain(null, grown, STEP, { columns: 0, rows: 0 });
   const edit = model.editTerrain(null);
   edit.set('elevation', 61 * 59 + 60, 7);
