@@ -12,7 +12,7 @@ import type {
   TextId,
   UnitId,
 } from '@open-northland/data/map-format';
-import type { CatalogueText } from '../model/index.js';
+import type { CatalogueText, StageId } from '../model/index.js';
 
 /** An add-on of the Dodatki tab: a module of the script, or the map's mode in the meta document. */
 export type AddonName = keyof ScriptDocument['modules'] | 'mode';
@@ -34,15 +34,40 @@ export type FixPlace =
   | { readonly kind: 'place'; readonly place: PointId | AreaId | SquareId }
   | { readonly kind: 'seat'; readonly seat: Seat }
   | { readonly kind: 'players' }
-  | { readonly kind: 'unit'; readonly unit: UnitId }
+  /** A unit on the map, in the stage of its owner: a seat's in Gracze, the wild's in Obiekty. */
+  | { readonly kind: 'unit'; readonly unit: UnitId; readonly stage: 'players' | 'objects' }
   | { readonly kind: 'text'; readonly subMap: SubMapId | null; readonly text: TextId }
   | { readonly kind: 'page'; readonly subMap: SubMapId | null; readonly page: PageId }
   /** The table of „Teksty reguł” with only the texts `language` misses, the first of them focused. */
   | { readonly kind: 'missingTexts'; readonly language: Language }
   | { readonly kind: 'description' }
-  | { readonly kind: 'files' }
+  | { readonly kind: 'file'; readonly asset: string }
   /** The finding's place on the map in the stage that edits it. */
   | { readonly kind: 'map'; readonly stage: 'terrain' | 'objects' };
+
+/** The stage that shows the control `to` names. */
+export function stageOfFix(to: FixPlace): StageId {
+  switch (to.kind) {
+    case 'rule':
+    case 'ending':
+    case 'addon':
+    case 'group':
+    case 'place':
+      return 'rules';
+    case 'seat':
+    case 'players':
+      return 'players';
+    case 'text':
+    case 'page':
+    case 'missingTexts':
+    case 'description':
+    case 'file':
+      return 'texts';
+    case 'unit':
+    case 'map':
+      return to.stage;
+  }
+}
 
 /** The control that leads to a finding's fix, named after the fix („Postaw start gracza 3”). */
 export interface Fix {

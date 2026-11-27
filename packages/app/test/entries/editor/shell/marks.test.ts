@@ -30,17 +30,6 @@ describe('stageMark', () => {
     expect(stageMark('objects', [row('intended', 'objects')], true)).toEqual({ state: 'started', count: 0 });
   });
 
-  it('marks no stage but Check while no check runs: the begun stages keep their tick', () => {
-    expect(stageMark('check', null, true)).toEqual({ state: 'notBuilt', count: 0 });
-    expect(stageMark('terrain', null, true)).toEqual({ state: 'started', count: 0 });
-    expect(stageMark('rules', null, false)).toEqual({ state: 'empty', count: 0 });
-  });
-
-  it('marks a stage that holds a reason the game refuses the map for, never with a tick', () => {
-    expect(stageMark('players', null, true, 2)).toEqual({ state: 'blocking', count: 2 });
-    expect(stageMark('check', null, true, 3)).toEqual({ state: 'blocking', count: 3 });
-  });
-
   it('marks Check for the whole map, with a tick only once no step is left to do', () => {
     expect(stageMark('check', [row('warning', 'rules'), row('warning', 'terrain')], false)).toEqual({
       state: 'warnings',
@@ -71,10 +60,5 @@ describe('problemSummary', () => {
       text: 'mapa w budowie: 2 kroki do zrobienia',
     });
     expect(problemSummary([], words, 'pl')).toEqual({ state: 'started', text: 'gotowa do gry' });
-  });
-
-  it('promises nothing while no check runs', async () => {
-    const words = (await loadEditorMessages('pol')).shell.problems;
-    expect(problemSummary(null, words, 'pl')).toEqual({ state: 'notBuilt', text: 'sprawdzanie w budowie' });
   });
 });

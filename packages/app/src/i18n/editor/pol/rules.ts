@@ -205,7 +205,6 @@ export const rules = {
         skipped: { label: 'Pominięte', tip: 'Zostają w edytorze, w grze ich nie ma' },
         unused: { label: 'Nieużywane', tip: 'Wyłączone na starcie i żadna reguła ich nie włącza' },
       },
-      warningsWait: 'Czeka na sprawdzanie mapy, które jeszcze powstaje',
       uses: 'Które używają',
       usesPlaceholder: 'Wpisz gracza, punkt, obszar albo grupę',
       usesLabel: 'Pokaż reguły, które używają',

@@ -11,8 +11,7 @@ import {
 } from '../../../hud/dom/parts/dom.js';
 import { type EditorMessages, editorText } from '../../../i18n/editor/index.js';
 import { formatMessage } from '../../../i18n/index.js';
-import { BLOCKING_SIGN, type MarkState, type Problems, paintMark } from '../shell/marks.js';
-import { notBuiltCard } from '../shell/panels.js';
+import { BLOCKING_SIGN, type MarkState, paintMark } from '../shell/marks.js';
 
 /** The list's sections in UI.md "Sprawdzenie" order, each row's mark beside its sentence. */
 const SECTIONS: readonly ProblemSection[] = ['blocks', 'warning', 'todo', 'intended'];
@@ -22,14 +21,6 @@ const ROW_MARK: Readonly<Record<ProblemSection, MarkState>> = {
   todo: 'empty',
   intended: 'started',
 };
-
-/** A row's sentence, which counts the findings it folds when its catalogue text has plural forms. */
-export function rowSentence(words: EditorMessages, row: ProblemRow): string {
-  return editorText(words, {
-    key: row.message.key,
-    params: { ...row.message.params, count: row.findings.length },
-  });
-}
 
 /** A row with its place in the list, which the events name. */
 interface IndexedRow {
@@ -41,6 +32,8 @@ interface IndexedRow {
 type RowControl = 'first' | 'main' | 'intended' | 'fold' | `link${number}`;
 
 export interface ProblemListEvents {
+  /** A row's sentence. */
+  readonly sentence: (row: ProblemRow) => string;
   /** A click on a row itself. */
   readonly mark: (index: number) => void;
   /** A row's fix button, or a folded row's link to one of its findings. */
@@ -67,8 +60,7 @@ export interface ListState {
  */
 export interface ProblemList {
   readonly element: HTMLElement;
-  /** Draw `rows`, null while no check runs on the map. */
-  show(rows: Problems, state: ListState): void;
+  show(rows: readonly ProblemRow[], state: ListState): void;
   /** Scroll the current row into view. */
   reveal(): void;
   /** Hand the keyboard to the current row's main button, else to its first one. */
@@ -104,7 +96,7 @@ export function createProblemList(words: EditorMessages, events: ProblemListEven
   let controlOf = new WeakMap<Element, string>();
   /** Where the keyboard goes after the next drawing, once a toggle moved its row to another section. */
   let focusNext: string | null = null;
-  let shown: { rows: Problems; state: ListState } | null = null;
+  let shown: { rows: readonly ProblemRow[]; state: ListState } | null = null;
 
   const controlId = (row: ProblemRow, name: RowControl): string => `${name}\n${problemRowKey(row)}`;
   const control = (row: ProblemRow, name: RowControl, node: HTMLButtonElement): HTMLButtonElement => {
@@ -181,7 +173,7 @@ export function createProblemList(words: EditorMessages, events: ProblemListEven
     paintMark(mark, ROW_MARK[row.section], row.section === 'blocks' ? BLOCKING_SIGN : '');
     const text = element('p', 'editor-check__text');
     const sentence = element('span', '');
-    write(sentence, rowSentence(words, row));
+    write(sentence, events.sentence(row));
     const stage = element('small', '');
     write(stage, formatMessage(words.check.stage, { stage: words[row.stage].name }));
     text.append(sentence, stage);
@@ -246,21 +238,16 @@ export function createProblemList(words: EditorMessages, events: ProblemListEven
     return [heading, explain, list];
   }
 
-  function draw(rows: Problems, state: ListState): void {
+  function draw(rows: readonly ProblemRow[], state: ListState): void {
     const focused = document.activeElement;
     const restore =
       focusNext ?? (focused !== null && body.contains(focused) ? controlOf.get(focused) : undefined);
     focusNext = null;
     controls = new Map();
     controlOf = new WeakMap();
-    setHidden(stepper, rows === null);
     setDisabled(previous, !state.walkable);
     setDisabled(next, !state.walkable);
     write(position, state.position);
-    if (rows === null) {
-      body.replaceChildren(notBuiltCard(words.shell.notBuiltTitle, words.check.notRunning).card);
-      return;
-    }
     const current = rows[state.current?.index ?? -1];
     if (current !== undefined && current.findings.length > 1) unfolded.add(problemRowKey(current));
     const indexed = rows.map((row, index): IndexedRow => ({ row, index }));

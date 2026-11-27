@@ -193,7 +193,6 @@ export const rules = {
         skipped: { label: 'Escluse', tip: "Restano nell'editor, la partita non le ha" },
         unused: { label: 'Inutilizzate', tip: "Spente all'inizio e nessuna regola le attiva" },
       },
-      warningsWait: 'Aspetta la verifica della mappa, ancora in costruzione',
       uses: 'Che usano',
       usesPlaceholder: "Scrivi un giocatore, un punto, un'area o un gruppo",
       usesLabel: 'Mostra le regole che usano',

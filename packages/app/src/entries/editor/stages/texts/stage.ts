@@ -1,5 +1,12 @@
 import { LANGUAGES, type Language } from '@open-northland/data';
-import type { BriefingDocument, GroupId, PageId, RuleId, TextId } from '@open-northland/data/map-format';
+import type {
+  AssetId,
+  BriefingDocument,
+  GroupId,
+  PageId,
+  RuleId,
+  TextId,
+} from '@open-northland/data/map-format';
 import type { AssetStep } from '@open-northland/editor/assets';
 import { type History, swapChanges } from '@open-northland/editor/history';
 import type { CatalogueText, MapModel } from '@open-northland/editor/model';
@@ -131,6 +138,13 @@ export interface TextsStage {
   /** Open text `text` of the main map in „Teksty reguł”, the keyboard on its row in the second
    *  language shown, else in the required one. */
   openText(text: TextId): void;
+  /** Open „Teksty reguł” on the texts `language` misses, the keyboard on the first of them, as the
+   *  language's chip does. */
+  showMissing(language: Language): void;
+  /** Open „Mapa”, the keyboard on the description in the required language. */
+  openDescription(): void;
+  /** Open „Pliki”, the keyboard on the row of file `asset`. */
+  openFile(asset: AssetId): void;
   /** Writes „Nazwa mapy” in the required language as the stage's own field writes it, for the top
    *  bar's field. */
   renameMap(name: string): void;
@@ -806,6 +820,25 @@ export function createTextsStage(deps: TextsStageDeps): TextsStage {
         key: placeKey({ kind: 'record', subMap: null, text }),
         slot: beside === null ? 0 : 1,
       });
+    },
+    showMissing(language) {
+      filter = 'missing';
+      beside = language;
+      besideChosen = true;
+      tab = 'ruleTexts';
+      clearSearch();
+      relist();
+      tableView.focusFirstMissing();
+    },
+    openDescription() {
+      tab = 'map';
+      render();
+      mapTab.focus('description', required());
+    },
+    openFile(asset) {
+      tab = 'files';
+      render();
+      files.reveal(asset);
     },
     renameMap(name) {
       const entry = texts.entryOf({ kind: 'title' });

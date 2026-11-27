@@ -229,11 +229,10 @@ describe('the Rules stage', () => {
     expect(numbers()).toEqual(['1', '2', '3', '4']);
   });
 
-  it("marks a rule's warnings from the map's problems, which „Z uwagami” waits for", async () => {
+  it("marks a rule's warnings from the map's problems, which „Z uwagami” filters by", async () => {
     const { stage, words } = await open();
     click(buttonNamed('Filtry'));
     const warnings = buttonNamed(words.rules.list.filters.toggles.warnings.label);
-    expect(warnings.getAttribute('aria-disabled')).toBe('true');
     const warning: ProblemRow = {
       section: 'warning',
       check: 'terrain.unknownMaterial',
@@ -251,7 +250,6 @@ describe('the Rules stage', () => {
     };
     stage.showProblems([warning]);
     expect(row(4).querySelector('.editor-mark')?.textContent).toBe('1');
-    expect(warnings.hasAttribute('aria-disabled')).toBe(false);
     click(warnings);
     expect(numbers()).toEqual(['4']);
   });

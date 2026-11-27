@@ -13,8 +13,8 @@ export interface OpenMapExportDeps {
   readonly saver: Pick<MapSaver, 'stored' | 'unsaved' | 'failure' | 'save' | 'exportZip'>;
   /** The open map's name in the author's language; null without one. */
   readonly name: () => string | null;
-  /** Whether the game refuses the open map, which makes its file a draft. */
-  readonly draft: () => boolean;
+  /** Whether the game refuses the open map as it stands, which makes its file a draft. */
+  readonly draft: () => Promise<boolean>;
   readonly deliver?: (zip: Uint8Array<ArrayBuffer>, name: string) => Promise<Delivered>;
 }
 
@@ -46,7 +46,7 @@ export function createOpenMapExport(deps: OpenMapExportDeps): OpenMapExport {
     const delivered: Delivered =
       written.kind === 'failed'
         ? { kind: 'failed' }
-        : await deliver(written.zip, mapFileName(deps.name(), deps.draft(), words));
+        : await deliver(written.zip, mapFileName(deps.name(), await deps.draft(), words));
     if (delivered.kind === 'failed') toast(words.saveFailed);
     else if (delivered.kind === 'saved') {
       const said = asStored ? words.saved : saver.stored ? words.savedAsOpen : words.savedCopy;

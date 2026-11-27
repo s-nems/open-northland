@@ -219,7 +219,7 @@ export async function openRulesStage(
     },
   });
   document.body.append(stage.element);
-  stage.showProblems(null);
+  stage.showProblems([]);
   return { words, model, history, stage, toasts, opens, map, sounds, trails };
 }
 

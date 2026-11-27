@@ -1,0 +1,111 @@
+import type { MapContentNames } from '@open-northland/data/map-format';
+import type { Finding } from '@open-northland/editor/check';
+import type { MapModel } from '@open-northland/editor/model';
+import { diag } from '../../../../diag/index.js';
+import { changesOf, postedMap } from '../../save/changes.js';
+import type { CheckRequest, CheckResponse } from './protocol.js';
+
+/** The page's end of the check worker. */
+export interface CheckLink {
+  post(request: CheckRequest): void;
+  /** `receive` takes each answer; `failed` is told once when the worker died. */
+  listen(receive: (response: CheckResponse) => void, failed: (error: Error) => void): void;
+  close(): void;
+}
+
+/** The game's stages over the open map, read in the check worker. */
+export interface GameStageCheck {
+  /** The findings of the last answer; none before the first. */
+  readonly findings: readonly Finding[];
+  /** The model's generation the last answer read; null before the first. */
+  readonly checkedAt: number | null;
+  /** Asks for the map as it stands now and resolves once that answer is in, or failed. */
+  check(): Promise<void>;
+  dispose(): void;
+}
+
+/**
+ * The game's stages over `model` against `names`, off the page's thread. Each request posts only what
+ * changed since the one before, and a worker that died is started again with the map as it stands. A
+ * failed check keeps the last findings.
+ */
+export function createGameStageCheck(
+  model: MapModel,
+  names: MapContentNames,
+  connect: () => CheckLink,
+): GameStageCheck {
+  let link: CheckLink | null = null;
+  let postedAt = 0;
+  let nextId = 0;
+  let findings: readonly Finding[] = [];
+  let checkedAt: number | null = null;
+  const pending = new Map<number, { readonly at: number; readonly settle: () => void }>();
+
+  const connected = (): CheckLink => {
+    if (link !== null) return link;
+    const opened = connect();
+    link = opened;
+    opened.listen(
+      (response) => {
+        const waiting = pending.get(response.id);
+        pending.delete(response.id);
+        if (waiting === undefined) return;
+        if (response.kind === 'checked') {
+          findings = response.findings;
+          checkedAt = waiting.at;
+        } else diag.warn('content', 'the map check failed', { message: response.message });
+        waiting.settle();
+      },
+      (error) => {
+        diag.warn('content', 'the map check worker died', { message: error.message });
+        if (link === opened) link = null;
+        opened.close();
+        for (const { settle } of pending.values()) settle();
+        pending.clear();
+      },
+    );
+    opened.post({ kind: 'open', map: postedMap(model), names });
+    postedAt = model.generation;
+    return opened;
+  };
+
+  return {
+    get findings() {
+      return findings;
+    },
+    get checkedAt() {
+      return checkedAt;
+    },
+    check() {
+      const opened = connected();
+      const id = nextId++;
+      const at = model.generation;
+      const changes = changesOf(model, model.edited(postedAt));
+      postedAt = at;
+      return new Promise((resolve) => {
+        pending.set(id, { at, settle: resolve });
+        opened.post({ kind: 'check', id, changes });
+      });
+    },
+    dispose() {
+      link?.close();
+      link = null;
+      for (const { settle } of pending.values()) settle();
+      pending.clear();
+    },
+  };
+}
+
+/** A check worker of this page. */
+export function workerCheckLink(): CheckLink {
+  const worker = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' });
+  return {
+    post: (request) => worker.postMessage(request),
+    listen(receive, failed) {
+      worker.onmessage = (event: MessageEvent<CheckResponse>) => receive(event.data);
+      worker.onerror = (event) => failed(new Error(event.message || 'The check worker failed'));
+      worker.onmessageerror = () => failed(new Error('A check answer could not be read'));
+    },
+    close: () => worker.terminate(),
+  };
+}

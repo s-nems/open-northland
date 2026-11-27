@@ -60,7 +60,7 @@ function opened(state: {
     languageNames: LANGUAGE_NAMES,
     saver,
     name: () => 'Dolina',
-    draft: () => false,
+    draft: async () => false,
     deliver: async (_zip, name) => {
       done.delivered.push(name);
       return state.delivered ?? { kind: 'saved', name };

@@ -5,7 +5,7 @@ export {
   type NodeAt,
   type ProblemChecker,
 } from './checker.js';
-export type { AddonName, Fix, FixPlace } from './fix.js';
+export { type AddonName, type Fix, type FixPlace, stageOfFix } from './fix.js';
 export { type CheckId, definitionOf, type EditorCheckId } from './ids.js';
 export {
   buildProblemReport,

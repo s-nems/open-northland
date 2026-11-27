@@ -4,6 +4,8 @@ import { holdEditorPlace } from '../../../update/watcher.js';
 import { desktopMapsPort } from '../../../view/platform/desktop-bridge.js';
 import { holdDocument, replaceEntryUrl } from '../../../view/platform/navigation-guard.js';
 import { savedAddress } from '../address.js';
+import { createMapProblems, type MapProblems } from '../check/problems.js';
+import { createGameStageCheck, workerCheckLink } from '../check/worker/link.js';
 import type { LibraryClient } from '../library/client.js';
 import { copyTitle, listedTitles } from '../save/copy-name.js';
 import { type OpenedMap, saveStamp } from '../save/open.js';
@@ -28,6 +30,8 @@ export interface EditorSession {
   /** The one history of the map; each edit's end settles the view showing the map then. */
   readonly history: History;
   readonly saver: MapSaver;
+  /** The map's problems, which the Check stage lists, checked as the map changes. */
+  readonly problems: MapProblems;
   /** The library's worker, which opened a map of the library and makes its copies. */
   readonly library: LibraryClient;
   /** The region „Zaznacz” copied, kept through every view of the map. */
@@ -79,6 +83,12 @@ export function openEditorSession(
     history,
     copyTitle: copyTitleOf,
   });
+  const problems = createMapProblems({
+    model,
+    history,
+    checks: [],
+    game: createGameStageCheck(model, names, workerCheckLink),
+  });
   // A copy or a new map takes its own address once the library holds it, so a reload opens it.
   let addressed = stored;
   const followSaves = (): void => {
@@ -106,12 +116,14 @@ export function openEditorSession(
           await waited;
         }
         await view?.idle();
+        await problems.settled();
       },
     });
   return {
     opened,
     history,
     saver,
+    problems,
     library,
     regionClipboard: createRegionClipboard(),
     revision,
@@ -127,6 +139,7 @@ export function openEditorSession(
       debug?.remove();
       stopFollowingSaves();
       releaseUpdatePlace();
+      problems.dispose();
       saver.dispose();
       library.dispose();
     },

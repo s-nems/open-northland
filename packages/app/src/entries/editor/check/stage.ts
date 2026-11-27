@@ -1,31 +1,25 @@
-import type { ProblemRow, ProblemSubject } from '@open-northland/editor/check';
+import { type Finding, type ProblemRow, problemRowKey, stageOfFix } from '@open-northland/editor/check';
 import type { StageId } from '@open-northland/editor/model';
 import type { ElevationField } from '@open-northland/render/data';
 import { type EditorMessages, editorEach } from '../../../i18n/editor/index.js';
 import { formatMessage } from '../../../i18n/index.js';
 import type { CameraController } from '../../../view/camera/index.js';
-import type { Problems } from '../shell/marks.js';
+import type { CellGrid } from '../layers/cells.js';
 import type { Trail, TrailEntry } from '../shell/trail.js';
-import { createProblemList, type ListState, rowSentence } from './list.js';
+import { createProblemList, type ListState } from './list.js';
 import { createPlaceMarker } from './marker.js';
 import { placeOf } from './place.js';
+import type { MapProblems } from './problems.js';
 import { followMark, type ListMark, markStop, stepFrom, type WalkStop, walked, whereIs } from './walk.js';
 import './check.css';
 
-/** The open map's problems: the editor's checks over the map, folded with its intended marks. */
-export interface MapProblems {
-  /** The rows now, in the report's order, rechecked where the map changed. */
-  rows(): readonly ProblemRow[];
-  /** Mark every finding of a warning row intended, or take the marks back: an edit of the map. */
-  setIntended(row: ProblemRow, intended: boolean): void;
-}
-
 export interface CheckStageDeps {
   readonly words: EditorMessages;
-  /** Null while no check runs on the map. */
-  readonly problems: MapProblems | null;
-  /** In cells, which a cell subject's index counts row by row. */
-  readonly mapWidth: number;
+  readonly problems: Pick<MapProblems, 'rows' | 'setIntended'>;
+  /** A row's sentence. */
+  readonly sentence: (row: ProblemRow) => string;
+  /** The map's cells, whose index a cell subject counts row by row. */
+  readonly cells: CellGrid;
   readonly elevation: ElevationField;
   readonly camera: Pick<CameraController, 'centreOn' | 'uncoveredView'>;
   readonly trail: Trail;
@@ -33,8 +27,8 @@ export interface CheckStageDeps {
   /** The stage open now. */
   readonly stage: () => StageId;
   readonly openStage: (stage: StageId) => void;
-  /** Show the thing a finding is about in the stage that opened for it. */
-  readonly show: (subject: ProblemSubject) => void;
+  /** Put the keyboard on the control a finding's fix names, in the stage that opened for it. */
+  readonly show: (finding: Finding) => void;
   /** Read the rows again and show them in the list, the status bar and the tabs. */
   readonly showProblems: () => void;
 }
@@ -51,26 +45,30 @@ export interface CheckStage {
   /** The layer over the map view the place's ring draws on. */
   readonly marker: HTMLElement;
   /** The rows the list shows, which the tabs and the status bar count. */
-  rows(): Problems;
+  rows(): readonly ProblemRow[];
   /** Read the rows again and draw the list and the walk's trail. */
   refresh(): void;
   step(direction: 1 | -1): void;
+  /** Open the fix of finding `finding` of the row `row` stands for now, as its button in the list
+   *  does. */
+  open(row: ProblemRow, finding: number): void;
   dispose(): void;
 }
 
 export function createCheckStage(deps: CheckStageDeps): CheckStage {
   const { words } = deps;
-  let rows: Problems = null;
+  let rows: readonly ProblemRow[] = [];
   let mark: ListMark | null = null;
   /** The trail entry of the walk, and the sentence of the problem it stands on. */
   let walkTrail: TrailEntry | null = null;
   let about = '';
   const marker = createPlaceMarker(deps.camera);
   const stopAt = (index: number, finding: number): WalkStop | null => {
-    const row = rows?.[index];
+    const row = rows[index];
     return row === undefined ? null : { row, finding };
   };
   const list = createProblemList(words, {
+    sentence: deps.sentence,
     mark(index) {
       const stop = stopAt(index, 0);
       if (stop !== null) markAt(stop);
@@ -80,20 +78,20 @@ export function createCheckStage(deps: CheckStageDeps): CheckStage {
       if (stop !== null) openFix(stop, false);
     },
     setIntended(index, intended) {
-      const row = rows?.[index];
-      if (row === undefined || deps.problems === null) return;
-      deps.problems.setIntended(row, intended);
+      const row = rows[index];
+      if (row === undefined) return;
+      if (!deps.problems.setIntended(row, intended)) deps.toast(words.check.intendedFull);
       deps.showProblems();
     },
     step: (direction) => step(direction),
   });
 
-  const walkedCount = (): number => rows?.filter(walked).length ?? 0;
+  const walkedCount = (): number => rows.filter(walked).length;
   /** Where the walk stands, read with `template` („Sprawdzenie {at} z {count}”), a folded row's finding
    *  after it; null when the mark is on no walked row. */
   const reading = (template: string): string | null => {
-    const place = rows === null ? null : whereIs(rows, mark);
-    const row = place === null ? undefined : rows?.[place.index];
+    const place = whereIs(rows, mark);
+    const row = place === null ? undefined : rows[place.index];
     if (place === null || place.walkIndex === null || row === undefined) return null;
     const position = formatMessage(template, { at: place.walkIndex + 1, count: walkedCount() });
     if (row.findings.length < 2 || place.finding === null) return position;
@@ -106,12 +104,11 @@ export function createCheckStage(deps: CheckStageDeps): CheckStage {
   const trailText = (): string => {
     const shown = reading(words.check.trail);
     if (shown !== null) return shown;
-    const left =
-      rows === null || whereIs(rows, mark) === null ? words.check.trailFixed : words.check.trailIntended;
+    const left = whereIs(rows, mark) === null ? words.check.trailFixed : words.check.trailIntended;
     return formatMessage(left, { count: walkedCount() });
   };
   const listState = (): ListState => {
-    const place = rows === null ? null : whereIs(rows, mark);
+    const place = whereIs(rows, mark);
     const count = walkedCount();
     return {
       current: place === null ? null : { index: place.index, finding: place.finding },
@@ -124,9 +121,9 @@ export function createCheckStage(deps: CheckStageDeps): CheckStage {
   };
   const draw = (): void => list.show(rows, listState());
 
-  /** Move the view to the subject's place and ring it; whether it has one. */
-  const centre = (subject: ProblemSubject | undefined): boolean => {
-    const at = subject === undefined ? null : placeOf(subject, deps.mapWidth, deps.elevation);
+  /** Move the view to the finding's place and ring it; whether it has one. */
+  const centre = (finding: Finding | undefined): boolean => {
+    const at = finding === undefined ? null : placeOf(finding, deps.cells, deps.elevation);
     if (at === null) return false;
     deps.camera.centreOn(at.x, at.y);
     marker.show(at);
@@ -134,9 +131,8 @@ export function createCheckStage(deps: CheckStageDeps): CheckStage {
   };
 
   function markAt(stop: WalkStop): void {
-    if (rows === null) return;
     mark = markStop(rows, stop);
-    centre(stop.row.findings[stop.finding]?.subject);
+    centre(stop.row.findings[stop.finding]);
     draw();
     list.reveal();
   }
@@ -144,14 +140,15 @@ export function createCheckStage(deps: CheckStageDeps): CheckStage {
   /** Open the row's stage at the fix of one of its findings and leave the walk on the trail; `announce`
    *  names the problem in a toast, for a step taken outside Check. */
   function openFix(stop: WalkStop, announce: boolean): void {
-    if (rows === null) return;
     const fromList = list.element.contains(document.activeElement);
     mark = markStop(rows, stop);
-    about = rowSentence(words, stop.row);
-    if (deps.stage() !== stop.row.stage) deps.openStage(stop.row.stage);
-    const subject = stop.row.findings[stop.finding]?.subject;
-    if (subject !== undefined) deps.show(subject);
-    const placed = centre(subject);
+    about = deps.sentence(stop.row);
+    const finding = stop.row.findings[stop.finding];
+    const fix = finding?.fix ?? null;
+    const stage = fix === null ? stop.row.stage : stageOfFix(fix.to);
+    if (deps.stage() !== stage) deps.openStage(stage);
+    if (finding !== undefined) deps.show(finding);
+    const placed = centre(finding);
     draw();
     walkTrail = deps.trail.show(trailText(), 'check', {
       steps: [
@@ -180,8 +177,8 @@ export function createCheckStage(deps: CheckStageDeps): CheckStage {
   /** Walking reads the list again, so a fixed problem drops out and the numbers follow. */
   function step(direction: 1 | -1): void {
     deps.showProblems();
-    const stop = rows === null ? null : stepFrom(rows, mark, direction);
-    if (stop === null) deps.toast(rows === null ? words.check.notRunningWalk : words.check.nothingToFix);
+    const stop = stepFrom(rows, mark, direction);
+    if (stop === null) deps.toast(words.check.nothingToFix);
     else if (deps.stage() !== 'check') openFix(stop, true);
     else markAt(stop);
   }
@@ -191,16 +188,21 @@ export function createCheckStage(deps: CheckStageDeps): CheckStage {
     marker: marker.element,
     rows: () => rows,
     refresh() {
-      rows = deps.problems?.rows() ?? null;
-      if (rows !== null) mark = followMark(rows, mark);
+      rows = deps.problems.rows();
+      mark = followMark(rows, mark);
       draw();
       if (walkTrail?.current !== true) return;
       // A problem fixed or changed without a step: the trail follows the list, and names the last one.
-      const row = rows?.[whereIs(rows, mark)?.index ?? -1];
-      if (row !== undefined) about = rowSentence(words, row);
+      const row = rows[whereIs(rows, mark)?.index ?? -1];
+      if (row !== undefined) about = deps.sentence(row);
       walkTrail.relabel(trailText(), about);
     },
     step,
+    open(row, finding) {
+      const key = problemRowKey(row);
+      const now = rows.find((each) => problemRowKey(each) === key);
+      if (now !== undefined) openFix({ row: now, finding }, false);
+    },
     dispose: marker.dispose,
   };
 }

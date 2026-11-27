@@ -130,7 +130,7 @@ function metaPlace(map: MapContent, path: FindingPlace['path']): Located | null 
         : {
             subject: { subMap: null, thing: { kind: 'asset', asset: asset.id } },
             stage: 'texts',
-            to: { kind: 'files' },
+            to: { kind: 'file', asset: asset.id },
           };
     }
     case 'ending':
@@ -176,10 +176,11 @@ function scriptPlace(
     case 'units': {
       const unit = script.units[at];
       if (unit === undefined) return null;
+      const owner = unit.seat === 'wild' ? 'objects' : 'players';
       return {
         subject: subject({ kind: 'id', id: unit.id }),
-        stage: unit.seat === 'wild' ? 'objects' : 'players',
-        to: { kind: 'unit', unit: unit.id },
+        stage: owner,
+        to: { kind: 'unit', unit: unit.id, stage: owner },
         node: { hx: unit.hx, hy: unit.hy },
       };
     }
@@ -272,7 +273,7 @@ function labelOf(map: MapContent, to: FixPlace, fills: boolean): CatalogueText {
     case 'ending':
     case 'players':
     case 'description':
-    case 'files':
+    case 'file':
       return text(to.kind);
   }
 }

@@ -1,13 +1,5 @@
 import { GLYPH } from '../../../../hud/dom/icons.js';
-import {
-  button,
-  element,
-  isDisabled,
-  setAttribute,
-  setDisabled,
-  setTip,
-  write,
-} from '../../../../hud/dom/parts/dom.js';
+import { button, element, isDisabled, setAttribute, setTip, write } from '../../../../hud/dom/parts/dom.js';
 import { quietTextField } from '../../../../hud/dom/parts/text-field.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../i18n/index.js';
@@ -19,8 +11,6 @@ import { findCandidates, type UseCandidate } from './uses.js';
 export interface FilterState {
   readonly filters: ReadonlySet<RuleFilter>;
   readonly uses: UseCandidate | null;
-  /** Whether the map's problems are known, without which „Z uwagami” has nothing to read. */
-  readonly warningsKnown: boolean;
 }
 
 export interface FilterPopoverDeps {
@@ -115,12 +105,10 @@ export function createFilterPopover(deps: FilterPopoverDeps): FilterPopover {
   }
 
   function draw(): void {
-    const { filters, uses, warningsKnown } = deps.state();
+    const { filters, uses } = deps.state();
     for (const { filter, toggle } of buttons) {
       setAttribute(toggle, 'aria-pressed', String(filters.has(filter)));
-      const waits = filter === 'warnings' && !warningsKnown;
-      setDisabled(toggle, waits);
-      setTip(toggle, waits ? words.filters.warningsWait : words.filters.toggles[filter].tip);
+      setTip(toggle, words.filters.toggles[filter].tip);
     }
     chosen.replaceChildren();
     chosen.hidden = uses === null;

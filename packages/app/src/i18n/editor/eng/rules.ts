@@ -191,7 +191,6 @@ export const rules = {
         skipped: { label: 'Left out', tip: 'They stay in the editor, the game does not have them' },
         unused: { label: 'Unused', tip: 'Switched off at the start and no rule switches them on' },
       },
-      warningsWait: 'Waits for the map check, which is still being built',
       uses: 'That use',
       usesPlaceholder: 'Type a player, point, area or group',
       usesLabel: 'Show the rules that use',

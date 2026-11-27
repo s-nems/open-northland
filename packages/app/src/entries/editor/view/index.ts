@@ -398,8 +398,7 @@ function mountMapView(
     objects,
     playerChoices: choices,
     regionClipboard: session.regionClipboard,
-    // No check runs on the model yet.
-    problems: null,
+    problems: session.problems,
     names,
     world: () => shellWorld,
     units,

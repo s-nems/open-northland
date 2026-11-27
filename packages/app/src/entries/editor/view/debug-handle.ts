@@ -9,7 +9,8 @@ export interface EditorDebug {
   readonly history: History;
   /** The saves of the open map. */
   readonly saver: MapSaver;
-  /** Resolves once the view draws everything told so far, the rebuilt world included. */
+  /** Resolves once the view draws everything told so far, the rebuilt world included, and the map's
+   *  check has read the map as it stands. */
   readonly idle: () => Promise<void>;
 }
 

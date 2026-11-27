@@ -42,8 +42,6 @@ export const check = {
   showEach: 'Jeden zeigen ({count})',
   foldEach: 'Liste einklappen',
   clear: 'Nichts zu beheben. Die Karte ist spielbereit.',
-  notRunning:
-    'Die Prüfung der Karte entsteht noch. Hier wird stehen, was das Spiel am Laden der Karte hindert und was einen Blick wert ist, und jede Zeile wird zu ihrer Behebung führen.',
   trail: 'Prüfung {at} von {count}',
   trailFixed: 'Prüfung: behoben, {count} in der Liste',
   trailIntended: 'Prüfung: gewollt, {count} in der Liste',
@@ -70,5 +68,208 @@ export const check = {
     openPlan: 'Computerplan zeigen',
     emptyPlan: 'Der Computerplan von Spieler {seat} ({name}) hat ein leeres Feld.',
   },
-  notRunningWalk: 'Die Prüfung der Karte entsteht noch. Eine Liste der Probleme gibt es noch nicht.',
+  steps: {
+    intended: 'als „So gewollt“ markiert',
+    unmarked: 'Markierung „So gewollt“ entfernt',
+  },
+  intendedFull: 'Die Karte fasst keine weiteren Markierungen „So gewollt“. Entferne eine, um eine neue zu setzen.',
+  moreLinks: 'Und {count} weitere: Geh sie mit F8 oder „Nächstes“ durch.',
+  fix: {
+    rule: 'Regel #{number} öffnen',
+    namedRule: 'Regel #{number} „{label}“ öffnen',
+    fill: {
+      conditions: 'Regel #{number} ergänzen: Bedingung {index}',
+      actions: 'Regel #{number} ergänzen: Aktion {index}',
+    },
+    line: {
+      conditions: 'Regel #{number} öffnen: Bedingung {index}',
+      actions: 'Regel #{number} öffnen: Aktion {index}',
+    },
+    group: 'Gruppe {number} öffnen',
+    namedGroup: 'Gruppe „{label}“ öffnen',
+    place: 'Ort ({x}, {y}) zeigen',
+    namedPlace: 'Ort „{label}“ zeigen',
+    seat: 'Spieler {seat} zeigen',
+    players: 'Spieler öffnen',
+    unit: 'Auf der Karte zeigen',
+    text: 'Text zeigen',
+    page: 'Briefingseite öffnen',
+    missingTexts: 'Fehlende Texte zeigen',
+    description: 'Beschreibung schreiben',
+    file: 'Datei zeigen',
+    map: 'Auf der Karte zeigen',
+    ending: 'Festlegen, wie das Spiel endet',
+    addon: {
+      siege: '„Belagerung“ öffnen',
+      gearSchedule: '„Ausrüstung im Lauf der Zeit“ öffnen',
+      heroes: '„Helden“ öffnen',
+      deathDrops: '„Beute von Gefallenen“ öffnen',
+      demobilizedStart: '„Start ohne Heer“ öffnen',
+      mode: '„Modus dieser Karte“ öffnen',
+    },
+  },
+  problems: {
+    players: {
+      unlistedSeat: 'Die Karte nennt Spieler {seat}, den es auf ihr nicht gibt. Das Spiel übergeht alles, was ihn betrifft.',
+      addPlayers: 'Spieler hinzufügen: Auf dieser Karte spielt noch niemand.',
+      placeStarts: 'Startpunkte der Spieler setzen: wo jeder mit seinem Hauptquartier beginnt.',
+      computerWithoutUnit: {
+        one: '{count} vom Computer gesteuerter Spieler hat keine Einheit, und keine Regel nennt ihn: Er tut im Spiel nichts.',
+        few: '{count} vom Computer gesteuerte Spieler haben keine Einheit, und keine Regel nennt sie: Sie tun im Spiel nichts.',
+        many: '{count} vom Computer gesteuerte Spieler haben keine Einheit, und keine Regel nennt sie: Sie tun im Spiel nichts.',
+      },
+      noHeadquarters: {
+        one: '{count} Spieler, den ein Mensch nehmen kann, hat im Gefecht Einheiten, aber kein Hauptquartier, von dem ein Spiel meist beginnt.',
+        few: '{count} Spieler, die ein Mensch nehmen kann, haben im Gefecht Einheiten, aber kein Hauptquartier, von dem ein Spiel meist beginnt.',
+        many: '{count} Spieler, die ein Mensch nehmen kann, haben im Gefecht Einheiten, aber kein Hauptquartier, von dem ein Spiel meist beginnt.',
+      },
+      closedWithUnits: 'Spieler {seat} ({seatName}) ist geschlossen, hat aber Einheiten auf der Karte ({units}). Nichts davon erscheint im Spiel.',
+      closedNamedByRules: 'Spieler {seat} ({seatName}) ist geschlossen, aber Regeln nutzen ihn ({rules}). Diese Regeln finden keine seiner Leute oder Gebäude.',
+      offerAtNoComputer: 'Spieler {seat} ({seatName}) hat Handelsangebote, aber das Spiel handelt nur in Gebäuden von Spielern, die der Computer steuert: Diese Angebote wirken nicht.',
+      keptLobbyRows: {
+        one: '{count} Zeile der Raumeinstellungen kam unverändert aus dem Original: Der Editor zeigt und ändert sie nicht.',
+        few: '{count} Zeilen der Raumeinstellungen kamen unverändert aus dem Original: Der Editor zeigt und ändert sie nicht.',
+        many: '{count} Zeilen der Raumeinstellungen kamen unverändert aus dem Original: Der Editor zeigt und ändert sie nicht.',
+      },
+      keptPlanRows: {
+        one: 'Im Plan von Spieler {seat} ({seatName}) kam {count} Zeile unverändert aus dem Original: Der Editor zeigt und ändert sie nicht.',
+        few: 'Im Plan von Spieler {seat} ({seatName}) kamen {count} Zeilen unverändert aus dem Original: Der Editor zeigt und ändert sie nicht.',
+        many: 'Im Plan von Spieler {seat} ({seatName}) kamen {count} Zeilen unverändert aus dem Original: Der Editor zeigt und ändert sie nicht.',
+      },
+      startApart: {
+        one: '{count} Startpunkt liegt auf einem anderen Land als die meisten: Seine Leute können die anderen nicht zu Fuß erreichen.',
+        few: '{count} Startpunkte liegen auf einem anderen Land als die meisten: Ihre Leute können die anderen nicht zu Fuß erreichen.',
+        many: '{count} Startpunkte liegen auf einem anderen Land als die meisten: Ihre Leute können die anderen nicht zu Fuß erreichen.',
+      },
+      startOnScrap: {
+        one: '{count} Startpunkt steht auf einem Fetzen Land, von dem niemand irgendwohin gehen kann.',
+        few: '{count} Startpunkte stehen auf Fetzen Land, von denen niemand irgendwohin gehen kann.',
+        many: '{count} Startpunkte stehen auf Fetzen Land, von denen niemand irgendwohin gehen kann.',
+      },
+    },
+    rules: {
+      rawCondition: {
+        one: '{count} Regelbedingung ist so geschrieben, dass das Spiel sie nicht versteht. Das Spiel hält sie für immer erfüllt.',
+        few: '{count} Regelbedingungen sind so geschrieben, dass das Spiel sie nicht versteht. Das Spiel hält sie für immer erfüllt.',
+        many: '{count} Regelbedingungen sind so geschrieben, dass das Spiel sie nicht versteht. Das Spiel hält sie für immer erfüllt.',
+      },
+      rawAction: {
+        one: '{count} Regelaktion ist so geschrieben, dass das Spiel sie nicht versteht. Das Spiel tut damit nichts.',
+        few: '{count} Regelaktionen sind so geschrieben, dass das Spiel sie nicht versteht. Das Spiel tut damit nichts.',
+        many: '{count} Regelaktionen sind so geschrieben, dass das Spiel sie nicht versteht. Das Spiel tut damit nichts.',
+      },
+      repeatWithoutPause: {
+        one: '{count} Regel wiederholt sich ohne Zeitbedingung und wirkt daher bei jeder Prüfung der Regeln, solange ihre Bedingungen erfüllt sind.',
+        few: '{count} Regeln wiederholen sich ohne Zeitbedingung und wirken daher bei jeder Prüfung der Regeln, solange ihre Bedingungen erfüllt sind.',
+        many: '{count} Regeln wiederholen sich ohne Zeitbedingung und wirken daher bei jeder Prüfung der Regeln, solange ihre Bedingungen erfüllt sind.',
+      },
+      wildSeatUnread: {
+        one: 'In {count} Regelzeile steht „wild“ dort, wo das Spiel nur die Spieler der Karte liest: Diese Zeile bewirkt nichts.',
+        few: 'In {count} Regelzeilen steht „wild“ dort, wo das Spiel nur die Spieler der Karte liest: Diese Zeilen bewirken nichts.',
+        many: 'In {count} Regelzeilen steht „wild“ dort, wo das Spiel nur die Spieler der Karte liest: Diese Zeilen bewirken nichts.',
+      },
+      animalsReadBuildings: {
+        one: 'In {count} Regelzeile steht eine Gebäudegruppe dort, wo das Spiel Tiere sucht: Es findet keine.',
+        few: 'In {count} Regelzeilen steht eine Gebäudegruppe dort, wo das Spiel Tiere sucht: Es findet keine.',
+        many: 'In {count} Regelzeilen steht eine Gebäudegruppe dort, wo das Spiel Tiere sucht: Es findet keine.',
+      },
+      placeOffMap: {
+        one: '{count} Ort liegt außerhalb der Karte: Die Regeln, die ihn nutzen, finden dort nichts.',
+        few: '{count} Orte liegen außerhalb der Karte: Die Regeln, die sie nutzen, finden dort nichts.',
+        many: '{count} Orte liegen außerhalb der Karte: Die Regeln, die sie nutzen, finden dort nichts.',
+      },
+      endingFolderGone: 'Der Regelordner, den der Editor für das Spielende geschrieben hat, ist weg: Die Wahl unter „Wie das Spiel endet“ hat keine eigenen Regeln mehr.',
+      noWayToWin: 'Keine Regel, die das Spiel ausführt, bringt einen Sieg: Das Spiel lädt die Karte, aber niemand kann sie gewinnen.',
+      endingWaiting: 'Das Spielende wartet auf Spieler: Seine Regel entsteht, sobald die Karte einen menschlichen Spieler und einen Gegenüber hat.',
+      endingOutdated: 'Die Regeln des Spielendes wurden für eine andere Kartenart oder andere Spieler geschrieben, als diese Karte jetzt hat: Wähle das Spielende neu.',
+      neverSwitchedOn: {
+        one: '{count} Regel ist zu Beginn aus, und keine andere Regel schaltet sie ein: Sie greift nie.',
+        few: '{count} Regeln sind zu Beginn aus, und keine andere Regel schaltet sie ein: Sie greifen nie.',
+        many: '{count} Regeln sind zu Beginn aus, und keine andere Regel schaltet sie ein: Sie greifen nie.',
+      },
+      anyWithoutConditions: {
+        one: '{count} Regel wartet auf „irgendeine der Bedingungen“ und hat keine: Sie greift nie.',
+        few: '{count} Regeln warten auf „irgendeine der Bedingungen“ und haben keine: Sie greifen nie.',
+        many: '{count} Regeln warten auf „irgendeine der Bedingungen“ und haben keine: Sie greifen nie.',
+      },
+      pauseUnpaced: {
+        one: '{count} Regel wiederholt sich, und ihre letzte Zeitbedingung bremst die Wiederholungen nur, wenn alle Bedingungen gelten müssen: hier nicht.',
+        few: '{count} Regeln wiederholen sich, und ihre letzte Zeitbedingung bremst die Wiederholungen nur, wenn alle Bedingungen gelten müssen: hier nicht.',
+        many: '{count} Regeln wiederholen sich, und ihre letzte Zeitbedingung bremst die Wiederholungen nur, wenn alle Bedingungen gelten müssen: hier nicht.',
+      },
+      untaggedGroup: {
+        one: 'In {count} Regelzeile ist „alle ohne Gruppe“ gewählt: Das sind fast alle Personen und Gebäude aller Spieler, und das Spielerfeld schränkt es nicht ein.',
+        few: 'In {count} Regelzeilen ist „alle ohne Gruppe“ gewählt: Das sind fast alle Personen und Gebäude aller Spieler, und das Spielerfeld schränkt es nicht ein.',
+        many: 'In {count} Regelzeilen ist „alle ohne Gruppe“ gewählt: Das sind fast alle Personen und Gebäude aller Spieler, und das Spielerfeld schränkt es nicht ein.',
+      },
+      emptyGroupDied: {
+        one: '{count} Bedingung „niemand lebt mehr“ schaut auf eine Gruppe, in die nichts kommt: Sie gilt vom Spielbeginn an.',
+        few: '{count} Bedingungen „niemand lebt mehr“ schauen auf Gruppen, in die nichts kommt: Sie gelten vom Spielbeginn an.',
+        many: '{count} Bedingungen „niemand lebt mehr“ schauen auf Gruppen, in die nichts kommt: Sie gelten vom Spielbeginn an.',
+      },
+      unusedPlace: {
+        one: '{count} Ort wird von keiner Regel und keinem Computerplan genutzt: Vielleicht blieb er von einer gelöschten Regel übrig.',
+        few: '{count} Orte werden von keiner Regel und keinem Computerplan genutzt: Vielleicht blieben sie von gelöschten Regeln übrig.',
+        many: '{count} Orte werden von keiner Regel und keinem Computerplan genutzt: Vielleicht blieben sie von gelöschten Regeln übrig.',
+      },
+      unusedGroup: {
+        one: '{count} Gruppe wird von keiner Regel und keinem Computerplan genutzt: Zu ihr zu gehören ändert im Spiel nichts.',
+        few: '{count} Gruppen werden von keiner Regel und keinem Computerplan genutzt: Zu ihnen zu gehören ändert im Spiel nichts.',
+        many: '{count} Gruppen werden von keiner Regel und keinem Computerplan genutzt: Zu ihnen zu gehören ändert im Spiel nichts.',
+      },
+      keptRuleRows: {
+        one: '{count} Regel hat Zeilen, die unverändert aus dem Original kamen: Der Editor zeigt und ändert sie nicht.',
+        few: '{count} Regeln haben Zeilen, die unverändert aus dem Original kamen: Der Editor zeigt und ändert sie nicht.',
+        many: '{count} Regeln haben Zeilen, die unverändert aus dem Original kamen: Der Editor zeigt und ändert sie nicht.',
+      },
+      keptMapRows: {
+        one: '{count} Zeile der Kartendaten kam unverändert aus dem Original: Der Editor zeigt und ändert sie nicht.',
+        few: '{count} Zeilen der Kartendaten kamen unverändert aus dem Original: Der Editor zeigt und ändert sie nicht.',
+        many: '{count} Zeilen der Kartendaten kamen unverändert aus dem Original: Der Editor zeigt und ändert sie nicht.',
+      },
+    },
+    texts: {
+      missingMainLanguage: {
+        one: '{count} Text hat keine Fassung in der Sprache der Karte: Der Spieler sieht ihn in einer anderen Sprache oder gar nicht.',
+        few: '{count} Texte haben keine Fassung in der Sprache der Karte: Der Spieler sieht sie in einer anderen Sprache oder gar nicht.',
+        many: '{count} Texte haben keine Fassung in der Sprache der Karte: Der Spieler sieht sie in einer anderen Sprache oder gar nicht.',
+      },
+      unusedFile: {
+        one: '{count} Datei der Karte wird nirgends genutzt und zählt dennoch zum Dateilimit.',
+        few: '{count} Dateien der Karte werden nirgends genutzt und zählen dennoch zum Dateilimit.',
+        many: '{count} Dateien der Karte werden nirgends genutzt und zählen dennoch zum Dateilimit.',
+      },
+      writeDescription: 'Füge eine kurze Beschreibung der Karte für die Kartenliste hinzu.',
+      missingTranslations: {
+        one: '{count} Text fehlt {language}: Der Spieler sieht ihn {fallback}.',
+        few: '{count} Texte fehlen {language}: Der Spieler sieht sie {fallback}.',
+        many: '{count} Texte fehlen {language}: Der Spieler sieht sie {fallback}.',
+      },
+    },
+    terrain: {
+      unknownMaterial: 'Die Karte nennt den Boden „{name}“, den diese Spielversion nicht kennt: Der Editor wählt dafür keine Muster und Übergänge.',
+      unknownPattern: 'Die Karte nutzt das Bodenmuster „{name}“, das diese Spielversion nicht kennt: Das Spiel zeigt diese Felder anders, und man läuft darüber wie über gewöhnliches Land.',
+      unknownTransition: 'Die Karte nutzt den Bodenübergang „{name}“, den diese Spielversion nicht kennt: Das Spiel zeichnet ihn nicht.',
+    },
+    objects: {
+      unknownObjectType: 'Die Karte setzt das Objekt „{name}“, das diese Spielversion nicht kennt: Das Spiel setzt es nicht.',
+      fishOffWater: {
+        one: '{count} Fischschwarm liegt außerhalb des Wassers: Kein Fischer fängt ihn.',
+        few: '{count} Fischschwärme liegen außerhalb des Wassers: Kein Fischer fängt sie.',
+        many: '{count} Fischschwärme liegen außerhalb des Wassers: Kein Fischer fängt sie.',
+      },
+      unitOffLand: {
+        one: '{count} Einheit steht auf Wasser oder auf Boden, den niemand begehen kann: Sie bleibt im Spiel stecken.',
+        few: '{count} Einheiten stehen auf Wasser oder auf Boden, den niemand begehen kann: Sie bleiben im Spiel stecken.',
+        many: '{count} Einheiten stehen auf Wasser oder auf Boden, den niemand begehen kann: Sie bleiben im Spiel stecken.',
+      },
+    },
+    check: {
+      staleMark: {
+        one: '{count} Markierung „So gewollt“ betrifft etwas, das es auf der Karte nicht mehr gibt: Sie markiert nichts.',
+        few: '{count} Markierungen „So gewollt“ betreffen etwas, das es auf der Karte nicht mehr gibt: Sie markieren nichts.',
+        many: '{count} Markierungen „So gewollt“ betreffen etwas, das es auf der Karte nicht mehr gibt: Sie markieren nichts.',
+      },
+    },
+  },
 } as const satisfies EditorMessages['check'];

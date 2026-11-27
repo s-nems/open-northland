@@ -190,7 +190,6 @@ export const rules = {
         skipped: { label: 'Ausgelassen', tip: 'Sie bleiben im Editor, das Spiel hat sie nicht' },
         unused: { label: 'Unbenutzt', tip: 'Zu Beginn ausgeschaltet, und keine Regel schaltet sie ein' },
       },
-      warningsWait: 'Wartet auf die Prüfung der Karte, die noch im Bau ist',
       uses: 'Die benutzen',
       usesPlaceholder: 'Spieler, Punkt, Bereich oder Gruppe eingeben',
       usesLabel: 'Regeln zeigen, die benutzen',

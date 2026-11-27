@@ -29,8 +29,6 @@ export const check = {
   showEach: '逐一顯示（{count}）',
   foldEach: '收起清單',
   clear: '沒有需要修正的地方。地圖可以開始遊戲了。',
-  notRunning:
-    '地圖檢查功能仍在製作中。這裡將列出導致遊戲無法載入地圖的問題和值得檢查的地方，每一行都會帶你去修正。',
   trail: '檢查：第{at}個，共{count}個',
   trailFixed: '檢查：已修正，清單中還有{count}個',
   trailIntended: '檢查：有意為之，清單中還有{count}個',
@@ -57,5 +55,208 @@ export const check = {
     openPlan: '顯示電腦計畫',
     emptyPlan: '玩家 {seat}（{name}）的電腦計畫有未填寫的欄位。',
   },
-  notRunningWalk: '地圖檢查功能仍在製作中。目前還沒有問題清單。',
+  steps: {
+    intended: '標記為「有意為之」',
+    unmarked: '取消「有意為之」標記',
+  },
+  intendedFull: '地圖放不下更多「有意為之」標記。請先取消一個，再標記新的。',
+  moreLinks: '還有 {count} 個：用 F8 或「下一個」逐個查看。',
+  fix: {
+    rule: '開啟規則 #{number}',
+    namedRule: '開啟規則 #{number}「{label}」',
+    fill: {
+      conditions: '補全規則 #{number}：條件 {index}',
+      actions: '補全規則 #{number}：動作 {index}',
+    },
+    line: {
+      conditions: '開啟規則 #{number}：條件 {index}',
+      actions: '開啟規則 #{number}：動作 {index}',
+    },
+    group: '開啟組 {number}',
+    namedGroup: '開啟組「{label}」',
+    place: '顯示地點 ({x}, {y})',
+    namedPlace: '顯示地點「{label}」',
+    seat: '顯示玩家 {seat}',
+    players: '開啟玩家',
+    unit: '在地圖上顯示',
+    text: '顯示文字',
+    page: '開啟簡報頁',
+    missingTexts: '顯示缺少的文字',
+    description: '撰寫簡介',
+    file: '顯示檔案',
+    map: '在地圖上顯示',
+    ending: '設定對局如何結束',
+    addon: {
+      siege: '開啟「圍城」',
+      gearSchedule: '開啟「定時裝備補給」',
+      heroes: '開啟「英雄」',
+      deathDrops: '開啟「陣亡者的戰利品」',
+      demobilizedStart: '開啟「無軍隊開局」',
+      mode: '開啟「本地圖的模式」',
+    },
+  },
+  problems: {
+    players: {
+      unlistedSeat: '地圖指向了不存在的玩家 {seat}。遊戲會略過與該玩家有關的一切。',
+      addPlayers: '新增玩家：這張地圖上還沒有任何人在玩。',
+      placeStarts: '放置玩家的起點：每人帶著總部開始的地方。',
+      computerWithoutUnit: {
+        one: '{count} 個由電腦控制的玩家沒有任何單位，也沒有規則指向它們：它們在對局中什麼也不會做。',
+        few: '{count} 個由電腦控制的玩家沒有任何單位，也沒有規則指向它們：它們在對局中什麼也不會做。',
+        many: '{count} 個由電腦控制的玩家沒有任何單位，也沒有規則指向它們：它們在對局中什麼也不會做。',
+      },
+      noHeadquarters: {
+        one: '遭遇戰中有 {count} 個人類可選的玩家有單位，卻沒有對局通常由此開始的總部。',
+        few: '遭遇戰中有 {count} 個人類可選的玩家有單位，卻沒有對局通常由此開始的總部。',
+        many: '遭遇戰中有 {count} 個人類可選的玩家有單位，卻沒有對局通常由此開始的總部。',
+      },
+      closedWithUnits: '玩家 {seat}（{seatName}）已關閉，但在地圖上有單位（{units}）。這些都不會出現在對局中。',
+      closedNamedByRules: '玩家 {seat}（{seatName}）已關閉，但有規則使用它（{rules}）。這些規則找不到它的人和建築。',
+      offerAtNoComputer: '玩家 {seat}（{seatName}）有貿易報價，但遊戲只在電腦控制的玩家的建築裡交易：這些報價不起作用。',
+      keptLobbyRows: {
+        one: '房間設定中有 {count} 行原樣沿用自原版：編輯器不顯示也不修改它們。',
+        few: '房間設定中有 {count} 行原樣沿用自原版：編輯器不顯示也不修改它們。',
+        many: '房間設定中有 {count} 行原樣沿用自原版：編輯器不顯示也不修改它們。',
+      },
+      keptPlanRows: {
+        one: '玩家 {seat}（{seatName}）的計畫中有 {count} 行原樣沿用自原版：編輯器不顯示也不修改它們。',
+        few: '玩家 {seat}（{seatName}）的計畫中有 {count} 行原樣沿用自原版：編輯器不顯示也不修改它們。',
+        many: '玩家 {seat}（{seatName}）的計畫中有 {count} 行原樣沿用自原版：編輯器不顯示也不修改它們。',
+      },
+      startApart: {
+        one: '{count} 個起點與大多數起點不在同一塊陸地上：那裡的人無法步行到達其他起點。',
+        few: '{count} 個起點與大多數起點不在同一塊陸地上：那裡的人無法步行到達其他起點。',
+        many: '{count} 個起點與大多數起點不在同一塊陸地上：那裡的人無法步行到達其他起點。',
+      },
+      startOnScrap: {
+        one: '{count} 個起點位於一小塊無路可走的陸地上。',
+        few: '{count} 個起點位於一小塊無路可走的陸地上。',
+        many: '{count} 個起點位於一小塊無路可走的陸地上。',
+      },
+    },
+    rules: {
+      rawCondition: {
+        one: '{count} 個規則條件的寫法遊戲無法理解。遊戲會把它們視為始終成立。',
+        few: '{count} 個規則條件的寫法遊戲無法理解。遊戲會把它們視為始終成立。',
+        many: '{count} 個規則條件的寫法遊戲無法理解。遊戲會把它們視為始終成立。',
+      },
+      rawAction: {
+        one: '{count} 個規則動作的寫法遊戲無法理解。遊戲不會執行它們。',
+        few: '{count} 個規則動作的寫法遊戲無法理解。遊戲不會執行它們。',
+        many: '{count} 個規則動作的寫法遊戲無法理解。遊戲不會執行它們。',
+      },
+      repeatWithoutPause: {
+        one: '{count} 條規則在沒有時間條件的情況下重複，所以只要條件成立，每次檢查規則時都會觸發。',
+        few: '{count} 條規則在沒有時間條件的情況下重複，所以只要條件成立，每次檢查規則時都會觸發。',
+        many: '{count} 條規則在沒有時間條件的情況下重複，所以只要條件成立，每次檢查規則時都會觸發。',
+      },
+      wildSeatUnread: {
+        one: '有 {count} 行規則在遊戲只讀取地圖玩家的位置選擇了「野生」：這些行不會起作用。',
+        few: '有 {count} 行規則在遊戲只讀取地圖玩家的位置選擇了「野生」：這些行不會起作用。',
+        many: '有 {count} 行規則在遊戲只讀取地圖玩家的位置選擇了「野生」：這些行不會起作用。',
+      },
+      animalsReadBuildings: {
+        one: '有 {count} 行規則在遊戲尋找動物的位置放了建築組：遊戲一個也找不到。',
+        few: '有 {count} 行規則在遊戲尋找動物的位置放了建築組：遊戲一個也找不到。',
+        many: '有 {count} 行規則在遊戲尋找動物的位置放了建築組：遊戲一個也找不到。',
+      },
+      placeOffMap: {
+        one: '{count} 個地點位於地圖之外：使用它們的規則在那裡什麼也找不到。',
+        few: '{count} 個地點位於地圖之外：使用它們的規則在那裡什麼也找不到。',
+        many: '{count} 個地點位於地圖之外：使用它們的規則在那裡什麼也找不到。',
+      },
+      endingFolderGone: '編輯器為對局結束寫下的規則資料夾不見了：「對局如何結束」的選擇不再有自己的規則。',
+      noWayToWin: '遊戲執行的規則中沒有一條會帶來勝利：遊戲會載入地圖，但沒有人能贏。',
+      endingWaiting: '對局結束方式在等待玩家：等地圖上有人類玩家和對手後，它的規則才會寫入。',
+      endingOutdated: '對局結束的規則是為另一種地圖或與現在不同的玩家寫的：請重新選擇結束方式。',
+      neverSwitchedOn: {
+        one: '{count} 條規則在開始時關閉，且沒有其他規則開啟它：它永遠不會觸發。',
+        few: '{count} 條規則在開始時關閉，且沒有其他規則開啟它：它永遠不會觸發。',
+        many: '{count} 條規則在開始時關閉，且沒有其他規則開啟它：它永遠不會觸發。',
+      },
+      anyWithoutConditions: {
+        one: '{count} 條規則等待「任一條件」，卻沒有任何條件：它永遠不會觸發。',
+        few: '{count} 條規則等待「任一條件」，卻沒有任何條件：它永遠不會觸發。',
+        many: '{count} 條規則等待「任一條件」，卻沒有任何條件：它永遠不會觸發。',
+      },
+      pauseUnpaced: {
+        one: '{count} 條規則會重複，而它最後的時間條件只有在必須滿足全部條件時才會抑制重複：這裡不會。',
+        few: '{count} 條規則會重複，而它最後的時間條件只有在必須滿足全部條件時才會抑制重複：這裡不會。',
+        many: '{count} 條規則會重複，而它最後的時間條件只有在必須滿足全部條件時才會抑制重複：這裡不會。',
+      },
+      untaggedGroup: {
+        one: '有 {count} 行規則選擇了「所有未分組者」：這幾乎是所有玩家的每個人和每座建築，玩家欄位也不會縮小範圍。',
+        few: '有 {count} 行規則選擇了「所有未分組者」：這幾乎是所有玩家的每個人和每座建築，玩家欄位也不會縮小範圍。',
+        many: '有 {count} 行規則選擇了「所有未分組者」：這幾乎是所有玩家的每個人和每座建築，玩家欄位也不會縮小範圍。',
+      },
+      emptyGroupDied: {
+        one: '{count} 個「沒有人存活」條件查看的組裡什麼也不會進入：它從對局開始就成立。',
+        few: '{count} 個「沒有人存活」條件查看的組裡什麼也不會進入：它從對局開始就成立。',
+        many: '{count} 個「沒有人存活」條件查看的組裡什麼也不會進入：它從對局開始就成立。',
+      },
+      unusedPlace: {
+        one: '{count} 個地點沒有被任何規則或電腦計畫使用：可能是刪除規則後留下的。',
+        few: '{count} 個地點沒有被任何規則或電腦計畫使用：可能是刪除規則後留下的。',
+        many: '{count} 個地點沒有被任何規則或電腦計畫使用：可能是刪除規則後留下的。',
+      },
+      unusedGroup: {
+        one: '{count} 個組沒有被任何規則或電腦計畫使用：屬於它在對局中不會改變任何東西。',
+        few: '{count} 個組沒有被任何規則或電腦計畫使用：屬於它在對局中不會改變任何東西。',
+        many: '{count} 個組沒有被任何規則或電腦計畫使用：屬於它在對局中不會改變任何東西。',
+      },
+      keptRuleRows: {
+        one: '{count} 條規則有原樣沿用自原版的行：編輯器不顯示也不修改它們。',
+        few: '{count} 條規則有原樣沿用自原版的行：編輯器不顯示也不修改它們。',
+        many: '{count} 條規則有原樣沿用自原版的行：編輯器不顯示也不修改它們。',
+      },
+      keptMapRows: {
+        one: '地圖資料中有 {count} 行原樣沿用自原版：編輯器不顯示也不修改它們。',
+        few: '地圖資料中有 {count} 行原樣沿用自原版：編輯器不顯示也不修改它們。',
+        many: '地圖資料中有 {count} 行原樣沿用自原版：編輯器不顯示也不修改它們。',
+      },
+    },
+    texts: {
+      missingMainLanguage: {
+        one: '{count} 個文字沒有地圖語言的版本：玩家會看到其他語言的版本，或者什麼也看不到。',
+        few: '{count} 個文字沒有地圖語言的版本：玩家會看到其他語言的版本，或者什麼也看不到。',
+        many: '{count} 個文字沒有地圖語言的版本：玩家會看到其他語言的版本，或者什麼也看不到。',
+      },
+      unusedFile: {
+        one: '地圖的 {count} 個檔案沒有在任何地方使用，但仍計入檔案上限。',
+        few: '地圖的 {count} 個檔案沒有在任何地方使用，但仍計入檔案上限。',
+        many: '地圖的 {count} 個檔案沒有在任何地方使用，但仍計入檔案上限。',
+      },
+      writeDescription: '為地圖列表新增一段簡短的地圖簡介。',
+      missingTranslations: {
+        one: '缺少 {count} 個{language}文字：玩家會看到{fallback}的版本。',
+        few: '缺少 {count} 個{language}文字：玩家會看到{fallback}的版本。',
+        many: '缺少 {count} 個{language}文字：玩家會看到{fallback}的版本。',
+      },
+    },
+    terrain: {
+      unknownMaterial: '地圖使用了這個遊戲版本不認識的地面「{name}」：編輯器不會為它選擇圖案和過渡。',
+      unknownPattern: '地圖使用了這個遊戲版本不認識的地面圖案「{name}」：遊戲會以別的樣子顯示這些格子，人們會像在普通陸地上一樣在上面行走。',
+      unknownTransition: '地圖使用了這個遊戲版本不認識的地面過渡「{name}」：遊戲不會繪製它。',
+    },
+    objects: {
+      unknownObjectType: '地圖放置了這個遊戲版本不認識的物體「{name}」：遊戲不會放置它。',
+      fishOffWater: {
+        one: '{count} 個魚群位於水域之外：沒有漁夫能捕到。',
+        few: '{count} 個魚群位於水域之外：沒有漁夫能捕到。',
+        many: '{count} 個魚群位於水域之外：沒有漁夫能捕到。',
+      },
+      unitOffLand: {
+        one: '{count} 個單位站在水上或無法行走的地面上：它們在對局中會被困住。',
+        few: '{count} 個單位站在水上或無法行走的地面上：它們在對局中會被困住。',
+        many: '{count} 個單位站在水上或無法行走的地面上：它們在對局中會被困住。',
+      },
+    },
+    check: {
+      staleMark: {
+        one: '{count} 個「有意為之」標記針對的東西已不在地圖上：它們不再標記任何東西。',
+        few: '{count} 個「有意為之」標記針對的東西已不在地圖上：它們不再標記任何東西。',
+        many: '{count} 個「有意為之」標記針對的東西已不在地圖上：它們不再標記任何東西。',
+      },
+    },
+  },
 } as const satisfies EditorMessages['check'];

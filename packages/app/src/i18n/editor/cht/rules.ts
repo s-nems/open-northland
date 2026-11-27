@@ -174,7 +174,6 @@ export const rules = {
         skipped: { label: '已略過', tip: '留在編輯器裡，遊戲中沒有它們' },
         unused: { label: '未使用', tip: '開局時關閉，且沒有任何規則啟用它們' },
       },
-      warningsWait: '等待地圖檢查，該功能仍在製作中',
       uses: '使用以下物件的規則',
       usesPlaceholder: '輸入玩家、點、區域或群組',
       usesLabel: '顯示使用以下物件的規則',

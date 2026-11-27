@@ -29,8 +29,6 @@ export const check = {
   showEach: '逐个显示（{count}）',
   foldEach: '收起列表',
   clear: '没有需要修正的地方。地图可以开始游戏了。',
-  notRunning:
-    '地图检查功能仍在制作中。这里将列出导致游戏无法载入地图的问题和值得检查的地方，每一行都会带你去修正。',
   trail: '检查：第{at}个，共{count}个',
   trailFixed: '检查：已修正，列表中还有{count}个',
   trailIntended: '检查：有意为之，列表中还有{count}个',
@@ -57,5 +55,208 @@ export const check = {
     openPlan: '显示电脑计划',
     emptyPlan: '玩家 {seat}（{name}）的电脑计划有未填写的字段。',
   },
-  notRunningWalk: '地图检查功能仍在制作中。目前还没有问题列表。',
+  steps: {
+    intended: '标记为“有意为之”',
+    unmarked: '取消“有意为之”标记',
+  },
+  intendedFull: '地图放不下更多“有意为之”标记。请先取消一个，再标记新的。',
+  moreLinks: '还有 {count} 个：用 F8 或“下一个”逐个查看。',
+  fix: {
+    rule: '打开规则 #{number}',
+    namedRule: '打开规则 #{number}“{label}”',
+    fill: {
+      conditions: '补全规则 #{number}：条件 {index}',
+      actions: '补全规则 #{number}：动作 {index}',
+    },
+    line: {
+      conditions: '打开规则 #{number}：条件 {index}',
+      actions: '打开规则 #{number}：动作 {index}',
+    },
+    group: '打开组 {number}',
+    namedGroup: '打开组“{label}”',
+    place: '显示地点 ({x}, {y})',
+    namedPlace: '显示地点“{label}”',
+    seat: '显示玩家 {seat}',
+    players: '打开玩家',
+    unit: '在地图上显示',
+    text: '显示文本',
+    page: '打开简报页',
+    missingTexts: '显示缺少的文本',
+    description: '撰写简介',
+    file: '显示文件',
+    map: '在地图上显示',
+    ending: '设置对局如何结束',
+    addon: {
+      siege: '打开“围城”',
+      gearSchedule: '打开“定时装备补给”',
+      heroes: '打开“英雄”',
+      deathDrops: '打开“阵亡者的战利品”',
+      demobilizedStart: '打开“无军队开局”',
+      mode: '打开“本地图的模式”',
+    },
+  },
+  problems: {
+    players: {
+      unlistedSeat: '地图指向了不存在的玩家 {seat}。游戏会跳过与该玩家有关的一切。',
+      addPlayers: '添加玩家：这张地图上还没有任何人在玩。',
+      placeStarts: '放置玩家的起点：每人带着总部开始的地方。',
+      computerWithoutUnit: {
+        one: '{count} 个由电脑控制的玩家没有任何单位，也没有规则指向它们：它们在对局中什么也不会做。',
+        few: '{count} 个由电脑控制的玩家没有任何单位，也没有规则指向它们：它们在对局中什么也不会做。',
+        many: '{count} 个由电脑控制的玩家没有任何单位，也没有规则指向它们：它们在对局中什么也不会做。',
+      },
+      noHeadquarters: {
+        one: '遭遇战中有 {count} 个人类可选的玩家有单位，却没有对局通常由此开始的总部。',
+        few: '遭遇战中有 {count} 个人类可选的玩家有单位，却没有对局通常由此开始的总部。',
+        many: '遭遇战中有 {count} 个人类可选的玩家有单位，却没有对局通常由此开始的总部。',
+      },
+      closedWithUnits: '玩家 {seat}（{seatName}）已关闭，但在地图上有单位（{units}）。这些都不会出现在对局中。',
+      closedNamedByRules: '玩家 {seat}（{seatName}）已关闭，但有规则使用它（{rules}）。这些规则找不到它的人和建筑。',
+      offerAtNoComputer: '玩家 {seat}（{seatName}）有贸易报价，但游戏只在电脑控制的玩家的建筑里交易：这些报价不起作用。',
+      keptLobbyRows: {
+        one: '房间设置中有 {count} 行原样沿用自原版：编辑器不显示也不修改它们。',
+        few: '房间设置中有 {count} 行原样沿用自原版：编辑器不显示也不修改它们。',
+        many: '房间设置中有 {count} 行原样沿用自原版：编辑器不显示也不修改它们。',
+      },
+      keptPlanRows: {
+        one: '玩家 {seat}（{seatName}）的计划中有 {count} 行原样沿用自原版：编辑器不显示也不修改它们。',
+        few: '玩家 {seat}（{seatName}）的计划中有 {count} 行原样沿用自原版：编辑器不显示也不修改它们。',
+        many: '玩家 {seat}（{seatName}）的计划中有 {count} 行原样沿用自原版：编辑器不显示也不修改它们。',
+      },
+      startApart: {
+        one: '{count} 个起点与大多数起点不在同一块陆地上：那里的人无法步行到达其他起点。',
+        few: '{count} 个起点与大多数起点不在同一块陆地上：那里的人无法步行到达其他起点。',
+        many: '{count} 个起点与大多数起点不在同一块陆地上：那里的人无法步行到达其他起点。',
+      },
+      startOnScrap: {
+        one: '{count} 个起点位于一小块无路可走的陆地上。',
+        few: '{count} 个起点位于一小块无路可走的陆地上。',
+        many: '{count} 个起点位于一小块无路可走的陆地上。',
+      },
+    },
+    rules: {
+      rawCondition: {
+        one: '{count} 个规则条件的写法游戏无法理解。游戏会把它们视为始终成立。',
+        few: '{count} 个规则条件的写法游戏无法理解。游戏会把它们视为始终成立。',
+        many: '{count} 个规则条件的写法游戏无法理解。游戏会把它们视为始终成立。',
+      },
+      rawAction: {
+        one: '{count} 个规则动作的写法游戏无法理解。游戏不会执行它们。',
+        few: '{count} 个规则动作的写法游戏无法理解。游戏不会执行它们。',
+        many: '{count} 个规则动作的写法游戏无法理解。游戏不会执行它们。',
+      },
+      repeatWithoutPause: {
+        one: '{count} 条规则在没有时间条件的情况下重复，所以只要条件成立，每次检查规则时都会触发。',
+        few: '{count} 条规则在没有时间条件的情况下重复，所以只要条件成立，每次检查规则时都会触发。',
+        many: '{count} 条规则在没有时间条件的情况下重复，所以只要条件成立，每次检查规则时都会触发。',
+      },
+      wildSeatUnread: {
+        one: '有 {count} 行规则在游戏只读取地图玩家的位置选择了“野生”：这些行不会起作用。',
+        few: '有 {count} 行规则在游戏只读取地图玩家的位置选择了“野生”：这些行不会起作用。',
+        many: '有 {count} 行规则在游戏只读取地图玩家的位置选择了“野生”：这些行不会起作用。',
+      },
+      animalsReadBuildings: {
+        one: '有 {count} 行规则在游戏寻找动物的位置放了建筑组：游戏一个也找不到。',
+        few: '有 {count} 行规则在游戏寻找动物的位置放了建筑组：游戏一个也找不到。',
+        many: '有 {count} 行规则在游戏寻找动物的位置放了建筑组：游戏一个也找不到。',
+      },
+      placeOffMap: {
+        one: '{count} 个地点位于地图之外：使用它们的规则在那里什么也找不到。',
+        few: '{count} 个地点位于地图之外：使用它们的规则在那里什么也找不到。',
+        many: '{count} 个地点位于地图之外：使用它们的规则在那里什么也找不到。',
+      },
+      endingFolderGone: '编辑器为对局结束写下的规则文件夹不见了：“对局如何结束”的选择不再有自己的规则。',
+      noWayToWin: '游戏执行的规则中没有一条会带来胜利：游戏会载入地图，但没有人能赢。',
+      endingWaiting: '对局结束方式在等待玩家：等地图上有人类玩家和对手后，它的规则才会写入。',
+      endingOutdated: '对局结束的规则是为另一种地图或与现在不同的玩家写的：请重新选择结束方式。',
+      neverSwitchedOn: {
+        one: '{count} 条规则在开始时关闭，且没有其他规则打开它：它永远不会触发。',
+        few: '{count} 条规则在开始时关闭，且没有其他规则打开它：它永远不会触发。',
+        many: '{count} 条规则在开始时关闭，且没有其他规则打开它：它永远不会触发。',
+      },
+      anyWithoutConditions: {
+        one: '{count} 条规则等待“任一条件”，却没有任何条件：它永远不会触发。',
+        few: '{count} 条规则等待“任一条件”，却没有任何条件：它永远不会触发。',
+        many: '{count} 条规则等待“任一条件”，却没有任何条件：它永远不会触发。',
+      },
+      pauseUnpaced: {
+        one: '{count} 条规则会重复，而它最后的时间条件只有在必须满足全部条件时才会抑制重复：这里不会。',
+        few: '{count} 条规则会重复，而它最后的时间条件只有在必须满足全部条件时才会抑制重复：这里不会。',
+        many: '{count} 条规则会重复，而它最后的时间条件只有在必须满足全部条件时才会抑制重复：这里不会。',
+      },
+      untaggedGroup: {
+        one: '有 {count} 行规则选择了“所有未分组者”：这几乎是所有玩家的每个人和每座建筑，玩家字段也不会缩小范围。',
+        few: '有 {count} 行规则选择了“所有未分组者”：这几乎是所有玩家的每个人和每座建筑，玩家字段也不会缩小范围。',
+        many: '有 {count} 行规则选择了“所有未分组者”：这几乎是所有玩家的每个人和每座建筑，玩家字段也不会缩小范围。',
+      },
+      emptyGroupDied: {
+        one: '{count} 个“没有人存活”条件查看的组里什么也不会进入：它从对局开始就成立。',
+        few: '{count} 个“没有人存活”条件查看的组里什么也不会进入：它从对局开始就成立。',
+        many: '{count} 个“没有人存活”条件查看的组里什么也不会进入：它从对局开始就成立。',
+      },
+      unusedPlace: {
+        one: '{count} 个地点没有被任何规则或电脑计划使用：可能是删除规则后留下的。',
+        few: '{count} 个地点没有被任何规则或电脑计划使用：可能是删除规则后留下的。',
+        many: '{count} 个地点没有被任何规则或电脑计划使用：可能是删除规则后留下的。',
+      },
+      unusedGroup: {
+        one: '{count} 个组没有被任何规则或电脑计划使用：属于它在对局中不会改变任何东西。',
+        few: '{count} 个组没有被任何规则或电脑计划使用：属于它在对局中不会改变任何东西。',
+        many: '{count} 个组没有被任何规则或电脑计划使用：属于它在对局中不会改变任何东西。',
+      },
+      keptRuleRows: {
+        one: '{count} 条规则有原样沿用自原版的行：编辑器不显示也不修改它们。',
+        few: '{count} 条规则有原样沿用自原版的行：编辑器不显示也不修改它们。',
+        many: '{count} 条规则有原样沿用自原版的行：编辑器不显示也不修改它们。',
+      },
+      keptMapRows: {
+        one: '地图数据中有 {count} 行原样沿用自原版：编辑器不显示也不修改它们。',
+        few: '地图数据中有 {count} 行原样沿用自原版：编辑器不显示也不修改它们。',
+        many: '地图数据中有 {count} 行原样沿用自原版：编辑器不显示也不修改它们。',
+      },
+    },
+    texts: {
+      missingMainLanguage: {
+        one: '{count} 个文本没有地图语言的版本：玩家会看到其他语言的版本，或者什么也看不到。',
+        few: '{count} 个文本没有地图语言的版本：玩家会看到其他语言的版本，或者什么也看不到。',
+        many: '{count} 个文本没有地图语言的版本：玩家会看到其他语言的版本，或者什么也看不到。',
+      },
+      unusedFile: {
+        one: '地图的 {count} 个文件没有在任何地方使用，但仍计入文件上限。',
+        few: '地图的 {count} 个文件没有在任何地方使用，但仍计入文件上限。',
+        many: '地图的 {count} 个文件没有在任何地方使用，但仍计入文件上限。',
+      },
+      writeDescription: '为地图列表添加一段简短的地图简介。',
+      missingTranslations: {
+        one: '缺少 {count} 个{language}文本：玩家会看到{fallback}的版本。',
+        few: '缺少 {count} 个{language}文本：玩家会看到{fallback}的版本。',
+        many: '缺少 {count} 个{language}文本：玩家会看到{fallback}的版本。',
+      },
+    },
+    terrain: {
+      unknownMaterial: '地图使用了这个游戏版本不认识的地面“{name}”：编辑器不会为它选择图案和过渡。',
+      unknownPattern: '地图使用了这个游戏版本不认识的地面图案“{name}”：游戏会以别的样子显示这些格子，人们会像在普通陆地上一样在上面行走。',
+      unknownTransition: '地图使用了这个游戏版本不认识的地面过渡“{name}”：游戏不会绘制它。',
+    },
+    objects: {
+      unknownObjectType: '地图放置了这个游戏版本不认识的物体“{name}”：游戏不会放置它。',
+      fishOffWater: {
+        one: '{count} 个鱼群位于水域之外：没有渔夫能捕到。',
+        few: '{count} 个鱼群位于水域之外：没有渔夫能捕到。',
+        many: '{count} 个鱼群位于水域之外：没有渔夫能捕到。',
+      },
+      unitOffLand: {
+        one: '{count} 个单位站在水上或无法行走的地面上：它们在对局中会被困住。',
+        few: '{count} 个单位站在水上或无法行走的地面上：它们在对局中会被困住。',
+        many: '{count} 个单位站在水上或无法行走的地面上：它们在对局中会被困住。',
+      },
+    },
+    check: {
+      staleMark: {
+        one: '{count} 个“有意为之”标记针对的东西已不在地图上：它们不再标记任何东西。',
+        few: '{count} 个“有意为之”标记针对的东西已不在地图上：它们不再标记任何东西。',
+        many: '{count} 个“有意为之”标记针对的东西已不在地图上：它们不再标记任何东西。',
+      },
+    },
+  },
 } as const satisfies EditorMessages['check'];

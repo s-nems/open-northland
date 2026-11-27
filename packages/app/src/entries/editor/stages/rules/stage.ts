@@ -40,7 +40,6 @@ import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { bcp47Tag, formatMessage, messages, type PluralForms, pluralForm } from '../../../../i18n/index.js';
 import { nodeBounds } from '../../../../view/picking.js';
 import type { GameSoundPlayer } from '../../shell/game-sound.js';
-import type { Problems } from '../../shell/marks.js';
 import { notBuiltCard } from '../../shell/panels.js';
 import { createStepWatch } from '../../shell/step-watch.js';
 import { createTabRow } from '../../shell/tab-row.js';
@@ -141,7 +140,7 @@ export interface RulesStage {
   /** The stage's controls in its header: „Oryginalne nazwy”. */
   readonly head: HTMLElement;
   /** Read the map's problems: a rule's warnings. */
-  showProblems(rows: Problems): void;
+  showProblems(rows: readonly ProblemRow[]): void;
   /** Open rule `id` of the main map, shown in the list, the keyboard on `line` of it when given, else
    *  on its name; any other id is left alone. */
   select(id: string, line?: { readonly list: LineList; readonly index: number }): void;
@@ -203,7 +202,7 @@ export function createRulesStage(deps: RulesStageDeps): RulesStage {
   /** The rule each copy the author made was copied from, which opens again when the copy goes. */
   const copiedFrom = new Map<RuleId, RuleId>();
   const picked = new Set<RuleId>();
-  let warnings: ReadonlyMap<string, number> | null = null;
+  let warnings: ReadonlyMap<string, number> = new Map();
   let dialog: { close(): void } | null = null;
 
   const script = (): ScriptDocument => scope.script;
@@ -577,7 +576,7 @@ export function createRulesStage(deps: RulesStageDeps): RulesStage {
     words: list,
     frame: deps.frame,
     anchor: tools.filters,
-    state: () => ({ filters, uses, warningsKnown: warnings !== null }),
+    state: () => ({ filters, uses }),
     candidates: () => useCandidates(script(), reading.names, reading.context),
     toggle(filter) {
       if (!filters.delete(filter)) filters.add(filter);
@@ -596,7 +595,7 @@ export function createRulesStage(deps: RulesStageDeps): RulesStage {
     return label ?? formatMessage(list.folderName, { number: at + 1 });
   }
   function warningsOf(id: RuleId): number {
-    return warnings?.get(id) ?? 0;
+    return warnings.get(id) ?? 0;
   }
   function filtering(): boolean {
     return isFiltering(query());
@@ -1037,7 +1036,7 @@ export function createRulesStage(deps: RulesStageDeps): RulesStage {
     element: root,
     head: opened.head,
     showProblems(rows) {
-      warnings = rows === null ? null : ruleWarnings(rows);
+      warnings = ruleWarnings(rows);
       opened.showProblems(rows);
       render();
     },

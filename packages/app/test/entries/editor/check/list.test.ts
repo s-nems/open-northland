@@ -7,8 +7,11 @@ import {
   type ListState,
   type ProblemListEvents,
 } from '../../../../src/entries/editor/check/list.js';
+import { rowSentence } from '../../../../src/entries/editor/check/sentence.js';
 import { stageMark } from '../../../../src/entries/editor/shell/marks.js';
 import { editorWordsWithFold } from '../../../support/editor-words.js';
+
+const NO_SEATS = { number: (seat: number) => seat, name: () => undefined, editor: false };
 
 function finding(cell: number, fix: string | null = `fix${cell}`): Finding {
   return {
@@ -30,11 +33,18 @@ function row(section: ProblemSection, stage: StageId, name: string, findings = [
   };
 }
 
-const IDLE: ProblemListEvents = { mark: () => {}, fix: () => {}, setIntended: () => {}, step: () => {} };
+const IDLE: Omit<ProblemListEvents, 'sentence'> = {
+  mark: () => {},
+  fix: () => {},
+  setIntended: () => {},
+  step: () => {},
+};
 const STILL: ListState = { current: null, position: '', walkable: true };
 
-async function listOf(rows: ProblemRow[] | null, events: Partial<ProblemListEvents> = {}, state = STILL) {
-  const list = createProblemList(await editorWordsWithFold(), { ...IDLE, ...events });
+async function listOf(rows: ProblemRow[], events: Partial<ProblemListEvents> = {}, state = STILL) {
+  const words = await editorWordsWithFold();
+  const sentence = (shown: ProblemRow) => rowSentence(words, shown, NO_SEATS);
+  const list = createProblemList(words, { ...IDLE, sentence, ...events });
   document.body.append(list.element);
   list.show(rows, state);
   return list;
@@ -152,12 +162,8 @@ describe('the problem list', () => {
     );
   });
 
-  it('says so while no check runs, and walks nothing with only intended rows left', async () => {
-    const list = await listOf(null, {}, { current: null, position: '', walkable: false });
-    expect(document.querySelector<HTMLElement>('.editor-check__stepper')?.hidden).toBe(true);
-    expect(document.querySelector('.editor-stage__note')?.textContent).toContain(
-      'Sprawdzanie mapy jeszcze powstaje',
-    );
+  it('walks nothing with only intended rows left', async () => {
+    const list = await listOf([], {}, { current: null, position: '', walkable: false });
     list.show([row('intended', 'objects', 'lonelyTree')], {
       current: null,
       position: 'brak problemów',

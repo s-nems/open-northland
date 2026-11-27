@@ -34,8 +34,6 @@ export const check = {
   showEach: 'Show each ({count})',
   foldEach: 'Fold the list',
   clear: 'Nothing to fix. The map is ready to play.',
-  notRunning:
-    'Checking the map is still being built. Here it will list what keeps the game from loading the map and what is worth a look, and each row will lead to its fix.',
   trail: 'Check {at} of {count}',
   trailFixed: 'Check: fixed, {count} in the list',
   trailIntended: 'Check: intended, {count} in the list',
@@ -43,7 +41,6 @@ export const check = {
   jumpedNoPlace: '{at} of {count}: {problem} (no place on the map)',
   backToList: 'Back to the list',
   nothingToFix: 'There is nothing to fix.',
-  /** What the game refuses the open map for, until the check stage lists it. */
   foot: {
     note: 'A file with the map, to send to somebody or to keep as a copy. In a room you need not send it: the room hands the map to the players itself.',
     draftNote: {
@@ -63,5 +60,208 @@ export const check = {
     openPlan: 'Show the computer plan',
     emptyPlan: 'The computer plan of player {seat} ({name}) has a field left empty.',
   },
-  notRunningWalk: 'Checking the map is still being built. There is no list of problems yet.',
+  steps: {
+    intended: 'marked "Intended"',
+    unmarked: '"Intended" mark removed',
+  },
+  intendedFull: 'The map holds no more "Intended" marks. Remove one to mark another.',
+  moreLinks: 'And {count} more: walk through them with F8 or "Next".',
+  fix: {
+    rule: 'Open rule #{number}',
+    namedRule: 'Open rule #{number} "{label}"',
+    fill: {
+      conditions: 'Fill in rule #{number}: condition {index}',
+      actions: 'Fill in rule #{number}: action {index}',
+    },
+    line: {
+      conditions: 'Open rule #{number}: condition {index}',
+      actions: 'Open rule #{number}: action {index}',
+    },
+    group: 'Open group {number}',
+    namedGroup: 'Open group "{label}"',
+    place: 'Show the place ({x}, {y})',
+    namedPlace: 'Show the place "{label}"',
+    seat: 'Show player {seat}',
+    players: 'Open the players',
+    unit: 'Show on the map',
+    text: 'Show the text',
+    page: 'Open the briefing page',
+    missingTexts: 'Show the missing texts',
+    description: 'Write a description',
+    file: 'Show the file',
+    map: 'Show on the map',
+    ending: 'Set how the match ends',
+    addon: {
+      siege: 'Open "Siege"',
+      gearSchedule: 'Open "Gear deliveries over time"',
+      heroes: 'Open "Heroes"',
+      deathDrops: 'Open "Loot from the fallen"',
+      demobilizedStart: 'Open "Start without an army"',
+      mode: 'Open "Mode of this map"',
+    },
+  },
+  problems: {
+    players: {
+      unlistedSeat: 'The map names player {seat}, who is not on it. The game skips everything about that player.',
+      addPlayers: 'Add players: nobody plays on this map yet.',
+      placeStarts: 'Place the players\' starts: where each one begins, with a headquarters.',
+      computerWithoutUnit: {
+        one: '{count} player run by the computer has no unit and no rule names it: it does nothing in the match.',
+        few: '{count} players run by the computer have no unit and no rule names them: they do nothing in the match.',
+        many: '{count} players run by the computer have no unit and no rule names them: they do nothing in the match.',
+      },
+      noHeadquarters: {
+        one: '{count} player a person may take has units on a skirmish but no headquarters, which a match usually starts from.',
+        few: '{count} players a person may take have units on a skirmish but no headquarters, which a match usually starts from.',
+        many: '{count} players a person may take have units on a skirmish but no headquarters, which a match usually starts from.',
+      },
+      closedWithUnits: 'Player {seat} ({seatName}) is closed but has units on the map ({units}). None of them appear in the match.',
+      closedNamedByRules: 'Player {seat} ({seatName}) is closed but rules use it ({rules}). Those rules find none of its people or buildings.',
+      offerAtNoComputer: 'Player {seat} ({seatName}) has trade offers, but the game trades only at buildings of players the computer runs: these offers do not work.',
+      keptLobbyRows: {
+        one: '{count} row of the room settings came over from the original unchanged: the editor neither shows nor changes it.',
+        few: '{count} rows of the room settings came over from the original unchanged: the editor neither shows nor changes them.',
+        many: '{count} rows of the room settings came over from the original unchanged: the editor neither shows nor changes them.',
+      },
+      keptPlanRows: {
+        one: 'In the plan of player {seat} ({seatName}), {count} row came over from the original unchanged: the editor neither shows nor changes it.',
+        few: 'In the plan of player {seat} ({seatName}), {count} rows came over from the original unchanged: the editor neither shows nor changes them.',
+        many: 'In the plan of player {seat} ({seatName}), {count} rows came over from the original unchanged: the editor neither shows nor changes them.',
+      },
+      startApart: {
+        one: '{count} start lies on another land than most starts: its people cannot walk to the others.',
+        few: '{count} starts lie on another land than most starts: their people cannot walk to the others.',
+        many: '{count} starts lie on another land than most starts: their people cannot walk to the others.',
+      },
+      startOnScrap: {
+        one: '{count} start stands on a scrap of land nobody can walk anywhere from.',
+        few: '{count} starts stand on scraps of land nobody can walk anywhere from.',
+        many: '{count} starts stand on scraps of land nobody can walk anywhere from.',
+      },
+    },
+    rules: {
+      rawCondition: {
+        one: '{count} rule condition is written in a way the game does not understand. The game treats it as always true.',
+        few: '{count} rule conditions are written in a way the game does not understand. The game treats them as always true.',
+        many: '{count} rule conditions are written in a way the game does not understand. The game treats them as always true.',
+      },
+      rawAction: {
+        one: '{count} rule action is written in a way the game does not understand. The game does nothing with it.',
+        few: '{count} rule actions are written in a way the game does not understand. The game does nothing with them.',
+        many: '{count} rule actions are written in a way the game does not understand. The game does nothing with them.',
+      },
+      repeatWithoutPause: {
+        one: '{count} rule repeats with no time condition, so it acts at every check of the rules while its conditions hold.',
+        few: '{count} rules repeat with no time condition, so they act at every check of the rules while their conditions hold.',
+        many: '{count} rules repeat with no time condition, so they act at every check of the rules while their conditions hold.',
+      },
+      wildSeatUnread: {
+        one: 'In {count} rule line "wild" stands where the game reads only the map\'s players: that line does nothing.',
+        few: 'In {count} rule lines "wild" stands where the game reads only the map\'s players: those lines do nothing.',
+        many: 'In {count} rule lines "wild" stands where the game reads only the map\'s players: those lines do nothing.',
+      },
+      animalsReadBuildings: {
+        one: 'In {count} rule line a group of buildings stands where the game looks for animals: it finds none.',
+        few: 'In {count} rule lines a group of buildings stands where the game looks for animals: it finds none.',
+        many: 'In {count} rule lines a group of buildings stands where the game looks for animals: it finds none.',
+      },
+      placeOffMap: {
+        one: '{count} place lies off the map: the rules that use it find nothing there.',
+        few: '{count} places lie off the map: the rules that use them find nothing there.',
+        many: '{count} places lie off the map: the rules that use them find nothing there.',
+      },
+      endingFolderGone: 'The folder of rules the editor wrote for how the match ends is gone: the choice in "How the match ends" has no rules of its own any more.',
+      noWayToWin: 'No rule the game plays gives a win: the game loads the map, but nobody can win it.',
+      endingWaiting: 'How the match ends waits for players: its rule is written once the map has a human player and somebody to play against.',
+      endingOutdated: 'The rules of how the match ends were written for another kind of map or other players than this map has now: choose the ending again.',
+      neverSwitchedOn: {
+        one: '{count} rule is off at the start and no other rule switches it on: it never fires.',
+        few: '{count} rules are off at the start and no other rule switches them on: they never fire.',
+        many: '{count} rules are off at the start and no other rule switches them on: they never fire.',
+      },
+      anyWithoutConditions: {
+        one: '{count} rule waits for "any of the conditions" and has none: it never fires.',
+        few: '{count} rules wait for "any of the conditions" and have none: they never fire.',
+        many: '{count} rules wait for "any of the conditions" and have none: they never fire.',
+      },
+      pauseUnpaced: {
+        one: '{count} rule repeats, and its last time condition holds the repeats back only where every condition must hold: here it does not.',
+        few: '{count} rules repeat, and their last time condition holds the repeats back only where every condition must hold: here it does not.',
+        many: '{count} rules repeat, and their last time condition holds the repeats back only where every condition must hold: here it does not.',
+      },
+      untaggedGroup: {
+        one: 'In {count} rule line "everyone without a group" is chosen: that is nearly every person and building of every player, and the player field does not narrow it.',
+        few: 'In {count} rule lines "everyone without a group" is chosen: that is nearly every person and building of every player, and the player field does not narrow it.',
+        many: 'In {count} rule lines "everyone without a group" is chosen: that is nearly every person and building of every player, and the player field does not narrow it.',
+      },
+      emptyGroupDied: {
+        one: '{count} condition "nobody is alive" looks at a group nothing gets into: it holds from the start of the match.',
+        few: '{count} conditions "nobody is alive" look at groups nothing gets into: they hold from the start of the match.',
+        many: '{count} conditions "nobody is alive" look at groups nothing gets into: they hold from the start of the match.',
+      },
+      unusedPlace: {
+        one: '{count} place is used by no rule and no computer plan: it may be left over from a deleted rule.',
+        few: '{count} places are used by no rule and no computer plan: they may be left over from deleted rules.',
+        many: '{count} places are used by no rule and no computer plan: they may be left over from deleted rules.',
+      },
+      unusedGroup: {
+        one: '{count} group is used by no rule and no computer plan: being in it changes nothing in the match.',
+        few: '{count} groups are used by no rule and no computer plan: being in them changes nothing in the match.',
+        many: '{count} groups are used by no rule and no computer plan: being in them changes nothing in the match.',
+      },
+      keptRuleRows: {
+        one: '{count} rule has rows that came over from the original unchanged: the editor neither shows nor changes them.',
+        few: '{count} rules have rows that came over from the original unchanged: the editor neither shows nor changes them.',
+        many: '{count} rules have rows that came over from the original unchanged: the editor neither shows nor changes them.',
+      },
+      keptMapRows: {
+        one: '{count} row of the map\'s data came over from the original unchanged: the editor neither shows nor changes it.',
+        few: '{count} rows of the map\'s data came over from the original unchanged: the editor neither shows nor changes them.',
+        many: '{count} rows of the map\'s data came over from the original unchanged: the editor neither shows nor changes them.',
+      },
+    },
+    texts: {
+      missingMainLanguage: {
+        one: '{count} text has no version in the map\'s language: the player sees it in another language or not at all.',
+        few: '{count} texts have no version in the map\'s language: the player sees them in another language or not at all.',
+        many: '{count} texts have no version in the map\'s language: the player sees them in another language or not at all.',
+      },
+      unusedFile: {
+        one: '{count} file of the map is used nowhere and still counts towards the file limit.',
+        few: '{count} files of the map are used nowhere and still count towards the file limit.',
+        many: '{count} files of the map are used nowhere and still count towards the file limit.',
+      },
+      writeDescription: 'Add a short description of the map for the map list.',
+      missingTranslations: {
+        one: '{count} text is missing {language}: the player sees it {fallback}.',
+        few: '{count} texts are missing {language}: the player sees them {fallback}.',
+        many: '{count} texts are missing {language}: the player sees them {fallback}.',
+      },
+    },
+    terrain: {
+      unknownMaterial: 'The map names the ground "{name}", which this version of the game does not know: the editor picks no patterns or transitions for it.',
+      unknownPattern: 'The map uses the ground pattern "{name}", which this version of the game does not know: the game shows those cells otherwise, and people walk on them as on plain land.',
+      unknownTransition: 'The map uses the ground transition "{name}", which this version of the game does not know: the game does not draw it.',
+    },
+    objects: {
+      unknownObjectType: 'The map places the object "{name}", which this version of the game does not know: the game does not place it.',
+      fishOffWater: {
+        one: '{count} fish shoal lies off the water: no fisher catches it.',
+        few: '{count} fish shoals lie off the water: no fisher catches them.',
+        many: '{count} fish shoals lie off the water: no fisher catches them.',
+      },
+      unitOffLand: {
+        one: '{count} unit stands on water or on ground nobody can walk on: it gets stuck in the match.',
+        few: '{count} units stand on water or on ground nobody can walk on: they get stuck in the match.',
+        many: '{count} units stand on water or on ground nobody can walk on: they get stuck in the match.',
+      },
+    },
+    check: {
+      staleMark: {
+        one: '{count} "Intended" mark is about something the map no longer has: it marks nothing.',
+        few: '{count} "Intended" marks are about something the map no longer has: they mark nothing.',
+        many: '{count} "Intended" marks are about something the map no longer has: they mark nothing.',
+      },
+    },
+  },
 } as const;

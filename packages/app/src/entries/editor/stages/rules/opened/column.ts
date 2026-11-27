@@ -28,7 +28,8 @@ import {
   pluralForm,
 } from '../../../../../i18n/index.js';
 import { nodeBounds } from '../../../../../view/picking.js';
-import { rowSentence } from '../../../check/list.js';
+import { editorSeats } from '../../../check/refusal-notice.js';
+import { rowSentence } from '../../../check/sentence.js';
 import type { GameSoundPlayer } from '../../../shell/game-sound.js';
 import type { ContentChoices } from '../addons/choices.js';
 import type { GuardedMap, RuleMarks } from '../map-marks.js';
@@ -98,7 +99,7 @@ export interface RuleColumn {
   /** Show rule `id`, or with null what opens here. */
   show(id: RuleId | null): void;
   /** Read the map's problems: the Check stage's remarks about the open rule. */
-  showProblems(rows: readonly ProblemRow[] | null): void;
+  showProblems(rows: readonly ProblemRow[]): void;
   /** Put the keyboard in the open rule's name. */
   focusName(): void;
   /** Put the keyboard on line `at` of the open rule's `list`. */
@@ -296,9 +297,10 @@ export function createRuleColumn(deps: RuleColumnDeps): RuleColumn {
     show,
     showProblems(rows) {
       const byRule = new Map<string, string[]>();
-      for (const row of rows ?? []) {
+      const seats = editorSeats(deps.model);
+      for (const row of rows) {
         if (row.section !== 'warning') continue;
-        const sentence = rowSentence(words, row);
+        const sentence = rowSentence(words, row, seats);
         for (const { subject } of row.findings) {
           if (subject.subMap !== null || subject.thing.kind !== 'id') continue;
           const said = byRule.get(subject.thing.id) ?? [];

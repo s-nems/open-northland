@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import {
   countProblems,
+  type FixPlace,
   type ProblemRow,
   type ProblemSection,
   type ProblemSubject,
@@ -8,7 +9,9 @@ import {
 import type { StageId } from '@open-northland/editor/model';
 import type { ElevationField } from '@open-northland/render/data';
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
-import { createCheckStage, type MapProblems } from '../../../../src/entries/editor/check/stage.js';
+import type { MapProblems } from '../../../../src/entries/editor/check/problems.js';
+import { rowSentence } from '../../../../src/entries/editor/check/sentence.js';
+import { createCheckStage } from '../../../../src/entries/editor/check/stage.js';
 import { createTrail } from '../../../../src/entries/editor/shell/trail.js';
 import { editorWordsWithFold } from '../../../support/editor-words.js';
 
@@ -37,14 +40,32 @@ function row(
       check: 'terrain.unknownMaterial',
       subject,
       message,
-      fix: { label: { key: `test.fix-${name}-${at}`, params: {} }, to: { kind: 'players' } },
+      fix: { label: { key: `test.fix-${name}-${at}`, params: {} }, to: toward(stage) },
     })),
     blocksPlay: section === 'blocks',
   };
 }
 
+/** A fix that lands on `stage`. */
+function toward(stage: StageId): FixPlace {
+  switch (stage) {
+    case 'terrain':
+    case 'objects':
+      return { kind: 'map', stage };
+    case 'rules':
+      return { kind: 'ending' };
+    case 'texts':
+      return { kind: 'description' };
+    case 'players':
+    case 'check':
+      return { kind: 'players' };
+  }
+}
+
 /** The map's rows as a list the test edits, marks moving a warning to the intended section. */
-function problemsOf(initial: ProblemRow[]): MapProblems & { list: ProblemRow[] } {
+type TestProblems = Pick<MapProblems, 'rows' | 'setIntended'> & { list: ProblemRow[] };
+
+function problemsOf(initial: ProblemRow[]): TestProblems {
   return {
     list: initial,
     rows() {
@@ -54,13 +75,14 @@ function problemsOf(initial: ProblemRow[]): MapProblems & { list: ProblemRow[] }
       this.list = this.list.map((each) =>
         each === target ? { ...each, section: intended ? 'intended' : 'warning' } : each,
       );
+      return true;
     },
   };
 }
 
 /** The stage where the shell puts it: an open stage whose change reads the rows again, the trail, toasts
  *  and the camera's centre. The shell's keys reach `step`, which `keys.test.ts` covers. */
-async function shellAround(problems: (MapProblems & { list: ProblemRow[] }) | null, opening: StageId) {
+async function shellAround(problems: TestProblems, opening: StageId) {
   const words = await editorWordsWithFold();
   let stage = opening;
   let centre: { x: number; y: number } | null = null;
@@ -75,14 +97,16 @@ async function shellAround(problems: (MapProblems & { list: ProblemRow[] }) | nu
   const check = createCheckStage({
     words,
     problems,
-    mapWidth: MAP_WIDTH,
+    sentence: (shownRow) =>
+      rowSentence(words, shownRow, { number: (at) => at, name: () => undefined, editor: false }),
+    cells: { width: MAP_WIDTH, height: MAP_WIDTH, liftAt: () => LIFT },
     elevation: LIFTED,
     camera: { centreOn: (x, y) => (centre = { x, y }), uncoveredView: () => VIEW },
     trail,
     toast: (text) => toasts.push(text),
     stage: () => stage,
     openStage,
-    show: (subject) => shown.push(subject),
+    show: (finding) => shown.push(finding.subject),
     showProblems: () => check.refresh(),
   });
   document.body.append(check.element, check.marker, trail.element);
@@ -253,12 +277,9 @@ describe('the Check stage', () => {
     expect([rows.map((each) => each.section), countProblems(rows).warnings]).toEqual([['intended'], 0]);
   });
 
-  it('walks nothing while no check runs, and says why', async () => {
-    const idle = await shellAround(null, 'terrain');
+  it('walks nothing with nothing to fix, and says so', async () => {
+    const idle = await shellAround(problemsOf([]), 'terrain');
     idle.check.step(1);
-    expect([idle.toasts, idle.stage()]).toEqual([
-      ['Sprawdzanie mapy jeszcze powstaje. Nie ma jeszcze listy problemów.'],
-      'terrain',
-    ]);
+    expect([idle.toasts, idle.stage()]).toEqual([['Nie ma nic do poprawy.'], 'terrain']);
   });
 });

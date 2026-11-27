@@ -1,0 +1,115 @@
+import type { Check, Finding } from '@open-northland/editor/check';
+import { createHistory } from '@open-northland/editor/history';
+import { type MapModel, openMapModel } from '@open-northland/editor/model';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { openedFixture } from '../../../../../editor/test/fixtures/map.js';
+import { createMapProblems } from '../../../../src/entries/editor/check/problems.js';
+import type { GameStageCheck } from '../../../../src/entries/editor/check/worker/link.js';
+
+const MAP_SUBJECT = { subMap: null, thing: { kind: 'map' } } as const;
+
+/** The game's stages as a list the test sets, answering at once for the map as it stands. */
+function gameOf(model: MapModel, findings: Finding[] = []): GameStageCheck & { asked: number } {
+  let checkedAt: number | null = null;
+  return {
+    asked: 0,
+    get findings() {
+      return findings;
+    },
+    get checkedAt() {
+      return checkedAt;
+    },
+    async check() {
+      this.asked += 1;
+      checkedAt = model.generation;
+    },
+    dispose: () => undefined,
+  };
+}
+
+/** A warning on the map while its title has `word`, read on the page. */
+const titled = (word: string): Check<MapModel> => ({
+  ids: ['rules.endingFolderGone'],
+  run: (model) =>
+    Object.values(model.meta.title).some((title) => title?.includes(word))
+      ? [
+          {
+            check: 'rules.endingFolderGone',
+            subject: MAP_SUBJECT,
+            message: { key: 'check.problems.rules.endingFolderGone', params: {} },
+            fix: null,
+          },
+        ]
+      : [],
+});
+
+function retitle(model: MapModel, title: string): void {
+  model.setMeta({ ...model.meta, title: { pol: title } }, ['texts']);
+}
+
+afterEach(() => {
+  vi.useRealTimers();
+});
+
+describe('the map problems', () => {
+  it("lists the game's refusals beside the editor's own rows and reruns a check whose parts changed", async () => {
+    const model = openMapModel(openedFixture().map);
+    const refusal: Finding = {
+      check: 'playable.noPersonSeat',
+      subject: MAP_SUBJECT,
+      message: { key: 'playable.noPersonSeat', params: {} },
+      fix: null,
+      stage: 'players',
+    };
+    const problems = createMapProblems({
+      model,
+      history: createHistory(),
+      checks: [titled('Stara')],
+      game: gameOf(model, [refusal]),
+    });
+    retitle(model, 'Stara mapa');
+    const rows = await problems.settled();
+    expect(rows.map((row) => [row.check, row.section])).toEqual([
+      ['playable.noPersonSeat', 'blocks'],
+      ['rules.endingFolderGone', 'warning'],
+    ]);
+    retitle(model, 'Nowa mapa');
+    expect(problems.rows().map((row) => row.check)).toEqual(['playable.noPersonSeat']);
+    problems.dispose();
+  });
+
+  it("asks the game's stages once the map rests, and settles at once when asked", async () => {
+    vi.useFakeTimers();
+    const model = openMapModel(openedFixture().map);
+    const game = gameOf(model);
+    const problems = createMapProblems({ model, history: createHistory(), checks: [], game });
+    await vi.runAllTimersAsync();
+    const opened = game.asked;
+    retitle(model, 'A');
+    retitle(model, 'B');
+    expect(game.asked).toBe(opened);
+    await vi.runAllTimersAsync();
+    expect(game.asked).toBe(opened + 1);
+    retitle(model, 'C');
+    await problems.settled();
+    expect([game.asked, game.checkedAt]).toEqual([opened + 2, model.generation]);
+    problems.dispose();
+  });
+
+  it('marks a warning row intended in the map as one step, and the undo takes the mark back', async () => {
+    const model = openMapModel(openedFixture().map);
+    const history = createHistory();
+    const problems = createMapProblems({ model, history, checks: [titled('Stara')], game: gameOf(model) });
+    retitle(model, 'Stara mapa');
+    const [warning] = await problems.settled();
+    if (warning === undefined) throw new Error('no warning row');
+    expect(problems.setIntended(warning, true)).toBe(true);
+    expect([model.meta.intended, problems.rows().map((row) => row.section)]).toEqual([
+      [{ check: 'rules.endingFolderGone', subject: '/map' }],
+      ['intended'],
+    ]);
+    history.undo();
+    expect([model.meta.intended, problems.rows().map((row) => row.section)]).toEqual([[], ['warning']]);
+    problems.dispose();
+  });
+});
