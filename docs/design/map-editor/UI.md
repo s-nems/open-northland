@@ -302,8 +302,11 @@ as does a drop on the first screen or on „Moje mapy”; the hint under them is
 or „Scenariusz”), the size (120, 200, 350 cells or „Własny rozmiar” up to 1000), the ground and the
 name; Enter confirms. „Moje mapy”: cards with „Otwórz”, „Zagraj”, „Powiel”, „Zapisz do pliku”, „Usuń”
 (to a bin kept 30 days, with „Przywróć” in the toast), search and two orders. „Zmień rozmiar mapy”: new
-size 60 to 1000, a nine-way side picker, a picture of old against new, and the list of what a crop
-removes with the rules that use it.
+width and height, 60 to 1000 cells each, a nine-way side picker, a picture of old against new, what
+each side gains or loses, and the list of what a crop removes with the rules that use it. New cells
+take the ground, height and tint of the nearest edge cell; the top gains and loses rows in pairs, since
+every other row sits half a cell over, and says so. A crop that removes something has a red „Utnij i
+usuń” that Enter does not press.
 
 **Loading an original-format map.** The author picks one file or one folder; the system's own picker
 opens, and a drop works the same. Nothing asks which format it is: the editor tells an editor zip

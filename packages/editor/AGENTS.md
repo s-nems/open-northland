@@ -24,8 +24,10 @@ applies; the design lives in [`docs/design/map-editor/`](../../docs/design/map-e
   the nodes of those added or taken off, or a dictionary that grew or shrank, and counts it for the
   next save; nothing writes a lane or swaps a document around it. A listener that throws is
   reported after the change, which still completes.
-- The terrain's lanes are dense over the cells or the nodes and keep their arrays until a resize,
-  whose undo puts the same arrays back, so an undo step writes into the arrays it saw. Computed
+- The terrain's lanes are dense over the cells or the nodes and keep their arrays until a resize
+  puts a terrain of another size in place (`replaceTerrain`), whose undo puts the very terrain back,
+  its lane arrays and dictionaries included, so an undo step writes into the arrays it saw. The
+  listeners hear such a change as one `terrain` change with how far the cells moved. Computed
   lanes are never held: shade and roughness keep only the exceptions to their rules. A node without
   an object holds no level and no owner.
 - A dictionary only gains names at its end, and an undo takes them off again: an index names the
@@ -104,6 +106,14 @@ applies; the design lives in [`docs/design/map-editor/`](../../docs/design/map-e
   roughness rule reads the road. Both read a node's kind off the ground lattice of the cells round
   the stamp (`ground-kinds.ts`). The weather areas a map starts with are the script's
   `start.weather`, edited as one document step of the Terrain stage (`weather.ts`).
+- A resize (`terrain/resize/`) moves every cell and node the new frame keeps, and everything the
+  documents place on them: units, places, weather areas, add-on points, a converted map's start
+  positions and the intended marks on cells. The north side moves by pairs of rows, since an odd row
+  sits half a cell over. What the frame cuts off goes, a place with every field that names it emptied,
+  and the preview says it all before. New cells take the ground, height and tint of the nearest edge
+  cell; along each moved side the ground is baked as a stroke bakes it, the overlays follow the rule
+  where it answers otherwise than on the map before, and the exceptions stay canonical. One resize is
+  one step. A blank map (`blank-map.ts`) is one material baked by place, with nothing on it.
 - A height tool reads every height of a stamp before it writes one, tells the upkeep only heights
   it changed, and writes nothing above 250; a vertex an imported map holds higher stays until a
   tool lowers it (`cappedHeight`).
@@ -121,7 +131,7 @@ is no root barrel, so a folder's owner never edits a shared file. Tests mirror `
 | --- | --- |
 | `model/` | the map and its sub-maps as typed v1 documents, terrain lanes as dense typed arrays, change notices, the ids of new things; region copy, resize |
 | `history/` | one undo history per map across stages: named steps, strokes grouped, byte and depth limits |
-| `terrain/` | ground materials and transitions, height and water brushes, tints, roads, weather areas |
+| `terrain/` | ground materials and transitions, height and water brushes, tints, roads, weather areas, a resize with its documents and edge bake (`resize/`), a blank map |
 | `objects/` | landscape objects, scatter presets, herds of animals and fish shoals, the eraser's marks and removal, the census and the hits „Znajdź na mapie” reads |
 | `players/` | seats, relations, starts and kits |
 | `rules/` | the rule model (`script/`: edits of the script's rules with their undo steps, and the index of what names what), its sentence renderer (`sentences/`), the condition and action catalogue, and the forms of the Dodatki tab (`modules/`: edits of the script's modules and of the map's mode in the meta document) |

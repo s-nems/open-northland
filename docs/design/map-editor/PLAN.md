@@ -758,6 +758,10 @@ check with its stable id.
   `scripts/test-modes/editor/check.mjs`.
 
 From the design audit: add the check row for an object or unit stranded by a stroke (a tree left on new water, a unit on a cell it can no longer stand on; UI.md, terrain strokes). Wiring the checker removes the placeholders `shell.problems.notBuilt`, `stageState.notBuilt`, `check.notRunning`, `check.notRunningWalk` and `rules.list.filters.warningsWait` (`view/index.ts` passes `problems: null` today).
+- From M3-06: a crop deletes the places it cuts off and empties every rule and computer plan field
+  that names them, as deleting a place does; the dialog names those rules. Until they are filled the
+  editor's world lowers no script, so the view shows no unit at all (`view/scene.ts` `loweredScript`),
+  the same after a deleted seat: a row that leads to the rules to fill would explain it.
 
 - From M9-01: a card of „Moje mapy” has no state line yet: its „wersja robocza: 1 problem blokuje
   grę” and „gotowa do gry (2 uwagi)” need the check's rows in the installed record, which the library
@@ -802,6 +806,13 @@ copy; changing the kind later. Produces the two first-screen pictures.
   author changed stays.
 - From M7-01: the „Mapa” tab shows the kind as a line with a note (`texts.map.kindNotBuilt`) in
   `stages/texts/map-tab.ts`; the segmented control „Rodzaj mapy” takes its place.
+- From M3-06: `blankMap(size, ground, rules, { stamp, language })` (`@open-northland/editor/terrain`)
+  makes the documents of a new map: one material on every vertex, its pattern by place, no
+  transition, height 0, no seat, one empty folder, a scenario; `openBlankMap` (`entries/editor/save/
+  open.ts`) opens it as a new map no store holds. A dev server opens one at
+  `?editor=blank-<width>x<height>[&ground=<material>]` (`DEV_BLANK_MAP`, `entries/editor/param.ts`):
+  the first screen replaces that address. Its save state reads as a copy (`copyOf: 'map'`); a new map
+  needs its own wording there. The sides and the ground refusals are `sideRefusal` and `MAP_SIDE`.
 
 - From M9-01: „Moje mapy” is `entries/editor/library/view.ts`, a dialog over the open map from the
   top bar; `?editor` without a map still shows the notice (`entries/editor/index.ts`). The first
@@ -866,6 +877,8 @@ Goal: add, switch, rename and delete sub-maps; rules pick their target; export p
 - From M2-07: the saved rules fingerprint hashes the sub-maps in `meta.subMaps` order, which numbers
   them, and a save reads it again only when it writes a terrain or a script
   (`packages/editor/src/io/save.ts` `saveMap`): reordering `meta.subMaps` must recompute it.
+- From M3-06: `planResize` and `commitResize` take the scope (`subMap`), and the model replaces a
+  sub-map's terrain as it does the main map's; the dialog resizes the main map, which the view shows.
 
 #### M9-05 Original-format maps from disk (medium)
 Goal: an author picks or drops a map folder or archive in the original game's format; the editor
@@ -1045,6 +1058,16 @@ where it misses its target.
   load about 35). An asynchronous `assetRefusals` in `packages/data/src/map-format/validate/` hashing
   through `crypto.subtle` would cut it; the catalogue install and the room delivery share the check
   (`content/map-source/asset-check.ts`).
+- From M3-06: a resize builds the editor's whole view anew over the same model, history and saves
+  (`view/session.ts`, `view/index.ts` `rebuild`), since the renderer, the scene lanes, the minimap,
+  the layers and the world worker all hold the map's size. Headless Chromium on an Apple M2 Pro at a
+  load of 16 to 21: grow 650 x 650 to 1000 x 1000 5.0 s from the click to an idle view, its undo 3.4 s;
+  grow `wielka_kolonizacja_iii_1_0` to 1000 x 1000 6.4 to 7.6 s, undo 4.2 to 5.3 s; a crop of a
+  250 x 250 map 1.7 to 2.0 s. Of that, `commitResize` takes 350 ms on the main thread (Node, load 7 to
+  11: the edge bake of the new cells, `terrain/resize/ground.ts`), `planResize` 12 to 36 ms and
+  `previewResize` at most 21 ms. Keeping the Pixi application and its programs across the rebuild,
+  and baking the new cells in a worker, are the levers. A resize's step holds the terrain it replaced:
+  49 MB of lanes at 1000 x 1000 (19 bytes a cell, 8 a node).
 
 - From M9-01: a library map opens in the library's worker (`entries/editor/library/client.ts`
   `load`): its documents are read and checked there and the decoded lanes arrive by transfer. On a
