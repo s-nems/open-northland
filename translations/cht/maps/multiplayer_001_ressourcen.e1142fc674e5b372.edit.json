@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "map": "multiplayer_001_ressourcen",
+  "basis": {
+    "lang": "pol",
+    "digest": "fa70a9659f972646afb24b62eee505ae2b61c2a56c6da7de391dcc733972550e"
+  },
+  "strings": {
+    "90100": "經濟"
+  },
+  "briefings": {}
+}

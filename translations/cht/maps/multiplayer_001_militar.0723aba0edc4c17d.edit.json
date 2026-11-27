@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "map": "multiplayer_001_militar",
+  "basis": {
+    "lang": "pol",
+    "digest": "c57fb09e0d2b672204f30e14a528f7af70df2f316d21be87ef0fcdbbf92fe952"
+  },
+  "strings": {
+    "90100": "軍事"
+  },
+  "briefings": {}
+}

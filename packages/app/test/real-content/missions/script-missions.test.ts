@@ -73,6 +73,10 @@ function humansOf(sim: Simulation, player: number): number {
   return humansEntitiesOf(sim, player).length;
 }
 
+/** Names the original games' own maps write where no content is meant: Four Seasons adds 0 goods of
+ *  `none` to a stock, which loads as the no-op every unknown name does. */
+const AUTHORED_EMPTY_NAMES = new Set(['none']);
+
 function scriptOf(file: string): MapScript {
   return MapScript.parse(JSON.parse(readFileSync(resolve(mapsDir(), file), 'utf8')));
 }
@@ -89,7 +93,7 @@ describe.runIf(hasRealIr() && existsSync(resolve(contentDir(), 'maps')))(
         const script = scriptOf(file);
         const join = resolveMissionScript(script.missions, rows);
         missions += script.missions.length;
-        for (const name of join.unresolvedNames) unknown.add(name);
+        for (const name of join.unresolvedNames) if (!AUTHORED_EMPTY_NAMES.has(name)) unknown.add(name);
         for (const mission of join.script.missions) {
           for (const line of [...mission.goals, ...mission.results] as Record<string, unknown>[]) {
             for (const field of MISSION_NAME_FIELDS) {

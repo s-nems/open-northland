@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "map": "multiplayer_004_special_cap_the_cow",
+  "basis": {
+    "lang": "pol",
+    "digest": "fb7c4bc71f4bfbe0d7840e35bd979ce2cb35a89e09492e91406c4228f8a696d3"
+  },
+  "strings": {
+    "90100": "抢牛大战"
+  },
+  "briefings": {}
+}

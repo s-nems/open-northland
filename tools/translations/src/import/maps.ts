@@ -59,8 +59,8 @@ export interface MapImport {
 }
 
 /** How well an XML's German column fits our text: the more equal strings and blocks, the better. */
-function fit(roundTrip: GermanRoundTrip): number {
-  return roundTrip.strings.equal + roundTrip.blocks.normalized;
+function fit(roundTrip: GermanRoundTrip | undefined): number {
+  return roundTrip === undefined ? -1 : roundTrip.strings.equal + roundTrip.blocks.normalized;
 }
 
 async function readXmls(source: string): Promise<Map<string, LocalizationMap>> {
@@ -111,24 +111,72 @@ function translateLanguage(
     strings: translation.strings,
     briefings: translation.briefings,
   });
-  return {
-    result,
-    file: { path: `${lang}/maps/${mapOverlayFileId(map.id, map.text.datDigest)}.json`, value: overlay },
-  };
+  return { result, file: { path: overlayPath(lang, map), value: overlay } };
+}
+
+const overlayPath = (lang: LocalizationLanguage, map: PackMap): string =>
+  `${lang}/maps/${mapOverlayFileId(map.id, map.text.datDigest)}.json`;
+
+/**
+ * The paths of the map overlays in an import language that the project wrote itself: their basis is
+ * another language than the import's. The import leaves those maps to the project.
+ */
+async function projectMapOverlays(translations: string): Promise<Set<string>> {
+  const owned = new Set<string>();
+  for (const lang of LOCALIZATION_LANGUAGES) {
+    const dir = join(translations, lang, 'maps');
+    const names = await readdir(dir).catch(() => []);
+    for (const name of names.filter((n) => n.endsWith('.json') && !n.endsWith('.edit.json'))) {
+      const overlay: unknown = JSON.parse(await readFile(join(dir, name), 'utf8'));
+      const basis = MapOverlay.safeParse(overlay);
+      if (basis.success && basis.data.basis.lang !== BASIS_LANGUAGE) owned.add(`${lang}/maps/${name}`);
+    }
+  }
+  return owned;
+}
+
+/** One German text among the pack maps of a `map.dat`: the first map shipping it and its aliases. */
+interface DistinctText extends Omit<Target, 'corrections'> {
+  readonly aliases: readonly string[];
+}
+
+/** The distinct German texts of `maps` in their order; a map without German text is reported. */
+function distinctTexts(
+  maps: readonly PackMap[],
+  withoutBasis: string[],
+  xmls: readonly { readonly name: string }[],
+): DistinctText[] {
+  const texts: { map: PackMap; basis: MapLanguageText; digest: string; aliases: string[] }[] = [];
+  for (const map of maps) {
+    const basis = map.text.languages[BASIS_LANGUAGE];
+    if (basis === undefined) {
+      withoutBasis.push(`${map.id} (${xmls.map(({ name }) => name).join(', ')})`);
+      continue;
+    }
+    const digest = basisDigest(basis);
+    const same = texts.find((text) => text.digest === digest);
+    if (same === undefined) texts.push({ map, basis, digest, aliases: [] });
+    else same.aliases.push(map.id);
+  }
+  return texts;
 }
 
 /**
  * Matches every map XML to the pack's maps by `map.dat` MD5 and turns each match into one map overlay
- * per overlay language, named by the `map.dat` SHA-256. When several XMLs match one `map.dat`, the one
- * whose German column fits our German text best is taken. When several pack maps ship that `map.dat`,
- * the overlay is written against the first one's German text, a campaign map's before a base map's:
- * the upstream has one text per map and translates the original campaigns.
+ * per overlay language, named by the map and the `map.dat` SHA-256. Pack maps that ship one `map.dat`
+ * with the same German text share an overlay. Where they ship it with other texts (the variants of a
+ * multiplayer map, or an edition beside its upstream map), each text takes the XML whose German column
+ * fits it best, the best-fitting text choosing first and a campaign map's before a base map's on a tie,
+ * and an XML translates one text only: a text whose best XML another text took gets no overlay. A map
+ * whose overlay the project wrote itself, against another basis language, is left alone.
  */
 export async function importMaps(
   source: string,
   packMaps: ReadonlyMap<string, readonly PackMap[]>,
   corrections: GermanCorrections,
+  translations: string,
 ): Promise<MapImport> {
+  const projectOwned = await projectMapOverlays(translations);
   const xmls = await readXmls(source);
   const all = [...packMaps.values()].flat();
   const campaignFirst = [
@@ -163,40 +211,43 @@ export async function importMaps(
   const withoutBasis: string[] = [];
   const files: OverlayFile[] = [];
   for (const candidate of candidates.values()) {
-    const [map, ...copies] = candidate.maps;
-    if (map === undefined) continue;
-    const basis = map.text.languages[BASIS_LANGUAGE];
-    if (basis === undefined) {
-      withoutBasis.push(`${map.id} (${candidate.xmls.map(({ name }) => name).join(', ')})`);
-      continue;
+    const texts = distinctTexts(candidate.maps, withoutBasis, candidate.xmls);
+    const ranked = texts
+      .map((text) => ({
+        ...text,
+        xmls: candidate.xmls
+          .map(({ name, xml }) => ({ name, xml, roundTrip: germanRoundTrip(xml, text.basis) }))
+          .sort((a, b) => fit(b.roundTrip) - fit(a.roundTrip)),
+      }))
+      .sort((a, b) => fit(b.xmls[0]?.roundTrip) - fit(a.xmls[0]?.roundTrip));
+    const taken = new Set<string>();
+    const translated = new Set<PackMap>();
+    for (const text of ranked) {
+      const [best, ...others] = text.xmls;
+      const owned = LOCALIZATION_LANGUAGES.some((lang) => projectOwned.has(overlayPath(lang, text.map)));
+      if (best === undefined || owned || taken.has(best.name)) continue;
+      taken.add(best.name);
+      translated.add(text.map);
+      const languages: Partial<Record<LocalizationLanguage, MapLanguageResult>> = {};
+      for (const lang of LOCALIZATION_LANGUAGES) {
+        const { result, file } = translateLanguage(best.xml, lang, { ...text, corrections });
+        languages[lang] = result;
+        if (file !== undefined) files.push(file);
+      }
+      matched.push({
+        map: text.map,
+        xml: best.name,
+        aliases: text.aliases,
+        twins: [],
+        passedOver: others.map((other) => other.name),
+        roundTrip: best.roundTrip,
+        languages,
+      });
     }
-    const ranked = candidate.xmls
-      .map(({ name, xml }) => ({ name, xml, roundTrip: germanRoundTrip(xml, basis) }))
-      .sort((a, b) => fit(b.roundTrip) - fit(a.roundTrip));
-    const [best, ...others] = ranked;
-    if (best === undefined) continue;
-    const digest = basisDigest(basis);
-    const aliases: string[] = [];
-    const twins: string[] = [];
-    for (const copy of copies) {
-      const text = copy.text.languages[BASIS_LANGUAGE];
-      (text !== undefined && basisDigest(text) === digest ? aliases : twins).push(copy.id);
-    }
-    const languages: Partial<Record<LocalizationLanguage, MapLanguageResult>> = {};
-    for (const lang of LOCALIZATION_LANGUAGES) {
-      const { result, file } = translateLanguage(best.xml, lang, { map, basis, digest, corrections });
-      languages[lang] = result;
-      if (file !== undefined) files.push(file);
-    }
-    matched.push({
-      map,
-      xml: best.name,
-      aliases,
-      twins,
-      passedOver: others.map((other) => other.name),
-      roundTrip: best.roundTrip,
-      languages,
-    });
+    const untranslated = ranked.filter((text) => !translated.has(text.map)).map((text) => text.map.id);
+    const first = matched.find((entry) => translated.has(entry.map));
+    if (first !== undefined && untranslated.length > 0)
+      matched[matched.indexOf(first)] = { ...first, twins: untranslated };
   }
   return { xmlCount: xmls.size, matched, unmatched, deprecated, withoutBasis, files };
 }

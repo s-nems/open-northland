@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "map": "multiplayer_105_militaer",
+  "basis": {
+    "lang": "pol",
+    "digest": "9cc3e4b6fd640e1969b5d0e469ebebb5583dcd881078733274f297373c249883"
+  },
+  "strings": {
+    "90100": "军事"
+  },
+  "briefings": {}
+}
