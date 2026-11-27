@@ -78,8 +78,9 @@ export interface MapFileLoad {
   readonly fileButton: HTMLButtonElement;
   readonly folderButton: HTMLButtonElement;
   readonly status: HTMLElement;
-  /** Takes a file or folder dropped on `target` as the buttons take a picked one. */
-  watchDrops(target: HTMLElement): void;
+  /** Takes a file or folder dropped on `target` as the buttons take a picked one, marking `shown`
+   *  while files are held over it. */
+  watchDrops(target: HTMLElement, shown?: HTMLElement): void;
   dispose(): void;
 }
 
@@ -357,11 +358,11 @@ export function createMapFileLoad(deps: MapFileLoadDeps): MapFileLoad {
     fileButton,
     folderButton,
     status,
-    watchDrops(target) {
+    watchDrops(target, shown = target) {
       watchFileDrops(target, {
         enabled: () => true,
         busy: () => running !== null,
-        hovering: (over) => target.classList.toggle('is-file-drop', over),
+        hovering: (over) => shown.classList.toggle('is-file-drop', over),
         receive: (read) => void run(read),
         signal: scope.signal,
       });

@@ -310,6 +310,27 @@ describe('„Moje mapy”', () => {
     library.dispose();
   });
 
+  it('takes a file dropped beside its window, so the browser never opens it in place of the editor', async () => {
+    const { library } = await twoMaps();
+    library.show();
+    const dialog = document.querySelector<HTMLDialogElement>('dialog.editor-library');
+    const window = dialog?.querySelector('.editor-dialog__window');
+    if (dialog === null || dialog === undefined || window === null || window === undefined)
+      throw new Error('no library window');
+    const transfer = { types: ['Files'], items: [], dropEffect: 'none' };
+    const held = (type: string): Event => {
+      const event = new Event(type, { cancelable: true });
+      Object.defineProperty(event, 'dataTransfer', { value: transfer });
+      dialog.dispatchEvent(event);
+      return event;
+    };
+    held('dragenter');
+    expect(window.classList.contains('is-file-drop')).toBe(true);
+    expect(held('drop').defaultPrevented).toBe(true);
+    expect(window.classList.contains('is-file-drop')).toBe(false);
+    library.dispose();
+  });
+
   it('says it could not read the library rather than throw', async () => {
     const { library } = await twoMaps();
     const broken = createLibrary({

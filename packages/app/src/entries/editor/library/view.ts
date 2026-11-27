@@ -360,7 +360,8 @@ export function createLibrary(deps: LibraryDeps): Library {
     action(first.newMap.title, true, () => deps.start.newMap());
     action(first.gameMaps.title, false, () => deps.start.copyGameMap());
     actions.append(load.fileButton, load.folderButton);
-    load.watchDrops(host.window);
+    // A file dropped beside the window is taken too, so the browser never opens it in the editor's place.
+    load.watchDrops(host.element, host.window);
     const bar = element('div', 'editor-library__bar');
     const search = createSearchField(own.search, 'editor-library__search', () => {
       query = search.input.value;
