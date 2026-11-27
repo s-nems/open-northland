@@ -394,7 +394,7 @@ make two packages unsafe to run at the same time. Only the integrator edits the 
 | M9-D | Library, first screen and Zagraj sign-off | small | - | UI.md, mockup files | yes | done |
 | M9-01 | Moje mapy and autosave | medium | M2-07, M9-D | - | no | done |
 | M9-02 | First screen and New map | medium | M9-01, M3-06 | - | no | todo |
-| M9-03 | Zagraj and the way back | medium | M9-01, M8-02 | system menu, lobby | no | todo |
+| M9-03 | Zagraj and the way back | medium | M9-01, M8-02 | system menu, lobby | no | done |
 | M9-04 | Sub-maps in the editor | medium | M9-01, M6-04, M8-05, M1-07b | - | no | todo |
 | M9-05 | Original-format maps from disk | medium | M9-02, M8-05, M1-08, M7-03 | M8-05 („Wczytaj z pliku”) | no | todo |
 | M10-01 | Rules fingerprint in saves | small | M1-07b | `sim/src/save` | no | todo |
@@ -681,32 +681,6 @@ copy; changing the kind later. Produces the two first-screen pictures.
   screen and the library's „Nowa mapa”, „Otwórz kopię mapy z gry”, „Wczytaj z pliku” and „Wczytaj
   folder” belong here; the card's thumbnail waits for a picture the editor stores (an editor map lists
   `minimap: false`).
-
-#### M9-03 Zagraj and the way back (medium)
-Goal: save, open the game's ordinary match start on the map through `swapToEntry`, and offer the way
-back in the pause menu to the same stage.
-- Scope: an optional entry in `SystemMenuDeps` (`packages/app/src/hud/dom/system/menu.ts:28`), a return
-  parameter kept across the match, the lobby with the map chosen.
-- Verify: a unit test that „Zagraj” is refused exactly when the check model has a blocking row;
-  preview round trip on web and desktop.
-- From the design gaps: while the last write was refused, „Zagraj” opens „Mapa nie jest zapisana”
-  and does not start the match (UI.md "„Nie zapisano”").
-- From M7-05: an editor page's picture and recording, set in its slots, show and play in the match's
-  book once the documents and the files of `model.assetFiles` reach it: the book reads both by asset
-  id, as the match probe of the M7-05 report shows on a rewritten shipped map.
-- From M2-07: the game offers no way back to the editor from a match on an editor map yet; the way
-  back belongs here.
-- From M8-02: a match start reads the map whole and runs `validateMap` against the served content
-  (`entries/map/boot.ts`, `readMapFiles` in `content/map/documents.ts`); a refused map halts with
-  `refusalText` (`content/map/refusal-text.ts`), the same sentence the list shows. The save's check
-  in the record (`InstalledMapRecord.check`, `savedCheck`) is what New Game lists by; „Zagraj” can
-  read the check model's blocking rows or the record's `check.refused` of the save it just made.
-  „Otwórz w edytorze” on a draft's card opens `?editor=<id>` on its first stage; opening it on
-  Sprawdzenie needs an editor address for the stage.
-
-- From M9-01: a card's „Zagraj” is refused with `shell.playWaits` (`library/card-view.ts`). Saving
-  before the match is the autosave's `now()` (`save/autosave.ts`), which saves only a map the library
-  holds, so a copy never saved asks first as the leave question does.
 
 #### M9-04 Sub-maps in the editor (medium)
 Goal: add, switch, rename and delete sub-maps; rules pick their target; export packs them.
