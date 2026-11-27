@@ -1,4 +1,4 @@
-import { type SceneTerrain, terrainWorldBounds } from '@open-northland/render';
+import { type Camera, type SceneTerrain, terrainWorldBounds } from '@open-northland/render';
 import type { Application } from 'pixi.js';
 import { isFieldKey } from '../../../hud/hotkeys.js';
 import { DEFAULT_KEY_BINDINGS } from '../../../hud/keybindings.js';
@@ -39,8 +39,8 @@ export function zoomKeyOf(event: KeyboardEvent): 1 | -1 | 'actualSize' | null {
  * included, held to the editor's zoom range. The middle button, or Space and the left button, grab the
  * map; the arrows pan whatever the game binds them to; the wheel zooms a step an event, as in a match, and the zoom keys
  * by steps, halting at 100 %. Integer scaling stays off: its levels end at 50 %, above the editor's
- * floor. It opens on `?center` and `?zoom` when the address pins them, else on the map's middle at the
- * game's opening zoom.
+ * floor. It opens on `reopened`, the view a map built anew keeps, else on `?center` and `?zoom` when
+ * the address pins them, else on the map's middle at the game's opening zoom.
  */
 export function createMapCamera(
   canvas: HTMLCanvasElement,
@@ -48,10 +48,12 @@ export function createMapCamera(
   params: URLSearchParams,
   terrain: SceneTerrain,
   signal: AbortSignal,
+  reopened: Camera | null = null,
 ): CameraController {
   const { width, height } = app.screen;
   const zoom = mapZoomParam(params, startWorldZoomFor(displayViewOf(width, height)), EDITOR_ZOOM_RANGE);
   const opening =
+    reopened ??
     mapCenterParam(params, width, height, zoom) ??
     cameraCenteredOnTile(terrain.width / 2, terrain.height / 2, zoom, width, height);
   const camera = createCameraController(

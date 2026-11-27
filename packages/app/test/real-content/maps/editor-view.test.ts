@@ -394,6 +394,7 @@ describe.skipIf(!hasRealIr())("the editor's view of a served map", () => {
         onWorldStale: () => {},
         onGroundDrawn: () => {},
         onGroundSettled: () => {},
+        onTerrainReplaced: () => {},
       });
       /** The lanes and the objects the view holds against a lowering and a load of the map as it stands. */
       const expectAsLoaded = async (): Promise<void> => {

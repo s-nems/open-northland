@@ -12,17 +12,19 @@ class NoResizes {
 async function statusBar() {
   const words = await loadEditorMessages('eng');
   const zooms: number[] = [];
+  const resizes: string[] = [];
   const bar = createStatusBar(words.shell, { width: 120, height: 80 }, document.createElement('div'), {
     undo: () => {},
     redo: () => {},
     openCheck: () => {},
     zoom: (direction) => zooms.push(direction),
+    resize: () => resizes.push('resize'),
   });
   document.body.append(bar.element);
   const [zoomOut, zoomIn] = [...bar.element.querySelectorAll<HTMLButtonElement>('.editor-zoom button')];
   if (zoomOut === undefined || zoomIn === undefined) throw new Error('the bar has no zoom buttons');
   const position = (): string => bar.element.querySelector('.editor-position span')?.textContent ?? '';
-  return { bar, zooms, zoomOut, zoomIn, position };
+  return { bar, zooms, resizes, zoomOut, zoomIn, position };
 }
 
 beforeEach(() => vi.stubGlobal('ResizeObserver', NoResizes));
@@ -38,6 +40,12 @@ describe('the status bar', () => {
       item.textContent?.startsWith('Size'),
     );
     expect(size?.textContent).toBe('Size: 120 x 80 cells (240 x 160 hexes)');
+  });
+
+  it('opens the resize when the map size is pressed', async () => {
+    const { bar, resizes } = await statusBar();
+    bar.element.querySelector<HTMLButtonElement>('.editor-status__size')?.click();
+    expect(resizes).toEqual(['resize']);
   });
 
   it('refuses a zoom past the range and names the bound it stands at', async () => {

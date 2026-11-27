@@ -99,7 +99,7 @@ export const shell = {
   size: '大小：{width} x {height}{cells}（{hexWidth} x {hexHeight}{hexes}）',
   cells: { one: '地塊', few: '地塊', many: '地塊' },
   hexes: { one: '格', few: '格', many: '格' },
-  sizeTip: '地圖的大小，以地塊計。以格計：{width} x {height}。',
+  sizeTip: '地圖的大小，以地塊計。以格計：{width} x {height}。點擊可更改。',
   zoomIn: '放大',
   zoomOut: '縮小',
   zoomMin: '最小縮放：{zoom}',

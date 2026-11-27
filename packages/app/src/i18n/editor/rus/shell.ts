@@ -102,7 +102,7 @@ export const shell = {
   size: 'Размер: {width} x {height} {cells} ({hexWidth} x {hexHeight} {hexes})',
   cells: { one: 'клетка', few: 'клетки', many: 'клеток' },
   hexes: { one: 'гекс', few: 'гекса', many: 'гексов' },
-  sizeTip: 'Размер карты в клетках. В гексах: {width} x {height}.',
+  sizeTip: 'Размер карты в клетках. В гексах: {width} x {height}. Нажмите, чтобы его изменить.',
   zoomIn: 'Приблизить',
   zoomOut: 'Отдалить',
   zoomMin: 'Наименьший масштаб: {zoom}',

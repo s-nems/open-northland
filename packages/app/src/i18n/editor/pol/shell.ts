@@ -103,7 +103,7 @@ export const shell = {
   size: 'Rozmiar: {width} x {height} {cells} ({hexWidth} x {hexHeight} {hexes})',
   cells: { one: 'pole', few: 'pola', many: 'pól' },
   hexes: { one: 'hex', few: 'hexy', many: 'hexów' },
-  sizeTip: 'Rozmiar mapy w polach. W hexach: {width} x {height}.',
+  sizeTip: 'Rozmiar mapy w polach. W hexach: {width} x {height}. Kliknij, żeby go zmienić.',
   zoomIn: 'Przybliż',
   zoomOut: 'Oddal',
   zoomMin: 'Najmniejsze powiększenie: {zoom}',

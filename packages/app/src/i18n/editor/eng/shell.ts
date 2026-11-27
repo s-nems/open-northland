@@ -102,7 +102,7 @@ export const shell = {
   size: 'Size: {width} x {height} {cells} ({hexWidth} x {hexHeight} {hexes})',
   cells: { one: 'cell', few: 'cells', many: 'cells' },
   hexes: { one: 'hex', few: 'hexes', many: 'hexes' },
-  sizeTip: 'The size of the map in cells. In hexes: {width} x {height}.',
+  sizeTip: 'The size of the map in cells. In hexes: {width} x {height}. Click to change it.',
   zoomIn: 'Zoom in',
   zoomOut: 'Zoom out',
   zoomMin: 'Smallest zoom: {zoom}',

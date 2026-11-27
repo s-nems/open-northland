@@ -51,6 +51,7 @@ import type { ContentChoices, MapChoice } from '../stages/rules/addons/choices.j
 import type { ContentNames } from '../stages/rules/content-names.js';
 import { createRulesStage } from '../stages/rules/stage.js';
 import { createCellOutline } from '../stages/terrain/cell-outline.js';
+import { openResizeDialog } from '../stages/terrain/resize-dialog.js';
 import { createRoadMarks, laysRoad } from '../stages/terrain/road-marks.js';
 import { createTerrainStage } from '../stages/terrain/stage.js';
 import { createWeatherOutline } from '../stages/terrain/weather-outline.js';
@@ -173,6 +174,8 @@ export interface EditorShellDeps {
     LibraryDeps,
     'store' | 'gameMapName' | 'worker' | 'kept' | 'revision' | 'now' | 'copyTitle'
   >;
+  /** What the shell says as it opens, as a toast: why the view was built anew; null for nothing. */
+  readonly notice: string | null;
   /** Opens map `mapId` in the editor in place of this one. */
   readonly onOpen: (mapId: string) => void;
   readonly onLeave: () => void;
@@ -612,8 +615,34 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
       redo: () => travel('redo'),
       openCheck: () => openStage('check'),
       zoom: (direction) => camera.zoomStep(direction),
+      resize: () => openResize(),
     },
   );
+  /** „Zmień rozmiar mapy”, while it is open. */
+  let resizing: { close(): void } | null = null;
+  /** The category the Obiekty catalogue gives each landscape kind, by its name. */
+  const categories = new Map(
+    deps.objects.catalogue.flatMap((entry) =>
+      entry.thing === 'landscape' ? [[entry.kind.name, entry.kind.category] as const] : [],
+    ),
+  );
+  function openResize(): void {
+    if (resizing !== null) return;
+    for (const popover of popovers) popover.close();
+    armed.cancel();
+    resizing = openResizeDialog({
+      words,
+      model: deps.model,
+      history,
+      rules: deps.groundRules,
+      categoryOf: (name) => categories.get(name) ?? 'other',
+      isHeadquarters: deps.playerChoices.isHeadquarters,
+      scale: root.currentScale(),
+      closed: () => {
+        resizing = null;
+      },
+    });
+  }
   /** The map's rows read again, then the list, the summary and the tabs' marks from them alike. */
   const showProblems = (): void => {
     check.refresh();
@@ -960,6 +989,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
   openStage(OPENING_STAGE);
   // The keyboard starts in the open stage, never on the page.
   panels.focusFirst(OPENING_STAGE);
+  if (deps.notice !== null) toasts.show(deps.notice);
 
   let shownCamera: Camera | null = null;
   let shownUndo: StepInfo | null | undefined;
@@ -1030,6 +1060,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
       }
     },
     dispose() {
+      resizing?.close();
       lifetime.abort();
       unlistenName();
       camera.setEdgeHold(null);

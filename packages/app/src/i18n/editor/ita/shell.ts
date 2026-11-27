@@ -104,7 +104,7 @@ export const shell = {
   size: 'Dimensione: {width} x {height} {cells} ({hexWidth} x {hexHeight} {hexes})',
   cells: { one: 'casella', few: 'caselle', many: 'caselle' },
   hexes: { one: 'esagono', few: 'esagoni', many: 'esagoni' },
-  sizeTip: 'La dimensione della mappa in caselle. In esagoni: {width} x {height}.',
+  sizeTip: 'La dimensione della mappa in caselle. In esagoni: {width} x {height}. Fai clic per cambiarla.',
   zoomIn: 'Ingrandisci',
   zoomOut: 'Rimpicciolisci',
   zoomMin: 'Ingrandimento minimo: {zoom}',

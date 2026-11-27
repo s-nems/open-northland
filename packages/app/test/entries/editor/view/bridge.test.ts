@@ -1,6 +1,6 @@
 import { groundTable } from '@open-northland/data/map-format';
 import { createHistory } from '@open-northland/editor/history';
-import type { MapModel } from '@open-northland/editor/model';
+import { type MapModel, movedTerrain, resizeFrame } from '@open-northland/editor/model';
 import type { CellBox } from '@open-northland/render';
 import { describe, expect, it } from 'vitest';
 import { SUB_MAP } from '../../../../../editor/test/fixtures/map.js';
@@ -55,6 +55,7 @@ function bridged() {
     onWorldStale: () => lags.push(told.length),
     onGroundDrawn: () => told.push('drawn'),
     onGroundSettled: () => told.push('settled'),
+    onTerrainReplaced: ({ columns, rows }) => told.push(`replaced ${columns} ${rows}`),
   });
   return {
     model,
@@ -132,6 +133,28 @@ describe('the bridge from the map model to the view', () => {
     bridge.settle();
     await bridge.idle();
     expect(told).toEqual([]);
+  });
+
+  it('draws nothing more once a terrain is put in place whole, and says so once at the edit’s end', async () => {
+    const { model, bridge, told } = bridged();
+    const { terrain } = model.main;
+    const grown = movedTerrain(terrain, resizeFrame(terrain, { width: 62, height: 60, anchor: 'se' }));
+    model.replaceTerrain(null, grown, STEP, { columns: 42, rows: 44 });
+    raiseAndPaint(model);
+    model.replaceTerrain(
+      null,
+      movedTerrain(
+        model.main.terrain,
+        resizeFrame(model.main.terrain, { width: 61, height: 60, anchor: 'w' }),
+      ),
+      STEP,
+      { columns: 0, rows: 0 },
+    );
+    await Promise.resolve();
+    bridge.settle();
+    bridge.settle();
+    await bridge.idle();
+    expect(told).toEqual(['replaced 42 44']);
   });
 
   it('asks for the world once at the end of an edit that changed the script, a road or a shoal', async () => {

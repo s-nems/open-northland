@@ -966,6 +966,18 @@
   gap: 8px;
   margin-top: 12px;
 }
+/* The primary button of a dialog whose action takes something off the map: red wax, light ink. Its
+   label says what goes, so the colour is never the only sign. */
+.on-hud .on-button.on-button--primary.editor-danger {
+  background: linear-gradient(#b8513c, var(--wax-danger));
+  border-color: #5c1f14;
+  color: #fff6de;
+  text-shadow: 0 1px #0006;
+}
+.on-hud .on-button.on-button--primary.editor-danger:hover {
+  background: linear-gradient(#c8604a, #93382a);
+  color: #fff6de;
+}
 /* Last, over every glyph's own colour above: a refused button's glyph takes its faded label's. */
 .on-hud.editor :is(.on-button, .on-medallion)[aria-disabled="true"] .on-glyph {
   color: inherit;

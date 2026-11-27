@@ -1,6 +1,6 @@
 import type { NodeBox } from '@open-northland/data';
 import type { History } from '@open-northland/editor/history';
-import type { MapModel, ModelChange } from '@open-northland/editor/model';
+import type { CellShift, MapModel, ModelChange } from '@open-northland/editor/model';
 import type { CellBox, TerrainEdit, WorldRenderer } from '@open-northland/render';
 import { diag } from '../../../diag/index.js';
 import type { DrawnWorld } from './drawn-world.js';
@@ -29,6 +29,9 @@ export interface BridgeDeps {
   readonly onGroundDrawn: () => void;
   /** An edit that changed the ground ended, and the ground's colours are written. */
   readonly onGroundSettled: () => void;
+  /** An edit that put a new terrain in place ended, as a resize, its undo or its redo does: nothing
+   *  this view drew of the map's size holds, so it is built anew, the map's cells `moved` on. */
+  readonly onTerrainReplaced: (moved: CellShift) => void;
 }
 
 /**
@@ -77,6 +80,8 @@ export function bindModelToView(deps: BridgeDeps): ModelBridge {
   let stale = false;
   let settling: Promise<void> = Promise.resolve();
   let disposed = false;
+  /** How far the cells moved since the terrain this view draws, once another is in place. */
+  let replaced: CellShift | null = null;
 
   const flush = (): void => {
     scheduled = false;
@@ -110,6 +115,15 @@ export function bindModelToView(deps: BridgeDeps): ModelBridge {
   const onChange = (change: ModelChange): void => {
     // The view shows the main map.
     if (change.subMap !== null) return;
+    if (change.kind === 'terrain') {
+      const { columns, rows } = change.moved;
+      replaced = { columns: (replaced?.columns ?? 0) + columns, rows: (replaced?.rows ?? 0) + rows };
+      // What waits to be drawn was told of the terrain this view draws.
+      scheduled = false;
+      return;
+    }
+    // A view whose terrain was replaced draws nothing more.
+    if (replaced !== null) return;
     switch (change.kind) {
       case 'cells': {
         const drawn = ground.write(change.lane, change.box);
@@ -153,6 +167,11 @@ export function bindModelToView(deps: BridgeDeps): ModelBridge {
 
   const settle = async (): Promise<void> => {
     if (disposed) return;
+    if (replaced !== null) {
+      disposed = true;
+      deps.onTerrainReplaced(replaced);
+      return;
+    }
     flush();
     if (lifted !== null) waves.groundChanged(lifted);
     if (objectsSince !== null) waves.objectsChanged(objectsSince);

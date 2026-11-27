@@ -105,7 +105,7 @@ export const shell = {
   size: 'Größe: {width} x {height} {cells} ({hexWidth} x {hexHeight} {hexes})',
   cells: { one: 'Feld', few: 'Felder', many: 'Felder' },
   hexes: { one: 'Hexfeld', few: 'Hexfelder', many: 'Hexfelder' },
-  sizeTip: 'Die Größe der Karte in Feldern. In Hexfeldern: {width} x {height}.',
+  sizeTip: 'Die Größe der Karte in Feldern. In Hexfeldern: {width} x {height}. Klicke, um sie zu ändern.',
   zoomIn: 'Heranzoomen',
   zoomOut: 'Herauszoomen',
   zoomMin: 'Kleinster Zoom: {zoom}',

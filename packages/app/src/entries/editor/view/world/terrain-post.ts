@@ -84,7 +84,13 @@ export function createTerrainOutbox(model: MapModel): TerrainOutbox {
       include(boundsOf(change.lane, model.main.terrain.width), minCol, maxCol, minRow, maxRow);
     } else if (change.kind === 'nodes') {
       const { minHx, maxHx, minHy, maxHy } = change.box;
-      include(boundsOf(change.lane, model.main.terrain.width * HALF_CELLS_PER_CELL), minHx, maxHx, minHy, maxHy);
+      include(
+        boundsOf(change.lane, model.main.terrain.width * HALF_CELLS_PER_CELL),
+        minHx,
+        maxHx,
+        minHy,
+        maxHy,
+      );
     }
   });
   const rowsOf = (lane: TerrainLane, stride: number, { minX, maxX, minY, maxY }: Bounds): LanePatch => {

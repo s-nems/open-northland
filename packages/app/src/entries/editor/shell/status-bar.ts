@@ -33,11 +33,14 @@ export interface StatusBarActions {
   readonly redo: () => void;
   readonly openCheck: () => void;
   readonly zoom: (direction: 1 | -1) => void;
+  /** The map's size was pressed: it opens „Zmień rozmiar mapy”. */
+  readonly resize: () => void;
 }
 
 /**
  * The status bar (UI.md "Status bar"): undo and redo, the problem summary that opens Check, the trail,
- * the mouse line, the map's size, the cursor's position with the hex line and the zoom.
+ * the mouse line, the map's size, which opens the resize, the cursor's position with the hex line and
+ * the zoom.
  */
 export interface StatusBar {
   readonly element: HTMLElement;
@@ -82,8 +85,9 @@ export function createStatusBar(
 
   const mouse = createMouseLine(words.mouse);
 
-  // In cells, as the map is made, and in the hexes „Pozycja” counts.
-  const cells = element('span', 'editor-status__item');
+  // In cells, as the map is made, and in the hexes „Pozycja” counts; it opens the resize.
+  const cells = button('editor-status__link editor-status__item editor-status__size');
+  cells.addEventListener('click', actions.resize);
   const nodes = nodeBounds(size);
   const tag = bcp47Tag();
   writeRich(

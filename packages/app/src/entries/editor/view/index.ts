@@ -1,13 +1,13 @@
 import { buildingFootprintFor, type MapText } from '@open-northland/data';
-import type { LoweringRows, MapContentNames, MetaDocument } from '@open-northland/data/map-format';
-import { createHistory } from '@open-northland/editor/history';
+import type { MapContentNames } from '@open-northland/data/map-format';
+import type { CellShift } from '@open-northland/editor/model';
 import { headquartersOf } from '@open-northland/editor/players';
-import { type Camera, createWindowPixiApp } from '@open-northland/render';
+import { type Camera, createWindowPixiApp, tileToScreen } from '@open-northland/render';
 import type { Application } from 'pixi.js';
 import { loadIr } from '../../../content/ir/load.js';
 import type { ContentIr } from '../../../content/ir/rows.js';
 import { mapContentNamesOf } from '../../../content/map/loader.js';
-import { inBin, installedMapStore, loadMapSources } from '../../../content/map-source/index.js';
+import { installedMapStore, loadMapSources } from '../../../content/map-source/index.js';
 import { loadVertexPalette } from '../../../content/vertex-palette.js';
 import { diag } from '../../../diag/index.js';
 import { createGoodIconPainter } from '../../../hud/dom/good-art.js';
@@ -16,9 +16,13 @@ import { displayViewOf, uiScaleFor } from '../../../hud/ui-scale.js';
 import type { EditorMessages } from '../../../i18n/editor/index.js';
 import { currentLocale, formatMessage, mapTextLanguage } from '../../../i18n/index.js';
 import { presentationPack } from '../../../presentation/pack.js';
-import { holdEditorPlace } from '../../../update/watcher.js';
 import { tipPanel } from '../../../view/boot/loading-tips.js';
-import { type BootPhase, dismissBootProgress, mountBootProgress } from '../../../view/boot/progress.js';
+import {
+  type BootPhase,
+  type BootProgress,
+  dismissBootProgress,
+  mountBootProgress,
+} from '../../../view/boot/progress.js';
 import { clientToScreen } from '../../../view/camera/index.js';
 import { linkWorldPrograms } from '../../../view/graphics/night-shaders.js';
 import { graphicsShaderWarmup } from '../../../view/graphics/shader-warmup.js';
@@ -27,32 +31,29 @@ import { clientToTile, nodeBounds, screenToWorld, type Tile, worldToTile } from 
 import { makeGhostPlotAt } from '../../../view/placement/ghost-plot.js';
 import { webglAvailable } from '../../../view/platform/browser-support.js';
 import { desktopMapsPort } from '../../../view/platform/desktop-bridge.js';
-import { holdDocument, replaceEntryUrl } from '../../../view/platform/navigation-guard.js';
 import { createEntryExit } from '../../../view/runtime/entry-exit.js';
 import { haltOnMissingContent, haltOnMissingGraphics } from '../../../view/runtime/world-bootstrap.js';
 import { createWorldTeardown } from '../../../view/runtime/world-teardown.js';
 import { readStoredSettings, windowBacking } from '../../../view/settings/store.js';
 import { type CellGrid, cellUnder } from '../layers/cells.js';
-import { createLibraryClient, type LibraryClient, workerLibraryLink } from '../library/client.js';
+import { createLibraryClient, workerLibraryLink } from '../library/client.js';
 import { showEditorNotice } from '../notice.js';
 import { EDITOR_PARAM } from '../param.js';
-import { copyTitle } from '../save/copy-name.js';
 import { loweringRowsOf } from '../save/lowering-rows.js';
-import { copyStamp, type OpenedMap, openMapForEditing, saveStamp, servedMap } from '../save/open.js';
-import { keepLibrary, libraryKept } from '../save/persist.js';
-import { createMapSaver, workerSaveLink } from '../save/saver.js';
+import { copyStamp, openMapForEditing, servedMap } from '../save/open.js';
+import { libraryKept } from '../save/persist.js';
 import { type CursorPosition, mountEditorShell, type ShellWorld } from '../shell/index.js';
 import { objectsContent } from '../stages/objects/content.js';
 import { playerChoices } from '../stages/players/choices.js';
 import { contentChoices, type MapChoice, mapChoices } from '../stages/rules/addons/choices.js';
 import { contentNames } from '../stages/rules/content-names.js';
-import { bindModelToView, settlingHistory } from './bridge.js';
+import { bindModelToView } from './bridge.js';
 import { createMapCamera } from './camera.js';
-import { installEditorDebugHandle } from './debug-handle.js';
 import type { ShownWorld } from './drawn-world.js';
 import { createHexNames } from './hex-names.js';
 import { startMapViewLoop } from './loop.js';
 import { buildMapScene, type MapScene } from './scene.js';
+import { type EditorSession, openEditorSession } from './session.js';
 import { createUnitPreview } from './unit-preview.js';
 
 interface ClientPoint {
@@ -82,6 +83,37 @@ const MAP_VIEW_BOOT_PHASES = [
   'shaders',
   'nightShaders',
 ] as const satisfies readonly BootPhase[];
+/** The steps of a view built anew over the map already open: everything but reading the map. */
+const REBUILT_VIEW_BOOT_PHASES = MAP_VIEW_BOOT_PHASES.filter(
+  (phase) => phase !== 'map' && phase !== 'graphics',
+);
+
+/** What every view of one open map is made from. */
+interface MapViewSetup {
+  readonly params: URLSearchParams;
+  readonly mapId: string;
+  readonly words: EditorMessages;
+  readonly ir: ContentIr;
+  /** The content's names, which the game's stages check the open map against. */
+  readonly names: MapContentNames;
+  readonly session: EditorSession;
+  /** The game's maps, read while the map loads. */
+  readonly listed: Promise<ListedMaps>;
+}
+
+/** What the view knows of the game's maps beside the open map. */
+interface ListedMaps {
+  /** The maps the mode form offers. */
+  readonly ruleMaps: readonly MapChoice[];
+  /** The name of a map the game lists. */
+  readonly gameMapName: (mapId: string) => MapText | undefined;
+}
+
+/** Where a view built anew opens: the camera over the same part of the map, and what the shell says. */
+interface Reopening {
+  readonly camera: Camera;
+  readonly notice: string;
+}
 
 /**
  * Open map `mapId` in the editor's view: drawn as a match draws it, its authored units and weather
@@ -97,7 +129,6 @@ export async function openMapView(
 ): Promise<void> {
   const boot = mountBootProgress(MAP_VIEW_BOOT_PHASES, undefined, tipPanel(words.shell.loadingTip));
   await boot.begin('map');
-  // The maps the mode form offers, read while the map loads.
   const maps = loadMapSources();
   const ir = await loadIr();
   const names = ir === null ? null : mapContentNamesOf(ir);
@@ -139,76 +170,95 @@ export async function openMapView(
     ]);
     return;
   }
-  const { model } = opened;
   await boot.begin('graphics');
   if (!webglAvailable()) {
     haltOnMissingGraphics();
     return;
   }
+  const listed = maps.then((sources): ListedMaps => {
+    const known = sources.map((source) => source.entry);
+    const gameNames = new Map(known.map((entry) => [entry.id, entry.name]));
+    return {
+      ruleMaps: mapChoices(known, mapTextLanguage(currentLocale())),
+      gameMapName: (id) => gameNames.get(id),
+    };
+  });
+  const session = openEditorSession(opened, { loweringRows, names, library, revision });
+  let shown = false;
+  try {
+    shown = await showMapView({ params, mapId, words, ir, names, session, listed }, canvas, boot, null);
+  } finally {
+    if (!shown) session.dispose();
+  }
+}
+
+/**
+ * Draws the open map of `setup` on `canvas` and mounts the editor over it, opening where `reopening`
+ * says for a view built anew. False when missing or stale content halted the boot with the game's
+ * notice.
+ */
+async function showMapView(
+  setup: MapViewSetup,
+  canvas: HTMLCanvasElement,
+  boot: BootProgress,
+  reopening: Reopening | null,
+): Promise<boolean> {
   // Before the renderer starts, so the programs compile through the loading steps.
   const shaders = graphicsShaderWarmup();
   const app = await createWindowPixiApp(canvas, windowBacking(readStoredSettings(), window.devicePixelRatio));
   let mounted = false;
   try {
-    const scene = await buildMapScene(app, params, model, ir, boot);
-    if (scene === null) return;
+    const scene = await buildMapScene(app, setup.params, setup.session.opened.model, setup.ir, boot);
+    if (scene === null) return false;
     await boot.begin('shaders');
     await linkWorldPrograms(app.renderer, shaders, scene.world.canShowNight, () =>
       boot.begin('nightShaders'),
     );
-    const known = (await maps).map((source) => source.entry);
-    const ruleMaps = mapChoices(known, mapTextLanguage(currentLocale()));
-    const gameNames = new Map(known.map((entry) => [entry.id, entry.name]));
-    mountMapView(canvas, app, params, opened, { ir, names }, scene, words, mapId, {
-      ruleMaps,
-      gameMapName: (id) => gameNames.get(id),
-      library,
-      loweringRows,
-      revision,
-    });
+    mountMapView(setup, canvas, app, scene, await setup.listed, reopening);
     mounted = true;
   } finally {
-    if (!mounted) {
-      library.dispose();
-      app.destroy(false, { children: true });
-    }
+    if (!mounted) app.destroy(false, { children: true });
   }
   await boot.finish();
+  return true;
 }
 
-/** What the view knows of the game's maps and content beside the open map. */
-interface KnownMaps {
-  /** The maps the mode form offers. */
-  readonly ruleMaps: readonly MapChoice[];
-  /** The name of a map the game lists. */
-  readonly gameMapName: (mapId: string) => MapText | undefined;
-  /** The library's worker, which opened a map of the library and makes its copies. */
-  readonly library: LibraryClient;
-  /** The content rows the game lowers a script through. */
-  readonly loweringRows: LoweringRows;
-  /** A new store revision, a UUID. */
-  readonly revision: () => string;
+/** The camera that shows the cells it shows now once they moved by `moved`. */
+function movedCamera(camera: Camera, moved: CellShift): Camera {
+  const scale = camera.scale ?? 1;
+  const shift = tileToScreen(moved.columns, moved.rows);
+  return { ...camera, offsetX: camera.offsetX - shift.x * scale, offsetY: camera.offsetY - shift.y * scale };
 }
 
-/** The camera and the editor's shell over the drawn map, until the author leaves. */
+/**
+ * The camera and the editor's shell over the drawn map, until the author leaves or a new terrain is
+ * put in place, after which the view is built anew over the same session.
+ */
 function mountMapView(
+  setup: MapViewSetup,
   canvas: HTMLCanvasElement,
   app: Application,
-  params: URLSearchParams,
-  { model, stored, copyOf }: OpenedMap,
-  { ir, names }: { readonly ir: ContentIr; readonly names: MapContentNames },
   scene: MapScene,
-  words: EditorMessages,
-  mapId: string,
-  { ruleMaps, gameMapName, library, loweringRows, revision }: KnownMaps,
+  { ruleMaps, gameMapName }: ListedMaps,
+  reopening: Reopening | null,
 ): void {
+  const { params, ir, words, mapId, session, names } = setup;
+  const { model, copyOf } = session.opened;
+  const { history, saver } = session;
   const { renderer, elevation, world, colours } = scene;
   const terrainGrid = scene.ground.drawn;
   const lifetime = new AbortController();
   const root = mountHudDomRoot(
     uiScaleFor(displayViewOf(window.innerWidth, window.innerHeight), readStoredSettings().uiScaleFactor),
   );
-  const camera = createMapCamera(canvas, app, params, terrainGrid, lifetime.signal);
+  const camera = createMapCamera(
+    canvas,
+    app,
+    params,
+    terrainGrid,
+    lifetime.signal,
+    reopening?.camera ?? null,
+  );
   // Over the interface the wheel and a drag stay its own, and edge scrolling narrows as over the HUD.
   camera.setPointerGuard(root.claims);
   const objects = objectsContent(ir, scene.content, scene.uiString, scene.landscape, words.objects);
@@ -274,47 +324,9 @@ function mountMapView(
     onWorldStale: () => shell.worldStale(),
     onGroundDrawn: () => shell.groundDrawn(),
     onGroundSettled: () => shell.groundSettled(),
+    onTerrainReplaced: (moved) => rebuild(moved),
   });
-  const history = settlingHistory(createHistory(), bridge.settle);
-  // A copy keeps clear of every name the game lists and of the maps in the editor's bin, which may
-  // come back; lists the page cannot read name none.
-  const copyTitleOf = async (title: MetaDocument['title']): Promise<MetaDocument['title'] | null> => {
-    const [listed, records] = await Promise.all([
-      loadMapSources().catch(() => []),
-      installedMapStore()
-        ?.list()
-        .catch(() => []) ?? [],
-    ]);
-    const binned = records.filter(inBin).flatMap((record) => record.index.name ?? []);
-    return copyTitle(title, [...listed.flatMap((source) => source.entry.name ?? []), ...binned]);
-  };
-  const saver = createMapSaver({
-    model,
-    stored,
-    content: loweringRows,
-    names,
-    connect: workerSaveLink,
-    desktopPort: desktopMapsPort,
-    stamp: saveStamp,
-    revision,
-    history,
-    copyTitle: copyTitleOf,
-  });
-  // A copy takes its own address once the library holds it, so a reload opens the copy.
-  let addressed = stored;
-  const followSaves = (): void => {
-    holdDocument(saver.unsaved);
-    // The browser is asked to keep the library once it holds the open map.
-    if (saver.stored) void keepLibrary();
-    if (addressed || !saver.stored) return;
-    addressed = true;
-    const url = new URL(window.location.href);
-    url.searchParams.set(EDITOR_PARAM, saver.mapId);
-    replaceEntryUrl(url);
-  };
-  const stopFollowingSaves = saver.listen(followSaves);
-  followSaves();
-  const releaseUpdatePlace = holdEditorPlace(() => saver.unsaved);
+  session.show(bridge);
   const shell = mountEditorShell({
     root,
     canvas,
@@ -366,12 +378,13 @@ function mountMapView(
     library: {
       store: installedMapStore,
       gameMapName,
-      worker: library,
+      worker: session.library,
       kept: () => libraryKept(),
-      copyTitle: copyTitleOf,
-      revision,
+      copyTitle: session.copyTitle,
+      revision: session.revision,
       now: () => Date.now(),
     },
+    notice: reopening?.notice ?? null,
     onOpen(id) {
       const search = carriedParams();
       search.set(EDITOR_PARAM, id);
@@ -383,7 +396,6 @@ function mountMapView(
     shellWorld = shellWorldOf(shown);
     shell.worldShown();
   });
-  const debug = installEditorDebugHandle({ model, history, saver, idle: bridge.idle });
   // The pointer in client px, null once it left the window; a new object per move.
   let pointer: ClientPoint | null = null;
   window.addEventListener(
@@ -444,27 +456,41 @@ function mountMapView(
     },
   });
 
-  const leave = createEntryExit({
-    teardown: createWorldTeardown({
-      app,
-      canvas,
-      renderer,
-      cameraCtl: camera,
-      disposeSession: () => {
-        loop.stop();
-        debug.remove();
-        stopFollowingSaves();
-        releaseUpdatePlace();
-        saver.dispose();
-        stopWorld();
-        units.dispose();
-        bridge.dispose();
-        scene.worldHost.dispose();
-        world.dispose();
-        lifetime.abort();
-        shell.dispose();
-        root.dispose();
-      },
-    }),
+  const teardown = createWorldTeardown({
+    app,
+    canvas,
+    renderer,
+    cameraCtl: camera,
+    disposeSession: () => {
+      session.show(null);
+      loop.stop();
+      stopWorld();
+      units.dispose();
+      bridge.dispose();
+      scene.worldHost.dispose();
+      world.dispose();
+      lifetime.abort();
+      shell.dispose();
+      root.dispose();
+    },
   });
+  const leave = createEntryExit({
+    teardown: () => {
+      teardown();
+      session.dispose();
+    },
+  });
+  /** Builds the view anew for the terrain now in place, its camera over the cells it showed. */
+  function rebuild(moved: CellShift): void {
+    const reopened = movedCamera(camera.camera(), moved);
+    const fresh = teardown();
+    const { width, height } = model.main.terrain;
+    const notice = formatMessage(words.terrain.resize.rebuilt, { width, height });
+    const boot = mountBootProgress(REBUILT_VIEW_BOOT_PHASES, undefined, tipPanel(words.shell.loadingTip));
+    session.rebuilding(
+      showMapView(setup, fresh, boot, { camera: reopened, notice }).then((shown) => {
+        if (!shown) session.dispose();
+      }),
+    );
+  }
 }
