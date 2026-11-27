@@ -14,6 +14,8 @@ beforeAll(async () => {
   words = await loadEditorMessages('pol');
 });
 beforeEach(() => {
+  // Test files share the page, so another file's dialog may still stand in it.
+  document.body.replaceChildren();
   HTMLDialogElement.prototype.showModal = function (this: HTMLDialogElement) {
     this.open = true;
   };

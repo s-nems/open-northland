@@ -1,8 +1,9 @@
 // The original-format entrance's part of the editor pass, once per run: synthetic maps in the old
 // game's format, built in the page from the importer's own test support and written to a temporary
-// folder, go in from the first screen. A lone map.dat cut short is refused beside the buttons, a
-// folder of three maps lists two to choose and names the one that does not convert, and a folder of
-// one map opens in the editor with „Mapa wczytana”. The library leaves the browser at the end.
+// folder, go in from the first screen. A lone map.dat cut short and an empty folder are refused beside
+// the buttons, a folder of three maps lists two to choose and names the one that does not convert,
+// and a folder of one map opens in the editor with „Mapa wczytana”, which names its draft's player as
+// the editor does and leads to Sprawdzenie. The library leaves the browser at the end.
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
@@ -15,6 +16,7 @@ const LOAD_TIMEOUT_MS = 180_000;
 const STEP_TIMEOUT_MS = 30_000;
 /** The bytes of map.dat a cut-short copy keeps: its first chunk's header and less than its payload. */
 const CUT_BYTES = 40;
+const EMPTY_FOLDER = 'W tym folderze nie ma plików. Wybierz folder, w którym leży map.dat.';
 const SUPPORT = resolve(import.meta.dirname, '../../../packages/map-import/test/support/maps.ts');
 
 /** The synthetic files the pass loads, each path's bytes as numbers, built by the importer's test
@@ -89,6 +91,22 @@ export async function passOriginal(browser, { origin, shots, viewport }, result)
     await keyboardStays(page, fail, 'original: refused');
     await shot('refused');
 
+    // An empty folder: the browser's picker gives no file, and the line says so.
+    await mkdir(join(folder, 'Pusty'), { recursive: true });
+    await pick('.editor-library__folder', join(folder, 'Pusty'));
+    const emptied = await page
+      .waitForFunction(
+        (sentence) =>
+          document.querySelector('.editor-first .editor-library__file .is-refused')?.textContent === sentence,
+        EMPTY_FOLDER,
+        { timeout: STEP_TIMEOUT_MS },
+      )
+      .then(
+        () => true,
+        () => false,
+      );
+    if (!emptied) fail('original: an empty folder says nothing beside the buttons');
+
     // A folder of three maps: two to tick, the third named with its reason, then the summary over
     // „Moje mapy”, whose cards hold the two maps.
     await pick('.editor-library__folder', join(folder, 'Paczka'));
@@ -117,6 +135,8 @@ export async function passOriginal(browser, { origin, shots, viewport }, result)
     )
       fail('original: no summary „Wczytano 2 z 3 map” after the choice');
     else {
+      if (!(await summary.textContent())?.includes('„Moich mapach”'))
+        fail('original: the summary does not say the copies are in „Moje mapy”');
       await shot('several');
       await summary.locator('.editor-dialog__foot .on-button--primary').click();
       await keyboardStays(page, fail, 'original: summary closed');
@@ -138,8 +158,15 @@ export async function passOriginal(browser, { origin, shots, viewport }, result)
     else {
       const stored = await page.evaluate(() => window.__opennorthlandEditor.saver.stored);
       if (!stored) fail('original: the map opened is not the one the library holds');
+      const dialog = page.locator('dialog.editor-dialog[aria-label="Mapa wczytana"]');
+      const said = (await dialog.textContent()) ?? '';
+      if (!said.includes('„Moich mapach”') || !said.includes('Gracz 0 (niebieski)'))
+        fail(`original: „Mapa wczytana” says „${said}”`);
+      const foot = await dialog.locator('.editor-dialog__foot button').allTextContents();
+      if (foot.join('|') !== 'Otwórz Sprawdzenie|OK')
+        fail(`original: „Mapa wczytana” offers ${foot.join(', ')}`);
       await shot('converted');
-      await page.locator('dialog.editor-dialog .editor-dialog__foot .on-button--primary').click();
+      await dialog.locator('.editor-dialog__foot .on-button--primary').click();
       await keyboardStays(page, fail, 'original: „Mapa wczytana” closed');
     }
   } catch (error) {
