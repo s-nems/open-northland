@@ -1,6 +1,7 @@
+import { HALF_CELLS_PER_CELL } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import { createHistory } from '../../src/history/index.js';
-import { type MapModel, NO_OBJECT, NO_OWNER } from '../../src/model/index.js';
+import { type MapModel, NO_OBJECT, NO_OWNER, scopeOf } from '../../src/model/index.js';
 import {
   commitSetEdit,
   copyFits,
@@ -9,6 +10,7 @@ import {
   type SetRequest,
   shiftBetween,
 } from '../../src/objects/index.js';
+import { SUB_MAP } from '../fixtures/map.js';
 import {
   CART,
   checksOf,
@@ -28,9 +30,12 @@ import {
   WIDTH,
 } from '../fixtures/object-set.js';
 
+/** A meadow node of the fixture's sub-map, which is three by two cells. */
+const IN_SUB_MAP = { hx: 0, hy: 0 };
+
 function commit(model: MapModel, request: SetRequest) {
   const history = createHistory();
-  const edit = planSetEdit(model, request, checksOf(model));
+  const edit = planSetEdit(model, null, request, checksOf(model));
   if (!('script' in edit)) throw new Error(`refused: ${JSON.stringify(edit)}`);
   commitSetEdit(model, history, edit);
   return { edit, history };
@@ -124,7 +129,7 @@ describe('a set of objects', () => {
     const checks = checksOf(model);
     const copied = copiedOf(model, everything());
     expect(copyFits(copied, { hx: 0, hy: 0 }, WIDTH, HEIGHT)).toBe(false);
-    expect(planSetEdit(model, { kind: 'paste', copied, at: { hx: 0, hy: 0 } }, checks)).toEqual({
+    expect(planSetEdit(model, null, { kind: 'paste', copied, at: { hx: 0, hy: 0 } }, checks)).toEqual({
       refused: 'offMap',
     });
     const tree = copiedOf(model, {
@@ -132,12 +137,12 @@ describe('a set of objects', () => {
       shoals: new Set(),
       units: new Set(),
     });
-    expect(planSetEdit(model, { kind: 'paste', copied: tree, at: WALL }, checks)).toMatchObject({
+    expect(planSetEdit(model, null, { kind: 'paste', copied: tree, at: WALL }, checks)).toMatchObject({
       refused: 'stand',
       thing: { kind: 'landscape', name: 'tree' },
       why: { by: 'landscape', refused: 'taken' },
     });
-    expect(planSetEdit(model, { kind: 'paste', copied: tree, at: DEER }, checks)).toMatchObject({
+    expect(planSetEdit(model, null, { kind: 'paste', copied: tree, at: DEER }, checks)).toMatchObject({
       why: { by: 'taker', taker: 'unit' },
     });
     const shoal = {
@@ -146,7 +151,12 @@ describe('a set of objects', () => {
       units: new Set<never>(),
     };
     expect(
-      planSetEdit(model, { kind: 'move', set: shoal, by: shiftBetween(WATER, { hx: 4, hy: 8 }) }, checks),
+      planSetEdit(
+        model,
+        null,
+        { kind: 'move', set: shoal, by: shiftBetween(WATER, { hx: 4, hy: 8 }) },
+        checks,
+      ),
     ).toMatchObject({
       thing: { kind: 'shoal' },
       why: { by: 'shoal', refused: 'waterOnly' },
@@ -158,7 +168,7 @@ describe('a set of objects', () => {
       { ...script, units: [...script.units, { ...DEER, id: 'u999999999', hx: 2, hy: 2 }] },
       ['units'],
     );
-    expect(planSetEdit(model, { kind: 'paste', copied, at: FITS }, checks)).toEqual({
+    expect(planSetEdit(model, null, { kind: 'paste', copied, at: FITS }, checks)).toEqual({
       refused: 'noFreeId',
     });
   });
@@ -175,5 +185,30 @@ describe('a set of objects', () => {
     expect(edit.landed.units.size).toBe(1);
     const wall = [...edit.landed.nodes].find((at) => model.main.terrain.lanes.objectLevel[at] === 1);
     expect(model.main.terrain.lanes.objectOwner[wall ?? 0]).toBe(NO_OWNER);
+  });
+
+  it('pasted into a sub-map lands there and leaves the main map alone, as one undo step', () => {
+    const model = opened();
+    const history = createHistory();
+    const tree = copiedOf(model, {
+      nodes: new Set([node(TREE.hx, TREE.hy)]),
+      shoals: new Set(),
+      units: new Set(),
+    });
+    const mainObjects = model.main.terrain.lanes.objectType.slice();
+    const edit = planSetEdit(
+      model,
+      SUB_MAP,
+      { kind: 'paste', copied: tree, at: IN_SUB_MAP },
+      checksOf(model),
+    );
+    if (!('script' in edit)) throw new Error(`refused: ${JSON.stringify(edit)}`);
+    commitSetEdit(model, history, edit);
+    const { lanes, names, width } = scopeOf(model, SUB_MAP).terrain;
+    const at = IN_SUB_MAP.hy * width * HALF_CELLS_PER_CELL + IN_SUB_MAP.hx;
+    expect(names.objects[lanes.objectType[at] ?? NO_OBJECT]).toBe('tree');
+    expect(model.main.terrain.lanes.objectType).toEqual(mainObjects);
+    history.undo();
+    expect(scopeOf(model, SUB_MAP).terrain.lanes.objectType[at]).toBe(NO_OBJECT);
   });
 });

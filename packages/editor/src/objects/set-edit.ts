@@ -6,6 +6,7 @@ import {
   MAX_FISH_SWARMS,
   MAX_LONG_LIST_ENTRIES,
   type ScriptDocument,
+  type SubMapId,
   type UnitId,
 } from '@open-northland/data/map-format';
 import { commitDocumentEdit, type History } from '../history/index.js';
@@ -15,9 +16,11 @@ import {
   type FishShoal,
   IN_SET,
   type MapModel,
+  type MapScopeModel,
   NO_OBJECT,
   NO_OWNER,
   placedNode,
+  scopeOf,
 } from '../model/index.js';
 import { type LeftOut, NOTHING_LEFT_OUT, pastedUnits, seatedUnits } from './copies.js';
 import type { BuildingOn } from './erase.js';
@@ -45,7 +48,7 @@ import {
 type Unit = ScriptDocument['units'][number];
 type Family = ScriptDocument['families'][number];
 
-/** An edit of the main map by a set of objects: a paste puts a copy's anchor on node `at`; a move shifts
+/** An edit of a map by a set of objects: a paste puts a copy's anchor on node `at`; a move shifts
  *  the objects of `set` by `by`, its units keeping their ids, groups and links. */
 export type SetRequest =
   | { readonly kind: 'paste'; readonly copied: CopiedObjects; readonly at: LatticeNode }
@@ -95,6 +98,8 @@ export type SetRefusal =
 /** A set edit made from the documents in place, which {@link commitSetEdit} puts in place. */
 export interface SetEdit {
   readonly request: SetRequest;
+  /** The scope it edits: the main map (null) or a sub-map. */
+  readonly subMap: SubMapId | null;
   /** The model's generation it was made at: a commit after any other change is refused. */
   readonly generation: number;
   readonly step: CatalogueText;
@@ -168,9 +173,9 @@ function pastePlacements(script: ScriptDocument, copied: CopiedObjects, at: Latt
   };
 }
 
-/** What a move of `set` by `by` puts where on `model`'s main map. */
-function movePlacements(model: MapModel, set: ObjectSet, by: StepShift): Placements {
-  const { terrain, script } = model.main;
+/** What a move of `set` by `by` puts where on `scope`. */
+function movePlacements(scope: MapScopeModel, set: ObjectSet, by: StepShift): Placements {
+  const { terrain, script } = scope;
   const { lanes, names } = terrain;
   const nodeWidth = terrain.width * HALF_CELLS_PER_CELL;
   const landscape = [...set.nodes].flatMap((node) => {
@@ -206,7 +211,7 @@ function nearWith(units: readonly Unit[], changed: ReadonlyMap<UnitId, Unit>): U
 }
 
 /**
- * The edit `request` makes of the main map of `model`, its documents made from those in place, or why it
+ * The edit `request` makes of the scope `subMap` of `model`, its documents made from those in place, or why it
  * makes none. Every thing stands exactly where it lands or the edit is refused, naming the first that
  * does not: a landscape object on ground its kind takes, on no other object, unit that stays, building
  * wall or road; a shoal on water and on no other shoal; an animal where it can walk and on no unit that
@@ -214,12 +219,18 @@ function nearWith(units: readonly Unit[], changed: ReadonlyMap<UnitId, Unit>): U
  * Its things keep their shifts from each other, so two that shared a node in the source share it again.
  * Its cost is the things it puts and a pass over the units.
  */
-export function planSetEdit(model: MapModel, request: SetRequest, checks: SetChecks): SetEdit | SetRefusal {
-  const { terrain, script } = model.main;
+export function planSetEdit(
+  model: MapModel,
+  subMap: SubMapId | null,
+  request: SetRequest,
+  checks: SetChecks,
+): SetEdit | SetRefusal {
+  const scope = scopeOf(model, subMap);
+  const { terrain, script } = scope;
   const placements =
     request.kind === 'paste'
       ? pastePlacements(script, request.copied, request.at)
-      : movePlacements(model, request.set, request.by);
+      : movePlacements(scope, request.set, request.by);
   if (placements === null) return { refused: 'noFreeId' };
   const { landscape, shoals, units } = placements;
   const landings: readonly LatticeNode[] = [
@@ -319,6 +330,7 @@ export function planSetEdit(model: MapModel, request: SetRequest, checks: SetChe
   const count = landscape.length + shoals.length + units.length;
   return {
     request,
+    subMap,
     generation: model.generation,
     step: { key: `objects.steps.${request.kind}`, params: { count } },
     cleared: [...vacated],
@@ -355,7 +367,7 @@ export function commitSetEdit(model: MapModel, history: History, edit: SetEdit):
   history.begin(edit.step);
   try {
     if (onTerrain) {
-      const write = model.editTerrain(null);
+      const write = model.editTerrain(edit.subMap);
       try {
         for (const node of edit.cleared) write.set('objectType', node, NO_OBJECT);
         for (const { node, name, level, owner } of edit.written) {
@@ -375,9 +387,11 @@ export function commitSetEdit(model: MapModel, history: History, edit: SetEdit):
     }
     commitDocumentEdit(model, history, {
       stage: 'objects',
-      subMap: null,
+      subMap: edit.subMap,
       step: edit.step,
-      swaps: [{ document: 'script', subMap: null, base: edit.base, next: edit.script, parts: ['units'] }],
+      swaps: [
+        { document: 'script', subMap: edit.subMap, base: edit.base, next: edit.script, parts: ['units'] },
+      ],
     });
   } finally {
     history.end();

@@ -19,10 +19,10 @@ describe('objects given an owner', () => {
       shoals: new Set(),
       units: new Set(['u7'] as const),
     };
-    expect(ownable(model, set, KINDS)).toBe(true);
-    expect(ownable(model, { ...set, units: new Set(['u8'] as const) }, KINDS)).toBe(false);
+    expect(ownable(model.main, set, KINDS)).toBe(true);
+    expect(ownable(model.main, { ...set, units: new Set(['u8'] as const) }, KINDS)).toBe(false);
     const before = textsOf(model);
-    setOwners(model, history, set, 0, STEP);
+    setOwners(model, history, null, set, 0, STEP);
     expect(model.main.terrain.lanes.objectOwner[node(WALL.hx, WALL.hy)]).toBe(0);
     const carrier = model.main.script.units.find((unit) => unit.id === 'u7');
     expect(carrier).toMatchObject({ seat: 0 });
@@ -34,7 +34,7 @@ describe('objects given an owner', () => {
   it('keep a crew given away with its vehicle', () => {
     const model = opened();
     const set: ObjectSet = { nodes: new Set(), shoals: new Set(), units: new Set(['u6', 'u7'] as const) };
-    setOwners(model, createHistory(), set, 0, STEP);
+    setOwners(model, createHistory(), null, set, 0, STEP);
     expect(model.main.script.units.find((unit) => unit.id === 'u7')).toMatchObject({
       seat: 0,
       crews: { vehicle: 'u6', inside: true },
@@ -48,13 +48,13 @@ describe('one object', () => {
     const history = createHistory();
     const at = node(TREE.hx, TREE.hy);
     const edit = (next: { name: string; level: number; owner: number | null }) =>
-      editLandscapeObject(model, history, GROUNDS, KINDS, at, next, STEP);
+      editLandscapeObject(model, history, null, GROUNDS, KINDS, at, next, STEP);
     expect(edit({ name: 'tree', level: 4, owner: null })).toBe('level');
     expect(edit({ name: 'tree', level: 1, owner: 0 })).toBe('owner');
     expect(edit({ name: 'wall', level: 1, owner: 0 })).toBeNull();
     expect(model.main.terrain.lanes.objectOwner[at]).toBe(0);
-    expect(setShoalFish(model, history, WATER.hx, WATER.hy, 31, STEP)).toBe('count');
-    expect(setShoalFish(model, history, WATER.hx, WATER.hy, 12, STEP)).toBeNull();
+    expect(setShoalFish(model, history, null, WATER.hx, WATER.hy, 31, STEP)).toBe('count');
+    expect(setShoalFish(model, history, null, WATER.hx, WATER.hy, 12, STEP)).toBeNull();
     expect(model.main.terrain.fish).toEqual([{ ...WATER, count: 12 }]);
     history.undo();
     history.undo();

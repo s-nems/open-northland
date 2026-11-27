@@ -1,6 +1,6 @@
 import { HALF_CELLS_PER_CELL } from '@open-northland/data';
 import type { History } from '@open-northland/editor/history';
-import { type MapModel, placedNode } from '@open-northland/editor/model';
+import { type MapModel, type MapScopeModel, placedNode } from '@open-northland/editor/model';
 import {
   type CategoryFilter,
   commitSetEdit,
@@ -50,6 +50,8 @@ const OBJECT_LANES: ReadonlySet<string> = new Set(['objectType', 'objectLevel', 
 export interface SelectToolDeps {
   readonly words: EditorMessages;
   readonly model: MapModel;
+  /** The main map or the sub-map the view shows, which the stage edits. */
+  readonly scope: MapScopeModel;
   readonly history: History;
   readonly map: ObjectsMap;
   readonly clipboard: ObjectClipboard;
@@ -108,7 +110,7 @@ export interface SelectTool {
  * follows its things through every edit and drops what the map no longer holds.
  */
 export function createSelectTool(deps: SelectToolDeps): SelectTool {
-  const { model, map } = deps;
+  const { model, scope, map } = deps;
   const words = deps.words.objects;
   const own = words.select;
   /** The words a region's paste says of what stays behind, which a paste of objects says alike. */
@@ -126,7 +128,7 @@ export function createSelectTool(deps: SelectToolDeps): SelectTool {
   let refused: { readonly at: Tile; readonly text: string } | null = null;
   let asking = false;
   let shown = false;
-  const nodeWidth = () => model.main.terrain.width * HALF_CELLS_PER_CELL;
+  const nodeWidth = () => scope.terrain.width * HALF_CELLS_PER_CELL;
   const active = (): boolean => deps.selects() && !asking;
 
   const hint = (inputs: ToolHint['inputs'], does: string): ToolHint => ({ inputs, does });
@@ -196,7 +198,7 @@ export function createSelectTool(deps: SelectToolDeps): SelectTool {
   const lackingText = (): string[] => {
     const copied = deps.clipboard.held?.copied;
     if (copied === undefined) return [];
-    const seats = new Set(model.main.script.seats.map((entry) => entry.seat));
+    const seats = new Set(scope.script.seats.map((entry) => entry.seat));
     const seatless = copied.units.filter(({ thing }) => !seatedOn(seats, thing.seat)).length;
     const unowned = copied.landscape.filter(
       ({ thing }) => thing.owner !== null && !seats.has(thing.owner),
@@ -216,7 +218,7 @@ export function createSelectTool(deps: SelectToolDeps): SelectTool {
   const nodesOf = (set: ObjectSet): ReadonlySet<number> => {
     const nodes = new Set([...set.nodes, ...set.shoals]);
     if (set.units.size > 0)
-      for (const unit of model.main.script.units)
+      for (const unit of scope.script.units)
         if (set.units.has(unit.id)) nodes.add(unit.hy * nodeWidth() + unit.hx);
     return nodes;
   };
@@ -237,7 +239,7 @@ export function createSelectTool(deps: SelectToolDeps): SelectTool {
   const ghostNodes = (): LatticeNode[] | null => {
     if (hovered === null) return [];
     const at = { hx: hovered.col, hy: hovered.row };
-    const { terrain } = model.main;
+    const { terrain } = scope;
     const copied = deps.clipboard.held?.copied ?? null;
     let nodes: LatticeNode[] = [];
     if (mode === 'paste' && copied !== null) {
@@ -265,14 +267,14 @@ export function createSelectTool(deps: SelectToolDeps): SelectTool {
   // Only a change that can touch what is selected reads the selection again: a stroke of another tool
   // over the map costs it nothing while no object of the kind it writes is selected.
   const stopListening = model.listen((change) => {
-    if (change.subMap !== null) return;
+    if (change.subMap !== scope.subMap) return;
     const touches =
       (change.kind === 'document' && change.document === 'script' && selection.units.size > 0) ||
       (change.kind === 'fish' && selection.shoals.size > 0) ||
       (change.kind === 'nodes' && OBJECT_LANES.has(change.lane) && selection.nodes.size > 0) ||
       change.kind === 'terrain';
     if (!touches) return;
-    const held = heldObjects(model.main, selection);
+    const held = heldObjects(scope, selection);
     if (held !== selection) selection = held;
     ringAgain();
     deps.changed();
@@ -281,7 +283,7 @@ export function createSelectTool(deps: SelectToolDeps): SelectTool {
 
   /** `request` planned from the map as it stands, or why it changes nothing, in words. */
   const plan = (request: SetRequest): SetEdit | string => {
-    const edit = planSetEdit(model, request, deps.checks);
+    const edit = planSetEdit(model, scope.subMap, request, deps.checks);
     return 'script' in edit ? edit : deps.refusalText(edit);
   };
   /** `request` planned, or null after saying why not under the pointer on `at`. */
@@ -307,7 +309,7 @@ export function createSelectTool(deps: SelectToolDeps): SelectTool {
     asking = true;
     askAboutGroups({
       words: deps.words,
-      scope: model.main,
+      scope,
       objects: set,
       count: setSize(set),
       action: 'move',
@@ -354,7 +356,7 @@ export function createSelectTool(deps: SelectToolDeps): SelectTool {
     pointer(at, press): SelectPointer {
       adding = press.shift;
       if (mode === 'paste') return 'drop';
-      const thing = press.shift ? null : thingAt(model, map, at, press);
+      const thing = press.shift ? null : thingAt(scope, map, at, press);
       grabbed = thing !== null && holdsThing(selection, thing) ? at : null;
       if (grabbed === null) return 'select';
       const width = nodeWidth();
@@ -379,12 +381,12 @@ export function createSelectTool(deps: SelectToolDeps): SelectTool {
             },
       );
       if (!done) return;
-      const taken = thingsIn(model, deps.kinds, from, to, deps.filter());
+      const taken = thingsIn(scope, deps.kinds, from, to, deps.filter());
       setSelection(adding ? joined(selection, taken) : taken);
     },
     clicked(node, press) {
       grabbed = null;
-      const thing = thingAt(model, map, node, press);
+      const thing = thingAt(scope, map, node, press);
       if (press.shift) {
         if (thing !== null) setSelection(toggled(selection, thing));
         return;
@@ -425,7 +427,7 @@ export function createSelectTool(deps: SelectToolDeps): SelectTool {
     nodes: set.nodes,
     units: set.units,
     shoals: new Set(
-      model.main.terrain.fish.flatMap(({ hx, hy }, index) =>
+      scope.terrain.fish.flatMap(({ hx, hy }, index) =>
         set.shoals.has(hy * nodeWidth() + hx) ? [index] : [],
       ),
     ),
@@ -436,7 +438,7 @@ export function createSelectTool(deps: SelectToolDeps): SelectTool {
     select: setSelection,
     pasting: () => mode === 'paste',
     copy() {
-      const copied = copyObjects(model.main, selection);
+      const copied = copyObjects(scope, selection);
       if (copied === 'nothing') {
         deps.toast(own.needsSelection);
         return;
@@ -469,7 +471,7 @@ export function createSelectTool(deps: SelectToolDeps): SelectTool {
       asking = true;
       askAboutGroups({
         words: deps.words,
-        scope: model.main,
+        scope,
         objects: selection,
         count,
         action: 'remove',
@@ -481,7 +483,7 @@ export function createSelectTool(deps: SelectToolDeps): SelectTool {
             name === null
               ? { key: 'objects.steps.erase', params: { count: taken } }
               : { key: 'objects.properties.steps.remove', params: { kind: name } };
-          eraseObjects(model, deps.history, null, toErase(chosen), { name: step, stage: 'objects' });
+          eraseObjects(model, deps.history, scope.subMap, toErase(chosen), { name: step, stage: 'objects' });
         },
         closed() {
           asking = false;

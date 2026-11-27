@@ -402,6 +402,7 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
   const selectBlock = createSelectBlock({
     words: deps.words,
     model,
+    scope,
     history: deps.history,
     content,
     map: deps.map,

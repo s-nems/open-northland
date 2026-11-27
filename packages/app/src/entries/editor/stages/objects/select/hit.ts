@@ -1,6 +1,6 @@
 import { HALF_CELLS_PER_CELL } from '@open-northland/data';
 import type { UnitId } from '@open-northland/data/map-format';
-import { type MapModel, NO_OBJECT } from '@open-northland/editor/model';
+import { type MapScopeModel, NO_OBJECT } from '@open-northland/editor/model';
 import {
   type CategoryFilter,
   type LandscapeKind,
@@ -73,18 +73,18 @@ export function joined(a: ObjectSet, b: ObjectSet): ObjectSet {
  * does not hold, are never taken. It costs a pass over the units and the shoals.
  */
 export function thingAt(
-  model: MapModel,
+  scope: MapScopeModel,
   map: Pick<ObjectsMap, 'unitAt' | 'objectAt' | 'buildingOn'>,
   at: Tile,
   press: { readonly clientX: number; readonly clientY: number },
 ): Thing | null {
-  const { terrain, script } = model.main;
+  const { terrain, script } = scope;
   const nodeWidth = terrain.width * HALF_CELLS_PER_CELL;
   const drawn = map.unitAt(press.clientX, press.clientY);
   if (drawn !== null) return { kind: 'unit', id: drawn };
   const object = map.objectAt(press.clientX, press.clientY);
   if (object !== null) return { kind: 'landscape', node: object.row * nodeWidth + object.col };
-  const owned = ownedOn(model.main, map, at.col, at.row);
+  const owned = ownedOn(scope, map, at.col, at.row);
   if (owned !== null) return { kind: 'unit', id: owned.id };
   const shown = shownUnits(script);
   const animal = script.units.find(
@@ -103,13 +103,13 @@ export function thingAt(
  * holds. Its cost is the nodes of the box, the shoals and a pass over the units.
  */
 export function thingsIn(
-  model: MapModel,
+  scope: MapScopeModel,
   kinds: ReadonlyMap<string, LandscapeKind>,
   from: Tile,
   to: Tile,
   filter: CategoryFilter,
 ): ObjectSet {
-  const { terrain, script } = model.main;
+  const { terrain, script } = scope;
   const takes = (category: ObjectCategory): boolean => filter === 'all' || filter === category;
   const nodeWidth = terrain.width * HALF_CELLS_PER_CELL;
   const [x0, x1] = [Math.min(from.col, to.col), Math.max(from.col, to.col)];

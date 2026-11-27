@@ -1,7 +1,7 @@
 import { HALF_CELLS_PER_CELL } from '@open-northland/data';
 import type { GroupId, RuleId } from '@open-northland/data/map-format';
 import type { History } from '@open-northland/editor/history';
-import { type MapModel, NO_OBJECT } from '@open-northland/editor/model';
+import { type MapModel, type MapScopeModel, NO_OBJECT } from '@open-northland/editor/model';
 import {
   type CategoryFilter,
   copiedCount,
@@ -29,6 +29,8 @@ import { createSelectionSummary } from './summary.js';
 export interface SelectBlockDeps {
   readonly words: EditorMessages;
   readonly model: MapModel;
+  /** The main map or the sub-map the view shows, which the stage edits. */
+  readonly scope: MapScopeModel;
   readonly history: History;
   readonly content: Pick<ObjectsContent, 'grounds' | 'speciesLabel' | 'chestReward'>;
   readonly map: ObjectsMap;
@@ -74,13 +76,13 @@ export interface SelectBlock {
  * shoal or animal, or the summary of several, with „Grupy” and „Używają go reguły” leading into Reguły.
  */
 export function createSelectBlock(deps: SelectBlockDeps): SelectBlock {
-  const { model, owned, content } = deps;
+  const { model, scope, owned, content } = deps;
   let filter: CategoryFilter = 'all';
   /** The key of the link the author left the stage by, which the way back gives the keyboard again. */
   let leftBy: string | null = null;
   const links = createRuleLinks({
     words: deps.words,
-    model,
+    scope,
     openGroup(id, at) {
       leftBy = at;
       deps.openGroup(id);
@@ -109,17 +111,18 @@ export function createSelectBlock(deps: SelectBlockDeps): SelectBlock {
   const unitName = (unit: MapModel['main']['script']['units'][number]): string =>
     isOwnedUnit(unit) ? owned.names.unitName(unit) : content.speciesLabel(unit.species);
   const unitNameOf = (id: string): string | null => {
-    const unit = model.main.script.units.find((each) => each.id === id);
+    const unit = scope.script.units.find((each) => each.id === id);
     return unit === undefined ? null : unitName(unit);
   };
   const landscapeOn = (node: number): string | null => {
-    const { terrain } = model.main;
+    const { terrain } = scope;
     const name = terrain.names.objects[terrain.lanes.objectType[node] ?? NO_OBJECT];
     return name === undefined ? null : landscapeLabel(name);
   };
   const objectProperties = createObjectProperties({
     words: deps.words,
     model,
+    scope,
     history: deps.history,
     grounds: content.grounds,
     kinds: deps.kinds,
@@ -134,6 +137,7 @@ export function createSelectBlock(deps: SelectBlockDeps): SelectBlock {
   const summary = createSelectionSummary({
     words: deps.words,
     model,
+    scope,
     history: deps.history,
     kinds: deps.kinds,
     landscapeLabel,
@@ -145,6 +149,7 @@ export function createSelectBlock(deps: SelectBlockDeps): SelectBlock {
   const tool = createSelectTool({
     words: deps.words,
     model,
+    scope,
     history: deps.history,
     map: deps.map,
     clipboard: deps.clipboard,
@@ -157,7 +162,7 @@ export function createSelectBlock(deps: SelectBlockDeps): SelectBlock {
         landscapeLabel,
         unitName,
         ownedRefusal: (refused, building) => owned.placing.refusalText(refused, building),
-        thingOn: (hx, hy) => landscapeOn(hy * model.main.terrain.width * HALF_CELLS_PER_CELL + hx),
+        thingOn: (hx, hy) => landscapeOn(hy * scope.terrain.width * HALF_CELLS_PER_CELL + hx),
       }),
     unitName: unitNameOf,
     toast: deps.toast,
@@ -184,7 +189,7 @@ export function createSelectBlock(deps: SelectBlockDeps): SelectBlock {
     const set = tool.selected();
     const count = setSize(set);
     const [id] = count === 1 ? set.units : [];
-    const unit = id === undefined ? undefined : model.main.script.units.find((each) => each.id === id);
+    const unit = id === undefined ? undefined : scope.script.units.find((each) => each.id === id);
     owned.properties.show(unit !== undefined && isOwnedUnit(unit) ? unit : null);
     objectProperties.show(count === 1 && (unit === undefined || !isOwnedUnit(unit)) ? onlyThing(set) : null);
     summary.show(set);

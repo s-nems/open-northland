@@ -1,5 +1,5 @@
 import type { History } from '@open-northland/editor/history';
-import { type MapModel, NO_OBJECT, NO_OWNER } from '@open-northland/editor/model';
+import { type MapModel, type MapScopeModel, NO_OBJECT, NO_OWNER } from '@open-northland/editor/model';
 import {
   type LandscapeKind,
   type ObjectSet,
@@ -23,6 +23,8 @@ const OWNER_KEY = 'objects.owner';
 export interface SelectionSummaryDeps {
   readonly words: EditorMessages;
   readonly model: MapModel;
+  /** The main map or the sub-map the view shows, which the stage edits. */
+  readonly scope: MapScopeModel;
   readonly history: History;
   readonly kinds: ReadonlyMap<string, LandscapeKind>;
   /** The name of the kind of a landscape object by its graphic, of an animal species, of a unit. */
@@ -47,7 +49,7 @@ export interface SelectionSummary {
  * step and says before that a crew leaves a vehicle of another owner, and the groups they are in.
  */
 export function createSelectionSummary(deps: SelectionSummaryDeps): SelectionSummary {
-  const { model, words } = deps;
+  const { model, scope, words } = deps;
   const own = words.objects.select;
   const tag = bcp47Tag();
   const root = element('section', 'editor-objects__properties');
@@ -69,7 +71,7 @@ export function createSelectionSummary(deps: SelectionSummaryDeps): SelectionSum
   };
   /** Each kind's name and how many of it the set holds, the most first. */
   const kindCounts = (set: ObjectSet): [string, number][] => {
-    const { terrain, script } = model.main;
+    const { terrain, script } = scope;
     const counts = new Map<string, number>();
     const count = (name: string): void => {
       counts.set(name, (counts.get(name) ?? 0) + 1);
@@ -88,8 +90,8 @@ export function createSelectionSummary(deps: SelectionSummaryDeps): SelectionSum
   /** „Właściciel wszystkich”: the players' chips, „niczyje” too while only walls and gates are selected,
    *  the one pressed every one of them has. */
   const ownerRow = (set: ObjectSet): HTMLElement[] => {
-    if (!ownable(model, set, deps.kinds)) return [];
-    const { terrain, script } = model.main;
+    if (!ownable(scope, set, deps.kinds)) return [];
+    const { terrain, script } = scope;
     const units = script.units.filter((unit) => set.units.has(unit.id));
     const seats = new Set<number | null>([
       ...[...set.nodes].map((node) => {
@@ -109,7 +111,7 @@ export function createSelectionSummary(deps: SelectionSummaryDeps): SelectionSum
       chip.setAttribute('aria-checked', String((choice?.seat ?? null) === common));
       chip.setAttribute(KEY_ATTRIBUTE, `${OWNER_KEY}.${at}`);
       chip.addEventListener('click', () =>
-        setOwners(model, deps.history, set, choice?.seat ?? null, {
+        setOwners(model, deps.history, scope.subMap, set, choice?.seat ?? null, {
           name: { key: 'objects.steps.owners', params: { count } },
           stage: 'objects',
         }),
@@ -150,9 +152,7 @@ export function createSelectionSummary(deps: SelectionSummaryDeps): SelectionSum
         write(line, formatMessage(own.kindCount, { kind: name, count: held }));
         list.append(line);
       }
-      const units = model.main.script.units.filter(
-        (unit) => set.units.has(unit.id) && unit.kind !== 'signpost',
-      );
+      const units = scope.script.units.filter((unit) => set.units.has(unit.id) && unit.kind !== 'signpost');
       const groups = deps.links.groupsOf(units);
       setChildren(body, [title, list, ...ownerRow(set), ...(groups === null ? [] : [groups])]);
       if (key !== null) focusFirstKey(root, [key], root);

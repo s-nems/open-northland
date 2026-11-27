@@ -1,7 +1,7 @@
 import { HALF_CELLS_PER_CELL } from '@open-northland/data';
 import type { GroundTable } from '@open-northland/data/map-format';
 import type { History } from '@open-northland/editor/history';
-import { type MapModel, NO_OBJECT, NO_OWNER } from '@open-northland/editor/model';
+import { type MapModel, type MapScopeModel, NO_OBJECT, NO_OWNER } from '@open-northland/editor/model';
 import {
   editLandscapeObject,
   type LandscapeKind,
@@ -28,6 +28,8 @@ const KEYS = { kind: 'object.kind', x: 'object.x', y: 'object.y' } as const;
 export interface ObjectPropertiesDeps {
   readonly words: EditorMessages;
   readonly model: MapModel;
+  /** The main map or the sub-map the view shows, which the stage edits. */
+  readonly scope: MapScopeModel;
   readonly history: History;
   readonly grounds: GroundTable;
   /** Every landscape kind of the content by name. */
@@ -61,7 +63,7 @@ export interface ObjectProperties {
  * lets it. Each edit is one undo step; a refused one says why beside its control.
  */
 export function createObjectProperties(deps: ObjectPropertiesDeps): ObjectProperties {
-  const { model, words } = deps;
+  const { model, scope, words } = deps;
   const own = words.objects.select;
   const root = element('section', 'editor-objects__properties');
   root.tabIndex = -1;
@@ -71,7 +73,7 @@ export function createObjectProperties(deps: ObjectPropertiesDeps): ObjectProper
   /** What the last edit of a control said beside it, until the next edit. */
   const notices = new Map<string, string>();
   let shown: Thing | null = null;
-  const nodeWidth = (): number => model.main.terrain.width * HALF_CELLS_PER_CELL;
+  const nodeWidth = (): number => scope.terrain.width * HALF_CELLS_PER_CELL;
   const step = (kind: string) =>
     ({ name: { key: 'objects.steps.object', params: { kind } }, stage: 'objects' }) as const;
   /** A landscape object's fields written anew, or why not beside control `at`. */
@@ -84,6 +86,7 @@ export function createObjectProperties(deps: ObjectPropertiesDeps): ObjectProper
     const refusal = editLandscapeObject(
       model,
       deps.history,
+      scope.subMap,
       deps.grounds,
       deps.kinds,
       node,
@@ -106,7 +109,7 @@ export function createObjectProperties(deps: ObjectPropertiesDeps): ObjectProper
       if (thing?.kind === 'shoal') {
         const at = nodeOf(thing.node);
         const name = { key: 'objects.steps.fish', params: { count: level } };
-        setShoalFish(model, deps.history, at.hx, at.hy, level, { name, stage: 'objects' });
+        setShoalFish(model, deps.history, scope.subMap, at.hx, at.hy, level, { name, stage: 'objects' });
         draw();
         return;
       }
@@ -123,7 +126,7 @@ export function createObjectProperties(deps: ObjectPropertiesDeps): ObjectProper
     hy: Math.floor(node / nodeWidth()),
   });
   const fieldsAt = (node: number): { name: string; level: number; owner: number | null } | null => {
-    const { lanes, names } = model.main.terrain;
+    const { lanes, names } = scope.terrain;
     const name = names.objects[lanes.objectType[node] ?? NO_OBJECT];
     if (name === undefined) return null;
     const owner = lanes.objectOwner[node] ?? NO_OWNER;
@@ -179,7 +182,7 @@ export function createObjectProperties(deps: ObjectPropertiesDeps): ObjectProper
     return field(own.kind, pick.root, said(KEYS.kind));
   };
   const positionRow = (thing: Thing, at: LatticeNode): HTMLElement => {
-    const { terrain } = model.main;
+    const { terrain } = scope;
     const props = words.objects.properties;
     const axis = (
       key: string,
@@ -220,7 +223,7 @@ export function createObjectProperties(deps: ObjectPropertiesDeps): ObjectProper
     if (key !== null) focusFirstKey(root, [key], root);
   }
   function partsOf(thing: Thing): HTMLElement[] {
-    const { script } = model.main;
+    const { script } = scope;
     if (thing.kind === 'unit') {
       const unit = script.units.find((each) => each.id === thing.id);
       if (unit?.kind !== 'animal') return [];
@@ -232,7 +235,7 @@ export function createObjectProperties(deps: ObjectPropertiesDeps): ObjectProper
     }
     const at = nodeOf(thing.node);
     if (thing.kind === 'shoal') {
-      const shoal = model.main.terrain.fish.find(({ hx, hy }) => hx === at.hx && hy === at.hy);
+      const shoal = scope.terrain.fish.find(({ hx, hy }) => hx === at.hx && hy === at.hy);
       if (shoal === undefined || deps.shoal === null) return [];
       options.show(deps.shoal, shoal.count, null, false);
       return [titleOf(deps.shoal.label, null), options.element, positionRow(thing, at)];
@@ -257,8 +260,8 @@ export function createObjectProperties(deps: ObjectPropertiesDeps): ObjectProper
     element: root,
     show(thing) {
       // An edit clears what the edits before it said.
-      if (model.main.script !== drawnScript) notices.clear();
-      drawnScript = model.main.script;
+      if (scope.script !== drawnScript) notices.clear();
+      drawnScript = scope.script;
       shown = thing;
       draw();
     },

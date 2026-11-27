@@ -1,5 +1,5 @@
 import type { GroupId, RuleId, ScriptDocument } from '@open-northland/data/map-format';
-import type { MapModel } from '@open-northland/editor/model';
+import type { MapScopeModel } from '@open-northland/editor/model';
 import { groupOf, untaggedCounters } from '@open-northland/editor/players';
 import { type ScriptIndex, scriptIndex } from '@open-northland/editor/rules';
 import { button, element, write } from '../../../../../hud/dom/parts/dom.js';
@@ -15,7 +15,8 @@ const MOST_RULE_LINKS = 6;
 
 export interface RuleLinksDeps {
   readonly words: EditorMessages;
-  readonly model: MapModel;
+  /** The main map or the sub-map the view shows, whose rules the links read. */
+  readonly scope: MapScopeModel;
   /** Open group `id` in Reguły, leaving the way back here; `at` is the key of the link pressed. */
   readonly openGroup: (id: GroupId, at: string) => void;
   /** Open rule `id` in Reguły, leaving the way back here; `at` is the key of the link pressed. */
@@ -37,7 +38,7 @@ export interface RuleLinks {
  */
 export function createRuleLinks(deps: RuleLinksDeps): RuleLinks {
   const own = deps.words.objects.select;
-  const index: ScriptIndex = scriptIndex(deps.model.main);
+  const index: ScriptIndex = scriptIndex(deps.scope);
   const tag = bcp47Tag();
   const field = (caption: string, ...parts: HTMLElement[]): HTMLElement => {
     const row = element('div', 'editor-objects__field');
@@ -55,7 +56,7 @@ export function createRuleLinks(deps: RuleLinksDeps): RuleLinks {
   };
   const groupLinks = (ids: readonly GroupId[]): HTMLElement => {
     const list = element('span', 'editor-objects__links');
-    const { groups } = deps.model.main.script;
+    const { groups } = deps.scope.script;
     for (const id of ids) {
       const group = groups.find((each) => each.id === id);
       const name =
@@ -72,7 +73,7 @@ export function createRuleLinks(deps: RuleLinksDeps): RuleLinks {
     const group = groupOf(unit);
     const ids =
       group === undefined
-        ? untaggedCounters(deps.model.main.script, unit.seat)
+        ? untaggedCounters(deps.scope.script, unit.seat)
         : index.usesOf(group).flatMap((use) => (use.where === 'computer' ? [] : [use.rule]));
     return [...new Set(ids)].sort(
       (a, b) =>

@@ -2,10 +2,10 @@
 
 import { groundTable, MAX_LONG_LIST_ENTRIES } from '@open-northland/data/map-format';
 import { createHistory } from '@open-northland/editor/history';
-import { type MapModel, NO_OBJECT, openMapModel } from '@open-northland/editor/model';
+import { type MapModel, NO_OBJECT, openMapModel, scopeOf } from '@open-northland/editor/model';
 import { landscapeKinds } from '@open-northland/editor/objects';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { OBJECT_TYPES, openedFixture } from '../../../../../../editor/test/fixtures/map.js';
+import { OBJECT_TYPES, openedFixture, SUB_MAP } from '../../../../../../editor/test/fixtures/map.js';
 import { openGround, uniformGround } from '../../../../../../editor/test/support/ground.js';
 import type { NodeRange } from '../../../../../src/entries/editor/layers/range.js';
 import type { MapPick } from '../../../../../src/entries/editor/shell/armed.js';
@@ -77,6 +77,7 @@ async function openedStage(
   model = openMapModel(openedFixture().map),
   openSeat: (seat: number) => void = () => {},
   clipboard: ObjectClipboard = createObjectClipboard(),
+  subMap: typeof SUB_MAP | null = null,
 ) {
   if (TREE === undefined) throw new Error('no tree kind');
   const history = createHistory();
@@ -102,7 +103,7 @@ async function openedStage(
   const stage = createObjectsStage({
     words: await loadEditorMessages('pol'),
     model,
-    scope: model.main,
+    scope: scopeOf(model, subMap),
     history,
     content: {
       catalogue: [
@@ -783,6 +784,26 @@ describe('„Zaznacz” of the Objects stage', () => {
     click(other.canvas, EMPTY_AT.col, EMPTY_AT.row);
     expect(other.model.main.terrain.lanes.objectType[nodeOf(EMPTY_AT)]).not.toBe(NO_OBJECT);
     other.stage.dispose();
+  });
+
+  it('selects and pastes on the sub-map the view shows, the main map left alone', async () => {
+    const clipboard = createObjectClipboard();
+    const first = await selectingStage(undefined, undefined, clipboard);
+    click(first.canvas, TREE_AT.col, TREE_AT.row);
+    key('c', { ctrlKey: true });
+    first.stage.dispose();
+    const model = openMapModel(openedFixture().map);
+    const { stage, canvas, history, seen } = await selectingStage(model, undefined, clipboard, SUB_MAP);
+    key('v', { ctrlKey: true });
+    click(canvas, EMPTY_AT.col, EMPTY_AT.row);
+    const objectOn = (subMap: typeof SUB_MAP | null) =>
+      scopeOf(model, subMap).terrain.lanes.objectType[nodeOf(EMPTY_AT)] ?? NO_OBJECT;
+    expect(objectOn(SUB_MAP)).not.toBe(NO_OBJECT);
+    expect(objectOn(null)).toBe(NO_OBJECT);
+    expect(seen.selected.at(-1)).toEqual([nodeOf(EMPTY_AT)]);
+    history.undo();
+    expect(objectOn(SUB_MAP)).toBe(NO_OBJECT);
+    stage.dispose();
   });
 
   it('names the map a copy came from on another map, and says on the ghost which units stay behind there', async () => {
