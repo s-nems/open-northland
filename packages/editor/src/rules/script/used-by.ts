@@ -164,6 +164,14 @@ export function scriptIndex(scope: { readonly script: ScriptDocument }): ScriptI
   };
 }
 
+/** Whether a line of another rule the game plays switches rule `id` on: a rule off at the start that
+ *  nothing else switches on never fires. */
+export function switchedOnByOthers(index: ScriptIndex, id: RuleId): boolean {
+  return index
+    .usesOf(id)
+    .some((use) => use.where === 'line' && use.op === SWITCH_ON && use.rule !== id && !use.skipped);
+}
+
 function ruleUses(rule: Rule): Held {
   const held: [Referent, Use][] = [];
   const skipped = rule.skip === true;

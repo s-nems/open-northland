@@ -277,6 +277,7 @@ export {
   type RuleSituation,
   type ScriptIndex,
   scriptIndex,
+  switchedOnByOthers,
   type Use,
 } from './script/used-by.js';
 export { type CatalogueSearch, catalogueSearch, searchCatalogue } from './search.js';

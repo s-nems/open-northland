@@ -24,7 +24,6 @@ import {
   labelTaken,
   moveRules,
   type Referent,
-  type ResultOp,
   readEnding,
   replaceInRules,
   type ScriptEdit,
@@ -32,6 +31,7 @@ import {
   setFolderLabel,
   setRules,
   shiftPlan,
+  switchedOnByOthers as switchedOnBy,
   type TextScriptEdit,
 } from '@open-northland/editor/rules';
 import { element, setHidden, write } from '../../../../hud/dom/parts/dom.js';
@@ -85,8 +85,6 @@ import { changedByStep, changedFolder, createBulkSteps } from './travel.js';
 import { type UseCandidate, useCandidates } from './uses.js';
 import './rules.css';
 
-/** The action that switches a rule on. */
-const SWITCH_ON: ResultOp = 'ActivateMission';
 /** The filters that exclude each other: a rule is on or off at the start. */
 const EXCLUSIVE: Readonly<Partial<Record<RuleFilter, RuleFilter>>> = { on: 'off', off: 'on' };
 
@@ -603,9 +601,7 @@ export function createRulesStage(deps: RulesStageDeps): RulesStage {
   // ---------- drawing ----------
   /** Whether a line of another rule the game plays switches rule `id` on. */
   function switchedOnByOthers(id: RuleId): boolean {
-    return index
-      .usesOf(id)
-      .some((use) => use.where === 'line' && use.op === SWITCH_ON && use.rule !== id && !use.skipped);
+    return switchedOnBy(index, id);
   }
   /** The seats as the search knows them: the forms of the seat word, and each seat's running text from
    *  its number on, read again when the seats or their names change. */
