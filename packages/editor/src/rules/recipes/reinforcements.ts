@@ -1,13 +1,14 @@
 import { MISSION_SPAWN_HUMANS } from '@open-northland/data';
-import type { GroupId, PointId, ResultLine, Seat } from '@open-northland/data/map-format';
+import type { AreaId, GroupId, PageId, PointId, ResultLine, Seat } from '@open-northland/data/map-format';
 import type { MapContent } from '../../model/index.js';
 import { type Trigger, triggerLines } from './trigger.js';
 import type { Troop } from './waves.js';
 import {
-  type GroupChoice,
   type PageChoice,
   type PlaceChoice,
   type RecipeEdit,
+  type RecipeRule,
+  type RecipeWriter,
   writeRecipe,
 } from './writer.js';
 
@@ -42,20 +43,30 @@ export interface Reinforcements {
   readonly page: PageChoice | null;
 }
 
-/** The names the recipe writes in the author's language: its folder's, its rule's, a new page's, and the
- *  groups of the men and of the ship that carries them. */
+/** The names the recipe writes in the author's language: its folder's and its rule's, a new page's, the
+ *  groups of the men and of the ship that carries them, the rules that let them ashore and that see them
+ *  arrive, and the area they arrive in. */
 export interface ReinforcementNames {
   readonly folder: string;
   readonly rule: string;
   readonly page: string;
   readonly men: string;
   readonly ship: string;
+  readonly ashore: string;
+  readonly arrived: string;
+  readonly landing: string;
 }
 
+/** Editor design value: the hexes round the arrival point the men stepping ashore are seen in, the reach
+ *  a dock finds its mooring in and one more. */
+export const LANDING_REACH = 10;
+
 /**
- * „Posiłki”: one rule, on at start: once the trigger holds the seat gets the men at the arrival point;
- * by ship they appear on the shore, a ship with its commander lies by it, they board it and it moors at
- * the arrival point. Then the camera moves there and the page shows.
+ * „Posiłki”: once the trigger holds, the seat gets the men at the arrival point, then the camera moves
+ * there and the page shows. By ship they appear on the shore by a ship with its commander, which takes
+ * them aboard and moors at the arrival point; a second rule lets them ashore once all are aboard, so the
+ * ship lets them off as it moors, whoever plays the seat, and a third moves the camera and shows the page
+ * once one of them stands at the arrival point.
  */
 export function reinforcements(
   map: MapContent,
@@ -67,71 +78,120 @@ export function reinforcements(
     values.ship === null ? MISSION_SPAWN_HUMANS : Math.min(MISSION_SPAWN_HUMANS, values.ship.seats);
   if (values.troops.length === 0 || men > most)
     throw new RangeError(`rules: reinforcements bring 1 to ${most} men, not ${men}`);
-  return writeRecipe(map, names.folder, (writer) => {
-    const conditions = triggerLines(writer, values.trigger);
-    const arrival = writer.place(values.arrival);
-    const { ship } = values;
-    const board = ship === null ? undefined : writer.place(ship.board);
-    const at = ship === null ? undefined : writer.place(ship.at);
-    const group = (choice: GroupChoice, kind: 'people' | 'vehicles') =>
-      ship === null ? undefined : writer.group(choice, kind);
-    const people = group({ label: names.men, members: [] }, 'people');
-    const vehicles = group({ label: names.ship, members: [] }, 'vehicles');
-    const page = values.page === null ? undefined : writer.page(values.page, names.page);
-    const [id] = writer.ruleIds(1) ?? [];
-    if (conditions === null || arrival === null || board === null || at === null) return [];
-    if (people === null || vehicles === null || page === null || id === undefined) return [];
-    const spawn = board ?? arrival;
-    const given = values.troops.map(
-      ({ job, amount }): ResultLine => ({
-        op: 'SetHumanX',
-        player: values.player,
-        tribe: values.tribe,
-        job,
-        point: spawn,
-        people: people ?? NO_GROUP,
-        behaviour: NO_TRAITS,
-        amount,
-      }),
-    );
-    const sailed =
-      ship === null || at === undefined || people === undefined || vehicles === undefined
-        ? []
-        : shipLines(values, ship.vehicleType, at, people, vehicles, arrival);
-    const camera: ResultLine[] = values.camera ? [{ op: 'SetCameraPosition', point: arrival }] : [];
-    const shown: ResultLine[] = page === undefined ? [] : [{ op: 'PlayCutscene', page, replay: false }];
-    return [
-      {
-        id,
-        label: names.rule,
-        active: true,
-        conditions,
-        actions: [...given, ...sailed, ...camera, ...shown],
-      },
-    ];
-  });
+  const { ship } = values;
+  return writeRecipe(map, names.folder, (writer) =>
+    ship === null ? byLand(writer, values, names) : bySea(writer, values, ship, names),
+  );
 }
 
-/** A ship with its commander at `at`, the men's group put aboard it, and its mooring at `arrival`. */
-function shipLines(
-  values: Reinforcements,
-  vehicleType: string,
-  at: PointId,
-  people: GroupId,
-  vehicles: GroupId,
-  arrival: PointId,
-): ResultLine[] {
+/** One rule: the men at the arrival point, the camera there and the page. */
+function byLand(writer: RecipeWriter, values: Reinforcements, names: ReinforcementNames): RecipeRule[] {
+  const conditions = triggerLines(writer, values.trigger);
+  const arrival = writer.place(values.arrival);
+  const page = values.page === null ? undefined : writer.page(values.page, names.page);
+  const [id] = writer.ruleIds(1) ?? [];
+  if (conditions === null || arrival === null || page === null || id === undefined) return [];
   return [
+    {
+      id,
+      label: names.rule,
+      active: true,
+      conditions,
+      actions: [...menAt(values, arrival, NO_GROUP), ...arrivedLines(values, arrival, page)],
+    },
+  ];
+}
+
+/** The rule that sails the men, the rule that lets them ashore, and the one that sees them arrive. */
+function bySea(
+  writer: RecipeWriter,
+  values: Reinforcements,
+  ship: ReinforcementShip,
+  names: ReinforcementNames,
+): RecipeRule[] {
+  const conditions = triggerLines(writer, values.trigger);
+  const arrival = writer.place(values.arrival);
+  const board = writer.place(ship.board);
+  const at = writer.place(ship.at);
+  const people = writer.group({ label: names.men, members: [] }, 'people');
+  const vehicles = writer.group({ label: names.ship, members: [] }, 'vehicles');
+  const sees = values.camera || values.page !== null;
+  const landing = sees && arrival !== null ? landingArea(writer, arrival, names.landing) : undefined;
+  const page = values.page === null ? undefined : writer.page(values.page, names.page);
+  const ids = writer.ruleIds(sees ? SEEN_RULES : UNSEEN_RULES);
+  const [sail, ashore, seen] = ids ?? [];
+  if (conditions === null || arrival === null || board === null || at === null) return [];
+  if (people === null || vehicles === null || landing === null || page === null) return [];
+  if (sail === undefined || ashore === undefined) return [];
+  const sailing: ResultLine[] = [
+    ...menAt(values, board, people),
     {
       op: 'SetVehicle',
       player: values.player,
       tribe: values.tribe,
-      vehicleType,
+      vehicleType: ship.vehicleType,
       point: at,
       vehicles,
       withCaptain: true,
     },
     { op: 'AttachHumanToVehicle', people, vehicles },
     { op: 'DockVehicle', vehicles, point: arrival },
+    { op: 'ActivateMission', rule: ashore },
+    ...(seen === undefined ? [] : [{ op: 'ActivateMission', rule: seen } as const]),
   ];
+  const rules: RecipeRule[] = [
+    { id: sail, label: names.rule, active: true, conditions, actions: sailing },
+    {
+      id: ashore,
+      label: names.ashore,
+      active: false,
+      conditions: [{ op: 'IsHumanInVehicle', people, vehicles }],
+      actions: [{ op: 'DetachHumanFromVehicle', people }],
+    },
+  ];
+  if (seen === undefined || landing === undefined) return rules;
+  return [
+    ...rules,
+    {
+      id: seen,
+      label: names.arrived,
+      active: false,
+      conditions: [{ op: 'FindPosByHumans', people, area: landing }],
+      actions: arrivedLines(values, arrival, page),
+    },
+  ];
+}
+
+/** Rules by ship: the sailing and the going ashore, and the arrival seen where it moves the camera or
+ *  shows a page. */
+const UNSEEN_RULES = 2;
+const SEEN_RULES = 3;
+
+/** The men of each profession at `point`, into `people`. */
+function menAt(values: Reinforcements, point: PointId, people: GroupId | typeof NO_GROUP): ResultLine[] {
+  return values.troops.map(({ job, amount }) => ({
+    op: 'SetHumanX',
+    player: values.player,
+    tribe: values.tribe,
+    job,
+    point,
+    people,
+    behaviour: NO_TRAITS,
+    amount,
+  }));
+}
+
+/** The camera at the arrival point and the page, as asked. */
+function arrivedLines(values: Reinforcements, arrival: PointId, page: PageId | undefined): ResultLine[] {
+  return [
+    ...(values.camera ? [{ op: 'SetCameraPosition', point: arrival } as const] : []),
+    ...(page === undefined ? [] : [{ op: 'PlayCutscene', page, replay: false } as const]),
+  ];
+}
+
+/** A new area of {@link LANDING_REACH} round the arrival point `arrival`, named `label`. */
+function landingArea(writer: RecipeWriter, arrival: PointId, label: string): AreaId | null {
+  const point = writer.script().places.find((place) => place.id === arrival);
+  if (point === undefined) return null;
+  return writer.place({ place: { kind: 'area', hx: point.hx, hy: point.hy, range: LANDING_REACH }, label });
 }

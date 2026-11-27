@@ -7,7 +7,7 @@ import type { ContentChoices, MapChoice } from '../../src/entries/editor/stages/
 import { createRulesStage, type RulesStage } from '../../src/entries/editor/stages/rules/stage.js';
 import { type EditorMessages, loadEditorMessages } from '../../src/i18n/editor/index.js';
 import { testSoundPlayer } from './game-sounds.js';
-import { click, fakeMap, STORED_NAMES, stubRulesLayout } from './rules-stage.js';
+import { click, FIXTURE_GROUNDS, fakeMap, STORED_NAMES, stubRulesLayout } from './rules-stage.js';
 
 export { click } from './rules-stage.js';
 
@@ -78,6 +78,7 @@ export async function openAddons(
     history,
     content: STORED_NAMES,
     choices: CHOICES,
+    grounds: FIXTURE_GROUNDS,
     maps,
     frame: () => document.body,
     scale: () => 1,

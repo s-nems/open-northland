@@ -10,6 +10,7 @@ import {
   attitudeChange,
   commitEndingEdit,
   defeatOnDeath,
+  LANDING_REACH,
   objectiveWithReward,
   openPath,
   reachPlace,
@@ -108,12 +109,23 @@ const AREA_RANGE = 3;
  *  (`p11`), and a shore to land on across the water (`p12`). */
 const SEA_MAP_ID = 'mroczny_swiat';
 const SEA = { board: 'p10', at: 'p11', arrival: 'p12' } as const;
+/** A seat of that map the computer plays. */
+const SEA_COMPUTER = 3;
 /** The small ship, its seats beside the commander's, and how long the crossing may take at most. */
 const SHIP = 'ship_small';
 const SHIP_SEATS = 19;
 const CROSSING_SECONDS = 240;
-/** A moored ship lies this many hexes from the point it moored at, at most: its berth search. */
-const BERTH_HEXES = 9;
+/** What the reinforcements recipe names its folder, rules, page, groups and area. */
+const REINFORCEMENT_NAMES = {
+  folder: 'Posiłki',
+  rule: 'Posiłki',
+  page: 'Posiłki',
+  men: 'Posiłki',
+  ship: 'Statek posiłków',
+  ashore: 'Posiłki wysiadają',
+  arrived: 'Posiłki przybyły',
+  landing: 'Przybycie posiłków',
+};
 /** A cell node in the map's far corner, out of sight of every seat's people, who stand round its middle. */
 const FAR = { hx: 84, hy: 84 } as const;
 /** Objects a passage removes one by one, and hexes from the arrival point the reinforcements stand. */
@@ -729,7 +741,7 @@ describe.skipIf(!hasRealIr())('recipes saved from the editor', () => {
             camera: true,
             page: null,
           },
-          { folder: 'Posiłki', rule: 'Posiłki', page: 'Posiłki', men: 'Posiłki', ship: 'Statek posiłków' },
+          REINFORCEMENT_NAMES,
         );
         commitDocumentEdit(model, history, edit.edit);
       });
@@ -751,12 +763,16 @@ describe.skipIf(!hasRealIr())('recipes saved from the editor', () => {
     TIMEOUT_MS,
   );
 
-  it(
-    '„Posiłki” by ship: the men appear on the shore, board the ship with its commander, and it moors at the arrival',
-    async () => {
+  it.each([
+    ['a person', HUMAN],
+    ['the computer', SEA_COMPUTER],
+  ])(
+    '„Posiłki” by ship for %s: the men board the ship by its shore, cross and step ashore at the arrival, and then the page shows',
+    async (_who, seat) => {
       const soldier = await soldierJob();
       let men = 0;
       let ship = 0;
+      let page = '';
       let arrival = { hx: 0, hy: 0 };
       const sim = await savedWorld((model, history) => {
         bare(model);
@@ -765,50 +781,54 @@ describe.skipIf(!hasRealIr())('recipes saved from the editor', () => {
         const edit = reinforcements(
           model,
           {
-            player: HUMAN,
-            tribe: model.main.script.seats.find((row) => row.seat === HUMAN)?.tribe ?? '',
+            player: seat,
+            tribe: model.main.script.seats.find((row) => row.seat === seat)?.tribe ?? '',
             troops: [{ job: soldier, amount: MEN }],
             arrival: { held: SEA.arrival },
             ship: { vehicleType: SHIP, seats: SHIP_SEATS, at: { held: SEA.at }, board: { held: SEA.board } },
             trigger: { kind: 'time', seconds: TIMED_SECONDS },
-            camera: false,
-            page: null,
+            camera: true,
+            page: { title: 'Posiłki', body: 'Przypłynęli.' },
           },
-          { folder: 'Posiłki', rule: 'Posiłki', page: 'Posiłki', men: 'Posiłki', ship: 'Statek posiłków' },
+          REINFORCEMENT_NAMES,
         );
         commitDocumentEdit(model, history, edit.edit);
         const [people, vehicles] = model.main.script.groups.slice(-2);
         men = people?.number ?? 0;
         ship = vehicles?.number ?? 0;
+        page = model.main.briefing.pages.at(-1)?.id ?? '';
       }, SEA_MAP_ID);
       const log = createLog();
       runUntil(sim, log, 0, 1, TIMED_SECONDS + SLACK_SECONDS);
       expect(fired(sim, 0), missionTable(sim)).toBe(true);
       const [vessel] = withMissionId(sim, ship).filter((entity) => sim.world.has(entity, components.Vehicle));
       if (vessel === undefined) throw new Error('no ship came');
-      expect(components.ownerOf(sim.world, vessel)).toBe(HUMAN);
+      expect(components.ownerOf(sim.world, vessel)).toBe(seat);
       // People and vehicles count groups apart, so the soldiers are told from the commander by trade.
-      const soldiers = new Set(personsOf(sim, HUMAN, soldier));
+      const soldiers = new Set(personsOf(sim, seat, soldier));
       const crew = withMissionId(sim, men).filter((man) => soldiers.has(man));
       expect(crew).toHaveLength(MEN);
-      // Every man walks aboard, and the ship crosses to the arrival point and moors there.
-      const aboard = () =>
-        crew.filter((man) => sim.world.tryGet(man, components.Rider)?.vehicle === vessel).length;
-      const moored = () => {
-        const state = sim.world.get(vessel, components.Vehicle);
-        const at = state.mooring;
-        return (
-          state.moored &&
-          at !== null &&
-          hexDistanceBetween(at.hx, at.hy, arrival.hx, arrival.hy) <= BERTH_HEXES
-        );
-      };
-      for (let tick = 0; tick < CROSSING_SECONDS * SECOND && !(moored() && aboard() === MEN); tick++)
-        run(sim, log, 1);
-      expect([aboard(), moored()]).toEqual([MEN, true]);
-      // Moored, they stay aboard: nothing orders them off, as the form says.
-      run(sim, log, SLACK_SECONDS * SECOND);
-      expect(aboard()).toBe(MEN);
+      // The camera and the page wait for the landing.
+      expect(eventsOfKind(log, 'missionCutscene')).toEqual([]);
+      expect(eventsOfKind(log, 'missionCamera')).toEqual([]);
+      runUntil(sim, log, 2, 1, CROSSING_SECONDS);
+      expect([fired(sim, 1), fired(sim, 2)], missionTable(sim)).toEqual([true, true]);
+      // The arrival is seen as the ship brings them there: a rider stands where its ship stands.
+      const docked = nodeOf(sim, vessel);
+      expect(hexDistanceBetween(docked.hx, docked.hy, arrival.hx, arrival.hy)).toBeLessThanOrEqual(
+        LANDING_REACH,
+      );
+      expect(eventsOfKind(log, 'missionCutscene').map((event) => `pg${event.page}`)).toEqual([page]);
+      expect(eventsOfKind(log, 'missionCamera').map((event) => event.point)).toEqual([arrival]);
+      // Then the ship moors and lets every man off onto the land by the arrival point.
+      const landed = () =>
+        crew.filter((man) => {
+          if (sim.world.has(man, components.Rider)) return false;
+          const at = nodeOf(sim, man);
+          return hexDistanceBetween(at.hx, at.hy, arrival.hx, arrival.hy) <= LANDING_REACH;
+        }).length;
+      for (let tick = 0; tick < SLACK_SECONDS * SECOND && landed() < MEN; tick++) run(sim, log, 1);
+      expect(landed()).toBe(MEN);
       expect(problems(log)).toEqual([]);
     },
     TIMEOUT_MS,

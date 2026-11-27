@@ -17,10 +17,12 @@ export interface HouseChoice extends ContentChoice {
   readonly tribe: string | undefined;
 }
 
-/** A ship, the seats it has beside its commander's and the trades that may board it. */
+/** A ship, the seats it has beside its commander's, the trades that may board it, and how far from it
+ *  its door onto the shore lies, in hexes. */
 export interface ShipChoice extends ContentChoice {
   readonly seats: number;
   readonly passengers: ReadonlySet<string>;
+  readonly door: number;
 }
 
 /** A landscape graphic and the largest size a line may lay it at. */
@@ -146,6 +148,7 @@ export function contentChoices(content: ContentSet, names: ContentNames): Conten
           slug: vehicle.id,
           name: names.content('vehicleType', vehicle.id),
           seats: vehicle.passengerSlots,
+          door: vehicle.passengerVector?.distance ?? 0,
           passengers: new Set(
             content.jobs.filter((job) => vehicle.passengerJobs.includes(job.typeId)).map((job) => job.id),
           ),

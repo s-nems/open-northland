@@ -347,7 +347,10 @@ export const recipes = {
     board: 'Where they go aboard',
     boardProposed: 'Quay',
     shipNote:
-      'The ship lies on the water by the shore with its commander. The men appear on land, walk aboard and the ship moors at the arrival point. They stay aboard until they are ordered off.',
+      'The ship lies on the water by the shore with its commander. The men appear on the land beside it, walk aboard and the ship sails to the arrival point. Once all are aboard, a second rule orders them off, so they step ashore as the ship moors, whoever plays the seat. The camera and the briefing wait until the ship brings them there.',
+    shipOnWater:
+      'The ship must lie on water at most {hexes} from land, or it never moors and the men never board.',
+    boardOnLand: 'The men must appear on land at most {hexes} from the ship, or they never reach it.',
     seats: 'At most {count} men fit aboard.',
     tooMany: 'The reinforcements bring at most {max} men at once.',
     notAboard: 'The ship does not take one of these professions aboard.',
@@ -357,6 +360,9 @@ export const recipes = {
     pageLabel: 'Reinforcements',
     men: 'Reinforcements',
     shipGroup: 'Ship of the reinforcements',
+    ashore: 'Reinforcements go ashore',
+    arrived: 'Reinforcements arrived',
+    landing: 'Arrival of the reinforcements',
     parts: {
       player: 'who gets them',
       troops: 'troops',

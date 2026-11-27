@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { type Reinforcements, reinforcements } from '../../../src/rules/recipes/reinforcements.js';
+import {
+  LANDING_REACH,
+  type Reinforcements,
+  reinforcements,
+} from '../../../src/rules/recipes/reinforcements.js';
 import { openWithScript, rulesScript } from '../../fixtures/rules.js';
 import { swapped } from '../../support/recipes.js';
 
@@ -9,6 +13,9 @@ const NAMES = {
   page: 'Posiłki',
   men: 'Posiłki',
   ship: 'Statek posiłków',
+  ashore: 'Posiłki wysiadają',
+  arrived: 'Posiłki przybyły',
+  landing: 'Przybycie posiłków',
 };
 const BY_LAND: Reinforcements = {
   player: 0,
@@ -47,7 +54,7 @@ describe('„Posiłki”', () => {
     });
   });
 
-  it('brings them by ship: on the shore into their group, a ship with its commander, aboard, moored at the arrival', () => {
+  it('brings them by ship and lets them ashore once all are aboard; the camera and the page wait for the arrival', () => {
     const { model } = openWithScript(rulesScript());
     const values: Reinforcements = {
       ...BY_LAND,
@@ -58,11 +65,10 @@ describe('„Posiłki”', () => {
         at: { place: { kind: 'point', hx: 30, hy: 30 }, label: 'Statek' },
         board: { place: { kind: 'point', hx: 26, hy: 30 }, label: 'Nabrzeże' },
       },
-      camera: false,
       page: { held: 'pg1' },
     };
     const { script } = swapped(model, reinforcements(model, values, NAMES));
-    const [board, at] = script.places.slice(-2);
+    const [board, at, landing] = script.places.slice(-3);
     const [men, ship] = script.groups.slice(-2);
     expect([men?.kind, men?.label, ship?.kind, ship?.label]).toEqual([
       'people',
@@ -70,7 +76,21 @@ describe('„Posiłki”', () => {
       'vehicles',
       'Statek posiłków',
     ]);
-    expect(script.folders.at(-1)?.rules[0]?.actions).toEqual([
+    // The arrival is seen within its reach round the arrival point.
+    expect(landing).toMatchObject({
+      kind: 'area',
+      hx: 10,
+      hy: 12,
+      range: LANDING_REACH,
+      label: 'Przybycie posiłków',
+    });
+    const [sail, ashore, seen] = script.folders.at(-1)?.rules ?? [];
+    expect(sail).toMatchObject({
+      label: 'Posiłki',
+      active: true,
+      conditions: [{ op: 'TimeGone', seconds: 900 }],
+    });
+    expect(sail?.actions).toEqual([
       {
         op: 'SetHumanX',
         player: 0,
@@ -92,8 +112,32 @@ describe('„Posiłki”', () => {
       },
       { op: 'AttachHumanToVehicle', people: men?.id, vehicles: ship?.id },
       { op: 'DockVehicle', vehicles: ship?.id, point: 'p1' },
-      { op: 'PlayCutscene', page: 'pg1', replay: false },
+      { op: 'ActivateMission', rule: ashore?.id },
+      { op: 'ActivateMission', rule: seen?.id },
     ]);
+    expect(ashore).toMatchObject({
+      label: 'Posiłki wysiadają',
+      active: false,
+      conditions: [{ op: 'IsHumanInVehicle', people: men?.id, vehicles: ship?.id }],
+      actions: [{ op: 'DetachHumanFromVehicle', people: men?.id }],
+    });
+    expect(seen).toMatchObject({
+      label: 'Posiłki przybyły',
+      active: false,
+      conditions: [{ op: 'FindPosByHumans', people: men?.id, area: landing?.id }],
+      actions: [
+        { op: 'SetCameraPosition', point: 'p1' },
+        { op: 'PlayCutscene', page: 'pg1', replay: false },
+      ],
+    });
+  });
+
+  it('by ship without a camera or a page writes no rule that waits for the arrival', () => {
+    const { model } = openWithScript(rulesScript());
+    const ship = { vehicleType: 'ship_small', seats: 19, at: { held: 'p1' }, board: { held: 'p1' } } as const;
+    const values: Reinforcements = { ...BY_LAND, ship, camera: false };
+    const { script } = swapped(model, reinforcements(model, values, NAMES));
+    expect(script.folders.at(-1)?.rules.map((rule) => rule.label)).toEqual(['Posiłki', 'Posiłki wysiadają']);
   });
 
   it('refuses no men, or more than the ship seats', () => {

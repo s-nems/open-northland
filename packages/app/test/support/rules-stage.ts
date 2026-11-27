@@ -1,4 +1,4 @@
-import type { Rule, ScriptDocument } from '@open-northland/data/map-format';
+import { groundTable, type Rule, type ScriptDocument } from '@open-northland/data/map-format';
 import { createHistory, type History } from '@open-northland/editor/history';
 import type { MapModel } from '@open-northland/editor/model';
 import { vi } from 'vitest';
@@ -41,6 +41,17 @@ export const NO_CHOICES: ContentChoices = {
   landscapes: [],
   sounds: [],
 };
+/** The ground of the fixture's patterns: a meadow and water. */
+export const FIXTURE_GROUNDS = groundTable({
+  patterns: [
+    { editName: 'meadow 01', logicType: 2 },
+    { editName: 'water 01', logicType: 1 },
+  ],
+  triangleTypes: [
+    { type: 1, isWater: true, humanCanWalkOn: false },
+    { type: 2, isWater: false, humanCanWalkOn: true },
+  ],
+});
 /** Design px the rule list's view is tall: every line of the fixture fits. */
 export const VIEW_HEIGHT = 600;
 
@@ -185,6 +196,7 @@ export async function openRulesStage(
     history,
     content: STORED_NAMES,
     choices,
+    grounds: FIXTURE_GROUNDS,
     maps: [],
     frame: () => document.body,
     scale: () => 1,

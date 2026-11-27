@@ -353,6 +353,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     history,
     content: deps.ruleContent,
     choices: deps.ruleChoices,
+    grounds: deps.objects.grounds,
     maps: deps.ruleMaps,
     frame: () => frame.element,
     toast: (text, actions) => toasts.show(text, actions),

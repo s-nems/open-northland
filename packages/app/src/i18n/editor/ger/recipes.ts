@@ -360,7 +360,11 @@ export const recipes = {
     board: 'Wo sie an Bord gehen',
     boardProposed: 'Kai',
     shipNote:
-      'Das Schiff liegt mit seinem Kommandanten am Ufer auf dem Wasser. Die Leute erscheinen an Land, gehen an Bord, und das Schiff legt am Ankunftspunkt an. Sie bleiben an Bord, bis man ihnen befiehlt auszusteigen.',
+      'Das Schiff liegt mit seinem Kommandanten am Ufer im Wasser. Die Truppen erscheinen an Land daneben, gehen an Bord, und das Schiff fährt zum Ankunftsort. Sind alle an Bord, befiehlt eine zweite Regel ihnen auszusteigen, also gehen sie an Land, sobald das Schiff anlegt, wer auch immer den Spieler spielt. Kamera und Einleitung warten, bis das Schiff sie dorthin bringt.',
+    shipOnWater:
+      'Das Schiff muss im Wasser liegen, höchstens {hexes} vom Land, sonst legt es nie an und die Truppen gehen nie an Bord.',
+    boardOnLand:
+      'Die Truppen müssen an Land erscheinen, höchstens {hexes} vom Schiff, sonst erreichen sie es nie.',
     seats: 'An Bord passen höchstens {count} Leute.',
     tooMany: 'Die Verstärkung bringt höchstens {max} Leute auf einmal.',
     notAboard: 'Das Schiff nimmt einen dieser Berufe nicht an Bord.',
@@ -370,6 +374,9 @@ export const recipes = {
     pageLabel: 'Verstärkung',
     men: 'Verstärkung',
     shipGroup: 'Schiff der Verstärkung',
+    ashore: 'Verstärkung geht an Land',
+    arrived: 'Verstärkung ist angekommen',
+    landing: 'Ankunft der Verstärkung',
     parts: {
       player: 'wer sie bekommt',
       troops: 'Truppen',

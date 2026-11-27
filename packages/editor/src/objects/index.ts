@@ -38,7 +38,7 @@ export {
   type ObjectCategory,
   placeLandscapeObject,
 } from './landscape.js';
-export { brushNodes, type LatticeNode } from './nodes.js';
+export { brushNodes, groundKindAt, type LatticeNode } from './nodes.js';
 export {
   DENSITY,
   type LandscapePart,

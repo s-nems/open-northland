@@ -347,7 +347,11 @@ export const recipes = {
     board: 'Gdzie wsiadają',
     boardProposed: 'Nabrzeże',
     shipNote:
-      'Statek stoi na wodzie przy brzegu i ma dowódcę. Wojsko pojawia się na lądzie, wsiada i statek przybija do brzegu w miejscu przybycia. Ludzie zostają na pokładzie, dopóki ktoś nie każe im wysiąść.',
+      'Statek stoi na wodzie przy brzegu i ma dowódcę. Wojsko pojawia się na lądzie obok, wsiada, a statek płynie do miejsca przybycia. Gdy wszyscy są na pokładzie, druga reguła każe im wysiąść, więc schodzą na ląd, gdy statek przybije, kimkolwiek gra ten gracz. Kamera i odprawa czekają, aż statek z nimi dotrze na miejsce.',
+    shipOnWater:
+      'Statek musi stać na wodzie, najwyżej {hexes} od lądu, inaczej nie przybije do brzegu i wojsko nie wsiądzie.',
+    boardOnLand:
+      'Wojsko musi pojawić się na lądzie, najwyżej {hexes} od statku, inaczej do niego nie dojdzie.',
     seats: 'Na pokład wejdzie najwyżej {count} ludzi.',
     tooMany: 'Posiłki przynoszą najwyżej {max} ludzi naraz.',
     notAboard: 'Statek nie bierze na pokład jednego z tych zawodów.',
@@ -357,6 +361,9 @@ export const recipes = {
     pageLabel: 'Posiłki',
     men: 'Posiłki',
     shipGroup: 'Statek posiłków',
+    ashore: 'Posiłki wysiadają',
+    arrived: 'Posiłki przybyły',
+    landing: 'Przybycie posiłków',
     parts: {
       player: 'kto je dostaje',
       troops: 'wojsko',

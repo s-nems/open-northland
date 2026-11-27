@@ -1,4 +1,4 @@
-import type { PageId, Place, Rule, RuleId, Seat } from '@open-northland/data/map-format';
+import type { GroundTable, PageId, Place, Rule, RuleId, Seat } from '@open-northland/data/map-format';
 import type { MapModel } from '@open-northland/editor/model';
 import {
   heldPlace,
@@ -34,6 +34,8 @@ export interface RecipeContext {
   readonly choices: ContentChoices;
   /** What a place pick arms the map with. */
   readonly picks: MapPickDeps;
+  /** The ground of the content's patterns, which tells a place on water from one on land. */
+  readonly grounds: GroundTable;
   /** The editor's frame, which a list's popover keeps inside. */
   readonly frame: () => HTMLElement;
   /** Open rule `id` in the list, as „Przejdź do tej reguły” does. */

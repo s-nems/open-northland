@@ -333,7 +333,9 @@ export const recipes = {
     board: '登船地点',
     boardProposed: '码头',
     shipNote:
-      '船只带着指挥官停在岸边的水面上。人员在陆地上出现，走上船，然后船只在抵达地点停靠。他们会一直留在船上，直到有人命令他们下船。',
+      '船带着船长停在岸边的水面上。部队出现在旁边的陆地上，登船后船驶向抵达地点。所有人上船后，第二条规则命令他们下船，因此船靠岸时他们就会登陆，无论这个玩家由谁操控。镜头和简报会等到船把他们送到那里。',
+    shipOnWater: '船必须停在水面上，离陆地最多 {hexes}，否则它永远不会靠岸，部队也上不了船。',
+    boardOnLand: '部队必须出现在陆地上，离船最多 {hexes}，否则他们到不了船上。',
     seats: '船上最多容纳 {count} 人。',
     tooMany: '援军一次最多带来 {max} 人。',
     notAboard: '船只不能搭载其中某种职业。',
@@ -343,6 +345,9 @@ export const recipes = {
     pageLabel: '援军',
     men: '援军',
     shipGroup: '援军船只',
+    ashore: '援军下船',
+    arrived: '援军抵达',
+    landing: '援军抵达区',
     parts: {
       player: '谁获得',
       troops: '部队',

@@ -1,6 +1,14 @@
-import { MISSION_SPAWN_HUMANS } from '@open-northland/data';
+import {
+  GROUND_LAND,
+  GROUND_VOID,
+  GROUND_WATER,
+  HALF_CELLS_PER_CELL,
+  MISSION_SPAWN_HUMANS,
+} from '@open-northland/data';
 import type { Seat } from '@open-northland/data/map-format';
+import { groundKindAt } from '@open-northland/editor/objects';
 import { type PlaceChoice, reinforcements, type Troop } from '@open-northland/editor/rules';
+import { hexDistanceBetween } from '@open-northland/sim';
 import { element, setHidden, write } from '../../../../../hud/dom/parts/dom.js';
 import { formatMessage } from '../../../../../i18n/index.js';
 import { KEY_ATTRIBUTE } from '../../../shell/control-key.js';
@@ -29,6 +37,9 @@ import { tribeOf } from './reward.js';
 import { blankTrigger, type TriggerDraft, triggerFields } from './trigger.js';
 import type { RecipeView } from './view.js';
 
+/** Editor design value: the most hexes from the ship's place the men may appear, so they stand on its
+ *  shore and walk aboard. */
+const BOARD_REACH = 12;
 /** Editor design value: a profession added to the reinforcements brings five men. */
 const DEFAULT_MEN = 5;
 /** The fewest men of a profession the reinforcements bring. */
@@ -177,6 +188,15 @@ export function createReinforcementsForm(ctx: RecipeContext): RecipeView {
       draft.board = choice;
     },
   });
+  /** `count` hexes in the plural form the number takes. */
+  const hexes = (count: number): string =>
+    formatMessage(ctx.reading.context.plural(count, ctx.words.rules.vocabulary.values.hexes), { count });
+  // A ship off any shore never moors, and men off its shore never board: the dock would wait for ever.
+  const shipOff = element('p', 'editor-fieldnote');
+  at.element.append(shipOff);
+  const boardOff = element('p', 'editor-fieldnote');
+  write(boardOff, formatMessage(said.boardOnLand, { hexes: hexes(BOARD_REACH) }));
+  board.element.append(boardOff);
   const shipNote = noteLine(said.shipNote);
   const seats = element('p', 'editor-note');
   const trigger = triggerFields(ctx, {
@@ -229,6 +249,44 @@ export function createReinforcementsForm(ctx: RecipeContext): RecipeView {
     page.element,
   );
   const fits = (): boolean => men() <= most() && !stranded();
+  /** Node of the draft's place `choice` while the map holds it. */
+  const spot = (choice: PlaceChoice<'point'> | null): { hx: number; hy: number } | null => {
+    const live = liveChoice(ctx, choice);
+    if (live === null) return null;
+    return 'held' in live ? (ctx.reading.names.place(live.held) ?? null) : live.place;
+  };
+  const groundAt = (hx: number, hy: number): number => {
+    const { terrain } = ctx.model.main;
+    const inside =
+      hx >= 0 &&
+      hy >= 0 &&
+      hx < terrain.width * HALF_CELLS_PER_CELL &&
+      hy < terrain.height * HALF_CELLS_PER_CELL;
+    return inside ? groundKindAt(terrain, ctx.grounds, hx, hy) : GROUND_VOID;
+  };
+  /** Whether land lies within `reach` hexes of node `(hx, hy)`. */
+  const landNear = (hx: number, hy: number, reach: number): boolean => {
+    for (let y = hy - reach; y <= hy + reach; y++)
+      for (let x = hx - 2 * reach; x <= hx + 2 * reach; x++)
+        if (hexDistanceBetween(x, y, hx, hy) <= reach && groundAt(x, y) === GROUND_LAND) return true;
+    return false;
+  };
+  /** The ship's place is water with land within its door's reach, where it lies moored at the start. */
+  const shipMoors = (): boolean => {
+    const lies = spot(draft.at);
+    const door = ship()?.door ?? 0;
+    return lies === null || (groundAt(lies.hx, lies.hy) === GROUND_WATER && landNear(lies.hx, lies.hy, door));
+  };
+  /** The men appear on land within {@link BOARD_REACH} of the ship, where they walk aboard. */
+  const boardsBeside = (): boolean => {
+    const from = spot(draft.board);
+    const lies = spot(draft.at);
+    if (from === null || lies === null) return true;
+    return (
+      groundAt(from.hx, from.hy) === GROUND_LAND &&
+      hexDistanceBetween(from.hx, from.hy, lies.hx, lies.hy) <= BOARD_REACH
+    );
+  };
 
   return {
     players: true,
@@ -238,6 +296,9 @@ export function createReinforcementsForm(ctx: RecipeContext): RecipeView {
       setHidden(sea, !draft.byShip);
       setHidden(shipNote, !draft.byShip);
       if (draft.byShip) for (const control of [shipField, at, board]) control.show();
+      write(shipOff, formatMessage(said.shipOnWater, { hexes: hexes(ship()?.door ?? 0) }));
+      setHidden(shipOff, shipMoors());
+      setHidden(boardOff, boardsBeside());
       const carried = ship();
       write(seats, carried === undefined ? '' : formatMessage(said.seats, { count: carried.seats }));
       setHidden(seats, carried === undefined);
@@ -252,8 +313,9 @@ export function createReinforcementsForm(ctx: RecipeContext): RecipeView {
       if (draft.troops.length === 0 || !fits()) parts.push(said.parts.troops);
       if (liveChoice(ctx, draft.arrival) === null) parts.push(said.parts.arrival);
       if (draft.byShip && ship() === undefined) parts.push(said.parts.ship);
-      if (draft.byShip && liveChoice(ctx, draft.at) === null) parts.push(said.parts.shipAt);
-      if (draft.byShip && liveChoice(ctx, draft.board) === null) parts.push(said.parts.board);
+      if (draft.byShip && (liveChoice(ctx, draft.at) === null || !shipMoors())) parts.push(said.parts.shipAt);
+      if (draft.byShip && (liveChoice(ctx, draft.board) === null || !boardsBeside()))
+        parts.push(said.parts.board);
       parts.push(...trigger.missing());
       if (pageGone(ctx, draft)) parts.push(own.field.page);
       else if (pageWaits(draft)) parts.push(said.parts.body);
@@ -292,6 +354,9 @@ export function createReinforcementsForm(ctx: RecipeContext): RecipeView {
           page: said.pageLabel,
           men: said.men,
           ship: said.shipGroup,
+          ashore: said.ashore,
+          arrived: said.arrived,
+          landing: said.landing,
         },
       );
     },

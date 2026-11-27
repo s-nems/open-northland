@@ -361,7 +361,11 @@ export const recipes = {
     board: 'Dove salgono a bordo',
     boardProposed: 'Molo',
     shipNote:
-      'La nave sta sull’acqua vicino alla riva, con il suo comandante. Gli uomini compaiono a terra, salgono a bordo e la nave attracca al punto di arrivo. Restano a bordo finché qualcuno non ordina loro di sbarcare.',
+      'La nave sta in acqua vicino alla riva con il suo comandante. Le truppe compaiono sulla terra accanto, salgono a bordo e la nave va al luogo di arrivo. Quando sono tutti a bordo, una seconda regola ordina di scendere, così scendono a terra quando la nave attracca, chiunque giochi quel giocatore. La telecamera e il briefing aspettano che la nave li porti lì.',
+    shipOnWater:
+      'La nave deve stare in acqua, al massimo a {hexes} dalla terra, altrimenti non attracca mai e le truppe non salgono.',
+    boardOnLand:
+      'Le truppe devono comparire sulla terra, al massimo a {hexes} dalla nave, altrimenti non la raggiungono.',
     seats: 'A bordo entrano al massimo {count} persone.',
     tooMany: 'I rinforzi portano al massimo {max} persone alla volta.',
     notAboard: 'La nave non prende a bordo uno di questi mestieri.',
@@ -371,6 +375,9 @@ export const recipes = {
     pageLabel: 'Rinforzi',
     men: 'Rinforzi',
     shipGroup: 'Nave dei rinforzi',
+    ashore: 'I rinforzi sbarcano',
+    arrived: 'I rinforzi sono arrivati',
+    landing: 'Arrivo dei rinforzi',
     parts: {
       player: 'chi li riceve',
       troops: 'truppe',

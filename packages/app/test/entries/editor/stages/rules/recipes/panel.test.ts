@@ -28,7 +28,15 @@ const CHOICES = {
   ],
   tribes: [{ slug: 'viking', name: 'Wiking' }],
   buildings: [{ slug: 'school', name: 'Szkoła' }],
-  ships: [{ slug: 'ship_small', name: 'Mały statek', seats: 2, passengers: new Set(['soldier_sword_long']) }],
+  ships: [
+    {
+      slug: 'ship_small',
+      name: 'Mały statek',
+      seats: 2,
+      passengers: new Set(['soldier_sword_long']),
+      door: 4,
+    },
+  ],
   goods: [
     { slug: 'gold', name: 'Złoto' },
     { slug: 'wood', name: 'Drewno' },
@@ -406,8 +414,8 @@ describe('„Gotowe reguły”', () => {
     expect(rulesOf(model).at(-1)?.actions).toEqual([{ op: 'RemoveLandscape', point: point?.id }]);
   });
 
-  it('bound reinforcements by ship to its seats and to the trades it takes aboard', async () => {
-    const { model } = await openRulesStage(rulesScript(), CHOICES);
+  it('bound reinforcements by ship to its seats, its trades and a shore, and let the men ashore', async () => {
+    const { model, map } = await openRulesStage(rulesScript(), CHOICES);
     click(card('reinforcements'));
     pickChoice('recipe.reinforcements.troop.add', 'Łucznik', panel());
     pickChoice('recipe.reinforcements.way', 'statkiem', panel());
@@ -423,19 +431,54 @@ describe('„Gotowe reguły”', () => {
     // Five men, the default of a trade, are more than the ship seats.
     expect(shown()).toContain('Posiłki przynoszą najwyżej 2 ludzi naraz.');
     expect(missing()).toBe('Brakuje: wojsko, gdzie przybywają, gdzie stoi statek, gdzie wsiadają.');
-    for (const key of ['arrival', 'at', 'board'])
-      pickChoice(`recipe.reinforcements.${key}`, 'Plaża', panel());
     const field = panel().querySelector<HTMLInputElement>('[data-key="recipe.reinforcements.troop.0"]');
     if (field === null) throw new Error('no amount');
     field.value = '2';
     field.dispatchEvent(new Event('change'));
+    // The fixture's nodes from x 3 on are water. A ship on land and men on the water are refused.
+    const pickAt = (at: number, hx: number, hy: number) => {
+      const pick = panel().querySelectorAll<HTMLButtonElement>('.editor-recipe__pick')[at];
+      if (pick === undefined) throw new Error('no pick');
+      click(pick);
+      map.click(hx, hy);
+      const confirm = [...(document.querySelector('dialog[open]')?.querySelectorAll('button') ?? [])].find(
+        (node) => node.textContent?.trim() === 'Dodaj punkt',
+      );
+      if (confirm === undefined) throw new Error('no name dialog');
+      click(confirm);
+    };
+    pickAt(0, 0, 3);
+    pickAt(1, 1, 1);
+    pickAt(2, 5, 1);
+    expect(shown()).toContain(
+      'Statek musi stać na wodzie, najwyżej 4 hexy od lądu, inaczej nie przybije do brzegu i wojsko nie wsiądzie.',
+    );
+    expect(shown()).toContain(
+      'Wojsko musi pojawić się na lądzie, najwyżej 12 hexów od statku, inaczej do niego nie dojdzie.',
+    );
+    expect(missing()).toBe('Brakuje: gdzie stoi statek, gdzie wsiadają.');
+    pickAt(1, 4, 1);
+    pickAt(2, 1, 1);
     expect(missing()).toBe('');
     click(buttonNamed('Utwórz reguły'));
-    expect(
-      rulesOf(model)
-        .at(-1)
-        ?.actions.map((line) => line.op),
-    ).toEqual(['SetHumanX', 'SetVehicle', 'AttachHumanToVehicle', 'DockVehicle', 'SetCameraPosition']);
+    // The ship sails them; once all are aboard a second rule lets them ashore, and a third sees them arrive.
+    const [sail, ashore, seen] = rulesOf(model).slice(-3);
+    expect(sail?.actions.map((line) => line.op)).toEqual([
+      'SetHumanX',
+      'SetVehicle',
+      'AttachHumanToVehicle',
+      'DockVehicle',
+      'ActivateMission',
+      'ActivateMission',
+    ]);
+    expect([ashore?.conditions[0]?.op, ashore?.actions]).toEqual([
+      'IsHumanInVehicle',
+      [{ op: 'DetachHumanFromVehicle', people: model.main.script.groups.at(-2)?.id }],
+    ]);
+    expect([seen?.conditions[0]?.op, seen?.actions.map((line) => line.op)]).toEqual([
+      'FindPosByHumans',
+      ['SetCameraPosition'],
+    ]);
   });
 
   it('ask what happens once a place is reached, and switch on and show the next objective', async () => {

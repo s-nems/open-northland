@@ -1,6 +1,7 @@
 import {
   type Folder,
   type FolderId,
+  type GroundTable,
   type PageId,
   type Rule,
   RuleId,
@@ -98,6 +99,8 @@ export interface RulesStageDeps {
   readonly content: ContentNames;
   /** What the add-on forms offer from the content. */
   readonly choices: ContentChoices;
+  /** The ground of the content's patterns, which tells a recipe's place on water from one on land. */
+  readonly grounds: GroundTable;
   /** The maps the game lists, which the mode form offers. */
   readonly maps: readonly MapChoice[];
   /** The editor's frame, which a popover keeps inside. */
@@ -265,6 +268,7 @@ export function createRulesStage(deps: RulesStageDeps): RulesStage {
         },
       },
       map,
+      grounds: deps.grounds,
       frame: deps.frame,
       openRule(id) {
         clearQuery();

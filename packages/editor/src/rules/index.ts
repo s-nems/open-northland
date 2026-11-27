@@ -130,6 +130,7 @@ export {
 } from './recipes/passage.js';
 export { nextObjective, type ReachNames, type ReachPlace, reachPlace } from './recipes/reach.js';
 export {
+  LANDING_REACH,
   type ReinforcementNames,
   type ReinforcementShip,
   type Reinforcements,
