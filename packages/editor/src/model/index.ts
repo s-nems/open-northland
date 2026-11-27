@@ -18,6 +18,7 @@ export type { ModelPart } from './parts.js';
 export {
   cellsBetween,
   emptyRegionLanes,
+  forEachRegionNode,
   halfTurnedRegion,
   holdsNode,
   interiorTriangle,

@@ -161,15 +161,38 @@ const TRIANGLE_CORNERS: Readonly<Record<'a' | 'b', readonly (readonly [number, n
   ],
 };
 
-/** Whether triangle `triangle` of the cell of `row` and `column` has every corner on the region. */
+/** Whether triangle `triangle` of the cell of `row` and `column` has every corner on the region: the
+ *  row below holds its south-east corner in column `column + s` and its south-west one in the column
+ *  before, `s` 1 for a row half a cell east. */
 export function interiorTriangle(
   shape: RegionShape,
   row: number,
   column: number,
   triangle: 'a' | 'b',
 ): boolean {
-  const [u, v] = regionVertex(shape, row, column);
-  return TRIANGLE_CORNERS[triangle].every(([du, dv]) => vertexIndexAt(shape, u + du, v + dv) >= 0);
+  if (row + 1 >= shape.rows) return false;
+  const southEast = column + rowShift(shape, row);
+  return triangle === 'a'
+    ? southEast >= 1 && southEast < shape.columns
+    : column + 1 < shape.columns && southEast < shape.columns;
+}
+
+/** Calls `visit` with the steps of each node of the region: each vertex, then the middles of its edges
+ *  to its east, south-east and south-west neighbours on the region, so each edge once. */
+export function forEachRegionNode(shape: RegionShape, visit: (u: number, v: number) => void): void {
+  for (let row = 0; row < shape.rows; row++) {
+    const shift = rowShift(shape, row);
+    const below = row + 1 < shape.rows;
+    for (let column = 0; column < shape.columns; column++) {
+      const u = COLUMN_STEP * column + ROW_SHIFT * shift;
+      const v = ROW_STEP * row;
+      visit(u, v);
+      if (column + 1 < shape.columns) visit(u + ROW_SHIFT, v);
+      if (!below) continue;
+      if (column + shift < shape.columns) visit(u + 1, v + 1);
+      if (column + shift >= 1) visit(u - 1, v + 1);
+    }
+  }
 }
 
 /** The shape of the region copied from the cells of `box`: its odd rows sit half a cell east as the
@@ -290,20 +313,23 @@ export function cellsBetween(
 
 /** A mirror of the region's steps onto themselves, and what it does to the rows' shift. */
 interface Flip {
-  readonly at: (u: number, v: number) => readonly [number, number];
-  readonly shift: (shape: RegionShape) => 0 | 1;
+  readonly u: (u: number) => number;
+  readonly v: (v: number) => number;
+  readonly shift: 0 | 1;
 }
 
 const FLIPS: Readonly<Record<'horizontal' | 'vertical', (shape: RegionShape) => Flip>> = {
   // Left for right: a row that sat half a cell east now sits half a cell west of its neighbours.
   horizontal: (shape) => ({
-    at: (u, v) => [COLUMN_STEP * shape.columns - ROW_SHIFT - u, v],
-    shift: () => (1 - shape.shift) as 0 | 1,
+    u: (u) => COLUMN_STEP * shape.columns - ROW_SHIFT - u,
+    v: (v) => v,
+    shift: (1 - shape.shift) as 0 | 1,
   }),
   // Top for bottom: each row keeps its shift, so the first row's changes with the count of rows.
   vertical: (shape) => ({
-    at: (u, v) => [u, ROW_STEP * (shape.rows - 1) - v],
-    shift: () => ((shape.shift + shape.rows + 1) & 1) as 0 | 1,
+    u: (u) => u,
+    v: (v) => ROW_STEP * (shape.rows - 1) - v,
+    shift: ((shape.shift + shape.rows + 1) & 1) as 0 | 1,
   }),
 };
 
@@ -316,11 +342,9 @@ interface TriangleImage {
 }
 
 function triangleImage(flip: Flip, triangle: 'a' | 'b'): TriangleImage {
-  const [ou, ov] = flip.at(0, 0);
-  const corners = TRIANGLE_CORNERS[triangle].map(([du, dv]) => {
-    const [u, v] = flip.at(du, dv);
-    return [u - ou, v - ov] as const;
-  });
+  const corners = TRIANGLE_CORNERS[triangle].map(
+    ([du, dv]) => [flip.u(du) - flip.u(0), flip.v(dv) - flip.v(0)] as const,
+  );
   // A triangle with one corner on top is an A, with two a B whose vertex is the western of them.
   const top = Math.min(...corners.map(([, v]) => v));
   const upper = corners.filter(([, v]) => v === top);
@@ -371,48 +395,52 @@ export function emptyRegionLanes(shape: RegionShape): Pick<Region, 'vertices' | 
   };
 }
 
-/** `region` under `flip`: every vertex, triangle, node and unit at its image, its corner masks with it. */
+/** `region` under `flip`: every vertex, triangle, node and unit at its image, its corner masks with it.
+ *  It costs a pass over the cells and the things on the nodes. */
 function flipped(region: Region, flip: Flip): Region {
-  const shape: RegionShape = { columns: region.columns, rows: region.rows, shift: flip.shift(region) };
+  const shape: RegionShape = { columns: region.columns, rows: region.rows, shift: flip.shift };
   const lanes = emptyRegionLanes(shape);
-  const triangles = { a: lanes.a, b: lanes.b };
   const images = { a: triangleImage(flip, 'a'), b: triangleImage(flip, 'b') };
   const indexOf = (u: number, v: number): number => {
     const index = vertexIndexAt(shape, u, v);
     if (index < 0) throw new Error(`region: a flip took a vertex off the region at ${u}, ${v}`);
     return index;
   };
+  const copyTriangle = (triangle: 'a' | 'b', from: number, at: number, mask: readonly number[]): void => {
+    const source = region[triangle];
+    const target = lanes[images[triangle].triangle];
+    target.pattern[at] = source.pattern[from] ?? 0;
+    target.tiled[at] = source.tiled[from] ?? 0;
+    target.picked[at] = source.picked[from] ?? 0;
+    for (const [layer, lane] of source.layers.entries()) {
+      const into = target.layers[layer];
+      if (into === undefined) continue;
+      into.record[at] = lane.record[from] ?? 0;
+      into.corners[at] = remapped(lane.corners[from] ?? 0, mask);
+      into.ruledKind[at] = lane.ruledKind[from] ?? 0;
+      into.ruledCorners[at] = remapped(lane.ruledCorners[from] ?? 0, mask);
+    }
+  };
   for (let row = 0; row < region.rows; row++) {
+    const v = flip.v(ROW_STEP * row);
+    const shift = ROW_SHIFT * rowShift(region, row);
     for (let column = 0; column < region.columns; column++) {
       const from = row * region.columns + column;
-      const [u, v] = flip.at(...regionVertex(region, row, column));
+      const u = flip.u(COLUMN_STEP * column + shift);
       const to = indexOf(u, v);
-      for (const lane of ['materials', 'elevation', 'tints', 'shade'] as const)
-        lanes.vertices[lane][to] = region.vertices[lane][from] ?? 0;
+      lanes.vertices.materials[to] = region.vertices.materials[from] ?? 0;
+      lanes.vertices.elevation[to] = region.vertices.elevation[from] ?? 0;
+      lanes.vertices.tints[to] = region.vertices.tints[from] ?? 0;
+      lanes.vertices.shade[to] = region.vertices.shade[from] ?? 0;
       for (const triangle of ['a', 'b'] as const) {
         if (!interiorTriangle(region, row, column, triangle)) continue;
-        const image = images[triangle];
-        const source = region[triangle];
-        const target = triangles[image.triangle];
-        const at = indexOf(u + image.offset[0], v + image.offset[1]);
-        target.pattern[at] = source.pattern[from] ?? 0;
-        target.tiled[at] = source.tiled[from] ?? 0;
-        target.picked[at] = source.picked[from] ?? 0;
-        for (const [layer, lane] of source.layers.entries()) {
-          const into = target.layers[layer];
-          if (into === undefined) continue;
-          into.record[at] = lane.record[from] ?? 0;
-          into.corners[at] = remapped(lane.corners[from] ?? 0, image.from);
-          into.ruledKind[at] = lane.ruledKind[from] ?? 0;
-          into.ruledCorners[at] = remapped(lane.ruledCorners[from] ?? 0, image.from);
-        }
+        const { offset, from: mask } = images[triangle];
+        copyTriangle(triangle, from, indexOf(u + offset[0], v + offset[1]), mask);
       }
     }
   }
-  const moved = (at: number): number => {
-    const [u, v] = flip.at(...regionSteps(region, at));
-    return regionNode(shape, u, v);
-  };
+  const width = stepsAcross(region);
+  const moved = (at: number): number => regionNode(shape, flip.u(at % width), flip.v(Math.floor(at / width)));
   const { roads, roughness, objects } = region.nodes;
   return {
     ...shape,

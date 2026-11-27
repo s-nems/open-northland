@@ -3,6 +3,7 @@ import { NO_OVERLAY, overlayValue } from '@open-northland/data/map-format';
 import { type CellBox, growBox, PAIR_BY_CORNERS } from '@open-northland/render/data';
 import {
   type EditorTerrain,
+  forEachRegionNode,
   holdsNode,
   IN_SET,
   interiorTriangle,
@@ -52,22 +53,19 @@ export interface WrittenRegion {
   readonly answers: Uint16Array;
 }
 
-/** Calls `visit` with each node of the map the region holds at `place`, its index and its steps. */
-export function forEachRegionNode(
+/** Calls `visit` with each node of the map the region holds at `place`, a place it fits, its index and
+ *  its steps. */
+export function forEachPlacedNode(
   terrain: EditorTerrain,
   shape: RegionShape,
   place: RegionPlace,
   visit: (node: number, u: number, v: number) => void,
 ): void {
-  const box = placedBox(shape, place);
   const nodeWidth = terrain.width * HALF_CELLS_PER_CELL;
-  const lastHx = Math.min(nodeWidth - 1, HALF_CELLS_PER_CELL * box.maxCol + HALF_CELLS_PER_CELL);
-  for (let hy = HALF_CELLS_PER_CELL * box.minRow; hy <= HALF_CELLS_PER_CELL * box.maxRow; hy++) {
-    for (let hx = Math.max(0, HALF_CELLS_PER_CELL * box.minCol - 1); hx <= lastHx; hx++) {
-      const [u, v] = stepsOfNode(place, hx, hy);
-      if (holdsNode(shape, u, v)) visit(hy * nodeWidth + hx, u, v);
-    }
-  }
+  forEachRegionNode(shape, (u, v) => {
+    const { hx, hy } = placedNode(place, u, v);
+    visit(hy * nodeWidth + hx, u, v);
+  });
 }
 
 /** The index of each of the region's names in a dictionary of the terrain, appended where absent. */
@@ -93,7 +91,7 @@ export function clearRegionObjects(
   shape: RegionShape,
   place: RegionPlace,
 ): void {
-  forEachRegionNode(terrain, shape, place, (node) => {
+  forEachPlacedNode(terrain, shape, place, (node) => {
     if (terrain.lanes.objectType[node] !== NO_OBJECT) edit.set('objectType', node, NO_OBJECT);
   });
 }
@@ -275,7 +273,7 @@ function writeNodes(
   const put = (lane: Parameters<TerrainEdit['set']>[0], node: number, value: number): void => {
     if (lanes[lane][node] !== value) edit.set(lane, node, value);
   };
-  forEachRegionNode(terrain, region, place, (node, u, v) => {
+  forEachPlacedNode(terrain, region, place, (node, u, v) => {
     const at = regionNode(region, u, v);
     put('roads', node, roads.has(at) ? IN_SET : OUT_OF_SET);
     put('roughness', node, rough.get(at) ?? NO_ROUGHNESS_EXCEPTION);

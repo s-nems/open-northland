@@ -3,12 +3,14 @@ import { transitionRef } from '@open-northland/data/map-format';
 import { type CellBox, growBox, PAIR_BY_CORNERS } from '@open-northland/render/data';
 import {
   emptyRegionLanes,
+  forEachRegionNode,
   holdsNode,
   IN_SET,
   interiorTriangle,
   type MapScopeModel,
   NO_OBJECT,
   NO_ROUGHNESS_EXCEPTION,
+  placedNode,
   placeOfCells,
   type Region,
   regionNode,
@@ -120,33 +122,28 @@ export function copyRegion(scope: MapScopeModel, box: CellBox, rules: GroundRule
     }
   }
 
-  // The box's nodes: its vertices' rows and the half rows between them, a node past its edge columns.
   const nodeWidth = width * HALF_CELLS_PER_CELL;
   const roads: number[] = [];
   const roughness = { at: [] as number[], values: [] as number[] };
   const objects = { at: [] as number[], type: [] as number[], level: [] as number[], owner: [] as number[] };
-  const inRegion = (hx: number, hy: number): boolean => holdsNode(shape, ...stepsOfNode(place, hx, hy));
-  for (let hy = HALF_CELLS_PER_CELL * box.minRow; hy <= HALF_CELLS_PER_CELL * box.maxRow; hy++) {
-    const firstHx = Math.max(0, HALF_CELLS_PER_CELL * box.minCol - 1);
-    const lastHx = Math.min(nodeWidth - 1, HALF_CELLS_PER_CELL * box.maxCol + HALF_CELLS_PER_CELL);
-    for (let hx = firstHx; hx <= lastHx; hx++) {
-      if (!inRegion(hx, hy)) continue;
-      const node = hy * nodeWidth + hx;
-      const at = regionNode(shape, ...stepsOfNode(place, hx, hy));
-      if (lanes.roads[node] === IN_SET) roads.push(at);
-      const rough = lanes.roughness[node] ?? NO_ROUGHNESS_EXCEPTION;
-      if (rough !== NO_ROUGHNESS_EXCEPTION) {
-        roughness.at.push(at);
-        roughness.values.push(rough);
-      }
-      const type = lanes.objectType[node] ?? NO_OBJECT;
-      if (type === NO_OBJECT) continue;
-      objects.at.push(at);
-      objects.type.push(objectKinds.index(type));
-      objects.level.push(lanes.objectLevel[node] ?? 0);
-      objects.owner.push(lanes.objectOwner[node] ?? 0);
+  forEachRegionNode(shape, (u, v) => {
+    const { hx, hy } = placedNode(place, u, v);
+    const node = hy * nodeWidth + hx;
+    const at = regionNode(shape, u, v);
+    if (lanes.roads[node] === IN_SET) roads.push(at);
+    const rough = lanes.roughness[node] ?? NO_ROUGHNESS_EXCEPTION;
+    if (rough !== NO_ROUGHNESS_EXCEPTION) {
+      roughness.at.push(at);
+      roughness.values.push(rough);
     }
-  }
+    const type = lanes.objectType[node] ?? NO_OBJECT;
+    if (type === NO_OBJECT) return;
+    objects.at.push(at);
+    objects.type.push(objectKinds.index(type));
+    objects.level.push(lanes.objectLevel[node] ?? 0);
+    objects.owner.push(lanes.objectOwner[node] ?? 0);
+  });
+  const inRegion = (hx: number, hy: number): boolean => holdsNode(shape, ...stepsOfNode(place, hx, hy));
   const fish = terrain.fish.flatMap((shoal) =>
     inRegion(shoal.hx, shoal.hy)
       ? [{ at: regionNode(shape, ...stepsOfNode(place, shoal.hx, shoal.hy)), count: shoal.count }]
