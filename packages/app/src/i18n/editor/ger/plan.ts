@@ -229,7 +229,7 @@ export const planWords = {
   },
   name: {
     clear: 'Ohne Namen',
-    note: 'Unter diesem Namen wählen die Aufgaben die Bedingung. Ohne ihn heißt sie nach ihrer Nummer in der Liste.',
+    note: 'Unter diesem Namen wählen die Aufgaben die Bedingung. Ohne ihn heißt sie nach einer eigenen Nummer, die bleibt, wenn andere Bedingungen sich verschieben oder wegfallen.',
   },
   choices: {
     always: 'das ganze Spiel über erfüllt',

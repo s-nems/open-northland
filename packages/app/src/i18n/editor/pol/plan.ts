@@ -226,7 +226,7 @@ export const planWords = {
   },
   name: {
     clear: 'Bez nazwy',
-    note: 'Po tej nazwie zadania wybierają warunek. Bez niej warunek nazywa się numerem na liście.',
+    note: 'Po tej nazwie zadania wybierają warunek. Bez niej warunek nazywa się własnym numerem, który zostaje, gdy inne warunki się przesuwają albo znikają.',
   },
   choices: {
     always: 'spełniony przez całą grę',

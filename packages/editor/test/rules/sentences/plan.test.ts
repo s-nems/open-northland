@@ -53,10 +53,10 @@ const task = (row: ComputerSeat['tasks'][number]) =>
   sentenceText(planTaskSentence(row, plan.seat, context, names));
 
 describe('plan sentences', () => {
-  it('name a condition by its name or its place in the list, and a slot no condition holds as missing', () => {
+  it('name a condition by its name or a number its slot keeps, and a slot no condition holds as missing', () => {
     expect(plan.conditions.map(condition)).toEqual([
       'house any=another player area=120, 88 (range 3 hexes (few)) type=any building +enemies +sticky',
-      'any of: condition 1, always, …, no such condition',
+      'any of: condition 8, always, …, no such condition',
     ]);
   });
 
@@ -64,7 +64,7 @@ describe('plan sentences', () => {
     const defend = { kind: 'defend', priority: 5, condition: 4, area: null, min: 1, max: 3 } as const;
     expect(task(defend)).toBe('while "Gate": defend area=… min=1 max=3 weight=5');
     expect(task({ ...defend, condition: 'always' })).toBe('all match: defend area=… min=1 max=3 weight=5');
-    expect(task({ kind: 'selfDestroyPlayer', condition: 7 })).toBe('when condition 1: let go');
+    expect(task({ kind: 'selfDestroyPlayer', condition: 7 })).toBe('when condition 8: let go');
     expect(task({ kind: 'selfDestroyPlayer', condition: 'always' })).toBe('at once: let go');
     expect(task({ kind: 'selfDestroyPlayer', condition: null })).toBe('…: let go');
   });

@@ -229,7 +229,7 @@ export const planWords = {
   },
   name: {
     clear: 'Senza nome',
-    note: 'Con questo nome i compiti scelgono la condizione. Senza, si chiama col suo numero nell’elenco.',
+    note: 'Con questo nome i compiti scelgono la condizione. Senza, si chiama con un numero suo, che resta quando altre condizioni si spostano o spariscono.',
   },
   choices: {
     always: 'soddisfatta per tutta la partita',

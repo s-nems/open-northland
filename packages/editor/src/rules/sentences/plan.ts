@@ -16,8 +16,8 @@ type SoldierStance = Extract<AiTask, { kind: 'attack' }>['stance'];
 /** What a plan's sentences name beyond a rule's: the plan's own conditions, the map's signals by
  *  slot, the game's words for a soldier's stance and the game's ticks in a second. */
 export interface PlanNames {
-  /** The condition at `slot` as a reference reads it, its name or its number in the list; undefined
-   *  for a slot no condition holds. */
+  /** The condition at `slot` as a reference reads it, its name or its number; undefined for a slot
+   *  no condition holds. */
   condition(slot: number): string | undefined;
   /** The signal of `slot`, by its name or its slot. */
   signal(slot: number): Numbered | undefined;
@@ -204,18 +204,22 @@ export function planTaskSentence(
   return render({ row, seat, context, names, words: context.vocabulary.plan });
 }
 
-/** How a reference to each slot of `plan` reads: a condition's name in quotes, or its number in the
- *  list counted from one. */
+/** A condition without a name is numbered from one by its slot, which no reorder or removal of
+ *  another condition changes. */
+const FIRST_NUMBER = 1;
+
+/** How a reference to each slot of `plan` reads: a condition's name in quotes, or its number, which
+ *  stays the condition's while the list around it changes. */
 export function conditionNames(
   plan: ComputerSeat,
   context: SentenceContext,
 ): (slot: number) => string | undefined {
   const { values, plan: words } = context.vocabulary;
   const named = new Map(
-    plan.conditions.map((row, at) => [
+    plan.conditions.map((row) => [
       row.slot,
       row.label === undefined
-        ? fill(words.values.condition, { number: at + 1 })
+        ? fill(words.values.condition, { number: row.slot + FIRST_NUMBER })
         : fill(values.quoted, { text: row.label }),
     ]),
   );

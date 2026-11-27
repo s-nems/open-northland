@@ -607,7 +607,11 @@ export function createPlanView(deps: PlanViewDeps): PlanView {
           return;
         }
       }
-      if (!focusControl(key) && !focusLineKey(key)) back.focus();
+      if (focusControl(key) || focusLineKey(key)) return;
+      // A line an undo took away leaves the keyboard on its list's add button.
+      const [list] = key.split(':');
+      const add = list === 'conditions' ? KEYS.addCondition : list === 'actions' ? KEYS.addTask : null;
+      if (add === null || !focusControl(add)) back.focus();
     },
     focusPath,
     setPane(state) {

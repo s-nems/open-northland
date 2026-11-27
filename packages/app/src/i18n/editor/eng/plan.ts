@@ -225,7 +225,7 @@ export const planWords = {
   },
   name: {
     clear: 'No name',
-    note: 'The tasks pick the condition by this name. Without one it reads by its number in the list.',
+    note: 'The tasks pick the condition by this name. Without one it reads by a number of its own, which stays when other conditions move or go.',
   },
   choices: {
     always: 'holds through the whole match',

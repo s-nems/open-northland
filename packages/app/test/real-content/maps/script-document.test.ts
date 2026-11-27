@@ -1,10 +1,41 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { type AuthoredJoinRows, contentJoins } from '@open-northland/data';
-import type { MetaDocument, ScriptDocument } from '@open-northland/data/map-format';
-import { actionRows, readEnding, repeatTimes, scriptIndex } from '@open-northland/editor/rules';
+import {
+  type ComputerSeat,
+  type MetaDocument,
+  ScriptDocument,
+  type StringsDocument,
+} from '@open-northland/data/map-format';
+import {
+  combinedIndex,
+  type PlanCondition,
+  type PlanTask,
+  planPick,
+  SIGNAL_FIELD,
+  setConditionField,
+  setSignalSlot,
+  setTaskField,
+} from '@open-northland/editor/players';
+import {
+  actionRows,
+  conditionNames,
+  type PlanNames,
+  planConditionSentence,
+  planTaskSentence,
+  readEnding,
+  repeatTimes,
+  type SentenceContext,
+  scriptIndex,
+} from '@open-northland/editor/rules';
 import type { ScriptLiftReport } from '@open-northland/map-import';
+import { TICKS_PER_SECOND } from '@open-northland/sim';
 import { beforeAll, describe, expect, it } from 'vitest';
+import { mapNames } from '../../../src/entries/editor/stages/rules/names.js';
+import { slotFields } from '../../../src/entries/editor/stages/rules/opened/lines.js';
+import { loadEditorMessages } from '../../../src/i18n/editor/index.js';
+import { pluralForm } from '../../../src/i18n/index.js';
+import { STORED_NAMES } from '../../support/rules-stage.js';
 import { hasRealIr, mapIds, mapsDir, rawIrUnderTest } from '../helpers.js';
 import {
   hasScriptLiftReports,
@@ -27,6 +58,18 @@ interface ServedMap {
   readonly cells: { readonly width: number; readonly height: number };
   readonly meta: MetaDocument;
   readonly script: ScriptDocument;
+  readonly strings: StringsDocument;
+}
+
+/** A plan in its canonical form, as a save writes it. */
+const planText = (plan: ComputerSeat): string => JSON.stringify(ScriptDocument.shape.computer.parse([plan]));
+
+/** What field `field` of `row` holds as its slot's popover reads it: one reference of a combined
+ *  condition, or the row's own field. */
+function heldField(row: PlanCondition | PlanTask, field: string): unknown {
+  const joined = combinedIndex(field);
+  if (joined !== null) return row.kind === 'onConditions' ? row.slots[joined] : undefined;
+  return Reflect.get(row, field === 'soldierStance' ? 'stance' : field);
 }
 
 type Tally = Record<string, number>;
@@ -62,6 +105,7 @@ describe.runIf(hasRealIr() && existsSync(mapsDir()))('v1 script documents of the
         cells: { width, height },
         meta: servedTextDocuments(id).meta,
         script: servedScript(id).document,
+        strings: servedTextDocuments(id).strings,
       };
     });
   }, CORPUS_TIMEOUT_MS);
@@ -203,6 +247,61 @@ describe.runIf(hasRealIr() && existsSync(mapsDir()))('v1 script documents of the
     expect(pairs).toEqual(SHORTCUT_PAIRS);
   });
 
+  it('read every computer plan as sentences and write each field a sentence shows back byte for byte', async () => {
+    const words = await loadEditorMessages('pol');
+    const counted = { seats: 0, conditions: 0, tasks: 0, fields: 0 };
+    const changed: string[] = [];
+    for (const map of maps) {
+      const scope = { script: map.script, strings: map.strings, briefing: { pages: [] } as never };
+      const names = mapNames(scope, () => map.meta, scriptIndex(scope), STORED_NAMES, 'pol', words);
+      const context: SentenceContext = {
+        vocabulary: words.rules.vocabulary,
+        names,
+        plural: (count, forms) => pluralForm(count, forms, 'pl'),
+        checkSeconds: 1,
+      };
+      for (const plan of map.script.computer) {
+        counted.seats += 1;
+        const text = planText(plan);
+        const planNames: PlanNames = {
+          condition: conditionNames(plan, context),
+          signal: (slot) => map.script.signals.find((signal) => signal.slot === slot) && { number: slot },
+          stance: (stance) => stance,
+          ticksPerSecond: TICKS_PER_SECOND,
+        };
+        const writes = (row: PlanCondition | PlanTask, at: number, fields: readonly string[]) => {
+          for (const field of fields) {
+            if (planPick(row, field) === null) continue;
+            counted.fields += 1;
+            const back =
+              field === SIGNAL_FIELD && 'slot' in row
+                ? setSignalSlot(plan, at, row.slot)
+                : {
+                    plan:
+                      'slot' in row
+                        ? setConditionField(plan, at, field, heldField(row, field))
+                        : setTaskField(plan, at, field, heldField(row, field)),
+                  };
+            if (!('plan' in back) || planText(back.plan) !== text)
+              changed.push(
+                `${map.id} seat ${plan.seat} ${'slot' in row ? 'condition' : 'task'} ${at} ${field}`,
+              );
+          }
+        };
+        for (const [at, row] of plan.conditions.entries()) {
+          counted.conditions += 1;
+          writes(row, at, slotFields(planConditionSentence(row, plan.seat, context, planNames)));
+        }
+        for (const [at, task] of plan.tasks.entries()) {
+          counted.tasks += 1;
+          writes(task, at, slotFields(planTaskSentence(task, plan.seat, context, planNames)));
+        }
+      }
+    }
+    expect(changed).toEqual([]);
+    expect(counted).toEqual(PLAN_ROWS);
+  });
+
   it("read each map's ending as its documents set it", () => {
     const readings: Tally = {};
     for (const { meta, script } of maps) {
@@ -213,6 +312,9 @@ describe.runIf(hasRealIr() && existsSync(mapsDir()))('v1 script documents of the
   });
 });
 
+/** The corpus's computer plans: seats, their conditions and tasks, and the fields their sentences show
+ *  as slots, each written back. */
+const PLAN_ROWS = { seats: 702, conditions: 1228, tasks: 2352, fields: 15_388 };
 /** How the corpus's 527 repeating rules are paced (FORMAT.md "Interval and pause"). */
 const REPEAT_PACES: Tally = { interval: 116, pause: 4, unpaced: 407 };
 /** The corpus's action rows of two lines, by shortcut. */
