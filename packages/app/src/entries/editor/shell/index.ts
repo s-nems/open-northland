@@ -894,6 +894,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     stage: () => stage,
     scale: () => root.currentScale(),
     commitTyping,
+    held: () => hold.held,
     play: deps.onPlay,
   });
   top.play.addEventListener('click', () => play.start());
@@ -1176,6 +1177,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
       lifetime.abort();
       unlistenName();
       camera.setEdgeHold(null);
+      play.dispose();
       save.dispose();
       library.dispose();
       help.dispose();

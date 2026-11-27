@@ -15,8 +15,9 @@ const STAGE_INDEX = 3;
 const RAISED_TO = 250;
 /** A map, a menu and a match open in seconds; a loaded machine takes far longer. */
 const OPEN_TIMEOUT_MS = 180_000;
-/** How long the refusals rest after an edit before the notice reads them (`REFUSALS_SETTLE_MS`). */
-const REFUSALS_SETTLE_MS = 600;
+/** How long the pass waits after an edit before it asks: the editor reads the game's refusals again
+ *  250 ms after the last change (`REFUSALS_SETTLE_MS`), and a loaded machine takes longer. */
+const NOTICE_WAIT_MS = 600;
 /** Esc presses the pass tries for the pause menu: the first may close the opening briefing. */
 const MENU_TRIES = 6;
 const MENU_TRY_MS = 1_500;
@@ -163,7 +164,7 @@ export async function passPlay(pass) {
 
     // A draft: „Zagraj” lists why the game refuses it, with the way to the fix, and starts nothing.
     await page.evaluate(emptyUnits);
-    await page.waitForTimeout(REFUSALS_SETTLE_MS);
+    await page.waitForTimeout(NOTICE_WAIT_MS);
     await page.keyboard.press('F5');
     const refusal = page.locator('dialog[open]');
     await refusal.waitFor();
@@ -205,6 +206,8 @@ export async function passPlay(pass) {
       );
     await shot('play-start');
     await explained.getByRole('button', { name: 'Zapisz i zagraj' }).click();
+    // A second „Zagraj” while the copy saves asks nothing: the editor is held until the menu takes over.
+    await page.keyboard.press('F5');
     const lobby = page.locator('.main-menu__lobby');
     if (
       !(await lobby.waitFor({ timeout: OPEN_TIMEOUT_MS }).then(
@@ -225,6 +228,8 @@ export async function passPlay(pass) {
     );
     if (copyId === undefined || copyId === result.mapId)
       fail(`play: the lobby leads back to no saved copy (${copyId})`);
+    if ((await page.locator('dialog[open]').count()) > 0)
+      fail('play: a dialog of the editor stays over the lobby');
     const card = (await page.locator('.main-menu__lobby-side').textContent()) ?? '';
     if (!card.includes(edited.title)) fail(`play: the lobby does not show the copy „${edited.title}”`);
     await shot('play-lobby');

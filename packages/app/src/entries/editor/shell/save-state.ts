@@ -8,7 +8,7 @@ import { type AutosaveClock, createAutosave } from '../save/autosave.js';
 import type { CopyOf } from '../save/open.js';
 import { mayRetry } from '../save/protocol.js';
 import type { MapSaver, SaveOutcome } from '../save/saver.js';
-import { openEditorDialog } from './dialog.js';
+import { type AskingDialog, type DialogActions, type EditorDialogSpec, openEditorDialog } from './dialog.js';
 import { shownMapText } from './map-text.js';
 import { createPopover, type Popover } from './popover.js';
 import {
@@ -154,13 +154,21 @@ export function createSaveState(deps: SaveStateDeps): SaveState {
     show();
     if (!popover.open) deps.toggle(popover);
   };
+  /** The questions open now, which the editor's teardown closes with it. */
+  const asking = new Set<AskingDialog>();
+  const ask = (
+    spec: Omit<EditorDialogSpec, 'closed'> & { readonly actions: DialogActions },
+  ): AskingDialog => {
+    const dialog = openEditorDialog({ ...spec, closed: () => asking.delete(dialog) });
+    asking.add(dialog);
+    return dialog;
+  };
   const askToOpenStored = (): void => {
-    const dialog = openEditorDialog({
+    const dialog = ask({
       title: words.openStored.title,
       width: DIALOG_WIDTH,
       closeLabel: messages().hud.shell.close,
       scale: deps.scale(),
-      closed: () => undefined,
       actions: {
         cancel: words.openStored.cancel,
         primary: { label: words.action.openStored, run: () => deps.onOpen(saver.mapId) },
@@ -219,18 +227,17 @@ export function createSaveState(deps: SaveStateDeps): SaveState {
     const again = (): void => (playing ? saveToPlay(go) : leaveAfterAsking(() => go(saver.mapId)));
     const saveAndGo = (): void => void save().then((saved) => saved && again());
     const leave = words.leave;
-    const dialog = openEditorDialog({
+    const dialog = ask({
       title: words.leave.title,
       ...(failure === null ? {} : { subtitle: saveCause(failure, words, tag) }),
       width: DIALOG_WIDTH,
       closeLabel: messages().hud.shell.close,
       scale: deps.scale(),
-      closed: () => undefined,
       actions: {
         cancel: leave.stay,
         // „Zapisz do pliku” always works; leaving without a save is no way into a match.
         choices: [
-          ...(playing ? [] : [{ label: leave.discard, run: () => go(saver.mapId) }]),
+          ...(playing ? [] : [{ label: leave.discard, run: () => handOver(go) }]),
           { label: words.action.exportFile, run: deps.exportFile },
         ],
         // A map stored as another's or gone goes on only by a save under a new identity, and one in the
@@ -262,9 +269,29 @@ export function createSaveState(deps: SaveStateDeps): SaveState {
       ...(steps === null ? [] : [paragraph(steps)]),
     );
   };
+  /** Saves what no save stored and then goes on with the map's id; a save that leaves changes unsaved
+   *  asks. The editor is held from the save to the page's handover, so no edit falls between them and
+   *  nothing of the editor answers once it is going; a question lets it go. */
+  const saveThenGo = (go: (mapId: string) => void, playing: boolean): void => {
+    deps.hold(true);
+    void saver.save().then((outcome) => {
+      finishQuietly(outcome);
+      if (outcome.saved && !saver.unsaved) {
+        go(saver.mapId);
+        return;
+      }
+      deps.hold(false);
+      askBeforeLeaving(go, playing);
+    });
+  };
+  /** Goes on at once, the editor held until the handover tears it down. */
+  const handOver = (go: (mapId: string) => void): void => {
+    deps.hold(true);
+    go(saver.mapId);
+  };
   const leaveAfterAsking = (leave: () => void): void => {
     if (!saver.unsaved && saver.status !== 'saving') {
-      leave();
+      handOver(leave);
       return;
     }
     // A map the library holds saves itself on the way out; a refused save, a copy no save stored yet
@@ -273,27 +300,13 @@ export function createSaveState(deps: SaveStateDeps): SaveState {
       askBeforeLeaving(leave, false);
       return;
     }
-    void saver.save().then((outcome) => {
-      finishQuietly(outcome);
-      if (outcome.saved && !saver.unsaved) leave();
-      else askBeforeLeaving(leave, false);
-    });
+    saveThenGo(leave, false);
   };
   // The author asked „Zagraj” to save, a copy's first save included, so only a refused write asks.
   const saveToPlay = (play: (mapId: string) => void): void => {
-    if (saver.failure !== null) {
-      askBeforeLeaving(play, true);
-      return;
-    }
-    if (saver.stored && !saver.unsaved && saver.status !== 'saving') {
-      play(saver.mapId);
-      return;
-    }
-    void saver.save().then((outcome) => {
-      finishQuietly(outcome);
-      if (outcome.saved && !saver.unsaved) play(saver.mapId);
-      else askBeforeLeaving(play, true);
-    });
+    if (saver.failure !== null) askBeforeLeaving(play, true);
+    else if (saver.stored && !saver.unsaved && saver.status !== 'saving') handOver(play);
+    else saveThenGo(play, true);
   };
 
   return {
@@ -307,6 +320,7 @@ export function createSaveState(deps: SaveStateDeps): SaveState {
     leaveAfterAsking,
     saveToPlay,
     dispose() {
+      for (const dialog of asking) dialog.close();
       document.removeEventListener('visibilitychange', hidden);
       autosave.dispose();
       stop();

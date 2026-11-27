@@ -29,6 +29,7 @@ function mounted(model: MapModel, saved: { stored: boolean; failure: SaveFailure
   const played: unknown[] = [];
   const ways = { openUnfilled: vi.fn(), openSeat: vi.fn(), openPlan: vi.fn(), openCheck: vi.fn() };
   const saveToPlay = vi.fn((play: (mapId: string) => void) => play(MAP_ID));
+  const hold = { held: false };
   const play = createPlay({
     words: editorMessages,
     model,
@@ -39,6 +40,7 @@ function mounted(model: MapModel, saved: { stored: boolean; failure: SaveFailure
     stage: () => 'rules',
     scale: () => 1,
     commitTyping: () => undefined,
+    held: () => hold.held,
     play: (back) => played.push(back),
   });
   const press = (label: string): void => {
@@ -49,7 +51,7 @@ function mounted(model: MapModel, saved: { stored: boolean; failure: SaveFailure
     found.click();
   };
   const dialogText = (): string => document.querySelector('dialog[open]')?.textContent ?? '';
-  return { play, played, ways, saveToPlay, press, dialogText };
+  return { play, played, ways, saveToPlay, press, dialogText, hold };
 }
 
 /** The fixture with every unit of its person's seat taken away: the game refuses it. */
@@ -132,5 +134,22 @@ describe('„Zagraj”', () => {
     saveToPlay.mockImplementation(() => undefined);
     play.start();
     expect([saveToPlay.mock.calls.length, dialogText()]).toEqual([1, '']);
+  });
+});
+
+describe('„Zagraj” on the way into the match', () => {
+  it('asks nothing while the editor is held, and the editor going closes the question it has open', () => {
+    const { play, hold, dialogText } = mounted(openMapModel(openedFixture().map), {
+      stored: true,
+      failure: null,
+    });
+    hold.held = true;
+    play.start();
+    expect(document.querySelector('dialog')).toBeNull();
+    hold.held = false;
+    play.start();
+    expect(dialogText()).toContain('Zagraj na tej mapie');
+    play.dispose();
+    expect(document.querySelector('dialog')).toBeNull();
   });
 });

@@ -47,6 +47,8 @@ export interface PlayDeps {
   readonly scale: () => number;
   /** A field's typing goes into the map before „Zagraj” reads it. */
   readonly commitTyping: () => void;
+  /** Whether the editor is held still, as from a save on the way out to the handover. */
+  readonly held: () => boolean;
   /** Hands the page to the game's match start on the stored map, leading back by `back`. */
   readonly play: (back: EditorReturn) => void;
 }
@@ -54,6 +56,8 @@ export interface PlayDeps {
 /** „Zagraj” (UI.md „Zagraj”), from the top bar, F5 or a library card. */
 export interface Play {
   start(): void;
+  /** Closes the dialog „Zagraj” has open, as the editor goes. */
+  dispose(): void;
 }
 
 function paragraph(text: string, className = 'editor-note'): HTMLElement {
@@ -65,19 +69,20 @@ function paragraph(text: string, className = 'editor-note'): HTMLElement {
 export function createPlay(deps: PlayDeps): Play {
   const { words } = deps;
   const own = words.shell.play;
-  /** Whether a dialog of „Zagraj” asks now, which a second press leaves alone. */
-  let asking = false;
+  /** The dialog of „Zagraj” asking now, which a second press leaves alone. */
+  let asking: AskingDialog | null = null;
   const ask = (spec: PlayDialog): AskingDialog => {
-    asking = true;
-    return openEditorDialog({
+    const dialog = openEditorDialog({
       ...spec,
       width: DIALOG_WIDTH,
       scale: deps.scale(),
       closeLabel: messages().hud.shell.close,
       closed: () => {
-        asking = false;
+        if (asking === dialog) asking = null;
       },
     });
+    asking = dialog;
+    return dialog;
   };
   const go = (mapId: string): void => deps.play({ mapId, stage: deps.stage() });
 
@@ -141,7 +146,8 @@ export function createPlay(deps: PlayDeps): Play {
 
   return {
     start() {
-      if (asking) return;
+      // A dialog of its own asks already, or the editor is on its way into the match.
+      if (asking !== null || deps.held()) return;
       deps.commitTyping();
       const refusals = deps.refusals();
       const step = playStep(refusals, deps.saved().failure);
@@ -149,5 +155,6 @@ export function createPlay(deps: PlayDeps): Play {
       else if (step === 'unsaved') deps.save.saveToPlay(go);
       else explain();
     },
+    dispose: () => asking?.close(),
   };
 }

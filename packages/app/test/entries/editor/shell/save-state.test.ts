@@ -419,6 +419,35 @@ describe('the save state of the top bar', () => {
     expect([played, calls.copies]).toEqual([[COPY.id], 1]);
   });
 
+  it('holds the editor from the save on the way out to the handover, and lets go when it must ask', async () => {
+    const left: string[] = [];
+    const clean = mounted(saverIn({}).saver);
+    clean.state.leaveAfterAsking(() => left.push('clean'));
+    expect([left, clean.holds]).toEqual([['clean'], [true]]);
+
+    const { saver, calls, turn } = saverIn({ status: 'unsaved', unsaved: true });
+    const { state, holds } = mounted(saver);
+    state.saveToPlay((mapId) => left.push(mapId));
+    expect(holds).toEqual([true]);
+    await settled();
+    expect([left, holds]).toEqual([['clean', MAP_ID], [true]]);
+
+    calls.next = { saved: false, failure: { kind: 'failed', message: 'x' } };
+    turn({ unsaved: true });
+    state.leaveAfterAsking(() => left.push('refused'));
+    await settled();
+    expect([left.length, holds]).toEqual([2, [true, true, false]]);
+    expect(document.querySelector('dialog')?.textContent).toContain('Mapa nie jest zapisana');
+  });
+
+  it('closes the questions it has open as the editor goes', () => {
+    const { state } = mounted(saverIn({ status: 'unsaved', unsaved: true, stored: false }).saver);
+    state.leaveAfterAsking(() => undefined);
+    expect(document.querySelector('dialog')).not.toBeNull();
+    state.dispose();
+    expect(document.querySelector('dialog')).toBeNull();
+  });
+
   it('tells a refused autosave once, retries it after the next change, and says when it saved again', async () => {
     const { saver, calls, turn } = saverIn({ status: 'unsaved', unsaved: true });
     const { toasts, editAndRest, control } = mounted(saver);
