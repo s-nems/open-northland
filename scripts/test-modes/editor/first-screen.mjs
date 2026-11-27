@@ -123,6 +123,22 @@ export async function passFirstScreen(browser, { origin, shots, viewport }, resu
     );
     if (!counted) fail('new map: „Dodaj graczy” in the notice does not lead to the count of players');
     await page.locator('.editor-stages__tab').first().click();
+    // „Zagraj” on the new map lists the same reason with the same way, and starts nothing.
+    await page.keyboard.press('F5');
+    const playWay = page.locator('dialog.editor-dialog .editor-refusals__way', { hasText: 'Dodaj graczy' });
+    if (
+      !(await playWay.waitFor().then(
+        () => true,
+        () => false,
+      ))
+    )
+      fail('new map: „Zagraj” does not list the missing players with „Dodaj graczy”');
+    else {
+      await playWay.click();
+      if (!(await holdsSoon(page, () => document.activeElement?.classList.contains('editor-players__tile'))))
+        fail('new map: „Dodaj graczy” in „Zagraj” does not lead to the count of players');
+      await page.locator('.editor-stages__tab').first().click();
+    }
 
     // A stroke of ground, then Ctrl+S saves the map at once under its own address.
     const view = await boxOf(page, '.editor-view');
