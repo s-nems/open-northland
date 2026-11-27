@@ -528,6 +528,15 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
       copied: copied === null ? null : copied.landscape.length + copied.shoals.length + copied.units.length,
       pasting: selectTool.pasting(),
     });
+    // A control the selection's change took away hands the keyboard to the panel.
+    const held = document.activeElement;
+    const lost =
+      held === null ||
+      held === document.body ||
+      (held instanceof HTMLElement &&
+        root.contains(held) &&
+        (held.closest('[hidden]') !== null || isDisabled(held)));
+    if (open && lost) root.focus({ preventScroll: true });
   }
 
   /** The kind of the catalogue Alt + click took. */
@@ -732,6 +741,10 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
     },
   };
 }
+
+/** Whether `control` is a button that takes no press now. */
+const isDisabled = (control: HTMLElement): boolean =>
+  control instanceof HTMLButtonElement && control.disabled;
 
 /** The nodes of the units one list holds and the other does not, or null where both hold the same. */
 function movedUnits(before: readonly LatticeNode[], after: readonly LatticeNode[]): NodeRange | null {

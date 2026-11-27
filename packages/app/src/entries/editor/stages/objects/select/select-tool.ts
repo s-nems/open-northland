@@ -160,7 +160,7 @@ export function createSelectTool(deps: SelectToolDeps): SelectTool {
               ],
       });
     }
-    map.marks.selected(setSize(selection) === 0 ? null : selectedNodes());
+    map.marks.selected(rings);
     // A refused drop says why at the pointer until it moves on.
     if (hovered === null || (mode !== 'paste' && grabbed === null && reason === null)) {
       map.ghost(null);
@@ -188,6 +188,12 @@ export function createSelectTool(deps: SelectToolDeps): SelectTool {
     return nodes;
   };
   const selectedNodes = (): ReadonlySet<number> => nodesOf(selection);
+  /** The nodes the selection's rings stand on, read again only when the selection or the map changes,
+   *  never on a move of the pointer. */
+  let rings: ReadonlySet<number> | null = null;
+  const ringAgain = (): void => {
+    rings = setSize(selection) === 0 ? null : selectedNodes();
+  };
   function nodeOfThing(thing: Thing): LatticeNode | null {
     const [node] = nodesOf(thingSet(thing));
     const width = nodeWidth();
@@ -219,6 +225,7 @@ export function createSelectTool(deps: SelectToolDeps): SelectTool {
   const setSelection = (next: ObjectSet): void => {
     selection = next;
     refused = null;
+    ringAgain();
     deps.changed();
     draw();
   };
@@ -232,6 +239,7 @@ export function createSelectTool(deps: SelectToolDeps): SelectTool {
     if (!things) return;
     const held = heldObjects(model.main, selection);
     if (held !== selection) selection = held;
+    ringAgain();
     deps.changed();
     draw();
   });

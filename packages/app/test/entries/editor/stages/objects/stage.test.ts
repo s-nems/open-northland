@@ -839,6 +839,16 @@ describe('„Zaznacz” of the Objects stage', () => {
     stage.dispose();
   });
 
+  it('hands the keyboard to the panel when the properties it was in go with the selection', async () => {
+    const { stage, canvas } = await selectingStage();
+    click(canvas, TREE_AT.col, TREE_AT.row);
+    const x = stage.element.querySelector<HTMLInputElement>('input[data-key="object.x"]');
+    x?.focus();
+    pressEscape();
+    expect(document.activeElement).toBe(stage.element);
+    stage.dispose();
+  });
+
   it('takes up „Zaznacz” and its paste with Ctrl + V from another tool, and Esc ends the paste first', async () => {
     const { stage, canvas, seen } = await placingStage();
     const tool = () =>
