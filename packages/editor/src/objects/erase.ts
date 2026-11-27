@@ -3,11 +3,8 @@ import { commitDocumentEdit, type History } from '../history/index.js';
 import { type EditStep, type MapModel, type MapScopeModel, NO_OBJECT, scopeOf } from '../model/index.js';
 import { groupOf, withoutUnitsAndTrades } from '../players/units.js';
 import { shownUnits } from './census.js';
-import type { LandscapeKind, ObjectCategory } from './landscape.js';
+import type { CategoryFilter, LandscapeKind, ObjectCategory } from './landscape.js';
 import { nodeIndex, onLattice } from './nodes.js';
-
-/** What „Gumka” takes off (UI.md "Eraser"): everything, or the objects of one category. */
-export type EraserFilter = 'all' | ObjectCategory;
 
 /** What a stroke of the eraser takes off: the nodes of landscape objects, the shoals by their place in
  *  the terrain's list, and units by id. */
@@ -42,7 +39,7 @@ export interface EraserMarks {
 export function eraserMarks(
   scope: MapScopeModel,
   kinds: ReadonlyMap<string, LandscapeKind>,
-  filter: EraserFilter,
+  filter: CategoryFilter,
   buildingOn: BuildingOn,
 ): EraserMarks {
   const { terrain } = scope;

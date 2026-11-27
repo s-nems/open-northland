@@ -22,6 +22,10 @@ export const OBJECT_CATEGORIES = [
 ] as const;
 export type ObjectCategory = (typeof OBJECT_CATEGORIES)[number];
 
+/** Everything, or the objects of one category: what „Gumka” takes off and what a rectangle of „Zaznacz”
+ *  takes (UI.md "Eraser" and "Selection and properties"). */
+export type CategoryFilter = 'all' | ObjectCategory;
+
 /** The IR kinds (`landscapetypes.ini` slugs) a category other than „Inne” takes. Editor design values:
  *  „Drzewa” holds the standing trees, bushes, mushrooms, herbs, wild bees and growing wheat, the things
  *  gatherers take, not the felling stages. */

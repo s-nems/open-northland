@@ -1,0 +1,51 @@
+import { type CategoryFilter, OBJECT_CATEGORIES } from '@open-northland/editor/objects';
+import { button, element, setAttribute, setTip, write } from '../../../../hud/dom/parts/dom.js';
+import type { EditorMessages } from '../../../../i18n/editor/index.js';
+import { type GridLines, rovingGrid } from '../../shell/grid.js';
+
+/** Everything, then each category, in the order of their chips. */
+const FILTERS: readonly CategoryFilter[] = ['all', ...OBJECT_CATEGORIES];
+
+/** The words of a row of category chips: its caption, and the chip for everything with its tooltip. */
+export interface CategoryChipWords {
+  readonly caption: string;
+  readonly all: string;
+  readonly allTip: string;
+}
+
+export interface CategoryChips {
+  /** The caption and the chips. */
+  readonly parts: readonly [HTMLElement, HTMLElement];
+  /** Press the chip of `filter`. */
+  show(filter: CategoryFilter): void;
+}
+
+/** A caption and one chip for everything and one per category of the Objects stage, a toolbar the arrows
+ *  walk; a click chooses its filter. */
+export function createCategoryChips(
+  words: EditorMessages['objects'],
+  own: CategoryChipWords,
+  choose: (filter: CategoryFilter) => void,
+): CategoryChips {
+  const caption = element('span', 'editor-objects__caption');
+  write(caption, own.caption);
+  const chips = element('div', 'editor-objects__chips');
+  chips.setAttribute('role', 'toolbar');
+  chips.setAttribute('aria-label', own.caption);
+  const chipOf = FILTERS.map((filter) => {
+    const chip = button('on-button editor-objects__filter');
+    write(chip, filter === 'all' ? own.all : words.categories[filter].label);
+    setTip(chip, filter === 'all' ? own.allTip : words.categories[filter].tip);
+    chip.addEventListener('click', () => choose(filter));
+    return { filter, chip };
+  });
+  chips.append(...chipOf.map(({ chip }) => chip));
+  const roving = rovingGrid(chips, (): GridLines => [chipOf.map(({ chip }) => chip)]);
+  return {
+    parts: [caption, chips],
+    show(filter) {
+      for (const each of chipOf) setAttribute(each.chip, 'aria-pressed', String(each.filter === filter));
+      roving.rest();
+    },
+  };
+}

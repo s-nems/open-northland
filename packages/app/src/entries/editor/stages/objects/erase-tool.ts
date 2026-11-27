@@ -2,7 +2,7 @@ import type { History } from '@open-northland/editor/history';
 import type { MapModel, MapScopeModel } from '@open-northland/editor/model';
 import {
   brushNodes,
-  type EraserFilter,
+  type CategoryFilter,
   type EraserMarks,
   eraseObjects,
   eraserMarks,
@@ -19,7 +19,7 @@ import type { ObjectsMap } from './map.js';
 
 /** What „Gumka” erases with now. */
 export interface EraserOptions {
-  readonly filter: EraserFilter;
+  readonly filter: CategoryFilter;
   /** The brush's width in cells. */
   readonly size: number;
 }

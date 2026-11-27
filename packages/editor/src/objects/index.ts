@@ -13,7 +13,6 @@ export type { LeftOut } from './copies.js';
 export {
   type BuildingOn,
   type ErasedObjects,
-  type EraserFilter,
   type EraserMarks,
   erasedGroups,
   eraseObjects,
@@ -32,6 +31,7 @@ export {
   unitNodes,
 } from './herd.js';
 export {
+  type CategoryFilter,
   type LandscapeGround,
   type LandscapeKind,
   type LandscapePlacement,
