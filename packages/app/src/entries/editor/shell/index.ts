@@ -581,7 +581,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
       canvas: deps.canvas,
       spaceGrabs: () => camera.spaceGrabs(),
       armed: () => armed.current() !== null,
-      outline: (at, shape) => brushOutline.show(at, shape),
+      outline: (at, shape, refused) => brushOutline.show(at, shape, refused),
       marks: objectMarks,
       centreOn(hx, hy) {
         const at = marks.worldOf(hx, hy);

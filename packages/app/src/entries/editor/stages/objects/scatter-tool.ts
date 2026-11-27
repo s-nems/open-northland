@@ -202,8 +202,14 @@ export function createScatterTool(deps: ScatterToolDeps): ScatterTool {
     if (!scatters) input.end();
     const sowing = deps.sowing();
     const at = hovered;
+    const said =
+      !scatters || at === null
+        ? null
+        : stroke === null
+          ? estimate(at, sowing)
+          : { text: counted(sowing.entry, stroke.scatter.count), refused: false };
     const show = scatters && !map.armed() && at !== null;
-    if (show || shown) map.outline(show ? at : null, shapeOf(sowing.options.size));
+    if (show || shown) map.outline(show ? at : null, shapeOf(sowing.options.size), said?.refused === true);
     shown = show;
     if (!scatters) {
       // The ghost is the tool chosen now's.
@@ -213,15 +219,11 @@ export function createScatterTool(deps: ScatterToolDeps): ScatterTool {
     }
     ghosted = true;
     const preset = sowing.entry.label;
-    if (at === null) {
+    if (at === null || said === null) {
       map.ghost(null);
       map.setMouse({ left: formatMessage(words.mouse.scatters, { preset }), keys });
       return;
     }
-    const said =
-      stroke === null
-        ? estimate(at, sowing)
-        : { text: counted(sowing.entry, stroke.scatter.count), refused: false };
     map.ghost({
       sprite: null,
       hx: at.hx,

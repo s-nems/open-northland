@@ -44,8 +44,8 @@ export interface ObjectsMap {
   spaceGrabs(): boolean;
   /** Whether the map waits for a pick, which takes the left button. */
   armed(): boolean;
-  /** Outline `shape` round node `at`; null shows no outline. */
-  outline(at: OutlineCentre | null, shape: OutlineShape): void;
+  /** Outline `shape` round node `at`, red where the brush would place nothing; null shows no outline. */
+  outline(at: OutlineCentre | null, shape: OutlineShape, refused?: boolean): void;
   /** The crosses over the objects „Gumka” marks, the rings round the one „Znajdź na mapie” shows and what
    *  „Zaznacz” selected with the rectangle it drags, the shoals while the shoal is chosen and the ghosts of
    *  what a stroke of „Rozsiej” sows. */

@@ -1,12 +1,14 @@
 import type { Brush, BrushShape } from '@open-northland/editor/terrain';
-import type { Container } from 'pixi.js';
+import { Container } from 'pixi.js';
 import type { CellGrid } from '../layers/cells.js';
 import { DIAMOND_CORNERS, eachDiamondEdge, nodeDiamond } from '../layers/grid.js';
 import { createTwoToneLine } from '../layers/lines.js';
 import { NODE_STEP_X, NODE_STEP_Y } from '../layers/range.js';
 
-/** The brush's outline, in screen px: a light line 2 px wide in a dark halo. Editor design values. */
+/** The brush's outline, in screen px: a light line 2 px wide in a dark halo, red where the brush would
+ *  place nothing (UI.md "Refusal"). Editor design values. */
 const BRUSH_LINE = { light: 0xfff6de, lightHalfPx: 1, inkHalfPx: 2.5 };
+const REFUSED_LINE = { ...BRUSH_LINE, light: 0xff6a5a };
 /** How often the lifts round the outline are evened with their neighbours, so a cliff or the map's
  *  edge bends the line and never spikes it. An editor design value. */
 const LIFT_SMOOTHING_PASSES = 3;
@@ -38,8 +40,8 @@ export function brushOutlineShape({ size, shape }: Brush): OutlineShape {
 
 export interface BrushOutline {
   readonly container: Container;
-  /** Outline `shape` round the node `at`; null shows nothing. */
-  show(at: OutlineCentre | null, shape: OutlineShape): void;
+  /** Outline `shape` round the node `at`, red where `refused`; null shows nothing. */
+  show(at: OutlineCentre | null, shape: OutlineShape, refused?: boolean): void;
   /** Outline the diamond of each of `nodes`, the hexes a road covers, in place of a brush. */
   showNodes(nodes: readonly OutlineCentre[]): void;
   /** The view's scale, which the line widths follow. */
@@ -76,7 +78,11 @@ function cornersOf({ reach, shape }: OutlineShape): readonly (readonly [number, 
  * each corner lifted as the ground lifts the vertex nearest it.
  */
 export function createBrushOutline(cells: CellGrid): BrushOutline {
-  const line = createTwoToneLine(BRUSH_LINE);
+  const plain = createTwoToneLine(BRUSH_LINE);
+  const red = createTwoToneLine(REFUSED_LINE);
+  const container = new Container();
+  container.addChild(plain.container, red.container);
+  let line = plain;
   let cornersFor: OutlineShape | null = null;
   let corners: readonly (readonly [number, number])[] = [];
   let points = new Float32Array(0);
@@ -121,7 +127,8 @@ export function createBrushOutline(cells: CellGrid): BrushOutline {
       points[2 * corner + 1] = (points[2 * corner + 1] ?? 0) - (lifts[corner] ?? 0);
   };
   const draw = (): void => {
-    line.clear();
+    plain.clear();
+    red.clear();
     if (shown !== null && 'nodes' in shown) {
       for (const { hx, hy } of shown.nodes) {
         nodeDiamond(hx, hy, cells, diamond);
@@ -140,16 +147,19 @@ export function createBrushOutline(cells: CellGrid): BrushOutline {
         );
       }
     }
-    line.commit();
+    plain.commit();
+    red.commit();
   };
   return {
-    container: line.container,
-    show(at, shape) {
+    container,
+    show(at, shape, refused = false) {
       shown = at === null ? null : { at, shape };
+      line = refused ? red : plain;
       draw();
     },
     showNodes(nodes) {
       shown = { nodes };
+      line = plain;
       draw();
     },
     setScale(next) {
@@ -158,6 +168,10 @@ export function createBrushOutline(cells: CellGrid): BrushOutline {
       draw();
     },
     groundDrawn: draw,
-    dispose: () => line.dispose(),
+    dispose: () => {
+      plain.dispose();
+      red.dispose();
+      container.destroy();
+    },
   };
 }
