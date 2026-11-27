@@ -14,9 +14,7 @@ export const first = {
   },
   library: '我的地图（{count}）',
   libraryTip: '你保存的地图，可搜索，带回收站',
-  fromFile: '从文件载入',
   fromFolder: '载入文件夹',
-  fileWaits: '从文件载入地图的功能尚在制作中。',
   folderWaits: '从文件夹载入地图的功能尚在制作中。',
   newMap: {
     title: '新地图',

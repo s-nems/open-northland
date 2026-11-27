@@ -73,7 +73,7 @@ const storedTexts = ({ database, mapId }) =>
   });
 
 /** Presses `press` and answers the bytes of the file the page then hands over. */
-async function downloaded(page, press) {
+export async function downloaded(page, press) {
   const [download] = await Promise.all([
     page.waitForEvent('download', { timeout: FILE_TIMEOUT_MS }),
     press(),

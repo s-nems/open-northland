@@ -15,9 +15,7 @@ export const first = {
   },
   library: 'Moje mapy ({count})',
   libraryTip: 'Twoje zapisane mapy, z wyszukiwaniem i koszem',
-  fromFile: 'Wczytaj z pliku',
   fromFolder: 'Wczytaj folder',
-  fileWaits: 'Wczytywanie mapy z pliku jeszcze powstaje.',
   folderWaits: 'Wczytywanie mapy z folderu jeszcze powstaje.',
   newMap: {
     title: 'Nowa mapa',

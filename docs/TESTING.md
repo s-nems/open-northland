@@ -351,7 +351,8 @@ would. First, in a context of its own, a new author's journey: the menu's „Edy
 first screen with starter maps, Enter opens „Nowa mapa”, the arrows choose „Mała” and Enter opens a
 new unsaved skirmish of that name and size, a stroke paints it, the first Ctrl+S saves it under its
 own address, „Moje mapy” shows its card and opens over the first screen once the author has a map,
-a starter map opens as a copy, and „Nowa mapa” from „Moje mapy” over the copy's unsaved change asks
+the file saved from the card and read back in with the first screen's „Wczytaj z pliku” opens as a
+map of its own, a starter map opens as a copy, and „Nowa mapa” from „Moje mapy” over the copy's unsaved change asks
 „Mapa nie jest zapisana” and stays on „Zostań w edytorze”. On each map it reads the size line and „Pozycja” over the map, counts the players, rules,
 groups, briefing pages and files against the opened model, places a tree and a wall of the first
 player with „Postaw”, moves the view with Space + drag while a catalogue tile holds the keyboard and

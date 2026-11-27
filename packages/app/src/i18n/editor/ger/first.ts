@@ -15,9 +15,7 @@ export const first = {
   },
   library: 'Meine Karten ({count})',
   libraryTip: 'Deine gespeicherten Karten, mit Suche und Papierkorb',
-  fromFile: 'Aus Datei laden',
   fromFolder: 'Ordner laden',
-  fileWaits: 'Das Laden einer Karte aus einer Datei entsteht noch.',
   folderWaits: 'Das Laden einer Karte aus einem Ordner entsteht noch.',
   newMap: {
     title: 'Neue Karte',

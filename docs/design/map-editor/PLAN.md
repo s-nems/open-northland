@@ -727,10 +727,10 @@ Goal: add, switch, rename and delete sub-maps; rules pick their target; export p
 Goal: an author picks or drops a map folder or archive in the original game's format; the editor
 converts it and opens the converted copy from „Moje mapy” (SPEC.md "Storage shared with the game",
 UI.md "First screen, library, dialogs").
-- From M9-02: „Wczytaj z pliku” and „Wczytaj folder” stand disabled with the tooltips
-  `first.fileWaits` and `first.folderWaits` in two places: the first screen's foot
-  (`entries/editor/first-screen/view.ts`, `waiting`) and the actions row of „Moje mapy”
-  (`library/view.ts` `buildParts`, `action(…, tip)`); each takes its real action here or in M8-05.
+- From M9-02: „Wczytaj folder” stands disabled with the tooltip `first.folderWaits` in two places:
+  the first screen's foot (`entries/editor/first-screen/view.ts`) and the actions row of „Moje mapy”
+  (`library/view.ts` `buildParts`, `action(…, tip)`). „Wczytaj z pliku” works in both through
+  `createMapFileLoad` (`map-file/load.ts`); on the first screen the map it reads opens in the editor.
 - Scope: the entrance only. Reuse the game's local import (`packages/app/src/content/local-import/`:
   picker, drop, limits, worker conversion, desktop path) and `packages/map-import`; store the result
   as an editor map under a new identity instead of an installed map; turn the importer's warnings

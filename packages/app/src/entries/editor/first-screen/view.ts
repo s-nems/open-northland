@@ -6,11 +6,12 @@ import { attachTipLayer } from '../../../hud/dom/parts/tip-layer.js';
 import { mountHudDomRoot } from '../../../hud/dom/root.js';
 import { displayViewOf, uiScaleFor } from '../../../hud/ui-scale.js';
 import type { EditorMessages } from '../../../i18n/editor/index.js';
-import { currentLocale, formatMessage, mapTextLanguage, messages } from '../../../i18n/index.js';
+import { bcp47Tag, currentLocale, formatMessage, mapTextLanguage, messages } from '../../../i18n/index.js';
 import { readStoredSettings } from '../../../view/settings/store.js';
 import { createTooltip } from '../../../view/tooltip.js';
 import { libraryShelf } from '../library/cards.js';
 import { createLibrary, type Library, type LibraryDeps } from '../library/view.js';
+import { createMapFileLoad } from '../map-file/load.js';
 import { menuButton } from '../shell/help.js';
 import type { GameMapRow } from './game-map-rows.js';
 import { rowLine, rowName } from './game-maps-dialog.js';
@@ -53,9 +54,9 @@ export interface FirstScreen {
  * The editor without a map (UI.md "First screen, library, dialogs"): „Pusta mapa”, which opens
  * „Nowa mapa” and says a new map needs players and starts before it is played, and „Kopia mapy z gry”
  * with the starter maps marked „dobra na początek” and every game map behind „Wszystkie mapy z gry”;
- * under them „Moje mapy” once the author has maps, the ways from a file and a folder that are not built
- * yet, and the way back to the menu. An author with maps finds „Moje mapy” open over it. Esc never
- * leaves the editor.
+ * under them „Moje mapy” once the author has maps, „Wczytaj z pliku”, which opens the map it reads,
+ * „Wczytaj folder”, not built yet, and the way back to the menu. An author with maps finds „Moje mapy”
+ * open over it. Esc never leaves the editor.
  */
 export function showFirstScreen(canvas: HTMLCanvasElement, deps: FirstScreenDeps): FirstScreen {
   const { words } = deps;
@@ -149,20 +150,21 @@ export function showFirstScreen(canvas: HTMLCanvasElement, deps: FirstScreenDeps
   const toLibrary = button('on-button');
   setTip(toLibrary, own.libraryTip);
   setHidden(toLibrary, true);
-  const waiting = (text: string, tip: string): HTMLButtonElement => {
-    const press = button('on-button');
-    write(press, text);
-    setDisabled(press, true);
-    setTip(press, tip);
-    return press;
-  };
-  foot.append(
-    toLibrary,
-    waiting(own.fromFile, own.fileWaits),
-    waiting(own.fromFolder, own.folderWaits),
-    menuButton(deps.leave),
-  );
-  screen.append(head, choices, foot);
+  // „Moje mapy” reads a file the same way; a map read in opens in the editor.
+  const load = createMapFileLoad({
+    words: words.mapFile,
+    importZip: (file, copy, taken) => deps.library.worker.importZip(file, copy, taken),
+    copyStamp: deps.library.copyStamp,
+    takenTitles: deps.library.takenTitles,
+    tag: bcp47Tag(),
+    loaded: (map) => deps.open(map.mapId),
+  });
+  const fromFolder = button('on-button');
+  write(fromFolder, own.fromFolder);
+  setDisabled(fromFolder, true);
+  setTip(fromFolder, own.folderWaits);
+  foot.append(toLibrary, load.button, fromFolder, menuButton(deps.leave));
+  screen.append(head, choices, foot, load.status);
   root.element.append(screen);
 
   const library: Library = createLibrary({
@@ -198,6 +200,7 @@ export function showFirstScreen(canvas: HTMLCanvasElement, deps: FirstScreenDeps
 
   return {
     dispose() {
+      load.dispose();
       library.dispose();
       tips.dispose();
       chip.destroy();

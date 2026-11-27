@@ -1,8 +1,10 @@
 // The first screen's part of the editor pass, once per run: from the menu to the first screen, a new
-// small map painted and saved, found in „Moje mapy” and on the first screen again, a game map opened
-// as a copy from there, and creating another map over unsaved work, which asks first. The library
+// small map painted and saved, found in „Moje mapy” and on the first screen again, its file read back
+// in from the first screen, a game map opened as a copy from there, and creating another map over
+// unsaved work, which asks first. The library
 // leaves the browser at the end, so a second run starts as this one did.
 import { seedHarnessSettings } from '../../browser/harness-settings.mjs';
+import { downloaded } from './map-file.mjs';
 import { boxOf, frames } from './page.mjs';
 import { holdsSoon, keyboardStays } from './steps.mjs';
 
@@ -150,6 +152,10 @@ export async function passFirstScreen(browser, { origin, shots, viewport }, resu
     )
       fail('library: the new map has no card');
     await shot('library');
+    const file = await downloaded(page, () =>
+      card.getByRole('button', { name: 'Zapisz do pliku' }).click(),
+    ).catch(() => null);
+    if (file === null) fail('library: the new map does not save to a file');
     await page.keyboard.press('Escape');
     await keyboardStays(page, fail, 'library: closed');
 
@@ -169,6 +175,22 @@ export async function passFirstScreen(browser, { origin, shots, viewport }, resu
     if (!((await toLibrary.textContent()) ?? '').includes('Moje mapy (1)'))
       fail('first screen: the way back to „Moje mapy” does not count the map');
     await keyboardStays(page, fail, 'first screen: „Moje mapy” closed');
+
+    // „Wczytaj z pliku” on the first screen reads the map's file in and opens it in the editor.
+    if (file !== null) {
+      const [chooser] = await Promise.all([
+        page.waitForEvent('filechooser'),
+        page.locator('.editor-first__foot .editor-library__load').click(),
+      ]);
+      await chooser.setFiles(file.path);
+      await waitForEditor(page);
+      const read = await page.evaluate(opened);
+      if (!read.stored || read.mapId === saved.mapId || read.width !== SMALL_SIDE)
+        fail(`first screen: the file read in does not open as a map of its own (${JSON.stringify(read)})`);
+      await page.goto(`${origin}/?${new URLSearchParams({ editor: '', fullscreen: 'off' })}`);
+      await page.locator('.editor-library .editor-card').first().waitFor({ timeout: OPEN_TIMEOUT_MS });
+      await page.keyboard.press('Escape');
+    }
 
     // A starter map opens as an unsaved copy.
     await page.locator(`.editor-first__starter-row[data-map-id="${STARTER}"]`).click();
