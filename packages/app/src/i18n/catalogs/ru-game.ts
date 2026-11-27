@@ -280,6 +280,7 @@ export const ruGame = {
       leaveGame: 'Покинуть игру',
       restartMap: 'Перезапустить карту',
       backToEditor: 'Вернуться в редактор',
+      backToEditorHint: 'Прогресс этой игры не сохранится.',
       resume: 'Вернуться в игру',
       paused: 'Игра приостановлена',
       multiplayer: 'Сетевая игра продолжается',

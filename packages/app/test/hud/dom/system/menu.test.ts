@@ -236,6 +236,8 @@ describe('system menu navigation', () => {
     menu.toggle();
     button(back).click();
     expect(returnToEditor).toHaveBeenCalledOnce();
+    const hint = document.getElementById(button(back).getAttribute('aria-describedby') ?? '');
+    expect(hint?.textContent).toBe(messages().hud.systemMenuDetails.backToEditorHint);
     expect(menu.isOpen()).toBe(true);
     expect(paused()).toBe(true);
     menu.dispose();

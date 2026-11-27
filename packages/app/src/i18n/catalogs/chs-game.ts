@@ -253,6 +253,7 @@ export const chsGame = {
       leaveGame: '离开游戏',
       restartMap: '重新开始地图',
       backToEditor: '返回编辑器',
+      backToEditorHint: '本局游戏的进度不会保留。',
       resume: '返回游戏',
       paused: '游戏已暂停',
       multiplayer: '多人游戏仍在进行',

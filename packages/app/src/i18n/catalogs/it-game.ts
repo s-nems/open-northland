@@ -255,6 +255,7 @@ export const itGame = {
       leaveGame: 'Abbandona la partita',
       restartMap: 'Ricomincia la mappa',
       backToEditor: 'Torna all’editor',
+      backToEditorHint: 'I progressi di questa partita non vengono conservati.',
       resume: 'Torna al gioco',
       paused: 'Gioco in pausa',
       multiplayer: 'La partita multiplayer continua',

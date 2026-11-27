@@ -17,6 +17,8 @@ import { createSystemConfirm } from './confirm.js';
 import { createSystemSettings } from './settings.js';
 
 export type SystemMenuPage = 'save' | 'load';
+/** The line under „Wróć do edytora” that says the match's progress is not kept. */
+const EDITOR_HINT_ID = 'on-system-menu-editor-hint';
 export interface SystemMenu {
   toggle(): void;
   close(): void;
@@ -234,8 +236,16 @@ export function createSystemMenu(deps: SystemMenuDeps): SystemMenu {
     );
   if (restart !== null) frame.body.append(restart);
   const toEditor = deps.returnToEditor;
-  // The menu stays open, and the match held, until the editor takes the page over.
-  if (toEditor !== undefined) frame.body.append(button(text.backToEditor, GLYPH.pen, toEditor));
+  if (toEditor !== undefined) {
+    // The menu stays open, and the match held, until the editor takes the page over.
+    const back = button(text.backToEditor, GLYPH.pen, toEditor);
+    const hint = document.createElement('p');
+    hint.className = 'on-system-menu__hint';
+    hint.id = EDITOR_HINT_ID;
+    hint.textContent = text.backToEditorHint;
+    back.setAttribute('aria-describedby', EDITOR_HINT_ID);
+    frame.body.append(back, hint);
+  }
   frame.body.append(exits, support);
   document.body.append(backdrop);
   hidePanels();

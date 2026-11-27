@@ -257,6 +257,7 @@ export const enGame = {
       leaveGame: 'Leave game',
       restartMap: 'Restart map',
       backToEditor: 'Back to the editor',
+      backToEditorHint: "This game's progress is not kept.",
       resume: 'Return to game',
       paused: 'Game paused',
       multiplayer: 'Multiplayer game continues',

@@ -281,6 +281,7 @@ export const deGame = {
       leaveGame: 'Spiel verlassen',
       restartMap: 'Karte neu starten',
       backToEditor: 'Zurück zum Editor',
+      backToEditorHint: 'Der Fortschritt dieses Spiels wird nicht behalten.',
       resume: 'Zurück zum Spiel',
       paused: 'Spiel pausiert',
       multiplayer: 'Mehrspielerspiel läuft weiter',

@@ -8990,6 +8990,11 @@ body.on-game :is(input, textarea, .on-net-chat__list, .on-report__json) {
   display: flex;
   gap: 8px;
 }
+.on-hud .on-system-menu__hint {
+  margin: -2px 4px 0;
+  color: var(--muted);
+  font-size: 12px;
+}
 .on-hud .on-system-menu__saves > button {
   flex: 1;
   justify-content: center;
