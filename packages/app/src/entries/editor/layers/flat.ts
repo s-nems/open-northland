@@ -20,7 +20,8 @@ export interface FlatColours {
   colourOf(col: number, row: number, half: 'a' | 'b'): number;
 }
 
-function paletteTexture(palette: readonly number[]): Texture {
+/** A strip texture one texel per colour of `palette`, which a mesh samples by `(index + 0.5) / length`. */
+export function paletteTexture(palette: readonly number[]): Texture {
   const pixels = new Uint8Array(Math.max(1, palette.length) * RGBA);
   palette.forEach((colour, index) => {
     const at = index * RGBA;

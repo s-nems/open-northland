@@ -218,17 +218,18 @@ describe('region', () => {
     expect(placeFits(shape, { ...place, v: place.v - 2 * box.minRow - 2 }, size)).toBe(false);
   });
 
-  it('takes the cells whose vertex a dragged rectangle holds, one at the least, inside the map', () => {
+  it('takes the cells a dragged rectangle meets, one at the least, inside the map', () => {
     const size = { width: 20, height: 20 };
+    // Column 1 has its odd rows' vertices on node 3, column 4 its even rows' on node 8.
     expect(cellsBetween({ hx: 9, hy: 7 }, { hx: 3, hy: 2 }, size)).toEqual({
-      minCol: 2,
+      minCol: 1,
       maxCol: 4,
       minRow: 1,
       maxRow: 3,
     });
     expect(cellsBetween({ hx: 5, hy: 5 }, { hx: 5, hy: 5 }, size)).toEqual({
-      minCol: 3,
-      maxCol: 3,
+      minCol: 2,
+      maxCol: 2,
       minRow: 3,
       maxRow: 3,
     });

@@ -62,6 +62,8 @@ import type { ContentNames } from '../stages/rules/content-names.js';
 import type { RulesMap } from '../stages/rules/map-marks.js';
 import { createRulesStage } from '../stages/rules/stage.js';
 import { createCellOutline } from '../stages/terrain/cell-outline.js';
+import type { RegionClipboard } from '../stages/terrain/region/clipboard.js';
+import { createRegionOverlay } from '../stages/terrain/region/region-overlay.js';
 import { openResizeDialog } from '../stages/terrain/resize-dialog.js';
 import { createRoadMarks, laysRoad } from '../stages/terrain/road-marks.js';
 import { createTerrainStage } from '../stages/terrain/stage.js';
@@ -162,6 +164,8 @@ export interface EditorShellDeps {
   readonly objects: ObjectsContent;
   /** What the Players stage offers and names from the content. */
   readonly playerChoices: PlayerChoices;
+  /** The session's copied region, which a view built anew keeps. */
+  readonly regionClipboard: RegionClipboard;
   /** The map's problems, which the Check stage lists; null while no check runs on the map. */
   readonly problems: MapProblems | null;
   /** The content's names, which the game's stages check the open map against. */
@@ -352,6 +356,8 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
   deps.renderer.addViewMarks(cellOutline.container);
   const roadMarks = createRoadMarks(cells, deps.elevation, deps.model, () => deps.world().hexes);
   deps.renderer.addViewMarks(roadMarks.container);
+  const regionOverlay = createRegionOverlay(cells);
+  deps.renderer.addViewMarks(regionOverlay.container);
   const terrain = createTerrainStage({
     words,
     model: deps.model,
@@ -362,6 +368,9 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     groundArt: deps.groundArt,
     busy: () => keys.openPopover() !== undefined,
     say: (text) => toasts.show(text),
+    isHeadquarters: deps.playerChoices.isHeadquarters,
+    clipboard: deps.regionClipboard,
+    scale: () => root.currentScale(),
     map: {
       canvas: deps.canvas,
       nodeAt: deps.nodeAt,
@@ -389,6 +398,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
       },
       cellAt: deps.cellAt,
       cells: (view) => cellOutline.show(view),
+      region: (view) => regionOverlay.show(view),
     },
   });
   // The players' starts and the ghost of the one being placed, shown on the Gracze stage alone.
@@ -1155,6 +1165,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
       brushOutline.groundDrawn();
       weatherOutline.groundDrawn();
       cellOutline.groundDrawn();
+      regionOverlay.groundDrawn();
     },
     groundSettled() {
       layers.changed('ground');
@@ -1194,6 +1205,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
         brushOutline.setScale(scale);
         cellOutline.setScale(scale);
         weatherOutline.frame(shown, scale);
+        regionOverlay.frame(shown, scale);
       }
       roadMarks.frame(camera.uncoveredView());
       if (history.nextUndo !== shownUndo || history.nextRedo !== shownRedo) {
@@ -1230,6 +1242,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
       brushOutline.dispose();
       weatherOutline.dispose();
       cellOutline.dispose();
+      regionOverlay.dispose();
       roadMarks.dispose();
       minimap.dispose();
       viewBar.dispose();

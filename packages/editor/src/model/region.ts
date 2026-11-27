@@ -230,9 +230,6 @@ export function placedBox(shape: RegionShape, place: RegionPlace): CellBox {
   };
 }
 
-/** Half a node, where the vertices of an even and of an odd row meet half way. */
-const HALF_NODE = 0.5;
-
 /** `value` modulo `by`, never negative. */
 const modulo = (value: number, by: number): number => ((value % by) + by) % by;
 
@@ -268,23 +265,24 @@ export function placeFits(shape: RegionShape, place: RegionPlace, size: CellSize
   return true;
 }
 
-/** The cells of a map of `size` whose vertex lies between nodes `from` and `to`, a cell of each at the
- *  least, every row the same columns: a rectangle dragged on the screen. */
+/** The cells of a map of `size` a rectangle dragged on the screen between nodes `from` and `to` meets:
+ *  the rows whose vertices it holds and the columns whose vertices of an even or an odd row it holds,
+ *  one of each at the least, every row the same columns. */
 export function cellsBetween(
   from: { readonly hx: number; readonly hy: number },
   to: { readonly hx: number; readonly hy: number },
   size: CellSize,
 ): CellBox {
   const clamp = (value: number, most: number) => Math.min(Math.max(value, 0), most);
-  // A vertex of an even row lies on node `2c`, of an odd one on `2c + 1`: a column is taken where half
-  // way between the two lies inside.
+  // A column's vertices lie on node `2c` in an even row and `2c + 1` in an odd one: a column is taken
+  // where the rectangle meets either.
   const [x0, x1] = [Math.min(from.hx, to.hx), Math.max(from.hx, to.hx)];
   const [y0, y1] = [Math.min(from.hy, to.hy), Math.max(from.hy, to.hy)];
-  const minCol = clamp(Math.ceil((x0 - HALF_NODE) / HALF_CELLS_PER_CELL), size.width - 1);
+  const minCol = clamp(Math.ceil((x0 - 1) / HALF_CELLS_PER_CELL), size.width - 1);
   const minRow = clamp(Math.ceil(y0 / HALF_CELLS_PER_CELL), size.height - 1);
   return {
     minCol,
-    maxCol: Math.max(minCol, clamp(Math.floor((x1 - HALF_NODE) / HALF_CELLS_PER_CELL), size.width - 1)),
+    maxCol: Math.max(minCol, clamp(Math.floor(x1 / HALF_CELLS_PER_CELL), size.width - 1)),
     minRow,
     maxRow: Math.max(minRow, clamp(Math.floor(y1 / HALF_CELLS_PER_CELL), size.height - 1)),
   };

@@ -1,0 +1,128 @@
+import { isFieldKey } from '../../../../../hud/hotkeys.js';
+import type { Tile } from '../../../../../view/picking.js';
+import { listenOnAndOff } from '../../../brush/brush-input.js';
+
+const LEFT_BUTTON = 0;
+const LEFT_HELD = 1;
+const RIGHT_HELD = 2;
+const ESCAPE_KEY = 'Escape';
+
+/** What the left button does: drag a selection, or put the ghost down where it is clicked. */
+export type RegionPointer = 'select' | 'drop';
+
+export interface RegionInputDeps {
+  readonly canvas: HTMLCanvasElement;
+  readonly nodeAt: (clientX: number, clientY: number) => Tile | null;
+  readonly spaceGrabs: () => boolean;
+  /** Whether the left button is the tool's now: the tool is chosen and the map not armed or covered. */
+  readonly active: () => boolean;
+  readonly pointer: () => RegionPointer;
+  /** The node under the pointer, which the ghost follows; null off the map. */
+  readonly hovered: (node: Tile | null) => void;
+  /** A drag holds the nodes from `from` to `to`, or ended with them (`done`). */
+  readonly dragged: (from: Tile, to: Tile, done: boolean) => void;
+  /** A press without a drag: a click on `node`. */
+  readonly clicked: (node: Tile) => void;
+  /** Esc or the right button: a drag was taken back (`dragging`), or there was none. Answers whether
+   *  it stepped back from anything, so the key goes no further. */
+  readonly back: (dragging: boolean) => boolean;
+}
+
+export interface RegionInput {
+  /** Takes back a drag the pointer still holds, as leaving the tool does. */
+  cancel(): void;
+  dispose(): void;
+}
+
+/**
+ * The left button on the map for „Zaznacz” (UI.md "Teren"): a drag selects the rectangle it covers,
+ * a click while a ghost follows the pointer puts it down. Esc and the right button step back once, the
+ * drag first. The camera keeps the wheel, the middle button and a Space grab.
+ */
+export function createRegionInput(deps: RegionInputDeps): RegionInput {
+  const { canvas } = deps;
+  const lifetime = new AbortController();
+  const { signal } = lifetime;
+  let drag: { readonly pointer: number; readonly from: Tile; to: Tile; moved: boolean } | null = null;
+
+  const end = (keep: boolean): void => {
+    const ending = drag;
+    if (ending === null) return;
+    drag = null;
+    if (!keep) return;
+    if (ending.moved) deps.dragged(ending.from, ending.to, true);
+    else deps.clicked(ending.from);
+  };
+  canvas.addEventListener(
+    'pointerdown',
+    (event) => {
+      if (event.button !== LEFT_BUTTON || drag !== null || !deps.active() || deps.spaceGrabs()) return;
+      const at = deps.nodeAt(event.clientX, event.clientY);
+      if (at === null) return;
+      if (deps.pointer() === 'drop') {
+        deps.clicked(at);
+        return;
+      }
+      drag = { pointer: event.pointerId, from: at, to: at, moved: false };
+      canvas.setPointerCapture(event.pointerId);
+    },
+    { signal },
+  );
+  canvas.addEventListener(
+    'pointermove',
+    (event) => {
+      if (drag === null) {
+        if (deps.active()) deps.hovered(deps.nodeAt(event.clientX, event.clientY));
+        return;
+      }
+      if (drag.pointer !== event.pointerId) return;
+      if ((event.buttons & RIGHT_HELD) !== 0) {
+        end(false);
+        deps.back(true);
+        return;
+      }
+      if ((event.buttons & LEFT_HELD) === 0) return end(true);
+      // Another button with the left moves the view: the rectangle waits where it stands.
+      if (event.buttons !== LEFT_HELD) return;
+      // Past the map's edge the rectangle keeps the last node on it.
+      const at = deps.nodeAt(event.clientX, event.clientY);
+      if (at === null || (at.col === drag.to.col && at.row === drag.to.row)) return;
+      drag.to = at;
+      drag.moved = true;
+      deps.dragged(drag.from, at, false);
+    },
+    { signal },
+  );
+  listenOnAndOff(
+    canvas,
+    signal,
+    (event) => {
+      if (drag?.pointer === event.pointerId && event.button === LEFT_BUTTON) end(true);
+    },
+    (event) => {
+      if (drag?.pointer === event.pointerId) end(true);
+    },
+  );
+  window.addEventListener('blur', () => end(true), { signal });
+  const back = (event: Event): void => {
+    if (!deps.active()) return;
+    const dragging = drag !== null;
+    end(false);
+    if (deps.back(dragging)) event.preventDefault();
+  };
+  canvas.addEventListener('contextmenu', back, { signal });
+  window.addEventListener(
+    'keydown',
+    (event) => {
+      if (event.key === ESCAPE_KEY && !isFieldKey(event)) back(event);
+    },
+    { signal, capture: true },
+  );
+  return {
+    cancel: () => end(false),
+    dispose() {
+      end(false);
+      lifetime.abort();
+    },
+  };
+}

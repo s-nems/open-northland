@@ -453,3 +453,26 @@
 .on-hud .editor-resize__lost {
   font-weight: 700;
 }
+
+/* ---------- „Zaznacz” ---------- */
+.on-hud .editor-region {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.on-hud .editor-region__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.on-hud .editor-region__actions .on-button {
+  min-height: 32px;
+}
+/* The quarter turn waits for its package; the dashed edge says "not now". */
+.on-hud .editor-region__waits[aria-disabled="true"] {
+  border-style: dashed;
+}
+.on-hud .editor-region__lost {
+  margin: 0 0 8px;
+  padding-left: 18px;
+}

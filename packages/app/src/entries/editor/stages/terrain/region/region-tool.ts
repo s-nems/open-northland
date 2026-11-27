@@ -1,0 +1,558 @@
+import { MAX_FISH_SWARMS, MAX_LONG_LIST_ENTRIES } from '@open-northland/data/map-format';
+import type { History } from '@open-northland/editor/history';
+import {
+  cellsBetween,
+  interiorTriangle,
+  type MapModel,
+  placeFits,
+  placeNear,
+  placeOfCells,
+  type Region,
+  regionVertex,
+  vertexIndexAt,
+} from '@open-northland/editor/model';
+import type { HeadquartersTest } from '@open-northland/editor/players';
+import {
+  commitRegionEdit,
+  copyRegion,
+  type GroundRules,
+  planRegionEdit,
+  type RegionEdit,
+  type RegionRefusal,
+  type RegionRequest,
+  regionLoses,
+} from '@open-northland/editor/terrain';
+import type { CellBox } from '@open-northland/render/data';
+import { button, element, setDisabled, setTip, write } from '../../../../../hud/dom/parts/dom.js';
+import { createSwitch } from '../../../../../hud/dom/parts/switch.js';
+import { isFieldKey } from '../../../../../hud/hotkeys.js';
+import type { EditorMessages } from '../../../../../i18n/editor/index.js';
+import { bcp47Tag, formatMessage, pluralForm } from '../../../../../i18n/index.js';
+import type { Tile } from '../../../../../view/picking.js';
+import { letterOf } from '../../../shell/keys.js';
+import type { GroundSwatch } from '../../../view/ground-swatches.js';
+import { type ClipboardEntry, type RegionClipboard, type RegionTurn, turnedEntry } from './clipboard.js';
+import { createRegionInput } from './region-input.js';
+import type { RegionOverlayView } from './region-overlay.js';
+import { askBeforeRegionEdit, type RegionAction } from './region-question.js';
+
+/** What the tool asks of the map view. */
+export interface RegionMap {
+  readonly canvas: HTMLCanvasElement;
+  nodeAt(clientX: number, clientY: number): Tile | null;
+  spaceGrabs(): boolean;
+  /** Draw the selection and the ghost; null draws neither. */
+  show(view: RegionOverlayView | null): void;
+}
+
+export interface RegionToolDeps {
+  readonly words: EditorMessages['terrain'];
+  readonly model: MapModel;
+  readonly history: History;
+  readonly rules: GroundRules;
+  readonly isHeadquarters: HeadquartersTest;
+  readonly clipboard: RegionClipboard;
+  /** Each ground's colour, as the map's pages give it, which the ghost is drawn in. */
+  readonly swatches: Promise<ReadonlyMap<string, GroundSwatch>>;
+  readonly map: RegionMap;
+  /** Whether the tool is chosen on its open stage and the map is free. */
+  readonly chosen: () => boolean;
+  /** The interface scale of the editor's plane, which a question takes. */
+  readonly scale: () => number;
+  readonly say: (text: string) => void;
+  readonly quiet: () => void;
+  /** What the left button does changed: the mouse line follows. */
+  readonly moused: () => void;
+}
+
+/** What the left button does: drag a selection, put down a copy, or put down what moves. */
+export type RegionMode = 'select' | 'paste' | 'move';
+
+export interface RegionTool {
+  readonly panel: HTMLElement;
+  /** Whether the tool shows: chosen on its open stage. Leaving it ends a paste and a move. */
+  setShown(shown: boolean): void;
+  mode(): RegionMode;
+  /** Whether a selection stands, which Esc and the right button let go of. */
+  selected(): boolean;
+  /** Ctrl + V: the ghost of the clipboard follows the pointer; says why not without one. */
+  paste(): void;
+  dispose(): void;
+}
+
+/** The colour a ground the map's pages give none is drawn in, a mid grey. An editor design value. */
+const UNREAD_GROUND = 0x808080;
+/** The letters of the tool's actions (UI.md "Teren"), with Ctrl or Cmd for the clipboard's. */
+const LETTERS = {
+  copy: 'c',
+  cut: 'x',
+  paste: 'v',
+  move: 'd',
+  mirrorX: 'x',
+  mirrorY: 'y',
+  halfTurn: 'o',
+} as const;
+const KEY_NAMES = {
+  copy: 'Ctrl + C',
+  cut: 'Ctrl + X',
+  paste: 'Ctrl + V',
+  move: 'D',
+  deselect: 'Esc',
+  mirrorX: 'X',
+  mirrorY: 'Y',
+  halfTurn: 'O',
+  quarterTurn: 'Shift + O',
+} as const;
+/** The number a refusal names: the most units, family links or shoals a map holds. */
+const MOST_OF: Partial<Readonly<Record<RegionRefusal, number>>> = {
+  units: MAX_LONG_LIST_ENTRIES,
+  families: MAX_LONG_LIST_ENTRIES,
+  shoals: MAX_FISH_SWARMS,
+};
+
+/**
+ * „Zaznacz” of the Terrain stage (UI.md "Teren"): a drag selects the cells a screen rectangle covers;
+ * „Kopiuj”, „Wytnij”, „Wklej” and „Przenieś” work the clipboard and the map, „Odbij w poziomie”, „Odbij w
+ * pionie” and „Obróć o 180°” lay the clipboard out, and „Razem z obiektami” says whether objects and
+ * units go along. A paste is sticky until Esc or the right button; a move keeps its source until the
+ * drop. What a paste or a cut would take off the map is asked first; a refused one says why under the
+ * pointer and pastes nothing.
+ */
+export function createRegionTool(deps: RegionToolDeps): RegionTool {
+  const { model, history, rules, map } = deps;
+  const words = deps.words.region;
+  const lifetime = new AbortController();
+  const terrain = () => model.main.terrain;
+  let shown = false;
+  let mode: RegionMode = 'select';
+  let selection: CellBox | null = null;
+  let dragging: CellBox | null = null;
+  let moving: (ClipboardEntry & { readonly from: ReturnType<typeof placeOfCells> }) | null = null;
+  let hovered: Tile | null = null;
+  /** The refusal of the last drop and where it was refused; it goes when the ghost moves. */
+  let refused: { readonly at: string; readonly text: string } | null = null;
+  let asking = false;
+  let withObjects = true;
+  let committing = false;
+  let swatches: ReadonlyMap<string, GroundSwatch> = new Map();
+  void deps.swatches.then((read) => {
+    swatches = read;
+    colours = new WeakMap();
+    draw();
+  });
+  let colours = new WeakMap<Region, Uint32Array>();
+  const active = (): boolean => shown && deps.chosen() && !asking;
+
+  // ---------- the panel ----------
+  const panel = element('div', 'editor-terrain__section editor-region');
+  const state = element('p', 'editor-note');
+  const actionButton = (label: string, tip: string, key: string, run: () => void) => {
+    const control = button('on-button');
+    write(control, label);
+    control.addEventListener('click', run);
+    return { control, tip: formatMessage(deps.words.toolTip, { tip, key }) };
+  };
+  const actions = {
+    copy: actionButton(words.copy, words.copyTip, KEY_NAMES.copy, () => copy()),
+    cut: actionButton(words.cut, words.cutTip, KEY_NAMES.cut, () => cut()),
+    paste: actionButton(words.paste, words.pasteTip, KEY_NAMES.paste, () => paste()),
+    move: actionButton(words.move, words.moveTip, KEY_NAMES.move, () => startMove()),
+    deselect: actionButton(words.deselect, words.deselectTip, KEY_NAMES.deselect, () => deselect()),
+  };
+  const turns = {
+    mirrorX: actionButton(words.mirrorX, words.mirrorXTip, KEY_NAMES.mirrorX, () => turn('mirrorX')),
+    mirrorY: actionButton(words.mirrorY, words.mirrorYTip, KEY_NAMES.mirrorY, () => turn('mirrorY')),
+    halfTurn: actionButton(words.halfTurn, words.halfTurnTip, KEY_NAMES.halfTurn, () => turn('halfTurn')),
+  };
+  // The quarter turn resamples the region and waits for its own package.
+  const quarter = button('on-button editor-region__waits');
+  write(quarter, words.quarterTurn);
+  setDisabled(quarter, true);
+  setTip(quarter, formatMessage(deps.words.toolWaits, { tip: words.quarterTurnTip }));
+  const actionRow = element('div', 'editor-region__actions');
+  actionRow.append(...Object.values(actions).map(({ control }) => control));
+  const layoutLabel = element('h4', 'editor-terrain__label');
+  write(layoutLabel, words.layout);
+  const turnRow = element('div', 'editor-region__actions');
+  turnRow.append(...Object.values(turns).map(({ control }) => control), quarter);
+  const copied = element('p', 'editor-note');
+  const objectsSwitch = createSwitch(
+    words.withObjects,
+    formatMessage(deps.words.toolTip, { tip: words.withObjectsTip, key: 'Enter' }),
+    (next) => {
+      withObjects = next;
+      update();
+    },
+  );
+  const switchRow = element('div', 'editor-terrain__row');
+  const switchLabel = element('span', '');
+  write(switchLabel, words.withObjects);
+  switchRow.append(switchLabel, objectsSwitch.element);
+  const stays = element('p', 'editor-note');
+  write(stays, words.stays);
+  panel.append(state, actionRow, layoutLabel, turnRow, copied, switchRow, stays);
+
+  const entry = (): ClipboardEntry | null =>
+    mode === 'move' ? moving : mode === 'paste' ? deps.clipboard.held : null;
+  const sizeOf = (box: CellBox) => ({
+    columns: box.maxCol - box.minCol + 1,
+    rows: box.maxRow - box.minRow + 1,
+  });
+
+  const update = (): void => {
+    const box = dragging ?? selection;
+    write(
+      state,
+      mode === 'paste'
+        ? words.pasting
+        : mode === 'move'
+          ? words.moving
+          : box === null
+            ? words.idle
+            : formatMessage(words.selected, sizeOf(box)),
+    );
+    const held = deps.clipboard.held;
+    const turning = mode === 'move' ? moving : held;
+    for (const [name, { control, tip }] of Object.entries(actions)) {
+      const needsSelection = name !== 'paste';
+      const waits = needsSelection ? selection === null : held === null;
+      setDisabled(control, waits);
+      setTip(control, waits ? (needsSelection ? words.needsSelection : words.needsCopy) : tip);
+    }
+    setDisabled(actions.paste.control, held === null);
+    for (const { control, tip } of Object.values(turns)) {
+      setDisabled(control, turning === null);
+      setTip(control, turning === null ? words.needsCopy : tip);
+    }
+    actions.paste.control.setAttribute('aria-pressed', String(mode === 'paste'));
+    write(
+      copied,
+      held === null
+        ? words.nothingCopied
+        : formatMessage(words.copied, {
+            columns: held.region.columns,
+            rows: held.region.rows,
+            layout: words.layouts[held.layout],
+          }),
+    );
+    objectsSwitch.update(withObjects, true);
+    deps.moused();
+  };
+
+  // ---------- the map ----------
+  /** Each triangle's colour in `region`: its material's, the lowest-priority one of its corners. */
+  const coloursOf = (region: Region): Uint32Array => {
+    const known = colours.get(region);
+    if (known !== undefined) return known;
+    const ranks = region.names.materials.map((name) => rules.rankOf(name));
+    const out = new Uint32Array(region.columns * region.rows * 2);
+    const corners = {
+      a: [
+        [0, 0],
+        [2, 2],
+        [-2, 2],
+      ],
+      b: [
+        [0, 0],
+        [4, 0],
+        [2, 2],
+      ],
+    } as const;
+    for (let row = 0; row < region.rows; row++) {
+      for (let column = 0; column < region.columns; column++) {
+        const [u, v] = regionVertex(region, row, column);
+        for (const [slot, triangle] of (['a', 'b'] as const).entries()) {
+          if (!interiorTriangle(region, row, column, triangle)) continue;
+          let rank = 0;
+          for (const [du, dv] of corners[triangle]) {
+            const at = vertexIndexAt(region, u + du, v + dv);
+            rank = Math.max(rank, ranks[region.vertices.materials[at] ?? 0] ?? 0);
+          }
+          const name = rules.materials[rank]?.name ?? '';
+          out[(row * region.columns + column) * 2 + slot] = swatches.get(name)?.colour ?? UNREAD_GROUND;
+        }
+      }
+    }
+    colours.set(region, out);
+    return out;
+  };
+  const placeKey = (place: { readonly u: number; readonly v: number }) => `${place.u} ${place.v}`;
+  const draw = (): void => {
+    if (!shown) {
+      map.show(null);
+      return;
+    }
+    const box = dragging ?? selection;
+    const held = entry();
+    const place = held === null || hovered === null ? null : placeNear(held.region, hovered.col, hovered.row);
+    const ghost =
+      held === null || place === null || hovered === null
+        ? null
+        : (() => {
+            const layout = words.layouts[held.layout];
+            const fits = placeFits(held.region, place, terrain());
+            const refusal =
+              refused?.at === placeKey(place) ? refused.text : fits ? null : words.refusals.offMap;
+            return {
+              region: held.region,
+              colours: coloursOf(held.region),
+              place,
+              label:
+                refusal ?? formatMessage(mode === 'move' ? words.ghostMove : words.ghostPaste, { layout }),
+              refused: refusal !== null,
+              pointer: { hx: hovered.col, hy: hovered.row },
+            };
+          })();
+    map.show({
+      selection: box === null ? null : { cells: box, note: mode === 'move' ? words.source : null },
+      ghost,
+    });
+  };
+
+  // ---------- the actions ----------
+  const setMode = (next: RegionMode): void => {
+    mode = next;
+    refused = null;
+    update();
+    draw();
+  };
+  function copy(): void {
+    if (selection === null) {
+      deps.say(words.needsSelection);
+      return;
+    }
+    deps.clipboard.held = { region: copyRegion(model.main, selection, rules), layout: 'same' };
+    deps.quiet();
+    update();
+  }
+  function cut(): void {
+    if (selection === null) {
+      deps.say(words.needsSelection);
+      return;
+    }
+    const region = copyRegion(model.main, selection, rules);
+    deps.clipboard.held = { region, layout: 'same' };
+    run({ region, from: placeOfCells(selection), to: null, objects: withObjects }, 'cut');
+    update();
+  }
+  function paste(): void {
+    if (deps.clipboard.held === null) {
+      deps.say(words.needsCopy);
+      return;
+    }
+    deps.quiet();
+    moving = null;
+    setMode('paste');
+  }
+  function startMove(): void {
+    if (selection === null) {
+      deps.say(words.needsSelection);
+      return;
+    }
+    deps.quiet();
+    moving = {
+      region: copyRegion(model.main, selection, rules),
+      layout: 'same',
+      from: placeOfCells(selection),
+    };
+    setMode('move');
+  }
+  function deselect(): void {
+    selection = null;
+    if (mode === 'move') moving = null;
+    setMode(mode === 'move' ? 'select' : mode);
+  }
+  function turn(how: RegionTurn): void {
+    if (mode === 'move' && moving !== null) moving = { ...turnedEntry(moving, how), from: moving.from };
+    else if (deps.clipboard.held !== null) deps.clipboard.held = turnedEntry(deps.clipboard.held, how);
+    else {
+      deps.say(words.needsCopy);
+      return;
+    }
+    deps.quiet();
+    // A turn shows at once: the ghost follows the pointer before „Wklej” is pressed.
+    setMode(mode === 'select' ? 'paste' : mode);
+  }
+  /** Plans `request` and puts it in place, asking first when it takes units off the map. */
+  function run(request: RegionRequest, action: RegionAction): void {
+    const edit = planRegionEdit(model, null, request, rules, deps.isHeadquarters);
+    if ('refused' in edit) {
+      const text = formatMessage(words.refusals[edit.refused], { most: MOST_OF[edit.refused] ?? '' });
+      if (request.to === null) deps.say(text);
+      else refused = { at: placeKey(request.to), text };
+      draw();
+      return;
+    }
+    if (!regionLoses(edit.lost)) {
+      commit(edit);
+      return;
+    }
+    asking = true;
+    askBeforeRegionEdit({
+      words,
+      edit,
+      action,
+      scale: deps.scale(),
+      confirmed: () => commit(edit),
+      closed: () => {
+        asking = false;
+      },
+    });
+  }
+  function commit(edit: RegionEdit): void {
+    committing = true;
+    try {
+      commitRegionEdit(model, history, rules, edit);
+    } finally {
+      committing = false;
+    }
+    deps.quiet();
+    sayLeft(edit);
+    if (edit.from !== null && edit.to !== null) {
+      // A move ends with its drop, and what it took leaves the selection.
+      moving = null;
+      selection = null;
+      setMode('select');
+      return;
+    }
+    update();
+    draw();
+  }
+  /** What the pasted units left out: links to units outside the region and groups, by kind. */
+  function sayLeft(edit: RegionEdit): void {
+    const parts = (['homes', 'crews', 'families', 'groups'] as const).flatMap((part) =>
+      edit.left[part] === 0 ? [] : [formatMessage(words.leftParts[part], { count: edit.left[part] })],
+    );
+    const count = edit.left.homes + edit.left.crews + edit.left.families + edit.left.groups;
+    if (count > 0)
+      deps.say(
+        formatMessage(pluralForm(count, words.left, bcp47Tag()), {
+          count,
+          list: parts.join(words.leftJoint),
+        }),
+      );
+  }
+  const drop = (node: Tile): void => {
+    const held = entry();
+    if (held === null) return;
+    const to = placeNear(held.region, node.col, node.row);
+    if (!placeFits(held.region, to, terrain())) {
+      draw();
+      return;
+    }
+    const from = mode === 'move' ? (moving?.from ?? null) : null;
+    run({ region: held.region, from, to, objects: withObjects }, from === null ? 'paste' : 'move');
+  };
+
+  const input = createRegionInput({
+    canvas: map.canvas,
+    nodeAt: (x, y) => map.nodeAt(x, y),
+    spaceGrabs: () => map.spaceGrabs(),
+    active,
+    pointer: () => (mode === 'select' ? 'select' : 'drop'),
+    hovered(node) {
+      if (node?.col === hovered?.col && node?.row === hovered?.row) return;
+      hovered = node;
+      if (mode !== 'select') draw();
+    },
+    dragged(from, to, done) {
+      const cells = cellsBetween({ hx: from.col, hy: from.row }, { hx: to.col, hy: to.row }, terrain());
+      deps.quiet();
+      if (done) {
+        selection = cells;
+        dragging = null;
+      } else dragging = cells;
+      update();
+      draw();
+    },
+    clicked(node) {
+      if (mode !== 'select') {
+        drop(node);
+        return;
+      }
+      // A press without a drag lets the selection go.
+      selection = null;
+      update();
+      draw();
+    },
+    back(wasDragging) {
+      if (wasDragging) {
+        dragging = null;
+        update();
+        draw();
+        return true;
+      }
+      if (mode === 'paste') setMode('select');
+      else if (mode === 'move') {
+        moving = null;
+        setMode('select');
+      } else if (selection !== null) deselect();
+      else return false;
+      return true;
+    },
+  });
+
+  window.addEventListener(
+    'keydown',
+    (event) => {
+      if (!active() || event.isComposing || event.altKey || event.repeat || isFieldKey(event)) return;
+      const letter = letterOf(event);
+      const command = event.ctrlKey || event.metaKey;
+      const act = (run: () => void): void => {
+        event.preventDefault();
+        run();
+      };
+      if (command) {
+        if (event.shiftKey) return;
+        if (letter === LETTERS.copy) act(copy);
+        else if (letter === LETTERS.cut) act(cut);
+        else if (letter === LETTERS.paste) act(paste);
+        return;
+      }
+      if (letter === LETTERS.halfTurn && event.shiftKey) {
+        act(() => deps.say(formatMessage(deps.words.toolWaits, { tip: words.quarterTurnTip })));
+        return;
+      }
+      if (event.shiftKey) return;
+      if (letter === LETTERS.move) act(startMove);
+      else if (letter === LETTERS.mirrorX) act(() => turn('mirrorX'));
+      else if (letter === LETTERS.mirrorY) act(() => turn('mirrorY'));
+      else if (letter === LETTERS.halfTurn) act(() => turn('halfTurn'));
+    },
+    { signal: lifetime.signal },
+  );
+
+  // A move is planned from the map as it stood: another change of it ends the move.
+  const stopListening = model.listen(() => {
+    if (committing || mode !== 'move') return;
+    moving = null;
+    setMode('select');
+  });
+
+  update();
+  return {
+    panel,
+    setShown(next) {
+      if (next === shown) return;
+      shown = next;
+      if (!next) {
+        input.cancel();
+        dragging = null;
+        moving = null;
+        mode = 'select';
+        refused = null;
+        update();
+      }
+      draw();
+    },
+    mode: () => mode,
+    selected: () => selection !== null,
+    paste,
+    dispose() {
+      lifetime.abort();
+      input.dispose();
+      stopListening();
+      map.show(null);
+    },
+  };
+}

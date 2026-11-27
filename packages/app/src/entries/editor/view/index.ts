@@ -397,6 +397,7 @@ function mountMapView(
     ruleMaps,
     objects,
     playerChoices: choices,
+    regionClipboard: session.regionClipboard,
     // No check runs on the model yet.
     problems: null,
     names,

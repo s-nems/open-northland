@@ -16,6 +16,8 @@ import type { NodeRange } from '../../../../../src/entries/editor/layers/range.j
 import type { MapPick } from '../../../../../src/entries/editor/shell/armed.js';
 import type { ToolMouse } from '../../../../../src/entries/editor/shell/mouse-line.js';
 import type { CellOutlineView } from '../../../../../src/entries/editor/stages/terrain/cell-outline.js';
+import { createRegionClipboard } from '../../../../../src/entries/editor/stages/terrain/region/clipboard.js';
+import type { RegionOverlayView } from '../../../../../src/entries/editor/stages/terrain/region/region-overlay.js';
 import { createTerrainStage } from '../../../../../src/entries/editor/stages/terrain/stage.js';
 import { editorText, loadEditorMessages } from '../../../../../src/i18n/editor/index.js';
 import { focusArrivesBy, pressOnFocus } from '../../../../support/keyboard-focus.js';
@@ -57,6 +59,7 @@ async function stage() {
     revealed: NodeRange[];
     said: string[];
     cells: CellOutlineView | null;
+    region: RegionOverlayView | null;
   } = {
     mouse: null,
     outline: null,
@@ -66,7 +69,9 @@ async function stage() {
     revealed: [],
     said: [],
     cells: null,
+    region: null,
   };
+  const clipboard = createRegionClipboard();
   const view = createTerrainStage({
     words,
     model,
@@ -112,7 +117,13 @@ async function stage() {
       cells: (view) => {
         seen.cells = view;
       },
+      region: (view) => {
+        seen.region = view;
+      },
     },
+    isHeadquarters: () => false,
+    clipboard,
+    scale: () => 1,
   });
   document.body.append(view.element);
   view.shown(true);
@@ -144,7 +155,20 @@ async function stage() {
   // The colour table's swatches are made once it has loaded.
   await Promise.resolve();
   await Promise.resolve();
-  return { view, model, terrain, history, seen, pointer, atNode, click, key, chosenTool, stepName };
+  return {
+    view,
+    model,
+    terrain,
+    history,
+    seen,
+    pointer,
+    atNode,
+    click,
+    key,
+    chosenTool,
+    stepName,
+    clipboard,
+  };
 }
 
 afterEach(() => {
@@ -186,7 +210,7 @@ describe('the Terrain stage', () => {
     key('w', { ctrlKey: true });
     expect(chosenTool()).toBe('raise');
     // A tool that is not built has no key.
-    key('s');
+    key('n');
     expect(chosenTool()).toBe('raise');
   });
 
@@ -871,5 +895,72 @@ describe('the Terrain stage', () => {
       key('Escape');
       expect((document.activeElement as HTMLElement | null)?.dataset.tool).toBe('fix');
     });
+  });
+
+  it('selects with a drag under „Zaznacz”, copies, pastes where a click lands as one step, until Esc', async () => {
+    const { key, chosenTool, seen, pointer, click, terrain, history, stepName, clipboard } = await stage();
+    key('s');
+    expect(chosenTool()).toBe('select');
+    expect(seen.mouse?.left).toBe('zaznacza prostokąt');
+    // The pond at (9, 9) with a cell of meadow round it.
+    pointer('pointerdown', 8, 8);
+    pointer('pointermove', 10, 10);
+    pointer('pointerup', 10, 10, { buttons: 0 });
+    expect(seen.region?.selection?.cells).toEqual({ minCol: 8, maxCol: 10, minRow: 8, maxRow: 10 });
+    key('c', { ctrlKey: true });
+    expect(clipboard.held?.region).toMatchObject({ columns: 3, rows: 3 });
+    key('v', { ctrlKey: true });
+    expect(seen.mouse?.left).toBe('wkleja fragment');
+    pointer('pointermove', 4, 4, { buttons: 0 });
+    expect(seen.region?.ghost).toMatchObject({
+      refused: false,
+      label: 'Wklejasz, bez zmian. Kliknij, żeby wkleić',
+    });
+    const water = terrain.names.materials.indexOf('water shallow');
+    click(4, 4);
+    expect(stepName()).toBe('wklejenie fragmentu (3 x 3)');
+    expect(terrain.lanes.materials[4 * WIDTH + 4]).toBe(water);
+    // The paste stays armed; Esc ends it, then lets the selection go.
+    expect(seen.mouse?.keys.map((hint) => hint.does)).toEqual(['kończy wklejanie']);
+    key('Escape');
+    expect(seen.mouse?.left).toBe('zaznacza prostokąt');
+    key('Escape');
+    expect(seen.region?.selection).toBeNull();
+    history.undo();
+    expect(terrain.lanes.materials[4 * WIDTH + 4]).not.toBe(water);
+  });
+
+  it('refuses a paste past the map’s edge under the pointer and pastes nothing', async () => {
+    const { key, seen, pointer, click, history } = await stage();
+    key('s');
+    pointer('pointerdown', 2, 2);
+    pointer('pointermove', 7, 6);
+    pointer('pointerup', 7, 6, { buttons: 0 });
+    key('c', { ctrlKey: true });
+    key('v', { ctrlKey: true });
+    pointer('pointermove', 0, 0, { buttons: 0 });
+    expect(seen.region?.ghost).toMatchObject({ refused: true, label: 'Fragment nie mieści się tu na mapie' });
+    click(0, 0);
+    expect(history.nextUndo).toBeNull();
+  });
+
+  it('lays the clipboard out with X, Y and O, a turn twice as copied, and shows it at once', async () => {
+    const { key, seen, pointer, clipboard } = await stage();
+    key('s');
+    pointer('pointerdown', 8, 7);
+    pointer('pointermove', 11, 10);
+    pointer('pointerup', 11, 10, { buttons: 0 });
+    key('c', { ctrlKey: true });
+    const copied = clipboard.held?.region;
+    key('x');
+    expect(clipboard.held?.layout).toBe('mirroredX');
+    // A turn arms the paste, so its ghost follows the pointer.
+    expect(seen.mouse?.left).toBe('wkleja fragment');
+    key('y');
+    expect(clipboard.held?.layout).toBe('halfTurned');
+    key('o');
+    expect(clipboard.held?.layout).toBe('same');
+    expect(clipboard.held?.region).toEqual(copied);
+    expect(clipboard.held?.region).not.toBe(copied);
   });
 });

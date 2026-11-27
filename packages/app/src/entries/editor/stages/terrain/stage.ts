@@ -1,6 +1,7 @@
 import { HALF_CELLS_PER_CELL } from '@open-northland/data';
 import type { History } from '@open-northland/editor/history';
 import type { MapModel } from '@open-northland/editor/model';
+import type { HeadquartersTest } from '@open-northland/editor/players';
 import {
   BRUSH_SIZE,
   beginBrushStroke,
@@ -48,6 +49,9 @@ import {
   type TerrainOptions,
 } from './options.js';
 import { createGroundPalette, groupedGrounds, withRecent } from './palette.js';
+import type { RegionClipboard } from './region/clipboard.js';
+import type { RegionOverlayView } from './region/region-overlay.js';
+import { createRegionTool } from './region/region-tool.js';
 import { type RoadBlocker, roadBlockersText } from './road-blockers.js';
 import { walkStripWithArrows } from './strip-keys.js';
 import { createTintPalette, swatchEntryOf, withRecentTint } from './tint-palette.js';
@@ -99,6 +103,8 @@ export interface TerrainMap {
   cellAt(clientX: number, clientY: number): Cell | null;
   /** Outline the cells „Popraw pole” works on; null outlines none. */
   cells(view: CellOutlineView | null): void;
+  /** Draw the selection and the ghost of „Zaznacz”; null draws neither. */
+  region(view: RegionOverlayView | null): void;
 }
 
 export interface TerrainStageDeps {
@@ -119,6 +125,12 @@ export interface TerrainStageDeps {
   readonly busy: () => boolean;
   /** Say a passing note by the status bar; the function returned takes it down while it still shows. */
   readonly say: (text: string) => () => void;
+  /** Whether a placed building's house record is a headquarters, which a seat's start is. */
+  readonly isHeadquarters: HeadquartersTest;
+  /** The session's copied region. */
+  readonly clipboard: RegionClipboard;
+  /** The interface scale of the editor's plane, which a question takes. */
+  readonly scale: () => number;
 }
 
 /** The Terrain stage: its tools, their options and the brush on the map (UI.md "Teren"). */
@@ -137,6 +149,7 @@ export interface TerrainStage {
 }
 
 const ALT_KEY = 'Alt';
+const PASTE_LETTER = 'v';
 const ESC_KEY = 'Esc';
 const ENTER_KEY = 'Enter';
 const SMALLER_KEY = '[';
@@ -353,6 +366,29 @@ export function createTerrainStage(deps: TerrainStageDeps): TerrainStage {
     leave: () => tools.focus(options.tool),
   });
 
+  const region = createRegionTool({
+    words: deps.words.terrain,
+    model,
+    history,
+    rules,
+    isHeadquarters: deps.isHeadquarters,
+    clipboard: deps.clipboard,
+    swatches: deps.swatches,
+    map: {
+      canvas: map.canvas,
+      nodeAt: (x, y) => map.nodeAt(x, y),
+      spaceGrabs: () => map.spaceGrabs(),
+      show: (view) => map.region(view),
+    },
+    chosen: () => open && options.tool === 'select' && !map.armed() && !deps.busy(),
+    scale: deps.scale,
+    say: (text) => say(text),
+    quiet,
+    moused: () => {
+      if (open) map.setMouse(mouseOf());
+    },
+  });
+
   const sections: readonly { readonly node: HTMLElement; readonly tools: readonly UsableToolId[] }[] = [
     { node: palette.element, tools: ['ground'] },
     { node: waterRow, tools: ['water'] },
@@ -365,6 +401,7 @@ export function createTerrainStage(deps: TerrainStageDeps): TerrainStage {
     { node: protectRow, tools: ['ground', 'water', 'raise', 'lower', 'smooth', 'level'] },
     { node: weather.panel, tools: ['weather'] },
     { node: fix.panel, tools: ['fix'] },
+    { node: region.panel, tools: ['select'] },
   ];
   root.append(tools.element, title, ...sections.map((section) => section.node));
 
@@ -387,6 +424,24 @@ export function createTerrainStage(deps: TerrainStageDeps): TerrainStage {
         does: words.mouse.cancels,
       };
       return { left: words.tools.weather.mouse, keys: [onArea, cancel] };
+    }
+    if (tool === 'select') {
+      const mode = region.mode();
+      const back =
+        mode === 'paste'
+          ? words.mouse.endPaste
+          : mode === 'move'
+            ? words.mouse.cancelMove
+            : region.selected()
+              ? words.mouse.deselect
+              : null;
+      const left =
+        mode === 'paste' ? words.mouse.paste : mode === 'move' ? words.mouse.drop : words.tools.select.mouse;
+      const keys: ToolHint[] =
+        back === null
+          ? []
+          : [{ inputs: [{ key: words.mouse.rightButton }, { joint: '/' }, { key: ESC_KEY }], does: back }];
+      return { left, keys };
     }
     if (tool === 'fix') {
       const drop: ToolHint = {
@@ -420,8 +475,9 @@ export function createTerrainStage(deps: TerrainStageDeps): TerrainStage {
 
   const drawOutline = (): void => {
     const { tool } = options;
-    // „Popraw pole” outlines whole cells.
-    const at = open && !map.armed() && tool !== 'weather' && tool !== 'fix' ? hovered : null;
+    // „Popraw pole” outlines whole cells, „Zaznacz” draws its own marks.
+    const at =
+      open && !map.armed() && tool !== 'weather' && tool !== 'fix' && tool !== 'select' ? hovered : null;
     // „Droga” outlines the hexes its stamp covers, a brush its ring round the vertex nearest the pointer.
     if (at !== null && tool === 'road') {
       const { nodes } = roadFootprint(options.roadWidth, terrain.width, terrain.height).stamp(at.col, at.row);
@@ -466,6 +522,7 @@ export function createTerrainStage(deps: TerrainStageDeps): TerrainStage {
     landOnly.update(options.landOnly, true);
     weather.setShown(open && tool === 'weather');
     fix.setShown(open && tool === 'fix');
+    region.setShown(open && tool === 'select');
     map.roads(open && tool === 'road');
     if (open) map.setMouse(mouseOf());
     drawOutline();
@@ -602,7 +659,8 @@ export function createTerrainStage(deps: TerrainStageDeps): TerrainStage {
       return options.tool === 'road' ? { column: node.col, row: node.row } : vertexOf(node);
     },
     spaceGrabs: () => map.spaceGrabs(),
-    paints: () => open && options.tool !== 'weather' && !map.armed() && !deps.busy(),
+    paints: () =>
+      open && options.tool !== 'weather' && options.tool !== 'select' && !map.armed() && !deps.busy(),
     pick(at) {
       if (options.tool === 'fix') fix.choose(at);
       else pick(options.tool === 'road' ? { col: at.column, row: at.row } : nodeOfVertex(at));
@@ -626,8 +684,16 @@ export function createTerrainStage(deps: TerrainStageDeps): TerrainStage {
   window.addEventListener(
     'keydown',
     (event) => {
-      if (!open || event.isComposing || event.ctrlKey || event.metaKey || event.altKey) return;
+      if (!open || event.isComposing || event.altKey) return;
       if (isFieldKey(event) || deps.busy() || map.armed()) return;
+      // Ctrl + V from any tool picks „Zaznacz” and pastes (UI.md "Teren").
+      if (event.ctrlKey || event.metaKey) {
+        if (letterOf(event) !== PASTE_LETTER || event.shiftKey || options.tool === 'select') return;
+        event.preventDefault();
+        choose({ tool: 'select' });
+        region.paste();
+        return;
+      }
       const smaller = event.key === SMALLER_KEY || event.code === SMALLER_CODE;
       const larger = event.key === LARGER_KEY || event.code === LARGER_CODE;
       if ((smaller || larger) && options.tool !== 'weather' && options.tool !== 'fix') {
@@ -684,6 +750,7 @@ export function createTerrainStage(deps: TerrainStageDeps): TerrainStage {
       input.dispose();
       weather.dispose();
       fix.dispose();
+      region.dispose();
       stopListening();
     },
   };

@@ -9,6 +9,7 @@ import { copyTitle, listedTitles } from '../save/copy-name.js';
 import { type OpenedMap, saveStamp } from '../save/open.js';
 import { keepLibrary } from '../save/persist.js';
 import { createMapSaver, type MapSaver, workerSaveLink } from '../save/saver.js';
+import { createRegionClipboard, type RegionClipboard } from '../stages/terrain/region/clipboard.js';
 import { settlingHistory } from './bridge.js';
 import { installEditorDebugHandle } from './debug-handle.js';
 
@@ -29,6 +30,8 @@ export interface EditorSession {
   readonly saver: MapSaver;
   /** The library's worker, which opened a map of the library and makes its copies. */
   readonly library: LibraryClient;
+  /** The region „Zaznacz” copied, kept through every view of the map. */
+  readonly regionClipboard: RegionClipboard;
   /** A new store revision, a UUID. */
   readonly revision: () => string;
   /** The titles a copy keeps clear of: every map the game lists and every map in the editor's bin. */
@@ -110,6 +113,7 @@ export function openEditorSession(
     history,
     saver,
     library,
+    regionClipboard: createRegionClipboard(),
     revision,
     takenTitles: listedTitles,
     show(next) {
