@@ -9,7 +9,7 @@ import {
 } from '@open-northland/sim';
 import { campaignForMap, loadCampaigns } from '../../campaign/catalog.js';
 import { loadMapMeta, loadMapScript, loadTerrainMap, lowerMapTerrain } from '../../content/map/loader.js';
-import { listedMapRules, loadMapSources, type MapSource, mapFetch } from '../../content/map-source/index.js';
+import { loadMapSources, type MapSource, mapFetch, servedMap } from '../../content/map-source/index.js';
 import { type SessionMapScript, sessionMapScript } from '../../game/match/seat-tribes.js';
 import { onOffParam } from '../../game/match/session-rules.js';
 import { mapSession, withSubMapParam } from '../../game/match/session-url.js';
@@ -103,14 +103,13 @@ function runs(save: SaveGame | undefined, world: SubMissionWorld): boolean {
   return false;
 }
 
-/** The documents of `world` the world build reads, and the rules fingerprint its map is listed with;
- *  throws when its terrain or script is not there. */
+/** The documents of `world` the world build reads, and the rules fingerprint of the files they come
+ *  from; throws when its terrain or script is not there. */
 async function worldDocuments(world: SubMissionWorld, ir: NonNullable<Inputs['ir']>) {
-  const files = await mapFetch(world.mapId);
-  const [terrain, source, mapRules] = await Promise.all([
-    loadTerrainMap(world.mapId, files, world.subMapId),
-    loadMapScript(world.mapId, ir, files, world.subMapId),
-    listedMapRules(world.mapId),
+  const { fetch, rules: mapRules } = await servedMap(world.mapId);
+  const [terrain, source] = await Promise.all([
+    loadTerrainMap(world.mapId, fetch, world.subMapId),
+    loadMapScript(world.mapId, ir, fetch, world.subMapId),
   ]);
   if (terrain === null || source === null)
     throw new Error(`Mission ${worldTokenOf(world)}: map or script is unavailable`);
@@ -130,7 +129,7 @@ export async function validateSavedMap(inputs: Inputs, save: SaveGame): Promise<
   const world = savedWorld(save.header);
   if (inputs.ir === null) throw new Error('Saved map content is unavailable');
   const { map, source, mapRules } = await worldDocuments(world, inputs.ir);
-  if (listedMapChanged(save.header, mapRules)) throw new MapChangedSinceSave(world.mapId);
+  if (listedMapChanged(save.header, mapRules)) throw new MapChangedSinceSave(worldTokenOf(world));
   restoreMapWorld(
     {
       map,
@@ -181,7 +180,9 @@ async function returnToParent(inputs: Inputs, current: SaveGame): Promise<SaveGa
   const { parent } = current;
   if (parent === undefined) throw new Error('No parent mission to return to');
   if (ir === null) throw new Error('Sub-mission content is unavailable');
-  const { map, source, mapRules } = await worldDocuments(savedWorld(parent.header), ir);
+  const returned = savedWorld(parent.header);
+  const { map, source, mapRules } = await worldDocuments(returned, ir);
+  if (listedMapChanged(parent.header, mapRules)) throw new MapChangedSinceSave(worldTokenOf(returned));
   if (relaunchSearch(parent.header) === null) throw new Error('Parent mission cannot be relaunched');
   const script = savedScriptWorld(source.script, ir, parent);
   restoreMapWorld(

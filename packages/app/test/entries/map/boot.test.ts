@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { type GameSession, NO_RULE_OVERRIDES } from '@open-northland/lockstep';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { ServedMap } from '../../../src/content/map-source/index.js';
 import type { HostedMapWorld, MapBootPlan } from '../../../src/entries/map/boot.js';
 
 const mocks = vi.hoisted(() => ({
@@ -55,14 +56,7 @@ vi.mock('../../../src/view/runtime/world-bootstrap.js', () => ({
   haltOnUnknownSubMap: mocks.haltOnUnknownSubMap,
 }));
 vi.mock('../../../src/entries/map/refused.js', () => ({ haltOnRefusedMap: mocks.haltOnRefusedMap }));
-// The served map's files by path; any other path is a 404.
-vi.mock('../../../src/content/map-source/index.js', () => ({
-  mapFetch: async () => async (path: string) => {
-    const body = mocks.served.get(path);
-    return body === undefined ? new Response(null, { status: 404 }) : new Response(body);
-  },
-  findMapSource: async () => mocks.source(),
-}));
+vi.mock('../../../src/content/map-source/index.js', () => ({ findMapSource: async () => mocks.source() }));
 vi.mock('../../../src/content/map/loader.js', async (original) => ({
   ...(await original<typeof import('../../../src/content/map/loader.js')>()),
   mapContentNamesOf: () => CONTENT_NAMES,
@@ -104,6 +98,14 @@ const SESSION: GameSession = {
   speed: 1,
 };
 const STAGED = { header: { tick: 40, mapId: null, view: null }, presentation: null };
+/** The served map's files by path, any other path a 404, as the boot's plan hands them over. */
+const SERVED: ServedMap = {
+  fetch: async (path) => {
+    const body = mocks.served.get(path);
+    return body === undefined ? new Response(null, { status: 404 }) : new Response(body);
+  },
+  rules: null,
+};
 
 /** A promise with its settle handles, for ordering the worker against the art load. */
 function deferred<T>() {
@@ -120,7 +122,6 @@ function plan(hostWorld: () => Promise<HostedMapWorld>, staged = true): MapBootP
   return {
     hostWorld,
     mapId: null,
-    mapRulesFingerprint: null,
     stagedSave: staged ? STAGED : null,
     sessionFor: () => SESSION,
   };
@@ -221,7 +222,7 @@ describe('assembleMapWorld with the world hosted during the art load', () => {
     const hostWorld = vi.fn(async () => HOSTED);
     mocks.ir.mockResolvedValue({});
     serveFixture();
-    const cave = { ...plan(hostWorld, false), mapId: MAP_ID, subMapId: 's99' as const };
+    const cave = { ...plan(hostWorld, false), mapId: MAP_ID, subMapId: 's99' as const, served: SERVED };
     expect(await assemble(cave)).toBeNull();
     expect(mocks.haltOnUnknownSubMap).toHaveBeenCalledExactlyOnceWith(MAP_ID, 's99');
     expect(hostWorld).not.toHaveBeenCalled();
@@ -231,7 +232,7 @@ describe('assembleMapWorld with the world hosted during the art load', () => {
   it('halts with the reason on a map the format refuses, rather than play part of it', async () => {
     const hostWorld = vi.fn(async () => HOSTED);
     mocks.ir.mockResolvedValue({});
-    const map = { ...plan(hostWorld, false), mapId: MAP_ID };
+    const map = { ...plan(hostWorld, false), mapId: MAP_ID, served: SERVED };
     // A terrain cut short, a briefing the store lacks, a map that is not there at all.
     serveFixture((kind, text) => (kind === 'terrain' ? text.slice(0, text.length / 2) : text));
     expect(await assemble(map)).toBeNull();
@@ -261,6 +262,7 @@ describe('assembleMapWorld with the world hosted during the art load', () => {
         false,
       ),
       mapId: MAP_ID,
+      served: SERVED,
     };
     serveFixture((kind, text) => (kind === 'script' ? text.replaceAll('"viking"', '"troll"') : text));
     expect(await assemble(map)).toBeNull();

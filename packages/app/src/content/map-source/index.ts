@@ -33,7 +33,6 @@ export {
   findMapSource,
   type InstalledMapRef,
   type ListedRefusal,
-  listedMapRules,
   listedMapSources,
   listedRefusal,
   loadMapSources,
@@ -42,6 +41,8 @@ export {
   mergeMapSources,
   playableMapSources,
   RUNNING_CONTENT,
+  type ServedMap,
+  servedMap,
 } from './sources.js';
 export {
   createInstalledMapStore,

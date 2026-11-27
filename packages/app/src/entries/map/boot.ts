@@ -36,7 +36,7 @@ import {
 } from '../../content/map/loader.js';
 import { refusalNaming, refusalText } from '../../content/map/refusal-text.js';
 import { loadRealTerrain, MissingTerrainError } from '../../content/map/terrain.js';
-import { findMapSource, mapFetch } from '../../content/map-source/index.js';
+import { findMapSource, type ServedMap } from '../../content/map-source/index.js';
 import type { LoadedMapObjects } from '../../content/object-gfx/objects.js';
 import { readVerifiedMapDocuments, type VerifiedMapDocuments } from '../../content/transfer/index.js';
 import { type DiagEntry, diag, hashTraceFor, setDiagGameSession } from '../../diag/index.js';
@@ -123,9 +123,9 @@ export interface MapBootPlan<H extends HostedMapWorld> {
   readonly mapId: string | null;
   /** The sub-map of that map the world plays; absent for its main map. */
   readonly subMapId?: SubMapId;
-  /** The rules fingerprint of the map as the world plays it, which its saves record and a staged
-   *  save must have been taken on; null for a map the game does not list. */
-  readonly mapRulesFingerprint: string | null;
+  /** Where a local world's map files load from, with their rules fingerprint; absent for a relayed
+   *  world, which plays its verified copy, and for a world with no map. */
+  readonly served?: ServedMap;
   readonly stagedSave: RestoredSave | null;
   /** A staged recording is consumed like a staged save: a failed boot of one halts too. */
   readonly stagedReplay?: boolean;
@@ -158,6 +158,8 @@ export interface AssembledMapWorld<H extends HostedMapWorld = HostedMapWorld> {
   readonly loaded: LoadedMap;
   readonly ir: ContentIr | null;
   readonly script: MapScript | null;
+  /** The rules fingerprint of the map files the world was built from; null for a map with none. */
+  readonly mapRulesFingerprint: string | null;
   readonly meta: MetaDocument | null;
   /** The sub-map the world plays as the map's meta lists it; null for the main map. */
   readonly subMap: MetaDocument['subMaps'][number] | null;
@@ -305,7 +307,12 @@ export async function assembleMapWorld<H extends HostedMapWorld>(
     await boot.begin('map');
     // An installed catalogue map loads from its own store; every other map from the page's `/maps/`.
     const stored =
-      verified === undefined && mapId !== null ? await readMapFiles(mapId, await mapFetch(mapId)) : null;
+      verified === undefined && mapId !== null && plan.served !== undefined
+        ? await readMapFiles(mapId, plan.served.fetch)
+        : null;
+    // The rules of the very files the world is built from, which its saves record: for a relayed world
+    // the room fingerprint, which every member holds of the main map a room plays.
+    const mapRulesFingerprint = plan.verifiedMap?.fingerprint ?? plan.served?.rules ?? null;
     await boot.begin('content');
     // Started before the content await rather than after it: the sheet cannot pick its tribes until the
     // IR lands, so serialising the two documents would push every atlas fetch back by one round trip.
@@ -367,7 +374,7 @@ export async function assembleMapWorld<H extends HostedMapWorld>(
       entities: entities ?? null,
       content: realContent?.content ?? null,
       session,
-      ...(plan.mapRulesFingerprint === null ? {} : { mapRulesFingerprint: plan.mapRulesFingerprint }),
+      ...(mapRulesFingerprint === null ? {} : { mapRulesFingerprint }),
       // `?missions=off` is a local diagnostic; the descriptor carries no such rule, so a relayed
       // world never reads it.
       missions: plan.multiplayer ? null : onOffParam(params, 'missions'),
@@ -447,6 +454,7 @@ export async function assembleMapWorld<H extends HostedMapWorld>(
       loaded,
       ir,
       script,
+      mapRulesFingerprint,
       meta,
       subMap,
       briefing,

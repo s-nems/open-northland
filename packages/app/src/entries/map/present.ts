@@ -378,7 +378,7 @@ export async function presentMapWorld(
         }),
     worldToken: mapId,
     subMapId,
-    mapRulesFingerprint: world.plan.mapRulesFingerprint,
+    mapRulesFingerprint: world.mapRulesFingerprint,
     ...(subMap === null ? {} : { subMapTitle: subMap.title }),
     worldSeed: hosted.seed,
     saveEntrySearch: formatSearch(

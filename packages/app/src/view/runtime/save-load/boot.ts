@@ -1,13 +1,14 @@
 import { parseSaveGame, type SaveGame } from '@open-northland/sim';
 import { diag } from '../../../diag/index.js';
 import { decodeSaveText, saveDocumentOf } from './codec.js';
+import { listedMapChanged, MapChangedSinceSave } from './evaluate.js';
 import { takePendingSession } from './pending-store.js';
 import { parseReplayDocument, type ReplayDocument } from './replay.js';
 import { worldTokenOf } from './world-names.js';
 
 /** Parse staged text through the same seam that accepted it, and pin it to this boot's world, whose
- *  token `worldTokenOf` names. */
-export function stagedSaveFrom(text: string, worldToken: string | null): SaveGame {
+ *  token `worldTokenOf` names and whose map the game lists with the rules fingerprint `mapRules`. */
+export function stagedSaveFrom(text: string, worldToken: string | null, mapRules: string | null): SaveGame {
   const save = parseSaveGame(saveDocumentOf(text));
   const staged = worldTokenOf(save.header);
   if (staged !== worldToken) {
@@ -15,6 +16,7 @@ export function stagedSaveFrom(text: string, worldToken: string | null): SaveGam
       `staged save names world ${JSON.stringify(staged)}, this boot is ${JSON.stringify(worldToken)}`,
     );
   }
+  if (listedMapChanged(save.header, mapRules)) throw new MapChangedSinceSave(staged);
   return save;
 }
 
@@ -43,7 +45,10 @@ const NOTHING_STAGED: StagedSession = { save: null, text: null, resume: false, r
  * halt overlay rather than silently starting a fresh world. An unreadable store degrades to a fresh
  * boot: nothing was staged that could be lost.
  */
-export async function takeStagedSession(worldToken: string | null): Promise<StagedSession> {
+export async function takeStagedSession(
+  worldToken: string | null,
+  mapRules: string | null,
+): Promise<StagedSession> {
   let pending: Awaited<ReturnType<typeof takePendingSession>>;
   try {
     pending = await takePendingSession();
@@ -56,13 +61,18 @@ export async function takeStagedSession(worldToken: string | null): Promise<Stag
   if (pending.kind === 'replay') {
     const document = parseReplayDocument(text);
     // The embedded restore save parses straight off the document; its text crosses to the worker as
-    // one string, where the parsed save would be cloned object by object.
+    // one string, where the parsed save would be cloned object by object. A recording that starts
+    // from a save of other rules of its map plays another match, as such a save would.
+    const save = document.initialSave === null ? null : parseSaveGame(document.initialSave);
+    if (save !== null && listedMapChanged(save.header, mapRules)) {
+      throw new MapChangedSinceSave(worldTokenOf(save.header));
+    }
     return {
-      save: document.initialSave === null ? null : parseSaveGame(document.initialSave),
+      save,
       text: document.initialSave === null ? null : JSON.stringify(document.initialSave),
       resume: false,
       replay: { document, text },
     };
   }
-  return { save: stagedSaveFrom(text, worldToken), text, resume: pending.resume, replay: null };
+  return { save: stagedSaveFrom(text, worldToken, mapRules), text, resume: pending.resume, replay: null };
 }

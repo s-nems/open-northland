@@ -10,12 +10,14 @@ import { diag } from '../../diag/index.js';
 import { replaySearch } from '../../game/match/session-url.js';
 import type { ReplayOffer } from '../../hud/dom/match-result.js';
 import { openSubMissionWindow } from '../../hud/dom/sub-mission-window.js';
+import { messages } from '../../i18n/index.js';
 import { swapToEntry } from '../../launch.js';
 import type { SessionHost } from '../../session/index.js';
 import { editorReturnOf, withEditorReturn, withoutEditorReturn } from '../editor-address.js';
 import { formatSearch } from '../params.js';
 import type { ExitLatch } from './entry-exit.js';
 import { compressSaveText } from './save-load/codec.js';
+import { MapChangedSinceSave } from './save-load/evaluate.js';
 import { clearPendingLoad, storePendingLoad } from './save-load/pending-store.js';
 import { relaunchSearch } from './save-load/relaunch.js';
 import type { SavedView } from './save-load/view-state.js';
@@ -156,15 +158,16 @@ export function createSubMissions(deps: SubMissionDeps): {
             'missions',
             `mission ${event.transition.mission}: sub-mission transition failed: ${String(err)}`,
           );
-          dialog.failed(
-            attempt,
-            leaving
-              ? undefined
-              : () => {
-                  busy = false;
-                  deps.resume();
-                },
-          );
+          const stay = leaving
+            ? undefined
+            : () => {
+                busy = false;
+                deps.resume();
+              };
+          // A retry cannot return to a map changed since its save was taken.
+          if (err instanceof MapChangedSinceSave && stay !== undefined)
+            dialog.refused(messages().hud.loadErrors.mapChanged, stay);
+          else dialog.failed(attempt, stay);
         });
     };
     queueMicrotask(attempt);

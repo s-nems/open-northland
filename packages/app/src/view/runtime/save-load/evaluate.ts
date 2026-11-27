@@ -25,8 +25,8 @@ export type SaveRejection = 'corrupt' | 'incompatibleVersion' | 'wrongContent' |
 
 /** A save held to its map as the game lists it now, which has changed since the save was taken. */
 export class MapChangedSinceSave extends Error {
-  constructor(mapId: string) {
-    super(`Map ${mapId} has changed since the save`);
+  constructor(world: string | null) {
+    super(`The map of ${JSON.stringify(world)} has changed since the save`);
   }
 }
 

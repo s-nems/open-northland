@@ -132,6 +132,16 @@ export interface MapSourceDeps {
   readonly running: RunningContent;
 }
 
+/** Where a map's files load from and the rules fingerprint of those files, from one read of the
+ *  registry: an installed map's fetch serves the revision that fingerprint was verified for, and
+ *  refuses its files once a later save or install replaced them. */
+export interface ServedMap {
+  readonly fetch: ContentFetch;
+  /** As installing or saving the map verified it, or as the shipped list names it; null for a map
+   *  the game does not serve. */
+  readonly rules: string | null;
+}
+
 export interface MapSourceRegistry {
   /** Every known map, including those still awaiting a rebuild or download. Read fresh on each call: an install from
    *  the catalogue screen shows in the next list. */
@@ -139,6 +149,8 @@ export interface MapSourceRegistry {
   find(mapId: string): Promise<MapSource | null>;
   /** The fetch that serves `mapId`'s files: its installed store's, else `fallback` (the page origin). */
   fetchFor(mapId: string, fallback?: ContentFetch): Promise<ContentFetch>;
+  /** That fetch with the rules fingerprint of the files it serves. */
+  served(mapId: string, fallback?: ContentFetch): Promise<ServedMap>;
 }
 
 export function createMapSourceRegistry(deps: MapSourceDeps): MapSourceRegistry {
@@ -164,21 +176,25 @@ export function createMapSourceRegistry(deps: MapSourceDeps): MapSourceRegistry 
     const [listed, local] = await Promise.all([deps.shipped(), installed()]);
     return mergeMapSources(listed, local, deps.running, shippedFetch);
   };
+  const served = async (mapId: string, fallback: ContentFetch = contentFetch): Promise<ServedMap> => {
+    const key = mapId.toLowerCase();
+    const source = (await sources(fallback)).find((item) => item.entry.id.toLowerCase() === key);
+    if (source === undefined) return { fetch: fallback, rules: null };
+    const installed = source.catalog ?? source.local;
+    // A shipped map's fetch is `fallback` itself.
+    if (installed === undefined) return { fetch: source.fetch, rules: source.entry.fingerprint };
+    return source.stale
+      ? { fetch: fallback, rules: null }
+      : { fetch: source.fetch, rules: installed.fingerprint };
+  };
   return {
     sources: () => sources(),
     async find(mapId) {
       const key = mapId.toLowerCase();
       return (await sources()).find((source) => source.entry.id.toLowerCase() === key) ?? null;
     },
-    async fetchFor(mapId, fallback = contentFetch) {
-      const key = mapId.toLowerCase();
-      const source = (await sources(fallback)).find((item) => item.entry.id.toLowerCase() === key);
-      return source !== undefined &&
-        (source.catalog !== undefined || source.local !== undefined) &&
-        !source.stale
-        ? source.fetch
-        : fallback;
-    },
+    fetchFor: async (mapId, fallback) => (await served(mapId, fallback)).fetch,
+    served,
   };
 }
 
@@ -193,12 +209,10 @@ export const findMapSource = (mapId: string): Promise<MapSource | null> => regis
 /** The fetch the map loaders read `mapId` through. */
 export const mapFetch = (mapId: string, fallback?: ContentFetch): Promise<ContentFetch> =>
   registry.fetchFor(mapId, fallback);
-
-/** The rules fingerprint of map `mapId` and its sub-maps as the game lists it now, which a save of
- *  any of them records; null for a map the game does not list. */
-export async function listedMapRules(mapId: string): Promise<string | null> {
-  return (await findMapSource(mapId))?.entry.fingerprint ?? null;
-}
+/** The fetch the map loaders read `mapId` through and the rules fingerprint of what it serves, the
+ *  whole map's, which a save of the map or of any of its sub-maps records. */
+export const servedMap = (mapId: string, fallback?: ContentFetch): Promise<ServedMap> =>
+  registry.served(mapId, fallback);
 
 /** The maps a list shows: every source this build reads as stored, those it will not play included. */
 export async function listedMapSources(): Promise<readonly MapSource[]> {

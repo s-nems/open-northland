@@ -285,19 +285,25 @@ describe('stagedSaveFrom', () => {
   it('parses staged bytes through the same seam that accepted them, BOM included', () => {
     const sim = demoSim();
     const bytes = savedBytes(sim);
-    expect(stagedSaveFrom(bytes, WORLD_TOKEN).header.tick).toBe(sim.tick);
-    expect(stagedSaveFrom(`\uFEFF${bytes}`, WORLD_TOKEN).header.tick).toBe(sim.tick);
+    expect(stagedSaveFrom(bytes, WORLD_TOKEN, MAP_RULES).header.tick).toBe(sim.tick);
+    expect(stagedSaveFrom(`\uFEFF${bytes}`, WORLD_TOKEN, MAP_RULES).header.tick).toBe(sim.tick);
   });
 
   it('throws for a staged save naming another world', () => {
     const bytes = savedBytes(demoSim(), 'another-map');
-    expect(() => stagedSaveFrom(bytes, WORLD_TOKEN)).toThrow(/names world "another-map"/);
+    expect(() => stagedSaveFrom(bytes, WORLD_TOKEN, MAP_RULES)).toThrow(/names world "another-map"/);
+  });
+
+  it('refuses a staged save taken before its map changed, and one of a map the game lists none of not', () => {
+    const bytes = savedBytes(demoSim());
+    expect(() => stagedSaveFrom(bytes, WORLD_TOKEN, EDITED_RULES)).toThrow(MapChangedSinceSave);
+    expect(stagedSaveFrom(bytes, WORLD_TOKEN, null).header.mapRulesFingerprint).toBe(MAP_RULES);
   });
 
   it("pins a sub-map's save to the sub-map's boot, never its map's", () => {
     const bytes = serializeSaveGame(exportSaveGame(demoSim(), { mapId: WORLD_TOKEN, subMapId: 's2' }));
-    expect(stagedSaveFrom(bytes, `${WORLD_TOKEN}.sub-s2`).header.subMapId).toBe('s2');
-    expect(() => stagedSaveFrom(bytes, WORLD_TOKEN)).toThrow(/names world "demo-test.sub-s2"/);
+    expect(stagedSaveFrom(bytes, `${WORLD_TOKEN}.sub-s2`, MAP_RULES).header.subMapId).toBe('s2');
+    expect(() => stagedSaveFrom(bytes, WORLD_TOKEN, MAP_RULES)).toThrow(/names world "demo-test.sub-s2"/);
   });
 });
 
@@ -374,7 +380,7 @@ describe('saveLoadSession save flow', () => {
     await h.session.saveGame('Groups');
     const slot = h.store.get('Groups');
     if (slot === undefined) throw new Error('Save not stored');
-    const { view } = stagedSaveFrom(await decodeSaveText(slot.bytes), WORLD_TOKEN).header;
+    const { view } = stagedSaveFrom(await decodeSaveText(slot.bytes), WORLD_TOKEN, MAP_RULES).header;
     expect(restoredControlGroups(view, SAVING_SEAT)).toEqual(groups);
     expect(restoredControlGroups(view, OTHER_SEAT)).toBeUndefined();
     expect(restoredControlGroups(null, SAVING_SEAT)).toBeUndefined();
@@ -428,7 +434,11 @@ describe('saveLoadSession save flow', () => {
     sim.step();
     await expect(saving).resolves.toEqual({ kind: 'saved' });
     const slot = h.store.get('Running session');
-    const save = stagedSaveFrom(await decodeSaveText(slot?.bytes ?? new Uint8Array()), WORLD_TOKEN);
+    const save = stagedSaveFrom(
+      await decodeSaveText(slot?.bytes ?? new Uint8Array()),
+      WORLD_TOKEN,
+      MAP_RULES,
+    );
     expect(save.header.tick).toBe(capturedTick);
     expect(slot?.meta.tick).toBe(capturedTick);
     expect(sim.tick).toBeGreaterThan(capturedTick);
@@ -447,7 +457,11 @@ describe('saveLoadSession reload hand-over', () => {
     const sim = demoSim();
     const h = harness(sim);
     await h.session.stageForReload();
-    const save = stagedSaveFrom(await decodeSaveText(h.staged[0] ?? new Uint8Array()), WORLD_TOKEN);
+    const save = stagedSaveFrom(
+      await decodeSaveText(h.staged[0] ?? new Uint8Array()),
+      WORLD_TOKEN,
+      MAP_RULES,
+    );
     expect(save.header.tick).toBe(sim.tick);
     expect(save.header.entry).toBe(ENTRY_SEARCH);
     expect(h.resumes).toEqual([true]);

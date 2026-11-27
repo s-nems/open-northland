@@ -1,5 +1,5 @@
 import { IR_VERSION } from '@open-northland/data/ir-version';
-import { listedMapRules } from '../../../content/map-source/index.js';
+import { servedMap } from '../../../content/map-source/index.js';
 import { GLYPH } from '../../../hud/dom/icons.js';
 import { button } from '../../../hud/dom/parts/dom.js';
 import { formatMessage, messages } from '../../../i18n/index.js';
@@ -56,7 +56,7 @@ export function loadScreen(open: (screen: MenuScreen) => void, launch: LaunchEnt
     const { header } = evaluated.save;
     // The entry boots on this build's content, which no other content version restores onto.
     if (header.irVersion !== IR_VERSION) return errors.wrongContent;
-    const mapRules = header.mapId === null ? null : await listedMapRules(header.mapId);
+    const mapRules = header.mapId === null ? null : (await servedMap(header.mapId)).rules;
     if (listedMapChanged(header, mapRules)) return errors.mapChanged;
     const search = relaunchSearch(header);
     if (search === null) return errors.corrupt;

@@ -1,7 +1,7 @@
 import { IR_VERSION } from '@open-northland/data/ir-version';
 import { type GameSession, isSpectator, localPlayerOf } from '@open-northland/lockstep';
 import { CLIENT_BUILD, GAME_VERSION } from '../build-version.js';
-import { listedMapRules } from '../content/map-source/index.js';
+import { servedMap } from '../content/map-source/index.js';
 import { scheduleFaultDrills } from '../diag/capture/drills.js';
 import { hasDebugFlag } from '../diag/debug-flags.js';
 import { diag, HASH_TRACE_DEBUG_FLAG } from '../diag/index.js';
@@ -19,15 +19,10 @@ import { startWorkerSession, type WorkerSession } from '../session/worker/worker
 import { formatSearch, introParam, SUB_MAP_PARAM } from '../view/params.js';
 import { bindDisplayMode } from '../view/platform/fullscreen.js';
 import { replaceEntryUrl } from '../view/platform/navigation-guard.js';
-import { listedMapChanged } from '../view/runtime/save-load/evaluate.js';
 import { type StagedSession, takeStagedSession } from '../view/runtime/save-load/index.js';
 import { type ReplayDocument, replayRefusalOn, replaySessionOf } from '../view/runtime/save-load/replay.js';
 import { worldTokenOf } from '../view/runtime/save-load/world-names.js';
-import {
-  haltOnChangedMap,
-  haltOnFailedRestore,
-  haltOnUnknownSubMap,
-} from '../view/runtime/world-bootstrap.js';
+import { haltOnFailedRestore, haltOnUnknownSubMap } from '../view/runtime/world-bootstrap.js';
 import { assembleMapWorld, type HostedMapWorld, presentMapWorld } from './map/boot.js';
 import { workerReports } from './map/worker-reports.js';
 import type { MapWorkerBoot, MapWorldDocuments, MapWorldPlacements } from './map/world-inputs.js';
@@ -58,11 +53,16 @@ export async function renderMap(canvas: HTMLCanvasElement, params: URLSearchPara
     haltOnUnknownSubMap(urlMapId, subMapParam);
     return;
   }
+  // The files the boot reads and the rules a staged save is held to, from one read of the map list.
+  const urlServed = urlMapId === null ? undefined : await servedMap(urlMapId);
   // Consumed before any other boot work: a staged session that fails from here on halts the boot
   // rather than silently starting a fresh world.
   let staged: StagedSession;
   try {
-    staged = await takeStagedSession(worldTokenOf({ mapId: urlMapId, subMapId: urlSubMapId }));
+    staged = await takeStagedSession(
+      worldTokenOf({ mapId: urlMapId, subMapId: urlSubMapId }),
+      urlServed?.rules ?? null,
+    );
   } catch (err) {
     scope.abort();
     haltOnFailedRestore(err);
@@ -109,12 +109,8 @@ export async function renderMap(canvas: HTMLCanvasElement, params: URLSearchPara
   }
   const stagedSave = staged.save;
   const replay = staged.replay;
-  const mapRulesFingerprint = mapId === null ? null : await listedMapRules(mapId);
-  if (stagedSave !== null && listedMapChanged(stagedSave.header, mapRulesFingerprint)) {
-    scope.abort();
-    haltOnChangedMap();
-    return;
-  }
+  // A replay opened on another address than its own map reads that map's files.
+  const served = mapId === null || mapId === urlMapId ? urlServed : await servedMap(mapId);
   // Held outside the boot so a boot that fails after the worker stood up still ends it.
   const booted: { session: WorkerSession<MapWorldPlacements> | null } = { session: null };
   const hostWorld = async (inputs: MapWorldDocuments): Promise<WorkerMapWorld> => {
@@ -149,7 +145,7 @@ export async function renderMap(canvas: HTMLCanvasElement, params: URLSearchPara
     hostWorld,
     mapId,
     ...(subMapId === null ? {} : { subMapId }),
-    mapRulesFingerprint,
+    ...(served === undefined ? {} : { served }),
     stagedSave,
     stagedReplay: replayDocument !== null,
     sessionFor: (roster) => mapSessionOf(replayDocument, params, roster),

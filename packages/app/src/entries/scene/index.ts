@@ -91,7 +91,7 @@ export async function renderSceneMode(canvas: HTMLCanvasElement, params: URLSear
   // staged save that fails from here on halts the boot rather than silently starting a fresh world.
   let staged: StagedSession;
   try {
-    staged = await takeStagedSession(worldToken);
+    staged = await takeStagedSession(worldToken, null);
   } catch (err) {
     haltOnFailedRestore(err);
     return;

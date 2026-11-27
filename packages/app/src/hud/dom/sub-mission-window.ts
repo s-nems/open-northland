@@ -6,6 +6,8 @@ import { holdHudKeys, openSystemDialog, systemDialogBody, systemDialogButton } f
 export interface SubMissionWindow {
   /** The handover failed: offer a retry, and staying on this map when the world is still there. */
   failed(retry: () => void, stay?: () => void): void;
+  /** The handover cannot be made, for the reason `why` says: offer staying on this map. */
+  refused(why: string, stay: () => void): void;
   dispose(): void;
 }
 
@@ -39,20 +41,26 @@ export function openSubMissionWindow(scale: number, kind: SubMissionTransition['
     dialog.close();
     host.remove();
   };
+  const choose = (then: () => void) => () => {
+    dispose();
+    then();
+  };
+  /** Shows `text` over `buttons`, the last of them focused. */
+  const settle = (text: string, buttons: readonly HTMLButtonElement[]): void => {
+    message.textContent = text;
+    actions.replaceChildren(...buttons);
+    actions.hidden = false;
+    buttons.at(-1)?.focus();
+  };
   return {
     failed(retry, stay) {
-      message.textContent = copy.failed;
-      const choose = (then: () => void) => () => {
-        dispose();
-        then();
-      };
-      const again = systemDialogButton(copy.retry, choose(retry));
-      actions.replaceChildren(
+      settle(copy.failed, [
         ...(stay === undefined ? [] : [systemDialogButton(copy.stay, choose(stay))]),
-        again,
-      );
-      actions.hidden = false;
-      again.focus();
+        systemDialogButton(copy.retry, choose(retry)),
+      ]);
+    },
+    refused(why, stay) {
+      settle(why, [systemDialogButton(copy.stay, choose(stay))]);
     },
     dispose,
   };

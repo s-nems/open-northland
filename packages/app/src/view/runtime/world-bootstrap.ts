@@ -26,6 +26,7 @@ import { postFxParam } from '../params.js';
 import { releaseDocument } from '../platform/navigation-guard.js';
 import { readStoredSettings } from '../settings/store.js';
 import type { GameViewDeps } from './game-view.js';
+import { MapChangedSinceSave } from './save-load/evaluate.js';
 
 /** Stands for a boot {@link loadLocalizedRealContentOrHalt} halted. */
 export const CONTENT_HALTED = Symbol('content halted');
@@ -148,26 +149,19 @@ export function haltOnUnknownSubMap(mapId: string | null, subMap: string): void 
   mountMessage(copy.unknownSubMapTitle, copy.unknownSubMapDetail, [navButton(copy.backToMenu, false, '')]);
 }
 
-/** Halt a boot whose staged save failed to restore. The staged bytes are already consumed, so the
- *  next boot of the same URL starts fresh instead of looping the failure. `detail` replaces the
- *  generic line when the boot knows what the player can act on. */
+/** Halt a boot whose staged save failed to restore, saying so of one taken before its map changed.
+ *  The staged bytes are already consumed, so the next boot of the same URL starts fresh instead of
+ *  looping the failure. `detail` replaces the generic line when the boot knows what the player can
+ *  act on. */
 export function haltOnFailedRestore(err: unknown, detail?: string): void {
-  diag.warn('boot', `staged save restore failed: ${String(err)}`);
-  haltLoad(detail ?? messages().common.loadFailedDetail);
-}
-
-/** Halt a boot whose staged save was taken before its map changed; the staged bytes are consumed as
- *  on a failed restore. */
-export function haltOnChangedMap(): void {
-  diag.warn('boot', 'the staged save was taken on other rules of its map');
-  haltLoad(messages().hud.loadErrors.mapChanged);
-}
-
-function haltLoad(detail: string): void {
   const copy = messages().common;
+  diag.warn('boot', `staged save restore failed: ${String(err)}`);
   dismissBootProgress();
   releaseDocument();
-  mountMessage(copy.loadFailedTitle, detail, [navButton(copy.backToMenu, false, '')]);
+  const said =
+    detail ??
+    (err instanceof MapChangedSinceSave ? messages().hud.loadErrors.mapChanged : copy.loadFailedDetail);
+  mountMessage(copy.loadFailedTitle, said, [navButton(copy.backToMenu, false, '')]);
 }
 
 /** The minimap's ground colours from the terrain set's per-type debug colours. */

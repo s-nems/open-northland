@@ -129,6 +129,19 @@ describe('map sub-mission worlds', () => {
     await expect(validateSavedMap(inputs, takenOn(TINY_FINGERPRINT))).resolves.toBeUndefined();
   });
 
+  it('refuses the return to a parent save taken before its map changed as such', async () => {
+    const pair = { campaignId: 0, missionId: 91 };
+    vi.mocked(mapsIndex.loadMapList).mockResolvedValue([
+      { id: 'child', fingerprint: TINY_FINGERPRINT, minimap: false, campaign: pair },
+      { id: 'parent', fingerprint: 'e2'.repeat(32), minimap: false },
+    ]);
+    const saved = parentSave();
+    const parent = { ...saved, header: { ...saved.header, mapRulesFingerprint: TINY_FINGERPRINT } };
+    const load = mapSubMissionLoader(inputs);
+    const child = await load({ kind: 'start', campaignId: 0, mapId: 91, mission: 0 }, parent);
+    await expect(load({ kind: 'end', mission: 1 }, child)).rejects.toBeInstanceOf(MapChangedSinceSave);
+  });
+
   it('passes a scene save without fetching map content: a scene builds its world from code', async () => {
     const parent = parentSave();
     await expect(

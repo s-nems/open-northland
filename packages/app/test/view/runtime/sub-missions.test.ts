@@ -9,9 +9,11 @@ import {
 } from '@open-northland/sim';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { testContent } from '../../../../sim/test/fixtures/content.js';
+import { messages } from '../../../src/i18n/index.js';
 import * as launch from '../../../src/launch.js';
 import { createExitLatch } from '../../../src/view/runtime/entry-exit.js';
 import * as codec from '../../../src/view/runtime/save-load/codec.js';
+import { MapChangedSinceSave } from '../../../src/view/runtime/save-load/evaluate.js';
 import * as pending from '../../../src/view/runtime/save-load/pending-store.js';
 import { storePendingLoad } from '../../../src/view/runtime/save-load/pending-store.js';
 import {
@@ -125,6 +127,7 @@ describe('createSubMissions', () => {
       },
       worldToken: 'saga',
       subMapId: null,
+      mapRulesFingerprint: null,
       ...(transition.kind === 'end' ? { parent } : {}),
       params: new URLSearchParams('map=saga'),
       prepare: async (_transition, current) => current,
@@ -139,23 +142,25 @@ describe('createSubMissions', () => {
     await vi.waitFor(() => expect(trace).toEqual(['record', 'stage', 'teardown']));
   });
 
+  const end = { kind: 'missionSubMission', transition: { kind: 'end', mission: 2 } } as const;
+  const subMapDeps = () => ({
+    host: { exportSave: vi.fn((options: ExportSaveOptions) => Promise.resolve(save(options))) },
+    hudScale: () => 1,
+    recordOnLeave: vi.fn(),
+    worldToken: 'saga-campaign_04_05',
+    subMapId: 's1',
+    mapRulesFingerprint: null,
+    params: new URLSearchParams('map=saga-campaign_04_05&subMap=s1'),
+    prepare: vi.fn(),
+    pause: vi.fn(),
+    resume: vi.fn(),
+    teardown: vi.fn(),
+    finish: vi.fn(),
+  });
+
   it('ends the mission when a sub-map with no parent save ends, with nothing to hand over to', () => {
-    const deps = {
-      host: { exportSave: vi.fn() },
-      hudScale: () => 1,
-      recordOnLeave: vi.fn(),
-      worldToken: 'saga-campaign_04_05',
-      subMapId: 's1',
-      mapRulesFingerprint: null,
-      params: new URLSearchParams('map=saga-campaign_04_05&subMap=s1'),
-      prepare: vi.fn(),
-      pause: vi.fn(),
-      resume: vi.fn(),
-      teardown: vi.fn(),
-      finish: vi.fn(),
-    };
+    const deps = subMapDeps();
     const subMissions = createSubMissions(deps);
-    const end = { kind: 'missionSubMission', transition: { kind: 'end', mission: 2 } } as const;
     expect(subMissions.onEvents([end])).toBe(true);
     expect(subMissions.onEvents([end])).toBe(true);
     expect(deps.finish).toHaveBeenCalledOnce();
@@ -164,5 +169,20 @@ describe('createSubMissions', () => {
         (spy) => spy.mock.calls.length,
       ),
     ).toEqual([0, 0, 0, 0]);
+  });
+
+  it('says a return to a map changed since the parent save was taken, offering to stay alone', async () => {
+    const deps = {
+      ...subMapDeps(),
+      parent: save({ mapId: 'saga-campaign_04_05' }),
+      prepare: vi.fn(() => Promise.reject(new MapChangedSinceSave('saga-campaign_04_05'))),
+    };
+    createSubMissions(deps).onEvents([end]);
+    const stay = messages().subMission.stay;
+    await vi.waitFor(() => expect(document.body.textContent).toContain(messages().hud.loadErrors.mapChanged));
+    const buttons = [...document.querySelectorAll<HTMLButtonElement>('.on-system-confirm__actions button')];
+    expect(buttons.map((button) => button.textContent)).toEqual([stay]);
+    buttons[0]?.click();
+    expect(deps.resume).toHaveBeenCalledOnce();
   });
 });

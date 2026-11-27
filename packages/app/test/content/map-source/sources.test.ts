@@ -1,6 +1,7 @@
 import type { MapsIndexEntry } from '@open-northland/data';
 import { MAP_FORMAT_VERSION } from '@open-northland/data/map-format';
 import { describe, expect, it } from 'vitest';
+import { readMapFiles } from '../../../src/content/map/documents.js';
 import { loadTerrainMap } from '../../../src/content/map/loader.js';
 import {
   createInstalledMapStore,
@@ -63,6 +64,9 @@ function record(
 }
 
 const RUNNING: RunningContent = { build: 'build-1', pack: 'a'.repeat(64), irVersion: IR };
+/** Another rules fingerprint than the one the installed files were verified for. */
+const ANNOUNCED_RULES = 'd1'.repeat(32);
+const LATER_REVISION = '00000000-0000-0000-0000-000000000002';
 const EDITOR_MAP = '0b5c1c0e-6a0f-4d43-9a39-0c1d2e3f4a5b';
 
 /** A map the editor saved under content version `irVersion`, its save finding `refused`; in the bin
@@ -201,6 +205,28 @@ describe('the map source layer', () => {
     expect(await registry.fetchFor('wyspa', page)).toBe(page);
     expect(await registry.fetchFor('unknown', page)).toBe(page);
     expect((await registry.find('CN-A'))?.catalog?.entryId).toBe('cn-a');
+  });
+
+  it('serves a map with the rules verified for the very files it serves, refusing them once replaced', async () => {
+    // The catalogue's row may announce another fingerprint than the one the install verified.
+    const store = await storeWith([record('cn-a', 'cn-a', IR, { fingerprint: ANNOUNCED_RULES })]);
+    const registry = createMapSourceRegistry({
+      shipped: async () => shipped,
+      store: () => store,
+      running: RUNNING,
+    });
+    const served = await registry.served('cn-a', page);
+    expect(served.rules).toBe(TINY_FINGERPRINT);
+    // The map is saved again between the read and the load of its files.
+    await store.install('cn-a', [
+      {
+        record: { ...record('cn-a', 'cn-a'), revision: LATER_REVISION, fingerprint: ANNOUNCED_RULES },
+        files: new Map([['.json', new TextEncoder().encode(JSON.stringify(TINY_MAP))]]),
+      },
+    ]);
+    await expect(readMapFiles('cn-a', served.fetch)).rejects.toThrow(/changed before loading/);
+    expect(await registry.served('wyspa', page)).toEqual({ fetch: page, rules: TINY_FINGERPRINT });
+    expect(await registry.served('unknown', page)).toEqual({ fetch: page, rules: null });
   });
 
   it('lists the shipped maps alone when the installed store fails or is missing', async () => {
