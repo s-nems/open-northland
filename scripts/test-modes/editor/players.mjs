@@ -177,6 +177,7 @@ export async function passPlayers(pass) {
   const added = await passStart(pass);
   await passOffer(pass);
   if (added !== null) await passDelete(pass, added);
+  await passUnfilled(pass);
 
   for (const tab of ['teams', 'room']) {
     await innerTab('.editor-players', PLAYERS_TABS, tab).click();
@@ -284,6 +285,67 @@ async function passDelete(pass, seat) {
   }
   await keyboardStays(page, fail, 'players: a player deleted');
   await undoRedo(pass, 'players: a deleted player', 'players', seatDeleted, { seat });
+}
+
+/** The first player a rule's line names as its player; null when no rule names one. */
+const namedSeat = () => {
+  const { script } = window.__opennorthlandEditor.model.main;
+  const rules = script.folders.flatMap((folder) => folder.rules);
+  const names = (rule, seat) =>
+    [...rule.conditions, ...rule.actions].some((line) => line.op !== 'raw' && line.player === seat);
+  return script.seats.find((entry) => rules.some((rule) => names(rule, entry.seat)))?.seat ?? null;
+};
+
+/** How many rules hold a typed line with a field left empty. */
+const emptyRules = () => {
+  const { script } = window.__opennorthlandEditor.model.main;
+  return script.folders
+    .flatMap((folder) => folder.rules)
+    .filter((rule) =>
+      [...rule.conditions, ...rule.actions].some(
+        (line) => line.op !== 'raw' && Object.values(line).includes(null),
+      ),
+    ).length;
+};
+
+/** Deleting a player that rules name: the toast leads to Reguły listing the rules left to fill in, the
+ *  trail back to Gracze, and an undo brings the player back. */
+async function passUnfilled(pass) {
+  const { page, fail, shot, stageTab } = pass;
+  const seat = await page.evaluate(namedSeat);
+  if (seat === null) return;
+  await page.locator(`[data-key="seat.${seat}.remove"]`).click();
+  await page.locator('.editor-dialog .on-button--primary').click();
+  if (!(await holdsSoon(page, seatDeleted, { seat, want: true }))) {
+    fail(`players: player ${seat} stays after „Usuń gracza”`);
+    return;
+  }
+  const emptyAfter = await page.evaluate(emptyRules);
+  const toFill = page.locator('.editor-toast__action', { hasText: `(${emptyAfter})` });
+  if ((await toFill.count()) === 0) {
+    fail(`players: the toast after deleting player ${seat} does not lead to ${emptyAfter} rules to fill in`);
+  } else {
+    await shot('players-unfilled-toast');
+    await toFill.click();
+    if ((await stageTab('rules').getAttribute('aria-selected')) !== 'true')
+      fail('players: the way to the rules to fill in does not open Reguły');
+    const listed = (await page.locator('.editor-rules__summary').textContent()) ?? '';
+    if (!listed.includes(` ${emptyAfter} `))
+      fail(`players: Reguły lists „${listed}” of the ${emptyAfter} rules to fill in`);
+    await keyboardStays(page, fail, 'players: the rules to fill in opened');
+    await shot('players-unfilled-rules');
+    // The rules stage's own pass reads the whole list.
+    await page.locator('.editor-rules__countactions .editor-rules__link:visible').last().click();
+    await page.locator('.editor-trail__way:visible').first().click();
+    if ((await stageTab('players').getAttribute('aria-selected')) !== 'true')
+      fail('players: the trail from the rules to fill in does not lead back to Gracze');
+    if ((await page.locator('[data-key="roster.unfilled"]:visible').count()) === 0)
+      fail('players: no standing line leads to the rules to fill in');
+  }
+  await page.keyboard.press('Control+z');
+  if (!(await holdsSoon(page, seatDeleted, { seat, want: false })))
+    fail(`players: an undo does not bring player ${seat} back`);
+  await keyboardStays(page, fail, 'players: the deleted player undone');
 }
 
 /** „Dodaj gracza”, then the new player's start placed on open ground with its kit as one step, then
