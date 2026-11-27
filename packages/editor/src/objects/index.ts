@@ -40,6 +40,18 @@ export {
 } from './landscape.js';
 export { brushNodes, groundKindAt, type LatticeNode } from './nodes.js';
 export {
+  isOwnedUnit,
+  joinedStart,
+  type NewOwnedUnit,
+  type OwnedChange,
+  type OwnedRefusal,
+  type OwnedUnit,
+  placeOwned,
+  restandOwned,
+  setJob,
+  setOwner,
+} from './owned.js';
+export {
   DENSITY,
   type LandscapePart,
   type LandscapePreset,

@@ -88,7 +88,7 @@ export function withPushed(
 export function placementRefusal(
   refusal: { readonly blocker: number | null },
   standing: readonly Unit[],
-): { readonly refused: StartRefusal; readonly by?: Unit } {
+): { readonly refused: 'noRoom' | 'taken'; readonly by?: Unit } {
   const by = refusal.blocker === null ? undefined : standing[refusal.blocker];
   return by === undefined ? { refused: 'noRoom' } : { refused: 'taken', by };
 }
