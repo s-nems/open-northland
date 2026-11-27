@@ -159,7 +159,7 @@ export function conversionNotes(report: ScriptLiftReport, map: MapDocuments): Co
 }
 
 /** Each loss of `notes` as a „Warto sprawdzić” finding about the whole map, its sentence the editor
- *  catalogue's `check.conversion.<kind>` in plural forms of its count. */
+ *  catalogue's `check.conversion.<kind>` filled with its count. */
 export function conversionFindings(notes: ConversionNotes): readonly Finding[] {
   return notes.lost.map(({ kind, count }) => ({
     check: CONVERSION_CHECKS[kind],
