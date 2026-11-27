@@ -3,13 +3,18 @@ import type { MetaDocument } from '@open-northland/data/map-format';
 import type { CopyStamp } from '@open-northland/editor/io';
 import { MapImportError } from '@open-northland/map-import/input';
 import { MAX_MAP_ZIP_BYTES } from '@open-northland/map-import/map-zip';
-import { convertLocalMap, LocalImportError } from '../../../content/local-import/client.js';
+import {
+  convertLocalMap,
+  LocalImportError,
+  type LocalImportOptions,
+} from '../../../content/local-import/client.js';
 import type { LocalImportProgress } from '../../../content/local-import/convert.js';
 import { pickDesktopMap } from '../../../content/local-import/desktop.js';
 import { watchFileDrops } from '../../../content/local-import/drop.js';
 import type { LocalMapInput } from '../../../content/local-import/input.js';
 import { localImportMessage } from '../../../content/local-import/message.js';
 import { localFilePicker } from '../../../content/local-import/picker.js';
+import type { LocalWorkerFailure } from '../../../content/local-import/protocol.js';
 import { loadMapConversionView } from '../../../content/local-import/view.js';
 import {
   button,
@@ -79,7 +84,7 @@ export interface MapFileLoad {
 }
 
 /** The game's local import in its own worker, lifted with the content rows of the running build. */
-async function convertWithGame(...[input, options]: Parameters<OriginalLoadDeps['convert']>) {
+async function convertWithGame(input: LocalMapInput, options: LocalImportOptions) {
   const view = await loadMapConversionView();
   return convertLocalMap({ input, installedAt: Date.now(), view }, options);
 }
@@ -87,7 +92,7 @@ async function convertWithGame(...[input, options]: Parameters<OriginalLoadDeps[
 const isAbort = (error: unknown): boolean => error instanceof DOMException && error.name === 'AbortError';
 
 /** The import failure `error` names, for a failure the game's local import raises. */
-function importFailureOf(error: unknown): string | null {
+function importFailureOf(error: unknown): LocalWorkerFailure | null {
   if (error instanceof LocalImportError) return error.failure;
   return error instanceof MapImportError ? error.kind : null;
 }
