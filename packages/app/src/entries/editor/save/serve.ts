@@ -1,13 +1,16 @@
 import {
   type AssetId,
   assetOfSuffix,
+  assetSuffix,
+  isMapFileSuffix,
   type LoweringRows,
   type MapContentNames,
   type MapFileSuffix,
   MetaDocument,
 } from '@open-northland/data/map-format';
-import { copyAsEditorMap, type SavedMap, saveMap, storedMapOf } from '@open-northland/editor/io';
+import { copyAsEditorMap, type SavedMap, saveMap, storedMapOf, storedTexts } from '@open-northland/editor/io';
 import type { DocumentRef, MapContent } from '@open-northland/editor/model';
+import { mapZip } from '@open-northland/map-import/map-zip';
 import { mapFilePath } from '../../../content/map-source/files.js';
 import {
   InstalledMapChangedError,
@@ -34,7 +37,7 @@ export interface SaveServerDeps {
 
 /** What the worker's global scope and a test's stand-in share. */
 export interface SavePort {
-  postMessage(message: SaveResponse): void;
+  postMessage(message: SaveResponse, transfer?: Transferable[]): void;
   onmessage: ((event: { readonly data: SaveRequest }) => void) | null;
 }
 
@@ -86,7 +89,10 @@ export function serveSaves(port: SavePort, deps: SaveServerDeps): void {
     queue = queue.then(async () => {
       try {
         if (opened === null) throw new Error('a save was asked for before its map');
-        port.postMessage(await save(opened, data, deps));
+        if (data.kind === 'export') {
+          const zip = await exported(opened, data);
+          port.postMessage({ kind: 'exported', id: data.id, zip }, [zip.buffer]);
+        } else port.postMessage(await save(opened, data, deps));
       } catch (error) {
         port.postMessage({ kind: 'refused', id: data.id, failure: failureOf(error) });
       }
@@ -95,6 +101,43 @@ export function serveSaves(port: SavePort, deps: SaveServerDeps): void {
 }
 
 type SaveOrder = Extract<SaveRequest, { kind: 'save' }>;
+type ExportOrder = Extract<SaveRequest, { kind: 'export' }>;
+
+/**
+ * The map as a save of it now would leave the store, as one zip, written nowhere: the stored map
+ * itself while the editor holds nothing a save has not stored, the map as it is open otherwise, and
+ * a map the store holds nothing of, or no longer as the editor opened it, as it is open alone.
+ */
+async function exported(session: Session, order: ExportOrder): Promise<Uint8Array<ArrayBuffer>> {
+  for (const change of order.changes) session.map = changed(session.map, change);
+  if (session.unread !== null) {
+    try {
+      session.stored = await readStored(session, session.unread, false);
+      session.unread = null;
+    } catch {
+      // The next save reads the store again and says why it may not write.
+    }
+  }
+  const last = session.stored;
+  const edited = order.changes.map(({ subMap, document }) => ({ subMap, document }) as DocumentRef);
+  const save = saveMap(session.map, edited, last?.saved ?? null, {
+    stamp: order.stamp,
+    assetFile: (id) => order.assets.get(id),
+    content: session.content,
+  });
+  const stored = save?.saved.stored ?? last?.saved.stored;
+  if (stored === undefined) throw new Error('a new map wrote no document');
+  const encoder = new TextEncoder();
+  const files = new Map<MapFileSuffix, Uint8Array>(
+    [...storedTexts(stored)].map(([suffix, text]) => [suffix, encoder.encode(text)]),
+  );
+  for (const asset of session.map.meta.assets) {
+    const suffix = assetSuffix(asset);
+    const file = order.assets.get(asset.id);
+    if (file !== undefined && isMapFileSuffix(suffix)) files.set(suffix, file.bytes);
+  }
+  return mapZip(session.map.meta.identity.id, files);
+}
 
 async function save(session: Session, order: SaveOrder, deps: SaveServerDeps): Promise<SaveResponse> {
   for (const change of order.changes) session.map = changed(session.map, change);

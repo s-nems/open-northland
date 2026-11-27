@@ -77,6 +77,7 @@ function saverIn(state: Partial<SaverState>) {
     get typing() {
       return shown.typing;
     },
+    exportZip: async () => null,
     async save() {
       calls.saves++;
       if (calls.next.saved) shown.unsaved = calls.unsavedAfter;

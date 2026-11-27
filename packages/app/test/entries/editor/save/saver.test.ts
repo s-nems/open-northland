@@ -1,15 +1,17 @@
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import type { MapFileSuffix, MetaDocument } from '@open-northland/data/map-format';
+import { type MapFileSuffix, type MetaDocument, validateMap } from '@open-northland/data/map-format';
 import { commitDocumentEdit, createHistory } from '@open-northland/editor/history';
+import { storedMapOf } from '@open-northland/editor/io';
 import { type MapModel, movedTerrain, openMapModel, resizeFrame } from '@open-northland/editor/model';
+import { readMapZip } from '@open-northland/map-import/map-zip';
 import { IDBFactory, IDBKeyRange } from 'fake-indexeddb';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { type MapDisk, nodeMapDisk } from '../../../../../desktop/src/maps/disk.js';
 import { serveMapPort } from '../../../../../desktop/src/maps/port.js';
 import { createDesktopMapStore } from '../../../../../desktop/src/maps/store.js';
-import { SUB_MAP } from '../../../../../editor/test/fixtures/map.js';
+import { CONTENT_NAMES, SUB_MAP } from '../../../../../editor/test/fixtures/map.js';
 import { MapStorageFullError } from '../../../../src/content/map-source/installed.js';
 import { desktopInstalledMapStorage } from '../../../../src/content/map-source/storage.js';
 import {
@@ -44,6 +46,27 @@ function raise(model: MapModel, height: number) {
 
 const retitle = (model: MapModel, title: string): void =>
   model.setMeta({ ...model.meta, title: { pol: title } }, ['texts']);
+
+/** What a zip of the open map holds: its documents' files, and the map they read as. */
+async function unzipped(zip: Uint8Array | null) {
+  if (zip === null) throw new Error('no zip was written');
+  const read = await readMapZip(zip);
+  if (!read.ok) throw new Error(`the zip does not read: ${read.refusal}`);
+  const map = validateMap(
+    { copy: 'whole', ...storedMapOf(read.texts), assets: read.assets },
+    CONTENT_NAMES,
+  ).map;
+  if (map === null) throw new Error('the zip holds no map');
+  const encoder = new TextEncoder();
+  const files = new Map<MapFileSuffix, Uint8Array>(
+    [...read.texts].map(([suffix, text]) => [suffix, encoder.encode(text)]),
+  );
+  return { mapId: read.mapId, map, files, assets: read.assets };
+}
+
+/** The files of the stored map that are documents. */
+const storedDocuments = (files: ReadonlyMap<MapFileSuffix, Uint8Array>) =>
+  new Map([...files].filter(([suffix]) => !suffix.startsWith('.asset-')));
 
 describe('saving the open map into the web library', () => {
   beforeEach(() => {
@@ -730,5 +753,67 @@ describe('saving the open map into the desktop library', () => {
     } finally {
       desktop.close();
     }
+  });
+});
+
+describe('the open map written to a zip', () => {
+  beforeEach(() => {
+    vi.stubGlobal('indexedDB', new IDBFactory());
+    vi.stubGlobal('IDBKeyRange', IDBKeyRange);
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('holds the stored map byte for byte once a save stored every change, and writes nothing', async () => {
+    const { storage, commits, open } = watchedStorage();
+    const model = copiedModel();
+    const picture = model.assetFiles.put({ type: 'image/png', bytes: PNG });
+    model.setMeta(
+      {
+        ...model.meta,
+        assets: [{ id: picture, type: 'image/png', bytes: PNG.byteLength, width: 1, height: 1 }],
+      },
+      ['texts'],
+    );
+    const saver = saverOf(model, false, () => directLink(open));
+    await saver.save();
+    const written = commits.length;
+    const zipped = await unzipped(await saver.exportZip());
+    const stored = (await storedMap(storage, COPY_ID)).files;
+    expect(zipped.mapId).toBe(COPY_ID);
+    expect(zipped.files).toEqual(storedDocuments(stored));
+    expect(zipped.assets.get(picture)?.bytes).toEqual(stored.get(`.asset-${picture}.png`));
+    expect(commits).toHaveLength(written);
+  });
+
+  it('holds the map as it is open while a change is unsaved, and leaves the store as it was', async () => {
+    const { storage, commits, open } = watchedStorage();
+    const model = copiedModel();
+    const saver = saverOf(model, false, () => directLink(open));
+    await saver.save();
+    const before = await storedMap(storage, COPY_ID);
+    raise(model, 77);
+    const zipped = await unzipped(await saver.exportZip());
+    expect(zipped.map.main.terrain.elevation[4]).toBe(77);
+    expect(zipped.map.meta.identity).toEqual({ ...before.meta.identity, revision: 2, saved: SAVED });
+    expect((await storedMap(storage, COPY_ID)).files).toEqual(before.files);
+    expect(saver.unsaved).toBe(true);
+    // The save stores what the zip held.
+    const written = commits.length;
+    await saver.save();
+    expect(commits).toHaveLength(written + 1);
+    expect(storedDocuments((await storedMap(storage, COPY_ID)).files)).toEqual(zipped.files);
+  });
+
+  it('holds a copy the library has nothing of, and the map as open after the store refused its save', async () => {
+    const { storage, refuseOnce, open } = watchedStorage();
+    const model = copiedModel();
+    const saver = saverOf(model, false, () => directLink(open));
+    expect((await unzipped(await saver.exportZip())).map.meta.identity.id).toBe(COPY_ID);
+    expect(await createInstalledMapStore(storage, { budget: null }).list()).toEqual([]);
+    await saver.save();
+    raise(model, 66);
+    refuseOnce(new MapStorageFullError());
+    expect((await saver.save()).saved).toBe(false);
+    expect((await unzipped(await saver.exportZip())).map.main.terrain.elevation[4]).toBe(66);
   });
 });

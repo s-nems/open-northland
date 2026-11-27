@@ -90,6 +90,16 @@ export type SaveRequest =
       readonly copy?: CopyStamp;
       /** Set to write over the stored map in the bin, which takes it out of the bin. */
       readonly restore?: true;
+    }
+  | {
+      readonly kind: 'export';
+      readonly id: number;
+      /** What changed since the last save the store took, as a save posts it. */
+      readonly changes: readonly PostedChange[];
+      /** The files of every asset the map lists that the editor holds. */
+      readonly assets: ReadonlyMap<AssetId, MapAssetFile>;
+      /** What a save now would stamp the map with. */
+      readonly stamp: SaveStamp;
     };
 
 export type SaveResponse =
@@ -104,4 +114,6 @@ export type SaveResponse =
       /** The assets the store holds of it. */
       readonly assets: readonly AssetId[];
     }
-  | { readonly kind: 'refused'; readonly id: number; readonly failure: SaveFailure };
+  | { readonly kind: 'refused'; readonly id: number; readonly failure: SaveFailure }
+  /** The map as one zip, its buffer transferred. */
+  | { readonly kind: 'exported'; readonly id: number; readonly zip: Uint8Array<ArrayBuffer> };

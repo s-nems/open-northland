@@ -81,6 +81,10 @@ export interface MapSaver {
   /** Saves the map over its stored version in the bin, which takes it out of the bin; a plain save
    *  refuses a map somebody moved there. */
   restoreAndSave(): Promise<SaveOutcome>;
+  /** The map as it is open now in one zip, as a save of it now would leave the store, which it does
+   *  not write: the stored map itself once a save stored every change. Null when the worker could
+   *  not write the zip. */
+  exportZip(): Promise<Uint8Array<ArrayBuffer> | null>;
   /** Whether a field holds typing of the map the model has not taken yet, which no save holds. */
   readonly typing: boolean;
   /** Tells whether a field holds typing of the map the model has not taken yet. */
@@ -194,12 +198,13 @@ export function createMapSaver(deps: MapSaverDeps): MapSaver {
     );
     return opened;
   };
-  const ask = (order: Omit<Extract<SaveRequest, { kind: 'save' }>, 'kind' | 'id'>): Promise<SaveResponse> => {
+  /** Posts the request `made` makes of its id; `own` is the store revision a plain save writes. */
+  const post = (made: (id: number) => SaveRequest, own: string | null): Promise<SaveResponse> => {
     const id = nextId++;
     return new Promise((resolve) => {
-      pending.set(id, { settle: resolve, own: order.copy === undefined ? order.revision : null });
+      pending.set(id, { settle: resolve, own });
       try {
-        connected().post({ kind: 'save', id, ...order });
+        connected().post(made(id));
       } catch (error) {
         pending.delete(id);
         const message = error instanceof Error ? error.message : String(error);
@@ -207,6 +212,8 @@ export function createMapSaver(deps: MapSaverDeps): MapSaver {
       }
     });
   };
+  const ask = (order: Omit<Extract<SaveRequest, { kind: 'save' }>, 'kind' | 'id'>): Promise<SaveResponse> =>
+    post((id) => ({ kind: 'save', id, ...order }), order.copy === undefined ? order.revision : null);
   /** The files of the listed assets the library is not known to hold; every listed one for a copy. */
   const assetsToSend = (all: boolean): Map<AssetId, MapAssetFile> => {
     const files = new Map<AssetId, MapAssetFile>();
@@ -232,8 +239,11 @@ export function createMapSaver(deps: MapSaverDeps): MapSaver {
       ...(copy === undefined ? {} : { copy }),
       ...(restore ? { restore: true } : {}),
     });
-    if (response.kind === 'refused') {
-      failure = response.failure;
+    if (response.kind !== 'saved') {
+      failure =
+        response.kind === 'refused'
+          ? response.failure
+          : { kind: 'failed', message: `the save worker answered a save with ${response.kind}` };
       return { saved: false, failure };
     }
     if (copy === undefined) {
@@ -325,6 +335,19 @@ export function createMapSaver(deps: MapSaverDeps): MapSaver {
     save: () => start('plain'),
     saveCopy: (copy) => start('copy', copy),
     restoreAndSave: () => start('restore'),
+    async exportZip() {
+      const response = await post(
+        (id) => ({
+          kind: 'export',
+          id,
+          changes: changesOf(model, model.edited(savedGeneration)),
+          assets: assetsToSend(true),
+          stamp: deps.stamp(),
+        }),
+        null,
+      );
+      return response.kind === 'exported' ? response.zip : null;
+    },
     get typing() {
       return typing;
     },
