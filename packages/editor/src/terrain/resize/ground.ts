@@ -45,7 +45,8 @@ export function settleResizedGround(
   const upkeep = terrainUpkeep(after, edit, rules, { protectHandPicked: true });
   const overlays = transitionBake(after, edit, rules.transitions);
   const overlap = overlapOf(before, frame);
-  const strips = movedSides(before, frame).map((side) => stripOf(side, overlap, frame));
+  const sides = movedSides(before, frame);
+  const strips = sides.map((side) => stripOf(side, overlap, frame));
   const oldRanks = before.names.materials.map((name) => rules.rankOf(name));
   const newRanks = after.names.materials.map((name) => rules.rankOf(name));
   const inside = (column: number, row: number): boolean =>
@@ -79,8 +80,12 @@ export function settleResizedGround(
         }
       }
     }
-    upkeep.groundChanged(strip);
-    upkeep.elevationChanged(strip);
+  }
+  // An exception the moved edge can reach stands within its reach of the old map's side: new cells hold none.
+  for (const side of sides) {
+    const band = bandOf(side, overlap, frame);
+    upkeep.groundChanged(band);
+    upkeep.elevationChanged(band);
   }
   tellCutTriangles(before, frame, (column, row) => {
     upkeep.patternChanged(column, row, 'a');
@@ -116,6 +121,36 @@ function stripOf(side: Side, overlap: ReturnType<typeof overlapOf>, frame: Resiz
       return { ...whole, maxRow: Math.min(lastRow, overlap.minRow + EDGE_REACH - 1) };
     case 'south':
       return { ...whole, minRow: Math.max(0, overlap.maxRow - EDGE_REACH + 1) };
+  }
+}
+
+/** The cells of the new map within {@link EDGE_REACH} of the old map's side along `side`, on both of its
+ *  sides: where a moved edge reaches the exceptions and the overlays the old map held. */
+function bandOf(side: Side, overlap: ReturnType<typeof overlapOf>, frame: ResizeFrame): CellBox {
+  const lastCol = frame.width - 1;
+  const lastRow = frame.height - 1;
+  const whole = { minCol: 0, maxCol: lastCol, minRow: 0, maxRow: lastRow };
+  const around = (edge: number, last: number) => ({
+    from: Math.max(0, edge - EDGE_REACH),
+    to: Math.min(last, edge + EDGE_REACH),
+  });
+  switch (side) {
+    case 'west': {
+      const { from, to } = around(overlap.minCol, lastCol);
+      return { ...whole, minCol: from, maxCol: to };
+    }
+    case 'east': {
+      const { from, to } = around(overlap.maxCol, lastCol);
+      return { ...whole, minCol: from, maxCol: to };
+    }
+    case 'north': {
+      const { from, to } = around(overlap.minRow, lastRow);
+      return { ...whole, minRow: from, maxRow: to };
+    }
+    case 'south': {
+      const { from, to } = around(overlap.maxRow, lastRow);
+      return { ...whole, minRow: from, maxRow: to };
+    }
   }
 }
 
