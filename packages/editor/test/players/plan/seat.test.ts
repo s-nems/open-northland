@@ -42,9 +42,13 @@ describe("a computer seat's switches", () => {
   it("drops a plan an edit made blank again from a seat that held none, and keeps another's", () => {
     const script = playersScript({ seats: [seatRow(2, 'red')] });
     const blank = { ...plan, disabledModules: [] };
+    /** The script an edit puts in place. */
+    const written = (held: boolean) => {
+      const [swap] = planEdit(script, blank, 'planSwitch', undefined, script, held).swaps;
+      return swap !== undefined && 'next' in swap ? swap.next : undefined;
+    };
     // The script stays as it was, which records no step.
-    expect(planEdit(script, blank, 'planSwitch', undefined, script, false).swaps[0]?.next).toBe(script);
-    const kept = planEdit(script, blank, 'planSwitch', undefined, script, true);
-    expect(kept.swaps[0]?.next).toMatchObject({ computer: [blank] });
+    expect(written(false)).toBe(script);
+    expect(written(true)).toMatchObject({ computer: [blank] });
   });
 });
