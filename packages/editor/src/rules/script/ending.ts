@@ -41,9 +41,10 @@ export interface EndingReading {
   readonly setting: EndingSetting | null;
   /**
    * What the editor wrote for the choice. `none`: nothing, where the choice writes something.
-   * `current`: what it would write now. `outdated`: what it wrote for other players than the map has
-   * now, or for the other kind of map. `edited`: ending rules, or goal table rows that count goods or
-   * people, that the author changed since or that the choice does not write.
+   * `current`: what it would write now. `outdated`: what it wrote for the other kind of map, or for
+   * players the map no longer has while it lacks the players the choice names. `edited`: ending rules
+   * that are not what the editor writes for the seats the map has now, or goal table rows that count
+   * goods or people, that the choice does not write: the author's to keep or drop.
    */
   readonly written: 'none' | 'current' | 'outdated' | 'edited';
   /** The choice writes a rule and waits for the players it names. */
@@ -70,20 +71,31 @@ export type EditedEnding = 'keep' | 'remove';
 const MIN_PLAYERS = 2;
 
 /** The seats a scenario's ending rule names: the human player who wins or loses, and the rivals it
- *  must see out. */
+ *  must see out; the seats allied with the human player at the start need not go. */
 export interface EndingSeats {
   readonly human: Seat;
   readonly rivals: readonly Seat[];
+  readonly allies: readonly Seat[];
 }
 
-/** The lowest human seat, and every other seat in use that can die, other human seats among them;
- *  null while the map lacks a human seat or has fewer than two seats in use. */
+/**
+ * The lowest human seat, and every other seat in use that can die, other human seats among them: a
+ * rival, or an ally where both seats start friendly toward each other. Null while the map lacks a
+ * human seat or has fewer than two seats in use.
+ */
 export function endingSeats(script: ScriptDocument): EndingSeats | null {
   const inUse = script.seats.filter((row) => row.type !== 'none');
   const human = inUse.find((row) => row.type === 'human');
   if (human === undefined || inUse.length < MIN_PLAYERS) return null;
-  const rivals = inUse.filter((row) => row !== human && row.neverDies !== true).map((row) => row.seat);
-  return { human: human.seat, rivals };
+  const friendly = (from: Seat, to: Seat): boolean =>
+    script.relations.some((row) => row.from === from && row.to === to && row.stance === 'friend');
+  const others = inUse.filter((row) => row !== human && row.neverDies !== true).map((row) => row.seat);
+  const allied = (seat: Seat): boolean => friendly(human.seat, seat) && friendly(seat, human.seat);
+  return {
+    human: human.seat,
+    rivals: others.filter((seat) => !allied(seat)),
+    allies: others.filter(allied),
+  };
 }
 
 /** A choice that writes a rule on a scenario. */
@@ -136,13 +148,13 @@ function writtenFor(rule: Rule, choice: Ending): { setting: RuleSetting; players
   const [action] = rule.actions;
   const human = action?.op === 'MissionWon' || action?.op === 'MissionFailed' ? action.player : null;
   if (typeof human !== 'number') return null;
-  const alone = (setting: RuleSetting) => ({ setting, players: { human, rivals: [] } });
+  const alone = (setting: RuleSetting) => ({ setting, players: { human, rivals: [], allies: [] } });
   switch (choice) {
     case 'eliminate': {
       const rivals = rule.conditions.map((line) => (line.op === 'PlayerDied' ? line.player : null));
       const seats = rivals.filter((seat) => typeof seat === 'number');
       return seats.length === rivals.length
-        ? { setting: { choice }, players: { human, rivals: seats } }
+        ? { setting: { choice }, players: { human, rivals: seats, allies: [] } }
         : null;
     }
     case 'goods':
@@ -188,17 +200,21 @@ function sameRule(written: Rule, rule: Rule): boolean {
 
 /**
  * What stands in `script` of what the editor wrote for the meta document's choice, judged by its own
- * shape whatever the map's kind: the ending's folder, with the setting and players its rule was written
- * for or null where the author changed it, and the goal table rows that count goods or people, with
- * the setting they hold or null where they hold another.
+ * shape whatever the map's kind: the ending's folder, with the setting its rule was written for, or null
+ * where its rule is not the rule the editor writes for the seats the map has now (the author's edit),
+ * and the goal table rows that count goods or people, with the setting they hold or null where they
+ * hold another. A map without the players a choice names judges the rule by the seats it names.
  */
 function writtenOf(meta: MetaDocument, script: ScriptDocument) {
   const { choice, folder: id } = meta.ending;
   const folder = id === undefined ? undefined : script.folders.find((one) => one.id === id);
   const [rule, ...others] = folder?.rules ?? [];
   const read = rule === undefined || others.length > 0 ? null : writtenFor(rule, choice);
+  const seats = endingSeats(script);
   const untouched =
-    rule !== undefined && read !== null && sameRule(endingRule(rule.id, read.setting, read.players), rule);
+    rule !== undefined &&
+    read !== null &&
+    sameRule(endingRule(rule.id, read.setting, seats ?? read.players), rule);
   const rows = (script.goals ?? []).filter(endsMatch);
   return {
     folder: folder === undefined ? undefined : { folder, rule, read: untouched ? read : null },
@@ -246,7 +262,7 @@ function checkedSetting(setting: EndingSetting): void {
     throw new RangeError(`rules: an ending counts from 1, not ${setting.amount}`);
   }
   if (!writesRule(setting)) return;
-  const { conditions, actions } = endingRule('r1', setting, { human: 0, rivals: [] });
+  const { conditions, actions } = endingRule('r1', setting, { human: 0, rivals: [], allies: [] });
   const valid =
     conditions.every((line) => GoalLine.safeParse(line).success) &&
     actions.every((line) => ResultLine.safeParse(line).success);

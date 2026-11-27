@@ -3,9 +3,9 @@ import { describe, expect, it } from 'vitest';
 import { createHistory } from '../../../src/history/index.js';
 import { saveDocuments } from '../../../src/io/index.js';
 import { commitEndingEdit } from '../../../src/rules/script/edit.js';
-import { type EndingSetting, readEnding, setEnding } from '../../../src/rules/script/ending.js';
+import { type EndingSetting, endingSeats, readEnding, setEnding } from '../../../src/rules/script/ending.js';
 import { addLine, setLine } from '../../../src/rules/script/lines.js';
-import { ruleOf } from '../../../src/rules/script/rules.js';
+import { ruleOf, withRule } from '../../../src/rules/script/rules.js';
 import { openedFixture } from '../../fixtures/map.js';
 import { openWithScript, rulesScript } from '../../fixtures/rules.js';
 import { canonicalScript } from '../../support/canonical-script.js';
@@ -152,8 +152,16 @@ describe('how the match ends', () => {
     expect(setEnding(scenario(), noHuman, timeLimit(60), LABEL).waiting).toBe(true);
   });
 
-  it('reads a rule written for other players as outdated, and rewrites it in place', () => {
+  it('reads a rule that differs from the one the seats on the map call for as the author’s', () => {
     const written = setEnding(scenario(), rulesScript(), { choice: 'eliminate' }, LABEL);
+    // The author took a rival out of the written rule: nothing puts it back without asking.
+    const trimmed = withRule(written.script, 'r6', (rule) => ({
+      ...rule,
+      conditions: rule.conditions.slice(0, 1),
+    }));
+    expect(readEnding(written.meta, trimmed).written).toBe('edited');
+    expect(() => setEnding(written.meta, trimmed, { choice: 'eliminate' }, LABEL)).toThrow();
+    // A seat that joined the map since reads the same way: the rule no longer sees every rival out.
     const joined = {
       ...written.script,
       seats: [
@@ -161,11 +169,28 @@ describe('how the match ends', () => {
         { seat: 3, type: 'computer', tribe: 'frank', colour: 'green' } as const,
       ],
     };
-    expect(readEnding(written.meta, joined).written).toBe('outdated');
-    const again = setEnding(written.meta, joined, { choice: 'eliminate' }, LABEL);
+    expect(readEnding(written.meta, joined).written).toBe('edited');
+    const again = setEnding(written.meta, joined, { choice: 'eliminate' }, LABEL, 'remove');
     expect(
-      ruleOf(again.script, 'r6').conditions.map((line) => line.op === 'PlayerDied' && line.player),
+      ruleOf(again.script, 'r7').conditions.map((line) => line.op === 'PlayerDied' && line.player),
     ).toEqual([1, 2, 3]);
+    // A map that lost the players the choice names reads the rule as written for others, and waits.
+    const alone = { ...written.script, seats: written.script.seats.slice(0, 1) };
+    expect(readEnding(written.meta, alone)).toMatchObject({ written: 'outdated', waiting: true });
+  });
+
+  it('leaves out of the rivals a seat allied with the human player at the start', () => {
+    const allied: ScriptDocument = {
+      ...rulesScript(),
+      relations: [
+        { from: 0, to: 2, stance: 'friend' },
+        { from: 2, to: 0, stance: 'friend' },
+      ],
+    };
+    expect(endingSeats(allied)).toEqual({ human: 0, rivals: [1], allies: [2] });
+    const edit = setEnding(scenario(), allied, { choice: 'eliminate' }, LABEL);
+    expect(ruleOf(edit.script, 'r6').conditions).toEqual([{ op: 'PlayerDied', player: 1 }]);
+    expect(readEnding(edit.meta, edit.script).written).toBe('current');
   });
 
   it('writes a skirmish’s goods or people as one goal table row, where the last such row stood', () => {
