@@ -103,3 +103,6 @@
 .on-hud .editor-compare__why {
   color: var(--text);
 }
+.on-hud .editor-compare__body > .editor-note {
+  margin-top: 8px;
+}
