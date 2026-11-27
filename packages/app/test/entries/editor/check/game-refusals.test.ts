@@ -68,6 +68,7 @@ describe("the game's refusals of the open map", () => {
     const notice = createRefusalNotice(editorMessages.check.gameRefusals, model, {
       openUnfilled: vi.fn(),
       openSeat,
+      openPlan: vi.fn(),
     });
     notice.show(createGameRefusals(model, CONTENT_NAMES).current());
     expect(notice.element.hidden).toBe(false);
@@ -80,12 +81,16 @@ describe("the game's refusals of the open map", () => {
     expect(notice.element.hidden).toBe(true);
   });
 
-  it("leads a rule's empty field to the rules left to fill, and a computer seat's nowhere yet", () => {
+  it("leads a rule's empty field to the rules left to fill, and a computer plan's to its field", () => {
     const model = openMapModel(openedFixture().map);
+    const plan = { seat: 3, allDisabled: false, computerDisabled: false, disabledModules: [], conditions: [] };
+    editScript(model, (script) => ({ ...script, computer: [{ ...plan, tasks: [], unparsed: [] }] }));
     const openUnfilled = vi.fn();
+    const openPlan = vi.fn();
     const notice = createRefusalNotice(editorMessages.check.gameRefusals, model, {
       openUnfilled,
       openSeat: vi.fn(),
+      openPlan,
     });
     const empty = (path: (string | number)[]) => [
       {
@@ -102,8 +107,9 @@ describe("the game's refusals of the open map", () => {
         omitted: 0,
       },
     ];
-    notice.show(empty(['computer', 0, 'lines', 2]));
-    expect(notice.element.querySelector('button')).toBeNull();
+    notice.show(empty(['computer', 0, 'tasks', 2, 'area']));
+    notice.element.querySelector('button')?.click();
+    expect(openPlan).toHaveBeenCalledExactlyOnceWith(3, ['tasks', 2, 'area']);
     notice.show(empty(['folders', 0, 'rules', 1, 'actions', 0]));
     notice.element.querySelector('button')?.click();
     expect(openUnfilled).toHaveBeenCalledOnce();

@@ -54,6 +54,23 @@ describe('travelTarget', () => {
     });
   });
 
+  it("a plan's step opens the seat's plan on the line or the control it changed", () => {
+    expect(travelTarget(playerStep('task', { seat: 2, number: 3 }), seats, 'roster')).toEqual({
+      tab: 'plan',
+      seat: 2,
+      key: 'actions:2:line',
+    });
+    expect(travelTarget(playerStep('planPost', { seat: 1 }), seats, 'teams')).toEqual({
+      tab: 'plan',
+      seat: 1,
+      key: 'plan.post',
+    });
+    expect(travelTarget(playerStep('conditionAdd', { seat: 5, number: 1 }), seats, 'roster')).toEqual({
+      tab: 'roster',
+      list: true,
+    });
+  });
+
   it("another stage's step goes nowhere", () => {
     expect(travelTarget({ key: 'rules.steps.add', params: {} }, seats, 'roster')).toBeNull();
   });
