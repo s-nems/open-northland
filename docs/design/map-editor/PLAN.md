@@ -401,7 +401,7 @@ make two packages unsafe to run at the same time. Only the integrator edits the 
 | M10-02 | Translation review | medium | every package that adds strings | i18n | no | todo |
 | M10-03 | Editor help pages | small | M9-03 | - | no | done |
 | M10-04 | Performance pass | medium | M3-03, M9-01, M6-03a | - | no | todo |
-| M10-05 | Contracts and docs | small | every package except M10-06 | AGENTS files | no | todo |
+| M10-05 | Contracts and docs | small | every package except M10-06 | AGENTS files | no | done |
 | M10-07 | End-to-end journeys | medium | M9-03, M9-04, M9-05, M8-05, M3-07, M4-03, M5-02c, M6-05b, M7-02 | - | no | done |
 | M10-06 | Final rebase, gates and review | medium | every other package | - | no | todo |
 
@@ -635,21 +635,18 @@ where it misses its target.
   scene and colours of a million cells) and otherwise in tasks under 210 ms; a 250 x 250 map opens in
   about 3.3 s. Probe: open `?editor&new=skirmish&width=1000&height=1000` with a long-task observer.
 
-#### M10-05 Contracts and docs (small)
-Goal: every contract change in "Definition of done" written; documents moved or removed as the owner
-decides.
-- The design mockup is a wireframe, not product code, so `biome.json` leaves it out of
-  `npm run check`; that exclusion goes when the mockup leaves the tree.
-- Verify: `npm run check:docs`.
-- From M10-03: the help (`entries/editor/help/`, words in `i18n/editor/<lang>/help.ts`) describes
-  only what had landed. Add, in all seven languages, what lands beside it: sub-maps (M9-04) in
-  „Mapy i gra” with the sub-map switch of the top bar. The pass's help step
-  (`scripts/test-modes/editor/help.mjs`) checks the pages by their tabs only.
-
 #### M10-06 Final rebase, gates and review (medium)
 Goal: rebase, run every gate in "Definition of done", one independent review per milestone diff,
 report to the owner. No merge without the owner's go.
 - Verify: the gates' outputs and the reviews in the report.
+- From M10-05: the document moves of "Definition of done" are this package's, in one commit after the
+  v1 fixture landed: FORMAT.md becomes `docs/formats/MAP-FORMAT.md` (without "Unknowns", "Choices" and
+  the engine work list), with every path that cites it corrected in code comments, MAP-FOLDER.md, the
+  data contract and DATA-FORMAT.md. Before `research/` and this file leave the tree, move the facts
+  public files point at: `derived-lanes.md` (the editor contract, `transition-rule.ts`),
+  `lane-encoding.md` (PERFORMANCE.md), and the comments that cite this plan. Code cites UI.md and
+  RULES.md in several hundred lines: they stay as the editor's documents unless the owner says
+  otherwise.
 
 ## Definition of done for the branch
 
