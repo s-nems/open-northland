@@ -13,7 +13,14 @@ import {
 } from '@open-northland/data/map-format';
 import { commitDocumentEdit, type DocumentSwap, type History, type RecordChange } from '../history/index.js';
 import { type CatalogueText, type MapContent, type MapModel, scopeOf } from '../model/index.js';
-import { type MapTextEntry, type MetaTextField, metaWords, type TextPlace } from './map-texts.js';
+import {
+  type MapTextEntry,
+  type MetaTextField,
+  metaWords,
+  type SubMapTextField,
+  subMapWords,
+  type TextPlace,
+} from './map-texts.js';
 import {
   BRIEFING_PARTS,
   recordsSwap,
@@ -29,6 +36,7 @@ export type TextStep =
   | 'mapName'
   | 'mapDescription'
   | 'subMapTitle'
+  | 'subMapDescription'
   | 'modeText'
   | 'ruleText'
   | 'playerName'
@@ -73,6 +81,7 @@ const PLACE_CHARS: Readonly<Record<TextPlace['kind'], number | null>> = {
   subMapTitle: MAX_TITLE_CHARS,
   modeName: MAX_TITLE_CHARS,
   description: MAX_DESCRIPTION_CHARS,
+  subMapDescription: MAX_DESCRIPTION_CHARS,
   modeDetail: MAX_DESCRIPTION_CHARS,
   record: null,
 };
@@ -110,6 +119,8 @@ function requiredStep(entry: MapTextEntry): TextStep {
       return 'mapDescription';
     case 'subMapTitle':
       return 'subMapTitle';
+    case 'subMapDescription':
+      return 'subMapDescription';
     case 'modeName':
     case 'modeDetail':
       return 'modeText';
@@ -140,16 +151,16 @@ export function setText(map: MapContent, entry: MapTextEntry, language: Language
     return { step, subMap: place.subMap, swaps: [recordsSwap(place.subMap, strings, records)], clipped };
   }
   const base = map.meta;
-  const words = place.kind === 'subMapTitle' ? subMapTitle(base, place.subMap) : metaWords(base, place.kind);
+  const words = 'subMap' in place ? subMapWords(base, place.kind, place.subMap) : metaWords(base, place.kind);
   const next = withWords(words, language, fitted);
   const kept = next === words || (REQUIRED_FIELDS.has(place.kind) && isEmpty(next));
   let meta = base;
-  if (!kept && place.kind === 'subMapTitle') {
-    const subMaps = base.subMaps.map((subMap) =>
-      subMap.id === place.subMap ? { ...subMap, title: next } : subMap,
-    );
-    meta = { ...base, subMaps };
-  } else if (!kept && place.kind !== 'subMapTitle') meta = withMetaWords(base, place.kind, next);
+  if (!kept) {
+    meta =
+      'subMap' in place
+        ? withSubMapWords(base, place.kind, place.subMap, next)
+        : withMetaWords(base, place.kind, next);
+  }
   return {
     step,
     subMap: null,
@@ -158,10 +169,21 @@ export function setText(map: MapContent, entry: MapTextEntry, language: Language
   };
 }
 
-function subMapTitle(meta: MetaDocument, id: SubMapId): TextWords {
-  const found = meta.subMaps.find((subMap) => subMap.id === id);
-  if (found === undefined) throw new Error(`texts: the map has no sub-map ${id}`);
-  return found.title;
+/** `meta` with the field `field` of every entry listing sub-map `id` holding `words`; a description
+ *  without words leaves. */
+function withSubMapWords(
+  meta: MetaDocument,
+  field: SubMapTextField,
+  id: SubMapId,
+  words: TextWords,
+): MetaDocument {
+  const subMaps = meta.subMaps.map((subMap) => {
+    if (subMap.id !== id) return subMap;
+    if (field === 'subMapTitle') return { ...subMap, title: words };
+    const { description: _, ...rest } = subMap;
+    return isEmpty(words) ? rest : { ...subMap, description: words };
+  });
+  return { ...meta, subMaps };
 }
 
 /** What removing a language takes from the map, for the dialog that asks first. */
@@ -203,7 +225,12 @@ export function removeLanguage(map: MapContent, language: Language, name: string
   let meta = (['title', 'description', 'modeName', 'modeDetail'] as const).reduce(strip, base);
   const subMaps = meta.subMaps.map((subMap) => {
     const title = without(subMap.title, true);
-    return title === subMap.title ? subMap : { ...subMap, title };
+    const description = subMap.description === undefined ? undefined : without(subMap.description, false);
+    if (title === subMap.title && description === subMap.description) return subMap;
+    const { description: _, ...rest } = subMap;
+    return description === undefined || isEmpty(description)
+      ? { ...rest, title }
+      : { ...rest, title, description };
   });
   if (subMaps.some((subMap, at) => subMap !== meta.subMaps[at])) meta = { ...meta, subMaps };
   const swaps: DocumentSwap[] = [{ document: 'meta', base, next: meta, parts: TEXT_PARTS }];

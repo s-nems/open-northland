@@ -23,6 +23,7 @@ import {
   setText,
   type TextEdit,
 } from '../../src/texts/index.js';
+import { SUB_MAP } from '../fixtures/map.js';
 import { revalidated, textsFixture } from '../fixtures/texts.js';
 
 const SAVED = { release: '0.9.1', at: '2026-11-02T10:00:00Z' };
@@ -108,6 +109,26 @@ describe('removing a language', () => {
       label: 'Stara strona',
       converted: { pol: [{ kind: 'text', style: 'body', text: 'Stara strona' }] },
     });
+    expect(revalidated(model, stored).ok).toBe(true);
+  });
+
+  it("takes a sub-map's description in the language, and the description once nothing else holds it", () => {
+    const { model, history, stored } = opened();
+    const place = { kind: 'subMapDescription', subMap: SUB_MAP } as const;
+    const write = (language: Language, text: string) => {
+      const entry = mapTexts(model).entryOf(place);
+      if (entry === undefined) throw new Error('a listed sub-map has a description entry');
+      commitTextEdit(model, history, setText(model, entry, language, text));
+    };
+    write('eng', 'Dark cave.');
+    write('pol', 'Ciemna grota.');
+    expect(removeLanguage(model, 'eng', 'English').texts).toBe(9);
+    commitTextEdit(model, history, removeLanguage(model, 'eng', 'English').edit);
+    expect(model.meta.subMaps[0]?.description).toEqual({ pol: 'Ciemna grota.' });
+    write('pol', '');
+    write('ger', 'Dunkle Höhle.');
+    commitTextEdit(model, history, removeLanguage(model, 'ger', 'Deutsch').edit);
+    expect(model.meta.subMaps[0]).not.toHaveProperty('description');
     expect(revalidated(model, stored).ok).toBe(true);
   });
 

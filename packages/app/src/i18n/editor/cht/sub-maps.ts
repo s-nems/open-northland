@@ -22,6 +22,8 @@ export const subMaps = {
     size: '{width} x {height} 格',
     none: '這張地圖沒有子地圖。',
     title: '子地圖名稱',
+    description: '子地圖簡介',
+    descriptionEmpty: '沒有簡介。子地圖不開啟簡報時，任務書會顯示簡介。',
     edit: '編輯',
     editTip: '在編輯器中開啟這張子地圖',
     shown: '你正在編輯它',

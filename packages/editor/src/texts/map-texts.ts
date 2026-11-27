@@ -20,11 +20,14 @@ import { showsText, type TextUse, textUses } from './uses.js';
 /** A text of the meta document that a map holds at most once. */
 export type MetaTextField = 'title' | 'description' | 'modeName' | 'modeDetail';
 
-/** Where a text of the map lives: a field of the meta document, a sub-map's title, or a record of the
- *  strings document of the main map (`subMap` null) or of a sub-map. */
+/** A text of the meta document that each sub-map has once. */
+export type SubMapTextField = 'subMapTitle' | 'subMapDescription';
+
+/** Where a text of the map lives: a field of the meta document, a sub-map's title or description, or a
+ *  record of the strings document of the main map (`subMap` null) or of a sub-map. */
 export type TextPlace =
   | { readonly kind: MetaTextField }
-  | { readonly kind: 'subMapTitle'; readonly subMap: SubMapId }
+  | { readonly kind: SubMapTextField; readonly subMap: SubMapId }
   | { readonly kind: 'record'; readonly subMap: SubMapId | null; readonly text: TextId };
 
 /** One text of the map as the Texts stage lists it. */
@@ -53,13 +56,21 @@ export function metaWords(meta: MetaDocument, field: MetaTextField): TextWords {
   }
 }
 
+/** The words of the sub-map field `field` of sub-map `id`; none where the map holds no such field.
+ *  Throws for a sub-map the map does not list. */
+export function subMapWords(meta: MetaDocument, field: SubMapTextField, id: SubMapId): TextWords {
+  const found = meta.subMaps.find((subMap) => subMap.id === id);
+  if (found === undefined) throw new Error(`texts: the map has no sub-map ${id}`);
+  return field === 'subMapTitle' ? found.title : (found.description ?? NO_WORDS);
+}
+
 /** The map's texts and the languages they are written in, each answer read off the documents in place. */
 export interface MapTexts {
   /**
-   * Every text of the map, in order: the meta document's title, description, sub-map titles, and on
-   * a map that is a mode the mode's name and detail; then per scope, the main map first, each record
-   * the scope names in the order of its first use, then every record nothing names, by id. An entry
-   * whose text, uses and place stay is the same object from answer to answer.
+   * Every text of the map, in order: the meta document's title, description, each sub-map's title and
+   * description, and on a map that is a mode the mode's name and detail; then per scope, the main map
+   * first, each record the scope names in the order of its first use, then every record nothing names,
+   * by id. An entry whose text, uses and place stay is the same object from answer to answer.
    */
   entries(): readonly MapTextEntry[];
   /** The entry at `place`; undefined for a place the map does not hold. */
@@ -236,17 +247,20 @@ export function mapTexts(map: MapContent): MapTexts {
       uses: [],
       shown: true,
     });
+    const subMapField = (kind: SubMapTextField, subMap: SubMapId): MapTextEntry => ({
+      place: { kind, subMap },
+      words: subMapWords(meta, kind, subMap),
+      uses: [],
+      shown: true,
+    });
     const entries = [
       field('title'),
       field('description'),
-      ...meta.subMaps.map(
-        ({ id, title }): MapTextEntry => ({
-          place: { kind: 'subMapTitle', subMap: id },
-          words: title,
-          uses: [],
-          shown: true,
-        }),
-      ),
+      // A hostile meta document may list one sub-map twice; its texts are those of its first entry.
+      ...[...new Set(meta.subMaps.map(({ id }) => id))].flatMap((id) => [
+        subMapField('subMapTitle', id),
+        subMapField('subMapDescription', id),
+      ]),
       ...(meta.listing.mode === undefined ? [] : [field('modeName'), field('modeDetail')]),
     ];
     metaHeld = { meta, entries };
@@ -265,11 +279,9 @@ export function mapTexts(map: MapContent): MapTexts {
     },
     entryOf(place) {
       if (place.kind !== 'record') {
+        const subMap = 'subMap' in place ? place.subMap : null;
         return metaEntries(map.meta).find(
-          (entry) =>
-            entry.place.kind === place.kind &&
-            (place.kind !== 'subMapTitle' ||
-              (entry.place.kind === 'subMapTitle' && entry.place.subMap === place.subMap)),
+          ({ place: held }) => held.kind === place.kind && ('subMap' in held ? held.subMap : null) === subMap,
         );
       }
       const scope = place.subMap === null ? map.main : map.subMaps.get(place.subMap);

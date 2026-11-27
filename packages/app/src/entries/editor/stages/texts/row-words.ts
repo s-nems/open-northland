@@ -116,6 +116,7 @@ function offeredLength(row: TextRow): number | null {
     case 'modeName':
       return OFFERED_NAME_CHARS;
     case 'mapDescription':
+    case 'subMapDescription':
     case 'modeDetail':
       return OFFERED_DESCRIPTION_CHARS;
     default:

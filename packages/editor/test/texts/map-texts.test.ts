@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import { createHistory } from '../../src/history/index.js';
 import { openMapModel } from '../../src/model/index.js';
-import { isMissing, type MapTextEntry, mapTexts } from '../../src/texts/index.js';
+import { commitTextEdit, isMissing, type MapTextEntry, mapTexts, setText } from '../../src/texts/index.js';
 import { SUB_MAP } from '../fixtures/map.js';
 import { textsFixture } from '../fixtures/texts.js';
 
@@ -8,8 +9,8 @@ import { textsFixture } from '../fixtures/texts.js';
 const placeOf = ({ place }: MapTextEntry): string =>
   place.kind === 'record'
     ? `${place.subMap ?? ''}/${place.text}`
-    : place.kind === 'subMapTitle'
-      ? `subMapTitle ${place.subMap}`
+    : 'subMap' in place
+      ? `${place.kind} ${place.subMap}`
       : place.kind;
 
 function opened() {
@@ -24,6 +25,7 @@ describe('the map texts', () => {
       'title',
       'description',
       `subMapTitle ${SUB_MAP}`,
+      `subMapDescription ${SUB_MAP}`,
       'modeName',
       'modeDetail',
       ...['t2', 't3', 't4', 't6', 't7', 't5', 't1', 't8', 't9', 't10', 't11', 't12', 't13'].map(
@@ -91,5 +93,16 @@ describe('a missing translation', () => {
       .filter((entry) => isMissing(entry, 'ger', 'pol'))
       .filter((entry) => entry.uses[0]?.kind === 'page');
     expect(pages.map(placeOf)).toEqual(['/t10', '/t11', `${SUB_MAP}/t1`]);
+  });
+
+  it("counts a sub-map's description once it is written in the required language", () => {
+    const { model, texts } = opened();
+    const place = { kind: 'subMapDescription', subMap: SUB_MAP } as const;
+    const before = texts.missingCount('eng');
+    const entry = texts.entryOf(place);
+    if (entry === undefined) throw new Error('a listed sub-map has a description entry');
+    commitTextEdit(model, createHistory(), setText(model, entry, 'pol', 'Ciemna grota.'));
+    expect(texts.missingCount('eng')).toBe(before + 1);
+    expect(texts.entryOf(place)?.words).toEqual({ pol: 'Ciemna grota.' });
   });
 });

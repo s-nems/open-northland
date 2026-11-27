@@ -23,6 +23,8 @@ export const subMaps = {
     size: '{width} x {height} pól',
     none: 'Ta mapa nie ma map podrzędnych.',
     title: 'Nazwa mapy podrzędnej',
+    description: 'Opis mapy podrzędnej',
+    descriptionEmpty: 'Bez opisu. Księga misji pokazuje opis, gdy mapa podrzędna nie otwiera odprawy.',
     edit: 'Edytuj',
     editTip: 'Otwiera tę mapę podrzędną w edytorze',
     shown: 'Edytujesz ją teraz',

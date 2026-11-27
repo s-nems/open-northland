@@ -3,7 +3,7 @@
 import type { SubMapId } from '@open-northland/data/map-format';
 import { createHistory } from '@open-northland/editor/history';
 import { openMapModel } from '@open-northland/editor/model';
-import { renameSubMap } from '@open-northland/editor/sub-maps';
+import { describeSubMap, renameSubMap } from '@open-northland/editor/sub-maps';
 import { afterEach, describe, expect, it } from 'vitest';
 import { openedFixture, SUB_MAP } from '../../../../../editor/test/fixtures/map.js';
 import { createSubMapList } from '../../../../src/entries/editor/sub-maps/list.js';
@@ -27,6 +27,7 @@ async function listOf(shown: SubMapId | null) {
       addRefusal: () => (model.meta.subMaps.length > 0 ? 'pełna' : null),
       add: () => done.push('add'),
       rename: (id, typed) => (renameSubMap(model, history, id, typed) === null ? null : 'odrzucona'),
+      describe: (id, typed) => describeSubMap(model, history, id, typed),
       remove: (id) => done.push(`remove ${id}`),
       dialogOpen: () => false,
     },
@@ -41,7 +42,7 @@ async function listOf(shown: SubMapId | null) {
     [...list.element.querySelectorAll('.editor-submaps__size')].map((size) => size.textContent);
   const note = () =>
     [...list.element.querySelectorAll('.editor-fieldnote:not([hidden])')].map((each) => each.textContent);
-  return { model, done, find, sizes, note };
+  return { model, history, done, find, sizes, note };
 }
 
 describe('the sub-map list', () => {
@@ -68,6 +69,24 @@ describe('the sub-map list', () => {
     expect(note()).toEqual([]);
     // The row stays, so the keyboard stays in the field it renamed.
     expect(document.activeElement).toBe(title);
+  });
+
+  it('describes a sub-map from its field, takes an emptied description off, and shows an undo', async () => {
+    const { model, history, find } = await listOf(null);
+    const description = find<HTMLTextAreaElement>('.editor-submaps__description');
+    expect([description.value, description.placeholder]).toEqual([
+      '',
+      'Bez opisu. Księga misji pokazuje opis, gdy mapa podrzędna nie otwiera odprawy.',
+    ]);
+    description.value = '  Ciemna grota pod górą.  ';
+    description.dispatchEvent(new Event('change'));
+    expect(model.meta.subMaps[0]?.description).toEqual({ pol: 'Ciemna grota pod górą.' });
+    expect(description.value).toBe('Ciemna grota pod górą.');
+    description.value = '';
+    description.dispatchEvent(new Event('change'));
+    expect(model.meta.subMaps[0]).not.toHaveProperty('description');
+    history.undo();
+    expect(description.value).toBe('Ciemna grota pod górą.');
   });
 
   it('says beside „Dodaj mapę podrzędną” why the map takes no further sub-map', async () => {

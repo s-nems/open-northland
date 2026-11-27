@@ -9,6 +9,7 @@ import { formatMessage } from '../../../i18n/index.js';
 import { shownMapText } from '../shell/map-text.js';
 import { createNote } from '../shell/note.js';
 import { showStored, writeStored } from '../shell/stored-text.js';
+import { OFFERED_DESCRIPTION_CHARS } from '../stages/texts/map-tab.js';
 import type { SubMapActions } from './actions.js';
 import './sub-maps.css';
 
@@ -32,15 +33,19 @@ export interface SubMapList {
 interface Row {
   readonly item: HTMLElement;
   readonly title: HTMLInputElement;
+  readonly description: HTMLTextAreaElement;
   readonly size: HTMLElement;
   readonly remove: HTMLButtonElement;
 }
 
+/** The lines a sub-map's description field shows: an editor design value. */
+const DESCRIPTION_ROWS = 2;
+
 /**
- * The map's sub-maps, each with its name as a field in the map's required language, its size, „Edytuj”,
- * which shows it, and „Usuń”; then „Dodaj mapę podrzędną”, and that they play in single-player only.
- * A name the map refuses is said beside it and the name stays. It follows the meta document, an undo
- * included.
+ * The map's sub-maps, each with its name and description as fields in the map's required language, its
+ * size, „Edytuj”, which shows it, and „Usuń”; then „Dodaj mapę podrzędną”, and that they play in
+ * single-player only. A name the map refuses is said beside it and the name stays. It follows the meta
+ * document, an undo included.
  */
 export function createSubMapList(deps: SubMapListDeps): SubMapList {
   const { model, actions } = deps;
@@ -73,6 +78,11 @@ export function createSubMapList(deps: SubMapListDeps): SubMapList {
     const title = meta.subMaps.find((subMap) => subMap.id === id)?.title;
     return shownMapText(title?.[meta.language] ?? Object.values(title ?? {})[0] ?? '');
   };
+  /** The description in the map's required language, which the field writes; empty without one. */
+  const descriptionOf = (id: SubMapId): string => {
+    const { meta } = model;
+    return meta.subMaps.find((subMap) => subMap.id === id)?.description?.[meta.language] ?? '';
+  };
   const rowOf = (id: SubMapId): Row => {
     const item = element('li', 'editor-submaps__row');
     const title = quietTextField(element('input', 'editor-submaps__title'));
@@ -94,6 +104,23 @@ export function createSubMapList(deps: SubMapListDeps): SubMapList {
       title.select();
     });
     rowNote.clearsOnLeaving(item);
+    const description = element('textarea', 'editor-submaps__description');
+    description.rows = DESCRIPTION_ROWS;
+    description.maxLength = OFFERED_DESCRIPTION_CHARS;
+    description.spellcheck = false;
+    description.placeholder = own.descriptionEmpty;
+    description.setAttribute('aria-label', own.description);
+    setTip(description, own.description);
+    description.addEventListener('change', () => {
+      actions.describe(id, description.value);
+      writeStored(description, descriptionOf(id));
+    });
+    description.addEventListener('keydown', (event) => {
+      if (event.key !== 'Escape' || description.value === descriptionOf(id)) return;
+      event.preventDefault();
+      writeStored(description, descriptionOf(id));
+      description.select();
+    });
     const size = element('span', 'editor-note editor-submaps__size');
     const edit = button('on-button editor-submaps__edit');
     write(edit, own.edit);
@@ -106,8 +133,8 @@ export function createSubMapList(deps: SubMapListDeps): SubMapList {
     const remove = button('on-button editor-submaps__remove', GLYPH.bin);
     remove.setAttribute('aria-label', own.remove);
     remove.addEventListener('click', () => actions.remove(id));
-    item.append(title, size, edit, remove, rowNote.element);
-    return { item, title, size, remove };
+    item.append(title, size, edit, remove, rowNote.element, description);
+    return { item, title, description, size, remove };
   };
 
   let shown: unknown = null;
@@ -122,6 +149,7 @@ export function createSubMapList(deps: SubMapListDeps): SubMapList {
       held.set(id, row);
       const title = titleOf(id);
       showStored(row.title, title);
+      showStored(row.description, descriptionOf(id));
       setTip(row.remove, formatMessage(own.removeTip, { title }));
       const terrain = model.subMaps.get(id)?.terrain;
       write(row.size, formatMessage(own.size, { width: terrain?.width ?? 0, height: terrain?.height ?? 0 }));

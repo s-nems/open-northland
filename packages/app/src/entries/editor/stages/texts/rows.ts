@@ -21,6 +21,7 @@ export type TextKind =
   | 'mapName'
   | 'mapDescription'
   | 'subMapTitle'
+  | 'subMapDescription'
   | 'modeName'
   | 'modeDetail'
   | 'unused';
@@ -42,6 +43,7 @@ const LINE_KINDS: Readonly<Partial<Record<GoalOp | ResultOp, TextKind>>> = {
  *  body. Every other text is one line. */
 const LINE_KINDS_HOLDING_BREAKS: ReadonlySet<TextKind> = new Set([
   'mapDescription',
+  'subMapDescription',
   'modeDetail',
   'pageText',
 ]);
@@ -103,6 +105,8 @@ export function placeKey(place: TextPlace): string {
       return `${place.subMap ?? ''}/${place.text}`;
     case 'subMapTitle':
       return `title/${place.subMap}`;
+    case 'subMapDescription':
+      return `description/${place.subMap}`;
     default:
       return place.kind;
   }
@@ -178,6 +182,7 @@ const META_KINDS = {
   title: 'mapName',
   description: 'mapDescription',
   subMapTitle: 'subMapTitle',
+  subMapDescription: 'subMapDescription',
   modeName: 'modeName',
   modeDetail: 'modeDetail',
 } as const satisfies Readonly<Record<Exclude<TextPlace['kind'], 'record'>, TextKind>>;
@@ -216,7 +221,7 @@ export function createRowMaker(map: MapContent): (entry: MapTextEntry) => TextRo
     const key = placeKey(place);
     if (place.kind !== 'record') {
       const where: RowWhere =
-        place.kind === 'subMapTitle'
+        'subMap' in place
           ? { kind: 'subMap', subMap: place.subMap }
           : place.kind === 'modeName' || place.kind === 'modeDetail'
             ? { kind: 'mode' }

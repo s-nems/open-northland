@@ -23,6 +23,8 @@ export const subMaps = {
     size: '{width} x {height} cells',
     none: 'This map has no sub-maps.',
     title: 'Name of the sub-map',
+    description: 'Description of the sub-map',
+    descriptionEmpty: 'No description. The mission book shows it when the sub-map opens no briefing.',
     edit: 'Edit',
     editTip: 'Opens this sub-map in the editor',
     shown: 'You are editing it now',

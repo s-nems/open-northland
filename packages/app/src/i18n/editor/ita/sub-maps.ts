@@ -23,6 +23,9 @@ export const subMaps = {
     size: '{width} x {height} caselle',
     none: 'Questa mappa non ha mappe secondarie.',
     title: 'Nome della mappa secondaria',
+    description: 'Descrizione della mappa secondaria',
+    descriptionEmpty:
+      'Nessuna descrizione. Il libro della missione la mostra quando la mappa secondaria non apre un briefing.',
     edit: 'Modifica',
     editTip: "Apre questa mappa secondaria nell'editor",
     shown: 'La stai modificando ora',

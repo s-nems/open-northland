@@ -23,6 +23,9 @@ export const subMaps = {
     size: '{width} x {height} Felder',
     none: 'Diese Karte hat keine Unterkarten.',
     title: 'Name der Unterkarte',
+    description: 'Beschreibung der Unterkarte',
+    descriptionEmpty:
+      'Keine Beschreibung. Das Missionsbuch zeigt sie, wenn die Unterkarte kein Briefing öffnet.',
     edit: 'Bearbeiten',
     editTip: 'Öffnet diese Unterkarte im Editor',
     shown: 'Du bearbeitest sie gerade',

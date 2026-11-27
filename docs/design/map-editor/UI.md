@@ -1199,9 +1199,11 @@ pokoju”.
 Below the add-ons: „Mapy podrzędne” with the list and „Dodaj mapę podrzędną”. Sub-maps play in
 single-player only; the list says so. A row holds the sub-map's name as a field in the map's required
 language (an empty name and one another sub-map carries are refused beside it), its size, „Edytuj”,
-which shows it, and „Usuń”, which asks first: „Usunąć mapę podrzędną „…”?” names its terrain's size,
-its rules, briefing pages and texts, and the rules of other maps that start it, whose field turns empty
-to fill in; the toast offers „Cofnij” and those rules. „Dodaj mapę podrzędną” opens „Nowa mapa
+which shows it, and „Usuń”, and under them its description in the same language, which the mission
+book shows when the sub-map opens no briefing page; an emptied description goes. „Usuń” asks first:
+„Usunąć mapę podrzędną „…”?” names its terrain's size, its rules, briefing pages and texts, and the
+rules of other maps that start it, whose field turns empty to fill in; the toast offers „Cofnij” and
+those rules. „Dodaj mapę podrzędną” opens „Nowa mapa
 podrzędna” with the size, ground and name of „Nowa mapa”, and the new sub-map shows at once. The top
 bar's switch lists „Mapa główna”, every sub-map and „Dodaj mapę podrzędną”; switching builds the view
 anew on the stage open. A sub-map's Reguły and Gracze say in place of „Jak kończy się gra” and
@@ -1241,7 +1243,7 @@ list left (300 px, 250 px under 1500 px wide) and detail right; the other tabs a
 | Fallback line | „Gdy brakuje tłumaczenia, gracz zobaczy tekst po polsku.” | Always visible. |
 
 A text is "missing" in a language when it has text in the required language, its rule is not „Pomiń w
-grze”, and the translation is empty. Counted: map name, map description, the titles of sub-maps, the
+grze”, and the translation is empty. Counted: map name, map description, the titles and descriptions of sub-maps, the
 name and detail of „Tryb tej mapy” (FORMAT.md `listing.mode`), player names, rule texts,
 title and text of editor-made briefing pages. Voice recordings are never counted. The required language
 is the map's `language` (FORMAT.md "Meta document"): the editor's interface language for a new map,
