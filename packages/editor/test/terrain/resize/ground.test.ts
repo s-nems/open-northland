@@ -1,8 +1,6 @@
 import { HALF_CELLS_PER_CELL } from '@open-northland/data';
-import { transitionRef } from '@open-northland/data/map-format';
 import { describe, expect, it } from 'vitest';
 import {
-  type EditorTerrain,
   type MapModel,
   movedTerrain,
   NO_ROUGHNESS_EXCEPTION,
@@ -13,17 +11,8 @@ import {
 } from '../../../src/model/index.js';
 import { groundRules } from '../../../src/terrain/ground-rules.js';
 import { settleResizedGround } from '../../../src/terrain/resize/ground.js';
-import {
-  BARE_LAYER,
-  LAYERS_PER_CELL,
-  pairOfCorners,
-  ruledCorners,
-  ruledKind,
-  ruledLayers,
-  triangleKinds,
-} from '../../../src/terrain/transition-rule.js';
-import { triangleRankA, triangleRankB } from '../../../src/terrain/triangles.js';
 import { GROUND_TRANSITIONS, GROUND_VIEW } from '../../support/ground.js';
+import { misbaked, misruled } from '../../support/ruled-checks.js';
 import { ruledMap, RULED_SIZE as SIZE } from '../../support/ruled-map.js';
 
 const RULES = groundRules(GROUND_VIEW, GROUND_TRANSITIONS);
@@ -41,86 +30,6 @@ function settle(model: MapModel, request: ResizeRequest): ResizeFrame {
   return frame;
 }
 
-/** The rank of the material of each pattern the rules give, by its name. */
-const RANK_OF_PATTERN = new Map(
-  RULES.materials.flatMap((_, rank) =>
-    Array.from({ length: SIZE.width * SIZE.height }, (_, cell) => [
-      RULES.patternAt(rank, cell % SIZE.width, Math.floor(cell / SIZE.width)),
-      rank,
-    ]),
-  ) as [string, number][],
-);
-
-/** Each triangle whose stored pattern is not of the material the rules give it, the lowest-priority one
- *  of its corners: `column row triangle`. A cell the old map did not have must hold the pattern the
- *  rules give its very place. */
-function misbaked(terrain: EditorTerrain, isNew: (column: number, row: number) => boolean): string[] {
-  const { width, height, lanes, names } = terrain;
-  const ranks = names.materials.map((name) => RULES.rankOf(name));
-  const wrong: string[] = [];
-  for (let row = 0; row < height; row++) {
-    for (let column = 0; column < width; column++) {
-      const cell = row * width + column;
-      const ruled = {
-        a: triangleRankA(lanes.materials, ranks, width, height, column, row),
-        b: triangleRankB(lanes.materials, ranks, width, height, column, row),
-      };
-      for (const triangle of ['a', 'b'] as const) {
-        const stored = names.patterns[(triangle === 'a' ? lanes.groundA : lanes.groundB)[cell] ?? 0] ?? '';
-        const right = isNew(column, row)
-          ? stored === RULES.patternAt(ruled[triangle], column, row)
-          : RANK_OF_PATTERN.get(stored) === ruled[triangle];
-        if (!right) wrong.push(`${column} ${row} ${triangle}`);
-      }
-    }
-  }
-  return wrong;
-}
-
-/**
- * Each layer whose stored overlay is not the rule's answer for the whole terrain: `column row slot`. A
- * layer may hold either of the kind's records the rule writes, picked by place, where the map before
- * held it; a cell the old map did not have must hold the very record the rule picks there.
- */
-function misruled(terrain: EditorTerrain, isNew: (column: number, row: number) => boolean): string[] {
-  const { width, height, lanes, names } = terrain;
-  const kinds = names.patterns.map((name) => RULES.transitions.kindOf(name));
-  const whole = { minCol: 0, maxCol: width - 1, minRow: 0, maxRow: height - 1 };
-  const read = triangleKinds(
-    width,
-    whole,
-    (cell) => kinds[lanes.groundA[cell] ?? 0] ?? 0,
-    (cell) => kinds[lanes.groundB[cell] ?? 0] ?? 0,
-  );
-  const ruled = ruledLayers(width, height, read, whole, RULES.transitions.drawn);
-  const slots = [
-    ['transitionsA1', 'a', 0],
-    ['transitionsB1', 'b', 0],
-    ['transitionsA2', 'a', 1],
-    ['transitionsB2', 'b', 1],
-  ] as const;
-  const wrong: string[] = [];
-  for (let cell = 0; cell < width * height; cell++) {
-    const [column, row] = [cell % width, Math.floor(cell / width)];
-    for (const [slot, [lane, triangle, layer]] of slots.entries()) {
-      const answer = ruled[cell * LAYERS_PER_CELL + slot] ?? BARE_LAYER;
-      const ref = transitionRef(lanes[lane][cell] ?? 0);
-      const record = ref === undefined ? null : (names.transitions[ref.record] ?? '');
-      const right =
-        answer === BARE_LAYER
-          ? ref === undefined
-          : ref !== undefined &&
-            record !== null &&
-            ref.pair === pairOfCorners(triangle, ruledCorners(answer)) &&
-            (isNew(column, row)
-              ? record === RULES.transitions.recordAt(ruledKind(answer), column, row, triangle, layer)
-              : RULES.transitions.kindOfRecord(record) === ruledKind(answer));
-      if (!right) wrong.push(`${column} ${row} ${slot}`);
-    }
-  }
-  return wrong;
-}
-
 describe('settled resized ground', () => {
   it('bakes the ground a growth brings and the edges it moves as the rules bake a whole map', () => {
     for (const anchor of ['se', 'c', 'nw'] as const) {
@@ -133,8 +42,8 @@ describe('settled resized ground', () => {
         row < frame.north ||
         column >= frame.west + SIZE.width ||
         row >= frame.north + SIZE.height;
-      expect(misbaked(terrain, isNew), anchor).toEqual([]);
-      expect(misruled(terrain, isNew), anchor).toEqual([]);
+      expect(misbaked(terrain, RULES, isNew), anchor).toEqual([]);
+      expect(misruled(terrain, RULES, isNew), anchor).toEqual([]);
     }
   });
 
@@ -143,11 +52,11 @@ describe('settled resized ground', () => {
       const { model } = ruledMap(RULES);
       settle(model, { width: 60, height: 60, anchor });
       expect(
-        misbaked(model.main.terrain, () => false),
+        misbaked(model.main.terrain, RULES, () => false),
         anchor,
       ).toEqual([]);
       expect(
-        misruled(model.main.terrain, () => false),
+        misruled(model.main.terrain, RULES, () => false),
         anchor,
       ).toEqual([]);
     }
