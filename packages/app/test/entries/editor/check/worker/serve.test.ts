@@ -78,4 +78,21 @@ describe('the check worker', () => {
     await check.check();
     expect([check.failed, check.checkedAt]).toEqual([false, model.generation]);
   });
+
+  it('ends the checks a worker still held once a post to it is refused', async () => {
+    const model = openMapModel(openedFixture().map);
+    let checks = 0;
+    // A worker that never answers, and whose second check the browser refuses to post.
+    const check = createGameStageCheck(model, FIXTURE_CHECK_CONTENT, () => ({
+      post(request) {
+        if (request.kind === 'check' && ++checks === 2) throw new Error('could not be cloned');
+      },
+      listen: () => undefined,
+      close: () => undefined,
+    }));
+    const ended: string[] = [];
+    void check.check().then(() => ended.push('held'));
+    await check.check().then(() => ended.push('refused'));
+    expect([ended, check.failed]).toEqual([['held', 'refused'], true]);
+  });
 });

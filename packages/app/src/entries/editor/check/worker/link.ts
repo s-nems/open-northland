@@ -102,13 +102,14 @@ export function createGameStageCheck(
           opened.post({ kind: 'check', id, changes });
           postedAt = at;
         } catch (error) {
-          // A build whose worker the host dropped, or a post the browser refused: the next check
-          // starts a worker with the map as it stands.
+          // A build whose worker the host dropped, or a post the browser refused: the checks the
+          // closed link held end with it, and the next check starts a worker with the map as it stands.
           diag.warn('content', 'the map check did not run', { error: String(error) });
-          pending.delete(id);
           link?.close();
           link = null;
           failed = true;
+          for (const { settle } of pending.values()) settle();
+          pending.clear();
           resolve();
         }
       });
