@@ -5,8 +5,7 @@
 // question, which leaves the map as it was.
 import { holdsSoon, keyboardStays } from './steps.mjs';
 
-/** The Reguły stage's tab and its „Dodatki” tab, by their places. */
-const RULES_STAGE = 3;
+/** The place of the Reguły stage's „Dodatki” tab. */
 const ADDONS_TAB = 4;
 /** A view built anew on another scope opens in seconds; a loaded machine takes far longer. */
 const REBUILT_TIMEOUT_MS = 180_000;
