@@ -213,6 +213,7 @@ describe('„Moje mapy”', () => {
         },
         exportZip: async () => ({ kind: 'failed' }),
         importZip: async () => ({ imported: false, failure: { kind: 'failed', message: 'none' } }),
+        importConverted: async () => ({ imported: false, failure: { kind: 'failed', message: 'none' } }),
         dispose: () => undefined,
       },
       copyStamp: () => ({ id: COPY_OF_COPY, made: SAVED, pack: PACK }),
@@ -250,6 +251,7 @@ describe('„Moje mapy”', () => {
           return { kind: 'zip', zip: new Uint8Array([0x50, 0x4b]) };
         },
         importZip: async () => ({ imported: false, failure: { kind: 'zip', refusal: 'noMap' } }),
+        importConverted: async () => ({ imported: false, failure: { kind: 'failed', message: 'none' } }),
         dispose: () => undefined,
       },
       exportOpenMap: async (toast) => {
@@ -321,6 +323,7 @@ describe('„Moje mapy”', () => {
         copy: async () => ({ copied: false, failure: { kind: 'unreadable' } }),
         exportZip: async () => ({ kind: 'failed' }),
         importZip: async () => ({ imported: false, failure: { kind: 'failed', message: 'none' } }),
+        importConverted: async () => ({ imported: false, failure: { kind: 'failed', message: 'none' } }),
         dispose: () => undefined,
       },
       copyStamp: () => null,

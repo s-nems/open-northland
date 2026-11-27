@@ -1,5 +1,6 @@
 import {
   type AssetId,
+  assetOfSuffix,
   assetSuffix,
   type LoweringRows,
   MAP_DOCUMENT_SUFFIXES,
@@ -11,6 +12,7 @@ import {
   validateMap,
 } from '@open-northland/data/map-format';
 import { assetUses } from '@open-northland/editor/assets';
+import { type ConversionNotes, conversionNotes } from '@open-northland/editor/check';
 import { copyAsEditorMap, saveMap, storedMapOf } from '@open-northland/editor/io';
 import { openMapModel } from '@open-northland/editor/model';
 import { MAX_MAP_ZIP_BYTES, mapZip, readMapZip } from '@open-northland/map-import/map-zip';
@@ -99,6 +101,33 @@ export async function importMapZip(into: ImportInto, order: ImportOrder, now: nu
   const zip = await readMapZip(new Uint8Array(await order.file.arrayBuffer()));
   if (!zip.ok) return refuse({ kind: 'zip', refusal: zip.refusal });
   return (await storeNewMap(into, zip, order, now)).imported;
+}
+
+type ConvertedOrder = Extract<LibraryRequest, { kind: 'importConverted' }>;
+
+/** Stores a map the game's local import converted from the original format as a new map
+ *  (`storeNewMap`), with the notes of what its conversion lost and changed. */
+export async function importConvertedMap(
+  into: ImportInto,
+  order: ConvertedOrder,
+  now: number,
+): Promise<{ readonly map: ImportedMap; readonly notes: ConversionNotes }> {
+  const decoder = new TextDecoder('utf-8', { fatal: true });
+  const texts = new Map<MapFileSuffix, string>();
+  const assets = new Map<AssetId, MapAssetFile>();
+  for (const [suffix, bytes] of order.converted.files) {
+    const asset = assetOfSuffix(suffix);
+    if (asset !== null) assets.set(asset.id, { type: asset.type, bytes });
+    else {
+      try {
+        texts.set(suffix, decoder.decode(bytes));
+      } catch {
+        refuse({ kind: 'zip', refusal: 'damaged' });
+      }
+    }
+  }
+  const stored = await storeNewMap(into, { mapId: order.converted.mapId, texts, assets }, order, now);
+  return { map: stored.imported, notes: conversionNotes(order.converted.report, stored.read) };
 }
 
 /**

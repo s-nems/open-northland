@@ -1,5 +1,12 @@
-import type { LoweringRows, MapContentNames, MetaDocument } from '@open-northland/data/map-format';
+import type {
+  LoweringRows,
+  MapContentNames,
+  MapFileSuffix,
+  MetaDocument,
+} from '@open-northland/data/map-format';
+import type { ConversionNotes } from '@open-northland/editor/check';
 import type { CopyStamp } from '@open-northland/editor/io';
+import type { ScriptLiftReport } from '@open-northland/map-import';
 import type { MapZipRefusal } from '@open-northland/map-import/map-zip';
 import type { CheckedStage } from '../../../content/map-source/installed.js';
 import type { MissingFile } from '../map-file/refusal.js';
@@ -28,6 +35,16 @@ export interface ImportedMap {
   /** The first stage of the game's loader that refuses it, a draft's reason; null for a map the game
    *  plays. */
   readonly refused: CheckedStage | null;
+}
+
+/** One map the game's local import converted from the original format. */
+export interface ConvertedFiles {
+  /** The id its documents name. */
+  readonly mapId: string;
+  /** Its documents and assets by suffix, as the conversion wrote them. */
+  readonly files: ReadonlyMap<MapFileSuffix, Uint8Array>;
+  /** How its script lifted. */
+  readonly report: ScriptLiftReport;
 }
 
 export type LibraryRequest =
@@ -74,6 +91,18 @@ export type LibraryRequest =
       readonly taken: readonly MetaDocument['title'][];
       /** The store revision the map's record takes. */
       readonly storeRevision: string;
+    }
+  | {
+      readonly kind: 'importConverted';
+      readonly id: number;
+      /** The converted map, its buffers transferred. */
+      readonly converted: ConvertedFiles;
+      /** The new identity the map takes in the library. */
+      readonly copy: CopyStamp;
+      /** The titles a copy keeps clear of, as for a zip. */
+      readonly taken: readonly MetaDocument['title'][];
+      /** The store revision the map's record takes. */
+      readonly storeRevision: string;
     };
 
 export type LibraryResponse =
@@ -88,4 +117,11 @@ export type LibraryResponse =
    *  map no more. */
   | { readonly kind: 'notExported'; readonly id: number; readonly missing: MissingFile | null }
   | { readonly kind: 'imported'; readonly id: number; readonly map: ImportedMap }
+  /** A converted map stored, with what its conversion lost and changed. */
+  | {
+      readonly kind: 'converted';
+      readonly id: number;
+      readonly map: ImportedMap;
+      readonly notes: ConversionNotes;
+    }
   | { readonly kind: 'notImported'; readonly id: number; readonly failure: ImportFailure };

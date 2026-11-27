@@ -1,8 +1,16 @@
 import type { LoweringRows, MapContentNames, MetaDocument } from '@open-northland/data/map-format';
+import type { ConversionNotes } from '@open-northland/editor/check';
 import type { CopyStamp } from '@open-northland/editor/io';
 import type { ZipExport } from '../map-file/refusal.js';
 import type { MapLoad } from '../save/documents.js';
-import type { CopyFailure, ImportedMap, ImportFailure, LibraryRequest, LibraryResponse } from './protocol.js';
+import type {
+  ConvertedFiles,
+  CopyFailure,
+  ImportedMap,
+  ImportFailure,
+  LibraryRequest,
+  LibraryResponse,
+} from './protocol.js';
 
 /** The page's end of the library worker. */
 export interface LibraryLink {
@@ -20,6 +28,12 @@ export type CopyOutcome =
 /** How a read of a map's file ended: the map the library took, or why it took none. */
 export type ImportOutcome =
   | { readonly imported: true; readonly map: ImportedMap }
+  | { readonly imported: false; readonly failure: ImportFailure };
+
+/** How storing a converted map ended: the map the library took with its conversion's notes, or why it
+ *  took none. */
+export type ConvertedOutcome =
+  | { readonly imported: true; readonly map: ImportedMap; readonly notes: ConversionNotes }
   | { readonly imported: false; readonly failure: ImportFailure };
 
 export interface LibraryClientDeps {
@@ -45,6 +59,13 @@ export interface LibraryClient {
   exportZip(mapId: string): Promise<ZipExport>;
   /** Reads the map of `file` into the library as the new map `copy`, its title clear of `taken`. */
   importZip(file: Blob, copy: CopyStamp, taken: readonly MetaDocument['title'][]): Promise<ImportOutcome>;
+  /** Stores the converted map `converted` as the new map `copy`, its title clear of `taken`; its
+   *  buffers move to the worker. */
+  importConverted(
+    converted: ConvertedFiles,
+    copy: CopyStamp,
+    taken: readonly MetaDocument['title'][],
+  ): Promise<ConvertedOutcome>;
   dispose(): void;
 }
 
@@ -80,12 +101,15 @@ export function createLibraryClient(deps: LibraryClientDeps): LibraryClient {
     );
     return opened;
   };
-  const ask = (request: (id: number) => LibraryRequest): Promise<LibraryResponse | Error> => {
+  const ask = (
+    request: (id: number) => LibraryRequest,
+    transfer: Transferable[] = [],
+  ): Promise<LibraryResponse | Error> => {
     const id = nextId++;
     return new Promise((resolve) => {
       pending.set(id, resolve);
       try {
-        connected().post(request(id));
+        connected().post(request(id), transfer);
       } catch (error) {
         pending.delete(id);
         resolve(error instanceof Error ? error : new Error(String(error)));
@@ -141,6 +165,23 @@ export function createLibraryClient(deps: LibraryClientDeps): LibraryClient {
       });
       if (response instanceof Error) return failed(response.message);
       if (response.kind === 'imported') return { imported: true, map: response.map };
+      if (response.kind === 'notImported') return { imported: false, failure: response.failure };
+      return failed(`the library worker answered ${response.kind}`);
+    },
+    async importConverted(converted, copy, taken) {
+      const buffers = new Set<ArrayBuffer>();
+      for (const bytes of converted.files.values())
+        if (bytes.buffer instanceof ArrayBuffer) buffers.add(bytes.buffer);
+      const response = await ask(
+        (id) => ({ kind: 'importConverted', id, converted, copy, taken, storeRevision: deps.revision() }),
+        [...buffers],
+      );
+      const failed = (message: string): ConvertedOutcome => ({
+        imported: false,
+        failure: { kind: 'failed', message },
+      });
+      if (response instanceof Error) return failed(response.message);
+      if (response.kind === 'converted') return { imported: true, map: response.map, notes: response.notes };
       if (response.kind === 'notImported') return { imported: false, failure: response.failure };
       return failed(`the library worker answered ${response.kind}`);
     },

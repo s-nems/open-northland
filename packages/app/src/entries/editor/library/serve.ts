@@ -5,7 +5,7 @@ import { inBin, MapStorageFullError } from '../../../content/map-source/installe
 import { loadMapDocuments, type MapLoad } from '../save/documents.js';
 import { editorRecord, savedFiles } from '../save/record.js';
 import type { SaveStore } from '../save/serve.js';
-import { ImportRefused, importMapZip, storedMapZip } from './map-file.js';
+import { ImportRefused, importConvertedMap, importMapZip, storedMapZip } from './map-file.js';
 import type { CopyFailure, ImportFailure, LibraryRequest, LibraryResponse } from './protocol.js';
 
 export interface LibraryServerDeps {
@@ -78,9 +78,12 @@ export function serveLibrary(port: LibraryPort, deps: LibraryServerDeps): void {
             id: data.id,
             map: await importMapZip(opened, data, deps.now()),
           });
+        } else if (data.kind === 'importConverted') {
+          const { map, notes } = await importConvertedMap(opened, data, deps.now());
+          port.postMessage({ kind: 'converted', id: data.id, map, notes });
         } else port.postMessage({ kind: 'copied', id: data.id, mapId: await copy(opened, data, deps) });
       } catch (error) {
-        if (data.kind === 'import')
+        if (data.kind === 'import' || data.kind === 'importConverted')
           port.postMessage({ kind: 'notImported', id: data.id, failure: importFailureOf(error) });
         else port.postMessage({ kind: 'refused', id: data.id, failure: failureOf(error) });
       }
