@@ -1,12 +1,11 @@
 import type { LoweringRows, MapContentNames, MetaDocument } from '@open-northland/data/map-format';
 import { createHistory, type History } from '@open-northland/editor/history';
-import { inBin, installedMapStore, loadMapSources } from '../../../content/map-source/index.js';
 import { holdEditorPlace } from '../../../update/watcher.js';
 import { EDITOR_PARAM } from '../../../view/editor-address.js';
 import { desktopMapsPort } from '../../../view/platform/desktop-bridge.js';
 import { holdDocument, replaceEntryUrl } from '../../../view/platform/navigation-guard.js';
 import type { LibraryClient } from '../library/client.js';
-import { copyTitle } from '../save/copy-name.js';
+import { copyTitle, listedTitles } from '../save/copy-name.js';
 import { type OpenedMap, saveStamp } from '../save/open.js';
 import { keepLibrary } from '../save/persist.js';
 import { createMapSaver, type MapSaver, workerSaveLink } from '../save/saver.js';
@@ -63,20 +62,8 @@ export function openEditorSession(
   let view: SessionView | null = null;
   let building: Promise<void> = Promise.resolve();
   const history = settlingHistory(createHistory(), () => view?.settle());
-  // A copy keeps clear of every name the game lists and of the maps in the editor's bin, which may
-  // come back; lists the page cannot read name none.
-  const takenTitles = async (): Promise<readonly MetaDocument['title'][]> => {
-    const [listed, records] = await Promise.all([
-      loadMapSources().catch(() => []),
-      installedMapStore()
-        ?.list()
-        .catch(() => []) ?? [],
-    ]);
-    const binned = records.filter(inBin).flatMap((record) => record.index.name ?? []);
-    return [...listed.flatMap((source) => source.entry.name ?? []), ...binned];
-  };
   const copyTitleOf = async (title: MetaDocument['title']): Promise<MetaDocument['title'] | null> =>
-    copyTitle(title, await takenTitles());
+    copyTitle(title, await listedTitles());
   const saver = createMapSaver({
     model,
     stored,
@@ -126,7 +113,7 @@ export function openEditorSession(
     saver,
     library,
     revision,
-    takenTitles,
+    takenTitles: listedTitles,
     show(next) {
       view = next;
       if (next !== null) debug ??= debugHandle();

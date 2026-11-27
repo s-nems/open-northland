@@ -1,5 +1,6 @@
 import { LANGUAGES, type Language } from '@open-northland/data';
 import { MAX_TITLE_CHARS, type MetaDocument } from '@open-northland/data/map-format';
+import { inBin, installedMapStore, loadMapSources } from '../../../content/map-source/index.js';
 import { formatMessage, messages } from '../../../i18n/index.js';
 
 type Title = MetaDocument['title'];
@@ -69,4 +70,17 @@ export function copyTitle(title: Title, taken: readonly Title[]): Title | null {
     if (candidate.every(([language, name]) => !used.has(key(language, name))))
       return Object.fromEntries(candidate);
   }
+}
+
+/** The titles a copy keeps clear of: the names the game lists and those of the maps in the editor's
+ *  bin, which may come back; lists the page cannot read name none. */
+export async function listedTitles(): Promise<readonly Title[]> {
+  const [listed, records] = await Promise.all([
+    loadMapSources().catch(() => []),
+    installedMapStore()
+      ?.list()
+      .catch(() => []) ?? [],
+  ]);
+  const binned = records.filter(inBin).flatMap((record) => record.index.name ?? []);
+  return [...listed.flatMap((source) => source.entry.name ?? []), ...binned];
 }
