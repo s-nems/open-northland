@@ -27,7 +27,8 @@ export const compareWords = {
     trees:
       'Trees round the start that a woodcutter fells for wood. Bushes, mushrooms, herbs and wheat do not count.',
     stone: 'How much stone the rocks round the start give.',
-    deposits: 'How much iron, gold and clay the deposits round the start hold.',
+    deposits:
+      'How much iron, gold and clay the deposits round the start hold. Each good is compared apart: the sign says which one a player has least of or none of.',
     fish: 'How many fish the shoals round the start hold.',
     rival:
       'Steps on foot to the headquarters of the nearest player outside the team, round water and what stands in the way.',
@@ -40,6 +41,8 @@ export const compareWords = {
   straight: '{hexes} in a straight line to {player}',
   goodsJoiner: ' · ',
   good: '{good} {units}',
+  goodMissing: '{good}: none',
+  goodLowest: '{good}: least',
   lowest: 'least',
   nearest: 'nearest',
   closed: 'Closed: not in the match.',

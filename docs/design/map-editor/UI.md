@@ -963,7 +963,9 @@ Wide layout. One row per player: chip, position, then what the start holds, „L
 „Zapasy” (the start's people, its buildings with the headquarters, the goods in their stock), then
 „Miejsce pod budowę” (cells), „Drzewa” (the trees a woodcutter fells for wood; the bushes, mushrooms,
 herbs and wheat of the Obiekty category do not count), „Kamień” and „Złoża” (the
-units „Zasoby złóż” writes, the deposits by good under the sum), „Ryby” (fish), „Do najbliższego
+units „Zasoby złóż” writes, the deposits by good under the sum; each good is compared apart, never the
+sum, and a seat that holds least of a good reads „Żelazo: najmniej”, one without it within the radius
+„Żelazo: brak”), „Ryby” (fish), „Do najbliższego
 rywala” (hexes, with the rival's number; team mates and closed players do not count; measured along
 the walking route; where the ground joins no rival, „pieszo nie dojdzie” with the nearest one in a
 straight line). Everything is measured within 30 hexes of the start (an

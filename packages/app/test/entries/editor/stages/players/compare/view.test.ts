@@ -1,7 +1,11 @@
 // @vitest-environment jsdom
 
+import { HALF_CELLS_PER_CELL } from '@open-northland/data';
+import { decodedTerrainOf, type MapModel } from '@open-northland/editor/model';
+import type { ObjectMeasure } from '@open-northland/editor/players';
 import { describe, expect, it } from 'vitest';
 import { seatRow } from '../../../../../../../editor/test/fixtures/players.js';
+import { openGround, uniformGround } from '../../../../../../../editor/test/support/ground.js';
 import {
   click,
   control,
@@ -39,6 +43,24 @@ const shownRow = (seat: number) =>
 const cell = (seat: number, column: number) => shownRow(seat)?.children[column] as HTMLElement | undefined;
 const PEOPLE = 1;
 const BUILDINGS = 2;
+const DEPOSITS = 7;
+
+/** A meadow on the lattice of the fixture's world, 200 x 200 nodes. */
+const MEADOW = decodedTerrainOf(openGround(uniformGround(100, 100, 'meadow green', 'meadow 01')).terrain);
+/** A deposit of the test holds as many units of its good as its level. */
+const DEPOSIT_GOODS: Readonly<Record<string, string>> = { iron: 'Żelazo', clay: 'Glina' };
+const deposits: ObjectMeasure = (name, level) => {
+  const good = DEPOSIT_GOODS[name];
+  return good === undefined ? undefined : { column: 'deposits', good, units: level };
+};
+/** One terrain edit that puts a deposit of `name` at `level` on node `(hx, hy)` of the main map. */
+function placeDeposit(model: MapModel, name: string, hx: number, hy: number, level: number): void {
+  const edit = model.editTerrain(null);
+  const node = hy * model.main.terrain.width * HALF_CELLS_PER_CELL + hx;
+  edit.set('objectType', node, edit.nameIndex('objects', name));
+  edit.set('objectLevel', node, level);
+  edit.finish({ name: { key: 'test', params: {} }, stage: 'objects' });
+}
 
 describe('„Porównanie startów”', () => {
   it('opens in place of the tabs from its button under the list, and the way back returns the keyboard to it', async () => {
@@ -69,6 +91,22 @@ describe('„Porównanie startów”', () => {
     expect(shownRow(2)?.textContent).toContain('Bez miejsca startu.');
     expect(shownRow(3)?.textContent).toContain('Zamknięty: nie ma go w grze.');
     expect(shownRow(3)?.querySelector('button')).toBeNull();
+  });
+
+  it('compares each good of the deposits apart: a start without iron round it reads so, its sum unmarked', async () => {
+    const { model } = await openPlayersStage(FIELDS, 'skirmish', {
+      terrain: MEADOW,
+      objectMeasure: deposits,
+    });
+    // Seat 0 holds 30 clay and 5 iron, seat 1 40 clay and no iron.
+    placeDeposit(model, 'clay', 98, 100, 30);
+    placeDeposit(model, 'iron', 96, 100, 5);
+    placeDeposit(model, 'clay', 162, 100, 40);
+    click(control('roster.compare') as Element);
+    await drawn();
+    expect(cell(0, DEPOSITS)?.dataset.low).toBeUndefined();
+    expect(cell(1, DEPOSITS)?.dataset.low).toBe('true');
+    expect(cell(1, DEPOSITS)?.textContent).toBe('40Glina 40Żelazo: brak');
   });
 
   it('a row’s player selects it and centres the map on its start; „Postaw start” arms the map for a seat without one', async () => {

@@ -29,7 +29,8 @@ export const compareWords = {
     trees:
       'Bäume um den Start, die ein Holzfäller für Holz fällt. Sträucher, Pilze, Kräuter und Weizen zählen nicht.',
     stone: 'Wie viel Stein die Felsen um den Start liefern.',
-    deposits: 'Wie viel Eisen, Gold und Lehm die Vorkommen um den Start enthalten.',
+    deposits:
+      'Wie viel Eisen, Gold und Lehm die Vorkommen um den Start haben. Jede Ware wird für sich verglichen: das Zeichen sagt, wovon ein Spieler am wenigsten oder gar nichts hat.',
     fish: 'Wie viele Fische die Schwärme um den Start haben.',
     rival:
       'Schritte zu Fuß bis zum Hauptquartier des nächsten Spielers außerhalb des Teams, um Wasser und Hindernisse herum.',
@@ -42,6 +43,8 @@ export const compareWords = {
   straight: '{hexes} Luftlinie zu {player}',
   goodsJoiner: ' · ',
   good: '{good} {units}',
+  goodMissing: '{good}: keins',
+  goodLowest: '{good}: am wenigsten',
   lowest: 'am wenigsten',
   nearest: 'am nächsten',
   closed: 'Geschlossen: nicht im Spiel.',

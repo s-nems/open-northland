@@ -1,7 +1,8 @@
-import type { LoweringRows } from '@open-northland/data/map-format';
+import type { DecodedTerrain, LoweringRows } from '@open-northland/data/map-format';
 import { MetaDocument } from '@open-northland/data/map-format';
 import { createHistory, type History } from '@open-northland/editor/history';
 import { type MapModel, openMapModel } from '@open-northland/editor/model';
+import type { ObjectMeasure } from '@open-northland/editor/players';
 import { GROUND_FACT, NODE_FACT, type NodeFactsAnswer } from '@open-northland/sim';
 import { afterEach, beforeEach, vi } from 'vitest';
 import { openedFixture } from '../../../editor/test/fixtures/map.js';
@@ -100,14 +101,23 @@ export interface Opened {
   readonly trails: { readonly label: string; readonly back: { readonly label: string; run(): void } }[];
 }
 
+/** What a test may give the stage in place of the fixture's: the main map's terrain, and what its
+ *  landscape objects are to „Porównanie startów”. */
+export interface StageOptions {
+  readonly terrain?: DecodedTerrain;
+  readonly objectMeasure?: ObjectMeasure;
+}
+
 export async function openPlayersStage(
   fields: Readonly<Record<string, unknown>>,
   kind: 'skirmish' | 'scenario',
+  options: StageOptions = {},
 ): Promise<Opened> {
   const words = await loadEditorMessages('pol');
   const { map } = openedFixture();
   const meta = MetaDocument.parse({ ...map.meta, kind });
-  const model = openMapModel({ ...map, meta, main: { ...map.main, script: playersScript(fields) } });
+  const terrain = options.terrain ?? map.main.terrain;
+  const model = openMapModel({ ...map, meta, main: { ...map.main, terrain, script: playersScript(fields) } });
   const history = createHistory();
   const toasts: { text: string; action: string | undefined }[] = [];
   const unfilledOpened = { count: 0 };
@@ -162,7 +172,7 @@ export async function openPlayersStage(
     ruleContent: STORED_NAMES,
     ruleChoices: NO_CHOICES,
     planMap: fakeMap(),
-    objectMeasure: () => undefined,
+    objectMeasure: options.objectMeasure ?? (() => undefined),
     frame: () => document.body,
     wide: () => {},
     togglePane: () => {},

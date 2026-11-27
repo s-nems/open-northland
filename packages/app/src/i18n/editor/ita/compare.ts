@@ -29,7 +29,8 @@ export const compareWords = {
     trees:
       'Alberi intorno alla partenza che un taglialegna abbatte per il legno. Cespugli, funghi, erbe e grano non contano.',
     stone: 'Quanta pietra danno le rocce intorno alla partenza.',
-    deposits: 'Quanto ferro, oro e argilla hanno i giacimenti intorno alla partenza.',
+    deposits:
+      'Quanto ferro, oro e argilla hanno i giacimenti intorno alla partenza. Ogni bene si confronta a parte: il segnale dice di quale un giocatore ha meno o non ne ha affatto.',
     fish: 'Quanti pesci hanno i banchi intorno alla partenza.',
     rival:
       'Passi a piedi fino al quartier generale del giocatore più vicino fuori dalla squadra, aggirando l’acqua e ciò che sta in mezzo.',
@@ -42,6 +43,8 @@ export const compareWords = {
   straight: '{hexes} in linea d’aria fino a {player}',
   goodsJoiner: ' · ',
   good: '{good} {units}',
+  goodMissing: '{good}: assente',
+  goodLowest: '{good}: il minimo',
   lowest: 'il minimo',
   nearest: 'il più vicino',
   closed: 'Chiuso: non è in partita.',

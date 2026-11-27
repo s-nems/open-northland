@@ -1,4 +1,4 @@
-export { lowestOf, MARKED_SHARE_OF_MEDIAN } from './comparison/marks.js';
+export { lowestGoods, lowestOf, MARKED_SHARE_OF_MEDIAN } from './comparison/marks.js';
 export {
   COMPARISON_RADIUS_HEXES,
   type MeasuredObject,

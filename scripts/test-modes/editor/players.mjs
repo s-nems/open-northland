@@ -374,8 +374,8 @@ async function passPlan(pass) {
   await keyboardStays(page, fail, 'players: back from the plan');
 }
 
-/** What „Porównanie startów” shows: a row per player with the player's number, its value cells, and
- *  per column the marked values and every value of a row with values. */
+/** What „Porównanie startów” shows: a row per player with the player's number and its value cells,
+ *  each with its column, its value and whether it is marked. */
 const comparisonShown = () => {
   const rows = [...document.querySelectorAll('.editor-compare tbody tr')];
   // A value leads with its digits, grouped by spaces; a cell of words alone, as „brak rywala”, has none.
@@ -387,6 +387,7 @@ const comparisonShown = () => {
     seat: Number(row.getAttribute('data-seat')),
     picked: row.querySelector('.editor-compare__pick') !== null,
     values: [...row.querySelectorAll('td:not(.editor-compare__why)')].map((cell) => ({
+      column: cell.getAttribute('data-column'),
       value: number(cell.querySelector('b')?.textContent ?? ''),
       marked: cell.getAttribute('data-low') === 'true',
     })),
@@ -417,13 +418,14 @@ async function passCompare(pass) {
   if (rows.length !== facts.seats)
     fail(`players: the comparison lists ${rows.length} of ${facts.seats} players`);
   const measured = rows.filter((row) => row.values.length > 0);
-  const columns = measured[0]?.values.length ?? 0;
-  for (let column = 0; column < columns; column++) {
-    const cells = measured.map((row) => row.values[column]).filter((cell) => cell !== undefined);
+  // The deposits mark each good apart, so their sum's lowest says nothing of their marks.
+  const columns = (measured[0]?.values ?? []).map((cell) => cell.column).filter((id) => id !== 'deposits');
+  for (const column of columns) {
+    const cells = measured.flatMap((row) => row.values.filter((cell) => cell.column === column));
     const marked = cells.filter((cell) => cell.marked);
     const lowest = Math.min(...cells.filter((cell) => !Number.isNaN(cell.value)).map((cell) => cell.value));
     if (marked.some((cell) => cell.value !== lowest))
-      fail(`players: column ${column + 1} of the comparison marks a value above its lowest, ${lowest}`);
+      fail(`players: column ${column} of the comparison marks a value above its lowest, ${lowest}`);
   }
   await shot('players-compare');
 

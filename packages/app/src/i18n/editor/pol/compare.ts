@@ -29,7 +29,8 @@ export const compareWords = {
     trees:
       'Drzewa w okolicy startu, które drwal zetnie na drewno. Krzaki, grzyby, zioła i zboże się nie liczą.',
     stone: 'Ile kamienia dają skały w okolicy startu.',
-    deposits: 'Ile żelaza, złota i gliny mają złoża w okolicy startu.',
+    deposits:
+      'Ile żelaza, złota i gliny mają złoża w okolicy startu. Każdy towar porównuje się osobno: znak mówi, którego gracz ma najmniej albo nie ma wcale.',
     fish: 'Ile ryb mają ławice w okolicy startu.',
     rival:
       'Kroki pieszo do kwatery głównej najbliższego gracza spoza drużyny, z obejściem wody i tego, co stoi na drodze.',
@@ -42,6 +43,8 @@ export const compareWords = {
   straight: 'w linii prostej {hexes}, rywal: {player}',
   goodsJoiner: ' · ',
   good: '{good} {units}',
+  goodMissing: '{good}: brak',
+  goodLowest: '{good}: najmniej',
   lowest: 'najmniej',
   nearest: 'najbliżej',
   closed: 'Zamknięty: nie ma go w grze.',

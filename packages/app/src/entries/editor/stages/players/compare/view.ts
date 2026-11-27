@@ -2,6 +2,7 @@ import type { Seat } from '@open-northland/data/map-format';
 import {
   COMPARISON_RADIUS_HEXES,
   type ComparedSeat,
+  lowestGoods,
   lowestOf,
   MARKED_SHARE_OF_MEDIAN,
 } from '@open-northland/editor/players';
@@ -30,13 +31,19 @@ const COLUMNS = [
 ] as const;
 type Column = (typeof COLUMNS)[number];
 type Measured = Extract<ComparedSeat, { readonly state: 'measured' }>;
+/** What the table marks: the value of each column, and of the deposits each good's units apart. */
+interface Marks {
+  readonly columns: ReadonlyMap<Column, number>;
+  readonly goods: ReadonlyMap<string, number>;
+}
 
 const KEYS = { back: 'compare.back', pane: 'compare.pane' } as const;
 /** The key of a seat's row control: the way to its start, or „Postaw start”. */
 const seatKey = (seat: Seat): string => `compare.seat.${seat}`;
 
-/** The value a column compares of a measured seat; null where it has none, as a start without a rival. */
-function columnValue(row: Measured, column: Column): number | null {
+/** The value a column compares of a measured seat; null where it has none, as a start without a rival.
+ *  The deposits are compared by good, not by their sum. */
+function columnValue(row: Measured, column: Exclude<Column, 'deposits'>): number | null {
   switch (column) {
     case 'people':
     case 'buildings':
@@ -137,8 +144,8 @@ export function createCompareView(deps: CompareViewDeps): CompareView {
   const counted = (forms: typeof own.hexes, count: number): string =>
     formatMessage(pluralForm(count, forms, tag), { count: amount(count) });
 
-  /** A cell's value, its line under it and the mark of the column's lowest. */
-  function valueCell(main: string, detail: string, low: Column | null): HTMLTableCellElement {
+  /** A cell's value, its line under it and its marks, each a warning sign with its words. */
+  function valueCell(main: string, detail: string, marks: readonly string[]): HTMLTableCellElement {
     const cell = element('td', '');
     const value = element('b', '');
     write(value, main);
@@ -148,43 +155,58 @@ export function createCompareView(deps: CompareViewDeps): CompareView {
       write(line, detail);
       cell.append(line);
     }
-    if (low !== null) {
-      cell.dataset.low = 'true';
+    if (marks.length > 0) cell.dataset.low = 'true';
+    for (const words of marks) {
       const mark = element('span', 'editor-compare__low');
       mark.innerHTML = GLYPH.warning;
-      mark.append(low === 'rival' ? own.nearest : own.lowest);
+      mark.append(words);
       cell.append(mark);
     }
     return cell;
   }
 
-  function measuredCells(view: PlayersView, row: Measured, lowest: ReadonlyMap<Column, number>) {
-    return COLUMNS.map((column) => {
-      const value = columnValue(row, column);
-      const low = value !== null && lowest.get(column) === value ? column : null;
-      if (column === 'rival') {
-        const { rival } = row;
-        if (rival.kind === 'none') return valueCell(own.noRival, '', null);
-        const player = seatText(ctx.words.players, view, rival.seat);
-        const hexes = counted(own.hexes, rival.hexes);
-        return rival.kind === 'walk'
-          ? valueCell(hexes, formatMessage(own.rival, { player }), low)
-          : valueCell(own.noRoute, formatMessage(own.straight, { hexes, player }), null);
-      }
-      if (column === 'room') return valueCell(counted(own.room, row.surroundings.room), '', low);
-      const detail =
-        column === 'deposits'
-          ? [...row.surroundings.depositGoods]
-              .sort((a, b) => b[1] - a[1])
-              .map(([good, units]) => formatMessage(own.good, { good, units: amount(units) }))
-              .join(own.goodsJoiner)
-          : '';
-      return valueCell(amount(value ?? 0), detail, low);
-    });
+  /** The deposits' cell: their sum, each good's units, and a mark on each good the seat holds least of
+   *  or none of. */
+  function depositsCell(row: Measured, goods: ReadonlyMap<string, number>): HTMLTableCellElement {
+    const held = row.surroundings.depositGoods;
+    const detail = [...held]
+      .sort((a, b) => b[1] - a[1])
+      .map(([good, units]) => formatMessage(own.good, { good, units: amount(units) }))
+      .join(own.goodsJoiner);
+    const marks = [...goods].flatMap(([good, lowest]) =>
+      (held.get(good) ?? 0) === lowest
+        ? [formatMessage(lowest === 0 ? own.goodMissing : own.goodLowest, { good })]
+        : [],
+    );
+    return valueCell(amount(row.surroundings.deposits), detail, marks);
+  }
+
+  /** A measured seat's cell of `column`, which names its column. */
+  function measuredCell(view: PlayersView, row: Measured, marks: Marks, column: Column): HTMLElement {
+    const cell = columnCell(view, row, marks, column);
+    cell.dataset.column = column;
+    return cell;
+  }
+
+  function columnCell(view: PlayersView, row: Measured, marks: Marks, column: Column): HTMLElement {
+    if (column === 'deposits') return depositsCell(row, marks.goods);
+    const value = columnValue(row, column);
+    const low = value !== null && marks.columns.get(column) === value;
+    if (column === 'rival') {
+      const { rival } = row;
+      if (rival.kind === 'none') return valueCell(own.noRival, '', []);
+      const player = seatText(ctx.words.players, view, rival.seat);
+      const hexes = counted(own.hexes, rival.hexes);
+      return rival.kind === 'walk'
+        ? valueCell(hexes, formatMessage(own.rival, { player }), low ? [own.nearest] : [])
+        : valueCell(own.noRoute, formatMessage(own.straight, { hexes, player }), []);
+    }
+    const shown = column === 'room' ? counted(own.room, row.surroundings.room) : amount(value ?? 0);
+    return valueCell(shown, '', low ? [own.lowest] : []);
   }
 
   /** The row of `seat`: its chip and name, which show its start, and its measures or why it has none. */
-  function rowOf(view: PlayersView, row: ComparedSeat, lowest: ReadonlyMap<Column, number>): HTMLElement {
+  function rowOf(view: PlayersView, row: ComparedSeat, marks: Marks): HTMLElement {
     const line = element('tr', '');
     line.dataset.seat = String(row.seat);
     const selected = deps.selected() === row.seat;
@@ -210,7 +232,7 @@ export function createCompareView(deps: CompareViewDeps): CompareView {
     }
     line.append(who);
     if (row.state === 'measured') {
-      line.append(...measuredCells(view, row, lowest));
+      line.append(...COLUMNS.map((column) => measuredCell(view, row, marks, column)));
       return line;
     }
     const why = element('td', 'editor-compare__why');
@@ -234,15 +256,17 @@ export function createCompareView(deps: CompareViewDeps): CompareView {
     const view = ctx.read();
     const rows = deps.comparison.rows(ctx.map.world());
     const measured = rows.filter((row): row is Measured => row.state === 'measured');
-    const lowest = new Map<Column, number>();
+    const columns = new Map<Column, number>();
     for (const column of COLUMNS) {
+      if (column === 'deposits') continue;
       const low = lowestOf(measured.map((row) => columnValue(row, column)));
-      if (low !== null) lowest.set(column, low);
+      if (low !== null) columns.set(column, low);
     }
+    const marks = { columns, goods: lowestGoods(measured.map((row) => row.surroundings.depositGoods)) };
     setHidden(empty, rows.length > 0);
     setHidden(table, rows.length === 0);
     setHidden(note, rows.length === 0);
-    tbody.replaceChildren(...rows.map((row) => rowOf(view, row, lowest)));
+    tbody.replaceChildren(...rows.map((row) => rowOf(view, row, marks)));
     if (kept !== null) focusKey(root, kept, back);
   }
 
