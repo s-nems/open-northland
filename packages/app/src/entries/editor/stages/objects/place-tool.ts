@@ -439,7 +439,6 @@ export function createPlaceTool(deps: PlaceToolDeps): PlaceTool {
       lifetime.abort();
       stop();
       map.ghost(null);
-      map.units.hover(null, false);
     },
   };
 }
