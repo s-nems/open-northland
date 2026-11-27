@@ -213,6 +213,18 @@ describe('a stroke of „Rozsiej”', () => {
     expect(stroke.end()).toHaveLength(1);
   });
 
+  it('says water rather than taken for a node of the lake that something stands on', () => {
+    const model = opened();
+    const lake = { hx: ((LAKE.x0 + LAKE.x1) * HALF_CELLS_PER_CELL) / 2, hy: LAKE.y0 + LAKE.y1 };
+    const edit = model.editTerrain(null);
+    edit.set('objectType', lake.hy * NODES_ACROSS + lake.hx, edit.nameIndex('objects', 'beech 01'));
+    edit.finish(STEP);
+    const content = { grounds: GROUNDS, kinds: KINDS, stands: () => true };
+    const stroke = beginScatter(model.main, content, presetOf('forest'), options({ size: 1 }), seeded(5));
+    stroke.stamp(lake);
+    expect(stroke.refusal()).toEqual({ reason: 'water' });
+  });
+
   it('says why a stroke on the mountain sows nothing, and estimates a click on the meadow', () => {
     const model = opened();
     const content = { grounds: GROUNDS, kinds: KINDS, stands: () => true };

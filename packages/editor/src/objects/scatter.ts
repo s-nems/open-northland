@@ -263,7 +263,7 @@ function landscapeSpots(
     kindOf: (node: number) => number,
     taken: ReadonlySet<number>,
   ): LandscapeSpot => {
-    if (terrain.lanes.objectType[node] !== NO_OBJECT || taken.has(node)) return { reason: 'taken' };
+    // The ground answers first: a tree over water stays off it whatever stands there.
     const kind = kindOf(node);
     if (kind === GROUND_WATER) return { reason: 'water' };
     if (kind !== GROUND_LAND) return { reason: 'ground', ground: null };
@@ -282,6 +282,7 @@ function landscapeSpots(
     }
     if (options.onlyWhereItGrows && preset.steepest !== null && high - low > preset.steepest)
       return { reason: 'steep' };
+    if (terrain.lanes.objectType[node] !== NO_OBJECT || taken.has(node)) return { reason: 'taken' };
     let ground: GroundName | null = null;
     let most = 0;
     for (const name of GROUND_NAMES) {
