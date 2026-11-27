@@ -13,6 +13,8 @@ import { type EditorMessages, editorText } from '../../../i18n/editor/index.js';
 import { formatMessage } from '../../../i18n/index.js';
 import { BLOCKING_SIGN, type MarkState, paintMark } from '../shell/marks.js';
 
+/** The most links an unfolded row shows; the walk steps through the rest. An editor design value. */
+const SHOWN_LINKS = 100;
 /** The list's sections in UI.md "Sprawdzenie" order, each row's mark beside its sentence. */
 const SECTIONS: readonly ProblemSection[] = ['blocks', 'warning', 'todo', 'intended'];
 const ROW_MARK: Readonly<Record<ProblemSection, MarkState>> = {
@@ -123,7 +125,7 @@ export function createProblemList(words: EditorMessages, events: ProblemListEven
     const key = problemRowKey(row);
     const fold = control(row, 'fold', button('on-button'));
     const links = element('ul', 'editor-check__fold');
-    for (const { fix, at } of linked) {
+    for (const { fix, at } of linked.slice(0, SHOWN_LINKS)) {
       const link = control(row, `link${at}`, button('editor-check__link'));
       write(link, editorText(words, fix.label));
       if (state.current?.index === index && state.current.finding === at)
@@ -132,6 +134,11 @@ export function createProblemList(words: EditorMessages, events: ProblemListEven
       const line = element('li', '');
       line.append(link);
       links.append(line);
+    }
+    if (linked.length > SHOWN_LINKS) {
+      const more = element('li', 'editor-note');
+      write(more, formatMessage(words.check.moreLinks, { count: linked.length - SHOWN_LINKS }));
+      links.append(more);
     }
     const showFold = (open: boolean): void => {
       fold.setAttribute('aria-expanded', String(open));

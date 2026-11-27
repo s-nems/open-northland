@@ -162,6 +162,17 @@ describe('the problem list', () => {
     );
   });
 
+  it('shows at most a hundred links of a folded row and says how many more the walk steps through', async () => {
+    const many = Array.from({ length: 105 }, (_, at) => finding(at));
+    await listOf([row('warning', 'terrain', 'lava', many)]);
+    buttonNamed('Pokaż każdą (105)')?.click();
+    const fold = document.querySelector('.editor-check__fold');
+    expect([fold?.querySelectorAll('button').length, fold?.lastElementChild?.textContent]).toEqual([
+      100,
+      'I jeszcze 5: przejdź po nich klawiszem F8 albo przyciskiem „Następny”.',
+    ]);
+  });
+
   it('walks nothing with only intended rows left', async () => {
     const list = await listOf([], {}, { current: null, position: '', walkable: false });
     list.show([row('intended', 'objects', 'lonelyTree')], {
