@@ -5,7 +5,7 @@
 // A library card's „Zagraj” on the open map asks the same question. The copy leaves the library at
 // the end, so the next run starts as this one did.
 import { seedHarnessSettings } from '../../browser/harness-settings.mjs';
-import { CHANGED_SUFFIX, holdsSoon, keyboardStays, STEP_TIMEOUT_MS } from './steps.mjs';
+import { CHANGED_SUFFIX, holdsSoon, keyboardStays, PASS_LOCALE, STEP_TIMEOUT_MS } from './steps.mjs';
 
 const DATABASE = 'open-northland-installed-maps';
 /** The stage the pass plays from, which the way back must open again, and its tab's place. */
@@ -134,7 +134,10 @@ async function pauseMenu(page) {
 export async function passPlay(pass) {
   const { fail, result, shotFile } = pass;
   // A context of its own, so the library the save's part used is none of this part's.
-  const context = await pass.page.context().browser().newContext({ viewport: pass.page.viewportSize() });
+  const context = await pass.page
+    .context()
+    .browser()
+    .newContext({ viewport: pass.page.viewportSize(), locale: PASS_LOCALE });
   await seedHarnessSettings(context);
   const page = await context.newPage();
   page.on('console', (message) => {

@@ -6,7 +6,7 @@
 import { seedHarnessSettings } from '../../browser/harness-settings.mjs';
 import { downloaded } from './map-file.mjs';
 import { boxOf, frames } from './page.mjs';
-import { holdsSoon, keyboardStays } from './steps.mjs';
+import { holdsSoon, keyboardStays, PASS_LOCALE } from './steps.mjs';
 
 const DATABASE = 'open-northland-installed-maps';
 /** A small map and a game map open in seconds; a loaded machine takes far longer. */
@@ -69,7 +69,7 @@ const waitForEditor = (page) => page.waitForFunction(editorReady, null, { timeou
 
 /** The journey of a new author, into `result`: every check that fails is a line of `failures`. */
 export async function passFirstScreen(browser, { origin, shots, viewport }, result) {
-  const context = await browser.newContext({ viewport });
+  const context = await browser.newContext({ viewport, locale: PASS_LOCALE });
   await seedHarnessSettings(context);
   const page = await context.newPage();
   page.on('console', (message) => {

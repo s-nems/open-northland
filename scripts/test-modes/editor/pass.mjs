@@ -14,7 +14,7 @@ import { passPlayers } from './players.mjs';
 import { passRules, ruleNamed } from './rules.mjs';
 import { passSave } from './save.mjs';
 import { passScatter } from './scatter.mjs';
-import { holdsSoon, keyboardStays, STEP_TIMEOUT_MS } from './steps.mjs';
+import { holdsSoon, keyboardStays, PASS_LOCALE, STEP_TIMEOUT_MS } from './steps.mjs';
 import { passBrushes, passRegion, passResize } from './terrain.mjs';
 import { passKind, passTexts } from './texts.mjs';
 
@@ -96,7 +96,7 @@ export function mapResult(mapId) {
  */
 export async function passMap(browser, { origin, mapId, shots, viewport }, result) {
   // A context of its own: the library the save step fills is this map's alone, and goes with it.
-  const context = await browser.newContext({ viewport });
+  const context = await browser.newContext({ viewport, locale: PASS_LOCALE });
   await seedHarnessSettings(context);
   const page = await context.newPage();
   let openedAt = Date.now();

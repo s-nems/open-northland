@@ -347,7 +347,8 @@ npm run test:boot -- --docker --angle=gl --boot-timeout-ms=240000    # Mesa llvm
 
 `npm run test:editor -- --origin=http://127.0.0.1:<port>` drives a running dev server of this
 checkout through the editor on real maps, one fresh headless Chromium context per map, as an author
-would. First, in a context of its own, a new author's journey: the menu's „Edytor map” opens the
+would. Its contexts read the interface in Polish whatever the machine's language; `--map-minutes=<n>`
+raises the six minutes one map may take, for a loaded machine. First, in a context of its own, a new author's journey: the menu's „Edytor map” opens the
 first screen with starter maps, Enter opens „Nowa mapa”, the arrows choose „Mała” and Enter opens a
 new unsaved skirmish of that name and size, a stroke paints it, the first Ctrl+S saves it under its
 own address, „Moje mapy” shows its card and opens over the first screen once the author has a map,

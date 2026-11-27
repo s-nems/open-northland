@@ -21,14 +21,18 @@ const DEFAULT_MAPS = [
   'walhalla',
   'wielka_kolonizacja_iii_1_0',
 ];
-/** One part of the pass ends within this. */
-const MAP_WATCHDOG_MS = 6 * 60 * 1000;
+/** One part of the pass ends within this many minutes unless `--map-minutes` says otherwise; a loaded
+ *  machine needs more for the largest maps. */
+const DEFAULT_MAP_MINUTES = 6;
+const MS_PER_MINUTE = 60 * 1000;
 const EXIT_FAILED = 1;
 const EXIT_USAGE = 2;
 
 function usage(message) {
   console.error(`test:editor: ${message}`);
-  console.error('usage: npm run test:editor -- --origin=http://127.0.0.1:<port> [--maps=a,b] [--shots=dir]');
+  console.error(
+    'usage: npm run test:editor -- --origin=http://127.0.0.1:<port> [--maps=a,b] [--shots=dir] [--map-minutes=n]',
+  );
   process.exit(EXIT_USAGE);
 }
 
@@ -39,6 +43,7 @@ try {
       origin: { type: 'string' },
       maps: { type: 'string' },
       shots: { type: 'string', default: 'bench-out/editor-pass' },
+      'map-minutes': { type: 'string', default: String(DEFAULT_MAP_MINUTES) },
     },
     strict: true,
   }).values;
@@ -48,6 +53,9 @@ try {
 if (options.origin === undefined) usage('--origin names the dev server to drive');
 const maps = options.maps === undefined ? DEFAULT_MAPS : options.maps.split(',').filter((id) => id !== '');
 if (maps.length === 0) usage('--maps names no map');
+const mapMinutes = Number(options['map-minutes']);
+if (!Number.isFinite(mapMinutes) || mapMinutes <= 0) usage('--map-minutes takes a positive number');
+const MAP_WATCHDOG_MS = mapMinutes * MS_PER_MINUTE;
 // npm runs the script from the repository root; a relative path names the caller's directory.
 const shots = resolve(process.env.INIT_CWD ?? process.cwd(), options.shots);
 mkdirSync(shots, { recursive: true });
