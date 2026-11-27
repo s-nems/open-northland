@@ -137,12 +137,12 @@ export interface TextsStage {
   travelled(step: CatalogueText): void;
   /** Another stage opened: no recording or music plays on out of view. */
   left(): void;
-  /** Open page `page` of the main map in „Odprawy”, the keyboard on its title in the required
-   *  language. */
-  openPage(page: PageId): void;
-  /** Open text `text` of the main map in „Teksty reguł”, the keyboard on its row in the second
-   *  language shown, else in the required one. */
-  openText(text: TextId): void;
+  /** Open page `page` of the main map (null) or sub-map `subMap` in „Odprawy”, the keyboard on its
+   *  title in the required language. */
+  openPage(subMap: SubMapId | null, page: PageId): void;
+  /** Open text `text` of the main map (null) or sub-map `subMap` in „Teksty reguł”, the keyboard on
+   *  its row in the second language shown, else in the required one. */
+  openText(subMap: SubMapId | null, text: TextId): void;
   /** Open „Teksty reguł” on the texts `language` misses, the keyboard on the first of them, as the
    *  language's chip does. */
   showMissing(language: Language): void;
@@ -818,18 +818,18 @@ export function createTextsStage(deps: TextsStageDeps): TextsStage {
       const text = changedText(steps.before(), textDocuments(model));
       if (text !== null) showChanged(text);
     },
-    openPage(page) {
+    openPage(subMap, page) {
       tab = 'pages';
       render();
-      pages.reveal({ subMap: scope.subMap, id: page }, 'title', required());
+      pages.reveal({ subMap, id: page }, 'title', required());
     },
-    openText(text) {
+    openText(subMap, text) {
       tab = 'ruleTexts';
       filter = 'rules';
       clearSearch();
       relist();
       tableView.focus({
-        key: placeKey({ kind: 'record', subMap: scope.subMap, text }),
+        key: placeKey({ kind: 'record', subMap, text }),
         slot: beside === null ? 0 : 1,
       });
     },

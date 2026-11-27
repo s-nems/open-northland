@@ -110,8 +110,8 @@ The root [`AGENTS.md`](../../AGENTS.md) still applies.
   shows one scope, the main map or a sub-map, which every stage edits (`scope`), and the address names
   it (`?submap=`, `view/editor-address.ts`), as the way back from a match does; another scope's view is
   built anew over the same session (`view/index.ts`), after the task that asked, and an undo of
-  another scope's step shows that scope. A reason, a rule's text or a page's rule of another scope
-  leads there (`ShellLanding`).
+  another scope's step shows that scope. A check row's fix, a rule's text or a page's rule of another
+  scope leads there (`ShellLanding`).
 - `entries/editor/first-screen/` is the editor without a map: „Nowa mapa”, a game map opened as a
   copy, and „Moje mapy” over it once the author has maps. A new map opens at
   `?editor&new=<kind>&width=&height=&ground=&name=` (named in `view/editor-address.ts`, read in

@@ -1,5 +1,5 @@
 import type { MetaDocument, RuleId, SubMapId } from '@open-northland/data/map-format';
-import type { CheckId, Finding, ProblemRow } from '@open-northland/editor/check';
+import { type CheckId, type Finding, type ProblemRow, scopeToShow } from '@open-northland/editor/check';
 import type { History, StepInfo } from '@open-northland/editor/history';
 import type { CopyStamp } from '@open-northland/editor/io';
 import {
@@ -31,6 +31,7 @@ import { OPENING_STAGE } from '../address.js';
 import { createBrushOutline } from '../brush/outline.js';
 import { vertexOfNode } from '../brush/path.js';
 import { createExportFoot } from '../check/export-foot.js';
+import { placeOf } from '../check/place.js';
 import type { MapProblems } from '../check/problems.js';
 import { editorSeats, rowSentence } from '../check/sentence.js';
 import { createCheckStage } from '../check/stage.js';
@@ -145,12 +146,11 @@ export interface ShellNotice {
   readonly undo: boolean;
 }
 
-/** Where a view built anew on another scope takes the author as its shell opens: the rules with a field
- *  left empty, a computer plan's empty field, or a rule. */
+/** Where a view built anew on another scope takes the author as its shell opens: a rule, or the fix of
+ *  a finding of that scope, in the stage open. */
 export type ShellLanding =
-  | { readonly kind: 'unfilled' }
-  | { readonly kind: 'plan'; readonly seat: number; readonly path: readonly (string | number)[] }
-  | { readonly kind: 'rule'; readonly rule: RuleId };
+  | { readonly kind: 'rule'; readonly rule: RuleId }
+  | { readonly kind: 'fix'; readonly finding: Finding };
 
 export interface EditorShellDeps {
   readonly root: HudDomRoot;
@@ -315,6 +315,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     words,
     problems: deps.problems,
     sentence,
+    shown: deps.scope.subMap,
     cells,
     elevation: deps.elevation,
     camera,
@@ -499,7 +500,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     openStage: (next) => openStage(next),
     openPage(page, back) {
       openStage('texts');
-      texts.openPage(page);
+      texts.openPage(deps.scope.subMap, page);
       trailBack('rules', words.rules.slots.newPage, back);
     },
     openPlan(use, back) {
@@ -509,7 +510,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     },
     openText(text, back) {
       openStage('texts');
-      texts.openText(text);
+      texts.openText(deps.scope.subMap, text);
       trailBack('rules', words.rules.opened.objectives, back);
     },
     scale: () => root.currentScale(),
@@ -764,8 +765,14 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
       ownerColour: deps.ownerColour,
     },
   });
-  /** The control a finding's fix names, in the stage the Check stage opened for it. */
+  /** The control a finding's fix names, in the stage the Check stage opened for it; a fix of another
+   *  scope shows that scope and takes the author to it there. */
   function showFix(finding: Finding): void {
+    const elsewhere = scopeToShow(finding.subject, finding.fix, deps.scope.subMap);
+    if (elsewhere !== undefined) {
+      showScope(elsewhere, null, { kind: 'fix', finding });
+      return;
+    }
     const to = finding.fix?.to;
     switch (to?.kind) {
       case 'rule':
@@ -790,10 +797,10 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
         players.openRoster();
         break;
       case 'text':
-        if (to.subMap === null) texts.openText(to.text);
+        texts.openText(to.subMap, to.text);
         break;
       case 'page':
-        if (to.subMap === null) texts.openPage(to.page);
+        texts.openPage(to.subMap, to.page);
         break;
       case 'missingTexts':
         texts.showMissing(to.language);
@@ -1154,18 +1161,16 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
   /** Takes the author where a view built anew on another scope lands. */
   function land(landing: ShellLanding): void {
     switch (landing.kind) {
-      case 'unfilled':
-        openStage('rules');
-        rules.showUnfilled();
-        return;
-      case 'plan':
-        openStage('players');
-        players.openPlan(landing.seat, landing.path);
-        return;
       case 'rule':
         openStage('rules');
         rules.select(landing.rule);
         return;
+      case 'fix': {
+        showFix(landing.finding);
+        const at = placeOf(landing.finding, deps.scope.subMap, cells, deps.elevation);
+        if (at !== null) camera.centreOn(at.x, at.y);
+        return;
+      }
     }
   }
 

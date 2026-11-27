@@ -1,3 +1,4 @@
+import type { SubMapId } from '@open-northland/data/map-format';
 import type { Finding } from '@open-northland/editor/check';
 import { type ElevationField, projectTile } from '@open-northland/render/data';
 import type { CellGrid } from '../layers/cells.js';
@@ -10,17 +11,18 @@ export interface MapPoint {
 }
 
 /**
- * Where a finding stands on the map the view draws, the main map: its cell's lifted corner, or its
- * node's lifted centre. A seat, an id without a node, an asset, the whole map and anything on a
- * sub-map have no place here.
+ * Where a finding stands on the map the view draws, the main map or sub-map `shown`: its cell's lifted
+ * corner, or its node's lifted centre. A seat, an id without a node, an asset, the whole map and
+ * anything of another scope have no place here.
  */
 export function placeOf(
   finding: Pick<Finding, 'subject' | 'node'>,
+  shown: SubMapId | null,
   cells: CellGrid,
   elevation: ElevationField,
 ): MapPoint | null {
   const { subject, node } = finding;
-  if (subject.subMap !== null) return null;
+  if (subject.subMap !== shown) return null;
   if (subject.thing.kind === 'cell') {
     const { cell } = subject.thing;
     return projectTile(elevation, cell % cells.width, Math.floor(cell / cells.width));

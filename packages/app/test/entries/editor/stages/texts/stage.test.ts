@@ -330,7 +330,7 @@ describe('the Texts stage', () => {
     const search = document.querySelector('.editor-texts__search input') as HTMLInputElement;
     search.value = 'gracz';
     search.dispatchEvent(new Event('input'));
-    stage.openText('t8');
+    stage.openText(null, 't8');
     expect(search.value).toBe('');
     expect(places()).toHaveLength(8);
     expect(document.activeElement).toBe(cell('#2 „Stary cel”', 'eng'));

@@ -7,7 +7,7 @@ import {
   validateMap,
   writeMapDocument,
 } from '@open-northland/data/map-format';
-import { type Finding, gameStageFindings } from '@open-northland/editor/check';
+import { type Finding, gameStageFindings, scopeToShow } from '@open-northland/editor/check';
 import { createHistory } from '@open-northland/editor/history';
 import { decodedTerrainOf, type MapModel, openMapModel, scopeOf } from '@open-northland/editor/model';
 import { deleteSubMap, renameSubMap, startLoop, subMapTitleRefusal } from '@open-northland/editor/sub-maps';
@@ -66,7 +66,7 @@ const refusalsOf = (model: MapModel): readonly Finding[] =>
 const reasons = (model: MapModel) => refusalsOf(model).map(({ check, subject }) => [check, subject.subMap]);
 
 describe('a map whose sub-maps start each other in a loop', () => {
-  it('opens and says why the game refuses it; a delete breaks the loop to a field to fill', () => {
+  it('opens, says why the game refuses it and leads to the rule; a delete breaks the loop to a field to fill', () => {
     const model = mapOf(
       new Map([
         [SUB_MAP, [start('r1', SECOND)]],
@@ -74,6 +74,10 @@ describe('a map whose sub-maps start each other in a loop', () => {
       ]),
     );
     expect(reasons(model)).toContainEqual(['references.subMapCycle', SUB_MAP]);
+    // Its row leads from the main map's view to the rule in the sub-map that closes the loop.
+    const loop = refusalsOf(model).find(({ check }) => check === 'references.subMapCycle');
+    expect(loop?.fix?.to).toMatchObject({ kind: 'rule', rule: 'r1' });
+    expect(loop === undefined ? null : scopeToShow(loop.subject, loop.fix, null)).toBe(SUB_MAP);
     // The editor offers no start that closes a loop.
     expect(startLoop(model, SUB_MAP, SECOND)).toBe('loop');
 
@@ -83,9 +87,11 @@ describe('a map whose sub-maps start each other in a loop', () => {
 });
 
 describe('a rule naming a sub-map the map does not list', () => {
-  it('opens and says the map names what it lacks', () => {
+  it('opens, says the map names what it lacks and leads to the rule', () => {
     const model = mapOf(new Map([[null, [start('r9', 's9')]]]));
     expect(reasons(model)).toContainEqual(['references.dangling', null]);
+    const lost = refusalsOf(model).find(({ check }) => check === 'references.dangling');
+    expect(lost?.fix?.to).toMatchObject({ kind: 'rule', rule: 'r9' });
   });
 });
 

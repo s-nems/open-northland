@@ -20,7 +20,7 @@ export interface Finding {
   /** The stage that holds what a refusal is about, which its reason does not name; an editor check's
    *  id names its stage. */
   readonly stage?: StageId;
-  /** The node of the main map the view moves to for it, where its subject is no cell. */
+  /** The node of its scope the view moves to for it, where its subject is no cell. */
   readonly node?: NodeAt;
 }
 

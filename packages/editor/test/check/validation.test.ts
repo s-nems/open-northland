@@ -72,7 +72,7 @@ describe('game stage findings', () => {
     ]);
   });
 
-  it("keeps a sub-map's rule finding on its scope, with no way the main map's stages could show", () => {
+  it("keeps a sub-map's rule finding on its scope, leading to its rule there", () => {
     const { model } = openWithScript(rulesScript());
     const raw = { op: 'raw', tokens: ['Unknown'] } as const;
     const script = playersScript({
@@ -89,7 +89,10 @@ describe('game stage findings', () => {
       {
         subject: { subMap: SUB_MAP, thing: { kind: 'id', id: 'r1' } },
         stage: undefined,
-        fix: null,
+        fix: {
+          label: { key: 'check.fix.line.actions', params: { number: 1, index: 1 } },
+          to: { kind: 'rule', rule: 'r1', line: { list: 'actions', index: 0 } },
+        },
         message: { key: 'check.problems.rules.rawAction', params: {} },
       },
     ]);

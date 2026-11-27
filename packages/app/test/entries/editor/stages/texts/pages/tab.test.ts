@@ -256,10 +256,10 @@ describe('the Odprawy tab', () => {
   it('opens a page another stage asks for on its tab, the keyboard in its title or on a converted page`s row', async () => {
     const { stage } = await openTextsStage(documents());
     click(tabNamed('Mapa'));
-    stage.openPage('pg2');
+    stage.openPage(null, 'pg2');
     expect([current(), tabNamed('Odprawy').getAttribute('aria-selected')]).toEqual(['Stara strona', 'true']);
     expect(document.activeElement).toBe(row('Stara strona'));
-    stage.openPage('pg1');
+    stage.openPage(null, 'pg1');
     expect(current()).toBe('Wstęp');
     expect(document.activeElement).toBe(fields()[0]);
   });

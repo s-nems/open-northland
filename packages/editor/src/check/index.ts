@@ -16,7 +16,7 @@ export {
   conversionNotes,
   conversionText,
 } from './conversion.js';
-export { type AddonName, type Fix, type FixPlace, stageOfFix } from './fix.js';
+export { type AddonName, type Fix, type FixPlace, scopeToShow, stageOfFix } from './fix.js';
 export { type CheckId, definitionOf, type EditorCheckId } from './ids.js';
 export {
   buildProblemReport,

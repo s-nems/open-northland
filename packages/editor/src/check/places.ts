@@ -38,19 +38,6 @@ const PLAYERS_LISTS: ReadonlySet<string> = new Set([
   'families',
   'units',
 ]);
-/** The fixes that need a stage that shows the main map alone: Reguły and Gracze. */
-const MAIN_MAP_FIXES: ReadonlySet<FixPlace['kind']> = new Set([
-  'rule',
-  'ending',
-  'addon',
-  'group',
-  'place',
-  'seat',
-  'plan',
-  'players',
-  'unit',
-  'map',
-]);
 const LINE_LISTS = ['conditions', 'actions'] as const;
 const MAP: ProblemSubject['thing'] = { kind: 'map' };
 
@@ -61,11 +48,7 @@ export function locate(map: MapContent, at: FindingPlace): Located {
   const scope = subMap === null ? map.main : map.subMaps.get(subMap);
   const found = scope === undefined ? null : located(map, scope, at);
   const whole = { subject: { subMap, thing: MAP }, stage: stageOfDocument(at), to: null };
-  if (found === null) return whole;
-  // The stages that fix these show the main map alone.
-  if (subMap !== null && found.to !== null && MAIN_MAP_FIXES.has(found.to.kind))
-    return { ...found, to: null };
-  return found;
+  return found ?? whole;
 }
 
 function stageOfDocument({ document, path }: FindingPlace): StageId {

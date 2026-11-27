@@ -112,6 +112,7 @@ async function shellAround(problems: TestProblems, opening: StageId, field?: HTM
     problems,
     sentence: (shownRow) =>
       rowSentence(words, shownRow, { number: (at) => at, name: () => undefined, editor: false }),
+    shown: null,
     cells: { width: MAP_WIDTH, height: MAP_WIDTH, liftAt: () => LIFT },
     elevation: LIFTED,
     camera: { centreOn: (x, y) => (centre = { x, y }), uncoveredView: () => VIEW },

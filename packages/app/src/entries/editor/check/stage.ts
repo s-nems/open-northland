@@ -1,3 +1,4 @@
+import type { SubMapId } from '@open-northland/data/map-format';
 import { type Finding, type ProblemRow, problemRowKey, stageOfFix } from '@open-northland/editor/check';
 import type { StageId } from '@open-northland/editor/model';
 import type { ElevationField } from '@open-northland/render/data';
@@ -18,6 +19,8 @@ export interface CheckStageDeps {
   readonly problems: Pick<MapProblems, 'rows' | 'blocking' | 'setIntended' | 'health'>;
   /** A row's sentence. */
   readonly sentence: (row: ProblemRow) => string;
+  /** The main map or the sub-map the view draws, whose findings have a place on it. */
+  readonly shown: SubMapId | null;
   /** The map's cells, whose index a cell subject counts row by row. */
   readonly cells: CellGrid;
   readonly elevation: ElevationField;
@@ -134,7 +137,7 @@ export function createCheckStage(deps: CheckStageDeps): CheckStage {
 
   /** Move the view to the finding's place and ring it; whether it has one. */
   const centre = (finding: Finding | undefined): boolean => {
-    const at = finding === undefined ? null : placeOf(finding, deps.cells, deps.elevation);
+    const at = finding === undefined ? null : placeOf(finding, deps.shown, deps.cells, deps.elevation);
     if (at === null) return false;
     deps.camera.centreOn(at.x, at.y);
     marker.show(at);
