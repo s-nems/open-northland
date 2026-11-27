@@ -7,6 +7,7 @@ import { seedHarnessSettings } from '../../browser/harness-settings.mjs';
 import { passCheck } from './check.mjs';
 import { passHerds } from './herds.mjs';
 import { passObjects } from './objects.mjs';
+import { passOwned } from './owned.mjs';
 import { boxOf, positionAt } from './page.mjs';
 import { passPlay } from './play.mjs';
 import { passPlayers } from './players.mjs';
@@ -154,6 +155,7 @@ export async function passMap(browser, { origin, mapId, shots, viewport }, resul
       ['undo across', passUndoAcross],
       ['kind', passKind],
       ['herds', passHerds],
+      ['owned', passOwned],
       ['save', passSave],
       ['play', passPlay],
     ]) {
