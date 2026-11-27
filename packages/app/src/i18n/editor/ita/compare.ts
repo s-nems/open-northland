@@ -34,7 +34,7 @@ export const compareWords = {
       'Quanto ferro, oro e argilla hanno i giacimenti intorno alla partenza. Ogni bene si confronta a parte: il segnale dice di quale un giocatore ha meno o non ne ha affatto.',
     fish: 'Quanti pesci hanno i banchi intorno alla partenza.',
     rival:
-      'Passi a piedi fino al quartier generale del giocatore più vicino fuori dalla squadra, aggirando l’acqua e ciò che sta in mezzo.',
+      'Passi a piedi fino al giocatore più vicino fuori dalla squadra: al suo quartier generale, o per un giocatore senza, al suo edificio o alla sua persona più vicina, aggirando l’acqua e ciò che sta in mezzo.',
   },
   room: forms('{count} casella', '{count} caselle', '{count} caselle'),
   hexes: forms('{count} esagono', '{count} esagoni', '{count} esagoni'),

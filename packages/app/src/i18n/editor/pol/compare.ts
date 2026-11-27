@@ -34,7 +34,7 @@ export const compareWords = {
       'Ile żelaza, złota i gliny mają złoża w okolicy startu. Każdy towar porównuje się osobno: znak mówi, którego gracz ma najmniej albo nie ma wcale.',
     fish: 'Ile ryb mają ławice w okolicy startu.',
     rival:
-      'Kroki pieszo do kwatery głównej najbliższego gracza spoza drużyny, z obejściem wody i tego, co stoi na drodze.',
+      'Kroki pieszo do najbliższego gracza spoza drużyny: do jego kwatery głównej, a u gracza bez kwatery do jego najbliższego budynku lub człowieka, z obejściem wody i tego, co stoi na drodze.',
   },
   room: forms('{count} pole', '{count} pola', '{count} pól'),
   hexes: forms('{count} hex', '{count} hexy', '{count} hexów'),

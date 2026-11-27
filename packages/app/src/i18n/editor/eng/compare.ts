@@ -32,7 +32,7 @@ export const compareWords = {
       'How much iron, gold and clay the deposits round the start hold. Each good is compared apart: the sign says which one a player has least of or none of.',
     fish: 'How many fish the shoals round the start hold.',
     rival:
-      'Steps on foot to the headquarters of the nearest player outside the team, round water and what stands in the way.',
+      'Steps on foot to the nearest player outside the team: to its headquarters, or for a player without one to its nearest building or person, round water and whatever stands in the way.',
   },
   room: forms('{count} cell', '{count} cells', '{count} cells'),
   hexes: forms('{count} hex', '{count} hexes', '{count} hexes'),

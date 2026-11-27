@@ -171,4 +171,22 @@ describe('the comparison’s rows', () => {
     expect(rows[6]).toMatchObject({ state: 'measured', start: { at: { hx: 84, hy: 10 }, by: 'units' } });
     expect(rows[0]).toMatchObject({ start: { at: { hx: 20, hy: 20 }, by: 'headquarters' } });
   });
+
+  it('take a rival without a headquarters at its nearest unit', () => {
+    const person = (id: string, hx: number) => ({
+      id,
+      kind: 'person',
+      seat: 5,
+      hx,
+      hy: 20,
+      tribe: 'viking',
+      job: 'woman',
+    });
+    const rows = compareStarts(
+      mapOver(MEADOW, [person('u5', 50), person('u6', 110)], [seatRow(5, 'cyan')]),
+      createWalkFlood(),
+    );
+    expect(rows[1]).toMatchObject({ rival: { kind: 'walk', seat: 5, hexes: 10 } });
+    expect(rows[2]).toMatchObject({ rival: { kind: 'walk', seat: 5, hexes: 10 } });
+  });
 });

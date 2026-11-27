@@ -34,7 +34,7 @@ export const compareWords = {
       'Wie viel Eisen, Gold und Lehm die Vorkommen um den Start haben. Jede Ware wird für sich verglichen: das Zeichen sagt, wovon ein Spieler am wenigsten oder gar nichts hat.',
     fish: 'Wie viele Fische die Schwärme um den Start haben.',
     rival:
-      'Schritte zu Fuß bis zum Hauptquartier des nächsten Spielers außerhalb des Teams, um Wasser und Hindernisse herum.',
+      'Schritte zu Fuß zum nächsten Spieler außerhalb des Teams: zu seinem Hauptquartier, bei einem Spieler ohne Hauptquartier zu seinem nächsten Gebäude oder Menschen, um Wasser und Hindernisse herum.',
   },
   room: forms('{count} Feld', '{count} Felder', '{count} Felder'),
   hexes: forms('{count} Hexfeld', '{count} Hexfelder', '{count} Hexfelder'),
