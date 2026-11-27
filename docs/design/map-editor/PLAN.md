@@ -529,6 +529,9 @@ the shell rule that a click on a thing opens its stage (the 12 px rule); SPEC.md
 
 Verify: each move, paste and delete is one undo step; a pasted object off the map is refused with
 its reason; the hit test on a 1000 x 1000 map with dense scenery is measured.
+- From M8-04: a check row about a unit or a place moves the view to its node and opens the stage of
+  its fix (`FixPlace` 'unit' and 'place' in `packages/editor/src/check/fix.ts`), selecting nothing;
+  with the selection, make the shell's `showFix` select it.
 
 #### M5-02c Buildings and people in the Objects stage (small)
 Goal: the „Budynki i ludzie” category of the Objects stage places, selects and edits units outside a
@@ -694,6 +697,10 @@ Goal: add, switch, rename and delete sub-maps; rules pick their target; export p
   hand-overs and restarts (`keepingWayBack` in `view/runtime/sub-missions.ts`) and opens the main
   map's editor; with the sub-map switch, the editor's address can name the open sub-map beside its
   stage (`entries/editor/address.ts`).
+- From M8-04: the editor's own checks read the main map; the game's stages and the format's warnings
+  read every sub-map, and a sub-map's row that only Reguły or Gracze could show leads nowhere
+  (`MAIN_MAP_FIXES` in `packages/editor/src/check/places.ts`). With the sub-map switch, run
+  `mapChecks` per scope and let those rows lead into the sub-map.
 
 #### M9-05 Original-format maps from disk (medium)
 Goal: an author picks or drops a map folder or archive in the original game's format; the editor
@@ -757,6 +764,11 @@ UI.md "First screen, library, dialogs").
   such a file to the conversion there instead of refusing it, and add folders to the same input. The
   page refuses a file over `MAX_MAP_ZIP_BYTES` before reading it, which an original archive's own cap
   replaces for that route. A drop on „Moje mapy” is not built yet.
+- From M8-04: the rows a copy of a converted map carries from its import are `rules.keptRows` and
+  `players.keptRows` (rows kept as written, the original's start positions left out, which nothing
+  reads); the importer's warnings join as further rows of the same checks. Stored as an editor map,
+  18 of the 107 shipped main maps fail the Playable stage (`playable.personSeatWithoutUnit`), the
+  drafts this entrance makes of them.
 
 ## M10 Polish and merge preparation
 
@@ -792,6 +804,8 @@ From the design audit: build the hint card of each stage with „Rozumiem”, an
 #### M10-04 Performance pass (medium)
 Goal: every row of "Measuring" measured with `bench:editor` on 650 x 650 and 1000 x 1000, and fixed
 where it misses its target.
+- From M8-04: the check's costs are in the M8-04 report; the check worker holds a second copy of the
+  map's lanes beside the save worker's.
 - From M2-08: the baseline of the world's rebuild, headless Chromium 159 on an Apple M2 Pro at a load
   of 7 to 16 on 10 cores. A unit edit, from the edit to the frame that draws the rebuilt world, on
   the kept terrain: 801 ms on 650 x 650 mirrored (776 ms headed in `bench:editor`, load gate not
