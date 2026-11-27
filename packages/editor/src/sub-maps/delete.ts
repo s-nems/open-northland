@@ -52,12 +52,15 @@ export function subMapRemoval(map: MapContent, id: SubMapId): SubMapRemoval {
   return removal(map, id).losses;
 }
 
+/** What separates the scope from the id in an intended mark's subject (FORMAT.md "Meta document"). */
+const SCOPE_SEPARATOR = '/';
+
 /**
  * Deletes sub-map `id` with its documents as one undo step of the Rules stage, named after its title in
  * the map's required language. Every rule field of the main map and the other sub-maps that starts it
- * is emptied, which the game refuses until the author fills it, and every entry of the meta document
- * listing it goes, two of a hostile document's alike. The undo puts the very sub-map and those fields
- * back. Throws for a sub-map the map does not hold.
+ * is emptied, which the game refuses until the author fills it, every entry of the meta document
+ * listing it goes, two of a hostile document's alike, and so do its intended marks. The undo puts the
+ * very sub-map, those fields and marks back. Throws for a sub-map the map does not hold.
  */
 export function deleteSubMap(model: MapModel, history: History, id: SubMapId): void {
   const { meta } = model;
@@ -66,7 +69,13 @@ export function deleteSubMap(model: MapModel, history: History, id: SubMapId): v
   const { swaps } = removal(model, id);
   const title = entry.title[meta.language] ?? Object.values(entry.title)[0] ?? id;
   const name = ruleStep('deleteSubMap', { title });
-  const listed = { ...meta, subMaps: meta.subMaps.filter((listedEntry) => listedEntry.id !== id) };
+  // Its „Tak ma być” marks go with it, so a sub-map added later under its id starts without them.
+  const scope = `${id}${SCOPE_SEPARATOR}`;
+  const listed = {
+    ...meta,
+    subMaps: meta.subMaps.filter((listedEntry) => listedEntry.id !== id),
+    intended: meta.intended.filter((mark) => !mark.subject.startsWith(scope)),
+  };
   history.begin(name);
   try {
     commitDocumentEdit(model, history, { stage: 'rules', subMap: null, step: name, swaps });

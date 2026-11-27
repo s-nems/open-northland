@@ -65,4 +65,21 @@ describe('deleting a sub-map', () => {
     history.redo();
     expect(model.subMaps.has(SUB_MAP)).toBe(false);
   });
+
+  it('takes its intended marks with it, so a sub-map added under its id starts without them', () => {
+    const { model, history } = startedTwice();
+    const marks = [
+      { check: 'rules.unusedPlace', subject: `${ADDED}/p1` },
+      { check: 'rules.unusedPlace', subject: '/p1' },
+    ];
+    model.setMeta({ ...model.meta, intended: marks }, ['rules']);
+    deleteSubMap(model, history, ADDED);
+    expect(model.meta.intended).toEqual([marks[1]]);
+    history.undo();
+    expect(model.meta.intended).toEqual(marks);
+    history.redo();
+    const size = { width: 60, height: 60 };
+    const again = addSubMap(model, history, { size, ground: GROUND, title: 'Grota' }, RULES);
+    expect([again, model.meta.intended]).toEqual([{ subMap: ADDED }, [marks[1]]]);
+  });
 });
