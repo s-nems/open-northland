@@ -814,6 +814,9 @@ exists. `fflate` is already a `map-import` dependency; only unpacking exists tod
 From the design audit: build the Check stage foot with the export note and „Zapisz do pliku (wersja robocza)” (UI.md, Check stage). A zip of a map the library already holds is imported as a copy; there is no replace dialog.
 
 ## M9 Library, first screen, Zagraj
+- From M8-02: an imported copy is stored through `install` with a record whose `check` the import
+  computes with `savedCheck` over the stored texts, as the save worker does
+  (`entries/editor/save/serve.ts`); without it the game cannot list the copy as a draft.
 
 #### M9-01 Moje mapy and autosave (medium)
 Goal: the library with delete, sort and search, autosave at S6's cadence, save states
@@ -895,6 +898,13 @@ back in the pause menu to the same stage.
   id, as the match probe of the M7-05 report shows on a rewritten shipped map.
 - From M2-07: the game offers no way back to the editor from a match on an editor map yet; the way
   back belongs here.
+- From M8-02: a match start reads the map whole and runs `validateMap` against the served content
+  (`entries/map/boot.ts`, `readMapFiles` in `content/map/documents.ts`); a refused map halts with
+  `refusalText` (`content/map/refusal-text.ts`), the same sentence the list shows. The save's check
+  in the record (`InstalledMapRecord.check`, `savedCheck`) is what New Game lists by; „Zagraj” can
+  read the check model's blocking rows or the record's `check.refused` of the save it just made.
+  „Otwórz w edytorze” on a draft's card opens `?editor=<id>` on its first stage; opening it on
+  Sprawdzenie needs an editor address for the stage.
 
 - From M9-01: a card's „Zagraj” is refused with `shell.playWaits` (`library/card-view.ts`). Saving
   before the match is the autosave's `now()` (`save/autosave.ts`), which saves only a map the library
