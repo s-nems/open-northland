@@ -715,8 +715,6 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
   const toasts = createToasts(frame.element);
   const hold = createEditorHold([frame.element, deps.canvas]);
   const pointerHeld = watchHeldPointer(window, lifetime.signal);
-  /** Whether a field holds typing of the map it has not committed. */
-  let typingField = false;
 
   const save = createSaveState({
     words: shell.save,
@@ -733,7 +731,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     openLibrary: () => showLibrary(),
     changes: (listener) => deps.model.listen(listener),
     // An autosave waits for a stroke, a drag, a held editor and typing to end.
-    busy: () => pointerHeld() || hold.held || typingField,
+    busy: () => pointerHeld() || hold.held || deps.saver.typing,
     clock: windowClock,
   });
   // The way out asks first while the map holds changes no save stored; opening another map likewise.
@@ -881,15 +879,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
   };
   const typing = watchFieldTyping(window, lifetime.signal);
   // Typing a field has not committed is an edit no save holds yet.
-  followFieldEdit(
-    window,
-    typing,
-    (pending) => {
-      typingField = pending;
-      deps.saver.setTyping(pending);
-    },
-    lifetime.signal,
-  );
+  followFieldEdit(window, typing, (pending) => deps.saver.setTyping(pending), lifetime.signal);
   window.addEventListener('keydown', (event) => handleShellKey(event, keys, typing), {
     signal: lifetime.signal,
   });
