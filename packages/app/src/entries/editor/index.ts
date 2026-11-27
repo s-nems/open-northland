@@ -1,36 +1,47 @@
 import { type EditorMessages, loadEditorMessages } from '../../i18n/editor/index.js';
-import { currentLocale, formatMessage } from '../../i18n/index.js';
+import { currentLocale } from '../../i18n/index.js';
 import type { EntryRunner } from '../../routes.js';
 import { EDITOR_PARAM } from '../../view/editor-address.js';
 import { mountMapBootCard } from './boot-card.js';
+import { sideRefusalText } from './controls/side.js';
+import { NEW_MAP_GROUNDS, type NewMapRefusal, readNewMapRequest } from './first-screen/request.js';
 import { showEditorNotice } from './notice.js';
 import './editor.css';
 
-const STAGE_SEPARATOR = ' · ';
-
-/** The `?editor` entry, its words loaded with it, so the screen it replaces holds the frame for both.
- *  A map's loading card is up before the view's code loads, which it waits for. */
+/** The `?editor` entry, its words loaded with it, so the screen it replaces holds the frame for both:
+ *  a map named by `?editor=<id>`, a new map `?new` asks for, or else the first screen. A map's loading
+ *  card is up before the view's code loads, which it waits for. */
 export async function loadEditor(): Promise<EntryRunner> {
   const words = await loadEditorMessages(currentLocale());
   return async (canvas, params) => {
     const mapId = params.get(EDITOR_PARAM) ?? '';
-    if (mapId === '') {
-      showFirstScreen(canvas, words);
+    const request = mapId === '' ? readNewMapRequest(params, NEW_MAP_GROUNDS) : null;
+    if (mapId === '' && request === null) {
+      const { openFirstScreen } = await import('./first-screen/open.js');
+      await openFirstScreen(canvas, words);
+      return;
+    }
+    if (request !== null && 'refused' in request) {
+      showEditorNotice(canvas, words, [
+        { kind: 'note', text: words.first.refused.title },
+        { kind: 'note', text: refusalText(request, words) },
+      ]);
       return;
     }
     const boot = mountMapBootCard(words);
     const { openMapView } = await import('./view/index.js');
-    await openMapView(canvas, params, mapId, words, boot);
+    await openMapView(canvas, params, request === null ? { mapId } : { request }, words, boot);
   };
 }
 
-/** The first screen is not built yet: a notice says what will stand here. */
-function showFirstScreen(canvas: HTMLCanvasElement, words: EditorMessages): void {
-  const { terrain, objects, players, rules, texts, check } = words;
-  const stages = [terrain, objects, players, rules, texts, check].map((stage) => stage.name);
-  showEditorNotice(canvas, words, [
-    { kind: 'note', text: words.shell.underConstruction },
-    { kind: 'note', text: words.shell.firstScreen },
-    { kind: 'list', text: formatMessage(words.shell.stages, { stages: stages.join(STAGE_SEPARATOR) }) },
-  ]);
+/** Why an address asks for no new map the editor makes, in the author's words. */
+function refusalText(refusal: NewMapRefusal, words: EditorMessages): string {
+  switch (refusal.refused) {
+    case 'kind':
+      return words.first.refused.kind;
+    case 'ground':
+      return words.first.refused.ground;
+    case 'side':
+      return sideRefusalText(refusal.why, words.terrain.resize);
+  }
 }

@@ -14,15 +14,12 @@ export const shell = {
     failed:
       'Impossibile riprodurre «{name}»: i dati del gioco non hanno questa registrazione o non è stato possibile caricarla.',
   },
-  underConstruction: "L'editor è ancora in costruzione. Per ora qui non si modifica nessuna mappa.",
-  firstScreen: 'Qui comparirà la prima schermata: una mappa vuota o la copia di una mappa del gioco.',
   /** The title of a blank map until the author names it. */
   blankMap: 'Mappa vuota',
   mapUnavailable: 'Impossibile aprire la mappa «{map}».',
   mapUnavailableReason: 'La mappa manca o è danneggiata.',
   mapFilesMissing: 'Mancano questi file della mappa: {files}.',
   mapFilesMore: 'e altri {count}',
-  stages: 'Fasi di lavoro: {stages}',
   armedCancel: 'Annulla',
   position: 'Posizione: {x}, {y} (esagoni)',
   positionOffMap: 'Posizione: fuori dalla mappa',

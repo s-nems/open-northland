@@ -14,15 +14,12 @@ export const shell = {
     failed:
       'Nie udało się odtworzyć „{name}”: tego nagrania nie ma w danych gry albo nie dało się go wczytać.',
   },
-  underConstruction: 'Edytor jest w budowie. Na razie nie da się tu jeszcze zmieniać map.',
-  firstScreen: 'Tu pojawi się pierwszy ekran: „Pusta mapa” albo „Kopia mapy z gry”.',
   /** The title of a blank map until the author names it. */
   blankMap: 'Pusta mapa',
   mapUnavailable: 'Nie udało się otworzyć mapy „{map}”.',
   mapUnavailableReason: 'Mapy nie ma albo jest uszkodzona.',
   mapFilesMissing: 'Brakuje tych plików mapy: {files}.',
   mapFilesMore: 'i jeszcze {count}',
-  stages: 'Etapy pracy: {stages}',
   armedCancel: 'Anuluj',
   position: 'Pozycja: {x}, {y} (hexy)',
   positionOffMap: 'Pozycja: poza mapą',

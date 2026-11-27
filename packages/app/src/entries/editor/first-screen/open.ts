@@ -1,0 +1,57 @@
+import { loadIr } from '../../../content/ir/load.js';
+import { mapContentNamesOf } from '../../../content/map/loader.js';
+import { installedMapStore, loadMapSources } from '../../../content/map-source/index.js';
+import type { EditorMessages } from '../../../i18n/editor/index.js';
+import { carriedParams, menuSearch } from '../../../view/params.js';
+import { desktopMapsPort } from '../../../view/platform/desktop-bridge.js';
+import { createEntryExit } from '../../../view/runtime/entry-exit.js';
+import { haltOnMissingContent } from '../../../view/runtime/world-bootstrap.js';
+import { openingSearch } from '../address.js';
+import { createLibraryClient, workerLibraryLink } from '../library/client.js';
+import { listedTitles } from '../save/copy-name.js';
+import { loweringRowsOf } from '../save/lowering-rows.js';
+import { copyStamp } from '../save/open.js';
+import { libraryKept } from '../save/persist.js';
+import { newMapSearch } from './request.js';
+import { createStartDialogs } from './start.js';
+import { showFirstScreen } from './view.js';
+
+/** The first screen over the content it draws its pictures and dialogs from, with „Moje mapy”; each way
+ *  to a map hands the page over to the editor on it. */
+export async function openFirstScreen(canvas: HTMLCanvasElement, words: EditorMessages): Promise<void> {
+  const ir = await loadIr();
+  const names = ir === null ? null : mapContentNamesOf(ir);
+  if (ir === null || names === null) {
+    haltOnMissingContent(new Error('the editor needs content/ir.json with its ground rows'));
+    return;
+  }
+  const revision = (): string => crypto.randomUUID();
+  const worker = createLibraryClient({
+    connect: workerLibraryLink,
+    content: loweringRowsOf(ir),
+    names,
+    desktopPort: desktopMapsPort,
+    revision,
+  });
+  const listed = loadMapSources().catch(() => []);
+  const gameNames = new Map((await listed).map((source) => [source.entry.id, source.entry.name]));
+  const leave = createEntryExit({ teardown: () => screen.dispose() });
+  const screen = showFirstScreen(canvas, {
+    words,
+    ir,
+    dialogs: (scale) => createStartDialogs({ words, ir, scale }),
+    library: {
+      store: installedMapStore,
+      gameMapName: (id) => gameNames.get(id),
+      worker,
+      copyStamp,
+      takenTitles: listedTitles,
+      revision,
+      now: () => Date.now(),
+      kept: () => libraryKept(),
+    },
+    open: (id, play = false) => leave(openingSearch(id, play, carriedParams())),
+    create: (request) => leave(newMapSearch(request, carriedParams())),
+    leave: () => leave(menuSearch()),
+  });
+}

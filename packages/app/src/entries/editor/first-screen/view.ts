@@ -1,0 +1,226 @@
+import type { ContentIr } from '../../../content/ir/rows.js';
+import { minimapUrl } from '../../../content/map-source/files.js';
+import { RUNNING_CONTENT } from '../../../content/map-source/sources.js';
+import { button, element, setDisabled, setHidden, setTip, write } from '../../../hud/dom/parts/dom.js';
+import { attachTipLayer } from '../../../hud/dom/parts/tip-layer.js';
+import { mountHudDomRoot } from '../../../hud/dom/root.js';
+import { displayViewOf, uiScaleFor } from '../../../hud/ui-scale.js';
+import type { EditorMessages } from '../../../i18n/editor/index.js';
+import { currentLocale, formatMessage, mapTextLanguage, messages } from '../../../i18n/index.js';
+import { readStoredSettings } from '../../../view/settings/store.js';
+import { createTooltip } from '../../../view/tooltip.js';
+import { libraryShelf } from '../library/cards.js';
+import { createLibrary, type Library, type LibraryDeps } from '../library/view.js';
+import { menuButton } from '../shell/help.js';
+import type { GameMapRow } from './game-map-rows.js';
+import { rowLine, rowName } from './game-maps-dialog.js';
+import { blankMapPicture } from './pictures.js';
+import type { NewMapRequest } from './request.js';
+import type { StartDialogs } from './start.js';
+import './first-screen.css';
+
+/** What the first screen opens and leaves through. */
+export interface FirstScreenDeps {
+  readonly words: EditorMessages;
+  readonly ir: ContentIr;
+  readonly dialogs: (scale: () => number) => StartDialogs;
+  /** What „Moje mapy” reads and writes through, but the ways the first screen gives it. */
+  readonly library: Omit<
+    LibraryDeps,
+    | 'words'
+    | 'scale'
+    | 'openMapId'
+    | 'open'
+    | 'play'
+    | 'exportOpenMap'
+    | 'start'
+    | 'leave'
+    | 'closeLabel'
+    | 'closed'
+  >;
+  /** Opens map `mapId` in the editor; with `play`, asking at once about its match start. */
+  readonly open: (mapId: string, play?: boolean) => void;
+  readonly create: (request: NewMapRequest) => void;
+  readonly leave: () => void;
+}
+
+/** The first screen, until a map opens or the author leaves. */
+export interface FirstScreen {
+  dispose(): void;
+}
+
+/**
+ * The editor without a map (UI.md "First screen, library, dialogs"): „Pusta mapa”, which opens
+ * „Nowa mapa” and says a new map needs players and starts before it is played, and „Kopia mapy z gry”
+ * with the starter maps marked „dobra na początek” and every game map behind „Wszystkie mapy z gry”;
+ * under them „Moje mapy” once the author has maps, the ways from a file and a folder that are not built
+ * yet, and the way back to the menu. An author with maps finds „Moje mapy” open over it. Esc never
+ * leaves the editor.
+ */
+export function showFirstScreen(canvas: HTMLCanvasElement, deps: FirstScreenDeps): FirstScreen {
+  const { words } = deps;
+  const own = words.first;
+  const root = mountHudDomRoot(
+    uiScaleFor(displayViewOf(window.innerWidth, window.innerHeight), readStoredSettings().uiScaleFactor),
+  );
+  root.element.classList.add('editor');
+  root.element.append(element('div', 'editor-backdrop'));
+  canvas.hidden = true;
+  const scale = (): number => root.currentScale();
+  const chip = createTooltip();
+  const tips = attachTipLayer(root.element, chip);
+  const dialogs = deps.dialogs(scale);
+
+  const screen = element('section', 'on-panel editor-first');
+  screen.setAttribute('aria-labelledby', 'editor-first-title');
+  const head = element('header', 'editor-first__head');
+  const title = element('h1', 'on-window__title');
+  title.id = 'editor-first-title';
+  write(title, words.shell.title);
+  const subtitle = element('p', 'on-window__subtitle');
+  write(subtitle, own.subtitle.none);
+  head.append(title, subtitle);
+
+  const card = (heading: string, text: string): { root: HTMLElement; picture: HTMLElement } => {
+    const root = element('article', 'editor-first__card');
+    const picture = element('div', 'editor-first__picture');
+    picture.setAttribute('aria-hidden', 'true');
+    const name = element('h2', 'editor-first__cardtitle');
+    write(name, heading);
+    const line = element('p', 'editor-first__text');
+    write(line, text);
+    root.append(picture, name, line);
+    return { root, picture };
+  };
+  const blank = card(own.blank.title, own.blank.text);
+  const players = element('p', 'editor-note editor-first__players');
+  write(players, own.blank.players);
+  const startBlank = button('on-button on-button--primary editor-first__go');
+  write(startBlank, own.blank.start);
+  startBlank.addEventListener('click', () => dialogs.newMap(deps.create));
+  blank.root.append(players, startBlank);
+  void blankMapPicture(deps.ir).then((url) => {
+    if (url === null) return;
+    const image = element('img', '');
+    image.alt = '';
+    image.src = url;
+    blank.picture.append(image);
+  });
+
+  const copy = card(own.copy.title, own.copy.text);
+  const starters = element('ul', 'editor-first__starters');
+  const allMaps = button('on-button editor-first__go');
+  write(allMaps, own.copy.all);
+  allMaps.addEventListener('click', () => dialogs.gameMaps((mapId) => deps.open(mapId)));
+  copy.root.append(starters, allMaps);
+  void dialogs.rows().then((rows) => showStarters(rows ?? []));
+  function showStarters(rows: readonly GameMapRow[]): void {
+    const picked = rows.filter((row) => row.starter);
+    starters.replaceChildren(
+      ...picked.map((row) => {
+        const item = element('li', '');
+        const open = button('editor-first__starter-row');
+        open.dataset.mapId = row.id;
+        const name = element('b', 'editor-maptext');
+        write(name, rowName(row));
+        const line = element('span', '');
+        write(line, rowLine(row, words));
+        const tag = element('em', 'editor-first__starter');
+        write(tag, own.copy.starter);
+        open.append(name, line, tag);
+        setTip(open, formatMessage(own.gameMaps.openTip, { name: rowName(row) }));
+        open.addEventListener('click', () => deps.open(row.id));
+        item.append(open);
+        return item;
+      }),
+    );
+    const shown = picked[0] ?? rows[0];
+    if (shown === undefined) return;
+    const image = element('img', '');
+    image.alt = '';
+    image.src = minimapUrl(shown.id);
+    copy.picture.replaceChildren(image);
+  }
+
+  const choices = element('div', 'editor-first__choices');
+  choices.append(blank.root, copy.root);
+
+  const foot = element('footer', 'editor-first__foot');
+  const toLibrary = button('on-button');
+  setTip(toLibrary, own.libraryTip);
+  setHidden(toLibrary, true);
+  const waiting = (text: string, tip: string): HTMLButtonElement => {
+    const press = button('on-button');
+    write(press, text);
+    setDisabled(press, true);
+    setTip(press, tip);
+    return press;
+  };
+  foot.append(
+    toLibrary,
+    waiting(own.fromFile, own.fileWaits),
+    waiting(own.fromFolder, own.folderWaits),
+    menuButton(deps.leave),
+  );
+  screen.append(head, choices, foot);
+  root.element.append(screen);
+
+  const library: Library = createLibrary({
+    ...deps.library,
+    words,
+    scale,
+    openMapId: () => '',
+    open: (mapId) => deps.open(mapId),
+    play: (mapId) => deps.open(mapId, true),
+    // No map is open on the first screen, so no card writes the open map to a file.
+    exportOpenMap: async () => undefined,
+    start: {
+      newMap: () => dialogs.newMap(deps.create),
+      copyGameMap: () => dialogs.gameMaps((mapId) => deps.open(mapId)),
+    },
+    leave: deps.leave,
+    closeLabel: messages().hud.shell.close,
+    closed: () => {
+      if (!toLibrary.hidden) toLibrary.focus();
+      else startBlank.focus();
+    },
+  });
+  toLibrary.addEventListener('click', () => library.show());
+  // The author's maps first: an author with maps finds „Moje mapy” open, one without the two cards.
+  void countMaps(deps.library).then((count) => {
+    if (count === 0) return;
+    write(subtitle, own.subtitle.some);
+    write(toLibrary, formatMessage(own.library, { count }));
+    setHidden(toLibrary, false);
+    library.show();
+  });
+  startBlank.focus();
+
+  return {
+    dispose() {
+      library.dispose();
+      tips.dispose();
+      chip.destroy();
+      root.dispose();
+      canvas.hidden = false;
+    },
+  };
+}
+
+/** How many maps „Moje mapy” shows, out of the bin; none where the store cannot be read. */
+async function countMaps(library: FirstScreenDeps['library']): Promise<number> {
+  const store = library.store();
+  if (store === null) return 0;
+  try {
+    const shelf = libraryShelf(await store.inventory(), {
+      now: library.now(),
+      running: RUNNING_CONTENT,
+      openMapId: '',
+      language: mapTextLanguage(currentLocale()),
+      gameMapName: library.gameMapName,
+    });
+    return shelf.maps.length;
+  } catch {
+    return 0;
+  }
+}

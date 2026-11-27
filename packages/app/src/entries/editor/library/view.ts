@@ -5,7 +5,7 @@ import type { InstalledMapRecord } from '../../../content/map-source/installed.j
 import { RUNNING_CONTENT } from '../../../content/map-source/sources.js';
 import type { InstalledMapStore } from '../../../content/map-source/store.js';
 import { localizedMapText } from '../../../game/map/strings.js';
-import { button, element, setHidden, setTip, write } from '../../../hud/dom/parts/dom.js';
+import { button, element, setDisabled, setHidden, setTip, write } from '../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../i18n/editor/index.js';
 import {
   bcp47Tag,
@@ -74,10 +74,20 @@ export interface LibraryDeps {
   readonly open: (mapId: string) => void;
   /** „Zagraj” on map `mapId`: on the open map at once, on another once it opened in its place. */
   readonly play: (mapId: string) => void;
+  /** „Nowa mapa” and „Otwórz kopię mapy z gry”, each a dialog over the library. */
+  readonly start: LibraryStart;
   /** Leaves for the game's menu, after asking likewise. */
   readonly leave: () => void;
+  /** What the close medallion says it goes back to. */
+  readonly closeLabel: string;
   /** Told once the library closed, to give the keyboard back. */
   readonly closed: () => void;
+}
+
+/** The ways to a map the library does not hold yet. */
+export interface LibraryStart {
+  newMap(): void;
+  copyGameMap(): void;
 }
 
 /** „Moje mapy” over the open map. */
@@ -311,6 +321,31 @@ export function createLibrary(deps: LibraryDeps): Library {
   }
 
   function buildParts(host: EditorDialog) {
+    const first = deps.words.first;
+    const actions = element('div', 'editor-library__actions');
+    const action = (text: string, primary: boolean, run: (() => void) | string): HTMLButtonElement => {
+      const press = button(primary ? 'on-button on-button--primary' : 'on-button');
+      write(press, text);
+      if (typeof run === 'string') {
+        // A way that is not built yet stays in its place and says so.
+        setDisabled(press, true);
+        setTip(press, run);
+      } else press.addEventListener('click', run);
+      actions.append(press);
+      return press;
+    };
+    const load = createMapFileLoad({
+      words: fileWords,
+      importZip: (file, copy, taken) => deps.worker.importZip(file, copy, taken),
+      copyStamp: deps.copyStamp,
+      takenTitles: deps.takenTitles,
+      tag,
+      loaded: (map) => void loaded(map),
+    });
+    action(first.newMap.title, true, () => deps.start.newMap());
+    action(first.gameMaps.title, false, () => deps.start.copyGameMap());
+    actions.append(load.button);
+    action(first.fromFolder, false, first.folderWaits);
     const bar = element('div', 'editor-library__bar');
     const search = createSearchField(own.search, 'editor-library__search', () => {
       query = search.input.value;
@@ -337,15 +372,7 @@ export function createLibrary(deps: LibraryDeps): Library {
       render();
       binToggle.focus();
     });
-    const load = createMapFileLoad({
-      words: fileWords,
-      importZip: (file, copy, taken) => deps.worker.importZip(file, copy, taken),
-      copyStamp: deps.copyStamp,
-      takenTitles: deps.takenTitles,
-      tag,
-      loaded: (map) => void loaded(map),
-    });
-    bar.append(search.element, orders, load.button, binToggle, menuButton(deps.leave));
+    bar.append(search.element, orders, binToggle, menuButton(deps.leave));
     const note = element('p', 'editor-note editor-library__note');
     setHidden(note, true);
     const binHead = element('div', 'editor-library__binhead');
@@ -356,7 +383,7 @@ export function createLibrary(deps: LibraryDeps): Library {
     empty.addEventListener('click', emptyBin);
     binHead.append(binNote, empty);
     const grid = element('div', 'editor-library__grid');
-    host.body.append(bar, load.status, note, binHead, grid);
+    host.body.append(actions, load.status, bar, note, binHead, grid);
     return { search, orderButtons, binToggle, note, binHead, empty, grid, load };
   }
 
@@ -470,7 +497,7 @@ export function createLibrary(deps: LibraryDeps): Library {
         subtitle: own.subtitle,
         width: LIBRARY_WIDTH,
         scale: deps.scale(),
-        closeLabel: own.close,
+        closeLabel: deps.closeLabel,
         closed: () => {
           parts?.load.dispose();
           toasts?.dispose();

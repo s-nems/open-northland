@@ -4,6 +4,7 @@ import { holdEditorPlace } from '../../../update/watcher.js';
 import { EDITOR_PARAM } from '../../../view/editor-address.js';
 import { desktopMapsPort } from '../../../view/platform/desktop-bridge.js';
 import { holdDocument, replaceEntryUrl } from '../../../view/platform/navigation-guard.js';
+import { NEW_MAP_PARAMS } from '../first-screen/request.js';
 import type { LibraryClient } from '../library/client.js';
 import { copyTitle, listedTitles } from '../save/copy-name.js';
 import { type OpenedMap, saveStamp } from '../save/open.js';
@@ -76,7 +77,7 @@ export function openEditorSession(
     history,
     copyTitle: copyTitleOf,
   });
-  // A copy takes its own address once the library holds it, so a reload opens the copy.
+  // A copy or a new map takes its own address once the library holds it, so a reload opens it.
   let addressed = stored;
   const followSaves = (): void => {
     holdDocument(saver.unsaved);
@@ -86,6 +87,7 @@ export function openEditorSession(
     addressed = true;
     const url = new URL(window.location.href);
     url.searchParams.set(EDITOR_PARAM, saver.mapId);
+    for (const param of NEW_MAP_PARAMS) url.searchParams.delete(param);
     replaceEntryUrl(url);
   };
   const stopFollowingSaves = saver.listen(followSaves);

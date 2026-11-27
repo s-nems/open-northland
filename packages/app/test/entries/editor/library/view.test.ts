@@ -56,6 +56,7 @@ async function twoMaps(more: (store: InstalledMapStore) => Partial<LibraryDeps> 
   opened: string[];
   played: string[];
   left: number[];
+  started: string[];
 }> {
   const { storage, open } = watchedStorage();
   await saverOf(copiedModel(), false, () => directLink(open)).save();
@@ -68,6 +69,7 @@ async function twoMaps(more: (store: InstalledMapStore) => Partial<LibraryDeps> 
   const opened: string[] = [];
   const played: string[] = [];
   const left: number[] = [];
+  const started: string[] = [];
   const library = createLibrary({
     words,
     scale: () => 1,
@@ -91,11 +93,13 @@ async function twoMaps(more: (store: InstalledMapStore) => Partial<LibraryDeps> 
     kept: async () => false,
     open: (mapId) => opened.push(mapId),
     play: (mapId) => played.push(mapId),
+    start: { newMap: () => started.push('newMap'), copyGameMap: () => started.push('copyGameMap') },
     leave: () => left.push(1),
+    closeLabel: words.library.close,
     closed: () => undefined,
     ...more(store),
   });
-  return { store, library, opened, played, left };
+  return { store, library, opened, played, left, started };
 }
 
 const cards = (): HTMLElement[] => [
@@ -262,7 +266,7 @@ describe('„Moje mapy”', () => {
     press(cardOf(COPY_ID), 'Zapisz do pliku');
     await vi.waitFor(() => expect(toast()).toBe('otwarta'));
     expect([openMapExports, exported]).toEqual([1, [OTHER_ID]]);
-    expect(document.querySelector('.editor-library__bar .editor-library__load')?.textContent).toBe(
+    expect(document.querySelector('.editor-library__actions .editor-library__load')?.textContent).toBe(
       'Wczytaj z pliku',
     );
     vi.restoreAllMocks();
@@ -288,6 +292,22 @@ describe('„Moje mapy”', () => {
     expect(document.querySelectorAll('.editor-library .editor-card--unreadable')).toHaveLength(1);
   });
 
+  it('opens „Nowa mapa” and a copy of a game map, and says the way from a folder is not built yet', async () => {
+    const { library, started } = await twoMaps();
+    library.show();
+    const actions = [...document.querySelectorAll<HTMLButtonElement>('.editor-library__actions button')];
+    expect(actions.map((each) => each.textContent)).toEqual([
+      'Nowa mapa',
+      'Otwórz kopię mapy z gry',
+      'Wczytaj z pliku',
+      'Wczytaj folder',
+    ]);
+    for (const each of actions.slice(0, 2)) each.click();
+    expect(started).toEqual(['newMap', 'copyGameMap']);
+    expect(actions.map((each) => each.getAttribute('aria-disabled'))).toEqual([null, null, null, 'true']);
+    library.dispose();
+  });
+
   it('says it could not read the library rather than throw', async () => {
     const { library } = await twoMaps();
     const broken = createLibrary({
@@ -311,7 +331,9 @@ describe('„Moje mapy”', () => {
       kept: async () => null,
       open: () => undefined,
       play: () => undefined,
+      start: { newMap: () => undefined, copyGameMap: () => undefined },
       leave: () => undefined,
+      closeLabel: words.library.close,
       closed: () => undefined,
     });
     library.dispose();

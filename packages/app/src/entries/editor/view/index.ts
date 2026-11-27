@@ -35,10 +35,11 @@ import { readStoredSettings, windowBacking } from '../../../view/settings/store.
 import { targetSearch } from '../../../view/target-search.js';
 import { addressedStage, asksToPlay, cameBack, openingSearch, withoutAsking, withStage } from '../address.js';
 import { mountMapBootCard, REBUILT_VIEW_BOOT_PHASES } from '../boot-card.js';
+import { type NewMapRequest, newMapSearch } from '../first-screen/request.js';
+import { createStartDialogs } from '../first-screen/start.js';
 import { type CellGrid, cellUnder } from '../layers/cells.js';
 import { createLibraryClient, workerLibraryLink } from '../library/client.js';
 import { showEditorNotice } from '../notice.js';
-import { DEV_BLANK_GROUND_PARAM, DEV_BLANK_MAP } from '../param.js';
 import { loweringRowsOf } from '../save/lowering-rows.js';
 import {
   copyStamp,
@@ -69,8 +70,6 @@ interface ClientPoint {
   readonly y: number;
 }
 
-/** The ground of a dev blank map without `?ground`: meadow, the first of the „Podłoże” palette. */
-const DEV_BLANK_GROUND = 'meadow green';
 /** The most missing files the notice names; a hostile meta can list 256 sub-maps of four files. */
 const MISSING_FILES_SHOWN = 4;
 
@@ -103,16 +102,19 @@ interface ListedMaps {
   readonly gameMapName: (mapId: string) => MapText | undefined;
 }
 
+/** What the view opens: a map the game or the library holds, by its id, or a new map. */
+export type MapViewTarget = { readonly mapId: string } | { readonly request: NewMapRequest };
+
 /**
- * Open map `mapId` in the editor's view: drawn as a match draws it, its authored units and weather
+ * Open `target` in the editor's view: drawn as a match draws it, its authored units and weather
  * included, panned and zoomed as UI.md's mouse and keyboard tables say, with the cursor's position in
- * the script's units. The loading card's tip says how to move the map. A map the editor cannot open
- * shows a notice with the way back to the menu.
+ * the script's units. The loading card's tip says how to move the map, and its steps show a large new
+ * map's progress. A map the editor cannot open shows a notice with the way back to the menu.
  */
 export async function openMapView(
   canvas: HTMLCanvasElement,
   params: URLSearchParams,
-  mapId: string,
+  target: MapViewTarget,
   words: EditorMessages,
   boot: BootProgress,
 ): Promise<void> {
@@ -134,12 +136,11 @@ export async function openMapView(
     desktopPort: desktopMapsPort,
     revision,
   });
-  const blank = import.meta.env.DEV ? DEV_BLANK_MAP.exec(mapId) : null;
   // A worker that fails leaves the map to the page's own thread, so the author's map always opens.
   const opened =
-    blank !== null
-      ? devBlankMap(blank, params, ir, words)
-      : await openMapForEditing(mapId, names, copyStamp, (id) =>
+    'request' in target
+      ? newMap(target.request, ir, words)
+      : await openMapForEditing(target.mapId, names, copyStamp, (id) =>
           library.load(id).catch((error: unknown) => {
             diag.warn('content', `map ${id} opens on the page's thread: the library worker failed`, {
               error: String(error),
@@ -156,12 +157,14 @@ export async function openMapView(
         : opened.missing.length === 0
           ? words.shell.mapUnavailableReason
           : missingFilesText(opened.missing, words);
+    const map = 'request' in target ? words.shell.blankMap : target.mapId;
     showEditorNotice(canvas, words, [
-      { kind: 'note', text: formatMessage(words.shell.mapUnavailable, { map: mapId }) },
+      { kind: 'note', text: formatMessage(words.shell.mapUnavailable, { map }) },
       { kind: 'note', text: reason },
     ]);
     return;
   }
+  const mapId = opened.model.meta.identity.id;
   await boot.begin('graphics');
   if (!webglAvailable()) {
     haltOnMissingGraphics();
@@ -186,24 +189,15 @@ export async function openMapView(
   }
 }
 
-/** The blank map a dev server's `?editor=blank-<width>x<height>` asks for, or why it does not open: a
- *  size or a ground the editor refuses opens nothing. */
-function devBlankMap(
-  [, width, height]: RegExpExecArray,
-  params: URLSearchParams,
-  ir: ContentIr,
-  words: EditorMessages,
-): OpenedMap | Unopened {
+/** The new map `request` asks for, titled in the editor's language with the name it gives or the
+ *  default one, or why it does not open: a build that stamps no map, or a ground the content lacks. */
+function newMap(request: NewMapRequest, ir: ContentIr, words: EditorMessages): OpenedMap | Unopened {
   const language = mapTextLanguage(currentLocale());
-  const ground = params.get(DEV_BLANK_GROUND_PARAM) ?? DEV_BLANK_GROUND;
+  const title = { [language]: request.name === '' ? words.shell.blankMap : request.name };
   try {
-    const size = { width: Number(width), height: Number(height) };
-    const opened = openBlankMap(
-      { kind: 'scenario', size, ground, title: { [language]: words.shell.blankMap } },
-      groundRulesOf(ir),
-      language,
+    return (
+      openBlankMap({ ...request, title }, groundRulesOf(ir), language) ?? { model: null, why: 'unstamped' }
     );
-    return opened ?? { model: null, why: 'unstamped' };
   } catch (error) {
     if (!(error instanceof RangeError)) throw error;
     return { model: null, why: 'missing', missing: [] };
@@ -441,6 +435,8 @@ function mountMapView(
     openingStage: addressedStage(new URLSearchParams(window.location.search)),
     onStage: (stage) => replaceEntryUrl(withStage(window.location.href, stage)),
     onOpen: (id, play = false) => leave(openingSearch(id, play, carriedParams())),
+    dialogs: createStartDialogs({ words, ir, scale: () => root.currentScale() }),
+    onNew: (request) => leave(newMapSearch(request, carriedParams())),
     onLeave: () => leave(menuSearch()),
     onPlay: (back) => leave(targetSearch(matchStartEntry(back))),
   });

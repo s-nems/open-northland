@@ -27,6 +27,8 @@ import { createExportFoot } from '../check/export-foot.js';
 import { createGameRefusals, refusalsOn } from '../check/game-refusals.js';
 import { createRefusalNotice, type RefusalWays, refusalWay } from '../check/refusal-notice.js';
 import { createCheckStage, type MapProblems } from '../check/stage.js';
+import type { NewMapRequest } from '../first-screen/request.js';
+import type { StartDialogs } from '../first-screen/start.js';
 import {
   GROUND_WASH_PARTNER,
   HAND_FIXED_ROWS,
@@ -196,9 +198,13 @@ export interface EditorShellDeps {
   readonly openingStage: StageId;
   /** Told each stage the author opens. */
   readonly onStage: (stage: StageId) => void;
+  /** „Nowa mapa” and „Otwórz kopię mapy z gry”, which „Moje mapy” offers. */
+  readonly dialogs: StartDialogs;
   /** Opens map `mapId` in the editor in place of this one; with `play`, asking at once about its match
    *  start. */
   readonly onOpen: (mapId: string, play?: boolean) => void;
+  /** Opens the new map `request` asks for in place of this one. */
+  readonly onNew: (request: NewMapRequest) => void;
   readonly onLeave: () => void;
   /** Hands the page to the game's match start on the stored map, leading back by `back`. */
   readonly onPlay: (back: EditorReturn) => void;
@@ -919,7 +925,13 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     exportOpenMap: (toast) => openExport.saved(toast),
     play: (mapId) =>
       mapId === deps.saver.mapId ? play.start() : save.leaveAfterAsking(() => deps.onOpen(mapId, true)),
+    // Another map takes this one's place only after the question a map with unsaved work asks.
+    start: {
+      newMap: () => deps.dialogs.newMap((request) => save.leaveAfterAsking(() => deps.onNew(request))),
+      copyGameMap: () => deps.dialogs.gameMaps((mapId) => save.leaveAfterAsking(() => deps.onOpen(mapId))),
+    },
     leave,
+    closeLabel: words.library.close,
     closed: () => top.library.focus({ preventScroll: true }),
   });
   /** „Moje mapy” over the map, which stays open and keeps its history under it. */

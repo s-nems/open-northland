@@ -18,7 +18,7 @@ export interface GroundSwatch {
  * takes at the map's first cell. A material whose pattern the texture set lacks has none.
  */
 export async function loadGroundSwatches(
-  rules: GroundRules,
+  rules: Pick<GroundRules, 'materials' | 'patternAt' | 'rankOf'>,
   textures: Pick<TerrainTextureSet, 'groundFor'>,
 ): Promise<ReadonlyMap<string, GroundSwatch>> {
   const painted = rules.materials.filter((material) => material.tool !== null);
