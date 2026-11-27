@@ -35,6 +35,7 @@ import { bcp47Tag, formatMessage, pluralForm } from '../../../../../i18n/index.j
 import type { Tile } from '../../../../../view/picking.js';
 import { letterOf } from '../../../shell/keys.js';
 import { mapNameOf, shownMapText } from '../../../shell/map-text.js';
+import { createSelectInput } from '../../../shell/select-input.js';
 import type { GroundSwatch } from '../../../view/ground-swatches.js';
 import {
   type ClipboardEntry,
@@ -45,7 +46,6 @@ import {
   type RegionTurn,
   turnedEntry,
 } from './clipboard.js';
-import { createRegionInput } from './region-input.js';
 import type { RegionOverlayView } from './region-overlay.js';
 import { askBeforeRegionEdit, type RegionAction } from './region-question.js';
 
@@ -544,7 +544,7 @@ export function createRegionTool(deps: RegionToolDeps): RegionTool {
     run({ region: held.region, from, to, objects: withObjects }, from === null ? 'paste' : 'move');
   };
 
-  const input = createRegionInput({
+  const input = createSelectInput({
     canvas: map.canvas,
     nodeAt: (x, y) => map.nodeAt(x, y),
     spaceGrabs: () => map.spaceGrabs(),
@@ -565,16 +565,13 @@ export function createRegionTool(deps: RegionToolDeps): RegionTool {
       update();
       draw();
     },
-    clicked(node) {
-      if (mode !== 'select') {
-        drop(node);
-        return;
-      }
+    clicked() {
       // A press without a drag lets the selection go.
       selection = null;
       update();
       draw();
     },
+    dropped: (node) => drop(node),
     back(wasDragging) {
       if (wasDragging) {
         dragging = null;

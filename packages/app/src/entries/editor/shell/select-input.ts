@@ -1,54 +1,67 @@
-import { isFieldKey } from '../../../../../hud/hotkeys.js';
-import type { Tile } from '../../../../../view/picking.js';
-import { listenOnAndOff } from '../../../brush/brush-input.js';
+import { isFieldKey } from '../../../hud/hotkeys.js';
+import type { Tile } from '../../../view/picking.js';
+import { listenOnAndOff } from '../brush/brush-input.js';
 
 const LEFT_BUTTON = 0;
 const LEFT_HELD = 1;
 const RIGHT_HELD = 2;
 const ESCAPE_KEY = 'Escape';
 
-/** What the left button does: drag a selection, or put the ghost down where it is clicked. */
-export type RegionPointer = 'select' | 'drop';
+/** What a press of the left button does: drag a selection, put the ghost down where it is clicked, or
+ *  take hold of what is selected, which a drag moves and a click without one selects. */
+export type SelectPointer = 'select' | 'drop' | 'grab';
 
-export interface RegionInputDeps {
+/** A press on the map: where on the page it landed, and whether Shift was held. */
+export interface SelectPress {
+  readonly clientX: number;
+  readonly clientY: number;
+  readonly shift: boolean;
+}
+
+export interface SelectInputDeps {
   readonly canvas: HTMLCanvasElement;
   readonly nodeAt: (clientX: number, clientY: number) => Tile | null;
   readonly spaceGrabs: () => boolean;
   /** Whether the left button is the tool's now: the tool is chosen and the map not armed or covered. */
   readonly active: () => boolean;
-  readonly pointer: () => RegionPointer;
+  /** What a press on node `at` does, decided as it lands. */
+  readonly pointer: (at: Tile, press: SelectPress) => SelectPointer;
   /** The node under the pointer, which the ghost follows; null off the map. */
   readonly hovered: (node: Tile | null) => void;
-  /** A drag holds the nodes from `from` to `to`, or ended with them (`done`). */
+  /** A drag of a selection holds the nodes from `from` to `to`, or ended with them (`done`). */
   readonly dragged: (from: Tile, to: Tile, done: boolean) => void;
-  /** A press without a drag: a click on `node`. */
-  readonly clicked: (node: Tile) => void;
-  /** Esc or the right button: a drag was taken back (`dragging`), or there was none. Answers whether
-   *  it stepped back from anything, so the key goes no further. */
+  /** A press of `select` or `grab` without a drag: a click on `node`. */
+  readonly clicked: (node: Tile, press: SelectPress) => void;
+  /** A `drop` press, or a `grab` that dragged, lands on `node`. */
+  readonly dropped: (node: Tile) => void;
+  /** Esc or the right button: a drag of a selection or of what is held was taken back (`dragging`), or
+   *  there was none. Answers whether it stepped back from anything, so the key goes no further. */
   readonly back: (dragging: boolean) => boolean;
 }
 
-export interface RegionInput {
+export interface SelectInput {
   /** Takes back a drag the pointer still holds, as leaving the tool does. */
   cancel(): void;
   dispose(): void;
 }
 
 /**
- * The left button on the map for „Zaznacz” (UI.md "Teren"): a drag selects the rectangle it covers,
- * a click while a ghost follows the pointer puts it down where it is released. Esc and the right button step back once, the
- * drag first. The camera keeps the wheel, the middle button and a Space grab.
+ * The left button on the map for a selecting tool (UI.md "Teren", „Zaznacz”, and "Obiekty", „Zaznacz”):
+ * a drag selects the rectangle it covers, a click while a ghost follows the pointer puts it down where
+ * it is released, and a press on what is selected drags it along. Esc and the right button step back
+ * once, the drag first. The camera keeps the wheel, the middle button and a Space grab.
  */
-export function createRegionInput(deps: RegionInputDeps): RegionInput {
+export function createSelectInput(deps: SelectInputDeps): SelectInput {
   const { canvas } = deps;
   const lifetime = new AbortController();
   const { signal } = lifetime;
-  /** A press of the left button: a drag of a selection, or a drop. A drop lands with the press's click,
-   *  after every listener of the release, so the panel holds the keyboard again before a question the
-   *  drop asks takes it and hands it back. */
+  /** A press of the left button. A drop lands with the press's click, after every listener of the
+   *  release, so the panel holds the keyboard again before a question the drop asks takes it and hands
+   *  it back. */
   let drag: {
     readonly pointer: number;
-    readonly drops: boolean;
+    readonly does: SelectPointer;
+    readonly press: SelectPress;
     readonly from: Tile;
     to: Tile;
     moved: boolean;
@@ -62,12 +75,12 @@ export function createRegionInput(deps: RegionInputDeps): RegionInput {
     if (ending === null) return;
     drag = null;
     if (!keep) return;
-    if (ending.drops) dropAt = ending.to;
+    if (ending.does === 'drop' || (ending.does === 'grab' && ending.moved)) dropAt = ending.to;
     else if (ending.moved) deps.dragged(ending.from, ending.to, true);
-    else deps.clicked(ending.from);
+    else deps.clicked(ending.from, ending.press);
   };
   /** A press that ended without its release: a drag keeps its rectangle, a drop lands nowhere. */
-  const lost = (): void => end(drag?.drops !== true);
+  const lost = (): void => end(drag?.does === 'select');
   canvas.addEventListener(
     'pointerdown',
     (event) => {
@@ -75,7 +88,15 @@ export function createRegionInput(deps: RegionInputDeps): RegionInput {
       const at = deps.nodeAt(event.clientX, event.clientY);
       if (at === null) return;
       dropAt = null;
-      drag = { pointer: event.pointerId, drops: deps.pointer() === 'drop', from: at, to: at, moved: false };
+      const press = { clientX: event.clientX, clientY: event.clientY, shift: event.shiftKey };
+      drag = {
+        pointer: event.pointerId,
+        does: deps.pointer(at, press),
+        press,
+        from: at,
+        to: at,
+        moved: false,
+      };
       canvas.setPointerCapture(event.pointerId);
     },
     { signal },
@@ -89,7 +110,7 @@ export function createRegionInput(deps: RegionInputDeps): RegionInput {
       }
       if (drag.pointer !== event.pointerId) return;
       if ((event.buttons & RIGHT_HELD) !== 0) {
-        const dragging = !drag.drops;
+        const dragging = drag.does !== 'drop';
         end(false);
         deps.back(dragging);
         return;
@@ -102,8 +123,8 @@ export function createRegionInput(deps: RegionInputDeps): RegionInput {
       if (at === null || (at.col === drag.to.col && at.row === drag.to.row)) return;
       drag.to = at;
       drag.moved = true;
-      if (drag.drops) deps.hovered(at);
-      else deps.dragged(drag.from, at, false);
+      if (drag.does === 'select') deps.dragged(drag.from, at, false);
+      else deps.hovered(at);
     },
     { signal },
   );
@@ -122,14 +143,14 @@ export function createRegionInput(deps: RegionInputDeps): RegionInput {
     () => {
       const at = dropAt;
       dropAt = null;
-      if (at !== null && deps.active()) deps.clicked(at);
+      if (at !== null && deps.active()) deps.dropped(at);
     },
     { signal },
   );
   window.addEventListener('blur', lost, { signal });
   const back = (event: Event): void => {
     if (!deps.active()) return;
-    const dragging = drag !== null && !drag.drops;
+    const dragging = drag !== null && drag.does !== 'drop';
     end(false);
     if (deps.back(dragging)) event.preventDefault();
   };
