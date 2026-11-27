@@ -1,5 +1,6 @@
-import { NO_SHADE_EXCEPTION } from '@open-northland/editor/model';
+import { NO_SHADE_EXCEPTION, OUT_OF_SET } from '@open-northland/editor/model';
 import { WashMesh } from '@open-northland/render';
+import type { CellBox } from '@open-northland/render/data';
 import { cellNode } from '@open-northland/render/data';
 import { Container } from 'pixi.js';
 import { type CellGrid, type CellRange, groundPoint } from './cells.js';
@@ -21,12 +22,40 @@ export interface HandFixedLanes {
 }
 
 const fixedByHand = (lanes: HandFixedLanes, cell: number): boolean =>
-  (lanes.picks[cell] ?? 0) !== 0 || (lanes.shade[cell] ?? NO_SHADE_EXCEPTION) !== NO_SHADE_EXCEPTION;
+  (lanes.picks[cell] ?? OUT_OF_SET) !== OUT_OF_SET ||
+  (lanes.shade[cell] ?? NO_SHADE_EXCEPTION) !== NO_SHADE_EXCEPTION;
 
-/** Whether any cell of the map was fixed by hand. */
-export function anyFixedByHand(lanes: HandFixedLanes): boolean {
-  for (let cell = 0; cell < lanes.picks.length; cell++) if (fixedByHand(lanes, cell)) return true;
-  return false;
+/** How many cells of the map are fixed by hand, kept up per change of their lanes. */
+export interface FixedCount {
+  /** The lanes changed inside `box`: the count follows the cells there. */
+  changed(box: CellBox): void;
+  /** Whether any cell of the map is fixed by hand. */
+  any(): boolean;
+}
+
+/** The count of `lanes`' hand-fixed cells on a map `width` cells wide, read whole once and then only
+ *  where a change says. */
+export function countFixedByHand(lanes: HandFixedLanes, width: number): FixedCount {
+  const marked = new Uint8Array(lanes.picks.length);
+  let count = 0;
+  for (let cell = 0; cell < marked.length; cell++) {
+    if (!fixedByHand(lanes, cell)) continue;
+    marked[cell] = 1;
+    count++;
+  }
+  return {
+    changed({ minCol, maxCol, minRow, maxRow }) {
+      for (let row = minRow; row <= maxRow; row++) {
+        for (let cell = row * width + minCol; cell <= row * width + maxCol; cell++) {
+          const now = fixedByHand(lanes, cell) ? 1 : 0;
+          if (now === marked[cell]) continue;
+          marked[cell] = now;
+          count += now === 1 ? 1 : -1;
+        }
+      }
+    },
+    any: () => count > 0,
+  };
 }
 
 export interface PicksLayer {

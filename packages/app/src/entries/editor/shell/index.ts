@@ -29,7 +29,7 @@ import type { GridCell } from '../layers/cells.js';
 import type { FlatColours } from '../layers/flat.js';
 import { hexAt } from '../layers/hexes.js';
 import { createViewLayers, flatColoursOf } from '../layers/index.js';
-import { anyFixedByHand } from '../layers/picks.js';
+import { countFixedByHand } from '../layers/picks.js';
 import type { NodeRange } from '../layers/range.js';
 import type { WorldStart } from '../layers/surroundings.js';
 import type { WorldBox } from '../marks/hexagon.js';
@@ -680,20 +680,22 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     tintTable = table;
     layers.changed('tints');
   });
-  /** Whether a cell of the map is fixed by hand, which „Rodzaje podłoża”'s legend says; null until it is
-   *  read again after a change. */
-  let handFixed: boolean | null = null;
+  // „Rodzaje podłoża”'s legend says whether a cell of the map is fixed by hand.
+  const fixedCount = countFixedByHand(deps.model.main.terrain.lanes, deps.model.main.terrain.width);
+  const showFixedLegend = (): void => viewBar.setLayerRows('flat', fixedCount.any() ? HAND_FIXED_ROWS : null);
   const stopMarkedLanes = deps.model.listen((change) => {
     if (change.subMap !== null || change.kind !== 'cells') return;
     if (change.lane === 'tints') layers.changed('tints');
-    if (change.lane === 'picks' || change.lane === 'shade') {
-      layers.changed('picks');
-      handFixed = null;
-    }
+    if (change.lane !== 'picks' && change.lane !== 'shade') return;
+    layers.changed('picks');
+    const before = fixedCount.any();
+    fixedCount.changed(change.box);
+    if (fixedCount.any() !== before) showFixedLegend();
   });
   deps.renderer.addViewMarks(ghost.container);
   deps.renderer.addViewMarks(objectMarks.container);
   const viewBar = createViewBar(shell, layers.heights, frame.view, (layer, on) => layers.set(layer, on));
+  showFixedLegend();
   const minimap = createEditorMinimap({
     words: shell,
     terrain: deps.terrain,
@@ -952,10 +954,6 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
         weatherOutline.frame(shown, scale);
       }
       roadMarks.frame(camera.uncoveredView());
-      if (handFixed === null) {
-        handFixed = anyFixedByHand(deps.model.main.terrain.lanes);
-        viewBar.setLayerRows('flat', handFixed ? HAND_FIXED_ROWS : null);
-      }
       if (history.nextUndo !== shownUndo || history.nextRedo !== shownRedo) {
         shownUndo = history.nextUndo;
         shownRedo = history.nextRedo;
