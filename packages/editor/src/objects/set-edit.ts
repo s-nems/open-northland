@@ -194,7 +194,7 @@ function movePlacements(model: MapModel, set: ObjectSet, by: StepShift): Placeme
   return { landscape, shoals, units, families: [], left: NOTHING_LEFT_OUT };
 }
 
-/** The units near a node in `units`, `changed` taking the place of the units it names and joining them. */
+/** The units near a node in `units`, `changed` taking the place of the units it names. */
 function nearWith(units: readonly Unit[], changed: ReadonlyMap<UnitId, Unit>): UnitsNear {
   const grid = unitsNear(units);
   return (at) => {
@@ -208,10 +208,11 @@ function nearWith(units: readonly Unit[], changed: ReadonlyMap<UnitId, Unit>): U
 /**
  * The edit `request` makes of the main map of `model`, its documents made from those in place, or why it
  * makes none. Every thing stands exactly where it lands or the edit is refused, naming the first that
- * does not: a landscape object on ground its kind takes, on no other object, unit, building wall or
- * road; a shoal on water and on no other shoal; an animal where it can walk and on no other unit; a
- * building, person, vehicle or signpost as `restandOwned` stands it, the units that leave waived. Its
- * cost is the things it puts and a pass over the units.
+ * does not: a landscape object on ground its kind takes, on no other object, unit that stays, building
+ * wall or road; a shoal on water and on no other shoal; an animal where it can walk and on no unit that
+ * stays; a building, person, vehicle or signpost as `restandOwned` stands it among the units that stay.
+ * Its things keep their shifts from each other, so two that shared a node in the source share it again.
+ * Its cost is the things it puts and a pass over the units.
  */
 export function planSetEdit(model: MapModel, request: SetRequest, checks: SetChecks): SetEdit | SetRefusal {
   const { terrain, script } = model.main;
@@ -243,11 +244,8 @@ export function planSetEdit(model: MapModel, request: SetRequest, checks: SetChe
     why,
   });
   const moving = new Set<string>(units.flatMap(({ leaving }) => (leaving === null ? [] : [leaving.id])));
-  const staying = unitNodes(
-    terrain,
-    script.units.filter((unit) => !moving.has(unit.id)),
-  );
-  const landed = new Set(units.map(({ unit }) => nodeIndex(terrain, unit.hx, unit.hy)));
+  const stayingUnits = script.units.filter((unit) => !moving.has(unit.id));
+  const staying = unitNodes(terrain, stayingUnits);
   const vacated = new Set(landscape.flatMap(({ from }) => (from === null ? [] : [from])));
   for (const { to, thing } of landscape) {
     const node = nodeIndex(terrain, to.hx, to.hy);
@@ -264,7 +262,7 @@ export function planSetEdit(model: MapModel, request: SetRequest, checks: SetChe
     // The dictionary's room is counted for the whole edit, and a node a moved object leaves is free.
     const refusal = own === 'noFreeKind' || (own === 'taken' && !held) ? null : own;
     if (refusal !== null) return refused(what, to, { by: 'landscape', refused: refusal });
-    if (staying.has(node) || landed.has(node)) return refused(what, to, { by: 'taker', taker: 'unit' });
+    if (staying.has(node)) return refused(what, to, { by: 'taker', taker: 'unit' });
     const building = checks.buildingOn(node);
     if (building !== null && !moving.has(building))
       return refused(what, to, { by: 'taker', taker: 'building' });
@@ -299,17 +297,15 @@ export function planSetEdit(model: MapModel, request: SetRequest, checks: SetChe
       }
     : { ...script, units: script.units.map((unit) => placedUnits.get(unit.id) ?? unit) };
   const leaving = units.flatMap(({ leaving }) => (leaving === null ? [] : [leaving]));
-  const changed = new Map<UnitId, Unit>();
-  const near = nearWith(next.units, changed);
-  const animalNodes = new Set<number>();
+  /** The units that stay and were stood aside, where they stand by then. */
+  const pushed = new Map<UnitId, Unit>();
+  const near = nearWith(stayingUnits, pushed);
   for (const { unit } of units) {
     const what = { kind: 'unit', unit } as const;
-    const node = nodeIndex(terrain, unit.hx, unit.hy);
     if (!isOwnedUnit(unit)) {
       if (!checks.stands(unit.hx, unit.hy)) return refused(what, unit, { by: 'animal' });
-      if (staying.has(node) || animalNodes.has(node))
+      if (staying.has(nodeIndex(terrain, unit.hx, unit.hy)))
         return refused(what, unit, { by: 'taker', taker: 'unit' });
-      animalNodes.add(node);
       continue;
     }
     const scope = checks.owned(unit, leaving);
@@ -318,7 +314,7 @@ export function planSetEdit(model: MapModel, request: SetRequest, checks: SetChe
     if (stood === null) continue;
     if ('refused' in stood) return refused(what, unit, { by: 'owned', refused: stood });
     next = stood.script;
-    for (const each of stood.placed) changed.set(each.id, each);
+    for (const each of stood.placed) if (!placedUnits.has(each.id)) pushed.set(each.id, each);
   }
   const count = landscape.length + shoals.length + units.length;
   return {
@@ -335,7 +331,7 @@ export function planSetEdit(model: MapModel, request: SetRequest, checks: SetChe
     ),
     base: script,
     script: next,
-    placed: [...new Map([...units.map(({ unit }) => [unit.id, unit] as const), ...changed]).values()],
+    placed: [...units.map(({ unit }) => unit), ...pushed.values()],
     left: placements.left,
     landed: {
       nodes: new Set(landscape.map(({ to }) => nodeIndex(terrain, to.hx, to.hy))),

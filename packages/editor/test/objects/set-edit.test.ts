@@ -4,19 +4,23 @@ import { type MapModel, NO_OBJECT, NO_OWNER } from '../../src/model/index.js';
 import {
   commitSetEdit,
   copyFits,
+  type ObjectSet,
   planSetEdit,
   type SetRequest,
   shiftBetween,
 } from '../../src/objects/index.js';
 import {
+  CART,
   checksOf,
   copiedOf,
   DEER,
   everything,
   FITS,
   HEIGHT,
+  HOUSE,
   node,
   opened,
+  STEP,
   TREE,
   textsOf,
   WALL,
@@ -76,6 +80,30 @@ describe('a set of objects', () => {
     expect(terrain.fish).toEqual([{ hx: WATER.hx + 1, hy: WATER.hy + 1, count: 7 }]);
     history.undo();
     expect(textsOf(model)).toEqual(before);
+  });
+
+  it('pasted and moved whole where its objects and units shared nodes as the map held them', () => {
+    const model = opened();
+    const onCart = node(CART.hx, CART.hy);
+    const edit = model.editTerrain(null);
+    edit.set('objectType', onCart, edit.nameIndex('objects', 'tree'));
+    edit.set('objectLevel', onCart, 1);
+    edit.finish(STEP);
+    const { script } = model.main;
+    // The carrier stands on the house's node and a second deer on the first one's, as maps hold them.
+    const units = script.units.map((unit) =>
+      unit.id === 'u7' ? { ...unit, hx: HOUSE.hx, hy: HOUSE.hy } : unit,
+    );
+    model.setDocument(null, 'script', { ...script, units: [...units, { ...DEER, id: 'u9' }] }, ['units']);
+    const set: ObjectSet = {
+      nodes: new Set([...everything().nodes, onCart]),
+      shoals: everything().shoals,
+      units: new Set(['u5', 'u6', 'u7', 'u8', 'u9'] as const),
+    };
+    const copied = copiedOf(model, set);
+    expect(commit(model, { kind: 'paste', copied, at: FITS }).edit.landed.units.size).toBe(5);
+    const by = shiftBetween(TREE, { hx: 5, hy: 5 });
+    expect(commit(model, { kind: 'move', set, by }).edit.landed.nodes.size).toBe(3);
   });
 
   it('moved lands on the nodes its own things leave', () => {
