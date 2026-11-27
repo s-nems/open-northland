@@ -288,6 +288,10 @@ export const texts = {
       endingRow: 'Das Spielende wird als Zeile der Zieltabelle geschrieben.',
       endingWaits:
         'Die Endregel schreibt der Editor, sobald die Karte einen Spieler „Mensch“ und Gegner hat.',
+      endingNumbersLost: 'Wie das Spiel endet: Aus „{from}“ wird „{to}“, weil nichts mehr seine Zahlen hält.',
+      hasPlan: '{seat} (hat einen Computerplan)',
+      backKeeps:
+        'Zurück zu „{kind}“ mit diesem Schalter statt mit Rückgängig lässt diese Spieler unter Computersteuerung.',
       staysAll:
         'Gelände, Objekte, Spieler mit Nummern, Farben und Starts, Teams, Regeln ({rules}), Texte, Besprechungen ({pages}) und Dateien ({files}).',
       staysControls: 'Die Steuerungen „{computer}“, „{mapAi}“ und „{closed}“ bleiben.',

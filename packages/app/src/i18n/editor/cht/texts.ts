@@ -239,6 +239,9 @@ export const texts = {
       endingRule: '遊戲結束會寫成新資料夾「{folder}」中的一條規則。',
       endingRow: '遊戲結束會寫成目標表中的一列。',
       endingWaits: '等地圖有了「人類」玩家和對手，編輯器才會寫出結束規則。',
+      endingNumbersLost: '遊戲如何結束：「{from}」變為「{to}」，因為已經沒有地方保存它的數值。',
+      hasPlan: '{seat}（有電腦計畫）',
+      backKeeps: '用這個開關而不是復原改回「{kind}」時，這些玩家仍由電腦控制。',
       staysAll:
         '地形、物體、帶編號、顏色和起點的玩家、隊伍、規則（{rules}）、文字、簡報（{pages}）和檔案（{files}）。',
       staysControls: '控制方式「{computer}」、「{mapAi}」和「{closed}」保持不變。',

@@ -295,6 +295,11 @@ export const texts = {
       endingRow: 'La fine della partita si scrive come riga della tabella degli obiettivi.',
       endingWaits:
         "L'editor scriverà la regola di fine partita quando la mappa avrà un giocatore «Umano» e degli avversari.",
+      endingNumbersLost:
+        'Come finisce la partita: «{from}» diventa «{to}», perché niente ne conserva più i numeri.',
+      hasPlan: '{seat} (ha un piano del computer)',
+      backKeeps:
+        'Tornare a «{kind}» con questo comando, e non con Annulla, lascia questi giocatori al controllo del computer.',
       staysAll:
         'Terreno, oggetti, giocatori con numeri, colori e partenze, squadre, regole ({rules}), testi, briefing ({pages}) e file ({files}).',
       staysControls: 'I controlli «{computer}», «{mapAi}» e «{closed}» restano.',

@@ -59,6 +59,8 @@ export interface KindChange {
     readonly kept: FolderId | null;
     /** The new ending waits for its players, so no rule of it is written yet. */
     readonly waiting: boolean;
+    /** The old ending's numbers were held by nothing written, so the new one is the eliminate ending. */
+    readonly numbersLost: boolean;
   };
   /** A rule the new ending writes found no folder or rule id left: the change writes nothing. */
   readonly refused: IdRefusal | null;
@@ -79,6 +81,9 @@ function endingFor(kind: MapKind, { choice, setting }: EndingReading): EndingSet
   if (choice === 'eliminate' || choice === 'ownRules') return { choice };
   return setting ?? { choice: 'eliminate' };
 }
+
+/** Whether `choice` writes numbers of its own: goods, people, soldiers or a time. */
+const numbered = (choice: Ending): boolean => choice !== 'eliminate' && choice !== 'ownRules';
 
 /** `listing` of a map of `kind`: the lists its kind names, and a scenario not kept to multiplayer, which
  *  would hide it from „Wolna gra”. */
@@ -168,7 +173,14 @@ export function changeKind(
     locks: 0,
     goals: 0,
     fixedColours: false,
-    ending: { from: meta.ending.choice, to: meta.ending.choice, removed: null, kept: null, waiting: false },
+    ending: {
+      from: meta.ending.choice,
+      to: meta.ending.choice,
+      removed: null,
+      kept: null,
+      waiting: false,
+      numbersLost: false,
+    },
     refused: null,
   };
   if (meta.kind === kind) return unchanged;
@@ -204,6 +216,10 @@ export function changeKind(
       removed: ending.removed.folder,
       kept,
       waiting: ending.waiting,
+      numbersLost:
+        numbered(reading.choice) &&
+        !(reading.choice === 'timeLimit' && kind === 'skirmish') &&
+        reading.setting === null,
     },
   };
 }

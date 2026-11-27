@@ -45,9 +45,34 @@ describe('what „Zmienić rodzaj mapy” says', () => {
       '1 wiersz tabeli celów znika, bo żadna reguła go nie przejmuje.',
       expect.stringMatching(/^Sterowanie „Człowiek” dostaje: gracz 0 \(/),
       expect.stringMatching(/^Sterowanie „Komputer” dostaje: gracz 1 \(/),
+      'Powrót do rodzaju „Potyczka” tym przyciskiem, a nie przez Cofnij, zostawi tych graczy przy sterowaniu komputera.',
       'Pojawia się tabela stosunków, ustawiona tak, jak dają drużyny: 2 stosunki stają się wrogie.',
       'Koniec gry zapisze się jako reguła w nowym folderze „goods”.',
     ]);
     expect(lines.stays[0]).toMatch(/reguły \(\d+\), teksty, odprawy \(\d+\) i pliki \(\d+\)\.$/);
+  });
+
+  it('says a seat keeps its plan, and that an ending lost its numbers', () => {
+    const model = skirmish();
+    const { script } = model.main;
+    const plan = {
+      seat: 1,
+      allDisabled: false,
+      computerDisabled: false,
+      disabledModules: [],
+      conditions: [{ slot: 1, kind: 'true' as const }],
+      tasks: [],
+      unparsed: [],
+    };
+    // No goal row holds the goods ending's numbers any more.
+    const meta = model.meta;
+    const changed = changeKind(meta, { ...script, computer: [plan], goals: [] }, 'scenario', LABEL);
+    const lines = kindChangeLines(changed, model, words).changes;
+    expect(lines).toContainEqual(
+      expect.stringMatching(/^Sterowanie „AI mapy” dostaje: gracz 1 \(.*\) \(ma plan komputera\)\.$/),
+    );
+    expect(lines).toContain(
+      'Jak kończy się gra: „Towary” staje się „Pokonanie rywali”, bo nic nie trzyma już jej liczb.',
+    );
   });
 });

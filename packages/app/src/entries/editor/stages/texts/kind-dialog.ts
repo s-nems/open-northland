@@ -57,13 +57,23 @@ export function kindChangeLines(change: KindChange, model: MapModel, words: Edit
   const turnedTo = new Map<SeatControl, number[]>();
   for (const turn of change.controls) turnedTo.set(turn.to, [...(turnedTo.get(turn.to) ?? []), turn.seat]);
   for (const [control, seats] of turnedTo) {
+    // A seat that keeps its plan reads „AI mapy”, which says why.
+    const named = (seat: number): string =>
+      control === 'mapAi' ? formatMessage(own.hasPlan, { seat: seatOf(seat) }) : seatOf(seat);
     changes.push(
       formatMessage(own.control, {
         control: controlName({ words }, control),
-        seats: seats.map(seatOf).join(SEAT_JOINER),
+        seats: seats.map(named).join(SEAT_JOINER),
       }),
     );
   }
+  // Going back through the control turns only a person's seat over again, never the computer's.
+  if (change.controls.some((turn) => turn.to === 'computer' || turn.to === 'mapAi'))
+    changes.push(
+      formatMessage(own.backKeeps, {
+        kind: words.first.newMap.kinds[scenario ? 'skirmish' : 'scenario'].name,
+      }),
+    );
   if (change.stances > 0)
     changes.push(counted(scenario ? own.stancesScenario : own.stancesSkirmish, change.stances));
   else if (scenario) changes.push(own.grid);
@@ -100,7 +110,8 @@ function endingLines(change: KindChange, words: EditorMessages): string[] {
   const lines: string[] = [];
   const from = endingName(names, change.ending.from, before);
   const to = endingName(names, change.ending.to, change.kind);
-  if (from !== to) lines.push(formatMessage(own.ending, { from, to }));
+  if (from !== to)
+    lines.push(formatMessage(change.ending.numbersLost ? own.endingNumbersLost : own.ending, { from, to }));
   const { removed, kept, waiting } = change.ending;
   if (removed !== null)
     lines.push(formatMessage(own.endingRemoved, { folder: folderName(change.base, removed, words) }));

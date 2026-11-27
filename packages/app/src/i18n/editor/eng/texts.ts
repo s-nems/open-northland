@@ -290,6 +290,11 @@ export const texts = {
       endingRule: 'The ending is written as a rule in a new folder "{folder}".',
       endingRow: 'The ending is written as a row of the goal table.',
       endingWaits: 'The editor writes the ending rule once the map has a "Human" player and rivals.',
+      endingNumbersLost:
+        'How the match ends: "{from}" becomes "{to}", since nothing holds its numbers any more.',
+      hasPlan: '{seat} (has a computer plan)',
+      backKeeps:
+        'Going back to "{kind}" with this control rather than Undo leaves these players under computer control.',
       staysAll:
         'Terrain, objects, players with their numbers, colours and starts, teams, rules ({rules}), texts, briefing pages ({pages}) and files ({files}).',
       staysControls: 'The controls "{computer}", "{mapAi}" and "{closed}" stay.',

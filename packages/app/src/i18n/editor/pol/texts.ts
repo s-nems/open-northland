@@ -314,6 +314,10 @@ export const texts = {
       endingRule: 'Koniec gry zapisze się jako reguła w nowym folderze „{folder}”.',
       endingRow: 'Koniec gry zapisze się jako wiersz tabeli celów.',
       endingWaits: 'Regułę końca gry edytor zapisze, gdy mapa będzie miała gracza „Człowiek” i rywali.',
+      endingNumbersLost: 'Jak kończy się gra: „{from}” staje się „{to}”, bo nic nie trzyma już jej liczb.',
+      hasPlan: '{seat} (ma plan komputera)',
+      backKeeps:
+        'Powrót do rodzaju „{kind}” tym przyciskiem, a nie przez Cofnij, zostawi tych graczy przy sterowaniu komputera.',
       staysAll:
         'Teren, obiekty, gracze z numerami, kolorami i startami, drużyny, reguły ({rules}), teksty, odprawy ({pages}) i pliki ({files}).',
       staysControls: 'Sterowanie „{computer}”, „{mapAi}” i „{closed}” zostaje.',

@@ -120,7 +120,14 @@ describe('changing the kind of a map', () => {
     expect([change.stances, change.locks]).toEqual([4, 1]);
     expect(change.script.relationLocks).toEqual([{ kind: 'notChangeable', a: 0, b: 1 }]);
     expect(change.script.goals).toEqual([{ kind: 'goods', goods: [{ good: 'wood', amount: 200 }] }]);
-    expect(change.ending).toEqual({ from: 'goods', to: 'goods', removed: 'f2', kept: null, waiting: false });
+    expect(change.ending).toEqual({
+      from: 'goods',
+      to: 'goods',
+      removed: 'f2',
+      kept: null,
+      waiting: false,
+      numbersLost: false,
+    });
     expect(change.script.folders.map((folder) => folder.id)).toEqual(['f1']);
   });
 
@@ -144,6 +151,20 @@ describe('changing the kind of a map', () => {
     expect(kept.ending).toMatchObject({ to: 'eliminate', removed: null, kept: 'f2' });
     expect(kept.script.folders.map((folder) => folder.id)).toEqual(['f1', 'f2']);
     expect(kept.meta.ending).toEqual({ choice: 'eliminate' });
+  });
+
+  it('says when the old ending held no numbers any more, so the new one is the eliminate ending', () => {
+    // A scenario's goods ending waiting for players writes no rule that holds its numbers.
+    const waiting = scenario({ ending: { choice: 'goods' } });
+    const lost = changeKind(waiting, playersScript(), 'skirmish', LABEL);
+    expect(lost.ending).toMatchObject({ from: 'goods', to: 'eliminate', numbersLost: true });
+    const deadline = setEnding(
+      scenario(),
+      scenarioScript(),
+      { choice: 'timeLimit', seconds: 600, outcome: 'won' },
+      LABEL('timeLimit'),
+    );
+    expect(changeKind(deadline.meta, deadline.script, 'skirmish', LABEL).ending.numbersLost).toBe(false);
   });
 
   it('writes nothing for the kind the map has, and refuses where the ending finds no id left', () => {

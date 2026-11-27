@@ -239,6 +239,9 @@ export const texts = {
       endingRule: '游戏结束会写成新文件夹“{folder}”中的一条规则。',
       endingRow: '游戏结束会写成目标表中的一行。',
       endingWaits: '等地图有了“人类”玩家和对手，编辑器才会写出结束规则。',
+      endingNumbersLost: '游戏如何结束：“{from}”变为“{to}”，因为已经没有地方保存它的数值。',
+      hasPlan: '{seat}（有电脑计划）',
+      backKeeps: '用这个开关而不是撤销改回“{kind}”时，这些玩家仍由电脑控制。',
       staysAll:
         '地形、物体、带编号、颜色和起点的玩家、队伍、规则（{rules}）、文本、简报（{pages}）和文件（{files}）。',
       staysControls: '控制方式“{computer}”、“{mapAi}”和“{closed}”保持不变。',
