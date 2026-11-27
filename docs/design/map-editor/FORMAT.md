@@ -295,7 +295,8 @@ interface TerrainDocument {
   M0-S1 found no seam between recomputed and imported ground.
 - "Popraw pole" writes one cell's `transitions` values: its 12 variants are the six corner masks
   (`pair` 0..5) of the two records the transition rule offers for the cell's ground kinds, applied to
-  layer 1 of both triangles. Its "Cień zbocza" writes a `shade` exception. "Przywróć dobór
+  layer 1 of both triangles. The kind is the one the rule lays in layer 1 as the ground stands, triangle
+  A's where the two triangles differ, else the kind the cell holds in layer 1, A's first. Its "Cień zbocza" writes a `shade` exception. "Przywróć dobór
   automatyczny" removes the cell from `picks` and its `shade` exception and recomputes both. The two
   records are the first two of the ground kind; no original map uses a later one. Original maps hold
   either of the two with no pattern by position, so the automatic rule picks by a fixed integer hash
