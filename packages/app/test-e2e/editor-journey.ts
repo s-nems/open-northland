@@ -5,13 +5,14 @@ import { unzipSync } from 'fflate';
 import type { Page } from 'playwright';
 
 /**
- * An author's whole way with a map of the game (PLAN.md M10-07), in the editor's Polish words, which
- * the browser's gate run and the desktop shell's run take alike: the menu's „Edytor map”, „Kopia mapy
- * z gry” of a small map, a stroke of ground and a raised cell, the first save, the page loaded again
- * and the map opened from „Moje mapy”, „Zagraj” from Reguły into the lobby and a running match that
- * shows the raised cell and that a reload keeps, the pause menu's way back to Reguły with the edits
- * and no history, the card's „Zagraj” asking the same
- * question, and the map's file read back in as a new map with equal documents.
+ * An author's whole way with a map of the game, in the editor's Polish words, which the browser's gate
+ * run and the desktop shell's run take alike: the menu's „Edytor map”, „Kopia mapy z gry” of a small
+ * map, a stroke of ground and a raised cell, the first save, the page loaded again and the map opened
+ * from „Moje mapy”, „Zagraj” from Reguły into the lobby with the keyboard on its start, a running match
+ * that shows the raised cell, keeps a reload and saves a game, the pause menu's way back to Reguły with
+ * the edits, no history and the notice that says so, the card's „Zagraj” asking the same question,
+ * the map's file holding exactly its files and read back in as a new map with equal documents, and
+ * once the map changed again, the menu's „Wczytaj grę” refusing the game saved before.
  */
 
 /** The map the journey copies: a small skirmish with a person's seat. */
@@ -38,6 +39,14 @@ const TICK_POLL_MS = 250;
 /** Esc presses for the pause menu: the first may close the opening briefing. */
 const MENU_TRIES = 6;
 const MENU_TRY_MS = 1_500;
+/** The slot the match is saved into before the map changes again, and what „Wczytaj grę” says of it
+ *  then. */
+const SAVE_NAME = 'Przed zmianą';
+const MAP_CHANGED = 'Mapa zmieniła się od czasu tego zapisu, więc nie da się go wczytać.';
+/** What the editor says as it opens the saved map on the way back from the match. */
+const RETURNED = 'Historia cofania zaczyna się od nowa';
+/** Cells right of the raised one the map is raised at after the game was saved. */
+const LATER_CELL_STEP = 2;
 
 /** How a run hands the journey a map's file and takes one from it: the browser's download and file
  *  chooser, or the shell's dialogs. */
@@ -53,6 +62,8 @@ export interface JourneyRun {
   /** The menu's address, with the run's own parameters. */
   readonly menu: string;
   readonly files: JourneyFiles;
+  /** The suffixes of the files the run's library holds of map `mapId`. */
+  readonly stored: (mapId: string) => Promise<readonly string[]>;
   /** A folder of the run's own, where the journey keeps the map's file between its save and load. */
   readonly scratch: string;
 }
@@ -90,20 +101,27 @@ const shown = () => {
   };
 };
 
-/** Raises the main map's middle cell to `height` as one step of the history; answers the cell. */
-const raiseMiddle = (height: number): { col: number; row: number } => {
+/** The main map's middle cell. */
+const middleCell = (): { col: number; row: number } => {
+  const terrain = window.__opennorthlandEditor?.model.main.terrain;
+  if (terrain === undefined) throw new Error('no editor');
+  return { col: Math.floor(terrain.width / 2), row: Math.floor(terrain.height / 2) };
+};
+
+/** Raises the main map's cell `(col, row)` to `height` as one step of the history; whether it changed. */
+const raiseCell = ({ col, row, height }: { col: number; row: number; height: number }): boolean => {
   const editor = window.__opennorthlandEditor;
   if (editor === undefined) throw new Error('no editor');
   const { model, history } = editor;
-  const { width, height: rows } = model.main.terrain;
-  const col = Math.floor(width / 2);
-  const row = Math.floor(rows / 2);
   const edit = model.editTerrain(null);
-  edit.set('elevation', row * width + col, height);
+  edit.set('elevation', row * model.main.terrain.width + col, height);
   const raised = edit.finish({ name: { key: 'terrain.steps.raise', params: {} }, stage: 'terrain' });
   if (raised !== null) history.record(raised);
-  return { col, row };
+  return raised !== null;
 };
+
+/** Whether the keyboard is on the page's body. */
+const keyboardOnBody = (): boolean => document.activeElement === document.body;
 
 /** The editor's height of the main map's cell `(col, row)`. */
 const heightAt = ({ col, row }: { col: number; row: number }): number | undefined => {
@@ -118,7 +136,7 @@ const opens = (page: Page, check: () => unknown) =>
  *  so a run neither meets the folder check nor files a report of its own. */
 export const JOURNEY_SETTINGS = { originalGameVerified: true, autoErrorReports: false } as const;
 
-export async function editorJourney({ page, menu, files, scratch }: JourneyRun): Promise<void> {
+export async function editorJourney({ page, menu, files, stored, scratch }: JourneyRun): Promise<void> {
   // The menu's „Edytor map”, then „Wszystkie mapy z gry” and the small map's „Otwórz kopię”.
   await page.goto(menu);
   await page.getByRole('button', { name: 'Edytor map' }).click({ timeout: OPEN_TIMEOUT_MS });
@@ -147,7 +165,11 @@ export async function editorJourney({ page, menu, files, scratch }: JourneyRun):
   const stroked = await page.evaluate(groundHash);
   assert.notEqual(stroked, before, 'the stroke changes the ground');
   // A height the match is read for, written through the editor's own model as one step.
-  const cell = await page.evaluate(raiseMiddle, RAISED_TO);
+  const cell = await page.evaluate(middleCell);
+  assert.ok(
+    await page.evaluate(raiseCell, { ...cell, height: RAISED_TO }),
+    'the middle cell takes the height',
+  );
   await page.keyboard.press('Control+s');
   await page.waitForFunction(() => {
     const saver = window.__opennorthlandEditor?.saver;
@@ -181,7 +203,12 @@ export async function editorJourney({ page, menu, files, scratch }: JourneyRun):
   await lobby.waitFor({ timeout: OPEN_TIMEOUT_MS });
   assert.equal(await page.locator('dialog[open]').count(), 0, 'no dialog of the editor stays over the lobby');
   assert.ok(
-    ((await page.locator('.main-menu__lobby-side').textContent()) ?? '').includes(reopened.title ?? ''),
+    await page.evaluate(() => document.activeElement?.classList.contains('main-menu__lobby-start') === true),
+    'the lobby opened from the editor gives the keyboard to its start',
+  );
+  assert.ok(reopened.title !== null, 'the copy has a title');
+  assert.ok(
+    ((await page.locator('.main-menu__lobby-side').textContent()) ?? '').includes(reopened.title),
     'the lobby shows the copy',
   );
 
@@ -206,6 +233,16 @@ export async function editorJourney({ page, menu, files, scratch }: JourneyRun):
     await page.waitForTimeout(MENU_TRY_MS);
     await page.keyboard.press('Escape');
   }
+  // A game saved now, which the menu refuses once the map changes again.
+  await page.getByRole('button', { name: 'Zapisz grę' }).click();
+  const saves = page.locator('.on-saves--save');
+  await saves.locator('#on-saves-name').fill(SAVE_NAME);
+  await saves.locator('.on-saves__save').click();
+  // The list keeps a game's saves folded under its head, so the slot's row is there but not shown.
+  await saves
+    .locator('.on-saves__row .on-saves__name', { hasText: SAVE_NAME })
+    .waitFor({ state: 'attached', timeout: OPEN_TIMEOUT_MS });
+  await page.keyboard.press('Escape');
   await page.getByRole('button', { name: 'Wróć do edytora' }).click();
   await opens(page, editorOpen);
   const back = await page.evaluate(shown);
@@ -224,18 +261,34 @@ export async function editorJourney({ page, menu, files, scratch }: JourneyRun):
   );
   assert.equal(await page.evaluate(groundHash), stroked, 'the way back opens the copy with the stroke');
   assert.equal(await page.evaluate(heightAt, cell), RAISED_TO, 'the way back opens the copy with its height');
+  await page.locator('.editor-toast', { hasText: RETURNED }).waitFor();
+  assert.equal(
+    await page.evaluate(keyboardOnBody),
+    false,
+    'the keyboard stays off the body after the way back',
+  );
 
   // The open map's card in „Moje mapy” asks the same question.
   await page.locator('.editor-top__library').click();
   await card(mapId).getByRole('button', { name: 'Zagraj' }).click();
   await page.locator('dialog[open]', { hasText: 'Zagraj na tej mapie' }).waitFor();
   await page.locator('dialog[open]').getByRole('button', { name: 'Anuluj' }).click();
+  assert.equal(
+    await page.evaluate(keyboardOnBody),
+    false,
+    "the keyboard stays off the body as the card's question closes",
+  );
 
   // The map's file read in comes in as a new map with the same documents and files. The card's question
   // asked from under „Moje mapy”, which opens again.
   await page.locator('.editor-top__library').click();
   const written = await files.save(() =>
     card(mapId).getByRole('button', { name: 'Zapisz do pliku' }).click(),
+  );
+  assert.deepEqual(
+    zipNames(written),
+    (await stored(mapId)).map((suffix) => `${mapId}${suffix}`).sort(),
+    'the file holds exactly the files the library holds of the map',
   );
   const path = join(scratch, `${JOURNEY_MAP}.zip`);
   await writeFile(path, written);
@@ -249,11 +302,36 @@ export async function editorJourney({ page, menu, files, scratch }: JourneyRun):
   assert.ok(readIn !== undefined && readIn !== null, 'the file comes in as a map of its own');
   const again = await files.save(() => card(readIn).getByRole('button', { name: 'Zapisz do pliku' }).click());
   assert.deepEqual(
+    zipNames(again),
+    (await stored(readIn)).map((suffix) => `${readIn}${suffix}`).sort(),
+    'the file of the map read in holds exactly its files',
+  );
+  assert.deepEqual(
     mapFiles(again, readIn),
     mapFiles(written, mapId),
     'the map read in holds equal documents',
   );
+
+  // The map changes after the game was saved: „Wczytaj grę” refuses that save and says why.
+  await page.keyboard.press('Escape');
+  const later = { col: cell.col + LATER_CELL_STEP, row: cell.row, height: RAISED_TO };
+  assert.ok(await page.evaluate(raiseCell, later), 'the map takes an edit after the match');
+  await page.keyboard.press('Control+s');
+  await page.waitForFunction(() => window.__opennorthlandEditor?.saver.status === 'saved');
+  await page.goto(menu);
+  await page.getByRole('button', { name: 'Wczytaj grę' }).click({ timeout: OPEN_TIMEOUT_MS });
+  await page.locator('.main-menu__screen .on-saves__row').first().waitFor({ state: 'attached' });
+  await page.getByRole('button', { name: 'Wczytaj', exact: true }).click();
+  await page.locator('.on-saves__status', { hasText: MAP_CHANGED }).waitFor();
+  assert.equal(
+    new URL(page.url()).searchParams.has('map'),
+    false,
+    'the refused save leaves the menu as it is',
+  );
 }
+
+/** The names of the files a zip holds, sorted. */
+const zipNames = (zip: Uint8Array): string[] => Object.keys(unzipSync(zip)).sort();
 
 /** The editor's address on the first screen, or on `mapId`, with the menu's parameters. */
 function editorAddress(menu: string, mapId: string): string {

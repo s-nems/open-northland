@@ -16,6 +16,11 @@ const SETTINGS_KEY = 'open-northland.settings';
 /** Booting the editor, a match and the editor again on a loaded machine. */
 const JOURNEY_TIMEOUT_MS = 900_000;
 const VIEWPORT = { width: 1366, height: 768 };
+/** One step of the page waits this long for what it expects. */
+const STEP_TIMEOUT_MS = 60_000;
+/** The browser's library of installed maps and the store of their records. */
+const DATABASE = 'open-northland-installed-maps';
+const RECORDS = 'records';
 /** The journey copies a map of the generated content, which a checkout without it lacks. */
 const CONTENT_MAP = resolve(
   checkoutRoot(),
@@ -54,12 +59,29 @@ describe.skipIf(!existsSync(CONTENT_MAP))(`the editor journey (needs ${JOURNEY_M
     const page = await context.newPage();
     const errors: string[] = [];
     page.on('pageerror', (error) => errors.push(String(error)));
-    page.setDefaultTimeout(60_000);
+    page.setDefaultTimeout(STEP_TIMEOUT_MS);
     try {
       await editorJourney({
         page,
         menu: `${origin}/?${new URLSearchParams({ lang: JOURNEY_LANGUAGE, sound: 'off', fullscreen: 'off' })}`,
         scratch,
+        stored: (mapId) =>
+          page.evaluate(
+            ({ database, records, mapId }) =>
+              new Promise<string[]>((resolve, reject) => {
+                const opening = indexedDB.open(database);
+                opening.onerror = () => reject(opening.error);
+                opening.onsuccess = () => {
+                  const reading = opening.result.transaction(records).objectStore(records).get(mapId);
+                  reading.onsuccess = () => {
+                    opening.result.close();
+                    resolve(reading.result?.suffixes ?? []);
+                  };
+                  reading.onerror = () => reject(reading.error);
+                };
+              }),
+            { database: DATABASE, records: RECORDS, mapId },
+          ),
         files: {
           async save(press) {
             const [download] = await Promise.all([page.waitForEvent('download'), press()]);

@@ -10,8 +10,16 @@ import { launchShell, START_URL } from './launch.js';
 const MENU = `${START_URL}&lang=${JOURNEY_LANGUAGE}&sound=off&fullscreen=off`;
 /** Booting the editor, a match and the editor again on a loaded machine. */
 const JOURNEY_TIMEOUT_MS = 900_000;
+/** One step of the page waits this long for what it expects. */
+const STEP_TIMEOUT_MS = 60_000;
 /** A map's file is written in seconds; a loaded machine takes longer. */
 const FILE_TIMEOUT_MS = 120_000;
+
+/** What the shell's map store lists of a map. */
+interface StoredRecord {
+  readonly mapId: string;
+  readonly suffixes: readonly string[];
+}
 
 test('takes a copy of a game map from the menu through a save, a match and its file in the shell', {
   timeout: JOURNEY_TIMEOUT_MS,
@@ -25,13 +33,19 @@ test('takes a copy of a game map from the menu through a save, a match and its f
     desktop = await launchShell(profile, { ON_ORIGINAL_GAME_CHECK: '0' });
     const shell = desktop;
     const page = await shell.firstWindow();
-    page.setDefaultTimeout(60_000);
+    page.setDefaultTimeout(STEP_TIMEOUT_MS);
     page.on('pageerror', (error) => errors.push(String(error)));
     let written = 0;
     await editorJourney({
       page,
       menu: MENU,
       scratch: profile,
+      stored: async (mapId) => {
+        const records = (await page.evaluate(
+          async () => (await window.desktop?.maps?.list()) ?? [],
+        )) as readonly StoredRecord[];
+        return [...(records.find((record) => record.mapId === mapId)?.suffixes ?? [])];
+      },
       // Playwright cannot drive the native dialogs, so the main process answers them.
       files: {
         async save(press) {

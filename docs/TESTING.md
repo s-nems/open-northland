@@ -452,11 +452,13 @@ time, runs as one journey in four tiers. Their maps, edits and tick count are te
   read back and play as above. Nothing of the original's files is read or kept.
 - `test:gate` and `test:desktop`, `packages/app/test-e2e/editor-journey.ts`: the menu's „Edytor map”,
   „Kopia mapy z gry” of a small map, a stroke of ground and a raised cell, the first save, the page
-  loaded again and the map opened from „Moje mapy”, „Zagraj” from Reguły into the lobby and a match
-  that shows the raised cell and survives a reload, the pause menu's „Wróć do edytora” to Reguły with
-  the edits and no history, the card's „Zagraj” asking the same question, and the map's file read back
-  in as a new map with equal documents. The gate run needs the content's `piracka_utopia_1_0` and skips
-  without it.
+  loaded again and the map opened from „Moje mapy”, „Zagraj” from Reguły into the lobby with the
+  keyboard on its start, and a match that shows the raised cell, survives a reload and saves a game;
+  the pause menu's „Wróć do edytora” to Reguły with the edits, no history and the notice that says so,
+  the card's „Zagraj” asking the same question, the keyboard never on the page body, the map's file
+  holding exactly the files the library holds of it and read back in as a new map with equal
+  documents; once the map changed again, the menu's „Wczytaj grę” refuses the game saved before and
+  says why. The gate run needs the content's `piracka_utopia_1_0` and skips without it.
 
 ## Map list pass
 
