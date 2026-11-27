@@ -34,4 +34,27 @@ describe('a slider', () => {
     vi.advanceTimersByTime(1000);
     expect(committed).toEqual([40, 43]);
   });
+
+  it('ends a run of key presses at once on a key that steps no value, so Ctrl + Z after it finds it done', () => {
+    vi.useFakeTimers();
+    const committed: number[] = [];
+    const slider = createSlider(
+      'Cień zbocza',
+      '',
+      { least: 0, most: 255, step: 1 },
+      () => {},
+      (value) => committed.push(value),
+    );
+    document.body.append(slider.element);
+    const input = slider.element.querySelector('input');
+    if (input === null) throw new Error('a slider holds an input');
+    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight' }));
+    input.value = '51';
+    input.dispatchEvent(new Event('change'));
+    expect(committed).toEqual([]);
+    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'z', ctrlKey: true }));
+    expect(committed).toEqual([51]);
+    vi.advanceTimersByTime(1000);
+    expect(committed).toEqual([51]);
+  });
 });

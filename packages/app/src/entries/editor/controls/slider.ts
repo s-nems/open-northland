@@ -15,10 +15,22 @@ export interface Slider {
 
 /** A run of key presses on a slider ends this long after its last press. An editor design value. */
 const KEY_RUN_MS = 700;
+/** The keys a range input steps its value with. */
+const STEP_KEYS: ReadonlySet<string> = new Set([
+  'ArrowLeft',
+  'ArrowRight',
+  'ArrowUp',
+  'ArrowDown',
+  'PageUp',
+  'PageDown',
+  'Home',
+  'End',
+]);
 
 /** A named value on a slider with its number beside it; `onInput` takes each value the author drags
  *  or steps to, and `onCommit` the value the author lets go of, or a run of key presses ends on: the
- *  keyboard leaving the slider or a pause after its last press. */
+ *  keyboard leaving the slider, a key that steps no value, such as Ctrl + Z, or a pause after its last
+ *  press. */
 export function createSlider(
   label: string,
   tip: string,
@@ -46,7 +58,12 @@ export function createSlider(
       run = null;
       onCommit(Number(input.value));
     };
-    input.addEventListener('keydown', () => {
+    // The run ends before any other key acts, so an undo pressed right after it undoes the run.
+    input.addEventListener('keydown', (event) => {
+      if (!STEP_KEYS.has(event.key) || event.ctrlKey || event.metaKey || event.altKey) {
+        endRun();
+        return;
+      }
       if (run !== null) window.clearTimeout(run);
       run = window.setTimeout(endRun, KEY_RUN_MS);
     });
