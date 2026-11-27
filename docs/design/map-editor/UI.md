@@ -547,9 +547,11 @@ scroll) and one row of four actions. With „Gumka” it is the kind filter and 
   for a pile of goods, 1 to 5. A kind with one state shows no field. „Rozsiej” places grown plants and
   has the switch „Różny wiek”, off by default, which draws each plant's state by the stroke's seed.
 - „Ile zwierząt w stadzie”: 1 to 20, default 4.
-- For „Budynki i ludzie”: one line per player without a start, „gracz 3 (Kupcy z południa) nie ma
-  startu. Postaw start”, which opens Gracze with that start armed; with no players at all, „Nie ma
-  jeszcze graczy, więc wszystko będzie niczyje. Otwórz etap Gracze”.
+- For „Budynki i ludzie”: while the chosen player has no start, „gracz 3 (Kupcy z południa) nie ma
+  startu. Postaw start”, which opens Gracze with that start armed (one line, so a roster of many
+  players without a start leaves the options their room); with no players at all, „Nie ma jeszcze
+  graczy, a budynek, człowiek, wehikuł i drogowskaz muszą mieć właściciela. Otwórz etap Gracze”. A
+  closed player is not offered as an owner: the match creates nothing of it.
 
 ### Refusal
 
@@ -588,6 +590,13 @@ jest zajęte”, „poza mapą”, „na mapie jest już 500 ławic” (the form
   one line per group („Grupa „Straż wioski”: 1 z zaznaczonych, używa jej 12 reguł”) and the buttons
   „Anuluj”, „Tylko te spoza grup”, „Usuń wszystkie” or „Przenieś wszystkie”. A moved member takes its
   group entry along; a deleted one leaves the group.
+- Deleting or erasing units also names, with counts, the links other units lose to them (a home, a
+  workplace, a family, a crew) and the trade offers of a group of buildings left without a building,
+  which go with them; where only these are lost the question reads „Usunąć obiekty z ich powiązaniami?”
+  without „Tylko te spoza grup”.
+- The game seats in a vehicle only people of its owner, so an owner change leaves out the crew ties it
+  breaks, in the same undo step; a line under „Właściciel” of a vehicle with a crew, or of a person in
+  one, says so before.
 
 ### Eraser, find, count line
 

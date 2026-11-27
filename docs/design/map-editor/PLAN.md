@@ -526,12 +526,12 @@ the shell rule that a click on a thing opens its stage (the 12 px rule); SPEC.md
   `terrain/region/plan.ts`); a single object's clipboard here may choose otherwise, as UI.md section
   4 lets a copy keep its home, but should say the same in its question when it puts units out of the
   way (`lostLines`, `stages/terrain/region/region-question.ts`).
-- From M5-02c: „Zaznacz” is built for one unit of „Budynki i ludzie” (`stages/objects/select-tool.ts`):
+- From M5-02c: „Zaznacz” is built for one unit of „Budynki i ludzie” (`stages/objects/owned/select-tool.ts`):
   a click takes the sprite the view draws front-most (`ObjectsMap.unitAt`, the view's `unitEntityAt`
   over the frame's drawn items), else the unit on the node or the building whose walls stand there
-  (`owned-hit.ts`). This package widens it to a set of any objects with the filter, the rectangle,
+  (`owned/hit.ts`). This package widens it to a set of any objects with the filter, the rectangle,
   Shift, drag moves and the clipboard; the properties of one unit stay `createOwnedProperties`
-  (`owned-properties.ts`: owner chips with „20 dzikie”, level, trade, „Pozycja (hexy)”, „Zapasy w
+  (`owned/properties.ts`: owner chips with „20 dzikie”, level, trade, „Pozycja (hexy)”, „Zapasy w
   budynku”, „Oferty handlowe”, „Z mapy: …”), and it adds the links „Grupy” and „Używają go reguły”. A
   move or paste of a unit goes through `restandOwned` or `placeOwned`
   (`packages/editor/src/objects/owned.ts`), which keep the game's load rules and the start rule. „Postaw”'s
