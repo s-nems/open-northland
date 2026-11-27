@@ -321,6 +321,34 @@ describe('the Objects stage', () => {
     stage.dispose();
   });
 
+  it('offers no closed player as the owner of a unit to place, and places for an open one once the chosen one closes', async () => {
+    const { stage, model, seen } = await placingStage();
+    const picker = '.editor-objects__picker:not([hidden])';
+    [...stage.element.querySelectorAll<HTMLButtonElement>(`${picker} .editor-objects__chip`)]
+      .find((button) => button.textContent === 'Budynki i ludzie')
+      ?.click();
+    [...stage.element.querySelectorAll<HTMLButtonElement>(`${picker} .editor-objects__tile`)]
+      .find((tile) => tile.textContent === 'Kobieta')
+      ?.click();
+    const owners = () => [...stage.element.querySelectorAll<HTMLButtonElement>('.editor-objects__owner')];
+    owners()[1]?.click();
+    stage.left();
+    model.setDocument(
+      null,
+      'script',
+      {
+        ...model.main.script,
+        seats: model.main.script.seats.map((row) => (row.seat === 1 ? { ...row, type: 'none' } : row)),
+      },
+      ['seats'],
+    );
+    stage.opened();
+    expect(owners().map((chip) => chip.textContent)).toEqual(['0']);
+    seen.pick?.picked({ col: 5, row: 5 }, 1, { alt: false, clientX: 0, clientY: 0 });
+    expect(model.main.script.units.at(-1)).toMatchObject({ kind: 'person', seat: 0, hx: 5, hy: 5 });
+    stage.dispose();
+  });
+
   it('selects a unit with „Zaznacz”, edits its owner and its node as one undo step each, and lets it go on Esc', async () => {
     const model = openMapModel(openedFixture().map);
     const { script } = model.main;
