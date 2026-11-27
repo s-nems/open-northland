@@ -1,5 +1,11 @@
 import { MAP_TRADE_AGREEMENTS_MAX } from '@open-northland/data';
-import type { GroupId, ScriptDocument, Seat, UnitId } from '@open-northland/data/map-format';
+import {
+  type GroupId,
+  type ScriptDocument,
+  type Seat,
+  tradeAgreementCount,
+  type UnitId,
+} from '@open-northland/data/map-format';
 import type { IdRefusal } from '../model/index.js';
 import { addGroup, joinGroup, type ThingRefusal } from '../rules/script/things.js';
 
@@ -24,7 +30,7 @@ export interface OfferHolder {
   readonly offers: readonly Offer[];
 }
 
-/** Why an offer was not added: the map holds {@link OFFER_LIMIT} already, or the building's new group
+/** Why an offer was not added: the map hands the game {@link OFFER_LIMIT} already, or the building's new group
  *  found no id or no room in the list. */
 export type OfferRefusal = 'full' | ThingRefusal | IdRefusal;
 
@@ -32,14 +38,6 @@ export type OfferRefusal = 'full' | ThingRefusal | IdRefusal;
 export interface OfferEdit {
   readonly script: ScriptDocument;
   readonly refused: OfferRefusal | null;
-}
-
-/** How many offers the map holds, every group's. */
-export function offerCount(script: ScriptDocument): number {
-  return script.groups.reduce(
-    (sum, group) => sum + (group.kind === 'buildings' ? (group.trades?.length ?? 0) : 0),
-    0,
-  );
 }
 
 /** The groups of buildings with offers that hold a building of `seat`, in the script's order: the offers
@@ -79,7 +77,7 @@ function withTrades(script: ScriptDocument, id: GroupId, trades: readonly Offer[
  * finds no id or room.
  */
 export function addOffer(script: ScriptDocument, building: UnitId, offer: Offer, name: string): OfferEdit {
-  if (offerCount(script) >= OFFER_LIMIT) return { script, refused: 'full' };
+  if (tradeAgreementCount(script) >= OFFER_LIMIT) return { script, refused: 'full' };
   const unit = script.units.find(
     (each): each is Building => each.id === building && each.kind === 'building',
   );

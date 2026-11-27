@@ -4,7 +4,6 @@ import {
   addOffer,
   NEW_OFFER,
   OFFER_LIMIT,
-  offerCount,
   offersOf,
   removeOffer,
   setOffer,
@@ -68,8 +67,14 @@ describe('trade offers', () => {
 
   it('refuses an offer past the limit the game registers, and a new group without an id', () => {
     const full = tradingScript(Array.from({ length: OFFER_LIMIT }, () => NEW_OFFER));
-    expect(offerCount(full)).toBe(OFFER_LIMIT);
     expect(addOffer(full, 'u2', iron, 'Magazyn')).toEqual({ script: full, refused: 'full' });
+    // A kept line the game reads counts toward the limit.
+    const kept = { section: 'misc_tradeagreement', key: 'tradeagreement', values: ['4', '4', '1', '5', '1'] };
+    const near = {
+      ...tradingScript(Array.from({ length: OFFER_LIMIT - 1 }, () => NEW_OFFER)),
+      unparsed: [kept],
+    };
+    expect(addOffer(near, 'u2', iron, 'Magazyn').refused).toBe('full');
     const spent = {
       ...tradingScript(),
       groups: [{ id: 'g999999999' as const, kind: 'people' as const, number: 1 }],

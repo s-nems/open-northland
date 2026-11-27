@@ -48,7 +48,6 @@ export {
   type Offer,
   type OfferHolder,
   type OfferRefusal,
-  offerCount,
   offersOf,
   removeOffer,
   setOffer,

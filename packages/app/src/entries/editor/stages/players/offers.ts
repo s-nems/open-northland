@@ -1,4 +1,4 @@
-import type { ScriptDocument, Seat } from '@open-northland/data/map-format';
+import { type ScriptDocument, type Seat, tradeAgreementCount } from '@open-northland/data/map-format';
 import {
   addOffer,
   type BuildingsGroup,
@@ -6,7 +6,6 @@ import {
   OFFER_AMOUNTS,
   OFFER_LIMIT,
   type Offer,
-  offerCount,
   offersOf,
   playerStep,
   removeOffer,
@@ -69,7 +68,7 @@ export function createOffersBlock(ctx: PlayersContext): OffersBlock {
     const buildings = view.script.units.filter(
       (unit): unit is Building => unit.kind === 'building' && unit.seat === seat,
     );
-    const total = offerCount(view.script);
+    const total = tradeAgreementCount(view.script);
     const note = createNote();
     const choices: DropdownChoice<string>[] = [
       { id: '', label: own.add, disabled: true },
