@@ -371,9 +371,13 @@ End, typing and Enter and checks the next cell stays in view, writes a paragraph
 briefing page and checks the page keeps every other block, picture and view of the map through the
 edit, its undo and its redo, uploads a picture, undoes and redoes each (after Esc in a cell too),
 chooses a slot's entry again and checks it made no step, follows „Gdzie”, „Zmień w Regułach” and the
-trail's way back, undoes back across stages to the rule's name, and turns the map into the other kind
-in „Rodzaj mapy” after its dialog, one step of Teksty i pliki whose undo gives back the meta document
-and the script exactly. Last it saves: the map the pass
+trail's way back, checks Sprawdzenie's rows against the Check tab, deletes the player the fewest rule
+lines name and checks the draft lists what blocks play with the notice over the map, follows each
+blocking row to its rule with the keyboard there and the trail's „Wróć do listy”, fills the emptied
+fields until the list and the notice empty without a reload and takes the steps back (`check.mjs`),
+undoes back across stages to the rule's name, and turns the map into the other kind in „Rodzaj mapy”
+after its dialog, one step of Teksty i pliki whose undo gives back the meta document and the script
+exactly. Last it saves: the map the pass
 edited is a copy of the game's, whose save state counts its unsaved changes once edited; the first
 Ctrl+S stores the copy as the author's own map under its copy name, which the top bar and the toast
 show, the toast saying it saves itself from then on; a

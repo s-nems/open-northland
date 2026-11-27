@@ -134,6 +134,17 @@ applies; the design lives in [`docs/design/map-editor/`](../../docs/design/map-e
   live in `@open-northland/data/map-format` (`derive/`); the editor calls them at a cell or over a
   box and never writes one again.
 
+## Check
+
+- The rows that block play are the game's own refusals: the stages after the shape stage
+  (`mapStageRefusals`) over the open documents, each refusal a finding whose id is the refusal's reason
+  (`references.emptyField`), told in the game's words, never a rule of the editor's own. The format's
+  warnings are rows of the editor's checks named after them (`check/validation.ts`).
+- The editor's own checks have ids `<stage>.<camelCase>` (`check/ids.ts`), stored in a map's intended
+  marks; each finding names its subject and the control that fixes it (`FixPlace`), which a path of the
+  validator gives through `locate` (`check/places.ts`). The checks of the main map's ground read its
+  lattice (`check/catalogue/ground.ts`) and run where the lattice is held, beside the game's stages.
+
 ## Layout
 
 One package export per folder (`@open-northland/editor/<folder>`), each from its `index.ts`. There
@@ -149,5 +160,5 @@ is no root barrel, so a folder's owner never edits a shared file. Tests mirror `
 | `rules/` | the rule model (`script/`: edits of the script's rules with their undo steps, and the index of what names what), its sentence renderer (`sentences/`), the condition and action catalogue, and the forms of the Dodatki tab (`modules/`: edits of the script's modules and of the map's mode in the meta document) |
 | `texts/` | the map's texts in every language: where each lives and what names it, missing translations, text edits, the removal of a language, briefing pages (`pages.ts`: a new page, a rename, a removal that empties the rule fields showing it, a paragraph of a converted page written in place with every other block kept, a translation of one started as a copy of another language's layout, the paragraphs left without words, what a converted page keeps and loses under the editor's layout, a converted page replaced by that layout, a page's picture and its recording in a language), and the write of one record (`records.ts`) the rules share |
 | `assets/` | the map's pictures and recordings: what uses each and its place among its page's files, adding, replacing and removing one with its uses, and the caps of the format's "Assets" |
-| `check/` | the problem model and its table of check ids |
+| `check/` | the problem model and its table of check ids, the game's refusals and the format's warnings as rows (`validation.ts`, `places.ts`), and the editor's own checks (`catalogue/`: seats, the way to win, rule traps, unused places and groups, kept rows, texts, the ground) |
 | `io/` | a save of the map as its store takes it (`save.ts`, over the document rule of `save-documents.ts`), and a map as a copy under a new id (`copy.ts`) |

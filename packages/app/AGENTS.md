@@ -81,6 +81,12 @@ The root [`AGENTS.md`](../../AGENTS.md) still applies.
   saves a map the library holds after a pause in the editing, never during a stroke, a drag, a held
   editor or typing, and never beside a running save; a copy the author has not saved yet is never
   saved on its own.
+- `entries/editor/check/` is Sprawdzenie. The session's problems (`problems.ts`) run the editor's
+  checks of the parts a change touched on the page and, once the map rests, the game's stages and the
+  checks of the ground in `worker/`, which keeps its own copy of the map as the save worker does and
+  turns a terrain into the format's form and its ground lattice once per terrain. The list, the stage
+  tabs, the status bar, the notice over the map and the foot's draft read the same rows; „Tak ma być”
+  is an edit of the meta document's intended marks.
 - `entries/editor/library/` is „Moje mapy”. It reads the store's records alone (`inventory`), never a
   map's files, so a list of hundreds of maps opens at once; a map moved into the bin stays stored with
   its record's `binnedAt` and is none the game lists. Every write it makes is against the record it
