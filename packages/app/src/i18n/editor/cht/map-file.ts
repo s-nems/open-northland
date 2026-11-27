@@ -44,6 +44,7 @@ export const mapFile = {
     noOriginalMap:
       '其中沒有地圖。舊遊戲的地圖是一個帶有 map.dat 檔案的資料夾：請選擇包含這種資料夾的壓縮檔。',
     noMapDat: '其中缺少 map.dat 檔案，也就是地圖的地形。請選擇 map.dat 所在的資料夾。',
+    emptyFolder: '這個資料夾裡沒有檔案。請選擇 map.dat 所在的資料夾。',
     brokenMapDat: '無法讀取地圖的地形：map.dat 檔案已損壞或來自另一款遊戲。',
   },
   choose: {

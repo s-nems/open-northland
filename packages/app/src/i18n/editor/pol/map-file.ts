@@ -46,6 +46,7 @@ export const mapFile = {
     noOriginalMap:
       'Nie ma w nim mapy. Mapa starej gry to folder z plikiem map.dat: wybierz archiwum, w którym jest taki folder.',
     noMapDat: 'Brakuje w nim pliku map.dat, czyli terenu mapy. Wybierz folder, w którym leży map.dat.',
+    emptyFolder: 'W tym folderze nie ma plików. Wybierz folder, w którym leży map.dat.',
     brokenMapDat: 'Nie umiem odczytać terenu mapy: plik map.dat jest uszkodzony albo pochodzi z innej gry.',
   },
   choose: {

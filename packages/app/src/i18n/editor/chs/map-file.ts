@@ -44,6 +44,7 @@ export const mapFile = {
     noOriginalMap:
       '其中没有地图。旧游戏的地图是一个带有 map.dat 文件的文件夹：请选择包含这种文件夹的压缩包。',
     noMapDat: '其中缺少 map.dat 文件，也就是地图的地形。请选择 map.dat 所在的文件夹。',
+    emptyFolder: '这个文件夹里没有文件。请选择 map.dat 所在的文件夹。',
     brokenMapDat: '无法读取地图的地形：map.dat 文件已损坏或来自另一款游戏。',
   },
   choose: {

@@ -43,6 +43,7 @@ export const mapFile = {
     noOriginalMap:
       'It holds no map. A map of the old game is a folder with a map.dat file: pick an archive that holds such a folder.',
     noMapDat: "The map.dat file, the map's terrain, is missing from it. Pick the folder that holds map.dat.",
+    emptyFolder: 'This folder holds no files. Pick the folder that holds map.dat.',
     brokenMapDat: "I cannot read the map's terrain: the map.dat file is damaged or comes from another game.",
   },
   choose: {

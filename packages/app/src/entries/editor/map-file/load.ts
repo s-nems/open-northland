@@ -336,6 +336,7 @@ export function createMapFileLoad(deps: MapFileLoadDeps): MapFileLoad {
     true,
     (input) => void run(input),
     (error) => failed(error, null, false),
+    () => say(own.refusal.emptyFolder, true),
   );
   status.append(line, progress, cancel, filePicker, folderPicker);
   idle();

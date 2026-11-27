@@ -17,11 +17,13 @@ export function pickedFolder(files: readonly File[]): LocalMapInput {
   });
 }
 
-/** The picker must be clicked synchronously within the player's gesture. */
+/** The picker must be clicked synchronously within the player's gesture. `empty` hears a folder
+ *  picked with no file in it. */
 export function localFilePicker(
   folder: boolean,
   receive: (input: LocalMapInput) => void,
   failure: (error: unknown) => void,
+  empty: () => void = () => undefined,
 ): HTMLInputElement {
   const input = document.createElement('input');
   input.type = 'file';
@@ -31,7 +33,10 @@ export function localFilePicker(
   input.addEventListener('change', () => {
     const files = Array.from(input.files ?? []);
     input.value = '';
-    if (files.length === 0) return;
+    if (files.length === 0) {
+      empty();
+      return;
+    }
     try {
       const first = files[0];
       if (first === undefined) return;

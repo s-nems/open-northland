@@ -150,6 +150,7 @@ describe('loading a map from disk', () => {
       () => pick(false, [new File([mapDat().slice(0, 40)], 'map.dat')]),
       `Nie wczytano pliku „map.dat”. ${words.mapFile.refusal.brokenMapDat}`,
     ]);
+    cases.push(['an empty folder', () => pick(true, []), words.mapFile.refusal.emptyFolder]);
     for (const [what, act, sentence] of cases) {
       load.fileButton.focus();
       await act();

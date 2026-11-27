@@ -49,6 +49,7 @@ export const mapFile = {
       'Non contiene una mappa. Una mappa del vecchio gioco è una cartella con il file map.dat: scegli un archivio che contenga una cartella così.',
     noMapDat:
       'Manca il file map.dat, cioè il terreno della mappa. Scegli la cartella in cui si trova map.dat.',
+    emptyFolder: 'In questa cartella non ci sono file. Scegli la cartella in cui si trova map.dat.',
     brokenMapDat:
       'Non riesco a leggere il terreno della mappa: il file map.dat è danneggiato o viene da un altro gioco.',
   },

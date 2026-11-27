@@ -50,6 +50,7 @@ export const mapFile = {
       'Darin ist keine Karte. Eine Karte des alten Spiels ist ein Ordner mit der Datei map.dat: Wähle ein Archiv, in dem ein solcher Ordner liegt.',
     noMapDat:
       'Darin fehlt die Datei map.dat, also das Gelände der Karte. Wähle den Ordner, in dem map.dat liegt.',
+    emptyFolder: 'In diesem Ordner sind keine Dateien. Wähle den Ordner, in dem map.dat liegt.',
     brokenMapDat:
       'Ich kann das Gelände der Karte nicht lesen: Die Datei map.dat ist beschädigt oder stammt aus einem anderen Spiel.',
   },
