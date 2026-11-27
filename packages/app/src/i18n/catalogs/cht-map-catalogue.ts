@@ -181,6 +181,7 @@ export const chtMapCatalogue = {
   },
   installedView: {
     spaceUsed: '已使用空間：{size}',
+    editorSpace: '編輯器的地圖：{size}，不計入限額',
     updates: {
       one: '有 {count} 個可用更新',
       few: '有 {count} 個可用更新',

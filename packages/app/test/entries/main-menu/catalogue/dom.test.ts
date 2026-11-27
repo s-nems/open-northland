@@ -292,3 +292,27 @@ it("lists a map the editor saved as the editor's, playable and never as one the 
   expect(pick).toHaveBeenCalledWith(saved);
   expect(pane.root.textContent).not.toContain(messages().mapCatalogue.localImport.stale);
 });
+
+it("counts against the browser's limit only what the limit counts, and names the editor's maps apart", () => {
+  const authored: InstalledMapRecord = {
+    ...importedMap(1),
+    source: 'editor',
+    mapId: 'mine',
+    entryId: 'mine',
+    size: 3 * 1024 * 1024,
+    index: { ...importedMap(1).index, id: 'mine' },
+    editor: { width: 4, height: 4, copyOf: null, binnedAt: null },
+  };
+  const download: InstalledMapRecord = {
+    ...importedMap(2),
+    mapId: 'pobrana',
+    entryId: 'pobrana',
+    size: 1024 * 1024,
+    index: { ...importedMap(2).index, id: 'pobrana', provenance: { kind: 'catalog', folder: 'pobrana' } },
+  };
+  const pane = installedPane(ctx, { pick: vi.fn(), rebuild: vi.fn() });
+  pane.paint(installedGroups([authored, download], []), null);
+  const summary = pane.root.querySelector('.catalogue-installed__summary')?.textContent ?? '';
+  expect(summary).toContain('Zajęte miejsce: 1 MB');
+  expect(summary).toContain('Mapy z edytora: 3 MB, poza limitem');
+});

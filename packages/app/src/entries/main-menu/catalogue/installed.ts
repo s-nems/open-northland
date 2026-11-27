@@ -130,7 +130,13 @@ export function installedPane(ctx: CatalogueContext, local: InstalledActions) {
     paint(groups: readonly InstalledGroup[], selectedId: string | null): void {
       const rows = installedMapRows(groups);
       heading.textContent = formatMessage(catalogue.tabs.installed, { count: rows.length });
-      const bytes = groups.reduce((sum, group) => sum + group.bytes, 0);
+      // The editor's maps count against no limit: their bytes are named apart.
+      const authored = (group: InstalledGroup): boolean =>
+        group.records.some((record) => record.source === 'editor');
+      const bytesOf = (counted: readonly InstalledGroup[]): number =>
+        counted.reduce((sum, group) => sum + group.bytes, 0);
+      const bytes = bytesOf(groups.filter((group) => !authored(group)));
+      const editorBytes = bytesOf(groups.filter(authored));
       const updates = groups.filter(
         (group) => group.row?.status === 'updatable' || group.row?.status === 'redownload',
       ).length;
@@ -142,6 +148,9 @@ export function installedPane(ctx: CatalogueContext, local: InstalledActions) {
                 size: formatBytes(MAX_INSTALLED_MAP_BYTES, bcp47Tag()),
               }),
             ]
+          : []),
+        ...(editorBytes > 0
+          ? [formatMessage(text.editorSpace, { size: formatBytes(editorBytes, bcp47Tag()) })]
           : []),
         ...(updates > 0
           ? [formatMessage(pluralForm(updates, text.updates, bcp47Tag()), { count: updates })]

@@ -202,6 +202,7 @@ export const itMapCatalogue = {
   },
   installedView: {
     spaceUsed: 'Spazio usato: {size}',
+    editorSpace: "Mappe dell'editor: {size}, fuori dal limite",
     updates: {
       one: '{count} aggiornamento disponibile',
       few: '{count} aggiornamenti disponibili',

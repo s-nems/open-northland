@@ -186,6 +186,7 @@ export const plMapCatalogue = {
   },
   installedView: {
     spaceUsed: 'Zajęte miejsce: {size}',
+    editorSpace: 'Mapy z edytora: {size}, poza limitem',
     updates: {
       one: 'Dostępna {count} aktualizacja',
       few: 'Dostępne {count} aktualizacje',

@@ -184,6 +184,7 @@ export const enMapCatalogue = {
   },
   installedView: {
     spaceUsed: 'Space used: {size}',
+    editorSpace: 'Maps from the editor: {size}, outside the limit',
     updates: {
       one: '{count} update available',
       few: '{count} updates available',

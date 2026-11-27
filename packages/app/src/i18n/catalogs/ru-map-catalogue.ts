@@ -188,6 +188,7 @@ export const ruMapCatalogue = {
   },
   installedView: {
     spaceUsed: 'Занято места: {size}',
+    editorSpace: 'Карты из редактора: {size}, вне лимита',
     updates: {
       one: 'Доступно {count} обновление',
       few: 'Доступно {count} обновления',

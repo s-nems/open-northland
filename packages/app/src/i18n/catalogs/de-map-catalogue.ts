@@ -186,6 +186,7 @@ export const deMapCatalogue = {
   },
   installedView: {
     spaceUsed: 'Belegter Speicher: {size}',
+    editorSpace: 'Karten aus dem Editor: {size}, außerhalb des Limits',
     updates: {
       one: '{count} Aktualisierung verfügbar',
       few: '{count} Aktualisierungen verfügbar',

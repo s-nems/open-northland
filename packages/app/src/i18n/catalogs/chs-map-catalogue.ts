@@ -181,6 +181,7 @@ export const chsMapCatalogue = {
   },
   installedView: {
     spaceUsed: '已用空间：{size}',
+    editorSpace: '编辑器的地图：{size}，不计入限额',
     updates: {
       one: '{count} 个可用更新',
       few: '{count} 个可用更新',
