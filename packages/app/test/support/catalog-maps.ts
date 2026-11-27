@@ -177,6 +177,7 @@ export function memoryInstalledStorage() {
       ),
     }),
     readFile: async (mapId, suffix) => files.get(`${mapId}${suffix}`) ?? null,
+    fileSuffixes: async () => null,
     commit: async (drop, put: readonly MapWrite[], changes) => {
       if (put.some((map) => map.keep !== undefined)) throw new Error('The memory storage holds whole maps');
       for (const id of changes.drop) {

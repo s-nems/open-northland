@@ -19,8 +19,6 @@ export const save = {
   },
   lastSave: 'Ultimo salvataggio: {time}.',
   cause: {
-    library:
-      'Spazio insufficiente nella libreria delle mappe: occupati {used} MiB su {budget}, questa mappa ne richiede {needs}.',
     browser: 'Spazio insufficiente nel browser per questa mappa ({needs} MiB).',
     disk: 'Spazio insufficiente sul disco per questa mappa ({needs} MiB).',
     changed:

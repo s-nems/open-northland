@@ -19,8 +19,6 @@ export const save = {
   },
   lastSave: 'Ostatni zapis: {time}.',
   cause: {
-    library:
-      'Za mało miejsca w bibliotece map: zajęte {used} z {budget} MiB, ta mapa potrzebuje {needs} MiB.',
     browser: 'Za mało miejsca w przeglądarce na tę mapę ({needs} MiB).',
     disk: 'Za mało miejsca na dysku na tę mapę ({needs} MiB).',
     changed:

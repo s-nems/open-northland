@@ -203,6 +203,7 @@ it('asks before removing a map of the editor, naming it, and keeps it on Keep', 
     installedAt: 1,
     size: 1,
     suffixes: ['.json'],
+    editor: { width: 4, height: 4, copyOf: null, binnedAt: null },
   };
   await store.install(mapId, [{ record, files: new Map([['.json', new Uint8Array(1)]]) }]);
   vi.spyOn(sources, 'installedMapStore').mockReturnValue(store);

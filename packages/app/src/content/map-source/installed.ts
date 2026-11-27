@@ -5,10 +5,12 @@ import { isMapId } from '../transfer/documents.js';
 
 /** The stored record layout; a reader accepts exactly this version. A store drops an older record
  *  and leaves a newer build's in place. */
-export const INSTALLED_MAP_RECORD_VERSION = 6;
+export const INSTALLED_MAP_RECORD_VERSION = 7;
 
-/** The web budget includes retained sources. Only catalogue downloads are evictable; local maps
- *  stay until removed. The desktop keeps its files on disk without an aggregate budget. */
+/** The web budget of downloads and the maps converted from a player's files, retained sources
+ *  included. Only catalogue downloads are evictable; local maps stay until removed. The editor's maps
+ *  stay out of it, bounded by the browser's quota alone. The desktop keeps its files on disk without
+ *  an aggregate budget. */
 export const MAX_INSTALLED_MAP_BYTES = 512 * 1024 * 1024;
 
 /** What a stored map's documents were made from: an original map, converted for one content version
@@ -16,6 +18,18 @@ export const MAX_INSTALLED_MAP_BYTES = 512 * 1024 * 1024;
  *  the map itself and are kept without an archive. */
 const INSTALLED_MAP_SOURCES = ['original', 'editor'] as const;
 type InstalledMapSource = (typeof INSTALLED_MAP_SOURCES)[number];
+
+/** What the library lists of a map of the editor beside its row, read without its documents. */
+export interface EditorMapFacts {
+  /** The map's size in cells. */
+  readonly width: number;
+  readonly height: number;
+  /** The map it was copied from (`meta.origin.copyOf`); null for one made anew. */
+  readonly copyOf: string | null;
+  /** When the author moved it into the bin, ms since the epoch; null while it is in the library. A map
+   *  in the bin is none the game lists or the editor opens. */
+  readonly binnedAt: number | null;
+}
 
 /** One installed catalogue or user map: its listing row and what it was made from and for. */
 export interface InstalledMapRecord {
@@ -42,6 +56,13 @@ export interface InstalledMapRecord {
   readonly size: number;
   /** The map's documents, its sub-maps' and its assets. */
   readonly suffixes: readonly MapFileSuffix[];
+  /** Present exactly on a map of the editor. */
+  readonly editor?: EditorMapFacts;
+}
+
+/** Whether the author moved a map of the editor into the bin. */
+export function inBin(record: Pick<InstalledMapRecord, 'editor'>): boolean {
+  return record.editor !== undefined && record.editor.binnedAt !== null;
 }
 
 /** Whether this build plays an installed map as stored: its documents are in this build's map
@@ -71,6 +92,21 @@ const isSource = (value: unknown): value is InstalledMapSource =>
   INSTALLED_MAP_SOURCES.some((source) => source === value);
 const isSuffixList = (value: unknown): value is MapFileSuffix[] =>
   Array.isArray(value) && value.every(isMapFileSuffix) && value.includes('.json');
+const isPositiveCount = (value: unknown): value is number => isCount(value) && value > 0;
+
+/** The editor's facts of a stored record, or null when they are not well formed. */
+function editorFacts(raw: unknown): EditorMapFacts | null {
+  if (typeof raw !== 'object' || raw === null) return null;
+  const r = raw as Record<string, unknown>;
+  if (
+    !isPositiveCount(r.width) ||
+    !isPositiveCount(r.height) ||
+    (r.copyOf !== null && (typeof r.copyOf !== 'string' || !isMapId(r.copyOf))) ||
+    (r.binnedAt !== null && !isCount(r.binnedAt))
+  )
+    return null;
+  return { width: r.width, height: r.height, copyOf: r.copyOf, binnedAt: r.binnedAt };
+}
 
 /** A stored record this build reads, or null. */
 export function installedRecord(raw: unknown): InstalledMapRecord | null {
@@ -104,6 +140,8 @@ export function installedRecord(raw: unknown): InstalledMapRecord | null {
     (r.source === 'editor' && index.data.provenance.kind !== 'user')
   )
     return null;
+  const editor = r.source === 'editor' ? editorFacts(r.editor) : null;
+  if (r.source === 'editor' ? editor === null : r.editor !== undefined) return null;
   return {
     version: INSTALLED_MAP_RECORD_VERSION,
     source: r.source,
@@ -118,6 +156,7 @@ export function installedRecord(raw: unknown): InstalledMapRecord | null {
     installedAt: r.installedAt,
     size: r.size,
     suffixes: r.suffixes,
+    ...(editor === null ? {} : { editor }),
   };
 }
 
@@ -171,7 +210,8 @@ export class MapStorageFullError extends Error {
   }
 }
 
-/** Local sources and their maps are never evicted. Downloaded packs leave oldest first. */
+/** Local sources and their maps are never evicted. Downloaded packs leave oldest first. The editor's
+ *  maps are neither counted nor evicted, and storing one evicts nothing. */
 export function retainedEntries(
   stored: readonly InstalledMapRecord[],
   incoming: readonly InstalledMapRecord[],
@@ -182,12 +222,14 @@ export function retainedEntries(
   const incomingEntries = new Set(incoming.map((record) => record.entryId));
   const [fresh] = groups(incoming);
   if (fresh === undefined || incomingEntries.size !== 1) throw new Error('One install holds one entry');
+  if (incoming.some((record) => record.source === 'editor'))
+    return new Set([fresh.entryId, ...stored.map((record) => record.entryId)]);
+  const authored = stored.filter((record) => record.source === 'editor').map((record) => record.entryId);
   const incomingSize = fresh.size + (source?.size ?? 0);
   const older = new Map(
-    groups(stored.filter((record) => record.entryId !== fresh.entryId)).map((group) => [
-      group.entryId,
-      group,
-    ]),
+    groups(stored.filter((record) => record.entryId !== fresh.entryId && record.source !== 'editor')).map(
+      (group) => [group.entryId, group],
+    ),
   );
   for (const item of sources) {
     if (item.entryId === fresh.entryId) continue;
@@ -199,7 +241,7 @@ export function retainedEntries(
       protected: true,
     });
   }
-  const keep = new Set([fresh.entryId]);
+  const keep = new Set([fresh.entryId, ...authored]);
   let protectedBytes = 0;
   for (const group of older.values())
     if (group.protected) {

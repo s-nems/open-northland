@@ -20,7 +20,7 @@ import {
   writeSource,
 } from './local-source.js';
 
-const MANIFEST_VERSION = 5;
+const MANIFEST_VERSION = 6;
 const MANIFEST = 'installed.json';
 const PARTIAL_MANIFEST = `${MANIFEST}.partial`;
 const GENERATIONS = 'files';

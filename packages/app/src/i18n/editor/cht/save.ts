@@ -19,7 +19,6 @@ export const save = {
   },
   lastSave: '上次儲存：{time}。',
   cause: {
-    library: '地圖庫空間不足：已用 {used} / {budget} MiB，這張地圖需要 {needs} MiB。',
     browser: '瀏覽器空間不足，無法儲存這張地圖（{needs} MiB）。',
     disk: '磁碟空間不足，無法儲存這張地圖（{needs} MiB）。',
     changed:

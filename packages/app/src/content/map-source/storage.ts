@@ -154,6 +154,22 @@ export function browserInstalledMapStorage(): InstalledMapStorage {
       });
       return { record: requests.record.result, files };
     },
+    async fileSuffixes() {
+      const request = await inDb(FILES, 'readonly', (txn) => txn.objectStore(FILES).getAllKeys());
+      const present = new Map<string, Set<MapFileSuffix>>();
+      for (const key of request.result) {
+        if (typeof key !== 'string') continue;
+        // A map id holds no dot, so a file's suffix starts at the key's first one.
+        const dot = key.indexOf('.');
+        const suffix = dot < 0 ? null : key.slice(dot);
+        if (!isMapFileSuffix(suffix)) continue;
+        const mapId = key.slice(0, dot);
+        const held = present.get(mapId) ?? new Set<MapFileSuffix>();
+        held.add(suffix);
+        present.set(mapId, held);
+      }
+      return present;
+    },
     async readFile(mapId, suffix) {
       const request = await inDb(FILES, 'readonly', (txn) =>
         txn.objectStore(FILES).get(fileKey(mapId, suffix)),
@@ -211,6 +227,9 @@ export function desktopInstalledMapStorage(maps: DesktopMapStore): InstalledMapS
     async readFile(mapId, suffix) {
       return maps.readFile(mapId, suffix);
     },
+    // The shell writes a map's files before the manifest that lists them; telling a file lost since
+    // takes reading the disk.
+    fileSuffixes: async () => null,
     async readSource(entryId) {
       const source = await maps.readSource(entryId);
       if (source === null) return null;

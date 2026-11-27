@@ -19,7 +19,6 @@ export const save = {
   },
   lastSave: 'Last save: {time}.',
   cause: {
-    library: 'Not enough room in the map library: {used} of {budget} MiB taken, this map needs {needs} MiB.',
     browser: 'Not enough room in the browser for this map ({needs} MiB).',
     disk: 'Not enough room on the disk for this map ({needs} MiB).',
     changed:

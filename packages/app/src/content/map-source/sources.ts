@@ -4,7 +4,7 @@ import { diag } from '../../diag/log.js';
 import { loadMapList } from '../map/maps-index.js';
 import { type ContentFetch, contentFetch } from '../url.js';
 import type { MapFileSource } from './files.js';
-import { convertedFor, type InstalledMapRecord } from './installed.js';
+import { convertedFor, type InstalledMapRecord, inBin } from './installed.js';
 import { type InstalledMapStore, installedMapStore } from './store.js';
 
 /** What an installed map remembers of the conversion it came from. */
@@ -99,7 +99,8 @@ export function createMapSourceRegistry(deps: MapSourceDeps): MapSourceRegistry 
     const store = deps.store();
     if (store === null) return [];
     try {
-      const records = await store.list();
+      // A map in the editor's bin is removed for the game.
+      const records = (await store.list()).filter((record) => !inBin(record));
       return await Promise.all(
         records.map(async (record) => ({
           record,

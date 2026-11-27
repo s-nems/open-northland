@@ -142,10 +142,10 @@ its own words; a copy the author already renamed keeps its name. The toast names
 edits it.
 
 **„Nie zapisano”.** The map stays open and editable and its undo history stays; only the store refused
-the write. The popover names the cause with its numbers, one of three: „Za mało miejsca w bibliotece
-map: zajęte 498 z 512 MiB, ta mapa potrzebuje 26 MiB.” (the web build's own budget), „Za mało miejsca
-w przeglądarce na tę mapę (26 MiB).” (the browser's quota or a full device) and „Za mało miejsca na
-dysku na tę mapę (26 MiB).” (desktop). Under it „Ostatni zapis z 14:32 jest nienaruszony.”, since a
+the write. The popover names the cause with its numbers, one of two: „Za mało miejsca w przeglądarce
+na tę mapę (26 MiB).” (the browser's quota or a full device) and „Za mało miejsca na dysku na tę mapę
+(26 MiB).” (desktop). The editor's maps count against no budget of the game's own: the web build's
+512 MiB bounds downloads and converted maps alone, and each card of „Moje mapy” shows its map's size. Under it „Ostatni zapis z 14:32 jest nienaruszony.”, since a
 refused write leaves the stored version whole. Then „Niezapisane: 3 zmiany. Są w otwartym edytorze:
 pracujesz dalej, cofanie działa. Przepadną dopiero, gdy zamkniesz edytor bez zapisu.”, counting the
 undo steps made since the last write that succeeded. Then „Zapisz do pliku”, which always works and

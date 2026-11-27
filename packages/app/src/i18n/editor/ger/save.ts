@@ -20,8 +20,6 @@ export const save = {
   },
   lastSave: 'Zuletzt gespeichert: {time}.',
   cause: {
-    library:
-      'Zu wenig Platz in der Kartenbibliothek: {used} von {budget} MiB belegt, diese Karte braucht {needs} MiB.',
     browser: 'Zu wenig Platz im Browser für diese Karte ({needs} MiB).',
     disk: 'Zu wenig Platz auf dem Datenträger für diese Karte ({needs} MiB).',
     changed:

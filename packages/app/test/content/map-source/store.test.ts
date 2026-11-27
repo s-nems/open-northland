@@ -54,7 +54,12 @@ function userRecord(
   source: InstalledMapRecord['source'],
 ): InstalledMapRecord {
   const base = record(mapId, entryId, 1, 1);
-  return { ...base, source, index: { ...base.index, provenance: { kind: 'user', folder: mapId } } };
+  return {
+    ...base,
+    source,
+    index: { ...base.index, provenance: { kind: 'user', folder: mapId } },
+    ...(source === 'editor' ? { editor: { width: 4, height: 4, copyOf: null, binnedAt: null } } : {}),
+  };
 }
 const files = (size: number) => new Map([['.json' as const, new Uint8Array(size)]]);
 const install = (item: InstalledMapRecord) => ({ record: item, files: files(item.size) });
@@ -84,6 +89,18 @@ describe('installed map records', () => {
     expect(installedRecord({ ...good, source: 'editor' })).toBeNull();
     const authored = userRecord('mine', 'mine', 'editor');
     expect(installedRecord(structuredClone(authored))).toEqual(authored);
+    const binned = { ...authored, editor: { width: 4, height: 4, copyOf: 'walhalla', binnedAt: 5 } };
+    expect(installedRecord(structuredClone(binned))).toEqual(binned);
+    // The editor's facts come exactly with an editor map, well formed.
+    expect(installedRecord({ ...authored, editor: undefined })).toBeNull();
+    expect(installedRecord({ ...good, editor: authored.editor })).toBeNull();
+    for (const facts of [
+      { width: 0, height: 4, copyOf: null, binnedAt: null },
+      { width: 4, height: 4, copyOf: '../x', binnedAt: null },
+      { width: 4, height: 4, copyOf: null, binnedAt: -1 },
+      { width: 4, height: 4, copyOf: null },
+    ])
+      expect(installedRecord({ ...authored, editor: facts })).toBeNull();
   });
 });
 
@@ -144,12 +161,53 @@ describe('an installed map store', () => {
         install(userRecord('mixed-2', 'mixed', 'original')),
       ]),
     ).rejects.toThrow(/require their source/);
-    // A user's map is never evicted to make room for a download.
-    await expect(store.install('big', [install(record('big', 'big', 2, BUDGET))])).rejects.toMatchObject({
-      name: 'MapStorageFullError',
-      kept: { bytes: 1, budget: BUDGET },
-    });
+    // The editor's maps count against no budget: a download fills it alone and evicts none of them.
+    await store.install('big', [install(record('big', 'big', 2, BUDGET))]);
+    await store.install('huge', [install({ ...userRecord('huge', 'huge', 'editor'), size: BUDGET * 2 })]);
+    expect([...records.keys()].sort()).toEqual(['big', 'huge', 'mine']);
+    await store.install('next', [install(record('next', 'next', 3, BUDGET))]);
+    expect([...records.keys()].sort()).toEqual(['huge', 'mine', 'next']);
+  });
+
+  it('removes a map at a revision only while the map is at it', async () => {
+    const { storage, records } = memoryInstalledStorage();
+    const store = createInstalledMapStore(storage, { budget: null });
+    const mine = userRecord('mine', 'mine', 'editor');
+    await store.install('mine', [install(mine)]);
+    await expect(store.remove('mine', '00000000-0000-0000-0000-000000000009')).rejects.toBeInstanceOf(
+      InstalledMapChangedError,
+    );
     expect([...records.keys()]).toEqual(['mine']);
+    await store.remove('mine', mine.revision);
+    expect([...records.keys()]).toEqual([]);
+    await expect(store.remove('mine', mine.revision)).rejects.toBeInstanceOf(InstalledMapChangedError);
+  });
+
+  it('lists what it cannot read with why, without dropping anything for the listing', async () => {
+    const { storage, records } = memoryInstalledStorage();
+    const mine = userRecord('mine', 'mine', 'editor');
+    records.set('mine', mine);
+    records.set('older', {
+      ...userRecord('older', 'older', 'editor'),
+      version: INSTALLED_MAP_RECORD_VERSION - 1,
+    });
+    records.set('newer', {
+      ...userRecord('newer', 'newer', 'editor'),
+      version: INSTALLED_MAP_RECORD_VERSION + 1,
+    });
+    records.set('broken', { version: INSTALLED_MAP_RECORD_VERSION, mapId: 'broken', source: 'editor' });
+    records.set('nameless', 'not a record');
+    const store = createInstalledMapStore(storage, { budget: null });
+    const { maps, unreadable, missing } = await store.inventory();
+    expect(maps).toEqual([mine]);
+    expect(unreadable.map(({ mapId, why }) => [mapId, why]).sort()).toEqual([
+      ['broken', 'broken'],
+      ['newer', 'newer'],
+      ['older', 'older'],
+    ]);
+    // The memory storage cannot tell a lost file without reading it.
+    expect(missing).toBeNull();
+    expect(records.size).toBe(5);
   });
 
   it('drops a record it cannot read with its files on the next install', async () => {
@@ -251,6 +309,25 @@ describe('a one-document update over the web storage', () => {
     [RECORDING, text('recording')],
   ]);
   const mapIds = async (store: InstalledMapStore) => (await store.list()).map((item) => item.mapId).sort();
+
+  it('tells the files a map lacks from the keys alone', async () => {
+    const storage = browserInstalledMapStorage();
+    const store = createInstalledMapStore(storage, { budget: null });
+    await store.install('a', [storedMap(1)]);
+    expect((await store.inventory()).missing).toEqual(new Map());
+    const opening = indexedDB.open('open-northland-installed-maps');
+    await new Promise((resolve) => {
+      opening.onsuccess = resolve;
+    });
+    const db = opening.result;
+    const txn = db.transaction('files', 'readwrite');
+    txn.objectStore('files').delete(`a${SUB_MAP}`);
+    await new Promise((resolve) => {
+      txn.oncomplete = resolve;
+    });
+    db.close();
+    expect((await store.inventory()).missing).toEqual(new Map([['a', [SUB_MAP]]]));
+  });
 
   it('writes the files it names, drops the ones its record leaves out and keeps the others byte-equal', async () => {
     const storage = browserInstalledMapStorage();

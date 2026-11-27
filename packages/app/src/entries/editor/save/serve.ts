@@ -14,6 +14,7 @@ import {
   INSTALLED_MAP_RECORD_VERSION,
   InstalledMapChangedError,
   type InstalledMapRecord,
+  inBin,
   MapStorageFullError,
 } from '../../../content/map-source/installed.js';
 import type { InstalledMapStore } from '../../../content/map-source/store.js';
@@ -126,12 +127,14 @@ function metaRevision({ stored }: SavedMap): number | null {
   return meta === undefined ? null : MetaDocument.parse(JSON.parse(meta)).identity.revision;
 }
 
-/** The store's record of editor map `mapId`, or undefined. */
+/** The store's record of editor map `mapId`, or undefined; a map in the bin is removed for a save. */
 async function storedRecord(
   store: InstalledMapStore,
   mapId: string,
 ): Promise<InstalledMapRecord | undefined> {
-  return (await store.list()).find((item) => item.mapId === mapId && item.source === 'editor');
+  return (await store.list()).find(
+    (item) => item.mapId === mapId && item.source === 'editor' && !inBin(item),
+  );
 }
 
 /** The store's copy of the session's map. Refuses with `removed` when the store holds none, and
@@ -201,6 +204,12 @@ async function write(
     installedAt: deps.now(),
     size: [...sizes.values()].reduce((sum, bytes) => sum + bytes, 0),
     suffixes: save.suffixes,
+    editor: {
+      width: map.main.terrain.width,
+      height: map.main.terrain.height,
+      copyOf: map.meta.origin.copyOf ?? null,
+      binnedAt: null,
+    },
   };
   const { store } = session.save;
   try {
@@ -223,12 +232,7 @@ class SaveRefused extends Error {
 
 /** Why the store refused a write of a map that takes `needs` bytes. */
 function storeFailure(error: unknown, fullOf: SaveStore['fullOf'], needs: number): SaveFailure {
-  if (error instanceof MapStorageFullError) {
-    return error.kept === undefined
-      ? { kind: 'full', where: fullOf, needs }
-      : { kind: 'full', where: 'library', needs, used: error.kept.bytes, budget: error.kept.budget };
-  }
-  return failureOf(error);
+  return error instanceof MapStorageFullError ? { kind: 'full', where: fullOf, needs } : failureOf(error);
 }
 
 function failureOf(error: unknown): SaveFailure {

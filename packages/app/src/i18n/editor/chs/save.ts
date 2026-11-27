@@ -19,7 +19,6 @@ export const save = {
   },
   lastSave: '上次保存：{time}。',
   cause: {
-    library: '地图库空间不足：已用 {used} / {budget} MiB，这张地图需要 {needs} MiB。',
     browser: '浏览器空间不足，无法保存这张地图（{needs} MiB）。',
     disk: '磁盘空间不足，无法保存这张地图（{needs} MiB）。',
     changed:

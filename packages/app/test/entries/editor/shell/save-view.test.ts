@@ -55,17 +55,7 @@ describe('the save state as the author reads it', () => {
     expect(view({ status: 'saving', stored: true, failure: null, savedAt: TODAY }).actions).toEqual([]);
   });
 
-  it('names what a full store ran out of, with the numbers it has', () => {
-    const library: SaveFailure = {
-      kind: 'full',
-      where: 'library',
-      needs: 26 * MIB,
-      used: 498 * MIB,
-      budget: 512 * MIB,
-    };
-    expect(saveCause(library, words, TAG)).toBe(
-      'Za mało miejsca w bibliotece map: zajęte 498 z 512 MiB, ta mapa potrzebuje 26 MiB.',
-    );
+  it('names what a full store ran out of, with the size the map needs', () => {
     expect(saveCause({ kind: 'full', where: 'browser', needs: 1.26 * MIB }, words, TAG)).toBe(
       'Za mało miejsca w przeglądarce na tę mapę (1,3 MiB).',
     );

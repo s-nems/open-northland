@@ -20,7 +20,6 @@ import { copyTitle } from '../../../../src/entries/editor/save/copy-name.js';
 import type { SaveStore } from '../../../../src/entries/editor/save/serve.js';
 import { desktopMapStoreOver } from '../../../../src/view/platform/desktop-bridge.js';
 import {
-  BUDGET,
   COPY_ID,
   copiedModel,
   directLink,
@@ -29,6 +28,7 @@ import {
   SAVED,
   saverOf,
   storedMap,
+  storeRevision,
   watchedStorage,
 } from './support.js';
 
@@ -240,28 +240,23 @@ describe('saving the open map into the web library', () => {
     expect((await storedMap(storage, COPY_ID)).files.get(suffix)).toEqual(PNG);
   });
 
-  it('says how full the library is, keeps the map unsaved and whole, and stores it once there is room', async () => {
-    const { storage, open } = watchedStorage();
+  it('stores a map of the editor past the web budget of downloads, which it neither fills nor empties', async () => {
+    const { storage } = watchedStorage();
+    const tiny = 100;
     const model = copiedModel();
-    let budget = 100;
     const saver = saverOf(model, false, () =>
-      directLink(() => ({ store: createInstalledMapStore(storage, { budget }), fullOf: 'browser' })),
+      directLink(() => ({ store: createInstalledMapStore(storage, { budget: tiny }), fullOf: 'browser' })),
     );
     raise(model, 77);
-
-    const refused = await saver.save();
-    expect(refused).toEqual({
-      saved: false,
-      failure: { kind: 'full', where: 'library', needs: expect.any(Number), used: 0, budget: 100 },
+    expect(await saver.save()).toMatchObject({ saved: true, mapId: COPY_ID });
+    const [record] = await createInstalledMapStore(storage, { budget: null }).list();
+    expect(record?.size).toBeGreaterThan(tiny);
+    expect(record?.editor).toEqual({
+      width: model.main.terrain.width,
+      height: model.main.terrain.height,
+      copyOf: model.meta.origin.copyOf,
+      binnedAt: null,
     });
-    expect([saver.status, saver.stored, saver.unsaved]).toEqual(['failed', false, true]);
-    expect(await createInstalledMapStore(storage, { budget: null }).list()).toEqual([]);
-
-    // The same worker, the same changes: nothing has to be edited again.
-    budget = BUDGET;
-    const retried = saverOf(model, false, () => directLink(open));
-    expect(await retried.save()).toMatchObject({ saved: true, mapId: COPY_ID });
-    expect((await storedMap(storage, COPY_ID)).files.size).toBeGreaterThan(0);
   });
 
   it('names a browser out of room, keeps the stored map as it was and writes the same changes on the next save', async () => {
@@ -379,6 +374,21 @@ describe('saving the open map into the web library', () => {
     await createInstalledMapStore(storage, { budget: null }).remove(COPY_ID);
     retitle(model, 'Moja');
     expect(await saver.save()).toEqual({ saved: false, failure: { kind: 'removed' } });
+  });
+
+  it('says the map was removed once another window moved it into the bin, and writes nothing over it', async () => {
+    const { storage, open } = watchedStorage();
+    const model = copiedModel();
+    const saver = saverOf(model, false, () => directLink(open));
+    await saver.save();
+    const library = createInstalledMapStore(storage, { budget: null });
+    const [stored] = await library.list();
+    if (stored?.editor === undefined) throw new Error('the copy is not an editor map');
+    const binned = { ...stored, revision: storeRevision(), editor: { ...stored.editor, binnedAt: 1 } };
+    await library.update(binned, new Map(), stored.revision);
+    retitle(model, 'Moja');
+    expect(await saver.save()).toEqual({ saved: false, failure: { kind: 'removed' } });
+    expect(await library.list()).toEqual([binned]);
   });
 
   it('fails the save a dead worker held and saves through a new one, the map as it then stands', async () => {

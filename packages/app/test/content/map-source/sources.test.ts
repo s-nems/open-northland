@@ -103,17 +103,20 @@ describe('the map source layer', () => {
     expect(sources[2]?.entry.provenance).toEqual({ kind: 'catalog', folder: 'cn-a' });
   });
 
-  it('keeps an editor map playable across a content version change, as a user map', async () => {
-    const authored: InstalledMapRecord = {
-      ...record('0b5c1c0e-6a0f-4d43-9a39-0c1d2e3f4a5b', '0b5c1c0e-6a0f-4d43-9a39-0c1d2e3f4a5b', IR - 1, {
-        provenance: { kind: 'user', folder: '0b5c1c0e-6a0f-4d43-9a39-0c1d2e3f4a5b' },
-      }),
+  it('keeps an editor map playable across a content version change, as a user map, and none in the bin', async () => {
+    const authoredRecord = (mapId: string, binnedAt: number | null): InstalledMapRecord => ({
+      ...record(mapId, mapId, IR - 1, { provenance: { kind: 'user', folder: mapId } }),
       source: 'editor',
-    };
-    const store = await storeWith([authored, record('cn-old', 'cn-old', IR - 1)]);
+      editor: { width: 1, height: 1, copyOf: null, binnedAt },
+    });
+    const authored = authoredRecord('0b5c1c0e-6a0f-4d43-9a39-0c1d2e3f4a5b', null);
+    const binned = authoredRecord('1c6d2d1f-7b1a-4e54-8b4a-1d2e3f4a5b6c', 1);
+    const store = await storeWith([authored, record('cn-old', 'cn-old', IR - 1), binned]);
     const registry = createMapSourceRegistry({ shipped: async () => [], store: () => store, irVersion: IR });
 
-    const [saved, converted] = await registry.sources();
+    const [saved, converted, ...more] = await registry.sources();
+    expect(more).toEqual([]);
+    expect(await registry.find(binned.mapId)).toBeNull();
     expect(saved).toMatchObject({ editor: true, stale: false, local: { entryId: authored.entryId } });
     expect(converted).toMatchObject({ stale: true });
     expect(converted?.editor).toBeUndefined();

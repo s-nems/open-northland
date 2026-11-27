@@ -10,6 +10,7 @@ import { isMapId } from '../transfer/documents.js';
 import type { ContentFetch } from '../url.js';
 import { assetFileSuffix, mapFileContentType, storedMapFetch } from './files.js';
 import {
+  INSTALLED_MAP_RECORD_VERSION,
   type InstallableMap,
   InstalledMapChangedError,
   type InstalledMapRecord,
@@ -48,6 +49,9 @@ export interface InstalledMapStorage {
     mapId: string,
   ): Promise<{ readonly record: unknown; readonly files: ReadonlyMap<MapFileSuffix, Uint8Array> }>;
   readFile(mapId: string, suffix: MapFileSuffix): Promise<Uint8Array | null>;
+  /** The suffixes of every stored map file by map id, read without the files; null where the storage
+   *  cannot tell without reading them. */
+  fileSuffixes(): Promise<ReadonlyMap<string, ReadonlySet<MapFileSuffix>> | null>;
   /** Drops the named maps' records and files, then stores the new maps, as one step. A write with
    *  `keep` replaces the stored map's other files and rejects with `InstalledMapChangedError` when the
    *  stored map is at another revision or lacks a kept file. Rejects with `MapStorageFullError` when
@@ -55,8 +59,27 @@ export interface InstalledMapStorage {
   commit(drop: readonly string[], put: readonly MapWrite[], sources: SourceChanges): Promise<void>;
 }
 
+/** A stored record this build does not read: a newer build's, an older layout's, or one not well
+ *  formed, as it was stored. */
+export interface UnreadableRecord {
+  readonly mapId: string;
+  readonly why: 'newer' | 'older' | 'broken';
+  readonly raw: unknown;
+}
+
+/** Everything the store holds of maps, as a list of them shows it without their files. */
+export interface StoredInventory {
+  readonly maps: readonly InstalledMapRecord[];
+  readonly unreadable: readonly UnreadableRecord[];
+  /** The files each readable map lists and the store lacks, by map id, for the maps that lack any;
+   *  null where the storage cannot tell without reading them. */
+  readonly missing: ReadonlyMap<string, readonly MapFileSuffix[]> | null;
+}
+
 export interface InstalledMapStore {
   list(): Promise<readonly InstalledMapRecord[]>;
+  /** The records and what they lack, read without a map's files. */
+  inventory(): Promise<StoredInventory>;
   sources(): Promise<readonly LocalSourceRecord[]>;
   readSource(entryId: string): Promise<RetainedLocalSource | null>;
   /** Replaces one complete map pack and, for a local import, its retained input. An editor map is a
@@ -67,7 +90,9 @@ export interface InstalledMapStore {
     source?: RetainedLocalSource,
     expectedSource?: LocalSourceRecord,
   ): Promise<void>;
-  remove(entryId: string): Promise<void>;
+  /** Removes an entry; with `revision`, only while its map is at that revision, else rejects with
+   *  `InstalledMapChangedError` and removes nothing. */
+  remove(entryId: string, revision?: string): Promise<void>;
   /** Stores `record` over the stored map at revision `base`, writing `files` and keeping the other
    *  files `record` lists, in one step. A stored asset is never written again. The caller owns
    *  `record.size`, the bytes of every file the record lists after the write, and the store does not
@@ -100,7 +125,16 @@ interface StoredRecords {
   readonly valid: readonly InstalledMapRecord[];
   /** Map ids of the records this build cannot read, a newer build's left out. */
   readonly broken: readonly string[];
+  readonly unreadable: readonly UnreadableRecord[];
   readonly sources: readonly LocalSourceRecord[];
+}
+
+/** Why this build does not read a stored record, by the layout version it names. */
+function unreadableWhy(raw: unknown): UnreadableRecord['why'] {
+  if (newerRecord(raw)) return 'newer';
+  const version =
+    typeof raw === 'object' && raw !== null ? (raw as Record<string, unknown>).version : undefined;
+  return typeof version === 'number' && version < INSTALLED_MAP_RECORD_VERSION ? 'older' : 'broken';
 }
 
 /** The maps and local sources that leave with `entries`, and the maps of every broken record. */
@@ -150,6 +184,7 @@ export function createInstalledMapStore(
     const raw = await storage.records();
     const valid: InstalledMapRecord[] = [];
     const broken: string[] = [];
+    const unreadable: UnreadableRecord[] = [];
     const sources: LocalSourceRecord[] = [];
     for (const item of raw) {
       const source = localSourceRecord(item);
@@ -158,13 +193,17 @@ export function createInstalledMapStore(
         continue;
       }
       const record = installedRecord(item);
-      if (record !== null) valid.push(record);
-      else if (!newerRecord(item)) {
-        const mapId = rawMapId(item);
-        if (mapId !== null) broken.push(mapId);
+      if (record !== null) {
+        valid.push(record);
+        continue;
       }
+      const mapId = rawMapId(item);
+      if (mapId === null) continue;
+      const why = unreadableWhy(item);
+      unreadable.push({ mapId, why, raw: item });
+      if (why !== 'newer') broken.push(mapId);
     }
-    return { valid, broken, sources };
+    return { valid, broken, unreadable, sources };
   };
   const forgetPictures = (mapIds: readonly string[]): void => {
     for (const [key, picture] of pictures)
@@ -178,6 +217,17 @@ export function createInstalledMapStore(
   return {
     async list() {
       return (await read()).valid;
+    },
+    async inventory() {
+      const [{ valid, unreadable }, present] = await Promise.all([read(), storage.fileSuffixes()]);
+      if (present === null) return { maps: valid, unreadable, missing: null };
+      const missing = new Map<string, readonly MapFileSuffix[]>();
+      for (const record of valid) {
+        const held = present.get(record.mapId);
+        const lacks = record.suffixes.filter((suffix) => held?.has(suffix) !== true);
+        if (lacks.length > 0) missing.set(record.mapId, lacks);
+      }
+      return { maps: valid, unreadable, missing };
     },
     async sources() {
       return (await read()).sources;
@@ -257,9 +307,15 @@ export function createInstalledMapStore(
         forgetPictures(drop.maps);
       });
     },
-    remove(entryId) {
+    remove(entryId, revision) {
       return mutate(async () => {
-        const drop = leaving(await read(), new Set([entryId]));
+        const stored = await read();
+        if (
+          revision !== undefined &&
+          !stored.valid.some((record) => record.entryId === entryId && record.revision === revision)
+        )
+          throw new InstalledMapChangedError();
+        const drop = leaving(stored, new Set([entryId]));
         await storage.commit(drop.maps, [], { drop: drop.sources });
         forgetPictures(drop.maps);
       });

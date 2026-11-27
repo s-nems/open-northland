@@ -37,14 +37,12 @@ export type PostedChange =
  *  opened or is gone, or anything else went wrong. Either way the stored map is as it was. */
 export type SaveFailure =
   | {
-      /** The web build's own budget: the bytes the maps it never evicts take of it. */
+      /** The browser's quota or the disk ran out; the editor's maps count against no budget of the
+       *  game's own. */
       readonly kind: 'full';
-      readonly where: 'library';
+      readonly where: 'browser' | 'disk';
       readonly needs: number;
-      readonly used: number;
-      readonly budget: number;
     }
-  | { readonly kind: 'full'; readonly where: 'browser' | 'disk'; readonly needs: number }
   | { readonly kind: 'changed' }
   | { readonly kind: 'removed' }
   | { readonly kind: 'failed'; readonly message: string };

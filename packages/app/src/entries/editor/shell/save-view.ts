@@ -57,13 +57,7 @@ export function saveTime(at: string, tag: string, now: Date = new Date()): strin
 export function saveCause(failure: SaveFailure, words: SaveWords, tag: string): string {
   switch (failure.kind) {
     case 'full':
-      return failure.where === 'library'
-        ? formatMessage(words.cause.library, {
-            used: mib(failure.used, tag),
-            budget: mib(failure.budget, tag),
-            needs: mib(failure.needs, tag),
-          })
-        : formatMessage(words.cause[failure.where], { needs: mib(failure.needs, tag) });
+      return formatMessage(words.cause[failure.where], { needs: mib(failure.needs, tag) });
     case 'changed':
       return words.cause.changed;
     case 'removed':
