@@ -1,5 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { SCATTER_PRESETS } from '@open-northland/editor/objects';
 import { describe, expect, it } from 'vitest';
 import { type GuiStrings, uiStringLookup } from '../../../src/content/gui/gfx.js';
 import type { ContentIr } from '../../../src/content/ir/rows.js';
@@ -37,5 +38,24 @@ describe.skipIf(!hasRealIr())("the editor's Objects catalogue over the content",
       byLabel.set(entry.label, [...(byLabel.get(entry.label) ?? []), entry.kind.name]);
     }
     expect([...byLabel].filter(([, kinds]) => kinds.length > 1)).toEqual([]);
+  });
+
+  it('holds every graphic and species the presets of „Rozsiej” sow', async () => {
+    const { merge } = await loadContentUnderTest();
+    const ir = rawIrUnderTest() as ContentIr;
+    const graphics = new Set(
+      (ir.landscapeGfx ?? []).flatMap(({ editName }) => (editName === undefined ? [] : [editName])),
+    );
+    const species = new Set(merge.content.tribes.map(({ id }) => id));
+    const missing = SCATTER_PRESETS.flatMap((preset) =>
+      preset.sows === 'landscape'
+        ? preset.parts
+            .flatMap((part) => Object.values(part.kinds).flat())
+            .filter((name) => !graphics.has(name))
+        : preset.sows === 'herds'
+          ? preset.parts.map((part) => part.species).filter((slug) => !species.has(slug))
+          : [],
+    );
+    expect(missing).toEqual([]);
   });
 });
