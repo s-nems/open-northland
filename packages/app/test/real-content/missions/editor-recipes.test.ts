@@ -511,6 +511,40 @@ describe.skipIf(!hasRealIr())('recipes saved from the editor', () => {
   );
 
   it(
+    '„Gdy zadziała inna reguła”: a reveal waits until the rule it names has fired, not from the start',
+    async () => {
+      const sim = await savedWorld((model, history) => {
+        bare(model);
+        const first: Rule = {
+          id: 'r1',
+          label: 'Po pół minucie',
+          active: true,
+          visible: false,
+          require: 'all',
+          conditions: [{ op: 'TimeGone', seconds: TIMED_SECONDS }],
+          actions: [],
+        };
+        const { script } = model.main;
+        const folders = script.folders.map((folder) => ({ ...folder, rules: [first] }));
+        model.setDocument(null, 'script', { ...script, folders }, ['rules']);
+        const edit = revealArea(
+          model,
+          { player: HUMAN, area: 'wholeMap', trigger: { kind: 'rule', rule: first.id }, camera: null },
+          { folder: 'Odkryj obszar', rule: 'Odkrycie' },
+        );
+        commitDocumentEdit(model, history, edit.edit);
+      });
+      const log = createLog();
+      run(sim, log, (TIMED_SECONDS - EARLY_SECONDS) * SECOND);
+      expect([fired(sim, 0), fired(sim, 1)], missionTable(sim)).toEqual([false, false]);
+      runUntil(sim, log, 1, 1, EARLY_SECONDS + SLACK_SECONDS);
+      expect([fired(sim, 0), fired(sim, 1)], missionTable(sim)).toEqual([true, true]);
+      expect(problems(log)).toEqual([]);
+    },
+    TIMEOUT_MS,
+  );
+
+  it(
     '„Zmiana stosunku”: after its time both seats are friendly toward each other, the attitude locked',
     async () => {
       const sim = await savedWorld((model, history) => {
