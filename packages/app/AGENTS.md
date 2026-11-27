@@ -52,8 +52,8 @@ The root [`AGENTS.md`](../../AGENTS.md) still applies.
   as an observer's match starts, each time the view posts the map's documents: it lowers a posted
   terrain as a match does and keeps the collision terrain and the terrain graph for the builds that
   post none. It posts each world's snapshot without the resource nodes the static layer draws, with the
-  simulation's facts of every node (`Simulation.nodeFacts`); the editor's view draws it and nothing
-  steps it.
+  simulation's facts of every node (`Simulation.nodeFacts`) and the ground lattice's edges its walks
+  step along; the editor's view draws it and nothing steps it.
 - `entries/editor/view/bridge.ts` is the one way from the editor's map model to the view. It writes a
   changed box into the scene lanes the renderer reads in place (`ground.ts`), places the landscape
   objects of a changed box again (`landscape.ts`), and at an edit's end gives the shore waves on

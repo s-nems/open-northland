@@ -57,7 +57,7 @@ import { createObjectGhost } from '../stages/objects/ghost.js';
 import { createObjectMarks } from '../stages/objects/marks.js';
 import { createObjectsStage, type ObjectsContent } from '../stages/objects/stage.js';
 import type { PlayerChoices } from '../stages/players/choices.js';
-import { comparisonContent } from '../stages/players/compare/rows.js';
+import { objectMeasure } from '../stages/players/compare/rows.js';
 import { createPlayersStage } from '../stages/players/stage.js';
 import type { ContentChoices, MapChoice } from '../stages/rules/addons/choices.js';
 import type { ContentNames } from '../stages/rules/content-names.js';
@@ -226,6 +226,8 @@ export interface EditorShellDeps {
 export interface ShellWorld {
   readonly snapshot: WorldSnapshot;
   readonly hexes: NodeFactsAnswer;
+  /** Each node's open `HEX_EDGE` bits: the ground lattice the world's walks step along. */
+  readonly groundEdges: Uint8Array;
   readonly hexNames: HexNames;
   /** The starts of the players in the match, which „Okolice startów” rings. */
   readonly starts: readonly WorldStart[];
@@ -686,7 +688,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     ruleContent: deps.ruleContent,
     ruleChoices: deps.ruleChoices,
     planMap: mapOver(planMarks),
-    compare: comparisonContent(deps.objects),
+    objectMeasure: objectMeasure(deps.objects.catalogue),
     frame: () => frame.element,
     wide: (on) => frame.setWide('players', on),
     togglePane: () => frame.togglePane(),

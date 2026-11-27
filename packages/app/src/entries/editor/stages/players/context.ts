@@ -23,8 +23,8 @@ import type { PlayersView } from './view.js';
 export interface PlayersMap {
   arm(pick: MapPick): void;
   cancel(): void;
-  /** The editor world the view draws now, and what names its things. */
-  world(): StartWorld & { readonly hexNames: HexNames };
+  /** The editor world the view draws now, what names its things and the edges its walks step along. */
+  world(): StartWorld & { readonly hexNames: HexNames; readonly groundEdges: Uint8Array };
   starts(marks: readonly StartMark[]): void;
   ghost(ghost: StartGhost | null): void;
   readonly units: UnitPreview;

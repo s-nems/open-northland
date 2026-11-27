@@ -1,7 +1,12 @@
 import type { RuleId, Seat } from '@open-northland/data/map-format';
 import type { History } from '@open-northland/editor/history';
 import type { CatalogueText, MapModel } from '@open-northland/editor/model';
-import { commitPlayersEdit, commitSeatDeletion, KITS } from '@open-northland/editor/players';
+import {
+  commitPlayersEdit,
+  commitSeatDeletion,
+  KITS,
+  type ObjectMeasure,
+} from '@open-northland/editor/players';
 import { readEnding, scriptIndex } from '@open-northland/editor/rules';
 import type { GoodIconPainter } from '../../../../hud/dom/good-art.js';
 import { button, element, setHidden, write } from '../../../../hud/dom/parts/dom.js';
@@ -19,7 +24,7 @@ import { createRuleMarks, guardPicks, type RulesMap } from '../rules/map-marks.j
 import { ruleReading } from '../rules/reading.js';
 import { placeWhere } from '../rules/slots/entries.js';
 import type { PlayerChoices } from './choices.js';
-import { type ComparisonContent, createStartComparison } from './compare/rows.js';
+import { createStartComparison } from './compare/rows.js';
 import { createCompareView } from './compare/view.js';
 import type { PlayersContext, PlayersMap } from './context.js';
 import { PLAN_KEY } from './detail.js';
@@ -70,8 +75,8 @@ export interface PlayersStageDeps {
   readonly ruleChoices: ContentChoices;
   /** The map the plan draws its places on and picks new ones from. */
   readonly planMap: RulesMap;
-  /** What „Porównanie startów” reads of the content. */
-  readonly compare: ComparisonContent;
+  /** What each landscape object is to „Porównanie startów”. */
+  readonly objectMeasure: ObjectMeasure;
   /** The editor's frame, which a popover keeps inside. */
   readonly frame: () => HTMLElement;
   /** Give the stage the wide layout while the plan or the comparison is open, or its side panel again. */
@@ -242,7 +247,7 @@ export function createPlayersStage(deps: PlayersStageDeps): PlayersStage {
     trail: deps.trail,
   });
   // „Porównanie startów”: the wide layout in place of the tabs, while it is open.
-  const comparison = createStartComparison(model, deps.compare, deps.choices.footprint);
+  const comparison = createStartComparison(model, deps.objectMeasure, deps.choices.footprint);
   /** Where the map stands, which a row of the comparison opens when it is hidden. */
   let pane: PaneState = 'side';
   const compareView = createCompareView({
@@ -444,7 +449,6 @@ export function createPlayersStage(deps: PlayersStageDeps): PlayersStage {
     dispose() {
       unlisten();
       planView.dispose();
-      comparison.dispose();
     },
   };
   return stage;

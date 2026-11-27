@@ -41,6 +41,9 @@ export interface EditorWorld {
   readonly landscapeEdits: LandscapeEditView;
   /** What every node allows and what takes it, which the hex layers and the hex line read. */
   readonly hexes: NodeFactsAnswer;
+  /** Each node's open `HEX_EDGE` bits, row-major over the half-cell lattice: the ground lattice the
+   *  world's walks step along. */
+  readonly groundEdges: Uint8Array;
   /** The good each resource node the static layer draws yields, by entity id: the snapshot leaves them
    *  out, and {@link hexes} names them. */
   readonly resourceGoods: ReadonlyMap<number, number>;
@@ -77,6 +80,9 @@ export function buildEditorWorld(inputs: EditorWorldInputs, terrain?: WorldTerra
   const statics = new Set<number>(extras.harvestablePlacements.map(([entity]) => entity));
   const hexes = sim.nodeFacts();
   if (hexes === null) throw new Error('the editor world is built on a map, so it has nodes');
+  const groundEdges = built.terrain?.collision.groundEdges;
+  if (groundEdges === undefined)
+    throw new Error('the editor world is built on a map, so its ground has edges');
   const resourceGoods = new Map<number, number>();
   const resourceGraphics = new Map<number, number>();
   for (const entity of entities) {
@@ -95,6 +101,8 @@ export function buildEditorWorld(inputs: EditorWorldInputs, terrain?: WorldTerra
       missions: sim.missions,
       landscapeEdits: sim.landscapeEdits(),
       hexes,
+      // The world's own lane, which the post copies.
+      groundEdges: groundEdges instanceof Uint8Array ? groundEdges : Uint8Array.from(groundEdges),
       resourceGoods,
       resourceGraphics,
     },

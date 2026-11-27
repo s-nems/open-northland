@@ -162,7 +162,7 @@ export function createWalkFlood(): WalkFlood {
         if (!seats.has(node)) seats.set(node, goal.seat);
         goalMarks[node] = stamp;
       }
-      if (!inside(from.hx, from.hy)) return null;
+      if (seats.size === 0 || !inside(from.hx, from.hy)) return null;
       const start = from.hy * width + from.hx;
       const there = seats.get(start);
       if (there !== undefined) return { seat: there, hexes: 0 };

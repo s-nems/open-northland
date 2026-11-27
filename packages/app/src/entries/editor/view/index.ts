@@ -355,6 +355,7 @@ function mountMapView(
     return {
       snapshot: shown.world.snapshot,
       hexes: shown.world.hexes,
+      groundEdges: shown.world.groundEdges,
       hexNames: createHexNames({ ...scene.hexNaming(shown), words, graphicLabel: objects.graphicLabel }),
       // A closed player is not in the match, so its start is not either.
       starts: script.seats.flatMap((entry) => {

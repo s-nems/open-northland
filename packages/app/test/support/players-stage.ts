@@ -1,5 +1,5 @@
 import type { LoweringRows } from '@open-northland/data/map-format';
-import { groundTable, MetaDocument } from '@open-northland/data/map-format';
+import { MetaDocument } from '@open-northland/data/map-format';
 import { createHistory, type History } from '@open-northland/editor/history';
 import { type MapModel, openMapModel } from '@open-northland/editor/model';
 import { GROUND_FACT, NODE_FACT, type NodeFactsAnswer } from '@open-northland/sim';
@@ -10,7 +10,6 @@ import type { StartGhost } from '../../src/entries/editor/marks/starts.js';
 import type { BannerPick, MapPick } from '../../src/entries/editor/shell/armed.js';
 import type { ToastAction } from '../../src/entries/editor/shell/toast.js';
 import type { PlayerChoices } from '../../src/entries/editor/stages/players/choices.js';
-import type { ComparisonContent } from '../../src/entries/editor/stages/players/compare/rows.js';
 import type { PlayersMap } from '../../src/entries/editor/stages/players/context.js';
 import { createPlayersStage, type PlayersStage } from '../../src/entries/editor/stages/players/stage.js';
 import { type EditorMessages, loadEditorMessages } from '../../src/i18n/editor/index.js';
@@ -62,9 +61,14 @@ const HEXES: NodeFactsAnswer = {
   ),
 };
 
-/** The fixture's editor world as the view shows it, with what names its things. */
+/** The fixture's ground joins no node to another: no walk leaves its start. */
+const NO_EDGES = new Uint8Array(WORLD_NODES * WORLD_NODES);
+
+/** The fixture's editor world as the view shows it, with what names its things and the edges its walks
+ *  step along. */
 export const WORLD: ReturnType<PlayersMap['world']> = {
   hexes: HEXES,
+  groundEdges: NO_EDGES,
   snapshot: { tick: 0, entities: [], events: [] },
   hexNames: {
     thing: () => null,
@@ -74,12 +78,6 @@ export const WORLD: ReturnType<PlayersMap['world']> = {
     ownerColour: () => 'czerwony',
     unitName: (kind: string) => (kind === 'animal' ? 'Wilk' : null),
   },
-};
-
-/** The comparison's content: every pattern walks as land, and no object counts. */
-const COMPARE: ComparisonContent = {
-  grounds: groundTable({ patterns: [], triangleTypes: [] }),
-  measure: () => undefined,
 };
 
 export interface Opened {
@@ -164,7 +162,7 @@ export async function openPlayersStage(
     ruleContent: STORED_NAMES,
     ruleChoices: NO_CHOICES,
     planMap: fakeMap(),
-    compare: COMPARE,
+    objectMeasure: () => undefined,
     frame: () => document.body,
     wide: () => {},
     togglePane: () => {},

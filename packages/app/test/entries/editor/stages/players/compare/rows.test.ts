@@ -1,19 +1,24 @@
-import { HALF_CELLS_PER_CELL } from '@open-northland/data';
-import { groundTable } from '@open-northland/data/map-format';
+import {
+  GROUND_LAND,
+  GROUND_WATER,
+  type GroundKind,
+  groundLattice,
+  HALF_CELLS_PER_CELL,
+} from '@open-northland/data';
 import type { LandscapeKind } from '@open-northland/editor/objects';
 import type { StartNode } from '@open-northland/editor/players';
 import { GROUND_FACT, NODE_FACT, type NodeFactsAnswer } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
 import { playersScript, seatRow } from '../../../../../../../editor/test/fixtures/players.js';
-import { openGround } from '../../../../../../../editor/test/support/ground.js';
+import { openGround, uniformGround } from '../../../../../../../editor/test/support/ground.js';
 import { depositUnits } from '../../../../../../src/entries/editor/stages/objects/amounts.js';
 import type {
   CatalogueEntry,
   LevelField,
 } from '../../../../../../src/entries/editor/stages/objects/catalogue.js';
 import {
-  comparisonContent,
   createStartComparison,
+  objectMeasure,
 } from '../../../../../../src/entries/editor/stages/players/compare/rows.js';
 import { createViewReader } from '../../../../../../src/entries/editor/stages/players/view.js';
 
@@ -41,42 +46,26 @@ function entry(name: string, category: LandscapeKind['category'], level: LevelFi
   };
 }
 
-const MEADOW = 0;
-const WATER = 1;
-const GROUNDS = groundTable({
-  patterns: [
-    { editName: 'meadow 01', logicType: 2 },
-    { editName: 'water 01', logicType: 1 },
-  ],
-  triangleTypes: [
-    { type: 1, isWater: true, humanCanWalkOn: false },
-    { type: 2, isWater: false, humanCanWalkOn: true },
-  ],
-});
-
 describe('what the comparison makes of the Obiekty catalogue', () => {
   it('counts a tree, the units of a rock and of a deposit by the game’s name of its good, and nothing else', () => {
     const rock = entry('rock 01', 'rocks', { kind: 'amount', good: 'Kamień', goodId: 'stone' });
-    const content = comparisonContent({
-      grounds: GROUNDS,
-      catalogue: [
-        entry('tree 01', 'trees', { kind: 'growth' }),
-        rock,
-        entry('iron 01', 'deposits', { kind: 'amount', good: 'Żelazo', goodId: 'iron' }),
-        entry('boulder 01', 'rocks', { kind: 'size' }),
-        entry('flowers 01', 'other', { kind: 'fixed' }),
-      ],
-    });
+    const measure = objectMeasure([
+      entry('tree 01', 'trees', { kind: 'growth' }),
+      rock,
+      entry('iron 01', 'deposits', { kind: 'amount', good: 'Żelazo', goodId: 'iron' }),
+      entry('boulder 01', 'rocks', { kind: 'size' }),
+      entry('flowers 01', 'other', { kind: 'fixed' }),
+    ]);
     if (rock.thing !== 'landscape') throw new Error('the rock is a landscape kind');
-    expect(content.measure('tree 01', 1)).toEqual({ column: 'trees' });
-    expect(content.measure('rock 01', 3)).toEqual({ column: 'stone', units: depositUnits(rock.kind, 3) });
-    expect(content.measure('iron 01', 6)).toEqual({
+    expect(measure('tree 01', 1)).toEqual({ column: 'trees' });
+    expect(measure('rock 01', 3)).toEqual({ column: 'stone', units: depositUnits(rock.kind, 3) });
+    expect(measure('iron 01', 6)).toEqual({
       column: 'deposits',
       good: 'Żelazo',
       units: depositUnits(rock.kind, 6),
     });
-    expect(content.measure('boulder 01', 1)).toBeUndefined();
-    expect(content.measure('flowers 01', 1)).toBeUndefined();
+    expect(measure('boulder 01', 1)).toBeUndefined();
+    expect(measure('flowers 01', 1)).toBeUndefined();
   });
 });
 
@@ -84,6 +73,8 @@ describe('what the comparison makes of the Obiekty catalogue', () => {
 const CELLS = { width: 60, height: 20 };
 const NODES = { width: CELLS.width * HALF_CELLS_PER_CELL, height: CELLS.height * HALF_CELLS_PER_CELL };
 const HQ = 'hq';
+/** The cell columns of the river the second walk meets. */
+const RIVER = { from: 34, to: 38 };
 const hexes: NodeFactsAnswer = {
   ...NODES,
   facts: new Uint8Array(NODES.width * NODES.height).fill(NODE_FACT.walk | NODE_FACT.build | NODE_FACT.zone),
@@ -92,7 +83,12 @@ const hexes: NodeFactsAnswer = {
   takerEntities: new Int32Array(0),
   takerLandscapes: new Int32Array(0),
 };
-const world = { hexes, snapshot: { tick: 0, entities: [], events: [] } };
+/** The world over the map's cells of land and water kinds. */
+const worldOver = (kinds: readonly GroundKind[]) => ({
+  hexes,
+  groundEdges: groundLattice(CELLS.width, CELLS.height, kinds, kinds).edges,
+});
+const MEADOW_WORLD = worldOver(new Array<GroundKind>(CELLS.width * CELLS.height).fill(GROUND_LAND));
 const headquarters = (id: string, seat: number, at: StartNode) => ({
   id,
   kind: 'building',
@@ -105,15 +101,7 @@ const headquarters = (id: string, seat: number, at: StartNode) => ({
 /** The meadow with the starts of seats 0, 1 and 2 along its middle row, seats 0 and 1 a team, seat 3
  *  closed and seat 4 without a headquarters. */
 function opened() {
-  const cells = new Uint16Array(CELLS.width * CELLS.height).fill(MEADOW);
-  const { model } = openGround({
-    ...CELLS,
-    materials: ['meadow green', 'water shallow'],
-    patterns: ['meadow 01', 'water 01'],
-    cells,
-    a: cells,
-    b: cells,
-  });
+  const { model } = openGround(uniformGround(CELLS.width, CELLS.height, 'meadow green', 'meadow 01'));
   const script = playersScript({
     seats: [
       seatRow(0, 'blue'),
@@ -136,22 +124,18 @@ function opened() {
   model.setDocument(null, 'script', script, ['units', 'seats']);
   const choices = { isHeadquarters: (house: string) => house === HQ };
   const read = createViewReader(model, choices, () => NODES);
-  const comparison = createStartComparison(
-    model,
-    comparisonContent({ grounds: GROUNDS, catalogue: [] }),
-    (_h, _l, at) => ({
-      kept: [at],
-      walls: [at],
-      grass: [],
-    }),
-  );
-  return { model, read, comparison };
+  const comparison = createStartComparison(model, objectMeasure([]), (_house, _level, at) => ({
+    kept: [at],
+    walls: [at],
+    grass: [],
+  }));
+  return { read, comparison };
 }
 
 describe('the comparison’s rows', () => {
   it('give each seat in number order its walking route to the nearest rival, a team mate no rival', () => {
     const { read, comparison } = opened();
-    const rows = comparison.rows(read(), world);
+    const rows = comparison.rows(read(), MEADOW_WORLD);
     expect(rows.map((row) => [row.seat, row.state])).toEqual([
       [0, 'measured'],
       [1, 'measured'],
@@ -169,21 +153,16 @@ describe('the comparison’s rows', () => {
     expect(rival(2)).toEqual({ kind: 'walk', seat: 1, hexes: 60 });
   });
 
-  it('follow the ground: water painted across the map leaves the rival out of reach on foot', () => {
-    const { model, read, comparison } = opened();
-    expect(comparison.rows(read(), world)[1]).toMatchObject({ rival: { kind: 'walk', hexes: 60 } });
-    const edit = model.editTerrain(null);
+  it('walk only the edges the world’s ground opens: water across the map leaves the rival out of reach', () => {
+    const { read, comparison } = opened();
     // Four columns of water cells between seat 1 and seat 2, every row.
-    for (let row = 0; row < CELLS.height; row++) {
-      for (let column = 34; column < 38; column++) {
-        edit.set('groundA', row * CELLS.width + column, WATER);
-        edit.set('groundB', row * CELLS.width + column, WATER);
-      }
-    }
-    edit.finish({ name: { key: 'terrain.steps.paint', params: {} }, stage: 'terrain' });
-    expect(comparison.rows(read(), world)[1]).toMatchObject({
+    const river = Array.from(
+      { length: CELLS.width * CELLS.height },
+      (_, cell): GroundKind =>
+        cell % CELLS.width >= RIVER.from && cell % CELLS.width < RIVER.to ? GROUND_WATER : GROUND_LAND,
+    );
+    expect(comparison.rows(read(), worldOver(river))[1]).toMatchObject({
       rival: { kind: 'unreachable', seat: 2, hexes: 60 },
     });
-    comparison.dispose();
   });
 });
