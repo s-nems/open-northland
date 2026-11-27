@@ -119,36 +119,8 @@
   align-items: center;
   gap: 8px;
 }
-.on-hud .editor-number {
-  min-height: var(--editor-min-target);
-  padding: 4px 6px;
-  border: 1px solid var(--wood-lo);
-  border-radius: 3px;
-  background: linear-gradient(#1b2823, #22322c);
-  box-shadow: inset 0 2px 4px #0008;
-  color: var(--text-hi);
-  font: inherit;
-}
 .on-hud .editor-terrain__pick {
   justify-self: start;
-}
-.on-hud .editor-slider {
-  display: grid;
-  grid-template-columns: 118px minmax(0, 1fr) 30px;
-  align-items: center;
-  gap: 8px;
-  min-height: var(--editor-min-target);
-}
-.on-hud .editor-slider input {
-  width: 100%;
-  height: var(--editor-min-target);
-  margin: 0;
-  accent-color: var(--bronze);
-}
-.on-hud .editor-slider output {
-  color: var(--text-hi);
-  font-weight: 700;
-  text-align: right;
 }
 
 /* ---------- the ground palette ---------- */

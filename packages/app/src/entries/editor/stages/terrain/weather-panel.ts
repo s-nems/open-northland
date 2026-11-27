@@ -4,7 +4,7 @@ import { button, element, setAttribute, setTip, write } from '../../../../hud/do
 import { createSegmented } from '../../../../hud/dom/parts/segmented.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { bcp47Tag, formatMessage } from '../../../../i18n/index.js';
-import { createSlider } from './slider.js';
+import { createSlider } from '../../controls/slider.js';
 import { walkStripWithArrows } from './strip-keys.js';
 
 const DELETE_KEY = 'Delete';

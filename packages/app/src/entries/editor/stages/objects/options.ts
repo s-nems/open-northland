@@ -14,10 +14,10 @@ import { type DropdownEntry, dropdownControl } from '../../../../hud/dom/parts/d
 import { findsWords } from '../../../../hud/dom/parts/name-search.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../i18n/index.js';
+import { createNumberField } from '../../controls/number-field.js';
 import { type GridLines, rovingGrid } from '../../shell/grid.js';
 import { createSearchField } from '../../shell/search-field.js';
 import { seatInk } from '../../shell/seat-ink.js';
-import { createNumberField } from '../terrain/number-field.js';
 import { depositUnits } from './amounts.js';
 import { type CatalogueEntry, type LandscapeEntry, type LevelField, objectSearchWords } from './catalogue.js';
 

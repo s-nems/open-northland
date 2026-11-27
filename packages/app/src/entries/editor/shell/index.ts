@@ -18,6 +18,8 @@ import type { CameraController } from '../../../view/camera/index.js';
 import { nodeBounds, type Tile } from '../../../view/picking.js';
 import { readStoredSettings } from '../../../view/settings/store.js';
 import { createTooltip } from '../../../view/tooltip.js';
+import { createBrushOutline } from '../brush/outline.js';
+import { vertexOfNode } from '../brush/path.js';
 import { createCheckStage, type MapProblems } from '../check/stage.js';
 import {
   GROUND_WASH_PARTNER,
@@ -46,8 +48,6 @@ import type { ContentChoices, MapChoice } from '../stages/rules/addons/choices.j
 import type { ContentNames } from '../stages/rules/content-names.js';
 import { createRulesStage } from '../stages/rules/stage.js';
 import { createCellOutline } from '../stages/terrain/cell-outline.js';
-import { createBrushOutline } from '../stages/terrain/outline.js';
-import { vertexOfNode } from '../stages/terrain/path.js';
 import { createRoadMarks, laysRoad } from '../stages/terrain/road-marks.js';
 import { createTerrainStage } from '../stages/terrain/stage.js';
 import { createWeatherOutline } from '../stages/terrain/weather-outline.js';

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createSlider } from '../../../../../src/entries/editor/stages/terrain/slider.js';
+import { createSlider } from '../../../../src/entries/editor/controls/slider.js';
 
 afterEach(() => {
   vi.useRealTimers();

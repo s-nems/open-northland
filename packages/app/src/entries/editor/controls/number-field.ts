@@ -1,6 +1,7 @@
-import { element, setHidden, setTip, setValue } from '../../../../hud/dom/parts/dom.js';
-import { quietTextField } from '../../../../hud/dom/parts/text-field.js';
-import { createNote } from '../../shell/note.js';
+import { element, setHidden, setTip, setValue } from '../../../hud/dom/parts/dom.js';
+import { quietTextField } from '../../../hud/dom/parts/text-field.js';
+import { createNote } from '../shell/note.js';
+import './controls.css';
 
 export interface NumberField {
   /** The field and, on a line of its own, what it says of a value it refused. */

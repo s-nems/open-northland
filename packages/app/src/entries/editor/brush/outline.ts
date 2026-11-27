@@ -1,9 +1,9 @@
 import type { Brush, BrushShape } from '@open-northland/editor/terrain';
 import type { Container } from 'pixi.js';
-import type { CellGrid } from '../../layers/cells.js';
-import { DIAMOND_CORNERS, eachDiamondEdge, nodeDiamond } from '../../layers/grid.js';
-import { createTwoToneLine } from '../../layers/lines.js';
-import { NODE_STEP_X, NODE_STEP_Y } from '../../layers/range.js';
+import type { CellGrid } from '../layers/cells.js';
+import { DIAMOND_CORNERS, eachDiamondEdge, nodeDiamond } from '../layers/grid.js';
+import { createTwoToneLine } from '../layers/lines.js';
+import { NODE_STEP_X, NODE_STEP_Y } from '../layers/range.js';
 
 /** The brush's outline, in screen px: a light line 2 px wide in a dark halo. Editor design values. */
 const BRUSH_LINE = { light: 0xfff6de, lightHalfPx: 1, inkHalfPx: 2.5 };

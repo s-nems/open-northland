@@ -11,10 +11,10 @@ import { cellNode } from '@open-northland/render/data';
 import { button, element, setAttribute, setHidden, setTip, write } from '../../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { bcp47Tag, formatMessage } from '../../../../i18n/index.js';
+import { createSlider } from '../../controls/slider.js';
 import { type GridPlace, gridWalk, keyboardFocusWithin } from '../../shell/keys.js';
 import { coveredCorners } from './cell-corners.js';
 import { type CellPictures, PICTURE_PX } from './cell-picture.js';
-import { createSlider } from './slider.js';
 
 /** The variants four to a row, each pair of corners with its two records side by side, and the rows
  *  in pairs of corners that complement each other: one corner and the other three, the two diagonals.

@@ -61,7 +61,7 @@ The root [`AGENTS.md`](../../AGENTS.md) still applies.
   stand, which `drawn-world.ts` shows in place of the one before. No stage draws the map itself: a
   tool writes the model and ends its history step, as the Terrain stage's brush does through
   `beginBrushStroke` (`entries/editor/stages/terrain/`), and draws over the map only what is not the
-  map, as the brush's outline.
+  map, as the brush's outline (`entries/editor/brush/`, shared by every stage's brush).
 - `entries/editor/save/` is the one way from the editor's map model into the map library. A map the
   editor did not save opens as a copy under a new id (`open.ts`) and is never written; the library
   first hears of the copy at its first save. `saver.ts` counts the model's changes since the last

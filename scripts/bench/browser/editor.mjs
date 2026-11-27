@@ -327,7 +327,7 @@ async function measureStrokes(page) {
       row.roadWidth !== undefined
         ? { spacing: 1, steps: row.roadWidth - 1 }
         : await page.evaluate(async (size) => {
-            const { stampSpacing } = await import('/src/entries/editor/stages/terrain/path.ts');
+            const { stampSpacing } = await import('/src/entries/editor/brush/path.ts');
             const { steppedSize } = await import('/src/entries/editor/stages/terrain/options.ts');
             const step = (at, direction) => steppedSize({ tool: 'ground', size: at }, direction).size;
             let steps = 0;

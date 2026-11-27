@@ -1,8 +1,8 @@
 import type { Tile } from '../../../../view/picking.js';
+import type { OutlineCentre, OutlineShape } from '../../brush/outline.js';
 import type { NodeRange } from '../../layers/range.js';
 import type { MapPick } from '../../shell/armed.js';
 import type { ToolMouse } from '../../shell/mouse-line.js';
-import type { OutlineCentre, OutlineShape } from '../terrain/outline.js';
 import type { GhostView } from './ghost.js';
 import type { ObjectMarks } from './marks.js';
 

@@ -2,8 +2,8 @@ import { type EraserFilter, OBJECT_CATEGORIES } from '@open-northland/editor/obj
 import { BRUSH_SIZE } from '@open-northland/editor/terrain';
 import { button, element, setAttribute, setTip, write } from '../../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
+import { createSlider } from '../../controls/slider.js';
 import { type GridLines, rovingGrid } from '../../shell/grid.js';
-import { createSlider } from '../terrain/slider.js';
 import type { EraserOptions } from './erase-tool.js';
 
 /** What „Gumka” offers to take off: everything, or one category of the ones the stage places so far. */

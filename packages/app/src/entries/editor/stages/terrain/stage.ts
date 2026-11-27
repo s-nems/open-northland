@@ -22,6 +22,11 @@ import { isFieldKey } from '../../../../hud/hotkeys.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { bcp47Tag, formatMessage, pluralForm } from '../../../../i18n/index.js';
 import { nodeBounds, type Tile } from '../../../../view/picking.js';
+import { createBrushInput, type OpenStroke } from '../../brush/brush-input.js';
+import { brushOutlineShape, type OutlineCentre, type OutlineShape } from '../../brush/outline.js';
+import { nodesAlong, stampSpacing, stampsAlong, type Vertex, vertexOfNode } from '../../brush/path.js';
+import { createNumberField } from '../../controls/number-field.js';
+import { createSlider } from '../../controls/slider.js';
 import { joinedRange, type NodeRange } from '../../layers/range.js';
 import { focusBack, type MapPick } from '../../shell/armed.js';
 import { letterOf } from '../../shell/keys.js';
@@ -29,11 +34,9 @@ import type { ToolHint, ToolMouse } from '../../shell/mouse-line.js';
 import { keepKeyboardOnPanel } from '../../shell/panel-keyboard.js';
 import type { GroundArt } from '../../view/ground-art.js';
 import type { GroundSwatch } from '../../view/ground-swatches.js';
-import { createBrushInput, type OpenStroke } from './brush-input.js';
 import type { CellOutlineView } from './cell-outline.js';
 import { createCellPictures } from './cell-picture.js';
 import { createFixTool } from './fix-tool.js';
-import { createNumberField } from './number-field.js';
 import {
   brushOf,
   brushToolOf,
@@ -44,11 +47,8 @@ import {
   strokeName,
   type TerrainOptions,
 } from './options.js';
-import { brushOutlineShape, type OutlineCentre, type OutlineShape } from './outline.js';
 import { createGroundPalette, groupedGrounds, withRecent } from './palette.js';
-import { nodesAlong, stampSpacing, stampsAlong, type Vertex, vertexOfNode } from './path.js';
 import { type RoadBlocker, roadBlockersText } from './road-blockers.js';
-import { createSlider } from './slider.js';
 import { walkStripWithArrows } from './strip-keys.js';
 import { createTintPalette, swatchEntryOf, withRecentTint } from './tint-palette.js';
 import { createToolGrid } from './tool-grid.js';

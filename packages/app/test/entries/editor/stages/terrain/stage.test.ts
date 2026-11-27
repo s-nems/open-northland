@@ -11,14 +11,11 @@ import {
   GROUND_VIEW,
   openGround,
 } from '../../../../../../editor/test/support/ground.js';
+import type { OutlineCentre, OutlineShape } from '../../../../../src/entries/editor/brush/outline.js';
 import type { NodeRange } from '../../../../../src/entries/editor/layers/range.js';
 import type { MapPick } from '../../../../../src/entries/editor/shell/armed.js';
 import type { ToolMouse } from '../../../../../src/entries/editor/shell/mouse-line.js';
 import type { CellOutlineView } from '../../../../../src/entries/editor/stages/terrain/cell-outline.js';
-import type {
-  OutlineCentre,
-  OutlineShape,
-} from '../../../../../src/entries/editor/stages/terrain/outline.js';
 import { createTerrainStage } from '../../../../../src/entries/editor/stages/terrain/stage.js';
 import { editorText, loadEditorMessages } from '../../../../../src/i18n/editor/index.js';
 import { focusArrivesBy, pressOnFocus } from '../../../../support/keyboard-focus.js';

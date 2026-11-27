@@ -1,5 +1,5 @@
 import { HEX_EDGE_COUNT, hexEdgeNeighbourX, hexEdgeNeighbourY } from '@open-northland/data';
-import { NODE_STEP_X, NODE_STEP_Y } from '../../layers/range.js';
+import { NODE_STEP_X, NODE_STEP_Y } from '../layers/range.js';
 
 /** A vertex of the map's cell grid. */
 export interface Vertex {

@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createBrushInput } from '../../../../../src/entries/editor/stages/terrain/brush-input.js';
-import { stampsAlong, type Vertex } from '../../../../../src/entries/editor/stages/terrain/path.js';
+import { createBrushInput } from '../../../../src/entries/editor/brush/brush-input.js';
+import { stampsAlong, type Vertex } from '../../../../src/entries/editor/brush/path.js';
 
 interface Options {
   readonly grabs?: boolean;

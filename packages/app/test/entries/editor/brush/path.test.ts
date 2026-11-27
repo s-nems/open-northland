@@ -6,7 +6,7 @@ import {
   stampsAlong,
   type Vertex,
   vertexOfNode,
-} from '../../../../../src/entries/editor/stages/terrain/path.js';
+} from '../../../../src/entries/editor/brush/path.js';
 
 /** Whether node `b` is one of the six lattice neighbours of node `a`. */
 const neighbours = (a: Vertex, b: Vertex): boolean =>

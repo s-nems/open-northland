@@ -1,4 +1,5 @@
-import { element, setTip, setValue, write } from '../../../../hud/dom/parts/dom.js';
+import { element, setTip, setValue, write } from '../../../hud/dom/parts/dom.js';
+import './controls.css';
 
 export interface SliderRange {
   readonly least: number;
