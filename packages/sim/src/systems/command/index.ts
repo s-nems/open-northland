@@ -17,6 +17,7 @@ import {
   setPeaceTime,
   setPlayerPlacementTribes,
   setProfessionProgression,
+  setSeatInvulnerable,
   setSignpostNavigation,
   setStorageCapacityFactor,
   setUnplayedSeats,
@@ -675,6 +676,9 @@ function applyCommand(
       return;
     case 'debugCompleteConstruction':
       forceFinishConstruction(world, ctx, command.target);
+      return;
+    case 'debugSetInvulnerable':
+      setSeatInvulnerable(world, command.player, command.enabled);
       return;
     case 'debugTeleport':
       debugTeleport(world, ctx, command);

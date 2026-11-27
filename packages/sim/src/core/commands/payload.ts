@@ -316,6 +316,7 @@ const COMMAND_PAYLOAD: { readonly [K in Command['kind']]: PayloadSpec<Extract<Co
     optional: { hunger: 'integer', fatigue: 'integer', piety: 'integer', enjoyment: 'integer' },
   },
   debugTeleport: { required: { target: 'integer', ...NODE } },
+  debugSetInvulnerable: { required: { player: 'integer', enabled: 'boolean' } },
   demolish: { required: { building: 'integer' } },
   demolishPalisade: { required: { palisade: 'integer' } },
   demolishSignpost: { required: { signpost: 'integer' } },

@@ -1,5 +1,7 @@
 import type { ContentSet } from '@open-northland/data';
 import { type Command, systems } from '@open-northland/sim';
+import { VIKING } from '../../catalog/buildings.js';
+import { BYZANTINE, FRANK, SARACEN } from '../../catalog/civilizations.js';
 import {
   MONSTER_TRIBE_DRAGON,
   MONSTER_TRIBE_WERESNAKE,
@@ -13,6 +15,10 @@ import {
   JOB_CHILD_MALE,
   JOB_CIVILIST,
   JOB_FARMER,
+  JOB_HERO_SABER,
+  JOB_HERO_SPEAR,
+  JOB_HERO_SWORD,
+  JOB_HEROINE_BOW,
   JOB_SOLDIER_BROADSWORD,
   JOB_SOLDIER_SPEAR,
   JOB_SOLDIER_SPEAR_WOODEN,
@@ -185,6 +191,46 @@ export function everyJobExperience(content: ContentSet): [number, number][] {
     ),
   ]);
   return [...tracks, [systems.FIGHT_EXPERIENCE_TYPE.PERSONAL, systems.FIGHT_EXPERIENCE_FULL_UNITS]];
+}
+
+/** A named hero: its job's `heroNames` slug, or Ykol, who shares Hatchie's job in another tribe's figure. */
+export interface HeroPreset {
+  readonly id:
+    | 'hero_sword_bjarni'
+    | 'heroine_bow_xena'
+    | 'hero_spear_siegfried'
+    | 'hero_saber_hatschi'
+    | 'ykol';
+  readonly jobType: number;
+  /** The tribe the campaigns place the hero as most often with its own figure; any other tribe draws
+   *  the hero as its class's plain soldier. */
+  readonly tribe: number;
+}
+
+export const HERO_PRESETS: readonly HeroPreset[] = [
+  { id: 'hero_sword_bjarni', jobType: JOB_HERO_SWORD, tribe: VIKING },
+  { id: 'heroine_bow_xena', jobType: JOB_HEROINE_BOW, tribe: BYZANTINE },
+  { id: 'hero_spear_siegfried', jobType: JOB_HERO_SPEAR, tribe: FRANK },
+  { id: 'hero_saber_hatschi', jobType: JOB_HERO_SABER, tribe: SARACEN },
+  { id: 'ykol', jobType: JOB_HERO_SABER, tribe: VIKING },
+];
+
+/** A hero spawn: its own tribe and the weapon good its class draws, as a map placement stands it. */
+export function heroSpawnCommand(
+  preset: HeroPreset,
+  opts: Pick<PersonSpawnOptions, 'player' | 'hitpoints' | 'x' | 'y'> & { readonly goods: WeaponGoodLookup },
+): Command {
+  const equipment = weaponEquipmentFor(preset.jobType, opts.goods);
+  return {
+    kind: 'spawnSettler',
+    jobType: preset.jobType,
+    x: opts.x,
+    y: opts.y,
+    tribe: preset.tribe,
+    owner: opts.player,
+    ...(opts.hitpoints > 0 ? { hitpoints: opts.hitpoints } : {}),
+    ...(equipment !== undefined ? { equipment } : {}),
+  };
 }
 
 /** Creature bodies have fixed tribes and natural weapons; they carry no human inventory goods. */

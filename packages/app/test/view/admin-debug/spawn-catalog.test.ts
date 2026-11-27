@@ -43,6 +43,8 @@ import { sandboxScene } from '../../../src/scenes/sandbox/index.js';
 import {
   type ArmorEntry,
   everyJobExperience,
+  HERO_PRESETS,
+  heroSpawnCommand,
   PERSON_PRESETS,
   type PersonPreset,
   personSpawnCommand,
@@ -113,6 +115,20 @@ describe('admin spawn command mapping', () => {
       armorClass: 3,
       // The goods in the slots drive the drawn look and the settler panel's equipment rows.
       equipment: { weapon: { goodType: GOOD_SWORD_SHORT }, armor: { goodType: 999 } },
+    });
+  });
+
+  it('a hero stands in its own tribe with its class weapon, whoever owns it', () => {
+    const bjarni = HERO_PRESETS.find((preset) => preset.jobType === JOB_HERO_SWORD);
+    if (bjarni === undefined) throw new Error('no Bjarni preset');
+    expect(heroSpawnCommand(bjarni, { player: 3, hitpoints: 0, x: 4, y: 6, goods: sandboxGoods })).toEqual({
+      kind: 'spawnSettler',
+      jobType: JOB_HERO_SWORD,
+      x: 4,
+      y: 6,
+      tribe: bjarni.tribe,
+      owner: 3,
+      equipment: { weapon: { goodType: GOOD_SWORD_SHORT } },
     });
   });
 

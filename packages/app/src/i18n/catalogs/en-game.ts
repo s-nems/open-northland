@@ -1850,6 +1850,7 @@ export const enGame = {
     groups: {
       people: 'People',
       soldiers: 'Soldiers',
+      heroes: 'Heroes',
       creatures: 'Monsters',
       animals: 'Wildlife',
       vehicles: 'Vehicles',
@@ -1861,6 +1862,8 @@ export const enGame = {
     notes: {
       people: 'A child grows up like one born in the settlement.',
       soldiers: 'The weapon decides the kind of soldier; weapon and armor go into its equipment.',
+      heroes:
+        'Each hero keeps its campaign tribe and figure, whoever owns it. Their graphics load only when the debug tools were on at game start.',
       creatures:
         'Monsters fight with natural weapons, so armor does not apply. Their graphics load only when the debug tools were on at game start.',
       animals: 'A herd has no owner; its size and spread come from the species data.',
@@ -1872,6 +1875,7 @@ export const enGame = {
     standingPalisade: 'Finished stockade',
     standingRoad: 'Finished road',
     standingBuilding: 'Finished building: {name}',
+    heroYkol: 'Ykol',
     soldier: 'Soldier',
     weapon: 'Weapon',
     weaponNone: 'Bare hands',
@@ -1903,6 +1907,7 @@ export const enGame = {
     healthPercent: 'Target health in percent',
     sections: {
       rules: 'Rules',
+      invulnerable: 'Invulnerability',
       visibility: 'Visibility',
       time: 'Time',
       view: 'View',
@@ -1911,6 +1916,8 @@ export const enGame = {
     needsHint: 'Hunger, fatigue, faith and leisure. Off, nobody starves mid-test.',
     bioGround: 'Wells and hives anywhere',
     bioGroundHint: 'Drops the grass a well or hive must stand on. Every other building rule still applies.',
+    invulnerableHint:
+      "The player's people lose no health to blows, arrows or hunger, and wild animals pass them by. Covers those who join later too. Vehicles and buildings stay destructible.",
     fogMap: 'Map',
     fogModes: {
       off: 'Revealed',

@@ -1835,6 +1835,7 @@ export const plGame = {
     groups: {
       people: 'Ludzie',
       soldiers: 'Żołnierze',
+      heroes: 'Bohaterowie',
       creatures: 'Potwory',
       animals: 'Zwierzęta',
       vehicles: 'Wehikuły',
@@ -1846,6 +1847,8 @@ export const plGame = {
     notes: {
       people: 'Dziecko dorasta tak jak urodzone w osadzie.',
       soldiers: 'Broń decyduje o rodzaju żołnierza; broń i pancerz trafiają do jego wyposażenia.',
+      heroes:
+        'Każdy bohater ma swoje plemię i postać z kampanii, niezależnie od właściciela. Ich grafika wczytuje się tylko wtedy, gdy narzędzia debugowania były włączone przy starcie gry.',
       creatures:
         'Potwory walczą naturalną bronią, więc pancerz ich nie dotyczy. Ich grafika wczytuje się tylko wtedy, gdy narzędzia debugowania były włączone przy starcie gry.',
       animals: 'Stado nie ma właściciela; jego liczebność i rozrzut biorą się z danych gatunku.',
@@ -1856,6 +1859,7 @@ export const plGame = {
     standingPalisade: 'Gotowa palisada',
     standingRoad: 'Gotowa droga',
     standingBuilding: 'Gotowy budynek: {name}',
+    heroYkol: 'Ykol',
     soldier: 'Żołnierz',
     weapon: 'Broń',
     weaponNone: 'Bez broni',
@@ -1887,6 +1891,7 @@ export const plGame = {
     healthPercent: 'Zdrowie celu w procentach',
     sections: {
       rules: 'Zasady',
+      invulnerable: 'Nieśmiertelność',
       visibility: 'Widoczność',
       time: 'Czas',
       view: 'Widok',
@@ -1895,6 +1900,8 @@ export const plGame = {
     needsHint: 'Głód, zmęczenie, wiara i rozrywka. Wyłączone - nikt nie głoduje w trakcie testu.',
     bioGround: 'Studnie i pasieki wszędzie',
     bioGroundHint: 'Wyłącza wymóg trawy pod studnią i pasieką. Reszta zasad budowy obowiązuje.',
+    invulnerableHint:
+      'Ludzie gracza nie tracą zdrowia od ciosów, strzał ani głodu, a dzikie zwierzęta ich omijają. Dotyczy też tych, którzy dojdą później. Wehikuły i budynki zostają zniszczalne.',
     fogMap: 'Mapa',
     fogModes: {
       off: 'Odkryta',

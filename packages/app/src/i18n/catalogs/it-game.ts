@@ -1867,6 +1867,7 @@ export const itGame = {
     groups: {
       people: 'Persone',
       soldiers: 'Soldati',
+      heroes: 'Eroi',
       creatures: 'Mostri',
       animals: 'Fauna',
       vehicles: 'Veicoli',
@@ -1878,6 +1879,8 @@ export const itGame = {
     notes: {
       people: "Un bambino cresce come uno nato nell'insediamento.",
       soldiers: "L'arma decide il tipo di soldato; arma e armatura vanno nel suo equipaggiamento.",
+      heroes:
+        "Ogni eroe mantiene la tribù e la figura della campagna, chiunque ne sia il proprietario. La loro grafica si carica solo se gli strumenti di debug erano attivi all'avvio della partita.",
       creatures:
         "I mostri combattono con armi naturali, quindi l'armatura non conta. La loro grafica si carica solo se gli strumenti di debug erano attivi all'avvio della partita.",
       animals: 'Un branco non ha proprietario; dimensione e dispersione vengono dai dati della specie.',
@@ -1889,6 +1892,7 @@ export const itGame = {
     standingPalisade: 'Palizzata finita',
     standingRoad: 'Strada finita',
     standingBuilding: 'Edificio finito: {name}',
+    heroYkol: 'Ykol',
     soldier: 'Soldato',
     weapon: 'Arma',
     weaponNone: 'A mani nude',
@@ -1921,6 +1925,7 @@ export const itGame = {
     healthPercent: 'Salute desiderata in percentuale',
     sections: {
       rules: 'Regole',
+      invulnerable: 'Invulnerabilità',
       visibility: 'Visibilità',
       time: 'Tempo',
       view: 'Vista',
@@ -1930,6 +1935,8 @@ export const itGame = {
     bioGround: 'Pozzi e alveari ovunque',
     bioGroundHint:
       "Elimina l'erba su cui deve stare un pozzo o un alveare. Tutte le altre regole di costruzione restano valide.",
+    invulnerableHint:
+      'La gente del giocatore non perde salute per colpi, frecce o fame, e gli animali selvatici la ignorano. Vale anche per chi arriva dopo. Veicoli ed edifici restano distruttibili.',
     fogMap: 'Mappa',
     fogModes: {
       off: 'Rivelata',

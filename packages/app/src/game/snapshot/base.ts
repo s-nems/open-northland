@@ -139,6 +139,15 @@ export function bioGroundRuleWaived(snapshot: WorldSnapshot): boolean {
   return rules?.waived === true;
 }
 
+/** Whether the debug tools made `player`'s people unharmable: the sim's `InvulnerableSeats` bit, off
+ *  while absent. */
+export function seatInvulnerable(snapshot: WorldSnapshot, player: number): boolean {
+  const rules = entitiesWith(snapshot, 'InvulnerableSeats')[0]?.components.InvulnerableSeats as
+    | { mask?: unknown }
+    | undefined;
+  return ((num(rules?.mask) ?? 0) & (1 << player)) !== 0;
+}
+
 /**
  * Whether `e` belongs to a computer seat. Its settlers raise no note and float no need bubble: original
  * behavior, the original drops every message a human of a computer-type player sends before it reaches the

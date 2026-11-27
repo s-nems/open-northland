@@ -42,7 +42,14 @@ export function createWorldTab(
   spec: AdminPanelSpec,
   handlers: Pick<
     AdminPanelHandlers,
-    'onNeeds' | 'onBioGround' | 'onFogMap' | 'onFogOfWar' | 'onGeometry' | 'onZoomOut' | 'onSpeed'
+    | 'onNeeds'
+    | 'onInvulnerable'
+    | 'onBioGround'
+    | 'onFogMap'
+    | 'onFogOfWar'
+    | 'onGeometry'
+    | 'onZoomOut'
+    | 'onSpeed'
   >,
 ): WorldTab {
   const copy = messages().admin;
@@ -101,6 +108,22 @@ export function createWorldTab(
     settingRow(copy.zoomOut, copy.zoomOutHint, zoomOut.element),
   );
 
+  const shields = spec.owners.map((owner) => ({
+    player: owner.player,
+    control: createSwitch(owner.name, '', (next) => handlers.onInvulnerable(owner.player, next)),
+    name: owner.name,
+  }));
+  const shieldNote = element('p', 'on-admin__note');
+  write(shieldNote, copy.invulnerableHint);
+  const shieldSection = element('div', '');
+  shieldSection.append(
+    sectionTitled(copy.sections.invulnerable),
+    shieldNote,
+    ...shields.map((shield) => settingRow(shield.name, '', shield.control.element)),
+  );
+  setHidden(shieldSection, shields.length === 0);
+  root.append(shieldSection);
+
   return {
     element: root,
     show(next): void {
@@ -108,6 +131,7 @@ export function createWorldTab(
       state = next;
       needs.update(next.needs, true);
       bioGround.update(next.bioGround, true);
+      for (const shield of shields) shield.control.update(next.invulnerable.has(shield.player), true);
       fogMap.update(fogOptions, next.fog?.map ?? null);
       // A revealed map shows everything, so its fog of war has nothing to hide.
       fogOfWar.update(next.fog?.fogOfWar === true, next.fog !== null && next.fog.map !== 'off');
@@ -122,6 +146,8 @@ function sameWorld(a: AdminWorldState, b: AdminWorldState): boolean {
   return (
     a.needs === b.needs &&
     a.bioGround === b.bioGround &&
+    a.invulnerable.size === b.invulnerable.size &&
+    [...a.invulnerable].every((player) => b.invulnerable.has(player)) &&
     a.fog?.map === b.fog?.map &&
     a.fog?.fogOfWar === b.fog?.fogOfWar &&
     a.geometry === b.geometry &&

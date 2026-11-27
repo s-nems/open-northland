@@ -1,12 +1,13 @@
 import { formatMessage, type Messages } from '../../i18n/index.js';
 import type { DebugAction } from './actions-catalog.js';
 import { seatSlotNumber } from './owners.js';
-import type { AnimalEntry, CreaturePreset } from './spawn-catalog.js';
+import type { AnimalEntry, CreaturePreset, HeroPreset } from './spawn-catalog.js';
 
 export interface AdminLabels {
   /** The live localized name, else the catalog id. */
   readonly good: (entry: { readonly good: number; readonly id: string }) => string;
   readonly creature: (preset: CreaturePreset) => string;
+  readonly hero: (preset: HeroPreset) => string;
   /** The localized species name, falling back to the content tribe slug. */
   readonly animal: (entry: AnimalEntry) => string;
   readonly action: (action: DebugAction) => string;
@@ -28,6 +29,8 @@ export function createAdminLabels(
   const actionLabel = (action: DebugAction): string => copy.actions[action.id];
   const creatureLabel = (preset: CreaturePreset): string =>
     copy.creaturesCatalog[preset.id as keyof typeof copy.creaturesCatalog] ?? preset.id;
+  const heroLabel = (preset: HeroPreset): string =>
+    preset.id === 'ykol' ? copy.heroYkol : messages.heroNames[preset.id];
   const animalLabel = (entry: AnimalEntry): string =>
     copy.wildlifeCatalog[entry.tribe as keyof typeof copy.wildlifeCatalog] ?? entry.id.replace(/_/g, ' ');
   const playerName = (player: number): string => {
@@ -41,6 +44,7 @@ export function createAdminLabels(
   return {
     good: localizedGood,
     creature: creatureLabel,
+    hero: heroLabel,
     animal: animalLabel,
     action: actionLabel,
     player: playerName,

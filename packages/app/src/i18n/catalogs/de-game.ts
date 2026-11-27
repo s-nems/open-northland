@@ -1976,6 +1976,7 @@ export const deGame = {
     groups: {
       people: 'Menschen',
       soldiers: 'Soldaten',
+      heroes: 'Helden',
       creatures: 'Monster',
       animals: 'Wildtiere',
       vehicles: 'Fahrzeuge',
@@ -1987,6 +1988,8 @@ export const deGame = {
     notes: {
       people: 'Ein Kind wächst auf wie eines, das in der Siedlung geboren wurde.',
       soldiers: 'Die Waffe bestimmt die Art des Soldaten; Waffe und Rüstung kommen in seine Ausrüstung.',
+      heroes:
+        'Jeder Held behält Volk und Gestalt aus der Kampagne, egal wem er gehört. Ihre Grafik wird nur geladen, wenn die Debug-Werkzeuge beim Spielstart eingeschaltet waren.',
       creatures:
         'Monster kämpfen mit natürlichen Waffen, Rüstung gilt für sie nicht. Ihre Grafik wird nur geladen, wenn die Debug-Werkzeuge beim Spielstart eingeschaltet waren.',
       animals: 'Eine Herde hat keinen Besitzer; Größe und Streuung stammen aus den Daten der Art.',
@@ -1999,6 +2002,7 @@ export const deGame = {
     standingPalisade: 'Fertige Palisade',
     standingRoad: 'Fertige Straße',
     standingBuilding: 'Fertiges Gebäude: {name}',
+    heroYkol: 'Ykol',
     soldier: 'Soldat',
     weapon: 'Waffe',
     weaponNone: 'Unbewaffnet',
@@ -2030,6 +2034,7 @@ export const deGame = {
     healthPercent: 'Lebenspunkte des Ziels in Prozent',
     sections: {
       rules: 'Regeln',
+      invulnerable: 'Unverwundbarkeit',
       visibility: 'Sichtbarkeit',
       time: 'Zeit',
       view: 'Ansicht',
@@ -2039,6 +2044,8 @@ export const deGame = {
     bioGround: 'Brunnen und Bienenstöcke überall',
     bioGroundHint:
       'Hebt die Graspflicht für Brunnen und Bienenstöcke auf. Alle anderen Bauregeln gelten weiter.',
+    invulnerableHint:
+      'Die Leute des Spielers verlieren keine Gesundheit durch Hiebe, Pfeile oder Hunger, und wilde Tiere übergehen sie. Gilt auch für später Hinzukommende. Fahrzeuge und Gebäude bleiben zerstörbar.',
     fogMap: 'Karte',
     fogModes: {
       off: 'Aufgedeckt',

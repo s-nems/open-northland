@@ -1804,6 +1804,7 @@ export const chsGame = {
     groups: {
       people: '人物',
       soldiers: '士兵',
+      heroes: '英雄',
       creatures: '怪物',
       animals: '野生动物',
       vehicles: '载具',
@@ -1815,6 +1816,8 @@ export const chsGame = {
     notes: {
       people: '孩子会像在聚落中出生的孩子一样长大。',
       soldiers: '武器决定士兵的兵种；武器和护甲会放进他的装备。',
+      heroes:
+        '每位英雄都保持战役中的部族和形象，无论归谁所有。只有在游戏开始时已开启调试工具，他们的图形才会载入。',
       creatures:
         '怪物用天生的武器作战，因此护甲对它们无效。只有在游戏开始时已开启调试工具，它们的图形才会载入。',
       animals: '兽群没有所有者；其规模和分布取决于物种数据。',
@@ -1825,6 +1828,7 @@ export const chsGame = {
     standingPalisade: '已建成的木栅栏',
     standingRoad: '已建成的道路',
     standingBuilding: '已建成的建筑：{name}',
+    heroYkol: 'Ykol',
     soldier: '士兵',
     weapon: '武器',
     weaponNone: '赤手空拳',
@@ -1856,6 +1860,7 @@ export const chsGame = {
     healthPercent: '目标生命值百分比',
     sections: {
       rules: '规则',
+      invulnerable: '无敌',
       visibility: '可见性',
       time: '时间',
       view: '视图',
@@ -1864,6 +1869,8 @@ export const chsGame = {
     needsHint: '饥饿、疲劳、信仰和娱乐。关闭后，测试途中不会有人挨饿。',
     bioGround: '水井和蜂房可建在任何地方',
     bioGroundHint: '取消水井或蜂房必须建在草地上的限制。其他建造规则仍然适用。',
+    invulnerableHint:
+      '该玩家的人员不会因攻击、箭矢或饥饿而损失生命，野兽也会无视他们。之后加入的人同样适用。载具和建筑仍可被摧毁。',
     fogMap: '地图',
     fogModes: {
       off: '已揭示',

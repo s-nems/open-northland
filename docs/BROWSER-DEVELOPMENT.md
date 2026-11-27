@@ -114,9 +114,9 @@ and are unavailable in relay sessions. The FPS counter is a separate graphics se
 
 | Tab | Tools |
 | --- | --- |
-| Objects | Spawn people, soldiers, wildlife, vehicles, resources and structures for a chosen owner |
+| Objects | Spawn people, soldiers, the named heroes, wildlife, vehicles, resources and structures for a chosen owner |
 | Actions | Targeted orders such as Set health |
-| Settings | Needs, visibility, speeds up to ×30, building grid and unlimited zoom out |
+| Settings | Needs, visibility, speeds from ×5 to ×60 and unlimited, building grid, unlimited zoom out and per-player invulnerability |
 
 Set health accepts 1–100% and applies on the next tick. It keeps at least one hitpoint; construction
 uses the built pool and upgrades use the standing building's pool. Normal repair/regeneration continues.

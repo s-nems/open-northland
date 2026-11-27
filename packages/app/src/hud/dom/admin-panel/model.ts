@@ -58,6 +58,8 @@ export type FogMapKey = 'off' | 'classic' | 'recon';
 
 export interface AdminWorldState {
   readonly needs: boolean;
+  /** The owners whose people nothing may harm. */
+  readonly invulnerable: ReadonlySet<number>;
   /** Wells and hives may stand off grass. */
   readonly bioGround: boolean;
   /** Null without a fog read. */
@@ -115,6 +117,7 @@ export interface AdminPanelHandlers {
   readonly onSkills: (skills: AdminSkills) => void;
   readonly onHealthPercent: (percent: number) => void;
   readonly onNeeds: (enabled: boolean) => void;
+  readonly onInvulnerable: (player: number, enabled: boolean) => void;
   readonly onBioGround: (waived: boolean) => void;
   readonly onFogMap: (map: FogMapKey) => void;
   readonly onFogOfWar: (enabled: boolean) => void;

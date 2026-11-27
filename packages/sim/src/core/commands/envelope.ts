@@ -122,6 +122,7 @@ export const COMMAND_ISSUER: {
   debugFillStockpile: 'trusted',
   debugKill: 'trusted',
   debugSetHealth: 'trusted',
+  debugSetInvulnerable: 'trusted',
   debugSetNeeds: 'trusted',
   debugTeleport: 'trusted',
   declareDiplomacy: 'seat',

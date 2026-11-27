@@ -24,6 +24,7 @@ import { grassCellMap } from '../../fixtures/terrain.js';
 
 /** The fixture's aggressive animal tribe, which also carries a civilist `setatomic` row. */
 const BEAR_TRIBE = 10;
+const VIKING_TRIBE = 1;
 
 const pos = (x: number, y: number) => ({ x: fx.fromInt(x), y: fx.fromInt(y) });
 
@@ -126,6 +127,29 @@ describe('combatHit - a landed melee blow', () => {
     expect(sim.snapshot().events.filter((event) => event.kind === 'combatHit')).toMatchObject([
       { damage: 0, targetMaxHealth: 500, soundType: 82 },
     ]);
+  });
+
+  it('spares a human of a seat the debug tools shielded, but not an animal of that seat', () => {
+    const sim = new Simulation({ seed: 1, content: testContent() });
+    sim.enqueueSetup({ kind: 'debugSetInvulnerable', player: 1, enabled: true });
+    sim.step();
+    const attacker = sim.world.create();
+    const ownedBody = (tribe: number, x: number): Entity => {
+      const target = sim.world.create();
+      sim.world.add(target, Position, { x: fx.fromInt(x), y: fx.fromInt(5) });
+      sim.world.add(target, Health, { hitpoints: 500, max: 500 });
+      sim.world.add(target, Settler, { tribe, jobType: null });
+      sim.world.add(target, Owner, { player: 1 });
+      return target;
+    };
+    const human = ownedBody(VIKING_TRIBE, 7);
+    const beast = ownedBody(BEAR_TRIBE, 8);
+    attack(sim, attacker, human, 100);
+    sim.step();
+    expect(sim.world.get(human, Health).hitpoints).toBe(500);
+    attack(sim, attacker, beast, 100);
+    sim.step();
+    expect(sim.world.get(beast, Health).hitpoints).toBeLessThan(500);
   });
 
   it('emits NO combatHit when the swing strikes air (target has no Health - a miss)', () => {

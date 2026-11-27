@@ -1805,6 +1805,7 @@ export const chtGame = {
     groups: {
       people: '人物',
       soldiers: '士兵',
+      heroes: '英雄',
       creatures: '怪物',
       animals: '野生動物',
       vehicles: '載具',
@@ -1816,6 +1817,8 @@ export const chtGame = {
     notes: {
       people: '孩子會像在聚落中出生的孩子一樣長大。',
       soldiers: '武器決定士兵的種類；武器與護甲會放進其裝備中。',
+      heroes:
+        '每位英雄都保持戰役中的部族與形象，無論歸誰所有。只有在遊戲開始時已開啟除錯工具，才會載入他們的圖像。',
       creatures:
         '怪物以天生的武器戰鬥，因此護甲對牠們無效。只有在遊戲開始時已開啟除錯工具，才會載入牠們的圖像。',
       animals: '獸群沒有擁有者；其數量與分布取決於物種資料。',
@@ -1826,6 +1829,7 @@ export const chtGame = {
     standingPalisade: '已完工的木柵欄',
     standingRoad: '已完工的道路',
     standingBuilding: '已完工的建築：{name}',
+    heroYkol: 'Ykol',
     soldier: '士兵',
     weapon: '武器',
     weaponNone: '徒手',
@@ -1857,6 +1861,7 @@ export const chtGame = {
     healthPercent: '目標生命值百分比',
     sections: {
       rules: '規則',
+      invulnerable: '無敵',
       visibility: '能見度',
       time: '時間',
       view: '檢視',
@@ -1865,6 +1870,8 @@ export const chtGame = {
     needsHint: '飢餓、疲勞、信仰與休閒。關閉時，測試中不會有人挨餓。',
     bioGround: '水井與蜂房可建於任何地方',
     bioGroundHint: '取消水井或蜂房必須建在草地上的限制。其他建造規則仍然適用。',
+    invulnerableHint:
+      '該玩家的人員不會因攻擊、箭矢或飢餓而損失生命，野獸也會無視他們。之後加入的人同樣適用。載具與建築仍可被摧毀。',
     fogMap: '地圖',
     fogModes: {
       off: '全開',

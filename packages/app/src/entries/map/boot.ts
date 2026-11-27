@@ -46,6 +46,7 @@ import { type WorldTribes, worldTribes } from '../../game/world-tribes.js';
 import { WorldNotAdoptedError } from '../../net/relayed-worlds.js';
 import { type PresentationPack, presentationPack } from '../../presentation/pack.js';
 import type { SessionHost } from '../../session/index.js';
+import { HERO_PRESETS } from '../../view/admin-debug/spawn-catalog.js';
 import { type BootPhase, type BootProgress, mountBootProgress } from '../../view/boot/progress.js';
 import { graphicsShaderWarmup } from '../../view/graphics/shader-warmup.js';
 import { webglAvailable } from '../../view/platform/browser-support.js';
@@ -286,8 +287,8 @@ export async function assembleMapWorld<H extends HostedMapWorld>(
       ir ?? {},
       seating.remap,
     );
-    // The admin panel's monster presets and wonders draw only with their art loaded; those pages are
-    // large, so they load when the admin tools were on at game start. A relayed game never mounts the panel.
+    // The admin panel's monster and hero presets and wonders draw only with their art loaded; those pages
+    // are large, so they load when the admin tools were on at game start. A relayed game never mounts the panel.
     const adminTools = readStoredSettings().debugToolsEnabled && plan.multiplayer !== true;
     const tribes: WorldTribes =
       adminTools && !fielded.includes(WONDER_TRIBE) ? [...fielded, WONDER_TRIBE] : fielded;
@@ -306,7 +307,9 @@ export async function assembleMapWorld<H extends HostedMapWorld>(
     early = plan.multiplayer === true ? null : new EarlyHosting(plan, documents);
     await boot.begin('sprites');
     const goods = realContent?.content.goods ?? sandboxGoods();
-    const adminCharacterTribes = adminTools ? [...MONSTER_TRIBES] : [];
+    const adminCharacterTribes = adminTools
+      ? [...MONSTER_TRIBES, ...HERO_PRESETS.map((preset) => preset.tribe)]
+      : [];
     let sheet: SpriteSheet;
     let terrain: TerrainTextureSet;
     try {

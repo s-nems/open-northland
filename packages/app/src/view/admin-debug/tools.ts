@@ -17,6 +17,8 @@ import {
   CREATURE_PRESETS,
   type CreaturePreset,
   type GoodEntry,
+  HERO_PRESETS,
+  type HeroPreset,
   PERSON_PRESETS,
   type PersonPreset,
   RESOURCE_ENTRIES,
@@ -30,6 +32,7 @@ export type Armed =
   | { readonly kind: 'person'; readonly preset: PersonPreset }
   /** Its weapon and armor are the panel's, read as each spawn lands. */
   | { readonly kind: 'soldier' }
+  | { readonly kind: 'hero'; readonly preset: HeroPreset }
   | { readonly kind: 'creature'; readonly preset: CreaturePreset }
   | { readonly kind: 'vehicle'; readonly entry: VehicleEntry }
   | { readonly kind: 'animal'; readonly entry: AnimalEntry }
@@ -61,6 +64,7 @@ export const NO_ARMOR = 0;
 export function armedKey(armed: Armed): string {
   switch (armed.kind) {
     case 'person':
+    case 'hero':
     case 'creature':
       return `${armed.kind}:${armed.preset.id}`;
     case 'soldier':
@@ -182,6 +186,11 @@ export function createAdminToolCatalogue(
     ),
     group('soldiers', [tool({ kind: 'soldier' }, copy.soldier, SOLDIER_KNOBS)], copy.notes.soldiers),
     group(
+      'heroes',
+      HERO_PRESETS.map((preset) => tool({ kind: 'hero', preset }, labels.hero(preset), PERSON_KNOBS)),
+      copy.notes.heroes,
+    ),
+    group(
       'creatures',
       CREATURE_PRESETS.map((preset) =>
         tool({ kind: 'creature', preset }, labels.creature(preset), CREATURE_KNOBS),
@@ -245,6 +254,7 @@ export function createAdminToolCatalogue(
       switch (armed.kind) {
         case 'person':
         case 'soldier':
+        case 'hero':
         case 'creature':
         case 'vehicle':
           return {

@@ -67,6 +67,7 @@ const SPEC: AdminPanelSpec = {
 
 const WORLD: AdminWorldState = {
   needs: true,
+  invulnerable: new Set([1]),
   bioGround: false,
   fog: { map: 'off', fogOfWar: false },
   geometry: false,
@@ -93,6 +94,7 @@ function mount(overrides: Partial<AdminPanelHandlers> = {}) {
     onSkills: log('skills'),
     onHealthPercent: log('percent'),
     onNeeds: log('needs'),
+    onInvulnerable: (player: number, enabled: boolean) => calls.push(`invulnerable:${player}:${enabled}`),
     onBioGround: log('bioGround'),
     onFogMap: log('fogMap'),
     onFogOfWar: log('fogOfWar'),
@@ -246,14 +248,16 @@ describe('admin panel', () => {
     const { panel, plane, calls } = mount();
     panel.showWorld(WORLD);
     const switches = [...plane.querySelectorAll<HTMLButtonElement>('.on-switch')];
-    const [needs, bioGround, fogOfWar] = switches;
+    const [needs, bioGround, fogOfWar, , , blueShield, redShield] = switches;
     expect(needs?.getAttribute('aria-checked')).toBe('true');
     expect(bioGround?.getAttribute('aria-checked')).toBe('false');
+    expect([blueShield, redShield].map((s) => s?.getAttribute('aria-checked'))).toEqual(['false', 'true']);
     expect(fogOfWar?.getAttribute('aria-disabled')).toBe('true');
     fogOfWar?.click();
     needs?.click();
     bioGround?.click();
-    expect(calls).toEqual(['needs:false', 'bioGround:true']);
+    blueShield?.click();
+    expect(calls).toEqual(['needs:false', 'bioGround:true', 'invulnerable:0:true']);
 
     panel.showWorld({ ...WORLD, fog: { map: 'classic', fogOfWar: false } });
     expect(fogOfWar?.hasAttribute('aria-disabled')).toBe(false);
