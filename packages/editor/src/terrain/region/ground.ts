@@ -178,13 +178,14 @@ export function writeRegion(
         if (!interiorTriangle(region, row, column, triangle)) continue;
         const from = region[triangle];
         const into = lanesOf[triangle];
-        const copied = pattern(from.pattern[at] ?? 0);
-        let value = copied;
+        let value: number;
         if (from.tiled[at] === IN_SET) {
           const rank = into.rank(lanes.materials, ranks, width, height, mapColumn, mapRow);
-          value = edit.nameIndex('patterns', rules.patternAt(rank, mapColumn, mapRow));
-          if (value !== copied) rebaked.push({ column: mapColumn, row: mapRow, triangle });
-        }
+          const tile = rules.patternAt(rank, mapColumn, mapRow);
+          value = edit.nameIndex('patterns', tile);
+          if (tile !== region.names.patterns[from.pattern[at] ?? 0])
+            rebaked.push({ column: mapColumn, row: mapRow, triangle });
+        } else value = pattern(from.pattern[at] ?? 0);
         put(into.pattern, index, value);
         for (const [layer, lane] of into.overlays.entries()) {
           const copiedLayer = from.layers[layer];
