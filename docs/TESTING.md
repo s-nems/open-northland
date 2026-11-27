@@ -414,11 +414,9 @@ opens its own map again
 was removed and offers „Zapisz jako nową mapę” alone, which holds the editor (an undo reaches
 nothing) until the new map opens with the last edit; the copies then leave the library, which the
 context held alone. Then „Zagraj”, in a context of its own opened on Reguły by its address: with every
-unit taken away F5 lists why the game refuses the map, with the way to the fix, and starts nothing;
-undone, an edited copy explains the match start and the way back, saves, and the menu's lobby shows
-the copy; the match shows the raised cell, keeps its pause menu's „Wróć do edytora” after a reload,
-and that entry opens the saved copy on Reguły with the edit and no history; the open map's card in
-„Moje mapy” asks the same question. A map fails on any check that does not hold, the keyboard
+unit taken away F5 lists why the game refuses the map, with the way to the fix, and starts nothing,
+and the undo takes the refusal away; the round trip into a match and back is the
+[editor journey](#editor-journey)'s. A map fails on any check that does not hold, the keyboard
 falling to the page body, or an error the page logs. It prints when each loading step began, the open time and the time
 each stage took to open, and leaves a screenshot of every step and `report.json` under `--shots`
 (default `bench-out/editor-pass/`). A map that makes no end within six minutes stops the run with
@@ -432,6 +430,33 @@ files, a multiplayer map with places, groups and tributes, a map with add-ons, t
 map with the most rules and the largest script file, about six minutes on an Apple M2 Pro with other
 work running (load average near 22). Each stage's part of the pass is a module of its own beside
 `scripts/test-modes/editor/pass.mjs`.
+
+## Editor journey
+
+The chain an author takes with a map of the game, which each package's own tests cover a step at a
+time, runs as one journey in four tiers. Their maps, edits and tick count are test design values in
+`packages/app/test/real-content/editor-journey.ts`.
+
+- `test:content`, `maps/editor-corpus.test.ts`, beside the editor's check that reads the same maps
+  once: every content map opened as a copy takes a ground, a height and a tint stamp, a tree placed
+  and an object taken off, a start moved, a rule renamed, a text written and a stamp on its first
+  sub-map, is saved over its first save and read back as the editor opens a map. The documents read
+  back hold exactly those edits and differ from the unedited copy nowhere else, a revision more
+  aside. The smallest map, the largest, the scenario with the most rules, a skirmish and a mission
+  with a sub-map then build, from what they saved and through the game's loaders, the world the
+  editor's documents build, and run 100 ticks. Two builds from one seed are not compared: the
+  goldens and the fuzz suite own that.
+- `test:content`, `maps/editor-from-disk.test.ts`: three content maps' ground, heights and landscape
+  objects written in code as the old game's `map.dat` beside a small authored roster go in through the
+  original-format entrance with the content's own conversion view, then take the same edits, save,
+  read back and play as above. Nothing of the original's files is read or kept.
+- `test:gate` and `test:desktop`, `packages/app/test-e2e/editor-journey.ts`: the menu's „Edytor map”,
+  „Kopia mapy z gry” of a small map, a stroke of ground and a raised cell, the first save, the page
+  loaded again and the map opened from „Moje mapy”, „Zagraj” from Reguły into the lobby and a match
+  that shows the raised cell and survives a reload, the pause menu's „Wróć do edytora” to Reguły with
+  the edits and no history, the card's „Zagraj” asking the same question, and the map's file read back
+  in as a new map with equal documents. The gate run needs the content's `piracka_utopia_1_0` and skips
+  without it.
 
 ## Map list pass
 
@@ -473,8 +498,9 @@ advances the network and relay by the real time each turn took.
 `originalGameCheck`, and drives headless Chromium through the browser build's original-game folder
 check: a fresh profile sees the gate, an unrecognized folder shows the failure line, a synthetic
 install opens the menu, an unverified `?map=` link lands on the gate, and a seeded flag skips it. It
-needs no content, only `npx playwright install chromium`. Every browser harness that opens the menu or
-a map seeds the flag through `scripts/browser/harness-settings.mjs` or its own one helper.
+needs no content, only `npx playwright install chromium`; with the content it also walks the
+[editor journey](#editor-journey). Every browser harness that opens the menu or a map seeds the flag
+through `scripts/browser/harness-settings.mjs` or its own one helper.
 
 The web installed-map store's write rules run in `npm test` over `fake-indexeddb`, which a test file
 stubs in for itself. The same `test:gate` run checks what only a browser shows, against Chromium's
@@ -496,10 +522,8 @@ local port. It checks:
 - that development starts windowed on both a fresh profile and a profile remembering fullscreen;
 - that the editor saves a copy of a game map through the shell's port, opens it again after a
   relaunch, writes a later save over it into one generation folder, and that a match plays it;
-- that „Zapisz do pliku” writes the map's zip where a stubbed save dialog says, holding nothing but
-  the map's files, and „Wczytaj z pliku” reads it back through a stubbed open dialog as a new map;
-- that „Zagraj” saves an edited copy through the shell, the lobby starts a match that shows the edit,
-  and the pause menu's way back opens the saved copy on the stage the author left;
+- the [editor journey](#editor-journey) in the shell, its map's file written where a stubbed save
+  dialog says and read back through a stubbed open dialog, all in one window;
 - a second launch, which finds no original game and opens on the gate screen: a store link goes to
   the system browser, and picks answered through a stubbed folder dialog show the failure line, then
   open the menu and record the install;
@@ -768,7 +792,7 @@ area the fix touched.
 | The relay or the lockstep seams, with local content | `npm run test:content` with `ON_RELAY_PARITY=on`; `ON_RELAY_TICKS=10000` lengthens the relayed-session runs |
 | Sort comparators, the local float allowance, or the state hash | standard gates plus `npm run test:engines` when local content and the Playwright browsers exist |
 | The original-game gate, the settings store or the entry redirect | `npm run test:gate` |
-| The editor's shell, view or stages (`packages/app/src/entries/editor`), with local content | standard gates plus `npm run test:editor` against a dev server |
+| The editor's shell, view or stages (`packages/app/src/entries/editor`), with local content | standard gates plus `npm run test:editor` against a dev server and `npm run test:gate` (the editor journey) |
 | The installed-map stores (`app/src/content/map-source/store.ts`, `storage.ts`, `desktop/src/maps`) | standard gates plus `npm run test:gate` and `npm run test:desktop` |
 | How the game lists, refuses or starts a map of the editor (`app/src/content/map-source/sources.ts`, `content/map/`, the map lists), with local content | standard gates plus `npm run test:content` and `npm run test:map-list` against a dev server |
 | Desktop boot or protocol, window mode, or save/load wiring | `npm run test:desktop` |
