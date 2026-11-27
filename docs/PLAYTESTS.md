@@ -137,11 +137,6 @@ does not reach them.
 | `mroczny_swiat_sub4` | MROCZNY ŚWIAT: UMYSŁ BJARNIEGO | 1h/3ai | – | – | sub-mission |
 | `niezwykla_wyprawa` | NIEZWYKŁA WYPRAWA | 1h/8ai | – | – |  |
 | `nowa_nadzieja` | NOWA NADZIEJA | 1h/10ai | – | – |  |
-| `nowa_nadzieja_byz` | NOWA NADZIEJA - BIZANTYJCZYCY | 1h/10ai | – | – |  |
-| `nowa_nadzieja_egy` | NOWA NADZIEJA - EGIPCJANIE | 1h/10ai | – | – |  |
-| `nowa_nadzieja_fra` | NOWA NADZIEJA - FRANKOWIE | 1h/10ai | – | – |  |
-| `nowa_nadzieja_sar` | NOWA NADZIEJA - SARACENI | 1h/10ai | – | – |  |
-| `nowa_nadzieja_vik` | NOWA NADZIEJA - WIKINGOWIE | 1h/10ai | – | – |  |
 | `przekleta_dolina` | PRZEKLĘTA DOLINA | 1h/7ai | – | – |  |
 | `saracen_1` | PDP : 01 WRÓG NA NASZEJ ZIEMI | 1h/9ai | – | – |  |
 | `saracen_1_sub_1` | PDP : 01 - HATCHIE NA FAZIE | 1h/1ai | – | – | sub-mission |
