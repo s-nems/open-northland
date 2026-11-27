@@ -42,7 +42,6 @@ export interface FishSwarmInput {
   readonly hx: number;
   readonly hy: number;
   readonly count: number;
-  readonly continent: number;
 }
 
 /** A terrain grid authored at visual-cell resolution. Upsample through {@link halfCellMapFromCells}

@@ -126,7 +126,7 @@ function fishingSeat(
   addFishSwarms(
     sim.world,
     terrain,
-    swarms.map((swarm) => ({ ...swarm, count, continent: 0 })),
+    swarms.map((swarm) => ({ ...swarm, count })),
   );
   return sim;
 }

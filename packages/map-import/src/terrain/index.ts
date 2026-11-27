@@ -40,7 +40,7 @@ export interface MapDatTerrainFile extends MapDatTerrainMap {
   /** `lmpr` walking roughness per half-cell node, 0..5 across the owned corpus (every owned map). */
   readonly roughness?: number[];
   /** Populated authored fish-swarm slots (`lafm`). */
-  readonly fishSwarms?: Array<{ hx: number; hy: number; count: number; continent: number }>;
+  readonly fishSwarms?: Array<{ hx: number; hy: number; count: number }>;
   /** Authored entity placements (the sibling `map.cif`'s `StaticObjects` verbs). */
   readonly entities?: MapStaticObjects;
 }

@@ -416,7 +416,7 @@ describe('workforce module - the opening hunter', () => {
     spawnDeer(sim, HQ_X + NEAR_GAME_DX, HQ_Y);
     const terrain = sim.terrain;
     if (terrain === undefined) throw new Error('setup: no terrain');
-    addFishSwarms(sim.world, terrain, [{ ...LAKE_SWARM, count: 5, continent: 0 }]);
+    addFishSwarms(sim.world, terrain, [{ ...LAKE_SWARM, count: 5 }]);
     const ctx = { ...ctxOf(sim), content };
     const hq = entityOfBuilding(sim, HQ_TYPE);
     const commands = [...collectModule.run(sim.world, ctx, SEAT)];

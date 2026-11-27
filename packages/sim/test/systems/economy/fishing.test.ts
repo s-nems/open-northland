@@ -130,7 +130,7 @@ describe('fishing', () => {
     const sim = new Simulation({ seed: 4, content: fishingContent(), map: grassNodeMap(96, 6) });
     const terrain = sim.terrain;
     if (terrain === undefined) throw new Error('test needs terrain');
-    const [swarm] = addFishSwarms(sim.world, terrain, [{ hx: 5, hy: 3, count: 5, continent: 7 }]);
+    const [swarm] = addFishSwarms(sim.world, terrain, [{ hx: 5, hy: 3, count: 5 }]);
     if (swarm === undefined) throw new Error('fish swarm did not spawn');
     const shore = sim.world.get(swarm, FishSwarm).shore;
     if (shore === null) throw new Error('fish swarm has no shore');
@@ -152,7 +152,7 @@ describe('fishing', () => {
     const idle = new Simulation({ seed: 4, content: fishingContent(), map: grassNodeMap(96, 6) });
     const idleTerrain = idle.terrain;
     if (idleTerrain === undefined) throw new Error('test needs terrain');
-    addFishSwarms(idle.world, idleTerrain, [{ hx: 5, hy: 3, count: 5, continent: 7 }]);
+    addFishSwarms(idle.world, idleTerrain, [{ hx: 5, hy: 3, count: 5 }]);
     const stranded = fisherAt(idle, 90, 3);
     for (let tick = 0; tick < 900; tick++) idle.step();
     expect(idle.world.tryGet(stranded, CurrentAtomic)?.atomicId).not.toBe(FISH_CAST_ATOMIC);
@@ -163,7 +163,7 @@ describe('fishing', () => {
     const sim = new Simulation({ seed: 4, content: fishingContent(), map: grassNodeMap(16, 6) });
     const terrain = sim.terrain;
     if (terrain === undefined) throw new Error('test needs terrain');
-    const [swarm] = addFishSwarms(sim.world, terrain, [{ hx: 8, hy: 3, count: 1, continent: 7 }]);
+    const [swarm] = addFishSwarms(sim.world, terrain, [{ hx: 8, hy: 3, count: 1 }]);
     if (swarm === undefined) throw new Error('fish swarm did not spawn');
     const shore = sim.world.get(swarm, FishSwarm).shore;
     if (shore === null) throw new Error('fish swarm has no shore');
@@ -221,7 +221,7 @@ describe('fishing', () => {
       const sim = new Simulation({ seed: 4, content: fishingContent(), map: grassNodeMap(96, 6) });
       const terrain = sim.terrain;
       if (terrain === undefined) throw new Error('test needs terrain');
-      const [swarm] = addFishSwarms(sim.world, terrain, [{ hx: 5, hy: 3, count: 5, continent: 7 }]);
+      const [swarm] = addFishSwarms(sim.world, terrain, [{ hx: 5, hy: 3, count: 5 }]);
       const shore = swarm === undefined ? null : sim.world.get(swarm, FishSwarm).shore;
       if (shore === null) throw new Error('fish swarm has no shore');
       const hq = sim.world.create();
@@ -260,7 +260,7 @@ describe('fishing', () => {
     const sim = new Simulation({ seed: 4, content: fishingContent(), map: grassNodeMap(96, 6) });
     const terrain = sim.terrain;
     if (terrain === undefined) throw new Error('test needs terrain');
-    addFishSwarms(sim.world, terrain, [{ hx: 5, hy: 3, count: 5, continent: 7 }]);
+    addFishSwarms(sim.world, terrain, [{ hx: 5, hy: 3, count: 5 }]);
     const hq = sim.world.create();
     sim.world.add(hq, Position, positionOfNode(50, 3));
     sim.world.add(hq, Building, { buildingType: 1, tribe: 1, built: fx.fromInt(1), level: 0 });
@@ -286,7 +286,7 @@ describe('fishing', () => {
     const sim = new Simulation({ seed: 4, content: fishingContent(), map: grassNodeMap(16, 6) });
     const terrain = sim.terrain;
     if (terrain === undefined) throw new Error('test needs terrain');
-    const [swarm] = addFishSwarms(sim.world, terrain, [{ hx: 8, hy: 3, count: 2, continent: 7 }]);
+    const [swarm] = addFishSwarms(sim.world, terrain, [{ hx: 8, hy: 3, count: 2 }]);
     if (swarm === undefined) throw new Error('fish swarm did not spawn');
     const shore = sim.world.get(swarm, FishSwarm).shore;
     if (shore === null) throw new Error('fish swarm has no shore');
@@ -318,7 +318,7 @@ describe('fishing', () => {
     const sim = new Simulation({ seed: 4, content: fishingContent(), map: grassNodeMap(12, 6) });
     const terrain = sim.terrain;
     if (terrain === undefined) throw new Error('test needs terrain');
-    const [swarm] = addFishSwarms(sim.world, terrain, [{ hx: 5, hy: 3, count: 1, continent: 7 }]);
+    const [swarm] = addFishSwarms(sim.world, terrain, [{ hx: 5, hy: 3, count: 1 }]);
     if (swarm === undefined) throw new Error('fish swarm did not spawn');
     const shore = sim.world.get(swarm, FishSwarm).shore;
     if (shore === null) throw new Error('fish swarm has no shore');
@@ -347,7 +347,7 @@ describe('fishing', () => {
     ]);
     expect(sim.world.get(fisher, Carrying)).toEqual({ goodType: FOOD, amount: 1 });
     expect(sim.world.get(fisher, SettlerProgress).experience.get(900)).toBe(150);
-    expect(sim.world.get(swarm, FishSwarm)).toMatchObject({ count: 0, continent: 7 });
+    expect(sim.world.get(swarm, FishSwarm).count).toBe(0);
 
     for (let tick = 0; tick < 100 && sim.world.has(fisher, Carrying); tick++) sim.step();
     const banked = [...sim.world.query(Stockpile)].reduce(
@@ -363,7 +363,7 @@ describe('fishing', () => {
     sim.enqueueSetup({ kind: 'setFogMode', mode: FOG_MODE.CLASSIC });
     const terrain = sim.terrain;
     if (terrain === undefined) throw new Error('test needs terrain');
-    const [swarm] = addFishSwarms(sim.world, terrain, [{ hx: 5, hy: 3, count: 1, continent: 7 }]);
+    const [swarm] = addFishSwarms(sim.world, terrain, [{ hx: 5, hy: 3, count: 1 }]);
     if (swarm === undefined) throw new Error('fish swarm did not spawn');
     const shore = sim.world.get(swarm, FishSwarm).shore;
     if (shore === null) throw new Error('fish swarm has no shore');
@@ -382,7 +382,7 @@ describe('fishing', () => {
     const sim = new Simulation({ seed: 4, content: fishingContent(), map: grassNodeMap(12, 6) });
     const terrain = sim.terrain;
     if (terrain === undefined) throw new Error('test needs terrain');
-    const [swarm] = addFishSwarms(sim.world, terrain, [{ hx: 5, hy: 3, count: 1, continent: 7 }]);
+    const [swarm] = addFishSwarms(sim.world, terrain, [{ hx: 5, hy: 3, count: 1 }]);
     if (swarm === undefined) throw new Error('fish swarm did not spawn');
     const shore = sim.world.get(swarm, FishSwarm).shore;
     if (shore === null) throw new Error('fish swarm has no shore');
@@ -404,7 +404,7 @@ describe('fishing', () => {
     const sim = new Simulation({ seed: 4, content: fishingContent(), map: grassNodeMap(12, 6) });
     const terrain = sim.terrain;
     if (terrain === undefined) throw new Error('test needs terrain');
-    const [swarm] = addFishSwarms(sim.world, terrain, [{ hx: 5, hy: 3, count: 2, continent: 7 }]);
+    const [swarm] = addFishSwarms(sim.world, terrain, [{ hx: 5, hy: 3, count: 2 }]);
     if (swarm === undefined) throw new Error('fish swarm did not spawn');
     const shore = sim.world.get(swarm, FishSwarm).shore;
     if (shore === null) throw new Error('fish swarm has no shore');
@@ -450,7 +450,7 @@ describe('fishing', () => {
     const sim = new Simulation({ seed: 4, content: fishingContent(), map: grassNodeMap(12, 6) });
     const terrain = sim.terrain;
     if (terrain === undefined) throw new Error('test needs terrain');
-    const [swarm] = addFishSwarms(sim.world, terrain, [{ hx: 5, hy: 3, count: 1, continent: 7 }]);
+    const [swarm] = addFishSwarms(sim.world, terrain, [{ hx: 5, hy: 3, count: 1 }]);
     if (swarm === undefined) throw new Error('fish swarm did not spawn');
     const shore = sim.world.get(swarm, FishSwarm).shore;
     if (shore === null) throw new Error('fish swarm has no shore');
@@ -486,7 +486,7 @@ describe('fishing', () => {
     const sim = new Simulation({ seed: 4, content: fishingContent(), map });
     const terrain = sim.terrain;
     if (terrain === undefined) throw new Error('test needs terrain');
-    const [swarm] = addFishSwarms(sim.world, terrain, [{ hx: 6, hy: 3, count: 3, continent: 7 }]);
+    const [swarm] = addFishSwarms(sim.world, terrain, [{ hx: 6, hy: 3, count: 3 }]);
     if (swarm === undefined) throw new Error('fish swarm did not spawn');
     const spawnShore = sim.world.get(swarm, FishSwarm).shore;
     if (spawnShore === null) throw new Error('fish swarm has no shore');
@@ -513,12 +513,14 @@ describe('fishing', () => {
         waterContinents[node] = 7;
       }
     }
+    // The map numbers one node beside the fisher's water point as another water.
+    waterContinents[3 * width + 3] = 8;
     const map = { resolution: 'half-cell' as const, width, height, typeIds, groundKinds, waterContinents };
 
     const atBoundary = new Simulation({ seed: 4, content: fishingContent(), map });
     const terrain = atBoundary.terrain;
     if (terrain === undefined) throw new Error('test needs terrain');
-    addFishSwarms(atBoundary.world, terrain, [{ hx: 22, hy: 3, count: 2, continent: 7 }]);
+    addFishSwarms(atBoundary.world, terrain, [{ hx: 22, hy: 3, count: 2 }]);
     const blocked = fisherAt(atBoundary, 1, 3);
     atBoundary.step();
     expect(atBoundary.world.has(blocked, CurrentAtomic)).toBe(false);
@@ -527,8 +529,8 @@ describe('fishing', () => {
     const insideTerrain = inside.terrain;
     if (insideTerrain === undefined) throw new Error('test needs terrain');
     const [matching, otherWater] = addFishSwarms(inside.world, insideTerrain, [
-      { hx: 21, hy: 3, count: 2, continent: 7 },
-      { hx: 3, hy: 3, count: 2, continent: 8 },
+      { hx: 21, hy: 3, count: 2 },
+      { hx: 3, hy: 3, count: 2 },
     ]);
     if (matching === undefined || otherWater === undefined) throw new Error('fish swarms did not spawn');
     const allowed = fisherAt(inside, 1, 3);
@@ -546,7 +548,7 @@ describe('fishing', () => {
     const sim = new Simulation({ seed: 4, content: fishingContent(), map });
     const terrain = sim.terrain;
     if (terrain === undefined) throw new Error('test needs terrain');
-    const [swarm] = addFishSwarms(sim.world, terrain, [{ hx: 6, hy: 3, count: 3, continent: 7 }]);
+    const [swarm] = addFishSwarms(sim.world, terrain, [{ hx: 6, hy: 3, count: 3 }]);
     if (swarm === undefined) throw new Error('fish swarm did not spawn');
     const fisher = fisherAt(sim, 9, 3);
 
@@ -561,9 +563,9 @@ describe('fishing', () => {
     const terrain = sim.terrain;
     if (terrain === undefined) throw new Error('test needs terrain');
     const swarms = addFishSwarms(sim.world, terrain, [
-      { hx: 2, hy: 2, count: 0, continent: 1 },
-      { hx: 5, hy: 2, count: 2, continent: 1 },
-      { hx: 8, hy: 2, count: 29, continent: 2 },
+      { hx: 2, hy: 2, count: 0 },
+      { hx: 5, hy: 2, count: 2 },
+      { hx: 8, hy: 2, count: 29 },
     ]);
     // Empty authored slots are intentionally not materialized.
     expect(swarms).toHaveLength(2);
@@ -574,14 +576,19 @@ describe('fishing', () => {
   });
 
   it('has a full swarm feed its nearest nonfull swarm on the same water, an emptied one included', () => {
-    const sim = new Simulation({ seed: 1, content: fishingContent(), map: grassNodeMap(48, 6) });
+    const width = 48;
+    const height = 6;
+    const waterContinents = new Array<number>(width * height).fill(1);
+    waterContinents[2 * width + 22] = 2;
+    const map = { ...grassNodeMap(width, height), waterContinents };
+    const sim = new Simulation({ seed: 1, content: fishingContent(), map });
     const terrain = sim.terrain;
     if (terrain === undefined) throw new Error('test needs terrain');
     const [full, emptied, nearerElsewhere, farther] = addFishSwarms(sim.world, terrain, [
-      { hx: 20, hy: 2, count: 30, continent: 1 },
-      { hx: 24, hy: 2, count: 5, continent: 1 },
-      { hx: 22, hy: 2, count: 5, continent: 2 },
-      { hx: 14, hy: 2, count: 5, continent: 1 },
+      { hx: 20, hy: 2, count: 30 },
+      { hx: 24, hy: 2, count: 5 },
+      { hx: 22, hy: 2, count: 5 },
+      { hx: 14, hy: 2, count: 5 },
     ]);
     if (full === undefined || emptied === undefined || nearerElsewhere === undefined || farther === undefined)
       throw new Error('fish swarms did not spawn');
@@ -598,9 +605,9 @@ describe('fishing', () => {
     const terrain = sim.terrain;
     if (terrain === undefined) throw new Error('test needs terrain');
     const [, beyond, within] = addFishSwarms(sim.world, terrain, [
-      { hx: 20, hy: 2, count: 30, continent: 1 },
-      { hx: 20 + FISH_SPREAD_RADIUS, hy: 2, count: 1, continent: 1 },
-      { hx: 20 - FISH_SPREAD_RADIUS + 1, hy: 2, count: 1, continent: 1 },
+      { hx: 20, hy: 2, count: 30 },
+      { hx: 20 + FISH_SPREAD_RADIUS, hy: 2, count: 1 },
+      { hx: 20 - FISH_SPREAD_RADIUS + 1, hy: 2, count: 1 },
     ]);
     if (beyond === undefined || within === undefined) throw new Error('fish swarms did not spawn');
     sim.world.mut(beyond, FishSwarm).count = 0;
@@ -614,14 +621,16 @@ describe('fishing', () => {
     const terrain = sim.terrain;
     if (terrain === undefined) throw new Error('test needs terrain');
     const [planned, fallback] = addFishSwarms(sim.world, terrain, [
-      { hx: 5, hy: 3, count: 1, continent: 7 },
-      { hx: 8, hy: 3, count: 2, continent: 7 },
+      { hx: 5, hy: 3, count: 1 },
+      { hx: 8, hy: 3, count: 2 },
     ]);
     if (planned === undefined || fallback === undefined) throw new Error('fish swarms did not spawn');
     sim.world.mut(planned, FishSwarm).count = 0;
     const shore = sim.world.get(planned, FishSwarm).shore;
     if (shore === null) throw new Error('planned swarm has no shore');
-    expect(takeFishNear(sim.world, terrain, shore, 7)).toBe(fallback);
+    expect(takeFishNear(sim.world, terrain, shore, sim.world.get(fallback, FishSwarm).continent)).toBe(
+      fallback,
+    );
     expect(sim.world.get(fallback, FishSwarm).count).toBe(1);
   });
 });

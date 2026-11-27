@@ -20,7 +20,8 @@ export const Resource = defineComponent<{
 
 /**
  * One persistent fish-manager swarm. Empty swarms remain so depletion is stable; only a positive swarm
- * reproduces. `shore` is the nearest walkable stand resolved when the authored map is assembled.
+ * reproduces. `continent` is the water under the swarm, read from the map when it is placed, and `shore`
+ * the nearest walkable stand resolved then.
  */
 export const FishSwarm = defineComponent<{
   count: number;

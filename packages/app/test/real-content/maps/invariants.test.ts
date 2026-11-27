@@ -228,9 +228,10 @@ describe.runIf(hasRealIr() && existsSync(resolve(contentDir(), 'maps')))('decode
       const [first] = entities;
       const [source] = authored.fishSwarms;
       if (first === undefined || source === undefined) throw new Error('first authored swarm missing');
+      const lmco = authored.continents?.[source.hy * authored.width * 2 + source.hx];
       expect(sim.world.get(first, components.FishSwarm)).toMatchObject({
         count: source.count,
-        continent: source.continent,
+        continent: lmco,
       });
     },
     MAP_PARSE_TIMEOUT_MS,

@@ -65,8 +65,8 @@ describe('mapDatToTerrain', () => {
       },
     ]);
     expect(mapDatToTerrain(bytes).fishSwarms).toEqual([
-      { hx: 3, hy: 1, count: 17, continent: 9 },
-      { hx: 0, hy: 0, count: 5, continent: 2 },
+      { hx: 3, hy: 1, count: 17 },
+      { hx: 0, hy: 0, count: 5 },
     ]);
   });
 

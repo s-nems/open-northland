@@ -37,8 +37,8 @@ describe('decodeFishSwarms', () => {
       ),
     );
     expect(decoded).toEqual([
-      { hx: 44, hy: 17, count: 12, continent: 3 },
-      { hx: 9, hy: 81, count: 30, continent: 6 },
+      { hx: 44, hy: 17, count: 12 },
+      { hx: 9, hy: 81, count: 30 },
     ]);
   });
 
