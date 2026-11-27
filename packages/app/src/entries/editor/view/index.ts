@@ -199,10 +199,8 @@ function devBlankMap(
   try {
     const size = { width: Number(width), height: Number(height) };
     const opened = openBlankMap(
-      size,
-      ground,
+      { kind: 'scenario', size, ground, title: { [language]: words.shell.blankMap } },
       groundRulesOf(ir),
-      { [language]: words.shell.blankMap },
       language,
     );
     return opened ?? { model: null, why: 'unstamped' };

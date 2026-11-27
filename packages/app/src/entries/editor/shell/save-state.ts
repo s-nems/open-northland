@@ -180,6 +180,7 @@ export function createSaveState(deps: SaveStateDeps): SaveState {
   const run: Readonly<Record<SaveAction, () => void>> = {
     save: () => void save(),
     saveCopy: () => void save(),
+    saveNew: () => void save(),
     retry: () => void save(),
     saveAsNew: () => void saveAsNew(deps.onOpen),
     openStored: askToOpenStored,
@@ -204,7 +205,7 @@ export function createSaveState(deps: SaveStateDeps): SaveState {
       press.addEventListener('click', run[action]);
       actions.append(press);
     });
-    if (view.actions.includes('save') || view.actions.includes('saveCopy')) {
+    if (view.actions.some((action) => action === 'save' || action === 'saveCopy' || action === 'saveNew')) {
       const key = element('kbd', 'on-key');
       write(key, words.saveKey);
       actions.append(key);
@@ -263,7 +264,7 @@ export function createSaveState(deps: SaveStateDeps): SaveState {
     const time = saver.savedAt === null ? null : saveTime(saver.savedAt, tag);
     const steps = unsavedStepsLine(saver.unsavedSteps, words, tag);
     dialog.body.append(
-      ...(saver.stored ? [] : [paragraph(leave.copy)]),
+      ...(saver.stored ? [] : [paragraph(deps.copyOf === 'new' ? words.newMap.leave : leave.copy)]),
       paragraph(playing ? leave.playing : leave.lose),
       ...(time === null ? [] : [paragraph(formatMessage(words.lastSave, { time }))]),
       ...(steps === null ? [] : [paragraph(steps)]),

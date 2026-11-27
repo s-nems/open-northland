@@ -36,6 +36,8 @@ export const texts = {
     mapPicture: 'map picture: {name}',
     pagePicture: 'briefing picture: {name}',
     pageVoice: 'narrator recording: {name}',
+    toSkirmish: 'map kind change: Skirmish',
+    toScenario: 'map kind change: Scenario',
   } satisfies Readonly<Record<TextStep | AssetStep, string>>,
   /** A language in running text: "10 texts missing in English". */
   inLanguage: {

@@ -16,6 +16,18 @@ export const save = {
     many: 'Kopie: {count} ungespeicherte Änderungen',
   },
   tipCopy: 'Von dieser Kopie bleibt bis zum ersten Speichern nichts erhalten (Strg+S).',
+  newMap: {
+    state: { copy: 'Neue Karte, nicht gespeichert', copyChanged: 'Neue Karte, ungespeicherte Änderungen' },
+    changes: {
+      one: 'Neue Karte: {count} ungespeicherte Änderung',
+      few: 'Neue Karte: {count} ungespeicherte Änderungen',
+      many: 'Neue Karte: {count} ungespeicherte Änderungen',
+    },
+    tip: 'Von dieser Karte bleibt bis zum ersten Speichern nichts erhalten (Strg+S).',
+    about:
+      'Das ist eine neue Karte. Das erste Speichern legt sie unter „Meine Karten“ ab, danach speichert sie sich selbst.',
+    leave: 'Das ist eine neue Karte, die noch nicht unter „Meine Karten“ liegt.',
+  },
   about: {
     copy: 'Das ist eine Kopie einer Karte des Spiels. Beim Speichern kommt sie als neue Karte zu „Meine Karten“, die Karte des Spiels bleibt unverändert.',
     mission: 'Die Kopie ist eine eigene Karte außerhalb der Kampagne.',
@@ -50,6 +62,7 @@ export const save = {
   action: {
     save: 'Speichern',
     saveCopy: 'Kopie speichern',
+    saveNew: 'Karte speichern',
     retry: 'Erneut versuchen',
     saveAsNew: 'Als neue Karte speichern',
     openStored: 'Gespeicherte Fassung laden',

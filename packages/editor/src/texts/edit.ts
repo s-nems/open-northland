@@ -45,7 +45,9 @@ export type TextStep =
   | 'deletePage'
   | 'replacePage'
   | 'pagePicture'
-  | 'pageVoice';
+  | 'pageVoice'
+  | 'toSkirmish'
+  | 'toScenario';
 
 export function textStep(step: TextStep, params: CatalogueText['params'] = {}): CatalogueText {
   return { key: `texts.steps.${step}`, params };

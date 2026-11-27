@@ -16,6 +16,17 @@ export const save = {
     many: '副本：{count}處未儲存的變更',
   },
   tipCopy: '首次儲存（Ctrl+S）之前，這份副本的內容都不會保留。',
+  newMap: {
+    state: { copy: '新地圖，未儲存', copyChanged: '新地圖，有未儲存的變更' },
+    changes: {
+      one: '新地圖：{count} 處未儲存的變更',
+      few: '新地圖：{count} 處未儲存的變更',
+      many: '新地圖：{count} 處未儲存的變更',
+    },
+    tip: '首次儲存（Ctrl+S）之前，這張地圖的內容都不會保留。',
+    about: '這是一張新地圖。首次儲存會把它加入「我的地圖」，此後它會自動儲存。',
+    leave: '這是一張新地圖，「我的地圖」中還沒有它。',
+  },
   about: {
     copy: '這是遊戲地圖的副本。儲存後它會作為新地圖加入「我的地圖」，遊戲中的地圖保持不變。',
     mission: '副本是戰役之外的一張獨立地圖。',
@@ -47,6 +58,7 @@ export const save = {
   action: {
     save: '儲存',
     saveCopy: '儲存副本',
+    saveNew: '儲存地圖',
     retry: '重試',
     saveAsNew: '另存為新地圖',
     openStored: '載入已儲存的版本',

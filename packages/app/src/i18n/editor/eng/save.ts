@@ -16,6 +16,17 @@ export const save = {
     many: 'Copy: {count} unsaved changes',
   },
   tipCopy: 'Nothing of this copy is kept until its first save (Ctrl+S).',
+  newMap: {
+    state: { copy: 'New map, not saved', copyChanged: 'New map, unsaved changes' },
+    changes: {
+      one: 'New map: {count} unsaved change',
+      few: 'New map: {count} unsaved changes',
+      many: 'New map: {count} unsaved changes',
+    },
+    tip: 'Nothing of this map is kept until its first save (Ctrl+S).',
+    about: 'This is a new map. Its first save adds it to "My maps", and from then on it saves itself.',
+    leave: 'This is a new map that "My maps" does not hold yet.',
+  },
   about: {
     copy: 'This is a copy of a game map. Saving adds it to "My maps" as a new map, and the game map stays as it is.',
     mission: 'The copy is a separate map outside the campaign.',
@@ -48,6 +59,7 @@ export const save = {
   action: {
     save: 'Save',
     saveCopy: 'Save the copy',
+    saveNew: 'Save the map',
     retry: 'Try again',
     saveAsNew: 'Save as a new map',
     openStored: 'Load the saved version',

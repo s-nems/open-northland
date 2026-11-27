@@ -10,6 +10,7 @@ export {
   type TextStep,
   textStep,
 } from './edit.js';
+export { type ControlTurn, changeKind, commitKindChange, type KindChange } from './kind.js';
 export {
   type MapTextEntry,
   type MapTexts,

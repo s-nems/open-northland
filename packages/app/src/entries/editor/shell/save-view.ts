@@ -100,14 +100,22 @@ export function saveView(
           ? 'copyChanged'
           : 'copy';
   const steps = saver.unsavedSteps;
+  // A new map is told apart from a copy of another map until its first save.
+  const fresh = copyOf === 'new';
+  const unsavedState = fresh ? words.newMap.state : words.state;
   // An edited copy counts what nothing keeps yet.
   const label =
     mark === 'copyChanged' && steps !== null && steps > 0
-      ? formatMessage(pluralForm(steps, words.copyChanges, tag), { count: steps })
-      : words.state[mark];
+      ? formatMessage(pluralForm(steps, fresh ? words.newMap.changes : words.copyChanges, tag), {
+          count: steps,
+        })
+      : mark === 'copy' || mark === 'copyChanged'
+        ? unsavedState[mark]
+        : words.state[mark];
+  const keeps = fresh ? words.newMap.tip : words.tipCopy;
   const tip =
     mark === 'copyChanged'
-      ? `${label}. ${words.tipCopy}`
+      ? `${label}. ${keeps}`
       : time === null
         ? label
         : formatMessage(words.tipSavedAt, { state: label, time });
@@ -134,8 +142,9 @@ export function saveView(
   switch (mark) {
     case 'copy':
     case 'copyChanged': {
+      const kept = mark === 'copyChanged' ? [keeps] : [];
+      if (copyOf === 'new') return { ...shown, lines: [words.newMap.about, ...kept], actions: ['saveNew'] };
       const mission = copyOf === 'map' ? [] : [words.about[copyOf]];
-      const kept = mark === 'copyChanged' ? [words.tipCopy] : [];
       return { ...shown, lines: [words.about.copy, ...mission, ...kept], actions: ['saveCopy'] };
     }
     case 'unsaved':

@@ -2,6 +2,7 @@ import type { Language } from '@open-northland/data';
 import type { MapContentNames, MetaDocument } from '@open-northland/data/map-format';
 import { type CopyStamp, copyAsEditorMap, type SaveStamp } from '@open-northland/editor/io';
 import { type CellSize, type MapModel, openMapModel } from '@open-northland/editor/model';
+import type { MapKind } from '@open-northland/editor/players';
 import { blankMap, type GroundRules } from '@open-northland/editor/terrain';
 import { DATA_PACK, GAME_VERSION } from '../../../build-version.js';
 import { findMapSource, mapFetch } from '../../../content/map-source/index.js';
@@ -25,9 +26,10 @@ export async function servedMap(mapId: string, content: MapContentNames): Promis
   return loadMapDocuments(mapId, content, await mapFetch(mapId));
 }
 
-/** What a copy was made of, as its notice tells: a campaign mission, with sub-maps or without, or
- *  any other map; `map` for a map the library holds. */
-export type CopyOf = 'map' | 'mission' | 'missionWithSubMaps';
+/** What the open map was made of, as its notice tells: a copy of a campaign mission, with sub-maps or
+ *  without, or of any other map; `map` for a map the library holds too; `new` for a new map, made of
+ *  nothing. */
+export type CopyOf = 'map' | 'mission' | 'missionWithSubMaps' | 'new';
 
 /** A map open in the editor, and whether the library holds it. */
 export interface OpenedMap {
@@ -68,19 +70,26 @@ export async function openMapForEditing(
   return { model: openMapModel(copyAsEditorMap(loaded.map, copy), loaded.assets), stored: false, copyOf };
 }
 
-/** A blank map of `size` cells and the one material `ground`, titled `title` in `language`, as a new map
- *  no store holds until its first save; null in a build that can stamp no map. Throws a RangeError for
- *  a size or a ground `blankMap` refuses. */
+/** A new map's kind, size in cells, one material and title. */
+export interface BlankMapRequest {
+  readonly kind: MapKind;
+  readonly size: CellSize;
+  readonly ground: string;
+  readonly title: MetaDocument['title'];
+}
+
+/** The blank map `request` asks for, its texts in `language`, as a new map no store holds until its
+ *  first save; null in a build that can stamp no map. Throws a RangeError for a size or a ground
+ *  `blankMap` refuses. */
 export function openBlankMap(
-  size: CellSize,
-  ground: string,
+  request: BlankMapRequest,
   rules: GroundRules,
-  title: MetaDocument['title'],
   language: Language,
   newMap: () => CopyStamp | null = copyStamp,
 ): OpenedMap | null {
   const stamp = newMap();
   if (stamp === null) return null;
-  const map = blankMap(size, ground, rules, { stamp: { ...stamp, title }, language });
-  return { model: openMapModel(map), stored: false, copyOf: 'map' };
+  const { kind, size, ground, title } = request;
+  const map = blankMap(size, ground, rules, { stamp: { ...stamp, title }, language, kind });
+  return { model: openMapModel(map), stored: false, copyOf: 'new' };
 }

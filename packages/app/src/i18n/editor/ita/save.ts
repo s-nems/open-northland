@@ -16,6 +16,18 @@ export const save = {
     many: 'Copia: {count} modifiche non salvate',
   },
   tipCopy: 'Di questa copia non si conserva nulla fino al primo salvataggio (Ctrl+S).',
+  newMap: {
+    state: { copy: 'Nuova mappa, non salvata', copyChanged: 'Nuova mappa, modifiche non salvate' },
+    changes: {
+      one: 'Nuova mappa: {count} modifica non salvata',
+      few: 'Nuova mappa: {count} modifiche non salvate',
+      many: 'Nuova mappa: {count} modifiche non salvate',
+    },
+    tip: 'Di questa mappa non si conserva nulla fino al primo salvataggio (Ctrl+S).',
+    about:
+      'Questa è una nuova mappa. Il primo salvataggio la aggiunge a «Le mie mappe», e da allora si salva da sola.',
+    leave: 'Questa è una nuova mappa che non è ancora in «Le mie mappe».',
+  },
   about: {
     copy: "Questa è una copia di una mappa del gioco. Salvandola entra in «Le mie mappe» come nuova mappa, e la mappa del gioco resta com'è.",
     mission: 'La copia è una mappa a sé, fuori dalla campagna.',
@@ -49,6 +61,7 @@ export const save = {
   action: {
     save: 'Salva',
     saveCopy: 'Salva la copia',
+    saveNew: 'Salva la mappa',
     retry: 'Riprova',
     saveAsNew: 'Salva come nuova mappa',
     openStored: 'Carica la versione salvata',

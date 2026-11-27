@@ -33,6 +33,8 @@ export const texts = {
     mapPicture: 'Kartenbild: {name}',
     pagePicture: 'Bild der Einleitung: {name}',
     pageVoice: 'Sprecheraufnahme: {name}',
+    toSkirmish: 'Kartenart geändert: Gefecht',
+    toScenario: 'Kartenart geändert: Szenario',
   },
   inLanguage: {
     pol: 'auf Polnisch',

@@ -10,15 +10,24 @@ import {
   ScriptDocument,
   StringsDocument,
 } from '@open-northland/data/map-format';
+import { LISTINGS_OF_KIND } from '../io/copy.js';
 import type { CopyStamp } from '../io/index.js';
 import { type CellSize, sideRefusal } from '../model/index.js';
+import { EMPTY_LOBBY, type MapKind } from '../players/control.js';
 import type { GroundRules } from './ground-rules.js';
 
-/** Who makes a new map: its identity, and the language every text of it must carry. */
+/** Who makes a new map: its identity, the language every text of it must carry, and its kind. */
 export interface BlankMapMaker {
   readonly stamp: CopyStamp & { readonly title: MetaDocument['title'] };
   readonly language: Language;
+  readonly kind: MapKind;
 }
+
+/** The ending each kind of new map starts with (FORMAT.md "Meta document"). */
+const KIND_ENDING: Readonly<Record<MapKind, MetaDocument['ending']['choice']>> = {
+  skirmish: 'eliminate',
+  scenario: 'ownRules',
+};
 
 /** The first folder of a new script (FORMAT.md "Script document"). */
 const FIRST_FOLDER = 'f1';
@@ -27,9 +36,10 @@ const FIRST_FOLDER = 'f1';
  * A new map of `size` cells and one ground, the material `ground` (FORMAT.md "Terrain document"): every
  * vertex holds it and both triangles of each cell its pattern there, as a stroke bakes it, so no
  * transition lies anywhere; it stands flat at height 0, untinted, with nothing on it. Its script holds
- * no seat and one empty folder, its texts and briefing nothing; it is a scenario, a kind whose defaults
- * write nothing into the script. Throws a RangeError for a side `sideRefusal` refuses or a ground no
- * tool paints. It costs one pass over the cells.
+ * no seat and one empty folder, its texts and briefing nothing. Its kind writes FORMAT.md's defaults: a
+ * skirmish an empty lobby table, „Ostatni na mapie” and both user lists; a scenario „Własne reguły” and
+ * the single-player list. Throws a RangeError for a side `sideRefusal` refuses or a ground no tool
+ * paints. It costs one pass over the cells.
  */
 export function blankMap(
   size: CellSize,
@@ -51,11 +61,11 @@ export function blankMap(
       identity: { id, revision: 1, created: maker.stamp.made, saved: maker.stamp.made },
       title: maker.stamp.title,
       language: maker.language,
-      kind: 'scenario',
-      ending: { choice: 'ownRules' },
+      kind: maker.kind,
+      ending: { choice: KIND_ENDING[maker.kind] },
       checkedAgainst: { pack: maker.stamp.pack },
       origin: { kind: 'editor' },
-      listing: { types: ['userSinglePlayer'] },
+      listing: { types: [...LISTINGS_OF_KIND[maker.kind]] },
       subMaps: [],
       assets: [],
       intended: [],
@@ -70,6 +80,7 @@ export function blankMap(
       script: ScriptDocument.parse({
         header: header('script'),
         seats: [],
+        ...(maker.kind === 'skirmish' ? { lobby: EMPTY_LOBBY } : {}),
         relations: [],
         relationLocks: [],
         places: [],

@@ -30,6 +30,8 @@ export const texts = {
     mapPicture: 'картинка карты: {name}',
     pagePicture: 'картинка брифинга: {name}',
     pageVoice: 'запись диктора: {name}',
+    toSkirmish: 'смена типа карты: Схватка',
+    toScenario: 'смена типа карты: Сценарий',
   },
   inLanguage: {
     pol: 'на польском',

@@ -17,6 +17,7 @@ describe('blank map', () => {
       title: { pol: 'Nowa' },
     },
     language: 'pol',
+    kind: 'scenario',
   } as const;
 
   it('holds one ground baked by the rules, nothing on it, and reads as a map', () => {
@@ -27,7 +28,24 @@ describe('blank map', () => {
     expect(patternOf(60 + 2)).toBe(RULES.patternAt(MUD, 2, 1));
     expect([...terrain.transitions.a1, ...terrain.transitions.b2].every((value) => value === 0)).toBe(true);
     expect(map.main.script.units).toEqual([]);
-    expect(map.meta.kind).toBe('scenario');
+  });
+
+  it('writes the defaults of its kind: a skirmish its lobby table, the last one standing, both lists', () => {
+    const skirmish = blankMap({ width: 60, height: 60 }, 'mud 2x2', RULES, { ...maker, kind: 'skirmish' });
+    expect(skirmish.meta).toMatchObject({
+      kind: 'skirmish',
+      ending: { choice: 'eliminate' },
+      listing: { types: ['userMultiplayer', 'userSinglePlayer'] },
+    });
+    expect(skirmish.main.script.lobby).toEqual({ offers: [], hidden: [], fixedColours: false, unparsed: [] });
+    const scenario = blankMap({ width: 60, height: 60 }, 'mud 2x2', RULES, maker);
+    expect(scenario.meta).toMatchObject({
+      kind: 'scenario',
+      ending: { choice: 'ownRules' },
+      listing: { types: ['userSinglePlayer'] },
+    });
+    expect('lobby' in scenario.main.script).toBe(false);
+    expect(scenario.main.script.folders).toEqual([{ id: 'f1', rules: [] }]);
   });
 
   it('refuses a side outside the editor’s and a ground no tool paints', () => {

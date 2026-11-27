@@ -30,6 +30,8 @@ export const texts = {
     mapPicture: 'obraz mapy: {name}',
     pagePicture: 'obraz odprawy: {name}',
     pageVoice: 'nagranie lektora: {name}',
+    toSkirmish: 'zmiana rodzaju mapy: Potyczka',
+    toScenario: 'zmiana rodzaju mapy: Scenariusz',
   },
   inLanguage: {
     pol: 'po polsku',

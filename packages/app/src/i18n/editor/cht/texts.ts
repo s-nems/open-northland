@@ -33,6 +33,8 @@ export const texts = {
     mapPicture: '地圖圖片：{name}',
     pagePicture: '簡報圖片：{name}',
     pageVoice: '旁白錄音：{name}',
+    toSkirmish: '變更地圖類型：遭遇戰',
+    toScenario: '變更地圖類型：劇本',
   },
   inLanguage: {
     pol: '波蘭語',

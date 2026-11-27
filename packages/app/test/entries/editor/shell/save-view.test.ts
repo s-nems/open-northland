@@ -117,6 +117,23 @@ describe('the save state as the author reads it', () => {
     );
   });
 
+  it('calls a new map new, not a copy, until its first save', () => {
+    const untouched = view({ status: 'saved', stored: false, failure: null, savedAt: null }, 'new');
+    expect(untouched).toMatchObject({ mark: 'copy', label: 'Nowa mapa, niezapisana', actions: ['saveNew'] });
+    expect(untouched.lines).toEqual([
+      'To nowa mapa. Pierwszy zapis doda ją do „Moich map”, a od tej chwili zapisuje się sama.',
+    ]);
+    const edited = view(
+      { status: 'unsaved', stored: false, failure: null, savedAt: null, unsavedSteps: 2 },
+      'new',
+    );
+    expect(edited.tip).toBe(
+      'Nowa mapa: 2 niezapisane zmiany. Nic z tej mapy nie jest zachowane do pierwszego zapisu (Ctrl+S).',
+    );
+    const saved = view({ status: 'saved', stored: true, failure: null, savedAt: TODAY }, 'new');
+    expect(saved).toEqual(view({ status: 'saved', stored: true, failure: null, savedAt: TODAY }));
+  });
+
   it('says a removed map is gone and offers only a save as a new map', () => {
     const removed = failed({ kind: 'removed' });
     expect(removed.actions).toEqual(['saveAsNew']);

@@ -16,6 +16,17 @@ export const save = {
     many: 'Kopia: {count} niezapisanych zmian',
   },
   tipCopy: 'Nic z tej kopii nie jest zachowane do pierwszego zapisu (Ctrl+S).',
+  newMap: {
+    state: { copy: 'Nowa mapa, niezapisana', copyChanged: 'Nowa mapa, niezapisane zmiany' },
+    changes: {
+      one: 'Nowa mapa: {count} niezapisana zmiana',
+      few: 'Nowa mapa: {count} niezapisane zmiany',
+      many: 'Nowa mapa: {count} niezapisanych zmian',
+    },
+    tip: 'Nic z tej mapy nie jest zachowane do pierwszego zapisu (Ctrl+S).',
+    about: 'To nowa mapa. Pierwszy zapis doda ją do „Moich map”, a od tej chwili zapisuje się sama.',
+    leave: 'To nowa mapa, której nie ma jeszcze w „Moich mapach”.',
+  },
   about: {
     copy: 'To kopia mapy z gry. Zapis doda ją do „Moich map” jako nową mapę, a mapa z gry zostanie bez zmian.',
     mission: 'Kopia to osobna mapa poza kampanią.',
@@ -48,6 +59,7 @@ export const save = {
   action: {
     save: 'Zapisz',
     saveCopy: 'Zapisz kopię',
+    saveNew: 'Zapisz mapę',
     retry: 'Spróbuj ponownie',
     saveAsNew: 'Zapisz jako nową mapę',
     openStored: 'Wczytaj zapisaną wersję',

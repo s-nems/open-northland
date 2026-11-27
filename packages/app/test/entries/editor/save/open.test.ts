@@ -116,10 +116,8 @@ describe('opening a blank map', () => {
 
   it('opens a new map of one ground no store holds, titled in the editor’s language', () => {
     const opened = openBlankMap(
-      { width: 60, height: 70 },
-      'mud 2x2',
+      { kind: 'skirmish', size: { width: 60, height: 70 }, ground: 'mud 2x2', title: { pol: 'Pusta mapa' } },
       rules,
-      { pol: 'Pusta mapa' },
       'pol',
       stamp,
     );
@@ -130,15 +128,22 @@ describe('opening a blank map', () => {
       70,
       ['mud 2x2'],
     ]);
-    expect([opened?.model.meta.identity.id, opened?.model.meta.title]).toEqual([
+    expect([opened?.model.meta.identity.id, opened?.model.meta.title, opened?.model.meta.kind]).toEqual([
       COPY_ID,
       { pol: 'Pusta mapa' },
+      'skirmish',
     ]);
+    expect(opened?.copyOf).toBe('new');
   });
 
   it('opens none in a build that cannot stamp one', () => {
     expect(
-      openBlankMap({ width: 60, height: 60 }, 'mud 2x2', rules, { pol: 'x' }, 'pol', () => null),
+      openBlankMap(
+        { kind: 'scenario', size: { width: 60, height: 60 }, ground: 'mud 2x2', title: { pol: 'x' } },
+        rules,
+        'pol',
+        () => null,
+      ),
     ).toBeNull();
   });
 });

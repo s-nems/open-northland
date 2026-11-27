@@ -33,6 +33,8 @@ export const texts = {
     mapPicture: 'immagine della mappa: {name}',
     pagePicture: 'immagine del briefing: {name}',
     pageVoice: 'registrazione del narratore: {name}',
+    toSkirmish: 'cambio del tipo di mappa: Schermaglia',
+    toScenario: 'cambio del tipo di mappa: Scenario',
   },
   inLanguage: {
     pol: 'in polacco',
