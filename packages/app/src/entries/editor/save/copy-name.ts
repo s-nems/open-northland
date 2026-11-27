@@ -63,7 +63,8 @@ export function copyTitle(title: Title, taken: readonly Title[]): Title | null {
   const named = (number: number): [Language, string][] =>
     languages.map((language) => [
       language,
-      copyName(language, baseName(language, title[language] ?? ''), number),
+      // A source name's own spaces at its ends stay out of the copy's.
+      copyName(language, baseName(language, (title[language] ?? '').trim()), number),
     ]);
   for (let number = FIRST_COPY; ; number++) {
     const candidate = named(number);
