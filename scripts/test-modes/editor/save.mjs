@@ -1,9 +1,11 @@
 // The save's part of the editor pass: the map the pass edited is a copy of the game's, so the first
 // save says so before it stores it and names the copy, typing a field has not committed counts as
-// unsaved, later saves write over the copy, the copy opens again from the library, the game lists it
-// and plays it with the edit in it, a save after it left the library says so, and its save as a new
-// map holds the editor until the new map opens. The copies leave the library at the end, so the game's
-// maps stay untouched and the next run starts as this one did.
+// unsaved, nothing saves on its own without an edit, a later edit saves on its own and a reload keeps
+// it, the copy opens again from the library, the game lists it and plays it with the edit in it, a
+// refused autosave shows „Nie zapisano” once and saves again once there is room, „Moje mapy” lists the
+// copy, duplicates it, moves the duplicate into the bin and back, a save after the map left the
+// library says so, and its save as a new map holds the editor until the new map opens. The copies leave
+// the library at the end, so the game's maps stay untouched and the next run starts as this one did.
 import { frames } from './page.mjs';
 import { PLAYERS_TABS } from './players.mjs';
 import { CHANGED_SUFFIX, holdsSoon } from './steps.mjs';
@@ -13,6 +15,14 @@ const DATABASE = 'open-northland-installed-maps';
 const RAISED_TO = 250;
 /** A map and a match open in seconds; a loaded machine takes far longer. */
 const OPEN_TIMEOUT_MS = 180_000;
+/** Longer than the editor's quiet spell before an autosave (`AUTOSAVE_QUIET_MS`, 2 s), so a save that
+ *  was due has started. */
+const QUIET_WAIT_MS = 3_500;
+/** An autosave of a large map takes a few hundred ms; a loaded machine takes longer. */
+const AUTOSAVE_TIMEOUT_MS = 60_000;
+/** How often and how long the pass reads the library while a restore is written. */
+const RESTORE_POLL_MS = 250;
+const RESTORE_TRIES = 40;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 
 /** The records of the maps the library holds, read from the page's own store. */
@@ -203,15 +213,19 @@ export async function passSave(pass) {
   await shot('saved');
   await passTyping(pass);
 
-  // A later save writes over the copy at once.
+  // Without an edit nothing saves on its own; a later edit saves on its own, with no key pressed.
+  const [quiet] = await page.evaluate(libraryRecords, DATABASE);
+  await page.waitForTimeout(QUIET_WAIT_MS);
+  const [still] = await page.evaluate(libraryRecords, DATABASE);
+  if (still?.revision !== quiet?.revision) fail('save: the map saved on its own without an edit');
   const again = await page.evaluate(editMap, { suffix: CHANGED_SUFFIX, height: RAISED_TO - 1 });
-  const shownUnsaved = () => document.querySelector('.editor-save')?.dataset.state === 'unsaved';
-  if (!(await holdsSoon(page, shownUnsaved))) fail('save: an edit does not show as unsaved');
-  await page.keyboard.press('Control+s');
-  if (!(await holdsSoon(page, savedNow))) fail('save: the second save does not end');
+  const autosaved = await page.waitForFunction(savedNow, null, { timeout: AUTOSAVE_TIMEOUT_MS }).then(
+    () => true,
+    () => false,
+  );
   const [rewritten] = await page.evaluate(libraryRecords, DATABASE);
-  if (rewritten?.mapId !== saved.mapId || rewritten.revision === record?.revision)
-    fail('save: the second save does not write over the copy');
+  if (!autosaved || rewritten?.mapId !== saved.mapId || rewritten.revision === quiet?.revision)
+    fail('save: an edit of a stored map does not save on its own');
 
   // The copy opens again from the library as it was saved, and the game map is still listed beside it.
   await page.reload();
@@ -225,6 +239,8 @@ export async function passSave(pass) {
   else if (!(await page.evaluate(saveState)).stored) fail('save: the reopened copy is not the stored map');
   const subMap = await page.evaluate(() => window.__opennorthlandEditor.model.meta.subMaps[0]?.id ?? null);
   await passGame(page, { fail, shotFile, mapId: saved.mapId, edited: again, subMap });
+  await passRefusedAutosave(page, { fail, shot });
+  await passLibrary(page, { fail, shot, mapId: saved.mapId });
 
   // Once another window removed the map, a save says it is gone and offers only a new map.
   if (!(await page.evaluate(removeRecord, { database: DATABASE, mapId: saved.mapId })))
@@ -390,4 +406,195 @@ async function passGame(editor, { fail, shotFile, mapId, edited, subMap }) {
   } finally {
     await game.close();
   }
+}
+
+/** Counts the toasts shown from now on that read `text`. */
+const countToasts = (text) => {
+  window.__passToasts = 0;
+  new MutationObserver((records) => {
+    for (const record of records)
+      for (const node of record.addedNodes)
+        if (
+          node instanceof HTMLElement &&
+          node.classList.contains('editor-toast') &&
+          node.textContent?.startsWith(text)
+        )
+          window.__passToasts++;
+  }).observe(document.body, { childList: true, subtree: true });
+};
+
+/** The save worker of the page, which writes into the library. */
+const saveWorkerOf = (page) => page.workers().find((worker) => worker.url().includes('/save/worker'));
+
+/** While the library refuses every write, an autosave ends in „Nie zapisano” once, with one toast and
+ *  the cause under the state, and the way out asks first; once the library takes writes again, the next
+ *  edit saves on its own and says so. The pass refuses the writes inside the save worker, as a store
+ *  that fails does. */
+async function passRefusedAutosave(page, { fail, shot }) {
+  const worker = saveWorkerOf(page);
+  if (worker === undefined) {
+    fail('save: the page runs no save worker');
+    return;
+  }
+  await page.evaluate(countToasts, 'Nie udało się zapisać mapy.');
+  await worker.evaluate(() => {
+    self.__passOpen = IDBFactory.prototype.open;
+    IDBFactory.prototype.open = () => {
+      throw new DOMException('The editor pass refuses this write', 'UnknownError');
+    };
+  });
+  const refused = () => {
+    const { saver } = window.__opennorthlandEditor;
+    return saver.status === 'failed' && document.querySelector('.editor-save')?.dataset.state === 'failed';
+  };
+  try {
+    for (const height of [RAISED_TO - 3, RAISED_TO - 4]) {
+      await page.evaluate(editMap, { suffix: '', height });
+      const shown = await page.waitForFunction(refused, null, { timeout: AUTOSAVE_TIMEOUT_MS }).then(
+        () => true,
+        () => false,
+      );
+      if (!shown) {
+        fail('save: an autosave the library refuses does not show „Nie zapisano”');
+        return;
+      }
+      await page.waitForTimeout(QUIET_WAIT_MS);
+    }
+    const toasts = await page.evaluate(() => window.__passToasts);
+    if (toasts !== 1) fail(`save: a refused autosave toasts ${toasts} times, not once`);
+    await page.locator('.editor-save').click();
+    const cause = (await page.locator('.editor-savestate:visible').textContent()) ?? '';
+    if (!cause.includes('Nie udało się zapisać mapy.') || !cause.includes('Niezapisane:'))
+      fail(`save: the refused autosave's popover lacks its cause or count (${cause})`);
+    await shot('save-refused');
+    await page.keyboard.press('Escape');
+    // The way out tries the save once more, and asks.
+    await page.evaluate(() => document.querySelector('.editor-leave')?.click());
+    const asked = await page
+      .waitForFunction(
+        () =>
+          document.querySelector('dialog[open]')?.textContent?.includes('Mapa nie jest zapisana') === true,
+        null,
+        { timeout: AUTOSAVE_TIMEOUT_MS },
+      )
+      .then(
+        () => true,
+        () => false,
+      );
+    if (!asked) fail('save: leaving a map whose autosave is refused asks nothing');
+    await shot('save-refused-leave');
+    await page.keyboard.press('Escape');
+  } finally {
+    await worker.evaluate(() => {
+      IDBFactory.prototype.open = self.__passOpen;
+    });
+  }
+  await page.evaluate(editMap, { suffix: '', height: RAISED_TO - 5 });
+  const recovered = await page
+    .waitForFunction(
+      () =>
+        window.__opennorthlandEditor.saver.status === 'saved' &&
+        [...document.querySelectorAll('.editor-toast')].some(
+          (toast) => toast.textContent === 'Mapa zapisana.',
+        ),
+      null,
+      { timeout: AUTOSAVE_TIMEOUT_MS },
+    )
+    .then(
+      () => true,
+      () => false,
+    );
+  if (!recovered) fail('save: the autosave does not save again once the library takes writes');
+}
+
+/** The records of the library as „Moje mapy” works on them: id and bin date. */
+const binnedOf = async (page) =>
+  (await page.evaluate(libraryRecordFacts, DATABASE)).map(
+    ({ mapId, binnedAt }) => `${mapId}:${binnedAt ?? '-'}`,
+  );
+
+const libraryRecordFacts = (database) =>
+  new Promise((resolve, reject) => {
+    const opening = indexedDB.open(database);
+    opening.onerror = () => reject(opening.error);
+    opening.onsuccess = () => {
+      const db = opening.result;
+      const all = db.transaction('records').objectStore('records').getAll();
+      all.onsuccess = () => {
+        db.close();
+        resolve(
+          all.result.map((record) => ({ mapId: record.mapId, binnedAt: record.editor?.binnedAt ?? null })),
+        );
+      };
+      all.onerror = () => reject(all.error);
+    };
+  });
+
+/** „Moje mapy” lists the open map, duplicates it into a card of its own, moves the duplicate into the
+ *  bin with „Przywróć” in a toast and brings it back from the bin, and gives the keyboard back to its
+ *  button once closed. */
+async function passLibrary(page, { fail, shot, mapId }) {
+  await page.locator('.editor-top__library').click();
+  const card = (id) => page.locator(`.editor-library .editor-card[data-map-id="${id}"]`);
+  if (
+    !(await card(mapId)
+      .waitFor({ timeout: OPEN_TIMEOUT_MS })
+      .then(
+        () => true,
+        () => false,
+      ))
+  ) {
+    fail('save: „Moje mapy” does not list the saved copy');
+    return;
+  }
+  await shot('library');
+  await card(mapId).getByRole('button', { name: 'Powiel' }).click();
+  const copied = await page
+    .waitForFunction(() => document.querySelectorAll('.editor-library .editor-card').length === 2, null, {
+      timeout: OPEN_TIMEOUT_MS,
+    })
+    .then(
+      () => true,
+      () => false,
+    );
+  if (!copied) {
+    fail('save: „Powiel” makes no second card');
+    return;
+  }
+  const duplicate = await page.evaluate(
+    (open) =>
+      [...document.querySelectorAll('.editor-library .editor-card')]
+        .map((each) => each.dataset.mapId)
+        .find((id) => id !== open),
+    mapId,
+  );
+  await card(duplicate).getByRole('button', { name: 'Usuń' }).click();
+  const binned = await page
+    .waitForFunction(
+      (id) => document.querySelector(`.editor-library .editor-card[data-map-id="${id}"]`) === null,
+      duplicate,
+    )
+    .then(
+      () => true,
+      () => false,
+    );
+  const after = await binnedOf(page);
+  if (!binned || !after.some((fact) => fact.startsWith(`${duplicate}:`) && !fact.endsWith(':-')))
+    fail(`save: „Usuń” does not move the duplicate into the bin (${after.join(', ')})`);
+  if (await page.evaluate(() => document.activeElement === document.body))
+    fail('save: the keyboard fell to the page body after „Usuń”');
+  await shot('library-binned');
+  await page.locator('.editor-library__bin').click();
+  await card(duplicate).getByRole('button', { name: 'Przywróć' }).click();
+  let restored = false;
+  for (let tries = 0; tries < RESTORE_TRIES && !restored; tries++) {
+    restored = (await binnedOf(page)).includes(`${duplicate}:-`);
+    if (!restored) await page.waitForTimeout(RESTORE_POLL_MS);
+  }
+  if (!restored) fail('save: „Przywróć” does not bring the duplicate back from the bin');
+  await page.keyboard.press('Escape');
+  const back = await page.evaluate(
+    () => document.activeElement?.classList.contains('editor-top__library') === true,
+  );
+  if (!back) fail('save: closing „Moje mapy” does not give the keyboard back to its button');
 }
