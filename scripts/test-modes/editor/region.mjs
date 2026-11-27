@@ -4,7 +4,15 @@
 import { resolve } from 'node:path';
 import { seedHarnessSettings } from '../../browser/harness-settings.mjs';
 import { boxOf, frames } from './page.mjs';
-import { DRAG_STEPS, holdsSoon, idle, keyboardStays, STEP_TIMEOUT_MS, undoRedo } from './steps.mjs';
+import {
+  DRAG_STEPS,
+  holdsSoon,
+  idle,
+  keyboardStays,
+  PASS_LOCALE,
+  STEP_TIMEOUT_MS,
+  undoRedo,
+} from './steps.mjs';
 
 /** The corners of the region the pass selects, and where it drops it, tried in turn until a drop
  *  changes the map: shares of the view. */
@@ -184,7 +192,7 @@ const openTitle = () => {
  * `result`, in a context of its own.
  */
 export async function passBetweenMaps(browser, { origin, from, to, shots, viewport }, result) {
-  const context = await browser.newContext({ viewport });
+  const context = await browser.newContext({ viewport, locale: PASS_LOCALE });
   await seedHarnessSettings(context);
   const page = await context.newPage();
   page.on('console', (message) => {
