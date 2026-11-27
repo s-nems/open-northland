@@ -578,6 +578,11 @@ check with its stable id.
   checker with `model.listen((change) => checker.markChanged(change.parts))`. The validator's stages
   take `MapDocuments`, whose terrain is `decodedTerrainOf`, a full pass (51 / 129 ms a scope on
   650 / 1000): run them off the main thread, and only after the terrain changed.
+- From M9-03: „Otwórz w edytorze” on a draft and on a refused start opens the editor on Sprawdzenie
+  (`editorEntry(id, REFUSALS_STAGE)`, `view/editor-address.ts`), and „Zagraj”'s refusal dialog offers
+  „Otwórz Sprawdzenie”; until the list holds the „Blokuje grę” rows, only the notice over the map says
+  them. „Zagraj” reads `createGameRefusals` (`play/flow.ts` `playStep`): once the problem model has
+  the blocking rows, it reads those, one owner.
 - From M6-01a: rule checks import `../rules/script/` and hold one `scriptIndex` per scope. Unused
   places and groups: an empty `usesOf(id)`; computer-plan uses count, unit membership does not. A
   closed seat named by rules: `usesOf(seat)` (rule lines only). A pause that paces nothing:
@@ -736,6 +741,10 @@ Goal: add, switch, rename and delete sub-maps; rules pick their target; export p
 - From M8-05: the zip already packs every sub-map's four documents (`storedTexts` gives a stored
   map's texts by suffix, sub-maps after the main map), and an import validates them as a whole copy,
   so a zip whose meta lists a sub-map it lacks is refused with the game's sentence.
+- From M9-03: the way back (`editorReturn=<mapId>:<stage>`) goes on through a match's sub-map
+  hand-overs and restarts (`keepingWayBack` in `view/runtime/sub-missions.ts`) and opens the main
+  map's editor; with the sub-map switch, the editor's address can name the open sub-map beside its
+  stage (`entries/editor/address.ts`).
 
 #### M9-05 Original-format maps from disk (medium)
 Goal: an author picks or drops a map folder or archive in the original game's format; the editor
@@ -809,6 +818,9 @@ another release is refused with a clear message.
   is left is `mapRulesFingerprint`. A sub-map's save restores over its own terrain and script, but a
   copy of the map whose other sub-maps or their order changed plays differently, so the header holds
   the whole map's fingerprint for a sub-map's save too.
+- From M9-03: a save made in a match started by „Zagraj” names the edited map's id and keeps no way
+  back (`savedEntry` in `view/runtime/sub-missions.ts`, `entrySearch`); edited again, the map loads
+  under that save as it now stands, which this fingerprint refuses.
 
 #### M10-02 Translation review (medium)
 Goal: every editor string and sentence template reviewed in German, Russian, Italian and both Chinese
@@ -819,6 +831,8 @@ scripts, in long-language layouts.
 Goal: the editor's help popover pages and the "how rules run" page of RULES.md section 3, in every
 language.
 - Verify: preview of the help in two languages.
+- From M9-03: the key table has F5 („Zagraj”, `helpRows.play`); „Wróć do edytora” in the game's
+  pause menu is the way back, which the „Zagraj na tej mapie” dialog already explains.
 
 From the design audit: build the hint card of each stage with „Rozumiem”, and the help entries „Pokaż wskazówki etapów” and „Otwórz Wiedzę” (UI.md, help).
 
@@ -977,6 +991,9 @@ package covers the chain.
   file, labelled as test design values.
 - Verify: the four tiers pass; the report gives each tier's run time and the tiers' cost added to
   `test:content` and `test:gate`. A map that fails is reported by name, never skipped.
+- From M9-03: the round trip of tier 3 runs in the editor pass (`scripts/test-modes/editor/play.mjs`)
+  and on desktop (`packages/desktop/test-e2e/editor-play.test.ts`); move it into the journey rather
+  than keep two copies.
 
 #### M10-06 Final rebase, gates and review (medium)
 Goal: rebase, run every gate in "Definition of done", one independent review per milestone diff,
