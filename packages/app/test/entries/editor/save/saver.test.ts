@@ -11,7 +11,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { type MapDisk, nodeMapDisk } from '../../../../../desktop/src/maps/disk.js';
 import { serveMapPort } from '../../../../../desktop/src/maps/port.js';
 import { createDesktopMapStore } from '../../../../../desktop/src/maps/store.js';
-import { CONTENT_NAMES, SUB_MAP } from '../../../../../editor/test/fixtures/map.js';
+import { CONTENT_NAMES, SUB_MAP, subMapDocuments } from '../../../../../editor/test/fixtures/map.js';
 import { MapStorageFullError } from '../../../../src/content/map-source/installed.js';
 import { desktopInstalledMapStorage } from '../../../../src/content/map-source/storage.js';
 import {
@@ -36,6 +36,8 @@ import {
 } from './support.js';
 
 const STROKE = { name: { key: 'heightStroke', params: {} }, stage: 'terrain' } as const;
+const SUB_MAP_STEP = { name: { key: 'rules.steps.addSubMap', params: {} }, stage: 'rules' } as const;
+const ADDED = 's2';
 const OTHER_ID = '1b2c3d4e-5f60-4a7b-8c9d-0e1f2a3b4c5d';
 const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3]);
 
@@ -285,6 +287,36 @@ describe('saving the open map into the web library', () => {
     retitle(model, 'Wąwóz');
     await saver.save();
     expect(commits.at(-1)).toEqual(['.meta.json']);
+  });
+
+  it('stores a sub-map added with its four files and drops the files of one taken off', async () => {
+    const { storage, commits, open } = watchedStorage();
+    const model = copiedModel();
+    const saver = saverOf(model, false, () => directLink(open));
+    await saver.save();
+    const { meta } = model;
+    const listed = { ...meta, subMaps: [...meta.subMaps, { id: ADDED, title: { pol: 'Wieża' } }] };
+    model.addSubMap(listed, subMapDocuments(ADDED, COPY_ID), SUB_MAP_STEP);
+    await saver.save();
+    const added = ['.json', '.script.json', '.strings.json', '.briefing.json'].map(
+      (suffix) => `.sub-${ADDED}${suffix}`,
+    );
+    expect(commits.at(-1)?.sort()).toEqual([...added, '.meta.json'].sort());
+    expect([...(await storedMap(storage, COPY_ID)).map.subMaps.keys()]).toEqual([SUB_MAP, ADDED]);
+
+    const taken = model.removeSubMap(
+      { ...model.meta, subMaps: listed.subMaps.slice(1) },
+      SUB_MAP,
+      SUB_MAP_STEP,
+    );
+    await saver.save();
+    const stored = await storedMap(storage, COPY_ID);
+    expect([...stored.map.subMaps.keys()]).toEqual([ADDED]);
+    expect([...stored.files.keys()].some((suffix) => suffix.startsWith(`.sub-${SUB_MAP}.`))).toBe(false);
+
+    taken.revert();
+    await saver.save();
+    expect([...(await storedMap(storage, COPY_ID)).map.subMaps.keys()]).toEqual([SUB_MAP, ADDED]);
   });
 
   it('posts no picture a stored map opened with, which the library holds', async () => {

@@ -21,7 +21,7 @@ import {
 } from '../../../content/map-source/installed.js';
 import type { InstalledMapStore } from '../../../content/map-source/store.js';
 import type { MissingFile } from '../map-file/refusal.js';
-import { changed } from './changes.js';
+import { changed, editedRefs } from './changes.js';
 import type { SaveFailure, SaveRequest, SaveResponse } from './protocol.js';
 import { editorRecord, savedFiles } from './record.js';
 
@@ -130,7 +130,7 @@ async function exported(
     }
   }
   const last = session.stored;
-  const edited = order.changes.map(({ subMap, document }) => ({ subMap, document }) as DocumentRef);
+  const edited = editedRefs(order.changes);
   const save = saveMap(session.map, edited, last?.saved ?? null, {
     stamp: order.stamp,
     assetFile: (id) => order.assets.get(id),
@@ -165,7 +165,7 @@ async function save(session: Session, order: SaveOrder, deps: SaveServerDeps): P
     session.stored = await readStored(session, session.unread, restore);
     session.unread = null;
   }
-  const edited = order.changes.map(({ subMap, document }) => ({ subMap, document }) as DocumentRef);
+  const edited = editedRefs(order.changes);
   let written: Stored | null;
   try {
     written = await write(session, session.map, edited, session.stored, order, deps);

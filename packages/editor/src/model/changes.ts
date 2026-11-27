@@ -10,9 +10,9 @@ import type { CellLane, NodeLane, TerrainDictionary } from './terrain.js';
  * the nodes of every shoal added or taken off, a terrain dictionary that gained or lost names at its end
  * (each on a write, an undo and a redo), a terrain put in place whole, as a resize does, whose size,
  * lanes, dictionaries and shoals may all differ from the one before, with how far its cells moved, or a
- * whole document. `subMap` is
- * null for the main map and for the map-wide meta document; `parts` are the parts a check reads that
- * the change touched.
+ * whole document, or a sub-map put in place with its documents or taken off, which the meta document
+ * changes beside. `subMap` is null for the main map and for the map-wide meta document; `parts` are the
+ * parts a check reads that the change touched.
  */
 export type ModelChange =
   | {
@@ -53,6 +53,13 @@ export type ModelChange =
       readonly kind: 'document';
       readonly subMap: SubMapId | null;
       readonly document: Exclude<MapDocumentKind, 'terrain'>;
+      readonly parts: readonly ModelPart[];
+    }
+  | {
+      readonly kind: 'subMap';
+      readonly subMap: SubMapId;
+      /** Whether the map holds the sub-map now. */
+      readonly listed: boolean;
       readonly parts: readonly ModelPart[];
     };
 

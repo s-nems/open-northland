@@ -13,6 +13,7 @@ import { filesOf, LOWERING } from './support.js';
 
 const STAMP = { release: '0.9.1', at: '2026-11-25T16:00:00Z' };
 const STROKE = { name: { key: 'heightStroke', params: {} }, stage: 'terrain' } as const;
+const REMOVE = { name: { key: 'rules.steps.deleteSubMap', params: {} }, stage: 'rules' } as const;
 const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3]);
 const DEPS = { stamp: STAMP, assetFile: () => undefined, content: LOWERING };
 const MAIN = ['.json', '.script.json', '.meta.json', '.strings.json', '.briefing.json'];
@@ -98,6 +99,26 @@ describe('saving a map', () => {
     const subMap = saved(saveMap(model, model.edited(since), terrain.saved, DEPS));
     expect(subMap.saved.fingerprint).not.toBe(terrain.saved.fingerprint);
     expect(subMap.index.joined).toBeUndefined();
+  });
+
+  it('drops a sub-map taken off from the store with its suffixes and writes it whole once it is back', () => {
+    const { model, first } = storedFixture();
+    let since = model.generation;
+    const step = model.removeSubMap({ ...model.meta, subMaps: [] }, SUB_MAP, REMOVE);
+    const removed = saved(saveMap(model, model.edited(since), first.saved, DEPS));
+
+    expect([...removed.documents.keys()]).toEqual(['.meta.json']);
+    expect([...removed.suffixes].sort()).toEqual([...MAIN].sort());
+    expect(removed.saved.stored.subMaps.size).toBe(0);
+    // The listing numbers the sub-maps in the fingerprint, so it is read again without a script written.
+    expect(removed.saved.fingerprint).not.toBe(first.saved.fingerprint);
+    expect(validateMap(filesOf(storedTexts(removed.saved.stored)), CONTENT_NAMES).ok).toBe(true);
+
+    since = model.generation;
+    step.revert();
+    const back = saved(saveMap(model, model.edited(since), removed.saved, DEPS));
+    expect([...back.documents.keys()].sort()).toEqual([...SUB, '.meta.json'].sort());
+    expect(back.saved.fingerprint).toBe(first.saved.fingerprint);
   });
 
   it('writes a listed asset once, keeps it on later saves and drops it when the map lists it no more', () => {

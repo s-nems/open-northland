@@ -7,6 +7,7 @@ import type {
 } from '@open-northland/data/map-format';
 import {
   type CatalogueText,
+  HEAP_BYTES_PER_TEXT_CHAR,
   type MapModel,
   type ModelPart,
   patchStrings,
@@ -14,6 +15,7 @@ import {
   type StageId,
   scopeOf,
   type TextRecord,
+  textChars,
 } from '../model/index.js';
 import type { History } from './history.js';
 
@@ -139,12 +141,6 @@ function putDocument(model: MapModel, swap: DocumentSwap, side: 'base' | 'next')
     }
   }
 }
-
-/** Bytes of heap a document's objects hold per character of their JSON text: 1.6 measured over the
- *  rules of a script of the largest content script's size, 2.0 over the small test script (V8). */
-const HEAP_BYTES_PER_TEXT_CHAR = 2;
-
-const textChars = (value: unknown): number => JSON.stringify(value)?.length ?? 0;
 
 /**
  * The heap a step that swaps a document holds beyond the one in place: the objects of the side the

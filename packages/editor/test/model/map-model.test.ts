@@ -11,7 +11,7 @@ import {
   openMapModel,
   resizeFrame,
 } from '../../src/model/index.js';
-import { openedFixture, SUB_MAP } from '../fixtures/map.js';
+import { openedFixture, SUB_MAP, subMapDocuments } from '../fixtures/map.js';
 
 const STROKE = { name: { key: 'groundStroke', params: {} }, stage: 'terrain' } as const;
 
@@ -316,4 +316,75 @@ describe('map model', () => {
     );
     edit.finish(STROKE);
   });
+
+  it('adds a sub-map in the order the meta lists it, its documents all new to a save, and undoes it', () => {
+    const model = openFixtureModel();
+    const heard: ModelChange[] = [];
+    model.listen((change) => heard.push(change));
+    const generation = model.generation;
+    const before = model.meta;
+    const listed = { ...before, subMaps: [{ id: ADDED, title: { pol: 'Wieża' } }, ...before.subMaps] };
+    const step = model.addSubMap(listed, subMapDocuments(ADDED), STEP);
+
+    expect([...model.subMaps.keys()]).toEqual([ADDED, SUB_MAP]);
+    expect(model.meta).toBe(listed);
+    expect(heard.map((change) => change.kind)).toEqual(['document', 'subMap']);
+    expect(heard[1]).toMatchObject({ subMap: ADDED, listed: true });
+    const edited = model.edited(generation);
+    expect(edited.map(({ subMap, document }) => `${subMap ?? ''}/${document}`)).toEqual([
+      '/meta',
+      `${ADDED}/terrain`,
+      `${ADDED}/script`,
+      `${ADDED}/strings`,
+      `${ADDED}/briefing`,
+    ]);
+    expect(edited[1]?.lanes).toHaveLength(Object.keys(model.main.terrain.lanes).length);
+    expect(step).toMatchObject({ subMap: null, stage: 'rules' });
+    expect(step.bytes).toBeGreaterThan(0);
+
+    const added = model.subMaps.get(ADDED);
+    step.revert();
+    expect([...model.subMaps.keys()]).toEqual([SUB_MAP]);
+    expect(model.meta).toBe(before);
+    expect(heard.at(-1)).toMatchObject({ kind: 'subMap', subMap: ADDED, listed: false });
+    step.apply();
+    expect(model.subMaps.get(ADDED)).toBe(added);
+  });
+
+  it('takes a sub-map off and puts the very sub-map back on undo', () => {
+    const model = openFixtureModel();
+    const held = subMapOf(model);
+    const before = model.meta;
+    const step = model.removeSubMap({ ...before, subMaps: [] }, SUB_MAP, STEP);
+
+    expect(model.subMaps.size).toBe(0);
+    expect(model.meta.subMaps).toEqual([]);
+    const generation = model.generation;
+    step.revert();
+    expect(model.subMaps.get(SUB_MAP)).toBe(held);
+    expect(model.meta).toBe(before);
+    // Put back, the sub-map is new to a store that dropped it meanwhile.
+    expect(model.edited(generation).filter((ref) => ref.subMap === SUB_MAP)).toHaveLength(4);
+  });
+
+  it('refuses a sub-map change whose meta lists other sub-maps, documents of another map or a held id', () => {
+    const model = openFixtureModel();
+    const { meta } = model;
+    const both = { ...meta, subMaps: [...meta.subMaps, { id: ADDED, title: { pol: 'Wieża' } }] };
+
+    expect(() => model.addSubMap(meta, subMapDocuments(ADDED), STEP)).toThrow('lists');
+    expect(() => model.addSubMap(both, subMapDocuments(SUB_MAP), STEP)).toThrow('already');
+    const foreign = subMapDocuments(ADDED);
+    const script = { ...foreign.script, header: { ...foreign.script.header, map: 'other' } };
+    expect(() => model.addSubMap(both, { ...foreign, script }, STEP)).toThrow('map other');
+    expect(() => model.removeSubMap(meta, SUB_MAP, STEP)).toThrow('lists');
+    expect(() => model.removeSubMap(meta, ADDED, STEP)).toThrow('no sub-map');
+    const edit = model.editTerrain(null);
+    expect(() => model.addSubMap(both, subMapDocuments(ADDED), STEP)).toThrow('edit is open');
+    edit.finish(STROKE);
+    expect([...model.subMaps.keys()]).toEqual([SUB_MAP]);
+  });
 });
+
+const ADDED = 's2';
+const STEP = { name: { key: 'rules.steps.addSubMap', params: {} }, stage: 'rules' } as const;

@@ -1,5 +1,6 @@
-import type { MetaDocument, SubMapId } from '@open-northland/data/map-format';
+import { type MetaDocument, SUB_MAP_DOCUMENTS, type SubMapId } from '@open-northland/data/map-format';
 import type {
+  DocumentRef,
   EditedDocument,
   EditorTerrain,
   MapContent,
@@ -12,9 +13,10 @@ import type {
 
 /** One document as it changed since a worker's copy last took one: a value document whole, a terrain
  *  as the lanes and dictionaries that changed, each whole, with its size, which a resize changes, and
- *  its fish. */
+ *  its fish; or a sub-map whole, every document of it changed, as one put in place since is. */
 export type PostedChange =
   | { readonly subMap: null; readonly document: 'meta'; readonly meta: MetaDocument }
+  | { readonly subMap: SubMapId; readonly document: 'scope'; readonly scope: MapScopeModel }
   | {
       readonly [Kind in keyof ScopeDocuments]: {
         readonly subMap: SubMapId | null;
@@ -32,30 +34,76 @@ export type PostedChange =
       readonly fish: EditorTerrain['fish'];
     };
 
+/** A scope as plain values, which a post clones. */
+const plainScope = ({ subMap, terrain, script, strings, briefing }: MapScopeModel): MapScopeModel => ({
+  subMap,
+  terrain,
+  script,
+  strings,
+  briefing,
+});
+
 /** The map as a worker takes it: plain values, which a post clones. */
 export function postedMap(model: MapModel): MapContent {
-  const scope = ({ subMap, terrain, script, strings, briefing }: MapScopeModel): MapScopeModel => ({
-    subMap,
-    terrain,
-    script,
-    strings,
-    briefing,
-  });
   return {
     meta: model.meta,
-    main: scope(model.main),
-    subMaps: new Map([...model.subMaps].map(([id, subMap]) => [id, scope(subMap)])),
+    main: plainScope(model.main),
+    subMaps: new Map([...model.subMaps].map(([id, subMap]) => [id, plainScope(subMap)])),
   };
 }
 
 /** What the `edited` documents of `model` hold now, as a post carries it, the meta document as
- *  `metaOf` makes it. The lanes are the model's own, so the post clones them and never transfers them. */
+ *  `metaOf` makes it. The lanes are the model's own, so the post clones them and never transfers them.
+ *  A sub-map whose every document, lane and dictionary changed goes whole, since the worker's copy
+ *  lacks one put in place since. */
 export function changesOf(
   model: MapModel,
   edited: readonly EditedDocument[],
   metaOf: (meta: MetaDocument) => MetaDocument = (meta) => meta,
 ): PostedChange[] {
-  return edited.map((ref) => changeOf(model, ref, metaOf));
+  const whole = new Set(
+    [...model.subMaps.values()]
+      .filter(({ subMap, terrain }) => {
+        const own = edited.filter((ref) => ref.subMap === subMap);
+        const terrainRef = own.find((ref) => ref.document === 'terrain');
+        return (
+          own.length === SUB_MAP_DOCUMENTS.length &&
+          terrainRef?.lanes.length === Object.keys(terrain.lanes).length &&
+          terrainRef.dictionaries.length === Object.keys(terrain.names).length
+        );
+      })
+      .map(({ subMap }) => subMap),
+  );
+  const changes: PostedChange[] = [];
+  for (const ref of edited) {
+    const { subMap } = ref;
+    if (subMap === null || !whole.has(subMap)) changes.push(changeOf(model, ref, metaOf));
+    else if (ref.document === 'terrain') {
+      changes.push({ subMap, document: 'scope', scope: plainScope(scopeIn(model, subMap)) });
+    }
+  }
+  return changes;
+}
+
+/** The documents a posted change names, as a save takes them. */
+export function editedRefs(changes: readonly PostedChange[]): DocumentRef[] {
+  return changes.flatMap((change): DocumentRef[] => {
+    const { subMap } = change;
+    switch (change.document) {
+      case 'meta':
+        return [{ subMap: null, document: 'meta' }];
+      case 'scope':
+        return SUB_MAP_DOCUMENTS.map((document) => ({ subMap: change.subMap, document }));
+      default:
+        return [{ subMap, document: change.document }];
+    }
+  });
+}
+
+function scopeIn(model: MapModel, subMap: MapScopeModel['subMap']): MapScopeModel {
+  const scope = subMap === null ? model.main : model.subMaps.get(subMap);
+  if (scope === undefined) throw new Error(`save: the map has no sub-map ${subMap}`);
+  return scope;
 }
 
 function changeOf(
@@ -64,9 +112,8 @@ function changeOf(
   metaOf: (meta: MetaDocument) => MetaDocument,
 ): PostedChange {
   if (ref.document === 'meta') return { subMap: null, document: 'meta', meta: metaOf(model.meta) };
-  const scope = ref.subMap === null ? model.main : model.subMaps.get(ref.subMap);
-  if (scope === undefined) throw new Error(`save: the map has no sub-map ${ref.subMap}`);
   const { subMap } = ref;
+  const scope = scopeIn(model, subMap);
   switch (ref.document) {
     case 'terrain': {
       const { width, height, lanes, names, fish } = scope.terrain;
@@ -89,9 +136,14 @@ function changeOf(
   }
 }
 
-/** `map` with `change` in place: the worker's copy after a post. */
+/** `map` with `change` in place: the worker's copy after a post. Its sub-maps follow the meta
+ *  document: one it no longer lists leaves, and a sub-map posted whole joins where it lists it. */
 export function changed(map: MapContent, change: PostedChange): MapContent {
-  if (change.document === 'meta') return { ...map, meta: change.meta };
+  if (change.document === 'meta') return { ...map, meta: change.meta, subMaps: listed(map, change.meta) };
+  if (change.document === 'scope') {
+    const subMaps = new Map(map.subMaps).set(change.subMap, change.scope);
+    return { ...map, subMaps: listed({ ...map, subMaps }, map.meta) };
+  }
   const scope = change.subMap === null ? map.main : map.subMaps.get(change.subMap);
   if (scope === undefined) throw new Error(`save: the map has no sub-map ${change.subMap}`);
   const next: MapScopeModel =
@@ -111,4 +163,14 @@ export function changed(map: MapContent, change: PostedChange): MapContent {
   return change.subMap === null
     ? { ...map, main: next }
     : { ...map, subMaps: new Map(map.subMaps).set(change.subMap, next) };
+}
+
+/** The sub-maps of `map` that `meta` lists, in its order. */
+function listed(map: MapContent, meta: MetaDocument): MapContent['subMaps'] {
+  return new Map(
+    meta.subMaps.flatMap(({ id }) => {
+      const scope = map.subMaps.get(id);
+      return scope === undefined ? [] : [[id, scope] as const];
+    }),
+  );
 }

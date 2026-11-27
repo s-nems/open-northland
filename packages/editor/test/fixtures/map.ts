@@ -5,6 +5,7 @@ import {
   type MapContentNames,
   type MapDocuments,
   type MapFiles,
+  type MapScope,
   MetaDocument,
   ScriptDocument,
   StringsDocument,
@@ -179,4 +180,18 @@ export function openedFixture(): { readonly map: MapDocuments; readonly stored: 
   const validation = validateMap(stored, CONTENT_NAMES);
   if (!validation.ok) throw new Error(`fixture refused: ${JSON.stringify(validation.refusals)}`);
   return { map: validation.map, stored };
+}
+
+/** The fixture sub-map's documents under the header of sub-map `id` of map `map`, as a new sub-map
+ *  brings them. */
+export function subMapDocuments(id: SubMapId, map: string = MAP_ID): MapScope {
+  const scope = openedFixture().map.subMaps.get(SUB_MAP);
+  if (scope === undefined) throw new Error(`the fixture holds the sub-map ${SUB_MAP}`);
+  const { terrain, script, strings, briefing } = scope;
+  return {
+    terrain: { ...terrain, header: { ...terrain.header, map, subMap: id } },
+    script: { ...script, header: { ...script.header, map, subMap: id } },
+    strings: { ...strings, header: { ...strings.header, map, subMap: id } },
+    briefing: { ...briefing, header: { ...briefing.header, map, subMap: id } },
+  };
 }

@@ -9,6 +9,7 @@ import {
   type MapAssetFile,
   type MapDocumentKind,
   type MapFileSuffix,
+  MetaDocument,
   mapRulesFingerprint,
   ScriptNotLowered,
   SUB_MAP_DOCUMENTS,
@@ -96,7 +97,8 @@ export function saveMap(
   const dropped = last !== null && [...last.assets].some((suffix) => !kept.has(suffix));
   if (writes.length === 0 && assets.size === 0 && !dropped) return null;
   const rules = writes.some(({ document }) => document === 'terrain' || document === 'script');
-  const fingerprint = last === null || rules ? rulesFingerprint(map) : last.fingerprint;
+  const fingerprint =
+    last === null || rules || relisted(map, last.stored) ? rulesFingerprint(map) : last.fingerprint;
   const stays = new Set([...kept, ...assets.keys()]);
   return {
     documents: new Map(writes.map((write) => [documentSuffix(write), write.text])),
@@ -147,6 +149,17 @@ export function storedTexts(stored: StoredMap): Map<MapFileSuffix, string> {
 const DOCUMENT_OF_SUFFIX: ReadonlyMap<string, DocumentRef> = new Map(
   MAP_DOCUMENTS.map((document) => [MAP_DOCUMENT_SUFFIXES[document], { subMap: null, document }]),
 );
+
+/** Whether `map` lists other sub-maps, or in another order, than the meta document `stored` holds:
+ *  the order numbers them in the rules fingerprint. */
+function relisted(map: MapContent, stored: StoredMap): boolean {
+  const text = stored.documents.meta;
+  if (text === undefined) return true;
+  const listed = MetaDocument.parse(JSON.parse(text)).subMaps;
+  return (
+    listed.length !== map.meta.subMaps.length || listed.some(({ id }, at) => map.meta.subMaps[at]?.id !== id)
+  );
+}
 
 /** The rules fingerprint of the map as the model holds it, its sub-maps in the meta document's
  *  order, which numbers them: a pass over every terrain. */

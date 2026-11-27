@@ -16,6 +16,7 @@ import {
 import type { Change } from '../history/index.js';
 import { type AssetFiles, createAssetFiles } from './asset-files.js';
 import type { CellShift, ModelChange, TerrainChange } from './changes.js';
+import { HEAP_BYTES_PER_TEXT_CHAR, textChars } from './heap.js';
 import type { ModelPart } from './parts.js';
 import {
   DICTIONARY_PARTS,
@@ -62,7 +63,7 @@ export interface MapContent {
   /** Its identity stays the one the map opened with: a save takes the store's (`saveDocuments`). */
   readonly meta: MetaDocument;
   readonly main: MapScopeModel;
-  /** In `meta.subMaps` order. */
+  /** In `meta.subMaps` order; a model's follows its sub-maps as they are added and taken off. */
   readonly subMaps: ReadonlyMap<SubMapId, MapScopeModel>;
 }
 
@@ -107,6 +108,20 @@ export interface MapModel extends MapContent {
     parts: readonly ModelPart[],
   ): void;
   setMeta(meta: MetaDocument, parts: readonly ModelPart[]): void;
+  /**
+   * Puts the sub-map of `documents` in place, listed by `meta`, which lists the sub-maps in place and
+   * it, and returns that change as the undo step `step`, already in effect. Every document of the
+   * sub-map counts as changed for the next save. The listeners hear the meta document, then the
+   * sub-map. Throws for documents of another map, a sub-map in place already or a `meta` that lists
+   * others, and while a terrain edit is open.
+   */
+  addSubMap(meta: MetaDocument, documents: MapScope, step: EditStep): Change;
+  /**
+   * Takes sub-map `id` off with `meta`, which lists the sub-maps in place but it, and returns that
+   * change as the undo step `step`, already in effect. An undo puts the very sub-map back, so a view of
+   * it stays valid. The listeners hear the meta document, then the sub-map. Throws as `addSubMap` does.
+   */
+  removeSubMap(meta: MetaDocument, id: SubMapId, step: EditStep): Change;
 }
 
 const SCOPE_DOCUMENTS = MAP_DOCUMENTS.filter((kind): kind is SubMapDocumentKind => kind !== 'meta');
@@ -114,6 +129,19 @@ const LANES = Object.keys(TERRAIN_LANES) as TerrainLane[];
 const DICTIONARIES = Object.keys(DICTIONARY_PARTS) as TerrainDictionary[];
 /** The parts of the model a terrain put in place whole touches. */
 const TERRAIN_PARTS: readonly ModelPart[] = ['terrain', 'objects'];
+/** The parts of the model a sub-map put in place or taken off touches: all of its own. */
+const SUB_MAP_PARTS: readonly ModelPart[] = [
+  'terrain',
+  'objects',
+  'units',
+  'seats',
+  'rules',
+  'texts',
+  'assets',
+];
+/** The parts the meta document's listing of the sub-maps touches: their titles and the rules that name
+ *  them. */
+const LISTING_PARTS: readonly ModelPart[] = ['rules', 'texts'];
 
 /** The main map or a sub-map as the model holds it. */
 interface ScopeState {
@@ -135,6 +163,8 @@ export function openMapModel(
   let meta = map.meta;
   const main = scopeState(null, map.main);
   const subMaps = new Map([...map.subMaps].map(([id, scope]) => [id, scopeState(id, scope)]));
+  /** The views of `subMaps`, which the model gives out and keeps in step with it. */
+  const views = new Map([...subMaps].map(([id, state]) => [id, state.view]));
   const listeners = new Set<(change: ModelChange) => void>();
   /** The generation of each document's last change, by `keyOf`. */
   const changedAt = new Map<string, number>();
@@ -170,7 +200,7 @@ export function openMapModel(
       return meta;
     },
     main: main.view,
-    subMaps: new Map([...subMaps].map(([id, state]) => [id, state.view])),
+    subMaps: views,
     assetFiles: createAssetFiles(assetFiles),
     get generation() {
       return generation;
@@ -276,7 +306,86 @@ export function openMapModel(
       stamp(null, 'meta');
       tell({ kind: 'document', subMap: null, document: 'meta', parts });
     },
+    addSubMap(next, documents, step) {
+      const id = documents.terrain.header.subMap;
+      if (id === undefined) throw new Error('map model: a sub-map is added without its id');
+      for (const document of [documents.terrain, documents.script, documents.strings, documents.briefing]) {
+        const place = { document: document.header.document, map: meta.header.map, subMap: id };
+        const mismatch = headerMismatch(document.header, place);
+        if (mismatch !== null) {
+          throw new Error(`map model: a sub-map document of ${mismatch.field} ${mismatch.found} is added`);
+        }
+      }
+      if (subMaps.has(id)) throw new Error(`map model: the map holds sub-map ${id} already`);
+      return subMapStep(next, scopeState(id, documents), step, true);
+    },
+    removeSubMap(next, id, step) {
+      const state = subMaps.get(id);
+      if (state === undefined) throw new Error(`map model: no sub-map ${id}`);
+      return subMapStep(next, state, step, false);
+    },
   };
+
+  /** The step that puts `state` in place listed by `next` (`adds`), or takes it off with `next`, already
+   *  in effect; its undo goes back to the meta document and the sub-maps before. */
+  function subMapStep(next: MetaDocument, state: ScopeState, step: EditStep, adds: boolean): Change {
+    if (editing) throw new Error('map model: a sub-map changed while a terrain edit is open');
+    assertSameHeader(meta.header, next.header);
+    const id = state.subMap;
+    if (id === null) throw new Error('map model: the main map is no sub-map');
+    const others = [...subMaps.keys()].filter((held) => held !== id);
+    const listed = next.subMaps.map((entry) => entry.id);
+    const expected = adds ? [...others, id] : others;
+    if (listed.length !== expected.length || !expected.every((held) => listed.includes(held))) {
+      throw new Error(`map model: the meta document lists ${listed.join(', ')}, not ${expected.join(', ')}`);
+    }
+    const before = meta;
+    const put = (listing: MetaDocument, held: boolean): void => {
+      const states = new Map(subMaps);
+      if (held) states.set(id, state);
+      else states.delete(id);
+      subMaps.clear();
+      views.clear();
+      for (const entry of listing.subMaps) {
+        const kept = states.get(entry.id);
+        if (kept === undefined) continue;
+        subMaps.set(entry.id, kept);
+        views.set(entry.id, kept.view);
+      }
+      meta = listing;
+      stamp(null, 'meta');
+      if (held) {
+        // A sub-map put in place is new to the store as a whole.
+        for (const document of SCOPE_DOCUMENTS) stamp(id, document);
+        for (const lane of LANES) state.lanesChangedAt.set(lane, generation);
+        for (const dictionary of DICTIONARIES) state.dictionariesChangedAt.set(dictionary, generation);
+      }
+      tell({ kind: 'document', subMap: null, document: 'meta', parts: LISTING_PARTS });
+      tell({ kind: 'subMap', subMap: id, listed: held, parts: SUB_MAP_PARTS });
+    };
+    put(next, adds);
+    let applied = true;
+    const swap = (apply: boolean) => () => {
+      if (editing) throw new Error('map model: an undo or redo while a terrain edit is open');
+      if (applied === apply) throw new Error('map model: apply and revert must alternate');
+      applied = apply;
+      if (apply) put(next, adds);
+      else put(before, !adds);
+    };
+    const { values } = state;
+    return {
+      stage: step.stage,
+      subMap: null,
+      name: step.name,
+      // The step holds the sub-map while the model does not.
+      bytes:
+        terrainBytes(state.terrain) +
+        (textChars(values.script) + textChars(values.strings) + textChars(values.briefing)) *
+          HEAP_BYTES_PER_TEXT_CHAR,
+      apply: swap(true),
+      revert: swap(false),
+    };
+  }
 }
 
 function scopeState(subMap: SubMapId | null, { terrain, script, strings, briefing }: MapScope): ScopeState {

@@ -64,7 +64,7 @@ export function saveDocuments(
   if (writes.length === 0 && metaText(map, identity) === stored.documents.meta) return { writes, stored };
   const next = { ...identity, revision: identity.revision + 1, saved: stamp };
   writes.push({ subMap: null, document: 'meta', text: metaText(map, next) });
-  return { writes, stored: storedAfter(stored, writes) };
+  return { writes, stored: storedAfter(stored, writes, map) };
 }
 
 /**
@@ -80,7 +80,7 @@ export function newMapDocuments(map: MapContent, stamp: SaveStamp): DocumentsSav
   }
   const text = metaText(map, { ...map.meta.identity, saved: stamp });
   writes.push({ subMap: null, document: 'meta', text });
-  return { writes, stored: storedAfter({ documents: {}, subMaps: new Map() }, writes) };
+  return { writes, stored: storedAfter({ documents: {}, subMaps: new Map() }, writes, map) };
 }
 
 type ScopeRef = Extract<DocumentRef, { readonly document: SubMapDocumentKind }>;
@@ -113,9 +113,11 @@ function storedText(stored: StoredMap, { subMap, document }: ScopeRef): string |
   return subMap === null ? stored.documents[document] : stored.subMaps.get(subMap)?.[document];
 }
 
-function storedAfter(stored: StoredMap, writes: readonly DocumentWrite[]): StoredMap {
+/** `stored` with `writes` in place and without the sub-maps `map` no longer holds. */
+function storedAfter(stored: StoredMap, writes: readonly DocumentWrite[], map: MapContent): StoredMap {
   const documents: { [Kind in MapDocumentKind]?: string | undefined } = { ...stored.documents };
-  const subMaps = new Map(stored.subMaps);
+  const held: ReadonlySet<string> = new Set(map.subMaps.keys());
+  const subMaps = new Map([...stored.subMaps].filter(([id]) => held.has(id)));
   for (const { subMap, document, text } of writes) {
     if (subMap === null) documents[document] = text;
     else subMaps.set(subMap, { ...subMaps.get(subMap), [document]: text });
