@@ -64,28 +64,37 @@
   position: relative;
   display: grid;
   place-items: center;
-  height: 64px;
+  height: 72px;
   overflow: hidden;
   border: 1px solid color-mix(in srgb, var(--bronze) 55%, transparent);
   border-radius: 2px;
   background:
-    radial-gradient(120% 70% at 50% 120%, color-mix(in srgb, var(--bronze-lo) 85%, #0000) 55%, #0000 56%),
+    radial-gradient(140% 60% at 30% 118%, var(--bronze-lo) 60%, #0000 61%),
+    radial-gradient(
+      120% 55% at 85% 120%,
+      color-mix(in srgb, var(--bronze) 70%, var(--bronze-lo)) 60%,
+      #0000 61%
+    ),
     linear-gradient(var(--parchment-hi), var(--parchment));
   color: var(--ink);
 }
+.on-hud .editor-recipe__glyph {
+  margin-bottom: 10px;
+}
 .on-hud .editor-recipe__glyph .on-glyph {
-  width: 36px;
-  height: 36px;
+  width: 40px;
+  height: 40px;
+  stroke-width: 1.6;
 }
 .on-hud .editor-recipe__beside {
   position: absolute;
-  right: 14px;
+  right: 16px;
   bottom: 6px;
   color: var(--parchment-hi);
 }
 .on-hud .editor-recipe__beside .on-glyph {
-  width: 20px;
-  height: 20px;
+  width: 22px;
+  height: 22px;
 }
 
 /* ---------- one recipe ---------- */

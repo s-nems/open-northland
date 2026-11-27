@@ -42,12 +42,14 @@ const DEFAULT_LIMIT_MINUTES = 60;
 const LEAST_LIMIT_SECONDS = 1;
 const WARNING_SIGN = '!';
 
-/** An entry of the select: „Mieszkańcy” holds both counts of people, which its detail tells apart. */
-type EndingEntry = 'eliminate' | 'goods' | 'people' | 'timeLimit' | 'ownRules';
+/** The entries of the select: „Mieszkańcy” holds both counts of people, which its detail tells apart. */
+const ENTRIES = ['eliminate', 'goods', 'people', 'timeLimit', 'ownRules'] as const;
+type EndingEntry = (typeof ENTRIES)[number];
+const entryNamed = (id: string): EndingEntry | undefined => ENTRIES.find((entry) => entry === id);
 /** The entries each kind of map offers (RULES.md "How the match ends"): a skirmish names nobody a time
- *  limit could make the winner, and its own rules come only from a converted map. */
+ *  limit could make the winner. */
 const OFFERED: Readonly<Record<MetaDocument['kind'], readonly EndingEntry[]>> = {
-  skirmish: ['eliminate', 'goods', 'people'],
+  skirmish: ['eliminate', 'goods', 'people', 'ownRules'],
   scenario: ['eliminate', 'goods', 'people', 'timeLimit', 'ownRules'],
 };
 
@@ -172,8 +174,14 @@ export function createEndingLine(deps: EndingLineDeps): EndingLine {
     label: said.label,
     read: (reading) => entryOf(reading.choice),
     choices: () => offered(),
-    write: (id) => choose(settingOf(id as EndingEntry, draft)),
-    unknown: (id) => entryName(id as EndingEntry),
+    write: (id) => {
+      const entry = entryNamed(id);
+      if (entry !== undefined) choose(settingOf(entry, draft));
+    },
+    unknown: (id) => {
+      const entry = entryNamed(id);
+      return entry === undefined ? id : entryName(entry);
+    },
   });
   const state = element('span', 'editor-rules__ending-state');
   const mark = element('span', 'editor-mark');
@@ -211,10 +219,13 @@ export function createEndingLine(deps: EndingLineDeps): EndingLine {
 
   // ---------- the detail's fields ----------
   const fieldNote = createNote(true);
-  const numberWrite = (put: (value: number) => void) => (value: number) => {
-    put(value);
-    choose(settingOf(entryOf(readEnding(model.meta, model.main.script).choice), draft));
-  };
+  /** A field's value put into the draft, then the choice in place written with the draft's numbers. */
+  const rewrite =
+    <Value>(put: (value: Value) => void) =>
+    (value: Value) => {
+      put(value);
+      choose(settingOf(entryOf(readEnding(model.meta, model.main.script).choice), draft));
+    };
   const amount = numberControl<EndingReading>({
     key: 'ending.amount',
     label: own.fields.amount,
@@ -223,20 +234,16 @@ export function createEndingLine(deps: EndingLineDeps): EndingLine {
     tip: form.bounds,
     note: fieldNote,
     texts: typedTexts(form, 'number'),
-    write: numberWrite((value) => {
+    write: rewrite<number>((value) => {
       draft.amount = value;
     }),
   });
-  const choiceWrite = (put: (id: string) => void) => (id: string) => {
-    put(id);
-    choose(settingOf(entryOf(readEnding(model.meta, model.main.script).choice), draft));
-  };
   const good = selectControl<EndingReading>({
     key: 'ending.good',
     label: own.fields.good,
     read: () => draft.good,
     choices: () => deps.goods.map((choice) => ({ id: choice.slug, label: choice.name })),
-    write: choiceWrite((id) => {
+    write: rewrite<string>((id) => {
       draft.good = id;
     }),
     unknown: (slug) => deps.names.content('good', slug),
@@ -249,7 +256,7 @@ export function createEndingLine(deps: EndingLineDeps): EndingLine {
       { id: 'inhabitants', label: own.fields.inhabitants },
       { id: 'soldiers', label: own.fields.soldiers },
     ],
-    write: choiceWrite((id) => {
+    write: rewrite<string>((id) => {
       draft.people = id === 'soldiers' ? 'soldiers' : 'inhabitants';
     }),
   });
@@ -262,7 +269,7 @@ export function createEndingLine(deps: EndingLineDeps): EndingLine {
     note: fieldNote,
     texts: typedTexts(form, 'time'),
     clock: true,
-    write: numberWrite((value) => {
+    write: rewrite<number>((value) => {
       draft.seconds = value;
     }),
   });
@@ -274,7 +281,7 @@ export function createEndingLine(deps: EndingLineDeps): EndingLine {
       { id: 'won', label: own.fields.won },
       { id: 'lost', label: own.fields.lost },
     ],
-    write: choiceWrite((id) => {
+    write: rewrite<string>((id) => {
       draft.outcome = id === 'lost' ? 'lost' : 'won';
     }),
   });
