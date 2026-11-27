@@ -1,4 +1,3 @@
-import type { Place, RuleId } from '@open-northland/data/map-format';
 import type { History } from '@open-northland/editor/history';
 import {
   type CellSize,
@@ -11,15 +10,13 @@ import {
   sideRefusal,
 } from '@open-northland/editor/model';
 import type { ObjectCategory } from '@open-northland/editor/objects';
-import { type HeadquartersTest, headquartersOf } from '@open-northland/editor/players';
-import { scriptIndex } from '@open-northland/editor/rules';
+import type { HeadquartersTest } from '@open-northland/editor/players';
 import {
   commitResize,
   type GroundRules,
   losesAnything,
   planResize,
   previewResize,
-  type ResizeLosses,
   type ResizePreview,
 } from '@open-northland/editor/terrain';
 import {
@@ -35,16 +32,12 @@ import { quietTextField } from '../../../../hud/dom/parts/text-field.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { bcp47Tag, formatMessage, messages, type PluralForms, pluralForm } from '../../../../i18n/index.js';
 import { openEditorDialog } from '../../shell/dialog.js';
-import { shownMapText } from '../../shell/map-text.js';
 import { createNote } from '../../shell/note.js';
-import { seatColourName } from '../../shell/seat-ink.js';
+import { lostLines, rowsMovedOver, sideLines } from './resize-lines.js';
 
 /** Design px of the dialog and of its picture, whose size never follows the map's: editor design values. */
 const DIALOG_WIDTH = 640;
 const PICTURE_PX = 168;
-/** The places and the rules of one place the list names before it counts the rest: editor design values. */
-const LISTED_PLACES = 8;
-const LISTED_RULES = 3;
 /** The picker's cells a row. */
 const ANCHOR_COLUMNS = 3;
 /** The side the picker starts on: the map grows or shrinks evenly round its middle. */
@@ -286,29 +279,6 @@ export function openResizeDialog(deps: ResizeDialogDeps): { close(): void } {
     place(newMap, -next.west, -next.north, next.width, next.height);
   }
 
-  /** What each side gains and loses. */
-  function sideLines(frame: ResizeFrame): string[] {
-    const sides = [
-      ['west', frame.west, own.columns],
-      ['east', frame.width - current.width - frame.west, own.columns],
-      ['north', frame.north, own.rows],
-      ['south', frame.height - current.height - frame.north, own.rows],
-    ] as const;
-    const listed = (grows: boolean) =>
-      sides
-        .filter(([, amount]) => (grows ? amount > 0 : amount < 0))
-        .map(([side, amount, forms]) =>
-          formatMessage(own.sides[side], { amount: counted(forms, Math.abs(amount)) }),
-        )
-        .join(own.joiner);
-    const gains = listed(true);
-    const loses = listed(false);
-    return [
-      ...(gains === '' ? [] : [formatMessage(own.gains, { list: gains })]),
-      ...(loses === '' ? [] : [formatMessage(own.loses, { list: loses })]),
-    ];
-  }
-
   function writeSummary(shown: ResizePreview | null, same: boolean): void {
     summary.replaceChildren();
     const paragraph = (text: string, className = '') => {
@@ -322,13 +292,13 @@ export function openResizeDialog(deps: ResizeDialogDeps): { close(): void } {
       return;
     }
     const { frame } = shown;
-    for (const line of sideLines(frame)) paragraph(line);
+    for (const line of sideLines(own, current, frame)) paragraph(line);
     if (frame.width > current.width || frame.height > current.height) paragraph(own.newCells, 'editor-note');
-    if (rowsMovedOver(frame)) paragraph(own.rowPairs, 'editor-note');
+    if (rowsMovedOver(current, frame, anchor)) paragraph(own.rowPairs, 'editor-note');
     const cutsSomewhere =
       frame.width < current.width || frame.height < current.height || frame.west < 0 || frame.north < 0;
     if (cutsSomewhere) {
-      const items = lostItems(shown.lost);
+      const items = lostLines({ ...deps, script: model.main.script }, shown.lost);
       if (items.length === 0) paragraph(own.nothingLost);
       else {
         paragraph(own.lost, 'editor-resize__lost');
@@ -343,96 +313,6 @@ export function openResizeDialog(deps: ResizeDialogDeps): { close(): void } {
     }
     if (shown.rawLines > 0) paragraph(counted(own.rawLines, shown.rawLines), 'editor-note');
     paragraph(own.undo, 'editor-note');
-  }
-
-  /** Whether the north took its rows in pairs and gave the odd one to the south. */
-  function rowsMovedOver(frame: ResizeFrame): boolean {
-    const grown = frame.height - current.height;
-    if (anchor.includes('n')) return false;
-    const asked = anchor.includes('s') ? grown : Math.trunc(grown / 2);
-    return asked !== frame.north;
-  }
-
-  /** Everything `lost` holds, one line per kind with its count, the cut places with their rules. */
-  function lostItems(lost: ResizeLosses): string[] {
-    const { lines } = own;
-    const count = (what: string, amount: number) =>
-      amount > 0 ? [formatMessage(lines.count, { what, count: amount })] : [];
-    const categories = new Map<string, number>();
-    for (const [name, amount] of lost.objects) {
-      const label = words.objects.categories[deps.categoryOf(name)].label;
-      categories.set(label, (categories.get(label) ?? 0) + amount);
-    }
-    const units = new Map<keyof typeof lines.units, number>();
-    for (const unit of lost.units) units.set(unit.kind, (units.get(unit.kind) ?? 0) + 1);
-    const { script } = model.main;
-    const lostIds = new Set(lost.units.map((unit) => unit.id));
-    const starts = script.seats.flatMap((entry) => {
-      const headquarters = headquartersOf(script.units, entry.seat, deps.isHeadquarters);
-      return headquarters !== undefined && lostIds.has(headquarters.id)
-        ? [formatMessage(lines.start, { seat: entry.seat, name: seatColourName(entry.colour) })]
-        : [];
-    });
-    const siege = lost.siege;
-    return [
-      ...starts,
-      ...[...categories].flatMap(([label, amount]) => count(label, amount)),
-      ...count(lines.owned, lost.owned),
-      ...count(lines.shoals, lost.shoals),
-      ...[...units].flatMap(([kind, amount]) => count(lines.units[kind], amount)),
-      ...count(lines.links, lost.links),
-      ...placeItems(lost.places),
-      ...count(lines.weatherRemoved, lost.weather.removed),
-      ...count(lines.weatherClipped, lost.weather.clipped),
-      ...(siege?.off === true ? [lines.siegeOff] : []),
-      ...(siege !== null && !siege.off
-        ? [
-            ...count(lines.siegeTargets, siege.targets),
-            ...count(lines.siegeLandings, siege.landings),
-            ...(siege.porters ? [lines.siegePorters] : []),
-          ]
-        : []),
-      ...(lost.heroes?.off === true ? [lines.heroesOff] : count(lines.heroes, lost.heroes?.removed ?? 0)),
-      ...count(lines.roads, lost.roads),
-      ...count(lines.tinted, lost.tinted),
-      ...count(lines.handFixed, lost.handFixed),
-      ...count(lines.startPositions, lost.startPositions),
-      ...count(lines.marks, lost.marks),
-    ];
-  }
-
-  /** A line for each cut place, at most {@link LISTED_PLACES}, then how many more. */
-  function placeItems(places: ResizeLosses['places']): string[] {
-    const { lines } = own;
-    const index = scriptIndex({ script: model.main.script });
-    const ruleName = (id: RuleId): string => {
-      const at = index.rule(id);
-      const number = (at?.run ?? 0) + 1;
-      const label = at?.rule.label;
-      return label === undefined
-        ? formatMessage(lines.ruleNumber, { number })
-        : formatMessage(lines.rule, { number, label: shownMapText(label) });
-    };
-    const placeName = (place: Place): string =>
-      formatMessage(lines.place[place.kind], { name: shownMapText(place.label ?? place.id) });
-    const items = places.slice(0, LISTED_PLACES).flatMap(({ place, rules, planFields }) => {
-      const name = placeName(place);
-      const named = rules.slice(0, LISTED_RULES).map(ruleName);
-      if (rules.length > LISTED_RULES)
-        named.push(formatMessage(lines.moreRules, { count: rules.length - LISTED_RULES }));
-      return [
-        rules.length === 0 && planFields === 0
-          ? formatMessage(lines.placeUnused, { place: name })
-          : rules.length > 0
-            ? counted(lines.placeUsed, rules.length, { place: name, rules: named.join(own.joiner) })
-            : counted(lines.placePlan, planFields, { place: name }),
-        ...(rules.length > 0 && planFields > 0
-          ? [counted(lines.placePlan, planFields, { place: name })]
-          : []),
-      ];
-    });
-    const rest = places.length - LISTED_PLACES;
-    return rest > 0 ? [...items, counted(lines.morePlaces, rest)] : items;
   }
 
   for (const { input } of [width, height]) {
