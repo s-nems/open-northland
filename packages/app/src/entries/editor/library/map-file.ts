@@ -5,6 +5,7 @@ import {
   MAP_DOCUMENT_SUFFIXES,
   type MapAssetFile,
   type MapContentNames,
+  type MapDocuments,
   type MapFileSuffix,
   MetaDocument,
   validateMap,
@@ -73,32 +74,58 @@ export interface ImportInto {
 
 type ImportOrder = Extract<LibraryRequest, { kind: 'import' }>;
 
+/** What a map read from a file takes in the library: its new identity, the titles it keeps clear of
+ *  and the store revision its record takes. */
+type NewMapOrder = Pick<ImportOrder, 'copy' | 'taken' | 'storeRevision'>;
+
+/** A map's files before any of them is trusted: the id they name, the documents as text by suffix
+ *  and the asset files by asset id. */
+interface UntrustedMap {
+  readonly mapId: string;
+  readonly texts: ReadonlyMap<MapFileSuffix, string>;
+  readonly assets: ReadonlyMap<AssetId, MapAssetFile>;
+}
+
+const refuse = (failure: ImportFailure): never => {
+  throw new ImportRefused(failure);
+};
+
 /**
- * Reads the map of a zip into the library as a new map under `order.copy`'s id, through the store's
- * `installNew`, so it never replaces a map: a second read of one file makes a second map. The file is
- * read only when its size fits a map's zip, and the map goes in only when its documents read as a
- * map's, as the game's loader reads them, and every picture and recording it lists is in the file and
- * passes the checks an installed map's files pass. A map the game would refuse past that goes in as a
- * draft, its check stored as a save stores it. It keeps its title unless a map of `order.taken`
- * carries it in every language; then it takes a copy name.
+ * Reads the map of a zip into the library as a new map under `order.copy`'s id (`storeNewMap`). The
+ * file is read only when its size fits a map's zip.
  */
 export async function importMapZip(into: ImportInto, order: ImportOrder, now: number): Promise<ImportedMap> {
-  const refuse = (failure: ImportFailure): never => {
-    throw new ImportRefused(failure);
-  };
   if (order.file.size > MAX_MAP_ZIP_BYTES) refuse({ kind: 'zip', refusal: 'tooLarge' });
   const zip = await readMapZip(new Uint8Array(await order.file.arrayBuffer()));
   if (!zip.ok) return refuse({ kind: 'zip', refusal: zip.refusal });
-  const read = validateMap({ copy: 'whole', ...storedMapOf(zip.texts), assets: zip.assets }, into.names);
+  return (await storeNewMap(into, zip, order, now)).imported;
+}
+
+/**
+ * Stores `files` in the library as a new map under `order.copy`'s id, through the store's
+ * `installNew`, so it never replaces a map: a second read of one file makes a second map. The map goes
+ * in only when its documents read as a map's, as the game's loader reads them, and every picture and
+ * recording it lists is among its files and passes the checks an installed map's files pass. A map
+ * the game would refuse past that goes in as a draft, its check stored as a save stores it. It keeps
+ * its title unless a map of `order.taken` carries it in every language; then it takes a copy name.
+ * Answers the map stored and its documents as they were read.
+ */
+async function storeNewMap(
+  into: ImportInto,
+  files: UntrustedMap,
+  order: NewMapOrder,
+  now: number,
+): Promise<{ readonly imported: ImportedMap; readonly read: MapDocuments }> {
+  const read = validateMap({ copy: 'whole', ...storedMapOf(files.texts), assets: files.assets }, into.names);
   const { map } = read;
   if (map === null)
     return refuse(
       read.ok ? { kind: 'zip', refusal: 'damaged' } : { kind: 'unreadable', stage: checkedStage(read) },
     );
-  if (map.meta.identity.id !== zip.mapId) refuse({ kind: 'zip', refusal: 'damaged' });
+  if (map.meta.identity.id !== files.mapId) refuse({ kind: 'zip', refusal: 'damaged' });
   const held = new Map<AssetId, MapAssetFile>();
   for (const { id } of map.meta.assets) {
-    const file = zip.assets.get(id);
+    const file = files.assets.get(id);
     if (file !== undefined) held.set(id, file);
   }
   if (mapAssetsProblem(map.meta.assets, held) !== null) refuse({ kind: 'assets' });
@@ -114,24 +141,27 @@ export async function importMapZip(into: ImportInto, order: ImportOrder, now: nu
     content: into.content,
   });
   if (save === null) throw new Error('a new map wrote no document');
-  const files = savedFiles(save);
+  const written = savedFiles(save);
   const sizes = new Map<MapFileSuffix, number>(
-    [...files].map(([suffix, bytes]) => [suffix, bytes.byteLength]),
+    [...written].map(([suffix, bytes]) => [suffix, bytes.byteLength]),
   );
   const record = editorRecord(model, save, sizes, order.storeRevision, now, {
     names: into.names,
     release: order.copy.made.release,
   });
   try {
-    await store.installNew(record.mapId, [{ record, files }]);
+    await store.installNew(record.mapId, [{ record, files: written }]);
   } catch (error) {
     if (error instanceof MapStorageFullError) refuse({ kind: 'full', where: fullOf, needs: record.size });
     throw error;
   }
   return {
-    mapId: record.mapId,
-    title: model.meta.title,
-    renamed: title !== null,
-    refused: record.editor?.check.refused[0] ?? null,
+    imported: {
+      mapId: record.mapId,
+      title: model.meta.title,
+      renamed: title !== null,
+      refused: record.editor?.check.refused[0] ?? null,
+    },
+    read: map,
   };
 }
