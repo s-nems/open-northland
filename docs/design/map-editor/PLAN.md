@@ -336,7 +336,7 @@ make two packages unsafe to run at the same time. Only the integrator edits the 
 | M2-05 | Shell | medium | M2-04a, M2-06, M8-01, M0-D2 | - | no | done |
 | M2-05b | Hex layers and the hex line | medium | M2-05, M2-04b | - | no | done |
 | M2-06 | Undo history | medium | M2-01 | - | yes | done |
-| M2-07 | Save to the library | medium | M2-03, M1-08b, S6 | - | no | todo |
+| M2-07 | Save to the library | medium | M2-03, M1-08b, S6 | - | no | done |
 | M2-08 | Model-to-renderer bridge | medium | M2-03, M2-04a, M1-06b | - | no | done |
 | M2-09 | The shell hands every stage the real map model | small | M2-08 | - | no | done |
 | M2-09 | `test:boot` on the editor route | small | M2-04a | - | no | done |
@@ -460,73 +460,6 @@ Goal: the first fixture of the migration chain and the contract text that goes w
   shows each lowered).
 
 ## M2 Editor opens any map read-only
-
-#### M2-07 Save to the library (medium)
-Goal: the editor saves a map into the store the game lists from, on web and desktop, and it is in
-the New Game list at once.
-- From M2-02: the editor route holds the document (the browser's leave question, the leave guard)
-  only while the map has unsaved changes; this package adds the editor to the guard with that
-  condition, and gives the update flow an editor place of its own with its own wording.
-- Scope: `packages/editor/src/io/save.ts` (documents, minimap via `packages/map-import/src/minimap.ts`,
-  row via `mapsIndexEntry`); `packages/app/src/content/map-source/` an editor source kind kept without an
-  original archive (`store.ts` refuses a local map without its source today) and valid for a map
-  format version rather than an IR version (`sources.ts:61`); new ids as UUIDs; a shipped or catalogue
-  map is saved as a copy under a new identity; the record and manifest versions bump with fixtures, one
-  commit for both sides.
-- From M0-S6: encoding and the write run in a worker, never on the main thread. The worker keeps the
-  lanes it last saved and receives only the lanes changed since (1 MB of `elevation` posts in 0.1 ms,
-  the whole 1000 x 1000 model in 7 ms). The documents a save considers come from the model's change
-  count (`MapModel.edited`), and among them the canonical text decides: a document equal to the stored
-  one is not written, so an edit undone before the save writes nothing and keeps the revision. On web
-  the worker writes IndexedDB through M1-08b's operation; on desktop it posts the commit over a
-  `MessagePort` to the shell's main process, which needs a preload channel that hands the page's port
-  to the shell and the matching line in
-  `packages/desktop/AGENTS.md` ("Its preload exposes only..."), a deliverable of this package's first
-  commit.
-- Verify: `npm run test:desktop`; a unit test that a saved editor map stays listed after an IR version
-  change; preview: save, open New Game, the map is listed and plays.
-- From M2-03: `saveDocuments(map, edited, stored, stamp)` (`packages/editor/src/io/save-documents.ts`)
-  is that rule. It writes each candidate whose canonical text differs from the stored one, then the
-  meta document at the next revision with the stamp, and returns the store's texts after the writes;
-  the identity comes from the stored meta text alone, never from the model. Take
-  `savedAt = model.generation` when a save starts and `model.edited(savedAt)` as the candidates, each
-  terrain with the lanes and dictionaries it changed; once the write succeeded `savedAt` becomes that
-  count, so edits made meanwhile stay listed. The worker keeps the store's texts (its `MapFiles` at
-  open) and a `MapContent` of its own lanes, and receives the changed lanes and changed dictionaries.
-  `decodedTerrainOf` shares the lanes it reads: clone, never transfer. A terrain's format view and its
-  canonical write take 51 and 65 ms on 650 x 650, 129 and 109 ms on 1000 x 1000 (Node 26, M2 Pro,
-  loaded machine); a save without a changed terrain builds none. Adding or removing a sub-map (M9-04)
-  also adds or deletes its files, which the save step does not cover.
-- From M7-03: the bytes of a map's pictures and recordings sit in `model.assetFiles`
-  (`packages/editor/src/model/asset-files.ts`) by the id their hash gives, the opened map's and every
-  upload of the session, whether or not `meta.assets` lists them; `openMapModel(documents, files)`
-  takes the store's `MapFiles.assets`. A save writes the files `meta.assets` lists and the store
-  lacks, and leaves the others.
-- From M1-08: the installed record (version 5) names the `mapFormat` its documents were written
-  in, and `convertedFor(record, irVersion)` (`content/map-source/installed.ts`) is the one rule for
-  "this build plays it as stored", read by `sources.ts`, the catalogue model and the installed list;
-  an editor source kind valid for a map format alone changes that rule, not its readers. A record
-  whose listing row has provenance `user` travels through a room (`mapDeliveryAllowed`); a new kind
-  must keep that or say why not.
-- From M2-09: `loadMapModel` (`entries/editor/view/scene.ts`) fills `model.assetFiles` with the
-  stored files `meta.assets` lists, by id, so a save of an opened map finds them in the model.
-- From M1-08b: the save writes through `InstalledMapStore.update(record, files, base)`
-  (`content/map-source/store.ts`). `record` is the whole new record: a new `revision`, `suffixes`
-  naming every file the map has after the save, and `size`, their bytes, which the caller owns and
-  the web budget counts. `files` holds the changed documents and the assets added since; a stored
-  asset written again is refused, and files the record leaves out are deleted. A map that left
-  `base` is refused with `InstalledMapChangedError`; a full budget, quota or disk is
-  `MapStorageFullError` on both platforms (both in `installed.ts`), and either leaves the stored map
-  whole. A new map's first save is still `install`, which demands a local source for a `user` record
-  until the editor source kind exists. On the web an update's transaction is strict (about 1 ms
-  more); on the main thread a 24.55 MB terrain is one 46 to 50 ms task inside `put`, a script or meta
-  write 1 to 5 ms (Chromium 159, M2 Pro). On desktop a one-document commit takes 20 to 32 ms with
-  every file and folder flushed, the whole 49 MiB pack 103 ms (Node, M2 Pro, load 10).
-- From M1-08b: on desktop a put carrying `keep` goes over `maps:commit`, which answers `'committed'`,
-  `'full'` or `'changed'`. A write the worker posts over a `MessagePort` to the shell bypasses the
-  page's `mutate` queue and its `navigator.locks` lock, so the shell's revision check is the only
-  guard between it and an install the page makes. The worker on desktop cannot call
-  `installedMapStore()`: `desktopMaps()` reads `window`, so in a worker it would pick IndexedDB.
 
 ## M3 Terrain
 
