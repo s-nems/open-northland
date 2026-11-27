@@ -250,9 +250,16 @@ export async function passResize(pass) {
   const { page, fail, shot } = pass;
   const undo = page.locator('.editor-toast__action', { hasText: await page.evaluate(undoWord) });
   const before = await page.evaluate(sizeOf);
+  // The dialog opens a frame or more after the click; a loaded machine takes longer.
   const opened = async () => {
     await page.locator('.editor-status__size').click();
-    return page.locator('dialog .editor-resize').isVisible();
+    return page
+      .locator('dialog .editor-resize')
+      .waitFor({ state: 'visible' })
+      .then(
+        () => true,
+        () => false,
+      );
   };
   if (!(await opened())) {
     fail('resize: the size in the status bar opens no dialog');
@@ -266,7 +273,14 @@ export async function passResize(pass) {
   if ((await primary.getAttribute('aria-disabled')) !== 'true')
     fail('resize: a refused side does not hold the button');
   await page.keyboard.press('Escape');
-  if (await page.locator('dialog .editor-resize').isVisible()) fail('resize: Esc does not close the dialog');
+  const closed = await page
+    .locator('dialog .editor-resize')
+    .waitFor({ state: 'hidden' })
+    .then(
+      () => true,
+      () => false,
+    );
+  if (!closed) fail('resize: Esc does not close the dialog');
   if (!(await page.evaluate(sizeIs, { ...before, want: true }))) fail('resize: Esc changed the map');
   await keyboardStays(page, fail, 'resize: the dialog closed');
 
