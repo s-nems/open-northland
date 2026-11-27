@@ -39,6 +39,7 @@ import { releaseEmployment } from '../economy/jobs/index.js';
 import { destroySaplingsInReserved } from '../economy/tree-growth.js';
 import { clearUpgradeGround } from '../economy/upgrade-ground.js';
 import { evictWorkFlagsFromFootprint } from '../economy/work-flag.js';
+import { doorNodeOf, houseFootprintOf } from '../footprint/geometry.js';
 import { evictSettlersFromFootprint } from '../movement/evict.js';
 import { buildingEnabled } from '../progression/index.js';
 import { cancelRoadSitesUnder } from '../roads/sites.js';
@@ -120,6 +121,8 @@ export function placeBuilding(
     ) {
       return;
     }
+  } else if (standsOnOpenWater(ctx, type, command)) {
+    return;
   }
 
   // Spent only once every gate has passed, so a refused placement keeps the paper.
@@ -152,6 +155,25 @@ export function placeBuilding(
     level: command.level,
     record: command.record,
   });
+}
+
+/**
+ * Whether a forced house would stand with its anchor or door on open water. Original behavior: even a
+ * map's or a script's house is refused unless both points lie on a land continent, a ship house
+ * (`ignoreContinents`) excepted. The original's other placement tests are not applied to forced houses.
+ * Approximation: only open water refuses here, not every ground off a land continent.
+ */
+function standsOnOpenWater(
+  ctx: SystemContext,
+  type: BuildingType,
+  command: Extract<Command, { kind: 'placeBuilding' }>,
+): boolean {
+  const terrain = ctx.terrain;
+  if (terrain === undefined || type.ignoreContinents || !terrain.inBounds(command.x, command.y)) return false;
+  if (terrain.isWater(terrain.nodeAt(command.x, command.y))) return true;
+  const footprint = houseFootprintOf(ctx.content, command);
+  const door = doorNodeOf(terrain, footprint, command.x, command.y);
+  return door !== null && terrain.isWater(door);
 }
 
 /**

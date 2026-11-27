@@ -11,16 +11,6 @@ const { Building, Position } = components;
 /** Nodes a door's flood must reach to count as open, more than any pocket between authored bodies. */
 const OPEN_FLOOD_NODES = 60;
 
-/**
- * The map-placed doors the walk block seals: every edge out lands on another building's body or a
- * resource, or the door node is unwalkable. Each is open work in
- * `docs/tickets/sim/map-placed-doors-sealed.md`; the list keeps any new one out.
- */
-const KNOWN_SEALED_DOORS = [
-  'niezwykla_wyprawa work_brewery tribe 1 door 39,24',
-  'wielka_inwazja work_well_00 tribe 4 door 325,189',
-];
-
 /** Every placed building whose door floods fewer than {@link OPEN_FLOOD_NODES} nodes under the walk
  *  block, named by map, type, tribe and door node. */
 function sealedDoors(sim: Simulation, mapId: string): string[] {
@@ -56,7 +46,7 @@ function sealedDoors(sim: Simulation, mapId: string): string[] {
 }
 
 describe.runIf(hasRealIr())('map-placed doors', () => {
-  it('leave by a lattice edge on every decoded map, the known sealed ones aside', {
+  it('leave by a lattice edge on every decoded map', {
     timeout: 900_000,
   }, async () => {
     const maps = JSON.parse(readFileSync(resolve(contentDir(), 'maps-index.json'), 'utf8')) as {
@@ -67,6 +57,6 @@ describe.runIf(hasRealIr())('map-placed doors', () => {
       const { sim } = await realMapWorld({ mapId: id, machineSeats: [], missions: false, berryBushes: true });
       sealed.push(...sealedDoors(sim, id));
     }
-    expect(sealed.sort()).toEqual([...KNOWN_SEALED_DOORS].sort());
+    expect(sealed).toEqual([]);
   });
 });
