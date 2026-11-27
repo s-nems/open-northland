@@ -208,6 +208,41 @@ export function withoutUnits(script: ScriptDocument, ids: ReadonlySet<string>): 
   return { ...script, units, families };
 }
 
+/** The groups of buildings with trade offers that hold a building of `ids` and none besides. */
+export function tradedGroupsLeft(script: ScriptDocument, ids: ReadonlySet<string>): ReadonlySet<string> {
+  const left = new Set<string>();
+  const kept = new Set<string>();
+  for (const unit of script.units) {
+    if (unit.kind !== 'building' || unit.group === undefined) continue;
+    (ids.has(unit.id) ? left : kept).add(unit.group);
+  }
+  const traded = script.groups.filter(
+    (group) =>
+      group.kind === 'buildings' &&
+      (group.trades?.length ?? 0) > 0 &&
+      left.has(group.id) &&
+      !kept.has(group.id),
+  );
+  return new Set(traded.map((group) => group.id));
+}
+
+/**
+ * `script` without the units of `ids` and what names them, as {@link withoutUnits} takes them, and
+ * without the trade offers of the groups of buildings they leave without a building: the game trades
+ * only at a building. The groups stay, since rules may name them.
+ */
+export function withoutUnitsAndTrades(script: ScriptDocument, ids: ReadonlySet<string>): ScriptDocument {
+  const traded = tradedGroupsLeft(script, ids);
+  const kept = withoutUnits(script, ids);
+  if (traded.size === 0) return kept;
+  const groups = kept.groups.map((group): Group => {
+    if (group.kind !== 'buildings' || !traded.has(group.id)) return group;
+    const { trades: _, ...rest } = group;
+    return rest;
+  });
+  return { ...kept, groups };
+}
+
 /**
  * `script` without the units of `removed` and with `added` standing on their nodes or the nearest the
  * ground and every unit of the map that stays let them, each under a new id; with `exactFirst` the first

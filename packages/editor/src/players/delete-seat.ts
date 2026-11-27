@@ -20,7 +20,7 @@ import { recordsSwap } from '../texts/records.js';
 import { textUses } from '../texts/uses.js';
 import { isBlankPlan, planOf, seatEligibility } from './control.js';
 import { commitPlayersEdit, type PlayersEdit, playerStep, scriptSwap } from './edit.js';
-import { removalEffects, withoutUnits } from './units.js';
+import { removalEffects, tradedGroupsLeft, withoutUnitsAndTrades } from './units.js';
 
 type Unit = ScriptDocument['units'][number];
 type Group = ScriptDocument['groups'][number];
@@ -98,11 +98,7 @@ export function deleteSeat(map: MapContent, seat: Seat): SeatDeletion {
   const modules = withoutSeatInModules(script, seat);
   const ids = new Set(script.units.filter((unit) => unit.seat === seat).map((unit) => unit.id));
   const traded = tradedGroupsLeft(script, ids);
-  const kept = withoutUnits(modules.script, ids);
-  const groups = kept.groups.map((group) =>
-    group.kind === 'buildings' && traded.has(group.id) ? withoutTrades(group) : group,
-  );
-  const cleared = clearSeat({ ...kept, groups }, seat).script;
+  const cleared = clearSeat(withoutUnitsAndTrades(modules.script, ids), seat).script;
   const { lobby, start } = cleared;
   const next: ScriptDocument = {
     ...cleared,
@@ -178,29 +174,6 @@ function ownedObjects(terrain: EditorTerrain, seat: Seat): number[] {
 /** Whether `line` is a converted map's start position of `seat`, which no reader takes. */
 const startPositionOf = (line: ScriptDocument['unparsed'][number], seat: Seat): boolean =>
   line.section === START_POSITIONS_SECTION && line.values[0] === String(seat);
-
-/** The groups of buildings with trade offers that hold a building of `ids` and none besides. */
-function tradedGroupsLeft(script: ScriptDocument, ids: ReadonlySet<string>): ReadonlySet<string> {
-  const left = new Set<string>();
-  const kept = new Set<string>();
-  for (const unit of script.units) {
-    if (unit.kind !== 'building' || unit.group === undefined) continue;
-    (ids.has(unit.id) ? left : kept).add(unit.group);
-  }
-  const traded = script.groups.filter(
-    (group) =>
-      group.kind === 'buildings' &&
-      (group.trades?.length ?? 0) > 0 &&
-      left.has(group.id) &&
-      !kept.has(group.id),
-  );
-  return new Set(traded.map((group) => group.id));
-}
-
-function withoutTrades(group: Extract<Group, { kind: 'buildings' }>): Group {
-  const { trades: _, ...rest } = group;
-  return rest;
-}
 
 /** What deleting `seat` from `script` takes, the nodes of its walls and gates `objects`, the add-ons'
  *  losses `modules` and the groups `traded` whose offers go given. */
