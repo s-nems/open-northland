@@ -88,10 +88,13 @@ export function createStatusBar(
   // In cells, as the map is made, and in the hexes „Pozycja” counts; it opens the resize.
   const cells = button('editor-status__link editor-status__item editor-status__size');
   cells.addEventListener('click', actions.resize);
+  // One flex item, so the link's gap stands round the reading and never between its words.
+  const cellsText = element('span', '');
+  cells.append(cellsText);
   const nodes = nodeBounds(size);
   const tag = bcp47Tag();
   writeRich(
-    cells,
+    cellsText,
     words.size,
     {
       width: size.width,
