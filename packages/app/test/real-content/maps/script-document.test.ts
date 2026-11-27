@@ -2,9 +2,9 @@ import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { type AuthoredJoinRows, contentJoins } from '@open-northland/data';
 import {
-  type ComputerSeat,
+  ComputerSeat,
   type MetaDocument,
-  ScriptDocument,
+  type ScriptDocument,
   type StringsDocument,
 } from '@open-northland/data/map-format';
 import {
@@ -62,7 +62,7 @@ interface ServedMap {
 }
 
 /** A plan in its canonical form, as a save writes it. */
-const planText = (plan: ComputerSeat): string => JSON.stringify(ScriptDocument.shape.computer.parse([plan]));
+const planText = (plan: ComputerSeat): string => JSON.stringify(ComputerSeat.parse(plan));
 
 /** What field `field` of `row` holds as its slot's popover reads it: one reference of a combined
  *  condition, or the row's own field. */

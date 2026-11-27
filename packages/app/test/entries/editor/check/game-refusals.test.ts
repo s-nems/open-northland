@@ -83,7 +83,13 @@ describe("the game's refusals of the open map", () => {
 
   it("leads a rule's empty field to the rules left to fill, and a computer plan's to its field", () => {
     const model = openMapModel(openedFixture().map);
-    const plan = { seat: 3, allDisabled: false, computerDisabled: false, disabledModules: [], conditions: [] };
+    const plan = {
+      seat: 3,
+      allDisabled: false,
+      computerDisabled: false,
+      disabledModules: [],
+      conditions: [],
+    };
     editScript(model, (script) => ({ ...script, computer: [{ ...plan, tasks: [], unparsed: [] }] }));
     const openUnfilled = vi.fn();
     const openPlan = vi.fn();

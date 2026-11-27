@@ -1,5 +1,5 @@
 import { MAP_AI_CONDITION_SLOTS } from '@open-northland/data';
-import { type ComputerSeat, ScriptDocument } from '@open-northland/data/map-format';
+import { ComputerSeat } from '@open-northland/data/map-format';
 import { describe, expect, it } from 'vitest';
 import type { RowDefaults } from '../../../src/players/plan/fields.js';
 import {
@@ -20,37 +20,32 @@ const DEFAULTS: RowDefaults = { seat: 1, other: 0, tribe: 'viking', job: 'soldie
 /** Seat 1's plan: a signal's condition at slot 3, a timer at slot 5 counted from by a delay at 8, a
  *  combination at 9 of 3 and 5, and tasks waiting for 3, 5 and 9. */
 function plan(fields: Partial<ComputerSeat> = {}): ComputerSeat {
-  const parsed = ScriptDocument.shape.computer.parse([
-    {
-      seat: 1,
-      allDisabled: false,
-      computerDisabled: false,
-      disabledModules: [],
-      conditions: [
-        { slot: 3, kind: 'onExternal', raised: false },
-        { slot: 5, kind: 'onTimer', delayTicks: 0, activeTicks: 12, inactiveTicks: 12 },
-        {
-          slot: 8,
-          kind: 'onConditionChangeDelayed',
-          sticky: false,
-          source: 5,
-          onActivation: true,
-          delayTicks: 60,
-        },
-        { slot: 9, kind: 'onConditions', sticky: false, mode: 'all', slots: [3, 5] },
-      ],
-      tasks: [
-        { kind: 'defend', priority: 10, condition: 3, area: 'a1', min: 1, max: 5 },
-        { kind: 'defend', priority: 30, condition: 5, area: 'a1', min: 1, max: 5 },
-        { kind: 'selfDestroyPlayer', condition: 9 },
-      ],
-      unparsed: [],
-      ...fields,
-    },
-  ]);
-  const [seat] = parsed;
-  if (seat === undefined) throw new Error('no plan');
-  return seat;
+  return ComputerSeat.parse({
+    seat: 1,
+    allDisabled: false,
+    computerDisabled: false,
+    disabledModules: [],
+    conditions: [
+      { slot: 3, kind: 'onExternal', raised: false },
+      { slot: 5, kind: 'onTimer', delayTicks: 0, activeTicks: 12, inactiveTicks: 12 },
+      {
+        slot: 8,
+        kind: 'onConditionChangeDelayed',
+        sticky: false,
+        source: 5,
+        onActivation: true,
+        delayTicks: 60,
+      },
+      { slot: 9, kind: 'onConditions', sticky: false, mode: 'all', slots: [3, 5] },
+    ],
+    tasks: [
+      { kind: 'defend', priority: 10, condition: 3, area: 'a1', min: 1, max: 5 },
+      { kind: 'defend', priority: 30, condition: 5, area: 'a1', min: 1, max: 5 },
+      { kind: 'selfDestroyPlayer', condition: 9 },
+    ],
+    unparsed: [],
+    ...fields,
+  });
 }
 
 const changed = (change: ReturnType<typeof addCondition>): ComputerSeat => {

@@ -30,7 +30,7 @@ export {
   AI_NEVER_REFERENCE,
   AiCondition,
   AiTask,
-  type ComputerSeat,
+  ComputerSeat,
   computerReferences,
   computerSeats,
 } from './computer.js';

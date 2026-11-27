@@ -204,6 +204,7 @@ export async function openRulesStage(
     undo: () => history.undo(),
     openStage: (next) => opens.push(next),
     openPage: (page) => opens.push(`texts:${page}`),
+    openPlan: (use) => opens.push(`plan:${use.seat}`),
     openText: (text) => opens.push(`text:${text}`),
     map,
     sounds,

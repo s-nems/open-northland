@@ -86,6 +86,7 @@ export async function openAddons(
     undo: () => history.undo(),
     openStage: (next) => stages.push(next),
     openPage: () => {},
+    openPlan: () => {},
     openText: () => {},
     map: fakeMap(),
     sounds: testSoundPlayer(),
