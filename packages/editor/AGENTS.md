@@ -108,9 +108,11 @@ applies; the design lives in [`docs/design/map-editor/`](../../docs/design/map-e
   `start.weather`, edited as one document step of the Terrain stage (`weather.ts`).
 - A resize (`terrain/resize/`) moves every cell and node the new frame keeps, and everything the
   documents place on them: units, places, weather areas, add-on points, a converted map's start
-  positions and the intended marks on cells. The north side moves by pairs of rows, since an odd row
-  sits half a cell over. What the frame cuts off goes, a place with every field that names it emptied,
-  and the preview says it all before. New cells take the ground, height and tint of the nearest edge
+  positions, the briefing's views onto a node and the intended marks on cells. The north side moves
+  by pairs of rows, since an odd row sits half a cell over. A weather area that reached an edge
+  reaches the new one. What the frame cuts off goes, a place with every field that names it emptied,
+  and the preview says it all before, with the places and views the old map did not hold, which move
+  on. New cells take the ground, height and tint of the nearest edge
   cell; along each moved side the ground is baked as a stroke bakes it, the overlays follow the rule
   where it answers otherwise than on the map before, and the exceptions stay canonical. One resize is
   one step. A blank map (`blank-map.ts`) is one material baked by place, with nothing on it.

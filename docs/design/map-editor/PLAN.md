@@ -759,9 +759,10 @@ check with its stable id.
 
 From the design audit: add the check row for an object or unit stranded by a stroke (a tree left on new water, a unit on a cell it can no longer stand on; UI.md, terrain strokes). Wiring the checker removes the placeholders `shell.problems.notBuilt`, `stageState.notBuilt`, `check.notRunning`, `check.notRunningWalk` and `rules.list.filters.warningsWait` (`view/index.ts` passes `problems: null` today).
 - From M3-06: a crop deletes the places it cuts off and empties every rule and computer plan field
-  that names them, as deleting a place does; the dialog names those rules. Until they are filled the
-  editor's world lowers no script, so the view shows no unit at all (`view/scene.ts` `loweredScript`),
-  the same after a deleted seat: a row that leads to the rules to fill would explain it.
+  that names them, as deleting a place does; the dialog names those rules and its toast leads to them.
+  The editor's world draws the map meanwhile, those rules skipped (`view/world/drawn-script.ts`). An
+  emptied computer plan field (a soldiers' post, a task's area or point) has no form to fill it in yet:
+  a row should name it.
 
 - From M9-01: a card of „Moje mapy” has no state line yet: its „wersja robocza: 1 problem blokuje
   grę” and „gotowa do gry (2 uwagi)” need the check's rows in the installed record, which the library

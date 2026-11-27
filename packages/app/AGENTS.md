@@ -64,7 +64,10 @@ The root [`AGENTS.md`](../../AGENTS.md) still applies.
   map, as the brush's outline (`entries/editor/brush/`, shared by every stage's brush). A terrain put
   in place whole, as a resize does, holds nothing the view drew of the map's size: at that edit's end
   the view is built anew over the same model, history and saves (`view/session.ts`), its camera over
-  the cells it showed.
+  the cells it showed; a build that fails takes the step back (`view/reopen.ts`). The editor's world
+  never plays: it lowers the script with each rule that holds an empty field skipped and a computer
+  plan's emptied fields left out (`view/world/drawn-script.ts`), so a map the game would refuse still
+  shows its units.
 - `entries/editor/save/` is the one way from the editor's map model into the map library. A map the
   editor did not save opens as a copy under a new id (`open.ts`) and is never written; the library
   first hears of the copy at its first save. `saver.ts` counts the model's changes since the last
