@@ -1,5 +1,6 @@
 import { check } from './check.js';
 import { first } from './first.js';
+import { help } from './help.js';
 import { library } from './library.js';
 import { mapFile } from './map-file.js';
 import { objects } from './objects.js';
@@ -15,6 +16,7 @@ export const editorMessages = {
   library,
   mapFile,
   first,
+  help,
   terrain,
   objects,
   players,
@@ -27,7 +29,8 @@ export const editorMessages = {
 type Strings<T> = { readonly [K in keyof T]: T[K] extends string ? string : Strings<T[K]> };
 
 /** The editor's words: `shell` for the frame, `library` for „Moje mapy”, `mapFile` for a map saved to
- *  a file and read from one, `first` for the first screen and „Nowa mapa”, then one entry per stage,
- *  which opens with the stage's tab label `name`, and `subMaps` for the sub-maps every stage meets.
+ *  a file and read from one, `first` for the first screen and „Nowa mapa”, `help` for the help's pages
+ *  and the stages' hint cards, then one entry per stage, which opens with the stage's tab label `name`,
+ *  and `subMaps` for the sub-maps every stage meets.
  *  Every other language `satisfies` it, so a missing key is a compile error. */
 export type EditorMessages = Strings<typeof editorMessages>;

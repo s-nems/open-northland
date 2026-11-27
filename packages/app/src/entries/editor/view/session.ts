@@ -18,6 +18,7 @@ import { savedAddress } from '../address.js';
 import { createMapProblems, type MapProblems } from '../check/problems.js';
 import { headquartersKeys } from '../check/worker/headquarters.js';
 import { createGameStageCheck, workerCheckLink } from '../check/worker/link.js';
+import { createDismissedHints, type DismissedHints, viewerStorage } from '../help/dismissed.js';
 import type { LibraryClient } from '../library/client.js';
 import { copyTitle, listedTitles } from '../save/copy-name.js';
 import { type OpenedMap, saveStamp } from '../save/open.js';
@@ -50,6 +51,8 @@ export interface EditorSession {
   readonly library: LibraryClient;
   /** The region „Zaznacz” copied, the tab's, which outlasts the session. */
   readonly regionClipboard: RegionClipboard;
+  /** The hint cards the viewer dismissed, read from the browser's storage as the session opens. */
+  readonly hints: DismissedHints;
   /** A new store revision, a UUID. */
   readonly revision: () => string;
   /** The titles a copy keeps clear of: every map the game lists and every map in the editor's bin. */
@@ -155,6 +158,7 @@ export function openEditorSession(
     },
     library,
     regionClipboard: tabClipboard,
+    hints: createDismissedHints(viewerStorage()),
     revision,
     takenTitles: listedTitles,
     show(next) {

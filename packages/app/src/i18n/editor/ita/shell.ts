@@ -43,7 +43,7 @@ export const shell = {
   mapNameLimit: 'Il nome di una mappa ha al massimo {count} caratteri.',
   play,
   save,
-  help: 'Mouse, tasti e ritorno al menu',
+  help: 'Aiuto: mouse e tasti, fasi, mappe e regole (F1)',
   notBuiltTitle: 'In costruzione',
   notBuilt:
     'Gli strumenti di questa fase sono ancora in costruzione. La mappa puoi già guardarla: spostala, ingrandiscila e accendi i livelli della vista.',
@@ -196,34 +196,4 @@ export const shell = {
     joint: ', ',
   },
   minimapHide: 'Nascondi la minimappa',
-  helpMouse: 'Mouse',
-  helpKeys: 'Tasti',
-  helpNote: 'La barra in basso dice sempre che cosa fa ora il mouse.',
-  helpRows: {
-    drag: {
-      keys: 'Tasto centrale + trascina, Spazio + trascina',
-      does: 'sposta la vista afferrando la mappa: il punto sotto il cursore resta sotto il cursore',
-    },
-    edge: {
-      keys: 'Cursore sul bordo dello schermo',
-      does: "sposta la vista come nel gioco, secondo l'impostazione dello scorrimento ai bordi",
-    },
-    wheel: {
-      keys: 'Rotellina, due dita sul touchpad',
-      does: 'ingrandisce e rimpicciolisce dove si trova il cursore, dal 20% al 300%',
-    },
-    minimap: { keys: 'Clic sulla minimappa, trascinamento su di essa', does: 'porta la vista in quel punto' },
-    undo: { keys: 'Ctrl + Z, Ctrl + Maiusc + Z, Ctrl + Y', does: 'annulla, ripeti (su Mac Cmd)' },
-    arrows: { keys: 'Frecce', does: 'spostano la vista, qualunque tasto sia assegnato nel gioco' },
-    zoom: {
-      keys: 'Ctrl + più, Ctrl + meno, Ctrl + 0',
-      does: 'ingrandisci, rimpicciolisci, ingrandimento 100%. Un passo oltre il 100% si ferma al 100%',
-    },
-    flat: { keys: 'V', does: 'la vista piatta «Tipi di suolo»' },
-    pane: { keys: 'M', does: 'mostra o nascondi la mappa nella disposizione larga (Regole, Testi e file)' },
-    help: { keys: 'F1', does: 'questo aiuto' },
-    play: { keys: 'F5', does: 'Gioca: salva la mappa e apre su di essa l’avvio della partita' },
-    problems: { keys: 'F8, Maiusc + F8', does: 'problema successivo e precedente della lista di Verifica' },
-    escape: { keys: 'Esc', does: "chiude la finestra aperta. Non esce mai dall'editor" },
-  },
 } as const satisfies EditorMessages['shell'];

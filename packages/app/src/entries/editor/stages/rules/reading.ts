@@ -27,7 +27,7 @@ import { shortForm } from './short.js';
 import { type RuleFields, ruleTexts } from './texts.js';
 
 /** Seconds between two checks of the rules, which a repeating rule without a time waits. */
-const CHECK_SECONDS = systems.MISSION_EVALUATION_TICKS / TICKS_PER_SECOND;
+export const CHECK_SECONDS = systems.MISSION_EVALUATION_TICKS / TICKS_PER_SECOND;
 /** What an unfilled slot reads. */
 export const GAP = '…';
 

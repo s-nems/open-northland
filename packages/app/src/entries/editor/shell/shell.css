@@ -895,37 +895,6 @@
 .on-hud .editor-popover .on-section:first-child {
   margin-top: 0;
 }
-.on-hud .editor-help {
-  width: 640px;
-}
-.on-hud .editor-help .editor-note {
-  margin-top: 10px;
-}
-.on-hud .editor-help .editor-leave {
-  margin-top: 12px;
-}
-.on-hud .editor-keys {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 13.5px;
-}
-.on-hud .editor-keys th {
-  width: 38%;
-  padding: 3px 12px 3px 0;
-  font-weight: 400;
-  text-align: left;
-  vertical-align: top;
-}
-.on-hud .editor-keys td {
-  padding: 3px 0;
-  vertical-align: top;
-}
-.on-hud .editor-keys .on-key {
-  display: inline-block;
-  color: #e8dcbd;
-  font-size: 12px;
-}
-
 /* The primary button of a dialog whose action takes something off the map: red wax, light ink. Its
    label says what goes, so the colour is never the only sign. */
 .on-hud .on-button.on-button--primary.editor-danger {

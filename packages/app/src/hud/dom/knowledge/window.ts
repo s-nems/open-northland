@@ -34,6 +34,8 @@ export interface KnowledgeWindow extends ToolWindow {
   show(target?: KnowledgeTarget): void;
   /** Open on a building's entry, or where the reader left off for a type no entry holds. */
   showBuilding(typeId: number): void;
+  /** Put the keyboard on the window itself, for a surface that hands it the keyboard as it opens. */
+  focus(): void;
   /** One Esc: the pin or search first; false when nothing of the view took it. */
   escape(): boolean;
   /** Re-place an open window; a closed one does nothing else. */
@@ -96,6 +98,10 @@ export function createKnowledgeWindow(deps: KnowledgeWindowDeps): KnowledgeWindo
     showBuilding: (typeId) => {
       const id = deps.buildingId(typeId);
       show(id === undefined ? undefined : { entry: { kind: 'building', id } });
+    },
+    focus() {
+      window.element.tabIndex = -1;
+      window.element.focus({ preventScroll: true });
     },
     escape: () => view?.escape() ?? false,
     place: () => {

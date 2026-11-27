@@ -42,7 +42,7 @@ export const shell = {
   mapNameLimit: 'A map name holds at most {count} characters.',
   play,
   save,
-  help: 'Mouse, keys and the way back to the menu',
+  help: 'Help: mouse and keys, stages, maps and rules (F1)',
   notBuiltTitle: 'Under construction',
   notBuilt:
     'The tools of this stage are still being built. You can already look around the map: move it, zoom in and switch on the view layers.',
@@ -192,34 +192,4 @@ export const shell = {
     joint: ', ',
   },
   minimapHide: 'Hide the minimap',
-  helpMouse: 'Mouse',
-  helpKeys: 'Keys',
-  helpNote: 'The bar at the bottom always says what the mouse does now.',
-  helpRows: {
-    drag: {
-      keys: 'Middle button + drag, Space + drag',
-      does: 'moves the view by grabbing the map: the point under the cursor stays under it',
-    },
-    edge: {
-      keys: 'Cursor at a screen edge',
-      does: "moves the view as in the game, by the game's edge scrolling setting",
-    },
-    wheel: {
-      keys: 'Wheel, two fingers on a touchpad',
-      does: 'zooms in and out where the cursor is, from 20% to 300%',
-    },
-    minimap: { keys: 'Click on the minimap, drag on it', does: 'moves the view there' },
-    undo: { keys: 'Ctrl + Z, Ctrl + Shift + Z, Ctrl + Y', does: 'undo, redo (Cmd on a Mac)' },
-    arrows: { keys: 'Arrows', does: 'move the view, whatever keys the game has for it' },
-    zoom: {
-      keys: 'Ctrl + plus, Ctrl + minus, Ctrl + 0',
-      does: 'zoom in, zoom out, zoom 100%. A step across 100% stops at 100%',
-    },
-    flat: { keys: 'V', does: 'the flat view "Ground kinds"' },
-    pane: { keys: 'M', does: 'show or hide the map in the wide layout (Rules, Texts and files)' },
-    help: { keys: 'F1', does: 'this help' },
-    play: { keys: 'F5', does: 'Play: saves the map and opens the game start on it' },
-    problems: { keys: 'F8, Shift + F8', does: 'next and previous problem in the Check list' },
-    escape: { keys: 'Esc', does: 'closes the open window. It never leaves the editor' },
-  },
 } as const;

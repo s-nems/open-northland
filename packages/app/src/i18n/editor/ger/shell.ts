@@ -44,7 +44,7 @@ export const shell = {
   mapNameLimit: 'Ein Kartenname hat höchstens {count} Zeichen.',
   play,
   save,
-  help: 'Maus, Tasten und der Weg zurück ins Menü',
+  help: 'Hilfe: Maus und Tasten, Arbeitsschritte, Karten und Regeln (F1)',
   notBuiltTitle: 'Im Bau',
   notBuilt:
     'Die Werkzeuge dieses Schritts entstehen noch. Die Karte kannst du dir schon ansehen: verschieben, heranzoomen und Ansichtsebenen einschalten.',
@@ -195,40 +195,4 @@ export const shell = {
     joint: ', ',
   },
   minimapHide: 'Minikarte ausblenden',
-  helpMouse: 'Maus',
-  helpKeys: 'Tasten',
-  helpNote: 'Die untere Leiste sagt immer, was die Maus gerade tut.',
-  helpRows: {
-    drag: {
-      keys: 'Mittlere Maustaste + ziehen, Leertaste + ziehen',
-      does: 'verschiebt die Ansicht im Griff: der Punkt unter dem Mauszeiger bleibt unter ihm',
-    },
-    edge: {
-      keys: 'Mauszeiger am Bildschirmrand',
-      does: 'verschiebt die Ansicht wie im Spiel, nach der Einstellung für das Scrollen am Rand',
-    },
-    wheel: {
-      keys: 'Mausrad, zwei Finger auf dem Touchpad',
-      does: 'zoomt dort, wo der Mauszeiger steht, von 20% bis 300%',
-    },
-    minimap: { keys: 'Klick auf die Minikarte, Ziehen darauf', does: 'bringt die Ansicht dorthin' },
-    undo: {
-      keys: 'Strg + Z, Strg + Umschalt + Z, Strg + Y',
-      does: 'rückgängig, wiederholen (auf dem Mac Cmd)',
-    },
-    arrows: {
-      keys: 'Pfeiltasten',
-      does: 'verschieben die Ansicht, welche Tasten auch immer im Spiel belegt sind',
-    },
-    zoom: {
-      keys: 'Strg + Plus, Strg + Minus, Strg + 0',
-      does: 'heranzoomen, herauszoomen, Zoom 100%. Ein Schritt über 100% hält bei 100% an',
-    },
-    flat: { keys: 'V', does: 'die flache Ansicht „Untergrundarten“' },
-    pane: { keys: 'M', does: 'Karte im breiten Aufbau zeigen oder ausblenden (Regeln, Texte und Dateien)' },
-    help: { keys: 'F1', does: 'diese Hilfe' },
-    play: { keys: 'F5', does: 'Spielen: speichert die Karte und öffnet darauf den Spielstart' },
-    problems: { keys: 'F8, Umschalt + F8', does: 'nächstes und vorheriges Problem der Prüfliste' },
-    escape: { keys: 'Esc', does: 'schließt das offene Fenster. Verlässt nie den Editor' },
-  },
 } as const satisfies EditorMessages['shell'];

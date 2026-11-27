@@ -43,7 +43,7 @@ export const shell = {
   mapNameLimit: 'Nazwa mapy ma najwyżej {count} znaków.',
   play,
   save,
-  help: 'Mysz, klawisze i powrót do menu',
+  help: 'Pomoc: mysz i klawisze, etapy, mapy i reguły (F1)',
   notBuiltTitle: 'W budowie',
   notBuilt:
     'Narzędzia tego etapu jeszcze powstają. Mapę możesz już oglądać: przesuwaj ją, przybliżaj i włączaj warstwy widoku.',
@@ -194,34 +194,4 @@ export const shell = {
     joint: ', ',
   },
   minimapHide: 'Schowaj minimapę',
-  helpMouse: 'Mysz',
-  helpKeys: 'Klawisze',
-  helpNote: 'Dolny pasek zawsze mówi, co teraz robi mysz.',
-  helpRows: {
-    drag: {
-      keys: 'Środkowy przycisk + przeciągnij, Spacja + przeciągnij',
-      does: 'przesuwa widok chwytem: punkt pod kursorem zostaje pod kursorem',
-    },
-    edge: {
-      keys: 'Kursor przy krawędzi ekranu',
-      does: 'przesuwa widok jak w grze, według ustawienia przewijania krawędzią',
-    },
-    wheel: {
-      keys: 'Kółko, dwa palce na gładziku',
-      does: 'przybliża i oddala w miejscu kursora, od 20% do 300%',
-    },
-    minimap: { keys: 'Klik na minimapie, przeciągnięcie po niej', does: 'przenosi widok w to miejsce' },
-    undo: { keys: 'Ctrl + Z, Ctrl + Shift + Z, Ctrl + Y', does: 'cofnij, ponów (na Macu Cmd)' },
-    arrows: { keys: 'Strzałki', does: 'przesuwają widok, jakiekolwiek klawisze ustawiono w grze' },
-    zoom: {
-      keys: 'Ctrl + plus, Ctrl + minus, Ctrl + 0',
-      does: 'przybliż, oddal, powiększenie 100%. Krok przez 100% zatrzymuje się na 100%',
-    },
-    flat: { keys: 'V', does: 'płaski widok „Rodzaje podłoża”' },
-    pane: { keys: 'M', does: 'pokaż lub schowaj mapę w szerokim układzie (Reguły, Teksty i pliki)' },
-    help: { keys: 'F1', does: 'ta pomoc' },
-    play: { keys: 'F5', does: 'Zagraj: zapisuje mapę i otwiera na niej start gry' },
-    problems: { keys: 'F8, Shift + F8', does: 'następny i poprzedni problem z listy Sprawdzenia' },
-    escape: { keys: 'Esc', does: 'zamyka otwarte okienko. Nigdy nie wychodzi z edytora' },
-  },
 } as const satisfies EditorMessages['shell'];

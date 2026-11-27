@@ -1,6 +1,7 @@
 import type { EditorMessages } from '../eng/index.js';
 import { check } from './check.js';
 import { first } from './first.js';
+import { help } from './help.js';
 import { library } from './library.js';
 import { mapFile } from './map-file.js';
 import { objects } from './objects.js';
@@ -16,6 +17,7 @@ export const editorMessages = {
   library,
   mapFile,
   first,
+  help,
   terrain,
   objects,
   players,

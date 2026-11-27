@@ -1,0 +1,116 @@
+export const help = {
+  pagesLabel: 'Help pages',
+  pages: { controls: 'Mouse and keys', stages: 'Stages', maps: 'Maps and play', rules: 'How rules run' },
+  mouse: 'Mouse',
+  keys: 'Keys',
+  note: 'The bar at the bottom always says what the mouse does now.',
+  rows: {
+    left: { keys: 'Left button', does: "uses the stage's tool: paints, places, selects, points" },
+    cancel: {
+      keys: 'Right button, Esc',
+      does: 'cancels what is going on: a brush stroke (it leaves no undo step), a paste, a move, pointing at the map',
+    },
+    drag: {
+      keys: 'Middle button + drag, Space + drag',
+      does: 'moves the view by grabbing the map: the point under the cursor stays under it',
+    },
+    edge: {
+      keys: 'Cursor at a screen edge',
+      does: "moves the view as in the game, by the game's edge scrolling setting",
+    },
+    wheel: {
+      keys: 'Wheel, two fingers on a touchpad',
+      does: 'zooms in and out where the cursor is, from 20% to 300%',
+    },
+    pick: {
+      keys: 'Alt + click',
+      does: 'takes from the map what the tool paints with: a ground, a height, a tint or a kind of object',
+    },
+    minimap: { keys: 'Click on the minimap, drag on it', does: 'moves the view there' },
+    undo: { keys: 'Ctrl + Z, Ctrl + Shift + Z, Ctrl + Y', does: 'undo, redo (Cmd on a Mac)' },
+    save: { keys: 'Ctrl + S', does: 'saves the map at once' },
+    clipboard: {
+      keys: 'Ctrl + C, Ctrl + X, Ctrl + V',
+      does: 'on Terrain: copy, cut and paste the part of the map chosen with "Select"',
+    },
+    brush: { keys: '[, ]', does: 'smaller and larger brush (Terrain, Objects)' },
+    letters: { keys: 'Letters', does: "choose the stage's tools: each tool's tooltip gives its letter" },
+    arrows: { keys: 'Arrows', does: 'move the view, whatever keys the game has for it' },
+    zoom: {
+      keys: 'Ctrl + plus, Ctrl + minus, Ctrl + 0',
+      does: 'zoom in, zoom out, zoom 100%. A step across 100% stops at 100%',
+    },
+    flat: { keys: 'V', does: 'the flat view "Ground kinds"' },
+    pane: { keys: 'M', does: 'show or hide the map in the wide layout (Rules, Texts and files)' },
+    help: { keys: 'F1', does: 'this help' },
+    play: { keys: 'F5', does: 'Play: saves the map and opens the game start on it' },
+    problems: { keys: 'F8, Shift + F8', does: 'next and previous problem in the Check list' },
+    escape: {
+      keys: 'Esc',
+      does: 'closes only what is open on top: a window, then a paste or a selection. It never leaves the editor',
+    },
+  },
+  stagesIntro:
+    'A map is made in six stages, in the order of the tabs. The mark on a tab says whether the stage has warnings or blocks play.',
+  stages: {
+    terrain:
+      'Paint ground, water, tints and roads, raise and smooth the land, draw weather areas. Shores and the edges between grounds lay themselves; "Fix a cell" changes them by hand in one cell. "Select" takes a rectangle of the map to copy, cut, move and paste, also mirrored or turned by 180°. "Size" on the bottom bar changes the size of the map.',
+    objects:
+      '"Scatter" puts a natural group with one stroke: a forest, a glade, a vein of ore. "Place" puts one object per click, the players\' buildings, people and vehicles too. "Select" shows a building, person or vehicle with its owner, level, profession and stock. "Eraser" takes objects off under the brush. "Find on the map…" leads to every object of a kind.',
+    players:
+      'Who plays, with which tribe and colour, and where each player starts. A start goes on the map with its buildings, people and stock. Here too: teams and attitudes, the room settings and the computer plan.',
+    rules:
+      'What happens during the game and how it ends. A rule has conditions and actions: once its conditions hold, the game carries out its actions. "Recipes" make whole sets of rules, such as attack waves or an objective with a reward. Places and groups are picked on the map. The page "How rules run" says when the game checks them.',
+    texts:
+      "The map's name and description, the texts of rules and objectives, the briefing pages, pictures and recordings. Every text can have several languages; the editor shows which translations are missing.",
+    check:
+      'What blocks play and what is worth checking. Each row leads to the place where it is fixed; F8 goes to the next one. A warning that should stay is marked "Intended". "Save to file" is at the bottom.',
+  },
+  maps: {
+    library: {
+      title: 'My maps',
+      text: "All your maps, also listed among the game's maps. Open, duplicate, save to a file or delete a map there (a deleted map waits in the bin), start a new map or a copy of a game map, and return to the menu.",
+    },
+    saving: {
+      title: 'Saving',
+      text: 'A map from "My maps" saves by itself shortly after each change; whether it is saved shows beside the map\'s name on the top bar. A copy of a game map and a new map go into "My maps" at their first save (Ctrl + S).',
+    },
+    files: {
+      title: 'Files',
+      text: '"Save to file" writes the whole map into one ZIP file, to send or to keep. "Load from file" and "Load folder" in "My maps" and on the editor\'s first screen read such a file, or a map of the original game (ZIP, RAR, C2M, an EXE installer, a folder with map.dat), in as a new map.',
+    },
+    play: {
+      title: 'Play',
+      text: '"Play" (F5) saves the map and opens an ordinary game start on it. When the game will not load the map, it lists what to fix. To come back, press Esc in the game and choose "Back to the editor": the editor opens on the same stage, with the map as it was saved before the game and a new undo history.',
+    },
+  },
+  rules: {
+    checks: {
+      one: 'Every {count} second the game checks every switched-on rule, from the top of the list down. It also checks once as soon as the map opens, so an opening briefing shows at once.',
+      few: 'Every {count} seconds the game checks every switched-on rule, from the top of the list down. It also checks once as soon as the map opens, so an opening briefing shows at once.',
+      many: 'Every {count} seconds the game checks every switched-on rule, from the top of the list down. It also checks once as soon as the map opens, so an opening briefing shows at once.',
+    },
+    fires:
+      'A rule fires when as many of its conditions hold as it asks: all at once, any of them, at least half or none of them. Firing switches the rule off, then carries out its actions in order.',
+    once: 'A rule fires once. To fire again, something must switch it on again: the rule itself ("Repeat") or another rule.',
+    clock:
+      'A rule\'s clock starts when the rule is switched on. "10 minutes have passed" in a rule switched on at minute 20 holds from minute 30.',
+    levels:
+      'The game remembers no condition: it reads each anew at every check. "Player 3 has at least 50 inhabitants" holds at every check while it is true; a unit that walks out of an area makes its condition false again.',
+    tryOut:
+      'Try a rule out with "Play": it is an ordinary game with no test mode, so the editor never predicts when a rule fires.',
+  },
+  showHints: 'Show the stage hints',
+  hintsShown: 'The hints show again on the stages {stages}.',
+  openKnowledge: 'Open Knowledge',
+  hint: {
+    title: 'Hint',
+    dismiss: 'Got it',
+    terrain:
+      'Pick a ground from the palette on the left and drag the mouse over the map. Shores and the edges between grounds lay themselves.',
+    objects: 'Pick "Scatter" and "Forest", then drag over the map where the trees should grow.',
+    players:
+      'Each player has a row here with a name, tribe and colour. "Place start" and a click on the map put the player\'s start, with its buildings, people and stock.',
+    check: 'Each row leads to the place where the problem is fixed. F8 goes to the next one.',
+  },
+} as const;

@@ -55,6 +55,13 @@ describe('the Knowledge window', () => {
     expect(view.close).toHaveBeenCalledTimes(3);
   });
 
+  it('takes the keyboard on the window itself when a surface hands it over', () => {
+    const { window } = mount();
+    window.show();
+    window.focus();
+    expect(document.activeElement?.classList.contains('kn-window')).toBe(true);
+  });
+
   it('builds nothing until the first open, then only once', async () => {
     const { window, createView, refresh, opened } = mount();
     window.place();

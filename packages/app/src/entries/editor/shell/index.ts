@@ -37,7 +37,10 @@ import { editorSeats, rowSentence } from '../check/sentence.js';
 import { createCheckStage } from '../check/stage.js';
 import type { NewMapRequest } from '../first-screen/request.js';
 import type { StartDialogs } from '../first-screen/start.js';
+import { type DismissedHints, HINT_STAGES } from '../help/dismissed.js';
 import { fillHelp } from '../help/help.js';
+import { createHintCards } from '../help/hints.js';
+import { createEditorKnowledge } from '../help/knowledge.js';
 import {
   GROUND_WASH_PARTNER,
   HAND_FIXED_ROWS,
@@ -190,6 +193,8 @@ export interface EditorShellDeps {
   readonly playerChoices: PlayerChoices;
   /** The session's copied region, which a view built anew keeps. */
   readonly regionClipboard: RegionClipboard;
+  /** The hint cards the viewer dismissed, which a view built anew keeps. */
+  readonly hints: DismissedHints;
   /** The map's problems, which the Check stage lists. */
   readonly problems: MapProblems;
   /** The editor world as the view now shows it. */
@@ -324,7 +329,11 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     clearOfToast: (target) => toasts.keepClear(target),
     stage: () => stage,
     openStage: (next) => openStage(next),
-    show: (finding) => showFix(finding),
+    show(finding) {
+      // Following a row is what the stage's hint card asks for.
+      hintCards.done('check');
+      showFix(finding);
+    },
     showProblems: () => showProblems(),
   });
   // The rules' places and group members, over every sprite, shown on the Reguły stage alone.
@@ -899,7 +908,12 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     planMarks.setShown(stage === 'players' && mapShown);
     startMarks.setShown(stage === 'players' && mapShown);
   };
+  // „Rozumiem” hands the keyboard to the open stage, never to the page.
+  const hintCards = createHintCards(words.help.hint, deps.hints, () => {
+    if (!panels.focusFirst(stage)) tabs.focusSelected();
+  });
   const showPane = (state: PaneState): void => {
+    hintCards.show(stage, state === 'side');
     panels.setPane(state);
     players.setPane(state);
     mapShown = state !== 'closed';
@@ -1005,7 +1019,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     view: frame.view,
     onJump: (worldX, worldY) => camera.centreOn(worldX, worldY),
   });
-  frame.view.append(viewBar.element, minimap.element);
+  frame.view.append(viewBar.element, minimap.element, hintCards.element);
   showMinimapStarts();
   const toasts = createToasts(frame.element);
   const hold = createEditorHold([frame.element, deps.canvas]);
@@ -1088,7 +1102,28 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     library.show();
   };
   const help = createPopover(frame.element, top.help, 'editor-help', shell.help);
-  fillHelp(help.body, shell, leave);
+  const knowledge = createEditorKnowledge(plane, () => top.help.focus({ preventScroll: true }));
+  const helpPages = fillHelp(help.body, {
+    words,
+    showHints() {
+      help.close();
+      hintCards.showAgain();
+      const stages = new Intl.ListFormat(bcp47Tag(), { type: 'conjunction' }).format(
+        HINT_STAGES.map(stageName),
+      );
+      toasts.show(formatMessage(words.help.hintsShown, { stages }));
+    },
+    openKnowledge() {
+      help.close();
+      knowledge.open();
+    },
+    leave,
+  });
+  /** Help opens on the page of the stage open now. */
+  const toggleHelp = (): void => {
+    if (!help.open) helpPages.openAt(stage);
+    toggle(help);
+  };
   const scopeSwitch = createScopeSwitch(frame.element, top.scope, {
     words,
     model: deps.model,
@@ -1098,7 +1133,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
   });
   const popovers: readonly Popover[] = [save.popover, help, scopeSwitch.popover];
   top.library.addEventListener('click', showLibrary);
-  top.help.addEventListener('click', () => toggle(help));
+  top.help.addEventListener('click', toggleHelp);
   top.scope.addEventListener('click', () => toggle(scopeSwitch.popover));
   const toggle = (popover: Popover): void => {
     for (const other of popovers) if (other !== popover) other.close();
@@ -1256,6 +1291,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
 
   const keys: ShellKeyActions = {
     openPopover: () =>
+      knowledge.shown() ??
       popovers.find((popover) => popover.open) ??
       // The library takes the keys; Esc closes its innermost dialog through that dialog alone.
       (library.shown || subMapActions.dialogOpen() ? LEFT_TO_ITS_DIALOG : undefined) ??
@@ -1263,7 +1299,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
       players.openPopover() ??
       texts.openPopover(),
     armed: () => armed.current(),
-    help: () => toggle(help),
+    help: toggleHelp,
     save() {
       commitTyping();
       save.shortcut();
@@ -1405,6 +1441,8 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
       roadMarks.frame(camera.uncoveredView());
       if (history.nextUndo !== shownUndo || history.nextRedo !== shownRedo) {
         shownUndo = history.nextUndo;
+        // A step made on the stage open now is what its hint card asks for.
+        if (shownUndo?.stage === stage) hintCards.done(stage);
         shownRedo = history.nextRedo;
         status.setHistory(stepName(shownUndo), stepName(shownRedo));
         // Every change of the map is a step, so the rows are read again after one.
@@ -1420,6 +1458,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
       save.dispose();
       library.dispose();
       help.dispose();
+      knowledge.dispose();
       scopeSwitch.dispose();
       subMapList.dispose();
       check.dispose();
