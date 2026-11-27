@@ -393,7 +393,7 @@ make two packages unsafe to run at the same time. Only the integrator edits the 
 | M8-05 | Zip export and import | medium | M2-07, M7-03 | - | no | done |
 | M9-D | Library, first screen and Zagraj sign-off | small | - | UI.md, mockup files | yes | done |
 | M9-01 | Moje mapy and autosave | medium | M2-07, M9-D | - | no | done |
-| M9-02 | First screen and New map | medium | M9-01, M3-06 | - | no | todo |
+| M9-02 | First screen and New map | medium | M9-01, M3-06 | - | no | done |
 | M9-03 | Zagraj and the way back | medium | M9-01, M8-02 | system menu, lobby | no | done |
 | M9-04 | Sub-maps in the editor | medium | M9-01, M6-04, M8-05, M1-07b | - | no | todo |
 | M9-05 | Original-format maps from disk | medium | M9-02, M8-05, M1-08, M7-03 | M8-05 („Wczytaj z pliku”) | no | todo |
@@ -652,35 +652,6 @@ From the design audit: add the check row for an object or unit stranded by a str
 - From M8-02: an imported copy is stored through `install` with a record whose `check` the import
   computes with `savedCheck` over the stored texts, as the save worker does
   (`entries/editor/save/serve.ts`); without it the game cannot list the copy as a draft.
-
-#### M9-02 First screen and New map (medium)
-Goal: blank map (size, ground, skirmish or scenario setting the defaults) or a game map opened as a
-copy; changing the kind later. Produces the two first-screen pictures.
-- Verify: unit tests that each kind writes FORMAT.md's defaults; preview.
-- From the design gaps: the kind is changed in „Rodzaj mapy” on the „Mapa” tab of Teksty i pliki;
-  UI.md section 7 has the dialog and the table of what each direction writes. Verify also that a
-  change and its undo give back equal documents.
-- From M6-01b: a kind change sets `meta.kind` and leaves `meta.ending` as it was; `readEnding` then
-  reads what the old kind wrote as `outdated` (or `edited` where the author changed it) and its
-  `setting`. It calls `setEnding` with that meta, the setting UI.md's table names for the new kind
-  and `edited: 'keep'`, and commits the whole change as one step: a rule or goal table row nobody
-  changed goes without asking (a skirmish writes no rule, a scenario no goods or people row), one the
-  author changed stays.
-- From M7-01: the „Mapa” tab shows the kind as a line with a note (`texts.map.kindNotBuilt`) in
-  `stages/texts/map-tab.ts`; the segmented control „Rodzaj mapy” takes its place.
-- From M3-06: `blankMap(size, ground, rules, { stamp, language })` (`@open-northland/editor/terrain`)
-  makes the documents of a new map: one material on every vertex, its pattern by place, no
-  transition, height 0, no seat, one empty folder, a scenario; `openBlankMap` (`entries/editor/save/
-  open.ts`) opens it as a new map no store holds. A dev server opens one at
-  `?editor=blank-<width>x<height>[&ground=<material>]` (`DEV_BLANK_MAP`, `entries/editor/param.ts`):
-  the first screen replaces that address. Its save state reads as a copy (`copyOf: 'map'`); a new map
-  needs its own wording there. The sides and the ground refusals are `sideRefusal` and `MAP_SIDE`.
-
-- From M9-01: „Moje mapy” is `entries/editor/library/view.ts`, a dialog over the open map from the
-  top bar; `?editor` without a map still shows the notice (`entries/editor/index.ts`). The first
-  screen and the library's „Nowa mapa”, „Otwórz kopię mapy z gry”, „Wczytaj z pliku” and „Wczytaj
-  folder” belong here; the card's thumbnail waits for a picture the editor stores (an editor map lists
-  `minimap: false`).
 
 #### M9-04 Sub-maps in the editor (medium)
 Goal: add, switch, rename and delete sub-maps; rules pick their target; export packs them.
