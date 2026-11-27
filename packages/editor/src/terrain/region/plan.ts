@@ -1,9 +1,6 @@
 import {
-  GROUND_KINDS,
-  MAX_DICTIONARY_NAMES,
   MAX_FISH_SWARMS,
   MAX_LONG_LIST_ENTRIES,
-  MAX_TRANSITION_RECORDS,
   type ScriptDocument,
   type Seat,
   type SubMapId,
@@ -27,13 +24,13 @@ import {
   scopeOf,
   shapeOfCells,
   stepsOfNode,
-  type TerrainDictionary,
   type TerrainEdit,
 } from '../../model/index.js';
 import { type LeftOut, NOTHING_LEFT_OUT, pastedUnits, seatedOn, seatedUnits } from '../../objects/copies.js';
 import { headquartersOf } from '../../players/start-units.js';
 import type { HeadquartersTest } from '../../players/starts.js';
 import { removalEffects, withoutUnits } from '../../players/units.js';
+import { groundWriteNames, namesFit } from '../dictionary-room.js';
 import type { GroundRules } from '../ground-rules.js';
 import { clearRegionFish, clearRegionObjects, settleRegion, writeRegion } from './ground.js';
 
@@ -82,30 +79,15 @@ export interface RegionEdit extends RegionRequest {
   readonly left: LeftOut;
 }
 
-/** The names a paste may add to each terrain dictionary and the most it holds. */
-const DICTIONARY_LIMITS: Readonly<Record<TerrainDictionary, number>> = {
-  materials: MAX_DICTIONARY_NAMES,
-  patterns: MAX_DICTIONARY_NAMES,
-  transitions: MAX_TRANSITION_RECORDS,
-  objects: MAX_DICTIONARY_NAMES,
-};
-
 /** Whether the terrain's dictionaries have room for every name a paste of `region` may add: its own,
  *  and every pattern and record the ground rules write. */
-function namesFit(terrain: EditorTerrain, region: Region, rules: GroundRules): boolean {
-  const added: Readonly<Record<TerrainDictionary, readonly string[]>> = {
+function regionNamesFit(terrain: EditorTerrain, region: Region, rules: GroundRules): boolean {
+  const ground = groundWriteNames(rules);
+  return namesFit(terrain, {
     materials: region.names.materials,
-    patterns: [...region.names.patterns, ...rules.tiledPatterns],
-    transitions: [
-      ...region.names.transitions,
-      ...GROUND_KINDS.flatMap((_, kind) => rules.transitions.recordsOf(kind)),
-    ],
+    patterns: [...region.names.patterns, ...ground.patterns],
+    transitions: [...region.names.transitions, ...ground.transitions],
     objects: region.names.objects,
-  };
-  return (Object.keys(added) as TerrainDictionary[]).every((dictionary) => {
-    const held = new Set(terrain.names[dictionary]);
-    const fresh = new Set(added[dictionary].filter((name) => !held.has(name)));
-    return held.size + fresh.size <= DICTIONARY_LIMITS[dictionary];
   });
 }
 
@@ -198,7 +180,7 @@ export function planRegionEdit(
   const landing = landedRegion(request.region, new Set(script.seats.map((entry) => entry.seat)));
   const { region } = landing;
   if (to !== null && !placeFits(region, to, terrain)) return { refused: 'offMap' };
-  if (to !== null && !namesFit(terrain, region, rules)) return { refused: 'names' };
+  if (to !== null && !regionNamesFit(terrain, region, rules)) return { refused: 'names' };
   const carried = new Set<string>(region.units.map(({ unit }) => unit.id));
   const moving = from !== null && to !== null;
   const source = from === null ? null : { shape: shapeOfCells(from), place: placeOfCells(from) };

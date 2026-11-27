@@ -91,7 +91,8 @@ export function terrainBytes({ lanes, names, fish }: EditorTerrain): number {
   return bytes;
 }
 
-const MOST_NAMES: { readonly [Dictionary in TerrainDictionary]: number } = {
+/** The most names each terrain dictionary holds, which an edit refuses to grow past. */
+export const MOST_NAMES: { readonly [Dictionary in TerrainDictionary]: number } = {
   materials: MAX_DICTIONARY_NAMES,
   patterns: MAX_DICTIONARY_NAMES,
   transitions: MAX_TRANSITION_RECORDS,

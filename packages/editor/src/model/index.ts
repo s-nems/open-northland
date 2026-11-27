@@ -95,4 +95,4 @@ export {
   type TerrainLanes,
   type TerrainNames,
 } from './terrain.js';
-export type { EditStep, TerrainEdit } from './terrain-edit.js';
+export { type EditStep, MOST_NAMES, type TerrainEdit } from './terrain-edit.js';
