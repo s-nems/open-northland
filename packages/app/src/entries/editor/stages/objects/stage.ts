@@ -473,11 +473,12 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
       const before = units;
       units = model.main.script.units;
       changed = movedUnits(before, units) ?? changed;
-      // A change of the seats shows or hides units that did not move, and changes the owners „Postaw”
-      // offers, also while another stage is open.
+      // A change of the seats shows or hides units that did not move, and a change of the seats or their
+      // headquarters changes the owners „Postaw” offers, also while another stage is open.
       foot.changed(null);
       hidden.show(model.main.script);
-      options.show(chosen, levelOf(chosen), ownerFor(chosen), tool === 'place');
+      if (change.parts.some((part) => part === 'seats' || part === 'units'))
+        options.show(chosen, levelOf(chosen), ownerFor(chosen), tool === 'place');
       return;
     }
     if (change.kind === 'fish' || (change.kind === 'nodes' && change.lane === 'objectType')) {
