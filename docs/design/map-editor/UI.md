@@ -320,51 +320,63 @@ red „Utnij i usuń” that Enter does not press. After the resize the toast ca
 rules have an empty field, „Pokaż reguły do uzupełnienia (N)”.
 
 **Loading an original-format map.** The author picks one file or one folder; the system's own picker
-opens, and a drop works the same. Nothing asks which format it is: the editor tells an editor zip
-from an original archive by its content.
+opens, and a drop works the same, anywhere over the first screen or „Moje mapy”. Nothing asks which
+format it is: the editor tells an editor zip from an original archive by its content.
 
-1. *Progress.* A dialog „Wczytuję „{name}”” with the game's progress lines in turn („Odczytywanie
-   plików…”, „Rozpakowywanie…”, „Przygotowywanie map: 1 / 3”, „Zapisywanie map…”), a bar and
-   „Anuluj”, which leaves „Moje mapy” as it was and says so in a toast.
+1. *Progress.* The line beside „Wczytaj z pliku” and „Wczytaj folder” says „„{name}”: …” with the
+   game's progress lines in turn („Odczytywanie plików…”, „Rozpakowywanie…”, „Przygotowywanie map: 1 /
+   3”, „Zapisywanie map…”), a bar and „Anuluj”, which leaves „Moje mapy” as it was and says so on the
+   line. Once the library starts to store what was read, „Anuluj” is held, so a load never leaves some
+   maps in and some out.
 2. *Several maps.* An archive or folder that holds more than one map first lists them, „W „{name}”
    są 3 mapy”, each with a checkbox, all ticked, and „Wczytaj zaznaczone”. Each chosen map becomes a
    map of its own; none replaces another, and a second load of the same file makes second copies.
-3. *Result, one map.* The editor opens the copy on Teren and shows the dialog „Mapa wczytana”:
-   „To kopia w nowym formacie. Plik na dysku zostaje bez zmian, a edytor nie zapisuje map w starym
-   formacie.” Under it two lists, each row one plain sentence with its count: „Nie przeniesiono”
-   (script lines the game does not understand, kept as text; objects, buildings and people whose name
+3. *Result, one map.* The copy is stored in „Moje mapy” at once, a saved editor map under a new
+   identity. The editor opens it on Teren and shows the dialog „Mapa wczytana”: „To kopia w nowym
+   formacie, już zapisana w „Moich mapach”. Plik na dysku zostaje bez zmian, a edytor nie zapisuje map
+   w starym formacie.” Under it up to three lists, each row one plain sentence with its count: „Nie
+   przeniesiono” (rule rows the game never reads, left out; objects, buildings and people whose name
    the game's data lacks or that stand outside the map or on a taken spot, skipped as the game skips
-   them; texts, briefing pages and pictures the script names and the folder lacks, left empty) and
-   „Zmieniono przy konwersji” (recordings converted to Ogg Opus with the sizes, a picture scaled down
-   to 1024 px, painted roads that became roads of the match). A copy the game would refuse says so
-   first, on a parchment note: „Kopia jest wersją roboczą. Gra jej nie wczyta, dopóki nie naprawisz 1
-   problemu: …”, naming the first blocking row. Buttons „Otwórz Sprawdzenie” and „OK” (primary). The
-   same rows are rows of Sprawdzenie from then on. With both lists empty and nothing blocking, the
-   dialog is the toast „Mapa „{title}” wczytana jako kopia w nowym formacie. Wszystko się
-   przeniosło.”
+   them; texts and briefing pages the script names and the folder lacks, left empty), „Zachowano jako
+   tekst” (script lines the editor cannot type, kept as the original wrote them and read by the game as
+   before, with a note that the condition and action lines stand in their rules in „Reguły” and the
+   editor keeps the other rows without showing them) and „Zmieniono przy konwersji” (recordings
+   converted to Ogg Opus with the sizes, painted roads that became roads of the match, rules whose
+   condition the game never meets). A copy the game would refuse says so first, on a parchment note:
+   „Kopia jest wersją roboczą. Gra jej nie wczyta, dopóki tego nie poprawisz: …”, the first blocking
+   reason, a player named as the editor names it („Gracz 0 (niebieski)”). Buttons: the way to that
+   reason's fix where the editor has one, labelled as the standing notice labels it („Pokaż gracza”,
+   „Pokaż puste pola”), and „OK” (primary). The lists show on the copy's first opening in the window
+   that loaded it and are not stored with the map. With every list empty and nothing blocking, the
+   dialog is the toast „Mapa „{title}” wczytana jako kopia w nowym formacie. Wszystko się przeniosło.”
 4. *Result, several maps.* „Moje mapy” shows the new cards and one dialog, „Wczytano 2 z 3 map”,
-   lists every map: a converted one with „Nie przeniesiono: 2, zmieniono: 1. Szczegóły w Sprawdzeniu
-   tej mapy.” or „Wszystko się przeniosło.”, a refused one with a dashed edge and its reason.
-5. *A lone `map.dat`.* When the importer makes a terrain-only map of it, the map loads and the note
-   says „Wczytano sam teren. Żeby wczytać całą mapę, wybierz jej folder, a nie sam plik map.dat.”,
-   with „Nie przeniesiono” naming the missing script (no players, buildings, people or rules) and the
-   missing texts. When it cannot, the refusal below names the folder as the thing to pick.
+   which says the copies are saved in „Moje mapy” and lists every map: a converted one with „Nie
+   przeniesiono: 2, zachowano jako tekst: 14, zmieniono: 1. Szczegóły zobaczysz, gdy otworzysz tę
+   mapę.” or „Wszystko się przeniosło.”, a draft with its reason, a refused one with a dashed edge and
+   its reason.
+5. *A lone `map.dat`.* When the importer makes a terrain-only map of it, the map loads whatever the
+   file is called, and the dialog says „Wczytano sam teren. Żeby wczytać całą mapę, wybierz jej folder,
+   a nie sam plik map.dat.”, with „Nie przeniesiono” naming the missing script (no players, buildings,
+   people or rules) and the missing texts. When it cannot, the refusal below names the folder as the
+   thing to pick. A folder's name never refuses its map either.
 
-A refusal is the dialog „Nie wczytano mapy” with the picked name as its subtitle. Its one sentence
-says what the picked thing lacks and what to pick instead, then „W „Moich mapach” nic się nie
-zmieniło.”, with „Wybierz inny plik” or „Wybierz inny folder” (primary) and „Zamknij”. The reasons:
+A refusal is one sentence on the line beside the buttons, in the refusal's colour: „Nie wczytano pliku
+„{name}”.” or „Nie wczytano folderu „{name}”.” and the reason, which says what the picked thing lacks
+and what to pick instead. The buttons keep the keyboard, and the next pick or drop replaces the
+sentence. The reasons:
 
 | Picked | Reason |
 | --- | --- |
-| a file or folder with no map in it | „W pliku „{name}” nie ma mapy. Mapa w starym formacie to folder z plikiem map.dat: wybierz archiwum, w którym jest taki folder.” |
-| a folder without `map.dat` | „W folderze „{name}” brakuje pliku map.dat, czyli terenu mapy. Wybierz folder, w którym leży map.dat.” |
-| a lone `map.dat` the importer cannot convert | „Sam plik map.dat nie wystarczy: brakuje {what}. Wybierz cały folder mapy.” |
-| a `map.dat` that does not decode | „Nie umiem odczytać terenu mapy „{name}”: plik map.dat jest uszkodzony albo pochodzi z innej gry.” |
+| a file or folder with no map in it | „Nie ma w nim mapy. Mapa starej gry to folder z plikiem map.dat: wybierz archiwum, w którym jest taki folder.” |
+| a folder without `map.dat` | „Brakuje w nim pliku map.dat, czyli terenu mapy. Wybierz folder, w którym leży map.dat.” |
+| a folder with no file at all | „W tym folderze nie ma plików. Wybierz folder, w którym leży map.dat.” |
+| a lone `map.dat` that does not decode | „Nie umiem odczytać terenu mapy: plik map.dat jest uszkodzony albo pochodzi z innej gry.” |
 | an archive of another kind, one over the import limit, files that could not be read, a conversion that did not start, two things dropped at once | the game's own `localImport` texts (`unsupported`, `tooLarge`, `readFailed`, `workerFailed`, `oneInput`) |
-| no room to store the copy | the „Nie zapisano” cause with its numbers, and „Otwórz Moje mapy” in place of the picker button |
+| no room to store the copy | „Za mało miejsca na tę mapę ({needs} MiB).” |
 
-A picture's size never refuses a map: this entrance scales it down and lists it under „Zmieniono przy
-konwersji”.
+A picture's size never refuses a map: the importer leaves a picture over the cap out. Scaling it down
+and listing it under „Zmieniono przy konwersji” waits until the importer reports such a picture in
+structure, not only in free text.
 
 **An editor map in the game's map list.** The game lists the author's maps in the lists their kind
 names (FORMAT.md `listing.types`: a Potyczka under „Wolna gra” and „Multiplayer”, a Scenariusz under
@@ -1516,9 +1528,10 @@ export note and „Zapisz do pliku” or „Zapisz do pliku (wersja robocza)”.
 - A computer player without a unit is a „Warto sprawdzić” row. On a Potyczka, a seat a person may take
   that has units but no headquarters is a „Warto sprawdzić” row too (the game accepts it, FORMAT.md
   "Places, groups, units"); on a Scenariusz it is no row.
-- What an import of an original-format map could not carry over (section 2 "Loading an
-  original-format map") are „Warto sprawdzić” rows from the first moment: one row per kind of
-  finding with its count, „Pokaż każdą” where the things can be shown, and „Tak ma być”.
+- What an import of an original-format map could not carry over or kept as text (section 2 "Loading
+  an original-format map") are „Warto sprawdzić” rows on the copy's first opening in the window that
+  loaded it: one row per kind of finding with its count, „Pokaż każdą” where the things can be shown,
+  and „Tak ma być”. They are not stored with the map, so a later opening lists none.
 - A closed player with units or with rules that name it gives the two rows of section 5 "Zamknięty
   gracz"; a trade offer at a building of a player no computer runs gives one row (section 5 „Oferty
   handlowe”).

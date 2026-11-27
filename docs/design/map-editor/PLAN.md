@@ -607,8 +607,8 @@ Goal: add, switch, rename and delete sub-maps; rules pick their target; export p
 
 #### M9-05 Original-format maps from disk (medium)
 Goal: an author picks or drops a map folder or archive in the original game's format; the editor
-converts it and opens the converted copy from „Moje mapy” (SPEC.md "Storage shared with the game",
-UI.md "First screen, library, dialogs").
+converts it, stores the copy in „Moje mapy” at once as a saved editor map under a new identity, and
+opens it (SPEC.md "Storage shared with the game", UI.md "First screen, library, dialogs").
 - From M9-02: „Wczytaj folder” stands disabled with the tooltip `first.folderWaits` in two places:
   the first screen's foot (`entries/editor/first-screen/view.ts`) and the actions row of „Moje mapy”
   (`library/view.ts` `buildParts`, `action(…, tip)`). „Wczytaj z pliku” works in both through
@@ -643,11 +643,15 @@ UI.md "First screen, library, dialogs").
   replacement; a test that each importer warning kind reaches the problem model; preview on web and
   desktop with a real map folder, a C2M and an archive holding several maps.
 - From the design gaps: UI.md "Loading an original-format map" is the flow: progress with „Anuluj”,
-  the list of an archive's maps, „Mapa wczytana” with „Nie przeniesiono” and „Zmieniono przy
-  konwersji”, the summary for several maps, and the refusal „Nie wczytano mapy” with the table of
-  reasons, each saying what the map lacks and what to pick. The dialog names a copy that is a draft:
+  the list of an archive's maps, „Mapa wczytana” with „Nie przeniesiono”, „Zachowano jako tekst” and
+  „Zmieniono przy konwersji”, the summary for several maps, and a refusal as one sentence on the line
+  beside the buttons with the table of reasons, each saying what the map lacks and what to pick. The dialog names a copy that is a draft:
   stored as an editor map, a converted original meets validation stages 7 and 10, which it never
   met as an original, so say in the report how many corpus maps become drafts this way.
+- Left for later: the conversion's rows live only for the copy's first opening in the window that
+  loaded it (no record or format field keeps them); downscaling an over-cap picture and listing it
+  waits for the importer to report it in structure (From M0-S7); joining sub-maps at the local import
+  waits too (From M1-07b).
 - From M1-06a: with `origin.kind: 'editor'` every lifted corpus map passes stage 7: the lift writes
   only names the pack has, and a line naming another stays raw. 20 of the 179 fail stage 10
   (`playable.personSeatWithoutUnit`), the maps a copy would open as a draft. The import's warnings
