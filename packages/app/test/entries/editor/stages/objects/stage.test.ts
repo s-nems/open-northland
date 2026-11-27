@@ -114,6 +114,7 @@ async function openedStage(
         { thing: 'shoal', label: 'Ławica ryb', search: { name: ['ławica'], graphic: [], category: [] } },
       ],
       grounds: GROUNDS,
+      measure: () => undefined,
       sprite: async () => null,
       chestReward: () => null,
       graphicLabel: () => null,

@@ -249,7 +249,7 @@ export function createPlayersStage(deps: PlayersStageDeps): PlayersStage {
     trail: deps.trail,
   });
   // „Porównanie startów”: the wide layout in place of the tabs, while it is open.
-  const comparison = createStartComparison(model, deps.objectMeasure, deps.choices.footprint);
+  const comparison = createStartComparison(model, deps.objectMeasure, deps.choices);
   /** Where the map stands, which a row of the comparison opens when it is hidden. */
   let pane: PaneState = 'side';
   const compareView = createCompareView({

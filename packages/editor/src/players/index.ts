@@ -1,18 +1,19 @@
+export { lowestOf } from './comparison/marks.js';
 export {
   COMPARISON_RADIUS_HEXES,
-  createWalkFlood,
-  lowestOf,
   type MeasuredObject,
   type ObjectMeasure,
   type StartContents,
   type Surroundings,
-  startContents,
-  surroundingsOf,
-  type WalkFlood,
-  type WalkGoal,
-  type WalkingGround,
-  type WalkRoute,
-} from './comparison.js';
+} from './comparison/measure.js';
+export {
+  type ComparedGround,
+  type ComparedMap,
+  type ComparedSeat,
+  compareStarts,
+  type RivalDistance,
+} from './comparison/rows.js';
+export { createWalkFlood, type WalkFlood } from './comparison/walk.js';
 export {
   type ControlChange,
   isBlankPlan,

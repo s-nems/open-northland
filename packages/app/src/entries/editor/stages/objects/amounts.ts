@@ -1,6 +1,7 @@
 import { HALF_CELLS_PER_CELL } from '@open-northland/data';
 import { type EditorTerrain, NO_OBJECT } from '@open-northland/editor/model';
 import type { LandscapeKind } from '@open-northland/editor/objects';
+import type { MeasuredObject, ObjectMeasure } from '@open-northland/editor/players';
 import { authoredDepositUnits } from '../../../../game/sandbox/map-spawn.js';
 import type { AmountSource } from '../../layers/amounts.js';
 import type { CatalogueEntry } from './catalogue.js';
@@ -28,6 +29,26 @@ export function depositUnits(kind: LandscapeKind, level: number): number {
   return level >= 1 && level <= kind.states
     ? authoredDepositUnits(kind.highest, level, kind.states)
     : kind.highest;
+}
+
+/**
+ * What „Porównanie startów” makes of the catalogue's kinds (UI.md "Porównanie startów"): an object of
+ * „Drzewa” is a tree; a rock and a deposit hold the units of their good the game gives their level, as
+ * „Zasoby złóż” writes them, a deposit's good by the game's name of it.
+ */
+export function objectMeasure(catalogue: readonly CatalogueEntry[]): ObjectMeasure {
+  const kinds = new Map<string, (level: number) => MeasuredObject>();
+  for (const entry of catalogue) {
+    if (entry.thing !== 'landscape') continue;
+    const { kind, level } = entry;
+    if (kind.category === 'trees') kinds.set(kind.name, () => ({ column: 'trees' }));
+    if (level.kind !== 'amount') continue;
+    if (kind.category === 'rocks')
+      kinds.set(kind.name, (at) => ({ column: 'stone', units: depositUnits(kind, at) }));
+    if (kind.category === 'deposits')
+      kinds.set(kind.name, (at) => ({ column: 'deposits', good: level.good, units: depositUnits(kind, at) }));
+  }
+  return (name, level) => kinds.get(name)?.(level);
 }
 
 /** How much each deposit of `terrain` holds and how many fish each shoal has: what „Zasoby złóż” writes

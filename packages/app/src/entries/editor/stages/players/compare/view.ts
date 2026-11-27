@@ -1,5 +1,5 @@
 import type { Seat } from '@open-northland/data/map-format';
-import { COMPARISON_RADIUS_HEXES, lowestOf } from '@open-northland/editor/players';
+import { COMPARISON_RADIUS_HEXES, type ComparedSeat, lowestOf } from '@open-northland/editor/players';
 import { GLYPH } from '../../../../../hud/dom/icons.js';
 import { button, element, setHidden, setTip, write } from '../../../../../hud/dom/parts/dom.js';
 import { bcp47Tag, formatMessage, pluralForm } from '../../../../../i18n/index.js';
@@ -8,7 +8,7 @@ import type { PaneState } from '../../../shell/layout.js';
 import type { PlayersContext } from '../context.js';
 import { seatBadge } from '../teams.js';
 import { type PlayersView, seatName, seatText } from '../view.js';
-import type { ComparedSeat, StartComparison } from './rows.js';
+import type { StartComparison } from './rows.js';
 import './compare.css';
 
 /** The measured columns, in the table's order. */
@@ -226,7 +226,7 @@ export function createCompareView(deps: CompareViewDeps): CompareView {
   function refresh(): void {
     const kept = focusedKey(root);
     const view = ctx.read();
-    const rows = deps.comparison.rows(view, ctx.map.world());
+    const rows = deps.comparison.rows(ctx.map.world());
     const measured = rows.filter((row): row is Measured => row.state === 'measured');
     const lowest = new Map<Column, number>();
     for (const column of COLUMNS) {

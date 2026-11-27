@@ -57,7 +57,6 @@ import { createObjectGhost } from '../stages/objects/ghost.js';
 import { createObjectMarks } from '../stages/objects/marks.js';
 import { createObjectsStage, type ObjectsContent } from '../stages/objects/stage.js';
 import type { PlayerChoices } from '../stages/players/choices.js';
-import { objectMeasure } from '../stages/players/compare/rows.js';
 import { createPlayersStage } from '../stages/players/stage.js';
 import type { ContentChoices, MapChoice } from '../stages/rules/addons/choices.js';
 import type { ContentNames } from '../stages/rules/content-names.js';
@@ -688,7 +687,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     ruleContent: deps.ruleContent,
     ruleChoices: deps.ruleChoices,
     planMap: mapOver(planMarks),
-    objectMeasure: objectMeasure(deps.objects.catalogue),
+    objectMeasure: deps.objects.measure,
     frame: () => frame.element,
     wide: (on) => frame.setWide('players', on),
     togglePane: () => frame.togglePane(),

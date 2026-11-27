@@ -7,7 +7,7 @@ import {
   type LandscapeKind,
   type LatticeNode,
 } from '@open-northland/editor/objects';
-import { type HeadquartersTest, headquartersOf } from '@open-northland/editor/players';
+import { type HeadquartersTest, headquartersOf, type ObjectMeasure } from '@open-northland/editor/players';
 import { BRUSH_SIZE } from '@open-northland/editor/terrain';
 import type { MapObjectSprite } from '@open-northland/render';
 import type { ChestKind } from '@open-northland/sim';
@@ -74,6 +74,8 @@ export interface ObjectsContent {
   readonly catalogue: readonly CatalogueEntry[];
   /** The kinds of the map's ground patterns. */
   readonly grounds: GroundTable;
+  /** What each landscape object is to „Porównanie startów”. */
+  readonly measure: ObjectMeasure;
   /** The sprite the map's loader gives a kind at a level. */
   readonly sprite: (name: string, level: number) => Promise<MapObjectSprite | null>;
   /** What a chest of `kind` with contents type `contents` hands out, null for no reward of its own. */

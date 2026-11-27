@@ -1,0 +1,135 @@
+import { HALF_CELLS_PER_CELL } from '@open-northland/data';
+import type { ScriptDocument, Seat } from '@open-northland/data/map-format';
+import type { EditorTerrain } from '../../model/index.js';
+import type { BuildingGround, StartNode } from '../placing.js';
+import { teamOf, teamsOf } from '../relations.js';
+import { startOf } from '../start-units.js';
+import type { HeadquartersTest } from '../starts.js';
+import {
+  type ObjectMeasure,
+  type StartContents,
+  type Surroundings,
+  startContents,
+  surroundingsOf,
+} from './measure.js';
+import type { WalkFlood, WalkGoal, WalkingGround } from './walk.js';
+
+/** The world the comparison measures on, node by node of the half-cell lattice, row-major. */
+export interface ComparedGround {
+  readonly width: number;
+  readonly height: number;
+  /** Each node's open `HEX_EDGE` bits: the ground lattice's edges, the steps the ground allows. */
+  readonly edges: ArrayLike<number>;
+  /** Whether a settler may walk onto the node, as what stands on the map lets it. */
+  walks(node: number): boolean;
+  /** Whether a building's walls may stand on the node. */
+  builds(node: number): boolean;
+  /** The ground building `house` at `level` takes with its anchor at `at`; null for one without a
+   *  footprint. */
+  footprint(house: string, level: number, at: StartNode): BuildingGround | null;
+  /** The hexes from one node to another in a straight line. */
+  hexesBetween(from: StartNode, to: StartNode): number;
+}
+
+/** The map a comparison reads: its script, its terrain, the world over them and what the objects are. */
+export interface ComparedMap {
+  readonly script: ScriptDocument;
+  readonly terrain: EditorTerrain;
+  readonly ground: ComparedGround;
+  readonly isHeadquarters: HeadquartersTest;
+  readonly measure: ObjectMeasure;
+}
+
+/** The nearest rival of a start: none to race, one reached by the walking route, or the nearest by the
+ *  straight line where the ground joins none. */
+export type RivalDistance =
+  | { readonly kind: 'none' }
+  | { readonly kind: 'walk'; readonly seat: Seat; readonly hexes: number }
+  | { readonly kind: 'unreachable'; readonly seat: Seat; readonly hexes: number };
+
+/** A seat's row of the comparison: a closed seat is not in the match, a seat without a headquarters has
+ *  no start to measure. */
+export type ComparedSeat =
+  | { readonly seat: Seat; readonly state: 'closed' | 'noStart' }
+  | {
+      readonly seat: Seat;
+      readonly state: 'measured';
+      readonly contents: StartContents;
+      readonly surroundings: Surroundings;
+      readonly rival: RivalDistance;
+    };
+
+/**
+ * Every seat of `map` in number order: what its start holds, what lies round it, the objects as the map's
+ * measure reads them and the room to build as the ground gives it, and the walking route to its nearest
+ * rival, a seat in the match outside its team, along the ground's edges onto the nodes a settler walks,
+ * the starts' headquarters walked through. `flood` keeps the walks' scratch.
+ */
+export function compareStarts(map: ComparedMap, flood: WalkFlood): readonly ComparedSeat[] {
+  const { script, terrain, ground } = map;
+  const { width, height } = ground;
+  const inside = ({ hx, hy }: StartNode) => hx >= 0 && hy >= 0 && hx < width && hy < height;
+  const starts = script.seats.flatMap((entry) => {
+    const start =
+      entry.type === 'none' ? null : startOf(script, entry.seat, map.isHeadquarters, width, height);
+    return start === null ? [] : [{ seat: entry.seat, start }];
+  });
+  // The walk enters the headquarters it starts and ends in, which stand on the ground it walks.
+  const through = new Set<number>();
+  for (const { start } of starts) {
+    const { hx, hy, house, level } = start.headquarters;
+    for (const node of [{ hx, hy }, ...(ground.footprint(house, level, { hx, hy })?.walls ?? [])])
+      if (inside(node)) through.add(node.hy * width + node.hx);
+  }
+  const walking: WalkingGround = {
+    width,
+    height,
+    edges: ground.edges,
+    enters: (node) => ground.walks(node) || through.has(node),
+  };
+  // The world stands on the terrain's lattice but while a resize builds the view anew.
+  const sameLattice =
+    terrain.width * HALF_CELLS_PER_CELL === width && terrain.height * HALF_CELLS_PER_CELL === height;
+  const builds = (node: number) => sameLattice && ground.builds(node);
+  const goals: WalkGoal[] = starts.map(({ seat, start }) => ({
+    seat,
+    hx: start.headquarters.hx,
+    hy: start.headquarters.hy,
+  }));
+  const teams = teamsOf(script);
+  const measured = new Map(
+    starts.map(({ seat, start }) => {
+      const at = { hx: start.headquarters.hx, hy: start.headquarters.hy };
+      const team = teamOf(teams, seat) ?? [seat];
+      const rivals = goals.filter((goal) => !team.includes(goal.seat));
+      const row: ComparedSeat = {
+        seat,
+        state: 'measured',
+        contents: startContents(start),
+        surroundings: surroundingsOf(terrain, at, builds, map.measure),
+        rival: rivalOf(flood.nearest(walking, at, rivals), at, rivals, ground),
+      };
+      return [seat, row];
+    }),
+  );
+  return [...script.seats]
+    .sort((a, b) => a.seat - b.seat)
+    .map(
+      (entry): ComparedSeat =>
+        measured.get(entry.seat) ?? { seat: entry.seat, state: entry.type === 'none' ? 'closed' : 'noStart' },
+    );
+}
+
+/** The rival the walk reached from `at`, else the nearest of `rivals` in a straight line. */
+function rivalOf(
+  route: { readonly seat: Seat; readonly hexes: number } | null,
+  at: StartNode,
+  rivals: readonly WalkGoal[],
+  ground: ComparedGround,
+): RivalDistance {
+  if (route !== null) return { kind: 'walk', ...route };
+  const [nearest] = rivals
+    .map((rival) => ({ seat: rival.seat, hexes: ground.hexesBetween(at, rival) }))
+    .sort((a, b) => a.hexes - b.hexes || a.seat - b.seat);
+  return nearest === undefined ? { kind: 'none' } : { kind: 'unreachable', ...nearest };
+}
