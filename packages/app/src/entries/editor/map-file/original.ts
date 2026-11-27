@@ -1,8 +1,8 @@
-import type { MetaDocument } from '@open-northland/data/map-format';
+import { MAP_ID_LENGTH, MapId, type MetaDocument } from '@open-northland/data/map-format';
 import type { ConversionNotes } from '@open-northland/editor/check';
 import type { CopyStamp } from '@open-northland/editor/io';
 import { HOIX_MARKER } from '@open-northland/formats/mapdat/container';
-import { MAP_DAT_FILE } from '@open-northland/map-import/input';
+import { DEFAULT_ROOT_NAME, MAP_DAT_FILE, mapIdFromFolderName } from '@open-northland/map-import/input';
 import type { LocalImportOptions } from '../../../content/local-import/client.js';
 import type { PreparedLocalImport } from '../../../content/local-import/convert.js';
 import type { LocalMapInput } from '../../../content/local-import/input.js';
@@ -19,16 +19,26 @@ export interface OriginalInput {
   readonly lone: boolean;
 }
 
-/** `input` as the conversion reads it: a file that opens as a `map.dat` becomes a folder of it alone,
- *  named after the file; anything else stays as it was picked. */
+/** The name a picked folder converts under, which the id of a map at its top is slugged from: its own
+ *  where that slugs to an id, else its slug cut to an id's length, else the importer's stand-in. */
+function folderName(name: string): string {
+  const slug = mapIdFromFolderName(name);
+  if (MapId.safeParse(slug).success) return name;
+  const cut = slug.slice(0, MAP_ID_LENGTH);
+  return cut === '' ? DEFAULT_ROOT_NAME : cut;
+}
+
+/** `input` as the conversion reads it: a file that opens as a `map.dat` becomes a folder of it alone
+ *  under the importer's stand-in name, a folder takes a name it converts under, and an archive stays
+ *  as it was picked; so the name of a lone file or a folder never refuses its map. */
 export async function originalInput(input: LocalMapInput): Promise<OriginalInput> {
-  if (input.kind !== 'archive' || input.file.size < MAP_DAT_MARKER_BYTES) return { input, lone: false };
+  if (input.kind === 'folder') return { input: { ...input, name: folderName(input.name) }, lone: false };
+  if (input.file.size < MAP_DAT_MARKER_BYTES) return { input, lone: false };
   const head = new DataView(await input.file.slice(0, MAP_DAT_MARKER_BYTES).arrayBuffer());
   if (head.byteLength < MAP_DAT_MARKER_BYTES || head.getUint32(0, true) !== HOIX_MARKER)
     return { input, lone: false };
-  const dot = input.name.lastIndexOf('.');
-  const name = dot > 0 ? input.name.slice(0, dot) : input.name;
-  return { input: { kind: 'folder', name, files: [{ path: MAP_DAT_FILE, file: input.file }] }, lone: true };
+  const files = [{ path: MAP_DAT_FILE, file: input.file }];
+  return { input: { kind: 'folder', name: DEFAULT_ROOT_NAME, files }, lone: true };
 }
 
 /** One map of a picked file or folder as it ended: in the library, or not with why. */

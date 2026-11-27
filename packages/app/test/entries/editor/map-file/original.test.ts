@@ -110,13 +110,25 @@ describe('an original-format map loaded from disk', () => {
     const { load } = entrance();
     expect(await originalInput(file('Wyspa.dat', mapDat()))).toMatchObject({
       lone: true,
-      input: { kind: 'folder', name: 'Wyspa', files: [{ path: 'map.dat' }] },
+      input: { kind: 'folder', name: 'map', files: [{ path: 'map.dat' }] },
     });
     const loaded = await load(file('Wyspa.dat', mapDat()));
     expect(loaded).toMatchObject({
       kind: 'one',
       notes: { lost: [{ kind: 'noScript' }, { kind: 'noTexts' }] },
     });
+  });
+
+  it('converts a lone map.dat and a folder whatever their names spell', async () => {
+    const { load } = entrance();
+    const long = 'Wyspa'.repeat(40);
+    const cases: [string, LocalMapInput][] = [
+      ['a lone map.dat of a Cyrillic name', file('Карта.dat', mapDat())],
+      ['a lone map.dat of a name past an id', file(`${long}.dat`, mapDat())],
+      ['a folder of a Cyrillic name', folder('Карта', plaintextMap('Dolina'))],
+      ['a folder of a name past an id', folder(long, plaintextMap('Dolina'))],
+    ];
+    for (const [what, input] of cases) expect([what, (await load(input)).kind]).toEqual([what, 'one']);
   });
 
   it('lists the maps of a pack for the author, stores those chosen and names the one that did not convert', async () => {

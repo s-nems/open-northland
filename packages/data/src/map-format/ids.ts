@@ -10,9 +10,12 @@ function numberedId<const Prefix extends string>(prefix: Prefix) {
   return z.templateLiteral([prefix, z.number()]).check(z.regex(new RegExp(`^${prefix}${ID_NUMBER}$`)));
 }
 
+/** The most characters a map's id holds. */
+export const MAP_ID_LENGTH = 128;
+
 /** A map's id: the folder slug of a converted original, or the lowercase UUID v4 an editor or
  *  generator map gets, which the slug form also admits. */
-export const MapId = z.string().regex(/^[a-z0-9_-]{1,128}$/);
+export const MapId = z.string().regex(new RegExp(`^[a-z0-9_-]{1,${MAP_ID_LENGTH}}$`));
 export type MapId = z.infer<typeof MapId>;
 
 export const SubMapId = numberedId('s');
