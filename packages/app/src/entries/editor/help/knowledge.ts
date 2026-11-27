@@ -11,6 +11,8 @@ import { messages } from '../../../i18n/index.js';
  */
 export interface EditorKnowledge {
   open(): void;
+  /** Close the window, as the help opening over it does. */
+  close(): void;
   /** The window while it shows, which Esc closes once its view takes no Esc of its own. */
   shown(): { close(): void } | undefined;
   dispose(): void;
@@ -40,19 +42,23 @@ export function createEditorKnowledge(plane: HTMLElement, closed: () => void): E
     closed();
   };
   window.onDismiss(putAway);
+  const close = (): void => {
+    if (!window.isOpen()) return;
+    window.close();
+    putAway();
+  };
   return {
     open() {
       window.show();
       // The window takes the keyboard itself as it opens, as a popover does.
       window.focus();
     },
+    close,
     shown: () =>
       window.isOpen()
         ? {
             close() {
-              if (window.escape()) return;
-              window.close();
-              putAway();
+              if (!window.escape()) close();
             },
           }
         : undefined,

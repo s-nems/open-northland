@@ -1119,9 +1119,12 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     },
     leave,
   });
-  /** Help opens on the page of the stage open now. */
+  /** Help takes Knowledge's place and opens on the page of the stage open now. */
   const toggleHelp = (): void => {
-    if (!help.open) helpPages.openAt(stage);
+    if (!help.open) {
+      knowledge.close();
+      helpPages.openAt(stage);
+    }
     toggle(help);
   };
   const scopeSwitch = createScopeSwitch(frame.element, top.scope, {
