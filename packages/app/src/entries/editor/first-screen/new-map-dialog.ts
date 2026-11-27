@@ -1,4 +1,4 @@
-import { MAP_SIDE } from '@open-northland/editor/model';
+import { type CellSize, MAP_SIDE } from '@open-northland/editor/model';
 import type { MapKind } from '@open-northland/editor/players';
 import {
   button,
@@ -102,49 +102,39 @@ function choiceRow<Choice extends string>(
   return { row, tiles, show };
 }
 
+/** What the size, ground and name rows hold: a size the editor takes, one ground and the name as its
+ *  field takes it. */
+export interface MapFieldValues {
+  readonly size: CellSize;
+  readonly ground: string;
+  readonly name: string;
+}
+
+/** The rows „Nowa mapa” and „Nowa mapa podrzędna” share. */
+export interface MapFields {
+  /** The size row, the author's own sides, the ground row and the name, in order. */
+  readonly rows: readonly HTMLElement[];
+  /** What the rows hold, null while a side is refused. */
+  read(): MapFieldValues | null;
+  /** The name field, the keyboard's first stop. */
+  readonly name: HTMLInputElement;
+}
+
 /**
- * „Nowa mapa” (UI.md "First screen, library, dialogs"): the kind with its sentence, a preset size or
- * one of the author's own up to 1000 cells a side, the ground the whole map starts as with a piece of
- * its texture, and the name. A side the editor refuses is said on its field's own line and holds
- * „Utwórz mapę”; Enter outside a choice creates the map. Each row of choices is one tab stop walked
- * with the arrows.
+ * A preset size or one of the author's own up to 1000 cells a side, the ground the map starts as with
+ * a piece of its texture, and the name, which starts as `name`. A side the editor refuses is said on its
+ * field's own line. `changed` is told whenever what the rows hold may have changed. Each row of choices
+ * is one tab stop walked with the arrows.
  */
-export function openNewMapDialog(deps: NewMapDialogDeps): { close(): void } {
-  const { words } = deps;
+export function createMapFields(
+  words: EditorMessages,
+  swatches: Promise<ReadonlyMap<string, GroundSwatch>>,
+  name: string,
+  changed: () => void,
+): MapFields {
   const own = words.first.newMap;
-  let kind: MapKind = DEFAULT_KIND;
   let size: SizeChoice = SIZE_PRESETS.find((preset) => preset.side === DEFAULT_SIDE)?.id ?? CUSTOM;
   let ground: string = DEFAULT_GROUND;
-
-  const dialog = openEditorDialog({
-    title: own.title,
-    subtitle: own.subtitle,
-    width: DIALOG_WIDTH,
-    scale: deps.scale,
-    closeLabel: messages().hud.shell.close,
-    closed: deps.closed,
-    actions: {
-      cancel: own.cancel,
-      primary: {
-        label: own.create,
-        run: () => {
-          const asked = requested();
-          if (asked !== null) deps.create(asked);
-        },
-      },
-    },
-  });
-  const { primary } = dialog;
-  // A held button keeps the dialog open: its press does nothing.
-  primary.addEventListener(
-    'click',
-    (event) => {
-      if (!isDisabled(primary)) return;
-      event.preventDefault();
-      event.stopImmediatePropagation();
-    },
-    { capture: true },
-  );
   const label = (text: string): HTMLElement => {
     const node = element('h3', 'editor-first__label');
     write(node, text);
@@ -156,30 +146,15 @@ export function openNewMapDialog(deps: NewMapDialogDeps): { close(): void } {
     return node;
   };
 
-  const kinds = choiceRow(
-    own.kind,
-    KINDS,
-    (each, tile) => {
-      const name = element('b', '');
-      write(name, own.kinds[each].name);
-      tile.append(name, small(own.kinds[each].note));
-    },
-    () => kind,
-    (each) => {
-      kind = each;
-    },
-  );
-  kinds.row.classList.add('editor-first__tiles--kind');
-
   const sizes = choiceRow(
     own.size,
     SIZE_CHOICES,
     (each, tile) => {
-      const name = element('b', '');
-      write(name, own.sizes[each]);
+      const sizeName = element('b', '');
+      write(sizeName, own.sizes[each]);
       const preset = SIZE_PRESETS.find((one) => one.id === each);
       tile.append(
-        name,
+        sizeName,
         small(
           preset === undefined
             ? formatMessage(own.customNote, { least: MAP_SIDE.least, most: MAP_SIDE.most })
@@ -219,11 +194,11 @@ export function openNewMapDialog(deps: NewMapDialogDeps): { close(): void } {
     NEW_MAP_GROUNDS,
     (each, tile) => {
       const chip = element('i', 'editor-first__chip');
-      const name = element('span', '');
+      const groundText = element('span', '');
       const groundLabel = groundName(words.terrain, each);
-      write(name, groundLabel);
+      write(groundText, groundLabel);
       setTip(tile, formatMessage(own.groundTip, { ground: groundLabel }));
-      tile.append(chip, name);
+      tile.append(chip, groundText);
     },
     () => ground,
     (each) => {
@@ -231,9 +206,9 @@ export function openNewMapDialog(deps: NewMapDialogDeps): { close(): void } {
     },
   );
   grounds.row.classList.add('editor-first__tiles--ground');
-  void deps.swatches.then((swatches) => {
+  void swatches.then((held) => {
     for (const tile of grounds.tiles) {
-      const swatch = swatches.get(tile.dataset.choice ?? '');
+      const swatch = held.get(tile.dataset.choice ?? '');
       const chip = tile.querySelector<HTMLElement>('.editor-first__chip');
       if (swatch === undefined || chip === null) continue;
       if (swatch.colour !== undefined) setColourVar(chip, '--editor-ground', swatch.colour);
@@ -245,50 +220,120 @@ export function openNewMapDialog(deps: NewMapDialogDeps): { close(): void } {
   const nameField = element('label', 'editor-first__name');
   const nameCaption = element('span', '');
   write(nameCaption, own.name);
-  const name = quietTextField(element('input', 'editor-first__nameinput'));
-  name.maxLength = OFFERED_NAME_CHARS;
-  name.value = words.shell.blankMap;
-  nameField.append(nameCaption, name);
+  const nameInput = quietTextField(element('input', 'editor-first__nameinput'));
+  nameInput.maxLength = OFFERED_NAME_CHARS;
+  nameInput.value = name;
+  nameInput.addEventListener('input', changed);
+  nameField.append(nameCaption, nameInput);
 
-  dialog.body.append(
-    label(own.kind),
-    kinds.row,
-    label(own.size),
-    sizes.row,
-    custom,
-    label(own.ground),
-    grounds.row,
-    nameField,
-  );
-  settle();
-  name.focus();
-  name.select();
-
-  /** The sides the size choice gives, or the fields' sides, null while one of them is refused. */
-  function requested(): NewMapRequest | null {
+  function read(): MapFieldValues | null {
     const preset = SIZE_PRESETS.find((one) => one.id === size);
-    const typed = typedName(name.value);
-    const request = (w: number, h: number): NewMapRequest => ({
-      kind,
-      size: { width: w, height: h },
-      ground,
-      name: typed === words.shell.blankMap ? '' : typed,
-    });
-    if (preset !== undefined) return request(preset.side, preset.side);
+    const typed = typedName(nameInput.value);
+    if (preset !== undefined)
+      return { size: { width: preset.side, height: preset.side }, ground, name: typed };
     const [w, h] = [readSide(width.input.value), readSide(height.input.value)];
-    return 'side' in w && 'side' in h ? request(w.side, h.side) : null;
+    return 'side' in w && 'side' in h
+      ? { size: { width: w.side, height: h.side }, ground, name: typed }
+      : null;
   }
 
-  function settle(): void {
+  /** The author's own sides show for that choice, each with what it refuses. */
+  function showSides(): void {
     const typed = size === CUSTOM;
     setHidden(custom, !typed);
     for (const field of [width, height]) {
-      const read = readSide(field.input.value);
-      if (typed && 'refused' in read) field.note.say(sideRefusalText(read.refused, words.terrain.resize));
+      const sideRead = readSide(field.input.value);
+      if (typed && 'refused' in sideRead)
+        field.note.say(sideRefusalText(sideRead.refused, words.terrain.resize));
       else setHidden(field.note.element, true);
     }
-    setDisabled(primary, requested() === null);
+  }
+  function settle(): void {
+    showSides();
+    changed();
+  }
+  showSides();
+  return {
+    rows: [label(own.size), sizes.row, custom, label(own.ground), grounds.row, nameField],
+    read,
+    name: nameInput,
+  };
+}
+
+/**
+ * „Nowa mapa” (UI.md "First screen, library, dialogs"): the kind with its sentence, then the size, the
+ * ground and the name of {@link createMapFields}. A refused side holds „Utwórz mapę”; Enter outside a
+ * choice creates the map.
+ */
+export function openNewMapDialog(deps: NewMapDialogDeps): { close(): void } {
+  const { words } = deps;
+  const own = words.first.newMap;
+  let kind: MapKind = DEFAULT_KIND;
+
+  const dialog = openEditorDialog({
+    title: own.title,
+    subtitle: own.subtitle,
+    width: DIALOG_WIDTH,
+    scale: deps.scale,
+    closeLabel: messages().hud.shell.close,
+    closed: deps.closed,
+    actions: {
+      cancel: own.cancel,
+      primary: {
+        label: own.create,
+        run: () => {
+          const asked = requested();
+          if (asked !== null) deps.create(asked);
+        },
+      },
+    },
+  });
+  holdWhileRefused(dialog.primary);
+  const label = element('h3', 'editor-first__label');
+  write(label, own.kind);
+  const kinds = choiceRow(
+    own.kind,
+    KINDS,
+    (each, tile) => {
+      const kindName = element('b', '');
+      write(kindName, own.kinds[each].name);
+      const note = element('small', '');
+      write(note, own.kinds[each].note);
+      tile.append(kindName, note);
+    },
+    () => kind,
+    (each) => {
+      kind = each;
+    },
+  );
+  kinds.row.classList.add('editor-first__tiles--kind');
+  const fields = createMapFields(words, deps.swatches, words.shell.blankMap, () =>
+    setDisabled(dialog.primary, requested() === null),
+  );
+  dialog.body.append(label, kinds.row, ...fields.rows);
+  setDisabled(dialog.primary, requested() === null);
+  fields.name.focus();
+  fields.name.select();
+
+  /** The map the rows ask for, null while a side is refused. */
+  function requested(): NewMapRequest | null {
+    const read = fields.read();
+    if (read === null) return null;
+    return { kind, ...read, name: read.name === words.shell.blankMap ? '' : read.name };
   }
 
   return dialog;
+}
+
+/** A primary button held by `setDisabled` keeps its dialog open: its press does nothing. */
+export function holdWhileRefused(primary: HTMLButtonElement): void {
+  primary.addEventListener(
+    'click',
+    (event) => {
+      if (!isDisabled(primary)) return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+    },
+    { capture: true },
+  );
 }
