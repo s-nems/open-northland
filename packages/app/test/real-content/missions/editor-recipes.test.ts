@@ -108,6 +108,7 @@ async function savedWorld(edit: (model: MapModel, history: History) => void): Pr
     model,
     stored: opened.stored,
     content: loweringRowsOf(ir),
+    names,
     connect: () => directLink(library.open),
     desktopPort: () => null,
     stamp: () => SAVED,
@@ -121,7 +122,7 @@ async function savedWorld(edit: (model: MapModel, history: History) => void): Pr
   const registry = createMapSourceRegistry({
     shipped: async () => shipped,
     store: () => store,
-    irVersion: IR_VERSION,
+    running: { build: null, pack: null, irVersion: IR_VERSION },
   });
   const fetchFile = await registry.fetchFor(COPY.id);
   const [terrain, lowered] = await Promise.all([
