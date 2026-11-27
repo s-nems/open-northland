@@ -34,7 +34,7 @@ import {
   MapScriptUnreadable,
   mapContentNamesOf,
 } from '../../content/map/loader.js';
-import { refusalText, rosterNaming } from '../../content/map/refusal-text.js';
+import { refusalNaming, refusalText } from '../../content/map/refusal-text.js';
 import { loadRealTerrain, MissingTerrainError } from '../../content/map/terrain.js';
 import { findMapSource, mapFetch } from '../../content/map-source/index.js';
 import type { LoadedMapObjects } from '../../content/object-gfx/objects.js';
@@ -264,7 +264,8 @@ async function openedMap(
   const source = await findMapSource(mapId).catch(() => null);
   // The author fixes a map of the editor there; a newer one this build cannot edit either.
   const editable = source?.editor === true && checked.stage !== 'version';
-  haltOnRefusedMap(mapId, refusalText(checked, rosterNaming(source?.entry.players ?? [])), editable);
+  const naming = refusalNaming(source?.entry.players ?? [], source?.editor === true);
+  haltOnRefusedMap(mapId, refusalText(checked, naming), editable);
   return REFUSED;
 }
 

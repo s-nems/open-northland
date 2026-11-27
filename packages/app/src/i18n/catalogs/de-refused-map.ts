@@ -68,5 +68,9 @@ export const deRefusedMap = {
     noPersonSeat: 'Die Karte hat keinen Spieler, den ein Mensch spielen kann.',
     seatWithoutUnit: 'Spieler {seat} ({name}) hat keine einzige Einheit.',
     unnamedSeatWithoutUnit: 'Spieler {seat} hat keine einzige Einheit.',
+    editorSeatWithoutUnit: 'Spieler „{name}“ (im Editor: Spieler {seat}) hat keine einzige Einheit.',
+    unnamedEditorSeatWithoutUnit: 'Im Editor hat Spieler {seat} keine einzige Einheit.',
+    editorUnlistedModuleSeat:
+      'Ein Zusatz der Karte nennt einen Spieler, den es auf der Karte nicht gibt (im Editor: Spieler {seat}).',
   },
 } as const;

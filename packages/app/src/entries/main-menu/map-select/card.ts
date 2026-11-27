@@ -1,5 +1,5 @@
 import { playerSwatchHex } from '../../../catalog/roster.js';
-import { refusalText, rosterNaming } from '../../../content/map/refusal-text.js';
+import { refusalNaming, refusalText } from '../../../content/map/refusal-text.js';
 import type { LocalizedMapString } from '../../../game/map/strings.js';
 import {
   type MapTextLanguageControl,
@@ -101,7 +101,7 @@ function mapTags(item: MapSelectItem): readonly { readonly text: string; readonl
 export function refusedReason(item: MapSelectItem): string | null {
   const { refused } = item;
   if (refused === undefined) return null;
-  if (refused.kind === 'draft') return refusalText(refused.stage, rosterNaming(item.players));
+  if (refused.kind === 'draft') return refusalText(refused.stage, refusalNaming(item.players, item.editor));
   return refusalText({
     refusals: [{ reason: 'version.newer', params: { release: refused.release } }],
     omitted: 0,

@@ -66,5 +66,9 @@ export const ruRefusedMap = {
     noPersonSeat: 'На карте нет игрока, за которого может играть человек.',
     seatWithoutUnit: 'У игрока {seat} ({name}) нет ни одного юнита.',
     unnamedSeatWithoutUnit: 'У игрока {seat} нет ни одного юнита.',
+    editorSeatWithoutUnit: 'У игрока «{name}» (в редакторе: игрок {seat}) нет ни одного юнита.',
+    unnamedEditorSeatWithoutUnit: 'В редакторе у игрока {seat} нет ни одного юнита.',
+    editorUnlistedModuleSeat:
+      'Дополнение карты указывает игрока, которого на карте нет (в редакторе: игрок {seat}).',
   },
 } as const;

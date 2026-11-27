@@ -110,7 +110,7 @@ describe('„Zagraj”', () => {
     play.start();
     expect(dialogText()).toContain('Zagraj na tej mapie');
     expect(dialogText()).toContain('wybierz „Wróć do edytora” w menu gry');
-    expect(dialogText()).toContain('W scenariuszu grasz jako gracz 0 (niebieski).');
+    expect(dialogText()).toContain('W scenariuszu zagrasz jako „niebieski” (gracz 0, w poczekalni Gracz 1).');
     expect(dialogText()).not.toContain('Ta kopia');
     // A second press while it asks opens nothing more.
     play.start();

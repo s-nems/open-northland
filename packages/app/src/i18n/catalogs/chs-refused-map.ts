@@ -66,5 +66,8 @@ export const chsRefusedMap = {
     noPersonSeat: '地图上没有可由真人操控的玩家。',
     seatWithoutUnit: '玩家 {seat}（{name}）没有任何单位。',
     unnamedSeatWithoutUnit: '玩家 {seat} 没有任何单位。',
+    editorSeatWithoutUnit: '玩家“{name}”（编辑器中为玩家 {seat}）没有任何单位。',
+    unnamedEditorSeatWithoutUnit: '编辑器中的玩家 {seat} 没有任何单位。',
+    editorUnlistedModuleSeat: '地图的附加内容指向了地图上不存在的玩家（编辑器中为玩家 {seat}）。',
   },
 } as const;

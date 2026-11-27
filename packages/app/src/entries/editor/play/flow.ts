@@ -1,6 +1,7 @@
 import type { StageRefusals } from '@open-northland/data/map-format';
 import type { MapModel, StageId } from '@open-northland/editor/model';
 import { seatControl } from '@open-northland/editor/players';
+import { lobbySeatNumber } from '../../../content/map/refusal-text.js';
 import { element, write } from '../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../i18n/editor/index.js';
 import { bcp47Tag, formatMessage, messages, pluralForm } from '../../../i18n/index.js';
@@ -115,14 +116,16 @@ export function createPlay(deps: PlayDeps): Play {
     dialog.body.append(list, paragraph(said.note));
   };
 
-  /** The person's seat of a scenario, as the editor names it; null for a skirmish or none. */
+  /** The person's seat of a scenario where the editor meets the game: its name first, then the
+   *  editor's number and the lobby's; null for a skirmish or a scenario without one. */
   const humanSeat = (): string | null => {
     const { meta, main } = deps.model;
     if (meta.kind !== 'scenario') return null;
     const entry = main.script.seats.find((seat) => seatControl(main.script, seat) === 'human');
     if (entry === undefined) return null;
-    const name = editorSeats(deps.model).name(entry.seat) ?? '';
-    return formatMessage(words.shell.seat, { seat: entry.seat, name });
+    const { seat } = entry;
+    const name = editorSeats(deps.model).name(seat) ?? '';
+    return formatMessage(own.start.human, { name, seat, lobby: lobbySeatNumber(seat) });
   };
 
   /** „Zagraj na tej mapie”: what happens and how to come back; its primary saves and plays. */
@@ -139,7 +142,7 @@ export function createPlay(deps: PlayDeps): Play {
     dialog.body.append(
       paragraph(said.body),
       ...(deps.saved().stored ? [] : [paragraph(said.copy)]),
-      ...(human === null ? [] : [paragraph(formatMessage(said.human, { player: human }))]),
+      ...(human === null ? [] : [paragraph(human)]),
       paragraph(said.back, 'editor-play__back'),
     );
   };

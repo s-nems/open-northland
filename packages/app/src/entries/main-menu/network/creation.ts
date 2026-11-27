@@ -4,7 +4,7 @@ import { prepareInitialSave } from '@open-northland/net-client';
 import type { RoomSeatSetup, RoomSettings } from '@open-northland/net-protocol';
 import { loadIr } from '../../../content/ir/load.js';
 import { mapContentNamesOf } from '../../../content/map/loader.js';
-import { MapRefusedError, rosterNaming } from '../../../content/map/refusal-text.js';
+import { MapRefusedError, refusalNaming } from '../../../content/map/refusal-text.js';
 import { findMapSource } from '../../../content/map-source/index.js';
 import {
   loadPersistedMap,
@@ -48,7 +48,8 @@ export async function prepareRoomCreation(choice: CreateChoice, params: URLSearc
   if (ir === null || names === null) throw new Error(messages().common.missingContentTitle);
   // Every member checks the room's copy the same way and would refuse it.
   const refused = roomCopyRefusal(handle, names);
-  if (refused !== null) throw new MapRefusedError(refused, rosterNaming(source?.entry.players ?? []));
+  if (refused !== null)
+    throw new MapRefusedError(refused, refusalNaming(source?.entry.players ?? [], source?.editor === true));
   const script = lowerVerifiedMapScript(handle, ir)?.script ?? null;
   assertMultiplayerMap(script);
   const metadata = playable?.entry;

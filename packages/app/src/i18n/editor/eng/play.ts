@@ -16,7 +16,7 @@ export const play = {
     title: 'Play this map',
     body: 'The editor saves the map and opens the ordinary game start: you choose the players and the match settings as on any map. It is the same game, with no test mode.',
     copy: 'This copy goes into "My maps" as a new map. The game\'s map stays as it is.',
-    human: 'In this scenario you play as {player}.',
+    human: 'In this scenario you play as "{name}" (player {seat}, Player {lobby} in the lobby).',
     back: 'To come back, press Esc in the game and choose "Back to the editor" in the game menu. The editor opens on the same stage.',
     cancel: 'Cancel',
     confirm: 'Save and play',

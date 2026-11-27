@@ -42,20 +42,28 @@ const NAME_KINDS: Readonly<Record<ContentNameKind, NameKind>> = {
 };
 
 /** How a reason names a player: the number shown for its seat, and its name in the reader's language,
- *  undefined without one. */
+ *  undefined without one. `editor` marks the game telling of a map of the editor, whose author knows
+ *  its players by the editor's numbers: the name leads and that number follows. */
 export interface SeatNaming {
   readonly number: (seat: number) => number;
   readonly name: (seat: number) => string | undefined;
+  readonly editor: boolean;
 }
 
 /** A seat as the game's lobby counts it, from one. */
 const LOBBY_SEAT_BASE = 1;
 
-/** A player as the game's lobby names it: counted from one, by the name or the colour its listed
- *  roster gives it. */
-export function rosterNaming(players: readonly MapsIndexPlayerSlot[]): SeatNaming {
+/** The number the game's lobby gives seat `seat`. */
+export const lobbySeatNumber = (seat: number): number => seat + LOBBY_SEAT_BASE;
+
+/**
+ * A player of a map as the game's reasons name it, by the name or the colour its listed roster gives
+ * it: counted from one as the lobby counts, or for a map of the editor (`editor`) by the editor's
+ * number, the script's.
+ */
+export function refusalNaming(players: readonly MapsIndexPlayerSlot[], editor: boolean): SeatNaming {
   return {
-    number: (seat) => seat + LOBBY_SEAT_BASE,
+    number: editor ? (seat) => seat : lobbySeatNumber,
     name: (seat) => {
       const slot = players.find((player) => player.player === seat);
       return slot === undefined
@@ -63,6 +71,7 @@ export function rosterNaming(players: readonly MapsIndexPlayerSlot[]): SeatNamin
         : (localizedMapText(slot.name, currentLocale()) ??
             messages().animation.playerColors[slot.colorId]?.toLocaleLowerCase(bcp47Tag()));
     },
+    editor,
   };
 }
 
@@ -72,7 +81,7 @@ export function rosterNaming(players: readonly MapsIndexPlayerSlot[]): SeatNamin
  * the count of the rest; a player as `seats` names it, the lobby's way by default. A parameter of the
  * wrong type gives the reason's sentence without it.
  */
-export function refusalText(stage: ShownStage, seats: SeatNaming = rosterNaming([])): string {
+export function refusalText(stage: ShownStage, seats: SeatNaming = refusalNaming([], false)): string {
   const reasons = messages().refusedMap.reasons;
   const [first] = stage.refusals;
   if (first === undefined) return reasons.damaged;
@@ -134,7 +143,13 @@ export function refusalText(stage: ShownStage, seats: SeatNaming = rosterNaming(
     case 'fit.offMap':
       return reasons.offMap;
     case 'fit.unlistedModuleSeat':
-      return seatNumberText(reasons.unlistedModuleSeat, params, seats) ?? reasons.damaged;
+      return (
+        seatNumberText(
+          seats.editor ? reasons.editorUnlistedModuleSeat : reasons.unlistedModuleSeat,
+          params,
+          seats,
+        ) ?? reasons.damaged
+      );
     case 'fit.pageTextTooLong':
       return reasons.pageTextTooLong;
     case 'assets.missing':
@@ -178,9 +193,18 @@ function seatWithoutUnitText(params: ShownRefusal['params'], seats: SeatNaming, 
   const seat = numberParam(params, 'seat');
   if (seat === undefined) return reasons.damaged;
   const name = seats.name(seat);
-  return name === undefined
-    ? formatMessage(reasons.unnamedSeatWithoutUnit, { seat: seats.number(seat) })
-    : formatMessage(reasons.seatWithoutUnit, { seat: seats.number(seat), name });
+  const number = seats.number(seat);
+  if (name === undefined)
+    return formatMessage(
+      seats.editor ? reasons.unnamedEditorSeatWithoutUnit : reasons.unnamedSeatWithoutUnit,
+      {
+        seat: number,
+      },
+    );
+  return formatMessage(seats.editor ? reasons.editorSeatWithoutUnit : reasons.seatWithoutUnit, {
+    seat: number,
+    name,
+  });
 }
 
 /** `template` with the seat parameter as `seats` numbers it, or undefined when it is not a number. */

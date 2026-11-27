@@ -66,5 +66,9 @@ export const plRefusedMap = {
     noPersonSeat: 'Na mapie nie ma gracza, którym może grać człowiek.',
     seatWithoutUnit: 'Gracz {seat} ({name}) nie ma żadnej jednostki.',
     unnamedSeatWithoutUnit: 'Gracz {seat} nie ma żadnej jednostki.',
+    editorSeatWithoutUnit: 'Gracz „{name}” (w edytorze: gracz {seat}) nie ma żadnej jednostki.',
+    unnamedEditorSeatWithoutUnit: 'W edytorze gracz {seat} nie ma żadnej jednostki.',
+    editorUnlistedModuleSeat:
+      'Dodatek mapy wskazuje gracza, którego na mapie nie ma (w edytorze: gracz {seat}).',
   },
 } as const;

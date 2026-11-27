@@ -70,5 +70,9 @@ export const enRefusedMap = {
     noPersonSeat: 'The map has no player a person can play.',
     seatWithoutUnit: 'Player {seat} ({name}) has no unit.',
     unnamedSeatWithoutUnit: 'Player {seat} has no unit.',
+    editorSeatWithoutUnit: 'Player “{name}” (player {seat} in the editor) has no unit.',
+    unnamedEditorSeatWithoutUnit: 'In the editor, player {seat} has no unit.',
+    editorUnlistedModuleSeat:
+      'An add-on of the map names a player the map does not have (player {seat} in the editor).',
   },
 } as const;

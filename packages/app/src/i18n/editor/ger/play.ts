@@ -18,7 +18,7 @@ export const play = {
     title: 'Auf dieser Karte spielen',
     body: 'Der Editor speichert die Karte und öffnet den normalen Spielstart: Du wählst die Spieler und die Spieleinstellungen wie auf jeder Karte. Es ist dasselbe Spiel, ohne Testmodus.',
     copy: 'Diese Kopie kommt dabei als neue Karte in „Meine Karten“. Die Karte des Spiels bleibt unverändert.',
-    human: 'In diesem Szenario spielst du als {player}.',
+    human: 'In diesem Szenario spielst du als „{name}“ (Spieler {seat}, in der Lobby Spieler {lobby}).',
     back: 'Zurück: Drücke im Spiel Esc und wähle im Spielmenü „Zurück zum Editor“. Der Editor öffnet sich im selben Arbeitsschritt.',
     cancel: 'Abbrechen',
     confirm: 'Speichern und spielen',

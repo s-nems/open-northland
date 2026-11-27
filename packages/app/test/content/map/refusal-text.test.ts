@@ -1,6 +1,6 @@
 import type { MapsIndexPlayerSlot } from '@open-northland/data';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { refusalText, rosterNaming, type ShownRefusal } from '../../../src/content/map/refusal-text.js';
+import { refusalNaming, refusalText, type ShownRefusal } from '../../../src/content/map/refusal-text.js';
 import { setActiveLocale } from '../../../src/i18n/index.js';
 
 const missing = (kind: string, name: string): ShownRefusal => ({
@@ -57,7 +57,7 @@ describe('refusalText', () => {
       reason: 'playable.personSeatWithoutUnit',
       params: { seat: number },
     });
-    const players = rosterNaming([seat(3, 0, 'Kupcy z południa'), seat(4, 1)]);
+    const players = refusalNaming([seat(3, 0, 'Kupcy z południa'), seat(4, 1)], false);
     expect(refusalText({ refusals: [refusal(3)], omitted: 0 }, players)).toBe(
       'Gracz 4 (Kupcy z południa) nie ma żadnej jednostki.',
     );
@@ -66,6 +66,23 @@ describe('refusalText', () => {
     );
     expect(refusalText({ refusals: [refusal(5)], omitted: 0 }, players)).toBe(
       'Gracz 6 nie ma żadnej jednostki.',
+    );
+  });
+
+  it("names a player of a map of the editor by its name first and the editor's number beside", () => {
+    const refusal = (reason: ShownRefusal['reason'], number: number): ShownRefusal => ({
+      reason,
+      params: { seat: number },
+    });
+    const players = refusalNaming([seat(0, 0, 'Wikingowie1')], true);
+    const said = (reason: ShownRefusal['reason'], number: number) =>
+      refusalText({ refusals: [refusal(reason, number)], omitted: 0 }, players);
+    expect(said('playable.personSeatWithoutUnit', 0)).toBe(
+      'Gracz „Wikingowie1” (w edytorze: gracz 0) nie ma żadnej jednostki.',
+    );
+    expect(said('playable.personSeatWithoutUnit', 5)).toBe('W edytorze gracz 5 nie ma żadnej jednostki.');
+    expect(said('fit.unlistedModuleSeat', 5)).toBe(
+      'Dodatek mapy wskazuje gracza, którego na mapie nie ma (w edytorze: gracz 5).',
     );
   });
 
