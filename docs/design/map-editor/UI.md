@@ -1197,7 +1197,16 @@ map's id (FORMAT.md `listing.mode.of`). Ore yield is not here: it is the Players
 pokoju”.
 
 Below the add-ons: „Mapy podrzędne” with the list and „Dodaj mapę podrzędną”. Sub-maps play in
-single-player only; the list says so.
+single-player only; the list says so. A row holds the sub-map's name as a field in the map's required
+language (an empty name and one another sub-map carries are refused beside it), its size, „Edytuj”,
+which shows it, and „Usuń”, which asks first: „Usunąć mapę podrzędną „…”?” names its terrain's size,
+its rules, briefing pages and texts, and the rules of other maps that start it, whose field turns empty
+to fill in; the toast offers „Cofnij” and those rules. „Dodaj mapę podrzędną” opens „Nowa mapa
+podrzędna” with the size, ground and name of „Nowa mapa”, and the new sub-map shows at once. The top
+bar's switch lists „Mapa główna”, every sub-map and „Dodaj mapę podrzędną”; switching builds the view
+anew on the stage open. A sub-map's Reguły and Gracze say in place of „Jak kończy się gra” and
+„Ustawienia pokoju” that the main map holds them. An undo of another map's step shows that map and
+says so („Cofnięto: … (mapa podrzędna „…”)”).
 
 **Session.** The bulk selection, the „Oryginalne nazwy” switch, recipe form values.
 

@@ -788,6 +788,8 @@ package covers the chain.
 - From M9-03: the round trip of tier 3 runs in the editor pass (`scripts/test-modes/editor/play.mjs`)
   and on desktop (`packages/desktop/test-e2e/editor-play.test.ts`); move it into the journey rather
   than keep two copies.
+- From M9-04: the edits of tier 1 have a sub-map's scope: every stroke, recipe, seat and weather edit
+  takes `subMap`, and the editor pass adds, switches and deletes sub-maps (`sub-maps.mjs`).
 
 #### M10-06 Final rebase, gates and review (medium)
 Goal: rebase, run every gate in "Definition of done", one independent review per milestone diff,

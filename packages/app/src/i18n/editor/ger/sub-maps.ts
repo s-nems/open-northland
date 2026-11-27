@@ -10,7 +10,7 @@ export const subMaps = {
   scopeSub: 'Unterkarte „{title}“',
   undone: 'Rückgängig gemacht: {step} ({scope})',
   redone: 'Wiederholt: {step} ({scope})',
-  missing: 'Diese Karte hat keine Unterkarte {id}. Die Hauptkarte ist offen.',
+  missing: 'Diese Karte hat die Unterkarte nicht, die die Adresse nennt. Die Hauptkarte ist offen.',
   gone: 'Die Unterkarte „{title}“ gibt es nicht mehr. Die Hauptkarte ist offen.',
   failed: 'Diese Karte ließ sich nicht öffnen. Du bearbeitest weiter die vorige.',
   ending:

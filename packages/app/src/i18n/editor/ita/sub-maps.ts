@@ -10,7 +10,7 @@ export const subMaps = {
   scopeSub: 'mappa secondaria «{title}»',
   undone: 'Annullato: {step} ({scope})',
   redone: 'Ripetuto: {step} ({scope})',
-  missing: 'Questa mappa non ha la mappa secondaria {id}. È aperta la mappa principale.',
+  missing: "Questa mappa non ha la mappa secondaria indicata dall'indirizzo. È aperta la mappa principale.",
   gone: 'La mappa secondaria «{title}» non esiste più. È aperta la mappa principale.',
   failed: 'Quella mappa non si è aperta. Continui a modificare la precedente.',
   ending:

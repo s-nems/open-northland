@@ -213,14 +213,13 @@ export async function openMapView(
     library,
     revision,
   });
-  // A sub-map the address names opens only when the map holds it; any other opens the main map.
+  // A sub-map the address names opens only when the map holds it; any other, a forged one among
+  // them, opens the main map, which says so.
   const addressed = addressedSubMap(new URLSearchParams(window.location.search));
   const subMap = [...opened.model.subMaps.keys()].find((id) => id === addressed) ?? null;
-  if (addressed !== null && subMap === null) replaceEntryUrl(withSubMap(window.location.href, null));
-  const notice =
-    addressed !== null && subMap === null
-      ? { text: formatMessage(words.subMaps.missing, { id: addressed }), undo: false }
-      : null;
+  const missing = addressed !== null && subMap === null;
+  if (missing) replaceEntryUrl(withSubMap(window.location.href, null));
+  const notice = missing ? { text: words.subMaps.missing, undo: false } : null;
   let shown = false;
   try {
     const setup = { params, mapId, words, ir, session, listed };

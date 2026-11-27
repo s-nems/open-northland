@@ -10,7 +10,7 @@ export const subMaps = {
   scopeSub: 'mapa podrzędna „{title}”',
   undone: 'Cofnięto: {step} ({scope})',
   redone: 'Ponowiono: {step} ({scope})',
-  missing: 'Ta mapa nie ma mapy podrzędnej {id}. Otwarto mapę główną.',
+  missing: 'Ta mapa nie ma mapy podrzędnej, którą wskazuje adres. Otwarto mapę główną.',
   gone: 'Mapy podrzędnej „{title}” już nie ma. Otwarto mapę główną.',
   failed: 'Ta mapa się nie otworzyła. Edytujesz dalej poprzednią.',
   ending:

@@ -10,7 +10,7 @@ export const subMaps = {
   scopeSub: '子地圖「{title}」',
   undone: '已復原：{step}（{scope}）',
   redone: '已重做：{step}（{scope}）',
-  missing: '這張地圖沒有子地圖 {id}。已開啟主地圖。',
+  missing: '這張地圖沒有網址所指的子地圖。已開啟主地圖。',
   gone: '子地圖「{title}」已不存在。已開啟主地圖。',
   failed: '那張地圖沒能開啟。你仍在編輯原來的地圖。',
   ending: '比賽如何結束由主地圖決定。子地圖通過動作「返回主地圖」把遊戲交還給主地圖。',

@@ -1,7 +1,8 @@
 // One map's pass through the editor: open it, read every landed stage with the map's own content,
 // make a change in each as an author would, undo and redo it, find a rule's marks on the map, follow
-// the Check stage's rows of a draft to their fixes, save the copy the pass worked on into the library
-// and play it, and play an edited copy with „Zagraj” and come back to the editor from the match.
+// the Check stage's rows of a draft to their fixes, show a sub-map and add one, save the copy the pass
+// worked on into the library and play it, and play an edited copy with „Zagraj” and come back to the
+// editor from the match.
 import { resolve } from 'node:path';
 import { seedHarnessSettings } from '../../browser/harness-settings.mjs';
 import { passCheck } from './check.mjs';
@@ -16,6 +17,7 @@ import { passRules, ruleNamed } from './rules.mjs';
 import { passSave } from './save.mjs';
 import { passScatter } from './scatter.mjs';
 import { holdsSoon, keyboardStays, PASS_LOCALE, STEP_TIMEOUT_MS } from './steps.mjs';
+import { passSubMaps } from './sub-maps.mjs';
 import { passBrushes, passResize } from './terrain.mjs';
 import { passKind, passTexts } from './texts.mjs';
 
@@ -157,6 +159,7 @@ export async function passMap(browser, { origin, mapId, shots, viewport }, resul
       ['kind', passKind],
       ['herds', passHerds],
       ['owned', passOwned],
+      ['sub-maps', passSubMaps],
       ['save', passSave],
       ['play', passPlay],
     ]) {

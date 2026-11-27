@@ -10,7 +10,7 @@ export const subMaps = {
   scopeSub: 'sub-map "{title}"',
   undone: 'Undone: {step} ({scope})',
   redone: 'Redone: {step} ({scope})',
-  missing: 'This map has no sub-map {id}. The main map is open.',
+  missing: 'This map has no sub-map the address names. The main map is open.',
   gone: 'The sub-map "{title}" is gone. The main map is open.',
   failed: 'That map did not open. You are still editing the one before.',
   ending:
