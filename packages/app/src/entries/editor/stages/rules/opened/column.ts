@@ -30,7 +30,6 @@ import {
 import { nodeBounds } from '../../../../../view/picking.js';
 import { rowSentence } from '../../../check/list.js';
 import type { GameSoundPlayer } from '../../../shell/game-sound.js';
-import { notBuiltCard } from '../../../shell/panels.js';
 import type { ContentChoices } from '../addons/choices.js';
 import type { GuardedMap, RuleMarks } from '../map-marks.js';
 import { openPicker, type Picker } from '../picker/picker.js';
@@ -87,6 +86,8 @@ export interface RuleColumnDeps {
   readonly area: () => HTMLElement;
   /** The player a sound slot's list plays its entries through. */
   readonly sounds: GameSoundPlayer;
+  /** What the column shows while no rule is open: „Gotowe reguły”. */
+  readonly nothingOpen: HTMLElement;
 }
 
 /** The right column of the Reguły stage: the opened rule, or what opens there while none is. */
@@ -125,7 +126,7 @@ export function createRuleColumn(deps: RuleColumnDeps): RuleColumn {
   /** The sentences of the Check stage's warning rows, by the rule of the main map each is about. */
   let checks: ReadonlyMap<string, readonly string[]> = new Map();
 
-  const nothingOpen = notBuiltCard(words.shell.notBuiltTitle, opened.nothingOpen).card;
+  const { nothingOpen } = deps;
   const slots = createSlotMenus({
     words,
     model,

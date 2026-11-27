@@ -1,24 +1,17 @@
 import { GLYPH } from '../../../../hud/dom/icons.js';
-import {
-  button,
-  element,
-  setAttribute,
-  setDisabled,
-  setHidden,
-  setTip,
-  write,
-} from '../../../../hud/dom/parts/dom.js';
+import { button, element, setAttribute, setHidden, setTip, write } from '../../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../i18n/index.js';
 import { createSearchField } from '../../shell/search-field.js';
 
-/** The row over the list (UI.md "Rule list"): search, „Filtry”, „Dodaj regułę”, „Gotowe reguły”,
- *  which waits for the recipes, and „Nowy folder”. */
+/** The row over the list (UI.md "Rule list"): search, „Filtry”, „Dodaj regułę”, „Gotowe reguły” and
+ *  „Nowy folder”. */
 export interface RuleToolbar {
   readonly element: HTMLElement;
   readonly search: HTMLInputElement;
   readonly filters: HTMLButtonElement;
   readonly add: HTMLButtonElement;
+  readonly recipes: HTMLButtonElement;
   readonly newFolder: HTMLButtonElement;
   /** Name on „Filtry” how many filters are on. */
   showFilters(active: number): void;
@@ -45,8 +38,6 @@ export function createRuleToolbar(
   setTip(add, words.addTip);
   const recipes = button('on-button');
   write(recipes, words.recipes);
-  setDisabled(recipes, true);
-  setTip(recipes, words.recipesNotBuilt);
   const newFolder = button('on-button');
   write(newFolder, words.newFolder);
   bar.append(field, filters, add, recipes, newFolder);
@@ -55,6 +46,7 @@ export function createRuleToolbar(
     search,
     filters,
     add,
+    recipes,
     newFolder,
     showFilters(active) {
       write(

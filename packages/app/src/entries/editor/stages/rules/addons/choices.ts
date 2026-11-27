@@ -41,6 +41,8 @@ export interface ContentChoices {
   readonly tribes: readonly ContentChoice[];
   /** The trades that fight, soldiers and heroes: the only men a siege spawns. */
   readonly fighters: readonly ContentChoice[];
+  /** The fighting trades but the heroes': the men an attack wave brings. */
+  readonly soldiers: readonly ContentChoice[];
   readonly buildings: readonly ContentChoice[];
   /** The vehicles that carry people. */
   readonly ships: readonly ContentChoice[];
@@ -120,6 +122,12 @@ export function contentChoices(content: ContentSet, names: ContentNames): Conten
     fighters: choices(
       'job',
       content.jobs.filter((job) => systems.isFighterJobRow(job)).map((job) => job.id),
+    ),
+    soldiers: choices(
+      'job',
+      content.jobs
+        .filter((job) => systems.isFighterJobRow(job) && !systems.isHeroJobRow(job))
+        .map((job) => job.id),
     ),
     buildings: choices(
       'houseType',

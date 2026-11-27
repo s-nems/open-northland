@@ -39,6 +39,7 @@ import { createStepWatch } from '../../shell/step-watch.js';
 import { createTabRow } from '../../shell/tab-row.js';
 import type { ToastAction } from '../../shell/toast.js';
 import type { UploadConverter } from '../../uploads/convert.js';
+import type { RecipeId } from '../rules/recipes/view.js';
 import { createFilesPanel } from './files/panel.js';
 import { createLanguageBar } from './language-bar.js';
 import { createMapTab, mapTabView } from './map-tab.js';
@@ -98,10 +99,12 @@ export interface TextsStageDeps {
   readonly sounds: GameSoundPlayer;
 }
 
-/** What else of the Rules stage a text belongs to: a people group's name, an add-on's text. */
+/** What else of the Rules stage a text belongs to, a people group's name or an add-on's text, or the
+ *  recipes it opens from a button of its own. */
 export type RulesThing =
   | { readonly kind: 'group'; readonly group: GroupId }
-  | { readonly kind: 'addon'; readonly addon: AddonWithTexts };
+  | { readonly kind: 'addon'; readonly addon: AddonWithTexts }
+  | { readonly kind: 'recipes'; readonly recipe: RecipeId | null };
 
 /** Where a rule opens and the trail that leads back. */
 export interface RuleOpening {
@@ -338,6 +341,10 @@ export function createTextsStage(deps: TextsStageDeps): TextsStage {
     openRule(rule, line, trail) {
       left = null;
       deps.openRule(rule, { trail, line });
+    },
+    openOpening(trail) {
+      left = null;
+      deps.openInRules({ kind: 'recipes', recipe: 'opening' }, trail);
     },
     toast: deps.toast,
     undo: () => history.undo(),
@@ -713,8 +720,9 @@ export function createTextsStage(deps: TextsStageDeps): TextsStage {
     if (!skirmish) {
       const recipes = button('on-button on-button--primary');
       write(recipes, table.empty.recipes);
-      setDisabled(recipes, true);
-      setTip(recipes, words.rules.list.recipesNotBuilt);
+      recipes.addEventListener('click', () =>
+        deps.openInRules({ kind: 'recipes', recipe: null }, table.trail),
+      );
       nodes.push(recipes);
     }
     emptyNote.replaceChildren(...nodes);

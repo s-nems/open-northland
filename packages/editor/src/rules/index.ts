@@ -117,6 +117,8 @@ export { type OpeningBriefing, type OpeningNames, openingBriefing } from './reci
 export { type AttackWaves, attackWaves, MAX_WAVES, type Troop, type WaveNames } from './recipes/waves.js';
 export {
   type GroupChoice,
+  heldPlace,
+  madePlace,
   type PageChoice,
   type PlaceChoice,
   type RecipeEdit,

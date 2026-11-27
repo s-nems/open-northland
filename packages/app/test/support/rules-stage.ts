@@ -25,6 +25,7 @@ export const STORED_NAMES: ContentNames = {
 export const NO_CHOICES: ContentChoices = {
   tribes: [],
   fighters: [],
+  soldiers: [],
   buildings: [],
   ships: [],
   carts: [],

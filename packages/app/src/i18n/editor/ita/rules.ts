@@ -3,6 +3,7 @@ import { addons } from './addons.js';
 import { ending } from './ending.js';
 import { groups } from './groups.js';
 import { places } from './places.js';
+import { recipes } from './recipes.js';
 import { signals } from './signals.js';
 import { slots } from './slots.js';
 import { things } from './things.js';
@@ -105,7 +106,6 @@ export const rules = {
     add: 'Aggiungi regola',
     addTip: 'Una nuova regola dopo quella aperta, nella stessa cartella',
     recipes: 'Regole pronte',
-    recipesNotBuilt: 'Le regole pronte sono ancora in costruzione.',
     newFolder: 'Nuova cartella',
     pickTip: 'Ctrl + clic seleziona più regole, Maiusc + clic seleziona da quella aperta a quella cliccata',
     foldAll: 'Chiudi',
@@ -300,8 +300,6 @@ export const rules = {
     },
   },
   opened: {
-    nothingOpen:
-      "Scegli una regola nell'elenco e si apre qui con le sue condizioni e azioni. Quando nessuna è scelta, qui ci saranno le regole pronte: questa parte è ancora in costruzione.",
     numberTip: "Posto nell'ordine dei controlli",
     label: 'Nome della regola',
     labelTip: "Lo vede solo l'autore. Nello script: debuginfo",
@@ -1111,4 +1109,5 @@ export const rules = {
   things,
   places,
   groups,
+  recipes,
 } as const satisfies EditorMessages['rules'];

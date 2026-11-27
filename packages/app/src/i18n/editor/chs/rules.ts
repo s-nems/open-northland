@@ -3,6 +3,7 @@ import { addons } from './addons.js';
 import { ending } from './ending.js';
 import { groups } from './groups.js';
 import { places } from './places.js';
+import { recipes } from './recipes.js';
 import { signals } from './signals.js';
 import { slots } from './slots.js';
 import { things } from './things.js';
@@ -101,7 +102,6 @@ export const rules = {
     add: '添加规则',
     addTip: '在打开的规则之后、同一个文件夹中新建规则',
     recipes: '现成规则',
-    recipesNotBuilt: '现成规则仍在制作中。',
     newFolder: '新建文件夹',
     pickTip: 'Ctrl + 单击选择多条规则，Shift + 单击选择从打开的规则到所点规则之间的全部规则',
     foldAll: '全部收起',
@@ -253,8 +253,6 @@ export const rules = {
     },
   },
   opened: {
-    nothingOpen:
-      '在列表中选择一条规则，它会在这里打开，显示条件和动作。没有选择规则时，这里会显示现成规则：这部分仍在制作中。',
     numberTip: '在检查顺序中的位置',
     label: '规则名称',
     labelTip: '只有作者能看到。脚本中：debuginfo',
@@ -945,4 +943,5 @@ export const rules = {
   things,
   places,
   groups,
+  recipes,
 } as const satisfies EditorMessages['rules'];

@@ -162,10 +162,12 @@ function placeMark(place: Place, label: string, lit: boolean): PlaceMark {
   return { kind: place.kind, hx: place.hx, hy: place.hy, size: placeSize(place), label, lit };
 }
 
-/** What the map shows in place of the open rule's places while another tab is open: the points of the
- *  add-on form shown, the place or the group chosen, or nothing. */
+/** What the map shows in place of the open rule's places while another tab is open, or a recipe's form
+ *  while no rule is: the points of the add-on form shown, the places of the recipe's form, the place or
+ *  the group chosen, or nothing. */
 export type TabMarks =
   | { readonly kind: 'points'; readonly points: readonly FormPoint[] }
+  | { readonly kind: 'places'; readonly places: readonly PlaceMark[] }
   | { readonly kind: 'place'; readonly place: Place }
   | { readonly kind: 'group'; readonly group: Group }
   | { readonly kind: 'none' };
@@ -276,6 +278,8 @@ export function createRuleMarks(deps: RuleMarksDeps): RuleMarks {
               })),
               members: [],
             };
+      case 'places':
+        return shown.places.length === 0 ? NO_MARKS : { places: shown.places, members: [] };
       case 'place':
         return { places: [placeMark(shown.place, placeLabel(shown.place), true)], members: [] };
       case 'group':
@@ -292,6 +296,8 @@ export function createRuleMarks(deps: RuleMarksDeps): RuleMarks {
         return null;
       case 'points':
         return shown.points;
+      case 'places':
+        return shown.places;
       case 'place':
         return shown.place;
       case 'group':

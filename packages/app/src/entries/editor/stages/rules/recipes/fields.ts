@@ -1,0 +1,384 @@
+import type { PageId, Place, Seat } from '@open-northland/data/map-format';
+import type { MapModel } from '@open-northland/editor/model';
+import {
+  heldPlace,
+  madePlace,
+  type PageChoice,
+  type PlaceChoice,
+  type PlaceKind,
+} from '@open-northland/editor/rules';
+import { GLYPH } from '../../../../../hud/dom/icons.js';
+import { button, element, setHidden, setTip, setValue, write } from '../../../../../hud/dom/parts/dom.js';
+import type { DropdownChoice } from '../../../../../hud/dom/parts/dropdown.js';
+import { quietTextField } from '../../../../../hud/dom/parts/text-field.js';
+import type { EditorMessages } from '../../../../../i18n/editor/index.js';
+import { formatMessage } from '../../../../../i18n/index.js';
+import type { PlaceMark } from '../../../marks/layer.js';
+import { KEY_ATTRIBUTE } from '../../../shell/control-key.js';
+import { createNote, type Note } from '../../../shell/note.js';
+import type { ContentChoices } from '../addons/choices.js';
+import { type Control, field, numberControl, selectControl } from '../addons/fields.js';
+import { typedTexts } from '../addons/parts.js';
+import type { GuardedMap } from '../map-marks.js';
+import type { RuleReading } from '../reading.js';
+import { placeWhere } from '../slots/entries.js';
+import { type MapPickDeps, pickPlace } from '../slots/map-picks.js';
+
+/** What every recipe form reads and writes beside its own draft. */
+export interface RecipeContext {
+  readonly words: EditorMessages;
+  readonly model: MapModel;
+  readonly reading: RuleReading;
+  readonly choices: ContentChoices;
+  /** What a place pick arms the map with. */
+  readonly picks: MapPickDeps;
+  readonly map: GuardedMap;
+  /** The map's language as a text field's tag shows it: „PL”. */
+  readonly languageTag: string;
+  /** Something the author set changed: the preview and the button follow. */
+  readonly changed: () => void;
+  readonly toast: (text: string) => void;
+}
+
+/** A control of a recipe's form over the form's own draft. */
+export interface FormControl {
+  readonly element: HTMLElement;
+  /** Show what the draft holds, the map's things as they stand. */
+  show(): void;
+}
+
+/** Nothing the add-on controls read: a recipe's controls read the form's draft in their closures. */
+type Draftless = null;
+const show = (control: Control<Draftless>) => () => control.show(null, true);
+
+/** A labelled control of the form, its note under it. */
+export function formField(
+  label: string,
+  control: Control<Draftless>,
+  note: Note = createNote(),
+): FormControl {
+  return { element: field(label, control.element, null, note).element, show: show(control) };
+}
+
+/** The seats of the map in use, by number and name. */
+export function seatChoices(ctx: RecipeContext): DropdownChoice<string>[] {
+  return ctx.model.main.script.seats
+    .filter((row) => row.type !== 'none')
+    .map(({ seat }) => ({ id: String(seat), label: ctx.reading.names.seatText(seat) }));
+}
+
+/** The lowest seat a person controls, else the lowest seat in use; null on a map without seats. */
+export function humanSeat(model: MapModel): Seat | null {
+  const seats = model.main.script.seats.filter((row) => row.type !== 'none');
+  return (seats.find((row) => row.type === 'human') ?? seats[0])?.seat ?? null;
+}
+
+/** The lowest seat a computer controls, else the last seat in use that is not `besides`. */
+export function computerSeat(model: MapModel, besides: Seat | null): Seat | null {
+  const seats = model.main.script.seats.filter((row) => row.type !== 'none' && row.seat !== besides);
+  return (seats.find((row) => row.type === 'computer') ?? seats.at(-1))?.seat ?? null;
+}
+
+/** Whether `seat` is a seat of the map in use. */
+export function seated(model: MapModel, seat: Seat | null): seat is Seat {
+  return model.main.script.seats.some((row) => row.seat === seat && row.type !== 'none');
+}
+
+export function seatField(
+  ctx: RecipeContext,
+  key: string,
+  label: string,
+  read: () => Seat | null,
+  put: (seat: Seat) => void,
+): FormControl {
+  const control = selectControl<Draftless>({
+    key,
+    label,
+    read: () => {
+      const seat = read();
+      return seat === null ? '' : String(seat);
+    },
+    choices: () => [
+      { id: '', label: ctx.words.rules.recipes.field.choose, disabled: true },
+      ...seatChoices(ctx),
+    ],
+    write: (id) => {
+      put(Number(id));
+      ctx.changed();
+    },
+    unknown: (seat) => ctx.reading.names.seatText(Number(seat)),
+  });
+  return formField(label, control);
+}
+
+/** A whole number from `min` to `max`, or a time of play in seconds where `clock`. */
+export function numberField(
+  ctx: RecipeContext,
+  options: {
+    readonly key: string;
+    readonly label: string;
+    readonly read: () => number;
+    readonly write: (value: number) => void;
+    readonly min: number;
+    readonly max: number;
+    readonly clock?: boolean;
+  },
+): FormControl {
+  const form = ctx.words.rules.addons.form;
+  const note = createNote(true);
+  const clock = options.clock === true;
+  const control = numberControl<Draftless>({
+    key: options.key,
+    label: options.label,
+    read: options.read,
+    bounds: () => ({ min: options.min, max: options.max }),
+    tip: clock ? form.timeTip : form.bounds,
+    note,
+    texts: typedTexts(form, clock ? 'time' : 'number'),
+    clock,
+    write: (value) => {
+      options.write(value);
+      ctx.changed();
+    },
+  });
+  return formField(options.label, control, note);
+}
+
+/** One of `choices`, by slug. */
+export function choiceField(
+  ctx: RecipeContext,
+  key: string,
+  label: string,
+  choices: () => readonly DropdownChoice<string>[],
+  read: () => string,
+  put: (id: string) => void,
+): FormControl {
+  const control = selectControl<Draftless>({
+    key,
+    label,
+    read,
+    choices,
+    write: (id) => {
+      put(id);
+      ctx.changed();
+    },
+  });
+  return formField(label, control);
+}
+
+/** A line of text the author types, in the map's language. */
+export function textField(
+  ctx: RecipeContext,
+  key: string,
+  label: string,
+  read: () => string,
+  put: (text: string) => void,
+  multiline = false,
+): FormControl & { readonly input: HTMLInputElement | HTMLTextAreaElement } {
+  const input = multiline
+    ? element('textarea', 'editor-addon__input editor-recipe__text')
+    : quietTextField(element('input', 'editor-addon__input editor-addon__text'));
+  if (input instanceof HTMLInputElement) input.type = 'text';
+  input.setAttribute(KEY_ATTRIBUTE, key);
+  input.setAttribute('aria-label', label);
+  input.addEventListener('input', () => {
+    put(input.value);
+    ctx.changed();
+  });
+  const holder = element('div', 'editor-addon__field');
+  const caption = element('span', 'editor-addon__label');
+  write(caption, label);
+  holder.append(caption, input);
+  return {
+    element: holder,
+    input,
+    show() {
+      if (input.value === read()) return;
+      if (input instanceof HTMLInputElement) setValue(input, read());
+      else input.value = read();
+    },
+  };
+}
+
+/** The place the draft holds, as a mark the map draws while the form shows. */
+export function placeMark(ctx: RecipeContext, choice: PlaceChoice | null, label: string): PlaceMark | null {
+  if (choice === null) return null;
+  const place = 'held' in choice ? ctx.reading.names.place(choice.held) : choice.place;
+  if (place === undefined) return null;
+  const size = place.kind === 'area' ? place.range : place.kind === 'square' ? place.half : 0;
+  const name = 'held' in choice ? (ctx.reading.names.place(choice.held)?.label ?? label) : choice.label;
+  return { kind: place.kind, hx: place.hx, hy: place.hy, size, label: name, lit: true };
+}
+
+/** The value of a new place the draft holds in a place field's list. */
+const MADE = 'made';
+
+/**
+ * A place of `kind` (UI.md "Points, areas, groups, recipes": a select plus „Wskaż na mapie”, the same
+ * pick as a slot): one the map holds, or a new one picked on the map and named in the pick's dialog,
+ * which the recipe makes with its rules in one step.
+ */
+export function placeField<Kind extends PlaceKind>(
+  ctx: RecipeContext,
+  options: {
+    readonly key: string;
+    readonly label: string;
+    readonly kind: Kind;
+    /** The recipe's name, which the armed banner starts with. */
+    readonly recipe: string;
+    /** The name the pick's dialog proposes. */
+    readonly proposed: string;
+    readonly read: () => PlaceChoice<Kind> | null;
+    readonly write: (choice: PlaceChoice<Kind>) => void;
+  },
+): FormControl {
+  const own = ctx.words.rules.recipes.field;
+  const values = { words: ctx.words.rules, reading: ctx.reading };
+  const nameOf = (place: Place): string => place.label ?? placeWhere(place, values);
+  const select = selectControl<Draftless>({
+    key: options.key,
+    label: options.label,
+    read: () => {
+      const choice = options.read();
+      return choice === null ? '' : 'held' in choice ? choice.held : MADE;
+    },
+    choices: () => {
+      const held = options.read();
+      return [
+        { id: '', label: own.choose, disabled: true },
+        ...ctx.model.main.script.places
+          .filter((place) => place.kind === options.kind)
+          .map((place) => ({ id: place.id, label: nameOf(place) })),
+        ...(held !== null && 'place' in held
+          ? [{ id: MADE, label: formatMessage(own.made, { name: held.label }) }]
+          : []),
+      ];
+    },
+    write: (id) => {
+      const place = ctx.model.main.script.places.find((each) => each.id === id);
+      const choice = place === undefined ? null : heldPlace(place, options.kind);
+      if (choice !== null) options.write(choice);
+      ctx.changed();
+    },
+  });
+  const pick = button('on-button editor-recipe__pick', GLYPH.crosshair);
+  pick.append(own.pick);
+  setTip(pick, own.pick);
+  pick.addEventListener('click', () => {
+    const texts = {
+      purpose: formatMessage(own.banner, { recipe: options.recipe, field: options.label }),
+      detail: formatMessage(own.bannerTip, { field: options.label }),
+      proposed: options.proposed,
+    };
+    pickPlace(
+      ctx.picks,
+      options.kind,
+      texts,
+      (place, label) => {
+        const choice = madePlace(place, options.kind, label);
+        if (choice !== null) options.write(choice);
+        ctx.map.reveal(place.hx, place.hy);
+        ctx.changed();
+      },
+      () => pick.focus({ preventScroll: true }),
+    );
+  });
+  const line = element('span', 'editor-recipe__place');
+  line.append(select.element, pick);
+  const note = createNote();
+  const holder = field(options.label, line, null, note).element;
+  return { element: holder, show: () => select.show(null, true) };
+}
+
+/** What a page field holds: a page the map has, a new page, or none where the field allows none. */
+export type PageDraft = { readonly held: PageId } | 'new' | 'none';
+
+/** A page field: a page the map holds, a new page with its title and text, or none where `optional`. */
+export function pageField(
+  ctx: RecipeContext,
+  options: {
+    readonly key: string;
+    readonly label: string;
+    readonly optional: boolean;
+    readonly read: () => { readonly page: PageDraft; readonly title: string; readonly body: string };
+    readonly write: (page: PageDraft) => void;
+    readonly title: (text: string) => void;
+    readonly body: (text: string) => void;
+  },
+): FormControl {
+  const own = ctx.words.rules.recipes.field;
+  const NEW = 'new';
+  const NONE = 'none';
+  const select = choiceField(
+    ctx,
+    options.key,
+    options.label,
+    () => [
+      ...(options.optional ? [{ id: NONE, label: own.noPage }] : []),
+      { id: NEW, label: own.newPage },
+      ...ctx.model.main.briefing.pages.map((page) => ({ id: page.id, label: page.label })),
+    ],
+    () => {
+      const { page } = options.read();
+      return typeof page === 'string' ? page : page.held;
+    },
+    (id) => {
+      const page = ctx.model.main.briefing.pages.find((each) => each.id === id);
+      options.write(page !== undefined ? { held: page.id } : id === NONE ? 'none' : 'new');
+    },
+  );
+  const language = { language: ctx.languageTag };
+  const title = textField(
+    ctx,
+    `${options.key}.title`,
+    formatMessage(own.pageTitle, language),
+    () => options.read().title,
+    options.title,
+  );
+  const body = textField(
+    ctx,
+    `${options.key}.body`,
+    formatMessage(own.pageBody, language),
+    () => options.read().body,
+    options.body,
+    true,
+  );
+  const note = element('p', 'editor-note');
+  write(note, own.pagesNote);
+  const holder = element('div', 'editor-recipe__page');
+  holder.append(select.element, title.element, body.element, note);
+  return {
+    element: holder,
+    show() {
+      select.show();
+      const fresh = options.read().page === 'new';
+      setHidden(title.element, !fresh);
+      setHidden(body.element, !fresh);
+      setHidden(note, !fresh);
+      if (fresh) {
+        title.show();
+        body.show();
+      }
+    },
+  };
+}
+
+/** The page choice a page draft writes, or null for none. */
+export function pageChoice(draft: {
+  readonly page: PageDraft;
+  readonly title: string;
+  readonly body: string;
+}): PageChoice | null {
+  const { page } = draft;
+  if (page === 'none') return null;
+  if (page === 'new') return { title: draft.title, body: draft.body };
+  return page;
+}
+
+/** Whether a page draft still needs its text: a new page without a body. */
+export const pageWaits = (draft: { readonly page: PageDraft; readonly body: string }): boolean =>
+  draft.page === 'new' && draft.body.trim() === '';
+
+/** The content choices as a dropdown's entries. */
+export const contentEntries = (list: ContentChoices['jobs']): DropdownChoice<string>[] =>
+  list.map((choice) => ({ id: choice.slug, label: choice.name }));

@@ -1,0 +1,183 @@
+/* „Gotowe reguły” in the right column of the Reguły stage: the cards, then one recipe's form. Sizes are
+   design px of the HUD plane and editor design values. */
+.on-hud .editor-recipes {
+  display: grid;
+  gap: 10px;
+  max-width: 980px;
+}
+.on-hud :is(.editor-recipes__list, .editor-recipe) {
+  display: grid;
+  align-content: start;
+  gap: 10px;
+}
+.on-hud .editor-recipes[hidden],
+.on-hud
+  .editor-recipes
+  :is(
+    .editor-recipes__list,
+    .editor-recipe,
+    .editor-recipe__players,
+    .editor-recipe__body,
+    .editor-recipe__written,
+    .editor-recipe__preview,
+    .editor-recipe__missing,
+    .editor-fieldnote,
+    .editor-note,
+    .editor-addon__field
+  )[hidden] {
+  display: none;
+}
+.on-hud .editor-recipes__pick {
+  padding: 10px 14px;
+  border: 1px dashed color-mix(in srgb, var(--bronze) 60%, transparent);
+  border-radius: 3px;
+}
+.on-hud .editor-recipes__cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 10px;
+}
+.on-hud .editor-recipes__card {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  min-height: 32px;
+  padding: 8px 10px 10px;
+  border: 1px solid var(--bronze-lo);
+  border-radius: 3px;
+  background: linear-gradient(var(--wood-hi), var(--wood-lo));
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+.on-hud .editor-recipes__card:hover {
+  border-color: var(--gold);
+}
+.on-hud .editor-recipes__card > span:last-child {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.35;
+}
+
+/* A recipe's picture: sky and a strip of land drawn in the HUD's colours, the recipe's glyph over it. */
+.on-hud .editor-recipe__picture {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: 64px;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--bronze) 55%, transparent);
+  border-radius: 2px;
+  background:
+    radial-gradient(120% 70% at 50% 120%, color-mix(in srgb, var(--bronze-lo) 85%, #0000) 55%, #0000 56%),
+    linear-gradient(var(--parchment-hi), var(--parchment));
+  color: var(--ink);
+}
+.on-hud .editor-recipe__glyph .on-glyph {
+  width: 36px;
+  height: 36px;
+}
+.on-hud .editor-recipe__beside {
+  position: absolute;
+  right: 14px;
+  bottom: 6px;
+  color: var(--parchment-hi);
+}
+.on-hud .editor-recipe__beside .on-glyph {
+  width: 20px;
+  height: 20px;
+}
+
+/* ---------- one recipe ---------- */
+.on-hud .editor-recipe__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.on-hud .editor-recipe__title {
+  margin: 0;
+  color: var(--gold);
+  font: 700 18px var(--font-title);
+}
+.on-hud .editor-recipe__fields,
+.on-hud .editor-recipe__page {
+  display: grid;
+  gap: 10px;
+}
+.on-hud .editor-recipe__question,
+.on-hud .editor-recipe__players {
+  display: grid;
+  gap: 4px;
+  padding: 10px 14px;
+  border: 1px solid #8d7549;
+  border-radius: 3px;
+  background: linear-gradient(var(--parchment-hi), var(--parchment));
+  color: var(--ink);
+  line-height: 1.35;
+}
+.on-hud .editor-recipe__question p,
+.on-hud .editor-recipe__players p {
+  margin: 0;
+  color: var(--ink);
+}
+.on-hud .editor-recipe__players .on-button {
+  justify-self: start;
+}
+.on-hud .editor-recipe__place {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.on-hud .editor-recipe__place .editor-addon__select {
+  flex: 1;
+  min-width: 160px;
+}
+.on-hud .editor-recipe__text {
+  min-height: 96px;
+  resize: vertical;
+}
+.on-hud .editor-recipe__troops {
+  display: grid;
+  gap: 4px;
+}
+.on-hud .editor-recipe__troop {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.on-hud .editor-recipe__troop-name {
+  flex: 1;
+}
+.on-hud .editor-recipe__preview {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 10px 14px;
+  border: 1px solid #8d7549;
+  border-radius: 3px;
+  background: linear-gradient(var(--parchment-hi), var(--parchment));
+  color: var(--ink);
+  list-style: none;
+}
+.on-hud .editor-recipe__preview li {
+  display: grid;
+  gap: 2px;
+  line-height: 1.35;
+}
+.on-hud .editor-recipe__foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.on-hud .editor-recipe__create[aria-disabled="true"] {
+  border-style: dashed;
+  opacity: 0.75;
+}
+.on-hud .editor-recipe__missing {
+  margin: 0;
+  color: var(--gold);
+}

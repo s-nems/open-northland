@@ -51,16 +51,21 @@ export function previewOf(kind: PlaceKind, at: Tile, size: number, label: string
   return { kind, hx: at.col, hy: at.row, size: kind === 'point' ? 0 : size, label, lit: true };
 }
 
-/** The placement of the kind group `group` holds nearest node `at`, within {@link MEMBER_REACH} hexes. */
-export function memberAt(units: readonly Unit[], group: Group, at: Tile): UnitId | null {
+/** The placement `takes` takes nearest node `at`, within {@link MEMBER_REACH} hexes. */
+export function unitAt(units: readonly Unit[], takes: (unit: Unit) => boolean, at: Tile): UnitId | null {
   let nearest: { readonly id: UnitId; readonly distance: number } | null = null;
   for (const unit of units) {
-    if (!holds(group, unit)) continue;
+    if (!takes(unit)) continue;
     const distance = hexDistanceBetween(unit.hx, unit.hy, at.col, at.row);
     if (distance <= MEMBER_REACH && (nearest === null || distance < nearest.distance))
       nearest = { id: unit.id, distance };
   }
   return nearest?.id ?? null;
+}
+
+/** The placement of the kind group `group` holds nearest node `at`, within {@link MEMBER_REACH} hexes. */
+export function memberAt(units: readonly Unit[], group: Group, at: Tile): UnitId | null {
+  return unitAt(units, (unit) => holds(group, unit), at);
 }
 
 /**

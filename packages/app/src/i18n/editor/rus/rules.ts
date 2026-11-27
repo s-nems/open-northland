@@ -3,6 +3,7 @@ import { addons } from './addons.js';
 import { ending } from './ending.js';
 import { groups } from './groups.js';
 import { places } from './places.js';
+import { recipes } from './recipes.js';
 import { signals } from './signals.js';
 import { slots } from './slots.js';
 import { things } from './things.js';
@@ -119,7 +120,6 @@ export const rules = {
     add: 'Добавить правило',
     addTip: 'Новое правило после открытого, в той же папке',
     recipes: 'Готовые правила',
-    recipesNotBuilt: 'Готовые правила ещё в разработке.',
     newFolder: 'Новая папка',
     pickTip: 'Ctrl + щелчок выбирает несколько правил, Shift + щелчок выбирает от открытого до выбранного',
     foldAll: 'Свернуть',
@@ -327,8 +327,6 @@ export const rules = {
     },
   },
   opened: {
-    nothingOpen:
-      'Выберите правило в списке, и оно откроется здесь с условиями и действиями. Когда ничего не выбрано, здесь будут готовые правила: эта часть ещё в разработке.',
     numberTip: 'Место в порядке проверки',
     label: 'Название правила',
     labelTip: 'Видит только автор. В скрипте: debuginfo',
@@ -1132,4 +1130,5 @@ export const rules = {
   things,
   places,
   groups,
+  recipes,
 } as const satisfies EditorMessages['rules'];

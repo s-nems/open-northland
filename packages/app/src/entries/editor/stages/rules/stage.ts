@@ -20,6 +20,7 @@ import {
   type DeletedLines,
   deleteRules,
   hasEmptyField,
+  labelTaken,
   moveRules,
   type Referent,
   type ResultOp,
@@ -70,6 +71,8 @@ import {
   searchedSeat,
 } from './query.js';
 import { ruleReading } from './reading.js';
+import { createRecipePanel, madeText } from './recipes/panel.js';
+import type { RecipeId } from './recipes/view.js';
 import { openReplaceDialog, type ReplaceKind } from './replace-dialog.js';
 import { openShiftDialog } from './shift-dialog.js';
 import { placeWhere } from './slots/entries.js';
@@ -142,6 +145,9 @@ export interface RulesStage {
   /** Show the rule list filtered to the rules with a field left empty, „Do uzupełnienia”, the keyboard
    *  in it. */
   showUnfilled(): void;
+  /** Show „Gotowe reguły” in the right column: recipe `recipe`'s form, or the list for null, the
+   *  keyboard on it. */
+  openRecipe(recipe: RecipeId | null): void;
   /** After an undo or redo of a Reguły step: open the rule it changed and put the keyboard on the
    *  first line that changed, or on the rule's name. */
   travelled(): void;
@@ -225,6 +231,7 @@ export function createRulesStage(deps: RulesStageDeps): RulesStage {
     tab,
     things.places.chosen(),
     things.groups.chosen(),
+    recipes.current(),
   ]);
   const marks = createRuleMarks({
     map,
@@ -235,6 +242,57 @@ export function createRulesStage(deps: RulesStageDeps): RulesStage {
     where: (place) => placeWhere(place, { reading, words: words.rules }),
     nodes: nodeBounds(model.main.terrain),
   });
+  const recipes = createRecipePanel({
+    context: {
+      words,
+      model,
+      reading,
+      choices: deps.choices,
+      picks: {
+        words: words.rules.slots,
+        map,
+        marks,
+        nodes: nodeBounds(model.main.terrain),
+        scale: deps.scale,
+        closeLabel: messages().hud.shell.close,
+        taken: (kind, name) =>
+          labelTaken(
+            script().places.filter((place) => place.kind === kind),
+            name,
+          ),
+        dialog(open) {
+          dialog = open;
+        },
+      },
+      map,
+      languageTag: bcp47Tag(model.meta.language).toUpperCase(),
+      toast: deps.toast,
+    },
+    history,
+    content: deps.content,
+    made(made, folder) {
+      const [first] = made;
+      folded.delete(folder);
+      if (first !== undefined) {
+        clearQuery();
+        tab = 'rules';
+        selectRule(first);
+        opened.focusName();
+      }
+      const name = folderName(script().folders.find((each) => each.id === folder)?.label, 0);
+      deps.toast(
+        madeText(words, made.length, formatMessage(words.rules.vocabulary.values.quoted, { text: name })),
+        {
+          label: words.shell.undo,
+          run: deps.undo,
+        },
+      );
+    },
+    openPlayers: () => deps.openStage('players'),
+    marked: () => {
+      if (tab === 'rules') marks.showTab(tabMarks());
+    },
+  });
   const opened = createRuleColumn({
     words,
     model,
@@ -244,6 +302,7 @@ export function createRulesStage(deps: RulesStageDeps): RulesStage {
     marks,
     area: () => right,
     sounds: deps.sounds,
+    nothingOpen: recipes.element,
     commit,
     commitText(edit) {
       // An undo or redo of a text the opened rule writes opens that rule while it still names the text.
@@ -348,7 +407,10 @@ export function createRulesStage(deps: RulesStageDeps): RulesStage {
   right.append(addons.detail, ...things.all.map(([, thingTab]) => thingTab.detail));
   /** What the map shows while the tab open is not Reguły. */
   function tabMarks(): TabMarks | null {
-    if (tab === 'rules') return null;
+    if (tab === 'rules')
+      return selected === null && recipes.current() !== null
+        ? { kind: 'places', places: recipes.places() }
+        : null;
     return tab === 'addons' ? { kind: 'points', points: addonPoints } : things.marks(tab);
   }
   /** The rule of `line` open on the Reguły tab, the keyboard on that line. */
@@ -628,6 +690,7 @@ export function createRulesStage(deps: RulesStageDeps): RulesStage {
     drawTabs();
     ending.update();
     opened.show(selected);
+    if (selected === null) recipes.show();
     const order = rules().map((rule) => rule.id);
     const at = selected === null ? -1 : order.indexOf(selected);
     beside = { before: order[at - 1], after: at < 0 ? undefined : order[at + 1] };
@@ -767,6 +830,15 @@ export function createRulesStage(deps: RulesStageDeps): RulesStage {
     render();
     ruleList.reveal((item) => item.kind === 'rule' && item.rule === id);
   }
+  /** „Gotowe reguły” in the right column, recipe `recipe`'s form or the list, the keyboard on it: no rule
+   *  stays open and the Reguły tab shows. */
+  function showRecipes(recipe: RecipeId | null): void {
+    selected = null;
+    picked.clear();
+    tab = 'rules';
+    render();
+    recipes.open(recipe, true);
+  }
   /** A new folder at the end, named „Folder n” after the count of folders it makes, its name in a field. */
   function addNewFolder(): void {
     const current = script();
@@ -891,6 +963,7 @@ export function createRulesStage(deps: RulesStageDeps): RulesStage {
   };
   tools.filters.addEventListener('click', () => filterPopover.toggle());
   tools.add.addEventListener('click', addNewRule);
+  tools.recipes.addEventListener('click', () => showRecipes(null));
   tools.newFolder.addEventListener('click', addNewFolder);
   countLine.foldAll.addEventListener('click', () => {
     for (const folder of script().folders) folded.add(folder.id);
@@ -958,6 +1031,7 @@ export function createRulesStage(deps: RulesStageDeps): RulesStage {
       ruleList.focus();
     },
     showUnfilled: () => showFiltered('unfilled'),
+    openRecipe: (recipe) => showRecipes(recipe),
     travelled() {
       const before = steps.before();
       const picks = bulkSteps.picks(before.script, script());

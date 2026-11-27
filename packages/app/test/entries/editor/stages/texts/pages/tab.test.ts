@@ -147,6 +147,15 @@ describe('the Odprawy tab', () => {
     expect(tabNamed('Odprawy').textContent).toBe('Odprawy3');
   });
 
+  it('opens the recipe „Odprawa na start” in Reguły, and gives the keyboard back on the way back', async () => {
+    const { openedThings, stage } = await open();
+    const opening = buttonNamed('Odprawa na start');
+    click(opening);
+    expect(openedThings).toEqual([{ kind: 'recipes', recipe: 'opening' }]);
+    stage.returned();
+    expect(document.activeElement).toBe(opening);
+  });
+
   it('walks the rows with the arrows as one tab stop', async () => {
     await open();
     row('Wstęp').focus();

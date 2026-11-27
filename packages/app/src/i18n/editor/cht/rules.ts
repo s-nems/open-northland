@@ -3,6 +3,7 @@ import { addons } from './addons.js';
 import { ending } from './ending.js';
 import { groups } from './groups.js';
 import { places } from './places.js';
+import { recipes } from './recipes.js';
 import { signals } from './signals.js';
 import { slots } from './slots.js';
 import { things } from './things.js';
@@ -101,7 +102,6 @@ export const rules = {
     add: '新增規則',
     addTip: '在開啟的規則之後、同一個資料夾中新建規則',
     recipes: '現成規則',
-    recipesNotBuilt: '現成規則仍在製作中。',
     newFolder: '新建資料夾',
     pickTip: 'Ctrl + 單擊選擇多條規則，Shift + 單擊選擇從開啟的規則到所點規則之間的全部規則',
     foldAll: '全部收起',
@@ -253,8 +253,6 @@ export const rules = {
     },
   },
   opened: {
-    nothingOpen:
-      '在清單中選擇一條規則，它會在這裡開啟，顯示條件和動作。沒有選擇規則時，這裡會顯示現成規則：這部分仍在製作中。',
     numberTip: '在檢查順序中的位置',
     label: '規則名稱',
     labelTip: '只有作者能看到。腳本中：debuginfo',
@@ -946,4 +944,5 @@ export const rules = {
   things,
   places,
   groups,
+  recipes,
 } as const satisfies EditorMessages['rules'];

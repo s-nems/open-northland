@@ -91,6 +91,8 @@ export interface PagesTabDeps {
   readonly commitText: (entry: MapTextEntry, language: Language, value: string) => void;
   /** Open rule `rule` of the main map at `line`, leaving the trail `trail` back here. */
   readonly openRule: (rule: RuleId, line: RuleLineAt, trail: string) => void;
+  /** Open the recipe „Odprawa na start” of the Rules stage, leaving the trail `trail` back here. */
+  readonly openOpening: (trail: string) => void;
   readonly toast: (text: string, action?: ToastAction) => void;
   readonly undo: () => void;
   /** The map's files the page's slots and its preview take. */
@@ -185,13 +187,17 @@ export function createPagesTab(deps: PagesTabDeps): PagesTab {
   let seen = seenPages(model);
 
   const root = element('div', 'editor-pages');
-  const list = createPageList(own, words.rules.list.recipesNotBuilt, {
+  const list = createPageList(own, {
     pick(key) {
       selected = key;
       lastParagraph = null;
       show();
     },
     add,
+    opening(control) {
+      left = control;
+      deps.openOpening(words.texts.tabs.pages);
+    },
     search(next) {
       query = next;
       // The pages found now stay listed until the words change, whatever an edit makes of them.

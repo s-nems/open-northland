@@ -4,6 +4,7 @@ import { addons } from './addons.js';
 import { ending } from './ending.js';
 import { groups } from './groups.js';
 import { places } from './places.js';
+import { recipes } from './recipes.js';
 import { signals } from './signals.js';
 import { slots } from './slots.js';
 import { things } from './things.js';
@@ -106,7 +107,6 @@ export const rules = {
     add: 'Add rule',
     addTip: 'A new rule after the open one, in the same folder',
     recipes: 'Recipes',
-    recipesNotBuilt: 'Recipes are still being built.',
     newFolder: 'New folder',
     pickTip:
       'Ctrl + click selects several rules, Shift + click selects from the open rule to the clicked one',
@@ -299,8 +299,6 @@ export const rules = {
   },
   /** The opened rule (UI.md "Opened rule"); `slots` names an unfilled slot by its field. */
   opened: {
-    nothingOpen:
-      'Pick a rule in the list and it opens here with its conditions and actions. With no rule picked, the recipes will stand here: that part is still being built.',
     numberTip: 'Its place in the order of checks',
     label: 'Rule name',
     labelTip: 'Only the author sees it. In the script: debuginfo',
@@ -1089,4 +1087,5 @@ export const rules = {
   things,
   places,
   groups,
+  recipes,
 } as const;

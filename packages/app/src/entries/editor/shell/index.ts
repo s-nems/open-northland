@@ -445,7 +445,8 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     openInRules(thing, label) {
       openStage('rules');
       if (thing.kind === 'group') rules.openGroup(thing.group);
-      else rules.openAddon(thing.addon);
+      else if (thing.kind === 'addon') rules.openAddon(thing.addon);
+      else rules.openRecipe(thing.recipe);
       trailBack('texts', label, () => texts.returned());
     },
     openPlayer(seat, label) {

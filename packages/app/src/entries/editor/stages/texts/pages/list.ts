@@ -3,7 +3,6 @@ import {
   element,
   setAttribute,
   setChildren,
-  setDisabled,
   setTip,
   write,
 } from '../../../../../hud/dom/parts/dom.js';
@@ -33,6 +32,8 @@ export interface PageListRow {
 export interface PageListEvents {
   pick(key: string): void;
   add(): void;
+  /** „Odprawa na start”, pressed on `control`, which takes the keyboard back on the way back. */
+  opening(control: HTMLElement): void;
   /** The search reads `query` now. */
   search(query: string): void;
 }
@@ -59,17 +60,16 @@ const WALK: Readonly<Record<string, (at: number, count: number) => number>> = {
  * rules show it. The rows are one tab stop, walked with
  * the arrows, Home and End; walking picks the row.
  */
-export function createPageList(words: PagesWords, openingTip: string, events: PageListEvents): PageList {
+export function createPageList(words: PagesWords, events: PageListEvents): PageList {
   const root = element('div', 'editor-pages__list');
   const tools = element('div', 'editor-pages__tools');
   const add = button('on-button on-button--primary');
   write(add, words.newPage);
   add.addEventListener('click', () => events.add());
-  // „Gotowe reguły” come with the recipes of the Rules stage.
+  // The recipe of the Rules stage that shows a page at the start.
   const opening = button('on-button');
   write(opening, words.opening);
-  setDisabled(opening, true);
-  setTip(opening, openingTip);
+  opening.addEventListener('click', () => events.opening(opening));
   tools.append(add, opening);
   const note = element('p', 'editor-note');
   write(note, words.listNote);

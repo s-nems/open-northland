@@ -10,6 +10,7 @@ import {
   MAX_LIST_ENTRIES,
   MAX_LONG_LIST_ENTRIES,
   type PageId,
+  type Place,
   type PointId,
   ResultLine,
   type Rule,
@@ -52,6 +53,22 @@ interface PlaceIds {
 export type PlaceChoice<Kind extends PlaceKind = PlaceKind> =
   | { readonly held: PlaceIds[Kind] }
   | { readonly place: Extract<NewPlace, { readonly kind: Kind }>; readonly label: string };
+
+/** Place `place` as a choice of a field of `kind`; null for a place of another kind. */
+export function heldPlace<Kind extends PlaceKind>(place: Place, kind: Kind): PlaceChoice<Kind> | null {
+  // A place of `kind` holds an id of that kind's prefix.
+  return place.kind === kind ? ({ held: place.id } as PlaceChoice<Kind>) : null;
+}
+
+/** A new place picked for a field of `kind`, under `label`; null for a place of another kind. */
+export function madePlace<Kind extends PlaceKind>(
+  place: NewPlace,
+  kind: Kind,
+  label: string,
+): PlaceChoice<Kind> | null {
+  // A new place of `kind` is that kind's member of the union.
+  return place.kind === kind ? ({ place, label } as PlaceChoice<Kind>) : null;
+}
 
 /** A group a recipe names: one the script holds, or a new one under `label` that takes in the placed
  *  units `members`. */

@@ -1,0 +1,62 @@
+import type {
+  BriefingDocument,
+  ScriptDocument,
+  StringsDocument,
+  TextId,
+} from '@open-northland/data/map-format';
+import type { RecordChange } from '@open-northland/editor/history';
+import { type MapModel, patchStrings } from '@open-northland/editor/model';
+import { type RecipeEdit, ruleSentence, scriptIndex, sentenceText } from '@open-northland/editor/rules';
+import type { EditorMessages } from '../../../../../i18n/editor/index.js';
+import { currentLocale, mapTextLanguage } from '../../../../../i18n/index.js';
+import type { ContentNames } from '../content-names.js';
+import { mapNames } from '../names.js';
+import { GAP, type RuleReading } from '../reading.js';
+
+/** A rule a recipe would write: its name and its whole sentence. */
+export interface PreviewRule {
+  readonly label: string;
+  readonly sentence: string;
+}
+
+/**
+ * The sentences of the rules a recipe would write, read over the documents its edit leaves, so the new
+ * places, groups, pages and texts it makes read by their names. One index serves every preview: the
+ * edit shares each rule it leaves alone, so a preview reads again only the rules it adds.
+ */
+export function createRecipePreview(
+  model: MapModel,
+  reading: RuleReading,
+  content: ContentNames,
+  words: EditorMessages,
+): (edit: RecipeEdit) => readonly PreviewRule[] {
+  const scope: { script: ScriptDocument; strings: StringsDocument; briefing: BriefingDocument } = {
+    script: model.main.script,
+    strings: model.main.strings,
+    briefing: model.main.briefing,
+  };
+  const index = scriptIndex(scope);
+  const names = mapNames(scope, () => model.meta, index, content, mapTextLanguage(currentLocale()), words);
+  const context = { ...reading.context, names };
+  return (edit) => {
+    scope.script = model.main.script;
+    scope.strings = model.main.strings;
+    scope.briefing = model.main.briefing;
+    for (const swap of edit.edit.swaps) {
+      if (swap.document === 'script') scope.script = swap.next;
+      if (swap.document === 'briefing') scope.briefing = swap.next;
+      if (swap.document === 'textRecords') scope.strings = withRecords(scope.strings, swap.records);
+    }
+    return edit.rules.flatMap((id) => {
+      const rule = index.rule(id)?.rule;
+      if (rule === undefined) return [];
+      const sentence = sentenceText(ruleSentence(rule, index.situation(id), context), GAP);
+      return [{ label: rule.label ?? id, sentence }];
+    });
+  };
+}
+
+/** `strings` with the records' new words. */
+function withRecords(strings: StringsDocument, records: ReadonlyMap<TextId, RecordChange>): StringsDocument {
+  return patchStrings(strings, new Map([...records].map(([id, change]) => [id, change.after] as const)));
+}
