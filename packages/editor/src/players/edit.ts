@@ -30,6 +30,17 @@ export const PLAYER_STEPS = [
   'offer',
   'oreYield',
   'fixedColours',
+  'planSwitch',
+  'planPeople',
+  'planPost',
+  'conditionAdd',
+  'condition',
+  'conditionRemove',
+  'conditionMove',
+  'taskAdd',
+  'task',
+  'taskRemove',
+  'taskMove',
 ] as const;
 export type PlayerStep = (typeof PLAYER_STEPS)[number];
 

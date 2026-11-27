@@ -120,7 +120,7 @@ const sortedControls = (controls: readonly LobbyControl[]): LobbyControl[] =>
   [...controls].sort((a, b) => CONTROL_ORDER.indexOf(a) - CONTROL_ORDER.indexOf(b));
 
 /** `script` with the seat's plan `plan`, or without one for undefined. */
-function withPlan(script: ScriptDocument, seat: Seat, plan: ComputerSeat | undefined): ScriptDocument {
+export function withPlan(script: ScriptDocument, seat: Seat, plan: ComputerSeat | undefined): ScriptDocument {
   const held = planOf(script, seat);
   if (held === plan) return script;
   const others = script.computer.filter((row) => row.seat !== seat);
