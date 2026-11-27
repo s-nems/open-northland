@@ -43,7 +43,7 @@ async function frame() {
       reading,
       index,
       script,
-      commit: (edit) => commitScriptEdit(model, history, null, edit),
+      commit: (edit) => commitScriptEdit(model, history, edit),
       toast: (text) => toasts.push(text),
       scale: () => 1,
       reveal: () => {},
@@ -134,13 +134,13 @@ describe('the frame of a tab of things', () => {
   it('takes an undo that took a thing away to the one beside it, and a rename to the thing', async () => {
     const { model, history, tab, focused } = await frame();
     const before = model.main.script;
-    commitScriptEdit(model, history, null, setThingLabel(before, 'a1', 'Wieś'));
+    commitScriptEdit(model, history, setThingLabel(before, 'a1', 'Wieś'));
     expect(tab.travelled(before, model.main.script, true, null)).toBe(true);
     expect(focused.at(-1)).toBe('changed a1');
     // A step that also changed a rule goes to the rule list while the author is elsewhere.
     expect(tab.travelled(model.main.script, before, false, 'r2')).toBe(false);
     const named = model.main.script;
-    commitScriptEdit(model, history, null, deleteFromScript(named, 'a1'));
+    commitScriptEdit(model, history, deleteFromScript(named, 'a1'));
     tab.travelled(named, model.main.script, true, null);
     expect(tab.chosen()?.id).toBe('a2');
   });

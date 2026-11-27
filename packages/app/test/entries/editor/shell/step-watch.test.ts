@@ -13,7 +13,7 @@ function watched() {
   const watch = createStepWatch(() => ({ script: scope.script, strings: scope.strings }), history);
   model.listen(() => watch.heard());
   const rename = (label: string) =>
-    commitScriptEdit(model, history, null, setRule(scope.script, 'r1', { setting: 'label', value: label }));
+    commitScriptEdit(model, history, setRule(scope.script, 'r1', { setting: 'label', value: label }));
   return { model, history, scope, watch, rename };
 }
 

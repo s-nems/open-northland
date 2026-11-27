@@ -4,6 +4,7 @@ import { type ScriptDocument, ScriptDocument as ScriptSchema } from '@open-north
 import type { MapModel } from '@open-northland/editor/model';
 import { commitScriptEdit, setSiegeNumber } from '@open-northland/editor/rules';
 import { describe, expect, it } from 'vitest';
+import { SUB_MAP } from '../../../../../../../editor/test/fixtures/map.js';
 import { rulesScript } from '../../../../../../../editor/test/fixtures/rules.js';
 import { siegeScript } from '../../../../../../../editor/test/fixtures/siege.js';
 import { formatMessage } from '../../../../../../src/i18n/index.js';
@@ -252,10 +253,28 @@ describe('the Dodatki tab', () => {
   it('draws the form only for changes of the siege, its texts or the players, and stops at dispose', async () => {
     const { model, history, stage } = await open(siegeScript());
     const field = input('guardBase');
-    commitScriptEdit(model, history, null, setSiegeNumber(model.main.script, 'guardBase', 120));
+    commitScriptEdit(model, history, setSiegeNumber(model.main.script, 'guardBase', 120));
     expect(field.value).toBe('120');
     stage.dispose();
-    commitScriptEdit(model, history, null, setSiegeNumber(model.main.script, 'guardBase', 130));
+    commitScriptEdit(model, history, setSiegeNumber(model.main.script, 'guardBase', 130));
     expect(field.value).toBe('120');
+  });
+});
+
+describe('the Dodatki tab of a sub-map', () => {
+  /** „Łupy po poległych”, which switches on without players. */
+  const DROPS = 3;
+
+  it("switches an add-on on and off in the sub-map's script, and lists no mode, which the main map holds", async () => {
+    const { model, history, words } = await openAddons(rulesScript(), DROPS, undefined, SUB_MAP);
+    const main = model.main.script;
+    const names = [...document.querySelectorAll('.editor-addons__row b')].map((name) => name.textContent);
+    expect(names).not.toContain(words.kinds.mode.name);
+    click(switchOf());
+    expect(model.subMaps.get(SUB_MAP)?.script.modules.deathDrops).toBeDefined();
+    expect(model.main.script).toBe(main);
+    expect(history.nextUndo?.subMap).toBe(SUB_MAP);
+    click(switchOf());
+    expect(model.subMaps.get(SUB_MAP)?.script.modules.deathDrops).toBeUndefined();
   });
 });

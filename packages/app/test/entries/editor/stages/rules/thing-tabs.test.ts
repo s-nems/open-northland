@@ -47,7 +47,7 @@ async function thingTabs() {
     reading,
     index,
     goods: [],
-    commit: (edit) => commitScriptEdit(model, history, null, edit),
+    commit: (edit) => commitScriptEdit(model, history, edit),
     commitText: () => {},
     toast: () => {},
     scale: () => 1,

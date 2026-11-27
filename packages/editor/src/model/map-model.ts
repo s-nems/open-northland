@@ -68,6 +68,12 @@ export interface MapContent {
 }
 
 /** The main map (`subMap` null) or a sub-map of `map`; throws for a sub-map it lacks. */
+/** The scope a document of a scope names in its header: the main map (null) or a sub-map. An edit made
+ *  from a document belongs to that scope. */
+export const scopeOfDocument = (document: {
+  readonly header: { readonly subMap?: SubMapId | undefined };
+}): SubMapId | null => document.header.subMap ?? null;
+
 export function scopeOf(map: MapContent, subMap: SubMapId | null): MapScopeModel {
   const scope = subMap === null ? map.main : map.subMaps.get(subMap);
   if (scope === undefined) throw new Error(`map model: the map has no sub-map ${subMap}`);

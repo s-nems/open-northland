@@ -12,7 +12,7 @@ describe('the texts a rule names', () => {
     const { strings } = model.main;
     const edit = setGoalText(model.main.script, strings, 'r1', 'pol', '  Zbuduj osadę ');
     expect(edit.refused).toBeNull();
-    commitScriptAndTextsEdit(model, history, null, edit);
+    commitScriptAndTextsEdit(model, history, edit);
     expect(ruleOf(model.main.script, 'r1').goalText).toBe('t2');
     expect(model.main.strings.texts.t2).toEqual({ pol: 'Zbuduj osadę' });
     expect(history.nextUndo?.name.key).toBe('rules.steps.goalText');
@@ -55,7 +55,7 @@ describe('the texts a rule names', () => {
     );
     const edit = ownText(model.main.script, model.main.strings, { rule: 'r4', at: 'goal' });
     expect(edit.step.key).toBe('rules.steps.ownText');
-    commitScriptAndTextsEdit(model, history, null, edit);
+    commitScriptAndTextsEdit(model, history, edit);
     expect(ruleOf(model.main.script, 'r4').goalText).toBe('t2');
     expect(model.main.strings.texts.t2).toEqual({ pol: 'Witaj', eng: 'Welcome' });
     expect(ruleOf(model.main.script, 'r2').actions[0]).toMatchObject({ text: 't1' });

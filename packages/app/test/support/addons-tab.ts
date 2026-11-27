@@ -1,6 +1,6 @@
-import type { ScriptDocument } from '@open-northland/data/map-format';
+import type { ScriptDocument, SubMapId } from '@open-northland/data/map-format';
 import { createHistory, type History } from '@open-northland/editor/history';
-import type { MapModel } from '@open-northland/editor/model';
+import { type MapModel, scopeOf } from '@open-northland/editor/model';
 import { afterEach, beforeEach, vi } from 'vitest';
 import { openWithScript } from '../../../editor/test/fixtures/rules.js';
 import type { ContentChoices, MapChoice } from '../../src/entries/editor/stages/rules/addons/choices.js';
@@ -61,11 +61,12 @@ export function useAddonsPage(): void {
 export const tabs = () => [...document.querySelectorAll<HTMLButtonElement>('.editor-tabs .on-tab')];
 
 /** The Rules stage over `script`, on its Dodatki tab with the add-on at `addon` of its list chosen,
- *  the game listing `maps`. */
+ *  the game listing `maps`; on the fixture's sub-map `subMap` where one is given. */
 export async function openAddons(
   script: ScriptDocument,
   addon = 0,
   maps: readonly MapChoice[] = MAPS,
+  subMap: SubMapId | null = null,
 ): Promise<OpenedAddons> {
   const words = await loadEditorMessages('pol');
   const { model } = openWithScript(script);
@@ -75,7 +76,7 @@ export async function openAddons(
   const stage = createRulesStage({
     words,
     model,
-    scope: model.main,
+    scope: scopeOf(model, subMap),
     history,
     content: STORED_NAMES,
     choices: CHOICES,

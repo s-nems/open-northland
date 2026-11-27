@@ -216,7 +216,7 @@ export function createRulesStage(deps: RulesStageDeps): RulesStage {
     filters,
     uses: uses?.referent ?? null,
   });
-  const commit = (edit: ScriptEdit): void => commitScriptEdit(model, history, scope.subMap, edit);
+  const commit = (edit: ScriptEdit): void => commitScriptEdit(model, history, edit);
   const bulkSteps = createBulkSteps();
   /** The rule each text was last written from in the opened rule. */
   const writtenFrom = new Map<string, RuleId>();
@@ -225,8 +225,7 @@ export function createRulesStage(deps: RulesStageDeps): RulesStage {
     bulkSteps.made(edit, [...picked]);
     commit(edit);
   };
-  const commitText = (edit: TextScriptEdit): void =>
-    commitScriptAndTextsEdit(model, history, scope.subMap, edit);
+  const commitText = (edit: TextScriptEdit): void => commitScriptAndTextsEdit(model, history, edit);
 
   // ---------- the left column: tabs, tools, count line, list ----------
   const root = element('div', 'editor-rules');
@@ -328,7 +327,7 @@ export function createRulesStage(deps: RulesStageDeps): RulesStage {
       if (selected !== null) for (const text of edit.records.keys()) writtenFrom.set(text, selected);
       commitText(edit);
     },
-    commitPage: (edit, made) => commitScriptAndPageEdit(model, history, scope.subMap, edit, made),
+    commitPage: (edit, made) => commitScriptAndPageEdit(model, history, edit, made),
     choices: deps.choices,
     frame: deps.frame,
     toast: deps.toast,

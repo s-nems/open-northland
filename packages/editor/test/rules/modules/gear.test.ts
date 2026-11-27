@@ -116,7 +116,7 @@ describe('gear schedule', () => {
     const edit = setGearNotice(model.main.script, model.main.strings, 1, 'title', 'pol', ' Zbroje! ');
     expect(gearOf(edit).steps[1]?.notice).toEqual({ title: 't2' });
     expect(edit.step).toEqual({ key: 'rules.addons.gearSchedule.steps.stepNotice', params: { n: 2 } });
-    commitScriptAndTextsEdit(model, history, null, edit);
+    commitScriptAndTextsEdit(model, history, edit);
     expect(model.main.strings.texts.t2).toEqual({ pol: 'Zbroje!' });
     history.undo();
     expect(saveDocuments(model, model.edited(0), stored, SAVED).writes).toEqual([]);
@@ -128,13 +128,12 @@ describe('gear schedule', () => {
     commitScriptAndTextsEdit(
       model,
       history,
-      null,
       setGearNotice(model.main.script, model.main.strings, 0, 'detail', 'pol', 'Miecze'),
     );
     const kept = gearOf({ script: model.main.script }).steps[0]?.notice;
     const emptied = setGearNotice(model.main.script, model.main.strings, 0, 'title', 'pol', '');
     expect(gearOf(emptied).steps[0]?.notice).toBeUndefined();
-    commitScriptAndTextsEdit(model, history, null, emptied);
+    commitScriptAndTextsEdit(model, history, emptied);
     const again = setGearNotice(model.main.script, model.main.strings, 0, 'title', 'pol', 'Znowu', kept);
     expect(gearOf(again).steps[0]?.notice).toEqual({ title: 't1', detail: 't2' });
     expect(again.records.get('t1')?.after).toEqual({ pol: 'Znowu' });

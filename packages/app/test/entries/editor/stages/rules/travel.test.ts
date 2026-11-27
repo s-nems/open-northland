@@ -30,14 +30,9 @@ function watched() {
   const writtenFrom = new Map<string, RuleId>();
   const changed = () => changedByStep(watch.before(), scope, index, (text) => writtenFrom.get(text));
   const rename = (rule: RuleId, label: string) =>
-    commitScriptEdit(model, history, null, setRule(scope.script, rule, { setting: 'label', value: label }));
+    commitScriptEdit(model, history, setRule(scope.script, rule, { setting: 'label', value: label }));
   const goal = (rule: RuleId, text: string) =>
-    commitScriptAndTextsEdit(
-      model,
-      history,
-      null,
-      setGoalText(scope.script, scope.strings, rule, 'pol', text),
-    );
+    commitScriptAndTextsEdit(model, history, setGoalText(scope.script, scope.strings, rule, 'pol', text));
   return { model, history, scope, changed, rename, goal, writtenFrom };
 }
 
@@ -49,7 +44,6 @@ describe('what an undo or redo of the last step changed in the rules', () => {
     commitScriptEdit(
       model,
       history,
-      null,
       addLine(scope.script, 'r3', { list: 'actions', line: { op: 'MissionWon', player: 0 } }),
     );
     // A text-only step: r2 keeps its text id, its record changes.
@@ -75,12 +69,11 @@ describe('what an undo or redo of the last step changed in the rules', () => {
     commitScriptEdit(
       model,
       history,
-      null,
       setLine(scope.script, 'r1', 0, { list: 'actions', line: { ...line, replay: true } }),
     );
     history.undo();
     expect(changed()).toEqual({ id: 'r1', focus: { list: 'actions', at: 0, field: 'replay' } });
-    commitScriptEdit(model, history, null, setRule(scope.script, 'r1', { setting: 'skip', value: true }));
+    commitScriptEdit(model, history, setRule(scope.script, 'r1', { setting: 'skip', value: true }));
     history.undo();
     expect(changed()).toEqual({ id: 'r1', focus: 'skip' });
   });
@@ -113,7 +106,7 @@ describe('what an undo or redo of the last step changed in the rules', () => {
 
   it('puts the keyboard on „Pokaż w celach misji” for a step that switched it', () => {
     const { model, history, scope, changed } = watched();
-    commitScriptEdit(model, history, null, setRule(scope.script, 'r2', { setting: 'visible', value: true }));
+    commitScriptEdit(model, history, setRule(scope.script, 'r2', { setting: 'visible', value: true }));
     history.undo();
     expect(changed()).toEqual({ id: 'r2', focus: 'visible' });
   });

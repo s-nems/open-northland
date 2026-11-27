@@ -267,7 +267,8 @@ export function removeFolder(meta: MetaDocument, script: ScriptDocument, id: Fol
     index === at ? [] : index === into ? [{ ...folder, rules }] : [folder],
   );
   const { folder: written, ...ending } = meta.ending;
-  const next = written === id ? { ...meta, ending } : meta;
+  // The ending names a folder of the main map's script; a sub-map's folder of the same id is another.
+  const next = written === id && script.header.subMap === undefined ? { ...meta, ending } : meta;
   return {
     ...ruleEdit(script, { ...script, folders }, ruleStep('removeFolder')),
     baseMeta: meta,

@@ -24,7 +24,7 @@ describe('siege notices', () => {
       '  Statki!  ',
     );
     expect(siegeOf(edit.script).landings?.notice).toEqual({ title: 't2' });
-    commitScriptAndTextsEdit(model, history, null, edit);
+    commitScriptAndTextsEdit(model, history, edit);
     expect(model.main.strings.texts.t2).toEqual({ pol: 'Statki!' });
     history.undo();
     expect(saveDocuments(model, model.edited(0), stored, SAVED).writes).toEqual([]);
@@ -43,7 +43,7 @@ describe('siege notices', () => {
     const added = setSiegeNotice(model.main.script, model.main.strings, where, 'detail', 'pol', 'Z morza');
     expect(siegeOf(added.script).attacks.launches[1]?.notice).toEqual({ title: 't1', detail: 't2' });
     expect(added.step).toEqual({ key: 'rules.addons.siege.steps.launchNotice', params: { n: 2 } });
-    commitScriptAndTextsEdit(model, createHistory(), null, added);
+    commitScriptAndTextsEdit(model, createHistory(), added);
     const emptied = setSiegeNotice(model.main.script, model.main.strings, where, 'detail', 'pol', ' ');
     expect(siegeOf(emptied.script).attacks.launches[1]?.notice).toEqual({ title: 't1' });
     expect(emptied.records.size).toBe(0);

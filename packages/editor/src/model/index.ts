@@ -13,6 +13,7 @@ export {
   openMapModel,
   type ScopeDocuments,
   scopeOf,
+  scopeOfDocument,
 } from './map-model.js';
 export type { CatalogueText } from './message.js';
 export type { ModelPart } from './parts.js';

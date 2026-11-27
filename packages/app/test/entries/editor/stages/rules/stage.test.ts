@@ -326,6 +326,25 @@ describe('the Rules stage', () => {
     expect(card).not.toContain(words.rules.list.empty.skirmish);
   });
 
+  it("removes a sub-map's folder from the sub-map, and leaves the main map's ending folder of that id", async () => {
+    const { model } = await open(rulesScript(), NO_CHOICES, SUB_MAP);
+    const sub = model.subMaps.get(SUB_MAP);
+    if (sub === undefined) throw new Error('the fixture holds a sub-map');
+    const folders = [
+      { id: 'f1', rules: [] },
+      { id: 'f2', rules: [] },
+    ] as const;
+    model.setDocument(SUB_MAP, 'script', ScriptSchema.parse({ ...sub.script, folders }), ['rules']);
+    model.setMeta({ ...model.meta, ending: { choice: 'ownRules', folder: 'f2' } }, ['rules']);
+    const main = model.main.script;
+    const remove = document.querySelectorAll<HTMLElement>(
+      '.editor-rules__line--folder [aria-label^="Usuń folder"]',
+    )[1];
+    click(remove as Element);
+    expect(model.subMaps.get(SUB_MAP)?.script.folders.map((folder) => folder.id)).toEqual(['f1']);
+    expect([model.main.script, model.meta.ending.folder]).toEqual([main, 'f2']);
+  });
+
   it('renames a folder in its heading, removes one into its neighbour and says what moving rules renumbers', async () => {
     const { model, history, toasts, stage } = await open();
     const headings = () =>

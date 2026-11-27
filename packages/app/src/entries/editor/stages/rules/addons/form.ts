@@ -324,12 +324,12 @@ export function createAddonForm<Value, Refusal extends string>(
     try {
       if ('baseStrings' in edit) {
         if (edit.refused === null) {
-          commitScriptAndTextsEdit(model, history, null, edit);
+          commitScriptAndTextsEdit(model, history, edit);
           return true;
         }
       } else if (edit.refused === null) {
         if ('baseMeta' in edit) commitEndingEdit(model, history, edit);
-        else commitScriptEdit(model, history, null, edit);
+        else commitScriptEdit(model, history, edit);
         return true;
       }
     } finally {

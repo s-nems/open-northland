@@ -64,6 +64,9 @@ export function createAddonsTab(deps: AddonsTabDeps): AddonsTab {
   write(ore, words.oreNote);
   list.append(heading, intro, rows, ore, deps.subMaps);
 
+  // The mode is the map's in the menu, which the main map holds, as it holds how the match ends.
+  const listed: readonly Addon[] =
+    scope.subMap === null ? ADDONS : ADDONS.filter((addon) => addon !== 'mode');
   const detail = element('div', 'editor-addons__detail');
   const makers: Readonly<Record<Addon, () => AddonForm>> = {
     siege: () => createSiegeForm(deps),
@@ -84,7 +87,7 @@ export function createAddonsTab(deps: AddonsTabDeps): AddonsTab {
   };
 
   let chosen: Addon = 'siege';
-  const entries = ADDONS.map((addon) => {
+  const entries = listed.map((addon) => {
     const control = button('editor-addons__row');
     const mark = element('i', 'editor-addons__mark');
     const name = element('b', '');
@@ -102,7 +105,7 @@ export function createAddonsTab(deps: AddonsTabDeps): AddonsTab {
   const keyboardFocused = keyboardFocusWithin(rows);
   rows.addEventListener('keydown', (event) => {
     if (!keyboardFocused(event)) return;
-    const next = ADDONS[lineWalk(event.key, ADDONS.indexOf(chosen), ADDONS.length) ?? -1];
+    const next = listed[lineWalk(event.key, listed.indexOf(chosen), listed.length) ?? -1];
     if (next === undefined) return;
     event.preventDefault();
     choose(next);
@@ -168,6 +171,7 @@ export function createAddonsTab(deps: AddonsTabDeps): AddonsTab {
     list,
     detail,
     open(addon) {
+      if (!listed.includes(addon)) return;
       choose(addon);
       formOf(addon).element.focus();
     },

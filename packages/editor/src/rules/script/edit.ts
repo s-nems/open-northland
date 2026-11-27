@@ -1,17 +1,11 @@
-import type {
-  MetaDocument,
-  ScriptDocument,
-  StringsDocument,
-  SubMapId,
-  TextId,
-} from '@open-northland/data/map-format';
+import type { MetaDocument, ScriptDocument, StringsDocument, TextId } from '@open-northland/data/map-format';
 import {
   commitDocumentEdit,
   type DocumentSwap,
   type History,
   type RecordChange,
 } from '../../history/index.js';
-import type { CatalogueText, MapModel, ModelPart } from '../../model/index.js';
+import { type CatalogueText, type MapModel, type ModelPart, scopeOfDocument } from '../../model/index.js';
 import type { TextEdit } from '../../texts/edit.js';
 import { recordsSwap } from '../../texts/records.js';
 
@@ -111,55 +105,39 @@ export function ruleStep(step: RuleStep, params: CatalogueText['params'] = {}): 
 }
 
 /**
- * Puts the script of `edit` in place of the script of `subMap` and records the undo step. Refuses an
- * edit made from another script than the one in place, which would undo the edits in between. An
- * edit that changed nothing records none.
+ * Puts the script of `edit` in place of the script it was made from, of the main map or the sub-map its
+ * header names, and records the undo step of that scope. Refuses an edit made from another script than
+ * the one in place, which would undo the edits in between. An edit that changed nothing records none.
  */
-export function commitScriptEdit(
-  model: MapModel,
-  history: History,
-  subMap: SubMapId | null,
-  edit: ScriptEdit,
-): void {
-  commitDocumentEdit(model, history, {
-    stage: 'rules',
-    subMap,
-    step: edit.step,
-    swaps: [scriptSwap(subMap, edit)],
-  });
+export function commitScriptEdit(model: MapModel, history: History, edit: ScriptEdit): void {
+  const subMap = scopeOfDocument(edit.base);
+  commitDocumentEdit(model, history, { stage: 'rules', subMap, step: edit.step, swaps: [scriptSwap(edit)] });
 }
 
-function scriptSwap(subMap: SubMapId | null, { base, script, parts }: ScriptEdit): DocumentSwap {
-  return { document: 'script', subMap, base, next: script, parts };
+function scriptSwap({ base, script, parts }: ScriptEdit): DocumentSwap {
+  return { document: 'script', subMap: scopeOfDocument(base), base, next: script, parts };
 }
 
-/** As {@link commitScriptEdit} for the main map, with the meta document of `edit` put in place and
- *  undone in the same step; refuses an edit made from another meta document than the one in place. */
+/** As {@link commitScriptEdit}, with the meta document of `edit` put in place and undone in the same
+ *  step; refuses an edit made from another meta document than the one in place. */
 export function commitEndingEdit(model: MapModel, history: History, edit: MetaScriptEdit): void {
   commitDocumentEdit(model, history, {
     stage: 'rules',
-    subMap: null,
+    subMap: scopeOfDocument(edit.base),
     step: edit.step,
-    swaps: [
-      scriptSwap(null, edit),
-      { document: 'meta', base: edit.baseMeta, next: edit.meta, parts: META_PARTS },
-    ],
+    swaps: [scriptSwap(edit), { document: 'meta', base: edit.baseMeta, next: edit.meta, parts: META_PARTS }],
   });
 }
 
 /** As {@link commitScriptEdit}, with the records of `edit` written and undone in the same step; refuses
  *  an edit made from another strings document than the one in place. */
-export function commitScriptAndTextsEdit(
-  model: MapModel,
-  history: History,
-  subMap: SubMapId | null,
-  edit: TextScriptEdit,
-): void {
+export function commitScriptAndTextsEdit(model: MapModel, history: History, edit: TextScriptEdit): void {
+  const subMap = scopeOfDocument(edit.base);
   commitDocumentEdit(model, history, {
     stage: 'rules',
     subMap,
     step: edit.step,
-    swaps: [scriptSwap(subMap, edit), recordsSwap(subMap, edit.baseStrings, edit.records)],
+    swaps: [scriptSwap(edit), recordsSwap(subMap, edit.baseStrings, edit.records)],
   });
 }
 
@@ -168,15 +146,14 @@ export function commitScriptAndTextsEdit(
 export function commitScriptAndPageEdit(
   model: MapModel,
   history: History,
-  subMap: SubMapId | null,
   edit: ScriptEdit,
   made: TextEdit,
 ): void {
   commitDocumentEdit(model, history, {
     stage: 'rules',
-    subMap,
+    subMap: scopeOfDocument(edit.base),
     step: made.step,
-    swaps: [scriptSwap(subMap, edit), ...made.swaps],
+    swaps: [scriptSwap(edit), ...made.swaps],
   });
 }
 

@@ -485,9 +485,8 @@ function walk(
     else {
       const edit = choose(model.meta, model.main.script, model.main.strings, draw);
       if (edit !== undefined && 'baseMeta' in edit) commitEndingEdit(model, history, edit);
-      else if (edit !== undefined && 'baseStrings' in edit)
-        commitScriptAndTextsEdit(model, history, null, edit);
-      else if (edit !== undefined) commitScriptEdit(model, history, null, edit);
+      else if (edit !== undefined && 'baseStrings' in edit) commitScriptAndTextsEdit(model, history, edit);
+      else if (edit !== undefined) commitScriptEdit(model, history, edit);
     }
     const now = model.main.script;
     expect(answers(index, now, first)).toEqual(answers(scriptIndex(scope(now)), now, first));
