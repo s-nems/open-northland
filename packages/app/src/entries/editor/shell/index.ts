@@ -67,6 +67,7 @@ import type { MapSaver } from '../save/saver.js';
 import { createObjectGhost } from '../stages/objects/ghost.js';
 import { createObjectMarks } from '../stages/objects/marks.js';
 import type { ObjectClipboard } from '../stages/objects/select/clipboard.js';
+import type { Thing } from '../stages/objects/select/hit.js';
 import { createObjectsStage, type ObjectsContent } from '../stages/objects/stage.js';
 import type { PlayerChoices } from '../stages/players/choices.js';
 import { createPlayersStage } from '../stages/players/stage.js';
@@ -100,7 +101,7 @@ import { type CellTint, hexLineText } from './hex-line.js';
 import { createEditorHold } from './hold.js';
 import { handleShellKey, type ShellKeyActions, watchFieldTyping } from './keys.js';
 import type { PaneState } from './layout.js';
-import { JUMP_TARGET_PX, watchMapJumps } from './map-jump.js';
+import { watchMapJumps } from './map-jump.js';
 import { mapNameOf, shownMapText } from './map-text.js';
 import { problemSummary, type StageMark, stageMark } from './marks.js';
 import { createEditorMinimap } from './minimap.js';
@@ -1341,20 +1342,19 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
   watchMapJumps(
     {
       canvas: deps.canvas,
-      jumps: () =>
-        JUMPING_STAGES.has(stage) && mapShown && armed.current() === null && keys.openPopover() === undefined,
+      jumps: () => JUMPING_STAGES.has(stage) && mapShown && keys.openPopover() === undefined,
+      picking: () => armed.current() !== null,
       spaceGrabs: () => camera.spaceGrabs(),
-      jumpAt(x, y) {
-        const entity = deps.unitEntityAt(x, y, JUMP_TARGET_PX);
+      thingAt(x, y, leastPx): Thing | null {
+        const entity = deps.unitEntityAt(x, y, leastPx);
         const unit = entity === null ? null : worldUnits.unitOf(deps.world().snapshot, entity);
-        const node = unit === null ? deps.objectAt(x, y, JUMP_TARGET_PX) : null;
-        const thing =
-          unit !== null
-            ? ({ kind: 'unit', id: unit.id } as const)
-            : node === null
-              ? null
-              : ({ kind: 'landscape', node: node.row * nodeBounds(deps.terrain).width + node.col } as const);
-        if (thing === null) return;
+        if (unit !== null) return { kind: 'unit', id: unit.id };
+        const node = deps.objectAt(x, y, leastPx);
+        return node === null
+          ? null
+          : { kind: 'landscape', node: node.row * nodeBounds(deps.terrain).width + node.col };
+      },
+      jump(thing) {
         const from = stage;
         // The way back gives the keyboard back to the control that held it.
         const left = document.activeElement;
