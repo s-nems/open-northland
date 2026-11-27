@@ -72,7 +72,9 @@ describe('the way back to a stage', () => {
 
   it('opens the sub-map the way back names, and passes over a forged one', () => {
     const entry = editorReturnEntry({ mapId: 'dolina', stage: 'rules', subMap: 's2' });
-    expect(addressedSubMap(paramsOf(entry))).toBe('s2');
+    expect(addressedSubMap(paramsOf(entry), ['s1', 's2'])).toEqual({ subMap: 's2', missing: false });
+    // A sub-map deleted since the match started opens the main map, which says so.
+    expect(addressedSubMap(paramsOf(entry), ['s1'])).toEqual({ subMap: null, missing: true });
     const forged = (raw: string) => editorReturnOf(new URLSearchParams({ editorReturn: raw }));
     for (const raw of ['dolina:rules:s0', 'dolina:rules:x1', 'dolina:rules:s1:s2', 'dolina:rules:'])
       expect(forged(raw)).toBeNull();
@@ -84,9 +86,21 @@ describe("the editor's address of a sub-map", () => {
   it('names the sub-map shown and drops it for the main map', () => {
     const href = 'http://127.0.0.1:5194/?editor=dolina&stage=rules';
     const named = withSubMap(href, 's4');
-    expect(addressedSubMap(named.searchParams)).toBe('s4');
-    expect(addressedSubMap(withSubMap(named.href, null).searchParams)).toBeNull();
-    expect(addressedSubMap(paramsOf(editorEntry('dolina', 'terrain', 's1')))).toBe('s1');
+    const held = ['s1', 's4'] as const;
+    expect(addressedSubMap(named.searchParams, held)).toEqual({ subMap: 's4', missing: false });
+    expect(addressedSubMap(withSubMap(named.href, null).searchParams, held)).toEqual({
+      subMap: null,
+      missing: false,
+    });
+    expect(addressedSubMap(paramsOf(editorEntry('dolina', 'terrain', 's1')), held).subMap).toBe('s1');
+  });
+
+  it('opens the main map for a sub-map the map does not hold, and says so', () => {
+    for (const forged of ['s9', '', '../s1', 'S1', 's1 ', 'main'])
+      expect(addressedSubMap(new URLSearchParams({ submap: forged }), ['s1']), forged).toEqual({
+        subMap: null,
+        missing: true,
+      });
   });
 });
 

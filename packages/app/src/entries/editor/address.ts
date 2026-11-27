@@ -30,9 +30,17 @@ export function withStage(href: string, stage: StageId): URL {
   return url;
 }
 
-/** The sub-map the editor's address `params` opens, as a link may carry anything; null for the main
- *  map. The map holding it decides whether it opens. */
-export const addressedSubMap = (params: URLSearchParams): string | null => params.get(EDITOR_SUB_MAP_PARAM);
+/** The sub-map the editor's address `params` opens among those `held`, null for the main map. A link
+ *  may carry anything: one naming a sub-map the map does not hold, a forged one or one deleted since
+ *  among them, opens the main map, and `missing` says so. */
+export function addressedSubMap(
+  params: URLSearchParams,
+  held: Iterable<SubMapId>,
+): { readonly subMap: SubMapId | null; readonly missing: boolean } {
+  const addressed = params.get(EDITOR_SUB_MAP_PARAM);
+  const subMap = [...held].find((id) => id === addressed) ?? null;
+  return { subMap, missing: addressed !== null && subMap === null };
+}
 
 /** `href` naming `subMap` as the one shown, or the main map for null, so a reload opens it again. */
 export function withSubMap(href: string, subMap: SubMapId | null): URL {
