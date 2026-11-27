@@ -1,6 +1,7 @@
 // The Teren stage's part of the editor pass: a brush armed, a stroke of ground, of height, of tint and
 // of road, a weather area drawn and a cell's transition picked, each undone and redone in the model,
-// Space grabbing the view after a slider was touched, and the keyboard kept off the page body.
+// Space grabbing the view after a slider was touched, a resize of the map, and the keyboard kept off the
+// page body.
 import { boxOf, frames, positionAt } from './page.mjs';
 import { holdsSoon, keyboardStays, undoRedo } from './steps.mjs';
 
@@ -216,4 +217,73 @@ async function passFix(pass, view) {
   await page.mouse.click(offered.x, offered.y, { button: 'right' });
   if (await variants.isVisible()) fail('terrain: the right button does not let the chosen cell go');
   await keyboardStays(page, fail, 'terrain: the chosen cell let go');
+}
+
+/** The cells a resize in the pass adds on the east and the south, keeping the top left corner, so every
+ *  place and unit keeps its node for the stages after it. */
+const GROWN_CELLS = 2;
+/** The least side the resize takes (MAP_SIDE in the editor's model). */
+const LEAST_SIDE = 60;
+
+/** Whether the map's terrain is `width x height` cells, as `want` says. Self-contained: it runs in the
+ *  page. */
+const sizeIs = ({ width, height, want }) => {
+  const { terrain } = window.__opennorthlandEditor.model.main;
+  return (terrain.width === width && terrain.height === height) === want;
+};
+const sizeOf = () => {
+  const { terrain } = window.__opennorthlandEditor.model.main;
+  return { width: terrain.width, height: terrain.height };
+};
+
+/** „Zmień rozmiar mapy” from the size in the status bar: a side below the least refused beside its
+ *  field, Esc closing it with nothing changed, then a growth on the east and the south as one step, the
+ *  view built anew, undone and redone; the map stays grown for the save at the pass's end. */
+export async function passResize(pass) {
+  const { page, fail, shot } = pass;
+  const before = await page.evaluate(sizeOf);
+  const opened = async () => {
+    await page.locator('.editor-status__size').click();
+    return page.locator('dialog .editor-resize').isVisible();
+  };
+  if (!(await opened())) {
+    fail('resize: the size in the status bar opens no dialog');
+    return;
+  }
+  const fields = page.locator('dialog .editor-resize__number');
+  const primary = page.locator('dialog .on-button--primary');
+  await fields.nth(0).fill(String(LEAST_SIDE - 1));
+  if ((await page.locator('dialog .editor-fieldnote:visible').count()) === 0)
+    fail('resize: a side below the least is not refused beside its field');
+  if ((await primary.getAttribute('aria-disabled')) !== 'true')
+    fail('resize: a refused side does not hold the button');
+  await page.keyboard.press('Escape');
+  if (await page.locator('dialog .editor-resize').isVisible()) fail('resize: Esc does not close the dialog');
+  if (!(await page.evaluate(sizeIs, { ...before, want: true }))) fail('resize: Esc changed the map');
+  await keyboardStays(page, fail, 'resize: the dialog closed');
+
+  if (!(await opened())) return;
+  const grown = { width: before.width + GROWN_CELLS, height: before.height + GROWN_CELLS };
+  await fields.nth(0).fill(String(grown.width));
+  await fields.nth(1).fill(String(grown.height));
+  await page.locator('dialog .editor-resize__anchor[data-anchor="nw"]').click();
+  await shot('resize-dialog');
+  await primary.click();
+  const rebuilt = async (size, what) => {
+    if (!(await holdsSoon(page, sizeIs, { ...size, want: true }))) fail(`resize: ${what}`);
+    await idle(page);
+    await keyboardStays(page, fail, `resize: ${what}`);
+  };
+  await rebuilt(grown, 'the map did not grow');
+  const steps = await page.evaluate(() => window.__opennorthlandEditor.history.nextUndo?.name.key ?? null);
+  pass.result.steps.push(steps);
+  if (steps !== 'terrain.steps.resize') fail('resize: no step of the resize to undo');
+  const shown = await page.locator('.editor-status__size').textContent();
+  if (!(shown ?? '').includes(`${grown.width} x ${grown.height}`))
+    fail(`resize: the status bar says „${shown}” after the resize`);
+  await shot('resize-after');
+  await page.keyboard.press('Control+z');
+  await rebuilt(before, 'the resize was not undone');
+  await page.keyboard.press('Control+Shift+z');
+  await rebuilt(grown, 'the resize was not redone');
 }
