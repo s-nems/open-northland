@@ -24,8 +24,10 @@ import {
   READ_MAP_CHANNEL,
   READ_MAP_FILE_CHANNEL,
   READ_MAP_SOURCE_CHANNEL,
+  SAVE_MAP_FILE_CHANNEL,
 } from '../maps/channels.js';
 import { createLocalMapPicker } from '../maps/local-input.js';
+import { createMapFileSaver } from '../maps/map-file.js';
 import { serveMapPort } from '../maps/port.js';
 import { createDesktopMapStore } from '../maps/store.js';
 import { ORIGINAL_GAME_STATUS_CHANNEL, PICK_ORIGINAL_GAME_CHANNEL } from '../original-game/channels.js';
@@ -206,6 +208,18 @@ export function createWindow({
   ipcMain.handle(PICK_LOCAL_MAP_CHANNEL, (event, kind: unknown) => {
     if (!fromGame(event)) throw new Error('Refused');
     return localPicker.pick(kind);
+  });
+  const saveMapFile = createMapFileSaver(async (name) => {
+    const chosen = await dialog.showSaveDialog(win, {
+      defaultPath: name,
+      filters: [{ name: 'Maps', extensions: ['zip'] }],
+      properties: ['createDirectory', 'showOverwriteConfirmation', 'dontAddToRecent'],
+    });
+    return chosen.canceled ? undefined : chosen.filePath;
+  });
+  ipcMain.handle(SAVE_MAP_FILE_CHANNEL, (event, name: unknown, bytes: unknown) => {
+    if (!fromGame(event)) throw new Error('Refused');
+    return saveMapFile(name, bytes);
   });
   ipcMain.handle(CANCEL_LOCAL_MAP_PICK_CHANNEL, (event) => {
     if (!fromGame(event)) throw new Error('Refused');

@@ -47,11 +47,20 @@ export interface DesktopMapStore {
   ): Promise<DesktopMapCommit>;
 }
 
-/** The shell's map store and its native pickers of a local map. */
+/** How the shell's save dialog for a map's file ended: written under the file name the author chose,
+ *  closed, or failed with the shell's reason. */
+export type DesktopFileSave =
+  | { readonly kind: 'saved'; readonly name: string }
+  | { readonly kind: 'cancelled' }
+  | { readonly kind: 'failed'; readonly message: string };
+
+/** The shell's map store, its native pickers of a local map, and its dialog that saves a map's file. */
 export interface DesktopMaps extends DesktopMapStore {
   drop(file: File): Promise<DesktopMapPick>;
   pick(kind: 'archive' | 'folder'): Promise<DesktopMapPick>;
   cancelPick(): Promise<void>;
+  /** Asks where to save a map's file, offering `name`, and writes `bytes` there. */
+  saveFile(name: string, bytes: Uint8Array): Promise<DesktopFileSave>;
 }
 
 export function desktopMaps(): DesktopMaps | null {

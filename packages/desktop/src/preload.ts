@@ -19,6 +19,7 @@ import {
   READ_MAP_CHANNEL,
   READ_MAP_FILE_CHANNEL,
   READ_MAP_SOURCE_CHANNEL,
+  SAVE_MAP_FILE_CHANNEL,
 } from './maps/channels.js';
 import { ORIGINAL_GAME_STATUS_CHANNEL, PICK_ORIGINAL_GAME_CHANNEL } from './original-game/channels.js';
 import type { OriginalGamePick, OriginalGameStatus } from './original-game/gate.js';
@@ -76,6 +77,7 @@ contextBridge.exposeInMainWorld('desktop', {
     drop: (file: File) => ipcRenderer.invoke(DROP_LOCAL_MAP_CHANNEL, webUtils.getPathForFile(file)),
     pick: (kind: unknown) => ipcRenderer.invoke(PICK_LOCAL_MAP_CHANNEL, kind),
     cancelPick: () => ipcRenderer.invoke(CANCEL_LOCAL_MAP_PICK_CHANNEL),
+    saveFile: (name: unknown, bytes: unknown) => ipcRenderer.invoke(SAVE_MAP_FILE_CHANNEL, name, bytes),
     readSource: (entryId: unknown) => ipcRenderer.invoke(READ_MAP_SOURCE_CHANNEL, entryId),
     list: () => ipcRenderer.invoke(LIST_MAPS_CHANNEL),
     readFile: (mapId: unknown, suffix: unknown) => ipcRenderer.invoke(READ_MAP_FILE_CHANNEL, mapId, suffix),
