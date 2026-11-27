@@ -352,7 +352,7 @@ make two packages unsafe to run at the same time. Only the integrator edits the 
 | M3-05b | Quarter turn and paste between maps | medium | M3-05a | - | no | done |
 | M3-06 | Resize and blank map | medium | M3-01b, M4-01, M5-02b, M6-01a, M2-05 | - | no | done |
 | M3-07 | Tint, road and weather tools | medium | M3-03, M1-06b | M3-03 files | no | done |
-| M3-08 | Selection fills and height noise | small | M3-05a | M3-03 files | no | todo |
+| M3-08 | Selection fills and height noise | small | M3-05a | M3-03 files | no | done |
 | M4-D | Objects stage sign-off | small | - | UI.md, mockup files | yes | done |
 | M4-01 | Landscape objects | medium | M4-D, M2-03, M2-05, M2-06, M2-08 | - | no | done |
 | M4-02 | Scatter brushes | medium | M4-01 | - | no | done |
@@ -402,7 +402,7 @@ make two packages unsafe to run at the same time. Only the integrator edits the 
 | M10-03 | Editor help pages | small | M9-03 | - | no | done |
 | M10-04 | Performance pass | medium | M3-03, M9-01, M6-03a | - | no | todo |
 | M10-05 | Contracts and docs | small | every package except M10-06 | AGENTS files | no | todo |
-| M10-07 | End-to-end journeys | medium | M9-03, M9-04, M9-05, M8-05, M3-07, M4-03, M5-02c, M6-05b, M7-02 | - | no | todo |
+| M10-07 | End-to-end journeys | medium | M9-03, M9-04, M9-05, M8-05, M3-07, M4-03, M5-02c, M6-05b, M7-02 | - | no | done |
 | M10-06 | Final rebase, gates and review | medium | every other package | - | no | todo |
 
 Day one, in parallel: M0-S1 to M0-S7; M1-01 (then M1-03a on its tip); M1-02; M2-01 (integrate it
@@ -463,27 +463,6 @@ Goal: the first fixture of the migration chain and the contract text that goes w
 ## M2 Editor opens any map read-only
 
 ## M3 Terrain
-
-#### M3-08 Selection fills and height noise (small)
-Goal: „Wypełnij podłożem…”, „Zamień podłoże…”, „Ustaw wysokość…” and „Nierówności”.
-- From M0-D2: „Wypełnij podłożem…” writes exactly the vertices inside the selection, without the
-  stamp's step to neighbours; void is a ground it may write.
-- Scope: as M3-03 and M3-05a; the noise amounts are editor design values beside the brush constants.
-- From M3-03: water is a ground like any other (the content maps hold 92% of their water vertices
-  above 0): „Nierówności” and „Ustaw wysokość…” move water as land. Add the noise as a kind of
-  `HeightTool` (`packages/editor/src/terrain/height-stroke.ts`); `heightFalloff` and `cappedHeight`
-  are there, and `ADDING_TOOLS` (`stages/terrain/tools.ts`) decides whether a held pointer repeats.
-- From M3-07: the grid already holds the „Nierówności” tile (`noise` in `TOOL_IDS` and `TOOL_ROWS`, its
-  glyph, the letter N, the words `terrain.tools.noise` with `name` and `tip`), shown dashed as a tool
-  that waits. Building it means adding `noise` to `USABLE_TOOLS`, `BRUSH_TOOLS`, `TOOL_PICKS`
-  (`height`) and `ADDING_TOOLS`, a `mouse` word in the seven catalogues and its kind in `brushToolOf`.
-- Verify: unit tests that a replace changes exactly the vertices of the first ground and reports
-  their count, that hand-picked cells stay under „Chroń ręcznie poprawione pola”, and that the same
-  seed gives the same heights; preview of a whole-map replace on a 650 x 650 map.
-- From M3-05a: the selection is a box of cells (`cellsBetween`, every row the same columns) that the
-  region tool (`stages/terrain/region/region-tool.ts`) holds; „Wypełnij podłożem…”, „Zamień
-  podłoże…” and „Ustaw wysokość…” join its panel under the layout buttons, and the tool's
-  `selected()` says whether a selection stands.
 
 ## M4 Objects
 
@@ -666,37 +645,6 @@ decides.
   only what had landed. Add, in all seven languages, what lands beside it: sub-maps (M9-04) in
   „Mapy i gra” with the sub-map switch of the top bar. The pass's help step
   (`scripts/test-modes/editor/help.mjs`) checks the pages by their tabs only.
-
-#### M10-07 End-to-end journeys (medium)
-Goal: automated proof that a map of the original game survives the whole path an author takes:
-converted, opened, edited, saved, opened again and played. Package tests cover each step alone; this
-package covers the chain.
-- Scope: four tiers, each in the existing test mode that fits it, none a new runner.
-  1. Corpus, headless, in `npm run test:content`: every converted map is opened as a copy through the
-     editor model, takes one scripted edit per stage (a ground and height stamp, a tint, a placed and a
-     removed object, a moved start, a changed rule, a changed text), is saved, and is opened again. The
-     reopened documents hold exactly those edits and differ from the unedited copy nowhere else.
-  2. Play, headless, in `npm run test:content`: for a named handful of those edited maps (the
-     smallest, the largest, the scenario with the most rules, one skirmish, one with sub-maps) the
-     world builds, the simulation runs a fixed number of ticks without an error, and two builds from
-     the same saved documents reach the same state hash.
-  3. Browser, in `npm run test:gate`, and once on desktop in `npm run test:desktop`: menu, editor,
-     „Kopia mapy z gry” of one small map, a brush stroke, save, reload the page, open the map from
-     „Moje mapy”, „Zagraj”, the match runs, the way back returns to the same stage; then zip export
-     and import of that map give equal documents.
-- A fourth tier, from disk, in `npm run test:content`: a handful of the corpus's maps in their
-  original folder form go through M9-05's entrance instead of the content build, take the same
-  scripted edits, are saved, reopened and played as in tier 2. The converter's own byte-level tests
-  stay in `npm run test:pipeline`.
-- The tick count, the handful of maps and the scripted edits are named constants in one support
-  file, labelled as test design values.
-- Verify: the four tiers pass; the report gives each tier's run time and the tiers' cost added to
-  `test:content` and `test:gate`. A map that fails is reported by name, never skipped.
-- From M9-03: the round trip of tier 3 runs in the editor pass (`scripts/test-modes/editor/play.mjs`)
-  and on desktop (`packages/desktop/test-e2e/editor-play.test.ts`); move it into the journey rather
-  than keep two copies.
-- From M9-04: the edits of tier 1 have a sub-map's scope: every stroke, recipe, seat and weather edit
-  takes `subMap`, and the editor pass adds, switches and deletes sub-maps (`sub-maps.mjs`).
 
 #### M10-06 Final rebase, gates and review (medium)
 Goal: rebase, run every gate in "Definition of done", one independent review per milestone diff,
