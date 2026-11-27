@@ -10,7 +10,7 @@ export const mapFile = {
   loadTip: 'A map saved earlier with "Save to file", on this computer or another one.',
   loading: 'Loading "{file}"…',
   loaded: 'Loaded the map "{name}".',
-  loadedCopy: 'Loaded the map as "{name}": My maps already holds this map, so this is a copy of it.',
+  loadedRenamed: 'Loaded the map as "{name}": a listed map already has this name.',
   draft: 'It is a draft. {reason}',
   refused: 'The file "{file}" was not loaded. {reason}',
   refusal: {

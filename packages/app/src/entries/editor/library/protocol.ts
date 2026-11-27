@@ -22,8 +22,8 @@ export type ImportFailure =
 export interface ImportedMap {
   readonly mapId: string;
   readonly title: MetaDocument['title'];
-  /** Whether it is a copy under a new id, since the library held a map of the file's id. */
-  readonly copied: boolean;
+  /** Whether it took a copy name, since a listed map carries its title in every language. */
+  readonly renamed: boolean;
   /** The first stage of the game's loader that refuses it, a draft's reason; null for a map the game
    *  plays. */
   readonly refused: CheckedStage | null;
@@ -67,7 +67,7 @@ export type LibraryRequest =
       readonly id: number;
       /** The file the author picked, read in the worker. */
       readonly file: Blob;
-      /** The identity the map takes when the library holds a map of the file's id already. */
+      /** The new identity the map takes in the library. */
       readonly copy: CopyStamp;
       /** The titles a copy keeps clear of: every map the game lists and every map in the bin. */
       readonly taken: readonly MetaDocument['title'][];

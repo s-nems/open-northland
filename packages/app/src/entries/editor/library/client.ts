@@ -41,8 +41,7 @@ export interface LibraryClient {
   copy(mapId: string, revision: string, copy: CopyStamp): Promise<CopyOutcome>;
   /** Library map `mapId` as one zip, as the store holds it; null when the library holds it no more. */
   exportZip(mapId: string): Promise<Uint8Array<ArrayBuffer> | null>;
-  /** Reads the map of `file` into the library: under its own id, or as the copy `copy` named clear of
-   *  the titles `taken` when the library holds a map of that id. */
+  /** Reads the map of `file` into the library as the new map `copy`, its title clear of `taken`. */
   importZip(file: Blob, copy: CopyStamp, taken: readonly MetaDocument['title'][]): Promise<ImportOutcome>;
   dispose(): void;
 }

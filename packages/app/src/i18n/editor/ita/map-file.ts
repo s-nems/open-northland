@@ -13,7 +13,7 @@ export const mapFile = {
   loadTip: 'Una mappa salvata in precedenza con «Salva su file», su questo o un altro computer.',
   loading: 'Carico «{file}»…',
   loaded: 'Mappa «{name}» caricata.',
-  loadedCopy: 'Mappa caricata come «{name}»: «Le mie mappe» ha già questa mappa, quindi è una sua copia.',
+  loadedRenamed: "Mappa caricata come «{name}»: nell'elenco c'è già una mappa con questo nome.",
   draft: 'È una bozza. {reason}',
   refused: 'Il file «{file}» non è stato caricato. {reason}',
   refusal: {

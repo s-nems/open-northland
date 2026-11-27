@@ -22,10 +22,6 @@ import { editorRecord, savedFiles } from '../save/record.js';
 import type { SaveStore } from '../save/serve.js';
 import type { ImportedMap, ImportFailure, LibraryRequest } from './protocol.js';
 
-/** The id an editor or a generator map is made under, a lowercase UUID v4 (FORMAT.md "Identifiers"):
- *  a map of the file keeps it only in this form, which never names a map the game ships. */
-const EDITOR_MAP_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
-
 /** A map's file the library does not take, with what the author is told. */
 export class ImportRefused extends Error {
   constructor(readonly failure: ImportFailure) {
@@ -59,13 +55,13 @@ export interface ImportInto {
 type ImportOrder = Extract<LibraryRequest, { kind: 'import' }>;
 
 /**
- * Reads the map of a zip into the library as a new map, through the store's `install`. The file is
+ * Reads the map of a zip into the library as a new map under `order.copy`'s id, through the store's
+ * `installNew`, so it never replaces a map: a second read of one file makes a second map. The file is
  * read only when its size fits a map's zip, and the map goes in only when its documents read as a
  * map's, as the game's loader reads them, and every picture and recording it lists is in the file and
  * passes the checks an installed map's files pass. A map the game would refuse past that goes in as a
- * draft, its check stored as a save stores it. It keeps its own id unless the library holds a map of
- * that id, in the bin or not, or it is no editor map; then it goes in as a copy under `order.copy`,
- * named as a copy is.
+ * draft, its check stored as a save stores it. It keeps its title unless a map of `order.taken`
+ * carries it in every language; then it takes a copy name.
  */
 export async function importMapZip(into: ImportInto, order: ImportOrder, now: number): Promise<ImportedMap> {
   const refuse = (failure: ImportFailure): never => {
@@ -88,19 +84,13 @@ export async function importMapZip(into: ImportInto, order: ImportOrder, now: nu
   }
   if (mapAssetsProblem(map.meta.assets, held) !== null) refuse({ kind: 'assets' });
   const { store, fullOf } = into.save;
-  const inventory = await store.inventory();
-  const stored = [...inventory.maps, ...inventory.unreadable].some((item) => item.mapId === zip.mapId);
-  // The save that wrote the file, which a map keeping its id keeps, so its meta reads as the file
-  // wrote it; a converted original was never saved, so it never keeps its id.
-  const kept = !stored && EDITOR_MAP_ID.test(zip.mapId) ? map.meta.identity.saved : undefined;
-  const keeps = kept !== undefined;
-  const title = keeps ? null : copyTitle(map.meta.title, order.taken);
+  const title = copyTitle(map.meta.title, order.taken);
   const model = openMapModel(
-    keeps ? map : copyAsEditorMap(map, title === null ? order.copy : { ...order.copy, title }),
+    copyAsEditorMap(map, title === null ? order.copy : { ...order.copy, title }),
     held,
   );
   const save = saveMap(model, [], null, {
-    stamp: kept ?? order.copy.made,
+    stamp: order.copy.made,
     assetFile: (id) => held.get(id),
     content: into.content,
   });
@@ -114,7 +104,7 @@ export async function importMapZip(into: ImportInto, order: ImportOrder, now: nu
     release: order.copy.made.release,
   });
   try {
-    await store.install(record.mapId, [{ record, files }]);
+    await store.installNew(record.mapId, [{ record, files }]);
   } catch (error) {
     if (error instanceof MapStorageFullError) refuse({ kind: 'full', where: fullOf, needs: record.size });
     throw error;
@@ -122,7 +112,7 @@ export async function importMapZip(into: ImportInto, order: ImportOrder, now: nu
   return {
     mapId: record.mapId,
     title: model.meta.title,
-    copied: !keeps,
+    renamed: title !== null,
     refused: record.editor?.check.refused[0] ?? null,
   };
 }

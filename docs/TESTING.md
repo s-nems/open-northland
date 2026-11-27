@@ -383,8 +383,9 @@ into the bin an autosave says so and offers „Przywróć i zapisz”, taken out
 saves on its own, and moved in again „Przywróć i zapisz” takes it out with the edits; „Zapisz do
 pliku” on the Check stage's foot and on the map's card each hand over a file that holds exactly the
 files the library holds, „Wczytaj z pliku” refuses a file with no map beside its button and leaves
-the library as it was, reads the saved file in as a copy, since the library holds its map, whose
-documents equal the file's and which opens with its terrain, and the pass opens its own map again
+the library as it was, reads the saved file in as a new map under a copy name, since a listed map
+carries its title, whose documents equal the file's and which opens with its terrain, and the pass
+opens its own map again
 (`map-file.mjs`); once the copy's record is taken out of the library a save says the map
 was removed and offers „Zapisz jako nową mapę” alone, which holds the editor (an undo reaches
 nothing) until the new map opens with the last edit; the copies then leave the library, which the
@@ -464,7 +465,7 @@ local port. It checks:
 - that the editor saves a copy of a game map through the shell's port, opens it again after a
   relaunch, writes a later save over it into one generation folder, and that a match plays it;
 - that „Zapisz do pliku” writes the map's zip where a stubbed save dialog says, holding nothing but
-  the map's files, and „Wczytaj z pliku” reads it back through a stubbed open dialog as a copy;
+  the map's files, and „Wczytaj z pliku” reads it back through a stubbed open dialog as a new map;
 - a second launch, which finds no original game and opens on the gate screen: a store link goes to
   the system browser, and picks answered through a stubbed folder dialog show the failure line, then
   open the menu and record the install;

@@ -208,7 +208,7 @@ export function createLibrary(deps: LibraryDeps): Library {
   /** A map read from a file: the library shows it, its card holding the keyboard. */
   async function loaded(map: ImportedMap): Promise<void> {
     const name = nameOf(localizedMapText(map.title, language) ?? null);
-    const said = formatMessage(map.copied ? fileWords.loadedCopy : fileWords.loaded, { name });
+    const said = formatMessage(map.renamed ? fileWords.loadedRenamed : fileWords.loaded, { name });
     toast(
       map.refused === null
         ? said

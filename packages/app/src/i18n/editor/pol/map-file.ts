@@ -13,7 +13,7 @@ export const mapFile = {
   loadTip: 'Mapa zapisana wcześniej przez „Zapisz do pliku”, na tym albo innym komputerze.',
   loading: 'Wczytuję „{file}”…',
   loaded: 'Wczytano mapę „{name}”.',
-  loadedCopy: 'Wczytano mapę jako „{name}”: „Moje mapy” mają już tę mapę, więc to jej kopia.',
+  loadedRenamed: 'Wczytano mapę jako „{name}”: na liście jest już mapa o tej nazwie.',
   draft: 'To wersja robocza. {reason}',
   refused: 'Nie wczytano pliku „{file}”. {reason}',
   refusal: {

@@ -54,8 +54,9 @@ it refuses an entry larger than it declared. It ignores, and never inflates, an 
 file of a map, and reads the map whose meta document sits at the root; a zip with none is no map's
 zip, and a zip with two is refused. The documents then pass the validator's stages; a file refused at
 stage 1 to 4 or by the asset stage stores nothing, and one refused later is stored as a draft. An
-imported map keeps its id when it is an editor map's UUID that no stored record holds, and is
-otherwise stored as a copy (`copyAsEditorMap`), so an import never replaces a map.
+imported map always comes in as a new map under a new id (`copyAsEditorMap`), stored only while no
+record holds that id (`installNew`), so an import never replaces a map; it takes a copy name only
+when a listed map carries its title in every language.
 
 ## Common types
 

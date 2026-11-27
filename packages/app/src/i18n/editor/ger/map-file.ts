@@ -14,8 +14,7 @@ export const mapFile = {
     'Eine Karte, die früher mit „In Datei speichern“ gespeichert wurde, auf diesem oder einem anderen Computer.',
   loading: 'Lade „{file}“…',
   loaded: 'Karte „{name}“ geladen.',
-  loadedCopy:
-    'Karte als „{name}“ geladen: „Meine Karten“ enthält diese Karte schon, deshalb ist es eine Kopie.',
+  loadedRenamed: 'Karte als „{name}“ geladen: In der Liste steht schon eine Karte mit diesem Namen.',
   draft: 'Es ist ein Entwurf. {reason}',
   refused: 'Die Datei „{file}“ wurde nicht geladen. {reason}',
   refusal: {

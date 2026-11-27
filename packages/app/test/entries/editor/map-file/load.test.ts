@@ -14,7 +14,7 @@ beforeAll(async () => {
 afterEach(() => document.body.replaceChildren());
 
 const COPY = { id: '5a6b7c8d-9e0f-4a1b-8c2d-3e4f5a6b7c8d', made: SAVED, pack: PACK };
-const MAP: ImportedMap = { mapId: COPY.id, title: { pol: 'Dolina' }, copied: false, refused: null };
+const MAP: ImportedMap = { mapId: COPY.id, title: { pol: 'Dolina' }, renamed: false, refused: null };
 
 /** „Wczytaj z pliku” over a worker that answers `outcome`; what it was asked and what it said. */
 function mounted(outcome: ImportOutcome, copyStamp: typeof COPY | null = COPY) {

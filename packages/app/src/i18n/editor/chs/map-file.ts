@@ -12,7 +12,7 @@ export const mapFile = {
   loadTip: '之前用“保存到文件”保存的地图，在这台或另一台电脑上。',
   loading: '正在载入“{file}”…',
   loaded: '已载入地图“{name}”。',
-  loadedCopy: '已将地图载入为“{name}”：“我的地图”中已有这张地图，所以这是它的副本。',
+  loadedRenamed: '已将地图载入为“{name}”：列表中已有同名地图。',
   draft: '这是草稿。{reason}',
   refused: '未载入文件“{file}”。{reason}',
   refusal: {

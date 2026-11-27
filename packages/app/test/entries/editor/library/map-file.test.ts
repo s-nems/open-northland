@@ -35,7 +35,6 @@ const RECORDING = silentOggOpus(1);
  *  and type. */
 const PNG_WIDTH_AT = 16;
 const UNBOUNDED_SIDE = 0x10000;
-const LIBRARY_DATABASE = 'open-northland-installed-maps';
 
 beforeEach(() => {
   vi.stubGlobal('indexedDB', new IDBFactory());
@@ -98,22 +97,18 @@ async function edited(
   return mapZip(mapId ?? read.mapId, files);
 }
 
-/** Puts `record` into the web library's records as another build may have written it. */
-const rawRecord = (record: { readonly mapId: string; readonly version: number }) =>
-  new Promise<void>((resolve, reject) => {
-    const opening = indexedDB.open(LIBRARY_DATABASE);
-    opening.onerror = () => reject(opening.error);
-    opening.onsuccess = () => {
-      const db = opening.result;
-      const txn = db.transaction('records', 'readwrite');
-      txn.objectStore('records').put(record, record.mapId);
-      txn.oncomplete = () => {
-        db.close();
-        resolve();
-      };
-      txn.onerror = () => reject(txn.error);
-    };
-  });
+/** The documents of a stored map as they read beside who the map is: no header names a map, and the
+ *  meta document holds no identity or origin, which an imported map takes of its own. */
+function contents(files: ReadonlyMap<MapFileSuffix, Uint8Array>): Map<MapFileSuffix, unknown> {
+  const decoder = new TextDecoder();
+  return new Map(
+    [...files].map(([suffix, bytes]) => {
+      if (suffix.startsWith('.asset-')) return [suffix, bytes];
+      const { identity: _identity, origin: _origin, ...document } = JSON.parse(decoder.decode(bytes));
+      return [suffix, { ...document, header: { ...document.header, map: '' } }];
+    }),
+  );
+}
 
 const metaOf = (files: Map<MapFileSuffix, Uint8Array>): MetaDocument =>
   MetaDocument.parse(JSON.parse(new TextDecoder().decode(files.get(MAP_DOCUMENT_SUFFIXES.meta))));
@@ -122,9 +117,11 @@ const withMeta = (files: Map<MapFileSuffix, Uint8Array>, meta: unknown): void =>
 };
 
 describe('a library map written to a zip and read into another library', () => {
-  it('comes back under its own id with every document and file byte for byte', async () => {
+  it('comes in as a new map with the documents and files of the file, and only its identity its own', async () => {
     const from = await library();
     const zip = await exported(from.client);
+    // The same map gives the same file.
+    expect(await exported(from.client)).toEqual(zip);
     const source = await from.storage.readMap(COPY_ID);
     const { title } = (await storedMap(from.storage, COPY_ID)).meta;
     const into = emptyLibrary();
@@ -132,86 +129,69 @@ describe('a library map written to a zip and read into another library', () => {
     expect(await store.list()).toEqual([]);
     expect(await into.client.importZip(new Blob([zip]), COPY, [])).toEqual({
       imported: true,
-      map: { mapId: COPY_ID, title, copied: false, refused: null },
+      map: { mapId: IMPORT_COPY_ID, title, renamed: false, refused: null },
     });
-    const copy = await into.storage.readMap(COPY_ID);
-    expect(copy.files).toEqual(source.files);
+    const copy = await into.storage.readMap(IMPORT_COPY_ID);
+    expect(contents(copy.files)).toEqual(contents(source.files));
     expect([...copy.files.keys()].some((suffix) => suffix.startsWith(`.sub-${SUB_MAP}`))).toBe(true);
     expect([...copy.files.keys()].filter((suffix) => suffix.startsWith('.asset-'))).toHaveLength(2);
-    expect((await store.list())[0]).toMatchObject({
-      mapId: COPY_ID,
-      source: 'editor',
-      editor: { check: { refused: [] } },
+    expect((await storedMap(into.storage, IMPORT_COPY_ID)).meta.identity).toMatchObject({
+      id: IMPORT_COPY_ID,
+      revision: 1,
+      saved: COPY.made,
     });
-    // The same map gives the same file.
-    expect(await exported(into.client)).toEqual(zip);
+    expect((await store.list())[0]).toMatchObject({ source: 'editor', editor: { check: { refused: [] } } });
   });
 
-  it('comes in as a copy named as a copy is when the library holds its id, in the bin or not', async () => {
+  it('takes a copy name when a listed map carries its title, and a second read makes a second map', async () => {
     const from = await library();
     const zip = await exported(from.client);
     const { meta } = await storedMap(from.storage, COPY_ID);
     const outcome = await from.client.importZip(new Blob([zip]), COPY, [meta.title]);
-    expect(outcome).toMatchObject({ imported: true, map: { mapId: IMPORT_COPY_ID, copied: true } });
+    expect(outcome).toMatchObject({ imported: true, map: { mapId: IMPORT_COPY_ID, renamed: true } });
     const copy = await storedMap(from.storage, IMPORT_COPY_ID);
-    const original = await storedMap(from.storage, COPY_ID);
     expect(Object.values(copy.meta.title)[0]).toMatch(/\(kopia\)$/);
-    expect(copy.meta.origin).toEqual({ kind: 'editor', copyOf: COPY_ID });
-    expect({ ...copy.map.main.terrain, header: null }).toEqual({
-      ...original.map.main.terrain,
-      header: null,
-    });
-    expect({ ...copy.map.main.script, header: null }).toEqual({ ...original.map.main.script, header: null });
-    expect([...copy.files.keys()].sort()).toEqual([...original.files.keys()].sort());
-    // A second read of the same file makes a second copy, never a replacement.
     const again = await from.client.importZip(new Blob([zip]), { ...COPY, id: crypto.randomUUID() }, []);
-    expect(again).toMatchObject({ imported: true, map: { copied: true } });
+    expect(again).toMatchObject({ imported: true, map: { renamed: false } });
     expect(await createInstalledMapStore(from.storage, { budget: null }).list()).toHaveLength(3);
-  });
-
-  it('comes in as a copy when the library holds a record of its id it cannot read', async () => {
-    const zip = await exported((await library()).client);
-    const into = emptyLibrary();
-    // The store makes its database first, as any read of it does.
-    expect(await createInstalledMapStore(into.storage, { budget: null }).list()).toEqual([]);
-    await rawRecord({ mapId: COPY_ID, version: Number.MAX_SAFE_INTEGER });
-    expect(await into.client.importZip(new Blob([zip]), COPY, [])).toMatchObject({
-      imported: true,
-      map: { mapId: IMPORT_COPY_ID, copied: true },
-    });
-  });
-
-  it('comes in as a copy when its id is no editor map’s or the map is a converted original', async () => {
-    const zip = await exported((await library()).client);
-    const into = emptyLibrary();
-    const slug = 'dolina';
-    const renamed = await edited(
-      zip,
-      (files) => {
-        for (const [suffix, bytes] of files) {
-          if (suffix.startsWith('.asset-')) continue;
-          const document = JSON.parse(new TextDecoder().decode(bytes));
-          const named = { ...document, header: { ...document.header, map: slug } };
-          if (suffix === MAP_DOCUMENT_SUFFIXES.meta) named.identity = { ...document.identity, id: slug };
-          files.set(suffix, new TextEncoder().encode(JSON.stringify(named)));
-        }
-      },
-      slug,
+    expect((await storedMap(from.storage, COPY_ID)).files).toEqual(
+      (await from.storage.readMap(COPY_ID)).files,
     );
-    expect(await into.client.importZip(new Blob([renamed]), COPY, [])).toMatchObject({
+  });
+
+  it('never takes the id of a copy that was never saved, whose first save then leaves the import whole', async () => {
+    const { storage, open } = watchedStorage();
+    const model = modelWithFiles();
+    const saver = saverOf(model, false, () => directLink(open));
+    const zip = await saver.exportZip();
+    if (zip === null) throw new Error('the copy was not written to a zip');
+    const client = libraryClientOver(open);
+    expect(await client.importZip(new Blob([zip]), COPY, [])).toMatchObject({
       imported: true,
-      map: { mapId: IMPORT_COPY_ID, copied: true },
+      map: { mapId: IMPORT_COPY_ID },
     });
-    const original = await edited(zip, (files) => {
-      const meta = metaOf(files);
-      const { created: _created, saved: _saved, ...identity } = meta.identity;
-      const { checkedAgainst: _checked, ...rest } = meta;
-      withMeta(files, { ...rest, identity, origin: { kind: 'original', folder: 'maps/dolina' } });
-    });
-    expect(await into.client.importZip(new Blob([original]), COPY, [])).toMatchObject({
-      imported: true,
-      map: { mapId: IMPORT_COPY_ID, copied: true },
-    });
+    const imported = await storage.readMap(IMPORT_COPY_ID);
+    expect(await saver.save()).toMatchObject({ saved: true, mapId: COPY_ID });
+    expect((await storage.readMap(IMPORT_COPY_ID)).files).toEqual(imported.files);
+    expect(
+      (await createInstalledMapStore(storage, { budget: null }).list()).map((record) => record.mapId).sort(),
+    ).toEqual([COPY_ID, IMPORT_COPY_ID].sort());
+  });
+
+  it('keeps both maps when two files of one map are read at once', async () => {
+    const zip = await exported((await library()).client);
+    const into = emptyLibrary();
+    const second = { ...COPY, id: '6b7c8d9e-0f1a-4b2c-9d3e-4f5a6b7c8d9e' };
+    const [first, other] = await Promise.all([
+      into.client.importZip(new Blob([zip]), COPY, []),
+      libraryClientOver(into.open).importZip(new Blob([zip]), second, []),
+    ]);
+    expect([first.imported, other.imported]).toEqual([true, true]);
+    expect(
+      (await createInstalledMapStore(into.storage, { budget: null }).list())
+        .map((record) => record.mapId)
+        .sort(),
+    ).toEqual([IMPORT_COPY_ID, second.id].sort());
   });
 
   it('comes in as a draft with the reason the game gives, its check stored', async () => {

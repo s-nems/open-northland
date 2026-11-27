@@ -80,8 +80,8 @@ each fix.
 
 ### Export and drafts
 
-- One zip file moves a map, its sub-maps and its files between machines and players. Import of a zip
-  whose map id is already in the library asks whether to replace it or keep both.
+- One zip file moves a map, its sub-maps and its files between machines and players. A zip of a map
+  comes in as a new map of the library; there is no replace dialog.
 - Export always works. A map the game would refuse is a draft: the editor opens it, exports it and
   saves it; the game lists it greyed out with the reason and does not play it.
 

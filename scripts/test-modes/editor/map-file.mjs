@@ -1,8 +1,8 @@
 // The map file's part of the editor pass: „Zapisz do pliku” writes what the library holds of the open
 // map, from the Check stage's foot and from its card in „Moje mapy”, and the map as it is open from
 // the popover of a refused save; „Wczytaj z pliku” refuses a file that holds no map beside its button
-// and reads the saved file in as a copy, since the library holds its map, which opens with the same
-// documents; the pass then opens the map it worked on again.
+// and reads the saved file in as a new map under a copy name, since a listed map carries its title,
+// which opens with the same documents; the pass then opens the map it worked on again.
 import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { unzipSync } from 'fflate';
@@ -129,7 +129,7 @@ export async function passRefusedFile(page, { fail, mapId, height }) {
 }
 
 /** „Zapisz do pliku” from the Check stage's foot and „Moje mapy”, „Wczytaj z pliku” of a file with no
- *  map and of the saved file, which comes in as a copy that opens with the same documents. */
+ *  map and of the saved file, which comes in as a new map that opens with the same documents. */
 export async function passMapFile(pass, mapId) {
   const { page, fail, shot, stageTab } = pass;
   await stageTab('check').click();
@@ -200,7 +200,7 @@ export async function passMapFile(pass, mapId) {
   const toast = (await page.locator('.editor-library .editor-toast').textContent()) ?? '';
   if (copyId === null || copyId === mapId) fail('map file: the keyboard is not on the new card');
   if (!toast.startsWith('Wczytano mapę jako „'))
-    fail(`map file: the file of a map the library holds does not come in as a copy („${toast}”)`);
+    fail(`map file: the file of a listed map does not come in under a copy name („${toast}”)`);
   await shot('map-file-loaded');
   if (copyId === null) return;
   const copied = Object.fromEntries(
