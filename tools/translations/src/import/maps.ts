@@ -117,6 +117,9 @@ function translateLanguage(
 const overlayPath = (lang: LocalizationLanguage, map: PackMap): string =>
   `${lang}/maps/${mapOverlayFileId(map.id, map.text.datDigest)}.json`;
 
+/** An overlay file's `<map>.<map.dat prefix>.json` name, whatever basis-variant part it adds. */
+const overlayStem = (name: string): string => `${name.split('.').slice(0, 2).join('.')}.json`;
+
 /**
  * The paths of the map overlays in an import language that the project wrote itself: their basis is
  * another language than the import's. The import leaves those maps to the project.
@@ -127,9 +130,10 @@ async function projectMapOverlays(translations: string): Promise<Set<string>> {
     const dir = join(translations, lang, 'maps');
     const names = await readdir(dir).catch(() => []);
     for (const name of names.filter((n) => n.endsWith('.json') && !n.endsWith('.edit.json'))) {
+      // Read leniently: an overlay that no longer parses is still the project's, never the import's to replace.
       const overlay: unknown = JSON.parse(await readFile(join(dir, name), 'utf8'));
-      const basis = MapOverlay.safeParse(overlay);
-      if (basis.success && basis.data.basis.lang !== BASIS_LANGUAGE) owned.add(`${lang}/maps/${name}`);
+      const basis = (overlay as { basis?: { lang?: unknown } } | null)?.basis?.lang;
+      if (basis !== BASIS_LANGUAGE) owned.add(`${lang}/maps/${overlayStem(name)}`);
     }
   }
   return owned;

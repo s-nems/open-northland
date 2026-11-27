@@ -32,7 +32,7 @@ import {
   setVacantMode,
 } from './roster-state.js';
 
-/** The lobby of `item`, a base map whose modes it offers as switches; the chosen mode or the base is the
+/** The lobby of `item`, a base map whose modes it offers to choose from; the chosen mode or the base is the
  *  played map the roster, the details card and the launch read. */
 export function lobbyScreen(
   item: MapSelectItem,

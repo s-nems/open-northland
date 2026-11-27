@@ -5,7 +5,7 @@ import { gameRuleControls } from '../lobby-controls/rules.js';
 import { type LobbyOptions, lobbyRules } from './model.js';
 
 export interface LobbyOptionsCardExtras {
-  /** The toggles of the map's modes, first on the card. */
+  /** The control that picks the map's mode, first on the card. */
   readonly modes?: readonly HTMLElement[];
   /** The ore richness the advanced window's reset restores; absent restores the authored stock. */
   readonly standardOreYield?: () => ResourceYieldFactor | null;
