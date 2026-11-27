@@ -1,27 +1,32 @@
-import type { GroundTable, Seat } from '@open-northland/data/map-format';
+import { HALF_CELLS_PER_CELL } from '@open-northland/data';
+import type { GroundTable, GroupId, RuleId, Seat } from '@open-northland/data/map-format';
 import type { History } from '@open-northland/editor/history';
-import type { MapModel, MapScopeModel } from '@open-northland/editor/model';
+import { type MapModel, type MapScopeModel, NO_OBJECT } from '@open-northland/editor/model';
 import {
+  type CategoryFilter,
   type CensusKind,
   freeNodes,
+  isOwnedUnit,
   type LandscapeKind,
   type LatticeNode,
+  type SetChecks,
+  setSize,
 } from '@open-northland/editor/objects';
 import { type HeadquartersTest, headquartersOf, type ObjectMeasure } from '@open-northland/editor/players';
 import { BRUSH_SIZE } from '@open-northland/editor/terrain';
 import type { MapObjectSprite } from '@open-northland/render';
 import type { ChestKind } from '@open-northland/sim';
 import type { GoodIconPainter } from '../../../../hud/dom/good-art.js';
-import { button, element, setAttribute, setDisabled, setTip, write } from '../../../../hud/dom/parts/dom.js';
+import { button, element, setAttribute, setTip, write } from '../../../../hud/dom/parts/dom.js';
 import { isFieldKey } from '../../../../hud/hotkeys.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../i18n/index.js';
 import type { Tile } from '../../../../view/picking.js';
 import type { AmountSource } from '../../layers/amounts.js';
 import type { NodeRange } from '../../layers/range.js';
+import { focusFirstKey } from '../../shell/control-key.js';
 import { type GridLines, rovingGrid } from '../../shell/grid.js';
 import { letterOf } from '../../shell/keys.js';
-import type { ToolMouse } from '../../shell/mouse-line.js';
 import { keepKeyboardOnPanel } from '../../shell/panel-keyboard.js';
 import { seatColourName } from '../../shell/seat-ink.js';
 import type { PlayerChoices } from '../players/choices.js';
@@ -33,6 +38,7 @@ import {
   type LandscapeEntry,
   levelRange,
   rarelyPlaced,
+  type ShoalEntry,
 } from './catalogue.js';
 import { createEraseOptions } from './erase-options.js';
 import { createEraseTool, type EraserOptions } from './erase-tool.js';
@@ -46,6 +52,14 @@ import { createOwnedUnits, ownedCatalogue } from './owned/units.js';
 import { createPicker } from './picker.js';
 import { createPlaceTool, type Taken } from './place-tool.js';
 import { createScatterBlock } from './scatter-block.js';
+import type { ObjectClipboard } from './select/clipboard.js';
+import { onlyThing, type Thing, thingSet } from './select/hit.js';
+import { createObjectProperties } from './select/object-properties.js';
+import { createSelectPanel } from './select/panel.js';
+import { setRefusalText } from './select/refusals.js';
+import { createRuleLinks } from './select/rule-links.js';
+import { createSelectTool } from './select/select-tool.js';
+import { createSelectionSummary } from './select/summary.js';
 import './objects.css';
 
 /** The stage's tools (UI.md "Tools"), in their order, with their letters. */
@@ -57,10 +71,11 @@ const TOOLS = [
 ] as const;
 type ToolId = (typeof TOOLS)[number]['id'];
 const LEFT_BUTTON = 0;
-/** The tools built so far; the others say they are still being built. */
-const BUILT_TOOLS: ReadonlySet<ToolId> = new Set(['scatter', 'place', 'select', 'erase']);
-/** The keys that take the selected unit off the map (UI.md "Tools"). */
+/** The keys that take the selection off the map (UI.md "Tools"), and the letters of the clipboard's
+ *  keys with Ctrl or Cmd. */
 const REMOVE_KEYS: ReadonlySet<string> = new Set(['Delete', 'Backspace']);
+const COPY_LETTER = 'c';
+const PASTE_LETTER = 'v';
 /** „Rozmiar gumki” as the stage opens (UI.md "Tools"). An editor design value. */
 const ERASER_SIZE = 5;
 const SMALLER_KEY = '[';
@@ -121,6 +136,12 @@ export interface ObjectsStageDeps {
   readonly placeStart: (seat: Seat) => void;
   /** Open the Players stage, leaving the way back here. */
   readonly openPlayers: () => void;
+  /** Open group `id` in Reguły, leaving the way back here. */
+  readonly openGroup: (id: GroupId) => void;
+  /** Open rule `id` in Reguły, leaving the way back here. */
+  readonly openRule: (id: RuleId) => void;
+  /** The objects copied, which outlives the open map. */
+  readonly clipboard: ObjectClipboard;
   /** Whether a popover or a dialog holds the keys. */
   readonly busy: () => boolean;
 }
@@ -136,6 +157,12 @@ export interface ObjectsStage {
   travelled(): void;
   /** The node under the pointer, or null off the map. */
   hover(node: Tile | null): void;
+  /** „Zaznacz” with `thing` selected and brought into view, as a click on it in another stage asks. */
+  showThing(thing: Thing): void;
+  /** What `thing` is, as its properties name it. */
+  nameOf(thing: Thing): string;
+  /** Back from Reguły, where a link of the properties led: the selection and the keyboard return. */
+  returned(): void;
   /** The map's deposits and shoals with how much each holds, for „Zasoby złóż”. */
   readonly amounts: AmountSource;
   dispose(): void;
@@ -169,15 +196,16 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
       left: () => {},
       travelled: () => {},
       hover: () => {},
+      showThing: () => {},
+      nameOf: () => '',
+      returned: () => {},
       amounts,
       dispose: () => {},
     };
 
-  /** What the mouse does on the stage with the tool put down. */
-  const toolDown: ToolMouse = { left: words.mouse.toolDown, keys: [] };
-
   /** What the author chose, for the session. */
-  let tool: ToolId | null = 'scatter';
+  let tool: ToolId = 'scatter';
+  let selectFilter: CategoryFilter = 'all';
   let open = false;
   let chosen: CatalogueEntry = first;
   /** The owner of a wall or a gate, null for „niczyje”, and of a unit. */
@@ -220,15 +248,8 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
     const label = element('span', '');
     write(label, words.tools[id]);
     tile.append(icon, label);
-    const tip = `${words.tools[`${id}Tip`]} ${formatMessage(words.tools.key, { key })}`;
-    if (BUILT_TOOLS.has(id)) setTip(tile, tip);
-    else {
-      setDisabled(tile, true);
-      setTip(tile, formatMessage(words.tools.notBuilt, { tip }));
-    }
-    tile.addEventListener('click', () => {
-      if (BUILT_TOOLS.has(id)) chooseTool(id);
-    });
+    setTip(tile, `${words.tools[`${id}Tip`]} ${formatMessage(words.tools.key, { key })}`);
+    tile.addEventListener('click', () => chooseTool(id));
     return { id, tile };
   });
   toolRow.append(...toolTiles.map(({ tile }) => tile));
@@ -316,12 +337,7 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
     map: deps.map,
     goodIcons: deps.goodIcons,
     owners: () => ownerChoices(scope, deps.map, deps.choices.isHeadquarters).filter((owner) => !owner.closed),
-    keyboardBack: () => root.focus({ preventScroll: true }),
-    putDown() {
-      tool = null;
-      show();
-      deps.map.setMouse(toolDown);
-    },
+    links: (unit) => links.of(unit),
   });
   const owned = ownedUnits.names;
   const foot = createFindFoot({
@@ -392,15 +408,127 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
       picker.reveal(entry);
       deps.toast(formatMessage(words.picked, { kind: entry.label }));
     },
-    putDown() {
-      tool = null;
-      show();
-      deps.map.setMouse(toolDown);
-    },
+    putDown: () => chooseTool('select'),
   });
 
-  const { properties, select: selectTool } = ownedUnits;
-  block.append(properties.element);
+  // ---------- „Zaznacz” ----------
+  /** The key of the link the author left the stage by, which the way back gives the keyboard again. */
+  let leftBy: string | null = null;
+  const links = createRuleLinks({
+    words: deps.words,
+    model,
+    openGroup(id, at) {
+      leftBy = at;
+      deps.openGroup(id);
+    },
+    openRule(id, at) {
+      leftBy = at;
+      deps.openRule(id);
+    },
+  });
+  const checks: SetChecks = {
+    grounds: content.grounds,
+    kinds,
+    buildingOn: (node) => deps.map.buildingOn(node),
+    stands: (hx, hy) => deps.map.walkable(hx, hy),
+    owned(unit, leaving) {
+      const scoped = ownedUnits.placing.scope(unit, leaving);
+      return 'refusal' in scoped ? { said: scoped.refusal } : scoped.scope;
+    },
+  };
+  const shoalEntry = catalogue.find((entry): entry is ShoalEntry => entry.thing === 'shoal') ?? null;
+  const landscapeEntries = catalogue.filter((entry): entry is LandscapeEntry => entry.thing === 'landscape');
+  const landscapeLabel = (name: string): string => byName.get(name)?.label ?? name;
+  const unitNameOf = (id: string): string | null => {
+    const unit = scope.script.units.find((each) => each.id === id);
+    if (unit === undefined) return null;
+    return isOwnedUnit(unit) ? owned.unitName(unit) : content.speciesLabel(unit.species);
+  };
+  const objectProperties = createObjectProperties({
+    words: deps.words,
+    model,
+    history: deps.history,
+    grounds: content.grounds,
+    kinds,
+    landscape: landscapeEntries,
+    shoal: shoalEntry,
+    speciesLabel: content.speciesLabel,
+    owners: () => ownerChoices(scope, deps.map, deps.choices.isHeadquarters),
+    chestReward: content.chestReward,
+    links,
+    move: (thing, to) => selectTool.moveTo(thing, to),
+  });
+  const summary = createSelectionSummary({
+    words: deps.words,
+    model,
+    history: deps.history,
+    kinds,
+    landscapeLabel,
+    speciesLabel: content.speciesLabel,
+    unitLabel: owned.unitName,
+    owners: () => ownerChoices(scope, deps.map, deps.choices.isHeadquarters),
+    links,
+  });
+  const { properties } = ownedUnits;
+  const selectTool = createSelectTool({
+    words: deps.words,
+    model,
+    history: deps.history,
+    map: deps.map,
+    clipboard: deps.clipboard,
+    kinds,
+    checks,
+    filter: () => selectFilter,
+    selects: () => open && tool === 'select' && !deps.busy(),
+    refusalText: (refusal) =>
+      setRefusalText(deps.words, refusal, {
+        landscapeLabel,
+        unitName: (unit) => (isOwnedUnit(unit) ? owned.unitName(unit) : content.speciesLabel(unit.species)),
+        ownedRefusal: (refused, building) => ownedUnits.placing.refusalText(refused, building),
+        thingOn: (hx, hy) => {
+          const { terrain } = scope;
+          const node = hy * terrain.width * HALF_CELLS_PER_CELL + hx;
+          const name = terrain.names.objects[terrain.lanes.objectType[node] ?? NO_OBJECT];
+          return name === undefined ? null : landscapeLabel(name);
+        },
+      }),
+    unitName: unitNameOf,
+    toast: deps.toast,
+    keyboardBack: () => root.focus({ preventScroll: true }),
+    changed: () => showSelection(),
+  });
+  const selectPanel = createSelectPanel({
+    words,
+    views: [properties.element, objectProperties.element, summary.element],
+    filter(next) {
+      selectFilter = next;
+      showSelection();
+    },
+    actions: {
+      copy: () => selectTool.copy(),
+      paste: () => selectTool.paste(),
+      remove: () => selectTool.remove(),
+      deselect: () => selectTool.deselect(),
+    },
+  });
+  block.append(selectPanel.element);
+  /** The properties and the summary of what is selected, and the block's state. */
+  function showSelection(): void {
+    const set = selectTool.selected();
+    const count = setSize(set);
+    const [id] = count === 1 ? set.units : [];
+    const unit = id === undefined ? undefined : scope.script.units.find((each) => each.id === id);
+    properties.show(unit !== undefined && isOwnedUnit(unit) ? unit : null);
+    objectProperties.show(count === 1 && (unit === undefined || !isOwnedUnit(unit)) ? onlyThing(set) : null);
+    summary.show(set);
+    const copied = deps.clipboard.held;
+    selectPanel.show({
+      filter: selectFilter,
+      selected: count,
+      copied: copied === null ? null : copied.landscape.length + copied.shoals.length + copied.units.length,
+      pasting: selectTool.pasting(),
+    });
+  }
 
   /** The kind of the catalogue Alt + click took. */
   function takenEntry(taken: Taken): CatalogueEntry | undefined {
@@ -424,10 +552,10 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
     picker.element.hidden = erasing || scattering || selecting;
     options.element.hidden = erasing || scattering || selecting;
     eraseOptions.element.hidden = !erasing;
-    properties.element.hidden = !selecting;
-    selectTool.shown(open && selecting);
+    selectPanel.element.hidden = !selecting;
+    selectTool.refresh();
     picker.show(chosen, armed);
-    options.show(chosen, levelOf(chosen), ownerFor(chosen), armed);
+    options.show(chosen, levelOf(chosen), ownerFor(chosen), true);
     eraseOptions.show(eraser);
     placeTool.refresh();
     eraseTool.refresh();
@@ -445,10 +573,8 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
   function chooseTool(id: ToolId): void {
     tool = id;
     if (open && id !== 'place') placeTool.release();
-    if (open && id !== 'select') selectTool.release();
     show();
     if (open && id === 'place') placeTool.arm();
-    if (open && id === 'select') selectTool.arm();
   }
   /** Place `entry` from now on, with „Postaw” on the map. */
   function select(entry: CatalogueEntry): void {
@@ -458,13 +584,12 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
   }
 
   keepKeyboardOnPanel(deps.map.canvas, root, () => open, lifetime.signal);
-  // With the tool put down or with „Rozsiej”, Alt + click takes the kind of the object under the pointer
-  // and takes up „Postaw” with it.
+  // With „Rozsiej”, Alt + click takes the kind of the object under the pointer and takes up „Postaw”
+  // with it.
   deps.map.canvas.addEventListener(
     'pointerup',
     (event) => {
-      if (!open || (tool !== null && tool !== 'scatter') || !event.altKey || event.button !== LEFT_BUTTON)
-        return;
+      if (!open || tool !== 'scatter' || !event.altKey || event.button !== LEFT_BUTTON) return;
       const at = deps.map.nodeAt(event.clientX, event.clientY);
       if (at !== null) placeTool.takeAt(at, { alt: true, clientX: event.clientX, clientY: event.clientY });
     },
@@ -486,7 +611,7 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
       foot.changed(null);
       hidden.show(scope.script);
       if (change.parts.some((part) => part === 'seats' || part === 'units'))
-        options.show(chosen, levelOf(chosen), ownerFor(chosen), tool === 'place');
+        options.show(chosen, levelOf(chosen), ownerFor(chosen), true);
       return;
     }
     if (change.kind === 'fish' || (change.kind === 'nodes' && change.lane === 'objectType')) {
@@ -497,12 +622,23 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
     if (change.kind === 'fish') showShoals();
   });
 
-  // The tool's letter, as UI.md "Keyboard" gives each tool one; the others' letters wait for their tools.
-  // `[` and `]` change the width of the brush of „Rozsiej” or „Gumka”.
+  // The tool's letter, as UI.md "Keyboard" gives each tool one. `[` and `]` change the width of the brush
+  // of „Rozsiej” or „Gumka”. Ctrl + C copies the selection of „Zaznacz”, and Ctrl + V from any tool takes
+  // up „Zaznacz” and its paste.
   window.addEventListener(
     'keydown',
     (event) => {
-      if (!open || event.ctrlKey || event.metaKey || event.altKey || isFieldKey(event) || deps.busy()) return;
+      if (!open || event.altKey || isFieldKey(event) || deps.busy()) return;
+      if (event.ctrlKey || event.metaKey) {
+        const letter = letterOf(event);
+        if (event.shiftKey || event.repeat || (letter !== COPY_LETTER && letter !== PASTE_LETTER)) return;
+        event.preventDefault();
+        if (letter === PASTE_LETTER) {
+          if (tool !== 'select') chooseTool('select');
+          selectTool.paste();
+        } else if (tool === 'select') selectTool.copy();
+        return;
+      }
       const smaller = event.key === SMALLER_KEY || event.code === SMALLER_CODE;
       const larger = event.key === LARGER_KEY || event.code === LARGER_CODE;
       if ((tool === 'erase' || tool === 'scatter') && (smaller || larger)) {
@@ -517,16 +653,15 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
         show();
         return;
       }
-      const picked = tool === 'select' ? selectTool.selected() : null;
-      if (picked !== null && REMOVE_KEYS.has(event.key)) {
+      if (tool === 'select' && setSize(selectTool.selected()) > 0 && REMOVE_KEYS.has(event.key)) {
         event.preventDefault();
-        ownedUnits.remove(picked);
+        selectTool.remove();
         return;
       }
       if (event.repeat) return;
       const letter = letterOf(event);
       const found = TOOLS.find(({ key }) => key.toLowerCase() === letter);
-      if (found === undefined || !BUILT_TOOLS.has(found.id)) return;
+      if (found === undefined) return;
       event.preventDefault();
       chooseTool(found.id);
     },
@@ -540,12 +675,10 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
       open = true;
       foot.shown(true);
       showShoals();
-      selectTool.shown(tool === 'select');
+      selectTool.refresh();
       if (tool === 'place') placeTool.arm();
-      else if (tool === 'select') selectTool.arm();
       else if (tool === 'erase') eraseTool.refresh();
       else if (tool === 'scatter') scatter.refresh();
-      else deps.map.setMouse(toolDown);
     },
     left() {
       // Another stage opening while this one was not open leaves that stage's mouse line alone.
@@ -554,8 +687,7 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
       foot.shown(false);
       showShoals();
       placeTool.release();
-      selectTool.release();
-      selectTool.shown(false);
+      selectTool.refresh();
       eraseTool.refresh();
       scatter.refresh();
       deps.map.setMouse(null);
@@ -567,6 +699,25 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
     travelled() {
       if (changed !== null) deps.map.reveal(changed);
       changed = null;
+    },
+    showThing(thing) {
+      if (tool !== 'select') chooseTool('select');
+      selectTool.select(thingSet(thing));
+      const node = selectTool.nodeOfThing(thing);
+      if (node !== null) deps.map.reveal({ x0: node.hx, x1: node.hx, y0: node.hy, y1: node.hy });
+    },
+    nameOf(thing) {
+      if (thing.kind === 'unit') return unitNameOf(thing.id) ?? thing.id;
+      if (thing.kind === 'shoal') return words.shoal;
+      const { terrain } = scope;
+      const name = terrain.names.objects[terrain.lanes.objectType[thing.node] ?? NO_OBJECT];
+      return name === undefined ? '' : landscapeLabel(name);
+    },
+    returned() {
+      if (tool !== 'select') chooseTool('select');
+      const key = leftBy;
+      leftBy = null;
+      focusFirstKey(root, key === null ? [] : [key], root);
     },
     amounts,
     dispose() {

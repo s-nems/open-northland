@@ -1,12 +1,10 @@
 import { commitDocumentEdit, type History } from '@open-northland/editor/history';
 import type { MapModel, MapScopeModel } from '@open-northland/editor/model';
-import { eraseObjects, type OwnedUnit } from '@open-northland/editor/objects';
 import type { GoodIconPainter } from '../../../../../hud/dom/good-art.js';
 import type { EditorMessages } from '../../../../../i18n/editor/index.js';
 import { bcp47Tag } from '../../../../../i18n/index.js';
 import type { PlayerChoices } from '../../players/choices.js';
 import { type OwnedEntry, type OwnedKinds, ownedEntries } from '../catalogue.js';
-import { askAboutGroups } from '../group-question.js';
 import type { ObjectsMap } from '../map.js';
 import type { OwnerChoice } from '../options.js';
 import type { Taken } from '../place-tool.js';
@@ -15,19 +13,14 @@ import { ownedOn } from './hit.js';
 import { type OwnedNames, ownedNames } from './names.js';
 import { createOwnedPlacing, type OwnedPlacing } from './placing.js';
 import { createOwnedProperties, type OwnedProperties, type OwnedPropertiesDeps } from './properties.js';
-import { createSelectTool, type SelectTool } from './select-tool.js';
 
 /** The buildings, people, vehicles and signposts of the Obiekty stage (UI.md „Budynki i ludzie”). */
 export interface OwnedUnits {
   readonly names: OwnedNames;
   readonly placing: OwnedPlacing;
   readonly properties: OwnedProperties;
-  /** „Zaznacz” on the map. */
-  readonly select: SelectTool;
   /** What Alt + click takes of the unit on node `(hx, hy)`: its kind, slug and owner; null for none. */
   takenAt(hx: number, hy: number): Omit<Extract<Taken, { thing: 'owned' }>, 'thing'> | null;
-  /** Take `unit` off the map with the links to it, after asking where that loses more than the unit. */
-  remove(unit: OwnedUnit): void;
 }
 
 export interface OwnedUnitsDeps {
@@ -42,10 +35,8 @@ export interface OwnedUnitsDeps {
   readonly goodIcons: GoodIconPainter;
   /** The players a unit may belong to. */
   readonly owners: () => readonly OwnerChoice[];
-  /** A question closed: the keyboard goes back to the panel. */
-  readonly keyboardBack: () => void;
-  /** Esc or the right button with nothing selected put „Zaznacz” down. */
-  readonly putDown: () => void;
+  /** The rows „Grupy” and „Używają go reguły” of a unit's properties. */
+  readonly links: OwnedPropertiesDeps['links'];
 }
 
 /** The catalogue's kinds of „Budynki i ludzie”: the buildings any playable tribe raises, the trades and
@@ -93,21 +84,6 @@ export function createOwnedUnits(deps: OwnedUnitsDeps): OwnedUnits {
     });
     if (placed.length > 0) map.units.hold(placed);
   };
-  const remove = (unit: OwnedUnit): void => {
-    const step = {
-      name: { key: 'objects.properties.steps.remove', params: { kind: names.unitName(unit) } },
-      stage: 'objects',
-    } as const;
-    askAboutGroups({
-      words: deps.words,
-      scope,
-      erased: { nodes: new Set(), shoals: new Set(), units: new Set([unit.id]) },
-      count: 1,
-      scale: map.scale(),
-      erase: (erased) => eraseObjects(model, deps.history, scope.subMap, erased, step),
-      closed: deps.keyboardBack,
-    });
-  };
   const properties = createOwnedProperties({
     words: deps.words,
     scope,
@@ -118,22 +94,12 @@ export function createOwnedUnits(deps: OwnedUnitsDeps): OwnedUnits {
     owners: deps.owners,
     houseLevels: content.houseLevels,
     commit,
-    remove,
-    deselect: () => select.select(null),
-  });
-  const select = createSelectTool({
-    words: deps.words.objects,
-    model,
-    scope,
-    map,
-    properties,
-    putDown: deps.putDown,
+    links: deps.links,
   });
   return {
     names,
     placing,
     properties,
-    select,
     takenAt(hx, hy) {
       const unit = ownedOn(scope, map, hx, hy);
       if (unit === null) return null;
@@ -147,6 +113,5 @@ export function createOwnedUnits(deps: OwnedUnitsDeps): OwnedUnits {
               : '';
       return { kind: unit.kind, slug, owner: unit.seat === 'wild' ? null : unit.seat };
     },
-    remove,
   };
 }

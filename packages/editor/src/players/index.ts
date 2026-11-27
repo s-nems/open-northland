@@ -173,6 +173,7 @@ export {
 } from './start-units.js';
 export { type HeadquartersTest, type SeatHoldings, seatHoldings } from './starts.js';
 export {
+  groupOf,
   removalEffects,
   type StartChange,
   type StartRefusal,

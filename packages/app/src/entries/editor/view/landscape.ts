@@ -66,9 +66,10 @@ export interface DrawnLandscape {
    *  for a type that draws none. Its frames are what a placed one draws. */
   sprite(type: string, level: number): Promise<MapObjectSprite | null>;
   /** The node of the object drawn front-most under world point `(wx, wy)`: a standing object before
-   *  flat decor, and of two alike the one whose feet stand nearer; null where none is drawn. `maxLift`
-   *  is the ground's highest lift. Its cost is the nodes a picture can reach the point from. */
-  objectAt(wx: number, wy: number, maxLift: number): number | null;
+   *  flat decor, and of two alike the one whose feet stand nearer; null where none is drawn. A picture
+   *  whose larger side is under `least` world px is passed over. `maxLift` is the ground's highest lift.
+   *  Its cost is the nodes a picture can reach the point from. */
+  objectAt(wx: number, wy: number, maxLift: number, least?: number): number | null;
 }
 
 export function createDrawnLandscape(
@@ -217,7 +218,7 @@ export function createDrawnLandscape(
     settled: () => queue,
     sprite: async (type, level) =>
       (await loader({ types: [type], placements: [0, 0, 0], levels: [level] })).byPlacement.get(0) ?? null,
-    objectAt(wx, wy, maxLift) {
+    objectAt(wx, wy, maxLift, least = 0) {
       const box = clip({
         minHx: Math.floor((wx - reach.side) / NODE_STEP_X),
         maxHx: Math.ceil((wx + reach.side) / NODE_STEP_X),
@@ -229,7 +230,7 @@ export function createDrawnLandscape(
         for (let hx = box.minHx; hx <= box.maxHx; hx++) {
           const node = hy * nodeWidth + hx;
           const sprite = bare.has(node) ? undefined : placed.get(node)?.sprite;
-          if (sprite === undefined || !covers(sprite, wx, wy)) continue;
+          if (sprite === undefined || !covers(sprite, wx, wy) || !drawnAtLeast(sprite, least)) continue;
           if (best === null || inFront(sprite, best.sprite)) best = { node, sprite };
         }
       }
@@ -245,6 +246,13 @@ function covers(sprite: MapObjectSprite, wx: number, wy: number): boolean {
   if (bounds === undefined || wx < bounds.minX || wx >= bounds.maxX || wy < bounds.minY || wy >= bounds.maxY)
     return false;
   return mapObjectPixelHit(sprite, STILL_TICK, wx, wy) ?? true;
+}
+
+/** Whether the larger side of `sprite`'s picture is `least` world px or more. */
+function drawnAtLeast(sprite: MapObjectSprite, least: number): boolean {
+  if (least <= 0) return true;
+  const bounds = mapObjectBounds(sprite, STILL_TICK);
+  return bounds !== undefined && Math.max(bounds.maxX - bounds.minX, bounds.maxY - bounds.minY) >= least;
 }
 
 /** Whether `a` draws over `b`: a standing object over flat decor, else the one whose feet stand lower. */

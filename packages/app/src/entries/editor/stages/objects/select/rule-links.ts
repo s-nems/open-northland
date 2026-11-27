@@ -1,0 +1,123 @@
+import type { GroupId, RuleId, ScriptDocument } from '@open-northland/data/map-format';
+import type { MapModel } from '@open-northland/editor/model';
+import { groupOf, untaggedCounters } from '@open-northland/editor/players';
+import { type ScriptIndex, scriptIndex } from '@open-northland/editor/rules';
+import { button, element, write } from '../../../../../hud/dom/parts/dom.js';
+import type { EditorMessages } from '../../../../../i18n/editor/index.js';
+import { bcp47Tag, formatMessage, pluralForm } from '../../../../../i18n/index.js';
+import { KEY_ATTRIBUTE } from '../../../shell/control-key.js';
+
+type Unit = ScriptDocument['units'][number];
+
+/** The rule links „Używają go reguły” shows at most (UI.md "Selection and properties"). An editor design
+ *  value of the specification. */
+const MOST_RULE_LINKS = 6;
+
+export interface RuleLinksDeps {
+  readonly words: EditorMessages;
+  readonly model: MapModel;
+  /** Open group `id` in Reguły, leaving the way back here; `at` is the key of the link pressed. */
+  readonly openGroup: (id: GroupId, at: string) => void;
+  /** Open rule `id` in Reguły, leaving the way back here; `at` is the key of the link pressed. */
+  readonly openRule: (id: RuleId, at: string) => void;
+}
+
+/** The rows of a selection's properties that lead into Reguły. */
+export interface RuleLinks {
+  /** „Grupy” and „Używają go reguły” of `unit`. */
+  of(unit: Unit): HTMLElement[];
+  /** „Grupy” of several units: each group one of them is in; null where none is in a group. */
+  groupsOf(units: readonly Unit[]): HTMLElement | null;
+}
+
+/**
+ * „Grupy”, the groups a unit is in as links that open each group's form in Reguły, or the line that says
+ * where a unit joins a group; and „Używają go reguły”, the rules that name its group, or that count the
+ * units of its owner no group holds while it is in none, up to six links `#n „name”` that open the rule.
+ */
+export function createRuleLinks(deps: RuleLinksDeps): RuleLinks {
+  const own = deps.words.objects.select;
+  const index: ScriptIndex = scriptIndex(deps.model.main);
+  const tag = bcp47Tag();
+  const field = (caption: string, ...parts: HTMLElement[]): HTMLElement => {
+    const row = element('div', 'editor-objects__field');
+    const label = element('span', 'editor-objects__caption');
+    write(label, caption);
+    row.append(label, ...parts);
+    return row;
+  };
+  const link = (text: string, key: string, run: () => void): HTMLButtonElement => {
+    const control = button('editor-objects__link');
+    write(control, text);
+    control.setAttribute(KEY_ATTRIBUTE, key);
+    control.addEventListener('click', run);
+    return control;
+  };
+  const groupLinks = (ids: readonly GroupId[]): HTMLElement => {
+    const list = element('span', 'editor-objects__links');
+    const { groups } = deps.model.main.script;
+    for (const id of ids) {
+      const group = groups.find((each) => each.id === id);
+      const name =
+        group?.label === undefined
+          ? formatMessage(deps.words.objects.groupQuestion.numbered, { number: group?.number ?? id })
+          : group.label;
+      const key = `links.group.${id}`;
+      list.append(link(name, key, () => deps.openGroup(id, key)));
+    }
+    return list;
+  };
+  /** The rules that use `unit`, in run order. */
+  const rulesOf = (unit: Unit): RuleId[] => {
+    const group = groupOf(unit);
+    const ids =
+      group === undefined
+        ? untaggedCounters(deps.model.main.script, unit.seat)
+        : index.usesOf(group).flatMap((use) => (use.where === 'computer' ? [] : [use.rule]));
+    return [...new Set(ids)].sort(
+      (a, b) =>
+        (index.rule(a)?.run ?? Number.POSITIVE_INFINITY) - (index.rule(b)?.run ?? Number.POSITIVE_INFINITY),
+    );
+  };
+  const ruleText = (id: RuleId): string => {
+    const found = index.rule(id);
+    if (found === undefined) return id;
+    const number = formatMessage(deps.words.rules.list.number, { number: found.run + 1 });
+    return found.rule.label === undefined
+      ? number
+      : formatMessage(own.ruleLink, { number, name: found.rule.label });
+  };
+  return {
+    of(unit) {
+      const group = groupOf(unit);
+      const groups =
+        group === undefined
+          ? (() => {
+              const none = element('p', 'editor-note');
+              write(none, own.noGroups);
+              return none;
+            })()
+          : groupLinks([group]);
+      const rules = rulesOf(unit);
+      const used = element('span', 'editor-objects__links');
+      if (rules.length === 0) write(used, own.usedByNone);
+      for (const id of rules.slice(0, MOST_RULE_LINKS)) {
+        const key = `links.rule.${id}`;
+        used.append(link(ruleText(id), key, () => deps.openRule(id, key)));
+      }
+      const more = rules.length - MOST_RULE_LINKS;
+      if (more > 0) {
+        const rest = element('span', 'editor-note');
+        write(rest, formatMessage(pluralForm(more, own.usedByMore, tag), { count: more }));
+        used.append(rest);
+      }
+      return unit.kind === 'signpost'
+        ? [field(own.usedBy, used)]
+        : [field(own.groups, groups), field(own.usedBy, used)];
+    },
+    groupsOf(units) {
+      const ids = [...new Set(units.flatMap((unit) => groupOf(unit) ?? []))];
+      return ids.length === 0 ? null : field(own.groups, groupLinks(ids));
+    },
+  };
+}

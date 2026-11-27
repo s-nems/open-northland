@@ -457,6 +457,7 @@ function mountMapView(
     playerChoices: choices,
     regionClipboard: session.regionClipboard,
     hints: session.hints,
+    objectClipboard: session.objectClipboard,
     problems: session.problems({ isHeadquarters: choices.isHeadquarters }, converted?.notes ?? null),
     world: () => shellWorld,
     units,
@@ -471,22 +472,26 @@ function mountMapView(
       const at = worldAt({ x, y });
       return cellUnder(at.x, at.y, cells, elevation.maxLift);
     },
-    objectAt(x, y) {
+    objectAt(x, y, leastPx = 0) {
       if (root.claims(x, y)) return null;
       const at = worldAt({ x, y });
-      const node = scene.landscape.objectAt(at.x, at.y, elevation.maxLift);
+      const node = scene.landscape.objectAt(at.x, at.y, elevation.maxLift, worldPx(leastPx));
       const nodeWidth = nodeBounds(terrainGrid).width;
       return node === null ? null : { col: node % nodeWidth, row: Math.floor(node / nodeWidth) };
     },
-    unitEntityAt(x, y) {
+    unitEntityAt(x, y, leastPx = 0) {
       if (root.claims(x, y)) return null;
       const at = worldAt({ x, y });
+      const least = worldPx(leastPx);
       // The frame's drawn items, which the view bounds, as the game's own click reads them.
       const targets = renderer.drawnItems().flatMap((item): Pickable[] => {
         const kind = unitKindOf(item.kind);
-        return kind === null || !isHitTarget(item)
+        const box = renderer.entityBounds(item.ref);
+        const large =
+          least === 0 || (box !== undefined && Math.max(box.maxX - box.minX, box.maxY - box.minY) >= least);
+        return kind === null || !isHitTarget(item) || !large
           ? []
-          : [{ ref: item.ref, x: item.x, y: item.y, kind, box: renderer.entityBounds(item.ref) }];
+          : [{ ref: item.ref, x: item.x, y: item.y, kind, box }];
       });
       return topTargetAt(targets, at.x, at.y)?.ref ?? null;
     },
@@ -577,6 +582,8 @@ function mountMapView(
     const screen = clientToScreen(view.canvas, view.resolution, at.x, at.y);
     return screenToWorld(view.camera, screen.x, screen.y);
   };
+  /** World px that `screenPx` px on the screen show at the camera's zoom. */
+  const worldPx = (screenPx: number): number => screenPx / (camera.camera().scale ?? 1);
   /** The node a client point past the map's edge would be on. */
   const beyondAt = (at: ClientPoint): Tile => {
     const world = worldAt(at);

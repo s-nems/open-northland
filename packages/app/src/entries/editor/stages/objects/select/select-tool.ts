@@ -1,0 +1,473 @@
+import { HALF_CELLS_PER_CELL } from '@open-northland/data';
+import type { History } from '@open-northland/editor/history';
+import { type MapModel, placedNode } from '@open-northland/editor/model';
+import {
+  type CategoryFilter,
+  commitSetEdit,
+  copyFits,
+  copyObjects,
+  type ErasedObjects,
+  eraseObjects,
+  heldObjects,
+  type LandscapeKind,
+  type LatticeNode,
+  NO_OBJECTS,
+  type ObjectSet,
+  placeOfNode,
+  planSetEdit,
+  type SetChecks,
+  type SetEdit,
+  type SetRefusal,
+  type SetRequest,
+  type StepShift,
+  setSize,
+  shiftBetween,
+  shiftedNode,
+} from '@open-northland/editor/objects';
+import type { EditorMessages } from '../../../../../i18n/editor/index.js';
+import { formatMessage } from '../../../../../i18n/index.js';
+import type { Tile } from '../../../../../view/picking.js';
+import type { ToolHint } from '../../../shell/mouse-line.js';
+import { createSelectInput, type SelectPointer } from '../../../shell/select-input.js';
+import { leftOutText } from '../../../units/left-out.js';
+import { askAboutGroups } from '../group-question.js';
+import type { ObjectsMap } from '../map.js';
+import type { ObjectClipboard } from './clipboard.js';
+import { holdsThing, joined, type Thing, thingAt, thingSet, thingsIn, toggled } from './hit.js';
+
+/** The keys the mouse line names for „Zaznacz”, as the keyboard prints them. */
+const ESC_KEY = 'Esc';
+const DELETE_KEY = 'Delete';
+const SHIFT_KEY = 'Shift';
+const COPY_KEYS = 'Ctrl + C';
+const PASTE_KEYS = 'Ctrl + V';
+
+export interface SelectToolDeps {
+  readonly words: EditorMessages;
+  readonly model: MapModel;
+  readonly history: History;
+  readonly map: ObjectsMap;
+  readonly clipboard: ObjectClipboard;
+  /** Every landscape kind of the content by name, which the filter reads the category of. */
+  readonly kinds: ReadonlyMap<string, LandscapeKind>;
+  /** What a paste or a move reads of the content and the world. */
+  readonly checks: SetChecks;
+  /** What a rectangle takes. */
+  readonly filter: () => CategoryFilter;
+  /** Whether the stage is open with „Zaznacz” chosen and nothing else holds the keys. */
+  readonly selects: () => boolean;
+  /** Why a set edit changes nothing, in words. */
+  readonly refusalText: (refusal: SetRefusal) => string;
+  /** The name of the one unit of a removal, for its step. */
+  readonly unitName: (id: string) => string | null;
+  readonly toast: (text: string) => void;
+  /** A question closed: the keyboard goes back to the panel. */
+  readonly keyboardBack: () => void;
+  /** The selection, the clipboard or the paste changed: the panel follows. */
+  readonly changed: () => void;
+}
+
+/** „Zaznacz” on the map: what is selected, the clipboard and the paste. */
+export interface SelectTool {
+  /** What is selected, as the map holds it now. */
+  selected(): ObjectSet;
+  /** Select `set` from now on. */
+  select(set: ObjectSet): void;
+  /** Whether a paste follows the pointer. */
+  pasting(): boolean;
+  /** „Kopiuj”: the selection into the clipboard. */
+  copy(): void;
+  /** „Wklej”: the clipboard's ghost follows the pointer, a click pastes; says why not without one. */
+  paste(): void;
+  /** „Usuń”: take the selection off the map, asking first where that loses more than the objects. */
+  remove(): void;
+  /** „Odznacz”. */
+  deselect(): void;
+  /** The node `thing` stands on, null for one the map no longer holds. */
+  nodeOfThing(thing: Thing): LatticeNode | null;
+  /** Move `thing` to node `to`, as its typed position asks; why not in words, or null once it moved or
+   *  a question asks first, which says why itself. */
+  moveTo(thing: Thing, to: LatticeNode): string | null;
+  /** The stage opened or closed, or the tool was chosen or put away: the map follows. */
+  refresh(): void;
+  dispose(): void;
+}
+
+/**
+ * „Zaznacz” (UI.md "Selection and properties"): a click selects the thing under the pointer, Shift +
+ * click adds it or takes it out, and a drag from elsewhere selects the rectangle it covers of the kind
+ * „Zaznaczaj” names; a drag of a selected thing moves the selection, which lands on the click of the
+ * release. „Wklej” has the clipboard's ghost follow the pointer and pastes on each click until Esc. Esc
+ * and the right button end a paste, then a drag, then let the selection go. A move, a paste and a removal
+ * are one undo step each; one refused says why under the pointer and changes nothing. The selection
+ * follows its things through every edit and drops what the map no longer holds.
+ */
+export function createSelectTool(deps: SelectToolDeps): SelectTool {
+  const { model, map } = deps;
+  const words = deps.words.objects;
+  const own = words.select;
+  let selection: ObjectSet = NO_OBJECTS;
+  let mode: 'select' | 'paste' = 'select';
+  /** The node a press took hold of the selection on, while its drag lasts, and the nodes of the things
+   *  it carries. */
+  let grabbed: Tile | null = null;
+  let carried: readonly LatticeNode[] = [];
+  /** Whether the press of the drag held Shift: its rectangle adds to the selection. */
+  let adding = false;
+  let hovered: Tile | null = null;
+  /** The refusal of the last drop and the node it was refused on; it goes when the pointer moves on. */
+  let refused: { readonly at: Tile; readonly text: string } | null = null;
+  let asking = false;
+  let shown = false;
+  const nodeWidth = () => model.main.terrain.width * HALF_CELLS_PER_CELL;
+  const active = (): boolean => deps.selects() && !asking;
+
+  const hint = (inputs: ToolHint['inputs'], does: string): ToolHint => ({ inputs, does });
+  const back = [{ mouse: 'right' }, { joint: '/' }, { key: ESC_KEY }] as const;
+  /** What the mouse and the keys do now, and the rings and the ghost. */
+  const draw = (): void => {
+    if (!shown) return;
+    const ghost = ghostNodes();
+    const reason =
+      refused !== null && hovered !== null && sameNode(refused.at, hovered) ? refused.text : null;
+    const offMap = mode === 'paste' && ghost === null && hovered !== null;
+    const why = reason ?? (offMap ? words.select.refusals.offMap : null);
+    if (active()) {
+      const left =
+        why !== null
+          ? formatMessage(words.mouse.refused, { reason: why })
+          : mode === 'paste'
+            ? words.mouse.pastes
+            : grabbed !== null
+              ? words.mouse.movesSelection
+              : words.mouse.selects;
+      const any = setSize(selection) > 0;
+      map.setMouse({
+        left,
+        keys:
+          mode === 'paste'
+            ? [hint(back, words.mouse.endsPaste)]
+            : [
+                hint([{ key: SHIFT_KEY }, { joint: '+' }, { mouse: 'left' }], words.mouse.adds),
+                ...(any
+                  ? [
+                      hint(back, words.mouse.deselects),
+                      hint([{ key: DELETE_KEY }], words.mouse.removes),
+                      hint([{ key: COPY_KEYS }], words.mouse.copies),
+                    ]
+                  : []),
+                ...(deps.clipboard.held === null ? [] : [hint([{ key: PASTE_KEYS }], words.mouse.pastes)]),
+              ],
+      });
+    }
+    map.marks.selected(setSize(selection) === 0 ? null : selectedNodes());
+    if (hovered === null || (mode !== 'paste' && grabbed === null)) {
+      map.ghost(null);
+      return;
+    }
+    map.ghost({
+      sprite: null,
+      hx: hovered.col,
+      hy: hovered.row,
+      others: ghost ?? [],
+      ring: null,
+      amount: null,
+      refusal: why,
+      note: why === null ? (mode === 'paste' ? own.ghostPaste : own.ghostMove) : null,
+    });
+  };
+  const sameNode = (a: Tile, b: Tile): boolean => a.col === b.col && a.row === b.row;
+
+  /** The nodes the things of `set` stand on. */
+  const nodesOf = (set: ObjectSet): ReadonlySet<number> => {
+    const nodes = new Set([...set.nodes, ...set.shoals]);
+    if (set.units.size > 0)
+      for (const unit of model.main.script.units)
+        if (set.units.has(unit.id)) nodes.add(unit.hy * nodeWidth() + unit.hx);
+    return nodes;
+  };
+  const selectedNodes = (): ReadonlySet<number> => nodesOf(selection);
+  function nodeOfThing(thing: Thing): LatticeNode | null {
+    const [node] = nodesOf(thingSet(thing));
+    const width = nodeWidth();
+    return node === undefined ? null : { hx: node % width, hy: Math.floor(node / width) };
+  }
+  /** The nodes the copy or the dragged selection the pointer carries lands its things on, those the view
+   *  shows; null where a paste would leave the map. */
+  const ghostNodes = (): LatticeNode[] | null => {
+    if (hovered === null) return [];
+    const at = { hx: hovered.col, hy: hovered.row };
+    const { terrain } = model.main;
+    const copied = deps.clipboard.held;
+    let nodes: LatticeNode[] = [];
+    if (mode === 'paste' && copied !== null) {
+      if (!copyFits(copied, at, terrain.width, terrain.height)) return null;
+      const place = placeOfNode(at.hx, at.hy);
+      nodes = [...copied.landscape, ...copied.shoals, ...copied.units].map((shift) =>
+        placedNode(place, shift.du, shift.dv),
+      );
+    } else if (grabbed !== null) {
+      const by = shiftBetween({ hx: grabbed.col, hy: grabbed.row }, at);
+      nodes = carried.map((node) => shiftedNode(node.hx, node.hy, by));
+    }
+    const view = map.shownNodes();
+    if (view === null) return [];
+    return nodes.filter(({ hx, hy }) => hx >= view.x0 && hx <= view.x1 && hy >= view.y0 && hy <= view.y1);
+  };
+
+  const setSelection = (next: ObjectSet): void => {
+    selection = next;
+    refused = null;
+    deps.changed();
+    draw();
+  };
+  const stopListening = model.listen((change) => {
+    if (change.subMap !== null) return;
+    const things =
+      (change.kind === 'document' && change.document === 'script') ||
+      change.kind === 'fish' ||
+      (change.kind === 'nodes' && change.lane === 'objectType') ||
+      change.kind === 'terrain';
+    if (!things) return;
+    const held = heldObjects(model.main, selection);
+    if (held !== selection) selection = held;
+    deps.changed();
+    draw();
+  });
+
+  /** `request` planned from the map as it stands, or why it changes nothing, in words. */
+  const plan = (request: SetRequest): SetEdit | string => {
+    const edit = planSetEdit(model, request, deps.checks);
+    return 'script' in edit ? edit : deps.refusalText(edit);
+  };
+  /** `request` planned, or null after saying why not under the pointer on `at`. */
+  const planAt = (request: SetRequest, at: Tile): SetEdit | null => {
+    const edit = plan(request);
+    if (typeof edit !== 'string') return edit;
+    refused = { at, text: edit };
+    draw();
+    return null;
+  };
+  const commit = (edit: SetEdit): void => {
+    commitSetEdit(model, deps.history, edit);
+    map.units.hold(edit.placed);
+    const left = leftOutText(own, edit.left);
+    if (left !== '') deps.toast(left);
+    setSelection(edit.landed);
+  };
+  /** Moves `set` by `by` as `edit` plans it, asking first where a rule's group holds a unit of it; the
+   *  question's answer plans the move again from the map as it stands then, and says why where it
+   *  refuses now. */
+  const moveAsking = (set: ObjectSet, by: StepShift, edit: SetEdit, refuse: (text: string) => void): void => {
+    asking = true;
+    askAboutGroups({
+      words: deps.words,
+      scope: model.main,
+      objects: set,
+      count: setSize(set),
+      action: 'move',
+      scale: map.scale(),
+      confirmed(chosen) {
+        const fresh =
+          chosen === set && model.generation === edit.generation
+            ? edit
+            : plan({ kind: 'move', set: chosen, by });
+        if (typeof fresh === 'string') refuse(fresh);
+        else commit(fresh);
+      },
+      closed() {
+        asking = false;
+        deps.keyboardBack();
+        draw();
+      },
+    });
+  };
+  /** Moves the selection by the drag from `from` to `to`. */
+  const move = (from: Tile, to: Tile): void => {
+    const by = shiftBetween({ hx: from.col, hy: from.row }, { hx: to.col, hy: to.row });
+    if (by.du === 0 && by.dv === 0) return;
+    const set = selection;
+    const edit = planAt({ kind: 'move', set, by }, to);
+    if (edit === null) return;
+    moveAsking(set, by, edit, (text) => {
+      refused = { at: to, text };
+      draw();
+    });
+  };
+  const pasteAt = (at: Tile): void => {
+    const copied = deps.clipboard.held;
+    if (copied === null) return;
+    const edit = planAt({ kind: 'paste', copied, at: { hx: at.col, hy: at.row } }, at);
+    if (edit !== null) commit(edit);
+  };
+
+  const input = createSelectInput({
+    canvas: map.canvas,
+    nodeAt: (x, y) => map.nodeAt(x, y),
+    spaceGrabs: () => map.spaceGrabs(),
+    active,
+    pointer(at, press): SelectPointer {
+      adding = press.shift;
+      if (mode === 'paste') return 'drop';
+      const thing = press.shift ? null : thingAt(model, map, at, press);
+      grabbed = thing !== null && holdsThing(selection, thing) ? at : null;
+      if (grabbed === null) return 'select';
+      const width = nodeWidth();
+      carried = [...selectedNodes()].map((node) => ({ hx: node % width, hy: Math.floor(node / width) }));
+      return 'grab';
+    },
+    hovered(node) {
+      if (node !== null && hovered !== null && sameNode(node, hovered)) return;
+      hovered = node;
+      if (refused !== null && (node === null || !sameNode(refused.at, node))) refused = null;
+      draw();
+    },
+    dragged(from, to, done) {
+      map.marks.rectangle(
+        done
+          ? null
+          : {
+              x0: Math.min(from.col, to.col),
+              x1: Math.max(from.col, to.col),
+              y0: Math.min(from.row, to.row),
+              y1: Math.max(from.row, to.row),
+            },
+      );
+      if (!done) return;
+      const taken = thingsIn(model, deps.kinds, from, to, deps.filter());
+      setSelection(adding ? joined(selection, taken) : taken);
+    },
+    clicked(node, press) {
+      grabbed = null;
+      const thing = thingAt(model, map, node, press);
+      if (press.shift) {
+        if (thing !== null) setSelection(toggled(selection, thing));
+        return;
+      }
+      setSelection(thing === null ? NO_OBJECTS : thingSet(thing));
+    },
+    dropped(node) {
+      if (mode === 'paste') {
+        pasteAt(node);
+        return;
+      }
+      const from = grabbed;
+      grabbed = null;
+      if (from !== null) move(from, node);
+      draw();
+    },
+    back(dragging) {
+      if (dragging) {
+        grabbed = null;
+        map.marks.rectangle(null);
+        draw();
+        return true;
+      }
+      if (mode === 'paste') {
+        mode = 'select';
+        refused = null;
+        deps.changed();
+        draw();
+        return true;
+      }
+      if (setSize(selection) === 0) return false;
+      setSelection(NO_OBJECTS);
+      return true;
+    },
+  });
+
+  const toErase = (set: ObjectSet): ErasedObjects => ({
+    nodes: set.nodes,
+    units: set.units,
+    shoals: new Set(
+      model.main.terrain.fish.flatMap(({ hx, hy }, index) =>
+        set.shoals.has(hy * nodeWidth() + hx) ? [index] : [],
+      ),
+    ),
+  });
+
+  return {
+    selected: () => selection,
+    select: setSelection,
+    pasting: () => mode === 'paste',
+    copy() {
+      const copied = copyObjects(model.main, selection);
+      if (copied === null) {
+        deps.toast(own.needsSelection);
+        return;
+      }
+      deps.clipboard.held = copied;
+      deps.changed();
+      draw();
+    },
+    paste() {
+      if (deps.clipboard.held === null) {
+        deps.toast(own.needsCopy);
+        return;
+      }
+      mode = 'paste';
+      grabbed = null;
+      deps.changed();
+      draw();
+    },
+    remove() {
+      const count = setSize(selection);
+      if (count === 0) return;
+      asking = true;
+      askAboutGroups({
+        words: deps.words,
+        scope: model.main,
+        objects: selection,
+        count,
+        action: 'remove',
+        scale: map.scale(),
+        confirmed(chosen, taken) {
+          const [unit] = taken === 1 ? chosen.units : [];
+          const name = unit === undefined ? null : deps.unitName(unit);
+          const step =
+            name === null
+              ? { key: 'objects.steps.erase', params: { count: taken } }
+              : { key: 'objects.properties.steps.remove', params: { kind: name } };
+          eraseObjects(model, deps.history, null, toErase(chosen), { name: step, stage: 'objects' });
+        },
+        closed() {
+          asking = false;
+          deps.keyboardBack();
+          draw();
+        },
+      });
+    },
+    deselect: () => setSelection(NO_OBJECTS),
+    nodeOfThing,
+    moveTo(thing, to) {
+      const from = nodeOfThing(thing);
+      if (from === null) return null;
+      const set = thingSet(thing);
+      const by = shiftBetween(from, to);
+      if (by.du === 0 && by.dv === 0) return null;
+      const edit = plan({ kind: 'move', set, by });
+      if (typeof edit === 'string') return edit;
+      moveAsking(set, by, edit, deps.toast);
+      return null;
+    },
+    refresh() {
+      const next = deps.selects();
+      if (!next) {
+        input.cancel();
+        grabbed = null;
+        if (mode === 'paste') mode = 'select';
+        map.marks.rectangle(null);
+        map.ghost(null);
+      }
+      shown = next;
+      if (!next) map.marks.selected(null);
+      draw();
+    },
+    dispose() {
+      input.dispose();
+      stopListening();
+      map.marks.selected(null);
+      map.marks.rectangle(null);
+    },
+  };
+}

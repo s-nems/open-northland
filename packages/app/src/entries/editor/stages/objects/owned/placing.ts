@@ -57,6 +57,14 @@ export interface OwnedPlacing {
   place(unit: NewOwnedUnit, at: StartNode): OwnedTrial;
   /** `unit`, held by the map under its id, as it is given: moved, or on another level of its chain. */
   restand(unit: OwnedUnit): OwnedTrial;
+  /** What an edit of `unit` reads on the world the view shows, the take of the units `leaving` waived;
+   *  or why its node is off the map or its ground takes no such unit, in words. */
+  scope(
+    unit: OwnedUnit,
+    leaving: readonly Unit[],
+  ): { readonly scope: OwnedScope } | { readonly refusal: string };
+  /** Why an edit of a unit, a building with `building`, was refused, in words. */
+  refusalText(refused: OwnedRefused, building: boolean): string;
 }
 
 export interface OwnedPlacingDeps {
@@ -251,5 +259,7 @@ export function createOwnedPlacing(deps: OwnedPlacingDeps): OwnedPlacing {
         restandOwned(deps.scope.script, unit, scope),
       );
     },
+    scope: scopeOf,
+    refusalText: changeRefusal,
   };
 }

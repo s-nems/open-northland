@@ -31,8 +31,6 @@ const KEYS = {
   x: 'unit.x',
   y: 'unit.y',
   stock: 'unit.stock',
-  remove: 'unit.remove',
-  deselect: 'unit.deselect',
 } as const;
 /** What a unit carries from the map that no field edits, in the order the line names it. */
 const KEPT_FIELDS = ['home', 'crew', 'experience', 'behaviour', 'gathers', 'load'] as const;
@@ -57,16 +55,14 @@ export interface OwnedPropertiesDeps {
   /** Put `next` in place as one undo step named `step` of the unit `unit`; `placed`, the units it put on
    *  a node they did not hold, show until the world has them. */
   readonly commit: (next: ScriptDocument, step: UnitStep, unit: OwnedUnit, placed?: readonly Unit[]) => void;
-  /** Ask, then take `unit` off the map. */
-  readonly remove: (unit: OwnedUnit) => void;
-  /** Let go of the selection. */
-  readonly deselect: () => void;
+  /** The rows „Grupy” and „Używają go reguły” of `unit`. */
+  readonly links: (unit: Unit) => readonly HTMLElement[];
 }
 
 /** The properties of the selected unit. */
 export interface OwnedProperties {
   readonly element: HTMLElement;
-  /** Show `unit`'s properties, or the line that says what to click with null. */
+  /** Show `unit`'s properties, or nothing with null. */
   show(unit: OwnedUnit | null): void;
 }
 
@@ -88,8 +84,9 @@ export function keptFields(unit: OwnedUnit): readonly KeptField[] {
  * title with its kind; „Właściciel”, the players' chips, with „20 dzikie” pressed for a converted unit of
  * player 20, which can be given to a player and not back; a building's level, a person's trade;
  * „Pozycja (hexy)”, whose typed node moves the unit as the map lets it; a building's „Zapasy w budynku”
- * and „Oferty handlowe”; the line „Z mapy: …” naming what the unit keeps that no field edits; and „Usuń”
- * and „Odznacz”. Each edit is one undo step; a refused move or level says why beside its control.
+ * and „Oferty handlowe”; „Grupy” and „Używają go reguły”; and the line „Z mapy: …” naming what the unit
+ * keeps that no field edits. Each edit is one undo step; a refused move or level says why beside its
+ * control.
  */
 export function createOwnedProperties(deps: OwnedPropertiesDeps): OwnedProperties {
   const { scope } = deps;
@@ -97,10 +94,8 @@ export function createOwnedProperties(deps: OwnedPropertiesDeps): OwnedPropertie
   const root = element('section', 'editor-objects__properties');
   // Holds the keyboard where the control it was on is gone.
   root.tabIndex = -1;
-  const empty = element('p', 'editor-note');
-  write(empty, own.empty);
   const body = element('div', 'editor-objects__props');
-  root.append(empty, body);
+  root.append(body);
   /** What a control's last edit said, until the next edit. */
   const notices = new Map<string, string>();
   let shown: OwnedUnit | null = null;
@@ -278,20 +273,6 @@ export function createOwnedProperties(deps: OwnedPropertiesDeps): OwnedPropertie
     return line;
   }
 
-  function actions(unit: OwnedUnit): HTMLElement {
-    const row = element('div', 'editor-objects__actions');
-    const remove = button('on-button');
-    write(remove, own.remove);
-    remove.setAttribute(KEY_ATTRIBUTE, KEYS.remove);
-    remove.addEventListener('click', () => deps.remove(unit));
-    const deselect = button('on-button');
-    write(deselect, own.deselect);
-    deselect.setAttribute(KEY_ATTRIBUTE, KEYS.deselect);
-    deselect.addEventListener('click', deps.deselect);
-    row.append(remove, deselect);
-    return row;
-  }
-
   /** Draw the properties of the unit shown; `keep` keeps what the last edit said beside its control. */
   function draw(keep = false): void {
     if (drawing) {
@@ -311,8 +292,7 @@ export function createOwnedProperties(deps: OwnedPropertiesDeps): OwnedPropertie
   }
   function drawNow(keep: boolean): void {
     const unit = shown;
-    setHidden(empty, unit !== null);
-    setHidden(body, unit === null);
+    setHidden(root, unit === null);
     if (unit === null) return;
     if (!keep) drawnScript = scope.script;
     const key = focusedKey(root);
@@ -354,12 +334,12 @@ export function createOwnedProperties(deps: OwnedPropertiesDeps): OwnedPropertie
         nodes.push(offers.element);
       }
     }
-    nodes.push(keptLine(unit), actions(unit));
+    nodes.push(...deps.links(unit), keptLine(unit));
     setChildren(
       body,
       nodes.filter((node): node is HTMLElement => node !== null),
     );
-    if (key !== null) focusFirstKey(root, [key, KEYS.deselect], root);
+    if (key !== null) focusFirstKey(root, [key], root);
   }
 
   return {

@@ -102,7 +102,10 @@ export function eraserMarks(
 }
 
 /** The groups the units of `erased` belong to, each with how many of them it holds. */
-export function erasedGroups(scope: MapScopeModel, erased: ErasedObjects): ReadonlyMap<GroupId, number> {
+export function erasedGroups(
+  scope: MapScopeModel,
+  erased: { readonly units: ReadonlySet<UnitId> },
+): ReadonlyMap<GroupId, number> {
   const groups = new Map<GroupId, number>();
   for (const unit of scope.script.units) {
     const group = groupOf(unit);

@@ -52,7 +52,7 @@ import type { FlatColours } from '../layers/flat.js';
 import { hexAt } from '../layers/hexes.js';
 import { createViewLayers, flatColoursOf } from '../layers/index.js';
 import { countFixedByHand } from '../layers/picks.js';
-import type { NodeRange } from '../layers/range.js';
+import { type NodeRange, visibleNodes } from '../layers/range.js';
 import type { WorldStart } from '../layers/surroundings.js';
 import { createLibrary, type LibraryDeps } from '../library/view.js';
 import { createOpenMapExport } from '../map-file/export.js';
@@ -66,6 +66,7 @@ import type { CopyOf } from '../save/open.js';
 import type { MapSaver } from '../save/saver.js';
 import { createObjectGhost } from '../stages/objects/ghost.js';
 import { createObjectMarks } from '../stages/objects/marks.js';
+import type { ObjectClipboard } from '../stages/objects/select/clipboard.js';
 import { createObjectsStage, type ObjectsContent } from '../stages/objects/stage.js';
 import type { PlayerChoices } from '../stages/players/choices.js';
 import { createPlayersStage } from '../stages/players/stage.js';
@@ -99,6 +100,7 @@ import { type CellTint, hexLineText } from './hex-line.js';
 import { createEditorHold } from './hold.js';
 import { handleShellKey, type ShellKeyActions, watchFieldTyping } from './keys.js';
 import type { PaneState } from './layout.js';
+import { JUMP_TARGET_PX, watchMapJumps } from './map-jump.js';
 import { mapNameOf, shownMapText } from './map-text.js';
 import { problemSummary, type StageMark, stageMark } from './marks.js';
 import { createEditorMinimap } from './minimap.js';
@@ -141,6 +143,8 @@ const PLACING_RINGS: readonly LegendSign[] = ['startRing', 'ghostRing', 'gapRing
 const LEFT_TO_ITS_DIALOG = { close: () => undefined };
 /** The layer the Gracze stage switches on, „Okolice startów”. */
 const STARTS_LAYER: ViewLayerId = 'starts';
+/** The stages without a tool of their own, whose click on an object or a unit opens Obiekty with it. */
+const JUMPING_STAGES: ReadonlySet<StageId> = new Set<StageId>(['players', 'rules', 'texts', 'check']);
 
 /** What a view built anew says as its shell opens, and whether „Cofnij” beside it takes back the step
  *  that built it. */
@@ -195,6 +199,8 @@ export interface EditorShellDeps {
   readonly regionClipboard: RegionClipboard;
   /** The hint cards the viewer dismissed, which a view built anew keeps. */
   readonly hints: DismissedHints;
+  /** The objects copied in Obiekty, which another map pastes too. */
+  readonly objectClipboard: ObjectClipboard;
   /** The map's problems, which the Check stage lists. */
   readonly problems: MapProblems;
   /** The editor world as the view now shows it. */
@@ -210,11 +216,12 @@ export interface EditorShellDeps {
   /** The cell whose ground is drawn under a client point of the map, or null off it or over the
    *  interface. */
   readonly cellAt: (clientX: number, clientY: number) => GridCell | null;
-  /** The node of the landscape object drawn front-most under a client point; null for none. */
-  readonly objectAt: (clientX: number, clientY: number) => Tile | null;
-  /** The world entity of a building, settler, vehicle or signpost drawn front-most under a client point;
-   *  null for none. */
-  readonly unitEntityAt: (clientX: number, clientY: number) => number | null;
+  /** The node of the landscape object drawn front-most under a client point, of a picture `leastPx` px or
+   *  more on the screen; null for none. */
+  readonly objectAt: (clientX: number, clientY: number, leastPx?: number) => Tile | null;
+  /** The world entity of a building, settler, vehicle or signpost drawn front-most under a client point,
+   *  `leastPx` px or more on the screen; null for none. */
+  readonly unitEntityAt: (clientX: number, clientY: number, leastPx?: number) => number | null;
   /** The saves of the open map. */
   readonly saver: MapSaver;
   /** What the open map is a copy of, for the copy notice. */
@@ -557,6 +564,17 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
       openStage('players');
       trailBack('objects', words.objects.options.openPlayers, () => undefined);
     },
+    openGroup(id) {
+      openStage('rules');
+      rules.openGroup(id);
+      trailBack('objects', words.objects.select.linkTrail, () => objects.returned());
+    },
+    openRule(id) {
+      openStage('rules');
+      rules.select(id);
+      trailBack('objects', words.objects.select.linkTrail, () => objects.returned());
+    },
+    clipboard: deps.objectClipboard,
     map: {
       canvas: deps.canvas,
       spaceGrabs: () => camera.spaceGrabs(),
@@ -578,6 +596,8 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
       reveal(box) {
         if (!meetsView(box)) fitNodes(box);
       },
+      shownNodes: () =>
+        visibleNodes(camera.uncoveredView(), deps.elevation.maxLift, nodeBounds(deps.terrain)),
       ghost: (view) => ghost.show(view),
       buildingAt(hx, hy) {
         const { hexes, snapshot, hexNames } = deps.world();
@@ -820,9 +840,11 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
       case 'file':
         texts.openFile(to.asset);
         break;
-      // The stage opened, and the view moves to the place.
-      case 'place':
+      // A unit the stage selects; the view moves to the place.
       case 'unit':
+        if (to.stage === 'objects') objects.showThing({ kind: 'unit', id: to.unit });
+        break;
+      case 'place':
       case 'map':
       case undefined:
         break;
@@ -1316,6 +1338,37 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     mapPane: () => frame.togglePane(),
     held: () => hold.held,
   };
+  watchMapJumps(
+    {
+      canvas: deps.canvas,
+      jumps: () =>
+        JUMPING_STAGES.has(stage) && mapShown && armed.current() === null && keys.openPopover() === undefined,
+      spaceGrabs: () => camera.spaceGrabs(),
+      jumpAt(x, y) {
+        const entity = deps.unitEntityAt(x, y, JUMP_TARGET_PX);
+        const unit = entity === null ? null : worldUnits.unitOf(deps.world().snapshot, entity);
+        const node = unit === null ? deps.objectAt(x, y, JUMP_TARGET_PX) : null;
+        const thing =
+          unit !== null
+            ? ({ kind: 'unit', id: unit.id } as const)
+            : node === null
+              ? null
+              : ({ kind: 'landscape', node: node.row * nodeBounds(deps.terrain).width + node.col } as const);
+        if (thing === null) return;
+        const from = stage;
+        // The way back gives the keyboard back to the control that held it.
+        const left = document.activeElement;
+        openStage('objects');
+        objects.showThing(thing);
+        toasts.show(formatMessage(words.objects.select.jumped, { thing: objects.nameOf(thing) }));
+        trailBack(from, words.objects.select.jumpTrail, () => {
+          if (left instanceof HTMLElement && left.isConnected && left.closest('[hidden]') === null)
+            left.focus({ preventScroll: true });
+        });
+      },
+    },
+    lifetime.signal,
+  );
   const typing = watchFieldTyping(window, lifetime.signal);
   // Typing a field has not committed is an edit no save holds yet.
   followFieldEdit(window, typing, (pending) => deps.saver.setTyping(pending), lifetime.signal);

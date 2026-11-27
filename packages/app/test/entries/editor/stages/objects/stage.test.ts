@@ -9,6 +9,10 @@ import { OBJECT_TYPES, openedFixture } from '../../../../../../editor/test/fixtu
 import { openGround, uniformGround } from '../../../../../../editor/test/support/ground.js';
 import type { NodeRange } from '../../../../../src/entries/editor/layers/range.js';
 import type { MapPick } from '../../../../../src/entries/editor/shell/armed.js';
+import {
+  createObjectClipboard,
+  type ObjectClipboard,
+} from '../../../../../src/entries/editor/stages/objects/select/clipboard.js';
 import { createObjectsStage } from '../../../../../src/entries/editor/stages/objects/stage.js';
 import { loadEditorMessages } from '../../../../../src/i18n/editor/index.js';
 import { CHOICES, WORLD } from '../../../../support/players-stage.js';
@@ -72,6 +76,7 @@ afterEach(() => {
 async function openedStage(
   model = openMapModel(openedFixture().map),
   openSeat: (seat: number) => void = () => {},
+  clipboard: ObjectClipboard = createObjectClipboard(),
 ) {
   if (TREE === undefined) throw new Error('no tree kind');
   const history = createHistory();
@@ -85,7 +90,9 @@ async function openedStage(
     erasing: [] as (number[] | null)[],
     toasts: [] as string[],
     found: [] as ({ hx: number; hy: number } | null)[],
-    selected: [] as ({ hx: number; hy: number } | null)[],
+    selected: [] as (number[] | null)[],
+    rectangles: 0,
+    opened: [] as string[],
     shoals: [] as (number | null)[],
     centred: [] as { hx: number; hy: number }[],
     sowing: [] as (number | null)[],
@@ -140,6 +147,7 @@ async function openedStage(
       },
       setMouse: (mouse) => seen.mouse.push(mouse?.left ?? null),
       reveal: (box) => seen.revealed.push(box),
+      shownNodes: () => ({ x0: 0, x1: 99, y0: 0, y1: 99 }),
       ghost: (view) => seen.ghosts.push(view === null ? null : (view.refusal ?? view.note)),
       buildingAt: () => null,
       buildingOn: () => null,
@@ -155,7 +163,10 @@ async function openedStage(
       marks: {
         erasing: (nodes) => seen.erasing.push(nodes === null ? null : [...nodes]),
         found: (at) => seen.found.push(at),
-        selected: (at) => seen.selected.push(at),
+        selected: (nodes) => seen.selected.push(nodes === null ? null : [...nodes].sort((a, b) => a - b)),
+        rectangle: () => {
+          seen.rectangles++;
+        },
         shoals: (list) => seen.shoals.push(list === null ? null : list.length),
         sowing: (things) => seen.sowing.push(things === null ? null : things.length),
         sown: (added) => seen.sown.push(added.length),
@@ -169,6 +180,9 @@ async function openedStage(
     openSeat,
     placeStart: () => {},
     openPlayers: () => {},
+    openGroup: (id) => seen.opened.push(id),
+    openRule: (id) => seen.opened.push(id),
+    clipboard,
   });
   document.body.append(stage.element);
   stage.opened();
@@ -205,9 +219,38 @@ function editObjects(model: MapModel, write: (set: (node: number, type: number) 
 const nextTask = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 /** A press of the left button at node `(col, row)`, which the stage's map reads as the client point. */
-const press = (canvas: HTMLCanvasElement, type: string, col: number, row: number, buttons = 1): void => {
-  canvas.dispatchEvent(new MouseEvent(type, { clientX: col, clientY: row, button: 0, buttons }));
+const press = (
+  canvas: HTMLCanvasElement,
+  type: string,
+  col: number,
+  row: number,
+  buttons = 1,
+  shiftKey = false,
+): void => {
+  canvas.dispatchEvent(new MouseEvent(type, { clientX: col, clientY: row, button: 0, buttons, shiftKey }));
 };
+/** A click of the left button on node `(col, row)`, a drop landing with the click that follows it. */
+const click = (canvas: HTMLCanvasElement, col: number, row: number, shiftKey = false): void => {
+  press(canvas, 'pointerdown', col, row, 1, shiftKey);
+  press(canvas, 'pointerup', col, row, 0, shiftKey);
+  press(canvas, 'click', col, row, 0, shiftKey);
+};
+/** A drag of the left button from one node to another, released there. */
+const drag = (
+  canvas: HTMLCanvasElement,
+  from: { col: number; row: number },
+  to: { col: number; row: number },
+): void => {
+  press(canvas, 'pointerdown', from.col, from.row);
+  press(canvas, 'pointermove', to.col, to.row);
+  press(canvas, 'pointerup', to.col, to.row, 0);
+  press(canvas, 'click', to.col, to.row, 0);
+};
+const escape = (): void => {
+  window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+};
+/** The fixture's six nodes a row. */
+const NODE_WIDTH = 6;
 
 describe('the Objects stage', () => {
   it('erases the objects a stroke of Gumka crossed, as one undo step, ground left alone', async () => {
@@ -376,16 +419,15 @@ describe('the Objects stage', () => {
       },
       ['units'],
     );
-    const { stage, history, seen } = await openedStage(model);
+    const { stage, history, seen, canvas } = await openedStage(model);
     stage.element.querySelectorAll<HTMLButtonElement>('.editor-objects__tool')[SELECT_TOOL]?.click();
-    const pick = seen.pick;
-    if (pick === null) throw new Error('the stage armed nothing');
     const props = () => stage.element.querySelector<HTMLElement>('.editor-objects__props');
-    pick.picked({ col: 1, row: 1 }, 0, { alt: false, clientX: 0, clientY: 0 });
+    click(canvas, 1, 1);
     expect(props()?.querySelector('.editor-objects__title')?.textContent).toBe(
       'carrier (nie ma w grze) człowiek',
     );
-    expect(seen.selected.at(-1)).toEqual({ hx: 1, hy: 1 });
+    expect(seen.selected.at(-1)).toEqual([NODE_WIDTH + 1]);
+    expect(props()?.textContent).toContain('W żadnej grupie.');
     expect(props()?.querySelector('.editor-objects__kept')?.textContent).toBe(
       'Z mapy: dom i praca, doświadczenie',
     );
@@ -419,8 +461,8 @@ describe('the Objects stage', () => {
     expect(props()?.textContent).toContain(
       'Nie zmieniono: zajęte: carrier (nie ma w grze), gracz 1 (czerwony).',
     );
-    pick.cancelled();
-    expect(props()?.hidden).toBe(true);
+    escape();
+    expect(props()?.closest('section')?.hidden).toBe(true);
     expect(seen.selected.at(-1)).toBeNull();
     stage.dispose();
   });
@@ -453,9 +495,9 @@ describe('the Objects stage', () => {
       },
       ['units'],
     );
-    const { stage, history, seen } = await openedStage(model);
+    const { stage, history, canvas } = await openedStage(model);
     stage.element.querySelectorAll<HTMLButtonElement>('.editor-objects__tool')[SELECT_TOOL]?.click();
-    seen.pick?.picked({ col: 5, row: 5 }, 0, { alt: false, clientX: 0, clientY: 0 });
+    click(canvas, 5, 5);
     const props = () => stage.element.querySelector<HTMLElement>('.editor-objects__props');
     expect(props()?.querySelector('.editor-objects__crew')?.textContent).toBe(
       'W załodze jest 1 osoba. Gra sadza w wehikule tylko ludzi jego właściciela: po zmianie właściciela osoba innego gracza opuści załogę.',
@@ -477,7 +519,6 @@ describe('the Objects stage', () => {
       },
       ['seats'],
     );
-    seen.pick?.picked({ col: 5, row: 5 }, 0, { alt: false, clientX: 0, clientY: 0 });
     expect(chips().map((chip) => chip.textContent)).toEqual(['0']);
     stage.dispose();
   });
@@ -581,12 +622,18 @@ describe('the Objects stage', () => {
     stage.dispose();
   });
 
-  it('says on the mouse line that the tool is put down, also when the stage opens again, and nothing once left', async () => {
+  it('takes up „Zaznacz” when Esc puts „Postaw” down, also as the stage opens again, and says nothing once left', async () => {
     const { stage, pick, seen } = await placingStage();
     pick.cancelled();
+    const pressed = () =>
+      stage.element
+        .querySelectorAll<HTMLButtonElement>('.editor-objects__tool')
+        [SELECT_TOOL]?.getAttribute('aria-pressed');
+    expect([pressed(), seen.mouse.at(-1)]).toEqual(['true', 'zaznacza']);
     stage.left();
+    expect(seen.mouse.at(-1)).toBeNull();
     stage.opened();
-    expect(seen.mouse.slice(-4)).toEqual([null, 'nic, narzędzie odłożone', null, 'nic, narzędzie odłożone']);
+    expect(seen.mouse.at(-1)).toBe('zaznacza');
     stage.dispose();
   });
 
@@ -600,10 +647,10 @@ describe('the Objects stage', () => {
     stage.dispose();
   });
 
-  it('takes the tool up again with Alt + click on a placed kind while it is put down', async () => {
+  it('takes up „Postaw” with Alt + click on a placed kind from „Rozsiej”', async () => {
     const { stage, canvas, pick, seen } = await placingStage();
     pick.picked(FREE_NODE, 0, { alt: false, clientX: 0, clientY: 0 });
-    pick.cancelled();
+    stage.element.querySelectorAll<HTMLButtonElement>('.editor-objects__tool')[0]?.click();
     canvas.dispatchEvent(
       new MouseEvent('pointerup', {
         altKey: true,

@@ -7,7 +7,7 @@ import {
 } from '@open-northland/render';
 import { type BitmapText, Container, Graphics, Sprite, type Texture } from 'pixi.js';
 import { AMOUNT_BESIDE_X_PX, AMOUNT_BESIDE_Y_PX, amountNumber } from '../../layers/amounts.js';
-import { type NodeGrid, visibleNodes } from '../../layers/range.js';
+import { type NodeGrid, type NodeRange, visibleNodes } from '../../layers/range.js';
 import { FISH_TINT } from './amounts.js';
 import { strokeCross } from './ghost.js';
 
@@ -18,10 +18,12 @@ const FOUND_LIGHT = 0xffffff;
 const FOUND_WIDTH_PX = 2.5;
 const FOUND_INK = 0x14110c;
 const FOUND_INK_WIDTH_PX = 5;
-/** The ring round the unit „Zaznacz” selected, in screen px: gold in a dark halo, wider than a found
- *  object's, so a found and a selected unit read apart. Editor design values. */
+/** The ring round each object „Zaznacz” selected, in screen px: gold in a dark halo, wider than a found
+ *  object's, so a found and a selected one read apart; and the rectangle a drag selects with. Editor
+ *  design values. */
 const SELECTED_RADIUS_PX = { x: 30, y: 16 } as const;
 const SELECTED_LIGHT = 0xf3c55a;
+const RECTANGLE_ALPHA = 0.12;
 /** A shoal's mark while the shoal is chosen: its node's diamond, half a cell wide and tall, in the fish
  *  tint over a dark line. Editor design values. */
 const SHOAL_HALF = { x: 17, y: 9.5 } as const;
@@ -51,11 +53,10 @@ interface Node {
 
 /**
  * What the Obiekty stage draws over every sprite besides the ghost: a red cross over each object a stroke
- * of „Gumka” has marked, the ring round the object „Znajdź na mapie” shows and the one round the unit
- * „Zaznacz” selected, while the shoal is chosen
- * every shoal with its fish, which the world draws only as swimming fish, and the ghosts of what a stroke
- * of „Rozsiej” sows. The marks keep their screen size at every zoom; all are drawn only for the nodes the
- * view shows.
+ * of „Gumka” has marked, the ring round the object „Znajdź na mapie” shows and those round what „Zaznacz”
+ * selected with the rectangle it drags, while the shoal is chosen every shoal with its fish, which the
+ * world draws only as swimming fish, and the ghosts of what a stroke of „Rozsiej” sows. The marks keep
+ * their screen size at every zoom; all are drawn only for the nodes the view shows.
  */
 export interface ObjectMarks {
   readonly container: Container;
@@ -63,8 +64,10 @@ export interface ObjectMarks {
   erasing(nodes: ReadonlySet<number> | null): void;
   /** Ring the object on node `at`; none with null. */
   found(at: Node | null): void;
-  /** Ring the unit „Zaznacz” selected, on node `at`; none with null. */
-  selected(at: Node | null): void;
+  /** Ring what „Zaznacz” selected, on `nodes`, indexes into the node lanes; none with null. */
+  selected(nodes: ReadonlySet<number> | null): void;
+  /** Outline the rectangle of the nodes of `box` a drag of „Zaznacz” covers; none with null. */
+  rectangle(box: NodeRange | null): void;
   /** Mark `shoals`, each on its diamond with its fish, while the shoal is chosen; none with null. */
   shoals(list: readonly FishShoal[] | null): void;
   /** Show the ghosts of what a stroke of „Rozsiej” has sown so far; none with null. */
@@ -81,12 +84,13 @@ export function createObjectMarks(elevation: ElevationField, nodes: NodeGrid): O
   const crosses = new Graphics();
   const ring = new Graphics();
   const selection = new Graphics();
+  const dragged = new Graphics();
   const shoalMarks = new Graphics();
   const counts = new Container();
   const sown = new Container();
   sown.sortableChildren = true;
   const sownMarks = new Graphics();
-  container.addChild(shoalMarks, counts, sown, sownMarks, crosses, selection, ring);
+  container.addChild(shoalMarks, counts, sown, sownMarks, crosses, selection, dragged, ring);
   /** The sprites of the ghosts drawn, and those kept for the next draw. */
   const spareSprites: Sprite[] = [];
   let sowing: SownMark[] | null = null;
@@ -95,33 +99,33 @@ export function createObjectMarks(elevation: ElevationField, nodes: NodeGrid): O
   let shoalList: readonly FishShoal[] | null = null;
   let marked: ReadonlySet<number> | null = null;
   let ringed: Node | null = null;
-  let chosen: Node | null = null;
+  let chosen: ReadonlySet<number> | null = null;
+  let box: NodeRange | null = null;
   let view: Viewport | null = null;
   let scale = 1;
   const xOf = (hx: number, hy: number): number => halfCellToScreenX(hx, hy);
   const yOf = (hx: number, hy: number): number => halfCellToScreenY(hy) - elevation.liftAtNode(hx, hy);
 
-  const drawCrosses = (): void => {
-    crosses.clear();
-    const range = view === null || marked === null ? null : visibleNodes(view, elevation.maxLift, nodes);
-    if (range === null || marked === null) return;
-    const cross = (node: number): void => {
-      const hx = node % nodes.width;
-      const hy = Math.floor(node / nodes.width);
-      if (hx >= range.x0 && hx <= range.x1 && hy >= range.y0 && hy <= range.y1)
-        strokeCross(crosses, xOf(hx, hy), yOf(hx, hy), scale);
-    };
-    // The fewer of the marks and the view's nodes.
+  /** Calls `visit` with each node of `marked` the view shows, by the fewer of the marks and the view's
+   *  nodes. */
+  const eachShown = (marked: ReadonlySet<number>, visit: (hx: number, hy: number) => void): void => {
+    const range = view === null ? null : visibleNodes(view, elevation.maxLift, nodes);
+    if (range === null) return;
     const shown = (range.x1 - range.x0 + 1) * (range.y1 - range.y0 + 1);
     if (marked.size <= shown) {
-      for (const node of marked) cross(node);
+      for (const node of marked) {
+        const hx = node % nodes.width;
+        const hy = Math.floor(node / nodes.width);
+        if (hx >= range.x0 && hx <= range.x1 && hy >= range.y0 && hy <= range.y1) visit(hx, hy);
+      }
       return;
     }
     for (let hy = range.y0; hy <= range.y1; hy++)
-      for (let hx = range.x0; hx <= range.x1; hx++) {
-        const node = hy * nodes.width + hx;
-        if (marked.has(node)) cross(node);
-      }
+      for (let hx = range.x0; hx <= range.x1; hx++) if (marked.has(hy * nodes.width + hx)) visit(hx, hy);
+  };
+  const drawCrosses = (): void => {
+    crosses.clear();
+    if (marked !== null) eachShown(marked, (hx, hy) => strokeCross(crosses, xOf(hx, hy), yOf(hx, hy), scale));
   };
   /** The shoals in view, each on its diamond with its fish beside it at its screen size. */
   const drawShoals = (): void => {
@@ -174,17 +178,16 @@ export function createObjectMarks(elevation: ElevationField, nodes: NodeGrid): O
     sownMarks.clear();
     if (sowing !== null) drawGhosts(sowing);
   };
-  /** Ring node `at` on `graphics` at its screen size, `radius` across in `light` over the dark halo. */
+  /** Ring node `(hx, hy)` on `graphics` at its screen size, `radius` across in `light` over the dark halo. */
   const strokeRing = (
     graphics: Graphics,
-    at: Node | null,
+    hx: number,
+    hy: number,
     radius: { readonly x: number; readonly y: number },
     light: number,
   ): void => {
-    graphics.clear();
-    if (at === null) return;
-    const x = xOf(at.hx, at.hy);
-    const y = yOf(at.hx, at.hy);
+    const x = xOf(hx, hy);
+    const y = yOf(hx, hy);
     const rx = radius.x / scale;
     const ry = radius.y / scale;
     graphics
@@ -193,8 +196,30 @@ export function createObjectMarks(elevation: ElevationField, nodes: NodeGrid): O
       .ellipse(x, y, rx, ry)
       .stroke({ color: light, width: FOUND_WIDTH_PX / scale });
   };
-  const drawRing = (): void => strokeRing(ring, ringed, FOUND_RADIUS_PX, FOUND_LIGHT);
-  const drawSelection = (): void => strokeRing(selection, chosen, SELECTED_RADIUS_PX, SELECTED_LIGHT);
+  const drawRing = (): void => {
+    ring.clear();
+    if (ringed !== null) strokeRing(ring, ringed.hx, ringed.hy, FOUND_RADIUS_PX, FOUND_LIGHT);
+  };
+  const drawSelection = (): void => {
+    selection.clear();
+    if (chosen !== null)
+      eachShown(chosen, (hx, hy) => strokeRing(selection, hx, hy, SELECTED_RADIUS_PX, SELECTED_LIGHT));
+  };
+  /** The rectangle through the flat places of the box's corner nodes. */
+  const drawRectangle = (): void => {
+    dragged.clear();
+    if (box === null) return;
+    const left = Math.min(halfCellToScreenX(box.x0, box.y0), halfCellToScreenX(box.x0, box.y0 + 1));
+    const right = Math.max(halfCellToScreenX(box.x1, box.y1), halfCellToScreenX(box.x1, box.y1 + 1));
+    const top = halfCellToScreenY(box.y0);
+    const bottom = halfCellToScreenY(box.y1);
+    dragged
+      .rect(left, top, right - left, bottom - top)
+      .fill({ color: SELECTED_LIGHT, alpha: RECTANGLE_ALPHA })
+      .stroke({ color: FOUND_INK, width: FOUND_INK_WIDTH_PX / scale })
+      .rect(left, top, right - left, bottom - top)
+      .stroke({ color: SELECTED_LIGHT, width: FOUND_WIDTH_PX / scale });
+  };
   return {
     container,
     erasing(next) {
@@ -205,9 +230,13 @@ export function createObjectMarks(elevation: ElevationField, nodes: NodeGrid): O
       ringed = at;
       drawRing();
     },
-    selected(at) {
-      chosen = at;
+    selected(next) {
+      chosen = next;
       drawSelection();
+    },
+    rectangle(next) {
+      box = next;
+      drawRectangle();
     },
     shoals(list) {
       shoalList = list;
@@ -227,11 +256,12 @@ export function createObjectMarks(elevation: ElevationField, nodes: NodeGrid): O
       const rescaled = nextScale !== scale;
       scale = nextScale;
       if (marked !== null) drawCrosses();
+      if (chosen !== null) drawSelection();
       if (shoalList !== null) drawShoals();
       if (sowing !== null) drawSown();
       if (rescaled) {
         drawRing();
-        drawSelection();
+        drawRectangle();
       }
     },
     dispose() {

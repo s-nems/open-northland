@@ -90,9 +90,10 @@ export function createEraseTool(deps: EraseToolDeps): EraseTool {
     askAboutGroups({
       words: deps.words,
       scope: scope,
-      erased: marked.marked,
+      objects: marked.marked,
+      action: 'remove',
       scale: map.scale(),
-      erase(erased, count) {
+      confirmed(erased, count) {
         eraseObjects(model, deps.history, scope.subMap, erased, step(count));
       },
       closed() {

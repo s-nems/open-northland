@@ -80,7 +80,7 @@ export interface PlaceToolDeps {
   readonly placing: () => Placing;
   /** Alt + click took the object standing on a node. */
   readonly took: (taken: Taken) => void;
-  /** Esc or the right button put the tool down. */
+  /** Esc or the right button put the tool down: „Zaznacz” takes over. */
   readonly putDown: () => void;
 }
 
@@ -145,7 +145,7 @@ export function createPlaceTool(deps: PlaceToolDeps): PlaceTool {
   };
   const putDownKey: ToolHint = {
     inputs: [{ mouse: 'right' }, { joint: '/' }, { key: ESC_KEY }],
-    does: words.mouse.putsDown,
+    does: words.mouse.toSelect,
   };
   // While Alt is held the left button's hint says what Alt + click does already.
   const tellMouse = (left: string): void =>

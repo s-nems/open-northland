@@ -49,8 +49,9 @@ export interface PlaceOptionsDeps {
 
 export interface PlaceOptions {
   readonly element: HTMLElement;
-  /** Show the options of `entry` at `level` and `owner`, and whether the tool is taken up. */
-  show(entry: CatalogueEntry, level: number, owner: number | null, armed: boolean): void;
+  /** Show the options of `entry` at `level` and `owner`, and with `placing` the line that says how
+   *  „Postaw” works. */
+  show(entry: CatalogueEntry, level: number, owner: number | null, placing: boolean): void;
 }
 
 /** A level the field offers: its value, its words, and whether it belongs to the chest types without a
@@ -65,8 +66,8 @@ interface LevelChoice {
  * The options of „Postaw” (UI.md "Options"): „Właściciel” for a kind that can have one, with „niczyje”
  * and one chip per player on the player's colour; the object level under its own word for a kind with
  * more than one, a chest's contents with a search and the types without a reward of their own apart;
- * a herd's size and a shoal's fish, typed; and the line that says how the tool works, or how to take it
- * up again once it is put down.
+ * a herd's size and a shoal's fish, typed; and the line that says how the tool works. The properties of
+ * a selected object show the same fields without that line.
  */
 export function createPlaceOptions(deps: PlaceOptionsDeps): PlaceOptions {
   const { words } = deps;
@@ -210,8 +211,9 @@ export function createPlaceOptions(deps: PlaceOptionsDeps): PlaceOptions {
 
   return {
     element: root,
-    show(entry, level, owner, armed) {
-      write(note, armed ? words.options.note : words.options.toolDown);
+    show(entry, level, owner, placing) {
+      write(note, words.options.note);
+      setHidden(note, !placing);
       setHidden(herd.row, entry.thing !== 'herd');
       setHidden(shoal.row, entry.thing !== 'shoal');
       if (entry.thing === 'herd') herd.field.show(level);

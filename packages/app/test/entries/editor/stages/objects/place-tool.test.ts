@@ -52,6 +52,8 @@ const NO_OWNED: OwnedPlacing = {
   refusalAt: () => 'none',
   place: () => ({ refusal: 'none' }),
   restand: () => ({ refusal: 'none' }),
+  scope: () => ({ refusal: 'none' }),
+  refusalText: () => 'none',
 };
 
 /** The tool over the fixture placing `placed` at `level`, arming `arm` (by default a stand-in that keeps
@@ -109,6 +111,7 @@ async function toolOver(
         seen.keys = mouse?.keys.map((key) => key.does) ?? [];
       },
       reveal: () => {},
+      shownNodes: () => null,
       ghost: (view) => seen.ghosts.push(view),
       buildingAt: (hx, hy) => (hx === BUILDING_NODE.col && hy === BUILDING_NODE.row ? 'Koszary' : null),
       buildingOn: () => null,
@@ -126,6 +129,7 @@ async function toolOver(
         erasing: () => {},
         found: () => {},
         selected: () => {},
+        rectangle: () => {},
         shoals: () => {},
         sowing: () => {},
         sown: () => {},
@@ -310,12 +314,12 @@ describe('the place tool', () => {
   it('names its keys on the mouse line, says it takes the kind while Alt is held, and says nothing once put down', async () => {
     const { pick, seen } = await armedTool();
     pick.hovering?.(FREE_NODE, false);
-    expect(seen.keys).toEqual(['pobiera rodzaj', 'odkłada narzędzie']);
+    expect(seen.keys).toEqual(['pobiera rodzaj', 'przełącza na Zaznacz']);
     window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Alt' }));
     expect([seen.hints.at(-1), seen.ghosts.at(-1), seen.keys]).toEqual([
       'pobiera rodzaj',
       null,
-      ['odkłada narzędzie'],
+      ['przełącza na Zaznacz'],
     ]);
     window.dispatchEvent(new KeyboardEvent('keyup', { key: 'Alt' }));
     expect(seen.hints.at(-1)).toBe('stawia: Skała');

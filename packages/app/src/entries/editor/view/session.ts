@@ -24,6 +24,7 @@ import { copyTitle, listedTitles } from '../save/copy-name.js';
 import { type OpenedMap, saveStamp } from '../save/open.js';
 import { keepLibrary } from '../save/persist.js';
 import { createMapSaver, type MapSaver, workerSaveLink } from '../save/saver.js';
+import { createObjectClipboard, type ObjectClipboard } from '../stages/objects/select/clipboard.js';
 import { createRegionClipboard, type RegionClipboard } from '../stages/terrain/region/clipboard.js';
 import { settlingHistory } from './bridge.js';
 import { installEditorDebugHandle } from './debug-handle.js';
@@ -53,6 +54,8 @@ export interface EditorSession {
   readonly regionClipboard: RegionClipboard;
   /** The hint cards the viewer dismissed, read from the browser's storage as the session opens. */
   readonly hints: DismissedHints;
+  /** The objects „Zaznacz” of Obiekty copied, the tab's, which outlasts the session. */
+  readonly objectClipboard: ObjectClipboard;
   /** A new store revision, a UUID. */
   readonly revision: () => string;
   /** The titles a copy keeps clear of: every map the game lists and every map in the editor's bin. */
@@ -82,6 +85,8 @@ export interface SessionStores {
 /** The region „Zaznacz” copied: one for the tab, so every map the editor opens in it, after the menu or
  *  a match too, pastes it (UI.md "Stored in the map or only in the session"). A reload lets it go. */
 const tabClipboard = createRegionClipboard();
+/** The objects „Zaznacz” of Obiekty copied, also one for the tab (UI.md "Selection and properties"). */
+const tabObjectClipboard = createObjectClipboard();
 
 /** The session of `opened`, which saves through `stores`. */
 export function openEditorSession(
@@ -159,6 +164,7 @@ export function openEditorSession(
     library,
     regionClipboard: tabClipboard,
     hints: createDismissedHints(viewerStorage()),
+    objectClipboard: tabObjectClipboard,
     revision,
     takenTitles: listedTitles,
     show(next) {

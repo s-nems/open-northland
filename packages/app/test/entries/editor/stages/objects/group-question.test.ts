@@ -76,10 +76,11 @@ describe('the question before erasing animals of a group', () => {
     askAboutGroups({
       words,
       scope: scopeWithHerd(),
-      erased,
+      objects: erased,
+      action: 'remove',
       count: 3,
       scale: 1,
-      erase: (what, count) => calls.push({ animals: [...what.units], count }),
+      confirmed: (what, count) => calls.push({ animals: [...what.units], count }),
       closed: () => {
         closed++;
       },
@@ -102,10 +103,11 @@ describe('the question before erasing animals of a group', () => {
     askAboutGroups({
       words,
       scope: scopeWithHerd(true),
-      erased,
+      objects: erased,
+      action: 'remove',
       count: 3,
       scale: 1,
-      erase: () => {},
+      confirmed: () => {},
       closed: () => {},
     });
     const dialog = document.querySelector('dialog');
@@ -121,10 +123,11 @@ describe('the question before erasing animals of a group', () => {
     askAboutGroups({
       words,
       scope: openMapModel(openedFixture().map).main,
-      erased: { ...erased, units: new Set() },
+      objects: { ...erased, units: new Set() },
+      action: 'remove',
       count: 1,
       scale: 1,
-      erase: (_what, count) => calls.push(count),
+      confirmed: (_what, count) => calls.push(count),
       closed: () => {},
     });
     expect([calls, document.querySelector('dialog')]).toEqual([[1], null]);
@@ -154,10 +157,11 @@ describe('the question before erasing animals of a group', () => {
     askAboutGroups({
       words,
       scope: model.main,
-      erased: { nodes: new Set(), shoals: new Set(), units: new Set(['u9']) },
+      objects: { nodes: new Set(), shoals: new Set(), units: new Set(['u9']) },
+      action: 'remove',
       count: 1,
       scale: 1,
-      erase: (what) => calls.push([...what.units]),
+      confirmed: (what) => calls.push([...what.units]),
       closed: () => {},
     });
     const dialog = document.querySelector('dialog');
@@ -170,5 +174,30 @@ describe('the question before erasing animals of a group', () => {
       .find((button) => button.textContent === 'Usuń wszystkie')
       ?.click();
     expect(calls).toEqual([['u9']]);
+  });
+
+  it('asks before moving animals of a group, which keep their group entry, with the move’s own words', async () => {
+    const words = await loadEditorMessages('pol');
+    const calls: string[][] = [];
+    askAboutGroups({
+      words,
+      scope: scopeWithHerd(true),
+      objects: erased,
+      count: 3,
+      action: 'move',
+      scale: 1,
+      confirmed: (what) => calls.push([...what.units]),
+      closed: () => {},
+    });
+    const dialog = document.querySelector('dialog');
+    expect(
+      dialog?.querySelector('h2, h3, .editor-dialog__title')?.textContent ?? dialog?.textContent,
+    ).toContain('Przenieść obiekty z grup?');
+    // A moved member stays in its group, which is not left empty.
+    expect(dialog?.querySelector('li')?.textContent).toBe('Grupa „Stado króla”: 1 z 1, używa jej 1 reguła');
+    [...(dialog?.querySelectorAll('button') ?? [])]
+      .find((button) => button.textContent === 'Przenieś wszystkie')
+      ?.click();
+    expect(calls).toEqual([[...erased.units]]);
   });
 });

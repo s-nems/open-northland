@@ -1,5 +1,6 @@
+import type { UnitId } from '@open-northland/data/map-format';
 import type { MapScopeModel } from '@open-northland/editor/model';
-import { type ErasedObjects, erasedGroups } from '@open-northland/editor/objects';
+import { erasedGroups } from '@open-northland/editor/objects';
 import { removalEffects, tradedGroupsLeft } from '@open-northland/editor/players';
 import { scriptIndex } from '@open-northland/editor/rules';
 import { element, write } from '../../../../hud/dom/parts/dom.js';
@@ -10,41 +11,50 @@ import { openEditorDialog } from '../../shell/dialog.js';
 /** The question's width in design px. An editor design value. */
 const DIALOG_WIDTH = 460;
 
-export interface GroupQuestionDeps {
+/** Objects a question asks about: whatever else they hold, the units by id. */
+interface HoldsUnits {
+  readonly units: ReadonlySet<UnitId>;
+}
+
+export interface GroupQuestionDeps<Objects extends HoldsUnits> {
   readonly words: EditorMessages;
   readonly scope: MapScopeModel;
-  readonly erased: ErasedObjects;
-  /** How many objects `erased` holds. */
+  readonly objects: Objects;
+  /** How many objects `objects` holds. */
   readonly count: number;
+  /** Whether they are taken off the map or moved. */
+  readonly action: 'remove' | 'move';
   /** The interface scale of the editor's plane. */
   readonly scale: number;
-  /** Take `erased`, `count` objects, off the map as one step. */
-  readonly erase: (erased: ErasedObjects, count: number) => void;
+  /** Take off or move `chosen`, `count` objects, as one step. */
+  readonly confirmed: (chosen: Objects, count: number) => void;
   /** The question closed, or none was asked: the marks go. */
   readonly closed: () => void;
 }
 
 /**
- * Take off what an eraser's stroke or „Usuń” marked, asking first when that loses more than the objects
- * themselves (UI.md "Selection and properties"): „Usunąć obiekty z grup?” with one line per group a
- * marked unit is in, how many of its members are marked, how many rules use it and whether it is left
- * empty, the subtitle only where a rule names a group, and „Anuluj”, „Tylko te spoza grup” and „Usuń
- * wszystkie”; the links other units hold to the marked ones (a home, a workplace, a family, a crew) and
- * the trade offers of a group of buildings left without a building, each with its count. Without such a
- * loss it takes them off at once.
+ * Take off or move what an eraser's stroke, „Usuń” or a drag of „Zaznacz” holds, asking first when that
+ * does more than the objects themselves (UI.md "Selection and properties"): „Usunąć obiekty z grup?” or
+ * „Przenieść obiekty z grup?” with one line per group a unit of them is in, how many of its members they
+ * are, how many rules use it and, for a removal, whether it is left empty, the subtitle only where a rule
+ * names a group, and „Anuluj”, „Tylko te spoza grup” and „Usuń wszystkie” or „Przenieś wszystkie”; for a
+ * removal also the links other units hold to the removed ones (a home, a workplace, a family, a crew) and
+ * the trade offers of a group of buildings left without a building, each with its count. A moved member
+ * takes its group entry along. Without such a loss it goes ahead at once.
  */
-export function askAboutGroups(deps: GroupQuestionDeps): void {
-  const { scope, erased } = deps;
-  const groups = erasedGroups(scope, erased);
-  const { links } = removalEffects(scope.script, erased.units);
-  const traded = tradedGroupsLeft(scope.script, erased.units);
+export function askAboutGroups<Objects extends HoldsUnits>(deps: GroupQuestionDeps<Objects>): void {
+  const { scope, objects } = deps;
+  const removing = deps.action === 'remove';
+  const groups = erasedGroups(scope, objects);
+  const links = removing ? removalEffects(scope.script, objects.units).links : 0;
+  const traded = removing ? tradedGroupsLeft(scope.script, objects.units) : new Set<string>();
   const offers = scope.script.groups.reduce(
     (sum, group) =>
       sum + (group.kind === 'buildings' && traded.has(group.id) ? (group.trades?.length ?? 0) : 0),
     0,
   );
   if (groups.size === 0 && links === 0 && offers === 0) {
-    deps.erase(erased, deps.count);
+    deps.confirmed(objects, deps.count);
     deps.closed();
     return;
   }
@@ -71,9 +81,12 @@ export function askAboutGroups(deps: GroupQuestionDeps): void {
       rules === 0 ? words.noRules : formatMessage(pluralForm(rules, words.rules, tag), { count: rules });
     const total = members.get(id) ?? held;
     const told = formatMessage(words.line, { group: name, held, total, rules: used });
-    // A group the stroke leaves without members still stands in the rules that name it.
+    // A group a removal leaves without members still stands in the rules that name it.
     const line = element('li', '');
-    write(line, held === total && rules > 0 ? formatMessage(words.emptied, { line: told }) : told);
+    write(
+      line,
+      removing && held === total && rules > 0 ? formatMessage(words.emptied, { line: told }) : told,
+    );
     lines.append(line);
   }
   const lost = (count: number, forms: EditorMessages['objects']['groupQuestion']['links']): void => {
@@ -85,18 +98,18 @@ export function askAboutGroups(deps: GroupQuestionDeps): void {
   lost(links, words.links);
   lost(offers, words.offers);
   const note = element('p', 'editor-note');
-  write(note, words.note);
+  write(note, removing ? words.note : words.moveNote);
   const grouped = new Set(
     scope.script.units.flatMap((unit) =>
       unit.kind !== 'signpost' && unit.group !== undefined && groups.has(unit.group) ? [unit.id] : [],
     ),
   );
-  const outside: ErasedObjects = {
-    ...erased,
-    units: new Set([...erased.units].filter((id) => !grouped.has(id))),
+  const outside: Objects = {
+    ...objects,
+    units: new Set([...objects.units].filter((id) => !grouped.has(id))),
   };
   const dialog = openEditorDialog({
-    title: groups.size > 0 ? words.title : words.linksTitle,
+    title: groups.size === 0 ? words.linksTitle : removing ? words.title : words.moveTitle,
     ...(named ? { subtitle: words.subtitle } : {}),
     width: DIALOG_WIDTH,
     closeLabel: messages().hud.shell.close,
@@ -109,11 +122,14 @@ export function askAboutGroups(deps: GroupQuestionDeps): void {
           ? []
           : [
               {
-                label: words.outside,
-                run: () => deps.erase(outside, deps.count - (erased.units.size - outside.units.size)),
+                label: removing ? words.outside : words.moveOutside,
+                run: () => deps.confirmed(outside, deps.count - (objects.units.size - outside.units.size)),
               },
             ],
-      primary: { label: words.all, run: () => deps.erase(erased, deps.count) },
+      primary: {
+        label: removing ? words.all : words.moveAll,
+        run: () => deps.confirmed(objects, deps.count),
+      },
       startOn: 'cancel',
     },
   });

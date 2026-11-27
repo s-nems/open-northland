@@ -23,6 +23,8 @@ export interface ObjectsMap {
   setMouse(mouse: ToolMouse | null): void;
   /** Bring the nodes of `box` into view when none of them shows. */
   reveal(box: NodeRange): void;
+  /** The nodes the view shows now; null for none. */
+  shownNodes(): NodeRange | null;
   /** Show the ghost, or hide it with null. */
   ghost(view: GhostView | null): void;
   /** The name of the building whose walls stand on node `(hx, hy)` in the world the view shows, null
@@ -44,10 +46,13 @@ export interface ObjectsMap {
   armed(): boolean;
   /** Outline `shape` round node `at`; null shows no outline. */
   outline(at: OutlineCentre | null, shape: OutlineShape): void;
-  /** The crosses over the objects „Gumka” marks, the rings round the one „Znajdź na mapie” shows and the
-   *  unit „Zaznacz” selected, the shoals while the shoal is chosen and the ghosts of what a stroke of
-   *  „Rozsiej” sows. */
-  readonly marks: Pick<ObjectMarks, 'erasing' | 'found' | 'selected' | 'shoals' | 'sowing' | 'sown'>;
+  /** The crosses over the objects „Gumka” marks, the rings round the one „Znajdź na mapie” shows and what
+   *  „Zaznacz” selected with the rectangle it drags, the shoals while the shoal is chosen and the ghosts of
+   *  what a stroke of „Rozsiej” sows. */
+  readonly marks: Pick<
+    ObjectMarks,
+    'erasing' | 'found' | 'selected' | 'rectangle' | 'shoals' | 'sowing' | 'sown'
+  >;
   /** Centre the view on node `(hx, hy)`. */
   centreOn(hx: number, hy: number): void;
   /** The interface scale of the editor's plane, which a dialog takes. */
