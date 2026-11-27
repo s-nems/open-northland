@@ -46,9 +46,10 @@ export const MapObjectEdit = z.strictObject({
 export type MapObjectEdit = z.infer<typeof MapObjectEdit>;
 
 /** A map that is another map played by other rules: the folder name of that map, and this mode's name
- *  and one-line description as ids in its own string table. */
+ *  and one-line description as ids in its own string table. Without `of` the map is the base of its
+ *  modes, and the name and description are those of its own rules among them. */
 export const MapAdditionsMode = z.strictObject({
-  of: z.string().min(1).max(MAX_FOLDER_NAME),
+  of: z.string().min(1).max(MAX_FOLDER_NAME).optional(),
   name: stringId,
   detail: stringId.optional(),
 });

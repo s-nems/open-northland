@@ -17,7 +17,7 @@ import { formatMessage } from '../../../i18n/index.js';
 import { segControl } from '../../../view/settings/controls.js';
 import { type AdvancedText, advancedSettings } from './advanced.js';
 import { fogRuleComposer, isMapMode, MAP_MODES, type MapModeName, ruleChoiceState } from './rules-state.js';
-import { selectControl } from './select.js';
+import { selectControl, showChoiceDetail } from './select.js';
 import { switchRow } from './switch-row.js';
 
 export interface GameRules {
@@ -203,7 +203,7 @@ export function gameRuleControls(options: GameRuleControlOptions) {
         control.update(String(value ?? ''), disabled, label);
         const held = choices.find((choice) => choice.value === value);
         if (written !== null) written.textContent = held?.detail ?? '';
-        else showDetail(control.root, held?.detail);
+        else showChoiceDetail(control.root, held?.detail);
         show(held?.label ?? label ?? '', changed);
       },
     };
@@ -546,13 +546,6 @@ export function gameRuleControls(options: GameRuleControlOptions) {
     rejected: fog.reject,
     dispose: advanced.dispose,
   };
-}
-
-/** A dropdown row's hover tip: the detail of the choice it holds. */
-function showDetail(row: HTMLElement, detail: string | undefined): void {
-  row.classList.toggle('main-menu__tip-host', detail !== undefined);
-  if (detail === undefined) delete row.dataset.tip;
-  else row.dataset.tip = detail;
 }
 
 /** The hovered or focused segment's detail in the shared menu bubble: the segment strip clips its own

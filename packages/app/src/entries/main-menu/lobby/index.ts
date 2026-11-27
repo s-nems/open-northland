@@ -6,7 +6,7 @@ import type { LaunchEntry } from '../../../launch.js';
 import { targetSearch } from '../../../view/target-search.js';
 import { mapItemLineup, seatStanceReader } from '../lineup/model.js';
 import { lineupRoster, lineupTitle, relationLine } from '../lineup/view.js';
-import { mapModeToggles } from '../lobby-controls/mode.js';
+import { mapModeControls } from '../lobby-controls/mode.js';
 import { createMapDetailsCard } from '../map-select/card.js';
 import type { MapSelectItem } from '../map-select/model.js';
 import type { MenuScreen, MountedScreen } from '../model.js';
@@ -114,7 +114,7 @@ export function lobbyScreen(
   start.type = 'button';
   start.className = 'main-menu__primary main-menu__lobby-start';
   start.textContent = lobby.start;
-  const modeToggles = mapModeToggles(item, null, (mode) => {
+  const modeControls = mapModeControls(item, null, (mode) => {
     const next = mode ?? item;
     const ore = oreYieldAcrossMaps(played, next, { oreYield: options.oreYield, own: ownOreYield });
     options.oreYield = ore.oreYield;
@@ -129,7 +129,7 @@ export function lobbyScreen(
     update(rosters.get(rosterKey()) ?? initialLobbyState(players));
   });
   const optionsCard = lobbyOptionsCard(options, isMultiplayerMapType(item.types), {
-    modes: modeToggles,
+    modes: modeControls,
     standardOreYield: () => mapOreYield(played.roomDefaults),
   });
   launchPanel.append(optionsCard.element, start);

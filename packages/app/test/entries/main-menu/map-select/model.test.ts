@@ -366,7 +366,7 @@ describe('filterItems', () => {
 });
 
 describe('foldMapModes', () => {
-  const entry = (id: string, kind: 'mod' | 'user', mode?: string) =>
+  const entry = (id: string, kind: 'mod' | 'user', mode?: string, of: string | null = 'fortress') =>
     mapItem(
       {
         id,
@@ -377,7 +377,9 @@ describe('foldMapModes', () => {
         minimap: false,
         ...(mode === undefined
           ? {}
-          : { mode: { of: 'fortress', name: { eng: mode }, detail: { eng: 'Harder.' } } }),
+          : {
+              mode: { ...(of === null ? {} : { of }), name: { eng: mode }, detail: { eng: 'Harder.' } },
+            }),
       },
       'eng',
     );
@@ -395,6 +397,16 @@ describe('foldMapModes', () => {
       { of: 'fortress', name: 'Siege', detail: 'Harder.' },
     ]);
     expect(folded[1]?.modes).toEqual([]);
+  });
+
+  it('attaches modes to a base that names its own rules, and keeps that name on the base', () => {
+    const folded = foldMapModes([
+      entry('fortress', 'mod', 'Battle', null),
+      entry('fortress_eco', 'mod', 'Economy'),
+    ]);
+    expect(folded.map((item) => [item.id, item.mode?.name, item.modes.map((mode) => mode.id)])).toEqual([
+      ['fortress', 'Battle', ['fortress_eco']],
+    ]);
   });
 
   it('finds a base map by the name of a mode it offers', () => {

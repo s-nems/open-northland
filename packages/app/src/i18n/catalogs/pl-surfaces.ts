@@ -141,6 +141,7 @@ export const plSurfaces = {
         'Plemię, którym gra to miejsce: jego osadnicy i budynki należą do tego plemienia. Mapę zaprojektowano pod plemię oznaczone gwiazdką.',
       settingsTitle: 'Ustawienia rozgrywki',
       mapLabel: 'Mapa',
+      mapModeLabel: 'Rodzaj gry',
       mapModes: {
         classic: {
           label: 'Klasyczna',

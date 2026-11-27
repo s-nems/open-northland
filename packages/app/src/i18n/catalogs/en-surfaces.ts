@@ -142,6 +142,7 @@ export const enSurfaces = {
         'The tribe this seat plays: its settlers and buildings belong to that tribe. The map was designed for the starred one.',
       settingsTitle: 'Match settings',
       mapLabel: 'Map',
+      mapModeLabel: 'Game type',
       mapModes: {
         classic: {
           label: 'Classic',

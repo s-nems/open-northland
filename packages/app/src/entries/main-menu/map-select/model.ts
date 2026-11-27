@@ -84,7 +84,7 @@ export interface MapSelectItem {
   /** Where the map came from; `unknown` for a scene and for an entry that does not say. */
   readonly provenance: MapProvenance['kind'];
   /** The map is another map (`of`, its id) played by other rules: the mode's name and one-line
-   *  description in the item's language. */
+   *  description in the item's language. Without `of`, the name of a base map's own rules. */
   readonly mode?: MapSelectMode;
   /** The room settings a lobby starts at when this map is chosen. */
   readonly roomDefaults?: MapRoomDefaults;
@@ -93,7 +93,7 @@ export interface MapSelectItem {
 }
 
 export interface MapSelectMode {
-  readonly of: string;
+  readonly of?: string;
   readonly name: string;
   readonly detail?: string;
 }
@@ -135,7 +135,7 @@ function mapSelectMode(
 ): MapSelectMode {
   const detail = localizedMapText(mode.detail, lang);
   return {
-    of: mode.of,
+    ...(mode.of === undefined ? {} : { of: mode.of }),
     name: localizedMapText(mode.name, lang) ?? id,
     ...(detail === undefined ? {} : { detail }),
   };
@@ -150,8 +150,8 @@ export function foldMapModes(items: readonly MapSelectItem[]): readonly MapSelec
   const bases = new Map(items.map((item) => [item.id, item]));
   const modesOf = new Map<string, MapSelectItem[]>();
   for (const item of items) {
-    const base = item.mode === undefined ? undefined : bases.get(item.mode.of);
-    if (base === undefined || base.mode !== undefined || base.provenance !== item.provenance) continue;
+    const base = item.mode?.of === undefined ? undefined : bases.get(item.mode.of);
+    if (base === undefined || base.mode?.of !== undefined || base.provenance !== item.provenance) continue;
     modesOf.set(base.id, [...(modesOf.get(base.id) ?? []), item]);
   }
   if (modesOf.size === 0) return items;

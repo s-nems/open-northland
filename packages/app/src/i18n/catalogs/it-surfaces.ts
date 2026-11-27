@@ -157,6 +157,7 @@ export const itSurfaces = {
         'La tribù di questo posto: i suoi coloni ed edifici appartengono a quella tribù. La mappa è stata pensata per quella con la stella.',
       settingsTitle: 'Impostazioni della partita',
       mapLabel: 'Mappa',
+      mapModeLabel: 'Tipo di partita',
       mapModes: {
         classic: {
           label: 'Classica',

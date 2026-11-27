@@ -168,6 +168,7 @@ export const deSurfaces = {
         'Der Stamm dieses Spielerplatzes bestimmt dessen Siedler und Gebäude. Die Karte wurde für den mit einem Stern markierten Stamm entworfen.',
       settingsTitle: 'Spieleinstellungen',
       mapLabel: 'Karte',
+      mapModeLabel: 'Spieltyp',
       mapModes: {
         classic: {
           label: 'Klassisch',

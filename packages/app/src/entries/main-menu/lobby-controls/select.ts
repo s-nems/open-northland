@@ -36,3 +36,10 @@ export function selectControl(
     },
   };
 }
+
+/** A dropdown row's hover tip: the detail of the choice it holds. */
+export function showChoiceDetail(row: HTMLElement, detail: string | undefined): void {
+  row.classList.toggle('main-menu__tip-host', detail !== undefined);
+  if (detail === undefined) delete row.dataset.tip;
+  else row.dataset.tip = detail;
+}

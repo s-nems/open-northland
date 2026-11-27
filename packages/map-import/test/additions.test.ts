@@ -75,6 +75,12 @@ describe('a map folder with opennorthland.json', () => {
     expect(map.index).toMatchObject({ mode, roomDefaults: { oreYield: ORE_YIELD } });
   });
 
+  it("keeps a mode without a base map as the name of the map's own rules", async () => {
+    const map = await convert(additions({ mode: { name: NAME_STRING } }));
+
+    expect(map.index.mode).toEqual({ name: { pol: NAME } });
+  });
+
   it('fails the map on a file it cannot take', async () => {
     const unknownString = {
       ...MODULES,

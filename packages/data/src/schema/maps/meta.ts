@@ -21,9 +21,10 @@ export function isMultiplayerMapType(types: readonly number[]): boolean {
 export const MAP_TYPE_LIMIT = 7;
 
 /** A map that is another map played by other rules (`opennorthland.json`): the id that map's folder
- *  converts to, and this mode's name and one-line description. */
+ *  converts to, and this mode's name and one-line description. Without `of`, the base map's own rules
+ *  named among its modes. */
 export const MapMode = z.strictObject({
-  of: z.string().min(1),
+  of: z.string().min(1).optional(),
   name: MapText,
   detail: MapText.optional(),
 });

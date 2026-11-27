@@ -140,6 +140,7 @@ export const chtSurfaces = {
       tribeTitle: '這個席位所扮演的民族：其居民與建築都屬於該民族。這張地圖是為標有星號的民族所設計。',
       settingsTitle: '對戰設定',
       mapLabel: '地圖',
+      mapModeLabel: '遊戲類型',
       mapModes: {
         classic: {
           label: '經典',

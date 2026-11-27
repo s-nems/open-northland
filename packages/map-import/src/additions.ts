@@ -42,14 +42,14 @@ export function additionsMeta(
     if (found === undefined) throw refusal(folder, `the map's string tables lack string ${id}`);
     return found;
   };
-  const of = mode === undefined ? undefined : mapIdFromFolderName(mode.of);
+  const of = mode?.of === undefined ? undefined : mapIdFromFolderName(mode.of);
   if (of === '') throw refusal(folder, `mode.of names no map folder: ${JSON.stringify(mode?.of)}`);
   return {
-    ...(mode === undefined || of === undefined
+    ...(mode === undefined
       ? {}
       : {
           mode: {
-            of,
+            ...(of === undefined ? {} : { of }),
             name: text(mode.name),
             ...(mode.detail === undefined ? {} : { detail: text(mode.detail) }),
           },
