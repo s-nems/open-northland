@@ -31,7 +31,9 @@ import {
   lowerMapTerrain,
   mapContentNamesOf,
 } from '../../../src/content/map/loader.js';
-import { groundRulesOf, loadMapDocuments } from '../../../src/entries/editor/view/scene.js';
+import { mapFetch } from '../../../src/content/map-source/index.js';
+import { loadMapDocuments } from '../../../src/entries/editor/save/documents.js';
+import { groundRulesOf } from '../../../src/entries/editor/view/scene.js';
 import { buildMapWorldFromInputs } from '../../../src/entries/map/world-inputs.js';
 import { mapSession } from '../../../src/game/match/session-url.js';
 import {
@@ -71,7 +73,7 @@ async function openSample(mapId: string) {
   const ir = rawIrUnderTest() as ContentIr;
   const names = mapContentNamesOf(ir);
   if (names === null) throw new Error('the IR under test has no ground rows');
-  const loaded = await loadMapDocuments(mapId, names);
+  const loaded = await loadMapDocuments(mapId, names, await mapFetch(mapId));
   if (loaded.map === null) throw new Error(`${mapId} does not open in the editor`);
   return { ir, names, model: openMapModel(loaded.map, loaded.assets) };
 }
