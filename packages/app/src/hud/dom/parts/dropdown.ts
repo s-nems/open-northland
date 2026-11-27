@@ -37,6 +37,8 @@ export interface DropdownOptions<T extends string> {
   readonly glyph?: string;
   /** A quiet line under the choices. */
   readonly note?: string;
+  /** The list is about to open: a caller whose choices are costly to list sets them here. */
+  readonly beforeOpen?: () => void;
 }
 
 export interface DropdownHandle<T extends string> {
@@ -150,7 +152,9 @@ export function dropdownControl<T extends string>(options: DropdownOptions<T>): 
     if (isOpen()) list.hidePopover();
   };
   const open = (): void => {
-    if (!isOpen() && !button.disabled) list.showPopover();
+    if (isOpen() || button.disabled) return;
+    options.beforeOpen?.();
+    list.showPopover();
   };
   button.addEventListener('click', () => (isOpen() ? close() : open()));
   const onPressOutside = (event: PointerEvent): void => {
