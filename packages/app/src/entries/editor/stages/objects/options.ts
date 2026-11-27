@@ -21,12 +21,14 @@ import { seatInk } from '../../shell/seat-ink.js';
 import { depositUnits } from './amounts.js';
 import { type CatalogueEntry, type LandscapeEntry, type LevelField, objectSearchWords } from './catalogue.js';
 
-/** A player a placed wall or unit may belong to: its script number, its lobby colour, its name, and
- *  whether it has a start, which only an open player is offered to place. */
+/** A player a placed wall or unit may belong to: its script number, its lobby colour, its name, whether
+ *  it is closed, which no unit is given to, and whether it has a start, which only an open player is
+ *  offered to place. */
 export interface OwnerChoice {
   readonly seat: number;
   readonly colour: number;
   readonly name: string;
+  readonly closed: boolean;
   readonly withoutStart: boolean;
 }
 
@@ -218,8 +220,9 @@ export function createPlaceOptions(deps: PlaceOptionsDeps): PlaceOptions {
       const ownable = (entry.thing === 'landscape' && entry.kind.ownable) || unit;
       setHidden(ownerRow, !ownable);
       if (ownable) {
-        const owners = deps.owners();
-        // A unit always has an owner; a wall or a gate may stay „niczyje”.
+        // A unit always has an owner, never a closed player, which the match leaves out; a wall or a gate
+        // may stay „niczyje”.
+        const owners = deps.owners().filter((owner) => !unit || !owner.closed);
         const choices: readonly (OwnerChoice | null)[] = unit ? owners : [null, ...owners];
         ownerChips = choices.map((choice) => {
           const control = chip(choice?.seat ?? null);

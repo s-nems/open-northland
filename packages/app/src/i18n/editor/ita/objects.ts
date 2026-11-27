@@ -645,6 +645,13 @@ export const objects = {
     wild: '20 selvaggi',
     wildTip:
       'Il giocatore 20 di una mappa convertita, il proprietario dei selvaggi. Puoi dare questa unità a un giocatore ma non riprenderla.',
+    crewPerson:
+      "Questa persona è nell'equipaggio di un veicolo. Il gioco fa salire su un veicolo solo la gente del suo proprietario: data a un altro giocatore, lascia l'equipaggio.",
+    crewVehicle: {
+      one: "Nell'equipaggio c'è {count} persona. Il gioco fa salire su un veicolo solo la gente del suo proprietario: dopo un cambio di proprietario, chi è di un altro giocatore lascia l'equipaggio.",
+      few: "Nell'equipaggio ci sono {count} persone. Il gioco fa salire su un veicolo solo la gente del suo proprietario: dopo un cambio di proprietario, chi è di un altro giocatore lascia l'equipaggio.",
+      many: "Nell'equipaggio ci sono {count} persone. Il gioco fa salire su un veicolo solo la gente del suo proprietario: dopo un cambio di proprietario, chi è di un altro giocatore lascia l'equipaggio.",
+    },
     level: 'Livello',
     job: 'Mestiere',
     position: 'Posizione (esagoni)',

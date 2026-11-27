@@ -399,3 +399,6 @@
   flex: 1;
   min-height: var(--editor-min-target);
 }
+.on-hud .editor-objects__crew {
+  flex: 1 0 100%;
+}

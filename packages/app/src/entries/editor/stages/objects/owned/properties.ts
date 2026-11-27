@@ -7,7 +7,7 @@ import type { GoodIconPainter } from '../../../../../hud/dom/good-art.js';
 import { button, element, setChildren, setHidden, setTip, write } from '../../../../../hud/dom/parts/dom.js';
 import { dropdownControl } from '../../../../../hud/dom/parts/dropdown.js';
 import type { EditorMessages } from '../../../../../i18n/editor/index.js';
-import { formatMessage } from '../../../../../i18n/index.js';
+import { bcp47Tag, formatMessage, pluralForm } from '../../../../../i18n/index.js';
 import { createNumberField } from '../../../controls/number-field.js';
 import { focusedKey, focusFirstKey, KEY_ATTRIBUTE } from '../../../shell/control-key.js';
 import { type GridLines, rovingGrid } from '../../../shell/grid.js';
@@ -170,7 +170,7 @@ export function createOwnedProperties(deps: OwnedPropertiesDeps): OwnedPropertie
     for (const [at, chip] of chips.entries()) chip.setAttribute(KEY_ATTRIBUTE, `${KEYS.owner}.${at}`);
     setChildren(ownerChips, chips);
     roving.rest();
-    return field(deps.words.objects.options.owner, ownerChips);
+    return field(deps.words.objects.options.owner, ownerChips, ...crewNote(unit));
   }
 
   function levelRow(unit: Extract<OwnedUnit, { kind: 'building' }>): HTMLElement | null {
@@ -239,6 +239,22 @@ export function createOwnedProperties(deps: OwnedPropertiesDeps): OwnedPropertie
     const pair = element('span', 'editor-objects__position');
     pair.append(x.input, y.input);
     return field(own.position, pair, x.note, y.note, said(KEYS.x));
+  }
+
+  /** What an owner change does to the crew `unit` is in or holds: the game seats in a vehicle only people
+   *  of its owner, so the edit leaves out the ties another owner breaks. Nothing without a crew. */
+  function crewNote(unit: OwnedUnit): HTMLElement[] {
+    const note = element('p', 'editor-note');
+    if (unit.kind === 'person' && unit.crews !== undefined) write(note, own.crewPerson);
+    else if (unit.kind === 'vehicle') {
+      const count = model.main.script.units.filter(
+        (each) => each.kind === 'person' && each.crews?.vehicle === unit.id,
+      ).length;
+      if (count === 0) return [];
+      write(note, formatMessage(pluralForm(count, own.crewVehicle, bcp47Tag()), { count }));
+    } else return [];
+    note.classList.add('editor-objects__crew');
+    return [note];
   }
 
   /** The words the last edit of control `at` said beside it; nothing while it said none. */

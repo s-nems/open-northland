@@ -650,6 +650,13 @@ export const objects = {
     wild: '20 wild',
     wildTip:
       'Spieler 20 einer umgewandelten Karte, der Besitzer der Wildnis. Du kannst diese Einheit einem Spieler geben, aber nicht zurücknehmen.',
+    crewPerson:
+      'Diese Person gehört zur Besatzung eines Fahrzeugs. Das Spiel setzt in ein Fahrzeug nur Leute seines Besitzers: einem anderen Spieler gegeben, verlässt sie die Besatzung.',
+    crewVehicle: {
+      one: 'In der Besatzung ist {count} Person. Das Spiel setzt in ein Fahrzeug nur Leute seines Besitzers: nach einem Besitzerwechsel verlässt eine Person eines anderen Spielers die Besatzung.',
+      few: 'In der Besatzung sind {count} Personen. Das Spiel setzt in ein Fahrzeug nur Leute seines Besitzers: nach einem Besitzerwechsel verlassen Personen eines anderen Spielers die Besatzung.',
+      many: 'In der Besatzung sind {count} Personen. Das Spiel setzt in ein Fahrzeug nur Leute seines Besitzers: nach einem Besitzerwechsel verlassen Personen eines anderen Spielers die Besatzung.',
+    },
     level: 'Stufe',
     job: 'Beruf',
     position: 'Position (Hexfelder)',

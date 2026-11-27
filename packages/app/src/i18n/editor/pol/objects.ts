@@ -647,6 +647,13 @@ export const objects = {
     wild: '20 dzikie',
     wildTip:
       'Gracz 20 z przekonwertowanej mapy, właściciel dzikich. Możesz oddać tę jednostkę graczowi, ale nie odebrać.',
+    crewPerson:
+      'Ta osoba jest w załodze wehikułu. Gra sadza w wehikule tylko ludzi jego właściciela: oddana innemu graczowi, opuści załogę.',
+    crewVehicle: {
+      one: 'W załodze jest {count} osoba. Gra sadza w wehikule tylko ludzi jego właściciela: po zmianie właściciela osoba innego gracza opuści załogę.',
+      few: 'W załodze są {count} osoby. Gra sadza w wehikule tylko ludzi jego właściciela: po zmianie właściciela osoby innego gracza opuszczą załogę.',
+      many: 'W załodze jest {count} osób. Gra sadza w wehikule tylko ludzi jego właściciela: po zmianie właściciela osoby innego gracza opuszczą załogę.',
+    },
     level: 'Poziom',
     job: 'Zawód',
     position: 'Pozycja (hexy)',

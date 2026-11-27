@@ -395,6 +395,63 @@ describe('the Objects stage', () => {
     stage.dispose();
   });
 
+  it("says that another owner breaks a vehicle's crew, drops the broken ties in the same step, and offers no closed player", async () => {
+    const model = openMapModel(openedFixture().map);
+    const { script } = model.main;
+    const cart = {
+      id: 'u8',
+      kind: 'vehicle',
+      hx: 5,
+      hy: 5,
+      seat: 0,
+      tribe: 'viking',
+      vehicle: 'handcart',
+    } as const;
+    model.setDocument(
+      null,
+      'script',
+      {
+        ...script,
+        units: [
+          ...script.units.map((unit) =>
+            unit.id === 'u1' && unit.kind === 'person'
+              ? { ...unit, crews: { vehicle: 'u8' as const, inside: true } }
+              : unit,
+          ),
+          cart,
+        ],
+      },
+      ['units'],
+    );
+    const { stage, history, seen } = await openedStage(model);
+    stage.element.querySelectorAll<HTMLButtonElement>('.editor-objects__tool')[SELECT_TOOL]?.click();
+    seen.pick?.picked({ col: 5, row: 5 }, 0, { alt: false, clientX: 0, clientY: 0 });
+    const props = () => stage.element.querySelector<HTMLElement>('.editor-objects__props');
+    expect(props()?.querySelector('.editor-objects__crew')?.textContent).toBe(
+      'W załodze jest 1 osoba. Gra sadza w wehikule tylko ludzi jego właściciela: po zmianie właściciela osoba innego gracza opuści załogę.',
+    );
+    const chips = () => [...(props()?.querySelectorAll<HTMLButtonElement>('.editor-objects__owner') ?? [])];
+    chips()[1]?.click();
+    const crewman = () => model.main.script.units.find((unit) => unit.id === 'u1');
+    expect(model.main.script.units.find((unit) => unit.id === 'u8')?.seat).toBe(1);
+    expect(crewman()).not.toHaveProperty('crews');
+    history.undo();
+    expect(crewman()).toHaveProperty('crews', { vehicle: 'u8', inside: true });
+    // Player 1 closed: no unit is given to it.
+    model.setDocument(
+      null,
+      'script',
+      {
+        ...model.main.script,
+        seats: model.main.script.seats.map((row) => (row.seat === 1 ? { ...row, type: 'none' } : row)),
+      },
+      ['seats'],
+    );
+    seen.pick?.picked({ col: 5, row: 5 }, 0, { alt: false, clientX: 0, clientY: 0 });
+    expect(chips().map((chip) => chip.textContent)).toEqual(['0']);
+    stage.dispose();
+  });
+
   it('finds the hits again for a step, and at once when an edit takes the one shown', async () => {
     const { stage, model, seen } = await openedStage();
     const found = () => stage.element.querySelector('.editor-objects__found')?.textContent;

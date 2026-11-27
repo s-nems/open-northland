@@ -641,6 +641,13 @@ export const objects = {
     wild: '20 wild',
     wildTip:
       'Player 20 of a converted map, the owner of the wild. You can give this unit to a player but not take it back.',
+    crewPerson:
+      'This person is in a vehicle’s crew. The game seats in a vehicle only its owner’s people: given to another player, the person leaves the crew.',
+    crewVehicle: {
+      one: '{count} person is in the crew. The game seats in a vehicle only its owner’s people: after an owner change, a person of another player leaves the crew.',
+      few: '{count} people are in the crew. The game seats in a vehicle only its owner’s people: after an owner change, people of another player leave the crew.',
+      many: '{count} people are in the crew. The game seats in a vehicle only its owner’s people: after an owner change, people of another player leave the crew.',
+    },
     level: 'Level',
     job: 'Trade',
     position: 'Position (hexes)',

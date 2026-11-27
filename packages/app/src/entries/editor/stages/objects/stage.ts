@@ -181,7 +181,8 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
   let unitOwner: number | null = null;
   /** The owner a unit is placed for: the one chosen while the map lists it, else the lowest player. */
   const unitOwnerNow = (): number | null => {
-    const seats = model.main.script.seats.map((entry) => entry.seat);
+    // A closed player is not in the match, so a unit given to one would vanish from the view at once.
+    const seats = model.main.script.seats.flatMap((entry) => (entry.type === 'none' ? [] : [entry.seat]));
     return unitOwner !== null && seats.includes(unitOwner)
       ? unitOwner
       : seats.length === 0
@@ -307,7 +308,7 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
     content,
     map: deps.map,
     goodIcons: deps.goodIcons,
-    owners: () => ownerChoices(model, deps.map, deps.choices.isHeadquarters),
+    owners: () => ownerChoices(model, deps.map, deps.choices.isHeadquarters).filter((owner) => !owner.closed),
     keyboardBack: () => root.focus({ preventScroll: true }),
     putDown() {
       tool = null;
@@ -605,6 +606,7 @@ function ownerChoices(
       seat: seat.seat,
       colour: map.ownerColour(seat.seat),
       name: seatNaming(model, seat.seat)?.name ?? seatColourName(seat.colour),
+      closed: seat.type === 'none',
       withoutStart:
         seat.type !== 'none' && headquartersOf(script.units, seat.seat, isHeadquarters) === undefined,
     }));
