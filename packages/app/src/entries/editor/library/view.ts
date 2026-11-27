@@ -13,7 +13,6 @@ import {
   messages,
   pluralForm,
 } from '../../../i18n/index.js';
-import { copyTitle } from '../save/copy-name.js';
 import { type EditorDialog, openEditorDialog } from '../shell/dialog.js';
 import { menuButton } from '../shell/help.js';
 import { shownMapText } from '../shell/map-text.js';
@@ -52,6 +51,8 @@ export interface LibraryDeps {
   readonly worker: LibraryClient;
   /** A new identity for a copy; null where the build cannot make one. */
   readonly copyStamp: () => CopyStamp | null;
+  /** The title a copy of a map titled `title` takes, as a save names a copy. */
+  readonly copyTitle: (title: MapText) => Promise<MapText | null>;
   /** A new store revision, a UUID. */
   readonly revision: () => string;
   readonly now: () => number;
@@ -149,12 +150,11 @@ export function createLibrary(deps: LibraryDeps): Library {
       toast(own.copyFailed.noDataPack);
       return;
     }
-    const taken = (shelf?.maps ?? []).flatMap((each) => each.record.index.name ?? []);
     const name = card.record.index.name ?? {};
-    // The library lists the map copied, so its title is always among the taken ones.
-    const title = copyTitle(name, taken) ?? name;
     copying.add(card.record.mapId);
     render();
+    // The game lists the map copied, so it always takes a copy name.
+    const title = (await deps.copyTitle(name)) ?? name;
     const outcome = await deps.worker.copy(card.record.mapId, card.record.revision, { ...stamp, title });
     copying.delete(card.record.mapId);
     if (outcome.copied)

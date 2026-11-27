@@ -1,5 +1,5 @@
 import { buildingFootprintFor, type MapText } from '@open-northland/data';
-import type { LoweringRows } from '@open-northland/data/map-format';
+import type { LoweringRows, MetaDocument } from '@open-northland/data/map-format';
 import { createHistory } from '@open-northland/editor/history';
 import { headquartersOf } from '@open-northland/editor/players';
 import { type Camera, createWindowPixiApp } from '@open-northland/render';
@@ -7,7 +7,7 @@ import type { Application } from 'pixi.js';
 import { loadIr } from '../../../content/ir/load.js';
 import type { ContentIr } from '../../../content/ir/rows.js';
 import { mapContentNamesOf } from '../../../content/map/loader.js';
-import { installedMapStore, loadMapSources } from '../../../content/map-source/index.js';
+import { inBin, installedMapStore, loadMapSources } from '../../../content/map-source/index.js';
 import { loadVertexPalette } from '../../../content/vertex-palette.js';
 import { createGoodIconPainter } from '../../../hud/dom/good-art.js';
 import { mountHudDomRoot } from '../../../hud/dom/root.js';
@@ -270,6 +270,18 @@ function mountMapView(
     onGroundSettled: () => shell.groundSettled(),
   });
   const history = settlingHistory(createHistory(), bridge.settle);
+  // A copy keeps clear of every name the game lists and of the maps in the editor's bin, which may
+  // come back; lists the page cannot read name none.
+  const copyTitleOf = async (title: MetaDocument['title']): Promise<MetaDocument['title'] | null> => {
+    const [listed, records] = await Promise.all([
+      loadMapSources().catch(() => []),
+      installedMapStore()
+        ?.list()
+        .catch(() => []) ?? [],
+    ]);
+    const binned = records.filter(inBin).flatMap((record) => record.index.name ?? []);
+    return copyTitle(title, [...listed.flatMap((source) => source.entry.name ?? []), ...binned]);
+  };
   const saver = createMapSaver({
     model,
     stored,
@@ -279,14 +291,7 @@ function mountMapView(
     stamp: saveStamp,
     revision,
     history,
-    // Against every map the game lists, its own and the library's; lists the page cannot read name none.
-    copyTitle: async (title) => {
-      const listed = await loadMapSources().catch(() => []);
-      return copyTitle(
-        title,
-        listed.flatMap((source) => source.entry.name ?? []),
-      );
-    },
+    copyTitle: copyTitleOf,
   });
   // A copy takes its own address once the library holds it, so a reload opens the copy.
   let addressed = stored;
@@ -355,6 +360,7 @@ function mountMapView(
       gameMapName,
       worker: library,
       kept: () => libraryKept(),
+      copyTitle: copyTitleOf,
       revision,
       now: () => Date.now(),
     },

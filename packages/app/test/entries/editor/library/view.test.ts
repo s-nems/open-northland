@@ -6,7 +6,11 @@ import { LOWERING } from '../../../../../editor/test/io/support.js';
 import { createInstalledMapStore, type InstalledMapStore } from '../../../../src/content/map-source/store.js';
 import { BIN_KEEPS_DAYS } from '../../../../src/entries/editor/library/cards.js';
 import { createLibraryClient } from '../../../../src/entries/editor/library/client.js';
-import { createLibrary, type Library } from '../../../../src/entries/editor/library/view.js';
+import {
+  createLibrary,
+  type Library,
+  type LibraryDeps,
+} from '../../../../src/entries/editor/library/view.js';
 import { type EditorMessages, loadEditorMessages } from '../../../../src/i18n/editor/index.js';
 import {
   COPY_ID,
@@ -22,6 +26,7 @@ import {
 const DAY = 24 * 60 * 60 * 1000;
 const NOW = Date.parse('2026-11-27T10:00:00Z');
 const OTHER_ID = '3d4e5f60-7182-4c9d-8e0f-2a3b4c5d6e7f';
+const COPY_OF_COPY = '4e5f6071-8293-4dae-9f10-3b4c5d6e7f80';
 
 let words: EditorMessages;
 beforeAll(async () => {
@@ -43,8 +48,9 @@ afterEach(() => {
   document.body.replaceChildren();
 });
 
-/** A library of two saved maps, the first open in the editor. */
-async function twoMaps(): Promise<{
+/** A library of two saved maps, the first open in the editor; `more` replaces what the library reads
+ *  and writes through, given the library's own store. */
+async function twoMaps(more: (store: InstalledMapStore) => Partial<LibraryDeps> = () => ({})): Promise<{
   store: InstalledMapStore;
   library: Library;
   opened: string[];
@@ -76,12 +82,14 @@ async function twoMaps(): Promise<{
       revision: storeRevision,
     }),
     copyStamp: () => null,
+    copyTitle: async (title) => title,
     revision: storeRevision,
     now: () => NOW,
     kept: async () => false,
     open: (mapId) => opened.push(mapId),
     leave: () => left.push(1),
     closed: () => undefined,
+    ...more(store),
   });
   return { store, library, opened, left };
 }
@@ -172,6 +180,34 @@ describe('„Moje mapy”', () => {
     await vi.waitFor(async () => expect(await store.list()).toEqual([]));
   });
 
+  it('names a copy as a save names one, and copies the map as the list shows it', async () => {
+    const asked: { mapId: string; revision: string; title: unknown }[] = [];
+    const { library, store } = await twoMaps(() => ({
+      worker: {
+        load: async () => ({ map: null, missing: [] }),
+        async copy(mapId, revision, copy) {
+          asked.push({ mapId, revision, title: copy.title });
+          return { copied: true, mapId: COPY_OF_COPY };
+        },
+        dispose: () => undefined,
+      },
+      copyStamp: () => ({ id: COPY_OF_COPY, made: SAVED, pack: PACK }),
+      copyTitle: async () => ({ pol: 'Dolina (kopia 3)' }),
+    }));
+    library.show();
+    await vi.waitFor(() => expect(cards()).toHaveLength(2));
+    press(cardOf(OTHER_ID), 'Powiel');
+    await vi.waitFor(() =>
+      expect(document.querySelector('.editor-library .editor-toast')?.textContent).toBe(
+        'Powielono mapę jako „Dolina (kopia 3)”.',
+      ),
+    );
+    const other = (await store.list()).find((record) => record.mapId === OTHER_ID);
+    expect(asked).toEqual([
+      { mapId: OTHER_ID, revision: other?.revision, title: { pol: 'Dolina (kopia 3)' } },
+    ]);
+  });
+
   it('says it could not read the library rather than throw', async () => {
     const { library } = await twoMaps();
     const broken = createLibrary({
@@ -186,6 +222,7 @@ describe('„Moje mapy”', () => {
         dispose: () => undefined,
       },
       copyStamp: () => null,
+      copyTitle: async (title) => title,
       revision: storeRevision,
       now: () => NOW,
       kept: async () => null,
