@@ -1,0 +1,13 @@
+{
+  "reason": "Gracz 8 to pomocniczy slot skryptu, nie plemię: misja „fenrisbann” przenosi do niego zamrożone jednostki gracza, a „wegwubble” je oddaje. Nie ma nazwy, więc okno dyplomacji pokazywało go jako „Player 8”. Dopisujemy mu relationhide wobec gracza, jak autorzy kampanii ukrywają inne takie sloty.",
+  "file": "campaigns/northland/campaign_02_05/map.cif",
+  "sha256": "f3ae394dd0a3da4292452adf4f7c0f37c297897309dd467dcec8fa23754fba89",
+  "format": "cif",
+  "lines": [
+    {
+      "line": 1142,
+      "from": "relationnotchangeable 0 8",
+      "to": ["relationnotchangeable 0 8", "relationhide 0 8"]
+    }
+  ]
+}

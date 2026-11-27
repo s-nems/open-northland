@@ -1,0 +1,13 @@
+{
+  "reason": "W Bagdadzie gracze 8, 9 i 10 to pomocnicze sloty skryptu, nie plemiona: 8 przechowuje zamrożone jednostki gracza (misje „bann” i „wegwubble”), 9 trzyma jednego uciekiniera, a 10 wysyła bandytów z północy. Nie mają nazw, więc okno dyplomacji pokazywało je jako „Player 8”, „Player 9” i „Player 10”. Autor ukrył tak samo Hatchie (relationhide 0 5), a o tych trzech zapomniał. Dopisujemy im relationhide wobec gracza.",
+  "file": "campaigns/asgard/campaign_01_10/map.cif",
+  "sha256": "1806a330ee40306c33629135c1d6ed18af201992a02361da6719485fe3249959",
+  "format": "cif",
+  "lines": [
+    {
+      "line": 2081,
+      "from": "relationnotchangeable 0 8",
+      "to": ["relationnotchangeable 0 8", "relationhide 0 8", "relationhide 0 9", "relationhide 0 10"]
+    }
+  ]
+}
