@@ -18,7 +18,14 @@ import {
 } from '@open-northland/data/map-format';
 import { createHistory } from '@open-northland/editor/history';
 import { decodedTerrainOf, type MapModel, NO_OBJECT, openMapModel } from '@open-northland/editor/model';
-import { type LandscapeKind, landscapeKinds, placeLandscapeObject } from '@open-northland/editor/objects';
+import {
+  joinedStart,
+  type LandscapeKind,
+  landscapeKinds,
+  type NewOwnedUnit,
+  placeLandscapeObject,
+  placeOwned,
+} from '@open-northland/editor/objects';
 import {
   addBuilding,
   addOffer,
@@ -136,6 +143,12 @@ const ADDONS_MAP = 'specjalna_forteca_ragnarok';
 const DELETED_ADDON_SEATS: readonly number[] = [7, 6];
 const RULES_MAP = 'walhalla';
 const DELETED_RULES_SEAT: number = 1;
+/** The maps a building and a settler are placed on in Obiekty: a desert scenario of people and the
+ *  campaign map with the longest script. */
+const OWNED_MAPS = ['lowcypustyni2', 'walhalla'];
+/** How far round a seat's first unit, and in what steps, a unit placed in Obiekty looks for a node, in
+ *  nodes. */
+const OWNED_SEARCH = { reach: 80, step: 3 } as const;
 /** How far east the moved start is tried, in nodes, the nearest first. */
 const MOVE_STEPS = [6, -6, 10, -10, 14, -14];
 
@@ -652,6 +665,104 @@ describe.skipIf(!hasRealIr())("the editor's view of a served map", () => {
       expect(script?.tradeAgreements).toContainEqual(
         expect.objectContaining({ missionId: group?.number, giveAmount: NEW_OFFER.giveAmount }),
       );
+    },
+    SAMPLE_TIMEOUT_MS,
+  );
+
+  it.each(OWNED_MAPS)(
+    '%s: a building and a settler placed in Obiekty for a player load as units of that player',
+    async (mapId) => {
+      const { ir, model } = await openSample(mapId);
+      const terrain = model.main.terrain;
+      const { merge } = await loadContentUnderTest();
+      const build = createEditorWorldBuilder({ ir, content: merge.content });
+      const neighbours = { strings: model.main.strings, meta: model.meta };
+      const choices = playerChoices(merge.content, {
+        content: (_kind, slug) => slug,
+        stance: (stance) => stance,
+      });
+      const ships = new Set(
+        merge.content.vehicles.filter((row) => row.passengerSlots > 0).map((row) => row.id),
+      );
+      const sails = (vehicle: string) => ships.has(vehicle);
+      // The first open player that owns a unit, whose first unit the search starts from.
+      const entry = model.main.script.seats.find(
+        (row) => row.type !== 'none' && model.main.script.units.some((unit) => unit.seat === row.seat),
+      );
+      const origin = model.main.script.units.find((unit) => unit.seat === entry?.seat);
+      if (entry === undefined || origin === undefined)
+        throw new Error(`${mapId} has an open player with a unit`);
+      const { seat, tribe } = entry;
+      const house = choices
+        .buildingsOf(tribe)
+        .map(({ slug }) => choices.houseOfType(slug, tribe))
+        .find((record) => record !== undefined && !choices.isHeadquarters(record.house, record.level));
+      if (house === undefined) throw new Error(`${tribe} raises a building besides its headquarters`);
+
+      /** `script` with `unit` on the first node round the player's first unit that Obiekty takes. */
+      const placedNear = (script: ScriptDocument, unit: NewOwnedUnit): ScriptDocument => {
+        const world = build({
+          terrain: { kind: 'whole', terrain },
+          ...lowerMapScript(script, ir, neighbours),
+        });
+        const { width, height } = world.hexes;
+        const { reach, step } = OWNED_SEARCH;
+        for (let dy = -reach; dy <= reach; dy += step) {
+          for (let dx = -reach; dx <= reach; dx += step) {
+            const at = { hx: origin.hx + dx, hy: origin.hy + dy };
+            if (at.hx < 0 || at.hy < 0 || at.hx >= width || at.hy >= height) continue;
+            const start = joinedStart(script, seat, at, choices.isHeadquarters, width, height);
+            const ground = startGround(
+              { hexes: world.hexes, snapshot: world.snapshot },
+              choices.footprint,
+              start === null ? null : { seat, units: start.units },
+            );
+            const shape =
+              unit.kind === 'building'
+                ? ({ kind: 'building', house: unit.house, level: unit.level } as const)
+                : ({ kind: 'person' } as const);
+            if (
+              startRefusal(ground, { hexes: world.hexes, snapshot: world.snapshot }, shape, at, []) !== null
+            )
+              continue;
+            const change = placeOwned(script, unit, at, ground, start, sails);
+            if ('script' in change) return change.script;
+          }
+        }
+        throw new Error(`no node near the first unit of player ${seat} takes a ${unit.kind}`);
+      };
+      let script = placedNear(model.main.script, { kind: 'building', seat, ...house });
+      script = placedNear(script, { kind: 'person', seat, tribe, job: choices.people[0]?.slug ?? '' });
+      const [building, settler] = script.units.slice(-2);
+      expect([building?.kind, settler?.kind]).toEqual(['building', 'person']);
+
+      // The game's full load of the documents as it reads their text.
+      const text = ScriptDocument.parse(JSON.parse(writeMapDocument(ScriptDocument, script)));
+      const lowered = lowerMapScript(text, ir, neighbours);
+      const terrainText = writeMapDocument(TerrainDocument, encodeTerrain(decodedTerrainOf(terrain)));
+      const { sim } = buildMapWorldFromInputs({
+        map: lowerMapTerrain(decodeTerrainDocument(JSON.parse(terrainText)), ir),
+        ir,
+        script: lowered.script,
+        entities: lowered.entities,
+        content: merge.content,
+        session: mapSession(
+          new URLSearchParams({ player: 'observer', seed: '1' }),
+          lowered.script === null ? [] : mapLobbySlots(lowered.script),
+        ),
+        missions: false,
+        save: null,
+      });
+      const stood = new Set(
+        sim.snapshot().entities.flatMap((entity) => {
+          const position = positionOf(entity);
+          if (position === undefined) return [];
+          const node = nodeOfPosition(position.x, position.y);
+          return [`${ownerPlayerOf(entity)}:${kindOf(entity)}:${node.hx},${node.hy}`];
+        }),
+      );
+      for (const unit of [building, settler])
+        expect(stood.has(`${seat}:${unit?.kind}:${unit?.hx},${unit?.hy}`)).toBe(true);
     },
     SAMPLE_TIMEOUT_MS,
   );
