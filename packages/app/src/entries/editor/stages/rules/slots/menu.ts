@@ -20,7 +20,7 @@ import {
   type TextScriptEdit,
   TRAIT_PRESETS,
 } from '@open-northland/editor/rules';
-import { startLoop } from '@open-northland/editor/sub-maps';
+import { startLoops } from '@open-northland/editor/sub-maps';
 import { type NewPage, type TextEdit, writtenText } from '@open-northland/editor/texts';
 import { button, element, write } from '../../../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../../../i18n/editor/index.js';
@@ -283,12 +283,14 @@ export function createSlotMenus(deps: SlotMenuDeps): SlotMenus {
   /** What the popover holds for a slot of kind `pick`: its list, its typed value, its words. */
   function content(editing: SlotEditing, pick: SlotPick): HTMLElement[] {
     const { slot, value, target } = editing;
+    // The sub-maps' starts are read once a list, whatever the number of sub-maps it offers.
+    const loopOf = pick.kind === 'map' ? startLoops(model, scope.subMap) : () => null;
     const source = {
       script: scope.script,
       index: deps.index,
       pages: scope.briefing.pages,
       subMaps: model.meta.subMaps.map(({ id }) => {
-        const loop = startLoop(model, scope.subMap, id);
+        const loop = loopOf(id);
         const title = reading.names.subMap(id) ?? id;
         return loop === null
           ? { id }

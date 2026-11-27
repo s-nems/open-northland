@@ -1,12 +1,16 @@
+import { isRefusalReason } from '@open-northland/data/map-format';
 import { describe, expect, it } from 'vitest';
 import type { Finding } from '../../src/check/checker.js';
+import { scopeToShow } from '../../src/check/fix.js';
 import { gameStageFindings } from '../../src/check/validation.js';
 import { createHistory } from '../../src/history/index.js';
-import { decodedTerrainOf, type MapModel } from '../../src/model/index.js';
+import { decodedTerrainOf, type MapModel, scopeOf } from '../../src/model/index.js';
 import { commitSeatDeletion, deleteSeat } from '../../src/players/delete-seat.js';
+import { addSubMap, deleteSubMap, startLoops } from '../../src/sub-maps/index.js';
 import { CONTENT_NAMES, SUB_MAP } from '../fixtures/map.js';
 import { playersScript, seatRow } from '../fixtures/players.js';
 import { openWithScript, rulesScript } from '../fixtures/rules.js';
+import { GROUND, mapWithRules, RULES, startRule } from '../sub-maps/support.js';
 
 const findingsOf = (model: MapModel): readonly Finding[] =>
   gameStageFindings(model, CONTENT_NAMES, (scope) => decodedTerrainOf(scope.terrain)).findings;
@@ -100,5 +104,36 @@ describe('game stage findings', () => {
         message: { key: 'check.problems.rules.rawAction', params: {} },
       },
     ]);
+  });
+});
+
+describe('the findings of sub-maps that start each other', () => {
+  /** What the game refuses `model` for: each reason with the scope it is about. */
+  const refusalsOf = (model: MapModel) => findingsOf(model).filter(({ check }) => isRefusalReason(check));
+  const reasons = (model: MapModel) => refusalsOf(model).map(({ check, subject }) => [check, subject.subMap]);
+
+  it('lead a loop from the main map to the rule in the sub-map that closes it; a delete leaves a field to fill', () => {
+    const { model, history } = mapWithRules(new Map([[SUB_MAP, [startRule('r1', 's2')]]]));
+    addSubMap(model, history, { size: { width: 60, height: 60 }, ground: GROUND, title: 'Wieża' }, RULES);
+    const { script } = scopeOf(model, 's2');
+    const [first] = script.folders;
+    if (first === undefined) throw new Error('a new script holds a folder');
+    const folders = [{ ...first, rules: [startRule('r1', SUB_MAP)] }];
+    model.setDocument('s2', 'script', { ...script, folders }, ['rules']);
+    expect(reasons(model)).toContainEqual(['references.subMapCycle', SUB_MAP]);
+    const loop = refusalsOf(model).find(({ check }) => check === 'references.subMapCycle');
+    expect(loop?.fix?.to).toMatchObject({ kind: 'rule', rule: 'r1' });
+    expect(loop === undefined ? null : scopeToShow(loop.subject, loop.fix, null)).toBe(SUB_MAP);
+    // The editor offers no start that closes a loop.
+    expect(startLoops(model, SUB_MAP)('s2')).toBe('loop');
+
+    deleteSubMap(model, history, 's2');
+    expect(reasons(model)).toEqual([['references.emptyField', SUB_MAP]]);
+  });
+
+  it('lead a rule naming a sub-map the map does not list to that rule', () => {
+    const { model } = mapWithRules(new Map([[null, [startRule('r9', 's9')]]]));
+    const lost = refusalsOf(model).find(({ check }) => check === 'references.dangling');
+    expect([lost?.subject.subMap, lost?.fix?.to]).toMatchObject([null, { kind: 'rule', rule: 'r9' }]);
   });
 });

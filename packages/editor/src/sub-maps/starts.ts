@@ -25,12 +25,13 @@ function subMapStarts(map: MapContent): { readonly from: SubMapId; readonly to: 
 }
 
 /**
- * Why a rule of `from`, the main map (null) or a sub-map, may not start sub-map `to`, as the game's
- * validator would refuse it; null where the start leads on without coming back. Nothing starts the
- * main map, so its rules may start any sub-map.
+ * Why a rule of `from`, the main map (null) or a sub-map, may not start each sub-map, as the game's
+ * validator would refuse it: null where the start leads on without coming back. Nothing starts the
+ * main map, so its rules may start any sub-map. One pass over the sub-maps' scripts answers every
+ * sub-map asked of it.
  */
-export function startLoop(map: MapContent, from: SubMapId | null, to: SubMapId): StartLoop | null {
-  if (from === null) return null;
-  if (from === to) return 'itself';
-  return subMapReach(subMapStarts(map))(to).has(from) ? 'loop' : null;
+export function startLoops(map: MapContent, from: SubMapId | null): (to: SubMapId) => StartLoop | null {
+  if (from === null) return () => null;
+  const reached = subMapReach(subMapStarts(map));
+  return (to) => (from === to ? 'itself' : reached(to).has(from) ? 'loop' : null);
 }

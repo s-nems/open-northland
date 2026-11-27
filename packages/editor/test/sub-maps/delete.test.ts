@@ -1,7 +1,15 @@
+import {
+  isRefusalReason,
+  MetaDocument,
+  validateMap,
+  writeMapDocument,
+} from '@open-northland/data/map-format';
 import { describe, expect, it } from 'vitest';
-import { scopeOf } from '../../src/model/index.js';
+import { gameStageFindings } from '../../src/check/validation.js';
+import { createHistory } from '../../src/history/index.js';
+import { decodedTerrainOf, openMapModel, scopeOf } from '../../src/model/index.js';
 import { addSubMap, deleteSubMap, subMapRemoval } from '../../src/sub-maps/index.js';
-import { SUB_MAP } from '../fixtures/map.js';
+import { CONTENT_NAMES, SUB_MAP, storedFiles } from '../fixtures/map.js';
 import { GROUND, mapWithRules, RULES, startRule } from './support.js';
 
 const ADDED = 's2';
@@ -81,5 +89,22 @@ describe('deleting a sub-map', () => {
     const size = { width: 60, height: 60 };
     const again = addSubMap(model, history, { size, ground: GROUND, title: 'Grota' }, RULES);
     expect([again, model.meta.intended]).toEqual([{ subMap: ADDED }, [marks[1]]]);
+  });
+
+  it('takes every entry of a sub-map a hostile meta document lists twice, so the game plays the map', () => {
+    const stored = storedFiles();
+    const meta = MetaDocument.parse(JSON.parse(stored.documents.meta ?? ''));
+    const twice = { ...meta, subMaps: [...meta.subMaps, ...meta.subMaps] };
+    const documents = { ...stored.documents, meta: writeMapDocument(MetaDocument, twice) };
+    const read = validateMap({ ...stored, documents }, CONTENT_NAMES);
+    if (read.map === null) throw new Error('a map past its shape stage opens');
+    const model = openMapModel(read.map);
+    const refused = () =>
+      gameStageFindings(model, CONTENT_NAMES, (scope) => decodedTerrainOf(scope.terrain))
+        .findings.map(({ check }) => check)
+        .filter(isRefusalReason);
+    expect(refused()).toEqual(['identity.repeatedId']);
+    deleteSubMap(model, createHistory(), SUB_MAP);
+    expect([model.meta.subMaps, model.subMaps.size, refused()]).toEqual([[], 0, []]);
   });
 });
