@@ -1,3 +1,4 @@
+import type { LoweringRows, MapContentNames } from '@open-northland/data/map-format';
 import { CONTENT_NAMES } from '../../../../../editor/test/fixtures/map.js';
 import { LOWERING } from '../../../../../editor/test/io/support.js';
 import { createLibraryClient, type LibraryClient } from '../../../../src/entries/editor/library/client.js';
@@ -22,8 +23,12 @@ export async function savedWithPicture(open: () => SaveStore): Promise<void> {
 }
 
 /** A library client whose worker's server runs in this thread over `open`, every message cloned as a
- *  post clones it, its transfers moved. */
-export function libraryClientOver(open: () => SaveStore): LibraryClient {
+ *  post clones it, its transfers moved; the fixture's content unless `content` and `names` are given. */
+export function libraryClientOver(
+  open: () => SaveStore,
+  content: LoweringRows = LOWERING,
+  names: MapContentNames = CONTENT_NAMES,
+): LibraryClient {
   return createLibraryClient({
     connect: () => {
       let receive: (response: LibraryResponse) => void = () => undefined;
@@ -43,8 +48,8 @@ export function libraryClientOver(open: () => SaveStore): LibraryClient {
         close: () => undefined,
       };
     },
-    content: LOWERING,
-    names: CONTENT_NAMES,
+    content,
+    names,
     desktopPort: () => null,
     revision: storeRevision,
   });
