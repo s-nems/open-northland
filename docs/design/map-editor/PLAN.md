@@ -357,7 +357,7 @@ make two packages unsafe to run at the same time. Only the integrator edits the 
 | M4-01 | Landscape objects | medium | M4-D, M2-03, M2-05, M2-06, M2-08 | - | no | done |
 | M4-02 | Scatter brushes | medium | M4-01 | - | no | done |
 | M4-03 | Animals, fish, object eraser, find | medium | M4-01 | - | no | done |
-| M4-04 | Object selection, properties, clipboard and the jump to a thing's stage | medium | M4-01, M4-03, M5-02a, M6-08 | - | no | todo |
+| M4-04 | Object selection, properties, clipboard and the jump to a thing's stage | medium | M4-01, M4-03, M5-02a, M6-08 | - | no | done |
 | M5-D | Players stage sign-off | small | - | UI.md, mockup files | yes | done |
 | M5-01 | Roster, relations, lobby and start settings | medium | M5-D, M2-03, M2-05, M1-06b | - | no | done |
 | M5-02a | Starts and kits | medium | M5-01, M2-04b, M2-08, S3 | - | no | done |
@@ -488,55 +488,6 @@ Goal: „Wypełnij podłożem…”, „Zamień podłoże…”, „Ustaw wysoko
 ## M4 Objects
 
 ## M5 Players and starts
-
-#### M4-04 Object selection, properties, clipboard and the jump to a thing's stage (medium)
-
-Read: UI.md, the Objects stage („Zaznacz”, „Zaznaczaj”, properties, several objects, clipboard) and
-the shell rule that a click on a thing opens its stage (the 12 px rule); SPEC.md "Shell".
-
-- The „Zaznacz” tool with the „Zaznaczaj” filter, a hit test that costs by what is under the
-  pointer, moving by drag, and the properties panel (Rodzaj, Właściciel, Ilość, Pozycja, the links
-  „Grupy” and „Używają go reguły”).
-- Several objects: the summary, Kopiuj, Wklej and Usuń, a clipboard that survives a change of map,
-  and the dialog „Usunąć obiekty z grup?”.
-- From any stage, a click on a thing on the map opens the stage that owns it with the thing
-  selected.
-- From M6-08: the properties' „Grupy” links open the group's form in Reguły through
-  `RulesStage.openGroup(id)` (`stages/rules/stage.ts`), as the Texts stage's „Gdzie” does.
-- From M5-02b: the line „Z mapy: …” and the owner chip „20 dzikie” (UI.md section 4) belong to the
-  package that builds a unit's properties, this one or M5-02c, whichever lands it first; Gracze has no
-  per-unit view. A moved or pasted unit keeps every field the format stores; „Skopiuj start” already
-  keeps them and turns a home in the source's headquarters into one in the target's.
-- From M3-05a: a region pasted in Teren gives its units new ids past every id of the map, takes them
-  out of their groups and drops their links out of the region (`planRegionEdit`,
-  `terrain/region/plan.ts`); a single object's clipboard here may choose otherwise, as UI.md section
-  4 lets a copy keep its home, but should say the same in its question when it puts units out of the
-  way (`lostLines`, `stages/terrain/region/region-question.ts`).
-- From M5-02c: „Zaznacz” is built for one unit of „Budynki i ludzie” (`stages/objects/owned/select-tool.ts`):
-  a click takes the sprite the view draws front-most (`ObjectsMap.unitAt`, the view's `unitEntityAt`
-  over the frame's drawn items), else the unit on the node or the building whose walls stand there
-  (`owned/hit.ts`). This package widens it to a set of any objects with the filter, the rectangle,
-  Shift, drag moves and the clipboard; the properties of one unit stay `createOwnedProperties`
-  (`owned/properties.ts`: owner chips with „20 dzikie”, level, trade, „Pozycja (hexy)”, „Zapasy w
-  budynku”, „Oferty handlowe”, „Z mapy: …”), and it adds the links „Grupy” and „Używają go reguły”. A
-  move or paste of a unit goes through `restandOwned` or `placeOwned`
-  (`packages/editor/src/objects/owned.ts`), which keep the game's load rules and the start rule. „Postaw”'s
-  Esc still puts the tool down; UI.md has it select „Zaznacz” once the whole tool lands. A deletion asks
-  through `askAboutGroups` (`group-question.ts`), which also counts the links and offers a removal loses.
-  „Rodzina” (UI.md: „Małżonek”, „Dziecko kobiety”) is not built.
-- From M3-05b: the region clipboard belongs to the tab, not the session (`tabClipboard` in
-  `view/session.ts`), so it survives opening another map and a reload drops it; its entry names the
-  map it was copied on (`RegionSource`, `stages/terrain/region/clipboard.ts`), which the panel shows
-  when another map is open. Between maps a unit keeps its seat number; a paste leaves out a unit of a
-  seat the map lacks and clears such a wall's owner, and `seatsLacking` (`terrain/region/plan.ts`)
-  counts both before the drop, wherever it lands. The objects' clipboard can hold the same source and
-  reuse that rule.
-
-Verify: each move, paste and delete is one undo step; a pasted object off the map is refused with
-its reason; the hit test on a 1000 x 1000 map with dense scenery is measured.
-- From M8-04: a check row about a unit or a place moves the view to its node and opens the stage of
-  its fix (`FixPlace` 'unit' and 'place' in `packages/editor/src/check/fix.ts`), selecting nothing;
-  with the selection, make the shell's `showFix` select it.
 
 ## M6 Rules
 
