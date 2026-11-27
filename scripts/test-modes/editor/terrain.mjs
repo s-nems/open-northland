@@ -181,15 +181,17 @@ async function passFix(pass, view) {
   await page.keyboard.press('h');
   if ((await pressed()) !== 'fix') fail('terrain: the letter H does not arm „Popraw pole”');
   const variants = page.locator('.editor-fix__variants');
-  let offered = false;
+  let offered = null;
   const share = (step) => FIX_TRIES.from + ((FIX_TRIES.to - FIX_TRIES.from) * step) / FIX_TRIES.steps;
-  for (let row = 0; row <= FIX_TRIES.steps && !offered; row++) {
-    for (let column = 0; column <= FIX_TRIES.steps && !offered; column++) {
-      await page.mouse.click(view.x + view.width * share(column), view.y + view.height * share(row));
-      offered = (await variants.isVisible()) && (await page.locator('.editor-fix__variant').count()) > 0;
+  for (let row = 0; row <= FIX_TRIES.steps && offered === null; row++) {
+    for (let column = 0; column <= FIX_TRIES.steps && offered === null; column++) {
+      const at = { x: view.x + view.width * share(column), y: view.y + view.height * share(row) };
+      await page.mouse.click(at.x, at.y);
+      if ((await variants.isVisible()) && (await page.locator('.editor-fix__variant').count()) > 0)
+        offered = at;
     }
   }
-  if (!offered) {
+  if (offered === null) {
     fail('terrain: no cell in the middle of the view offers a variant under „Popraw pole”');
     return;
   }
@@ -209,7 +211,9 @@ async function passFix(pass, view) {
     await undoRedo(pass, 'terrain: a picked variant', 'terrain', laneIs, { lane: 'picks', after: picked });
   }
   await page.keyboard.press('Escape');
-  if (await page.locator('.editor-fix__variants').isVisible())
-    fail('terrain: Esc does not let the chosen cell go');
+  if (await variants.isVisible()) fail('terrain: Esc does not let the chosen cell go');
+  await page.mouse.click(offered.x, offered.y);
+  await page.mouse.click(offered.x, offered.y, { button: 'right' });
+  if (await variants.isVisible()) fail('terrain: the right button does not let the chosen cell go');
   await keyboardStays(page, fail, 'terrain: the chosen cell let go');
 }

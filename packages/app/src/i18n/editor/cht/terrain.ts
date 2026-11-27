@@ -242,6 +242,8 @@ export const terrain = {
     imported: '地圖中儲存的銜接與自動選擇不同。',
     shaded: '陰影為手動設定。',
     variants: '此格子的地面銜接',
+    now: '當前',
+    nowNote: '格子在選取時的樣子。點擊即可恢復。',
     noVariants: '此格子中沒有兩種地面相接，因此沒有可選的銜接。仍可設定陰影。',
     variant: '銜接覆蓋的角：{corners}（圖案 {pattern}）',
     corners: {
@@ -272,6 +274,7 @@ export const terrain = {
     weatherChanged: '更改天氣區域',
     weatherRemoved: '移除天氣區域',
     fixTransition: '選擇地面銜接',
+    fixStored: '恢復格子選取時的樣子',
     fixShade: '修改坡面陰影',
     fixRestore: '恢復格子的自動選擇',
   },

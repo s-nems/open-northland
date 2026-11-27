@@ -33,14 +33,15 @@ export function cellCorners({ column, row }: Cell): Readonly<Record<CellCorner, 
   };
 }
 
+/** The corners of a cell an overlay of `pair` covers on its triangle `triangle`. */
+export function cornersOf(triangle: 'a' | 'b', pair: number): readonly CellCorner[] {
+  const mask = PAIR_BY_CORNERS[triangle].indexOf(pair);
+  return TRIANGLE_CORNERS[triangle].filter((_, bit) => (mask & (1 << bit)) !== 0);
+}
+
 /** The corners of a cell an overlay of `pair` in both its triangles covers, in {@link CELL_CORNERS}'
  *  order. */
 export function coveredCorners(pair: number): readonly CellCorner[] {
-  const covered = new Set<CellCorner>();
-  for (const triangle of ['a', 'b'] as const) {
-    const mask = PAIR_BY_CORNERS[triangle].indexOf(pair);
-    for (const [bit, corner] of TRIANGLE_CORNERS[triangle].entries())
-      if ((mask & (1 << bit)) !== 0) covered.add(corner);
-  }
+  const covered = new Set([...cornersOf('a', pair), ...cornersOf('b', pair)]);
   return CELL_CORNERS.filter((corner) => covered.has(corner));
 }

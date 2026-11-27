@@ -243,6 +243,8 @@ export const terrain = {
     imported: 'The transition stored in the map differs from the automatic one.',
     shaded: 'Its shade is set by hand.',
     variants: 'Ground transition in this cell',
+    now: 'Now',
+    nowNote: 'The cell as it looked when you chose it. Click to go back to it.',
     noVariants:
       'No two grounds meet in this cell, so there is no transition to choose. The shade can still be set.',
     variant: 'Transition on the corners: {corners} (pattern {pattern})',
@@ -275,6 +277,7 @@ export const terrain = {
     weatherChanged: 'changing a weather area',
     weatherRemoved: 'removing a weather area',
     fixTransition: 'picking a ground transition',
+    fixStored: "back to the cell's look when chosen",
     fixShade: 'setting a slope shade',
     fixRestore: "restoring a cell's automatic choice",
   },

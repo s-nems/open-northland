@@ -1,5 +1,5 @@
 import { BRIGHTNESS_NEUTRAL, SHADE_MAX, TRANSITION_PAIRS } from '@open-northland/data';
-import { overlayValue, shadeRule, transitionRef } from '@open-northland/data/map-format';
+import { NO_OVERLAY, overlayValue, shadeRule, transitionRef } from '@open-northland/data/map-format';
 import { growBox } from '@open-northland/render/data';
 import type { History } from '../history/index.js';
 import {
@@ -40,8 +40,15 @@ export interface TransitionVariant {
   readonly pair: number;
 }
 
+/** A cell's overlays, in the order A1, B1, A2, B2, each a variant or null where it draws none, and
+ *  whether the cell is in `picks`: what „Teraz” puts back. */
+export interface CellLook {
+  readonly layers: readonly (TransitionVariant | null)[];
+  readonly picked: boolean;
+}
+
 /** One cell as „Popraw pole” offers it (UI.md "Teren", FORMAT.md "Terrain document"). */
-export interface CellFix {
+export interface CellFix extends CellLook {
   /**
    * What layer 1 of both triangles may take: the six pairs of each record of the ground kind that
    * lies over the cell, record by record. The kind is the one the transition rule lays in layer 1 as
@@ -51,8 +58,6 @@ export interface CellFix {
   readonly variants: readonly TransitionVariant[];
   /** The variant layer 1 of both triangles holds, or null where they hold none of them alike. */
   readonly held: TransitionVariant | null;
-  /** Whether the cell is in `picks`. */
-  readonly picked: boolean;
   /** The shade the cell is drawn with, and whether it is an exception to the shading rule's. */
   readonly shade: number;
   readonly shadeSet: boolean;
@@ -79,6 +84,15 @@ const FIRST_LAYERS = CELL_LAYERS.slice(0, TRIANGLES);
 
 const sameVariant = (a: TransitionVariant | null, b: TransitionVariant | null): boolean =>
   a !== null && b !== null && a.record === b.record && a.pair === b.pair;
+
+/** Whether two cells hold the same overlays in every layer, `picks` aside. */
+export function sameLayers(a: CellLook, b: CellLook): boolean {
+  return CELL_LAYERS.every((_, slot) => {
+    const left = a.layers[slot] ?? null;
+    const right = b.layers[slot] ?? null;
+    return left === null ? right === null : sameVariant(left, right);
+  });
+}
 
 /** The variant a lane value draws, by the terrain's dictionary; null for none. */
 function heldVariant(terrain: EditorTerrain, value: number): TransitionVariant | null {
@@ -136,13 +150,13 @@ export function cellFixAt(terrain: EditorTerrain, rules: GroundRules, cell: Cell
   const shadeSet = shadeException !== NO_SHADE_EXCEPTION;
   const shade = shadeSet ? shadeException : shadeAtCell(terrain, rules, cell);
   const picked = lanes.picks[index] === IN_SET;
-  const ruledEverywhere = CELL_LAYERS.every((_, slot) => {
-    const want = ruled[slot]?.variant ?? null;
-    const has = held[slot] ?? null;
-    return want === null ? has === null : sameVariant(want, has);
-  });
+  const ruledEverywhere = sameLayers(
+    { layers: held, picked },
+    { layers: ruled.map((answer) => answer?.variant ?? null), picked },
+  );
   return {
     variants,
+    layers: held,
     held: sameVariant(heldA, heldB)
       ? (variants.find((variant) => sameVariant(variant, heldA)) ?? null)
       : null,
@@ -253,6 +267,38 @@ export function restoreAutomatic(
       minRow: cell.row,
       maxRow: cell.row,
     });
+  });
+}
+
+/**
+ * „Teraz”: gives the cell of the main map of `model` the overlays and the place in `picks` of `look`,
+ * as one undo step `name` of `history`, none where it holds them already; its shade stays. Throws a
+ * RangeError for a cell off the map or a look of other than four layers.
+ */
+export function restoreLook(
+  model: MapModel,
+  history: History,
+  rules: GroundRules,
+  cell: Cell,
+  look: CellLook,
+  name: CatalogueText,
+): void {
+  const { terrain } = model.main;
+  assertOnMap(terrain, cell);
+  if (look.layers.length !== CELL_LAYERS.length)
+    throw new RangeError(`cell fix: a look of ${look.layers.length} layers`);
+  const index = cell.row * terrain.width + cell.column;
+  writeOnce(model, history, rules, name, (edit) => {
+    for (const [slot, { lane }] of CELL_LAYERS.entries()) {
+      const variant = look.layers[slot] ?? null;
+      const value =
+        variant === null
+          ? NO_OVERLAY
+          : overlayValue(edit.nameIndex('transitions', variant.record), variant.pair);
+      if (terrain.lanes[lane][index] !== value) edit.set(lane, index, value);
+    }
+    const picks = look.picked ? IN_SET : OUT_OF_SET;
+    if (terrain.lanes.picks[index] !== picks) edit.set('picks', index, picks);
   });
 }
 

@@ -246,6 +246,8 @@ export const terrain = {
     imported: 'Il raccordo salvato nella mappa è diverso dalla scelta automatica.',
     shaded: "L'ombra è impostata a mano.",
     variants: 'Raccordo tra i suoli in questa casella',
+    now: 'Ora',
+    nowNote: "La casella com'era quando l'hai scelta. Fai clic per tornarci.",
     noVariants:
       "In questa casella non si incontrano due suoli, quindi non c'è un raccordo da scegliere. L'ombra si può impostare.",
     variant: 'Raccordo negli angoli: {corners} (motivo {pattern})',
@@ -278,6 +280,7 @@ export const terrain = {
     weatherChanged: "modifica di un'area meteo",
     weatherRemoved: "rimozione di un'area meteo",
     fixTransition: 'scelta di un raccordo tra i suoli',
+    fixStored: "ritorno all'aspetto della casella alla scelta",
     fixShade: "modifica dell'ombra del pendio",
     fixRestore: 'scelta automatica di una casella',
   },

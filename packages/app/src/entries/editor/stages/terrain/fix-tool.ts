@@ -4,12 +4,16 @@ import {
   beginShadeStroke,
   type Cell,
   type CellFix,
+  type CellLook,
   cellFixAt,
   type GroundRules,
   pickTransition,
   restoreAutomatic,
+  restoreLook,
   type Stroke,
+  sameLayers,
 } from '@open-northland/editor/terrain';
+import { isFieldKey } from '../../../../hud/hotkeys.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import type { CellOutlineView } from './cell-outline.js';
 import type { CellPictures } from './cell-picture.js';
@@ -59,13 +63,22 @@ export interface FixToolDeps {
   readonly leave: () => void;
 }
 
-/** „Popraw pole” (UI.md "Teren"): the chosen cell's transition variants, its shade and the way back to
- *  the automatic ones. A click on the map, which the stage's brush input hears, chooses the cell. */
+/** The chosen cell with the look it had when it was chosen. */
+export interface FixChoice {
+  readonly cell: Cell;
+  readonly look: CellLook;
+}
+
+/** „Popraw pole” (UI.md "Teren"): the chosen cell's transition variants, the look it had when it was
+ *  chosen, its shade and the way back to the automatic ones. A click on the map, which the stage's
+ *  brush input hears, chooses the cell. */
 export interface FixTool {
   readonly panel: HTMLElement;
   /** The cell the panel works on; null for none. */
-  readonly chosen: Cell | null;
+  readonly choice: FixChoice | null;
   choose(cell: Cell | null): void;
+  /** Go back to `choice`, its look as it was, as a choice taken back does. */
+  back(choice: FixChoice | null): void;
   /** The map moved under a still pointer, or was armed or let go: the outline under it follows. */
   follow(): void;
   /** Whether the outlines show: while the tool is chosen on its open stage. */
@@ -87,10 +100,12 @@ export function createFixTool(deps: FixToolDeps): FixTool {
   let pointer: { readonly x: number; readonly y: number } | null = null;
   let shown = false;
   let fix: CellFix | null = null;
+  /** The chosen cell's look when it was chosen, which „Teraz” puts back while it stays chosen. */
+  let look: CellLook | null = null;
   /** The run of „Cień zbocza” in progress, one undo step. */
   let shading: Stroke<number> | null = null;
 
-  const step = (key: 'fixTransition' | 'fixShade' | 'fixRestore') => ({
+  const step = (key: 'fixTransition' | 'fixStored' | 'fixShade' | 'fixRestore') => ({
     key: `terrain.steps.${key}`,
     params: {},
   });
@@ -107,6 +122,15 @@ export function createFixTool(deps: FixToolDeps): FixTool {
       deps.quiet();
       if (fix.picked && sameVariant(fix.held, variant)) return;
       pickTransition(model, history, rules, at, variant, step('fixTransition'));
+    },
+    stored() {
+      const at = chosen;
+      const back = look;
+      if (at === null || fix === null || back === null) return;
+      endShade();
+      deps.quiet();
+      if (fix.picked === back.picked && sameLayers(fix, back)) return;
+      restoreLook(model, history, rules, at, back, step('fixStored'));
     },
     shade(value) {
       const at = chosen;
@@ -137,7 +161,8 @@ export function createFixTool(deps: FixToolDeps): FixTool {
     const held = document.activeElement;
     const heldHere = held instanceof HTMLElement && panel.element.contains(held);
     fix = chosen === null ? null : cellFixAt(terrain, rules, chosen);
-    panel.show(chosen, fix, pictures);
+    look ??= fix === null ? null : { layers: fix.layers, picked: fix.picked };
+    panel.show(chosen, fix, look, pictures);
     if (heldHere && (!held.isConnected || held.closest('[hidden]') !== null)) deps.leave();
   };
 
@@ -193,11 +218,12 @@ export function createFixTool(deps: FixToolDeps): FixTool {
     if (sameCell(cell, chosen)) return;
     endShade();
     chosen = cell;
+    look = null;
     refresh(true);
     outline();
   };
-  // The cell a click would choose follows the pointer; the right button and Esc let the chosen one go,
-  // after the brush input took back a choice in progress.
+  // The cell a click would choose follows the pointer; the right button and Esc let the chosen one go.
+  // During a choice they come first, and the brush input then takes the choice back to the one before.
   const { canvas } = map;
   const { signal } = lifetime;
   canvas.addEventListener(
@@ -217,26 +243,35 @@ export function createFixTool(deps: FixToolDeps): FixTool {
     { signal },
   );
   const letGo = (event: Event): void => {
-    if (event.defaultPrevented || !map.active() || chosen === null) return;
+    if (!map.active() || chosen === null) return;
     event.preventDefault();
     choose(null);
   };
   canvas.addEventListener('contextmenu', letGo, { signal });
+  // In the capture phase, as the brush input hears it.
   window.addEventListener(
     'keydown',
     (event) => {
-      if (event.key === ESCAPE_KEY && !event.ctrlKey && !event.metaKey && !event.altKey) letGo(event);
+      if (event.key !== ESCAPE_KEY || event.ctrlKey || event.metaKey || event.altKey) return;
+      if (!isFieldKey(event)) letGo(event);
     },
-    { signal },
+    { signal, capture: true },
   );
 
   refresh(false);
   return {
     panel: panel.element,
-    get chosen() {
-      return chosen;
+    get choice() {
+      return chosen === null || look === null ? null : { cell: chosen, look };
     },
     choose,
+    back(choice) {
+      endShade();
+      chosen = choice?.cell ?? null;
+      look = choice?.look ?? null;
+      refresh(true);
+      outline();
+    },
     follow: hover,
     setShown(next) {
       if (!next) endShade();

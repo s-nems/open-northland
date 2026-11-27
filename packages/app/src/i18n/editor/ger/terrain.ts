@@ -246,6 +246,8 @@ export const terrain = {
     imported: 'Der in der Karte gespeicherte Übergang weicht von der automatischen Wahl ab.',
     shaded: 'Der Schatten ist von Hand gesetzt.',
     variants: 'Übergang der Untergründe in diesem Feld',
+    now: 'Jetzt',
+    nowNote: 'Das Feld, wie es aussah, als du es gewählt hast. Klicke, um dahin zurückzukehren.',
     noVariants:
       'In diesem Feld treffen keine zwei Untergründe aufeinander, daher gibt es keinen Übergang zur Wahl. Den Schatten kannst du setzen.',
     variant: 'Übergang an den Ecken: {corners} (Muster {pattern})',
@@ -278,6 +280,7 @@ export const terrain = {
     weatherChanged: 'Ändern eines Wettergebiets',
     weatherRemoved: 'Entfernen eines Wettergebiets',
     fixTransition: 'Wahl eines Übergangs der Untergründe',
+    fixStored: 'Rückkehr zum Aussehen des Feldes bei der Wahl',
     fixShade: 'Ändern des Hangschattens',
     fixRestore: 'automatische Wahl eines Feldes',
   },

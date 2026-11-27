@@ -4,10 +4,13 @@ export {
   beginShadeStroke,
   type Cell,
   type CellFix,
+  type CellLook,
   cellFixAt,
   pickTransition,
   restoreAutomatic,
+  restoreLook,
   SHADE_RANGE,
+  sameLayers,
   type TransitionVariant,
 } from './cell-fix.js';
 export { type GroundMaterial, type GroundRules, type GroundTool, groundRules } from './ground-rules.js';

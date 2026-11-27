@@ -11,7 +11,13 @@ import {
 } from '../../src/model/index.js';
 import { brushFootprint } from '../../src/terrain/brush.js';
 import { beginBrushStroke } from '../../src/terrain/brush-stroke.js';
-import { beginShadeStroke, cellFixAt, pickTransition, restoreAutomatic } from '../../src/terrain/cell-fix.js';
+import {
+  beginShadeStroke,
+  cellFixAt,
+  pickTransition,
+  restoreAutomatic,
+  restoreLook,
+} from '../../src/terrain/cell-fix.js';
 import { groundRules } from '../../src/terrain/ground-rules.js';
 import { drawnLayer, GROUND_TRANSITIONS, GROUND_VIEW, openGround, uniformGround } from '../support/ground.js';
 
@@ -99,6 +105,45 @@ describe('cell fix', () => {
     expect(history.undo()).toEqual({ name: NAME, stage: 'terrain', subMap: null });
     expect(snapshot(terrain)).toEqual(before);
     expect(history.nextUndo).toBeNull();
+  });
+
+  it('puts back the look a cell had, its layers and its place in picks, as one step and none where it has it', () => {
+    const { model, terrain } = meadowOnMountain();
+    const history = createHistory();
+    const cell = at(BESIDE.column, BESIDE.row);
+    // An imported look the rule does not give: another pair in each triangle, and layer 2 held.
+    const imported = model.editTerrain(null);
+    imported.set('transitionsA1', cell, overlayValue(imported.nameIndex('transitions', 'meadow 2'), 3));
+    imported.set('transitionsA2', cell, overlayValue(imported.nameIndex('transitions', 'coast 1'), 1));
+    imported.finish({ name: NAME, stage: 'terrain' });
+    const look = cellFixAt(terrain, RULES, BESIDE);
+    expect(look).toMatchObject({ held: null, picked: false });
+    expect(look.layers.map((layer) => (layer === null ? null : `${layer.record} ${layer.pair}`))).toEqual([
+      'meadow 2 3',
+      drawnLayer(terrain, terrain.lanes.transitionsB1[cell] ?? NO_OVERLAY),
+      'coast 1 1',
+      null,
+    ]);
+    const before = snapshot(terrain);
+    pickTransition(model, history, RULES, BESIDE, { record: 'meadow 1', pair: 0 }, NAME);
+    restoreAutomatic(model, history, RULES, BESIDE, NAME);
+    restoreLook(model, history, RULES, BESIDE, look, NAME);
+    expect(snapshot(terrain).lanes).toEqual(before.lanes);
+    const step = history.nextUndo;
+    restoreLook(model, history, RULES, BESIDE, look, NAME);
+    expect(history.nextUndo).toBe(step);
+    history.undo();
+    expect(cellFixAt(terrain, RULES, BESIDE).automatic).toBe(true);
+    // A picked look comes back picked.
+    pickTransition(model, history, RULES, BESIDE, { record: 'meadow 1', pair: 4 }, NAME);
+    const picked = cellFixAt(terrain, RULES, BESIDE);
+    restoreAutomatic(model, history, RULES, BESIDE, NAME);
+    restoreLook(model, history, RULES, BESIDE, picked, NAME);
+    expect(terrain.lanes.picks[cell]).toBe(IN_SET);
+    expect(drawnLayer(terrain, terrain.lanes.transitionsB1[cell] ?? NO_OVERLAY)).toBe('meadow 1 4');
+    expect(() => restoreLook(model, history, RULES, BESIDE, { layers: [], picked: false }, NAME)).toThrow(
+      RangeError,
+    );
   });
 
   it('leaves no step where the cell holds the variant already, and refuses one it does not offer', () => {

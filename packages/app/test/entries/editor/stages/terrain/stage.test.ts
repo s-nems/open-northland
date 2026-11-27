@@ -718,9 +718,12 @@ describe('the Terrain stage', () => {
     const SHORE = 8 * WIDTH + 9;
     const stateOf = (view: { element: HTMLElement }) =>
       view.element.querySelector('.editor-fix .editor-note')?.textContent ?? '';
+    /** „Teraz”, then the variants. */
     const tilesOf = (view: { element: HTMLElement }) => [
       ...view.element.querySelectorAll<HTMLButtonElement>('.editor-fix__variant'),
     ];
+    const variantsHidden = (view: { element: HTMLElement }) =>
+      view.element.querySelector('.editor-fix__variants')?.hasAttribute('hidden');
     /** The panel reads the cell again once the edit ended. */
     const settled = () => Promise.resolve();
 
@@ -739,32 +742,62 @@ describe('the Terrain stage', () => {
         'Pole przy hexie 18, 16. Styk zapisany w mapie różni się od doboru automatycznego.',
       );
       const tiles = tilesOf(view);
-      expect(tiles).toHaveLength(12);
-      expect(tiles.map((tile) => tile.getAttribute('aria-label')).slice(0, 4)).toEqual([
+      expect(tiles).toHaveLength(13);
+      // „Teraz” is the cell as it looks: no variant holds both its triangles.
+      expect(tiles[0]?.getAttribute('aria-pressed')).toBe('true');
+      expect(tiles.map((tile) => tile.getAttribute('aria-label')).slice(0, 5)).toEqual([
+        'Pole tak, jak wyglądało, gdy je wybrano. Kliknij, żeby do tego wrócić.',
         'Styk w rogach: lewy górny (wzór 1)',
         'Styk w rogach: lewy górny (wzór 2)',
         'Styk w rogach: prawy górny, prawy dolny i lewy dolny (wzór 1)',
         'Styk w rogach: prawy górny, prawy dolny i lewy dolny (wzór 2)',
       ]);
       const before = [terrain.lanes.transitionsA1[SHORE], terrain.lanes.picks[SHORE]];
-      tiles[1]?.click();
+      tiles[2]?.click();
       expect(stepName()).toBe('wybór styku podłoży');
       expect(drawnLayer(terrain, terrain.lanes.transitionsA1[SHORE] ?? 0)).toBe('meadow 2 5');
       expect(drawnLayer(terrain, terrain.lanes.transitionsB1[SHORE] ?? 0)).toBe('meadow 2 5');
       expect(terrain.lanes.picks[SHORE]).toBe(1);
       await settled();
-      expect(tilesOf(view)[1]?.getAttribute('aria-pressed')).toBe('true');
+      expect(
+        tilesOf(view)
+          .map((tile) => tile.getAttribute('aria-pressed'))
+          .indexOf('true'),
+      ).toBe(2);
       expect(stateOf(view)).toBe('Pole przy hexie 18, 16. Styk wybrany ręcznie.');
+      // „Teraz” puts back the look the cell had when it was chosen, as a step of its own.
+      tilesOf(view)[0]?.click();
+      expect(stepName()).toBe('powrót do wyglądu pola z chwili wyboru');
+      expect([terrain.lanes.transitionsA1[SHORE], terrain.lanes.picks[SHORE]]).toEqual(before);
+      await settled();
+      expect(tilesOf(view)[0]?.getAttribute('aria-pressed')).toBe('true');
+      history.undo();
+      expect(drawnLayer(terrain, terrain.lanes.transitionsA1[SHORE] ?? 0)).toBe('meadow 2 5');
       history.undo();
       expect([terrain.lanes.transitionsA1[SHORE], terrain.lanes.picks[SHORE]]).toEqual(before);
       key('Escape');
       expect(seen.cells?.chosen).toBeNull();
       expect(stateOf(view)).toBe('Kliknij pole na mapie, a potem wybierz dla niego styk podłoży albo cień.');
+      // The right button lets the cell go as Esc does, under the app's own catch of every right press.
+      const catchRight = (event: Event) => event.preventDefault();
+      window.addEventListener('contextmenu', catchRight, { capture: true });
       click(9, 8);
-      // The right button lets the cell go as Esc does.
       pointer('contextmenu', 9, 8, { buttons: 2 });
       expect(seen.cells?.chosen).toBeNull();
+      // Both take back a choice still in progress, and the cell chosen before it stays with the look it
+      // had when it was chosen.
       click(9, 8);
+      tilesOf(view)[2]?.click();
+      pointer('pointerdown', 4, 4);
+      expect(seen.cells?.chosen).toEqual({ column: 4, row: 4 });
+      pointer('contextmenu', 4, 4, { buttons: 2 });
+      expect(seen.cells?.chosen).toEqual({ column: 9, row: 8 });
+      tilesOf(view)[0]?.click();
+      expect([terrain.lanes.transitionsA1[SHORE], terrain.lanes.picks[SHORE]]).toEqual(before);
+      pointer('pointerdown', 4, 4);
+      key('Escape');
+      expect(seen.cells?.chosen).toEqual({ column: 9, row: 8 });
+      window.removeEventListener('contextmenu', catchRight, { capture: true });
       key('b');
       // A tool put down draws nothing.
       expect(seen.cells).toBeNull();
@@ -811,12 +844,12 @@ describe('the Terrain stage', () => {
       const { view, key, click } = await stage();
       key('h');
       click(9, 8);
-      expect(tilesOf(view)).toHaveLength(12);
+      expect(variantsHidden(view)).toBe(false);
       // Meadow over the pond: the cell above it has no water left under the meadow.
       key('b');
       click(9, 9);
       key('h');
-      expect(tilesOf(view)).toHaveLength(0);
+      expect(variantsHidden(view)).toBe(true);
       expect(stateOf(view)).toContain('Pole przy hexie 18, 16.');
     });
 
@@ -824,16 +857,19 @@ describe('the Terrain stage', () => {
       const { view, key, click } = await stage();
       key('h');
       click(3, 3);
-      expect(tilesOf(view)).toHaveLength(0);
-      expect(view.element.querySelector('.editor-fix__variants')?.hasAttribute('hidden')).toBe(true);
+      expect(variantsHidden(view)).toBe(true);
       click(9, 8);
       focusArrivesBy('keyboard');
       const tiles = tilesOf(view);
-      tiles[0]?.focus();
+      tiles[1]?.focus();
       expect(pressOnFocus('ArrowRight')).toBe(true);
-      expect(document.activeElement).toBe(tiles[1]);
+      expect(document.activeElement).toBe(tiles[2]);
       expect(pressOnFocus('ArrowDown')).toBe(true);
-      expect(document.activeElement).toBe(tiles[5]);
+      expect(document.activeElement).toBe(tiles[6]);
+      // „Teraz” stands alone on the line above the variants.
+      tiles[1]?.focus();
+      expect(pressOnFocus('ArrowUp')).toBe(true);
+      expect(document.activeElement).toBe(tiles[0]);
       // A cell the keyboard's variant goes with hands the keyboard to the tool's tile.
       key('Escape');
       expect((document.activeElement as HTMLElement | null)?.dataset.tool).toBe('fix');

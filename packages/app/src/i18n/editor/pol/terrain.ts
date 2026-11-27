@@ -244,6 +244,8 @@ export const terrain = {
     imported: 'Styk zapisany w mapie różni się od doboru automatycznego.',
     shaded: 'Cień ustawiony ręcznie.',
     variants: 'Styk podłoży w tym polu',
+    now: 'Teraz',
+    nowNote: 'Pole tak, jak wyglądało, gdy je wybrano. Kliknij, żeby do tego wrócić.',
     noVariants: 'W tym polu nie stykają się dwa podłoża, więc nie ma styku do wyboru. Cień można ustawić.',
     variant: 'Styk w rogach: {corners} (wzór {pattern})',
     corners: {
@@ -275,6 +277,7 @@ export const terrain = {
     weatherChanged: 'zmiana obszaru pogody',
     weatherRemoved: 'usunięcie obszaru pogody',
     fixTransition: 'wybór styku podłoży',
+    fixStored: 'powrót do wyglądu pola z chwili wyboru',
     fixShade: 'zmiana cienia zbocza',
     fixRestore: 'dobór automatyczny pola',
   },

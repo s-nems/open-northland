@@ -1,5 +1,12 @@
 import type { EditorTerrain } from '@open-northland/editor/model';
-import { type Cell, type CellFix, SHADE_RANGE, type TransitionVariant } from '@open-northland/editor/terrain';
+import {
+  type Cell,
+  type CellFix,
+  type CellLook,
+  SHADE_RANGE,
+  sameLayers,
+  type TransitionVariant,
+} from '@open-northland/editor/terrain';
 import { cellNode } from '@open-northland/render/data';
 import { button, element, setAttribute, setHidden, setTip, write } from '../../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
@@ -11,15 +18,19 @@ import { createSlider } from './slider.js';
 
 /** The variants four to a row, each pair of corners with its two records side by side, and the rows
  *  in pairs of corners that complement each other: one corner and the other three, the two diagonals.
- *  Editor design values. */
+ *  „Teraz” stands alone in the row above them. Editor design values. */
 const VARIANT_COLUMNS = 4;
 const PAIR_ORDER = [5, 2, 3, 0, 1, 4] as const;
+/** The layer 2 overlays among a cell's layers A1, B1, A2, B2, which a variant leaves as they are. */
+const SECOND_LAYERS = 2;
 
 export const sameVariant = (a: TransitionVariant | null, b: TransitionVariant): boolean =>
   a !== null && a.record === b.record && a.pair === b.pair;
 
 export interface FixPanelEvents {
   readonly pick: (variant: TransitionVariant) => void;
+  /** „Teraz”: the look the cell had when it was chosen. */
+  readonly stored: () => void;
   /** „Cień zbocza” moved to `value`. */
   readonly shade: (value: number) => void;
   /** The author let go of „Cień zbocza”, or a run of its keys ended. */
@@ -29,14 +40,21 @@ export interface FixPanelEvents {
 
 export interface FixPanel {
   readonly element: HTMLElement;
-  /** Show the cell `at` as `fix` reads it, or with neither the panel's first words; the variants'
-   *  pictures are drawn anew where `pictures` or where the variants are others. */
-  show(at: Cell | null, fix: CellFix | null, pictures: boolean): void;
+  /** Show the cell `at` as `fix` reads it, `look` the one it had when it was chosen, or with neither
+   *  the panel's first words; the pictures are drawn anew where `pictures` or the variants are others. */
+  show(at: Cell | null, fix: CellFix | null, look: CellLook | null, pictures: boolean): void;
+}
+
+/** A tile of the grid: „Teraz” (null) or a variant, with the picture it shows. */
+interface Tile {
+  readonly button: HTMLButtonElement;
+  readonly canvas: HTMLCanvasElement;
+  readonly choice: TransitionVariant | null;
 }
 
 /**
- * The options of „Popraw pole” (UI.md "Teren"): what the chosen cell holds, its twelve variants as
- * pictures of the cell on the map, „Cień zbocza” and „Przywróć dobór automatyczny”.
+ * The options of „Popraw pole” (UI.md "Teren"): what the chosen cell holds, „Teraz” and its twelve
+ * variants as pictures of the cell on the map, „Cień zbocza” and „Przywróć dobór automatyczny”.
  */
 export function createFixPanel(
   words: EditorMessages['terrain']['fix'],
@@ -70,52 +88,69 @@ export function createFixPanel(
   write(note, words.note);
   root.append(state, label, grid, none, shade.element, restore, note);
 
-  /** The variant buttons by place in the grid, with the picture each shows. */
-  let tiles: {
-    readonly button: HTMLButtonElement;
-    readonly canvas: HTMLCanvasElement;
-    readonly variant: TransitionVariant;
-  }[] = [];
+  const tileOf = (choice: TransitionVariant | null, text: string): Tile => {
+    const tile = button('editor-fix__variant');
+    const canvas = element('canvas', '');
+    canvas.style.width = `${PICTURE_PX.width}px`;
+    canvas.style.height = `${PICTURE_PX.height}px`;
+    canvas.setAttribute('aria-hidden', 'true');
+    tile.append(canvas);
+    tile.setAttribute('aria-label', text);
+    setTip(tile, text);
+    tile.tabIndex = -1;
+    tile.addEventListener('click', () => (choice === null ? events.stored() : events.pick(choice)));
+    return { button: tile, canvas, choice };
+  };
+  // „Teraz” wears its name on its picture and says beside it what it is.
+  const now = tileOf(null, words.nowNote);
+  const badge = element('span', 'editor-fix__badge');
+  write(badge, words.now);
+  badge.setAttribute('aria-hidden', 'true');
+  now.button.append(badge);
+  const nowNote = element('p', 'editor-note editor-fix__now-note');
+  write(nowNote, words.nowNote);
+  nowNote.setAttribute('aria-hidden', 'true');
+
+  /** The grid's tiles by place: „Teraz”, then the variants, four to a line. */
+  let tiles: readonly Tile[] = [now];
   const list = new Intl.ListFormat(bcp47Tag(), { type: 'conjunction' });
   const variantText = (variant: TransitionVariant, records: readonly string[]): string =>
     formatMessage(words.variant, {
       corners: list.format(coveredCorners(variant.pair).map((corner) => words.corners[corner])),
       pattern: records.indexOf(variant.record) + 1,
     });
-  /** The variant buttons for `variants`, made anew. */
+  /** The variant tiles for `variants`, made anew after „Teraz”. */
   const buildTiles = (variants: readonly TransitionVariant[]): void => {
     const records = [...new Set(variants.map((variant) => variant.record))];
     const ordered = PAIR_ORDER.flatMap((pair) => variants.filter((variant) => variant.pair === pair));
-    tiles = ordered.map((variant) => {
-      const tile = button('editor-fix__variant');
-      const canvas = element('canvas', '');
-      canvas.style.width = `${PICTURE_PX.width}px`;
-      canvas.style.height = `${PICTURE_PX.height}px`;
-      canvas.setAttribute('aria-hidden', 'true');
-      tile.append(canvas);
-      const text = variantText(variant, records);
-      tile.setAttribute('aria-label', text);
-      setTip(tile, text);
-      tile.tabIndex = -1;
-      tile.addEventListener('click', () => events.pick(variant));
-      return { button: tile, canvas, variant };
-    });
-    grid.replaceChildren(...tiles.map((tile) => tile.button));
+    tiles = [now, ...ordered.map((variant) => tileOf(variant, variantText(variant, records)))];
+    grid.replaceChildren(now.button, nowNote, ...tiles.slice(1).map((tile) => tile.button));
   };
   let shownVariants: readonly TransitionVariant[] = [];
 
-  // The arrows walk the grid's rows and columns; the keyboard leaves it with Tab.
+  /** A tile's place: „Teraz” alone on line 0, the variants four to a line after it. */
+  const placeOf = (at: number): GridPlace =>
+    at === 0
+      ? { line: 0, column: 0 }
+      : { line: 1 + Math.floor((at - 1) / VARIANT_COLUMNS), column: (at - 1) % VARIANT_COLUMNS };
+  // The arrows walk the grid's lines and columns; the keyboard leaves it with Tab.
   const keyboardFocused = keyboardFocusWithin(grid);
   grid.addEventListener('keydown', (event) => {
     const focused = document.activeElement;
     const at = tiles.findIndex(({ button: tile }) => tile === focused);
     if (at < 0 || !keyboardFocused(event)) return;
-    const lines = Array.from({ length: Math.ceil(tiles.length / VARIANT_COLUMNS) }, (_, line) =>
-      Math.min(VARIANT_COLUMNS, tiles.length - line * VARIANT_COLUMNS),
-    );
-    const place: GridPlace = { line: Math.floor(at / VARIANT_COLUMNS), column: at % VARIANT_COLUMNS };
-    const next = gridWalk(event, place, lines);
-    const tile = next === null ? undefined : tiles[next.line * VARIANT_COLUMNS + next.column];
+    const variants = tiles.length - 1;
+    const lines = [
+      1,
+      ...Array.from({ length: Math.ceil(variants / VARIANT_COLUMNS) }, (_, line) =>
+        Math.min(VARIANT_COLUMNS, variants - line * VARIANT_COLUMNS),
+      ),
+    ];
+    const next = gridWalk(event, placeOf(at), lines);
+    const tile =
+      next === null
+        ? undefined
+        : tiles[next.line === 0 ? 0 : 1 + (next.line - 1) * VARIANT_COLUMNS + next.column];
     if (tile === undefined) return;
     event.preventDefault();
     for (const { button: other } of tiles) other.tabIndex = other === tile.button ? 0 : -1;
@@ -124,8 +159,8 @@ export function createFixPanel(
 
   return {
     element: root,
-    show(at, fix, redraw) {
-      if (at === null || fix === null) {
+    show(at, fix, look, redraw) {
+      if (at === null || fix === null || look === null) {
         write(state, words.idle);
         for (const node of [label, grid, none, shade.element, restore]) setHidden(node, true);
         return;
@@ -136,12 +171,17 @@ export function createFixPanel(
         variants.some((variant, index) => !sameVariant(shownVariants[index] ?? null, variant));
       shownVariants = variants;
       if (others) buildTiles(variants);
-      if (others || redraw)
+      if (others || redraw) {
+        const second = fix.layers.slice(SECOND_LAYERS);
         void pictures.draw(
           terrain,
           at,
-          tiles.map(({ canvas, variant }) => ({ canvas, variant })),
+          tiles.map(({ canvas, choice }) => ({
+            canvas,
+            layers: choice === null ? look.layers : [choice, choice, ...second],
+          })),
         );
+      }
       const [hx, hy] = cellNode(at.column, at.row);
       const parts = [formatMessage(words.chosen, { x: hx, y: hy })];
       if (fix.automatic) parts.push(words.automatic);
@@ -155,10 +195,13 @@ export function createFixPanel(
       setHidden(none, offered);
       setHidden(shade.element, false);
       setHidden(restore, false);
-      const pressed = tiles.find(({ variant }) => sameVariant(fix.held, variant)) ?? null;
+      // The tile lit is the cell as it looks: its variant, or „Teraz” while it keeps its first look.
+      const pressed =
+        tiles.find(({ choice }) => choice !== null && sameVariant(fix.held, choice)) ??
+        (fix.held === null && sameLayers(fix, look) ? now : null);
       for (const tile of tiles) setAttribute(tile.button, 'aria-pressed', String(tile === pressed));
-      // The grid is one tab stop: the pressed variant, else the first.
-      const stop = pressed ?? tiles[0] ?? null;
+      // The grid is one tab stop: the lit tile, else „Teraz”.
+      const stop = pressed ?? now;
       if (!tiles.some(({ button: tile }) => tile === document.activeElement))
         for (const tile of tiles) tile.button.tabIndex = tile === stop ? 0 : -1;
       shade.show(fix.shade);

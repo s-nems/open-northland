@@ -4,7 +4,7 @@ import type { Cell, TransitionVariant } from '@open-northland/editor/terrain';
 import { halfCellToScreenX, halfCellToScreenY } from '@open-northland/render';
 import { type NodeXY, triangleANodes, triangleBNodes } from '@open-northland/render/data';
 import type { GroundArt, TriangleArt } from '../../view/ground-art.js';
-import { CELL_CORNERS, cellCorners, coveredCorners } from './cell-corners.js';
+import { CELL_CORNERS, cellCorners, cornersOf } from './cell-corners.js';
 
 /** A variant picture's size in CSS px and the room left beside the cell, editor design values: four
  *  pictures to a row of the panel, the cell nearly as wide as its picture and a strip of the cells
@@ -32,24 +32,32 @@ const SCALE = (PICTURE_PX.width - 2 * SIDE_MARGIN_PX) / (CELL_SPAN_NODES * NODE_
 const ROWS_AROUND = 1;
 const COLUMNS_AROUND = 2;
 const TRIANGLES = ['a', 'b'] as const;
-const LAYER_LANES = {
-  a: ['transitionsA1', 'transitionsA2'],
-  b: ['transitionsB1', 'transitionsB2'],
+/** A triangle's two layers: their lanes, and where they stand among a cell's layers A1, B1, A2, B2. */
+const TRIANGLE_LAYERS = {
+  a: [
+    { lane: 'transitionsA1', slot: 0 },
+    { lane: 'transitionsA2', slot: 2 },
+  ],
+  b: [
+    { lane: 'transitionsB1', slot: 1 },
+    { lane: 'transitionsB2', slot: 3 },
+  ],
 } as const;
 
-/** One variant to draw, on its own canvas. */
-export interface VariantPicture {
+/** One look of the chosen cell to draw, on its own canvas: its layers A1, B1, A2, B2, each a variant
+ *  or null where it draws none. */
+export interface CellPicture {
   readonly canvas: HTMLCanvasElement;
-  readonly variant: TransitionVariant;
+  readonly layers: readonly (TransitionVariant | null)[];
 }
 
 export interface CellPictures {
   /**
-   * Draws on each canvas the cells round `cell` as `terrain` holds them, flat and unshaded, with its
-   * variant in layer 1 of both of the cell's triangles and the cell outlined. Resolves once the pages
-   * are read and the pictures drawn; a newer call takes over, and the older one draws nothing.
+   * Draws on each canvas the cells round `cell` as `terrain` holds them, flat and unshaded, the cell
+   * with the picture's layers and outlined. Resolves once the pages are read and the pictures drawn; a
+   * newer call takes over, and the older one draws nothing.
    */
-  draw(terrain: EditorTerrain, cell: Cell, pictures: readonly VariantPicture[]): Promise<void>;
+  draw(terrain: EditorTerrain, cell: Cell, pictures: readonly CellPicture[]): Promise<void>;
 }
 
 /** A piece of a triangle: what it draws from, `missing` where it names a piece the pages lack, or
@@ -71,8 +79,8 @@ const flat = ([hx, hy]: NodeXY): readonly [number, number] => [
   halfCellToScreenY(hy),
 ];
 
-/** The variant pictures of „Popraw pole” from the map's own pages; without `art`, as under a
- *  presentation pack, each shows the corners its variant covers. */
+/** The pictures of „Popraw pole” from the map's own pages; without `art`, as under a presentation
+ *  pack, each shows the corners its layer 1 covers. */
 export function createCellPictures(art: GroundArt | null): CellPictures {
   const pages = new Map<string, Promise<HTMLImageElement | null>>();
   const page = (url: string): Promise<HTMLImageElement | null> => {
@@ -112,22 +120,23 @@ export function createCellPictures(art: GroundArt | null): CellPictures {
         const record = ref === undefined ? undefined : names.transitions[ref.record];
         return ref === undefined || record === undefined ? null : { record, pair: ref.pair };
       };
-      /** A triangle of a cell as the map holds it, with `first` in layer 1 where one is given. */
+      /** A triangle of a cell with its ground as the map holds it, and `layers`, else the map's. */
       const triangleDraw = (
         column: number,
         row: number,
         triangle: 'a' | 'b',
-        first?: TransitionVariant,
+        layers?: readonly (TransitionVariant | null)[],
       ): TriangleDraw => {
         const index = row * width + column;
         const ground = lanes[triangle === 'a' ? 'groundA' : 'groundB'][index] ?? 0;
-        const [lane1, lane2] = LAYER_LANES[triangle];
+        const overlays = TRIANGLE_LAYERS[triangle].map(({ lane, slot }) =>
+          layers === undefined ? held(lanes[lane][index] ?? 0) : (layers[slot] ?? null),
+        );
         return {
           nodes: nodesOf(column, row, triangle),
           pieces: [
             piece(art?.pattern(names.patterns[ground] ?? '', triangle)),
-            overlay(first ?? held(lanes[lane1][index] ?? 0), triangle),
-            overlay(held(lanes[lane2][index] ?? 0), triangle),
+            ...overlays.map((variant) => overlay(variant, triangle)),
           ],
         };
       };
@@ -139,8 +148,8 @@ export function createCellPictures(art: GroundArt | null): CellPictures {
           for (const triangle of TRIANGLES) around.push(triangleDraw(column, row, triangle));
         }
       }
-      const own = pictures.map(({ variant }) =>
-        TRIANGLES.map((triangle) => triangleDraw(cell.column, cell.row, triangle, variant)),
+      const own = pictures.map(({ layers }) =>
+        TRIANGLES.map((triangle) => triangleDraw(cell.column, cell.row, triangle, layers)),
       );
       const urls = new Set(
         [...around, ...own.flat()].flatMap(({ pieces }) =>
@@ -161,7 +170,7 @@ export function createCellPictures(art: GroundArt | null): CellPictures {
       if (backdrop === null) return;
       for (const drawn of around) paintTriangle(backdrop, drawn, placed, images);
       const outline = CELL_CORNERS.map((corner) => placed(corners[corner]));
-      for (const [at, { canvas, variant }] of pictures.entries()) {
+      for (const [at, { canvas, layers }] of pictures.entries()) {
         canvas.width = deviceWidth;
         canvas.height = deviceHeight;
         const context = canvas.getContext('2d');
@@ -171,7 +180,13 @@ export function createCellPictures(art: GroundArt | null): CellPictures {
         for (const drawn of own[at] ?? []) whole = paintTriangle(context, drawn, placed, images) && whole;
         if (!whole) {
           context.fillStyle = COVERED_CORNER;
-          for (const corner of coveredCorners(variant.pair)) {
+          const covered = new Set(
+            TRIANGLES.flatMap((triangle) => {
+              const first = layers[TRIANGLE_LAYERS[triangle][0].slot] ?? null;
+              return first === null ? [] : cornersOf(triangle, first.pair);
+            }),
+          );
+          for (const corner of covered) {
             const [x, y] = placed(corners[corner]);
             context.beginPath();
             context.arc(x, y, CORNER_DOT_PX * ratio, 0, 2 * Math.PI);

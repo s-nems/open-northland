@@ -521,9 +521,9 @@ export function createTerrainStage(deps: TerrainStageDeps): TerrainStage {
     const { tool } = options;
     // „Popraw pole” chooses the cell under the pointer, the last one a drag reaches.
     if (tool === 'fix') {
-      const before = fix.chosen;
+      const before = fix.choice;
       return {
-        stroke: { end: () => {}, cancel: () => fix.choose(before) },
+        stroke: { end: () => {}, cancel: () => fix.back(before) },
         stamp: (at) => fix.choose(at),
         along: () => [],
         reachesPointer: true,
