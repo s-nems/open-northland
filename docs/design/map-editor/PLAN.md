@@ -1111,6 +1111,17 @@ where it misses its target.
   through `crypto.subtle` would cut it; the catalogue install and the room delivery share the check
   (`content/map-source/asset-check.ts`).
 
+- From M9-01: a library map opens in the library's worker (`entries/editor/library/client.ts`
+  `load`): its documents are read and checked there and the decoded lanes arrive by transfer. On a
+  production build, headless Chromium 159 on an Apple M2 Pro at a load of 13 to 14, „Otwórz” of a
+  copy of `lowcypustyni2` (500 x 500) to the editor ready took 2.1 to 2.2 s, the map's step 140 to
+  150 ms with no main-thread task over 10 ms; the same open on the page's thread takes about 45 ms
+  for that step on the dev server, so the worker's start costs about 100 ms there. Starting the
+  worker before the content loads would hide it. The continents the world build makes are still
+  made apart from the collision lattice (`content/map/collision.ts`). „Moje mapy” over 200 maps and
+  five hostile records drew its cards 68 to 152 ms after the click, its longest task 41 to 57 ms,
+  reading the records (about 3.4 KB each) and the file keys alone.
+
 #### M10-05 Contracts and docs (small)
 Goal: every contract change in "Definition of done" written; documents moved or removed as the owner
 decides.
