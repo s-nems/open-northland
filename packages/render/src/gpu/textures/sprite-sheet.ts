@@ -98,6 +98,8 @@ export interface SettlerCharacter {
 export interface SettlerCharacterSet extends ByJobTable<SettlerCharacter> {
   /** The other loaded civilizations' looks, keyed by `Settler.tribe`. */
   readonly byTribe?: Readonly<Record<number, ByJobTable<SettlerCharacter>>>;
+  /** Tribes with no people: their humans draw nothing rather than the base tribe's look. */
+  readonly unseenTribes?: ReadonlySet<number>;
   /**
    * The wildlife species looks keyed by the item's animal tribe - the render-side
    * `animals/jobgraphics.ini` join. A tribe listed in `tribes` resolves only here: bound draws its

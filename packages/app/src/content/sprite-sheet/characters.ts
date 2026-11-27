@@ -1,3 +1,4 @@
+import { NO_PEOPLE_TRIBE } from '@open-northland/data';
 import type { ByJobTable, SettlerCharacter, SettlerCharacterSet } from '@open-northland/render';
 import { ANIMAL_BODY_IMAGELIB } from '../../catalog/animal-roster.js';
 import type { WorldTribes } from '../../game/world-tribes.js';
@@ -12,6 +13,9 @@ import type { ContentIr } from '../ir/rows.js';
 import { type GoodRef, isAnimalBody } from '../settler-gfx/index.js';
 import { loadLookLayers, resolveAnimalJobLooks, resolveLooks } from './character-looks.js';
 import { type TribeCharacterInputs, tribeCharacters } from './tribe-characters.js';
+
+/** A map's hidden man belongs to no people and has no look. */
+const NO_PEOPLE: ReadonlySet<number> = new Set([NO_PEOPLE_TRIBE]);
 
 /**
  * Load the per-job {@link SettlerCharacterSet} for every civilization in `tribes`, the first of which is
@@ -67,5 +71,5 @@ export async function loadCharacters(
     const table = tribeCharacters(ir, goods, tribe, inputsFor(tribe), baseTable);
     if (table !== undefined) byTribe[tribe] = table;
   }
-  return { ...(byTribe[tribes[0]] ?? baseTable), byTribe };
+  return { ...(byTribe[tribes[0]] ?? baseTable), byTribe, unseenTribes: NO_PEOPLE };
 }

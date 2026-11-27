@@ -66,6 +66,12 @@ number parameter after it read 0 and such a `SetHumanX` line spawns nobody (read
 numbers with the integer reader, which steps over anything before the next digit or sign. A doubled
 opening quote reads as an empty name instead: `WIELKA INWAZJA`'s `sethuman 3 "viking" ""soldier_bow_long"
 299 52 0 0` names no `[jobtype]`, so it places a human of the undefined job 0, not an archer (reading).
+Any `sethuman` tribe or job name no table holds reads as id 0 the same way, and such a human counts
+as an adult man for the player-dead check. `oasis_o_plenty` relies on it: each seat's
+`sethuman <seat> " " " "` line places an unseen, invulnerable man by its headquarters that keeps the
+seat alive through the opening duel until the script swaps him for settlers. This build places only
+the blank shape, as an idle man of tribe 0 that no graphics draw; every other unresolved name is
+dropped (approximation).
 
 Every parameter has a kind. A quoted name is resolved to an id for the kinds marked *name*; an
 integer token is accepted for any kind, including name kinds (corpus: `EnableHouse 0 "viking" 41`

@@ -401,6 +401,23 @@ describe('resolveAuthoredPlacements', () => {
     ]);
   });
 
+  it('places a blank-named human as an idle man of no tribe, and still drops other unknown names', () => {
+    const entities = {
+      buildings: [],
+      humans: [
+        { tribe: ' ', role: ' ', player: 0, hx: 3, hy: 5, missionId: 7, behaviourFlags: 8315 },
+        { tribe: 'civilist', role: '148', player: 0, hx: 4, hy: 5 },
+        { tribe: 'viking', role: 'carpenter', player: 0, hx: 5, hy: 5 },
+      ],
+      animals: [],
+    };
+    const { placements, skipped } = resolveAuthoredPlacements(entities, AUTHORED_ROWS, authoredMap());
+    expect(placements).toEqual([
+      { kind: 'human', jobType: 0, tribe: 0, x: 3, y: 5, owner: 0, missionId: 7, behaviourFlags: 8315 },
+    ]);
+    expect(skipped).toBe(2);
+  });
+
   it('drops an attachment whose anchor carries no placed building', () => {
     const entities = {
       // Unresolvable name → skipped, so nothing stands on (2,2) for the attachment to find.
