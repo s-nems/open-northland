@@ -11,9 +11,11 @@ import { noteLine } from '../listing.js';
 import { refusalText } from '../things/tab.js';
 import { createDefeatForm } from './defeat.js';
 import type { RecipeContext } from './fields.js';
+import { createObjectiveForm } from './objective.js';
 import { createOpeningForm } from './opening.js';
 import { recipePicture } from './pictures.js';
 import { createRecipePreview } from './preview.js';
+import { createShopForm } from './shop.js';
 import { RECIPES, type RecipeId, type RecipeView } from './view.js';
 import { createWavesForm } from './waves.js';
 import './recipes.css';
@@ -26,6 +28,8 @@ const FORMS: Partial<Record<RecipeId, (ctx: RecipeContext) => RecipeView>> = {
   opening: createOpeningForm,
   defeat: createDefeatForm,
   waves: createWavesForm,
+  objective: createObjectiveForm,
+  shop: createShopForm,
 };
 
 export interface RecipePanelDeps {
@@ -223,6 +227,9 @@ export function createRecipePanel(deps: RecipePanelDeps): RecipePanel {
     );
     deps.marked();
   }
+
+  // The list shows until a recipe opens.
+  setHidden(form, true);
 
   return {
     element: root,

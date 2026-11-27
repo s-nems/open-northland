@@ -14,6 +14,7 @@ import {
   click,
   NO_CHOICES,
   openRulesStage,
+  pickChoice,
   rulesOf,
   stubRulesLayout,
 } from '../../../../../support/rules-stage.js';
@@ -25,6 +26,11 @@ const CHOICES = {
     { slug: 'soldier_sword_long', name: 'Miecznik' },
   ],
   tribes: [{ slug: 'viking', name: 'Wiking' }],
+  goods: [
+    { slug: 'gold', name: 'Złoto' },
+    { slug: 'wood', name: 'Drewno' },
+  ],
+  tributeGoods: [{ slug: 'wood', name: 'Drewno', group: false }],
 };
 
 const panel = () => {
@@ -66,12 +72,14 @@ afterEach(() => {
 describe('„Gotowe reguły”', () => {
   it('stand in the right column while no rule is open, each recipe on a card with its picture', async () => {
     await openRulesStage(rulesScript(), CHOICES);
-    expect(panel().hidden).toBe(false);
+    expect([panel().hidden, form()?.hidden]).toEqual([false, true]);
     const cards = [...panel().querySelectorAll('.editor-recipes__card')];
     expect(cards.map((each) => each.querySelector('b')?.textContent)).toEqual([
       'Odprawa na start',
       'Porażka po śmierci postaci',
       'Fale ataków',
+      'Cel z nagrodą',
+      'Sklep: trybut za nagrodę',
     ]);
     expect(cards.every((each) => each.querySelector('.editor-recipe__picture svg') !== null)).toBe(true);
   });
@@ -140,5 +148,39 @@ describe('„Gotowe reguły”', () => {
       'Cel fal',
     ]);
     expect(rulesOf(model).at(-1)).toMatchObject({ label: 'Fala', repeat: true });
+  });
+
+  it('write an objective with its text, what it asks and its reward', async () => {
+    const { model } = await openRulesStage(rulesScript(), CHOICES);
+    click(card('objective'));
+    // Goods asked for wait for their area, and every objective for its text.
+    expect(missing()).toBe('Brakuje: tekst celu, obszar.');
+    type('recipe.objective.text', 'Miej 60 mieszkańców');
+    pickChoice('recipe.objective.ask', 'Miej mieszkańców', panel());
+    expect(missing()).toBe('');
+    expect(preview()).toEqual([
+      'CelGdy gracz 0 (niebieski) ma co najmniej 50 mieszkańców: włóż do magazynów gracza 0 (niebieski): 20 × gold. Raz.',
+    ]);
+    click(buttonNamed('Utwórz reguły'));
+    expect(rulesOf(model).at(-1)).toMatchObject({
+      visible: true,
+      conditions: [{ op: 'Population', player: 0, amount: 50 }],
+      actions: [{ op: 'AddGoodsToAnyStock', player: 0, good: 'gold', amount: 20 }],
+    });
+  });
+
+  it('write a shop that opens its tribute with the price and rewards the payment', async () => {
+    const { model } = await openRulesStage(rulesScript(), CHOICES);
+    click(card('shop'));
+    expect(missing()).toBe('Brakuje: opis trybutu.');
+    type('recipe.shop.text', 'Złoto za drewno');
+    click(buttonNamed('Utwórz reguły'));
+    const [opening, paid] = model.main.script.folders.at(-1)?.rules ?? [];
+    const tribute = model.main.script.tributes.at(-1)?.id;
+    expect(opening?.actions.slice(1)).toEqual([
+      { op: 'AddTributeGoods', tribute, good: 'wood', amount: 50 },
+      { op: 'ActivateMission', rule: paid?.id },
+    ]);
+    expect(paid).toMatchObject({ conditions: [{ op: 'PayTribute', tribute }] });
   });
 });

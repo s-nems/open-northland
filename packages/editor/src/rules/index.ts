@@ -113,7 +113,15 @@ export {
   siegeTableState,
 } from './modules/siege-rows.js';
 export { type DefeatNames, type DefeatOnDeath, defeatOnDeath } from './recipes/defeat.js';
+export {
+  type Ask,
+  type ObjectiveNames,
+  type ObjectiveWithReward,
+  objectiveWithReward,
+} from './recipes/objective.js';
 export { type OpeningBriefing, type OpeningNames, openingBriefing } from './recipes/opening.js';
+export type { Reward } from './recipes/rewards.js';
+export { type PriceGood, type Shop, type ShopNames, shop } from './recipes/shop.js';
 export { type AttackWaves, attackWaves, MAX_WAVES, type Troop, type WaveNames } from './recipes/waves.js';
 export {
   type GroupChoice,
