@@ -329,6 +329,20 @@ describe('saving the open map into the web library', () => {
     expect((await storedMap(storage, COPY_ID)).meta.title).toEqual({ pol: 'Wąwóz' });
   });
 
+  it('refuses the first save of a copy whose id another window stored meanwhile, and leaves that map', async () => {
+    const { storage, open } = watchedStorage();
+    const mine = copiedModel();
+    retitle(mine, 'Moja');
+    const theirs = saverOf(copiedModel(), false, () => directLink(open));
+    expect(await theirs.save()).toMatchObject({ saved: true, mapId: COPY_ID });
+    const before = await storedMap(storage, COPY_ID);
+    expect(await saverOf(mine, false, () => directLink(open)).save()).toEqual({
+      saved: false,
+      failure: { kind: 'changed' },
+    });
+    expect((await storedMap(storage, COPY_ID)).files).toEqual(before.files);
+  });
+
   it('says what else went wrong in the store and stays ready for the next save', async () => {
     const { refuseOnce, open } = watchedStorage();
     const model = copiedModel();

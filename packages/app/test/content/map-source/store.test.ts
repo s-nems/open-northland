@@ -276,6 +276,24 @@ describe('an installed map store', () => {
     expect([...records.keys()].sort()).toEqual(['huge', 'mine', 'next']);
   });
 
+  it('stores a new map only while it holds no record of its id, readable or not, and writes nothing else', async () => {
+    const { storage, records } = memoryInstalledStorage();
+    const store = createInstalledMapStore(storage, { budget: null });
+    const mine = userRecord('mine', 'mine', 'editor');
+    await store.installNew('mine', [install(mine)]);
+    const again = { ...mine, revision: '00000000-0000-0000-0000-000000000009' };
+    await expect(store.installNew('mine', [install(again)])).rejects.toBeInstanceOf(InstalledMapChangedError);
+    expect(records.get('mine')).toEqual(mine);
+    records.set('newer', {
+      ...userRecord('newer', 'newer', 'editor'),
+      version: INSTALLED_MAP_RECORD_VERSION + 1,
+    });
+    await expect(
+      store.installNew('newer', [install(userRecord('newer', 'newer', 'editor'))]),
+    ).rejects.toBeInstanceOf(InstalledMapChangedError);
+    expect((records.get('newer') as { version: number }).version).toBe(INSTALLED_MAP_RECORD_VERSION + 1);
+  });
+
   it('removes a map at a revision only while the map is at it', async () => {
     const { storage, records } = memoryInstalledStorage();
     const store = createInstalledMapStore(storage, { budget: null });

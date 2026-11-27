@@ -90,6 +90,10 @@ export interface InstalledMapStore {
     source?: RetainedLocalSource,
     expectedSource?: LocalSourceRecord,
   ): Promise<void>;
+  /** Stores a new map pack as `install` does, but only while the store holds no record of its entry
+   *  or of any of its maps, readable or not; otherwise rejects with `InstalledMapChangedError` and
+   *  writes nothing, so a map made under a new id never replaces another. */
+  installNew(entryId: string, maps: readonly InstallableMap[]): Promise<void>;
   /** Removes an entry; with `revision`, only while its map is at that revision, else rejects with
    *  `InstalledMapChangedError` and removes nothing. */
   remove(entryId: string, revision?: string): Promise<void>;
@@ -155,6 +159,17 @@ function leaving(
   };
 }
 
+/** Whether the store holds a record of entry `entryId` or of any of `maps`, readable or not. */
+function holds(stored: StoredRecords, entryId: string, maps: readonly InstallableMap[]): boolean {
+  const ids = new Set(maps.map((map) => map.record.mapId));
+  return (
+    stored.valid.some((record) => record.entryId === entryId || ids.has(record.mapId)) ||
+    stored.broken.some((mapId) => ids.has(mapId)) ||
+    stored.unreadable.some((record) => ids.has(record.mapId)) ||
+    stored.sources.some((item) => item.entryId === entryId)
+  );
+}
+
 export class LocalSourceChangedError extends Error {
   constructor() {
     super('Local source changed during conversion');
@@ -214,6 +229,85 @@ export function createInstalledMapStore(
         });
       }
   };
+  /** Replaces one complete map pack; with `absent`, only while the store holds nothing of it. */
+  const put = (
+    entryId: string,
+    maps: readonly InstallableMap[],
+    source: RetainedLocalSource | undefined,
+    expectedSource: LocalSourceRecord | undefined,
+    absent: boolean,
+  ): Promise<void> =>
+    mutate(async () => {
+      if (
+        maps.length === 0 ||
+        new Set(maps.map((map) => map.record.mapId)).size !== maps.length ||
+        maps.some((map) => map.record.entryId !== entryId || installedRecord(map.record) === null)
+      )
+        throw new Error('Install must contain valid maps from one entry');
+      // A player's converted maps are rebuilt from their retained input; the editor's maps are
+      // their own source, and a catalogue pack is downloaded again.
+      const local = (map: InstallableMap): boolean =>
+        map.record.index.provenance?.kind === 'user' && map.record.source === 'original';
+      const [first] = maps;
+      if (
+        maps.some(local) !== (source !== undefined) ||
+        maps.some(
+          (map) =>
+            map.record.source !== first?.record.source ||
+            map.record.index.provenance?.kind !== first.record.index.provenance?.kind,
+        )
+      )
+        throw new Error('Local maps require their source');
+      if (
+        source !== undefined &&
+        (localSourceRecord(source.record) === null ||
+          source.record.entryId !== entryId ||
+          source.record.name !== source.input.name ||
+          source.record.size !== localInputBytes(source.input) ||
+          source.record.maps.length !== maps.length ||
+          source.record.maps.some((item) => !maps.some((map) => map.record.mapId === item.mapId)))
+      )
+        throw new Error('Source does not describe the installed map pack');
+      const stored = await read();
+      const { valid, sources } = stored;
+      if (absent && holds(stored, entryId, maps)) throw new InstalledMapChangedError();
+      if (expectedSource !== undefined) {
+        const current = sources.find((item) => item.entryId === entryId);
+        if (
+          current === undefined ||
+          current.fingerprint !== expectedSource.fingerprint ||
+          current.name !== expectedSource.name ||
+          current.size !== expectedSource.size ||
+          JSON.stringify(current.maps) !== JSON.stringify(expectedSource.maps)
+        )
+          throw new LocalSourceChangedError();
+      }
+      const keep =
+        options.budget === null
+          ? null
+          : retainedEntries(
+              valid,
+              maps.map((map) => map.record),
+              options.budget,
+              sources,
+              source?.record,
+            );
+      const drop = leaving(
+        stored,
+        new Set([
+          entryId,
+          ...valid
+            .filter((record) => keep !== null && !keep.has(record.entryId))
+            .map((record) => record.entryId),
+        ]),
+      );
+      await storage.commit(drop.maps, maps, {
+        drop: drop.sources,
+        ...(source === undefined ? {} : { put: source }),
+        ...(expectedSource === undefined ? {} : { expected: expectedSource }),
+      });
+      forgetPictures(drop.maps);
+    });
   return {
     async list() {
       return (await read()).valid;
@@ -235,78 +329,8 @@ export function createInstalledMapStore(
     async readSource(entryId) {
       return storage.readSource(entryId);
     },
-    install(entryId, maps, source, expectedSource) {
-      return mutate(async () => {
-        if (
-          maps.length === 0 ||
-          new Set(maps.map((map) => map.record.mapId)).size !== maps.length ||
-          maps.some((map) => map.record.entryId !== entryId || installedRecord(map.record) === null)
-        )
-          throw new Error('Install must contain valid maps from one entry');
-        // A player's converted maps are rebuilt from their retained input; the editor's maps are
-        // their own source, and a catalogue pack is downloaded again.
-        const local = (map: InstallableMap): boolean =>
-          map.record.index.provenance?.kind === 'user' && map.record.source === 'original';
-        const [first] = maps;
-        if (
-          maps.some(local) !== (source !== undefined) ||
-          maps.some(
-            (map) =>
-              map.record.source !== first?.record.source ||
-              map.record.index.provenance?.kind !== first.record.index.provenance?.kind,
-          )
-        )
-          throw new Error('Local maps require their source');
-        if (
-          source !== undefined &&
-          (localSourceRecord(source.record) === null ||
-            source.record.entryId !== entryId ||
-            source.record.name !== source.input.name ||
-            source.record.size !== localInputBytes(source.input) ||
-            source.record.maps.length !== maps.length ||
-            source.record.maps.some((item) => !maps.some((map) => map.record.mapId === item.mapId)))
-        )
-          throw new Error('Source does not describe the installed map pack');
-        const stored = await read();
-        const { valid, sources } = stored;
-        if (expectedSource !== undefined) {
-          const current = sources.find((item) => item.entryId === entryId);
-          if (
-            current === undefined ||
-            current.fingerprint !== expectedSource.fingerprint ||
-            current.name !== expectedSource.name ||
-            current.size !== expectedSource.size ||
-            JSON.stringify(current.maps) !== JSON.stringify(expectedSource.maps)
-          )
-            throw new LocalSourceChangedError();
-        }
-        const keep =
-          options.budget === null
-            ? null
-            : retainedEntries(
-                valid,
-                maps.map((map) => map.record),
-                options.budget,
-                sources,
-                source?.record,
-              );
-        const drop = leaving(
-          stored,
-          new Set([
-            entryId,
-            ...valid
-              .filter((record) => keep !== null && !keep.has(record.entryId))
-              .map((record) => record.entryId),
-          ]),
-        );
-        await storage.commit(drop.maps, maps, {
-          drop: drop.sources,
-          ...(source === undefined ? {} : { put: source }),
-          ...(expectedSource === undefined ? {} : { expected: expectedSource }),
-        });
-        forgetPictures(drop.maps);
-      });
-    },
+    install: (entryId, maps, source, expectedSource) => put(entryId, maps, source, expectedSource, false),
+    installNew: (entryId, maps) => put(entryId, maps, undefined, undefined, true),
     remove(entryId, revision) {
       return mutate(async () => {
         const stored = await read();

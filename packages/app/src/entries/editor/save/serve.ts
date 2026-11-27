@@ -242,7 +242,8 @@ async function write(
   });
   const { store } = session.save;
   try {
-    if (last === null) await store.install(mapId, [{ record, files }]);
+    // A map the store holds nothing of yet goes in only while no other write took its id.
+    if (last === null) await store.installNew(mapId, [{ record, files }]);
     else await store.update(record, files, last.record.revision);
   } catch (error) {
     // The save reads the store again for a write against a revision the map has left.
