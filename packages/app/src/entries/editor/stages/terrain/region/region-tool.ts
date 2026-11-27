@@ -2,6 +2,7 @@ import { MAX_FISH_SWARMS, MAX_LONG_LIST_ENTRIES } from '@open-northland/data/map
 import type { History } from '@open-northland/editor/history';
 import {
   cellsBetween,
+  fitsSomewhere,
   interiorTriangle,
   type MapModel,
   placeFits,
@@ -322,12 +323,14 @@ export function createRegionTool(deps: RegionToolDeps): RegionTool {
     });
   };
 
-  /** Why the region does not fit where it hangs: past the map's edge there, or larger than the map. */
+  /** Why the region does not fit where it hangs: past the map's edge there, or nowhere, larger than the
+   *  map or as large with its rows half a cell over from the map's. */
   const offMapText = (region: Region): string => {
     const { width, height } = terrain();
+    if (fitsSomewhere(region, { width, height })) return words.refusals.offMap;
     return region.columns > width || region.rows > height
       ? formatMessage(words.refusals.tooBig, { columns: region.columns, rows: region.rows, width, height })
-      : words.refusals.offMap;
+      : words.refusals.shiftedRows;
   };
 
   // ---------- the actions ----------

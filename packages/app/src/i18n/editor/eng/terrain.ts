@@ -324,6 +324,8 @@ export const terrain = {
     refusals: {
       offMap: 'The region does not fit on the map here',
       tooBig: 'The region is {columns} x {rows} cells and the whole map {width} x {height}: it fits nowhere',
+      shiftedRows:
+        'The region is as large as the map and its rows sit half a cell over from the map’s: it fits nowhere',
       units: 'The map would hold more than {most} units',
       families: 'The map would hold more than {most} family links',
       shoals: 'The map would hold more than {most} fish shoals',

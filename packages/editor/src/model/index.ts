@@ -19,6 +19,7 @@ export {
   COLUMN_STEP,
   cellsBetween,
   emptyRegionLanes,
+  fitsSomewhere,
   forEachRegionNode,
   halfTurnedRegion,
   holdsNode,

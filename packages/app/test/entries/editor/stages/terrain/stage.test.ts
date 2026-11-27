@@ -1056,6 +1056,30 @@ describe('the Terrain stage', () => {
     expect(history.nextUndo).toBeNull();
   });
 
+  it('says a copy of the whole map mirrored left for right fits nowhere, its rows half a cell over', async () => {
+    const { key, seen, pointer, click, history } = await stage();
+    // The cell whose node centres a region of the whole map on it.
+    const middle = WIDTH / 2 - 1;
+    key('s');
+    pointer('pointerdown', 0, 0);
+    pointer('pointermove', WIDTH - 1, WIDTH - 1);
+    pointer('pointerup', WIDTH - 1, WIDTH - 1, { buttons: 0 });
+    key('c', { ctrlKey: true });
+    key('x');
+    pointer('pointermove', middle, middle, { buttons: 0 });
+    expect(seen.region?.ghost).toMatchObject({
+      refused: true,
+      label:
+        'Fragment jest tak duży jak mapa, a jego rzędy są przesunięte o pół pola względem jej rzędów: nie zmieści się nigdzie',
+    });
+    click(middle, middle);
+    expect(history.nextUndo).toBeNull();
+    // Mirrored back it lands where it was copied.
+    key('x');
+    pointer('pointermove', middle, middle, { buttons: 0 });
+    expect(seen.region?.ghost?.refused).toBe(false);
+  });
+
   it('plans a paste again when the map changed under its question', async () => {
     const { key, pointer, click, history, stepName, model } = await stage();
     key('s');

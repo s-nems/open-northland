@@ -330,6 +330,8 @@ export const terrain = {
       offMap: 'Il frammento qui non entra nella mappa',
       tooBig:
         'Il frammento è di {columns} x {rows} caselle e la mappa intera di {width} x {height}: non entra da nessuna parte',
+      shiftedRows:
+        'Il frammento è grande quanto la mappa e le sue file sono spostate di mezza casella rispetto alle sue: non entra da nessuna parte',
       units: 'La mappa avrebbe più di {most} unità',
       families: 'La mappa avrebbe più di {most} legami familiari',
       shoals: 'La mappa avrebbe più di {most} banchi di pesci',

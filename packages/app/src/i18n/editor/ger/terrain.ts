@@ -331,6 +331,8 @@ export const terrain = {
       offMap: 'Der Ausschnitt passt hier nicht auf die Karte',
       tooBig:
         'Der Ausschnitt hat {columns} x {rows} Felder, die ganze Karte {width} x {height}: Er passt nirgends hin',
+      shiftedRows:
+        'Der Ausschnitt ist so groß wie die Karte, und seine Reihen liegen ein halbes Feld neben ihren: Er passt nirgends hin',
       units: 'Die Karte hätte mehr als {most} Einheiten',
       families: 'Die Karte hätte mehr als {most} Familienbande',
       shoals: 'Die Karte hätte mehr als {most} Fischschwärme',

@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   cellsBetween,
   emptyRegionLanes,
+  fitsSomewhere,
   halfTurnedRegion,
   holdsNode,
   interiorTriangle,
@@ -216,6 +217,23 @@ describe('region', () => {
     expect(placeFits(shape, place, size)).toBe(true);
     expect(placeFits(shape, { ...place, u: place.u + 4 }, size)).toBe(false);
     expect(placeFits(shape, { ...place, v: place.v - 2 * box.minRow - 2 }, size)).toBe(false);
+  });
+
+  it('fits a region somewhere exactly where some node under the pointer lands it whole', () => {
+    for (const size of [
+      { width: 4, height: 3 },
+      { width: 5, height: 6 },
+    ])
+      for (let columns = 1; columns <= size.width + 1; columns++)
+        for (let rows = 1; rows <= size.height + 1; rows++)
+          for (const shift of [0, 1] as const) {
+            const shape = { columns, rows, shift };
+            let lands = false;
+            for (let hy = 0; hy < 2 * size.height && !lands; hy++)
+              for (let hx = 0; hx < 2 * size.width && !lands; hx++)
+                lands = placeFits(shape, placeNear(shape, hx, hy), size);
+            expect(fitsSomewhere(shape, size), JSON.stringify({ shape, size })).toBe(lands);
+          }
   });
 
   it('takes the cells a dragged rectangle meets, one at the least, inside the map', () => {

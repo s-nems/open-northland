@@ -317,6 +317,7 @@ export const terrain = {
     refusals: {
       offMap: '片段在这里放不进地图',
       tooBig: '片段有 {columns} x {rows} 地块，而整张地图是 {width} x {height}：放在哪里都放不下',
+      shiftedRows: '片段和地图一样大，而它的行相对地图的行错开半个地块：放在哪里都放不下',
       units: '地图上的单位会超过 {most} 个',
       families: '地图上的家庭关系会超过 {most} 条',
       shoals: '地图上的鱼群会超过 {most} 个',

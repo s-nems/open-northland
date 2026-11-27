@@ -289,6 +289,15 @@ export function placeFits(shape: RegionShape, place: RegionPlace, size: CellSize
   return true;
 }
 
+/** Whether the region lands whole somewhere on a map of `size`. Its rows land on as many columns as it
+ *  has where its first row lands on a row of its own shift, the map's even rows unshifted; elsewhere
+ *  two rows of it reach a column more. */
+export function fitsSomewhere(shape: RegionShape, size: CellSize): boolean {
+  if (shape.rows > size.height) return false;
+  const ownShift = shape.shift === 0 || shape.rows < size.height || shape.rows === 1;
+  return shape.columns + (ownShift ? 0 : 1) <= size.width;
+}
+
 /** The cells of a map of `size` a rectangle dragged on the screen between nodes `from` and `to` meets:
  *  the rows whose vertices it holds and the columns whose vertices of an even or an odd row it holds,
  *  one of each at the least, every row the same columns. */

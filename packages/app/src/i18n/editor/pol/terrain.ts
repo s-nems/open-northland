@@ -325,6 +325,8 @@ export const terrain = {
     refusals: {
       offMap: 'Fragment nie mieści się tu na mapie',
       tooBig: 'Fragment ma {columns} x {rows} pól, a cała mapa {width} x {height}: nie zmieści się nigdzie',
+      shiftedRows:
+        'Fragment jest tak duży jak mapa, a jego rzędy są przesunięte o pół pola względem jej rzędów: nie zmieści się nigdzie',
       units: 'Mapa miałaby więcej niż {most} jednostek',
       families: 'Mapa miałaby więcej niż {most} powiązań rodzinnych',
       shoals: 'Mapa miałaby więcej niż {most} ławic ryb',
