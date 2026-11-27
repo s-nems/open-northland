@@ -7,6 +7,7 @@ import {
   writeMapDocument,
 } from '@open-northland/data/map-format';
 import type { MapModel } from '@open-northland/editor/model';
+import { NO_OBJECT } from '@open-northland/editor/model';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { rulesScript } from '../../../../../../../editor/test/fixtures/rules.js';
 import {
@@ -26,6 +27,8 @@ const CHOICES = {
     { slug: 'soldier_sword_long', name: 'Miecznik' },
   ],
   tribes: [{ slug: 'viking', name: 'Wiking' }],
+  buildings: [{ slug: 'school', name: 'Szkoła' }],
+  ships: [{ slug: 'ship_small', name: 'Mały statek', seats: 2, passengers: new Set(['soldier_sword_long']) }],
   goods: [
     { slug: 'gold', name: 'Złoto' },
     { slug: 'wood', name: 'Drewno' },
@@ -48,6 +51,33 @@ function type(key: string, text: string): void {
   if (field === null) throw new Error(`no field ${key}`);
   field.value = text;
   field.dispatchEvent(new Event('input'));
+}
+/** Open the dropdown keyed `key`, whose list a rule field makes as it opens; jsdom shows no popover. */
+function openList(key: string): void {
+  const button = panel().querySelector(`[data-key="${key}"]`);
+  const list = panel().querySelector(`[data-key="${key}"] ~ [role="listbox"]`);
+  if (button === null || list === null) throw new Error(`no dropdown ${key}`);
+  Object.assign(list, { showPopover() {} });
+  click(button);
+}
+/** A lobby that lets a person or the computer take seat 1, and no rule that ends the match. */
+const roomScript = () =>
+  ScriptSchema.parse({
+    ...rulesScript(),
+    folders: [{ id: 'f1', rules: [] }],
+    lobby: {
+      offers: [{ seat: 1, allowed: ['human', 'computer'] }],
+      hidden: [],
+      fixedColours: false,
+      unparsed: [],
+    },
+  });
+/** One terrain edit that puts an object of `name` on each node of `nodes` of the main map. */
+function placeObjects(model: MapModel, name: string, nodes: readonly (readonly [number, number])[]): void {
+  const edit = model.editTerrain(null);
+  const across = model.main.terrain.width * 2;
+  for (const [hx, hy] of nodes) edit.set('objectType', hy * across + hx, edit.nameIndex('objects', name));
+  edit.finish({ name: { key: 'test', params: {} }, stage: 'objects' });
 }
 const card = (recipe: string) => {
   const found = panel().querySelector(`.editor-recipes__card[data-recipe="${recipe}"]`);
@@ -80,7 +110,16 @@ describe('„Gotowe reguły”', () => {
       'Fale ataków',
       'Cel z nagrodą',
       'Sklep: trybut za nagrodę',
+      'Dotrzyj do miejsca',
+      'Odkryj obszar',
+      'Zmiana stosunku',
+      'Wioska się przyłącza',
+      'Odblokuj budynek, zawód lub wyrób',
+      'Otwórz przejście',
+      'Posiłki',
     ]);
+    // Every recipe is built: nothing is listed as coming.
+    expect(panel().textContent).not.toContain('W planie');
     expect(cards.every((each) => each.querySelector('.editor-recipe__picture svg') !== null)).toBe(true);
   });
 
@@ -237,6 +276,164 @@ describe('„Gotowe reguły”', () => {
       (node) => !node.hidden && node.textContent === 'Fala przynosi najwyżej 500 ludzi.',
     );
     expect(note).toBeDefined();
+  });
+
+  it('write a reveal of the whole map once another rule fired, and read that rule as not chosen once it left', async () => {
+    const { model } = await openRulesStage(rulesScript(), CHOICES);
+    click(card('reveal'));
+    expect(missing()).toBe('Brakuje: obszar.');
+    pickChoice('recipe.reveal.what', 'Całą mapę', panel());
+    pickChoice('recipe.reveal.trigger.kind', 'Gdy zadziała inna reguła', panel());
+    expect(missing()).toBe('Brakuje: która reguła.');
+    // The rules are listed as the list opens, under their folders.
+    openList('recipe.reveal.trigger.rule');
+    pickChoice('recipe.reveal.trigger.rule', '#2', panel());
+    expect(missing()).toBe('');
+    expect(preview()).toEqual([
+      'OdkrycieGdy reguła #2 już zadziałała: odkryj graczowi 0 (niebieski) całą mapę. Raz.',
+    ]);
+    const { script } = model.main;
+    const folders = script.folders.map((folder) => ({
+      ...folder,
+      rules: folder.rules.filter((rule) => rule.id !== 'r2'),
+    }));
+    model.setDocument(null, 'script', { ...script, folders }, ['rules']);
+    expect(missing()).toBe('Brakuje: która reguła.');
+    expect(panel().querySelector('[data-key="recipe.reveal.trigger.rule"]')?.textContent).toBe('wybierz');
+  });
+
+  it('write an attitude both ways, and say on a map with a room that friends left alone win', async () => {
+    const { model } = await openRulesStage(roomScript(), CHOICES);
+    click(card('attitude'));
+    const friends = () =>
+      [...panel().querySelectorAll<HTMLElement>('.editor-note')].some(
+        (node) => !node.hidden && node.textContent?.includes('gra skończy mecz ich wygraną') === true,
+      );
+    expect(friends()).toBe(true);
+    pickChoice('recipe.attitude.other', 'gracz 0', panel());
+    expect(missing()).toBe('Brakuje: wobec gracza.');
+    pickChoice('recipe.attitude.other', 'gracz 2', panel());
+    pickChoice('recipe.attitude.stance', 'enemy', panel());
+    expect(friends()).toBe(false);
+    click(buttonNamed('Utwórz reguły'));
+    expect(rulesOf(model).at(-1)?.actions).toEqual([
+      { op: 'SetDiplomacy', player: 0, otherPlayer: 2, stance: 'enemy' },
+      { op: 'SetDiplomacy', player: 2, otherPlayer: 0, stance: 'enemy' },
+    ]);
+  });
+
+  it('say on a map with a room that a person may play the village that joins', async () => {
+    await openRulesStage(roomScript(), CHOICES);
+    click(card('village'));
+    const notes = () =>
+      [...panel().querySelectorAll<HTMLElement>('.editor-note')].filter((node) => !node.hidden);
+    expect(notes().map((node) => node.textContent)).toContain(
+      'W pokoju gracza 1 (czerwony) może prowadzić człowiek, a przejęcie zostawi go z niczym.',
+    );
+    pickChoice('recipe.village.village', 'gracz 2', panel());
+    expect(notes().some((node) => node.textContent?.startsWith('W pokoju') === true)).toBe(false);
+  });
+
+  it('pick the objects of a passage on the map, take one off again, and forget one another stage removed', async () => {
+    const { model, map, toasts } = await openRulesStage(rulesScript(), CHOICES);
+    // The fixture's terrain is 6 x 4 nodes.
+    placeObjects(model, 'tree', [
+      [0, 0],
+      [3, 1],
+      [5, 3],
+    ]);
+    click(card('passage'));
+    expect(missing()).toBe('Brakuje: obiekty, dokąd.');
+    click(buttonNamed('Wskaż obiekty na mapie'));
+    // A click beside an object takes the object nearest it.
+    map.click(1, 0);
+    map.click(3, 1);
+    map.click(5, 3);
+    expect(toasts).toEqual(['Dodano: tree.', 'Dodano: tree.', 'Dodano: tree.']);
+    map.click(5, 3);
+    expect(toasts.at(-1)).toBe('Zdjęto z listy: tree.');
+    expect(map.marks()?.places.map((place) => [place.hx, place.hy])).toEqual([
+      [0, 0],
+      [3, 1],
+    ]);
+    // An object another stage takes away reads as not picked.
+    const edit = model.editTerrain(null);
+    edit.set('objectType', 1 * model.main.terrain.width * 2 + 3, NO_OBJECT);
+    edit.finish({ name: { key: 'test', params: {} }, stage: 'objects' });
+    pickChoice('recipe.passage.trigger.kind', 'Po czasie gry', panel());
+    expect(missing()).toBe('');
+    map.cancel();
+    click(buttonNamed('Utwórz reguły'));
+    const point = model.main.script.places.at(-1);
+    expect(point).toMatchObject({ kind: 'point', hx: 0, hy: 0, label: 'Przejście' });
+    expect(rulesOf(model).at(-1)?.actions).toEqual([{ op: 'RemoveLandscape', point: point?.id }]);
+  });
+
+  it('bound reinforcements by ship to its seats and to the trades it takes aboard', async () => {
+    const { model } = await openRulesStage(rulesScript(), CHOICES);
+    click(card('reinforcements'));
+    pickChoice('recipe.reinforcements.troop.add', 'Łucznik', panel());
+    pickChoice('recipe.reinforcements.way', 'statkiem', panel());
+    pickChoice('recipe.reinforcements.ship', 'Mały statek', panel());
+    const shown = () =>
+      [...panel().querySelectorAll<HTMLElement>('.editor-fieldnote, .editor-note')]
+        .filter((node) => !node.hidden)
+        .map((node) => node.textContent);
+    expect(shown()).toContain('Statek nie bierze na pokład jednego z tych zawodów.');
+    expect(shown()).toContain('Na pokład wejdzie najwyżej 2 ludzi.');
+    click(panel().querySelector('.editor-recipe__amount .editor-addon__remove') as Element);
+    pickChoice('recipe.reinforcements.troop.add', 'Miecznik', panel());
+    // Five men, the default of a trade, are more than the ship seats.
+    expect(shown()).toContain('Posiłki przynoszą najwyżej 2 ludzi naraz.');
+    expect(missing()).toBe('Brakuje: wojsko, gdzie przybywają, gdzie stoi statek, gdzie wsiadają.');
+    for (const key of ['arrival', 'at', 'board'])
+      pickChoice(`recipe.reinforcements.${key}`, 'Plaża', panel());
+    const field = panel().querySelector<HTMLInputElement>('[data-key="recipe.reinforcements.troop.0"]');
+    if (field === null) throw new Error('no amount');
+    field.value = '2';
+    field.dispatchEvent(new Event('change'));
+    expect(missing()).toBe('');
+    click(buttonNamed('Utwórz reguły'));
+    expect(
+      rulesOf(model)
+        .at(-1)
+        ?.actions.map((line) => line.op),
+    ).toEqual(['SetHumanX', 'SetVehicle', 'AttachHumanToVehicle', 'DockVehicle', 'SetCameraPosition']);
+  });
+
+  it('ask what happens once a place is reached, and switch on and show the next objective', async () => {
+    const { model } = await openRulesStage(rulesScript(), CHOICES);
+    click(card('reach'));
+    pickChoice('recipe.reach.area', 'Wioska', panel());
+    expect(missing()).toBe('Brakuje: co się stanie.');
+    click(panel().querySelector('[data-key="recipe.reach.next"]') as Element);
+    expect(missing()).toBe('Brakuje: następny cel.');
+    openList('recipe.reach.rule');
+    pickChoice('recipe.reach.rule', '#4', panel());
+    click(buttonNamed('Utwórz reguły'));
+    expect(rulesOf(model).at(-1)).toMatchObject({
+      label: 'Dotarcie: Wioska',
+      conditions: [{ op: 'FindPosByPlayersMapMoveable', player: 0, area: 'a1' }],
+      actions: [
+        { op: 'ActivateMission', rule: 'r4' },
+        { op: 'SetVisible', rule: 'r4', flag: true },
+      ],
+    });
+  });
+
+  it('unlock a building after a time with both its lines', async () => {
+    const { model } = await openRulesStage(rulesScript(), CHOICES);
+    click(card('unlock'));
+    expect(missing()).toBe('Brakuje: co odblokować.');
+    pickChoice('recipe.unlock.house', 'Szkoła', panel());
+    click(buttonNamed('Utwórz reguły'));
+    expect(rulesOf(model).at(-1)).toMatchObject({
+      conditions: [{ op: 'TimeGone', seconds: 600 }],
+      actions: [
+        { op: 'AllowHouse', player: 0, tribe: 'viking', houseType: 'school' },
+        { op: 'EnableHouse', player: 0, tribe: 'viking', houseType: 'school' },
+      ],
+    });
   });
 
   it('keep the keyboard off the page body when a tab hides the pick it armed', async () => {

@@ -393,6 +393,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
       arm: (pick) => armed.arm(pick),
       cancel: () => armed.cancel(),
       release: () => armed.release(),
+      objectAt: deps.objectAt,
       ownerColour: deps.ownerColour,
     },
   });

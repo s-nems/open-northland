@@ -1,4 +1,4 @@
-import type { PageId, Place, Seat } from '@open-northland/data/map-format';
+import type { PageId, Place, RuleId, Seat } from '@open-northland/data/map-format';
 import type { MapModel } from '@open-northland/editor/model';
 import {
   heldPlace,
@@ -9,7 +9,11 @@ import {
 } from '@open-northland/editor/rules';
 import { GLYPH } from '../../../../../hud/dom/icons.js';
 import { button, element, setHidden, setTip, setValue, write } from '../../../../../hud/dom/parts/dom.js';
-import { type DropdownChoice, dropdownControl } from '../../../../../hud/dom/parts/dropdown.js';
+import {
+  type DropdownChoice,
+  type DropdownEntry,
+  dropdownControl,
+} from '../../../../../hud/dom/parts/dropdown.js';
 import { quietTextField } from '../../../../../hud/dom/parts/text-field.js';
 import type { EditorMessages } from '../../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../../i18n/index.js';
@@ -17,7 +21,7 @@ import type { PlaceMark } from '../../../marks/layer.js';
 import { KEY_ATTRIBUTE } from '../../../shell/control-key.js';
 import { createNote, type Note } from '../../../shell/note.js';
 import type { ContentChoice, ContentChoices } from '../addons/choices.js';
-import { type Control, field, numberControl, selectControl } from '../addons/fields.js';
+import { type Control, field, numberControl, selectControl, switchControl } from '../addons/fields.js';
 import { typedTexts } from '../addons/parts.js';
 import type { GuardedMap } from '../map-marks.js';
 import type { RuleReading } from '../reading.js';
@@ -171,6 +175,92 @@ export function choiceField(
     },
   });
   return formField(label, control);
+}
+
+/** A yes or no of the draft, as a switch under its label. */
+export function switchField(
+  ctx: RecipeContext,
+  key: string,
+  label: string,
+  read: () => boolean,
+  put: (on: boolean) => void,
+): FormControl {
+  const control = switchControl<Draftless>({
+    key,
+    label,
+    read,
+    write: (on) => {
+      put(on);
+      ctx.changed();
+    },
+  });
+  return formField(label, control);
+}
+
+/** `rule` while the map holds it; a rule another stage or an undo took away reads as not chosen. */
+export function liveRule(ctx: RecipeContext, rule: RuleId | null): RuleId | null {
+  return rule !== null && ctx.reading.names.rule(rule) !== undefined ? rule : null;
+}
+
+/**
+ * A rule of the map, under its folder, by its run number and name. The list is made as it opens, so a
+ * map of hundreds of rules costs nothing while the author types in the form.
+ */
+export function ruleField(
+  ctx: RecipeContext,
+  key: string,
+  label: string,
+  read: () => RuleId | null,
+  put: (rule: RuleId) => void,
+): FormControl {
+  const own = ctx.words.rules.recipes.field;
+  const choose: DropdownChoice<string> = { id: '', label: own.choose, disabled: true };
+  const entry = (id: RuleId): DropdownChoice<RuleId> => {
+    const rule = ctx.reading.names.rule(id);
+    const number = rule?.number ?? 0;
+    return {
+      id,
+      label:
+        rule?.label === undefined
+          ? formatMessage(own.ruleNumber, { number })
+          : formatMessage(own.ruleEntry, { number, name: rule.label }),
+    };
+  };
+  const all = (): DropdownEntry<string>[] => [
+    choose,
+    ...ctx.model.main.script.folders.map((folder, at) => ({
+      group: folder.label ?? formatMessage(own.folderNumber, { number: at + 1 }),
+      choices: folder.rules.map((rule) => entry(rule.id)),
+    })),
+  ];
+  const dropdown = dropdownControl<string>({
+    label,
+    className: 'on-res-select',
+    entries: [],
+    active: '',
+    onPick: (id) => {
+      const rule = ctx.model.main.script.folders
+        .flatMap((folder) => folder.rules)
+        .find((each) => each.id === id);
+      if (rule !== undefined) put(rule.id);
+      ctx.changed();
+    },
+    beforeOpen: () => {
+      dropdown.setEntries(all());
+      dropdown.setActive(liveRule(ctx, read()) ?? '');
+    },
+  });
+  dropdown.button.setAttribute(KEY_ATTRIBUTE, key);
+  const holder = element('span', 'on-res-field editor-addon__select');
+  holder.append(dropdown.root);
+  return {
+    element: field(label, holder, null, createNote()).element,
+    show() {
+      const held = liveRule(ctx, read());
+      dropdown.setEntries(held === null ? [choose] : [choose, entry(held)]);
+      dropdown.setActive(held ?? '');
+    },
+  };
 }
 
 /** A line of text the author types, in the map's language. */
@@ -372,12 +462,16 @@ export function pageField(
   );
   const note = element('p', 'editor-note');
   write(note, own.pagesNote);
+  // In a room every player's mission window opens on the page.
+  const room = element('p', 'editor-note');
+  write(room, own.lobbyPage);
   const holder = element('div', 'editor-recipe__page');
-  holder.append(select.element, title.element, body.element, note);
+  holder.append(select.element, title.element, body.element, note, room);
   return {
     element: holder,
     show() {
       select.show();
+      setHidden(room, ctx.model.main.script.lobby === undefined || options.read().page === 'none');
       const fresh = options.read().page === 'new';
       setHidden(title.element, !fresh);
       setHidden(body.element, !fresh);

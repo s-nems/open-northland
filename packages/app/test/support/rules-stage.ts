@@ -129,6 +129,7 @@ export function fakeMap(): FakeMap {
       armed = null;
     },
     ownerColour: (player) => player,
+    objectAt: () => null,
     marks: () => marks,
     previewed: () => previewed,
     revealed: () => revealed,

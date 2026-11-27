@@ -1,0 +1,171 @@
+import type { Seat } from '@open-northland/data/map-format';
+import { attitudeChange, endsByLastStanding } from '@open-northland/editor/rules';
+import { element, setHidden, write } from '../../../../../hud/dom/parts/dom.js';
+import { KEY_ATTRIBUTE } from '../../../shell/control-key.js';
+import { noteLine } from '../listing.js';
+import {
+  choiceField,
+  computerSeat,
+  humanSeat,
+  type PageDraft,
+  pageChoice,
+  pageField,
+  pageGone,
+  pageWaits,
+  type RecipeContext,
+  seated,
+  seatField,
+  switchField,
+} from './fields.js';
+import { blankTrigger, type TriggerDraft, triggerFields } from './trigger.js';
+import type { RecipeView } from './view.js';
+
+const STANCES = ['friend', 'neutral', 'enemy'] as const;
+type Stance = (typeof STANCES)[number];
+
+interface Draft {
+  player: Seat | null;
+  other: Seat | null;
+  stance: Stance;
+  trigger: TriggerDraft;
+  lock: boolean;
+  page: PageDraft;
+  title: string;
+  body: string;
+}
+
+/** „Zmiana stosunku” (RULES.md section 5, recipe 8): the two seats, the new attitude between them, when,
+ *  whether it locks, and a page. */
+export function createAttitudeForm(ctx: RecipeContext): RecipeView {
+  const own = ctx.words.rules.recipes;
+  const said = own.attitude;
+  const blank = (): Draft => ({
+    player: null,
+    other: null,
+    stance: 'friend',
+    trigger: blankTrigger('time'),
+    lock: false,
+    page: 'none',
+    title: said.pageLabel,
+    body: '',
+  });
+  let draft = blank();
+  const player = (): Seat | null => {
+    const seat = draft.player ?? humanSeat(ctx.model);
+    return seated(ctx.model, seat) ? seat : null;
+  };
+  const other = (): Seat | null => {
+    const seat = draft.other ?? computerSeat(ctx.model, player());
+    return seated(ctx.model, seat) ? seat : null;
+  };
+  const playerField = seatField(ctx, 'recipe.attitude.player', said.player, player, (seat) => {
+    draft.player = seat;
+  });
+  const otherField = seatField(ctx, 'recipe.attitude.other', said.other, other, (seat) => {
+    draft.other = seat;
+  });
+  const stance = choiceField(
+    ctx,
+    'recipe.attitude.stance',
+    said.stance,
+    () => STANCES.map((id) => ({ id, label: ctx.reading.names.stance(id) })),
+    () => draft.stance,
+    (id) => {
+      draft.stance = STANCES.find((each) => each === id) ?? draft.stance;
+    },
+  );
+  const sameSeat = element('p', 'editor-fieldnote');
+  write(sameSeat, said.sameSeat);
+  const trigger = triggerFields(ctx, {
+    key: 'recipe.attitude.trigger',
+    recipe: own.names.attitude,
+    kinds: ['time', 'rule', 'met'],
+    draft: () => draft.trigger,
+    seats: { player, other },
+  });
+  const lock = switchField(
+    ctx,
+    'recipe.attitude.lock',
+    said.lock,
+    () => draft.lock,
+    (on) => {
+      draft.lock = on;
+    },
+  );
+  const page = pageField(ctx, {
+    key: 'recipe.attitude.page',
+    label: said.page,
+    optional: true,
+    read: () => draft,
+    write: (next) => {
+      draft.page = next;
+    },
+    title: (text) => {
+      draft.title = text;
+    },
+    body: (text) => {
+      draft.body = text;
+    },
+  });
+  // On a map whose match the game ends by itself, friends left alone win it.
+  const friends = noteLine(said.lobbyFriends);
+  const seats = element('div', 'editor-addon__grid');
+  seats.append(playerField.element, otherField.element, stance.element, lock.element);
+  const root = element('div', 'editor-recipe__fields');
+  root.append(
+    seats,
+    noteLine(said.bothWays),
+    sameSeat,
+    friends,
+    trigger.element,
+    noteLine(said.lockTip),
+    page.element,
+  );
+  const apart = (): boolean => player() === null || player() !== other();
+
+  return {
+    players: true,
+    element: root,
+    show() {
+      for (const control of [playerField, otherField, stance, lock, trigger, page]) control.show();
+      setHidden(sameSeat, apart());
+      const { script } = ctx.model.main;
+      setHidden(
+        friends,
+        draft.stance !== 'friend' || script.lobby === undefined || !endsByLastStanding(script),
+      );
+    },
+    focus: () => root.querySelector<HTMLElement>(`[${KEY_ATTRIBUTE}]`)?.focus(),
+    missing() {
+      const parts: string[] = [];
+      if (player() === null) parts.push(said.parts.player);
+      if (other() === null || !apart()) parts.push(said.parts.other);
+      parts.push(...trigger.missing());
+      if (pageGone(ctx, draft)) parts.push(own.field.page);
+      else if (pageWaits(draft)) parts.push(said.parts.body);
+      return parts;
+    },
+    write() {
+      const [a, b] = [player(), other()];
+      const when = trigger.trigger();
+      if (a === null || b === null || when === null)
+        throw new Error('rules: the attitude recipe misses a field');
+      return attitudeChange(
+        ctx.model,
+        {
+          player: a,
+          other: b,
+          stance: draft.stance,
+          trigger: when,
+          lock: draft.lock,
+          page: pageChoice(draft),
+        },
+        { folder: own.names.attitude, rule: said.rule, page: said.pageLabel },
+      );
+    },
+    places: () => trigger.places(),
+    reset() {
+      draft = blank();
+    },
+  };
+}

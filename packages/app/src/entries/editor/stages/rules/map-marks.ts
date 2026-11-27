@@ -9,6 +9,7 @@ import {
 import { groupMembers, placeSize, type ScriptIndex } from '@open-northland/editor/rules';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../i18n/index.js';
+import type { Tile } from '../../../../view/picking.js';
 import type { NodeGrid, NodeRange } from '../../layers/range.js';
 import { areaRuns, runsBox, squareRuns } from '../../marks/coverage.js';
 import { type MapMarks, type MemberMark, NO_MARKS, type PlaceMark } from '../../marks/layer.js';
@@ -34,6 +35,8 @@ export interface RulesMap {
   keepView(): () => void;
   /** Arm the map for `pick`, ending any pick armed before. */
   arm(pick: MapPick): void;
+  /** The node of the landscape object drawn under the pointer at `(clientX, clientY)`; null for none. */
+  objectAt(clientX: number, clientY: number): Tile | null;
   /** End the armed pick as cancelled. */
   cancel(): void;
   /** End the armed pick once its owner is done with it, without calling it cancelled. */
@@ -86,6 +89,7 @@ export function guardPicks(
     shows: (box) => map.shows(box),
     keepView: () => map.keepView(),
     ownerColour: (player) => map.ownerColour(player),
+    objectAt: (clientX, clientY) => map.objectAt(clientX, clientY),
     arm(pick) {
       const { enter } = pick;
       map.arm({

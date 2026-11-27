@@ -17,6 +17,12 @@ export interface HouseChoice extends ContentChoice {
   readonly tribe: string | undefined;
 }
 
+/** A ship, the seats it has beside its commander's and the trades that may board it. */
+export interface ShipChoice extends ContentChoice {
+  readonly seats: number;
+  readonly passengers: ReadonlySet<string>;
+}
+
 /** A landscape graphic and the largest size a line may lay it at. */
 export interface LandscapeChoice extends ContentChoice {
   readonly largest: number;
@@ -45,7 +51,7 @@ export interface ContentChoices {
   readonly soldiers: readonly ContentChoice[];
   readonly buildings: readonly ContentChoice[];
   /** The vehicles that carry people. */
-  readonly ships: readonly ContentChoice[];
+  readonly ships: readonly ShipChoice[];
   /** The land vehicles with a hold. */
   readonly carts: readonly ContentChoice[];
   /** The goods a settler wears or carries in a slot: weapons, armour, tools, shoes, potions, amulets. */
@@ -133,9 +139,17 @@ export function contentChoices(content: ContentSet, names: ContentNames): Conten
       'houseType',
       content.buildings.map((building) => building.id),
     ),
-    ships: choices(
-      'vehicleType',
-      vehicles.filter((vehicle) => systems.isShipVehicle(vehicle)).map((vehicle) => vehicle.id),
+    ships: byName(
+      vehicles
+        .filter((vehicle) => systems.isShipVehicle(vehicle))
+        .map((vehicle) => ({
+          slug: vehicle.id,
+          name: names.content('vehicleType', vehicle.id),
+          seats: vehicle.passengerSlots,
+          passengers: new Set(
+            content.jobs.filter((job) => vehicle.passengerJobs.includes(job.typeId)).map((job) => job.id),
+          ),
+        })),
     ),
     carts: choices(
       'vehicleType',

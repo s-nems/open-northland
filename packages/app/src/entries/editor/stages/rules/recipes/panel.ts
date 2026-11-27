@@ -9,27 +9,41 @@ import type { PlaceMark } from '../../../marks/layer.js';
 import type { ContentNames } from '../content-names.js';
 import { noteLine } from '../listing.js';
 import { refusalText } from '../things/tab.js';
+import { createAttitudeForm } from './attitude.js';
 import { createDefeatForm } from './defeat.js';
 import type { RecipeContext } from './fields.js';
 import { createObjectiveForm } from './objective.js';
 import { createOpeningForm } from './opening.js';
+import { createPassageForm } from './passage.js';
 import { recipePicture } from './pictures.js';
 import { createRecipePreview } from './preview.js';
+import { createReachForm } from './reach.js';
+import { createReinforcementsForm } from './reinforcements.js';
+import { createRevealForm } from './reveal.js';
 import { createShopForm } from './shop.js';
+import { createUnlockForm } from './unlock.js';
 import { RECIPES, type RecipeId, type RecipeView } from './view.js';
+import { createVillageForm } from './village.js';
 import { createWavesForm } from './waves.js';
 import './recipes.css';
 
 /** Seats a recipe that names players waits for (UI.md "Points, areas, groups, recipes"). */
 const MIN_PLAYERS = 2;
 
-/** The recipes built so far, each with its form; the others are listed as coming. */
-const FORMS: Partial<Record<RecipeId, (ctx: RecipeContext) => RecipeView>> = {
+/** Each recipe's form. */
+const FORMS: Readonly<Record<RecipeId, (ctx: RecipeContext) => RecipeView>> = {
   opening: createOpeningForm,
   defeat: createDefeatForm,
   waves: createWavesForm,
   objective: createObjectiveForm,
   shop: createShopForm,
+  reach: createReachForm,
+  reveal: createRevealForm,
+  attitude: createAttitudeForm,
+  village: createVillageForm,
+  unlock: createUnlockForm,
+  passage: createPassageForm,
+  reinforcements: createReinforcementsForm,
 };
 
 export interface RecipePanelDeps {
@@ -81,22 +95,18 @@ export function createRecipePanel(deps: RecipePanelDeps): RecipePanel {
   cards.setAttribute('role', 'list');
   cards.setAttribute('aria-label', own.listLabel);
   for (const id of RECIPES) {
-    if (FORMS[id] === undefined) continue;
     const card = button('editor-recipes__card');
     card.setAttribute('role', 'listitem');
     card.dataset.recipe = id;
     const name = element('b', '');
     write(name, own.names[id]);
     const note = element('span', '');
-    write(note, recipeNote(id));
+    write(note, own.notes[id]);
     card.append(recipePicture(id), name, note);
     card.addEventListener('click', () => open(id, true));
     cards.append(card);
   }
-  const coming = RECIPES.filter((id) => FORMS[id] === undefined).map((id) => own.names[id]);
-  const planned = noteLine(formatMessage(own.planned, { names: coming.join(', ') }));
-  setHidden(planned, coming.length === 0);
-  list.append(pickRule, title, lead, cards, planned);
+  list.append(pickRule, title, lead, cards);
 
   // ---------- a form ----------
   const form = element('article', 'editor-recipe');
@@ -155,15 +165,11 @@ export function createRecipePanel(deps: RecipePanelDeps): RecipePanel {
   });
   root.append(list, form);
 
-  function recipeNote(id: RecipeId): string {
-    const notes: Readonly<Partial<Record<RecipeId, string>>> = own.notes;
-    return notes[id] ?? '';
-  }
-  function viewOf(id: RecipeId): RecipeView | undefined {
+  function viewOf(id: RecipeId): RecipeView {
     const known = views.get(id);
     if (known !== undefined) return known;
-    const made = FORMS[id]?.(ctx);
-    if (made !== undefined) views.set(id, made);
+    const made = FORMS[id](ctx);
+    views.set(id, made);
     return made;
   }
   /** Whether the map has the seats a recipe that names players needs. */
@@ -171,14 +177,14 @@ export function createRecipePanel(deps: RecipePanelDeps): RecipePanel {
     return model.main.script.seats.filter((row) => row.type !== 'none').length >= MIN_PLAYERS;
   }
   function open(next: RecipeId | null, focus = false): void {
-    recipe = next === null || FORMS[next] === undefined ? null : next;
+    recipe = next;
     const view = recipe === null ? undefined : viewOf(recipe);
     setHidden(list, view !== undefined);
     setHidden(form, view === undefined);
     setHidden(refused, true);
     if (recipe !== null && view !== undefined) {
       write(name, own.names[recipe]);
-      write(note, recipeNote(recipe));
+      write(note, own.notes[recipe]);
       fields.replaceChildren(view.element);
     }
     refresh();
