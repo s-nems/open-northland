@@ -234,6 +234,8 @@ export function mapPicker(options: MapPickerOptions): MapPicker {
       said.textContent =
         item.refused.kind === 'draft' ? formatMessage(messages().refusedMap.draftLine, { reason }) : reason;
       line.innerHTML = GLYPH.warning;
+      // A narrow list cuts the line; the whole reason shows on hover and on the card.
+      line.title = said.textContent;
       line.append(said);
       text.append(line);
     }

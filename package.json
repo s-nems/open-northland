@@ -43,6 +43,7 @@
     "test:engines": "node scripts/test-modes/engines.mjs",
     "test:boot": "node scripts/test-modes/boot.mjs",
     "test:editor": "node scripts/test-modes/editor.mjs",
+    "test:map-list": "node scripts/test-modes/map-list.mjs",
     "test:shaders": "node scripts/test-modes/shaders.mjs",
     "relay": "tsc --build && node packages/net-server/dist/main.js",
     "api": "tsc --build && node packages/api/dist/main.js",
