@@ -10,7 +10,7 @@ import { formatMessage } from '../../../../i18n/index.js';
 import { focusBack } from '../../shell/armed.js';
 import { focusedKey, focusKey, KEY_ATTRIBUTE } from '../../shell/control-key.js';
 import { createTabRow } from '../../shell/tab-row.js';
-import type { ToastAction } from '../../shell/toast.js';
+import type { ToastActions } from '../../shell/toast.js';
 import type { PlayerChoices } from './choices.js';
 import type { PlayersContext, PlayersMap } from './context.js';
 import { createStartPlacing } from './placing.js';
@@ -35,11 +35,13 @@ export interface PlayersStageDeps {
   readonly model: MapModel;
   readonly history: History;
   readonly choices: PlayerChoices;
-  readonly toast: (text: string, action?: ToastAction) => void;
+  readonly toast: (text: string, actions?: ToastActions) => void;
   /** Open Reguły on how the match ends, leaving the way back here. */
   readonly openEnding: () => void;
   /** Open rule `rule` in Reguły, leaving the way back here. */
   readonly openRule: (rule: RuleId) => void;
+  /** Open Reguły on the rules with a field left empty, leaving the way back here. */
+  readonly openUnfilled: () => void;
   /** Centre the map on node `(hx, hy)`. */
   readonly centreOn: (hx: number, hy: number) => void;
   /** Bring node `(hx, hy)` into the view unless it shows already. */
@@ -77,6 +79,11 @@ export function createPlayersStage(deps: PlayersStageDeps): PlayersStage {
   const read = createViewReader(model, deps.choices, () => deps.map.world().hexes);
   /** The keyboard's place when a link led to another stage, which `returned` gives back. */
   let left: { readonly tab: PlayersTab; readonly key: string } | null = null;
+  /** Keep the keyboard's place before a link leads to another stage. */
+  const leave = (): void => {
+    const key = focusedKey(panels[tab]);
+    left = key === null ? null : { tab, key };
+  };
   /** What is said beside a control about the last edit made there, by the control's key. */
   const notices = new Map<string, string>();
   const ctx: PlayersContext = {
@@ -107,9 +114,12 @@ export function createPlayersStage(deps: PlayersStageDeps): PlayersStage {
     map: deps.map,
     goodIcons: deps.goodIcons,
     openRule(rule) {
-      const key = focusedKey(panels[tab]);
-      left = key === null ? null : { tab, key };
+      leave();
       deps.openRule(rule);
+    },
+    openUnfilled() {
+      leave();
+      deps.openUnfilled();
     },
   };
 

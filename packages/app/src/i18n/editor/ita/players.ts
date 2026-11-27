@@ -46,10 +46,11 @@ export const players = {
     plan: 'il piano del computer',
     rules: counted('Lo usa {count} regola:', 'Lo usano {count} regole:'),
     rulesMore: counted('e ancora {count} regola', 'e ancora {count} regole'),
-    rulesEmpty: 'I campi che lo indicano restano vuoti e la Verifica mostra ciascuno di essi come bloccante.',
+    rulesEmpty:
+      'I campi che lo indicano restano vuoti e il gioco non carica la mappa finché non li completi. La lista delle regole le mostra con il filtro «Da completare».',
     planLines: counted(
-      'I piani del computer di altri giocatori lo indicano in {count} riga. Indicheranno un giocatore che la mappa non ha, e la Verifica lo mostra.',
-      'I piani del computer di altri giocatori lo indicano in {count} righe. Indicheranno un giocatore che la mappa non ha, e la Verifica lo mostra.',
+      'I piani del computer di altri giocatori lo indicano in {count} riga. Resta e indica un giocatore che la mappa non ha; il gioco carica comunque la mappa.',
+      'I piani del computer di altri giocatori lo indicano in {count} righe. Restano e indicano un giocatore che la mappa non ha; il gioco carica comunque la mappa.',
     ),
     modules: {
       siegeOff:
@@ -70,6 +71,14 @@ export const players = {
       'Sulla mappa non resta alcun giocatore che una persona possa prendere: il gioco non la carica finché non ne aggiungi uno.',
     confirm: 'Elimina il giocatore',
     done: '{player} eliminato. Gli altri giocatori mantengono i loro numeri.',
+  },
+  unfilled: {
+    line: counted(
+      '{count} regola ha un campo vuoto: il gioco non carica la mappa finché non lo completi.',
+      '{count} regole hanno campi vuoti: il gioco non carica la mappa finché non li completi.',
+    ),
+    link: 'Mostra le regole da completare ({count})',
+    trail: 'Regole da completare',
   },
   ending: {
     line: 'Come finisce la partita:',

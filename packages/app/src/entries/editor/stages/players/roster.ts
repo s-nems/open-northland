@@ -28,6 +28,8 @@ import { type PlayersView, seatText } from './view.js';
 /** The numbers of players the first question offers (UI.md "Empty state"). Editor design values. */
 const PLAYER_COUNTS = [2, 3, 4, 6, 8] as const;
 const ADD_KEY = 'roster.add';
+/** The key of the link to the rules with a field left empty. */
+const UNFILLED_KEY = 'roster.unfilled';
 const COUNT_KEY_PREFIX = 'roster.count.';
 
 /** The tab „Gracze i starty”. */
@@ -86,6 +88,13 @@ export function createRosterTab(
   write(full, own.addFull);
   foot.append(add, full);
   const countLine = element('p', 'editor-note editor-players__countline');
+  // While rules hold an empty field, a standing line leads to them.
+  const unfilled = element('p', 'editor-note');
+  const unfilledText = element('span', '');
+  const unfilledLink = button('editor-players__link');
+  unfilledLink.setAttribute(KEY_ATTRIBUTE, UNFILLED_KEY);
+  unfilledLink.addEventListener('click', () => ctx.openUnfilled());
+  unfilled.append(unfilledText, ' ', unfilledLink);
   const roomNote = element('p', 'editor-note');
   const detail = createSeatDetail(ctx, placing, scale, {
     reopen(seat) {
@@ -95,7 +104,7 @@ export function createRosterTab(
     },
   });
   const roster = element('div', 'editor-players__body');
-  roster.append(list, foot, countLine, roomNote, detail.element);
+  roster.append(list, foot, countLine, unfilled, roomNote, detail.element);
   root.append(question, roster);
 
   let selected: Seat | null = null;
@@ -282,6 +291,10 @@ export function createRosterTab(
     add.disabled = free === 0;
     setHidden(full, free > 0);
     write(countLine, countText(view));
+    setHidden(unfilled, view.unfilled === 0);
+    const count = view.unfilled;
+    write(unfilledText, formatMessage(pluralForm(count, own.unfilled.line, bcp47Tag()), { count }));
+    write(unfilledLink, formatMessage(own.unfilled.link, { count }));
     setHidden(roomNote, view.kind !== 'skirmish');
     write(roomNote, own.skirmishTribe);
     const entry = seats.find((each) => each.seat === selected);

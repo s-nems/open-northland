@@ -53,11 +53,11 @@ export const players = {
     rules: forms('Używa go {count} reguła:', 'Używają go {count} reguły:', 'Używa go {count} reguł:'),
     rulesMore: forms('i jeszcze {count} reguła', 'i jeszcze {count} reguły', 'i jeszcze {count} reguł'),
     rulesEmpty:
-      'Pola, które go wskazują, zostaną puste, a Sprawdzenie pokaże każde z nich jako blokujące grę.',
+      'Pola, które go wskazują, zostaną puste i gra nie wczyta mapy, dopóki ich nie uzupełnisz. Lista reguł pokaże te reguły pod filtrem „Do uzupełnienia”.',
     planLines: forms(
-      'Plany komputera innych graczy wskazują go w {count} wierszu. Będą wskazywać gracza, którego nie ma na mapie, a Sprawdzenie to pokaże.',
-      'Plany komputera innych graczy wskazują go w {count} wierszach. Będą wskazywać gracza, którego nie ma na mapie, a Sprawdzenie to pokaże.',
-      'Plany komputera innych graczy wskazują go w {count} wierszach. Będą wskazywać gracza, którego nie ma na mapie, a Sprawdzenie to pokaże.',
+      'Plany komputera innych graczy wskazują go w {count} wierszu. Ten wiersz zostanie i będzie wskazywać gracza, którego nie ma na mapie; gra i tak wczyta mapę.',
+      'Plany komputera innych graczy wskazują go w {count} wierszach. Te wiersze zostaną i będą wskazywać gracza, którego nie ma na mapie; gra i tak wczyta mapę.',
+      'Plany komputera innych graczy wskazują go w {count} wierszach. Te wiersze zostaną i będą wskazywać gracza, którego nie ma na mapie; gra i tak wczyta mapę.',
     ),
     modules: {
       siegeOff: 'Dodatek „{name}” się wyłącza: ten gracz ma w nim twierdzę albo jest jego ostatnim celem.',
@@ -79,6 +79,15 @@ export const players = {
       'Na mapie nie zostanie żaden gracz, którym może zagrać człowiek: gra nie wczyta mapy, dopóki takiego nie dodasz.',
     confirm: 'Usuń gracza',
     done: 'Usunięto: {player}. Numery pozostałych graczy się nie zmieniają.',
+  },
+  unfilled: {
+    line: forms(
+      '{count} reguła ma puste pole: gra nie wczyta mapy, dopóki go nie uzupełnisz.',
+      '{count} reguły mają puste pola: gra nie wczyta mapy, dopóki ich nie uzupełnisz.',
+      '{count} reguł ma puste pola: gra nie wczyta mapy, dopóki ich nie uzupełnisz.',
+    ),
+    link: 'Pokaż reguły do uzupełnienia ({count})',
+    trail: 'Reguły do uzupełnienia',
   },
   ending: {
     line: 'Jak kończy się gra:',

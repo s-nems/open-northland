@@ -47,10 +47,10 @@ export const players = {
     rules: counted('{count} Regel verwendet ihn:', '{count} Regeln verwenden ihn:'),
     rulesMore: counted('und {count} weitere Regel', 'und {count} weitere Regeln'),
     rulesEmpty:
-      'Die Felder, die ihn nennen, werden leer, und die Prüfung zeigt jedes davon als Spielblocker.',
+      'Die Felder, die ihn nennen, werden leer, und das Spiel lädt die Karte erst, wenn du sie ausfüllst. Die Regelliste zeigt diese Regeln unter dem Filter „Auszufüllen“.',
     planLines: counted(
-      'Computerpläne anderer Spieler nennen ihn in {count} Zeile. Sie nennen dann einen Spieler, den die Karte nicht hat, und die Prüfung zeigt das.',
-      'Computerpläne anderer Spieler nennen ihn in {count} Zeilen. Sie nennen dann einen Spieler, den die Karte nicht hat, und die Prüfung zeigt das.',
+      'Computerpläne anderer Spieler nennen ihn in {count} Zeile. Sie bleibt und nennt einen Spieler, den die Karte nicht hat; das Spiel lädt die Karte trotzdem.',
+      'Computerpläne anderer Spieler nennen ihn in {count} Zeilen. Sie bleiben und nennen einen Spieler, den die Karte nicht hat; das Spiel lädt die Karte trotzdem.',
     ),
     modules: {
       siegeOff:
@@ -71,6 +71,14 @@ export const players = {
       'Auf der Karte bleibt kein Spieler, den ein Mensch übernehmen kann: Das Spiel lädt sie erst, wenn du einen hinzufügst.',
     confirm: 'Spieler löschen',
     done: '{player} gelöscht. Die übrigen Spieler behalten ihre Nummern.',
+  },
+  unfilled: {
+    line: counted(
+      '{count} Regel hat ein leeres Feld: Das Spiel lädt die Karte erst, wenn du es ausfüllst.',
+      '{count} Regeln haben leere Felder: Das Spiel lädt die Karte erst, wenn du sie ausfüllst.',
+    ),
+    link: 'Auszufüllende Regeln zeigen ({count})',
+    trail: 'Auszufüllende Regeln',
   },
   ending: {
     line: 'Wie das Spiel endet:',

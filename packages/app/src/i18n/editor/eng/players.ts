@@ -47,10 +47,11 @@ export const players = {
     plan: 'the computer plan',
     rules: counted('{count} rule uses it:', '{count} rules use it:'),
     rulesMore: counted('and {count} more rule', 'and {count} more rules'),
-    rulesEmpty: 'The fields that name it become empty, and Check lists each of them as blocking play.',
+    rulesEmpty:
+      'The fields that name it become empty, and the game will not load the map until they are filled. The rule list shows these rules under the filter “To fill in”.',
     planLines: counted(
-      "Other players' computer plans name it in {count} line. They will name a player the map lacks, and Check shows it.",
-      "Other players' computer plans name it in {count} lines. They will name a player the map lacks, and Check shows it.",
+      "Other players' computer plans name it in {count} line. It stays and names a player the map lacks; the game loads the map all the same.",
+      "Other players' computer plans name it in {count} lines. They stay and name a player the map lacks; the game loads the map all the same.",
     ),
     modules: {
       siegeOff: 'The add-on “{name}” switches off: this player holds its stronghold or is its last target.',
@@ -70,6 +71,14 @@ export const players = {
       'No player a person can take is left on the map: the game will not load it until you add one.',
     confirm: 'Delete player',
     done: 'Deleted {player}. The other players keep their numbers.',
+  },
+  unfilled: {
+    line: counted(
+      '{count} rule has a field left empty: the game will not load the map until you fill it in.',
+      '{count} rules have a field left empty: the game will not load the map until you fill them in.',
+    ),
+    link: 'Show the rules to fill in ({count})',
+    trail: 'Rules to fill in',
   },
   ending: {
     line: 'How the match ends:',

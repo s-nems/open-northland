@@ -522,6 +522,11 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
       rules.select(rule);
       trailBack('players', words.players.bans.title, () => players.returned());
     },
+    openUnfilled() {
+      openStage('rules');
+      rules.showUnfilled();
+      trailBack('players', words.players.unfilled.trail, () => players.returned());
+    },
     centreOn(hx, hy) {
       const at = marks.worldOf(hx, hy);
       camera.centreOn(at.x, at.y);

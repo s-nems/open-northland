@@ -11,6 +11,7 @@ import { playersScript, seatRow } from '../../../../../../editor/test/fixtures/p
 import { siegeScript } from '../../../../../../editor/test/fixtures/siege.js';
 import type { StartGhost } from '../../../../../src/entries/editor/marks/starts.js';
 import type { BannerPick, MapPick } from '../../../../../src/entries/editor/shell/armed.js';
+import type { ToastAction } from '../../../../../src/entries/editor/shell/toast.js';
 import type { PlayerChoices } from '../../../../../src/entries/editor/stages/players/choices.js';
 import type { PlayersMap } from '../../../../../src/entries/editor/stages/players/context.js';
 import {
@@ -68,8 +69,10 @@ interface Opened {
   readonly model: MapModel;
   readonly history: History;
   readonly stage: PlayersStage;
-  /** The toasts the stage showed, each with its action's label. */
+  /** The toasts the stage showed, each with its actions' labels. */
   readonly toasts: { readonly text: string; readonly action: string | undefined }[];
+  /** How many times the stage opened Reguły on the rules to fill in. */
+  readonly unfilledOpened: { count: number };
   /** The map's picks the stage armed, the last one armed now while `armed` holds. */
   readonly picks: MapPick[];
   readonly armed: { current: BannerPick | null };
@@ -88,6 +91,7 @@ async function open(
   const model = openMapModel({ ...map, meta, main: { ...map.main, script: playersScript(fields) } });
   const history = createHistory();
   const toasts: { text: string; action: string | undefined }[] = [];
+  const unfilledOpened = { count: 0 };
   const picks: MapPick[] = [];
   const armed: { current: BannerPick | null } = { current: null };
   const ghosts: (StartGhost | null)[] = [];
@@ -126,7 +130,17 @@ async function open(
     model,
     history,
     choices: CHOICES,
-    toast: (text, action) => toasts.push({ text, action: action?.label }),
+    toast(text, actions) {
+      const listed = actions === undefined ? [] : 'run' in actions ? [actions] : actions;
+      toasts.push({
+        text,
+        action: listed.length === 0 ? undefined : listed.map((each) => each.label).join(' · '),
+      });
+      toastActions = listed;
+    },
+    openUnfilled: () => {
+      unfilledOpened.count += 1;
+    },
     openEnding: () => {},
     openRule: () => {},
     centreOn: () => {},
@@ -137,9 +151,11 @@ async function open(
     goodIcons: () => {},
   });
   document.body.append(stage.element);
-  return { words, model, history, stage, toasts, picks, armed, ghosts, revealed };
+  return { words, model, history, stage, toasts, unfilledOpened, picks, armed, ghosts, revealed };
 }
 
+/** The actions of the last toast. */
+let toastActions: readonly ToastAction[] = [];
 const click = (node: Element) => node.dispatchEvent(new MouseEvent('click', { bubbles: true }));
 const control = (key: string) => document.querySelector<HTMLElement>(`[data-key="${key}"]`);
 /** Picks the choice of the dropdown `key` whose label starts with `label`. */
@@ -279,10 +295,11 @@ describe('the Players stage', () => {
       actions: [],
     };
     const seats = [seatRow(0, 'blue', { type: 'human' }), seatRow(1, 'red'), seatRow(2, 'yellow')];
-    const { model, history, stage, toasts } = await open(
+    const { model, history, stage, toasts, unfilledOpened } = await open(
       { seats, units, folders: [{ id: 'f1', rules: [rule] }] },
       'scenario',
     );
+    expect(control('roster.unfilled')?.closest('p')?.hidden).toBe(true);
     click(control('seat.1.remove') as Element);
     const asked = document.querySelector('.editor-dialog');
     // The fixture's terrain holds a wall of player 1.
@@ -290,6 +307,7 @@ describe('the Players stage', () => {
       'Z mapy znika wszystko, co ma ten gracz: 1 budynek, 2 osoby, 1 element muru lub bramy.',
     );
     expect(asked?.textContent).toContain('Używa go 1 reguła:#1 „Atak”');
+    expect(asked?.textContent).toContain('Lista reguł pokaże te reguły pod filtrem „Do uzupełnienia”.');
     expect(model.main.script.seats).toHaveLength(3);
     click(asked?.querySelector('.on-button--primary') as Element);
     await drawn();
@@ -300,10 +318,17 @@ describe('the Players stage', () => {
     );
     expect(toasts.at(-1)).toEqual({
       text: 'Usunięto: gracz 1 (czerwony). Numery pozostałych graczy się nie zmieniają.',
-      action: 'Cofnij',
+      action: 'Cofnij · Pokaż reguły do uzupełnienia (1)',
     });
     // The keyboard goes to the next player, never to the page.
     expect(document.activeElement).toBe(control('seat.2.number'));
+    // The emptied rule stays one click away: in the toast and in a standing line under the list.
+    expect(control('roster.unfilled')?.closest('p')?.textContent).toBe(
+      '1 reguła ma puste pole: gra nie wczyta mapy, dopóki go nie uzupełnisz. Pokaż reguły do uzupełnienia (1)',
+    );
+    toastActions[1]?.run();
+    click(control('roster.unfilled') as Element);
+    expect(unfilledOpened.count).toBe(2);
     const step = history.undo();
     if (step === null) throw new Error('nothing to undo');
     stage.travelled(step.name);

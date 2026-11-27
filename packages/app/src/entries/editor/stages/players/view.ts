@@ -8,6 +8,7 @@ import {
   startOf,
   teamsOf,
 } from '@open-northland/editor/players';
+import { hasEmptyField } from '@open-northland/editor/rules';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../i18n/index.js';
 import { shownMapText } from '../../shell/map-text.js';
@@ -29,9 +30,12 @@ export interface PlayersView {
   /** Each seat's start, of a seat with a headquarters. */
   readonly starts: ReadonlyMap<Seat, Start>;
   readonly teams: readonly (readonly Seat[])[];
+  /** How many rules hold a field left empty, which keeps the game from loading the map. */
+  readonly unfilled: number;
 }
 
-/** Reads the main map; the holdings, starts and teams are read again only when their lists are new.
+/** Reads the main map; the holdings, starts, teams and rules to fill in are read again only when their
+ *  lists are new.
  *  `lattice` is the size in nodes of the world the starts stand in. */
 export function createViewReader(
   model: MapModel,
@@ -44,6 +48,8 @@ export function createViewReader(
   let relations: ScriptDocument['relations'] | undefined;
   let seats: ScriptDocument['seats'] | undefined;
   let teams: readonly (readonly Seat[])[] = [];
+  let folders: ScriptDocument['folders'] | undefined;
+  let unfilled = 0;
   return () => {
     const { script, strings } = model.main;
     if (script.units !== units) {
@@ -62,8 +68,22 @@ export function createViewReader(
       seats = script.seats;
       teams = teamsOf(script);
     }
+    if (script.folders !== folders) {
+      folders = script.folders;
+      unfilled = folders.reduce((sum, folder) => sum + folder.rules.filter(hasEmptyField).length, 0);
+    }
     const { meta } = model;
-    return { meta, script, strings, kind: meta.kind, language: meta.language, holdings, starts, teams };
+    return {
+      meta,
+      script,
+      strings,
+      kind: meta.kind,
+      language: meta.language,
+      holdings,
+      starts,
+      teams,
+      unfilled,
+    };
   };
 }
 

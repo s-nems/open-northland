@@ -36,9 +36,9 @@ export const players = {
     plan: '电脑计划',
     rules: counted('{count} 条规则使用它：'),
     rulesMore: counted('另外还有 {count} 条规则'),
-    rulesEmpty: '指向它的字段会变为空，检查会把每个字段列为阻止游戏的问题。',
+    rulesEmpty: '指向它的字段会变为空，填写之前游戏不会载入地图。规则列表会在“待填写”筛选下显示这些规则。',
     planLines: counted(
-      '其他玩家的电脑计划在 {count} 行中指向它。这些行将指向地图上没有的玩家，检查会显示出来。',
+      '其他玩家的电脑计划在 {count} 行中指向它。这些行会保留并指向地图上没有的玩家；游戏仍会载入地图。',
     ),
     modules: {
       siegeOff: '附加内容“{name}”将关闭：这个玩家在其中拥有要塞，或是它的最后一个目标。',
@@ -51,6 +51,11 @@ export const players = {
     lastPerson: '地图上将没有可由真人选择的玩家：在你添加一个之前，游戏不会载入这张地图。',
     confirm: '删除玩家',
     done: '已删除{player}。其他玩家的编号不变。',
+  },
+  unfilled: {
+    line: counted('{count} 条规则含有空字段：填写之前游戏不会载入地图。'),
+    link: '显示待填写的规则（{count}）',
+    trail: '待填写的规则',
   },
   ending: {
     line: '游戏如何结束：',

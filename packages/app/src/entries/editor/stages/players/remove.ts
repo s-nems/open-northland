@@ -56,7 +56,16 @@ export function removeSeat(
     const edit = deleteSeat(ctx.model, seat);
     if (edit.swaps.length === 0) return;
     ctx.deleteSeat(edit);
-    ctx.toast(formatMessage(own.done, { player }), { label: ctx.words.shell.undo, run: () => ctx.undo() });
+    // The rules the deletion left to fill in are one click away, beside „Cofnij”.
+    const count = ctx.read().unfilled;
+    const toFill = {
+      label: formatMessage(ctx.words.players.unfilled.link, { count }),
+      run: ctx.openUnfilled,
+    };
+    ctx.toast(formatMessage(own.done, { player }), [
+      { label: ctx.words.shell.undo, run: () => ctx.undo() },
+      ...(count > 0 ? [toFill] : []),
+    ]);
     events.done();
   };
   if (!losesMore(asked.lost, entry.name !== undefined)) {

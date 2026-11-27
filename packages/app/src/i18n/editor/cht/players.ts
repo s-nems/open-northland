@@ -36,9 +36,9 @@ export const players = {
     plan: '電腦計畫',
     rules: counted('{count} 條規則使用它：'),
     rulesMore: counted('另外還有 {count} 條規則'),
-    rulesEmpty: '指向它的欄位會變為空，檢查會把每個欄位列為阻止遊戲的問題。',
+    rulesEmpty: '指向它的欄位會變為空，填寫之前遊戲不會載入地圖。規則列表會在「待填寫」篩選下顯示這些規則。',
     planLines: counted(
-      '其他玩家的電腦計畫在 {count} 行中指向它。這些行將指向地圖上沒有的玩家，檢查會顯示出來。',
+      '其他玩家的電腦計畫在 {count} 行中指向它。這些行會保留並指向地圖上沒有的玩家；遊戲仍會載入地圖。',
     ),
     modules: {
       siegeOff: '附加內容「{name}」將關閉：這個玩家在其中擁有要塞，或是它的最後一個目標。',
@@ -51,6 +51,11 @@ export const players = {
     lastPerson: '地圖上將沒有可由真人選擇的玩家：在你新增一個之前，遊戲不會載入這張地圖。',
     confirm: '刪除玩家',
     done: '已刪除{player}。其他玩家的編號不變。',
+  },
+  unfilled: {
+    line: counted('{count} 條規則含有空欄位：填寫之前遊戲不會載入地圖。'),
+    link: '顯示待填寫的規則（{count}）',
+    trail: '待填寫的規則',
   },
   ending: {
     line: '遊戲如何結束：',
