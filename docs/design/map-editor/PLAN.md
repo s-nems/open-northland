@@ -399,7 +399,7 @@ make two packages unsafe to run at the same time. Only the integrator edits the 
 | M9-05 | Original-format maps from disk | medium | M9-02, M8-05, M1-08, M7-03 | M8-05 („Wczytaj z pliku”) | no | done |
 | M10-01 | Rules fingerprint in saves | small | M1-07b | `sim/src/save` | no | todo |
 | M10-02 | Translation review | medium | every package that adds strings | i18n | no | todo |
-| M10-03 | Editor help pages | small | M9-03 | - | no | todo |
+| M10-03 | Editor help pages | small | M9-03 | - | no | done |
 | M10-04 | Performance pass | medium | M3-03, M9-01, M6-03a | - | no | todo |
 | M10-05 | Contracts and docs | small | every package except M10-06 | AGENTS files | no | todo |
 | M10-07 | End-to-end journeys | medium | M9-03, M9-04, M9-05, M8-05, M3-07, M4-03, M5-02c, M6-05b, M7-02 | - | no | todo |
@@ -568,15 +568,6 @@ another release is refused with a clear message.
 Goal: every editor string and sentence template reviewed in German, Russian, Italian and both Chinese
 scripts, in long-language layouts.
 - Verify: preview in each language at 1366 x 768; `npm run build` typechecks every catalogue.
-
-#### M10-03 Editor help pages (small)
-Goal: the editor's help popover pages and the "how rules run" page of RULES.md section 3, in every
-language.
-- Verify: preview of the help in two languages.
-- From M9-03: the key table has F5 („Zagraj”, `helpRows.play`); „Wróć do edytora” in the game's
-  pause menu is the way back, which the „Zagraj na tej mapie” dialog already explains.
-
-From the design audit: build the hint card of each stage with „Rozumiem”, and the help entries „Pokaż wskazówki etapów” and „Otwórz Wiedzę” (UI.md, help).
 
 #### M10-04 Performance pass (medium)
 Goal: every row of "Measuring" measured with `bench:editor` on 650 x 650 and 1000 x 1000, and fixed
