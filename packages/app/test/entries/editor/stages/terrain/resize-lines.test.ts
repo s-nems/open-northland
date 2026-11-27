@@ -22,6 +22,7 @@ const NOTHING: ResizeLosses = {
   siege: null,
   heroes: null,
   startPositions: 0,
+  views: 0,
   marks: 0,
 };
 

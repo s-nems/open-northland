@@ -5,6 +5,7 @@ import { nodeShift, type ResizeFrame, resizeFrame } from '../../../src/model/ind
 import { movedMarks, movedScript } from '../../../src/terrain/resize/documents.js';
 import { openedFixture } from '../../fixtures/map.js';
 import { siegeScript } from '../../fixtures/siege.js';
+import { movedApart, nodesIn, pathOf } from '../../support/node-walk.js';
 
 /** The map the script stands on: 160 x 140 nodes. */
 const SIZE = { width: 80, height: 70 } as const;
@@ -131,37 +132,6 @@ function everyNode(): ScriptDocument {
   });
 }
 
-type Path = readonly (string | number)[];
-/** The coordinate pairs the format's documents hold a node in. */
-const PAIRS = [
-  ['hx', 'hy'],
-  ['x', 'y'],
-  ['spawnX', 'spawnY'],
-] as const;
-
-/** Every node of `value`, found by its shape: an object holding a whole number under both keys of a
- *  coordinate pair, wherever it lies. */
-function nodesIn(
-  value: unknown,
-  path: Path = [],
-): { readonly path: Path; readonly keys: readonly string[] }[] {
-  if (Array.isArray(value)) return value.flatMap((item, at) => nodesIn(item, [...path, at]));
-  if (typeof value !== 'object' || value === null) return [];
-  const record = value as Readonly<Record<string, unknown>>;
-  const own = PAIRS.filter(([x, y]) => Number.isInteger(record[x]) && Number.isInteger(record[y])).map(
-    (keys) => ({ path, keys }),
-  );
-  return [...own, ...Object.entries(record).flatMap(([key, inner]) => nodesIn(inner, [...path, key]))];
-}
-
-const pathOf = (path: Path) => path.map((part) => (typeof part === 'number' ? '#' : part)).join('.');
-
-function valueAt(root: unknown, path: Path): Readonly<Record<string, number>> {
-  let at: unknown = root;
-  for (const part of path) at = (at as Readonly<Record<string | number, unknown>>)[part];
-  return at as Readonly<Record<string, number>>;
-}
-
 describe('moved script', () => {
   it('finds a node in every place the script holds one, by its shape', () => {
     const shapes = new Set(nodesIn(everyNode()).map(({ path, keys }) => `${pathOf(path)} ${keys.join(',')}`));
@@ -185,16 +155,6 @@ describe('moved script', () => {
       const frame = resizeFrame(SIZE, { width: SIZE.width + 13, height: SIZE.height + 14, anchor });
       const { script: moved, lost } = movedScript(script, SIZE, frame, nodeShift(frame));
       const [dx, dy] = [frame.west * HALF_CELLS_PER_CELL, frame.north * HALF_CELLS_PER_CELL];
-      const back = structuredClone(moved) as { -readonly [Key in keyof ScriptDocument]: ScriptDocument[Key] };
-      for (const { path, keys } of nodesIn(script)) {
-        const [x, y] = keys;
-        const node = valueAt(script, path);
-        const there = valueAt(back, path) as Record<string, number>;
-        if (x === undefined || y === undefined) throw new Error('a pair of keys');
-        expect([there[x], there[y]], `${pathOf(path)}`).toEqual([(node[x] ?? 0) + dx, (node[y] ?? 0) + dy]);
-        there[x] = node[x] ?? 0;
-        there[y] = node[y] ?? 0;
-      }
       const positions = (unparsed: ScriptDocument['unparsed']) =>
         unparsed.map((line) => (line.section === START_POSITIONS_SECTION ? line.values : []));
       expect(positions(moved.unparsed)).toEqual([
@@ -204,8 +164,7 @@ describe('moved script', () => {
         ['1', String(150 + dx), String(14 + dy)],
         ['2', 'here'],
       ]);
-      back.unparsed = script.unparsed;
-      expect(back).toEqual(script);
+      expect(movedApart(script, { ...moved, unparsed: script.unparsed }, dx, dy), anchor).toBeNull();
       expect(lost).toMatchObject({
         units: [],
         places: [],

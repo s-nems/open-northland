@@ -1,5 +1,5 @@
 import { HALF_CELLS_PER_CELL } from '@open-northland/data';
-import { transitionRef, validateMap } from '@open-northland/data/map-format';
+import { BriefingDocument, transitionRef, validateMap } from '@open-northland/data/map-format';
 import { describe, expect, it } from 'vitest';
 import { createHistory, type History } from '../../../src/history/index.js';
 import { newMapDocuments } from '../../../src/io/save-documents.js';
@@ -32,6 +32,8 @@ const RULES = groundRules(GROUND_VIEW, GROUND_TRANSITIONS);
 const STEP = { name: { key: 'test', params: {} }, stage: 'terrain' } as const;
 const STAMP = { release: '0.9.0', at: '2026-11-01T10:00:00Z' };
 const SIZE = { width: 64, height: 62 } as const;
+/** The briefing callback that centres the view on a node. */
+const ONTO_NODE = 1000;
 /** The ranks of the fixture's materials. */
 const [MEADOW, , WATER, , MUD] = [0, 1, 2, 3, 4];
 
@@ -257,6 +259,24 @@ describe('commit resize', () => {
     expect(textsOf(model)).toEqual(stroked);
     history.redo();
     expect(textsOf(model)).toEqual(resized);
+  });
+
+  it('moves the briefing’s views onto a node in the same step, and its undo puts back the very briefing', () => {
+    const { model, history } = ruledMap();
+    const page = {
+      id: 'pg9',
+      label: 'Widok',
+      converted: { pol: [{ kind: 'callback', args: [ONTO_NODE, 20, 30] }] },
+    };
+    const briefing = BriefingDocument.parse({ ...model.main.briefing, pages: [page] });
+    model.setDocument(null, 'briefing', briefing, ['texts']);
+    const plan = resize(model, history, { width: SIZE.width + 3, height: SIZE.height + 4, anchor: 'se' });
+    expect(model.main.briefing.pages).toEqual([
+      { ...page, converted: { pol: [{ kind: 'callback', args: [ONTO_NODE, 26, 38] }] } },
+    ]);
+    expect([plan.lost.views, plan.strays]).toEqual([0, { places: 0, views: 0 }]);
+    history.undo();
+    expect(model.main.briefing).toBe(briefing);
   });
 
   it('refuses a resize made from other documents than those in place, changing nothing', () => {

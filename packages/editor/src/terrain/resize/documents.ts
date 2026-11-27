@@ -51,19 +51,20 @@ export interface ScriptLosses {
 }
 
 /**
- * `script` moved by `frame` as its terrain moves, a map of `from` cells before: every unit, place, weather area, add-on
- * point and kept start position at its new node. What the frame cuts off goes: a unit with every link to
- * it, a place with every field that names it emptied (a place the old map did not hold already moves
- * on), a weather area cut down to the map or gone when nothing of it is left, a hero, a siege target, a
- * sea landing whose ship or shore is cut off, the porters' flag, and the siege whose stronghold is. The
- * add-on that keeps no row goes off.
+ * `script` moved by `frame` as its terrain moves, a map of `from` cells before: every unit, place, weather
+ * area, add-on point and kept start position at its new node, a weather area that reached an edge at the
+ * new edge. What the frame cuts off goes: a unit with every link to it, a place with every field that
+ * names it emptied, a weather area cut down to the map or gone when nothing of it is left, a hero, a
+ * siege target, a sea landing whose ship or shore is cut off, the porters' flag, and the siege whose
+ * stronghold is. The add-on that keeps no row goes off. A place the old map did not hold moves on
+ * wherever it lands, counted in `strayPlaces`.
  */
 export function movedScript(
   script: ScriptDocument,
   from: CellSize,
   frame: ResizeFrame,
   shift: NodeShift,
-): { readonly script: ScriptDocument; readonly lost: ScriptLosses } {
+): { readonly script: ScriptDocument; readonly lost: ScriptLosses; readonly strayPlaces: number } {
   /** Where a node moves to, or null where the frame cuts it off. */
   const move = (hx: number, hy: number) => {
     const at = shift(hx, hy);
@@ -77,9 +78,11 @@ export function movedScript(
   });
   // A place the old map did not hold already moves on, wherever it lands.
   const cutPlaces = new Set<Place['id']>();
+  let strayPlaces = 0;
   const places = script.places.map((place) => {
     const at = shift(place.hx, place.hy);
-    if (mapHoldsNode(from, place.hx, place.hy) && !mapHoldsNode(frame, at.hx, at.hy)) cutPlaces.add(place.id);
+    if (!mapHoldsNode(from, place.hx, place.hy)) strayPlaces++;
+    else if (!mapHoldsNode(frame, at.hx, at.hy)) cutPlaces.add(place.id);
     return { ...place, ...at };
   });
   const index = scriptIndex({ script });
@@ -114,6 +117,7 @@ export function movedScript(
       heroes: modules.heroes,
       startPositions: positions.removed,
     },
+    strayPlaces,
   };
 }
 

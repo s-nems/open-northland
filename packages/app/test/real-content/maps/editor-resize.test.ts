@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { HALF_CELLS_PER_CELL, mapLobbySlots } from '@open-northland/data';
+import { callbackView, HALF_CELLS_PER_CELL, mapLobbySlots } from '@open-northland/data';
 import {
   BriefingDocument,
   encodeTerrain,
@@ -164,7 +164,37 @@ function withoutEmptyPosts(script: ScriptDocument): ScriptDocument {
 /** The sides a growth adds to, by the side the map keeps. */
 const GROWN_SIDES = { s: 'north', n: 'south', e: 'west', w: 'east' } as const;
 
+/** Every view a scope's briefing centres on a node, as `language hx hy` in page order. */
+function briefingViews(scope: MapScopeModel): string[] {
+  return scope.briefing.pages.flatMap((page) =>
+    'converted' in page
+      ? Object.entries(page.converted).flatMap(([language, blocks]) =>
+          (blocks ?? []).flatMap((block) => {
+            const view = block.kind === 'callback' ? callbackView(block.args) : null;
+            return view?.kind === 'node' ? [`${language} ${view.hx} ${view.hy}`] : [];
+          }),
+        )
+      : [],
+  );
+}
+
 describe.skipIf(!hasRealIr())('a resized served map', () => {
+  it('northland-campaign_02_05 grown at the top and the left moves its briefing’s views with the map', async () => {
+    const { ir, model } = await openSample('northland-campaign_02_05');
+    const { width, height } = model.main.terrain;
+    const before = briefingViews(model.main);
+    expect(before.length).toBeGreaterThan(0);
+    const plan = planResize(model, null, { width: width + GROWN, height: height + GROWN, anchor: 'se' });
+    commitResize(model, createHistory(), groundRulesOf(ir), plan);
+    const [dx, dy] = [plan.frame.west * HALF_CELLS_PER_CELL, plan.frame.north * HALF_CELLS_PER_CELL];
+    expect(briefingViews(model.main)).toEqual(
+      before.map((view) => {
+        const [language, hx, hy] = view.split(' ');
+        return `${language} ${Number(hx) + dx} ${Number(hy) + dy}`;
+      }),
+    );
+  });
+
   it('walhalla grows on every side and loses nothing: its whole-map snow reaches the new edges', async () => {
     const { model } = await openSample('walhalla');
     const { width, height } = model.main.terrain;
