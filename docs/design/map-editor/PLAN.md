@@ -663,9 +663,7 @@ decides.
   `npm run check`; that exclusion goes when the mockup leaves the tree.
 - Verify: `npm run check:docs`.
 - From M10-03: the help (`entries/editor/help/`, words in `i18n/editor/<lang>/help.ts`) describes
-  only what had landed. Add, in all seven languages, what lands beside it: the selection fills and
-  „Nierówności” (M3-08) in the Teren paragraph of „Etapy”, whose sentence says „Nierówności” does
-  not work yet; sub-maps (M9-04) in
+  only what had landed. Add, in all seven languages, what lands beside it: sub-maps (M9-04) in
   „Mapy i gra” with the sub-map switch of the top bar. The pass's help step
   (`scripts/test-modes/editor/help.mjs`) checks the pages by their tabs only.
 
