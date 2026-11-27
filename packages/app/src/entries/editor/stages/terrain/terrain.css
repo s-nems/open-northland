@@ -164,6 +164,19 @@
 .on-hud .editor-palette__recent-row:empty {
   display: none;
 }
+/* A tint's swatch carries no name, so its recent line is as low as „Bez barwy”. */
+.on-hud .editor-tints .editor-palette__recent {
+  min-height: var(--editor-min-target);
+}
+/* A ground's swatch carries its name, which needs the panel's whole width: its recent grounds take the
+   line under „Ostatnie”. */
+.on-hud .editor-palette:not(.editor-tints) .editor-palette__recent {
+  flex-wrap: wrap;
+  gap: 4px 8px;
+}
+.on-hud .editor-palette:not(.editor-tints) .editor-palette__recent-row {
+  flex-basis: 100%;
+}
 .on-hud .editor-palette__swatches {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
@@ -231,10 +244,6 @@
 .on-hud .editor-tints {
   flex: 1 1 265px;
   min-height: 265px;
-}
-/* A tint's swatch carries no name, so its recent line is as low as „Bez barwy”. */
-.on-hud .editor-tints .editor-palette__recent {
-  min-height: var(--editor-min-target);
 }
 .on-hud .editor-tints__groups {
   flex: 1;
