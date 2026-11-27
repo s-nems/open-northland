@@ -557,6 +557,12 @@ scripts, in long-language layouts.
 #### M10-04 Performance pass (medium)
 Goal: every row of "Measuring" measured with `bench:editor` on 650 x 650 and 1000 x 1000, and fixed
 where it misses its target.
+- From M4-04: „Zaznacz” of Obiekty on a blank 1000 x 1000 map with a tree on a quarter of its nodes
+  (1,000,000), headless Chromium, Apple M2 Pro, load 14 to 18 on 10 cores, main-thread time of the
+  input's handlers: a click that selects 0.6 ms median and 1.6 ms p95, a move of the pointer under
+  0.1 ms; at 20 % zoom the release of a rectangle of 2,205 objects 5.6 ms, and a paste of those 2,205
+  objects 2.6 ms median a move of its ghost (`ghostNodes` costs the copy's things and draws those in
+  view as node diamonds). A paste or a move plans with a pass over the units (`planSetEdit`).
 - From M8-04: the check's costs are in the M8-04 report; the check worker holds a second copy of the
   map's lanes beside the save worker's.
 - From M2-08: the baseline of the world's rebuild, headless Chromium 159 on an Apple M2 Pro at a load
