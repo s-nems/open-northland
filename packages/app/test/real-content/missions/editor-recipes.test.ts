@@ -1,19 +1,26 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { type MapsIndexEntry, mapLobbySlots } from '@open-northland/data';
+import { HALF_CELLS_PER_CELL, type MapsIndexEntry, mapLobbySlots } from '@open-northland/data';
 import { IR_VERSION } from '@open-northland/data/ir-version';
-import type { ScriptDocument, Unit } from '@open-northland/data/map-format';
+import type { Rule, ScriptDocument, Unit } from '@open-northland/data/map-format';
 import { commitDocumentEdit, createHistory, type History } from '@open-northland/editor/history';
-import type { MapModel } from '@open-northland/editor/model';
+import { type MapModel, NO_OBJECT } from '@open-northland/editor/model';
 import {
   attackWaves,
+  attitudeChange,
   commitEndingEdit,
   defeatOnDeath,
   objectiveWithReward,
+  openPath,
+  reachPlace,
+  reinforcements,
+  revealArea,
   setEnding,
   shop,
+  unlock,
+  villageJoins,
 } from '@open-northland/editor/rules';
-import { hexDistanceBetween, type Simulation, systems } from '@open-northland/sim';
+import { components, FOG_STATE, hexDistanceBetween, type Simulation, systems } from '@open-northland/sim';
 import { IDBFactory, IDBKeyRange } from 'fake-indexeddb';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ContentIr } from '../../../src/content/ir/rows.js';
@@ -33,6 +40,7 @@ import { mapSession } from '../../../src/game/match/session-url.js';
 import { directLink, storeRevision, watchedStorage } from '../../entries/editor/save/support.js';
 import { contentDir, hasRealIr, loadContentUnderTest, mapsDir, rawIrUnderTest } from '../helpers.js';
 import {
+  admin,
   createLog,
   eventsOfKind,
   fired,
@@ -45,6 +53,7 @@ import {
   problems,
   run,
   SECOND,
+  teleport,
   withMissionId,
 } from '../playtest/drive.js';
 
@@ -91,15 +100,37 @@ const PEOPLE_ASKED = 5;
  *  soldiers' deaths settling. */
 const SLACK_SECONDS = 20;
 const TIMEOUT_MS = 300_000;
+/** The time the timed recipes below wait, half a minute of play. */
+const TIMED_SECONDS = 30;
+/** Hexes round a point an area of a recipe reaches. */
+const AREA_RANGE = 3;
+/** A scenario with a crossing by sea its own rules make: men on a shore (`p10`), a ship's berth by it
+ *  (`p11`), and a shore to land on across the water (`p12`). */
+const SEA_MAP_ID = 'mroczny_swiat';
+const SEA = { board: 'p10', at: 'p11', arrival: 'p12' } as const;
+/** The small ship, its seats beside the commander's, and how long the crossing may take at most. */
+const SHIP = 'ship_small';
+const SHIP_SEATS = 19;
+const CROSSING_SECONDS = 240;
+/** A moored ship lies this many hexes from the point it moored at, at most: its berth search. */
+const BERTH_HEXES = 9;
+/** A cell node in the map's far corner, out of sight of every seat's people, who stand round its middle. */
+const FAR = { hx: 84, hy: 84 } as const;
+/** Objects a passage removes one by one, and hexes from the arrival point the reinforcements stand. */
+const PASSAGE_OBJECTS = 2;
+const ARRIVAL_HEXES = 6;
 
-/** The map opened as a copy with `edit` made on it, saved and loaded back as the game loads it, and the
- *  world the game builds of it for seat 0, its rules on. */
-async function savedWorld(edit: (model: MapModel, history: History) => void): Promise<Simulation> {
+/** Map `mapId` opened as a copy with `edit` made on it, saved and loaded back as the game loads it, and
+ *  the world the game builds of it for seat 0, its rules on. */
+async function savedWorld(
+  edit: (model: MapModel, history: History) => void,
+  mapId: string = MAP_ID,
+): Promise<Simulation> {
   const ir = rawIrUnderTest() as ContentIr;
   const names = mapContentNamesOf(ir);
   if (names === null) throw new Error('the IR under test has no ground rows');
-  const opened = await openMapForEditing(MAP_ID, names, () => COPY);
-  if (opened.model === null) throw new Error(`${MAP_ID} does not open in the editor: ${opened.why}`);
+  const opened = await openMapForEditing(mapId, names, () => COPY);
+  if (opened.model === null) throw new Error(`${mapId} does not open in the editor: ${opened.why}`);
   const { model } = opened;
   edit(model, createHistory());
   const library = watchedStorage(MAX_INSTALLED_MAP_BYTES);
@@ -389,7 +420,371 @@ describe.skipIf(!hasRealIr())('recipes saved from the editor', () => {
     },
     TIMEOUT_MS,
   );
+
+  it(
+    '„Dotrzyj do miejsca”: once someone of the seat stands in the area, the next objective shows and the page opens',
+    async () => {
+      let page = '';
+      const sim = await savedWorld((model, history) => {
+        bare(model);
+        const next: Rule = {
+          id: 'r1',
+          label: 'Następny cel',
+          active: false,
+          visible: false,
+          require: 'all',
+          conditions: [{ op: 'TimeGone', seconds: TIMED_SECONDS }],
+          actions: [],
+        };
+        const { script } = model.main;
+        const folders = script.folders.map((folder) => ({ ...folder, rules: [next] }));
+        model.setDocument(null, 'script', { ...script, folders }, ['rules']);
+        const edit = reachPlace(
+          model,
+          {
+            who: { seat: HUMAN },
+            area: { place: { kind: 'area', ...FAR, range: AREA_RANGE }, label: 'Obóz' },
+            page: { title: 'Na miejscu', body: 'Dotarłeś do obozu.' },
+            reveal: null,
+            next: next.id,
+          },
+          { folder: 'Dotrzyj do miejsca', rule: (area) => `Dotarcie: ${area.label}`, page: 'Dotarcie' },
+        );
+        commitDocumentEdit(model, history, edit.edit);
+        page = model.main.briefing.pages.at(-1)?.id ?? '';
+      });
+      const log = createLog();
+      run(sim, log, SLACK_SECONDS * SECOND);
+      expect(fired(sim, 1), 'nobody of seat 0 is there yet').toBe(false);
+      expect(sim.missionStatus()[0]).toMatchObject({ active: false, visible: false });
+      const [walker] = personsOf(sim, HUMAN);
+      if (walker === undefined) throw new Error('seat 0 has nobody');
+      const there = teleport(sim, log, [walker], FAR.hx, FAR.hy);
+      expect(hexDistanceBetween(there.hx, there.hy, FAR.hx, FAR.hy)).toBeLessThanOrEqual(AREA_RANGE);
+      runUntil(sim, log, 1, 1, SLACK_SECONDS);
+      expect(fired(sim, 1), missionTable(sim)).toBe(true);
+      expect(eventsOfKind(log, 'missionCutscene').map((event) => `pg${event.page}`)).toEqual([page]);
+      // The next objective is on and listed, and its own clock runs from now.
+      expect(sim.missionStatus()[0]).toMatchObject({ active: true, visible: true });
+      runUntil(sim, log, 0, 1, TIMED_SECONDS + SLACK_SECONDS);
+      expect(fired(sim, 0), missionTable(sim)).toBe(true);
+      expect(problems(log)).toEqual([]);
+    },
+    TIMEOUT_MS,
+  );
+
+  it(
+    '„Odkryj obszar”: after its time the area is revealed to the seat and the camera moves to the point',
+    async () => {
+      const centre = FAR;
+      const sim = await savedWorld((model, history) => {
+        bare(model);
+        const edit = revealArea(
+          model,
+          {
+            player: HUMAN,
+            area: { place: { kind: 'area', ...centre, range: AREA_RANGE }, label: 'Obóz' },
+            trigger: { kind: 'time', seconds: TIMED_SECONDS },
+            camera: { place: { kind: 'point', ...centre }, label: 'Widok' },
+          },
+          { folder: 'Odkryj obszar', rule: 'Odkrycie' },
+        );
+        commitDocumentEdit(model, history, edit.edit);
+      });
+      const log = createLog();
+      admin(sim, { kind: 'setFogMode', mode: components.FOG_MODE.CLASSIC });
+      const cell = () =>
+        sim.fog?.stateAt(HUMAN, centre.hx / HALF_CELLS_PER_CELL, centre.hy / HALF_CELLS_PER_CELL);
+      run(sim, log, (TIMED_SECONDS - EARLY_SECONDS) * SECOND);
+      expect(fired(sim, 0), missionTable(sim)).toBe(false);
+      expect(cell()).toBe(FOG_STATE.UNEXPLORED);
+      runUntil(sim, log, 0, 1, EARLY_SECONDS + SLACK_SECONDS);
+      expect(fired(sim, 0), missionTable(sim)).toBe(true);
+      expect(cell()).toBe(FOG_STATE.VISIBLE);
+      expect(eventsOfKind(log, 'missionCamera').map((event) => event.point)).toEqual([centre]);
+      expect(problems(log)).toEqual([]);
+    },
+    TIMEOUT_MS,
+  );
+
+  it(
+    '„Zmiana stosunku”: after its time both seats are friendly toward each other, the attitude locked',
+    async () => {
+      const sim = await savedWorld((model, history) => {
+        bare(model);
+        const edit = attitudeChange(
+          model,
+          {
+            player: HUMAN,
+            other: ATTACKER,
+            stance: 'friend',
+            trigger: { kind: 'time', seconds: TIMED_SECONDS },
+            lock: true,
+            page: null,
+          },
+          { folder: 'Zmiana stosunku', rule: 'Zmiana stosunku', page: 'Zmiana stosunku' },
+        );
+        commitDocumentEdit(model, history, edit.edit);
+      });
+      const log = createLog();
+      const stances = () => [
+        components.diplomacyStance(sim.world, HUMAN, ATTACKER),
+        components.diplomacyStance(sim.world, ATTACKER, HUMAN),
+        components.diplomacyLocked(sim.world, HUMAN, ATTACKER),
+      ];
+      run(sim, log, (TIMED_SECONDS - EARLY_SECONDS) * SECOND);
+      expect(stances()).not.toContain('friend');
+      runUntil(sim, log, 0, 1, EARLY_SECONDS + SLACK_SECONDS);
+      expect(fired(sim, 0), missionTable(sim)).toBe(true);
+      expect(stances()).toEqual(['friend', 'friend', true]);
+      expect(problems(log)).toEqual([]);
+    },
+    TIMEOUT_MS,
+  );
+
+  it(
+    '„Wioska się przyłącza”: once the player reaches the village, everyone of the village is the player’s',
+    async () => {
+      const village = FAR;
+      const sim = await savedWorld((model, history) => {
+        bare(model);
+        const edit = villageJoins(
+          model,
+          {
+            village: ATTACKER,
+            player: HUMAN,
+            trigger: {
+              kind: 'reached',
+              who: { seat: HUMAN },
+              area: { place: { kind: 'area', ...village, range: AREA_RANGE }, label: 'Wioska' },
+            },
+            page: null,
+          },
+          { folder: 'Wioska się przyłącza', rule: 'Wioska się przyłącza', page: 'Wioska' },
+        );
+        commitDocumentEdit(model, history, edit.edit);
+      });
+      const log = createLog();
+      run(sim, log, SLACK_SECONDS * SECOND);
+      expect(fired(sim, 0), 'the player is not at the village yet').toBe(false);
+      const ours = personsOf(sim, HUMAN).length;
+      const theirs = personsOf(sim, ATTACKER).length;
+      expect(theirs).toBeGreaterThan(0);
+      const [walker] = personsOf(sim, HUMAN);
+      if (walker === undefined) throw new Error('seat 0 has nobody');
+      teleport(sim, log, [walker], village.hx, village.hy);
+      runUntil(sim, log, 0, 1, SLACK_SECONDS);
+      expect(fired(sim, 0), missionTable(sim)).toBe(true);
+      expect([personsOf(sim, ATTACKER).length, personsOf(sim, HUMAN).length]).toEqual([0, ours + theirs]);
+      expect(problems(log)).toEqual([]);
+    },
+    TIMEOUT_MS,
+  );
+
+  it(
+    '„Odblokuj”: after its time the seat may build a building it could not, ban lifted and discovered',
+    async () => {
+      const { merge } = await loadContentUnderTest();
+      let house = '';
+      let tribe = 0;
+      const sim = await savedWorld((model, history) => {
+        bare(model);
+        const seat = model.main.script.seats.find((row) => row.seat === HUMAN);
+        tribe = merge.content.tribes.find((row) => row.id === seat?.tribe)?.typeId ?? 0;
+        house = merge.content.buildings.at(-1)?.id ?? '';
+        const edit = unlock(
+          model,
+          {
+            player: HUMAN,
+            tribe: seat?.tribe ?? '',
+            thing: { kind: 'house', houseType: house },
+            trigger: { kind: 'time', seconds: TIMED_SECONDS },
+            page: null,
+          },
+          { folder: 'Odblokuj', rule: 'Odblokowanie', page: 'Odblokowanie' },
+        );
+        commitDocumentEdit(model, history, edit.edit);
+      });
+      const log = createLog();
+      const type = merge.content.buildings.find((row) => row.id === house)?.typeId ?? 0;
+      const status = () => {
+        const { allowed, enabled } = sim.unlockStatus('house', type, tribe, HUMAN);
+        return { allowed, enabled };
+      };
+      run(sim, log, (TIMED_SECONDS - EARLY_SECONDS) * SECOND);
+      expect(status()).not.toEqual({ allowed: true, enabled: true });
+      runUntil(sim, log, 0, 1, EARLY_SECONDS + SLACK_SECONDS);
+      expect(fired(sim, 0), missionTable(sim)).toBe(true);
+      expect(status()).toEqual({ allowed: true, enabled: true });
+      expect(problems(log)).toEqual([]);
+    },
+    TIMEOUT_MS,
+  );
+
+  it(
+    '„Otwórz przejście”: after its time the objects picked are gone from the map, and the others stay',
+    async () => {
+      let picked: { hx: number; hy: number }[] = [];
+      const sim = await savedWorld((model, history) => {
+        bare(model);
+        picked = objectNodes(model).slice(0, PASSAGE_OBJECTS);
+        const edit = openPath(
+          model,
+          {
+            objects: {
+              kind: 'points',
+              points: picked.map((at) => ({ place: { kind: 'point', ...at }, label: 'Przejście' })),
+            },
+            trigger: { kind: 'time', seconds: TIMED_SECONDS },
+            sound: null,
+            page: null,
+          },
+          { folder: 'Otwórz przejście', rule: 'Przejście', page: 'Przejście' },
+        );
+        commitDocumentEdit(model, history, edit.edit);
+      });
+      const log = createLog();
+      const ids = authoredAt(sim, picked);
+      expect(ids).toHaveLength(PASSAGE_OBJECTS);
+      run(sim, log, (TIMED_SECONDS - EARLY_SECONDS) * SECOND);
+      expect(sim.landscapeEdits().removed.filter((id) => ids.includes(id))).toEqual([]);
+      runUntil(sim, log, 0, 1, EARLY_SECONDS + SLACK_SECONDS);
+      expect(fired(sim, 0), missionTable(sim)).toBe(true);
+      expect(sim.landscapeEdits().removed).toEqual(ids.toSorted((a, b) => a - b));
+      expect(problems(log)).toEqual([]);
+    },
+    TIMEOUT_MS,
+  );
+
+  it(
+    '„Posiłki” by land: after its time the seat gets its men at the arrival point and the camera goes there',
+    async () => {
+      const soldier = await soldierJob();
+      let arrival = { hx: 0, hy: 0 };
+      const sim = await savedWorld((model, history) => {
+        bare(model);
+        const at = unitOf(model, HUMAN);
+        arrival = { hx: at.hx, hy: at.hy };
+        const edit = reinforcements(
+          model,
+          {
+            player: HUMAN,
+            tribe: at.tribe,
+            troops: [{ job: soldier, amount: REWARD_MEN }],
+            arrival: { place: { kind: 'point', ...arrival }, label: 'Posiłki' },
+            ship: null,
+            trigger: { kind: 'time', seconds: TIMED_SECONDS },
+            camera: true,
+            page: null,
+          },
+          { folder: 'Posiłki', rule: 'Posiłki', page: 'Posiłki', men: 'Posiłki', ship: 'Statek posiłków' },
+        );
+        commitDocumentEdit(model, history, edit.edit);
+      });
+      const log = createLog();
+      const before = personsOf(sim, HUMAN, soldier);
+      run(sim, log, (TIMED_SECONDS - EARLY_SECONDS) * SECOND);
+      expect(personsOf(sim, HUMAN, soldier)).toHaveLength(before.length);
+      runUntil(sim, log, 0, 1, EARLY_SECONDS + SLACK_SECONDS);
+      expect(fired(sim, 0), missionTable(sim)).toBe(true);
+      const came = personsOf(sim, HUMAN, soldier).filter((man) => !before.includes(man));
+      expect(came).toHaveLength(REWARD_MEN);
+      for (const man of came) {
+        const at = nodeOf(sim, man);
+        expect(hexDistanceBetween(at.hx, at.hy, arrival.hx, arrival.hy)).toBeLessThanOrEqual(ARRIVAL_HEXES);
+      }
+      expect(eventsOfKind(log, 'missionCamera').map((event) => event.point)).toEqual([arrival]);
+      expect(problems(log)).toEqual([]);
+    },
+    TIMEOUT_MS,
+  );
+
+  it(
+    '„Posiłki” by ship: the men appear on the shore, board the ship with its commander, and it moors at the arrival',
+    async () => {
+      const soldier = await soldierJob();
+      let men = 0;
+      let ship = 0;
+      let arrival = { hx: 0, hy: 0 };
+      const sim = await savedWorld((model, history) => {
+        bare(model);
+        const landing = model.main.script.places.find((place) => place.id === SEA.arrival);
+        arrival = { hx: landing?.hx ?? 0, hy: landing?.hy ?? 0 };
+        const edit = reinforcements(
+          model,
+          {
+            player: HUMAN,
+            tribe: model.main.script.seats.find((row) => row.seat === HUMAN)?.tribe ?? '',
+            troops: [{ job: soldier, amount: MEN }],
+            arrival: { held: SEA.arrival },
+            ship: { vehicleType: SHIP, seats: SHIP_SEATS, at: { held: SEA.at }, board: { held: SEA.board } },
+            trigger: { kind: 'time', seconds: TIMED_SECONDS },
+            camera: false,
+            page: null,
+          },
+          { folder: 'Posiłki', rule: 'Posiłki', page: 'Posiłki', men: 'Posiłki', ship: 'Statek posiłków' },
+        );
+        commitDocumentEdit(model, history, edit.edit);
+        const [people, vehicles] = model.main.script.groups.slice(-2);
+        men = people?.number ?? 0;
+        ship = vehicles?.number ?? 0;
+      }, SEA_MAP_ID);
+      const log = createLog();
+      runUntil(sim, log, 0, 1, TIMED_SECONDS + SLACK_SECONDS);
+      expect(fired(sim, 0), missionTable(sim)).toBe(true);
+      const [vessel] = withMissionId(sim, ship).filter((entity) => sim.world.has(entity, components.Vehicle));
+      if (vessel === undefined) throw new Error('no ship came');
+      expect(components.ownerOf(sim.world, vessel)).toBe(HUMAN);
+      // People and vehicles count groups apart, so the soldiers are told from the commander by trade.
+      const soldiers = new Set(personsOf(sim, HUMAN, soldier));
+      const crew = withMissionId(sim, men).filter((man) => soldiers.has(man));
+      expect(crew).toHaveLength(MEN);
+      // Every man walks aboard, and the ship crosses to the arrival point and moors there.
+      const aboard = () =>
+        crew.filter((man) => sim.world.tryGet(man, components.Rider)?.vehicle === vessel).length;
+      const moored = () => {
+        const state = sim.world.get(vessel, components.Vehicle);
+        const at = state.mooring;
+        return (
+          state.moored &&
+          at !== null &&
+          hexDistanceBetween(at.hx, at.hy, arrival.hx, arrival.hy) <= BERTH_HEXES
+        );
+      };
+      for (let tick = 0; tick < CROSSING_SECONDS * SECOND && !(moored() && aboard() === MEN); tick++)
+        run(sim, log, 1);
+      expect([aboard(), moored()]).toEqual([MEN, true]);
+      // Moored, they stay aboard: nothing orders them off, as the form says.
+      run(sim, log, SLACK_SECONDS * SECOND);
+      expect(aboard()).toBe(MEN);
+      expect(problems(log)).toEqual([]);
+    },
+    TIMEOUT_MS,
+  );
 });
+
+/** The nodes of the main map that hold a landscape object, in reading order. */
+function objectNodes(model: MapModel): { hx: number; hy: number }[] {
+  const { width, lanes } = model.main.terrain;
+  const across = width * HALF_CELLS_PER_CELL;
+  const nodes: { hx: number; hy: number }[] = [];
+  lanes.objectType.forEach((type, node) => {
+    if (type !== NO_OBJECT) nodes.push({ hx: node % across, hy: Math.floor(node / across) });
+  });
+  return nodes;
+}
+
+/** The authored ids of the world's landscape placements standing on `nodes`. */
+function authoredAt(sim: Simulation, nodes: readonly { hx: number; hy: number }[]): number[] {
+  const placements = sim.terrain?.landscapes?.placements;
+  if (placements === undefined) throw new Error('the world has no landscape');
+  const rows = Array.isArray(placements)
+    ? placements
+    : Array.from({ length: placements.length }, (_, at) => placements.at(at));
+  return nodes.flatMap(({ hx, hy }) =>
+    rows.filter((row) => row.hx === hx && row.hy === hy).map((row) => row.id),
+  );
+}
 
 /** The first soldiers' trade of the content under test. */
 async function soldierJob(): Promise<string> {
