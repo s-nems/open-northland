@@ -2,6 +2,7 @@ export const save = {
   label: 'Stan zapisu mapy',
   state: {
     copy: 'Kopia, niezapisana',
+    copyChanged: 'Kopia, niezapisane zmiany',
     unsaved: 'Niezapisane zmiany',
     saving: 'Zapisywanie…',
     savingCopy: 'Zapisuję kopię…',
@@ -9,6 +10,12 @@ export const save = {
     failed: 'Nie zapisano',
   },
   tipSavedAt: '{state}. Ostatni zapis: {time}',
+  copyChanges: {
+    one: 'Kopia: {count} niezapisana zmiana',
+    few: 'Kopia: {count} niezapisane zmiany',
+    many: 'Kopia: {count} niezapisanych zmian',
+  },
+  tipCopy: 'Nic z tej kopii nie jest zachowane do pierwszego zapisu (Ctrl+S).',
   about: {
     copy: 'To kopia mapy z gry. Zapis doda ją do „Moich map” jako nową mapę, a mapa z gry zostanie bez zmian.',
     mission: 'Kopia to osobna mapa poza kampanią.',
@@ -24,6 +31,8 @@ export const save = {
     changed:
       'Tę mapę zapisano w międzyczasie w innym oknie: w „Moich mapach” jest teraz tamta wersja. Żeby jej nie nadpisać, edytor nie zapisze na niej twoich zmian.',
     removed: 'Zapisaną mapę usunięto w międzyczasie z „Moich map”, na przykład w innym oknie.',
+    binned:
+      'Tę mapę przeniesiono w międzyczasie do kosza, na przykład w innym oknie. „Przywróć i zapisz” wyjmie ją z kosza razem z twoimi zmianami.',
     failed: 'Nie udało się zapisać mapy.',
   },
   details: 'Szczegóły',
@@ -43,11 +52,12 @@ export const save = {
     saveAsNew: 'Zapisz jako nową mapę',
     openStored: 'Wczytaj zapisaną wersję',
     openLibrary: 'Otwórz Moje mapy',
+    restoreAndSave: 'Przywróć i zapisz',
   },
   saveKey: 'Ctrl+S',
   toast: {
     saved: 'Mapa zapisana.',
-    savedCopy: 'Mapa zapisana w „Moich mapach” jako „{name}”.',
+    savedCopy: 'Mapa zapisana w „Moich mapach” jako „{name}”. Od teraz zapisuje się sama.',
     failed: 'Nie udało się zapisać mapy. Powód jest pod „Nie zapisano” na górnym pasku.',
   },
   leave: {

@@ -257,6 +257,16 @@
 .on-hud .editor-save[data-state="copy"] .editor-save__mark {
   border-style: dashed;
 }
+/* An edited copy nothing keeps yet: the count and its sign in the warning colour. */
+.on-hud .editor-save[data-state="copyChanged"] {
+  color: var(--warning);
+  font-weight: 700;
+}
+.on-hud .editor-save[data-state="copyChanged"] .editor-save__mark {
+  border-color: var(--warning);
+  border-style: dashed;
+  color: var(--warning);
+}
 .on-hud .editor-save[data-state="saving"] .editor-save__mark {
   border-color: #c1baa8 #c1baa8 #c1baa8 transparent;
   animation: editor-save-turn 0.9s linear infinite;

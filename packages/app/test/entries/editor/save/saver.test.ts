@@ -376,7 +376,7 @@ describe('saving the open map into the web library', () => {
     expect(await saver.save()).toEqual({ saved: false, failure: { kind: 'removed' } });
   });
 
-  it('says the map was removed once another window moved it into the bin, and writes nothing over it', async () => {
+  it('says a map another window moved into the bin is there, writes nothing over it, and saves once it is back', async () => {
     const { storage, open } = watchedStorage();
     const model = copiedModel();
     const saver = saverOf(model, false, () => directLink(open));
@@ -387,8 +387,50 @@ describe('saving the open map into the web library', () => {
     const binned = { ...stored, revision: storeRevision(), editor: { ...stored.editor, binnedAt: 1 } };
     await library.update(binned, new Map(), stored.revision);
     retitle(model, 'Moja');
-    expect(await saver.save()).toEqual({ saved: false, failure: { kind: 'removed' } });
+    expect(await saver.save()).toEqual({ saved: false, failure: { kind: 'binned' } });
     expect(await library.list()).toEqual([binned]);
+    // Another window takes it out of the bin: the next save goes through, the edit with it.
+    const restored = { ...binned, revision: storeRevision(), editor: { ...binned.editor, binnedAt: null } };
+    await library.update(restored, new Map(), binned.revision);
+    expect(await saver.save()).toMatchObject({ saved: true, mapId: COPY_ID });
+    expect([saver.status, saver.failure]).toEqual(['saved', null]);
+    expect((await storedMap(storage, COPY_ID)).meta.title).toEqual({ pol: 'Moja' });
+  });
+
+  it('takes a map out of the bin with the edits made since when asked, and never on a plain save', async () => {
+    const { storage, open } = watchedStorage();
+    const model = copiedModel();
+    const saver = saverOf(model, false, () => directLink(open));
+    await saver.save();
+    const library = createInstalledMapStore(storage, { budget: null });
+    const [stored] = await library.list();
+    if (stored?.editor === undefined) throw new Error('the copy is not an editor map');
+    await library.update(
+      { ...stored, revision: storeRevision(), editor: { ...stored.editor, binnedAt: 1 } },
+      new Map(),
+      stored.revision,
+    );
+    retitle(model, 'Z kosza');
+    expect((await saver.save()).saved).toBe(false);
+    expect(await saver.restoreAndSave()).toMatchObject({ saved: true, mapId: COPY_ID });
+    const [back] = await library.list();
+    expect(back?.editor?.binnedAt).toBeNull();
+    expect((await storedMap(storage, COPY_ID)).meta.title).toEqual({ pol: 'Z kosza' });
+  });
+
+  it('refuses a map somebody else wrote since it went into the bin and back', async () => {
+    const { storage, open } = watchedStorage();
+    const model = copiedModel();
+    const saver = saverOf(model, false, () => directLink(open));
+    await saver.save();
+    // Another window opens the stored map and saves it.
+    const other = openMapModel((await storedMap(storage, COPY_ID)).map);
+    const elsewhere = saverOf(other, true, () => directLink(open));
+    retitle(other, 'Cudza');
+    expect((await elsewhere.save()).saved).toBe(true);
+    retitle(model, 'Moja');
+    expect(await saver.save()).toEqual({ saved: false, failure: { kind: 'changed' } });
+    expect((await storedMap(storage, COPY_ID)).meta.title).toEqual({ pol: 'Cudza' });
   });
 
   it('fails the save a dead worker held and saves through a new one, the map as it then stands', async () => {

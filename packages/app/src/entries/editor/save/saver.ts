@@ -70,6 +70,9 @@ export interface MapSaver {
   /** Saves the map as it is open under a new identity, named as a copy, and leaves the stored one
    *  alone. A copy the editor opened takes its copy name in the model at its first save. */
   saveCopy(copy: CopyStamp): Promise<SaveOutcome>;
+  /** Saves the map over its stored version in the bin, which takes it out of the bin; a plain save
+   *  refuses a map somebody moved there. */
+  restoreAndSave(): Promise<SaveOutcome>;
   /** Whether a field holds typing of the map the model has not taken yet, which no save holds. */
   readonly typing: boolean;
   /** Tells whether a field holds typing of the map the model has not taken yet. */
@@ -78,6 +81,9 @@ export interface MapSaver {
   listen(listener: () => void): () => void;
   dispose(): void;
 }
+
+/** What a save writes: the open map, the open map out of the bin, or a copy under a new identity. */
+type SaveKind = 'plain' | 'restore' | 'copy';
 
 /** A save asked for: the model's change count it carries once started, null while it waits. */
 interface AskedSave {
@@ -102,7 +108,7 @@ export function createMapSaver(deps: MapSaverDeps): MapSaver {
   );
   let failure: SaveFailure | null = null;
   /** The newest save of each kind not yet ended, which may answer the next one asked for. */
-  const newest: Record<'plain' | 'copy', AskedSave | null> = { plain: null, copy: null };
+  const newest: Record<SaveKind, AskedSave | null> = { plain: null, restore: null, copy: null };
   /** Saves asked for and not yet ended; each starts once the one before it ended. */
   let asked = 0;
   let queue: Promise<unknown> = Promise.resolve();
@@ -206,6 +212,7 @@ export function createMapSaver(deps: MapSaverDeps): MapSaver {
     copy: CopyStamp | undefined,
     at: number,
     state: object | undefined,
+    restore: boolean,
   ): Promise<SaveOutcome> => {
     const stamp = deps.stamp();
     const response = await ask({
@@ -214,6 +221,7 @@ export function createMapSaver(deps: MapSaverDeps): MapSaver {
       assets: assetsToSend(copy !== undefined),
       stamp,
       ...(copy === undefined ? {} : { copy }),
+      ...(restore ? { restore: true } : {}),
     });
     if (response.kind === 'refused') {
       failure = response.failure;
@@ -250,8 +258,7 @@ export function createMapSaver(deps: MapSaverDeps): MapSaver {
       });
     return undefined;
   };
-  const start = (copy?: CopyStamp): Promise<SaveOutcome> => {
-    const kind = copy === undefined ? 'plain' : 'copy';
+  const start = (kind: SaveKind, copy?: CopyStamp): Promise<SaveOutcome> => {
     const last = newest[kind];
     if (last !== null && (last.at === null || last.at === model.generation)) return last.outcome;
     let at: number | null = null;
@@ -260,7 +267,7 @@ export function createMapSaver(deps: MapSaverDeps): MapSaver {
       // A worker started now takes the map as it stands, before the changes are read.
       connected();
       at = model.generation;
-      return run(stamp, at, deps.history?.state);
+      return run(stamp, at, deps.history?.state, kind === 'restore');
     };
     const outcome = (asked === 0 ? begin() : queue.then(begin)).finally(() => {
       asked -= 1;
@@ -306,8 +313,9 @@ export function createMapSaver(deps: MapSaverDeps): MapSaver {
     get savedAt() {
       return savedAt;
     },
-    save: () => start(),
-    saveCopy: (copy) => start(copy),
+    save: () => start('plain'),
+    saveCopy: (copy) => start('copy', copy),
+    restoreAndSave: () => start('restore'),
     get typing() {
       return typing;
     },

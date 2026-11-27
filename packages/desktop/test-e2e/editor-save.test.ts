@@ -70,10 +70,7 @@ test('saves a copy of a game map through the shell, opens it again after a relau
     let page = await editor(MAP);
     assert.deepEqual(await records(page), [], 'a fresh profile holds no map');
     await edit(page, TITLE, RAISED_TO);
-    // The first Ctrl+S of a copy says what the save does; the second stores it.
-    await page.keyboard.press('Control+s');
-    await page.locator('.editor-savestate').waitFor();
-    assert.deepEqual(await records(page), [], 'nothing is stored before the author was told');
+    // The first Ctrl+S of a copy stores it at once under its copy name.
     await page.keyboard.press('Control+s');
     const mapId = String(await (await saved(page)).jsonValue());
     const [first, ...others] = await records(page);

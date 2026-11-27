@@ -2,6 +2,7 @@ export const save = {
   label: '地图的保存状态',
   state: {
     copy: '副本，尚未保存',
+    copyChanged: '副本，有未保存的更改',
     unsaved: '有未保存的更改',
     saving: '正在保存…',
     savingCopy: '正在保存副本…',
@@ -9,6 +10,12 @@ export const save = {
     failed: '未保存',
   },
   tipSavedAt: '{state}。上次保存：{time}',
+  copyChanges: {
+    one: '副本：{count}处未保存的更改',
+    few: '副本：{count}处未保存的更改',
+    many: '副本：{count}处未保存的更改',
+  },
+  tipCopy: '首次保存（Ctrl+S）之前，这份副本的内容都不会保留。',
   about: {
     copy: '这是游戏地图的副本。保存后它会作为新地图加入“我的地图”，游戏中的地图保持不变。',
     mission: '副本是战役之外的一张独立地图。',
@@ -24,6 +31,8 @@ export const save = {
     changed:
       '这张地图已在另一个窗口中保存，“我的地图”中现在是那个版本。为了不覆盖它，编辑器不会把你的更改保存到它上面。',
     removed: '已保存的地图在此期间已从“我的地图”中移除，例如在另一个窗口。',
+    binned:
+      '这张地图在此期间已被移入回收站，例如在另一个窗口。“恢复并保存”会把它连同你的更改从回收站中取出。',
     failed: '无法保存地图。',
   },
   details: '详情',
@@ -42,11 +51,12 @@ export const save = {
     saveAsNew: '另存为新地图',
     openStored: '载入已保存的版本',
     openLibrary: '打开“我的地图”',
+    restoreAndSave: '恢复并保存',
   },
   saveKey: 'Ctrl+S',
   toast: {
     saved: '地图已保存。',
-    savedCopy: '地图已保存到“我的地图”，名为“{name}”。',
+    savedCopy: '地图已保存到“我的地图”，名为“{name}”。从现在起它会自动保存。',
     failed: '无法保存地图。原因见顶栏的“未保存”。',
   },
   leave: {

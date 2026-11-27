@@ -26,13 +26,11 @@ const failed = (failure: SaveFailure, savedAt: string | null = TODAY, unsavedSte
 
 describe('the save state as the author reads it', () => {
   it('says a copy is not in the library yet and what its first save does, before any save', () => {
-    for (const status of ['saved', 'unsaved'] as const) {
-      const copy = view({ status, stored: false, failure: null, savedAt: null });
-      expect(copy).toMatchObject({ mark: 'copy', label: 'Kopia, niezapisana', actions: ['saveCopy'] });
-      expect(copy.lines).toEqual([
-        'To kopia mapy z gry. Zapis doda ją do „Moich map” jako nową mapę, a mapa z gry zostanie bez zmian.',
-      ]);
-    }
+    const copy = view({ status: 'saved', stored: false, failure: null, savedAt: null });
+    expect(copy).toMatchObject({ mark: 'copy', label: 'Kopia, niezapisana', actions: ['saveCopy'] });
+    expect(copy.lines).toEqual([
+      'To kopia mapy z gry. Zapis doda ją do „Moich map” jako nową mapę, a mapa z gry zostanie bez zmian.',
+    ]);
   });
 
   it('says a copy of a campaign mission is a map of its own, with the sub-maps it has', () => {
@@ -90,6 +88,29 @@ describe('the save state as the author reads it', () => {
       'Tę mapę zapisano w międzyczasie w innym oknie: w „Moich mapach” jest teraz tamta wersja. Żeby jej nie nadpisać, edytor nie zapisze na niej twoich zmian.',
       'Twoje zmiany są w otwartym edytorze: pracujesz dalej, cofanie działa. Przepadną dopiero, gdy zamkniesz edytor bez zapisu.',
     ]);
+  });
+
+  it('says a map moved into the bin is there and offers to take it out with the edits', () => {
+    const binned = failed({ kind: 'binned' });
+    expect(binned.actions).toEqual(['restoreAndSave', 'saveAsNew']);
+    expect(binned.lines[0]).toContain('przeniesiono w międzyczasie do kosza');
+    expect(binned.lines[1]).toBe('Ostatni zapis z 14:32 jest nienaruszony.');
+  });
+
+  it('counts the changes of an edited copy, which nothing keeps until its first save', () => {
+    const edited = view({ status: 'unsaved', stored: false, failure: null, savedAt: null, unsavedSteps: 3 });
+    expect(edited).toMatchObject({
+      mark: 'copyChanged',
+      label: 'Kopia: 3 niezapisane zmiany',
+      actions: ['saveCopy'],
+    });
+    expect(edited.tip).toBe(
+      'Kopia: 3 niezapisane zmiany. Nic z tej kopii nie jest zachowane do pierwszego zapisu (Ctrl+S).',
+    );
+    expect(edited.lines.at(-1)).toBe('Nic z tej kopii nie jest zachowane do pierwszego zapisu (Ctrl+S).');
+    expect(view({ status: 'unsaved', stored: false, failure: null, savedAt: null }).label).toBe(
+      'Kopia, niezapisane zmiany',
+    );
   });
 
   it('says a removed map is gone and offers only a save as a new map', () => {

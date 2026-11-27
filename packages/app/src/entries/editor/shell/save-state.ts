@@ -27,6 +27,7 @@ const DIALOG_WIDTH = 520;
 /** The glyph of each state: a tick once saved, a warning sign when refused, none while a dot shows. */
 const MARK_GLYPH: Readonly<Record<SaveMark, string>> = {
   copy: '',
+  copyChanged: SHELL_GLYPH.warning,
   unsaved: '',
   saving: '',
   saved: GLYPH.check,
@@ -122,6 +123,8 @@ export function createSaveState(deps: SaveStateDeps): SaveState {
     const wasStored = saver.stored;
     return finish(await saver.save(), wasStored);
   };
+  /** Takes the map out of the bin somebody moved it into, with the edits made since. */
+  const restoreAndSave = async (): Promise<boolean> => finish(await saver.restoreAndSave(), true);
   /** Whether a copy saves now, which holds the editor until the copy opens. */
   let copying = false;
   /** Saves the map as a new one and goes on to `then` with it, where the stored map may not be
@@ -169,6 +172,7 @@ export function createSaveState(deps: SaveStateDeps): SaveState {
     saveAsNew: () => void saveAsNew(deps.onOpen),
     openStored: askToOpenStored,
     openLibrary: () => deps.openLibrary(),
+    restoreAndSave: () => void restoreAndSave(),
   };
 
   const show = (): void => {
@@ -217,10 +221,16 @@ export function createSaveState(deps: SaveStateDeps): SaveState {
       actions: {
         cancel: words.leave.stay,
         choices: [{ label: words.leave.discard, run: leave }],
-        // A map stored as another's or gone leaves only by a save under a new identity.
+        // A map stored as another's or gone leaves only by a save under a new identity, and one in the
+        // bin by taking it out with the edits.
         primary: !mayRetry(failure)
           ? { label: words.leave.saveAsNewAndLeave, run: () => void saveAsNew(leave) }
-          : { label: failure === null ? words.leave.saveAndLeave : words.action.retry, run: saveAndLeave },
+          : failure?.kind === 'binned'
+            ? {
+                label: words.action.restoreAndSave,
+                run: () => void restoreAndSave().then((saved) => saved && leaveAfterAsking(leave)),
+              }
+            : { label: failure === null ? words.leave.saveAndLeave : words.action.retry, run: saveAndLeave },
         startOn: 'cancel',
       },
     });
@@ -254,10 +264,9 @@ export function createSaveState(deps: SaveStateDeps): SaveState {
   return {
     popover,
     shortcut() {
-      // A copy's first save and a refused one say what a save does before it is made; a save that
-      // runs was confirmed, and the key saves after it what changed since.
-      const plain = (saver.stored || saver.status === 'saving') && saver.status !== 'failed';
-      if (plain || popover.open) void save();
+      // A refused save says why before it is tried again; every other save runs at once, a copy's
+      // first one included, whose toast says under which name the library took it.
+      if (saver.status !== 'failed' || popover.open) void save();
       else deps.toggle(popover);
     },
     leaveAfterAsking,

@@ -2,6 +2,7 @@ export const save = {
   label: '地圖的儲存狀態',
   state: {
     copy: '副本，尚未儲存',
+    copyChanged: '副本，有未儲存的變更',
     unsaved: '有未儲存的變更',
     saving: '正在儲存…',
     savingCopy: '正在儲存副本…',
@@ -9,6 +10,12 @@ export const save = {
     failed: '未儲存',
   },
   tipSavedAt: '{state}。上次儲存：{time}',
+  copyChanges: {
+    one: '副本：{count}處未儲存的變更',
+    few: '副本：{count}處未儲存的變更',
+    many: '副本：{count}處未儲存的變更',
+  },
+  tipCopy: '首次儲存（Ctrl+S）之前，這份副本的內容都不會保留。',
   about: {
     copy: '這是遊戲地圖的副本。儲存後它會作為新地圖加入「我的地圖」，遊戲中的地圖保持不變。',
     mission: '副本是戰役之外的一張獨立地圖。',
@@ -24,6 +31,8 @@ export const save = {
     changed:
       '這張地圖已在另一個視窗中儲存，「我的地圖」中現在是那個版本。為了不覆寫它，編輯器不會把你的變更儲存到它上面。',
     removed: '已儲存的地圖在此期間已從「我的地圖」中移除，例如在另一個視窗。',
+    binned:
+      '這張地圖在此期間已被移入資源回收筒，例如在另一個視窗。「還原並儲存」會把它連同你的變更從資源回收筒中取出。',
     failed: '無法儲存地圖。',
   },
   details: '詳情',
@@ -42,11 +51,12 @@ export const save = {
     saveAsNew: '另存為新地圖',
     openStored: '載入已儲存的版本',
     openLibrary: '開啟「我的地圖」',
+    restoreAndSave: '還原並儲存',
   },
   saveKey: 'Ctrl+S',
   toast: {
     saved: '地圖已儲存。',
-    savedCopy: '地圖已儲存到「我的地圖」，名為「{name}」。',
+    savedCopy: '地圖已儲存到「我的地圖」，名為「{name}」。從現在起它會自動儲存。',
     failed: '無法儲存地圖。原因見頂列的「未儲存」。',
   },
   leave: {

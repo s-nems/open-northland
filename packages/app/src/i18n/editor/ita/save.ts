@@ -2,6 +2,7 @@ export const save = {
   label: 'Stato del salvataggio della mappa',
   state: {
     copy: 'Copia, non salvata',
+    copyChanged: 'Copia, modifiche non salvate',
     unsaved: 'Modifiche non salvate',
     saving: 'Salvataggio…',
     savingCopy: 'Salvo la copia…',
@@ -9,6 +10,12 @@ export const save = {
     failed: 'Non salvata',
   },
   tipSavedAt: '{state}. Ultimo salvataggio: {time}',
+  copyChanges: {
+    one: 'Copia: {count} modifica non salvata',
+    few: 'Copia: {count} modifiche non salvate',
+    many: 'Copia: {count} modifiche non salvate',
+  },
+  tipCopy: 'Di questa copia non si conserva nulla fino al primo salvataggio (Ctrl+S).',
   about: {
     copy: "Questa è una copia di una mappa del gioco. Salvandola entra in «Le mie mappe» come nuova mappa, e la mappa del gioco resta com'è.",
     mission: 'La copia è una mappa a sé, fuori dalla campagna.',
@@ -25,6 +32,8 @@ export const save = {
       "Nel frattempo questa mappa è stata salvata in un'altra finestra: ora «Le mie mappe» contiene quella versione. Per non sovrascrivere nulla, l'editor non salverà le tue modifiche su di essa.",
     removed:
       "Nel frattempo la mappa salvata è stata rimossa da «Le mie mappe», per esempio in un'altra finestra.",
+    binned:
+      "Nel frattempo questa mappa è stata spostata nel cestino, per esempio in un'altra finestra. «Ripristina e salva» la toglie dal cestino con le tue modifiche.",
     failed: 'Non è stato possibile salvare la mappa.',
   },
   details: 'Dettagli',
@@ -44,11 +53,12 @@ export const save = {
     saveAsNew: 'Salva come nuova mappa',
     openStored: 'Carica la versione salvata',
     openLibrary: 'Apri «Le mie mappe»',
+    restoreAndSave: 'Ripristina e salva',
   },
   saveKey: 'Ctrl+S',
   toast: {
     saved: 'Mappa salvata.',
-    savedCopy: 'Mappa salvata in «Le mie mappe» come «{name}».',
+    savedCopy: "Mappa salvata in «Le mie mappe» come «{name}». D'ora in poi si salva da sola.",
     failed: 'Non è stato possibile salvare la mappa. Il motivo è sotto «Non salvata» nella barra in alto.',
   },
   leave: {

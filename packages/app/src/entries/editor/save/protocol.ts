@@ -45,6 +45,8 @@ export type SaveFailure =
     }
   | { readonly kind: 'changed' }
   | { readonly kind: 'removed' }
+  /** Somebody moved the stored map into the bin; a save that restores it may still write. */
+  | { readonly kind: 'binned' }
   | { readonly kind: 'failed'; readonly message: string };
 
 /** Whether the same write may succeed when tried again: nothing was refused, or the store had no room
@@ -80,6 +82,8 @@ export type SaveRequest =
       readonly stamp: SaveStamp;
       /** Set to save the map as a new one under another id and leave the stored map alone. */
       readonly copy?: CopyStamp;
+      /** Set to write over the stored map in the bin, which takes it out of the bin. */
+      readonly restore?: true;
     };
 
 export type SaveResponse =

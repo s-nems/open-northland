@@ -49,6 +49,7 @@ function saverIn(state: Partial<SaverState>) {
   const calls = {
     saves: 0,
     copies: 0,
+    restores: 0,
     next: { saved: true, mapId: MAP_ID, title: { pol: 'Dolina (kopia)' } } as SaveOutcome,
     /** Whether changes are left unsaved after a save that stored the map. */
     unsavedAfter: false,
@@ -84,6 +85,12 @@ function saverIn(state: Partial<SaverState>) {
     },
     async saveCopy() {
       calls.copies++;
+      return calls.next;
+    },
+    async restoreAndSave() {
+      calls.restores++;
+      if (calls.next.saved)
+        Object.assign(shown, { unsaved: calls.unsavedAfter, status: 'saved', failure: null });
       return calls.next;
     },
     setTyping: () => undefined,
@@ -187,7 +194,7 @@ describe('the save state of the top bar', () => {
     expect([control.dataset.state, control.textContent]).toEqual(['saved', 'Zapisano']);
   });
 
-  it('saves a stored map at once with the key, and shows a copy what its first save does before it saves', async () => {
+  it("saves at once with the key, a copy's first save included, whose toast names it and says it saves itself", async () => {
     const stored = saverIn({ status: 'unsaved', unsaved: true });
     const plain = mounted(stored.saver);
     plain.state.shortcut();
@@ -197,14 +204,31 @@ describe('the save state of the top bar', () => {
     const copy = saverIn({ stored: false, savedAt: null });
     const first = mounted(copy.saver);
     first.state.shortcut();
-    expect([copy.calls.saves, first.state.popover.open]).toEqual([0, true]);
-    expect(first.state.popover.body.textContent).toContain('To kopia mapy z gry.');
-    first.state.shortcut();
     await settled();
-    expect([copy.calls.saves, first.toasts]).toEqual([
-      1,
-      ['Mapa zapisana w „Moich mapach” jako „Dolina (kopia)”.'],
+    expect([copy.calls.saves, first.state.popover.open]).toEqual([1, false]);
+    expect(first.toasts).toEqual([
+      'Mapa zapisana w „Moich mapach” jako „Dolina (kopia)”. Od teraz zapisuje się sama.',
     ]);
+  });
+
+  it('offers a map moved into the bin „Przywróć i zapisz”, there and on the way out', async () => {
+    const left: string[] = [];
+    const { saver, calls, turn } = saverIn({ status: 'failed', unsaved: true, failure: { kind: 'binned' } });
+    const { state, press, dialogText, toasts } = mounted(saver);
+    state.popover.toggle();
+    press('Przywróć i zapisz');
+    await settled();
+    expect([calls.restores, calls.saves, toasts]).toEqual([1, 0, ['Mapa zapisana.']]);
+
+    calls.next = { saved: false, failure: { kind: 'binned' } };
+    turn({ status: 'failed', failure: { kind: 'binned' }, unsaved: true });
+    state.leaveAfterAsking(() => left.push('left'));
+    await settled();
+    expect(dialogText()).toContain('przeniesiono w międzyczasie do kosza');
+    calls.next = { saved: true, mapId: MAP_ID, title: { pol: 'Dolina' } };
+    press('Przywróć i zapisz', 'dialog');
+    await settled();
+    expect([left, calls.restores]).toEqual([['left'], 2]);
   });
 
   it('saves with the key while a save runs, and toasts one outcome once', async () => {

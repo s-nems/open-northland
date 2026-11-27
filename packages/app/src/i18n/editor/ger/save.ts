@@ -2,6 +2,7 @@ export const save = {
   label: 'Speicherstand der Karte',
   state: {
     copy: 'Kopie, nicht gespeichert',
+    copyChanged: 'Kopie, ungespeicherte Änderungen',
     unsaved: 'Ungespeicherte Änderungen',
     saving: 'Wird gespeichert…',
     savingCopy: 'Kopie wird gespeichert…',
@@ -9,6 +10,12 @@ export const save = {
     failed: 'Nicht gespeichert',
   },
   tipSavedAt: '{state}. Zuletzt gespeichert: {time}',
+  copyChanges: {
+    one: 'Kopie: {count} ungespeicherte Änderung',
+    few: 'Kopie: {count} ungespeicherte Änderungen',
+    many: 'Kopie: {count} ungespeicherte Änderungen',
+  },
+  tipCopy: 'Von dieser Kopie bleibt bis zum ersten Speichern nichts erhalten (Strg+S).',
   about: {
     copy: 'Das ist eine Kopie einer Karte des Spiels. Beim Speichern kommt sie als neue Karte zu „Meine Karten“, die Karte des Spiels bleibt unverändert.',
     mission: 'Die Kopie ist eine eigene Karte außerhalb der Kampagne.',
@@ -26,6 +33,8 @@ export const save = {
       'Diese Karte wurde inzwischen in einem anderen Fenster gespeichert: In „Meine Karten“ steht jetzt diese Fassung. Damit nichts überschrieben wird, speichert der Editor deine Änderungen nicht darüber.',
     removed:
       'Die gespeicherte Karte wurde inzwischen aus „Meine Karten“ entfernt, zum Beispiel in einem anderen Fenster.',
+    binned:
+      'Diese Karte wurde inzwischen in den Papierkorb gelegt, zum Beispiel in einem anderen Fenster. „Wiederherstellen und speichern“ holt sie mit deinen Änderungen aus dem Papierkorb.',
     failed: 'Die Karte konnte nicht gespeichert werden.',
   },
   details: 'Einzelheiten',
@@ -45,11 +54,12 @@ export const save = {
     saveAsNew: 'Als neue Karte speichern',
     openStored: 'Gespeicherte Fassung laden',
     openLibrary: 'Meine Karten öffnen',
+    restoreAndSave: 'Wiederherstellen und speichern',
   },
   saveKey: 'Strg+S',
   toast: {
     saved: 'Karte gespeichert.',
-    savedCopy: 'Karte in „Meine Karten“ als „{name}“ gespeichert.',
+    savedCopy: 'Karte in „Meine Karten“ als „{name}“ gespeichert. Ab jetzt speichert sie sich selbst.',
     failed:
       'Die Karte konnte nicht gespeichert werden. Der Grund steht unter „Nicht gespeichert“ in der oberen Leiste.',
   },

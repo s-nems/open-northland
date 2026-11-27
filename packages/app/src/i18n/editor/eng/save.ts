@@ -2,6 +2,7 @@ export const save = {
   label: 'Save state of the map',
   state: {
     copy: 'Copy, not saved',
+    copyChanged: 'Copy, unsaved changes',
     unsaved: 'Unsaved changes',
     saving: 'Saving…',
     savingCopy: 'Saving the copy…',
@@ -9,6 +10,12 @@ export const save = {
     failed: 'Not saved',
   },
   tipSavedAt: '{state}. Last save: {time}',
+  copyChanges: {
+    one: 'Copy: {count} unsaved change',
+    few: 'Copy: {count} unsaved changes',
+    many: 'Copy: {count} unsaved changes',
+  },
+  tipCopy: 'Nothing of this copy is kept until its first save (Ctrl+S).',
   about: {
     copy: 'This is a copy of a game map. Saving adds it to "My maps" as a new map, and the game map stays as it is.',
     mission: 'The copy is a separate map outside the campaign.',
@@ -24,6 +31,8 @@ export const save = {
     changed:
       'This map was saved in another window in the meantime: "My maps" now holds that version. To overwrite nothing, the editor will not save your changes onto it.',
     removed: 'The saved map was removed from "My maps" in the meantime, for example in another window.',
+    binned:
+      'This map was moved to the bin in the meantime, for example in another window. "Restore and save" takes it out of the bin with your changes.',
     failed: 'The map could not be saved.',
   },
   details: 'Details',
@@ -43,11 +52,12 @@ export const save = {
     saveAsNew: 'Save as a new map',
     openStored: 'Load the saved version',
     openLibrary: 'Open My maps',
+    restoreAndSave: 'Restore and save',
   },
   saveKey: 'Ctrl+S',
   toast: {
     saved: 'Map saved.',
-    savedCopy: 'Map saved in "My maps" as "{name}".',
+    savedCopy: 'Map saved in "My maps" as "{name}". From now on it saves itself.',
     failed: 'The map could not be saved. The reason is under "Not saved" on the top bar.',
   },
   leave: {

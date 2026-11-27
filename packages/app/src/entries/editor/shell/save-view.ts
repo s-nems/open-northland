@@ -6,8 +6,9 @@ import type { MapSaver } from '../save/saver.js';
 
 type SaveWords = EditorMessages['shell']['save'];
 
-/** What the save state shows: a copy the library does not hold yet, or how the last save stands. */
-export type SaveMark = 'copy' | 'unsaved' | 'saving' | 'saved' | 'failed';
+/** What the save state shows: a copy the library does not hold yet, untouched or edited, or how the
+ *  last save stands. */
+export type SaveMark = 'copy' | 'copyChanged' | 'unsaved' | 'saving' | 'saved' | 'failed';
 
 /** What the save popover offers, the first as its primary button. */
 export type SaveAction = keyof SaveWords['action'];
@@ -31,6 +32,7 @@ const REFUSED_ACTIONS: Readonly<Record<SaveFailure['kind'], readonly SaveAction[
   failed: ['retry', 'openLibrary'],
   changed: ['saveAsNew', 'openStored'],
   removed: ['saveAsNew'],
+  binned: ['restoreAndSave', 'saveAsNew'],
 };
 
 const BYTES_PER_MIB = 1024 * 1024;
@@ -62,6 +64,8 @@ export function saveCause(failure: SaveFailure, words: SaveWords, tag: string): 
       return words.cause.changed;
     case 'removed':
       return words.cause.removed;
+    case 'binned':
+      return words.cause.binned;
     case 'failed':
       return words.cause.failed;
   }
@@ -86,9 +90,26 @@ export function saveView(
   const { status, failure } = saver;
   const time = saver.savedAt === null ? null : saveTime(saver.savedAt, tag, now);
   const lastSave = time === null ? [] : [formatMessage(words.lastSave, { time })];
-  const mark: SaveMark = status === 'saving' || status === 'failed' ? status : saver.stored ? status : 'copy';
-  const label = words.state[mark];
-  const tip = time === null ? label : formatMessage(words.tipSavedAt, { state: label, time });
+  const mark: SaveMark =
+    status === 'saving' || status === 'failed'
+      ? status
+      : saver.stored
+        ? status
+        : status === 'unsaved'
+          ? 'copyChanged'
+          : 'copy';
+  const steps = saver.unsavedSteps;
+  // An edited copy counts what nothing keeps yet.
+  const label =
+    mark === 'copyChanged' && steps !== null && steps > 0
+      ? formatMessage(pluralForm(steps, words.copyChanges, tag), { count: steps })
+      : words.state[mark];
+  const tip =
+    mark === 'copyChanged'
+      ? `${label}. ${words.tipCopy}`
+      : time === null
+        ? label
+        : formatMessage(words.tipSavedAt, { state: label, time });
   if (mark === 'failed' && failure !== null) {
     const steps = unsavedStepsLine(saver.unsavedSteps, words, tag);
     return {
@@ -110,9 +131,11 @@ export function saveView(
   }
   const shown = { mark, label, tip, details: null };
   switch (mark) {
-    case 'copy': {
+    case 'copy':
+    case 'copyChanged': {
       const mission = copyOf === 'map' ? [] : [words.about[copyOf]];
-      return { ...shown, lines: [words.about.copy, ...mission], actions: ['saveCopy'] };
+      const kept = mark === 'copyChanged' ? [words.tipCopy] : [];
+      return { ...shown, lines: [words.about.copy, ...mission, ...kept], actions: ['saveCopy'] };
     }
     case 'unsaved':
       return { ...shown, lines: [words.about.unsaved, ...lastSave], actions: ['save'] };
