@@ -490,10 +490,11 @@ scroll) and one row of four actions. With „Gumka” it is the kind filter and 
   Default „Drzewa”. Each landscape graphic sits in one category by its IR kind; a graphic no other
   category takes is in „Inne”. With „Rozsiej” the last chip is disabled with the
   tooltip „Budynki i ludzi stawiasz pojedynczo, narzędziem Postaw”.
-- „Rozsiej” lists presets (a mix of kinds): „Las” (default), „Las iglasty”, „Gaj brzozowy”, „Gaj
-  palmowy”, „Grzybowa polana”, „Zioła na łące”, „Rumowisko”, „Skalne iglice”, „Żyła rudy żelaza”, „Żyła
-  złota”, „Kamieniołom”, „Glinianka”, „Dzika zwierzyna”, „Drapieżniki”, „Łowisko”. „Postaw” lists single
-  kinds under the game's names (buildings with their level, professions, vehicles, „Drogowskaz”,
+- „Rozsiej” lists presets (a mix of kinds): „Las” (default), „Las iglasty”, „Gaj bukowy”, „Gaj
+  palmowy”, „Grzybowa polana”, „Zioła na łące”, „Rumowisko”, „Głazowisko”, „Żyła rudy żelaza”, „Żyła
+  złota”, „Kamieniołom”, „Glinianka”, „Dzika zwierzyna”, „Drapieżniki”, „Łowisko”. The game has no birch
+  and no rock spires, so the grove is of beeches and the field of rocks is of large boulders. „Postaw”
+  lists single kinds under the game's names (buildings with their level, professions, vehicles, „Drogowskaz”,
   animal names as the game's minimap filter has them; „Skrzynia” under „Inne”).
 - A tile is a thumbnail and a label, three per row. Choosing one puts it first in „Ostatnie” (four
   entries, kept per tool, per session).
