@@ -62,6 +62,8 @@ export interface PlayersContext {
   openUnfilled(): void;
   /** Open the computer plan of `seat` in place of the tabs. */
   openPlan(seat: Seat): void;
+  /** Open „Porównanie startów” in place of the tabs. */
+  openCompare(): void;
   readonly map: PlayersMap;
   /** Paints a good's icon from the game's art. */
   readonly goodIcons: GoodIconPainter;

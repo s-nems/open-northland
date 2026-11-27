@@ -1,0 +1,51 @@
+import type { EditorMessages } from '../eng/index.js';
+
+const counted = (form: string) => ({ one: form, few: form, many: form });
+
+/** 玩家阶段“起点对比”的用词（UI.md "Porównanie startów"）。 */
+export const compareWords = {
+  open: '起点对比',
+  title: '起点对比',
+  subtitle: '每位玩家开局有什么，起点周围 {radius} 格内有什么。',
+  back: '返回玩家列表',
+  empty: '还没有可以对比的玩家。',
+  player: '玩家',
+  columns: {
+    people: '人口',
+    buildings: '建筑',
+    goods: '库存',
+    room: '建造空间',
+    trees: '树木',
+    stone: '石头',
+    deposits: '矿藏',
+    fish: '鱼',
+    rival: '到最近的对手',
+  },
+  tips: {
+    people: '玩家起点上的人。',
+    buildings: '起点的建筑，包括总部。',
+    goods: '起点建筑仓库里的货物。',
+    room: '起点周围现在能盖建筑的地面。树木、岩石和建筑会占用它。',
+    trees: '起点周围属于物体阶段“树木”类别的东西：树木、灌木、蘑菇和草药。',
+    stone: '起点周围的岩石能采出多少石头。',
+    deposits: '起点周围的矿藏有多少铁、金和黏土。',
+    fish: '起点周围的鱼群有多少条鱼。',
+    rival: '步行到队伍以外最近玩家总部的步数，绕开水和挡路的东西。',
+  },
+  room: counted('{count} 个格子'),
+  hexes: counted('{count} 格'),
+  rival: '到{player}',
+  noRival: '没有对手',
+  noRoute: '步行到不了',
+  straight: '直线 {hexes} 到{player}',
+  goodsJoiner: ' · ',
+  good: '{good} {units}',
+  lowest: '最少',
+  nearest: '最近',
+  closed: '已关闭：不在对局中。',
+  noStart: '没有起点。',
+  place: '放置起点',
+  pick: '在地图上显示这个起点',
+  position: '{hx}, {hy}',
+  note: '警告标记在一列中数值不同时，标在最小的数值旁。这只是提示，不是错误：地图不均衡可能是有意的。',
+} as const satisfies EditorMessages['players']['compare'];

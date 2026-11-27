@@ -959,12 +959,17 @@ plan on that field.
 
 ### Porównanie startów
 
-Wide layout. One row per player: chip, position, then „Miejsce pod budowę” (cells), „Drzewa”,
-„Kamień”, „Złoża”, „Ryby”, „Do najbliższego rywala” (hexes, with the rival's number; team mates do not
-count; measured along the walking route). Everything is measured within 30 hexes of the start (an
+Wide layout. One row per player: chip, position, then what the start holds, „Ludzie”, „Budynki” and
+„Zapasy” (the start's people, its buildings with the headquarters, the goods in their stock), then
+„Miejsce pod budowę” (cells), „Drzewa” (what the Obiekty category holds), „Kamień” and „Złoża” (the
+units „Zasoby złóż” writes, the deposits by good under the sum), „Ryby” (fish), „Do najbliższego
+rywala” (hexes, with the rival's number; team mates and closed players do not count; measured along
+the walking route; where the ground joins no rival, „pieszo nie dojdzie” with the nearest one in a
+straight line). Everything is measured within 30 hexes of the start (an
 editor design value, `COMPARISON_RADIUS_HEXES` in `packages/editor/src/players/`). The lowest value of a column gets a
 warning sign and the word „najmniej” („najbliżej” for the distance), only when the values differ. A
-player without a start has the row „Bez miejsca startu.” with „Postaw start”. A click on a row
+player without a start has the row „Bez miejsca startu.” with „Postaw start”, a closed player „Zamknięty:
+nie ma go w grze.”. A click on a row
 selects the player and centres the map pane on the start. The table is advice: it adds no Check row.
 
 **Keyboard and mouse.** Tab order follows the panel top to bottom; every row control is a tab stop.

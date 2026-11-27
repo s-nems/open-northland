@@ -39,7 +39,7 @@ export interface PlayersView {
  *  `lattice` is the size in nodes of the world the starts stand in. */
 export function createViewReader(
   model: MapModel,
-  choices: PlayerChoices,
+  choices: Pick<PlayerChoices, 'isHeadquarters'>,
   lattice: () => { readonly width: number; readonly height: number },
 ): () => PlayersView {
   let units: ScriptDocument['units'] | undefined;

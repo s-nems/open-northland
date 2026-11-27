@@ -1,0 +1,51 @@
+const forms = (one: string, few: string, many: string) => ({ one, few, many });
+
+/** The words of „Porównanie startów” in the Gracze stage (UI.md "Porównanie startów"). */
+export const compareWords = {
+  open: 'Compare starts',
+  title: 'Compare starts',
+  subtitle: 'What each player starts with, and what lies within {radius} hexes of its start.',
+  back: 'Back to the player list',
+  empty: 'There are no players to compare yet.',
+  player: 'Player',
+  columns: {
+    people: 'People',
+    buildings: 'Buildings',
+    goods: 'Stock',
+    room: 'Room to build',
+    trees: 'Trees',
+    stone: 'Stone',
+    deposits: 'Deposits',
+    fish: 'Fish',
+    rival: 'To the nearest rival',
+  },
+  tips: {
+    people: 'The people of the player’s start.',
+    buildings: 'The buildings of the start, the headquarters among them.',
+    goods: 'The goods in the stock of the start’s buildings.',
+    room: 'The ground round the start a building can stand on now. Trees, rocks and buildings take it.',
+    trees:
+      'What the “Trees” category of the Objects stage holds round the start: trees, bushes, mushrooms and herbs.',
+    stone: 'How much stone the rocks round the start give.',
+    deposits: 'How much iron, gold and clay the deposits round the start hold.',
+    fish: 'How many fish the shoals round the start hold.',
+    rival:
+      'Steps on foot to the headquarters of the nearest player outside the team, round water and what stands in the way.',
+  },
+  room: forms('{count} cell', '{count} cells', '{count} cells'),
+  hexes: forms('{count} hex', '{count} hexes', '{count} hexes'),
+  rival: 'to {player}',
+  noRival: 'no rival',
+  noRoute: 'no way on foot',
+  straight: '{hexes} in a straight line to {player}',
+  goodsJoiner: ' · ',
+  good: '{good} {units}',
+  lowest: 'least',
+  nearest: 'nearest',
+  closed: 'Closed: not in the match.',
+  noStart: 'No start position.',
+  place: 'Place start',
+  pick: 'Show this start on the map',
+  position: '{hx}, {hy}',
+  note: 'The warning sign marks the lowest value of a column where the values differ. It is advice, not an error: an uneven map may be meant.',
+} as const;

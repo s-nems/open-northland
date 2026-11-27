@@ -19,12 +19,14 @@ import { createRuleMarks, guardPicks, type RulesMap } from '../rules/map-marks.j
 import { ruleReading } from '../rules/reading.js';
 import { placeWhere } from '../rules/slots/entries.js';
 import type { PlayerChoices } from './choices.js';
+import { type ComparisonContent, createStartComparison } from './compare/rows.js';
+import { createCompareView } from './compare/view.js';
 import type { PlayersContext, PlayersMap } from './context.js';
 import { PLAN_KEY } from './detail.js';
 import { createStartPlacing } from './placing.js';
 import { createPlanView } from './plan/view.js';
 import { createRoomTab } from './room.js';
-import { createRosterTab } from './roster.js';
+import { COMPARE_KEY, createRosterTab } from './roster.js';
 import { rowKey } from './seat-row.js';
 import { START_KEYS } from './start-block.js';
 import { teamNotice } from './team-pick.js';
@@ -68,11 +70,13 @@ export interface PlayersStageDeps {
   readonly ruleChoices: ContentChoices;
   /** The map the plan draws its places on and picks new ones from. */
   readonly planMap: RulesMap;
+  /** What „Porównanie startów” reads of the content. */
+  readonly compare: ComparisonContent;
   /** The editor's frame, which a popover keeps inside. */
   readonly frame: () => HTMLElement;
-  /** Give the stage the wide layout while the plan is open, or its side panel again. */
+  /** Give the stage the wide layout while the plan or the comparison is open, or its side panel again. */
   readonly wide: (on: boolean) => void;
-  /** Show or hide the map pane beside the plan. */
+  /** Show or hide the map pane beside the plan or the comparison. */
   readonly togglePane: () => void;
   /** Leave the trail `label` in the status bar, whose way back `back` runs inside this stage. */
   readonly trail: (label: string, back: { readonly label: string; readonly run: () => void }) => void;
@@ -97,8 +101,10 @@ export interface PlayersStage {
   /** Open the computer plan of `seat`, the keyboard on the field `path` names, else on its first
    *  field to fill in, else on its way back. */
   openPlan(seat: Seat, path?: readonly (string | number)[]): void;
-  /** Name what the plan's map button does now. */
+  /** Name what the map button of the plan and the comparison does now. */
   setPane(state: PaneState): void;
+  /** The view shows another world: an open comparison measures it. */
+  worldShown(): void;
   /** The popover or dialog open in the stage, which takes the keys. */
   openPopover(): { close(): void } | undefined;
   dispose(): void;
@@ -158,6 +164,7 @@ export function createPlayersStage(deps: PlayersStageDeps): PlayersStage {
       deps.openUnfilled();
     },
     openPlan: (seat) => openPlan(seat),
+    openCompare: () => openCompare(),
   };
 
   const root = element('div', 'editor-players');
@@ -234,13 +241,55 @@ export function createPlayersStage(deps: PlayersStageDeps): PlayersStage {
     togglePane: deps.togglePane,
     trail: deps.trail,
   });
-  let planOpen = false;
-  root.append(ending, tabs.element, body, planView.element);
+  // „Porównanie startów”: the wide layout in place of the tabs, while it is open.
+  const comparison = createStartComparison(model, deps.compare, deps.choices.footprint);
+  /** Where the map stands, which a row of the comparison opens when it is hidden. */
+  let pane: PaneState = 'side';
+  const compareView = createCompareView({
+    ctx,
+    comparison,
+    selected: () => roster.selected(),
+    select(seat) {
+      roster.select(seat);
+      if (pane === 'closed') deps.togglePane();
+      const start = read().starts.get(seat)?.headquarters;
+      if (start !== undefined) deps.centreOn(start.hx, start.hy);
+      compareView.refresh();
+    },
+    place(seat) {
+      closeWide();
+      tab = 'roster';
+      render();
+      roster.reveal(seat, { row: 'place' });
+      placing.arm(seat);
+    },
+    back: () => {
+      closeWide();
+      tab = 'roster';
+      render();
+      focusKey(root, COMPARE_KEY, root);
+    },
+    togglePane: deps.togglePane,
+  });
+  /** The wide view shown in place of the tabs, null while the tabs show. */
+  let wide: 'plan' | 'compare' | null = null;
+  root.append(ending, tabs.element, body, planView.element, compareView.element);
+
+  function openWide(view: 'plan' | 'compare'): void {
+    if (placing.armed() !== null) deps.map.cancel();
+    wide = view;
+    deps.wide(true);
+  }
+  /** The tabs again in the side layout, the map's pick of a wide view cancelled. */
+  function closeWide(): void {
+    if (wide === null) return;
+    wide = null;
+    deps.map.cancel();
+    deps.wide(false);
+  }
 
   function openPlan(seat: Seat, path?: readonly (string | number)[]): void {
-    if (placing.armed() !== null) deps.map.cancel();
-    planOpen = true;
-    deps.wide(true);
+    openWide('plan');
     planView.show(seat);
     render();
     if (path !== undefined) planView.focusPath(path);
@@ -249,18 +298,34 @@ export function createPlayersStage(deps: PlayersStageDeps): PlayersStage {
   /** „Wróć do listy graczy”: the seat's detail again, the keyboard on its way into the plan. */
   function closePlan(): void {
     const seat = planView.seat();
-    planOpen = false;
-    deps.map.cancel();
-    deps.wide(false);
+    closeWide();
     render();
     if (seat !== null) roster.reveal(seat, { key: PLAN_KEY });
   }
 
+  /** The tabs again, from the plan as its way back leaves it. */
+  function leaveWide(): void {
+    if (wide === 'plan') closePlan();
+    else closeWide();
+  }
+
+  function openCompare(): void {
+    openWide('compare');
+    render();
+    compareView.focusStart();
+  }
+
   function render(): void {
-    for (const part of [ending, tabs.element, body]) setHidden(part, planOpen);
-    setHidden(planView.element, !planOpen);
-    if (planOpen) {
+    for (const part of [ending, tabs.element, body]) setHidden(part, wide !== null);
+    setHidden(planView.element, wide !== 'plan');
+    setHidden(compareView.element, wide !== 'compare');
+    if (wide === 'plan') {
       planView.refresh();
+      return;
+    }
+    if (wide === 'compare') {
+      showStarts(read());
+      compareView.refresh();
       return;
     }
     const view = read();
@@ -330,10 +395,7 @@ export function createPlayersStage(deps: PlayersStageDeps): PlayersStage {
         planView.focus(target.key);
         return;
       }
-      if (planOpen) {
-        planOpen = false;
-        deps.wide(false);
-      }
+      closeWide();
       tab = target.tab;
       render();
       if (target.tab === 'roster') {
@@ -347,13 +409,13 @@ export function createPlayersStage(deps: PlayersStageDeps): PlayersStage {
       else room.focus(target.key);
     },
     openRoster() {
-      if (planOpen) closePlan();
+      leaveWide();
       tab = 'roster';
       render();
       roster.focusFirst();
     },
     openSeat(seat, at = 'name') {
-      if (planOpen) closePlan();
+      leaveWide();
       tab = 'roster';
       render();
       roster.reveal(seat, at === 'name' ? { row: 'name' } : { key: START_KEYS.place });
@@ -370,11 +432,19 @@ export function createPlayersStage(deps: PlayersStageDeps): PlayersStage {
       left = null;
     },
     openPlan,
-    setPane: (state) => planView.setPane(state),
+    setPane(state) {
+      pane = state;
+      planView.setPane(state);
+      compareView.setPane(state);
+    },
+    worldShown() {
+      if (wide === 'compare') compareView.refresh();
+    },
     openPopover: () => planView.popover() ?? undefined,
     dispose() {
       unlisten();
       planView.dispose();
+      comparison.dispose();
     },
   };
   return stage;

@@ -1,4 +1,5 @@
 import type { EditorMessages } from '../eng/index.js';
+import { compareWords } from './compare.js';
 import { planWords } from './plan.js';
 
 const forms = (one: string, few: string, many: string) => ({ one, few, many });
@@ -473,6 +474,7 @@ export const players = {
     ),
   },
   plan: planWords,
+  compare: compareWords,
   steps: {
     addPlayers: 'добавление игроков ({count})',
     addPlayer: 'добавление игрока {seat}',

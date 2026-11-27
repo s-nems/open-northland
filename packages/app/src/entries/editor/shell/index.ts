@@ -57,6 +57,7 @@ import { createObjectGhost } from '../stages/objects/ghost.js';
 import { createObjectMarks } from '../stages/objects/marks.js';
 import { createObjectsStage, type ObjectsContent } from '../stages/objects/stage.js';
 import type { PlayerChoices } from '../stages/players/choices.js';
+import { comparisonContent } from '../stages/players/compare/rows.js';
 import { createPlayersStage } from '../stages/players/stage.js';
 import type { ContentChoices, MapChoice } from '../stages/rules/addons/choices.js';
 import type { ContentNames } from '../stages/rules/content-names.js';
@@ -685,6 +686,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     ruleContent: deps.ruleContent,
     ruleChoices: deps.ruleChoices,
     planMap: mapOver(planMarks),
+    compare: comparisonContent(deps.objects),
     frame: () => frame.element,
     wide: (on) => frame.setWide('players', on),
     togglePane: () => frame.togglePane(),
@@ -1242,6 +1244,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
       layers.changed('world');
       armed.refresh();
       showMinimapStarts();
+      players.worldShown();
     },
     mapShown: () => mapShown,
     play: () => play.start(),

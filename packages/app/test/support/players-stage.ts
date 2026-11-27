@@ -1,5 +1,5 @@
 import type { LoweringRows } from '@open-northland/data/map-format';
-import { MetaDocument } from '@open-northland/data/map-format';
+import { groundTable, MetaDocument } from '@open-northland/data/map-format';
 import { createHistory, type History } from '@open-northland/editor/history';
 import { type MapModel, openMapModel } from '@open-northland/editor/model';
 import { GROUND_FACT, NODE_FACT, type NodeFactsAnswer } from '@open-northland/sim';
@@ -10,6 +10,7 @@ import type { StartGhost } from '../../src/entries/editor/marks/starts.js';
 import type { BannerPick, MapPick } from '../../src/entries/editor/shell/armed.js';
 import type { ToastAction } from '../../src/entries/editor/shell/toast.js';
 import type { PlayerChoices } from '../../src/entries/editor/stages/players/choices.js';
+import type { ComparisonContent } from '../../src/entries/editor/stages/players/compare/rows.js';
 import type { PlayersMap } from '../../src/entries/editor/stages/players/context.js';
 import { createPlayersStage, type PlayersStage } from '../../src/entries/editor/stages/players/stage.js';
 import { type EditorMessages, loadEditorMessages } from '../../src/i18n/editor/index.js';
@@ -75,6 +76,12 @@ export const WORLD: ReturnType<PlayersMap['world']> = {
   },
 };
 
+/** The comparison's content: every pattern walks as land, and no object counts. */
+const COMPARE: ComparisonContent = {
+  grounds: groundTable({ patterns: [], triangleTypes: [] }),
+  measure: () => undefined,
+};
+
 export interface Opened {
   readonly words: EditorMessages;
   readonly model: MapModel;
@@ -88,8 +95,9 @@ export interface Opened {
   readonly picks: MapPick[];
   readonly armed: { current: BannerPick | null };
   readonly ghosts: (StartGhost | null)[];
-  /** The nodes the stage brought into view. */
+  /** The nodes the stage brought into view, and those it centred the map on. */
   readonly revealed: { readonly hx: number; readonly hy: number }[];
+  readonly centred: { readonly hx: number; readonly hy: number }[];
   /** The trails the stage left, each with its way back. */
   readonly trails: { readonly label: string; readonly back: { readonly label: string; run(): void } }[];
 }
@@ -109,6 +117,7 @@ export async function openPlayersStage(
   const armed: { current: BannerPick | null } = { current: null };
   const ghosts: (StartGhost | null)[] = [];
   const revealed: { hx: number; hy: number }[] = [];
+  const centred: { hx: number; hy: number }[] = [];
   const trails: Opened['trails'][number][] = [];
   const onMap: PlayersMap = {
     arm(pick) {
@@ -146,7 +155,7 @@ export async function openPlayersStage(
     },
     openEnding: () => {},
     openRule: () => {},
-    centreOn: () => {},
+    centreOn: (hx, hy) => centred.push({ hx, hy }),
     reveal: (hx, hy) => revealed.push({ hx, hy }),
     undo: () => history.undo(),
     map: onMap,
@@ -155,13 +164,27 @@ export async function openPlayersStage(
     ruleContent: STORED_NAMES,
     ruleChoices: NO_CHOICES,
     planMap: fakeMap(),
+    compare: COMPARE,
     frame: () => document.body,
     wide: () => {},
     togglePane: () => {},
     trail: (label, back) => trails.push({ label, back }),
   });
   document.body.append(stage.element);
-  return { words, model, history, stage, toasts, unfilledOpened, picks, armed, ghosts, revealed, trails };
+  return {
+    words,
+    model,
+    history,
+    stage,
+    toasts,
+    unfilledOpened,
+    picks,
+    armed,
+    ghosts,
+    revealed,
+    centred,
+    trails,
+  };
 }
 
 /** The actions of the last toast. */

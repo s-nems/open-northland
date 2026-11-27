@@ -1,0 +1,53 @@
+import type { EditorMessages } from '../eng/index.js';
+
+const forms = (one: string, few: string, many: string) => ({ one, few, many });
+
+/** Die Wörter von „Porównanie startów“ in der Stufe Gracze (UI.md "Porównanie startów"). */
+export const compareWords = {
+  open: 'Starts vergleichen',
+  title: 'Starts vergleichen',
+  subtitle: 'Womit jeder Spieler beginnt und was im Umkreis von {radius} Hexfeldern um seinen Start liegt.',
+  back: 'Zurück zur Spielerliste',
+  empty: 'Es gibt noch keine Spieler zum Vergleichen.',
+  player: 'Spieler',
+  columns: {
+    people: 'Leute',
+    buildings: 'Gebäude',
+    goods: 'Vorräte',
+    room: 'Platz zum Bauen',
+    trees: 'Bäume',
+    stone: 'Stein',
+    deposits: 'Vorkommen',
+    fish: 'Fische',
+    rival: 'Zum nächsten Gegner',
+  },
+  tips: {
+    people: 'Die Leute im Start des Spielers.',
+    buildings: 'Die Gebäude des Starts, das Hauptquartier eingeschlossen.',
+    goods: 'Die Waren im Lager der Gebäude des Starts.',
+    room: 'Der Boden um den Start, auf dem jetzt ein Gebäude stehen kann. Bäume, Felsen und Gebäude belegen ihn.',
+    trees:
+      'Was um den Start zur Kategorie „Bäume“ der Stufe Objekte gehört: Bäume, Sträucher, Pilze und Kräuter.',
+    stone: 'Wie viel Stein die Felsen um den Start liefern.',
+    deposits: 'Wie viel Eisen, Gold und Lehm die Vorkommen um den Start enthalten.',
+    fish: 'Wie viele Fische die Schwärme um den Start haben.',
+    rival:
+      'Schritte zu Fuß bis zum Hauptquartier des nächsten Spielers außerhalb des Teams, um Wasser und Hindernisse herum.',
+  },
+  room: forms('{count} Feld', '{count} Felder', '{count} Felder'),
+  hexes: forms('{count} Hexfeld', '{count} Hexfelder', '{count} Hexfelder'),
+  rival: 'zu {player}',
+  noRival: 'kein Gegner',
+  noRoute: 'zu Fuß nicht erreichbar',
+  straight: '{hexes} Luftlinie zu {player}',
+  goodsJoiner: ' · ',
+  good: '{good} {units}',
+  lowest: 'am wenigsten',
+  nearest: 'am nächsten',
+  closed: 'Geschlossen: nicht im Spiel.',
+  noStart: 'Kein Startplatz.',
+  place: 'Start setzen',
+  pick: 'Diesen Start auf der Karte zeigen',
+  position: '{hx}, {hy}',
+  note: 'Das Warnzeichen steht beim kleinsten Wert einer Spalte, wenn die Werte sich unterscheiden. Das ist ein Hinweis, kein Fehler: eine ungleiche Karte kann gewollt sein.',
+} as const satisfies EditorMessages['players']['compare'];

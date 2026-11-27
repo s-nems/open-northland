@@ -1,4 +1,5 @@
 import type { EditorMessages } from '../eng/index.js';
+import { compareWords } from './compare.js';
 import { planWords } from './plan.js';
 
 /** `one` for the count 1, `many` for every other; German has no `few`. */
@@ -456,6 +457,7 @@ export const players = {
     ),
   },
   plan: planWords,
+  compare: compareWords,
   steps: {
     addPlayers: 'Spieler hinzufügen ({count})',
     addPlayer: 'Spieler {seat} hinzufügen',

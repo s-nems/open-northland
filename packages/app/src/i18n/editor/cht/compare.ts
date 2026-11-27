@@ -1,0 +1,51 @@
+import type { EditorMessages } from '../eng/index.js';
+
+const counted = (form: string) => ({ one: form, few: form, many: form });
+
+/** 玩家階段「起點對比」的用詞（UI.md "Porównanie startów"）。 */
+export const compareWords = {
+  open: '起點對比',
+  title: '起點對比',
+  subtitle: '每位玩家開局有什麼，起點周圍 {radius} 格內有什麼。',
+  back: '返回玩家列表',
+  empty: '還沒有可以對比的玩家。',
+  player: '玩家',
+  columns: {
+    people: '人口',
+    buildings: '建築',
+    goods: '庫存',
+    room: '建造空間',
+    trees: '樹木',
+    stone: '石頭',
+    deposits: '礦藏',
+    fish: '魚',
+    rival: '到最近的對手',
+  },
+  tips: {
+    people: '玩家起點上的人。',
+    buildings: '起點的建築，包括總部。',
+    goods: '起點建築倉庫裡的貨物。',
+    room: '起點周圍現在能蓋建築的地面。樹木、岩石和建築會佔用它。',
+    trees: '起點周圍屬於物體階段「樹木」類別的東西：樹木、灌木、蘑菇和草藥。',
+    stone: '起點周圍的岩石能採出多少石頭。',
+    deposits: '起點周圍的礦藏有多少鐵、金和黏土。',
+    fish: '起點周圍的魚群有多少條魚。',
+    rival: '步行到隊伍以外最近玩家總部的步數，繞開水和擋路的東西。',
+  },
+  room: counted('{count} 個格子'),
+  hexes: counted('{count} 格'),
+  rival: '到{player}',
+  noRival: '沒有對手',
+  noRoute: '步行到不了',
+  straight: '直線 {hexes} 到{player}',
+  goodsJoiner: ' · ',
+  good: '{good} {units}',
+  lowest: '最少',
+  nearest: '最近',
+  closed: '已關閉：不在對局中。',
+  noStart: '沒有起點。',
+  place: '放置起點',
+  pick: '在地圖上顯示這個起點',
+  position: '{hx}, {hy}',
+  note: '警告標記在一欄中數值不同時，標在最小的數值旁。這只是提示，不是錯誤：地圖不均衡可能是有意的。',
+} as const satisfies EditorMessages['players']['compare'];

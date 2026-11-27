@@ -1,4 +1,5 @@
 import type { EditorMessages } from '../eng/index.js';
+import { compareWords } from './compare.js';
 import { planWords } from './plan.js';
 
 /** Chinese has one form for every count. */
@@ -371,6 +372,7 @@ export const players = {
     askLinks: counted('與它的 {count} 個關聯會消失：住所、工作、乘員或家庭。'),
   },
   plan: planWords,
+  compare: compareWords,
   steps: {
     addPlayers: '新增玩家（{count}）',
     addPlayer: '新增玩家 {seat}',

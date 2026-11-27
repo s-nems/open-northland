@@ -28,6 +28,8 @@ import { type PlayersView, seatText } from './view.js';
 /** The numbers of players the first question offers (UI.md "Empty state"). Editor design values. */
 const PLAYER_COUNTS = [2, 3, 4, 6, 8] as const;
 const ADD_KEY = 'roster.add';
+/** The key of „Porównanie startów”, where the keyboard returns from the comparison. */
+export const COMPARE_KEY = 'roster.compare';
 /** The key of the link to the rules with a field left empty. */
 const UNFILLED_KEY = 'roster.unfilled';
 const COUNT_KEY_PREFIX = 'roster.count.';
@@ -42,6 +44,8 @@ export interface RosterTab {
   reveal(seat: Seat, focus: { readonly row: RowControl } | { readonly key: string }): void;
   /** Hand the keyboard to the tab's first control: a count of the question, or the first row. */
   focusFirst(): void;
+  /** Select `seat`, whose start the map rings, the keyboard left where it is. */
+  select(seat: Seat): void;
 }
 
 /**
@@ -86,7 +90,11 @@ export function createRosterTab(
   add.addEventListener('click', () => addPlayers(1));
   const full = element('span', 'editor-note');
   write(full, own.addFull);
-  foot.append(add, full);
+  const compare = button('on-button');
+  compare.setAttribute(KEY_ATTRIBUTE, COMPARE_KEY);
+  write(compare, own.compare.open);
+  compare.addEventListener('click', () => ctx.openCompare());
+  foot.append(add, full, compare);
   const countLine = element('p', 'editor-note editor-players__countline');
   // While rules hold an empty field, a standing line leads to them.
   const unfilled = element('p', 'editor-note');
@@ -115,11 +123,7 @@ export function createRosterTab(
   const gaps = new Map<Seat, HTMLElement>();
   const events = {
     select(seat: Seat, how: { readonly reveal: boolean; readonly centre: boolean }) {
-      if (selected !== seat) {
-        selected = seat;
-        show(ctx.read());
-        selectionChanged();
-      }
+      selectSeat(seat);
       if (how.reveal) detail.element.scrollIntoView({ block: 'nearest' });
       const start = ctx.read().starts.get(seat)?.headquarters;
       if (how.centre && start !== undefined) ctx.centreOn(start.hx, start.hy);
@@ -144,6 +148,13 @@ export function createRosterTab(
       });
     },
   };
+
+  function selectSeat(seat: Seat): void {
+    if (selected === seat) return;
+    selected = seat;
+    show(ctx.read());
+    selectionChanged();
+  }
 
   /** After `seat` went: the keyboard goes to the next player's row, else the one before, else to the
    *  question that asks for players. */
@@ -349,5 +360,6 @@ export function createRosterTab(
     selected: () => selected,
     reveal,
     focusFirst,
+    select: selectSeat,
   };
 }

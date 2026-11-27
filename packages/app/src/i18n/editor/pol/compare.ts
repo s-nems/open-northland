@@ -1,0 +1,53 @@
+import type { EditorMessages } from '../eng/index.js';
+
+const forms = (one: string, few: string, many: string) => ({ one, few, many });
+
+/** Słowa „Porównania startów” w etapie Gracze (UI.md „Porównanie startów”). */
+export const compareWords = {
+  open: 'Porównanie startów',
+  title: 'Porównanie startów',
+  subtitle: 'Z czym każdy gracz zaczyna i co ma w okolicy startu, czyli w {radius} hexach od niego.',
+  back: 'Wróć do listy graczy',
+  empty: 'Nie ma jeszcze graczy do porównania.',
+  player: 'Gracz',
+  columns: {
+    people: 'Ludzie',
+    buildings: 'Budynki',
+    goods: 'Zapasy',
+    room: 'Miejsce pod budowę',
+    trees: 'Drzewa',
+    stone: 'Kamień',
+    deposits: 'Złoża',
+    fish: 'Ryby',
+    rival: 'Do najbliższego rywala',
+  },
+  tips: {
+    people: 'Ludzie na starcie gracza.',
+    buildings: 'Budynki startu, razem z kwaterą główną.',
+    goods: 'Towary w magazynach budynków startu.',
+    room: 'Ziemia w okolicy startu, na której da się teraz postawić budynek. Drzewa, skały i budynki ją zajmują.',
+    trees:
+      'To, co w okolicy startu należy do kategorii „Drzewa” etapu Obiekty: drzewa, krzaki, grzyby i zioła.',
+    stone: 'Ile kamienia dają skały w okolicy startu.',
+    deposits: 'Ile żelaza, złota i gliny mają złoża w okolicy startu.',
+    fish: 'Ile ryb mają ławice w okolicy startu.',
+    rival:
+      'Kroki pieszo do kwatery głównej najbliższego gracza spoza drużyny, z obejściem wody i tego, co stoi na drodze.',
+  },
+  room: forms('{count} pole', '{count} pola', '{count} pól'),
+  hexes: forms('{count} hex', '{count} hexy', '{count} hexów'),
+  rival: 'rywal: {player}',
+  noRival: 'brak rywala',
+  noRoute: 'pieszo nie dojdzie',
+  straight: 'w linii prostej {hexes}, rywal: {player}',
+  goodsJoiner: ' · ',
+  good: '{good} {units}',
+  lowest: 'najmniej',
+  nearest: 'najbliżej',
+  closed: 'Zamknięty: nie ma go w grze.',
+  noStart: 'Bez miejsca startu.',
+  place: 'Postaw start',
+  pick: 'Pokaż ten start na mapie',
+  position: '{hx}, {hy}',
+  note: 'Znak ostrzeżenia stoi przy najmniejszej wartości w kolumnie, gdy wartości się różnią. To podpowiedź, nie błąd: nierówna mapa może być zamierzona.',
+} as const satisfies EditorMessages['players']['compare'];

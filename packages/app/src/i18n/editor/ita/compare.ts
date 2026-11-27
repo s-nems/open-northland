@@ -1,0 +1,53 @@
+import type { EditorMessages } from '../eng/index.js';
+
+const forms = (one: string, few: string, many: string) => ({ one, few, many });
+
+/** Le parole di „Porównanie startów” nella fase Gracze (UI.md "Porównanie startów"). */
+export const compareWords = {
+  open: 'Confronta le partenze',
+  title: 'Confronta le partenze',
+  subtitle: 'Con che cosa parte ogni giocatore e che cosa c’è entro {radius} esagoni dalla sua partenza.',
+  back: "Torna all'elenco dei giocatori",
+  empty: 'Non ci sono ancora giocatori da confrontare.',
+  player: 'Giocatore',
+  columns: {
+    people: 'Persone',
+    buildings: 'Edifici',
+    goods: 'Scorte',
+    room: 'Spazio per costruire',
+    trees: 'Alberi',
+    stone: 'Pietra',
+    deposits: 'Giacimenti',
+    fish: 'Pesci',
+    rival: 'Al rivale più vicino',
+  },
+  tips: {
+    people: 'Le persone della partenza del giocatore.',
+    buildings: 'Gli edifici della partenza, quartier generale compreso.',
+    goods: 'Le merci nel magazzino degli edifici della partenza.',
+    room: 'Il terreno intorno alla partenza su cui ora può sorgere un edificio. Alberi, rocce ed edifici lo occupano.',
+    trees:
+      'Ciò che intorno alla partenza appartiene alla categoria «Alberi» della fase Oggetti: alberi, cespugli, funghi ed erbe.',
+    stone: 'Quanta pietra danno le rocce intorno alla partenza.',
+    deposits: 'Quanto ferro, oro e argilla hanno i giacimenti intorno alla partenza.',
+    fish: 'Quanti pesci hanno i banchi intorno alla partenza.',
+    rival:
+      'Passi a piedi fino al quartier generale del giocatore più vicino fuori dalla squadra, aggirando l’acqua e ciò che sta in mezzo.',
+  },
+  room: forms('{count} casella', '{count} caselle', '{count} caselle'),
+  hexes: forms('{count} esagono', '{count} esagoni', '{count} esagoni'),
+  rival: 'fino a {player}',
+  noRival: 'nessun rivale',
+  noRoute: 'a piedi non ci arriva',
+  straight: '{hexes} in linea d’aria fino a {player}',
+  goodsJoiner: ' · ',
+  good: '{good} {units}',
+  lowest: 'il minimo',
+  nearest: 'il più vicino',
+  closed: 'Chiuso: non è in partita.',
+  noStart: 'Senza posto di partenza.',
+  place: 'Posiziona la partenza',
+  pick: 'Mostra questa partenza sulla mappa',
+  position: '{hx}, {hy}',
+  note: 'Il segnale di avviso sta accanto al valore più basso di una colonna quando i valori differiscono. È un consiglio, non un errore: una mappa diseguale può essere voluta.',
+} as const satisfies EditorMessages['players']['compare'];
