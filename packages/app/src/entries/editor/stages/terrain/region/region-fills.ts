@@ -6,51 +6,22 @@ import {
   fillCount,
   fillRefusal,
   type GroundRules,
-  groundCounts,
-  HEIGHT_RANGE,
   type SelectionFill,
 } from '@open-northland/editor/terrain';
 import type { CellBox } from '@open-northland/render/data';
-import {
-  button,
-  element,
-  setAttribute,
-  setDisabled,
-  setTip,
-  write,
-} from '../../../../../hud/dom/parts/dom.js';
+import { button, element, setDisabled, setTip, write } from '../../../../../hud/dom/parts/dom.js';
 import { createSwitch } from '../../../../../hud/dom/parts/switch.js';
 import type { EditorMessages } from '../../../../../i18n/editor/index.js';
 import { bcp47Tag, formatMessage, messages, pluralForm } from '../../../../../i18n/index.js';
-import { createNumberField } from '../../../controls/number-field.js';
-import { createSlider } from '../../../controls/slider.js';
 import { type AskingDialog, openEditorDialog } from '../../../shell/dialog.js';
-import { lineWalk } from '../../../shell/keys.js';
 import type { GroundSwatch } from '../../../view/ground-swatches.js';
 import { groundName } from '../options.js';
-import { createGroundPalette } from '../palette.js';
+import { type FillChoices, groundForm, heightForm } from './fill-forms.js';
 import { writeFill } from './fill-run.js';
 
 /** A dialog's width in design px. An editor design value. */
 const DIALOG_WIDTH = 520;
 const ENTER_KEY = 'Enter';
-
-/** What the fills read of the stage and keep for it: the ground, the height and „Chroń ręcznie
- *  poprawione pola” are the stage's own options. */
-export interface FillChoices {
-  /** The grounds the palette offers, in its order. */
-  readonly grounds: readonly string[];
-  /** The grounds painted with last, which the palette lists first. */
-  readonly recent: () => readonly string[];
-  readonly ground: () => string;
-  readonly height: () => number;
-  readonly protect: () => boolean;
-  readonly choose: (next: {
-    readonly ground?: string;
-    readonly height?: number;
-    readonly protect?: boolean;
-  }) => void;
-}
 
 export interface RegionFillsDeps {
   readonly words: EditorMessages['terrain'];
@@ -191,7 +162,8 @@ export function createRegionFills(deps: RegionFillsDeps): RegionFills {
     }
     deps.quiet();
     let protect = choices.protect();
-    const form = kind === 'height' ? heightForm() : groundForm(kind, box);
+    const formDeps = { words, terrain: scope.terrain, choices, swatches };
+    const form = kind === 'height' ? heightForm(formDeps) : groundForm(formDeps, kind, box);
     const dialog: AskingDialog = openEditorDialog({
       title: own.titles[kind],
       subtitle: areaText(box),
@@ -244,135 +216,6 @@ export function createRegionFills(deps: RegionFillsDeps): RegionFills {
     form.mount(dialog, settle);
     dialog.body.append(line, protectRow);
     settle();
-  }
-
-  /** The form of „Wypełnij podłożem…” or „Zamień podłoże…”: the palette of the ground written, and for
-   *  a replace the grounds the area holds, each with its count, to choose the one replaced. */
-  function groundForm(kind: 'ground' | 'replace', box: CellBox | null) {
-    let to = choices.ground();
-    const held = [...groundCounts(scope.terrain, box)].sort(([, a], [, b]) => b - a);
-    let from = held[0]?.[0] ?? '';
-    let settled = (): void => {};
-    let shownIn: AskingDialog | null = null;
-    const palette = createGroundPalette(words, choices.grounds, {
-      pick(ground) {
-        to = ground;
-        palette.show(to, choices.recent());
-        settled();
-      },
-      waterTool: null,
-      // Esc in the empty search leaves it for the dialog, whose next Esc closes it.
-      leave: () => shownIn?.window.focus(),
-    });
-    palette.setSwatches(swatches);
-    palette.show(to, choices.recent());
-    palette.element.classList.add('editor-fill__palette');
-    return {
-      fill: (): SelectionFill => (kind === 'ground' ? { kind, material: to } : { kind, from, to }),
-      chosen: () => ({ ground: to }),
-      mount(dialog: AskingDialog, settle: () => void): void {
-        settled = settle;
-        shownIn = dialog;
-        const edge = element('p', 'editor-note');
-        write(edge, own.edge);
-        if (kind === 'ground') {
-          dialog.body.append(palette.element, edge);
-          return;
-        }
-        const fromLabel = element('h3', 'editor-terrain__label');
-        write(fromLabel, own.from);
-        const toLabel = element('h3', 'editor-terrain__label');
-        write(toLabel, own.to);
-        const firsts = fromList(
-          held,
-          () => from,
-          (next) => {
-            from = next;
-            settled();
-          },
-        );
-        dialog.body.append(fromLabel, firsts, toLabel, palette.element);
-      },
-    };
-  }
-
-  /** The grounds `held` names, each with its count, one tab stop walked with the arrows; `chosen` lit. */
-  function fromList(
-    held: readonly (readonly [string, number])[],
-    chosen: () => string,
-    pick: (ground: string) => void,
-  ): HTMLElement {
-    const list = element('div', 'editor-fill__from');
-    list.setAttribute('role', 'radiogroup');
-    list.setAttribute('aria-label', own.from);
-    const choicesShown = held.map(([ground, count]) => {
-      const choice = button('editor-fill__ground');
-      choice.setAttribute('role', 'radio');
-      choice.dataset.ground = ground;
-      const name = groundName(words, ground);
-      write(choice, formatMessage(own.held, { ground: name, count }));
-      setTip(choice, formatMessage(words.palette.swatchTip, { ground: name, material: ground }));
-      choice.addEventListener('click', () => {
-        pick(ground);
-        light();
-      });
-      return choice;
-    });
-    const light = (): void => {
-      for (const choice of choicesShown) {
-        const on = choice.dataset.ground === chosen();
-        setAttribute(choice, 'aria-checked', String(on));
-        choice.tabIndex = on ? 0 : -1;
-      }
-    };
-    list.addEventListener('keydown', (event) => {
-      const at = choicesShown.findIndex((choice) => choice === event.target);
-      const next = at < 0 ? null : lineWalk(event.key, at, choicesShown.length);
-      const target = next === null ? undefined : choicesShown[next];
-      if (target === undefined) return;
-      event.preventDefault();
-      target.click();
-      target.focus();
-    });
-    list.append(...choicesShown);
-    light();
-    return list;
-  }
-
-  /** The form of „Ustaw wysokość…”: the height on a slider with its exact number beside it. */
-  function heightForm() {
-    let height = choices.height();
-    let settled = (): void => {};
-    const range = { min: HEIGHT_RANGE.least, max: HEIGHT_RANGE.most };
-    const tip = formatMessage(own.heightRange, range);
-    const take = (value: number): void => {
-      height = value;
-      slider.show(height);
-      exact.show(height);
-      settled();
-    };
-    const slider = createSlider(words.height, tip, { ...HEIGHT_RANGE, step: 1 }, take);
-    const exact = createNumberField(
-      words.heightExact,
-      tip,
-      HEIGHT_RANGE,
-      formatMessage(words.heightRefused, range),
-      take,
-    );
-    slider.show(height);
-    exact.show(height);
-    return {
-      fill: (): SelectionFill => ({ kind: 'height', height }),
-      chosen: () => ({ height }),
-      mount(dialog: AskingDialog, settle: () => void): void {
-        settled = settle;
-        const line = element('div', 'editor-terrain__height');
-        line.append(slider.element, exact.input);
-        const water = element('p', 'editor-note');
-        write(water, own.water);
-        dialog.body.append(line, exact.note, water);
-      },
-    };
   }
 
   update();

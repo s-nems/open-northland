@@ -147,7 +147,11 @@ describe('the fills of a selection', () => {
       (node) => node.textContent,
     );
     expect(listed).toEqual(['Błoto: 12', 'Bruk: 4']);
-    inDialog('.editor-fill__ground[data-ground="plaster 1x1"]')?.click();
+    // One tab stop, walked with the arrows: right steps to the next ground and takes it.
+    const first = inDialog('.editor-fill__ground[aria-checked="true"]');
+    first?.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+    expect(document.activeElement?.textContent).toBe('Bruk: 4');
+    expect(inDialog('.editor-fill__ground[tabindex="0"]')?.textContent).toBe('Bruk: 4');
     expect(count()).toBe('Zmienią się 4 pola.');
     confirm();
     expect(stepName()).toBe('zamiana podłoża (Bruk na Łąka)');

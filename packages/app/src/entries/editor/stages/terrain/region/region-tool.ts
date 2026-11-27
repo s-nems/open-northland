@@ -47,7 +47,8 @@ import {
   type RegionTurn,
   turnedEntry,
 } from './clipboard.js';
-import { createRegionFills, type FillChoices } from './region-fills.js';
+import type { FillChoices } from './fill-forms.js';
+import { createRegionFills } from './region-fills.js';
 import type { RegionOverlayView } from './region-overlay.js';
 import { askBeforeRegionEdit, type RegionAction } from './region-question.js';
 
