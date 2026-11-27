@@ -45,15 +45,23 @@ export async function reopenView(next: Reopening, restored: Reopening, deps: Reo
   }
 }
 
+/** Requests to build the view anew, of which one is built once the task that asked ends. */
+export interface ScopeRequests<Request> {
+  /** Asks for `request` in place of one asked before it within the task. */
+  ask(request: Request): void;
+  /** Asks for `request` while nothing else is asked: the view saying why it went, which the step that
+   *  took its sub-map away says better, asked before the view hears of it. */
+  askUnlessAsked(request: Request): void;
+}
+
 /**
- * Requests to build the view anew, of which the last one made within a task is built once that task
- * ends: a step that takes the shown sub-map away names itself after the view heard the sub-map go.
- * A request made after the build began goes unheard, since the view it asks of is gone.
+ * Requests to build the view anew, built once the task that asked ends. A request made after the build
+ * began goes unheard, since the view it asks of is gone.
  */
-export function lastRequestOfTask<Request>(build: (request: Request) => void): (request: Request) => void {
+export function scopeRequests<Request>(build: (request: Request) => void): ScopeRequests<Request> {
   let pending: { readonly request: Request } | null = null;
   let begun = false;
-  return (request) => {
+  const ask = (request: Request): void => {
     if (begun) return;
     const first = pending === null;
     pending = { request };
@@ -62,5 +70,11 @@ export function lastRequestOfTask<Request>(build: (request: Request) => void): (
       begun = true;
       if (pending !== null) build(pending.request);
     });
+  };
+  return {
+    ask,
+    askUnlessAsked(request) {
+      if (pending === null) ask(request);
+    },
   };
 }

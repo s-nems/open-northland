@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { lastRequestOfTask, type Reopening, reopenView } from '../../../../src/entries/editor/view/reopen.js';
+import { type Reopening, reopenView, scopeRequests } from '../../../../src/entries/editor/view/reopen.js';
 
 const NEXT: Reopening = {
   subMap: null,
@@ -56,13 +56,24 @@ describe('a view built anew', () => {
 describe('requests to build the view anew', () => {
   it('build the last request of a task once it ends, and none made after the build began', async () => {
     const built: string[] = [];
-    const request = lastRequestOfTask((asked: string) => built.push(asked));
-    request('gone');
-    request('deleted, with undo');
+    const requests = scopeRequests((asked: string) => built.push(asked));
+    requests.ask('first');
+    requests.ask('deleted, with undo');
     expect(built).toEqual([]);
     await new Promise((done) => setTimeout(done));
-    request('too late');
+    requests.ask('too late');
     await new Promise((done) => setTimeout(done));
     expect(built).toEqual(['deleted, with undo']);
+  });
+
+  it("take the view's own word that its sub-map went only while nothing else is asked", async () => {
+    const built: string[] = [];
+    const named = scopeRequests((asked: string) => built.push(asked));
+    named.ask('undone: new sub-map');
+    named.askUnlessAsked('gone');
+    const plain = scopeRequests((asked: string) => built.push(asked));
+    plain.askUnlessAsked('gone');
+    await new Promise((done) => setTimeout(done));
+    expect(built).toEqual(['undone: new sub-map', 'gone']);
   });
 });

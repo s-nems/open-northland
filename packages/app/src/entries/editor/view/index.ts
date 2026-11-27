@@ -90,7 +90,7 @@ import { createMapCamera, type MapCentre } from './camera.js';
 import type { ShownWorld } from './drawn-world.js';
 import { createHexNames } from './hex-names.js';
 import { startMapViewLoop } from './loop.js';
-import { lastRequestOfTask, type Reopening, reopenView } from './reopen.js';
+import { type Reopening, reopenView, scopeRequests } from './reopen.js';
 import { buildMapScene, groundRulesOf, type MapScene } from './scene.js';
 import { type EditorSession, openEditorSession } from './session.js';
 import { createUnitPreview } from './unit-preview.js';
@@ -422,9 +422,14 @@ function mountMapView(
     onGroundSettled: () => shell.groundSettled(),
     onTerrainReplaced: (moved) => rebuild(moved),
     onScopeGone: () =>
-      showScope(null, {
-        text: formatMessage(words.subMaps.gone, { title: shownTitle ?? subMap ?? '' }),
-        undo: false,
+      requests.askUnlessAsked({
+        subMap: null,
+        camera: null,
+        notice: {
+          text: formatMessage(words.subMaps.gone, { title: shownTitle ?? subMap ?? '' }),
+          undo: false,
+        },
+        landing: null,
       }),
   });
   const shell = mountEditorShell({
@@ -527,10 +532,8 @@ function mountMapView(
   // which way puts the terrain back.
   let replacedAt: MapCentre | null = null;
   let undoing: StepInfo | null = null;
-  // The view of another scope the last request of a task asks for, built after that task.
-  const scopeRequest = lastRequestOfTask((asked: Reopening) =>
-    buildScope(asked.subMap, asked.notice, asked.landing),
-  );
+  // The view of another scope a request asks for, built after the task that asked.
+  const requests = scopeRequests((asked: Reopening) => buildScope(asked.subMap, asked.notice, asked.landing));
   // The title of the sub-map shown as the map last listed it, which a notice names once it is gone.
   let shownTitle = subMapTitle();
   const stopHolding = model.listen((change) => {
@@ -694,7 +697,7 @@ function mountMapView(
     notice: ShellNotice | null,
     landing: ShellLanding | null = null,
   ): void {
-    scopeRequest({ subMap: next, camera: null, notice, landing });
+    requests.ask({ subMap: next, camera: null, notice, landing });
   }
 
   function buildScope(next: SubMapId | null, notice: ShellNotice | null, landing: ShellLanding | null): void {
