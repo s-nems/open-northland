@@ -13,6 +13,7 @@ import type { CatalogueText } from './message.js';
 import type { StageId } from './stages.js';
 import {
   type CellLane,
+  type EditorTerrain,
   type FishShoal,
   laneAccepts,
   NO_OBJECT,
@@ -77,6 +78,15 @@ export interface EditHost {
 const BYTES_PER_CODE_UNIT = 2;
 /** The heap a shoal's object holds, its three numbers and the object's header: an estimate. */
 const BYTES_PER_SHOAL = 48;
+
+/** The heap a whole terrain holds: its lanes, its names and its shoals. */
+export function terrainBytes({ lanes, names, fish }: EditorTerrain): number {
+  let bytes = fish.length * BYTES_PER_SHOAL;
+  for (const lane of Object.values(lanes)) bytes += lane.byteLength;
+  for (const list of Object.values(names))
+    for (const name of list) bytes += name.length * BYTES_PER_CODE_UNIT;
+  return bytes;
+}
 
 const MOST_NAMES: { readonly [Dictionary in TerrainDictionary]: number } = {
   materials: MAX_DICTIONARY_NAMES,

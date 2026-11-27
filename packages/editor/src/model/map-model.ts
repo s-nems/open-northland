@@ -13,6 +13,7 @@ import {
   type SubMapDocumentKind,
   type SubMapId,
 } from '@open-northland/data/map-format';
+import type { Change } from '../history/index.js';
 import { type AssetFiles, createAssetFiles } from './asset-files.js';
 import type { ModelChange, TerrainChange } from './changes.js';
 import type { ModelPart } from './parts.js';
@@ -20,11 +21,12 @@ import {
   DICTIONARY_PARTS,
   type EditorTerrain,
   editorTerrainOf,
+  TERRAIN_LANES,
   type TerrainDictionary,
   type TerrainLane,
   type TerrainState,
 } from './terrain.js';
-import { createTerrainEdit, type TerrainEdit } from './terrain-edit.js';
+import { createTerrainEdit, type EditStep, type TerrainEdit, terrainBytes } from './terrain-edit.js';
 
 // A global of Node 11 on and of every browser, which this package's ES2022 lib leaves undeclared.
 declare function queueMicrotask(callback: () => void): void;
@@ -88,6 +90,15 @@ export interface MapModel extends MapContent {
   listen(listener: (change: ModelChange) => void): () => void;
   /** Starts the one edit of the terrain that may be open at a time. */
   editTerrain(subMap: SubMapId | null): TerrainEdit;
+  /**
+   * Puts `terrain`, of any size and with the same header, in place of the scope's, as a resize does,
+   * and returns that change as the undo step `step`, already in effect. The model takes the terrain's
+   * lanes as its own and keeps the terrain it replaces whole: an undo puts that very terrain back, its
+   * lane arrays and dictionaries included, so the steps before still write into the arrays they saw.
+   * The listeners hear of the terrain as a whole; a save counts every lane and dictionary changed.
+   * Throws while a terrain edit is open.
+   */
+  replaceTerrain(subMap: SubMapId | null, terrain: EditorTerrain, step: EditStep): Change;
   setDocument<Kind extends keyof ScopeDocuments>(
     subMap: SubMapId | null,
     kind: Kind,
@@ -98,11 +109,15 @@ export interface MapModel extends MapContent {
 }
 
 const SCOPE_DOCUMENTS = MAP_DOCUMENTS.filter((kind): kind is SubMapDocumentKind => kind !== 'meta');
+const LANES = Object.keys(TERRAIN_LANES) as TerrainLane[];
+const DICTIONARIES = Object.keys(DICTIONARY_PARTS) as TerrainDictionary[];
+/** The parts of the model a terrain put in place whole touches. */
+const TERRAIN_PARTS: readonly ModelPart[] = ['terrain', 'objects'];
 
 /** The main map or a sub-map as the model holds it. */
 interface ScopeState {
   readonly subMap: SubMapId | null;
-  readonly terrain: TerrainState;
+  terrain: TerrainState;
   readonly values: { -readonly [Kind in keyof ScopeDocuments]: ScopeDocuments[Kind] };
   /** The generation of each terrain lane's and dictionary's last change. */
   readonly lanesChangedAt: Map<TerrainLane, number>;
@@ -202,6 +217,49 @@ export function openMapModel(
         },
       });
     },
+    replaceTerrain(subMap, terrain, step) {
+      if (editing) throw new Error('map model: a terrain replaced while a terrain edit is open');
+      const state = scope(subMap);
+      assertSameHeader(state.terrain.header, terrain.header);
+      const before = state.terrain;
+      const after: TerrainState = {
+        header: terrain.header,
+        width: terrain.width,
+        height: terrain.height,
+        names: {
+          materials: [...terrain.names.materials],
+          patterns: [...terrain.names.patterns],
+          transitions: [...terrain.names.transitions],
+          objects: [...terrain.names.objects],
+        },
+        lanes: terrain.lanes,
+        fish: [...terrain.fish],
+      };
+      const put = (next: TerrainState): void => {
+        state.terrain = next;
+        stamp(subMap, 'terrain');
+        for (const lane of LANES) state.lanesChangedAt.set(lane, generation);
+        for (const dictionary of DICTIONARIES) state.dictionariesChangedAt.set(dictionary, generation);
+        tell({ kind: 'terrain', subMap, parts: TERRAIN_PARTS });
+      };
+      put(after);
+      let applied = true;
+      const swap = (apply: boolean) => () => {
+        if (editing) throw new Error('map model: an undo or redo while a terrain edit is open');
+        if (applied === apply) throw new Error('map model: apply and revert must alternate');
+        applied = apply;
+        put(apply ? after : before);
+      };
+      return {
+        stage: step.stage,
+        subMap,
+        name: step.name,
+        // The step holds the terrain the model does not.
+        bytes: Math.max(terrainBytes(before), terrainBytes(after)),
+        apply: swap(true),
+        revert: swap(false),
+      };
+    },
     setDocument(subMap, kind, document, parts) {
       const { values } = scope(subMap);
       assertSameHeader(values[kind].header, document.header);
@@ -219,16 +277,17 @@ export function openMapModel(
 }
 
 function scopeState(subMap: SubMapId | null, { terrain, script, strings, briefing }: MapScope): ScopeState {
-  const editable = editorTerrainOf(terrain);
   const state: ScopeState = {
     subMap,
-    terrain: editable,
+    terrain: editorTerrainOf(terrain),
     values: { script, strings, briefing },
     lanesChangedAt: new Map(),
     dictionariesChangedAt: new Map(),
     view: {
       subMap,
-      terrain: editable,
+      get terrain() {
+        return state.terrain;
+      },
       get script() {
         return state.values.script;
       },

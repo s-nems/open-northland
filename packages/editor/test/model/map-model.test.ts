@@ -4,10 +4,12 @@ import {
   type MapModel,
   type MapScopeModel,
   type ModelChange,
+  movedTerrain,
   NO_OBJECT,
   NO_OWNER,
   NO_SHADE_EXCEPTION,
   openMapModel,
+  resizeFrame,
 } from '../../src/model/index.js';
 import { openedFixture, SUB_MAP } from '../fixtures/map.js';
 
@@ -279,5 +281,34 @@ describe('map model', () => {
     expect(() =>
       model.setMeta({ ...model.meta, header: { ...model.meta.header, map: 'another' } }, ['texts']),
     ).toThrow();
+  });
+
+  it('replaces a terrain whole as one change, and its undo puts back the very terrain it replaced', () => {
+    const model = openFixtureModel();
+    const before = model.main.terrain;
+    const heard: ModelChange[] = [];
+    model.listen((change) => heard.push(change));
+    const generation = model.generation;
+    const grown = movedTerrain(before, resizeFrame(before, { width: 61, height: 62, anchor: 'nw' })).terrain;
+    const change = model.replaceTerrain(null, grown, STROKE);
+
+    expect([model.main.terrain.width, model.main.terrain.lanes]).toEqual([61, grown.lanes]);
+    expect(heard).toEqual([{ kind: 'terrain', subMap: null, parts: ['terrain', 'objects'] }]);
+    const [edited] = model.edited(generation);
+    expect(edited?.lanes).toHaveLength(Object.keys(before.lanes).length);
+    expect(edited?.dictionaries).toEqual(['materials', 'patterns', 'transitions', 'objects']);
+    expect(change.bytes).toBeGreaterThan(grown.lanes.objectType.byteLength);
+    change.revert();
+    expect(model.main.terrain).toBe(before);
+    change.apply();
+    expect(model.main.terrain.lanes.objectType).toBe(grown.lanes.objectType);
+    expect(() => change.apply()).toThrow('alternate');
+  });
+
+  it('refuses to replace a terrain while an edit of it is open', () => {
+    const model = openFixtureModel();
+    const edit = model.editTerrain(null);
+    expect(() => model.replaceTerrain(null, model.main.terrain, STROKE)).toThrow('edit is open');
+    edit.finish(STROKE);
   });
 });

@@ -15,6 +15,23 @@ export {
 } from './map-model.js';
 export type { CatalogueText } from './message.js';
 export type { ModelPart } from './parts.js';
+export {
+  type CellSize,
+  MAP_SIDE,
+  movedCell,
+  movedTerrain,
+  type NodeShift,
+  nodeShift,
+  overlapOf,
+  RESIZE_ANCHORS,
+  type ResizeAnchor,
+  type ResizeFrame,
+  type ResizeRequest,
+  resizeFrame,
+  type SideRefusal,
+  sideRefusal,
+  type TerrainLosses,
+} from './resize.js';
 export { STAGES, type StageId } from './stages.js';
 export {
   patchStrings,
