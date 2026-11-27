@@ -350,7 +350,7 @@ make two packages unsafe to run at the same time. Only the integrator edits the 
 | M3-04 | Popraw pole and hand-picked cells | medium | M3-03 | M3-03 files | no | done |
 | M3-05a | Region select, copy, paste, mirror, half turn | medium | M3-03, M4-01, M5-02b | - | no | todo |
 | M3-05b | Quarter turn and paste between maps | medium | M3-05a | - | no | todo |
-| M3-06 | Resize and blank map | medium | M3-01b, M4-01, M5-02b, M6-01a, M2-05 | - | no | todo |
+| M3-06 | Resize and blank map | medium | M3-01b, M4-01, M5-02b, M6-01a, M2-05 | - | no | done |
 | M3-07 | Tint, road and weather tools | medium | M3-03, M1-06b | M3-03 files | no | done |
 | M3-08 | Selection fills and height noise | small | M3-05a | M3-03 files | no | todo |
 | M4-D | Objects stage sign-off | small | - | UI.md, mockup files | yes | done |
@@ -485,40 +485,6 @@ Goal: select, copy, paste, move, mirror and half turn a region with its terrain,
 Goal: the quarter turn resamples and says so; the clipboard survives opening another map.
 - Verify: unit test that a quarter turn of a region of one ground gives a region of that ground with
   the turned size; preview between two maps.
-
-#### M3-06 Resize and blank map (medium)
-Goal: grow or crop on a chosen side with a picture of the result and the list of what is lost; a new
-map of a size up to 1000 x 1000 and one ground.
-- From M2-06: an undo step's lane diff writes into the array objects it saw. Resize replaces the
-  lanes, so its `Change` restores the very same array objects on revert, or older steps undo into
-  arrays the model no longer holds.
-- Scope: `packages/editor/src/model/resize.ts`, a Terrain dialog.
-- Verify: unit tests that growing keeps every node's content at its shifted node and that a crop lists
-  exactly the objects, units and rule places outside the new size; preview.
-- From M2-03: a scope's terrain is fixed in `model/map-model.ts`; this package makes it replaceable,
-  and its change tells the listeners every lane over the whole map and every dictionary.
-- From M3-01a: a blank map holds one material on every vertex and, in both triangles of each cell,
-  `rules.patternAt(rank, column, row)`, which is what a stroke bakes. `groundStroke` and
-  `terrainUpkeep` take the lane arrays when they are made, so make them after a resize, never
-  across one. A crop moves the map's edge and takes triangles from the nodes along it: report each
-  lost triangle of the cells beside the new edge through `upkeep.patternChanged`, so an edge node
-  that lost a triangle drops its roughness exception, then call `groundChanged` for that strip, so
-  a `shade` exception equal to the 0 the shading rule gives at the edge leaves the lane.
-- From M6-06a: the siege's points are inline nodes the fit stage holds to the lattice: a resize moves
-  them with the map and a crop lists the ones it cuts off.
-- From M6-06b: a placed hero's point (`heroes.placed[n]` `x`, `y`) is one of them too.
-- From M3-07: each weather area of `start.weather` is a rectangle of inline nodes too: a resize moves
-  it with the map, and a crop clips it or lists it when nothing of it is left. `withWeatherAreaAt`
-  refuses corners off the map, so a resize writes its areas after the terrain has its new size. The
-  road's node lane and the tints' cell lane shift with the other lanes.
-
-- From M3-01b: a blank map of one material holds no transition (`NO_OVERLAY` in the four lanes and
-  an empty `transitions` dictionary), which is what the rule gives ground of one kind. The rule lays
-  nothing in the two cells along each edge, and a stroke compares with the map before its edit cell
-  by cell, so it cannot see an edge that moved: after a crop the cells that came into the frame
-  keep the overlays they stored, and after growing the old frame stays bare until a stroke changes
-  the ground there. Make `terrainUpkeep` after the resize, with the rules and the option of
-  M3-03's note.
 
 #### M3-08 Selection fills and height noise (small)
 Goal: „Wypełnij podłożem…”, „Zamień podłoże…”, „Ustaw wysokość…” and „Nierówności”.
