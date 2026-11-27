@@ -40,6 +40,16 @@ it('rejects oversized sparse archives before allocating their bytes', async () =
   expect(await picker.pick('archive')).toMatchObject({ kind: 'failed', failure: 'too-large' });
 });
 
+it('refuses an archive over the limit the page names before reading it, and refuses a limit past its own cap', async () => {
+  const path = join(root, 'map.zip');
+  await writeFile(path, new Uint8Array(20));
+  const picker = createLocalMapPicker(async () => path);
+  expect(await picker.pick('archive', 10)).toMatchObject({ kind: 'failed', failure: 'too-large' });
+  expect(await picker.pick('archive', 20)).toMatchObject({ kind: 'picked' });
+  for (const limit of [0, 1.5, '10', DEFAULT_IMPORT_LIMITS.archiveBytes + 1])
+    await expect(picker.pick('archive', limit), String(limit)).rejects.toThrow(/limit/);
+});
+
 it('cancels a pending dialog without reading the selected path', async () => {
   let select: ((path: string) => void) | undefined;
   const picker = createLocalMapPicker(

@@ -34,9 +34,12 @@ export async function localInputToDesktop(raw: LocalMapInput): Promise<DesktopLo
       };
 }
 
+/** A map the author picks in the shell's dialog, or drops; a picked archive larger than `limit` bytes is
+ *  refused before the shell reads it. */
 export async function pickDesktopMap(
   kind: 'archive' | 'folder' | File,
   signal: AbortSignal,
+  limit?: number,
 ): Promise<LocalMapInput> {
   const maps = desktopMaps();
   if (maps === null) throw new Error('Desktop picker unavailable');
@@ -46,7 +49,7 @@ export async function pickDesktopMap(
   };
   signal.addEventListener('abort', cancel, { once: true });
   try {
-    const result = await (typeof kind === 'string' ? maps.pick(kind) : maps.drop(kind));
+    const result = await (typeof kind === 'string' ? maps.pick(kind, limit) : maps.drop(kind));
     signal.throwIfAborted();
     if (result.kind === 'cancelled') throw new DOMException('Picker cancelled', 'AbortError');
     if (result.kind === 'failed') {

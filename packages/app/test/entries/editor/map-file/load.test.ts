@@ -75,6 +75,24 @@ describe('„Wczytaj z pliku”', () => {
     expect(asked).toEqual([]);
   });
 
+  it('asks the shell’s dialog on desktop for a file no larger than a map’s zip, which it refuses unread', async () => {
+    const asked: unknown[][] = [];
+    vi.stubGlobal('desktop', {
+      maps: {
+        pick: async (...args: unknown[]) => {
+          asked.push(args);
+          return { kind: 'failed', failure: 'too-large', message: 'File exceeds limit' };
+        },
+        cancelPick: async () => undefined,
+      },
+    });
+    const { load, said } = mounted({ imported: true, map: MAP });
+    load.button.click();
+    await vi.waitFor(() => expect(said()).toMatch(/^Plik jest większy niż największa mapa/));
+    expect(asked).toEqual([['archive', MAX_MAP_ZIP_BYTES]]);
+    vi.unstubAllGlobals();
+  });
+
   it('says a build that knows no data pack reads no map from a file', async () => {
     const { pick, said, asked } = mounted({ imported: true, map: MAP }, null);
     pick(new File([new Uint8Array([0x50, 0x4b])], 'dolina.zip'));

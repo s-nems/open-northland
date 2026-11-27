@@ -109,7 +109,8 @@ export function createMapFileLoad(deps: MapFileLoadDeps): MapFileLoad {
       picker.click();
       return;
     }
-    void pickDesktopMap('archive', scope.signal).then(load, (error: unknown) => {
+    // The shell refuses a file larger than a map's zip before it reads it.
+    void pickDesktopMap('archive', scope.signal, MAX_MAP_ZIP_BYTES).then(load, (error: unknown) => {
       if (!(error instanceof DOMException && error.name === 'AbortError')) failed(error);
     });
   });
