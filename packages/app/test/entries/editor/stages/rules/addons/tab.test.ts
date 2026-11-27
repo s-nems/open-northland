@@ -35,7 +35,7 @@ describe('the Dodatki tab', () => {
       'Oblężenie',
       'Dostawy uzbrojenia w czasie',
       'Bohaterowie',
-      'Łupy po poległych',
+      'Bez łupów po poległych',
       'Start bez wojska',
       'Tryb tej mapy',
     ]);
@@ -262,7 +262,7 @@ describe('the Dodatki tab', () => {
 });
 
 describe('the Dodatki tab of a sub-map', () => {
-  /** „Łupy po poległych”, which switches on without players. */
+  /** „Bez łupów po poległych”, which switches on without players. */
   const DROPS = 3;
 
   it("switches an add-on on and off in the sub-map's script, and lists no mode, which the main map holds", async () => {

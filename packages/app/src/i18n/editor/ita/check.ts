@@ -93,7 +93,7 @@ export const check = {
       siege: 'Apri «Assedio»',
       gearSchedule: 'Apri «Forniture di armi nel tempo»',
       heroes: 'Apri «Eroi»',
-      deathDrops: 'Apri «Bottino dei caduti»',
+      deathDrops: 'Apri «Nessun bottino dai caduti»',
       demobilizedStart: 'Apri «Inizio senza esercito»',
       mode: 'Apri «Modalità di questa mappa»',
     },

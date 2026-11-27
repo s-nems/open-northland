@@ -23,7 +23,7 @@ export const addons = {
       note: '在设定的时间，选定的玩家获得武器和盔甲，或以更好的武器替换旧武器。',
     },
     heroes: { name: '英雄', note: '从对局开始就站在地图上的有名字的人物。' },
-    deathDrops: { name: '阵亡者的战利品', note: '选定玩家的阵亡者不会留下任何东西。' },
+    deathDrops: { name: '阵亡者不留战利品', note: '选定玩家的阵亡者不会留下任何东西。' },
     demobilizedStart: {
       name: '无军队开局',
       note: '由电脑控制的玩家以平民而不是士兵开局。',
@@ -366,10 +366,10 @@ export const addons = {
       last: '此附加功能至少需要一名玩家。若想让所有玩家的阵亡者都留下战利品，请关闭此附加功能。',
     },
     steps: {
-      on: '阵亡者的战利品：开启',
-      off: '阵亡者的战利品：关闭',
-      addSeat: '阵亡者的战利品：玩家 {seat} 的阵亡者不留下东西',
-      deleteSeat: '阵亡者的战利品：玩家 {seat} 的阵亡者重新留下战利品',
+      on: '阵亡者不留战利品：开启',
+      off: '阵亡者不留战利品：关闭',
+      addSeat: '阵亡者不留战利品：玩家 {seat} 的阵亡者不留下东西',
+      deleteSeat: '阵亡者不留战利品：玩家 {seat} 的阵亡者重新留下战利品',
     },
   },
   demobilizedStart: {

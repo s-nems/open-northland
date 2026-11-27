@@ -91,7 +91,7 @@ export const check = {
       siege: 'Open "Siege"',
       gearSchedule: 'Open "Gear deliveries over time"',
       heroes: 'Open "Heroes"',
-      deathDrops: 'Open "Loot from the fallen"',
+      deathDrops: 'Open "No loot from the fallen"',
       demobilizedStart: 'Open "Start without an army"',
       mode: 'Open "Mode of this map"',
     },

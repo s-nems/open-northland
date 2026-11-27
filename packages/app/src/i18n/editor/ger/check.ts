@@ -100,7 +100,7 @@ export const check = {
       siege: '„Belagerung“ öffnen',
       gearSchedule: '„Ausrüstung im Lauf der Zeit“ öffnen',
       heroes: '„Helden“ öffnen',
-      deathDrops: '„Beute von Gefallenen“ öffnen',
+      deathDrops: '„Keine Beute von Gefallenen“ öffnen',
       demobilizedStart: '„Start ohne Heer“ öffnen',
       mode: '„Modus dieser Karte“ öffnen',
     },

@@ -84,7 +84,7 @@ export const check = {
       siege: '打开“围城”',
       gearSchedule: '打开“定时装备补给”',
       heroes: '打开“英雄”',
-      deathDrops: '打开“阵亡者的战利品”',
+      deathDrops: '打开“阵亡者不留战利品”',
       demobilizedStart: '打开“无军队开局”',
       mode: '打开“本地图的模式”',
     },

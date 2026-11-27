@@ -84,7 +84,7 @@ export const check = {
       siege: '開啟「圍城」',
       gearSchedule: '開啟「定時裝備補給」',
       heroes: '開啟「英雄」',
-      deathDrops: '開啟「陣亡者的戰利品」',
+      deathDrops: '開啟「陣亡者不留戰利品」',
       demobilizedStart: '開啟「無軍隊開局」',
       mode: '開啟「本地圖的模式」',
     },

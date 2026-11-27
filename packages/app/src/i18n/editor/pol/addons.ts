@@ -23,7 +23,10 @@ export const addons = {
       note: 'O ustalonych porach wybrani gracze dostają broń i zbroje albo lepszą broń za starą.',
     },
     heroes: { name: 'Bohaterowie', note: 'Postacie z imieniem, które stoją na mapie od początku gry.' },
-    deathDrops: { name: 'Łupy po poległych', note: 'Polegli wybranych graczy nic po sobie nie zostawiają.' },
+    deathDrops: {
+      name: 'Bez łupów po poległych',
+      note: 'Polegli wybranych graczy nic po sobie nie zostawiają.',
+    },
     demobilizedStart: {
       name: 'Start bez wojska',
       note: 'Gracze sterowani przez komputer zaczynają z cywilami zamiast żołnierzy.',
@@ -406,10 +409,10 @@ export const addons = {
       last: 'Dodatek potrzebuje co najmniej jednego gracza. Żeby polegli wszystkich graczy zostawiali łupy, wyłącz dodatek.',
     },
     steps: {
-      on: 'łupy po poległych: włączenie',
-      off: 'łupy po poległych: wyłączenie',
-      addSeat: 'łupy po poległych: polegli gracza {seat} nic nie zostawiają',
-      deleteSeat: 'łupy po poległych: polegli gracza {seat} zostawiają łupy',
+      on: 'bez łupów po poległych: włączenie',
+      off: 'bez łupów po poległych: wyłączenie',
+      addSeat: 'bez łupów po poległych: polegli gracza {seat} nic nie zostawiają',
+      deleteSeat: 'bez łupów po poległych: polegli gracza {seat} zostawiają łupy',
     },
   },
   demobilizedStart: {

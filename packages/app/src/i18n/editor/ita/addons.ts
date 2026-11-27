@@ -26,7 +26,10 @@ export const addons = {
       name: 'Eroi',
       note: "Personaggi con un nome che stanno sulla mappa dall'inizio della partita.",
     },
-    deathDrops: { name: 'Bottino dei caduti', note: 'I caduti dei giocatori scelti non lasciano nulla.' },
+    deathDrops: {
+      name: 'Nessun bottino dai caduti',
+      note: 'I caduti dei giocatori scelti non lasciano nulla.',
+    },
     demobilizedStart: {
       name: 'Inizio senza esercito',
       note: 'I giocatori guidati dal computer iniziano con civili invece che con soldati.',
@@ -418,10 +421,10 @@ export const addons = {
       last: "L'aggiunta richiede almeno un giocatore. Perché i caduti di tutti lascino bottino, disattiva l'aggiunta.",
     },
     steps: {
-      on: 'bottino dei caduti: attivazione',
-      off: 'bottino dei caduti: disattivazione',
-      addSeat: 'bottino dei caduti: i caduti del giocatore {seat} non lasciano nulla',
-      deleteSeat: 'bottino dei caduti: i caduti del giocatore {seat} lasciano di nuovo bottino',
+      on: 'nessun bottino dai caduti: attivazione',
+      off: 'nessun bottino dai caduti: disattivazione',
+      addSeat: 'nessun bottino dai caduti: i caduti del giocatore {seat} non lasciano nulla',
+      deleteSeat: 'nessun bottino dai caduti: i caduti del giocatore {seat} lasciano di nuovo bottino',
     },
   },
   demobilizedStart: {

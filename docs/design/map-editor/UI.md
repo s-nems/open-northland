@@ -1201,7 +1201,7 @@ Entries the game does not run are absent; the foot says how many.
 The „Dodatki” tab holds one form per module of `opennorthland.json` (SPEC "Rules"; RULES.md section 7
 gives the fields). Six add-ons, each a row with its state and a form on the right with its own switch:
 „Oblężenie” (a timeline of the first hour, then „Twierdza”, „Ataki”, „Cele ataku”, „Straż twierdzy”,
-„Części dodatkowe”), „Dostawy uzbrojenia w czasie”, „Bohaterowie”, „Łupy po poległych”, „Start bez
+„Części dodatkowe”), „Dostawy uzbrojenia w czasie”, „Bohaterowie”, „Bez łupów po poległych”, „Start bez
 wojska”, „Tryb tej mapy”. Bounds follow the game's module schema (men per launch 0 to 500, ships and
 landings 0 to 5, guard 0 to 2000, crew 1 to 50, repeat from 1:00, hero size 50 to 200 %). A form keeps
 its values while switched off for the editor session; the map stores an add-on only while it is on

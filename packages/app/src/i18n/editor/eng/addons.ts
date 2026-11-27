@@ -25,7 +25,7 @@ export const addons = {
     },
     heroes: { name: 'Heroes', note: 'Named characters who stand on the map from the start of the match.' },
     deathDrops: {
-      name: 'Loot from the fallen',
+      name: 'No loot from the fallen',
       note: 'The fallen of the chosen players leave nothing behind.',
     },
     demobilizedStart: {
@@ -409,10 +409,10 @@ export const addons = {
       last: 'The add-on needs one player at least. For every player to leave loot, switch the add-on off.',
     },
     steps: {
-      on: 'loot from the fallen: switched on',
-      off: 'loot from the fallen: switched off',
-      addSeat: 'loot from the fallen: player {seat} drops nothing',
-      deleteSeat: 'loot from the fallen: player {seat} drops loot again',
+      on: 'no loot from the fallen: switched on',
+      off: 'no loot from the fallen: switched off',
+      addSeat: 'no loot from the fallen: player {seat} drops nothing',
+      deleteSeat: 'no loot from the fallen: player {seat} drops loot again',
     },
   },
   demobilizedStart: {

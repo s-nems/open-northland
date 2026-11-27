@@ -51,7 +51,7 @@ const ADDONS = [
     groups: [['Postacie', [['placed', 'Bohaterowie na mapie', 'rows', { columns: [['seat', 'Gracz', 'player'], ['job', 'Zawód', 'list:job'], ['point', 'Punkt', 'point'], ['hp', 'Zdrowie', 'number', [1, 1000000]], ['gear', 'Wyposażenie', 'list:good'], ['name', 'Imię (PL)', 'text'], ['look', 'Wygląd bohatera', 'check'], ['scale', `Rozmiar % (${HERO_SCALE[0]} do ${HERO_SCALE[1]})`, 'number', HERO_SCALE]], add: 'Dodaj bohatera' }]]]],
     make: () => ({ placed: [{ seat: project.players[0]?.n ?? null, job: 'Miecznik', point: project.places.find((place) => place.kind === 'point')?.id ?? null, hp: 400, gear: 'Kolczuga', name: 'Bjarni', look: true, scale: 120 }] }),
   },
-  { id: 'drops', name: 'Łupy po poległych', note: 'Polegli wybranych graczy nic po sobie nie zostawiają.', groups: [['Gracze', [['seats', 'Polegli tych graczy nic nie zostawiają', 'seats']]]], make: () => ({ seats: [] }) },
+  { id: 'drops', name: 'Bez łupów po poległych', note: 'Polegli wybranych graczy nic po sobie nie zostawiają.', groups: [['Gracze', [['seats', 'Polegli tych graczy nic nie zostawiają', 'seats']]]], make: () => ({ seats: [] }) },
   { id: 'demob', name: 'Start bez wojska', note: 'Gracze sterowani przez komputer zaczynają z cywilami zamiast żołnierzy.', groups: [], make: () => ({}) },
   { id: 'mode', name: 'Tryb tej mapy', note: 'Ta mapa jest trybem innej mapy: ta sama plansza, inne zasady.', groups: [['Tryb', [['of', 'Mapa, której to tryb', 'text'], ['name', 'Nazwa trybu (PL)', 'text'], ['line', 'Jedno zdanie o trybie (PL)', 'text']]]], make: () => ({ of: '', name: '', line: '' }) },
 ];

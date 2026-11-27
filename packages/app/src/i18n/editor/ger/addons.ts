@@ -25,7 +25,7 @@ export const addons = {
     },
     heroes: { name: 'Helden', note: 'Figuren mit Namen, die vom Spielbeginn an auf der Karte stehen.' },
     deathDrops: {
-      name: 'Beute von Gefallenen',
+      name: 'Keine Beute von Gefallenen',
       note: 'Gefallene der gewählten Spieler hinterlassen nichts.',
     },
     demobilizedStart: {
@@ -416,10 +416,10 @@ export const addons = {
       last: 'Der Zusatz braucht mindestens einen Spieler. Sollen alle Gefallenen Beute hinterlassen, schalte den Zusatz aus.',
     },
     steps: {
-      on: 'Beute von Gefallenen: eingeschaltet',
-      off: 'Beute von Gefallenen: ausgeschaltet',
-      addSeat: 'Beute von Gefallenen: Spieler {seat} lässt nichts zurück',
-      deleteSeat: 'Beute von Gefallenen: Spieler {seat} lässt wieder Beute zurück',
+      on: 'Keine Beute von Gefallenen: eingeschaltet',
+      off: 'Keine Beute von Gefallenen: ausgeschaltet',
+      addSeat: 'Keine Beute von Gefallenen: Spieler {seat} lässt nichts zurück',
+      deleteSeat: 'Keine Beute von Gefallenen: Spieler {seat} lässt wieder Beute zurück',
     },
   },
   demobilizedStart: {
