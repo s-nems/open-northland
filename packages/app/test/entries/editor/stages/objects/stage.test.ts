@@ -894,6 +894,39 @@ describe('„Zaznacz” of the Objects stage', () => {
     stage.dispose();
   });
 
+  it('says that one owner for several units breaks a crew only for a tie that leaves the selection', async () => {
+    const model = openMapModel(openedFixture().map);
+    const { script } = model.main;
+    const cart = {
+      id: 'u8',
+      kind: 'vehicle',
+      hx: 5,
+      hy: 5,
+      seat: 0,
+      tribe: 'viking',
+      vehicle: 'handcart',
+    } as const;
+    const crewed = script.units.map((unit) =>
+      unit.id === 'u1' && unit.kind === 'person'
+        ? { ...unit, crews: { vehicle: 'u8' as const, inside: true } }
+        : unit,
+    );
+    model.setDocument(null, 'script', { ...script, units: [...crewed, cart] }, ['units']);
+    const { stage, canvas } = await selectingStage(model);
+    const note = () =>
+      [...stage.element.querySelectorAll('.editor-objects__crew')].find(
+        (each) => each.closest('[hidden]') === null,
+      );
+    // The crewman on node (1, 1) with his cart, then with the other carrier on node (4, 2) instead.
+    click(canvas, 1, 1);
+    click(canvas, cart.hx, cart.hy, true);
+    expect(note()).toBeUndefined();
+    click(canvas, 4, 2, true);
+    click(canvas, cart.hx, cart.hy, true);
+    expect(note()?.textContent).toMatch(/^W zaznaczeniu jest załoga wehikułu/);
+    stage.dispose();
+  });
+
   it('removes the selection with Delete as one undo step, and lets it go with Esc', async () => {
     const { stage, model, history, canvas, seen } = await selectingStage();
     click(canvas, TREE_AT.col, TREE_AT.row);
