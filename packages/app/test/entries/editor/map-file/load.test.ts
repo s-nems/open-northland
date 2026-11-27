@@ -209,6 +209,59 @@ describe('loading a map from disk', () => {
     expect(document.activeElement).toBe(load.fileButton);
   });
 
+  it('reads no editor’s zip once „Anuluj” stopped it, and holds „Anuluj” while the library reads one', async () => {
+    const noOriginal = async (): Promise<never> => {
+      throw new LocalImportError('no-map', 'no folder holds a map.dat');
+    };
+    let titlesAsked = (): void => undefined;
+    let giveTitles = (): void => undefined;
+    const early = mounted({
+      convert: noOriginal,
+      takenTitles: () =>
+        new Promise((resolve) => {
+          giveTitles = () => resolve([]);
+          titlesAsked();
+        }),
+    });
+    const asked = new Promise<void>((resolve) => {
+      titlesAsked = resolve;
+    });
+    early.pick(false, [new File([new Uint8Array([0x50, 0x4b])], 'dolina.zip')]);
+    await asked;
+    early.load.status.querySelector<HTMLButtonElement>('.editor-library__cancel')?.click();
+    giveTitles();
+    await vi.waitFor(() =>
+      expect(early.said()).toBe('Przerwano wczytywanie „dolina.zip”. W „Moich mapach” nic się nie zmieniło.'),
+    );
+    expect([early.zips, early.opened]).toEqual([[], []]);
+    early.load.dispose();
+    document.body.replaceChildren();
+
+    let reading = (): void => undefined;
+    let read = (): void => undefined;
+    const reads = new Promise<void>((resolve) => {
+      reading = resolve;
+    });
+    const late = mounted({
+      convert: noOriginal,
+      worker: {
+        importZip: () =>
+          new Promise((resolve) => {
+            read = () => resolve({ imported: true, map: MAP });
+            reading();
+          }),
+        importConverted: async () => ({ imported: false, failure: { kind: 'failed', message: 'none' } }),
+      },
+    });
+    late.pick(false, [new File([new Uint8Array([0x50, 0x4b])], 'dolina.zip')]);
+    await reads;
+    const cancel = late.load.status.querySelector<HTMLButtonElement>('.editor-library__cancel');
+    expect(cancel?.getAttribute('aria-disabled')).toBe('true');
+    cancel?.click();
+    read();
+    await vi.waitFor(() => expect(late.opened).toEqual([`zip:${MAP.mapId}`]));
+  });
+
   it('says how much room the library lacks for a converted map', async () => {
     const { pick, said } = mounted({
       worker: {

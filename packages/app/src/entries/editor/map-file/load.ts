@@ -160,13 +160,28 @@ export function createMapFileLoad(deps: MapFileLoadDeps): MapFileLoad {
       say(formatMessage(own.progress, { file: input.name, step }), false);
     };
 
+  /** Holds „Anuluj” once the library starts to take what `input` gave: a cancel then would leave
+   *  some of it in and some out. */
+  const saving = (input: LocalMapInput): void => {
+    setDisabled(cancel, true);
+    progress.removeAttribute('value');
+    say(formatMessage(own.progress, { file: input.name, step: game.saving }), false);
+  };
+
   /** A file with no original-format map in it: an editor's zip, or no map at all. */
-  async function loadZip(input: Extract<LocalMapInput, { kind: 'archive' }>, copy: CopyStamp): Promise<void> {
+  async function loadZip(
+    input: Extract<LocalMapInput, { kind: 'archive' }>,
+    copy: CopyStamp,
+    signal: AbortSignal,
+  ): Promise<void> {
     if (input.file.size > MAX_MAP_ZIP_BYTES) {
       refuse(input, own.refusal.noOriginalMap);
       return;
     }
-    const outcome = await deps.worker.importZip(input.file, copy, await deps.takenTitles());
+    const taken = await deps.takenTitles();
+    signal.throwIfAborted();
+    saving(input);
+    const outcome = await deps.worker.importZip(input.file, copy, taken);
     if (scope.signal.aborted) return;
     if (outcome.imported) {
       idle();
@@ -230,17 +245,13 @@ export function createMapFileLoad(deps: MapFileLoadDeps): MapFileLoad {
           store: (converted, made, taken) => deps.worker.importConverted(converted, made, taken),
           copyStamp: stamp,
           takenTitles: deps.takenTitles,
-          saving: () => {
-            setDisabled(cancel, true);
-            progress.removeAttribute('value');
-            say(formatMessage(own.progress, { file: picked.name, step: game.saving }), false);
-          },
+          saving: () => saving(picked),
         },
         { signal, onProgress: onProgress(picked) },
       );
     } catch (error) {
       if (importFailureOf(error) === 'no-map' && picked.kind === 'archive' && !lone) {
-        await loadZip(picked, copy);
+        await loadZip(picked, copy, signal);
         return;
       }
       throw error;
@@ -337,7 +348,6 @@ export function createMapFileLoad(deps: MapFileLoadDeps): MapFileLoad {
   fileButton.addEventListener('click', () => pick('archive', filePicker));
   folderButton.addEventListener('click', () => pick('folder', folderPicker));
   cancel.addEventListener('click', () => {
-    // Once the library takes the maps, a cancel would leave some in and some out.
     if (isDisabled(cancel)) return;
     running?.abort();
     // The line says it stopped; the keyboard stays beside it.
