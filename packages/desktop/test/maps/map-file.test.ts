@@ -55,6 +55,7 @@ describe('saving a map’s file through the shell', () => {
       'C:\\Dolina.zip',
       'a/b.zip',
       'Dolina\u0000.zip',
+      'Dolina\u0085.zip',
       'Dolina.exe',
       '.zip',
       7,

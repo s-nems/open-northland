@@ -20,7 +20,7 @@ describe('the name a map’s file is offered under', () => {
     expect(mapFileName('Dolina', false, words)).toBe('Dolina.zip');
     expect(mapFileName('Dolina', true, words)).toBe('Dolina (wersja robocza).zip');
     expect(mapFileName('a/b:c*d?"e"<f>|g\\h', false, words)).toBe('a b c d e f g h.zip');
-    expect(mapFileName('..Wyspa\u0007 Ognia. ', false, words)).toBe('Wyspa Ognia.zip');
+    expect(mapFileName('..Wyspa\u0007 Ognia\u0085. ', false, words)).toBe('Wyspa Ognia.zip');
     expect(mapFileName(null, false, words)).toBe('Mapa.zip');
     expect(mapFileName('???', true, words)).toBe('Mapa (wersja robocza).zip');
     expect(mapFileName('ź'.repeat(500), false, words)).toBe(`${'ź'.repeat(120)}.zip`);

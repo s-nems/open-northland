@@ -131,16 +131,13 @@ const refuse = (refusal: MapZipRefusal): never => {
   throw new MapZipRefused(refusal);
 };
 
-const CONTROL_BELOW = 0x20;
-const DELETE = 0x7f;
+/** A control character of any Unicode block, C0, DEL or C1. */
+const CONTROL = /\p{Cc}/u;
 
 /** Whether `name` names a path no map's zip holds: a control character, a path from the root or a
  *  drive, or a step out of the archive. */
 function unsafeName(name: string): boolean {
-  for (let at = 0; at < name.length; at++) {
-    const code = name.charCodeAt(at);
-    if (code < CONTROL_BELOW || code === DELETE) return true;
-  }
+  if (CONTROL.test(name)) return true;
   const parts = name.replace(/\\/g, '/').split('/');
   return parts[0] === '' || parts.some((part) => part === '..' || part.includes(':'));
 }

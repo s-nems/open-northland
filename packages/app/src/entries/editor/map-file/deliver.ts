@@ -19,13 +19,10 @@ const MAX_FILE_NAME_CHARS = 120;
 /** Characters a file name holds on no common file system: Windows refuses these, and every system
  *  refuses the separators and the control characters. */
 const NOT_IN_FILE_NAMES = new Set(['<', '>', ':', '"', '/', '\\', '|', '?', '*']);
-const CONTROL_BELOW = 0x20;
-const DELETE = 0x7f;
+/** A control character of any Unicode block, C0, DEL or C1. */
+const CONTROL = /\p{Cc}/u;
 
-const allowed = (char: string): boolean => {
-  const code = char.codePointAt(0) ?? 0;
-  return code >= CONTROL_BELOW && code !== DELETE && !NOT_IN_FILE_NAMES.has(char);
-};
+const allowed = (char: string): boolean => !CONTROL.test(char) && !NOT_IN_FILE_NAMES.has(char);
 
 /** The name a map's file is offered under: the map's name with what no file system takes left out,
  *  and the draft mark the game lists a draft by. */

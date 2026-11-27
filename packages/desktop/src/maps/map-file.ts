@@ -12,8 +12,8 @@ export type MapFileSave =
 const ZIP_EXTENSION = '.zip';
 /** The longest file name the common file systems take, in UTF-16 units. */
 const MAX_FILE_NAME_CHARS = 255;
-const CONTROL_BELOW = 0x20;
-const DELETE = 0x7f;
+/** A control character of any Unicode block, C0, DEL or C1. */
+const CONTROL = /\p{Cc}/u;
 /** Characters Windows refuses in a file name, beside the separators every system refuses. */
 const NOT_IN_FILE_NAMES = /[<>:"/\\|?*]/;
 
@@ -21,11 +21,8 @@ const NOT_IN_FILE_NAMES = /[<>:"/\\|?*]/;
 export function mapFileName(value: unknown): string {
   if (typeof value !== 'string' || value.length > MAX_FILE_NAME_CHARS || !value.endsWith(ZIP_EXTENSION))
     throw new Error('Invalid map file name');
-  for (let at = 0; at < value.length; at++) {
-    const code = value.charCodeAt(at);
-    if (code < CONTROL_BELOW || code === DELETE) throw new Error('Invalid map file name');
-  }
-  if (NOT_IN_FILE_NAMES.test(value) || value.startsWith('.')) throw new Error('Invalid map file name');
+  if (CONTROL.test(value) || NOT_IN_FILE_NAMES.test(value) || value.startsWith('.'))
+    throw new Error('Invalid map file name');
   return value;
 }
 

@@ -152,7 +152,14 @@ describe('a map zip', () => {
 
   it('refuses a name with a control character, from the root or a drive, a step out, or a link', async () => {
     const named = (path: string) => encodeZip([meta, { path, content: deflated(text('x')) }]);
-    for (const path of ['../evil.txt', '/etc/passwd', 'C:\\evil.txt', 'a\u0000.txt', 'bell\u0007.txt'])
+    for (const path of [
+      '../evil.txt',
+      '/etc/passwd',
+      'C:\\evil.txt',
+      'a\u0000.txt',
+      'bell\u0007.txt',
+      'next\u0085line.txt',
+    ])
       expect(await refusal(named(path)), path).toBe('badName');
     expect(await refusal(encodeZip([{ ...meta, symlink: true }]))).toBe('badName');
   });
