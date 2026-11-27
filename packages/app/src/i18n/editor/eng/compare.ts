@@ -22,7 +22,8 @@ export const compareWords = {
   tips: {
     people: 'Every person the player has on the map.',
     buildings: 'Every building the player has on the map, the headquarters among them.',
-    goods: 'The goods in the stock of the start’s buildings.',
+    goods:
+      'The goods in the start’s buildings, carts and ships; for a player without headquarters, in all of its buildings, carts and ships.',
     room: 'The ground round the start a building can stand on now. Trees, rocks and buildings take it.',
     trees:
       'Trees round the start that a woodcutter fells for wood. Bushes, mushrooms, herbs and wheat do not count.',
@@ -50,5 +51,6 @@ export const compareWords = {
   place: 'Place start',
   pick: 'Show this start on the map',
   position: '{hx}, {hy}',
+  unitsPosition: 'start without headquarters, {hx}, {hy}',
   note: 'The warning sign marks the lowest value of a column only where it is below {share} of the column’s middle value (half the players have more, half less). It is advice, not an error: an uneven map may be meant.',
 } as const;

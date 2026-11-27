@@ -24,7 +24,8 @@ export const compareWords = {
   tips: {
     people: 'Wszyscy ludzie gracza na mapie.',
     buildings: 'Wszystkie budynki gracza na mapie, razem z kwaterą główną.',
-    goods: 'Towary w magazynach budynków startu.',
+    goods:
+      'Towary w budynkach, wozach i statkach startu; u gracza bez kwatery we wszystkich jego budynkach, wozach i statkach.',
     room: 'Ziemia w okolicy startu, na której da się teraz postawić budynek. Drzewa, skały i budynki ją zajmują.',
     trees:
       'Drzewa w okolicy startu, które drwal zetnie na drewno. Krzaki, grzyby, zioła i zboże się nie liczą.',
@@ -52,5 +53,6 @@ export const compareWords = {
   place: 'Postaw start',
   pick: 'Pokaż ten start na mapie',
   position: '{hx}, {hy}',
+  unitsPosition: 'start bez kwatery, {hx}, {hy}',
   note: 'Znak ostrzeżenia stoi przy najmniejszej wartości w kolumnie tylko wtedy, gdy jest niższa niż {share} wartości środkowej kolumny (połowa graczy ma więcej, połowa mniej). To podpowiedź, nie błąd: nierówna mapa może być zamierzona.',
 } as const satisfies EditorMessages['players']['compare'];

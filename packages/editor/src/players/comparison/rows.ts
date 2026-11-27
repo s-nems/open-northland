@@ -6,14 +6,17 @@ import { teamOf, teamsOf } from '../relations.js';
 import { startOf } from '../start-units.js';
 import type { HeadquartersTest } from '../starts.js';
 import {
+  goodsIn,
   type ObjectMeasure,
   type StartContents,
   type Surroundings,
   seatCounts,
-  startGoods,
   surroundingsOf,
 } from './measure.js';
 import type { WalkFlood, WalkGoal, WalkingGround } from './walk.js';
+
+type Unit = ScriptDocument['units'][number];
+type Building = Extract<Unit, { readonly kind: 'building' }>;
 
 /** The world the comparison measures on, node by node of the half-cell lattice, row-major. */
 export interface ComparedGround {
@@ -48,38 +51,90 @@ export type RivalDistance =
   | { readonly kind: 'walk'; readonly seat: Seat; readonly hexes: number }
   | { readonly kind: 'unreachable'; readonly seat: Seat; readonly hexes: number };
 
-/** A seat's row of the comparison: a closed seat is not in the match, a seat without a headquarters has
- *  no start to measure. */
+/** Where a seat starts: its headquarters, or without one where its units start. */
+export interface StartPlace {
+  readonly at: StartNode;
+  readonly by: 'headquarters' | 'units';
+}
+
+/** A seat's row of the comparison: a closed seat is not in the match, a seat without a unit has no start
+ *  to measure. */
 export type ComparedSeat =
   | { readonly seat: Seat; readonly state: 'closed' | 'noStart' }
   | {
       readonly seat: Seat;
       readonly state: 'measured';
+      readonly start: StartPlace;
       readonly contents: StartContents;
       readonly surroundings: Surroundings;
       readonly rival: RivalDistance;
     };
 
+/** A seat's start as the comparison measures it: its place, the building it starts in, if any, and the
+ *  goods its start holds. */
+interface SeatStart {
+  readonly seat: Seat;
+  readonly place: StartPlace;
+  readonly building: Building | undefined;
+  readonly goods: number;
+}
+
+/** Where a seat without a headquarters starts, as the game opens its view on a start: its first person
+ *  on foot, else its first vehicle, its crew aboard, else its first building, else its first unit. */
+function unitsStart(own: readonly Unit[]): Unit | undefined {
+  return (
+    own.find((unit) => unit.kind === 'person' && unit.crews?.inside !== true) ??
+    own.find((unit) => unit.kind === 'vehicle') ??
+    own.find((unit) => unit.kind === 'building') ??
+    own[0]
+  );
+}
+
+/** The start of each seat in the match that owns a unit: its headquarters' start, else where its units
+ *  start. */
+function seatStarts(map: ComparedMap): SeatStart[] {
+  const { script, ground } = map;
+  const bySeat = new Map<Seat, Unit[]>();
+  for (const unit of script.units) {
+    if (unit.seat === 'wild') continue;
+    const own = bySeat.get(unit.seat);
+    if (own === undefined) bySeat.set(unit.seat, [unit]);
+    else own.push(unit);
+  }
+  return script.seats.flatMap((entry): SeatStart[] => {
+    if (entry.type === 'none') return [];
+    const start = startOf(script, entry.seat, map.isHeadquarters, ground.width, ground.height);
+    if (start !== null) {
+      const { hx, hy } = start.headquarters;
+      const place = { at: { hx, hy }, by: 'headquarters' } as const;
+      return [{ seat: entry.seat, place, building: start.headquarters, goods: goodsIn(start.units) }];
+    }
+    const own = bySeat.get(entry.seat) ?? [];
+    const unit = unitsStart(own);
+    if (unit === undefined) return [];
+    const place = { at: { hx: unit.hx, hy: unit.hy }, by: 'units' } as const;
+    const building = unit.kind === 'building' ? unit : undefined;
+    return [{ seat: entry.seat, place, building, goods: goodsIn(own) }];
+  });
+}
+
 /**
- * Every seat of `map` in number order: the people and buildings it has, the goods its start holds, what
- * lies round its start, the objects as the map's
- * measure reads them and the room to build as the ground gives it, and the walking route to its nearest
- * rival, a seat in the match outside its team, along the ground's edges onto the nodes a settler walks,
- * the starts' headquarters walked through. `flood` keeps the walks' scratch.
+ * Every seat of `map` in number order: the people and buildings it has, where it starts and the goods its
+ * start holds, what lies round its start, the objects as the map's measure reads them and the room to
+ * build as the ground gives it, and the walking route to its nearest rival, a seat in the match outside
+ * its team, along the ground's edges onto the nodes a settler walks, the buildings starts stand in
+ * walked through. `flood` keeps the walks' scratch.
  */
 export function compareStarts(map: ComparedMap, flood: WalkFlood): readonly ComparedSeat[] {
   const { script, terrain, ground } = map;
   const { width, height } = ground;
   const inside = ({ hx, hy }: StartNode) => hx >= 0 && hy >= 0 && hx < width && hy < height;
-  const starts = script.seats.flatMap((entry) => {
-    const start =
-      entry.type === 'none' ? null : startOf(script, entry.seat, map.isHeadquarters, width, height);
-    return start === null ? [] : [{ seat: entry.seat, start }];
-  });
-  // The walk enters the headquarters it starts and ends in, which stand on the ground it walks.
+  const starts = seatStarts(map);
+  // The walk enters the buildings it starts and ends in, which stand on the ground it walks.
   const through = new Set<number>();
-  for (const { start } of starts) {
-    const { hx, hy, house, level } = start.headquarters;
+  for (const { building } of starts) {
+    if (building === undefined) continue;
+    const { hx, hy, house, level } = building;
     for (const node of [{ hx, hy }, ...(ground.footprint(house, level, { hx, hy })?.walls ?? [])])
       if (inside(node)) through.add(node.hy * width + node.hx);
   }
@@ -93,22 +148,21 @@ export function compareStarts(map: ComparedMap, flood: WalkFlood): readonly Comp
   const sameLattice =
     terrain.width * HALF_CELLS_PER_CELL === width && terrain.height * HALF_CELLS_PER_CELL === height;
   const builds = (node: number) => sameLattice && ground.builds(node);
-  const goals: WalkGoal[] = starts.map(({ seat, start }) => ({
-    seat,
-    hx: start.headquarters.hx,
-    hy: start.headquarters.hy,
-  }));
+  const goals: WalkGoal[] = starts.flatMap(({ seat, place }) =>
+    place.by === 'headquarters' ? [{ seat, ...place.at }] : [],
+  );
   const teams = teamsOf(script);
   const counts = seatCounts(script.units);
   const measured = new Map(
-    starts.map(({ seat, start }) => {
-      const at = { hx: start.headquarters.hx, hy: start.headquarters.hy };
+    starts.map(({ seat, place, goods }) => {
+      const { at } = place;
       const team = teamOf(teams, seat) ?? [seat];
       const rivals = goals.filter((goal) => !team.includes(goal.seat));
       const row: ComparedSeat = {
         seat,
         state: 'measured',
-        contents: { people: 0, buildings: 0, ...counts.get(seat), goods: startGoods(start) },
+        start: place,
+        contents: { people: 0, buildings: 0, ...counts.get(seat), goods },
         surroundings: surroundingsOf(terrain, at, builds, map.measure),
         rival: rivalOf(flood.nearest(walking, at, rivals), at, rivals, ground),
       };
@@ -122,7 +176,6 @@ export function compareStarts(map: ComparedMap, flood: WalkFlood): readonly Comp
         measured.get(entry.seat) ?? { seat: entry.seat, state: entry.type === 'none' ? 'closed' : 'noStart' },
     );
 }
-
 /** The rival the walk reached from `at`, else the nearest of `rivals` in a straight line. */
 function rivalOf(
   route: { readonly seat: Seat; readonly hexes: number } | null,

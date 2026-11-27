@@ -3,7 +3,6 @@ import type { ScriptDocument, Seat } from '@open-northland/data/map-format';
 import { type EditorTerrain, NO_OBJECT } from '../../model/index.js';
 import { START_SURROUNDINGS_HEXES } from '../kits.js';
 import { nodesWithin, type StartNode } from '../placing.js';
-import type { Start } from '../start-units.js';
 
 type Unit = ScriptDocument['units'][number];
 
@@ -37,11 +36,12 @@ export function seatCounts(
   return counts;
 }
 
-/** The goods in the stock of `start`'s buildings, as its detail lists them. */
-export function startGoods(start: Start): number {
+/** The goods in the stock of `units`, their buildings' and vehicles'. */
+export function goodsIn(units: readonly Unit[]): number {
   let goods = 0;
-  for (const unit of start.units) {
-    if (unit.kind === 'building') for (const row of unit.stock ?? []) goods += row.count;
+  for (const unit of units) {
+    if (unit.kind === 'building' || unit.kind === 'vehicle')
+      for (const row of unit.stock ?? []) goods += row.count;
   }
   return goods;
 }

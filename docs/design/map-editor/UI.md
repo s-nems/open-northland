@@ -961,7 +961,7 @@ plan on that field.
 
 Wide layout. One row per player: chip, position, then „Ludzie” and „Budynki” (every person and
 building the player has on the map, the headquarters included) and „Zapasy” (the goods in the stock of
-the start's buildings), then
+the start's buildings, carts and ships), then
 „Miejsce pod budowę” (cells), „Drzewa” (the trees a woodcutter fells for wood; the bushes, mushrooms,
 herbs and wheat of the Obiekty category do not count), „Kamień” and „Złoża” (the
 units „Zasoby złóż” writes, the deposits by good under the sum; each good is compared apart, never the
@@ -974,8 +974,11 @@ editor design value, `COMPARISON_RADIUS_HEXES` in `packages/editor/src/players/`
 warning sign and the word „najmniej” („najbliżej” for the distance), only when it lies under 75% of the
 column's middle value, its median (`MARKED_SHARE_OF_MEDIAN`, an editor design value), so 16 beside 17
 marks nothing; the note under the table says the rule. A
-player without a start has the row „Bez miejsca startu.” with „Postaw start”, a closed player „Zamknięty:
-nie ma go w grze.”. A click on a row
+player with units but no headquarters is measured round where its units start, as the game opens its
+view: its first person on foot, else its first ship or cart (a crew aboard starts with it), else its
+first building. Its position reads „start bez kwatery, 50, 50” and its „Zapasy” are the stock of all its
+buildings, carts and ships. A player without any unit has the row „Bez miejsca startu.” with „Postaw
+start”, a closed player „Zamknięty: nie ma go w grze.”. A click on a row
 selects the player and centres the map pane on the start. The table is advice: it adds no Check row.
 
 **Keyboard and mouse.** Tab order follows the panel top to bottom; every row control is a tab stop.

@@ -256,11 +256,10 @@ export function createPlayersStage(deps: PlayersStageDeps): PlayersStage {
     ctx,
     comparison,
     selected: () => roster.selected(),
-    select(seat) {
+    select(seat, at) {
       roster.select(seat);
       if (pane === 'closed') deps.togglePane();
-      const start = read().starts.get(seat)?.headquarters;
-      if (start !== undefined) deps.centreOn(start.hx, start.hy);
+      deps.centreOn(at.hx, at.hy);
       compareView.refresh();
     },
     place(seat) {

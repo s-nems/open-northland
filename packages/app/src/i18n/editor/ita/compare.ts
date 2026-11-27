@@ -24,7 +24,8 @@ export const compareWords = {
   tips: {
     people: 'Tutte le persone che il giocatore ha sulla mappa.',
     buildings: 'Tutti gli edifici che il giocatore ha sulla mappa, quartier generale compreso.',
-    goods: 'Le merci nel magazzino degli edifici della partenza.',
+    goods:
+      'Le merci negli edifici, nei carri e nelle navi della partenza; per un giocatore senza quartier generale, in tutti i suoi edifici, carri e navi.',
     room: 'Il terreno intorno alla partenza su cui ora può sorgere un edificio. Alberi, rocce ed edifici lo occupano.',
     trees:
       'Alberi intorno alla partenza che un taglialegna abbatte per il legno. Cespugli, funghi, erbe e grano non contano.',
@@ -52,5 +53,6 @@ export const compareWords = {
   place: 'Posiziona la partenza',
   pick: 'Mostra questa partenza sulla mappa',
   position: '{hx}, {hy}',
+  unitsPosition: 'partenza senza quartier generale, {hx}, {hy}',
   note: 'Il segnale di avviso sta accanto al valore più basso di una colonna solo quando è sotto il {share} del valore centrale della colonna (metà dei giocatori ha di più, metà di meno). È un consiglio, non un errore: una mappa diseguale può essere voluta.',
 } as const satisfies EditorMessages['players']['compare'];

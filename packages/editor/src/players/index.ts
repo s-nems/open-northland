@@ -12,6 +12,7 @@ export {
   type ComparedSeat,
   compareStarts,
   type RivalDistance,
+  type StartPlace,
 } from './comparison/rows.js';
 export { createWalkFlood, type WalkFlood } from './comparison/walk.js';
 export {

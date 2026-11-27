@@ -42,8 +42,8 @@ const headquarters = (id: string, seat: number, at: StartNode) => ({
 });
 
 /** The meadow with the starts of seats 0, 1 and 2 along its middle row, seats 0 and 1 a team, seat 3
- *  closed and seat 4 without a headquarters, and the `more` units. */
-function mapOver(ground: ComparedGround, more: readonly object[] = []) {
+ *  closed and seat 4 without a unit, and the `more` seats and units. */
+function mapOver(ground: ComparedGround, more: readonly object[] = [], moreSeats: readonly object[] = []) {
   const { terrain } = openGround(uniformGround(CELLS.width, CELLS.height, 'meadow green', 'meadow 01'));
   const script = playersScript({
     seats: [
@@ -52,6 +52,7 @@ function mapOver(ground: ComparedGround, more: readonly object[] = []) {
       seatRow(2, 'yellow'),
       seatRow(3, 'grey', { type: 'none' }),
       seatRow(4, 'green'),
+      ...moreSeats,
     ],
     relations: [
       { from: 0, to: 1, stance: 'friend' },
@@ -126,5 +127,48 @@ describe('the comparison’s rows', () => {
       createWalkFlood(),
     );
     expect(rows[2]).toMatchObject({ contents: { people: 2, buildings: 2 } });
+  });
+
+  it('measure a seat with units but no headquarters round where its units start, its crew aboard its ship', () => {
+    const crew = (id: string, seat: number) => ({
+      id,
+      kind: 'person',
+      seat,
+      hx: 70,
+      hy: 30,
+      tribe: 'viking',
+      job: 'woman',
+      crews: { vehicle: 'u8', inside: true },
+    });
+    const rows = compareStarts(
+      mapOver(
+        MEADOW,
+        [
+          {
+            id: 'u8',
+            kind: 'vehicle',
+            seat: 5,
+            hx: 72,
+            hy: 32,
+            tribe: 'viking',
+            vehicle: 'ship',
+            stock: [{ good: 'wood', count: 20 }],
+          },
+          crew('u9', 5),
+          { id: 'u10', kind: 'building', seat: 6, house: 'well', level: 0, hx: 80, hy: 10 },
+          { id: 'u11', kind: 'person', seat: 6, hx: 84, hy: 10, tribe: 'viking', job: 'woman' },
+        ],
+        [seatRow(5, 'cyan'), seatRow(6, 'purple')],
+      ),
+      createWalkFlood(),
+    );
+    expect(rows[4]).toEqual({ seat: 4, state: 'noStart' });
+    expect(rows[5]).toMatchObject({
+      state: 'measured',
+      start: { at: { hx: 72, hy: 32 }, by: 'units' },
+      contents: { people: 1, buildings: 0, goods: 20 },
+    });
+    expect(rows[6]).toMatchObject({ state: 'measured', start: { at: { hx: 84, hy: 10 }, by: 'units' } });
+    expect(rows[0]).toMatchObject({ start: { at: { hx: 20, hy: 20 }, by: 'headquarters' } });
   });
 });

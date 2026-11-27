@@ -5,6 +5,8 @@ import {
   lowestGoods,
   lowestOf,
   MARKED_SHARE_OF_MEDIAN,
+  type StartNode,
+  type StartPlace,
 } from '@open-northland/editor/players';
 import { GLYPH } from '../../../../../hud/dom/icons.js';
 import { button, element, setHidden, setTip, write } from '../../../../../hud/dom/parts/dom.js';
@@ -61,8 +63,8 @@ export interface CompareViewDeps {
   readonly comparison: StartComparison;
   /** The player the roster holds selected, whose row is marked. */
   readonly selected: () => Seat | null;
-  /** Select `seat` and show its start on the map pane. */
-  readonly select: (seat: Seat) => void;
+  /** Select `seat` and show its start, on node `at`, on the map pane. */
+  readonly select: (seat: Seat, at: StartNode) => void;
   /** „Postaw start” of a seat without one. */
   readonly place: (seat: Seat) => void;
   /** „Wróć do listy graczy”. */
@@ -212,7 +214,14 @@ export function createCompareView(deps: CompareViewDeps): CompareView {
     const selected = deps.selected() === row.seat;
     if (selected) line.setAttribute('aria-current', 'true');
     const entry = view.script.seats.find((each) => each.seat === row.seat);
-    const start = view.starts.get(row.seat)?.headquarters;
+    // A closed seat's start is shown where its headquarters stands, though the match has none.
+    const headquarters = view.starts.get(row.seat)?.headquarters;
+    const start: StartPlace | undefined =
+      row.state === 'measured'
+        ? row.start
+        : headquarters === undefined
+          ? undefined
+          : { at: { hx: headquarters.hx, hy: headquarters.hy }, by: 'headquarters' };
     const who = element('th', '');
     who.scope = 'row';
     const name = entry === undefined ? '' : seatName(view, entry);
@@ -225,9 +234,10 @@ export function createCompareView(deps: CompareViewDeps): CompareView {
       pick.setAttribute(KEY_ATTRIBUTE, seatKey(row.seat));
       pick.append(seatBadge(view, row.seat), name);
       setTip(pick, own.pick);
-      pick.addEventListener('click', () => deps.select(row.seat));
+      pick.addEventListener('click', () => deps.select(row.seat, start.at));
       const at = element('small', '');
-      write(at, formatMessage(own.position, { hx: start.hx, hy: start.hy }));
+      const position = start.by === 'headquarters' ? own.position : own.unitsPosition;
+      write(at, formatMessage(position, { hx: start.at.hx, hy: start.at.hy }));
       who.append(pick, at);
     }
     line.append(who);

@@ -24,7 +24,7 @@ export const compareWords = {
   tips: {
     people: '玩家在地圖上的所有人。',
     buildings: '玩家在地圖上的所有建築，包括總部。',
-    goods: '起點建築倉庫裡的貨物。',
+    goods: '起點的建築、車輛和船隻中的貨物；沒有總部的玩家，則為其所有建築、車輛和船隻中的貨物。',
     room: '起點周圍現在能蓋建築的地面。樹木、岩石和建築會佔用它。',
     trees: '起點周圍樵夫可砍伐取木的樹木。灌木、蘑菇、草藥和小麥不計入。',
     stone: '起點周圍的岩石能採出多少石頭。',
@@ -49,5 +49,6 @@ export const compareWords = {
   place: '放置起點',
   pick: '在地圖上顯示這個起點',
   position: '{hx}, {hy}',
+  unitsPosition: '無總部的起點，{hx}, {hy}',
   note: '只有當一欄中最小的數值低於該欄中間值的{share}時（一半玩家比它多，一半比它少），警告標記才會標在它旁邊。這只是提示，不是錯誤：地圖不均衡可能是有意的。',
 } as const satisfies EditorMessages['players']['compare'];

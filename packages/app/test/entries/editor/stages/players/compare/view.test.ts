@@ -109,6 +109,24 @@ describe('„Porównanie startów”', () => {
     expect(cell(1, DEPOSITS)?.textContent).toBe('40Glina 40Żelazo: brak');
   });
 
+  it('measures a seat with people but no headquarters round them, and offers „Postaw start” only to a seat without units', async () => {
+    const { centred } = await openPlayersStage(
+      {
+        ...FIELDS,
+        seats: [...FIELDS.seats, seatRow(4, 'green')],
+        units: [...FIELDS.units, person('u6', 4, 130)],
+      },
+      'skirmish',
+    );
+    click(control('roster.compare') as Element);
+    await drawn();
+    expect(shownRow(4)?.querySelector('th small')?.textContent).toBe('start bez kwatery, 130, 100');
+    expect(shownRow(4)?.textContent).not.toContain('Postaw start');
+    click(control('compare.seat.4') as Element);
+    expect(centred.at(-1)).toEqual({ hx: 130, hy: 100 });
+    expect(shownRow(2)?.textContent).toContain('Postaw start');
+  });
+
   it('a row’s player selects it and centres the map on its start; „Postaw start” arms the map for a seat without one', async () => {
     const { centred, armed } = await openPlayersStage(FIELDS, 'skirmish');
     click(control('roster.compare') as Element);

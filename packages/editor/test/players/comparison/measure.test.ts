@@ -4,8 +4,8 @@ import { describe, expect, it } from 'vitest';
 import { type EditorTerrain, NO_OBJECT } from '../../../src/model/index.js';
 import {
   COMPARISON_RADIUS_HEXES,
+  goodsIn,
   type MeasuredObject,
-  startGoods,
   surroundingsOf,
 } from '../../../src/players/comparison/measure.js';
 import { startOf } from '../../../src/players/start-units.js';
@@ -109,7 +109,7 @@ describe('a start’s surroundings', () => {
 });
 
 describe('what a start holds', () => {
-  it('counts the goods in its buildings’ stock', () => {
+  it('counts the goods in the stock of its buildings and vehicles', () => {
     const units: Unit[] = [
       {
         id: 'u1',
@@ -132,6 +132,6 @@ describe('what a start holds', () => {
     const script = playersScript({ seats: [seatRow(0, 'blue')], units });
     const start = startOf(script, 0, (house) => house === 'hq', 200, 200);
     if (start === null) throw new Error('the seat has a headquarters');
-    expect(startGoods(start)).toBe(15);
+    expect(goodsIn(start.units)).toBe(15);
   });
 });

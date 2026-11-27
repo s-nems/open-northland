@@ -24,7 +24,7 @@ export const compareWords = {
   tips: {
     people: '玩家在地图上的所有人。',
     buildings: '玩家在地图上的所有建筑，包括总部。',
-    goods: '起点建筑仓库里的货物。',
+    goods: '起点的建筑、车辆和船只中的货物；没有总部的玩家，则为其所有建筑、车辆和船只中的货物。',
     room: '起点周围现在能盖建筑的地面。树木、岩石和建筑会占用它。',
     trees: '起点周围樵夫可砍伐取木的树木。灌木、蘑菇、草药和小麦不计入。',
     stone: '起点周围的岩石能采出多少石头。',
@@ -49,5 +49,6 @@ export const compareWords = {
   place: '放置起点',
   pick: '在地图上显示这个起点',
   position: '{hx}, {hy}',
+  unitsPosition: '无总部的起点，{hx}, {hy}',
   note: '只有当一列中最小的数值低于该列中间值的{share}时（一半玩家比它多，一半比它少），警告标记才会标在它旁边。这只是提示，不是错误：地图不均衡可能是有意的。',
 } as const satisfies EditorMessages['players']['compare'];

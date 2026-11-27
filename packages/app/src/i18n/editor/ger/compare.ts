@@ -24,7 +24,8 @@ export const compareWords = {
   tips: {
     people: 'Alle Leute, die der Spieler auf der Karte hat.',
     buildings: 'Alle Gebäude, die der Spieler auf der Karte hat, das Hauptquartier eingeschlossen.',
-    goods: 'Die Waren im Lager der Gebäude des Starts.',
+    goods:
+      'Die Waren in den Gebäuden, Karren und Schiffen des Starts; bei einem Spieler ohne Hauptquartier in all seinen Gebäuden, Karren und Schiffen.',
     room: 'Der Boden um den Start, auf dem jetzt ein Gebäude stehen kann. Bäume, Felsen und Gebäude belegen ihn.',
     trees:
       'Bäume um den Start, die ein Holzfäller für Holz fällt. Sträucher, Pilze, Kräuter und Weizen zählen nicht.',
@@ -52,5 +53,6 @@ export const compareWords = {
   place: 'Start setzen',
   pick: 'Diesen Start auf der Karte zeigen',
   position: '{hx}, {hy}',
+  unitsPosition: 'Start ohne Hauptquartier, {hx}, {hy}',
   note: 'Das Warnzeichen steht beim kleinsten Wert einer Spalte nur, wenn er unter {share} des mittleren Werts der Spalte liegt (die Hälfte der Spieler hat mehr, die Hälfte weniger). Das ist ein Hinweis, kein Fehler: eine ungleiche Karte kann gewollt sein.',
 } as const satisfies EditorMessages['players']['compare'];
