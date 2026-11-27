@@ -17,6 +17,7 @@ const EOCD_ENTRY_COUNT = 10;
 const EOCD_DIRECTORY_OFFSET = 16;
 const CENTRAL_MADE_BY_HOST = 5;
 const CENTRAL_FLAGS = 8;
+const CENTRAL_METHOD = 10;
 const CENTRAL_COMPRESSED_SIZE = 20;
 const CENTRAL_UNCOMPRESSED_SIZE = 24;
 const CENTRAL_LOCAL_OFFSET = 42;
@@ -27,6 +28,9 @@ const CENTRAL_EXTERNAL_ATTRIBUTES = 38;
 /** General-purpose flag bit 0: the entry is encrypted; bit 11: its name is UTF-8, else CP437. */
 const FLAG_ENCRYPTED = 0x1;
 const FLAG_UTF8 = 0x800;
+/** The compression methods this reader inflates: stored and deflated (APPNOTE 4.4.5). */
+const METHOD_STORED = 0;
+const METHOD_DEFLATED = 8;
 /** The 32- and 16-bit field values that defer to a ZIP64 record. */
 const ZIP64_DEFERRED = 0xffffffff;
 const ZIP64_DEFERRED_COUNT = 0xffff;
@@ -42,6 +46,21 @@ function isSymlink(view: DataView, at: number): boolean {
   if (view.getUint8(at + CENTRAL_MADE_BY_HOST) !== UNIX_HOST) return false;
   const mode = view.getUint32(at + CENTRAL_EXTERNAL_ATTRIBUTES, true) >>> UNIX_MODE_SHIFT;
   return (mode & UNIX_FILE_TYPE) === UNIX_SYMLINK;
+}
+
+/** Why a kept entry is not read: its body is encrypted, packed by a method this reader lacks, or a
+ *  link to another path. */
+export type ZipEntryProblem = 'encrypted' | 'compression' | 'link';
+
+/** A kept entry this reader does not read, which makes the whole archive unsupported. */
+export class ZipEntryRefused extends MapImportError {
+  constructor(
+    readonly path: string,
+    readonly problem: ZipEntryProblem,
+  ) {
+    super('unsupported-archive', `zip: ${path} is not read (${problem})`);
+    this.name = 'ZipEntryRefused';
+  }
 }
 
 function rejectZip64(): never {
@@ -93,8 +112,8 @@ function readEntries(bytes: Uint8Array, builder: TreeBuilder, keep: KeepEntry): 
       (flags & FLAG_UTF8) !== 0 ? new TextDecoder().decode(nameBytes) : String.fromCharCode(...nameBytes);
     const size = view.getUint32(at + CENTRAL_UNCOMPRESSED_SIZE, true);
     if (!path.endsWith('/') && keep(path, size)) {
-      if ((flags & FLAG_ENCRYPTED) !== 0) throw new Error(`${path} is encrypted`);
-      if (isSymlink(view, at)) throw new Error(`${path} is a symbolic link`);
+      if ((flags & FLAG_ENCRYPTED) !== 0) throw new ZipEntryRefused(path, 'encrypted');
+      if (isSymlink(view, at)) throw new ZipEntryRefused(path, 'link');
       if (names.has(path)) throw new Error(`duplicate entry ${path}`);
       names.add(path);
       builder.reserve(path, size);
@@ -104,8 +123,9 @@ function readEntries(bytes: Uint8Array, builder: TreeBuilder, keep: KeepEntry): 
       const start = local + 30 + view.getUint16(local + 26, true) + view.getUint16(local + 28, true);
       const finish = start + view.getUint32(at + CENTRAL_COMPRESSED_SIZE, true);
       if (finish > bytes.length) throw new Error('truncated entry');
-      const method = view.getUint16(at + 10, true);
-      if (method !== 0 && method !== 8) throw new Error(`unsupported compression ${method}`);
+      const method = view.getUint16(at + CENTRAL_METHOD, true);
+      if (method !== METHOD_STORED && method !== METHOD_DEFLATED)
+        throw new ZipEntryRefused(path, 'compression');
       if (finish > start) spans.push({ start, end: finish });
       entries.push({ path, size, compressed: bytes.subarray(start, finish), method });
     }
@@ -122,7 +142,7 @@ function readEntries(bytes: Uint8Array, builder: TreeBuilder, keep: KeepEntry): 
 }
 
 function inflateEntry(entry: ZipEntry): Uint8Array {
-  if (entry.method === 0) {
+  if (entry.method === METHOD_STORED) {
     if (entry.compressed.length !== entry.size) throw new Error(`${entry.path}: size mismatch`);
     return entry.compressed.slice();
   }
