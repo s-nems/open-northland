@@ -6,17 +6,19 @@ import { formatMessage } from '../../../../i18n/index.js';
 import { type CatalogueEntry, categoryOf, OWNED_KINDS, pictureOf, rarelyPlaced } from './catalogue.js';
 import { OTHER_GROUPS } from './groups.js';
 import type { PickerKinds } from './picker.js';
-import { createObjectThumbs, type ObjectThumbs, THUMB_PX } from './thumbs.js';
+import { createObjectThumbs, type ObjectThumbs, paintShoal, THUMB_PX } from './thumbs.js';
 import type { TileLook } from './tiles.js';
 
 /** The corner mark of a kind the game draws with another kind's picture. */
 const ALIKE_MARK = '≈';
 
 /** The pictures of the catalogue's kinds: a landscape kind's sprite from the map's loader, and a
- *  building type's from the game's art. */
+ *  building type's, an animal's and the swarm fish from the game's art. */
 export interface KindPictures {
   readonly sprite: (name: string, level: number) => Promise<MapObjectSprite | null>;
   readonly building: (image: HTMLImageElement, slug: string, boxPx: number) => boolean;
+  readonly animal: (image: HTMLImageElement, species: string, boxPx: number) => boolean;
+  readonly fish: (frame: HTMLElement, boxPx: number) => void;
 }
 
 /** How „Postaw” lists the content's kinds: a chip for every category, „Inne” and „Budynki i ludzie”
@@ -87,6 +89,8 @@ export function kindTileLook(
     async paint(entry, image) {
       if (entry.thing === 'owned')
         return entry.kind === 'building' && pictures.building(image, entry.slug, THUMB_PX);
+      if (entry.thing === 'herd') return pictures.animal(image, entry.species, THUMB_PX);
+      if (entry.thing === 'shoal') return paintShoal(image, pictures.fish);
       const picture = pictureOf(entry);
       if (picture === null) return false;
       return thumbs.paint(

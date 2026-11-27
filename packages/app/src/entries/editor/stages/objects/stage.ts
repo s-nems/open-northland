@@ -248,7 +248,12 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
   const picker = createPicker({
     words,
     catalogue,
-    kinds: kindPickerKinds(words, { sprite: content.sprite, building: content.buildingPicture }),
+    kinds: kindPickerKinds(words, {
+      sprite: content.sprite,
+      building: content.buildingPicture,
+      animal: content.animalPicture,
+      fish: content.fishPicture,
+    }),
     label: words.catalogue,
     onChoose(entry, remembered) {
       if (remembered) picker.remember(entry);

@@ -1,5 +1,6 @@
 import { drawableFrame, type MapObjectSprite } from '@open-northland/render';
 import { THUMB_BACKING_SCALE, thumbFit } from '../../../../hud/dom/building-thumb.js';
+import { goodIconMarkup } from '../../../../hud/dom/good-art.js';
 import { createStaticPictures, showPicture } from '../../../../hud/dom/static-picture.js';
 
 /** A thumbnail's square in design px. An editor design value. */
@@ -12,6 +13,21 @@ export interface ObjectThumbs {
   /** Show `sprite`'s first frame in `image` under `key`; false when there is nothing to draw or the
    *  frame is too small to read. */
   paint(image: HTMLImageElement, key: string, sprite: MapObjectSprite | null): boolean;
+}
+
+/** Puts in place of `image` a good icon's frame that `fish` fills with the swarm fish. */
+export function paintShoal(
+  image: HTMLImageElement,
+  fish: (frame: HTMLElement, boxPx: number) => void,
+): boolean {
+  const holder = document.createElement('span');
+  holder.innerHTML = goodIconMarkup(THUMB_PX);
+  const frame = holder.firstElementChild;
+  if (!(frame instanceof HTMLElement)) return false;
+  image.replaceWith(frame);
+  const inner = frame.querySelector('i');
+  if (inner instanceof HTMLElement) fish(inner, THUMB_PX);
+  return true;
 }
 
 export function createObjectThumbs(): ObjectThumbs {

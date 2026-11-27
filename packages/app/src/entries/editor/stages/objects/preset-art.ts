@@ -6,9 +6,8 @@ import type {
 } from '@open-northland/editor/objects';
 import { drawableFrame, type MapObjectSprite } from '@open-northland/render';
 import { THUMB_BACKING_SCALE } from '../../../../hud/dom/building-thumb.js';
-import { goodIconMarkup } from '../../../../hud/dom/good-art.js';
 import { createStaticPictures, showPicture } from '../../../../hud/dom/static-picture.js';
-import { THUMB_PX } from './thumbs.js';
+import { paintShoal, THUMB_PX } from './thumbs.js';
 
 /** Where a landscape preset's picture stands its graphics, in world px from the picture's middle node,
  *  back to front: a small group, two behind and one before. Editor design values. */
@@ -41,16 +40,7 @@ export function createPresetArt(
       const species = preset.parts[0]?.species;
       return species !== undefined && deps.animal(image, species, THUMB_PX);
     }
-    if (preset.sows === 'shoals') {
-      const holder = document.createElement('span');
-      holder.innerHTML = goodIconMarkup(THUMB_PX);
-      const frame = holder.firstElementChild;
-      if (!(frame instanceof HTMLElement)) return false;
-      image.replaceWith(frame);
-      const inner = frame.querySelector('i');
-      if (inner instanceof HTMLElement) deps.fish(inner, THUMB_PX);
-      return true;
-    }
+    if (preset.sows === 'shoals') return paintShoal(image, deps.fish);
     const names = groupOf(preset, deps.kinds);
     const sprites = await Promise.all(names.map((kind) => deps.sprite(kind.name, kind.highest)));
     const size = THUMB_PX * THUMB_BACKING_SCALE;
