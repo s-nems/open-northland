@@ -318,9 +318,10 @@ export function createRegionTool(deps: RegionToolDeps): RegionTool {
       return;
     }
     const region = copyRegion(model.main, selection, rules);
-    deps.clipboard.held = { region, layout: 'same' };
-    run({ region, from: selection, to: null, objects: withObjects }, 'cut');
-    update();
+    // The clipboard takes the region only once the cut lands: a cancelled one keeps the copy before.
+    run({ region, from: selection, to: null, objects: withObjects }, 'cut', () => {
+      deps.clipboard.held = { region, layout: 'same' };
+    });
   }
   function paste(): void {
     if (deps.clipboard.held === null) {
@@ -360,18 +361,24 @@ export function createRegionTool(deps: RegionToolDeps): RegionTool {
     // A turn shows at once: the ghost follows the pointer before „Wklej” is pressed.
     setMode(mode === 'select' ? 'paste' : mode);
   }
-  /** Plans `request` and puts it in place, asking first when it takes units off the map. */
-  function run(request: RegionRequest, action: RegionAction): void {
+  /** `request` planned from the map as it stands, or null after saying why it changes nothing. */
+  function plan(request: RegionRequest): RegionEdit | null {
     const edit = planRegionEdit(model, null, request, rules, deps.isHeadquarters);
-    if ('refused' in edit) {
-      const text = formatMessage(words.refusals[edit.refused], { most: MOST_OF[edit.refused] ?? '' });
-      if (request.to === null) deps.say(text);
-      else refused = { at: placeKey(request.to), text };
-      draw();
-      return;
-    }
+    if (!('refused' in edit)) return edit;
+    const text = formatMessage(words.refusals[edit.refused], { most: MOST_OF[edit.refused] ?? '' });
+    if (request.to === null) deps.say(text);
+    else refused = { at: placeKey(request.to), text };
+    draw();
+    return null;
+  }
+  /** Plans `request` and puts it in place, asking first when it takes units off the map; `landed`
+   *  runs once it is in place. */
+  function run(request: RegionRequest, action: RegionAction, landed: () => void = () => {}): void {
+    const edit = plan(request);
+    if (edit === null) return;
     if (!regionLoses(edit.lost)) {
       commit(edit);
+      landed();
       return;
     }
     asking = true;
@@ -380,7 +387,13 @@ export function createRegionTool(deps: RegionToolDeps): RegionTool {
       edit,
       action,
       scale: deps.scale(),
-      confirmed: () => commit(edit),
+      confirmed() {
+        // The map may have changed under the question, an undo too: plan it again from the map now.
+        const fresh = model.generation === edit.generation ? edit : plan(request);
+        if (fresh === null) return;
+        commit(fresh);
+        landed();
+      },
       closed: () => {
         asking = false;
       },

@@ -3,7 +3,7 @@
 import { HEX_EDGE_COUNT, hexEdgeNeighbourX, hexEdgeNeighbourY } from '@open-northland/data';
 import { createHistory } from '@open-northland/editor/history';
 import { groundRules } from '@open-northland/editor/terrain';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   bakedGround,
   drawnLayer,
@@ -171,6 +171,15 @@ async function stage() {
   };
 }
 
+beforeEach(() => {
+  HTMLDialogElement.prototype.showModal = function (this: HTMLDialogElement) {
+    this.open = true;
+  };
+  HTMLDialogElement.prototype.close = function (this: HTMLDialogElement) {
+    this.open = false;
+    this.dispatchEvent(new Event('close'));
+  };
+});
 afterEach(() => {
   vi.restoreAllMocks();
   document.body.replaceChildren();
@@ -962,5 +971,51 @@ describe('the Terrain stage', () => {
     expect(clipboard.held?.layout).toBe('same');
     expect(clipboard.held?.region).toEqual(copied);
     expect(clipboard.held?.region).not.toBe(copied);
+  });
+
+  it('plans a paste again when the map changed under its question', async () => {
+    const { key, pointer, click, history, stepName, model } = await stage();
+    key('s');
+    pointer('pointerdown', 8, 8);
+    pointer('pointermove', 10, 10);
+    pointer('pointerup', 10, 10, { buttons: 0 });
+    key('c', { ctrlKey: true });
+    key('v', { ctrlKey: true });
+    pointer('pointermove', 6, 6, { buttons: 0 });
+    click(6, 6);
+    expect(stepName()).toBe('wklejenie fragmentu (3 x 3)');
+    // Over the fixture's person on node (4, 2) the paste asks first; an undo lands meanwhile.
+    pointer('pointermove', 2, 2, { buttons: 0 });
+    click(2, 2);
+    const primary = document.querySelector<HTMLButtonElement>('dialog .on-button--primary');
+    expect(primary).not.toBeNull();
+    history.undo();
+    expect(history.nextUndo).toBeNull();
+    primary?.click();
+    expect(stepName()).toBe('wklejenie fragmentu (3 x 3)');
+    expect(model.main.script.units.some((unit) => unit.hx === 4 && unit.hy === 2 && unit.id === 'u2')).toBe(
+      false,
+    );
+  });
+
+  it('keeps the clipboard when a cut is cancelled at its question', async () => {
+    const { key, pointer, clipboard, history } = await stage();
+    key('s');
+    pointer('pointerdown', 8, 8);
+    pointer('pointermove', 10, 10);
+    pointer('pointerup', 10, 10, { buttons: 0 });
+    key('c', { ctrlKey: true });
+    const copied = clipboard.held;
+    // Round the fixture's person on node (4, 2): the cut asks first.
+    pointer('pointerdown', 1, 0);
+    pointer('pointermove', 3, 2);
+    pointer('pointerup', 3, 2, { buttons: 0 });
+    key('x', { ctrlKey: true });
+    const cancel = [...document.querySelectorAll<HTMLButtonElement>('dialog .on-button')].find(
+      (button) => !button.classList.contains('on-button--primary'),
+    );
+    cancel?.click();
+    expect(history.nextUndo).toBeNull();
+    expect(clipboard.held).toBe(copied);
   });
 });
