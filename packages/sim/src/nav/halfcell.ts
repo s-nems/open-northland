@@ -268,11 +268,11 @@ export function cellYOfNode(hy: number): number {
 }
 
 /**
- * Whether two nodes are the same or neighbouring lattice points (Chebyshev distance at most 1).
- * Observation: a paired interaction in the original leaves no free node between the two participants.
+ * Whether two nodes are the same or neighbouring lattice points (one of {@link hexNeighboursOf}).
+ * Original behavior: a settler talks to one within hexagon distance 1 of its map point.
  */
 export function nodesAdjacent(a: HalfCellNode, b: HalfCellNode): boolean {
-  return Math.abs(a.hx - b.hx) <= 1 && Math.abs(a.hy - b.hy) <= 1;
+  return hexDistanceBetween(a.hx, a.hy, b.hx, b.hy) <= 1;
 }
 
 /** Even-row-frame offsets of a node's six lattice neighbours: E, W and the four in the adjacent rows,

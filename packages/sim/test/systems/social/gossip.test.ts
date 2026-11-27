@@ -112,7 +112,10 @@ function talkingNodes(
   const pp = sim.world.get(partner, Position);
   const ns = nodeOfPosition(ps.x, ps.y);
   const np = nodeOfPosition(pp.x, pp.y);
-  return { beside: nodesAdjacent(ns, np), shared: ns.hx === np.hx && ns.hy === np.hy };
+  return {
+    beside: hexDistanceBetween(ns.hx, ns.hy, np.hx, np.hy) <= 1,
+    shared: ns.hx === np.hx && ns.hy === np.hy,
+  };
 }
 
 describe('gossip initiation (planner rungs)', () => {
@@ -416,6 +419,20 @@ describe('gossip initiation (planner rungs)', () => {
 
     expect(sim.world.get(a, Chat)).toMatchObject({ partner: b, seeker: true });
     expect(sim.world.get(b, Chat)).toMatchObject({ partner: a, seeker: false });
+  });
+
+  it('idle settlers on corners of the node box two steps apart do not pair up in place', () => {
+    const sim = new Simulation({ seed: 5, content: testContent(), map: grassMap(16, 16) });
+    setNeedsEnabled(sim.world, false); // only the idle rung runs, and seed 5 holds its wander roll
+    const a = gossiper(sim, 0, 0, fx.fromInt(0));
+    const b = gossiper(sim, 0, 0, fx.fromInt(0));
+    Object.assign(sim.world.mut(a, Position), positionOfNode(16, 14));
+    Object.assign(sim.world.mut(b, Position), positionOfNode(17, 15)); // the corner an even row leans away from
+
+    plannerSystem(sim.world, ctxOf(sim));
+
+    expect(sim.world.has(a, Chat)).toBe(false);
+    expect(sim.world.has(b, Chat)).toBe(false);
   });
 
   it('a distant idle pair pairs up only after the paced wander roll - never on the first pass', () => {
@@ -743,6 +760,31 @@ describe('gossip chat rounds (GossipSystem)', () => {
 
     expect(talkingNodes(sim, seeker, partner)).toEqual({ beside: true, shared: false });
   });
+
+  // The node box's two corners across a row that the row leans away from lie two steps off.
+  it.each([
+    [
+      { hx: 17, hy: 15 },
+      { hx: 16, hy: 14 },
+    ],
+    [
+      { hx: 15, hy: 16 },
+      { hx: 16, hy: 15 },
+    ],
+  ])(
+    'a seeker on corner %o of the box around %o steps beside its partner before they talk',
+    (seekerNode, partnerNode) => {
+      const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(16, 16) });
+      const seeker = gossiper(sim, 0, 0, LONELY);
+      const partner = gossiper(sim, 0, 0, fx.fromInt(0));
+      Object.assign(sim.world.mut(partner, Position), positionOfNode(partnerNode.hx, partnerNode.hy));
+      Object.assign(sim.world.mut(seeker, Position), positionOfNode(seekerNode.hx, seekerNode.hy));
+      plannerSystem(sim.world, ctxOf(sim));
+      expect(sim.world.get(seeker, Chat).partner).toBe(partner);
+
+      expect(talkingNodes(sim, seeker, partner)).toEqual({ beside: true, shared: false });
+    },
+  );
 
   it('a pair standing on one node steps apart before it talks', () => {
     const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(12, 3) });
