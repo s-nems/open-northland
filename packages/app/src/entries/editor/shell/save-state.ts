@@ -9,7 +9,6 @@ import type { CopyOf } from '../save/open.js';
 import { mayRetry } from '../save/protocol.js';
 import type { MapSaver, SaveOutcome } from '../save/saver.js';
 import { openEditorDialog } from './dialog.js';
-import { SHELL_GLYPH } from './glyphs.js';
 import { shownMapText } from './map-text.js';
 import { createPopover, type Popover } from './popover.js';
 import {
@@ -27,11 +26,11 @@ const DIALOG_WIDTH = 520;
 /** The glyph of each state: a tick once saved, a warning sign when refused, none while a dot shows. */
 const MARK_GLYPH: Readonly<Record<SaveMark, string>> = {
   copy: '',
-  copyChanged: SHELL_GLYPH.warning,
+  copyChanged: GLYPH.warning,
   unsaved: '',
   saving: '',
   saved: GLYPH.check,
-  failed: SHELL_GLYPH.warning,
+  failed: GLYPH.warning,
 };
 
 export interface SaveStateDeps {

@@ -211,7 +211,7 @@ export function createFilesTab(context: () => FileWordsContext, events: FilesTab
     const list = element('ul', 'editor-files__errorlist');
     const dismiss = button('on-button');
     dismiss.addEventListener('click', () => events.dismiss());
-    node.append(element('span', 'editor-files__errorglyph', SHELL_GLYPH.warning), list, dismiss);
+    node.append(element('span', 'editor-files__errorglyph', GLYPH.warning), list, dismiss);
     return { node, list, dismiss };
   };
   const error = alert('');

@@ -119,7 +119,7 @@ export function createFileSlot(
   const refusalList = element('ul', 'editor-files__errorlist');
   const dismiss = button('on-button');
   dismiss.addEventListener('click', () => events.dismiss());
-  refusal.append(element('span', 'editor-files__errorglyph', SHELL_GLYPH.warning), refusalList, dismiss);
+  refusal.append(element('span', 'editor-files__errorglyph', GLYPH.warning), refusalList, dismiss);
   wrapper.append(root, refusal);
   write(addLabel, words.add);
   const lit = createFlash();

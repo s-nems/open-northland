@@ -2,6 +2,9 @@ import { iconCellStyle, uiFoundationArt } from '../../content/gui/ui-foundation.
 
 /** Line glyphs the DOM HUD draws inline, as `.on-glyph` SVG markup. */
 export const GLYPH = {
+  /* A warning sign: something will not work as it stands. */
+  warning:
+    '<svg aria-hidden="true" class="on-glyph" viewBox="0 0 24 24"><path d="M12 4 2.5 20h19ZM12 10v5M12 17.5v.5"/></svg>',
   exit: '<svg aria-hidden="true" class="on-glyph" viewBox="0 0 24 24"><path d="M13 8V4H4v16h9v-4M9 12h12M17 8l4 4-4 4"/></svg>',
   close: '<svg aria-hidden="true" class="on-glyph"><use href="#on-close"/></svg>',
   bin: '<svg aria-hidden="true" class="on-glyph" viewBox="0 0 24 24"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13M10 11v6M14 11v6"/></svg>',
