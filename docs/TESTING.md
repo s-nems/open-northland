@@ -368,9 +368,14 @@ trail's way back, and undoes back across stages to the rule's name. Last it save
 edited is a copy of the game's, so the first Ctrl+S says so and stores nothing, the second stores
 the copy as the author's own map under its copy name, which the top bar and the toast show; a
 player's name typed and left in its field shows as unsaved until Esc puts it back, and typed again
-makes the way out ask first; a further save writes over the copy, the reloaded page opens it with
-its edits, the game's New Game lists name it, a match on it shows a cell the pass raised and the
-copy's first sub-map starts; once the copy's record is taken out of the library a save says the map
+makes the way out ask first; nothing saves on its own while the pass waits past the autosave's quiet
+spell without an edit, a further edit saves on its own with no key pressed, the reloaded page opens
+the copy with its edits, the game's New Game lists name it, a match on it shows a cell the pass raised
+and the copy's first sub-map starts; with every write refused inside the save worker two edits end in
+„Nie zapisano” with one toast, its popover names the cause and the unsaved count, and the way out asks
+first, and once writes are taken again the next edit saves with „Mapa zapisana.”; „Moje mapy” lists the
+copy, „Powiel” adds a card, „Usuń” moves the duplicate into the bin with the keyboard kept on a card,
+„Przywróć” in the bin brings it back and closing gives the keyboard back to „Moje mapy”; once the copy's record is taken out of the library a save says the map
 was removed and offers „Zapisz jako nową mapę” alone, which holds the editor (an undo reaches
 nothing) until the new map opens with the last edit; the copies then leave the library, which the
 context held alone. A map fails on any check that does not hold, the keyboard falling to the page

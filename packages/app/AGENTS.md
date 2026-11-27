@@ -71,7 +71,15 @@ The root [`AGENTS.md`](../../AGENTS.md) still applies.
   `desktopMapsPort` hands the shell, since a worker sees no `window.desktop`. A refused write leaves
   the stored map whole and the map unsaved, with the reason the store gave (`SaveFailure`); a map
   somebody else saved since is never written over. While the map is unsaved the editor holds the
-  document (`holdDocument`) and the update flow reloads nothing (`holdEditorPlace`).
+  document (`holdDocument`) and the update flow reloads nothing (`holdEditorPlace`). `autosave.ts`
+  saves a map the library holds after a pause in the editing, never during a stroke, a drag, a held
+  editor or typing, and never beside a running save; a copy the author has not saved yet is never
+  saved on its own.
+- `entries/editor/library/` is „Moje mapy”. It reads the store's records alone (`inventory`), never a
+  map's files, so a list of hundreds of maps opens at once; a map moved into the bin stays stored with
+  its record's `binnedAt` and is none the game lists. Every write it makes is against the record it
+  showed (`update` or `remove` at a revision), so two windows never undo each other's step. A copy
+  („Powiel”) is made in its worker through the save's own reading and writing.
 - No relayed world's `Simulation` is referenced on the main thread. The main thread reads the client
   through `RelayClientMirror` (the relay messages the worker's client applied, and its facts), each
   adopted world through that world's `WorkerSession`, and matches a save to the running world by
@@ -116,7 +124,7 @@ the installed catalogue maps and gives each map the `fetch` its files load throu
 `/maps/<id>` is served by the page: an installed web map lives in IndexedDB. An installed record
 names what its documents were made from (`source`): a converted map is rebuilt from its archive or
 downloaded again for another content version, an editor map is kept without one and plays in every
-build of its map format (`convertedFor`).
+build of its map format (`convertedFor`), and counts against no budget of the web build's own.
 The catalogue API is `?api=`, else `ON_API_URL`, else `DEFAULT_API_URL` in both dev and production.
 Use an explicit override for a local API (`http://127.0.0.1:8790`).
 `test/support/mock-catalogue-api.ts` serves a synthetic catalogue for browser checks.

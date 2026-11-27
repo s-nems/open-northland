@@ -790,6 +790,10 @@ check with its stable id.
 
 From the design audit: add the check row for an object or unit stranded by a stroke (a tree left on new water, a unit on a cell it can no longer stand on; UI.md, terrain strokes). Wiring the checker removes the placeholders `shell.problems.notBuilt`, `stageState.notBuilt`, `check.notRunning`, `check.notRunningWalk` and `rules.list.filters.warningsWait` (`view/index.ts` passes `problems: null` today).
 
+- From M9-01: a card of „Moje mapy” has no state line yet: its „wersja robocza: 1 problem blokuje
+  grę” and „gotowa do gry (2 uwagi)” need the check's rows in the installed record, which the library
+  reads alone (`entries/editor/library/cards.ts`).
+
 #### M8-05 Zip export and import (medium)
 Goal: one zip with documents, sub-maps and assets; import asks to replace or keep both when the id
 exists. `fflate` is already a `map-import` dependency; only unpacking exists today
@@ -802,6 +806,10 @@ exists. `fflate` is already a `map-import` dependency; only unpacking exists tod
 - From M1-08b: an imported copy is a new map and is stored whole through `install`. Its stored
   assets are never written again by a later `update`, so the copy's asset files must already be the
   ones its `meta.assets` names.
+
+- From M9-01: a card of „Moje mapy” holds „Zapisz do pliku” refused with `library.exportWaits`
+  (`entries/editor/library/card-view.ts`), and the failure popover of „Nie zapisano” offers no
+  „Zapisz do pliku” yet (`shell/save-view.ts` `REFUSED_ACTIONS`); both take it here.
 
 From the design audit: build the Check stage foot with the export note and „Zapisz do pliku (wersja robocza)” (UI.md, Check stage). A zip of a map the library already holds is imported as a copy; there is no replace dialog.
 
@@ -867,6 +875,12 @@ copy; changing the kind later. Produces the two first-screen pictures.
 - From M7-01: the „Mapa” tab shows the kind as a line with a note (`texts.map.kindNotBuilt`) in
   `stages/texts/map-tab.ts`; the segmented control „Rodzaj mapy” takes its place.
 
+- From M9-01: „Moje mapy” is `entries/editor/library/view.ts`, a dialog over the open map from the
+  top bar; `?editor` without a map still shows the notice (`entries/editor/index.ts`). The first
+  screen and the library's „Nowa mapa”, „Otwórz kopię mapy z gry”, „Wczytaj z pliku” and „Wczytaj
+  folder” belong here; the card's thumbnail waits for a picture the editor stores (an editor map lists
+  `minimap: false`).
+
 #### M9-03 Zagraj and the way back (medium)
 Goal: save, open the game's ordinary match start on the map through `swapToEntry`, and offer the way
 back in the pause menu to the same stage.
@@ -881,6 +895,10 @@ back in the pause menu to the same stage.
   id, as the match probe of the M7-05 report shows on a rewritten shipped map.
 - From M2-07: the game offers no way back to the editor from a match on an editor map yet; the way
   back belongs here.
+
+- From M9-01: a card's „Zagraj” is refused with `shell.playWaits` (`library/card-view.ts`). Saving
+  before the match is the autosave's `now()` (`save/autosave.ts`), which saves only a map the library
+  holds, so a copy never saved asks first as the leave question does.
 
 #### M9-04 Sub-maps in the editor (medium)
 Goal: add, switch, rename and delete sub-maps; rules pick their target; export packs them.
