@@ -207,7 +207,13 @@ it('offers a map of the editor „Otwórz w edytorze” in place of removal, and
     installedAt: 1,
     size: 1,
     suffixes: ['.json'],
-    editor: { width: 4, height: 4, copyOf: null, binnedAt },
+    editor: {
+      width: 4,
+      height: 4,
+      copyOf: null,
+      binnedAt,
+      check: { pack: null, release: '0.9.0', refused: [] },
+    },
   });
   for (const record of [authored('mine', 'Moja dolina', null), authored('binned', 'W koszu', 1)])
     await store.install(record.mapId, [{ record, files: new Map([['.json', new Uint8Array(1)]]) }]);

@@ -1,5 +1,5 @@
 import { buildingFootprintFor, type MapText } from '@open-northland/data';
-import type { LoweringRows, MetaDocument } from '@open-northland/data/map-format';
+import type { LoweringRows, MapContentNames, MetaDocument } from '@open-northland/data/map-format';
 import { createHistory } from '@open-northland/editor/history';
 import { headquartersOf } from '@open-northland/editor/players';
 import { type Camera, createWindowPixiApp } from '@open-northland/render';
@@ -159,7 +159,7 @@ export async function openMapView(
     const known = (await maps).map((source) => source.entry);
     const ruleMaps = mapChoices(known, mapTextLanguage(currentLocale()));
     const gameNames = new Map(known.map((entry) => [entry.id, entry.name]));
-    mountMapView(canvas, app, params, opened, ir, scene, words, mapId, {
+    mountMapView(canvas, app, params, opened, { ir, names }, scene, words, mapId, {
       ruleMaps,
       gameMapName: (id) => gameNames.get(id),
       library,
@@ -196,7 +196,7 @@ function mountMapView(
   app: Application,
   params: URLSearchParams,
   { model, stored, copyOf }: OpenedMap,
-  ir: ContentIr,
+  { ir, names }: { readonly ir: ContentIr; readonly names: MapContentNames },
   scene: MapScene,
   words: EditorMessages,
   mapId: string,
@@ -292,6 +292,7 @@ function mountMapView(
     model,
     stored,
     content: loweringRows,
+    names,
     connect: workerSaveLink,
     desktopPort: desktopMapsPort,
     stamp: saveStamp,

@@ -1,6 +1,20 @@
 import { isLanguage, MAP_FINGERPRINT, MapsIndexEntry, type MapTextLanguage } from '@open-northland/data';
-import { isMapFileSuffix, MAP_FORMAT_VERSION, type MapFileSuffix } from '@open-northland/data/map-format';
+import {
+  isMapFileSuffix,
+  isRefusalReason,
+  MAP_FORMAT_VERSION,
+  type MapContentNames,
+  type MapFileSuffix,
+  type MapFiles,
+  mapStageRefusals,
+  Release,
+  type StageRefusals,
+  VALIDATION_STAGES,
+  type ValidationStage,
+  validateMap,
+} from '@open-northland/data/map-format';
 import type { LocalSourceRecord } from '../local-import/source.js';
+import { SHOWN_REFUSALS, type ShownRefusal } from '../map/refusal-text.js';
 import { isMapId } from '../transfer/documents.js';
 
 /** The stored record layout; a reader accepts exactly this version. A store drops an older record
@@ -19,6 +33,26 @@ export const MAX_INSTALLED_MAP_BYTES = 512 * 1024 * 1024;
 const INSTALLED_MAP_SOURCES = ['original', 'editor'] as const;
 type InstalledMapSource = (typeof INSTALLED_MAP_SOURCES)[number];
 
+/** One stage that refuses a map's documents, as a record keeps it: its first reasons, without the
+ *  places they lie at, and how many more it has. */
+export interface CheckedStage {
+  readonly stage: ValidationStage;
+  readonly refusals: readonly ShownRefusal[];
+  readonly omitted: number;
+}
+
+/** What the game makes of an editor map's stored documents, found by the save that wrote them, so a
+ *  list tells a draft without reading its documents. */
+export interface SavedCheck {
+  /** The data pack whose names the documents were checked against, null for a build that does not
+   *  know its pack; with the record's `irVersion` it names the content the verdict holds for. */
+  readonly pack: string | null;
+  /** The release that saved the documents; empty when the record does not say. */
+  readonly release: string;
+  /** Every stage that refuses the documents, in stage order; none for a map the game plays. */
+  readonly refused: readonly CheckedStage[];
+}
+
 /** What the library lists of a map of the editor beside its row, read without its documents. */
 export interface EditorMapFacts {
   /** The map's size in cells. */
@@ -29,6 +63,8 @@ export interface EditorMapFacts {
   /** When the author moved it into the bin, ms since the epoch; null while it is in the library. A map
    *  in the bin is none the game lists or the editor opens. */
   readonly binnedAt: number | null;
+  /** What its last save found its documents to be. */
+  readonly check: SavedCheck;
 }
 
 /** One installed catalogue or user map: its listing row and what it was made from and for. */
@@ -56,13 +92,38 @@ export interface InstalledMapRecord {
   readonly size: number;
   /** The map's documents, its sub-maps' and its assets. */
   readonly suffixes: readonly MapFileSuffix[];
-  /** Present exactly on a map of the editor. */
+  /** Present exactly on a map of the editor. A converted map is checked when it is installed. */
   readonly editor?: EditorMapFacts;
 }
 
 /** Whether the author moved a map of the editor into the bin. */
 export function inBin(record: Pick<InstalledMapRecord, 'editor'>): boolean {
   return record.editor !== undefined && record.editor.binnedAt !== null;
+}
+
+/**
+ * What a save leaves `files`, an editor map's stored documents, to be: every stage the game's loader
+ * refuses them at, as it reads them, assets left out, against the content `names`.
+ */
+export function savedCheck(
+  files: Extract<MapFiles, { readonly copy: 'whole' }>,
+  names: MapContentNames,
+  stamp: Pick<SavedCheck, 'pack' | 'release'>,
+): SavedCheck {
+  const read = validateMap(files, names);
+  const stages: readonly StageRefusals[] = read.ok
+    ? []
+    : read.map === null
+      ? [read]
+      : mapStageRefusals(read.map, null, names);
+  return {
+    ...stamp,
+    refused: stages.map(({ stage, refusals, omitted }) => ({
+      stage,
+      refusals: refusals.slice(0, SHOWN_REFUSALS).map(({ reason, params }) => ({ reason, params })),
+      omitted: omitted + Math.max(0, refusals.length - SHOWN_REFUSALS),
+    })),
+  };
 }
 
 /** Whether this build plays an installed map as stored: its documents are in this build's map
@@ -98,7 +159,8 @@ const isSuffixList = (value: unknown): value is MapFileSuffix[] =>
   Array.isArray(value) && value.every(isMapFileSuffix) && value.includes('.json');
 const isPositiveCount = (value: unknown): value is number => isCount(value) && value > 0;
 
-/** The editor's facts of a stored record, or null when they are not well formed. */
+/** The editor's facts of a stored record, or null when they are not well formed; its check is read
+ *  whatever it holds, so no check refuses an author's map. */
 function editorFacts(raw: unknown): EditorMapFacts | null {
   if (typeof raw !== 'object' || raw === null) return null;
   const r = raw as Record<string, unknown>;
@@ -109,7 +171,62 @@ function editorFacts(raw: unknown): EditorMapFacts | null {
     (r.binnedAt !== null && !isInstant(r.binnedAt))
   )
     return null;
-  return { width: r.width, height: r.height, copyOf: r.copyOf, binnedAt: r.binnedAt };
+  return {
+    width: r.width,
+    height: r.height,
+    copyOf: r.copyOf,
+    binnedAt: r.binnedAt,
+    check: readCheck(r.check),
+  };
+}
+
+/** Bounds on what a list reads back of a stored refusal, well past what the format's findings carry;
+ *  a refusal beyond them is left out. */
+const MAX_KEPT_PARAMS = 8;
+const MAX_KEPT_PARAM_CHARS = 1024;
+const DATA_PACK_DIGEST = /^[0-9a-f]{64}$/;
+
+const isRecordOf = (value: unknown): value is Readonly<Record<string, unknown>> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
+
+function readRefusal(raw: unknown, stage: ValidationStage): ShownRefusal[] {
+  if (!isRecordOf(raw) || !isRefusalReason(raw.reason) || !raw.reason.startsWith(`${stage}.`)) return [];
+  const { params } = raw;
+  if (!isRecordOf(params)) return [];
+  const entries = Object.entries(params);
+  const kept = entries.every(
+    ([, value]) =>
+      (typeof value === 'string' && value.length <= MAX_KEPT_PARAM_CHARS) || Number.isSafeInteger(value),
+  );
+  // Every value is a string or a whole number.
+  const read = Object.fromEntries(entries) as ShownRefusal['params'];
+  return kept && entries.length <= MAX_KEPT_PARAMS ? [{ reason: raw.reason, params: read }] : [];
+}
+
+/**
+ * A stored check as this build reads it. Its reasons belong to the map format, which another build of
+ * the same record version may name otherwise, and the record is the author's only copy of the map: so
+ * what does not read is left out rather than the record refused. A stage left without a reason goes,
+ * and a pack or release that does not read is unknown.
+ */
+function readCheck(raw: unknown): SavedCheck {
+  const stored = isRecordOf(raw) ? raw : {};
+  const pack = typeof stored.pack === 'string' && DATA_PACK_DIGEST.test(stored.pack) ? stored.pack : null;
+  const release = Release.safeParse(stored.release);
+  const refused: CheckedStage[] = [];
+  for (const item of Array.isArray(stored.refused) ? stored.refused.slice(0, VALIDATION_STAGES.length) : []) {
+    if (!isRecordOf(item) || !Array.isArray(item.refusals)) continue;
+    const order = VALIDATION_STAGES.findIndex((stage) => stage === item.stage);
+    const stage = VALIDATION_STAGES[order];
+    const last = refused.at(-1);
+    if (stage === undefined || (last !== undefined && VALIDATION_STAGES.indexOf(last.stage) >= order))
+      continue;
+    const refusals = item.refusals.slice(0, SHOWN_REFUSALS).flatMap((refusal) => readRefusal(refusal, stage));
+    const listed = Math.min(item.refusals.length, SHOWN_REFUSALS);
+    const omitted = (isCount(item.omitted) ? item.omitted : 0) + listed - refusals.length;
+    if (refusals.length > 0) refused.push({ stage, refusals, omitted });
+  }
+  return { pack, release: release.success ? release.data : '', refused };
 }
 
 /** A stored record this build reads, or null. */

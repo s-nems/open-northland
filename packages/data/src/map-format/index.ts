@@ -94,6 +94,7 @@ export {
   MAX_DESCRIPTION_CHARS,
   MAX_TITLE_CHARS,
   MetaDocument,
+  Release,
 } from './meta.js';
 export { type ModuleText, moduleTexts } from './module-texts.js';
 export {
@@ -128,10 +129,12 @@ export {
   CONTENT_NAME_KINDS,
   type ContentNameKind,
   type FindingPath,
+  isRefusalReason,
   type MapRefusal,
   type MapWarning,
   type RefusalParams,
   type RefusalReason,
+  VALIDATION_STAGES,
   type ValidationStage,
   type WarningId,
   type WarningParams,

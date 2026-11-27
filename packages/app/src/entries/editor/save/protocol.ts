@@ -2,6 +2,7 @@ import type {
   AssetId,
   LoweringRows,
   MapAssetFile,
+  MapContentNames,
   MetaDocument,
   SubMapId,
 } from '@open-northland/data/map-format';
@@ -68,6 +69,9 @@ export type SaveRequest =
       readonly own: readonly string[];
       /** The content rows the game lowers a script through. */
       readonly content: LoweringRows;
+      /** The content's names, which each save checks the stored documents against as the game's
+       *  loader does. */
+      readonly names: MapContentNames;
       /** The shell's map store on desktop; null in a browser, where the worker opens IndexedDB. */
       readonly desktop: MessagePort | null;
     }

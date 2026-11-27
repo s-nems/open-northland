@@ -18,7 +18,7 @@ const IntendedText = z.string().max(MAX_NAME_CHARS);
 export const MAX_SUB_MAPS = 256;
 
 /** The game's version string. */
-const Release = z.string().regex(/^[0-9A-Za-z.+-]{1,32}$/);
+export const Release = z.string().regex(/^[0-9A-Za-z.+-]{1,32}$/);
 /** A UTC instant to the second, `YYYY-MM-DDTHH:MM:SSZ`. */
 const Instant = z.iso.datetime({ precision: 0 });
 const Stamp = z.strictObject({ release: Release, at: Instant });

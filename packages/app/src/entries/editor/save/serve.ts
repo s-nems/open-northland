@@ -2,6 +2,7 @@ import {
   type AssetId,
   assetOfSuffix,
   type LoweringRows,
+  type MapContentNames,
   type MapFileSuffix,
   MetaDocument,
 } from '@open-northland/data/map-format';
@@ -48,6 +49,8 @@ interface Stored {
 interface Session {
   readonly save: SaveStore;
   readonly content: LoweringRows;
+  /** The content's names, which the check of each save reads the documents against. */
+  readonly names: MapContentNames;
   map: MapContent;
   /** The meta revision of the store's copy while it still has to be read, before the first write
    *  over it; null once read, and for a map the store holds nothing of. */
@@ -71,6 +74,7 @@ export function serveSaves(port: SavePort, deps: SaveServerDeps): void {
       session = {
         save: deps.open(data.desktop),
         content: data.content,
+        names: data.names,
         map: data.map,
         unread: data.stored,
         own: new Set(data.own),
@@ -189,7 +193,10 @@ async function write(
     sizes.set(suffix, size);
   }
   const mapId = map.meta.identity.id;
-  const record = editorRecord(map, save, sizes, order.revision, deps.now());
+  const record = editorRecord(map, save, sizes, order.revision, deps.now(), {
+    names: session.names,
+    release: order.stamp.release,
+  });
   const { store } = session.save;
   try {
     if (last === null) await store.install(mapId, [{ record, files }]);

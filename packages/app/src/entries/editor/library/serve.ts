@@ -108,7 +108,10 @@ async function copy(session: Session, order: CopyOrder, deps: LibraryServerDeps)
   const sizes = new Map<MapFileSuffix, number>(
     [...files].map(([suffix, bytes]) => [suffix, bytes.byteLength]),
   );
-  const copied = editorRecord(model, save, sizes, order.storeRevision, deps.now());
+  const copied = editorRecord(model, save, sizes, order.storeRevision, deps.now(), {
+    names: session.names,
+    release: order.copy.made.release,
+  });
   try {
     await store.install(copied.mapId, [{ record: copied, files }]);
   } catch (error) {

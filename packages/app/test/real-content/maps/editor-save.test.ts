@@ -126,6 +126,7 @@ describe.skipIf(!hasRealIr())('a map saved from the editor', () => {
         model,
         stored: opened.stored,
         content: loweringRowsOf(ir),
+        names,
         connect: () => directLink(library.open),
         desktopPort: () => null,
         stamp: () => SAVED,

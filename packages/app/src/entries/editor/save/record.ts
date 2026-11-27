@@ -1,11 +1,23 @@
 import { IR_VERSION } from '@open-northland/data/ir-version';
-import { MAP_FORMAT_VERSION, type MapFileSuffix } from '@open-northland/data/map-format';
+import {
+  MAP_FORMAT_VERSION,
+  type MapContentNames,
+  type MapFileSuffix,
+} from '@open-northland/data/map-format';
 import type { MapSave } from '@open-northland/editor/io';
 import type { MapContent } from '@open-northland/editor/model';
+import { DATA_PACK } from '../../../build-version.js';
 import {
   INSTALLED_MAP_RECORD_VERSION,
   type InstalledMapRecord,
+  savedCheck,
 } from '../../../content/map-source/installed.js';
+
+/** What a save checks the map's stored documents with: the content's names and the release saving. */
+export interface SaveCheckInputs {
+  readonly names: MapContentNames;
+  readonly release: string;
+}
 
 /** The files a save writes: its documents as UTF-8 and its assets. */
 export function savedFiles(save: MapSave): Map<MapFileSuffix, Uint8Array> {
@@ -17,7 +29,8 @@ export function savedFiles(save: MapSave): Map<MapFileSuffix, Uint8Array> {
 
 /**
  * The library's record of `map` once `save` is written: `sizes` holds the bytes of every file the map
- * then has, and `savedAt` dates the map in the library, an editor map's row naming its last save.
+ * then has, `savedAt` dates the map in the library, an editor map's row naming its last save, and the
+ * stored documents are checked as the game's loader reads them, which the map lists read back.
  */
 export function editorRecord(
   map: MapContent,
@@ -25,6 +38,7 @@ export function editorRecord(
   sizes: ReadonlyMap<MapFileSuffix, number>,
   revision: string,
   savedAt: number,
+  checked: SaveCheckInputs,
 ): InstalledMapRecord {
   const mapId = map.meta.identity.id;
   return {
@@ -46,6 +60,10 @@ export function editorRecord(
       height: map.main.terrain.height,
       copyOf: map.meta.origin.copyOf ?? null,
       binnedAt: null,
+      check: savedCheck({ copy: 'whole', ...save.saved.stored, assets: null }, checked.names, {
+        pack: DATA_PACK,
+        release: checked.release,
+      }),
     },
   };
 }

@@ -107,7 +107,13 @@ describe('the map source layer', () => {
     const authoredRecord = (mapId: string, binnedAt: number | null): InstalledMapRecord => ({
       ...record(mapId, mapId, IR - 1, { provenance: { kind: 'user', folder: mapId } }),
       source: 'editor',
-      editor: { width: 1, height: 1, copyOf: null, binnedAt },
+      editor: {
+        width: 1,
+        height: 1,
+        copyOf: null,
+        binnedAt,
+        check: { pack: null, release: '0.9.0', refused: [] },
+      },
     });
     const authored = authoredRecord('0b5c1c0e-6a0f-4d43-9a39-0c1d2e3f4a5b', null);
     const binned = authoredRecord('1c6d2d1f-7b1a-4e54-8b4a-1d2e3f4a5b6c', 1);

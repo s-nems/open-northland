@@ -39,7 +39,14 @@ function authored(
     installedAt: NOW - DAY,
     size: 1024,
     suffixes: ['.json'],
-    editor: { width: 120, height: 80, copyOf: null, binnedAt: null, ...facts },
+    editor: {
+      width: 120,
+      height: 80,
+      copyOf: null,
+      binnedAt: null,
+      check: { pack: null, release: '0.9.0', refused: [] },
+      ...facts,
+    },
     ...more,
   };
 }

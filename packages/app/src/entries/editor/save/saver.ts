@@ -1,4 +1,10 @@
-import type { AssetId, LoweringRows, MapAssetFile, MetaDocument } from '@open-northland/data/map-format';
+import type {
+  AssetId,
+  LoweringRows,
+  MapAssetFile,
+  MapContentNames,
+  MetaDocument,
+} from '@open-northland/data/map-format';
 import { commitDocumentEdit, type History } from '@open-northland/editor/history';
 import type { CopyStamp, SaveStamp } from '@open-northland/editor/io';
 import type { CatalogueText, MapModel } from '@open-northland/editor/model';
@@ -21,6 +27,8 @@ export interface MapSaverDeps {
   /** Whether the library holds the map: false for a copy the editor made at open and not yet saved. */
   readonly stored: boolean;
   readonly content: LoweringRows;
+  /** The content's names, which each save checks the map against as the game's loader does. */
+  readonly names: MapContentNames;
   /** Starts a save worker. */
   readonly connect: () => SaveLink;
   /** The shell's map store for the worker on desktop; null in a browser. */
@@ -179,6 +187,7 @@ export function createMapSaver(deps: MapSaverDeps): MapSaver {
         stored: storedRevision,
         own: unanswered,
         content: deps.content,
+        names: deps.names,
         desktop,
       },
       desktop === null ? [] : [desktop],

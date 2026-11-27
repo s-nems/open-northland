@@ -130,6 +130,7 @@ export function saverOf(
     model,
     stored,
     content: LOWERING,
+    names: CONTENT_NAMES,
     connect,
     desktopPort: () => null,
     stamp: () => SAVED,

@@ -533,6 +533,37 @@ describe('saving the open map into the web library', () => {
     expect([saver.status, saver.unsaved, seen]).toEqual(['saved', false, ['unsaved', 'saved']]);
   });
 
+  it("stores with each save what the game's loader makes of the map, which a list reads", async () => {
+    const { storage, open } = watchedStorage();
+    const model = copiedModel();
+    const history = createHistory();
+    const saver = saverOf(model, false, () => directLink(open), { history });
+    await saver.save();
+    const checkOf = async () =>
+      (await createInstalledMapStore(storage, { budget: null }).list())[0]?.editor?.check;
+    expect(await checkOf()).toMatchObject({ release: SAVED.release, refused: [] });
+    commitDocumentEdit(model, history, {
+      stage: 'players',
+      subMap: null,
+      step: { key: 'players.steps.deleteUnits', params: {} },
+      swaps: [
+        {
+          document: 'script',
+          subMap: null,
+          base: model.main.script,
+          next: { ...model.main.script, units: [] },
+          parts: ['units'],
+        },
+      ],
+    });
+    await saver.save();
+    expect(await checkOf()).toMatchObject({
+      refused: [
+        { stage: 'playable', refusals: [{ reason: 'playable.personSeatWithoutUnit', params: { seat: 0 } }] },
+      ],
+    });
+  });
+
   it('names a copy at its first save as a step of the history, which undoes as any edit does', async () => {
     const { open } = watchedStorage();
     const model = copiedModel();

@@ -301,7 +301,13 @@ it("counts against the browser's limit only what the limit counts, and names the
     entryId: 'mine',
     size: 3 * 1024 * 1024,
     index: { ...importedMap(1).index, id: 'mine' },
-    editor: { width: 4, height: 4, copyOf: null, binnedAt: null },
+    editor: {
+      width: 4,
+      height: 4,
+      copyOf: null,
+      binnedAt: null,
+      check: { pack: null, release: '0.9.0', refused: [] },
+    },
   };
   const download: InstalledMapRecord = {
     ...importedMap(2),

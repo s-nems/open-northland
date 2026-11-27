@@ -1,17 +1,19 @@
 import type { MapDocumentKind } from '../header.js';
 
 /** The loader's checks in the order it runs them; a stage that refuses stops the later ones. */
-export type ValidationStage =
-  | 'size'
-  | 'parse'
-  | 'version'
-  | 'shape'
-  | 'identity'
-  | 'references'
-  | 'contentNames'
-  | 'fit'
-  | 'assets'
-  | 'playable';
+export const VALIDATION_STAGES = [
+  'size',
+  'parse',
+  'version',
+  'shape',
+  'identity',
+  'references',
+  'contentNames',
+  'fit',
+  'assets',
+  'playable',
+] as const;
+export type ValidationStage = (typeof VALIDATION_STAGES)[number];
 
 /** The kinds of content a map names. */
 export const CONTENT_NAME_KINDS = [
@@ -109,6 +111,55 @@ export interface RefusalParams {
   'playable.personSeatWithoutUnit': OfSeat;
 }
 export type RefusalReason = Prefixed<keyof RefusalParams, ValidationStage>;
+
+/** Every reason, so one read back from where a list keeps it can be told from any other text. */
+const REFUSAL_REASONS: { readonly [Reason in RefusalReason]: true } = {
+  'size.assetTooLarge': true,
+  'size.documentsTooLarge': true,
+  'parse.missingDocument': true,
+  'parse.invalidJson': true,
+  'parse.unreadableHeader': true,
+  'parse.wrongDocument': true,
+  'parse.wrongMap': true,
+  'parse.wrongSubMap': true,
+  'parse.unlistedSubMap': true,
+  'parse.tooManySubMaps': true,
+  'version.newer': true,
+  'shape.invalid': true,
+  'shape.lane': true,
+  'shape.listTooLong': true,
+  'shape.uncheckedRest': true,
+  'identity.repeatedId': true,
+  'identity.repeatedSeat': true,
+  'identity.repeatedValue': true,
+  'identity.repeatedSlot': true,
+  'identity.repeatedGroupNumber': true,
+  'identity.repeatedRelation': true,
+  'identity.repeatedLock': true,
+  'identity.repeatedPageLabel': true,
+  'identity.repeatedAsset': true,
+  'identity.repeatedGood': true,
+  'references.emptyField': true,
+  'references.dangling': true,
+  'references.wrongKind': true,
+  'references.subMapStartsItself': true,
+  'references.subMapCycle': true,
+  'contentNames.missing': true,
+  'contentNames.missingHouseLevel': true,
+  'fit.offMap': true,
+  'fit.unlistedModuleSeat': true,
+  'fit.pageTextTooLong': true,
+  'assets.missing': true,
+  'assets.wrongLength': true,
+  'assets.wrongHash': true,
+  'assets.wrongType': true,
+  'playable.noPersonSeat': true,
+  'playable.personSeatWithoutUnit': true,
+};
+
+export function isRefusalReason(value: unknown): value is RefusalReason {
+  return typeof value === 'string' && Object.hasOwn(REFUSAL_REASONS, value);
+}
 
 /** What a map loads with and its author may want to look at, `<document>.<camelCase>`. */
 export interface WarningParams {

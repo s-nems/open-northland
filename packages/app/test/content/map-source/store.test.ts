@@ -6,6 +6,8 @@ import { IDBFactory, IDBKeyRange, IDBObjectStore } from 'fake-indexeddb';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { type MapDisk, nodeMapDisk } from '../../../../desktop/src/maps/disk.js';
 import { createDesktopMapStore } from '../../../../desktop/src/maps/store.js';
+import { CONTENT_NAMES, storedFiles } from '../../../../editor/test/fixtures/map.js';
+import { SHOWN_REFUSALS } from '../../../src/content/map/refusal-text.js';
 import {
   createInstalledMapStore,
   INSTALLED_MAP_RECORD_VERSION,
@@ -14,7 +16,11 @@ import {
   MapStorageFullError,
   retainedEntries,
 } from '../../../src/content/map-source/index.js';
-import { InstalledMapChangedError } from '../../../src/content/map-source/installed.js';
+import {
+  InstalledMapChangedError,
+  type SavedCheck,
+  savedCheck,
+} from '../../../src/content/map-source/installed.js';
 import {
   browserInstalledMapStorage,
   desktopInstalledMapStorage,
@@ -24,6 +30,9 @@ import type { DesktopMaps } from '../../../src/view/platform/desktop-bridge.js';
 import { memoryInstalledStorage, TINY_FINGERPRINT } from '../../support/catalog-maps.js';
 
 const BUDGET = 100;
+/** The pack the fixture's documents say their names were checked against, which a save stamps too. */
+const PACK = 'c0ffee'.padEnd(64, '0');
+const PLAYS: SavedCheck = { pack: PACK, release: '0.9.0', refused: [] };
 
 function record(mapId: string, entryId: string, installedAt: number, size: number): InstalledMapRecord {
   return {
@@ -58,7 +67,9 @@ function userRecord(
     ...base,
     source,
     index: { ...base.index, provenance: { kind: 'user', folder: mapId } },
-    ...(source === 'editor' ? { editor: { width: 4, height: 4, copyOf: null, binnedAt: null } } : {}),
+    ...(source === 'editor'
+      ? { editor: { width: 4, height: 4, copyOf: null, binnedAt: null, check: PLAYS } }
+      : {}),
   };
 }
 const files = (size: number) => new Map([['.json' as const, new Uint8Array(size)]]);
@@ -89,7 +100,10 @@ describe('installed map records', () => {
     expect(installedRecord({ ...good, source: 'editor' })).toBeNull();
     const authored = userRecord('mine', 'mine', 'editor');
     expect(installedRecord(structuredClone(authored))).toEqual(authored);
-    const binned = { ...authored, editor: { width: 4, height: 4, copyOf: 'walhalla', binnedAt: 5 } };
+    const binned = {
+      ...authored,
+      editor: { width: 4, height: 4, copyOf: 'walhalla', binnedAt: 5, check: PLAYS },
+    };
     expect(installedRecord(structuredClone(binned))).toEqual(binned);
     // The editor's facts come exactly with an editor map, well formed.
     expect(installedRecord({ ...authored, editor: undefined })).toBeNull();
@@ -101,6 +115,82 @@ describe('installed map records', () => {
       { width: 4, height: 4, copyOf: null },
     ])
       expect(installedRecord({ ...authored, editor: facts })).toBeNull();
+  });
+
+  it("reads an editor map's check leaving out what does not read, and never refuses the map for it", () => {
+    const authored = userRecord('mine', 'mine', 'editor');
+    const seat = { reason: 'playable.personSeatWithoutUnit', params: { seat: 2 } };
+    const stage = (name: string, refusals: unknown[], omitted = 0) => ({ stage: name, refusals, omitted });
+    const read = (check: unknown) =>
+      installedRecord({ ...authored, editor: { ...authored.editor, check } })?.editor?.check;
+    expect(read({ ...PLAYS, refused: [stage('playable', [seat], 4)] })).toEqual({
+      ...PLAYS,
+      refused: [stage('playable', [seat], 4)],
+    });
+    // A reason of another stage, an unknown one, a parameter no list reads, and a stage out of order.
+    const unknown = { reason: 'playable.somethingNew', params: {} };
+    const object = { reason: 'playable.personSeatWithoutUnit', params: { seat: { nested: 1 } } };
+    const elsewhere = { reason: 'fit.offMap', params: { hx: 1, hy: 2 } };
+    expect(
+      read({
+        pack: 'not a digest',
+        release: 7,
+        refused: [stage('playable', [unknown, seat, object, elsewhere], 1), stage('references', [seat])],
+      }),
+    ).toEqual({ pack: null, release: '', refused: [stage('playable', [seat], 3)] });
+    for (const broken of [
+      null,
+      undefined,
+      'check',
+      { refused: 'many' },
+      { refused: [stage('nowhere', [seat])] },
+    ])
+      expect(read(broken)).toEqual({ pack: null, release: '', refused: [] });
+  });
+});
+
+describe("the check an editor map's save keeps", () => {
+  const stamp = { pack: PACK, release: '0.9.0' };
+  /** The fixture with its main script's units replaced. */
+  const withUnits = (units: readonly Record<string, unknown>[]) => {
+    const files = storedFiles();
+    const script = JSON.parse(files.documents.script ?? '{}') as Record<string, unknown>;
+    return { ...files, documents: { ...files.documents, script: JSON.stringify({ ...script, units }) } };
+  };
+
+  it('finds nothing in a map the game plays', () => {
+    expect(savedCheck(storedFiles(), CONTENT_NAMES, stamp)).toEqual({ ...stamp, refused: [] });
+  });
+
+  it('keeps every refusing stage in order, each cut to its first reasons and counted', () => {
+    const units = Array.from({ length: 5 }, (_, at) => ({
+      id: `u${at + 1}`,
+      kind: 'person',
+      hx: 1,
+      hy: 1,
+      seat: 1,
+      tribe: `troll${at}`,
+      job: 'carrier',
+    }));
+    const check = savedCheck(withUnits(units), CONTENT_NAMES, stamp);
+    expect(check.refused.map(({ stage, refusals, omitted }) => [stage, refusals.length, omitted])).toEqual([
+      ['contentNames', SHOWN_REFUSALS, 5 - SHOWN_REFUSALS],
+      ['playable', 1, 0],
+    ]);
+    expect(check.refused[0]?.refusals[0]).toEqual({
+      reason: 'contentNames.missing',
+      params: { kind: 'tribe', name: 'troll0', pack: PACK },
+    });
+    // What a record keeps reads back whole.
+    const mine = userRecord('mine', 'mine', 'editor');
+    const authored = { ...mine, editor: { width: 4, height: 4, copyOf: null, binnedAt: null, check } };
+    expect(installedRecord(structuredClone(authored))?.editor?.check).toEqual(check);
+  });
+
+  it('keeps the one stage of documents that do not read', () => {
+    const files = storedFiles();
+    const cut = { ...files, documents: { ...files.documents, terrain: '{"width": 1e9' } };
+    expect(savedCheck(cut, CONTENT_NAMES, stamp).refused.map(({ stage }) => stage)).toEqual(['parse']);
   });
 });
 
