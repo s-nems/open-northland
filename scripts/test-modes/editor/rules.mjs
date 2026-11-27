@@ -252,6 +252,31 @@ async function passEndingChoice({ page, fail, shot }) {
   if (after !== before) fail(`rules: choosing „${back}” again leaves ${after} for ${before}`);
 }
 
+/** Takes the main map's first briefing page away, as another stage would, or puts `held` back. */
+const swapPages = (held) => {
+  const { model } = window.__opennorthlandEditor;
+  const { briefing } = model.main;
+  const next = held ?? { ...briefing, pages: briefing.pages.slice(1) };
+  model.setDocument(null, 'briefing', next, ['texts']);
+  return held === null ? briefing : null;
+};
+
+/** A page the form holds that leaves the map reads as not chosen: „Utwórz reguły” waits and says so, so
+ *  no rule names it; back on the map, the form takes it again. */
+async function passGonePage({ page, fail }) {
+  const first = await page.evaluate(() => window.__opennorthlandEditor.model.main.briefing.pages[0]?.label);
+  if (first === undefined) return;
+  await pickChoice(page, 'recipe.opening.page', first);
+  const held = await page.evaluateHandle(swapPages, null);
+  const waits = await page.locator('.editor-recipe__create').getAttribute('aria-disabled');
+  const said = (await page.locator('.editor-recipe__missing').textContent()) ?? '';
+  if (waits !== 'true' || !said.includes('strona odprawy'))
+    fail(
+      `rules: a page gone from the map leaves „Utwórz reguły” ${waits === 'true' ? 'waiting' : 'open'} with „${said}”`,
+    );
+  await page.evaluate(swapPages, held);
+}
+
 /** The count of the main map's rules. */
 const ruleCount = () =>
   window.__opennorthlandEditor.model.main.script.folders.reduce(
@@ -279,6 +304,8 @@ async function passRecipe(pass) {
   }
   await shot('rules-recipes');
   await page.locator('.editor-recipes__card[data-recipe="opening"]').click();
+  await passGonePage(pass);
+  await pickChoice(page, 'recipe.opening.page', 'Nowa strona odprawy');
   await page.locator('[data-key="recipe.opening.page.body"]').fill(`Odprawa${CHANGED_SUFFIX}`);
   if ((await page.locator('.editor-recipe__preview li:visible').count()) !== 1)
     fail('rules: „Odprawa na start” previews no rule');
