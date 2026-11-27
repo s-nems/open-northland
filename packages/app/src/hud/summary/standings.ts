@@ -74,7 +74,7 @@ export interface SiegeCount {
 /** A seat's army as its standing's breakdown lists it. Gear rows run ascending by good type, so a row keeps
  *  its place while the counts move. */
 export interface SeatArmy {
-  /** The soldiers the standing counts: the men in a soldier or hero job. */
+  /** The soldiers the standing counts: everyone in a soldier or hero job. */
   readonly soldiers: number;
   /** Soldiers by the weapon good they wield; `unarmed` are the rest. */
   readonly weapons: readonly GearCount[];
@@ -123,15 +123,10 @@ function vehicleTypeOf(e: EntitySnapshot): number | undefined {
   return num((e.components.Vehicle as { vehicleType?: unknown } | undefined)?.vehicleType);
 }
 
-/** The men the standing counts as soldiers: `summaryPopulation`'s military men, so the two agree. */
+/** The people the standing counts as soldiers: `summaryPopulation`'s military jobs, so the two agree. */
 function isSoldier(e: EntitySnapshot): boolean {
   const job = settlerJobType(e);
-  return (
-    job !== undefined &&
-    isMilitaryJob(job) &&
-    e.components.Person !== undefined &&
-    e.components.Female === undefined
-  );
+  return job !== undefined && isMilitaryJob(job) && e.components.Person !== undefined;
 }
 
 function tallyOf(state: ArmyTallies, owner: number): ArmyTally {
@@ -201,7 +196,6 @@ function sameTally(a: EntitySnapshot, b: EntitySnapshot): boolean {
     was.Weapon === is.Weapon &&
     was.Armor === is.Armor &&
     (was.Person === undefined) === (is.Person === undefined) &&
-    (was.Female === undefined) === (is.Female === undefined) &&
     settlerJobType(a) === settlerJobType(b) &&
     settlerTribeOf(a) === settlerTribeOf(b) &&
     vehicleTypeOf(a) === vehicleTypeOf(b)
@@ -212,7 +206,7 @@ const ARMY_TALLIES: SnapshotIndexSpec<ArmyTallies> = {
   name: 'observer army',
   reads: {
     values: ['Owner', 'Settler', 'Equipment', 'Weapon', 'Armor', 'Vehicle'],
-    presence: ['Person', 'Female'],
+    presence: ['Person'],
   },
   empty: () => new Map(),
   add: (state, e) => tally(state, e, 1),
