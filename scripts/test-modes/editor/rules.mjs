@@ -43,6 +43,7 @@ export async function passRules(pass) {
   await passEnding(pass);
   await passEndingChoice(pass);
   await passRecipe(pass);
+  await passAttitudeRecipe(pass);
 
   // The map pane shows the marks; a narrow window opens with it hidden.
   if ((await boxOf(page, '.editor-view')) === null) await page.keyboard.press('m');
@@ -323,6 +324,26 @@ async function passRecipe(pass) {
   await undoRedo(pass, 'rules: a recipe', 'rules', holdsRules, { count: before + 1 });
   // The recipe's new page stays with its rule, and „Odprawy” lists it.
   pass.facts.pages += 1;
+}
+
+/** „Zmiana stosunku” writes its rule between two seats of the map with its form's defaults as one step,
+ *  and an undo and a redo take it back and forth; a map of fewer than two seats asks for players first. */
+async function passAttitudeRecipe(pass) {
+  const { page, fail, shot } = pass;
+  const before = await page.evaluate(ruleCount);
+  await page.locator('.editor-rules__tools .on-button', { hasText: 'Gotowe reguły' }).click();
+  await page.locator('.editor-recipes__card[data-recipe="attitude"]').click();
+  if ((await page.locator('.editor-recipe__players:visible').count()) > 0) return;
+  if ((await page.locator('.editor-recipe__preview li:visible').count()) !== 1)
+    fail('rules: „Zmiana stosunku” previews no rule with its defaults');
+  await shot('rules-recipe-attitude');
+  await page.locator('.editor-recipe__create').click();
+  if (!(await holdsSoon(page, holdsRules, { count: before + 1, want: true }))) {
+    fail('rules: „Zmiana stosunku” wrote no rule');
+    return;
+  }
+  await keyboardStays(page, fail, 'rules: the attitude recipe written');
+  await undoRedo(pass, 'rules: the attitude recipe', 'rules', holdsRules, { count: before + 1 });
 }
 
 /** The numbers of the first rule shown in the mission objectives without a text and of the first whose
