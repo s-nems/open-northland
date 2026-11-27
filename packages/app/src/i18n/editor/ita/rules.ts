@@ -7,6 +7,7 @@ import { recipes } from './recipes.js';
 import { signals } from './signals.js';
 import { slots } from './slots.js';
 import { things } from './things.js';
+import { planVocabulary } from './plan.js';
 
 /** `one` for the count 1, `many` for every other; Italian has no `few`. */
 const counted = (one: string, many: string) => ({ one, few: many, many });
@@ -1047,6 +1048,7 @@ export const rules = {
       text: "L'inverno sta arrivando",
       subMap: 'Grotta sotto il colle',
     },
+    plan: planVocabulary,
     search: {
       kindWords:
         'condizione condizioni azione azioni effetto effetti obiettivo obiettivi risultato risultati',

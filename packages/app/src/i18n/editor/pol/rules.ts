@@ -7,6 +7,7 @@ import { recipes } from './recipes.js';
 import { signals } from './signals.js';
 import { slots } from './slots.js';
 import { things } from './things.js';
+import { planVocabulary } from './plan.js';
 
 const forms = (one: string, few: string, many: string) => ({ one, few, many });
 
@@ -1051,6 +1052,7 @@ export const rules = {
       text: 'Zima nadchodzi',
       subMap: 'Jaskinia pod górą',
     },
+    plan: planVocabulary,
     search: {
       kindWords: 'warunek warunki warunku skutek skutki skutku akcja akcje cel cele wynik',
       goals: {

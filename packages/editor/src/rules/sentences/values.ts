@@ -42,7 +42,8 @@ export interface Numbered {
 /** What the slots of a sentence name, in the shown language: the game's words and the map's things.
  *  A lookup answers undefined for an id the map lacks, and the sentence shows the id. */
 export interface SentenceNames {
-  /** The seat's authored name, else its lobby colour name; undefined for a seat the roster lacks. */
+  /** The seat's authored name, else its lobby colour name, else what a seat the roster lacks reads
+   *  as; undefined leaves the bare number, as an example's seat reads. */
   seatName(seat: number): string | undefined;
   /** The tribe slug the seat plays. */
   seatTribe(seat: number): string | undefined;
@@ -122,7 +123,9 @@ function numberedText(thing: Numbered | undefined, id: string, context: Sentence
     : quoted(thing.label, context);
 }
 
-function seatText(value: number | string, context: SentenceContext): string {
+/** A seat as a sentence names it: its number and name, or its bare number without one; script player
+ *  20 by the form the line reads it in. */
+export function seatText(value: number | string, context: SentenceContext): string {
   const { values } = context.vocabulary;
   if (typeof value === 'string') {
     return fill(values.seat, {

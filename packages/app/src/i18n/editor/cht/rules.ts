@@ -7,6 +7,7 @@ import { recipes } from './recipes.js';
 import { signals } from './signals.js';
 import { slots } from './slots.js';
 import { things } from './things.js';
+import { planVocabulary } from './plan.js';
 
 /** Chinese has no plural: every count reads the same text. */
 const anyCount = (text: string) => ({ one: text, few: text, many: text });
@@ -883,6 +884,7 @@ export const rules = {
       text: '冬天要來了',
       subMap: '山下的洞穴',
     },
+    plan: planVocabulary,
     search: {
       kindWords: '條件 動作 行動 目標 結果 效果',
       goals: {

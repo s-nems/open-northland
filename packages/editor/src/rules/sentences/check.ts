@@ -2,7 +2,7 @@ import { GOAL_FIELDS, type LineField, RESULT_FIELDS } from '@open-northland/data
 import { SHORTCUT_ROWS } from '../catalogue.js';
 import { goalRow, isCountForms, type RowView, resultRow, type TemplateEntry } from './line.js';
 import { parseTemplate, placeholders } from './template.js';
-import type { RuleVocabulary } from './vocabulary.js';
+import type { PlanVocabulary, RuleVocabulary } from './vocabulary.js';
 
 type Group = 'time' | 'rule' | 'endings' | 'values';
 type Expected = { readonly [G in Group]: { readonly [K in keyof RuleVocabulary[G]]: readonly string[] } };
@@ -164,6 +164,74 @@ function frameProblems(vocabulary: RuleVocabulary): readonly string[] {
   return problems;
 }
 
+type PlanExpected = {
+  readonly [G in keyof PlanVocabulary]: { readonly [K in keyof PlanVocabulary[G]]: readonly string[] };
+};
+const SOLDIERS = ['condition', 'area', 'min', 'max', 'priority'];
+/** The fields each plan template names, an optional part in brackets. */
+const PLAN_EXPECTED: PlanExpected = {
+  conditions: {
+    true: [],
+    onTime: ['ticks'],
+    onTimer: ['delayTicks', 'activeTicks', 'inactiveTicks'],
+    onConditions: ['mode', 'slots'],
+    onConditionChangeDelayed: ['delayTicks', 'source'],
+    onDiplomacyChange: ['from', 'to', 'stance'],
+    onCreatureInRange: ['player', 'area'],
+    onHouseInRange: ['player', 'area', 'houseType'],
+    onPlayerSeen: ['seer', 'seen'],
+    onPlayerDead: ['player'],
+    onNumberOfSoldiers: ['player', 'count'],
+    onExternal: ['signal'],
+  },
+  tasks: {
+    defend: SOLDIERS,
+    attack: [...SOLDIERS, 'rally', 'soldierStance'],
+    createCreatures: ['condition', 'count', 'job', 'point', '[tribe]', '[group]'],
+    changeDiplomacy: ['condition', 'player', 'stance'],
+    selfDestroyPlayer: ['condition'],
+  },
+  flags: { sticky: [], enemiesOnly: [], soldiersOnly: [], finishedOnly: [], raised: [], once: [] },
+  modes: { all: [], any: [], not: [], either: [], never: [] },
+  when: { lasting: ['condition'], once: ['condition'], alwaysLasting: [], alwaysOnce: [], never: [] },
+  values: {
+    condition: ['number'],
+    always: [],
+    never: [],
+    missingCondition: [],
+    anyPlayer: [],
+    anyHouse: [],
+    noSignal: [],
+    stanceNone: [],
+    stanceFlee: [],
+  },
+};
+
+/** The plan's templates that name other fields than their rows hold, by group, key and reading. */
+function planProblems(vocabulary: RuleVocabulary): readonly string[] {
+  const problems: string[] = [];
+  for (const [group, keys] of Object.entries(PLAN_EXPECTED)) {
+    const words: Readonly<Record<string, TemplateEntry>> | undefined = Reflect.get(
+      vocabulary.plan ?? {},
+      group,
+    );
+    for (const [key, names] of Object.entries(keys as Readonly<Record<string, readonly string[]>>)) {
+      const entry = words?.[key];
+      if (entry === undefined) problems.push(`plan.${group}.${key}: missing`);
+      for (const [form, template] of entry === undefined ? [] : formsOf(entry)) {
+        const at = `plan.${group}.${key}${form === '' ? '' : ` (${form})`}`;
+        try {
+          const found = showing(template);
+          if (found !== [...names].sort().join(' ')) problems.push(`${at}: names ${found || 'nothing'}`);
+        } catch (error) {
+          problems.push(`${at}: ${error instanceof Error ? error.message : String(error)}`);
+        }
+      }
+    }
+  }
+  return problems;
+}
+
 /**
  * What is wrong with one language's rule words: a template that does not parse, names a field its
  * opcode lacks, shows a flag or misses an optional part, or shows other fields than `reference` (the
@@ -195,5 +263,5 @@ export function vocabularyProblems(vocabulary: RuleVocabulary, reference: RuleVo
       resultRow(first),
     );
   });
-  return [...goals, ...results, ...shortcuts, ...frameProblems(vocabulary)];
+  return [...goals, ...results, ...shortcuts, ...frameProblems(vocabulary), ...planProblems(vocabulary)];
 }

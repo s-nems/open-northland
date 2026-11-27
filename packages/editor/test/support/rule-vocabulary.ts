@@ -4,7 +4,7 @@ import { type GoalOp, type ResultOp, RULE_CATEGORIES, SHORTCUT_ROWS } from '../.
 import { shownFields } from '../../src/rules/sentences/check.js';
 import { goalRow, type RowView, resultRow } from '../../src/rules/sentences/line.js';
 import type { SentenceContext, SentenceNames } from '../../src/rules/sentences/values.js';
-import type { CountForms, RuleVocabulary } from '../../src/rules/sentences/vocabulary.js';
+import type { CountForms, PlanVocabulary, RuleVocabulary } from '../../src/rules/sentences/vocabulary.js';
 
 type Entry = string | CountForms | Readonly<Record<string, string | CountForms>>;
 
@@ -37,6 +37,69 @@ const shortcuts = Object.fromEntries(
     templateOf(shortcut, RESULT_FIELDS[first], resultRow(first)),
   ]),
 );
+
+/** The plan's words, each template naming its fields as `field={field}`. */
+const PLAN_WORDS: PlanVocabulary = {
+  conditions: {
+    true: 'always',
+    onTime: 'time ticks={ticks}',
+    onTimer: 'timer delay={delayTicks} on={activeTicks} off={inactiveTicks}',
+    onConditions: '{mode}: {slots}',
+    onConditionChangeDelayed: {
+      activation: 'delay={delayTicks} after {source} came true',
+      deactivation: 'delay={delayTicks} after {source} ceased',
+    },
+    onDiplomacyChange: 'from={from} to={to} stance={stance}',
+    onCreatureInRange: {
+      seat: 'creature player={player} area={area}',
+      any: 'creature any={player} area={area}',
+    },
+    onHouseInRange: {
+      seat: 'house player={player} area={area} type={houseType}',
+      any: 'house any={player} area={area} type={houseType}',
+    },
+    onPlayerSeen: 'seer={seer} seen={seen}',
+    onPlayerDead: 'dead player={player}',
+    onNumberOfSoldiers: 'soldiers player={player} count={count}',
+    onExternal: 'signal={signal}',
+  },
+  tasks: {
+    defend: '{condition}: defend area={area} min={min} max={max} weight={priority}',
+    attack:
+      '{condition}: attack area={area} min={min} max={max} weight={priority} rally={rally} stance={soldierStance}',
+    createCreatures:
+      '{condition}: create count={count} job={job} point={point}[ tribe={tribe}][ group={group}]',
+    changeDiplomacy: '{condition}: player={player} stance={stance}',
+    selfDestroyPlayer: '{condition}: let go',
+  },
+  flags: {
+    sticky: ' +sticky',
+    enemiesOnly: ' +enemies',
+    soldiersOnly: ' +soldiers',
+    finishedOnly: ' +finished',
+    raised: ' +raised',
+    once: ' +once',
+  },
+  modes: { all: 'all of', any: 'any of', not: 'not', either: 'either of', never: 'never' },
+  when: {
+    lasting: 'while {condition}',
+    once: 'when {condition}',
+    alwaysLasting: 'all match',
+    alwaysOnce: 'at once',
+    never: 'never',
+  },
+  values: {
+    condition: 'condition {number}',
+    always: 'always',
+    never: 'never',
+    missingCondition: 'no such condition',
+    anyPlayer: 'another player',
+    anyHouse: 'any building',
+    noSignal: 'no signal',
+    stanceNone: 'no stance',
+    stanceFlee: 'flee',
+  },
+};
 
 const named = (keys: readonly string[]) => Object.fromEntries(keys.map((key) => [key, key.toLowerCase()]));
 
@@ -112,6 +175,7 @@ export function testVocabulary(): RuleVocabulary {
       'text',
       'subMap',
     ]),
+    plan: PLAN_WORDS,
     search: { kindWords: 'condition action', goals: { TimeGone: 'minutes' }, results: { MoveHuman: 'beam' } },
   };
   // The tables built every opcode, reading and plural form the rows ask for.

@@ -197,6 +197,11 @@ export type PlanPick =
 
 /** The field of an `onExternal` condition that names the signal it waits for: its slot. */
 export const SIGNAL_FIELD = 'signal';
+/** The field an attack's sentence names its soldiers' stance by, apart from an attitude. */
+export const SOLDIER_STANCE_FIELD = 'soldierStance';
+
+/** The field of the row a sentence's field stands for. */
+export const rowField = (field: string): string => (field === SOLDIER_STANCE_FIELD ? 'stance' : field);
 /** The field of the `i`th condition a combined condition joins. */
 export const combinedField = (at: number): string => `slots.${at}`;
 /** The index a combined condition's field names, or null for another field. */
@@ -219,6 +224,7 @@ const holdsField = (row: PlanCondition | PlanTask, field: string): boolean =>
   field in row || (field === 'group' && row.kind === 'createCreatures');
 
 export function planPick(row: PlanCondition | PlanTask, field: string): PlanPick | null {
+  if (field === SOLDIER_STANCE_FIELD) return row.kind === 'attack' ? { kind: 'soldierStance' } : null;
   if (!holdsField(row, field) && field !== SIGNAL_FIELD && combinedIndex(field) === null) return null;
   if (TIMES.has(field)) return { kind: 'time' };
   if (AREAS.has(field)) return { kind: 'place', place: 'area' };
@@ -242,7 +248,7 @@ export function planPick(row: PlanCondition | PlanTask, field: string): PlanPick
     case SIGNAL_FIELD:
       return row.kind === 'onExternal' ? { kind: 'signal' } : null;
     case 'stance':
-      return { kind: row.kind === 'attack' ? 'soldierStance' : 'stance' };
+      return row.kind === 'attack' ? null : { kind: 'stance' };
     case 'priority':
       return number(PLAN_BOUNDS.weight);
     case 'min':

@@ -15,6 +15,7 @@ import {
   type PlanRef,
   type PlanTask,
   type RowDefaults,
+  rowField,
   type TaskKind,
 } from './fields.js';
 
@@ -65,7 +66,8 @@ export function addTask(plan: ComputerSeat, kind: TaskKind, defaults: RowDefault
 
 /** `row` with `field` holding `value`, checked against the format; a combined condition's
  *  `slots.<n>` is one of its references. Throws for a value the row's field cannot hold. */
-function withField<Row extends PlanCondition | PlanTask>(row: Row, field: string, value: unknown): Row {
+function withField<Row extends PlanCondition | PlanTask>(row: Row, named: string, value: unknown): Row {
+  const field = rowField(named);
   const joined = combinedIndex(field);
   if (joined !== null) {
     if (row.kind !== 'onConditions') throw new RangeError(`plan: ${row.kind} joins no condition`);

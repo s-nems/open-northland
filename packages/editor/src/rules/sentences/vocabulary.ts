@@ -136,11 +136,83 @@ export interface RuleVocabulary {
     readonly text: string;
     readonly subMap: string;
   };
+  readonly plan: PlanVocabulary;
   readonly search: {
     /** Words for the kind of entry, which alone match nothing. */
     readonly kindWords: string;
     /** Everyday words an author of this language searches by. */
     readonly goals: { readonly [Op in GoalOp]?: string };
     readonly results: { readonly [Op in ResultOp]?: string };
+  };
+}
+
+/**
+ * The words of a computer seat's plan (RULES.md section 6): a template per condition and task, named
+ * by the row's fields as `{field}`. A combined condition's `{slots}` stands for its conditions in a
+ * list; a task's `{condition}` for when it runs, as `when` words it. A range condition reads `any` for
+ * every seat but its own, and a delay reads whether its condition came true or ceased to be.
+ */
+export interface PlanVocabulary {
+  readonly conditions: {
+    readonly true: string;
+    readonly onTime: string;
+    readonly onTimer: string;
+    readonly onConditions: string;
+    readonly onConditionChangeDelayed: { readonly activation: string; readonly deactivation: string };
+    readonly onDiplomacyChange: string;
+    readonly onCreatureInRange: { readonly seat: string; readonly any: string };
+    readonly onHouseInRange: { readonly seat: string; readonly any: string };
+    readonly onPlayerSeen: string;
+    readonly onPlayerDead: string;
+    readonly onNumberOfSoldiers: string;
+    readonly onExternal: string;
+  };
+  readonly tasks: {
+    readonly defend: string;
+    readonly attack: string;
+    readonly createCreatures: string;
+    readonly changeDiplomacy: string;
+    readonly selfDestroyPlayer: string;
+  };
+  /** What a flag adds after the row's words while it is on. */
+  readonly flags: {
+    readonly sticky: string;
+    readonly enemiesOnly: string;
+    readonly soldiersOnly: string;
+    readonly finishedOnly: string;
+    readonly raised: string;
+    readonly once: string;
+  };
+  /** How a combined condition joins its conditions. */
+  readonly modes: {
+    readonly all: string;
+    readonly any: string;
+    readonly not: string;
+    readonly either: string;
+    readonly never: string;
+  };
+  /** When a task runs: while or once `{condition}` holds, through the whole match, or never. */
+  readonly when: {
+    readonly lasting: string;
+    readonly once: string;
+    readonly alwaysLasting: string;
+    readonly alwaysOnce: string;
+    readonly never: string;
+  };
+  readonly values: {
+    /** A condition without a name, by its `{number}` in the plan's list. */
+    readonly condition: string;
+    readonly always: string;
+    readonly never: string;
+    /** A reference to a slot no condition of the plan holds. */
+    readonly missingCondition: string;
+    /** Every seat but the plan's own, which a range condition counts. */
+    readonly anyPlayer: string;
+    readonly anyHouse: string;
+    /** The signal of a slot no signal of the map takes. */
+    readonly noSignal: string;
+    /** The soldiers' stances the game's words do not name. */
+    readonly stanceNone: string;
+    readonly stanceFlee: string;
   };
 }

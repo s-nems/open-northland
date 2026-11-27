@@ -296,6 +296,12 @@ export {
   ruleSentence,
   timeReadings,
 } from './sentences/rule.js';
+export {
+  conditionNames,
+  type PlanNames,
+  planConditionSentence,
+  planTaskSentence,
+} from './sentences/plan.js';
 export { type Sentence, type SentencePart, sentenceText } from './sentences/sentence.js';
 export {
   type ContentKind,
@@ -306,8 +312,9 @@ export {
   type SentenceContext,
   type SentenceNames,
   type SlotName,
+  seatText,
 } from './sentences/values.js';
-export type { CountForms, RuleVocabulary } from './sentences/vocabulary.js';
+export type { CountForms, PlanVocabulary, RuleVocabulary } from './sentences/vocabulary.js';
 export {
   filledSlot,
   RANGE_MAX,
