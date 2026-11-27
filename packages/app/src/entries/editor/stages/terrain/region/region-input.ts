@@ -43,8 +43,9 @@ export function createRegionInput(deps: RegionInputDeps): RegionInput {
   const { canvas } = deps;
   const lifetime = new AbortController();
   const { signal } = lifetime;
-  /** A press of the left button: a drag of a selection, or a drop that lands where it is released, so
-   *  the press has moved the focus before a question it asks takes it. */
+  /** A press of the left button: a drag of a selection, or a drop. A drop lands with the press's click,
+   *  after every listener of the release, so the panel holds the keyboard again before a question the
+   *  drop asks takes it and hands it back. */
   let drag: {
     readonly pointer: number;
     readonly drops: boolean;
@@ -53,12 +54,15 @@ export function createRegionInput(deps: RegionInputDeps): RegionInput {
     moved: boolean;
   } | null = null;
 
+  /** Where a released drop lands at its click. */
+  let dropAt: Tile | null = null;
+
   const end = (keep: boolean): void => {
     const ending = drag;
     if (ending === null) return;
     drag = null;
     if (!keep) return;
-    if (ending.drops) deps.clicked(ending.to);
+    if (ending.drops) dropAt = ending.to;
     else if (ending.moved) deps.dragged(ending.from, ending.to, true);
     else deps.clicked(ending.from);
   };
@@ -70,6 +74,7 @@ export function createRegionInput(deps: RegionInputDeps): RegionInput {
       if (event.button !== LEFT_BUTTON || drag !== null || !deps.active() || deps.spaceGrabs()) return;
       const at = deps.nodeAt(event.clientX, event.clientY);
       if (at === null) return;
+      dropAt = null;
       drag = { pointer: event.pointerId, drops: deps.pointer() === 'drop', from: at, to: at, moved: false };
       canvas.setPointerCapture(event.pointerId);
     },
@@ -111,6 +116,15 @@ export function createRegionInput(deps: RegionInputDeps): RegionInput {
     (event) => {
       if (drag?.pointer === event.pointerId) lost();
     },
+  );
+  canvas.addEventListener(
+    'click',
+    () => {
+      const at = dropAt;
+      dropAt = null;
+      if (at !== null && deps.active()) deps.clicked(at);
+    },
+    { signal },
   );
   window.addEventListener('blur', lost, { signal });
   const back = (event: Event): void => {

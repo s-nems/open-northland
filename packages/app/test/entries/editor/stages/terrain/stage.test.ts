@@ -145,6 +145,7 @@ async function stage() {
   const click = (column: number, row: number, init: MouseEventInit = {}): void => {
     pointer('pointerdown', column, row, init);
     pointer('pointerup', column, row, init);
+    pointer('click', column, row, init);
   };
   const key = (pressed: string, init: KeyboardEventInit = {}) =>
     window.dispatchEvent(new KeyboardEvent('keydown', { key: pressed, bubbles: true, ...init }));
