@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { mapChecks } from '../../../src/check/catalogue/index.js';
+import { createProblemChecker } from '../../../src/check/checker.js';
 import { playersScript, seatRow } from '../../fixtures/players.js';
 import { rulesScript } from '../../fixtures/rules.js';
 import { checked, mapOf } from './support.js';
@@ -120,6 +122,22 @@ describe('the rule traps', () => {
         to: { kind: 'group', group: 'g3' },
       },
     ]);
+  });
+});
+
+describe('a check run again', () => {
+  it('drops an unused group once a placed unit joins it, an edit of the units alone', () => {
+    const script = rulesScript();
+    const model = mapOf({ ...script, groups: [...script.groups, { id: 'g3', kind: 'people', number: 400 }] });
+    const checker = createProblemChecker(mapChecks(model, { isHeadquarters: () => false }));
+    // As the editor does, each edit marks the checks that read the parts it changed.
+    model.listen((change) => checker.markChanged(change.parts));
+    const unused = () => checker.refresh(model).filter((finding) => finding.check === 'rules.unusedGroup');
+    expect(unused()).toHaveLength(1);
+    const { main } = model;
+    const units = main.script.units.map((unit, at) => (at === 0 ? { ...unit, group: 'g3' as const } : unit));
+    model.setDocument(null, 'script', { ...main.script, units }, ['units']);
+    expect(unused()).toEqual([]);
   });
 });
 

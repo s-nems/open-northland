@@ -57,7 +57,7 @@ export const CHECKS = {
   'rules.animalsReadBuildings': { severity: 'warning', reads: WHOLE_MAP },
   'rules.placeOffMap': { severity: 'warning', reads: WHOLE_MAP },
   'rules.unusedPlace': { severity: 'warning', reads: ['rules', 'seats'] },
-  'rules.unusedGroup': { severity: 'warning', reads: ['rules', 'seats'] },
+  'rules.unusedGroup': { severity: 'warning', reads: ['rules', 'seats', 'units'] },
   'rules.endingFolderGone': { severity: 'warning', reads: WHOLE_MAP },
   'rules.keptRows': { severity: 'warning', reads: ['rules', 'seats'] },
   'texts.writeDescription': { severity: 'todo', reads: ['texts'] },
