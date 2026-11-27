@@ -138,6 +138,15 @@ describe('„Moje mapy”', () => {
     const { library, played } = await twoMaps();
     library.show();
     await vi.waitFor(() => expect(cards()).toHaveLength(2));
+    // The open map is open already: its button only asks.
+    const tipOf = (mapId: string) =>
+      [...(cardOf(mapId)?.querySelectorAll<HTMLElement>('button') ?? [])].find(
+        (node) => node.textContent === 'Zagraj',
+      )?.dataset.tip;
+    expect([tipOf(OTHER_ID), tipOf(COPY_ID)]).toEqual([
+      'Otwiera mapę i pyta o start gry',
+      'Pyta o start gry na otwartej mapie',
+    ]);
     press(cardOf(OTHER_ID), 'Zagraj');
     expect([played, library.shown]).toEqual([[OTHER_ID], true]);
     press(cardOf(COPY_ID), 'Zagraj');

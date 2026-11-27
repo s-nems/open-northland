@@ -36,6 +36,7 @@ export const library = {
     restore: 'Ripristina',
   },
   playTip: 'Apre la mappa e chiede dell’avvio della partita',
+  playOpenTip: 'Chiede dell’avvio della partita sulla mappa aperta',
   playDraft: 'Il gioco non carica una bozza. Apri la mappa: l’editor dice cosa correggere.',
   removeOpen: "Non puoi eliminare questa mappa mentre è aperta nell'editor.",
   duplicating: 'Duplico…',

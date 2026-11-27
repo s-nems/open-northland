@@ -34,6 +34,7 @@ export const library = {
     restore: '還原',
   },
   playTip: '開啟地圖並詢問遊戲開局',
+  playOpenTip: '在開啟的地圖上詢問遊戲開局',
   playDraft: '遊戲不會載入草稿。開啟地圖：編輯器會說明需要修改什麼。',
   removeOpen: '這張地圖在編輯器中開啟時無法刪除。',
   duplicating: '正在複製…',
