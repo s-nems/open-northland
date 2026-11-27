@@ -1318,6 +1318,8 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
       frame.dispose();
       tips.dispose();
       chip.destroy();
+      // The canvas outlives the editor: the entry after a handover takes it, so a hold lets it go.
+      hold.set(false);
     },
   };
 }
