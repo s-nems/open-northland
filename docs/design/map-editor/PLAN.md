@@ -364,7 +364,7 @@ make two packages unsafe to run at the same time. Only the integrator edits the 
 | M5-02b | Units, families, deleting a seat | medium | M5-02a | - | no | done |
 | M5-02c | Buildings and people in the Objects stage | small | M5-02b, M4-01 | - | no | done |
 | M5-03 | Computer plan tab | medium | M5-01, M6-02, M6-04 | - | no | done |
-| M5-04 | Start comparison | medium | M5-02a, M3-01a | - | no | todo |
+| M5-04 | Start comparison | medium | M5-02a, M3-01a | - | no | done |
 | M6-01a | Rules model | medium | M2-03, M0-D1 (S4 part) | - | no | done |
 | M6-01b | Rule operations | medium | M6-01a | - | no | done |
 | M6-02 | Sentence renderer and search | medium | M2-01, M2-02, M1-03b | - | no | done |
@@ -544,12 +544,6 @@ its reason; the hit test on a 1000 x 1000 map with dense scenery is measured.
 - From M8-04: a check row about a unit or a place moves the view to its node and opens the stage of
   its fix (`FixPlace` 'unit' and 'place' in `packages/editor/src/check/fix.ts`), selecting nothing;
   with the selection, make the shell's `showFix` select it.
-
-#### M5-04 Start comparison (medium)
-Goal: per start, buildable space, trees, stone, deposits, fish and walking distance to rivals.
-- Scope: computed on demand over `groundLattice` and the sim's nav types; the radius as an editor
-  design value.
-- Verify: unit tests on a hand-built map with known counts and a known route length.
 
 ## M6 Rules
 
