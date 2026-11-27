@@ -394,6 +394,17 @@ map with the most rules and the largest script file, about six minutes on an App
 work running (load average near 22). Each stage's part of the pass is a module of its own beside
 `scripts/test-modes/editor/pass.mjs`.
 
+## Map list pass
+
+`npm run test:map-list -- --origin=http://127.0.0.1:<port>` saves a copy of a shipped map in the
+editor of a running dev server, stores beside it a draft naming a tribe the game lacks and a map a
+newer build saved in a newer map format, each with the check its save runs, and checks how New Game
+lists each at 1366 x 768 and 1920 x 1080: the tag „Z edytora”, a draft greyed with its reason and
+„Otwórz w edytorze”, the newer map with the release that made it, and no play button for either.
+It then starts the draft by its link, which the game refuses with the reason, and opens the draft in
+the editor from its card. Its screenshots go under `--shots` (default `bench-out/map-list/`), and
+the maps it stored leave the library at the end. It needs local content, so it never runs in CI.
+
 ## Sim worker host
 
 Paths are under `packages/app/test/`.
@@ -715,6 +726,7 @@ area the fix touched.
 | The original-game gate, the settings store or the entry redirect | `npm run test:gate` |
 | The editor's shell, view or stages (`packages/app/src/entries/editor`), with local content | standard gates plus `npm run test:editor` against a dev server |
 | The installed-map stores (`app/src/content/map-source/store.ts`, `storage.ts`, `desktop/src/maps`) | standard gates plus `npm run test:gate` and `npm run test:desktop` |
+| How the game lists, refuses or starts a map of the editor (`app/src/content/map-source/sources.ts`, `content/map/`, the map lists), with local content | standard gates plus `npm run test:content` and `npm run test:map-list` against a dev server |
 | Desktop boot or protocol, window mode, or save/load wiring | `npm run test:desktop` |
 | The web image (`deploy/web`) or the content URL layout | `npm run build`, `npm run web:image`, then `node deploy/web/smoke-image.mjs`: on a read-only root, the image serves the build's `/c/<content>/` tree immutable, redirects another hash to the bare path, and revalidates the bare paths ([web image](BUILDING.md#web-image)) |
 | Visual or audio work | matching automated checks plus a stated human review step |
