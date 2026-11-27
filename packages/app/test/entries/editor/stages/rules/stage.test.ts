@@ -20,6 +20,8 @@ import {
   VIEW_HEIGHT,
 } from '../../../../support/rules-stage.js';
 
+/** Design px of a view that holds about one row of the list. */
+const ONE_ROW_VIEW = 40;
 const numbers = () => rows().map((each) => each.querySelector('.editor-rules__number')?.textContent);
 const summary = () => document.querySelector('.editor-rules__summary')?.textContent;
 const picks = () =>
@@ -476,8 +478,12 @@ describe('the Rules stage', () => {
     expect(model.main.script.folders.map((folder) => folder.rules.length)).toEqual([5]);
   });
 
-  it('moves the selection to a folder as one step that counts it', async () => {
+  it('moves the selection to a folder as one step that counts it, the moved rules in view', async () => {
     const { model, history, words } = await open();
+    // A view one row tall, so the rules moved to the end of the list leave it.
+    vi.restoreAllMocks();
+    vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(ONE_ROW_VIEW);
+    const scroller = document.querySelector<HTMLElement>('.editor-rules__scroll') as HTMLElement;
     click(row(1), { ctrlKey: true });
     click(row(2), { ctrlKey: true });
     click(buttonNamed(words.rules.list.bulk.move));
@@ -487,6 +493,7 @@ describe('the Rules stage', () => {
       ['r4', 'r5', 'r1', 'r2'],
     ]);
     expect(history.nextUndo?.name).toEqual({ key: 'rules.steps.moveRules', params: { count: 2 } });
+    expect(scroller.scrollTop).toBeGreaterThan(0);
   });
 
   it('folds and unfolds a heading the keyboard stands on with the left and right arrows', async () => {

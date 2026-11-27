@@ -517,6 +517,8 @@ export function createRulesStage(deps: RulesStageDeps): RulesStage {
       const before = folders.numbers(moved);
       commitBulk(moveRules(script(), moved, folder));
       folders.moved(moved, before);
+      const [first] = moved;
+      ruleList.reveal((item) => item.kind === 'rule' && item.rule === first);
     },
     switchAtStart: (active) =>
       commitBulk(setRules(script(), [...picked], { setting: 'active', value: active })),
