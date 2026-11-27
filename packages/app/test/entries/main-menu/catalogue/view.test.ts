@@ -43,8 +43,13 @@ afterEach(() => {
   vi.unstubAllGlobals();
   vi.useRealTimers();
 });
-async function mounted(memory = initialCatalogueMemory()) {
-  const view = catalogueView({ memory, purpose: 'play', onPick: () => {} });
+async function mounted(memory = initialCatalogueMemory(), onEdit?: (mapId: string) => void) {
+  const view = catalogueView({
+    memory,
+    purpose: 'play',
+    onPick: () => {},
+    ...(onEdit === undefined ? {} : { onEdit }),
+  });
   disposals.push(view.dispose);
   document.body.append(view.tabs, view.body);
   await settle();
@@ -179,11 +184,10 @@ it.each(['list', 'sources'] as const)(
   },
 );
 
-it('asks before removing a map of the editor, naming it, and keeps it on Keep', async () => {
+it('offers a map of the editor „Otwórz w edytorze” in place of removal, and lists none in the bin', async () => {
   const backing = memoryInstalledStorage();
   const store = sources.createInstalledMapStore(backing.storage, { budget: null });
-  const mapId = 'mine';
-  const record: sources.InstalledMapRecord = {
+  const authored = (mapId: string, name: string, binnedAt: number | null): sources.InstalledMapRecord => ({
     version: sources.INSTALLED_MAP_RECORD_VERSION,
     source: 'editor',
     revision: '00000000-0000-4000-8000-000000000001',
@@ -196,39 +200,31 @@ it('asks before removing a map of the editor, naming it, and keeps it on Keep', 
     index: {
       id: mapId,
       fingerprint: TINY_FINGERPRINT,
-      name: { pol: 'Moja dolina' },
+      name: { pol: name },
       minimap: false,
       provenance: { kind: 'user', folder: mapId },
     },
     installedAt: 1,
     size: 1,
     suffixes: ['.json'],
-    editor: { width: 4, height: 4, copyOf: null, binnedAt: null },
-  };
-  await store.install(mapId, [{ record, files: new Map([['.json', new Uint8Array(1)]]) }]);
+    editor: { width: 4, height: 4, copyOf: null, binnedAt },
+  });
+  for (const record of [authored('mine', 'Moja dolina', null), authored('binned', 'W koszu', 1)])
+    await store.install(record.mapId, [{ record, files: new Map([['.json', new Uint8Array(1)]]) }]);
   vi.spyOn(sources, 'installedMapStore').mockReturnValue(store);
-  const { view } = await mounted();
+  const edited: string[] = [];
+  const { view } = await mounted(initialCatalogueMemory(), (mapId) => edited.push(mapId));
   (view.tabs.children[1] as HTMLElement).click();
   const copy = messages().mapCatalogue;
-  const press = (label: string): void =>
-    [...document.querySelectorAll<HTMLButtonElement>('button')]
-      .find((button) => button.textContent === label)
-      ?.click();
-
-  press(copy.remove);
-  const dialog = document.querySelector('.main-menu__dialog');
-  expect(dialog?.textContent).toContain(
-    copy.installedView.removeEditor.title.replace('{name}', 'Moja dolina'),
-  );
-  expect(dialog?.textContent).toContain(copy.installedView.removeEditor.prompt);
-  press(copy.localImport.keep);
-  await settle();
-  expect((await store.list()).map((item) => item.mapId)).toEqual([mapId]);
-
-  press(copy.remove);
-  press(copy.installedView.removeEditor.confirm);
-  await settle();
-  expect(await store.list()).toEqual([]);
+  const rows = [...view.body.querySelectorAll<HTMLElement>('.catalogue-installed__row')];
+  expect(rows.map((row) => row.dataset.mapId)).toEqual(['mine']);
+  const labels = [...(rows[0]?.querySelectorAll('button') ?? [])].map((button) => button.textContent);
+  expect(labels).toContain(copy.installedView.openInEditor);
+  expect(labels).not.toContain(copy.remove);
+  [...(rows[0]?.querySelectorAll<HTMLButtonElement>('button') ?? [])]
+    .find((button) => button.textContent === copy.installedView.openInEditor)
+    ?.click();
+  expect(edited).toEqual(['mine']);
 });
 
 it('prevents dropped files from navigating away while storage is unavailable', async () => {

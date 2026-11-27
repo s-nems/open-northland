@@ -11,13 +11,14 @@ export function catalogueScreen(
   back: MenuScreen,
   memory: CatalogueMemory,
   openLobby: (item: MapSelectItem) => void,
+  openEditor: (mapId: string) => void,
 ): MountedScreen {
   const section = document.createElement('section');
   section.className = 'main-menu__screen catalogue-screen';
   const head = screenHead('catalogue', open, back);
   const tools = document.createElement('div');
   tools.className = 'main-menu__head-tools';
-  const view = catalogueView({ memory, purpose: 'play', onPick: openLobby });
+  const view = catalogueView({ memory, purpose: 'play', onPick: openLobby, onEdit: openEditor });
   view.tabs.setAttribute('aria-label', messages().mapCatalogue.open);
   tools.append(view.count, view.tabs);
   head.append(tools);

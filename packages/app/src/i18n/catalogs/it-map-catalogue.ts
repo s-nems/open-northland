@@ -213,11 +213,7 @@ export const itMapCatalogue = {
     savedOn: 'Salvata il {date}',
     notListed: 'Non più presente nel catalogo',
     fromEditor: "Dall'editor",
-    removeEditor: {
-      title: 'Rimuovere «{name}»?',
-      prompt:
-        "Questa mappa è stata salvata nell'editor e c'è solo in questa raccolta. Una volta rimossa, non potrà essere scaricata né caricata di nuovo.",
-      confirm: 'Rimuovi mappa',
-    },
+    openInEditor: "Apri nell'editor",
+    openInEditorTip: "Le mappe dell'editor si cambiano e si eliminano nell'editor, in «Le mie mappe».",
   },
 };

@@ -25,6 +25,7 @@ import { mapSelectScreen } from './map-select/screen.js';
 import {
   backTarget,
   deepLinkScreen,
+  editorEntry,
   type MainNavItem,
   type MenuScreen,
   type MountedScreen,
@@ -209,7 +210,9 @@ export async function renderMainMenu(canvas: HTMLCanvasElement, params: URLSearc
       case 'newGame':
         return mapSelectScreen(show, mapSelectMemory, openLobby, launch, sound.silenceMusic);
       case 'catalogue':
-        return catalogueScreen(show, catalogueBack, catalogueMemory, openLobby);
+        return catalogueScreen(show, catalogueBack, catalogueMemory, openLobby, (mapId) =>
+          launch(targetSearch(editorEntry(mapId))),
+        );
       case 'multiplayer':
         return networkScreen(show, launch, params, sound);
       case 'load':

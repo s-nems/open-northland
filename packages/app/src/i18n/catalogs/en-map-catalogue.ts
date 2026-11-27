@@ -195,11 +195,7 @@ export const enMapCatalogue = {
     savedOn: 'Saved {date}',
     notListed: 'No longer listed in the catalogue',
     fromEditor: 'From the editor',
-    removeEditor: {
-      title: 'Remove “{name}”?',
-      prompt:
-        'You saved this map in the editor and only this library holds it. Once removed, it cannot be downloaded or loaded again.',
-      confirm: 'Remove map',
-    },
+    openInEditor: 'Open in the editor',
+    openInEditorTip: "You change and remove the editor's maps in the editor, in “My maps”.",
   },
 };

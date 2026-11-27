@@ -36,6 +36,10 @@ export type MainNavItem =
   | { readonly id: 'editor'; readonly kind: 'launch'; readonly entry: string }
   | { readonly id: 'exit'; readonly kind: 'exit' };
 
+/** The entry that opens the editor, on map `mapId` where one is given. */
+export const editorEntry = (mapId?: string): string =>
+  mapId === undefined ? '?editor' : `?editor=${encodeURIComponent(mapId)}`;
+
 /** Main-screen nav in display order. */
 export const MAIN_NAV: readonly MainNavItem[] = [
   { id: 'newGame', kind: 'open' },
@@ -43,7 +47,7 @@ export const MAIN_NAV: readonly MainNavItem[] = [
   { id: 'replays', kind: 'open' },
   { id: 'multiplayer', kind: 'open' },
   { id: 'catalogue', kind: 'open' },
-  { id: 'editor', kind: 'launch', entry: '?editor' },
+  { id: 'editor', kind: 'launch', entry: editorEntry() },
   { id: 'knowledge', kind: 'open' },
   { id: 'settings', kind: 'open' },
   { id: 'credits', kind: 'open' },

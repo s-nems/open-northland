@@ -34,6 +34,7 @@ const ctx: CatalogueContext = {
   failure: () => undefined,
   download: () => {},
   remove: () => {},
+  edit: null,
   pick: () => {},
   open: () => {},
 };

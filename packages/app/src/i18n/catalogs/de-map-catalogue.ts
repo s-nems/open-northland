@@ -197,11 +197,7 @@ export const deMapCatalogue = {
     savedOn: 'Gespeichert am {date}',
     notListed: 'Nicht mehr im Katalog',
     fromEditor: 'Aus dem Editor',
-    removeEditor: {
-      title: '„{name}“ entfernen?',
-      prompt:
-        'Diese Karte wurde im Editor gespeichert und liegt nur in dieser Bibliothek. Nach dem Entfernen lässt sie sich weder herunterladen noch erneut laden.',
-      confirm: 'Karte entfernen',
-    },
+    openInEditor: 'Im Editor öffnen',
+    openInEditorTip: 'Karten aus dem Editor änderst und entfernst du im Editor, unter „Meine Karten“.',
   },
 } as const;

@@ -192,10 +192,7 @@ export const chsMapCatalogue = {
     savedOn: '保存于 {date}',
     notListed: '已不在地图库中',
     fromEditor: '来自编辑器',
-    removeEditor: {
-      title: '移除“{name}”？',
-      prompt: '这张地图是在编辑器中保存的，只存在于这里。移除后将无法再次下载或载入。',
-      confirm: '移除地图',
-    },
+    openInEditor: '在编辑器中打开',
+    openInEditorTip: '编辑器的地图在编辑器的“我的地图”中更改和删除。',
   },
 };

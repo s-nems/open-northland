@@ -13,6 +13,7 @@ import {
   badge,
   type CatalogueContext,
   downloadButton,
+  editButton,
   pickButton,
   removeButton,
   thumbImage,
@@ -72,7 +73,10 @@ function groupRow(
   info.append(name, meta);
   if (state !== null) name.append(state);
   const actions = node('div', 'catalogue-installed__actions');
-  if (ctx.canStore) actions.append(removeButton(group.entryId, ctx));
+  const editorMap = authored ? group.records[0] : undefined;
+  if (editorMap !== undefined) {
+    if (ctx.edit !== null) actions.append(editButton(editorMap.mapId, ctx.edit));
+  } else if (ctx.canStore) actions.append(removeButton(group.entryId, ctx));
   if (row !== null && (row.status === 'updatable' || row.status === 'redownload') && ctx.canStore)
     actions.append(downloadButton(row, ctx, 'main-menu__ghost is-accent'));
   if (row !== null && row.playableMapId !== null) actions.append(pickButton(row, ctx, 'main-menu__primary'));

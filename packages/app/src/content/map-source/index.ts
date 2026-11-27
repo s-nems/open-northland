@@ -22,6 +22,7 @@ export {
   INSTALLED_MAP_RECORD_VERSION,
   type InstallableMap,
   type InstalledMapRecord,
+  inBin,
   installedRecord,
   MAX_INSTALLED_MAP_BYTES,
   MapStorageFullError,

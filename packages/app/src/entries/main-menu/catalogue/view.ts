@@ -10,6 +10,7 @@ import {
   fetchCatalogEntry,
   findMapSource,
   type InstalledMapRecord,
+  inBin,
   installCatalogEntry,
   installedMapStore,
 } from '../../../content/map-source/index.js';
@@ -18,7 +19,7 @@ import { bcp47Tag, compareLabels, formatMessage, messages, pluralForm } from '..
 import { runningGame, type VersionGap } from '../../../update/outdated.js';
 import { type MenuConfirmCopy, menuConfirm } from '../confirm.js';
 import { node } from '../dom.js';
-import { type MapSelectItem, mapItem, mapSourceItem } from '../map-select/model.js';
+import { type MapSelectItem, mapSourceItem } from '../map-select/model.js';
 import { versionGapCard } from '../version-gap.js';
 import { type CardDate, type CatalogueContext, formatCount } from './card.js';
 import { catalogueCardGrid } from './card-grid.js';
@@ -58,6 +59,8 @@ export interface CatalogueViewOptions {
   /** `play` opens the lobby from the main menu; `choose` picks the map for a multiplayer room. */
   readonly purpose: 'play' | 'choose';
   readonly onPick: (item: MapSelectItem) => void;
+  /** Opens a map of the editor in the editor; absent where a map is picked for a room. */
+  readonly onEdit?: (mapId: string) => void;
   /** Maps were installed or removed; the owner's map lists read their sources again. */
   readonly onInstalledChanged?: () => void;
 }
@@ -115,6 +118,7 @@ export function catalogueView(options: CatalogueViewOptions): CatalogueView {
     failure: (entryId) => failures.get(entryId),
     download: (row) => startDownload(row),
     remove: (entryId) => void removeInstall(entryId),
+    edit: options.onEdit ?? null,
     pick: (row) => void pick(row),
     open: (entryId) => select(entryId),
   };
@@ -422,24 +426,13 @@ export function catalogueView(options: CatalogueViewOptions): CatalogueView {
 
   /** What removing an entry asks first: a player's own map cannot be fetched again. */
   function removeQuestion(entryId: string): MenuConfirmCopy | null {
-    const { keep } = text.localImport;
-    if (localSources.some((source) => source.entryId === entryId)) {
-      const copy = text.localImport;
-      return {
-        title: copy.removeTitle,
-        message: copy.removePrompt,
-        confirm: copy.confirmRemove,
-        cancel: keep,
-      };
-    }
-    const authored = installed.find((record) => record.entryId === entryId && record.source === 'editor');
-    if (authored === undefined) return null;
-    const copy = text.installedView.removeEditor;
+    if (!localSources.some((source) => source.entryId === entryId)) return null;
+    const copy = text.localImport;
     return {
-      title: formatMessage(copy.title, { name: mapItem(authored.index).title }),
-      message: copy.prompt,
-      confirm: copy.confirm,
-      cancel: keep,
+      title: copy.removeTitle,
+      message: copy.removePrompt,
+      confirm: copy.confirmRemove,
+      cancel: copy.keep,
     };
   }
 
@@ -464,9 +457,11 @@ export function catalogueView(options: CatalogueViewOptions): CatalogueView {
     storageState = 'loading';
     refreshAll();
     try {
-      const snapshot = await Promise.all([store?.list() ?? [], store?.sources() ?? []]);
+      const [records, sources] = await Promise.all([store?.list() ?? [], store?.sources() ?? []]);
       if (scope.signal.aborted || read !== installedRead) return;
-      [installed, localSources] = snapshot;
+      // A map in the editor's bin is removed for the game.
+      installed = records.filter((record) => !inBin(record));
+      localSources = sources;
       hasInstalledSnapshot = true;
       storageState = 'ready';
     } catch {
