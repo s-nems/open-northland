@@ -111,6 +111,10 @@ export const help = {
       title: 'File',
       text: '«Salva su file» scrive tutta la mappa in un solo file ZIP, da inviare o da conservare. «Carica da file» e «Carica cartella» in «Le mie mappe» e nella prima schermata dell’editor caricano un file così, o una mappa del vecchio gioco (ZIP, RAR, C2M, installer EXE, cartella con map.dat), come nuova mappa.',
     },
+    subMaps: {
+      title: 'Mappe secondarie',
+      text: 'Una mappa può contenere altre mappe, per esempio una grotta. Ognuna ha il suo terreno, i suoi oggetti, giocatori, regole, testi e pagine del briefing; immagini e registrazioni sono in comune. Le mappe secondarie si aggiungono, si nominano, si descrivono e si eliminano in Regole, nella scheda «Aggiunte» sotto l’elenco delle aggiunte. Quando la mappa ha mappe secondarie, il selettore nella barra in alto sceglie quale modificare, «Mappa principale» o una di esse, e offre anche «Aggiungi mappa secondaria». Una regola porta il giocatore su una mappa secondaria con l’azione «passa alla mappa secondaria» e lo riporta indietro con «torna alla mappa principale». Le mappe secondarie si giocano solo in giocatore singolo, e la mappa principale stabilisce «Come finisce la partita» e le «Impostazioni della stanza». Una sola cronologia degli annullamenti copre tutte le mappe: annullare un passo di un’altra mappa mostra quella mappa.',
+    },
     play: {
       title: 'Gioca',
       text: '«Gioca» (F5) prima controlla la mappa. Se il gioco non riuscisse a caricarla, l’editor rifiuta e non salva nulla: la finestra elenca i problemi, ognuno con la via per correggerlo, e porta a Verifica. Se la mappa è pronta, la finestra «Gioca su questa mappa» dice che cosa succede, e solo «Salva e gioca» salva la mappa e apre un normale avvio della partita, senza modalità di prova. Per tornare, nel gioco premi Esc e scegli «Torna all’editor». L’editor si apre sulla stessa fase, con la mappa com’era salvata prima della partita e con una nuova cronologia degli annullamenti.',

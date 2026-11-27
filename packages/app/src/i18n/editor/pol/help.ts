@@ -103,6 +103,10 @@ export const help = {
       title: 'Pliki',
       text: '„Zapisz do pliku” zapisuje całą mapę w jednym pliku ZIP, do wysłania albo na kopię. „Wczytaj z pliku” i „Wczytaj folder” w „Moich mapach” i na pierwszym ekranie edytora wczytują taki plik albo mapę starej gry (ZIP, RAR, C2M, instalator EXE, folder z plikiem map.dat) jako nową mapę.',
     },
+    subMaps: {
+      title: 'Mapy podrzędne',
+      text: 'Mapa może mieć w sobie inne mapy, na przykład jaskinię. Każda ma własny teren, obiekty, graczy, reguły, teksty i strony odprawy; obrazy i nagrania są wspólne. Mapy podrzędne dodajesz, nazywasz, opisujesz i usuwasz w Regułach, na karcie „Dodatki” pod listą dodatków. Gdy mapa ma mapy podrzędne, przełącznik na górnym pasku wybiera, którą edytujesz: „Mapa główna” albo jedną z nich, i ma też „Dodaj mapę podrzędną”. Reguła przenosi gracza na mapę podrzędną skutkiem „przejdź na mapę podrzędną”, a z powrotem skutkiem „wróć na mapę główną”. Mapy podrzędne grają tylko w grze jednoosobowej, a „Jak kończy się gra” i „Ustawienia pokoju” ustala mapa główna. Jedna historia cofania obejmuje wszystkie mapy: cofnięcie kroku innej mapy pokazuje tę mapę.',
+    },
     play: {
       title: 'Zagraj',
       text: '„Zagraj” (F5) najpierw sprawdza mapę. Gdy gra by jej nie wczytała, edytor odmawia i niczego nie zapisuje: okienko wymienia problemy, każdy z drogą do poprawki, i prowadzi do Sprawdzenia. Gdy mapa jest gotowa, okienko „Zagraj na tej mapie” mówi, co się stanie, a dopiero „Zapisz i zagraj” zapisuje mapę i otwiera zwykły start gry, bez trybu testowego. Powrót: w grze naciśnij Esc i wybierz „Wróć do edytora”. Edytor otworzy się na tym samym etapie, z mapą taką, jak ją zapisano przed grą, i z nową historią cofania.',

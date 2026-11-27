@@ -117,6 +117,10 @@ export const help = {
       title: 'Dateien',
       text: '„In Datei speichern“ schreibt die ganze Karte in eine ZIP-Datei, zum Verschicken oder Aufbewahren. „Aus Datei laden“ und „Ordner laden“ in „Meine Karten“ und auf dem ersten Bildschirm des Editors lesen eine solche Datei oder eine Karte des alten Spiels (ZIP, RAR, C2M, EXE-Installer, Ordner mit map.dat) als neue Karte ein.',
     },
+    subMaps: {
+      title: 'Unterkarten',
+      text: 'Eine Karte kann andere Karten enthalten, etwa eine Höhle. Jede hat ihr eigenes Gelände, ihre Objekte, Spieler, Regeln, Texte und Seiten der Einleitung; Bilder und Aufnahmen teilen sie sich. Unterkarten fügst du bei den Regeln im Reiter „Zusätze“ unter der Liste der Zusätze hinzu und benennst, beschreibst und löschst sie dort. Hat die Karte Unterkarten, wählt der Umschalter in der oberen Leiste, welche du bearbeitest, „Hauptkarte“ oder eine von ihnen; dort steht auch „Unterkarte hinzufügen“. Eine Regel bringt den Spieler mit der Aktion „wechsle zur Unterkarte“ dorthin und mit „kehre zur Hauptkarte zurück“ wieder zurück. Unterkarten laufen nur im Einzelspieler, und „Wie das Spiel endet“ und die „Raumeinstellungen“ legt die Hauptkarte fest. Ein Verlauf zum Rückgängigmachen umfasst alle Karten: Machst du einen Schritt einer anderen Karte rückgängig, zeigt der Editor diese Karte.',
+    },
     play: {
       title: 'Spielen',
       text: '„Spielen“ (F5) prüft die Karte zuerst. Würde das Spiel sie nicht laden, lehnt der Editor ab und speichert nichts: Das Fenster nennt die Probleme, jedes mit dem Weg zur Behebung, und führt zur Prüfung. Ist die Karte bereit, sagt das Fenster „Auf dieser Karte spielen“, was geschieht, und erst „Speichern und spielen“ speichert die Karte und öffnet einen gewöhnlichen Spielstart, ohne Testmodus. Zurück: im Spiel Esc drücken und „Zurück zum Editor“ wählen. Der Editor öffnet sich im selben Arbeitsschritt, mit der Karte, wie sie vor dem Spiel gespeichert wurde, und mit einem neuen Verlauf zum Rückgängigmachen.',

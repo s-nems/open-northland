@@ -52,7 +52,7 @@ const ROW_NUMBERS = {
   most: Math.round(EDITOR_ZOOM_RANGE.max * PERCENT),
 };
 /** The sections of „Mapy i gra”, in their order. */
-const MAP_SECTIONS: readonly (keyof HelpWords['maps'])[] = ['library', 'saving', 'files', 'play'];
+const MAP_SECTIONS: readonly (keyof HelpWords['maps'])[] = ['library', 'saving', 'files', 'subMaps', 'play'];
 /** The points of „Jak działają reguły” after the first, the checks' cadence (RULES.md "How rules run"). */
 const RULE_POINTS = ['fires', 'once', 'clock', 'levels'] as const;
 

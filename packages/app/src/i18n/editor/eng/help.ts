@@ -101,6 +101,10 @@ export const help = {
       title: 'Files',
       text: '"Save to file" writes the whole map into one ZIP file, to send or to keep. "Load from file" and "Load folder" in "My maps" and on the editor\'s first screen read such a file, or a map of the original game (ZIP, RAR, C2M, an EXE installer, a folder with map.dat), in as a new map.',
     },
+    subMaps: {
+      title: 'Sub-maps',
+      text: 'A map may hold other maps, a cave for example. Each has its own terrain, objects, players, rules, texts and briefing pages; the pictures and recordings are shared. Add, name, describe and delete sub-maps on Rules, in the tab "Add-ons" below the list of add-ons. Once the map has sub-maps, the switch on the top bar chooses which one you edit, "Main map" or one of them, and also offers "Add sub-map". A rule takes the player to a sub-map with the action "travel to the sub-map" and back with "return to the main map". Sub-maps play in single-player only, and the main map holds "How the match ends" and the "Room settings". One undo history covers every map: undoing a step of another map shows that map.',
+    },
     play: {
       title: 'Play',
       text: '"Play" (F5) checks the map first. When the game would not load it, the editor refuses and saves nothing: the dialog lists the problems, each with the way to its fix, and leads to Check. When the map is ready, the dialog "Play this map" says what happens, and only "Save and play" saves the map and opens an ordinary game start, with no test mode. To come back, press Esc in the game and choose "Back to the editor": the editor opens on the same stage, with the map as it was saved before the game and a new undo history.',
