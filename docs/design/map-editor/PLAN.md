@@ -395,7 +395,7 @@ make two packages unsafe to run at the same time. Only the integrator edits the 
 | M9-01 | Moje mapy and autosave | medium | M2-07, M9-D | - | no | done |
 | M9-02 | First screen and New map | medium | M9-01, M3-06 | - | no | done |
 | M9-03 | Zagraj and the way back | medium | M9-01, M8-02 | system menu, lobby | no | done |
-| M9-04 | Sub-maps in the editor | medium | M9-01, M6-04, M8-05, M1-07b | - | no | todo |
+| M9-04 | Sub-maps in the editor | medium | M9-01, M6-04, M8-05, M1-07b | - | no | done |
 | M9-05 | Original-format maps from disk | medium | M9-02, M8-05, M1-08, M7-03 | M8-05 („Wczytaj z pliku”) | no | done |
 | M10-01 | Rules fingerprint in saves | small | M1-07b | `sim/src/save` | no | todo |
 | M10-02 | Translation review | medium | every package that adds strings | i18n | no | todo |
@@ -546,47 +546,6 @@ its reason; the hit test on a 1000 x 1000 map with dense scenery is measured.
 - From M8-02: an imported copy is stored through `install` with a record whose `check` the import
   computes with `savedCheck` over the stored texts, as the save worker does
   (`entries/editor/save/serve.ts`); without it the game cannot list the copy as a draft.
-
-#### M9-04 Sub-maps in the editor (medium)
-Goal: add, switch, rename and delete sub-maps; rules pick their target; export packs them.
-- Verify: unit tests that deleting a sub-map empties the rule fields naming it; preview.
-- From M7-01: `mapTexts` lists the texts of every scope, the sub-maps' after the main map's, so the
-  missing counts are map-wide; a sub-map's rows of „Teksty reguł” show its title before „Gdzie” and
-  lead nowhere while the Rules stage shows the main map only.
-- From M6-06b: the „Mapy podrzędne” list under the add-ons is `stages/rules/addons/sub-maps.ts`, read
-  only: each sub-map's title in the editor's language and its size. „Dodaj mapę podrzędną” and a row's
-  „Edytuj” (switch to it) belong here: the map model's sub-maps are fixed when the map opens.
-- From M6-04: the map slot lists `meta.subMaps` by title, then two number fields for a separate map's
-  campaign and number (`slots/typed.ts` `pairPart`); it says sub-maps play in single-player only.
-- From M7-02: „Odprawy” lists every scope's pages, a sub-map's under its title, and edits them;
-  „Nowa strona” adds to the main map (`pages/tab.ts` `add`), and the links to a sub-map's rules lead
-  nowhere (`leads: row.subMap === null`). With the sub-map switch, add to the scope shown.
-- From M7-05: a page's slots already write a sub-map's page: an upload's place
-  (`AssetPlace` `{ kind: 'page', subMap, page, language }`) and its step carry the page's scope.
-- From M1-08b: deleting a sub-map is an `update` whose record leaves its `.sub-<id>` suffixes out,
-  and the store deletes those files in the same step; adding one writes its four documents in `files`
-  and lists them in the record.
-- From M1-07b: the shipped maps now hold their sub-maps (72 on 33 maps), so „Kopia mapy z gry” of
-  such a map has sub-maps; the model loader (`entries/editor/view/scene.ts`) reads every listed
-  sub-map and the view draws the main map. The validator refuses a sub-map that starts itself or a
-  loop of sub-maps (`references.subMapStartsItself`, `references.subMapCycle`); a sub-map may start
-  another that leads on. A sub-map has a title and an optional description in `meta.subMaps`, which
-  the mission book shows; the editor edits both (59 of the 72 shipped sub-maps have a description).
-- From M6-10: the Reguły stage reads only the main map's script. A sub-map is named by its title,
-  two of one title told apart by their place („KOLOS (mapa podrzędna 1)”, `subMap` in
-  `stages/rules/names.ts`), in the sentence, the slot and its list alike.
-- From M2-07: the saved rules fingerprint hashes the sub-maps in `meta.subMaps` order, which numbers
-  them, and a save reads it again only when it writes a terrain or a script
-  (`packages/editor/src/io/save.ts` `saveMap`): reordering `meta.subMaps` must recompute it.
-- From M3-06: `planResize` and `commitResize` take the scope (`subMap`), and the model replaces a
-  sub-map's terrain as it does the main map's; the dialog resizes the main map, which the view shows.
-- From M8-05: the zip already packs every sub-map's four documents (`storedTexts` gives a stored
-  map's texts by suffix, sub-maps after the main map), and an import validates them as a whole copy,
-  so a zip whose meta lists a sub-map it lacks is refused with the game's sentence.
-- From M9-03: the way back (`editorReturn=<mapId>:<stage>`) goes on through a match's sub-map
-  hand-overs and restarts (`keepingWayBack` in `view/runtime/sub-missions.ts`) and opens the main
-  map's editor; with the sub-map switch, the editor's address can name the open sub-map beside its
-  stage (`entries/editor/address.ts`).
 
 ## M10 Polish and merge preparation
 
