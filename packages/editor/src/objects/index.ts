@@ -15,6 +15,7 @@ export {
   eraserMarks,
 } from './erase.js';
 export { placeShoal, SHOAL_FISH, type ShoalRefusal, shoalRefusal } from './fish.js';
+export { type BuildingAt, type FreeNodes, freeNodes, type NodeTaker } from './free.js';
 export {
   type AnimalStands,
   HERD_SIZE,
