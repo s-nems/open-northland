@@ -229,20 +229,24 @@ describe('assembleMapWorld with the world hosted during the art load', () => {
     const hostWorld = vi.fn(async () => HOSTED);
     mocks.ir.mockResolvedValue({});
     const map = { ...plan(hostWorld, false), mapId: MAP_ID };
-    // A terrain cut short, a briefing the store lacks, and a map that is not there at all.
+    // A terrain cut short, a briefing the store lacks, a map that is not there at all.
     serveFixture((kind, text) => (kind === 'terrain' ? text.slice(0, text.length / 2) : text));
     expect(await assemble(map)).toBeNull();
     serveFixture((kind, text) => (kind === 'briefing' ? undefined : text));
     expect(await assemble(map)).toBeNull();
     mocks.served.clear();
     expect(await assemble(map)).toBeNull();
+    // Documents that read, of a tribe the content lacks.
+    serveFixture((kind, text) => (kind === 'script' ? text.replaceAll('"viking"', '"troll"') : text));
+    expect(await assemble(map)).toBeNull();
     expect(mocks.haltOnRefusedMap.mock.calls).toEqual([
       [MAP_ID, 'Pliki mapy są uszkodzone.'],
       [MAP_ID, 'Brakuje części plików mapy.'],
       [MAP_ID, 'Brakuje części plików mapy.'],
+      [MAP_ID, 'Mapa używa plemienia, którego nie ma w tej wersji gry: „troll”.'],
     ]);
     expect(hostWorld).not.toHaveBeenCalled();
-    expect(mocks.appDestroy).toHaveBeenCalledTimes(3);
+    expect(mocks.appDestroy).toHaveBeenCalledTimes(4);
   });
 
   it('surfaces a sprite failure only once the worker it started has stood up', async () => {

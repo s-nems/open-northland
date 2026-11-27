@@ -135,7 +135,10 @@ describe('installed map records', () => {
       read({
         pack: 'not a digest',
         release: 7,
-        refused: [stage('playable', [unknown, seat, object, elsewhere], 1), stage('references', [seat])],
+        refused: [
+          stage('playable', [unknown, seat, object, elsewhere], 1),
+          stage('references', [{ reason: 'references.emptyField', params: {} }]),
+        ],
       }),
     ).toEqual({ pack: null, release: '', refused: [stage('playable', [seat], 3)] });
     for (const broken of [
