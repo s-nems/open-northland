@@ -339,7 +339,10 @@ export function createSelectTool(deps: SelectToolDeps): SelectTool {
       known.generation === model.generation &&
       (known.request.kind === 'paste'
         ? request.kind === 'paste' && request.copied === known.request.copied
-        : request.kind === 'move' && request.set === known.request.set);
+        : request.kind === 'move' &&
+          request.set === known.request.set &&
+          request.by.du === known.request.by.du &&
+          request.by.dv === known.request.by.dv);
     if (same) return known.edit;
     const edit = plan(request);
     planned = { at, generation: model.generation, request, edit };

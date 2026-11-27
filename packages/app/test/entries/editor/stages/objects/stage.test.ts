@@ -749,6 +749,8 @@ describe('the Objects stage', () => {
 const TREE_AT = { col: 2, row: 0 };
 const STONE_AT = { col: 3, row: 1 };
 const EMPTY_AT = { col: 0, row: 2 };
+/** The empty node east of the stone. */
+const BESIDE_STONE = { col: 4, row: 1 };
 const nodeOf = ({ col, row }: { col: number; row: number }) => row * NODE_WIDTH + col;
 /** The stage open with „Zaznacz” taken up. */
 async function selectingStage(...args: Parameters<typeof openedStage>) {
@@ -901,6 +903,33 @@ describe('„Zaznacz” of the Objects stage', () => {
     } finally {
       vi.useRealTimers();
     }
+    stage.dispose();
+  });
+
+  it('moves by the drag that drops, never by the plan of an earlier drag that rested on the same node', async () => {
+    const { stage, model, canvas } = await selectingStage();
+    vi.useFakeTimers();
+    try {
+      click(canvas, TREE_AT.col, TREE_AT.row);
+      click(canvas, STONE_AT.col, STONE_AT.row, true);
+      // A drag of the tree rests where it would take the stone off the map, and is taken back.
+      press(canvas, 'pointerdown', TREE_AT.col, TREE_AT.row);
+      press(canvas, 'pointermove', BESIDE_STONE.col, BESIDE_STONE.row);
+      vi.advanceTimersByTime(REST_MS);
+      pressEscape();
+      press(canvas, 'pointerup', BESIDE_STONE.col, BESIDE_STONE.row, 0);
+      // A drag of the stone drops there: both move one node east.
+      drag(canvas, STONE_AT, BESIDE_STONE);
+    } finally {
+      vi.useRealTimers();
+    }
+    const { lanes, names } = model.main.terrain;
+    const nameOn = (at: { col: number; row: number }) =>
+      names.objects[lanes.objectType[nodeOf(at)] ?? NO_OBJECT];
+    expect([nameOn(BESIDE_STONE), nameOn({ col: TREE_AT.col + 1, row: TREE_AT.row })]).toEqual([
+      'stone 01',
+      'tree 01',
+    ]);
     stage.dispose();
   });
 
