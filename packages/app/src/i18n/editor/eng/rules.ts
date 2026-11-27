@@ -83,6 +83,7 @@ export const rules = {
     bothWays: 'both ways',
     unlock: 'unlock',
     ending: 'how the match ends',
+    recipe: 'recipe: {name}',
   } satisfies Readonly<Record<RuleStep, string | ReturnType<typeof counted>>>,
   /** The rule list (UI.md "Rule list"). */
   list: {

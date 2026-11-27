@@ -112,6 +112,18 @@ export {
   siegeColumnBounds,
   siegeTableState,
 } from './modules/siege-rows.js';
+export { type DefeatNames, type DefeatOnDeath, defeatOnDeath } from './recipes/defeat.js';
+export { type OpeningBriefing, type OpeningNames, openingBriefing } from './recipes/opening.js';
+export { type AttackWaves, attackWaves, MAX_WAVES, type Troop, type WaveNames } from './recipes/waves.js';
+export {
+  type GroupChoice,
+  type PageChoice,
+  type PlaceChoice,
+  type RecipeEdit,
+  type RecipeRule,
+  type RecipeWriter,
+  writeRecipe,
+} from './recipes/writer.js';
 export {
   type BulkSetting,
   moveRules,

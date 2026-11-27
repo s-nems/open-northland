@@ -1,0 +1,128 @@
+import {
+  BriefingDocument,
+  type Folder,
+  MAX_LIST_ENTRIES,
+  ScriptDocument,
+  StringsDocument,
+  writeMapDocument,
+} from '@open-northland/data/map-format';
+import { describe, expect, it } from 'vitest';
+import { commitDocumentEdit, createHistory } from '../../../src/history/index.js';
+import type { MapModel } from '../../../src/model/index.js';
+import { writeRecipe } from '../../../src/rules/recipes/writer.js';
+import { openWithScript, rulesScript } from '../../fixtures/rules.js';
+import { canonicalScript } from '../../support/canonical-script.js';
+
+/** The canonical text of every document a recipe writes. */
+const documents = (model: MapModel) =>
+  [
+    writeMapDocument(ScriptDocument, model.main.script),
+    writeMapDocument(StringsDocument, model.main.strings),
+    writeMapDocument(BriefingDocument, model.main.briefing),
+  ].join('\n');
+
+/** A recipe that makes one of everything: a point, a group with a member, a page, a text, a tribute
+ *  and a rule that names them all. */
+function everything(model: MapModel) {
+  return writeRecipe(model, 'Wszystko', (writer) => {
+    const point = writer.place({ place: { kind: 'point', hx: 7, hy: 9 }, label: 'Plaża' });
+    const group = writer.group({ label: 'Bjarni', members: ['u3'] }, 'people');
+    const page = writer.page({ title: 'Atak', body: 'Wróg nadchodzi.' }, 'Odprawa');
+    const text = writer.text('Przetrwaj');
+    const tribute = writer.tribute('Okup');
+    const [id] = writer.ruleIds(1) ?? [];
+    if (point === null || group === null || page === null || text === null || tribute === null) return [];
+    if (id === undefined) return [];
+    return [
+      {
+        id,
+        label: 'Wszystko naraz',
+        active: true,
+        conditions: [{ op: 'FindPosByHumans', people: group, area: 'a1' }],
+        actions: [
+          { op: 'PlayCutscene', page, replay: false },
+          { op: 'SendHuman', people: group, point },
+          { op: 'ClearTribute', tribute },
+        ],
+        goal: text,
+      },
+    ];
+  });
+}
+
+describe('a recipe', () => {
+  it('writes its rules into a new folder at the end, with what it made, as one undo step', () => {
+    const { model } = openWithScript(rulesScript());
+    const history = createHistory();
+    const before = documents(model);
+    const written = everything(model);
+    expect(written.refused).toBeNull();
+    commitDocumentEdit(model, history, written.edit);
+    const { script, strings, briefing } = model.main;
+    const folder = script.folders.at(-1);
+    expect(folder).toMatchObject({ id: written.folder, label: 'Wszystko' });
+    expect(folder?.rules.map((rule) => rule.id)).toEqual(written.rules);
+    // A name another place or group of its kind holds is told apart.
+    expect(script.places.at(-1)).toMatchObject({ kind: 'point', hx: 7, hy: 9, label: 'Plaża (2)' });
+    const group = script.groups.at(-1);
+    expect(group).toMatchObject({ kind: 'people', label: 'Bjarni (2)' });
+    expect(script.units.find((unit) => unit.id === 'u3')).toMatchObject({ group: group?.id });
+    const page = briefing.pages.at(-1);
+    expect(page?.label).toBe('Odprawa');
+    const texts = page !== undefined && 'layout' in page ? page.layout : [];
+    expect(texts.map((block) => ('text' in block ? strings.texts[block.text]?.pol : null))).toEqual([
+      'Atak',
+      'Wróg nadchodzi.',
+    ]);
+    const rule = folder?.rules[0];
+    expect(rule).toMatchObject({ visible: true, require: 'all' });
+    expect(strings.texts[rule?.goalText ?? 't0']).toEqual({ pol: 'Przetrwaj' });
+    expect(script.tributes.at(-1)).toMatchObject({ label: 'Okup', slot: 1 });
+    expect(canonicalScript(script)).toStrictEqual(script);
+    expect(history.nextUndo?.name).toEqual({ key: 'rules.steps.recipe', params: { name: 'Wszystko' } });
+    history.undo();
+    expect(documents(model)).toBe(before);
+    history.redo();
+    expect(model.main.script).toBe(script);
+  });
+
+  it('is refused, every document as it was, once the map ran out of room for what it makes', () => {
+    const base = rulesScript();
+    const filler = (n: number): Folder => ({ id: `f${n + 3}`, rules: [] });
+    const full = ScriptDocument.parse({
+      ...base,
+      folders: [
+        ...base.folders,
+        ...Array.from({ length: MAX_LIST_ENTRIES - base.folders.length }, (_, n) => filler(n)),
+      ],
+    });
+    const { model } = openWithScript(full);
+    const written = everything(model);
+    expect(written.refused).toBe('listFull');
+    expect(written.edit.swaps.every((swap) => swap.document !== 'script' || swap.next === swap.base)).toBe(
+      true,
+    );
+    const history = createHistory();
+    commitDocumentEdit(model, history, written.edit);
+    expect(history.nextUndo).toBeNull();
+  });
+
+  it('never writes a rule with a field left empty', () => {
+    const { model } = openWithScript(rulesScript());
+    expect(() =>
+      writeRecipe(model, 'Dziura', (writer) => {
+        const [id] = writer.ruleIds(1) ?? [];
+        if (id === undefined) return [];
+        return [
+          {
+            id,
+            label: 'Dziura',
+            active: true,
+            conditions: [],
+            actions: [{ op: 'SendHuman', people: 'g1', point: null }],
+          },
+        ];
+      }),
+    ).toThrow(/empty/);
+  });
+});

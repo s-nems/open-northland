@@ -97,6 +97,7 @@ export const rules = {
     bothWays: 'w obie strony',
     unlock: 'odblokuj',
     ending: 'jak kończy się gra',
+    recipe: 'gotowe reguły: {name}',
   },
   list: {
     tabsLabel: 'Części reguł',

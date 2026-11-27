@@ -83,6 +83,7 @@ export const rules = {
     bothWays: 'in entrambi i sensi',
     unlock: 'sblocca',
     ending: 'come finisce la partita',
+    recipe: 'regole pronte: {name}',
   },
   list: {
     tabsLabel: 'Parti delle regole',

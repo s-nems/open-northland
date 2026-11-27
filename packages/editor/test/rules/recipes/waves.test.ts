@@ -1,0 +1,97 @@
+import { describe, expect, it } from 'vitest';
+import { type AttackWaves, attackWaves, MAX_WAVES } from '../../../src/rules/recipes/waves.js';
+import { openWithScript, rulesScript } from '../../fixtures/rules.js';
+import { swapped } from '../../support/recipes.js';
+
+const NAMES = {
+  folder: 'Fale ataków',
+  wave: 'Fala',
+  first: 'Pierwsza fala',
+  numbered: (n: number) => `Fala ${n}`,
+};
+const TEN_MINUTES = 600;
+const FIVE_MINUTES = 300;
+const WAVES: AttackWaves = {
+  attacker: 1,
+  tribe: 'viking',
+  troops: [
+    { job: 'swordsman', amount: 8 },
+    { job: 'archer', amount: 4 },
+  ],
+  spawn: { place: { kind: 'point', hx: 50, hy: 60 }, label: 'Przystań' },
+  target: { held: 'p1' },
+  group: { label: 'Fala', members: [] },
+  first: TEN_MINUTES,
+  interval: TEN_MINUTES,
+  waves: 'endless',
+};
+
+describe('„Fale ataków”', () => {
+  it('writes endless waves as one repeating rule that gives the men and sends their group', () => {
+    const { model } = openWithScript(rulesScript());
+    const { script } = swapped(model, attackWaves(model, WAVES, NAMES));
+    const spawn = script.places.at(-1);
+    const group = script.groups.at(-1);
+    expect(spawn).toMatchObject({ kind: 'point', hx: 50, hy: 60, label: 'Przystań' });
+    expect(group).toMatchObject({ kind: 'people', label: 'Fala' });
+    const spawned = {
+      op: 'SetHumanX',
+      player: 1,
+      tribe: 'viking',
+      point: spawn?.id,
+      people: group?.id,
+      behaviour: 0,
+    };
+    expect(script.folders.at(-1)?.rules).toEqual([
+      {
+        id: 'r6',
+        label: 'Fala',
+        active: true,
+        visible: false,
+        require: 'all',
+        repeat: true,
+        conditions: [{ op: 'TimeGone', seconds: TEN_MINUTES }],
+        actions: [
+          { ...spawned, job: 'swordsman', amount: 8 },
+          { ...spawned, job: 'archer', amount: 4 },
+          { op: 'SendHuman', people: group?.id, point: 'p1' },
+        ],
+      },
+    ]);
+  });
+
+  it('leads endless waves with a first wave of its own time, which switches the repeating rule on', () => {
+    const { model } = openWithScript(rulesScript());
+    const { script } = swapped(model, attackWaves(model, { ...WAVES, first: FIVE_MINUTES }, NAMES));
+    const [first, wave] = script.folders.at(-1)?.rules ?? [];
+    expect(first).toMatchObject({
+      label: 'Pierwsza fala',
+      active: true,
+      conditions: [{ op: 'TimeGone', seconds: FIVE_MINUTES }],
+    });
+    expect(first?.actions.at(-1)).toEqual({ op: 'ActivateMission', rule: wave?.id });
+    expect(wave).toMatchObject({
+      label: 'Fala',
+      active: false,
+      repeat: true,
+      conditions: [{ op: 'TimeGone', seconds: TEN_MINUTES }],
+    });
+  });
+
+  it('writes a set number of waves as a chain, each switching on the next', () => {
+    const { model } = openWithScript(rulesScript());
+    const { script } = swapped(model, attackWaves(model, { ...WAVES, first: FIVE_MINUTES, waves: 3 }, NAMES));
+    const rules = script.folders.at(-1)?.rules ?? [];
+    expect(rules.map((rule) => [rule.label, rule.active, rule.repeat, rule.conditions])).toEqual([
+      ['Fala 1', true, undefined, [{ op: 'TimeGone', seconds: FIVE_MINUTES }]],
+      ['Fala 2', false, undefined, [{ op: 'TimeGone', seconds: TEN_MINUTES }]],
+      ['Fala 3', false, undefined, [{ op: 'TimeGone', seconds: TEN_MINUTES }]],
+    ]);
+    expect(rules.map((rule) => rule.actions.at(-1))).toEqual([
+      { op: 'ActivateMission', rule: rules[1]?.id },
+      { op: 'ActivateMission', rule: rules[2]?.id },
+      { op: 'SendHuman', people: script.groups.at(-1)?.id, point: 'p1' },
+    ]);
+    expect(() => attackWaves(model, { ...WAVES, waves: MAX_WAVES + 1 }, NAMES)).toThrow(RangeError);
+  });
+});

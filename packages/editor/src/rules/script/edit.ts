@@ -80,7 +80,8 @@ export type RuleStep =
   | 'shiftTimes'
   | 'bothWays'
   | 'unlock'
-  | 'ending';
+  | 'ending'
+  | 'recipe';
 
 /** A script made from `base` by one edit, the name of its undo step and the parts of the map model it
  *  touched. `script` is `base` itself when the edit changed nothing. */

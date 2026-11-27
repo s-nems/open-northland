@@ -83,6 +83,7 @@ export const rules = {
     bothWays: 'in beide Richtungen',
     unlock: 'freischalten',
     ending: 'wie das Spiel endet',
+    recipe: 'fertige Regeln: {name}',
   },
   list: {
     tabsLabel: 'Teile der Regeln',

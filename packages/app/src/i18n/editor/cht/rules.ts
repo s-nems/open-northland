@@ -80,6 +80,7 @@ export const rules = {
     bothWays: '雙向',
     unlock: '解鎖',
     ending: '遊戲如何結束',
+    recipe: '現成規則：{name}',
   },
   list: {
     tabsLabel: '規則的各部分',
