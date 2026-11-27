@@ -53,6 +53,18 @@ describe('the entries of a slot list', () => {
     expect(on?.every((entry) => entry.refused === undefined)).toBe(true);
   });
 
+  it('offers each sub-map of the map, one a start of would lead back refused with its reason', async () => {
+    const from = { ...(await source()), subMaps: [{ id: 's1' }, { id: 's2', refused: 'prowadzi z powrotem' }] };
+    const maps = slotChoices({ kind: 'map', separate: false, min: 0, max: 1 }, from, {
+      list: 'actions',
+      line: blankResult('StartSubMission'),
+    });
+    expect(maps?.map((entry) => [entry.value, entry.refused])).toEqual([
+      ['s1', undefined],
+      ['s2', 'prowadzi z powrotem'],
+    ]);
+  });
+
   it('offers the buildings of the tribe the seat plays, each with its level, and every one without a seat', async () => {
     const from = await source();
     const house = (player: number | null) =>

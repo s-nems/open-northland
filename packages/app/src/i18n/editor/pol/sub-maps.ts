@@ -37,7 +37,7 @@ export const subMaps = {
     title: 'Nowa mapa podrzędna',
     subtitle:
       'Osobna mapa w tej mapie, na przykład jaskinia. Reguła przenosi tam gracza skutkiem „przejdź na mapę podrzędną”.',
-    name: 'Nazwa',
+    name: 'Nazwa mapy podrzędnej',
     defaultName: 'Mapa podrzędna {number}',
     create: 'Dodaj mapę podrzędną',
     done: 'Dodano mapę podrzędną „{title}”.',

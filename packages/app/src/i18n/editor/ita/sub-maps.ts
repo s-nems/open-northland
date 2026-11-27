@@ -37,7 +37,7 @@ export const subMaps = {
     title: 'Nuova mappa secondaria',
     subtitle:
       'Una mappa a sé dentro questa, per esempio una grotta. Una regola vi porta il giocatore con «passa alla mappa secondaria».',
-    name: 'Nome',
+    name: 'Nome della mappa secondaria',
     defaultName: 'Mappa secondaria {number}',
     create: 'Aggiungi mappa secondaria',
     done: 'Aggiunta la mappa secondaria «{title}».',

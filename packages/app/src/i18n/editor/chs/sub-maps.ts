@@ -35,7 +35,7 @@ export const subMaps = {
   add: {
     title: '新子地图',
     subtitle: '这张地图里的一张独立地图，例如一个洞穴。规则通过“前往子地图”把玩家带到那里。',
-    name: '名称',
+    name: '子地图名称',
     defaultName: '子地图 {number}',
     create: '添加子地图',
     done: '已添加子地图“{title}”。',

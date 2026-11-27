@@ -524,6 +524,8 @@ function mountMapView(
   // which way puts the terrain back.
   let replacedAt: MapCentre | null = null;
   let undoing: StepInfo | null = null;
+  /** Whether the view is being left for another scope's. */
+  let leaving = false;
   // The title of the sub-map shown as the map last listed it, which a notice names once it is gone.
   let shownTitle = subMapTitle();
   const stopHolding = model.listen((change) => {
@@ -677,10 +679,18 @@ function mountMapView(
 
   /**
    * Builds the view anew on the main map or sub-map `next`, its camera where the address says, on the
-   * stage open now; `notice` is what it says as it opens. A build that fails builds this scope's view
-   * again over the cells it showed, which says so; one that fails again leaves the way back to the menu.
+   * stage open now; `notice` is what it says as it opens. It waits for the task that asked to end, so
+   * what the stages queued on that task's edit is drawn on this view first, and takes the first such
+   * request alone. A build that fails builds this scope's view again over the cells it showed, which
+   * says so; one that fails again leaves the way back to the menu.
    */
   function showScope(next: SubMapId | null, notice: ShellNotice | null): void {
+    if (leaving) return;
+    leaving = true;
+    setTimeout(() => buildScope(next, notice));
+  }
+
+  function buildScope(next: SubMapId | null, notice: ShellNotice | null): void {
     const before = centreOf(camera);
     replaceEntryUrl(withSubMap(window.location.href, next));
     let canvas = teardown();

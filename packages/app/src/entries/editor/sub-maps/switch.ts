@@ -1,5 +1,6 @@
 import type { SubMapId } from '@open-northland/data/map-format';
 import type { MapModel } from '@open-northland/editor/model';
+import { GLYPH } from '../../../hud/dom/icons.js';
 import { button, element, setAttribute, setHidden, setTip, write } from '../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../i18n/editor/index.js';
 import { currentLocale, mapTextLanguage } from '../../../i18n/index.js';
@@ -15,6 +16,8 @@ export interface ScopeSwitchDeps {
   readonly shown: SubMapId | null;
   /** Shows the main map or sub-map `subMap` in place of the one shown. */
   readonly choose: (subMap: SubMapId | null) => void;
+  /** „Dodaj mapę podrzędną”, the menu's last item. */
+  readonly add: () => void;
 }
 
 /** The sub-map switch on the top bar (UI.md "Shell"), hidden while the map has no sub-map. */
@@ -27,7 +30,8 @@ export interface ScopeSwitch {
 
 /**
  * The switch on `anchor`, its menu inside `frame`: the main map, then each sub-map by its name, the one
- * shown marked as the current. The button names the map shown; both follow the meta document.
+ * shown marked as the current, then „Dodaj mapę podrzędną”. The button names the map shown; both follow
+ * the meta document.
  */
 export function createScopeSwitch(
   frame: HTMLElement,
@@ -68,7 +72,17 @@ export function createScopeSwitch(
       item.append(choice);
       return item;
     });
-    list.replaceChildren(...items);
+    const adding = element('li', '');
+    const addChoice = button('editor-scope__item editor-scope__add', GLYPH.plus);
+    const addLabel = element('span', '');
+    write(addLabel, own.list.add);
+    addChoice.append(addLabel);
+    addChoice.addEventListener('click', () => {
+      popover.close();
+      deps.add();
+    });
+    adding.append(addChoice);
+    list.replaceChildren(...items, adding);
   };
   show();
   const stop = model.listen((change) => {

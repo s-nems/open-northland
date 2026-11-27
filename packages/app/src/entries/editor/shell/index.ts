@@ -76,6 +76,7 @@ import { createRoadMarks, laysRoad } from '../stages/terrain/road-marks.js';
 import { createTerrainStage } from '../stages/terrain/stage.js';
 import { createWeatherOutline } from '../stages/terrain/weather-outline.js';
 import { createTextsStage } from '../stages/texts/stage.js';
+import { createSubMapActions } from '../sub-maps/actions.js';
 import { createSubMapList } from '../sub-maps/list.js';
 import { createScopeSwitch } from '../sub-maps/switch.js';
 import { createUploadConverter } from '../uploads/convert.js';
@@ -446,11 +447,26 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     commitTyping();
     deps.onScope(next, notice);
   };
+  const subMapActions = createSubMapActions({
+    words,
+    model: deps.model,
+    history,
+    rules: deps.groundRules,
+    swatches: deps.groundSwatches,
+    scale: () => root.currentScale(),
+    shown: deps.scope.subMap,
+    show: showScope,
+    toast: (text, actions) => toasts.show(text, actions),
+    undo: () => travel('undo'),
+    showUnfilled: () => showUnfilled('rules', () => undefined),
+    keyboardBack: () => panels.focusFirst(stage),
+  });
   const subMapList = createSubMapList({
     words,
     model: deps.model,
     shown: deps.scope.subMap,
     open: (subMap) => showScope(subMap),
+    actions: subMapActions,
   });
   // One player of the game's sounds for every stage, so one sound plays at a time.
   const soundClips = new Map(deps.ruleChoices.sounds.map((sound) => [sound.id, sound.clips]));
@@ -1057,6 +1073,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     model: deps.model,
     shown: deps.scope.subMap,
     choose: (subMap) => showScope(subMap),
+    add: () => subMapActions.add(),
   });
   const popovers: readonly Popover[] = [save.popover, help, scopeSwitch.popover];
   top.library.addEventListener('click', showLibrary);
@@ -1194,7 +1211,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     openPopover: () =>
       popovers.find((popover) => popover.open) ??
       // The library takes the keys; Esc closes its innermost dialog through that dialog alone.
-      (library.shown ? LEFT_TO_ITS_DIALOG : undefined) ??
+      (library.shown || subMapActions.dialogOpen() ? LEFT_TO_ITS_DIALOG : undefined) ??
       rules.openPopover() ??
       players.openPopover() ??
       texts.openPopover(),

@@ -32,7 +32,6 @@ describe('deleting a sub-map', () => {
     expect(subMapRemoval(model, SUB_MAP)).toEqual({
       size: { width: 3, height: 2 },
       rules: 0,
-      units: 2,
       pages: 1,
       texts: 1,
       emptied: [

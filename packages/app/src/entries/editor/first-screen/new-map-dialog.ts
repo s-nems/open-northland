@@ -122,14 +122,14 @@ export interface MapFields {
 
 /**
  * A preset size or one of the author's own up to 1000 cells a side, the ground the map starts as with
- * a piece of its texture, and the name, which starts as `name`. A side the editor refuses is said on its
+ * a piece of its texture, and the name under `caption`, which starts as `name`. A side the editor refuses is said on its
  * field's own line. `changed` is told whenever what the rows hold may have changed. Each row of choices
  * is one tab stop walked with the arrows.
  */
 export function createMapFields(
   words: EditorMessages,
   swatches: Promise<ReadonlyMap<string, GroundSwatch>>,
-  name: string,
+  { caption, name }: { readonly caption: string; readonly name: string },
   changed: () => void,
 ): MapFields {
   const own = words.first.newMap;
@@ -219,7 +219,7 @@ export function createMapFields(
 
   const nameField = element('label', 'editor-first__name');
   const nameCaption = element('span', '');
-  write(nameCaption, own.name);
+  write(nameCaption, caption);
   const nameInput = quietTextField(element('input', 'editor-first__nameinput'));
   nameInput.maxLength = OFFERED_NAME_CHARS;
   nameInput.value = name;
@@ -307,7 +307,8 @@ export function openNewMapDialog(deps: NewMapDialogDeps): { close(): void } {
     },
   );
   kinds.row.classList.add('editor-first__tiles--kind');
-  const fields = createMapFields(words, deps.swatches, words.shell.blankMap, () =>
+  const naming = { caption: own.name, name: words.shell.blankMap };
+  const fields = createMapFields(words, deps.swatches, naming, () =>
     setDisabled(dialog.primary, requested() === null),
   );
   dialog.body.append(label, kinds.row, ...fields.rows);

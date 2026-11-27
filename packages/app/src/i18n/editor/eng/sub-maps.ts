@@ -37,7 +37,7 @@ export const subMaps = {
     title: 'New sub-map',
     subtitle:
       'A map of its own inside this one, a cave for example. A rule takes the player there with "travel to the sub-map".',
-    name: 'Name',
+    name: 'Name of the sub-map',
     defaultName: 'Sub-map {number}',
     create: 'Add sub-map',
     done: 'Added the sub-map "{title}".',

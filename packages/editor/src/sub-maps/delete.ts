@@ -15,7 +15,6 @@ export interface EmptiedRule {
 export interface SubMapRemoval {
   readonly size: CellSize;
   readonly rules: number;
-  readonly units: number;
   readonly pages: number;
   readonly texts: number;
   /** The rules elsewhere that start it, in scope order, the main map first. */
@@ -41,7 +40,6 @@ function removal(map: MapContent, id: SubMapId): { losses: SubMapRemoval; swaps:
   const losses: SubMapRemoval = {
     size: { width: gone.terrain.width, height: gone.terrain.height },
     rules: gone.script.folders.reduce((count, folder) => count + folder.rules.length, 0),
-    units: gone.script.units.length,
     pages: gone.briefing.pages.length,
     texts: Object.keys(gone.strings.texts).length,
     emptied,

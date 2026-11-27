@@ -37,7 +37,7 @@ export const subMaps = {
     title: 'Neue Unterkarte',
     subtitle:
       'Eine eigene Karte in dieser Karte, etwa eine Höhle. Eine Regel bringt den Spieler mit „wechsle zur Unterkarte“ dorthin.',
-    name: 'Name',
+    name: 'Name der Unterkarte',
     defaultName: 'Unterkarte {number}',
     create: 'Unterkarte hinzufügen',
     done: 'Unterkarte „{title}“ hinzugefügt.',

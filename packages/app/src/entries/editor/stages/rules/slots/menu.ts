@@ -20,10 +20,11 @@ import {
   type TextScriptEdit,
   TRAIT_PRESETS,
 } from '@open-northland/editor/rules';
+import { startLoop } from '@open-northland/editor/sub-maps';
 import { type NewPage, type TextEdit, writtenText } from '@open-northland/editor/texts';
 import { button, element, write } from '../../../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../../../i18n/editor/index.js';
-import { bcp47Tag } from '../../../../../i18n/index.js';
+import { bcp47Tag, formatMessage } from '../../../../../i18n/index.js';
 import type { NodeGrid } from '../../../layers/range.js';
 import {
   createPreviewButtons,
@@ -286,7 +287,19 @@ export function createSlotMenus(deps: SlotMenuDeps): SlotMenus {
       script: scope.script,
       index: deps.index,
       pages: scope.briefing.pages,
-      subMaps: model.meta.subMaps,
+      subMaps: model.meta.subMaps.map(({ id }) => {
+        const loop = startLoop(model, scope.subMap, id);
+        const title = reading.names.subMap(id) ?? id;
+        return loop === null
+          ? { id }
+          : {
+              id,
+              refused:
+                loop === 'itself'
+                  ? words.subMaps.slot.itself
+                  : formatMessage(words.subMaps.slot.loop, { title }),
+            };
+      }),
       choices: deps.choices,
       reading,
       words: words.rules,

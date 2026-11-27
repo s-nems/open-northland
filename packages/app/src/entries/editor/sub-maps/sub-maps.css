@@ -70,18 +70,40 @@
 /* „Mapy podrzędne” under the add-ons: a row per sub-map with its name, size and actions. */
 .on-hud .editor-submaps__row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto;
+  grid-template-columns: minmax(0, 1fr) auto auto auto;
   align-items: center;
-  gap: 8px;
+  gap: 6px 8px;
 }
-.on-hud .editor-submaps__name {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+.on-hud .editor-submaps__row .editor-fieldnote {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+.on-hud .editor-submaps__title {
+  min-width: 0;
+  min-height: var(--editor-min-target);
+  padding: 5px 8px;
+  border: 1px solid var(--wood-lo);
+  border-radius: 3px;
+  background: linear-gradient(#1b2823, #22322c);
+  box-shadow: inset 0 2px 4px #0008;
+  color: var(--text-hi);
+  font: inherit;
 }
 .on-hud .editor-submaps__size {
   margin: 0;
   white-space: nowrap;
+}
+.on-hud .editor-submaps__remove .on-glyph,
+.on-hud .editor-submaps__add .on-glyph,
+.on-hud .editor-scope__add .on-glyph {
+  width: 16px;
+  height: 16px;
+}
+.on-hud .editor-submaps__add,
+.on-hud .editor-scope__add {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
 }
 
 /* What a sub-map's stage says in place of how the match ends and of the room, which the main map holds. */

@@ -24,13 +24,13 @@ export interface SlotChoice {
   readonly with?: Readonly<Record<string, unknown>>;
 }
 
-/** What a slot's list reads: the main map's script and its index, its pages and sub-maps, and the
- *  content. */
+/** What a slot's list reads: the shown scope's script and its index, its pages, the map's sub-maps
+ *  with why a start of one would be refused, and the content. */
 export interface ChoiceSource {
   readonly script: ScriptDocument;
   readonly index: ScriptIndex;
   readonly pages: readonly { readonly id: string; readonly label: string }[];
-  readonly subMaps: readonly { readonly id: string }[];
+  readonly subMaps: readonly { readonly id: string; readonly refused?: string }[];
   readonly choices: ContentChoices;
   readonly reading: RuleReading;
   readonly words: EditorMessages['rules'];
@@ -134,9 +134,14 @@ function houses(source: ChoiceSource, seat: unknown): SlotChoice[] {
   }));
 }
 
-/** The sub-maps by title, two of one title told apart as their names say them. */
+/** The sub-maps by title, two of one title told apart as their names say them, one a start of would
+ *  lead back refused. */
 function subMaps(source: ChoiceSource): SlotChoice[] {
-  return source.subMaps.map(({ id }) => ({ label: source.reading.names.subMap(id) ?? id, value: id }));
+  return source.subMaps.map(({ id, refused }) => ({
+    label: source.reading.names.subMap(id) ?? id,
+    value: id,
+    ...(refused === undefined ? {} : { refused }),
+  }));
 }
 
 /** Signals by name, the number the game knows each by beside it. */

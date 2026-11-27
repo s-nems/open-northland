@@ -7,3 +7,9 @@ export {
 } from './add.js';
 export { deleteSubMap, type EmptiedRule, type SubMapRemoval, subMapRemoval } from './delete.js';
 export { type StartLoop, startLoop } from './starts.js';
+export {
+  renameSubMap,
+  subMapTitle,
+  subMapTitleRefusal,
+  type TitleRefusal,
+} from './title.js';
