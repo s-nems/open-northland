@@ -1,7 +1,10 @@
-// The „Zaznacz” part of the editor pass: a region of the Teren stage copied, pasted and moved, each
-// undone, and the keyboard kept off the page body.
+// The „Zaznacz” part of the editor pass: a region of the Teren stage copied, pasted, turned a quarter
+// and moved, each undone, and the keyboard kept off the page body; and once a run, a region copied on
+// one map pasted on another the editor opens in the same tab.
+import { resolve } from 'node:path';
+import { seedHarnessSettings } from '../../browser/harness-settings.mjs';
 import { boxOf, frames } from './page.mjs';
-import { DRAG_STEPS, holdsSoon, idle, keyboardStays, undoRedo } from './steps.mjs';
+import { DRAG_STEPS, holdsSoon, idle, keyboardStays, STEP_TIMEOUT_MS, undoRedo } from './steps.mjs';
 
 /** The corners of the region the pass selects, and where it drops it, tried in turn until a drop
  *  changes the map: shares of the view. */
@@ -29,19 +32,22 @@ const mapIs = ({ after, want }) => {
   return (`${hash} ${model.main.script.units.length}` === after) === want;
 };
 const nextStep = () => window.__opennorthlandEditor.history.nextUndo?.name.key ?? null;
+/** The panel's line on what the clipboard holds. Self-contained. */
+const copiedNote = () =>
+  [...document.querySelectorAll('.editor-region .editor-note')]
+    .map((line) => line.textContent ?? '')
+    .find((text) => text.startsWith('Skopiowano')) ?? '';
+/** What the line says of a clipboard turned a quarter. */
+const QUARTER_LAYOUT = 'obrócony o 90° (rozciągnięty)';
+const PASTED = 'terrain.steps.regionPasted';
 
-/** „Zaznacz”: a dragged rectangle selected, copied and pasted with a click where the map changes, the
- *  question confirmed when the paste puts units out of the way, undone and redone; Esc ends the paste
- *  and lets the selection go; then a move of the selection dropped elsewhere. The map is left as it
- *  was found for the stages after. */
-export async function passRegion(pass) {
+/** The region tool's hands on the map in view: the pass's rectangle selected, and a drop where a click
+ *  lands, the question it asks confirmed from „Anuluj”; null without a view. */
+async function regionHands(pass) {
   const { page, fail, shot } = pass;
   const view = await boxOf(page, '.editor-view');
-  if (view === null) return;
+  if (view === null) return null;
   const share = ({ x, y }) => ({ x: view.x + view.width * x, y: view.y + view.height * y });
-  const pressed = () => page.locator('.editor-tool[aria-pressed="true"]').getAttribute('data-tool');
-  await page.keyboard.press('s');
-  if ((await pressed()) !== 'select') fail('region: the letter S does not arm „Zaznacz”');
   const select = async () => {
     const [from, to] = [share(REGION_CORNERS.from), share(REGION_CORNERS.to)];
     await page.mouse.move(from.x, from.y);
@@ -50,17 +56,12 @@ export async function passRegion(pass) {
     await page.mouse.up();
     await frames(page);
   };
-  const paste = page.locator('.editor-region .editor-region__actions .on-button').nth(2);
-  await select();
-  await page.keyboard.press('Control+c');
-  if ((await paste.getAttribute('aria-disabled')) === 'true') fail('region: Ctrl + C copied nothing');
-  await page.keyboard.press('Control+v');
-  if ((await paste.getAttribute('aria-pressed')) !== 'true') fail('region: Ctrl + V arms no paste');
-  const before = await page.evaluate(mapHash);
+  /** Drops at the share `at` of the view; the key of the step on top of the history after it. */
   const drop = async (at, step) => {
-    await page.mouse.move(at.x, at.y, { steps: DRAG_STEPS });
+    const { x, y } = share(at);
+    await page.mouse.move(x, y, { steps: DRAG_STEPS });
     await frames(page);
-    await page.mouse.click(at.x, at.y);
+    await page.mouse.click(x, y);
     if (await page.locator('dialog[open]').isVisible()) {
       // UI.md: a question that takes something away opens on „Anuluj”, never with the page body focused.
       const onCancel = await page.evaluate(() => {
@@ -78,28 +79,63 @@ export async function passRegion(pass) {
     await idle(page);
     return page.evaluate(nextStep);
   };
-  let pasted = null;
-  for (const at of REGION_DROPS) {
-    const step = await drop(share(at), 'paste');
-    if (step === 'terrain.steps.regionPasted') {
-      pasted = await page.evaluate(mapHash);
-      await shot('region-pasted');
-      break;
-    }
-  }
+  /** Drops at each place in turn until one lands as a paste; the map's hash then, or null. */
+  const pasteSomewhere = async (step) => {
+    for (const at of REGION_DROPS) if ((await drop(at, step)) === PASTED) return page.evaluate(mapHash);
+    return null;
+  };
+  return { select, drop, pasteSomewhere };
+}
+
+/** „Zaznacz”: a dragged rectangle selected, copied and pasted with a click where the map changes, the
+ *  question confirmed when the paste puts units out of the way, undone and redone; Esc ends the paste
+ *  and lets the selection go; then a move of the selection dropped elsewhere. The map is left as it
+ *  was found for the stages after. */
+export async function passRegion(pass) {
+  const { page, fail, shot } = pass;
+  const hands = await regionHands(pass);
+  if (hands === null) return;
+  const { select, drop, pasteSomewhere } = hands;
+  const pressed = () => page.locator('.editor-tool[aria-pressed="true"]').getAttribute('data-tool');
+  await page.keyboard.press('s');
+  if ((await pressed()) !== 'select') fail('region: the letter S does not arm „Zaznacz”');
+  const paste = page.locator('.editor-region .editor-region__actions .on-button').nth(2);
+  await select();
+  await page.keyboard.press('Control+c');
+  if ((await paste.getAttribute('aria-disabled')) === 'true') fail('region: Ctrl + C copied nothing');
+  await page.keyboard.press('Control+v');
+  if ((await paste.getAttribute('aria-pressed')) !== 'true') fail('region: Ctrl + V arms no paste');
+  const before = await page.evaluate(mapHash);
+  const undone = async (what) => {
+    await page.keyboard.press('Control+z');
+    if (!(await holdsSoon(page, mapIs, { after: before, want: true })))
+      fail(`region: ${what} was not undone`);
+  };
+  const pasted = await pasteSomewhere('paste');
   if (pasted === null) fail('region: no drop of the copied region changed the map');
   else {
+    await shot('region-pasted');
     await keyboardStays(page, fail, 'region: a paste');
     await undoRedo(pass, 'region: a paste', 'terrain', mapIs, { after: pasted });
   }
   await page.keyboard.press('Escape');
   if ((await paste.getAttribute('aria-pressed')) === 'true') fail('region: Esc does not end the paste');
   await page.keyboard.press('Escape');
-  if (pasted !== null) {
-    await page.keyboard.press('Control+z');
-    if (!(await holdsSoon(page, mapIs, { after: before, want: true })))
-      fail('region: the paste was not undone');
+  if (pasted !== null) await undone('the paste');
+
+  // Shift + O turns the clipboard a quarter, which the panel says, and shows its ghost at once.
+  await page.keyboard.press('Shift+O');
+  if ((await paste.getAttribute('aria-pressed')) !== 'true') fail('region: Shift + O arms no paste');
+  if (!(await page.evaluate(copiedNote)).includes(QUARTER_LAYOUT))
+    fail('region: the panel does not say the clipboard is turned a quarter and stretched');
+  if ((await pasteSomewhere('quarter')) === null)
+    fail('region: no drop of the region turned a quarter changed the map');
+  else {
+    await shot('region-quarter');
+    await keyboardStays(page, fail, 'region: a paste turned a quarter');
+    await undone('the paste turned a quarter');
   }
+  await page.keyboard.press('Escape');
 
   // A move keeps the source until its drop.
   await select();
@@ -108,7 +144,7 @@ export async function passRegion(pass) {
     fail('region: D changed the map before a drop');
   let moved = false;
   for (const at of REGION_DROPS) {
-    if ((await drop(share(at), 'move')) === 'terrain.steps.regionMoved') {
+    if ((await drop(at, 'move')) === 'terrain.steps.regionMoved') {
       moved = true;
       break;
     }
@@ -119,11 +155,94 @@ export async function passRegion(pass) {
   if (!moved) fail('region: no drop of a moved region changed the map');
   else {
     await keyboardStays(page, fail, 'region: a move');
-    await page.keyboard.press('Control+z');
-    if (!(await holdsSoon(page, mapIs, { after: before, want: true })))
-      fail('region: the move was not undone');
+    await undone('the move');
   }
   await page.keyboard.press('Escape');
   await page.keyboard.press('b');
   await idle(page);
+}
+
+/** A map opens in seconds; a loaded machine takes far longer. */
+const OPEN_TIMEOUT_MS = 180_000;
+/** „Otwórz kopię mapy z gry”: its place among the buttons of „Moje mapy”. */
+const GAME_MAPS_ACTION = 1;
+
+/** Whether the editor shows its copy of the game map `mapId`. Self-contained: it runs in the page. */
+const showsCopyOf = (mapId) =>
+  document.querySelector('.boot-card') === null &&
+  document.querySelector('.editor-status') !== null &&
+  window.__opennorthlandEditor?.model.meta.origin.copyOf === mapId;
+/** „Nazwa mapy” of the open map. Self-contained. */
+const openTitle = () => {
+  const { meta } = window.__opennorthlandEditor.model;
+  return meta.title[meta.language] ?? Object.values(meta.title)[0] ?? meta.identity.id;
+};
+
+/**
+ * A region copied on the game map `from` pastes on the map `to`, which „Moje mapy” opens after it in
+ * the same tab: the panel names `from`, the drop lands as one step and the undo takes it back. Into
+ * `result`, in a context of its own.
+ */
+export async function passBetweenMaps(browser, { origin, from, to, shots, viewport }, result) {
+  const context = await browser.newContext({ viewport });
+  await seedHarnessSettings(context);
+  const page = await context.newPage();
+  page.on('console', (message) => {
+    if (message.type() === 'error') result.errors.push(message.text());
+  });
+  page.on('pageerror', (error) => result.errors.push(`${error.message}\n${error.stack ?? ''}`));
+  page.setDefaultTimeout(STEP_TIMEOUT_MS);
+  const fail = (message) => result.failures.push(message);
+  const shot = (name) => {
+    result.lastStep = name;
+    return page.screenshot({ path: resolve(shots, `between-maps-${name}.png`) });
+  };
+  const pass = { page, result, fail, shot };
+  try {
+    await page.goto(
+      `${origin}/?${new URLSearchParams({ editor: from, fullscreen: 'off', weather: 'clear' })}`,
+    );
+    await page.waitForFunction(showsCopyOf, from, { timeout: OPEN_TIMEOUT_MS });
+    const title = await page.evaluate(openTitle);
+    await page.keyboard.press('s');
+    const here = await regionHands(pass);
+    if (here === null) {
+      fail('between maps: the map view does not show');
+      return;
+    }
+    await here.select();
+    await page.keyboard.press('Control+c');
+    await page.locator('.editor-top__library').click();
+    await page.locator('.editor-library__actions button').nth(GAME_MAPS_ACTION).click();
+    await page.locator(`.editor-first__maps button[data-map-id="${to}"]`).click();
+    const opened = await page.waitForFunction(showsCopyOf, to, { timeout: OPEN_TIMEOUT_MS }).then(
+      () => true,
+      () => false,
+    );
+    if (!opened) {
+      fail(`between maps: „Otwórz kopię” of ${to} does not open it`);
+      return;
+    }
+    await page.keyboard.press('s');
+    await page.keyboard.press('Control+v');
+    if (!(await page.evaluate(copiedNote)).startsWith(`Skopiowano z mapy „${title}”`))
+      fail(`between maps: the panel does not name the map „${title}” the region came from`);
+    await shot('copied');
+    const there = await regionHands(pass);
+    const before = await page.evaluate(mapHash);
+    if (there === null || (await there.pasteSomewhere('between')) === null)
+      fail('between maps: no drop of the region from the other map changed the map');
+    else {
+      await shot('pasted');
+      await keyboardStays(page, fail, 'between maps: a paste');
+      await page.keyboard.press('Control+z');
+      if (!(await holdsSoon(page, mapIs, { after: before, want: true })))
+        fail('between maps: the paste was not undone');
+    }
+  } catch (error) {
+    fail(`stopped: ${error.message.split('\n')[0]}`);
+    await shot('stopped').catch(() => undefined);
+  } finally {
+    await context.close();
+  }
 }

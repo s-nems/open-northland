@@ -127,8 +127,8 @@ const MOST_OF: Partial<Readonly<Record<RegionRefusal, number>>> = {
  * pionie”, „Obróć o 180°” and „Obróć o 90°” lay the clipboard out, and „Razem z obiektami” says whether
  * objects and units go along. A paste is sticky until Esc or the right button; a move keeps its source
  * until the drop. What a paste or a cut would take off the map is asked first; a refused one says why
- * under the pointer and pastes nothing. A region another map copied names that map, and its paste says
- * whose its units are here.
+ * under the pointer and pastes nothing. A region copied on another map names that map and says whose
+ * its units are here.
  */
 export function createRegionTool(deps: RegionToolDeps): RegionTool {
   const { model, history, rules, map } = deps;

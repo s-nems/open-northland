@@ -358,7 +358,7 @@ map of its own, a starter map opens as a copy, and „Nowa mapa” from „Moje 
 the old game's format built from the importer's test support go in from the first screen: a lone
 map.dat cut short is refused beside the buttons, a folder of three maps lists the two that convert
 to tick and names the third, stores both and shows „Wczytano 2 z 3 map” over „Moje mapy”, and a
-folder of one map opens in the editor with „Mapa wczytana” (`original.mjs`). On each map it reads the size line and „Pozycja” over the map, counts the players, rules,
+folder of one map opens in the editor with „Mapa wczytana” (`original.mjs`). On each map it reads the size line and „Pozycja” over the map, copies a region with „Zaznacz” and pastes it as it is and turned a quarter and moves it, each undone, counts the players, rules,
 groups, briefing pages and files against the opened model, places a tree and a wall of the first
 player with „Postaw”, moves the view with Space + drag while a catalogue tile holds the keyboard and
 after a kind found by search was placed, and places nothing, takes the wall's kind and owner back
@@ -418,6 +418,9 @@ falling to the page body, or an error the page logs. It prints when each loading
 each stage took to open, and leaves a screenshot of every step and `report.json` under `--shots`
 (default `bench-out/editor-pass/`). A map that makes no end within six minutes stops the run with
 the partial report and the step it stopped at. It needs local content, so it never runs in CI.
+
+After the maps, in a context of its own, a region copied on the first map pastes on the second, which
+„Moje mapy” opens after it in the same tab, and the panel names the first map.
 
 `--maps` takes a comma list; the default is six maps: a campaign map with a long script and many
 files, a multiplayer map with places, groups and tributes, a map with add-ons, the largest map, the
