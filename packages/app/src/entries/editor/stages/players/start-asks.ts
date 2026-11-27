@@ -2,7 +2,7 @@ import type { Seat } from '@open-northland/data/map-format';
 import { type Start, untaggedCounters } from '@open-northland/editor/players';
 import { element } from '../../../../hud/dom/parts/dom.js';
 import { bcp47Tag, formatMessage, messages, pluralForm } from '../../../../i18n/index.js';
-import { openEditorDialog } from '../../shell/dialog.js';
+import { type AskingDialog, openEditorDialog } from '../../shell/dialog.js';
 import { noteLine, type PlayersContext, ruleLink } from './context.js';
 import type { PlayersView } from './view.js';
 
@@ -21,7 +21,7 @@ export interface Ask {
 }
 
 /** Ask before an edit that replaces what the author placed; „Anuluj” has the keyboard first. */
-export function askFirst(ctx: PlayersContext, scale: number, ask: Ask): void {
+export function askFirst(ctx: PlayersContext, scale: number, ask: Ask): AskingDialog {
   const dialog = openEditorDialog({
     title: ask.title,
     ...(ask.subtitle === undefined ? {} : { subtitle: ask.subtitle }),
@@ -36,6 +36,7 @@ export function askFirst(ctx: PlayersContext, scale: number, ask: Ask): void {
     },
   });
   dialog.body.append(...ask.lines);
+  return dialog;
 }
 
 /** „3 budynki” and „19 osób”: the start's buildings beside its headquarters and its people. */

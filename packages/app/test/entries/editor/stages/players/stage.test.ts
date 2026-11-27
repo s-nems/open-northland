@@ -383,6 +383,23 @@ describe('the Players stage', () => {
     expect(model.main.script.modules.siege?.attacks.targets).toHaveLength(1);
   });
 
+  it('an undo under the delete question closes it and deletes nothing', async () => {
+    const units = [{ id: 'u1', kind: 'building', hx: 100, hy: 100, seat: 1, house: HQ, level: 0 }];
+    const seats = [seatRow(0, 'blue', { type: 'human' }), seatRow(1, 'red')];
+    const { model, history } = await open({ seats, units }, 'scenario');
+    const name = control('seat.0.name') as HTMLInputElement;
+    name.value = 'Osada';
+    name.dispatchEvent(new Event('change'));
+    await drawn();
+    click(control('seat.1.remove') as Element);
+    expect(document.querySelector('.editor-dialog')).not.toBeNull();
+    history.undo();
+    await drawn();
+    expect(document.querySelector('.editor-dialog')).toBeNull();
+    expect(model.main.script.seats.map((entry) => entry.seat)).toEqual([0, 1]);
+    expect(document.activeElement).toBe(control('seat.1.remove'));
+  });
+
   it('deleting the last player a person may take asks first, saying the map will not load', async () => {
     const { model } = await open(
       { seats: [seatRow(0, 'blue', { type: 'human' }), seatRow(1, 'red')] },

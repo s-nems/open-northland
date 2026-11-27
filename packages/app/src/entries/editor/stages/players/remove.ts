@@ -50,23 +50,31 @@ export function removeSeat(
   const entry = view.script.seats.find((row) => row.seat === seat);
   if (entry === undefined) return;
   const player = seatText(ctx.words.players, view, seat);
-  const edit = deleteSeat(ctx.model, seat);
+  const asked = deleteSeat(ctx.model, seat);
+  // The deletion is made from the documents as they stand when the author confirms it.
   const run = (): void => {
+    const edit = deleteSeat(ctx.model, seat);
+    if (edit.swaps.length === 0) return;
     ctx.deleteSeat(edit);
     ctx.toast(formatMessage(own.done, { player }), { label: ctx.words.shell.undo, run: () => ctx.undo() });
     events.done();
   };
-  if (!losesMore(edit.lost, entry.name !== undefined)) {
+  if (!losesMore(asked.lost, entry.name !== undefined)) {
     run();
     return;
   }
-  askFirst(ctx, scale, {
+  const dialog = askFirst(ctx, scale, {
     title: formatMessage(own.title, { player }),
-    lines: [...lossLines(ctx, edit.lost), noteLine(formatMessage(own.numbers, { seat }))],
+    lines: [...lossLines(ctx, asked.lost), noteLine(formatMessage(own.numbers, { seat }))],
     confirm: own.confirm,
     run,
-    back: events.back,
+    back() {
+      unlisten();
+      events.back();
+    },
   });
+  // An undo or redo under the question changes what it counts: it closes, and nothing is deleted.
+  const unlisten = ctx.model.listen(() => dialog.close());
 }
 
 /** The question's lines: what goes from the map, then from the start, the add-ons and the rules. */
