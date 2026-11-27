@@ -1,6 +1,6 @@
 /** A column marks its lowest value only below this share of the column's middle value (its median), so
  *  a difference of a few units marks nothing. An editor design value. */
-export const MARKED_SHARE_OF_MEDIAN = 0.75;
+export const MARKED_SHARE_OF_MEDIAN = 0.85;
 
 /** The middle value of `values`, the mean of the two middle ones for an even count. */
 function median(values: readonly number[]): number {

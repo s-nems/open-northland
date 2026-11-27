@@ -972,7 +972,7 @@ reached at its headquarters, or without one at its nearest building or unit; mea
 walking route; where the ground joins no rival, „pieszo nie dojdzie” with the nearest one in a
 straight line). Everything is measured within 30 hexes of the start (an
 editor design value, `COMPARISON_RADIUS_HEXES` in `packages/editor/src/players/`). The lowest value of a column gets a
-warning sign and the word „najmniej” („najbliżej” for the distance), only when it lies under 75% of the
+warning sign and the word „najmniej” („najbliżej” for the distance), only when it lies under 85% of the
 column's middle value, its median (`MARKED_SHARE_OF_MEDIAN`, an editor design value), so 16 beside 17
 marks nothing; the note under the table says the rule. A
 player with units but no headquarters is measured round where its units start, as the game opens its
