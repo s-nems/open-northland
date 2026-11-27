@@ -135,7 +135,9 @@ The hygiene suite enforces the import and nondeterminism boundary. Normal change
   engine's own rules
 - `nav/`: half-cell conversion, terrain graphs, and routing
 - `replay/`: command replay and divergence tools
-- `save/`: the persisted SaveGame format, its export, and its validated restore path
+- `save/`: the persisted SaveGame format, its export, and its validated restore path; the header
+  keeps the caller's map identity (`mapId`, `subMapId`, `mapRulesFingerprint`) opaque, and a save
+  that records a rules fingerprint restores only onto a world given the same
 - `inspect/`: snapshots, hashes, and state diagnostics
 - `harness/`: scenarios, population helpers, and invariants
 

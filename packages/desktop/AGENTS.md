@@ -76,15 +76,17 @@ converted content over the `app://` protocol. The root [`AGENTS.md`](../../AGENT
   profile's `maps/` for installed maps and `faults/` for recorded faults. Do not duplicate that choice elsewhere.
 - Keep `main.ts` and `window/create.ts` free of logic worth a unit test; routing, containment and
   path rules live in `protocol/routing.ts`, `protocol/static-files.ts`, `protocol/file-response.ts`,
-  `maps/installed.ts`, `maps/store.ts`, `maps/port.ts`, `maps/map-file.ts`, `faults/store.ts`, `faults/redact.ts`, `faults/hung-stack.ts`,
-  `faults/reload-guard.ts`, `faults/shell-run.ts`, `faults/machine-facts.ts`, `paths.ts`, `window/state.ts`,
+  `maps/installed.ts`, `maps/store.ts`, `maps/disk.ts`, `maps/port.ts`, `maps/map-file.ts`,
+  `faults/store.ts`, `faults/redact.ts`, `faults/hung-stack.ts`, `faults/reload-guard.ts`,
+  `faults/shell-run.ts`, `faults/machine-facts.ts`, `paths.ts`, `window/state.ts`,
   `window/control.ts` and `cursor/confine.ts`, which import nothing from `electron`.
 
 ## Layout
 
 - `src/` root: the bundle entries `main.ts` and `preload.ts`, `paths.ts`, `gpu-info.ts`,
   `application-menu.ts`.
-- `src/maps/`: installed-map IPC channels, storage and native local-map input.
+- `src/maps/`: installed-map IPC channels, storage and its disk writes (`disk.ts`), the port a page's
+  worker writes through, a map's file saved where the dialog says, and native local-map input.
 - `src/protocol/`: the `app://` scheme, its routing and static-file responses.
 - `src/window/`: the game window, its saved state, fullscreen control and leave prompt.
 - `src/cursor/`: holding the cursor inside the game window, its native calls and IPC channels.

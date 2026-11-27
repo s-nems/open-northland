@@ -129,8 +129,9 @@ The root [`AGENTS.md`](../../AGENTS.md) still applies.
   `content/` must still boot using synthetic fallback content or a clear unavailable state.
 - Keep `main.ts` and `launch.ts` a small URL dispatcher. Entry modules assemble their mode and share
   the common game runtime. Reach them only through the `src/routes.ts` thunks: a static `entries/`
-  import anywhere in the shell puts every mode back into the first download, which the build's size
-  report shows but does not block.
+  import anywhere in the shell puts every mode back into the first download. The build's size report
+  shows that without blocking it, except for the editor: a module, catalogue or stylesheet of the
+  editor in the menu's or a match's first download fails `scripts/test/first-download.test.mjs`.
 - A world is assembled from the session descriptor alone, never from the local seat: two clients of
   one relayed session must enqueue the same setup. The `?relay=` entry assembles the shared map boot
   on the main thread when the worker's client asks for a world, and posts its inputs to the network
@@ -240,6 +241,11 @@ world, then apply the recorded command log to the stored tick.
 Group code by user-facing concern, one feature folder each:
 
 - `entries/`: URL modes; a mode with parts is a folder (`anim/`, `scene/`, `sound/`, `main-menu/`);
+- `entries/editor/`: the map editor over `packages/editor`: `shell/` (frame, bars, popovers, keys),
+  `stages/<stage>/` (each stage's panels and tools), `view/` (the drawn map and the world it builds),
+  `layers/`, `marks/` and `brush/` (what a stage draws over the map), `controls/` and `units/`
+  (form parts the stages share), `check/`, `save/`, `library/`, `first-screen/`, `map-file/`,
+  `uploads/`, `sub-maps/`, `play/` and `help/`; its words are `i18n/editor/<lang>/`;
 - `session/`: the host interface the runtime reads the world through, the inline host, the worker host
   (`session/worker/`) and the last-answer cache;
 - `view/runtime/`: frame loop, game view and the host's cached answers; `view/<feature>/`: platform,
