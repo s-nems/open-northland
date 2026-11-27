@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "map": "multiplayer_009_militar",
+  "basis": {
+    "lang": "eng",
+    "digest": "a1d49965a05e2db33e4524a30aa6dfef15ded8323f464abca2119a15ce9d0321"
+  },
+  "strings": {
+    "0": "Militare: LA GROTTA DELLE MERAVIGLIE",
+    "1": "La tua nave si è arenata sulla riva di un'isola inospitale. Davanti a te si erge una montagna invalicabile e c'è pochissimo spazio per espandersi. Sembra però che un sentiero nascosto porti dentro la montagna... Mappa per 6 giocatori!",
+    "2": "Vince l'ultima tribù rimasta in piedi!",
+    "10": "Groenlandesi",
+    "11": "Groenlandesi",
+    "20": "Vinlandesi",
+    "21": "Vinlandesi",
+    "30": "Hellulandesi",
+    "31": "Hellulandesi",
+    "40": "Marklandesi",
+    "41": "Marklandesi",
+    "50": "Pianigiani",
+    "51": "Pianigiani",
+    "60": "Montanari",
+    "61": "Montanari"
+  },
+  "briefings": {
+    "header": "\nLA GROTTA DELLE MERAVIGLIE\n",
+    "begin_01": "La tua nave si è arenata sulla riva di un'isola inospitale. Davanti a te si erge una montagna invalicabile e c'è pochissimo spazio per espandersi. Anche il cibo potrebbe presto scarseggiare. \n\nSembra però che un sentiero nascosto porti dentro la montagna...\n\nEsplora la misteriosa grotta. Potrebbero attenderti grandi ricchezze. O forse morte e distruzione..."
+  }
+}

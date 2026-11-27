@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "map": "multiplayer_003_ressourcen",
+  "basis": {
+    "lang": "eng",
+    "digest": "60ecf94ae535815ac2206ab0cd23028a315cde115911648439b7dcdd9b4b873d"
+  },
+  "strings": {
+    "0": "Economia: RISORSE INFINITE",
+    "1": "4 tribù vichinghe vivono fianco a fianco. Diplomazia e commercio sono nelle tue mani!",
+    "2": "Gioca come vuoi: produci 100 unità ciascuna di legno, argilla e pietra, più 75 ciascuna di oro e ferro, e portale in uno dei tuoi magazzini. Oppure commercia con i vicini, o spazzali via. Vince chi per primo ha le risorse nel magazzino!",
+    "10": "Groenlandesi",
+    "11": "Groenlandesi",
+    "20": "Vinlandesi",
+    "21": "Vinlandesi",
+    "30": "Hellulandesi",
+    "31": "Hellulandesi",
+    "40": "Marklandesi",
+    "41": "Marklandesi",
+    "90100": "Economia"
+  },
+  "briefings": {
+    "header": "\nRISORSE INFINITE\n",
+    "begin_00": "È un tempo di pace. I Vichinghi vivono alla giornata, senza temere di restare a corto di risorse. Ricchi giacimenti d'oro e di ferro sono stati avvistati sulle montagne al centro...\nE c'è molto da scoprire: si dice che qui siano nascosti molti tesori!\n\nAl lavoro, la tua tribù ha bisogno di una guida! Assicurati la tua parte di risorse: vince chi estrae più in fretta!"
+  }
+}

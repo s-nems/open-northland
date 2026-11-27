@@ -1,0 +1,38 @@
+{
+  "version": 1,
+  "map": "multiplayer_202_special_millitar",
+  "basis": {
+    "lang": "eng",
+    "digest": "d5ccc41b3573e3811f579d8ea196251cacb7fd54067461c5e30e795121e9b69b"
+  },
+  "strings": {
+    "0": "TERRA DEI DRAGHI I",
+    "1": "5 giocatori: i draghi escono spesso dalle loro caverne per seminare il terrore tra la gente! E i lupi nella fitta foresta sbarrano ogni via di fuga...",
+    "2": "Il tuo compito è rinchiudere di nuovo i draghi nelle loro caverne!",
+    "3": "Addestra abbastanza soldati da cercare e azionare gli interruttori nascosti nel bosco dei lupi. Gli interruttori compaiono al loro posto a intervalli irregolari, e ognuno chiude la porta di una caverna dei draghi.",
+    "5": "Difenditi dai draghi, che ti attaccheranno spesso.",
+    "6": "Quando tutte e quattro le caverne dei draghi saranno chiuse, la missione sarà vinta per tutti i giocatori.",
+    "10": "Vichinghi",
+    "11": "Vich. 1",
+    "20": "Vichinghi",
+    "21": "Vich. 2",
+    "30": "Vichinghi",
+    "31": "Vich. 3",
+    "40": "Vichinghi",
+    "41": "Vich. 4",
+    "50": "Vichinghi",
+    "51": "Vich. 5",
+    "70": "Creature lupine",
+    "71": "Lupi",
+    "80": "Draghi",
+    "81": "Draghi"
+  },
+  "briefings": {
+    "header": "\nTERRA DEI DRAGHI I\n",
+    "begin_00": "La situazione è disperata!\n\nI terribili draghi che abitano sulle montagne sono usciti dalle loro caverne per andare a caccia di prede nei villaggi!\nPresto saranno qui, e torneranno di continuo. I loro assalti porteranno sventura a tutta la gente! \n\nDobbiamo resistere ai loro attacchi e cercare di rinchiuderli di nuovo nelle caverne! \n\nSi dice che nel bosco dei lupi siano nascosti antichi meccanismi capaci di farlo: chiudono le pesanti porte di ferro delle quattro caverne da cui escono le bestie. Questi interruttori restano quasi sempre invisibili, ma ogni tanto compaiono. Quando succede, bisogna cogliere l'occasione e azionarli in fretta! \n\nMa sta' in guardia! I lupi nascosti nella fitta foresta non ti renderanno la vita facile... \n\n\n\nDifenditi dai draghi e trova nel bosco dei lupi gli interruttori che chiudono le caverne dei draghi! Non entrare nella foresta alla leggera e non allontanarti troppo dal quartier generale finché la tua gente non è pronta a combattere!\n\nNOTA:\nLe materie prime qui non mancano, ma più giocatori partecipano, meno spazio c'è per tutti. Se ti serve altro spazio, dovrai strapparlo alle creature lupine...",
+    "01": "\nPORTA CHIUSA!\n\nCon un gran rimbombo si è chiusa la porta della caverna a nord-ovest...",
+    "02": "\nPORTA CHIUSA!\n\nCon un gran rimbombo si è chiusa la porta della caverna a nord-est...",
+    "03": "\nPORTA CHIUSA!\n\nCon un gran rimbombo si è chiusa la porta della caverna a sud-est...",
+    "04": "\nPORTA CHIUSA!\n\nCon un gran rimbombo si è chiusa la porta della caverna a sud-ovest..."
+  }
+}

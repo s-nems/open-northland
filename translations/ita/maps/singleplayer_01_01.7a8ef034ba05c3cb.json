@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "map": "singleplayer_01_01",
+  "basis": {
+    "lang": "eng",
+    "digest": "fa11db3fe3d1dd638e5fe8d36ae0a46d1c046a0456e76cf59bb40a8dfc2bfad0"
+  },
+  "strings": {
+    "0": "MONDO LIBERO",
+    "1": "Un vasto regno ti invita a stabilirti qui.",
+    "2": "Gioca senza obiettivi, finché ti diverti...",
+    "10": "Oberkircher",
+    "11": "Oberkircher",
+    "20": "Muelheimer",
+    "21": "Muelheimer",
+    "30": "Ratinger",
+    "31": "Ratinger",
+    "40": "Rheinlaender",
+    "41": "Rheinlaender"
+  },
+  "briefings": {
+    "header": "\nMONDO LIBERO\n",
+    "begin_00": "Un vasto regno ti invita a stabilirti qui.\n\n\nGioca come preferisci. Nessun obiettivo, nessun compito..."
+  }
+}

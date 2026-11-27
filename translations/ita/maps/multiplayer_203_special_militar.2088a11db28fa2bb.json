@@ -1,0 +1,38 @@
+{
+  "version": 1,
+  "map": "multiplayer_203_special_militar",
+  "basis": {
+    "lang": "eng",
+    "digest": "2a7461a8907c6e576d2836e8704e72802656abca178bf6f82bdb241af4f23707"
+  },
+  "strings": {
+    "0": "SPECIALE: TERRA DEI DRAGHI II",
+    "1": "I cacciatori di trofei sono di nuovo a caccia! Fino a 6 squadre possono sfidarsi nella caccia alle creature lupine!",
+    "2": "Il tuo compito è dare la caccia ai pericolosi uomini lupo di questo labirinto di rocce. Prima che la caccia cominci, assicurati di aver equipaggiato abbastanza soldati!",
+    "3": "Uccidi 100 nemici!",
+    "4": "Nubifragio!",
+    "5": "Sereno o poco nuvoloso, con qualche pioggia occasionale!",
+    "6": "Se trovi una mucca della pioggia, catturala con un esploratore. Se le paghi un piccolo tributo di cibo, metterà i suoi poteri al tuo servizio!",
+    "10": "Cacciatori di trofei",
+    "11": "Trof. 1",
+    "20": "Cacciatori di trofei",
+    "21": "Trof. 2",
+    "30": "Cacciatori di trofei",
+    "31": "Trof. 3",
+    "40": "Cacciatori di trofei",
+    "41": "Trof. 4",
+    "50": "Cacciatori di trofei",
+    "51": "Trof. 5",
+    "60": "Cacciatori di trofei",
+    "61": "Trof. 6",
+    "70": "Creature lupine",
+    "71": "Lupi",
+    "80": "Sacra mucca della pioggia",
+    "81": "Mucca della pioggia"
+  },
+  "briefings": {
+    "header": "\nTERRA DEI DRAGHI II\n",
+    "begin_00": "Il capo di una tribù del posto chiede aiuto:\n\n\"La terra dei draghi è stata invasa dalle creature lupine! Temo che vogliano liberare i draghi che, dopo dure battaglie, eravamo riusciti a ricacciare e rinchiudere nelle loro caverne!\n\nCombattete i lupi, presto, prima che liberino i draghi!\"\n\n\nOgni squadra che parte per la caccia al lupo comincia con tre documenti utili. \nInoltre, a intervalli regolari arrivano nuovi soldati al punto di partenza, così i rinforzi non mancano nemmeno dopo pesanti perdite.\n\nL'equipaggiamento indispensabile si trova nelle tante casse del tesoro nascoste, e ogni tanto ne compaiono di nuove...\n\n\nE ora andate a caccia, è tempo di salvare la terra dei draghi!\nVince chi sconfigge per primo 100 avversari!\n\n\nUn consiglio:\nChi cattura una delle cinque sacre e immortali mucche della pioggia di questa terra può cambiare il tempo tutte le volte che vuole! Se un giocatore ruba la mucca a un altro, il potere sul tempo passa a lui!\n\n\nUn altro consiglio:\nOgni tanto compaiono degli interruttori che aspettano solo di essere premuti... Dopo qualche minuto spariscono di nuovo, quindi sbrigatevi se ne vedete uno! \n\nAlcuni interruttori fanno effetto sul posto, altri nei vostri magazzini.",
+    "begin_01": "INTERRUTTORE PREMUTO\n\nForse è il caso di dare un'occhiata al tuo magazzino..."
+  }
+}

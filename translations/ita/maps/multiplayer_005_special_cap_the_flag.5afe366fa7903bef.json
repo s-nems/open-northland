@@ -1,0 +1,30 @@
+{
+  "version": 1,
+  "map": "multiplayer_005_special_cap_the_flag",
+  "basis": {
+    "lang": "eng",
+    "digest": "d15ec04c0a2cdf7a04e9baec95bfe40b68fbf8167af02acffe8f8a9ba67e91fe"
+  },
+  "strings": {
+    "0": "Speciale: IL DOMINIO DELLE ISOLE",
+    "1": "Cattura la bandiera: 6 tribù isolane si contendono il dominio di quattro luoghi segreti.",
+    "2": "Colonizza la tua isola. Per vincere devi trovare tutti e 4 gli interruttori, occuparli e difenderli!",
+    "10": "Groenlandesi",
+    "11": "Groenlandesi",
+    "20": "Vinlandesi",
+    "21": "Vinlandesi",
+    "30": "Hellulandesi",
+    "31": "Hellulandesi",
+    "40": "Marklandesi",
+    "41": "Marklandesi",
+    "50": "Pianigiani",
+    "51": "Pianigiani",
+    "60": "Montanari",
+    "61": "Montanari",
+    "90100": "Cattura la bandiera"
+  },
+  "briefings": {
+    "header": "\nIL DOMINIO DELLE ISOLE\n",
+    "begin_00": "Dopo una serie di litigi tra i notabili di una grande tribù vichinga, si decise di dividere la tribù.\n\nSi stabilì che la tribù sarebbe tornata unita sotto il capo capace di conquistare quattro luoghi segreti! \n\nOgni gruppo ricevette un proprio arcipelago nei Mari del Sud. Le nuove tribù non si separarono in guerra, ma tra loro non correva buon sangue...\n\nSopravvivi alle battaglie senza fine tra le isole. Esplora i mari: c'è molto da scoprire!\n\nTrova i quattro luoghi segreti e occupali tutti contemporaneamente! \n\nMa attento: i tuoi nemici cercheranno di fare lo stesso!"
+  }
+}

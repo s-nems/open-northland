@@ -1,0 +1,39 @@
+{
+  "version": 1,
+  "map": "singleplayer_03_03",
+  "basis": {
+    "lang": "eng",
+    "digest": "0f5df4ccc94c4e62d23b812a4c11986ac57595903c30b67b4d30cf694de6fa51"
+  },
+  "strings": {
+    "1": "Esplora le montagne a est.",
+    "2": "Elimina la minaccia dei lupi nella foresta a nord.",
+    "3": "Se non vuoi combattere, riempi la mangiatoia con 100 unità di cibo.",
+    "4": "Allontanati dalla mangiatoia.",
+    "5": "Cibo nella mangiatoia: %d / 100",
+    "50": "Vichinghi",
+    "51": "Villaggio di montagna",
+    "52": "Branco di lupi",
+    "53": "Vichinghi",
+    "54": "Villaggio di montagna",
+    "55": "Branco di lupi",
+    "56": "Mercante",
+    "57": "Mercante",
+    "98": "Aiuta una tribù cacciata dalla sua terra a tornare a casa.",
+    "99": "IL POPOLO DELLA FORESTA IN ESILIO"
+  },
+  "briefings": {
+    "won": "\nMISSIONE COMPIUTA!",
+    "lost": "\nMISSIONE FALLITA!",
+    "header": "\nIL POPOLO DELLA FORESTA IN ESILIO\n",
+    "00": "Durante la nostra esplorazione approdammo in una baia, non lontano da enormi montagne. Qui c'era tutto ciò che ci serviva per stabilirci, e nel cuore dei monti immaginavamo tesori e risorse in quantità. \n\nNon appena avessimo assicurato le scorte di cibo, volevamo partire verso la montagna a est...",
+    "01": "\nL'ULTIMO BRANCO\n\nL'ultimo branco di lupi era stato annientato!!!\n\nLa minaccia era scongiurata, e ci ringraziarono per l'aiuto.\nNel frattempo il consiglio degli anziani del popolo della foresta aveva deciso che la tranquilla valle tra i monti li avrebbe protetti meglio da nuove sorprese. Volevano restare lì e ricominciare da capo.\n\nCome ricompensa ci donarono la terra della foresta con tutte le sue risorse. Ci aspettavano buoni rapporti di vicinato e un commercio vivace!\nOra volevamo cominciare a popolare la nostra nuova terra.\n\n\nSe vuoi, ora puoi provare a costruire un villaggio ben avviato nella foresta e a procurarti con il commercio le merci che ti servono...",
+    "02": "\nLa tua gente è morta! \nSenza la tua guida erano spacciati...",
+    "03": "\nIL VILLAGGIO DI MONTAGNA\n\nTutt'a un tratto scorgemmo un piccolo villaggio in una valle idilliaca. Volevamo passarci la notte e rifornirci di provviste.\n\nAnche se ci accolsero con gentilezza, sembrava che lì stesse succedendo qualcosa di strano. La gente aveva un'aria sconvolta, e il villaggio pareva costruito da poco.\n\nIl capo ci spiegò la situazione:\n\"Fino a poco tempo fa vivevamo nella foresta, ed eravamo cacciatori. Poi, all'improvviso, spuntarono ovunque grossi branchi di lupi, e i nostri cacciatori non riuscivano più a tenerli a bada: erano troppi. \nQuando arrivarono quelle creature che chiamiamo capibranco, dovemmo fuggire e abbandonare il nostro villaggio. Ora siamo finiti qui, e stiamo decidendo del nostro futuro...\n\nPotreste aiutarci ed eliminare questa minaccia?\" ",
+    "04": "\nVolevamo aiutare quella povera gente e preparammo un piano. Con abbastanza soldati avremmo potuto sopraffare quelle creature, ma avrebbero dovuto essere equipaggiati molto bene.\n\nPotevamo anche provare a separare i lupi dai loro capibranco, attirandoli lontano con del cibo... C'era un posto adatto dall'altra parte della baia, e passando per mare avremmo evitato ogni pericolo! \n\nForse, senza il loro \"esercito\" di lupi, i capibranco avrebbero tentato la fuga... ",
+    "05": "\nAvevamo scovato uno dei sette branchi di lupi insieme ai suoi capibranco. Il branco era fuggito ululando a gran voce...",
+    "06": "\nCIBO A SUFFICIENZA\n\nNella nostra \"mangiatoia\" c'era abbastanza cibo da attirare qualsiasi lupo con il suo odore...\n\n\nDovevamo andarcene in fretta, prima che i lupi fiutassero il cibo, e noi!",
+    "07": "\nSulla strada per le montagne trovammo un piccolo emporio, dove ci offrirono oro e ferro, e perfino monete...\n\nEra l'avamposto di una tribù di montagna, che volevamo andare a trovare subito...",
+    "08": "\nLA RITIRATA\n\nGli ultimi capibranco si erano ritirati!!!\n\nLa minaccia era scongiurata, e ci ringraziarono per l'aiuto.\nIl consiglio degli anziani del popolo della foresta decise che la tranquilla valle tra i monti li avrebbe protetti meglio da nuove sorprese. Volevano restare lì e ricominciare da capo.\n\nCome ricompensa ci donarono la terra della foresta con tutte le sue risorse. Ci aspettavano buoni rapporti di vicinato e un commercio vivace!\nOra volevamo cominciare a popolare la nostra nuova terra.\n\nSe vuoi, ora puoi provare a costruire un villaggio ben avviato nella foresta e a procurarti con il commercio le merci che ti servono..."
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "map": "singleplayer_01_06",
+  "basis": {
+    "lang": "eng",
+    "digest": "d995cefbef1a6516fb0e967f52da79daa9ee911dc4790385c5045d46e022d1f3"
+  },
+  "strings": {
+    "0": "Diventa il re del tuo popolo!",
+    "1": "Fa' diventare soldati dieci membri della tua tribù!",
+    "2": "Costruisci una nave!",
+    "3": "Stabilisciti su almeno altre tre isole, costruendovi un piccolo accampamento!",
+    "4": "Porta la tua tribù a 100 abitanti!",
+    "51": "Figli del re",
+    "98": "Raggiungi una popolazione di 100 Vichinghi! Per farcela dovrai stabilirti anche su altre isole!",
+    "99": "IL REGNO DELLE ISOLE"
+  },
+  "briefings": {
+    "0": "Sei il fiero capo della tua isola... ma è proprio piccola. \nTi piacerebbe tanto diventare re, ma per questo servono 100 abitanti.\n\nSia lodato Odino, nei dintorni ci sono altre isolette che ti attirano con le loro risorse e le loro terre. Se le risorse dovessero esaurirsi o ti servissero nuove terre da colonizzare, lì troverai di sicuro quello che cerchi!\n\nRiuscirai a mettere in piedi un'economia che funzioni su più isole e a mandarla avanti? \nUn compito davvero impegnativo! \n\n\nRaggiungi una popolazione di 100 abitanti, di cui almeno 10 soldati. Allora sarai un vero Re delle Isole!",
+    "1": "<font:$local$\\fonts\\fonthead16bld.fnt>\nMISSIONE COMPIUTA!\n<font:$local$\\fonts\\font12.fnt>\nÈ stata una lunga lotta contro le forze della natura, ma i Vichinghi l'hanno vinta! \n\nMeno fortuna hanno avuto sull'isola degli avari Saraceni: lì i Vichinghi hanno dovuto piegarsi al loro dominio. Nonostante ogni tentativo di pace, l'ostilità tra le tribù non si è mai spenta!\n\nMa i Vichinghi possono andare fieri della loro pacifica colonizzazione, e tu ti sei guadagnato il diritto di chiamarti \"Re delle Isole\"!",
+    "2": "Non fu certo un'accoglienza amichevole.\n\n\"Noi, i fieri Saraceni, combatteremo qualunque intruso su quest'isola... \nNon dividiamo nulla con nessuno e non regaliamo niente!\n\nAndatevene, o sarete annientati!\"",
+    "3": "<font:$local$\\fonts\\fonthead16bld.fnt>\nMISSIONE FALLITA!\n<font:$local$\\fonts\\font12.fnt>\nI Vichinghi avevano combattuto con coraggio contro i loro nemici, ma alla fine furono sconfitti.\n\nCosì finisce la storia dell'allettante regno delle isole!",
+    "4": "\nOra hai una nave: con questa puoi cominciare a costruire un'economia che funzioni tra le isole!",
+    "5": "\nSpinti dalla voglia di esplorare, i Vichinghi raggiunsero la terza isola e, con grande spirito d'avventura e coraggio, vi si stabilirono!\n\nOra sarebbero diventati un popolo potente e avrebbero proclamato re il loro capo!",
+    "6": "\nLa tribù dei Saraceni ha perso la battaglia per quest'isola: non ti darà mai più fastidio!",
+    "7": "<font:$local$\\fonts\\fonthead16bld.fnt>\nMISSIONE COMPIUTA!\n<font:$local$\\fonts\\font12.fnt>\nÈ stata una lunga lotta contro le forze della natura e contro gli avari Saraceni. Ma i Vichinghi hanno ottenuto una vittoria gloriosa! \n\nGrazie ai tuoi successi militari, i Saraceni hanno dovuto abbandonare l'isola...\nOra i Vichinghi sono l'unica tribù del regno delle isole, e tu sei il loro sovrano, il Re delle Isole!",
+    "header": "\nIL REGNO DELLE ISOLE\n"
+  }
+}

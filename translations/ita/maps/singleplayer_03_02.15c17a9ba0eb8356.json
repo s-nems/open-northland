@@ -1,0 +1,48 @@
+{
+  "version": 1,
+  "map": "singleplayer_03_02",
+  "basis": {
+    "lang": "eng",
+    "digest": "aba0960ef9658cd1dee3ce3bde10d98819954190b52ed2b17692e55402738ab4"
+  },
+  "strings": {
+    "0": "Assicura le scorte di cibo!",
+    "1": "Estrai 100 unità d'oro e 100 di ferro e portale in uno dei tuoi magazzini!",
+    "2": "Conia 50 monete d'oro, un piccolo dono per Bjarni al tuo ritorno!",
+    "3": "Esplora i dintorni!",
+    "4": "Aiuta la tribù vicina a ricostruire il villaggio nei punti indicati!",
+    "5": "Raduna almeno 15 mucche e 15 pecore!",
+    "6": "Porta 10 civili alla festa di inaugurazione presso il quartier generale del villaggio vicino!",
+    "7": "Ora hai %d mucche su 15!",
+    "8": "Ora hai %d pecore su 15!",
+    "9": "Oro estratto: %d",
+    "10": "Ferro estratto: %d",
+    "11": "Monete coniate: %d",
+    "50": "Esploratori",
+    "51": "Esploratori",
+    "52": "Vittime del vulcano",
+    "53": "Vittime del vulcano",
+    "98": "Per principianti: un gruppo di esploratori si era spinto nell'entroterra in cerca di nuovi giacimenti di materie prime, e magari di un posto per un nuovo villaggio.",
+    "99": "LA SPEDIZIONE DI SOCCORSO"
+  },
+  "briefings": {
+    "10": "\nERUZIONE\n\nChe cos'era? La terra vibrava e tremava... Doveva essere il vulcano! Stava davvero eruttando... Per fortuna la lava non passò per il nostro villaggio. Nessuno rimase ferito gravemente... \n\nSolo le nostre case avevano subito gravi danni: dovevamo ripararle in fretta, prima di un'altra scossa!",
+    "11": "\nDopo un lungo e duro lavoro, finalmente ce l'avevamo fatta: le monete per il nostro ritorno erano coniate! Un nuovo accordo commerciale, nuovi amici e un piccolo tesoro: al nostro ritorno, la tribù sarebbe stata fiera di noi!",
+    "12": "\nLE VITTIME DEL VULCANO\n\nQuando il nostro esploratore si imbatté in un'altra tribù ai piedi del vulcano, gli si presentò uno spettacolo di distruzione!\n\nQuello che sembrava un terremoto era stato in realtà una breve ma violentissima eruzione, e la lava incandescente aveva divorato il villaggio... \n\nDi molte case non restava che cenere, e gli abitanti erano riusciti a malapena a mettersi in salvo.\n\nLa grande mandria di mucche e pecore di cui viveva la tribù si era dispersa ed era fuggita all'inizio dell'eruzione...",
+    "13": "\nRICHIESTA D'AIUTO\n\nRicevemmo un messaggio dai nostri vicini, disperati: ci chiedevano di aiutarli a riportare la mandria al villaggio, mentre loro progettavano il nuovo villaggio e posavano le fondamenta dei nuovi edifici.\n\nMa prima dovevamo aspettare che le colate di lava si raffreddassero un po'...",
+    "14": "\nMONETE SCINTILLANTI\n\nDopo un lungo lavoro, finalmente era fatta: \nle monete per il nostro ritorno erano coniate! Ora volevamo solo festeggiare con i nostri vicini prima di tornare a casa...",
+    "lost": "\nMISSIONE FALLITA!\n",
+    "won": "\nMISSIONE COMPIUTA!\n",
+    "header": "\nLA SPEDIZIONE DI SOCCORSO / IL MONTE DEL TUONO\n",
+    "begin_00": "Un bel giorno di primavera, la nostra tribù decise di mandare un gruppo di esploratori nell'entroterra, in cerca di nuovi giacimenti di materie prime.\n\nArrivati ai piedi di un vulcano, non credevamo ai nostri occhi! Il vulcano aveva sputato ovunque risorse preziose, trascinandole fino a valle. Oro, ferro e pietrisco giacevano uno accanto all'altro: bastava raccoglierli e metterli in magazzino! \n\nPurtroppo ci dimenticammo della forza che un simile \"monte del tuono\" poteva scatenare...\n\nPer prima cosa volevamo costruire un piccolo insediamento, con case per le nostre donne e cibo a sufficienza. E poi i nostri minatori e raccoglitori dovevano ancora farsi un po' di esperienza...",
+    "01": "\nI nostri ospiti aspettavano già la nostra gente, e così si tenne una grande festa in nostro onore.\n\nA casa sarebbero stati tutti fieri di noi. Non solo avevamo trovato materie prime preziose, ma anche nuovi amici, e avevamo stretto un accordo commerciale molto vantaggioso!",
+    "02": "\nIl gruppo di esploratori era scomparso dalla faccia della terra. Nessuno seppe mai che fine avessero fatto. ",
+    "03": "\nPer il momento avevamo assicurato le nostre scorte di cibo e cominciato a estrarre le materie prime ai piedi del vulcano. \n\nMa la curiosità ci spingeva sempre più lontano dal villaggio, e così mandammo un esploratore a perlustrare la zona...",
+    "04": "\nVolevamo riportare al capo, nel nostro villaggio, materie prime preziose dalla spedizione, e finalmente ce l'avevamo fatta: avevamo estratto 100 unità d'oro e 100 di ferro! \n\nOra, come coronamento, volevamo coniare 50 monete, per dimostrare quanto fosse importante e utile la nostra impresa...",
+    "05": "\nLE VITTIME DEL VULCANO\n\nQuando il nostro esploratore si imbatté in un'altra tribù ai piedi del vulcano, gli si presentò uno spettacolo di distruzione!\n\nQuello che sembrava un terremoto era stato in realtà una breve ma violentissima eruzione, e la lava incandescente si era aperta la strada attraverso il villaggio... \nDi molte case non restava che cenere, e gli abitanti erano riusciti a malapena a mettersi in salvo.\n\nLa grande mandria di mucche e pecore di cui viveva la tribù si era dispersa ed era fuggita all'inizio dell'eruzione...\nDisperati, gli abitanti ci chiesero di aiutarli a riportare la mandria al villaggio, mentre loro progettavano un nuovo insediamento e posavano le fondamenta dei nuovi edifici.\n\nMa prima le colate di lava dovevano raffreddarsi un po'...",
+    "06": "\nDopo un lungo lavoro, finalmente era fatta: le monete per il nostro ritorno erano coniate! Ora dovevamo solo aiutare i nostri vicini, prima di rimetterci in cammino verso casa...",
+    "07": "\nIl nostro esploratore aveva radunato 15 mucche e 15 pecore, ricomponendo la mandria dei nostri vicini. Ci ringraziarono calorosamente e ci raccontarono i loro piani.\n\nVolevano ricostruire il villaggio esattamente com'era prima dell'eruzione, ma erano tutti ancora provati dalla catastrofe.\n\nPer rafforzare la nostra amicizia (e poi gli amici si aiutano nel momento del bisogno) ci offrimmo di occuparci noi dei cantieri. Visto che nel frattempo la lava si era un po' raffreddata, potevamo metterci subito al lavoro.",
+    "08": "\nIl lavoro era finito, il villaggio era tornato al suo antico splendore! Ora poteva cominciare la festa di inaugurazione... \nFummo tutti invitati a bere e a far festa. Non potendo andarci tutti, mandammo una delegazione di dieci persone alla festa, che si sarebbe tenuta presso il quartier generale dei nostri nuovi amici.",
+    "09": "\nLA FESTA DI INAUGURAZIONE\n\nI nostri ospiti aspettavano già la nostra gente, e la sera si tenne una grande festa in nostro onore.\n\nAvevamo trovato nuovi amici e stretto un nuovo accordo commerciale. Erano tutti felici e contenti, ma la nostra missione non era ancora del tutto compiuta...\n\nDovevamo ancora procurare oro e ferro per la nostra gente. Pieni di gratitudine, i nostri vicini ci offrirono quelle merci, e anche delle monete, a buon prezzo: ora bastava commerciare per averle!"
+  }
+}

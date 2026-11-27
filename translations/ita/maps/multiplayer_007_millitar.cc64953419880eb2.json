@@ -1,0 +1,24 @@
+{
+  "version": 1,
+  "map": "multiplayer_007_millitar",
+  "basis": {
+    "lang": "eng",
+    "digest": "c68aefaa523a42c4da2cb4a461e93dedc7db5c9e1b379325ac0d744207736616"
+  },
+  "strings": {
+    "0": "Militare: SENZA COOPERAZIONE",
+    "1": "2 giocatori: combatti contro il tuo vicino e contro un potente nemico a nord!",
+    "2": "Costruisci il tuo insediamento e fortificalo. Sconfiggi i tuoi avversari!",
+    "10": "Groenlandesi",
+    "11": "Groenlandesi",
+    "20": "Vinlandesi",
+    "21": "Vinlandesi",
+    "30": "Hellulandesi",
+    "31": "Hellulandesi",
+    "90100": "Militare"
+  },
+  "briefings": {
+    "header": "\nSENZA COOPERAZIONE\n",
+    "begin_00": "Nella terra dei Vichinghi, due potenti tribù hanno unito le forze, dando vita a un grande villaggio di guerrieri.\nForti del loro nuovo potere, hanno deciso di ripulire la regione da tutte le altre tribù, compresa la TUA!\n\nPurtroppo il tuo vicino, che corre il tuo stesso pericolo, è da tempo ai ferri corti con te. \n\nCosì ora ognuno pensa per sé. Rafforza le tue difese prima di attaccare i rivali!\n\n\nNota:\nFin dall'inizio possiedi preziosi permessi di costruzione! Usali con giudizio per far crescere il tuo villaggio."
+  }
+}

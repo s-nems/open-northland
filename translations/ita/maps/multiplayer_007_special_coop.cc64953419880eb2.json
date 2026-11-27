@@ -1,0 +1,24 @@
+{
+  "version": 1,
+  "map": "multiplayer_007_special_coop",
+  "basis": {
+    "lang": "eng",
+    "digest": "f2ffaffbeee281ae1b9f48b3349db4faa7e4c9da60c41a319984a274f0279af2"
+  },
+  "strings": {
+    "0": "Militare: COOPERAZIONE",
+    "1": "2 giocatori: combatti insieme al tuo alleato contro un potente nemico a nord!",
+    "2": "Costruisci il tuo insediamento e fortificalo. Quando il tuo villaggio ti sembrerà abbastanza forte, prova a distruggere il nemico insieme alla tribù vicina!",
+    "10": "Groenlandesi",
+    "11": "Groenlandesi",
+    "20": "Vinlandesi",
+    "21": "Vinlandesi",
+    "30": "Hellulandesi",
+    "31": "Hellulandesi",
+    "90100": "Cooperazione"
+  },
+  "briefings": {
+    "header": "\nCOOPERAZIONE\n",
+    "begin_00": "Nella terra dei Vichinghi, due potenti tribù hanno unito le forze, dando vita a un grande villaggio di guerrieri.\nForti del loro nuovo potere, hanno deciso di ripulire la regione da tutte le altre tribù, compresa la TUA!\n\nPer fortuna il tuo vicino deve affrontare lo stesso problema. \n\nInsieme forse riuscirete ad avere la meglio in battaglia.\n\n\nSuggerimento:\nFin dall'inizio possiedi preziosi permessi di costruzione! Usali con giudizio per far crescere il tuo villaggio."
+  }
+}

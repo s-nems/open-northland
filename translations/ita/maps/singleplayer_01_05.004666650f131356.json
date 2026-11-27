@@ -1,0 +1,31 @@
+{
+  "version": 1,
+  "map": "singleplayer_01_05",
+  "basis": {
+    "lang": "eng",
+    "digest": "4bd07df8be30b723dc0a4c7987331a6e6abd32b0b8e8c1c196b2d34dd1d65bbc"
+  },
+  "strings": {
+    "0": "Fa' in modo che un villaggio arrivi a 50 Vichinghi e 10 soldati, nonostante gli assalti dei Saraceni. Oppure sconfiggi i Saraceni!",
+    "50": "Villaggio di Bjarni",
+    "51": "Saraceni N/O",
+    "52": "Saraceni N/E",
+    "53": "Saraceni S/E",
+    "54": "Bizantini",
+    "98": "Per i servigi resi nella Guardia variaga di Bisanzio, i Vichinghi ricevono un feudo nel regno di Antiochia. Se riusciranno a colonizzarlo, diventerà di loro proprietà... ma non sarà affatto facile...",
+    "99": "ANTIOCHIA",
+    "100": "Bjarni"
+  },
+  "briefings": {
+    "0": "Per i servigi resi nella Guardia variaga di Bisanzio, i Vichinghi ricevono un feudo nel regno di Antiochia. Se riusciranno a colonizzarlo, diventerà di loro proprietà... ma non sarà affatto facile...\n\n\nFa' in modo che un villaggio arrivi a 50 Vichinghi e 10 soldati, nonostante gli assalti dei Saraceni. Oppure sconfiggi i Saraceni!",
+    "1": "<font:$local$\\fonts\\fonthead16bld.fnt>\nMISSIONE COMPIUTA!\n<font:$local$\\fonts\\font12.fnt>\nBravo! Tu e i tuoi coraggiosi Vichinghi siete riusciti a respingere gli attacchi dei Saraceni.",
+    "2": "\nIl tuo eroe Bjarni è morto per colpa della tua distrazione! Ora il tuo villaggio vichingo dovrà cavarsela senza il suo eroe.",
+    "3": "<font:$local$\\fonts\\fonthead16bld.fnt>\nMISSIONE FALLITA!\n<font:$local$\\fonts\\font12.fnt>\nNon sei riuscito a respingere gli attacchi dei Saraceni. Molti dei tuoi uomini hanno dato la vita, e le terre avute in feudo nel regno di Antiochia resteranno disabitate per sempre...",
+    "4": "\nQuei rozzi Saraceni ci dichiararono guerra non appena ci videro.",
+    "5": "\nNemmeno i Saraceni dell'accampamento a nord-est sembravano ben disposti verso di noi. Il loro modo di accoglierci era una chiara dichiarazione di guerra!",
+    "6": "\nI Saraceni del sud-ovest ci affrontarono con aperta ostilità. Senza alcun preavviso, le loro frecce ci piovvero addosso!",
+    "7": "\nI Bizantini di quella piccola città mercantile erano pacifici. Ci fecero alcune offerte che ci sarebbero tornate utili per ingrandire e difendere il nostro villaggio.\n\nIn cambio di un piccolo tributo ci offrirono perfino dei mercenari, che avrebbero potuto proteggerci dagli assalti dei Saraceni in quelle terre.",
+    "8": "\nPagato il tributo, i Bizantini ci affidarono 10 robusti soldati con spada lunga, preziosi per la difesa del nostro villaggio.",
+    "header": "\nANTIOCHIA\n"
+  }
+}

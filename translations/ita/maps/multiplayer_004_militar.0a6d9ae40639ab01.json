@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "map": "multiplayer_004_militar",
+  "basis": {
+    "lang": "eng",
+    "digest": "aa476d8bf6338ccdaab26d385061a4357d0033d5f38d23b3554dcecc9a4c7c66"
+  },
+  "strings": {
+    "0": "Militare: GOMITO A GOMITO",
+    "1": "4 tribù vichinghe si contendono il dominio di un fazzoletto di terra.",
+    "2": "Conquista i villaggi nemici!",
+    "10": "Groenlandesi",
+    "11": "Groenlandesi",
+    "20": "Vinlandesi",
+    "21": "Vinlandesi",
+    "30": "Hellulandesi",
+    "31": "Hellulandesi",
+    "40": "Marklandesi",
+    "41": "Marklandesi",
+    "90100": "Militare"
+  },
+  "briefings": {
+    "header": "\nGOMITO A GOMITO\n",
+    "begin_00": "Da tempo gli abitanti si contendono il territorio, soprattutto a causa delle scarse riserve di pesce che tutti devono dividersi. \nUltimamente si è arrivati persino alle mani.\n\n\"Le risorse scarseggiano! Dobbiamo fare qualcosa...\": più o meno è quello che pensa ogni capotribù.\n\nCaccia i tuoi avversari da questa regione, prima che lo facciano loro con te!"
+  }
+}

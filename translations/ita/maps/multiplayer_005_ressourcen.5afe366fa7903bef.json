@@ -1,0 +1,30 @@
+{
+  "version": 1,
+  "map": "multiplayer_005_ressourcen",
+  "basis": {
+    "lang": "eng",
+    "digest": "553e8f08146c1061a3800014545535a6e430ebe63b65068832ffdda084cde468"
+  },
+  "strings": {
+    "0": "Economia: IL DOMINIO DELLE ISOLE",
+    "1": "6 tribù isolane si contendono le risorse delle loro isole.",
+    "2": "Colonizza la tua isola. Per vincere devi raccogliere per primo 100 unità ciascuna di legno, argilla, pietra, ferro e oro!",
+    "10": "Groenlandesi",
+    "11": "Groenlandesi",
+    "20": "Vinlandesi",
+    "21": "Vinlandesi",
+    "30": "Hellulandesi",
+    "31": "Hellulandesi",
+    "40": "Marklandesi",
+    "41": "Marklandesi",
+    "50": "Pianigiani",
+    "51": "Pianigiani",
+    "60": "Montanari",
+    "61": "Montanari",
+    "90100": "Economia"
+  },
+  "briefings": {
+    "header": "\nIL DOMINIO DELLE ISOLE\n",
+    "begin_00": "Una serie di litigi e dissidi tra i notabili di una grande tribù vichinga portò alla sua divisione.\n\nSi stabilì che la tribù sarebbe tornata unita sotto il capo capace di raccogliere più risorse nel minor tempo! \nChi avesse reso la propria tribù la più ricca avrebbe riunito le tribù...\n\nOgni gruppo ricevette un proprio arcipelago nei Mari del Sud. I notabili diventarono i nuovi capi, e da allora dovettero badare da soli ai loro seguaci.\n\nLe nuove tribù non si separarono in guerra, ma tra loro non correva buon sangue...\nCol tempo nacquero nuovi litigi per le terre aride o il clima inclemente. Ma nacquero anche nuovi accordi commerciali.\n\nGuida la tua tribù verso una nuova era! Commercia ed esplora i mari: c'è molto da scoprire!"
+  }
+}

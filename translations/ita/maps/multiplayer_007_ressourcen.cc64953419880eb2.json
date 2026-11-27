@@ -1,0 +1,24 @@
+{
+  "version": 1,
+  "map": "multiplayer_007_ressourcen",
+  "basis": {
+    "lang": "eng",
+    "digest": "7c8851a0abd8be34cc01a2999db793255854fced19fca022798b763527b98717"
+  },
+  "strings": {
+    "0": "Economia: COOPERAZIONE",
+    "1": "2 giocatori: difenditi insieme al tuo alleato da un potente nemico a nord e raccogli risorse!",
+    "2": "Costruisci il tuo insediamento e fortificalo. Raccogli 150 unità di legno, 75 ciascuna di pietra e ferro e 100 d'oro. Non serve distruggere il nemico: le risorse vengono prima di tutto!",
+    "10": "Groenlandesi",
+    "11": "Groenlandesi",
+    "20": "Vinlandesi",
+    "21": "Vinlandesi",
+    "30": "Hellulandesi",
+    "31": "Hellulandesi",
+    "90100": "Economia"
+  },
+  "briefings": {
+    "header": "\nCOOPERAZIONE\n",
+    "begin_00": "Nella terra dei Vichinghi, due potenti tribù hanno unito le forze, dando vita a un grande villaggio di guerrieri.\nForti del loro nuovo potere, hanno deciso di ripulire la regione da tutte le altre tribù, compresa la TUA!\n\nPer fortuna il tuo vicino deve affrontare lo stesso problema. \n\nInsieme forse riuscirete a difendere i vostri villaggi. Non serve sconfiggere il nemico, purché abbiate abbastanza risorse nei magazzini.\nRaccoglietele il più in fretta possibile, e forse batterete sul tempo il suo attacco...\n\n\nNota:\nFin dall'inizio possiedi preziosi permessi di costruzione! Usali con giudizio per far crescere il tuo villaggio."
+  }
+}

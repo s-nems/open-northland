@@ -1,0 +1,30 @@
+{
+  "version": 1,
+  "map": "multiplayer_005_militar",
+  "basis": {
+    "lang": "eng",
+    "digest": "981a3db31e7d4b17948d83496ab17933271975b819f1eaa8cac509a472d1096e"
+  },
+  "strings": {
+    "0": "Militare: IL DOMINIO DELLE ISOLE",
+    "1": "6 tribù isolane si contendono il dominio.",
+    "2": "Colonizza la tua isola. Per vincere devi sconfiggere tutti i nemici!",
+    "10": "Groenlandesi",
+    "11": "Groenlandesi",
+    "20": "Vinlandesi",
+    "21": "Vinlandesi",
+    "30": "Hellulandesi",
+    "31": "Hellulandesi",
+    "40": "Marklandesi",
+    "41": "Marklandesi",
+    "50": "Pianigiani",
+    "51": "Pianigiani",
+    "60": "Montanari",
+    "61": "Montanari",
+    "90100": "Militare"
+  },
+  "briefings": {
+    "header": "\nIL DOMINIO DELLE ISOLE\n",
+    "begin_00": "Dopo una serie di litigi e dissidi tra i notabili di una grande tribù vichinga, si decise di dividere la tribù.\n\nOgni gruppo ricevette un proprio arcipelago nei Mari del Sud. I notabili diventarono i nuovi capi, e da allora dovettero badare da soli ai loro seguaci. Sarebbe stata una gara tra capi, e ognuno avrebbe cercato di diventare l'unico signore dell'isola.\n\nGuida la tua tribù verso il futuro! Sopravvivi alle battaglie senza fine tra le isole. Esplora i mari: c'è molto da scoprire!\n\nAttento: i tuoi nemici faranno lo stesso!"
+  }
+}

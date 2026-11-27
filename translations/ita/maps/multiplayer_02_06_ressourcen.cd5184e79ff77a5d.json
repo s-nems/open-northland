@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "map": "multiplayer_02_06_ressourcen",
+  "basis": {
+    "lang": "eng",
+    "digest": "b71e3bfabdf303ea93cb0df6cae355e1be017b65172d2f9a5f852fbf0dbf4ced"
+  },
+  "strings": {
+    "0": "ECONOMIA: ARRIVA L'INVERNO",
+    "1": "4 tribù vivono in pace fianco a fianco e si preparano al lungo inverno. Solo tu decidi i rapporti diplomatici e commerciali!",
+    "2": "Produci 80 monete, 25 spade lunghe e 50 pozioni nutrienti grandi e portale in uno dei tuoi magazzini. Puoi commerciare con le altre tribù oppure combatterle, la scelta è tua. Vince la prima tribù che raccoglie tutto nel magazzino...",
+    "10": "Skoilandesi",
+    "11": "Skoilandesi",
+    "20": "Vinlandesi",
+    "21": "Vinlandesi",
+    "30": "Burlandesi",
+    "31": "Burlandesi",
+    "40": "Koalandesi",
+    "41": "Koalandesi"
+  },
+  "briefings": {
+    "header": "\nARRIVA L'INVERNO\n",
+    "begin_00": "Comincia una nuova era. Quattro tribù vichinghe si sono costruite una nuova casa in una vasta regione. Qui c'è spazio e materie prime in abbondanza per tutti. \nLe tribù vivono in pace tra loro, e in fondo non c'è motivo di farsi la guerra... \n\nPrima che arrivi il gelo c'è parecchio da fare: bisogna raccogliere certe materie prime per produrre queste merci:\n80 monete\n25 spade lunghe\n50 pozioni nutrienti grandi\n\nVince la tribù che per prima porta in magazzino tutte le merci richieste."
+  }
+}

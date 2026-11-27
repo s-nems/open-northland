@@ -1,0 +1,47 @@
+{
+  "version": 1,
+  "map": "singleplayer_01_07",
+  "basis": {
+    "lang": "eng",
+    "digest": "5c4e5363a1c3031417b5c950c628368202f3da8782a087137e500f441428ff0f"
+  },
+  "strings": {
+    "0": "Consegna il trattato di pace al re dei Franchi.",
+    "1": "Paga il tributo a Merobaude.",
+    "2": "Paga il tributo al governatore.",
+    "3": "Aiuta i tuoi compatrioti e sconfiggi Merobaude.",
+    "4": "2 spadaccini e 1 arciere",
+    "5": "1 lanciere e 2 arcieri",
+    "6": "Tributo di pace",
+    "7": "Tributo d'amicizia",
+    "50": "Popolo di Bjarni",
+    "51": "Ribelli",
+    "52": "Schiavi",
+    "53": "Avamposto",
+    "54": "Franchi",
+    "98": "Consegna il messaggio di pace al re dei Franchi.",
+    "99": "LA RIBELLIONE",
+    "101": "Bjarni",
+    "102": "Merobaude"
+  },
+  "briefings": {
+    "header": "\nLA RIBELLIONE\n",
+    "starttext": "In alto mare ci sorprese una tempesta troppo violenta per la nostra nave. Fu già una fortuna raggiungere le coste della Francia... \n\nIl nostro compito era consegnare un trattato di pace al signore di queste terre, Merobaude, re dei Franchi. \nSecondo i nostri anziani, la sua fortezza sorgeva in mezzo a un lago, a nord.\n\n\nConsegna il trattato di pace al re dei Franchi.",
+    "rebellen": "\nIn mezzo alla foresta trovammo un villaggio minuscolo. Restammo sconvolti quando quella brava gente ci raccontò le malvagie macchinazioni del sovrano Merobaude. \n\nStentavamo a credere ai loro racconti: le sue truppe facevano irruzione, trascinavano via gli uomini forti e disarmati per farli lavorare nelle sue miniere d'oro e lasciavano indietro i deboli. Quella povera gente voleva solo difendersi, e così aveva cominciato ad armarsi per dichiarargli guerra e liberare i propri compatrioti.\n\n\nCi proposero di commerciare con loro e ci dissero che, volendo, potevamo assoldare dei mercenari.",
+    "outpost": "Ci avvicinammo a due torri sorvegliate da alcuni soldati.\nDapprima ci accolsero con facce torve e modi bruschi. Ma quando capirono che non venivamo dal villaggio ribelle nella foresta, ci lasciarono passare.\n\n\nPresentati al governatore, vicino al magazzino.",
+    "outpostinside": "GOVERNATORE\n\n\"Se volete un po' del nostro oro, Vichinghi, prima dovrete farmi un favore\", disse il governatore dei Franchi.\n \n\"Gradirei una bella armatura di piastre e una spada. In cambio potrei aprirvi molte porte, almeno quelle dei nostri magazzini!\"",
+    "outposttribute": "GOVERNATORE\n\n\"Grazie del dono, Vichinghi\", disse il governatore quando gli consegnammo l'armatura di piastre e la spada.\n\n\"Date un'occhiata al nostro magazzino. Troverete qualche offerta che potrebbe interessarvi.\"",
+    "p0attackp3": "GOVERNATORE \n\nQuesto significa guerra!\n\nUn attacco ai soldati dell'avamposto non resterà senza conseguenze. Chi si mette contro Merobaude non dormirà più sonni tranquilli!",
+    "p0attackp4": "MEROBAUDE\n\n\"Come osi attaccarmi! Ti caccerò dalle mie terre come un cane rognoso!\"",
+    "warngold": "GOVERNATORE \n\n\"Vi concedo pochi minuti per lasciare le miniere d'oro di Merobaude. Se sarete ancora qui, ne pagherete le conseguenze!\"",
+    "goldwar": "\nNon avevamo dato ascolto alle parole del governatore, e per i nostri cattivi modi ci dichiarò guerra.",
+    "p3p4killed": "<font:$local$\\fonts\\fonthead16bld.fnt>\nMISSIONE COMPIUTA!\n<font:$local$\\fonts\\font12.fnt>\nIl regno del terrore di Merobaude era finito, e i nostri compatrioti potevano finalmente tornare a vivere in pace.",
+    "p4tribute": "<font:$local$\\fonts\\fonthead16bld.fnt>\nMISSIONE COMPIUTA!\n<font:$local$\\fonts\\font12.fnt>\nPagato il tributo, Merobaude accettò finalmente il trattato di pace e ci lasciò andare per la nostra strada.",
+    "bjarnidead": "\nQuando Bjarni morì, gli dèi piansero. Ora non avrebbe più potuto aiutarci nella nostra missione!",
+    "playerdied": "<font:$local$\\fonts\\fonthead16bld.fnt>\nMISSIONE FALLITA!\n<font:$local$\\fonts\\font12.fnt>\nIl nostro tentativo di stabilirci in queste terre era fallito.",
+    "p3dead": "\nDopo che avemmo gravemente danneggiato l'avamposto dei Franchi, tutti gli schiavi si unirono a noi con gratitudine.",
+    "seep4": "MEROBAUDE\n\n\"Benvenuto, venerabile Vichingo. Ero già stato informato del vostro arrivo. Purtroppo non ho alcun interesse per il vostro trattato di pace, ma se mi pagherete un certo tributo vi lascerò costruire in pace il vostro insediamento. \n\nDi certo non vi sarà difficile procurarvi 30 monete d'oro\", rise Merobaude, e con queste parole ci lasciò soli.",
+    "charter": "\nIl villaggio ci fornì i mercenari promessi. Ci dissero di rivolgerci a loro, se avessimo avuto bisogno di altri uomini.",
+    "mardead": "MEROBAUDE \n\nLe ultime parole di Merobaude furono parole d'odio. Con lo sguardo fisso e il volto gelido disse: \"I miei uomini vendicheranno la mia morte!\""
+  }
+}
