@@ -90,7 +90,7 @@ import { createMapCamera, type MapCentre } from './camera.js';
 import type { ShownWorld } from './drawn-world.js';
 import { createHexNames } from './hex-names.js';
 import { startMapViewLoop } from './loop.js';
-import { type Reopening, reopenView } from './reopen.js';
+import { lastRequestOfTask, type Reopening, reopenView } from './reopen.js';
 import { buildMapScene, groundRulesOf, type MapScene } from './scene.js';
 import { type EditorSession, openEditorSession } from './session.js';
 import { createUnitPreview } from './unit-preview.js';
@@ -527,8 +527,10 @@ function mountMapView(
   // which way puts the terrain back.
   let replacedAt: MapCentre | null = null;
   let undoing: StepInfo | null = null;
-  /** Whether the view is being left for another scope's. */
-  let leaving = false;
+  // The view of another scope the last request of a task asks for, built after that task.
+  const scopeRequest = lastRequestOfTask((asked: Reopening) =>
+    buildScope(asked.subMap, asked.notice, asked.landing),
+  );
   // The title of the sub-map shown as the map last listed it, which a notice names once it is gone.
   let shownTitle = subMapTitle();
   const stopHolding = model.listen((change) => {
@@ -683,8 +685,8 @@ function mountMapView(
   /**
    * Builds the view anew on the main map or sub-map `next`, its camera where the address says, on the
    * stage open now; `notice` is what it says as it opens. It waits for the task that asked to end, so
-   * what the stages queued on that task's edit is drawn on this view first, and takes the first such
-   * request alone. A build that fails builds this scope's view again over the cells it showed, which
+   * what the stages queued on that task's edit is drawn on this view first, and takes the last request
+   * of that task. A build that fails builds this scope's view again over the cells it showed, which
    * says so; one that fails again leaves the way back to the menu.
    */
   function showScope(
@@ -692,9 +694,7 @@ function mountMapView(
     notice: ShellNotice | null,
     landing: ShellLanding | null = null,
   ): void {
-    if (leaving) return;
-    leaving = true;
-    setTimeout(() => buildScope(next, notice, landing));
+    scopeRequest({ subMap: next, camera: null, notice, landing });
   }
 
   function buildScope(next: SubMapId | null, notice: ShellNotice | null, landing: ShellLanding | null): void {

@@ -1178,6 +1178,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     // Nothing to step to, or a step still being made, which a history refuses to undo.
     if ((direction === 'undo' ? history.nextUndo : history.nextRedo) === null) return;
     const from = stage;
+    const shown = deps.scope.subMap;
     // The scopes whose documents the step changes; the map-wide meta and the list of sub-maps are none.
     const touched = new Set<SubMapId | null>();
     const stopWatching = deps.model.listen((change) => {
@@ -1191,11 +1192,20 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
       stopWatching();
     }
     if (step === null) return;
+    const own = words.subMaps;
+    if (shown !== null && !deps.model.subMaps.has(shown)) {
+      // The step took the sub-map shown away: the main map shows and names the step.
+      const text = formatMessage(direction === 'undo' ? own.undone : own.redone, {
+        step: editorText(words, step.name),
+        scope: own.scopeMain,
+      });
+      showScope(null, { text, undo: false });
+      return;
+    }
     const [elsewhere] = touched;
     if (elsewhere !== undefined && !touched.has(deps.scope.subMap)) {
       // A step of another scope shows that scope, on the step's stage, and says so as it opens.
       deps.onStage(step.stage);
-      const own = words.subMaps;
       const scope =
         elsewhere === null
           ? own.scopeMain

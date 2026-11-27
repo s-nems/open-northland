@@ -44,3 +44,23 @@ export async function reopenView(next: Reopening, restored: Reopening, deps: Reo
     return false;
   }
 }
+
+/**
+ * Requests to build the view anew, of which the last one made within a task is built once that task
+ * ends: a step that takes the shown sub-map away names itself after the view heard the sub-map go.
+ * A request made after the build began goes unheard, since the view it asks of is gone.
+ */
+export function lastRequestOfTask<Request>(build: (request: Request) => void): (request: Request) => void {
+  let pending: { readonly request: Request } | null = null;
+  let begun = false;
+  return (request) => {
+    if (begun) return;
+    const first = pending === null;
+    pending = { request };
+    if (!first) return;
+    setTimeout(() => {
+      begun = true;
+      if (pending !== null) build(pending.request);
+    });
+  };
+}

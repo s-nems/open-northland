@@ -112,11 +112,14 @@ describe('deleting a sub-map', () => {
     expect(model.subMaps.has(SUB_MAP)).toBe(true);
   });
 
-  it('leaves the view of a deleted sub-map shown to say it is gone, without a toast of its own', () => {
-    const { model, actions, toasts } = opened(SUB_MAP);
+  it('shows the main map once the sub-map shown is deleted, which says so with „Cofnij”', () => {
+    const { model, actions, toasts, shows } = opened(SUB_MAP);
     actions.remove(SUB_MAP);
     primary().click();
     expect(model.subMaps.size).toBe(0);
-    expect(toasts).toEqual([]);
+    expect([toasts, shows]).toEqual([
+      [],
+      [[null, { text: 'Usunięto mapę podrzędną „Jaskinia”.', undo: true }]],
+    ]);
   });
 });

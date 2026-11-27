@@ -1,8 +1,9 @@
 // The sub-maps' part of the editor pass. On a map with sub-maps: the top bar's switch shows the first
 // one, a rule added there is undone from the main map, which shows the sub-map again and says so, and
 // the switch leads back. On a map without one: „Dodaj mapę podrzędną” adds one and shows it, its undo
-// shows the main map, which says it is gone, the redo lists it again, its row takes a description,
-// and „Usuń” deletes it after its question, which leaves the map as it was.
+// shows the main map, which names the step undone, the redo lists it again, its row takes a
+// description, and „Usuń” deletes it while it shows after its question, which leaves the map as it was
+// and offers „Cofnij” on the main map.
 import { holdsSoon, keyboardStays } from './steps.mjs';
 
 /** The place of the Reguły stage's „Dodatki” tab. */
@@ -105,12 +106,12 @@ async function passAdding({ page, fail, shot, stageTab }) {
   if (!(await page.locator('.editor-scope').isVisible())) fail('sub-maps: the new sub-map shows no switch');
   await keyboardStays(page, fail, 'sub-maps: added');
   await shot('sub-map-added');
-  // Its undo takes the sub-map shown off: the main map shows and says it is gone.
+  // Its undo takes the sub-map shown off: the main map shows and names the step undone.
   await page.keyboard.press('Control+z');
   await shows(page, null);
   const toast = (await page.locator('.editor-toast').allTextContents()).join(' ');
-  if (!toast.includes('już nie ma'))
-    fail(`sub-maps: the main map does not say the sub-map is gone: „${toast}”`);
+  if (!toast.includes('Cofnięto: nowa mapa podrzędna'))
+    fail(`sub-maps: the main map does not name the step undone: „${toast}”`);
   if (await page.locator('.editor-scope').isVisible()) fail('sub-maps: the switch stays without a sub-map');
   await page.keyboard.press('Control+Shift+z');
   if (!(await holdsSoon(page, () => window.__opennorthlandEditor.model.subMaps.size === 1)))
@@ -126,12 +127,19 @@ async function passAdding({ page, fail, shot, stageTab }) {
   if (!(await holdsSoon(page, described, DESCRIPTION)))
     fail('sub-maps: the description field wrote no description in the map language');
   await keyboardStays(page, fail, 'sub-maps: described');
+  // Deleted while it shows, the main map shows and says so with „Cofnij”.
+  await switchTo(page, 1, 's1');
+  await openAddons(page, stageTab);
   await page.locator('.editor-submaps__remove').first().click();
   const asked = (await page.locator('dialog[open]').textContent()) ?? '';
   if (!asked.includes('Zniknie jej teren')) fail(`sub-maps: the question names no terrain: „${asked}”`);
   await page.locator('dialog[open] .on-button--primary').click();
-  if (!(await holdsSoon(page, () => window.__opennorthlandEditor.model.subMaps.size === 0)))
+  await shows(page, null);
+  if ((await page.evaluate(() => window.__opennorthlandEditor.model.subMaps.size)) !== 0)
     fail('sub-maps: „Usuń mapę podrzędną” leaves the sub-map');
+  const said = page.locator('.editor-toast').filter({ hasText: 'Usunięto mapę podrzędną' });
+  if ((await said.getByRole('button', { name: 'Cofnij' }).count()) === 0)
+    fail('sub-maps: the main map says no „Cofnij” for the sub-map deleted while it showed');
   await keyboardStays(page, fail, 'sub-maps: deleted');
   await shot('sub-map-deleted');
 }

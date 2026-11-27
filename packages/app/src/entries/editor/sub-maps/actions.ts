@@ -162,16 +162,21 @@ export function createSubMapActions(deps: SubMapActionsDeps): SubMapActions {
   };
 
   /** Deletes sub-map `id`; a toast says so with „Cofnij” and the rules of the scope shown it left to fill
-   *  in. Deleting the sub-map shown shows the main map, which says it is gone. */
+   *  in. Deleting the sub-map shown shows the main map, which says so with „Cofnij” and its own rules
+   *  left to fill in. */
   function removeNow(
     id: SubMapId,
     title: string,
     emptied: readonly { readonly subMap: SubMapId | null }[],
   ): void {
     deleteSubMap(model, history, id);
-    if (id === deps.shown) return;
+    const done = formatMessage(own.remove.done, { title });
+    if (id === deps.shown) {
+      deps.show(null, { text: done, undo: true });
+      return;
+    }
     const here = emptied.filter((rule) => rule.subMap === deps.shown).length;
-    deps.toast(formatMessage(own.remove.done, { title }), [
+    deps.toast(done, [
       { label: words.shell.undo, run: deps.undo },
       ...(here === 0
         ? []

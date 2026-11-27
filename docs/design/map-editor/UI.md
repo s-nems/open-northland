@@ -1210,7 +1210,8 @@ anew on the stage open. A sub-map's Reguły and Gracze say in place of „Jak ko
 „Ustawienia pokoju” that the main map holds them, its Dodatki list no „Tryb tej mapy”, which is the
 main map's too, and its Reguły without rules says what a sub-map starts with, whatever the kind of the
 map. An undo of another map's step shows that map and
-says so („Cofnięto: … (mapa podrzędna „…”)”).
+says so („Cofnięto: … (mapa podrzędna „…”)”); a step that takes the sub-map shown away, its delete
+or the undo of its adding, shows the main map, which names the step, a delete with „Cofnij”.
 
 **Session.** The bulk selection, the „Oryginalne nazwy” switch, recipe form values.
 

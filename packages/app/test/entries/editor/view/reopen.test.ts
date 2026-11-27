@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { type Reopening, reopenView } from '../../../../src/entries/editor/view/reopen.js';
+import { lastRequestOfTask, type Reopening, reopenView } from '../../../../src/entries/editor/view/reopen.js';
 
 const NEXT: Reopening = {
   subMap: null,
@@ -50,5 +50,19 @@ describe('a view built anew', () => {
       stands: false,
       done: ['show grown', 'warn', 'take back', 'show taken back', 'warn', 'halt'],
     });
+  });
+});
+
+describe('requests to build the view anew', () => {
+  it('build the last request of a task once it ends, and none made after the build began', async () => {
+    const built: string[] = [];
+    const request = lastRequestOfTask((asked: string) => built.push(asked));
+    request('gone');
+    request('deleted, with undo');
+    expect(built).toEqual([]);
+    await new Promise((done) => setTimeout(done));
+    request('too late');
+    await new Promise((done) => setTimeout(done));
+    expect(built).toEqual(['deleted, with undo']);
   });
 });
