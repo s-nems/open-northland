@@ -13,7 +13,8 @@ converted content over the `app://` protocol. The root [`AGENTS.md`](../../AGENT
   subscribe), `window.desktop.cursorConfine` (set the mode; present only where the shell holds the
   cursor), `window.desktop.originalGame` (status, pick a folder), `window.desktop.maps`
   (pick/drop/cancel a local file or folder, list records, read a map snapshot, file or retained source,
-  commit maps, or one map's changed files, and source together) and `window.desktop.faults` (pending
+  commit maps, or one map's changed files, and source together, and save a map's file where the save
+  dialog says, `src/maps/map-file.ts`) and `window.desktop.faults` (pending
   faults, clear by id, build versions and machine facts, how the previous run ended), which the app
   feature-detects. It also forwards to the shell a `MessagePort` the page posts to its own window as
   `open-northland:maps-port`, since a port does not cross the bridge: the shell serves the map
@@ -75,7 +76,7 @@ converted content over the `app://` protocol. The root [`AGENTS.md`](../../AGENT
   profile's `maps/` for installed maps and `faults/` for recorded faults. Do not duplicate that choice elsewhere.
 - Keep `main.ts` and `window/create.ts` free of logic worth a unit test; routing, containment and
   path rules live in `protocol/routing.ts`, `protocol/static-files.ts`, `protocol/file-response.ts`,
-  `maps/installed.ts`, `maps/store.ts`, `maps/port.ts`, `faults/store.ts`, `faults/redact.ts`, `faults/hung-stack.ts`,
+  `maps/installed.ts`, `maps/store.ts`, `maps/port.ts`, `maps/map-file.ts`, `faults/store.ts`, `faults/redact.ts`, `faults/hung-stack.ts`,
   `faults/reload-guard.ts`, `faults/shell-run.ts`, `faults/machine-facts.ts`, `paths.ts`, `window/state.ts`,
   `window/control.ts` and `cursor/confine.ts`, which import nothing from `electron`.
 

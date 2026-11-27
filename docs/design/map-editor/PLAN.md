@@ -846,6 +846,9 @@ Goal: add, switch, rename and delete sub-maps; rules pick their target; export p
   (`packages/editor/src/io/save.ts` `saveMap`): reordering `meta.subMaps` must recompute it.
 - From M3-06: `planResize` and `commitResize` take the scope (`subMap`), and the model replaces a
   sub-map's terrain as it does the main map's; the dialog resizes the main map, which the view shows.
+- From M8-05: the zip already packs every sub-map's four documents (`storedTexts` gives a stored
+  map's texts by suffix, sub-maps after the main map), and an import validates them as a whole copy,
+  so a zip whose meta lists a sub-map it lacks is refused with the game's sentence.
 
 #### M9-05 Original-format maps from disk (medium)
 Goal: an author picks or drops a map folder or archive in the original game's format; the editor
@@ -897,6 +900,14 @@ UI.md "First screen, library, dialogs").
 - From M7-03: a picture is fitted to the caps by `convertUpload({ kind: 'picture', … })` in the upload
   worker (`entries/editor/uploads/serve.ts`, its page side `convert.ts`), which reads the picture's
   declared size first (`@open-northland/formats/picture-header`).
+- From M8-05: „Wczytaj z pliku” in „Moje mapy” is `entries/editor/map-file/load.ts`, which picks one
+  file with the game's local import pickers (`localFilePicker`, `pickDesktopMap('archive')`) and hands
+  its `LocalMapInput` to the library worker's `importZip` (`library/map-file.ts`). The one seam for an
+  original-format file is the refusal `noMap` of `readMapZip` (`@open-northland/map-import/map-zip`),
+  which answers it for every file that is no zip or holds no map's meta document at its root: route
+  such a file to the conversion there instead of refusing it, and add folders to the same input. The
+  page refuses a file over `MAX_MAP_ZIP_BYTES` before reading it, which an original archive's own cap
+  replaces for that route. A drop on „Moje mapy” is not built yet.
 
 ## M10 Polish and merge preparation
 

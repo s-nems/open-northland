@@ -85,7 +85,11 @@ The root [`AGENTS.md`](../../AGENTS.md) still applies.
   map's files, so a list of hundreds of maps opens at once; a map moved into the bin stays stored with
   its record's `binnedAt` and is none the game lists. Every write it makes is against the record it
   showed (`update` or `remove` at a revision), so two windows never undo each other's step. A copy
-  („Powiel”) is made in its worker through the save's own reading and writing.
+  („Powiel”) is made in its worker through the save's own reading and writing, and so is a map's
+  file: „Zapisz do pliku” writes the stored files as one zip (`library/map-file.ts`), and „Wczytaj z
+  pliku” reads a zip in through `install` as a new map with the record `editorRecord` builds, checked
+  as the game reads it, never over a map the library holds. The open map's file comes from the save
+  worker, as a save of it would store it now (`entries/editor/map-file/`).
 - No relayed world's `Simulation` is referenced on the main thread. The main thread reads the client
   through `RelayClientMirror` (the relay messages the worker's client applied, and its facts), each
   adopted world through that world's `WorkerSession`, and matches a save to the running world by
