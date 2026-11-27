@@ -44,6 +44,7 @@ export {
   placeLandscapeObject,
 } from './landscape.js';
 export { brushNodes, groundKindAt, type LatticeNode } from './nodes.js';
+export { editLandscapeObject, ownable, setOwners, setShoalFish } from './object-edit.js';
 export {
   isOwnedUnit,
   joinedStart,
@@ -83,3 +84,29 @@ export {
   scatterEstimate,
   writeScatter,
 } from './scatter.js';
+export {
+  type Copied,
+  type CopiedLandscape,
+  type CopiedObjects,
+  copiedCount,
+  copyFits,
+  copyObjects,
+  heldObjects,
+  NO_OBJECTS,
+  type ObjectSet,
+  placeOfNode,
+  type StepShift,
+  setSize,
+  shiftBetween,
+  shiftedNode,
+} from './selection.js';
+export {
+  commitSetEdit,
+  planSetEdit,
+  type SetChecks,
+  type SetEdit,
+  type SetRefusal,
+  type SetRequest,
+  type SetThing,
+  type StandWhy,
+} from './set-edit.js';

@@ -56,6 +56,9 @@ export interface TerrainEdit {
   /** Takes the shoal at `index` of the terrain's shoals off the list; the ones after it move down one.
    *  Throws a RangeError for an index past the list. */
   removeFish(index: number): void;
+  /** Puts `shoal` in place of the shoal at `index`, which keeps its place in the list. Throws a
+   *  RangeError as `addFish` and `removeFish` do. */
+  replaceFish(index: number, shoal: FishShoal): void;
   flush(): void;
   /** The edit's undo step, already in effect, or null when it changed nothing. When a kept range holds
    *  a value `set` would refuse, it undoes the whole edit and throws a RangeError. */
@@ -188,6 +191,15 @@ export function createTerrainEdit(
     return null;
   };
 
+  /** Throws a RangeError for a shoal off the lattice or of a count the format does not take. */
+  const checkShoal = ({ hx, hy, count }: FishShoal): void => {
+    const onLattice =
+      Number.isInteger(hx) && Number.isInteger(hy) && hx >= 0 && hy >= 0 && hx < nodeWidth && hy < nodeHeight;
+    if (!onLattice) throw new RangeError(`terrain edit: a shoal at ${hx}, ${hy} lies off the lattice`);
+    if (!Number.isInteger(count) || count < 1 || count > MAX_FISH_PER_SWARM)
+      throw new RangeError(`terrain edit: a shoal does not hold ${count} fish`);
+  };
+
   return {
     set(lane, index, value) {
       assertOpen();
@@ -238,23 +250,23 @@ export function createTerrainEdit(
     },
     addFish(shoal) {
       assertOpen();
-      const { hx, hy, count } = shoal;
-      const onLattice =
-        Number.isInteger(hx) &&
-        Number.isInteger(hy) &&
-        hx >= 0 &&
-        hy >= 0 &&
-        hx < nodeWidth &&
-        hy < nodeHeight;
-      if (!onLattice) throw new RangeError(`terrain edit: a shoal at ${hx}, ${hy} lies off the lattice`);
-      if (!Number.isInteger(count) || count < 1 || count > MAX_FISH_PER_SWARM)
-        throw new RangeError(`terrain edit: a shoal does not hold ${count} fish`);
+      checkShoal(shoal);
       if (terrain.fish.length >= MAX_FISH_SWARMS)
         throw new RangeError(
           `terrain edit: the terrain holds ${terrain.fish.length} shoals, the most it takes`,
         );
       touchFish(shoal);
-      terrain.fish.push({ hx, hy, count });
+      terrain.fish.push({ hx: shoal.hx, hy: shoal.hy, count: shoal.count });
+    },
+    replaceFish(index, shoal) {
+      assertOpen();
+      const held = terrain.fish[index];
+      if (!Number.isInteger(index) || held === undefined)
+        throw new RangeError(`terrain edit: no shoal ${index} to put another in place of`);
+      checkShoal(shoal);
+      touchFish(held);
+      touchFish(shoal);
+      terrain.fish[index] = { hx: shoal.hx, hy: shoal.hy, count: shoal.count };
     },
     removeFish(index) {
       assertOpen();

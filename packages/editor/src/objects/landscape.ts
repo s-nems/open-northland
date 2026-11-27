@@ -169,11 +169,43 @@ function groundRefusal(ground: LandscapeGround): LandscapeRefusal | null {
   return ground.land ? 'landOnly' : 'waterOnly';
 }
 
+/** Why node `(hx, hy)` of `terrain` takes no object of `kind` by its ground, named by what the kind does
+ *  take; null where it does. Its cost is the node's surroundings. */
+export function groundRefusalAt(
+  terrain: EditorTerrain,
+  grounds: GroundTable,
+  kind: LandscapeKind,
+  hx: number,
+  hy: number,
+): LandscapeRefusal | null {
+  if (kind.ground.anywhere) return null;
+  const nodeKind = groundKindAt(terrain, grounds, hx, hy);
+  const takes =
+    (kind.ground.land && nodeKind === GROUND_LAND) || (kind.ground.water && nodeKind === GROUND_WATER);
+  return takes ? null : groundRefusal(kind.ground);
+}
+
+/** Why an object of `kind` may not hold `level` and `owner` on `terrain`, or null where it may: a level
+ *  it has, an owner only on a wall or a gate, and room in the dictionary for a kind it lacks. */
+export function fieldRefusal(
+  terrain: EditorTerrain,
+  kind: LandscapeKind,
+  level: number,
+  owner: number | null,
+): LandscapeRefusal | null {
+  if (!Number.isInteger(level) || level < 1 || level > kind.highest) return 'level';
+  if (owner !== null && (!kind.ownable || !Number.isInteger(owner) || owner < 0 || owner > SEAT_MAX))
+    return 'owner';
+  const known = terrain.names.objects.includes(kind.name);
+  if (!known && terrain.names.objects.length >= MAX_DICTIONARY_NAMES) return 'noFreeKind';
+  return null;
+}
+
 /**
  * Why `place` of `kind` would place nothing on `terrain`, or null where it places: on ground its kind
  * stands on as the game lays it, one object per node, at a level it has, with an owner only on a wall or
- * a gate. `grounds` reads the kind of the terrain's ground patterns. Its cost is the node's
- * surroundings, never the map.
+ * a gate. `grounds` reads the kind of the terrain's ground patterns. Its cost is the node's surroundings,
+ * never the map.
  */
 export function landscapeRefusal(
   terrain: EditorTerrain,
@@ -184,20 +216,10 @@ export function landscapeRefusal(
   const { hx, hy } = place;
   if (!onLattice(terrain, hx, hy)) return 'outsideMap';
   // The ground answers first: a tree over water stays off it whatever stands there.
-  if (!kind.ground.anywhere) {
-    const nodeKind = groundKindAt(terrain, grounds, hx, hy);
-    const takes =
-      (kind.ground.land && nodeKind === GROUND_LAND) || (kind.ground.water && nodeKind === GROUND_WATER);
-    if (!takes) return groundRefusal(kind.ground);
-  }
+  const ground = groundRefusalAt(terrain, grounds, kind, hx, hy);
+  if (ground !== null) return ground;
   if (terrain.lanes.objectType[nodeIndex(terrain, hx, hy)] !== NO_OBJECT) return 'taken';
-  if (!Number.isInteger(place.level) || place.level < 1 || place.level > kind.highest) return 'level';
-  const { owner } = place;
-  if (owner !== null && (!kind.ownable || !Number.isInteger(owner) || owner < 0 || owner > SEAT_MAX))
-    return 'owner';
-  const known = terrain.names.objects.includes(kind.name);
-  if (!known && terrain.names.objects.length >= MAX_DICTIONARY_NAMES) return 'noFreeKind';
-  return null;
+  return fieldRefusal(terrain, kind, place.level, place.owner);
 }
 
 /**

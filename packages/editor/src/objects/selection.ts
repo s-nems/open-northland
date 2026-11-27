@@ -1,0 +1,206 @@
+import { HALF_CELLS_PER_CELL } from '@open-northland/data';
+import type { ScriptDocument, UnitId } from '@open-northland/data/map-format';
+import {
+  type MapScopeModel,
+  NO_OBJECT,
+  NO_OWNER,
+  placedNode,
+  type RegionPlace,
+  stepsOfNode,
+} from '../model/index.js';
+import { shownUnits } from './census.js';
+import { type LatticeNode, nodeIndex, onLattice } from './nodes.js';
+
+type Unit = ScriptDocument['units'][number];
+type Family = ScriptDocument['families'][number];
+
+/** A node is two half-node steps across (model/region.ts). */
+const STEPS_PER_NODE = 2;
+
+/** Objects of a scope a selection holds: landscape objects and shoals by the node they stand on, as an
+ *  index into the node lanes, and units by id. */
+export interface ObjectSet {
+  readonly nodes: ReadonlySet<number>;
+  readonly shoals: ReadonlySet<number>;
+  readonly units: ReadonlySet<UnitId>;
+}
+
+export const NO_OBJECTS: ObjectSet = { nodes: new Set(), shoals: new Set(), units: new Set() };
+
+/** How many things `set` holds: each landscape object, each node of shoals and each unit. */
+export const setSize = (set: ObjectSet): number => set.nodes.size + set.shoals.size + set.units.size;
+
+/** The place on the lattice's half-node steps of node `(hx, hy)`: `u = 2 hx + (hy & 1)` across and
+ *  `v = hy` down, as a region measures (model/region.ts), so a shift by whole steps keeps a set's
+ *  shape. */
+export function placeOfNode(hx: number, hy: number): RegionPlace {
+  const [u, v] = stepsOfNode({ u: 0, v: 0 }, hx, hy);
+  return { u, v };
+}
+
+/** Node `(hx, hy)` shifted by `by` steps; `by` keeps nodes on nodes when its `du` and `dv` are both even
+ *  or both odd, as a shift between two nodes is. */
+export function shiftedNode(hx: number, hy: number, by: StepShift): LatticeNode {
+  const { u, v } = placeOfNode(hx, hy);
+  return placedNode({ u, v }, by.du, by.dv);
+}
+
+/** A shift on the lattice's half-node steps. */
+export interface StepShift {
+  readonly du: number;
+  readonly dv: number;
+}
+
+/** The shift that takes node `from` to node `to`. */
+export function shiftBetween(from: LatticeNode, to: LatticeNode): StepShift {
+  const a = placeOfNode(from.hx, from.hy);
+  const b = placeOfNode(to.hx, to.hy);
+  return { du: b.u - a.u, dv: b.v - a.v };
+}
+
+/**
+ * `set` as `scope` holds it now: the nodes that still hold an object and those that still hold a shoal,
+ * and the units the map holds whose seat the view shows. `set` itself where all of it stands. Its cost is
+ * the set, the shoals and a pass over the units.
+ */
+export function heldObjects(scope: MapScopeModel, set: ObjectSet): ObjectSet {
+  const { terrain, script } = scope;
+  const nodes = new Set(
+    [...set.nodes].filter((node) => (terrain.lanes.objectType[node] ?? NO_OBJECT) !== NO_OBJECT),
+  );
+  const shoalNodes = new Set(
+    terrain.fish.flatMap(({ hx, hy }) => (onLattice(terrain, hx, hy) ? [nodeIndex(terrain, hx, hy)] : [])),
+  );
+  const shoals = new Set([...set.shoals].filter((node) => shoalNodes.has(node)));
+  const shown = shownUnits(script);
+  const units = new Set(
+    set.units.size === 0
+      ? []
+      : script.units.flatMap((unit) => (set.units.has(unit.id) && shown(unit) ? [unit.id] : [])),
+  );
+  const same =
+    nodes.size === set.nodes.size && shoals.size === set.shoals.size && units.size === set.units.size;
+  return same ? set : { nodes, shoals, units };
+}
+
+/** A landscape object of a copy: its kind by name, its level and its owning seat, null for none. */
+export interface CopiedLandscape {
+  readonly name: string;
+  readonly level: number;
+  readonly owner: number | null;
+}
+
+/** A thing of a copy at its shift from the copy's anchor. */
+export type Copied<Thing> = StepShift & { readonly thing: Thing };
+
+/**
+ * Objects copied off the map, independent of it, each at its shift from the anchor node a paste puts
+ * where it is clicked: landscape objects, shoals by their fish, and units as the map held them, with the
+ * family links between two of them and how many tied one to a unit left behind.
+ */
+export interface CopiedObjects {
+  readonly landscape: readonly Copied<CopiedLandscape>[];
+  readonly shoals: readonly Copied<number>[];
+  readonly units: readonly Copied<Unit>[];
+  readonly families: readonly Family[];
+  readonly outsideFamilies: number;
+  /** The shifts the copy's things reach from the anchor, least and most, which a paste keeps on the map. */
+  readonly reach: {
+    readonly minU: number;
+    readonly maxU: number;
+    readonly minV: number;
+    readonly maxV: number;
+  };
+}
+
+/** How many things `copied` holds. */
+export const copiedCount = (copied: CopiedObjects): number =>
+  copied.landscape.length + copied.shoals.length + copied.units.length;
+
+/**
+ * What `set` holds on `scope` as a copy, its anchor the node nearest the middle of the box its things
+ * take; null for an empty set. Units keep every field the format stores. Its cost is the set, the shoals
+ * and a pass over the units and the family links.
+ */
+export function copyObjects(scope: MapScopeModel, set: ObjectSet): CopiedObjects | null {
+  const { terrain, script } = scope;
+  const { lanes, names } = terrain;
+  const nodeWidth = terrain.width * HALF_CELLS_PER_CELL;
+  const nodeOf = (node: number): LatticeNode => ({ hx: node % nodeWidth, hy: Math.floor(node / nodeWidth) });
+  const landscape: { readonly at: LatticeNode; readonly thing: CopiedLandscape }[] = [];
+  for (const node of set.nodes) {
+    const type = lanes.objectType[node] ?? NO_OBJECT;
+    const name = type === NO_OBJECT ? undefined : names.objects[type];
+    if (name === undefined) continue;
+    const owner = lanes.objectOwner[node] ?? NO_OWNER;
+    landscape.push({
+      at: nodeOf(node),
+      thing: { name, level: lanes.objectLevel[node] ?? 0, owner: owner === NO_OWNER ? null : owner },
+    });
+  }
+  const shoals = terrain.fish.flatMap((shoal) =>
+    onLattice(terrain, shoal.hx, shoal.hy) && set.shoals.has(nodeIndex(terrain, shoal.hx, shoal.hy))
+      ? [{ at: { hx: shoal.hx, hy: shoal.hy }, thing: shoal.count }]
+      : [],
+  );
+  const units = script.units.flatMap((unit) => (set.units.has(unit.id) ? [{ at: unit, thing: unit }] : []));
+  const all: readonly { readonly at: LatticeNode }[] = [...landscape, ...shoals, ...units];
+  const first = all[0];
+  if (first === undefined) return null;
+  const places = all.map(({ at }) => placeOfNode(at.hx, at.hy));
+  const us = places.map((place) => place.u);
+  const vs = places.map((place) => place.v);
+  const v = Math.round((Math.min(...vs) + Math.max(...vs)) / 2);
+  // A node's steps across are even on an even row and odd on an odd one.
+  const middle = (Math.min(...us) + Math.max(...us)) / 2;
+  const u = STEPS_PER_NODE * Math.round((middle - (v & 1)) / STEPS_PER_NODE) + (v & 1);
+  const shift = <Thing>({
+    at,
+    thing,
+  }: {
+    readonly at: LatticeNode;
+    readonly thing: Thing;
+  }): Copied<Thing> => {
+    const place = placeOfNode(at.hx, at.hy);
+    return { du: place.u - u, dv: place.v - v, thing };
+  };
+  const copiedUnits = new Set<string>(units.map(({ thing }) => thing.id));
+  const holds = (link: Family): readonly [boolean, boolean] =>
+    link.kind === 'marry'
+      ? [copiedUnits.has(link.woman), copiedUnits.has(link.man)]
+      : [copiedUnits.has(link.child), copiedUnits.has(link.woman)];
+  const families = script.families.filter((link) => holds(link).every(Boolean));
+  const outsideFamilies = script.families.filter((link) => {
+    const [a, b] = holds(link);
+    return a !== b;
+  }).length;
+  return {
+    landscape: landscape.map(shift),
+    shoals: shoals.map(shift),
+    units: units.map(shift),
+    families,
+    outsideFamilies,
+    reach: {
+      minU: Math.min(...us) - u,
+      maxU: Math.max(...us) - u,
+      minV: Math.min(...vs) - v,
+      maxV: Math.max(...vs) - v,
+    },
+  };
+}
+
+/** Whether every thing of `copied` lands on the lattice of a scope `width` by `height` cells when its
+ *  anchor lands on node `at`. Its cost is constant. */
+export function copyFits(copied: CopiedObjects, at: LatticeNode, width: number, height: number): boolean {
+  const { u, v } = placeOfNode(at.hx, at.hy);
+  const { minU, maxU, minV, maxV } = copied.reach;
+  const nodeWidth = width * HALF_CELLS_PER_CELL;
+  // A node of an even row lies on even steps across, of an odd row on odd ones, the last one step past
+  // the even row's last.
+  return (
+    v + minV >= 0 &&
+    v + maxV < height * HALF_CELLS_PER_CELL &&
+    u + minU >= 0 &&
+    u + maxU <= STEPS_PER_NODE * (nodeWidth - 1) + 1
+  );
+}
