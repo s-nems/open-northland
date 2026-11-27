@@ -57,7 +57,7 @@ export interface LibraryShelf {
   readonly maps: readonly MapCard[];
   readonly unreadable: readonly UnreadableCard[];
   readonly bin: readonly BinCard[];
-  /** Maps whose time in the bin ran out, which the library removes for good. */
+  /** Maps whose time in the bin ran out, which the library removes for good; never the open one. */
   readonly expired: readonly InstalledMapRecord[];
 }
 
@@ -104,7 +104,8 @@ export function libraryShelf(inventory: StoredInventory, deps: ShelfDeps): Libra
     if (facts === undefined) continue;
     if (inBin(record) && facts.binnedAt !== null) {
       const leavesAt = facts.binnedAt + BIN_KEEPS_MS;
-      if (leavesAt <= deps.now) expired.push(record);
+      // The map open in the editor stays, whoever binned it: it leaves once nothing holds it open.
+      if (leavesAt <= deps.now && record.mapId !== deps.openMapId) expired.push(record);
       else
         bin.push({
           record,

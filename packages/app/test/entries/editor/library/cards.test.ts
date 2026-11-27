@@ -166,6 +166,14 @@ describe('what „Moje mapy” lists', () => {
       ['Świeża', NOW + (BIN_KEEPS_DAYS - 1) * DAY],
     ]);
     expect(shelf.expired).toEqual([old]);
+    // The map open in the editor stays in the bin whoever binned it, however long ago.
+    const open = libraryShelf(inventory([old]), {
+      now: NOW,
+      openMapId: 'old',
+      language: 'pol',
+      gameMapName: () => undefined,
+    });
+    expect([open.expired, open.bin.map((card) => card.record.mapId)]).toEqual([[], ['old']]);
   });
 
   it('reads a map dated past what a date holds as broken, through the store, and lists the others', async () => {
