@@ -1,3 +1,4 @@
+import { SubMapId } from '@open-northland/data/map-format';
 import { isMapId } from '../content/transfer/documents.js';
 
 /** The `?editor` value naming the map to open; empty or absent opens the first screen, or the new map
@@ -59,8 +60,6 @@ export const EDITOR_RETURN_PARAM = 'editorReturn';
 const RETURN_SEPARATOR = ':';
 /** A stage's id, as the editor names its stages; the editor passes over one it does not have. */
 const STAGE_TOKEN = /^[a-z]+$/;
-/** A sub-map's id (FORMAT.md "Identifiers"); the editor opens the main map for one the map lacks. */
-const SUB_MAP_TOKEN = /^s[1-9][0-9]{0,8}$/;
 /** The parts of a way back without and with its sub-map. */
 const RETURN_PARTS = { main: 2, subMap: 3 } as const;
 
@@ -81,7 +80,8 @@ export function editorReturnOf(params: URLSearchParams): EditorReturn | null {
     return null;
   const [mapId = '', stage = '', subMap = null] = parts;
   if (!isMapId(mapId) || !STAGE_TOKEN.test(stage)) return null;
-  if (subMap !== null && !SUB_MAP_TOKEN.test(subMap)) return null;
+  // A sub-map's id as the format writes it; the editor opens the main map for one the map lacks.
+  if (subMap !== null && !SubMapId.safeParse(subMap).success) return null;
   return { mapId, stage, subMap };
 }
 

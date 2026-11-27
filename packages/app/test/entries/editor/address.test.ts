@@ -76,9 +76,11 @@ describe('the way back to a stage', () => {
     // A sub-map deleted since the match started opens the main map, which says so.
     expect(addressedSubMap(paramsOf(entry), ['s1'])).toEqual({ subMap: null, missing: true });
     const forged = (raw: string) => editorReturnOf(new URLSearchParams({ editorReturn: raw }));
-    for (const raw of ['dolina:rules:s0', 'dolina:rules:x1', 'dolina:rules:s1:s2', 'dolina:rules:'])
+    for (const raw of ['dolina:rules:s01', 'dolina:rules:x1', 'dolina:rules:s1:s2', 'dolina:rules:'])
       expect(forged(raw)).toBeNull();
     expect(forged('dolina:rules')).toEqual({ mapId: 'dolina', stage: 'rules', subMap: null });
+    // The format numbers sub-maps from 0 as it does every id.
+    expect(forged('dolina:rules:s0')).toEqual({ mapId: 'dolina', stage: 'rules', subMap: 's0' });
   });
 });
 
