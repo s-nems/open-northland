@@ -144,7 +144,7 @@ export const recipes = {
     first: 'Первая волна через',
     every: 'Волна каждые',
     next: 'Следующие каждые',
-    spawnProposed: 'Причал',
+    spawnProposed: 'Начало волн',
     targetProposed: 'Цель волн',
     group: 'Волна',
     wave: 'Волна',

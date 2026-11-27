@@ -194,14 +194,14 @@ describe('„Gotowe reguły”', () => {
       click(confirm);
     }
     // The form's places show on the map while it is open, and nothing is made before the rules are.
-    expect(map.marks()?.places.map((place) => place.label)).toEqual(['Przystań', 'Cel fal']);
+    expect(map.marks()?.places.map((place) => place.label)).toEqual(['Start fal', 'Cel fal']);
     expect(model.main.script.places).toHaveLength(places);
     expect(preview()).toEqual([
-      'FalaCo 10 min: gracz 1 (czerwony) dostaje: 8 × soldier_bow_long w punkcie „Przystań”, grupa: „Fala”; potem wyślij grupę „Fala” do punktu „Cel fal”. Powtarzaj.',
+      'FalaCo 10 min: gracz 1 (czerwony) dostaje: 8 × soldier_bow_long w punkcie „Start fal”, grupa: „Fala”; potem wyślij grupę „Fala” do punktu „Cel fal”. Powtarzaj.',
     ]);
     click(buttonNamed('Utwórz reguły'));
     expect(model.main.script.places.slice(places).map((place) => place.label)).toEqual([
-      'Przystań',
+      'Start fal',
       'Cel fal',
     ]);
     expect(rulesOf(model).at(-1)).toMatchObject({ label: 'Fala', repeat: true });
