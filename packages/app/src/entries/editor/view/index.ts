@@ -339,6 +339,7 @@ function mountMapView(
     playerChoices: choices,
     // No check runs on the model yet.
     problems: null,
+    names,
     world: () => shellWorld,
     units,
     goodIcons: createGoodIconPainter(presentationPack(params), scene.content),

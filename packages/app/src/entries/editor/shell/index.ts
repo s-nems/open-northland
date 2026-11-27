@@ -1,4 +1,4 @@
-import type { MetaDocument } from '@open-northland/data/map-format';
+import type { MapContentNames, MetaDocument } from '@open-northland/data/map-format';
 import type { History, StepInfo } from '@open-northland/editor/history';
 import type { CopyStamp } from '@open-northland/editor/io';
 import { type MapModel, type NodeBox, STAGES, type StageId } from '@open-northland/editor/model';
@@ -19,6 +19,8 @@ import { readStoredSettings } from '../../../view/settings/store.js';
 import { createTooltip } from '../../../view/tooltip.js';
 import { createBrushOutline } from '../brush/outline.js';
 import { vertexOfNode } from '../brush/path.js';
+import { createGameRefusals, refusalsOn } from '../check/game-refusals.js';
+import { createRefusalNotice } from '../check/refusal-notice.js';
 import { createCheckStage, type MapProblems } from '../check/stage.js';
 import {
   GROUND_WASH_PARTNER,
@@ -90,6 +92,9 @@ export type { CursorPosition } from './position.js';
 
 /** A map the editor opens from the game is past every stage's first steps. */
 const STARTED: ReadonlySet<StageId> = new Set(STAGES);
+/** How long the map rests after an edit before the game's refusals are read again: an editor design
+ *  value. */
+const REFUSALS_SETTLE_MS = 250;
 const OPENING_STAGE: StageId = 'terrain';
 /** The node lanes the layers of the map's objects draw, beside the shoals. */
 const OBJECT_LANES: ReadonlySet<string> = new Set(['objectType', 'objectLevel']);
@@ -140,6 +145,8 @@ export interface EditorShellDeps {
   readonly playerChoices: PlayerChoices;
   /** The map's problems, which the Check stage lists; null while no check runs on the map. */
   readonly problems: MapProblems | null;
+  /** The content's names, which the game's stages check the open map against. */
+  readonly names: MapContentNames;
   /** The editor world as the view now shows it. */
   readonly world: () => ShellWorld;
   /** The units the map shows before the world the view draws has them. */
@@ -572,7 +579,20 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
       ownerColour: deps.ownerColour,
     },
   });
-  const markOf = (id: StageId): StageMark => stageMark(id, check.rows(), STARTED.has(id));
+  // What the game refuses the map for, said over the map until the Check stage lists it.
+  const gameRefusals = createGameRefusals(deps.model, deps.names);
+  const refusalNotice = createRefusalNotice(words.check.gameRefusals, deps.model, {
+    openUnfilled() {
+      openStage('rules');
+      rules.showUnfilled();
+    },
+    openSeat(seat) {
+      openStage('players');
+      players.openSeat(seat);
+    },
+  });
+  const markOf = (id: StageId): StageMark =>
+    stageMark(id, check.rows(), STARTED.has(id), refusalsOn(gameRefusals.current(), id));
   const panels = createStagePanels(words, () => frame.togglePane(), {
     terrain: { body: terrain.element },
     objects: { body: objects.element },
@@ -631,7 +651,20 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
   );
   plane.append(frame.element);
   // Under the view's own controls, over the map.
-  frame.view.prepend(check.marker);
+  frame.view.prepend(check.marker, refusalNotice.element);
+  let refusalsDue: ReturnType<typeof setTimeout> | undefined;
+  const showRefusals = (): void => {
+    refusalsDue = undefined;
+    refusalNotice.show(gameRefusals.current());
+    tabs.update(stage, markOf);
+  };
+  const stopRefusals = deps.model.listen((change) => {
+    gameRefusals.changed(change.parts);
+    // Read again once the edits settle: a stroke's changes come many a frame.
+    clearTimeout(refusalsDue);
+    refusalsDue = setTimeout(showRefusals, REFUSALS_SETTLE_MS);
+  });
+  showRefusals();
   const armed = createArmedMap({
     words: shell,
     view: frame.view,
@@ -1000,6 +1033,8 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
       library.dispose();
       help.dispose();
       check.dispose();
+      stopRefusals();
+      clearTimeout(refusalsDue);
       terrain.dispose();
       brushOutline.dispose();
       weatherOutline.dispose();

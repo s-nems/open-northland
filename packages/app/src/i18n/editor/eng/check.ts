@@ -43,5 +43,11 @@ export const check = {
   jumpedNoPlace: '{at} of {count}: {problem} (no place on the map)',
   backToList: 'Back to the list',
   nothingToFix: 'There is nothing to fix.',
+  /** What the game refuses the open map for, until the check stage lists it. */
+  gameRefusals: {
+    title: 'The game will not load this map:',
+    openUnfilled: 'Show the empty fields',
+    openSeat: 'Show the player',
+  },
   notRunningWalk: 'Checking the map is still being built. There is no list of problems yet.',
 } as const;

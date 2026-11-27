@@ -401,8 +401,9 @@ editor of a running dev server, stores beside it a draft naming a tribe the game
 newer build saved in a newer map format, each with the check its save runs, and checks how New Game
 lists each at 1366 x 768 and 1920 x 1080: the tag „Z edytora”, a draft greyed with its reason and
 „Otwórz w edytorze”, the newer map with the release that made it, and no play button for either.
-It then starts the draft by its link, which the game refuses with the reason, and opens the draft in
-the editor from its card. Its screenshots go under `--shots` (default `bench-out/map-list/`), and
+It then starts the draft by its link, which the game refuses with the reason on the loading card,
+and opens the draft in the editor from its card, which says the same reason over the map and marks
+Gracze as the stage that holds it. Its screenshots go under `--shots` (default `bench-out/map-list/`), and
 the maps it stored leave the library at the end. It needs local content, so it never runs in CI.
 
 ## Sim worker host

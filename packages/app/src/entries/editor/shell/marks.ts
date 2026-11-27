@@ -35,10 +35,12 @@ export interface StageMark {
 /**
  * A stage tab's mark: its own rows that block play, else its warnings, else whether the author began
  * the stage. The Check stage speaks for the whole map, and its tick means nothing is left to do; with
- * no check running it promises nothing.
+ * no check running it promises nothing, and a stage holding `refused` reasons the game's start gives
+ * shows them as rows that block play.
  */
-export function stageMark(stage: StageId, problems: Problems, started: boolean): StageMark {
+export function stageMark(stage: StageId, problems: Problems, started: boolean, refused = 0): StageMark {
   if (problems === null) {
+    if (refused > 0) return { state: 'blocking', count: refused };
     return { state: stage === 'check' ? 'notBuilt' : started ? 'started' : 'empty', count: 0 };
   }
   const counts = countProblems(problems, stage === 'check' ? undefined : stage);

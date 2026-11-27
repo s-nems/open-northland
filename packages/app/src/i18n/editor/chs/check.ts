@@ -38,5 +38,10 @@ export const check = {
   jumpedNoPlace: '第{at}个，共{count}个：{problem}（地图上没有位置）',
   backToList: '返回列表',
   nothingToFix: '没有需要修正的地方。',
+  gameRefusals: {
+    title: '游戏不会载入这张地图：',
+    openUnfilled: '显示空字段',
+    openSeat: '显示玩家',
+  },
   notRunningWalk: '地图检查功能仍在制作中。目前还没有问题列表。',
 } as const satisfies EditorMessages['check'];

@@ -1,0 +1,93 @@
+import type { StageRefusals } from '@open-northland/data/map-format';
+import type { MapModel } from '@open-northland/editor/model';
+import { refusalText, type SeatNaming } from '../../../content/map/refusal-text.js';
+import { GLYPH } from '../../../hud/dom/icons.js';
+import { button, element, write } from '../../../hud/dom/parts/dom.js';
+import type { EditorMessages } from '../../../i18n/editor/index.js';
+import { shownMapText } from '../shell/map-text.js';
+import { seatColourName } from '../shell/seat-ink.js';
+
+/** Where a reason's fix is today: the rules with a field left empty, or a player of the Gracze stage. */
+export interface RefusalWays {
+  readonly openUnfilled: () => void;
+  readonly openSeat: (seat: number) => void;
+}
+
+export interface RefusalNotice {
+  readonly element: HTMLElement;
+  /** Say `refusals`, the first reason of each stage; hidden when there is none. */
+  show(refusals: readonly StageRefusals[]): void;
+}
+
+/** A player as the editor names it: by its script number, its typed name or else its colour. */
+function editorSeats(model: MapModel): SeatNaming {
+  return {
+    number: (seat) => seat,
+    name: (seat) => {
+      const { script, strings } = model.main;
+      const entry = script.seats.find((row) => row.seat === seat);
+      if (entry === undefined) return undefined;
+      const typed = entry.name === undefined ? '' : (strings.texts[entry.name]?.[model.meta.language] ?? '');
+      return typed === '' ? seatColourName(entry.colour) : shownMapText(typed);
+    },
+  };
+}
+
+/**
+ * The standing notice of a map the game will not load (UI.md "An editor map in the game's map list"):
+ * the reasons a start gives, as the game's list words them, each with the way to its fix where the
+ * editor has one: a rule's empty field and a player without a unit.
+ */
+export function createRefusalNotice(
+  words: EditorMessages['check']['gameRefusals'],
+  model: MapModel,
+  ways: RefusalWays,
+): RefusalNotice {
+  const notice = element('section', 'editor-refusals');
+  notice.setAttribute('role', 'status');
+  notice.hidden = true;
+  const title = element('strong', 'editor-refusals__title');
+  write(title, words.title);
+  const list = element('ul', 'editor-refusals__list');
+  notice.append(title, list);
+  const wayOf = (stage: StageRefusals): HTMLButtonElement | null => {
+    const [first] = stage.refusals;
+    if (
+      first?.reason === 'references.emptyField' &&
+      first.document === 'script' &&
+      first.path[0] === 'folders'
+    )
+      return wayButton(words.openUnfilled, ways.openUnfilled);
+    if (first?.reason === 'playable.personSeatWithoutUnit') {
+      const { seat } = first.params;
+      return wayButton(words.openSeat, () => ways.openSeat(seat));
+    }
+    return null;
+  };
+  return {
+    element: notice,
+    show(refusals) {
+      notice.hidden = refusals.length === 0;
+      const seats = editorSeats(model);
+      list.replaceChildren(
+        ...refusals.map((stage) => {
+          const row = element('li', 'editor-refusals__row');
+          row.innerHTML = GLYPH.warning;
+          const said = element('span', '');
+          write(said, refusalText(stage, seats));
+          row.append(said);
+          const way = wayOf(stage);
+          if (way !== null) row.append(way);
+          return row;
+        }),
+      );
+    },
+  };
+}
+
+function wayButton(label: string, run: () => void): HTMLButtonElement {
+  const way = button('on-button editor-refusals__way');
+  write(way, label);
+  way.addEventListener('click', run);
+  return way;
+}

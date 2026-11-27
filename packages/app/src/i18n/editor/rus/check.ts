@@ -45,5 +45,10 @@ export const check = {
   jumpedNoPlace: '{at} из {count}: {problem} (без места на карте)',
   backToList: 'Назад к списку',
   nothingToFix: 'Исправлять нечего.',
+  gameRefusals: {
+    title: 'Игра не загрузит эту карту:',
+    openUnfilled: 'Показать пустые поля',
+    openSeat: 'Показать игрока',
+  },
   notRunningWalk: 'Проверка карты ещё в разработке. Списка проблем пока нет.',
 } as const satisfies EditorMessages['check'];

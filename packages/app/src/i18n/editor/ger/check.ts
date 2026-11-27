@@ -51,5 +51,10 @@ export const check = {
   jumpedNoPlace: '{at} von {count}: {problem} (ohne Ort auf der Karte)',
   backToList: 'Zurück zur Liste',
   nothingToFix: 'Es gibt nichts zu beheben.',
+  gameRefusals: {
+    title: 'Das Spiel lädt diese Karte nicht:',
+    openUnfilled: 'Leere Felder zeigen',
+    openSeat: 'Spieler zeigen',
+  },
   notRunningWalk: 'Die Prüfung der Karte entsteht noch. Eine Liste der Probleme gibt es noch nicht.',
 } as const satisfies EditorMessages['check'];

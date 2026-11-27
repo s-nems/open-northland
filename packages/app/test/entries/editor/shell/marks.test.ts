@@ -36,6 +36,11 @@ describe('stageMark', () => {
     expect(stageMark('rules', null, false)).toEqual({ state: 'empty', count: 0 });
   });
 
+  it('marks a stage that holds a reason the game refuses the map for, never with a tick', () => {
+    expect(stageMark('players', null, true, 2)).toEqual({ state: 'blocking', count: 2 });
+    expect(stageMark('check', null, true, 3)).toEqual({ state: 'blocking', count: 3 });
+  });
+
   it('marks Check for the whole map, with a tick only once no step is left to do', () => {
     expect(stageMark('check', [row('warning', 'rules'), row('warning', 'terrain')], false)).toEqual({
       state: 'warnings',

@@ -45,5 +45,10 @@ export const check = {
   jumpedNoPlace: '{at} di {count}: {problem} (senza posto sulla mappa)',
   backToList: 'Torna alla lista',
   nothingToFix: 'Non c’è niente da correggere.',
+  gameRefusals: {
+    title: 'Il gioco non caricherà questa mappa:',
+    openUnfilled: 'Mostra i campi vuoti',
+    openSeat: 'Mostra il giocatore',
+  },
   notRunningWalk: 'La verifica della mappa è ancora in costruzione. Non c’è ancora una lista dei problemi.',
 } as const satisfies EditorMessages['check'];
