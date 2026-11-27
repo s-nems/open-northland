@@ -9,15 +9,14 @@ import {
   startEdit,
   withoutUnits,
 } from '@open-northland/editor/players';
-import { goodIconMarkup } from '../../../../hud/dom/good-art.js';
 import { GLYPH } from '../../../../hud/dom/icons.js';
 import { button, element, setTip, write } from '../../../../hud/dom/parts/dom.js';
-import { type DropdownChoice, dropdownControl } from '../../../../hud/dom/parts/dropdown.js';
 import { bcp47Tag, formatMessage, pluralForm } from '../../../../i18n/index.js';
 import { createStepper, type StepperRange } from '../../controls/stepper.js';
 import { focusFirstKey, KEY_ATTRIBUTE } from '../../shell/control-key.js';
 import { shownMapText } from '../../shell/map-text.js';
-import { createNote } from '../../shell/note.js';
+import { listAdder, listRow } from '../../units/list.js';
+import { stockList } from '../../units/stock.js';
 import { countedLabel, noteLine, type PlayersContext } from './context.js';
 import type { StartPlacing } from './placing.js';
 import { askFirst, countersLine } from './start-asks.js';
@@ -29,18 +28,16 @@ type Unit = ScriptDocument['units'][number];
 /** The key of „Postaw start” / „Przestaw na mapie”, which the keyboard falls back to once a start's
  *  lists wait for a start. */
 export const PLACE_KEY = 'start.place';
+/** The keys of the stock's controls, `start.stock.<good>` and its „Dodaj towar…”. */
+const STOCK_KEY = 'start.stock';
 /** The keys of the lists' „Dodaj …” selects, which an undo of their steps hands the keyboard to. */
 export const LIST_KEYS = {
   people: 'start.people.add',
   buildings: 'start.buildings.add',
-  stock: 'start.stock.add',
+  stock: `${STOCK_KEY}.add`,
 } as const;
-/** People of a trade and goods of the stock a start holds (UI.md „Ludzie”, „Zapasy”). Editor design
- *  values. */
+/** People of a trade a start holds (UI.md „Ludzie”). An editor design value. */
 const PEOPLE: StepperRange = { max: 99, step: 1 };
-const STOCK: StepperRange = { max: 999, step: 5 };
-/** A good's icon before its name in „Zapasy”, in design px. An editor design value. */
-const GOOD_ICON_PX = 22;
 
 /** What a start holds, list by list. */
 export interface StartLists {
@@ -109,7 +106,7 @@ export function createStartLists(
       const name = contentName(ctx.words, ctx.choices, 'job', job);
       const key = `start.people.${job}`;
       peopleList.append(
-        row(
+        listRow(
           name,
           createStepper(own, {
             key,
@@ -125,7 +122,7 @@ export function createStartLists(
     }
     if (byJob.size > 0) nodes.push(peopleList);
     nodes.push(
-      adder(
+      listAdder(
         LIST_KEYS.people,
         own.addPerson,
         ctx.choices.people.filter((job) => !byJob.has(job.slug)),
@@ -167,60 +164,41 @@ export function createStartLists(
     }
     if (buildings.length > 0) nodes.push(buildingList);
     nodes.push(
-      adder(LIST_KEYS.buildings, own.addBuilding, ctx.choices.buildingsOf(entry.tribe), blocked, (slug) => {
-        const record = ctx.choices.houseOfType(slug, entry.tribe);
-        if (record === undefined) return own.noRecord;
-        const change = addBuilding(
-          ctx.read().script,
-          seat,
-          record.house,
-          record.level,
-          ground(seat),
-          isHeadquarters,
-        );
-        return take(change, 'buildings', seat, LIST_KEYS.buildings);
-      }),
+      listAdder(
+        LIST_KEYS.buildings,
+        own.addBuilding,
+        ctx.choices.buildingsOf(entry.tribe),
+        blocked,
+        (slug) => {
+          const record = ctx.choices.houseOfType(slug, entry.tribe);
+          if (record === undefined) return own.noRecord;
+          const change = addBuilding(
+            ctx.read().script,
+            seat,
+            record.house,
+            record.level,
+            ground(seat),
+            isHeadquarters,
+          );
+          return take(change, 'buildings', seat, LIST_KEYS.buildings);
+        },
+      ),
     );
 
     // „Zapasy”: the headquarters' stock.
-    const stock = start?.headquarters.stock ?? [];
     nodes.push(
-      countedLabel(
-        own.stock,
-        stock.reduce((sum, row) => sum + row.count, 0),
-      ),
-    );
-    const stockList = element('ul', 'editor-players__items');
-    for (const { good, count } of stock) {
-      const name = contentName(ctx.words, ctx.choices, 'good', good);
-      const key = `start.stock.${good}`;
-      stockList.append(
-        row(
-          name,
-          createStepper(own, {
-            key,
-            name,
-            range: STOCK,
-            value: count,
-            enabled: !blocked,
-            said: ctx.told(key),
-            set: (next, said) => stockEdit(seat, good, next, key, said),
-          }),
-          good,
-        ),
-      );
-    }
-    if (stock.length > 0) nodes.push(stockList);
-    const goods = ctx.choices.goods.filter((good) => !stock.some((row) => row.good === good.slug));
-    nodes.push(
-      adder(
-        LIST_KEYS.stock,
-        own.addGood,
-        goods,
-        blocked,
-        (good) => stockEdit(seat, good, STOCK.step, LIST_KEYS.stock, ''),
-        true,
-      ),
+      ...stockList({
+        words: ctx.words,
+        title: own.stock,
+        key: STOCK_KEY,
+        stock: start?.headquarters.stock ?? [],
+        enabled: !blocked,
+        goods: ctx.choices.goods,
+        goodName: (good) => contentName(ctx.words, ctx.choices, 'good', good),
+        goodIcons: ctx.goodIcons,
+        told: ctx.told,
+        set: (good, count, at, said) => stockEdit(seat, good, count, at, said),
+      }),
     );
     return nodes;
   }
@@ -269,62 +247,6 @@ export function createStartLists(
         else focusFirstKey(home(), [LIST_KEYS.buildings, PLACE_KEY], home());
       },
     });
-  }
-
-  /** A list's row: the thing's name, a good's after its icon, and its control. */
-  function row(name: string, control: HTMLElement, good?: string): HTMLElement {
-    const item = element('li', 'editor-players__item');
-    const text = element('span', 'editor-players__paper');
-    if (good !== undefined) {
-      text.innerHTML = goodIconMarkup(GOOD_ICON_PX);
-      const frame = text.querySelector<HTMLElement>('.on-good__frame');
-      if (frame !== null) ctx.goodIcons(frame, good, GOOD_ICON_PX);
-    }
-    text.append(name);
-    item.append(text, control);
-    return item;
-  }
-
-  /** „Dodaj …”: a select of what the list has not, which adds the picked one; its refusal said beside it. */
-  function adder(
-    key: string,
-    placeholder: string,
-    choices: readonly { readonly slug: string; readonly name: string; readonly detail?: string }[],
-    disabled: boolean,
-    add: (slug: string) => string | null,
-    goods = false,
-  ): HTMLElement {
-    const note = createNote();
-    const entries: DropdownChoice<string>[] = [
-      { id: '', label: placeholder, disabled: true },
-      ...choices.map((choice) => ({
-        id: choice.slug,
-        label: choice.name,
-        ...(choice.detail === undefined ? {} : { detail: choice.detail }),
-        ...(goods ? { goodId: choice.slug } : {}),
-      })),
-    ];
-    const pick = dropdownControl<string>({
-      label: placeholder,
-      className: 'on-res-select',
-      entries,
-      active: '',
-      ...(goods ? { icons: ctx.goodIcons } : {}),
-      onPick(slug) {
-        if (slug === '') return;
-        const refused = add(slug);
-        if (refused !== null) note.say(refused);
-        pick.setActive('');
-      },
-    });
-    pick.button.setAttribute(KEY_ATTRIBUTE, key);
-    pick.setDisabled(disabled || choices.length === 0);
-    const field = element('span', 'on-res-field editor-players__select editor-players__adder');
-    field.append(pick.root);
-    const holder = element('div', '');
-    holder.append(field, note.element);
-    note.clearsOnLeaving(holder);
-    return holder;
   }
 
   return { draw };
