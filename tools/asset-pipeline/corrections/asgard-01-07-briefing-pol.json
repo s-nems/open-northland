@@ -1,0 +1,38 @@
+{
+  "reason": "Angielska, polska i rosyjska odprawa misji 7 Asgardu nie mają bloków 'spieler_zahlt_tribut' (po zapłaceniu trybutu Hardradiemu) i 'spieler_attakiert_Byzanz' (po ataku na Bizancjum), choć strony 0015 i 0016 je dołączają; ma je tylko wersja niemiecka, więc gra pokazywała tekst niemiecki. Korekta dopisuje oba bloki przetłumaczone z niemieckiego za ostatnim blokiem pliku.",
+  "file": "campaigns/asgard/campaign_01_07/text/pol/briefings/briefings.txt",
+  "sha256": "329331255105c2a275531d2604eedc23e77566d602243cd02546f8ce3a8dd817",
+  "encoding": "windows-1250",
+  "lines": [
+    {
+      "from": "[blockend:14]",
+      "to": [
+        "[blockend:14]",
+        "",
+        "[blockstart:spieler_zahlt_tribut]",
+        "Generał Hardrada z zadowoleniem przyjął nasz trybut.",
+        "",
+        "Lecz gdy tylko księżniczka dowiedziała się o tej umowie, dumna córka cesarza Bizancjum stanęła przede mną.",
+        "",
+        "\"Czy ty nic nie zrozumiałeś? Naprawdę wierzysz, że Hardrada ma dość honoru, by zawrzeć pokój i złożyć broń? Nigdy! Poproszę ojca, by przez wzgląd na mnie ci wybaczył i zachował pokój między naszymi ludami! Czekajcie tu na mnie, aż wrócę.\"",
+        "",
+        "I rzeczywiście, po kilku godzinach księżniczka wróciła z dobrą nowiną. Cesarz wybaczył nam przez pamięć o uwolnieniu swojej córki. Co więcej, oddał nam nawet do dyspozycji kilku ze swoich najlepszych wojowników. Mieli nam pomóc w walce z Generałem.",
+        "[blockend:spieler_zahlt_tribut]",
+        "",
+        "[blockstart:spieler_attakiert_Byzanz]",
+        "Zaatakowaliśmy Bizancjum!",
+        "",
+        "Cesarz oniemiał na wieść o naszym występku, bo dotąd znał nas jako niezawodnych sojuszników i przyjaciół!",
+        "",
+        "\"Przez wzgląd na dawną przyjaźń mogę wam wybaczyć ten haniebny czyn. Lecz najpierw zapłaćcie 30 złotych monet kary za wasz postępek! Potem znów zapanuje pokój między naszymi ludami.",
+        "Do tego czasu trzymajcie się z dala od naszych dróg. Moi żołnierze zaatakują każdego, kto odważy się do nich zbliżyć!",
+        "",
+        "Jeśli jednak będziecie dalej z nami walczyć, nigdy nie poznacie końca waszej misji! Nie zapominajcie o tym!\"",
+        "",
+        "",
+        "Zapłać cesarzowi Bizancjum 30 złotych monet, aby przywrócić pokój.",
+        "[blockend:spieler_attakiert_Byzanz]"
+      ]
+    }
+  ]
+}

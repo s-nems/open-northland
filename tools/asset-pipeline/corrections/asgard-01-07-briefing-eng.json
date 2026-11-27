@@ -1,0 +1,37 @@
+{
+  "reason": "Angielska, polska i rosyjska odprawa misji 7 Asgardu nie mają bloków 'spieler_zahlt_tribut' (po zapłaceniu trybutu Hardradiemu) i 'spieler_attakiert_Byzanz' (po ataku na Bizancjum), choć strony 0015 i 0016 je dołączają; ma je tylko wersja niemiecka, więc gra pokazywała tekst niemiecki. Korekta dopisuje oba bloki przetłumaczone z niemieckiego za ostatnim blokiem pliku.",
+  "file": "campaigns/asgard/campaign_01_07/text/eng/briefings/briefings.txt",
+  "sha256": "296514fd3d8399a10d4d74674f84f8c779765d8fb5fd04847743e0682816714e",
+  "lines": [
+    {
+      "from": "[blockend:14]",
+      "to": [
+        "[blockend:14]",
+        "",
+        "[blockstart:spieler_zahlt_tribut]",
+        "General Hardradi gleefully accepted our tribute.",
+        "",
+        "But the moment the princess heard of the deal, the proud daughter of the Emperor of Byzantium stood before me.",
+        "",
+        "\"Have you understood nothing? Do you really believe Hardradi has the honour to make peace and lay down his arms? Never! I shall ask my father to forgive you for my sake and to keep the peace between our peoples! Wait here for me until I return.\"",
+        "",
+        "Indeed, after only a few hours the princess returned with good news. The Emperor forgave us in memory of his daughter's rescue. And what is more, he even placed some of his finest warriors at our disposal. They were to help us in the fight against the General.",
+        "[blockend:spieler_zahlt_tribut]",
+        "",
+        "[blockstart:spieler_attakiert_Byzanz]",
+        "We attacked Byzantium!",
+        "",
+        "The Emperor was speechless at our offence, since until now he had known us as reliable allies and friends!",
+        "",
+        "\"For the sake of our old friendship I may forgive you this outrage. But first pay 30 gold coins as a penalty for your deed! Then there may be peace between our peoples once more.",
+        "Until then, keep away from our roads. My soldiers will attack anyone who dares to come near them!",
+        "",
+        "But should you keep fighting us, you will never learn the end of your mission! Never forget this!\"",
+        "",
+        "",
+        "Pay the Emperor of Byzantium 30 gold coins to restore the peace.",
+        "[blockend:spieler_attakiert_Byzanz]"
+      ]
+    }
+  ]
+}
