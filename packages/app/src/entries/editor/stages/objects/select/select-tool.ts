@@ -161,7 +161,8 @@ export function createSelectTool(deps: SelectToolDeps): SelectTool {
       });
     }
     map.marks.selected(setSize(selection) === 0 ? null : selectedNodes());
-    if (hovered === null || (mode !== 'paste' && grabbed === null)) {
+    // A refused drop says why at the pointer until it moves on.
+    if (hovered === null || (mode !== 'paste' && grabbed === null && reason === null)) {
       map.ghost(null);
       return;
     }
@@ -244,6 +245,7 @@ export function createSelectTool(deps: SelectToolDeps): SelectTool {
   const planAt = (request: SetRequest, at: Tile): SetEdit | null => {
     const edit = plan(request);
     if (typeof edit !== 'string') return edit;
+    hovered = at;
     refused = { at, text: edit };
     draw();
     return null;

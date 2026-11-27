@@ -246,7 +246,7 @@ const drag = (
   press(canvas, 'pointerup', to.col, to.row, 0);
   press(canvas, 'click', to.col, to.row, 0);
 };
-const escape = (): void => {
+const pressEscape = (): void => {
   window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
 };
 /** The fixture's six nodes a row. */
@@ -461,7 +461,7 @@ describe('the Objects stage', () => {
     expect(props()?.textContent).toContain(
       'Nie zmieniono: zajęte: carrier (nie ma w grze), gracz 1 (czerwony).',
     );
-    escape();
+    pressEscape();
     expect(props()?.closest('section')?.hidden).toBe(true);
     expect(seen.selected.at(-1)).toBeNull();
     stage.dispose();
@@ -733,6 +733,171 @@ describe('the Objects stage', () => {
       null,
       'Nic tu nie stanęło: drzewa nie rosną w wodzie.',
     ]);
+    stage.dispose();
+  });
+});
+
+/** The fixture's tree on node (2, 0), its stone on (3, 1) and an empty node (0, 2). */
+const TREE_AT = { col: 2, row: 0 };
+const STONE_AT = { col: 3, row: 1 };
+const EMPTY_AT = { col: 0, row: 2 };
+const nodeOf = ({ col, row }: { col: number; row: number }) => row * NODE_WIDTH + col;
+/** The stage open with „Zaznacz” taken up. */
+async function selectingStage(...args: Parameters<typeof openedStage>) {
+  const opened = await openedStage(...args);
+  opened.stage.element.querySelectorAll<HTMLButtonElement>('.editor-objects__tool')[SELECT_TOOL]?.click();
+  return opened;
+}
+const key = (key: string, modifiers: { ctrlKey?: boolean } = {}): void => {
+  window.dispatchEvent(new KeyboardEvent('keydown', { key, ...modifiers }));
+};
+
+describe('„Zaznacz” of the Objects stage', () => {
+  it('copies a landscape object and pastes it where a click lands, also on another map, one undo step each', async () => {
+    const clipboard = createObjectClipboard();
+    const { stage, model, history, canvas, seen } = await selectingStage(undefined, undefined, clipboard);
+    click(canvas, TREE_AT.col, TREE_AT.row);
+    expect(seen.selected.at(-1)).toEqual([nodeOf(TREE_AT)]);
+    expect(stage.element.querySelector('.editor-objects__title:not([hidden])')?.textContent).toBe(
+      'tree 01 obiekt',
+    );
+    key('c', { ctrlKey: true });
+    key('v', { ctrlKey: true });
+    press(canvas, 'pointermove', EMPTY_AT.col, EMPTY_AT.row, 0);
+    expect(seen.ghosts.at(-1)).toBe('Kliknij, żeby wkleić');
+    click(canvas, EMPTY_AT.col, EMPTY_AT.row);
+    const { lanes, names } = model.main.terrain;
+    expect(names.objects[lanes.objectType[nodeOf(EMPTY_AT)] ?? NO_OBJECT]).toBe('tree 01');
+    expect(lanes.objectLevel[nodeOf(EMPTY_AT)]).toBe(lanes.objectLevel[nodeOf(TREE_AT)]);
+    expect(history.nextUndo?.name).toEqual({ key: 'objects.steps.paste', params: { count: 1 } });
+    // A paste onto an object is refused, said at the pointer, and changes nothing.
+    click(canvas, STONE_AT.col, STONE_AT.row);
+    expect(seen.ghosts.at(-1)).toBe('tree 01: zajęte: stone 01');
+    expect(history.nextUndo?.name).toEqual({ key: 'objects.steps.paste', params: { count: 1 } });
+    history.undo();
+    expect(lanes.objectType[nodeOf(EMPTY_AT)]).toBe(NO_OBJECT);
+    stage.dispose();
+    // The clipboard outlives the map: another map's stage pastes it.
+    const other = await selectingStage(openMapModel(openedFixture().map), undefined, clipboard);
+    key('v', { ctrlKey: true });
+    click(other.canvas, EMPTY_AT.col, EMPTY_AT.row);
+    expect(other.model.main.terrain.lanes.objectType[nodeOf(EMPTY_AT)]).not.toBe(NO_OBJECT);
+    other.stage.dispose();
+  });
+
+  it('moves the selection by a drag as one undo step, and refuses a drop onto another object', async () => {
+    const { stage, model, history, canvas, seen } = await selectingStage();
+    click(canvas, TREE_AT.col, TREE_AT.row);
+    drag(canvas, TREE_AT, EMPTY_AT);
+    const { lanes } = model.main.terrain;
+    expect([lanes.objectType[nodeOf(TREE_AT)], lanes.objectType[nodeOf(EMPTY_AT)]]).toEqual([NO_OBJECT, 0]);
+    expect(history.nextUndo?.name).toEqual({ key: 'objects.steps.move', params: { count: 1 } });
+    // The selection followed its tree.
+    expect(seen.selected.at(-1)).toEqual([nodeOf(EMPTY_AT)]);
+    drag(canvas, EMPTY_AT, STONE_AT);
+    expect(seen.ghosts.at(-1)).toBe('tree 01: zajęte: stone 01');
+    expect(lanes.objectType[nodeOf(EMPTY_AT)]).toBe(0);
+    history.undo();
+    expect(lanes.objectType[nodeOf(TREE_AT)]).toBe(0);
+    stage.dispose();
+  });
+
+  it('takes with a rectangle what „Zaznaczaj” names, adds with Shift and sums several up', async () => {
+    const { stage, canvas, seen } = await selectingStage();
+    const title = () =>
+      stage.element.querySelector('.editor-objects__props:not([hidden]) .editor-objects__title');
+    drag(canvas, { col: 0, row: 0 }, { col: 5, row: 3 });
+    // The tree, the stone, the wall, the shoal and both carriers.
+    expect(title()?.textContent).toBe('Zaznaczono 6 obiektów');
+    const chip = (label: string) =>
+      [
+        ...stage.element.querySelectorAll<HTMLButtonElement>(
+          '.editor-objects__select .editor-objects__filter',
+        ),
+      ]
+        .find((each) => each.textContent === label)
+        ?.click();
+    chip('Ławice ryb');
+    drag(canvas, { col: 0, row: 0 }, { col: 5, row: 3 });
+    expect(title()?.textContent).toBe('Ławica ryb');
+    click(canvas, TREE_AT.col, TREE_AT.row, true);
+    expect(title()?.textContent).toBe('Zaznaczono 2 obiekty');
+    expect(seen.rectangles).toBeGreaterThan(0);
+    stage.dispose();
+  });
+
+  it('removes the selection with Delete as one undo step, and lets it go with Esc', async () => {
+    const { stage, model, history, canvas, seen } = await selectingStage();
+    click(canvas, TREE_AT.col, TREE_AT.row);
+    key('Delete');
+    expect(model.main.terrain.lanes.objectType[nodeOf(TREE_AT)]).toBe(NO_OBJECT);
+    expect(history.nextUndo?.name).toEqual({ key: 'objects.steps.erase', params: { count: 1 } });
+    history.undo();
+    click(canvas, TREE_AT.col, TREE_AT.row);
+    pressEscape();
+    expect(seen.selected.at(-1)).toBeNull();
+    stage.dispose();
+  });
+
+  it('takes up „Zaznacz” and its paste with Ctrl + V from another tool, and Esc ends the paste first', async () => {
+    const { stage, canvas, seen } = await placingStage();
+    const tool = () =>
+      stage.element
+        .querySelectorAll<HTMLButtonElement>('.editor-objects__tool')
+        [SELECT_TOOL]?.getAttribute('aria-pressed');
+    stage.element.querySelectorAll<HTMLButtonElement>('.editor-objects__tool')[SELECT_TOOL]?.click();
+    click(canvas, TREE_AT.col, TREE_AT.row);
+    key('c', { ctrlKey: true });
+    stage.element.querySelectorAll<HTMLButtonElement>('.editor-objects__tool')[PLACE_TOOL]?.click();
+    key('v', { ctrlKey: true });
+    expect([tool(), seen.mouse.at(-1)]).toEqual(['true', 'wkleja']);
+    pressEscape();
+    expect(seen.mouse.at(-1)).toBe('zaznacza');
+    expect(seen.selected.at(-1)).toEqual([nodeOf(TREE_AT)]);
+    stage.dispose();
+  });
+
+  it('links a unit’s group and the rules that use it into Reguły, and gives the keyboard back to the link', async () => {
+    const model = openMapModel(openedFixture().map);
+    const { script } = model.main;
+    model.setDocument(
+      null,
+      'script',
+      {
+        ...script,
+        groups: [{ id: 'g1', kind: 'people', number: 4 }],
+        units: script.units.map((unit) =>
+          unit.id === 'u1' && unit.kind === 'person' ? { ...unit, group: 'g1' as const } : unit,
+        ),
+      },
+      ['units', 'rules'],
+    );
+    const { stage, canvas, seen } = await selectingStage(model);
+    click(canvas, 1, 1);
+    const link = [...stage.element.querySelectorAll<HTMLButtonElement>('.editor-objects__link')].find(
+      (each) => each.textContent === 'Grupa 4',
+    );
+    expect(stage.element.textContent).toContain('Żadna reguła go nie używa.');
+    link?.focus();
+    link?.click();
+    expect(seen.opened).toEqual(['g1']);
+    (document.activeElement as HTMLElement | null)?.blur();
+    stage.returned();
+    expect(document.activeElement?.textContent).toBe('Grupa 4');
+    stage.dispose();
+  });
+
+  it('shows a thing another stage asks for, selected and in view', async () => {
+    const { stage, seen } = await openedStage();
+    stage.showThing({ kind: 'landscape', node: nodeOf(STONE_AT) });
+    expect(seen.selected.at(-1)).toEqual([nodeOf(STONE_AT)]);
+    expect(seen.revealed.at(-1)).toEqual({
+      x0: STONE_AT.col,
+      x1: STONE_AT.col,
+      y0: STONE_AT.row,
+      y1: STONE_AT.row,
+    });
+    expect(stage.nameOf({ kind: 'landscape', node: nodeOf(STONE_AT) })).toBe('stone 01');
     stage.dispose();
   });
 });

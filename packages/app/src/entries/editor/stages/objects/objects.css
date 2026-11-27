@@ -287,6 +287,7 @@
     .editor-objects__options,
     .editor-objects__properties,
     .editor-objects__props,
+    .editor-objects__select,
     .editor-objects__eraser,
     .editor-objects__scatter,
     .editor-objects__mix,
@@ -353,7 +354,7 @@
   padding-top: 4px;
   border-top: 1px dashed var(--wood-lo);
 }
-/* A link in the stage's words: to Gracze. */
+/* A link in the stage's words: to Gracze, to a group or a rule in Reguły. */
 .on-hud .editor-objects__link {
   min-height: var(--editor-min-target);
   padding: 0 2px;
@@ -366,7 +367,33 @@
   text-underline-offset: 3px;
 }
 
-/* „Zaznacz”'s block: the selected unit's properties, its actions last. */
+/* „Zaznacz”'s block: the filter, what is selected, which scrolls, and the row of its actions, which
+   never scrolls off. */
+.on-hud .editor-objects__select {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+}
+.on-hud .editor-objects__selected {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+  overflow-y: auto;
+}
+.on-hud .editor-objects__links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 10px;
+}
+.on-hud .editor-objects__kinds {
+  margin: 0;
+  padding-left: 18px;
+}
 .on-hud .editor-objects__properties {
   display: flex;
   flex-direction: column;
@@ -392,6 +419,7 @@
 }
 .on-hud .editor-objects__actions {
   display: flex;
+  flex-shrink: 0;
   gap: 6px;
   padding-top: 4px;
 }

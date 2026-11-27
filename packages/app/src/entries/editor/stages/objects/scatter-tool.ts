@@ -131,6 +131,7 @@ export function createScatterTool(deps: ScatterToolDeps): ScatterTool {
   let stroke: { readonly sowing: Sowing; readonly scatter: ScatterStroke; ghosts: number } | null = null;
   /** Whether the outline and the word at the pointer are shown, so a tool put away hides them once. */
   let shown = false;
+  let ghosted = false;
   /** The estimate last read, by what it read: the node, the preset, the options and the map's edit. */
   let estimated: { readonly key: string; readonly text: string; readonly refused: boolean } | null = null;
   /** The ghosts' pictures by kind and level, each read once from the map's loader. */
@@ -205,9 +206,12 @@ export function createScatterTool(deps: ScatterToolDeps): ScatterTool {
     if (show || shown) map.outline(show ? at : null, shapeOf(sowing.options.size));
     shown = show;
     if (!scatters) {
-      map.ghost(null);
+      // The ghost is the tool chosen now's.
+      if (ghosted) map.ghost(null);
+      ghosted = false;
       return;
     }
+    ghosted = true;
     const preset = sowing.entry.label;
     if (at === null) {
       map.ghost(null);
