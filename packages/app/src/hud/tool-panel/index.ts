@@ -39,7 +39,7 @@ import { createDiplomacyWindow } from '../dom/diplomacy-window/index.js';
 import type { DiplomacySource } from '../dom/diplomacy-window/model.js';
 import { ACTION_ART_PX, paintedIcon, RESIDENTS_TOKEN } from '../dom/icons.js';
 import type { KnowledgeView } from '../dom/knowledge/context.js';
-import { createKnowledgeWindow } from '../dom/knowledge/window.js';
+import { createKnowledgeWindow, KNOWLEDGE_ART_PX } from '../dom/knowledge/window.js';
 import { minimapReserve } from '../dom/minimap-reserve.js';
 import {
   type BookView,
@@ -111,8 +111,6 @@ import { createToolWindows } from './windows.js';
 
 /** Painted-icon size in a window head (design px). */
 const TITLE_ART_PX = 43;
-/** The Knowledge window's head is compact, its tabs stand beside the title. */
-const KNOWLEDGE_ART_PX = 34;
 /** Design px between the notification column's foot and the minimap's top edge. */
 const NOTICE_MINIMAP_GAP = 16;
 

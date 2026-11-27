@@ -9,6 +9,8 @@ const WINDOW_MAX_W = 1080;
 const WINDOW_MAX_H = 720;
 /** Room kept on each side of the window. */
 const SIDE_GAP = 12;
+/** The window's painted art, design px: its head is compact, its tabs stand beside the title. */
+export const KNOWLEDGE_ART_PX = 34;
 
 /** As wide as the design allows, always in the middle of the screen. */
 export function knowledgeWindowWidth(screen: ScreenSize): number {
