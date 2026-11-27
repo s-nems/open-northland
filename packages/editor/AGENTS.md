@@ -129,6 +129,12 @@ applies; the design lives in [`docs/design/map-editor/`](../../docs/design/map-e
   drop their links out of the region; a move keeps its units and takes its objects off the old place,
   whose ground stays; a cut takes them off. Places, weather areas, add-on points and briefing views
   stay where they are. One edit is one step, refused when anything changed since it was planned.
+- A fill of a selection (`fill.ts`) is the brushes' writes over exactly the vertices inside it,
+  without a stamp's step to lower-ranked neighbours: „Wypełnij podłożem…” one material on every
+  vertex, „Zamień podłoże…” the second material on each vertex of the first, over the whole map
+  without a selection, „Ustaw wysokość…” one height. It is one terrain edit and one undo step,
+  written band by band of whole rows (`FILL_BAND_CELLS`) so the page draws between them, and it
+  refuses a fill that would change nothing or whose ground a full dictionary has no room for.
 - A height tool reads every height of a stamp before it writes one, tells the upkeep only heights
   it changed, and writes nothing above 250; a vertex an imported map holds higher stays until a
   tool lowers it (`cappedHeight`). „Nierówności” moves each covered vertex by the whole amount its
@@ -159,7 +165,7 @@ is no root barrel, so a folder's owner never edits a shared file. Tests mirror `
 | --- | --- |
 | `model/` | the map and its sub-maps as typed v1 documents, terrain lanes as dense typed arrays, change notices, the ids of new things; a region's lattice with its mirrors and half turn, resize |
 | `history/` | one undo history per map across stages: named steps, strokes grouped, byte and depth limits |
-| `terrain/` | ground materials and transitions, height and water brushes, tints, roads, weather areas, a region's copy, paste, move and cut (`region/`), a resize with its documents and edge bake (`resize/`), a blank map |
+| `terrain/` | ground materials and transitions, height and water brushes, the selection fills, tints, roads, weather areas, a region's copy, paste, move and cut (`region/`), a resize with its documents and edge bake (`resize/`), a blank map |
 | `objects/` | landscape objects, scatter presets, herds of animals and fish shoals, a seat's buildings, people, vehicles and signposts placed and edited one at a time (`owned.ts`), a selection of objects copied, pasted and moved (`selection.ts`, `set-edit.ts`, with the copies of units the region paste shares in `copies.ts`) and edited (`object-edit.ts`), the eraser's marks and removal, the census and the hits „Znajdź na mapie” reads |
 | `players/` | seats, relations, starts and kits |
 | `rules/` | the rule model (`script/`: edits of the script's rules with their undo steps, and the index of what names what), its sentence renderer (`sentences/`), the condition and action catalogue, and the forms of the Dodatki tab (`modules/`: edits of the script's modules and of the map's mode in the meta document) |

@@ -14,6 +14,15 @@ export {
   sameLayers,
   type TransitionVariant,
 } from './cell-fix.js';
+export {
+  beginFill,
+  type FillRefusal,
+  type FillRun,
+  fillCount,
+  fillRefusal,
+  groundCounts,
+  type SelectionFill,
+} from './fill.js';
 export { type GroundMaterial, type GroundRules, type GroundTool, groundRules } from './ground-rules.js';
 export { type GroundPaint, type GroundStroke, groundStroke } from './ground-stroke.js';
 export { HEIGHT_RANGE, NOISE_PATTERNS, STRENGTHS, type Strength } from './height-stroke.js';
