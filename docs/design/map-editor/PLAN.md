@@ -361,7 +361,7 @@ make two packages unsafe to run at the same time. Only the integrator edits the 
 | M5-D | Players stage sign-off | small | - | UI.md, mockup files | yes | done |
 | M5-01 | Roster, relations, lobby and start settings | medium | M5-D, M2-03, M2-05, M1-06b | - | no | done |
 | M5-02a | Starts and kits | medium | M5-01, M2-04b, M2-08, S3 | - | no | done |
-| M5-02b | Units, families, deleting a seat | medium | M5-02a | - | no | todo |
+| M5-02b | Units, families, deleting a seat | medium | M5-02a | - | no | done |
 | M5-02c | Buildings and people in the Objects stage | small | M5-02b, M4-01 | - | no | todo |
 | M5-03 | Computer plan tab | medium | M5-01, M6-02, M6-04 | - | no | todo |
 | M5-04 | Start comparison | medium | M5-02a, M3-01a | - | no | todo |
@@ -597,32 +597,6 @@ the shell rule that a click on a thing opens its stage (the 12 px rule); SPEC.md
 
 Verify: each move, paste and delete is one undo step; a pasted object off the map is refused with
 its reason; the hit test on a 1000 x 1000 map with dense scenery is measured.
-
-#### M5-02b Units, families, deleting a seat (medium)
-Goal: buildings with level and stock, settlers, vehicles, signposts and families as units, links by
-unit id, trade agreements of a building group, deleting a seat with what it owns.
-- Verify: unit tests that deleting a seat removes its units and empties the rule fields that name it,
-  and that deleting a unit drops the family links naming it; preview.
-- From the design gaps: „Oferty handlowe” (UI.md section 5): an offer is edited per building and
-  stored on its buildings group; the first offer of a building in no group creates the group. At
-  most 60 offers a map. A unit's fields no control edits (home and workplace, crew place,
-  experience, behaviour, gathered good, load) travel with it through move, copy and paste, and show
-  as the read-only line „Z mapy: …”; a converted unit of player 20 shows the chip „20 dzikie”.
-- From M6-06a: the siege names seats (stronghold, each target and its raider) and the format's fit
-  stage refuses a module that names a seat the map lacks (`assertMapModulesFitMap`): deleting such a
-  seat takes it out of the siege or switches the siege off, and the dialog says so.
-- From M6-06b: the gear schedule's seats, each hero's seat and the death drops' withheld seats name
-  seats too (`mapModuleSeats`). Deleting such a seat takes it out of the gear and death drops lists
-  (`setGearSeat`, `setWithheldSeat`, which refuse the last one: switch the add-on off then) and deletes
-  the seat's heroes (`deleteHero`, or switch the heroes off with the last).
-- From M5-02a: the node facts' byte is full (`NODE_FACT` walk, build, water, road, blocked, kept, held,
-  zone); what the ground itself allows sits in a second lane, `NodeFactsAnswer.ground` (`GROUND_FACT`
-  walk, build, plant). A package that needs another bit adds it there or folds `blocked`, `kept` and
-  `held`, which never hold together, into a 2-bit take field with the sim's tests in the same commit.
-- From M5-02a: a placed unit goes through `placeShapes` (`packages/editor/src/players/placing.ts`),
-  which reads every unit of the documents, all seats, closed ones included, and keeps the game's load
-  rules for settlers (off doors and walled nooks). A building pushes only units of the start being
-  edited (`standingOf(units, ground, start ids)`); any other unit in its way refuses the edit, named.
 
 #### M5-02c Buildings and people in the Objects stage (small)
 Goal: the „Budynki i ludzie” category of the Objects stage places, selects and edits units outside a
