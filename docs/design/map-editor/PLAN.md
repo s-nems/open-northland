@@ -645,13 +645,15 @@ opens it (SPEC.md "Storage shared with the game", UI.md "First screen, library, 
 - From the design gaps: UI.md "Loading an original-format map" is the flow: progress with „Anuluj”,
   the list of an archive's maps, „Mapa wczytana” with „Nie przeniesiono”, „Zachowano jako tekst” and
   „Zmieniono przy konwersji”, the summary for several maps, and a refusal as one sentence on the line
-  beside the buttons with the table of reasons, each saying what the map lacks and what to pick. The dialog names a copy that is a draft:
-  stored as an editor map, a converted original meets validation stages 7 and 10, which it never
-  met as an original, so say in the report how many corpus maps become drafts this way.
-- Left for later: the conversion's rows live only for the copy's first opening in the window that
-  loaded it (no record or format field keeps them); downscaling an over-cap picture and listing it
-  waits for the importer to report it in structure (From M0-S7); joining sub-maps at the local import
-  waits too (From M1-07b).
+  beside the buttons with the table of reasons, each saying what the map lacks and what to pick. The
+  dialog names a copy that is a draft: stored as an editor map, a converted original meets validation
+  stages 7 and 10, which it never met as an original, so say in the report how many corpus maps
+  become drafts this way.
+- The conversion's losses are rows of Sprawdzenie (`conversionCheck`, `*.converted*` ids) only on the
+  copy's first opening in the window that loaded it: no record or format field keeps them. The lines
+  it kept as text are the rows of `rules.rawLine` and the kept-rows checks. Left for later:
+  downscaling an over-cap picture and listing it, which waits for the importer to report it in
+  structure (From M0-S7), and joining sub-maps at the local import (From M1-07b).
 - From M1-06a: with `origin.kind: 'editor'` every lifted corpus map passes stage 7: the lift writes
   only names the pack has, and a line naming another stays raw. 20 of the 179 fail stage 10
   (`playable.personSeatWithoutUnit`), the maps a copy would open as a draft. The import's warnings

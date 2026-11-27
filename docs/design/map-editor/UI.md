@@ -344,11 +344,12 @@ format it is: the editor tells an editor zip from an original archive by its con
    converted to Ogg Opus with the sizes, painted roads that became roads of the match, rules whose
    condition the game never meets). A copy the game would refuse says so first, on a parchment note:
    „Kopia jest wersją roboczą. Gra jej nie wczyta, dopóki tego nie poprawisz: …”, the first blocking
-   reason, a player named as the editor names it („Gracz 0 (niebieski)”). Buttons: the way to that
-   reason's fix where the editor has one, labelled as the standing notice labels it („Pokaż gracza”,
-   „Pokaż puste pola”), and „OK” (primary). The lists show on the copy's first opening in the window
-   that loaded it and are not stored with the map. With every list empty and nothing blocking, the
-   dialog is the toast „Mapa „{title}” wczytana jako kopia w nowym formacie. Wszystko się przeniosło.”
+   reason, a player named as the editor names it („Gracz 0 (niebieski)”). Buttons: for a draft
+   „Otwórz Sprawdzenie”, which opens it at that row, and „OK” (primary). The note under „Zachowano jako
+   tekst” also says Sprawdzenie lists those lines. „Nie przeniesiono” is shown, and its rows are rows
+   of Sprawdzenie, on the copy's first opening in the window that loaded it; they are not stored with
+   the map. With every list empty and nothing blocking, the dialog is the toast „Mapa „{title}”
+   wczytana jako kopia w nowym formacie. Wszystko się przeniosło.”
 4. *Result, several maps.* „Moje mapy” shows the new cards and one dialog, „Wczytano 2 z 3 map”,
    which says the copies are saved in „Moje mapy” and lists every map: a converted one with „Nie
    przeniesiono: 2, zachowano jako tekst: 14, zmieniono: 1. Szczegóły zobaczysz, gdy otworzysz tę
@@ -1528,10 +1529,10 @@ export note and „Zapisz do pliku” or „Zapisz do pliku (wersja robocza)”.
 - A computer player without a unit is a „Warto sprawdzić” row. On a Potyczka, a seat a person may take
   that has units but no headquarters is a „Warto sprawdzić” row too (the game accepts it, FORMAT.md
   "Places, groups, units"); on a Scenariusz it is no row.
-- What an import of an original-format map could not carry over or kept as text (section 2 "Loading
-  an original-format map") are „Warto sprawdzić” rows on the copy's first opening in the window that
-  loaded it: one row per kind of finding with its count, „Pokaż każdą” where the things can be shown,
-  and „Tak ma być”. They are not stored with the map, so a later opening lists none.
+- What an import of an original-format map could not carry over (section 2 "Loading an
+  original-format map") are „Warto sprawdzić” rows on the copy's first opening in the window that
+  loaded it, one row per kind with its count and „Tak ma być”; they are not stored with the map, so a
+  later opening lists none. What it kept as text are the rows of raw lines and kept rows, which stay.
 - A closed player with units or with rules that name it gives the two rows of section 5 "Zamknięty
   gracz"; a trade offer at a building of a player no computer runs gives one row (section 5 „Oferty
   handlowe”).
