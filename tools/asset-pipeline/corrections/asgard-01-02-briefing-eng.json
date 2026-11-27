@@ -1,5 +1,5 @@
 {
-  "reason": "Książę czeka przy ruinach na wschód od Ratyzbony (Ratingen), około 70 węzłów za ostatnimi domami osady, a strona po spotkaniu księżniczki kazała go szukać na zachód od niej. Informator i obszar odsłaniany przez skrypt wskazują właściwe miejsce. Strona o skrzyniach Norn odsyłała do okna 'Dodatki' z ikoną skrzyni po lewej stronie ekranu; u nas papiery ze skrzyń są na karcie 'Papiery' okna 'Budowanie', a 'Dodatki' to sekcja Asystenta (rosyjska wersja już tak mówi).",
+  "reason": "Książę czeka przy ruinach na wschód od Ratyzbony (Ratingen), około 70 węzłów za ostatnimi domami osady, a strona po spotkaniu księżniczki kazała go szukać na zachód od niej. Informator i obszar odsłaniany przez skrypt wskazują właściwe miejsce. Strona o skrzyniach Norn odsyłała do okna 'Dodatki' z ikoną skrzyni po lewej stronie ekranu; u nas papiery ze skrzyń są na karcie 'Papiery' okna 'Budowanie', a 'Dodatki' to sekcja Asystenta (rosyjska wersja już tak mówi). Strona o rozbudowie warsztatu ciesielskiego obiecywała, że cieśla zrobi potem drewniane włócznie; w paczce robi je płatnerz, więc strona mówi teraz, gdzie i kto je robi (okup dla czerwonego wymaga 20 włóczni).",
   "file": "campaigns/asgard/campaign_01_02/text/eng/briefings/briefings.txt",
   "sha256": "d10174a713a24df813acf994e0cda4ad4e0a962cd12e1699aaf4bdab5807504c",
   "lines": [
@@ -10,6 +10,10 @@
     {
       "from": "Use the \"Extras\" window (the chest icon on the left-hand-side of the screen) to select and employ a scroll.",
       "to": "Use the \"Papers\" tab of the \"Construction\" window (the \"Build\" button on the bottom bar) to select and employ a scroll."
+    },
+    {
+      "from": "Once he has gained enough experience at making furniture, he will even be able to make wooden spears. ",
+      "to": "Wooden spears, however, are made by the armourer in the armourer's shop. A woodcutter with enough experience can become one."
     }
   ]
 }
