@@ -15,6 +15,10 @@ import {
   triangleKinds,
 } from './transition-rule.js';
 
+/** In place of the rule's answer for a layer of a cell the map before an edit did not have, which
+ *  never equals an answer the rule gives. */
+export const UNANSWERED = 0xffff;
+
 /** The transition overlays of one terrain edit. */
 export interface TransitionBake {
   /**
@@ -27,6 +31,10 @@ export interface TransitionBake {
   rewrite(box: CellBox): void;
   /** Gives the cells of `box` outside `picks` the rule's overlays in every layer, whatever they held. */
   reset(box: CellBox): void;
+  /** {@link rewrite} against `before`, the rule's answers on the map before the edit over the cells of
+   *  `box` in the order {@link ruledLayers} gives them, {@link UNANSWERED} for a cell that map did not
+   *  have: a resize reads them off the map it replaces, whose edge lay elsewhere. */
+  rewriteFrom(box: CellBox, before: Uint16Array): void;
 }
 
 /** The transition overlays of `terrain` through `edit`, by the rule `rules`. */
@@ -50,9 +58,10 @@ export function transitionBake(
     return overlayValue(edit.nameIndex('transitions', record), pairOfCorners(triangle, ruledCorners(answer)));
   };
 
-  /** Settles the cells of `box` outside `picks`: every one by the rule where `all`, else as
-   *  {@link TransitionBake.rewrite} says. */
-  const bake = (box: CellBox, all: boolean): void => {
+  /** Settles the cells of `box` outside `picks` against the rule's answers on the map before the edit:
+   *  those of `before`, read through the edit where `before` is `'edit'`, and none where it is null, so
+   *  every cell takes the rule's overlays. */
+  const bake = (box: CellBox, before: Uint16Array | 'edit' | null): void => {
     knowKinds();
     const around = growBox(box, OVERLAY_REACH, width, height);
     const now = triangleKinds(
@@ -62,20 +71,21 @@ export function transitionBake(
       (cell) => kindOf(lanes.groundB[cell] ?? 0),
     );
     const ruled = ruledLayers(width, height, now, box, rules.drawn);
-    const ruledBefore = all
-      ? null
-      : ruledLayers(
-          width,
-          height,
-          triangleKinds(
+    const ruledBefore =
+      before !== 'edit'
+        ? before
+        : ruledLayers(
             width,
-            around,
-            (cell) => kindOf(edit.before('groundA', cell)),
-            (cell) => kindOf(edit.before('groundB', cell)),
-          ),
-          box,
-          rules.drawn,
-        );
+            height,
+            triangleKinds(
+              width,
+              around,
+              (cell) => kindOf(edit.before('groundA', cell)),
+              (cell) => kindOf(edit.before('groundB', cell)),
+            ),
+            box,
+            rules.drawn,
+          );
     /** Gives one layer of a cell, at `slot` of the answers, the rule's overlay or the value it held
      *  before the edit. */
     const settle = (
@@ -114,7 +124,8 @@ export function transitionBake(
   };
 
   return {
-    rewrite: (box) => bake(box, false),
-    reset: (box) => bake(box, true),
+    rewrite: (box) => bake(box, 'edit'),
+    reset: (box) => bake(box, null),
+    rewriteFrom: bake,
   };
 }

@@ -1,0 +1,145 @@
+import type { Language } from '@open-northland/data';
+import {
+  BriefingDocument,
+  type DecodedTerrain,
+  type Header,
+  MAP_FORMAT_VERSION,
+  type MapDocumentKind,
+  type MapDocuments,
+  MetaDocument,
+  ScriptDocument,
+  StringsDocument,
+} from '@open-northland/data/map-format';
+import type { CopyStamp } from '../io/index.js';
+import { type CellSize, sideRefusal } from '../model/index.js';
+import type { GroundRules } from './ground-rules.js';
+
+/** Who makes a new map: its identity, and the language every text of it must carry. */
+export interface BlankMapMaker {
+  readonly stamp: CopyStamp & { readonly title: MetaDocument['title'] };
+  readonly language: Language;
+}
+
+/** The first folder of a new script (FORMAT.md "Script document"). */
+const FIRST_FOLDER = 'f1';
+
+/**
+ * A new map of `size` cells and one ground, the material `ground` (FORMAT.md "Terrain document"): every
+ * vertex holds it and both triangles of each cell its pattern there, as a stroke bakes it, so no
+ * transition lies anywhere; it stands flat at height 0, untinted, with nothing on it. Its script holds
+ * no seat and one empty folder, its texts and briefing nothing; it is a scenario, a kind whose defaults
+ * write nothing into the script. Throws a RangeError for a side `sideRefusal` refuses or a ground no
+ * tool paints. It costs one pass over the cells.
+ */
+export function blankMap(
+  size: CellSize,
+  ground: string,
+  rules: GroundRules,
+  maker: BlankMapMaker,
+): MapDocuments {
+  for (const side of [size.width, size.height]) {
+    const refused = sideRefusal(side);
+    if (refused !== null) throw new RangeError(`blank map: a side of ${side} cells is refused (${refused})`);
+  }
+  const material = rules.materials.find(({ name }) => name === ground);
+  if (material?.tool == null) throw new RangeError(`blank map: no tool paints ${ground}`);
+  const { id } = maker.stamp;
+  const header = (document: MapDocumentKind): Header => ({ document, format: MAP_FORMAT_VERSION, map: id });
+  return {
+    meta: MetaDocument.parse({
+      header: header('meta'),
+      identity: { id, revision: 1, created: maker.stamp.made, saved: maker.stamp.made },
+      title: maker.stamp.title,
+      language: maker.language,
+      kind: 'scenario',
+      ending: { choice: 'ownRules' },
+      checkedAgainst: { pack: maker.stamp.pack },
+      origin: { kind: 'editor' },
+      listing: { types: ['userSinglePlayer'] },
+      subMaps: [],
+      assets: [],
+      intended: [],
+    }),
+    main: {
+      terrain: blankTerrain(
+        { document: 'terrain', format: MAP_FORMAT_VERSION, map: id },
+        size,
+        rules,
+        ground,
+      ),
+      script: ScriptDocument.parse({
+        header: header('script'),
+        seats: [],
+        relations: [],
+        relationLocks: [],
+        places: [],
+        groups: [],
+        signals: [],
+        tributes: [],
+        units: [],
+        families: [],
+        start: { papers: [], permissions: [], weather: [] },
+        folders: [{ id: FIRST_FOLDER, rules: [] }],
+        computer: [],
+        modules: {},
+        unparsed: [],
+      }),
+      strings: StringsDocument.parse({ header: header('strings'), texts: {} }),
+      briefing: BriefingDocument.parse({ header: header('briefing'), pages: [] }),
+    },
+    subMaps: new Map(),
+  };
+}
+
+/** The terrain of {@link blankMap}: the material `ground` everywhere. */
+function blankTerrain(
+  header: DecodedTerrain['header'],
+  { width, height }: CellSize,
+  rules: GroundRules,
+  ground: string,
+): DecodedTerrain {
+  const rank = rules.rankOf(ground);
+  const cells = width * height;
+  const patterns: string[] = [];
+  const indexOf = new Map<string, number>();
+  const pattern = new Uint16Array(cells);
+  for (let row = 0; row < height; row++) {
+    for (let column = 0; column < width; column++) {
+      const name = rules.patternAt(rank, column, row);
+      let index = indexOf.get(name);
+      if (index === undefined) {
+        index = patterns.push(name) - 1;
+        indexOf.set(name, index);
+      }
+      pattern[row * width + column] = index;
+    }
+  }
+  const none = new Uint32Array(0);
+  return {
+    header,
+    width,
+    height,
+    materials: { names: [ground], cells: new Uint16Array(cells) },
+    ground: { patterns, a: pattern, b: pattern.slice() },
+    transitions: {
+      records: [],
+      a1: new Uint16Array(cells),
+      b1: new Uint16Array(cells),
+      a2: new Uint16Array(cells),
+      b2: new Uint16Array(cells),
+    },
+    elevation: new Uint8Array(cells),
+    shade: { cells: none, values: new Uint8Array(0) },
+    roughness: { nodes: none, values: new Uint8Array(0) },
+    roads: { nodes: none },
+    objects: {
+      types: [],
+      nodes: none,
+      type: new Uint16Array(0),
+      level: new Uint8Array(0),
+      owners: { nodes: none, seats: new Uint8Array(0) },
+    },
+    fish: [],
+    picks: { transitions: none },
+  };
+}

@@ -1,3 +1,4 @@
+export { type BlankMapMaker, blankMap } from './blank-map.js';
 export { BRUSH_SIZE, type Brush, type BrushShape, brushFootprint } from './brush.js';
 export { type BrushStroke, type BrushTool, beginBrushStroke, type Stroke } from './brush-stroke.js';
 export {
@@ -17,6 +18,8 @@ export { type GroundMaterial, type GroundRules, type GroundTool, groundRules } f
 export { type GroundPaint, type GroundStroke, groundStroke } from './ground-stroke.js';
 export { HEIGHT_RANGE, STRENGTHS, type Strength } from './height-stroke.js';
 export { TILING_BLOCKS } from './pattern-tile.js';
+export type { PlaceLoss, ScriptLosses, SiegeLoss } from './resize/documents.js';
+export { commitResize, losesAnything, type MapResize, planResize, type ResizeLosses } from './resize/plan.js';
 export { beginRoadStroke, ROAD_WIDTH, type RoadMode, type RoadStroke, roadFootprint } from './road-stroke.js';
 export {
   shadeReachOfElevation,

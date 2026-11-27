@@ -44,7 +44,8 @@ export interface UpkeepOptions {
 export interface TerrainUpkeep {
   /** The brush covered the vertices of the cells `cells`, whatever it changed there. */
   covered(cells: ArrayLike<number>): void;
-  /** The pattern of triangle `a` or `b` of the cell `(column, row)` changed. */
+  /** The pattern of triangle `a` or `b` of the cell `(column, row)` changed; a cell off the map is one a
+   *  resize cut off, whose triangle the nodes on the map's edge lost. */
   patternChanged(column: number, row: number, triangle: 'a' | 'b'): void;
   /** The ground patterns of cells inside `box` changed, each already told to `patternChanged`. */
   groundChanged(box: CellBox): void;
@@ -182,7 +183,7 @@ export function terrainUpkeep(
       for (const [dx, dy] of triangle === 'a' ? TRIANGLE_A_NODES : TRIANGLE_B_NODES) {
         const x = hx + dx;
         const y = hy + dy;
-        if (x < 0 || x >= nodeWidth || y >= nodeHeight) continue;
+        if (x < 0 || y < 0 || x >= nodeWidth || y >= nodeHeight) continue;
         const node = y * nodeWidth + x;
         if (lanes.roughness[node] !== NO_ROUGHNESS_EXCEPTION)
           edit.set('roughness', node, NO_ROUGHNESS_EXCEPTION);

@@ -68,7 +68,7 @@ export const LAYERS_PER_CELL = LAYERS * TRIANGLES;
 const TOP_BIT = 31;
 
 /** How many cells from the map's edge its frame reaches, where the rule lays no overlay. */
-const FRAME_CELLS = 2;
+export const FRAME_CELLS = 2;
 
 /**
  * How far, in cells, the ground of a triangle reaches into the rule's answers: a triangle's corners

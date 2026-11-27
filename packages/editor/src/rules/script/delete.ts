@@ -103,6 +103,19 @@ export function deleteFromScript(script: ScriptDocument, id: ScriptThing): Scrip
   return { base: script, ...cleared, step: ruleStep(step) };
 }
 
+/**
+ * The script without the places `ids`, all at once: every field that names one is emptied as
+ * {@link deleteFromScript} empties it for one place. The same script when it holds none of them.
+ */
+export function withoutPlaces(
+  script: ScriptDocument,
+  ids: ReadonlySet<PointId | AreaId | SquareId>,
+): Pick<ScriptEdit, 'script' | 'parts'> {
+  const places = script.places.filter((place) => !ids.has(place.id));
+  if (places.length === script.places.length) return { script, parts: [] };
+  return clearReferences({ ...script, places }, ids, 'clear');
+}
+
 const DELETED: readonly (readonly ['places' | 'groups' | 'tributes' | 'signals', RuleStep])[] = [
   ['places', 'deletePlace'],
   ['groups', 'deleteGroup'],
