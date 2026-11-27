@@ -560,9 +560,15 @@ where it misses its target.
 - From M4-04: „Zaznacz” of Obiekty on a blank 1000 x 1000 map with a tree on a quarter of its nodes
   (1,000,000), headless Chromium, Apple M2 Pro, load 14 to 18 on 10 cores, main-thread time of the
   input's handlers: a click that selects 0.6 ms median and 1.6 ms p95, a move of the pointer under
-  0.1 ms; at 20 % zoom the release of a rectangle of 2,205 objects 5.6 ms, and a paste of those 2,205
-  objects 2.6 ms median a move of its ghost (`ghostNodes` costs the copy's things and draws those in
-  view as node diamonds). A paste or a move plans with a pass over the units (`planSetEdit`).
+  0.1 ms. A selection holds at most 100,000 things (`MOST_SELECTED`). On a 500 x 500 map with a tree
+  on every node, a 2560 x 1440 window at 20 %, load 15 to 17: a rectangle of 44,176 trees takes
+  102 ms from its release to the second frame, a Shift + rectangle to 88,780 takes 92 ms, one past the
+  most 30 ms, as it only counts. A ghost finds its nodes by the rows of the copy the view shows
+  (`select/shift-rows.ts`): 0.016 ms a move at 120,000 things and 0.069 ms at 800,000 (Node, view of
+  120 x 80 nodes), its rows built once in 6 and 23 ms; drawing 44,000 ghost diamonds in that window
+  costs 4.8 ms median a move of a paste and 8.3 ms of a drag. Past 1,000 selected things in view the
+  rings are dots (`marks.ts`). A paste or a move plans with a pass over the units (`planSetEdit`),
+  once the pointer rests on a node and at the click.
 - From M8-04: the check's costs are in the M8-04 report; the check worker holds a second copy of the
   map's lanes beside the save worker's.
 - From M2-08: the baseline of the world's rebuild, headless Chromium 159 on an Apple M2 Pro at a load
@@ -699,8 +705,7 @@ decides.
 - From M10-03: the help (`entries/editor/help/`, words in `i18n/editor/<lang>/help.ts`) describes
   only what had landed. Add, in all seven languages, what lands beside it: the selection fills and
   „Nierówności” (M3-08) in the Teren paragraph of „Etapy”, whose sentence says „Nierówności” does
-  not work yet; the object multi-selection (M4-04) in the Obiekty paragraph, and its keys and mouse
-  as rows of „Mysz i klawisze” (`MOUSE_ROWS`, `KEY_ROWS` in `help/help.ts`); sub-maps (M9-04) in
+  not work yet; sub-maps (M9-04) in
   „Mapy i gra” with the sub-map switch of the top bar. The pass's help step
   (`scripts/test-modes/editor/help.mjs`) checks the pages by their tabs only.
 
