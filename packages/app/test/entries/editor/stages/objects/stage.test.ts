@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
 
+import { HALF_CELLS_PER_CELL } from '@open-northland/data';
 import { groundTable, MAX_LONG_LIST_ENTRIES } from '@open-northland/data/map-format';
 import { createHistory } from '@open-northland/editor/history';
 import { type MapModel, NO_OBJECT, openMapModel, scopeOf } from '@open-northland/editor/model';
-import { landscapeKinds } from '@open-northland/editor/objects';
+import { landscapeKinds, MOST_SELECTED } from '@open-northland/editor/objects';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { OBJECT_TYPES, openedFixture, SUB_MAP } from '../../../../../../editor/test/fixtures/map.js';
 import { openGround, uniformGround } from '../../../../../../editor/test/support/ground.js';
@@ -40,6 +41,8 @@ const SELECT_TOOL = 2;
 const ERASE_TOOL = 3;
 /** A meadow wide enough for a stroke's stamps to sow before it ends, and a stroke's seed. */
 const MEADOW_SIZE = 12;
+/** A meadow of 230 x 230 cells, whose every node holds a tree: more than a selection holds. */
+const CROWDED_SIZE = 230;
 const FAR_NODE = 20;
 const STROKE_SEED = 7;
 /** The fixture's node (4, 0), the vertex of a cell whose triangles and those round it are water. */
@@ -870,6 +873,24 @@ describe('„Zaznacz” of the Objects stage', () => {
     click(canvas, TREE_AT.col, TREE_AT.row, true);
     expect(title()?.textContent).toBe('Zaznaczono 2 obiekty');
     expect(seen.rectangles).toBeGreaterThan(0);
+    stage.dispose();
+  });
+
+  it('refuses a rectangle that would take more than a selection holds, saying how many it would take', async () => {
+    const { model } = openGround(uniformGround(CROWDED_SIZE, CROWDED_SIZE, 'meadow green', 'meadow 01'));
+    const nodes = CROWDED_SIZE * HALF_CELLS_PER_CELL * CROWDED_SIZE * HALF_CELLS_PER_CELL;
+    const edit = model.editTerrain(null);
+    const tree = edit.nameIndex('objects', 'tree 01');
+    for (let node = 0; node < nodes; node++) edit.set('objectType', node, tree);
+    edit.finish({ name: { key: 'test', params: {} }, stage: 'objects' });
+    const { stage, canvas, seen } = await selectingStage(model);
+    const last = CROWDED_SIZE * HALF_CELLS_PER_CELL - 1;
+    drag(canvas, { col: 0, row: 0 }, { col: last, row: last });
+    const said = seen.toasts.at(-1) ?? '';
+    expect(said).toMatch(/^Zaznaczenie objęłoby .+, a mieści najwyżej .+\.$/);
+    // Every tree and the fixture's units.
+    expect(said.replace(/\D/g, '')).toBe(`${nodes + model.main.script.units.length}${MOST_SELECTED}`);
+    expect(seen.selected.filter((ringed) => ringed !== null)).toEqual([]);
     stage.dispose();
   });
 

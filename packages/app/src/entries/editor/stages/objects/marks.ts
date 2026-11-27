@@ -23,6 +23,11 @@ const FOUND_INK_WIDTH_PX = 5;
  *  design values. */
 const SELECTED_RADIUS_PX = { x: 30, y: 16 } as const;
 const SELECTED_LIGHT = 0xf3c55a;
+/** The most selected things in view drawn with their rings; past it each is a gold diamond this many px
+ *  across either way from its node, as tens of thousands of rings would take seconds to draw. Editor
+ *  design values. */
+const MOST_RINGS = 1000;
+const SELECTED_DOT_PX = { x: 6, y: 3.5 } as const;
 const RECTANGLE_ALPHA = 0.12;
 /** A shoal's mark while the shoal is chosen: its node's diamond, half a cell wide and tall, in the fish
  *  tint over a dark line. Editor design values. */
@@ -202,8 +207,21 @@ export function createObjectMarks(elevation: ElevationField, nodes: NodeGrid): O
   };
   const drawSelection = (): void => {
     selection.clear();
-    if (chosen !== null)
+    if (chosen === null) return;
+    let shown = 0;
+    eachShown(chosen, () => shown++);
+    if (shown <= MOST_RINGS) {
       eachShown(chosen, (hx, hy) => strokeRing(selection, hx, hy, SELECTED_RADIUS_PX, SELECTED_LIGHT));
+      return;
+    }
+    const dx = SELECTED_DOT_PX.x / scale;
+    const dy = SELECTED_DOT_PX.y / scale;
+    eachShown(chosen, (hx, hy) => {
+      const x = xOf(hx, hy);
+      const y = yOf(hx, hy);
+      selection.poly([x, y - dy, x + dx, y, x, y + dy, x - dx, y]);
+    });
+    selection.fill({ color: SELECTED_LIGHT });
   };
   /** The rectangle through the flat places of the box's corner nodes. */
   const drawRectangle = (): void => {

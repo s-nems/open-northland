@@ -1,8 +1,9 @@
 import { HALF_CELLS_PER_CELL } from '@open-northland/data';
 import type { History } from '@open-northland/editor/history';
-import { type MapModel, type MapScopeModel, placedNode } from '@open-northland/editor/model';
+import type { MapModel, MapScopeModel } from '@open-northland/editor/model';
 import {
   type CategoryFilter,
+  type CopiedObjects,
   commitSetEdit,
   copyFits,
   copyObjects,
@@ -24,7 +25,6 @@ import {
   seatedOn,
   setSize,
   shiftBetween,
-  shiftedNode,
 } from '@open-northland/editor/objects';
 import type { EditorMessages } from '../../../../../i18n/editor/index.js';
 import { bcp47Tag, formatMessage, pluralForm } from '../../../../../i18n/index.js';
@@ -37,6 +37,7 @@ import { askAboutGroups } from '../group-question.js';
 import type { ObjectsMap } from '../map.js';
 import type { ObjectClipboard } from './clipboard.js';
 import { holdsThing, joined, type Thing, thingAt, thingSet, thingsIn, toggled } from './hit.js';
+import { type ShiftRows, shiftRows } from './shift-rows.js';
 
 /** The keys the mouse line names for „Zaznacz”, as the keyboard prints them. */
 const ESC_KEY = 'Esc';
@@ -117,10 +118,10 @@ export function createSelectTool(deps: SelectToolDeps): SelectTool {
   const region = deps.words.terrain.region;
   let selection: ObjectSet = NO_OBJECTS;
   let mode: 'select' | 'paste' = 'select';
-  /** The node a press took hold of the selection on, while its drag lasts, and the nodes of the things
-   *  it carries. */
+  /** The node a press took hold of the selection on, while its drag lasts, and the shifts from it of the
+   *  things it carries. */
   let grabbed: Tile | null = null;
-  let carried: readonly LatticeNode[] = [];
+  let carried: ShiftRows | null = null;
   /** Whether the press of the drag held Shift: its rectangle adds to the selection. */
   let adding = false;
   let hovered: Tile | null = null;
@@ -169,7 +170,8 @@ export function createSelectTool(deps: SelectToolDeps): SelectTool {
               ],
       });
     }
-    map.marks.selected(rings);
+    if (drawnRings !== rings) map.marks.selected(rings);
+    drawnRings = rings;
     // A refused drop says why at the pointer until it moves on.
     if (hovered === null || (mode !== 'paste' && grabbed === null && reason === null)) {
       map.ghost(null);
@@ -193,16 +195,30 @@ export function createSelectTool(deps: SelectToolDeps): SelectTool {
   const tooManyText = (count: number): string =>
     formatMessage(pluralForm(count, own.tooMany, bcp47Tag()), { count, most: MOST_SELECTED });
   const sameNode = (a: Tile, b: Tile): boolean => a.col === b.col && a.row === b.row;
+  /** What a paste of each copy leaves out on this map, by the list of seats it was counted for. */
+  const lackingSeen = new WeakMap<
+    CopiedObjects,
+    { readonly seats: MapScopeModel['script']['seats']; readonly seatless: number; readonly unowned: number }
+  >();
   /** What a paste of the clipboard leaves out on this map, as the region's ghost says it before the
-   *  click: the units of a seat the map lacks and the owner of such a seat's walls and gates. */
+   *  click: the units of a seat the map lacks and the owner of such a seat's walls and gates. Counted once
+   *  per copy and list of seats, never per move of the pointer. */
   const lackingText = (): string[] => {
     const copied = deps.clipboard.held?.copied;
     if (copied === undefined) return [];
-    const seats = new Set(scope.script.seats.map((entry) => entry.seat));
-    const seatless = copied.units.filter(({ thing }) => !seatedOn(seats, thing.seat)).length;
-    const unowned = copied.landscape.filter(
-      ({ thing }) => thing.owner !== null && !seats.has(thing.owner),
-    ).length;
+    const { seats: listed } = scope.script;
+    let known = lackingSeen.get(copied);
+    if (known?.seats !== listed) {
+      const seats = new Set(listed.map((entry) => entry.seat));
+      known = {
+        seats: listed,
+        seatless: copied.units.filter(({ thing }) => !seatedOn(seats, thing.seat)).length,
+        unowned: copied.landscape.filter(({ thing }) => thing.owner !== null && !seats.has(thing.owner))
+          .length,
+      };
+      lackingSeen.set(copied, known);
+    }
+    const { seatless, unowned } = known;
     const tag = bcp47Tag();
     return [
       ...(seatless === 0
@@ -224,37 +240,54 @@ export function createSelectTool(deps: SelectToolDeps): SelectTool {
   };
   const selectedNodes = (): ReadonlySet<number> => nodesOf(selection);
   /** The nodes the selection's rings stand on, read again only when the selection or the map changes,
-   *  never on a move of the pointer. */
+   *  never on a move of the pointer, and those the marks were last given. */
   let rings: ReadonlySet<number> | null = null;
+  let drawnRings: ReadonlySet<number> | null = null;
   const ringAgain = (): void => {
-    rings = setSize(selection) === 0 ? null : selectedNodes();
+    const { nodes, shoals, units } = selection;
+    rings = setSize(selection) === 0 ? null : shoals.size + units.size === 0 ? nodes : selectedNodes();
   };
   function nodeOfThing(thing: Thing): LatticeNode | null {
     const [node] = nodesOf(thingSet(thing));
     const width = nodeWidth();
     return node === undefined ? null : { hx: node % width, hy: Math.floor(node / width) };
   }
+  /** The rows of each copy's shifts, made once a copy. */
+  const copyRows = new WeakMap<CopiedObjects, ShiftRows>();
+  const rowsOf = (copied: CopiedObjects): ShiftRows => {
+    let rows = copyRows.get(copied);
+    if (rows === undefined) {
+      rows = shiftRows([...copied.landscape, ...copied.shoals, ...copied.units]);
+      copyRows.set(copied, rows);
+    }
+    return rows;
+  };
   /** The nodes the copy or the dragged selection the pointer carries lands its things on, those the view
-   *  shows; null where a paste would leave the map. */
+   *  shows; null where a paste would leave the map. Its cost is the rows the view shows and the things
+   *  on them, never the whole copy. */
   const ghostNodes = (): LatticeNode[] | null => {
     if (hovered === null) return [];
-    const at = { hx: hovered.col, hy: hovered.row };
+    const place = placeOfNode(hovered.col, hovered.row);
     const { terrain } = scope;
     const copied = deps.clipboard.held?.copied ?? null;
-    let nodes: LatticeNode[] = [];
-    if (mode === 'paste' && copied !== null) {
-      if (!copyFits(copied, at, terrain.width, terrain.height)) return null;
-      const place = placeOfNode(at.hx, at.hy);
-      nodes = [...copied.landscape, ...copied.shoals, ...copied.units].map((shift) =>
-        placedNode(place, shift.du, shift.dv),
-      );
-    } else if (grabbed !== null) {
-      const by = shiftBetween({ hx: grabbed.col, hy: grabbed.row }, at);
-      nodes = carried.map((node) => shiftedNode(node.hx, node.hy, by));
-    }
     const view = map.shownNodes();
-    if (view === null) return [];
-    return nodes.filter(({ hx, hy }) => hx >= view.x0 && hx <= view.x1 && hy >= view.y0 && hy <= view.y1);
+    if (mode === 'paste' && copied !== null) {
+      if (!copyFits(copied, { hx: hovered.col, hy: hovered.row }, terrain.width, terrain.height)) return null;
+      return view === null ? [] : rowsOf(copied).within(place, view);
+    }
+    if (grabbed === null || view === null) return [];
+    carried ??= carriedRows(grabbed);
+    return carried.within(place, view);
+  };
+  /** The shifts of the selection's things from node `from`, kept by row once a drag moves. */
+  const carriedRows = (from: Tile): ShiftRows => {
+    const width = nodeWidth();
+    const shifts: StepShift[] = [];
+    for (const node of selectedNodes())
+      shifts.push(
+        shiftBetween({ hx: from.col, hy: from.row }, { hx: node % width, hy: Math.floor(node / width) }),
+      );
+    return shiftRows(shifts);
   };
 
   const setSelection = (next: ObjectSet): void => {
@@ -358,10 +391,8 @@ export function createSelectTool(deps: SelectToolDeps): SelectTool {
       if (mode === 'paste') return 'drop';
       const thing = press.shift ? null : thingAt(scope, map, at, press);
       grabbed = thing !== null && holdsThing(selection, thing) ? at : null;
-      if (grabbed === null) return 'select';
-      const width = nodeWidth();
-      carried = [...selectedNodes()].map((node) => ({ hx: node % width, hy: Math.floor(node / width) }));
-      return 'grab';
+      carried = null;
+      return grabbed === null ? 'select' : 'grab';
     },
     hovered(node) {
       if (node !== null && hovered !== null && sameNode(node, hovered)) return;
@@ -381,14 +412,22 @@ export function createSelectTool(deps: SelectToolDeps): SelectTool {
             },
       );
       if (!done) return;
-      const taken = thingsIn(scope, deps.kinds, from, to, deps.filter());
+      const held = adding ? selection : NO_OBJECTS;
+      const taken = thingsIn(scope, deps.kinds, from, to, deps.filter(), held);
+      if ('count' in taken) {
+        deps.toast(tooManyText(taken.count));
+        return;
+      }
       setSelection(adding ? joined(selection, taken) : taken);
     },
     clicked(node, press) {
       grabbed = null;
       const thing = thingAt(scope, map, node, press);
       if (press.shift) {
-        if (thing !== null) setSelection(toggled(selection, thing));
+        if (thing === null) return;
+        const next = toggled(selection, thing);
+        if (setSize(next) > MOST_SELECTED) deps.toast(tooManyText(setSize(next)));
+        else setSelection(next);
         return;
       }
       setSelection(thing === null ? NO_OBJECTS : thingSet(thing));
@@ -515,7 +554,10 @@ export function createSelectTool(deps: SelectToolDeps): SelectTool {
         map.ghost(null);
       }
       shown = next;
-      if (!next) map.marks.selected(null);
+      if (!next) {
+        map.marks.selected(null);
+        drawnRings = null;
+      }
       draw();
     },
     dispose() {

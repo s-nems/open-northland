@@ -4,9 +4,11 @@ import { type MapScopeModel, NO_OBJECT } from '@open-northland/editor/model';
 import {
   type CategoryFilter,
   type LandscapeKind,
+  MOST_SELECTED,
   NO_OBJECTS,
   type ObjectCategory,
   type ObjectSet,
+  setSize,
   shownUnits,
 } from '@open-northland/editor/objects';
 import type { Tile } from '../../../../../view/picking.js';
@@ -59,11 +61,12 @@ export function toggled(set: ObjectSet, thing: Thing): ObjectSet {
 
 /** Both sets' things together. */
 export function joined(a: ObjectSet, b: ObjectSet): ObjectSet {
-  return {
-    nodes: new Set([...a.nodes, ...b.nodes]),
-    shoals: new Set([...a.shoals, ...b.shoals]),
-    units: new Set([...a.units, ...b.units]),
+  const both = <Key>(first: ReadonlySet<Key>, second: ReadonlySet<Key>): ReadonlySet<Key> => {
+    const keys = new Set(first);
+    for (const key of second) keys.add(key);
+    return keys;
   };
+  return { nodes: both(a.nodes, b.nodes), shoals: both(a.shoals, b.shoals), units: both(a.units, b.units) };
 }
 
 /**
@@ -97,10 +100,12 @@ export function thingAt(
 }
 
 /**
- * The things of `filter` whose node lies in the box of nodes between `from` and `to`, as a rectangle of
- * „Zaznacz” takes them: landscape objects by the category their kind has in `kinds` (one the content
- * lacks under „Inne”), the shoals, animals and the buildings, people, vehicles and signposts the view
- * holds. Its cost is the nodes of the box, the shoals and a pass over the units.
+ * The things of `filter` whose node lies in the box of nodes between `from` and `to` and that `held`
+ * lacks, as a rectangle of „Zaznacz” takes them: landscape objects by the category their kind has in
+ * `kinds` (one the content lacks under „Inne”), the shoals, animals and the buildings, people, vehicles
+ * and signposts the view holds. Where they and `held` come to more than {@link MOST_SELECTED}, how many
+ * they come to. Its cost is the nodes of the box, the shoals and a pass over the units; past the most a
+ * selection holds it only counts.
  */
 export function thingsIn(
   scope: MapScopeModel,
@@ -108,7 +113,8 @@ export function thingsIn(
   from: Tile,
   to: Tile,
   filter: CategoryFilter,
-): ObjectSet {
+  held: ObjectSet,
+): ObjectSet | { readonly count: number } {
   const { terrain, script } = scope;
   const takes = (category: ObjectCategory): boolean => filter === 'all' || filter === category;
   const nodeWidth = terrain.width * HALF_CELLS_PER_CELL;
@@ -117,24 +123,37 @@ export function thingsIn(
   const inside = (hx: number, hy: number): boolean => hx >= x0 && hx <= x1 && hy >= y0 && hy <= y1;
   const { objectType } = terrain.lanes;
   const categories = terrain.names.objects.map((name) => kinds.get(name)?.category ?? 'other');
+  let count = setSize(held);
+  /** Takes `key` into `keys` while the selection has room, and counts it. */
+  const take = <Key>(keys: Set<Key>, key: Key): void => {
+    count++;
+    if (count <= MOST_SELECTED) keys.add(key);
+  };
   const nodes = new Set<number>();
   for (let hy = y0; hy <= y1; hy++) {
     for (let hx = x0; hx <= x1; hx++) {
       const node = hy * nodeWidth + hx;
       const type = objectType[node] ?? NO_OBJECT;
-      if (type !== NO_OBJECT && takes(categories[type] ?? 'other')) nodes.add(node);
+      if (type !== NO_OBJECT && takes(categories[type] ?? 'other') && !held.nodes.has(node))
+        take(nodes, node);
     }
   }
-  const shoals = new Set(
-    takes('fish') ? terrain.fish.flatMap(({ hx, hy }) => (inside(hx, hy) ? [hy * nodeWidth + hx] : [])) : [],
-  );
+  const shoals = new Set<number>();
+  if (takes('fish'))
+    for (const { hx, hy } of terrain.fish) {
+      const node = hy * nodeWidth + hx;
+      if (inside(hx, hy) && !held.shoals.has(node) && !shoals.has(node)) take(shoals, node);
+    }
   const shown = shownUnits(script);
-  const units = new Set(
-    script.units.flatMap((unit) =>
-      inside(unit.hx, unit.hy) && shown(unit) && takes(unit.kind === 'animal' ? 'animals' : 'owned')
-        ? [unit.id]
-        : [],
-    ),
-  );
+  const units = new Set<UnitId>();
+  for (const unit of script.units)
+    if (
+      inside(unit.hx, unit.hy) &&
+      shown(unit) &&
+      takes(unit.kind === 'animal' ? 'animals' : 'owned') &&
+      !held.units.has(unit.id)
+    )
+      take(units, unit.id);
+  if (count > MOST_SELECTED) return { count };
   return nodes.size + shoals.size + units.size === 0 ? NO_OBJECTS : { nodes, shoals, units };
 }
