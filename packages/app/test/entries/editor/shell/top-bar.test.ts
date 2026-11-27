@@ -44,7 +44,8 @@ describe("the top bar's map name", () => {
     const field = bar.element.querySelector<HTMLInputElement>('input.editor-mapname');
     const refusal = bar.element.querySelector<HTMLElement>('.editor-mapname__refusal');
     if (field === null || refusal === null) throw new Error('the name field or its refusal is missing');
-    field.value = '   ';
+    // Spaces and characters a reader does not see make no name.
+    field.value = ' \u200b\u2060 ';
     field.dispatchEvent(new Event('change'));
     expect([renamed, field.value, refusal.hidden, refusal.textContent]).toEqual([
       [],
@@ -52,6 +53,9 @@ describe("the top bar's map name", () => {
       false,
       'Mapa musi mieć nazwę: zostaje poprzednia.',
     ]);
+    field.value = 'Wą\u200bwóz';
+    field.dispatchEvent(new Event('change'));
+    expect(renamed).toEqual(['Wąwóz']);
     field.value = 'x'.repeat(field.maxLength);
     field.dispatchEvent(new Event('input'));
     expect([field.maxLength, refusal.textContent]).toEqual([40, 'Nazwa mapy ma najwyżej 40 znaków.']);
