@@ -64,6 +64,17 @@ interface EndingDraft {
   outcome: 'won' | 'lost';
 }
 
+/** The name of `choice` on a map of `kind`: the eliminate ending is „Ostatni na mapie” on a skirmish,
+ *  whose game sees it out, and „Pokonanie rywali” on a scenario, whose rule does. */
+export function endingName(
+  names: EditorMessages['players']['ending']['choices'],
+  choice: Ending,
+  kind: MetaDocument['kind'],
+): string {
+  if (choice === 'eliminate') return kind === 'scenario' ? names.eliminateScenario : names.eliminate;
+  return names[choice];
+}
+
 const entryOf = (choice: Ending): EndingEntry =>
   choice === 'inhabitants' || choice === 'soldiers' ? 'people' : choice;
 
@@ -317,14 +328,11 @@ export function createEndingLine(deps: EndingLineDeps): EndingLine {
     }));
   }
   function entryName(entry: EndingEntry): string {
-    if (entry === 'eliminate')
-      return model.meta.kind === 'scenario' ? names.eliminateScenario : names.eliminate;
-    return entry === 'people' ? names.inhabitants : names[entry];
+    return endingName(names, entry === 'people' ? 'inhabitants' : entry, model.meta.kind);
   }
   /** The name a choice gives its folder: the select's, the count of people told apart. */
   function choiceName(choice: Ending): string {
-    if (choice === 'soldiers') return names.soldiers;
-    return entryName(entryOf(choice));
+    return endingName(names, choice, model.meta.kind);
   }
   const seat = (number: number): string => deps.names.seatText(number);
   const peopleText = (choice: 'inhabitants' | 'soldiers', count: number): string =>
