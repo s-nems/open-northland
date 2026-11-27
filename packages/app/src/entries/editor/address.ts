@@ -1,3 +1,4 @@
+import type { SubMapId } from '@open-northland/data/map-format';
 import { type SideRefusal, STAGES, type StageId } from '@open-northland/editor/model';
 import type { MapKind } from '@open-northland/editor/players';
 import {
@@ -5,6 +6,7 @@ import {
   EDITOR_PARAM,
   EDITOR_RETURNED_PARAM,
   EDITOR_STAGE_PARAM,
+  EDITOR_SUB_MAP_PARAM,
   NEW_MAP_PARAMS,
 } from '../../view/editor-address.js';
 import { readSide } from './controls/side.js';
@@ -25,6 +27,18 @@ export function addressedStage(params: URLSearchParams): StageId {
 export function withStage(href: string, stage: StageId): URL {
   const url = new URL(href);
   url.searchParams.set(EDITOR_STAGE_PARAM, stage);
+  return url;
+}
+
+/** The sub-map the editor's address `params` opens, as a link may carry anything; null for the main
+ *  map. The map holding it decides whether it opens. */
+export const addressedSubMap = (params: URLSearchParams): string | null => params.get(EDITOR_SUB_MAP_PARAM);
+
+/** `href` naming `subMap` as the one shown, or the main map for null, so a reload opens it again. */
+export function withSubMap(href: string, subMap: SubMapId | null): URL {
+  const url = new URL(href);
+  if (subMap === null) url.searchParams.delete(EDITOR_SUB_MAP_PARAM);
+  else url.searchParams.set(EDITOR_SUB_MAP_PARAM, subMap);
   return url;
 }
 

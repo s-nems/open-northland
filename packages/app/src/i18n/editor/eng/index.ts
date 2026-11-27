@@ -6,6 +6,7 @@ import { objects } from './objects.js';
 import { players } from './players.js';
 import { rules } from './rules.js';
 import { shell } from './shell.js';
+import { subMaps } from './sub-maps.js';
 import { terrain } from './terrain.js';
 import { texts } from './texts.js';
 
@@ -20,12 +21,13 @@ export const editorMessages = {
   rules,
   texts,
   check,
+  subMaps,
 } as const;
 
 type Strings<T> = { readonly [K in keyof T]: T[K] extends string ? string : Strings<T[K]> };
 
 /** The editor's words: `shell` for the frame, `library` for „Moje mapy”, `mapFile` for a map saved to
  *  a file and read from one, `first` for the first screen and „Nowa mapa”, then one entry per stage,
- *  which opens with the stage's tab label `name`. Every other language `satisfies` it, so a missing
- *  key is a compile error. */
+ *  which opens with the stage's tab label `name`, and `subMaps` for the sub-maps every stage meets.
+ *  Every other language `satisfies` it, so a missing key is a compile error. */
 export type EditorMessages = Strings<typeof editorMessages>;

@@ -459,12 +459,4 @@ export const addons = {
       detail: 'modalità di questa mappa: frase su di essa',
     },
   },
-  subMaps: {
-    heading: 'Mappe secondarie',
-    note: "Una mappa può contenere altre mappe, per esempio una grotta. Una regola vi porta il giocatore con l'azione «passa alla mappa secondaria». Le mappe secondarie si giocano solo in giocatore singolo.",
-    listLabel: 'Mappe secondarie',
-    row: '{title} · {width} x {height} caselle',
-    none: 'Questa mappa non ha mappe secondarie.',
-    later: "L'aggiunta e la modifica delle mappe secondarie sono ancora in costruzione.",
-  },
 } as const satisfies EditorMessages['rules']['addons'];

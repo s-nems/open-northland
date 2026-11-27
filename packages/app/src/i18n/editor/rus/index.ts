@@ -7,6 +7,7 @@ import { objects } from './objects.js';
 import { players } from './players.js';
 import { rules } from './rules.js';
 import { shell } from './shell.js';
+import { subMaps } from './sub-maps.js';
 import { terrain } from './terrain.js';
 import { texts } from './texts.js';
 
@@ -21,4 +22,5 @@ export const editorMessages = {
   rules,
   texts,
   check,
+  subMaps,
 } as const satisfies EditorMessages;

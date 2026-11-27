@@ -2,6 +2,7 @@ import { STAGES } from '@open-northland/editor/model';
 import { describe, expect, it } from 'vitest';
 import {
   addressedStage,
+  addressedSubMap,
   asksToPlay,
   cameBack,
   newMapSearch,
@@ -11,6 +12,7 @@ import {
   savedAddress,
   withoutAsking,
   withStage,
+  withSubMap,
 } from '../../../src/entries/editor/address.js';
 import {
   DEFAULT_GROUND,
@@ -59,17 +61,38 @@ describe('the question about the match start', () => {
 });
 
 describe('the way back to a stage', () => {
-  it("carries every stage of the editor through a match's address", () => {
+  it("carries every stage of the editor and the sub-map shown through a match's address", () => {
     for (const stage of STAGES) {
-      const carried = withEditorReturn(new URLSearchParams('map=walhalla'), { mapId: 'walhalla', stage });
-      expect(editorReturnOf(carried)).toEqual({ mapId: 'walhalla', stage });
+      for (const subMap of [null, 's3']) {
+        const back = { mapId: 'walhalla', stage, subMap };
+        expect(editorReturnOf(withEditorReturn(new URLSearchParams('map=walhalla'), back))).toEqual(back);
+      }
     }
+  });
+
+  it('opens the sub-map the way back names, and passes over a forged one', () => {
+    const entry = editorReturnEntry({ mapId: 'dolina', stage: 'rules', subMap: 's2' });
+    expect(addressedSubMap(paramsOf(entry))).toBe('s2');
+    const forged = (raw: string) => editorReturnOf(new URLSearchParams({ editorReturn: raw }));
+    for (const raw of ['dolina:rules:s0', 'dolina:rules:x1', 'dolina:rules:s1:s2', 'dolina:rules:'])
+      expect(forged(raw)).toBeNull();
+    expect(forged('dolina:rules')).toEqual({ mapId: 'dolina', stage: 'rules', subMap: null });
+  });
+});
+
+describe("the editor's address of a sub-map", () => {
+  it('names the sub-map shown and drops it for the main map', () => {
+    const href = 'http://127.0.0.1:5194/?editor=dolina&stage=rules';
+    const named = withSubMap(href, 's4');
+    expect(addressedSubMap(named.searchParams)).toBe('s4');
+    expect(addressedSubMap(withSubMap(named.href, null).searchParams)).toBeNull();
+    expect(addressedSubMap(paramsOf(editorEntry('dolina', 'terrain', 's1')))).toBe('s1');
   });
 });
 
 describe('the way back from a match', () => {
   it('opens the editor once told it came back, which a reload is not', () => {
-    const entry = editorReturnEntry({ mapId: 'dolina', stage: 'rules' });
+    const entry = editorReturnEntry({ mapId: 'dolina', stage: 'rules', subMap: null });
     expect(cameBack(paramsOf(entry))).toBe(true);
     expect(addressedStage(paramsOf(entry))).toBe('rules');
     expect(cameBack(withoutAsking(`http://127.0.0.1:5194/${entry}`).searchParams)).toBe(false);

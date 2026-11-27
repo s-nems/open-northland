@@ -1,4 +1,4 @@
-import type { MetaDocument } from '@open-northland/data/map-format';
+import type { MetaDocument, SubMapId } from '@open-northland/data/map-format';
 import type { CheckId, Finding, ProblemRow } from '@open-northland/editor/check';
 import type { History, StepInfo } from '@open-northland/editor/history';
 import type { CopyStamp } from '@open-northland/editor/io';
@@ -76,6 +76,8 @@ import { createRoadMarks, laysRoad } from '../stages/terrain/road-marks.js';
 import { createTerrainStage } from '../stages/terrain/stage.js';
 import { createWeatherOutline } from '../stages/terrain/weather-outline.js';
 import { createTextsStage } from '../stages/texts/stage.js';
+import { createSubMapList } from '../sub-maps/list.js';
+import { createScopeSwitch } from '../sub-maps/switch.js';
 import { createUploadConverter } from '../uploads/convert.js';
 import type { GroundArt } from '../view/ground-art.js';
 import type { GroundSwatch } from '../view/ground-swatches.js';
@@ -227,6 +229,9 @@ export interface EditorShellDeps {
   readonly onLeave: () => void;
   /** Hands the page to the game's match start on the stored map, leading back by `back`. */
   readonly onPlay: (back: EditorReturn) => void;
+  /** Shows the main map or sub-map `subMap` in place of the one shown, the view built anew on the stage
+   *  open then; `notice` is what the new view says as it opens. */
+  readonly onScope: (subMap: SubMapId | null, notice: ShellNotice | null) => void;
 }
 
 /** The editor world and its facts of every node, which the hex layers and the hex line read. */
@@ -436,6 +441,17 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     () => coveringWorld(),
   );
   deps.renderer.addViewMarks(startMarks.container);
+  /** Shows `next` in place of the map shown, a field's typing taken into the map first. */
+  const showScope = (next: SubMapId | null, notice: ShellNotice | null = null): void => {
+    commitTyping();
+    deps.onScope(next, notice);
+  };
+  const subMapList = createSubMapList({
+    words,
+    model: deps.model,
+    shown: deps.scope.subMap,
+    open: (subMap) => showScope(subMap),
+  });
   // One player of the game's sounds for every stage, so one sound plays at a time.
   const soundClips = new Map(deps.ruleChoices.sounds.map((sound) => [sound.id, sound.clips]));
   const sounds = createGameSoundPlayer((id) => soundClips.get(id) ?? []);
@@ -469,6 +485,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     },
     scale: () => root.currentScale(),
     sounds,
+    subMaps: subMapList.element,
     trail: (label, back) => trail.show(label, 'rules', { steps: [], back }),
     map: mapOver(marks),
   });
@@ -996,6 +1013,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     open: (row, finding) => check.open(row, finding),
     openCheck: () => openStage('check'),
     stage: () => stage,
+    subMap: deps.scope.subMap,
     scale: () => root.currentScale(),
     commitTyping,
     held: () => hold.held,
@@ -1034,9 +1052,16 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
   };
   const help = createPopover(frame.element, top.help, 'editor-help', shell.help);
   fillHelp(help.body, shell, leave);
-  const popovers: readonly Popover[] = [save.popover, help];
+  const scopeSwitch = createScopeSwitch(frame.element, top.scope, {
+    words,
+    model: deps.model,
+    shown: deps.scope.subMap,
+    choose: (subMap) => showScope(subMap),
+  });
+  const popovers: readonly Popover[] = [save.popover, help, scopeSwitch.popover];
   top.library.addEventListener('click', showLibrary);
   top.help.addEventListener('click', () => toggle(help));
+  top.scope.addEventListener('click', () => toggle(scopeSwitch.popover));
   const toggle = (popover: Popover): void => {
     for (const other of popovers) if (other !== popover) other.close();
     popover.toggle();
@@ -1099,8 +1124,35 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     // Nothing to step to, or a step still being made, which a history refuses to undo.
     if ((direction === 'undo' ? history.nextUndo : history.nextRedo) === null) return;
     const from = stage;
-    const step: StepInfo | null = direction === 'undo' ? history.undo() : history.redo();
+    // The scopes whose documents the step changes; the map-wide meta and the list of sub-maps are none.
+    const touched = new Set<SubMapId | null>();
+    const stopWatching = deps.model.listen((change) => {
+      if (change.kind === 'subMap' || (change.kind === 'document' && change.document === 'meta')) return;
+      touched.add(change.subMap);
+    });
+    let step: StepInfo | null;
+    try {
+      step = direction === 'undo' ? history.undo() : history.redo();
+    } finally {
+      stopWatching();
+    }
     if (step === null) return;
+    const [elsewhere] = touched;
+    if (elsewhere !== undefined && !touched.has(deps.scope.subMap)) {
+      // A step of another scope shows that scope, on the step's stage, and says so as it opens.
+      deps.onStage(step.stage);
+      const own = words.subMaps;
+      const scope =
+        elsewhere === null
+          ? own.scopeMain
+          : formatMessage(own.scopeSub, { title: scopeSwitch.nameOf(elsewhere) });
+      const said = formatMessage(direction === 'undo' ? own.undone : own.redone, {
+        step: editorText(words, step.name),
+        scope,
+      });
+      showScope(elsewhere, { text: said, undo: false });
+      return;
+    }
     const where = stageName(step.stage);
     const said = formatMessage(direction === 'undo' ? shell.trailUndone : shell.trailRedone, {
       stage: where,
@@ -1303,6 +1355,8 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
       save.dispose();
       library.dispose();
       help.dispose();
+      scopeSwitch.dispose();
+      subMapList.dispose();
       check.dispose();
       stopProblems();
       terrain.dispose();

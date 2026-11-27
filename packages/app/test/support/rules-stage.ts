@@ -209,6 +209,7 @@ export async function openRulesStage(
     openText: (text) => opens.push(`text:${text}`),
     map,
     sounds,
+    subMaps: document.createElement('div'),
     trail(label, back) {
       const entry = { label, back, left: false };
       trails.push(entry);

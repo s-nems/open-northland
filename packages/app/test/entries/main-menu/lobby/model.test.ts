@@ -285,7 +285,7 @@ describe('lobbySession', () => {
 
 describe('a start from the editor', () => {
   const players = [slot(0, { claimable: true, type: 'human' }), slot(1)];
-  const back = { mapId: 'zatoka', stage: 'rules' };
+  const back = { mapId: 'zatoka', stage: 'rules', subMap: null };
   const startOn = (mapId: string): string =>
     lobbyStartEntry(mapId, claimSeat(initialRosterState(players), 0), players, OPTIONS, SEED);
 

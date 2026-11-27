@@ -35,6 +35,9 @@ export interface BridgeDeps {
   /** An edit that put a new terrain in place ended, as a resize, its undo or its redo does: nothing
    *  this view drew of the map's size holds, so it is built anew, the map's cells `moved` on. */
   readonly onTerrainReplaced: (moved: CellShift) => void;
+  /** An edit took the sub-map the view draws off the map, as an undo of its adding does: the view shows
+   *  another scope. */
+  readonly onScopeGone: () => void;
 }
 
 /**
@@ -85,6 +88,8 @@ export function bindModelToView(deps: BridgeDeps): ModelBridge {
   let disposed = false;
   /** How far the cells moved since the terrain this view draws, once another is in place. */
   let replaced: CellShift | null = null;
+  /** Whether the sub-map this view draws left the map. */
+  let gone = false;
 
   const flush = (): void => {
     scheduled = false;
@@ -163,12 +168,20 @@ export function bindModelToView(deps: BridgeDeps): ModelBridge {
       case 'document':
         if (change.document === 'script') lag();
         return;
+      case 'subMap':
+        gone = !change.listed;
+        return;
     }
   };
   const stop = model.listen(onChange);
 
   const settle = async (): Promise<void> => {
     if (disposed) return;
+    if (gone) {
+      disposed = true;
+      deps.onScopeGone();
+      return;
+    }
     if (replaced !== null) {
       disposed = true;
       deps.onTerrainReplaced(replaced);

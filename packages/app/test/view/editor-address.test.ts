@@ -24,7 +24,7 @@ describe('editorEntry', () => {
 describe('the way back to the editor', () => {
   it('leads to the editor on the map and the stage it names', () => {
     const back = returnOf('4f0c2a9e-77a1-4c11-9d0e-3b1f6a2c8d10:rules');
-    expect(back).toEqual({ mapId: '4f0c2a9e-77a1-4c11-9d0e-3b1f6a2c8d10', stage: 'rules' });
+    expect(back).toEqual({ mapId: '4f0c2a9e-77a1-4c11-9d0e-3b1f6a2c8d10', stage: 'rules', subMap: null });
     expect(back === null ? null : editorReturnEntry(back)).toBe(
       '?editor=4f0c2a9e-77a1-4c11-9d0e-3b1f6a2c8d10&stage=rules&returned=',
     );
@@ -59,8 +59,9 @@ describe('the way back to the editor', () => {
 
   it('is set on a search and taken off it, the rest of the search kept', () => {
     const search = new URLSearchParams('map=walhalla&seed=7');
-    const carried = withEditorReturn(search, { mapId: 'walhalla', stage: 'players' });
-    expect(editorReturnOf(carried)).toEqual({ mapId: 'walhalla', stage: 'players' });
+    const back = { mapId: 'walhalla', stage: 'players', subMap: null };
+    const carried = withEditorReturn(search, back);
+    expect(editorReturnOf(carried)).toEqual(back);
     expect(withoutEditorReturn(carried).toString()).toBe('map=walhalla&seed=7');
     expect(search.toString()).toBe('map=walhalla&seed=7');
   });

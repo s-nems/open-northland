@@ -1,7 +1,7 @@
 import type { GearStepName, HeroStepName, ModeStepName, SiegeStep } from '@open-northland/editor/rules';
 import { shell } from './shell.js';
 
-/** The Dodatki tab of the Rules stage: the add-ons a map switches on, their forms and the sub-maps. */
+/** The Dodatki tab of the Rules stage: the add-ons a map switches on and their forms. */
 export const addons = {
   heading: 'Add-ons to the match',
   intro: 'Ready mechanics a map switches on and sets. Each add-on has its form on the right.',
@@ -447,13 +447,5 @@ export const addons = {
       name: 'mode of this map: name',
       detail: 'mode of this map: line about it',
     } satisfies Record<ModeStepName, string>,
-  },
-  subMaps: {
-    heading: 'Sub-maps',
-    note: 'A map may hold other maps, a cave for example. A rule takes the player there with the action "travel to the sub-map". Sub-maps play in single-player only.',
-    listLabel: 'Sub-maps',
-    row: '{title} · {width} x {height} cells',
-    none: 'This map has no sub-maps.',
-    later: 'Adding and editing sub-maps is still being built.',
   },
 };

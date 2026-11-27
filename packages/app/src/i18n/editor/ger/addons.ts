@@ -458,12 +458,4 @@ export const addons = {
       detail: 'Modus dieser Karte: Satz darüber',
     },
   },
-  subMaps: {
-    heading: 'Unterkarten',
-    note: 'Eine Karte kann andere Karten enthalten, etwa eine Höhle. Eine Regel bringt den Spieler mit der Aktion „wechsle zur Unterkarte“ dorthin. Unterkarten laufen nur im Einzelspieler.',
-    listLabel: 'Unterkarten',
-    row: '{title} · {width} x {height} Felder',
-    none: 'Diese Karte hat keine Unterkarten.',
-    later: 'Hinzufügen und Bearbeiten von Unterkarten entstehen noch.',
-  },
 } as const satisfies EditorMessages['rules']['addons'];

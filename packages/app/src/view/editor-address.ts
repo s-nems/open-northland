@@ -19,6 +19,10 @@ export const NEW_MAP_PARAMS = {
  *  does not have. */
 export const EDITOR_STAGE_PARAM = 'stage';
 
+/** `?submap=<id>`: the sub-map the map opens on, its main map without; the editor reads it and opens
+ *  the main map for one the map does not hold. */
+export const EDITOR_SUB_MAP_PARAM = 'submap';
+
 /** The editor's stage that holds what the game refuses a map for (UI.md „Sprawdzenie”), which a
  *  draft opens on. */
 export const REFUSALS_STAGE = 'check';
@@ -38,25 +42,34 @@ export function draftEntry(mapId: string): string {
   return `?${search}`;
 }
 
-/** The entry that opens the editor, on map `mapId` where one is given, on its stage `stage`. */
-export function editorEntry(mapId?: string, stage?: string): string {
+/** The entry that opens the editor, on map `mapId` where one is given, on its stage `stage` and, where
+ *  one is given, its sub-map `subMap`. */
+export function editorEntry(mapId?: string, stage?: string, subMap?: string | null): string {
   if (mapId === undefined) return `?${EDITOR_PARAM}`;
   const search = new URLSearchParams({ [EDITOR_PARAM]: mapId });
   if (stage !== undefined) search.set(EDITOR_STAGE_PARAM, stage);
+  if (subMap != null) search.set(EDITOR_SUB_MAP_PARAM, subMap);
   return `?${search}`;
 }
 
-/** `?editorReturn=<mapId>:<stage>`: the match was started from the editor on map `mapId`, and its
- *  pause menu leads back there, to stage `stage`. Only the live session carries it, never a save. */
+/** `?editorReturn=<mapId>:<stage>[:<subMap>]`: the match was started from the editor on map `mapId`,
+ *  and its pause menu leads back there, to stage `stage` of its main map or of sub-map `subMap`. Only
+ *  the live session carries it, never a save. */
 export const EDITOR_RETURN_PARAM = 'editorReturn';
 const RETURN_SEPARATOR = ':';
 /** A stage's id, as the editor names its stages; the editor passes over one it does not have. */
 const STAGE_TOKEN = /^[a-z]+$/;
+/** A sub-map's id (FORMAT.md "Identifiers"); the editor opens the main map for one the map lacks. */
+const SUB_MAP_TOKEN = /^s[1-9][0-9]{0,8}$/;
+/** The parts of a way back without and with its sub-map. */
+const RETURN_PARTS = { main: 2, subMap: 3 } as const;
 
-/** Where a match started from the editor leads back to. */
+/** Where a match started from the editor leads back to: a map, its stage, and the sub-map shown, null
+ *  for its main map. */
 export interface EditorReturn {
   readonly mapId: string;
   readonly stage: string;
+  readonly subMap: string | null;
 }
 
 /** The way back a page's `params` carry, or null for none or one that names no map. A forged one can
@@ -64,15 +77,19 @@ export interface EditorReturn {
 export function editorReturnOf(params: URLSearchParams): EditorReturn | null {
   const raw = params.get(EDITOR_RETURN_PARAM);
   const parts = raw?.split(RETURN_SEPARATOR);
-  if (parts?.length !== 2) return null;
-  const [mapId = '', stage = ''] = parts;
-  return isMapId(mapId) && STAGE_TOKEN.test(stage) ? { mapId, stage } : null;
+  if (parts === undefined || (parts.length !== RETURN_PARTS.main && parts.length !== RETURN_PARTS.subMap))
+    return null;
+  const [mapId = '', stage = '', subMap = null] = parts;
+  if (!isMapId(mapId) || !STAGE_TOKEN.test(stage)) return null;
+  if (subMap !== null && !SUB_MAP_TOKEN.test(subMap)) return null;
+  return { mapId, stage, subMap };
 }
 
 /** `search` with the way back `back` set on it. */
 export function withEditorReturn(search: URLSearchParams, back: EditorReturn): URLSearchParams {
   const next = new URLSearchParams(search);
-  next.set(EDITOR_RETURN_PARAM, `${back.mapId}${RETURN_SEPARATOR}${back.stage}`);
+  const parts = [back.mapId, back.stage, ...(back.subMap === null ? [] : [back.subMap])];
+  next.set(EDITOR_RETURN_PARAM, parts.join(RETURN_SEPARATOR));
   return next;
 }
 
@@ -86,9 +103,10 @@ export function withoutEditorReturn(search: URLSearchParams): URLSearchParams {
 /** `?returned`: the editor opens by a match's way back, and says once that the map is as saved. */
 export const EDITOR_RETURNED_PARAM = 'returned';
 
-/** The entry the way back opens: the editor on its map and stage, told it came back from the match. */
+/** The entry the way back opens: the editor on its map, stage and sub-map, told it came back from the
+ *  match. */
 export function editorReturnEntry(back: EditorReturn): string {
-  const search = new URLSearchParams(editorEntry(back.mapId, back.stage));
+  const search = new URLSearchParams(editorEntry(back.mapId, back.stage, back.subMap));
   search.set(EDITOR_RETURNED_PARAM, '');
   return `?${search}`;
 }

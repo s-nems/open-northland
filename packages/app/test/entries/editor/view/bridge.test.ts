@@ -57,6 +57,7 @@ function bridged() {
     onGroundDrawn: () => told.push('drawn'),
     onGroundSettled: () => told.push('settled'),
     onTerrainReplaced: ({ columns, rows }) => told.push(`replaced ${columns} ${rows}`),
+    onScopeGone: () => undefined,
   });
   return {
     model,

@@ -91,6 +91,7 @@ export async function openAddons(
     openText: () => {},
     map: fakeMap(),
     sounds: testSoundPlayer(),
+    subMaps: document.createElement('div'),
     trail: () => ({ leave() {} }),
   });
   document.body.append(stage.element);

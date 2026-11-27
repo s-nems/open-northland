@@ -126,6 +126,8 @@ export interface RulesStageDeps {
   readonly map: RulesMap;
   /** The player of the game's sounds, which a sound slot's list plays through. */
   readonly sounds: GameSoundPlayer;
+  /** The „Mapy podrzędne” list, which stands under the add-ons. */
+  readonly subMaps: HTMLElement;
   /** Leave the trail `label` in the status bar, whose way back `back` runs inside this stage; what it
    *  gives takes the trail away. */
   readonly trail: (
@@ -383,6 +385,7 @@ export function createRulesStage(deps: RulesStageDeps): RulesStage {
     names: reading.names,
     toast: deps.toast,
     openPlayers: () => deps.openStage('players'),
+    subMaps: deps.subMaps,
     map: {
       pick: (label, write, back) => pickFormPoint(map, words.rules.slots, label, write, back),
       show(points) {
@@ -415,25 +418,31 @@ export function createRulesStage(deps: RulesStageDeps): RulesStage {
     folder: () => openFolder()?.id,
     folderName: (folder, at) => folderName(folder.label, at),
   });
-  const ending = createEndingLine({
-    words,
-    model,
-    history,
-    index,
-    names: reading.names,
-    context: reading.context,
-    goods: deps.choices.goods,
-    showRules: () => showFiltered('ending'),
-    openPlayers: () => deps.openStage('players'),
-    toast: deps.toast,
-    undo: deps.undo,
-    scale: deps.scale,
-    dialog(open) {
-      dialog = open;
-    },
-  });
+  // How the match ends belongs to the main map; a sub-map's stage says so in its place.
+  const ending =
+    scope.subMap !== null
+      ? null
+      : createEndingLine({
+          words,
+          model,
+          history,
+          index,
+          names: reading.names,
+          context: reading.context,
+          goods: deps.choices.goods,
+          showRules: () => showFiltered('ending'),
+          openPlayers: () => deps.openStage('players'),
+          toast: deps.toast,
+          undo: deps.undo,
+          scale: deps.scale,
+          dialog(open) {
+            dialog = open;
+          },
+        });
+  const endingNote = element('p', 'editor-rules__ending editor-submaps__note');
+  write(endingNote, words.subMaps.ending);
   left.append(
-    ending.element,
+    ending?.element ?? endingNote,
     tabs.element,
     rulesPanel,
     addons.list,
@@ -721,7 +730,7 @@ export function createRulesStage(deps: RulesStageDeps): RulesStage {
     tools.showFilters(filters.size + (uses === null ? 0 : 1));
     filterPopover.redraw();
     drawTabs();
-    ending.update();
+    ending?.update();
     opened.show(selected);
     if (selected === null) recipes.show();
     const order = rules().map((rule) => rule.id);
@@ -1109,7 +1118,7 @@ export function createRulesStage(deps: RulesStageDeps): RulesStage {
       if (filterPopover.open) return filterPopover;
       return bulk.openPopover();
     },
-    opened: () => ending.opened(),
+    opened: () => ending?.opened(),
     left: () => deps.sounds.stop(),
     dispose() {
       opened.dispose();

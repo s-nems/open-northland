@@ -13,7 +13,6 @@ import { createGearForm } from './gear-form.js';
 import { createHeroesForm } from './heroes-form.js';
 import { createModeForm } from './mode-form.js';
 import { createSiegeForm } from './siege-form.js';
-import { createSubMapList } from './sub-maps.js';
 import './addons.css';
 
 /** The add-ons a map switches on (UI.md "Dodatki"), in the order the tab lists them. */
@@ -34,6 +33,8 @@ export interface AddonsTabDeps {
   readonly openPlayers: () => void;
   /** The map the forms pick their points on and draw them on while one shows. */
   readonly map: FormMap & { show(points: readonly FormPoint[]): void };
+  /** The „Mapy podrzędne” list, which stands under the add-ons. */
+  readonly subMaps: HTMLElement;
 }
 
 /** The Dodatki tab: the list of add-ons in the left column, the chosen one's form in the right. */
@@ -61,8 +62,7 @@ export function createAddonsTab(deps: AddonsTabDeps): AddonsTab {
   rows.setAttribute('aria-label', words.listLabel);
   const ore = element('p', 'editor-note');
   write(ore, words.oreNote);
-  const subMaps = createSubMapList(words.subMaps, model, deps.names);
-  list.append(heading, intro, rows, ore, subMaps.element);
+  list.append(heading, intro, rows, ore, deps.subMaps);
 
   const detail = element('div', 'editor-addons__detail');
   const makers: Readonly<Record<Addon, () => AddonForm>> = {
@@ -157,7 +157,6 @@ export function createAddonsTab(deps: AddonsTabDeps): AddonsTab {
       setHidden(form.element, addon !== chosen);
       form.show(addon === chosen);
     }
-    subMaps.show();
     deps.map.show(formOf(chosen).points());
   }
 

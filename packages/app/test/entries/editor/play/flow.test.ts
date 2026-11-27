@@ -42,6 +42,7 @@ function mounted(model: MapModel, saved: { stored: boolean; failure: SaveFailure
     open: ways.open,
     openCheck: ways.openCheck,
     stage: () => 'rules',
+    subMap: null,
     scale: () => 1,
     commitTyping: () => undefined,
     held: () => hold.held,
@@ -150,7 +151,7 @@ describe('„Zagraj”', () => {
     expect(document.querySelectorAll('dialog')).toHaveLength(1);
     press('Zapisz i zagraj');
     expect(saveToPlay).toHaveBeenCalledOnce();
-    expect(played).toEqual([{ mapId: MAP_ID, stage: 'rules' }]);
+    expect(played).toEqual([{ mapId: MAP_ID, stage: 'rules', subMap: null }]);
   });
 
   it('names the copy its first save puts into the library, and asks once while it reads the name', async () => {

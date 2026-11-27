@@ -9,13 +9,15 @@ import { showStored, writeStored } from './stored-text.js';
 import { TOAST_MS } from './toast.js';
 
 /**
- * The top bar (UI.md "Shell"): „Moje mapy”, the stage tabs, the map's name as a field, the save
- * state, „Zagraj” and help. The way back to the game's menu sits behind „Moje mapy” and help, never on
+ * The top bar (UI.md "Shell"): „Moje mapy”, the stage tabs, the map's name as a field, the sub-map
+ * switch, the save state, „Zagraj” and help. The way back to the game's menu sits behind „Moje mapy” and help, never on
  * the bar itself.
  */
 export interface TopBar {
   readonly element: HTMLElement;
   readonly library: HTMLButtonElement;
+  /** The sub-map switch, hidden until `sub-maps/switch.ts` fills and answers it. */
+  readonly scope: HTMLButtonElement;
   /** The save state, which `save-state.ts` fills and answers. */
   readonly save: HTMLButtonElement;
   /** „Zagraj”, which `play/flow.ts` answers. */
@@ -81,6 +83,8 @@ export function createTopBar(
     name.select();
   });
   map.append(name, refusal);
+  const scope = button('editor-top__scope editor-scope', GLYPH.down);
+  setHidden(scope, true);
 
   const save = button('editor-top__save editor-save');
 
@@ -94,10 +98,11 @@ export function createTopBar(
   help.setAttribute('aria-label', words.help);
   setTip(help, words.help);
 
-  bar.append(library, tabs, map, save, play, help);
+  bar.append(library, tabs, map, scope, save, play, help);
   return {
     element: bar,
     library,
+    scope,
     save,
     play,
     help,

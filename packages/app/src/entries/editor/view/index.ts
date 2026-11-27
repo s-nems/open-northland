@@ -11,6 +11,7 @@ import { mapContentNamesOf, mapGroundRows } from '../../../content/map/loader.js
 import { installedMapStore, loadMapSources } from '../../../content/map-source/index.js';
 import { loadVertexPalette } from '../../../content/vertex-palette.js';
 import { diag } from '../../../diag/index.js';
+import { localizedMapText } from '../../../game/map/strings.js';
 import { createGoodIconPainter } from '../../../hud/dom/good-art.js';
 import { mountHudDomRoot } from '../../../hud/dom/root.js';
 import { displayViewOf, uiScaleFor } from '../../../hud/ui-scale.js';
@@ -44,12 +45,14 @@ import { readStoredSettings, windowBacking } from '../../../view/settings/store.
 import { targetSearch } from '../../../view/target-search.js';
 import {
   addressedStage,
+  addressedSubMap,
   asksToPlay,
   cameBack,
   newMapSearch,
   openingSearch,
   withoutAsking,
   withStage,
+  withSubMap,
 } from '../address.js';
 import { mountMapBootCard, REBUILT_VIEW_BOOT_PHASES } from '../boot-card.js';
 import { editorSeats } from '../check/sentence.js';
@@ -70,7 +73,8 @@ import {
   type Unopened,
 } from '../save/open.js';
 import { libraryKept } from '../save/persist.js';
-import { type CursorPosition, mountEditorShell, type ShellWorld } from '../shell/index.js';
+import { type CursorPosition, mountEditorShell, type ShellNotice, type ShellWorld } from '../shell/index.js';
+import { shownMapText } from '../shell/map-text.js';
 import { objectsContent } from '../stages/objects/content.js';
 import { playerChoices } from '../stages/players/choices.js';
 import { contentChoices, type MapChoice, mapChoices } from '../stages/rules/addons/choices.js';
@@ -203,9 +207,18 @@ export async function openMapView(
     library,
     revision,
   });
+  // A sub-map the address names opens only when the map holds it; any other opens the main map.
+  const addressed = addressedSubMap(new URLSearchParams(window.location.search));
+  const subMap = [...opened.model.subMaps.keys()].find((id) => id === addressed) ?? null;
+  if (addressed !== null && subMap === null) replaceEntryUrl(withSubMap(window.location.href, null));
+  const notice =
+    addressed !== null && subMap === null
+      ? { text: formatMessage(words.subMaps.missing, { id: addressed }), undo: false }
+      : null;
   let shown = false;
   try {
-    const showing = showMapView({ params, mapId, words, ir, session, listed }, canvas, boot, null, null);
+    const setup = { params, mapId, words, ir, session, listed };
+    const showing = showMapView(setup, canvas, boot, { subMap, camera: null, notice }, true);
     session.waitFor(showing.then(() => undefined));
     shown = await showing;
   } finally {
@@ -229,31 +242,32 @@ function newMap(request: NewMapRequest, ir: ContentIr, words: EditorMessages): O
 }
 
 /**
- * Draws the main map or sub-map `subMap` of the open map of `setup` on `canvas` and mounts the editor
- * over it, opening where `reopening` says for a view built anew. False when missing or stale content
- * halted the boot with the game's notice.
+ * Draws the main map or sub-map of the open map of `setup` that `opening` names on `canvas` and mounts
+ * the editor over it, opening where `opening` says; `first` is the map's first view, a view built anew
+ * is not. False when missing or stale content halted the boot with the game's notice.
  */
 async function showMapView(
   setup: MapViewSetup,
   canvas: HTMLCanvasElement,
   boot: BootProgress,
-  reopening: Reopening | null,
-  subMap: SubMapId | null,
+  opening: Reopening,
+  first: boolean,
 ): Promise<boolean> {
   // Before the renderer starts, so the programs compile through the loading steps.
   const shaders = graphicsShaderWarmup();
   const app = await createWindowPixiApp(canvas, windowBacking(readStoredSettings(), window.devicePixelRatio));
   let mounted: MapView | null = null;
   try {
-    const scene = await buildMapScene(app, setup.params, setup.session.opened.model, subMap, setup.ir, boot);
+    const { model } = setup.session.opened;
+    const scene = await buildMapScene(app, setup.params, model, opening.subMap, setup.ir, boot);
     if (scene === null) return false;
     await boot.begin('shaders');
     await linkWorldPrograms(app.renderer, shaders, scene.world.canShowNight, () =>
       boot.begin('nightShaders'),
     );
-    // A map converted from the original format says once what its conversion carried over.
-    const converted = reopening === null ? takeConvertedNote(setup.mapId) : null;
-    mounted = mountMapView(setup, canvas, app, scene, await setup.listed, reopening, subMap, converted);
+    // The map's first view says once what its conversion from the original format carried over.
+    const converted = first ? takeConvertedNote(setup.mapId) : null;
+    mounted = mountMapView(setup, canvas, app, scene, await setup.listed, opening, converted);
   } finally {
     if (mounted === null) app.destroy(false, { children: true });
   }
@@ -309,8 +323,9 @@ function movedCentre(centre: MapCentre, moved: CellShift): MapCentre {
 }
 
 /**
- * The camera and the editor's shell over the drawn main map or sub-map `subMap`, until the author leaves
- * or a new terrain is put in place, after which the view is built anew over the same session.
+ * The camera and the editor's shell over the drawn main map or sub-map `opening` names, until the author
+ * leaves, a new terrain is put in place or another scope is shown, after which the view is built anew
+ * over the same session.
  */
 function mountMapView(
   setup: MapViewSetup,
@@ -318,10 +333,10 @@ function mountMapView(
   app: Application,
   scene: MapScene,
   { ruleMaps, gameMapName }: ListedMaps,
-  reopening: Reopening | null,
-  subMap: SubMapId | null,
+  opening: Reopening,
   converted: ConvertedNote | null,
 ): MapView {
+  const { subMap } = opening;
   const { params, ir, words, mapId, session } = setup;
   const { model, copyOf } = session.opened;
   const scope = scopeOf(model, subMap);
@@ -335,14 +350,7 @@ function mountMapView(
   const language = mapTextLanguage(currentLocale());
   // A conversion that carried everything over says so in the opening toast.
   const wholeConversion = converted === null ? null : wholeConversionText(converted, words, language);
-  const camera = createMapCamera(
-    canvas,
-    app,
-    params,
-    terrainGrid,
-    lifetime.signal,
-    reopening?.camera ?? null,
-  );
+  const camera = createMapCamera(canvas, app, params, terrainGrid, lifetime.signal, opening.camera);
   // Over the interface the wheel and a drag stay its own, and edge scrolling narrows as over the HUD.
   camera.setPointerGuard(root.claims);
   const objects = objectsContent(ir, scene.content, scene.uiString, scene.landscape, words.objects);
@@ -411,6 +419,11 @@ function mountMapView(
     onGroundDrawn: () => shell.groundDrawn(),
     onGroundSettled: () => shell.groundSettled(),
     onTerrainReplaced: (moved) => rebuild(moved),
+    onScopeGone: () =>
+      showScope(null, {
+        text: formatMessage(words.subMaps.gone, { title: shownTitle ?? subMap ?? '' }),
+        undo: false,
+      }),
   });
   const shell = mountEditorShell({
     root,
@@ -483,7 +496,7 @@ function mountMapView(
     },
     // A view built anew says why; one the way back from a match opens, that the map is as saved.
     notice:
-      reopening?.notice ??
+      opening.notice ??
       (cameBack(new URLSearchParams(window.location.search))
         ? { text: words.shell.play.returned, undo: false }
         : wholeConversion === null
@@ -498,6 +511,7 @@ function mountMapView(
     onNew: (request) => leave(newMapSearch(request, carriedParams())),
     onLeave: () => leave(menuSearch()),
     onPlay: (back) => leave(targetSearch(matchStartEntry(back))),
+    onScope: (next, notice) => showScope(next, notice),
   });
   const stopWorld = world.listen((shown) => {
     shellWorld = shellWorldOf(shown);
@@ -510,7 +524,10 @@ function mountMapView(
   // which way puts the terrain back.
   let replacedAt: MapCentre | null = null;
   let undoing: StepInfo | null = null;
+  // The title of the sub-map shown as the map last listed it, which a notice names once it is gone.
+  let shownTitle = subMapTitle();
   const stopHolding = model.listen((change) => {
+    if (change.kind === 'document' && change.document === 'meta') shownTitle = subMapTitle() ?? shownTitle;
     if (change.kind !== 'terrain' || change.subMap !== subMap || replacedAt !== null) return;
     replacedAt = centreOf(camera);
     undoing = history.nextUndo;
@@ -635,18 +652,11 @@ function mountMapView(
     const text = formatMessage(words.terrain.resize.rebuilt, { width, height });
     const failed = words.terrain.resize.rebuildFailed;
     const shown = reopenView(
-      { camera: movedCentre(before, moved), notice: { text, undo: back === 'undo' } },
-      { camera: before, notice: { text: failed, undo: false } },
+      { subMap, camera: movedCentre(before, moved), notice: { text, undo: back === 'undo' } },
+      { subMap, camera: before, notice: { text: failed, undo: false } },
       {
-        show(reopening) {
-          return showMapView(
-            setup,
-            canvas,
-            mountMapBootCard(words, REBUILT_VIEW_BOOT_PHASES),
-            reopening,
-            subMap,
-          );
-        },
+        show: (reopening) =>
+          showMapView(setup, canvas, mountMapBootCard(words, REBUILT_VIEW_BOOT_PHASES), reopening, false),
         takeBack() {
           // A view the failed build left half made hears none of it.
           session.show(null);
@@ -663,5 +673,46 @@ function mountMapView(
       if (!built) session.dispose();
     });
     session.waitFor(shown);
+  }
+
+  /**
+   * Builds the view anew on the main map or sub-map `next`, its camera where the address says, on the
+   * stage open now; `notice` is what it says as it opens. A build that fails builds this scope's view
+   * again over the cells it showed, which says so; one that fails again leaves the way back to the menu.
+   */
+  function showScope(next: SubMapId | null, notice: ShellNotice | null): void {
+    const before = centreOf(camera);
+    replaceEntryUrl(withSubMap(window.location.href, next));
+    let canvas = teardown();
+    const shown = reopenView(
+      { subMap: next, camera: null, notice },
+      { subMap, camera: before, notice: { text: words.subMaps.failed, undo: false } },
+      {
+        show: (reopening) =>
+          showMapView(setup, canvas, mountMapBootCard(words, REBUILT_VIEW_BOOT_PHASES), reopening, false),
+        takeBack() {
+          session.show(null);
+          replaceEntryUrl(withSubMap(window.location.href, subMap));
+          canvas = freshCanvas(canvas);
+        },
+        halt() {
+          dismissBootProgress();
+          showEditorNotice(freshCanvas(canvas), words, [{ kind: 'note', text: words.subMaps.failed }]);
+        },
+        warn: (message) => diag.warn('content', message),
+      },
+    ).then((built) => {
+      if (!built) session.dispose();
+    });
+    session.waitFor(shown);
+  }
+
+  /** The title the map lists the sub-map shown by, in the editor's language; undefined once it lists it
+   *  no more, and for the main map. */
+  function subMapTitle(): string | undefined {
+    const entry = model.meta.subMaps.find((listed) => listed.id === subMap);
+    const title =
+      entry === undefined ? undefined : localizedMapText(entry.title, mapTextLanguage(currentLocale()));
+    return title === undefined ? undefined : shownMapText(title);
   }
 }

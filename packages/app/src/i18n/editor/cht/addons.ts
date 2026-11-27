@@ -401,12 +401,4 @@ export const addons = {
       detail: '本地圖的模式：介紹',
     },
   },
-  subMaps: {
-    heading: '子地圖',
-    note: '一張地圖可以包含其他地圖，例如一個洞穴。規則通過動作「前往子地圖」把玩家帶到那裡。子地圖只能在單人遊戲中游玩。',
-    listLabel: '子地圖',
-    row: '{title} · {width} x {height} 格',
-    none: '這張地圖沒有子地圖。',
-    later: '新增和編輯子地圖的功能仍在製作中。',
-  },
 } as const satisfies EditorMessages['rules']['addons'];

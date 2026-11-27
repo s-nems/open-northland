@@ -194,6 +194,12 @@ export function createPlayersStage(deps: PlayersStageDeps): PlayersStage {
     deps.openEnding();
   });
   ending.append(endingText, toRules);
+  // How the match ends and the room belong to the main map; a sub-map's stage says so in their place.
+  const onSubMap = scope.subMap !== null;
+  if (onSubMap) {
+    endingText.replaceChildren(words.subMaps.ending);
+    setHidden(toRules, true);
+  }
   let tab: PlayersTab = 'roster';
   const tabs = createTabRow(PLAYERS_TABS, own.tabs, own.tabsLabel, (next) => {
     tab = next;
@@ -217,10 +223,12 @@ export function createPlayersStage(deps: PlayersStageDeps): PlayersStage {
   const roster = createRosterTab(ctx, placing, deps.scale, () => showStarts(read()));
   const teams = createTeamsTab(ctx);
   const room = createRoomTab(ctx);
+  const roomNote = element('p', 'editor-note editor-submaps__note');
+  write(roomNote, words.subMaps.room);
   const panels: Record<PlayersTab, HTMLElement> = {
     roster: roster.element,
     teams: teams.element,
-    room: room.element,
+    room: onSubMap ? roomNote : room.element,
   };
   const body = element('div', 'editor-stage__body editor-players__scroll');
   body.append(...Object.values(panels));
@@ -345,19 +353,20 @@ export function createPlayersStage(deps: PlayersStageDeps): PlayersStage {
       return;
     }
     const view = read();
-    const reading = readEnding(view.meta, view.script);
-    const choice =
-      reading.choice === 'eliminate' && view.kind === 'scenario'
-        ? own.ending.choices.eliminateScenario
-        : own.ending.choices[reading.choice];
-    const shown = reading.waiting ? formatMessage(own.ending.waiting, { choice }) : choice;
-    write(endingChoice, shown);
+    if (!onSubMap) {
+      const reading = readEnding(view.meta, view.script);
+      const choice =
+        reading.choice === 'eliminate' && view.kind === 'scenario'
+          ? own.ending.choices.eliminateScenario
+          : own.ending.choices[reading.choice];
+      write(endingChoice, reading.waiting ? formatMessage(own.ending.waiting, { choice }) : choice);
+    }
     tabs.update(tab, { roster: null, teams: null, room: null });
     for (const id of PLAYERS_TABS) setHidden(panels[id], id !== tab);
     showStarts(view);
     if (tab === 'roster') roster.show(view);
     else if (tab === 'teams') teams.show(view);
-    else room.show(view);
+    else if (!onSubMap) room.show(view);
   }
 
   /** Each player's start on the map, the selected one ringed with its ground. */

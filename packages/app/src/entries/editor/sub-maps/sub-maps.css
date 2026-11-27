@@ -1,0 +1,92 @@
+/* The sub-map switch on the top bar: the map shown and a menu of the main map and its sub-maps. */
+.on-hud .editor-scope {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 1;
+  min-width: 0;
+  max-width: 200px;
+  min-height: 34px;
+  padding: 4px 10px;
+  border: 1px solid #8d7549;
+  border-radius: 6px;
+  background: rgb(0 0 0 / 0.22);
+  color: #fff6de;
+  font: 500 13px var(--font-body);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.on-hud .editor-scope[hidden] {
+  display: none;
+}
+.on-hud .editor-scope:hover,
+.on-hud .editor-scope[aria-expanded="true"] {
+  border-color: var(--bronze);
+}
+.on-hud .editor-scope__label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.on-hud .editor-scope .on-glyph {
+  flex-shrink: 0;
+  width: 14px;
+  height: 14px;
+}
+.on-hud .editor-scope__menu {
+  min-width: 220px;
+  max-width: 360px;
+  padding: 6px;
+}
+.on-hud .editor-scope__items {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.on-hud .editor-scope__item {
+  width: 100%;
+  min-height: var(--editor-min-target);
+  padding: 6px 10px;
+  overflow: hidden;
+  border: 1px solid transparent;
+  border-radius: 3px;
+  background: none;
+  color: var(--text-hi);
+  font: 500 14px var(--font-body);
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.on-hud .editor-scope__item:hover,
+.on-hud .editor-scope__item:focus-visible {
+  border-color: var(--bronze);
+  background: #0006;
+}
+.on-hud .editor-scope__item[aria-current="true"] {
+  font-weight: 700;
+  color: var(--bronze-hi);
+}
+
+/* „Mapy podrzędne” under the add-ons: a row per sub-map with its name, size and actions. */
+.on-hud .editor-submaps__row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 8px;
+}
+.on-hud .editor-submaps__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.on-hud .editor-submaps__size {
+  margin: 0;
+  white-space: nowrap;
+}
+
+/* What a sub-map's stage says in place of how the match ends and of the room, which the main map holds. */
+.on-hud .editor-submaps__note {
+  margin: 0;
+  padding: 8px 18px;
+  color: var(--text);
+}

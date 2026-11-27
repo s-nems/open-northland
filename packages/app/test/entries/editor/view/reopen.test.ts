@@ -1,8 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import { type Reopening, reopenView } from '../../../../src/entries/editor/view/reopen.js';
 
-const NEXT: Reopening = { camera: { x: 10, y: 20, scale: 1 }, notice: { text: 'grown', undo: true } };
-const RESTORED: Reopening = { camera: { x: 5, y: 5, scale: 1 }, notice: { text: 'taken back', undo: false } };
+const NEXT: Reopening = {
+  subMap: null,
+  camera: { x: 10, y: 20, scale: 1 },
+  notice: { text: 'grown', undo: true },
+};
+const RESTORED: Reopening = {
+  subMap: null,
+  camera: { x: 5, y: 5, scale: 1 },
+  notice: { text: 'taken back', undo: false },
+};
 
 /** What a reopening did, in order, with the builds answering from `builds`: true, false, or a throw. */
 async function reopened(builds: readonly (boolean | 'throws')[]) {
@@ -10,7 +18,7 @@ async function reopened(builds: readonly (boolean | 'throws')[]) {
   let at = 0;
   const stands = await reopenView(NEXT, RESTORED, {
     show: async (reopening) => {
-      done.push(`show ${reopening.notice.text}`);
+      done.push(`show ${reopening.notice?.text}`);
       const build = builds[at++];
       if (build === 'throws') throw new Error('no world');
       return build ?? true;

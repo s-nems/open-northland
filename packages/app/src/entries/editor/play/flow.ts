@@ -1,3 +1,4 @@
+import type { SubMapId } from '@open-northland/data/map-format';
 import type { ProblemRow } from '@open-northland/editor/check';
 import type { MapModel, StageId } from '@open-northland/editor/model';
 import { seatControl } from '@open-northland/editor/players';
@@ -50,6 +51,8 @@ export interface PlayDeps {
   readonly openCheck: () => void;
   /** The stage open now, which the way back returns to. */
   readonly stage: () => StageId;
+  /** The sub-map shown, null for the main map, which the way back returns to. */
+  readonly subMap: SubMapId | null;
   /** The interface scale, for a dialog's own plane. */
   readonly scale: () => number;
   /** A field's typing goes into the map before „Zagraj” reads it. */
@@ -93,7 +96,7 @@ export function createPlay(deps: PlayDeps): Play {
     asking = dialog;
     return dialog;
   };
-  const go = (mapId: string): void => deps.play({ mapId, stage: deps.stage() });
+  const go = (mapId: string): void => deps.play({ mapId, stage: deps.stage(), subMap: deps.subMap });
 
   /** „Na tej mapie nie da się jeszcze zagrać”: the rows of Sprawdzenie that block play, each with the
    *  way to its fix, which closes the dialog first. */

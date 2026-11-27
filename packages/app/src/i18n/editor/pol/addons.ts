@@ -445,12 +445,4 @@ export const addons = {
       detail: 'tryb tej mapy: zdanie o trybie',
     },
   },
-  subMaps: {
-    heading: 'Mapy podrzędne',
-    note: 'Mapa może mieć w sobie inne mapy, na przykład jaskinię. Reguła przenosi tam gracza skutkiem „przejdź na mapę podrzędną”. Mapy podrzędne grają tylko w grze jednoosobowej.',
-    listLabel: 'Mapy podrzędne',
-    row: '{title} · {width} x {height} pól',
-    none: 'Ta mapa nie ma map podrzędnych.',
-    later: 'Dodawanie i edycja map podrzędnych jeszcze powstają.',
-  },
 } as const satisfies EditorMessages['rules']['addons'];

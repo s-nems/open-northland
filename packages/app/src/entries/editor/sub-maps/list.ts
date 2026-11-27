@@ -1,58 +1,78 @@
+import type { SubMapId } from '@open-northland/data/map-format';
 import type { MapModel } from '@open-northland/editor/model';
-import { element, write } from '../../../../../hud/dom/parts/dom.js';
-import type { EditorMessages } from '../../../../../i18n/editor/index.js';
-import { formatMessage } from '../../../../../i18n/index.js';
-import type { MapNames } from '../names.js';
+import { button, element, setDisabled, setTip, write } from '../../../hud/dom/parts/dom.js';
+import type { EditorMessages } from '../../../i18n/editor/index.js';
+import { currentLocale, formatMessage, mapTextLanguage } from '../../../i18n/index.js';
+import { shownMapText } from '../shell/map-text.js';
+import { subMapName } from './name.js';
 
-/** The „Mapy podrzędne” list under the add-ons (UI.md "Dodatki"): each sub-map by its title and size,
- *  that they play in single-player only, and that adding and editing them is still being built. */
-export interface SubMapList {
-  readonly element: HTMLElement;
-  /** Show the map's sub-maps as the meta document lists them now. */
-  show(): void;
+export interface SubMapListDeps {
+  readonly words: EditorMessages;
+  readonly model: MapModel;
+  /** The sub-map the view shows, null for the main map. */
+  readonly shown: SubMapId | null;
+  /** Shows sub-map `subMap` in place of the one shown. */
+  readonly open: (subMap: SubMapId) => void;
 }
 
-export function createSubMapList(
-  words: EditorMessages['rules']['addons']['subMaps'],
-  model: MapModel,
-  names: MapNames,
-): SubMapList {
+/** The „Mapy podrzędne” list under the add-ons (UI.md "Dodatki"). */
+export interface SubMapList {
+  readonly element: HTMLElement;
+  dispose(): void;
+}
+
+/**
+ * The map's sub-maps, each by its name and size with „Edytuj”, which shows it, and that they play in
+ * single-player only. It follows the meta document, an undo included.
+ */
+export function createSubMapList(deps: SubMapListDeps): SubMapList {
+  const { model } = deps;
+  const own = deps.words.subMaps.list;
   const root = element('div', 'editor-addons__sub-maps');
   const heading = element('h3', 'on-section');
-  write(heading, words.heading);
+  write(heading, own.heading);
   const note = element('p', 'editor-note');
-  write(note, words.note);
-  const rows = element('ul', 'editor-addons__entries');
-  rows.setAttribute('aria-label', words.listLabel);
-  const later = element('p', 'editor-note');
-  write(later, words.later);
-  root.append(heading, note, rows, later);
+  write(note, own.note);
+  const rows = element('ul', 'editor-addons__entries editor-submaps');
+  rows.setAttribute('aria-label', own.listLabel);
+  root.append(heading, note, rows);
   let shown: unknown = null;
-  return {
-    element: root,
-    show() {
-      const listed = model.meta.subMaps;
-      if (listed === shown) return;
-      shown = listed;
-      const items = listed.map(({ id }) => {
-        const item = element('li', '');
-        const terrain = model.subMaps.get(id)?.terrain;
-        write(
-          item,
-          formatMessage(words.row, {
-            title: names.subMap(id) ?? id,
-            width: terrain?.width ?? 0,
-            height: terrain?.height ?? 0,
-          }),
-        );
-        return item;
+  const show = (): void => {
+    const listed = model.meta.subMaps;
+    if (listed === shown) return;
+    shown = listed;
+    const language = mapTextLanguage(currentLocale());
+    const items = listed.map(({ id }) => {
+      const item = element('li', 'editor-submaps__row');
+      const name = element('span', 'editor-submaps__name');
+      write(
+        name,
+        shownMapText(subMapName(model.meta, id, language, deps.words.rules.slots.subMapApart) ?? id),
+      );
+      const size = element('span', 'editor-note editor-submaps__size');
+      const terrain = model.subMaps.get(id)?.terrain;
+      write(size, formatMessage(own.size, { width: terrain?.width ?? 0, height: terrain?.height ?? 0 }));
+      const edit = button('on-button editor-submaps__edit');
+      const here = id === deps.shown;
+      write(edit, own.edit);
+      setTip(edit, here ? own.shown : own.editTip);
+      setDisabled(edit, here);
+      edit.addEventListener('click', () => {
+        if (!here) deps.open(id);
       });
-      if (items.length === 0) {
-        const none = element('li', 'editor-note');
-        write(none, words.none);
-        items.push(none);
-      }
-      rows.replaceChildren(...items);
-    },
+      item.append(name, size, edit);
+      return item;
+    });
+    if (items.length === 0) {
+      const none = element('li', 'editor-note');
+      write(none, own.none);
+      items.push(none);
+    }
+    rows.replaceChildren(...items);
   };
+  show();
+  const stop = model.listen((change) => {
+    if (change.kind === 'document' && change.document === 'meta') show();
+  });
+  return { element: root, dispose: stop };
 }
