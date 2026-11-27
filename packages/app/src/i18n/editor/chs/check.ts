@@ -53,6 +53,7 @@ export const check = {
     title: '游戏不会载入这张地图：',
     openUnfilled: '显示空字段',
     openSeat: '显示玩家',
+    openRoster: '添加玩家',
     openPlan: '显示电脑计划',
     emptyPlan: '玩家 {seat}（{name}）的电脑计划有未填写的字段。',
   },

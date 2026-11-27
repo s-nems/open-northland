@@ -116,6 +116,13 @@ export async function passFirstScreen(browser, { origin, shots, viewport }, resu
       fail(`new map: not a new unsaved map of that name (${JSON.stringify(made)})`);
     if (!made.label?.startsWith('Nowa mapa')) fail(`new map: the save state reads „${made.label}”`);
     await shot('new-map-open');
+    // The notice of what keeps the game from the map leads to the roster's count of players.
+    await page.locator('.editor-refusals__way', { hasText: 'Dodaj graczy' }).click();
+    const counted = await holdsSoon(page, () =>
+      document.activeElement?.classList.contains('editor-players__tile'),
+    );
+    if (!counted) fail('new map: „Dodaj graczy” in the notice does not lead to the count of players');
+    await page.locator('.editor-stages__tab').first().click();
 
     // A stroke of ground, then Ctrl+S saves the map at once under its own address.
     const view = await boxOf(page, '.editor-view');

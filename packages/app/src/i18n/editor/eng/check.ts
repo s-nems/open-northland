@@ -59,6 +59,7 @@ export const check = {
     title: 'The game will not load this map:',
     openUnfilled: 'Show the empty fields',
     openSeat: 'Show the player',
+    openRoster: 'Add players',
     openPlan: 'Show the computer plan',
     emptyPlan: 'The computer plan of player {seat} ({name}) has a field left empty.',
   },

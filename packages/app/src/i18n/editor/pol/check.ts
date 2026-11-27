@@ -56,6 +56,7 @@ export const check = {
     title: 'Gra nie wczyta tej mapy:',
     openUnfilled: 'Pokaż puste pola',
     openSeat: 'Pokaż gracza',
+    openRoster: 'Dodaj graczy',
     openPlan: 'Pokaż plan komputera',
     emptyPlan: 'Plan komputera gracza {seat} ({name}) ma niewypełnione pole.',
   },

@@ -650,6 +650,10 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
       openStage('rules');
       rules.showUnfilled();
     },
+    openRoster() {
+      openStage('players');
+      players.openRoster();
+    },
     openSeat(seat) {
       openStage('players');
       players.openSeat(seat, 'start');

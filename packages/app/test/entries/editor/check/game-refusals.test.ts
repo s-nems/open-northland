@@ -67,6 +67,7 @@ describe("the game's refusals of the open map", () => {
     const openSeat = vi.fn();
     const notice = createRefusalNotice(editorMessages, model, {
       openUnfilled: vi.fn(),
+      openRoster: vi.fn(),
       openSeat,
       openPlan: vi.fn(),
     });
@@ -84,7 +85,7 @@ describe("the game's refusals of the open map", () => {
   it('takes the way of the first reason a draft opens at, and none for a reason without one', () => {
     const model = openMapModel(openedFixture().map);
     editScript(model, (script) => ({ ...script, units: [] }));
-    const ways = { openUnfilled: vi.fn(), openSeat: vi.fn(), openPlan: vi.fn() };
+    const ways = { openUnfilled: vi.fn(), openRoster: vi.fn(), openSeat: vi.fn(), openPlan: vi.fn() };
     const [first] = createGameRefusals(model, CONTENT_NAMES).current();
     if (first === undefined) throw new Error('the map without units plays');
     refusalWay(first, model, ways)?.run();
@@ -105,6 +106,24 @@ describe("the game's refusals of the open map", () => {
     expect(refusalWay(tribe, model, ways)).toBeNull();
   });
 
+  it('leads a map without a player a person may take to the roster, where players are added', () => {
+    const model = openMapModel(openedFixture().map);
+    editScript(model, (script) => ({ ...script, seats: [], units: [] }));
+    const openRoster = vi.fn();
+    const notice = createRefusalNotice(editorMessages, model, {
+      openUnfilled: vi.fn(),
+      openRoster,
+      openSeat: vi.fn(),
+      openPlan: vi.fn(),
+    });
+    notice.show(createGameRefusals(model, CONTENT_NAMES).current());
+    expect(notice.element.textContent).toBe(
+      'Gra nie wczyta tej mapy:Na mapie nie ma gracza, którym może grać człowiek.Dodaj graczy',
+    );
+    notice.element.querySelector('button')?.click();
+    expect(openRoster).toHaveBeenCalledOnce();
+  });
+
   it("leads a rule's empty field to the rules left to fill, and a computer plan's to its field", () => {
     const model = openMapModel(openedFixture().map);
     const plan = {
@@ -119,6 +138,7 @@ describe("the game's refusals of the open map", () => {
     const openPlan = vi.fn();
     const notice = createRefusalNotice(editorMessages, model, {
       openUnfilled,
+      openRoster: vi.fn(),
       openSeat: vi.fn(),
       openPlan,
     });

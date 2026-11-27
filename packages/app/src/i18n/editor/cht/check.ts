@@ -53,6 +53,7 @@ export const check = {
     title: '遊戲不會載入這張地圖：',
     openUnfilled: '顯示空欄位',
     openSeat: '顯示玩家',
+    openRoster: '新增玩家',
     openPlan: '顯示電腦計畫',
     emptyPlan: '玩家 {seat}（{name}）的電腦計畫有未填寫的欄位。',
   },

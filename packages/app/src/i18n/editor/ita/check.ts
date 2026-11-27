@@ -60,6 +60,7 @@ export const check = {
     title: 'Il gioco non caricherà questa mappa:',
     openUnfilled: 'Mostra i campi vuoti',
     openSeat: 'Mostra il giocatore',
+    openRoster: 'Aggiungi giocatori',
     openPlan: 'Mostra il piano del computer',
     emptyPlan: 'Il piano del computer del giocatore {seat} ({name}) ha un campo vuoto.',
   },

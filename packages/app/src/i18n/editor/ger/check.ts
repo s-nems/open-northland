@@ -66,6 +66,7 @@ export const check = {
     title: 'Das Spiel lädt diese Karte nicht:',
     openUnfilled: 'Leere Felder zeigen',
     openSeat: 'Spieler zeigen',
+    openRoster: 'Spieler hinzufügen',
     openPlan: 'Computerplan zeigen',
     emptyPlan: 'Der Computerplan von Spieler {seat} ({name}) hat ein leeres Feld.',
   },

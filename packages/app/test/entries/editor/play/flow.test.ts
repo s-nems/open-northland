@@ -27,7 +27,13 @@ afterEach(() => document.body.replaceChildren());
 function mounted(model: MapModel, saved: { stored: boolean; failure: SaveFailure | null }) {
   const refusals = createGameRefusals(model, CONTENT_NAMES);
   const played: unknown[] = [];
-  const ways = { openUnfilled: vi.fn(), openSeat: vi.fn(), openPlan: vi.fn(), openCheck: vi.fn() };
+  const ways = {
+    openUnfilled: vi.fn(),
+    openRoster: vi.fn(),
+    openSeat: vi.fn(),
+    openPlan: vi.fn(),
+    openCheck: vi.fn(),
+  };
   const saveToPlay = vi.fn((play: (mapId: string) => void) => play(MAP_ID));
   const hold = { held: false };
   const play = createPlay({
@@ -100,6 +106,23 @@ describe('„Zagraj”', () => {
     play.start();
     press('Otwórz Sprawdzenie');
     expect(ways.openCheck).toHaveBeenCalledOnce();
+    expect([saveToPlay.mock.calls.length, played]).toEqual([0, []]);
+  });
+
+  it('leads a new map without players, unsaved, from its reason to the roster and starts nothing', () => {
+    const { map } = openedFixture();
+    const empty = openMapModel({
+      ...map,
+      main: { ...map.main, script: { ...map.main.script, seats: [], units: [] } },
+    });
+    const { play, played, ways, saveToPlay, press, dialogText } = mounted(empty, {
+      stored: false,
+      failure: null,
+    });
+    play.start();
+    expect(dialogText()).toContain('Na mapie nie ma gracza, którym może grać człowiek.');
+    press('Dodaj graczy');
+    expect([ways.openRoster.mock.calls.length, document.querySelector('dialog')]).toEqual([1, null]);
     expect([saveToPlay.mock.calls.length, played]).toEqual([0, []]);
   });
 

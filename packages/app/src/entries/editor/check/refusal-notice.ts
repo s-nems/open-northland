@@ -8,10 +8,12 @@ import { formatMessage } from '../../../i18n/index.js';
 import { shownMapText } from '../shell/map-text.js';
 import { seatColourName } from '../shell/seat-ink.js';
 
-/** Where a reason's fix is today: the rules with a field left empty, a player of the Gracze stage, or
- *  the empty field of a computer plan, by the seat and the field's path in its plan. */
+/** Where a reason's fix is today: the rules with a field left empty, the roster of the Gracze stage
+ *  where players are added, a player of it, or the empty field of a computer plan, by the seat and the
+ *  field's path in its plan. */
 export interface RefusalWays {
   readonly openUnfilled: () => void;
+  readonly openRoster: () => void;
   readonly openSeat: (seat: number) => void;
   readonly openPlan: (seat: number, path: readonly (string | number)[]) => void;
 }
@@ -50,13 +52,14 @@ function emptyPlanField(stage: StageRefusals, model: MapModel) {
 
 /** The way to the fix of a reason: what its button says, and where it leads. */
 export interface RefusalWay {
-  readonly label: 'openUnfilled' | 'openPlan' | 'openSeat';
+  readonly label: 'openUnfilled' | 'openPlan' | 'openRoster' | 'openSeat';
   readonly run: () => void;
 }
 
 /**
  * The way to the fix of `stage`'s first reason where the editor has one: the rules with a field left
- * empty, a computer plan's empty field, or a player without a unit; null for a reason with none. The
+ * empty, a computer plan's empty field, the roster of a map without a player a person may take, or a
+ * player without a unit; null for a reason with none. The
  * notice's buttons and a draft opened from the game's list both take it.
  */
 export function refusalWay(stage: StageRefusals, model: MapModel, ways: RefusalWays): RefusalWay | null {
@@ -66,6 +69,7 @@ export function refusalWay(stage: StageRefusals, model: MapModel, ways: RefusalW
   const planField = emptyPlanField(stage, model);
   if (planField !== null)
     return { label: 'openPlan', run: () => ways.openPlan(planField.seat, planField.field) };
+  if (first?.reason === 'playable.noPersonSeat') return { label: 'openRoster', run: ways.openRoster };
   if (first?.reason === 'playable.personSeatWithoutUnit') {
     const { seat } = first.params;
     return { label: 'openSeat', run: () => ways.openSeat(seat) };

@@ -114,6 +114,10 @@ export function createPlay(deps: PlayDeps): Play {
           dialog.close();
           deps.ways.openUnfilled();
         },
+        openRoster() {
+          dialog.close();
+          deps.ways.openRoster();
+        },
         openSeat(seat) {
           dialog.close();
           deps.ways.openSeat(seat);

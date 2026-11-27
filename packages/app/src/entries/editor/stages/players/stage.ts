@@ -84,6 +84,9 @@ export interface PlayersStage {
   /** After an undo or redo of Gracze step `step`: open the tab it changed and put the keyboard on the
    *  control that shows the change. */
   travelled(step: CatalogueText): void;
+  /** Open the roster on its first control: the count of players a map without them asks, else the first
+   *  player. */
+  openRoster(): void;
   /** Open the roster on `seat`: on its name, as a player's row of „Teksty reguł” leads here, or on its
    *  start, as the game's refusal of a player without a unit does. */
   openSeat(seat: Seat, at?: 'name' | 'start'): void;
@@ -340,6 +343,12 @@ export function createPlayersStage(deps: PlayersStageDeps): PlayersStage {
         if (start !== undefined) deps.reveal(start.headquarters.hx, start.headquarters.hy);
       } else if (target.tab === 'teams') teams.reveal(target);
       else room.focus(target.key);
+    },
+    openRoster() {
+      if (planOpen) closePlan();
+      tab = 'roster';
+      render();
+      roster.focusFirst();
     },
     openSeat(seat, at = 'name') {
       if (planOpen) closePlan();
