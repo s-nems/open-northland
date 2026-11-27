@@ -44,6 +44,13 @@ const SEARCH_LOCALE = 'eng';
 const LINE_TABLES = { conditions: 'goals', actions: 'results' } as const;
 const OTHER_LIST = { conditions: 'actions', actions: 'conditions' } as const;
 
+/** The Check stage's rows the opened rule says itself, each with a link to its control. */
+const SAID_BY_REMARKS: ReadonlySet<string> = new Set([
+  'rules.neverSwitchedOn',
+  'rules.repeatWithoutPause',
+  'rules.pauseUnpaced',
+]);
+
 export interface RuleColumnDeps {
   readonly words: EditorMessages;
   readonly model: MapModel;
@@ -299,7 +306,7 @@ export function createRuleColumn(deps: RuleColumnDeps): RuleColumn {
       const byRule = new Map<string, string[]>();
       const seats = editorSeats(deps.model);
       for (const row of rows) {
-        if (row.section !== 'warning') continue;
+        if (row.section !== 'warning' || SAID_BY_REMARKS.has(row.check)) continue;
         const sentence = rowSentence(words, row, seats);
         for (const { subject } of row.findings) {
           if (subject.subMap !== null || subject.thing.kind !== 'id') continue;

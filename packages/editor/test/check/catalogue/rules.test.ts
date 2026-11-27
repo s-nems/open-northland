@@ -1,0 +1,157 @@
+import { describe, expect, it } from 'vitest';
+import { playersScript, seatRow } from '../../fixtures/players.js';
+import { rulesScript } from '../../fixtures/rules.js';
+import { checked, mapOf } from './support.js';
+
+const rule = (id: string, fields: Record<string, unknown>) => ({
+  id,
+  active: true,
+  visible: false,
+  require: 'all',
+  conditions: [],
+  actions: [],
+  ...fields,
+});
+const scriptWith = (rules: readonly Record<string, unknown>[], fields: Record<string, unknown> = {}) =>
+  playersScript({
+    seats: [seatRow(0, 'blue', { type: 'human' })],
+    units: [{ id: 'u1', kind: 'person', hx: 2, hy: 2, seat: 0, tribe: 'viking', job: 'carrier' }],
+    folders: [{ id: 'f1', rules }],
+    ...fields,
+  });
+const ruleRows = (rules: readonly Record<string, unknown>[], fields: Record<string, unknown> = {}) =>
+  checked(mapOf(scriptWith(rules, fields))).filter((row) => row.check.startsWith('rules.'));
+/** The rows of the traps alone, without whether anybody can win. */
+const trapRows = (rules: readonly Record<string, unknown>[], fields: Record<string, unknown> = {}) =>
+  ruleRows(rules, fields).filter((row) => row.check !== 'rules.noWayToWin');
+
+describe('the rule traps', () => {
+  it('names a rule off at the start that no other rule the game plays switches on', () => {
+    const on = { op: 'ActivateMission', rule: 'r2' };
+    const rows = ruleRows([
+      rule('r1', { actions: [on] }),
+      rule('r2', { active: false }),
+      rule('r3', { active: false, actions: [{ op: 'ActivateMission', rule: 'r3' }] }),
+      rule('r4', { active: false, skip: true }),
+      rule('r5', { skip: true, actions: [{ op: 'ActivateMission', rule: 'r6' }] }),
+      rule('r6', { active: false }),
+    ]).filter((row) => row.check === 'rules.neverSwitchedOn');
+    expect(rows.map((row) => [row.subject, row.to])).toEqual([
+      ['/r3', { kind: 'rule', rule: 'r3' }],
+      ['/r6', { kind: 'rule', rule: 'r6' }],
+    ]);
+  });
+
+  it('names a rule that waits for any of no conditions, and a pause that paces nothing', () => {
+    const seen = { op: 'PlayerDied', player: 0 };
+    const pause = { op: 'TimeGone', seconds: 60 };
+    const rows = trapRows([
+      rule('r1', { require: 'any' }),
+      rule('r2', { require: 'none' }),
+      rule('r3', { require: 'any', repeat: true, conditions: [seen, pause] }),
+      rule('r4', { require: 'all', repeat: true, conditions: [seen, pause] }),
+    ]);
+    expect(rows.map((row) => [row.check, row.subject])).toEqual([
+      ['rules.anyWithoutConditions', '/r1'],
+      ['rules.pauseUnpaced', '/r3'],
+    ]);
+  });
+
+  it('names a line on everyone without a group, and a wait for nobody alive in a group nothing fills', () => {
+    const groups = [
+      { id: 'g1', kind: 'people', number: 200 },
+      { id: 'g2', kind: 'people', number: 201 },
+      { id: 'g3', kind: 'people', number: 202 },
+    ];
+    const units = [
+      { id: 'u1', kind: 'person', hx: 2, hy: 2, seat: 0, tribe: 'viking', job: 'carrier', group: 'g1' },
+    ];
+    const rows = trapRows(
+      [
+        rule('r1', {
+          conditions: [
+            { op: 'HumansDied', people: 'g1' },
+            { op: 'HumansDied', people: 'g2' },
+            { op: 'HumansDied', people: 'g3' },
+          ],
+          actions: [{ op: 'RemoveHumans', people: 'untagged' }],
+        }),
+        rule('r2', {
+          actions: [
+            {
+              op: 'SetHuman',
+              player: 0,
+              tribe: 'viking',
+              job: 'carrier',
+              point: 'p1',
+              people: 'g3',
+              behaviour: 0,
+            },
+          ],
+        }),
+      ],
+      { groups, units, places: [{ id: 'p1', kind: 'point', hx: 3, hy: 3 }] },
+    ).filter((row) => row.check !== 'rules.unusedPlace');
+    expect(rows.map((row) => [row.check, row.to])).toEqual([
+      ['rules.emptyGroupDied', { kind: 'rule', rule: 'r1', line: { list: 'conditions', index: 1 } }],
+      ['rules.untaggedGroup', { kind: 'rule', rule: 'r1', line: { list: 'actions', index: 0 } }],
+    ]);
+  });
+
+  it('names places and groups nothing uses, a computer plan counting and a member not', () => {
+    const model = mapOf(rulesScript());
+    expect(checked(model).filter((row) => row.check.startsWith('rules.unused'))).toEqual([
+      {
+        check: 'rules.unusedGroup',
+        subject: '/g2',
+        message: 'rules.unusedGroup',
+        params: {},
+        to: { kind: 'group', group: 'g2' },
+      },
+    ]);
+  });
+});
+
+describe('the way to win', () => {
+  const won = { op: 'MissionWon', player: 0 };
+
+  it('needs a rule the game plays that gives a win under the own rules of a scenario', () => {
+    const noWin = (rules: readonly Record<string, unknown>[]) =>
+      ruleRows(rules)
+        .filter((row) => row.check === 'rules.noWayToWin')
+        .map((row) => row.to);
+    expect(noWin([])).toEqual([]);
+    expect(noWin([rule('r1', { actions: [won] })])).toEqual([]);
+    expect(noWin([rule('r1', { actions: [won], skip: true })])).toEqual([{ kind: 'ending' }]);
+    expect(noWin([rule('r1', {})])).toEqual([{ kind: 'ending' }]);
+  });
+
+  it('leaves a map with a lobby table to the game, which adds the last one standing', () => {
+    const lobby = { offers: [], hidden: [], fixedColours: false, unparsed: [] };
+    expect(ruleRows([rule('r1', {})], { lobby }).map((row) => row.check)).not.toContain('rules.noWayToWin');
+  });
+
+  it('says a choice waits for players while the map has too few', () => {
+    const model = mapOf(scriptWith([]));
+    model.setMeta({ ...model.meta, ending: { choice: 'eliminate' } }, ['rules']);
+    expect(checked(model).map((row) => row.check)).toContain('rules.endingWaiting');
+  });
+});
+
+describe('the rows kept from an original', () => {
+  it('lists the kept rows of the rules, the script, the lobby and a plan, one row a kind', () => {
+    const kept = { key: 'startposition', values: ['1'] };
+    const rows = checked(
+      mapOf(
+        scriptWith([rule('r1', { unparsed: [kept, kept] }), rule('r2', { unparsed: [kept] })], {
+          unparsed: [{ section: 'misc', key: 'x', values: [] }],
+        }),
+      ),
+    ).filter((row) => row.check.endsWith('keptRows'));
+    expect(rows.map((row) => [row.message, row.subject, row.params])).toEqual([
+      ['rules.keptRuleRows', '/r1', {}],
+      ['rules.keptRuleRows', '/r2', {}],
+      ['rules.keptMapRows', '/map', { count: 1 }],
+    ]);
+  });
+});

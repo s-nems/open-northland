@@ -1,3 +1,4 @@
+export { type CheckContent, mapChecks } from './catalogue/index.js';
 export {
   type Check,
   createProblemChecker,

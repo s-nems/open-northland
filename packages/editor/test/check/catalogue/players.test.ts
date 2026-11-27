@@ -1,0 +1,104 @@
+import { describe, expect, it } from 'vitest';
+import { playersScript, seatRow } from '../../fixtures/players.js';
+import { checked, mapOf } from './support.js';
+
+const person = (id: string, seat: number) =>
+  ({ id, kind: 'person', hx: 2, hy: 2, seat, tribe: 'viking', job: 'carrier' }) as const;
+const hq = (id: string, seat: number) =>
+  ({ id, kind: 'building', hx: 4, hy: 4, seat, house: 'viking hq', level: 0 }) as const;
+
+describe('the seat checks', () => {
+  it('lists the first steps while the map has no player, and none once it has one', () => {
+    expect(checked(mapOf(playersScript())).map((row) => row.check)).toEqual([
+      'players.addPlayers',
+      'players.placeStarts',
+      'texts.writeDescription',
+    ]);
+    const one = mapOf(playersScript({ seats: [seatRow(0, 'blue', { type: 'human' })] }));
+    expect(checked(one).map((row) => row.check)).not.toContain('players.addPlayers');
+  });
+
+  it("names a computer's seat without a unit, but not a person's, which the game refuses itself", () => {
+    const model = mapOf(
+      playersScript({
+        seats: [seatRow(0, 'blue', { type: 'human' }), seatRow(1, 'red'), seatRow(2, 'green')],
+        units: [person('u1', 2)],
+      }),
+    );
+    expect(checked(model, 'players.computerWithoutUnit')).toEqual([
+      {
+        check: 'players.computerWithoutUnit',
+        subject: '/seat1',
+        message: 'players.computerWithoutUnit',
+        params: { seat: 1 },
+        to: { kind: 'seat', seat: 1 },
+      },
+    ]);
+  });
+
+  it('names a seat a person may take on a skirmish with units but no headquarters, never on a scenario', () => {
+    const script = playersScript({
+      seats: [seatRow(0, 'blue', { type: 'human' }), seatRow(1, 'red', { type: 'human' })],
+      units: [person('u1', 0), hq('u2', 1)],
+    });
+    const scenario = mapOf(script);
+    expect(checked(scenario, 'players.noHeadquarters')).toEqual([]);
+    scenario.setMeta({ ...scenario.meta, kind: 'skirmish' }, ['seats']);
+    expect(checked(scenario, 'players.noHeadquarters').map((row) => row.subject)).toEqual(['/seat0']);
+  });
+
+  it('names a closed seat that owns units or that the rules the game plays name', () => {
+    const rule = (id: string, skip: boolean) => ({
+      id,
+      active: true,
+      visible: false,
+      require: 'all',
+      conditions: [{ op: 'PlayerDied', player: 1 }],
+      actions: [],
+      ...(skip ? { skip: true } : {}),
+    });
+    const model = mapOf(
+      playersScript({
+        seats: [seatRow(0, 'blue', { type: 'human' }), seatRow(1, 'red', { type: 'none' })],
+        units: [person('u1', 0), person('u2', 1), person('u3', 1)],
+        folders: [{ id: 'f1', rules: [rule('r1', false), rule('r2', false), rule('r3', true)] }],
+      }),
+    );
+    expect(checked(model).filter((row) => row.check.startsWith('players.closed'))).toEqual([
+      {
+        check: 'players.closedWithUnits',
+        subject: '/seat1',
+        message: 'players.closedWithUnits',
+        params: { seat: 1, units: 2 },
+        to: { kind: 'seat', seat: 1 },
+      },
+      {
+        check: 'players.closedNamedByRules',
+        subject: '/seat1',
+        message: 'players.closedNamedByRules',
+        params: { seat: 1, rules: 2 },
+        to: { kind: 'seat', seat: 1 },
+      },
+    ]);
+  });
+
+  it('names trade offers at the buildings of a seat no computer runs', () => {
+    const offers = (seat: number) =>
+      playersScript({
+        seats: [seatRow(0, 'blue', { type: 'human' }), seatRow(1, 'red')],
+        units: [person('u0', 0), { ...hq('u1', seat), group: 'g1' }, person('u2', 1)],
+        groups: [
+          {
+            id: 'g1',
+            kind: 'buildings',
+            number: 300,
+            trades: [{ give: 'wood', giveAmount: 10, take: 'iron', takeAmount: 2 }],
+          },
+        ],
+      });
+    expect(checked(mapOf(offers(1)), 'players.offerAtNoComputer')).toEqual([]);
+    expect(checked(mapOf(offers(0)), 'players.offerAtNoComputer').map((row) => row.subject)).toEqual([
+      '/seat0',
+    ]);
+  });
+});

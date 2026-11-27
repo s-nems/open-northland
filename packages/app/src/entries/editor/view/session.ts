@@ -1,4 +1,5 @@
 import type { LoweringRows, MapContentNames, MetaDocument } from '@open-northland/data/map-format';
+import { type CheckContent, mapChecks } from '@open-northland/editor/check';
 import { createHistory, type History } from '@open-northland/editor/history';
 import { holdEditorPlace } from '../../../update/watcher.js';
 import { desktopMapsPort } from '../../../view/platform/desktop-bridge.js';
@@ -30,8 +31,9 @@ export interface EditorSession {
   /** The one history of the map; each edit's end settles the view showing the map then. */
   readonly history: History;
   readonly saver: MapSaver;
-  /** The map's problems, which the Check stage lists, checked as the map changes. */
-  readonly problems: MapProblems;
+  /** The map's problems, which the Check stage lists, checked as the map changes against `content`:
+   *  made by the first view that asks, which every later view shares. */
+  problems(content: CheckContent): MapProblems;
   /** The library's worker, which opened a map of the library and makes its copies. */
   readonly library: LibraryClient;
   /** The region „Zaznacz” copied, kept through every view of the map. */
@@ -83,12 +85,7 @@ export function openEditorSession(
     history,
     copyTitle: copyTitleOf,
   });
-  const problems = createMapProblems({
-    model,
-    history,
-    checks: [],
-    game: createGameStageCheck(model, names, workerCheckLink),
-  });
+  let problems: MapProblems | null = null;
   // A copy or a new map takes its own address once the library holds it, so a reload opens it.
   let addressed = stored;
   const followSaves = (): void => {
@@ -116,14 +113,22 @@ export function openEditorSession(
           await waited;
         }
         await view?.idle();
-        await problems.settled();
+        await problems?.settled();
       },
     });
   return {
     opened,
     history,
     saver,
-    problems,
+    problems(content) {
+      problems ??= createMapProblems({
+        model,
+        history,
+        checks: mapChecks(model, content),
+        game: createGameStageCheck(model, names, workerCheckLink),
+      });
+      return problems;
+    },
     library,
     regionClipboard: createRegionClipboard(),
     revision,
@@ -139,7 +144,7 @@ export function openEditorSession(
       debug?.remove();
       stopFollowingSaves();
       releaseUpdatePlace();
-      problems.dispose();
+      problems?.dispose();
       saver.dispose();
       library.dispose();
     },

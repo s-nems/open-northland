@@ -398,7 +398,7 @@ function mountMapView(
     objects,
     playerChoices: choices,
     regionClipboard: session.regionClipboard,
-    problems: session.problems,
+    problems: session.problems({ isHeadquarters: choices.isHeadquarters }),
     names,
     world: () => shellWorld,
     units,
