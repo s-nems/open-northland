@@ -90,6 +90,8 @@ describe('a copy of a library map', () => {
       index: { id: DUPLICATE_ID, name: { pol: 'Dolina (kopia)' }, provenance: { kind: 'user' } },
       editor: { width: source.editor?.width, height: source.editor?.height, copyOf: COPY_ID, binnedAt: null },
     });
+    // The copy is checked as its own save is, so the game's lists read it as they read the source.
+    expect(copied?.editor?.check).toEqual({ ...source.editor?.check, release: expect.any(String) });
     expect(copied?.size).toBe([...copy.files.values()].reduce((sum, bytes) => sum + bytes.byteLength, 0));
     expect((await storedMap(storage, COPY_ID)).files).toEqual(before.files);
   });
