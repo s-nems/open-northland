@@ -1,5 +1,5 @@
 import type { MapTextLanguage } from '@open-northland/data';
-import { buildProblemReport, type ConversionChange, conversionFindings } from '@open-northland/editor/check';
+import { type ConversionChange, type ConversionRowKind, conversionText } from '@open-northland/editor/check';
 import { refusalText, type SeatNaming } from '../../../content/map/refusal-text.js';
 import { localizedMapText } from '../../../game/map/strings.js';
 import { button, element, write } from '../../../hud/dom/parts/dom.js';
@@ -19,7 +19,7 @@ export interface ConvertedDialogDeps {
   readonly language: MapTextLanguage;
   /** How the editor names the map's players, which a draft's reason may name. */
   readonly seats: SeatNaming;
-  /** Goes to the fix of the first reason the game refuses the map for. */
+  /** Opens Sprawdzenie at its first row that blocks play. */
   readonly showFix: () => void;
   readonly closed: () => void;
 }
@@ -36,7 +36,8 @@ export function wholeConversionText(
   language: MapTextLanguage,
 ): string | null {
   const { notes, map, lone } = note;
-  if (lone || map.refused !== null || notes.lost.length > 0 || notes.changed.length > 0) return null;
+  const told = notes.lost.length > 0 || notes.keptAsText > 0 || notes.changed.length > 0;
+  if (lone || map.refused !== null || told) return null;
   return formatMessage(words.mapFile.converted.whole, { name: nameOf(note, language) });
 }
 
@@ -55,10 +56,11 @@ function changeText(change: ConversionChange, words: EditorMessages, tag: string
 
 /**
  * „Mapa wczytana” over the editor once a map converted from the original format first opens (UI.md
- * "Loading an original-format map", step 3): that it is a copy in the new format, for a lone `map.dat`
- * that the terrain alone came in, for a draft the game's first reason with the way to its fix, then
- * „Nie przeniesiono”, the rows of the problem model the conversion's losses make, and „Zmieniono przy
- * konwersji”, each one plain sentence with its count.
+ * "Loading an original-format map", step 3): that it is a copy in the new format in „Moje mapy”, for a
+ * lone `map.dat` that the terrain alone came in, for a draft the game's first reason with the way to
+ * its fix, then „Nie przeniesiono”, the conversion's losses, „Zachowano jako tekst”, the lines it kept
+ * as the original wrote them and where they are, and „Zmieniono przy konwersji”, each one plain
+ * sentence with its count.
  */
 export function openConvertedDialog(deps: ConvertedDialogDeps): void {
   const { words, note } = deps;
@@ -76,7 +78,7 @@ export function openConvertedDialog(deps: ConvertedDialogDeps): void {
     write(node, text);
     return node;
   };
-  const section = (title: string, lines: readonly string[]): HTMLElement[] => {
+  const section = (title: string, lines: readonly string[], note?: string): HTMLElement[] => {
     if (lines.length === 0) return [];
     const heading = element('h3', 'editor-mapfile__heading');
     write(heading, title);
@@ -86,7 +88,7 @@ export function openConvertedDialog(deps: ConvertedDialogDeps): void {
       write(item, text);
       list.append(item);
     }
-    return [heading, list];
+    return [heading, list, ...(note === undefined ? [] : [paragraph(note)])];
   };
   const parts: HTMLElement[] = [];
   const { refused } = note.map;
@@ -99,11 +101,19 @@ export function openConvertedDialog(deps: ConvertedDialogDeps): void {
     );
   parts.push(paragraph(own.intro));
   if (note.lone) parts.push(paragraph(own.terrainOnly));
-  const lost = buildProblemReport(conversionFindings(note.notes), []).map((row) =>
-    editorText(words, row.message, deps.tag),
-  );
+  const { lost, keptAsText } = note.notes;
+  const text = (kind: ConversionRowKind, count: number): string =>
+    editorText(words, conversionText(kind, count), deps.tag);
   parts.push(
-    ...section(own.lost, lost),
+    ...section(
+      own.lost,
+      lost.map(({ kind, count }) => text(kind, count)),
+    ),
+    ...section(
+      own.kept,
+      keptAsText > 0 ? [text('keptAsText', keptAsText)] : [],
+      formatMessage(own.keptWhere, { stage: words.rules.name }),
+    ),
     ...section(
       own.changed,
       note.notes.changed.map((change) => changeText(change, words, deps.tag)),
@@ -112,7 +122,7 @@ export function openConvertedDialog(deps: ConvertedDialogDeps): void {
   const foot = element('div', 'editor-dialog__foot');
   if (refused !== null) {
     const fix = button('on-button');
-    write(fix, own.showFix);
+    write(fix, words.shell.openCheck);
     fix.addEventListener('click', () => {
       dialog.close();
       deps.showFix();

@@ -74,7 +74,7 @@ export const mapFile = {
     },
     note: 'Jede geladene Karte ist eine Kopie im neuen Format, schon in „Meine Karten“ gespeichert. Die Datei auf der Festplatte bleibt unverändert.',
     notes:
-      'Nicht übernommen: {lost}, geändert: {changed}. Die Einzelheiten siehst du, wenn du diese Karte öffnest.',
+      'Nicht übernommen: {lost}, als Text behalten: {kept}, geändert: {changed}. Die Einzelheiten siehst du, wenn du diese Karte öffnest.',
     whole: 'Alles wurde übernommen.',
     draft: 'Entwurf: {reason}',
     ok: 'OK',
@@ -87,12 +87,14 @@ export const mapFile = {
       'Nur das Gelände wurde geladen. Um die ganze Karte zu laden, wähle ihren Ordner und nicht die Datei map.dat allein.',
     draft: 'Die Kopie ist ein Entwurf. Das Spiel lädt sie nicht, bis du das behebst: {reason}',
     lost: 'Nicht übernommen',
+    kept: 'Als Text behalten',
+    keptWhere:
+      'Bedingungs- und Aktionszeilen stehen in ihren Regeln in „{stage}“, so geschrieben wie in der alten Karte. Die übrigen Zeilen behält der Editor unverändert, auch wenn er sie nicht zeigt.',
     changed: 'Bei der Umwandlung geändert',
     recordings: 'Sprachaufnahmen im Format Ogg Opus gespeichert: {count}, zusammen {size} MiB.',
     roads: 'Gemalte Straßen sind jetzt Straßen, auf denen die Siedler gehen.',
     neverHolds:
       'Regeln, deren Bedingung das Spiel nie erfüllt, als Regeln gespeichert, die nie greifen: {count}.',
-    showFix: 'Zeigen, was zu beheben ist',
     ok: 'OK',
     whole: 'Die Karte „{name}“ wurde als Kopie im neuen Format geladen. Alles wurde übernommen.',
   },

@@ -46,7 +46,12 @@ function opened(note: Partial<ConvertedNote>, deps: Partial<ConvertedDialogDeps>
   openConvertedDialog({
     words,
     scale: 1,
-    note: { map: MAP, notes: { lost: [], changed: [{ kind: 'roads' }] }, lone: false, ...note },
+    note: {
+      map: MAP,
+      notes: { lost: [], keptAsText: 0, changed: [{ kind: 'roads' }] },
+      lone: false,
+      ...note,
+    },
     tag: 'pl',
     language: 'pol',
     seats: refusalNaming([], false),
@@ -69,5 +74,39 @@ describe('„Mapa wczytana”', () => {
     expect(opened({ map: DRAFT }, { seats }).textContent).toContain(
       'Gracz 0 (niebieski) nie ma żadnej jednostki.',
     );
+  });
+
+  it('lists what did not carry over apart from the lines kept as text, and says where those are', () => {
+    const dialog = opened({
+      notes: { lost: [{ kind: 'skippedUnits', count: 3 }], keptAsText: 2, changed: [] },
+    });
+    const sections = [...dialog.querySelectorAll('.editor-mapfile__heading')].map((heading) => {
+      let text = '';
+      for (
+        let at = heading.nextElementSibling;
+        at !== null && at.tagName !== 'H3';
+        at = at.nextElementSibling
+      )
+        if (!at.classList.contains('editor-dialog__foot')) text += at.textContent;
+      return [heading.textContent, text];
+    });
+    expect(sections.map(([title]) => title)).toEqual(['Nie przeniesiono', 'Zachowano jako tekst']);
+    const [lost, kept] = sections.map(([, lines]) => lines ?? '');
+    expect(lost).toContain('Pominięte budynki');
+    expect(lost).not.toContain('jako tekst');
+    expect(kept).toContain(': 2.');
+    expect(kept).toContain('„Reguły”');
+  });
+
+  it('labels the way to a draft’s fix for what it opens, and offers it for a draft alone', () => {
+    let shown = 0;
+    const dialog = opened({ map: DRAFT }, { showFix: () => (shown += 1) });
+    const labels = (within: Element) =>
+      [...within.querySelectorAll('.editor-dialog__foot button')].map((each) => each.textContent);
+    expect(labels(dialog)).toEqual(['Otwórz Sprawdzenie', 'OK']);
+    dialog.querySelector<HTMLButtonElement>('.editor-dialog__foot button')?.click();
+    expect([shown, dialog.open]).toEqual([1, false]);
+    document.body.replaceChildren();
+    expect(labels(opened({}))).toEqual(['OK']);
   });
 });

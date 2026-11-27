@@ -31,8 +31,9 @@ describe('the notes of a converted map', () => {
       },
     }));
     const notes = conversionNotes(EVERY_LOSS, map);
+    // Raw lines and kept rows are no loss: the game reads them as before.
+    expect(notes.keptAsText).toBe(6);
     expect(notes.lost).toEqual([
-      { kind: 'keptAsText', count: 6 },
       { kind: 'unreadRows', count: 1 },
       { kind: 'skippedUnits', count: 3 },
       { kind: 'droppedDetails', count: 4 },
@@ -98,6 +99,7 @@ describe('the notes of a converted map', () => {
     });
     expect(notes).toEqual({
       lost: [],
+      keptAsText: 0,
       changed: [{ kind: 'recordings', count: 2, bytes: 3500 }, { kind: 'roads' }],
     });
     expect(conversionFindings(notes)).toEqual([]);

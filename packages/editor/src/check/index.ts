@@ -11,8 +11,10 @@ export {
   type ConversionChange,
   type ConversionLoss,
   type ConversionNotes,
+  type ConversionRowKind,
   conversionFindings,
   conversionNotes,
+  conversionText,
 } from './conversion.js';
 export { type AddonName, type Fix, type FixPlace, stageOfFix } from './fix.js';
 export { type CheckId, definitionOf, type EditorCheckId } from './ids.js';

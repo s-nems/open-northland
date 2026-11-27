@@ -72,7 +72,8 @@ export const mapFile = {
       many: 'Mappe caricate: {done} su {count}',
     },
     note: 'Ogni mappa caricata è una copia nel nuovo formato, già salvata in «Le mie mappe». Il file sul disco resta com’è.',
-    notes: 'Non riportato: {lost}, cambiato: {changed}. Vedrai i dettagli quando apri questa mappa.',
+    notes:
+      'Non riportato: {lost}, conservato come testo: {kept}, cambiato: {changed}. Vedrai i dettagli quando apri questa mappa.',
     whole: 'È stato riportato tutto.',
     draft: 'Bozza: {reason}',
     ok: 'OK',
@@ -85,12 +86,14 @@ export const mapFile = {
       'È stato caricato solo il terreno. Per caricare tutta la mappa, scegli la sua cartella e non il solo file map.dat.',
     draft: 'La copia è una bozza. Il gioco non la caricherà finché non correggi questo: {reason}',
     lost: 'Non riportato',
+    kept: 'Conservato come testo',
+    keptWhere:
+      'Le righe di condizione e di azione restano nelle loro regole in «{stage}», scritte come nella vecchia mappa. Le altre righe l’editor le conserva invariate, anche se non le mostra.',
     changed: 'Cambiato nella conversione',
     recordings: 'Registrazioni della voce salvate in formato Ogg Opus: {count}, in tutto {size} MiB.',
     roads: 'Le strade dipinte ora sono strade su cui camminano i coloni.',
     neverHolds:
       'Regole la cui condizione il gioco non soddisfa mai, salvate come regole che non scattano mai: {count}.',
-    showFix: 'Mostra cosa correggere',
     ok: 'OK',
     whole: 'La mappa «{name}» è stata caricata come copia nel nuovo formato. È stato riportato tutto.',
   },

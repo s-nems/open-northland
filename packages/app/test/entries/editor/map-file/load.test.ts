@@ -40,7 +40,7 @@ const MAP: ImportedMap = {
   refused: null,
   players: [],
 };
-const NOTES = { lost: [{ kind: 'keptAsText' as const, count: 2 }], changed: [] };
+const NOTES = { lost: [{ kind: 'skippedUnits' as const, count: 2 }], keptAsText: 5, changed: [] };
 const game = () => messages().mapCatalogue.localImport;
 
 /** The game's local import of `input`, in this thread. */
@@ -193,7 +193,7 @@ describe('loading a map from disk', () => {
     expect(stored).toHaveLength(1);
     const summary = document.querySelector('dialog');
     expect(summary?.getAttribute('aria-label')).toBe('Wczytano 1 z 1 mapy');
-    expect(summary?.textContent).toContain('Nie przeniesiono: 1, zmieniono: 0.');
+    expect(summary?.textContent).toContain('Nie przeniesiono: 1, zachowano jako tekst: 5, zmieniono: 0.');
     expect(summary?.textContent).toContain('„Moich mapach”');
   });
 
