@@ -5,10 +5,13 @@ import { createHistory } from '../../src/history/index.js';
 import {
   type EditorTerrain,
   IN_SET,
+  MAP_SIDE,
   type MapModel,
   MOST_NAMES,
+  scopeOf,
   type TerrainLane,
 } from '../../src/model/index.js';
+import { addSubMap } from '../../src/sub-maps/index.js';
 import {
   beginFill,
   FILL_BAND_CELLS,
@@ -218,6 +221,41 @@ describe('a fill of a selection', () => {
     expect(fillCount(terrain, null, replace)).toBe(SIDE * SIDE);
     fill(model, replace, null);
     expect(materialNames(terrain).every((name) => name === 'plaster 1x1')).toBe(true);
+  });
+
+  it('writes the sub-map it is given and leaves the main map as it was', () => {
+    const { model, terrain } = patchwork();
+    const history = createHistory();
+    const added = addSubMap(
+      model,
+      history,
+      { size: { width: MAP_SIDE.least, height: MAP_SIDE.least }, ground: 'mud 2x2', title: 'pod' },
+      RULES,
+    );
+    if ('refused' in added) throw new Error(added.refused);
+    const main = snapshot(terrain);
+    const run = beginFill(
+      model,
+      history,
+      added.subMap,
+      RULES,
+      BOX,
+      { kind: 'height', height: 140 },
+      PROTECTED,
+      NAME,
+    );
+    if ('refused' in run) throw new Error(run.refused);
+    run.end();
+    const sub = scopeOf(model, added.subMap).terrain;
+    const raised = Array.from(sub.lanes.elevation).flatMap((height, cell) => (height === 140 ? [cell] : []));
+    const inSub = (cell: number): boolean => {
+      const [column, row] = [cell % sub.width, Math.floor(cell / sub.width)];
+      return column >= BOX.minCol && column <= BOX.maxCol && row >= BOX.minRow && row <= BOX.maxRow;
+    };
+    expect(raised).toEqual(Array.from(sub.lanes.elevation.keys()).filter(inSub));
+    expect(snapshot(terrain)).toEqual(main);
+    history.undo();
+    expect(Array.from(sub.lanes.elevation).includes(140)).toBe(false);
   });
 
   it('refuses a fill that changes nothing, and leaves no step', () => {
