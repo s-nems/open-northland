@@ -27,6 +27,26 @@ async function statusBar() {
   return { bar, zooms, resizes, zoomOut, zoomIn, position };
 }
 
+/** The bar's answer to a resize of its mouse line, run at once with the frame it waits for. */
+function answerResizes(): () => void {
+  let answer = (): void => {};
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      constructor(callback: () => void) {
+        answer = callback;
+      }
+      observe(): void {}
+      disconnect(): void {}
+    },
+  );
+  vi.stubGlobal('requestAnimationFrame', (run: FrameRequestCallback) => {
+    run(0);
+    return 0;
+  });
+  return () => answer();
+}
+
 beforeEach(() => vi.stubGlobal('ResizeObserver', NoResizes));
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -75,17 +95,7 @@ describe('the status bar', () => {
   });
 
   it('drops whole parts while the bar is narrow: the constant hints from the right, the size, the left hint', async () => {
-    let fit = (): void => {};
-    vi.stubGlobal(
-      'ResizeObserver',
-      class {
-        constructor(callback: () => void) {
-          fit = callback;
-        }
-        observe(): void {}
-        disconnect(): void {}
-      },
-    );
+    const fit = answerResizes();
     const { bar } = await statusBar();
     const line = bar.element.querySelector<HTMLElement>('.editor-mouse');
     const size = bar.element.querySelector<HTMLElement>('.editor-status__item');
@@ -116,17 +126,7 @@ describe('the status bar', () => {
   });
 
   it("says what the left button does, then the tool's keys, which leave after the constant hints", async () => {
-    let fit = (): void => {};
-    vi.stubGlobal(
-      'ResizeObserver',
-      class {
-        constructor(callback: () => void) {
-          fit = callback;
-        }
-        observe(): void {}
-        disconnect(): void {}
-      },
-    );
+    const fit = answerResizes();
     const { bar } = await statusBar();
     const line = bar.element.querySelector<HTMLElement>('.editor-mouse');
     if (line === null) throw new Error('the bar has no mouse line');

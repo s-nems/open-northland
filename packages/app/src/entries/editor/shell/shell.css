@@ -728,9 +728,10 @@
 .on-hud .editor-position__sizer {
   visibility: hidden;
 }
-/* The hex line runs on from the position; the mouse line's hints leave before it shortens. */
+/* The hex line runs on from the position and holds the room the bar has left, so a reading of another
+   length or none moves nothing before it; the mouse line's hints leave before it shortens. */
 .on-hud .editor-hexline {
-  flex-shrink: 1;
+  flex: 1 1 auto;
   min-width: 0;
   margin-left: -4px;
   overflow: hidden;
@@ -741,7 +742,7 @@
    bar is narrow. */
 .on-hud .editor-mouse {
   display: flex;
-  flex: 1;
+  flex: 0 1 auto;
   gap: 14px;
   min-width: 0;
   margin: 0 4px;

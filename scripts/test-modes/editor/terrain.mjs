@@ -19,6 +19,8 @@ const ROAD_TRIES = [
 ];
 /** A weather area's corners as shares of the view. */
 const AREA_CORNERS = { from: { x: 0.35, y: 0.3 }, to: { x: 0.6, y: 0.6 } };
+/** How many frames a press on the status bar's size lasts, as a person's click does. */
+const PRESS_FRAMES = 3;
 /** Where „Popraw pole” looks for a cell with variants: a grid of clicks over the middle of the view, as
  *  shares of it. */
 const FIX_TRIES = { from: 0.3, to: 0.7, steps: 8 };
@@ -233,8 +235,8 @@ const sizeOf = () => {
   return { width: terrain.width, height: terrain.height };
 };
 
-/** „Zmień rozmiar mapy” from the size in the status bar: a side below the least refused beside its
- *  field, Esc closing it with nothing changed, then a growth on the east and the south as one step, the
+/** „Zmień rozmiar mapy” from the size in the status bar, pressed as an author does from the map: a side
+ *  below the least refused beside its field, Esc closing it with nothing changed, then a growth on the east and the south as one step, the
  *  view built anew, undone and redone; the map stays grown for the save at the pass's end. */
 /** „Cofnij” in the page's language. */
 async function undoWord() {
@@ -247,9 +249,19 @@ export async function passResize(pass) {
   const { page, fail, shot } = pass;
   const undo = page.locator('.editor-toast__action', { hasText: await page.evaluate(undoWord) });
   const before = await page.evaluate(sizeOf);
-  // The dialog opens a frame or more after the click; a loaded machine takes longer.
+  // As an author clicks it: the pointer comes straight from the map and the press lasts a few frames,
+  // over which the bar must keep the size where it was pressed. The dialog opens a frame or more
+  // after the click; a loaded machine takes longer.
   const opened = async () => {
-    await page.locator('.editor-status__size').click();
+    const view = await boxOf(page, '.editor-view');
+    if (view !== null) await page.mouse.move(view.x + view.width / 2, view.y + view.height / 2);
+    await frames(page);
+    const size = await page.locator('.editor-status__size').boundingBox();
+    if (size === null) return false;
+    await page.mouse.move(size.x + size.width / 2, size.y + size.height / 2);
+    await page.mouse.down();
+    await frames(page, PRESS_FRAMES);
+    await page.mouse.up();
     return page
       .locator('dialog .editor-resize')
       .waitFor({ state: 'visible' })
