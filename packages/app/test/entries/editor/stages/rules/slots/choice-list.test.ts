@@ -43,6 +43,23 @@ describe('a slot list with a search', () => {
     typed('zato');
     expect(picked).toEqual(['Zatoka']);
   });
+
+  it('steps down from the search onto the entry the slot holds', () => {
+    const list = choiceList(
+      NAMES.map((label) => ({ label, chosen: label === 'Brzeg', pick: () => {} })),
+      WORDS,
+      'punkt',
+    );
+    document.body.replaceChildren(list);
+    const search = list.querySelector<HTMLInputElement>('input[type="search"]');
+    if (search === null) throw new Error('no search');
+    search.focus();
+    search.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
+    expect(document.activeElement?.textContent).toBe('Brzeg');
+    // Down again walks on from there.
+    document.activeElement?.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
+    expect(document.activeElement?.textContent).toBe('Stary dąb');
+  });
 });
 
 describe('a slot list with tens of thousands of entries', () => {

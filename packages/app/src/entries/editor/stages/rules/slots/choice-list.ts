@@ -145,7 +145,12 @@ export function choiceList(
     const all = stops();
     const at = event.target instanceof HTMLElement ? all.indexOf(event.target) : -1;
     const to = lineWalk(event.key, at, all.length);
-    const next = to === null ? undefined : all[to];
+    // From the empty search the first step down lands on the entry the slot holds.
+    const held = made.get(chosen)?.row;
+    const fromSearch =
+      search !== null && event.target === search && search.value === '' && event.key === 'ArrowDown';
+    const next =
+      fromSearch && held !== undefined && all.includes(held) ? held : to === null ? undefined : all[to];
     if (next === undefined) return;
     event.preventDefault();
     next.focus();
