@@ -21,7 +21,7 @@ import type { GuardedMap, RuleMarks } from '../map-marks.js';
 import type { RuleReading } from '../reading.js';
 import { DRAGS, MIN_SIZE, previewOf } from '../slots/map-picks.js';
 import { createThingHead } from '../things/head.js';
-import type { ThingLine } from '../things/lines.js';
+import type { PlanUse, ThingLine } from '../things/lines.js';
 import type { ThingActions } from '../things/tab.js';
 import { createLineUses } from '../things/uses.js';
 
@@ -39,6 +39,9 @@ export interface PlaceFormDeps {
   readonly actions: ThingActions;
   readonly commit: (edit: ScriptEdit) => void;
   readonly open: (line: ThingLine) => void;
+  /** Open the computer plan of `use.seat` in Gracze, the keyboard on the field `use.path`, with the
+   *  trail back here, where `back` gives the keyboard back. */
+  readonly openPlan: (use: PlanUse, back: () => void) => void;
   readonly showAll: (place: Place) => void;
   readonly map: GuardedMap;
   readonly marks: RuleMarks;
@@ -216,6 +219,7 @@ export function createPlaceForm(deps: PlaceFormDeps): PlaceForm {
     reading,
     index,
     open: deps.open,
+    openPlan: deps.openPlan,
     showAll: () => {
       if (shown !== null) deps.showAll(shown);
     },

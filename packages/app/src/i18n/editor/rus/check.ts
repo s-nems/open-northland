@@ -60,6 +60,7 @@ export const check = {
     title: 'Игра не загрузит эту карту:',
     openUnfilled: 'Показать пустые поля',
     openSeat: 'Показать игрока',
+    openPlan: 'Показать план компьютера',
   },
   notRunningWalk: 'Проверка карты ещё в разработке. Списка проблем пока нет.',
 } as const satisfies EditorMessages['check'];

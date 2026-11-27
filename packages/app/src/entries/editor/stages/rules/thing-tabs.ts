@@ -10,7 +10,7 @@ import { createPlacesTab } from './places/tab.js';
 import type { RuleReading } from './reading.js';
 import { createSignalsTab } from './signals/tab.js';
 import type { RulesTab } from './tabs.js';
-import type { ThingLine } from './things/lines.js';
+import type { PlanUse, ThingLine } from './things/lines.js';
 import type { ThingTab } from './things/tab.js';
 import type { UseCandidate } from './uses.js';
 
@@ -37,6 +37,9 @@ export interface ThingTabsDeps {
   readonly reveal: (tab: ThingTabId) => void;
   /** Open the rule of `line` on the Reguły tab, the keyboard on that line. */
   readonly openLine: (line: ThingLine) => void;
+  /** Open the computer plan of `use.seat` in Gracze, the keyboard on the field `use.path`, with the
+   *  trail back here, where `back` gives the keyboard back. */
+  readonly openPlan: (use: PlanUse, back: () => void) => void;
   /** Show on the Reguły tab the rules that name `candidate`. */
   readonly showUsers: (candidate: UseCandidate) => void;
   /** The folder a new rule goes into unless the author picks another. */
@@ -88,6 +91,7 @@ export function createThingTabs(deps: ThingTabsDeps): ThingTabs {
     toast: deps.toast,
     scale: deps.scale,
     openLine: deps.openLine,
+    openPlan: deps.openPlan,
     showUsers: deps.showUsers,
   };
   const signals = createSignalsTab({

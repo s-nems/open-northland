@@ -87,8 +87,8 @@ describe('what the rules and the computers do with a tribute or a signal', () =>
 
   it("finds the computers' conditions that listen at the signal's slot, seat by seat", () => {
     expect(signalWaits(named(), 3)).toEqual([
-      { seat: 1, label: undefined, raised: false },
-      { seat: 2, label: 'Brama', raised: true },
+      { seat: 1, index: 0, label: undefined, raised: false },
+      { seat: 2, index: 0, label: 'Brama', raised: true },
     ]);
     expect(signalWaits(named(), 9)).toEqual([]);
   });

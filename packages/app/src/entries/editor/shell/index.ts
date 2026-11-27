@@ -40,7 +40,7 @@ import type { WorldStart } from '../layers/surroundings.js';
 import { createLibrary, type LibraryDeps } from '../library/view.js';
 import { createOpenMapExport } from '../map-file/export.js';
 import type { WorldBox } from '../marks/hexagon.js';
-import { createMarksLayer } from '../marks/layer.js';
+import { createMarksLayer, type MarksLayer } from '../marks/layer.js';
 import { createStartMarks } from '../marks/starts.js';
 import { windowClock } from '../save/autosave.js';
 import type { CopyOf } from '../save/open.js';
@@ -52,6 +52,7 @@ import type { PlayerChoices } from '../stages/players/choices.js';
 import { createPlayersStage } from '../stages/players/stage.js';
 import type { ContentChoices, MapChoice } from '../stages/rules/addons/choices.js';
 import type { ContentNames } from '../stages/rules/content-names.js';
+import type { RulesMap } from '../stages/rules/map-marks.js';
 import { createRulesStage } from '../stages/rules/stage.js';
 import { createCellOutline } from '../stages/terrain/cell-outline.js';
 import { openResizeDialog } from '../stages/terrain/resize-dialog.js';
@@ -258,6 +259,35 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
   // The rules' places and group members, over every sprite, shown on the Reguły stage alone.
   const marks = createMarksLayer(cells, deps.elevation);
   deps.renderer.addViewMarks(marks.container);
+  // The places a computer plan names, shown on the Gracze stage while its plan is open.
+  const planMarks = createMarksLayer(cells, deps.elevation);
+  deps.renderer.addViewMarks(planMarks.container);
+  /** The map a stage draws places on and picks them from, over its own layer of marks. */
+  const mapOver = (layer: MarksLayer): RulesMap => ({
+    show: (shown) => layer.show(shown),
+    preview: (mark) => layer.preview(mark),
+    reveal: (hx, hy) => revealNode(hx, hy),
+    fit: (box) => fitNodes(box),
+    keepView() {
+      const held = camera.camera();
+      return () => camera.jumpTo(held);
+    },
+    shows(box) {
+      const shown = worldBoxOf(box);
+      const view = camera.uncoveredView();
+      return (
+        shown.maxX >= view.minX &&
+        shown.minX <= view.maxX &&
+        shown.maxY >= view.minY &&
+        shown.minY <= view.maxY
+      );
+    },
+    arm: (pick) => armed.arm(pick),
+    cancel: () => armed.cancel(),
+    release: () => armed.release(),
+    objectAt: deps.objectAt,
+    ownerColour: deps.ownerColour,
+  });
   /** What the left button does for the armed map and for the open stage's tool, the armed map's first. */
   let armedMouse: string | null = null;
   let toolMouse: ToolMouse | null = null;
@@ -364,6 +394,11 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
       texts.openPage(page);
       trailBack('rules', words.rules.slots.newPage, back);
     },
+    openPlan(use, back) {
+      openStage('players');
+      players.openPlan(use.seat, use.path);
+      trailBack('rules', words.players.plan.trail, back);
+    },
     openText(text, back) {
       openStage('texts');
       texts.openText(text);
@@ -372,31 +407,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     scale: () => root.currentScale(),
     sounds,
     trail: (label, back) => trail.show(label, 'rules', { steps: [], back }),
-    map: {
-      show: (shown) => marks.show(shown),
-      preview: (mark) => marks.preview(mark),
-      reveal: (hx, hy) => revealNode(hx, hy),
-      fit: (box) => fitNodes(box),
-      keepView() {
-        const held = camera.camera();
-        return () => camera.jumpTo(held);
-      },
-      shows(box) {
-        const shown = worldBoxOf(box);
-        const view = camera.uncoveredView();
-        return (
-          shown.maxX >= view.minX &&
-          shown.minX <= view.maxX &&
-          shown.maxY >= view.minY &&
-          shown.minY <= view.maxY
-        );
-      },
-      arm: (pick) => armed.arm(pick),
-      cancel: () => armed.cancel(),
-      release: () => armed.release(),
-      objectAt: deps.objectAt,
-      ownerColour: deps.ownerColour,
-    },
+    map: mapOver(marks),
   });
   // The chosen kind under the pointer on the Obiekty stage, over every sprite and layer, and the eraser's
   // marks and the ring of a found object.
@@ -590,6 +601,12 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     undo: () => travel('undo'),
     scale: () => root.currentScale(),
     goodIcons: deps.goodIcons,
+    ruleContent: deps.ruleContent,
+    ruleChoices: deps.ruleChoices,
+    planMap: mapOver(planMarks),
+    frame: () => frame.element,
+    wide: (on) => frame.setWide('players', on),
+    togglePane: () => frame.togglePane(),
     map: {
       arm: (pick) => armed.arm(pick),
       cancel: () => armed.cancel(),
@@ -610,6 +627,10 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     openSeat(seat) {
       openStage('players');
       players.openSeat(seat);
+    },
+    openPlan(seat, path) {
+      openStage('players');
+      players.openPlan(seat, path);
     },
   });
   const markOf = (id: StageId): StageMark =>
@@ -689,10 +710,12 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
   /** The rules' marks show on the Reguły stage while its map shows, and cost nothing otherwise. */
   const showMarks = (): void => {
     marks.setShown(stage === 'rules' && mapShown);
+    planMarks.setShown(stage === 'players' && mapShown);
     startMarks.setShown(stage === 'players' && mapShown);
   };
   const showPane = (state: PaneState): void => {
     panels.setPane(state);
+    players.setPane(state);
     mapShown = state !== 'closed';
     showMarks();
     // A hidden map neither moves nor answers the mouse.
@@ -962,6 +985,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
       // The library takes the keys; Esc closes its innermost dialog through that dialog alone.
       (library.shown ? LEFT_TO_ITS_DIALOG : undefined) ??
       rules.openPopover() ??
+      players.openPopover() ??
       texts.openPopover(),
     armed: () => armed.current(),
     help: () => toggle(help),
@@ -1089,6 +1113,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
         const shown = camera.uncoveredView();
         layers.frame(shown, scale);
         marks.frame(shown, scale);
+        planMarks.frame(shown, scale);
         ghost.frame(shown, scale);
         startMarks.frame(shown, scale);
         deps.units.frame(shown, scale);
@@ -1138,6 +1163,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
       viewBar.dispose();
       layers.dispose();
       marks.dispose();
+      planMarks.dispose();
       startMarks.dispose();
       status.dispose();
       toasts.dispose();

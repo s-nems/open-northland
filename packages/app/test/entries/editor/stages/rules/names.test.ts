@@ -26,11 +26,11 @@ async function namesOf(language: 'pol' | 'eng') {
 }
 
 describe("the map's names in a rule's sentence", () => {
-  it('names a seat by its authored text, else by its lobby colour as running text writes it', async () => {
+  it('names a seat by its authored text, else by its lobby colour, a missing one as missing', async () => {
     const { names } = await namesOf('pol');
     expect(names.seatName(2)).toBe('Witaj');
     expect(names.seatName(1)).toBe('czerwony');
-    expect(names.seatName(7)).toBeUndefined();
+    expect(names.seatName(7)).toBe('nie ma na mapie');
     // In running text a seat always carries its number, so two seats of one colour stay apart.
     expect([names.seatText(2), names.seatText(1), names.seatText(7)]).toEqual([
       'gracz 2 (Witaj)',

@@ -18,7 +18,7 @@ import type { GuardedMap, RuleMarks } from '../map-marks.js';
 import type { RuleReading } from '../reading.js';
 import { placeWhere } from '../slots/entries.js';
 import { type MapPickDeps, pickPlace } from '../slots/map-picks.js';
-import type { ThingLine } from '../things/lines.js';
+import type { PlanUse, ThingLine } from '../things/lines.js';
 import type { ThingSection } from '../things/lists.js';
 import { createThingTab, listChange, refusalText, type ThingTab } from '../things/tab.js';
 import type { UseCandidate } from '../uses.js';
@@ -39,6 +39,9 @@ export interface PlacesTabDeps {
   readonly reveal: () => void;
   /** Open the rule of `line` on the Reguły tab, the keyboard on that line. */
   readonly openLine: (line: ThingLine) => void;
+  /** Open the computer plan of `use.seat` in Gracze, the keyboard on the field `use.path`, with the
+   *  trail back here, where `back` gives the keyboard back. */
+  readonly openPlan: (use: PlanUse, back: () => void) => void;
   /** Show on the Reguły tab the rules that name `candidate`. */
   readonly showUsers: (candidate: UseCandidate) => void;
   readonly map: GuardedMap;
@@ -102,6 +105,7 @@ export function createPlacesTab(deps: PlacesTabDeps): ThingTab<Place> {
       actions,
       commit: deps.commit,
       open: deps.openLine,
+      openPlan: deps.openPlan,
       showAll: (place) =>
         deps.showUsers({ referent: place.id, kind: place.kind, name: place.label ?? whereOf(place) }),
       map: deps.map,

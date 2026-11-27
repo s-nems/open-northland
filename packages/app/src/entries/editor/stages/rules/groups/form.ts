@@ -14,7 +14,7 @@ import { focusBack } from '../../../shell/armed.js';
 import type { RuleReading } from '../reading.js';
 import { type MapPickDeps, pickMembers } from '../slots/map-picks.js';
 import { createThingHead } from '../things/head.js';
-import { rulesNaming, type ThingLine } from '../things/lines.js';
+import { type PlanUse, rulesNaming, type ThingLine } from '../things/lines.js';
 import type { ThingActions } from '../things/tab.js';
 import { createLineUses } from '../things/uses.js';
 
@@ -29,6 +29,9 @@ export interface GroupFormDeps {
   readonly pickEnded: () => void;
   readonly toast: (text: string) => void;
   readonly open: (line: ThingLine) => void;
+  /** Open the computer plan of `use.seat` in Gracze, the keyboard on the field `use.path`, with the
+   *  trail back here, where `back` gives the keyboard back. */
+  readonly openPlan: (use: PlanUse, back: () => void) => void;
   readonly showAll: (group: Group) => void;
   /** What a member pick arms and draws. */
   readonly picks: Pick<MapPickDeps, 'words' | 'map' | 'marks'>;
@@ -117,6 +120,7 @@ export function createGroupForm(deps: GroupFormDeps): GroupForm {
     reading,
     index,
     open: deps.open,
+    openPlan: deps.openPlan,
     showAll: () => {
       if (shown !== null) deps.showAll(shown);
     },

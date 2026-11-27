@@ -7,10 +7,12 @@ import type { EditorMessages } from '../../../i18n/editor/index.js';
 import { shownMapText } from '../shell/map-text.js';
 import { seatColourName } from '../shell/seat-ink.js';
 
-/** Where a reason's fix is today: the rules with a field left empty, or a player of the Gracze stage. */
+/** Where a reason's fix is today: the rules with a field left empty, a player of the Gracze stage, or
+ *  the empty field of a computer plan, by the seat and the field's path in its plan. */
 export interface RefusalWays {
   readonly openUnfilled: () => void;
   readonly openSeat: (seat: number) => void;
+  readonly openPlan: (seat: number, path: readonly (string | number)[]) => void;
 }
 
 export interface RefusalNotice {
@@ -36,7 +38,7 @@ function editorSeats(model: MapModel): SeatNaming {
 /**
  * The standing notice of a map the game will not load (UI.md "An editor map in the game's map list"):
  * the reasons a start gives, as the game's list words them, each with the way to its fix where the
- * editor has one: a rule's empty field and a player without a unit.
+ * editor has one: a rule's empty field, a computer plan's empty field and a player without a unit.
  */
 export function createRefusalNotice(
   words: EditorMessages['check']['gameRefusals'],
@@ -58,6 +60,15 @@ export function createRefusalNotice(
       first.path[0] === 'folders'
     )
       return wayButton(words.openUnfilled, ways.openUnfilled);
+    const [list, row, ...field] = first?.path ?? [];
+    const plan = typeof row === 'number' ? model.main.script.computer[row] : undefined;
+    if (
+      first?.reason === 'references.emptyField' &&
+      first.document === 'script' &&
+      list === 'computer' &&
+      plan !== undefined
+    )
+      return wayButton(words.openPlan, () => ways.openPlan(plan.seat, field));
     if (first?.reason === 'playable.personSeatWithoutUnit') {
       const { seat } = first.params;
       return wayButton(words.openSeat, () => ways.openSeat(seat));

@@ -1,4 +1,5 @@
 import type { PlayerStep } from '@open-northland/editor/players';
+import { planWords } from './plan.js';
 
 /** `one` for the count 1, `many` for every other; English has no `few`. */
 const counted = (one: string, many: string) => ({ one, few: many, many });
@@ -440,6 +441,7 @@ export const players = {
       '{count} links to it go: homes, workplaces, crews or families.',
     ),
   },
+  plan: planWords,
   steps: {
     addPlayers: 'adding players ({count})',
     addPlayer: 'adding player {seat}',

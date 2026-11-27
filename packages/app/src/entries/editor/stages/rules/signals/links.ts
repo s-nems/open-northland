@@ -118,6 +118,8 @@ export function signalLines(index: ScriptIndex, id: SignalId): SignalLines {
 /** A condition of a computer seat's plan that waits for a signal: it listens at the signal's slot. */
 export interface SignalWait {
   readonly seat: Seat;
+  /** The condition's place in its plan's list. */
+  readonly index: number;
   readonly label: string | undefined;
   /** The condition holds from the start. */
   readonly raised: boolean;
@@ -126,9 +128,9 @@ export interface SignalWait {
 /** The conditions of the computer seats that wait for the signal at `slot`, in seat order. */
 export function signalWaits(script: ScriptDocument, slot: number): readonly SignalWait[] {
   return script.computer.flatMap(({ seat, conditions }) =>
-    conditions.flatMap((condition) =>
+    conditions.flatMap((condition, index) =>
       condition.kind === 'onExternal' && condition.slot === slot
-        ? [{ seat, label: condition.label, raised: condition.raised }]
+        ? [{ seat, index, label: condition.label, raised: condition.raised }]
         : [],
     ),
   );

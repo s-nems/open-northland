@@ -10,7 +10,6 @@ export const things = {
   delete: '刪除',
   showUsers: '在清單中顯示這些規則（{count}）',
   roles: { conditions: '在條件中', actions: '在動作中' },
-  computerLater: '電腦的計畫在「玩家」階段中修改，該階段仍在製作中。',
   deleting: {
     keep: '這些行中會留下空欄位：在你填好之前地圖無法開始。',
     cancel: '取消',

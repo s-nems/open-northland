@@ -1,4 +1,4 @@
-import type { RuleId } from '@open-northland/data/map-format';
+import type { RuleId, Seat } from '@open-northland/data/map-format';
 import type { MapModel } from '@open-northland/editor/model';
 import type { PlayersEdit, SeatDeletion } from '@open-northland/editor/players';
 import type { ScriptIndex } from '@open-northland/editor/rules';
@@ -60,6 +60,8 @@ export interface PlayersContext {
   openRule(rule: RuleId): void;
   /** Open Reguły on the rules with a field left empty, leaving the way back here. */
   openUnfilled(): void;
+  /** Open the computer plan of `seat` in place of the tabs. */
+  openPlan(seat: Seat): void;
   readonly map: PlayersMap;
   /** Paints a good's icon from the game's art. */
   readonly goodIcons: GoodIconPainter;

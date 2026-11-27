@@ -53,6 +53,7 @@ export const check = {
     title: '遊戲不會載入這張地圖：',
     openUnfilled: '顯示空欄位',
     openSeat: '顯示玩家',
+    openPlan: '顯示電腦計畫',
   },
   notRunningWalk: '地圖檢查功能仍在製作中。目前還沒有問題清單。',
 } as const satisfies EditorMessages['check'];

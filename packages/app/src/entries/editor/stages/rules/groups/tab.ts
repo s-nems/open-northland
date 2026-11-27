@@ -15,7 +15,7 @@ import { notBuiltCard } from '../../../shell/panels.js';
 import type { GuardedMap, RuleMarks } from '../map-marks.js';
 import type { RuleReading } from '../reading.js';
 import { byNumber } from '../slots/entries.js';
-import { rulesNaming, type ThingLine } from '../things/lines.js';
+import { type PlanUse, rulesNaming, type ThingLine } from '../things/lines.js';
 import type { ThingSection } from '../things/lists.js';
 import { createThingTab, listChange, refusalText, type ThingChange, type ThingTab } from '../things/tab.js';
 import type { UseCandidate } from '../uses.js';
@@ -38,6 +38,9 @@ export interface GroupsTabDeps {
   readonly reveal: () => void;
   /** Open the rule of `line` on the Reguły tab, the keyboard on that line. */
   readonly openLine: (line: ThingLine) => void;
+  /** Open the computer plan of `use.seat` in Gracze, the keyboard on the field `use.path`, with the
+   *  trail back here, where `back` gives the keyboard back. */
+  readonly openPlan: (use: PlanUse, back: () => void) => void;
   /** Show on the Reguły tab the rules that name `candidate`. */
   readonly showUsers: (candidate: UseCandidate) => void;
   readonly map: GuardedMap;
@@ -137,6 +140,7 @@ export function createGroupsTab(deps: GroupsTabDeps): ThingTab<Group> {
       },
       toast: deps.toast,
       open: deps.openLine,
+      openPlan: deps.openPlan,
       showAll: (group) =>
         deps.showUsers({ referent: group.id, kind: 'group', name: group.label ?? String(group.number) }),
       picks,

@@ -20,6 +20,7 @@ import {
 } from '../../../../../src/entries/editor/stages/players/stage.js';
 import { authoredVacantMode, vacantOffers } from '../../../../../src/entries/main-menu/lobby/roster-state.js';
 import { type EditorMessages, loadEditorMessages } from '../../../../../src/i18n/editor/index.js';
+import { fakeMap, NO_CHOICES, STORED_NAMES } from '../../../../support/rules-stage.js';
 
 const ROWS: LoweringRows = {
   tribes: [
@@ -149,6 +150,12 @@ async function open(
     map: onMap,
     scale: () => 1,
     goodIcons: () => {},
+    ruleContent: STORED_NAMES,
+    ruleChoices: NO_CHOICES,
+    planMap: fakeMap(),
+    frame: () => document.body,
+    wide: () => {},
+    togglePane: () => {},
   });
   document.body.append(stage.element);
   return { words, model, history, stage, toasts, unfilledOpened, picks, armed, ghosts, revealed };
@@ -208,6 +215,11 @@ describe('the Players stage', () => {
       const { model } = await open(twoSeats, kind);
       pick('seat.1.control', label);
       await drawn();
+      // „AI mapy” opens the seat's plan; the list shows the control once the author goes back to it.
+      if (label === 'AI mapy') {
+        expect(document.querySelector('.editor-plan:not([hidden])')).not.toBeNull();
+        document.querySelector<HTMLButtonElement>('[data-focus="plan.back"]')?.click();
+      }
       const slot = mapLobbySlots(lowerScript(model.main.script, ROWS).script).find((row) => row.player === 1);
       if (slot === undefined) throw new Error('seat 1 left the lobby slots');
       expect({ label, shows: shown('seat.1.control') }).toEqual({ label, shows: label });

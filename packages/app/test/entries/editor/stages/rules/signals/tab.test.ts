@@ -294,7 +294,7 @@ describe('the Trybuty i sygnały tab', () => {
     if (computer === undefined) throw new Error('no computer');
     await openTab({ ...script, computer: [{ ...computer, seat: 7 }] });
     click(row('Atak'));
-    expect(form().querySelector('.editor-thing__waits li span')?.textContent).toBe(
+    expect(form().querySelector('.editor-thing__waits li button')?.textContent).toBe(
       'gracz 7 (nie ma na mapie), warunek nr 3',
     );
   });

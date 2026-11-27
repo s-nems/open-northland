@@ -1,11 +1,11 @@
 import type { RuleId, ScriptDocument, SignalId } from '@open-northland/data/map-format';
 import type { LabelRefusal, ScriptIndex } from '@open-northland/editor/rules';
-import { element, setHidden, write } from '../../../../../hud/dom/parts/dom.js';
+import { button, element, setHidden, write } from '../../../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../../i18n/index.js';
 import type { RuleReading } from '../reading.js';
 import { createThingHead } from '../things/head.js';
-import { rulesNaming, type ThingLine } from '../things/lines.js';
+import { type PlanUse, rulesNaming, type ThingLine } from '../things/lines.js';
 import { createUsesView, lackLine, thingList } from '../things/uses.js';
 import { SIGNAL_ROLES, signalLines, signalWaits } from './links.js';
 
@@ -19,6 +19,9 @@ export interface SignalFormDeps {
   readonly rename: (id: SignalId, typed: string) => LabelRefusal | null;
   readonly delete: (id: SignalId) => void;
   readonly open: (line: ThingLine) => void;
+  /** Open the computer plan of `use.seat` in Gracze, the keyboard on the field `use.path`, with the
+   *  trail back here, where `back` gives the keyboard back. */
+  readonly openPlan: (use: PlanUse, back: () => void) => void;
   readonly showAll: (signal: Signal) => void;
   /** Add a rule that sends `signal`. */
   readonly addSending: (signal: Signal) => void;
@@ -35,8 +38,8 @@ export interface SignalForm {
 /**
  * A signal's form (RULES.md section 4 "Tributes and signals"): its name and number, what a signal does,
  * the lines of the rules that send it and withdraw it, each a link, and the conditions of the computers'
- * plans that wait for it, each saying whether it holds from the start and whether a rule the game plays
- * sends the signal to that seat.
+ * plans that wait for it, each a link into its plan, saying whether it holds from the start and whether
+ * a rule the game plays sends the signal to that seat.
  */
 export function createSignalForm(deps: SignalFormDeps): SignalForm {
   const { words, reading, index } = deps;
@@ -73,9 +76,7 @@ export function createSignalForm(deps: SignalFormDeps): SignalForm {
   let waitList: HTMLElement = element('ul', 'editor-thing__list');
   const noWaits = element('p', 'editor-note');
   write(noWaits, own.noWaits);
-  const later = element('p', 'editor-note editor-addon__hint');
-  write(later, words.things.computerLater);
-  waits.append(waitsHeading, waitList, noWaits, later);
+  waits.append(waitsHeading, waitList, noWaits);
   const unsent = lackLine(own.unsent, own.addSendingRule, () => {
     if (shown !== null) deps.addSending(shown);
   });
@@ -105,7 +106,13 @@ export function createSignalForm(deps: SignalFormDeps): SignalForm {
         (wait) => {
           const item = element('li', 'editor-thing__use');
           const where = { seat: reading.names.seatText(wait.seat), slot: signal.slot };
-          const line = element('span', '');
+          // The line leads into the plan, on the condition that waits.
+          const line = button('editor-thing__link');
+          line.addEventListener('click', () =>
+            deps.openPlan({ seat: wait.seat, path: ['conditions', wait.index, 'signal'] }, () =>
+              line.focus(),
+            ),
+          );
           write(
             line,
             wait.label === undefined

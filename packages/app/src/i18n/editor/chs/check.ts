@@ -53,6 +53,7 @@ export const check = {
     title: '游戏不会载入这张地图：',
     openUnfilled: '显示空字段',
     openSeat: '显示玩家',
+    openPlan: '显示电脑计划',
   },
   notRunningWalk: '地图检查功能仍在制作中。目前还没有问题列表。',
 } as const satisfies EditorMessages['check'];

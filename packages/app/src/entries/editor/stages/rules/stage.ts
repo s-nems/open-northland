@@ -80,7 +80,7 @@ import { placeWhere } from './slots/entries.js';
 import { pickFormPoint } from './slots/map-picks.js';
 import { RULES_TABS, type RulesTab } from './tabs.js';
 import { createThingTabs } from './thing-tabs.js';
-import type { ThingLine } from './things/lines.js';
+import type { PlanUse, ThingLine } from './things/lines.js';
 import { createCountLine, createRuleToolbar } from './toolbar.js';
 import { changedByStep, changedFolder, createBulkSteps } from './travel.js';
 import { type UseCandidate, useCandidates } from './uses.js';
@@ -114,6 +114,9 @@ export interface RulesStageDeps {
   /** Open briefing page `page` in Teksty i pliki, leaving the trail back here, where `back` gives the
    *  keyboard back. */
   readonly openPage: (page: PageId, back: () => void) => void;
+  /** Open the computer plan of `use.seat` in Gracze, the keyboard on the field `use.path`, with the
+   *  trail back here, where `back` gives the keyboard back. */
+  readonly openPlan: (use: PlanUse, back: () => void) => void;
   /** Open text `text`'s row in Teksty i pliki, leaving the trail back here, where `back` gives the
    *  keyboard back. */
   readonly openText: (text: TextId, back: () => void) => void;
@@ -402,6 +405,7 @@ export function createRulesStage(deps: RulesStageDeps): RulesStage {
       drawTabs();
     },
     openLine,
+    openPlan: deps.openPlan,
     showUsers,
     folder: () => openFolder()?.id,
     folderName: (folder, at) => folderName(folder.label, at),

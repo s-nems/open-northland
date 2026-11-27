@@ -200,6 +200,8 @@ export function createRosterTab(
       selected = seat;
       show(after);
     }
+    // „AI mapy” is the computer with a plan: choosing it opens the plan (UI.md "Gracze i starty").
+    if (control === 'mapAi') ctx.openPlan(seat);
   }
 
   /** A scenario keeps one person: words naming each player a new person's seat turned over to the

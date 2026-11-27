@@ -25,13 +25,15 @@ export type PlanStep = Extract<
 >;
 
 /** The edit that puts `plan` in place of its seat's plan in `script`, as step `step`; a row's step
- *  names the row `at`. */
+ *  names the row `at`. `made` is `script` with a thing the row names made first, a place or a signal,
+ *  which the same step adds. */
 export function planEdit(
   script: ScriptDocument,
   plan: ComputerSeat,
   step: PlanStep,
   at?: number,
+  made: ScriptDocument = script,
 ): PlayersEdit {
   const params = at === undefined ? { seat: plan.seat } : { seat: plan.seat, number: at + 1 };
-  return scriptEdit(playerStep(step, params), script, withPlan(script, plan.seat, plan));
+  return scriptEdit(playerStep(step, params), script, withPlan(made, plan.seat, plan));
 }

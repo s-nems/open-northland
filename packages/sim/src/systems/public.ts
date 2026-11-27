@@ -3,7 +3,8 @@
 // The Knowledge window reads balance figures, radii and pure rules here, so its articles and calculator
 // follow the sim instead of copying it; those exports carry no note of their own.
 
-// The scripted handlers' round, so a real-content probe can step to a seat's turn.
+// The scripted handlers' round, so a real-content probe can step to a seat's turn, and the turns between
+// two scans of a range condition, which the map editor's plan states.
 export { AI_HANDLER_ROUND_TICKS } from './ai-shared/cadence.js';
 // The scout chase's cap, asserted by the scout-village scene.
 export { SCOUT_CHASERS_PER_SCOUT } from './ai-shared/military/defence/militia.js';
@@ -213,6 +214,7 @@ export { LIVESTOCK_CAPTURE_RANGE } from './livestock/capture.js';
 export { ANIMAL_ADULT_AGE_TICKS } from './livestock/growth.js';
 export { SCATTER_RANGE } from './livestock/scatter.js';
 export { slayDepositGoods, slayYield } from './livestock/slay-clip.js';
+export { RANGE_SCAN_TURNS } from './map-ai/conditions.js';
 // The match cadence, so an acceptance scene can run past the first verdict without restating it.
 export {
   MATCH_DEATH_CHECK_INTERVAL_TICKS,

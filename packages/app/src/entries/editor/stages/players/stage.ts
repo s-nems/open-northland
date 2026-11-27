@@ -7,13 +7,22 @@ import type { GoodIconPainter } from '../../../../hud/dom/good-art.js';
 import { button, element, setHidden, write } from '../../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../i18n/index.js';
+import { nodeBounds } from '../../../../view/picking.js';
 import { focusBack } from '../../shell/armed.js';
 import { focusedKey, focusKey, KEY_ATTRIBUTE } from '../../shell/control-key.js';
+import type { PaneState } from '../../shell/layout.js';
 import { createTabRow } from '../../shell/tab-row.js';
 import type { ToastActions } from '../../shell/toast.js';
+import type { ContentChoices } from '../rules/addons/choices.js';
+import type { ContentNames } from '../rules/content-names.js';
+import { createRuleMarks, guardPicks, type RulesMap } from '../rules/map-marks.js';
+import { ruleReading } from '../rules/reading.js';
+import { placeWhere } from '../rules/slots/entries.js';
 import type { PlayerChoices } from './choices.js';
 import type { PlayersContext, PlayersMap } from './context.js';
+import { PLAN_KEY } from './detail.js';
 import { createStartPlacing } from './placing.js';
+import { createPlanView } from './plan/view.js';
 import { createRoomTab } from './room.js';
 import { createRosterTab } from './roster.js';
 import { rowKey } from './seat-row.js';
@@ -53,6 +62,18 @@ export interface PlayersStageDeps {
   readonly scale: () => number;
   /** Paints a good's icon from the game's art. */
   readonly goodIcons: GoodIconPainter;
+  /** What the plan's sentences name from the content, as the Reguły stage names it, and what its slots
+   *  offer. */
+  readonly ruleContent: ContentNames;
+  readonly ruleChoices: ContentChoices;
+  /** The map the plan draws its places on and picks new ones from. */
+  readonly planMap: RulesMap;
+  /** The editor's frame, which a popover keeps inside. */
+  readonly frame: () => HTMLElement;
+  /** Give the stage the wide layout while the plan is open, or its side panel again. */
+  readonly wide: (on: boolean) => void;
+  /** Show or hide the map pane beside the plan. */
+  readonly togglePane: () => void;
 }
 
 /** The Gracze stage. */
@@ -65,6 +86,13 @@ export interface PlayersStage {
   openSeat(seat: Seat): void;
   /** Back from Reguły, where a link led: the keyboard returns to the link. */
   returned(): void;
+  /** Open the computer plan of `seat`, the keyboard on the field `path` names, else on its first
+   *  field to fill in, else on its way back. */
+  openPlan(seat: Seat, path?: readonly (string | number)[]): void;
+  /** Name what the plan's map button does now. */
+  setPane(state: PaneState): void;
+  /** The popover or dialog open in the stage, which takes the keys. */
+  openPopover(): { close(): void } | undefined;
   dispose(): void;
 }
 
@@ -121,6 +149,7 @@ export function createPlayersStage(deps: PlayersStageDeps): PlayersStage {
       leave();
       deps.openUnfilled();
     },
+    openPlan: (seat) => openPlan(seat),
   };
 
   const root = element('div', 'editor-players');
@@ -168,9 +197,63 @@ export function createPlayersStage(deps: PlayersStageDeps): PlayersStage {
   };
   const body = element('div', 'editor-stage__body editor-players__scroll');
   body.append(...Object.values(panels));
-  root.append(ending, tabs.element, body);
+
+  // „Plan komputera”: the wide layout in place of the tabs, while it is open.
+  const reading = ruleReading(model, ctx.rules, deps.ruleContent, words);
+  const planMap = guardPicks(
+    deps.planMap,
+    () => model.main.script,
+    () => [planView.seat()],
+  );
+  const planMarks = createRuleMarks({
+    map: planMap,
+    index: ctx.rules,
+    names: reading.names,
+    script: () => model.main.script,
+    words: words.rules,
+    where: (place) => placeWhere(place, { reading, words: words.rules }),
+    nodes: nodeBounds(model.main.terrain),
+  });
+  const planView = createPlanView({
+    ctx,
+    reading,
+    choices: deps.ruleChoices,
+    frame: deps.frame,
+    scale: deps.scale,
+    map: planMap,
+    marks: planMarks,
+    back: () => closePlan(),
+    togglePane: deps.togglePane,
+  });
+  let planOpen = false;
+  root.append(ending, tabs.element, body, planView.element);
+
+  function openPlan(seat: Seat, path?: readonly (string | number)[]): void {
+    if (placing.armed() !== null) deps.map.cancel();
+    planOpen = true;
+    deps.wide(true);
+    planView.show(seat);
+    render();
+    if (path !== undefined) planView.focusPath(path);
+    else planView.focus('plan.unfilled');
+  }
+  /** „Wróć do listy graczy”: the seat's detail again, the keyboard on its way into the plan. */
+  function closePlan(): void {
+    const seat = planView.seat();
+    planOpen = false;
+    deps.map.cancel();
+    deps.wide(false);
+    render();
+    if (seat !== null) roster.reveal(seat, { key: PLAN_KEY });
+  }
 
   function render(): void {
+    for (const part of [ending, tabs.element, body]) setHidden(part, planOpen);
+    setHidden(planView.element, !planOpen);
+    if (planOpen) {
+      planView.refresh();
+      return;
+    }
     const view = read();
     const reading = readEnding(view.meta, view.script);
     const choice =
@@ -233,6 +316,15 @@ export function createPlayersStage(deps: PlayersStageDeps): PlayersStage {
       const seats = new Set(read().script.seats.map((entry) => entry.seat));
       const target = travelTarget(step, seats, tab);
       if (target === null) return;
+      if (target.tab === 'plan') {
+        openPlan(target.seat);
+        planView.focus(target.key);
+        return;
+      }
+      if (planOpen) {
+        planOpen = false;
+        deps.wide(false);
+      }
       tab = target.tab;
       render();
       if (target.tab === 'roster') {
@@ -246,6 +338,7 @@ export function createPlayersStage(deps: PlayersStageDeps): PlayersStage {
       else room.focus(target.key);
     },
     openSeat(seat) {
+      if (planOpen) closePlan();
       tab = 'roster';
       render();
       roster.reveal(seat, { row: 'name' });
@@ -257,6 +350,12 @@ export function createPlayersStage(deps: PlayersStageDeps): PlayersStage {
       focusKey(root, left.key, root);
       left = null;
     },
-    dispose: unlisten,
+    openPlan,
+    setPane: (state) => planView.setPane(state),
+    openPopover: () => planView.popover() ?? undefined,
+    dispose() {
+      unlisten();
+      planView.dispose();
+    },
   };
 }

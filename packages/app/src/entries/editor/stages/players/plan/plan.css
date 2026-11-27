@@ -1,0 +1,91 @@
+/* „Plan komputera” (UI.md "Plan komputera"): the wide layout's workspace, the seat's switches beside its
+   named conditions and tasks. Widths are editor design values in design px of the HUD plane. */
+.on-hud :is(.editor-plan, .editor-plan *)[hidden] {
+  display: none;
+}
+.on-hud .editor-plan {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  outline: none;
+}
+.on-hud .editor-plan__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding: 10px 18px 6px;
+}
+.on-hud .editor-plan__titles .on-section {
+  margin: 0;
+}
+.on-hud .editor-plan__titles .editor-note {
+  margin: 2px 0 0;
+}
+.on-hud .editor-plan__tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.on-hud .editor-plan__originals {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.on-hud .editor-plan__unfilled {
+  margin: 0 18px 6px;
+  padding: 6px 10px;
+  border: 1px dashed var(--warning);
+  border-radius: 3px;
+  color: var(--text-hi);
+}
+/* The switches keep a column of their own; the lines take the rest and scroll with them. */
+.on-hud .editor-plan__body {
+  display: grid;
+  grid-template-columns: minmax(260px, 340px) minmax(0, 1fr);
+  gap: 0 24px;
+  flex: 1;
+  min-height: 0;
+  padding: 0 18px 18px;
+  overflow: auto;
+}
+.on-hud .editor-plan__switches,
+.on-hud .editor-plan__lines {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+.on-hud .editor-plan__modules {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.on-hud .editor-plan__post {
+  display: grid;
+  gap: 6px;
+  justify-items: start;
+}
+.on-hud .editor-plan__post [data-empty="true"] .on-res-select-btn {
+  border-style: dashed;
+  border-color: var(--warning);
+}
+.on-hud .editor-plan__keptlist {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.on-hud .editor-plan__keptline code {
+  display: block;
+  color: var(--warning);
+  font:
+    12.5px ui-monospace,
+    Menlo,
+    monospace;
+  overflow-wrap: anywhere;
+}

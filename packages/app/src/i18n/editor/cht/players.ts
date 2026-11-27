@@ -1,4 +1,5 @@
 import type { EditorMessages } from '../eng/index.js';
+import { planWords } from './plan.js';
 
 /** Chinese has one form for every count. */
 const counted = (form: string) => ({ one: form, few: form, many: form });
@@ -367,6 +368,7 @@ export const players = {
     copiedGiven: counted('{count} 位玩家得到了人口、建築和儲備。'),
     askLinks: counted('與它的 {count} 個關聯會消失：住所、工作、乘員或家庭。'),
   },
+  plan: planWords,
   steps: {
     addPlayers: '新增玩家（{count}）',
     addPlayer: '新增玩家 {seat}',

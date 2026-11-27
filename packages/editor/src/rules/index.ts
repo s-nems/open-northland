@@ -290,18 +290,18 @@ export {
   type TimeReading,
 } from './sentences/line.js';
 export {
+  conditionNames,
+  type PlanNames,
+  planConditionSentence,
+  planTaskSentence,
+} from './sentences/plan.js';
+export {
   actionRowSentence,
   firesAtStart,
   repeatsUnpaced,
   ruleSentence,
   timeReadings,
 } from './sentences/rule.js';
-export {
-  conditionNames,
-  type PlanNames,
-  planConditionSentence,
-  planTaskSentence,
-} from './sentences/plan.js';
 export { type Sentence, type SentencePart, sentenceText } from './sentences/sentence.js';
 export {
   type ContentKind,

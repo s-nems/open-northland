@@ -66,6 +66,7 @@ export const check = {
     title: 'Das Spiel lädt diese Karte nicht:',
     openUnfilled: 'Leere Felder zeigen',
     openSeat: 'Spieler zeigen',
+    openPlan: 'Computerplan zeigen',
   },
   notRunningWalk: 'Die Prüfung der Karte entsteht noch. Eine Liste der Probleme gibt es noch nicht.',
 } as const satisfies EditorMessages['check'];

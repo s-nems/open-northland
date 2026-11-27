@@ -1,10 +1,13 @@
 import { type ScriptDocument, SEAT_LINE_KEYS, type Seat } from '@open-northland/data/map-format';
 import {
+  emptyPlanFields,
   hiddenInMenu,
+  planOf,
   playerStep,
   type ReopenedType,
   reopenedControl,
   scriptEdit,
+  seatControl,
   setHiddenInMenu,
   setNeverDies,
 } from '@open-northland/editor/players';
@@ -13,7 +16,7 @@ import { createSwitch } from '../../../../hud/dom/parts/switch.js';
 import { bcp47Tag, formatMessage, pluralForm } from '../../../../i18n/index.js';
 import { KEY_ATTRIBUTE } from '../../shell/control-key.js';
 import { createBansBlock } from './bans.js';
-import { noteLine, type PlayersContext, switchRow } from './context.js';
+import { countedLabel, noteLine, type PlayersContext, switchRow } from './context.js';
 import { createOffersBlock } from './offers.js';
 import { createPapersBlock } from './papers.js';
 import type { StartPlacing } from './placing.js';
@@ -27,6 +30,10 @@ type SeatEntry = ScriptDocument['seats'][number];
 export const OPEN_KEY = 'detail.open';
 /** The keys of the two „Dla wprawnych” switches. */
 export const FLAG_KEYS = { neverDies: 'detail.neverDies', hideInMenu: 'detail.hideInMenu' } as const;
+/** The key of the button that opens the player's computer plan. */
+export const PLAN_KEY = 'detail.plan';
+/** The controls a seat runs as a computer, for which the plan is offered. */
+const COMPUTER_CONTROLS: ReadonlySet<string> = new Set(['computer', 'mapAi']);
 
 /** The selected player's start detail. */
 export interface SeatDetail {
@@ -92,6 +99,19 @@ export function createSeatDetail(
   });
   write(neverDies.note, own.advanced.neverDiesNote);
   advanced.append(summary, neverDies.row, hidden.row);
+
+  // „Komputer” (UI.md "Start detail"): the way into the plan, or why there is none.
+  const planWords = ctx.words.players.plan;
+  const computer = element('section', 'editor-players__computer');
+  const computerNote = noteLine('');
+  const planLine = noteLine('');
+  const planOpen = button('on-button');
+  planOpen.setAttribute(KEY_ATTRIBUTE, PLAN_KEY);
+  write(planOpen, planWords.open);
+  planOpen.addEventListener('click', () => {
+    if (shown !== null) ctx.openPlan(shown.seat);
+  });
+  computer.append(countedLabel(controlName(ctx, 'computer')), computerNote, planLine, planOpen);
   root.append(
     heading,
     pick,
@@ -102,6 +122,7 @@ export function createSeatDetail(
     start.copy,
     offers.element,
     advanced,
+    computer,
   );
 
   let shown: SeatEntry | null = null;
@@ -124,6 +145,7 @@ export function createSeatDetail(
         start.copy,
         offers.element,
         advanced,
+        computer,
       ];
       setHidden(heading, entry === null);
       setHidden(pick, entry !== null || view.script.seats.length === 0);
@@ -169,6 +191,21 @@ export function createSeatDetail(
       if (openedFor?.seat !== seat) advanced.open = on;
       else if (on) advanced.open = true;
       openedFor = entry;
+
+      const offered = COMPUTER_CONTROLS.has(seatControl(view.script, entry));
+      const plan = planOf(view.script, seat);
+      const counts = { conditions: plan?.conditions.length ?? 0, tasks: plan?.tasks.length ?? 0 };
+      const empty = plan === undefined ? 0 : emptyPlanFields(plan).length;
+      write(computerNote, offered ? planWords.computerNote : planWords.notOffered);
+      write(
+        planLine,
+        empty > 0
+          ? formatMessage(pluralForm(empty, planWords.planUnfilled, bcp47Tag()), { count: empty })
+          : formatMessage(offered ? planWords.planHeld : planWords.keptPlan, counts),
+      );
+      planLine.dataset.empty = String(empty > 0);
+      setHidden(planLine, plan === undefined);
+      setHidden(planOpen, !offered);
     },
   };
 }

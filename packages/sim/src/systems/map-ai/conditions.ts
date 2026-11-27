@@ -39,7 +39,7 @@ const EITHER_OF_TWO = 4;
 
 /** Handler turns between rechecks: a scan over the map's creatures or houses every tenth turn, every
  *  other kind every turn. */
-const RANGE_SCAN_TURNS = 10;
+export const RANGE_SCAN_TURNS = 10;
 /** A recheck repeats while a pass changed something, this many passes at most. */
 const RECHECK_PASSES = 10;
 /** `OnPlayerDead` is not judged before this tick. */

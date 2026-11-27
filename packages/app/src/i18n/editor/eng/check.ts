@@ -59,6 +59,7 @@ export const check = {
     title: 'The game will not load this map:',
     openUnfilled: 'Show the empty fields',
     openSeat: 'Show the player',
+    openPlan: 'Show the computer plan',
   },
   notRunningWalk: 'Checking the map is still being built. There is no list of problems yet.',
 } as const;

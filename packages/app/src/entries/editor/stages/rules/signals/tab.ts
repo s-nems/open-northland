@@ -27,7 +27,7 @@ import type { Note } from '../../../shell/note.js';
 import { notBuiltCard } from '../../../shell/panels.js';
 import type { TributeGoodChoice } from '../addons/choices.js';
 import type { RuleReading } from '../reading.js';
-import type { ThingLine } from '../things/lines.js';
+import type { PlanUse, ThingLine } from '../things/lines.js';
 import { createThingTab, listChange, refusalText, type ThingTab } from '../things/tab.js';
 import type { UseCandidate } from '../uses.js';
 import { askWords, signalWaits, tributeAsks } from './links.js';
@@ -63,6 +63,9 @@ export interface SignalsTabDeps {
   readonly reveal: () => void;
   /** Open the rule of `line` on the Reguły tab, the keyboard on that line. */
   readonly openLine: (line: ThingLine) => void;
+  /** Open the computer plan of `use.seat` in Gracze, the keyboard on the field `use.path`, with the
+   *  trail back here, where `back` gives the keyboard back. */
+  readonly openPlan: (use: PlanUse, back: () => void) => void;
   /** Show on the Reguły tab the rules that name `candidate`. */
   readonly showUsers: (candidate: UseCandidate) => void;
   /** The folder a new rule goes into unless the author picks another. */
@@ -150,6 +153,7 @@ export function createSignalsTab(deps: SignalsTabDeps): ThingTab<Thing> {
       rename: actions.rename,
       delete: actions.delete,
       open: deps.openLine,
+      openPlan: deps.openPlan,
       showAll: (signal) => showAll('signal', signal),
       addSending: (signal) =>
         addLinedRule(

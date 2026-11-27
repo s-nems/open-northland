@@ -5,7 +5,7 @@ import type { EditorMessages } from '../../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../../i18n/index.js';
 import { cappedList, noteLine } from '../listing.js';
 import type { RuleReading } from '../reading.js';
-import { computerSeats, computerUsers, type LineUse, lineOf, rulesNaming, type ThingLine } from './lines.js';
+import { type LineUse, lineOf, type PlanUse, planUses, rulesNaming, type ThingLine } from './lines.js';
 
 /** Editor design value: the lines a group lists before it counts the rest, which „Pokaż te reguły na
  *  liście” shows all of. */
@@ -134,6 +134,29 @@ export interface LineUsesDeps extends UsesDeps {
   readonly index: ScriptIndex;
   /** What the line under the links says of the computer plans that name the thing, with `{seats}`. */
   readonly computer: string;
+  /** Open a seat's computer plan on the field that names the thing; `back` gives the keyboard back. */
+  readonly openPlan: (use: PlanUse, back: () => void) => void;
+}
+
+/** The placeholder of the seats a line of the computer plans names. */
+const SEATS = '{seats}';
+
+/** `template` with its `{seats}` written as a link per seat into the plan, between the list's joiners. */
+function writeSeatLinks(
+  line: HTMLElement,
+  template: string,
+  uses: readonly PlanUse[],
+  deps: Pick<LineUsesDeps, 'reading' | 'words' | 'openPlan'>,
+): void {
+  const at = template.indexOf(SEATS);
+  const links = uses.flatMap((use, index): Node[] => {
+    const link = button('editor-thing__link');
+    write(link, deps.reading.names.seatText(use.seat));
+    link.addEventListener('click', () => deps.openPlan(use, () => link.focus()));
+    return index === 0 ? [link] : [document.createTextNode(deps.words.vocabulary.values.list), link];
+  });
+  if (at < 0) line.replaceChildren(template, ...links);
+  else line.replaceChildren(template.slice(0, at), ...links, template.slice(at + SEATS.length));
 }
 
 export interface LineUses {
@@ -144,17 +167,15 @@ export interface LineUses {
 }
 
 /**
- * The uses of a place or a group: its lines under „W warunkach” and „W skutkach”, then one plain line
- * naming the computer plans that use it, which the plan's own stage edits.
+ * The uses of a place or a group: its lines under „W warunkach” and „W skutkach”, then one line naming
+ * the computer plans that use it, each a link into the plan on the field that names it.
  */
 export function createLineUses(deps: LineUsesDeps): LineUses {
   const { words, index } = deps;
   const uses = createUsesView(deps);
   const computer = element('section', 'editor-thing__waits');
   const line = element('p', '');
-  const later = element('p', 'editor-note editor-addon__hint');
-  write(later, words.things.computerLater);
-  computer.append(line, later);
+  computer.append(line);
   const root = element('div', '');
   root.append(uses.element, computer);
   return {
@@ -172,9 +193,9 @@ export function createLineUses(deps: LineUsesDeps): LineUses {
         rulesNaming(index, id),
         none,
       );
-      const seats = computerUsers(index, id);
-      write(line, formatMessage(deps.computer, { seats: computerSeats(seats, deps.reading.names, words) }));
-      setHidden(computer, seats.length === 0);
+      const plans = planUses(index, id);
+      writeSeatLinks(line, deps.computer, plans, deps);
+      setHidden(computer, plans.length === 0);
     },
     focusRule: (rule) => uses.focusRule(rule),
   };

@@ -1,4 +1,5 @@
 import type { EditorMessages } from '../eng/index.js';
+import { planWords } from './plan.js';
 
 /** `one` for the count 1, `many` for every other; German has no `few`. */
 const counted = (one: string, many: string) => ({ one, few: many, many });
@@ -451,6 +452,7 @@ export const players = {
       '{count} Verbindungen zu ihm fallen weg: Zuhause, Arbeitsplätze, Besatzungen oder Familien.',
     ),
   },
+  plan: planWords,
   steps: {
     addPlayers: 'Spieler hinzufügen ({count})',
     addPlayer: 'Spieler {seat} hinzufügen',

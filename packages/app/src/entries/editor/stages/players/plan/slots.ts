@@ -1,0 +1,622 @@
+import {
+  AI_ATTACK_STANCES,
+  type ComputerSeat,
+  INT32_MAX,
+  type ScriptDocument,
+  Stance,
+} from '@open-northland/data/map-format';
+import type { MapModel } from '@open-northland/editor/model';
+import { freeLabel } from '@open-northland/editor/model';
+import {
+  addCombined,
+  combinedIndex,
+  type PlanChange,
+  type PlanCondition,
+  type PlanPick,
+  type PlanStep,
+  type PlanTask,
+  planPick,
+  removeCombined,
+  setCombinedMode,
+  setConditionField,
+  setConditionLabel,
+  setSignalSlot,
+  setTaskField,
+} from '@open-northland/editor/players';
+import {
+  addPlace,
+  addSignal,
+  labelTaken,
+  type NewPlace,
+  type PlanNames,
+  planConditionSentence,
+  type ScriptIndex,
+  sentenceText,
+} from '@open-northland/editor/rules';
+import { button, element, write } from '../../../../../hud/dom/parts/dom.js';
+import { quietTextField } from '../../../../../hud/dom/parts/text-field.js';
+import type { EditorMessages } from '../../../../../i18n/editor/index.js';
+import { bcp47Tag, formatMessage, messages } from '../../../../../i18n/index.js';
+import type { NodeGrid } from '../../../layers/range.js';
+import { createNote } from '../../../shell/note.js';
+import { createPopover, type Popover } from '../../../shell/popover.js';
+import type { ContentChoices } from '../../rules/addons/choices.js';
+import type { GuardedMap, RuleMarks } from '../../rules/map-marks.js';
+import { GAP, type RuleReading } from '../../rules/reading.js';
+import { type ChoiceEntry, choiceList } from '../../rules/slots/choice-list.js';
+import { type SlotChoice, slotChoices } from '../../rules/slots/entries.js';
+import { typedValue, wordRow } from '../../rules/slots/inputs.js';
+import { type MapPickDeps, pickPlace } from '../../rules/slots/map-picks.js';
+import { openNameDialog } from '../../rules/slots/name-dialog.js';
+import { refusalText } from '../../rules/things/tab.js';
+import '../../rules/slots/slots.css';
+import { NAME_FIELD } from './rows.js';
+
+const ENTER = 'Enter';
+/** The ways a combined condition joins its conditions that the author picks; `never` is only read. */
+const MODES = ['all', 'any', 'not', 'either'] as const;
+/** A created person's optional tribe and group. */
+const TRIBE = 'tribe';
+const GROUP = 'group';
+/** Everything never given a group, which a created person's group leaves out instead. */
+const UNTAGGED = 'untagged';
+
+/** A slot of a plan's line the author opened. */
+export interface PlanSlotTarget {
+  readonly list: 'conditions' | 'actions';
+  readonly index: number;
+  /** The row's kind, which the row found at the index again must have. */
+  readonly kind: string;
+  readonly field: string;
+  readonly anchor: HTMLButtonElement;
+  readonly host: HTMLElement;
+  /** Whether the optional part the slot fills shows; null for a required slot. */
+  readonly optional: { readonly shown: boolean } | null;
+  readonly noun: string;
+  /** The line's sentence, which a pick's banner names. */
+  readonly sentence: string;
+  readonly refocus: () => void;
+}
+
+export interface PlanSlotDeps {
+  readonly words: EditorMessages;
+  readonly model: MapModel;
+  readonly reading: RuleReading;
+  readonly index: ScriptIndex;
+  readonly choices: ContentChoices;
+  readonly frame: () => HTMLElement;
+  readonly area: () => HTMLElement;
+  readonly scale: () => number;
+  /** The plan shown, as the script holds it, or blank. */
+  readonly plan: () => ComputerSeat;
+  readonly names: () => PlanNames;
+  /** Put `plan` in place as step `step` of row `at`, with `made`, the script a thing the row names was
+   *  made in first, as one undo step. */
+  readonly commit: (plan: ComputerSeat, step: PlanStep, at: number, made?: ScriptDocument) => void;
+  /** The words of a refusal of the plan. */
+  readonly refusal: (change: Exclude<PlanChange, { plan: ComputerSeat }>) => string;
+  readonly toast: (text: string) => void;
+  readonly map: GuardedMap;
+  readonly marks: RuleMarks;
+  readonly nodes: NodeGrid;
+}
+
+export interface PlanSlots {
+  open(target: PlanSlotTarget): void;
+  /** A new place picked on the map for what `noun` names in `sentence`, named and made: `made` hears of
+   *  its id and the script that holds it; `back` gives the keyboard back either way. */
+  pickPlace(
+    place: 'area' | 'point',
+    noun: string,
+    sentence: string,
+    made: (id: string, script: ScriptDocument) => void,
+    back: () => void,
+  ): void;
+  close(): void;
+  /** The popover or dialog of a slot while one is open, which takes the keys. */
+  current(): { close(): void } | null;
+  dispose(): void;
+}
+
+/** What a field holds as the popover reads it: a combined condition's reference, an attack's stance,
+ *  the signal of an `onExternal` condition's slot. */
+function heldValue(row: PlanCondition | PlanTask, field: string, script: ScriptDocument): unknown {
+  const joined = combinedIndex(field);
+  if (joined !== null) return row.kind === 'onConditions' ? row.slots[joined] : undefined;
+  if (field === 'signal' && 'slot' in row) return script.signals.find((each) => each.slot === row.slot)?.id;
+  if (field === 'soldierStance') return Reflect.get(row, 'stance');
+  return Reflect.get(row, field);
+}
+
+/**
+ * The popovers of the plan's slots (UI.md "Plan komputera"): the Rules stage's list, typed value, row of
+ * words and map pick, over the plan's own table of what each field takes (`planPick`). Every pick is
+ * one undo step and gives the slot back the keyboard; a number past the range the plan offers is taken
+ * on a second „Gotowe”.
+ */
+export function createPlanSlots(deps: PlanSlotDeps): PlanSlots {
+  const { words, model, reading } = deps;
+  const slots = words.rules.slots;
+  const own = words.players.plan;
+  const vocabulary = words.rules.vocabulary;
+  let popover: Popover | null = null;
+  let dialog: { close(): void } | null = null;
+  /** A typed value of the open popover, taken when the author leaves it. */
+  let pending: { changed(): boolean; take(): boolean } | null = null;
+  const closeMenu = (): void => {
+    popover?.close();
+    popover?.dispose();
+    popover = null;
+    pending = null;
+  };
+
+  /** The target's row as the plan holds it now, or null once another row stands at its index. */
+  const rowOf = (target: PlanSlotTarget): PlanCondition | PlanTask | null => {
+    const plan = deps.plan();
+    const row = target.list === 'conditions' ? plan.conditions[target.index] : plan.tasks[target.index];
+    return row === undefined || row.kind !== target.kind ? null : row;
+  };
+  const stepOf = (target: PlanSlotTarget): PlanStep => (target.list === 'conditions' ? 'condition' : 'task');
+  /** Commit what `change` makes of the plan, the keyboard back on the slot; a refusal is said in a
+   *  toast and keeps the plan. */
+  const edit = (
+    target: PlanSlotTarget,
+    change: (plan: ComputerSeat) => PlanChange,
+    made?: ScriptDocument,
+  ) => {
+    closeMenu();
+    if (rowOf(target) === null) return;
+    const result = change(deps.plan());
+    if ('plan' in result) deps.commit(result.plan, stepOf(target), target.index, made);
+    else deps.toast(deps.refusal(result));
+    target.refocus();
+  };
+  /** `field` of the target's row holding `value`, as a plan change. */
+  const setField =
+    (target: PlanSlotTarget, field: string, value: unknown) =>
+    (plan: ComputerSeat): PlanChange => {
+      if (target.list === 'actions') return { plan: setTaskField(plan, target.index, field, value) };
+      const joined = combinedIndex(field);
+      const row = plan.conditions[target.index];
+      if (joined !== null && row?.kind === 'onConditions' && joined === row.slots.length) {
+        const grown = addCombined(plan, target.index);
+        return 'plan' in grown ? { plan: setConditionField(grown.plan, target.index, field, value) } : grown;
+      }
+      return { plan: setConditionField(plan, target.index, field, value) };
+    };
+  const put = (target: PlanSlotTarget, value: unknown, made?: ScriptDocument): void => {
+    const row = rowOf(target);
+    // A value the row holds already, chosen again, is no undo step.
+    if (row !== null && heldValue(row, target.field, model.main.script) === value && made === undefined) {
+      closeMenu();
+      target.refocus();
+      return;
+    }
+    edit(target, setField(target, target.field, value), made);
+  };
+
+  const source = () => ({
+    script: model.main.script,
+    index: deps.index,
+    pages: [],
+    subMaps: [],
+    choices: deps.choices,
+    reading,
+    words: words.rules,
+  });
+  const listOf = (
+    target: PlanSlotTarget,
+    entries: readonly SlotChoice[],
+    held: unknown,
+    peeks = false,
+  ): HTMLElement => {
+    const items: ChoiceEntry[] = entries.map((entry) => ({
+      label: entry.label,
+      ...(entry.detail === undefined ? {} : { detail: entry.detail }),
+      ...(entry.swatch === undefined ? {} : { swatch: entry.swatch }),
+      chosen: entry.value === held,
+      pick: () => put(target, entry.value),
+    }));
+    const peek = peeks
+      ? (at: number | null) => deps.marks.peek(at === null ? null : String(entries[at]?.value))
+      : undefined;
+    return choiceList(items, slots, target.noun, peek);
+  };
+  const conditionEntries = (target: PlanSlotTarget, withFixed: boolean): SlotChoice[] => {
+    const plan = deps.plan();
+    const names = deps.names();
+    const fixed: SlotChoice[] = withFixed
+      ? [
+          { label: vocabulary.plan.values.always, detail: own.choices.always, value: 'always' },
+          { label: vocabulary.plan.values.never, detail: own.choices.never, value: 'never' },
+        ]
+      : [];
+    const others = plan.conditions
+      .filter((_, at) => target.list !== 'conditions' || at !== target.index)
+      .map((row) => ({
+        label: names.condition(row.slot) ?? GAP,
+        detail: sentenceText(planConditionSentence(row, plan.seat, reading.context, names), GAP),
+        value: row.slot,
+      }));
+    return [...fixed, ...others];
+  };
+
+  /** The name of a condition: a line of text, „Gotowe” and „Bez nazwy”; a refused name is said under it. */
+  function nameField(target: PlanSlotTarget, held: unknown): HTMLElement[] {
+    const line = element('div', 'editor-slot-menu__entry');
+    const input = quietTextField(element('input', 'editor-slot-menu__input editor-slot-menu__input--text'));
+    input.type = 'text';
+    input.value = typeof held === 'string' ? held : '';
+    input.setAttribute('aria-label', target.noun);
+    const ok = button('on-button on-button--primary');
+    write(ok, slots.typed.done);
+    line.append(input, ok);
+    const refused = createNote();
+    const name = (typed: string): boolean => {
+      const change = setConditionLabel(deps.plan(), target.index, typed);
+      if (!('plan' in change)) {
+        refused.say(deps.refusal(change));
+        return false;
+      }
+      if (change.plan === deps.plan() || typed.trim() === (typeof held === 'string' ? held : '')) {
+        closeMenu();
+        target.refocus();
+        return true;
+      }
+      edit(target, () => change);
+      return true;
+    };
+    input.addEventListener('keydown', (event) => {
+      if (event.key !== ENTER) return;
+      event.preventDefault();
+      name(input.value);
+    });
+    ok.addEventListener('click', () => name(input.value));
+    pending = {
+      changed: () => input.value !== (typeof held === 'string' ? held : ''),
+      take: () => name(input.value),
+    };
+    const clear = button('on-button editor-slot-menu__wide');
+    write(clear, own.name.clear);
+    clear.addEventListener('click', () => name(''));
+    const note = element('p', 'editor-note');
+    write(note, own.name.note);
+    return [line, refused.element, clear, note];
+  }
+
+  /** A number within the format's bounds, its offered range said; one past it takes a second „Gotowe”. */
+  function numberField(target: PlanSlotTarget, held: unknown, pick: Extract<PlanPick, { kind: 'number' }>) {
+    const past = createNote();
+    let confirmed: number | null = null;
+    const attempt = (value: number): boolean => {
+      const { offered } = pick;
+      if ((value < offered.min || value > offered.max) && confirmed !== value && value !== held) {
+        confirmed = value;
+        past.say(formatMessage(own.refusals.past, { min: offered.min, max: offered.max, value }));
+        return false;
+      }
+      put(target, value);
+      return true;
+    };
+    const field = typedValue({
+      label: target.noun,
+      value: typeof held === 'number' ? held : null,
+      ...pick.stored,
+      clock: false,
+      words: slots.typed,
+      hint: formatMessage(slots.typed.bounds, { min: pick.offered.min, max: pick.offered.max }),
+      done: (value) => {
+        attempt(value);
+      },
+      leave: () => {
+        closeMenu();
+        target.refocus();
+      },
+    });
+    pending = {
+      changed: field.changed,
+      take: () => {
+        const value = field.read();
+        return value !== null && attempt(value);
+      },
+    };
+    return [field.element, past.element];
+  }
+
+  /** A time in minutes and seconds over the ticks the field stores. */
+  function timeField(target: PlanSlotTarget, held: unknown): HTMLElement {
+    const { ticksPerSecond } = deps.names();
+    const seconds = typeof held === 'number' ? Math.round(held / ticksPerSecond) : null;
+    const field = typedValue({
+      label: target.noun,
+      value: seconds,
+      min: 0,
+      max: Math.floor(INT32_MAX / ticksPerSecond),
+      clock: true,
+      words: slots.typed,
+      hint: slots.timeNote,
+      done: (value) => put(target, value * ticksPerSecond),
+      leave: () => {
+        closeMenu();
+        target.refocus();
+      },
+    });
+    pending = field;
+    return field.element;
+  }
+
+  /** A new place of `place` picked on the map for what `noun` names in `sentence`, named and made;
+   *  `made` hears of its id and the script that holds it, `back` gives the keyboard back either way. */
+  function pickNewPlace(
+    place: 'area' | 'point',
+    noun: string,
+    sentence: string,
+    made: (id: string, script: ScriptDocument) => void,
+    back: () => void,
+  ): void {
+    closeMenu();
+    const pickDeps: MapPickDeps = {
+      words: slots,
+      map: deps.map,
+      marks: deps.marks,
+      nodes: deps.nodes,
+      scale: deps.scale,
+      closeLabel: messages().hud.shell.close,
+      taken: (kind, name) =>
+        labelTaken(
+          model.main.script.places.filter((each) => each.kind === kind),
+          name,
+        ),
+      dialog: (open) => {
+        dialog = open;
+      },
+    };
+    const proposed = freeLabel(
+      model.main.script.places.filter((each) => each.kind === place),
+      (number) => formatMessage(slots.proposedPlaces[place], { number }),
+    );
+    const texts = {
+      purpose: formatMessage(slots.banners.place, { slot: noun }),
+      detail: formatMessage(slots.bannerTips[place], { sentence }),
+      proposed,
+    };
+    const named = (spot: NewPlace, name: string): void => {
+      const added = addPlace(model.main.script, spot, name);
+      if (added.id === null) {
+        deps.toast(refusalText(words, added.refused ?? 'noFreeId'));
+        return;
+      }
+      made(added.id, added.script);
+      deps.map.reveal(spot.hx, spot.hy);
+    };
+    pickPlace(pickDeps, place, texts, named, back);
+  }
+
+  /** „Wskaż na mapie nowy obszar”: the slot takes the place picked, named and made, in one step. */
+  function pickNew(target: PlanSlotTarget, place: 'area' | 'point'): HTMLElement {
+    const control = button('on-button on-button--primary editor-slot-menu__wide');
+    write(control, slots.picks[place]);
+    control.addEventListener('click', () =>
+      pickNewPlace(
+        place,
+        target.noun,
+        target.sentence,
+        (id, script) => edit(target, setField(target, target.field, id), script),
+        target.refocus,
+      ),
+    );
+    return control;
+  }
+
+  /** „Nowy sygnał”: a signal named in a dialog, made and waited for in one step. */
+  function newSignal(target: PlanSlotTarget): HTMLElement {
+    const control = button('on-button editor-slot-menu__wide');
+    write(control, own.choices.addSignal);
+    control.addEventListener('click', () => {
+      closeMenu();
+      const { script } = model.main;
+      dialog = openNameDialog({
+        title: slots.newSignal,
+        proposed: freeLabel(script.signals, (number) => formatMessage(slots.signalProposed, { number })),
+        confirm: slots.addSignal,
+        label: slots.nameLabel,
+        cancel: slots.cancel,
+        taken: (name) => labelTaken(model.main.script.signals, name),
+        words: { ...slots.typed, taken: slots.taken },
+        closeLabel: messages().hud.shell.close,
+        scale: deps.scale(),
+        named: (name) => {
+          const made = addSignal(model.main.script, name);
+          const signal = made.script.signals.find((each) => each.id === made.id);
+          if (signal === undefined) {
+            deps.toast(slots.noFreeSignal);
+            return;
+          }
+          edit(target, (plan) => setSignalSlot(plan, target.index, signal.slot), made.script);
+        },
+        closed: () => {
+          dialog = null;
+          target.refocus();
+        },
+      });
+    });
+    return control;
+  }
+
+  /** What the popover holds for a slot of `pick`. */
+  function content(
+    target: PlanSlotTarget,
+    row: PlanCondition | PlanTask,
+    pick: PlanPick | null,
+  ): HTMLElement[] {
+    const held = heldValue(row, target.field, model.main.script);
+    if (target.field === NAME_FIELD) return nameField(target, held);
+    if (pick === null) return [];
+    const words = (choices: readonly { label: string; value: unknown }[]) =>
+      wordRow(
+        choices.map(({ label, value }) => ({
+          label,
+          chosen: value === held,
+          pick: () => put(target, value),
+        })),
+        target.noun,
+      );
+    switch (pick.kind) {
+      case 'condition': {
+        const parts = [listOf(target, conditionEntries(target, true), held)];
+        const joined = combinedIndex(target.field);
+        if (
+          row.kind === 'onConditions' &&
+          joined !== null &&
+          joined < row.slots.length &&
+          row.slots.length > 1
+        ) {
+          const remove = button('on-button editor-slot-menu__wide');
+          write(remove, own.choices.combinedRemove);
+          remove.addEventListener('click', () =>
+            edit(target, (plan) => removeCombined(plan, target.index, joined)),
+          );
+          if (row.mode === 'all' || row.mode === 'any') parts.push(remove);
+        }
+        return parts;
+      }
+      case 'source':
+        return [listOf(target, conditionEntries(target, false), held)];
+      case 'seat': {
+        const seats = slotChoices({ kind: 'seat', form: null }, source()) ?? [];
+        const any = pick.any ? [{ label: vocabulary.plan.values.anyPlayer, value: 'any' }] : [];
+        return [listOf(target, [...any, ...seats], held)];
+      }
+      case 'place':
+        return [
+          listOf(
+            target,
+            slotChoices({ kind: 'place', place: pick.place, wholeMap: false }, source()) ?? [],
+            held,
+            true,
+          ),
+          pickNew(target, pick.place),
+        ];
+      case 'houseType': {
+        const any = { label: vocabulary.plan.values.anyHouse, value: 'any' };
+        const types = slotChoices({ kind: 'content', content: 'houseType' }, source()) ?? [];
+        return [listOf(target, [any, ...types], held)];
+      }
+      case 'job':
+        return [listOf(target, slotChoices({ kind: 'content', content: 'job' }, source()) ?? [], held)];
+      case 'tribe':
+        return [listOf(target, slotChoices({ kind: 'tribe' }, source()) ?? [], held)];
+      case 'group': {
+        const groups = (slotChoices({ kind: 'group', group: 'people', keep: false }, source()) ?? []).filter(
+          (entry) => entry.value !== UNTAGGED,
+        );
+        return [listOf(target, groups, held)];
+      }
+      case 'stance':
+        return [words(Stance.options.map((value) => ({ label: reading.names.stance(value), value })))];
+      case 'soldierStance': {
+        const names = deps.names();
+        const label = (value: (typeof AI_ATTACK_STANCES)[number]): string =>
+          value === 'none'
+            ? vocabulary.plan.values.stanceNone
+            : value === 'flee'
+              ? vocabulary.plan.values.stanceFlee
+              : names.stance(value);
+        return [words(AI_ATTACK_STANCES.map((value) => ({ label: label(value), value })))];
+      }
+      case 'mode': {
+        const shown =
+          row.kind === 'onConditions' && row.mode === 'never' ? [...MODES, 'never' as const] : MODES;
+        const pickMode = (mode: (typeof shown)[number]) => () =>
+          edit(target, (plan) => ({ plan: setCombinedMode(plan, target.index, mode) }));
+        return [
+          wordRow(
+            shown.map((mode) => ({
+              label: vocabulary.plan.modes[mode],
+              chosen: mode === held,
+              pick: pickMode(mode),
+            })),
+            target.noun,
+          ),
+        ];
+      }
+      case 'signal': {
+        const signals = model.main.script.signals.map((signal) => ({
+          label: signal.label ?? slots.signalUnnamed,
+          detail: formatMessage(slots.slot, { slot: signal.slot }),
+          value: signal.id,
+        }));
+        const list = choiceList(
+          signals.map((entry) => ({
+            label: entry.label,
+            detail: entry.detail,
+            chosen: entry.value === held,
+            pick: () => {
+              const slot = model.main.script.signals.find((each) => each.id === entry.value)?.slot;
+              if (slot !== undefined) edit(target, (plan) => setSignalSlot(plan, target.index, slot));
+            },
+          })),
+          slots,
+          target.noun,
+        );
+        return [list, newSignal(target)];
+      }
+      case 'number':
+        return numberField(target, held, pick);
+      case 'time':
+        return [timeField(target, held)];
+    }
+  }
+
+  /** „Pomiń”: an optional part that shows goes back to its rest, the seat's own tribe or no group. */
+  function leaveOut(target: PlanSlotTarget): HTMLElement {
+    const control = button('on-button editor-slot-menu__wide');
+    write(control, target.field === GROUP ? own.choices.groupNone : slots.leaveOut);
+    const rest = target.field === TRIBE ? reading.names.seatTribe(deps.plan().seat) : undefined;
+    control.addEventListener('click', () => edit(target, setField(target, target.field, rest)));
+    return control;
+  }
+
+  return {
+    open(target) {
+      closeMenu();
+      const row = rowOf(target);
+      if (row === null) return;
+      const pick = planPick(row, target.field);
+      const title = target.noun.charAt(0).toLocaleUpperCase(bcp47Tag()) + target.noun.slice(1);
+      const opened = createPopover(deps.frame(), target.anchor, 'editor-slot-menu', title, {
+        host: target.host,
+        within: deps.area,
+        leaving: () => {
+          const typed = pending;
+          return typed === null || !typed.changed() || typed.take();
+        },
+        hidden: () => {
+          deps.marks.peek(null);
+        },
+      });
+      popover = opened;
+      const heading = element('h3', 'on-section');
+      write(heading, title);
+      opened.body.append(heading, ...content(target, row, pick));
+      if (target.optional?.shown === true) opened.body.append(leaveOut(target));
+      opened.toggle();
+      const { body } = opened;
+      const chosen = body.querySelector<HTMLElement>('[aria-pressed="true"]');
+      chosen?.scrollIntoView({ block: 'nearest' });
+      const search = body.querySelector<HTMLInputElement>('input[type="search"]');
+      const field =
+        search ?? (chosen === null ? body.querySelector<HTMLInputElement>('input[type="text"]') : null);
+      if (field === null) chosen?.focus();
+      field?.focus();
+      field?.select();
+    },
+    pickPlace: pickNewPlace,
+    close: closeMenu,
+    current: () => dialog ?? (popover?.open === true ? popover : null),
+    dispose() {
+      dialog?.close();
+      closeMenu();
+    },
+  };
+}

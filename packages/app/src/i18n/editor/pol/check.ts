@@ -56,6 +56,7 @@ export const check = {
     title: 'Gra nie wczyta tej mapy:',
     openUnfilled: 'Pokaż puste pola',
     openSeat: 'Pokaż gracza',
+    openPlan: 'Pokaż plan komputera',
   },
   notRunningWalk: 'Sprawdzanie mapy jeszcze powstaje. Nie ma jeszcze listy problemów.',
 } as const satisfies EditorMessages['check'];

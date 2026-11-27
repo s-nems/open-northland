@@ -34,7 +34,8 @@ function keyed<Row, Key>(key: (row: Row) => Key): (rows: readonly Row[]) => Read
 
 /**
  * The names of the scope's things for its rules' sentences, in `language` or the language a reader of
- * it falls back to: a seat by its authored name or its lobby colour, a place, group, tribute or signal
+ * it falls back to: a seat by its authored name or its lobby colour, one the roster lacks said to be
+ * missing, a place, group, tribute or signal
  * by its label, a rule by its label and the number the author sees (`run + 1`), a page by its label,
  * a sub-map by its title, a text by its words. Every answer reads the documents in place at the
  * question.
@@ -64,7 +65,9 @@ export function mapNames(
     ...content,
     seatName(number) {
       const entry = seat(number);
-      return entry === undefined ? undefined : (authored(entry) ?? seatColourName(entry.colour));
+      return entry === undefined
+        ? words.shell.missingSeat
+        : (authored(entry) ?? seatColourName(entry.colour));
     },
     seatText(number, grammar) {
       const entry = seat(number);

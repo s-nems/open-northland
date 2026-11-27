@@ -1,4 +1,5 @@
 import type { EditorMessages } from '../eng/index.js';
+import { planWords } from './plan.js';
 
 const forms = (one: string, few: string, many: string) => ({ one, few, many });
 
@@ -468,6 +469,7 @@ export const players = {
       'Пропадут {count} связей с ним: дом, работа, экипаж или семья.',
     ),
   },
+  plan: planWords,
   steps: {
     addPlayers: 'добавление игроков ({count})',
     addPlayer: 'добавление игрока {seat}',

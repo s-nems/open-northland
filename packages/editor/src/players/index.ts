@@ -3,6 +3,7 @@ export {
   isBlankPlan,
   type MapKind,
   OFFERED_CONTROLS,
+  planOf,
   type ReopenedType,
   reopenedControl,
   reopenSeat,
