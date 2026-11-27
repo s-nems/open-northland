@@ -87,8 +87,9 @@ export interface PlaceToolDeps {
 /** The keys the mouse line names for „Postaw”, as the keyboard prints them. */
 const ALT_KEY = 'Alt';
 const ESC_KEY = 'Esc';
-/** The id of the unit a click would place, shown before it is placed: no unit of the map has it. */
-const PREVIEW_ID = 'u0';
+/** The id of the unit a click would place, shown before it is placed: the format refuses a negative
+ *  number, so no unit of an opened map holds it. */
+const PREVIEW_ID = 'u-1';
 
 type Unit = MapModel['main']['script']['units'][number];
 
