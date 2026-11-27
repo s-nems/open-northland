@@ -60,7 +60,7 @@ export const library = {
     noDataPack: 'Ta wersja gry nie zna swojej paczki danych, więc nie powieli mapy.',
   },
   bin: {
-    note: 'Mapy z kosza nie ma na liście map w grze. Kosz usuwa ją na zawsze {days} dni po jej usunięciu.',
+    note: 'Mapy w koszu nie ma na liście map w grze. Po {days} dniach w koszu mapa znika na zawsze.',
     since: 'W koszu od {date}. Zniknie na zawsze {until}.',
     empty: 'Kosz jest pusty.',
     emptyAction: 'Opróżnij kosz',
