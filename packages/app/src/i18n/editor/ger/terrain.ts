@@ -331,6 +331,17 @@ export const terrain = {
       'Orte, Wettergebiete und Regeln bleiben, wo sie sind. Eingefügte Einheiten bekommen neue Nummern und gehören zu keiner Gruppe.',
     ghostPaste: 'Du fügst ein, {layout}. Klicke zum Einfügen',
     ghostMove: 'Du verschiebst, {layout}. Klicke zum Ablegen',
+    ghostSeatless: {
+      one: 'Ohne {count} Einheit eines Spielers, den es hier nicht gibt',
+      few: 'Ohne {count} Einheiten von Spielern, die es hier nicht gibt',
+      many: 'Ohne {count} Einheiten von Spielern, die es hier nicht gibt',
+    },
+    ghostUnowned: {
+      one: '{count} Mauer oder Tor ohne Besitzer',
+      few: '{count} Mauern oder Tore ohne Besitzer',
+      many: '{count} Mauern oder Tore ohne Besitzer',
+    },
+    ghostJoint: '. ',
     source: 'Verschwindet von hier erst beim Ablegen',
     refusals: {
       offMap: 'Der Ausschnitt passt hier nicht auf die Karte',

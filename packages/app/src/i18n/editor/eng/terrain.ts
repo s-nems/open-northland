@@ -325,6 +325,17 @@ export const terrain = {
       'Places, weather areas and rules stay where they are. Pasted units get new numbers and belong to no group.',
     ghostPaste: 'Pasting, {layout}. Click to paste',
     ghostMove: 'Moving, {layout}. Click to drop',
+    ghostSeatless: {
+      one: 'Without {count} unit of a player not here',
+      few: 'Without {count} units of players not here',
+      many: 'Without {count} units of players not here',
+    },
+    ghostUnowned: {
+      one: '{count} wall or gate without an owner',
+      few: '{count} walls or gates without an owner',
+      many: '{count} walls or gates without an owner',
+    },
+    ghostJoint: '. ',
     source: 'Goes from here only when dropped',
     refusals: {
       offMap: 'The region does not fit on the map here',

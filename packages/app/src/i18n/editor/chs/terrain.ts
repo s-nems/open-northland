@@ -318,6 +318,17 @@ export const terrain = {
     stays: '地点、天气区域和规则保持原位。粘贴的单位获得新编号，且不属于任何组。',
     ghostPaste: '正在粘贴，{layout}。点击即可粘贴',
     ghostMove: '正在移动，{layout}。点击即可放下',
+    ghostSeatless: {
+      one: '不含 {count} 个不在此处的玩家的单位',
+      few: '不含 {count} 个不在此处的玩家的单位',
+      many: '不含 {count} 个不在此处的玩家的单位',
+    },
+    ghostUnowned: {
+      one: '{count} 段城墙或城门失去所有者',
+      few: '{count} 段城墙或城门失去所有者',
+      many: '{count} 段城墙或城门失去所有者',
+    },
+    ghostJoint: '。',
     source: '放下后才会从这里消失',
     refusals: {
       offMap: '片段在这里放不进地图',

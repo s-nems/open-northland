@@ -1,4 +1,4 @@
-import { MAX_FISH_SWARMS, MAX_LONG_LIST_ENTRIES } from '@open-northland/data/map-format';
+import { MAX_FISH_SWARMS, MAX_LONG_LIST_ENTRIES, type ScriptDocument } from '@open-northland/data/map-format';
 import type { History } from '@open-northland/editor/history';
 import {
   cellsBetween,
@@ -22,6 +22,8 @@ import {
   type RegionRefusal,
   type RegionRequest,
   regionLoses,
+  type SeatsLacking,
+  seatsLacking,
 } from '@open-northland/editor/terrain';
 import type { CellBox } from '@open-northland/render/data';
 import { button, element, setDisabled, setTip, write } from '../../../../../hud/dom/parts/dom.js';
@@ -192,6 +194,7 @@ export function createRegionTool(deps: RegionToolDeps): RegionTool {
     (next) => {
       withObjects = next;
       update();
+      draw();
     },
   );
   const switchRow = element('div', 'editor-terrain__row');
@@ -242,6 +245,34 @@ export function createRegionTool(deps: RegionToolDeps): RegionTool {
     return parts.length === 0
       ? []
       : [formatMessage(words.brokenLines, { list: parts.join(words.leftJoint) })];
+  };
+  /** What of `region` stays behind or loses its owner on the open map, its seats lacking there: once per
+   *  region and list of seats, never per move of the pointer. */
+  const lackingSeen = new WeakMap<
+    Region,
+    { readonly seats: ScriptDocument['seats']; readonly lacking: SeatsLacking }
+  >();
+  const lackingOf = (region: Region): SeatsLacking => {
+    const { seats } = model.main.script;
+    const known = lackingSeen.get(region);
+    if (known?.seats === seats) return known.lacking;
+    const lacking = seatsLacking(region, new Set(seats.map((entry) => entry.seat)));
+    lackingSeen.set(region, { seats, lacking });
+    return lacking;
+  };
+  /** What a drop would leave out, as the ghost says it before the click. */
+  const lackingText = (region: Region): string[] => {
+    if (!withObjects) return [];
+    const { seatless, unowned } = lackingOf(region);
+    const tag = bcp47Tag();
+    return [
+      ...(seatless === 0
+        ? []
+        : [formatMessage(pluralForm(seatless, words.ghostSeatless, tag), { count: seatless })]),
+      ...(unowned === 0
+        ? []
+        : [formatMessage(pluralForm(unowned, words.ghostUnowned, tag), { count: unowned })]),
+    ];
   };
 
   const update = (): void => {
@@ -329,7 +360,11 @@ export function createRegionTool(deps: RegionToolDeps): RegionTool {
               colours: coloursOf(held.region),
               place,
               label:
-                refusal ?? formatMessage(mode === 'move' ? words.ghostMove : words.ghostPaste, { layout }),
+                refusal ??
+                [
+                  formatMessage(mode === 'move' ? words.ghostMove : words.ghostPaste, { layout }),
+                  ...lackingText(held.region),
+                ].join(words.ghostJoint),
               refused: refusal !== null,
               pointer: { hx: hovered.col, hy: hovered.row },
             };

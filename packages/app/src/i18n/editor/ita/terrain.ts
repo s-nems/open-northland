@@ -330,6 +330,17 @@ export const terrain = {
       'Luoghi, aree meteo e regole restano dove sono. Le unità incollate ricevono numeri nuovi e non appartengono a nessun gruppo.',
     ghostPaste: 'Stai incollando, {layout}. Fai clic per incollare',
     ghostMove: 'Stai spostando, {layout}. Fai clic per posare',
+    ghostSeatless: {
+      one: 'Senza {count} unità di un giocatore che qui non c’è',
+      few: 'Senza {count} unità di giocatori che qui non ci sono',
+      many: 'Senza {count} unità di giocatori che qui non ci sono',
+    },
+    ghostUnowned: {
+      one: '{count} muro o porta senza proprietario',
+      few: '{count} mura o porte senza proprietario',
+      many: '{count} mura o porte senza proprietario',
+    },
+    ghostJoint: '. ',
     source: 'Sparisce da qui solo quando lo posi',
     refusals: {
       offMap: 'Il frammento qui non entra nella mappa',

@@ -172,18 +172,30 @@ function relinked(
   };
 }
 
-/** `region` as it lands on a map of the seats `seats`: a unit of a seat the map no longer has stays
- *  behind, with the family links to it, and a wall or gate of such a seat loses its owner. The region
- *  itself where nothing of it belongs to such a seat. */
+/** What of a region belongs to a seat a map lacks: its units, which stay behind, and its walls and
+ *  gates, which lose their owner. */
+export type SeatsLacking = Pick<LeftOut, 'seatless' | 'unowned'>;
+
+/** What of `region` belongs to a seat that the seats `seats` lack, wherever it lands. It costs a pass
+ *  over the region's units and objects. */
+export function seatsLacking(region: Region, seats: ReadonlySet<number>): SeatsLacking {
+  return {
+    seatless: region.units.filter(({ unit }) => unit.seat !== 'wild' && !seats.has(unit.seat)).length,
+    unowned: region.nodes.objects.owner.filter((seat) => seat !== NO_OWNER && !seats.has(seat)).length,
+  };
+}
+
+/** `region` as it lands on a map of the seats `seats`: a unit of a seat the map lacks stays behind,
+ *  with the family links to it, and a wall or gate of such a seat loses its owner. The region itself
+ *  where nothing of it belongs to such a seat. */
 function landedRegion(
   region: Region,
   seats: ReadonlySet<number>,
-): { readonly region: Region; readonly seatless: number; readonly unowned: number } {
-  const seated = (seat: number | 'wild') => seat === 'wild' || seats.has(seat);
-  const units = region.units.filter(({ unit }) => seated(unit.seat));
+): SeatsLacking & { readonly region: Region } {
+  const lacking = seatsLacking(region, seats);
+  if (lacking.seatless === 0 && lacking.unowned === 0) return { region, ...lacking };
+  const units = region.units.filter(({ unit }) => unit.seat === 'wild' || seats.has(unit.seat));
   const owner = region.nodes.objects.owner;
-  const unowned = owner.filter((seat) => seat !== NO_OWNER && !seats.has(seat)).length;
-  if (units.length === region.units.length && unowned === 0) return { region, seatless: 0, unowned: 0 };
   const kept = new Set<string>(units.map(({ unit }) => unit.id));
   const families = region.families.filter((link) =>
     link.kind === 'marry'
@@ -204,8 +216,7 @@ function landedRegion(
         },
       },
     },
-    seatless: region.units.length - units.length,
-    unowned,
+    ...lacking,
   };
 }
 

@@ -326,6 +326,17 @@ export const terrain = {
       'Miejsca, obszary pogody i reguły zostają na swoich miejscach. Wklejone jednostki dostają nowe numery i nie należą do żadnej grupy.',
     ghostPaste: 'Wklejasz, {layout}. Kliknij, żeby wkleić',
     ghostMove: 'Przenosisz, {layout}. Kliknij, żeby upuścić',
+    ghostSeatless: {
+      one: 'Bez {count} jednostki gracza, którego tu nie ma',
+      few: 'Bez {count} jednostek graczy, których tu nie ma',
+      many: 'Bez {count} jednostek graczy, których tu nie ma',
+    },
+    ghostUnowned: {
+      one: '{count} mur lub brama bez właściciela',
+      few: '{count} mury lub bramy bez właściciela',
+      many: '{count} murów lub bram bez właściciela',
+    },
+    ghostJoint: '. ',
     source: 'Stąd zniknie dopiero po upuszczeniu',
     refusals: {
       offMap: 'Fragment nie mieści się tu na mapie',

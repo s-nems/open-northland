@@ -28,6 +28,8 @@ export {
   type RegionRefusal,
   type RegionRequest,
   regionLoses,
+  type SeatsLacking,
+  seatsLacking,
 } from './region/plan.js';
 export type { PlaceLoss, ScriptLosses, SiegeLoss } from './resize/documents.js';
 export {

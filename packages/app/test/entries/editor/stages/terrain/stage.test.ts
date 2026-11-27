@@ -1075,6 +1075,44 @@ describe('the Terrain stage', () => {
     ).toBe(false);
   });
 
+  it('says on the ghost before a paste which units stay behind and which walls lose their owner', async () => {
+    const { key, seen, pointer, click, clipboard, stepName } = await stage();
+    key('s');
+    // Round the fixture's person on node (4, 2).
+    pointer('pointerdown', 1, 0);
+    pointer('pointermove', 3, 2);
+    pointer('pointerup', 3, 2, { buttons: 0 });
+    key('c', { ctrlKey: true });
+    const held = clipboard.held;
+    if (held === null) throw new Error('nothing was copied');
+    expect(held.region.units).toHaveLength(1);
+    // Copied where the person and a wall belonged to a player this map lacks.
+    const lacking = 15;
+    const [u, v] = regionVertex(held.region, 0, 0);
+    const foreign: Region = {
+      ...held.region,
+      units: held.region.units.map(({ at, unit }) => ({ at, unit: { ...unit, seat: lacking } })),
+      nodes: {
+        ...held.region.nodes,
+        objects: {
+          at: Uint32Array.of(regionNode(held.region, u, v)),
+          type: new Uint32Array(1),
+          level: new Uint8Array(1),
+          owner: Uint8Array.of(lacking),
+        },
+      },
+    };
+    clipboard.held = copiedEntry(foreign, { mapId: 'inna_mapa', title: 'Inna mapa' });
+    key('v', { ctrlKey: true });
+    pointer('pointermove', 7, 7, { buttons: 0 });
+    expect(seen.region?.ghost?.label).toBe(
+      'Wklejasz, bez zmian. Kliknij, żeby wkleić. Bez 1 jednostki gracza, którego tu nie ma. 1 mur lub brama bez właściciela',
+    );
+    click(7, 7);
+    expect(stepName()).toBe('wklejenie fragmentu (3 x 3)');
+    expect(seen.said.join(' ')).toContain('Niewklejone jednostki graczy, których ta mapa nie ma: 1.');
+  });
+
   it('names the map a region came from, says whose its units are, and refuses one larger than the map', async () => {
     const { view, key, seen, pointer, click, clipboard, history } = await stage();
     key('s');
