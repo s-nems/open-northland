@@ -88,12 +88,12 @@ export function createViewReader(
 }
 
 /** The name the author gave `entry` in the map's language, as typed; empty without one. */
-export function typedName(view: PlayersView, entry: SeatEntry): string {
+export function typedName(view: Pick<PlayersView, 'strings' | 'language'>, entry: SeatEntry): string {
   return entry.name === undefined ? '' : (view.strings.texts[entry.name]?.[view.language] ?? '');
 }
 
 /** How a player is named: the author's name shown safely, else its lobby colour: „czerwony”. */
-export function seatName(view: PlayersView, entry: SeatEntry): string {
+export function seatName(view: Pick<PlayersView, 'strings' | 'language'>, entry: SeatEntry): string {
   const typed = typedName(view, entry);
   return typed === '' ? seatColourName(entry.colour) : shownMapText(typed);
 }

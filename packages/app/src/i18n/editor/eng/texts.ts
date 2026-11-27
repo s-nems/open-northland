@@ -250,8 +250,51 @@ export const texts = {
   map: {
     kind: 'Map kind',
     kinds: { skirmish: 'Skirmish', scenario: 'Scenario' },
-    kindNotBuilt:
-      'Changing the kind of the map comes later. The kind blocks nothing in the editor: it changes what the editor suggests.',
+    kindHint: 'The kind blocks nothing in the editor: it changes what the editor suggests.',
+    kindDialog: {
+      title: 'Change the map kind to: {kind}?',
+      changes: 'What changes',
+      stays: 'What stays',
+      cancel: 'Cancel',
+      confirm: 'Change to: {kind}',
+      listsScenario:
+        'The map leaves the "{multiplayer}" list and stays on the "{free}" list. No room will open it.',
+      listsSkirmish: 'The map also joins the "{multiplayer}" list and gets room settings.',
+      lobbyGone: 'The room settings and the goal table go.',
+      fixedColoursGone: '"Colours from the map" goes too.',
+      goalsGone: {
+        one: '{count} row of the goal table goes, since no rule takes it over.',
+        few: '{count} rows of the goal table go, since no rule takes them over.',
+        many: '{count} rows of the goal table go, since no rule takes them over.',
+      },
+      control: 'Control "{control}" goes to: {seats}.',
+      grid: 'The table of stances appears, set as the teams give it: hostile between teams.',
+      stancesScenario: {
+        one: 'The table of stances appears, set as the teams give it: {count} stance turns hostile.',
+        few: 'The table of stances appears, set as the teams give it: {count} stances turn hostile.',
+        many: 'The table of stances appears, set as the teams give it: {count} stances turn hostile.',
+      },
+      stancesSkirmish: {
+        one: '{count} stance other than hostile turns hostile: in a skirmish the teams decide the stances.',
+        few: '{count} stances other than hostile turn hostile: in a skirmish the teams decide the stances.',
+        many: '{count} stances other than hostile turn hostile: in a skirmish the teams decide the stances.',
+      },
+      locksGone: {
+        one: '{count} lock between players of different teams goes.',
+        few: '{count} locks between players of different teams go.',
+        many: '{count} locks between players of different teams go.',
+      },
+      ending: 'How the match ends: "{from}" becomes "{to}".',
+      endingRemoved: 'The ending rule in the folder "{folder}" goes.',
+      endingKept: 'The changed ending rules in the folder "{folder}" stay as ordinary rules.',
+      endingRule: 'The ending is written as a rule in a new folder "{folder}".',
+      endingRow: 'The ending is written as a row of the goal table.',
+      endingWaits: 'The editor writes the ending rule once the map has a "Human" player and rivals.',
+      staysAll:
+        'Terrain, objects, players with their numbers, colours and starts, teams, rules ({rules}), texts, briefing pages ({pages}) and files ({files}).',
+      staysControls: 'The controls "{computer}", "{mapAi}" and "{closed}" stay.',
+      undo: 'This is one change: Undo (Ctrl+Z) brings back the previous kind with everything listed above.',
+    },
     listing: 'The map in the list of maps',
     name: 'Map name',
     description: 'Description (at most {count} characters)',

@@ -72,7 +72,7 @@ function lobbyWords(text: string): string {
 }
 
 /** The words of each control, the lobby's for those the lobby shows. */
-export function controlName(ctx: PlayersContext, control: SeatControl): string {
+export function controlName(ctx: Pick<PlayersContext, 'words'>, control: SeatControl): string {
   const lobby = messages().mainMenu.lobby;
   const own = ctx.words.players.controls;
   switch (control) {

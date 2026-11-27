@@ -247,8 +247,52 @@ export const texts = {
   map: {
     kind: 'Kartenart',
     kinds: { skirmish: 'Gefecht', scenario: 'Szenario' },
-    kindNotBuilt:
-      'Das Ändern der Kartenart kommt später. Die Art sperrt im Editor nichts: Sie ändert, was der Editor vorschlägt.',
+    kindHint: 'Die Art sperrt im Editor nichts: Sie ändert, was der Editor vorschlägt.',
+    kindDialog: {
+      title: 'Kartenart ändern auf: {kind}?',
+      changes: 'Das ändert sich',
+      stays: 'Das bleibt',
+      cancel: 'Abbrechen',
+      confirm: 'Ändern auf: {kind}',
+      listsScenario:
+        'Die Karte verlässt die Liste „{multiplayer}“ und bleibt in der Liste „{free}“. Kein Raum öffnet sie.',
+      listsSkirmish: 'Die Karte kommt auch in die Liste „{multiplayer}“ und erhält Raumeinstellungen.',
+      lobbyGone: 'Die Raumeinstellungen und die Zieltabelle verschwinden.',
+      fixedColoursGone: 'Auch „Farben der Karte“ verschwindet.',
+      goalsGone: {
+        one: '{count} Zeile der Zieltabelle verschwindet, weil keine Regel sie übernimmt.',
+        few: '{count} Zeilen der Zieltabelle verschwinden, weil keine Regel sie übernimmt.',
+        many: '{count} Zeilen der Zieltabelle verschwinden, weil keine Regel sie übernimmt.',
+      },
+      control: 'Steuerung „{control}“ erhalten: {seats}.',
+      grid: 'Die Tabelle der Beziehungen erscheint, so gesetzt, wie die Teams es ergeben: feindlich zwischen Teams.',
+      stancesScenario: {
+        one: 'Die Tabelle der Beziehungen erscheint, so gesetzt, wie die Teams es ergeben: {count} Beziehung wird feindlich.',
+        few: 'Die Tabelle der Beziehungen erscheint, so gesetzt, wie die Teams es ergeben: {count} Beziehungen werden feindlich.',
+        many: 'Die Tabelle der Beziehungen erscheint, so gesetzt, wie die Teams es ergeben: {count} Beziehungen werden feindlich.',
+      },
+      stancesSkirmish: {
+        one: '{count} nicht feindliche Beziehung wird feindlich: Im Gefecht entscheiden die Teams über die Beziehungen.',
+        few: '{count} nicht feindliche Beziehungen werden feindlich: Im Gefecht entscheiden die Teams über die Beziehungen.',
+        many: '{count} nicht feindliche Beziehungen werden feindlich: Im Gefecht entscheiden die Teams über die Beziehungen.',
+      },
+      locksGone: {
+        one: '{count} Sperre zwischen Spielern verschiedener Teams verschwindet.',
+        few: '{count} Sperren zwischen Spielern verschiedener Teams verschwinden.',
+        many: '{count} Sperren zwischen Spielern verschiedener Teams verschwinden.',
+      },
+      ending: 'Wie das Spiel endet: Aus „{from}“ wird „{to}“.',
+      endingRemoved: 'Die Endregel im Ordner „{folder}“ verschwindet.',
+      endingKept: 'Die geänderten Endregeln im Ordner „{folder}“ bleiben als gewöhnliche Regeln.',
+      endingRule: 'Das Spielende wird als Regel in einen neuen Ordner „{folder}“ geschrieben.',
+      endingRow: 'Das Spielende wird als Zeile der Zieltabelle geschrieben.',
+      endingWaits:
+        'Die Endregel schreibt der Editor, sobald die Karte einen Spieler „Mensch“ und Gegner hat.',
+      staysAll:
+        'Gelände, Objekte, Spieler mit Nummern, Farben und Starts, Teams, Regeln ({rules}), Texte, Besprechungen ({pages}) und Dateien ({files}).',
+      staysControls: 'Die Steuerungen „{computer}“, „{mapAi}“ und „{closed}“ bleiben.',
+      undo: 'Das ist eine Änderung: Rückgängig (Strg+Z) bringt die vorige Art mit allem oben Genannten zurück.',
+    },
     listing: 'Die Karte in der Kartenliste',
     name: 'Kartenname',
     description: 'Beschreibung (höchstens {count} Zeichen)',

@@ -2,7 +2,7 @@ import { type Language, MUSIC_TYPE_LIMIT } from '@open-northland/data';
 import { MAX_AUTHOR_CHARS, type MetaDocument } from '@open-northland/data/map-format';
 import type { MapModel } from '@open-northland/editor/model';
 import { metaWords, type TextWords } from '@open-northland/editor/texts';
-import { element, setHidden, write } from '../../../../hud/dom/parts/dom.js';
+import { button, element, setAttribute, setHidden, setTip, write } from '../../../../hud/dom/parts/dom.js';
 import {
   type DropdownChoice,
   type DropdownHandle,
@@ -50,7 +50,12 @@ export interface MapTabView {
   };
 }
 
+/** The kinds of map in the order „Rodzaj mapy” offers them. */
+const KINDS: readonly MetaDocument['kind'][] = ['skirmish', 'scenario'];
+
 export interface MapTabEvents {
+  /** The author chose the other kind, which asks before it changes anything. */
+  kind(kind: MetaDocument['kind']): void;
   text(field: MapTabText, language: Language, value: string): void;
   author(value: string): void;
   music(piece: number | null): void;
@@ -71,7 +76,8 @@ export interface MapTabSounds {
 }
 
 /**
- * The tab „Mapa” (UI.md "Tab „Mapa”"): the map's kind, its name and description with their
+ * The tab „Mapa” (UI.md "Tab „Mapa”"): „Rodzaj mapy”, whose other kind asks before it changes the map,
+ * with the kind's sentence from „Nowa mapa”; the map's name and description with their
  * translations, its picture, author and music, and beside them the card „Tak zobaczy ją gracz”. A
  * field commits when it is left; a field that holds the keyboard keeps what the author typed while the
  * rest follows the map. A skirmish shows only name, description and picture and folds the rest. The
@@ -79,6 +85,7 @@ export interface MapTabSounds {
  */
 export function createMapTab(
   words: EditorMessages['texts'],
+  kinds: EditorMessages['first']['newMap']['kinds'],
   names: Readonly<Record<Language, string>>,
   events: MapTabEvents,
   pictureSlot: HTMLElement,
@@ -101,7 +108,20 @@ export function createMapTab(
     return node;
   };
 
-  const kind = element('p', 'editor-texts__kindline');
+  const kindChoice = element('div', 'on-segmented editor-texts__kind');
+  kindChoice.setAttribute('role', 'group');
+  kindChoice.setAttribute('aria-label', map.kind);
+  const kindButtons = KINDS.map((each) => {
+    const press = button('');
+    write(press, kinds[each].name);
+    setTip(press, kinds[each].note);
+    press.addEventListener('click', () => {
+      if (shownView !== null && shownView.kind !== each) events.kind(each);
+    });
+    kindChoice.append(press);
+    return { each, press };
+  });
+  const kindNote = note('');
   /** The view last shown, whose author a field takes back after its commit and on Esc. */
   let shownView: MapTabView | null = null;
 
@@ -191,8 +211,9 @@ export function createMapTab(
 
   form.append(
     heading(map.kind),
-    kind,
-    note(map.kindNotBuilt),
+    kindChoice,
+    kindNote,
+    note(map.kindHint),
     heading(map.listing),
     name.root,
     description.root,
@@ -232,7 +253,9 @@ export function createMapTab(
     element: root,
     show(view) {
       shownView = view;
-      write(kind, map.kinds[view.kind]);
+      for (const { each, press } of kindButtons)
+        setAttribute(press, 'aria-pressed', String(each === view.kind));
+      write(kindNote, kinds[view.kind].note);
       const { required, beside } = view;
       name.show({ required, beside, words: view.name, stale: view.stale.title, hidden: view.hidden.title });
       description.show({

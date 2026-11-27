@@ -4,6 +4,7 @@ import type { MetaDocument } from '@open-northland/data/map-format';
 import { commitTextEdit, mapTexts, setText } from '@open-northland/editor/texts';
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { textsFixture } from '../../../../../../editor/test/fixtures/texts.js';
+import { editorText } from '../../../../../src/i18n/editor/index.js';
 import { musicTrack, stubMedia, testSoundPlayer } from '../../../../support/game-sounds.js';
 import {
   buttonNamed,
@@ -507,6 +508,30 @@ describe('the „Mapa” tab', () => {
     await played();
     stage.left();
     expect(media.playing()).toBeNull();
+  });
+
+  it('changes the kind after asking, as one step whose undo gives back the very documents', async () => {
+    const { model, history, words } = await open();
+    click(tabNamed('Mapa'));
+    const [meta, script] = [model.meta, model.main.script];
+    const pressed = () => document.querySelector('.editor-texts__kind [aria-pressed="true"]')?.textContent;
+    expect(pressed()).toBe('Scenariusz');
+    click(buttonNamed('Potyczka'));
+    const dialog = document.querySelector('dialog');
+    expect(dialog?.getAttribute('aria-label')).toBe('Zmienić rodzaj mapy na: Potyczka?');
+    expect(dialog?.textContent).toContain(
+      'Mapa trafia też na listę „Multiplayer” i dostaje ustawienia pokoju.',
+    );
+    expect(document.activeElement?.textContent).toBe('Anuluj');
+    click(buttonNamed('Zmień na: Potyczka'));
+    expect(model.meta.kind).toBe('skirmish');
+    expect(editorText(words, stepName(history.nextUndo))).toBe('zmiana rodzaju mapy: Potyczka');
+    await settled();
+    expect(pressed()).toBe('Potyczka');
+    history.undo();
+    expect([model.meta, model.main.script]).toEqual([meta, script]);
+    expect(model.meta).toBe(meta);
+    expect(model.main.script).toBe(script);
   });
 
   it('folds author and music away on a skirmish', async () => {

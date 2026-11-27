@@ -252,8 +252,54 @@ export const texts = {
   map: {
     kind: 'Tipo di mappa',
     kinds: { skirmish: 'Schermaglia', scenario: 'Scenario' },
-    kindNotBuilt:
-      "Il tipo di mappa si potrà cambiare più avanti. Il tipo non blocca nulla nell'editor: cambia ciò che l'editor suggerisce.",
+    kindHint: "Il tipo non blocca nulla nell'editor: cambia ciò che l'editor suggerisce.",
+    kindDialog: {
+      title: 'Cambiare il tipo di mappa in: {kind}?',
+      changes: 'Cosa cambia',
+      stays: 'Cosa resta',
+      cancel: 'Annulla',
+      confirm: 'Cambia in: {kind}',
+      listsScenario:
+        "La mappa lascia l'elenco «{multiplayer}» e resta nell'elenco «{free}». Nessuna stanza la aprirà.",
+      listsSkirmish:
+        "La mappa entra anche nell'elenco «{multiplayer}» e riceve le impostazioni della stanza.",
+      lobbyGone: 'Spariscono le impostazioni della stanza e la tabella degli obiettivi.',
+      fixedColoursGone: 'Sparisce anche «Colori dalla mappa».',
+      goalsGone: {
+        one: '{count} riga della tabella degli obiettivi sparisce, perché nessuna regola la riprende.',
+        few: '{count} righe della tabella degli obiettivi spariscono, perché nessuna regola le riprende.',
+        many: '{count} righe della tabella degli obiettivi spariscono, perché nessuna regola le riprende.',
+      },
+      control: 'Il controllo «{control}» va a: {seats}.',
+      grid: 'Compare la tabella dei rapporti, impostata come la danno le squadre: ostile tra squadre.',
+      stancesScenario: {
+        one: 'Compare la tabella dei rapporti, impostata come la danno le squadre: {count} rapporto diventa ostile.',
+        few: 'Compare la tabella dei rapporti, impostata come la danno le squadre: {count} rapporti diventano ostili.',
+        many: 'Compare la tabella dei rapporti, impostata come la danno le squadre: {count} rapporti diventano ostili.',
+      },
+      stancesSkirmish: {
+        one: '{count} rapporto non ostile diventa ostile: in una schermaglia i rapporti li decidono le squadre.',
+        few: '{count} rapporti non ostili diventano ostili: in una schermaglia i rapporti li decidono le squadre.',
+        many: '{count} rapporti non ostili diventano ostili: in una schermaglia i rapporti li decidono le squadre.',
+      },
+      locksGone: {
+        one: 'Sparisce {count} blocco tra giocatori di squadre diverse.',
+        few: 'Spariscono {count} blocchi tra giocatori di squadre diverse.',
+        many: 'Spariscono {count} blocchi tra giocatori di squadre diverse.',
+      },
+      ending: 'Come finisce la partita: «{from}» diventa «{to}».',
+      endingRemoved: 'La regola di fine partita della cartella «{folder}» sparisce.',
+      endingKept:
+        'Le regole di fine partita modificate della cartella «{folder}» restano come regole normali.',
+      endingRule: 'La fine della partita si scrive come regola in una nuova cartella «{folder}».',
+      endingRow: 'La fine della partita si scrive come riga della tabella degli obiettivi.',
+      endingWaits:
+        "L'editor scriverà la regola di fine partita quando la mappa avrà un giocatore «Umano» e degli avversari.",
+      staysAll:
+        'Terreno, oggetti, giocatori con numeri, colori e partenze, squadre, regole ({rules}), testi, briefing ({pages}) e file ({files}).',
+      staysControls: 'I controlli «{computer}», «{mapAi}» e «{closed}» restano.',
+      undo: 'È una sola modifica: Annulla (Ctrl+Z) riporta il tipo precedente con tutto ciò che è elencato sopra.',
+    },
     listing: "La mappa nell'elenco delle mappe",
     name: 'Nome della mappa',
     description: 'Descrizione (al massimo {count} caratteri)',

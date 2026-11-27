@@ -169,10 +169,28 @@
 .on-hud .editor-texts__form {
   max-width: 900px;
 }
-.on-hud .editor-texts__kindline {
-  margin: 0 0 4px;
+.on-hud .editor-texts__kind {
+  width: 260px;
+  margin: 0 0 6px;
+}
+.on-hud .editor-texts__kind > button {
+  padding: 5px 8px;
+  font-size: 13px;
+}
+/* „Zmienić rodzaj mapy na: …?”: what changes and what stays, as two lists. */
+.on-hud .editor-texts__kindhead {
+  margin: 4px 0 6px;
   color: var(--text-hi);
-  font-weight: 700;
+  font: 700 12px var(--font-caps);
+  letter-spacing: 0.06em;
+}
+.on-hud .editor-texts__kindlist {
+  display: grid;
+  gap: 4px;
+  margin: 0 0 10px;
+  padding-left: 18px;
+  color: var(--text);
+  line-height: 1.35;
 }
 .on-hud .editor-texts__pair {
   display: grid;

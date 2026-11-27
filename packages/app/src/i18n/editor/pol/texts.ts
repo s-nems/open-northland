@@ -274,8 +274,51 @@ export const texts = {
   map: {
     kind: 'Rodzaj mapy',
     kinds: { skirmish: 'Potyczka', scenario: 'Scenariusz' },
-    kindNotBuilt:
-      'Zmiana rodzaju mapy przyjdzie później. Rodzaj niczego w edytorze nie blokuje: zmienia to, co edytor podpowiada.',
+    kindHint: 'Rodzaj niczego w edytorze nie blokuje: zmienia to, co edytor podpowiada.',
+    kindDialog: {
+      title: 'Zmienić rodzaj mapy na: {kind}?',
+      changes: 'Zmieni się',
+      stays: 'Zostaje',
+      cancel: 'Anuluj',
+      confirm: 'Zmień na: {kind}',
+      listsScenario:
+        'Mapa znika z listy „{multiplayer}” i zostaje na liście „{free}”. Pokój jej nie otworzy.',
+      listsSkirmish: 'Mapa trafia też na listę „{multiplayer}” i dostaje ustawienia pokoju.',
+      lobbyGone: 'Znikają ustawienia pokoju i tabela celów.',
+      fixedColoursGone: 'Znikają też „Kolory z mapy”.',
+      goalsGone: {
+        one: '{count} wiersz tabeli celów znika, bo żadna reguła go nie przejmuje.',
+        few: '{count} wiersze tabeli celów znikają, bo żadna reguła ich nie przejmuje.',
+        many: '{count} wierszy tabeli celów znika, bo żadna reguła ich nie przejmuje.',
+      },
+      control: 'Sterowanie „{control}” dostaje: {seats}.',
+      grid: 'Pojawia się tabela stosunków, ustawiona tak, jak dają drużyny: wrogi między drużynami.',
+      stancesScenario: {
+        one: 'Pojawia się tabela stosunków, ustawiona tak, jak dają drużyny: {count} stosunek staje się wrogi.',
+        few: 'Pojawia się tabela stosunków, ustawiona tak, jak dają drużyny: {count} stosunki stają się wrogie.',
+        many: 'Pojawia się tabela stosunków, ustawiona tak, jak dają drużyny: {count} stosunków staje się wrogich.',
+      },
+      stancesSkirmish: {
+        one: '{count} stosunek inny niż wrogi staje się wrogi: w potyczce o stosunkach decydują drużyny.',
+        few: '{count} stosunki inne niż wrogi stają się wrogie: w potyczce o stosunkach decydują drużyny.',
+        many: '{count} stosunków innych niż wrogi staje się wrogich: w potyczce o stosunkach decydują drużyny.',
+      },
+      locksGone: {
+        one: 'Znika {count} blokada między graczami różnych drużyn.',
+        few: 'Znikają {count} blokady między graczami różnych drużyn.',
+        many: 'Znika {count} blokad między graczami różnych drużyn.',
+      },
+      ending: 'Jak kończy się gra: „{from}” staje się „{to}”.',
+      endingRemoved: 'Reguła końca gry z folderu „{folder}” znika.',
+      endingKept: 'Zmienione reguły końca gry z folderu „{folder}” zostają jako zwykłe reguły.',
+      endingRule: 'Koniec gry zapisze się jako reguła w nowym folderze „{folder}”.',
+      endingRow: 'Koniec gry zapisze się jako wiersz tabeli celów.',
+      endingWaits: 'Regułę końca gry edytor zapisze, gdy mapa będzie miała gracza „Człowiek” i rywali.',
+      staysAll:
+        'Teren, obiekty, gracze z numerami, kolorami i startami, drużyny, reguły ({rules}), teksty, odprawy ({pages}) i pliki ({files}).',
+      staysControls: 'Sterowanie „{computer}”, „{mapAi}” i „{closed}” zostaje.',
+      undo: 'To jedna zmiana: Cofnij (Ctrl+Z) przywraca poprzedni rodzaj ze wszystkim, co wymieniono wyżej.',
+    },
     listing: 'Mapa na liście map',
     name: 'Nazwa mapy',
     description: 'Opis (najwyżej {count} znaków)',

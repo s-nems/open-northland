@@ -41,6 +41,7 @@ import type { ToastAction } from '../../shell/toast.js';
 import type { UploadConverter } from '../../uploads/convert.js';
 import type { RecipeId } from '../rules/recipes/view.js';
 import { createFilesPanel } from './files/panel.js';
+import { openKindDialog } from './kind-dialog.js';
 import { createLanguageBar } from './language-bar.js';
 import { createMapTab, mapTabView } from './map-tab.js';
 import type { PagePlace } from './pages/rows.js';
@@ -303,8 +304,22 @@ export function createTextsStage(deps: TextsStageDeps): TextsStage {
   // ---------- „Mapa” ----------
   const mapTab = createMapTab(
     own,
+    words.first.newMap.kinds,
     names,
     {
+      kind(kind) {
+        dialog = openKindDialog({
+          words,
+          model,
+          history,
+          kind,
+          scale: deps.scale(),
+          closed: () => {
+            dialog = null;
+            showMap();
+          },
+        });
+      },
       text(field, language, value) {
         const entry = texts.entryOf({ kind: field });
         if (entry !== undefined) commitText(entry, language, value);
