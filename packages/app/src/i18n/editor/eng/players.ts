@@ -416,6 +416,8 @@ export const players = {
     kitAskTitle: 'Replace the start with the kit?',
     kitAskText:
       'The start has {buildings} besides the headquarters and {people}. The kit "{kit}" replaces them with its own people, buildings and stock.',
+    kitAskTextPeople:
+      'The start has {people}. The kit "{kit}" replaces them with its own people, buildings and stock.',
     kitAskReplace: 'Replace with the kit',
     buildingsCount: counted('{count} building', '{count} buildings'),
     peopleCount: counted('{count} person', '{count} people'),
@@ -435,6 +437,7 @@ export const players = {
     copyAskTitle: "Replace the other players' starts?",
     copyAskText: 'The copy replaces the people, buildings and stock of these starts:',
     copyAskSeat: '{player}: {buildings} besides the headquarters and {people}.',
+    copyAskSeatPeople: '{player}: {people}.',
     copyAskReplace: 'Replace the starts',
     copiedGiven: counted(
       'People, buildings and stock went to {count} player.',

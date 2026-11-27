@@ -135,7 +135,12 @@ export function createStartBlock(
         title: own.kitAskTitle,
         subtitle: seatText(ctx.words.players, view, seat, true),
         lines: [
-          noteLine(formatMessage(own.kitAskText, { ...counts, kit: own.kits[kit].name })),
+          noteLine(
+            formatMessage(counts.other === 0 ? own.kitAskTextPeople : own.kitAskText, {
+              ...counts,
+              kit: own.kits[kit].name,
+            }),
+          ),
           ...stockLine(start.headquarters.stock),
           ...countersLine(ctx, view, seat, null),
         ],
@@ -202,14 +207,15 @@ export function createStartBlock(
         subtitle: seatText(ctx.words.players, now, seat, true),
         lines: [
           noteLine(own.copyAskText),
-          ...targets.map((target) =>
-            noteLine(
-              formatMessage(own.copyAskSeat, {
+          ...targets.map((target) => {
+            const counts = startCounts(ctx, target.start);
+            return noteLine(
+              formatMessage(counts.other === 0 ? own.copyAskSeatPeople : own.copyAskSeat, {
                 player: seatText(ctx.words.players, now, target.seat),
-                ...startCounts(ctx, target.start),
+                ...counts,
               }),
-            ),
-          ),
+            );
+          }),
         ],
         confirm: own.copyAskReplace,
         run: copyStartNow,

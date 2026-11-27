@@ -432,6 +432,7 @@ export const players = {
     kitAskTitle: 'Zastąpić start zestawem?',
     kitAskText:
       'Start ma {buildings} poza kwaterą główną i {people}. Zestaw „{kit}” zastąpi je swoimi ludźmi, budynkami i zapasami.',
+    kitAskTextPeople: 'Start ma {people}. Zestaw „{kit}” zastąpi je swoimi ludźmi, budynkami i zapasami.',
     kitAskReplace: 'Zastąp zestawem',
     buildingsCount: forms('{count} budynek', '{count} budynki', '{count} budynków'),
     peopleCount: forms('{count} osobę', '{count} osoby', '{count} osób'),
@@ -454,6 +455,7 @@ export const players = {
     copyAskTitle: 'Zastąpić starty innych graczy?',
     copyAskText: 'Kopia zastąpi ludzi, budynki i zapasy tych startów:',
     copyAskSeat: '{player}: {buildings} poza kwaterą główną i {people}.',
+    copyAskSeatPeople: '{player}: {people}.',
     copyAskReplace: 'Zastąp starty',
     copiedGiven: forms(
       'Ludzie, budynki i zapasy trafiły do {count} gracza.',

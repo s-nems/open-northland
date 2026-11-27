@@ -439,6 +439,7 @@ export const players = {
     kitAskTitle: 'Заменить старт набором?',
     kitAskText:
       'У старта {buildings} помимо штаба и {people}. Набор «{kit}» заменит их своими людьми, зданиями и запасами.',
+    kitAskTextPeople: 'У старта {people}. Набор «{kit}» заменит их своими людьми, зданиями и запасами.',
     kitAskReplace: 'Заменить набором',
     buildingsCount: forms('{count} здание', '{count} здания', '{count} зданий'),
     peopleCount: forms('{count} человек', '{count} человека', '{count} человек'),
@@ -461,6 +462,7 @@ export const players = {
     copyAskTitle: 'Заменить старты других игроков?',
     copyAskText: 'Копия заменит людей, здания и запасы этих стартов:',
     copyAskSeat: '{player}: {buildings} помимо штаба и {people}.',
+    copyAskSeatPeople: '{player}: {people}.',
     copyAskReplace: 'Заменить старты',
     copiedGiven: forms(
       'Люди, здания и запасы достались {count} игроку.',

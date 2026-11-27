@@ -357,6 +357,7 @@ export const players = {
     kitAskTitle: '用配置替換起點？',
     kitAskText:
       '起點除總部外還有 {buildings} 和 {people}。配置「{kit}」會用它自己的人口、建築和儲備替換它們。',
+    kitAskTextPeople: '起點有 {people}。配置「{kit}」會用它自己的人口、建築和儲備替換他們。',
     kitAskReplace: '用配置替換',
     buildingsCount: counted('{count} 座建築'),
     peopleCount: counted('{count} 個人'),
@@ -367,6 +368,7 @@ export const players = {
     copyAskTitle: '替換其他玩家的起點？',
     copyAskText: '複製會替換這些起點的人口、建築和儲備：',
     copyAskSeat: '{player}：除總部外有 {buildings} 和 {people}。',
+    copyAskSeatPeople: '{player}：{people}。',
     copyAskReplace: '替換起點',
     copiedGiven: counted('{count} 位玩家得到了人口、建築和儲備。'),
     askLinks: counted('與它的 {count} 個關聯會消失：住所、工作、乘員或家庭。'),

@@ -427,6 +427,8 @@ export const players = {
     kitAskTitle: 'Start durch die Ausstattung ersetzen?',
     kitAskText:
       'Der Start hat {buildings} neben dem Hauptquartier und {people}. Die Ausstattung „{kit}“ ersetzt sie durch ihre eigenen Leute, Gebäude und Vorräte.',
+    kitAskTextPeople:
+      'Der Start hat {people}. Die Ausstattung „{kit}“ ersetzt sie durch ihre eigenen Leute, Gebäude und Vorräte.',
     kitAskReplace: 'Durch die Ausstattung ersetzen',
     buildingsCount: counted('{count} Gebäude', '{count} Gebäude'),
     peopleCount: counted('{count} Person', '{count} Personen'),
@@ -446,6 +448,7 @@ export const players = {
     copyAskTitle: 'Die Starts der anderen Spieler ersetzen?',
     copyAskText: 'Die Kopie ersetzt Leute, Gebäude und Vorräte dieser Starts:',
     copyAskSeat: '{player}: {buildings} neben dem Hauptquartier und {people}.',
+    copyAskSeatPeople: '{player}: {people}.',
     copyAskReplace: 'Starts ersetzen',
     copiedGiven: counted(
       'Leute, Gebäude und Vorräte gingen an {count} Spieler.',

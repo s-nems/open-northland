@@ -429,6 +429,8 @@ export const players = {
     kitAskTitle: 'Sostituire la partenza con la dotazione?',
     kitAskText:
       'La partenza ha {buildings} oltre al quartier generale e {people}. La dotazione «{kit}» li sostituisce con le sue persone, i suoi edifici e le sue scorte.',
+    kitAskTextPeople:
+      'La partenza ha {people}. La dotazione «{kit}» le sostituisce con le sue persone, i suoi edifici e le sue scorte.',
     kitAskReplace: 'Sostituisci con la dotazione',
     buildingsCount: counted('{count} edificio', '{count} edifici'),
     peopleCount: counted('{count} persona', '{count} persone'),
@@ -448,6 +450,7 @@ export const players = {
     copyAskTitle: 'Sostituire le partenze degli altri giocatori?',
     copyAskText: 'La copia sostituisce persone, edifici e scorte di queste partenze:',
     copyAskSeat: '{player}: {buildings} oltre al quartier generale e {people}.',
+    copyAskSeatPeople: '{player}: {people}.',
     copyAskReplace: 'Sostituisci le partenze',
     copiedGiven: counted(
       'Persone, edifici e scorte sono andati a {count} giocatore.',

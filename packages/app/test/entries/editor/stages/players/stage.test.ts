@@ -533,7 +533,7 @@ describe('the Players stage', () => {
     await drawn();
     click(control('start.copy') as Element);
     const asked = document.querySelector('.editor-dialog');
-    expect(asked?.textContent).toContain('gracz 1 (czerwony): 0 budynków poza kwaterą główną i 2 osoby.');
+    expect(asked?.textContent).toContain('gracz 1 (czerwony): 2 osoby.');
     expect(model.main.script.units).toHaveLength(units.length);
     click(asked?.querySelector('.on-button--primary') as Element);
     await drawn();
@@ -641,7 +641,7 @@ describe('the Players stage', () => {
     await drawn();
     // A start changed by hand is replaced only once the author says so, told what goes.
     const asked = document.querySelector('.editor-dialog');
-    expect(asked?.textContent).toContain('Start ma 0 budynków poza kwaterą główną i 99 osób.');
+    expect(asked?.textContent).toContain('Start ma 99 osób.');
     expect(asked?.textContent).toContain('10 towarów z magazynu kwatery zastąpią zapasy zestawu.');
     expect(women()).toBe(99);
     click(asked?.querySelector('.on-button--primary') as Element);
