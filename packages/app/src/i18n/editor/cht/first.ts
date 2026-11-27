@@ -59,6 +59,7 @@ export const first = {
     close: '關閉',
   },
   refused: {
+    firstScreen: '編輯器首頁',
     title: '編輯器無法建立這樣的新地圖。',
     kind: '網址中沒有編輯器認識的地圖類型。',
     ground: '網址中的地面不能作為新地圖的起始地面。',

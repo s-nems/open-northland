@@ -2,6 +2,7 @@ import { type EditorMessages, loadEditorMessages } from '../../i18n/editor/index
 import { currentLocale } from '../../i18n/index.js';
 import type { EntryRunner } from '../../routes.js';
 import { EDITOR_PARAM } from '../../view/editor-address.js';
+import { carriedParams, formatSearch } from '../../view/params.js';
 import { mountMapBootCard } from './boot-card.js';
 import { sideRefusalText } from './controls/side.js';
 import { NEW_MAP_GROUNDS, type NewMapRefusal, readNewMapRequest } from './first-screen/request.js';
@@ -22,10 +23,17 @@ export async function loadEditor(): Promise<EntryRunner> {
       return;
     }
     if (request !== null && 'refused' in request) {
-      showEditorNotice(canvas, words, [
-        { kind: 'note', text: words.first.refused.title },
-        { kind: 'note', text: refusalText(request, words) },
-      ]);
+      const firstScreen = carriedParams();
+      firstScreen.set(EDITOR_PARAM, '');
+      showEditorNotice(
+        canvas,
+        words,
+        [
+          { kind: 'note', text: words.first.refused.title },
+          { kind: 'note', text: refusalText(request, words) },
+        ],
+        { label: words.first.refused.firstScreen, search: formatSearch(firstScreen) },
+      );
       return;
     }
     const boot = mountMapBootCard(words);

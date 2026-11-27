@@ -60,6 +60,7 @@ export const first = {
     close: 'Zamknij',
   },
   refused: {
+    firstScreen: 'Pierwszy ekran edytora',
     title: 'Nie da się utworzyć takiej nowej mapy.',
     kind: 'Adres nie podaje rodzaju mapy, który edytor zna.',
     ground: 'Adres podaje podłoże, od którego nowa mapa nie może się zaczynać.',

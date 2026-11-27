@@ -4,6 +4,7 @@ import type { MapKind } from '@open-northland/editor/players';
 import { EDITOR_PARAM } from '../../../view/editor-address.js';
 import { formatSearch } from '../../../view/params.js';
 import { readSide } from '../controls/side.js';
+import { withoutHiddenCharacters } from '../shell/map-text.js';
 import { OFFERED_NAME_CHARS } from '../stages/texts/map-tab.js';
 
 /** What „Nowa mapa” makes: the kind, the size in cells, the one ground and the name, empty for the
@@ -53,6 +54,12 @@ export const NEW_MAP_PARAMS = [NEW_MAP_PARAM, WIDTH_PARAM, HEIGHT_PARAM, GROUND_
 
 const KINDS: readonly MapKind[] = ['skirmish', 'scenario'];
 
+/** A new map's name as its field takes it: without hidden characters, trimmed and cut to what the
+ *  editor offers. */
+export function typedName(typed: string): string {
+  return clipText(withoutHiddenCharacters(typed).trim(), OFFERED_NAME_CHARS).trim();
+}
+
 /** The search that opens `request` in the editor, beside the parameters `carried` keeps. */
 export function newMapSearch(request: NewMapRequest, carried: URLSearchParams): string {
   const search = new URLSearchParams(carried);
@@ -75,8 +82,8 @@ export type NewMapRefusal =
 /**
  * The new map `params` asks for, or null where they ask for none. Every part is read as a link may
  * carry anything: the kind is one of the two, each side a whole number the editor takes, the ground one
- * of `grounds`; a missing side or ground takes the default, and the name is trimmed and cut to what the
- * editor offers.
+ * of `grounds`; a missing side or ground takes the default, and the name is cleaned as its field
+ * takes it.
  */
 export function readNewMapRequest(
   params: URLSearchParams,
@@ -95,6 +102,6 @@ export function readNewMapRequest(
   if ('refused' in height) return { refused: 'side', why: height.refused };
   const ground = params.get(GROUND_PARAM) ?? DEFAULT_GROUND;
   if (!grounds.includes(ground)) return { refused: 'ground' };
-  const name = clipText((params.get(NAME_PARAM) ?? '').trim(), OFFERED_NAME_CHARS).trim();
+  const name = typedName(params.get(NAME_PARAM) ?? '');
   return { kind: known, size: { width: width.side, height: height.side }, ground, name };
 }

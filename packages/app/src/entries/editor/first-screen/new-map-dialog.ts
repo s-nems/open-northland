@@ -28,6 +28,7 @@ import {
   type NewMapRequest,
   SIZE_PRESETS,
   type SizePreset,
+  typedName,
 } from './request.js';
 
 /** Design px, an editor design value. */
@@ -266,12 +267,12 @@ export function openNewMapDialog(deps: NewMapDialogDeps): { close(): void } {
   /** The sides the size choice gives, or the fields' sides, null while one of them is refused. */
   function requested(): NewMapRequest | null {
     const preset = SIZE_PRESETS.find((one) => one.id === size);
-    const typedName = name.value.trim();
+    const typed = typedName(name.value);
     const request = (w: number, h: number): NewMapRequest => ({
       kind,
       size: { width: w, height: h },
       ground,
-      name: typedName === words.shell.blankMap ? '' : typedName,
+      name: typed === words.shell.blankMap ? '' : typed,
     });
     if (preset !== undefined) return request(preset.side, preset.side);
     const [w, h] = [readSide(width.input.value), readSide(height.input.value)];

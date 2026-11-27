@@ -60,6 +60,7 @@ export const first = {
     close: 'Schließen',
   },
   refused: {
+    firstScreen: 'Startbildschirm des Editors',
     title: 'Eine solche neue Karte kann der Editor nicht erstellen.',
     kind: 'Die Adresse nennt keine Kartenart, die der Editor kennt.',
     ground: 'Die Adresse nennt einen Boden, mit dem eine neue Karte nicht beginnen kann.',

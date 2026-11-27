@@ -24,12 +24,20 @@ const LINE_CLASS: Readonly<Record<NoticeLine['kind'], string>> = {
   list: 'editor-notice__list',
 };
 
+/** A way out of the notice beside the menu's: its label and the entry it hands over to. */
+export interface NoticeWay {
+  readonly label: string;
+  readonly search: string;
+}
+
 /** The editor's window over its backdrop, saying something in place of a map, with the way back to the
- *  menu: the button, and the close medallion. Esc never leaves the editor. */
+ *  menu: the button, and the close medallion; `way` puts a second way beside it. Esc never leaves the
+ *  editor. */
 export function showEditorNotice(
   canvas: HTMLCanvasElement,
   words: EditorMessages,
   lines: readonly NoticeLine[],
+  way?: NoticeWay,
 ): void {
   const scale = uiScaleFor(
     displayViewOf(window.innerWidth, window.innerHeight),
@@ -61,16 +69,17 @@ export function showEditorNotice(
   };
   // The menu's module downloads before the handover, so a second press in between must not start another.
   let leaving = false;
-  const toMenu = (): void => {
+  const handOver = (search: string): void => {
     if (leaving) return;
     leaving = true;
-    void swapToEntry(menuSearch(), teardown).catch((err: unknown) => {
+    void swapToEntry(search, teardown).catch((err: unknown) => {
       // The close medallion hid the window; without it a failed load would leave no way out.
       leaving = false;
       notice.open();
       throw err; // installCrashCapture's unhandledrejection hook owns the reporting
     });
   };
+  const toMenu = (): void => handOver(menuSearch());
 
   const back = button('on-button on-button--rounded');
   write(back, hud.returnToMenu);
@@ -79,6 +88,12 @@ export function showEditorNotice(
     const node = element('p', LINE_CLASS[line.kind]);
     write(node, line.text);
     notice.body.append(node);
+  }
+  if (way !== undefined) {
+    const other = button('on-button on-button--rounded');
+    write(other, way.label);
+    other.addEventListener('click', () => handOver(way.search), { signal: leave.signal });
+    notice.body.append(other);
   }
   notice.body.append(back);
   notice.onDismiss(toMenu);

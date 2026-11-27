@@ -69,3 +69,11 @@ export function hasHiddenCharacters(text: string, options: ShownTextOptions = {}
   for (const char of text) if (isHidden(char.codePointAt(0) ?? 0, options)) return true;
   return false;
 }
+
+/** `text` without the characters {@link shownMapText} shows as marks, as a field takes typing: no
+ *  control, no direction mark, no invisible joiner. */
+export function withoutHiddenCharacters(text: string, options: ShownTextOptions = {}): string {
+  let kept = '';
+  for (const char of text) if (!isHidden(char.codePointAt(0) ?? 0, options)) kept += char;
+  return kept;
+}

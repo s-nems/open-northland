@@ -59,6 +59,7 @@ export const first = {
     close: '关闭',
   },
   refused: {
+    firstScreen: '编辑器首页',
     title: '编辑器无法创建这样的新地图。',
     kind: '地址中没有编辑器认识的地图类型。',
     ground: '地址中的地面不能作为新地图的起始地面。',

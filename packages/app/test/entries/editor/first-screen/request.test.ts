@@ -41,6 +41,9 @@ describe('the address of a new map', () => {
     expect(read('new=skirmish&height=59')).toEqual({ refused: 'side', why: 'tooSmall' });
     expect(read('new=skirmish&width=2e2')).toEqual({ refused: 'side', why: 'notWhole' });
     expect(read('new=skirmish&ground=mountain+3x3')).toEqual({ refused: 'ground' });
+    // Controls, direction marks and invisible joiners leave the name, as its field takes typing.
+    const hidden = read('new=scenario&name=%00%01%1B%E2%80%AEa%E2%80%8Bb%0A');
+    expect(hidden !== null && 'name' in hidden ? hidden.name : null).toBe('ab');
     const long = read(`new=scenario&name=${'x'.repeat(300)}`);
     expect(long !== null && 'name' in long ? long.name.length : null).toBe(40);
   });

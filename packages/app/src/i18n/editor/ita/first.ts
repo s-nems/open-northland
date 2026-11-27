@@ -60,6 +60,7 @@ export const first = {
     close: 'Chiudi',
   },
   refused: {
+    firstScreen: "Schermata iniziale dell'editor",
     title: "L'editor non può creare una nuova mappa così.",
     kind: "L'indirizzo non indica un tipo di mappa che l'editor conosce.",
     ground: "L'indirizzo indica un terreno con cui una nuova mappa non può cominciare.",

@@ -60,6 +60,7 @@ export const first = {
     close: 'Close',
   },
   refused: {
+    firstScreen: "The editor's first screen",
     title: 'The editor cannot make such a new map.',
     kind: 'The address names no map kind the editor knows.',
     ground: 'The address names a ground a new map cannot start with.',
