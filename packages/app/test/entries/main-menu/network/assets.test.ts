@@ -335,6 +335,8 @@ describe('room assets coordinator', () => {
       const h = harness(vi.fn(() => verification.promise));
       h.assets.observe(room());
       h.deliver(MAP);
+      // A delivered map is taken once the check against the content has read it.
+      await settle();
       h.assets.observeMessage(BLOB);
       if (dispose) h.assets.dispose();
       else h.assets.observe(null);

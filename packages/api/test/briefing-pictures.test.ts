@@ -6,7 +6,7 @@ import { encodePcx } from '@open-northland/formats/pcx';
 import { expect, it } from 'vitest';
 import { installCatalogEntry } from '../../app/src/content/map-source/install.js';
 import { createInstalledMapStore } from '../../app/src/content/map-source/store.js';
-import { memoryInstalledStorage } from '../../app/test/support/catalog-maps.js';
+import { CATALOG_CONTENT_NAMES, memoryInstalledStorage } from '../../app/test/support/catalog-maps.js';
 import { rampPalette } from '../../formats/test/fixtures/palette.js';
 import { startApiServer } from '../src/server.js';
 import { DataStore } from '../src/store.js';
@@ -89,7 +89,7 @@ it('converts, serves and installs briefing pictures and recordings for offline u
     expect((await voice.arrayBuffer()).byteLength).toBe(recording.bytes);
     const memory = memoryInstalledStorage();
     const installed = createInstalledMapStore(memory.storage, { budget: null });
-    const records = await installCatalogEntry(entry, { api, store: installed });
+    const records = await installCatalogEntry(entry, { api, store: installed, names: CATALOG_CONTENT_NAMES });
     const record = records[0];
     if (record === undefined) throw new Error('missing installed record');
     expect(record.suffixes).toContain(suffix);
