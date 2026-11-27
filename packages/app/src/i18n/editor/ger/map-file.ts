@@ -72,7 +72,7 @@ export const mapFile = {
       few: '{done} von {count} Karten geladen',
       many: '{done} von {count} Karten geladen',
     },
-    note: 'Jede geladene Karte ist eine Kopie im neuen Format. Die Datei auf der Festplatte bleibt unverändert.',
+    note: 'Jede geladene Karte ist eine Kopie im neuen Format, schon in „Meine Karten“ gespeichert. Die Datei auf der Festplatte bleibt unverändert.',
     notes:
       'Nicht übernommen: {lost}, geändert: {changed}. Die Einzelheiten siehst du, wenn du diese Karte öffnest.',
     whole: 'Alles wurde übernommen.',
@@ -82,7 +82,7 @@ export const mapFile = {
   converted: {
     title: 'Karte geladen',
     intro:
-      'Das ist eine Kopie im neuen Format. Die Datei auf der Festplatte bleibt unverändert, und der Editor speichert keine Karten im alten Format.',
+      'Das ist eine Kopie im neuen Format, schon in „Meine Karten“ gespeichert. Die Datei auf der Festplatte bleibt unverändert, und der Editor speichert keine Karten im alten Format.',
     terrainOnly:
       'Nur das Gelände wurde geladen. Um die ganze Karte zu laden, wähle ihren Ordner und nicht die Datei map.dat allein.',
     draft: 'Die Kopie ist ein Entwurf. Das Spiel lädt sie nicht, bis du das behebst: {reason}',

@@ -188,6 +188,7 @@ describe('loading a map from disk', () => {
     const summary = document.querySelector('dialog');
     expect(summary?.getAttribute('aria-label')).toBe('Wczytano 1 z 1 mapy');
     expect(summary?.textContent).toContain('Nie przeniesiono: 1, zmieniono: 0.');
+    expect(summary?.textContent).toContain('„Moich mapach”');
   });
 
   it('stops at „Anuluj” and leaves the library as it was', async () => {

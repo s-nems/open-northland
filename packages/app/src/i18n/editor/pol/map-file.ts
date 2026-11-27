@@ -67,7 +67,7 @@ export const mapFile = {
       few: 'Wczytano {done} z {count} map',
       many: 'Wczytano {done} z {count} map',
     },
-    note: 'Każda wczytana mapa jest kopią w nowym formacie. Plik na dysku zostaje bez zmian.',
+    note: 'Każda wczytana mapa jest kopią w nowym formacie, już zapisaną w „Moich mapach”. Plik na dysku zostaje bez zmian.',
     notes: 'Nie przeniesiono: {lost}, zmieniono: {changed}. Szczegóły zobaczysz, gdy otworzysz tę mapę.',
     whole: 'Wszystko się przeniosło.',
     draft: 'Wersja robocza: {reason}',
@@ -76,7 +76,7 @@ export const mapFile = {
   converted: {
     title: 'Mapa wczytana',
     intro:
-      'To kopia w nowym formacie. Plik na dysku zostaje bez zmian, a edytor nie zapisuje map w starym formacie.',
+      'To kopia w nowym formacie, już zapisana w „Moich mapach”. Plik na dysku zostaje bez zmian, a edytor nie zapisuje map w starym formacie.',
     terrainOnly: 'Wczytano sam teren. Żeby wczytać całą mapę, wybierz jej folder, a nie sam plik map.dat.',
     draft: 'Kopia jest wersją roboczą. Gra jej nie wczyta, dopóki tego nie poprawisz: {reason}',
     lost: 'Nie przeniesiono',

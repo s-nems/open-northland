@@ -64,7 +64,7 @@ export const mapFile = {
       few: 'Loaded {done} of {count} maps',
       many: 'Loaded {done} of {count} maps',
     },
-    note: 'Each loaded map is a copy in the new format. The file on the disk stays as it is.',
+    note: 'Each loaded map is a copy in the new format, already saved in My maps. The file on the disk stays as it is.',
     notes: 'Not carried over: {lost}, changed: {changed}. You see the details when you open this map.',
     whole: 'Everything carried over.',
     draft: 'Draft: {reason}',
@@ -73,7 +73,7 @@ export const mapFile = {
   converted: {
     title: 'Map loaded',
     intro:
-      'This is a copy in the new format. The file on the disk stays as it is, and the editor does not save maps in the old format.',
+      'This is a copy in the new format, already saved in My maps. The file on the disk stays as it is, and the editor does not save maps in the old format.',
     terrainOnly:
       'Only the terrain was loaded. To load the whole map, pick its folder, not the map.dat file alone.',
     draft: 'The copy is a draft. The game will not load it until you fix this: {reason}',

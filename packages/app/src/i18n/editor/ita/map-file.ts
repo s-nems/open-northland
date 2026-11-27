@@ -71,7 +71,7 @@ export const mapFile = {
       few: 'Mappe caricate: {done} su {count}',
       many: 'Mappe caricate: {done} su {count}',
     },
-    note: 'Ogni mappa caricata è una copia nel nuovo formato. Il file sul disco resta com’è.',
+    note: 'Ogni mappa caricata è una copia nel nuovo formato, già salvata in «Le mie mappe». Il file sul disco resta com’è.',
     notes: 'Non riportato: {lost}, cambiato: {changed}. Vedrai i dettagli quando apri questa mappa.',
     whole: 'È stato riportato tutto.',
     draft: 'Bozza: {reason}',
@@ -80,7 +80,7 @@ export const mapFile = {
   converted: {
     title: 'Mappa caricata',
     intro:
-      'È una copia nel nuovo formato. Il file sul disco resta com’è, e l’editor non salva mappe nel vecchio formato.',
+      'È una copia nel nuovo formato, già salvata in «Le mie mappe». Il file sul disco resta com’è, e l’editor non salva mappe nel vecchio formato.',
     terrainOnly:
       'È stato caricato solo il terreno. Per caricare tutta la mappa, scegli la sua cartella e non il solo file map.dat.',
     draft: 'La copia è una bozza. Il gioco non la caricherà finché non correggi questo: {reason}',
