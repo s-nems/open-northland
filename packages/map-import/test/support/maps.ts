@@ -1,5 +1,5 @@
-import type { MapScript } from '@open-northland/data';
-import { lowerScript, type MapConversionView } from '@open-northland/data/map-format';
+import { HALF_CELLS_PER_CELL, type MapScript } from '@open-northland/data';
+import { type DecodedTerrain, lowerScript, type MapConversionView } from '@open-northland/data/map-format';
 import {
   encodeMapDat,
   encodeMapSize,
@@ -26,6 +26,47 @@ export function groundedMapDat(width: number, height: number, halfCells: number[
     { tag: 'eapd', version: 1, payload: encodeStringList(['meadow 01']) },
     { tag: 'empa', version: 1, payload: meadow() },
     { tag: 'empb', version: 1, payload: meadow() },
+  ]);
+}
+
+/**
+ * The map.dat of `terrain` as the original lays out what the lift reads of its ground: the size, a
+ * landscape type per half-cell from its cell's top triangle (`logicTypeOf` its pattern), the two ground
+ * patterns of every cell, the heights and the landscape objects with their levels and owners. Its
+ * overlays, brightness, roughness, tint and road are left out, for the conversion's rules to give.
+ */
+export function terrainMapDat(terrain: DecodedTerrain, logicTypeOf: (pattern: string) => number): Uint8Array {
+  const { width, height, ground, elevation, objects } = terrain;
+  const across = width * HALF_CELLS_PER_CELL;
+  const halfCells = new Uint8Array(across * height * HALF_CELLS_PER_CELL);
+  for (let row = 0; row < height; row++)
+    for (let col = 0; col < width; col++) {
+      const type = logicTypeOf(ground.patterns[ground.a[row * width + col] ?? 0] ?? '');
+      for (let dy = 0; dy < HALF_CELLS_PER_CELL; dy++)
+        for (let dx = 0; dx < HALF_CELLS_PER_CELL; dx++)
+          halfCells[(row * HALF_CELLS_PER_CELL + dy) * across + col * HALF_CELLS_PER_CELL + dx] = type;
+    }
+  const placed = new Uint16Array(halfCells.length).fill(NO_OBJECT);
+  const levels = new Uint8Array(halfCells.length);
+  const owners = new Uint8Array(halfCells.length).fill(NO_BYTE);
+  objects.nodes.forEach((node, at) => {
+    placed[node] = objects.type[at] ?? NO_OBJECT;
+    levels[node] = objects.level[at] ?? 0;
+  });
+  objects.owners.nodes.forEach((node, at) => {
+    owners[node] = objects.owners.seats[at] ?? NO_BYTE;
+  });
+  return encodeMapDat([
+    { tag: 'lsiz', version: 1, payload: encodeMapSize({ width, height }) },
+    { tag: 'lmlt', version: 1, payload: packMapLayer(halfCells) },
+    { tag: 'eapd', version: 1, payload: encodeStringList(ground.patterns) },
+    { tag: 'empa', version: 1, payload: packX6elLayer(Uint16Array.from(ground.a)) },
+    { tag: 'empb', version: 1, payload: packX6elLayer(Uint16Array.from(ground.b)) },
+    { tag: 'lmhe', version: 1, payload: packMapLayer(Uint8Array.from(elevation)) },
+    { tag: 'eald', version: 1, payload: encodeStringList(objects.types) },
+    { tag: 'emla', version: 1, payload: packX6elLayer(placed) },
+    { tag: 'lmlv', version: 1, payload: packMapLayer(levels) },
+    { tag: 'lmlp', version: 1, payload: packMapLayer(owners) },
   ]);
 }
 

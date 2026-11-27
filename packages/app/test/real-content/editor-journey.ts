@@ -56,6 +56,9 @@ export const PLAYED_MAPS: readonly string[] = [
   'magiczny_las',
   'saga-campaign_04_05',
 ];
+/** The maps whose ground goes in from disk through the original-format entrance: the smallest, a
+ *  skirmish and the largest. */
+export const FROM_DISK_MAPS: readonly string[] = ['demo_mainmenu_10', 'magiczny_las', 'lowcypustyni2'];
 /** The brush every stroke of the journey stamps once, at the scope's middle vertex. */
 const BRUSH = { size: 5, shape: 'circle' } as const;
 /** Cells round a stamp its upkeep may rewrite: the overlays of the triangles touching a covered vertex,
