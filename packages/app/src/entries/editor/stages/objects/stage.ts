@@ -339,13 +339,14 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
       const before = units;
       units = model.main.script.units;
       changed = movedUnits(before, units) ?? changed;
-      foot.changed();
+      // A change of the seats shows or hides units that did not move.
+      foot.changed(null);
       return;
     }
     if (change.kind === 'fish' || (change.kind === 'nodes' && change.lane === 'objectType')) {
       const { minHx, maxHx, minHy, maxHy } = change.box;
       changed = { x0: minHx, x1: maxHx, y0: minHy, y1: maxHy };
-      foot.changed();
+      foot.changed(changed);
     }
     if (change.kind === 'fish') showShoals();
   });

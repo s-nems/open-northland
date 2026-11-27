@@ -1,12 +1,14 @@
 import { HALF_CELLS_PER_CELL } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
-import type { FishShoal, MapModel } from '../../src/model/index.js';
-import { findHits, type LandscapeKind, objectCensus } from '../../src/objects/index.js';
+import { type FishShoal, type MapModel, NO_OBJECT } from '../../src/model/index.js';
+import { createObjectCounts, findHits, type LandscapeKind } from '../../src/objects/index.js';
 import { openGround, uniformGround } from '../support/ground.js';
 
 const WIDTH = 8;
 const HEIGHT = 8;
 const NODE_WIDTH = WIDTH * HALF_CELLS_PER_CELL;
+/** A map tall enough for its node rows to fill more than two bands of the census. */
+const WIDE = 40;
 const STEP = { name: { key: 'test', params: {} }, stage: 'objects' } as const;
 const kind = (name: string, category: LandscapeKind['category']): LandscapeKind => ({
   name,
@@ -53,12 +55,12 @@ describe('the census of the map', () => {
     edit.finish(STEP);
     // A list the loader would refuse: the census still reads only the lattice.
     (model.main.terrain.fish as FishShoal[]).push({ hx: NODE_WIDTH, hy: 0, count: 2 });
-    expect(objectCensus(model.main, KINDS).categories.get('fish')).toBe(1);
+    expect(createObjectCounts(model.main, KINDS).census().categories.get('fish')).toBe(1);
     expect(findHits(model.main, KINDS, { by: 'kind', kind: { thing: 'shoal' } })).toEqual([{ hx: 4, hy: 4 }]);
   });
 
   it('counts each category, animals by head, and leaves out what a closed seat owns', () => {
-    const census = objectCensus(opened().main, KINDS);
+    const census = createObjectCounts(opened().main, KINDS).census();
     expect(Object.fromEntries(census.categories)).toEqual({
       trees: 2,
       other: 1,
@@ -88,5 +90,33 @@ describe('the census of the map', () => {
     ]);
     // The person of seat 0 stands on (1, 1); seat 1 is closed.
     expect(findHits(main, KINDS, { by: 'category', category: 'owned' })).toEqual([{ hx: 1, hy: 1 }]);
+  });
+
+  it('follows the edits it is told of, also across the rows its bands split the map at', () => {
+    const { model } = openGround(uniformGround(WIDE, WIDE, 'meadow green', 'meadow 01'));
+    const wide = WIDE * HALF_CELLS_PER_CELL;
+    const counts = createObjectCounts(model.main, KINDS);
+    const told = model.listen((change) => {
+      if (change.kind === 'nodes' && change.lane === 'objectType') counts.changed(change.box);
+    });
+    const trees = () => counts.census().categories.get('trees');
+    const plant = (rows: readonly number[]) => {
+      const edit = model.editTerrain(null);
+      const tree = edit.nameIndex('objects', 'tree');
+      for (const row of rows) edit.set('objectType', row * wide + row, tree);
+      edit.finish(STEP);
+    };
+    plant([0, 40]);
+    expect(trees()).toBe(2);
+    // One edit over the rows either side of where one band ends and the next begins.
+    plant([31, 32, 33]);
+    expect(trees()).toBe(5);
+    const edit = model.editTerrain(null);
+    edit.set('objectType', 32 * wide + 32, NO_OBJECT);
+    const change = edit.finish(STEP);
+    expect(trees()).toBe(4);
+    change?.revert();
+    expect(trees()).toBe(5);
+    told();
   });
 });

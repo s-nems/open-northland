@@ -1,9 +1,10 @@
 export {
   type CensusKind,
+  createObjectCounts,
   type FindTarget,
   findHits,
   type ObjectCensus,
-  objectCensus,
+  type ObjectCounts,
 } from './census.js';
 export {
   type ErasedObjects,

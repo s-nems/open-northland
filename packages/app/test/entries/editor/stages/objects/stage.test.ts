@@ -2,10 +2,10 @@
 
 import { groundTable, MAX_LONG_LIST_ENTRIES } from '@open-northland/data/map-format';
 import { createHistory } from '@open-northland/editor/history';
-import { NO_OBJECT, openMapModel } from '@open-northland/editor/model';
+import { type MapModel, NO_OBJECT, openMapModel } from '@open-northland/editor/model';
 import { landscapeKinds } from '@open-northland/editor/objects';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { openedFixture } from '../../../../../../editor/test/fixtures/map.js';
+import { OBJECT_TYPES, openedFixture } from '../../../../../../editor/test/fixtures/map.js';
 import type { NodeRange } from '../../../../../src/entries/editor/layers/range.js';
 import type { MapPick } from '../../../../../src/entries/editor/shell/armed.js';
 import { createObjectsStage } from '../../../../../src/entries/editor/stages/objects/stage.js';
@@ -34,8 +34,13 @@ const ERASE_TOOL = 3;
 /** jsdom lays nothing out, so it has no scrolling into view. */
 const scrollIntoView = Element.prototype.scrollIntoView;
 
+/** jsdom has no popovers, which the find list opens as. */
+const popoverProto = HTMLElement.prototype as Partial<Pick<HTMLElement, 'showPopover' | 'hidePopover'>>;
+
 beforeEach(() => {
   Element.prototype.scrollIntoView = () => {};
+  popoverProto.showPopover = () => {};
+  popoverProto.hidePopover = () => {};
   vi.stubGlobal(
     'IntersectionObserver',
     class {
@@ -47,6 +52,8 @@ beforeEach(() => {
 });
 afterEach(() => {
   Element.prototype.scrollIntoView = scrollIntoView;
+  delete popoverProto.showPopover;
+  delete popoverProto.hidePopover;
   vi.unstubAllGlobals();
   document.body.replaceChildren();
 });
@@ -132,6 +139,26 @@ async function openedStage() {
   return { stage, model, history, canvas, pick, seen };
 }
 
+/** The fixture's node (0, 2) of its six-node rows, which holds nothing. */
+const STONE_NODE = 12;
+
+/** Open „Znajdź na mapie” and choose the entry labelled `label`. */
+function chooseFound(stage: HTMLElement, label: string): void {
+  stage.querySelector<HTMLButtonElement>('.editor-objects__foot .on-res-select-btn')?.click();
+  [...stage.querySelectorAll<HTMLButtonElement>('.editor-objects__foot [role="option"]')]
+    .find((row) => row.textContent === label)
+    ?.click();
+}
+
+/** One terrain edit of the main map's objects through `write`. */
+function editObjects(model: MapModel, write: (set: (node: number, type: number) => void) => void): void {
+  const edit = model.editTerrain(null);
+  write((node, type) => edit.set('objectType', node, type));
+  edit.finish({ name: { key: 'test', params: {} }, stage: 'objects' });
+}
+
+const nextTask = () => new Promise((resolve) => setTimeout(resolve, 0));
+
 /** A press of the left button at node `(col, row)`, which the stage's map reads as the client point. */
 const press = (canvas: HTMLCanvasElement, type: string, col: number, row: number, buttons = 1): void => {
   canvas.dispatchEvent(new MouseEvent(type, { clientX: col, clientY: row, button: 0, buttons }));
@@ -173,11 +200,7 @@ describe('the Objects stage', () => {
     expect(foot?.querySelector('.editor-objects__count')?.textContent).toBe(
       'Na mapie: 1 ławica, 3 inne obiekty, 2 budynki i ludzie.',
     );
-    const option = (label: string) =>
-      [...(foot?.querySelectorAll<HTMLButtonElement>('[role="option"]') ?? [])].find(
-        (row) => row.textContent === label,
-      );
-    option('Inne')?.click();
+    chooseFound(stage.element, 'Inne');
     expect([seen.centred.at(-1), seen.found.at(-1)]).toEqual([
       { hx: 2, hy: 0 },
       { hx: 2, hy: 0 },
@@ -188,6 +211,27 @@ describe('the Objects stage', () => {
     expect(foot?.querySelector('.editor-objects__found')?.textContent).toBe('2 z 3');
     stage.left();
     expect(seen.found.at(-1)).toBeNull();
+    stage.dispose();
+  });
+
+  it('finds the hits again for a step, and at once when an edit takes the one shown', async () => {
+    const { stage, model, seen } = await openedStage();
+    const found = () => stage.element.querySelector('.editor-objects__found')?.textContent;
+    const next = () => stage.element.querySelectorAll<HTMLButtonElement>('.editor-objects__steps button')[1];
+    chooseFound(stage.element, 'Inne');
+    next()?.click();
+    // A stone on node (0, 2), between the hit shown on (3, 1) and the wall on (2, 3).
+    const stone = OBJECT_TYPES.indexOf('stone 01');
+    editObjects(model, (set) => set(STONE_NODE, stone));
+    await nextTask();
+    expect([found(), seen.found.at(-1)]).toEqual(['2 z 3', { hx: 3, hy: 1 }]);
+    next()?.click();
+    expect([found(), seen.centred.at(-1)]).toEqual(['3 z 4', { hx: 0, hy: 2 }]);
+    editObjects(model, (set) => set(STONE_NODE, NO_OBJECT));
+    await nextTask();
+    expect(seen.found.at(-1)).toBeNull();
+    next()?.click();
+    expect([found(), seen.centred.at(-1)]).toEqual(['3 z 3', { hx: 2, hy: 3 }]);
     stage.dispose();
   });
 

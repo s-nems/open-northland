@@ -1,4 +1,4 @@
-import { HALF_CELLS_PER_CELL } from '@open-northland/data';
+import { HALF_CELLS_PER_CELL, type NodeBox } from '@open-northland/data';
 import type { ScriptDocument } from '@open-northland/data/map-format';
 import { type EditorTerrain, type MapScopeModel, NO_OBJECT } from '../model/index.js';
 import type { LandscapeKind, ObjectCategory } from './landscape.js';
@@ -35,38 +35,137 @@ function categoryOf(kinds: ReadonlyMap<string, LandscapeKind>, name: string): Ob
   return kinds.get(name)?.category ?? 'other';
 }
 
+/** Node rows a band of the census counts together, so an edit counts again only the bands its box meets.
+ *  An editor design value: a band of a 1000 x 1000 map is 64,000 nodes, well under a millisecond. */
+const BAND_ROWS = 32;
+
+/** The census of one scope kept up to date by the boxes its edits touched. */
+export interface ObjectCounts {
+  /** The landscape objects of the nodes of `box` changed. */
+  changed(box: NodeBox): void;
+  /** The census as the scope stands. It counts again the node rows of the bands changed since the last
+   *  read, the shoals, and the units when the script is another document than at the last read. */
+  census(): ObjectCensus;
+}
+
 /**
  * The census of `scope` as the view holds it: its landscape objects by kind and category, its shoals, its
  * animals by species, and its buildings, people, vehicles and signposts as one category; a closed seat's
  * units and what stands off the lattice are left out, as the view leaves them, and shoals sharing a node
- * count once. It costs a pass over the node lane of the objects.
+ * count once. The landscape objects are counted per band of node rows: the first read passes over the
+ * node lane once, a later one over the bands the changed boxes met.
  */
-export function objectCensus(scope: MapScopeModel, kinds: ReadonlyMap<string, LandscapeKind>): ObjectCensus {
-  const { terrain, script } = scope;
-  const byType = new Uint32Array(terrain.names.objects.length);
-  for (const type of terrain.lanes.objectType) if (type !== NO_OBJECT) byType[type] = (byType[type] ?? 0) + 1;
+export function createObjectCounts(
+  scope: MapScopeModel,
+  kinds: ReadonlyMap<string, LandscapeKind>,
+): ObjectCounts {
+  const { terrain } = scope;
+  let lane = terrain.lanes.objectType;
+  let nodeWidth = 0;
+  /** Each band's types and their counts, as pairs, and the sum of every band by type. */
+  let bands: Uint32Array[] = [];
+  let dirty: boolean[] = [];
+  let totals: number[] = [];
+  let units: { readonly script: ScriptDocument; readonly counted: UnitCounts } | null = null;
+  const reset = (): void => {
+    lane = terrain.lanes.objectType;
+    nodeWidth = terrain.width * HALF_CELLS_PER_CELL;
+    const rows = terrain.height * HALF_CELLS_PER_CELL;
+    const count = Math.ceil(rows / BAND_ROWS);
+    bands = Array.from({ length: count }, () => new Uint32Array(0));
+    dirty = new Array<boolean>(count).fill(true);
+    totals = [];
+    units = null;
+  };
+  reset();
+  /** The count of each type in the band being counted; zero again after each band. */
+  let scratch = new Uint32Array(0);
+  /** Counts band `band` again into its pairs and the totals. */
+  const recount = (band: number): void => {
+    const old = bands[band] ?? new Uint32Array(0);
+    for (let at = 0; at < old.length; at += 2)
+      totals[old[at] ?? 0] = (totals[old[at] ?? 0] ?? 0) - (old[at + 1] ?? 0);
+    if (scratch.length < terrain.names.objects.length)
+      scratch = new Uint32Array(terrain.names.objects.length);
+    const types: number[] = [];
+    const end = Math.min(lane.length, (band + 1) * BAND_ROWS * nodeWidth);
+    for (let node = band * BAND_ROWS * nodeWidth; node < end; node++) {
+      const type = lane[node] ?? NO_OBJECT;
+      if (type === NO_OBJECT) continue;
+      const count = scratch[type] ?? 0;
+      if (count === 0) types.push(type);
+      scratch[type] = count + 1;
+    }
+    const pairs = new Uint32Array(types.length * 2);
+    for (const [at, type] of types.entries()) {
+      const count = scratch[type] ?? 0;
+      pairs[2 * at] = type;
+      pairs[2 * at + 1] = count;
+      totals[type] = (totals[type] ?? 0) + count;
+      scratch[type] = 0;
+    }
+    bands[band] = pairs;
+    dirty[band] = false;
+  };
+  return {
+    changed(box) {
+      if (lane !== terrain.lanes.objectType) return;
+      const first = Math.max(0, Math.floor(box.minHy / BAND_ROWS));
+      const last = Math.min(dirty.length - 1, Math.floor(box.maxHy / BAND_ROWS));
+      for (let band = first; band <= last; band++) dirty[band] = true;
+    },
+    census() {
+      // A resize puts other arrays in place: everything is counted again.
+      if (lane !== terrain.lanes.objectType || nodeWidth !== terrain.width * HALF_CELLS_PER_CELL) reset();
+      for (let band = 0; band < dirty.length; band++) if (dirty[band] === true) recount(band);
+      const { script } = scope;
+      if (units?.script !== script) units = { script, counted: unitCounts(scope) };
+      return censusOf(terrain, kinds, totals, units.counted);
+    },
+  };
+}
+
+/** The animals by species and the count of the other units the view holds. */
+interface UnitCounts {
+  readonly species: ReadonlyMap<string, number>;
+  readonly owned: number;
+}
+
+function unitCounts({ terrain, script }: MapScopeModel): UnitCounts {
+  const species = new Map<string, number>();
+  let owned = 0;
+  const shown = shownUnits(script);
+  for (const unit of script.units) {
+    if (!shown(unit) || !onLattice(terrain, unit.hx, unit.hy)) continue;
+    if (unit.kind === 'animal') species.set(unit.species, (species.get(unit.species) ?? 0) + 1);
+    else owned++;
+  }
+  return { species, owned };
+}
+
+/** The census from the landscape objects' counts by type, the terrain's shoals and the units' counts. */
+function censusOf(
+  terrain: EditorTerrain,
+  kinds: ReadonlyMap<string, LandscapeKind>,
+  byType: readonly (number | undefined)[],
+  units: UnitCounts,
+): ObjectCensus {
   const categories = new Map<ObjectCategory, number>();
   const add = (category: ObjectCategory, count: number): void => {
     if (count > 0) categories.set(category, (categories.get(category) ?? 0) + count);
   };
   const counted: { kind: CensusKind; count: number }[] = [];
-  for (const [type, count] of byType.entries()) {
-    const name = terrain.names.objects[type];
-    if (count === 0 || name === undefined) continue;
+  for (const [type, name] of terrain.names.objects.entries()) {
+    const count = byType[type] ?? 0;
+    if (count === 0) continue;
     counted.push({ kind: { thing: 'landscape', name }, count });
     add(categoryOf(kinds, name), count);
   }
   const shoals = shoalNodes(terrain).length;
   if (shoals > 0) counted.push({ kind: { thing: 'shoal' }, count: shoals });
   add('fish', shoals);
-  const species = new Map<string, number>();
-  const shown = shownUnits(script);
-  for (const unit of script.units) {
-    if (!shown(unit) || !onLattice(terrain, unit.hx, unit.hy)) continue;
-    if (unit.kind === 'animal') species.set(unit.species, (species.get(unit.species) ?? 0) + 1);
-    else add('owned', 1);
-  }
-  for (const [slug, count] of species) {
+  add('owned', units.owned);
+  for (const [slug, count] of units.species) {
     counted.push({ kind: { thing: 'herd', species: slug }, count });
     add('animals', count);
   }
@@ -84,10 +183,12 @@ export function findHits(
   target: FindTarget,
 ): LatticeNode[] {
   const { terrain, script } = scope;
-  const hits: LatticeNode[] = [];
   const takes = (category: ObjectCategory, kind: CensusKind): boolean =>
     target.by === 'category' ? target.category === category : sameKind(target.kind, kind);
-  landscapeHits(terrain, (name) => takes(categoryOf(kinds, name), { thing: 'landscape', name }), hits);
+  // The lane runs in reading order and holds one object a node, so its hits need no sorting.
+  const landscape: LatticeNode[] = [];
+  landscapeHits(terrain, (name) => takes(categoryOf(kinds, name), { thing: 'landscape', name }), landscape);
+  const hits: LatticeNode[] = [];
   if (takes('fish', { thing: 'shoal' })) hits.push(...shoalNodes(terrain));
   const shown = shownUnits(script);
   for (const unit of script.units) {
@@ -98,8 +199,10 @@ export function findHits(
         : target.by === 'category' && target.category === 'owned';
     if (found) hits.push({ hx: unit.hx, hy: unit.hy });
   }
+  if (hits.length === 0) return landscape;
   // A node two things of the target stand on is one place to show.
   const nodes = new Map(hits.map((hit) => [nodeIndex(terrain, hit.hx, hit.hy), hit]));
+  for (const hit of landscape) nodes.set(nodeIndex(terrain, hit.hx, hit.hy), hit);
   return [...nodes.values()].sort((a, b) => a.hy - b.hy || a.hx - b.hx);
 }
 
