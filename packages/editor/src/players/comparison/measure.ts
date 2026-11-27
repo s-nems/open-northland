@@ -1,8 +1,11 @@
 import { HALF_CELLS_PER_CELL } from '@open-northland/data';
+import type { ScriptDocument, Seat } from '@open-northland/data/map-format';
 import { type EditorTerrain, NO_OBJECT } from '../../model/index.js';
 import { START_SURROUNDINGS_HEXES } from '../kits.js';
 import { nodesWithin, type StartNode } from '../placing.js';
 import type { Start } from '../start-units.js';
+
+type Unit = ScriptDocument['units'][number];
 
 /** How far round its headquarters „Porównanie startów” measures a start, in hexes: the start's
  *  surroundings, which „Okolice startów” rings. An editor design value. */
@@ -11,26 +14,36 @@ export const COMPARISON_RADIUS_HEXES = START_SURROUNDINGS_HEXES;
 /** The nodes of the half-cell lattice one cell covers. */
 const NODES_PER_CELL = HALF_CELLS_PER_CELL * HALF_CELLS_PER_CELL;
 
-/** What a start holds: its people, its buildings, the headquarters among them, and the goods their
- *  stock holds. */
+/** What a seat starts with: every person and building it has on the map, the headquarters among them,
+ *  and the goods in its start's stock. */
 export interface StartContents {
   readonly people: number;
   readonly buildings: number;
   readonly goods: number;
 }
 
-/** What `start` holds, as its detail lists it. */
-export function startContents(start: Start): StartContents {
-  let people = 0;
-  let buildings = 0;
+/** How many people and buildings each seat has on the map, by seat. One pass over the units. */
+export function seatCounts(
+  units: readonly Unit[],
+): ReadonlyMap<Seat, { readonly people: number; readonly buildings: number }> {
+  const counts = new Map<Seat, { people: number; buildings: number }>();
+  for (const unit of units) {
+    if (unit.seat === 'wild' || (unit.kind !== 'person' && unit.kind !== 'building')) continue;
+    const held = counts.get(unit.seat) ?? { people: 0, buildings: 0 };
+    if (unit.kind === 'person') held.people++;
+    else held.buildings++;
+    counts.set(unit.seat, held);
+  }
+  return counts;
+}
+
+/** The goods in the stock of `start`'s buildings, as its detail lists them. */
+export function startGoods(start: Start): number {
   let goods = 0;
   for (const unit of start.units) {
-    if (unit.kind === 'person') people++;
-    if (unit.kind !== 'building') continue;
-    buildings++;
-    for (const row of unit.stock ?? []) goods += row.count;
+    if (unit.kind === 'building') for (const row of unit.stock ?? []) goods += row.count;
   }
-  return { people, buildings, goods };
+  return goods;
 }
 
 /** What a landscape object is to the comparison: a tree, or so many units of stone or of a deposit's

@@ -42,8 +42,8 @@ const headquarters = (id: string, seat: number, at: StartNode) => ({
 });
 
 /** The meadow with the starts of seats 0, 1 and 2 along its middle row, seats 0 and 1 a team, seat 3
- *  closed and seat 4 without a headquarters. */
-function mapOver(ground: ComparedGround) {
+ *  closed and seat 4 without a headquarters, and the `more` units. */
+function mapOver(ground: ComparedGround, more: readonly object[] = []) {
   const { terrain } = openGround(uniformGround(CELLS.width, CELLS.height, 'meadow green', 'meadow 01'));
   const script = playersScript({
     seats: [
@@ -62,6 +62,7 @@ function mapOver(ground: ComparedGround) {
       headquarters('u2', 1, { hx: 40, hy: 20 }),
       headquarters('u3', 2, { hx: 100, hy: 20 }),
       headquarters('u4', 3, { hx: 60, hy: 20 }),
+      ...more,
     ],
   });
   return {
@@ -103,5 +104,27 @@ describe('the comparison’s rows', () => {
     expect(compareStarts(mapOver(groundOver(river)), createWalkFlood())[1]).toMatchObject({
       rival: { kind: 'unreachable', seat: 2, hexes: 60 },
     });
+  });
+
+  it('count every person and building a seat has on the map, those far from its start included', () => {
+    const person = (id: string, hx: number) => ({
+      id,
+      kind: 'person',
+      seat: 2,
+      hx,
+      hy: 20,
+      tribe: 'viking',
+      job: 'woman',
+    });
+    const rows = compareStarts(
+      mapOver(MEADOW, [
+        person('u5', 102),
+        // 32 hexes west of the headquarters, past the start's surroundings.
+        person('u6', 68),
+        { id: 'u7', kind: 'building', seat: 2, house: 'well', level: 0, hx: 110, hy: 36 },
+      ]),
+      createWalkFlood(),
+    );
+    expect(rows[2]).toMatchObject({ contents: { people: 2, buildings: 2 } });
   });
 });

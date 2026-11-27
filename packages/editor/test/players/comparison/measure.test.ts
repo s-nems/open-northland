@@ -5,7 +5,7 @@ import { type EditorTerrain, NO_OBJECT } from '../../../src/model/index.js';
 import {
   COMPARISON_RADIUS_HEXES,
   type MeasuredObject,
-  startContents,
+  startGoods,
   surroundingsOf,
 } from '../../../src/players/comparison/measure.js';
 import { startOf } from '../../../src/players/start-units.js';
@@ -109,7 +109,7 @@ describe('a start’s surroundings', () => {
 });
 
 describe('what a start holds', () => {
-  it('counts its people, its buildings and the goods in their stock', () => {
+  it('counts the goods in its buildings’ stock', () => {
     const units: Unit[] = [
       {
         id: 'u1',
@@ -132,6 +132,6 @@ describe('what a start holds', () => {
     const script = playersScript({ seats: [seatRow(0, 'blue')], units });
     const start = startOf(script, 0, (house) => house === 'hq', 200, 200);
     if (start === null) throw new Error('the seat has a headquarters');
-    expect(startContents(start)).toEqual({ people: 2, buildings: 2, goods: 15 });
+    expect(startGoods(start)).toBe(15);
   });
 });

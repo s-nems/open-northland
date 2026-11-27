@@ -22,8 +22,8 @@ export const compareWords = {
     rival: 'Zum nächsten Gegner',
   },
   tips: {
-    people: 'Die Leute im Start des Spielers.',
-    buildings: 'Die Gebäude des Starts, das Hauptquartier eingeschlossen.',
+    people: 'Alle Leute, die der Spieler auf der Karte hat.',
+    buildings: 'Alle Gebäude, die der Spieler auf der Karte hat, das Hauptquartier eingeschlossen.',
     goods: 'Die Waren im Lager der Gebäude des Starts.',
     room: 'Der Boden um den Start, auf dem jetzt ein Gebäude stehen kann. Bäume, Felsen und Gebäude belegen ihn.',
     trees:

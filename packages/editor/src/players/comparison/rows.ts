@@ -9,7 +9,8 @@ import {
   type ObjectMeasure,
   type StartContents,
   type Surroundings,
-  startContents,
+  seatCounts,
+  startGoods,
   surroundingsOf,
 } from './measure.js';
 import type { WalkFlood, WalkGoal, WalkingGround } from './walk.js';
@@ -60,7 +61,8 @@ export type ComparedSeat =
     };
 
 /**
- * Every seat of `map` in number order: what its start holds, what lies round it, the objects as the map's
+ * Every seat of `map` in number order: the people and buildings it has, the goods its start holds, what
+ * lies round its start, the objects as the map's
  * measure reads them and the room to build as the ground gives it, and the walking route to its nearest
  * rival, a seat in the match outside its team, along the ground's edges onto the nodes a settler walks,
  * the starts' headquarters walked through. `flood` keeps the walks' scratch.
@@ -97,6 +99,7 @@ export function compareStarts(map: ComparedMap, flood: WalkFlood): readonly Comp
     hy: start.headquarters.hy,
   }));
   const teams = teamsOf(script);
+  const counts = seatCounts(script.units);
   const measured = new Map(
     starts.map(({ seat, start }) => {
       const at = { hx: start.headquarters.hx, hy: start.headquarters.hy };
@@ -105,7 +108,7 @@ export function compareStarts(map: ComparedMap, flood: WalkFlood): readonly Comp
       const row: ComparedSeat = {
         seat,
         state: 'measured',
-        contents: startContents(start),
+        contents: { people: 0, buildings: 0, ...counts.get(seat), goods: startGoods(start) },
         surroundings: surroundingsOf(terrain, at, builds, map.measure),
         rival: rivalOf(flood.nearest(walking, at, rivals), at, rivals, ground),
       };

@@ -959,8 +959,9 @@ plan on that field.
 
 ### Porównanie startów
 
-Wide layout. One row per player: chip, position, then what the start holds, „Ludzie”, „Budynki” and
-„Zapasy” (the start's people, its buildings with the headquarters, the goods in their stock), then
+Wide layout. One row per player: chip, position, then „Ludzie” and „Budynki” (every person and
+building the player has on the map, the headquarters included) and „Zapasy” (the goods in the stock of
+the start's buildings), then
 „Miejsce pod budowę” (cells), „Drzewa” (the trees a woodcutter fells for wood; the bushes, mushrooms,
 herbs and wheat of the Obiekty category do not count), „Kamień” and „Złoża” (the
 units „Zasoby złóż” writes, the deposits by good under the sum; each good is compared apart, never the
