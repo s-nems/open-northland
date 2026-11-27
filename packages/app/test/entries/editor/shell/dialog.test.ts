@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { type DialogActions, openEditorDialog } from '../../../../src/entries/editor/shell/dialog.js';
+import { setTip } from '../../../../src/hud/dom/parts/dom.js';
+import { TIP_DELAY_MS } from '../../../../src/hud/dom/parts/tip-layer.js';
 
 beforeEach(() => {
   HTMLDialogElement.prototype.showModal = function (this: HTMLDialogElement) {
@@ -69,5 +71,24 @@ describe('a dialog that asks', () => {
     enter(dialog.window);
     expect(ran).toEqual([]);
     expect(closed).toHaveBeenCalledOnce();
+  });
+
+  it('shows the tip of a control inside it, over the editor, and takes its chip along when it closes', () => {
+    vi.useFakeTimers();
+    try {
+      const { dialog } = asking();
+      const waiting = dialog.body.appendChild(document.createElement('button'));
+      setTip(waiting, 'Zapis mapy do pliku jeszcze powstaje.');
+      waiting.dispatchEvent(new MouseEvent('mouseover', { bubbles: true, clientX: 10, clientY: 10 }));
+      vi.advanceTimersByTime(TIP_DELAY_MS);
+      const chip = [...dialog.element.querySelectorAll<HTMLElement>('div')].find(
+        (node) => node.textContent === 'Zapis mapy do pliku jeszcze powstaje.',
+      );
+      expect(chip?.style.display).toBe('block');
+      dialog.close();
+      expect(document.body.textContent).not.toContain('Zapis mapy do pliku jeszcze powstaje.');
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

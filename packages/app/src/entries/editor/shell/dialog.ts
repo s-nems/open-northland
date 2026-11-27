@@ -1,6 +1,8 @@
 import { button, element, write } from '../../../hud/dom/parts/dom.js';
+import { attachTipLayer } from '../../../hud/dom/parts/tip-layer.js';
 import { createHudPlane } from '../../../hud/dom/root.js';
 import { createHudWindow } from '../../../hud/dom/window.js';
+import { createTooltip } from '../../../view/tooltip.js';
 
 /** What can take the keyboard in a dialog. */
 const FOCUSABLE = 'button, input, select, textarea, [tabindex]';
@@ -78,6 +80,9 @@ export function openEditorDialog(spec: EditorDialogSpec): EditorDialog | AskingD
   });
   window.element.classList.add('editor-dialog__window');
   window.element.tabIndex = -1;
+  // The dialog shows over the editor's own tips: its controls say why they wait in a chip of its own.
+  const chip = createTooltip({ parent: dialog });
+  const tips = attachTipLayer(dialog, chip);
 
   let open = true;
   const close = (): void => {
@@ -87,6 +92,8 @@ export function openEditorDialog(spec: EditorDialogSpec): EditorDialog | AskingD
   };
   dialog.addEventListener('close', () => {
     open = false;
+    tips.dispose();
+    chip.destroy();
     dialog.remove();
     spec.closed();
   });

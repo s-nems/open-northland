@@ -35,8 +35,11 @@ export interface Tooltip {
   destroy(): void;
 }
 
-/** The chip is attached to `document.body` and stays hidden until the first `show`. */
-export function createTooltip(opts: { readonly zIndex?: number } = {}): Tooltip {
+/** The chip is attached to `parent`, `document.body` unless given (a modal dialog holds its own, since
+ *  nothing outside the top layer shows over it), and stays hidden until the first `show`. */
+export function createTooltip(
+  opts: { readonly zIndex?: number; readonly parent?: HTMLElement } = {},
+): Tooltip {
   const el = document.createElement('div');
   el.style.cssText = [
     'position:fixed',
@@ -55,7 +58,7 @@ export function createTooltip(opts: { readonly zIndex?: number } = {}): Tooltip 
     'border:1px solid rgba(200,170,110,0.5)',
     'box-shadow:0 1px 4px rgba(0,0,0,0.5)',
   ].join(';');
-  document.body.appendChild(el);
+  (opts.parent ?? document.body).appendChild(el);
   let shownText = '';
   let visible = false;
   // The chip's size follows its text alone, so it is measured when the text or the visibility changes
