@@ -54,7 +54,7 @@ function everyNode(): ScriptDocument {
       weather: [
         { weather: 'rain', min: { hx: 10, hy: 10 }, max: { hx: 20, hy: 20 }, density: 5000 },
         { weather: 'snow', min: { hx: 100, hy: 100 }, max: { hx: 130, hy: 110 }, density: 10_000 },
-        { weather: 'sand', min: { hx: 125, hy: 125 }, max: { hx: 159, hy: 139 }, density: 2500 },
+        { weather: 'sand', min: { hx: 125, hy: 125 }, max: { hx: 158, hy: 138 }, density: 2500 },
       ],
     },
     modules: {
@@ -216,6 +216,53 @@ describe('moved script', () => {
       });
       expect(lost.weather).toEqual({ clipped: 0, removed: 0 });
     }
+  });
+
+  it('keeps a weather area that reaches an edge at the edge on every side a growth adds to', () => {
+    // As the original stores a whole-map area: from the first node to one past the last.
+    const whole = {
+      weather: 'rain',
+      min: { hx: 0, hy: 0 },
+      max: { hx: 160, hy: 140 },
+      density: 5000,
+    } as const;
+    const script = ScriptDocument.parse({
+      ...everyNode(),
+      start: { ...everyNode().start, weather: [whole] },
+    });
+    for (const anchor of ['nw', 'n', 'ne', 'w', 'c', 'e', 'sw', 's', 'se'] as const) {
+      const frame = resizeFrame(SIZE, { width: SIZE.width + 5, height: SIZE.height + 4, anchor });
+      const { script: moved, lost } = movedScript(script, SIZE, frame, nodeShift(frame));
+      expect(lost.weather, anchor).toEqual({ clipped: 0, removed: 0 });
+      expect(moved.start.weather, anchor).toEqual([{ ...whole, max: { hx: 170, hy: 148 } }]);
+    }
+    // A crop cuts it down on the sides it takes, and it still reaches every edge.
+    const frame = resizeFrame(SIZE, { width: 70, height: 70, anchor: 'e' });
+    const { script: moved, lost } = movedScript(script, SIZE, frame, nodeShift(frame));
+    expect(lost.weather).toEqual({ clipped: 1, removed: 0 });
+    expect(moved.start.weather).toEqual([{ ...whole, max: { hx: 140, hy: 140 } }]);
+  });
+
+  it('cuts down only a weather area the frame cuts and moves one within the map whole', () => {
+    const inner = {
+      weather: 'snow',
+      min: { hx: 4, hy: 6 },
+      max: { hx: 150, hy: 130 },
+      density: 5000,
+    } as const;
+    const script = ScriptDocument.parse({
+      ...everyNode(),
+      start: { ...everyNode().start, weather: [inner] },
+    });
+    const grown = resizeFrame(SIZE, { width: SIZE.width + 5, height: SIZE.height, anchor: 'e' });
+    expect(movedScript(script, SIZE, grown, nodeShift(grown)).script.start.weather).toEqual([
+      { ...inner, min: { hx: 14, hy: 6 }, max: { hx: 160, hy: 130 } },
+    ]);
+    // Three cells off the west take the area's first two node columns.
+    const cut = resizeFrame(SIZE, { width: SIZE.width - 3, height: SIZE.height, anchor: 'e' });
+    const { script: moved, lost } = movedScript(script, SIZE, cut, nodeShift(cut));
+    expect(lost.weather).toEqual({ clipped: 1, removed: 0 });
+    expect(moved.start.weather).toEqual([{ ...inner, min: { hx: 0, hy: 6 }, max: { hx: 144, hy: 130 } }]);
   });
 
   it('takes out exactly what a crop cuts off, with every field that names it emptied', () => {

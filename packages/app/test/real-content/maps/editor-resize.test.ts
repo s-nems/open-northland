@@ -21,7 +21,7 @@ import {
   type ResizeRequest,
 } from '@open-northland/editor/model';
 import { deleteRules, hasEmptyField } from '@open-northland/editor/rules';
-import { commitResize, planResize } from '@open-northland/editor/terrain';
+import { commitResize, losesAnything, planResize, previewResize } from '@open-northland/editor/terrain';
 import { fx } from '@open-northland/sim';
 import { describe, expect, it, vi } from 'vitest';
 import type { ContentIr } from '../../../src/content/ir/rows.js';
@@ -161,7 +161,29 @@ function withoutEmptyPosts(script: ScriptDocument): ScriptDocument {
   return { ...script, computer };
 }
 
+/** The sides a growth adds to, by the side the map keeps. */
+const GROWN_SIDES = { s: 'north', n: 'south', e: 'west', w: 'east' } as const;
+
 describe.skipIf(!hasRealIr())('a resized served map', () => {
+  it('walhalla grows on every side and loses nothing: its whole-map snow reaches the new edges', async () => {
+    const { model } = await openSample('walhalla');
+    const { width, height } = model.main.terrain;
+    const [snow] = model.main.script.start.weather;
+    // The original stores it from the first node to one past the last.
+    expect(snow).toMatchObject({ min: { hx: 0, hy: 0 }, max: { hx: 2 * width, hy: 2 * height } });
+    for (const [anchor, side] of Object.entries(GROWN_SIDES) as [keyof typeof GROWN_SIDES, string][]) {
+      const request = { width: width + GROWN, height: height + GROWN, anchor };
+      expect(losesAnything(previewResize(model, null, request).lost), side).toBe(false);
+      const grown = {
+        width: request.width * HALF_CELLS_PER_CELL,
+        height: request.height * HALF_CELLS_PER_CELL,
+      };
+      expect(planResize(model, null, request).script.start.weather, side).toEqual([
+        { ...snow, max: { hx: grown.width, hy: grown.height } },
+      ]);
+    }
+  });
+
   it.each(SAMPLE_MAPS)(
     '%s: grows and crops as one step each, reads as a map and plays as the game loads it',
     async (mapId) => {

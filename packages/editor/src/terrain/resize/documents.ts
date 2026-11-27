@@ -92,7 +92,7 @@ export function movedScript(
     });
   const lostUnits = script.units.filter((unit) => cut.has(unit.id));
   const { links } = removalEffects(script, cut);
-  const weather = movedWeather(script, frame);
+  const weather = movedWeather(script, from, frame);
   const modules = movedModules(script.modules, move);
   const positions = movedStartPositions(weather.script.unparsed, move);
   const moved: ScriptDocument = {
@@ -117,35 +117,58 @@ export function movedScript(
   };
 }
 
-/** The script's weather areas moved and cut down to the map; an area none of which is left goes, with the
- *  weather lines kept as written standing where they stood. */
+/**
+ * One side of a weather area on one axis moved by `shift` nodes from a map of `nodes` to one of `next`:
+ * an edge at or past the old map's edge stays as far past the new one, as the original stores a
+ * whole-map area one node past its last; an edge within the map moves and is cut down to it. Null for
+ * an area that held no node of the old map on this axis or holds none of the new one.
+ */
+function movedSpan(
+  [min, max]: readonly [number, number],
+  shift: number,
+  nodes: number,
+  next: number,
+): { readonly min: number; readonly max: number; readonly cut: boolean } | null {
+  const [last, nextLast] = [nodes - 1, next - 1];
+  // The nodes of the old map the area covers, where they land.
+  const [first, end] = [Math.max(min, 0) + shift, Math.min(max, last) + shift];
+  if (first > end || end < 0 || first > nextLast) return null;
+  return {
+    min: min <= 0 ? min : Math.max(first, 0),
+    max: max >= last ? max - last + nextLast : Math.min(end, nextLast),
+    cut: first < 0 || end > nextLast,
+  };
+}
+
+/** The script's weather areas moved as the map moves under them: an area the frame cuts is cut down to
+ *  the map, an area none of which is left goes, with the weather lines kept as written standing where
+ *  they stood. */
 function movedWeather(
   script: ScriptDocument,
+  from: CellSize,
   frame: ResizeFrame,
 ): { readonly script: ScriptDocument; readonly lost: ScriptLosses['weather'] } {
-  const dx = frame.west * HALF_CELLS_PER_CELL;
-  const dy = frame.north * HALF_CELLS_PER_CELL;
-  const lastX = frame.width * HALF_CELLS_PER_CELL - 1;
-  const lastY = frame.height * HALF_CELLS_PER_CELL - 1;
-  const clamp = (value: number, last: number) => Math.min(Math.max(value, 0), last);
   let clipped = 0;
   const gone: number[] = [];
   const weather = script.start.weather.map((area, at) => {
-    const min = { hx: area.min.hx + dx, hy: area.min.hy + dy };
-    const max = { hx: area.max.hx + dx, hy: area.max.hy + dy };
-    const kept = {
-      min: { hx: clamp(min.hx, lastX), hy: clamp(min.hy, lastY) },
-      max: { hx: clamp(max.hx, lastX), hy: clamp(max.hy, lastY) },
-    };
-    if (max.hx < 0 || max.hy < 0 || min.hx > lastX || min.hy > lastY) gone.push(at);
-    else if (
-      kept.min.hx !== min.hx ||
-      kept.min.hy !== min.hy ||
-      kept.max.hx !== max.hx ||
-      kept.max.hy !== max.hy
-    )
-      clipped++;
-    return { ...area, ...kept };
+    const x = movedSpan(
+      [area.min.hx, area.max.hx],
+      frame.west * HALF_CELLS_PER_CELL,
+      from.width * HALF_CELLS_PER_CELL,
+      frame.width * HALF_CELLS_PER_CELL,
+    );
+    const y = movedSpan(
+      [area.min.hy, area.max.hy],
+      frame.north * HALF_CELLS_PER_CELL,
+      from.height * HALF_CELLS_PER_CELL,
+      frame.height * HALF_CELLS_PER_CELL,
+    );
+    if (x === null || y === null) {
+      gone.push(at);
+      return area;
+    }
+    if (x.cut || y.cut) clipped++;
+    return { ...area, min: { hx: x.min, hy: y.min }, max: { hx: x.max, hy: y.max } };
   });
   let next: ScriptDocument = { ...script, start: { ...script.start, weather } };
   // From the last, so each index still names its area.
