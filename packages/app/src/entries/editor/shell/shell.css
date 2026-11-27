@@ -847,11 +847,6 @@
 .on-hud .editor-popover .on-section:first-child {
   margin-top: 0;
 }
-.on-hud .editor-library {
-  display: grid;
-  gap: 12px;
-  width: 340px;
-}
 .on-hud .editor-help {
   width: 640px;
 }

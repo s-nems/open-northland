@@ -44,6 +44,7 @@ export const save = {
     retry: 'Erneut versuchen',
     saveAsNew: 'Als neue Karte speichern',
     openStored: 'Gespeicherte Fassung laden',
+    openLibrary: 'Meine Karten öffnen',
   },
   saveKey: 'Strg+S',
   toast: {

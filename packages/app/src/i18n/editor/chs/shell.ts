@@ -27,7 +27,6 @@ export const shell = {
   loadingTip: '按住鼠标中键，或按住空格键和鼠标左键，即可移动地图。滚轮会以光标所在处为中心缩放。',
   library: '我的地图',
   libraryTip: '你的所有地图，以及返回菜单',
-  libraryNotBuilt: '你的地图列表仍在制作中。目前可以在游戏的地图列表中找到已保存的地图。',
   stagesLabel: '地图的工作阶段',
   stageState: {
     empty: '尚无内容',

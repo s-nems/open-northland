@@ -1,0 +1,106 @@
+/* „Moje mapy” over the open map: a window that fills the screen, its bar above a grid of cards that
+   scrolls on its own. Sizes are design px. */
+.editor-library .on-hud .editor-dialog__window {
+  height: calc(100% - 56px);
+  overflow: hidden;
+}
+.editor-library .on-hud .editor-dialog__window > .on-window__body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
+  overflow: hidden;
+}
+.on-hud .editor-library__bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.on-hud .editor-library__search {
+  flex: 1 1 260px;
+}
+.on-hud .editor-library__binhead {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+}
+.on-hud .editor-library__grid {
+  display: grid;
+  flex: 1;
+  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+  gap: 12px;
+  align-content: start;
+  min-height: 0;
+  padding: 2px 4px 2px 2px;
+  overflow-y: auto;
+}
+.on-hud .editor-library__empty {
+  grid-column: 1 / -1;
+}
+.on-hud .editor-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px;
+  border: 1px solid var(--bronze);
+  border-radius: 3px;
+  background: #0f1512;
+}
+.on-hud .editor-card--unreadable,
+.on-hud .editor-card--binned {
+  border-style: dashed;
+}
+.on-hud .editor-card__name {
+  margin: 0;
+  color: var(--text-hi);
+  font-family: var(--font-title);
+  font-size: 17px;
+  overflow-wrap: anywhere;
+}
+.on-hud .editor-card__line,
+.on-hud .editor-card__copy {
+  margin: 0;
+  color: var(--text);
+  font-size: 13px;
+  line-height: 1.35;
+}
+.on-hud .editor-card__copy {
+  color: var(--muted);
+}
+.on-hud .editor-card__problem {
+  margin: 0;
+  color: var(--warning);
+  font-size: 13px;
+  line-height: 1.35;
+}
+.on-hud .editor-card__open {
+  align-self: flex-start;
+  margin: 0;
+  padding: 1px 8px;
+  border: 1px solid var(--bronze-hi);
+  border-radius: 999px;
+  color: var(--bronze-hi);
+  font-size: 12px;
+}
+.on-hud .editor-card__actions {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: 6px;
+}
+.on-hud .editor-card__actions + .editor-card__actions {
+  margin-top: -2px;
+}
+.on-hud .editor-card__glyph {
+  display: inline-flex;
+  margin-right: 4px;
+}
+.editor-library .on-hud .editor-toasts {
+  bottom: 14px;
+}
+.on-hud :is(.editor-library__binhead, .editor-library__note)[hidden] {
+  display: none;
+}

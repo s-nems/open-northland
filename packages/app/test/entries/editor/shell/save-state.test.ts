@@ -134,6 +134,7 @@ function mounted(saver: MapSaver) {
   const toasts: string[] = [];
   const opened: string[] = [];
   const holds: boolean[] = [];
+  const library = { opened: 0 };
   const time = handClock();
   let change: () => void = () => undefined;
   const state = createSaveState({
@@ -148,6 +149,9 @@ function mounted(saver: MapSaver) {
     copyStamp: () => COPY,
     onOpen: (mapId) => opened.push(mapId),
     hold: (held) => holds.push(held),
+    openLibrary: () => {
+      library.opened++;
+    },
     changes: (listener) => {
       change = listener;
       return () => undefined;
@@ -169,7 +173,7 @@ function mounted(saver: MapSaver) {
     change();
     time.advance(AUTOSAVE_QUIET_MS);
   };
-  return { state, control, toasts, opened, holds, press, dialogText, editAndRest };
+  return { state, control, toasts, opened, holds, press, dialogText, editAndRest, library };
 }
 
 const settled = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0));
@@ -214,7 +218,7 @@ describe('the save state of the top bar', () => {
 
   it('says a save failed in a toast and keeps the cause under the state', async () => {
     const { saver, calls, turn } = saverIn({ status: 'unsaved', unsaved: true });
-    const { state, toasts, control } = mounted(saver);
+    const { state, toasts, control, press, library } = mounted(saver);
     const failure: SaveFailure = { kind: 'full', where: 'disk', needs: 26 * 1024 * 1024 };
     calls.next = { saved: false, failure };
     state.shortcut();
@@ -225,6 +229,9 @@ describe('the save state of the top bar', () => {
     expect(state.popover.body.textContent).toContain('Za mało miejsca na dysku na tę mapę (26 MiB).');
     expect(state.popover.body.textContent).toContain('Spróbuj ponownie');
     expect(state.popover.body.querySelector('details')).toBeNull();
+    // „Otwórz Moje mapy”, where the author can make room.
+    press('Otwórz Moje mapy');
+    expect(library.opened).toBe(1);
   });
 
   it('keeps the technical text of a failure behind „Szczegóły”', () => {

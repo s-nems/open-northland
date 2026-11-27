@@ -52,6 +52,8 @@ export interface SaveStateDeps {
   readonly onOpen: (mapId: string) => void;
   /** Holds the editor still, its map and panels taking no input, or lets it go. */
   readonly hold: (held: boolean) => void;
+  /** Opens „Moje mapy”, where the author can make room by removing maps. */
+  readonly openLibrary: () => void;
   /** Calls `listener` after each change of the map; the answer stops it. */
   readonly changes: (listener: () => void) => () => void;
   /** Whether an edit is under way, which no autosave interrupts. */
@@ -166,6 +168,7 @@ export function createSaveState(deps: SaveStateDeps): SaveState {
     retry: () => void save(),
     saveAsNew: () => void saveAsNew(deps.onOpen),
     openStored: askToOpenStored,
+    openLibrary: () => deps.openLibrary(),
   };
 
   const show = (): void => {

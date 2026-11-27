@@ -1,4 +1,5 @@
-import { buildingFootprintFor } from '@open-northland/data';
+import { buildingFootprintFor, type MapText } from '@open-northland/data';
+import type { MapContentNames } from '@open-northland/data/map-format';
 import { createHistory } from '@open-northland/editor/history';
 import { headquartersOf } from '@open-northland/editor/players';
 import { type Camera, createWindowPixiApp } from '@open-northland/render';
@@ -6,7 +7,7 @@ import type { Application } from 'pixi.js';
 import { loadIr } from '../../../content/ir/load.js';
 import type { ContentIr } from '../../../content/ir/rows.js';
 import { mapContentNamesOf } from '../../../content/map/loader.js';
-import { loadMapSources } from '../../../content/map-source/index.js';
+import { installedMapStore, loadMapSources } from '../../../content/map-source/index.js';
 import { loadVertexPalette } from '../../../content/vertex-palette.js';
 import { createGoodIconPainter } from '../../../hud/dom/good-art.js';
 import { mountHudDomRoot } from '../../../hud/dom/root.js';
@@ -31,11 +32,13 @@ import { haltOnMissingContent, haltOnMissingGraphics } from '../../../view/runti
 import { createWorldTeardown } from '../../../view/runtime/world-teardown.js';
 import { readStoredSettings, windowBacking } from '../../../view/settings/store.js';
 import { type CellGrid, cellUnder } from '../layers/cells.js';
+import { createMapCopier, workerLibraryLink } from '../library/copier.js';
 import { showEditorNotice } from '../notice.js';
 import { EDITOR_PARAM } from '../param.js';
 import { copyTitle } from '../save/copy-name.js';
 import { loweringRowsOf } from '../save/lowering-rows.js';
 import { copyStamp, type OpenedMap, openMapForEditing, saveStamp } from '../save/open.js';
+import { keepLibrary, libraryKept } from '../save/persist.js';
 import { createMapSaver, workerSaveLink } from '../save/saver.js';
 import { type CursorPosition, mountEditorShell, type ShellWorld } from '../shell/index.js';
 import { objectsContent } from '../stages/objects/content.js';
@@ -133,16 +136,29 @@ export async function openMapView(
     await linkWorldPrograms(app.renderer, shaders, scene.world.canShowNight, () =>
       boot.begin('nightShaders'),
     );
-    const ruleMaps = mapChoices(
-      (await maps).map((source) => source.entry),
-      mapTextLanguage(currentLocale()),
-    );
-    mountMapView(canvas, app, params, opened, ir, scene, words, mapId, ruleMaps);
+    const known = (await maps).map((source) => source.entry);
+    const ruleMaps = mapChoices(known, mapTextLanguage(currentLocale()));
+    const gameNames = new Map(known.map((entry) => [entry.id, entry.name]));
+    mountMapView(canvas, app, params, opened, ir, scene, words, mapId, {
+      ruleMaps,
+      names,
+      gameMapName: (id) => gameNames.get(id),
+    });
     mounted = true;
   } finally {
     if (!mounted) app.destroy(false, { children: true });
   }
   await boot.finish();
+}
+
+/** What the view knows of the game's maps and content beside the open map. */
+interface KnownMaps {
+  /** The maps the mode form offers. */
+  readonly ruleMaps: readonly MapChoice[];
+  /** The content names a map's documents are checked against. */
+  readonly names: MapContentNames;
+  /** The name of a map the game lists. */
+  readonly gameMapName: (mapId: string) => MapText | undefined;
 }
 
 /** The camera and the editor's shell over the drawn map, until the author leaves. */
@@ -155,7 +171,7 @@ function mountMapView(
   scene: MapScene,
   words: EditorMessages,
   mapId: string,
-  ruleMaps: readonly MapChoice[],
+  { ruleMaps, names, gameMapName }: KnownMaps,
 ): void {
   const { renderer, elevation, world, colours } = scene;
   const terrainGrid = scene.ground.drawn;
@@ -231,14 +247,16 @@ function mountMapView(
     onGroundSettled: () => shell.groundSettled(),
   });
   const history = settlingHistory(createHistory(), bridge.settle);
+  const loweringRows = loweringRowsOf(ir);
+  const revision = (): string => crypto.randomUUID();
   const saver = createMapSaver({
     model,
     stored,
-    content: loweringRowsOf(ir),
+    content: loweringRows,
     connect: workerSaveLink,
     desktopPort: desktopMapsPort,
     stamp: saveStamp,
-    revision: () => crypto.randomUUID(),
+    revision,
     history,
     // Against every map the game lists, its own and the library's; lists the page cannot read name none.
     copyTitle: async (title) => {
@@ -253,6 +271,8 @@ function mountMapView(
   let addressed = stored;
   const followSaves = (): void => {
     holdDocument(saver.unsaved);
+    // The browser is asked to keep the library once it holds the open map.
+    if (saver.stored) void keepLibrary();
     if (addressed || !saver.stored) return;
     addressed = true;
     const url = new URL(window.location.href);
@@ -260,6 +280,7 @@ function mountMapView(
     replaceEntryUrl(url);
   };
   const stopFollowingSaves = saver.listen(followSaves);
+  followSaves();
   const releaseUpdatePlace = holdEditorPlace(() => saver.unsaved);
   const shell = mountEditorShell({
     root,
@@ -308,6 +329,20 @@ function mountMapView(
     saver,
     copyOf,
     copyStamp,
+    library: {
+      store: installedMapStore,
+      gameMapName,
+      copier: createMapCopier({
+        connect: workerLibraryLink,
+        content: loweringRows,
+        names,
+        desktopPort: desktopMapsPort,
+        revision,
+      }),
+      kept: () => libraryKept(),
+      revision,
+      now: () => Date.now(),
+    },
     onOpen(id) {
       const search = carriedParams();
       search.set(EDITOR_PARAM, id);

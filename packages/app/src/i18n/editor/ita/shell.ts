@@ -29,8 +29,6 @@ export const shell = {
     'Sposti la mappa con il tasto centrale del mouse, oppure con Spazio e il tasto sinistro. La rotellina ingrandisce dove si trova il cursore.',
   library: 'Le mie mappe',
   libraryTip: 'Tutte le tue mappe e il ritorno al menu',
-  libraryNotBuilt:
-    "L'elenco delle tue mappe è ancora in costruzione. Per ora trovi le mappe salvate nel gioco, nell'elenco delle mappe.",
   stagesLabel: 'Fasi di lavoro sulla mappa',
   stageState: {
     empty: 'ancora niente',

@@ -28,8 +28,6 @@ export const shell = {
     'Move the map with the middle mouse button, or with Space and the left button. The wheel zooms in where the cursor is.',
   library: 'My maps',
   libraryTip: 'All your maps, and the way back to the menu',
-  libraryNotBuilt:
-    'The list of your maps is still being built. For now you will find your saved maps in the game, in the map list.',
   stagesLabel: 'Stages of work on the map',
   stageState: {
     empty: 'nothing yet',

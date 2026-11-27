@@ -42,6 +42,7 @@ export const save = {
     retry: 'Spróbuj ponownie',
     saveAsNew: 'Zapisz jako nową mapę',
     openStored: 'Wczytaj zapisaną wersję',
+    openLibrary: 'Otwórz Moje mapy',
   },
   saveKey: 'Ctrl+S',
   toast: {

@@ -1,0 +1,87 @@
+export const library = {
+  title: 'Meine Karten',
+  subtitle: 'Diese Karten stehen auch in der Kartenliste des Spiels.',
+  close: 'Zurück zur Karte',
+  binToggle: 'Papierkorb ({count})',
+  binTip: 'Aus der Liste entfernte Karten. Der Papierkorb behält sie {days} Tage.',
+  search: {
+    placeholder: 'Karte suchen…',
+    label: 'Karte suchen',
+    tip: 'Sucht in den Kartennamen, in jeder ihrer Sprachen',
+  },
+  order: { label: 'Reihenfolge', recent: 'Zuletzt geändert', name: 'Nach Name' },
+  kind: { skirmish: 'Gefecht', scenario: 'Szenario' },
+  cells: '{width} x {height} Felder',
+  players: { one: '{count} Spieler', few: '{count} Spieler', many: '{count} Spieler' },
+  savedToday: 'heute, {time}',
+  size: '{size} MiB',
+  copyOf: 'Kopie der Karte „{name}“',
+  copyOfGone: 'Kopie einer Karte, die es nicht mehr gibt',
+  openNow: 'Gerade geöffnet',
+  unnamed: 'Karte ohne Namen',
+  missing: 'Ein Teil der Dateien dieser Karte fehlt, deshalb lässt sie sich nicht öffnen.',
+  unreadable: {
+    newer: 'Mit einer neueren Version des Spiels gespeichert. Aktualisiere das Spiel, um sie zu öffnen.',
+    older:
+      'Mit einer früheren Version des Editors gespeichert. Diese Version des Spiels öffnet sie nicht und entfernt sie beim nächsten Speichern einer Karte.',
+    broken:
+      'Die gespeicherten Daten dieser Karte sind beschädigt, deshalb lässt sie sich nicht öffnen. Diese Version des Spiels entfernt sie beim nächsten Speichern einer Karte.',
+  },
+  action: {
+    open: 'Öffnen',
+    play: 'Spielen',
+    duplicate: 'Duplizieren',
+    exportFile: 'In Datei speichern',
+    remove: 'Entfernen',
+    restore: 'Wiederherstellen',
+  },
+  exportWaits: 'Das Speichern einer Karte in eine Datei entsteht noch.',
+  removeOpen: 'Diese Karte lässt sich nicht entfernen, solange sie im Editor geöffnet ist.',
+  duplicating: 'Dupliziere…',
+  toast: {
+    binned: '„{name}“ ist im Papierkorb. Der Papierkorb behält Karten {days} Tage.',
+    restored: 'Karte „{name}“ wiederhergestellt.',
+    duplicated: 'Karte als „{name}“ dupliziert.',
+    removedForGood: {
+      one: '{count} Karte endgültig entfernt.',
+      few: '{count} Karten endgültig entfernt.',
+      many: '{count} Karten endgültig entfernt.',
+    },
+    changed:
+      'Diese Karte wurde inzwischen in einem anderen Fenster geändert, deshalb blieb sie unberührt. Die Liste zeigt sie so, wie sie jetzt ist.',
+    keptChanged:
+      'Karten, die inzwischen in einem anderen Fenster geändert wurden, blieben, wo sie jetzt sind.',
+    failed:
+      'Die Kartenliste ließ sich nicht ändern. Die Liste zeigt die Karten so, wie sie gespeichert sind.',
+  },
+  copyFailed: {
+    unreadable: 'Diese Karte lässt sich nicht öffnen, deshalb lässt sie sich nicht duplizieren.',
+    full: 'Nicht genug Platz für eine Kopie dieser Karte ({needs} MiB).',
+    failed: 'Die Karte ließ sich nicht duplizieren.',
+    noDataPack:
+      'Diese Version des Spiels kennt ihr Datenpaket nicht, deshalb dupliziert sie die Karte nicht.',
+  },
+  bin: {
+    note: 'Eine Karte im Papierkorb steht nicht in der Kartenliste des Spiels. Der Papierkorb entfernt sie {days} Tage nach dem Entfernen endgültig.',
+    since: 'Im Papierkorb seit {date}. Endgültig weg am {until}.',
+    empty: 'Der Papierkorb ist leer.',
+    emptyAction: 'Papierkorb leeren',
+    emptyTitle: 'Papierkorb leeren?',
+    emptyBody: {
+      one: '{count} Karte ist dann endgültig weg. Das lässt sich nicht rückgängig machen.',
+      few: '{count} Karten sind dann endgültig weg. Das lässt sich nicht rückgängig machen.',
+      many: '{count} Karten sind dann endgültig weg. Das lässt sich nicht rückgängig machen.',
+    },
+    confirm: 'Endgültig entfernen',
+    cancel: 'Abbrechen',
+  },
+  removeMissing: {
+    title: 'Karte „{name}“ endgültig entfernen?',
+    body: 'Ihre Dateien fehlen, deshalb lässt sie sich weder öffnen noch in den Papierkorb legen. Das lässt sich nicht rückgängig machen.',
+  },
+  none: 'Du hast noch keine gespeicherte Karte. Speichere die geöffnete Karte, dann erscheint sie hier.',
+  noMatch: 'Nichts passt zu dieser Suche.',
+  unavailable: 'Die Kartenliste ließ sich nicht lesen.',
+  mayEvict:
+    'Der Browser hat nicht zugesagt, diese Karten zu behalten: Wenn ihm der Platz ausgeht, kann er sie ohne Nachfrage entfernen. Du kannst es in den Einstellungen dieser Seite im Browser erlauben (dauerhafte Speicherung).',
+} as const;

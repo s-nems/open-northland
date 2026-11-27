@@ -42,6 +42,7 @@ export const save = {
     retry: 'Попробовать снова',
     saveAsNew: 'Сохранить как новую карту',
     openStored: 'Загрузить сохранённую версию',
+    openLibrary: 'Открыть «Мои карты»',
   },
   saveKey: 'Ctrl+S',
   toast: {

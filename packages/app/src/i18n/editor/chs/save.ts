@@ -41,6 +41,7 @@ export const save = {
     retry: '重试',
     saveAsNew: '另存为新地图',
     openStored: '载入已保存的版本',
+    openLibrary: '打开“我的地图”',
   },
   saveKey: 'Ctrl+S',
   toast: {

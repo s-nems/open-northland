@@ -27,8 +27,8 @@ export interface SaveView {
 /** What a refused save offers: another try where the store may take it, and a way out that writes
  *  over nothing where the stored map is another's or gone. */
 const REFUSED_ACTIONS: Readonly<Record<SaveFailure['kind'], readonly SaveAction[]>> = {
-  full: ['retry'],
-  failed: ['retry'],
+  full: ['retry', 'openLibrary'],
+  failed: ['retry', 'openLibrary'],
   changed: ['saveAsNew', 'openStored'],
   removed: ['saveAsNew'],
 };
@@ -38,7 +38,7 @@ const BYTES_PER_MIB = 1024 * 1024;
 const LEAST_MIB = 0.1;
 
 /** `bytes` in MiB as `tag`'s language writes a number, to one decimal place. */
-function mib(bytes: number, tag: string): string {
+export function mibText(bytes: number, tag: string): string {
   const value = Math.max(LEAST_MIB, bytes / BYTES_PER_MIB);
   return new Intl.NumberFormat(tag, { maximumFractionDigits: 1 }).format(value);
 }
@@ -57,7 +57,7 @@ export function saveTime(at: string, tag: string, now: Date = new Date()): strin
 export function saveCause(failure: SaveFailure, words: SaveWords, tag: string): string {
   switch (failure.kind) {
     case 'full':
-      return formatMessage(words.cause[failure.where], { needs: mib(failure.needs, tag) });
+      return formatMessage(words.cause[failure.where], { needs: mibText(failure.needs, tag) });
     case 'changed':
       return words.cause.changed;
     case 'removed':

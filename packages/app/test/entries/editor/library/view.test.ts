@@ -1,0 +1,200 @@
+// @vitest-environment jsdom
+import { IDBFactory, IDBKeyRange } from 'fake-indexeddb';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { CONTENT_NAMES } from '../../../../../editor/test/fixtures/map.js';
+import { LOWERING } from '../../../../../editor/test/io/support.js';
+import { createInstalledMapStore, type InstalledMapStore } from '../../../../src/content/map-source/store.js';
+import { BIN_KEEPS_DAYS } from '../../../../src/entries/editor/library/cards.js';
+import { createMapCopier } from '../../../../src/entries/editor/library/copier.js';
+import { createLibrary, type Library } from '../../../../src/entries/editor/library/view.js';
+import { type EditorMessages, loadEditorMessages } from '../../../../src/i18n/editor/index.js';
+import {
+  COPY_ID,
+  copiedModel,
+  directLink,
+  PACK,
+  SAVED,
+  saverOf,
+  storeRevision,
+  watchedStorage,
+} from '../save/support.js';
+
+const DAY = 24 * 60 * 60 * 1000;
+const NOW = Date.parse('2026-11-27T10:00:00Z');
+const OTHER_ID = '3d4e5f60-7182-4c9d-8e0f-2a3b4c5d6e7f';
+
+let words: EditorMessages;
+beforeAll(async () => {
+  words = await loadEditorMessages('pol');
+});
+beforeEach(() => {
+  vi.stubGlobal('indexedDB', new IDBFactory());
+  vi.stubGlobal('IDBKeyRange', IDBKeyRange);
+  HTMLDialogElement.prototype.showModal = function (this: HTMLDialogElement) {
+    this.open = true;
+  };
+  HTMLDialogElement.prototype.close = function (this: HTMLDialogElement) {
+    this.open = false;
+    this.dispatchEvent(new Event('close'));
+  };
+});
+afterEach(() => {
+  vi.unstubAllGlobals();
+  document.body.replaceChildren();
+});
+
+/** A library of two saved maps, the first open in the editor. */
+async function twoMaps(): Promise<{
+  store: InstalledMapStore;
+  library: Library;
+  opened: string[];
+  left: number[];
+}> {
+  const { storage, open } = watchedStorage();
+  await saverOf(copiedModel(), false, () => directLink(open)).save();
+  await saverOf(copiedModel(), false, () => directLink(open)).saveCopy({
+    id: OTHER_ID,
+    made: SAVED,
+    pack: PACK,
+  });
+  const store = createInstalledMapStore(storage, { budget: null });
+  const opened: string[] = [];
+  const left: number[] = [];
+  const library = createLibrary({
+    words,
+    scale: () => 1,
+    store: () => store,
+    openMapId: () => COPY_ID,
+    gameMapName: () => undefined,
+    copier: createMapCopier({
+      connect: () => {
+        throw new Error('no copies here');
+      },
+      content: LOWERING,
+      names: CONTENT_NAMES,
+      desktopPort: () => null,
+      revision: storeRevision,
+    }),
+    copyStamp: () => null,
+    revision: storeRevision,
+    now: () => NOW,
+    kept: async () => false,
+    open: (mapId) => opened.push(mapId),
+    leave: () => left.push(1),
+    closed: () => undefined,
+  });
+  return { store, library, opened, left };
+}
+
+const cards = (): HTMLElement[] => [
+  ...document.querySelectorAll<HTMLElement>('.editor-library .editor-card'),
+];
+const cardOf = (mapId: string): HTMLElement | undefined =>
+  cards().find((card) => card.dataset.mapId === mapId);
+const press = (within: Element | undefined, label: string): void => {
+  const found = [...(within ?? document).querySelectorAll<HTMLButtonElement>('button')].find(
+    (node) => node.textContent === label,
+  );
+  if (found === undefined) throw new Error(`no button „${label}”`);
+  found.focus();
+  found.click();
+};
+
+describe('„Moje mapy”', () => {
+  it('lists the maps, opens another through the way that asks first, and refuses to remove the open one', async () => {
+    const { library, opened } = await twoMaps();
+    library.show();
+    await vi.waitFor(() => expect(cards()).toHaveLength(2));
+    expect(cardOf(COPY_ID)?.textContent).toContain('Otwarta teraz');
+    expect(document.querySelector('.editor-library__note')?.hasAttribute('hidden')).toBe(false);
+    const remove = [...(cardOf(COPY_ID)?.querySelectorAll('button') ?? [])].find(
+      (node) => node.textContent === 'Usuń',
+    );
+    expect(remove?.getAttribute('aria-disabled')).toBe('true');
+    remove?.click();
+    press(cardOf(OTHER_ID), 'Otwórz');
+    expect(opened).toEqual([OTHER_ID]);
+    press(cardOf(COPY_ID), 'Otwórz');
+    expect(library.shown).toBe(false);
+  });
+
+  it('moves a map into the bin with „Przywróć” in a toast, keeps the keyboard on a card, and brings it back', async () => {
+    const { library, store } = await twoMaps();
+    library.show();
+    await vi.waitFor(() => expect(cards()).toHaveLength(2));
+    press(cardOf(OTHER_ID), 'Usuń');
+    await vi.waitFor(() => expect(cards()).toHaveLength(1));
+    const toast = document.querySelector('.editor-library .editor-toast');
+    expect(toast?.textContent).toContain(`jest w koszu. Kosz trzyma mapy ${BIN_KEEPS_DAYS} dni.`);
+    expect(document.activeElement?.closest('.editor-card')).not.toBeNull();
+    expect((await store.list()).find((record) => record.mapId === OTHER_ID)?.editor?.binnedAt).toBe(NOW);
+    press(toast ?? undefined, 'Przywróć');
+    await vi.waitFor(() => expect(cards()).toHaveLength(2));
+    expect((await store.list()).every((record) => record.editor?.binnedAt === null)).toBe(true);
+  });
+
+  it('empties the bin only after asking, and lets a map go once its time there ran out', async () => {
+    const { library, store } = await twoMaps();
+    const [, other] = await store.list();
+    if (other?.editor === undefined) throw new Error('the second map is missing');
+    await store.update(
+      { ...other, revision: storeRevision(), editor: { ...other.editor, binnedAt: NOW - DAY } },
+      new Map(),
+      other.revision,
+    );
+    library.show();
+    await vi.waitFor(() => expect(cards()).toHaveLength(1));
+    press(document.querySelector('.editor-library__bar') ?? undefined, 'Kosz (1)');
+    expect(cards()).toHaveLength(1);
+    press(document.querySelector('.editor-library__binhead') ?? undefined, 'Opróżnij kosz');
+    const question = [...document.querySelectorAll('dialog')].at(-1);
+    expect(question?.textContent).toContain('1 mapa zniknie na zawsze. Tego nie da się cofnąć.');
+    press(question, 'Anuluj');
+    expect(await store.list()).toHaveLength(2);
+    press(document.querySelector('.editor-library__binhead') ?? undefined, 'Opróżnij kosz');
+    press([...document.querySelectorAll('dialog')].at(-1), 'Usuń na zawsze');
+    await vi.waitFor(async () => expect(await store.list()).toHaveLength(1));
+    library.close();
+
+    // A map binned longer ago than the bin keeps leaves when the library opens.
+    const [kept] = await store.list();
+    if (kept?.editor === undefined) throw new Error('the open map is missing');
+    await store.update(
+      {
+        ...kept,
+        revision: storeRevision(),
+        editor: { ...kept.editor, binnedAt: NOW - BIN_KEEPS_DAYS * DAY },
+      },
+      new Map(),
+      kept.revision,
+    );
+    library.show();
+    await vi.waitFor(async () => expect(await store.list()).toEqual([]));
+  });
+
+  it('says it could not read the library rather than throw', async () => {
+    const { library } = await twoMaps();
+    const broken = createLibrary({
+      ...{ words, scale: () => 1, openMapId: () => '', gameMapName: () => undefined },
+      store: () => null,
+      copier: {
+        copy: async () => ({ copied: false, failure: { kind: 'unreadable' } }),
+        dispose: () => undefined,
+      },
+      copyStamp: () => null,
+      revision: storeRevision,
+      now: () => NOW,
+      kept: async () => null,
+      open: () => undefined,
+      leave: () => undefined,
+      closed: () => undefined,
+    });
+    library.dispose();
+    broken.show();
+    await vi.waitFor(() =>
+      expect(document.querySelector('.editor-library__grid')?.textContent).toBe(
+        'Nie udało się odczytać listy map.',
+      ),
+    );
+  });
+});

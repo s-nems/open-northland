@@ -8,7 +8,6 @@ import { entityById, type NodeFactsAnswer, type WorldSnapshot } from '@open-nort
 import { workerEnvelopes } from '../../../content/transfer/index.js';
 import { isBuilding } from '../../../game/snapshot/index.js';
 import type { GoodIconPainter } from '../../../hud/dom/good-art.js';
-import { element, write } from '../../../hud/dom/parts/dom.js';
 import { attachTipLayer } from '../../../hud/dom/parts/tip-layer.js';
 import type { HudDomRoot } from '../../../hud/dom/root.js';
 import { displayViewOf, uiScaleFor } from '../../../hud/ui-scale.js';
@@ -34,6 +33,7 @@ import { createViewLayers, flatColoursOf } from '../layers/index.js';
 import { countFixedByHand } from '../layers/picks.js';
 import type { NodeRange } from '../layers/range.js';
 import type { WorldStart } from '../layers/surroundings.js';
+import { createLibrary, type LibraryDeps } from '../library/view.js';
 import type { WorldBox } from '../marks/hexagon.js';
 import { createMarksLayer } from '../marks/layer.js';
 import { createStartMarks } from '../marks/starts.js';
@@ -63,7 +63,7 @@ import { followFieldEdit } from './field-edit.js';
 import { createShellFrame } from './frame.js';
 import { createGameSoundPlayer } from './game-sound.js';
 import { watchHeldPointer } from './held-pointer.js';
-import { fillHelp, menuButton } from './help.js';
+import { fillHelp } from './help.js';
 import { type CellTint, hexLineText } from './hex-line.js';
 import { createEditorHold } from './hold.js';
 import { handleShellKey, type ShellKeyActions, watchFieldTyping } from './keys.js';
@@ -160,6 +160,8 @@ export interface EditorShellDeps {
   readonly copyOf: CopyOf;
   /** A new identity for the map saved as a new one; null where the build cannot make one. */
   readonly copyStamp: () => CopyStamp | null;
+  /** What „Moje mapy” reads and writes through. */
+  readonly library: Pick<LibraryDeps, 'store' | 'gameMapName' | 'copier' | 'kept' | 'revision' | 'now'>;
   /** Opens map `mapId` in the editor in place of this one. */
   readonly onOpen: (mapId: string) => void;
   readonly onLeave: () => void;
@@ -726,21 +728,33 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     copyStamp: deps.copyStamp,
     onOpen: deps.onOpen,
     hold: (held) => hold.set(held),
+    openLibrary: () => showLibrary(),
     changes: (listener) => deps.model.listen(listener),
     // An autosave waits for a stroke, a drag, a held editor and typing to end.
     busy: () => pointerHeld() || hold.held || typingField,
     clock: windowClock,
   });
-  // The way out asks first while the map holds changes no save stored.
+  // The way out asks first while the map holds changes no save stored; opening another map likewise.
   const leave = (): void => save.leaveAfterAsking(deps.onLeave);
-  const library = createPopover(frame.element, top.library, 'editor-library', shell.library);
-  const libraryNote = element('p', 'editor-note');
-  write(libraryNote, shell.libraryNotBuilt);
-  library.body.append(libraryNote, menuButton(leave));
+  const library = createLibrary({
+    ...deps.library,
+    words,
+    scale: () => root.currentScale(),
+    openMapId: () => deps.saver.mapId,
+    copyStamp: deps.copyStamp,
+    open: (mapId) => save.leaveAfterAsking(() => deps.onOpen(mapId)),
+    leave,
+    closed: () => top.library.focus({ preventScroll: true }),
+  });
+  /** „Moje mapy” over the map, which stays open and keeps its history under it. */
+  const showLibrary = (): void => {
+    for (const popover of popovers) popover.close();
+    library.show();
+  };
   const help = createPopover(frame.element, top.help, 'editor-help', shell.help);
   fillHelp(help.body, shell, leave);
-  const popovers: readonly Popover[] = [library, save.popover, help];
-  top.library.addEventListener('click', () => toggle(library));
+  const popovers: readonly Popover[] = [save.popover, help];
+  top.library.addEventListener('click', showLibrary);
   top.help.addEventListener('click', () => toggle(help));
   const toggle = (popover: Popover): void => {
     for (const other of popovers) if (other !== popover) other.close();
@@ -839,7 +853,11 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
   }
 
   const keys: ShellKeyActions = {
-    openPopover: () => popovers.find((popover) => popover.open) ?? rules.openPopover() ?? texts.openPopover(),
+    openPopover: () =>
+      popovers.find((popover) => popover.open) ??
+      (library.shown ? library : undefined) ??
+      rules.openPopover() ??
+      texts.openPopover(),
     armed: () => armed.current(),
     help: () => toggle(help),
     save() {
@@ -984,7 +1002,8 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
       unlistenName();
       camera.setEdgeHold(null);
       save.dispose();
-      for (const popover of [library, help]) popover.dispose();
+      library.dispose();
+      help.dispose();
       check.dispose();
       terrain.dispose();
       brushOutline.dispose();

@@ -29,8 +29,6 @@ export const shell = {
     'Mapę przesuwasz środkowym przyciskiem myszy albo Spacją i lewym przyciskiem. Kółko przybliża w miejscu kursora.',
   library: 'Moje mapy',
   libraryTip: 'Wszystkie twoje mapy i powrót do menu',
-  libraryNotBuilt:
-    'Lista twoich map jeszcze powstaje. Zapisane mapy znajdziesz na razie w grze, na liście map.',
   stagesLabel: 'Etapy pracy nad mapą',
   stageState: {
     empty: 'jeszcze nic',

@@ -43,6 +43,7 @@ export const save = {
     retry: 'Riprova',
     saveAsNew: 'Salva come nuova mappa',
     openStored: 'Carica la versione salvata',
+    openLibrary: 'Apri «Le mie mappe»',
   },
   saveKey: 'Ctrl+S',
   toast: {

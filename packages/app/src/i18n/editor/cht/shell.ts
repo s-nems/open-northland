@@ -27,7 +27,6 @@ export const shell = {
   loadingTip: '按住滑鼠中鍵，或按住空白鍵和滑鼠左鍵，即可移動地圖。滾輪會以游標所在處為中心縮放。',
   library: '我的地圖',
   libraryTip: '你的所有地圖，以及返回選單',
-  libraryNotBuilt: '你的地圖清單仍在製作中。目前可以在遊戲的地圖清單中找到已儲存的地圖。',
   stagesLabel: '地圖的工作階段',
   stageState: {
     empty: '尚無內容',

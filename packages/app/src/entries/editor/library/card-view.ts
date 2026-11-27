@@ -1,0 +1,151 @@
+import { button, element, isDisabled, setDisabled, setTip, write } from '../../../hud/dom/parts/dom.js';
+import type { EditorMessages } from '../../../i18n/editor/index.js';
+import { formatMessage, pluralForm } from '../../../i18n/index.js';
+import { SHELL_GLYPH } from '../shell/glyphs.js';
+import { shownMapText } from '../shell/map-text.js';
+import { mibText } from '../shell/save-view.js';
+import type { BinCard, MapCard, UnreadableCard } from './cards.js';
+
+type LibraryWords = EditorMessages['library'];
+
+/** The texts a card writes with: the library's words, the shell's for „Zagraj”, and the reader's
+ *  language tag and clock. */
+export interface CardWords {
+  readonly words: LibraryWords;
+  readonly playWaits: string;
+  readonly tag: string;
+  readonly now: Date;
+}
+
+/** What a card's buttons do. */
+export interface MapCardActions {
+  open(card: MapCard): void;
+  duplicate(card: MapCard): void;
+  remove(card: MapCard): void;
+}
+
+/** The instant `at` as a card dates it: the hour of today, the date and hour otherwise. */
+function dated(at: number, { words, tag, now }: CardWords): string {
+  const when = new Date(at);
+  if (when.toDateString() === now.toDateString())
+    return formatMessage(words.savedToday, {
+      time: new Intl.DateTimeFormat(tag, { timeStyle: 'short' }).format(when),
+    });
+  return new Intl.DateTimeFormat(tag, { dateStyle: 'medium', timeStyle: 'short' }).format(when);
+}
+
+const dayOf = (at: number, tag: string): string =>
+  new Intl.DateTimeFormat(tag, { dateStyle: 'medium' }).format(new Date(at));
+
+function line(className: string, text: string): HTMLElement {
+  const node = element('p', className);
+  write(node, text);
+  return node;
+}
+
+function heading(name: string | null, words: LibraryWords): HTMLElement {
+  const title = element('h3', 'editor-card__name');
+  write(title, name === null ? words.unnamed : shownMapText(name));
+  return title;
+}
+
+/** A card's button: a refused one keeps its label, says why in its tip, and does nothing. */
+function action(
+  label: string,
+  primary: boolean,
+  run: () => void,
+  refusal: string | null = null,
+): HTMLButtonElement {
+  const press = button(primary ? 'on-button on-button--primary' : 'on-button');
+  write(press, label);
+  if (refusal !== null) {
+    setDisabled(press, true);
+    setTip(press, refusal);
+  }
+  press.addEventListener('click', () => {
+    if (!isDisabled(press)) run();
+  });
+  return press;
+}
+
+/** A map's card: its name, what it is, its size and last save, what it copies, what is wrong with it,
+ *  and „Otwórz”, „Zagraj”, „Powiel”, „Zapisz do pliku” and „Usuń”. */
+export function mapCardElement(
+  card: MapCard,
+  text: CardWords,
+  copying: boolean,
+  actions: MapCardActions,
+): HTMLElement {
+  const { words, tag } = text;
+  const root = element('article', 'editor-card');
+  root.dataset.mapId = card.record.mapId;
+  const facts = [
+    words.kind[card.kind],
+    formatMessage(words.cells, { width: card.width, height: card.height }),
+    ...(card.players > 0
+      ? [formatMessage(pluralForm(card.players, words.players, tag), { count: card.players })]
+      : []),
+    dated(card.savedAt, text),
+    formatMessage(words.size, { size: mibText(card.bytes, tag) }),
+  ];
+  root.append(heading(card.name, words), line('editor-card__line', facts.join(' · ')));
+  if (card.copyOf !== null)
+    root.append(
+      line(
+        'editor-card__copy',
+        card.copyOf === ''
+          ? words.copyOfGone
+          : formatMessage(words.copyOf, { name: shownMapText(card.copyOf) }),
+      ),
+    );
+  const broken = card.missing !== null && card.missing.length > 0;
+  if (broken) root.append(line('editor-card__problem', words.missing));
+  if (card.open) root.append(line('editor-card__open', words.openNow));
+  const first = element('div', 'editor-card__actions');
+  const open = action(words.action.open, true, () => actions.open(card), broken ? words.missing : null);
+  const play = action(words.action.play, false, () => undefined, text.playWaits);
+  play.prepend(element('span', 'editor-card__glyph', SHELL_GLYPH.play));
+  first.append(open, play);
+  const second = element('div', 'editor-card__actions');
+  const duplicate = action(
+    copying ? words.duplicating : words.action.duplicate,
+    false,
+    () => actions.duplicate(card),
+    broken ? words.copyFailed.unreadable : null,
+  );
+  if (copying) setDisabled(duplicate, true);
+  second.append(
+    duplicate,
+    action(words.action.exportFile, false, () => undefined, words.exportWaits),
+    action(words.action.remove, false, () => actions.remove(card), card.open ? words.removeOpen : null),
+  );
+  root.append(first, second);
+  return root;
+}
+
+/** A stored map this build does not read: its name where it carries one, and why. */
+export function unreadableCardElement(card: UnreadableCard, words: LibraryWords): HTMLElement {
+  const root = element('article', 'editor-card editor-card--unreadable');
+  root.dataset.mapId = card.mapId;
+  root.append(heading(card.name, words), line('editor-card__problem', words.unreadable[card.why]));
+  return root;
+}
+
+/** A map in the bin: since when, until when, and „Przywróć”. */
+export function binCardElement(
+  card: BinCard,
+  text: CardWords,
+  restore: (card: BinCard) => void,
+): HTMLElement {
+  const { words, tag } = text;
+  const root = element('article', 'editor-card editor-card--binned');
+  root.dataset.mapId = card.record.mapId;
+  const since = formatMessage(words.bin.since, {
+    date: dated(card.binnedAt, text),
+    until: dayOf(card.leavesAt, tag),
+  });
+  const actions = element('div', 'editor-card__actions');
+  actions.append(action(words.action.restore, true, () => restore(card)));
+  root.append(heading(card.name, words), line('editor-card__line', since), actions);
+  return root;
+}

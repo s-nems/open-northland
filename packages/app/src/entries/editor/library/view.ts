@@ -1,0 +1,403 @@
+import type { MapText } from '@open-northland/data';
+import type { CopyStamp } from '@open-northland/editor/io';
+import type { InstalledMapRecord } from '../../../content/map-source/installed.js';
+import type { InstalledMapStore } from '../../../content/map-source/store.js';
+import { localizedMapText } from '../../../game/map/strings.js';
+import { button, element, setHidden, setTip, write } from '../../../hud/dom/parts/dom.js';
+import type { EditorMessages } from '../../../i18n/editor/index.js';
+import {
+  bcp47Tag,
+  currentLocale,
+  formatMessage,
+  mapTextLanguage,
+  messages,
+  pluralForm,
+} from '../../../i18n/index.js';
+import { copyTitle } from '../save/copy-name.js';
+import { type EditorDialog, openEditorDialog } from '../shell/dialog.js';
+import { menuButton } from '../shell/help.js';
+import { shownMapText } from '../shell/map-text.js';
+import { mibText } from '../shell/save-view.js';
+import { createSearchField } from '../shell/search-field.js';
+import { createToasts, type Toasts } from '../shell/toast.js';
+import { type LibraryWrite, moveToBin, removeForGood, restoreFromBin } from './bin.js';
+import { binCardElement, type CardWords, mapCardElement, unreadableCardElement } from './card-view.js';
+import {
+  BIN_KEEPS_DAYS,
+  type BinCard,
+  type LibraryOrder,
+  type LibraryShelf,
+  libraryShelf,
+  type MapCard,
+  shownCards,
+} from './cards.js';
+import type { MapCopier } from './copier.js';
+import './library.css';
+
+/** The window's width in design px; it fills the window up to it. An editor design value. */
+const LIBRARY_WIDTH = 1240;
+/** A question's width in design px. */
+const QUESTION_WIDTH = 520;
+const ORDERS: readonly LibraryOrder[] = ['recent', 'name'];
+
+export interface LibraryDeps {
+  readonly words: EditorMessages;
+  /** The interface scale, which the library's own plane takes. */
+  readonly scale: () => number;
+  readonly store: () => InstalledMapStore | null;
+  /** The id of the map open in the editor. */
+  readonly openMapId: () => string;
+  /** The name of a map the game knows, which a card names as the map a copy was made of. */
+  readonly gameMapName: (mapId: string) => MapText | undefined;
+  readonly copier: MapCopier;
+  /** A new identity for a copy; null where the build cannot make one. */
+  readonly copyStamp: () => CopyStamp | null;
+  /** A new store revision, a UUID. */
+  readonly revision: () => string;
+  readonly now: () => number;
+  /** Whether the browser promised to keep the library: false when it may evict it, null where nobody
+   *  asks it. */
+  readonly kept: () => Promise<boolean | null>;
+  /** Opens map `mapId` in place of the open one, after asking where the open one is not saved. */
+  readonly open: (mapId: string) => void;
+  /** Leaves for the game's menu, after asking likewise. */
+  readonly leave: () => void;
+  /** Told once the library closed, to give the keyboard back. */
+  readonly closed: () => void;
+}
+
+/** „Moje mapy” over the open map. */
+export interface Library {
+  show(): void;
+  readonly shown: boolean;
+  close(): void;
+  dispose(): void;
+}
+
+/**
+ * „Moje mapy” (UI.md "First screen, library, dialogs"): a card for each of the author's maps, with
+ * search and two orders, „Otwórz”, „Powiel” and „Usuń” into the bin, which keeps a map
+ * `BIN_KEEPS_DAYS` days and gives it back with „Przywróć”. It reads the records alone, so hundreds of
+ * maps open at once. Every write is made against the map as the list showed it, so a map another
+ * window changed since is left alone and the list shows it again as it is.
+ */
+export function createLibrary(deps: LibraryDeps): Library {
+  const own = deps.words.library;
+  const tag = bcp47Tag();
+  const language = mapTextLanguage(currentLocale());
+  const collator = new Intl.Collator(tag, { sensitivity: 'base', numeric: true });
+  // Kept for the session, as UI.md keeps search and filters.
+  let query = '';
+  let order: LibraryOrder = 'recent';
+  let binShown = false;
+  let shelf: LibraryShelf | null = null;
+  let unreadable = false;
+  const copying = new Set<string>();
+  let dialog: EditorDialog | null = null;
+  let toasts: Toasts | null = null;
+  let parts: ReturnType<typeof buildParts> | null = null;
+
+  const toast = (text: string, action?: { readonly label: string; readonly run: () => void }): void => {
+    toasts?.show(text, action);
+  };
+  const nameOf = (name: string | null): string => (name === null ? own.unnamed : shownMapText(name));
+  const told = (ended: LibraryWrite): void => {
+    if (ended === 'changed') toast(own.toast.changed);
+    else if (ended === 'failed') toast(own.toast.failed);
+  };
+
+  /** Reads the store again and draws what it holds; a map whose time in the bin ran out leaves first. */
+  async function refresh(): Promise<void> {
+    const store = deps.store();
+    try {
+      if (store === null) throw new Error('no map store');
+      let read = libraryShelf(await store.inventory(), shelfDeps());
+      if (read.expired.length > 0) {
+        await removeForGood(store, read.expired);
+        read = libraryShelf(await store.inventory(), shelfDeps());
+      }
+      shelf = read;
+      unreadable = false;
+    } catch {
+      shelf = null;
+      unreadable = true;
+    }
+    render();
+  }
+  const shelfDeps = () => ({
+    now: deps.now(),
+    openMapId: deps.openMapId(),
+    language,
+    gameMapName: deps.gameMapName,
+  });
+
+  const cardWords = (): CardWords => ({
+    words: own,
+    playWaits: deps.words.shell.playWaits,
+    tag,
+    now: new Date(deps.now()),
+  });
+
+  const openCard = (card: MapCard): void => {
+    if (card.open) close();
+    else deps.open(card.record.mapId);
+  };
+  async function duplicate(card: MapCard): Promise<void> {
+    const store = deps.store();
+    const stamp = deps.copyStamp();
+    if (store === null || stamp === null) {
+      toast(own.copyFailed.noDataPack);
+      return;
+    }
+    const taken = (shelf?.maps ?? []).flatMap((each) => each.record.index.name ?? []);
+    const name = card.record.index.name ?? {};
+    // The library lists the map copied, so its title is always among the taken ones.
+    const title = copyTitle(name, taken) ?? name;
+    copying.add(card.record.mapId);
+    render();
+    const outcome = await deps.copier.copy(card.record.mapId, card.record.revision, { ...stamp, title });
+    copying.delete(card.record.mapId);
+    if (outcome.copied)
+      toast(formatMessage(own.toast.duplicated, { name: nameOf(localizedMapText(title, language) ?? null) }));
+    else if (outcome.failure.kind === 'changed' || outcome.failure.kind === 'removed')
+      toast(own.toast.changed);
+    else if (outcome.failure.kind === 'full')
+      toast(formatMessage(own.copyFailed.full, { needs: mibText(outcome.failure.needs, tag) }));
+    else toast(outcome.failure.kind === 'unreadable' ? own.copyFailed.unreadable : own.copyFailed.failed);
+    await refresh();
+    if (outcome.copied) focusCard(outcome.mapId);
+  }
+  async function remove(card: MapCard): Promise<void> {
+    const store = deps.store();
+    if (store === null) return;
+    // A map whose files are gone cannot be kept whole in the bin: it leaves for good, after a question.
+    if (card.missing !== null && card.missing.length > 0) {
+      ask(
+        formatMessage(own.removeMissing.title, { name: nameOf(card.name) }),
+        own.removeMissing.body,
+        async () => {
+          const [ended] = await removeForGood(store, [card.record]);
+          if (ended !== undefined) told(ended);
+          await refresh();
+        },
+      );
+      return;
+    }
+    const revision = deps.revision();
+    const binnedAt = deps.now();
+    const ended = await moveToBin(store, card.record, revision, binnedAt);
+    told(ended);
+    await refresh();
+    if (ended !== 'done' || card.record.editor === undefined) return;
+    const binned: InstalledMapRecord = {
+      ...card.record,
+      revision,
+      editor: { ...card.record.editor, binnedAt },
+    };
+    toast(formatMessage(own.toast.binned, { name: nameOf(card.name), days: BIN_KEEPS_DAYS }), {
+      label: own.action.restore,
+      run: () => void restore(binned, card.name),
+    });
+  }
+  async function restore(record: InstalledMapRecord, name: string | null): Promise<void> {
+    const store = deps.store();
+    if (store === null) return;
+    const ended = await restoreFromBin(store, record, deps.revision());
+    if (ended === 'done') toast(formatMessage(own.toast.restored, { name: nameOf(name) }));
+    else told(ended);
+    await refresh();
+  }
+  function emptyBin(): void {
+    const store = deps.store();
+    const binned = shelf?.bin ?? [];
+    if (store === null || binned.length === 0) return;
+    const body = formatMessage(pluralForm(binned.length, own.bin.emptyBody, tag), { count: binned.length });
+    ask(own.bin.emptyTitle, body, async () => {
+      const ended = await removeForGood(
+        store,
+        binned.map((card) => card.record),
+      );
+      const done = ended.filter((each) => each === 'done').length;
+      toast(
+        [
+          formatMessage(pluralForm(done, own.toast.removedForGood, tag), { count: done }),
+          ...(ended.some((each) => each !== 'done') ? [own.toast.keptChanged] : []),
+        ].join(' '),
+      );
+      await refresh();
+    });
+  }
+  /** A question before a step that cannot be undone, which opens on its cancel button. */
+  function ask(title: string, body: string, run: () => Promise<void>): void {
+    const question = openEditorDialog({
+      title,
+      width: QUESTION_WIDTH,
+      scale: deps.scale(),
+      closeLabel: messages().hud.shell.close,
+      closed: () => undefined,
+      actions: {
+        cancel: own.bin.cancel,
+        primary: { label: own.bin.confirm, run: () => void run() },
+        startOn: 'cancel',
+      },
+    });
+    const text = element('p', 'editor-note');
+    write(text, body);
+    question.body.append(text);
+  }
+
+  function buildParts(host: EditorDialog) {
+    const bar = element('div', 'editor-library__bar');
+    const search = createSearchField(own.search, 'editor-library__search', () => {
+      query = search.input.value;
+      render();
+    });
+    search.input.value = query;
+    const orders = element('div', 'on-segmented editor-library__order');
+    orders.setAttribute('role', 'group');
+    orders.setAttribute('aria-label', own.order.label);
+    const orderButtons = ORDERS.map((each) => {
+      const press = button('');
+      write(press, own.order[each]);
+      press.addEventListener('click', () => {
+        order = each;
+        render();
+      });
+      orders.append(press);
+      return { each, press };
+    });
+    const binToggle = button('on-button editor-library__bin');
+    setTip(binToggle, formatMessage(own.binTip, { days: BIN_KEEPS_DAYS }));
+    binToggle.addEventListener('click', () => {
+      binShown = !binShown;
+      render();
+      binToggle.focus();
+    });
+    bar.append(search.element, orders, binToggle, menuButton(deps.leave));
+    const note = element('p', 'editor-note editor-library__note');
+    setHidden(note, true);
+    const binHead = element('div', 'editor-library__binhead');
+    const binNote = element('p', 'editor-note');
+    write(binNote, formatMessage(own.bin.note, { days: BIN_KEEPS_DAYS }));
+    const empty = button('on-button');
+    write(empty, own.bin.emptyAction);
+    empty.addEventListener('click', emptyBin);
+    binHead.append(binNote, empty);
+    const grid = element('div', 'editor-library__grid');
+    host.body.append(bar, note, binHead, grid);
+    return { search, orderButtons, binToggle, note, binHead, empty, grid };
+  }
+
+  function render(): void {
+    if (parts === null) return;
+    const { orderButtons, binToggle, binHead, empty, grid } = parts;
+    for (const { each, press } of orderButtons) press.setAttribute('aria-pressed', String(each === order));
+    const binned = shelf?.bin ?? [];
+    write(binToggle, formatMessage(own.binToggle, { count: binned.length }));
+    binToggle.setAttribute('aria-pressed', String(binShown));
+    setHidden(binHead, !binShown);
+    setHidden(empty, binned.length === 0);
+    const held = keyboardPlace(grid);
+    const text = cardWords();
+    const cards: HTMLElement[] = [];
+    if (unreadable || shelf === null) cards.push(emptyLine(unreadable ? own.unavailable : ''));
+    else if (binShown) {
+      const shown = shownCards(binned, query, order, collator, (card: BinCard) => card.binnedAt);
+      cards.push(
+        ...shown.map((card) =>
+          binCardElement(card, text, (chosen) => void restore(chosen.record, chosen.name)),
+        ),
+      );
+      if (shown.length === 0) cards.push(emptyLine(binned.length === 0 ? own.bin.empty : own.noMatch));
+    } else {
+      const shown = shownCards(shelf.maps, query, order, collator, (card: MapCard) => card.savedAt);
+      cards.push(
+        ...shown.map((card) =>
+          mapCardElement(card, text, copying.has(card.record.mapId), {
+            open: openCard,
+            duplicate: (chosen) => void duplicate(chosen),
+            remove: (chosen) => void remove(chosen),
+          }),
+        ),
+        ...shelf.unreadable.map((card) => unreadableCardElement(card, own)),
+      );
+      if (shown.length === 0) cards.push(emptyLine(shelf.maps.length === 0 ? own.none : own.noMatch));
+    }
+    grid.replaceChildren(...cards);
+    giveBack(grid, held);
+  }
+  const emptyLine = (text: string): HTMLElement => {
+    const line = element('p', 'editor-note editor-library__empty');
+    write(line, text);
+    return line;
+  };
+
+  /** Where the keyboard is among the cards: the card and the place of its button. */
+  function keyboardPlace(
+    grid: HTMLElement,
+  ): { readonly mapId: string; readonly at: number; readonly card: number } | null {
+    const active = document.activeElement;
+    const card = active instanceof HTMLElement ? active.closest<HTMLElement>('.editor-card') : null;
+    if (card === null || !grid.contains(card)) return null;
+    const at =
+      active instanceof HTMLButtonElement ? [...card.querySelectorAll('button')].indexOf(active) : -1;
+    return { mapId: card.dataset.mapId ?? '', at, card: [...grid.children].indexOf(card) };
+  }
+  /** The keyboard back on the same button of the same card, or on the card now in its place, or on the
+   *  search field: never on the page. */
+  function giveBack(grid: HTMLElement, held: ReturnType<typeof keyboardPlace>): void {
+    if (held === null || parts === null) return;
+    const cards = [...grid.querySelectorAll<HTMLElement>('.editor-card')];
+    const card =
+      cards.find((each) => each.dataset.mapId === held.mapId) ?? cards[Math.min(held.card, cards.length - 1)];
+    const buttons = card === undefined ? [] : [...card.querySelectorAll('button')];
+    (buttons[held.at] ?? buttons[0] ?? parts.search.input).focus({ preventScroll: false });
+  }
+  function focusCard(mapId: string): void {
+    const card = parts?.grid.querySelector<HTMLElement>(`.editor-card[data-map-id="${CSS.escape(mapId)}"]`);
+    card?.querySelector('button')?.focus();
+  }
+
+  function close(): void {
+    dialog?.close();
+  }
+
+  return {
+    show() {
+      if (dialog !== null) return;
+      const opened = openEditorDialog({
+        title: own.title,
+        subtitle: own.subtitle,
+        width: LIBRARY_WIDTH,
+        scale: deps.scale(),
+        closeLabel: own.close,
+        closed: () => {
+          toasts?.dispose();
+          toasts = null;
+          dialog = null;
+          parts = null;
+          deps.closed();
+        },
+      });
+      opened.element.classList.add('editor-library');
+      dialog = opened;
+      parts = buildParts(opened);
+      toasts = createToasts(opened.window);
+      render();
+      void refresh();
+      void deps.kept().then((kept) => {
+        if (parts === null) return;
+        write(parts.note, own.mayEvict);
+        setHidden(parts.note, kept !== false);
+      });
+    },
+    get shown() {
+      return dialog !== null;
+    },
+    close,
+    dispose() {
+      close();
+      deps.copier.dispose();
+    },
+  };
+}

@@ -31,8 +31,6 @@ export const shell = {
     'Die Karte verschiebst du mit der mittleren Maustaste oder mit Leertaste und linker Maustaste. Das Mausrad zoomt dort, wo der Mauszeiger steht.',
   library: 'Meine Karten',
   libraryTip: 'Alle deine Karten und der Weg zurück ins Menü',
-  libraryNotBuilt:
-    'Die Liste deiner Karten entsteht noch. Vorerst findest du gespeicherte Karten im Spiel, in der Kartenliste.',
   stagesLabel: 'Arbeitsschritte an der Karte',
   stageState: {
     empty: 'noch nichts',
