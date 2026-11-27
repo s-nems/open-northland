@@ -45,6 +45,9 @@ const DELETE_KEY = 'Delete';
 const SHIFT_KEY = 'Shift';
 const COPY_KEYS = 'Ctrl + C';
 const PASTE_KEYS = 'Ctrl + V';
+/** How long the pointer rests on a node before a paste or a drop there is planned, so that a pointer
+ *  crossing the map plans nothing and a spot that refuses says why before the click. */
+const REST_BEFORE_PLAN_MS = 150;
 /** The node lanes of a landscape object: its kind, level and owner. */
 const OBJECT_LANES: ReadonlySet<string> = new Set(['objectType', 'objectLevel', 'objectOwner']);
 
@@ -127,6 +130,14 @@ export function createSelectTool(deps: SelectToolDeps): SelectTool {
   let hovered: Tile | null = null;
   /** The refusal of the last drop and the node it was refused on; it goes when the pointer moves on. */
   let refused: { readonly at: Tile; readonly text: string } | null = null;
+  /** The last plan of a drop, which a click on its node takes while the map and the request stand. */
+  let planned: {
+    readonly at: Tile;
+    readonly generation: number;
+    readonly request: SetRequest;
+    readonly edit: SetEdit | string;
+  } | null = null;
+  let resting: number | null = null;
   let asking = false;
   let shown = false;
   const nodeWidth = () => scope.terrain.width * HALF_CELLS_PER_CELL;
@@ -319,9 +330,50 @@ export function createSelectTool(deps: SelectToolDeps): SelectTool {
     const edit = planSetEdit(model, scope.subMap, request, deps.checks);
     return 'script' in edit ? edit : deps.refusalText(edit);
   };
+  /** `request` planned for a drop on `at`, the plan of the pointer's rest there while it still holds. */
+  const planFor = (at: Tile, request: SetRequest): SetEdit | string => {
+    const known = planned;
+    const same =
+      known !== null &&
+      sameNode(known.at, at) &&
+      known.generation === model.generation &&
+      (known.request.kind === 'paste'
+        ? request.kind === 'paste' && request.copied === known.request.copied
+        : request.kind === 'move' && request.set === known.request.set);
+    if (same) return known.edit;
+    const edit = plan(request);
+    planned = { at, generation: model.generation, request, edit };
+    return edit;
+  };
+  /** What a drop on `at` asks: the clipboard's paste there or the move of the dragged selection; null for
+   *  neither, and for a drop where the drag began. */
+  const requestAt = (at: Tile): SetRequest | null => {
+    if (mode === 'paste') {
+      const copied = deps.clipboard.held?.copied;
+      return copied === undefined ? null : { kind: 'paste', copied, at: { hx: at.col, hy: at.row } };
+    }
+    if (grabbed === null) return null;
+    const by = shiftBetween({ hx: grabbed.col, hy: grabbed.row }, { hx: at.col, hy: at.row });
+    return by.du === 0 && by.dv === 0 ? null : { kind: 'move', set: selection, by };
+  };
+  /** Plans a drop on `at` once the pointer rests there, and says at the pointer why it refuses. */
+  const restOn = (at: Tile | null): void => {
+    if (resting !== null) window.clearTimeout(resting);
+    resting = null;
+    if (at === null || requestAt(at) === null) return;
+    resting = window.setTimeout(() => {
+      resting = null;
+      const request = hovered !== null && sameNode(hovered, at) ? requestAt(at) : null;
+      if (request === null) return;
+      const edit = planFor(at, request);
+      if (typeof edit !== 'string') return;
+      refused = { at, text: edit };
+      draw();
+    }, REST_BEFORE_PLAN_MS);
+  };
   /** `request` planned, or null after saying why not under the pointer on `at`. */
   const planAt = (request: SetRequest, at: Tile): SetEdit | null => {
-    const edit = plan(request);
+    const edit = planFor(at, request);
     if (typeof edit !== 'string') return edit;
     hovered = at;
     refused = { at, text: edit };
@@ -398,6 +450,7 @@ export function createSelectTool(deps: SelectToolDeps): SelectTool {
       if (node !== null && hovered !== null && sameNode(node, hovered)) return;
       hovered = node;
       if (refused !== null && (node === null || !sameNode(refused.at, node))) refused = null;
+      restOn(node);
       draw();
     },
     dragged(from, to, done) {
@@ -548,6 +601,7 @@ export function createSelectTool(deps: SelectToolDeps): SelectTool {
       const next = deps.selects();
       if (!next) {
         input.cancel();
+        restOn(null);
         grabbed = null;
         if (mode === 'paste') mode = 'select';
         map.marks.rectangle(null);
@@ -561,6 +615,7 @@ export function createSelectTool(deps: SelectToolDeps): SelectTool {
       draw();
     },
     dispose() {
+      restOn(null);
       input.dispose();
       stopListening();
       map.marks.selected(null);

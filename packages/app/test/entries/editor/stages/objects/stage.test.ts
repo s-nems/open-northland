@@ -43,6 +43,8 @@ const ERASE_TOOL = 3;
 const MEADOW_SIZE = 12;
 /** A meadow of 230 x 230 cells, whose every node holds a tree: more than a selection holds. */
 const CROWDED_SIZE = 230;
+/** Longer than the pointer rests on a node before a drop there is planned. */
+const REST_MS = 200;
 const FAR_NODE = 20;
 const STROKE_SEED = 7;
 /** The fixture's node (4, 0), the vertex of a cell whose triangles and those round it are water. */
@@ -873,6 +875,30 @@ describe('„Zaznacz” of the Objects stage', () => {
     click(canvas, TREE_AT.col, TREE_AT.row, true);
     expect(title()?.textContent).toBe('Zaznaczono 2 obiekty');
     expect(seen.rectangles).toBeGreaterThan(0);
+    stage.dispose();
+  });
+
+  it('says why a paste or a drop refuses a spot once the pointer rests there, before the click', async () => {
+    const { stage, canvas, seen } = await selectingStage();
+    vi.useFakeTimers();
+    try {
+      click(canvas, TREE_AT.col, TREE_AT.row);
+      press(canvas, 'pointerdown', TREE_AT.col, TREE_AT.row);
+      press(canvas, 'pointermove', STONE_AT.col, STONE_AT.row);
+      expect(seen.ghosts.at(-1)).toBe('Puść, żeby przenieść');
+      vi.advanceTimersByTime(REST_MS);
+      expect(seen.ghosts.at(-1)).toBe('tree 01: zajęte: stone 01');
+      press(canvas, 'pointerup', STONE_AT.col, STONE_AT.row, 0);
+      press(canvas, 'click', STONE_AT.col, STONE_AT.row, 0);
+      key('c', { ctrlKey: true });
+      key('v', { ctrlKey: true });
+      press(canvas, 'pointermove', EMPTY_AT.col, EMPTY_AT.row, 0);
+      press(canvas, 'pointermove', STONE_AT.col, STONE_AT.row, 0);
+      vi.advanceTimersByTime(REST_MS);
+      expect(seen.ghosts.at(-1)).toBe('tree 01: zajęte: stone 01');
+    } finally {
+      vi.useRealTimers();
+    }
     stage.dispose();
   });
 
