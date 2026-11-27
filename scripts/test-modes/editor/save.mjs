@@ -5,10 +5,12 @@
 // library, the game lists it and plays it with the edit in it, a refused autosave shows „Nie
 // zapisano” once and saves again once there is room, „Moje mapy” lists the copy, duplicates it, moves
 // the duplicate into the bin and back and Esc closes only its innermost dialog, a map moved into the
-// bin elsewhere says so and saves again once it is back or with „Przywróć i zapisz”, a save after the
-// map left the library says so, and its save as a new map holds the editor until the new map opens.
+// bin elsewhere says so and saves again once it is back or with „Przywróć i zapisz”, the map goes to
+// a file and a file comes back in as a copy (map-file.mjs), a save after the map left the library
+// says so, and its save as a new map holds the editor until the new map opens.
 // The copies leave the library at the end, so the game's maps stay untouched and the next run starts
 // as this one did.
+import { passMapFile, passRefusedFile } from './map-file.mjs';
 import { frames } from './page.mjs';
 import { PLAYERS_TABS } from './players.mjs';
 import { CHANGED_SUFFIX, holdsSoon } from './steps.mjs';
@@ -247,9 +249,10 @@ export async function passSave(pass) {
   else if (!(await page.evaluate(saveState)).stored) fail('save: the reopened copy is not the stored map');
   const subMap = await page.evaluate(() => window.__opennorthlandEditor.model.meta.subMaps[0]?.id ?? null);
   await passGame(page, { fail, shotFile, mapId: saved.mapId, edited: again, subMap });
-  await passRefusedAutosave(page, { fail, shot });
+  await passRefusedAutosave(page, { fail, shot, mapId: saved.mapId });
   await passLibrary(page, { fail, shot, mapId: saved.mapId });
   await passBinned(page, { fail, shot, mapId: saved.mapId });
+  await passMapFile(pass, saved.mapId);
 
   // Once another window removed the map, a save says it is gone and offers only a new map.
   if (!(await page.evaluate(removeRecord, { database: DATABASE, mapId: saved.mapId })))
@@ -439,7 +442,7 @@ const saveWorkerOf = (page) => page.workers().find((worker) => worker.url().incl
  *  the cause under the state, and the way out asks first; once the library takes writes again, the next
  *  edit saves on its own and says so. The pass refuses the writes inside the save worker, as a store
  *  that fails does. */
-async function passRefusedAutosave(page, { fail, shot }) {
+async function passRefusedAutosave(page, { fail, shot, mapId }) {
   const worker = saveWorkerOf(page);
   if (worker === undefined) {
     fail('save: the page runs no save worker');
@@ -476,6 +479,7 @@ async function passRefusedAutosave(page, { fail, shot }) {
     if (!cause.includes('Nie udało się zapisać mapy.') || !cause.includes('Niezapisane:'))
       fail(`save: the refused autosave's popover lacks its cause or count (${cause})`);
     await shot('save-refused');
+    await passRefusedFile(page, { fail, mapId, height: RAISED_TO - 4 });
     await page.keyboard.press('Escape');
     // The way out tries the save once more, and asks.
     await page.evaluate(() => document.querySelector('.editor-leave')?.click());

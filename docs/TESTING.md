@@ -374,12 +374,18 @@ spell without an edit, a further edit saves on its own with no key pressed, the 
 the copy with its edits, the game's New Game lists name it, a match on it shows a cell the pass raised
 and the copy's first sub-map starts; with every write refused inside the save worker two edits end in
 „Nie zapisano” with one toast, its popover names the cause and the unsaved count, and the way out asks
-first, and once writes are taken again the next edit saves with „Mapa zapisana.”; „Moje mapy” lists the
+first, and „Zapisz do pliku” in that popover hands over a file of the map as it is open, the last
+refused edit in it; once writes are taken again the next edit saves with „Mapa zapisana.”; „Moje mapy” lists the
 copy, „Powiel” adds a card, „Usuń” moves the duplicate into the bin with the keyboard kept on a card,
 „Przywróć” in the bin brings it back, Esc in „Opróżnić kosz?” closes the question and leaves the
 library open, and closing gives the keyboard back to „Moje mapy”; once another window moved the map
 into the bin an autosave says so and offers „Przywróć i zapisz”, taken out elsewhere the next edit
-saves on its own, and moved in again „Przywróć i zapisz” takes it out with the edits; once the copy's record is taken out of the library a save says the map
+saves on its own, and moved in again „Przywróć i zapisz” takes it out with the edits; „Zapisz do
+pliku” on the Check stage's foot and on the map's card each hand over a file that holds exactly the
+files the library holds, „Wczytaj z pliku” refuses a file with no map beside its button and leaves
+the library as it was, reads the saved file in as a copy, since the library holds its map, whose
+documents equal the file's and which opens with its terrain, and the pass opens its own map again
+(`map-file.mjs`); once the copy's record is taken out of the library a save says the map
 was removed and offers „Zapisz jako nową mapę” alone, which holds the editor (an undo reaches
 nothing) until the new map opens with the last edit; the copies then leave the library, which the
 context held alone. A map fails on any check that does not hold, the keyboard falling to the page
