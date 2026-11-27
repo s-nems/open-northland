@@ -9,6 +9,7 @@ import {
   type SubMapId,
   type UnitId,
 } from '@open-northland/data/map-format';
+import type { CellBox } from '@open-northland/render/data';
 import { type Change, commitDocumentEdit, type History } from '../../history/index.js';
 import {
   type CatalogueText,
@@ -19,10 +20,13 @@ import {
   type MapModel,
   placedNode,
   placeFits,
+  placeOfCells,
   type Region,
   type RegionPlace,
+  type RegionShape,
   regionSteps,
   scopeOf,
+  shapeOfCells,
   stepsOfNode,
   type TerrainDictionary,
   type TerrainEdit,
@@ -45,7 +49,8 @@ type Family = ScriptDocument['families'][number];
  */
 export interface RegionRequest {
   readonly region: Region;
-  readonly from: RegionPlace | null;
+  /** The cells a cut or a move takes what it carries from, those the region was copied from. */
+  readonly from: CellBox | null;
   readonly to: RegionPlace | null;
   readonly objects: boolean;
 }
@@ -206,12 +211,11 @@ function stepOf({ region, from, to }: RegionRequest): CatalogueText {
   return { key: `terrain.steps.${kind}`, params: { columns: region.columns, rows: region.rows } };
 }
 
-/** The shoals of the terrain on the nodes `region` holds at `place`, by index. */
-function shoalsAt(terrain: EditorTerrain, region: Region, place: RegionPlace | null): Set<number> {
+/** The shoals of the terrain on the nodes a region of `shape` holds at `place`, by index. */
+function shoalsAt(terrain: EditorTerrain, shape: RegionShape, place: RegionPlace): Set<number> {
   const at = new Set<number>();
-  if (place === null) return at;
   for (const [index, shoal] of terrain.fish.entries())
-    if (holdsNode(region, ...stepsOfNode(place, shoal.hx, shoal.hy))) at.add(index);
+    if (holdsNode(shape, ...stepsOfNode(place, shoal.hx, shoal.hy))) at.add(index);
   return at;
 }
 
@@ -233,13 +237,14 @@ export function planRegionEdit(
   if (to !== null && !namesFit(terrain, region, rules)) return { refused: 'names' };
   const carried = new Set<string>(region.units.map(({ unit }) => unit.id));
   const moving = from !== null && to !== null;
+  const source = from === null ? null : { shape: shapeOfCells(from), place: placeOfCells(from) };
   // Units leave where the region lands, or where a cut takes it from; a move's own units go along.
-  const leaving = to ?? from;
+  const leaving = to === null ? source : { shape: region, place: to };
   const removed = new Set<string>();
   if (objects && leaving !== null) {
     for (const unit of script.units) {
       if (moving && carried.has(unit.id)) continue;
-      if (holdsNode(region, ...stepsOfNode(leaving, unit.hx, unit.hy))) removed.add(unit.id);
+      if (holdsNode(leaving.shape, ...stepsOfNode(leaving.place, unit.hx, unit.hy))) removed.add(unit.id);
     }
   }
   let next = script;
@@ -274,7 +279,10 @@ export function planRegionEdit(
   if (next.units.length > MAX_LONG_LIST_ENTRIES) return { refused: 'units' };
   if (next.families.length > MAX_LONG_LIST_ENTRIES) return { refused: 'families' };
   if (objects && to !== null) {
-    const gone = new Set([...shoalsAt(terrain, region, to), ...shoalsAt(terrain, region, from)]);
+    const gone = new Set([
+      ...shoalsAt(terrain, region, to),
+      ...(source === null ? [] : shoalsAt(terrain, source.shape, source.place)),
+    ]);
     if (terrain.fish.length - gone.size + region.fish.length > MAX_FISH_SWARMS) return { refused: 'shoals' };
   }
   const { emptied, links } = removalEffects(script, removed);
@@ -343,8 +351,9 @@ export function commitRegionEdit(
       const region = terrainWrites(writes, named, () => {
         const terrain = scopeOf(model, edit.subMap).terrain;
         if (edit.from !== null && edit.objects) {
-          clearRegionObjects(terrain, writes, edit.region, edit.from);
-          clearRegionFish(terrain, writes, edit.region, edit.from);
+          const [shape, place] = [shapeOfCells(edit.from), placeOfCells(edit.from)];
+          clearRegionObjects(terrain, writes, shape, place);
+          clearRegionFish(terrain, writes, shape, place);
         }
         return edit.to === null
           ? null

@@ -116,8 +116,8 @@ export function clearRegionFish(
  * it was tiled, and its overlays with their corners; the road and the roughness exceptions on its
  * nodes, and with `objects` its landscape objects and shoals in place of the map's. A cell with both
  * triangles in the region is hand-picked when either came from a hand-picked cell. A triangle that
- * reaches past the region takes
- * its new material's pattern where its material changed, as a stroke bakes it. It writes no unit.
+ * reaches past the region takes its new material's pattern where its material changed, as a stroke
+ * bakes it. It writes no unit.
  */
 export function writeRegion(
   terrain: EditorTerrain,
@@ -131,8 +131,8 @@ export function writeRegion(
   const box = placedBox(region, place);
   const touched = growBox(box, 1, width, height);
   const reach = growBox(touched, OVERLAY_REACH, width, height);
-  const kinds = (): number[] => names.patterns.map((name) => rules.transitions.kindOf(name));
-  const answers = answersOf(terrain, kinds(), reach, rules);
+  const kinds = names.patterns.map((name) => rules.transitions.kindOf(name));
+  const answers = answersOf(terrain, kinds, reach, rules);
   const before = ranksIn(terrain, rules, touched);
 
   const material = dictionaryOf(edit, 'materials', region.names.materials);

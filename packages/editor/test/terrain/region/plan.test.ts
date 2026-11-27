@@ -180,7 +180,7 @@ describe('paste region', () => {
     const region = copyRegion(model.main, REGION_BOX, RULES);
     const materials = model.main.terrain.lanes.materials.slice();
     const to = near(region);
-    commit(model, history, { region, from: HERE, to, objects: true });
+    commit(model, history, { region, from: REGION_BOX, to, objects: true });
     const { script, terrain } = model.main;
     expect(script.units.map((unit) => unit.id)).toEqual([
       'u1',
@@ -207,11 +207,35 @@ describe('paste region', () => {
     expect(terrain.fish.map((shoal) => shoal.count).sort()).toEqual([3, 9]);
   });
 
+  it('as a move mirrored on its way leaves exactly the old place, whose rows the mirror shifts', () => {
+    const { model, history } = regionMap(RULES);
+    // Stones on the nodes just past the region's west and east sides, which the move must not take.
+    const edit = model.editTerrain(null);
+    const stone = edit.nameIndex('objects', 'stone 01');
+    const outside: number[] = [];
+    for (const row of [REGION_BOX.minRow + 1, REGION_BOX.minRow + 2]) {
+      const west = 2 * (REGION_BOX.minCol - 1) + (row & 1);
+      const east = 2 * (REGION_BOX.maxCol + 1) + (row & 1);
+      for (const hx of [west, west + 1, east - 1, east]) outside.push(nodeOf(model, hx, 2 * row));
+    }
+    for (const node of outside) edit.set('objectType', node, stone);
+    edit.finish({ name: { key: 'test', params: {} }, stage: 'terrain' });
+    const region = mirroredRegion(copyRegion(model.main, REGION_BOX, RULES), 'horizontal');
+    const objects = model.main.terrain.lanes.objectType.filter((type) => type !== NO_OBJECT).length;
+    commit(model, history, { region, from: REGION_BOX, to: near(region), objects: true });
+    const { terrain } = model.main;
+    // Every object of the old place stands, mirrored, at the new one; none is left behind and none
+    // beside it goes.
+    expect(outside.map((node) => terrain.lanes.objectType[node])).toEqual(outside.map(() => stone));
+    expect(terrain.lanes.objectType.filter((type) => type !== NO_OBJECT)).toHaveLength(objects);
+    expect(copyRegion(model.main, REGION_BOX, RULES).nodes.objects.at).toHaveLength(0);
+  });
+
   it('as a cut takes the region’s units, objects and shoals off, says what goes, and leaves the ground', () => {
     const { model, history } = regionMap(RULES);
     const region = copyRegion(model.main, REGION_BOX, RULES);
     const ground = terrainText(model);
-    const edit = commit(model, history, { region, from: HERE, to: null, objects: true });
+    const edit = commit(model, history, { region, from: REGION_BOX, to: null, objects: true });
     expect(edit.lost.starts).toEqual([{ seat: 1, next: null }]);
     expect(model.main.script.units.map((unit) => unit.id)).toEqual(['u1', 'u2', 'u7', 'u10']);
     expect(model.main.terrain.fish.map((shoal) => shoal.count)).toEqual([9]);

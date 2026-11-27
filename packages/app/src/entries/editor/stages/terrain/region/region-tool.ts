@@ -6,7 +6,6 @@ import {
   type MapModel,
   placeFits,
   placeNear,
-  placeOfCells,
   type Region,
   regionVertex,
   vertexIndexAt,
@@ -127,7 +126,7 @@ export function createRegionTool(deps: RegionToolDeps): RegionTool {
   let mode: RegionMode = 'select';
   let selection: CellBox | null = null;
   let dragging: CellBox | null = null;
-  let moving: (ClipboardEntry & { readonly from: ReturnType<typeof placeOfCells> }) | null = null;
+  let moving: (ClipboardEntry & { readonly from: CellBox }) | null = null;
   let hovered: Tile | null = null;
   /** The refusal of the last drop and where it was refused; it goes when the ghost moves. */
   let refused: { readonly at: string; readonly text: string } | null = null;
@@ -219,7 +218,6 @@ export function createRegionTool(deps: RegionToolDeps): RegionTool {
       setDisabled(control, waits);
       setTip(control, waits ? (needsSelection ? words.needsSelection : words.needsCopy) : tip);
     }
-    setDisabled(actions.paste.control, held === null);
     for (const { control, tip } of Object.values(turns)) {
       setDisabled(control, turning === null);
       setTip(control, turning === null ? words.needsCopy : tip);
@@ -332,7 +330,7 @@ export function createRegionTool(deps: RegionToolDeps): RegionTool {
     }
     const region = copyRegion(model.main, selection, rules);
     deps.clipboard.held = { region, layout: 'same' };
-    run({ region, from: placeOfCells(selection), to: null, objects: withObjects }, 'cut');
+    run({ region, from: selection, to: null, objects: withObjects }, 'cut');
     update();
   }
   function paste(): void {
@@ -353,7 +351,7 @@ export function createRegionTool(deps: RegionToolDeps): RegionTool {
     moving = {
       region: copyRegion(model.main, selection, rules),
       layout: 'same',
-      from: placeOfCells(selection),
+      from: selection,
     };
     setMode('move');
   }
