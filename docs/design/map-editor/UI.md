@@ -456,7 +456,13 @@ off, a stroke that touches a picked cell or a neighbour recomputes the cell and 
 (FORMAT.md "Terrain document"); the stroke still writes a picked cell's material and height. A stroke
 never removes objects or units: a tree left on new water, or a unit on a cell it can no longer stand on,
 is a warning in Sprawdzenie. Mirrors and the
-half turn are exact; the quarter turn resamples and says the shape is stretched. A selection survives a
+half turn are exact; the quarter turn resamples and says the shape is stretched: the grid of vertices
+turns clockwise, so columns become rows and each vertex and node keeps its ground and what stands on
+it, while the ground's transitions and hand-picked cells are chosen anew by the rules where it lands;
+two quarter turns are the exact half turn. A region copied on another map names that map in the panel:
+its units, walls and gates go to the players of the same numbers, and a unit of a player the map lacks
+stays behind, which the paste says, as it says of walls left without their owner. A region larger
+than the map says so under the pointer. A selection survives a
 tool switch. Layout buttons are disabled until something is copied and say so in their tooltip.
 
 „Wypełnij podłożem…” writes a ground chosen from the palette to exactly the vertices inside the

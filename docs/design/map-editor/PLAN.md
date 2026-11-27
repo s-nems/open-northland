@@ -538,6 +538,12 @@ the shell rule that a click on a thing opens its stage (the 12 px rule); SPEC.md
   Esc still puts the tool down; UI.md has it select „Zaznacz” once the whole tool lands. A deletion asks
   through `askAboutGroups` (`group-question.ts`), which also counts the links and offers a removal loses.
   „Rodzina” (UI.md: „Małżonek”, „Dziecko kobiety”) is not built.
+- From M3-05b: the region clipboard belongs to the tab, not the session (`tabClipboard` in
+  `view/session.ts`), so it survives opening another map and a reload drops it; its entry names the
+  map it was copied on (`RegionSource`, `stages/terrain/region/clipboard.ts`), which the panel shows
+  when another map is open. Between maps a unit keeps its seat number, and `landedRegion`
+  (`terrain/region/plan.ts`) leaves out a unit of a seat the map lacks and clears such a wall's owner;
+  the objects' clipboard can hold the same source and reuse that rule.
 
 Verify: each move, paste and delete is one undo step; a pasted object off the map is refused with
 its reason; the hit test on a 1000 x 1000 map with dense scenery is measured.
