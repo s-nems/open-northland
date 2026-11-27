@@ -6,7 +6,7 @@
 import { seedHarnessSettings } from '../../browser/harness-settings.mjs';
 import { downloaded } from './map-file.mjs';
 import { boxOf, frames } from './page.mjs';
-import { holdsSoon, keyboardStays, PASS_LOCALE } from './steps.mjs';
+import { DRAG_STEPS, holdsSoon, keyboardStays, PASS_LOCALE } from './steps.mjs';
 
 const DATABASE = 'open-northland-installed-maps';
 /** A small map and a game map open in seconds; a loaded machine takes far longer. */
@@ -20,7 +20,6 @@ const SMALL_SIDE = 150;
 const STARTER = 'wody_nilu';
 /** How far a stroke drags, in screen px. */
 const DRAG_PX = { x: 90, y: 30 };
-const DRAG_STEPS = 6;
 
 const editorReady = () =>
   document.querySelector('.boot-card') === null &&

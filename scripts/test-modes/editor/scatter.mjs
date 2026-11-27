@@ -4,7 +4,7 @@
 // kept off the page body.
 import { CHIP, findNode, findWater, SHOWN_PICKER } from './objects.mjs';
 import { boxOf, frames } from './page.mjs';
-import { holdsSoon, keyboardStays, undoRedo } from './steps.mjs';
+import { holdsSoon, idle, keyboardStays, undoRedo } from './steps.mjs';
 
 const SCATTER_TOOL = 0;
 /** The presets „Rozsiej” lists (UI.md "Catalogue"). */
@@ -58,8 +58,6 @@ const lanesSum = ({ sum, want }) => {
     for (let at = 0; at < lane.length; at++) held = (held * 31 + lane[at]) >>> 0;
   return (held === sum) === want;
 };
-
-const idle = (page) => page.evaluate(() => window.__opennorthlandEditor.idle());
 
 export async function passScatter(pass) {
   const { page, fail, shot, result, stageTab } = pass;

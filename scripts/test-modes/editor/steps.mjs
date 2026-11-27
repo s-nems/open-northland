@@ -9,6 +9,11 @@ export const SETTLE_FRAMES = 4;
 export const PASS_LOCALE = 'pl-PL';
 /** One step of a page waits this long for what it expects. */
 export const STEP_TIMEOUT_MS = 30_000;
+/** How many moves a drag of the pointer takes. */
+export const DRAG_STEPS = 6;
+
+/** Resolves once the editor drew everything it was told. */
+export const idle = (page) => page.evaluate(() => window.__opennorthlandEditor.idle());
 
 /** The next undo and redo steps: their stage and the key of their name. */
 const historySteps = () => {

@@ -6,7 +6,7 @@
 // category's first object without changing the tool.
 import { CHIP, findNode, findWater } from './objects.mjs';
 import { boxOf, frames, positionAt } from './page.mjs';
-import { holdsSoon, keyboardStays, undoRedo } from './steps.mjs';
+import { holdsSoon, idle, keyboardStays, undoRedo } from './steps.mjs';
 
 /** „Postaw” and „Gumka” among the stage's tool tiles. */
 const PLACE_TOOL = 1;
@@ -62,8 +62,6 @@ const holdsAnimals = ({ animals, want }) =>
 /** Whether the map holds `shoals` shoals, as `want` says. */
 const holdsShoals = ({ shoals, want }) =>
   (window.__opennorthlandEditor.model.main.terrain.fish.length === shoals) === want;
-
-const idle = (page) => page.evaluate(() => window.__opennorthlandEditor.idle());
 
 export async function passHerds(pass) {
   const { page, fail, shot, result, stageTab } = pass;

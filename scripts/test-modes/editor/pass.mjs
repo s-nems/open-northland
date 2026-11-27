@@ -11,11 +11,12 @@ import { passOwned } from './owned.mjs';
 import { boxOf, positionAt } from './page.mjs';
 import { passPlay } from './play.mjs';
 import { passPlayers } from './players.mjs';
+import { passRegion } from './region.mjs';
 import { passRules, ruleNamed } from './rules.mjs';
 import { passSave } from './save.mjs';
 import { passScatter } from './scatter.mjs';
 import { holdsSoon, keyboardStays, PASS_LOCALE, STEP_TIMEOUT_MS } from './steps.mjs';
-import { passBrushes, passRegion, passResize } from './terrain.mjs';
+import { passBrushes, passResize } from './terrain.mjs';
 import { passKind, passTexts } from './texts.mjs';
 
 /** The editor's stages in the order of their tabs. */
