@@ -172,6 +172,17 @@ export async function passPlayers(pass) {
       written,
       shown: { before, after },
     });
+    // The control goes back as a step of its own: a map whose only person seat a computer took is
+    // a draft the game would not start, and the save step plays the copy.
+    await control.click();
+    await page
+      .locator(`[data-key="seat.${seat}.control"] ~ [role="listbox"] [role="option"]`)
+      .filter({ hasText: before })
+      .first()
+      .click();
+    await frames(page);
+    if (((await control.textContent()) ?? '') !== before)
+      fail(`players: player ${seat}'s control does not go back to „${before}”`);
   }
 
   const added = await passStart(pass);

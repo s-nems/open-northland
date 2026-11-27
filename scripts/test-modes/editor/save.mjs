@@ -360,7 +360,7 @@ async function passGame(editor, { fail, shotFile, mapId, edited, subMap }) {
         (title) =>
           [...document.querySelectorAll('.main-menu__seg-btn')].some((tab) => {
             tab.click();
-            return [...document.querySelectorAll('.main-menu__map-row-name')].some(
+            return [...document.querySelectorAll('.main-menu__map-row-title')].some(
               (row) => row.textContent === title,
             );
           }),
