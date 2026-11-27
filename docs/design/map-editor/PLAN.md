@@ -390,7 +390,7 @@ make two packages unsafe to run at the same time. Only the integrator edits the 
 | M8-02 | Game-side refusals and drafts | medium | M1-07a, M2-07 | `app/src/content/map-source/sources.ts` | no | done |
 | M8-03 | Check stage and jump-to | medium | M8-01, M2-05, M0-D2 | - | no | done |
 | M8-04 | Checks catalogue | medium | M8-01, M6-01a, M5-02b, M4-03 | - | no | todo |
-| M8-05 | Zip export and import | medium | M2-07, M7-03 | - | no | todo |
+| M8-05 | Zip export and import | medium | M2-07, M7-03 | - | no | done |
 | M9-D | Library, first screen and Zagraj sign-off | small | - | UI.md, mockup files | yes | done |
 | M9-01 | Moje mapy and autosave | medium | M2-07, M9-D | - | no | done |
 | M9-02 | First screen and New map | medium | M9-01, M3-06 | - | no | todo |
@@ -733,25 +733,6 @@ From the design audit: add the check row for an object or unit stranded by a str
 - From M9-01: a card of „Moje mapy” has no state line yet: its „wersja robocza: 1 problem blokuje
   grę” and „gotowa do gry (2 uwagi)” need the check's rows in the installed record, which the library
   reads alone (`entries/editor/library/cards.ts`).
-
-#### M8-05 Zip export and import (medium)
-Goal: one zip with documents, sub-maps and assets; import asks to replace or keep both when the id
-exists. `fflate` is already a `map-import` dependency; only unpacking exists today
-(`unpackZip`, `packages/map-import/src/archives/zip.ts:126`).
-- Verify: a round-trip test (export, import, byte-equal documents and assets); preview on web and
-  desktop.
-- From M7-03: the asset bytes are `model.assetFiles.get(id)` for each `meta.assets` entry.
-- From M2-09: an opened map's `model.assetFiles` holds the listed files its store has; a listed file
-  the store lacks is absent from it.
-- From M1-08b: an imported copy is a new map and is stored whole through `install`. Its stored
-  assets are never written again by a later `update`, so the copy's asset files must already be the
-  ones its `meta.assets` names.
-
-- From M9-01: a card of „Moje mapy” holds „Zapisz do pliku” refused with `library.exportWaits`
-  (`entries/editor/library/card-view.ts`), and the failure popover of „Nie zapisano” offers no
-  „Zapisz do pliku” yet (`shell/save-view.ts` `REFUSED_ACTIONS`); both take it here.
-
-From the design audit: build the Check stage foot with the export note and „Zapisz do pliku (wersja robocza)” (UI.md, Check stage). A zip of a map the library already holds is imported as a copy; there is no replace dialog.
 
 ## M9 Library, first screen, Zagraj
 - From M8-02: an imported copy is stored through `install` with a record whose `check` the import
