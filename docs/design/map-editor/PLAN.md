@@ -362,7 +362,7 @@ make two packages unsafe to run at the same time. Only the integrator edits the 
 | M5-01 | Roster, relations, lobby and start settings | medium | M5-D, M2-03, M2-05, M1-06b | - | no | done |
 | M5-02a | Starts and kits | medium | M5-01, M2-04b, M2-08, S3 | - | no | done |
 | M5-02b | Units, families, deleting a seat | medium | M5-02a | - | no | done |
-| M5-02c | Buildings and people in the Objects stage | small | M5-02b, M4-01 | - | no | todo |
+| M5-02c | Buildings and people in the Objects stage | small | M5-02b, M4-01 | - | no | done |
 | M5-03 | Computer plan tab | medium | M5-01, M6-02, M6-04 | - | no | done |
 | M5-04 | Start comparison | medium | M5-02a, M3-01a | - | no | todo |
 | M6-01a | Rules model | medium | M2-03, M0-D1 (S4 part) | - | no | done |
@@ -389,7 +389,7 @@ make two packages unsafe to run at the same time. Only the integrator edits the 
 | M8-01 | Problem model | medium | M2-01 | - | yes | done |
 | M8-02 | Game-side refusals and drafts | medium | M1-07a, M2-07 | `app/src/content/map-source/sources.ts` | no | done |
 | M8-03 | Check stage and jump-to | medium | M8-01, M2-05, M0-D2 | - | no | done |
-| M8-04 | Checks catalogue | medium | M8-01, M6-01a, M5-02b, M4-03 | - | no | todo |
+| M8-04 | Checks catalogue | medium | M8-01, M6-01a, M5-02b, M4-03 | - | no | done |
 | M8-05 | Zip export and import | medium | M2-07, M7-03 | - | no | done |
 | M9-D | Library, first screen and Zagraj sign-off | small | - | UI.md, mockup files | yes | done |
 | M9-01 | Moje mapy and autosave | medium | M2-07, M9-D | - | no | done |
@@ -545,20 +545,6 @@ its reason; the hit test on a 1000 x 1000 map with dense scenery is measured.
   its fix (`FixPlace` 'unit' and 'place' in `packages/editor/src/check/fix.ts`), selecting nothing;
   with the selection, make the shell's `showFix` select it.
 
-#### M5-02c Buildings and people in the Objects stage (small)
-Goal: the „Budynki i ludzie” category of the Objects stage places, selects and edits units outside a
-start (UI.md section 4).
-- Verify: a unit test that a person placed for a seat is a unit of that seat; preview.
-- From the design gaps: a building's properties carry „Oferty handlowe”, the same rows as the start
-  detail; the foot of the stage says what the view hides of closed seats (UI.md section 4).
-- From M5-02b: offers go through `offersOf`, `addOffer` (a building in no group gets one named after
-  it), `setOffer` and `removeOffer` (`packages/editor/src/players/offers.ts`); the Players stage draws
-  them in `createOffersBlock` (`entries/editor/units/offers.ts`), whose card and offer rows the building's
-  properties can share once moved; `buildingName` is in `stages/players/view.ts`. The line „Z mapy: …”
-  and the chip „20 dzikie” were not built in Gracze, which has no per-unit view: UI.md places them in a
-  unit's properties (the owner's ruling: the package that builds them lands both). The corpus holds no
-  player-20 building or person, only animals.
-
 #### M5-04 Start comparison (medium)
 Goal: per start, buildable space, trees, stone, deposits, fish and walking distance to rivals.
 - Scope: computed on demand over `groundLattice` and the sim's nav types; the radius as an editor
@@ -568,97 +554,6 @@ Goal: per start, buildable space, trees, stone, deposits, fish and walking dista
 ## M6 Rules
 
 ## M7 Texts and files
-
-#### M8-04 Checks catalogue (medium)
-Goal: the rule traps of RULES.md section 3, no way to win, seats that own no unit, a Potyczka person
-seat without a headquarters (warning), unreachable
-starts, fish on land, unused groups and places, missing translations, asset sizes, raw lines; each
-check with its stable id.
-- From M8-01: one check may report several ids, so the format validator (M1-03c) is wrapped once.
-  The refusal stage list in `check/ids.ts` is then imported from the validator instead of declared.
-- Verify: one test per check on a hand-built map; the 526-rule map's list in a preview.
-- From the design gaps: rows for a closed seat that owns units or is named by rules, for a trade
-  offer at a building of a seat no computer runs, and one row per kind of import finding (UI.md
-  section 8).
-- From M5-02b: deleting a seat empties the rule fields that name it (blocking) and leaves other seats'
-  plan conditions and tasks naming it, which the format cannot empty (`script.unlistedSeat`); the
-  delete question promises Sprawdzenie lists both.
-- From M5-03: the plan tab reads a seat the roster lacks as „gracz 6 (nie ma na mapie)” and lets the
-  author pick another. A plan's emptied field is `references.emptyField` at `['computer', i, ...]`;
-  the Players stage opens it with `openPlan(seat, path)`, as its „Blokuje grę” row of Sprawdzenie
-  does. Candidate rows: an `onExternal` condition at a slot no signal takes (the plan reads
-  „żaden sygnał”), a task or combination waiting for a slot no condition holds („warunek, którego nie
-  ma w planie”), the kept plan of a seat a person plays (27 seats in the corpus), a number past the
-  range the plan offers (corpus weights up to 100200), and the plan's `unparsed` lines.
-- From M2-03: a check runs on the `MapModel` and reads its documents and lanes directly; wire the
-  checker with `model.listen((change) => checker.markChanged(change.parts))`. The validator's stages
-  take `MapDocuments`, whose terrain is `decodedTerrainOf`, a full pass (51 / 129 ms a scope on
-  650 / 1000): run them off the main thread, and only after the terrain changed.
-- From M9-03: „Otwórz w edytorze” on a draft and on a refused start opens Sprawdzenie with its first
-  „Blokuje grę” row marked and the keyboard on the row's fix (`draftEntry` in
-  `view/editor-address.ts` asks with `fix`). „Zagraj” reads the same rows (`MapProblems.blocking`),
-  and its refusal dialog offers „Otwórz Sprawdzenie”.
-- From M6-01a: rule checks import `../rules/script/` and hold one `scriptIndex` per scope. Unused
-  places and groups: an empty `usesOf(id)`; computer-plan uses count, unit membership does not. A
-  closed seat named by rules: `usesOf(seat)` (rule lines only). A pause that paces nothing:
-  `repeatTimes(rule).pause` under another `require` than `all`; a repeating rule without a time
-  (`script.repeatWithoutTime`) is what `pause: 'unpaced'` leaves. `situation(id)` reads the game as it
-  plays: lines of skipped rules switch nothing on. Rule edits report the part `rules`, a deleted
-  group also `units`, a changed computer plan `seats`. The emptied fields of a deletion are the
-  validator's `references.emptyField`, a draft to fill.
-- From M6-01b: "no way to win" reads `readEnding(meta, script)`: a choice other than „Własne reguły”
-  whose rule or row is `current` is a way to win; under „Własne reguły” a rule the game plays must
-  hold a `MissionWon` line. `written: 'outdated'` (the rule names other players than the map has) and
-  `waiting` can each be a row of their own. A check on the second line of a shortcut lands on the
-  row's first line: `actionRowOf(actions, line).index`.
-- From M6-06a: candidate siege rows: an attack with ships while no target has a landing or the
-  landings part is off, a trade of the mix or the garrison that does not fight (the game spawns only
-  fighters), a target or raider seat that is closed, and a keep building the stronghold seat's
-  tribe cannot raise.
-- From M6-03b: the opened rule states three findings of its own, each a link to its control: empty
-  required slots („Uzupełnij”), off at start with nothing to switch it on, and repeating unpaced
-  (`stages/rules/opened/remarks.ts`). Under them it lists the sentences of the Check stage's warning
-  rows about the rule, as text, since a finding's subject names the rule and not its line; to land a
-  row on a line, give the subject a line address and find the control by `lineKey`. A fix opens the
-  rule through the Check stage's `show(subject)`, which calls `RulesStage.select(id)`.
-- From M7-01: the row of missing translations counts `mapTexts(model).missingCount(language)`
-  (`packages/editor/src/texts/`) for each of `mapTexts(model).languages()` but `meta.language`: the
-  number the language chip and „Tylko brakujące” show. Its fix opens the
-  Texts stage with „Tylko brakujące” on, as the chip does (`pick` in `stages/texts/stage.ts`), and
-  puts the focus on the first missing cell, which needs an entry point on `TextsStage`. A record
-  nothing names is what `dropText` removes; a test proves the map then still passes the validator.
-- From M1-06a: the lifted corpus passes stages 5, 6 and 8 on all 179 maps
-  (`terrain-document.test.ts`), so every warning or refusal a check shows on a converted original
-  comes from stages 7 and 10 or from the warnings. What a check can count on a converted map: its 98
-  raw lines on 17 maps (34 unknown opcodes, 34 players that are no seat, 28 stances written as a
-  macro, 2 rules past the script), each a row „linia, której gra nie rozumie”; the 407 repeating
-  rules without a time; rows in `unparsed` (140 undecoded lines, 124 of them `startposition`; 8
-  permissions for retired trades; 1 relation toward player 20). The one corpus number that holds a
-  placed house and animals a rule spawns is a `buildings` group that an animals slot reads.
-- From M6-06b: candidate rows for the other add-ons: a hero whose trade or tribe the content lacks
-  (the game does not place him), a granted good without an equip slot (the game skips it), a weapon
-  upgrade whose goods are not weapons, an add-on naming a seat the map lacks (the forms show it as „nie
-  ma na mapie”), and a mode of a map the game does not list.
-- From M7-03: unused files and the map's file budget come from `assetUses` and `assetBudget`
-  (`@open-northland/editor/assets`); their rows land on the tab „Pliki” of Teksty i pliki.
-- From M6-07: candidate rows for tributes and signals: rules wait for or withdraw a tribute that no
-  rule opens (the tribute form says `rules.signals.neverOpened`), a computer condition waits for a
-  signal no rule the game plays sends to its seat, and an opening line asks for more than
-  `MISSION_TRIBUTE_GOODS` goods of one tribute (the game drops the rest).
-- From M2-09: every stage edits the opened map and `view/index.ts` still passes `problems: null`. The
-  Check stage's part of the live pass (`npm run test:editor`) joins as
-  `scripts/test-modes/editor/check.mjs`.
-
-From the design audit: add the check row for an object or unit stranded by a stroke (a tree left on new water, a unit on a cell it can no longer stand on; UI.md, terrain strokes). Wiring the checker removes the placeholders `shell.problems.notBuilt`, `stageState.notBuilt`, `check.notRunning`, `check.notRunningWalk` and `rules.list.filters.warningsWait` (`view/index.ts` passes `problems: null` today).
-- From M3-06: a crop deletes the places it cuts off and empties every rule and computer plan field
-  that names them, as deleting a place does; the dialog names those rules and its toast leads to them.
-  The editor's world draws the map meanwhile, those rules skipped (`view/world/drawn-script.ts`). An
-  emptied computer plan field (a soldiers' post, a task's area or point) has no form to fill it in yet:
-  a row should name it.
-
-- From M9-01: a card of „Moje mapy” has no state line yet: its „wersja robocza: 1 problem blokuje
-  grę” and „gotowa do gry (2 uwagi)” need the check's rows in the installed record, which the library
-  reads alone (`entries/editor/library/cards.ts`).
 
 ## M9 Library, first screen, Zagraj
 - From M8-02: an imported copy is stored through `install` with a record whose `check` the import
