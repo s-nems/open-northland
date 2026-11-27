@@ -408,7 +408,11 @@ export function createTerrainStage(deps: TerrainStageDeps): TerrainStage {
       ground: () => options.ground,
       height: () => options.height,
       protect: () => options.protect,
-      choose: (next) => choose(next),
+      // A fill paints with its ground as a stroke does, so the ground leads „Ostatnie”.
+      choose: (next) => {
+        if (next.ground !== undefined) recent = withRecent(recent, next.ground);
+        choose(next);
+      },
     },
     hold: deps.hold,
     home: () => root.focus({ preventScroll: true }),

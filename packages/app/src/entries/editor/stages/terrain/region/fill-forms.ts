@@ -3,7 +3,7 @@ import { groundCounts, HEIGHT_RANGE, type SelectionFill } from '@open-northland/
 import type { CellBox } from '@open-northland/render/data';
 import { button, element, setAttribute, setTip, write } from '../../../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../../../i18n/editor/index.js';
-import { formatMessage } from '../../../../../i18n/index.js';
+import { bcp47Tag, formatMessage } from '../../../../../i18n/index.js';
 import { createNumberField } from '../../../controls/number-field.js';
 import { createSlider } from '../../../controls/slider.js';
 import type { AskingDialog } from '../../../shell/dialog.js';
@@ -99,7 +99,8 @@ export function groundForm(
           settled();
         },
       );
-      dialog.body.append(fromLabel, firsts, toLabel, palette.element);
+      // Only a selection has an edge whose triangles may keep the ground beside it.
+      dialog.body.append(fromLabel, firsts, toLabel, palette.element, ...(box === null ? [] : [edge]));
     },
   };
 }
@@ -115,12 +116,13 @@ function groundList(
   const list = element('div', 'editor-fill__from');
   list.setAttribute('role', 'radiogroup');
   list.setAttribute('aria-label', words.fill.from);
+  const numbers = new Intl.NumberFormat(bcp47Tag());
   const choices = held.map(([ground, count]) => {
     const choice = button('editor-fill__ground');
     choice.setAttribute('role', 'radio');
     choice.dataset.ground = ground;
     const name = groundName(words, ground);
-    write(choice, formatMessage(words.fill.held, { ground: name, count }));
+    write(choice, formatMessage(words.fill.held, { ground: name, count: numbers.format(count) }));
     setTip(choice, formatMessage(words.palette.swatchTip, { ground: name, material: ground }));
     choice.addEventListener('click', () => {
       pick(ground);
