@@ -36,16 +36,16 @@ export interface MatchResultDeps {
   readonly holdsSeat?: () => boolean;
 }
 
-/** A fresh start, as a new match: of the map being played, or from a sub-mission of its main map. */
+/** A fresh start, as a new match of the map being played, or of the sub-mission being played. */
 export interface ReplayOffer {
-  readonly scope: 'thisMap' | 'mainMap';
+  readonly scope: 'thisMap' | 'subMission';
   readonly start: () => void;
 }
 
 /** The question that stands before `offer` starts. */
 export function replayQuestion(offer: ReplayOffer): string {
   const copy = messages().hud;
-  return offer.scope === 'mainMap' ? copy.playAgainMainMapConfirm : copy.playAgainConfirm;
+  return offer.scope === 'subMission' ? copy.playAgainSubMissionConfirm : copy.playAgainConfirm;
 }
 
 /** What may hold the result window back: a lost link owns the page until it returns, and the

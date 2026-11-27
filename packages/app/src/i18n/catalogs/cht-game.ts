@@ -296,7 +296,8 @@ export const chtGame = {
     quitConfirmNo: '繼續遊戲',
     playAgain: '再玩一次',
     playAgainConfirm: '要從頭重新開始這張地圖嗎？未儲存的進度將會遺失。',
-    playAgainMainMapConfirm: '要返回主地圖並從頭重新開始嗎？未儲存的進度將會遺失。',
+    playAgainSubMissionConfirm:
+      '要從頭重新開始這張地圖嗎？上一個任務將保持你離開時的狀態。未儲存的進度將會遺失。',
     closeMenu: '關閉',
     saveGame: '儲存遊戲',
     loadGame: '載入遊戲',

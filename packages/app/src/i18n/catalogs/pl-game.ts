@@ -298,7 +298,8 @@ export const plGame = {
     quitConfirmNo: 'Graj dalej',
     playAgain: 'Zagraj ponownie',
     playAgainConfirm: 'Zacząć tę mapę od początku? Niezapisany postęp przepadnie.',
-    playAgainMainMapConfirm: 'Wrócić na mapę główną i zacząć ją od początku? Niezapisany postęp przepadnie.',
+    playAgainSubMissionConfirm:
+      'Zacząć tę mapę od początku? Poprzednia misja zostaje taka, jak w chwili wyjścia z niej. Niezapisany postęp przepadnie.',
     closeMenu: 'Zamknij',
     saveGame: 'Zapisz grę',
     loadGame: 'Wczytaj grę',

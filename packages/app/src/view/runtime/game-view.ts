@@ -199,7 +199,13 @@ import {
 import { otherWorldLoader } from './save-load/other-world.js';
 import { worldScreenshot, worldThumbnail } from './save-load/thumbnail.js';
 import { noteRestartOnLeave } from './settings-restart.js';
-import { createSubMissions, type PrepareSubMission, replayPlan } from './sub-missions.js';
+import {
+  createSubMissions,
+  type PrepareSubMission,
+  type RestartSubMission,
+  replayPlan,
+  startReplay,
+} from './sub-missions.js';
 import { rememberedFog, viewerFog } from './viewer-fog.js';
 import { createWorldEventHandler } from './world-events.js';
 import { createWorldTeardown } from './world-teardown.js';
@@ -261,6 +267,7 @@ export interface GameViewDeps {
    *  with none. */
   readonly petNames?: PetNames;
   readonly prepareSubMission?: PrepareSubMission;
+  readonly restartSubMission?: RestartSubMission;
   readonly validateSavedMap?: (save: SaveGame) => Promise<void>;
   readonly cameraCtl: CameraController;
   readonly terrainGrid: SceneTerrain;
@@ -511,11 +518,11 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
         leaveWorld(`?${search}`);
       });
   };
-  const replayStart = sharedClock ? null : replayPlan(params, deps.parentSave);
+  const replayStart = sharedClock ? null : replayPlan(params, deps.parentSave, deps.restartSubMission);
   const replay: ReplayOffer | undefined =
     replayStart === null
       ? undefined
-      : { scope: replayStart.scope, start: () => leaveWorld(replayStart.search()) };
+      : { scope: replayStart.scope, start: () => startReplay(replayStart, leaveWorld) };
 
   try {
     const storedSettings = readStoredSettings();

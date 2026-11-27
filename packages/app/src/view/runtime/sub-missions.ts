@@ -12,7 +12,6 @@ import type { ReplayOffer } from '../../hud/dom/match-result.js';
 import { openSubMissionWindow } from '../../hud/dom/sub-mission-window.js';
 import { swapToEntry } from '../../launch.js';
 import type { SessionHost } from '../../session/index.js';
-import { LIVE_SETTING_PARAMS } from './game-live-settings.js';
 import { compressSaveText } from './save-load/codec.js';
 import { clearPendingLoad, storePendingLoad } from './save-load/pending-store.js';
 import { relaunchSearch } from './save-load/relaunch.js';
@@ -20,34 +19,44 @@ import type { SavedView } from './save-load/view-state.js';
 
 export interface ReplayPlan {
   readonly scope: ReplayOffer['scope'];
-  /** Read when the player asks, since the settings page rewrites `params` in play. */
-  readonly search: () => string;
+  /** The search the replay leaves for, staging its start first. Read when the player asks, since the
+   *  settings page rewrites `params` in play. */
+  readonly prepare: () => Promise<string>;
 }
 
+/** The sub-mission this page plays as it starts, its parent kept as the entry froze it. */
+export type RestartSubMission = () => Promise<SaveGame>;
+
 /**
- * What a replay of the page `params` launched starts, under a new seed: this map, or from a
- * sub-mission, whose own entry would boot without the parent save it starts from, its main map (the
- * outermost parent) as that first launched but with the page's live settings. Null when that parent
- * names no world.
+ * What a replay of the page `params` launched starts: this map under a new seed, or from a
+ * sub-mission, whose own entry would boot without the parent save, that sub-mission staged afresh
+ * by `restart`. Null when a sub-mission has no `restart`.
  */
-export function replayPlan(params: URLSearchParams, parent: SaveGame | undefined): ReplayPlan | null {
-  if (parent === undefined) return { scope: 'thisMap', search: () => replaySearch(params) };
-  let main = parent;
-  while (main.parent !== undefined) main = main.parent;
-  const launched = relaunchSearch(main.header);
-  if (launched === null) return null;
+export function replayPlan(
+  params: URLSearchParams,
+  parent: SaveGame | undefined,
+  restart: RestartSubMission | undefined,
+): ReplayPlan | null {
+  if (parent === undefined) return { scope: 'thisMap', prepare: async () => replaySearch(params) };
+  if (restart === undefined) return null;
   return {
-    scope: 'mainMap',
-    search: () => {
-      const search = new URLSearchParams(launched);
-      for (const key of LIVE_SETTING_PARAMS) {
-        const value = params.get(key);
-        if (value === null) search.delete(key);
-        else search.set(key, value);
-      }
-      return replaySearch(search);
+    scope: 'subMission',
+    prepare: async () => {
+      const target = await restart();
+      const search = relaunchSearch(target.header);
+      if (search === null) throw new Error('Sub-mission has no map identity');
+      await storePendingLoad(await compressSaveText(serializeSaveGame(target)), true);
+      return search;
     },
   };
+}
+
+/** Stage `plan` and leave for it, staying in this world with a warning when its start fails. */
+export function startReplay(plan: ReplayPlan, leave: (search: string) => void): void {
+  plan.prepare().then(leave, async (err: unknown) => {
+    await clearPendingLoad().catch(() => undefined);
+    diag.warn('missions', `replay failed: ${String(err)}`);
+  });
 }
 
 export type PrepareSubMission = (transition: SubMissionTransition, current: SaveGame) => Promise<SaveGame>;

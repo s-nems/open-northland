@@ -301,8 +301,8 @@ export const enGame = {
     quitConfirmNo: 'Keep playing',
     playAgain: 'Play again',
     playAgainConfirm: 'Start this map again from the beginning? Unsaved progress will be lost.',
-    playAgainMainMapConfirm:
-      'Return to the main map and start it again from the beginning? Unsaved progress will be lost.',
+    playAgainSubMissionConfirm:
+      'Start this map again from the beginning? The mission you came from stays as you left it. Unsaved progress will be lost.',
     closeMenu: 'Close',
     saveGame: 'Save game',
     loadGame: 'Load game',

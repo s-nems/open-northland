@@ -206,9 +206,9 @@ describe('system menu navigation', () => {
     expect(onQuit).toHaveBeenCalledOnce();
   });
 
-  it('restarts the main map only after its confirmation, and offers no restart without a replay', async () => {
+  it('restarts a sub-mission only after its confirmation, and offers no restart without a replay', async () => {
     const start = vi.fn();
-    const { menu } = mount({ restart: { scope: 'mainMap', start } });
+    const { menu } = mount({ restart: { scope: 'subMission', start } });
     menu.toggle();
     const restart = messages().hud.systemMenuDetails.restartMap;
     button(restart).click();
@@ -218,7 +218,7 @@ describe('system menu navigation', () => {
     button(restart).click();
     const question = document.querySelector('[role="alertdialog"]');
     if (question === null) throw new Error('Missing confirmation');
-    expect(question.textContent).toContain(messages().hud.playAgainMainMapConfirm);
+    expect(question.textContent).toContain(messages().hud.playAgainSubMissionConfirm);
     button(restart, question).click();
     await Promise.resolve();
     expect(start).toHaveBeenCalledOnce();

@@ -45,7 +45,7 @@ import { bindScriptLandscapes } from '../../view/script/landscapes.js';
 import { worldCanShowNight } from '../../view/script/tints.js';
 import { readStoredSettings } from '../../view/settings/store.js';
 import type { AssembledMapWorld } from './boot.js';
-import { mapSubMissionLoader, validateSavedMap } from './sub-missions.js';
+import { freshSubMission, mapSubMissionLoader, validateSavedMap } from './sub-missions.js';
 
 /** How the assembled world runs: the driver the frame loop feeds and the HUD sets the clock on. */
 export interface MapRuntime {
@@ -128,6 +128,7 @@ export async function presentMapWorld(
     pack,
   } = world;
   const { mapId, stagedSave } = world.plan;
+  const parentSave = stagedSave?.parent;
   const { host } = hosted;
   const localPlayer = localPlayerOf(session);
   const people = humanSeatsOf(session);
@@ -327,7 +328,7 @@ export async function presentMapWorld(
       ? { soundScenery: soundScenery(loaded.objects, ir, simHeld) }
       : {}),
     mapText: mapStringLookup(world.strings, currentLocale()),
-    ...(stagedSave?.parent !== undefined ? { parentSave: stagedSave.parent } : {}),
+    ...(parentSave !== undefined ? { parentSave } : {}),
     ...(stagedSave !== null ? { restoredView: stagedSave.header.view } : {}),
     petNames: givenNames,
     presentation: () => {
@@ -339,6 +340,9 @@ export async function presentMapWorld(
       ? {}
       : {
           prepareSubMission: mapSubMissionLoader(related),
+          ...(parentSave !== undefined && mapId !== null
+            ? { restartSubMission: () => freshSubMission(related, mapId, hosted.seed, parentSave) }
+            : {}),
           validateSavedMap: (save: SaveGame) => validateSavedMap(related, save),
         }),
     worldToken: mapId,

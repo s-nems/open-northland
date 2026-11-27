@@ -296,7 +296,8 @@ export const chsGame = {
     quitConfirmNo: '继续游戏',
     playAgain: '再玩一次',
     playAgainConfirm: '从头重新开始这张地图？未保存的进度将会丢失。',
-    playAgainMainMapConfirm: '返回主地图并从头重新开始？未保存的进度将会丢失。',
+    playAgainSubMissionConfirm:
+      '从头重新开始这张地图？上一个任务将保持你离开时的状态。未保存的进度将会丢失。',
     closeMenu: '关闭',
     saveGame: '保存游戏',
     loadGame: '载入游戏',

@@ -328,8 +328,8 @@ export const deGame = {
     quitConfirmNo: 'Weiterspielen',
     playAgain: 'Erneut spielen',
     playAgainConfirm: 'Diese Karte von vorn beginnen? Nicht gespeicherter Fortschritt geht verloren.',
-    playAgainMainMapConfirm:
-      'Zur Hauptkarte zurückkehren und sie von vorn beginnen? Nicht gespeicherter Fortschritt geht verloren.',
+    playAgainSubMissionConfirm:
+      'Diese Karte von vorn beginnen? Die vorige Mission bleibt so, wie du sie verlassen hast. Nicht gespeicherter Fortschritt geht verloren.',
     closeMenu: 'Schließen',
     saveGame: 'Spiel speichern',
     loadGame: 'Spiel laden',

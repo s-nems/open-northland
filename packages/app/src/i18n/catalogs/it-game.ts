@@ -302,8 +302,8 @@ export const itGame = {
     quitConfirmNo: 'Continua a giocare',
     playAgain: 'Gioca di nuovo',
     playAgainConfirm: "Ricominciare questa mappa dall'inizio? I progressi non salvati andranno persi.",
-    playAgainMainMapConfirm:
-      "Tornare alla mappa principale e ricominciarla dall'inizio? I progressi non salvati andranno persi.",
+    playAgainSubMissionConfirm:
+      "Ricominciare questa mappa dall'inizio? La missione precedente resta com'era quando l'hai lasciata. I progressi non salvati andranno persi.",
     closeMenu: 'Chiudi',
     saveGame: 'Salva partita',
     loadGame: 'Carica partita',
