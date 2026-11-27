@@ -34,6 +34,8 @@ export interface GroundRules {
   /** The pattern a triangle of the material of `rank` takes in the cell `(column, row)`; both
    *  triangles of a cell take the same one. */
   patternAt(rank: number, column: number, row: number): string;
+  /** Every pattern {@link patternAt} gives, each once. */
+  readonly tiledPatterns: readonly string[];
 }
 
 /**
@@ -71,6 +73,7 @@ export function groundRules(view: GroundView, records: readonly TransitionRecord
     materials: table.names.map((name, rank) => ({ name, tool: toolOf(rank) })),
     grounds,
     transitions: transitionRules(table, grounds, records),
+    tiledPatterns: [...new Set(tiles.flatMap((tile) => tile.names))],
     rankOf: (name) => rankOfName.get(name) ?? voidRank,
     isWater: (name) => waters.has(name),
     patternAt: (rank, column, row) => {

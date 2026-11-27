@@ -214,6 +214,22 @@ export function placedCell(
   return { column: (place.u + u - ROW_SHIFT * (mapRow & 1)) / COLUMN_STEP, row: mapRow };
 }
 
+/** The map's cells the region's vertices land on at `place`, which lie on the map. */
+export function placedBox(shape: RegionShape, place: RegionPlace): CellBox {
+  const first = placedCell(shape, place, 0, 0);
+  const columns = [0, 1].flatMap((row) =>
+    row < shape.rows
+      ? [placedCell(shape, place, row, 0).column, placedCell(shape, place, row, shape.columns - 1).column]
+      : [],
+  );
+  return {
+    minCol: Math.min(...columns),
+    maxCol: Math.max(...columns),
+    minRow: first.row,
+    maxRow: first.row + shape.rows - 1,
+  };
+}
+
 /** Half a node, where the vertices of an even and of an odd row meet half way. */
 const HALF_NODE = 0.5;
 

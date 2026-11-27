@@ -19,6 +19,16 @@ export { type GroundPaint, type GroundStroke, groundStroke } from './ground-stro
 export { HEIGHT_RANGE, STRENGTHS, type Strength } from './height-stroke.js';
 export { TILING_BLOCKS } from './pattern-tile.js';
 export { copyRegion } from './region/copy.js';
+export {
+  commitRegionEdit,
+  type LeftOut,
+  planRegionEdit,
+  type RegionEdit,
+  type RegionLosses,
+  type RegionRefusal,
+  type RegionRequest,
+  regionLoses,
+} from './region/plan.js';
 export type { PlaceLoss, ScriptLosses, SiegeLoss } from './resize/documents.js';
 export {
   commitResize,

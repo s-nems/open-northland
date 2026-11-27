@@ -116,6 +116,16 @@ applies; the design lives in [`docs/design/map-editor/`](../../docs/design/map-e
   cell; along each moved side the ground is baked as a stroke bakes it, the overlays follow the rule
   where it answers otherwise than on the map before, and the exceptions stay canonical. One resize is
   one step. A blank map (`blank-map.ts`) is one material baked by place, with nothing on it.
+- A region (`model/region.ts`) is a rectangle of cells with what stands on its nodes, measured in
+  half-node steps so that its mirrors and its half turn map vertices, edge middles and triangles onto
+  themselves exactly; a triangle's corner masks turn with it. A paste lands it on the nearest place
+  where every vertex is a vertex of the map, half a cell over after an odd number of rows. It writes
+  the copied lanes, takes the rule's tile where the copy was tiled, bakes the triangles that reach
+  past it as a stroke does, and keeps a copied overlay where the rule answers as it did where it was
+  copied (`terrain/region/`). Pasted units get new ids past every id of the map, leave their groups and
+  drop their links out of the region; a move keeps its units and takes its objects off the old place,
+  whose ground stays; a cut takes them off. Places, weather areas, add-on points and briefing views
+  stay where they are. One edit is one step, refused when anything changed since it was planned.
 - A height tool reads every height of a stamp before it writes one, tells the upkeep only heights
   it changed, and writes nothing above 250; a vertex an imported map holds higher stays until a
   tool lowers it (`cappedHeight`).
@@ -131,9 +141,9 @@ is no root barrel, so a folder's owner never edits a shared file. Tests mirror `
 
 | Folder | Holds |
 | --- | --- |
-| `model/` | the map and its sub-maps as typed v1 documents, terrain lanes as dense typed arrays, change notices, the ids of new things; region copy, resize |
+| `model/` | the map and its sub-maps as typed v1 documents, terrain lanes as dense typed arrays, change notices, the ids of new things; a region's lattice with its mirrors and half turn, resize |
 | `history/` | one undo history per map across stages: named steps, strokes grouped, byte and depth limits |
-| `terrain/` | ground materials and transitions, height and water brushes, tints, roads, weather areas, a resize with its documents and edge bake (`resize/`), a blank map |
+| `terrain/` | ground materials and transitions, height and water brushes, tints, roads, weather areas, a region's copy, paste, move and cut (`region/`), a resize with its documents and edge bake (`resize/`), a blank map |
 | `objects/` | landscape objects, scatter presets, herds of animals and fish shoals, the eraser's marks and removal, the census and the hits „Znajdź na mapie” reads |
 | `players/` | seats, relations, starts and kits |
 | `rules/` | the rule model (`script/`: edits of the script's rules with their undo steps, and the index of what names what), its sentence renderer (`sentences/`), the condition and action catalogue, and the forms of the Dodatki tab (`modules/`: edits of the script's modules and of the map's mode in the meta document) |

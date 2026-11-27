@@ -16,30 +16,13 @@ export {
 export type { CatalogueText } from './message.js';
 export type { ModelPart } from './parts.js';
 export {
-  type CellSize,
-  MAP_SIDE,
-  movedCell,
-  movedTerrain,
-  type NodeShift,
-  nodeShift,
-  overlapOf,
-  RESIZE_ANCHORS,
-  type ResizeAnchor,
-  type ResizeFrame,
-  type ResizeRequest,
-  resizeFrame,
-  type SideRefusal,
-  sideRefusal,
-  type TerrainLosses,
-  terrainLosses,
-} from './resize.js';
-export {
   cellsBetween,
   emptyRegionLanes,
   halfTurnedRegion,
   holdsNode,
   interiorTriangle,
   mirroredRegion,
+  placedBox,
   placedCell,
   placedNode,
   placeFits,
@@ -59,6 +42,24 @@ export {
   stepsOfNode,
   vertexIndexAt,
 } from './region.js';
+export {
+  type CellSize,
+  MAP_SIDE,
+  movedCell,
+  movedTerrain,
+  type NodeShift,
+  nodeShift,
+  overlapOf,
+  RESIZE_ANCHORS,
+  type ResizeAnchor,
+  type ResizeFrame,
+  type ResizeRequest,
+  resizeFrame,
+  type SideRefusal,
+  sideRefusal,
+  type TerrainLosses,
+  terrainLosses,
+} from './resize.js';
 export { STAGES, type StageId } from './stages.js';
 export {
   patchStrings,

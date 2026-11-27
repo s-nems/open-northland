@@ -1,0 +1,296 @@
+import { HALF_CELLS_PER_CELL } from '@open-northland/data';
+import {
+  encodeTerrain,
+  MAX_DICTIONARY_NAMES,
+  MAX_FISH_SWARMS,
+  MAX_LONG_LIST_ENTRIES,
+  overlayValue,
+  ScriptDocument,
+  TerrainDocument,
+  writeMapDocument,
+} from '@open-northland/data/map-format';
+import { describe, expect, it } from 'vitest';
+import type { History } from '../../../src/history/index.js';
+import { newMapDocuments } from '../../../src/io/save-documents.js';
+import {
+  decodedTerrainOf,
+  halfTurnedRegion,
+  IN_SET,
+  type MapModel,
+  mirroredRegion,
+  NO_OBJECT,
+  placedBox,
+  placeNear,
+  placeOfCells,
+  type Region,
+  type RegionPlace,
+} from '../../../src/model/index.js';
+import { groundRules } from '../../../src/terrain/ground-rules.js';
+import {
+  commitRegionEdit,
+  copyRegion,
+  planRegionEdit,
+  type RegionRequest,
+  regionLoses,
+} from '../../../src/terrain/index.js';
+import { canonicalScript } from '../../support/canonical-script.js';
+import { GROUND_TRANSITIONS, GROUND_VIEW } from '../../support/ground.js';
+import { HEADQUARTERS, isHeadquarters, REGION_BOX, regionMap } from '../../support/region-map.js';
+import { misbaked, misruled } from '../../support/ruled-checks.js';
+
+const RULES = groundRules(GROUND_VIEW, GROUND_TRANSITIONS);
+const STAMP = { release: '0.9.0', at: '2026-11-01T10:00:00Z' };
+const HERE = placeOfCells(REGION_BOX);
+/** A place on the meadow south-east of the region, clear of it. */
+const ELSEWHERE = { hx: 80, hy: 90 } as const;
+
+const textsOf = (model: MapModel): string[] =>
+  newMapDocuments(model, STAMP).writes.map((write) => write.text);
+const terrainText = (model: MapModel): string =>
+  writeMapDocument(TerrainDocument, encodeTerrain(decodedTerrainOf(model.main.terrain)));
+
+function commit(model: MapModel, history: History, request: RegionRequest) {
+  const edit = planRegionEdit(model, null, request, RULES, isHeadquarters);
+  if ('refused' in edit) throw new Error(`refused: ${edit.refused}`);
+  commitRegionEdit(model, history, RULES, edit);
+  return edit;
+}
+
+const paste = (region: Region, to: RegionPlace): RegionRequest => ({ region, from: null, to, objects: true });
+const near = (region: Region) => placeNear(region, ELSEWHERE.hx, ELSEWHERE.hy);
+/** The node index of `(hx, hy)` on the model's main map. */
+const nodeOf = (model: MapModel, hx: number, hy: number) =>
+  hy * model.main.terrain.width * HALF_CELLS_PER_CELL + hx;
+
+describe('paste region', () => {
+  it('where it came from changes no lane, and gives its units fresh ids, their links to each other kept', () => {
+    const { model, history } = regionMap(RULES);
+    const terrain = terrainText(model);
+    const region = copyRegion(model.main, REGION_BOX, RULES);
+    const edit = commit(model, history, paste(region, HERE));
+    expect(terrainText(model)).toBe(terrain);
+    const units = model.main.script.units;
+    expect(units.map((unit) => unit.id)).toEqual([
+      'u1',
+      'u2',
+      'u7',
+      'u10',
+      'u12',
+      'u13',
+      'u14',
+      'u15',
+      'u16',
+      'u17',
+      'u18',
+    ]);
+    // The carrier lives in the copied house and crews the copied cart; the sheep is in no group.
+    expect(units.find((unit) => unit.id === 'u13')).toMatchObject({
+      attachedTo: ['u12'],
+      crews: { vehicle: 'u14', inside: false },
+    });
+    expect(units.find((unit) => unit.id === 'u16')).not.toHaveProperty('group');
+    expect(model.main.script.families).toEqual([{ kind: 'marry', woman: 'u15', man: 'u13' }]);
+    expect(edit.left).toEqual({ homes: 0, crews: 0, families: 1, groups: 1 });
+    // Both family links go with the wife, the sheep's group empties, seat 1's start moves.
+    expect(edit.lost.units.map((unit) => unit.id)).toEqual(['u3', 'u4', 'u5', 'u6', 'u8', 'u9', 'u11']);
+    expect(edit.lost).toMatchObject({ links: 2, groups: 1 });
+    expect(edit.lost.starts).toEqual([
+      { seat: 1, next: expect.objectContaining({ id: 'u18', ...HEADQUARTERS }) },
+    ]);
+    expect(regionLoses(edit.lost)).toBe(true);
+    expect(canonicalScript(model.main.script)).toEqual(model.main.script);
+  });
+
+  it('elsewhere is one undo step back to every document byte for byte, and its redo the same paste', () => {
+    const { model, history } = regionMap(RULES);
+    const before = textsOf(model);
+    const region = copyRegion(model.main, REGION_BOX, RULES);
+    const edit = commit(model, history, paste(region, near(region)));
+    // It lands on bare meadow: nothing is put out of the way.
+    expect(regionLoses(edit.lost)).toBe(false);
+    const after = textsOf(model);
+    expect(after).not.toEqual(before);
+    expect(history.undo()?.name.key).toBe('terrain.steps.regionPasted');
+    expect(textsOf(model)).toEqual(before);
+    history.redo();
+    expect(textsOf(model)).toEqual(after);
+  });
+
+  it('of a region mirrored twice or turned by half twice is the paste of the region', () => {
+    const pasted = (turn: (region: Region) => Region): string[] => {
+      const { model, history } = regionMap(RULES);
+      const region = turn(copyRegion(model.main, REGION_BOX, RULES));
+      commit(model, history, paste(region, near(region)));
+      return textsOf(model);
+    };
+    const plain = pasted((region) => region);
+    expect(pasted((region) => mirroredRegion(mirroredRegion(region, 'vertical'), 'vertical'))).toEqual(plain);
+    expect(pasted((region) => halfTurnedRegion(halfTurnedRegion(region)))).toEqual(plain);
+    expect(pasted((region) => mirroredRegion(region, 'horizontal'))).not.toEqual(plain);
+  });
+
+  it.each([
+    ['as copied', (region: Region) => region],
+    ['mirrored left for right', (region: Region) => mirroredRegion(region, 'horizontal')],
+    ['mirrored top for bottom', (region: Region) => mirroredRegion(region, 'vertical')],
+    ['turned by half', halfTurnedRegion],
+  ] as const)(
+    '%s onto ground the rules baked keeps every pattern the rules’ and every overlay the rule’s',
+    (_, turn) => {
+      const { model, history } = regionMap(RULES);
+      const region = turn(copyRegion(model.main, REGION_BOX, RULES));
+      commit(model, history, paste(region, near(region)));
+      const { terrain } = model.main;
+      // Every triangle holds the very pattern the rules give its place, and every cell nobody picked the
+      // overlays the rule lays there.
+      expect(misbaked(terrain, RULES, () => true)).toEqual([]);
+      const picked = (column: number, row: number) =>
+        terrain.lanes.picks[row * terrain.width + column] === IN_SET;
+      expect(
+        misruled(terrain, RULES, () => false).filter((layer) => {
+          const [column = 0, row = 0] = layer.split(' ').map(Number);
+          return !picked(column, row);
+        }),
+      ).toEqual([]);
+    },
+  );
+
+  it('turned by half keeps a hand-picked cell picked, its overlays on the turned corners', () => {
+    const { model, history } = regionMap(RULES);
+    const region = halfTurnedRegion(copyRegion(model.main, REGION_BOX, RULES));
+    const to = near(region);
+    commit(model, history, paste(region, to));
+    const { lanes, width, names } = model.main.terrain;
+    const box = placedBox(region, to);
+    const record = names.transitions.indexOf('meadow 2');
+    const picked: string[] = [];
+    for (let row = box.minRow; row <= box.maxRow; row++) {
+      for (let column = box.minCol; column <= box.maxCol; column++) {
+        const cell = row * width + column;
+        if (lanes.picks[cell] !== IN_SET) continue;
+        // A turned cell's triangles swap, and each pair names the diagonal or the corners the turn keeps.
+        picked.push(`${lanes.transitionsA1[cell]} ${lanes.transitionsB1[cell]}`);
+      }
+    }
+    expect(picked).toEqual(Array(3).fill(`${overlayValue(record, 4)} ${overlayValue(record, 1)}`));
+  });
+
+  it('as a move keeps its units’ ids and links, and takes its objects off the old place, whose ground stays', () => {
+    const { model, history } = regionMap(RULES);
+    const region = copyRegion(model.main, REGION_BOX, RULES);
+    const materials = model.main.terrain.lanes.materials.slice();
+    const to = near(region);
+    commit(model, history, { region, from: HERE, to, objects: true });
+    const { script, terrain } = model.main;
+    expect(script.units.map((unit) => unit.id)).toEqual([
+      'u1',
+      'u2',
+      'u3',
+      'u4',
+      'u5',
+      'u6',
+      'u7',
+      'u8',
+      'u9',
+      'u10',
+      'u11',
+    ]);
+    expect(script.families).toHaveLength(2);
+    expect(script.units.find((unit) => unit.id === 'u8')).toHaveProperty('group', 'g1');
+    expect(terrain.lanes.objectType[nodeOf(model, 44, 34)]).toBe(NO_OBJECT);
+    const source = placedBox(region, HERE);
+    for (let row = source.minRow; row <= source.maxRow; row++)
+      for (let column = source.minCol; column <= source.maxCol; column++)
+        expect(terrain.lanes.materials[row * terrain.width + column]).toBe(
+          materials[row * terrain.width + column],
+        );
+    expect(terrain.fish.map((shoal) => shoal.count).sort()).toEqual([3, 9]);
+  });
+
+  it('as a cut takes the region’s units, objects and shoals off, says what goes, and leaves the ground', () => {
+    const { model, history } = regionMap(RULES);
+    const region = copyRegion(model.main, REGION_BOX, RULES);
+    const ground = terrainText(model);
+    const edit = commit(model, history, { region, from: HERE, to: null, objects: true });
+    expect(edit.lost.starts).toEqual([{ seat: 1, next: null }]);
+    expect(model.main.script.units.map((unit) => unit.id)).toEqual(['u1', 'u2', 'u7', 'u10']);
+    expect(model.main.terrain.fish.map((shoal) => shoal.count)).toEqual([9]);
+    expect(model.main.terrain.lanes.objectType.filter((type) => type !== NO_OBJECT)).toHaveLength(0);
+    history.undo();
+    expect(terrainText(model)).toBe(ground);
+  });
+
+  it('without its objects lays the ground alone and leaves the map’s units, objects and shoals', () => {
+    const { model, history } = regionMap(RULES);
+    const region = copyRegion(model.main, REGION_BOX, RULES);
+    const { script } = model.main;
+    const objects = model.main.terrain.lanes.objectType.slice();
+    const to = placeNear(region, HEADQUARTERS.hx + 30, HEADQUARTERS.hy + 20);
+    const edit = commit(model, history, { ...paste(region, to), objects: false });
+    expect(regionLoses(edit.lost)).toBe(false);
+    expect(model.main.script).toBe(script);
+    expect(model.main.terrain.lanes.objectType).toEqual(objects);
+    expect(model.main.terrain.fish).toHaveLength(2);
+  });
+});
+
+describe('refused region edits', () => {
+  const refusal = (model: MapModel, request: RegionRequest) => {
+    const edit = planRegionEdit(model, null, request, RULES, isHeadquarters);
+    return 'refused' in edit ? edit.refused : null;
+  };
+
+  it('refuses a paste past the map’s edge, and one the shoals, units, ids or names do not fit', () => {
+    const { model } = regionMap(RULES);
+    const region = copyRegion(model.main, REGION_BOX, RULES);
+    expect(refusal(model, paste(region, placeNear(region, 0, 0)))).toBe('offMap');
+    expect(refusal(model, paste(region, placeNear(region, 125, 120)))).toBe('offMap');
+    const fits = paste(region, near(region));
+    expect(refusal(model, fits)).toBeNull();
+
+    const edit = model.editTerrain(null);
+    while (model.main.terrain.fish.length < MAX_FISH_SWARMS) edit.addFish({ hx: 2, hy: 2, count: 1 });
+    edit.finish({ name: { key: 'test', params: {} }, stage: 'terrain' });
+    expect(refusal(model, fits)).toBe('shoals');
+    expect(refusal(model, { ...fits, objects: false })).toBeNull();
+
+    const { script } = model.main;
+    const person = { kind: 'person', seat: 0, tribe: 'viking', job: 'carrier', hx: 1, hy: 1 } as const;
+    const crowd = (count: number, first: number) =>
+      Array.from({ length: count }, (_, at) => ({ ...person, id: `u${first + at}` }) as const);
+    const withUnits = (units: ScriptDocument['units']) => ScriptDocument.parse({ ...script, units });
+    model.setDocument(null, 'script', withUnits([...script.units, ...crowd(1, 999_999_999)]), ['units']);
+    const fresh = { ...fits, region: { ...region, fish: [] } };
+    expect(refusal(model, fresh)).toBe('noFreeId');
+    model.setDocument(
+      null,
+      'script',
+      withUnits([...script.units, ...crowd(MAX_LONG_LIST_ENTRIES - script.units.length, 100)]),
+      ['units'],
+    );
+    expect(refusal(model, fresh)).toBe('units');
+    model.setDocument(null, 'script', script, ['units']);
+
+    const naming = model.editTerrain(null);
+    for (let at = model.main.terrain.names.objects.length; at < MAX_DICTIONARY_NAMES; at++)
+      naming.nameIndex('objects', `kind ${at}`);
+    naming.finish({ name: { key: 'test', params: {} }, stage: 'terrain' });
+    expect(
+      refusal(model, {
+        ...fresh,
+        region: { ...region, fish: [], names: { ...region.names, objects: ['new kind'] } },
+      }),
+    ).toBe('names');
+  });
+
+  it('refuses a commit after another change of the map', () => {
+    const { model, history } = regionMap(RULES);
+    const region = copyRegion(model.main, REGION_BOX, RULES);
+    const edit = planRegionEdit(model, null, paste(region, near(region)), RULES, isHeadquarters);
+    if ('refused' in edit) throw new Error(edit.refused);
+    const change = model.editTerrain(null);
+    change.set('elevation', 0, 1);
+    change.finish({ name: { key: 'test', params: {} }, stage: 'terrain' });
+    expect(() => commitRegionEdit(model, history, RULES, edit)).toThrow(/other documents/);
+  });
+});

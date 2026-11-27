@@ -1,0 +1,380 @@
+import {
+  GROUND_KINDS,
+  MAX_DICTIONARY_NAMES,
+  MAX_FISH_SWARMS,
+  MAX_LONG_LIST_ENTRIES,
+  MAX_TRANSITION_RECORDS,
+  type ScriptDocument,
+  type Seat,
+  type SubMapId,
+  type UnitId,
+} from '@open-northland/data/map-format';
+import { type Change, commitDocumentEdit, type History } from '../../history/index.js';
+import {
+  type CatalogueText,
+  type EditorTerrain,
+  type EditStep,
+  freeId,
+  holdsNode,
+  type MapModel,
+  placedNode,
+  placeFits,
+  type Region,
+  type RegionPlace,
+  regionSteps,
+  scopeOf,
+  stepsOfNode,
+  type TerrainDictionary,
+  type TerrainEdit,
+} from '../../model/index.js';
+import { headquartersOf } from '../../players/start-units.js';
+import type { HeadquartersTest } from '../../players/starts.js';
+import { removalEffects, withoutUnits } from '../../players/units.js';
+import type { GroundRules } from '../ground-rules.js';
+import { clearRegionFish, clearRegionObjects, settleRegion, writeRegion } from './ground.js';
+
+type Unit = ScriptDocument['units'][number];
+type Person = Extract<Unit, { kind: 'person' }>;
+type Family = ScriptDocument['families'][number];
+
+/**
+ * One edit of the map by a region: a paste puts `region` down at `to`; a cut takes what it carries off
+ * at `from`; a move does both, its units keeping their ids, groups and links. With `objects`
+ * („Razem z obiektami”) the region's landscape objects, shoals and units go in place of the map's;
+ * without, only its ground does and nothing leaves. The ground never leaves: it has no empty state.
+ */
+export interface RegionRequest {
+  readonly region: Region;
+  readonly from: RegionPlace | null;
+  readonly to: RegionPlace | null;
+  readonly objects: boolean;
+}
+
+/** Why a region edit changes nothing: the region does not fit on the map; the map would hold more
+ *  units, family links or shoals than the format takes, or more names than a terrain dictionary; the
+ *  units' ids ran out. */
+export type RegionRefusal = 'offMap' | 'units' | 'families' | 'shoals' | 'names' | 'noFreeId';
+
+/** What a region edit takes off the map, which the author is told before it lands: the units it puts
+ *  others in place of or cuts, the lines that name them (family links, homes, workplaces, crews), the
+ *  groups left without a member, and the seats whose start, the first headquarters, goes with them,
+ *  with the headquarters that is the start after (null for none). */
+export interface RegionLosses {
+  readonly units: readonly Unit[];
+  readonly links: number;
+  readonly groups: number;
+  readonly starts: readonly { readonly seat: Seat; readonly next: Unit | null }[];
+}
+
+/** What the pasted copies of the region's units leave out, all of which rules or other units name:
+ *  homes and workplaces, crews and family links to units outside the region, and their groups. */
+export interface LeftOut {
+  readonly homes: number;
+  readonly crews: number;
+  readonly families: number;
+  readonly groups: number;
+}
+
+/** A region edit made from the documents in place, which {@link commitRegionEdit} puts in place. */
+export interface RegionEdit extends RegionRequest {
+  readonly subMap: SubMapId | null;
+  /** The model's generation it was made at: a commit after any other change is refused. */
+  readonly generation: number;
+  readonly step: CatalogueText;
+  readonly base: ScriptDocument;
+  readonly script: ScriptDocument;
+  readonly lost: RegionLosses;
+  readonly left: LeftOut;
+}
+
+const NOTHING_LEFT_OUT: LeftOut = { homes: 0, crews: 0, families: 0, groups: 0 };
+
+/** The names a paste may add to each terrain dictionary and the most it holds. */
+const DICTIONARY_LIMITS: Readonly<Record<TerrainDictionary, number>> = {
+  materials: MAX_DICTIONARY_NAMES,
+  patterns: MAX_DICTIONARY_NAMES,
+  transitions: MAX_TRANSITION_RECORDS,
+  objects: MAX_DICTIONARY_NAMES,
+};
+
+/** Whether the terrain's dictionaries have room for every name a paste of `region` may add: its own,
+ *  and every pattern and record the ground rules write. */
+function namesFit(terrain: EditorTerrain, region: Region, rules: GroundRules): boolean {
+  const added: Readonly<Record<TerrainDictionary, readonly string[]>> = {
+    materials: region.names.materials,
+    patterns: [...region.names.patterns, ...rules.tiledPatterns],
+    transitions: [
+      ...region.names.transitions,
+      ...GROUND_KINDS.flatMap((_, kind) => rules.transitions.recordsOf(kind)),
+    ],
+    objects: region.names.objects,
+  };
+  return (Object.keys(added) as TerrainDictionary[]).every((dictionary) => {
+    const held = new Set(terrain.names[dictionary]);
+    const fresh = new Set(added[dictionary].filter((name) => !held.has(name)));
+    return held.size + fresh.size <= DICTIONARY_LIMITS[dictionary];
+  });
+}
+
+/** `unit` outside every group, which a rule's line names. */
+function ungrouped(unit: Unit): Unit {
+  switch (unit.kind) {
+    case 'signpost':
+      return unit;
+    case 'building': {
+      const { group: _, ...rest } = unit;
+      return rest;
+    }
+    case 'person': {
+      const { group: _, ...rest } = unit;
+      return rest;
+    }
+    case 'animal': {
+      const { group: _, ...rest } = unit;
+      return rest;
+    }
+    case 'vehicle': {
+      const { group: _, ...rest } = unit;
+      return rest;
+    }
+  }
+}
+
+/** A person's homes, workplaces and crew taken over to the copies `copies` names, the others left out,
+ *  and how many of each were. */
+function relinked(
+  person: Person,
+  copies: ReadonlyMap<string, UnitId>,
+): { readonly person: Person; readonly homes: number; readonly crews: number } {
+  const { attachedTo, crews, ...rest } = person;
+  const attached = (attachedTo ?? []).flatMap((id) => {
+    const copy = copies.get(id);
+    return copy === undefined ? [] : [copy];
+  });
+  const vehicle = crews === undefined ? undefined : copies.get(crews.vehicle);
+  const next: Person = { ...rest };
+  if (attached.length > 0) next.attachedTo = attached;
+  if (crews !== undefined && vehicle !== undefined) next.crews = { ...crews, vehicle };
+  return {
+    person: next,
+    homes: (attachedTo?.length ?? 0) - attached.length,
+    crews: crews !== undefined && vehicle === undefined ? 1 : 0,
+  };
+}
+
+/** The units of `region` as copies at `to`, under ids past `taken`: each outside every group, its links
+ *  to the region's units taken over to their copies and the others left out; null once the ids run out. */
+function pastedUnits(
+  region: Region,
+  to: RegionPlace,
+  taken: readonly string[],
+): { readonly units: Unit[]; readonly families: Family[]; readonly left: LeftOut } | null {
+  const copies = new Map<string, UnitId>();
+  let last: UnitId | null = null;
+  for (const { unit } of region.units) {
+    last = freeId('u', last === null ? taken : [last]);
+    if (last === null) return null;
+    copies.set(unit.id, last);
+  }
+  let [homes, crews, groups] = [0, 0, 0];
+  const units = region.units.map(({ at, unit }) => {
+    if (unit.kind !== 'signpost' && unit.group !== undefined) groups++;
+    const placed = {
+      ...ungrouped(unit),
+      id: copies.get(unit.id) ?? unit.id,
+      ...placedNode(to, ...regionSteps(region, at)),
+    };
+    if (placed.kind !== 'person') return placed;
+    const linked = relinked(placed, copies);
+    homes += linked.homes;
+    crews += linked.crews;
+    return linked.person;
+  });
+  const copyOf = (id: string): UnitId => copies.get(id) ?? (id as UnitId);
+  const families = region.families.map(
+    (link): Family =>
+      link.kind === 'marry'
+        ? { kind: 'marry', woman: copyOf(link.woman), man: copyOf(link.man) }
+        : { kind: 'childOf', child: copyOf(link.child), woman: copyOf(link.woman) },
+  );
+  return { units, families, left: { homes, crews, families: region.outsideFamilies, groups } };
+}
+
+/** The undo step of a region edit. */
+function stepOf({ region, from, to }: RegionRequest): CatalogueText {
+  const kind = to === null ? 'regionCut' : from === null ? 'regionPasted' : 'regionMoved';
+  return { key: `terrain.steps.${kind}`, params: { columns: region.columns, rows: region.rows } };
+}
+
+/** The shoals of the terrain on the nodes `region` holds at `place`, by index. */
+function shoalsAt(terrain: EditorTerrain, region: Region, place: RegionPlace | null): Set<number> {
+  const at = new Set<number>();
+  if (place === null) return at;
+  for (const [index, shoal] of terrain.fish.entries())
+    if (holdsNode(region, ...stepsOfNode(place, shoal.hx, shoal.hy))) at.add(index);
+  return at;
+}
+
+/**
+ * The edit `request` makes of the scope `subMap` of `model`, its documents made from those in place, or
+ * why it makes none. A paste or a move puts the map's units on the nodes the region covers at `to` out
+ * of the way; a cut takes the region's own. It costs a pass over the script's units and the region's.
+ */
+export function planRegionEdit(
+  model: MapModel,
+  subMap: SubMapId | null,
+  request: RegionRequest,
+  rules: GroundRules,
+  isHeadquarters: HeadquartersTest,
+): RegionEdit | { readonly refused: RegionRefusal } {
+  const { region, from, to, objects } = request;
+  const { terrain, script } = scopeOf(model, subMap);
+  if (to !== null && !placeFits(region, to, terrain)) return { refused: 'offMap' };
+  if (to !== null && !namesFit(terrain, region, rules)) return { refused: 'names' };
+  const carried = new Set<string>(region.units.map(({ unit }) => unit.id));
+  const moving = from !== null && to !== null;
+  // Units leave where the region lands, or where a cut takes it from; a move's own units go along.
+  const leaving = to ?? from;
+  const removed = new Set<string>();
+  if (objects && leaving !== null) {
+    for (const unit of script.units) {
+      if (moving && carried.has(unit.id)) continue;
+      if (holdsNode(region, ...stepsOfNode(leaving, unit.hx, unit.hy))) removed.add(unit.id);
+    }
+  }
+  let next = script;
+  let left = NOTHING_LEFT_OUT;
+  if (objects && moving) {
+    const moved = new Map(
+      region.units.map(({ at, unit }) => [unit.id, placedNode(to, ...regionSteps(region, at))]),
+    );
+    const units = script.units.map((unit) => {
+      const node = moved.get(unit.id);
+      return node === undefined ? unit : { ...unit, ...node };
+    });
+    next = withoutUnits({ ...script, units }, removed);
+  } else if (objects) {
+    next = withoutUnits(script, removed);
+    if (to !== null && region.units.length > 0) {
+      // Past every id the map held, so no copy takes the id of a unit it puts out of the way.
+      const pasted = pastedUnits(
+        region,
+        to,
+        script.units.map((unit) => unit.id),
+      );
+      if (pasted === null) return { refused: 'noFreeId' };
+      next = {
+        ...next,
+        units: [...next.units, ...pasted.units],
+        families: [...next.families, ...pasted.families],
+      };
+      left = pasted.left;
+    }
+  }
+  if (next.units.length > MAX_LONG_LIST_ENTRIES) return { refused: 'units' };
+  if (next.families.length > MAX_LONG_LIST_ENTRIES) return { refused: 'families' };
+  if (objects && to !== null) {
+    const gone = new Set([...shoalsAt(terrain, region, to), ...shoalsAt(terrain, region, from)]);
+    if (terrain.fish.length - gone.size + region.fish.length > MAX_FISH_SWARMS) return { refused: 'shoals' };
+  }
+  const { emptied, links } = removalEffects(script, removed);
+  const starts = [
+    ...new Set(
+      script.units.flatMap((unit) => (removed.has(unit.id) && unit.seat !== 'wild' ? [unit.seat] : [])),
+    ),
+  ]
+    .sort((a, b) => a - b)
+    .flatMap((seat) => {
+      const before = headquartersOf(script.units, seat, isHeadquarters);
+      if (before === undefined || !removed.has(before.id)) return [];
+      return [{ seat, next: headquartersOf(next.units, seat, isHeadquarters) ?? null }];
+    });
+  return {
+    ...request,
+    subMap,
+    generation: model.generation,
+    step: stepOf(request),
+    base: script,
+    script: next,
+    lost: {
+      units: script.units.filter((unit) => removed.has(unit.id)),
+      links,
+      groups: emptied.length,
+      starts,
+    },
+    left,
+  };
+}
+
+/** `write`'s answer, its writes through `edit` taken back when it throws. */
+function terrainWrites<Answer>(edit: TerrainEdit, step: EditStep, write: () => Answer): Answer {
+  try {
+    return write();
+  } catch (error) {
+    edit.finish(step)?.revert();
+    throw error;
+  }
+}
+
+/** Whether `lost` holds anything the author is asked about before the edit lands. */
+export function regionLoses(lost: RegionLosses): boolean {
+  return lost.units.length > 0;
+}
+
+/**
+ * Puts `edit` in place as one undo step of the Terrain stage: what it carries off at `from`, then the
+ * region written at `to` and its ground settled (`writeRegion`, `settleRegion`), then the script. A
+ * write that throws takes back what went before it. Refuses an edit made before any other change.
+ */
+export function commitRegionEdit(
+  model: MapModel,
+  history: History,
+  rules: GroundRules,
+  edit: RegionEdit,
+): void {
+  if (model.generation !== edit.generation)
+    throw new Error('region: made from other documents than those in place');
+  const named: EditStep = { name: edit.step, stage: 'terrain' };
+  history.begin(edit.step);
+  try {
+    const written: Change[] = [];
+    try {
+      const writes = model.editTerrain(edit.subMap);
+      const region = terrainWrites(writes, named, () => {
+        const terrain = scopeOf(model, edit.subMap).terrain;
+        if (edit.from !== null && edit.objects) {
+          clearRegionObjects(terrain, writes, edit.region, edit.from);
+          clearRegionFish(terrain, writes, edit.region, edit.from);
+        }
+        return edit.to === null
+          ? null
+          : writeRegion(terrain, writes, rules, edit.region, edit.to, edit.objects);
+      });
+      const change = writes.finish(named);
+      if (change !== null) written.push(change);
+      if (region !== null) {
+        const settling = model.editTerrain(edit.subMap);
+        terrainWrites(settling, named, () =>
+          settleRegion(scopeOf(model, edit.subMap).terrain, settling, rules, region),
+        );
+        const settled = settling.finish(named);
+        if (settled !== null) written.push(settled);
+      }
+    } catch (error) {
+      // A region edit goes in whole or not at all.
+      for (const change of written.reverse()) change.revert();
+      throw error;
+    }
+    for (const change of written) history.record(change);
+    commitDocumentEdit(model, history, {
+      stage: 'terrain',
+      subMap: edit.subMap,
+      step: edit.step,
+      swaps: [
+        { document: 'script', subMap: edit.subMap, base: edit.base, next: edit.script, parts: ['units'] },
+      ],
+    });
+  } finally {
+    history.end();
+  }
+}
