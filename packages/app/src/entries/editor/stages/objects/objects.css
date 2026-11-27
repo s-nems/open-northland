@@ -95,12 +95,13 @@
   scrollbar-color: var(--bronze-lo) transparent;
   scrollbar-width: thin;
 }
+/* The catalogue shrinks first and stops at its least height; the picker never shrinks below what it
+   holds, so the options under it never cover it. */
 .on-hud .editor-objects__picker {
   display: flex;
   flex: 1;
   flex-direction: column;
   gap: 8px;
-  min-height: 0;
 }
 .on-hud .editor-objects__all {
   display: flex;

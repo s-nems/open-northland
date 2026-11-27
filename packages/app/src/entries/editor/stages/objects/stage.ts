@@ -375,10 +375,13 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
     scatterTool.refresh();
     showShoals();
   }
-  /** While „Postaw” places the shoal, every shoal shows with its fish: the world draws them only as fish
-   *  swimming, which a shoal of few fish hardly shows. */
+  /** While „Postaw” places the shoal or „Rozsiej” sows shoals, every shoal shows with its fish: the world
+   *  draws them only as fish swimming, which a shoal of few fish hardly shows. */
   function showShoals(): void {
-    const placing = open && tool === 'place' && chosen.thing === 'shoal';
+    const placing =
+      open &&
+      ((tool === 'place' && chosen.thing === 'shoal') ||
+        (tool === 'scatter' && preset.preset.sows === 'shoals'));
     deps.map.marks.shoals(placing ? model.main.terrain.fish : null);
   }
   function chooseTool(id: ToolId): void {
