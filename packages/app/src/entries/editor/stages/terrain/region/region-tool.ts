@@ -5,6 +5,7 @@ import {
   fitsSomewhere,
   interiorTriangle,
   type MapModel,
+  type MapScopeModel,
   placeFits,
   placeNear,
   type Region,
@@ -60,6 +61,8 @@ export interface RegionMap {
 export interface RegionToolDeps {
   readonly words: EditorMessages['terrain'];
   readonly model: MapModel;
+  /** The main map or the sub-map the view shows, which the stage edits. */
+  readonly scope: MapScopeModel;
   readonly history: History;
   readonly rules: GroundRules;
   readonly isHeadquarters: HeadquartersTest;
@@ -133,10 +136,10 @@ const MOST_OF: Partial<Readonly<Record<RegionRefusal, number>>> = {
  * its units are here.
  */
 export function createRegionTool(deps: RegionToolDeps): RegionTool {
-  const { model, history, rules, map } = deps;
+  const { model, scope, history, rules, map } = deps;
   const words = deps.words.region;
   const lifetime = new AbortController();
-  const terrain = () => model.main.terrain;
+  const terrain = () => scope.terrain;
   let shown = false;
   let mode: RegionMode = 'select';
   let selection: CellBox | null = null;
@@ -246,14 +249,14 @@ export function createRegionTool(deps: RegionToolDeps): RegionTool {
       ? []
       : [formatMessage(words.brokenLines, { list: parts.join(words.leftJoint) })];
   };
-  /** What of `region` stays behind or loses its owner on the open map, its seats lacking there: once per
+  /** What of `region` stays behind or loses its owner on the map shown, its seats lacking there: once per
    *  region and list of seats, never per move of the pointer. */
   const lackingSeen = new WeakMap<
     Region,
     { readonly seats: ScriptDocument['seats']; readonly lacking: SeatsLacking }
   >();
   const lackingOf = (region: Region): SeatsLacking => {
-    const { seats } = model.main.script;
+    const { seats } = scope.script;
     const known = lackingSeen.get(region);
     if (known?.seats === seats) return known.lacking;
     const lacking = seatsLacking(region, new Set(seats.map((entry) => entry.seat)));
@@ -397,7 +400,7 @@ export function createRegionTool(deps: RegionToolDeps): RegionTool {
       deps.say(words.needsSelection);
       return;
     }
-    deps.clipboard.held = copiedEntry(copyRegion(model.main, selection, rules), source());
+    deps.clipboard.held = copiedEntry(copyRegion(scope, selection, rules), source());
     deps.quiet();
     update();
   }
@@ -410,7 +413,7 @@ export function createRegionTool(deps: RegionToolDeps): RegionTool {
       deps.say(words.cutNeedsObjects);
       return;
     }
-    const region = copyRegion(model.main, selection, rules);
+    const region = copyRegion(scope, selection, rules);
     // The clipboard takes the region only once the cut lands: a cancelled one keeps the copy before.
     run({ region, from: selection, to: null, objects: withObjects }, 'cut', () => {
       deps.clipboard.held = copiedEntry(region, source());
@@ -431,7 +434,7 @@ export function createRegionTool(deps: RegionToolDeps): RegionTool {
       return;
     }
     deps.quiet();
-    moving = { ...copiedEntry(copyRegion(model.main, selection, rules), source()), from: selection };
+    moving = { ...copiedEntry(copyRegion(scope, selection, rules), source()), from: selection };
     setMode('move');
   }
   function deselect(): void {
@@ -452,7 +455,7 @@ export function createRegionTool(deps: RegionToolDeps): RegionTool {
   }
   /** `request` planned from the map as it stands, or null after saying why it changes nothing. */
   function plan(request: RegionRequest): RegionEdit | null {
-    const edit = planRegionEdit(model, null, request, rules, deps.isHeadquarters);
+    const edit = planRegionEdit(model, scope.subMap, request, rules, deps.isHeadquarters);
     if (!('refused' in edit)) return edit;
     const text = formatMessage(words.refusals[edit.refused], { most: MOST_OF[edit.refused] ?? '' });
     if (request.to === null) deps.say(text);

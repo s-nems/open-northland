@@ -373,6 +373,7 @@ export function createTerrainStage(deps: TerrainStageDeps): TerrainStage {
   const region = createRegionTool({
     words: deps.words.terrain,
     model,
+    scope,
     history,
     rules,
     isHeadquarters: deps.isHeadquarters,
