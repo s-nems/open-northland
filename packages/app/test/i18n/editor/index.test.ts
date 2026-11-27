@@ -3,12 +3,31 @@ import { editorEach, editorText, loadEditorMessages } from '../../../src/i18n/ed
 import { LOCALE_CODES } from '../../../src/i18n/index.js';
 import { editorWordsWithFold } from '../../support/editor-words.js';
 
+const EM_DASH = '\u2014';
+
+/** Every text of a catalogue, however deep it nests. */
+const textsOf = (entry: unknown): string[] =>
+  typeof entry === 'string'
+    ? [entry]
+    : typeof entry === 'object' && entry !== null
+      ? Object.values(entry).flatMap(textsOf)
+      : [];
+
 describe('loadEditorMessages', () => {
   it('loads each language its own catalogue', async () => {
     const titles = await Promise.all(
       LOCALE_CODES.map(async (locale) => (await loadEditorMessages(locale)).shell.title),
     );
     expect(new Set(titles).size).toBe(LOCALE_CODES.length);
+  });
+
+  it('writes no em-dash in any language', async () => {
+    const dashed = await Promise.all(
+      LOCALE_CODES.map(async (locale) =>
+        textsOf(await loadEditorMessages(locale)).filter((text) => text.includes(EM_DASH)),
+      ),
+    );
+    expect(dashed.flat()).toEqual([]);
   });
 });
 
