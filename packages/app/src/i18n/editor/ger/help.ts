@@ -77,7 +77,7 @@ export const help = {
     objects:
       '„Streuen“ setzt mit einem Strich eine natürliche Gruppe: einen Wald, eine Lichtung, eine Erzader. „Setzen“ setzt ein Objekt pro Klick, auch Gebäude, Leute und Fahrzeuge der Spieler. „Auswählen“ zeigt ein Gebäude, eine Person oder ein Fahrzeug mit Besitzer, Stufe, Beruf und Vorräten. „Radierer“ nimmt Objekte unter dem Pinsel weg. „Auf der Karte finden…“ führt zu jedem Objekt einer Art.',
     players:
-      'Wer spielt, mit welchem Stamm und welcher Farbe, und wo jeder Spieler beginnt. Ein Start kommt mit seinen Gebäuden, Leuten und Vorräten auf die Karte. Hier auch: Teams und Verhältnisse, die Raumeinstellungen und der Computerplan.',
+      'Wer spielt, mit welchem Stamm und welcher Farbe, und wo jeder Spieler beginnt. Ein Start kommt mit seinen Gebäuden, Leuten und Vorräten auf die Karte. Hier auch: Teams und Verhältnisse, die Raumeinstellungen und der Computerplan. „Starts vergleichen“ zeigt nebeneinander, womit jeder Spieler beginnt und was um seinen Start liegt.',
     rules:
       'Was während des Spiels geschieht und wie es endet. Eine Regel hat Bedingungen und Aktionen: Sind die Bedingungen erfüllt, führt das Spiel die Aktionen aus. „Fertige Regeln“ legen ganze Sätze an, etwa Angriffswellen oder ein Ziel mit Belohnung. Orte und Gruppen werden auf der Karte gewählt. Die Seite „Wie Regeln wirken“ sagt, wann das Spiel sie prüft.',
     texts:

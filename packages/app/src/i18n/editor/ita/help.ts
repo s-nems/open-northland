@@ -71,7 +71,7 @@ export const help = {
     objects:
       '«Spargi» posa con una pennellata un gruppo naturale: un bosco, una radura, una vena di minerale. «Posa» mette un oggetto per clic, anche edifici, persone e veicoli dei giocatori. «Seleziona» mostra un edificio, una persona o un veicolo con proprietario, livello, mestiere e scorte. «Gomma» toglie gli oggetti sotto il pennello. «Trova sulla mappa…» porta a ogni oggetto di un tipo.',
     players:
-      'Chi gioca, con quale tribù e colore, e dove parte ogni giocatore. Una partenza va sulla mappa con i suoi edifici, persone e scorte. Qui anche: squadre e atteggiamenti, le impostazioni della stanza e il piano del computer.',
+      'Chi gioca, con quale tribù e colore, e dove parte ogni giocatore. Una partenza va sulla mappa con i suoi edifici, persone e scorte. Qui anche: squadre e atteggiamenti, le impostazioni della stanza e il piano del computer. «Confronta le partenze» mostra fianco a fianco con che cosa parte ogni giocatore e che cosa c’è intorno alla sua partenza.',
     rules:
       'Che cosa succede durante la partita e come finisce. Una regola ha condizioni e azioni: quando le condizioni sono soddisfatte, il gioco esegue le azioni. «Regole pronte» creano interi gruppi di regole, come ondate di attacchi o un obiettivo con ricompensa. Luoghi e gruppi si indicano sulla mappa. La pagina «Come funzionano le regole» dice quando il gioco le controlla.',
     texts:

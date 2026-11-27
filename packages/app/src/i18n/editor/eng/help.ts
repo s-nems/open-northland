@@ -58,7 +58,7 @@ export const help = {
     objects:
       '"Scatter" puts a natural group with one stroke: a forest, a glade, a vein of ore. "Place" puts one object per click, the players\' buildings, people and vehicles too. "Select" shows a building, person or vehicle with its owner, level, profession and stock. "Eraser" takes objects off under the brush. "Find on the map…" leads to every object of a kind.',
     players:
-      'Who plays, with which tribe and colour, and where each player starts. A start goes on the map with its buildings, people and stock. Here too: teams and attitudes, the room settings and the computer plan.',
+      'Who plays, with which tribe and colour, and where each player starts. A start goes on the map with its buildings, people and stock. Here too: teams and attitudes, the room settings and the computer plan. "Compare starts" shows side by side what each player starts with and what lies around its start.',
     rules:
       'What happens during the game and how it ends. A rule has conditions and actions: once its conditions hold, the game carries out its actions. "Recipes" make whole sets of rules, such as attack waves or an objective with a reward. Places and groups are picked on the map. The page "How rules run" says when the game checks them.',
     texts:

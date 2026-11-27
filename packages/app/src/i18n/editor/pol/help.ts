@@ -60,7 +60,7 @@ export const help = {
     objects:
       '„Rozsiej” jednym pociągnięciem stawia naturalną grupę: las, polanę, żyłę rudy. „Postaw” stawia jeden obiekt na kliknięcie, także budynki, ludzi i wehikuły graczy. „Zaznacz” pokazuje budynek, człowieka albo wehikuł: jego właściciela, poziom, zawód i zapasy. „Gumka” zdejmuje obiekty spod pędzla. „Znajdź na mapie…” prowadzi do każdego obiektu danego rodzaju.',
     players:
-      'Kto gra, jakim plemieniem i kolorem, i gdzie zaczyna. Start stawiasz na mapie razem z jego budynkami, ludźmi i zapasami. Tu są też drużyny i stosunki, ustawienia pokoju i plan komputera.',
+      'Kto gra, jakim plemieniem i kolorem, i gdzie zaczyna. Start stawiasz na mapie razem z jego budynkami, ludźmi i zapasami. Tu są też drużyny i stosunki, ustawienia pokoju i plan komputera. „Porównanie startów” pokazuje obok siebie, z czym każdy gracz zaczyna i co ma wokół startu.',
     rules:
       'Co dzieje się w trakcie gry i jak się ona kończy. Reguła ma warunki i skutki: gdy warunki są spełnione, gra wykonuje skutki. „Gotowe reguły” robią całe zestawy, na przykład fale ataków albo cel z nagrodą. Miejsca i grupy wskazujesz na mapie. Strona „Jak działają reguły” mówi, kiedy gra je sprawdza.',
     texts:
