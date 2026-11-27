@@ -353,6 +353,9 @@ export function createUnitOrderController(deps: UnitOrderDeps): UnitOrderControl
         deps.selectOwnSettler(plan.settler);
         deps.openActions({ x: event.clientX, y: event.clientY });
         return true;
+      case 'groupRing':
+        deps.openActions({ x: event.clientX, y: event.clientY });
+        return true;
       case 'orderLimit':
         onOrderLimit();
         return false;

@@ -94,6 +94,8 @@ export type SettlerPlan =
   | { readonly kind: 'none' }
   /** An own settler under the cursor is selected and its ring opens. */
   | { readonly kind: 'select'; readonly settler: number }
+  /** An own settler under the cursor while a group is selected: the group stays and its ring opens. */
+  | { readonly kind: 'groupRing' }
   | { readonly kind: 'orderLimit' }
   | { readonly kind: 'orders'; readonly aim: RightClickAim; readonly groups: readonly SettlerGroup[] };
 
@@ -149,7 +151,8 @@ export function resolveSettlerRightClick(
   mods: SettlerClickMods,
   onBuilding: number | null,
 ): SettlerPlan {
-  if (hit.ownSettler !== null) return { kind: 'select', settler: hit.ownSettler };
+  if (hit.ownSettler !== null)
+    return commanded.length > 1 ? { kind: 'groupRing' } : { kind: 'select', settler: hit.ownSettler };
   // A selected building, flag or signpost takes no orders: nobody to command, nothing to confirm.
   if (commanded.length === 0) return { kind: 'none' };
   if (commanded.length > MAX_UNIT_ORDER_MEMBERS) return { kind: 'orderLimit' };
