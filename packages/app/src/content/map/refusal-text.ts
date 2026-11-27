@@ -124,6 +124,14 @@ export function refusalText(stage: ShownStage, players: readonly MapsIndexPlayer
   }
 }
 
+/** A map the game refused to load, its message the reason in the reader's language. */
+export class MapRefusedError extends Error {
+  constructor(stage: ShownStage, players: readonly MapsIndexPlayerSlot[] = []) {
+    super(refusalText(stage, players));
+    this.name = 'MapRefusedError';
+  }
+}
+
 /** The names the pack lacks among the first refusals, of the first one's kind, and the rest counted. */
 function missingNamesText(stage: ShownStage, reasons: Reasons): string {
   const shown = stage.refusals.slice(0, SHOWN_REFUSALS);

@@ -10,16 +10,19 @@ import {
   MAP_DOCUMENTS,
   MAX_MAP_DOCUMENT_BYTES,
   type MapAssetFile,
+  type MapContentNames,
   type MapFileSuffix,
   type MetaDocument,
   placedDocument,
   placedTextDocument,
   roomRulesFingerprint,
   ScriptDocument,
+  type StageRefusals,
   type StringsDocument,
   TerrainDocument,
   type TextDocumentKind,
   type TextDocuments,
+  validateMap,
 } from '@open-northland/data/map-format';
 import { MAX_BLOB_BYTES } from '@open-northland/net-protocol';
 import { diag } from '../../diag/log.js';
@@ -180,6 +183,32 @@ function retainedOf(handle: VerifiedMapDocuments): Retained {
   const value = retained.get(handle);
   if (value === undefined) throw new Error('Unverified map documents');
   return value;
+}
+
+/**
+ * What the game's loader makes of the room copy `handle` holds, against the content `names`: the first
+ * stage that refuses it, null for a map it plays. Every member reads the same documents against the
+ * same content in the same stage order, so all reach one verdict, whatever their language. A document
+ * the handle holds none of is missing, and files a room delivered are checked as an install checks them.
+ */
+export function roomCopyRefusal(handle: VerifiedMapDocuments, names: MapContentNames): StageRefusals | null {
+  const { raw, assets } = retainedOf(handle);
+  const text = (value: unknown): string | undefined => (value === null ? undefined : JSON.stringify(value));
+  const checked = validateMap(
+    {
+      copy: 'room',
+      documents: {
+        terrain: text(raw.map),
+        script: text(raw.script),
+        strings: text(raw.strings),
+        briefing: text(raw.briefing),
+        meta: text(raw.meta),
+      },
+      assets: assets.kind === 'delivered' ? assets.files : null,
+    },
+    names,
+  );
+  return checked.ok ? null : checked;
 }
 
 /** The verified raw documents themselves, for the transfer envelope to serialize; never mutate them. */

@@ -5,6 +5,7 @@ import {
   mapLobbySlots,
   mapSeatRelations,
 } from '@open-northland/data';
+import type { StageRefusals } from '@open-northland/data/map-format';
 import { parseSavedSessionMetadata, type SavedSessionMetadata } from '@open-northland/lockstep';
 import { type RelayClientView, verifyInitialSave } from '@open-northland/net-client';
 import {
@@ -15,10 +16,13 @@ import {
 } from '@open-northland/net-protocol';
 import { loadIr } from '../../../content/ir/load.js';
 import { loadLobbyCompatibility } from '../../../content/lobby-identity.js';
+import { mapContentNamesOf } from '../../../content/map/loader.js';
+import { MapRefusedError } from '../../../content/map/refusal-text.js';
 import {
   createRoomMapTransfer,
   lowerVerifiedMapScript,
   type MapVerifyNotice,
+  roomCopyRefusal,
   type VerifiedMapDocuments,
   workerEnvelopes,
 } from '../../../content/transfer/index.js';
@@ -32,6 +36,18 @@ interface AssetServices {
   readonly verifyNotice: MapVerifyNotice;
   /** The content a verified map's script lowers over. */
   readonly content: typeof loadIr;
+  /** What the game's loader refuses a verified map for, null for one it plays. */
+  readonly refusal: (handle: VerifiedMapDocuments) => Promise<StageRefusals | null>;
+}
+
+/** What the game's loader refuses a room's copy for over the content `load` gives, null for one it
+ *  plays or for content that names nothing to check against. */
+function contentRefusal(load: typeof loadIr): AssetServices['refusal'] {
+  return async (handle) => {
+    const ir = await load();
+    const names = ir === null ? null : mapContentNamesOf(ir);
+    return names === null ? null : roomCopyRefusal(handle, names);
+  };
 }
 
 export function roomAssets(
@@ -45,6 +61,7 @@ export function roomAssets(
   const loadCompatibility =
     services.compatibility ?? ((mapId, map) => loadLobbyCompatibility(mapId, undefined, undefined, map));
   const loadContent = services.content ?? loadIr;
+  const refusalOf = services.refusal ?? contentRefusal(loadContent);
   const verify = services.verifySave ?? verifyInitialSave;
   const validate = services.validateSave ?? validateNetworkSave;
   let room: RoomView | null = null;
@@ -54,6 +71,8 @@ export function roomAssets(
   let validationPending = false;
   let report: LobbyCompatibility | null = null;
   let map: VerifiedMapDocuments | null = null;
+  /** Counts the verified maps the transfer handed over; a check that lands after a newer one is moot. */
+  let verifiedTurn = 0;
   let mapSlots: readonly MapsIndexPlayerSlot[] | null = null;
   let mapRelations: readonly MapSeatRelation[] | null = null;
   let prepared: PreparedNetworkSave | null = null;
@@ -73,14 +92,34 @@ export function roomAssets(
     },
     onVerified(handle) {
       if (disposed || room?.state !== 'lobby') return;
-      map = handle;
-      if (handle === null) seat(null);
-      else void seatVerified(handle);
-      invalidateValidation();
-      void refresh();
-      if (handle !== null) onMap();
+      void accept(handle, ++verifiedTurn, epoch);
     },
   });
+
+  /** Takes the room's verified map once the game's loader would play it; a map it refuses is said
+   *  with the reason and taken as no map, so this member reports none and the room cannot start. */
+  async function accept(verified: VerifiedMapDocuments | null, turn: number, mine: number): Promise<void> {
+    let handle = verified;
+    const current = () => !disposed && turn === verifiedTurn && mine === epoch && room?.state === 'lobby';
+    try {
+      const refused = handle === null ? null : await refusalOf(handle);
+      if (!current()) return;
+      if (refused !== null) {
+        handle = null;
+        onError(new MapRefusedError(refused));
+      }
+    } catch (error) {
+      if (!current()) return;
+      handle = null;
+      onError(error);
+    }
+    map = handle;
+    if (handle === null) seat(null);
+    else void seatVerified(handle);
+    invalidateValidation();
+    void refresh();
+    if (handle !== null) onMap();
+  }
 
   function seat(script: MapScript | null): void {
     const previousSlots = mapSlots;

@@ -3,11 +3,14 @@ import type { ComputerDifficulty, SessionSeat } from '@open-northland/lockstep';
 import { prepareInitialSave } from '@open-northland/net-client';
 import type { RoomSeatSetup, RoomSettings } from '@open-northland/net-protocol';
 import { loadIr } from '../../../content/ir/load.js';
+import { mapContentNamesOf } from '../../../content/map/loader.js';
+import { MapRefusedError } from '../../../content/map/refusal-text.js';
 import { findMapSource } from '../../../content/map-source/index.js';
 import {
   loadPersistedMap,
   loadVerifiedMapDocuments,
   lowerVerifiedMapScript,
+  roomCopyRefusal,
 } from '../../../content/transfer/index.js';
 import { assertMultiplayerMap } from '../../../game/map/multiplayer.js';
 import { withMapOreYield } from '../../../game/match/session-rules.js';
@@ -41,7 +44,11 @@ export async function prepareRoomCreation(choice: CreateChoice, params: URLSearc
   if (handle === null) throw new Error('Missing map');
   const world = save === null ? ({ kind: 'map', mapId } as const) : savedMapWorld(save, mapId);
   const ir = await loadIr();
-  if (ir === null) throw new Error(messages().common.missingContentTitle);
+  const names = ir === null ? null : mapContentNamesOf(ir);
+  if (ir === null || names === null) throw new Error(messages().common.missingContentTitle);
+  // Every member checks the room's copy the same way and would refuse it.
+  const refused = roomCopyRefusal(handle, names);
+  if (refused !== null) throw new MapRefusedError(refused, source?.entry.players ?? []);
   const script = lowerVerifiedMapScript(handle, ir)?.script ?? null;
   assertMultiplayerMap(script);
   const metadata = playable?.entry;

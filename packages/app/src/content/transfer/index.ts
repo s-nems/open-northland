@@ -19,6 +19,7 @@ export {
   MAX_MAP_TRANSFER_BYTES,
   type MapTransferDocuments,
   readVerifiedMapDocuments,
+  roomCopyRefusal,
   type VerifiedMapDocuments,
   validMapId,
   verifyMapDocuments,

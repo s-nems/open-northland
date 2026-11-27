@@ -1,4 +1,4 @@
-import { encodeTerrain } from '@open-northland/data/map-format';
+import { encodeTerrain, type StageRefusals } from '@open-northland/data/map-format';
 import { createSavedSessionMetadata, NO_RULE_OVERRIDES } from '@open-northland/lockstep';
 import { RelayClient } from '@open-northland/net-client';
 import { type LobbyCompatibility, PROTOCOL_VERSION, type RoomView } from '@open-northland/net-protocol';
@@ -6,12 +6,14 @@ import { exportSaveGame, type SaveGame, Simulation } from '@open-northland/sim';
 import { describe, expect, it, vi } from 'vitest';
 import { testContent } from '../../../../../sim/test/fixtures/content.js';
 import { MapScriptUnreadable } from '../../../../src/content/map/loader.js';
+import { MapRefusedError } from '../../../../src/content/map/refusal-text.js';
 import {
   type RoomMapTransferOptions,
   type VerifiedMapDocuments,
   verifyMapDocuments,
 } from '../../../../src/content/transfer/index.js';
 import { roomAssets } from '../../../../src/entries/main-menu/network/assets.js';
+import { setActiveLocale } from '../../../../src/i18n/index.js';
 import { scriptDocument } from '../../../support/catalog-maps.js';
 import { decodedTerrain } from '../../../support/world-maps.js';
 
@@ -86,7 +88,11 @@ async function settle(): Promise<void> {
 /** The content a verified map's script lowers over. */
 const CONTENT = { tribes: [{ typeId: 1, id: 'viking' }] };
 
-function harness(verify = vi.fn(async () => SAVE), content = async () => CONTENT) {
+function harness(
+  verify = vi.fn(async () => SAVE),
+  content = async () => CONTENT,
+  refusal: (handle: VerifiedMapDocuments) => Promise<StageRefusals | null> = async () => null,
+) {
   const client = new RelayClient({
     token: 'token-0123456789abcdef',
     nick: 'Ania',
@@ -126,6 +132,7 @@ function harness(verify = vi.fn(async () => SAVE), content = async () => CONTENT
       verifySave: verify,
       validateSave: validate,
       content,
+      refusal,
     },
     changed,
   );
@@ -162,6 +169,23 @@ describe('room assets coordinator', () => {
     h.assets.observe(null);
     expect(h.assets.mapSlots()).toBeNull();
   });
+  it('takes no map the game would refuse, and says why to this member', async () => {
+    setActiveLocale('pol');
+    const missing: StageRefusals = {
+      stage: 'parse',
+      refusals: [{ reason: 'parse.missingDocument', params: {}, document: 'meta', subMap: null, path: [] }],
+      omitted: 0,
+    };
+    const h = harness(undefined, undefined, async () => missing);
+    h.assets.observe(room());
+    h.deliver(MAP);
+    await settle();
+    expect(h.assets.verifiedMap()).toBeNull();
+    const [said] = h.failed.mock.calls[0] ?? [];
+    expect(said).toBeInstanceOf(MapRefusedError);
+    expect(said instanceof Error ? said.message : said).toBe('Brakuje części plików mapy.');
+  });
+
   it('seats only the map that is still the room`s once the content is in', async () => {
     let loaded: (ir: typeof CONTENT) => void = () => undefined;
     const pending = new Promise<typeof CONTENT>((resolve) => {
@@ -328,6 +352,8 @@ describe('room assets coordinator', () => {
     const h = harness(verify);
     h.assets.observe(room());
     h.deliver(MAP);
+    // A delivered map is taken once the check against the content has read it.
+    await settle();
     h.assets.observeMessage(BLOB);
     h.assets.retry();
     h.deliver(MAP);
