@@ -11,12 +11,14 @@ const HQ = 'viking hq';
 /** The fixture map holding `script` as its main script. */
 export const mapOf = (script: ScriptDocument): MapModel => openWithScript(script).model;
 
+/** The findings of the editor's own checks on `model`. */
+export const findingsOf = (model: MapModel) =>
+  createProblemChecker(mapChecks(model, { isHeadquarters: (house) => house === HQ })).refresh(model);
+
 /** What the editor's own checks find on `model`: each finding's check, subject key, message key and
  *  parameters, and where its fix lands. */
 export function checked(model: MapModel, only?: string) {
-  const checker = createProblemChecker(mapChecks(model, { isHeadquarters: (house) => house === HQ }));
-  return checker
-    .refresh(model)
+  return findingsOf(model)
     .filter((finding) => only === undefined || finding.check === only)
     .map((finding) => ({
       check: finding.check,

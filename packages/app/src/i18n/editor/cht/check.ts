@@ -96,6 +96,11 @@ export const check = {
       unlistedSeat: '地圖指向了不存在的玩家 {seat}。遊戲會略過與該玩家有關的一切。',
       addPlayers: '新增玩家：這張地圖上還沒有任何人在玩。',
       placeStarts: '放置玩家的起點：每人帶著總部開始的地方。',
+      subMapWithoutPlayers: {
+        one: '{count} 張子地圖還沒有玩家：請新增要在上面遊戲的玩家。',
+        few: '{count} 張子地圖還沒有玩家：請新增要在上面遊戲的玩家。',
+        many: '{count} 張子地圖還沒有玩家：請新增要在上面遊戲的玩家。',
+      },
       computerWithoutUnit: {
         one: '{count} 個由電腦控制的玩家沒有任何單位，也沒有規則指向它們：它們在對局中什麼也不會做。',
         few: '{count} 個由電腦控制的玩家沒有任何單位，也沒有規則指向它們：它們在對局中什麼也不會做。',

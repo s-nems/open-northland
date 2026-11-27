@@ -106,6 +106,11 @@ export const check = {
         "La mappa indica il giocatore {seat}, che non c'è. Il gioco salta tutto ciò che lo riguarda.",
       addPlayers: 'Aggiungi i giocatori: su questa mappa non gioca ancora nessuno.',
       placeStarts: 'Posiziona le partenze dei giocatori: dove ognuno comincia, con il quartier generale.',
+      subMapWithoutPlayers: {
+        one: '{count} mappa secondaria non ha ancora giocatori: aggiungi quelli che devono giocarci.',
+        few: '{count} mappe secondarie non hanno ancora giocatori: aggiungi quelli che devono giocarci.',
+        many: '{count} mappe secondarie non hanno ancora giocatori: aggiungi quelli che devono giocarci.',
+      },
       computerWithoutUnit: {
         one: '{count} giocatore guidato dal computer non ha nessuna unità e nessuna regola lo indica: non fa nulla nella partita.',
         few: '{count} giocatori guidati dal computer non hanno nessuna unità e nessuna regola li indica: non fanno nulla nella partita.',

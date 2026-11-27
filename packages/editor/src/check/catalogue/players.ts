@@ -1,5 +1,5 @@
 import type { ScriptDocument, Seat } from '@open-northland/data/map-format';
-import type { MapModel } from '../../model/index.js';
+import type { MapModel, MapScopeModel } from '../../model/index.js';
 import { seatControl } from '../../players/control.js';
 import { offersOf } from '../../players/offers.js';
 import { headquartersOf } from '../../players/start-units.js';
@@ -7,7 +7,7 @@ import { type HeadquartersTest, seatHoldings } from '../../players/starts.js';
 import type { ScriptIndex } from '../../rules/script/used-by.js';
 import type { Check, Finding } from '../checker.js';
 import type { EditorCheckId } from '../ids.js';
-import { finding, MAP_SUBJECT, mainSubject } from './finding.js';
+import { finding, scopeSubject, scopesOf } from './finding.js';
 
 type SeatEntry = ScriptDocument['seats'][number];
 
@@ -16,33 +16,39 @@ const COMPUTER_CONTROLS: ReadonlySet<string> = new Set(['computer', 'mapAi']);
 /** The controls under which a person may take a seat. */
 const PERSON_CONTROLS: ReadonlySet<string> = new Set(['human', 'room']);
 
-const seatSubject = (seat: Seat) => mainSubject({ kind: 'seat', seat });
-
 type SeatCheck = Extract<EditorCheckId, `players.${string}`>;
 
 /**
  * The steps of a map without a player, which stand in for the game's Playable refusals: add players,
- * place their starts.
+ * place their starts. A sub-map without a player is a step of its own: the game's stages read no
+ * sub-map's players, so it neither blocks play nor stands in for them.
  */
 export const firstSteps: Check<MapModel> = {
-  ids: ['players.addPlayers', 'players.placeStarts'],
+  ids: ['players.addPlayers', 'players.placeStarts', 'players.subMapWithoutPlayers'],
   run(model) {
-    if (model.main.script.seats.length > 0) return [];
-    return [
-      finding(model, 'players.addPlayers', MAP_SUBJECT, { key: 'players.addPlayers' }, { kind: 'players' }),
-      finding(model, 'players.placeStarts', MAP_SUBJECT, { key: 'players.placeStarts' }, { kind: 'players' }),
-    ];
+    return scopesOf(model).flatMap(({ subMap, script }) => {
+      if (script.seats.length > 0) return [];
+      const subject = scopeSubject(subMap, { kind: 'map' });
+      const step = (check: 'players.addPlayers' | 'players.placeStarts' | 'players.subMapWithoutPlayers') =>
+        finding(model, check, subject, { key: check }, { kind: 'players' });
+      return subMap === null
+        ? [step('players.addPlayers'), step('players.placeStarts')]
+        : [step('players.subMapWithoutPlayers')];
+    });
   },
 };
 
 /**
- * What a seat holds against who plays it (UI.md "Sprawdzenie", "Zamknięty gracz", „Oferty handlowe”):
- * a computer's seat with no unit that no rule the game plays names, so nothing gives it one, a seat a
- * person may take on a skirmish with units but no headquarters, a closed seat with units or named by
- * the rules the game plays, and trade offers at the buildings of a seat no computer runs. The first
- * two fold into one row each, a link to every seat.
+ * What a seat of the main map or a sub-map holds against who plays it (UI.md "Sprawdzenie", "Zamknięty
+ * gracz", „Oferty handlowe”): a computer's seat with no unit that no rule the game plays names, so
+ * nothing gives it one, a seat a person may take on a skirmish's main map with units but no
+ * headquarters, a closed seat with units or named by the rules the game plays, and trade offers at the
+ * buildings of a seat no computer runs. The first two fold into one row each, a link to every seat.
  */
-export function seatChecks(rules: ScriptIndex, isHeadquarters: HeadquartersTest): Check<MapModel> {
+export function seatChecks(
+  indexOf: (scope: MapScopeModel) => ScriptIndex,
+  isHeadquarters: HeadquartersTest,
+): Check<MapModel> {
   return {
     ids: [
       'players.computerWithoutUnit',
@@ -52,45 +58,56 @@ export function seatChecks(rules: ScriptIndex, isHeadquarters: HeadquartersTest)
       'players.offerAtNoComputer',
     ],
     run(model) {
-      const { script } = model.main;
-      const holdings = seatHoldings(script.units);
-      const skirmish = model.meta.kind === 'skirmish';
-      const findings: Finding[] = [];
-      const add = (check: SeatCheck, entry: SeatEntry, params: Readonly<Record<string, number>> | null) =>
-        findings.push(
-          finding(
-            model,
-            check,
-            seatSubject(entry.seat),
-            { key: check, params: params === null ? {} : { seat: entry.seat, ...params } },
-            { kind: 'seat', seat: entry.seat },
-          ),
-        );
-      const namingRules = (seat: Seat): number =>
-        new Set(rules.usesOf(seat).flatMap((use) => (use.where === 'line' && !use.skipped ? [use.rule] : [])))
-          .size;
-      for (const entry of script.seats) {
-        const control = seatControl(script, entry);
-        const units = holdings.get(entry.seat)?.units ?? 0;
-        if (COMPUTER_CONTROLS.has(control) && units === 0 && namingRules(entry.seat) === 0)
-          add('players.computerWithoutUnit', entry, null);
-        if (
-          skirmish &&
-          PERSON_CONTROLS.has(control) &&
-          units > 0 &&
-          headquartersOf(script.units, entry.seat, isHeadquarters) === undefined
-        )
-          add('players.noHeadquarters', entry, null);
-        if (control === 'closed') {
-          if (units > 0) add('players.closedWithUnits', entry, { units });
-          const naming = namingRules(entry.seat);
-          if (naming > 0) add('players.closedNamedByRules', entry, { rules: naming });
-        }
-        const sells = offersOf(script, entry.seat).length > 0;
-        if (sells && !COMPUTER_CONTROLS.has(control) && control !== 'closed')
-          add('players.offerAtNoComputer', entry, {});
-      }
-      return findings;
+      return scopesOf(model).flatMap((scope) => seatFindings(model, scope, indexOf(scope), isHeadquarters));
     },
   };
+}
+
+/** What {@link seatChecks} finds in the seats of `scope`. */
+function seatFindings(
+  model: MapModel,
+  scope: MapScopeModel,
+  rules: ScriptIndex,
+  isHeadquarters: HeadquartersTest,
+): Finding[] {
+  const { script, subMap } = scope;
+  const holdings = seatHoldings(script.units);
+  // A sub-map plays in single-player only, so only a skirmish's main map wants a headquarters.
+  const skirmish = model.meta.kind === 'skirmish' && subMap === null;
+  const findings: Finding[] = [];
+  const add = (check: SeatCheck, entry: SeatEntry, params: Readonly<Record<string, number>> | null) =>
+    findings.push(
+      finding(
+        model,
+        check,
+        scopeSubject(subMap, { kind: 'seat', seat: entry.seat }),
+        { key: check, params: params === null ? {} : { seat: entry.seat, ...params } },
+        { kind: 'seat', seat: entry.seat },
+      ),
+    );
+  const namingRules = (seat: Seat): number =>
+    new Set(rules.usesOf(seat).flatMap((use) => (use.where === 'line' && !use.skipped ? [use.rule] : [])))
+      .size;
+  for (const entry of script.seats) {
+    const control = seatControl(script, entry);
+    const units = holdings.get(entry.seat)?.units ?? 0;
+    if (COMPUTER_CONTROLS.has(control) && units === 0 && namingRules(entry.seat) === 0)
+      add('players.computerWithoutUnit', entry, null);
+    if (
+      skirmish &&
+      PERSON_CONTROLS.has(control) &&
+      units > 0 &&
+      headquartersOf(script.units, entry.seat, isHeadquarters) === undefined
+    )
+      add('players.noHeadquarters', entry, null);
+    if (control === 'closed') {
+      if (units > 0) add('players.closedWithUnits', entry, { units });
+      const naming = namingRules(entry.seat);
+      if (naming > 0) add('players.closedNamedByRules', entry, { rules: naming });
+    }
+    const sells = offersOf(script, entry.seat).length > 0;
+    if (sells && !COMPUTER_CONTROLS.has(control) && control !== 'closed')
+      add('players.offerAtNoComputer', entry, {});
+  }
+  return findings;
 }

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { mapChecks } from '../../../src/check/catalogue/index.js';
 import { createProblemChecker } from '../../../src/check/checker.js';
+import { SUB_MAP } from '../../fixtures/map.js';
 import { playersScript, seatRow } from '../../fixtures/players.js';
 import { rulesScript } from '../../fixtures/rules.js';
 import { checked, mapOf } from './support.js';
@@ -28,6 +29,23 @@ const trapRows = (rules: readonly Record<string, unknown>[], fields: Record<stri
   ruleRows(rules, fields).filter((row) => row.check !== 'rules.noWayToWin');
 
 describe('the rule traps', () => {
+  it("names a trap and an unused place of a sub-map's script under the sub-map", () => {
+    const model = mapOf(scriptWith([]));
+    const header = { document: 'script', format: 1, map: model.meta.identity.id, subMap: SUB_MAP } as const;
+    const place = { id: 'p1', kind: 'point', hx: 3, hy: 3 } as const;
+    model.setDocument(
+      SUB_MAP,
+      'script',
+      scriptWith([rule('r2', { require: 'any' })], { header, places: [place] }),
+      ['rules'],
+    );
+    const rows = checked(model).filter((row) => row.subject.startsWith(`${SUB_MAP}/`));
+    expect(rows.map((row) => [row.check, row.subject, row.to?.kind])).toEqual([
+      ['rules.anyWithoutConditions', `${SUB_MAP}/r2`, 'rule'],
+      ['rules.unusedPlace', `${SUB_MAP}/p1`, 'place'],
+    ]);
+  });
+
   it('names a rule off at the start that no other rule the game plays switches on', () => {
     const on = { op: 'ActivateMission', rule: 'r2' };
     const rows = ruleRows([

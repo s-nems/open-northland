@@ -113,6 +113,11 @@ export const check = {
         'Die Karte nennt Spieler {seat}, den es auf ihr nicht gibt. Das Spiel übergeht alles, was ihn betrifft.',
       addPlayers: 'Spieler hinzufügen: Auf dieser Karte spielt noch niemand.',
       placeStarts: 'Startpunkte der Spieler setzen: wo jeder mit seinem Hauptquartier beginnt.',
+      subMapWithoutPlayers: {
+        one: '{count} Unterkarte hat noch keine Spieler: Füge die hinzu, die auf ihr spielen sollen.',
+        few: '{count} Unterkarten haben noch keine Spieler: Füge die hinzu, die auf ihnen spielen sollen.',
+        many: '{count} Unterkarten haben noch keine Spieler: Füge die hinzu, die auf ihnen spielen sollen.',
+      },
       computerWithoutUnit: {
         one: '{count} vom Computer gesteuerter Spieler hat keine Einheit, und keine Regel nennt ihn: Er tut im Spiel nichts.',
         few: '{count} vom Computer gesteuerte Spieler haben keine Einheit, und keine Regel nennt sie: Sie tun im Spiel nichts.',

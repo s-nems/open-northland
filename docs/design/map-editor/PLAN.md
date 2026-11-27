@@ -587,10 +587,6 @@ Goal: add, switch, rename and delete sub-maps; rules pick their target; export p
   hand-overs and restarts (`keepingWayBack` in `view/runtime/sub-missions.ts`) and opens the main
   map's editor; with the sub-map switch, the editor's address can name the open sub-map beside its
   stage (`entries/editor/address.ts`).
-- From M8-04: the editor's own checks read the main map; the game's stages and the format's warnings
-  read every sub-map, and a sub-map's row that only Reguły or Gracze could show leads nowhere
-  (`MAIN_MAP_FIXES` in `packages/editor/src/check/places.ts`). With the sub-map switch, run
-  `mapChecks` per scope and let those rows lead into the sub-map.
 
 ## M10 Polish and merge preparation
 

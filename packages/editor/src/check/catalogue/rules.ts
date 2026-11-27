@@ -1,12 +1,12 @@
 import { START_POSITIONS_SECTION } from '@open-northland/data';
-import { type Rule, type ScriptDocument, storedIn } from '@open-northland/data/map-format';
-import type { MapModel } from '../../model/index.js';
+import { type Rule, type ScriptDocument, type SubMapId, storedIn } from '@open-northland/data/map-format';
+import type { MapModel, MapScopeModel } from '../../model/index.js';
 import { readEnding } from '../../rules/script/ending.js';
 import { forEachTypedLine } from '../../rules/script/references.js';
 import { repeatTimes } from '../../rules/script/repeat.js';
 import { type ScriptIndex, switchedOnByOthers } from '../../rules/script/used-by.js';
 import type { Check, Finding } from '../checker.js';
-import { finding, MAP_SUBJECT, mainSubject } from './finding.js';
+import { finding, MAP_SUBJECT, scopeSubject, scopesOf } from './finding.js';
 
 /** The value a group field holds for everyone never given a group, of every player. */
 const UNTAGGED = 'untagged';
@@ -34,15 +34,17 @@ const GROUP_WRITERS: ReadonlySet<string> = new Set([
 const WINS = 'MissionWon';
 
 const rulesOf = (script: ScriptDocument): readonly Rule[] => script.folders.flatMap((folder) => folder.rules);
-const ruleSubject = (rule: Rule) => mainSubject({ kind: 'id', id: rule.id });
+const ruleSubject = (subMap: SubMapId | null, rule: Rule) =>
+  scopeSubject(subMap, { kind: 'id', id: rule.id });
 
 /**
- * The traps of RULES.md section 3 in the rules the game plays: a rule off at the start that no other
- * rule switches on, one waiting for any of no conditions, a repeating rule whose last time paces
- * nothing, a line acting on everyone without a group, and a wait for nobody of a group alive where
- * nothing fills the group. A rule „Pomiń w grze” plays as nothing and is no trap.
+ * The traps of RULES.md section 3 in the rules the game plays, of the main map and of each sub-map: a
+ * rule off at the start that no other rule switches on, one waiting for any of no conditions, a
+ * repeating rule whose last time paces nothing, a line acting on everyone without a group, and a wait
+ * for nobody of a group alive where nothing fills the group. A rule „Pomiń w grze” plays as nothing and
+ * is no trap.
  */
-export function ruleTraps(index: ScriptIndex): Check<MapModel> {
+export function ruleTraps(indexOf: (scope: MapScopeModel) => ScriptIndex): Check<MapModel> {
   return {
     ids: [
       'rules.neverSwitchedOn',
@@ -52,39 +54,43 @@ export function ruleTraps(index: ScriptIndex): Check<MapModel> {
       'rules.emptyGroupDied',
     ],
     run(model) {
-      const { script } = model.main;
-      const filled = filledGroups(script);
-      const findings: Finding[] = [];
-      for (const rule of rulesOf(script)) {
-        if (rule.skip === true) continue;
-        const atRule = (check: Finding['check'] & `rules.${string}`) =>
-          findings.push(
-            finding(model, check, ruleSubject(rule), { key: check }, { kind: 'rule', rule: rule.id }),
-          );
-        if (!rule.active && !switchedOnByOthers(index, rule.id)) atRule('rules.neverSwitchedOn');
-        if (rule.require === 'any' && rule.conditions.length === 0) atRule('rules.anyWithoutConditions');
-        if (rule.require !== 'all' && repeatTimes(rule).pause !== undefined) atRule('rules.pauseUnpaced');
-        forEachTypedLine(rule, ({ list, index: at, line, fields }) => {
-          const atLine = (check: 'rules.untaggedGroup' | 'rules.emptyGroupDied') =>
-            findings.push(
-              finding(
-                model,
-                check,
-                ruleSubject(rule),
-                { key: check },
-                { kind: 'rule', rule: rule.id, line: { list, index: at } },
-              ),
-            );
-          const reads = !GROUP_WRITERS.has(line.op);
-          if (reads && fields.some((field) => storedIn(line, field.name) === UNTAGGED))
-            atLine('rules.untaggedGroup');
-          if (line.op === NOBODY_ALIVE && typeof line.people === 'string' && !filled.has(line.people))
-            atLine('rules.emptyGroupDied');
-        });
-      }
-      return findings;
+      return scopesOf(model).flatMap((scope) => trapsIn(model, scope, indexOf(scope)));
     },
   };
+}
+
+/** What {@link ruleTraps} finds in the rules of `scope`. */
+function trapsIn(model: MapModel, { subMap, script }: MapScopeModel, index: ScriptIndex): Finding[] {
+  const filled = filledGroups(script);
+  const findings: Finding[] = [];
+  for (const rule of rulesOf(script)) {
+    if (rule.skip === true) continue;
+    const atRule = (check: Finding['check'] & `rules.${string}`) =>
+      findings.push(
+        finding(model, check, ruleSubject(subMap, rule), { key: check }, { kind: 'rule', rule: rule.id }),
+      );
+    if (!rule.active && !switchedOnByOthers(index, rule.id)) atRule('rules.neverSwitchedOn');
+    if (rule.require === 'any' && rule.conditions.length === 0) atRule('rules.anyWithoutConditions');
+    if (rule.require !== 'all' && repeatTimes(rule).pause !== undefined) atRule('rules.pauseUnpaced');
+    forEachTypedLine(rule, ({ list, index: at, line, fields }) => {
+      const atLine = (check: 'rules.untaggedGroup' | 'rules.emptyGroupDied') =>
+        findings.push(
+          finding(
+            model,
+            check,
+            ruleSubject(subMap, rule),
+            { key: check },
+            { kind: 'rule', rule: rule.id, line: { list, index: at } },
+          ),
+        );
+      const reads = !GROUP_WRITERS.has(line.op);
+      if (reads && fields.some((field) => storedIn(line, field.name) === UNTAGGED))
+        atLine('rules.untaggedGroup');
+      if (line.op === NOBODY_ALIVE && typeof line.people === 'string' && !filled.has(line.people))
+        atLine('rules.emptyGroupDied');
+    });
+  }
+  return findings;
 }
 
 /** The groups of people a placed person is in or a line of a rule the game plays fills. */
@@ -104,43 +110,48 @@ function filledGroups(script: ScriptDocument): ReadonlySet<string> {
 }
 
 /**
- * Places nothing uses, and groups without a member that nothing uses: no rule line, goal text or
- * computer plan names them. A group of placed units keeps the mission number the original gave them.
+ * Places nothing uses, and groups without a member that nothing uses, of the main map and of each
+ * sub-map: no rule line, goal text or computer plan names them. A group of placed units keeps the
+ * mission number the original gave them.
  */
-export function unusedThings(index: ScriptIndex): Check<MapModel> {
+export function unusedThings(indexOf: (scope: MapScopeModel) => ScriptIndex): Check<MapModel> {
   return {
     ids: ['rules.unusedPlace', 'rules.unusedGroup'],
     run(model) {
-      const { script } = model.main;
-      const findings: Finding[] = [];
-      for (const place of script.places) {
-        if (index.usesOf(place.id).length > 0) continue;
-        const subject = mainSubject({ kind: 'id', id: place.id });
-        const at = { kind: 'place', place: place.id } as const;
-        findings.push({
-          ...finding(model, 'rules.unusedPlace', subject, { key: 'rules.unusedPlace' }, at),
-          node: { hx: place.hx, hy: place.hy },
-        });
-      }
-      const members = new Set(
-        script.units.flatMap((unit) => ('group' in unit && unit.group !== undefined ? [unit.group] : [])),
-      );
-      for (const group of script.groups) {
-        if (members.has(group.id) || index.usesOf(group.id).length > 0) continue;
-        const subject = mainSubject({ kind: 'id', id: group.id });
-        findings.push(
-          finding(
-            model,
-            'rules.unusedGroup',
-            subject,
-            { key: 'rules.unusedGroup' },
-            { kind: 'group', group: group.id },
-          ),
-        );
-      }
-      return findings;
+      return scopesOf(model).flatMap((scope) => unusedIn(model, scope, indexOf(scope)));
     },
   };
+}
+
+/** What {@link unusedThings} finds in `scope`. */
+function unusedIn(model: MapModel, { subMap, script }: MapScopeModel, index: ScriptIndex): Finding[] {
+  const findings: Finding[] = [];
+  for (const place of script.places) {
+    if (index.usesOf(place.id).length > 0) continue;
+    const subject = scopeSubject(subMap, { kind: 'id', id: place.id });
+    const at = { kind: 'place', place: place.id } as const;
+    findings.push({
+      ...finding(model, 'rules.unusedPlace', subject, { key: 'rules.unusedPlace' }, at),
+      node: { hx: place.hx, hy: place.hy },
+    });
+  }
+  const members = new Set(
+    script.units.flatMap((unit) => ('group' in unit && unit.group !== undefined ? [unit.group] : [])),
+  );
+  for (const group of script.groups) {
+    if (members.has(group.id) || index.usesOf(group.id).length > 0) continue;
+    const subject = scopeSubject(subMap, { kind: 'id', id: group.id });
+    findings.push(
+      finding(
+        model,
+        'rules.unusedGroup',
+        subject,
+        { key: 'rules.unusedGroup' },
+        { kind: 'group', group: group.id },
+      ),
+    );
+  }
+  return findings;
 }
 
 /**
@@ -171,41 +182,44 @@ export const matchEnding: Check<MapModel> = {
 };
 
 /**
- * What the import of an original map kept as written, one row per kind: rows of a rule, of the
- * script, of the lobby and of a computer plan, which the editor neither shows nor changes. The
- * original's start positions are kept too, and nothing reads them.
+ * What the import of an original map kept as written in the main map and each sub-map, one row per
+ * kind: rows of a rule, of the script, of the lobby and of a computer plan, which the editor neither
+ * shows nor changes. The original's start positions are kept too, and nothing reads them.
  */
 export const keptRows: Check<MapModel> = {
   ids: ['rules.keptRows', 'players.keptRows'],
-  run(model) {
-    const { script } = model.main;
-    const findings: Finding[] = [];
-    for (const rule of rulesOf(script)) {
-      if ((rule.unparsed?.length ?? 0) === 0) continue;
-      const message = { key: 'rules.keptRuleRows' };
-      findings.push(
-        finding(model, 'rules.keptRows', ruleSubject(rule), message, { kind: 'rule', rule: rule.id }),
-      );
-    }
-    const mapRows = script.unparsed.filter((row) => row.section !== START_POSITIONS_SECTION).length;
-    if (mapRows > 0) {
-      const message = { key: 'rules.keptMapRows', params: { count: mapRows } };
-      findings.push(finding(model, 'rules.keptRows', MAP_SUBJECT, message, null));
-    }
-    const lobby = script.lobby?.unparsed.length ?? 0;
-    if (lobby > 0) {
-      const message = { key: 'players.keptLobbyRows', params: { count: lobby } };
-      findings.push(finding(model, 'players.keptRows', MAP_SUBJECT, message, { kind: 'players' }));
-    }
-    for (const plan of script.computer) {
-      if (plan.unparsed.length === 0) continue;
-      const subject = mainSubject({ kind: 'seat', seat: plan.seat });
-      const message = {
-        key: 'players.keptPlanRows',
-        params: { count: plan.unparsed.length, seat: plan.seat },
-      };
-      findings.push(finding(model, 'players.keptRows', subject, message, { kind: 'seat', seat: plan.seat }));
-    }
-    return findings;
-  },
+  run: (model) => scopesOf(model).flatMap((scope) => keptIn(model, scope)),
 };
+
+/** What {@link keptRows} finds in `scope`. */
+function keptIn(model: MapModel, { subMap, script }: MapScopeModel): Finding[] {
+  const whole = scopeSubject(subMap, { kind: 'map' });
+  const findings: Finding[] = [];
+  for (const rule of rulesOf(script)) {
+    if ((rule.unparsed?.length ?? 0) === 0) continue;
+    const message = { key: 'rules.keptRuleRows' };
+    findings.push(
+      finding(model, 'rules.keptRows', ruleSubject(subMap, rule), message, { kind: 'rule', rule: rule.id }),
+    );
+  }
+  const mapRows = script.unparsed.filter((row) => row.section !== START_POSITIONS_SECTION).length;
+  if (mapRows > 0) {
+    const message = { key: 'rules.keptMapRows', params: { count: mapRows } };
+    findings.push(finding(model, 'rules.keptRows', whole, message, null));
+  }
+  const lobby = script.lobby?.unparsed.length ?? 0;
+  if (lobby > 0) {
+    const message = { key: 'players.keptLobbyRows', params: { count: lobby } };
+    findings.push(finding(model, 'players.keptRows', whole, message, { kind: 'players' }));
+  }
+  for (const plan of script.computer) {
+    if (plan.unparsed.length === 0) continue;
+    const subject = scopeSubject(subMap, { kind: 'seat', seat: plan.seat });
+    const message = {
+      key: 'players.keptPlanRows',
+      params: { count: plan.unparsed.length, seat: plan.seat },
+    };
+    findings.push(finding(model, 'players.keptRows', subject, message, { kind: 'seat', seat: plan.seat }));
+  }
+  return findings;
+}

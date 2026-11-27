@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
+import { buildProblemReport } from '../../../src/check/report.js';
+import { SUB_MAP } from '../../fixtures/map.js';
 import { playersScript, seatRow } from '../../fixtures/players.js';
-import { checked, mapOf } from './support.js';
+import { checked, findingsOf, mapOf } from './support.js';
 
 const person = (id: string, seat: number) =>
   ({ id, kind: 'person', hx: 2, hy: 2, seat, tribe: 'viking', job: 'carrier' }) as const;
@@ -121,6 +123,28 @@ describe('the seat checks', () => {
     expect(checked(mapOf(offers(1)), 'players.offerAtNoComputer')).toEqual([]);
     expect(checked(mapOf(offers(0)), 'players.offerAtNoComputer').map((row) => row.subject)).toEqual([
       '/seat0',
+    ]);
+  });
+});
+
+describe('the seat checks of a sub-map', () => {
+  it('ask a sub-map without players for players without blocking play, and name its seats under it', () => {
+    const model = mapOf(
+      playersScript({ seats: [seatRow(0, 'blue', { type: 'human' })], units: [hq('u0', 0)] }),
+    );
+    const header = { document: 'script', format: 1, map: model.meta.identity.id, subMap: SUB_MAP } as const;
+    model.setDocument(SUB_MAP, 'script', playersScript({ header }), ['seats']);
+    expect(checked(model, 'players.subMapWithoutPlayers')).toMatchObject([
+      { subject: `${SUB_MAP}/map`, to: { kind: 'players' } },
+    ]);
+    expect(checked(model).map(({ check }) => check)).not.toContain('players.addPlayers');
+    const [row] = buildProblemReport(findingsOf(model), []).filter(
+      ({ check }) => check === 'players.subMapWithoutPlayers',
+    );
+    expect([row?.section, row?.blocksPlay]).toEqual(['todo', false]);
+    model.setDocument(SUB_MAP, 'script', playersScript({ header, seats: [seatRow(1, 'red')] }), ['seats']);
+    expect(checked(model, 'players.computerWithoutUnit')).toMatchObject([
+      { subject: `${SUB_MAP}/seat1`, to: { kind: 'seat', seat: 1 } },
     ]);
   });
 });

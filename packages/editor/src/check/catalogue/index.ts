@@ -1,7 +1,7 @@
 import type { MapModel } from '../../model/index.js';
 import type { HeadquartersTest } from '../../players/starts.js';
-import { scriptIndex } from '../../rules/script/used-by.js';
 import type { Check } from '../checker.js';
+import { scopeIndexes } from './finding.js';
 import { firstSteps, seatChecks } from './players.js';
 import { keptRows, matchEnding, ruleTraps, unusedThings } from './rules.js';
 import { description, missingTranslations } from './texts.js';
@@ -11,16 +11,17 @@ export interface CheckContent {
   readonly isHeadquarters: HeadquartersTest;
 }
 
-/** The editor's own checks of `model`'s main map, run on the page; the game's stages and the checks
- *  of the ground run in the check worker. */
+/** The editor's own checks of `model`, run on the page: the players and rules of the main map and of
+ *  each sub-map, how the match ends and the map's texts; the game's stages and the checks of the
+ *  ground run in the check worker. */
 export function mapChecks(model: MapModel, content: CheckContent): Check<MapModel>[] {
-  const index = scriptIndex(model.main);
+  const indexOf = scopeIndexes();
   return [
     firstSteps,
-    seatChecks(index, content.isHeadquarters),
+    seatChecks(indexOf, content.isHeadquarters),
     matchEnding,
-    ruleTraps(index),
-    unusedThings(index),
+    ruleTraps(indexOf),
+    unusedThings(indexOf),
     keptRows,
     description,
     missingTranslations(model),

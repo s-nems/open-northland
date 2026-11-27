@@ -104,6 +104,11 @@ export const check = {
         'The map names player {seat}, who is not on it. The game skips everything about that player.',
       addPlayers: 'Add players: nobody plays on this map yet.',
       placeStarts: "Place the players' starts: where each one begins, with a headquarters.",
+      subMapWithoutPlayers: {
+        one: '{count} sub-map has no players yet: add the ones who are to play on it.',
+        few: '{count} sub-maps have no players yet: add the ones who are to play on them.',
+        many: '{count} sub-maps have no players yet: add the ones who are to play on them.',
+      },
       computerWithoutUnit: {
         one: '{count} player run by the computer has no unit and no rule names it: it does nothing in the match.',
         few: '{count} players run by the computer have no unit and no rule names them: they do nothing in the match.',

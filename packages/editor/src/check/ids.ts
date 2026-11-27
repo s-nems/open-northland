@@ -38,6 +38,7 @@ export const CHECKS = {
   'rules.endingOutdated': { severity: 'warning', reads: ['rules', 'seats', 'texts'] },
   'players.addPlayers': { severity: 'todo', reads: ['seats'], replacesPlayable: true },
   'players.placeStarts': { severity: 'todo', reads: ['seats'], replacesPlayable: true },
+  'players.subMapWithoutPlayers': { severity: 'todo', reads: ['seats'] },
   'players.computerWithoutUnit': { severity: 'warning', reads: ['seats', 'units', 'rules'] },
   'players.noHeadquarters': { severity: 'warning', reads: ['seats', 'units', 'rules'] },
   'players.closedWithUnits': { severity: 'warning', reads: ['seats', 'units', 'rules'] },

@@ -102,6 +102,11 @@ export const check = {
         'Mapa wskazuje gracza {seat}, którego na niej nie ma. Gra pominie wszystko, co go dotyczy.',
       addPlayers: 'Dodaj graczy: na mapie nie ma jeszcze nikogo, kto by na niej grał.',
       placeStarts: 'Postaw starty graczy: miejsce z kwaterą główną, w którym każdy zaczyna.',
+      subMapWithoutPlayers: {
+        one: '{count} mapa podrzędna nie ma jeszcze graczy: dodaj tych, którzy mają na niej grać.',
+        few: '{count} mapy podrzędne nie mają jeszcze graczy: dodaj tych, którzy mają na nich grać.',
+        many: '{count} map podrzędnych nie ma jeszcze graczy: dodaj tych, którzy mają na nich grać.',
+      },
       computerWithoutUnit: {
         one: '{count} gracz sterowany przez komputer nie ma żadnej jednostki i nie wskazuje go żadna reguła: nic nie zrobi w grze.',
         few: '{count} gracze sterowani przez komputer nie mają żadnej jednostki i nie wskazuje ich żadna reguła: nic nie zrobią w grze.',
