@@ -52,6 +52,7 @@ import { openNameDialog } from '../../rules/slots/name-dialog.js';
 import { refusalText } from '../../rules/things/tab.js';
 import '../../rules/slots/slots.css';
 import { NAME_FIELD } from './rows.js';
+import { heldValue, shownSeconds, typedTicks } from './values.js';
 
 const ENTER = 'Enter';
 /** The ways a combined condition joins its conditions that the author picks; `never` is only read. */
@@ -117,16 +118,6 @@ export interface PlanSlots {
   /** The popover or dialog of a slot while one is open, which takes the keys. */
   current(): { close(): void } | null;
   dispose(): void;
-}
-
-/** What a field holds as the popover reads it: a combined condition's reference, an attack's stance,
- *  the signal of an `onExternal` condition's slot. */
-function heldValue(row: PlanCondition | PlanTask, field: string, script: ScriptDocument): unknown {
-  const joined = combinedIndex(field);
-  if (joined !== null) return row.kind === 'onConditions' ? row.slots[joined] : undefined;
-  if (field === 'signal' && 'slot' in row) return script.signals.find((each) => each.slot === row.slot)?.id;
-  if (field === 'soldierStance') return Reflect.get(row, 'stance');
-  return Reflect.get(row, field);
 }
 
 /**
@@ -330,7 +321,7 @@ export function createPlanSlots(deps: PlanSlotDeps): PlanSlots {
   /** A time in minutes and seconds over the ticks the field stores. */
   function timeField(target: PlanSlotTarget, held: unknown): HTMLElement {
     const { ticksPerSecond } = deps.names();
-    const seconds = typeof held === 'number' ? Math.round(held / ticksPerSecond) : null;
+    const seconds = typeof held === 'number' ? shownSeconds(held, ticksPerSecond) : null;
     const field = typedValue({
       label: target.noun,
       value: seconds,
@@ -339,7 +330,7 @@ export function createPlanSlots(deps: PlanSlotDeps): PlanSlots {
       clock: true,
       words: slots.typed,
       hint: slots.timeNote,
-      done: (value) => put(target, value * ticksPerSecond),
+      done: (value) => put(target, typedTicks(value, held, ticksPerSecond)),
       leave: () => {
         closeMenu();
         target.refocus();

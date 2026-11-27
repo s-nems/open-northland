@@ -64,14 +64,12 @@ export { type PlanStep, planEdit, seatPlan } from './plan/edit.js';
 export {
   blankCondition,
   blankTask,
-  CAP_BOUNDS,
   CONDITION_KINDS,
   type ConditionKind,
   combinedField,
   combinedIndex,
   DEFAULT_PEOPLE,
   judgedSeldom,
-  lastsWhileHeld,
   PLAN_BOUNDS,
   type PlanCondition,
   type PlanPick,
@@ -80,10 +78,9 @@ export {
   planPick,
   type RowDefaults,
   SIGNAL_FIELD,
-  STORED_BOUNDS,
+  SOLDIER_STANCE_FIELD,
   TASK_KINDS,
   type TaskKind,
-  weighted,
 } from './plan/fields.js';
 export {
   conditionUses,

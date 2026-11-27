@@ -8,7 +8,7 @@ import {
   type StringsDocument,
 } from '@open-northland/data/map-format';
 import {
-  combinedIndex,
+  freeConditionSlot,
   type PlanCondition,
   type PlanTask,
   planPick,
@@ -31,6 +31,11 @@ import {
 import type { ScriptLiftReport } from '@open-northland/map-import';
 import { TICKS_PER_SECOND } from '@open-northland/sim';
 import { beforeAll, describe, expect, it } from 'vitest';
+import {
+  heldValue,
+  shownSeconds,
+  typedTicks,
+} from '../../../src/entries/editor/stages/players/plan/values.js';
 import { mapNames } from '../../../src/entries/editor/stages/rules/names.js';
 import { slotFields } from '../../../src/entries/editor/stages/rules/opened/lines.js';
 import { loadEditorMessages } from '../../../src/i18n/editor/index.js';
@@ -64,12 +69,30 @@ interface ServedMap {
 /** A plan in its canonical form, as a save writes it. */
 const planText = (plan: ComputerSeat): string => JSON.stringify(ComputerSeat.parse(plan));
 
-/** What field `field` of `row` holds as its slot's popover reads it: one reference of a combined
- *  condition, or the row's own field. */
-function heldField(row: PlanCondition | PlanTask, field: string): unknown {
-  const joined = combinedIndex(field);
-  if (joined !== null) return row.kind === 'onConditions' ? row.slots[joined] : undefined;
-  return Reflect.get(row, field === 'soldierStance' ? 'stance' : field);
+/**
+ * `plan` with field `field` of row `at` written back as its slot's popover writes what it shows: a time
+ * as the seconds shown, a signal's condition moved to the lowest free slot and back.
+ */
+function writtenBack(
+  plan: ComputerSeat,
+  row: PlanCondition | PlanTask,
+  at: number,
+  field: string,
+  script: ScriptDocument,
+): ComputerSeat | null {
+  if (field === SIGNAL_FIELD && 'slot' in row) {
+    const free = freeConditionSlot(plan);
+    if (free === null) return plan;
+    const away = setSignalSlot(plan, at, free);
+    const back = 'plan' in away ? setSignalSlot(away.plan, at, row.slot) : away;
+    return 'plan' in back ? back.plan : null;
+  }
+  const held = heldValue(row, field, script);
+  const value =
+    planPick(row, field)?.kind === 'time'
+      ? typedTicks(shownSeconds(Number(held), TICKS_PER_SECOND), held, TICKS_PER_SECOND)
+      : held;
+  return 'slot' in row ? setConditionField(plan, at, field, value) : setTaskField(plan, at, field, value);
 }
 
 type Tally = Record<string, number>;
@@ -273,16 +296,8 @@ describe.runIf(hasRealIr() && existsSync(mapsDir()))('v1 script documents of the
           for (const field of fields) {
             if (planPick(row, field) === null) continue;
             counted.fields += 1;
-            const back =
-              field === SIGNAL_FIELD && 'slot' in row
-                ? setSignalSlot(plan, at, row.slot)
-                : {
-                    plan:
-                      'slot' in row
-                        ? setConditionField(plan, at, field, heldField(row, field))
-                        : setTaskField(plan, at, field, heldField(row, field)),
-                  };
-            if (!('plan' in back) || planText(back.plan) !== text)
+            const back = writtenBack(plan, row, at, field, map.script);
+            if (back === null || planText(back) !== text)
               changed.push(
                 `${map.id} seat ${plan.seat} ${'slot' in row ? 'condition' : 'task'} ${at} ${field}`,
               );

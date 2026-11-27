@@ -51,9 +51,7 @@ export const PLAN_BOUNDS = {
   created: { min: 1, max: 100 },
 } as const satisfies Record<string, Bounds>;
 /** What the format stores in a number of the plan. */
-export const STORED_BOUNDS: Bounds = { min: 0, max: INT32_MAX };
-/** The most people a seat breeds towards is at least one; an absent cap is none. */
-export const CAP_BOUNDS: Bounds = { min: 1, max: INT32_MAX };
+const STORED_BOUNDS: Bounds = { min: 0, max: INT32_MAX };
 
 /** What a new row reads off the map: its own seat, another seat of the roster (the seat itself when
  *  there is none), the tribe a new person takes and the job, and the game's ticks in a second. */
