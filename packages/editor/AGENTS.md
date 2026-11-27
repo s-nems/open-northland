@@ -163,7 +163,7 @@ is no root barrel, so a folder's owner never edits a shared file. Tests mirror `
 
 | Folder | Holds |
 | --- | --- |
-| `model/` | the map and its sub-maps as typed v1 documents, terrain lanes as dense typed arrays, change notices, the ids of new things; a region's lattice with its mirrors and half turn, resize |
+| `model/` | the map and its sub-maps as typed v1 documents, terrain lanes as dense typed arrays, change notices, the ids of new things, the cell that holds a node and the units that need land under them; a region's lattice with its mirrors and half turn, resize |
 | `history/` | one undo history per map across stages: named steps, strokes grouped, byte and depth limits |
 | `terrain/` | ground materials and transitions, height and water brushes, the selection fills, tints, roads, weather areas, a region's copy, paste, move and cut (`region/`), a resize with its documents and edge bake (`resize/`), a blank map |
 | `objects/` | landscape objects, scatter presets, herds of animals and fish shoals, a seat's buildings, people, vehicles and signposts placed and edited one at a time (`owned.ts`), a selection of objects copied, pasted and moved (`selection.ts`, `set-edit.ts`, with the copies of units the region paste shares in `copies.ts`) and edited (`object-edit.ts`), the eraser's marks and removal, the census and the hits „Znajdź na mapie” reads |

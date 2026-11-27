@@ -1,20 +1,10 @@
 import { GROUND_LAND, GROUND_WATER, type GroundLattice, HALF_CELLS_PER_CELL } from '@open-northland/data';
 import { continentLabels, NO_CONTINENT } from '@open-northland/data/map-format';
-import type { MapContent } from '../../model/index.js';
+import { cellOfNode, type MapContent, standsOnLand } from '../../model/index.js';
 import { headquartersOf } from '../../players/start-units.js';
 import type { HeadquartersTest } from '../../players/starts.js';
 import type { Finding } from '../checker.js';
 import { finding, mainSubject } from './finding.js';
-
-/** The units that stand on land: a vehicle may be a ship. */
-const ON_LAND: ReadonlySet<string> = new Set(['person', 'animal', 'building', 'signpost']);
-
-/** The cell that holds node `(hx, hy)` of a map `width` cells wide: an odd row's nodes sit half a
- *  cell on. */
-function cellOf(hx: number, hy: number, width: number): number {
-  const row = Math.floor(hy / HALF_CELLS_PER_CELL);
-  return row * width + Math.floor((hx - (row % HALF_CELLS_PER_CELL)) / HALF_CELLS_PER_CELL);
-}
 
 /** The main map's ground as its checks read it: its lattice of node kinds (`groundLatticeOf`) and the
  *  continents of its nodes, each a pass over the whole map that a holder makes once a terrain. */
@@ -50,7 +40,7 @@ export function groundFindings(
   const findings: Finding[] = [];
   for (const shoal of terrain.fish) {
     if (kindAt(shoal.hx, shoal.hy) === GROUND_WATER) continue;
-    const subject = mainSubject({ kind: 'cell', cell: cellOf(shoal.hx, shoal.hy, terrain.width) });
+    const subject = mainSubject({ kind: 'cell', cell: cellOfNode(shoal.hx, shoal.hy, terrain.width) });
     const to = { kind: 'map', stage: 'objects' } as const;
     findings.push({
       ...finding(map, 'objects.fishOffWater', subject, { key: 'objects.fishOffWater' }, to),
@@ -58,9 +48,7 @@ export function groundFindings(
     });
   }
   for (const unit of script.units) {
-    // A crew rides its vehicle, a ship on the water.
-    const aboard = unit.kind === 'person' && unit.crews !== undefined;
-    if (!ON_LAND.has(unit.kind) || aboard || kindAt(unit.hx, unit.hy) === GROUND_LAND) continue;
+    if (!standsOnLand(unit) || kindAt(unit.hx, unit.hy) === GROUND_LAND) continue;
     const to = { kind: 'unit', unit: unit.id } as const;
     const subject = mainSubject({ kind: 'id', id: unit.id });
     findings.push({

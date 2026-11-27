@@ -70,6 +70,7 @@ export {
   terrainLosses,
 } from './resize.js';
 export { STAGES, type StageId } from './stages.js';
+export { cellOfNode, standsOnLand } from './standing.js';
 export {
   patchStrings,
   type RecordWrites,
