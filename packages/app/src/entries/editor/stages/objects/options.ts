@@ -146,17 +146,8 @@ export function createPlaceOptions(deps: PlaceOptionsDeps): PlaceOptions {
     chipOf.set(seat, control);
     return control;
   };
-  const paintChip = (control: HTMLButtonElement, choice: OwnerChoice | null): void => {
-    if (choice === null) {
-      write(control, words.options.nobody);
-      setTip(control, words.options.nobodyTip);
-      return;
-    }
-    write(control, String(choice.seat));
-    setColourVar(control, '--editor-seat', choice.colour);
-    setColourVar(control, '--editor-seat-ink', seatInk(choice.colour));
-    setTip(control, formatMessage(words.options.ownerTip, { player: choice.seat, name: choice.name }));
-  };
+  const paintChip = (control: HTMLButtonElement, choice: OwnerChoice | null): void =>
+    paintOwnerChip(words, control, choice);
 
   /** The levels of the kind shown and the one chosen, which a chest's search narrows. */
   let shown: {
@@ -259,6 +250,24 @@ export function createPlaceOptions(deps: PlaceOptionsDeps): PlaceOptions {
       showLevels();
     },
   };
+}
+
+/** Paint an owner's chip: the player's script number on its colour, its name in the tooltip; „niczyje”
+ *  for null. */
+export function paintOwnerChip(
+  words: EditorMessages['objects'],
+  control: HTMLButtonElement,
+  choice: OwnerChoice | null,
+): void {
+  if (choice === null) {
+    write(control, words.options.nobody);
+    setTip(control, words.options.nobodyTip);
+    return;
+  }
+  write(control, String(choice.seat));
+  setColourVar(control, '--editor-seat', choice.colour);
+  setColourVar(control, '--editor-seat-ink', seatInk(choice.colour));
+  setTip(control, formatMessage(words.options.ownerTip, { player: choice.seat, name: choice.name }));
 }
 
 function captionOf(words: EditorMessages['objects'], field: Exclude<LevelField, { kind: 'fixed' }>): string {

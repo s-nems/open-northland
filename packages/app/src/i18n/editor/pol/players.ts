@@ -271,6 +271,7 @@ export const players = {
     buildings: forms('{count} budynek', '{count} budynki', '{count} budynków'),
     at: '{x}, {y}',
     add: 'Dodaj ofertę w budynku…',
+    addHere: 'Dodaj ofertę',
     noBuildings: 'Gracz nie ma budynków, w których mógłby handlować.',
     computer:
       'Kupiec każdego gracza, który jest z tym graczem w przyjaznych stosunkach w obie strony, wymieni w tym budynku towar po tym kursie. Komputer sam uzupełnia towar z oferty.',

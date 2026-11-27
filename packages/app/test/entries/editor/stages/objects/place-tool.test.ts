@@ -110,6 +110,7 @@ async function toolOver(
       ghost: (view) => seen.ghosts.push(view),
       buildingAt: (hx, hy) => (hx === BUILDING_NODE.col && hy === BUILDING_NODE.row ? 'Koszary' : null),
       buildingOn: () => null,
+      unitAt: () => null,
       units: { hover: () => {}, hold: () => {} },
       world: () => WORLD,
       // The pointer at client point (9, 9) is on the wall of node 20.
@@ -119,7 +120,14 @@ async function toolOver(
       spaceGrabs: () => false,
       armed: () => false,
       outline: () => {},
-      marks: { erasing: () => {}, found: () => {}, shoals: () => {}, sowing: () => {}, sown: () => {} },
+      marks: {
+        erasing: () => {},
+        found: () => {},
+        selected: () => {},
+        shoals: () => {},
+        sowing: () => {},
+        sown: () => {},
+      },
       centreOn: () => {},
       scale: () => 1,
     },

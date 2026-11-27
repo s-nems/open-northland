@@ -2,7 +2,7 @@ import { buildingFootprintFor, type MapText } from '@open-northland/data';
 import type { StepInfo } from '@open-northland/editor/history';
 import type { CellShift } from '@open-northland/editor/model';
 import { headquartersOf } from '@open-northland/editor/players';
-import { type Camera, createWindowPixiApp, tileToScreen } from '@open-northland/render';
+import { type Camera, createWindowPixiApp, type DrawItem, tileToScreen } from '@open-northland/render';
 import type { Application } from 'pixi.js';
 import { loadIr } from '../../../content/ir/load.js';
 import type { ContentIr } from '../../../content/ir/rows.js';
@@ -22,7 +22,16 @@ import { asksToFix, matchStartEntry } from '../../../view/editor-address.js';
 import { linkWorldPrograms } from '../../../view/graphics/night-shaders.js';
 import { graphicsShaderWarmup } from '../../../view/graphics/shader-warmup.js';
 import { carriedParams, menuSearch } from '../../../view/params.js';
-import { clientToTile, nodeBounds, screenToWorld, type Tile, worldToTile } from '../../../view/picking.js';
+import {
+  clientToTile,
+  isHitTarget,
+  nodeBounds,
+  type Pickable,
+  screenToWorld,
+  type Tile,
+  topTargetAt,
+  worldToTile,
+} from '../../../view/picking.js';
 import { makeGhostPlotAt } from '../../../view/placement/ghost-plot.js';
 import { webglAvailable } from '../../../view/platform/browser-support.js';
 import { desktopMapsPort } from '../../../view/platform/desktop-bridge.js';
@@ -266,6 +275,12 @@ function freshCanvas(canvas: HTMLCanvasElement): HTMLCanvasElement {
   return fresh;
 }
 
+/** The pick box of a drawn kind a building, a person, a vehicle or a signpost of the documents stands
+ *  as; null for any other kind. */
+function unitKindOf(kind: DrawItem['kind']): 'building' | 'settler' | 'vehicle' | 'signpost' | null {
+  return kind === 'building' || kind === 'settler' || kind === 'vehicle' || kind === 'signpost' ? kind : null;
+}
+
 /** The world point at the middle of the uncovered view, and its zoom. */
 function centreOf(camera: CameraController): MapCentre {
   const view = camera.uncoveredView();
@@ -421,6 +436,18 @@ function mountMapView(
       const node = scene.landscape.objectAt(at.x, at.y, elevation.maxLift);
       const nodeWidth = nodeBounds(terrainGrid).width;
       return node === null ? null : { col: node % nodeWidth, row: Math.floor(node / nodeWidth) };
+    },
+    unitEntityAt(x, y) {
+      if (root.claims(x, y)) return null;
+      const at = worldAt({ x, y });
+      // The frame's drawn items, which the view bounds, as the game's own click reads them.
+      const targets = renderer.drawnItems().flatMap((item): Pickable[] => {
+        const kind = unitKindOf(item.kind);
+        return kind === null || !isHitTarget(item)
+          ? []
+          : [{ ref: item.ref, x: item.x, y: item.y, kind, box: renderer.entityBounds(item.ref) }];
+      });
+      return topTargetAt(targets, at.x, at.y)?.ref ?? null;
     },
     saver,
     copyOf,

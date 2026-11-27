@@ -257,6 +257,7 @@ export const players = {
     buildings: counted('{count} building', '{count} buildings'),
     at: '{x}, {y}',
     add: 'Add an offer in a building…',
+    addHere: 'Add an offer',
     noBuildings: 'The player has no building to trade in.',
     computer:
       "Every player's merchant on friendly terms with this player both ways trades at this building at this rate. The computer refills the offered good itself.",

@@ -182,7 +182,7 @@ export function createSeatDetail(
       start.show(view, entry);
       papers.show(view, entry);
       bans.show(view, entry);
-      offers.show(view.script, entry);
+      offers.show(view.script, { seat: entry });
 
       const dies = entry.neverDies === true;
       const hides = hiddenInMenu(view.script, seat);

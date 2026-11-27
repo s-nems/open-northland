@@ -213,6 +213,7 @@ export const players = {
     buildings: counted('{count} 座建筑'),
     at: '{x}, {y}',
     add: '在建筑中添加报价…',
+    addHere: '添加报价',
     noBuildings: '该玩家没有可以交易的建筑。',
     computer:
       '凡是与该玩家双向友好的玩家，其商人都会在这座建筑里按这个比率交换货物。电脑会自行补充报价中的货物。',

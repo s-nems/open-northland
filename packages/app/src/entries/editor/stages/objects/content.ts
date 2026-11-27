@@ -74,6 +74,12 @@ export function objectsContent(
     },
     vehicles: content.vehicles.map((row) => ({ slug: row.id, sails: systems.isShipVehicle(row) })),
     signpost: messages().hud.signpost,
+    houseLevels(house) {
+      const levels = new Set(
+        content.buildingBobs.flatMap((row) => (row.editName === house ? [row.level] : [])),
+      );
+      return [...levels].sort((a, b) => a - b);
+    },
     buildingPicture(image, slug, boxPx) {
       const building = content.buildings.find((row) => row.id === slug);
       // The building as the first tribe that raises it draws it.

@@ -48,7 +48,10 @@ export function createNumberField(
       return;
     }
     say(null);
-    if (typed !== held) onCommit(typed);
+    if (typed === held) return;
+    // Held before it is told, so the blur that follows an Enter commits it once.
+    held = typed;
+    onCommit(typed);
   };
   input.addEventListener('change', commit);
   input.addEventListener('keydown', (event) => {

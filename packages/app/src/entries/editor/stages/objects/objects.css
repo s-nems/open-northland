@@ -285,6 +285,8 @@
     .editor-objects__list,
     .editor-objects__picker,
     .editor-objects__options,
+    .editor-objects__properties,
+    .editor-objects__props,
     .editor-objects__eraser,
     .editor-objects__scatter,
     .editor-objects__mix,
@@ -362,4 +364,38 @@
   text-align: left;
   text-decoration: underline;
   text-underline-offset: 3px;
+}
+
+/* „Zaznacz”'s block: the selected unit's properties, its actions last. */
+.on-hud .editor-objects__properties {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.on-hud .editor-objects__props {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.on-hud .editor-objects__title {
+  margin: 0;
+  color: var(--text-hi);
+  font: 700 15px var(--font-caps);
+  letter-spacing: 0.04em;
+}
+.on-hud .editor-objects__position {
+  display: inline-flex;
+  gap: 6px;
+}
+.on-hud .editor-objects__position .editor-number {
+  width: 5.5em;
+}
+.on-hud .editor-objects__actions {
+  display: flex;
+  gap: 6px;
+  padding-top: 4px;
+}
+.on-hud .editor-objects__actions .on-button {
+  flex: 1;
+  min-height: var(--editor-min-target);
 }

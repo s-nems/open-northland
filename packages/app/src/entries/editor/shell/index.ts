@@ -189,6 +189,9 @@ export interface EditorShellDeps {
   readonly cellAt: (clientX: number, clientY: number) => GridCell | null;
   /** The node of the landscape object drawn front-most under a client point; null for none. */
   readonly objectAt: (clientX: number, clientY: number) => Tile | null;
+  /** The world entity of a building, settler, vehicle or signpost drawn front-most under a client point;
+   *  null for none. */
+  readonly unitEntityAt: (clientX: number, clientY: number) => number | null;
   /** The saves of the open map. */
   readonly saver: MapSaver;
   /** What the open map is a copy of, for the copy notice. */
@@ -469,6 +472,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     content: deps.objects,
     choices: deps.playerChoices,
     toast: (text) => toasts.show(text),
+    goodIcons: deps.goodIcons,
     busy: () => keys.openPopover() !== undefined,
     openSeat(seat) {
       openStage('players');
@@ -522,6 +526,10 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
       },
       units: deps.units,
       world: () => deps.world(),
+      unitAt(clientX, clientY) {
+        const entity = deps.unitEntityAt(clientX, clientY);
+        return entity === null ? null : (worldUnits.unitOf(deps.world().snapshot, entity)?.id ?? null);
+      },
       objectAt: deps.objectAt,
       walkable(hx, hy) {
         const state = hexAt(deps.world().hexes, hx, hy)?.state;

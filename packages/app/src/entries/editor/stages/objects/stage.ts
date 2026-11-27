@@ -1,16 +1,19 @@
 import type { GroundTable, Seat } from '@open-northland/data/map-format';
-import type { History } from '@open-northland/editor/history';
+import { commitDocumentEdit, type History } from '@open-northland/editor/history';
 import type { MapModel } from '@open-northland/editor/model';
 import {
   type CensusKind,
+  eraseObjects,
   freeNodes,
   type LandscapeKind,
   type LatticeNode,
+  type OwnedUnit,
 } from '@open-northland/editor/objects';
 import { type HeadquartersTest, headquartersOf } from '@open-northland/editor/players';
 import { BRUSH_SIZE } from '@open-northland/editor/terrain';
 import type { MapObjectSprite } from '@open-northland/render';
 import type { ChestKind } from '@open-northland/sim';
+import type { GoodIconPainter } from '../../../../hud/dom/good-art.js';
 import { button, element, setAttribute, setDisabled, setTip, write } from '../../../../hud/dom/parts/dom.js';
 import { isFieldKey } from '../../../../hud/hotkeys.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
@@ -38,6 +41,7 @@ import {
 import { createEraseOptions } from './erase-options.js';
 import { createEraseTool, type EraserOptions } from './erase-tool.js';
 import { createFindFoot } from './find.js';
+import { askAboutGroups } from './group-question.js';
 import { createHiddenLine } from './hidden-line.js';
 import { kindPickerKinds } from './kind-picker.js';
 import type { ObjectsMap } from './map.js';
@@ -45,9 +49,11 @@ import { createPlaceOptions, type OwnerChoice } from './options.js';
 import { ownedOn } from './owned-hit.js';
 import { ownedNames } from './owned-names.js';
 import { createOwnedPlacing, seatNaming } from './owned-placing.js';
+import { createOwnedProperties, type OwnedPropertiesDeps } from './owned-properties.js';
 import { createPicker } from './picker.js';
 import { createPlaceTool, type Taken } from './place-tool.js';
 import { createScatterBlock } from './scatter-block.js';
+import { createSelectTool } from './select-tool.js';
 import './objects.css';
 
 /** The stage's tools (UI.md "Tools"), in their order, with their letters. */
@@ -60,7 +66,9 @@ const TOOLS = [
 type ToolId = (typeof TOOLS)[number]['id'];
 const LEFT_BUTTON = 0;
 /** The tools built so far; the others say they are still being built. */
-const BUILT_TOOLS: ReadonlySet<ToolId> = new Set(['scatter', 'place', 'erase']);
+const BUILT_TOOLS: ReadonlySet<ToolId> = new Set(['scatter', 'place', 'select', 'erase']);
+/** The keys that take the selected unit off the map (UI.md "Tools"). */
+const REMOVE_KEYS: ReadonlySet<string> = new Set(['Delete', 'Backspace']);
 /** „Rozmiar gumki” as the stage opens (UI.md "Tools"). An editor design value. */
 const ERASER_SIZE = 5;
 const SMALLER_KEY = '[';
@@ -96,6 +104,8 @@ export interface ObjectsContent {
   /** Paint the game's picture of building type `slug` into `image`, `boxPx` square; false where it has
    *  none. */
   readonly buildingPicture: (image: HTMLImageElement, slug: string, boxPx: number) => boolean;
+  /** The levels the chain of house record `house` has, from the lowest. */
+  readonly houseLevels: (house: string) => readonly number[];
 }
 
 export interface ObjectsStageDeps {
@@ -107,6 +117,8 @@ export interface ObjectsStageDeps {
   readonly choices: PlayerChoices;
   readonly map: ObjectsMap;
   readonly toast: (text: string) => void;
+  /** Paints a good's icon from the game's art. */
+  readonly goodIcons: GoodIconPainter;
   /** Open player `seat` in the Players stage, leaving the way back here. */
   readonly openSeat: (seat: Seat) => void;
   /** Open the Players stage with `seat`'s start armed, leaving the way back here. */
@@ -396,6 +408,59 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
     },
   });
 
+  /** Put `next`, an edit of unit `unit`, in place as one undo step named by `step`; `placed` show until the
+   *  world has them. */
+  const commitUnit: OwnedPropertiesDeps['commit'] = (next, step, unit, placed = []) => {
+    commitDocumentEdit(model, deps.history, {
+      stage: 'objects',
+      subMap: null,
+      step: { key: `objects.properties.steps.${step}`, params: { kind: owned.unitName(unit) } },
+      swaps: [{ document: 'script', subMap: null, base: model.main.script, next, parts: ['units'] }],
+    });
+    if (placed.length > 0) deps.map.units.hold(placed);
+  };
+  /** Take `unit` off the map with the links to it, after asking where that loses more than the unit. */
+  const removeUnit = (unit: OwnedUnit): void => {
+    const step = {
+      name: { key: 'objects.properties.steps.remove', params: { kind: owned.unitName(unit) } },
+      stage: 'objects',
+    } as const;
+    askAboutGroups({
+      words: deps.words,
+      scope: model.main,
+      erased: { nodes: new Set(), shoals: new Set(), units: new Set([unit.id]) },
+      count: 1,
+      scale: deps.map.scale(),
+      erase: (erased) => eraseObjects(model, deps.history, null, erased, step),
+      closed: () => root.focus({ preventScroll: true }),
+    });
+  };
+  const properties = createOwnedProperties({
+    words: deps.words,
+    model,
+    choices: deps.choices,
+    names: owned,
+    placing: ownedPlacing,
+    goodIcons: deps.goodIcons,
+    owners: () => ownerChoices(model, deps.map, deps.choices.isHeadquarters),
+    houseLevels: content.houseLevels,
+    commit: commitUnit,
+    remove: removeUnit,
+    deselect: () => selectTool.select(null),
+  });
+  block.append(properties.element);
+  const selectTool = createSelectTool({
+    words,
+    model,
+    map: deps.map,
+    properties,
+    putDown() {
+      tool = null;
+      show();
+      deps.map.setMouse(toolDown);
+    },
+  });
+
   /** The kind of the catalogue Alt + click took. */
   function takenEntry(taken: Taken): CatalogueEntry | undefined {
     if (taken.thing === 'landscape') return byName.get(taken.name);
@@ -414,9 +479,12 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
     const armed = tool === 'place';
     const erasing = tool === 'erase';
     const scattering = tool === 'scatter';
-    picker.element.hidden = erasing || scattering;
-    options.element.hidden = erasing || scattering;
+    const selecting = tool === 'select';
+    picker.element.hidden = erasing || scattering || selecting;
+    options.element.hidden = erasing || scattering || selecting;
     eraseOptions.element.hidden = !erasing;
+    properties.element.hidden = !selecting;
+    selectTool.shown(open && selecting);
     picker.show(chosen, armed);
     options.show(chosen, levelOf(chosen), ownerFor(chosen), armed);
     eraseOptions.show(eraser);
@@ -436,8 +504,10 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
   function chooseTool(id: ToolId): void {
     tool = id;
     if (open && id !== 'place') placeTool.release();
+    if (open && id !== 'select') selectTool.release();
     show();
     if (open && id === 'place') placeTool.arm();
+    if (open && id === 'select') selectTool.arm();
   }
   /** Place `entry` from now on, with „Postaw” on the map. */
   function select(entry: CatalogueEntry): void {
@@ -503,6 +573,12 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
         show();
         return;
       }
+      const picked = tool === 'select' ? selectTool.selected() : null;
+      if (picked !== null && REMOVE_KEYS.has(event.key)) {
+        event.preventDefault();
+        removeUnit(picked);
+        return;
+      }
       if (event.repeat) return;
       const letter = letterOf(event);
       const found = TOOLS.find(({ key }) => key.toLowerCase() === letter);
@@ -520,7 +596,9 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
       open = true;
       foot.shown(true);
       showShoals();
+      selectTool.shown(tool === 'select');
       if (tool === 'place') placeTool.arm();
+      else if (tool === 'select') selectTool.arm();
       else if (tool === 'erase') eraseTool.refresh();
       else if (tool === 'scatter') scatter.refresh();
       else deps.map.setMouse(toolDown);
@@ -532,6 +610,8 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
       foot.shown(false);
       showShoals();
       placeTool.release();
+      selectTool.release();
+      selectTool.shown(false);
       eraseTool.refresh();
       scatter.refresh();
       deps.map.setMouse(null);
@@ -549,6 +629,7 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
       lifetime.abort();
       stopListening();
       placeTool.dispose();
+      selectTool.dispose();
       eraseTool.dispose();
       scatter.dispose();
       foot.dispose();

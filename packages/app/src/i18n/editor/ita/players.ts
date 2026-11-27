@@ -266,6 +266,7 @@ export const players = {
     buildings: counted('{count} edificio', '{count} edifici'),
     at: '{x}, {y}',
     add: "Aggiungi un'offerta in un edificio…",
+    addHere: "Aggiungi un'offerta",
     noBuildings: 'Il giocatore non ha edifici in cui commerciare.',
     computer:
       'Il mercante di ogni giocatore in rapporti amichevoli con questo giocatore in entrambe le direzioni commercia in questo edificio a questo cambio. Il computer rifornisce da solo la merce offerta.',

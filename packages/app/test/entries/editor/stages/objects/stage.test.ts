@@ -32,6 +32,7 @@ const TREE = landscapeKinds({
 const FREE_NODE = { col: 0, row: 0 };
 /** „Postaw” and „Gumka” among the stage's tool tiles. */
 const PLACE_TOOL = 1;
+const SELECT_TOOL = 2;
 const ERASE_TOOL = 3;
 /** A meadow wide enough for a stroke's stamps to sow before it ends, and a stroke's seed. */
 const MEADOW_SIZE = 12;
@@ -84,6 +85,7 @@ async function openedStage(
     erasing: [] as (number[] | null)[],
     toasts: [] as string[],
     found: [] as ({ hx: number; hy: number } | null)[],
+    selected: [] as ({ hx: number; hy: number } | null)[],
     shoals: [] as (number | null)[],
     centred: [] as { hx: number; hy: number }[],
     sowing: [] as (number | null)[],
@@ -122,6 +124,7 @@ async function openedStage(
       vehicles: [],
       signpost: 'Drogowskaz',
       buildingPicture: () => false,
+      houseLevels: () => [0],
     },
     choices: CHOICES,
     map: {
@@ -138,6 +141,7 @@ async function openedStage(
       ghost: (view) => seen.ghosts.push(view === null ? null : (view.refusal ?? view.note)),
       buildingAt: () => null,
       buildingOn: () => null,
+      unitAt: () => null,
       units: { hover: () => {}, hold: () => {} },
       world: () => WORLD,
       objectAt: () => null,
@@ -149,6 +153,7 @@ async function openedStage(
       marks: {
         erasing: (nodes) => seen.erasing.push(nodes === null ? null : [...nodes]),
         found: (at) => seen.found.push(at),
+        selected: (at) => seen.selected.push(at),
         shoals: (list) => seen.shoals.push(list === null ? null : list.length),
         sowing: (things) => seen.sowing.push(things === null ? null : things.length),
         sown: (added) => seen.sown.push(added.length),
@@ -157,6 +162,7 @@ async function openedStage(
       scale: () => 1,
     },
     toast: (text) => seen.toasts.push(text),
+    goodIcons: () => {},
     busy: () => false,
     openSeat,
     placeStart: () => {},
@@ -312,6 +318,80 @@ describe('the Objects stage', () => {
     expect(seen.ghosts.at(-1)).toBe('zajęte: carrier (nie ma w grze), gracz 0 (niebieski)');
     pick.picked({ col: 1, row: 1 }, 1, { alt: false, clientX: 0, clientY: 0 });
     expect(model.main.script.units).toHaveLength(units + 1);
+    stage.dispose();
+  });
+
+  it('selects a unit with „Zaznacz”, edits its owner and its node as one undo step each, and lets it go on Esc', async () => {
+    const model = openMapModel(openedFixture().map);
+    const { script } = model.main;
+    // The fixture's carrier of player 0 lives in a house, has fought and was converted for player 20.
+    model.setDocument(
+      null,
+      'script',
+      {
+        ...script,
+        units: [
+          ...script.units.map((unit) =>
+            unit.id === 'u1' && unit.kind === 'person'
+              ? {
+                  ...unit,
+                  seat: 'wild' as const,
+                  attachedTo: ['u9' as const],
+                  experience: [{ track: 72, amount: 3 }],
+                }
+              : unit,
+          ),
+          { id: 'u9', kind: 'building', hx: 9, hy: 9, seat: 0, house: 'hq', level: 0 },
+        ],
+      },
+      ['units'],
+    );
+    const { stage, history, seen } = await openedStage(model);
+    stage.element.querySelectorAll<HTMLButtonElement>('.editor-objects__tool')[SELECT_TOOL]?.click();
+    const pick = seen.pick;
+    if (pick === null) throw new Error('the stage armed nothing');
+    const props = () => stage.element.querySelector<HTMLElement>('.editor-objects__props');
+    pick.picked({ col: 1, row: 1 }, 0, { alt: false, clientX: 0, clientY: 0 });
+    expect(props()?.querySelector('.editor-objects__title')?.textContent).toBe(
+      'carrier (nie ma w grze) człowiek',
+    );
+    expect(seen.selected.at(-1)).toEqual({ hx: 1, hy: 1 });
+    expect(props()?.querySelector('.editor-objects__kept')?.textContent).toBe(
+      'Z mapy: dom i praca, doświadczenie',
+    );
+    const chips = () => [...(props()?.querySelectorAll<HTMLButtonElement>('.editor-objects__owner') ?? [])];
+    expect(chips().map((chip) => [chip.textContent, chip.getAttribute('aria-checked')])).toEqual([
+      ['20 dzikie', 'true'],
+      ['0', 'false'],
+      ['1', 'false'],
+    ]);
+    chips()[2]?.click();
+    expect(model.main.script.units.find((unit) => unit.id === 'u1')?.seat).toBe(1);
+    expect(history.nextUndo?.name.key).toBe('objects.properties.steps.owner');
+    // Given to a player, the unit is not offered back to player 20.
+    expect(chips().map((chip) => chip.textContent)).toEqual(['0', '1']);
+    const x = props()?.querySelector<HTMLInputElement>('input[data-key="unit.x"]');
+    if (x === null || x === undefined) throw new Error('no position field');
+    x.value = '3';
+    x.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+    expect(model.main.script.units.find((unit) => unit.id === 'u1')).toMatchObject({ hx: 3, hy: 1, seat: 1 });
+    expect(history.nextUndo?.name.key).toBe('objects.properties.steps.move');
+    // The carrier of player 1 stands on node (4, 2): a move there is refused, naming it.
+    const y = props()?.querySelector<HTMLInputElement>('input[data-key="unit.y"]');
+    const xNow = props()?.querySelector<HTMLInputElement>('input[data-key="unit.x"]');
+    if (xNow === null || xNow === undefined || y === null || y === undefined) throw new Error('no position');
+    xNow.value = '4';
+    xNow.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+    const y2 = props()?.querySelector<HTMLInputElement>('input[data-key="unit.y"]');
+    if (y2 === null || y2 === undefined) throw new Error('no position');
+    y2.value = '2';
+    y2.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+    expect(props()?.textContent).toContain(
+      'Nie zmieniono: zajęte: carrier (nie ma w grze), gracz 1 (czerwony).',
+    );
+    pick.cancelled();
+    expect(props()?.hidden).toBe(true);
+    expect(seen.selected.at(-1)).toBeNull();
     stage.dispose();
   });
 

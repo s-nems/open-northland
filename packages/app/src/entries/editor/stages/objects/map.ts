@@ -33,6 +33,9 @@ export interface ObjectsMap {
   buildingOn(node: number): UnitId | null;
   /** The node of the landscape object drawn front-most under a client point; null for none. */
   objectAt(clientX: number, clientY: number): Tile | null;
+  /** The unit of the documents whose building, settler, vehicle or signpost is drawn front-most under a
+   *  client point in the world the view shows; null for none. */
+  unitAt(clientX: number, clientY: number): UnitId | null;
   /** Whether a settler can walk node `(hx, hy)` in the world the view shows. */
   walkable(hx: number, hy: number): boolean;
   /** Whether a held Space gives the left button to grabbing the map. */
@@ -41,9 +44,10 @@ export interface ObjectsMap {
   armed(): boolean;
   /** Outline `shape` round node `at`; null shows no outline. */
   outline(at: OutlineCentre | null, shape: OutlineShape): void;
-  /** The crosses over the objects „Gumka” marks, the ring round the one „Znajdź na mapie” shows, the
-   *  shoals while the shoal is chosen and the ghosts of what a stroke of „Rozsiej” sows. */
-  readonly marks: Pick<ObjectMarks, 'erasing' | 'found' | 'shoals' | 'sowing' | 'sown'>;
+  /** The crosses over the objects „Gumka” marks, the rings round the one „Znajdź na mapie” shows and the
+   *  unit „Zaznacz” selected, the shoals while the shoal is chosen and the ghosts of what a stroke of
+   *  „Rozsiej” sows. */
+  readonly marks: Pick<ObjectMarks, 'erasing' | 'found' | 'selected' | 'shoals' | 'sowing' | 'sown'>;
   /** Centre the view on node `(hx, hy)`. */
   centreOn(hx: number, hy: number): void;
   /** The interface scale of the editor's plane, which a dialog takes. */

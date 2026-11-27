@@ -68,18 +68,24 @@ export interface OffersDeps {
   told(at: string): string;
 }
 
-/** The block „Oferty handlowe” of a player's start detail. */
+/** Whose offers the block lists: every building of player `seat`, or `building` alone, of that player. */
+export type OfferScope =
+  | { readonly seat: SeatEntry; readonly building?: undefined }
+  | { readonly seat: SeatEntry; readonly building: Building };
+
+/** The block „Oferty handlowe” of a player's start detail or of a building's properties. */
 export interface OffersBlock {
   readonly element: HTMLElement;
-  show(script: ScriptDocument, entry: SeatEntry): void;
+  show(script: ScriptDocument, scope: OfferScope): void;
 }
 
 /**
- * „Oferty handlowe” (UI.md "Start detail"): the offers a merchant finds at the player's buildings, a card
- * per group of buildings that holds them, each offer its two lines „kupiec oddaje [10] × [Drewno]” and „i
- * dostaje [2] × [Żelazo]” with a remove button. „Dodaj ofertę w budynku…” picks one of the player's
- * buildings: a building in no group gets a group of its own, named after it. The note says who may
- * trade there, and how many of the map's offers the game registers.
+ * „Oferty handlowe” (UI.md "Start detail", "Selection and properties"): the offers a merchant finds at the
+ * player's buildings, or at one building, a card per group of buildings that holds them, each offer its
+ * two lines „kupiec oddaje [10] × [Drewno]” and „i dostaje [2] × [Żelazo]” with a remove button. „Dodaj
+ * ofertę w budynku…” picks one of the player's buildings, „Dodaj ofertę” adds one at the one building: a
+ * building in no group gets a group of its own, named after it. The note says who may trade there, and
+ * how many of the map's offers the game registers.
  */
 export function createOffersBlock(deps: OffersDeps): OffersBlock {
   const own = deps.words.players.offers;
@@ -92,54 +98,74 @@ export function createOffersBlock(deps: OffersDeps): OffersBlock {
 
   const { commit } = deps;
 
-  function draw(script: ScriptDocument, entry: SeatEntry): void {
+  function draw(script: ScriptDocument, { seat: entry, building: only }: OfferScope): void {
     const { seat } = entry;
-    const holders = offersOf(script, seat);
+    const holders = offersOf(script, seat).filter(
+      (holder) => only === undefined || holder.group.id === only.group,
+    );
     const shown = holders.reduce((sum, holder) => sum + holder.offers.length, 0);
     const nodes: HTMLElement[] = [countedLabel(own.title, shown)];
     for (const holder of holders) nodes.push(card(seat, holder.group, holder.buildings, holder.offers));
 
-    const buildings = script.units.filter(
-      (unit): unit is Building => unit.kind === 'building' && unit.seat === seat,
-    );
+    const buildings =
+      only === undefined
+        ? script.units.filter((unit): unit is Building => unit.kind === 'building' && unit.seat === seat)
+        : [only];
     const total = tradeAgreementCount(script);
     const note = createNote();
-    const choices: DropdownChoice<string>[] = [
-      { id: '', label: own.add, disabled: true },
-      ...buildings.map((building) => ({
-        id: building.id,
-        label: deps.buildingName(building),
-        detail: formatMessage(own.at, { x: building.hx, y: building.hy }),
-      })),
-    ];
-    const add = dropdownControl<string>({
-      label: own.add,
-      className: 'on-res-select',
-      entries: choices,
-      active: '',
-      onPick(id) {
-        add.setActive('');
-        const building = buildings.find((each) => each.id === id);
-        if (building === undefined) return;
-        const made = addOffer(deps.script(), building.id, NEW_OFFER, deps.buildingName(building));
-        if (made.refused === null) {
-          focusNext = newOfferKey(made.script, building.id);
-          commit(seat, made.script);
-        } else
-          note.say(
-            made.refused === 'full'
-              ? formatMessage(own.full, { max: OFFER_LIMIT })
-              : made.refused === 'listFull'
-                ? own.listFull
-                : deps.words.shell.noFreeId,
-          );
-      },
-    });
-    add.button.setAttribute(KEY_ATTRIBUTE, ADD_OFFER_KEY);
+    /** A new offer at `building`, or why not, said beside the add control. */
+    const addAt = (building: Building): void => {
+      const made = addOffer(deps.script(), building.id, NEW_OFFER, deps.buildingName(building));
+      if (made.refused === null) {
+        focusNext = newOfferKey(made.script, building.id);
+        commit(seat, made.script);
+      } else
+        note.say(
+          made.refused === 'full'
+            ? formatMessage(own.full, { max: OFFER_LIMIT })
+            : made.refused === 'listFull'
+              ? own.listFull
+              : deps.words.shell.noFreeId,
+        );
+    };
     const full = total >= OFFER_LIMIT;
-    add.setDisabled(full || buildings.length === 0);
-    const addField = element('span', 'on-res-field editor-players__select editor-players__adder');
-    addField.append(add.root);
+    const addField = element(
+      'span',
+      only === undefined
+        ? 'on-res-field editor-players__select editor-players__adder'
+        : 'editor-players__adder',
+    );
+    if (only === undefined) {
+      const choices: DropdownChoice<string>[] = [
+        { id: '', label: own.add, disabled: true },
+        ...buildings.map((building) => ({
+          id: building.id,
+          label: deps.buildingName(building),
+          detail: formatMessage(own.at, { x: building.hx, y: building.hy }),
+        })),
+      ];
+      const add = dropdownControl<string>({
+        label: own.add,
+        className: 'on-res-select',
+        entries: choices,
+        active: '',
+        onPick(id) {
+          add.setActive('');
+          const building = buildings.find((each) => each.id === id);
+          if (building !== undefined) addAt(building);
+        },
+      });
+      add.button.setAttribute(KEY_ATTRIBUTE, ADD_OFFER_KEY);
+      add.setDisabled(full || buildings.length === 0);
+      addField.append(add.root);
+    } else {
+      const add = button('on-button');
+      write(add, own.addHere);
+      add.setAttribute(KEY_ATTRIBUTE, ADD_OFFER_KEY);
+      add.disabled = full;
+      add.addEventListener('click', () => addAt(only));
+      addField.append(add);
+    }
     const holder = element('div', '');
     holder.append(addField, note.element);
     note.clearsOnLeaving(holder);
@@ -268,13 +294,21 @@ export function createOffersBlock(deps: OffersDeps): OffersBlock {
 
   return {
     element: root,
-    show(script, entry) {
-      const now = [entry, script.groups, script.units, script.seats, script.lobby, script.unparsed];
+    show(script, scope) {
+      const now = [
+        scope.seat,
+        scope.building,
+        script.groups,
+        script.units,
+        script.seats,
+        script.lobby,
+        script.unparsed,
+      ];
       if (now.every((held, at) => held === drawn[at])) return;
       drawn = now;
       const key = focusNext ?? focusedKey(root);
       focusNext = null;
-      draw(script, entry);
+      draw(script, scope);
       if (key !== null) focusFirstKey(root, [key, ADD_OFFER_KEY], root);
     },
   };
