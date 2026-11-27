@@ -398,10 +398,11 @@ describe('„Gotowe reguły”', () => {
     edit.finish({ name: { key: 'test', params: {} }, stage: 'objects' });
     pickChoice('recipe.passage.trigger.kind', 'Po czasie gry', panel());
     expect(missing()).toBe('');
+    expect(preview()).toEqual(['PrzejściePo 10 min gry: usuń obiekt z punktu „tree”. Raz.']);
     map.cancel();
     click(buttonNamed('Utwórz reguły'));
     const point = model.main.script.places.at(-1);
-    expect(point).toMatchObject({ kind: 'point', hx: 0, hy: 0, label: 'Przejście' });
+    expect(point).toMatchObject({ kind: 'point', hx: 0, hy: 0, label: 'tree' });
     expect(rulesOf(model).at(-1)?.actions).toEqual([{ op: 'RemoveLandscape', point: point?.id }]);
   });
 

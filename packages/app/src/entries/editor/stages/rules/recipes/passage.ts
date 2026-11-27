@@ -270,7 +270,11 @@ export function createPassageForm(ctx: RecipeContext): RecipeView {
       ? null
       : {
           kind: POINTS,
-          points: held.map(({ hx, hy }) => ({ place: { kind: 'point', hx, hy }, label: said.pointProposed })),
+          // Each point takes its object's name, so the preview says which object goes.
+          points: held.map(({ hx, hy }) => ({
+            place: { kind: 'point', hx, hy },
+            label: objectName(hx, hy) ?? said.pointProposed,
+          })),
         };
   }
   const soundOf = () => {
