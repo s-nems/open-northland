@@ -13,7 +13,7 @@ import { buildingLabelsFromContent } from '../../../../view/game-tool-panel.js';
 import { chestRewardLabel } from '../../../../view/unit-controls/action-hint/chest-contents.js';
 import { creatureName } from '../../../../view/unit-controls/action-hint/nature-name.js';
 import type { DrawnLandscape } from '../../view/landscape.js';
-import { objectMeasure } from './amounts.js';
+import { objectMeasure, woodTrees } from './amounts.js';
 import { type CatalogueEntry, categoryOf, objectCatalogue, unitEntries } from './catalogue.js';
 import type { ObjectsContent } from './stage.js';
 
@@ -55,7 +55,7 @@ export function objectsContent(
   return {
     catalogue,
     grounds: mapGroundTable(ir),
-    measure: objectMeasure(kinds),
+    measure: objectMeasure(kinds, woodTrees(ir, content.goods)),
     sprite: (name, level) => landscape.sprite(name, level),
     chestReward: (kind, contents) => chestRewardLabel(naming, kind, contents),
     graphicLabel: (index) => labels.get(names.get(index) ?? '') ?? null,

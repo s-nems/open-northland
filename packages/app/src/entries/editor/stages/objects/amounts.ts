@@ -2,6 +2,9 @@ import { HALF_CELLS_PER_CELL } from '@open-northland/data';
 import { type EditorTerrain, NO_OBJECT } from '@open-northland/editor/model';
 import type { LandscapeKind } from '@open-northland/editor/objects';
 import type { MeasuredObject, ObjectMeasure } from '@open-northland/editor/players';
+import type { ContentIr } from '../../../../content/ir/rows.js';
+import { harvestGoodByObjectName } from '../../../../content/map/resources.js';
+import { GOOD_WOOD } from '../../../../game/sandbox/ids/economy/goods.js';
 import { authoredDepositUnits } from '../../../../game/sandbox/map-spawn.js';
 import type { AmountSource } from '../../layers/amounts.js';
 import type { CatalogueEntry } from './catalogue.js';
@@ -31,17 +34,31 @@ export function depositUnits(kind: LandscapeKind, level: number): number {
     : kind.highest;
 }
 
+/** The landscape kinds a woodcutter fells, by name: those whose harvest gives wood. */
+export function woodTrees(
+  ir: ContentIr,
+  goods: readonly { readonly id: string; readonly typeId: number }[],
+): ReadonlySet<string> {
+  const wood = goods.find((good) => good.typeId === GOOD_WOOD)?.id;
+  const trees = new Set<string>();
+  for (const [name, { goodId }] of harvestGoodByObjectName(ir)) if (goodId === wood) trees.add(name);
+  return trees;
+}
+
 /**
- * What „Porównanie startów” makes of the catalogue's kinds (UI.md "Porównanie startów"): an object of
- * „Drzewa” is a tree; a rock and a deposit hold the units of their good the game gives their level, as
- * „Zasoby złóż” writes them, a deposit's good by the game's name of it.
+ * What „Porównanie startów” makes of the catalogue's kinds (UI.md "Porównanie startów"): a kind of
+ * `woodTrees` is a tree; a rock and a deposit hold the units of their good the game gives their level,
+ * as „Zasoby złóż” writes them, a deposit's good by the game's name of it.
  */
-export function objectMeasure(catalogue: readonly CatalogueEntry[]): ObjectMeasure {
+export function objectMeasure(
+  catalogue: readonly CatalogueEntry[],
+  trees: ReadonlySet<string>,
+): ObjectMeasure {
   const kinds = new Map<string, (level: number) => MeasuredObject>();
   for (const entry of catalogue) {
     if (entry.thing !== 'landscape') continue;
     const { kind, level } = entry;
-    if (kind.category === 'trees') kinds.set(kind.name, () => ({ column: 'trees' }));
+    if (trees.has(kind.name)) kinds.set(kind.name, () => ({ column: 'trees' }));
     if (level.kind !== 'amount') continue;
     if (kind.category === 'rocks')
       kinds.set(kind.name, (at) => ({ column: 'stone', units: depositUnits(kind, at) }));

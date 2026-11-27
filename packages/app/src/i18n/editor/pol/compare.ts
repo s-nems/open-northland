@@ -27,7 +27,7 @@ export const compareWords = {
     goods: 'Towary w magazynach budynków startu.',
     room: 'Ziemia w okolicy startu, na której da się teraz postawić budynek. Drzewa, skały i budynki ją zajmują.',
     trees:
-      'To, co w okolicy startu należy do kategorii „Drzewa” etapu Obiekty: drzewa, krzaki, grzyby i zioła.',
+      'Drzewa w okolicy startu, które drwal zetnie na drewno. Krzaki, grzyby, zioła i zboże się nie liczą.',
     stone: 'Ile kamienia dają skały w okolicy startu.',
     deposits: 'Ile żelaza, złota i gliny mają złoża w okolicy startu.',
     fish: 'Ile ryb mają ławice w okolicy startu.',

@@ -961,7 +961,8 @@ plan on that field.
 
 Wide layout. One row per player: chip, position, then what the start holds, „Ludzie”, „Budynki” and
 „Zapasy” (the start's people, its buildings with the headquarters, the goods in their stock), then
-„Miejsce pod budowę” (cells), „Drzewa” (what the Obiekty category holds), „Kamień” and „Złoża” (the
+„Miejsce pod budowę” (cells), „Drzewa” (the trees a woodcutter fells for wood; the bushes, mushrooms,
+herbs and wheat of the Obiekty category do not count), „Kamień” and „Złoża” (the
 units „Zasoby złóż” writes, the deposits by good under the sum), „Ryby” (fish), „Do najbliższego
 rywala” (hexes, with the rival's number; team mates and closed players do not count; measured along
 the walking route; where the ground joins no rival, „pieszo nie dojdzie” with the nearest one in a

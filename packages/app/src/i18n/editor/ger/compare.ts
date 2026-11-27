@@ -27,7 +27,7 @@ export const compareWords = {
     goods: 'Die Waren im Lager der Gebäude des Starts.',
     room: 'Der Boden um den Start, auf dem jetzt ein Gebäude stehen kann. Bäume, Felsen und Gebäude belegen ihn.',
     trees:
-      'Was um den Start zur Kategorie „Bäume“ der Stufe Objekte gehört: Bäume, Sträucher, Pilze und Kräuter.',
+      'Bäume um den Start, die ein Holzfäller für Holz fällt. Sträucher, Pilze, Kräuter und Weizen zählen nicht.',
     stone: 'Wie viel Stein die Felsen um den Start liefern.',
     deposits: 'Wie viel Eisen, Gold und Lehm die Vorkommen um den Start enthalten.',
     fish: 'Wie viele Fische die Schwärme um den Start haben.',

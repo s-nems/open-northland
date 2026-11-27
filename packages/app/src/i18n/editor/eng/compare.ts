@@ -25,7 +25,7 @@ export const compareWords = {
     goods: 'The goods in the stock of the start’s buildings.',
     room: 'The ground round the start a building can stand on now. Trees, rocks and buildings take it.',
     trees:
-      'What the “Trees” category of the Objects stage holds round the start: trees, bushes, mushrooms and herbs.',
+      'Trees round the start that a woodcutter fells for wood. Bushes, mushrooms, herbs and wheat do not count.',
     stone: 'How much stone the rocks round the start give.',
     deposits: 'How much iron, gold and clay the deposits round the start hold.',
     fish: 'How many fish the shoals round the start hold.',

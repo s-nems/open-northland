@@ -27,7 +27,7 @@ export const compareWords = {
     goods: 'Le merci nel magazzino degli edifici della partenza.',
     room: 'Il terreno intorno alla partenza su cui ora può sorgere un edificio. Alberi, rocce ed edifici lo occupano.',
     trees:
-      'Ciò che intorno alla partenza appartiene alla categoria «Alberi» della fase Oggetti: alberi, cespugli, funghi ed erbe.',
+      'Alberi intorno alla partenza che un taglialegna abbatte per il legno. Cespugli, funghi, erbe e grano non contano.',
     stone: 'Quanta pietra danno le rocce intorno alla partenza.',
     deposits: 'Quanto ferro, oro e argilla hanno i giacimenti intorno alla partenza.',
     fish: 'Quanti pesci hanno i banchi intorno alla partenza.',
