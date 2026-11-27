@@ -5,6 +5,7 @@ import { bcp47Tag, formatMessage, pluralForm } from '../../../i18n/index.js';
 import { menuButton } from '../shell/menu-button.js';
 import { createTabRow } from '../shell/tab-row.js';
 import { CHECK_SECONDS } from '../stages/rules/reading.js';
+import { EDITOR_ZOOM_RANGE } from '../view/camera.js';
 import './help.css';
 
 /** The help's pages, in the order of their tabs. */
@@ -31,6 +32,13 @@ const KEY_ROWS: readonly HelpRow[] = [
   'problems',
   'escape',
 ];
+/** A zoom scale as the help prints it, in percent. */
+const PERCENT = 100;
+/** What the rows name of the editor's own numbers: the wheel's zoom range. */
+const ROW_NUMBERS = {
+  least: Math.round(EDITOR_ZOOM_RANGE.min * PERCENT),
+  most: Math.round(EDITOR_ZOOM_RANGE.max * PERCENT),
+};
 /** The sections of „Mapy i gra”, in their order. */
 const MAP_SECTIONS: readonly (keyof HelpWords['maps'])[] = ['library', 'saving', 'files', 'play'];
 /** The points of „Jak działają reguły” after the first, the checks' cadence (RULES.md "How rules run"). */
@@ -46,7 +54,7 @@ function table(words: HelpWords, rows: readonly HelpRow[]): HTMLElement {
     write(key, words.rows[row].keys);
     keys.append(key);
     const does = element('td', '');
-    write(does, words.rows[row].does);
+    write(does, formatMessage(words.rows[row].does, ROW_NUMBERS));
     line.append(keys, does);
     body.append(line);
   }

@@ -30,7 +30,7 @@ export const help = {
     },
     wheel: {
       keys: 'Mausrad, zwei Finger auf dem Touchpad',
-      does: 'zoomt dort, wo der Mauszeiger steht, von 20% bis 300%',
+      does: 'zoomt dort, wo der Mauszeiger steht, von {least}% bis {most}%',
     },
     pick: {
       keys: 'Alt + Klick',
@@ -53,16 +53,22 @@ export const help = {
     },
     arrows: {
       keys: 'Pfeiltasten',
-      does: 'verschieben die Ansicht, welche Tasten auch immer im Spiel belegt sind',
+      does: 'verschieben immer die Ansicht, auch wenn im Spiel andere Tasten belegt sind. Nur eine mit Tab erreichte Reiterzeile geht mit ihnen durch ihre Reiter',
     },
     zoom: {
       keys: 'Strg + Plus, Strg + Minus, Strg + 0',
-      does: 'heranzoomen, herauszoomen, Zoom 100%. Ein Schritt über 100% hält bei 100% an',
+      does: 'heranzoomen, herauszoomen, zurück auf 100%. Mit den Tasten hält der Zoom unterwegs immer bei 100% an',
     },
     flat: { keys: 'V', does: 'die flache Ansicht „Untergrundarten“' },
-    pane: { keys: 'M', does: 'Karte im breiten Aufbau zeigen oder ausblenden (Regeln, Texte und Dateien)' },
+    pane: {
+      keys: 'M',
+      does: 'Karte im breiten Aufbau zeigen oder ausblenden: in Regeln, in Texte und Dateien und neben den Tabellen von Spieler',
+    },
     help: { keys: 'F1', does: 'diese Hilfe' },
-    play: { keys: 'F5', does: 'Spielen: speichert die Karte und öffnet darauf den Spielstart' },
+    play: {
+      keys: 'F5',
+      does: 'Spielen: prüft die Karte und öffnet das Fenster „Auf dieser Karte spielen“. Erst „Speichern und spielen“ speichert die Karte',
+    },
     problems: { keys: 'F8, Umschalt + F8', does: 'nächstes und vorheriges Problem der Prüfliste' },
     escape: {
       keys: 'Esc',
@@ -73,9 +79,9 @@ export const help = {
     'Eine Karte entsteht in sechs Arbeitsschritten, in der Reihenfolge der Reiter. Das Zeichen auf einem Reiter sagt, ob der Schritt Hinweise hat oder das Spiel verhindert.',
   stages: {
     terrain:
-      'Untergrund, Wasser, Tönungen und Straßen malen, Gelände anheben und glätten, Wettergebiete zeichnen. Ufer und Übergänge zwischen Untergründen legen sich selbst; „Feld korrigieren“ ändert sie von Hand in einem Feld. „Auswählen“ nimmt ein Rechteck der Karte zum Kopieren, Ausschneiden, Verschieben und Einfügen, auch gespiegelt oder um 180° gedreht. „Größe“ in der unteren Leiste ändert die Größe der Karte.',
+      'Untergrund, Wasser, Tönungen und Straßen malen. „Anheben“, „Absenken“, „Glätten“ und „Höhe setzen“ formen das Gelände, „Wettergebiet“ zeichnet das Wetter, mit dem die Karte beginnt; „Unebenheiten“ funktioniert noch nicht. Ufer und Übergänge zwischen Untergründen entstehen von selbst; „Feld korrigieren“ ändert sie von Hand in einem Feld. „Auswählen“ nimmt ein Rechteck der Karte: kopieren, ausschneiden, verschieben (D) und einfügen, auch waagerecht (X) oder senkrecht (Y) gespiegelt, um 180° (O) oder um 90° (Umschalt + O) gedreht. Eine Vierteldrehung streckt die Form, weil das Raster der Karte nicht quadratisch ist, und schräge Mauern und Straßen zerfallen in Stücke: Die Leiste links sagt es vor dem Einfügen. Ein kopierter Teil bleibt, wenn du im selben Fenster eine andere Karte öffnest, und lässt sich dort einfügen; Einheiten, Mauern und Tore gehen an die Spieler mit denselben Nummern. „Größe“ in der unteren Leiste ändert die Größe der Karte.',
     objects:
-      '„Streuen“ setzt mit einem Strich eine natürliche Gruppe: einen Wald, eine Lichtung, eine Erzader. „Setzen“ setzt ein Objekt pro Klick, auch Gebäude, Leute und Fahrzeuge der Spieler. „Auswählen“ zeigt ein Gebäude, eine Person oder ein Fahrzeug mit Besitzer, Stufe, Beruf und Vorräten. „Radierer“ nimmt Objekte unter dem Pinsel weg. „Auf der Karte finden…“ führt zu jedem Objekt einer Art.',
+      '„Streuen“ setzt mit einem Strich eine natürliche Gruppe: einen Wald, eine Lichtung, eine Erzader. „Setzen“ setzt ein Objekt pro Klick, auch Gebäude, Leute und Fahrzeuge der Spieler. „Auswählen“ zeigt ein Gebäude, eine Person oder ein Fahrzeug mit Besitzer, Stufe, Beruf und Vorräten; Entf entfernt es. „Radierer“ nimmt Objekte unter dem Pinsel weg. „Auf der Karte finden…“ führt zu jedem Objekt einer Art.',
     players:
       'Wer spielt, mit welchem Stamm und welcher Farbe, und wo jeder Spieler beginnt. Ein Start kommt mit seinen Gebäuden, Leuten und Vorräten auf die Karte. Hier auch: Teams und Verhältnisse, die Raumeinstellungen und der Computerplan. „Starts vergleichen“ zeigt nebeneinander, womit jeder Spieler beginnt und was um seinen Start liegt.',
     rules:
@@ -83,7 +89,7 @@ export const help = {
     texts:
       'Name und Beschreibung der Karte, die Texte von Regeln und Zielen, die Seiten der Einleitung, Bilder und Aufnahmen. Jeder Text kann mehrere Sprachen haben; der Editor zeigt, welche Übersetzungen fehlen.',
     check:
-      'Was das Spiel verhindert und was zu prüfen ist. Jede Zeile führt zu der Stelle, an der es behoben wird; F8 geht zur nächsten. Ein Hinweis, der bleiben soll, wird als „So gewollt“ markiert. Unten steht „In Datei speichern“.',
+      'Was das Spiel verhindert und was zu prüfen ist. Jede Zeile führt dorthin, wo du es behebst; F8 geht zur nächsten. Ein Hinweis, der bleiben soll, wird als „So gewollt“ markiert. Unten steht „In Datei speichern“.',
   },
   maps: {
     library: {
@@ -100,7 +106,7 @@ export const help = {
     },
     play: {
       title: 'Spielen',
-      text: '„Spielen“ (F5) speichert die Karte und öffnet darauf einen gewöhnlichen Spielstart. Lädt das Spiel die Karte nicht, zeigt es, was zu beheben ist. Zurück: im Spiel Esc drücken und „Zurück zum Editor“ wählen. Der Editor öffnet sich im selben Arbeitsschritt, mit der Karte, wie sie vor dem Spiel gespeichert wurde, und mit einem neuen Verlauf zum Rückgängigmachen.',
+      text: '„Spielen“ (F5) prüft die Karte zuerst. Würde das Spiel sie nicht laden, lehnt der Editor ab und speichert nichts: Das Fenster nennt die Probleme, jedes mit dem Weg zur Behebung, und führt zur Prüfung. Ist die Karte bereit, sagt das Fenster „Auf dieser Karte spielen“, was geschieht, und erst „Speichern und spielen“ speichert die Karte und öffnet einen gewöhnlichen Spielstart, ohne Testmodus. Zurück: im Spiel Esc drücken und „Zurück zum Editor“ wählen. Der Editor öffnet sich im selben Arbeitsschritt, mit der Karte, wie sie vor dem Spiel gespeichert wurde, und mit einem neuen Verlauf zum Rückgängigmachen.',
     },
   },
   rules: {
@@ -115,7 +121,7 @@ export const help = {
     clock:
       'Die Uhr einer Regel läuft ab dem Einschalten. „10 Minuten sind vergangen“ in einer Regel, die in Minute 20 eingeschaltet wurde, gilt ab Minute 30.',
     levels:
-      'Das Spiel merkt sich keine Bedingung: Es liest jede bei jeder Prüfung neu. „Spieler 3 hat mindestens 50 Einwohner“ gilt bei jeder Prüfung, solange es stimmt; eine Einheit, die ein Gebiet verlässt, macht ihre Bedingung wieder unwahr.',
+      'Das Spiel merkt sich keine Bedingung: Es liest jede bei jeder Prüfung neu. „Spieler 3 hat mindestens 50 Einwohner“ gilt genau bei den Prüfungen, bei denen es stimmt. Ebenso eine Bedingung, dass eine Einheit in einem Gebiet steht: Sobald sie es verlässt, gilt die Bedingung nicht mehr.',
     tryOut:
       'Eine Regel probierst du mit „Spielen“ aus: Das ist ein gewöhnliches Spiel ohne Testmodus, daher sagt der Editor nie voraus, wann eine Regel greift.',
   },
@@ -129,7 +135,7 @@ export const help = {
       'Wähle links einen Untergrund aus der Palette und ziehe die Maus über die Karte. Ufer und Übergänge zwischen Untergründen entstehen von selbst.',
     objects: 'Wähle „Streuen“ und „Wald“ und ziehe dann über die Karte, wo die Bäume wachsen sollen.',
     players:
-      'Jeder Spieler hat hier eine Zeile mit Name, Stamm und Farbe. „Start setzen“ und ein Klick auf die Karte setzen seinen Start, mit Gebäuden, Leuten und Vorräten.',
-    check: 'Jede Zeile führt zu der Stelle, an der das Problem behoben wird. F8 geht zur nächsten.',
+      'Jeder Spieler hat hier eine Zeile mit Name, Stamm und Farbe. „Start setzen“ oder „Auf der Karte versetzen“ und ein Klick auf die Karte setzen seinen Start, mit Gebäuden, Leuten und Vorräten.',
+    check: 'Jede Zeile führt dorthin, wo du das Problem behebst. F8 geht zur nächsten.',
   },
 } as const satisfies EditorMessages['help'];

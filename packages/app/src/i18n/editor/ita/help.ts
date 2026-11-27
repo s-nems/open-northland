@@ -12,10 +12,7 @@ export const help = {
   keys: 'Tasti',
   note: 'La barra in basso dice sempre che cosa fa ora il mouse.',
   rows: {
-    left: {
-      keys: 'Tasto sinistro',
-      does: 'usa lo strumento della fase: dipinge, posa, seleziona, indica',
-    },
+    left: { keys: 'Tasto sinistro', does: 'usa lo strumento della fase: dipinge, posa, seleziona, indica' },
     cancel: {
       keys: 'Tasto destro, Esc',
       does: 'interrompe ciò che è in corso: una pennellata (non lascia un passo da annullare), un incolla, uno spostamento, l’indicazione sulla mappa',
@@ -30,7 +27,7 @@ export const help = {
     },
     wheel: {
       keys: 'Rotellina, due dita sul touchpad',
-      does: 'ingrandisce e rimpicciolisce dove si trova il cursore, dal 20% al 300%',
+      does: 'ingrandisce e rimpicciolisce dove si trova il cursore, dal {least}% al {most}%',
     },
     pick: {
       keys: 'Alt + clic',
@@ -48,15 +45,24 @@ export const help = {
       keys: 'Lettere',
       does: 'scelgono gli strumenti della fase: la lettera di ogni strumento è nel suo suggerimento',
     },
-    arrows: { keys: 'Frecce', does: 'spostano la vista, qualunque tasto sia assegnato nel gioco' },
+    arrows: {
+      keys: 'Frecce',
+      does: 'spostano sempre la vista, anche se nel gioco sono assegnati altri tasti. Solo una fila di schede raggiunta con Tab le usa per passare da una scheda all’altra',
+    },
     zoom: {
       keys: 'Ctrl + più, Ctrl + meno, Ctrl + 0',
-      does: 'ingrandisci, rimpicciolisci, ingrandimento 100%. Un passo oltre il 100% si ferma al 100%',
+      does: 'ingrandisci, rimpicciolisci, torna al 100%. Con i tasti lo zoom si ferma sempre al 100% lungo la strada',
     },
     flat: { keys: 'V', does: 'la vista piatta «Tipi di suolo»' },
-    pane: { keys: 'M', does: 'mostra o nascondi la mappa nella disposizione larga (Regole, Testi e file)' },
+    pane: {
+      keys: 'M',
+      does: 'mostra o nascondi la mappa nella disposizione larga: in Regole, in Testi e file e accanto alle tabelle di Giocatori',
+    },
     help: { keys: 'F1', does: 'questo aiuto' },
-    play: { keys: 'F5', does: 'Gioca: salva la mappa e apre su di essa l’avvio della partita' },
+    play: {
+      keys: 'F5',
+      does: 'Gioca: controlla la mappa e apre la finestra «Gioca su questa mappa». Solo «Salva e gioca» salva la mappa',
+    },
     problems: { keys: 'F8, Maiusc + F8', does: 'problema successivo e precedente della lista di Verifica' },
     escape: {
       keys: 'Esc',
@@ -67,9 +73,9 @@ export const help = {
     'Una mappa si fa in sei fasi, nell’ordine delle schede. Il segno su una scheda dice se la fase ha note o blocca il gioco.',
   stages: {
     terrain:
-      'Dipingi suolo, acqua, tinte e strade, alza e leviga il terreno, disegna le aree meteo. Rive e passaggi tra i suoli si dispongono da soli; «Ritocca casella» li cambia a mano in una casella. «Seleziona» prende un rettangolo della mappa da copiare, tagliare, spostare e incollare, anche specchiato o ruotato di 180°. «Dimensione» nella barra in basso cambia la dimensione della mappa.',
+      'Dipingi suolo, acqua, tinte e strade. «Alza», «Abbassa», «Leviga» e «Imposta altezza» modellano il terreno, «Area meteo» disegna il tempo con cui la mappa comincia; «Irregolarità» non funziona ancora. Rive e passaggi tra i suoli si formano da soli; «Ritocca casella» li cambia a mano in una casella. «Seleziona» prende un rettangolo della mappa: lo copi, lo tagli, lo sposti (D) e lo incolli, anche specchiato in orizzontale (X) o in verticale (Y), ruotato di 180° (O) o di 90° (Maiusc + O). Un quarto di giro allunga la forma, perché la griglia della mappa non è quadrata, e mura e strade in diagonale si spezzano: il pannello lo dice prima dell’incolla. Una parte copiata resta quando apri un’altra mappa nella stessa finestra, così la incolli anche lì; unità, mura e porte vanno ai giocatori con gli stessi numeri. «Dimensione» nella barra in basso cambia la dimensione della mappa.',
     objects:
-      '«Spargi» posa con una pennellata un gruppo naturale: un bosco, una radura, una vena di minerale. «Posa» mette un oggetto per clic, anche edifici, persone e veicoli dei giocatori. «Seleziona» mostra un edificio, una persona o un veicolo con proprietario, livello, mestiere e scorte. «Gomma» toglie gli oggetti sotto il pennello. «Trova sulla mappa…» porta a ogni oggetto di un tipo.',
+      '«Spargi» posa con una pennellata un gruppo naturale: un bosco, una radura, una vena di minerale. «Posa» mette un oggetto per clic, anche edifici, persone e veicoli dei giocatori. «Seleziona» mostra un edificio, una persona o un veicolo con proprietario, livello, mestiere e scorte; Canc lo toglie. «Gomma» toglie gli oggetti sotto il pennello. «Trova sulla mappa…» porta a ogni oggetto di un tipo.',
     players:
       'Chi gioca, con quale tribù e colore, e dove parte ogni giocatore. Una partenza va sulla mappa con i suoi edifici, persone e scorte. Qui anche: squadre e atteggiamenti, le impostazioni della stanza e il piano del computer. «Confronta le partenze» mostra fianco a fianco con che cosa parte ogni giocatore e che cosa c’è intorno alla sua partenza.',
     rules:
@@ -77,7 +83,7 @@ export const help = {
     texts:
       'Nome e descrizione della mappa, i testi di regole e obiettivi, le pagine del briefing, immagini e registrazioni. Ogni testo può avere più lingue; l’editor mostra quali traduzioni mancano.',
     check:
-      'Che cosa blocca il gioco e che cosa va controllato. Ogni riga porta al punto dove si corregge; F8 passa alla successiva. Una nota che deve restare si segna «Va bene così». In fondo c’è «Salva su file».',
+      'Che cosa blocca il gioco e che cosa va controllato. Ogni riga porta dove lo correggi; F8 passa alla successiva. Una nota che deve restare si segna «Va bene così». In fondo c’è «Salva su file».',
   },
   maps: {
     library: {
@@ -94,7 +100,7 @@ export const help = {
     },
     play: {
       title: 'Gioca',
-      text: '«Gioca» (F5) salva la mappa e apre su di essa un normale avvio della partita. Se il gioco non carica la mappa, mostra che cosa correggere. Per tornare, nel gioco premi Esc e scegli «Torna all’editor». L’editor si apre sulla stessa fase, con la mappa com’era salvata prima della partita e con una nuova cronologia degli annullamenti.',
+      text: '«Gioca» (F5) prima controlla la mappa. Se il gioco non riuscisse a caricarla, l’editor rifiuta e non salva nulla: la finestra elenca i problemi, ognuno con la via per correggerlo, e porta a Verifica. Se la mappa è pronta, la finestra «Gioca su questa mappa» dice che cosa succede, e solo «Salva e gioca» salva la mappa e apre un normale avvio della partita, senza modalità di prova. Per tornare, nel gioco premi Esc e scegli «Torna all’editor». L’editor si apre sulla stessa fase, con la mappa com’era salvata prima della partita e con una nuova cronologia degli annullamenti.',
     },
   },
   rules: {
@@ -109,7 +115,7 @@ export const help = {
     clock:
       'L’orologio di una regola parte quando la regola si attiva. «Sono passati 10 minuti» in una regola attivata al minuto 20 vale dal minuto 30.',
     levels:
-      'Il gioco non ricorda le condizioni: a ogni controllo le legge da capo. «Il giocatore 3 ha almeno 50 abitanti» vale a ogni controllo finché è vero; un’unità che esce da un’area rende di nuovo falsa la sua condizione.',
+      'Il gioco non ricorda le condizioni: a ogni controllo le legge da capo. «Il giocatore 3 ha almeno 50 abitanti» vale proprio ai controlli in cui è vero. Lo stesso vale per una condizione che un’unità stia in un’area: appena ne esce, la condizione non vale più.',
     tryOut:
       'Una regola si prova con «Gioca»: è una partita normale senza modalità di prova, quindi l’editor non prevede mai quando una regola scatta.',
   },
@@ -123,7 +129,7 @@ export const help = {
       'Scegli un suolo dalla tavolozza a sinistra e trascina il mouse sulla mappa. Rive e passaggi tra i suoli si fanno da soli.',
     objects: 'Scegli «Spargi» e «Bosco», poi trascina sulla mappa dove devono crescere gli alberi.',
     players:
-      'Ogni giocatore ha qui una riga con nome, tribù e colore. «Posiziona la partenza» e un clic sulla mappa mettono la sua partenza, con edifici, persone e scorte.',
-    check: 'Ogni riga porta al punto dove il problema si corregge. F8 passa alla successiva.',
+      'Ogni giocatore ha qui una riga con nome, tribù e colore. «Posiziona la partenza» o «Sposta sulla mappa» e un clic sulla mappa mettono la sua partenza, con edifici, persone e scorte.',
+    check: 'Ogni riga porta dove correggi il problema. F8 passa alla successiva.',
   },
 } as const satisfies EditorMessages['help'];

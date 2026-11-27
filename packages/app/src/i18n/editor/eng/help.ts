@@ -20,7 +20,7 @@ export const help = {
     },
     wheel: {
       keys: 'Wheel, two fingers on a touchpad',
-      does: 'zooms in and out where the cursor is, from 20% to 300%',
+      does: 'zooms in and out where the cursor is, from {least}% to {most}%',
     },
     pick: {
       keys: 'Alt + click',
@@ -35,15 +35,24 @@ export const help = {
     },
     brush: { keys: '[, ]', does: 'smaller and larger brush (Terrain, Objects)' },
     letters: { keys: 'Letters', does: "choose the stage's tools: each tool's tooltip gives its letter" },
-    arrows: { keys: 'Arrows', does: 'move the view, whatever keys the game has for it' },
+    arrows: {
+      keys: 'Arrows',
+      does: 'always move the view, whatever keys the game binds for it. Only a row of tabs you reached with Tab walks its tabs with them',
+    },
     zoom: {
       keys: 'Ctrl + plus, Ctrl + minus, Ctrl + 0',
-      does: 'zoom in, zoom out, zoom 100%. A step across 100% stops at 100%',
+      does: 'zoom in, zoom out, back to 100%. Zooming with the keys always stops at 100% on the way',
     },
     flat: { keys: 'V', does: 'the flat view "Ground kinds"' },
-    pane: { keys: 'M', does: 'show or hide the map in the wide layout (Rules, Texts and files)' },
+    pane: {
+      keys: 'M',
+      does: 'show or hide the map in the wide layout: in Rules, in Texts and files and beside the tables of Players',
+    },
     help: { keys: 'F1', does: 'this help' },
-    play: { keys: 'F5', does: 'Play: saves the map and opens the game start on it' },
+    play: {
+      keys: 'F5',
+      does: 'Play: checks the map and opens the dialog "Play this map". Only "Save and play" saves the map',
+    },
     problems: { keys: 'F8, Shift + F8', does: 'next and previous problem in the Check list' },
     escape: {
       keys: 'Esc',
@@ -51,12 +60,12 @@ export const help = {
     },
   },
   stagesIntro:
-    'A map is made in six stages, in the order of the tabs. The mark on a tab says whether the stage has warnings or blocks play.',
+    'A map is made in six stages, in the order of the tabs. The mark on a tab says whether the stage has notes or blocks play.',
   stages: {
     terrain:
-      'Paint ground, water, tints and roads, raise and smooth the land, draw weather areas. Shores and the edges between grounds lay themselves; "Fix a cell" changes them by hand in one cell. "Select" takes a rectangle of the map to copy, cut, move and paste, also mirrored or turned by 180°. "Size" on the bottom bar changes the size of the map.',
+      'Paint ground, water, tints and roads. "Raise", "Lower", "Smooth" and "Set height" shape the land, and "Weather area" draws the weather the map starts with; "Roughen" does not work yet. Shores and the edges between grounds form on their own; "Fix a cell" changes them by hand in one cell. "Select" takes a rectangle of the map: copy, cut, move (D) and paste it, also mirrored left to right (X) or top to bottom (Y), turned by 180° (O) or by 90° (Shift + O). A quarter turn stretches the shape, since the map\'s grid is not square, and walls and roads along a slant break into pieces: the panel says so before the paste. A copied region stays when you open another map in the same window, so you can paste it there too; its units, walls and gates go to the players of the same numbers. "Size" on the bottom bar changes the size of the map.',
     objects:
-      '"Scatter" puts a natural group with one stroke: a forest, a glade, a vein of ore. "Place" puts one object per click, the players\' buildings, people and vehicles too. "Select" shows a building, person or vehicle with its owner, level, profession and stock. "Eraser" takes objects off under the brush. "Find on the map…" leads to every object of a kind.',
+      '"Scatter" puts a natural group with one stroke: a forest, a glade, a vein of ore. "Place" puts one object per click, the players\' buildings, people and vehicles too. "Select" shows a building, person or vehicle with its owner, level, profession and stock; Delete removes it. "Eraser" takes objects off under the brush. "Find on the map…" leads to every object of a kind.',
     players:
       'Who plays, with which tribe and colour, and where each player starts. A start goes on the map with its buildings, people and stock. Here too: teams and attitudes, the room settings and the computer plan. "Compare starts" shows side by side what each player starts with and what lies around its start.',
     rules:
@@ -64,7 +73,7 @@ export const help = {
     texts:
       "The map's name and description, the texts of rules and objectives, the briefing pages, pictures and recordings. Every text can have several languages; the editor shows which translations are missing.",
     check:
-      'What blocks play and what is worth checking. Each row leads to the place where it is fixed; F8 goes to the next one. A warning that should stay is marked "Intended". "Save to file" is at the bottom.',
+      'What blocks play and what is worth checking. Each row leads to where you fix it; F8 goes to the next one. A note that should stay is marked "Intended". "Save to file" is at the bottom.',
   },
   maps: {
     library: {
@@ -81,7 +90,7 @@ export const help = {
     },
     play: {
       title: 'Play',
-      text: '"Play" (F5) saves the map and opens an ordinary game start on it. When the game will not load the map, it lists what to fix. To come back, press Esc in the game and choose "Back to the editor": the editor opens on the same stage, with the map as it was saved before the game and a new undo history.',
+      text: '"Play" (F5) checks the map first. When the game would not load it, the editor refuses and saves nothing: the dialog lists the problems, each with the way to its fix, and leads to Check. When the map is ready, the dialog "Play this map" says what happens, and only "Save and play" saves the map and opens an ordinary game start, with no test mode. To come back, press Esc in the game and choose "Back to the editor": the editor opens on the same stage, with the map as it was saved before the game and a new undo history.',
     },
   },
   rules: {
@@ -96,7 +105,7 @@ export const help = {
     clock:
       'A rule\'s clock starts when the rule is switched on. "10 minutes have passed" in a rule switched on at minute 20 holds from minute 30.',
     levels:
-      'The game remembers no condition: it reads each anew at every check. "Player 3 has at least 50 inhabitants" holds at every check while it is true; a unit that walks out of an area makes its condition false again.',
+      'The game remembers no condition: it reads each anew at every check. "Player 3 has at least 50 inhabitants" holds at exactly the checks at which it is true. So does a condition that a unit stands in an area: once the unit walks out, the condition no longer holds.',
     tryOut:
       'Try a rule out with "Play": it is an ordinary game with no test mode, so the editor never predicts when a rule fires.',
   },
@@ -107,10 +116,10 @@ export const help = {
     title: 'Hint',
     dismiss: 'Got it',
     terrain:
-      'Pick a ground from the palette on the left and drag the mouse over the map. Shores and the edges between grounds lay themselves.',
+      'Pick a ground from the palette on the left and drag the mouse over the map. Shores and the edges between grounds form on their own.',
     objects: 'Pick "Scatter" and "Forest", then drag over the map where the trees should grow.',
     players:
-      'Each player has a row here with a name, tribe and colour. "Place start" and a click on the map put the player\'s start, with its buildings, people and stock.',
-    check: 'Each row leads to the place where the problem is fixed. F8 goes to the next one.',
+      'Each player has a row here with a name, tribe and colour. "Place start" or "Move on the map" and a click on the map put the player\'s start, with its buildings, people and stock.',
+    check: 'Each row leads to where you fix the problem. F8 goes to the next one.',
   },
 } as const;

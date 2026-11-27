@@ -22,7 +22,7 @@ export const help = {
     },
     wheel: {
       keys: 'Kółko, dwa palce na gładziku',
-      does: 'przybliża i oddala w miejscu kursora, od 20% do 300%',
+      does: 'przybliża i oddala w miejscu kursora, od {least}% do {most}%',
     },
     pick: {
       keys: 'Alt + klik',
@@ -37,15 +37,24 @@ export const help = {
     },
     brush: { keys: '[, ]', does: 'mniejszy i większy pędzel (Teren, Obiekty)' },
     letters: { keys: 'Litery', does: 'wybierają narzędzia etapu: literę narzędzia podaje jego podpowiedź' },
-    arrows: { keys: 'Strzałki', does: 'przesuwają widok, jakiekolwiek klawisze ustawiono w grze' },
+    arrows: {
+      keys: 'Strzałki',
+      does: 'zawsze przesuwają widok, choćby w grze ustawiono inne klawisze. Tylko rząd zakładek, do którego doszedłeś klawiszem Tab, chodzi nimi po zakładkach',
+    },
     zoom: {
       keys: 'Ctrl + plus, Ctrl + minus, Ctrl + 0',
-      does: 'przybliż, oddal, powiększenie 100%. Krok przez 100% zatrzymuje się na 100%',
+      does: 'przybliża, oddala, wraca do 100%. Przybliżanie i oddalanie klawiszami zawsze zatrzymuje się na 100%',
     },
     flat: { keys: 'V', does: 'płaski widok „Rodzaje podłoża”' },
-    pane: { keys: 'M', does: 'pokaż lub schowaj mapę w szerokim układzie (Reguły, Teksty i pliki)' },
+    pane: {
+      keys: 'M',
+      does: 'pokaż lub schowaj mapę w szerokim układzie: w Regułach, w Tekstach i plikach i przy tabelach etapu Gracze',
+    },
     help: { keys: 'F1', does: 'ta pomoc' },
-    play: { keys: 'F5', does: 'Zagraj: zapisuje mapę i otwiera na niej start gry' },
+    play: {
+      keys: 'F5',
+      does: 'Zagraj: sprawdza mapę i otwiera okienko „Zagraj na tej mapie”. Mapę zapisuje dopiero „Zapisz i zagraj”',
+    },
     problems: { keys: 'F8, Shift + F8', does: 'następny i poprzedni problem z listy Sprawdzenia' },
     escape: {
       keys: 'Esc',
@@ -56,9 +65,9 @@ export const help = {
     'Mapę robi się w sześciu etapach, w kolejności zakładek. Znak na zakładce mówi, czy etap ma uwagi albo blokuje grę.',
   stages: {
     terrain:
-      'Malujesz podłoże, wodę, barwy i drogi, podnosisz i wygładzasz teren, rysujesz obszary pogody. Brzegi i styki podłoży układają się same; „Popraw pole” zmienia je ręcznie w jednym polu. „Zaznacz” bierze prostokąt mapy: skopiujesz go, wytniesz, przeniesiesz i wkleisz, także odbity albo obrócony o 180°. Rozmiar mapy zmienia „Rozmiar” na dolnym pasku.',
+      'Malujesz podłoże, wodę, barwy i drogi. „Podnieś”, „Obniż”, „Wygładź” i „Ustaw wysokość” rzeźbią teren, a „Obszar pogody” rysuje pogodę, z którą mapa zaczyna; „Nierówności” jeszcze nie działają. Brzegi i styki podłoży układają się same; „Popraw pole” zmienia je ręcznie w jednym polu. „Zaznacz” bierze prostokąt mapy: kopiujesz go, wycinasz, przenosisz (D) i wklejasz, także odbity w poziomie (X) albo w pionie (Y), obrócony o 180° (O) albo o 90° (Shift + O). Ćwierć obrotu rozciąga kształt, bo siatka mapy nie jest kwadratowa, a mury i drogi po skosie rozpadają się na kawałki: panel mówi o tym przed wklejeniem. Skopiowany fragment zostaje po otwarciu innej mapy w tym samym oknie, więc wkleisz go i tam; jednostki, mury i bramy trafiają do graczy o tych samych numerach. Rozmiar mapy zmienia „Rozmiar” na dolnym pasku.',
     objects:
-      '„Rozsiej” jednym pociągnięciem stawia naturalną grupę: las, polanę, żyłę rudy. „Postaw” stawia jeden obiekt na kliknięcie, także budynki, ludzi i wehikuły graczy. „Zaznacz” pokazuje budynek, człowieka albo wehikuł: jego właściciela, poziom, zawód i zapasy. „Gumka” zdejmuje obiekty spod pędzla. „Znajdź na mapie…” prowadzi do każdego obiektu danego rodzaju.',
+      '„Rozsiej” jednym pociągnięciem stawia naturalną grupę: las, polanę, żyłę rudy. „Postaw” stawia jeden obiekt na kliknięcie, także budynki, ludzi i wehikuły graczy. „Zaznacz” pokazuje budynek, człowieka albo wehikuł: jego właściciela, poziom, zawód i zapasy; Delete go usuwa. „Gumka” zdejmuje obiekty spod pędzla. „Znajdź na mapie…” prowadzi do każdego obiektu danego rodzaju.',
     players:
       'Kto gra, jakim plemieniem i kolorem, i gdzie zaczyna. Start stawiasz na mapie razem z jego budynkami, ludźmi i zapasami. Tu są też drużyny i stosunki, ustawienia pokoju i plan komputera. „Porównanie startów” pokazuje obok siebie, z czym każdy gracz zaczyna i co ma wokół startu.',
     rules:
@@ -66,7 +75,7 @@ export const help = {
     texts:
       'Nazwa i opis mapy, teksty reguł i celów, strony odprawy, obrazy i nagrania. Każdy tekst może mieć kilka języków; edytor pokazuje, których tłumaczeń brakuje.',
     check:
-      'Co blokuje grę i co warto sprawdzić. Każdy wiersz prowadzi do miejsca, w którym się to poprawia; F8 przechodzi do następnego. Uwagę, która ma zostać, oznaczasz „Tak ma być”. Na dole jest „Zapisz do pliku”.',
+      'Co blokuje grę i co warto sprawdzić. Każdy wiersz prowadzi tam, gdzie poprawisz problem; F8 przechodzi do następnego. Uwagę, która ma zostać, oznaczasz „Tak ma być”. Na dole jest „Zapisz do pliku”.',
   },
   maps: {
     library: {
@@ -83,7 +92,7 @@ export const help = {
     },
     play: {
       title: 'Zagraj',
-      text: '„Zagraj” (F5) zapisuje mapę i otwiera na niej zwykły start gry. Jeśli gra nie wczyta mapy, pokaże, co poprawić. Powrót: w grze naciśnij Esc i wybierz „Wróć do edytora”. Edytor otworzy się na tym samym etapie, z mapą taką, jak ją zapisano przed grą, i z nową historią cofania.',
+      text: '„Zagraj” (F5) najpierw sprawdza mapę. Gdy gra by jej nie wczytała, edytor odmawia i niczego nie zapisuje: okienko wymienia problemy, każdy z drogą do poprawki, i prowadzi do Sprawdzenia. Gdy mapa jest gotowa, okienko „Zagraj na tej mapie” mówi, co się stanie, a dopiero „Zapisz i zagraj” zapisuje mapę i otwiera zwykły start gry, bez trybu testowego. Powrót: w grze naciśnij Esc i wybierz „Wróć do edytora”. Edytor otworzy się na tym samym etapie, z mapą taką, jak ją zapisano przed grą, i z nową historią cofania.',
     },
   },
   rules: {
@@ -98,7 +107,7 @@ export const help = {
     clock:
       'Zegar reguły rusza, gdy reguła się włącza. Warunek „minęło 10 minut” w regule włączonej w 20. minucie gry jest spełniony dopiero od 30. minuty.',
     levels:
-      'Gra nie pamięta warunków: przy każdym sprawdzeniu czyta je od nowa. Warunek „gracz 3 ma co najmniej 50 mieszkańców” jest spełniony przy każdym sprawdzeniu, dopóki to prawda; jednostka, która wyjdzie z obszaru, znowu go nie spełnia.',
+      'Gra nie pamięta warunków: przy każdym sprawdzeniu czyta je od nowa. Warunek „gracz 3 ma co najmniej 50 mieszkańców” jest spełniony przy tych sprawdzeniach, przy których to prawda. Tak samo warunek, że jednostka stoi w obszarze: gdy z niego wyjdzie, warunek przestaje być spełniony.',
     tryOut:
       'Regułę wypróbujesz przez „Zagraj”: to zwykła gra, bez trybu testowego, więc edytor nie przewiduje, kiedy reguła zadziała.',
   },
@@ -112,7 +121,7 @@ export const help = {
       'Wybierz podłoże z palety po lewej i przeciągnij myszą po mapie. Brzegi i styki podłoży zrobią się same.',
     objects: 'Wybierz „Rozsiej” i „Las”, a potem pociągnij po mapie tam, gdzie mają rosnąć drzewa.',
     players:
-      'Każdy gracz ma tu swój wiersz z nazwą, plemieniem i kolorem. „Postaw start” i klik na mapie stawiają jego start, razem z budynkami, ludźmi i zapasami.',
-    check: 'Każdy wiersz prowadzi do miejsca, w którym problem się naprawia. F8 przechodzi do następnego.',
+      'Każdy gracz ma tu swój wiersz z nazwą, plemieniem i kolorem. „Postaw start” albo „Przestaw na mapie” i klik na mapie stawiają jego start, razem z budynkami, ludźmi i zapasami.',
+    check: 'Każdy wiersz prowadzi tam, gdzie poprawisz problem. F8 przechodzi do następnego.',
   },
 } as const satisfies EditorMessages['help'];
