@@ -1217,10 +1217,6 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
       stopRefusals();
       clearTimeout(refusalsDue);
       terrain.dispose();
-      brushOutline.dispose();
-      weatherOutline.dispose();
-      cellOutline.dispose();
-      roadMarks.dispose();
       stopMarkedLanes();
       rules.dispose();
       texts.dispose();
@@ -1230,6 +1226,11 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
       sounds.dispose();
       players.dispose();
       armed.dispose();
+      // Last of what draws on the map: a stage or an armed tool ending a stroke draws its outline.
+      brushOutline.dispose();
+      weatherOutline.dispose();
+      cellOutline.dispose();
+      roadMarks.dispose();
       minimap.dispose();
       viewBar.dispose();
       layers.dispose();

@@ -46,21 +46,28 @@ export function createTwoToneLine(style: TwoToneStyle): TwoToneLine {
   light.host.tint = style.light;
   const container = new Container();
   container.addChild(ink.host, light.host);
+  // A tool that ends its stroke as the view goes may draw once more after the line went: it draws nothing.
+  let disposed = false;
   return {
     container,
     clear() {
+      if (disposed) return;
       ink.shape.clear();
       light.shape.clear();
     },
     segment(x0, y0, x1, y1, scale) {
+      if (disposed) return;
       lineQuad(ink, x0, y0, x1, y1, style.inkHalfPx / scale);
       lineQuad(light, x0, y0, x1, y1, style.lightHalfPx / scale);
     },
     commit() {
+      if (disposed) return;
       ink.commit();
       light.commit();
     },
     dispose() {
+      if (disposed) return;
+      disposed = true;
       ink.destroy();
       light.destroy();
       container.destroy({ children: true });
