@@ -434,6 +434,7 @@ export const terrain = {
     runningNote:
       'A large area changes piece by piece so the editor does not stall. "Cancel" leaves the map as it was.',
     cancelled: 'Cancelled: the map is as it was.',
+    failed: 'An error stopped the fill: the map is as it was.',
   },
   resize: {
     title: 'Resize the map',

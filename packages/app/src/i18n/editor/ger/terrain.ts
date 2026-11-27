@@ -444,6 +444,7 @@ export const terrain = {
     runningNote:
       'Eine große Fläche ändert sich Stück für Stück, damit der Editor nicht hängt. „Abbrechen“ lässt die Karte, wie sie vorher war.',
     cancelled: 'Abgebrochen: Die Karte ist wie vorher.',
+    failed: 'Ein Fehler hat das Füllen abgebrochen: Die Karte ist wie vorher.',
   },
   resize: {
     title: 'Kartengröße ändern',

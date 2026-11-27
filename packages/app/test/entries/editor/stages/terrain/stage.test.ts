@@ -140,6 +140,7 @@ async function stage() {
     isHeadquarters: () => false,
     clipboard,
     scale: () => 1,
+    hold: () => {},
   });
   document.body.append(view.element);
   view.shown(true);

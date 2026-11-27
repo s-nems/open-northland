@@ -29,7 +29,13 @@ async function fills(side = 8) {
   });
   const words = await loadEditorMessages('pol');
   const history = createHistory();
-  const seen = { said: [] as string[], asking: false, chosen: {} as Record<string, unknown> };
+  const seen = {
+    said: [] as string[],
+    asking: false,
+    chosen: {} as Record<string, unknown>,
+    held: [] as boolean[],
+    homes: 0,
+  };
   let selection: CellBox | null = null;
   const tool = createRegionFills({
     words: words.terrain,
@@ -50,6 +56,10 @@ async function fills(side = 8) {
     scale: () => 1,
     asking: (open) => {
       seen.asking = open;
+    },
+    hold: (held) => seen.held.push(held),
+    home: () => {
+      seen.homes++;
     },
     say: (text) => seen.said.push(text),
     quiet: () => {},
@@ -204,6 +214,8 @@ describe('the fills of a selection', () => {
       press('height');
       confirm();
       expect(dialog()?.textContent).toContain('Zrobione: 0%.');
+      // The editor holds still while the fill runs: no shell key, save or switch reaches the map.
+      expect(seen.held).toEqual([true]);
       vi.advanceTimersToNextFrame();
       expect(history.nextUndo).toBeNull();
       expect(flat(20)).toBe(false);
@@ -213,12 +225,17 @@ describe('the fills of a selection', () => {
           ?.click();
         expect(flat(20)).toBe(true);
         expect(seen.said).toEqual(['Anulowano: mapa jest taka jak przed zmianą.']);
-        continue;
+      } else {
+        for (let frame = 0; frame < side && dialog() !== null; frame++) vi.advanceTimersToNextFrame();
+        expect(dialog()).toBeNull();
+        expect(flat(50)).toBe(true);
+        expect(history.nextUndo?.name.key).toBe('terrain.steps.fillHeight');
       }
-      for (let frame = 0; frame < side && dialog() !== null; frame++) vi.advanceTimersToNextFrame();
-      expect(dialog()).toBeNull();
-      expect(flat(50)).toBe(true);
-      expect(history.nextUndo?.name.key).toBe('terrain.steps.fillHeight');
+      // Let go, and the keyboard handed to the stage's panel, never left on the page.
+      expect(seen.held).toEqual([true, false]);
+      expect(seen.homes).toBe(1);
+      seen.held.length = 0;
+      seen.homes = 0;
     }
   });
 });

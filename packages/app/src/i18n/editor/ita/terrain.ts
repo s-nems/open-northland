@@ -442,6 +442,7 @@ export const terrain = {
     runningNote:
       "Un'area grande cambia a pezzi, così l'editor non si blocca. «Annulla» lascia la mappa com'era prima.",
     cancelled: "Annullato: la mappa è com'era prima.",
+    failed: "Un errore ha interrotto il riempimento: la mappa è com'era prima.",
   },
   resize: {
     title: 'Cambia la dimensione della mappa',

@@ -75,6 +75,10 @@ export interface RegionToolDeps {
   readonly swatches: Promise<ReadonlyMap<string, GroundSwatch>>;
   /** What the fills of the selection read of the stage and keep for it. */
   readonly choices: FillChoices;
+  /** Holds the editor still while a fill is written band by band, or lets it go. */
+  readonly hold: (held: boolean) => void;
+  /** Hands the keyboard to the stage's panel. */
+  readonly home: () => void;
   readonly map: RegionMap;
   /** Whether the tool is chosen on its open stage and the map is free. */
   readonly chosen: () => boolean;
@@ -224,6 +228,8 @@ export function createRegionTool(deps: RegionToolDeps): RegionTool {
     asking: (open) => {
       asking = open;
     },
+    hold: deps.hold,
+    home: deps.home,
     say: deps.say,
     quiet: deps.quiet,
   });

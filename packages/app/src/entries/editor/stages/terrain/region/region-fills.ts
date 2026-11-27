@@ -37,6 +37,11 @@ export interface RegionFillsDeps {
   readonly scale: () => number;
   /** A dialog of the fills opened or closed: the tool keeps its keys and the map still meanwhile. */
   readonly asking: (open: boolean) => void;
+  /** Holds the editor still, or lets it go: no key of the shell, save or switch while a fill is
+   *  written band by band. */
+  readonly hold: (held: boolean) => void;
+  /** Hands the keyboard to the stage's panel. */
+  readonly home: () => void;
   readonly say: (text: string) => void;
   readonly quiet: () => void;
 }
@@ -85,6 +90,8 @@ export function createRegionFills(deps: RegionFillsDeps): RegionFills {
   });
   /** Ends the fill being written, taking it back. */
   let stopRun: (() => void) | null = null;
+  /** Whether a fill being written holds the editor. */
+  let held = false;
 
   const update = (): void => {
     const selected = deps.selection() !== null;
@@ -145,10 +152,20 @@ export function createRegionFills(deps: RegionFillsDeps): RegionFills {
       title: own.titles[fill.kind],
       scale: deps.scale(),
       nextFrame: (step) => requestAnimationFrame(step),
-      ended(written) {
+      began: () => {
+        held = true;
+        deps.hold(true);
+      },
+      ended(end) {
         stopRun = null;
         deps.asking(false);
-        if (!written) deps.say(own.cancelled);
+        // The dialog gave the keyboard back to a control the hold or a closed dialog took away.
+        if (held) {
+          held = false;
+          deps.hold(false);
+          deps.home();
+        }
+        if (end !== 'written') deps.say(end === 'failed' ? own.failed : own.cancelled);
       },
     });
   };

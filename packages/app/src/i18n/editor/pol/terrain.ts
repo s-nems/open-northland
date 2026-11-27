@@ -435,6 +435,7 @@ export const terrain = {
     runningNote:
       'Duży obszar zmienia się po kawałku, żeby edytor nie stanął. „Anuluj” zostawia mapę taką jak przed zmianą.',
     cancelled: 'Anulowano: mapa jest taka jak przed zmianą.',
+    failed: 'Wypełnianie przerwał błąd: mapa jest taka jak przed nim.',
   },
   resize: {
     title: 'Zmień rozmiar mapy',

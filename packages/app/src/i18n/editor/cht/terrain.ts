@@ -424,6 +424,7 @@ export const terrain = {
     progress: '已完成：{percent}%。',
     runningNote: '大面積會分塊改變，以免編輯器卡住。「取消」會讓地圖保持改變之前的樣子。',
     cancelled: '已取消：地圖保持改變之前的樣子。',
+    failed: '填充因錯誤中斷：地圖保持改變之前的樣子。',
   },
   resize: {
     title: '更改地圖大小',

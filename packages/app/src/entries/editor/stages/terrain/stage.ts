@@ -136,6 +136,9 @@ export interface TerrainStageDeps {
   readonly clipboard: RegionClipboard;
   /** The interface scale of the editor's plane, which a question takes. */
   readonly scale: () => number;
+  /** Holds the editor still, or lets it go: no key of the shell, save, autosave or switch of stage or
+   *  map meanwhile. */
+  readonly hold: (held: boolean) => void;
 }
 
 /** The Terrain stage: its tools, their options and the brush on the map (UI.md "Teren"). */
@@ -407,6 +410,8 @@ export function createTerrainStage(deps: TerrainStageDeps): TerrainStage {
       protect: () => options.protect,
       choose: (next) => choose(next),
     },
+    hold: deps.hold,
+    home: () => root.focus({ preventScroll: true }),
     map: {
       canvas: map.canvas,
       nodeAt: (x, y) => map.nodeAt(x, y),

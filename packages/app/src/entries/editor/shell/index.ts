@@ -433,6 +433,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     isHeadquarters: deps.playerChoices.isHeadquarters,
     clipboard: deps.regionClipboard,
     scale: () => root.currentScale(),
+    hold: (held) => hold.set(held),
     map: {
       canvas: deps.canvas,
       nodeAt: deps.nodeAt,

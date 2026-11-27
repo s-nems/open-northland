@@ -1,4 +1,5 @@
 import type { FillRun } from '@open-northland/editor/terrain';
+import { diag } from '../../../../../diag/index.js';
 import { button, element, write } from '../../../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../../../i18n/editor/index.js';
 import { formatMessage, messages } from '../../../../../i18n/index.js';
@@ -8,6 +9,9 @@ import { openEditorDialog } from '../../../shell/dialog.js';
 const DIALOG_WIDTH = 420;
 const PERCENT = 100;
 
+/** How a fill ended: written as one step, taken back by the author, or taken back after a band failed. */
+export type FillEnd = 'written' | 'cancelled' | 'failed';
+
 export interface FillRunDeps {
   readonly words: EditorMessages['terrain']['fill'];
   /** The dialog's title: what the fill does. */
@@ -15,35 +19,49 @@ export interface FillRunDeps {
   readonly scale: number;
   /** Runs `step` before the next frame is drawn. */
   readonly nextFrame: (step: () => void) => void;
-  /** The fill ended, written or taken back. */
-  readonly ended: (written: boolean) => void;
+  /** A fill of more than one band begins: the editor holds still until it ends. */
+  readonly began: () => void;
+  /** The fill ended, its dialog closed. */
+  readonly ended: (end: FillEnd) => void;
+}
+
+/** Reports a band or an end that threw; its stroke took back what it wrote. */
+function reportFailure(error: unknown): void {
+  diag.error('content', `a fill of a selection failed and was taken back (${String(error)})`);
 }
 
 /**
  * Writes `run` to its end. A fill of one band is written at once; a larger one is written a band a
  * frame under a dialog that says how far it is and whose „Anuluj”, Esc or close medallion takes
- * back what it wrote. Returns what ends it early, as when the editor closes.
+ * back what it wrote, as a band that throws does. Returns what ends it early, as when the editor
+ * closes.
  */
 export function writeFill(run: FillRun, deps: FillRunDeps): () => void {
   if (run.bands === 1) {
-    run.end();
-    deps.ended(true);
+    let end: FillEnd = 'written';
+    try {
+      run.end();
+    } catch (error) {
+      reportFailure(error);
+      end = 'failed';
+    }
+    deps.ended(end);
     return () => {};
   }
-  let ended = false;
-  const finish = (written: boolean): void => {
-    if (ended) return;
-    ended = true;
-    if (written) run.end();
-    else run.cancel();
-    deps.ended(written);
-  };
+  deps.began();
+  let end: FillEnd | null = null;
   const dialog = openEditorDialog({
     title: deps.title,
     width: DIALOG_WIDTH,
     scale: deps.scale,
     closeLabel: messages().hud.shell.close,
-    closed: () => finish(false),
+    closed: () => {
+      if (end === null) {
+        end = 'cancelled';
+        run.cancel();
+      }
+      deps.ended(end);
+    },
   });
   const progress = element('p', '');
   progress.setAttribute('role', 'status');
@@ -60,13 +78,20 @@ export function writeFill(run: FillRun, deps: FillRunDeps): () => void {
     );
   };
   const step = (): void => {
-    if (ended) return;
-    if (run.next()) {
-      show();
-      deps.nextFrame(step);
-      return;
+    if (end !== null) return;
+    try {
+      if (run.next()) {
+        show();
+        deps.nextFrame(step);
+        return;
+      }
+      run.end();
+      end = 'written';
+    } catch (error) {
+      reportFailure(error);
+      run.cancel();
+      end = 'failed';
     }
-    finish(true);
     dialog.close();
   };
   show();
