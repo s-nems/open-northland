@@ -2,7 +2,7 @@ import { HALF_CELLS_PER_CELL } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import { createHistory } from '../../src/history/index.js';
 import { type MapModel, NO_OBJECT } from '../../src/model/index.js';
-import { eraseObjects, eraserMarks, eraserNodes, type LandscapeKind } from '../../src/objects/index.js';
+import { brushNodes, eraseObjects, eraserMarks, type LandscapeKind } from '../../src/objects/index.js';
 import { openGround, uniformGround } from '../support/ground.js';
 
 const WIDTH = 12;
@@ -47,17 +47,6 @@ function opened(): MapModel {
 }
 
 describe('the eraser', () => {
-  it('covers its node alone at one cell wide, the six neighbours at three, and stops at the map', () => {
-    const { terrain } = opened().main;
-    const sorted = (nodes: number[]) => nodes.sort((a, b) => a - b);
-    expect(eraserNodes(terrain, { hx: 6, hy: 6 }, 1)).toEqual([node(6, 6)]);
-    // An odd node row lies a quarter cell east, so the neighbours above and below are hx 5 and 6.
-    const six = [node(5, 5), node(6, 5), node(5, 6), node(6, 6), node(7, 6), node(5, 7), node(6, 7)];
-    expect(sorted(eraserNodes(terrain, { hx: 6, hy: 6 }, 3))).toEqual(expect.arrayContaining(six));
-    expect(eraserNodes(terrain, { hx: 6, hy: 6 }, 3)).not.toContain(node(6, 10));
-    expect(eraserNodes(terrain, { hx: 0, hy: 0 }, 1)).toEqual([0]);
-  });
-
   it('takes off what the filter marks in one undo step, and leaves the ground and the people', () => {
     const model = opened();
     const history = createHistory();
@@ -65,7 +54,7 @@ describe('the eraser', () => {
     const ground = [...terrain.lanes.groundA];
     const units = model.main.script.units;
     const marks = eraserMarks(model.main, KINDS, 'all');
-    marks.mark(eraserNodes(terrain, { hx: 10, hy: 10 }, 3));
+    marks.mark(brushNodes(terrain, { hx: 10, hy: 10 }, 3));
     expect(marks.count).toBe(4);
     expect([...marks.where].sort((a, b) => a - b)).toEqual([node(10, 10), node(11, 10), node(10, 11)]);
     eraseObjects(model, history, null, marks.marked, STEP);
@@ -87,7 +76,7 @@ describe('the eraser', () => {
   it('marks only the category the filter names, and leaves no step for a stroke that marked nothing', () => {
     const model = opened();
     const history = createHistory();
-    const covered = eraserNodes(model.main.terrain, { hx: 10, hy: 10 }, 3);
+    const covered = brushNodes(model.main.terrain, { hx: 10, hy: 10 }, 3);
     const trees = eraserMarks(model.main, KINDS, 'trees');
     trees.mark(covered);
     expect([[...trees.marked.nodes], trees.marked.shoals.size, trees.marked.animals.size]).toEqual([

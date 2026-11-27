@@ -1,11 +1,11 @@
 import type { History } from '@open-northland/editor/history';
 import type { MapModel } from '@open-northland/editor/model';
 import {
+  brushNodes,
   type EraserFilter,
   type EraserMarks,
   eraseObjects,
   eraserMarks,
-  eraserNodes,
   type LandscapeKind,
 } from '@open-northland/editor/objects';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
@@ -132,7 +132,7 @@ export function createEraseTool(deps: EraseToolDeps): EraseTool {
           },
         },
         stamp(at) {
-          open.mark(eraserNodes(terrain, { hx: at.column, hy: at.row }, size));
+          open.mark(brushNodes(terrain, { hx: at.column, hy: at.row }, size));
           map.marks.erasing(open.where);
         },
         along: (from, to) => stampsAlong(from, to, spacing),

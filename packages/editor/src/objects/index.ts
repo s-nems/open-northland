@@ -13,7 +13,6 @@ export {
   erasedGroups,
   eraseObjects,
   eraserMarks,
-  eraserNodes,
 } from './erase.js';
 export { placeShoal, SHOAL_FISH, type ShoalRefusal, shoalRefusal } from './fish.js';
 export {
@@ -37,4 +36,4 @@ export {
   type ObjectCategory,
   placeLandscapeObject,
 } from './landscape.js';
-export type { LatticeNode } from './nodes.js';
+export { brushNodes, type LatticeNode } from './nodes.js';

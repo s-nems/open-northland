@@ -1,50 +1,11 @@
-import { HALF_CELLS_PER_CELL } from '@open-northland/data';
 import type { GroupId, SubMapId, UnitId } from '@open-northland/data/map-format';
 import { commitDocumentEdit, type History } from '../history/index.js';
-import {
-  type EditorTerrain,
-  type EditStep,
-  type MapModel,
-  type MapScopeModel,
-  NO_OBJECT,
-  scopeOf,
-} from '../model/index.js';
+import { type EditStep, type MapModel, type MapScopeModel, NO_OBJECT, scopeOf } from '../model/index.js';
 import type { LandscapeKind, ObjectCategory } from './landscape.js';
-import { type LatticeNode, nodeIndex, onLattice } from './nodes.js';
+import { nodeIndex, onLattice } from './nodes.js';
 
 /** What „Gumka” takes off (UI.md "Eraser"): everything, or the objects of one category. */
 export type EraserFilter = 'all' | ObjectCategory;
-
-/** Node rows to a cell row. */
-const ROW_NODES = HALF_CELLS_PER_CELL;
-/** On ground whose vertices are equally far apart a cell row lies the square root of three halves of a
- *  cell's width down, so a step down counts three times its square. */
-const ROW_WEIGHT = 3;
-
-/**
- * The nodes of `terrain` inside the outline of a brush `size` cells wide centred on node `centre`, as
- * indexes into the node lanes: nearer than half a cell past the vertices a stamp of „Koło” covers
- * (`brush.ts`), so the outline's radius is `size` half cells and a brush one cell wide takes its node
- * alone. Its cost is the nodes in the outline's box.
- */
-export function eraserNodes(terrain: EditorTerrain, centre: LatticeNode, size: number): number[] {
-  // Across in quarter cells, so an odd node row's quarter cell shift is whole, and down in node rows:
-  // both twice the half cells and the cell rows the radius is measured in.
-  const across = (hx: number, hy: number): number => 2 * hx + (hy & 1);
-  const centreAcross = across(centre.hx, centre.hy);
-  const radius = 2 * size;
-  const rows = Math.ceil(size / Math.sqrt(ROW_WEIGHT)) * ROW_NODES;
-  const nodes: number[] = [];
-  for (let hy = centre.hy - rows; hy <= centre.hy + rows; hy++) {
-    for (let hx = centre.hx - size; hx <= centre.hx + size; hx++) {
-      if (!onLattice(terrain, hx, hy)) continue;
-      const dx = across(hx, hy) - centreAcross;
-      const dy = hy - centre.hy;
-      if (dx * dx + ROW_WEIGHT * dy * dy < radius * radius) nodes.push(nodeIndex(terrain, hx, hy));
-    }
-  }
-  return nodes;
-}
 
 /** What a stroke of the eraser takes off: the nodes of landscape objects, the shoals by their place in
  *  the terrain's list, and animal units by id. */
