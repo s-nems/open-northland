@@ -2,6 +2,7 @@ import { HALF_CELLS_PER_CELL } from '@open-northland/data';
 import type { ScriptDocument } from '@open-northland/data/map-format';
 import type { CellBox } from '@open-northland/render/data';
 import type { CellSize } from './resize.js';
+import { NO_OWNER } from './terrain.js';
 
 type Unit = ScriptDocument['units'][number];
 type Family = ScriptDocument['families'][number];
@@ -26,6 +27,9 @@ export const COLUMN_STEP = 4;
 export const ROW_STEP = 2;
 const ROW_SHIFT = 2;
 const NODE_STEPS = 2;
+/** The middle of a slanted edge lies half a row shift across and half a row down from its upper end. */
+const HALF_SHIFT = ROW_SHIFT / 2;
+const HALF_ROW = ROW_STEP / 2;
 
 /** The lanes of one triangle of every cell of the region, A or B, at the index of the cell's vertex. A
  *  triangle with a corner outside the region holds zeros: a paste bakes it where it lands. */
@@ -135,17 +139,73 @@ export function regionSteps(shape: RegionShape, at: number): readonly [number, n
   return [at % width, Math.floor(at / width)];
 }
 
+/** The vertices whose edge has its middle at steps `(u, v)`, along a row or slanted between two rows,
+ *  or null where no edge of the region does. */
+export function edgeEnds(shape: RegionShape, u: number, v: number): readonly [number, number] | null {
+  const ends = (u0: number, v0: number, u1: number, v1: number): readonly [number, number] | null => {
+    const [first, second] = [vertexIndexAt(shape, u0, v0), vertexIndexAt(shape, u1, v1)];
+    return first >= 0 && second >= 0 ? [first, second] : null;
+  };
+  if (v % ROW_STEP === 0) return ends(u - ROW_SHIFT, v, u + ROW_SHIFT, v);
+  return (
+    ends(u - HALF_SHIFT, v - HALF_ROW, u + HALF_SHIFT, v + HALF_ROW) ??
+    ends(u + HALF_SHIFT, v - HALF_ROW, u - HALF_SHIFT, v + HALF_ROW)
+  );
+}
+
 /** Whether the node at steps `(u, v)` belongs to the region: one of its vertices, or the middle of an
  *  edge between two of them. */
 export function holdsNode(shape: RegionShape, u: number, v: number): boolean {
-  if (vertexIndexAt(shape, u, v) >= 0) return true;
-  // The middle of an edge along a row, or of a slanted edge between two rows.
-  if (v % ROW_STEP === 0)
-    return vertexIndexAt(shape, u - ROW_SHIFT, v) >= 0 && vertexIndexAt(shape, u + ROW_SHIFT, v) >= 0;
-  return (
-    (vertexIndexAt(shape, u - 1, v - 1) >= 0 && vertexIndexAt(shape, u + 1, v + 1) >= 0) ||
-    (vertexIndexAt(shape, u + 1, v - 1) >= 0 && vertexIndexAt(shape, u - 1, v + 1) >= 0)
-  );
+  return vertexIndexAt(shape, u, v) >= 0 || edgeEnds(shape, u, v) !== null;
+}
+
+/** The steps from a node to its six neighbours on the lattice: along its row and on either slant. */
+const NODE_NEIGHBOURS: readonly (readonly [number, number])[] = [
+  [-NODE_STEPS, 0],
+  [NODE_STEPS, 0],
+  [-HALF_SHIFT, -HALF_ROW],
+  [HALF_SHIFT, -HALF_ROW],
+  [-HALF_SHIFT, HALF_ROW],
+  [HALF_SHIFT, HALF_ROW],
+];
+
+/** How many pieces the packed places `at` of the region make, a place next to another on the lattice
+ *  in the same piece. */
+function piecesOf(shape: RegionShape, at: ArrayLike<number>): number {
+  const held = new Set(Array.from(at));
+  const seen = new Set<number>();
+  const width = stepsAcross(shape);
+  let pieces = 0;
+  for (const start of held) {
+    if (seen.has(start)) continue;
+    pieces++;
+    seen.add(start);
+    const open = [start];
+    for (let place = open.pop(); place !== undefined; place = open.pop()) {
+      const [u, v] = regionSteps(shape, place);
+      for (const [du, dv] of NODE_NEIGHBOURS) {
+        if (u + du < 0 || u + du >= width || v + dv < 0) continue;
+        const next = regionNode(shape, u + du, v + dv);
+        if (!held.has(next) || seen.has(next)) continue;
+        seen.add(next);
+        open.push(next);
+      }
+    }
+  }
+  return pieces;
+}
+
+/** How many pieces the region's roads make, and its walls and gates, the objects with an owner. */
+export interface LinePieces {
+  readonly roads: number;
+  readonly walls: number;
+}
+
+/** The pieces of the region's roads and walls. It costs a pass over its roads and objects. */
+export function linePieces(region: Region): LinePieces {
+  const { objects } = region.nodes;
+  const owned = objects.at.filter((_, index) => objects.owner[index] !== NO_OWNER);
+  return { roads: piecesOf(region, region.nodes.roads), walls: piecesOf(region, owned) };
 }
 
 /** The steps of each corner of a triangle from its cell's vertex, in the order of its corner mask. */

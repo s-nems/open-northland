@@ -300,9 +300,14 @@ export const terrain = {
     copied: 'Skopiowano: {columns} x {rows} pól, {layout}.',
     copiedFrom: 'Skopiowano z mapy „{map}”: {columns} x {rows} pól, {layout}.',
     resampled:
-      'Ćwierć obrotu rozciąga kształt, bo siatka mapy nie jest kwadratowa. Styki podłoży dobiorą się na nowo, a ręcznie poprawione pola wrócą do doboru automatycznego.',
+      'Ćwierć obrotu rozciąga kształt, bo siatka mapy nie jest kwadratowa. Styki podłoży dobiorą się na nowo, a ręcznie poprawione pola i zapisana w mapie trudność chodzenia wrócą do doboru automatycznego.',
     seatsByNumber:
       'Jednostki, mury i bramy trafią do graczy o tych samych numerach. Jednostki graczy, których ta mapa nie ma, nie zostaną wklejone.',
+    brokenLines: 'Mury i drogi po skosie rozpadną się na kawałki: {list}.',
+    brokenParts: {
+      walls: 'mury z {before} na {after}',
+      roads: 'drogi z {before} na {after}',
+    },
     nothingCopied: 'Skopiuj fragment, a potem ułóż go tymi przyciskami. Podgląd idzie za kursorem.',
     layouts: {
       same: 'bez zmian',

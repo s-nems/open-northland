@@ -299,9 +299,14 @@ export const terrain = {
     copied: 'Copied: {columns} x {rows} cells, {layout}.',
     copiedFrom: 'Copied from the map “{map}”: {columns} x {rows} cells, {layout}.',
     resampled:
-      "A quarter turn stretches the shape, since the map's grid is not square. The ground transitions are chosen anew, and cells fixed by hand go back to the automatic choice.",
+      "A quarter turn stretches the shape, since the map's grid is not square. The ground transitions are chosen anew, and cells fixed by hand and the walking difficulty the map stores go back to the automatic choice.",
     seatsByNumber:
       'Units, walls and gates go to the players of the same numbers. Units of players this map does not have are not pasted.',
+    brokenLines: 'Walls and roads along a slant break into pieces: {list}.',
+    brokenParts: {
+      walls: 'walls from {before} to {after}',
+      roads: 'roads from {before} to {after}',
+    },
     nothingCopied: 'Copy a region, then lay it out with these buttons. The preview follows the pointer.',
     layouts: {
       same: 'as copied',

@@ -2,7 +2,16 @@
 
 import { HEX_EDGE_COUNT, hexEdgeNeighbourX, hexEdgeNeighbourY } from '@open-northland/data';
 import { createHistory } from '@open-northland/editor/history';
-import { halfTurnedRegion, mirroredRegion } from '@open-northland/editor/model';
+import {
+  halfTurnedRegion,
+  holdsNode,
+  linePieces,
+  mirroredRegion,
+  quarterTurnedRegion,
+  type Region,
+  regionNode,
+  regionVertex,
+} from '@open-northland/editor/model';
 import { copyRegion, groundRules } from '@open-northland/editor/terrain';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
@@ -995,7 +1004,7 @@ describe('the Terrain stage', () => {
     expect(clipboard.held?.layout).toBe('quarterTurned');
     expect(clipboard.held?.region).toMatchObject({ columns: copied.rows, rows: copied.columns });
     expect(note()).toBe(
-      `Skopiowano: ${copied.rows} x ${copied.columns} pól, obrócony o 90° (rozciągnięty). Ćwierć obrotu rozciąga kształt, bo siatka mapy nie jest kwadratowa. Styki podłoży dobiorą się na nowo, a ręcznie poprawione pola wrócą do doboru automatycznego.`,
+      `Skopiowano: ${copied.rows} x ${copied.columns} pól, obrócony o 90° (rozciągnięty). Ćwierć obrotu rozciąga kształt, bo siatka mapy nie jest kwadratowa. Styki podłoży dobiorą się na nowo, a ręcznie poprawione pola i zapisana w mapie trudność chodzenia wrócą do doboru automatycznego.`,
     );
     pointer('pointermove', 5, 5, { buttons: 0 });
     expect(seen.region?.ghost?.label).toBe('Wklejasz, obrócony o 90° (rozciągnięty). Kliknij, żeby wkleić');
@@ -1017,6 +1026,53 @@ describe('the Terrain stage', () => {
     key('O', { shiftKey: true });
     expect(clipboard.held?.layout).toBe('same');
     expect(clipboard.held?.region).toEqual(copied);
+  });
+
+  it('says before a paste how many pieces a quarter turn breaks the slanted roads and walls into', async () => {
+    const { view, key, pointer, clipboard, model } = await stage();
+    key('s');
+    pointer('pointerdown', 4, 4);
+    pointer('pointermove', 10, 10);
+    pointer('pointerup', 10, 10, { buttons: 0 });
+    key('c', { ctrlKey: true });
+    const held = clipboard.held;
+    if (held === null) throw new Error('nothing was copied');
+    // A road and a wall of the first player down one slant from the region's first vertex.
+    const [u0, v0] = regionVertex(held.region, 0, 0);
+    const slant: number[] = [];
+    for (let step = 0; holdsNode(held.region, u0 + step, v0 + step); step++)
+      slant.push(regionNode(held.region, u0 + step, v0 + step));
+    const lines: Region = {
+      ...held.region,
+      nodes: {
+        ...held.region.nodes,
+        roads: Uint32Array.from(slant),
+        objects: {
+          at: Uint32Array.from(slant),
+          type: new Uint32Array(slant.length),
+          level: new Uint8Array(slant.length),
+          owner: new Uint8Array(slant.length),
+        },
+      },
+    };
+    const after = linePieces(quarterTurnedRegion(lines));
+    expect(linePieces(lines)).toEqual({ roads: 1, walls: 1 });
+    expect(after.roads).toBeGreaterThan(1);
+    clipboard.held = copiedEntry(lines, { mapId: model.meta.identity.id, title: 'Ta mapa' });
+    key('O', { shiftKey: true });
+    const note = [...view.element.querySelectorAll('.editor-region .editor-note')]
+      .map((line) => line.textContent ?? '')
+      .find((text) => text.startsWith('Skopiowano'));
+    expect(note).toContain(
+      `Mury i drogi po skosie rozpadną się na kawałki: mury z 1 na ${after.walls}, drogi z 1 na ${after.roads}.`,
+    );
+    // Turned back by half nothing breaks, and the note says nothing of it.
+    key('O', { shiftKey: true });
+    expect(
+      [...view.element.querySelectorAll('.editor-region .editor-note')].some((line) =>
+        line.textContent?.includes('rozpadną się'),
+      ),
+    ).toBe(false);
   });
 
   it('names the map a region came from, says whose its units are, and refuses one larger than the map', async () => {

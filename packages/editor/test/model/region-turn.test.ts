@@ -4,6 +4,7 @@ import {
   forEachRegionNode,
   halfTurnedRegion,
   holdsNode,
+  linePieces,
   NO_SHADE_EXCEPTION,
   quarterTurnedRegion,
   type Region,
@@ -101,7 +102,7 @@ describe('quarter turn', () => {
     }
   });
 
-  it('turned twice is the half turn on every vertex and node, and four times the region again', () => {
+  it('turned twice has the half turn’s grounds, heights and tints, and turned four times is the region again', () => {
     const { model } = regionMap(RULES);
     const region = copyRegion(model.main, REGION_BOX, RULES);
     const twice = quarterTurnedRegion(quarterTurnedRegion(region));
@@ -114,6 +115,24 @@ describe('quarter turn', () => {
     expect(four.nodes.roads).toEqual(region.nodes.roads);
     expect(four.units).toEqual(region.units);
     expect(four.fish).toEqual(region.fish);
+  });
+
+  it('keeps a road along a row in one piece and breaks one along a slant into pieces', () => {
+    const shape = { columns: 7, rows: 7, shift: 0 } as const;
+    const region = everyNodeRegion(shape);
+    const line = (du: number, dv: number): Region => {
+      const [u0, v0] = regionVertex(shape, 0, 0);
+      const nodes: number[] = [];
+      for (let step = 0; holdsNode(shape, u0 + du * step, v0 + dv * step); step++)
+        nodes.push(regionNode(shape, u0 + du * step, v0 + dv * step));
+      return { ...region, nodes: { ...region.nodes, roads: Uint32Array.from(nodes) } };
+    };
+    // Along the first row a node lies two steps from the next; down a slant one step each way.
+    const row = line(2, 0);
+    const slant = line(1, 1);
+    expect([linePieces(row).roads, linePieces(slant).roads]).toEqual([1, 1]);
+    expect(linePieces(quarterTurnedRegion(row)).roads).toBe(1);
+    expect(linePieces(quarterTurnedRegion(slant)).roads).toBeGreaterThan(1);
   });
 
   it('resamples every triangle to the rule’s tile and overlays, and leaves the hand picks and exceptions', () => {

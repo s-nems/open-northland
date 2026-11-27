@@ -1,4 +1,5 @@
 import {
+  edgeEnds,
   emptyRegionLanes,
   interiorTriangle,
   type Region,
@@ -23,20 +24,13 @@ function turnedVertex(shape: RegionShape, at: number): GridVertex {
 }
 
 /** The two vertices whose middle the node at steps `(u, v)` of `shape` is, one vertex twice for a
- *  vertex: along a row, or across between two rows. */
+ *  vertex. */
 function endsOf(shape: RegionShape, u: number, v: number): readonly [number, number] {
   const own = vertexIndexAt(shape, u, v);
   if (own >= 0) return [own, own];
-  const pairs = [
-    [u - 2, v, u + 2, v],
-    [u - 1, v - 1, u + 1, v + 1],
-    [u + 1, v - 1, u - 1, v + 1],
-  ] as const;
-  for (const [u0, v0, u1, v1] of pairs) {
-    const [first, second] = [vertexIndexAt(shape, u0, v0), vertexIndexAt(shape, u1, v1)];
-    if (first >= 0 && second >= 0) return [first, second];
-  }
-  throw new Error(`region: no node of the region lies at ${u}, ${v}`);
+  const ends = edgeEnds(shape, u, v);
+  if (ends === null) throw new Error(`region: no node of the region lies at ${u}, ${v}`);
+  return ends;
 }
 
 /**

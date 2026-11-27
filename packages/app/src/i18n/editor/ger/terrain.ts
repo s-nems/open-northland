@@ -304,9 +304,14 @@ export const terrain = {
     copied: 'Kopiert: {columns} x {rows} Felder, {layout}.',
     copiedFrom: 'Kopiert von der Karte „{map}“: {columns} x {rows} Felder, {layout}.',
     resampled:
-      'Eine Vierteldrehung streckt die Form, weil das Raster der Karte nicht quadratisch ist. Die Übergänge der Böden werden neu gewählt, und von Hand korrigierte Felder bekommen wieder die automatische Wahl.',
+      'Eine Vierteldrehung streckt die Form, weil das Raster der Karte nicht quadratisch ist. Die Übergänge der Böden werden neu gewählt, und von Hand korrigierte Felder und die in der Karte gespeicherte Gehschwierigkeit bekommen wieder die automatische Wahl.',
     seatsByNumber:
       'Einheiten, Mauern und Tore gehen an die Spieler mit denselben Nummern. Einheiten von Spielern, die diese Karte nicht hat, werden nicht eingefügt.',
+    brokenLines: 'Mauern und Straßen schräg zerfallen in Stücke: {list}.',
+    brokenParts: {
+      walls: 'Mauern von {before} auf {after}',
+      roads: 'Straßen von {before} auf {after}',
+    },
     nothingCopied:
       'Kopiere einen Ausschnitt und lege ihn dann mit diesen Knöpfen zurecht. Die Vorschau folgt dem Zeiger.',
     layouts: {

@@ -223,8 +223,25 @@ export function createRegionTool(deps: RegionToolDeps): RegionTool {
         ? formatMessage(words.copiedFrom, { ...size, map: held.source.title })
         : formatMessage(words.copied, size),
       ...(otherMap && held.region.units.length > 0 ? [words.seatsByNumber] : []),
-      ...(isResampled(held.layout) ? [words.resampled] : []),
+      ...(isResampled(held.layout) ? [words.resampled, ...brokenText(held)] : []),
     ].join(' ');
+  };
+  /** Which of the region's roads and walls a quarter turn breaks into more pieces, with the counts. */
+  const brokenText = ({ quarter }: ClipboardEntry): string[] => {
+    if (quarter === null) return [];
+    const parts = (['walls', 'roads'] as const).flatMap((line) =>
+      quarter.after[line] > quarter.before[line]
+        ? [
+            formatMessage(words.brokenParts[line], {
+              before: quarter.before[line],
+              after: quarter.after[line],
+            }),
+          ]
+        : [],
+    );
+    return parts.length === 0
+      ? []
+      : [formatMessage(words.brokenLines, { list: parts.join(words.leftJoint) })];
   };
 
   const update = (): void => {

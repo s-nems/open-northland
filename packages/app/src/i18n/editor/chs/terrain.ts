@@ -295,8 +295,13 @@ export const terrain = {
     copied: '已复制：{columns} x {rows} 地块，{layout}。',
     copiedFrom: '已从地图“{map}”复制：{columns} x {rows} 地块，{layout}。',
     resampled:
-      '地图网格不是正方形，所以旋转四分之一圈会拉伸形状。地面衔接会重新选择，手动修正的格子会恢复自动选择。',
+      '地图网格不是正方形，所以旋转四分之一圈会拉伸形状。地面衔接会重新选择，手动修正的格子和地图中保存的行走难度会恢复自动选择。',
     seatsByNumber: '单位、城墙和城门归同一编号的玩家。这张地图没有的玩家，其单位不会粘贴。',
+    brokenLines: '斜向的城墙和道路会断成几段：{list}。',
+    brokenParts: {
+      walls: '城墙从 {before} 段变为 {after} 段',
+      roads: '道路从 {before} 段变为 {after} 段',
+    },
     nothingCopied: '先复制一个片段，再用这些按钮摆放它。预览跟随指针。',
     layouts: {
       same: '保持原样',

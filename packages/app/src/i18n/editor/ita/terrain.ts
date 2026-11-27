@@ -304,9 +304,14 @@ export const terrain = {
     copied: 'Copiato: {columns} x {rows} caselle, {layout}.',
     copiedFrom: 'Copiato dalla mappa «{map}»: {columns} x {rows} caselle, {layout}.',
     resampled:
-      'Un quarto di giro stira la forma, perché la griglia della mappa non è quadrata. I raccordi tra i suoli vengono scelti di nuovo e le caselle ritoccate a mano tornano alla scelta automatica.',
+      'Un quarto di giro stira la forma, perché la griglia della mappa non è quadrata. I raccordi tra i suoli vengono scelti di nuovo, e le caselle ritoccate a mano e la difficoltà di cammino salvata nella mappa tornano alla scelta automatica.',
     seatsByNumber:
       'Unità, mura e porte vanno ai giocatori con gli stessi numeri. Le unità di giocatori che questa mappa non ha non vengono incollate.',
+    brokenLines: 'Mura e strade in diagonale si spezzano in pezzi: {list}.',
+    brokenParts: {
+      walls: 'mura da {before} a {after}',
+      roads: 'strade da {before} a {after}',
+    },
     nothingCopied: "Copia un frammento, poi disponilo con questi pulsanti. L'anteprima segue il puntatore.",
     layouts: {
       same: 'come copiato',

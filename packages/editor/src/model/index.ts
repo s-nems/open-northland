@@ -24,6 +24,8 @@ export {
   halfTurnedRegion,
   holdsNode,
   interiorTriangle,
+  type LinePieces,
+  linePieces,
   mirroredRegion,
   placedBox,
   placedCell,
