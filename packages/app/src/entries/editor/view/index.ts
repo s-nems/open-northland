@@ -265,15 +265,20 @@ async function showMapView(
   return true;
 }
 
-/** The world point at the middle of the uncovered view and its zoom, moved on with the cells by `moved`. */
-function movedCentre(camera: CameraController, moved: CellShift): MapCentre {
+/** The world point at the middle of the uncovered view, and its zoom. */
+function centreOf(camera: CameraController): MapCentre {
   const view = camera.uncoveredView();
-  const shift = tileToScreen(moved.columns, moved.rows);
   return {
-    x: (view.minX + view.maxX) / 2 + shift.x,
-    y: (view.minY + view.maxY) / 2 + shift.y,
+    x: (view.minX + view.maxX) / 2,
+    y: (view.minY + view.maxY) / 2,
     scale: camera.camera().scale ?? 1,
   };
+}
+
+/** `centre` moved on with the cells by `moved`. */
+function movedCentre(centre: MapCentre, moved: CellShift): MapCentre {
+  const shift = tileToScreen(moved.columns, moved.rows);
+  return { ...centre, x: centre.x + shift.x, y: centre.y + shift.y };
 }
 
 /**
@@ -443,6 +448,11 @@ function mountMapView(
   });
   // Once the shell is up, the session's edits settle this view.
   session.show(bridge);
+  // The view as it stood when a terrain was put in place, before the step's own moves of the camera.
+  let replacedAt: MapCentre | null = null;
+  const stopHolding = model.listen((change) => {
+    if (change.kind === 'terrain' && change.subMap === null) replacedAt ??= centreOf(camera);
+  });
   // The pointer in client px, null once it left the window; a new object per move.
   let pointer: ClientPoint | null = null;
   window.addEventListener(
@@ -512,6 +522,7 @@ function mountMapView(
       session.show(null);
       loop.stop();
       stopWorld();
+      stopHolding();
       units.dispose();
       bridge.dispose();
       scene.worldHost.dispose();
@@ -529,7 +540,7 @@ function mountMapView(
   });
   /** Builds the view anew for the terrain now in place, its camera over the cells it showed. */
   function rebuild(moved: CellShift): void {
-    const reopened = movedCentre(camera, moved);
+    const reopened = movedCentre(replacedAt ?? centreOf(camera), moved);
     const fresh = teardown();
     const { width, height } = model.main.terrain;
     const notice = formatMessage(words.terrain.resize.rebuilt, { width, height });
