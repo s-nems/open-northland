@@ -24,7 +24,7 @@ import {
   storedMap,
   watchedStorage,
 } from '../save/support.js';
-import { libraryClientOver } from './support.js';
+import { contents, libraryClientOver } from './support.js';
 
 const IMPORT_COPY_ID = '5a6b7c8d-9e0f-4a1b-8c2d-3e4f5a6b7c8d';
 /** The identity a copy takes, made later than the fixture's save. */
@@ -75,9 +75,9 @@ function emptyLibrary() {
 }
 
 async function exported(client: LibraryClient, mapId: string = COPY_ID): Promise<Uint8Array<ArrayBuffer>> {
-  const zip = await client.exportZip(mapId);
-  if (zip === null) throw new Error('the map was not exported');
-  return zip;
+  const written = await client.exportZip(mapId);
+  if (written.kind !== 'zip') throw new Error(`the map was not exported (${written.kind})`);
+  return written.zip;
 }
 
 /** The files of `zip` with `edit` applied, packed again. */
@@ -95,19 +95,6 @@ async function edited(
     files.set(`.asset-${id}${file.type === 'image/png' ? '.png' : '.ogg'}` as MapFileSuffix, file.bytes);
   edit(files);
   return mapZip(mapId ?? read.mapId, files);
-}
-
-/** The documents of a stored map as they read beside who the map is: no header names a map, and the
- *  meta document holds no identity or origin, which an imported map takes of its own. */
-function contents(files: ReadonlyMap<MapFileSuffix, Uint8Array>): Map<MapFileSuffix, unknown> {
-  const decoder = new TextDecoder();
-  return new Map(
-    [...files].map(([suffix, bytes]) => {
-      if (suffix.startsWith('.asset-')) return [suffix, bytes];
-      const { identity: _identity, origin: _origin, ...document } = JSON.parse(decoder.decode(bytes));
-      return [suffix, { ...document, header: { ...document.header, map: '' } }];
-    }),
-  );
 }
 
 const metaOf = (files: Map<MapFileSuffix, Uint8Array>): MetaDocument =>
@@ -163,8 +150,9 @@ describe('a library map written to a zip and read into another library', () => {
     const { storage, open } = watchedStorage();
     const model = modelWithFiles();
     const saver = saverOf(model, false, () => directLink(open));
-    const zip = await saver.exportZip();
-    if (zip === null) throw new Error('the copy was not written to a zip');
+    const written = await saver.exportZip();
+    if (written.kind !== 'zip') throw new Error('the copy was not written to a zip');
+    const { zip } = written;
     const client = libraryClientOver(open);
     expect(await client.importZip(new Blob([zip]), COPY, [])).toMatchObject({
       imported: true,
@@ -192,6 +180,27 @@ describe('a library map written to a zip and read into another library', () => {
         .map((record) => record.mapId)
         .sort(),
     ).toEqual([IMPORT_COPY_ID, second.id].sort());
+  });
+
+  it('writes no zip of a stored map that lists a picture its store lacks, and names where it shows', async () => {
+    const model = modelWithFiles();
+    const absent = 'abcdef0123456789';
+    model.setMeta(
+      {
+        ...model.meta,
+        picture: absent,
+        assets: [
+          ...model.meta.assets,
+          { id: absent, type: 'image/png', bytes: PICTURE.byteLength, width: 1, height: 1 },
+        ],
+      },
+      ['texts'],
+    );
+    const { client } = await library(model);
+    expect(await client.exportZip(COPY_ID)).toEqual({
+      kind: 'missing',
+      file: { type: 'image/png', use: { kind: 'mapPicture' } },
+    });
   });
 
   it('comes in as a draft with the reason the game gives, its check stored', async () => {

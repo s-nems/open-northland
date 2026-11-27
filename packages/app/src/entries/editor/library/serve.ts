@@ -67,8 +67,11 @@ export function serveLibrary(port: LibraryPort, deps: LibraryServerDeps): void {
           port.postMessage({ kind: 'loaded', id: data.id, load }, [...buffersOf(load)] as ArrayBuffer[]);
         } else if (data.kind === 'export') {
           const record = await listed(opened.save.store, data.mapId);
-          const zip = record === undefined ? null : await storedMapZip(opened.save.store, record);
-          port.postMessage({ kind: 'exported', id: data.id, zip }, zip === null ? [] : [zip.buffer]);
+          const written =
+            record === undefined ? null : await storedMapZip(opened.save.store, record, opened.names);
+          if (written instanceof Uint8Array)
+            port.postMessage({ kind: 'exported', id: data.id, zip: written }, [written.buffer]);
+          else port.postMessage({ kind: 'notExported', id: data.id, missing: written });
         } else if (data.kind === 'import') {
           port.postMessage({
             kind: 'imported',

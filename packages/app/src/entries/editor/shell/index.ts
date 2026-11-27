@@ -13,7 +13,7 @@ import { attachTipLayer } from '../../../hud/dom/parts/tip-layer.js';
 import type { HudDomRoot } from '../../../hud/dom/root.js';
 import { displayViewOf, uiScaleFor } from '../../../hud/ui-scale.js';
 import { type EditorMessages, editorText } from '../../../i18n/editor/index.js';
-import { bcp47Tag, formatMessage } from '../../../i18n/index.js';
+import { bcp47Tag, formatMessage, messages } from '../../../i18n/index.js';
 import type { CameraController } from '../../../view/camera/index.js';
 import { nodeBounds, type Tile } from '../../../view/picking.js';
 import { readStoredSettings } from '../../../view/settings/store.js';
@@ -614,7 +614,8 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     stageMark(id, check.rows(), STARTED.has(id), refusalsOn(gameRefusals.current(), id));
   // „Zapisz do pliku” of the open map, a draft while the game refuses it.
   const openExport = createOpenMapExport({
-    words: words.mapFile,
+    editorWords: words,
+    languageNames: messages().mainMenu.settings.languageNames,
     saver: deps.saver,
     name: () => {
       const { meta } = deps.model;

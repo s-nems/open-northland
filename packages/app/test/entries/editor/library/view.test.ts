@@ -194,7 +194,7 @@ describe('„Moje mapy”', () => {
           asked.push({ mapId, revision, title: copy.title });
           return { copied: true, mapId: COPY_OF_COPY };
         },
-        exportZip: async () => null,
+        exportZip: async () => ({ kind: 'failed' }),
         importZip: async () => ({ imported: false, failure: { kind: 'failed', message: 'none' } }),
         dispose: () => undefined,
       },
@@ -230,7 +230,7 @@ describe('„Moje mapy”', () => {
         copy: async () => ({ copied: false, failure: { kind: 'unreadable' } }),
         exportZip: async (mapId) => {
           exported.push(mapId);
-          return new Uint8Array([0x50, 0x4b]);
+          return { kind: 'zip', zip: new Uint8Array([0x50, 0x4b]) };
         },
         importZip: async () => ({ imported: false, failure: { kind: 'zip', refusal: 'noMap' } }),
         dispose: () => undefined,
@@ -286,7 +286,7 @@ describe('„Moje mapy”', () => {
       worker: {
         load: async () => ({ map: null, missing: [] }),
         copy: async () => ({ copied: false, failure: { kind: 'unreadable' } }),
-        exportZip: async () => null,
+        exportZip: async () => ({ kind: 'failed' }),
         importZip: async () => ({ imported: false, failure: { kind: 'failed', message: 'none' } }),
         dispose: () => undefined,
       },

@@ -8,6 +8,7 @@ import type {
 import { commitDocumentEdit, type History } from '@open-northland/editor/history';
 import type { CopyStamp, SaveStamp } from '@open-northland/editor/io';
 import type { CatalogueText, MapModel } from '@open-northland/editor/model';
+import type { ZipExport } from '../map-file/refusal.js';
 import { changesOf, postedMap } from './changes.js';
 import type { SaveFailure, SaveRequest, SaveResponse } from './protocol.js';
 
@@ -82,9 +83,9 @@ export interface MapSaver {
    *  refuses a map somebody moved there. */
   restoreAndSave(): Promise<SaveOutcome>;
   /** The map as it is open now in one zip, as a save of it now would leave the store, which it does
-   *  not write: the stored map itself once a save stored every change. Null when the worker could
-   *  not write the zip. */
-  exportZip(): Promise<Uint8Array<ArrayBuffer> | null>;
+   *  not write: the stored map itself once a save stored every change; or the file of a picture or
+   *  recording it lists that the editor lacks, or a failure. */
+  exportZip(): Promise<ZipExport>;
   /** Whether a field holds typing of the map the model has not taken yet, which no save holds. */
   readonly typing: boolean;
   /** Tells whether a field holds typing of the map the model has not taken yet. */
@@ -346,7 +347,10 @@ export function createMapSaver(deps: MapSaverDeps): MapSaver {
         }),
         null,
       );
-      return response.kind === 'exported' ? response.zip : null;
+      if (response.kind === 'exported') return { kind: 'zip', zip: response.zip };
+      return response.kind === 'notExported'
+        ? { kind: 'missing', file: response.missing }
+        : { kind: 'failed' };
     },
     get typing() {
       return typing;

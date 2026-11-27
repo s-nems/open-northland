@@ -11,15 +11,16 @@ import { MAX_INSTALLED_MAP_BYTES } from '../../../src/content/map-source/install
 import { loweringRowsOf } from '../../../src/entries/editor/save/lowering-rows.js';
 import { servedMap } from '../../../src/entries/editor/save/open.js';
 import { createMapSaver } from '../../../src/entries/editor/save/saver.js';
-import { libraryClientOver } from '../../entries/editor/library/support.js';
+import { contents, libraryClientOver } from '../../entries/editor/library/support.js';
 import { directLink, storeRevision, watchedStorage } from '../../entries/editor/save/support.js';
 import { hasRealIr, mapsDir, rawIrUnderTest } from '../helpers.js';
 
 /**
  * A map moves between machines in its zip as the library holds it: a map saved into one library,
- * written to a zip and read into an empty one comes back under its own id with every document and
- * file byte for byte, a small map, a campaign map with its sub-maps, pictures and recordings, and a
- * map of the largest size the editor makes.
+ * written to a zip and read into an empty one comes in as a new map whose documents equal the
+ * stored ones but for its identity and whose files are byte for byte the same, a small map, a
+ * campaign map with its sub-maps, pictures and recordings, and a map of the largest size the editor
+ * makes.
  */
 
 vi.mock('../../../src/content/map-source/index.js', async (original) => ({
@@ -96,7 +97,7 @@ describe.skipIf(!hasRealIr())('a map in its zip', () => {
     [CAMPAIGN, false],
     [SMALL, true],
   ] as const)(
-    '%s (largest size: %s) reads into an empty library with every file byte for byte',
+    '%s (largest size: %s) reads into an empty library with its documents and files',
     async (mapId, largest) => {
       const ir = rawIrUnderTest() as ContentIr;
       const names = mapContentNamesOf(ir);
@@ -124,8 +125,9 @@ describe.skipIf(!hasRealIr())('a map in its zip', () => {
         copyTitle: async () => null,
       });
       expect(await saver.save()).toMatchObject({ saved: true, mapId: COPY.id });
-      const zip = await libraryClientOver(from.open, content, names).exportZip(COPY.id);
-      if (zip === null) throw new Error('the saved map was not written to a zip');
+      const written = await libraryClientOver(from.open, content, names).exportZip(COPY.id);
+      if (written.kind !== 'zip') throw new Error('the saved map was not written to a zip');
+      const { zip } = written;
       const source = await from.storage.readMap(COPY.id);
       const terrain = JSON.parse(new TextDecoder().decode(source.files.get('.json')));
       expect(terrain.width).toBe(largest ? LARGEST_SIDE : served.map.main.terrain.width);
@@ -136,13 +138,14 @@ describe.skipIf(!hasRealIr())('a map in its zip', () => {
 
       vi.stubGlobal('indexedDB', new IDBFactory());
       const into = watchedStorage(MAX_INSTALLED_MAP_BYTES);
+      const imported = crypto.randomUUID();
       const outcome = await libraryClientOver(into.open, content, names).importZip(
         new Blob([zip]),
-        { ...COPY, id: crypto.randomUUID() },
+        { ...COPY, id: imported },
         [],
       );
-      expect(outcome).toMatchObject({ imported: true, map: { mapId: COPY.id, copied: false } });
-      expect((await into.storage.readMap(COPY.id)).files).toEqual(source.files);
+      expect(outcome).toMatchObject({ imported: true, map: { mapId: imported, renamed: false } });
+      expect(contents((await into.storage.readMap(imported)).files)).toEqual(contents(source.files));
     },
     ROUND_TRIP_TIMEOUT_MS,
   );

@@ -2,6 +2,7 @@ import type { LoweringRows, MapContentNames, MetaDocument } from '@open-northlan
 import type { CopyStamp } from '@open-northland/editor/io';
 import type { MapZipRefusal } from '@open-northland/map-import/map-zip';
 import type { CheckedStage } from '../../../content/map-source/installed.js';
+import type { MissingFile } from '../map-file/refusal.js';
 import type { MapLoad } from '../save/documents.js';
 import type { SaveFailure } from '../save/protocol.js';
 
@@ -81,7 +82,10 @@ export type LibraryResponse =
   | { readonly kind: 'loaded'; readonly id: number; readonly load: MapLoad }
   | { readonly kind: 'copied'; readonly id: number; readonly mapId: string }
   | { readonly kind: 'refused'; readonly id: number; readonly failure: CopyFailure }
-  /** The zip of a library map, its buffer transferred; null when the library holds the map no more. */
-  | { readonly kind: 'exported'; readonly id: number; readonly zip: Uint8Array<ArrayBuffer> | null }
+  /** The zip of a library map, its buffer transferred. */
+  | { readonly kind: 'exported'; readonly id: number; readonly zip: Uint8Array<ArrayBuffer> }
+  /** No zip: the map lists a picture or recording its store lacks, or, null, the library holds the
+   *  map no more. */
+  | { readonly kind: 'notExported'; readonly id: number; readonly missing: MissingFile | null }
   | { readonly kind: 'imported'; readonly id: number; readonly map: ImportedMap }
   | { readonly kind: 'notImported'; readonly id: number; readonly failure: ImportFailure };

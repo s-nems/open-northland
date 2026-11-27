@@ -1,11 +1,15 @@
 import {
   type AssetId,
+  assetSuffix,
   type LoweringRows,
+  MAP_DOCUMENT_SUFFIXES,
   type MapAssetFile,
   type MapContentNames,
   type MapFileSuffix,
+  MetaDocument,
   validateMap,
 } from '@open-northland/data/map-format';
+import { assetUses } from '@open-northland/editor/assets';
 import { copyAsEditorMap, saveMap, storedMapOf } from '@open-northland/editor/io';
 import { openMapModel } from '@open-northland/editor/model';
 import { MAX_MAP_ZIP_BYTES, mapZip, readMapZip } from '@open-northland/map-import/map-zip';
@@ -17,7 +21,9 @@ import {
   MapStorageFullError,
 } from '../../../content/map-source/installed.js';
 import type { InstalledMapStore } from '../../../content/map-source/store.js';
+import type { MissingFile } from '../map-file/refusal.js';
 import { copyTitle } from '../save/copy-name.js';
+import { loadMapDocuments } from '../save/documents.js';
 import { editorRecord, savedFiles } from '../save/record.js';
 import type { SaveStore } from '../save/serve.js';
 import type { ImportedMap, ImportFailure, LibraryRequest } from './protocol.js';
@@ -29,11 +35,16 @@ export class ImportRefused extends Error {
   }
 }
 
-/** The zip of `record`'s map, every file its record lists as the store serves it. */
+/**
+ * The zip of `record`'s map, every file its record lists as the store serves it; or, for a map that
+ * lists a picture or recording its store lacks, that file, named by where the map uses it as its
+ * documents read against `names`: the import refuses a map without it.
+ */
 export async function storedMapZip(
   store: InstalledMapStore,
   record: InstalledMapRecord,
-): Promise<Uint8Array<ArrayBuffer>> {
+  names: MapContentNames,
+): Promise<Uint8Array<ArrayBuffer> | MissingFile> {
   const fetchFile = store.fetchFor(record);
   const files = new Map<MapFileSuffix, Uint8Array>();
   for (const suffix of record.suffixes) {
@@ -41,7 +52,15 @@ export async function storedMapZip(
     if (!response.ok) throw new Error(`The stored map lacks its file ${suffix}`);
     files.set(suffix, new Uint8Array(await response.arrayBuffer()));
   }
-  return mapZip(record.mapId, files);
+  const meta = files.get(MAP_DOCUMENT_SUFFIXES.meta);
+  if (meta === undefined) throw new Error('The stored map has no meta document');
+  const { assets } = MetaDocument.parse(JSON.parse(new TextDecoder().decode(meta)));
+  const lacking = assets.find((asset) => !record.suffixes.some((suffix) => suffix === assetSuffix(asset)));
+  if (lacking === undefined) return mapZip(record.mapId, files);
+  const loaded = await loadMapDocuments(record.mapId, names, fetchFile);
+  const use =
+    loaded.map === null ? undefined : assetUses(openMapModel(loaded.map, loaded.assets)).get(lacking.id)?.[0];
+  return { type: lacking.type, use: use ?? null };
 }
 
 /** What an import reads a map with: the store it goes into, the content rows its listing row is

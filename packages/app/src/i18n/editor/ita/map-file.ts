@@ -10,6 +10,15 @@ export const mapFile = {
     "File «{file}» salvato con la mappa com'è aperta ora. In «Le mie mappe» resta l'ultimo salvataggio.",
   savedCopy: 'File «{file}» salvato. Questa copia non è ancora in «Le mie mappe».',
   saveFailed: 'Non è stato possibile salvare il file con la mappa.',
+  missing: {
+    mapPicture: "Il file non è stato salvato: manca l'immagine della mappa.",
+    picture: "Il file non è stato salvato: manca un'immagine della pagina di briefing «{page}».",
+    recording:
+      'Il file non è stato salvato: manca una registrazione ({language}) della pagina di briefing «{page}».',
+    unusedPicture: "Il file non è stato salvato: manca un'immagine elencata dalla mappa.",
+    unusedRecording: 'Il file non è stato salvato: manca una registrazione elencata dalla mappa.',
+    fix: 'Aggiungilo di nuovo o rimuovilo in «{stage}», nella scheda «{tab}».',
+  },
   loadTip: 'Una mappa salvata in precedenza con «Salva su file», su questo o un altro computer.',
   loading: 'Carico «{file}»…',
   loaded: 'Mappa «{name}» caricata.',

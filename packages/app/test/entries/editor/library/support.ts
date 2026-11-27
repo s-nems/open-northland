@@ -1,4 +1,4 @@
-import type { LoweringRows, MapContentNames } from '@open-northland/data/map-format';
+import type { LoweringRows, MapContentNames, MapFileSuffix } from '@open-northland/data/map-format';
 import { CONTENT_NAMES } from '../../../../../editor/test/fixtures/map.js';
 import { LOWERING } from '../../../../../editor/test/io/support.js';
 import { createLibraryClient, type LibraryClient } from '../../../../src/entries/editor/library/client.js';
@@ -53,4 +53,17 @@ export function libraryClientOver(
     desktopPort: () => null,
     revision: storeRevision,
   });
+}
+
+/** The documents of a stored map as they read beside who the map is: no header names a map, and the
+ *  meta document holds no identity or origin, which an imported map takes of its own. */
+export function contents(files: ReadonlyMap<MapFileSuffix, Uint8Array>): Map<MapFileSuffix, unknown> {
+  const decoder = new TextDecoder();
+  return new Map(
+    [...files].map(([suffix, bytes]) => {
+      if (suffix.startsWith('.asset-')) return [suffix, bytes];
+      const { identity: _identity, origin: _origin, ...document } = JSON.parse(decoder.decode(bytes));
+      return [suffix, { ...document, header: { ...document.header, map: '' } }];
+    }),
+  );
 }

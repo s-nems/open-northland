@@ -16,6 +16,7 @@ import {
 } from '../../../i18n/index.js';
 import { deliverMapFile, mapFileName } from '../map-file/deliver.js';
 import { createMapFileLoad } from '../map-file/load.js';
+import { missingFileText } from '../map-file/refusal.js';
 import { copyTitle } from '../save/copy-name.js';
 import { type EditorDialog, openEditorDialog } from '../shell/dialog.js';
 import { menuButton } from '../shell/help.js';
@@ -191,13 +192,17 @@ export function createLibrary(deps: LibraryDeps): Library {
     exporting.add(record.mapId);
     render();
     try {
-      const zip = await deps.worker.exportZip(record.mapId).catch(() => null);
-      if (zip === null) {
-        toast(fileWords.saveFailed);
+      const written = await deps.worker.exportZip(record.mapId);
+      if (written.kind !== 'zip') {
+        toast(
+          written.kind === 'missing'
+            ? missingFileText(written.file, deps.words, messages().mainMenu.settings.languageNames)
+            : fileWords.saveFailed,
+        );
         return;
       }
       const draft = (record.editor?.check.refused.length ?? 0) > 0;
-      const delivered = await deliverMapFile(zip, mapFileName(card.name, draft, fileWords));
+      const delivered = await deliverMapFile(written.zip, mapFileName(card.name, draft, fileWords));
       if (delivered.kind === 'saved') toast(formatMessage(fileWords.saved, { file: delivered.name }));
       else if (delivered.kind === 'failed') toast(fileWords.saveFailed);
     } finally {

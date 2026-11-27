@@ -8,6 +8,7 @@ import {
   type MapFileSuffix,
   MetaDocument,
 } from '@open-northland/data/map-format';
+import { assetUses } from '@open-northland/editor/assets';
 import { copyAsEditorMap, type SavedMap, saveMap, storedMapOf, storedTexts } from '@open-northland/editor/io';
 import type { DocumentRef, MapContent } from '@open-northland/editor/model';
 import { mapZip } from '@open-northland/map-import/map-zip';
@@ -19,6 +20,7 @@ import {
   MapStorageFullError,
 } from '../../../content/map-source/installed.js';
 import type { InstalledMapStore } from '../../../content/map-source/store.js';
+import type { MissingFile } from '../map-file/refusal.js';
 import { changed } from './changes.js';
 import type { SaveFailure, SaveRequest, SaveResponse } from './protocol.js';
 import { editorRecord, savedFiles } from './record.js';
@@ -90,8 +92,10 @@ export function serveSaves(port: SavePort, deps: SaveServerDeps): void {
       try {
         if (opened === null) throw new Error('a save was asked for before its map');
         if (data.kind === 'export') {
-          const zip = await exported(opened, data);
-          port.postMessage({ kind: 'exported', id: data.id, zip }, [zip.buffer]);
+          const written = await exported(opened, data);
+          if (written instanceof Uint8Array)
+            port.postMessage({ kind: 'exported', id: data.id, zip: written }, [written.buffer]);
+          else port.postMessage({ kind: 'notExported', id: data.id, missing: written });
         } else port.postMessage(await save(opened, data, deps));
       } catch (error) {
         port.postMessage({ kind: 'refused', id: data.id, failure: failureOf(error) });
@@ -106,10 +110,17 @@ type ExportOrder = Extract<SaveRequest, { kind: 'export' }>;
 /**
  * The map as a save of it now would leave the store, as one zip, written nowhere: the stored map
  * itself while the editor holds nothing a save has not stored, the map as it is open otherwise, and
- * a map the store holds nothing of, or no longer as the editor opened it, as it is open alone.
+ * a map the store holds nothing of, or no longer as the editor opened it, as it is open alone. A map
+ * that lists a picture or recording the editor holds no file of gives the first such file instead.
  */
-async function exported(session: Session, order: ExportOrder): Promise<Uint8Array<ArrayBuffer>> {
+async function exported(
+  session: Session,
+  order: ExportOrder,
+): Promise<Uint8Array<ArrayBuffer> | MissingFile> {
   for (const change of order.changes) session.map = changed(session.map, change);
+  const lacking = session.map.meta.assets.find((asset) => !order.assets.has(asset.id));
+  if (lacking !== undefined)
+    return { type: lacking.type, use: assetUses(session.map).get(lacking.id)?.[0] ?? null };
   if (session.unread !== null) {
     try {
       session.stored = await readStored(session, session.unread, false);
@@ -134,7 +145,9 @@ async function exported(session: Session, order: ExportOrder): Promise<Uint8Arra
   for (const asset of session.map.meta.assets) {
     const suffix = assetSuffix(asset);
     const file = order.assets.get(asset.id);
-    if (file !== undefined && isMapFileSuffix(suffix)) files.set(suffix, file.bytes);
+    if (file === undefined || !isMapFileSuffix(suffix))
+      throw new Error(`save: ${suffix} names no asset file`);
+    files.set(suffix, file.bytes);
   }
   return mapZip(session.map.meta.identity.id, files);
 }

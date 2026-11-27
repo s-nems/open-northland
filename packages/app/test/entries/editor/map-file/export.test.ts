@@ -4,13 +4,23 @@ import {
   createOpenMapExport,
   type OpenMapExportDeps,
 } from '../../../../src/entries/editor/map-file/export.js';
+import type { MissingFile } from '../../../../src/entries/editor/map-file/refusal.js';
 import type { SaveFailure } from '../../../../src/entries/editor/save/protocol.js';
 import { type EditorMessages, loadEditorMessages } from '../../../../src/i18n/editor/index.js';
 
-let words: EditorMessages['mapFile'];
+let words: EditorMessages;
 beforeAll(async () => {
-  words = (await loadEditorMessages('pol')).mapFile;
+  words = await loadEditorMessages('pol');
 });
+const LANGUAGE_NAMES = {
+  pol: 'polski',
+  eng: 'angielski',
+  ger: 'niemiecki',
+  rus: 'rosyjski',
+  ita: 'włoski',
+  chs: 'chiński',
+  cht: 'chiński tradycyjny',
+} as const;
 
 const ZIP = new Uint8Array([0x50, 0x4b]);
 
@@ -22,6 +32,7 @@ function opened(state: {
   refuses?: SaveFailure;
   delivered?: Delivered;
   zip?: null;
+  missing?: MissingFile;
 }) {
   const done = { saves: 0, zips: 0, delivered: [] as string[], toasts: [] as string[] };
   const saver: OpenMapExportDeps['saver'] = {
@@ -40,11 +51,13 @@ function opened(state: {
     },
     async exportZip() {
       done.zips += 1;
-      return state.zip === null ? null : ZIP;
+      if (state.missing !== undefined) return { kind: 'missing', file: state.missing };
+      return state.zip === null ? { kind: 'failed' } : { kind: 'zip', zip: ZIP };
     },
   };
   const exporter = createOpenMapExport({
-    words,
+    editorWords: words,
+    languageNames: LANGUAGE_NAMES,
     saver,
     name: () => 'Dolina',
     draft: () => false,
@@ -108,6 +121,27 @@ describe('„Zapisz do pliku” of the open map', () => {
     const closed = opened({ stored: true, unsaved: false, delivered: { kind: 'cancelled' } });
     await closed.exporter.saved(closed.toast);
     expect(closed.done.toasts).toEqual([]);
+  });
+
+  it('writes no file of a map that lists a picture or recording it lacks, and says which and where to put it back', async () => {
+    const page = { kind: 'page', subMap: null, page: 'pg1', label: 'Strona 1', at: 1, of: 1 } as const;
+    const recording = opened({
+      stored: true,
+      unsaved: false,
+      missing: { type: 'audio/ogg', use: { ...page, language: 'pol' } },
+    });
+    await recording.exporter.saved(recording.toast);
+    expect(recording.done.delivered).toEqual([]);
+    expect(recording.done.toasts).toEqual([
+      'Nie zapisano pliku: brakuje nagrania (polski) ze strony odprawy „Strona 1”. Wstaw go ponownie albo usuń w „Teksty i pliki”, na karcie „Pliki”.',
+    ]);
+    const picture = opened({
+      stored: true,
+      unsaved: false,
+      missing: { type: 'image/png', use: { kind: 'mapPicture' } },
+    });
+    await picture.exporter.asOpen(picture.toast);
+    expect(picture.done.toasts[0]).toMatch(/^Nie zapisano pliku: brakuje obrazu mapy\./);
   });
 
   it('writes one file for presses that come while one is written', async () => {

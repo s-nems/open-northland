@@ -10,6 +10,15 @@ export const mapFile = {
     'Datei „{file}“ mit der Karte gespeichert, wie sie jetzt geöffnet ist. In „Meine Karten“ bleibt der letzte Speicherstand.',
   savedCopy: 'Datei „{file}“ gespeichert. Diese Kopie ist noch nicht in „Meine Karten“.',
   saveFailed: 'Die Datei mit der Karte ließ sich nicht speichern.',
+  missing: {
+    mapPicture: 'Die Datei wurde nicht gespeichert: Das Bild der Karte fehlt.',
+    picture: 'Die Datei wurde nicht gespeichert: Ein Bild der Einleitungsseite „{page}“ fehlt.',
+    recording:
+      'Die Datei wurde nicht gespeichert: Eine Aufnahme ({language}) der Einleitungsseite „{page}“ fehlt.',
+    unusedPicture: 'Die Datei wurde nicht gespeichert: Ein Bild, das die Karte nennt, fehlt.',
+    unusedRecording: 'Die Datei wurde nicht gespeichert: Eine Aufnahme, die die Karte nennt, fehlt.',
+    fix: 'Füge es in „{stage}“ auf dem Reiter „{tab}“ neu hinzu oder entferne es.',
+  },
   loadTip:
     'Eine Karte, die früher mit „In Datei speichern“ gespeichert wurde, auf diesem oder einem anderen Computer.',
   loading: 'Lade „{file}“…',

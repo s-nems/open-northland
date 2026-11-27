@@ -1,5 +1,6 @@
 import type { LoweringRows, MapContentNames, MetaDocument } from '@open-northland/data/map-format';
 import type { CopyStamp } from '@open-northland/editor/io';
+import type { ZipExport } from '../map-file/refusal.js';
 import type { MapLoad } from '../save/documents.js';
 import type { CopyFailure, ImportedMap, ImportFailure, LibraryRequest, LibraryResponse } from './protocol.js';
 
@@ -39,8 +40,9 @@ export interface LibraryClient {
   load(mapId: string): Promise<MapLoad>;
   /** Stores map `mapId`, as the list showed it at store revision `revision`, as the new map `copy`. */
   copy(mapId: string, revision: string, copy: CopyStamp): Promise<CopyOutcome>;
-  /** Library map `mapId` as one zip, as the store holds it; null when the library holds it no more. */
-  exportZip(mapId: string): Promise<Uint8Array<ArrayBuffer> | null>;
+  /** Library map `mapId` as one zip, as the store holds it; a failure when the library holds it no
+   *  more. */
+  exportZip(mapId: string): Promise<ZipExport>;
   /** Reads the map of `file` into the library as the new map `copy`, its title clear of `taken`. */
   importZip(file: Blob, copy: CopyStamp, taken: readonly MetaDocument['title'][]): Promise<ImportOutcome>;
   dispose(): void;
@@ -118,10 +120,11 @@ export function createLibraryClient(deps: LibraryClientDeps): LibraryClient {
     },
     async exportZip(mapId) {
       const response = await ask((id) => ({ kind: 'export', id, mapId }));
-      if (response instanceof Error) throw response;
-      if (response.kind !== 'exported')
-        throw new Error(`the library worker answered an export with ${response.kind}`);
-      return response.zip;
+      if (response instanceof Error) return { kind: 'failed' };
+      if (response.kind === 'exported') return { kind: 'zip', zip: response.zip };
+      if (response.kind === 'notExported' && response.missing !== null)
+        return { kind: 'missing', file: response.missing };
+      return { kind: 'failed' };
     },
     async importZip(file, copy, taken) {
       const response = await ask((id) => ({

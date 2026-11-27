@@ -18,6 +18,7 @@ import {
   createInstalledMapStore,
   type InstalledMapStorage,
 } from '../../../../src/content/map-source/store.js';
+import type { ZipExport } from '../../../../src/entries/editor/map-file/refusal.js';
 import { copyTitle } from '../../../../src/entries/editor/save/copy-name.js';
 import type { SaveStore } from '../../../../src/entries/editor/save/serve.js';
 import { desktopMapStoreOver } from '../../../../src/view/platform/desktop-bridge.js';
@@ -48,8 +49,9 @@ const retitle = (model: MapModel, title: string): void =>
   model.setMeta({ ...model.meta, title: { pol: title } }, ['texts']);
 
 /** What a zip of the open map holds: its documents' files, and the map they read as. */
-async function unzipped(zip: Uint8Array | null) {
-  if (zip === null) throw new Error('no zip was written');
+async function unzipped(written: ZipExport) {
+  if (written.kind !== 'zip') throw new Error(`no zip was written (${written.kind})`);
+  const { zip } = written;
   const read = await readMapZip(zip);
   if (!read.ok) throw new Error(`the zip does not read: ${read.refusal}`);
   const map = validateMap(
@@ -816,6 +818,24 @@ describe('the open map written to a zip', () => {
     await saver.save();
     expect(commits).toHaveLength(written + 1);
     expect(storedDocuments((await storedMap(storage, COPY_ID)).files)).toEqual(zipped.files);
+  });
+
+  it('writes no zip of a map that lists a picture the editor holds no file of, and names where it shows', async () => {
+    const { open } = watchedStorage();
+    const model = copiedModel();
+    const absent = 'abcdef0123456789';
+    model.setMeta(
+      {
+        ...model.meta,
+        picture: absent,
+        assets: [{ id: absent, type: 'image/png', bytes: PNG.byteLength, width: 1, height: 1 }],
+      },
+      ['texts'],
+    );
+    expect(await saverOf(model, false, () => directLink(open)).exportZip()).toEqual({
+      kind: 'missing',
+      file: { type: 'image/png', use: { kind: 'mapPicture' } },
+    });
   });
 
   it('holds a copy the library has nothing of, and the map as open after the store refused its save', async () => {

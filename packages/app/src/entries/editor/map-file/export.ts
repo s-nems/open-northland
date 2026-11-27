@@ -1,11 +1,15 @@
+import type { Language } from '@open-northland/data';
 import type { EditorMessages } from '../../../i18n/editor/index.js';
 import { formatMessage } from '../../../i18n/index.js';
 import { mayRetry } from '../save/protocol.js';
 import type { MapSaver } from '../save/saver.js';
 import { type Delivered, deliverMapFile, mapFileName } from './deliver.js';
+import { missingFileText } from './refusal.js';
 
 export interface OpenMapExportDeps {
-  readonly words: EditorMessages['mapFile'];
+  readonly editorWords: EditorMessages;
+  /** Each language's name in the author's language. */
+  readonly languageNames: Readonly<Record<Language, string>>;
   readonly saver: Pick<MapSaver, 'stored' | 'unsaved' | 'failure' | 'save' | 'exportZip'>;
   /** The open map's name in the author's language; null without one. */
   readonly name: () => string | null;
@@ -27,15 +31,22 @@ export interface OpenMapExport {
 }
 
 export function createOpenMapExport(deps: OpenMapExportDeps): OpenMapExport {
-  const { words, saver } = deps;
+  const { saver } = deps;
+  const words = deps.editorWords.mapFile;
   const deliver = deps.deliver ?? deliverMapFile;
   let running: Promise<void> | null = null;
   const write = async (toast: (text: string) => void): Promise<void> => {
     // What the library holds of the map at the moment the zip is asked for.
     const asStored = saver.stored && !saver.unsaved;
-    const zip = await saver.exportZip();
+    const written = await saver.exportZip();
+    if (written.kind === 'missing') {
+      toast(missingFileText(written.file, deps.editorWords, deps.languageNames));
+      return;
+    }
     const delivered: Delivered =
-      zip === null ? { kind: 'failed' } : await deliver(zip, mapFileName(deps.name(), deps.draft(), words));
+      written.kind === 'failed'
+        ? { kind: 'failed' }
+        : await deliver(written.zip, mapFileName(deps.name(), deps.draft(), words));
     if (delivered.kind === 'failed') toast(words.saveFailed);
     else if (delivered.kind === 'saved') {
       const said = asStored ? words.saved : saver.stored ? words.savedAsOpen : words.savedCopy;

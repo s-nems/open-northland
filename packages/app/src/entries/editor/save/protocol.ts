@@ -14,6 +14,7 @@ import type {
   TerrainLanes,
   TerrainNames,
 } from '@open-northland/editor/model';
+import type { MissingFile } from '../map-file/refusal.js';
 
 /** One document as it changed since the save before: a value document whole, a terrain as the lanes
  *  and dictionaries that changed, each whole, with its size, which a resize changes, and its fish. */
@@ -116,4 +117,6 @@ export type SaveResponse =
     }
   | { readonly kind: 'refused'; readonly id: number; readonly failure: SaveFailure }
   /** The map as one zip, its buffer transferred. */
-  | { readonly kind: 'exported'; readonly id: number; readonly zip: Uint8Array<ArrayBuffer> };
+  | { readonly kind: 'exported'; readonly id: number; readonly zip: Uint8Array<ArrayBuffer> }
+  /** No zip, since the map lists a picture or recording the editor holds no file of. */
+  | { readonly kind: 'notExported'; readonly id: number; readonly missing: MissingFile };
