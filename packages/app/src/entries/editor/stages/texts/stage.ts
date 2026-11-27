@@ -762,7 +762,9 @@ export function createTextsStage(deps: TextsStageDeps): TextsStage {
   return {
     element: root,
     openPopover() {
-      return dialog ?? pages.dialog() ?? files.dialog ?? bar.openPopover();
+      // A dialog takes the keys only while it is open: the browser tells it closed a task later.
+      const open = dialog?.element.open === true ? dialog : null;
+      return open ?? pages.dialog() ?? files.dialog ?? bar.openPopover();
     },
     returned() {
       if (left !== null) tableView.focus(left);

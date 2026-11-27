@@ -534,6 +534,20 @@ describe('the „Mapa” tab', () => {
     expect(model.main.script).toBe(script);
   });
 
+  it('gives the keys back as the kind dialog closes, before the browser says it closed', async () => {
+    const { stage } = await open();
+    click(tabNamed('Mapa'));
+    // A browser fires a dialog's close event a task after it closed.
+    HTMLDialogElement.prototype.close = function (this: HTMLDialogElement) {
+      this.open = false;
+      setTimeout(() => this.dispatchEvent(new Event('close')));
+    };
+    click(buttonNamed('Potyczka'));
+    expect(stage.openPopover()).toBeDefined();
+    click(buttonNamed('Zmień na: Potyczka'));
+    expect(stage.openPopover()).toBeUndefined();
+  });
+
   it('folds author and music away on a skirmish', async () => {
     await open('skirmish');
     click(tabNamed('Mapa'));

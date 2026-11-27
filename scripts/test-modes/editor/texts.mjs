@@ -181,7 +181,31 @@ async function passFiles(pass) {
 /** The meta document and the script as text, which an undo gives back exactly. */
 const kindDocuments = () => {
   const { model } = window.__opennorthlandEditor;
-  return { kind: model.meta.kind, text: JSON.stringify([model.meta, model.main.script]) };
+  return {
+    kind: model.meta.kind,
+    text: JSON.stringify([model.meta, model.main.script]),
+    meta: Object.fromEntries(Object.entries(model.meta).map(([key, value]) => [key, JSON.stringify(value)])),
+    script: Object.fromEntries(
+      Object.entries(model.main.script).map(([key, value]) => [key, JSON.stringify(value)]),
+    ),
+  };
+};
+
+/** The fields of the meta document and the script that differ from `before`, the next undo step and
+ *  what holds the keyboard. */
+const differing = (before) => {
+  const { model, history } = window.__opennorthlandEditor;
+  const at = document.activeElement;
+  const fields = (document, held, name) =>
+    [...new Set([...Object.keys(document), ...Object.keys(held)])]
+      .filter((key) => JSON.stringify(document[key]) !== held[key])
+      .map((key) => `${name}.${key}`);
+  return [
+    ...fields(model.meta, before.meta, 'meta'),
+    ...fields(model.main.script, before.script, 'script'),
+    `next undo ${history.nextUndo?.name.key ?? 'none'}`,
+    `keyboard on ${at?.tagName ?? 'nothing'}.${at?.className ?? ''}`,
+  ];
 };
 
 /** „Rodzaj mapy” turns the map into the other kind after its dialog, as one step of the stage whose
@@ -213,7 +237,10 @@ export async function passKind(pass) {
     const { model } = window.__opennorthlandEditor;
     return JSON.stringify([model.meta, model.main.script]) === text;
   };
-  if (!(await holdsSoon(page, same, before))) fail('kind: its undo does not give back the documents exactly');
+  if (!(await holdsSoon(page, same, before)))
+    fail(
+      `kind: its undo does not give back the documents exactly (${(await page.evaluate(differing, before)).join(', ')})`,
+    );
   await page.keyboard.press('Control+Shift+z');
   if (!(await holdsSoon(page, kindIs, other))) fail('kind: its redo does not change the kind again');
   await page.keyboard.press('Control+z');
