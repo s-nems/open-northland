@@ -739,6 +739,11 @@ export const objects = {
       few: 'In der Zwischenablage: {count} Objekte, auch auf einer anderen Karte einzufügen.',
       many: 'In der Zwischenablage: {count} Objekte, auch auf einer anderen Karte einzufügen.',
     },
+    copiedFrom: {
+      one: 'In der Zwischenablage: {count} Objekt von der Karte „{map}“.',
+      few: 'In der Zwischenablage: {count} Objekte von der Karte „{map}“.',
+      many: 'In der Zwischenablage: {count} Objekte von der Karte „{map}“.',
+    },
     nothingCopied: 'Die Zwischenablage ist leer.',
     ghostPaste: 'Klicke zum Einfügen',
     ghostMove: 'Loslassen zum Verschieben',

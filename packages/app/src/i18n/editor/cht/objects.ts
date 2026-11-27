@@ -699,6 +699,11 @@ export const objects = {
       few: '剪貼簿：{count} 個物體，也可貼到另一張地圖上。',
       many: '剪貼簿：{count} 個物體，也可貼到另一張地圖上。',
     },
+    copiedFrom: {
+      one: '剪貼簿：來自地圖「{map}」的 {count} 個物體。',
+      few: '剪貼簿：來自地圖「{map}」的 {count} 個物體。',
+      many: '剪貼簿：來自地圖「{map}」的 {count} 個物體。',
+    },
     nothingCopied: '剪貼簿是空的。',
     ghostPaste: '點擊即貼上',
     ghostMove: '放開即移動',

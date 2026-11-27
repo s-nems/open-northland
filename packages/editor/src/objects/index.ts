@@ -9,7 +9,7 @@ export {
   type OwnedKindOf,
   shownUnits,
 } from './census.js';
-export type { LeftOut } from './copies.js';
+export { type LeftOut, seatedOn } from './copies.js';
 export {
   type BuildingOn,
   type ErasedObjects,

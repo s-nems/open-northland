@@ -5,6 +5,7 @@ import { type MapModel, type MapScopeModel, NO_OBJECT } from '@open-northland/ed
 import {
   type CategoryFilter,
   type CensusKind,
+  copiedCount,
   freeNodes,
   isOwnedUnit,
   type LandscapeKind,
@@ -520,21 +521,25 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
     properties.show(unit !== undefined && isOwnedUnit(unit) ? unit : null);
     objectProperties.show(count === 1 && (unit === undefined || !isOwnedUnit(unit)) ? onlyThing(set) : null);
     summary.show(set);
-    const copied = deps.clipboard.held;
+    const held = deps.clipboard.held;
     selectPanel.show({
       filter: selectFilter,
       selected: count,
-      copied: copied === null ? null : copied.landscape.length + copied.shoals.length + copied.units.length,
+      copied:
+        held === null
+          ? null
+          : {
+              count: copiedCount(held.copied),
+              from: held.source.mapId === model.meta.identity.id ? null : held.source.title,
+            },
       pasting: selectTool.pasting(),
     });
     // A control the selection's change took away hands the keyboard to the panel.
-    const held = document.activeElement;
+    const focused = document.activeElement;
     const lost =
-      held === null ||
-      held === document.body ||
-      (held instanceof HTMLElement &&
-        root.contains(held) &&
-        (held.closest('[hidden]') !== null || isDisabled(held)));
+      focused === null ||
+      focused === document.body ||
+      (root.contains(focused) && focused.closest('[hidden]') !== null);
     if (open && lost) root.focus({ preventScroll: true });
   }
 
@@ -677,6 +682,7 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
   );
 
   show();
+  showSelection();
   return {
     element: root,
     opened() {
@@ -740,10 +746,6 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
     },
   };
 }
-
-/** Whether `control` is a button that takes no press now. */
-const isDisabled = (control: HTMLElement): boolean =>
-  control instanceof HTMLButtonElement && control.disabled;
 
 /** The nodes of the units one list holds and the other does not, or null where both hold the same. */
 function movedUnits(before: readonly LatticeNode[], after: readonly LatticeNode[]): NodeRange | null {

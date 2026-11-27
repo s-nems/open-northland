@@ -20,13 +20,15 @@ import {
   type SetRefusal,
   type SetRequest,
   type StepShift,
+  seatedOn,
   setSize,
   shiftBetween,
   shiftedNode,
 } from '@open-northland/editor/objects';
 import type { EditorMessages } from '../../../../../i18n/editor/index.js';
-import { formatMessage } from '../../../../../i18n/index.js';
+import { bcp47Tag, formatMessage, pluralForm } from '../../../../../i18n/index.js';
 import type { Tile } from '../../../../../view/picking.js';
+import { mapNameOf, shownMapText } from '../../../shell/map-text.js';
 import type { ToolHint } from '../../../shell/mouse-line.js';
 import { createSelectInput, type SelectPointer } from '../../../shell/select-input.js';
 import { leftOutText } from '../../../units/left-out.js';
@@ -108,6 +110,8 @@ export function createSelectTool(deps: SelectToolDeps): SelectTool {
   const { model, map } = deps;
   const words = deps.words.objects;
   const own = words.select;
+  /** The words a region's paste says of what stays behind, which a paste of objects says alike. */
+  const region = deps.words.terrain.region;
   let selection: ObjectSet = NO_OBJECTS;
   let mode: 'select' | 'paste' = 'select';
   /** The node a press took hold of the selection on, while its drag lasts, and the nodes of the things
@@ -176,10 +180,33 @@ export function createSelectTool(deps: SelectToolDeps): SelectTool {
       ring: null,
       amount: null,
       refusal: why,
-      note: why === null ? (mode === 'paste' ? own.ghostPaste : own.ghostMove) : null,
+      note:
+        why === null
+          ? (mode === 'paste' ? [own.ghostPaste, ...lackingText()] : [own.ghostMove]).join(region.ghostJoint)
+          : null,
     });
   };
   const sameNode = (a: Tile, b: Tile): boolean => a.col === b.col && a.row === b.row;
+  /** What a paste of the clipboard leaves out on this map, as the region's ghost says it before the
+   *  click: the units of a seat the map lacks and the owner of such a seat's walls and gates. */
+  const lackingText = (): string[] => {
+    const copied = deps.clipboard.held?.copied;
+    if (copied === undefined) return [];
+    const seats = new Set(model.main.script.seats.map((entry) => entry.seat));
+    const seatless = copied.units.filter(({ thing }) => !seatedOn(seats, thing.seat)).length;
+    const unowned = copied.landscape.filter(
+      ({ thing }) => thing.owner !== null && !seats.has(thing.owner),
+    ).length;
+    const tag = bcp47Tag();
+    return [
+      ...(seatless === 0
+        ? []
+        : [formatMessage(pluralForm(seatless, region.ghostSeatless, tag), { count: seatless })]),
+      ...(unowned === 0
+        ? []
+        : [formatMessage(pluralForm(unowned, region.ghostUnowned, tag), { count: unowned })]),
+    ];
+  };
 
   /** The nodes the things of `set` stand on. */
   const nodesOf = (set: ObjectSet): ReadonlySet<number> => {
@@ -207,7 +234,7 @@ export function createSelectTool(deps: SelectToolDeps): SelectTool {
     if (hovered === null) return [];
     const at = { hx: hovered.col, hy: hovered.row };
     const { terrain } = model.main;
-    const copied = deps.clipboard.held;
+    const copied = deps.clipboard.held?.copied ?? null;
     let nodes: LatticeNode[] = [];
     if (mode === 'paste' && copied !== null) {
       if (!copyFits(copied, at, terrain.width, terrain.height)) return null;
@@ -309,7 +336,7 @@ export function createSelectTool(deps: SelectToolDeps): SelectTool {
     });
   };
   const pasteAt = (at: Tile): void => {
-    const copied = deps.clipboard.held;
+    const copied = deps.clipboard.held?.copied ?? null;
     if (copied === null) return;
     const edit = planAt({ kind: 'paste', copied, at: { hx: at.col, hy: at.row } }, at);
     if (edit !== null) commit(edit);
@@ -410,7 +437,11 @@ export function createSelectTool(deps: SelectToolDeps): SelectTool {
         deps.toast(own.needsSelection);
         return;
       }
-      deps.clipboard.held = copied;
+      const { meta } = model;
+      deps.clipboard.held = {
+        copied,
+        source: { mapId: meta.identity.id, title: shownMapText(mapNameOf(meta) ?? meta.identity.id) },
+      };
       deps.changed();
       draw();
     },

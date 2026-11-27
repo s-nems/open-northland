@@ -731,6 +731,11 @@ export const objects = {
       few: 'Clipboard: {count} objects, to paste on another map too.',
       many: 'Clipboard: {count} objects, to paste on another map too.',
     },
+    copiedFrom: {
+      one: 'Clipboard: {count} object from the map “{map}”.',
+      few: 'Clipboard: {count} objects from the map “{map}”.',
+      many: 'Clipboard: {count} objects from the map “{map}”.',
+    },
     nothingCopied: 'The clipboard is empty.',
     ghostPaste: 'Click to paste',
     ghostMove: 'Release to move',

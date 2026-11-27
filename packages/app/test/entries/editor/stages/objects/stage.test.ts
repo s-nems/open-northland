@@ -785,6 +785,32 @@ describe('„Zaznacz” of the Objects stage', () => {
     other.stage.dispose();
   });
 
+  it('names the map a copy came from on another map, and says on the ghost which units stay behind there', async () => {
+    const clipboard = createObjectClipboard();
+    const first = await selectingStage(undefined, undefined, clipboard);
+    // The fixture's carrier of player 1 on node (4, 2).
+    click(first.canvas, 4, 2);
+    key('c', { ctrlKey: true });
+    first.stage.dispose();
+    const { map } = openedFixture();
+    const other = openMapModel({
+      ...map,
+      meta: { ...map.meta, identity: { ...map.meta.identity, id: '0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d' } },
+      main: {
+        ...map.main,
+        script: { ...map.main.script, seats: map.main.script.seats.filter((seat) => seat.seat !== 1) },
+      },
+    });
+    const { stage, canvas, seen } = await selectingStage(other, undefined, clipboard);
+    expect(
+      stage.element.querySelector('.editor-objects__select > .editor-note:last-child')?.textContent,
+    ).toBe('W schowku: 1 obiekt z mapy „Dolina”.');
+    key('v', { ctrlKey: true });
+    press(canvas, 'pointermove', EMPTY_AT.col, EMPTY_AT.row, 0);
+    expect(seen.ghosts.at(-1)).toBe('Kliknij, żeby wkleić. Bez 1 jednostki gracza, którego tu nie ma');
+    stage.dispose();
+  });
+
   it('moves the selection by a drag as one undo step, and refuses a drop onto another object', async () => {
     const { stage, model, history, canvas, seen } = await selectingStage();
     click(canvas, TREE_AT.col, TREE_AT.row);

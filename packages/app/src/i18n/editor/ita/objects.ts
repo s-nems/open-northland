@@ -733,6 +733,11 @@ export const objects = {
       few: 'Negli appunti: {count} oggetti, da incollare anche su un’altra mappa.',
       many: 'Negli appunti: {count} oggetti, da incollare anche su un’altra mappa.',
     },
+    copiedFrom: {
+      one: 'Negli appunti: {count} oggetto dalla mappa «{map}».',
+      few: 'Negli appunti: {count} oggetti dalla mappa «{map}».',
+      many: 'Negli appunti: {count} oggetti dalla mappa «{map}».',
+    },
     nothingCopied: 'Gli appunti sono vuoti.',
     ghostPaste: 'Clicca per incollare',
     ghostMove: 'Rilascia per spostare',

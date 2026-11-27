@@ -735,6 +735,11 @@ export const objects = {
       few: 'W schowku: {count} obiekty, do wklejenia też na innej mapie.',
       many: 'W schowku: {count} obiektów, do wklejenia też na innej mapie.',
     },
+    copiedFrom: {
+      one: 'W schowku: {count} obiekt z mapy „{map}”.',
+      few: 'W schowku: {count} obiekty z mapy „{map}”.',
+      many: 'W schowku: {count} obiektów z mapy „{map}”.',
+    },
     nothingCopied: 'Schowek jest pusty.',
     ghostPaste: 'Kliknij, żeby wkleić',
     ghostMove: 'Puść, żeby przenieść',

@@ -699,6 +699,11 @@ export const objects = {
       few: '剪贴板：{count} 个物体，也可粘贴到另一张地图上。',
       many: '剪贴板：{count} 个物体，也可粘贴到另一张地图上。',
     },
+    copiedFrom: {
+      one: '剪贴板：来自地图“{map}”的 {count} 个物体。',
+      few: '剪贴板：来自地图“{map}”的 {count} 个物体。',
+      many: '剪贴板：来自地图“{map}”的 {count} 个物体。',
+    },
     nothingCopied: '剪贴板是空的。',
     ghostPaste: '点击即粘贴',
     ghostMove: '松开即移动',

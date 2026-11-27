@@ -31,8 +31,9 @@ export interface SelectState {
   readonly filter: CategoryFilter;
   /** How many things are selected. */
   readonly selected: number;
-  /** How many things the clipboard holds, null for none. */
-  readonly copied: number | null;
+  /** How many things the clipboard holds and the title of the map they were copied on where it is
+   *  another; null for none. */
+  readonly copied: { readonly count: number; readonly from: string | null } | null;
   readonly pasting: boolean;
 }
 
@@ -91,11 +92,15 @@ export function createSelectPanel(deps: SelectPanelDeps): SelectPanel {
       const paste = buttons.find(({ action }) => action === 'paste')?.control;
       if (paste !== undefined) setAttribute(paste, 'aria-pressed', String(state.pasting));
       roving.rest();
+      const { copied } = state;
       write(
         held,
-        state.copied === null
+        copied === null
           ? own.nothingCopied
-          : formatMessage(pluralForm(state.copied, own.copied, tag), { count: state.copied }),
+          : formatMessage(pluralForm(copied.count, copied.from === null ? own.copied : own.copiedFrom, tag), {
+              count: copied.count,
+              map: copied.from ?? '',
+            }),
       );
     },
   };
