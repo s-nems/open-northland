@@ -100,7 +100,8 @@ export interface RecipeWriter {
   /** The script with what the recipe made so far. */
   script(): ScriptDocument;
   place<Kind extends PlaceKind>(choice: PlaceChoice<Kind>): PlaceIds[Kind] | null;
-  group(choice: GroupChoice, kind: GroupKind): GroupId | null;
+  /** A group of `kind`; a new one takes a number no group of a kind of `apart` carries either. */
+  group(choice: GroupChoice, kind: GroupKind, apart?: readonly GroupKind[]): GroupId | null;
   page(choice: PageChoice, label: string): PageId | null;
   /** A new text reading `typed`; null for a blank one too, which a recipe's form never sends. */
   text(typed: string): TextId | null;
@@ -178,7 +179,7 @@ export function writeRecipe(
       // The id takes the prefix of the place's own kind.
       return made.id as PlaceIds[typeof choice.place.kind];
     },
-    group(choice, kind) {
+    group(choice, kind, apart = []) {
       if (refused !== null) return null;
       if ('held' in choice) {
         const held = script.groups.some((each) => each.id === choice.held && each.kind === kind);
@@ -187,7 +188,7 @@ export function writeRecipe(
       const placed = (unit: UnitId): boolean => script.units.some((each) => each.id === unit);
       if (!choice.members.every(placed)) return refuse('gone');
       const same = script.groups.filter((each) => each.kind === kind);
-      const made = addGroup(script, kind, freeName(same, choice.label));
+      const made = addGroup(script, kind, freeName(same, choice.label), apart);
       if (made.id === null) return refuse(made.refused ?? 'noFreeId');
       script = made.script;
       for (const unit of choice.members) script = joinGroup(script, unit, made.id).script;

@@ -829,6 +829,14 @@ describe.skipIf(!hasRealIr())('recipes saved from the editor', () => {
         }).length;
       for (let tick = 0; tick < SLACK_SECONDS * SECOND && landed() < MEN; tick++) run(sim, log, 1);
       expect(landed()).toBe(MEN);
+      // The ship's commander, numbered as the ship and apart from the men, stays aboard.
+      const commanders = withMissionId(sim, ship).filter((entity) =>
+        sim.world.has(entity, components.Person),
+      );
+      expect(men).not.toBe(ship);
+      expect(commanders.map((entity) => sim.world.tryGet(entity, components.Rider)?.vehicle)).toEqual([
+        vessel,
+      ]);
       expect(problems(log)).toEqual([]);
     },
     TIMEOUT_MS,

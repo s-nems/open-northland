@@ -140,6 +140,23 @@ describe('„Posiłki”', () => {
     expect(script.folders.at(-1)?.rules.map((rule) => rule.label)).toEqual(['Posiłki', 'Posiłki wysiadają']);
   });
 
+  it('numbers the men and the ship apart, so the ship’s commander, who carries its number, is none of the men', () => {
+    const { model } = openWithScript(rulesScript());
+    const ship = { vehicleType: 'ship_small', seats: 19, at: { held: 'p1' }, board: { held: 'p1' } } as const;
+    // A vehicle group of the map holds the lowest number the people's own space lacks.
+    const { script } = model.main;
+    model.setDocument(
+      null,
+      'script',
+      { ...script, groups: [...script.groups, { id: 'g9', kind: 'vehicles', number: 1 }] },
+      ['rules'],
+    );
+    const written = swapped(model, reinforcements(model, { ...BY_LAND, ship, camera: false }, NAMES)).script;
+    const [men, vessel] = written.groups.slice(-2);
+    // The men skip 1, which the vehicles hold; the ship skips 1, its own space's, and 2, the men's.
+    expect([men?.kind, men?.number, vessel?.kind, vessel?.number]).toEqual(['people', 2, 'vehicles', 3]);
+  });
+
   it('refuses no men, or more than the ship seats', () => {
     const { model } = openWithScript(rulesScript());
     expect(() => reinforcements(model, { ...BY_LAND, troops: [] }, NAMES)).toThrow(RangeError);

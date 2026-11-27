@@ -157,14 +157,16 @@ export function addPlace(
 
 /**
  * The script with a new empty group of `kind` named `label`, under the next free id and the lowest
- * number its kind's number space lacks. An editor design value: numbers fill from 1 upwards.
+ * number its kind's number space lacks, and no group of a kind of `apart` carries either. An editor design
+ * value: numbers fill from 1 upwards.
  */
 export function addGroup(
   script: ScriptDocument,
   kind: GroupKind,
   label: string | undefined,
+  apart: readonly GroupKind[] = [],
 ): NewThing<GroupId> {
-  const space = NUMBER_SPACE[kind];
+  const space = [...NUMBER_SPACE[kind], ...apart];
   const number = lowestFree(
     script.groups.filter((group) => space.includes(group.kind)).map((group) => group.number),
     FIRST_GROUP_NUMBER,

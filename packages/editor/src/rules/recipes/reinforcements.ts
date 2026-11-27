@@ -113,8 +113,10 @@ function bySea(
   const arrival = writer.place(values.arrival);
   const board = writer.place(ship.board);
   const at = writer.place(ship.at);
-  const people = writer.group({ label: names.men, members: [] }, 'people');
-  const vehicles = writer.group({ label: names.ship, members: [] }, 'vehicles');
+  // The ship's commander carries the ship's number, which must name no person of the men's group, or he
+  // would step ashore with them: each group takes a number the other kind's groups lack.
+  const people = writer.group({ label: names.men, members: [] }, 'people', ['vehicles']);
+  const vehicles = writer.group({ label: names.ship, members: [] }, 'vehicles', ['people']);
   const sees = values.camera || values.page !== null;
   const landing = sees && arrival !== null ? landingArea(writer, arrival, names.landing) : undefined;
   const page = values.page === null ? undefined : writer.page(values.page, names.page);
