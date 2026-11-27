@@ -473,7 +473,7 @@ export const terrain = {
       se: 'The bottom right corner stays: add or cut on the left and at the top',
     },
     picture: 'How it will look',
-    legend: 'The light frame is the new map, the dark field the current one.',
+    legend: 'The dashed frame is the new map, the green field the current one.',
     same: 'The size does not change.',
     gains: 'Added: {list}.',
     loses: 'Cut: {list}.',
@@ -510,6 +510,7 @@ export const terrain = {
         area: 'area {name}',
         square: 'square {name}',
       },
+      unnamed: 'without a name at {x}, {y}',
       placeUnused: '{place}: no rule uses it',
       placeUsed: {
         one: '{place}: {count} rule uses it ({rules}), its field will be empty',

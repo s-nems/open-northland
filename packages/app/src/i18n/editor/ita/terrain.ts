@@ -481,7 +481,7 @@ export const terrain = {
       se: "Resta l'angolo in basso a destra: aggiungi o taglia a sinistra e in alto",
     },
     picture: 'Ecco come verrà',
-    legend: "La cornice chiara è la nuova mappa, l'area scura quella attuale.",
+    legend: "La cornice tratteggiata è la nuova mappa, l'area verde quella attuale.",
     same: 'La dimensione non cambia.',
     gains: 'Si aggiungono: {list}.',
     loses: 'Si tagliano: {list}.',
@@ -519,6 +519,7 @@ export const terrain = {
         area: 'area {name}',
         square: 'quadrato {name}',
       },
+      unnamed: 'senza nome in {x}, {y}',
       placeUnused: '{place}: nessuna regola lo usa',
       placeUsed: {
         one: '{place}: lo usa {count} regola ({rules}), il suo campo resterà vuoto',

@@ -85,8 +85,8 @@ describe('the lines of a resize', () => {
       'bohaterowie: 2',
       '3 przesunięcia widoku gry w odprawie pokazują uciętą część: znikną, a strony nie przesuną już tam widoku',
       'obszary pogody przycięte do nowej mapy: 1',
-      'Drzewa: 5',
-      'Skały: 4',
+      '5 drzew',
+      '4 skały',
       'mury i bramy: 1',
     ]);
     expect(emptiedLines(words.terrain.resize, lost)).toEqual([
@@ -98,6 +98,26 @@ describe('the lines of a resize', () => {
       'Gra nie wczyta mapy, dopóki pustych pól nie uzupełnisz.',
     ]);
     expect(emptiedLines(words.terrain.resize, NOTHING)).toEqual([]);
+  });
+
+  it('names a place without a name by its node, and groups the digits of large counts', async () => {
+    const words = await loadEditorMessages('pol');
+    const script = rulesScript();
+    const [point] = script.places;
+    if (point === undefined) throw new Error('the fixture has places');
+    const { label: _, ...unnamed } = point;
+    const lines = lostLines(
+      { words, script, categoryOf: () => 'trees', isHeadquarters: () => false },
+      {
+        ...NOTHING,
+        objects: new Map([['tree 01', 17_591]]),
+        places: [{ place: unnamed, rules: [], planFields: 0 }],
+      },
+    );
+    expect(lines).toEqual([
+      `punkt bez nazwy na ${point.hx}, ${point.hy}: żadna reguła go nie używa`,
+      '17\u00a0591 drzew',
+    ]);
   });
 
   it('says what stood off the map already and moves on with it', async () => {

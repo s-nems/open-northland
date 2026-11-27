@@ -16,7 +16,10 @@ const LISTED_PLACES = 8;
 const LISTED_RULES = 3;
 
 const counted = (forms: PluralForms, count: number, values: Readonly<Record<string, string | number>> = {}) =>
-  formatMessage(pluralForm(count, forms, bcp47Tag()), { count, ...values });
+  formatMessage(pluralForm(count, forms, bcp47Tag()), {
+    count: new Intl.NumberFormat(bcp47Tag()).format(count),
+    ...values,
+  });
 
 /** What each side of a map of `current` cells gains and loses in `frame`: „Dochodzi: …”, „Ubywa: …”. */
 export function sideLines(words: ResizeWords, current: CellSize, frame: ResizeFrame): string[] {
@@ -63,12 +66,13 @@ export interface LostLinesDeps {
 export function lostLines(deps: LostLinesDeps, lost: ResizeLosses): string[] {
   const { words, script } = deps;
   const { lines } = words.terrain.resize;
+  const numbers = new Intl.NumberFormat(bcp47Tag());
   const count = (what: string, amount: number) =>
-    amount > 0 ? [formatMessage(lines.count, { what, count: amount })] : [];
-  const categories = new Map<string, number>();
+    amount > 0 ? [formatMessage(lines.count, { what, count: numbers.format(amount) })] : [];
+  const categories = new Map<ObjectCategory, number>();
   for (const [name, amount] of lost.objects) {
-    const label = words.objects.categories[deps.categoryOf(name)].label;
-    categories.set(label, (categories.get(label) ?? 0) + amount);
+    const category = deps.categoryOf(name);
+    categories.set(category, (categories.get(category) ?? 0) + amount);
   }
   const units = new Map<keyof typeof lines.units, number>();
   for (const unit of lost.units) units.set(unit.kind, (units.get(unit.kind) ?? 0) + 1);
@@ -98,7 +102,10 @@ export function lostLines(deps: LostLinesDeps, lost: ResizeLosses): string[] {
     ...(lost.views > 0 ? [counted(lines.views, lost.views)] : []),
     ...count(lines.weatherRemoved, lost.weather.removed),
     ...count(lines.weatherClipped, lost.weather.clipped),
-    ...[...categories].flatMap(([label, amount]) => count(label, amount)),
+    // In the count line's words, so a category reads as the running list does.
+    ...[...categories].flatMap(([category, amount]) =>
+      amount > 0 ? [counted(words.objects.count[category], amount)] : [],
+    ),
     ...count(lines.owned, lost.owned),
     ...count(lines.shoals, lost.shoals),
     ...count(lines.roads, lost.roads),
@@ -138,7 +145,12 @@ function placeLines(words: ResizeWords, script: ScriptDocument, places: ResizeLo
       : formatMessage(lines.rule, { number, label: shownMapText(label) });
   };
   const placeName = (place: Place): string =>
-    formatMessage(lines.place[place.kind], { name: shownMapText(place.label ?? place.id) });
+    formatMessage(lines.place[place.kind], {
+      name:
+        place.label === undefined
+          ? formatMessage(lines.unnamed, { x: place.hx, y: place.hy })
+          : shownMapText(place.label),
+    });
   const items = places.slice(0, LISTED_PLACES).flatMap(({ place, rules, planFields }) => {
     const name = placeName(place);
     const named = rules.slice(0, LISTED_RULES).map(ruleName);

@@ -483,7 +483,7 @@ export const terrain = {
       se: 'Die rechte untere Ecke bleibt: links und oben hinzufügen oder abschneiden',
     },
     picture: 'So wird es aussehen',
-    legend: 'Der helle Rahmen ist die neue Karte, die dunkle Fläche die jetzige.',
+    legend: 'Der gestrichelte Rahmen ist die neue Karte, die grüne Fläche die jetzige.',
     same: 'Die Größe ändert sich nicht.',
     gains: 'Hinzu kommen: {list}.',
     loses: 'Weg fallen: {list}.',
@@ -520,6 +520,7 @@ export const terrain = {
         area: 'Gebiet {name}',
         square: 'Quadrat {name}',
       },
+      unnamed: 'ohne Namen bei {x}, {y}',
       placeUnused: '{place}: Keine Regel benutzt ihn',
       placeUsed: {
         one: '{place}: {count} Regel benutzt ihn ({rules}), ihr Feld wird leer',

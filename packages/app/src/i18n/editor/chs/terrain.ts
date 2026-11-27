@@ -463,7 +463,7 @@ export const terrain = {
       se: '右下角不动：在左边和上边添加或裁剪',
     },
     picture: '结果预览',
-    legend: '浅色框是新地图，深色区域是当前地图。',
+    legend: '虚线框是新地图，绿色区域是当前地图。',
     same: '大小不变。',
     gains: '增加：{list}。',
     loses: '裁去：{list}。',
@@ -499,6 +499,7 @@ export const terrain = {
         area: '区域 {name}',
         square: '方形区域 {name}',
       },
+      unnamed: '未命名，位于 {x}, {y}',
       placeUnused: '{place}：没有规则使用它',
       placeUsed: {
         one: '{place}：{count} 条规则使用它（{rules}），其字段将变空',

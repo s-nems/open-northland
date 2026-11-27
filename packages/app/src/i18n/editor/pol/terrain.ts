@@ -474,7 +474,7 @@ export const terrain = {
       se: 'Zostaje prawy dolny róg: dodaj lub utnij z lewej i u góry',
     },
     picture: 'Tak to wyjdzie',
-    legend: 'Jasna ramka to nowa mapa, ciemne pole to obecna.',
+    legend: 'Przerywana ramka to nowa mapa, zielone pole to obecna.',
     same: 'Rozmiar bez zmian.',
     gains: 'Dochodzi: {list}.',
     loses: 'Ubywa: {list}.',
@@ -511,6 +511,7 @@ export const terrain = {
         area: 'obszar {name}',
         square: 'kwadrat {name}',
       },
+      unnamed: 'bez nazwy na {x}, {y}',
       placeUnused: '{place}: żadna reguła go nie używa',
       placeUsed: {
         one: '{place}: używa go {count} reguła ({rules}), jej pole zostanie puste',
