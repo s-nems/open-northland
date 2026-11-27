@@ -1,9 +1,7 @@
-import { IR_VERSION } from '@open-northland/data/ir-version';
 import {
   type AssetId,
   assetOfSuffix,
   type LoweringRows,
-  MAP_FORMAT_VERSION,
   type MapFileSuffix,
   MetaDocument,
 } from '@open-northland/data/map-format';
@@ -11,7 +9,6 @@ import { copyAsEditorMap, type SavedMap, saveMap, storedMapOf } from '@open-nort
 import type { DocumentRef, MapContent } from '@open-northland/editor/model';
 import { mapFilePath } from '../../../content/map-source/files.js';
 import {
-  INSTALLED_MAP_RECORD_VERSION,
   InstalledMapChangedError,
   type InstalledMapRecord,
   inBin,
@@ -20,6 +17,7 @@ import {
 import type { InstalledMapStore } from '../../../content/map-source/store.js';
 import { changed } from './changes.js';
 import type { SaveFailure, SaveRequest, SaveResponse } from './protocol.js';
+import { editorRecord, savedFiles } from './record.js';
 
 /** The store a worker saves into, and what a full one without a budget of its own ran out of. */
 export interface SaveStore {
@@ -179,9 +177,7 @@ async function write(
     content: session.content,
   });
   if (save === null) return null;
-  const encoder = new TextEncoder();
-  const files = new Map<MapFileSuffix, Uint8Array>(save.assets);
-  for (const [suffix, text] of save.documents) files.set(suffix, encoder.encode(text));
+  const files = savedFiles(save);
   const sizes = new Map<MapFileSuffix, number>();
   for (const suffix of save.suffixes) {
     const size = files.get(suffix)?.byteLength ?? last?.sizes.get(suffix);
@@ -189,28 +185,7 @@ async function write(
     sizes.set(suffix, size);
   }
   const mapId = map.meta.identity.id;
-  const record: InstalledMapRecord = {
-    version: INSTALLED_MAP_RECORD_VERSION,
-    source: 'editor',
-    revision: order.revision,
-    mapId,
-    entryId: mapId,
-    fingerprint: save.saved.fingerprint,
-    irVersion: IR_VERSION,
-    mapFormat: MAP_FORMAT_VERSION,
-    languages: save.languages,
-    index: save.index,
-    // An editor map's library row dates its last save.
-    installedAt: deps.now(),
-    size: [...sizes.values()].reduce((sum, bytes) => sum + bytes, 0),
-    suffixes: save.suffixes,
-    editor: {
-      width: map.main.terrain.width,
-      height: map.main.terrain.height,
-      copyOf: map.meta.origin.copyOf ?? null,
-      binnedAt: null,
-    },
-  };
+  const record = editorRecord(map, save, sizes, order.revision, deps.now());
   const { store } = session.save;
   try {
     if (last === null) await store.install(mapId, [{ record, files }]);
