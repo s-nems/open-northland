@@ -32,7 +32,7 @@ export const compareWords = {
       'How much iron, gold and clay the deposits round the start hold. Each good is compared apart: the sign says which one a player has least of or none of.',
     fish: 'How many fish the shoals round the start hold.',
     rival:
-      'Steps on foot to the nearest enemy, a player this one starts hostile toward: to its headquarters, or for a player without one to its nearest building or person, round water and whatever stands in the way.',
+      'Steps on foot to the nearest rival, round water and whatever stands in the way. A rival is an enemy (to its headquarters, or without one to its nearest building or person) or a neutral player with headquarters (to them); never an ally.',
   },
   room: forms('{count} cell', '{count} cells', '{count} cells'),
   hexes: forms('{count} hex', '{count} hexes', '{count} hexes'),
@@ -52,5 +52,5 @@ export const compareWords = {
   pick: 'Show this start on the map',
   position: '{hx}, {hy}',
   unitsPosition: 'start without headquarters, {hx}, {hy}',
-  note: 'The warning sign marks the lowest value of a column only where it is below {share} of the column’s middle value (half the players have more, half less). A rival is a player this one starts hostile toward; neutral and friendly players do not count. It is advice, not an error: an uneven map may be meant.',
+  note: 'The warning sign marks the lowest value of a column only where it is below {share} of the column’s middle value (half the players have more, half less). A rival is an enemy, or a neutral player with headquarters, one with no stored relation included; never an ally. It is advice, not an error: an uneven map may be meant.',
 } as const;

@@ -34,7 +34,7 @@ export const compareWords = {
       'Quanto ferro, oro e argilla hanno i giacimenti intorno alla partenza. Ogni bene si confronta a parte: il segnale dice di quale un giocatore ha meno o non ne ha affatto.',
     fish: 'Quanti pesci hanno i banchi intorno alla partenza.',
     rival:
-      'Passi a piedi fino al nemico più vicino, un giocatore verso cui questo parte ostile: al suo quartier generale, o per un giocatore senza, al suo edificio o alla sua persona più vicina, aggirando l’acqua e ciò che sta in mezzo.',
+      'Passi a piedi fino al rivale più vicino, aggirando l’acqua e ciò che sta in mezzo. Un rivale è un nemico (fino al suo quartier generale o, senza, al suo edificio o alla sua persona più vicina) o un giocatore neutrale con quartier generale (fino a esso); mai un alleato.',
   },
   room: forms('{count} casella', '{count} caselle', '{count} caselle'),
   hexes: forms('{count} esagono', '{count} esagoni', '{count} esagoni'),
@@ -54,5 +54,5 @@ export const compareWords = {
   pick: 'Mostra questa partenza sulla mappa',
   position: '{hx}, {hy}',
   unitsPosition: 'partenza senza quartier generale, {hx}, {hy}',
-  note: 'Il segnale di avviso sta accanto al valore più basso di una colonna solo quando è sotto il {share} del valore centrale della colonna (metà dei giocatori ha di più, metà di meno). Un rivale è un giocatore verso cui questo giocatore parte ostile; i giocatori neutrali e amici non contano. È un consiglio, non un errore: una mappa diseguale può essere voluta.',
+  note: 'Il segnale di avviso sta accanto al valore più basso di una colonna solo quando è sotto il {share} del valore centrale della colonna (metà dei giocatori ha di più, metà di meno). Un rivale è un nemico, o un giocatore neutrale con quartier generale, anche senza rapporto salvato; mai un alleato. È un consiglio, non un errore: una mappa diseguale può essere voluta.',
 } as const satisfies EditorMessages['players']['compare'];

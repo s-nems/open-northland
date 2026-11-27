@@ -968,9 +968,9 @@ units „Zasoby złóż” writes, the deposits by good under the sum; each good
 sum, and a seat that holds least of a good reads „Żelazo: najmniej”, one without it within the radius
 „Żelazo: brak”), „Ryby” (fish), „Do najbliższego
 rywala” (hexes, with the rival's number; a rival is a player in the match this one starts as an enemy
-toward by the map's relations, so neutral and friendly players, team mates and closed players do not
-count, and the note under the table says so; a rival is reached at its headquarters, or without one at
-its nearest building or unit; measured along the walking route; where the ground joins no rival, „pieszo nie dojdzie” with the nearest one in a
+toward, reached at its headquarters or without one at its nearest building or unit, or a neutral player
+with a headquarters, a pair the map stores no relation for included, reached there; an ally, a team
+mate and a closed player never; the note under the table says so; measured along the walking route; where the ground joins no rival, „pieszo nie dojdzie” with the nearest one in a
 straight line). Everything is measured within 30 hexes of the start (an
 editor design value, `COMPARISON_RADIUS_HEXES` in `packages/editor/src/players/`). The lowest value of a column gets a
 warning sign and the word „najmniej” („najbliżej” for the distance), only when it lies under 85% of the

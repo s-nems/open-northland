@@ -17,8 +17,6 @@ import type { WalkFlood, WalkGoal, WalkingGround } from './walk.js';
 
 type Unit = ScriptDocument['units'][number];
 
-/** The stance a seat starts with toward its rivals: a neutral or friendly seat races it for nothing. */
-const RIVAL_STANCE = 'enemy';
 type Building = Extract<Unit, { readonly kind: 'building' }>;
 
 /** The world the comparison measures on, node by node of the half-cell lattice, row-major. */
@@ -133,10 +131,9 @@ function seatStarts(map: ComparedMap): SeatStart[] {
 /**
  * Every seat of `map` in number order: the people and buildings it has, where it starts and the goods its
  * start holds, what lies round its start, the objects as the map's measure reads them and the room to
- * build as the ground gives it, and the walking route to its nearest rival, a seat in the match that
- * owns a unit and that it starts as an enemy toward by the map's relations, at its headquarters, else at
- * its nearest unit, along the ground's edges onto the nodes a settler walks, the buildings starts stand
- * in walked through. `flood` keeps the walks' scratch.
+ * build as the ground gives it, and the walking route to its nearest rival ({@link rivalGoals}) along
+ * the ground's edges onto the nodes a settler walks, the buildings starts stand in walked through.
+ * `flood` keeps the walks' scratch.
  */
 export function compareStarts(map: ComparedMap, flood: WalkFlood): readonly ComparedSeat[] {
   const { script, terrain, ground } = map;
@@ -161,15 +158,11 @@ export function compareStarts(map: ComparedMap, flood: WalkFlood): readonly Comp
   const sameLattice =
     terrain.width * HALF_CELLS_PER_CELL === width && terrain.height * HALF_CELLS_PER_CELL === height;
   const builds = (node: number) => sameLattice && ground.builds(node);
-  const goals: WalkGoal[] = starts.flatMap(({ seat, reached }) => reached.map((node) => ({ seat, ...node })));
   const counts = seatCounts(script.units);
   const measured = new Map(
     starts.map(({ seat, place, goods }) => {
       const { at } = place;
-      const enemies = new Set(
-        starts.flatMap((other) => (stanceOf(script, seat, other.seat) === RIVAL_STANCE ? [other.seat] : [])),
-      );
-      const rivals = goals.filter((goal) => enemies.has(goal.seat));
+      const rivals = starts.flatMap((other) => rivalGoals(script, seat, other));
       const row: ComparedSeat = {
         seat,
         state: 'measured',
@@ -188,6 +181,18 @@ export function compareStarts(map: ComparedMap, flood: WalkFlood): readonly Comp
         measured.get(entry.seat) ?? { seat: entry.seat, state: entry.type === 'none' ? 'closed' : 'noStart' },
     );
 }
+/**
+ * The nodes of `other` a walk from `seat`'s start races to: those of an enemy, at its headquarters or
+ * else each of its units; of a neutral seat, a pair the map writes no stance for included, its
+ * headquarters alone; of a friend, none.
+ */
+function rivalGoals(script: ScriptDocument, seat: Seat, other: SeatStart): WalkGoal[] {
+  if (other.seat === seat) return [];
+  const stance = stanceOf(script, seat, other.seat);
+  const counts = stance === 'enemy' || (stance === 'neutral' && other.place.by === 'headquarters');
+  return counts ? other.reached.map((node) => ({ seat: other.seat, ...node })) : [];
+}
+
 /** The rival the walk reached from `at`, else the nearest of `rivals` in a straight line. */
 function rivalOf(
   route: { readonly seat: Seat; readonly hexes: number } | null,

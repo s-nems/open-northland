@@ -45,12 +45,12 @@ type Stance = 'friend' | 'neutral' | 'enemy';
 
 /** The meadow with the starts of seats 0, 1 and 2 along its middle row, seat 3 closed and seat 4 without
  *  a unit, and the `more` seats and units. Seats 0 and 1 start friendly to each other and every other
- *  pair as enemies, but where `stances` says otherwise. */
+ *  pair as enemies, but where `stances` says otherwise; null `stances` store no relation at all. */
 function mapOver(
   ground: ComparedGround,
   more: readonly object[] = [],
   moreSeats: readonly { readonly seat: number }[] = [],
-  stances: readonly { readonly from: number; readonly to: number; readonly stance: Stance }[] = [],
+  stances: readonly { readonly from: number; readonly to: number; readonly stance: Stance }[] | null = [],
 ) {
   const { terrain } = openGround(uniformGround(CELLS.width, CELLS.height, 'meadow green', 'meadow 01'));
   const seats = [
@@ -62,14 +62,18 @@ function mapOver(
     ...moreSeats,
   ];
   const team = new Set([0, 1]);
-  const relations = seats.flatMap(({ seat: from }) =>
-    seats.flatMap(({ seat: to }) => {
-      if (from === to) return [];
-      const given = stances.find((row) => row.from === from && row.to === to)?.stance;
-      const stance: Stance = given ?? (team.has(from) && team.has(to) ? 'friend' : 'enemy');
-      return [{ from, to, stance }];
-    }),
-  );
+  // Without `stances` the map stores no relation, and every pair starts neutral.
+  const relations =
+    stances === null
+      ? []
+      : seats.flatMap(({ seat: from }) =>
+          seats.flatMap(({ seat: to }) => {
+            if (from === to) return [];
+            const given = stances?.find((row) => row.from === from && row.to === to)?.stance;
+            const stance: Stance = given ?? (team.has(from) && team.has(to) ? 'friend' : 'enemy');
+            return [{ from, to, stance }];
+          }),
+        );
   const script = playersScript({
     seats,
     relations,
@@ -205,27 +209,24 @@ describe('the comparison’s rows', () => {
     expect(rows[2]).toMatchObject({ rival: { kind: 'walk', seat: 5, hexes: 10 } });
   });
 
-  it('take as a rival only a seat this one starts as an enemy toward', () => {
+  it('take an enemy at its nearest unit, a neutral seat only at its headquarters and a friend never', () => {
     const person = { id: 'u5', kind: 'person', seat: 5, hx: 50, hy: 20, tribe: 'viking', job: 'woman' };
     const rows = compareStarts(
       mapOver(MEADOW, [person], [seatRow(5, 'cyan')], [{ from: 1, to: 5, stance: 'neutral' }]),
       createWalkFlood(),
     );
-    // Seat 1 is neutral toward seat 5, ten hexes away; seat 5 is its enemy all the same.
+    // Seat 1 is neutral toward seat 5, ten hexes away, which has no headquarters, and friendly to seat 0.
     expect(rows[1]).toMatchObject({ rival: { kind: 'walk', seat: 2, hexes: 60 } });
+    // Seat 5 is seat 1's enemy, reached at its headquarters.
     expect(rows[5]).toMatchObject({ rival: { kind: 'walk', seat: 1, hexes: 10 } });
-    const neutral = compareStarts(
-      mapOver(
-        MEADOW,
-        [],
-        [],
-        [
-          { from: 0, to: 2, stance: 'neutral' },
-          { from: 1, to: 2, stance: 'neutral' },
-        ],
-      ),
-      createWalkFlood(),
-    );
-    expect(neutral[0]).toMatchObject({ rival: { kind: 'none' } });
+  });
+
+  it('take a seat with a headquarters as a rival where the map stores no relation', () => {
+    const person = { id: 'u5', kind: 'person', seat: 5, hx: 50, hy: 20, tribe: 'viking', job: 'woman' };
+    const rows = compareStarts(mapOver(MEADOW, [person], [seatRow(5, 'cyan')], null), createWalkFlood());
+    expect(rows[0]).toMatchObject({ rival: { kind: 'walk', seat: 1, hexes: 20 } });
+    // Seat 5, ten hexes from seat 1, has no headquarters.
+    expect(rows[1]).toMatchObject({ rival: { kind: 'walk', seat: 0, hexes: 20 } });
+    expect(rows[5]).toMatchObject({ rival: { kind: 'walk', seat: 1, hexes: 10 } });
   });
 });

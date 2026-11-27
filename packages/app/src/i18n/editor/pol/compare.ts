@@ -34,7 +34,7 @@ export const compareWords = {
       'Ile żelaza, złota i gliny mają złoża w okolicy startu. Każdy towar porównuje się osobno: znak mówi, którego gracz ma najmniej albo nie ma wcale.',
     fish: 'Ile ryb mają ławice w okolicy startu.',
     rival:
-      'Kroki pieszo do najbliższego wroga, czyli gracza, wobec którego ten gracz zaczyna jako wrogi: do jego kwatery głównej, a u gracza bez kwatery do jego najbliższego budynku lub człowieka, z obejściem wody i tego, co stoi na drodze.',
+      'Kroki pieszo do najbliższego rywala, z obejściem wody i tego, co stoi na drodze. Rywal to wróg (do jego kwatery głównej, a bez kwatery do najbliższego budynku lub człowieka) albo gracz neutralny z kwaterą główną (do niej); sojusznik nigdy.',
   },
   room: forms('{count} pole', '{count} pola', '{count} pól'),
   hexes: forms('{count} hex', '{count} hexy', '{count} hexów'),
@@ -54,5 +54,5 @@ export const compareWords = {
   pick: 'Pokaż ten start na mapie',
   position: '{hx}, {hy}',
   unitsPosition: 'start bez kwatery, {hx}, {hy}',
-  note: 'Znak ostrzeżenia stoi przy najmniejszej wartości w kolumnie tylko wtedy, gdy jest niższa niż {share} wartości środkowej kolumny (połowa graczy ma więcej, połowa mniej). Rywal to gracz, wobec którego ten gracz zaczyna jako wrogi; neutralni i przyjaźni się nie liczą. To podpowiedź, nie błąd: nierówna mapa może być zamierzona.',
+  note: 'Znak ostrzeżenia stoi przy najmniejszej wartości w kolumnie tylko wtedy, gdy jest niższa niż {share} wartości środkowej kolumny (połowa graczy ma więcej, połowa mniej). Rywalem jest wróg albo gracz neutralny, także bez zapisanego stosunku, jeśli ma kwaterę główną; sojusznik nigdy. To podpowiedź, nie błąd: nierówna mapa może być zamierzona.',
 } as const satisfies EditorMessages['players']['compare'];
