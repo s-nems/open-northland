@@ -266,7 +266,6 @@ export const terrain = {
     note: 'Le caselle ritoccate a mano si vedono nella vista «Tipi di suolo» (tasto V). Il pennello le salta finché «Proteggi le caselle ritoccate a mano» è attivo.',
   },
   resize: {
-    open: 'Cambia la dimensione della mappa',
     title: 'Cambia la dimensione della mappa',
     subtitle: 'Ora: {width} x {height} caselle.',
     width: 'Larghezza in caselle',
@@ -355,6 +354,11 @@ export const terrain = {
       siegePorters: "la bandiera dei portatori dell'assedio",
       heroes: 'eroi',
       heroesOff: "eroi: tutti, quindi l'aggiunta si spegne",
+      views: {
+        one: '{count} spostamento della vista di gioco nel briefing mostra la parte tagliata: sparisce, e la sua pagina non sposta più la vista lì',
+        few: '{count} spostamenti della vista di gioco nel briefing mostrano la parte tagliata: spariscono, e le loro pagine non spostano più la vista lì',
+        many: '{count} spostamenti della vista di gioco nel briefing mostrano la parte tagliata: spariscono, e le loro pagine non spostano più la vista lì',
+      },
       roads: 'esagoni di strada',
       tinted: 'caselle colorate',
       handFixed: 'caselle corrette a mano',
@@ -365,6 +369,18 @@ export const terrain = {
       one: '{count} riga di regola salvata come testo resta com’è: i numeri al suo interno non si spostano.',
       few: '{count} righe di regola salvate come testo restano come sono: i numeri al loro interno non si spostano.',
       many: '{count} righe di regola salvate come testo restano come sono: i numeri al loro interno non si spostano.',
+    },
+    emptied: 'Il gioco non carica la mappa finché non completi quei campi vuoti.',
+    emptiedRules: 'La lista delle regole le mostra con il filtro «Da completare».',
+    strayPlaces: {
+      one: '{count} luogo era fuori dalla mappa già prima del cambio: si sposta con la mappa.',
+      few: '{count} luoghi erano fuori dalla mappa già prima del cambio: si spostano con la mappa.',
+      many: '{count} luoghi erano fuori dalla mappa già prima del cambio: si spostano con la mappa.',
+    },
+    strayViews: {
+      one: '{count} spostamento della vista di gioco nel briefing mostrava già prima del cambio un punto fuori dalla mappa: si sposta con la mappa.',
+      few: '{count} spostamenti della vista di gioco nel briefing mostravano già prima del cambio punti fuori dalla mappa: si spostano con la mappa.',
+      many: '{count} spostamenti della vista di gioco nel briefing mostravano già prima del cambio punti fuori dalla mappa: si spostano con la mappa.',
     },
     undo: 'Annulla (Ctrl + Z) riporta la mappa com’era prima del cambio di dimensione.',
     cancel: 'Annulla',

@@ -3,7 +3,7 @@ import type { CellSize, ResizeAnchor, ResizeFrame } from '@open-northland/editor
 import type { ObjectCategory } from '@open-northland/editor/objects';
 import { type HeadquartersTest, headquartersOf } from '@open-northland/editor/players';
 import { scriptIndex } from '@open-northland/editor/rules';
-import type { ResizeLosses } from '@open-northland/editor/terrain';
+import type { ResizeLosses, ResizeStrays } from '@open-northland/editor/terrain';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { bcp47Tag, formatMessage, type PluralForms, pluralForm } from '../../../../i18n/index.js';
 import { shownMapText } from '../../shell/map-text.js';
@@ -57,8 +57,9 @@ export interface LostLinesDeps {
   readonly isHeadquarters: HeadquartersTest;
 }
 
-/** Everything `lost` holds, one line per kind with its count, a seat whose start goes first and the cut
- *  places with the rules that name them. */
+/** Everything `lost` holds, one line per kind with its count, in the order an author weighs them: the
+ *  seats whose start goes, the units, the cut places with the rules that name them, the add-ons, the
+ *  briefing's views, the weather, then the landscape and the marks. */
 export function lostLines(deps: LostLinesDeps, lost: ResizeLosses): string[] {
   const { words, script } = deps;
   const { lines } = words.terrain.resize;
@@ -81,14 +82,9 @@ export function lostLines(deps: LostLinesDeps, lost: ResizeLosses): string[] {
   const { siege } = lost;
   return [
     ...starts,
-    ...[...categories].flatMap(([label, amount]) => count(label, amount)),
-    ...count(lines.owned, lost.owned),
-    ...count(lines.shoals, lost.shoals),
     ...[...units].flatMap(([kind, amount]) => count(lines.units[kind], amount)),
     ...count(lines.links, lost.links),
     ...placeLines(words.terrain.resize, script, lost.places),
-    ...count(lines.weatherRemoved, lost.weather.removed),
-    ...count(lines.weatherClipped, lost.weather.clipped),
     ...(siege?.off === true ? [lines.siegeOff] : []),
     ...(siege !== null && !siege.off
       ? [
@@ -98,11 +94,33 @@ export function lostLines(deps: LostLinesDeps, lost: ResizeLosses): string[] {
         ]
       : []),
     ...(lost.heroes?.off === true ? [lines.heroesOff] : count(lines.heroes, lost.heroes?.removed ?? 0)),
+    ...(lost.views > 0 ? [counted(lines.views, lost.views)] : []),
+    ...count(lines.weatherRemoved, lost.weather.removed),
+    ...count(lines.weatherClipped, lost.weather.clipped),
+    ...[...categories].flatMap(([label, amount]) => count(label, amount)),
+    ...count(lines.owned, lost.owned),
+    ...count(lines.shoals, lost.shoals),
     ...count(lines.roads, lost.roads),
     ...count(lines.tinted, lost.tinted),
     ...count(lines.handFixed, lost.handFixed),
     ...count(lines.startPositions, lost.startPositions),
     ...count(lines.marks, lost.marks),
+  ];
+}
+
+/** What the fields a crop empties mean: the game refuses the map until they are filled in, and the
+ *  rules with one wait under „Do uzupełnienia”. */
+export function emptiedLines(words: ResizeWords, lost: ResizeLosses): string[] {
+  const rules = lost.places.some((place) => place.rules.length > 0);
+  if (!rules && !lost.places.some((place) => place.planFields > 0)) return [];
+  return rules ? [words.emptied, words.emptiedRules] : [words.emptied];
+}
+
+/** What stood off the old map already and moves on with the map, a line a kind. */
+export function strayLines(words: ResizeWords, strays: ResizeStrays): string[] {
+  return [
+    ...(strays.places > 0 ? [counted(words.strayPlaces, strays.places)] : []),
+    ...(strays.views > 0 ? [counted(words.strayViews, strays.views)] : []),
   ];
 }
 

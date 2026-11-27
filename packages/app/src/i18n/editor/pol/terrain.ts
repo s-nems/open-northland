@@ -263,7 +263,6 @@ export const terrain = {
     note: 'Ręcznie poprawione pola widać w widoku „Rodzaje podłoża” (klawisz V). Pędzel je omija, póki „Chroń ręcznie poprawione pola” jest włączone.',
   },
   resize: {
-    open: 'Zmień rozmiar mapy',
     title: 'Zmień rozmiar mapy',
     subtitle: 'Teraz: {width} x {height} pól.',
     width: 'Szerokość w polach',
@@ -351,6 +350,11 @@ export const terrain = {
       siegePorters: 'flaga tragarzy oblężenia',
       heroes: 'bohaterowie',
       heroesOff: 'bohaterowie: wszyscy, więc dodatek wyłączy się',
+      views: {
+        one: '{count} przesunięcie widoku gry w odprawie pokazuje uciętą część: zniknie, a strona nie przesunie już tam widoku',
+        few: '{count} przesunięcia widoku gry w odprawie pokazują uciętą część: znikną, a strony nie przesuną już tam widoku',
+        many: '{count} przesunięć widoku gry w odprawie pokazuje uciętą część: znikną, a strony nie przesuną już tam widoku',
+      },
       roads: 'hexy drogi',
       tinted: 'zabarwione pola',
       handFixed: 'pola poprawione ręcznie',
@@ -361,6 +365,18 @@ export const terrain = {
       one: '{count} wiersz reguł zapisany jako tekst zostaje bez zmian: liczby w nim się nie przesuwają.',
       few: '{count} wiersze reguł zapisane jako tekst zostają bez zmian: liczby w nich się nie przesuwają.',
       many: '{count} wierszy reguł zapisanych jako tekst zostaje bez zmian: liczby w nich się nie przesuwają.',
+    },
+    emptied: 'Gra nie wczyta mapy, dopóki pustych pól nie uzupełnisz.',
+    emptiedRules: 'Lista reguł pokaże te reguły pod filtrem „Do uzupełnienia”.',
+    strayPlaces: {
+      one: '{count} miejsce leżało poza mapą już przed zmianą: przesuwa się razem z nią.',
+      few: '{count} miejsca leżały poza mapą już przed zmianą: przesuwają się razem z nią.',
+      many: '{count} miejsc leżało poza mapą już przed zmianą: przesuwają się razem z nią.',
+    },
+    strayViews: {
+      one: '{count} przesunięcie widoku gry w odprawie pokazywało miejsce poza mapą już przed zmianą: przesuwa się razem z nią.',
+      few: '{count} przesunięcia widoku gry w odprawie pokazywały miejsca poza mapą już przed zmianą: przesuwają się razem z nią.',
+      many: '{count} przesunięć widoku gry w odprawie pokazywało miejsca poza mapą już przed zmianą: przesuwają się razem z nią.',
     },
     undo: 'Cofnij (Ctrl + Z) przywraca mapę sprzed zmiany rozmiaru.',
     cancel: 'Anuluj',

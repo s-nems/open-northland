@@ -266,7 +266,6 @@ export const terrain = {
     note: 'Von Hand korrigierte Felder zeigt die Ansicht „Untergrundarten“ (Taste V). Der Pinsel lässt sie aus, solange „Von Hand korrigierte Felder schützen“ eingeschaltet ist.',
   },
   resize: {
-    open: 'Kartengröße ändern',
     title: 'Kartengröße ändern',
     subtitle: 'Jetzt: {width} x {height} Felder.',
     width: 'Breite in Feldern',
@@ -355,6 +354,11 @@ export const terrain = {
       siegePorters: 'die Fahne der Träger der Belagerung',
       heroes: 'Helden',
       heroesOff: 'Helden: alle, also schaltet sich die Erweiterung ab',
+      views: {
+        one: '{count} Schwenk der Spielansicht in der Einleitung zeigt den abgeschnittenen Teil: Er fällt weg, und seine Seite schwenkt die Ansicht nicht mehr dorthin',
+        few: '{count} Schwenks der Spielansicht in der Einleitung zeigen den abgeschnittenen Teil: Sie fallen weg, und ihre Seiten schwenken die Ansicht nicht mehr dorthin',
+        many: '{count} Schwenks der Spielansicht in der Einleitung zeigen den abgeschnittenen Teil: Sie fallen weg, und ihre Seiten schwenken die Ansicht nicht mehr dorthin',
+      },
       roads: 'Straßen-Hexfelder',
       tinted: 'gefärbte Felder',
       handFixed: 'von Hand korrigierte Felder',
@@ -365,6 +369,18 @@ export const terrain = {
       one: '{count} als Text gespeicherte Regelzeile bleibt, wie sie ist: Die Zahlen darin verschieben sich nicht.',
       few: '{count} als Text gespeicherte Regelzeilen bleiben, wie sie sind: Die Zahlen darin verschieben sich nicht.',
       many: '{count} als Text gespeicherte Regelzeilen bleiben, wie sie sind: Die Zahlen darin verschieben sich nicht.',
+    },
+    emptied: 'Das Spiel lädt die Karte erst, wenn du diese leeren Felder ausfüllst.',
+    emptiedRules: 'Die Regelliste zeigt diese Regeln unter dem Filter „Auszufüllen“.',
+    strayPlaces: {
+      one: '{count} Ort lag schon vor der Änderung außerhalb der Karte: Er verschiebt sich mit ihr.',
+      few: '{count} Orte lagen schon vor der Änderung außerhalb der Karte: Sie verschieben sich mit ihr.',
+      many: '{count} Orte lagen schon vor der Änderung außerhalb der Karte: Sie verschieben sich mit ihr.',
+    },
+    strayViews: {
+      one: '{count} Schwenk der Spielansicht in der Einleitung zeigte schon vor der Änderung eine Stelle außerhalb der Karte: Er verschiebt sich mit ihr.',
+      few: '{count} Schwenks der Spielansicht in der Einleitung zeigten schon vor der Änderung Stellen außerhalb der Karte: Sie verschieben sich mit ihr.',
+      many: '{count} Schwenks der Spielansicht in der Einleitung zeigten schon vor der Änderung Stellen außerhalb der Karte: Sie verschieben sich mit ihr.',
     },
     undo: 'Rückgängig (Strg + Z) bringt die Karte von vor der Größenänderung zurück.',
     cancel: 'Abbrechen',

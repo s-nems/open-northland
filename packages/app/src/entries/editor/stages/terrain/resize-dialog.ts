@@ -33,7 +33,7 @@ import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { bcp47Tag, formatMessage, messages, type PluralForms, pluralForm } from '../../../../i18n/index.js';
 import { openEditorDialog } from '../../shell/dialog.js';
 import { createNote } from '../../shell/note.js';
-import { lostLines, rowsMovedOver, sideLines } from './resize-lines.js';
+import { emptiedLines, lostLines, rowsMovedOver, sideLines, strayLines } from './resize-lines.js';
 
 /** Design px of the dialog and of its picture, whose size never follows the map's: editor design values. */
 const DIALOG_WIDTH = 640;
@@ -309,8 +309,10 @@ export function openResizeDialog(deps: ResizeDialogDeps): { close(): void } {
           list.append(row);
         }
         summary.append(list);
+        for (const line of emptiedLines(own, shown.lost)) paragraph(line, 'editor-note');
       }
     }
+    for (const line of strayLines(own, shown.strays)) paragraph(line, 'editor-note');
     if (shown.rawLines > 0) paragraph(counted(own.rawLines, shown.rawLines), 'editor-note');
     paragraph(own.undo, 'editor-note');
   }

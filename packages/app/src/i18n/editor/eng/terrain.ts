@@ -263,7 +263,6 @@ export const terrain = {
     note: 'Hand-fixed cells show in the "Ground kinds" view (key V). The brush leaves them while "Protect hand-fixed cells" is on.',
   },
   resize: {
-    open: 'Resize the map',
     title: 'Resize the map',
     subtitle: 'Now: {width} x {height} cells.',
     width: 'Width in cells',
@@ -352,6 +351,11 @@ export const terrain = {
       siegePorters: "the siege porters' flag",
       heroes: 'heroes',
       heroesOff: 'heroes: all of them, so the add-on switches off',
+      views: {
+        one: '{count} game view move in the briefing shows the part that is cut: it goes, and its page no longer moves the view there',
+        few: '{count} game view moves in the briefing show the part that is cut: they go, and their pages no longer move the view there',
+        many: '{count} game view moves in the briefing show the part that is cut: they go, and their pages no longer move the view there',
+      },
       roads: 'road hexes',
       tinted: 'tinted cells',
       handFixed: 'cells fixed by hand',
@@ -362,6 +366,18 @@ export const terrain = {
       one: '{count} rule line kept as text stays as it is: the numbers in it do not move.',
       few: '{count} rule lines kept as text stay as they are: the numbers in them do not move.',
       many: '{count} rule lines kept as text stay as they are: the numbers in them do not move.',
+    },
+    emptied: 'The game will not load the map until those empty fields are filled.',
+    emptiedRules: 'The rule list shows those rules under the filter “To fill in”.',
+    strayPlaces: {
+      one: '{count} place lay off the map before the change already: it moves with the map.',
+      few: '{count} places lay off the map before the change already: they move with the map.',
+      many: '{count} places lay off the map before the change already: they move with the map.',
+    },
+    strayViews: {
+      one: '{count} game view move in the briefing showed a spot off the map before the change already: it moves with the map.',
+      few: '{count} game view moves in the briefing showed spots off the map before the change already: they move with the map.',
+      many: '{count} game view moves in the briefing showed spots off the map before the change already: they move with the map.',
     },
     undo: 'Undo (Ctrl + Z) brings back the map as it was before the resize.',
     cancel: 'Cancel',

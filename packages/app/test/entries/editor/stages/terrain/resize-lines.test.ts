@@ -2,9 +2,11 @@ import type { ResizeLosses } from '@open-northland/editor/terrain';
 import { describe, expect, it } from 'vitest';
 import { rulesScript } from '../../../../../../editor/test/fixtures/rules.js';
 import {
+  emptiedLines,
   lostLines,
   rowsMovedOver,
   sideLines,
+  strayLines,
 } from '../../../../../src/entries/editor/stages/terrain/resize-lines.js';
 import { loadEditorMessages } from '../../../../../src/i18n/editor/index.js';
 
@@ -39,7 +41,7 @@ describe('the lines of a resize', () => {
     expect(rowsMovedOver(current, frame, 'n')).toBe(false);
   });
 
-  it('counts what a crop cuts off by kind, the start first, each cut place with the rules it leaves empty', async () => {
+  it('counts what a crop cuts off by kind, the start and the units first, the landscape last', async () => {
     const words = await loadEditorMessages('pol');
     const script = rulesScript();
     const [point, area] = script.places;
@@ -59,6 +61,8 @@ describe('the lines of a resize', () => {
       ],
       siege: { off: true, targets: 0, landings: 0, porters: false },
       heroes: { removed: 2, off: false },
+      views: 3,
+      weather: { clipped: 1, removed: 0 },
     };
     const lines = lostLines(
       {
@@ -71,9 +75,6 @@ describe('the lines of a resize', () => {
     );
     expect(lines).toEqual([
       'start gracza 1 (czerwony): jego kwatera główna stoi w uciętej części',
-      'Drzewa: 5',
-      'Skały: 4',
-      'mury i bramy: 1',
       'osoby: 1',
       'budynki: 1',
       'punkt Plaża: używa go 1 reguła (#3), jej pole zostanie puste',
@@ -81,6 +82,29 @@ describe('the lines of a resize', () => {
       'obszar Wioska: żadna reguła go nie używa',
       'oblężenie: wyłączy się, bo jego twierdza albo każdy cel leży w uciętej części',
       'bohaterowie: 2',
+      '3 przesunięcia widoku gry w odprawie pokazują uciętą część: znikną, a strony nie przesuną już tam widoku',
+      'obszary pogody przycięte do nowej mapy: 1',
+      'Drzewa: 5',
+      'Skały: 4',
+      'mury i bramy: 1',
     ]);
+    expect(emptiedLines(words.terrain.resize, lost)).toEqual([
+      'Gra nie wczyta mapy, dopóki pustych pól nie uzupełnisz.',
+      'Lista reguł pokaże te reguły pod filtrem „Do uzupełnienia”.',
+    ]);
+    const planOnly = { ...lost, places: [{ place: point, rules: [], planFields: 2 }] };
+    expect(emptiedLines(words.terrain.resize, planOnly)).toEqual([
+      'Gra nie wczyta mapy, dopóki pustych pól nie uzupełnisz.',
+    ]);
+    expect(emptiedLines(words.terrain.resize, NOTHING)).toEqual([]);
+  });
+
+  it('says what stood off the map already and moves on with it', async () => {
+    const words = (await loadEditorMessages('pol')).terrain.resize;
+    expect(strayLines(words, { places: 2, views: 1 })).toEqual([
+      '2 miejsca leżały poza mapą już przed zmianą: przesuwają się razem z nią.',
+      '1 przesunięcie widoku gry w odprawie pokazywało miejsce poza mapą już przed zmianą: przesuwa się razem z nią.',
+    ]);
+    expect(strayLines(words, { places: 0, views: 0 })).toEqual([]);
   });
 });
