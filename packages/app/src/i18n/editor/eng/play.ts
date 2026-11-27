@@ -8,6 +8,11 @@ export const play = {
       few: 'The game will not load this map: {count} problems.',
       many: 'The game will not load this map: {count} problems.',
     },
+    more: {
+      one: 'And {count} more problem.',
+      few: 'And {count} more problems.',
+      many: 'And {count} more problems.',
+    },
     note: 'Warnings and a missing map description do not stop the game.',
     cancel: 'Cancel',
     openCheck: 'Open Check',

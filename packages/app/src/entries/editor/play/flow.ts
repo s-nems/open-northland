@@ -6,6 +6,7 @@ import { element, write } from '../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../i18n/editor/index.js';
 import { bcp47Tag, formatMessage, messages, pluralForm } from '../../../i18n/index.js';
 import type { EditorReturn } from '../../../view/editor-address.js';
+import { refusalsOn } from '../check/game-refusals.js';
 import { editorSeats, type RefusalWays, refusalRows } from '../check/refusal-notice.js';
 import type { SaveFailure } from '../save/protocol.js';
 import {
@@ -19,6 +20,10 @@ import './play.css';
 
 /** Design px. */
 const DIALOG_WIDTH = 520;
+/** The most reasons the refusal lists, the rest counted below them: an editor design value. */
+const SHOWN_ROWS = 10;
+/** The stage that counts every reason, as its tab does. */
+const EVERY_REASON: StageId = 'check';
 
 /** A dialog of „Zagraj”: what it says and its buttons. */
 type PlayDialog = Pick<EditorDialogSpec, 'title' | 'subtitle'> & { readonly actions: DialogActions };
@@ -90,7 +95,11 @@ export function createPlay(deps: PlayDeps): Play {
   /** „Na tej mapie nie da się jeszcze zagrać”: the notice's rows, each fix closing the dialog first. */
   const refuse = (refusals: readonly StageRefusals[]): void => {
     const said = own.refused;
-    const count = refusals.length;
+    // Each reason is a row of its own, counted as the stage tabs count them.
+    const count = refusalsOn(refusals, EVERY_REASON);
+    const rows = refusals.flatMap((stage) =>
+      stage.refusals.map((refusal): StageRefusals => ({ ...stage, refusals: [refusal], omitted: 0 })),
+    );
     const dialog = ask({
       title: said.title,
       subtitle: formatMessage(pluralForm(count, said.count, bcp47Tag()), { count }),
@@ -98,7 +107,7 @@ export function createPlay(deps: PlayDeps): Play {
     });
     const list = element('ul', 'editor-refusals__list editor-play__refusals');
     list.append(
-      ...refusalRows(refusals, words, deps.model, {
+      ...refusalRows(rows.slice(0, SHOWN_ROWS), words, deps.model, {
         openUnfilled() {
           dialog.close();
           deps.ways.openUnfilled();
@@ -113,7 +122,14 @@ export function createPlay(deps: PlayDeps): Play {
         },
       }),
     );
-    dialog.body.append(list, paragraph(said.note));
+    const more = rows.length - SHOWN_ROWS;
+    dialog.body.append(
+      list,
+      ...(more > 0
+        ? [paragraph(formatMessage(pluralForm(more, said.more, bcp47Tag()), { count: more }))]
+        : []),
+      paragraph(said.note),
+    );
   };
 
   /** The person's seat of a scenario where the editor meets the game: its name first, then the

@@ -10,6 +10,11 @@ export const play = {
       few: 'Das Spiel lädt diese Karte nicht: {count} Probleme.',
       many: 'Das Spiel lädt diese Karte nicht: {count} Probleme.',
     },
+    more: {
+      one: 'Und noch {count} Problem.',
+      few: 'Und noch {count} Probleme.',
+      many: 'Und noch {count} Probleme.',
+    },
     note: 'Hinweise und eine fehlende Kartenbeschreibung halten das Spiel nicht auf.',
     cancel: 'Abbrechen',
     openCheck: 'Prüfung öffnen',

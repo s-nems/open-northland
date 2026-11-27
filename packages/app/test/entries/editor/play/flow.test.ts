@@ -3,7 +3,7 @@ import type { StageRefusals } from '@open-northland/data/map-format';
 import { type MapModel, openMapModel } from '@open-northland/editor/model';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CONTENT_NAMES, MAP_ID, openedFixture } from '../../../../../editor/test/fixtures/map.js';
-import { createGameRefusals } from '../../../../src/entries/editor/check/game-refusals.js';
+import { createGameRefusals, refusalsOn } from '../../../../src/entries/editor/check/game-refusals.js';
 import { createPlay, playStep } from '../../../../src/entries/editor/play/flow.js';
 import type { SaveFailure } from '../../../../src/entries/editor/save/protocol.js';
 import { editorMessages } from '../../../../src/i18n/editor/pol/index.js';
@@ -151,5 +151,23 @@ describe('„Zagraj” on the way into the match', () => {
     expect(dialogText()).toContain('Zagraj na tej mapie');
     play.dispose();
     expect(document.querySelector('dialog')).toBeNull();
+  });
+});
+
+describe('the count of a refusal', () => {
+  it('lists each reason as a row of its own and counts them as the stage tabs do', () => {
+    const { map } = openedFixture();
+    const seats = map.main.script.seats.map((seat) => ({ ...seat, type: 'human' as const }));
+    const model = openMapModel({
+      ...map,
+      main: { ...map.main, script: { ...map.main.script, seats, units: [] } },
+    });
+    const { play, dialogText } = mounted(model, { stored: true, failure: null });
+    play.start();
+    const refusals = createGameRefusals(model, CONTENT_NAMES).current();
+    expect(refusalsOn(refusals, 'players')).toBe(2);
+    expect(dialogText()).toContain('Gra nie wczyta tej mapy: 2 problemy.');
+    expect(document.querySelectorAll('dialog .editor-refusals__row')).toHaveLength(2);
+    expect(document.querySelectorAll('dialog .editor-refusals__way')).toHaveLength(2);
   });
 });

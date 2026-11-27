@@ -10,6 +10,11 @@ export const play = {
       few: 'Gra nie wczyta tej mapy: {count} problemy.',
       many: 'Gra nie wczyta tej mapy: {count} problemów.',
     },
+    more: {
+      one: 'I jeszcze {count} problem.',
+      few: 'I jeszcze {count} problemy.',
+      many: 'I jeszcze {count} problemów.',
+    },
     note: 'Uwagi i brakujący opis mapy nie przeszkadzają w grze.',
     cancel: 'Anuluj',
     openCheck: 'Otwórz Sprawdzenie',

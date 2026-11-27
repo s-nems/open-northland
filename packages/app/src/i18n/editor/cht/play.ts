@@ -10,6 +10,11 @@ export const play = {
       few: '遊戲不會載入這張地圖：{count} 個問題。',
       many: '遊戲不會載入這張地圖：{count} 個問題。',
     },
+    more: {
+      one: '還有 {count} 個問題。',
+      few: '還有 {count} 個問題。',
+      many: '還有 {count} 個問題。',
+    },
     note: '提醒和缺少的地圖簡介不會妨礙遊戲。',
     cancel: '取消',
     openCheck: '開啟檢查',

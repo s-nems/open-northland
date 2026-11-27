@@ -10,6 +10,11 @@ export const play = {
       few: 'Il gioco non caricherà questa mappa: {count} problemi.',
       many: 'Il gioco non caricherà questa mappa: {count} problemi.',
     },
+    more: {
+      one: 'E ancora {count} problema.',
+      few: 'E ancora {count} problemi.',
+      many: 'E ancora {count} problemi.',
+    },
     note: 'Gli avvisi e la descrizione mancante della mappa non impediscono di giocare.',
     cancel: 'Annulla',
     openCheck: 'Apri Verifica',
