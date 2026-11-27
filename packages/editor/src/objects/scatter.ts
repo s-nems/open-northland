@@ -109,12 +109,12 @@ export interface ScatterStroke {
 /** The share of the brush's radius past which a group thins out to nothing at the outline, so it has no
  *  hard edge. An editor design value. */
 const SOLID_REACH = 0.55;
-/** The nodes between the points of the clump pattern, about six cells, the size of a stand of trees or a
- *  glade on the pack's maps. An editor design value. */
-const CLUMP_NODES = 12;
+/** The nodes between the points of the clump pattern, four cells, so a stroke of the brush's usual width
+ *  crosses stands and glades rather than lying in one. An editor design value. */
+const CLUMP_NODES = 8;
 /** How far the clump pattern is stretched round its middle before it is cut at 0 and 1, so it leaves
  *  clearings rather than a gentle haze. An editor design value. */
-const CLUMP_CONTRAST = 2.2;
+const CLUMP_CONTRAST = 1.6;
 const HALF = 0.5;
 /** A cell's width on the screen, in px, which the spacing of herds and shoals counts in. */
 const CELL_PX = halfCellToScreenX(HALF_CELLS_PER_CELL, 0);
