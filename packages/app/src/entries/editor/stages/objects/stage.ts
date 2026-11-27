@@ -1,16 +1,11 @@
-import { HALF_CELLS_PER_CELL } from '@open-northland/data';
 import type { GroundTable, GroupId, RuleId, Seat } from '@open-northland/data/map-format';
 import type { History } from '@open-northland/editor/history';
-import { type MapModel, type MapScopeModel, NO_OBJECT } from '@open-northland/editor/model';
+import type { MapModel, MapScopeModel } from '@open-northland/editor/model';
 import {
-  type CategoryFilter,
   type CensusKind,
-  copiedCount,
   freeNodes,
-  isOwnedUnit,
   type LandscapeKind,
   type LatticeNode,
-  type SetChecks,
   setSize,
 } from '@open-northland/editor/objects';
 import { type HeadquartersTest, headquartersOf, type ObjectMeasure } from '@open-northland/editor/players';
@@ -25,7 +20,6 @@ import { formatMessage } from '../../../../i18n/index.js';
 import type { Tile } from '../../../../view/picking.js';
 import type { AmountSource } from '../../layers/amounts.js';
 import type { NodeRange } from '../../layers/range.js';
-import { focusFirstKey } from '../../shell/control-key.js';
 import { type GridLines, rovingGrid } from '../../shell/grid.js';
 import { letterOf } from '../../shell/keys.js';
 import { keepKeyboardOnPanel } from '../../shell/panel-keyboard.js';
@@ -39,7 +33,6 @@ import {
   type LandscapeEntry,
   levelRange,
   rarelyPlaced,
-  type ShoalEntry,
 } from './catalogue.js';
 import { createEraseOptions } from './erase-options.js';
 import { createEraseTool, type EraserOptions } from './erase-tool.js';
@@ -53,14 +46,9 @@ import { createOwnedUnits, ownedCatalogue } from './owned/units.js';
 import { createPicker } from './picker.js';
 import { createPlaceTool, type Taken } from './place-tool.js';
 import { createScatterBlock } from './scatter-block.js';
+import { createSelectBlock } from './select/block.js';
 import type { ObjectClipboard } from './select/clipboard.js';
-import { onlyThing, type Thing, thingSet } from './select/hit.js';
-import { createObjectProperties } from './select/object-properties.js';
-import { createSelectPanel } from './select/panel.js';
-import { setRefusalText } from './select/refusals.js';
-import { createRuleLinks } from './select/rule-links.js';
-import { createSelectTool } from './select/select-tool.js';
-import { createSelectionSummary } from './select/summary.js';
+import type { Thing } from './select/hit.js';
 import './objects.css';
 
 /** The stage's tools (UI.md "Tools"), in their order, with their letters. */
@@ -206,7 +194,6 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
 
   /** What the author chose, for the session. */
   let tool: ToolId = 'scatter';
-  let selectFilter: CategoryFilter = 'all';
   let open = false;
   let chosen: CatalogueEntry = first;
   /** The owner of a wall or a gate, null for „niczyje”, and of a unit. */
@@ -337,7 +324,7 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
     map: deps.map,
     goodIcons: deps.goodIcons,
     owners: () => ownerChoices(scope, deps.map, deps.choices.isHeadquarters).filter((owner) => !owner.closed),
-    links: (unit) => links.of(unit),
+    links: (unit) => selectBlock.links(unit),
   });
   const owned = ownedUnits.names;
   const foot = createFindFoot({
@@ -412,136 +399,26 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
   });
 
   // ---------- „Zaznacz” ----------
-  /** The key of the link the author left the stage by, which the way back gives the keyboard again. */
-  let leftBy: string | null = null;
-  const links = createRuleLinks({
-    words: deps.words,
-    model,
-    openGroup(id, at) {
-      leftBy = at;
-      deps.openGroup(id);
-    },
-    openRule(id, at) {
-      leftBy = at;
-      deps.openRule(id);
-    },
-  });
-  const checks: SetChecks = {
-    grounds: content.grounds,
-    kinds,
-    buildingOn: (node) => deps.map.buildingOn(node),
-    stands: (hx, hy) => deps.map.walkable(hx, hy),
-    owned(unit, leaving) {
-      const scoped = ownedUnits.placing.scope(unit, leaving);
-      return 'refusal' in scoped ? { said: scoped.refusal } : scoped.scope;
-    },
-  };
-  const shoalEntry = catalogue.find((entry): entry is ShoalEntry => entry.thing === 'shoal') ?? null;
-  const landscapeEntries = catalogue.filter((entry): entry is LandscapeEntry => entry.thing === 'landscape');
-  const landscapeLabel = (name: string): string => byName.get(name)?.label ?? name;
-  const unitNameOf = (id: string): string | null => {
-    const unit = scope.script.units.find((each) => each.id === id);
-    if (unit === undefined) return null;
-    return isOwnedUnit(unit) ? owned.unitName(unit) : content.speciesLabel(unit.species);
-  };
-  const objectProperties = createObjectProperties({
+  const selectBlock = createSelectBlock({
     words: deps.words,
     model,
     history: deps.history,
-    grounds: content.grounds,
-    kinds,
-    landscape: landscapeEntries,
-    shoal: shoalEntry,
-    speciesLabel: content.speciesLabel,
-    owners: () => ownerChoices(scope, deps.map, deps.choices.isHeadquarters),
-    chestReward: content.chestReward,
-    links,
-    move: (thing, to) => selectTool.moveTo(thing, to),
-  });
-  const summary = createSelectionSummary({
-    words: deps.words,
-    model,
-    history: deps.history,
-    kinds,
-    landscapeLabel,
-    speciesLabel: content.speciesLabel,
-    unitLabel: owned.unitName,
-    owners: () => ownerChoices(scope, deps.map, deps.choices.isHeadquarters),
-    links,
-  });
-  const { properties } = ownedUnits;
-  const selectTool = createSelectTool({
-    words: deps.words,
-    model,
-    history: deps.history,
+    content,
     map: deps.map,
     clipboard: deps.clipboard,
+    catalogue,
     kinds,
-    checks,
-    filter: () => selectFilter,
-    selects: () => open && tool === 'select' && !deps.busy(),
-    refusalText: (refusal) =>
-      setRefusalText(deps.words, refusal, {
-        landscapeLabel,
-        unitName: (unit) => (isOwnedUnit(unit) ? owned.unitName(unit) : content.speciesLabel(unit.species)),
-        ownedRefusal: (refused, building) => ownedUnits.placing.refusalText(refused, building),
-        thingOn: (hx, hy) => {
-          const { terrain } = scope;
-          const node = hy * terrain.width * HALF_CELLS_PER_CELL + hx;
-          const name = terrain.names.objects[terrain.lanes.objectType[node] ?? NO_OBJECT];
-          return name === undefined ? null : landscapeLabel(name);
-        },
-      }),
-    unitName: unitNameOf,
+    owned: ownedUnits,
+    owners: () => ownerChoices(scope, deps.map, deps.choices.isHeadquarters),
+    openGroup: deps.openGroup,
+    openRule: deps.openRule,
     toast: deps.toast,
-    keyboardBack: () => root.focus({ preventScroll: true }),
-    changed: () => showSelection(),
+    selects: () => open && tool === 'select' && !deps.busy(),
+    open: () => open,
+    panel: root,
   });
-  const selectPanel = createSelectPanel({
-    words,
-    views: [properties.element, objectProperties.element, summary.element],
-    filter(next) {
-      selectFilter = next;
-      showSelection();
-    },
-    actions: {
-      copy: () => selectTool.copy(),
-      paste: () => selectTool.paste(),
-      remove: () => selectTool.remove(),
-      deselect: () => selectTool.deselect(),
-    },
-  });
-  block.append(selectPanel.element);
-  /** The properties and the summary of what is selected, and the block's state. */
-  function showSelection(): void {
-    const set = selectTool.selected();
-    const count = setSize(set);
-    const [id] = count === 1 ? set.units : [];
-    const unit = id === undefined ? undefined : scope.script.units.find((each) => each.id === id);
-    properties.show(unit !== undefined && isOwnedUnit(unit) ? unit : null);
-    objectProperties.show(count === 1 && (unit === undefined || !isOwnedUnit(unit)) ? onlyThing(set) : null);
-    summary.show(set);
-    const held = deps.clipboard.held;
-    selectPanel.show({
-      filter: selectFilter,
-      selected: count,
-      copied:
-        held === null
-          ? null
-          : {
-              count: copiedCount(held.copied),
-              from: held.source.mapId === model.meta.identity.id ? null : held.source.title,
-            },
-      pasting: selectTool.pasting(),
-    });
-    // A control the selection's change took away hands the keyboard to the panel.
-    const focused = document.activeElement;
-    const lost =
-      focused === null ||
-      focused === document.body ||
-      (root.contains(focused) && focused.closest('[hidden]') !== null);
-    if (open && lost) root.focus({ preventScroll: true });
-  }
+  const selectTool = selectBlock.tool;
+  block.append(selectBlock.element);
 
   /** The kind of the catalogue Alt + click took. */
   function takenEntry(taken: Taken): CatalogueEntry | undefined {
@@ -565,7 +442,7 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
     picker.element.hidden = erasing || scattering || selecting;
     options.element.hidden = erasing || scattering || selecting;
     eraseOptions.element.hidden = !erasing;
-    selectPanel.element.hidden = !selecting;
+    selectBlock.element.hidden = !selecting;
     selectTool.refresh();
     picker.show(chosen, armed);
     options.show(chosen, levelOf(chosen), ownerFor(chosen), true);
@@ -682,7 +559,6 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
   );
 
   show();
-  showSelection();
   return {
     element: root,
     opened() {
@@ -716,22 +592,12 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
     },
     showThing(thing) {
       if (tool !== 'select') chooseTool('select');
-      selectTool.select(thingSet(thing));
-      const node = selectTool.nodeOfThing(thing);
-      if (node !== null) deps.map.reveal({ x0: node.hx, x1: node.hx, y0: node.hy, y1: node.hy });
+      selectBlock.showThing(thing);
     },
-    nameOf(thing) {
-      if (thing.kind === 'unit') return unitNameOf(thing.id) ?? thing.id;
-      if (thing.kind === 'shoal') return words.shoal;
-      const { terrain } = scope;
-      const name = terrain.names.objects[terrain.lanes.objectType[thing.node] ?? NO_OBJECT];
-      return name === undefined ? '' : landscapeLabel(name);
-    },
+    nameOf: (thing) => selectBlock.nameOf(thing),
     returned() {
       if (tool !== 'select') chooseTool('select');
-      const key = leftBy;
-      leftBy = null;
-      focusFirstKey(root, key === null ? [] : [key], root);
+      selectBlock.returned();
     },
     amounts,
     dispose() {

@@ -1,0 +1,234 @@
+import { HALF_CELLS_PER_CELL } from '@open-northland/data';
+import type { GroupId, RuleId } from '@open-northland/data/map-format';
+import type { History } from '@open-northland/editor/history';
+import { type MapModel, NO_OBJECT } from '@open-northland/editor/model';
+import {
+  type CategoryFilter,
+  copiedCount,
+  isOwnedUnit,
+  type LandscapeKind,
+  type SetChecks,
+  setSize,
+} from '@open-northland/editor/objects';
+import type { EditorMessages } from '../../../../../i18n/editor/index.js';
+import { focusFirstKey } from '../../../shell/control-key.js';
+import type { CatalogueEntry, LandscapeEntry, ShoalEntry } from '../catalogue.js';
+import type { ObjectsMap } from '../map.js';
+import type { OwnerChoice } from '../options.js';
+import type { OwnedUnits } from '../owned/units.js';
+import type { ObjectsContent } from '../stage.js';
+import type { ObjectClipboard } from './clipboard.js';
+import { onlyThing, type Thing, thingSet } from './hit.js';
+import { createObjectProperties } from './object-properties.js';
+import { createSelectPanel } from './panel.js';
+import { setRefusalText } from './refusals.js';
+import { createRuleLinks } from './rule-links.js';
+import { createSelectTool, type SelectTool } from './select-tool.js';
+import { createSelectionSummary } from './summary.js';
+
+export interface SelectBlockDeps {
+  readonly words: EditorMessages;
+  readonly model: MapModel;
+  readonly history: History;
+  readonly content: Pick<ObjectsContent, 'grounds' | 'speciesLabel' | 'chestReward'>;
+  readonly map: ObjectsMap;
+  readonly clipboard: ObjectClipboard;
+  /** Every kind of the catalogue, and every landscape kind by name. */
+  readonly catalogue: readonly CatalogueEntry[];
+  readonly kinds: ReadonlyMap<string, LandscapeKind>;
+  /** The stage's buildings, people, vehicles and signposts: their names, trials and properties. */
+  readonly owned: Pick<OwnedUnits, 'names' | 'placing' | 'properties'>;
+  /** The players a wall, a gate or a unit may belong to. */
+  readonly owners: () => readonly OwnerChoice[];
+  /** Open group `id` or rule `id` in Reguły, leaving the way back here. */
+  readonly openGroup: (id: GroupId) => void;
+  readonly openRule: (id: RuleId) => void;
+  readonly toast: (text: string) => void;
+  /** Whether the stage is open with „Zaznacz” chosen and nothing else holds the keys. */
+  readonly selects: () => boolean;
+  /** Whether the stage is open, whose panel then takes the keyboard a change of the selection took. */
+  readonly open: () => boolean;
+  /** The stage's panel, which takes the keyboard back. */
+  readonly panel: HTMLElement;
+}
+
+/** „Zaznacz” of the Obiekty stage with its block. */
+export interface SelectBlock {
+  /** The block of the tool: the filter, what is selected and its actions. */
+  readonly element: HTMLElement;
+  readonly tool: SelectTool;
+  /** „Grupy” and „Używają go reguły” of `unit`, which the properties of a building, person, vehicle or
+   *  signpost show too. */
+  links(unit: MapModel['main']['script']['units'][number]): HTMLElement[];
+  /** What `thing` is, as its properties name it. */
+  nameOf(thing: Thing): string;
+  /** Select `thing` and bring it into view. */
+  showThing(thing: Thing): void;
+  /** Back from Reguły: the keyboard returns to the link the author left by, else to the panel. */
+  returned(): void;
+}
+
+/**
+ * „Zaznacz” of the Obiekty stage (UI.md "Selection and properties"): the tool on the map, and its block,
+ * which shows the properties of one building, person, vehicle or signpost, of one landscape object,
+ * shoal or animal, or the summary of several, with „Grupy” and „Używają go reguły” leading into Reguły.
+ */
+export function createSelectBlock(deps: SelectBlockDeps): SelectBlock {
+  const { model, owned, content } = deps;
+  let filter: CategoryFilter = 'all';
+  /** The key of the link the author left the stage by, which the way back gives the keyboard again. */
+  let leftBy: string | null = null;
+  const links = createRuleLinks({
+    words: deps.words,
+    model,
+    openGroup(id, at) {
+      leftBy = at;
+      deps.openGroup(id);
+    },
+    openRule(id, at) {
+      leftBy = at;
+      deps.openRule(id);
+    },
+  });
+  const checks: SetChecks = {
+    grounds: content.grounds,
+    kinds: deps.kinds,
+    buildingOn: (node) => deps.map.buildingOn(node),
+    stands: (hx, hy) => deps.map.walkable(hx, hy),
+    owned(unit, leaving) {
+      const scoped = owned.placing.scope(unit, leaving);
+      return 'refusal' in scoped ? { said: scoped.refusal } : scoped.scope;
+    },
+  };
+  const byName = new Map(
+    deps.catalogue.flatMap((entry) =>
+      entry.thing === 'landscape' ? [[entry.kind.name, entry] as const] : [],
+    ),
+  );
+  const landscapeLabel = (name: string): string => byName.get(name)?.label ?? name;
+  const unitName = (unit: MapModel['main']['script']['units'][number]): string =>
+    isOwnedUnit(unit) ? owned.names.unitName(unit) : content.speciesLabel(unit.species);
+  const unitNameOf = (id: string): string | null => {
+    const unit = model.main.script.units.find((each) => each.id === id);
+    return unit === undefined ? null : unitName(unit);
+  };
+  const landscapeOn = (node: number): string | null => {
+    const { terrain } = model.main;
+    const name = terrain.names.objects[terrain.lanes.objectType[node] ?? NO_OBJECT];
+    return name === undefined ? null : landscapeLabel(name);
+  };
+  const objectProperties = createObjectProperties({
+    words: deps.words,
+    model,
+    history: deps.history,
+    grounds: content.grounds,
+    kinds: deps.kinds,
+    landscape: deps.catalogue.filter((entry): entry is LandscapeEntry => entry.thing === 'landscape'),
+    shoal: deps.catalogue.find((entry): entry is ShoalEntry => entry.thing === 'shoal') ?? null,
+    speciesLabel: content.speciesLabel,
+    owners: deps.owners,
+    chestReward: content.chestReward,
+    links,
+    move: (thing, to) => tool.moveTo(thing, to),
+  });
+  const summary = createSelectionSummary({
+    words: deps.words,
+    model,
+    history: deps.history,
+    kinds: deps.kinds,
+    landscapeLabel,
+    speciesLabel: content.speciesLabel,
+    unitLabel: owned.names.unitName,
+    owners: deps.owners,
+    links,
+  });
+  const tool = createSelectTool({
+    words: deps.words,
+    model,
+    history: deps.history,
+    map: deps.map,
+    clipboard: deps.clipboard,
+    kinds: deps.kinds,
+    checks,
+    filter: () => filter,
+    selects: deps.selects,
+    refusalText: (refusal) =>
+      setRefusalText(deps.words, refusal, {
+        landscapeLabel,
+        unitName,
+        ownedRefusal: (refused, building) => owned.placing.refusalText(refused, building),
+        thingOn: (hx, hy) => landscapeOn(hy * model.main.terrain.width * HALF_CELLS_PER_CELL + hx),
+      }),
+    unitName: unitNameOf,
+    toast: deps.toast,
+    keyboardBack: () => deps.panel.focus({ preventScroll: true }),
+    changed: () => show(),
+  });
+  const panel = createSelectPanel({
+    words: deps.words.objects,
+    views: [owned.properties.element, objectProperties.element, summary.element],
+    filter(next) {
+      filter = next;
+      show();
+    },
+    actions: {
+      copy: () => tool.copy(),
+      paste: () => tool.paste(),
+      remove: () => tool.remove(),
+      deselect: () => tool.deselect(),
+    },
+  });
+
+  /** The properties and the summary of what is selected, and the block's state. */
+  function show(): void {
+    const set = tool.selected();
+    const count = setSize(set);
+    const [id] = count === 1 ? set.units : [];
+    const unit = id === undefined ? undefined : model.main.script.units.find((each) => each.id === id);
+    owned.properties.show(unit !== undefined && isOwnedUnit(unit) ? unit : null);
+    objectProperties.show(count === 1 && (unit === undefined || !isOwnedUnit(unit)) ? onlyThing(set) : null);
+    summary.show(set);
+    const held = deps.clipboard.held;
+    panel.show({
+      filter,
+      selected: count,
+      copied:
+        held === null
+          ? null
+          : {
+              count: copiedCount(held.copied),
+              from: held.source.mapId === model.meta.identity.id ? null : held.source.title,
+            },
+      pasting: tool.pasting(),
+    });
+    // A control the selection's change took away hands the keyboard to the panel.
+    const focused = document.activeElement;
+    const lost =
+      focused === null ||
+      focused === document.body ||
+      (deps.panel.contains(focused) && focused.closest('[hidden]') !== null);
+    if (deps.open() && lost) deps.panel.focus({ preventScroll: true });
+  }
+  show();
+
+  return {
+    element: panel.element,
+    tool,
+    links: (unit) => links.of(unit),
+    nameOf(thing) {
+      if (thing.kind === 'unit') return unitNameOf(thing.id) ?? thing.id;
+      if (thing.kind === 'shoal') return deps.words.objects.shoal;
+      return landscapeOn(thing.node) ?? '';
+    },
+    showThing(thing) {
+      tool.select(thingSet(thing));
+      const node = tool.nodeOfThing(thing);
+      if (node !== null) deps.map.reveal({ x0: node.hx, x1: node.hx, y0: node.hy, y1: node.hy });
+    },
+    returned() {
+      const key = leftBy;
+      leftBy = null;
+      focusFirstKey(deps.panel, key === null ? [] : [key], deps.panel);
+    },
+  };
+}
