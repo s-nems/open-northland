@@ -293,9 +293,7 @@
   grid-template-columns: 118px minmax(0, 1fr) 84px;
 }
 .on-hud .editor-objects__mix {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
+  align-items: center;
 }
 /* The groups the question before erasing names, one line each. */
 .on-hud .editor-objects__groups {

@@ -65,6 +65,7 @@ export interface ScatterTool {
 
 const SMALLER_KEY = '[';
 const LARGER_KEY = ']';
+const ESC_KEY = 'Esc';
 
 /** The words that say why `refusal` sows nothing for `entry`. */
 export function scatterRefusalText(
@@ -123,10 +124,10 @@ export function createScatterTool(deps: ScatterToolDeps): ScatterTool {
   const pictures = new Map<string, SownMark['picture'] | 'loading'>();
 
   const shapeOf = (size: number): OutlineShape => brushOutlineShape({ size, shape: 'circle' });
-  const sizeKeys: ToolHint = {
-    inputs: [{ key: SMALLER_KEY }, { joint: '/' }, { key: LARGER_KEY }],
-    does: words.mouse.brushSize,
-  };
+  const keys: readonly ToolHint[] = [
+    { inputs: [{ key: SMALLER_KEY }, { joint: '/' }, { key: LARGER_KEY }], does: words.mouse.brushSize },
+    { inputs: [{ mouse: 'right' }, { joint: '/' }, { key: ESC_KEY }], does: words.mouse.cancelsStroke },
+  ];
   /** How many things `count` is, in the preset's words. */
   const counted = (entry: PresetEntry, count: number): string =>
     formatMessage(pluralForm(count, scatter.presets[entry.preset.id].count, tag), { count });
@@ -193,7 +194,7 @@ export function createScatterTool(deps: ScatterToolDeps): ScatterTool {
     const preset = sowing.entry.label;
     if (at === null) {
       map.ghost(null);
-      map.setMouse({ left: formatMessage(words.mouse.scatters, { preset }), keys: [sizeKeys] });
+      map.setMouse({ left: formatMessage(words.mouse.scatters, { preset }), keys });
       return;
     }
     const said =
@@ -214,7 +215,7 @@ export function createScatterTool(deps: ScatterToolDeps): ScatterTool {
       left: said.refused
         ? formatMessage(words.mouse.scatterRefused, { reason: said.text })
         : formatMessage(words.mouse.scatters, { preset }),
-      keys: [sizeKeys],
+      keys,
     });
   };
   const write = (sowing: Sowing, sown: readonly Sown[], count: number): void => {

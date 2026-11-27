@@ -22,7 +22,7 @@ export interface ScatterOptionsPanel {
 /**
  * The options of „Rozsiej” (UI.md "Options"): „Rozmiar pędzla”, „Gęstość” with its word, „Tylko tam, gdzie
  * to rośnie” for what grows, „Różny wiek” for plants that grow in stages, „Skład” for a preset of several
- * parts, at least one of which stays on, and the line that says what a stroke does.
+ * parts, at least one of which stays on.
  */
 export function createScatterOptions(
   words: EditorMessages['objects'],
@@ -48,20 +48,18 @@ export function createScatterOptions(
     onChange({ onlyWhereItGrows: on }),
   );
   const mixedAges = switchRow(scatter.mixedAges, scatter.mixedAgesTip, (on) => onChange({ mixedAges: on }));
-  const mix = element('div', 'editor-objects__mix');
+  // „Skład” leads its chips on their line, so the options stay low enough for the catalogue.
+  const mix = element('div', 'editor-objects__chips editor-objects__mix');
+  mix.setAttribute('role', 'toolbar');
+  mix.setAttribute('aria-label', scatter.mix);
   const mixCaption = element('span', 'editor-objects__caption');
   write(mixCaption, scatter.mix);
-  const chips = element('div', 'editor-objects__chips');
-  chips.setAttribute('role', 'toolbar');
-  chips.setAttribute('aria-label', scatter.mix);
-  mix.append(mixCaption, chips);
+  mix.append(mixCaption);
   let parts: readonly HTMLButtonElement[] = [];
   let partsOf: PresetEntry | null = null;
   let held: ReadonlySet<number> = new Set();
-  const roving = rovingGrid(chips, (): GridLines => [[...parts]]);
-  const note = element('p', 'editor-note');
-  write(note, scatter.note);
-  root.append(size.element, density.element, onlyWhere.row, mixedAges.row, mix, note);
+  const roving = rovingGrid(mix, (): GridLines => [[...parts]]);
+  root.append(size.element, density.element, onlyWhere.row, mixedAges.row, mix);
 
   /** One chip a part, made again only when the preset changes. */
   const showParts = (entry: PresetEntry): void => {
@@ -81,7 +79,7 @@ export function createScatterOptions(
       });
       return chip;
     });
-    chips.replaceChildren(...parts);
+    mix.replaceChildren(mixCaption, ...parts);
   };
   return {
     element: root,
