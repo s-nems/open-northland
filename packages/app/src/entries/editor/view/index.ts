@@ -14,7 +14,7 @@ import { createGoodIconPainter } from '../../../hud/dom/good-art.js';
 import { mountHudDomRoot } from '../../../hud/dom/root.js';
 import { displayViewOf, uiScaleFor } from '../../../hud/ui-scale.js';
 import type { EditorMessages } from '../../../i18n/editor/index.js';
-import { currentLocale, formatMessage, mapTextLanguage } from '../../../i18n/index.js';
+import { bcp47Tag, currentLocale, formatMessage, mapTextLanguage } from '../../../i18n/index.js';
 import { presentationPack } from '../../../presentation/pack.js';
 import { type BootProgress, dismissBootProgress } from '../../../view/boot/progress.js';
 import { type CameraController, clientToScreen } from '../../../view/camera/index.js';
@@ -55,6 +55,8 @@ import type { NewMapRequest } from '../first-screen/request.js';
 import { createStartDialogs } from '../first-screen/start.js';
 import { type CellGrid, cellUnder } from '../layers/cells.js';
 import { createLibraryClient, workerLibraryLink } from '../library/client.js';
+import { openConvertedDialog, wholeConversionText } from '../map-file/converted-dialog.js';
+import { type ConvertedNote, takeConvertedNote } from '../map-file/converted-note.js';
 import { showEditorNotice } from '../notice.js';
 import { loweringRowsOf } from '../save/lowering-rows.js';
 import {
@@ -246,7 +248,9 @@ async function showMapView(
     await linkWorldPrograms(app.renderer, shaders, scene.world.canShowNight, () =>
       boot.begin('nightShaders'),
     );
-    mounted = mountMapView(setup, canvas, app, scene, await setup.listed, reopening);
+    // A map converted from the original format says once what its conversion carried over.
+    const converted = reopening === null ? takeConvertedNote(setup.mapId) : null;
+    mounted = mountMapView(setup, canvas, app, scene, await setup.listed, reopening, converted);
   } finally {
     if (mounted === null) app.destroy(false, { children: true });
   }
@@ -255,6 +259,7 @@ async function showMapView(
   // asks about the match start; a reload asks neither again.
   const address = new URLSearchParams(window.location.search);
   replaceEntryUrl(withoutAsking(window.location.href));
+  mounted.showConverted();
   if (asksToFix(address)) mounted.fix();
   if (asksToPlay(address)) mounted.play();
   return true;
@@ -262,6 +267,9 @@ async function showMapView(
 
 /** The open map's view, for what its address asks once it shows. */
 interface MapView {
+  /** „Mapa wczytana” for a map converted from the original format whose conversion has more to say
+   *  than the opening toast. */
+  showConverted(): void;
   /** Marks Sprawdzenie's first row that blocks play. */
   fix(): void;
   /** „Zagraj” on the open map. */
@@ -308,6 +316,7 @@ function mountMapView(
   scene: MapScene,
   { ruleMaps, gameMapName }: ListedMaps,
   reopening: Reopening | null,
+  converted: ConvertedNote | null,
 ): MapView {
   const { params, ir, words, mapId, session } = setup;
   const { model, copyOf } = session.opened;
@@ -318,6 +327,9 @@ function mountMapView(
   const root = mountHudDomRoot(
     uiScaleFor(displayViewOf(window.innerWidth, window.innerHeight), readStoredSettings().uiScaleFactor),
   );
+  const language = mapTextLanguage(currentLocale());
+  // A conversion that carried everything over says so in the opening toast.
+  const wholeConversion = converted === null ? null : wholeConversionText(converted, words, language);
   const camera = createMapCamera(
     canvas,
     app,
@@ -466,7 +478,9 @@ function mountMapView(
       reopening?.notice ??
       (cameBack(new URLSearchParams(window.location.search))
         ? { text: words.shell.play.returned, undo: false }
-        : null),
+        : wholeConversion === null
+          ? null
+          : { text: wholeConversion, undo: false }),
     // The address names the open stage, so a reload, a view built anew or the browser's way back opens
     // it again.
     openingStage: addressedStage(new URLSearchParams(window.location.search)),
@@ -578,7 +592,25 @@ function mountMapView(
       session.dispose();
     },
   });
-  return { fix: () => shell.showFix(), play: () => shell.play() };
+  return {
+    showConverted() {
+      if (converted === null || wholeConversion !== null) return;
+      const back = document.activeElement;
+      openConvertedDialog({
+        words,
+        scale: root.currentScale(),
+        note: converted,
+        tag: bcp47Tag(),
+        language,
+        showFix: () => shell.showFix(),
+        closed: () => {
+          if (document.activeElement === document.body && back instanceof HTMLElement) back.focus();
+        },
+      });
+    },
+    fix: () => shell.showFix(),
+    play: () => shell.play(),
+  };
 
   /**
    * Builds the view anew for the terrain now in place, its camera over the cells it showed. A build that

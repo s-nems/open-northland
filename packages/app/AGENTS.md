@@ -96,7 +96,10 @@ The root [`AGENTS.md`](../../AGENTS.md) still applies.
   pliku” reads a zip in under a new id through `installNew`, which stores only while no record holds
   the id, with the record `editorRecord` builds, checked as the game reads it. A save's first write of
   a map goes through `installNew` too, so neither ever replaces a map. The open map's file comes from the save
-  worker, as a save of it would store it now (`entries/editor/map-file/`).
+  worker, as a save of it would store it now (`entries/editor/map-file/`). A file or folder in the
+  original game's format converts in the game's local import worker, and each map the author keeps
+  goes in the same way under a new id (`map-file/original.ts`); what its conversion lost waits in
+  the page for the editor's first opening of the map (`map-file/converted-note.ts`).
 - `entries/editor/play/` is „Zagraj”. Only the game's refusals stop it; it saves through the saver's
   queue and hands the page to the menu with the way back (`editorReturn`, `view/editor-address.ts`),
   whose lobby start, sub-map hand-overs and restart carry it and whose pause menu leads back to the

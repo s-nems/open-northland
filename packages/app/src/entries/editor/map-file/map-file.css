@@ -1,0 +1,84 @@
+/* „Wczytaj z pliku” and „Wczytaj folder”: the line beside them, what they read, how far they are with
+   „Anuluj”, then why they took no map; and the dialogs of a map loaded in the original format. Sizes
+   are design px. */
+.on-hud .editor-library__file {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  align-items: center;
+}
+.on-hud .editor-library__file p {
+  flex: 1 1 260px;
+  margin: 0;
+}
+.on-hud .editor-library__file p:empty,
+.on-hud .editor-library__file > [hidden] {
+  display: none;
+}
+.on-hud .editor-library__file .is-refused {
+  color: var(--warning);
+}
+.on-hud .editor-library__progress {
+  flex: 0 1 160px;
+  height: 8px;
+  accent-color: var(--bronze-hi);
+}
+/* A file or folder held over a place that takes it. */
+.on-hud .is-file-drop {
+  outline: 2px dashed var(--bronze-hi);
+  outline-offset: 4px;
+}
+.on-hud .editor-mapfile__choices {
+  display: grid;
+  gap: 6px;
+  max-height: 340px;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+.on-hud .editor-mapfile__choice {
+  display: grid;
+  gap: 2px;
+  padding: 8px 10px;
+  border: 1px solid var(--bronze-lo);
+  border-radius: 3px;
+}
+.on-hud .editor-mapfile__choice label {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 2px 8px;
+  align-items: center;
+  cursor: pointer;
+}
+.on-hud .editor-mapfile__choice label > span {
+  grid-column: 2;
+}
+.on-hud .editor-mapfile__choice span {
+  color: var(--muted);
+  font-size: 13px;
+}
+.on-hud .editor-mapfile__choice--refused {
+  border-style: dashed;
+}
+.on-hud .editor-mapfile__heading {
+  margin: 10px 0 4px;
+  color: var(--bronze-hi);
+  font: 700 12px var(--font-caps);
+  letter-spacing: 0.08em;
+}
+.on-hud .editor-mapfile__lines {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding-left: 18px;
+  overflow-wrap: anywhere;
+}
+/* A draft's reason first, on the hint card's parchment. */
+.on-hud .editor-dialog__window .editor-mapfile__draft {
+  padding: 8px 12px;
+  border: 1px solid #8d7549;
+  border-radius: 3px;
+  background: linear-gradient(var(--parchment-hi), var(--parchment));
+  color: var(--ink);
+}

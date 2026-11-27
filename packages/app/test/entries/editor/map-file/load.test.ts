@@ -1,102 +1,268 @@
 // @vitest-environment jsdom
-import { MAX_MAP_ZIP_BYTES } from '@open-northland/map-import/map-zip';
-import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import type { ImportOutcome } from '../../../../src/entries/editor/library/client.js';
-import type { ImportedMap } from '../../../../src/entries/editor/library/protocol.js';
-import { createMapFileLoad } from '../../../../src/entries/editor/map-file/load.js';
+import { zipSync } from 'fflate';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { CONVERSION_VIEW, mapDat, plaintextMap, under } from '../../../../../map-import/test/support/maps.js';
+import { testOpus } from '../../../../../map-import/test/support/opus.js';
+import { LocalImportError } from '../../../../src/content/local-import/client.js';
+import { prepareLocalImport } from '../../../../src/content/local-import/convert.js';
+import type { ConvertedOutcome, ImportOutcome } from '../../../../src/entries/editor/library/client.js';
+import type { ConvertedFiles, ImportedMap } from '../../../../src/entries/editor/library/protocol.js';
+import { takeConvertedNote } from '../../../../src/entries/editor/map-file/converted-note.js';
+import { createMapFileLoad, type MapFileLoadDeps } from '../../../../src/entries/editor/map-file/load.js';
+import type { OriginalLoadDeps } from '../../../../src/entries/editor/map-file/original.js';
 import { type EditorMessages, loadEditorMessages } from '../../../../src/i18n/editor/index.js';
+import { messages } from '../../../../src/i18n/index.js';
 import { PACK, SAVED } from '../save/support.js';
 
-let words: EditorMessages['mapFile'];
+let words: EditorMessages;
 beforeAll(async () => {
-  words = (await loadEditorMessages('pol')).mapFile;
+  words = await loadEditorMessages('pol');
 });
-afterEach(() => document.body.replaceChildren());
+beforeEach(() => {
+  HTMLDialogElement.prototype.showModal = function (this: HTMLDialogElement) {
+    this.open = true;
+  };
+  HTMLDialogElement.prototype.close = function (this: HTMLDialogElement) {
+    this.open = false;
+    this.dispatchEvent(new Event('close'));
+  };
+});
+afterEach(() => {
+  document.body.replaceChildren();
+  vi.unstubAllGlobals();
+});
 
 const COPY = { id: '5a6b7c8d-9e0f-4a1b-8c2d-3e4f5a6b7c8d', made: SAVED, pack: PACK };
 const MAP: ImportedMap = { mapId: COPY.id, title: { pol: 'Dolina' }, renamed: false, refused: null };
+const NOTES = { lost: [{ kind: 'keptAsText' as const, count: 2 }], changed: [] };
+const game = () => messages().mapCatalogue.localImport;
 
-/** „Wczytaj z pliku” over a worker that answers `outcome`; what it was asked and what it said. */
-function mounted(outcome: ImportOutcome, copyStamp: typeof COPY | null = COPY) {
-  const asked: Blob[] = [];
-  const loaded: ImportedMap[] = [];
+/** The game's local import of `input`, in this thread. */
+const realConvert: OriginalLoadDeps['convert'] = (input, options) =>
+  prepareLocalImport(input, { view: CONVERSION_VIEW, opus: testOpus, installedAt: 1, ...options });
+
+/** The controls over a library worker that takes every converted map and answers `zip` for a zip. */
+function mounted(
+  overrides: Partial<MapFileLoadDeps> = {},
+  zip: ImportOutcome = { imported: true, map: MAP },
+) {
+  const zips: Blob[] = [];
+  const stored: ConvertedFiles[] = [];
+  const opened: string[] = [];
+  const shown: (readonly string[])[] = [];
+  let next = 0;
   const load = createMapFileLoad({
     words,
-    importZip: async (file) => {
-      asked.push(file);
-      return outcome;
+    worker: {
+      importZip: async (file) => {
+        zips.push(file);
+        return zip;
+      },
+      importConverted: async (converted): Promise<ConvertedOutcome> => {
+        stored.push(converted);
+        const mapId = `${COPY.id.slice(0, -1)}${next++}`;
+        return { imported: true, map: { ...MAP, mapId }, notes: NOTES };
+      },
     },
-    copyStamp: () => copyStamp,
+    copyStamp: () => COPY,
     takenTitles: async () => [],
     tag: 'pl',
-    loaded: (map) => loaded.push(map),
+    language: 'pol',
+    scale: () => 1,
+    loaded: (map) => opened.push(`zip:${map.mapId}`),
+    converted: (map) => opened.push(`converted:${map.mapId}`),
+    convertedSeveral: async (mapIds) => {
+      shown.push(mapIds);
+    },
+    convert: realConvert,
+    ...overrides,
   });
-  document.body.append(load.button, load.status);
-  /** Picks `file` in the browser's picker, as the author does after the click. */
-  const pick = (file: File): void => {
-    load.button.click();
-    const input = load.status.querySelector<HTMLInputElement>('input[type="file"]');
-    if (input === null) throw new Error('no picker');
-    Object.defineProperty(input, 'files', { value: [file], configurable: true });
+  document.body.append(load.fileButton, load.folderButton, load.status);
+  const pickers = load.status.querySelectorAll<HTMLInputElement>('input[type="file"]');
+  /** Gives `files` to the picker the button opens, as the author does after the click. */
+  const pick = (folder: boolean, files: File[]): void => {
+    (folder ? load.folderButton : load.fileButton).click();
+    const input = pickers[folder ? 1 : 0];
+    if (input === undefined) throw new Error('no picker');
+    Object.defineProperty(input, 'files', { value: files, configurable: true });
     input.dispatchEvent(new Event('change'));
   };
   const said = (): string => load.status.querySelector('p')?.textContent ?? '';
-  return { load, pick, said, asked, loaded };
+  return { load, pick, said, zips, stored, opened, shown };
 }
 
-describe('„Wczytaj z pliku”', () => {
-  it('reads the picked file in the worker and hands on the map the library took', async () => {
-    const { pick, asked, loaded, said, load } = mounted({ imported: true, map: MAP });
-    expect(load.button.textContent).toBe('Wczytaj z pliku');
+const encoded = (data: string | Uint8Array): Uint8Array<ArrayBuffer> =>
+  typeof data === 'string' ? new TextEncoder().encode(data) : new Uint8Array(data);
+/** The files of a folder named `name` as the browser's folder picker gives them. */
+function folderFiles(name: string, files: Record<string, string | Uint8Array>): File[] {
+  return Object.entries(files).map(([path, data]) => {
+    const picked = new File([encoded(data)], path.split('/').at(-1) ?? path);
+    Object.defineProperty(picked, 'webkitRelativePath', { value: `${name}/${path}` });
+    return picked;
+  });
+}
+
+describe('loading a map from disk', () => {
+  it('reads a file with no original-format map as an editor’s zip', async () => {
+    const { pick, zips, opened, said } = mounted({
+      convert: async () => {
+        throw new LocalImportError('no-map', 'no folder holds a map.dat');
+      },
+    });
     const file = new File([new Uint8Array([0x50, 0x4b])], 'dolina.zip');
-    pick(file);
-    await vi.waitFor(() => expect(loaded).toEqual([MAP]));
-    expect(asked).toEqual([file]);
-    expect(said()).toBe('');
+    pick(false, [file]);
+    await vi.waitFor(() => expect(opened).toEqual([`zip:${MAP.mapId}`]));
+    expect(zips).toEqual([file]);
+    expect(said()).toBe(game().hint);
   });
 
-  it('says beside the button why the library took no map, and takes the next file', async () => {
-    const { pick, said, load } = mounted({ imported: false, failure: { kind: 'zip', refusal: 'noMap' } });
-    load.button.focus();
-    pick(new File([new Uint8Array([1])], 'zdjęcie.png'));
+  it('converts a folder in the original format and hands on the one map, its notes kept for the editor', async () => {
+    const { pick, opened, stored } = mounted();
+    pick(true, folderFiles('Dolina', plaintextMap('Dolina')));
+    await vi.waitFor(() => expect(opened).toHaveLength(1));
+    expect(stored).toHaveLength(1);
+    const [mapId] = opened.map((each) => each.replace('converted:', ''));
+    expect(takeConvertedNote(mapId ?? '')).toMatchObject({ notes: NOTES, lone: false });
+    expect(takeConvertedNote(mapId ?? '')).toBeNull();
+  });
+
+  it('says beside the buttons why nothing came in, in the game’s words or what to pick instead', async () => {
+    const cases: [string, () => void | Promise<void>, string][] = [];
+    const png = new File([new Uint8Array([0x89, 0x50, 0x4e, 0x47])], 'zdjecie.png');
+    const { pick, said, load } = mounted({}, { imported: false, failure: { kind: 'zip', refusal: 'noMap' } });
+    cases.push([
+      'a picture',
+      () => pick(false, [png]),
+      `Nie wczytano pliku „zdjecie.png”. ${game().unsupported}`,
+    ]);
+    cases.push([
+      'a zip with no map',
+      () => pick(false, [new File([new Uint8Array(zipSync({ 'czytaj.txt': encoded('nic') }))], 'nic.zip')]),
+      `Nie wczytano pliku „nic.zip”. ${words.mapFile.refusal.noOriginalMap}`,
+    ]);
+    cases.push([
+      'a folder without map.dat',
+      () => pick(true, folderFiles('Pusty', { 'text/pol/strings.ini': '[text]\nstring "X"\n' })),
+      `Nie wczytano folderu „Pusty”. ${words.mapFile.refusal.noMapDat}`,
+    ]);
+    cases.push([
+      'a lone map.dat cut short',
+      () => pick(false, [new File([mapDat().slice(0, 40)], 'map.dat')]),
+      `Nie wczytano pliku „map.dat”. ${words.mapFile.refusal.brokenMapDat}`,
+    ]);
+    for (const [what, act, sentence] of cases) {
+      load.fileButton.focus();
+      await act();
+      await vi.waitFor(() => expect([what, said()]).toEqual([what, sentence]));
+      expect(load.status.querySelector('p')?.classList.contains('is-refused')).toBe(true);
+      expect(document.activeElement).toBe(load.fileButton);
+    }
+  });
+
+  it('lists several maps with a checkbox each and stores only those still ticked', async () => {
+    const { pick, stored, shown } = mounted();
+    const pack = { ...under('A', plaintextMap('Pierwsza')), ...under('B', plaintextMap('Druga')) };
+    pick(true, folderFiles('Paczka', pack));
+    const dialog = await vi.waitFor(() => {
+      const found = document.querySelector('dialog');
+      if (found === null) throw new Error('no dialog yet');
+      return found;
+    });
+    expect(dialog.getAttribute('aria-label')).toBe('Które mapy wczytać?');
+    const boxes = [...dialog.querySelectorAll<HTMLInputElement>('input[type="checkbox"]')];
+    expect(boxes.map((box) => box.checked)).toEqual([true, true]);
+    const primary = dialog.querySelector<HTMLButtonElement>('.on-button--primary');
+    for (const box of boxes) {
+      box.checked = false;
+      box.dispatchEvent(new Event('change'));
+    }
+    expect(primary?.disabled).toBe(true);
+    const [first] = boxes;
+    if (first === undefined || primary === null) throw new Error('no choice');
+    first.checked = true;
+    first.dispatchEvent(new Event('change'));
+    primary.click();
+    await vi.waitFor(() => expect(shown).toHaveLength(1));
+    expect(stored).toHaveLength(1);
+    const summary = document.querySelector('dialog');
+    expect(summary?.getAttribute('aria-label')).toBe('Wczytano 1 z 1 mapy');
+    expect(summary?.textContent).toContain('Nie przeniesiono: 1, zmieniono: 0.');
+  });
+
+  it('stops at „Anuluj” and leaves the library as it was', async () => {
+    const { pick, said, stored, load } = mounted({
+      convert: (_input, options) =>
+        new Promise((_resolve, reject) => {
+          const stop = () => reject(new DOMException('stop', 'AbortError'));
+          if (options.signal?.aborted) stop();
+          options.signal?.addEventListener('abort', stop);
+        }),
+    });
+    pick(true, folderFiles('Dolina', plaintextMap('Dolina')));
+    const cancel = load.status.querySelector<HTMLButtonElement>('.editor-library__cancel');
+    await vi.waitFor(() => expect(cancel?.hidden).toBe(false));
+    cancel?.click();
     await vi.waitFor(() =>
-      expect(said()).toBe('Nie wczytano pliku „zdjęcie.png”. W tym pliku nie ma mapy zapisanej w edytorze.'),
+      expect(said()).toBe('Przerwano wczytywanie „Dolina”. W „Moich mapach” nic się nie zmieniło.'),
     );
-    expect(load.button.getAttribute('aria-disabled')).not.toBe('true');
-    expect(document.activeElement).toBe(load.button);
+    expect(stored).toEqual([]);
+    expect(document.activeElement).toBe(load.fileButton);
   });
 
-  it('refuses a file larger than a map’s zip before anything reads it', async () => {
-    const { pick, said, asked } = mounted({ imported: true, map: MAP });
-    const file = new File([new Uint8Array(1)], 'wielka.zip');
-    Object.defineProperty(file, 'size', { value: MAX_MAP_ZIP_BYTES + 1 });
-    pick(file);
-    await vi.waitFor(() => expect(said()).toMatch(/^Nie wczytano pliku „wielka\.zip”\. Plik jest większy/));
-    expect(asked).toEqual([]);
+  it('says how much room the library lacks for a converted map', async () => {
+    const { pick, said } = mounted({
+      worker: {
+        importZip: async () => ({ imported: true, map: MAP }),
+        importConverted: async () => ({
+          imported: false,
+          failure: { kind: 'full', where: 'browser', needs: 3 * 1024 * 1024 },
+        }),
+      },
+    });
+    pick(true, folderFiles('Dolina', plaintextMap('Dolina')));
+    await vi.waitFor(() =>
+      expect(said()).toBe('Nie wczytano folderu „Dolina”. Za mało miejsca na tę mapę (3 MiB).'),
+    );
   });
 
-  it('asks the shell’s dialog on desktop for a file no larger than a map’s zip, which it refuses unread', async () => {
+  it('takes one file or folder dropped at a time', async () => {
+    const { load, said } = mounted();
+    const target = document.createElement('section');
+    document.body.append(target);
+    load.watchDrops(target);
+    const files = [new File(['a'], 'a.zip'), new File(['b'], 'b.zip')];
+    const transfer = {
+      types: ['Files'],
+      items: files.map((each) => ({ kind: 'file', getAsFile: () => each, webkitGetAsEntry: () => null })),
+    };
+    const drop = new Event('drop', { bubbles: true, cancelable: true });
+    Object.defineProperty(drop, 'dataTransfer', { value: transfer });
+    target.dispatchEvent(drop);
+    expect(drop.defaultPrevented).toBe(true);
+    await vi.waitFor(() => expect(said()).toBe(game().oneInput));
+  });
+
+  it('reads nothing in a build that stamps no copy', async () => {
+    const { pick, said, stored } = mounted({ copyStamp: () => null });
+    pick(true, folderFiles('Dolina', plaintextMap('Dolina')));
+    await vi.waitFor(() => expect(said()).toContain('nie zna swojej paczki danych'));
+    expect(stored).toEqual([]);
+  });
+
+  it('asks the shell’s dialog for a folder on desktop', async () => {
     const asked: unknown[][] = [];
     vi.stubGlobal('desktop', {
       maps: {
         pick: async (...args: unknown[]) => {
           asked.push(args);
-          return { kind: 'failed', failure: 'too-large', message: 'File exceeds limit' };
+          return { kind: 'cancelled' };
         },
         cancelPick: async () => undefined,
       },
     });
-    const { load, said } = mounted({ imported: true, map: MAP });
-    load.button.click();
-    await vi.waitFor(() => expect(said()).toMatch(/^Plik jest większy niż największa mapa/));
-    expect(asked).toEqual([['archive', MAX_MAP_ZIP_BYTES]]);
-    vi.unstubAllGlobals();
-  });
-
-  it('says a build that knows no data pack reads no map from a file', async () => {
-    const { pick, said, asked } = mounted({ imported: true, map: MAP }, null);
-    pick(new File([new Uint8Array([0x50, 0x4b])], 'dolina.zip'));
-    await vi.waitFor(() => expect(said()).toContain('nie zna swojej paczki danych'));
-    expect(asked).toEqual([]);
+    const { load, said } = mounted();
+    load.folderButton.click();
+    await vi.waitFor(() => expect(asked).toEqual([['folder', undefined]]));
+    await vi.waitFor(() => expect(said()).toBe(game().hint));
   });
 });

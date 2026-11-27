@@ -14,8 +14,6 @@ export const first = {
   },
   library: '我的地圖（{count}）',
   libraryTip: '你儲存的地圖，可搜尋，附回收筒',
-  fromFolder: '載入資料夾',
-  folderWaits: '從資料夾載入地圖的功能尚在製作中。',
   newMap: {
     title: '新地圖',
     subtitle: '這些以後都可以變更。',

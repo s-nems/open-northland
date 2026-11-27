@@ -15,8 +15,6 @@ export const first = {
   },
   library: 'My maps ({count})',
   libraryTip: 'Your saved maps, with search and the bin',
-  fromFolder: 'Load a folder',
-  folderWaits: 'Loading a map from a folder is still being built.',
   newMap: {
     title: 'New map',
     subtitle: 'You can change all of this later.',

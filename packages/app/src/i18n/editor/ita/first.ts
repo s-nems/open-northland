@@ -15,8 +15,6 @@ export const first = {
   },
   library: 'Le mie mappe ({count})',
   libraryTip: 'Le tue mappe salvate, con la ricerca e il cestino',
-  fromFolder: 'Carica una cartella',
-  folderWaits: 'Il caricamento di una mappa da una cartella è ancora in costruzione.',
   newMap: {
     title: 'Nuova mappa',
     subtitle: 'Potrai cambiare tutto più avanti.',

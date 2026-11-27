@@ -294,7 +294,7 @@ describe('„Moje mapy”', () => {
     expect(document.querySelectorAll('.editor-library .editor-card--unreadable')).toHaveLength(1);
   });
 
-  it('opens „Nowa mapa” and a copy of a game map, and says the way from a folder is not built yet', async () => {
+  it('opens „Nowa mapa” and a copy of a game map, beside the ways to load a file or a folder', async () => {
     const { library, started } = await twoMaps();
     library.show();
     const actions = [...document.querySelectorAll<HTMLButtonElement>('.editor-library__actions button')];
@@ -306,7 +306,7 @@ describe('„Moje mapy”', () => {
     ]);
     for (const each of actions.slice(0, 2)) each.click();
     expect(started).toEqual(['newMap', 'copyGameMap']);
-    expect(actions.map((each) => each.getAttribute('aria-disabled'))).toEqual([null, null, null, 'true']);
+    expect(actions.map((each) => each.getAttribute('aria-disabled'))).toEqual([null, null, null, null]);
     library.dispose();
   });
 

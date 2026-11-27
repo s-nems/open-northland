@@ -15,8 +15,6 @@ export const first = {
   },
   library: 'Мои карты ({count})',
   libraryTip: 'Твои сохранённые карты, с поиском и корзиной',
-  fromFolder: 'Загрузить папку',
-  folderWaits: 'Загрузка карты из папки ещё создаётся.',
   newMap: {
     title: 'Новая карта',
     subtitle: 'Всё это можно изменить позже.',

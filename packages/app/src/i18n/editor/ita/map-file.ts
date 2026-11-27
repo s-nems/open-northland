@@ -19,12 +19,18 @@ export const mapFile = {
     unusedRecording: 'Il file non è stato salvato: manca una registrazione elencata dalla mappa.',
     fix: 'Aggiungilo di nuovo o rimuovilo in «{stage}», nella scheda «{tab}».',
   },
-  loadTip: 'Una mappa salvata in precedenza con «Salva su file», su questo o un altro computer.',
+  loadTip:
+    'Una mappa salvata con «Salva su file» o una mappa del vecchio gioco: ZIP, RAR, C2M, un EXE di installazione o un solo file map.dat.',
+  folderTip: 'Una cartella di mappa del vecchio gioco, quella con il file map.dat.',
   loading: 'Carico «{file}»…',
+  progress: '«{file}»: {step}',
+  cancel: 'Annulla',
+  cancelled: 'Caricamento di «{file}» interrotto. In «Le mie mappe» non è cambiato nulla.',
   loaded: 'Mappa «{name}» caricata.',
   loadedRenamed: "Mappa caricata come «{name}»: nell'elenco c'è già una mappa con questo nome.",
   draft: 'È una bozza. {reason}',
   refused: 'Il file «{file}» non è stato caricato. {reason}',
+  refusedFolder: 'La cartella «{file}» non è stata caricata. {reason}',
   refusal: {
     tooLarge: 'Il file è più grande della mappa più grande ({size} MiB).',
     noMap: "Questo file non contiene una mappa salvata nell'editor.",
@@ -39,6 +45,52 @@ export const mapFile = {
     failed: 'Non è stato possibile caricare la mappa.',
     noDataPack:
       'Questa versione del gioco non conosce il suo pacchetto di dati, quindi non carica una mappa da file.',
-    oneFile: 'Scegli un solo file con una mappa.',
+    noOriginalMap:
+      'Non contiene una mappa. Una mappa del vecchio gioco è una cartella con il file map.dat: scegli un archivio che contenga una cartella così.',
+    noMapDat:
+      'Manca il file map.dat, cioè il terreno della mappa. Scegli la cartella in cui si trova map.dat.',
+    brokenMapDat:
+      'Non riesco a leggere il terreno della mappa: il file map.dat è danneggiato o viene da un altro gioco.',
+  },
+  choose: {
+    title: 'Quali mappe caricare?',
+    subtitle: {
+      one: 'In «{name}» c’è {count} mappa',
+      few: 'In «{name}» ci sono {count} mappe',
+      many: 'In «{name}» ci sono {count} mappe',
+    },
+    note: 'Ogni mappa spuntata entra in «Le mie mappe» come copia a sé. Il file sul disco resta com’è.',
+    unconverted: 'Questa mappa non si può caricare. {reason}',
+    load: 'Carica le spuntate',
+    cancel: 'Annulla',
+  },
+  several: {
+    title: {
+      one: 'Mappe caricate: {done} su {count}',
+      few: 'Mappe caricate: {done} su {count}',
+      many: 'Mappe caricate: {done} su {count}',
+    },
+    note: 'Ogni mappa caricata è una copia nel nuovo formato. Il file sul disco resta com’è.',
+    notes: 'Non riportato: {lost}, cambiato: {changed}. Vedrai i dettagli quando apri questa mappa.',
+    whole: 'È stato riportato tutto.',
+    draft: 'Bozza: {reason}',
+    ok: 'OK',
+  },
+  converted: {
+    title: 'Mappa caricata',
+    intro:
+      'È una copia nel nuovo formato. Il file sul disco resta com’è, e l’editor non salva mappe nel vecchio formato.',
+    terrainOnly:
+      'È stato caricato solo il terreno. Per caricare tutta la mappa, scegli la sua cartella e non il solo file map.dat.',
+    draft: 'La copia è una bozza. Il gioco non la caricherà finché non correggi questo: {reason}',
+    lost: 'Non riportato',
+    changed: 'Cambiato nella conversione',
+    recordings: 'Registrazioni della voce salvate in formato Ogg Opus: {count}, in tutto {size} MiB.',
+    roads: 'Le strade dipinte ora sono strade su cui camminano i coloni.',
+    neverHolds:
+      'Regole la cui condizione il gioco non soddisfa mai, salvate come regole che non scattano mai: {count}.',
+    showFix: 'Mostra cosa correggere',
+    ok: 'OK',
+    whole: 'La mappa «{name}» è stata caricata come copia nel nuovo formato. È stato riportato tutto.',
   },
 } as const satisfies EditorMessages['mapFile'];

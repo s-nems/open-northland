@@ -5,7 +5,7 @@ import type { InstalledMapRecord } from '../../../content/map-source/installed.j
 import { RUNNING_CONTENT } from '../../../content/map-source/sources.js';
 import type { InstalledMapStore } from '../../../content/map-source/store.js';
 import { localizedMapText } from '../../../game/map/strings.js';
-import { button, element, setDisabled, setHidden, setTip, write } from '../../../hud/dom/parts/dom.js';
+import { button, element, setHidden, setTip, write } from '../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../i18n/editor/index.js';
 import {
   bcp47Tag,
@@ -93,6 +93,8 @@ export interface LibraryStart {
 /** „Moje mapy” over the open map. */
 export interface Library {
   show(): void;
+  /** Shows the library with maps `mapIds` among its cards, the keyboard on the first. */
+  showMaps(mapIds: readonly string[]): Promise<void>;
   readonly shown: boolean;
   close(): void;
   dispose(): void;
@@ -240,6 +242,20 @@ export function createLibrary(deps: LibraryDeps): Library {
     await refresh();
     focusCard(map.mapId);
   }
+  /** The one map read from a map in the original format: the library shows it, then it opens in the
+   *  editor in place of the open map, after asking where that is not saved. */
+  async function converted(mapId: string): Promise<void> {
+    await refresh();
+    focusCard(mapId);
+    deps.open(mapId);
+  }
+  /** The maps read of several: the library shows them, the keyboard on the first. */
+  async function showMaps(mapIds: readonly string[]): Promise<void> {
+    if (dialog === null) show();
+    await refresh();
+    const [first] = mapIds;
+    if (first !== undefined) focusCard(first);
+  }
   async function remove(card: MapCard): Promise<void> {
     const store = deps.store();
     if (store === null) return;
@@ -323,29 +339,28 @@ export function createLibrary(deps: LibraryDeps): Library {
   function buildParts(host: EditorDialog) {
     const first = deps.words.first;
     const actions = element('div', 'editor-library__actions');
-    const action = (text: string, primary: boolean, run: (() => void) | string): HTMLButtonElement => {
+    const action = (text: string, primary: boolean, run: () => void): void => {
       const press = button(primary ? 'on-button on-button--primary' : 'on-button');
       write(press, text);
-      if (typeof run === 'string') {
-        // A way that is not built yet stays in its place and says so.
-        setDisabled(press, true);
-        setTip(press, run);
-      } else press.addEventListener('click', run);
+      press.addEventListener('click', run);
       actions.append(press);
-      return press;
     };
     const load = createMapFileLoad({
-      words: fileWords,
-      importZip: (file, copy, taken) => deps.worker.importZip(file, copy, taken),
+      words: deps.words,
+      worker: deps.worker,
       copyStamp: deps.copyStamp,
       takenTitles: deps.takenTitles,
       tag,
+      language,
+      scale: deps.scale,
       loaded: (map) => void loaded(map),
+      converted: (map) => void converted(map.mapId),
+      convertedSeveral: showMaps,
     });
     action(first.newMap.title, true, () => deps.start.newMap());
     action(first.gameMaps.title, false, () => deps.start.copyGameMap());
-    actions.append(load.button);
-    action(first.fromFolder, false, first.folderWaits);
+    actions.append(load.fileButton, load.folderButton);
+    load.watchDrops(host.window);
     const bar = element('div', 'editor-library__bar');
     const search = createSearchField(own.search, 'editor-library__search', () => {
       query = search.input.value;
@@ -489,36 +504,39 @@ export function createLibrary(deps: LibraryDeps): Library {
     dialog?.close();
   }
 
+  function show(): void {
+    if (dialog !== null) return;
+    const opened = openEditorDialog({
+      title: own.title,
+      subtitle: own.subtitle,
+      width: LIBRARY_WIDTH,
+      scale: deps.scale(),
+      closeLabel: deps.closeLabel,
+      closed: () => {
+        parts?.load.dispose();
+        toasts?.dispose();
+        toasts = null;
+        dialog = null;
+        parts = null;
+        deps.closed();
+      },
+    });
+    opened.element.classList.add('editor-library');
+    dialog = opened;
+    parts = buildParts(opened);
+    toasts = createToasts(opened.window);
+    render();
+    void refresh();
+    void deps.kept().then((kept) => {
+      if (parts === null) return;
+      write(parts.note, own.mayEvict);
+      setHidden(parts.note, kept !== false);
+    });
+  }
+
   return {
-    show() {
-      if (dialog !== null) return;
-      const opened = openEditorDialog({
-        title: own.title,
-        subtitle: own.subtitle,
-        width: LIBRARY_WIDTH,
-        scale: deps.scale(),
-        closeLabel: deps.closeLabel,
-        closed: () => {
-          parts?.load.dispose();
-          toasts?.dispose();
-          toasts = null;
-          dialog = null;
-          parts = null;
-          deps.closed();
-        },
-      });
-      opened.element.classList.add('editor-library');
-      dialog = opened;
-      parts = buildParts(opened);
-      toasts = createToasts(opened.window);
-      render();
-      void refresh();
-      void deps.kept().then((kept) => {
-        if (parts === null) return;
-        write(parts.note, own.mayEvict);
-        setHidden(parts.note, kept !== false);
-      });
-    },
+    show,
+    showMaps,
     get shown() {
       return dialog !== null;
     },

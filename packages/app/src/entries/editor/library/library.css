@@ -106,16 +106,6 @@
 .editor-library .on-hud .editor-toasts {
   bottom: 14px;
 }
-/* The line beside „Wczytaj z pliku”: what it reads, then why it took no map. */
-.on-hud .editor-library__file p {
-  margin: 0;
-}
-.on-hud .editor-library__file p:empty {
-  display: none;
-}
-.on-hud .editor-library__file .is-refused {
-  color: var(--warning);
-}
 .on-hud :is(.editor-library__binhead, .editor-library__note)[hidden] {
   display: none;
 }
