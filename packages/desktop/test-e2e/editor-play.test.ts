@@ -54,6 +54,7 @@ test('plays an edited copy from the editor through the shell and comes back to t
     await page.locator('.main-menu__lobby').waitFor({ timeout: OPEN_TIMEOUT_MS });
     const records = await page.evaluate(async () => (await window.desktop?.maps?.list()) ?? []);
     assert.equal(records.length, 1, 'the shell holds the saved copy');
+    assert.equal(desktop.windows().length, 1, 'the lobby opens in the same window');
     await page.locator('.main-menu__lobby-start').click();
     const lifts = await page.waitForFunction(
       ({ col, row }) => {
@@ -67,6 +68,7 @@ test('plays an edited copy from the editor through the shell and comes back to t
     );
     const [raised, around] = (await lifts.jsonValue()) as [number, number];
     assert.ok(raised > around, `the match shows the raised cell (${raised} over ${around})`);
+    assert.equal(desktop.windows().length, 1, 'the match plays in the same window');
 
     // The pause menu leads back to the editor, on the saved copy and the stage it left.
     const menu = page.locator('.on-system-menu');
@@ -88,6 +90,7 @@ test('plays an edited copy from the editor through the shell and comes back to t
       };
     }, cell);
     assert.deepEqual(back, { mapId: true, stage: STAGE, stored: true, raised: RAISED_TO });
+    assert.equal(desktop.windows().length, 1, 'the round trip stays in one window');
     assert.deepEqual(errors, []);
   } finally {
     await desktop?.close();

@@ -8,7 +8,12 @@ import {
   withoutPlay,
   withStage,
 } from '../../../src/entries/editor/address.js';
-import { editorEntry, REFUSALS_STAGE } from '../../../src/view/editor-address.js';
+import {
+  editorEntry,
+  editorReturnOf,
+  REFUSALS_STAGE,
+  withEditorReturn,
+} from '../../../src/view/editor-address.js';
 
 const paramsOf = (search: string): URLSearchParams => new URLSearchParams(search.slice(1));
 
@@ -38,5 +43,14 @@ describe('the question about the match start', () => {
     expect(asksToPlay(paramsOf(openingSearch('dolina', false, new URLSearchParams())))).toBe(false);
     const asked = withoutPlay(`http://127.0.0.1:5194/${search}`);
     expect(asked.search).toBe('?lang=pol&editor=dolina');
+  });
+});
+
+describe('the way back to a stage', () => {
+  it("carries every stage of the editor through a match's address", () => {
+    for (const stage of STAGES) {
+      const carried = withEditorReturn(new URLSearchParams('map=walhalla'), { mapId: 'walhalla', stage });
+      expect(editorReturnOf(carried)).toEqual({ mapId: 'walhalla', stage });
+    }
   });
 });
