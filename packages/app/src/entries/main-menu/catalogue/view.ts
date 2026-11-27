@@ -1,5 +1,6 @@
 import type { CatalogBrowseEntry } from '@open-northland/data';
 import { IR_VERSION } from '@open-northland/data/ir-version';
+import { fullStoreText } from '../../../content/local-import/message.js';
 import type { LocalSourceRecord } from '../../../content/local-import/source.js';
 import { loadMapList } from '../../../content/map/maps-index.js';
 import {
@@ -28,7 +29,7 @@ import { catalogueDetail } from './detail.js';
 import { catalogueEntryDetails } from './entry-details.js';
 import { catalogueFilters } from './filters.js';
 import { installedPane } from './installed.js';
-import { fullStoreText, localImportControls } from './local-import.js';
+import { localImportControls } from './local-import.js';
 import {
   type CatalogueRow,
   catalogueRows,

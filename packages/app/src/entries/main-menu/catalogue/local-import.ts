@@ -1,44 +1,17 @@
-import { MapImportError } from '@open-northland/map-import/input';
-import { LocalImportError } from '../../../content/local-import/client.js';
 import type { LocalImportProgress, PreparedLocalImport } from '../../../content/local-import/convert.js';
 import { pickDesktopMap } from '../../../content/local-import/desktop.js';
 import { watchFileDrops } from '../../../content/local-import/drop.js';
 import type { LocalMapInput } from '../../../content/local-import/input.js';
 import { installLocalMap, reconvertLocalMap } from '../../../content/local-import/install.js';
-import { LocalPickError, localFilePicker } from '../../../content/local-import/picker.js';
+import { localImportMessage } from '../../../content/local-import/message.js';
+import { localFilePicker } from '../../../content/local-import/picker.js';
 import { loadMapConversionView } from '../../../content/local-import/view.js';
-import { MapStorageFullError } from '../../../content/map-source/installed.js';
 import type { InstalledMapStore } from '../../../content/map-source/store.js';
 import { formatMessage, messages } from '../../../i18n/index.js';
 import { desktopMaps } from '../../../view/platform/desktop-bridge.js';
 import { node } from '../dom.js';
 import { importMenu } from './import-menu.js';
 import { isImportedMainMap } from './model.js';
-
-/** The text of a store with no room left, which every refusal of a map for want of space shows; null
- *  for any other failure. */
-export function fullStoreText(error: unknown): string | null {
-  return error instanceof MapStorageFullError ? messages().mapCatalogue.localImport.full : null;
-}
-
-export function localImportMessage(error: unknown): { text: string; full: boolean } {
-  const text = messages().mapCatalogue.localImport;
-  const full = fullStoreText(error);
-  if (full !== null) return { text: full, full: true };
-  if (error instanceof LocalImportError || error instanceof MapImportError) {
-    const failure = error instanceof LocalImportError ? error.failure : error.kind;
-    const lines = {
-      'no-map': text.noMap,
-      'decode-failed': text.decode,
-      'unsupported-archive': text.unsupported,
-      'too-large': text.tooLarge,
-      'read-failed': text.readFailed,
-      'worker-failed': text.workerFailed,
-    };
-    return { text: lines[failure], full: false };
-  }
-  return { text: error instanceof LocalPickError ? text.oneInput : text.storageFailed, full: false };
-}
 
 export interface LocalImportControlsOptions {
   readonly store: InstalledMapStore;
