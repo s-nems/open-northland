@@ -1,3 +1,4 @@
+import { crc32 } from '@open-northland/formats/crc32';
 import { errorMessage, MapImportError } from '../errors.js';
 import type { TreeBuilder } from '../tree.js';
 import type { ArchiveEntry, KeepEntry } from './entries.js';
@@ -18,6 +19,7 @@ const EOCD_DIRECTORY_OFFSET = 16;
 const CENTRAL_MADE_BY_HOST = 5;
 const CENTRAL_FLAGS = 8;
 const CENTRAL_METHOD = 10;
+const CENTRAL_CRC = 16;
 const CENTRAL_COMPRESSED_SIZE = 20;
 const CENTRAL_UNCOMPRESSED_SIZE = 24;
 const CENTRAL_LOCAL_OFFSET = 42;
@@ -72,6 +74,8 @@ interface ZipEntry {
   readonly size: number;
   readonly compressed: Uint8Array;
   readonly method: number;
+  /** The CRC-32 the central directory gives the unpacked bytes. */
+  readonly crc: number;
 }
 
 function readEntries(bytes: Uint8Array, builder: TreeBuilder, keep: KeepEntry): ZipEntry[] {
@@ -127,7 +131,8 @@ function readEntries(bytes: Uint8Array, builder: TreeBuilder, keep: KeepEntry): 
       if (method !== METHOD_STORED && method !== METHOD_DEFLATED)
         throw new ZipEntryRefused(path, 'compression');
       if (finish > start) spans.push({ start, end: finish });
-      entries.push({ path, size, compressed: bytes.subarray(start, finish), method });
+      const crc = view.getUint32(at + CENTRAL_CRC, true);
+      entries.push({ path, size, compressed: bytes.subarray(start, finish), method, crc });
     }
     at += CENTRAL_HEADER_BYTES + nameLength + extraLength + commentLength;
   }
@@ -141,7 +146,14 @@ function readEntries(bytes: Uint8Array, builder: TreeBuilder, keep: KeepEntry): 
   return entries;
 }
 
+/** An entry's unpacked bytes, whose CRC-32 must be the one the archive gives them. */
 function inflateEntry(entry: ZipEntry): Uint8Array {
+  const bytes = unpacked(entry);
+  if (crc32(bytes) !== entry.crc) throw new Error(`${entry.path}: checksum mismatch`);
+  return bytes;
+}
+
+function unpacked(entry: ZipEntry): Uint8Array {
   if (entry.method === METHOD_STORED) {
     if (entry.compressed.length !== entry.size) throw new Error(`${entry.path}: size mismatch`);
     return entry.compressed.slice();

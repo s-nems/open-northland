@@ -5,7 +5,7 @@ import { detectArchiveFormat, openArchive, openC2m, openRar, openZip } from '../
 import { MapImportError, type MapImportFailure } from '../src/errors.js';
 import { DEFAULT_IMPORT_LIMITS } from '../src/limits.js';
 import { treeFromFolder } from '../src/tree.js';
-import { encodeRar4 } from './support/rar.js';
+import { crc32, encodeRar4 } from './support/rar.js';
 import { encodeTar } from './support/tar.js';
 import { unrarWasm } from './support/unrar.js';
 import { deflated, encodeZip } from './support/zip.js';
@@ -368,8 +368,20 @@ it('accepts a maximum-size stored DEFLATE block before its first output', async 
   const compressed = new Uint8Array(5 + 65535);
   compressed.set([1, 255, 255, 0, 0]);
   compressed.fill(65, 5);
-  const zip = encodeZip([{ path: 'map.dat', content: { deflated: compressed, crc: 0, size: 65535 } }]);
-  expect((await openZip(zip)).files.get('map.dat')).toEqual(new Uint8Array(65535).fill(65));
+  const unpacked = new Uint8Array(65535).fill(65);
+  const zip = encodeZip([
+    { path: 'map.dat', content: { deflated: compressed, crc: crc32(unpacked), size: 65535 } },
+  ]);
+  expect((await openZip(zip)).files.get('map.dat')).toEqual(unpacked);
+});
+
+it('fails an entry whose bytes do not give the checksum the archive lists, as unsupported', async () => {
+  const zip = zipSync({ 'Map/map.dat': [MAP_DAT, { level: 0 }] });
+  const flipped = zip.slice();
+  // The stored bytes follow the local header and the entry's name.
+  const at = 30 + 'Map/map.dat'.length;
+  flipped[at] = (flipped[at] ?? 0) ^ 1;
+  expect(await failure(openZip(flipped))).toBe('unsupported-archive');
 });
 
 it('rejects central-directory entries that replay overlapping compressed bytes', async () => {

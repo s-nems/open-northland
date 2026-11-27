@@ -108,6 +108,17 @@ describe('a map zip', () => {
     expect(await refusal(zipSync({ [`${MAP}.meta.json`]: new Uint8Array([0xc3, 0x28]) }))).toBe('damaged');
   });
 
+  it('is damaged when a picture’s stored bytes do not give the checksum the zip lists', async () => {
+    const zip = mapZip(MAP, mapFiles());
+    const name = new TextEncoder().encode(`${MAP}.asset-${PICTURE_ID}.png`);
+    // The picture is stored as it is: its first byte follows its local header and its name.
+    const header = zip.findIndex((_, at) => name.every((byte, offset) => zip[at + offset] === byte));
+    const flipped = zip.slice();
+    const at = header + name.length;
+    flipped[at] = (flipped[at] ?? 0) ^ 1;
+    expect(await refusal(flipped)).toBe('damaged');
+  });
+
   it('is damaged when an entry holds more than it declares, before inflating past the declaration', async () => {
     const bomb = deflated(new Uint8Array(8 * MIB));
     expect(await refusal(encodeZip([meta, { path: `${MAP}.json`, content: bomb, declaredSize: 16 }]))).toBe(
