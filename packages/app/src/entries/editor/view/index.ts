@@ -7,7 +7,7 @@ import { type Camera, createWindowPixiApp, tileToScreen } from '@open-northland/
 import type { Application } from 'pixi.js';
 import { loadIr } from '../../../content/ir/load.js';
 import type { ContentIr } from '../../../content/ir/rows.js';
-import { mapContentNamesOf } from '../../../content/map/loader.js';
+import { mapContentNamesOf, mapGroundRows } from '../../../content/map/loader.js';
 import { installedMapStore, loadMapSources } from '../../../content/map-source/index.js';
 import { loadVertexPalette } from '../../../content/vertex-palette.js';
 import { diag } from '../../../diag/index.js';
@@ -186,7 +186,13 @@ export async function openMapView(
       gameMapName: (id) => gameNames.get(id),
     };
   });
-  const session = openEditorSession(opened, { loweringRows, names, library, revision });
+  const session = openEditorSession(opened, {
+    loweringRows,
+    names,
+    ground: mapGroundRows(ir),
+    library,
+    revision,
+  });
   let shown = false;
   try {
     const showing = showMapView({ params, mapId, words, ir, names, session, listed }, canvas, boot, null);

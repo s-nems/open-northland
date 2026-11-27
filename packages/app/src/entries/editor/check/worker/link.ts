@@ -1,9 +1,8 @@
-import type { MapContentNames } from '@open-northland/data/map-format';
 import type { Finding } from '@open-northland/editor/check';
 import type { MapModel } from '@open-northland/editor/model';
 import { diag } from '../../../../diag/index.js';
 import { changesOf, postedMap } from '../../save/changes.js';
-import type { CheckRequest, CheckResponse } from './protocol.js';
+import type { CheckRequest, CheckResponse, WorkerCheckContent } from './protocol.js';
 
 /** The page's end of the check worker. */
 export interface CheckLink {
@@ -13,7 +12,7 @@ export interface CheckLink {
   close(): void;
 }
 
-/** The game's stages over the open map, read in the check worker. */
+/** The game's stages and the checks of the ground over the open map, read in the check worker. */
 export interface GameStageCheck {
   /** The findings of the last answer; none before the first. */
   readonly findings: readonly Finding[];
@@ -25,13 +24,13 @@ export interface GameStageCheck {
 }
 
 /**
- * The game's stages over `model` against `names`, off the page's thread. Each request posts only what
+ * The game's stages and the checks of the ground over `model` against `content`, off the page's thread. Each request posts only what
  * changed since the one before, and a worker that died is started again with the map as it stands. A
  * failed check keeps the last findings.
  */
 export function createGameStageCheck(
   model: MapModel,
-  names: MapContentNames,
+  content: WorkerCheckContent,
   connect: () => CheckLink,
 ): GameStageCheck {
   let link: CheckLink | null = null;
@@ -64,7 +63,7 @@ export function createGameStageCheck(
         pending.clear();
       },
     );
-    opened.post({ kind: 'open', map: postedMap(model), names });
+    opened.post({ kind: 'open', map: postedMap(model), content });
     postedAt = model.generation;
     return opened;
   };

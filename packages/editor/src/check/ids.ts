@@ -22,6 +22,8 @@ export interface RefusalDefinition {
   readonly refusal: ValidationStage;
 }
 
+/** What the checks of the ground read: the ground lattice, the fish, the units and the seats. */
+const GROUND: readonly ModelPart[] = ['terrain', 'objects', 'units', 'seats'];
 /** Every part of the map, which the format's validator reads. */
 const WHOLE_MAP: readonly ModelPart[] = ['terrain', 'objects', 'units', 'seats', 'rules', 'texts', 'assets'];
 
@@ -41,6 +43,7 @@ export const CHECKS = {
   'players.closedWithUnits': { severity: 'warning', reads: ['seats', 'units', 'rules'] },
   'players.closedNamedByRules': { severity: 'warning', reads: ['seats', 'units', 'rules'] },
   'players.offerAtNoComputer': { severity: 'warning', reads: ['seats', 'units', 'rules'] },
+  'players.unreachableStart': { severity: 'warning', reads: GROUND },
   'players.unlistedSeat': { severity: 'warning', reads: WHOLE_MAP },
   'players.keptRows': { severity: 'warning', reads: ['rules', 'seats'] },
   'rules.neverSwitchedOn': { severity: 'warning', reads: ['rules', 'units'] },
@@ -64,6 +67,8 @@ export const CHECKS = {
   'terrain.unknownMaterial': { severity: 'warning', reads: WHOLE_MAP },
   'terrain.unknownPattern': { severity: 'warning', reads: WHOLE_MAP },
   'terrain.unknownTransition': { severity: 'warning', reads: WHOLE_MAP },
+  'objects.fishOffWater': { severity: 'warning', reads: GROUND },
+  'objects.unitOffLand': { severity: 'warning', reads: GROUND },
   'objects.unknownObjectType': { severity: 'warning', reads: WHOLE_MAP },
   'check.staleMark': { severity: 'warning', reads: WHOLE_MAP },
 } as const satisfies Readonly<Record<`${StageId}.${string}`, CheckDefinition>>;

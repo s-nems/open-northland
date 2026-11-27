@@ -1,4 +1,9 @@
-import type { LoweringRows, MapContentNames, MetaDocument } from '@open-northland/data/map-format';
+import type {
+  groundTable,
+  LoweringRows,
+  MapContentNames,
+  MetaDocument,
+} from '@open-northland/data/map-format';
 import { type CheckContent, mapChecks } from '@open-northland/editor/check';
 import { createHistory, type History } from '@open-northland/editor/history';
 import { holdEditorPlace } from '../../../update/watcher.js';
@@ -6,6 +11,7 @@ import { desktopMapsPort } from '../../../view/platform/desktop-bridge.js';
 import { holdDocument, replaceEntryUrl } from '../../../view/platform/navigation-guard.js';
 import { savedAddress } from '../address.js';
 import { createMapProblems, type MapProblems } from '../check/problems.js';
+import { headquartersKeys } from '../check/worker/headquarters.js';
 import { createGameStageCheck, workerCheckLink } from '../check/worker/link.js';
 import type { LibraryClient } from '../library/client.js';
 import { copyTitle, listedTitles } from '../save/copy-name.js';
@@ -54,8 +60,10 @@ export interface EditorSession {
 export interface SessionStores {
   /** The content rows the game lowers a script through. */
   readonly loweringRows: LoweringRows;
-  /** The content's names, which a save checks the map against. */
+  /** The content's names, which a save and the check read the map against. */
   readonly names: MapContentNames;
+  /** The content's rows of the ground table the checks of the ground read. */
+  readonly ground: Parameters<typeof groundTable>[0];
   /** The library's worker; the session disposes it. */
   readonly library: LibraryClient;
   /** A new store revision, a UUID. */
@@ -65,7 +73,7 @@ export interface SessionStores {
 /** The session of `opened`, which saves through `stores`. */
 export function openEditorSession(
   opened: OpenedMap,
-  { loweringRows, names, library, revision }: SessionStores,
+  { loweringRows, names, ground, library, revision }: SessionStores,
 ): EditorSession {
   const { model, stored } = opened;
   let view: SessionView | null = null;
@@ -125,7 +133,11 @@ export function openEditorSession(
         model,
         history,
         checks: mapChecks(model, content),
-        game: createGameStageCheck(model, names, workerCheckLink),
+        game: createGameStageCheck(
+          model,
+          { names, ground, headquarters: headquartersKeys(names, content.isHeadquarters) },
+          workerCheckLink,
+        ),
       });
       return problems;
     },

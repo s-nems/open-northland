@@ -1,17 +1,24 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { isRefusalReason, type MapContentNames } from '@open-northland/data/map-format';
+import {
+  type GroundTable,
+  groundLatticeOf,
+  isRefusalReason,
+  type MapContentNames,
+} from '@open-northland/data/map-format';
 import {
   createProblemChecker,
   type Finding,
   gameStageFindings,
+  groundFindings,
   mapChecks,
 } from '@open-northland/editor/check';
 import { copyAsEditorMap, saveMap } from '@open-northland/editor/io';
 import { decodedTerrainOf, type MapModel, openMapModel } from '@open-northland/editor/model';
+import type { HeadquartersTest } from '@open-northland/editor/players';
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { ContentIr } from '../../../src/content/ir/rows.js';
-import { mapContentNamesOf } from '../../../src/content/map/loader.js';
+import { mapContentNamesOf, mapGroundTable } from '../../../src/content/map/loader.js';
 import { savedCheck } from '../../../src/content/map-source/installed.js';
 import { loadMapDocuments } from '../../../src/entries/editor/save/documents.js';
 import { loweringRowsOf } from '../../../src/entries/editor/save/lowering-rows.js';
@@ -55,14 +62,22 @@ async function servedFile(path: string): Promise<Response> {
   return existsSync(file) ? new Response(readFileSync(file)) : new Response(null, { status: 404 });
 }
 
-/** Every finding the editor gives `model`: the game's stages and the editor's own checks. */
-function findingsOf(
-  model: MapModel,
-  names: MapContentNames,
-  checks: ReturnType<typeof mapChecks>,
-): Finding[] {
+/** What the editor's checks read of the content. */
+interface Content {
+  readonly names: MapContentNames;
+  readonly ground: GroundTable;
+  readonly isHeadquarters: HeadquartersTest;
+}
+
+/** Every finding the editor gives `model`: the game's stages, the checks of the ground and the
+ *  editor's own checks. */
+function findingsOf(model: MapModel, { names, ground, isHeadquarters }: Content): Finding[] {
   const game = gameStageFindings(model, names, ({ terrain }) => decodedTerrainOf(terrain));
-  return [...game, ...createProblemChecker(checks).refresh(model)];
+  const { width, height, names: terrainNames, lanes } = model.main.terrain;
+  const groundLanes = { patterns: terrainNames.patterns, a: lanes.groundA, b: lanes.groundB };
+  const lattice = groundLatticeOf(width, height, groundLanes, ground);
+  const own = createProblemChecker(mapChecks(model, { isHeadquarters })).refresh(model);
+  return [...game, ...groundFindings(model, lattice, isHeadquarters), ...own];
 }
 
 /** Per stage of the game, how many refusals: `stage n`. */
@@ -81,15 +96,16 @@ describe.runIf(hasRealIr() && existsSync(mapsDir()))("the editor's check of the 
       content: (_kind, id) => id,
       stance: (stance) => stance,
     });
+    const content: Content = { names, ground: mapGroundTable(ir), isHeadquarters };
     const lowering = loweringRowsOf(ir);
     const checked: Checked[] = [];
     for (const id of mapIds().filter((stem) => !stem.includes('.'))) {
       const served = await loadMapDocuments(id, names, servedFile);
       if (served.map === null) throw new Error(`map ${id} does not open`);
       const original = openMapModel(served.map, served.assets);
-      const originalFindings = findingsOf(original, names, mapChecks(original, { isHeadquarters }));
+      const originalFindings = findingsOf(original, content);
       const copy = openMapModel(copyAsEditorMap(served.map, COPY), served.assets);
-      const blocking = findingsOf(copy, names, mapChecks(copy, { isHeadquarters })).flatMap((finding) =>
+      const blocking = findingsOf(copy, content).flatMap((finding) =>
         isRefusalReason(finding.check) ? [finding.check] : [],
       );
       const stages = new Map<string, number>();

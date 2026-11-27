@@ -1,4 +1,4 @@
-export { MIN_CONTINENT_NODES } from './continents.js';
+export { continentLabels, MIN_CONTINENT_NODES, NO_CONTINENT } from './continents.js';
 export {
   type DerivedLanes,
   type DerivedSource,

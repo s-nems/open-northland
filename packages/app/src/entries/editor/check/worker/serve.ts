@@ -1,7 +1,16 @@
-import type { DecodedTerrain, MapContentNames } from '@open-northland/data/map-format';
-import { gameStageFindings } from '@open-northland/editor/check';
+import type { GroundLattice } from '@open-northland/data';
+import {
+  type DecodedTerrain,
+  type GroundTable,
+  groundLatticeOf,
+  groundTable,
+  type MapContentNames,
+} from '@open-northland/data/map-format';
+import { gameStageFindings, groundFindings } from '@open-northland/editor/check';
 import { decodedTerrainOf, type EditorTerrain, type MapContent } from '@open-northland/editor/model';
+import type { HeadquartersTest } from '@open-northland/editor/players';
 import { changed } from '../../save/changes.js';
+import { HEADQUARTERS_KEY_JOIN } from './headquarters.js';
 import type { CheckRequest, CheckResponse } from './protocol.js';
 
 /** What the worker's global scope and a test's stand-in share. */
@@ -13,20 +22,34 @@ export interface CheckPort {
 interface Session {
   map: MapContent;
   readonly names: MapContentNames;
-  /** Each terrain in the format's form, until a change puts another terrain in its scope. */
+  readonly ground: GroundTable;
+  readonly isHeadquarters: HeadquartersTest;
+  /** Each terrain in the format's form and its ground lattice, until a change puts another terrain in
+   *  its scope. */
   readonly decoded: WeakMap<EditorTerrain, DecodedTerrain>;
+  readonly lattices: WeakMap<EditorTerrain, GroundLattice>;
 }
 
 /**
  * Serves the checks of one open map off the page's thread: it keeps a copy of the map's lanes and
  * documents, which each request brings up to date with what changed, and reads it through the game's
- * stages. A terrain is turned into the format's form again only once a change replaced it.
+ * stages and the checks of the ground. A terrain is turned into the format's form and into its ground
+ * lattice again only once a change replaced it.
  */
 export function serveChecks(port: CheckPort): void {
   let session: Session | null = null;
   port.onmessage = ({ data }) => {
     if (data.kind === 'open') {
-      session = { map: data.map, names: data.names, decoded: new WeakMap() };
+      const { names, ground, headquarters } = data.content;
+      const keys = new Set(headquarters);
+      session = {
+        map: data.map,
+        names,
+        ground: groundTable(ground),
+        isHeadquarters: (house, level) => keys.has(`${house}${HEADQUARTERS_KEY_JOIN}${level}`),
+        decoded: new WeakMap(),
+        lattices: new WeakMap(),
+      };
       return;
     }
     try {
@@ -39,13 +62,25 @@ export function serveChecks(port: CheckPort): void {
   };
 }
 
-function findingsOf({ map, names, decoded }: Session) {
-  return gameStageFindings(map, names, ({ terrain }) => {
-    let held = decoded.get(terrain);
-    if (held === undefined) {
-      held = decodedTerrainOf(terrain);
-      decoded.set(terrain, held);
-    }
-    return held;
-  });
+function findingsOf({ map, names, ground, isHeadquarters, decoded, lattices }: Session) {
+  const stages = gameStageFindings(map, names, ({ terrain }) => held(decoded, terrain, decodedTerrainOf));
+  const { terrain } = map.main;
+  const lattice = held(lattices, terrain, ({ width, height, names: { patterns }, lanes }) =>
+    groundLatticeOf(width, height, { patterns, a: lanes.groundA, b: lanes.groundB }, ground),
+  );
+  return [...stages, ...groundFindings(map, lattice, isHeadquarters)];
+}
+
+/** What `make` makes of `terrain`, made once a terrain. */
+function held<Made>(
+  cache: WeakMap<EditorTerrain, Made>,
+  terrain: EditorTerrain,
+  make: (terrain: EditorTerrain) => Made,
+): Made {
+  let made = cache.get(terrain);
+  if (made === undefined) {
+    made = make(terrain);
+    cache.set(terrain, made);
+  }
+  return made;
 }

@@ -1,15 +1,24 @@
-import type { MapContentNames } from '@open-northland/data/map-format';
+import type { groundTable, MapContentNames } from '@open-northland/data/map-format';
 import type { Finding } from '@open-northland/editor/check';
 import type { MapContent } from '@open-northland/editor/model';
 import type { PostedChange } from '../../save/changes.js';
+
+/** What the checks in the worker read of the content. */
+export interface WorkerCheckContent {
+  /** The content's names, which the game's stages check the map against. */
+  readonly names: MapContentNames;
+  /** The rows of the ground table the checks of the ground read the map's patterns through. */
+  readonly ground: Parameters<typeof groundTable>[0];
+  /** Each house record that is a headquarters, as `house` and `level` joined by a NUL. */
+  readonly headquarters: readonly string[];
+}
 
 export type CheckRequest =
   | {
       readonly kind: 'open';
       /** The map as the model holds it, its lanes cloned. */
       readonly map: MapContent;
-      /** The content's names, which the game's stages check the map against. */
-      readonly names: MapContentNames;
+      readonly content: WorkerCheckContent;
     }
   | {
       readonly kind: 'check';

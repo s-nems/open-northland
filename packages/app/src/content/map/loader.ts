@@ -50,9 +50,14 @@ export function decodeTerrainDocument(raw: unknown): DecodedTerrain {
   return decodeTerrain(TerrainDocument.parse(raw));
 }
 
+/** The content's rows a map's ground table is made of. */
+export function mapGroundRows(ir: ContentIr): Parameters<typeof groundTable>[0] {
+  return { patterns: ir.gfxPatterns ?? [], triangleTypes: ir.trianglePatternTypes ?? [] };
+}
+
 /** The content's ground rows as a map's computed lanes read them. */
 export function mapGroundTable(ir: ContentIr): GroundTable {
-  return groundTable({ patterns: ir.gfxPatterns ?? [], triangleTypes: ir.trianglePatternTypes ?? [] });
+  return groundTable(mapGroundRows(ir));
 }
 
 /** The names of the served content, which a map's documents are checked against, or null for an IR

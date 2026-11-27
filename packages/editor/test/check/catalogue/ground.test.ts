@@ -1,0 +1,93 @@
+import { GROUND_LAND, GROUND_WATER, HALF_CELLS_PER_CELL } from '@open-northland/data';
+import { describe, expect, it } from 'vitest';
+import { groundFindings } from '../../../src/check/catalogue/ground.js';
+import { subjectKey } from '../../../src/check/subject.js';
+import { openMapModel } from '../../../src/model/index.js';
+import { openedFixture } from '../../fixtures/map.js';
+import { playersScript, seatRow } from '../../fixtures/players.js';
+
+/** A map of 20 x 10 cells, so 40 x 20 nodes: land, with water in columns 18 to 21 from top to bottom. */
+const SIZE = { width: 20, height: 10 };
+const NODE_WIDTH = SIZE.width * HALF_CELLS_PER_CELL;
+const NODES = NODE_WIDTH * SIZE.height * HALF_CELLS_PER_CELL;
+const RIVER = { from: 18, to: 21 };
+const HQ = 'viking hq';
+
+function lattice() {
+  const kinds = new Uint8Array(NODES).fill(GROUND_LAND);
+  for (let node = 0; node < NODES; node++) {
+    const hx = node % NODE_WIDTH;
+    if (hx >= RIVER.from && hx <= RIVER.to) kinds[node] = GROUND_WATER;
+  }
+  return { kinds, edges: new Uint8Array(NODES) };
+}
+
+const hq = (id: string, seat: number, hx: number) =>
+  ({ id, kind: 'building', hx, hy: 10, seat, house: HQ, level: 0 }) as const;
+
+function mapWith(fields: Record<string, unknown>, fish: { hx: number; hy: number; count: number }[] = []) {
+  const { map } = openedFixture();
+  const terrain = { ...map.main.terrain, width: SIZE.width, height: SIZE.height, fish };
+  return openMapModel({ ...map, main: { ...map.main, terrain, script: playersScript(fields) } });
+}
+
+const found = (model: ReturnType<typeof mapWith>) =>
+  groundFindings(model, lattice(), (house) => house === HQ).map((finding) => ({
+    check: finding.check,
+    message: finding.message.key,
+    subject: subjectKey(finding.subject),
+    node: finding.node,
+  }));
+
+describe('the checks of the ground', () => {
+  it('names a fish shoal off the water and a unit off the land, a ship and its crew not', () => {
+    const units = [
+      { id: 'u1', kind: 'person', hx: 19, hy: 4, seat: 0, tribe: 'viking', job: 'carrier' },
+      { id: 'u2', kind: 'person', hx: 4, hy: 4, seat: 0, tribe: 'viking', job: 'carrier' },
+      { id: 'u3', kind: 'vehicle', hx: 20, hy: 6, seat: 0, tribe: 'viking', vehicle: 'ship' },
+      {
+        ...{ id: 'u4', kind: 'person', hx: 20, hy: 6, seat: 0, tribe: 'viking', job: 'carrier' },
+        crews: { vehicle: 'u3', inside: true },
+      },
+    ];
+    const model = mapWith({ seats: [seatRow(0, 'blue', { type: 'human' })], units }, [
+      { hx: 19, hy: 8, count: 4 },
+      { hx: 6, hy: 8, count: 4 },
+    ]);
+    expect(found(model)).toEqual([
+      {
+        check: 'objects.fishOffWater',
+        message: 'check.problems.objects.fishOffWater',
+        subject: '/cell83',
+        node: { hx: 6, hy: 8 },
+      },
+      {
+        check: 'objects.unitOffLand',
+        message: 'check.problems.objects.unitOffLand',
+        subject: '/u1',
+        node: { hx: 19, hy: 4 },
+      },
+    ]);
+  });
+
+  it('names the start on a land apart from the land most starts share, a closed seat left out', () => {
+    const seats = [
+      seatRow(0, 'blue', { type: 'human' }),
+      seatRow(1, 'red'),
+      seatRow(2, 'green'),
+      seatRow(3, 'grey', { type: 'none' }),
+    ];
+    const model = mapWith({
+      seats,
+      units: [hq('u1', 0, 4), hq('u2', 1, 10), hq('u3', 2, 30), hq('u4', 3, 32)],
+    });
+    expect(found(model)).toEqual([
+      {
+        check: 'players.unreachableStart',
+        message: 'check.problems.players.startApart',
+        subject: '/seat2',
+        node: { hx: 30, hy: 10 },
+      },
+    ]);
+  });
+});
