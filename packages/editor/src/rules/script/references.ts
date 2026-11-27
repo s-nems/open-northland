@@ -37,6 +37,17 @@ export function forEachTypedLine(rule: Rule, visit: (line: RuleLine) => void): v
   }
 }
 
+/** Whether a typed line of `rule` holds a field the author has not filled, which the game refuses until
+ *  it is (the format's empty field): what an opened rule's „Uzupełnij” names and „Do uzupełnienia”
+ *  lists. */
+export function hasEmptyField(rule: Rule): boolean {
+  let empty = false;
+  forEachTypedLine(rule, ({ line, fields }) => {
+    empty ||= fields.some((field) => storedIn(line, field.name) === null);
+  });
+  return empty;
+}
+
 /** What `value` names in `field`; undefined for a field that names nothing, a named form such as
  *  `'untagged'`, a separate map's numbers or an unfilled field. */
 export function referentIn(field: LineField, value: unknown): Referent | undefined {

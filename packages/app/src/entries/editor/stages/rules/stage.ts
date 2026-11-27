@@ -19,6 +19,7 @@ import {
   commitScriptEdit,
   type DeletedLines,
   deleteRules,
+  hasEmptyField,
   moveRules,
   type Referent,
   type ResultOp,
@@ -135,6 +136,9 @@ export interface RulesStage {
   /** Show how the match ends: the rule list, filtered to the rules that give a win or a defeat while
    *  the map's own rules decide it, the keyboard in it. */
   showEnding(): void;
+  /** Show the rule list filtered to the rules with a field left empty, „Do uzupełnienia”, the keyboard
+   *  in it. */
+  showUnfilled(): void;
   /** After an undo or redo of a Reguły step: open the rule it changed and put the keyboard on the
    *  first line that changed, or on the rule's name. */
   travelled(): void;
@@ -312,7 +316,7 @@ export function createRulesStage(deps: RulesStageDeps): RulesStage {
     folder: () => openFolder()?.id,
     folderName: (folder, at) => folderName(folder.label, at),
   });
-  const ending = createEndingLine({ words, model, showRules: showVerdicts });
+  const ending = createEndingLine({ words, model, showRules: () => showFiltered('ending') });
   left.append(
     ending.element,
     tabs.element,
@@ -352,10 +356,10 @@ export function createRulesStage(deps: RulesStageDeps): RulesStage {
     });
     trailedFrom = { rule, entry };
   }
-  /** The Reguły tab showing only the rules that give a win or a defeat, the keyboard in the list. */
-  function showVerdicts(): void {
+  /** The Reguły tab showing only the rules `filter` keeps, the keyboard in the list. */
+  function showFiltered(filter: RuleFilter): void {
     clearQuery();
-    filters.add('ending');
+    filters.add(filter);
     tab = 'rules';
     render();
     ruleList.focus();
@@ -533,6 +537,7 @@ export function createRulesStage(deps: RulesStageDeps): RulesStage {
       number: run + 1,
       namesSeat: () => seatUsers?.has(rule.id) === true,
       warnings: warningsOf(rule.id),
+      unfilled: () => hasEmptyField(rule),
       unused: () => !rule.active && !switchedOnByOthers(rule.id),
       uses: users?.has(rule.id) === true,
       text: () => reading.search(rule),
@@ -922,7 +927,7 @@ export function createRulesStage(deps: RulesStageDeps): RulesStage {
         readEnding(model.meta, script()).choice === 'ownRules' &&
         rules().some((rule) => declaresVerdict(rule))
       ) {
-        showVerdicts();
+        showFiltered('ending');
         return;
       }
       if (tab !== 'rules') {
@@ -931,6 +936,7 @@ export function createRulesStage(deps: RulesStageDeps): RulesStage {
       }
       ruleList.focus();
     },
+    showUnfilled: () => showFiltered('unfilled'),
     travelled() {
       const before = steps.before();
       const picks = bulkSteps.picks(before.script, script());

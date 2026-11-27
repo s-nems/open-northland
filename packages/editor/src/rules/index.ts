@@ -168,7 +168,7 @@ export {
   setLine,
   setShortcut,
 } from './script/lines.js';
-export type { Referent } from './script/references.js';
+export { hasEmptyField, type Referent } from './script/references.js';
 export {
   addPause,
   type PacedEdit,

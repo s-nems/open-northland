@@ -22,6 +22,7 @@ function facts(number: number, fields: Partial<Rule> = {}, more: Partial<RuleFac
     },
     number,
     warnings: 0,
+    unfilled: () => false,
     unused: () => false,
     uses: false,
     text: () => `fala ${number}\ngracz 30 wyslij grupe fala do punktu plaza 41`,
@@ -69,6 +70,8 @@ describe('the rule list query', () => {
     expect(matchesQuery(query('', ['repeat']), facts(2))).toBe(false);
     expect(matchesQuery(query('', ['goal']), facts(2, { visible: true }))).toBe(true);
     expect(matchesQuery(query('', ['warnings']), facts(2, {}, { warnings: 1 }))).toBe(true);
+    expect(matchesQuery(query('', ['unfilled']), facts(2, {}, { unfilled: () => true }))).toBe(true);
+    expect(matchesQuery(query('', ['unfilled']), facts(2))).toBe(false);
     const defeat = facts(2, { actions: [{ op: 'MissionFailed', player: 0 }] });
     expect([
       matchesQuery(query('', ['ending']), defeat),

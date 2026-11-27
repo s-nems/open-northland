@@ -183,6 +183,10 @@ export const rules = {
         },
         ending: { label: 'Vittoria e sconfitta', tip: 'Regole in cui un giocatore vince o perde' },
         warnings: { label: 'Con avvisi', tip: 'Con avvisi della Verifica' },
+        unfilled: {
+          label: 'Da completare',
+          tip: 'Con un campo vuoto: il gioco non carica la mappa finché non lo completi',
+        },
         skipped: { label: 'Escluse', tip: "Restano nell'editor, la partita non le ha" },
         unused: { label: 'Inutilizzate', tip: "Spente all'inizio e nessuna regola le attiva" },
       },

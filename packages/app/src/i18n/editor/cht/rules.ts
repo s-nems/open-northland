@@ -167,6 +167,7 @@ export const rules = {
         goal: { label: '任務目標', tip: '在任務目標中顯示給玩家' },
         ending: { label: '勝利與失敗', tip: '玩家獲勝或失敗的規則' },
         warnings: { label: '有提示', tip: '有來自「檢查」的提示' },
+        unfilled: { label: '待填寫', tip: '含有空欄位：填寫之前遊戲不會載入地圖' },
         skipped: { label: '已略過', tip: '留在編輯器裡，遊戲中沒有它們' },
         unused: { label: '未使用', tip: '開局時關閉，且沒有任何規則啟用它們' },
       },

@@ -181,6 +181,10 @@ export const rules = {
         goal: { label: 'Mission objectives', tip: 'Shown to the player in the mission objectives' },
         ending: { label: 'Win and defeat', tip: 'Rules in which a player wins or loses' },
         warnings: { label: 'With warnings', tip: 'With warnings from the Check' },
+        unfilled: {
+          label: 'To fill in',
+          tip: 'With a field left empty: the game will not load the map until it is filled',
+        },
         skipped: { label: 'Left out', tip: 'They stay in the editor, the game does not have them' },
         unused: { label: 'Unused', tip: 'Switched off at the start and no rule switches them on' },
       },

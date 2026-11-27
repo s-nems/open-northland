@@ -10,6 +10,7 @@ export const RULE_FILTERS = [
   'goal',
   'ending',
   'warnings',
+  'unfilled',
   'skipped',
   'unused',
 ] as const;
@@ -33,6 +34,8 @@ export interface RuleFacts {
   readonly number: number;
   /** Its warnings in the map's problems. */
   readonly warnings: number;
+  /** A line of it holds a field left empty; read only while its filter is on. */
+  readonly unfilled: () => boolean;
   /** Off at the start, and no other rule the game plays switches it on; read only while its filter
    *  is on. */
   readonly unused: () => boolean;
@@ -123,6 +126,8 @@ function filterHolds(filter: RuleFilter, facts: RuleFacts): boolean {
       return declaresVerdict(rule);
     case 'warnings':
       return facts.warnings > 0;
+    case 'unfilled':
+      return facts.unfilled();
     case 'skipped':
       return rule.skip === true;
     case 'unused':

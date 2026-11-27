@@ -195,6 +195,10 @@ export const rules = {
         goal: { label: 'Cele misji', tip: 'Pokazywane graczowi w celach misji' },
         ending: { label: 'Wygrana i porażka', tip: 'Reguły, w których gracz wygrywa albo przegrywa' },
         warnings: { label: 'Z uwagami', tip: 'Z uwagami ze Sprawdzenia' },
+        unfilled: {
+          label: 'Do uzupełnienia',
+          tip: 'Z pustym polem: gra nie wczyta mapy, dopóki go nie uzupełnisz',
+        },
         skipped: { label: 'Pominięte', tip: 'Zostają w edytorze, w grze ich nie ma' },
         unused: { label: 'Nieużywane', tip: 'Wyłączone na starcie i żadna reguła ich nie włącza' },
       },

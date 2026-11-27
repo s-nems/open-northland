@@ -110,6 +110,14 @@ describe('the Rules stage', () => {
     expect(document.activeElement?.closest('.editor-rules__view')).not.toBeNull();
   });
 
+  it('shows the rules with a field left empty when another stage asks, the keyboard in the list', async () => {
+    const { stage } = await open();
+    // `r5` sends people to a point not picked yet.
+    stage.showUnfilled();
+    expect([numbers(), summary()]).toEqual([['5'], 'Pasuje 1 z 5']);
+    expect(document.activeElement?.closest('.editor-rules__view')).not.toBeNull();
+  });
+
   it('opens the rule another stage names with the keyboard on the line it names', async () => {
     const { stage } = await open();
     stage.select('r4', { list: 'actions', index: 0 });

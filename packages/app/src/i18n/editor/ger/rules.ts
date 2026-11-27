@@ -180,6 +180,10 @@ export const rules = {
         goal: { label: 'Missionsziele', tip: 'Dem Spieler in den Missionszielen gezeigt' },
         ending: { label: 'Sieg und Niederlage', tip: 'Regeln, in denen ein Spieler gewinnt oder verliert' },
         warnings: { label: 'Mit Hinweisen', tip: 'Mit Hinweisen aus der Prüfung' },
+        unfilled: {
+          label: 'Auszufüllen',
+          tip: 'Mit einem leeren Feld: Das Spiel lädt die Karte erst, wenn es ausgefüllt ist',
+        },
         skipped: { label: 'Ausgelassen', tip: 'Sie bleiben im Editor, das Spiel hat sie nicht' },
         unused: { label: 'Unbenutzt', tip: 'Zu Beginn ausgeschaltet, und keine Regel schaltet sie ein' },
       },
