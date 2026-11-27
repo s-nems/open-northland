@@ -80,6 +80,8 @@ export const library = {
     body: 'Mancano i suoi file, quindi non si può né aprire né spostare nel cestino. Non si può annullare.',
   },
   none: 'Non hai ancora nessuna mappa salvata. Salva la mappa aperta e comparirà qui.',
+  noneWithoutMap:
+    'Non hai ancora nessuna mappa salvata. Inizia una nuova mappa o apri una copia di una mappa del gioco.',
   noMatch: 'Niente corrisponde a questa ricerca.',
   unavailable: "Non è stato possibile leggere l'elenco delle mappe.",
   mayEvict:

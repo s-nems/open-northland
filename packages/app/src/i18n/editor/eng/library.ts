@@ -78,6 +78,7 @@ export const library = {
     body: 'Its files are missing, so it can neither be opened nor moved to the bin. This cannot be undone.',
   },
   none: 'You have no saved map yet. Save the open map and it will show here.',
+  noneWithoutMap: 'You have no saved map yet. Start a new map or open a copy of a game map.',
   noMatch: 'Nothing matches this search.',
   unavailable: 'The map list could not be read.',
   mayEvict:

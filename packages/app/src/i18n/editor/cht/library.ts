@@ -75,6 +75,7 @@ export const library = {
     body: '它的檔案遺失，因此既無法開啟，也無法移入資源回收筒。此操作無法復原。',
   },
   none: '你還沒有儲存過地圖。儲存開啟的地圖後，它會出現在這裡。',
+  noneWithoutMap: '你還沒有儲存過地圖。新建一張地圖，或開啟遊戲地圖的副本。',
   noMatch: '沒有符合此搜尋的結果。',
   unavailable: '無法讀取地圖清單。',
   mayEvict:

@@ -75,6 +75,7 @@ export const library = {
     body: '它的文件缺失，因此既无法打开，也无法移入回收站。此操作无法撤销。',
   },
   none: '你还没有保存过地图。保存打开的地图后，它会出现在这里。',
+  noneWithoutMap: '你还没有保存过地图。新建一张地图，或打开游戏地图的副本。',
   noMatch: '没有符合此搜索的结果。',
   unavailable: '无法读取地图列表。',
   mayEvict:

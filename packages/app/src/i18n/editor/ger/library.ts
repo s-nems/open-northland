@@ -81,6 +81,8 @@ export const library = {
     body: 'Ihre Dateien fehlen, deshalb lässt sie sich weder öffnen noch in den Papierkorb legen. Das lässt sich nicht rückgängig machen.',
   },
   none: 'Du hast noch keine gespeicherte Karte. Speichere die geöffnete Karte, dann erscheint sie hier.',
+  noneWithoutMap:
+    'Du hast noch keine gespeicherte Karte. Beginne eine neue Karte oder öffne eine Kopie einer Karte aus dem Spiel.',
   noMatch: 'Nichts passt zu dieser Suche.',
   unavailable: 'Die Kartenliste ließ sich nicht lesen.',
   mayEvict:

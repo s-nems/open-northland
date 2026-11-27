@@ -78,6 +78,7 @@ export const library = {
     body: 'Brakuje jej plików, więc nie da się jej otworzyć ani przenieść do kosza. Tego nie da się cofnąć.',
   },
   none: 'Nie masz jeszcze żadnej zapisanej mapy. Zapisz otwartą mapę, a pojawi się tutaj.',
+  noneWithoutMap: 'Nie masz jeszcze żadnej zapisanej mapy. Zacznij nową mapę albo otwórz kopię mapy z gry.',
   noMatch: 'Nic nie pasuje do tego wyszukiwania.',
   unavailable: 'Nie udało się odczytać listy map.',
   mayEvict:

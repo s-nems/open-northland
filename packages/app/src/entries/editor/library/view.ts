@@ -447,7 +447,9 @@ export function createLibrary(deps: LibraryDeps): Library {
         ),
         ...shelf.unreadable.map((card) => unreadableCardElement(card, own)),
       );
-      if (shown.length === 0) cards.push(emptyLine(shelf.maps.length === 0 ? own.none : own.noMatch));
+      // Without a map open, as on the first screen, the way to a first map is to start one.
+      const none = deps.openMapId() === '' ? own.noneWithoutMap : own.none;
+      if (shown.length === 0) cards.push(emptyLine(shelf.maps.length === 0 ? none : own.noMatch));
     }
     grid.replaceChildren(...cards);
     giveBack(grid, held);
