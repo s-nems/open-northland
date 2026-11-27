@@ -189,6 +189,7 @@ export async function passPlayers(pass) {
   await passOffer(pass);
   if (added !== null) await passDelete(pass, added);
   await passUnfilled(pass);
+  await passPlan(pass);
 
   for (const tab of ['teams', 'room']) {
     await innerTab('.editor-players', PLAYERS_TABS, tab).click();
@@ -277,6 +278,99 @@ async function passOffer(pass) {
   await page.keyboard.press('Control+z');
   if (!(await holdsSoon(page, offersHeld, { count: before + 1, want: false })))
     fail('players: the trade offer stays after its undo');
+}
+
+/** The computer seat whose plan holds the most lines, else any seat the computer runs; null without one. */
+const plannedSeat = () => {
+  const { script } = window.__opennorthlandEditor.model.main;
+  const lines = (seat) => {
+    const plan = script.computer.find((row) => row.seat === seat);
+    return plan === undefined ? -1 : plan.conditions.length + plan.tasks.length;
+  };
+  // The computer runs a seat no person may take: one of type computer whose lobby row, where it has
+  // one, offers the computer and no person.
+  const computers = script.seats
+    .filter((entry) => {
+      const row = script.lobby?.offers.find((offer) => offer.seat === entry.seat);
+      const allowed = row?.allowed ?? ['computer'];
+      return entry.type === 'computer' && allowed.includes('computer') && !allowed.includes('human');
+    })
+    .map((entry) => entry.seat)
+    .sort((a, b) => lines(b) - lines(a));
+  return computers[0] ?? null;
+};
+
+/** Whether seat `seat`'s plan reads otherwise than `before` as `want` says. */
+const planWritten = ({ seat, before, want }) => {
+  const plan = window.__opennorthlandEditor.model.main.script.computer.find((row) => row.seat === seat);
+  return (JSON.stringify(plan ?? null) !== before) === want;
+};
+
+/**
+ * „Plan komputera”: a computer seat's plan opens in the wide layout with a line per condition and task,
+ * a flag flipped on its first line is one step, undone and redone, Esc closes a slot's popover alone
+ * and „Wróć do listy graczy” brings back the seat's detail, the keyboard on a control each time.
+ */
+async function passPlan(pass) {
+  const { page, fail, shot } = pass;
+  const seat = await page.evaluate(plannedSeat);
+  if (seat === null) return;
+  await page.locator(`[data-key="seat.${seat}.number"]`).click();
+  const opener = page.locator('[data-key="detail.plan"]');
+  await opener.scrollIntoViewIfNeeded();
+  await opener.click();
+  const plan = page.locator('.editor-plan');
+  if (!(await plan.isVisible())) {
+    fail(`players: player ${seat}'s plan does not open`);
+    return;
+  }
+  if ((await page.locator('.editor-frame').getAttribute('data-layout')) !== 'wide')
+    fail('players: the plan does not take the wide layout');
+  await keyboardStays(page, fail, 'players: the plan opened');
+  const counts = await page.evaluate((own) => {
+    const held = window.__opennorthlandEditor.model.main.script.computer.find((row) => row.seat === own);
+    return {
+      held: held === undefined ? 0 : held.conditions.length + held.tasks.length,
+      drawn: document.querySelectorAll('.editor-plan .editor-rule__line').length,
+    };
+  }, seat);
+  if (counts.drawn !== counts.held) fail(`players: the plan draws ${counts.drawn} of ${counts.held} lines`);
+  await shot('players-plan');
+
+  const flip = plan.locator('.editor-option--flip').first();
+  if ((await flip.count()) > 0) {
+    const before = await page.evaluate(
+      (own) =>
+        JSON.stringify(
+          window.__opennorthlandEditor.model.main.script.computer.find((row) => row.seat === own) ?? null,
+        ),
+      seat,
+    );
+    await flip.click();
+    if (!(await holdsSoon(page, planWritten, { seat, before, want: true })))
+      fail(`players: a flag of player ${seat}'s plan changes nothing`);
+    await keyboardStays(page, fail, 'players: a flag of the plan flipped');
+    await undoRedo(pass, 'players: a flag of the plan', 'players', planWritten, { seat, before });
+    await page.keyboard.press('Control+z');
+    if (!(await holdsSoon(page, planWritten, { seat, before, want: false })))
+      fail('players: the plan keeps its flag after its undo');
+  }
+
+  const slot = plan.locator('.editor-slot').first();
+  if ((await slot.count()) > 0) {
+    await slot.click();
+    await page.keyboard.press('Escape');
+    if (await page.locator('.editor-slot-menu:visible').count())
+      fail("players: Esc leaves a plan slot's popover open");
+    if (!(await plan.isVisible())) fail("players: Esc on a slot's popover closes the plan");
+    await keyboardStays(page, fail, "players: Esc closed a plan slot's popover");
+  }
+
+  await page.locator('.editor-plan [data-focus="plan.back"]').click();
+  if (await plan.isVisible()) fail('players: „Wróć do listy graczy” leaves the plan open');
+  if ((await page.locator('.editor-frame').getAttribute('data-layout')) !== 'side')
+    fail('players: the side layout does not come back with the list');
+  await keyboardStays(page, fail, 'players: back from the plan');
 }
 
 /** The new player's x deletes it, with its start, after the question that names what goes, as one step,
