@@ -150,7 +150,7 @@ export function createOwnedProperties(deps: OwnedPropertiesDeps): OwnedPropertie
       paintOwnerChip(deps.words.objects, chip, choice);
       chip.setAttribute('aria-checked', String(choice.seat === unit.seat));
       chip.addEventListener('click', () =>
-        deps.commit(setOwner(scope.script, unit.id, choice.seat), 'owner', unit),
+        deps.commit(setOwner(scope.script, new Set([unit.id]), choice.seat), 'owner', unit),
       );
       return chip;
     });

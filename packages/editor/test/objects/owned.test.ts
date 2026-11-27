@@ -174,12 +174,12 @@ describe('editing an owned unit', () => {
 
   it('gives a unit another owner and a person another trade, every other field kept', () => {
     const script = scriptOf([home, settler]);
-    expect(setOwner(script, 'u3', 1).units[1]).toEqual({ ...settler, seat: 1 });
-    expect(setOwner(script, 'u3', 0)).toBe(script);
+    expect(setOwner(script, new Set(['u3'] as const), 1).units[1]).toEqual({ ...settler, seat: 1 });
+    expect(setOwner(script, new Set(['u3'] as const), 0)).toBe(script);
     expect(setJob(script, 'u3', 'woodcutter').units[1]).toEqual({ ...settler, job: 'woodcutter' });
     expect(setJob(script, 'u2', 'woodcutter')).toBe(script);
     const wild: Unit = { ...home, seat: 'wild' };
-    expect(setOwner(scriptOf([wild]), 'u2', 0).units[0]).toEqual({ ...home, seat: 0 });
+    expect(setOwner(scriptOf([wild]), new Set(['u2'] as const), 0).units[0]).toEqual({ ...home, seat: 0 });
   });
 
   it('breaks the crew ties another owner leaves across two owners, in the same edit', () => {
@@ -196,11 +196,17 @@ describe('editing an owned unit', () => {
     const stranger = { ...woman('u7', 14, 10, 1), crews: { vehicle: 'u5' as const, inside: false } };
     const script = scriptOf([ship, sailor, stranger]);
     // Given to player 1, the ship keeps the crewman of player 1 and loses the one of player 0.
-    const given = setOwner(script, 'u5', 1);
+    const given = setOwner(script, new Set(['u5'] as const), 1);
     expect(given.units).toEqual([{ ...ship, seat: 1 }, woman('u6', 12, 10), stranger]);
     // A crewman given to another player than the ship's leaves its place in the crew.
-    expect(setOwner(script, 'u6', 1).units[1]).toEqual(woman('u6', 12, 10, 1));
-    expect(setOwner(script, 'u7', 0).units[2]).toEqual({ ...stranger, seat: 0 });
+    expect(setOwner(script, new Set(['u6'] as const), 1).units[1]).toEqual(woman('u6', 12, 10, 1));
+    expect(setOwner(script, new Set(['u7'] as const), 0).units[2]).toEqual({ ...stranger, seat: 0 });
+    // Given to player 1 together, the ship and its crewman of player 0 stay one crew.
+    expect(setOwner(script, new Set(['u5', 'u6'] as const), 1).units).toEqual([
+      { ...ship, seat: 1 },
+      { ...sailor, seat: 1 },
+      stranger,
+    ]);
   });
 });
 

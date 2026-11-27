@@ -91,7 +91,8 @@ export function ownable(model: MapModel, set: ObjectSet, kinds: ReadonlyMap<stri
 /**
  * Every thing of `set` on the main map given to `seat`, or to nobody with null, as one undo step named by
  * `step`: the walls and gates in one edit of the terrain, and the units with the crew ties the change
- * breaks left out (`setOwner`). A unit always has an owner, so null leaves the units as they are.
+ * leaves across two owners left out (`setOwner`). A unit always has an owner, so null leaves the units as
+ * they are.
  */
 export function setOwners(
   model: MapModel,
@@ -102,10 +103,7 @@ export function setOwners(
 ): void {
   const { terrain } = model.main;
   const base = model.main.script;
-  let script = base;
-  if (seat !== null)
-    for (const unit of base.units)
-      if (set.units.has(unit.id) && isOwnedUnit(unit)) script = setOwner(script, unit.id, seat);
+  const script = seat === null ? base : setOwner(base, set.units, seat);
   const owner = seat ?? NO_OWNER;
   const walls = [...set.nodes].filter(
     (node) =>

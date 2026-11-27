@@ -30,6 +30,16 @@ describe('objects given an owner', () => {
     history.undo();
     expect(textsOf(model)).toEqual(before);
   });
+
+  it('keep a crew given away with its vehicle', () => {
+    const model = opened();
+    const set: ObjectSet = { nodes: new Set(), shoals: new Set(), units: new Set(['u6', 'u7'] as const) };
+    setOwners(model, createHistory(), set, 0, STEP);
+    expect(model.main.script.units.find((unit) => unit.id === 'u7')).toMatchObject({
+      seat: 0,
+      crews: { vehicle: 'u6', inside: true },
+    });
+  });
 });
 
 describe('one object', () => {

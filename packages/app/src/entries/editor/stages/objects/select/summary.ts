@@ -118,12 +118,13 @@ export function createSelectionSummary(deps: SelectionSummaryDeps): SelectionSum
     });
     setChildren(chipsRow, chips);
     roving.rest();
-    // The game seats in a vehicle only people of its owner, so an owner change drops the ties it breaks.
-    const crewed = units.some(
-      (unit) =>
-        (unit.kind === 'person' && unit.crews !== undefined) ||
-        (unit.kind === 'vehicle' &&
-          script.units.some((each) => each.kind === 'person' && each.crews?.vehicle === unit.id)),
+    // The game seats in a vehicle only people of its owner, so one owner for the whole selection breaks
+    // only a crew tie to a unit outside it.
+    const crewed = script.units.some(
+      (each) =>
+        each.kind === 'person' &&
+        each.crews !== undefined &&
+        set.units.has(each.id) !== set.units.has(each.crews.vehicle),
     );
     const parts: HTMLElement[] = [chipsRow];
     if (crewed) {

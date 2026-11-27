@@ -12,7 +12,6 @@ import type { HeadquartersTest } from '../players/starts.js';
 import { placementRefusal, shapeOf, standingOf, withPushed } from '../players/units.js';
 
 type Unit = ScriptDocument['units'][number];
-type Person = Extract<Unit, { readonly kind: 'person' }>;
 
 /** A unit a seat owns that the Objects stage places one at a time: a building, a person, a vehicle or a
  *  signpost (UI.md "Obiekty", „Budynki i ludzie”). Animals are placed as herds. */
@@ -213,31 +212,28 @@ function stood(
   return { script: { ...script, units: shoved.units }, placed: [unit, ...shoved.moved] };
 }
 
-/** Whether giving the unit of `id` to `seat` breaks `person`'s crew tie: the game seats a crew only of the
- *  vehicle's owner, so a vehicle loses its crew of other owners and a person the vehicle it crews. */
-function brokenTie(script: ScriptDocument, person: Person, id: UnitId, seat: Seat): boolean {
-  const { crews } = person;
-  if (crews === undefined) return false;
-  if (person.id === id) {
-    const vehicle = script.units.find((unit) => unit.id === crews.vehicle);
-    return vehicle !== undefined && vehicle.seat !== seat;
-  }
-  return crews.vehicle === id && person.seat !== seat;
-}
-
 /**
- * `script` with the unit of `id` owned by `seat`, its other fields kept, and without the crew ties the
- * change breaks, which the game would drop at load; unchanged for a unit it does not hold or one `seat`
- * owns already.
+ * `script` with the units of `ids` owned by `seat`, their other fields kept, and without the crew ties
+ * the change leaves across two owners, which the game would drop at load: it seats a crew only of the
+ * vehicle's owner. A vehicle given away with its crew keeps it. Unchanged where no unit of `ids` changes
+ * owner. Its cost is a pass over the units.
  */
-export function setOwner(script: ScriptDocument, id: UnitId, seat: Seat): ScriptDocument {
-  const held = script.units.find((unit) => unit.id === id);
-  if (held === undefined || !isOwnedUnit(held) || held.seat === seat) return script;
+export function setOwner(script: ScriptDocument, ids: ReadonlySet<UnitId>, seat: Seat): ScriptDocument {
+  const given = new Set<UnitId>();
+  for (const unit of script.units)
+    if (ids.has(unit.id) && isOwnedUnit(unit) && unit.seat !== seat) given.add(unit.id);
+  if (given.size === 0) return script;
+  const seatOf = (unit: Unit): Unit['seat'] => (given.has(unit.id) ? seat : unit.seat);
+  const vehicles = new Map<UnitId, Unit['seat']>();
+  for (const unit of script.units) if (unit.kind === 'vehicle') vehicles.set(unit.id, seatOf(unit));
   return {
     ...script,
     units: script.units.map((unit) => {
-      const owned = unit.id === id ? { ...unit, seat } : unit;
-      if (owned.kind !== 'person' || !brokenTie(script, owned, id, seat)) return owned;
+      const owned = given.has(unit.id) ? { ...unit, seat } : unit;
+      if (owned.kind !== 'person' || owned.crews === undefined) return owned;
+      const vehicle = owned.crews.vehicle;
+      const crosses = vehicles.has(vehicle) && vehicles.get(vehicle) !== owned.seat;
+      if (!crosses || !(given.has(owned.id) || given.has(vehicle))) return owned;
       const { crews: _, ...rest } = owned;
       return rest;
     }),
