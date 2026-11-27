@@ -18,6 +18,7 @@ import {
   type OpenOptions,
   openArchive,
   renamedMap,
+  type ScriptLiftReport,
   treeFromFolder,
 } from '@open-northland/map-import';
 import { INSTALLED_MAP_RECORD_VERSION, type InstallableMap } from '../map-source/installed.js';
@@ -31,6 +32,8 @@ export type LocalImportProgress =
 export interface PreparedLocalImport {
   readonly source: RetainedLocalSource;
   readonly maps: readonly InstallableMap[];
+  /** What the lift of each map's script kept raw, left out and changed, in `maps` order. */
+  readonly scriptReports: readonly ScriptLiftReport[];
   readonly warnings: readonly string[];
   readonly skipped: readonly string[];
 }
@@ -151,6 +154,7 @@ export async function prepareLocalImport(
   });
   return {
     maps,
+    scriptReports: converted.maps.map((map) => map.scriptReport),
     source: {
       record: {
         kind: 'local-source',
