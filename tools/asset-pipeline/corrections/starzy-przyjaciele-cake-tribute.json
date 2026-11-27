@@ -1,0 +1,13 @@
+{
+  "reason": "Cel 15 „Spróbuj zabić wilki lub odwrócić ich uwagę” po rozprawieniu się z wilkami wyłączał misję 11, czyli trybut z ciastek dla Sigurda. Gracz, który zobaczył zamek Sigurda, potem zwabił wilki na żerowisko lub je wybił, a dopiero na końcu wysłał ciastka, płacił trybut bez żadnego skutku: nie było odprawy Sigurda i nie pojawiał się cel „Dotrzyj ze WSZYSTKIMI czterema bohaterami do Sigurda!”, choć misja czekała już na dojście bohaterów. Cel 15 nie wyłącza już trybutu, więc ciastka zawsze otwierają odprawę i pokazują cel dojścia.",
+  "file": "campaigns/northland/campaign_02_03/map.cif",
+  "sha256": "cee011ce8dafcea49e7d99afa85187d1e0c027f8ea0ea9ae04a52da18e8a6b12",
+  "format": "cif",
+  "lines": [
+    {
+      "line": 152,
+      "from": "result \"DeactivateMission\" 11",
+      "to": []
+    }
+  ]
+}
