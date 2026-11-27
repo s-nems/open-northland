@@ -90,7 +90,7 @@ export const terrain = {
     },
     noise: {
       name: 'Nierówności',
-      tip: 'Podnosi i obniża teren pod pędzlem według wzoru, wodę też. Ten sam wzór w tym samym miejscu daje te same nierówności',
+      tip: 'Podnosi i obniża teren pod pędzlem według wzoru, wodę też. Wzór ustala kształt nierówności, a każde przyłożenie pędzla dodaje go jeszcze raz',
       mouse: 'robi nierówności',
     },
     weather: {
@@ -162,7 +162,7 @@ export const terrain = {
   noise: {
     pattern: 'Wzór',
     patternTip:
-      'Numer wzoru nierówności, od {min} do {max}. Ten sam wzór w tym samym miejscu daje te same nierówności',
+      'Numer wzoru nierówności, od {min} do {max}. Wzór ustala ich kształt; każde pociągnięcie dodaje go jeszcze raz, więc nierówności rosną',
     patternRefused: 'Wzór to liczba całkowita od {min} do {max}.',
     another: 'Inny wzór',
     anotherTip: 'Bierze następny wzór: w górę i w dół pójdą inne miejsca',

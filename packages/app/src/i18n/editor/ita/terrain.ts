@@ -90,7 +90,7 @@ export const terrain = {
     },
     noise: {
       name: 'Irregolarità',
-      tip: "Alza e abbassa il terreno sotto il pennello secondo un motivo, anche l'acqua. Lo stesso motivo nello stesso punto dà le stesse irregolarità",
+      tip: "Alza e abbassa il terreno sotto il pennello secondo un motivo, anche l'acqua. Il motivo fissa la forma delle irregolarità, e ogni tocco del pennello lo aggiunge ancora",
       mouse: 'crea irregolarità',
     },
     weather: {
@@ -162,7 +162,7 @@ export const terrain = {
   noise: {
     pattern: 'Motivo',
     patternTip:
-      'Il numero del motivo delle irregolarità, da {min} a {max}. Lo stesso motivo nello stesso punto dà le stesse irregolarità',
+      'Il numero del motivo delle irregolarità, da {min} a {max}. Il motivo ne fissa la forma; ogni pennellata lo aggiunge ancora, così le irregolarità crescono',
     patternRefused: 'Il motivo è un numero intero da {min} a {max}.',
     another: 'Altro motivo',
     anotherTip: 'Prende il motivo successivo: salgono e scendono altri punti',

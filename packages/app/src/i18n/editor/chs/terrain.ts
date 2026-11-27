@@ -90,7 +90,7 @@ export const terrain = {
     },
     noise: {
       name: '起伏',
-      tip: '按图案抬高和降低画笔下的地形，水域也一样。同一图案在同一位置产生相同的起伏',
+      tip: '按图案抬高和降低画笔下的地形，水域也一样。图案决定起伏的形状，每按一下画笔都会再叠加一次',
       mouse: '制造起伏',
     },
     weather: {
@@ -160,7 +160,7 @@ export const terrain = {
   heightRefused: '高度是 {min} 到 {max} 之间的整数。',
   noise: {
     pattern: '图案',
-    patternTip: '起伏图案的编号，{min} 到 {max}。同一图案在同一位置产生相同的起伏',
+    patternTip: '起伏图案的编号，{min} 到 {max}。图案决定起伏的形状；每一笔都会再叠加一次，起伏随之增大',
     patternRefused: '图案是 {min} 到 {max} 之间的整数。',
     another: '换一个图案',
     anotherTip: '使用下一个图案：其他位置会升高和降低',

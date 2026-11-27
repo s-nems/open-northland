@@ -90,7 +90,7 @@ export const terrain = {
     },
     noise: {
       name: 'Unebenheiten',
-      tip: 'Hebt und senkt das Gelände unter dem Pinsel nach einem Muster, Wasser auch. Dasselbe Muster an derselben Stelle ergibt dieselben Unebenheiten',
+      tip: 'Hebt und senkt das Gelände unter dem Pinsel nach einem Muster, Wasser auch. Das Muster legt die Form der Unebenheiten fest, und jeder Pinselabdruck fügt es noch einmal hinzu',
       mouse: 'macht Unebenheiten',
     },
     weather: {
@@ -162,7 +162,7 @@ export const terrain = {
   noise: {
     pattern: 'Muster',
     patternTip:
-      'Die Nummer des Musters der Unebenheiten, von {min} bis {max}. Dasselbe Muster an derselben Stelle ergibt dieselben Unebenheiten',
+      'Die Nummer des Musters der Unebenheiten, von {min} bis {max}. Das Muster legt ihre Form fest; jeder Strich fügt es noch einmal hinzu, so wachsen die Unebenheiten',
     patternRefused: 'Das Muster ist eine ganze Zahl von {min} bis {max}.',
     another: 'Anderes Muster',
     anotherTip: 'Nimmt das nächste Muster: andere Stellen gehen hoch und runter',

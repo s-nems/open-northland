@@ -88,7 +88,7 @@ export const terrain = {
     },
     noise: {
       name: 'Roughen',
-      tip: 'Raises and lowers the terrain under the brush by a pattern, water too. The same pattern in the same place gives the same bumps',
+      tip: 'Raises and lowers the terrain under the brush by a pattern, water too. The pattern fixes the shape of the bumps, and every stamp adds it once more',
       mouse: 'roughens the terrain',
     },
     weather: {
@@ -160,7 +160,7 @@ export const terrain = {
   noise: {
     pattern: 'Pattern',
     patternTip:
-      "The number of the bumps' pattern, from {min} to {max}. The same pattern in the same place gives the same bumps",
+      "The number of the bumps' pattern, from {min} to {max}. The pattern fixes their shape; every stroke adds it once more, so the bumps grow",
     patternRefused: 'A pattern is a whole number from {min} to {max}.',
     another: 'Another pattern',
     anotherTip: 'Takes the next pattern: other places go up and down',
