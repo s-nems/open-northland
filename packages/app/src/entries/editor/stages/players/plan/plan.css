@@ -9,6 +9,7 @@
   flex-direction: column;
   min-height: 0;
   outline: none;
+  container-type: inline-size;
 }
 .on-hud .editor-plan__head {
   display: flex;
@@ -42,15 +43,14 @@
   border-radius: 3px;
   color: var(--text-hi);
 }
-/* The switches keep a column of their own; the lines take the rest and scroll with them. */
+/* The switches keep a column of their own, which stays in view while the lines beside it scroll. */
 .on-hud .editor-plan__body {
   display: grid;
-  grid-template-columns: minmax(260px, 340px) minmax(0, 1fr);
+  grid-template: minmax(0, 1fr) / minmax(260px, 340px) minmax(0, 1fr);
   gap: 0 24px;
   flex: 1;
   min-height: 0;
-  padding: 0 18px 18px;
-  overflow: auto;
+  padding: 0 0 0 18px;
 }
 .on-hud .editor-plan__switches,
 .on-hud .editor-plan__lines {
@@ -58,6 +58,27 @@
   flex-direction: column;
   gap: 6px;
   min-width: 0;
+  min-height: 0;
+  padding-bottom: 18px;
+  overflow: auto;
+}
+.on-hud .editor-plan__lines {
+  padding-right: 18px;
+}
+/* A workspace narrowed by the map pane stacks the switches over the lines, and both scroll together.
+   The width is an editor design value. */
+@container (max-width: 1100px) {
+  .on-hud .editor-plan__body {
+    grid-template: max-content max-content / minmax(0, 1fr);
+    padding-right: 18px;
+    overflow: auto;
+  }
+  .on-hud .editor-plan__switches,
+  .on-hud .editor-plan__lines {
+    min-height: auto;
+    padding-right: 0;
+    overflow: visible;
+  }
 }
 .on-hud .editor-plan__modules {
   display: flex;
