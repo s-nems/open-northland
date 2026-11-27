@@ -603,6 +603,7 @@ export const objects = {
     owner: 'ten rodzaj nie ma właściciela',
     noFreeKind: 'na mapie jest już tyle rodzajów obiektów, ile się mieści',
     fishOnWater: 'ryby tylko na wodzie',
+    animalsOnLand: 'zwierzęta tylko na lądzie',
     shoalsFull: 'na mapie jest już {most} ławic',
     noWay: 'tu nie da się dojść',
     unitHere: 'tu stoi człowiek, zwierzę albo wehikuł',

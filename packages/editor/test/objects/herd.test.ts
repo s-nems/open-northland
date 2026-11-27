@@ -1,4 +1,5 @@
 import { HALF_CELLS_PER_CELL } from '@open-northland/data';
+import { groundTable } from '@open-northland/data/map-format';
 import { halfCellToScreenX, halfCellToScreenY } from '@open-northland/render/data';
 import { describe, expect, it } from 'vitest';
 import { createHistory } from '../../src/history/index.js';
@@ -12,6 +13,17 @@ const NODE_WIDTH = WIDTH * HALF_CELLS_PER_CELL;
 const STEP = { name: { key: 'objects.steps.herd', params: {} }, stage: 'objects' } as const;
 const CELL_PX = halfCellToScreenX(HALF_CELLS_PER_CELL, 0);
 const everywhere = () => true;
+/** Meadow walks; the water pattern is water. */
+const GROUNDS = groundTable({
+  patterns: [
+    { editName: 'meadow 01', logicType: 2 },
+    { editName: 'water 01', logicType: 1 },
+  ],
+  triangleTypes: [
+    { type: 1, isWater: true, humanCanWalkOn: false },
+    { type: 2, isWater: false, humanCanWalkOn: true },
+  ],
+});
 
 function opened(): MapModel {
   return openGround(uniformGround(WIDTH, HEIGHT, 'meadow green', 'meadow 01')).model;
@@ -63,12 +75,14 @@ describe('placing a herd', () => {
     expect(taken).toEqual([]);
   });
 
-  it('refuses a node off the map, a node no animal walks, and a size the editor does not offer', () => {
+  it('refuses a node off the map, water, a node no animal walks, and a size the editor does not offer', () => {
     const { terrain } = opened().main;
-    expect(herdRefusal(terrain, { hx: NODE_WIDTH, hy: 0 }, 4, everywhere)).toBe('outsideMap');
-    expect(herdRefusal(terrain, { hx: 3, hy: 3 }, 4, () => false)).toBe('noWay');
-    expect(herdRefusal(terrain, { hx: 3, hy: 3 }, 21, everywhere)).toBe('count');
-    expect(herdRefusal(terrain, { hx: 3, hy: 3 }, 20, everywhere)).toBeNull();
+    const { terrain: lake } = openGround(uniformGround(WIDTH, HEIGHT, 'water shallow', 'water 01')).model.main;
+    expect(herdRefusal(terrain, GROUNDS, { hx: NODE_WIDTH, hy: 0 }, 4, everywhere)).toBe('outsideMap');
+    expect(herdRefusal(lake, GROUNDS, { hx: 3, hy: 3 }, 4, () => false)).toBe('water');
+    expect(herdRefusal(terrain, GROUNDS, { hx: 3, hy: 3 }, 4, () => false)).toBe('noWay');
+    expect(herdRefusal(terrain, GROUNDS, { hx: 3, hy: 3 }, 21, everywhere)).toBe('count');
+    expect(herdRefusal(terrain, GROUNDS, { hx: 3, hy: 3 }, 20, everywhere)).toBeNull();
   });
 
   it('refuses a herd the units’ ids have no room for and places none of it', () => {

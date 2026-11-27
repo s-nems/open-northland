@@ -579,6 +579,7 @@ export const objects = {
     owner: '這個種類沒有擁有者',
     noFreeKind: '地圖上的物體種類已達上限',
     fishOnWater: '魚只能在水中',
+    animalsOnLand: '動物只能在陸地上',
     shoalsFull: '地圖上已有 {most} 個魚群',
     noWay: '這裡無法走到',
     unitHere: '這裡有人、動物或車輛',

@@ -169,6 +169,8 @@ export function createPlaceTool(deps: PlaceToolDeps): PlaceTool {
         return formatMessage(refusals.takenBy, { thing: words.shoal });
       case 'waterOnly':
         return refusals.fishOnWater;
+      case 'water':
+        return refusals.animalsOnLand;
       case 'shoalsFull':
         return formatMessage(refusals.shoalsFull, { most: MAX_FISH_SWARMS });
       case 'unitsFull':
@@ -216,7 +218,13 @@ export function createPlaceTool(deps: PlaceToolDeps): PlaceTool {
       return refusal === null ? null : unitRefusal(refusal);
     }
     if (entry.thing === 'herd') {
-      const refusal = herdRefusal(terrain, { hx: at.col, hy: at.row }, placing.level, map.walkable);
+      const refusal = herdRefusal(
+        terrain,
+        deps.grounds,
+        { hx: at.col, hy: at.row },
+        placing.level,
+        map.walkable,
+      );
       if (refusal !== null) return unitRefusal(refusal);
       return herdAt(at, placing.level).length === 0 ? unitRefusal('noRoom') : null;
     }

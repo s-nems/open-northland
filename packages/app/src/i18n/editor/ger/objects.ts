@@ -606,6 +606,7 @@ export const objects = {
     owner: 'diese Art hat keinen Besitzer',
     noFreeKind: 'die Karte hält schon so viele Objektarten, wie sie fassen kann',
     fishOnWater: 'Fische nur im Wasser',
+    animalsOnLand: 'Tiere nur an Land',
     shoalsFull: 'die Karte hat schon {most} Schwärme',
     noWay: 'hierher kommt niemand zu Fuß',
     unitHere: 'hier steht ein Mensch, ein Tier oder ein Fahrzeug',

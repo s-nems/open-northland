@@ -1,9 +1,14 @@
-import { HALF_CELLS_PER_CELL } from '@open-northland/data';
-import { MAX_LONG_LIST_ENTRIES, type ScriptDocument, type SubMapId } from '@open-northland/data/map-format';
+import { GROUND_WATER, HALF_CELLS_PER_CELL } from '@open-northland/data';
+import {
+  type GroundTable,
+  MAX_LONG_LIST_ENTRIES,
+  type ScriptDocument,
+  type SubMapId,
+} from '@open-northland/data/map-format';
 import { halfCellToScreenX, halfCellToScreenY } from '@open-northland/render/data';
 import { commitDocumentEdit, type History } from '../history/index.js';
 import { type EditorTerrain, type EditStep, freeId, type MapModel, scopeOf } from '../model/index.js';
-import { type LatticeNode, nodeIndex, onLattice } from './nodes.js';
+import { groundKindAt, type LatticeNode, nodeIndex, onLattice } from './nodes.js';
 
 type Unit = ScriptDocument['units'][number];
 type AnimalUnit = Extract<Unit, { readonly kind: 'animal' }>;
@@ -26,22 +31,25 @@ const ROW_PX = halfCellToScreenY(1);
 export type AnimalStands = (hx: number, hy: number) => boolean;
 
 /**
- * Why a herd is not placed: its node lies off the map, it is a node no animal can walk, the herd's size
- * is one the editor does not offer, no node round it is free, the units' ids ran out, or the script holds
- * as many units as the format takes.
+ * Why a herd is not placed: its node lies off the map, it is water, it is another node no animal can walk,
+ * the herd's size is one the editor does not offer, no node round it is free, the units' ids ran out, or
+ * the script holds as many units as the format takes.
  */
-export type HerdRefusal = 'outsideMap' | 'noWay' | 'count' | 'noRoom' | 'noFreeId' | 'unitsFull';
+export type HerdRefusal = 'outsideMap' | 'water' | 'noWay' | 'count' | 'noRoom' | 'noFreeId' | 'unitsFull';
 
-/** Why a herd of `count` would not be placed round `at`, or null where it is. Its cost is one node. */
+/** Why a herd of `count` would not be placed round `at`, or null where it is; `grounds` tells water.
+ *  Its cost is one node. */
 export function herdRefusal(
   terrain: EditorTerrain,
+  grounds: GroundTable,
   at: LatticeNode,
   count: number,
   stands: AnimalStands,
 ): HerdRefusal | null {
   if (!onLattice(terrain, at.hx, at.hy)) return 'outsideMap';
   if (!Number.isInteger(count) || count < HERD_SIZE.least || count > HERD_SIZE.most) return 'count';
-  return stands(at.hx, at.hy) ? null : 'noWay';
+  if (stands(at.hx, at.hy)) return null;
+  return groundKindAt(terrain, grounds, at.hx, at.hy) === GROUND_WATER ? 'water' : 'noWay';
 }
 
 /** The nodes of `terrain` the units of `units` stand on, as indexes into its node lanes. */

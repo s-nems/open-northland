@@ -601,6 +601,7 @@ export const objects = {
     owner: 'questo tipo non ha proprietario',
     noFreeKind: 'la mappa contiene già tutti i tipi di oggetti che può',
     fishOnWater: 'pesci solo in acqua',
+    animalsOnLand: 'animali solo sulla terraferma',
     shoalsFull: 'la mappa ha già {most} banchi',
     noWay: 'qui non si arriva a piedi',
     unitHere: 'qui sta una persona, un animale o un veicolo',

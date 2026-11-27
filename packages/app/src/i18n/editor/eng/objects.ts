@@ -599,6 +599,7 @@ export const objects = {
     owner: 'this kind has no owner',
     noFreeKind: 'the map holds as many kinds of objects as it can',
     fishOnWater: 'fish only on water',
+    animalsOnLand: 'animals only on land',
     shoalsFull: 'the map holds {most} shoals already',
     noWay: 'no way to walk here',
     unitHere: 'a person, an animal or a vehicle stands here',

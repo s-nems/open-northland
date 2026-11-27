@@ -44,8 +44,9 @@ const ALT_CLICK = { ...CLICK, alt: true };
 const SEARCH = { name: [], graphic: [], category: [] };
 const DEER: CatalogueEntry = { thing: 'herd', species: 'deers', label: 'Jeleń', search: SEARCH };
 const SHOAL: CatalogueEntry = { thing: 'shoal', label: 'Ławica ryb', search: SEARCH };
-/** No settler walks node column 5 of the fixture. */
+/** No settler walks node column 5 of the fixture, its water, nor the land node (2, 3). */
 const UNWALKED_COLUMN = 5;
+const UNWALKED_LAND = { col: 2, row: 3 };
 /** The landscape and animal kinds these tests place never try a unit of a seat. */
 const NO_OWNED: OwnedPlacing = {
   unitOf: () => ({ refusal: 'none' }),
@@ -120,7 +121,7 @@ async function toolOver(
       world: () => WORLD,
       // The pointer at client point (9, 9) is on the wall of node 20.
       objectAt: (x, y) => (x === DRAWN_WALL.x && y === DRAWN_WALL.y ? { col: 2, row: 3 } : null),
-      walkable: (hx) => hx !== UNWALKED_COLUMN,
+      walkable: (hx, hy) => hx !== UNWALKED_COLUMN && !(hx === UNWALKED_LAND.col && hy === UNWALKED_LAND.row),
       ownerColour: () => 0,
       spaceGrabs: () => false,
       armed: () => false,
@@ -210,11 +211,13 @@ describe('the place tool', () => {
     expect(model.main.terrain.lanes.objectType[0]).toBe(NO_OBJECT);
   });
 
-  it('places a herd round the node clicked as one step, and refuses a node no animal walks', async () => {
+  it('places a herd round the node clicked as one step, and refuses water and a node no animal walks', async () => {
     const { model, history, pick, seen } = await armedTool({ entry: DEER, level: 2 });
     pick.hovering?.({ col: UNWALKED_COLUMN, row: 1 }, false);
+    expect(seen.ghosts.at(-1)?.refusal).toBe('zwierzęta tylko na lądzie');
+    pick.hovering?.(UNWALKED_LAND, false);
     expect(seen.ghosts.at(-1)?.refusal).toBe('tu nie da się dojść');
-    pick.picked({ col: UNWALKED_COLUMN, row: 1 }, 0, CLICK);
+    pick.picked(UNWALKED_LAND, 0, CLICK);
     expect(history.nextUndo).toBeNull();
     pick.hovering?.(FREE_NODE, false);
     // The ghost marks the node of the second animal beside its own.
