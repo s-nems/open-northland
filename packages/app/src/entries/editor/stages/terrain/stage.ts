@@ -398,6 +398,14 @@ export function createTerrainStage(deps: TerrainStageDeps): TerrainStage {
     isHeadquarters: deps.isHeadquarters,
     clipboard: deps.clipboard,
     swatches: deps.swatches,
+    choices: {
+      grounds,
+      recent: () => recent,
+      ground: () => options.ground,
+      height: () => options.height,
+      protect: () => options.protect,
+      choose: (next) => choose(next),
+    },
     map: {
       canvas: map.canvas,
       nodeAt: (x, y) => map.nodeAt(x, y),
@@ -720,6 +728,8 @@ export function createTerrainStage(deps: TerrainStageDeps): TerrainStage {
     (event) => {
       if (!open || event.isComposing || event.altKey) return;
       if (isFieldKey(event) || deps.busy() || map.armed()) return;
+      // A dialog of the stage keeps its keys: a letter on its controls chooses no tool.
+      if (event.target instanceof Element && event.target.closest('dialog') !== null) return;
       // Ctrl + V from any tool picks „Zaznacz” and pastes (UI.md "Teren").
       if (event.ctrlKey || event.metaKey) {
         if (letterOf(event) !== PASTE_LETTER || event.shiftKey || options.tool === 'select') return;

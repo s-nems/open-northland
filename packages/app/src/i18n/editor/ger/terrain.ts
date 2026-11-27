@@ -400,6 +400,51 @@ export const terrain = {
     unowned: 'Mauern und Tore ohne Besitzer, weil diese Karte ihren Spieler nicht hat: {count}.',
     leftJoint: ', ',
   },
+  fill: {
+    heading: 'Auswahl füllen',
+    open: {
+      ground: 'Mit Untergrund füllen…',
+      replace: 'Untergrund ersetzen…',
+      height: 'Höhe setzen…',
+    },
+    groundTip: 'Legt einen Untergrund auf jedes Feld der Auswahl, nie darüber hinaus',
+    replaceTip:
+      'Ersetzt einen Untergrund durch einen anderen in der Auswahl, ohne Auswahl auf der ganzen Karte',
+    heightTip: 'Setzt eine Höhe auf jedes Feld der Auswahl, auch auf Wasser',
+    titles: {
+      ground: 'Mit Untergrund füllen',
+      replace: 'Untergrund ersetzen',
+      height: 'Höhe setzen',
+    },
+    selection: 'Auswahl: {columns} x {rows} Felder.',
+    wholeMap: 'Nichts ist ausgewählt, also die ganze Karte: {width} x {height} Felder.',
+    edge: 'Nur die Felder der Auswahl ändern sich, nichts darüber hinaus. An ihrem Rand kann ein Dreieck zwischen einem gewählten Feld und dem Feld daneben den Untergrund des Nachbarn behalten.',
+    from: 'Diesen Untergrund ersetzen',
+    to: 'durch diesen Untergrund',
+    held: '{ground}: {count}',
+    heightRange: 'Eine Höhe von {min} bis {max}',
+    water: 'Wasser bleibt Wasser und bekommt diese Höhe wie Land.',
+    changes: {
+      one: '{count} Feld ändert sich.',
+      few: '{count} Felder ändern sich.',
+      many: '{count} Felder ändern sich.',
+    },
+    nothing: {
+      ground: 'Nichts würde sich ändern: Die ganze Auswahl hat schon diesen Untergrund.',
+      replace: 'Nichts würde sich ändern: Wähle einen anderen Untergrund als den, den du ersetzt.',
+      height: 'Nichts würde sich ändern: Die ganze Auswahl hat schon diese Höhe.',
+    },
+    confirm: {
+      ground: 'Füllen',
+      replace: 'Ersetzen',
+      height: 'Setzen',
+    },
+    cancel: 'Abbrechen',
+    progress: 'Fertig: {percent} %.',
+    runningNote:
+      'Eine große Fläche ändert sich Stück für Stück, damit der Editor nicht hängt. „Abbrechen“ lässt die Karte, wie sie vorher war.',
+    cancelled: 'Abgebrochen: Die Karte ist wie vorher.',
+  },
   resize: {
     title: 'Kartengröße ändern',
     subtitle: 'Jetzt: {width} x {height} Felder.',
@@ -551,5 +596,8 @@ export const terrain = {
     regionPasted: 'Einfügen eines Ausschnitts ({columns} x {rows})',
     regionMoved: 'Verschieben eines Ausschnitts ({columns} x {rows})',
     regionCut: 'Ausschneiden eines Ausschnitts ({columns} x {rows})',
+    fillGround: 'Füllen mit Untergrund ({ground})',
+    replaceGround: 'Ersetzen von Untergrund ({from} durch {to})',
+    fillHeight: 'Setzen der Höhe der Auswahl ({height})',
   },
 } as const satisfies EditorMessages['terrain'];

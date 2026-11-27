@@ -973,6 +973,23 @@ describe('the Terrain stage', () => {
     expect(terrain.lanes.materials[4 * WIDTH + 4]).not.toBe(water);
   });
 
+  it('fills a selection from the panel of „Zaznacz”, and a letter in its dialog chooses no tool', async () => {
+    const { key, chosenTool, pointer, terrain, stepName } = await stage();
+    key('s');
+    pointer('pointerdown', 2, 2);
+    pointer('pointermove', 4, 4);
+    pointer('pointerup', 4, 4, { buttons: 0 });
+    document.querySelector<HTMLButtonElement>('.editor-region__fills [data-fill="ground"]')?.click();
+    const swatch = document.querySelector<HTMLButtonElement>('dialog .editor-swatch[data-ground="mud 2x2"]');
+    swatch?.dispatchEvent(new KeyboardEvent('keydown', { key: 'b', bubbles: true }));
+    expect(chosenTool()).toBe('select');
+    swatch?.click();
+    document.querySelector<HTMLButtonElement>('dialog .on-button--primary')?.click();
+    expect(stepName()).toBe('wypełnienie podłożem (Błoto)');
+    expect(terrain.names.materials[terrain.lanes.materials[3 * WIDTH + 3] ?? 0]).toBe('mud 2x2');
+    expect(terrain.names.materials[terrain.lanes.materials[3 * WIDTH + 5] ?? 0]).toBe('meadow green');
+  });
+
   it('refuses a paste past the map’s edge under the pointer and pastes nothing', async () => {
     const { key, seen, pointer, click, history } = await stage();
     key('s');

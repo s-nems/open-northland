@@ -47,6 +47,7 @@ import {
   type RegionTurn,
   turnedEntry,
 } from './clipboard.js';
+import { createRegionFills, type FillChoices } from './region-fills.js';
 import type { RegionOverlayView } from './region-overlay.js';
 import { askBeforeRegionEdit, type RegionAction } from './region-question.js';
 
@@ -71,6 +72,8 @@ export interface RegionToolDeps {
   readonly clipboard: RegionClipboard;
   /** Each ground's colour, as the map's pages give it, which the ghost is drawn in. */
   readonly swatches: Promise<ReadonlyMap<string, GroundSwatch>>;
+  /** What the fills of the selection read of the stage and keep for it. */
+  readonly choices: FillChoices;
   readonly map: RegionMap;
   /** Whether the tool is chosen on its open stage and the map is free. */
   readonly chosen: () => boolean;
@@ -207,7 +210,23 @@ export function createRegionTool(deps: RegionToolDeps): RegionTool {
   switchRow.append(switchLabel, objectsSwitch.element);
   const stays = element('p', 'editor-note');
   write(stays, words.stays);
-  panel.append(state, actionRow, layoutLabel, turnRow, copied, switchRow, stays);
+  const fills = createRegionFills({
+    words: deps.words,
+    model,
+    scope,
+    history,
+    rules,
+    swatches: deps.swatches,
+    choices: deps.choices,
+    selection: () => selection,
+    scale: deps.scale,
+    asking: (open) => {
+      asking = open;
+    },
+    say: deps.say,
+    quiet: deps.quiet,
+  });
+  panel.append(state, actionRow, layoutLabel, turnRow, copied, fills.element, switchRow, stays);
 
   const entry = (): ClipboardEntry | null =>
     mode === 'move' ? moving : mode === 'paste' ? deps.clipboard.held : null;
@@ -311,6 +330,7 @@ export function createRegionTool(deps: RegionToolDeps): RegionTool {
     actions.paste.control.setAttribute('aria-pressed', String(mode === 'paste'));
     write(copied, held === null ? words.nothingCopied : copiedText(held));
     objectsSwitch.update(withObjects, true);
+    fills.update();
     deps.moused();
   };
 
@@ -628,6 +648,7 @@ export function createRegionTool(deps: RegionToolDeps): RegionTool {
     dispose() {
       lifetime.abort();
       input.dispose();
+      fills.dispose();
       stopListening();
       map.show(null);
     },

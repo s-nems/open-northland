@@ -480,3 +480,46 @@
   margin: 0 0 8px;
   padding-left: 18px;
 }
+
+/* ---------- the fills of a selection ---------- */
+.on-hud .editor-region__fills {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+/* In a dialog the palette scrolls its grounds in a height of its own. */
+.on-hud .editor-fill__palette {
+  height: 280px;
+}
+.on-hud .editor-fill__from {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  max-height: 120px;
+  overflow-y: auto;
+}
+.on-hud .editor-fill__ground {
+  min-height: var(--editor-min-target);
+  padding: 4px 8px;
+  border: 1px solid var(--wood-lo);
+  border-radius: 3px;
+  background: #0003;
+  color: var(--text);
+}
+.on-hud .editor-fill__ground[aria-checked="true"] {
+  border-color: var(--bronze-hi);
+  background: #efd28f26;
+  color: var(--text-hi);
+  font-weight: 700;
+}
+/* How many cells change, or why nothing would: beside the controls it answers. */
+.on-hud .editor-fill__count {
+  margin: 8px 0 4px;
+  padding: 4px 8px;
+  border-left: 3px solid var(--bronze-lo);
+  background: #0003;
+  color: var(--text-hi);
+}
+.on-hud .editor-fill__count--refused {
+  border-left-color: var(--warning);
+}
