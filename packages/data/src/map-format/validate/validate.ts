@@ -21,7 +21,7 @@ export interface StageRefusals {
 }
 
 /** A map's warnings: the first of them, and how many more there are. */
-interface Warnings {
+export interface MapWarnings {
   readonly warnings: readonly MapWarning[];
   readonly omittedWarnings: number;
 }
@@ -32,15 +32,15 @@ interface Warnings {
  * map that passed the shape stage, so the editor can open a refused one as a draft.
  */
 export type MapValidation =
-  | ({ readonly ok: true; readonly map: MapDocuments } & Warnings)
-  | ({ readonly ok: false; readonly map: MapDocuments | null } & StageRefusals & Warnings);
+  | ({ readonly ok: true; readonly map: MapDocuments } & MapWarnings)
+  | ({ readonly ok: false; readonly map: MapDocuments | null } & StageRefusals & MapWarnings);
 
 type AssetFiles = ReadonlyMap<string, MapAssetFile> | null;
 
 /** The stages a converted original skips: it is converted again at each content build, where a name
  *  the pack lacks becomes a raw line, and it keeps the seats it shipped with. */
 const SKIPPED_FOR_ORIGINALS: ReadonlySet<ValidationStage> = new Set(['contentNames', 'playable']);
-const NO_WARNINGS: Warnings = { warnings: [], omittedWarnings: 0 };
+const NO_WARNINGS: MapWarnings = { warnings: [], omittedWarnings: 0 };
 
 /**
  * Checks a map's files in the stages of the format, stopping at the first that refuses, against the
@@ -64,9 +64,7 @@ export function validateMap(files: MapFiles, content: MapContentNames): MapValid
   const map = parseShapes(read);
   if (map instanceof Findings) return unreadable('shape', map);
 
-  const held = files.copy === 'whole';
-  const all = mapWarnings(map, scopesOf(map), contentNameIndex(content), held);
-  const warnings: Warnings = { warnings: all.listed, omittedWarnings: all.omitted };
+  const warnings = warningsOf(map, content, files.copy === 'whole');
   const [refused] = refusingStages(map, files.assets, content);
   return refused === undefined ? { ok: true, map, ...warnings } : { ok: false, map, ...refused, ...warnings };
 }
@@ -82,6 +80,20 @@ export function mapStageRefusals(
   content: MapContentNames,
 ): StageRefusals[] {
   return [...refusingStages(map, assets, content)];
+}
+
+/**
+ * What a whole map whose documents parsed loads with: the warnings {@link validateMap} gives beside
+ * its refusals, whether or not a stage refuses it.
+ */
+export function mapDocumentWarnings(map: MapDocuments, content: MapContentNames): MapWarnings {
+  return warningsOf(map, content, true);
+}
+
+/** The warnings of `map`; `holdsSubMaps` is false for a room copy, which holds none. */
+function warningsOf(map: MapDocuments, content: MapContentNames, holdsSubMaps: boolean): MapWarnings {
+  const all = mapWarnings(map, scopesOf(map), contentNameIndex(content), holdsSubMaps);
+  return { warnings: all.listed, omittedWarnings: all.omitted };
 }
 
 /** The stages from identity on that refuse `map`, in order, each run only once the caller asks for it. */

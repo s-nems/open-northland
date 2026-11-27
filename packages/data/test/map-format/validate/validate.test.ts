@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import type { ValidationStage } from '../../../src/map-format/validate/findings.js';
-import { mapStageRefusals, validateMap } from '../../../src/map-format/validate/validate.js';
+import {
+  mapDocumentWarnings,
+  mapStageRefusals,
+  validateMap,
+} from '../../../src/map-format/validate/validate.js';
 import {
   type Draft,
   draft,
@@ -21,6 +25,7 @@ const MIB = 1024 * 1024;
 const oversizedPicture = { type: 'image/png', bytes: new Uint8Array(2 * MIB + 1) } as const;
 const LISTED = { id: '0123456789abcdef', type: 'audio/ogg', bytes: 8 };
 const POINT = { id: 'p1', kind: 'point', hx: 1, hy: 1 };
+const RULE = { id: 'r1', active: true, visible: false, require: 'all', conditions: [], actions: [] };
 const newerStrings = { ...strings(), header: { ...strings().header, format: 2 } };
 
 /** One way to fail each stage, in stage order, with the reason it gives. No two touch one field. */
@@ -109,6 +114,18 @@ describe('map validation', () => {
       ['playable', ['playable.personSeatWithoutUnit']],
     ]);
     expect(mapStageRefusals(result.map, null, NAMES)).toEqual(stages);
+  });
+
+  it('gives the editor the warnings of a parsed map whatever stage refuses it', () => {
+    const raw = { op: 'raw', tokens: ['SetLandspace', '40', '60'] };
+    const rules = { folders: [{ id: 'f1', rules: [{ ...RULE, actions: [raw] }] }] };
+    const result = validate(draft({ script: script({ ...rules, units: [{ ...PERSON, hx: 99 }] }) }));
+    expect(result).toMatchObject({ ok: false, stage: 'fit' });
+    if (result.map === null) throw new Error('the map did not parse');
+    expect(mapDocumentWarnings(result.map, NAMES)).toEqual({
+      warnings: [expect.objectContaining({ warning: 'script.rawLine' })],
+      omittedWarnings: 0,
+    });
   });
 
   it('skips the asset stage for a copy that came without its asset files', () => {

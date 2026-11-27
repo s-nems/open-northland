@@ -143,6 +143,8 @@ export { sizeRefusals } from './validate/read.js';
 export { assetReferences } from './validate/references.js';
 export {
   type MapValidation,
+  type MapWarnings,
+  mapDocumentWarnings,
   mapStageRefusals,
   type StageRefusals,
   validateMap,
