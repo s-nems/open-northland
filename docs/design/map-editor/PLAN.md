@@ -348,7 +348,7 @@ make two packages unsafe to run at the same time. Only the integrator edits the 
 | M3-02c | Typed-array ground mesher and shared terrain shaders | medium | M3-02a | - | no | done |
 | M3-03 | Ground, height and water brushes | medium | M3-01b, M3-02b, M3-02c, M2-05, M2-06, M2-08 | - | no | done |
 | M3-04 | Popraw pole and hand-picked cells | medium | M3-03 | M3-03 files | no | done |
-| M3-05a | Region select, copy, paste, mirror, half turn | medium | M3-03, M4-01, M5-02b | - | no | todo |
+| M3-05a | Region select, copy, paste, mirror, half turn | medium | M3-03, M4-01, M5-02b | - | no | done |
 | M3-05b | Quarter turn and paste between maps | medium | M3-05a | - | no | todo |
 | M3-06 | Resize and blank map | medium | M3-01b, M4-01, M5-02b, M6-01a, M2-05 | - | no | done |
 | M3-07 | Tint, road and weather tools | medium | M3-03, M1-06b | M3-03 files | no | done |
@@ -463,23 +463,6 @@ Goal: the first fixture of the migration chain and the contract text that goes w
 ## M2 Editor opens any map read-only
 
 ## M3 Terrain
-
-#### M3-05a Region select, copy, paste, mirror, half turn (medium)
-Goal: select, copy, paste, move, mirror and half turn a region with its terrain, objects and units.
-- Scope: `packages/editor/src/model/region.ts`, the Terrain stage. A pasted unit gets a new id; a rule
-  reference into the region is not copied.
-- Verify: unit tests that a mirror twice and a half turn twice give the original region back, and
-  that a pasted region's units have fresh ids; preview.
-- From M3-07: a region carries the `tints` cell lane and the `roads` node lane; a road a paste puts on
-  ground the world cannot walk stays in the document unlaid, as M1-10 says. The weather areas are
-  the script's `start.weather`, inline node rectangles edited through `withWeatherArea`,
-  `withWeatherAreaAt` and `withoutWeatherArea` (`@open-northland/editor/terrain`); whether a region
-  takes the areas inside it along is this package's to decide.
-- From M3-04: a region carries the `picks` cell lane and the `shade` exceptions with the four
-  transition lanes. The bake skips a cell in `picks`, so a pasted picked cell keeps the overlays it came
-  with. A mirror or a turn moves a cell's corners, and a pair names corners (`coveredCorners`,
-  `stages/terrain/cell-corners.ts`): a turned picked cell needs its pairs mapped, or it leaves `picks`
-  for the bake to rewrite. `cellFixAt(...).automatic` says whether a cell differs from the rule.
 
 #### M3-05b Quarter turn and paste between maps (medium)
 Goal: the quarter turn resamples and says so; the clipboard survives opening another map.
