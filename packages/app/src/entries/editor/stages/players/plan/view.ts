@@ -30,6 +30,7 @@ import {
   setConditionField,
   setSoldiersPost,
   setTaskField,
+  slotUsers,
   TASK_KINDS,
   type TaskKind,
 } from '@open-northland/editor/players';
@@ -66,7 +67,7 @@ import { placeWhere } from '../../rules/slots/entries.js';
 import type { PlayersContext } from '../context.js';
 import { seatText } from '../view.js';
 import { planRefusalText } from './refusals.js';
-import { conditionViews, type PlanReading, taskViews } from './rows.js';
+import { conditionViews, type PlanLinks, type PlanReading, taskViews } from './rows.js';
 import { createPlanSlots } from './slots.js';
 import { createSwitches, SWITCH_CONTROL_KEYS } from './switches.js';
 import './plan.css';
@@ -104,6 +105,8 @@ export interface PlanViewDeps {
   readonly back: () => void;
   /** Show or hide the map pane beside the plan. */
   readonly togglePane: () => void;
+  /** Leave the trail `label` in the status bar, whose way back `back` runs here. */
+  readonly trail: (label: string, back: { readonly label: string; readonly run: () => void }) => void;
 }
 
 /** The plan of one computer-run seat, shown in place of the stage's tabs. */
@@ -177,11 +180,33 @@ export function createPlanView(deps: PlanViewDeps): PlanView {
   const refusalOf = (change: PlanRefusal): string =>
     planRefusalText(own.refusals, change, plan(), names(), words.rules.vocabulary.values.list);
   /** Put `next` in place as the shown seat's plan, then draw it at once, so the keyboard lands on the
-   *  control drawn anew. */
+   *  control drawn anew. A change of a row that gave conditions other numbers says which, with
+   *  „Cofnij”. */
   const commit = (next: ComputerSeat, step: PlanStep, at?: number, made?: ScriptDocument): void => {
+    const before = plan();
     ctx.commit(planEdit(ctx.model.main.script, next, step, at, made));
     refresh();
+    if (step === 'condition') sayRenumbered(before, next);
   };
+  /** Each condition without a name whose number a change of a row moved, in the words before and
+   *  after it, said in a toast with „Cofnij”. */
+  function sayRenumbered(before: ComputerSeat, after: ComputerSeat): void {
+    const was = conditionNames(before, reading.context);
+    const now = conditionNames(after, reading.context);
+    const changes = after.conditions.flatMap((row, at) => {
+      const old = before.conditions[at];
+      if (old === undefined || old.slot === row.slot || row.label !== undefined) return [];
+      return [formatMessage(own.renumbered.each, { from: was(old.slot) ?? GAP, to: now(row.slot) ?? GAP })];
+    });
+    if (changes.length === 0) return;
+    ctx.toast(
+      formatMessage(own.renumbered.line, { changes: changes.join(words.rules.vocabulary.values.list) }),
+      {
+        label: words.shell.undo,
+        run: () => ctx.undo(),
+      },
+    );
+  }
 
   // ---------- head ----------
   const head = element('header', 'editor-plan__head');
@@ -335,6 +360,87 @@ export function createPlanView(deps: PlanViewDeps): PlanView {
   const lineDeps = { words: lineWords, moves: MOVING, seatChip: reading.names.seatChip, actions };
   const conditionList = createLineList(lineDeps);
   const taskList = createLineList(lineDeps);
+
+  // ---------- a line's links ----------
+  const taskName = (at: number): string => formatMessage(own.taskName, { number: at + 1 });
+  /** Go to line `at` of `list`, named `label`, leaving the trail back to control `from`, `fromName`. */
+  const goTo = (list: LineList, at: number, label: string, from: string, fromName: string): void => {
+    focusLine(list, at);
+    deps.trail(label, {
+      label: formatMessage(words.shell.trailBack, { stage: fromName }),
+      run: () => {
+        if (!focusControl(from)) back.focus();
+      },
+    });
+  };
+  /** The list of the lines that use a condition, open from its link. */
+  let listing: Popover | null = null;
+  const links: PlanLinks = {
+    condition(slot, from) {
+      const at = plan().conditions.findIndex((row) => row.slot === slot);
+      if (at < 0) return;
+      goTo(
+        'conditions',
+        at,
+        names().condition(slot) ?? GAP,
+        lineKey('actions', from, 'remark:0'),
+        taskName(from),
+      );
+    },
+    users(index, link) {
+      listing?.dispose();
+      const current = plan();
+      const row = current.conditions[index];
+      if (row === undefined) return;
+      const named = names();
+      const name = named.condition(row.slot) ?? GAP;
+      const from = lineKey('conditions', index, 'remark:0');
+      const users = slotUsers(current, row.slot);
+      const entries = [
+        ...users.conditions.map((at) => {
+          const user = current.conditions[at];
+          const label = user === undefined ? GAP : (named.condition(user.slot) ?? GAP);
+          return {
+            label,
+            detail:
+              user === undefined
+                ? ''
+                : sentenceText(planConditionSentence(user, current.seat, reading.context, named), GAP),
+            chosen: false,
+            pick: () => {
+              listing?.close();
+              goTo('conditions', at, label, from, name);
+            },
+          };
+        }),
+        ...users.tasks.map((at) => {
+          const task = current.tasks[at];
+          return {
+            label: taskName(at),
+            detail:
+              task === undefined
+                ? ''
+                : sentenceText(planTaskSentence(task, current.seat, reading.context, named), GAP),
+            chosen: false,
+            pick: () => {
+              listing?.close();
+              goTo('actions', at, taskName(at), from, name);
+            },
+          };
+        }),
+      ];
+      const popover = createPopover(deps.frame(), link, 'editor-slot-menu', own.usersTitle, {
+        host: root,
+        within: () => root,
+      });
+      listing = popover;
+      const heading = element('h3', 'on-section');
+      write(heading, own.usersTitle);
+      popover.body.append(heading, choiceList(entries, words.rules.slots, own.usersTitle));
+      popover.toggle();
+      popover.body.querySelector<HTMLElement>('input, button')?.focus();
+    },
+  };
 
   // ---------- adding a line ----------
   let adding: Popover | null = null;
@@ -544,8 +650,8 @@ export function createPlanView(deps: PlanViewDeps): PlanView {
     write(unfilledText, formatMessage(pluralForm(empty, own.unfilled, tag), { count: empty }));
     switches.show(current);
     const read = planReading();
-    const conditionLines: LineView[] = conditionViews(current, read);
-    const taskLines: LineView[] = taskViews(current, read);
+    const conditionLines: LineView[] = conditionViews(current, read, links);
+    const taskLines: LineView[] = taskViews(current, read, links);
     conditionList.update(conditionLines);
     taskList.update(taskLines);
     setHidden(conditionsEmpty, conditionLines.length > 0);
@@ -597,10 +703,12 @@ export function createPlanView(deps: PlanViewDeps): PlanView {
     setPane(state) {
       write(paneLabel, state === 'open' ? words.shell.hideMap : words.shell.showMap);
     },
-    popover: () => slots.current() ?? (adding?.open === true ? adding : null),
+    popover: () =>
+      slots.current() ?? (adding?.open === true ? adding : listing?.open === true ? listing : null),
     dispose() {
       slots.dispose();
       adding?.dispose();
+      listing?.dispose();
       deps.marks.showTab({ kind: 'none' });
     },
   };

@@ -88,4 +88,22 @@ describe('the computer plan', () => {
     );
     expect(JSON.stringify(model.main.script)).toBe(before);
   });
+
+  it('leads from a task to the condition it waits for and from a condition to the lines that use it, the trail back each time', async () => {
+    const { trails } = await openPlayersStage(PLANNED, 'scenario');
+    click(control('seat.1.number') as Element);
+    await drawn();
+    click(control('detail.plan') as Element);
+    click(planControl('actions:0:remark:0') as Element);
+    expect(document.activeElement).toBe(planControl('conditions:0:slot:label'));
+    expect(trails.at(-1)?.label).toBe('warunek 3');
+    trails.at(-1)?.back.run();
+    expect(document.activeElement).toBe(planControl('actions:0:remark:0'));
+    click(planControl('conditions:0:remark:0') as Element);
+    const users = [...document.querySelectorAll('.editor-slot-menu .editor-choices__entry')];
+    expect(users.map((user) => user.querySelector('span')?.textContent)).toEqual(['warunek 5', 'zadanie 1']);
+    click(users[1] as Element);
+    expect(document.activeElement).toBe(planControl('actions:0:slot:condition'));
+    expect(trails.at(-1)?.label).toBe('zadanie 1');
+  });
 });

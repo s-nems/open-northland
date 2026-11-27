@@ -4,6 +4,7 @@ import { refusalText, type SeatNaming } from '../../../content/map/refusal-text.
 import { GLYPH } from '../../../hud/dom/icons.js';
 import { button, element, write } from '../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../i18n/editor/index.js';
+import { formatMessage } from '../../../i18n/index.js';
 import { shownMapText } from '../shell/map-text.js';
 import { seatColourName } from '../shell/seat-ink.js';
 
@@ -41,10 +42,12 @@ function editorSeats(model: MapModel): SeatNaming {
  * editor has one: a rule's empty field, a computer plan's empty field and a player without a unit.
  */
 export function createRefusalNotice(
-  words: EditorMessages['check']['gameRefusals'],
+  messages: EditorMessages,
   model: MapModel,
   ways: RefusalWays,
 ): RefusalNotice {
+  const words = messages.check.gameRefusals;
+  const { missingSeat } = messages.shell;
   const notice = element('section', 'editor-refusals');
   notice.setAttribute('role', 'status');
   notice.hidden = true;
@@ -52,6 +55,14 @@ export function createRefusalNotice(
   write(title, words.title);
   const list = element('ul', 'editor-refusals__list');
   notice.append(title, list);
+  /** The computer plan a stage's first reason is an empty field of, and the field's path in it. */
+  const emptyPlanField = (stage: StageRefusals) => {
+    const [first] = stage.refusals;
+    if (first?.reason !== 'references.emptyField' || first.document !== 'script') return null;
+    const [list, row, ...field] = first.path;
+    const plan = list === 'computer' && typeof row === 'number' ? model.main.script.computer[row] : undefined;
+    return plan === undefined ? null : { seat: plan.seat, field };
+  };
   const wayOf = (stage: StageRefusals): HTMLButtonElement | null => {
     const [first] = stage.refusals;
     if (
@@ -60,15 +71,9 @@ export function createRefusalNotice(
       first.path[0] === 'folders'
     )
       return wayButton(words.openUnfilled, ways.openUnfilled);
-    const [list, row, ...field] = first?.path ?? [];
-    const plan = typeof row === 'number' ? model.main.script.computer[row] : undefined;
-    if (
-      first?.reason === 'references.emptyField' &&
-      first.document === 'script' &&
-      list === 'computer' &&
-      plan !== undefined
-    )
-      return wayButton(words.openPlan, () => ways.openPlan(plan.seat, field));
+    const planField = emptyPlanField(stage);
+    if (planField !== null)
+      return wayButton(words.openPlan, () => ways.openPlan(planField.seat, planField.field));
     if (first?.reason === 'playable.personSeatWithoutUnit') {
       const { seat } = first.params;
       return wayButton(words.openSeat, () => ways.openSeat(seat));
@@ -85,7 +90,15 @@ export function createRefusalNotice(
           const row = element('li', 'editor-refusals__row');
           row.innerHTML = GLYPH.warning;
           const said = element('span', '');
-          write(said, refusalText(stage, seats));
+          // An empty field of a computer plan is named by its plan and seat, not as a rule's.
+          const planField = emptyPlanField(stage);
+          const seat = planField?.seat;
+          write(
+            said,
+            seat === undefined
+              ? refusalText(stage, seats)
+              : formatMessage(words.emptyPlan, { seat, name: seats.name(seat) ?? missingSeat }),
+          );
           row.append(said);
           const way = wayOf(stage);
           if (way !== null) row.append(way);

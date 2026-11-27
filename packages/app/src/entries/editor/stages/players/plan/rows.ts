@@ -18,7 +18,7 @@ import {
 } from '@open-northland/editor/rules';
 import type { EditorMessages } from '../../../../../i18n/editor/index.js';
 import { formatMessage, pluralForm } from '../../../../../i18n/index.js';
-import { changedWords, type Flip, type LineView } from '../../rules/opened/lines.js';
+import { changedWords, type Flip, type LineRemark, type LineView } from '../../rules/opened/lines.js';
 import { GAP } from '../../rules/reading.js';
 
 /** The field of a condition's name, which leads its line. */
@@ -27,6 +27,13 @@ export const NAME_FIELD = 'label';
 const FLAGS = ['sticky', 'enemiesOnly', 'soldiersOnly', 'finishedOnly', 'onActivation', 'raised', 'once'];
 /** The seat fields of a row, whose slot takes the seat's colour. */
 const SEAT_FIELDS: ReadonlySet<string> = new Set(['player', 'from', 'to', 'seer', 'seen']);
+
+/** Where a line's links lead: from task `from` to the condition at `slot`, and from condition `index`'s
+ *  link to the rows that use it. */
+export interface PlanLinks {
+  condition(slot: number, from: number): void;
+  users(index: number, link: HTMLButtonElement): void;
+}
 
 /** What the plan's lines are read with: the rules' sentence context, the plan's own names, the plan
  *  tab's words, the seconds between two checks of a range condition and the language's plural rule. */
@@ -83,11 +90,11 @@ const plural = (reading: PlanReading, count: number, forms: { one: string; few: 
 
 /**
  * The plan's conditions as „Nazwane warunki” shows them (UI.md "Plan komputera"): each led by its
- * name, a slot of its own, then its sentence; under it how many lines of the plan use it and, for a
- * range condition, how seldom the game checks it. A combination that joins fewer conditions than the
+ * name, a slot of its own, then its sentence; under it how many lines of the plan use it, a link to
+ * them, and for a range condition how seldom the game checks it. A combination that joins fewer conditions than the
  * game reads offers one more.
  */
-export function conditionViews(plan: ComputerSeat, reading: PlanReading): LineView[] {
+export function conditionViews(plan: ComputerSeat, reading: PlanReading, links: PlanLinks): LineView[] {
   const { context, names, words } = reading;
   const uses = conditionUses(plan);
   return plan.conditions.map((row, index): LineView => {
@@ -99,13 +106,15 @@ export function conditionViews(plan: ComputerSeat, reading: PlanReading): LineVi
       ...read(row),
     ];
     const used = uses.get(row.slot) ?? 0;
-    const remarks = [
-      used === 0 ? words.conditions.unused : plural(reading, used, words.conditions.uses),
+    const remarks: LineRemark[] = [
+      used === 0
+        ? { text: words.conditions.unused }
+        : { text: plural(reading, used, words.conditions.uses), go: (link) => links.users(index, link) },
       ...(judgedSeldom(row.kind)
-        ? [formatMessage(words.conditions.seldom, { seconds: reading.seldomSeconds })]
+        ? [{ text: formatMessage(words.conditions.seldom, { seconds: reading.seldomSeconds }) }]
         : []),
       ...(row.kind === 'onExternal' && names.signal(row.slot) === undefined
-        ? [words.conditions.noSignal]
+        ? [{ text: words.conditions.noSignal }]
         : []),
     ];
     const grows =
@@ -130,9 +139,10 @@ export function conditionViews(plan: ComputerSeat, reading: PlanReading): LineVi
 
 /**
  * The plan's tasks as „Zadania” shows them: each opened by when it runs; under it the condition it
- * waits for in words and, for a defending or attacking task, its share of the free soldiers.
+ * waits for in words, a link to it, and for a defending or attacking task its share of the free
+ * soldiers.
  */
-export function taskViews(plan: ComputerSeat, reading: PlanReading): LineView[] {
+export function taskViews(plan: ComputerSeat, reading: PlanReading, links: PlanLinks): LineView[] {
   const { context, names, words } = reading;
   const shares = soldierShares(plan);
   const bySlot = new Map(plan.conditions.map((row) => [row.slot, row]));
@@ -140,16 +150,20 @@ export function taskViews(plan: ComputerSeat, reading: PlanReading): LineView[] 
     const read = (shown: PlanTask) => planTaskSentence(shown, plan.seat, context, names);
     const waited = typeof task.condition === 'number' ? bySlot.get(task.condition) : undefined;
     const share = shares.get(index);
-    const remarks = [
-      ...(waited === undefined || typeof task.condition !== 'number'
+    const { condition } = task;
+    const remarks: LineRemark[] = [
+      ...(waited === undefined || typeof condition !== 'number'
         ? []
         : [
-            formatMessage(words.tasks.waits, {
-              name: names.condition(task.condition) ?? GAP,
-              sentence: sentenceText(planConditionSentence(waited, plan.seat, context, names), GAP),
-            }),
+            {
+              text: formatMessage(words.tasks.waits, {
+                name: names.condition(condition) ?? GAP,
+                sentence: sentenceText(planConditionSentence(waited, plan.seat, context, names), GAP),
+              }),
+              go: () => links.condition(condition, index),
+            },
           ]),
-      ...(share === undefined ? [] : [formatMessage(words.tasks.share, { percent: share })]),
+      ...(share === undefined ? [] : [{ text: formatMessage(words.tasks.share, { percent: share }) }]),
     ];
     return {
       list: 'actions',

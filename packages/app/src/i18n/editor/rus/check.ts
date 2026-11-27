@@ -61,6 +61,7 @@ export const check = {
     openUnfilled: 'Показать пустые поля',
     openSeat: 'Показать игрока',
     openPlan: 'Показать план компьютера',
+    emptyPlan: 'В плане компьютера игрока {seat} ({name}) есть пустое поле.',
   },
   notRunningWalk: 'Проверка карты ещё в разработке. Списка проблем пока нет.',
 } as const satisfies EditorMessages['check'];

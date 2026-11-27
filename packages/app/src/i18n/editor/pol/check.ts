@@ -57,6 +57,7 @@ export const check = {
     openUnfilled: 'Pokaż puste pola',
     openSeat: 'Pokaż gracza',
     openPlan: 'Pokaż plan komputera',
+    emptyPlan: 'Plan komputera gracza {seat} ({name}) ma niewypełnione pole.',
   },
   notRunningWalk: 'Sprawdzanie mapy jeszcze powstaje. Nie ma jeszcze listy problemów.',
 } as const satisfies EditorMessages['check'];

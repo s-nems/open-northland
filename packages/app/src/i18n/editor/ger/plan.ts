@@ -232,7 +232,7 @@ export const planWords = {
   },
   name: {
     clear: 'Ohne Namen',
-    note: 'Unter diesem Namen wählen die Aufgaben die Bedingung. Ohne ihn heißt sie nach einer eigenen Nummer, die bleibt, wenn andere Bedingungen sich verschieben oder wegfallen.',
+    note: 'Unter diesem Namen wählen die Aufgaben die Bedingung. Ohne ihn heißt sie nach einer eigenen Nummer: Verschieben oder Entfernen anderer Bedingungen ändert sie nicht, die Wahl eines Signals kann es und sagt es.',
   },
   choices: {
     always: 'das ganze Spiel über erfüllt',
@@ -242,6 +242,12 @@ export const planWords = {
     groupNone: 'Ohne Gruppe',
     addSignal: 'Neues Signal',
   },
+  renumbered: {
+    line: 'Die Wahl des Signals hat Nummern von Bedingungen geändert: {changes}.',
+    each: '{from} heißt jetzt {to}',
+  },
+  taskName: 'Aufgabe {number}',
+  usersTitle: 'Zeilen, die sie nutzen',
   removeRow: 'Diese Zeile des Plans entfernen',
   rowUp: 'Weiter oben in der Liste',
   rowDown: 'Weiter unten in der Liste',

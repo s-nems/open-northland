@@ -223,7 +223,7 @@ export const planWords = {
   },
   name: {
     clear: '無名稱',
-    note: '任務依這個名稱選擇條件。沒有名稱時，條件以它自己的編號命名，其他條件移動或刪除時編號不變。',
+    note: '任務依這個名稱選擇條件。沒有名稱時，條件以它自己的編號命名：移動或刪除其他條件不會改變編號，選擇訊號可能會改變並會提示。',
   },
   choices: {
     always: '整局遊戲都滿足',
@@ -233,6 +233,9 @@ export const planWords = {
     groupNone: '無群組',
     addSignal: '新訊號',
   },
+  renumbered: { line: '選擇訊號改變了條件編號：{changes}。', each: '{from} 現在是 {to}' },
+  taskName: '任務 {number}',
+  usersTitle: '使用它的行',
   removeRow: '刪除計畫的這一行',
   rowUp: '在列表中上移',
   rowDown: '在列表中下移',

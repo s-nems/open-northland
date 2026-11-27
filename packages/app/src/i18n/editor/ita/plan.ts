@@ -232,7 +232,7 @@ export const planWords = {
   },
   name: {
     clear: 'Senza nome',
-    note: 'Con questo nome i compiti scelgono la condizione. Senza, si chiama con un numero suo, che resta quando altre condizioni si spostano o spariscono.',
+    note: 'Con questo nome i compiti scelgono la condizione. Senza, si chiama con un numero suo: spostare o togliere altre condizioni non lo cambia, la scelta di un segnale può farlo e lo dice.',
   },
   choices: {
     always: 'soddisfatta per tutta la partita',
@@ -242,6 +242,12 @@ export const planWords = {
     groupNone: 'Senza gruppo',
     addSignal: 'Nuovo segnale',
   },
+  renumbered: {
+    line: 'La scelta del segnale ha cambiato i numeri delle condizioni: {changes}.',
+    each: '{from} ora è {to}',
+  },
+  taskName: 'compito {number}',
+  usersTitle: 'Righe che la usano',
   removeRow: 'Rimuovi questa riga del piano',
   rowUp: "Più in alto nell'elenco",
   rowDown: "Più in basso nell'elenco",

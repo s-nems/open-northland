@@ -249,12 +249,22 @@
 .on-hud [data-originals="true"] .editor-rule__op {
   display: block;
 }
-/* What a line does beyond its words, quiet under it. */
+/* What a line does beyond its words, quiet under it; a link leads to what it names. */
 .on-hud .editor-rule__remark {
   display: block;
   color: #c9bfa6;
   font-size: 12.5px;
   line-height: 1.4;
+}
+.on-hud button.editor-rule__remark--link {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 12.5px;
+  text-align: left;
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 .on-hud .editor-rule__hidden {
   margin: 0 0 8px;

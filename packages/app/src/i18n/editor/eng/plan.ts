@@ -228,7 +228,7 @@ export const planWords = {
   },
   name: {
     clear: 'No name',
-    note: 'The tasks pick the condition by this name. Without one it reads by a number of its own, which stays when other conditions move or go.',
+    note: 'The tasks pick the condition by this name. Without one it reads by a number of its own, which moving or removing other conditions does not change; picking a signal can, and says so.',
   },
   choices: {
     always: 'holds through the whole match',
@@ -238,6 +238,12 @@ export const planWords = {
     groupNone: 'No group',
     addSignal: 'New signal',
   },
+  renumbered: {
+    line: 'Picking the signal changed the numbers of conditions: {changes}.',
+    each: '{from} is now {to}',
+  },
+  taskName: 'task {number}',
+  usersTitle: 'Lines that use it',
   removeRow: 'Remove this line of the plan',
   rowUp: 'Earlier in the list',
   rowDown: 'Later in the list',

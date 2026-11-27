@@ -229,7 +229,7 @@ export const planWords = {
   },
   name: {
     clear: 'Bez nazwy',
-    note: 'Po tej nazwie zadania wybierają warunek. Bez niej warunek nazywa się własnym numerem, który zostaje, gdy inne warunki się przesuwają albo znikają.',
+    note: 'Po tej nazwie zadania wybierają warunek. Bez niej warunek nazywa się własnym numerem: przestawianie i usuwanie innych warunków go nie zmienia, a wybór sygnału może i mówi o tym.',
   },
   choices: {
     always: 'spełniony przez całą grę',
@@ -239,6 +239,9 @@ export const planWords = {
     groupNone: 'Bez grupy',
     addSignal: 'Nowy sygnał',
   },
+  renumbered: { line: 'Wybór sygnału zmienił numery warunków: {changes}.', each: '{from} to teraz {to}' },
+  taskName: 'zadanie {number}',
+  usersTitle: 'Wiersze, które go używają',
   removeRow: 'Usuń ten wiersz planu',
   rowUp: 'Wyżej na liście',
   rowDown: 'Niżej na liście',

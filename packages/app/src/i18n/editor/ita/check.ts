@@ -61,6 +61,7 @@ export const check = {
     openUnfilled: 'Mostra i campi vuoti',
     openSeat: 'Mostra il giocatore',
     openPlan: 'Mostra il piano del computer',
+    emptyPlan: 'Il piano del computer del giocatore {seat} ({name}) ha un campo vuoto.',
   },
   notRunningWalk: 'La verifica della mappa è ancora in costruzione. Non c’è ancora una lista dei problemi.',
 } as const satisfies EditorMessages['check'];

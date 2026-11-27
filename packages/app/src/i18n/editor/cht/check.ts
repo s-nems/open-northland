@@ -54,6 +54,7 @@ export const check = {
     openUnfilled: '顯示空欄位',
     openSeat: '顯示玩家',
     openPlan: '顯示電腦計畫',
+    emptyPlan: '玩家 {seat}（{name}）的電腦計畫有未填寫的欄位。',
   },
   notRunningWalk: '地圖檢查功能仍在製作中。目前還沒有問題清單。',
 } as const satisfies EditorMessages['check'];

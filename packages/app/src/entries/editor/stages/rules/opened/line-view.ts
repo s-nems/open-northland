@@ -187,10 +187,17 @@ function drawLine(view: LineView, place: LinePlace, deps: LineDeps): DrawnLine {
     toggle.addEventListener('click', () => actions.shortcut(view, !on));
     body.append(' ', toggle);
   }
-  for (const remark of view.remarks) {
-    const line = element('small', 'editor-rule__remark');
-    write(line, remark);
-    body.append(line);
+  for (const [at, { text: said, go }] of view.remarks.entries()) {
+    if (go === undefined) {
+      const line = element('small', 'editor-rule__remark');
+      write(line, said);
+      body.append(line);
+      continue;
+    }
+    const link = control('editor-rule__remark editor-rule__remark--link', `remark:${at}`);
+    write(link, said);
+    link.addEventListener('click', () => go(link));
+    body.append(link);
   }
   const names = element('small', 'editor-rule__op');
   write(names, view.names.join(' + '));
@@ -232,7 +239,8 @@ function lineSignature(view: LineView, place: LinePlace, deps: LineDeps): string
     const seat = view.seat(field);
     return seat === undefined ? null : (deps.seatChip(seat)?.fill ?? null);
   });
-  const { list, index, sentence, names, note, pause, shortcut, flips, unshown, remarks } = view;
+  const { list, index, sentence, names, note, pause, shortcut, flips, unshown } = view;
+  const remarks = view.remarks.map(({ text, go }) => [text, go !== undefined]);
   return JSON.stringify([
     list,
     index,

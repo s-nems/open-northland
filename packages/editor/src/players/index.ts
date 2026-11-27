@@ -88,6 +88,7 @@ export {
   emptyPlanFields,
   type KeptLine,
   keptLines,
+  slotUsers,
   soldierShares,
 } from './plan/read.js';
 export {

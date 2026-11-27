@@ -74,6 +74,8 @@ export interface PlayersStageDeps {
   readonly wide: (on: boolean) => void;
   /** Show or hide the map pane beside the plan. */
   readonly togglePane: () => void;
+  /** Leave the trail `label` in the status bar, whose way back `back` runs inside this stage. */
+  readonly trail: (label: string, back: { readonly label: string; readonly run: () => void }) => void;
 }
 
 /** The Gracze stage. */
@@ -224,6 +226,7 @@ export function createPlayersStage(deps: PlayersStageDeps): PlayersStage {
     marks: planMarks,
     back: () => closePlan(),
     togglePane: deps.togglePane,
+    trail: deps.trail,
   });
   let planOpen = false;
   root.append(ending, tabs.element, body, planView.element);

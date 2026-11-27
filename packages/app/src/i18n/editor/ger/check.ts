@@ -67,6 +67,7 @@ export const check = {
     openUnfilled: 'Leere Felder zeigen',
     openSeat: 'Spieler zeigen',
     openPlan: 'Computerplan zeigen',
+    emptyPlan: 'Der Computerplan von Spieler {seat} ({name}) hat ein leeres Feld.',
   },
   notRunningWalk: 'Die Prüfung der Karte entsteht noch. Eine Liste der Probleme gibt es noch nicht.',
 } as const satisfies EditorMessages['check'];

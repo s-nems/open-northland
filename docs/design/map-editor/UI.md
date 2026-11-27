@@ -905,8 +905,11 @@ in every line; removing one leaves empty slots, which block play until filled. A
 warning. „Oryginalne nazwy” prints the script keyword under each line.
 
 A condition's name is the first slot of its line, a popover with the name and „Bez nazwy”; a
-condition without a name reads „warunek 13”, numbered from one by the slot the game knows it by, so the
-number stays while other conditions move or go. Under a task the condition it waits for reads in words.
+condition without a name reads „warunek 13”, numbered from one by the slot the game knows it by, which
+moving or removing other conditions leaves as it is; a signal pick that gives conditions other numbers
+says which in a toast with „Cofnij”. Under a task the condition it waits for reads in words, a link to
+that condition; under a condition „Używa go 6 wierszy planu” opens the list of those lines, each a link,
+and the trail leads back.
 A combination of „spełnione są wszystkie” or „spełniony jest któryś” offers „+ warunek” up to the
 game's ten; a condition a delay counts from is not removed, and the refusal beside „Dodaj warunek” names
 the delay. Picking a signal moves the condition to the signal's slot (RULES.md section 6), and „Nowy

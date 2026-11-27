@@ -607,6 +607,9 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     frame: () => frame.element,
     wide: (on) => frame.setWide('players', on),
     togglePane: () => frame.togglePane(),
+    trail: (label, back) => {
+      trail.show(label, 'players', { steps: [], back });
+    },
     map: {
       arm: (pick) => armed.arm(pick),
       cancel: () => armed.cancel(),
@@ -619,7 +622,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
   });
   // What the game refuses the map for, said over the map until the Check stage lists it.
   const gameRefusals = createGameRefusals(deps.model, deps.names);
-  const refusalNotice = createRefusalNotice(words.check.gameRefusals, deps.model, {
+  const refusalNotice = createRefusalNotice(words, deps.model, {
     openUnfilled() {
       openStage('rules');
       rules.showUnfilled();

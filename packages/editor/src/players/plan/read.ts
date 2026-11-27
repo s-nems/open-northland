@@ -20,6 +20,22 @@ export function conditionUses(plan: ComputerSeat): ReadonlyMap<number, number> {
   return uses;
 }
 
+/** The rows of `plan` that name slot `slot`, by index: conditions that join it or count their delay
+ *  from it, and tasks that wait for it. */
+export function slotUsers(
+  plan: ComputerSeat,
+  slot: number,
+): { readonly conditions: readonly number[]; readonly tasks: readonly number[] } {
+  const conditions = plan.conditions.flatMap((row, at) =>
+    (row.kind === 'onConditions' && row.slots.includes(slot)) ||
+    (row.kind === 'onConditionChangeDelayed' && row.source === slot)
+      ? [at]
+      : [],
+  );
+  const tasks = plan.tasks.flatMap((task, at) => (task.condition === slot ? [at] : []));
+  return { conditions, tasks };
+}
+
 /** The share of the free soldiers each defending or attacking task takes while every one of them is
  *  active, in whole percent, by task index: its weight over theirs together. None while they weigh
  *  nothing. */

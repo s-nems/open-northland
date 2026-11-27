@@ -65,7 +65,7 @@ describe("the game's refusals of the open map", () => {
     const model = openMapModel(openedFixture().map);
     editScript(model, (script) => ({ ...script, units: [] }));
     const openSeat = vi.fn();
-    const notice = createRefusalNotice(editorMessages.check.gameRefusals, model, {
+    const notice = createRefusalNotice(editorMessages, model, {
       openUnfilled: vi.fn(),
       openSeat,
       openPlan: vi.fn(),
@@ -93,7 +93,7 @@ describe("the game's refusals of the open map", () => {
     editScript(model, (script) => ({ ...script, computer: [{ ...plan, tasks: [], unparsed: [] }] }));
     const openUnfilled = vi.fn();
     const openPlan = vi.fn();
-    const notice = createRefusalNotice(editorMessages.check.gameRefusals, model, {
+    const notice = createRefusalNotice(editorMessages, model, {
       openUnfilled,
       openSeat: vi.fn(),
       openPlan,
@@ -114,6 +114,10 @@ describe("the game's refusals of the open map", () => {
       },
     ];
     notice.show(empty(['computer', 0, 'tasks', 2, 'area']));
+    // The reason names the plan and its seat, which the fixture's roster lacks.
+    expect(notice.element.textContent).toBe(
+      'Gra nie wczyta tej mapy:Plan komputera gracza 3 (nie ma na mapie) ma niewypełnione pole.Pokaż plan komputera',
+    );
     notice.element.querySelector('button')?.click();
     expect(openPlan).toHaveBeenCalledExactlyOnceWith(3, ['tasks', 2, 'area']);
     notice.show(empty(['folders', 0, 'rules', 1, 'actions', 0]));

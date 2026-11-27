@@ -52,9 +52,15 @@ export interface LineView {
   /** The fields the sentence reads in its words, not as a slot, as a whole-map reveal its area. */
   readonly unshown: readonly string[];
   /** Quiet lines under the sentence that say what it does beyond its words. */
-  readonly remarks: readonly string[];
+  readonly remarks: readonly LineRemark[];
   /** The seat a slot of the line names, by its field; undefined for any other slot. */
   seat(field: string): number | undefined;
+}
+
+/** A quiet line under a line's sentence; one with `go` is a link, which `go` follows from its button. */
+export interface LineRemark {
+  readonly text: string;
+  readonly go?: (link: HTMLButtonElement) => void;
 }
 
 /** A flag of a line, the sentence the line reads once the flag is flipped, and the words the flip

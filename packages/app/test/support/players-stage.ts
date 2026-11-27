@@ -76,6 +76,8 @@ export interface Opened {
   readonly ghosts: (StartGhost | null)[];
   /** The nodes the stage brought into view. */
   readonly revealed: { readonly hx: number; readonly hy: number }[];
+  /** The trails the stage left, each with its way back. */
+  readonly trails: { readonly label: string; readonly back: { readonly label: string; run(): void } }[];
 }
 
 export async function openPlayersStage(
@@ -93,6 +95,7 @@ export async function openPlayersStage(
   const armed: { current: BannerPick | null } = { current: null };
   const ghosts: (StartGhost | null)[] = [];
   const revealed: { hx: number; hy: number }[] = [];
+  const trails: Opened['trails'][number][] = [];
   const onMap: PlayersMap = {
     arm(pick) {
       armed.current?.cancelled();
@@ -152,9 +155,10 @@ export async function openPlayersStage(
     frame: () => document.body,
     wide: () => {},
     togglePane: () => {},
+    trail: (label, back) => trails.push({ label, back }),
   });
   document.body.append(stage.element);
-  return { words, model, history, stage, toasts, unfilledOpened, picks, armed, ghosts, revealed };
+  return { words, model, history, stage, toasts, unfilledOpened, picks, armed, ghosts, revealed, trails };
 }
 
 /** The actions of the last toast. */
