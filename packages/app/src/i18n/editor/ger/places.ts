@@ -20,6 +20,7 @@ export const places = {
       'Klicke auf der Karte die Mitte des Quadrats an und ziehe, um die halbe Seite festzulegen; dann benennst du es.',
   },
   unnamed: { point: 'Punkt ohne Namen', area: 'Gebiet ohne Namen', square: 'Quadrat ohne Namen' },
+  usedIn: { one: 'in Regel {rule}', more: 'in Regel {rule} und weiteren' },
   names: { point: 'Name des Punkts', area: 'Name des Gebiets', square: 'Name des Quadrats' },
   offMap: '{where}, außerhalb der Karte',
   about: 'Den Namen sieht nur der Autor: So nennen die Sätze der Regeln diesen Ort.',

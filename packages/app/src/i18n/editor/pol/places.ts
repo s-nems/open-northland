@@ -18,6 +18,7 @@ export const places = {
     square: 'Kliknij na mapie środek kwadratu i przeciągnij, żeby ustawić pół boku, potem go nazwiesz.',
   },
   unnamed: { point: 'Punkt bez nazwy', area: 'Obszar bez nazwy', square: 'Kwadrat bez nazwy' },
+  usedIn: { one: 'w regule {rule}', more: 'w regule {rule} i innych' },
   names: { point: 'Nazwa punktu', area: 'Nazwa obszaru', square: 'Nazwa kwadratu' },
   offMap: '{where}, poza mapą',
   about: 'Nazwę widzi tylko autor: tak to miejsce nazywają zdania reguł.',

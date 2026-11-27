@@ -18,6 +18,7 @@ export const places = {
     square: '在地圖上點擊方形區域的中心並拖動以設定半邊長，然後為它命名。',
   },
   unnamed: { point: '未命名的點', area: '未命名的區域', square: '未命名的方形區域' },
+  usedIn: { one: '用於規則 {rule}', more: '用於規則 {rule} 等' },
   names: { point: '點的名稱', area: '區域的名稱', square: '方形區域的名稱' },
   offMap: '{where}，在地圖之外',
   about: '名稱只有作者能看到：規則的句子用它稱呼這個地點。',

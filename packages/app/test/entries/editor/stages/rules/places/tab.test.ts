@@ -93,9 +93,9 @@ describe('the Miejsca tab', () => {
     expect(rows()).toEqual([
       ['Plaża', '1, 2', '1 reguła'],
       ['Wioska', '2, 1 (zasięg 5 hexów)', '1 reguła'],
-      // A place without a name is titled by where it lies.
+      // A place without a name is titled by where it lies, over the rule that names it.
       ['30, 32 (zasięg 8 hexów)', 'Obszar bez nazwy, poza mapą', 'bez reguł'],
-      ['4, 3 (pół boku 6 hexów)', 'Kwadrat bez nazwy', '1 reguła'],
+      ['4, 3 (pół boku 6 hexów)', 'w regule #5', '1 reguła'],
     ]);
     expect(nameField().value).toBe('Plaża');
     expect(map.marks()?.places).toEqual([

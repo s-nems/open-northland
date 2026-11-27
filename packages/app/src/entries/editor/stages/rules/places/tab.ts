@@ -78,10 +78,21 @@ export function createPlacesTab(deps: PlacesTabDeps): ThingTab<Place> {
     add: slots.adds[kind],
     addTip: slots.picks[kind],
   });
-  /** A row: a place by its name over where it lies, or one without a name by where it lies over what it
-   *  is, and that it lies off the map. */
+  /** The first rule that names a place without a name, and whether others do; its kind when none does. */
+  const usedIn = (place: Place): string => {
+    const rules = [
+      ...new Set(index.usesOf(place.id).flatMap((use) => (use.where === 'computer' ? [] : [use.rule]))),
+    ];
+    const [first] = rules;
+    if (first === undefined) return own.unnamed[place.kind];
+    return formatMessage(rules.length === 1 ? own.usedIn.one : own.usedIn.more, {
+      rule: reading.title(first),
+    });
+  };
+  /** A row: a place by its name over where it lies, or one without a name by where it lies over the rule
+   *  that names it, and that it lies off the map. */
   const rowOf = (place: Place) => {
-    const detail = place.label === undefined ? own.unnamed[place.kind] : whereOf(place);
+    const detail = place.label === undefined ? usedIn(place) : whereOf(place);
     return {
       name: place.label ?? whereOf(place),
       detail: onMap(place, nodes) ? detail : formatMessage(own.offMap, { where: detail }),

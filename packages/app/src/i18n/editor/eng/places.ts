@@ -18,6 +18,7 @@ export const places = {
     square: 'Click the square’s centre on the map and drag to set its half side, then name it.',
   },
   unnamed: { point: 'Unnamed point', area: 'Unnamed area', square: 'Unnamed square' },
+  usedIn: { one: 'in rule {rule}', more: 'in rule {rule} and others' },
   names: { point: 'Point name', area: 'Area name', square: 'Square name' },
   offMap: '{where}, off the map',
   about: 'Only the author sees the name: it is what the rules’ sentences call this place.',
