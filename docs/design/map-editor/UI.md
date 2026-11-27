@@ -429,7 +429,7 @@ terenu” („Podnieś”, „Obniż”, „Wygładź”, „Nierówności”, �
 | „Zaznacz” (S) | „Kopiuj” Ctrl+C, „Wytnij” Ctrl+X, „Wklej” Ctrl+V, „Przenieś” D, „Odznacz” Esc; „Odbij w poziomie” X, „Odbij w pionie” Y, „Obróć o 180°” O, „Obróć o 90°” Shift+O; „Razem z obiektami” on; „Wypełnij podłożem…”, „Zamień podłoże…”, „Ustaw wysokość…” (see States) | drags a screen rectangle; in paste and move a click drops the ghost |
 | „Popraw pole” (H) | „Teraz”, the cell as it looked when it was chosen, first and lit while it looks so and no variant matches, which puts that look back; 12 transition variants (the six corner masks of the two records of the kind the rule lays in layer 1, FORMAT.md "Terrain document"), each a picture of the cell on the map; „Cień zbocza” 0 to 255 (127 is flat ground; the format's brightness, stored as a `shade` exception), „Przywróć dobór automatyczny” | chooses one cell |
 | „Podnieś” (R), „Obniż” (F), „Wygładź” (G) | „Siła” 1 to 3 (1); same brush. One stamp raises or lowers the cell under the brush centre by 5, 10 or 25 units, and a covered cell at distance d from the centre by that amount times (1 - d / (r + 1)), rounded down, r the brush radius; „Wygładź” moves each cell a quarter, a half or all of the way to the mean of its six neighbours, rounded toward the cell's value. Water is a ground like any other: these tools move its height and it stays water, and no height turns water into land, which „Podłoże” paints; each tool's tooltip says so in one line. While the button is held a stamp repeats ten times a second, also under a still pointer, all in the one stroke. No tool writes above 250, and a vertex an imported map holds higher stays there until a tool lowers it. The steps 5, 10, 25, the falloff and the repeat rate are editor design values, named constants in `packages/editor/src/terrain/` and the stage | changes height within 0 to 250 |
-| „Nierówności” (N) | „Siła” 1 to 3 (1); same brush. One stamp moves every covered cell up or down by a seeded whole amount of at most 5, 10 or 25 units, with the falloff of „Podnieś”, inside the bounds of „Ustaw wysokość”, water as land. The seed is drawn once per stroke and kept in its undo step, so redo repeats the stroke exactly; integers only | roughens the height |
+| „Nierówności” (N) | „Siła” 1 to 3 (1); „Wzór” 1 to 9999 (1), a number field that refuses a value outside the range on a line of its own, with „Inny wzór” beside it, which takes the next pattern; same brush. One stamp moves every covered cell up or down by the whole amount its pattern gives that cell, at most 5, 10 or 25 units, with the falloff of „Podnieś”, inside the bounds of „Ustaw wysokość”, water as land. The same pattern makes the same bumps wherever it is stroked; a held button repeats the stamp as „Podnieś” does; integers only. The patterns and the steps are editor design values | roughens the height |
 | „Ustaw wysokość” (T) | „Wysokość” 0 to 250 in steps of 1 (50) on a slider with a number field beside it for an exact value, which refuses a value outside the range on a line of its own; „Pobierz z mapy” (arms a pick) | sets one height, water included |
 | „Obszar pogody” (P) | „Deszcz” / „Śnieg” / „Piasek”; „Natężenie” 0 to 100 (50), stored times 100 (FORMAT.md `start.weather`); the list of the map's weather areas, each with its kind, density and „Usuń” | drags a rectangle of nodes; a click on an area selects it and its edges drag |
 
@@ -471,9 +471,17 @@ tool switch. Layout buttons are disabled until something is copied and say so in
 selection, without the brush stamp's step to lower-ranked neighbours, so no vertex outside changes; at
 the edge a triangle may keep the neighbour's ground, and the dialog says so.
 „Zamień podłoże…” takes two grounds and repaints each vertex of the first with the second; with
-nothing selected it offers the whole map and says how many cells change before it runs. „Ustaw
-wysokość…” sets one height, 0 to 250. Each is one undo step and follows „Chroń ręcznie poprawione
-pola”; the first and the third are disabled without a selection.
+nothing selected it offers the whole map and says how many cells change before it runs. The first
+ground is one of those the area holds, listed with its count, the most common first; the second comes
+from the palette. „Ustaw wysokość…” sets one height, 0 to 250, on a slider with the number beside it,
+water as land. Each is one undo step and follows „Chroń ręcznie poprawione pola”; the first and the
+third are disabled without a selection, their tooltip saying so. The three sit last in the panel of
+„Zaznacz”, each opening a dialog with the switch „Chroń ręcznie poprawione pola” and a line that says
+how many cells change, or why nothing would, while its button waits: the area holds that ground or
+height already, the same ground is chosen twice, or the map holds as many kinds of ground as it can
+store. A dialog closes when the map changes under it. A fill of more than 16,384 cells is written in
+bands of whole rows, one a frame, under a dialog that says how far it is; its „Anuluj”, Esc or close
+button takes back what it wrote and leaves no step. The band is an editor design value.
 
 Weather areas are outlined only while „Obszar pogody” is the tool; the view draws their rain, snow or
 sand at all times, as the game does. Areas may overlap. An area the script changes later is a rule

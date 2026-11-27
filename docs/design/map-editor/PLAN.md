@@ -550,6 +550,15 @@ where it misses its target.
   editor's memory at 1000 x 1000 in both, first cut the vertex (shared vertices, values
   read from lane textures, page copies kept only for attributes the editor rewrites), and add the
   browser notice only for what still does not fit. Its wording goes to the owner with UI.md.
+- From M3-08: a fill of a selection is written in bands of 16,384 cells (`FILL_BAND_CELLS`), one a
+  frame, and the view redraws each band as it lands, re-meshing every 32-cell block of ground the band
+  and its reach of two cells touch. A whole-map „Zamień podłoże…” on `wielka_kolonizacja_iii_1_0`
+  mirrored to 1000 x 1000 (288,936 cells) takes 10.6 s in 64 bands, the median band 150 ms and the
+  longest task 485 to 576 ms, frames p95 167 ms (headless Chromium, Apple M2 Pro, load 15 to 25 on 10
+  cores); bands of 32,768 cells take 8.4 to 10.9 s with 234 to 274 ms a band. A profile puts the time
+  into the landscape objects' refresh (`placeAt`), the block writer and Pixi's destroy, not the model.
+  Its undo is one task of 4.4 s: the history replays the whole step and the view redraws it at once,
+  as for any step this large (a resize, a large paste).
 - From M3-01a: the end of a ground stroke (`TerrainUpkeep.settle`) takes 0.1 to 1.2 ms, and 5 to
   10 ms (median; 20 ms at worst) when a radius-16 stroke passes within 20 nodes of some hundreds of
   roughness exceptions, as a map's unlifted roads are (Node 26, Apple M2 Pro, load 10 on 10 cores).
