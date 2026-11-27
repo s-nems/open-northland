@@ -1018,4 +1018,22 @@ describe('the Terrain stage', () => {
     expect(history.nextUndo).toBeNull();
     expect(clipboard.held).toBe(copied);
   });
+
+  it('holds „Wytnij” without objects and says why, as Ctrl + X does', async () => {
+    const { view, key, pointer, seen, clipboard, history } = await stage();
+    key('s');
+    pointer('pointerdown', 1, 0);
+    pointer('pointermove', 3, 2);
+    pointer('pointerup', 3, 2, { buttons: 0 });
+    const objects = view.element.querySelector<HTMLButtonElement>('.editor-region .on-switch');
+    objects?.click();
+    const cut = [
+      ...view.element.querySelectorAll<HTMLButtonElement>('.editor-region__actions .on-button'),
+    ][1];
+    expect(cut?.getAttribute('aria-disabled')).toBe('true');
+    key('x', { ctrlKey: true });
+    expect(seen.said).toEqual(['Bez obiektów wycinanie niczego nie zdejmuje: włącz „Razem z obiektami”']);
+    expect(clipboard.held).toBeNull();
+    expect(history.nextUndo).toBeNull();
+  });
 });

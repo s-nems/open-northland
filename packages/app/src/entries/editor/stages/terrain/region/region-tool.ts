@@ -219,6 +219,11 @@ export function createRegionTool(deps: RegionToolDeps): RegionTool {
       setDisabled(control, waits);
       setTip(control, waits ? (needsSelection ? words.needsSelection : words.needsCopy) : tip);
     }
+    // Without objects a cut would take nothing off: the ground has no empty state.
+    if (selection !== null && !withObjects) {
+      setDisabled(actions.cut.control, true);
+      setTip(actions.cut.control, words.cutNeedsObjects);
+    }
     for (const { control, tip } of Object.values(turns)) {
       setDisabled(control, turning === null);
       setTip(control, turning === null ? words.needsCopy : tip);
@@ -315,6 +320,10 @@ export function createRegionTool(deps: RegionToolDeps): RegionTool {
   function cut(): void {
     if (selection === null) {
       deps.say(words.needsSelection);
+      return;
+    }
+    if (!withObjects) {
+      deps.say(words.cutNeedsObjects);
       return;
     }
     const region = copyRegion(model.main, selection, rules);

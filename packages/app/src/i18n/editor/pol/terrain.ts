@@ -279,6 +279,7 @@ export const terrain = {
     copyTip: 'Kopiuje zaznaczony fragment',
     cut: 'Wytnij',
     cutTip: 'Kopiuje fragment i zdejmuje z niego obiekty i jednostki; podłoże zostaje',
+    cutNeedsObjects: 'Bez obiektów wycinanie niczego nie zdejmuje: włącz „Razem z obiektami”',
     paste: 'Wklej',
     pasteTip: 'Podgląd idzie za kursorem, klik wkleja. Wklejasz, ile razy chcesz',
     move: 'Przenieś',

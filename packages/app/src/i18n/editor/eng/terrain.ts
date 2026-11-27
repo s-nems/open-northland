@@ -278,6 +278,7 @@ export const terrain = {
     copyTip: 'Copies the selected region',
     cut: 'Cut',
     cutTip: 'Copies the region and takes its objects and units off the map; the ground stays',
+    cutNeedsObjects: 'Without objects a cut takes nothing off: switch on "With objects"',
     paste: 'Paste',
     pasteTip: 'The preview follows the pointer and a click pastes, as many times as you like',
     move: 'Move',

@@ -282,6 +282,7 @@ export const terrain = {
     copyTip: 'Kopiert den gewählten Ausschnitt',
     cut: 'Ausschneiden',
     cutTip: 'Kopiert den Ausschnitt und nimmt seine Objekte und Einheiten von der Karte; der Boden bleibt',
+    cutNeedsObjects: 'Ohne Objekte nimmt das Ausschneiden nichts weg: schalte „Mit Objekten“ ein',
     paste: 'Einfügen',
     pasteTip: 'Die Vorschau folgt dem Zeiger, ein Klick fügt ein, so oft du willst',
     move: 'Verschieben',

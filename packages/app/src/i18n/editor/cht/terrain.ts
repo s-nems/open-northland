@@ -274,6 +274,7 @@ export const terrain = {
     copyTip: '複製所選片段',
     cut: '剪下',
     cutTip: '複製片段，並從地圖上移除其中的物體和單位；地面保留',
+    cutNeedsObjects: '不帶物體時剪下不會移除任何東西：請開啟「連同物體」',
     paste: '貼上',
     pasteTip: '預覽跟隨指標，點擊即貼上，可貼上多次',
     move: '移動',

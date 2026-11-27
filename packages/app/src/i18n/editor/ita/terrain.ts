@@ -282,6 +282,7 @@ export const terrain = {
     copyTip: 'Copia il frammento selezionato',
     cut: 'Taglia',
     cutTip: 'Copia il frammento e ne toglie oggetti e unità dalla mappa; il terreno resta',
+    cutNeedsObjects: 'Senza oggetti il taglio non toglie nulla: accendi «Con gli oggetti»',
     paste: 'Incolla',
     pasteTip: "L'anteprima segue il puntatore e un clic incolla, quante volte vuoi",
     move: 'Sposta',
