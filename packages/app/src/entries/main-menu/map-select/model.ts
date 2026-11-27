@@ -9,7 +9,11 @@ import type {
 } from '@open-northland/data';
 import { isMultiplayerMapType, MAP_TYPE } from '@open-northland/data';
 import { assetFileSuffix, mapFilePath } from '../../../content/map-source/files.js';
-import { catalogEntryThumbnailUrl, type MapSource } from '../../../content/map-source/index.js';
+import {
+  catalogEntryThumbnailUrl,
+  type ListedRefusal,
+  type MapSource,
+} from '../../../content/map-source/index.js';
 import { contentUrl } from '../../../content/url.js';
 import {
   type LocalizedMapString,
@@ -90,6 +94,10 @@ export interface MapSelectItem {
   readonly narration: readonly MapTextLanguage[];
   /** Where the map came from; `unknown` for a scene and for an entry that does not say. */
   readonly provenance: MapProvenance['kind'];
+  /** The author saved the map in the editor: it is one of „Moje mapy”. */
+  readonly editor: boolean;
+  /** Why the game will not play the map, which the list still shows; absent for one it plays. */
+  readonly refused?: ListedRefusal;
   /** The map is another map (`of`, its id) played by other rules: the mode's name and one-line
    *  description in the item's language. Without `of`, the name of a base map's own rules. */
   readonly mode?: MapSelectMode;
@@ -141,6 +149,7 @@ export function mapItem(entry: MapsIndexEntry, lang: MapTextLanguage = currentLo
     minimap: entry.minimap,
     narration: entry.narration ?? [],
     provenance: entry.provenance?.kind ?? 'unknown',
+    editor: false,
     ...(mode === undefined ? {} : { mode }),
     ...(entry.game === undefined || entry.provenance?.kind !== 'mod' ? {} : { game: entry.game }),
     ...(entry.author === undefined ? {} : { author: entry.author }),
@@ -198,7 +207,11 @@ export function mapSourceItem(
   api: string,
   lang: MapTextLanguage = currentLocale(),
 ): MapSelectItem {
-  const item = mapItem(source.entry, lang);
+  const item: MapSelectItem = {
+    ...mapItem(source.entry, lang),
+    editor: source.editor === true,
+    ...(source.refused === undefined ? {} : { refused: source.refused }),
+  };
   if (source.catalog === undefined)
     return source.pictureUrl === undefined ? item : { ...item, picture: true, pictureUrl: source.pictureUrl };
   const pictureUrl = source.pictureUrl ?? catalogEntryThumbnailUrl(api, source.catalog.entryId);
@@ -221,6 +234,7 @@ export function sceneItem(id: string, title: string, summary: string): MapSelect
     minimap: false,
     narration: [],
     provenance: 'unknown',
+    editor: false,
     modes: [],
   };
 }

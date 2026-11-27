@@ -10,6 +10,8 @@ import {
   type InstalledMapStore,
   storedMapFetch,
 } from '../../../src/content/map-source/index.js';
+import type { CheckedStage } from '../../../src/content/map-source/installed.js';
+import type { RunningContent } from '../../../src/content/map-source/sources.js';
 import { subMissionPool } from '../../../src/entries/map/sub-missions.js';
 import {
   MENU_PICTURE,
@@ -60,6 +62,36 @@ function record(
   };
 }
 
+const RUNNING: RunningContent = { pack: 'a'.repeat(64), irVersion: IR };
+const EDITOR_MAP = '0b5c1c0e-6a0f-4d43-9a39-0c1d2e3f4a5b';
+
+/** A map the editor saved under content version `irVersion`, its save finding `refused`; in the bin
+ *  since `binnedAt`, null while in the library. */
+function editorRecord(
+  irVersion: number,
+  refused: readonly CheckedStage[],
+  mapId = EDITOR_MAP,
+  binnedAt: number | null = null,
+): InstalledMapRecord {
+  return {
+    ...record(mapId, mapId, irVersion, { provenance: { kind: 'user', folder: mapId } }),
+    source: 'editor',
+    editor: {
+      width: 1,
+      height: 1,
+      copyOf: null,
+      binnedAt,
+      check: { pack: RUNNING.pack, release: '0.9.0', refused },
+    },
+  };
+}
+
+const stage = (
+  name: CheckedStage['stage'],
+  reason: CheckedStage['refusals'][number]['reason'],
+  params: CheckedStage['refusals'][number]['params'],
+): CheckedStage => ({ stage: name, refusals: [{ reason, params }], omitted: 0 });
+
 async function storeWith(records: readonly InstalledMapRecord[]): Promise<InstalledMapStore> {
   const { storage } = memoryInstalledStorage();
   const store = createInstalledMapStore(storage, { budget: null });
@@ -88,7 +120,7 @@ describe('the map source layer', () => {
     const registry = createMapSourceRegistry({
       shipped: async () => shipped,
       store: () => store,
-      irVersion: IR,
+      running: RUNNING,
     });
     const sources = await registry.sources();
     expect(sources.map((source) => [source.entry.id, source.catalog?.entryId ?? null, source.stale])).toEqual(
@@ -104,21 +136,14 @@ describe('the map source layer', () => {
   });
 
   it('keeps an editor map playable across a content version change, as a user map, and none in the bin', async () => {
-    const authoredRecord = (mapId: string, binnedAt: number | null): InstalledMapRecord => ({
-      ...record(mapId, mapId, IR - 1, { provenance: { kind: 'user', folder: mapId } }),
-      source: 'editor',
-      editor: {
-        width: 1,
-        height: 1,
-        copyOf: null,
-        binnedAt,
-        check: { pack: null, release: '0.9.0', refused: [] },
-      },
-    });
-    const authored = authoredRecord('0b5c1c0e-6a0f-4d43-9a39-0c1d2e3f4a5b', null);
-    const binned = authoredRecord('1c6d2d1f-7b1a-4e54-8b4a-1d2e3f4a5b6c', 1);
+    const authored = editorRecord(IR - 1, []);
+    const binned = editorRecord(IR - 1, [], '1c6d2d1f-7b1a-4e54-8b4a-1d2e3f4a5b6c', 1);
     const store = await storeWith([authored, record('cn-old', 'cn-old', IR - 1), binned]);
-    const registry = createMapSourceRegistry({ shipped: async () => [], store: () => store, irVersion: IR });
+    const registry = createMapSourceRegistry({
+      shipped: async () => [],
+      store: () => store,
+      running: RUNNING,
+    });
 
     const [saved, converted, ...more] = await registry.sources();
     expect(more).toEqual([]);
@@ -126,10 +151,36 @@ describe('the map source layer', () => {
     expect(saved).toMatchObject({ editor: true, stale: false, local: { entryId: authored.entryId } });
     expect(converted).toMatchObject({ stale: true });
     expect(converted?.editor).toBeUndefined();
-    // Another map format is another matter: no build plays documents it cannot read.
+    // Another map format is another matter: no build plays documents it cannot read, and the list
+    // names the release that made them.
     const newer = await storeWith([{ ...authored, mapFormat: MAP_FORMAT_VERSION + 1 }]);
-    const later = createMapSourceRegistry({ shipped: async () => [], store: () => newer, irVersion: IR });
-    expect((await later.sources())[0]?.stale).toBe(true);
+    const later = createMapSourceRegistry({ shipped: async () => [], store: () => newer, running: RUNNING });
+    expect((await later.sources())[0]).toMatchObject({
+      stale: false,
+      refused: { kind: 'newer', release: '0.9.0' },
+    });
+  });
+
+  it("lists an editor map its save found refused as a draft with the first stage's reasons", async () => {
+    const seat = stage('playable', 'playable.personSeatWithoutUnit', { seat: 3 });
+    const names = stage('contentNames', 'contentNames.missing', { kind: 'houseType', name: 'kuznia' });
+    const refusedBy = async (stages: readonly CheckedStage[], running: RunningContent, irVersion = IR) => {
+      const store = await storeWith([editorRecord(irVersion, stages)]);
+      const [source] = await createMapSourceRegistry({
+        shipped: async () => [],
+        store: () => store,
+        running,
+      }).sources();
+      return source?.refused;
+    };
+    expect(await refusedBy([seat], RUNNING)).toEqual({ kind: 'draft', stage: seat });
+    expect(await refusedBy([names, seat], RUNNING)).toEqual({ kind: 'draft', stage: names });
+    // The names hold for the content the save ran with; under another the start decides them.
+    const otherPack = { ...RUNNING, pack: 'b'.repeat(64) };
+    expect(await refusedBy([names, seat], otherPack)).toEqual({ kind: 'draft', stage: seat });
+    expect(await refusedBy([names], otherPack)).toBeUndefined();
+    expect(await refusedBy([names], RUNNING, IR - 1)).toBeUndefined();
+    expect(await refusedBy([], RUNNING)).toBeUndefined();
   });
 
   it('serves an installed map from its store and every other map from the page', async () => {
@@ -137,7 +188,7 @@ describe('the map source layer', () => {
     const registry = createMapSourceRegistry({
       shipped: async () => shipped,
       store: () => store,
-      irVersion: IR,
+      running: RUNNING,
     });
     expect(await loadTerrainMap('cn-a', await registry.fetchFor('cn-a', page))).toMatchObject({
       width: 1,
@@ -161,7 +212,7 @@ describe('the map source layer', () => {
       const registry = createMapSourceRegistry({
         shipped: async () => shipped,
         store: () => store,
-        irVersion: IR,
+        running: RUNNING,
       });
       expect((await registry.sources()).map((source) => source.entry.id)).toEqual(['wyspa', 'cn-clash']);
     }
@@ -172,7 +223,7 @@ describe('the map source layer', () => {
     const registry = createMapSourceRegistry({
       shipped: async () => shipped,
       store: () => store,
-      irVersion: IR,
+      running: RUNNING,
     });
     expect(await registry.find('cn-new')).toBeNull();
     // Installed while a screen that names maps is open, such as the load list.
@@ -212,7 +263,7 @@ describe('the map source layer', () => {
     const registry = createMapSourceRegistry({
       shipped: async () => withShipped,
       store: () => store,
-      irVersion: IR,
+      running: RUNNING,
     });
     const sources = await registry.sources();
     const ids = (current: string) => subMissionPool(sources, current).map((source) => source.entry.id);

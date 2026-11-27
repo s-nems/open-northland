@@ -1,4 +1,5 @@
 import { playerSwatchHex } from '../../../catalog/roster.js';
+import { refusalText } from '../../../content/map/refusal-text.js';
 import type { LocalizedMapString } from '../../../game/map/strings.js';
 import {
   type MapTextLanguageControl,
@@ -83,6 +84,42 @@ export function modeTagLabel(item: MapSelectItem): string | null {
   return formatMessage(select.modeTag, { mode: item.mode.name });
 }
 
+/** The tags after a map's name: „Z edytora” on the author's own map, and why the game will not play
+ *  one it will not. */
+export function mapTags(
+  item: MapSelectItem,
+): readonly { readonly text: string; readonly refused: boolean }[] {
+  const words = messages().refusedMap;
+  const refused =
+    item.refused === undefined ? [] : [item.refused.kind === 'draft' ? words.draftTag : words.newerTag];
+  return [
+    ...(item.editor ? [{ text: messages().mapCatalogue.installedView.fromEditor, refused: false }] : []),
+    ...refused.map((text) => ({ text, refused: true })),
+  ];
+}
+
+/** Why the game will not play the map, in one sentence: a draft's first reason, or the release that
+ *  made a map of a newer format; null for a map it plays. */
+export function refusedReason(item: MapSelectItem): string | null {
+  const { refused } = item;
+  if (refused === undefined) return null;
+  if (refused.kind === 'draft') return refusalText(refused.stage, item.players);
+  return refusalText({
+    refusals: [{ reason: 'version.newer', params: { release: refused.release } }],
+    omitted: 0,
+  });
+}
+
+/** The tag elements of {@link mapTags}. */
+export function tagElements(item: MapSelectItem): readonly HTMLElement[] {
+  return mapTags(item).map(({ text, refused }) => {
+    const tag = document.createElement('span');
+    tag.className = refused ? 'main-menu__map-tag main-menu__map-tag--refused' : 'main-menu__map-tag';
+    tag.textContent = text;
+    return tag;
+  });
+}
+
 const SVG_NS = 'http://www.w3.org/2000/svg';
 /** A rolled briefing scroll with sound waves leaving it. */
 const NARRATOR_GLYPH_PATH =
@@ -139,6 +176,22 @@ export interface MapDescriptionTranslation {
   readonly text?: (found: LocalizedMapString) => string;
 }
 
+/** A refused map's note on the card: that the game will not load it, why, and for a draft that it
+ *  returns to the list once fixed in the editor; hidden for a map the game plays. */
+function showRefusal(note: HTMLElement, item: MapSelectItem): void {
+  const reason = refusedReason(item);
+  note.hidden = reason === null;
+  if (item.refused === undefined || reason === null) {
+    note.replaceChildren();
+    return;
+  }
+  const words = messages().refusedMap;
+  const lead = document.createElement('strong');
+  lead.textContent = item.refused.kind === 'draft' ? words.title : words.newerTitle;
+  const parts = [lead, ` ${reason}`];
+  note.replaceChildren(...parts, ...(item.refused.kind === 'draft' ? [` ${words.draftNote}`] : []));
+}
+
 export function createMapDetailsCard(translation?: MapDescriptionTranslation): MapDetailsCard {
   const select = messages().mainMenu.mapSelect;
 
@@ -186,9 +239,14 @@ export function createMapDetailsCard(translation?: MapDescriptionTranslation): M
   seats.className = 'main-menu__map-seats';
   const description = document.createElement('p');
   description.className = 'main-menu__map-desc';
+  const tags = document.createElement('div');
+  tags.className = 'main-menu__map-tags';
+  const refusal = document.createElement('div');
+  refusal.className = 'main-menu__map-refusal';
+  refusal.setAttribute('role', 'note');
   const actions = document.createElement('div');
   actions.className = 'main-menu__map-actions';
-  details.append(name, modeTag, meta, credit, narration, seats, description, actions);
+  details.append(name, tags, modeTag, meta, credit, narration, seats, refusal, description, actions);
   card.append(frame, details);
   const languageMenu =
     translation === undefined ? null : mapTextLanguageMenu('main-menu__map-translate', translation.language);
@@ -220,6 +278,9 @@ export function createMapDetailsCard(translation?: MapDescriptionTranslation): M
     show(item) {
       card.hidden = false;
       name.textContent = item.title;
+      tags.replaceChildren(...tagElements(item));
+      tags.hidden = tags.childElementCount === 0;
+      showRefusal(refusal, item);
       meta.textContent = metaLine(item);
       const mode = modeTagLabel(item);
       modeTag.textContent = mode ?? '';

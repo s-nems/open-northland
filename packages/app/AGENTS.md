@@ -124,7 +124,10 @@ the installed catalogue maps and gives each map the `fetch` its files load throu
 `/maps/<id>` is served by the page: an installed web map lives in IndexedDB. An installed record
 names what its documents were made from (`source`): a converted map is rebuilt from its archive or
 downloaded again for another content version, an editor map is kept without one and plays in every
-build of its map format (`convertedFor`), and counts against no budget of the web build's own.
+build of its map format (`convertedFor`), and counts against no budget of the web build's own. An
+editor record's facts (`editor`) also keep what its last save found its documents to be (`check`), so
+the map lists tell a draft and its reason from the records alone; a map start reads the documents
+whole and checks them again (`content/map/documents.ts`).
 The catalogue API is `?api=`, else `ON_API_URL`, else `DEFAULT_API_URL` in both dev and production.
 Use an explicit override for a local API (`http://127.0.0.1:8790`).
 `test/support/mock-catalogue-api.ts` serves a synthetic catalogue for browser checks.

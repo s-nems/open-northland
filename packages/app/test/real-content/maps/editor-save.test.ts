@@ -157,10 +157,13 @@ describe.skipIf(!hasRealIr())('a map saved from the editor', () => {
       const registry = createMapSourceRegistry({
         shipped: async () => shipped,
         store: () => store,
-        irVersion: IR_VERSION,
+        running: { pack: null, irVersion: IR_VERSION },
       });
       const source = await registry.find(COPY.id);
       expect(source).toMatchObject({ editor: true, stale: false, local: { entryId: COPY.id } });
+      // The save found nothing the game refuses the edited map for, so it lists as playable.
+      expect((await store.list()).find((item) => item.mapId === COPY.id)?.editor?.check.refused).toEqual([]);
+      expect(source?.refused).toBeUndefined();
       expect((await registry.find(mapId))?.editor).toBeUndefined();
       const fetchFile = await registry.fetchFor(COPY.id);
       const [terrain, lowered, strings, meta] = await Promise.all([

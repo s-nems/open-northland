@@ -5,7 +5,7 @@ import type { LaunchEntry } from '../../../launch.js';
 import { targetSearch } from '../../../view/target-search.js';
 import { campaignTabBody } from '../campaign/screen.js';
 import { initialLobbyState, lobbyStartEntry, localLobbyOptions } from '../lobby/model.js';
-import type { MenuScreen, MountedScreen } from '../model.js';
+import { editorEntry, type MenuScreen, type MountedScreen } from '../model.js';
 import { screenHead } from '../screen-head.js';
 import { type MapContentTab, type MapSelectItem, type MapSelectMemory, singlePlayerTabs } from './model.js';
 import { mapPicker } from './picker.js';
@@ -41,6 +41,7 @@ export function mapSelectScreen(
         launch(targetSearch(lobbyStartEntry(item.id, state, item.players, options, drawSessionSeed())));
       } else openLobby(item);
     },
+    onEdit: (item) => launch(targetSearch(editorEntry(item.id))),
   });
   const catalogue = document.createElement('button');
   catalogue.type = 'button';

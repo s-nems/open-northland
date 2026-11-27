@@ -32,6 +32,8 @@ export {
   createMapSourceRegistry,
   findMapSource,
   type InstalledMapRef,
+  type ListedRefusal,
+  listedMapSources,
   loadMapSources,
   type MapSource,
   mapFetch,

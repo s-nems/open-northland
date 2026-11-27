@@ -167,6 +167,62 @@
   background: rgb(var(--accent-rgb) / 0.12);
 }
 
+/* A map the game will not play: a dashed edge and a darker ground under text of full contrast. */
+.main-menu__map-row.is-refused {
+  outline: 1px dashed rgb(var(--accent-rgb) / 0.6);
+  outline-offset: -1px;
+  background: rgba(4, 8, 14, 0.55);
+}
+
+.main-menu__map-row.is-refused.is-selected {
+  background: rgba(4, 8, 14, 0.7);
+}
+
+/* The warning line under a refused map's meta line: why the game will not play it. */
+.main-menu__map-row-reason {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 8);
+  margin-top: calc(var(--u) * 4);
+  font: 500 calc(var(--u) * 18) / 1.3 var(--font-body);
+  color: var(--danger-text);
+}
+
+.main-menu__map-row-reason > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.main-menu__map-row-reason .on-glyph {
+  flex: none;
+  width: calc(var(--u) * 20);
+  height: calc(var(--u) * 20);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* A word after a map's name: „Z edytora”, and why a refused map does not play. */
+.main-menu__map-tag {
+  display: inline-block;
+  margin-left: calc(var(--u) * 10);
+  padding: calc(var(--u) * 2) calc(var(--u) * 9);
+  border: 1px solid rgb(var(--accent-rgb) / 0.45);
+  border-radius: 999px;
+  font: 600 calc(var(--u) * 15) / 1.2 var(--font-body);
+  color: var(--text-body);
+}
+
+.main-menu__map-tag--refused {
+  border-style: dashed;
+  border-color: var(--danger-border);
+  color: var(--danger-text);
+}
+
 .main-menu__map-thumb {
   width: calc(var(--u) * 84);
   height: calc(var(--u) * 56);
@@ -430,7 +486,50 @@
 .main-menu__map-actions {
   display: flex;
   justify-content: flex-end;
+  gap: calc(var(--u) * 16);
   padding-top: calc(var(--u) * 8);
+}
+
+/* The play button of a map the game will not play: disabled with a dashed edge. */
+.main-menu__map-actions .main-menu__primary.is-refused:disabled {
+  opacity: 0.6;
+  background: transparent;
+  color: var(--text-body);
+  outline: 2px dashed rgb(var(--accent-rgb) / 0.7);
+  outline-offset: -2px;
+}
+
+.main-menu__map-actions .main-menu__primary[hidden] {
+  display: none;
+}
+
+.main-menu__map-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(var(--u) * 8);
+}
+
+.main-menu__map-tags .main-menu__map-tag {
+  margin-left: 0;
+}
+
+.main-menu__map-tags[hidden],
+.main-menu__map-refusal[hidden] {
+  display: none;
+}
+
+/* Why the game will not load the shown map, and what to do about it. */
+.main-menu__map-refusal {
+  padding: calc(var(--u) * 12) calc(var(--u) * 16);
+  border-left: 3px solid var(--danger-border);
+  border-radius: 4px;
+  background: rgba(0, 0, 0, 0.3);
+  font: 400 calc(var(--u) * 20) / 1.4 var(--font-body);
+  color: var(--text-body);
+}
+
+.main-menu__map-refusal strong {
+  color: var(--text-primary);
 }
 
 /* The lobby appends nothing here; collapse the row instead of leaving stray padding. */

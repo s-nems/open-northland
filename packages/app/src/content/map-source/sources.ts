@@ -1,11 +1,42 @@
 import type { MapsIndexEntry } from '@open-northland/data';
 import { IR_VERSION } from '@open-northland/data/ir-version';
+import { MAP_FORMAT_VERSION } from '@open-northland/data/map-format';
+import { DATA_PACK } from '../../build-version.js';
 import { diag } from '../../diag/log.js';
 import { loadMapList } from '../map/maps-index.js';
 import { type ContentFetch, contentFetch } from '../url.js';
 import type { MapFileSource } from './files.js';
-import { convertedFor, type InstalledMapRecord, inBin } from './installed.js';
+import { type CheckedStage, convertedFor, type InstalledMapRecord, inBin } from './installed.js';
 import { type InstalledMapStore, installedMapStore } from './store.js';
+
+/** The content a running build checks a map's names against: its data pack and content version. */
+export interface RunningContent {
+  readonly pack: string | null;
+  readonly irVersion: number;
+}
+
+/** Why the game does not play a listed map, as its record tells without reading the map's files: an
+ *  editor map's saved documents a stage refuses, or documents of a newer map format and the release
+ *  that saved them, empty when the record does not say. */
+export type ListedRefusal =
+  | { readonly kind: 'draft'; readonly stage: CheckedStage }
+  | { readonly kind: 'newer'; readonly release: string };
+
+/**
+ * What a list tells of an editor map before its files are read: made in a newer map format, or the
+ * first stage its last save found refusing it. A stage that reads content names holds only for the
+ * content the save ran with; under other content it is passed over, and a map no other stage refuses
+ * lists as playable, its start deciding. A converted map is checked when it is installed.
+ */
+export function listedRefusal(record: InstalledMapRecord, running: RunningContent): ListedRefusal | null {
+  const check = record.editor?.check;
+  if (record.source !== 'editor' || check === undefined) return null;
+  if (record.mapFormat > MAP_FORMAT_VERSION) return { kind: 'newer', release: check.release };
+  const sameContent =
+    check.pack !== null && check.pack === running.pack && record.irVersion === running.irVersion;
+  const first = check.refused.find((stage) => sameContent || stage.stage !== 'contentNames');
+  return first === undefined ? null : { kind: 'draft', stage: first };
+}
 
 /** What an installed map remembers of the conversion it came from. */
 export interface InstalledMapRef {
@@ -27,6 +58,8 @@ export interface MapSource {
   readonly editor?: true;
   /** Converted for another content version or map format: must be rebuilt or downloaded before playing. */
   readonly stale: boolean;
+  /** Set on a listed map the game will not play, with the reason. */
+  readonly refused?: ListedRefusal;
   /** Serves the map's `/maps/<id><suffix>` paths. */
   readonly fetch: ContentFetch;
   /** Where an installed map's menu picture shows from: its own store. */
@@ -47,7 +80,7 @@ export interface InstalledSource {
 export function mergeMapSources(
   shipped: readonly MapsIndexEntry[],
   installed: readonly InstalledSource[],
-  irVersion: number,
+  running: RunningContent,
   shippedFetch: ContentFetch,
 ): readonly MapSource[] {
   const ids = new Set(shipped.map((entry) => entry.id.toLowerCase()));
@@ -55,6 +88,7 @@ export function mergeMapSources(
   for (const { record, fetch: files, pictureUrl } of installed) {
     if (ids.has(record.mapId.toLowerCase())) continue;
     ids.add(record.mapId.toLowerCase());
+    const refused = listedRefusal(record, running);
     sources.push({
       entry: record.index,
       [record.index.provenance?.kind === 'user' ? 'local' : 'catalog']: {
@@ -63,7 +97,9 @@ export function mergeMapSources(
         irVersion: record.irVersion,
       },
       ...(record.source === 'editor' ? { editor: true } : {}),
-      stale: !convertedFor(record, irVersion),
+      // A newer map lists with its release: no build of this one plays it.
+      stale: refused?.kind !== 'newer' && !convertedFor(record, running.irVersion),
+      ...(refused === null ? {} : { refused }),
       fetch: files,
       ...(pictureUrl === null ? {} : { pictureUrl }),
     });
@@ -82,7 +118,7 @@ export function mapFileSource(source: MapSource | null): MapFileSource | null {
 export interface MapSourceDeps {
   readonly shipped: () => Promise<readonly MapsIndexEntry[]>;
   readonly store: () => InstalledMapStore | null;
-  readonly irVersion: number;
+  readonly running: RunningContent;
 }
 
 export interface MapSourceRegistry {
@@ -115,7 +151,7 @@ export function createMapSourceRegistry(deps: MapSourceDeps): MapSourceRegistry 
   };
   const sources = async (shippedFetch: ContentFetch = contentFetch) => {
     const [listed, local] = await Promise.all([deps.shipped(), installed()]);
-    return mergeMapSources(listed, local, deps.irVersion, shippedFetch);
+    return mergeMapSources(listed, local, deps.running, shippedFetch);
   };
   return {
     sources: () => sources(),
@@ -138,7 +174,7 @@ export function createMapSourceRegistry(deps: MapSourceDeps): MapSourceRegistry 
 const registry = createMapSourceRegistry({
   shipped: () => loadMapList(),
   store: installedMapStore,
-  irVersion: IR_VERSION,
+  running: { pack: DATA_PACK, irVersion: IR_VERSION },
 });
 
 export const loadMapSources = (): Promise<readonly MapSource[]> => registry.sources();
@@ -147,7 +183,12 @@ export const findMapSource = (mapId: string): Promise<MapSource | null> => regis
 export const mapFetch = (mapId: string, fallback?: ContentFetch): Promise<ContentFetch> =>
   registry.fetchFor(mapId, fallback);
 
-/** The maps a menu may offer: every source converted for this content version. */
-export async function playableMapSources(): Promise<readonly MapSource[]> {
+/** The maps a list shows: every source this build reads as stored, those it will not play included. */
+export async function listedMapSources(): Promise<readonly MapSource[]> {
   return (await loadMapSources()).filter((source) => !source.stale);
+}
+
+/** The maps a menu may start: every listed source the game plays. */
+export async function playableMapSources(): Promise<readonly MapSource[]> {
+  return (await listedMapSources()).filter((source) => source.refused === undefined);
 }

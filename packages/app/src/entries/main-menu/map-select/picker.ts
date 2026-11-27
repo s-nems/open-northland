@@ -1,9 +1,17 @@
-import { apiBaseUrl, playableMapSources } from '../../../content/map-source/index.js';
+import { apiBaseUrl, listedMapSources } from '../../../content/map-source/index.js';
+import { GLYPH } from '../../../hud/dom/icons.js';
 import { quietTextField } from '../../../hud/dom/parts/text-field.js';
 import { bcp47Tag, formatMessage, messages, pluralForm } from '../../../i18n/index.js';
 import { MAP_SCENES, SCENES } from '../../../scenes/index.js';
 import { menuMapTexts } from '../map-text.js';
-import { createMapDetailsCard, metaLine, narratorBadge, paintMapThumb } from './card.js';
+import {
+  createMapDetailsCard,
+  metaLine,
+  narratorBadge,
+  paintMapThumb,
+  refusedReason,
+  tagElements,
+} from './card.js';
 import { gameLogoBadge } from './game-logo.js';
 import {
   filterItems,
@@ -27,7 +35,10 @@ export interface MapPickerOptions {
   /** Maps kept out of the list altogether, such as those a room cannot seat anyone on. */
   readonly include?: (item: MapSelectItem) => boolean;
   readonly primaryLabel: (item: MapSelectItem) => string;
+  /** Called for a map the game plays; a refused one keeps the button disabled. */
   readonly onPrimary: (item: MapSelectItem) => void;
+  /** Opens a draft in the editor, offered on its card when given. */
+  readonly onEdit?: (item: MapSelectItem) => void;
   /** Called when the player switches between the map list (`null`) and a content tab; the owner
    *  shows that tab's body in place of `body`. Content tabs are disabled without it. */
   readonly onContent?: (tab: MapContentTab | null) => void;
@@ -140,7 +151,12 @@ export function mapPicker(options: MapPickerOptions): MapPicker {
   primary.type = 'button';
   primary.className = 'main-menu__primary';
   primary.disabled = true;
-  card.actions.append(primary);
+  const edit = document.createElement('button');
+  edit.type = 'button';
+  edit.className = 'main-menu__primary';
+  edit.textContent = messages().refusedMap.openInEditor;
+  edit.hidden = true;
+  card.actions.append(edit, primary);
   previewCol.append(card.root);
   body.append(listCol, previewCol);
 
@@ -161,8 +177,12 @@ export function mapPicker(options: MapPickerOptions): MapPicker {
       button.tabIndex = rowItem === item ? 0 : -1;
     }
     card.show(item);
-    primary.disabled = false;
+    const refused = item.refused !== undefined;
+    primary.disabled = refused;
+    primary.classList.toggle('is-refused', refused);
+    primary.title = refused ? messages().refusedMap.cannotPlay : '';
     primary.textContent = options.primaryLabel(item);
+    edit.hidden = options.onEdit === undefined || item.refused?.kind !== 'draft';
   };
 
   list.addEventListener('keydown', (event) => {
@@ -200,10 +220,23 @@ export function mapPicker(options: MapPickerOptions): MapPicker {
       recommended.textContent = select.tutorialRecommended;
       rowName.append(recommended);
     }
+    rowName.append(...tagElements(item));
     const rowMeta = document.createElement('div');
     rowMeta.className = 'main-menu__map-row-meta';
     rowMeta.textContent = item.kind === 'scene' ? (item.description?.text ?? '') : metaLine(item);
     text.append(rowName, rowMeta);
+    const reason = refusedReason(item);
+    if (item.refused !== undefined && reason !== null) {
+      button.classList.add('is-refused');
+      const line = document.createElement('div');
+      line.className = 'main-menu__map-row-reason';
+      const said = document.createElement('span');
+      said.textContent =
+        item.refused.kind === 'draft' ? formatMessage(messages().refusedMap.draftLine, { reason }) : reason;
+      line.innerHTML = GLYPH.warning;
+      line.append(said);
+      text.append(line);
+    }
     button.append(thumb, text);
     // The game's logo spans both lines at the row's end.
     if (item.game !== undefined) button.append(gameLogoBadge(item.game));
@@ -274,7 +307,7 @@ export function mapPicker(options: MapPickerOptions): MapPicker {
   const loadMaps = (): void => {
     const load = ++loads;
     const api = apiBaseUrl();
-    void playableMapSources().then((sources) => {
+    void listedMapSources().then((sources) => {
       // A navigation away detaches the list, and a newer load supersedes this one.
       if (!body.isConnected || load !== loads) return;
       mapsLoaded = true;
@@ -292,7 +325,10 @@ export function mapPicker(options: MapPickerOptions): MapPicker {
   loadMaps();
 
   primary.addEventListener('click', () => {
-    if (selected !== null) options.onPrimary(selected);
+    if (selected !== null && selected.refused === undefined) options.onPrimary(selected);
+  });
+  edit.addEventListener('click', () => {
+    if (selected?.refused?.kind === 'draft') options.onEdit?.(selected);
   });
 
   return {
