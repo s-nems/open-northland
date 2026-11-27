@@ -171,7 +171,7 @@ export const terrain = {
   tint: {
     palette: 'Tinte',
     none: 'Senza tinta',
-    noneTip: 'Voce 0 della tabella dei colori: il pennello toglie la tinta',
+    noneTip: 'Il pennello toglie la tinta: il terreno torna al suo colore',
     swatch: '{effect} (tinta {entry})',
     count:
       '{count} colori diversi della tabella del gioco, mostrati sul terreno sotto il puntatore: {ground}.',
@@ -212,7 +212,7 @@ export const terrain = {
     lay: 'Strada',
     remove: 'Togli strada',
     width: 'Larghezza',
-    widthTip: 'La larghezza della strada in esagoni. I tasti [ e ] la cambiano',
+    widthTip: 'La larghezza della strada in esagoni, non in caselle come il pennello: una casella vale due esagoni. I tasti [ e ] la cambiano',
     note: "Nel gioco c'è una sola strada, quindi non c'è nulla da scegliere. La strada sta solo sulla terra: il pennello salta acqua e roccia.",
     noPick: "Nel gioco c'è una sola strada, quindi non c'è nulla da prendere.",
     skipped: 'Una parte della pennellata è stata saltata: acqua o roccia.',

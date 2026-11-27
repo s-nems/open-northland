@@ -169,7 +169,7 @@ export const terrain = {
   tint: {
     palette: '色调',
     none: '无色调',
-    noneTip: '颜色表第 0 项：画笔去除色调',
+    noneTip: '画笔去除色调：地面恢复原本的颜色',
     swatch: '{effect}（色调 {entry}）',
     count: '游戏颜色表中的 {count} 种不同颜色，显示在光标下的地面上：{ground}。',
     recentEmpty: '你用过的色调会显示在这里。',
@@ -207,7 +207,7 @@ export const terrain = {
     lay: '道路',
     remove: '移除道路',
     width: '宽度',
-    widthTip: '道路宽度，以六角格计。[ 和 ] 键可调整',
+    widthTip: '道路宽度，以六角格计，而画笔以地块计：一个地块等于两个六角格。[ 和 ] 键可调整',
     note: '游戏中只有一种道路，因此无需选择。道路只铺在陆地上：画笔会跳过水面和岩石。',
     noPick: '游戏中只有一种道路，因此没有可拾取的内容。',
     skipped: '部分笔画被跳过：水面或岩石。',

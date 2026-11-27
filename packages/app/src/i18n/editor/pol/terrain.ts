@@ -171,7 +171,7 @@ export const terrain = {
   tint: {
     palette: 'Barwy',
     none: 'Bez barwy',
-    noneTip: 'Pozycja 0 tabeli barw: pędzel zdejmuje barwę',
+    noneTip: 'Pędzel zdejmuje barwę: ziemia wraca do swojego koloru',
     swatch: '{effect} (barwa {entry})',
     count: '{count} różnych barw z tabeli gry, pokazanych na podłożu pod kursorem: {ground}.',
     recentEmpty: 'Tu pojawią się barwy, którymi malujesz.',
@@ -210,7 +210,7 @@ export const terrain = {
     lay: 'Droga',
     remove: 'Usuń drogę',
     width: 'Szerokość',
-    widthTip: 'Szerokość drogi w hexach. Klawisze [ i ] ją zmieniają',
+    widthTip: 'Szerokość drogi w hexach, nie w polach jak pędzel: jedno pole to dwa hexy. Klawisze [ i ] ją zmieniają',
     note: 'W grze jest jedna droga, więc nie ma czego wybierać. Droga leży tylko na lądzie: pędzel omija wodę i skałę.',
     noPick: 'W grze jest jedna droga, więc nie ma czego pobierać.',
     skipped: 'Część pociągnięcia pominięto: woda albo skała.',

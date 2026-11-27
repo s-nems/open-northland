@@ -169,7 +169,7 @@ export const terrain = {
   tint: {
     palette: 'Tints',
     none: 'No tint',
-    noneTip: 'Entry 0 of the colour table: the brush takes the tint off',
+    noneTip: 'The brush takes the tint off: the ground goes back to its own colour',
     swatch: '{effect} (tint {entry})',
     count: "{count} different colours of the game's table, shown on the ground under the pointer: {ground}.",
     recentEmpty: 'The tints you paint with will show here.',
@@ -209,7 +209,7 @@ export const terrain = {
     lay: 'Road',
     remove: 'Remove road',
     width: 'Width',
-    widthTip: 'The width of the road in hexes. The [ and ] keys change it',
+    widthTip: 'The width of the road in hexes, not in cells like the brush: one cell is two hexes. The [ and ] keys change it',
     note: 'The game has one road, so there is nothing to choose. The road lies on land only: the brush skips water and rock.',
     noPick: 'The game has one road, so there is nothing to pick.',
     skipped: 'Part of the stroke was skipped: water or rock.',

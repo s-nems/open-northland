@@ -171,7 +171,7 @@ export const terrain = {
   tint: {
     palette: 'Tönungen',
     none: 'Ohne Tönung',
-    noneTip: 'Eintrag 0 der Farbtabelle: Der Pinsel nimmt die Tönung weg',
+    noneTip: 'Der Pinsel nimmt die Tönung weg: Der Boden bekommt seine eigene Farbe zurück',
     swatch: '{effect} (Tönung {entry})',
     count:
       '{count} verschiedene Farben aus der Tabelle des Spiels, gezeigt auf dem Untergrund unter dem Zeiger: {ground}.',
@@ -212,7 +212,7 @@ export const terrain = {
     lay: 'Straße',
     remove: 'Straße entfernen',
     width: 'Breite',
-    widthTip: 'Die Breite der Straße in Hexfeldern. Die Tasten [ und ] ändern sie',
+    widthTip: 'Die Breite der Straße in Hexfeldern, nicht in Feldern wie der Pinsel: Ein Feld sind zwei Hexfelder. Die Tasten [ und ] ändern sie',
     note: 'Im Spiel gibt es eine Straße, also gibt es nichts zu wählen. Die Straße liegt nur auf Land: Der Pinsel lässt Wasser und Fels aus.',
     noPick: 'Im Spiel gibt es eine Straße, also gibt es nichts zu übernehmen.',
     skipped: 'Ein Teil des Strichs wurde ausgelassen: Wasser oder Fels.',
