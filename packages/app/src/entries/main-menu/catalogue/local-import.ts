@@ -2,9 +2,10 @@ import { MapImportError } from '@open-northland/map-import/input';
 import { LocalImportError } from '../../../content/local-import/client.js';
 import type { LocalImportProgress, PreparedLocalImport } from '../../../content/local-import/convert.js';
 import { pickDesktopMap } from '../../../content/local-import/desktop.js';
+import { watchFileDrops } from '../../../content/local-import/drop.js';
 import type { LocalMapInput } from '../../../content/local-import/input.js';
 import { installLocalMap, reconvertLocalMap } from '../../../content/local-import/install.js';
-import { droppedLocalInput, LocalPickError, localFilePicker } from '../../../content/local-import/picker.js';
+import { LocalPickError, localFilePicker } from '../../../content/local-import/picker.js';
 import { loadMapConversionView } from '../../../content/local-import/view.js';
 import { MapStorageFullError } from '../../../content/map-source/installed.js';
 import type { InstalledMapStore } from '../../../content/map-source/store.js';
@@ -66,7 +67,6 @@ export function localImportControls(options: LocalImportControlsOptions) {
   progress.setAttribute('aria-label', text.converting.replace('{done} / {total}', ''));
   let active: AbortController | null = null;
   let disposed = false;
-  let dragDepth = 0;
   let saving = false;
   const scope = new AbortController();
   const failure = (error: unknown): void => {
@@ -166,62 +166,18 @@ export function localImportControls(options: LocalImportControlsOptions) {
   paintBusy();
   actions.append(cancel, manage);
   root.append(actions, status, progress, fileInput, folderInput);
-  const isFiles = (event: DragEvent): boolean => event.dataTransfer?.types.includes('Files') === true;
-  const resetDrop = (): void => {
-    dragDepth = 0;
-    options.target.classList.remove('is-file-drop');
-    menu.drop.classList.remove('is-active');
+  const showDrop = (over: boolean): void => {
+    options.target.classList.toggle('is-file-drop', over);
+    menu.drop.classList.toggle('is-active', over);
   };
-  options.target.addEventListener(
-    'dragenter',
-    (event) => {
-      if (!isFiles(event)) return;
-      event.preventDefault();
-      if (options.enabled?.() === false) return;
-      if (++dragDepth === 1) {
-        options.target.classList.add('is-file-drop');
-        menu.drop.classList.add('is-active');
-      }
-    },
-    { signal: scope.signal },
-  );
-  options.target.addEventListener(
-    'dragover',
-    (event) => {
-      if (!isFiles(event)) return;
-      event.preventDefault();
-      if (event.dataTransfer !== null)
-        event.dataTransfer.dropEffect = active === null && options.enabled?.() !== false ? 'copy' : 'none';
-    },
-    { signal: scope.signal },
-  );
-  options.target.addEventListener(
-    'dragleave',
-    (event) => {
-      if (!isFiles(event)) return;
-      if (--dragDepth <= 0) resetDrop();
-    },
-    { signal: scope.signal },
-  );
-  options.target.addEventListener(
-    'drop',
-    (event) => {
-      if (!isFiles(event)) return;
-      event.preventDefault();
-      resetDrop();
-      if (active !== null || options.enabled?.() === false || event.dataTransfer === null) return;
-      // Start enumeration during the event; cancellation also stops a directory walk.
-      const transfer = event.dataTransfer;
-      void run((signal) => {
-        if (desktopMaps() === null) return droppedLocalInput(transfer, signal);
-        const items = Array.from(transfer.items).filter((item) => item.kind === 'file');
-        const file = items.length === 1 ? items[0]?.getAsFile() : undefined;
-        if (file === undefined || file === null) throw new LocalPickError('one-input');
-        return pickDesktopMap(file, signal);
-      });
-    },
-    { signal: scope.signal },
-  );
+  watchFileDrops(options.target, {
+    enabled: () => options.enabled?.() !== false,
+    busy: () => active !== null,
+    hovering: showDrop,
+    // Start enumeration during the event; cancellation also stops a directory walk.
+    receive: (read) => void run(read),
+    signal: scope.signal,
+  });
   return {
     root,
     pickers: menu.root,
@@ -232,7 +188,7 @@ export function localImportControls(options: LocalImportControlsOptions) {
       menu.dispose();
       active?.abort();
       scope.abort();
-      resetDrop();
+      showDrop(false);
     },
   };
 }
