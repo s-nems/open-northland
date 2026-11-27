@@ -1443,7 +1443,7 @@ export const itGame = {
       birthsTip: 'Prima le figlie, poi i figli. Partorisce una donna sposata che ha una casa.',
       military: 'Militare',
       militaryTip:
-        'In caserma vanno solo gli uomini senza professione, prima i celibi. Nessuno viene tolto dal lavoro.',
+        'In caserma vanno solo gli uomini celibi senza professione. Nessuno viene tolto dal lavoro.',
       equipment: 'Equipaggiamento',
       equipmentTip:
         'Lo ricevono gli uomini adulti, anche i soldati. Gli attrezzi vanno solo a chi lavora in una professione.',
@@ -1640,6 +1640,15 @@ export const itGame = {
           },
           endless: 'attende soldati disarmati o uomini liberi',
           tip: "Un soldato senza arma viene armato per primo quando un'arma di questa classe è alla sua portata. Se non ce n'è, va in caserma un uomo adulto senza professione e senza incarichi.",
+        },
+        needsRecruitWeapon: {
+          counted: {
+            one: "{count} attende un'arma per una recluta",
+            few: '{count} attendono armi per le reclute',
+            many: '{count} attendono armi per le reclute',
+          },
+          endless: 'attende armi per le reclute',
+          tip: "Nessuno va in caserma finché un magazzino alla portata della caserma non ha un'arma di questa classe oltre a quelle che le reclute già attendono. Fabbrica armi o portale più vicino alla caserma.",
         },
       },
       outOfStock: "Esaurito. L'ordine riprende quando arrivano le merci.",

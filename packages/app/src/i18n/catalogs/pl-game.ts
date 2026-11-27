@@ -1407,8 +1407,7 @@ export const plGame = {
       births: 'Narodziny',
       birthsTip: 'Najpierw córki, potem synowie. Rodzi mężatka, która ma dom.',
       military: 'Wojsko',
-      militaryTip:
-        'Do koszar idą tylko mężczyźni bez zawodu, najpierw nieżonaci. Nikt nie jest zabierany z pracy.',
+      militaryTip: 'Do koszar idą tylko nieżonaci mężczyźni bez zawodu. Nikt nie jest zabierany z pracy.',
       equipment: 'Dodatki',
       equipmentTip:
         'Dostają dorośli mężczyźni, także żołnierze. Narzędzia tylko ci, którzy pracują w zawodzie.',
@@ -1598,6 +1597,15 @@ export const plGame = {
           },
           endless: 'czeka na żołnierzy bez broni lub wolnych mężczyzn',
           tip: 'Najpierw broń dostaje żołnierz bez broni, gdy broń tej klasy jest w jego zasięgu. Gdy takiego nie ma, do koszar idzie dorosły mężczyzna bez zawodu i bez zajęcia.',
+        },
+        needsRecruitWeapon: {
+          counted: {
+            one: '{count} czeka na broń dla rekruta',
+            few: '{count} czekają na broń dla rekrutów',
+            many: '{count} czeka na broń dla rekrutów',
+          },
+          endless: 'czeka na broń dla rekrutów',
+          tip: 'Nikt nie idzie do koszar, dopóki magazyn w zasięgu koszar nie ma broni tej klasy ponad tę, na którą czekają już rekruci. Zrób broń albo przenieś ją bliżej koszar.',
         },
       },
       outOfStock: 'Brak w magazynie. Polecenie zadziała, gdy towar się pojawi.',

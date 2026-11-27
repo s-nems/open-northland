@@ -1432,8 +1432,7 @@ export const enGame = {
       births: 'Births',
       birthsTip: 'Daughters first, then sons. A married woman with a home gives birth.',
       military: 'Military',
-      militaryTip:
-        'Only men without a profession go to the barracks, unmarried ones first. Nobody is taken from work.',
+      militaryTip: 'Only unmarried men without a profession go to the barracks. Nobody is taken from work.',
       equipment: 'Equipment',
       equipmentTip: 'Adult men receive it, soldiers too. Tools only go to those working in a profession.',
       work: 'Work',
@@ -1620,6 +1619,15 @@ export const enGame = {
           },
           endless: 'waits for bare soldiers or free men',
           tip: 'A soldier without a weapon is armed first when a weapon of this class lies in his reach. When there is none, an adult man with no profession and no errand goes to the barracks.',
+        },
+        needsRecruitWeapon: {
+          counted: {
+            one: '{count} waits for a weapon to recruit with',
+            few: '{count} wait for weapons to recruit with',
+            many: '{count} wait for weapons to recruit with',
+          },
+          endless: 'waits for weapons to recruit with',
+          tip: "Nobody goes to the barracks until a store within the barracks' reach holds a weapon of this class beyond those the recruits already wait for. Make weapons or move them closer to the barracks.",
         },
       },
       outOfStock: 'None in stock. The order works again once the goods arrive.',

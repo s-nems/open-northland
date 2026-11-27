@@ -53,24 +53,39 @@ describe('assistant status notes', () => {
   });
 
   it('follows recruits from the barracks to the weapon, then names what blocks the rest', () => {
-    const facts = { drilling: 1, arming: 1, weaponStocked: true };
+    const facts = { drilling: 1, arming: 1, weaponStock: 5 };
     // A class counter's rest waits for a bare soldier before a free man.
     expect(trainingNotes(finite(4), facts)).toEqual([
       { key: 'drilling', count: 1 },
       { key: 'fetchingWeapon', count: 1 },
       { key: 'needsSoldierOrMan', count: 2 },
     ]);
-    expect(trainingNotes(endless(), { drilling: 0, arming: 0, weaponStocked: true })).toEqual([
+    expect(trainingNotes(endless(), { drilling: 0, arming: 0, weaponStock: 5 })).toEqual([
       { key: 'needsSoldierOrMan', count: null },
     ]);
-    expect(trainingNotes(finite(2), { ...facts, weaponStocked: false })).toEqual([
+    expect(trainingNotes(finite(2), { ...facts, weaponStock: 0 })).toEqual([
       { key: 'drilling', count: 1 },
       { key: 'needsWeapon', count: 1 },
     ]);
   });
 
+  it('says the rest waits for a weapon while the stock holds none past the booked recruits', () => {
+    // Free men stand idle then: the dispatcher drafts nobody a weapon does not wait for.
+    expect(trainingNotes(endless(), { drilling: 0, arming: 0, weaponStock: 0 })).toEqual([
+      { key: 'needsRecruitWeapon', count: null },
+    ]);
+    expect(trainingNotes(endless(), { drilling: 0, arming: 2, weaponStock: 1 })).toEqual([
+      { key: 'fetchingWeapon', count: 2 },
+      { key: 'needsRecruitWeapon', count: null },
+    ]);
+    expect(trainingNotes(finite(3), { drilling: 1, arming: 0, weaponStock: 1 })).toEqual([
+      { key: 'drilling', count: 1 },
+      { key: 'needsRecruitWeapon', count: 2 },
+    ]);
+  });
+
   it('says an endless training counter waits only while nobody is booked', () => {
-    const idle = { drilling: 0, arming: 0, weaponStocked: null };
+    const idle = { drilling: 0, arming: 0, weaponStock: null };
     expect(trainingNotes(finite(3), idle)).toEqual([{ key: 'needsMen', count: 3 }]);
     expect(trainingNotes(endless(), idle)).toEqual([{ key: 'needsMen', count: null }]);
     expect(trainingNotes(endless(), { ...idle, drilling: 1 })).toEqual([{ key: 'drilling', count: 1 }]);

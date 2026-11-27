@@ -1545,7 +1545,7 @@ export const deGame = {
       birthsTip: 'Zuerst Töchter, dann Söhne. Eine verheiratete Frau mit Zuhause bekommt ein Kind.',
       military: 'Militär',
       militaryTip:
-        'Nur Männer ohne Beruf gehen in die Kaserne, unverheiratete zuerst. Niemand wird von der Arbeit abgezogen.',
+        'Nur unverheiratete Männer ohne Beruf gehen in die Kaserne. Niemand wird von der Arbeit abgezogen.',
       equipment: 'Ausrüstung',
       equipmentTip:
         'Erwachsene Männer erhalten sie, auch Soldaten. Werkzeug bekommen nur Männer, die in einem Beruf arbeiten.',
@@ -1749,6 +1749,15 @@ export const deGame = {
           },
           endless: 'wartet auf Soldaten ohne Waffe oder freie Männer',
           tip: 'Zuerst wird ein Soldat ohne Waffe bewaffnet, wenn eine Waffe dieser Klasse in seiner Reichweite liegt. Gibt es keinen, geht ein erwachsener Mann ohne Beruf und ohne Auftrag in die Kaserne.',
+        },
+        needsRecruitWeapon: {
+          counted: {
+            one: '{count} wartet auf eine Waffe für einen Rekruten',
+            few: '{count} warten auf Waffen für Rekruten',
+            many: '{count} warten auf Waffen für Rekruten',
+          },
+          endless: 'wartet auf Waffen für Rekruten',
+          tip: 'Niemand geht in die Kaserne, solange kein Lager in Reichweite der Kaserne eine Waffe dieser Klasse über die hinaus hat, auf die Rekruten schon warten. Stelle Waffen her oder bringe sie näher an die Kaserne.',
         },
       },
       outOfStock: 'Nichts vorrätig. Der Auftrag wird fortgesetzt, sobald die Waren eintreffen.',
