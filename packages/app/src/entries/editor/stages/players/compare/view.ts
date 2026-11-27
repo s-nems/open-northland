@@ -1,5 +1,10 @@
 import type { Seat } from '@open-northland/data/map-format';
-import { COMPARISON_RADIUS_HEXES, type ComparedSeat, lowestOf } from '@open-northland/editor/players';
+import {
+  COMPARISON_RADIUS_HEXES,
+  type ComparedSeat,
+  lowestOf,
+  MARKED_SHARE_OF_MEDIAN,
+} from '@open-northland/editor/players';
 import { GLYPH } from '../../../../../hud/dom/icons.js';
 import { button, element, setHidden, setTip, write } from '../../../../../hud/dom/parts/dom.js';
 import { bcp47Tag, formatMessage, pluralForm } from '../../../../../i18n/index.js';
@@ -123,7 +128,8 @@ export function createCompareView(deps: CompareViewDeps): CompareView {
   const tbody = element('tbody', '');
   table.append(thead, tbody);
   const note = element('p', 'editor-note');
-  write(note, own.note);
+  const share = new Intl.NumberFormat(tag, { style: 'percent' }).format(MARKED_SHARE_OF_MEDIAN);
+  write(note, formatMessage(own.note, { share }));
   body.append(empty, table, note);
   root.append(head, body);
 

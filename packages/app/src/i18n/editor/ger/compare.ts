@@ -49,5 +49,5 @@ export const compareWords = {
   place: 'Start setzen',
   pick: 'Diesen Start auf der Karte zeigen',
   position: '{hx}, {hy}',
-  note: 'Das Warnzeichen steht beim kleinsten Wert einer Spalte, wenn die Werte sich unterscheiden. Das ist ein Hinweis, kein Fehler: eine ungleiche Karte kann gewollt sein.',
+  note: 'Das Warnzeichen steht beim kleinsten Wert einer Spalte nur, wenn er unter {share} des mittleren Werts der Spalte liegt (die Hälfte der Spieler hat mehr, die Hälfte weniger). Das ist ein Hinweis, kein Fehler: eine ungleiche Karte kann gewollt sein.',
 } as const satisfies EditorMessages['players']['compare'];

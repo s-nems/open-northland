@@ -8,4 +8,12 @@ describe('the mark of a column', () => {
     expect(lowestOf([7])).toBeNull();
     expect(lowestOf([])).toBeNull();
   });
+
+  it('marks no value near the others: only one under a share of the column’s middle value', () => {
+    expect(lowestOf([17, 16, 17, 17, 17, 17])).toBeNull();
+    expect(lowestOf([265, 151, 78, 19, 133, 223])).toBe(19);
+    // The middle of an even count lies between its two middle values: 155, then 190.
+    expect(lowestOf([130, 200, 120, 180])).toBeNull();
+    expect(lowestOf([100, 200, 300, 180])).toBe(100);
+  });
 });

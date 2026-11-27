@@ -968,7 +968,9 @@ rywala” (hexes, with the rival's number; team mates and closed players do not 
 the walking route; where the ground joins no rival, „pieszo nie dojdzie” with the nearest one in a
 straight line). Everything is measured within 30 hexes of the start (an
 editor design value, `COMPARISON_RADIUS_HEXES` in `packages/editor/src/players/`). The lowest value of a column gets a
-warning sign and the word „najmniej” („najbliżej” for the distance), only when the values differ. A
+warning sign and the word „najmniej” („najbliżej” for the distance), only when it lies under 75% of the
+column's middle value, its median (`MARKED_SHARE_OF_MEDIAN`, an editor design value), so 16 beside 17
+marks nothing; the note under the table says the rule. A
 player without a start has the row „Bez miejsca startu.” with „Postaw start”, a closed player „Zamknięty:
 nie ma go w grze.”. A click on a row
 selects the player and centres the map pane on the start. The table is advice: it adds no Check row.

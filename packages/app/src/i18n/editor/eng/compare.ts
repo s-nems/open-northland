@@ -47,5 +47,5 @@ export const compareWords = {
   place: 'Place start',
   pick: 'Show this start on the map',
   position: '{hx}, {hy}',
-  note: 'The warning sign marks the lowest value of a column where the values differ. It is advice, not an error: an uneven map may be meant.',
+  note: 'The warning sign marks the lowest value of a column only where it is below {share} of the column’s middle value (half the players have more, half less). It is advice, not an error: an uneven map may be meant.',
 } as const;

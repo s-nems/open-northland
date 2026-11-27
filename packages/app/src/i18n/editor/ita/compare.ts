@@ -49,5 +49,5 @@ export const compareWords = {
   place: 'Posiziona la partenza',
   pick: 'Mostra questa partenza sulla mappa',
   position: '{hx}, {hy}',
-  note: 'Il segnale di avviso sta accanto al valore più basso di una colonna quando i valori differiscono. È un consiglio, non un errore: una mappa diseguale può essere voluta.',
+  note: 'Il segnale di avviso sta accanto al valore più basso di una colonna solo quando è sotto il {share} del valore centrale della colonna (metà dei giocatori ha di più, metà di meno). È un consiglio, non un errore: una mappa diseguale può essere voluta.',
 } as const satisfies EditorMessages['players']['compare'];

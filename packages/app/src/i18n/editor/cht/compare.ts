@@ -47,5 +47,5 @@ export const compareWords = {
   place: '放置起點',
   pick: '在地圖上顯示這個起點',
   position: '{hx}, {hy}',
-  note: '警告標記在一欄中數值不同時，標在最小的數值旁。這只是提示，不是錯誤：地圖不均衡可能是有意的。',
+  note: '只有當一欄中最小的數值低於該欄中間值的{share}時（一半玩家比它多，一半比它少），警告標記才會標在它旁邊。這只是提示，不是錯誤：地圖不均衡可能是有意的。',
 } as const satisfies EditorMessages['players']['compare'];

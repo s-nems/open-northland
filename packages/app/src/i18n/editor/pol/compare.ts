@@ -49,5 +49,5 @@ export const compareWords = {
   place: 'Postaw start',
   pick: 'Pokaż ten start na mapie',
   position: '{hx}, {hy}',
-  note: 'Znak ostrzeżenia stoi przy najmniejszej wartości w kolumnie, gdy wartości się różnią. To podpowiedź, nie błąd: nierówna mapa może być zamierzona.',
+  note: 'Znak ostrzeżenia stoi przy najmniejszej wartości w kolumnie tylko wtedy, gdy jest niższa niż {share} wartości środkowej kolumny (połowa graczy ma więcej, połowa mniej). To podpowiedź, nie błąd: nierówna mapa może być zamierzona.',
 } as const satisfies EditorMessages['players']['compare'];
