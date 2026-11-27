@@ -128,6 +128,25 @@ describe('saving the open map into the web library', () => {
     ]);
   });
 
+  it('writes a mark a save dropped back once its warning fires again, the meta document untouched', async () => {
+    const { storage, open } = watchedStorage();
+    const model = copiedModel();
+    const kept = { check: 'rules.unusedGroup', subject: '/map' };
+    const stale = { check: 'rules.unusedGroup', subject: '/g9' };
+    model.setMeta({ ...model.meta, intended: [kept, stale] }, []);
+    let firing = [kept];
+    const saver = saverOf(model, false, () => directLink(open), {
+      keptMarks: (intended) =>
+        intended.filter((mark) => firing.some((each) => each.subject === mark.subject)),
+    });
+    await saver.save();
+    // The fix of the stale mark's warning undone: it fires again, and an edit elsewhere is saved.
+    firing = [kept, stale];
+    raise(model, 77);
+    await saver.save();
+    expect((await storedMap(storage, COPY_ID)).meta.intended).toEqual([kept, stale]);
+  });
+
   it('stores a terrain a resize put in place whole, at its new size', async () => {
     const { storage, open } = watchedStorage();
     const model = copiedModel();

@@ -113,12 +113,16 @@ export function createMapSaver(deps: MapSaverDeps): MapSaver {
   /** The meta document as a save writes it. */
   const savedMeta = (meta: MetaDocument): MetaDocument =>
     deps.keptMarks === undefined ? meta : { ...meta, intended: deps.keptMarks(meta.intended) };
-  /** What changed since the last save the store took, the meta document too while a save would drop
-   *  some of its marks, whether or not it changed. */
+  /** The intended marks of the meta document the store holds, as the last save the store took wrote
+   *  them; null for a map it holds nothing of. */
+  let storedMarks: MetaDocument['intended'] | null = deps.stored ? model.meta.intended : null;
+  /** What changed since the last save the store took, the meta document too whenever the marks a save
+   *  keeps differ from those the store holds, or the store holds none, whether or not it changed. */
   const changes = (): PostedChange[] => {
     const edited = model.edited(savedGeneration);
-    const drops = savedMeta(model.meta).intended.length !== model.meta.intended.length;
-    const meta = drops && !edited.some(({ document }) => document === 'meta');
+    const marks = savedMeta(model.meta).intended;
+    const moved = storedMarks === null || !sameMarks(marks, storedMarks);
+    const meta = moved && !edited.some(({ document }) => document === 'meta');
     const posted: readonly EditedDocument[] = meta
       ? [{ subMap: null, document: 'meta', lanes: [], dictionaries: [] }, ...edited]
       : edited;
@@ -249,9 +253,10 @@ export function createMapSaver(deps: MapSaverDeps): MapSaver {
     restore: boolean,
   ): Promise<SaveOutcome> => {
     const stamp = deps.stamp();
+    const posted = changes();
     const response = await ask({
       revision: deps.revision(),
-      changes: changes(),
+      changes: posted,
       assets: assetsToSend(copy !== undefined),
       stamp,
       ...(copy === undefined ? {} : { copy }),
@@ -265,6 +270,8 @@ export function createMapSaver(deps: MapSaverDeps): MapSaver {
       return { saved: false, failure };
     }
     if (copy === undefined) {
+      const meta = posted.find((change) => change.document === 'meta');
+      if (meta?.document === 'meta') storedMarks = meta.meta.intended;
       savedGeneration = at;
       savedState = state;
       wasUnsaved = unsaved();
@@ -387,6 +394,14 @@ export function createMapSaver(deps: MapSaverDeps): MapSaver {
       link = null;
     },
   };
+}
+
+/** Whether two lists hold the same marks in the same order. */
+function sameMarks(a: MetaDocument['intended'], b: MetaDocument['intended']): boolean {
+  return (
+    a.length === b.length &&
+    a.every((mark, at) => mark.check === b[at]?.check && mark.subject === b[at]?.subject)
+  );
 }
 
 /** A save worker of this page. */
