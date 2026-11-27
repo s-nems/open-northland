@@ -1,7 +1,7 @@
 import { setDisabled, setHidden } from '../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../i18n/editor/index.js';
 import { messages } from '../../../i18n/index.js';
-import { createMapFields, holdWhileRefused, type MapFieldValues } from '../first-screen/new-map-dialog.js';
+import { createMapFields, type MapFieldValues } from '../first-screen/new-map-dialog.js';
 import { openEditorDialog } from '../shell/dialog.js';
 import { createNote } from '../shell/note.js';
 import type { GroundSwatch } from '../view/ground-swatches.js';
@@ -50,7 +50,6 @@ export function openSubMapDialog(deps: SubMapDialogDeps): { close(): void } {
       },
     },
   });
-  holdWhileRefused(dialog.primary);
   const nameNote = createNote(true);
   const naming = { caption: own.name, name: deps.name };
   const fields = createMapFields(words, deps.swatches, naming, () => settle());

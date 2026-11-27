@@ -3,7 +3,6 @@ import type { MapKind } from '@open-northland/editor/players';
 import {
   button,
   element,
-  isDisabled,
   setAttribute,
   setColourVar,
   setDisabled,
@@ -288,7 +287,6 @@ export function openNewMapDialog(deps: NewMapDialogDeps): { close(): void } {
       },
     },
   });
-  holdWhileRefused(dialog.primary);
   const label = element('h3', 'editor-first__label');
   write(label, own.kind);
   const kinds = choiceRow(
@@ -324,17 +322,4 @@ export function openNewMapDialog(deps: NewMapDialogDeps): { close(): void } {
   }
 
   return dialog;
-}
-
-/** A primary button held by `setDisabled` keeps its dialog open: its press does nothing. */
-export function holdWhileRefused(primary: HTMLButtonElement): void {
-  primary.addEventListener(
-    'click',
-    (event) => {
-      if (!isDisabled(primary)) return;
-      event.preventDefault();
-      event.stopImmediatePropagation();
-    },
-    { capture: true },
-  );
 }

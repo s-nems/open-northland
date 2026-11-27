@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { type DialogActions, openEditorDialog } from '../../../../src/entries/editor/shell/dialog.js';
-import { setTip } from '../../../../src/hud/dom/parts/dom.js';
+import { setDisabled, setTip } from '../../../../src/hud/dom/parts/dom.js';
 import { TIP_DELAY_MS } from '../../../../src/hud/dom/parts/tip-layer.js';
 
 beforeEach(() => {
@@ -88,6 +88,18 @@ describe('a dialog that asks', () => {
     enter(field);
     expect(ran).toEqual([]);
     expect(closed).not.toHaveBeenCalled();
+  });
+
+  it('stays open on a press of the primary button its owner holds, and on Enter', () => {
+    const { dialog, ran, closed, field } = asking();
+    setDisabled(dialog.primary, true);
+    dialog.primary.click();
+    enter(field);
+    expect(ran).toEqual([]);
+    expect(closed).not.toHaveBeenCalled();
+    setDisabled(dialog.primary, false);
+    dialog.primary.click();
+    expect(ran).toEqual(['remove']);
   });
 
   it('opens on the cancel button for a choice that takes something away, and Enter cancels', () => {

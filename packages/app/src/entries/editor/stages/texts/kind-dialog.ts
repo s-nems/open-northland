@@ -3,7 +3,7 @@ import type { History } from '@open-northland/editor/history';
 import type { MapModel } from '@open-northland/editor/model';
 import type { MapKind, SeatControl } from '@open-northland/editor/players';
 import { changeKind, commitKindChange, type KindChange } from '@open-northland/editor/texts';
-import { element, isDisabled, setDisabled, write } from '../../../../hud/dom/parts/dom.js';
+import { element, setDisabled, write } from '../../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { bcp47Tag, formatMessage, messages, type PluralForms, pluralForm } from '../../../../i18n/index.js';
 import { type EditorDialog, openEditorDialog } from '../../shell/dialog.js';
@@ -184,16 +184,6 @@ export function openKindDialog(deps: KindDialogDeps): EditorDialog {
   if (change.refused !== null) {
     write(note, words.shell.noFreeId);
     setDisabled(dialog.primary, true);
-    // A held button keeps the dialog open: its press does nothing.
-    dialog.primary.addEventListener(
-      'click',
-      (event) => {
-        if (!isDisabled(dialog.primary)) return;
-        event.preventDefault();
-        event.stopImmediatePropagation();
-      },
-      { capture: true },
-    );
     dialog.body.append(note);
     return dialog;
   }

@@ -18,15 +18,7 @@ import {
   previewResize,
   type ResizePreview,
 } from '@open-northland/editor/terrain';
-import {
-  button,
-  element,
-  isDisabled,
-  setAttribute,
-  setDisabled,
-  setTip,
-  write,
-} from '../../../../hud/dom/parts/dom.js';
+import { button, element, setAttribute, setDisabled, setTip, write } from '../../../../hud/dom/parts/dom.js';
 import { quietTextField } from '../../../../hud/dom/parts/text-field.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { bcp47Tag, formatMessage, messages, type PluralForms, pluralForm } from '../../../../i18n/index.js';
@@ -105,16 +97,6 @@ export function openResizeDialog(deps: ResizeDialogDeps): { close(): void } {
     },
   });
   const { primary } = dialog;
-  // A held button keeps the dialog open: its press does nothing.
-  primary.addEventListener(
-    'click',
-    (event) => {
-      if (!isDisabled(primary)) return;
-      event.preventDefault();
-      event.stopImmediatePropagation();
-    },
-    { capture: true },
-  );
   // The list tells the map as it stands; any change of it, an undo too, makes it stale.
   const stopListening = model.listen(() => dialog.close());
 

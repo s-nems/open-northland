@@ -1,4 +1,4 @@
-import { button, element, write } from '../../../hud/dom/parts/dom.js';
+import { button, element, isDisabled, write } from '../../../hud/dom/parts/dom.js';
 import { attachTipLayer } from '../../../hud/dom/parts/tip-layer.js';
 import { createHudPlane } from '../../../hud/dom/root.js';
 import { createHudWindow } from '../../../hud/dom/window.js';
@@ -53,7 +53,8 @@ export interface EditorDialog {
 
 /** An open dialog whose foot its `actions` made. */
 export interface AskingDialog extends EditorDialog {
-  /** The primary button, for an owner that relabels or refuses it while the dialog is open. */
+  /** The primary button, for an owner that relabels or holds it while the dialog is open: a held one
+   *  (`setDisabled`) keeps the dialog open and does nothing on its press or on Enter. */
   readonly primary: HTMLButtonElement;
 }
 
@@ -136,6 +137,7 @@ export function openEditorDialog(spec: EditorDialogSpec): EditorDialog | AskingD
     const action = button(primary ? 'on-button on-button--primary' : 'on-button');
     write(action, label);
     action.addEventListener('click', () => {
+      if (isDisabled(action)) return;
       close();
       run();
     });
