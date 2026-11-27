@@ -1,11 +1,8 @@
 import { IDBFactory, IDBKeyRange } from 'fake-indexeddb';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { CONTENT_NAMES } from '../../../../../editor/test/fixtures/map.js';
-import { LOWERING } from '../../../../../editor/test/io/support.js';
+import { CONTENT_NAMES, SUB_MAP } from '../../../../../editor/test/fixtures/map.js';
 import { createInstalledMapStore } from '../../../../src/content/map-source/store.js';
-import { createLibraryClient, type LibraryLink } from '../../../../src/entries/editor/library/client.js';
-import type { LibraryResponse } from '../../../../src/entries/editor/library/protocol.js';
-import { type LibraryPort, serveLibrary } from '../../../../src/entries/editor/library/serve.js';
+import { loadMapDocuments } from '../../../../src/entries/editor/save/documents.js';
 import type { SaveStore } from '../../../../src/entries/editor/save/serve.js';
 import {
   COPY_ID,
@@ -18,30 +15,22 @@ import {
   storeRevision,
   watchedStorage,
 } from '../save/support.js';
+import { libraryClientOver } from './support.js';
 
 const DUPLICATE_ID = '2c3d4e5f-6071-4b8c-9d0e-1f2a3b4c5d6e';
-const DUPLICATE = { id: DUPLICATE_ID, made: SAVED, pack: PACK, title: { pol: 'Dolina (kopia)' } };
+const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3]);
 
-/** A link that runs the library worker's server in this thread, every message cloned as a post
- *  clones it. */
-function libraryLink(open: () => SaveStore): LibraryLink {
-  let receive: (response: LibraryResponse) => void = () => undefined;
-  const port: LibraryPort = {
-    postMessage: (message, transfer = []) => {
-      const moved = structuredClone(message, { transfer });
-      queueMicrotask(() => receive(moved));
-    },
-    onmessage: null,
-  };
-  serveLibrary(port, { open, now: () => Date.parse(SAVED.at) });
-  return {
-    post: (request, transfer = []) => port.onmessage?.({ data: structuredClone(request, { transfer }) }),
-    listen(onResponse) {
-      receive = onResponse;
-    },
-    close: () => undefined,
-  };
+/** The fixture copy, its sub-map included, with a picture among its files, saved into the library. */
+async function savedWithPicture(open: () => SaveStore): Promise<void> {
+  const model = copiedModel();
+  const id = model.assetFiles.put({ type: 'image/png', bytes: PNG });
+  model.setMeta(
+    { ...model.meta, assets: [{ id, type: 'image/png', bytes: PNG.byteLength, width: 1, height: 1 }] },
+    ['texts'],
+  );
+  await saverOf(model, false, () => directLink(open)).save();
 }
+const DUPLICATE = { id: DUPLICATE_ID, made: SAVED, pack: PACK, title: { pol: 'Dolina (kopia)' } };
 
 describe('a library map opened in the worker', () => {
   beforeEach(() => {
@@ -50,21 +39,19 @@ describe('a library map opened in the worker', () => {
   });
   afterEach(() => vi.unstubAllGlobals());
 
-  it('arrives decoded and checked, its lanes moved out of the worker, and none once the map is gone', async () => {
+  it('arrives as the page reads it, sub-maps and files included, its lanes moved, and none once the map is gone', async () => {
     const { storage, open } = watchedStorage();
-    await saverOf(copiedModel(), false, () => directLink(open)).save();
-    const client = createLibraryClient({
-      connect: () => libraryLink(open),
-      content: LOWERING,
-      names: CONTENT_NAMES,
-      desktopPort: () => null,
-      revision: storeRevision,
-    });
+    await savedWithPicture(open);
+    const store = createInstalledMapStore(storage, { budget: null });
+    const [record] = await store.list();
+    if (record === undefined) throw new Error('the map was not stored');
+    const client = libraryClientOver(open);
     const loaded = await client.load(COPY_ID);
-    if (loaded.map === null) throw new Error('the saved map does not open');
-    const stored = await storedMap(storage, COPY_ID);
-    expect(loaded.map.meta).toEqual(stored.meta);
-    expect(loaded.map.main.terrain.elevation).toEqual(stored.map.main.terrain.elevation);
+    const onPage = await loadMapDocuments(COPY_ID, CONTENT_NAMES, store.fetchFor(record));
+    if (loaded.map === null || onPage.map === null) throw new Error('the saved map does not open');
+    expect(loaded).toEqual(onPage);
+    expect([...loaded.map.subMaps.keys()]).toEqual([SUB_MAP]);
+    expect(loaded.assets.size).toBe(1);
     expect(loaded.map.main.terrain.elevation).toBeInstanceOf(Uint8Array);
     await createInstalledMapStore(storage, { budget: null }).remove(COPY_ID);
     expect(await client.load(COPY_ID)).toEqual({ map: null, missing: [] });
@@ -85,13 +72,7 @@ describe('a copy of a library map', () => {
     const [source] = await library.list();
     if (source === undefined) throw new Error('the map was not stored');
     const before = await storedMap(storage, COPY_ID);
-    const copier = createLibraryClient({
-      connect: () => libraryLink(open),
-      content: LOWERING,
-      names: CONTENT_NAMES,
-      desktopPort: () => null,
-      revision: storeRevision,
-    });
+    const copier = libraryClientOver(open);
     expect(await copier.copy(COPY_ID, source.revision, DUPLICATE)).toEqual({
       copied: true,
       mapId: DUPLICATE_ID,
@@ -113,19 +94,28 @@ describe('a copy of a library map', () => {
     expect((await storedMap(storage, COPY_ID)).files).toEqual(before.files);
   });
 
+  it('keeps every file of the map: its documents, its sub-maps and its pictures', async () => {
+    const { storage, open } = watchedStorage();
+    await savedWithPicture(open);
+    const library = createInstalledMapStore(storage, { budget: null });
+    const [source] = await library.list();
+    if (source === undefined) throw new Error('the map was not stored');
+    expect(await libraryClientOver(open).copy(COPY_ID, source.revision, DUPLICATE)).toMatchObject({
+      copied: true,
+    });
+    const copied = (await library.list()).find((record) => record.mapId === DUPLICATE_ID);
+    expect([...(copied?.suffixes ?? [])].sort()).toEqual([...source.suffixes].sort());
+    expect(source.suffixes.some((suffix) => suffix.startsWith('.sub-'))).toBe(true);
+    expect(source.suffixes.some((suffix) => suffix.startsWith('.asset-'))).toBe(true);
+  });
+
   it('copies nothing of a map changed, removed or moved into the bin since the list showed it', async () => {
     const { storage, open } = watchedStorage();
     await saverOf(copiedModel(), false, () => directLink(open)).save();
     const library = createInstalledMapStore(storage, { budget: null });
     const [source] = await library.list();
     if (source?.editor === undefined) throw new Error('the map was not stored');
-    const copier = createLibraryClient({
-      connect: () => libraryLink(open),
-      content: LOWERING,
-      names: CONTENT_NAMES,
-      desktopPort: () => null,
-      revision: storeRevision,
-    });
+    const copier = libraryClientOver(open);
     expect(await copier.copy(COPY_ID, storeRevision(), DUPLICATE)).toEqual({
       copied: false,
       failure: { kind: 'changed' },
@@ -149,13 +139,7 @@ describe('a copy of a library map', () => {
       ...open(),
       store: { ...library, fetchFor: () => async () => new Response('{', { status: 200 }) },
     };
-    const copier = createLibraryClient({
-      connect: () => libraryLink(() => broken),
-      content: LOWERING,
-      names: CONTENT_NAMES,
-      desktopPort: () => null,
-      revision: storeRevision,
-    });
+    const copier = libraryClientOver(() => broken);
     expect(await copier.copy(COPY_ID, source.revision, DUPLICATE)).toEqual({
       copied: false,
       failure: { kind: 'unreadable' },

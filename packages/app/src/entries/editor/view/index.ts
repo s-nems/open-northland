@@ -9,6 +9,7 @@ import type { ContentIr } from '../../../content/ir/rows.js';
 import { mapContentNamesOf } from '../../../content/map/loader.js';
 import { inBin, installedMapStore, loadMapSources } from '../../../content/map-source/index.js';
 import { loadVertexPalette } from '../../../content/vertex-palette.js';
+import { diag } from '../../../diag/index.js';
 import { createGoodIconPainter } from '../../../hud/dom/good-art.js';
 import { mountHudDomRoot } from '../../../hud/dom/root.js';
 import { displayViewOf, uiScaleFor } from '../../../hud/ui-scale.js';
@@ -116,7 +117,12 @@ export async function openMapView(
   });
   // A worker that fails leaves the map to the page's own thread, so the author's map always opens.
   const opened = await openMapForEditing(mapId, names, copyStamp, (id) =>
-    library.load(id).catch(() => servedMap(id, names)),
+    library.load(id).catch((error: unknown) => {
+      diag.warn('content', `map ${id} opens on the page's thread: the library worker failed`, {
+        error: String(error),
+      });
+      return servedMap(id, names);
+    }),
   );
   if (opened.model === null) {
     library.dispose();
