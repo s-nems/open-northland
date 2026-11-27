@@ -365,8 +365,9 @@ briefing page and checks the page keeps every other block, picture and view of t
 edit, its undo and its redo, uploads a picture, undoes and redoes each (after Esc in a cell too),
 chooses a slot's entry again and checks it made no step, follows „Gdzie”, „Zmień w Regułach” and the
 trail's way back, and undoes back across stages to the rule's name. Last it saves: the map the pass
-edited is a copy of the game's, so the first Ctrl+S says so and stores nothing, the second stores
-the copy as the author's own map under its copy name, which the top bar and the toast show; a
+edited is a copy of the game's, whose save state counts its unsaved changes once edited; the first
+Ctrl+S stores the copy as the author's own map under its copy name, which the top bar and the toast
+show, the toast saying it saves itself from then on; a
 player's name typed and left in its field shows as unsaved until Esc puts it back, and typed again
 makes the way out ask first; nothing saves on its own while the pass waits past the autosave's quiet
 spell without an edit, a further edit saves on its own with no key pressed, the reloaded page opens
@@ -375,7 +376,10 @@ and the copy's first sub-map starts; with every write refused inside the save wo
 „Nie zapisano” with one toast, its popover names the cause and the unsaved count, and the way out asks
 first, and once writes are taken again the next edit saves with „Mapa zapisana.”; „Moje mapy” lists the
 copy, „Powiel” adds a card, „Usuń” moves the duplicate into the bin with the keyboard kept on a card,
-„Przywróć” in the bin brings it back and closing gives the keyboard back to „Moje mapy”; once the copy's record is taken out of the library a save says the map
+„Przywróć” in the bin brings it back, Esc in „Opróżnić kosz?” closes the question and leaves the
+library open, and closing gives the keyboard back to „Moje mapy”; once another window moved the map
+into the bin an autosave says so and offers „Przywróć i zapisz”, taken out elsewhere the next edit
+saves on its own, and moved in again „Przywróć i zapisz” takes it out with the edits; once the copy's record is taken out of the library a save says the map
 was removed and offers „Zapisz jako nową mapę” alone, which holds the editor (an undo reaches
 nothing) until the new map opens with the last edit; the copies then leave the library, which the
 context held alone. A map fails on any check that does not hold, the keyboard falling to the page

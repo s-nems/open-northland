@@ -154,7 +154,10 @@ author can delete some, and „Spróbuj ponownie” (primary). Any other failure
 zapisać mapy.” with the same lines and buttons, its technical text folded under „Szczegóły”. A map
 saved in another window since says that „Moje mapy” now holds that window's version and offers
 „Zapisz jako nową mapę” and „Wczytaj zapisaną wersję”; a map removed since says so and offers
-„Zapisz jako nową mapę” alone. Neither claims a last save is intact. While such a copy saves the
+„Zapisz jako nową mapę” alone. Neither claims a last save is intact. A map moved into the bin
+since says so, keeps its last save intact and offers „Przywróć i zapisz”, which takes it out of the
+bin with the edits, and „Zapisz jako nową mapę”; once it is back, restored here or elsewhere, the next
+save goes through. While such a copy saves the
 editor holds still: the map and the panels take no input, the save state says „Zapisuję kopię…”, and
 the copy opens once it is stored; a refused copy lets the editor go with its cause in the popover.
 
