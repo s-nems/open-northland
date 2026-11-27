@@ -363,7 +363,7 @@ make two packages unsafe to run at the same time. Only the integrator edits the 
 | M5-02a | Starts and kits | medium | M5-01, M2-04b, M2-08, S3 | - | no | done |
 | M5-02b | Units, families, deleting a seat | medium | M5-02a | - | no | done |
 | M5-02c | Buildings and people in the Objects stage | small | M5-02b, M4-01 | - | no | todo |
-| M5-03 | Computer plan tab | medium | M5-01, M6-02, M6-04 | - | no | todo |
+| M5-03 | Computer plan tab | medium | M5-01, M6-02, M6-04 | - | no | done |
 | M5-04 | Start comparison | medium | M5-02a, M3-01a | - | no | todo |
 | M6-01a | Rules model | medium | M2-03, M0-D1 (S4 part) | - | no | done |
 | M6-01b | Rule operations | medium | M6-01a | - | no | done |
@@ -542,34 +542,6 @@ start (UI.md section 4).
   and the chip „20 dzikie” were not built in Gracze, which has no per-unit view: UI.md places them in a
   unit's properties (the owner's ruling: the package that builds them lands both). The corpus holds no
   player-20 building or person, only animals.
-
-#### M5-03 Computer plan tab (medium)
-Goal: the per-seat conditions and tasks in sentence form, named conditions over the slots the format
-stores (FORMAT.md "Computer seats"), times in mm:ss.
-- Read: RULES.md section 6.
-- Verify: round trip of every corpus AI table in `npm run test:content`; a unit test that picking a
-  signal moves the condition to its slot and rewrites the task references; preview.
-- From M1-06a: the corpus lifts to 702 computer seats with 1,228 conditions and 2,352 tasks
-  (`liftComputer`, `packages/map-import/src/script/computer.ts`). 12 second condition lines for a
-  slot are dropped on 2 maps and one `not` keeps its first slot; no reference or combinator lifts as
-  `never`. An `onExternal` condition registers the signal `sg<slot>` of its slot as a
-  `SetExternalFlag` line does: 53 signals over the corpus. A seat's undecoded `[AIData]` lines are its
-  `unparsed` (none in the corpus has a seat).
-- From M6-04: the slot popovers are `stages/rules/slots/`: `choiceList` (search from 9 entries, the
-  arrows), `typedValue` (number or mm:ss, bounds said, a value past one taken only on the second
-  confirm), `slotChoices` for the lists of a field kind, `pickPlace` (`slots/map-picks.ts`) for a new
-  place picked on the map and named, as one step with the field. `slotPick` reads a rule line's
-  field; a computer task's field needs its own small table into the same picks. New signals take
-  `addSignal` (lowest free slot 0..99 among the signals).
-- From M6-07: the signal form (`stages/rules/signals/signal-form.ts`) lists the computer conditions
-  that wait for a signal (`signalWaits` in `signals/links.ts`: `onExternal` at the signal's slot) as
-  plain lines, each saying „nadany na starcie” and whether a rule the game plays sends it to that
-  seat, under the note `rules.things.computerLater`; make each line a link into the plan and drop the
-  note once the plan exists.
-- From M6-08: the place and group forms (`stages/rules/places/form.ts`, `groups/form.ts`) name the
-  computer seats whose plan uses the thing (`computerUsers`, `computerSeats` in
-  `stages/rules/things/lines.ts`) in one plain line under the same note, and deleting the thing says
-  the plan loses it; make those links too.
 
 #### M5-04 Start comparison (medium)
 Goal: per start, buildable space, trees, stone, deposits, fish and walking distance to rivals.
