@@ -41,6 +41,8 @@ export async function passRules(pass) {
   await passSearch(pass);
   await passFolders(pass);
   await passEnding(pass);
+  await passEndingChoice(pass);
+  await passRecipe(pass);
 
   // The map pane shows the marks; a narrow window opens with it hidden.
   if ((await boxOf(page, '.editor-view')) === null) await page.keyboard.press('m');
@@ -195,6 +197,105 @@ async function passEnding({ page, fail, shot }) {
   if (!listed.includes(` ${verdicts} `)) fail(`rules: „Pokaż je” lists „${listed}” of ${verdicts} rules`);
   await shot('rules-ending');
   await page.locator('.editor-rules__countactions .editor-rules__link:visible').last().click();
+}
+
+/** The main map's ending and the folders and goal table rows it stands on. */
+const endingState = () => {
+  const { model } = window.__opennorthlandEditor;
+  const { script } = model.main;
+  return JSON.stringify({
+    ending: model.meta.ending,
+    folders: script.folders.length,
+    goals: script.goals ?? [],
+  });
+};
+/** Picks the choice of the dropdown keyed `key` whose label starts with `label`. */
+async function pickChoice(page, key, label) {
+  await page.locator(`[data-key="${key}"]`).click();
+  await page
+    .locator(`[data-key="${key}"] ~ [role="listbox"] [role="option"]`, { hasText: label })
+    .first()
+    .click();
+}
+/** The labels of the main map's ending choices, as the Gracze stage words them. */
+const ENDING_LABELS = {
+  eliminate: { skirmish: 'Ostatni na mapie', scenario: 'Pokonanie rywali' },
+  goods: 'Towary',
+  inhabitants: 'Mieszkańcy',
+  soldiers: 'Mieszkańcy',
+  timeLimit: 'Limit czasu',
+  ownRules: 'Własne reguły',
+};
+
+/** „Jak kończy się gra” takes another choice, which writes what it writes as one step and opens its
+ *  detail, and the choice the map had back, which leaves the ending, its folders and rows as they were. */
+async function passEndingChoice({ page, fail, shot }) {
+  const kind = await page.evaluate(() => window.__opennorthlandEditor.model.meta.kind);
+  const before = await page.evaluate(endingState);
+  const { choice } = JSON.parse(before).ending;
+  const back = choice === 'eliminate' ? ENDING_LABELS.eliminate[kind] : ENDING_LABELS[choice];
+  const other =
+    kind === 'scenario' && choice !== 'timeLimit'
+      ? 'Limit czasu'
+      : choice === 'goods'
+        ? 'Mieszkańcy'
+        : 'Towary';
+  await pickChoice(page, 'ending.choice', other);
+  const changed = await page.evaluate(endingState);
+  if (changed === before) fail(`rules: choosing „${other}” leaves how the match ends as it was`);
+  if ((await page.locator('.editor-rules__ending-detail:visible').count()) === 0)
+    fail(`rules: choosing „${other}” does not open the ending's detail`);
+  await shot('rules-ending-choice');
+  await keyboardStays(page, fail, 'rules: an ending chosen');
+  await pickChoice(page, 'ending.choice', back);
+  const after = await page.evaluate(endingState);
+  if (after !== before) fail(`rules: choosing „${back}” again leaves ${after} for ${before}`);
+}
+
+/** The count of the main map's rules. */
+const ruleCount = () =>
+  window.__opennorthlandEditor.model.main.script.folders.reduce(
+    (count, folder) => count + folder.rules.length,
+    0,
+  );
+/** Whether the map holds `count` rules, as `want` says. */
+const holdsRules = ({ count, want }) =>
+  (window.__opennorthlandEditor.model.main.script.folders.reduce(
+    (all, folder) => all + folder.rules.length,
+    0,
+  ) ===
+    count) ===
+  want;
+
+/** „Gotowe reguły” writes „Odprawa na start” from its form as one step: its rule opens in the list, and an
+ *  undo and a redo take it back and forth. The pass saves the map with it. */
+async function passRecipe(pass) {
+  const { page, fail, shot } = pass;
+  const before = await page.evaluate(ruleCount);
+  await page.locator('.editor-rules__tools .on-button', { hasText: 'Gotowe reguły' }).click();
+  if ((await page.locator('.editor-recipes__card:visible').count()) === 0) {
+    fail('rules: „Gotowe reguły” shows no recipes');
+    return;
+  }
+  await shot('rules-recipes');
+  await page.locator('.editor-recipes__card[data-recipe="opening"]').click();
+  await page.locator('[data-key="recipe.opening.page.body"]').fill(`Odprawa${CHANGED_SUFFIX}`);
+  if ((await page.locator('.editor-recipe__preview li:visible').count()) !== 1)
+    fail('rules: „Odprawa na start” previews no rule');
+  await shot('rules-recipe-form');
+  await page.locator('.editor-recipe__create').click();
+  if (!(await holdsSoon(page, holdsRules, { count: before + 1, want: true }))) {
+    fail('rules: „Utwórz reguły” wrote no rule');
+    return;
+  }
+  const row = page.locator('.editor-rules__row[aria-current="true"]');
+  if (((await row.textContent()) ?? '').includes('Odprawa na start') === false)
+    fail('rules: the rule the recipe wrote does not open in the list');
+  await keyboardStays(page, fail, 'rules: a recipe written');
+  await shot('rules-recipe-made');
+  await undoRedo(pass, 'rules: a recipe', 'rules', holdsRules, { count: before + 1 });
+  // The recipe's new page stays with its rule, and „Odprawy” lists it.
+  pass.facts.pages += 1;
 }
 
 /** The numbers of the first rule shown in the mission objectives without a text and of the first whose
