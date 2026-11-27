@@ -17,6 +17,10 @@ type Family = ScriptDocument['families'][number];
 /** A node is two half-node steps across (model/region.ts). */
 const STEPS_PER_NODE = 2;
 
+/** The most things a selection holds and a copy takes, so that what is done with them all at once, a
+ *  move, a copy or a paste, keeps to the time of a large brush stroke. */
+export const MOST_SELECTED = 100_000;
+
 /** Objects of a scope a selection holds: landscape objects and shoals by the node they stand on, as an
  *  index into the node lanes, and units by id. */
 export interface ObjectSet {
@@ -119,10 +123,12 @@ export const copiedCount = (copied: CopiedObjects): number =>
 
 /**
  * What `set` holds on `scope` as a copy, its anchor the node nearest the middle of the box its things
- * take; null for an empty set. Units keep every field the format stores. Its cost is the set, the shoals
- * and a pass over the units and the family links.
+ * take; `nothing` for an empty set and `tooMany` for one of more than {@link MOST_SELECTED} things. Units
+ * keep every field the format stores. Its cost is the set, the shoals and a pass over the units and the
+ * family links.
  */
-export function copyObjects(scope: MapScopeModel, set: ObjectSet): CopiedObjects | null {
+export function copyObjects(scope: MapScopeModel, set: ObjectSet): CopiedObjects | 'nothing' | 'tooMany' {
+  if (setSize(set) > MOST_SELECTED) return 'tooMany';
   const { terrain, script } = scope;
   const { lanes, names } = terrain;
   const nodeWidth = terrain.width * HALF_CELLS_PER_CELL;
@@ -144,15 +150,20 @@ export function copyObjects(scope: MapScopeModel, set: ObjectSet): CopiedObjects
       : [],
   );
   const units = script.units.flatMap((unit) => (set.units.has(unit.id) ? [{ at: unit, thing: unit }] : []));
-  const all: readonly { readonly at: LatticeNode }[] = [...landscape, ...shoals, ...units];
-  const first = all[0];
-  if (first === undefined) return null;
-  const places = all.map(({ at }) => placeOfNode(at.hx, at.hy));
-  const us = places.map((place) => place.u);
-  const vs = places.map((place) => place.v);
-  const v = Math.round((Math.min(...vs) + Math.max(...vs)) / 2);
+  let box: { minU: number; maxU: number; minV: number; maxV: number } | null = null;
+  for (const things of [landscape, shoals, units])
+    for (const { at } of things) {
+      const place = placeOfNode(at.hx, at.hy);
+      if (box === null) box = { minU: place.u, maxU: place.u, minV: place.v, maxV: place.v };
+      box.minU = Math.min(box.minU, place.u);
+      box.maxU = Math.max(box.maxU, place.u);
+      box.minV = Math.min(box.minV, place.v);
+      box.maxV = Math.max(box.maxV, place.v);
+    }
+  if (box === null) return 'nothing';
+  const v = Math.round((box.minV + box.maxV) / 2);
   // A node's steps across are even on an even row and odd on an odd one.
-  const middle = (Math.min(...us) + Math.max(...us)) / 2;
+  const middle = (box.minU + box.maxU) / 2;
   const u = STEPS_PER_NODE * Math.round((middle - (v & 1)) / STEPS_PER_NODE) + (v & 1);
   const shift = <Thing>({
     at,
@@ -180,12 +191,7 @@ export function copyObjects(scope: MapScopeModel, set: ObjectSet): CopiedObjects
     units: units.map(shift),
     families,
     outsideFamilies,
-    reach: {
-      minU: Math.min(...us) - u,
-      maxU: Math.max(...us) - u,
-      minV: Math.min(...vs) - v,
-      maxV: Math.max(...vs) - v,
-    },
+    reach: { minU: box.minU - u, maxU: box.maxU - u, minV: box.minV - v, maxV: box.maxV - v },
   };
 }
 

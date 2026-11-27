@@ -704,6 +704,11 @@ export const objects = {
       few: '剪贴板：来自地图“{map}”的 {count} 个物体。',
       many: '剪贴板：来自地图“{map}”的 {count} 个物体。',
     },
+    tooMany: {
+      one: '选择将包含 {count} 个物体，但最多只能容纳 {most} 个。',
+      few: '选择将包含 {count} 个物体，但最多只能容纳 {most} 个。',
+      many: '选择将包含 {count} 个物体，但最多只能容纳 {most} 个。',
+    },
     nothingCopied: '剪贴板是空的。',
     ghostPaste: '点击即粘贴',
     ghostMove: '松开即移动',

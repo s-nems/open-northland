@@ -738,6 +738,11 @@ export const objects = {
       few: 'Negli appunti: {count} oggetti dalla mappa «{map}».',
       many: 'Negli appunti: {count} oggetti dalla mappa «{map}».',
     },
+    tooMany: {
+      one: 'La selezione comprenderebbe {count} oggetto, ma ne contiene al massimo {most}.',
+      few: 'La selezione comprenderebbe {count} oggetti, ma ne contiene al massimo {most}.',
+      many: 'La selezione comprenderebbe {count} oggetti, ma ne contiene al massimo {most}.',
+    },
     nothingCopied: 'Gli appunti sono vuoti.',
     ghostPaste: 'Clicca per incollare',
     ghostMove: 'Rilascia per spostare',

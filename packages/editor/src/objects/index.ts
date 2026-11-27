@@ -92,6 +92,7 @@ export {
   copyFits,
   copyObjects,
   heldObjects,
+  MOST_SELECTED,
   NO_OBJECTS,
   type ObjectSet,
   placeOfNode,

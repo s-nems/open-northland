@@ -736,6 +736,11 @@ export const objects = {
       few: 'Clipboard: {count} objects from the map “{map}”.',
       many: 'Clipboard: {count} objects from the map “{map}”.',
     },
+    tooMany: {
+      one: 'The selection would hold {count} object, and it holds at most {most}.',
+      few: 'The selection would hold {count} objects, and it holds at most {most}.',
+      many: 'The selection would hold {count} objects, and it holds at most {most}.',
+    },
     nothingCopied: 'The clipboard is empty.',
     ghostPaste: 'Click to paste',
     ghostMove: 'Release to move',

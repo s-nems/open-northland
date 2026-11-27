@@ -704,6 +704,11 @@ export const objects = {
       few: '剪貼簿：來自地圖「{map}」的 {count} 個物體。',
       many: '剪貼簿：來自地圖「{map}」的 {count} 個物體。',
     },
+    tooMany: {
+      one: '選取將包含 {count} 個物體，但最多只能容納 {most} 個。',
+      few: '選取將包含 {count} 個物體，但最多只能容納 {most} 個。',
+      many: '選取將包含 {count} 個物體，但最多只能容納 {most} 個。',
+    },
     nothingCopied: '剪貼簿是空的。',
     ghostPaste: '點擊即貼上',
     ghostMove: '放開即移動',

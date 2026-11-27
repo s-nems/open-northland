@@ -740,6 +740,11 @@ export const objects = {
       few: 'W schowku: {count} obiekty z mapy „{map}”.',
       many: 'W schowku: {count} obiektów z mapy „{map}”.',
     },
+    tooMany: {
+      one: 'Zaznaczenie objęłoby {count} obiekt, a mieści najwyżej {most}.',
+      few: 'Zaznaczenie objęłoby {count} obiekty, a mieści najwyżej {most}.',
+      many: 'Zaznaczenie objęłoby {count} obiektów, a mieści najwyżej {most}.',
+    },
     nothingCopied: 'Schowek jest pusty.',
     ghostPaste: 'Kliknij, żeby wkleić',
     ghostMove: 'Puść, żeby przenieść',

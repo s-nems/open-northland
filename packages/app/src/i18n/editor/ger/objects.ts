@@ -744,6 +744,11 @@ export const objects = {
       few: 'In der Zwischenablage: {count} Objekte von der Karte „{map}“.',
       many: 'In der Zwischenablage: {count} Objekte von der Karte „{map}“.',
     },
+    tooMany: {
+      one: 'Die Auswahl würde {count} Objekt umfassen, sie fasst höchstens {most}.',
+      few: 'Die Auswahl würde {count} Objekte umfassen, sie fasst höchstens {most}.',
+      many: 'Die Auswahl würde {count} Objekte umfassen, sie fasst höchstens {most}.',
+    },
     nothingCopied: 'Die Zwischenablage ist leer.',
     ghostPaste: 'Klicke zum Einfügen',
     ghostMove: 'Loslassen zum Verschieben',

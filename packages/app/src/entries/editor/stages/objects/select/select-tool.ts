@@ -11,6 +11,7 @@ import {
   heldObjects,
   type LandscapeKind,
   type LatticeNode,
+  MOST_SELECTED,
   NO_OBJECTS,
   type ObjectSet,
   placeOfNode,
@@ -186,6 +187,9 @@ export function createSelectTool(deps: SelectToolDeps): SelectTool {
           : null,
     });
   };
+  /** Why a selection of `count` things is not taken. */
+  const tooManyText = (count: number): string =>
+    formatMessage(pluralForm(count, own.tooMany, bcp47Tag()), { count, most: MOST_SELECTED });
   const sameNode = (a: Tile, b: Tile): boolean => a.col === b.col && a.row === b.row;
   /** What a paste of the clipboard leaves out on this map, as the region's ghost says it before the
    *  click: the units of a seat the map lacks and the owner of such a seat's walls and gates. */
@@ -433,8 +437,12 @@ export function createSelectTool(deps: SelectToolDeps): SelectTool {
     pasting: () => mode === 'paste',
     copy() {
       const copied = copyObjects(model.main, selection);
-      if (copied === null) {
+      if (copied === 'nothing') {
         deps.toast(own.needsSelection);
+        return;
+      }
+      if (copied === 'tooMany') {
+        deps.toast(tooManyText(setSize(selection)));
         return;
       }
       const { meta } = model;
