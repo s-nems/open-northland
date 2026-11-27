@@ -344,6 +344,7 @@ export const players = {
       'Der Stamm dieses Spielers hat kein Hauptquartier, also kann die Ausstattung nichts setzen.',
     reasons: {
       edge: 'zu nah am Kartenrand',
+      noRoom: 'zu wenig Platz für die Leute und Gebäude des Starts',
       water: 'Wasser',
       taken: 'zu nah an: {thing}',
       takenUnknown: 'diese Stelle ist belegt',

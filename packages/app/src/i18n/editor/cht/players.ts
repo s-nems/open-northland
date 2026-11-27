@@ -284,6 +284,7 @@ export const players = {
     noHeadquarters: '這個玩家的民族沒有總部，所以配置沒有東西可放。',
     reasons: {
       edge: '離地圖邊緣太近',
+      noRoom: '沒有足夠空間容納起點的人員和建築',
       water: '水域',
       taken: '離這裡太近：{thing}',
       takenUnknown: '這個位置已被佔用',

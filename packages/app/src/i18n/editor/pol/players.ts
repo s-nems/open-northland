@@ -348,6 +348,7 @@ export const players = {
     noHeadquarters: 'Plemię tego gracza nie ma kwatery głównej, więc zestaw nie ma czego postawić.',
     reasons: {
       edge: 'za blisko brzegu mapy',
+      noRoom: 'za mało miejsca na ludzi i budynki startu',
       water: 'woda',
       taken: 'za blisko: {thing}',
       takenUnknown: 'to miejsce jest zajęte',

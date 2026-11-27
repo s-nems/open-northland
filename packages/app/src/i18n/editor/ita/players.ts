@@ -347,6 +347,7 @@ export const players = {
       'La tribù di questo giocatore non ha un quartier generale, quindi la dotazione non ha nulla da posizionare.',
     reasons: {
       edge: 'troppo vicino al bordo della mappa',
+      noRoom: "non c'è spazio per le persone e gli edifici della partenza",
       water: 'acqua',
       taken: 'troppo vicino a: {thing}',
       takenUnknown: 'questo punto è occupato',

@@ -334,6 +334,7 @@ export const players = {
     noHeadquarters: "This player's tribe has no headquarters, so the kit has nothing to place.",
     reasons: {
       edge: 'too close to the edge of the map',
+      noRoom: "not enough room for the start's people and buildings",
       water: 'water',
       taken: 'too close to: {thing}',
       takenUnknown: 'this spot is taken',
