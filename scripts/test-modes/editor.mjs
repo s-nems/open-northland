@@ -1,11 +1,13 @@
 #!/usr/bin/env node
-// Opens real maps in the editor of a running dev server and works each landed stage on them as an
-// author would (docs/TESTING.md "Editor pass"). Local only: it needs generated content.
+// Walks a new author from the menu through the first screen, then opens real maps in the editor of a
+// running dev server and works each landed stage on them as an author would (docs/TESTING.md "Editor
+// pass"). Local only: it needs generated content.
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { chromium } from 'playwright';
 import { VIEWPORT, verifyDevServer } from '../browser/session.mjs';
+import { passFirstScreen } from './editor/first-screen.mjs';
 import { mapResult, passMap } from './editor/pass.mjs';
 
 /** A campaign map with a long script and many files, a multiplayer map with places, groups and
@@ -19,7 +21,7 @@ const DEFAULT_MAPS = [
   'walhalla',
   'wielka_kolonizacja_iii_1_0',
 ];
-/** One map's pass ends within this, or the run stops there: a wedged page never ends by itself. */
+/** One part of the pass ends within this. */
 const MAP_WATCHDOG_MS = 6 * 60 * 1000;
 const EXIT_FAILED = 1;
 const EXIT_USAGE = 2;
@@ -56,25 +58,38 @@ const writeReport = (results) =>
   writeFileSync(resolve(shots, 'report.json'), JSON.stringify(results, null, 2));
 const browser = await chromium.launch({ channel: 'chromium', headless: true, args: ['--mute-audio'] });
 const results = [];
-try {
-  for (const mapId of maps) {
-    console.log(`test:editor: ${mapId}`);
-    const result = mapResult(mapId);
-    results.push(result);
-    // The partial report names the map and the step it stopped at.
-    const watchdog = setTimeout(() => {
-      result.failures.push(`no end within ${MAP_WATCHDOG_MS} ms, at ${result.lastStep}`);
-      writeReport(results);
-      console.error(`test:editor: ${mapId} made no end within ${MAP_WATCHDOG_MS} ms, at ${result.lastStep}`);
-      process.exit(EXIT_FAILED);
-    }, MAP_WATCHDOG_MS);
-    await passMap(browser, { origin: options.origin, mapId, shots, viewport: VIEWPORT }, result);
-    clearTimeout(watchdog);
+/** Runs one part of the pass into `result`, which ends within the watchdog or stops the run there: a
+ *  wedged page never ends by itself. The partial report names the part and the step it stopped at. */
+async function watched(name, result, run) {
+  console.log(`test:editor: ${name}`);
+  results.push(result);
+  const watchdog = setTimeout(() => {
+    result.failures.push(`no end within ${MAP_WATCHDOG_MS} ms, at ${result.lastStep}`);
+    writeReport(results);
+    console.error(`test:editor: ${name} made no end within ${MAP_WATCHDOG_MS} ms, at ${result.lastStep}`);
+    process.exit(EXIT_FAILED);
+  }, MAP_WATCHDOG_MS);
+  await run();
+  clearTimeout(watchdog);
+  if (result.phases.length > 0)
     console.log(
       `  boot steps from the link, ms: ${result.phases.map(({ phase, ms }) => `${phase} ${ms}`).join(', ')}`,
     );
-    for (const line of [...result.failures, ...result.errors.map((error) => `console: ${error}`)])
-      console.log(`  ${line}`);
+  for (const line of [...result.failures, ...result.errors.map((error) => `console: ${error}`)])
+    console.log(`  ${line}`);
+}
+
+try {
+  // The first screen's journey once, then each map.
+  const first = mapResult('first screen');
+  await watched('first screen', first, () =>
+    passFirstScreen(browser, { origin: options.origin, shots, viewport: VIEWPORT }, first),
+  );
+  for (const mapId of maps) {
+    const result = mapResult(mapId);
+    await watched(mapId, result, () =>
+      passMap(browser, { origin: options.origin, mapId, shots, viewport: VIEWPORT }, result),
+    );
   }
 } finally {
   await browser.close();

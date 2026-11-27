@@ -177,3 +177,46 @@ async function passFiles(pass) {
   await shot('texts-files-uploaded');
   await undoRedo(pass, 'texts: an uploaded file', 'texts', uploaded, count);
 }
+
+/** The meta document and the script as text, which an undo gives back exactly. */
+const kindDocuments = () => {
+  const { model } = window.__opennorthlandEditor;
+  return { kind: model.meta.kind, text: JSON.stringify([model.meta, model.main.script]) };
+};
+
+/** „Rodzaj mapy” turns the map into the other kind after its dialog, as one step of the stage whose
+ *  undo gives back the documents exactly and whose redo the kind again; the map is left as it was. */
+export async function passKind(pass) {
+  const { page, fail, shot, stageTab, innerTab } = pass;
+  await stageTab('texts').click();
+  await innerTab('.editor-texts', TEXTS_TABS, 'map').click();
+  const before = await page.evaluate(kindDocuments);
+  const other =
+    before.kind === 'skirmish'
+      ? { kind: 'scenario', name: 'Scenariusz' }
+      : { kind: 'skirmish', name: 'Potyczka' };
+  await page.locator('.editor-texts__kind button', { hasText: other.name }).click();
+  const dialog = page.locator(`dialog.editor-dialog[aria-label="Zmienić rodzaj mapy na: ${other.name}?"]`);
+  await dialog.waitFor();
+  if ((await dialog.locator('.editor-texts__kindlist li').count()) < 2)
+    fail('kind: the dialog does not list what changes and what stays');
+  await shot('kind');
+  await dialog.getByRole('button', { name: `Zmień na: ${other.name}` }).click();
+  const kindIs = ({ kind }) => window.__opennorthlandEditor.model.meta.kind === kind;
+  if (!(await holdsSoon(page, kindIs, other))) fail(`kind: the map did not become a ${other.kind}`);
+  const step = await page.evaluate(() => window.__opennorthlandEditor.history.nextUndo);
+  if (step?.stage !== 'texts' || !step.name.key.startsWith('texts.steps.to'))
+    fail(`kind: the change is no step of Teksty i pliki (${JSON.stringify(step?.name)})`);
+  await keyboardStays(page, fail, 'kind: changed');
+  await page.keyboard.press('Control+z');
+  const same = ({ text }) => {
+    const { model } = window.__opennorthlandEditor;
+    return JSON.stringify([model.meta, model.main.script]) === text;
+  };
+  if (!(await holdsSoon(page, same, before))) fail('kind: its undo does not give back the documents exactly');
+  await page.keyboard.press('Control+Shift+z');
+  if (!(await holdsSoon(page, kindIs, other))) fail('kind: its redo does not change the kind again');
+  await page.keyboard.press('Control+z');
+  if (!(await holdsSoon(page, same, before))) fail('kind: the map is not left as it was');
+  await keyboardStays(page, fail, 'kind: undone');
+}

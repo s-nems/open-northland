@@ -347,7 +347,12 @@ npm run test:boot -- --docker --angle=gl --boot-timeout-ms=240000    # Mesa llvm
 
 `npm run test:editor -- --origin=http://127.0.0.1:<port>` drives a running dev server of this
 checkout through the editor on real maps, one fresh headless Chromium context per map, as an author
-would. On each map it reads the size line and „Pozycja” over the map, counts the players, rules,
+would. First, in a context of its own, a new author's journey: the menu's „Edytor map” opens the
+first screen with starter maps, Enter opens „Nowa mapa”, the arrows choose „Mała” and Enter opens a
+new unsaved skirmish of that name and size, a stroke paints it, the first Ctrl+S saves it under its
+own address, „Moje mapy” shows its card and opens over the first screen once the author has a map,
+a starter map opens as a copy, and „Nowa mapa” from „Moje mapy” over the copy's unsaved change asks
+„Mapa nie jest zapisana” and stays on „Zostań w edytorze”. On each map it reads the size line and „Pozycja” over the map, counts the players, rules,
 groups, briefing pages and files against the opened model, places a tree and a wall of the first
 player with „Postaw”, moves the view with Space + drag while a catalogue tile holds the keyboard and
 after a kind found by search was placed, and places nothing, takes the wall's kind and owner back
@@ -365,7 +370,9 @@ End, typing and Enter and checks the next cell stays in view, writes a paragraph
 briefing page and checks the page keeps every other block, picture and view of the map through the
 edit, its undo and its redo, uploads a picture, undoes and redoes each (after Esc in a cell too),
 chooses a slot's entry again and checks it made no step, follows „Gdzie”, „Zmień w Regułach” and the
-trail's way back, and undoes back across stages to the rule's name. Last it saves: the map the pass
+trail's way back, undoes back across stages to the rule's name, and turns the map into the other kind
+in „Rodzaj mapy” after its dialog, one step of Teksty i pliki whose undo gives back the meta document
+and the script exactly. Last it saves: the map the pass
 edited is a copy of the game's, whose save state counts its unsaved changes once edited; the first
 Ctrl+S stores the copy as the author's own map under its copy name, which the top bar and the toast
 show, the toast saying it saves itself from then on; a

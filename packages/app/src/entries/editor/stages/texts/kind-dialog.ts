@@ -69,7 +69,10 @@ export function kindChangeLines(change: KindChange, model: MapModel, words: Edit
   else if (scenario) changes.push(own.grid);
   if (change.locks > 0) changes.push(counted(own.locksGone, change.locks));
   changes.push(...endingLines(change, words));
-  const rules = change.script.folders.reduce((sum, folder) => sum + folder.rules.length, 0);
+  // The rules that stay are the map's own, without the ending's folder that goes.
+  const rules = change.base.folders
+    .filter((folder) => folder.id !== change.ending.removed)
+    .reduce((sum, folder) => sum + folder.rules.length, 0);
   const pages = [model.main, ...model.subMaps.values()].reduce(
     (sum, scope) => sum + scope.briefing.pages.length,
     0,
