@@ -379,12 +379,16 @@ describe('the save state of the top bar', () => {
     const played: string[] = [];
     const failure: SaveFailure = { kind: 'full', where: 'browser', needs: 26 * 1024 * 1024 };
     const { saver, calls } = saverIn({ status: 'failed', unsaved: true, failure });
-    const { state, press, dialogText } = mounted(saver);
+    const { state, press, dialogText, library } = mounted(saver);
     state.saveToPlay((mapId) => played.push(mapId));
     expect([played, calls.saves]).toEqual([[], 0]);
     expect(dialogText()).toContain('Mapa nie jest zapisana');
     expect(dialogText()).toContain('„Zagraj” gra na zapisanej mapie, więc najpierw mapa musi się zapisać.');
     expect(dialogText()).not.toContain('Wyjdź bez zapisu');
+    // A file always takes the map, whatever the store refuses.
+    press('Zapisz do pliku', 'dialog');
+    expect(library.exported).toBe(1);
+    state.saveToPlay((mapId) => played.push(mapId));
     calls.next = { saved: false, failure };
     press('Spróbuj ponownie', 'dialog');
     await settled();
