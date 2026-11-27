@@ -57,11 +57,6 @@ const MAP_ZIP_LIMITS: ImportLimits = {
   entries: MAX_MAP_ZIP_ENTRIES,
 };
 
-/** The name a map's file takes in its zip: the name its store serves it by, without `/maps/`. */
-export function mapZipEntryName(mapId: string, suffix: MapFileSuffix): string {
-  return `${mapId}${suffix}`;
-}
-
 /**
  * Map `mapId`'s `files` as the one zip it moves between machines in (FORMAT.md "Files of a map"): each
  * file at the root, in the order of their names, stamped with one fixed time and nothing else (no
@@ -72,7 +67,8 @@ export function mapZip(
   mapId: string,
   files: ReadonlyMap<MapFileSuffix, Uint8Array>,
 ): Uint8Array<ArrayBuffer> {
-  const named = [...files].map(([suffix, bytes]) => [mapZipEntryName(mapId, suffix), suffix, bytes] as const);
+  // Each file goes under the name its store serves it by, without `/maps/`.
+  const named = [...files].map(([suffix, bytes]) => [`${mapId}${suffix}`, suffix, bytes] as const);
   named.sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
   const entries: Zippable = {};
   for (const [name, suffix, bytes] of named) {
