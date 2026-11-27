@@ -45,6 +45,17 @@ export const check = {
   jumpedNoPlace: '{at} di {count}: {problem} (senza posto sulla mappa)',
   backToList: 'Torna alla lista',
   nothingToFix: 'Non c’è niente da correggere.',
+  foot: {
+    note: 'Un file con la mappa, da mandare a qualcuno o da tenere come copia. In una stanza non serve mandarlo: la stanza passa da sé la mappa ai giocatori.',
+    draftNote: {
+      one: "Salvare su file funziona sempre. Ora nasce una bozza: l'editor la apre, e il gioco la mostra nell'elenco in grigio con il motivo, perché {count} problema impedisce di giocare.",
+      few: "Salvare su file funziona sempre. Ora nasce una bozza: l'editor la apre, e il gioco la mostra nell'elenco in grigio con il motivo, perché {count} problemi impediscono di giocare.",
+      many: "Salvare su file funziona sempre. Ora nasce una bozza: l'editor la apre, e il gioco la mostra nell'elenco in grigio con il motivo, perché {count} problemi impediscono di giocare.",
+    },
+    save: 'Salva su file',
+    saveDraft: 'Salva su file (bozza)',
+    tip: 'Un solo file con tutta la mappa: le sue sottomappe, immagini e registrazioni.',
+  },
   gameRefusals: {
     title: 'Il gioco non caricherà questa mappa:',
     openUnfilled: 'Mostra i campi vuoti',

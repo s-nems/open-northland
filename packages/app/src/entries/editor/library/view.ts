@@ -1,5 +1,6 @@
 import type { MapText } from '@open-northland/data';
 import type { CopyStamp } from '@open-northland/editor/io';
+import { refusalText } from '../../../content/map/refusal-text.js';
 import type { InstalledMapRecord } from '../../../content/map-source/installed.js';
 import type { InstalledMapStore } from '../../../content/map-source/store.js';
 import { localizedMapText } from '../../../game/map/strings.js';
@@ -13,6 +14,9 @@ import {
   messages,
   pluralForm,
 } from '../../../i18n/index.js';
+import { deliverMapFile, mapFileName } from '../map-file/deliver.js';
+import { createMapFileLoad } from '../map-file/load.js';
+import { copyTitle } from '../save/copy-name.js';
 import { type EditorDialog, openEditorDialog } from '../shell/dialog.js';
 import { menuButton } from '../shell/help.js';
 import { shownMapText } from '../shell/map-text.js';
@@ -31,6 +35,7 @@ import {
   shownCards,
 } from './cards.js';
 import type { LibraryClient } from './client.js';
+import type { ImportedMap } from './protocol.js';
 import './library.css';
 
 /** The window's width in design px; it fills the window up to it. An editor design value. */
@@ -51,8 +56,12 @@ export interface LibraryDeps {
   readonly worker: LibraryClient;
   /** A new identity for a copy; null where the build cannot make one. */
   readonly copyStamp: () => CopyStamp | null;
-  /** The title a copy of a map titled `title` takes, as a save names a copy. */
-  readonly copyTitle: (title: MapText) => Promise<MapText | null>;
+  /** The titles a copy keeps clear of, as a save names a copy: every map the game lists and every map
+   *  in the bin. */
+  readonly takenTitles: () => Promise<readonly MapText[]>;
+  /** Writes the open map to a file as the library holds it, saving first what is unsaved; the toast
+   *  says how it ended. */
+  readonly exportOpenMap: (toast: (text: string) => void) => Promise<void>;
   /** A new store revision, a UUID. */
   readonly revision: () => string;
   readonly now: () => number;
@@ -94,6 +103,8 @@ export function createLibrary(deps: LibraryDeps): Library {
   let shelf: LibraryShelf | null = null;
   let unreadable = false;
   const copying = new Set<string>();
+  const exporting = new Set<string>();
+  const fileWords = deps.words.mapFile;
   let dialog: EditorDialog | null = null;
   let toasts: Toasts | null = null;
   let parts: ReturnType<typeof buildParts> | null = null;
@@ -157,7 +168,7 @@ export function createLibrary(deps: LibraryDeps): Library {
     copying.add(card.record.mapId);
     render();
     // The game lists the map copied, so it always takes a copy name.
-    const title = (await deps.copyTitle(name)) ?? name;
+    const title = copyTitle(name, await deps.takenTitles()) ?? name;
     const outcome = await deps.worker.copy(card.record.mapId, card.record.revision, { ...stamp, title });
     copying.delete(card.record.mapId);
     if (outcome.copied)
@@ -169,6 +180,42 @@ export function createLibrary(deps: LibraryDeps): Library {
     else toast(outcome.failure.kind === 'unreadable' ? own.copyFailed.unreadable : own.copyFailed.failed);
     await refresh();
     if (outcome.copied) focusCard(outcome.mapId);
+  }
+  /** Writes a card's map to a file as the library holds it; the open map saves first what is unsaved. */
+  async function exportFile(card: MapCard): Promise<void> {
+    if (card.open) {
+      await deps.exportOpenMap(toast);
+      return;
+    }
+    const { record } = card;
+    exporting.add(record.mapId);
+    render();
+    try {
+      const zip = await deps.worker.exportZip(record.mapId).catch(() => null);
+      if (zip === null) {
+        toast(fileWords.saveFailed);
+        return;
+      }
+      const draft = (record.editor?.check.refused.length ?? 0) > 0;
+      const delivered = await deliverMapFile(zip, mapFileName(card.name, draft, fileWords));
+      if (delivered.kind === 'saved') toast(formatMessage(fileWords.saved, { file: delivered.name }));
+      else if (delivered.kind === 'failed') toast(fileWords.saveFailed);
+    } finally {
+      exporting.delete(record.mapId);
+      render();
+    }
+  }
+  /** A map read from a file: the library shows it, its card holding the keyboard. */
+  async function loaded(map: ImportedMap): Promise<void> {
+    const name = nameOf(localizedMapText(map.title, language) ?? null);
+    const said = formatMessage(map.copied ? fileWords.loadedCopy : fileWords.loaded, { name });
+    toast(
+      map.refused === null
+        ? said
+        : `${said} ${formatMessage(fileWords.draft, { reason: refusalText(map.refused) })}`,
+    );
+    await refresh();
+    focusCard(map.mapId);
   }
   async function remove(card: MapCard): Promise<void> {
     const store = deps.store();
@@ -277,7 +324,15 @@ export function createLibrary(deps: LibraryDeps): Library {
       render();
       binToggle.focus();
     });
-    bar.append(search.element, orders, binToggle, menuButton(deps.leave));
+    const load = createMapFileLoad({
+      words: fileWords,
+      importZip: (file, copy, taken) => deps.worker.importZip(file, copy, taken),
+      copyStamp: deps.copyStamp,
+      takenTitles: deps.takenTitles,
+      tag,
+      loaded: (map) => void loaded(map),
+    });
+    bar.append(search.element, orders, load.button, binToggle, menuButton(deps.leave));
     const note = element('p', 'editor-note editor-library__note');
     setHidden(note, true);
     const binHead = element('div', 'editor-library__binhead');
@@ -288,8 +343,8 @@ export function createLibrary(deps: LibraryDeps): Library {
     empty.addEventListener('click', emptyBin);
     binHead.append(binNote, empty);
     const grid = element('div', 'editor-library__grid');
-    host.body.append(bar, note, binHead, grid);
-    return { search, orderButtons, binToggle, note, binHead, empty, grid };
+    host.body.append(bar, load.status, note, binHead, grid);
+    return { search, orderButtons, binToggle, note, binHead, empty, grid, load };
   }
 
   function render(): void {
@@ -318,11 +373,18 @@ export function createLibrary(deps: LibraryDeps): Library {
       cards.push(
         ...shown.map((card) =>
           drawn(card, () =>
-            mapCardElement(card, text, copying.has(card.record.mapId), {
-              open: openCard,
-              duplicate: (chosen) => void duplicate(chosen),
-              remove: (chosen) => void remove(chosen),
-            }),
+            mapCardElement(
+              card,
+              text,
+              { copying: copying.has(card.record.mapId), exporting: exporting.has(card.record.mapId) },
+              {
+                open: openCard,
+                duplicate: (chosen) => void duplicate(chosen),
+                exportFile: (chosen) => void exportFile(chosen),
+                remove: (chosen) => void remove(chosen),
+              },
+              fileWords,
+            ),
           ),
         ),
         ...shelf.unreadable.map((card) => unreadableCardElement(card, own)),
@@ -396,6 +458,7 @@ export function createLibrary(deps: LibraryDeps): Library {
         scale: deps.scale(),
         closeLabel: own.close,
         closed: () => {
+          parts?.load.dispose();
           toasts?.dispose();
           toasts = null;
           dialog = null;

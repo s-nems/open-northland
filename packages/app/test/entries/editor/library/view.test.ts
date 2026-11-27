@@ -82,7 +82,8 @@ async function twoMaps(more: (store: InstalledMapStore) => Partial<LibraryDeps> 
       revision: storeRevision,
     }),
     copyStamp: () => null,
-    copyTitle: async (title) => title,
+    takenTitles: async () => [],
+    exportOpenMap: async () => undefined,
     revision: storeRevision,
     now: () => NOW,
     kept: async () => false,
@@ -198,7 +199,8 @@ describe('„Moje mapy”', () => {
         dispose: () => undefined,
       },
       copyStamp: () => ({ id: COPY_OF_COPY, made: SAVED, pack: PACK }),
-      copyTitle: async () => ({ pol: 'Dolina (kopia 3)' }),
+      // The game lists the map and two copies of it already.
+      takenTitles: async () => [{ pol: 'Dolina' }, { pol: 'Dolina (kopia)' }, { pol: 'Dolina (kopia 2)' }],
     }));
     library.show();
     await vi.waitFor(() => expect(cards()).toHaveLength(2));
@@ -212,6 +214,45 @@ describe('„Moje mapy”', () => {
     expect(asked).toEqual([
       { mapId: OTHER_ID, revision: other?.revision, title: { pol: 'Dolina (kopia 3)' } },
     ]);
+  });
+
+  it('writes a map to a file from its card, the open one as the editor holds it, and reads a file in', async () => {
+    const exported: string[] = [];
+    const downloads: string[] = [];
+    let openMapExports = 0;
+    vi.stubGlobal('URL', { ...URL, createObjectURL: () => 'blob:map', revokeObjectURL: () => undefined });
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
+      downloads.push(this.download);
+    });
+    const { library } = await twoMaps(() => ({
+      worker: {
+        load: async () => ({ map: null, missing: [] }),
+        copy: async () => ({ copied: false, failure: { kind: 'unreadable' } }),
+        exportZip: async (mapId) => {
+          exported.push(mapId);
+          return new Uint8Array([0x50, 0x4b]);
+        },
+        importZip: async () => ({ imported: false, failure: { kind: 'zip', refusal: 'noMap' } }),
+        dispose: () => undefined,
+      },
+      exportOpenMap: async (toast) => {
+        openMapExports += 1;
+        toast('otwarta');
+      },
+    }));
+    library.show();
+    await vi.waitFor(() => expect(cards()).toHaveLength(2));
+    const toast = () => document.querySelector('.editor-library .editor-toast')?.textContent;
+    press(cardOf(OTHER_ID), 'Zapisz do pliku');
+    await vi.waitFor(() => expect(toast()).toBe('Zapisano plik „Dolina.zip”.'));
+    expect([exported, downloads]).toEqual([[OTHER_ID], ['Dolina.zip']]);
+    press(cardOf(COPY_ID), 'Zapisz do pliku');
+    await vi.waitFor(() => expect(toast()).toBe('otwarta'));
+    expect([openMapExports, exported]).toEqual([1, [OTHER_ID]]);
+    expect(document.querySelector('.editor-library__bar .editor-library__load')?.textContent).toBe(
+      'Wczytaj z pliku',
+    );
+    vi.restoreAllMocks();
   });
 
   it('draws a card it cannot draw as a map that does not read, and the rest of the list with it', async () => {
@@ -250,7 +291,8 @@ describe('„Moje mapy”', () => {
         dispose: () => undefined,
       },
       copyStamp: () => null,
-      copyTitle: async (title) => title,
+      takenTitles: async () => [],
+      exportOpenMap: async () => undefined,
       revision: storeRevision,
       now: () => NOW,
       kept: async () => null,

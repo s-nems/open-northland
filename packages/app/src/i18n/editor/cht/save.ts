@@ -52,6 +52,7 @@ export const save = {
     openStored: '載入已儲存的版本',
     openLibrary: '開啟「我的地圖」',
     restoreAndSave: '還原並儲存',
+    exportFile: '儲存到檔案',
   },
   saveKey: 'Ctrl+S',
   toast: {

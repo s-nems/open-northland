@@ -55,6 +55,7 @@ export const save = {
     openStored: 'Gespeicherte Fassung laden',
     openLibrary: 'Meine Karten öffnen',
     restoreAndSave: 'Wiederherstellen und speichern',
+    exportFile: 'In Datei speichern',
   },
   saveKey: 'Strg+S',
   toast: {

@@ -51,6 +51,17 @@ export const check = {
   jumpedNoPlace: '{at} von {count}: {problem} (ohne Ort auf der Karte)',
   backToList: 'Zurück zur Liste',
   nothingToFix: 'Es gibt nichts zu beheben.',
+  foot: {
+    note: 'Eine Datei mit der Karte, um sie jemandem zu schicken oder als Kopie aufzubewahren. In einem Raum musst du sie nicht schicken: Der Raum gibt die Karte selbst an die Spieler weiter.',
+    draftNote: {
+      one: 'Das Speichern in eine Datei klappt immer. Jetzt entsteht ein Entwurf: Der Editor öffnet ihn, und das Spiel zeigt ihn in der Liste ausgegraut mit dem Grund, denn {count} Problem verhindert das Spielen.',
+      few: 'Das Speichern in eine Datei klappt immer. Jetzt entsteht ein Entwurf: Der Editor öffnet ihn, und das Spiel zeigt ihn in der Liste ausgegraut mit dem Grund, denn {count} Probleme verhindern das Spielen.',
+      many: 'Das Speichern in eine Datei klappt immer. Jetzt entsteht ein Entwurf: Der Editor öffnet ihn, und das Spiel zeigt ihn in der Liste ausgegraut mit dem Grund, denn {count} Probleme verhindern das Spielen.',
+    },
+    save: 'In Datei speichern',
+    saveDraft: 'In Datei speichern (Entwurf)',
+    tip: 'Eine Datei mit der ganzen Karte: ihren Unterkarten, Bildern und Aufnahmen.',
+  },
   gameRefusals: {
     title: 'Das Spiel lädt diese Karte nicht:',
     openUnfilled: 'Leere Felder zeigen',

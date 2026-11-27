@@ -35,7 +35,6 @@ export const library = {
     remove: 'Remove',
     restore: 'Restore',
   },
-  exportWaits: 'Saving a map to a file is not built yet.',
   removeOpen: 'You cannot remove this map while it is open in the editor.',
   duplicating: 'Duplicating…',
   toast: {

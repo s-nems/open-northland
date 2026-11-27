@@ -35,7 +35,6 @@ export const library = {
     remove: 'Usuń',
     restore: 'Przywróć',
   },
-  exportWaits: 'Zapis mapy do pliku jeszcze powstaje.',
   removeOpen: 'Tej mapy nie usuniesz, póki jest otwarta w edytorze.',
   duplicating: 'Powielam…',
   toast: {

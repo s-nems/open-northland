@@ -1,6 +1,7 @@
 import type { EditorMessages } from '../eng/index.js';
 import { check } from './check.js';
 import { library } from './library.js';
+import { mapFile } from './map-file.js';
 import { objects } from './objects.js';
 import { players } from './players.js';
 import { rules } from './rules.js';
@@ -11,6 +12,7 @@ import { texts } from './texts.js';
 export const editorMessages = {
   shell,
   library,
+  mapFile,
   terrain,
   objects,
   players,

@@ -53,6 +53,7 @@ export const save = {
     openStored: 'Загрузить сохранённую версию',
     openLibrary: 'Открыть «Мои карты»',
     restoreAndSave: 'Восстановить и сохранить',
+    exportFile: 'Сохранить в файл',
   },
   saveKey: 'Ctrl+S',
   toast: {

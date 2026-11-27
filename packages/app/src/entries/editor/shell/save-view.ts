@@ -25,11 +25,12 @@ export interface SaveView {
   readonly actions: readonly SaveAction[];
 }
 
-/** What a refused save offers: another try where the store may take it, and a way out that writes
- *  over nothing where the stored map is another's or gone. */
+/** What a refused save offers: another try where the store may take it, the map as it is open in a
+ *  file and room made in „Moje mapy”, and a way out that writes over nothing where the stored map is
+ *  another's or gone. */
 const REFUSED_ACTIONS: Readonly<Record<SaveFailure['kind'], readonly SaveAction[]>> = {
-  full: ['retry', 'openLibrary'],
-  failed: ['retry', 'openLibrary'],
+  full: ['retry', 'exportFile', 'openLibrary'],
+  failed: ['retry', 'exportFile', 'openLibrary'],
   changed: ['saveAsNew', 'openStored'],
   removed: ['saveAsNew'],
   binned: ['restoreAndSave', 'saveAsNew'],

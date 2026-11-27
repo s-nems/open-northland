@@ -1,0 +1,66 @@
+// @vitest-environment jsdom
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { deliverMapFile, mapFileName } from '../../../../src/entries/editor/map-file/deliver.js';
+import { type EditorMessages, loadEditorMessages } from '../../../../src/i18n/editor/index.js';
+
+let words: EditorMessages['mapFile'];
+beforeAll(async () => {
+  words = (await loadEditorMessages('pol')).mapFile;
+});
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+  document.body.replaceChildren();
+});
+
+const ZIP = new Uint8Array([0x50, 0x4b, 0x05, 0x06]);
+
+describe('the name a map’s file is offered under', () => {
+  it('is the map’s name without what no file system takes, a draft marked as the game lists it', () => {
+    expect(mapFileName('Dolina', false, words)).toBe('Dolina.zip');
+    expect(mapFileName('Dolina', true, words)).toBe('Dolina (wersja robocza).zip');
+    expect(mapFileName('a/b:c*d?"e"<f>|g\\h', false, words)).toBe('a b c d e f g h.zip');
+    expect(mapFileName('..Wyspa\u0007 Ognia. ', false, words)).toBe('Wyspa Ognia.zip');
+    expect(mapFileName(null, false, words)).toBe('Mapa.zip');
+    expect(mapFileName('???', true, words)).toBe('Mapa (wersja robocza).zip');
+    expect(mapFileName('ź'.repeat(500), false, words)).toBe(`${'ź'.repeat(120)}.zip`);
+  });
+});
+
+describe('a map’s file handed to the author', () => {
+  it('downloads in a browser under its name, and the keyboard stays where it was', async () => {
+    const held = document.body.appendChild(document.createElement('button'));
+    held.focus();
+    vi.stubGlobal('URL', { ...URL, createObjectURL: () => 'blob:map', revokeObjectURL: () => undefined });
+    const clicked: { download: string; href: string }[] = [];
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
+      clicked.push({ download: this.download, href: this.href });
+    });
+    expect(await deliverMapFile(ZIP, 'Dolina.zip')).toEqual({ kind: 'saved', name: 'Dolina.zip' });
+    expect(clicked).toEqual([{ download: 'Dolina.zip', href: 'blob:map' }]);
+    expect(document.activeElement).toBe(held);
+    expect(document.querySelector('a')).toBeNull();
+  });
+
+  it('asks the shell’s dialog on desktop and says how it ended', async () => {
+    const asked: string[] = [];
+    let answer: { kind: string; name?: string; message?: string } = {
+      kind: 'saved',
+      name: 'Gdzie indziej.zip',
+    };
+    vi.stubGlobal('desktop', {
+      maps: {
+        saveFile: async (name: string) => {
+          asked.push(name);
+          return answer;
+        },
+      },
+    });
+    expect(await deliverMapFile(ZIP, 'Dolina.zip')).toEqual({ kind: 'saved', name: 'Gdzie indziej.zip' });
+    answer = { kind: 'cancelled' };
+    expect(await deliverMapFile(ZIP, 'Dolina.zip')).toEqual({ kind: 'cancelled' });
+    answer = { kind: 'failed', message: 'disk' };
+    expect(await deliverMapFile(ZIP, 'Dolina.zip')).toEqual({ kind: 'failed' });
+    expect(asked).toEqual(['Dolina.zip', 'Dolina.zip', 'Dolina.zip']);
+  });
+});

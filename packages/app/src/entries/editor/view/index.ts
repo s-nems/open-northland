@@ -432,7 +432,7 @@ function mountMapView(
       gameMapName,
       worker: session.library,
       kept: () => libraryKept(),
-      copyTitle: session.copyTitle,
+      takenTitles: session.takenTitles,
       revision: session.revision,
       now: () => Date.now(),
     },

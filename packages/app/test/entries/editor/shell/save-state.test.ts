@@ -142,7 +142,7 @@ function mounted(saver: MapSaver) {
   const toasts: string[] = [];
   const opened: string[] = [];
   const holds: boolean[] = [];
-  const library = { opened: 0 };
+  const library = { opened: 0, exported: 0 };
   const time = handClock();
   let change: () => void = () => undefined;
   const state = createSaveState({
@@ -159,6 +159,9 @@ function mounted(saver: MapSaver) {
     hold: (held) => holds.push(held),
     openLibrary: () => {
       library.opened++;
+    },
+    exportFile: () => {
+      library.exported++;
     },
     changes: (listener) => {
       change = listener;

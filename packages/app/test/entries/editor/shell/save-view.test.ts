@@ -64,7 +64,11 @@ describe('the save state as the author reads it', () => {
 
   it('says a refused save left the last one whole and the changes in the editor, and offers to try again', () => {
     const full = failed({ kind: 'full', where: 'disk', needs: 26 * MIB }, TODAY, 3);
-    expect(full).toMatchObject({ mark: 'failed', label: 'Nie zapisano', actions: ['retry', 'openLibrary'] });
+    expect(full).toMatchObject({
+      mark: 'failed',
+      label: 'Nie zapisano',
+      actions: ['retry', 'exportFile', 'openLibrary'],
+    });
     expect(full.lines.slice(1)).toEqual([
       'Ostatni zapis z 14:32 jest nienaruszony.',
       'Niezapisane: 3 zmiany.',

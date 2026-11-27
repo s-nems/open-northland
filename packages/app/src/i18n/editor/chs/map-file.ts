@@ -1,0 +1,33 @@
+import type { EditorMessages } from '../eng/index.js';
+
+export const mapFile = {
+  name: '{name}.zip',
+  draftName: '{name}（草稿）.zip',
+  unnamed: '地图',
+  saving: '正在保存文件…',
+  saved: '已保存文件“{file}”。',
+  savedAsOpen: '已保存文件“{file}”，内容是当前打开的地图。“我的地图”中仍是上次的保存。',
+  savedCopy: '已保存文件“{file}”。这个副本还不在“我的地图”中。',
+  saveFailed: '无法保存地图文件。',
+  loadTip: '之前用“保存到文件”保存的地图，在这台或另一台电脑上。',
+  loading: '正在载入“{file}”…',
+  loaded: '已载入地图“{name}”。',
+  loadedCopy: '已将地图载入为“{name}”：“我的地图”中已有这张地图，所以这是它的副本。',
+  draft: '这是草稿。{reason}',
+  refused: '未载入文件“{file}”。{reason}',
+  refusal: {
+    tooLarge: '文件比最大的地图还大（{size} MiB）。',
+    noMap: '这个文件中没有在编辑器中保存的地图。',
+    damaged: '文件已损坏或不完整。',
+    locked: '文件已加密，或用游戏无法读取的方式打包。',
+    overfull: '文件中的内容超过一张地图能容纳的。',
+    badName: '文件中有名称不允许的条目，或用快捷方式代替了文件。',
+    sameName: '文件中有两个同名条目。',
+    severalMaps: '文件中有两张或更多地图。请把每张地图分别从单独的文件载入。',
+    assets: '其中缺少地图的图片或录音，或其中之一已损坏。',
+    full: '空间不足，无法保存这张地图（{needs} MiB）。',
+    failed: '无法载入地图。',
+    noDataPack: '此版本的游戏不知道自己的数据包，因此无法从文件载入地图。',
+    oneFile: '请选择一个地图文件。',
+  },
+} as const satisfies EditorMessages['mapFile'];

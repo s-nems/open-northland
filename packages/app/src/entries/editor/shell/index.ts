@@ -20,6 +20,7 @@ import { readStoredSettings } from '../../../view/settings/store.js';
 import { createTooltip } from '../../../view/tooltip.js';
 import { createBrushOutline } from '../brush/outline.js';
 import { vertexOfNode } from '../brush/path.js';
+import { createExportFoot } from '../check/export-foot.js';
 import { createGameRefusals, refusalsOn } from '../check/game-refusals.js';
 import { createRefusalNotice } from '../check/refusal-notice.js';
 import { createCheckStage, type MapProblems } from '../check/stage.js';
@@ -37,6 +38,7 @@ import { countFixedByHand } from '../layers/picks.js';
 import type { NodeRange } from '../layers/range.js';
 import type { WorldStart } from '../layers/surroundings.js';
 import { createLibrary, type LibraryDeps } from '../library/view.js';
+import { createOpenMapExport } from '../map-file/export.js';
 import type { WorldBox } from '../marks/hexagon.js';
 import { createMarksLayer } from '../marks/layer.js';
 import { createStartMarks } from '../marks/starts.js';
@@ -180,7 +182,7 @@ export interface EditorShellDeps {
   /** What „Moje mapy” reads and writes through. */
   readonly library: Pick<
     LibraryDeps,
-    'store' | 'gameMapName' | 'worker' | 'kept' | 'revision' | 'now' | 'copyTitle'
+    'store' | 'gameMapName' | 'worker' | 'kept' | 'revision' | 'now' | 'takenTitles'
   >;
   /** What the shell says as it opens, as a toast: why the view was built anew; null for nothing. */
   readonly notice: ShellNotice | null;
@@ -610,13 +612,26 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
   });
   const markOf = (id: StageId): StageMark =>
     stageMark(id, check.rows(), STARTED.has(id), refusalsOn(gameRefusals.current(), id));
+  // „Zapisz do pliku” of the open map, a draft while the game refuses it.
+  const openExport = createOpenMapExport({
+    words: words.mapFile,
+    saver: deps.saver,
+    name: () => {
+      const { meta } = deps.model;
+      return meta.title[meta.language] ?? Object.values(meta.title)[0] ?? null;
+    },
+    draft: () => gameRefusals.current().length > 0,
+  });
+  const exportFoot = createExportFoot(words.check.foot, bcp47Tag(), () =>
+    openExport.saved((text) => toasts.show(text)),
+  );
   const panels = createStagePanels(words, () => frame.togglePane(), {
     terrain: { body: terrain.element },
     objects: { body: objects.element },
     players: { body: players.element },
     rules: { body: rules.element, head: rules.head },
     texts: { body: texts.element },
-    check: { body: check.element },
+    check: { body: check.element, foot: exportFoot.element },
   });
   const status = createStatusBar(
     shell,
@@ -702,6 +717,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
   const showRefusals = (): void => {
     refusalsDue = undefined;
     refusalNotice.show(gameRefusals.current());
+    exportFoot.show(refusalsOn(gameRefusals.current(), 'check'));
     tabs.update(stage, markOf);
   };
   const stopRefusals = deps.model.listen((change) => {
@@ -810,6 +826,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     onOpen: deps.onOpen,
     hold: (held) => hold.set(held),
     openLibrary: () => showLibrary(),
+    exportFile: () => void openExport.asOpen((text) => toasts.show(text)),
     changes: (listener) => deps.model.listen(listener),
     // An autosave waits for a stroke, a drag, a held editor and typing to end.
     busy: () => pointerHeld() || hold.held || deps.saver.typing,
@@ -824,6 +841,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     openMapId: () => deps.saver.mapId,
     copyStamp: deps.copyStamp,
     open: (mapId) => save.leaveAfterAsking(() => deps.onOpen(mapId)),
+    exportOpenMap: (toast) => openExport.saved(toast),
     leave,
     closed: () => top.library.focus({ preventScroll: true }),
   });

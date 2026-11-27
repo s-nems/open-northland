@@ -32,8 +32,8 @@ export interface EditorSession {
   readonly library: LibraryClient;
   /** A new store revision, a UUID. */
   readonly revision: () => string;
-  /** The title a copy of a map titled `title` takes; null where no free one is left. */
-  readonly copyTitle: (title: MetaDocument['title']) => Promise<MetaDocument['title'] | null>;
+  /** The titles a copy keeps clear of: every map the game lists and every map in the editor's bin. */
+  readonly takenTitles: () => Promise<readonly MetaDocument['title'][]>;
   /** `view` shows the map from now on; null while a new one is built. The first view to show the map
    *  puts the editor's debug handle on the window. */
   show(view: SessionView | null): void;
@@ -65,7 +65,7 @@ export function openEditorSession(
   const history = settlingHistory(createHistory(), () => view?.settle());
   // A copy keeps clear of every name the game lists and of the maps in the editor's bin, which may
   // come back; lists the page cannot read name none.
-  const copyTitleOf = async (title: MetaDocument['title']): Promise<MetaDocument['title'] | null> => {
+  const takenTitles = async (): Promise<readonly MetaDocument['title'][]> => {
     const [listed, records] = await Promise.all([
       loadMapSources().catch(() => []),
       installedMapStore()
@@ -73,8 +73,10 @@ export function openEditorSession(
         .catch(() => []) ?? [],
     ]);
     const binned = records.filter(inBin).flatMap((record) => record.index.name ?? []);
-    return copyTitle(title, [...listed.flatMap((source) => source.entry.name ?? []), ...binned]);
+    return [...listed.flatMap((source) => source.entry.name ?? []), ...binned];
   };
+  const copyTitleOf = async (title: MetaDocument['title']): Promise<MetaDocument['title'] | null> =>
+    copyTitle(title, await takenTitles());
   const saver = createMapSaver({
     model,
     stored,
@@ -124,7 +126,7 @@ export function openEditorSession(
     saver,
     library,
     revision,
-    copyTitle: copyTitleOf,
+    takenTitles,
     show(next) {
       view = next;
       if (next !== null) debug ??= debugHandle();

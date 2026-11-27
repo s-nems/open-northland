@@ -19,10 +19,12 @@ export interface StagePanels {
 /** The controls a Tab stops at. */
 const TAB_STOPS = 'button, input, select, textarea, [tabindex]';
 
-/** What a built stage puts in its panel: its body, and controls of its own in its header. */
+/** What a built stage puts in its panel: its body, controls of its own in its header, and a foot
+ *  under the body that stays while the body scrolls. */
 export interface StageContent {
   readonly body: HTMLElement;
   readonly head?: HTMLElement;
+  readonly foot?: HTMLElement;
 }
 
 /** A wide stage's map button. */
@@ -89,7 +91,7 @@ export function createStagePanels(
       head.append(toggle);
       paneButtons.set(stage, { toggle, label });
     }
-    section.append(head, body);
+    section.append(head, body, ...(content?.foot === undefined ? [] : [content.foot]));
     panel.append(section);
     return { stage, section };
   });

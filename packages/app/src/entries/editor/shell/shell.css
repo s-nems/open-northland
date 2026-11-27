@@ -378,6 +378,18 @@
   scrollbar-color: var(--bronze-lo) transparent;
   scrollbar-width: thin;
 }
+/* A stage's foot: a note and the stage's own way out of it, under the body, which scrolls alone. */
+.on-hud .editor-stage__foot {
+  display: flex;
+  flex-shrink: 0;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 18px 14px;
+  border-top: 1px solid var(--bronze-lo);
+}
+.on-hud .editor-stage__foot .editor-note {
+  margin: 0;
+}
 /* What a stage whose tools are still being built says in their place: the hint card's parchment. */
 .on-hud .editor-stage__note {
   max-width: 560px;

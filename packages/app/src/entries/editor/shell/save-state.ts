@@ -54,6 +54,8 @@ export interface SaveStateDeps {
   readonly hold: (held: boolean) => void;
   /** Opens „Moje mapy”, where the author can make room by removing maps. */
   readonly openLibrary: () => void;
+  /** Writes the map as it is open now to a file, which always works. */
+  readonly exportFile: () => void;
   /** Calls `listener` after each change of the map; the answer stops it. */
   readonly changes: (listener: () => void) => () => void;
   /** Whether an edit is under way, which no autosave interrupts. */
@@ -172,6 +174,7 @@ export function createSaveState(deps: SaveStateDeps): SaveState {
     openStored: askToOpenStored,
     openLibrary: () => deps.openLibrary(),
     restoreAndSave: () => void restoreAndSave(),
+    exportFile: () => deps.exportFile(),
   };
 
   const show = (): void => {
@@ -219,7 +222,10 @@ export function createSaveState(deps: SaveStateDeps): SaveState {
       closed: () => undefined,
       actions: {
         cancel: words.leave.stay,
-        choices: [{ label: words.leave.discard, run: leave }],
+        choices: [
+          { label: words.leave.discard, run: leave },
+          { label: words.action.exportFile, run: deps.exportFile },
+        ],
         // A map stored as another's or gone leaves only by a save under a new identity, and one in the
         // bin by taking it out with the edits.
         primary: !mayRetry(failure)

@@ -21,7 +21,14 @@ export interface CardWords {
 export interface MapCardActions {
   open(card: MapCard): void;
   duplicate(card: MapCard): void;
+  exportFile(card: MapCard): void;
   remove(card: MapCard): void;
+}
+
+/** What a card's map is in the middle of: a copy, or its file being written. */
+export interface CardWork {
+  readonly copying: boolean;
+  readonly exporting: boolean;
 }
 
 /** The instant `at` as a card dates it: the hour of today, the date and hour otherwise. */
@@ -73,8 +80,9 @@ function action(
 export function mapCardElement(
   card: MapCard,
   text: CardWords,
-  copying: boolean,
+  { copying, exporting }: CardWork,
   actions: MapCardActions,
+  fileWords: EditorMessages['mapFile'],
 ): HTMLElement {
   const { words, tag } = text;
   const root = element('article', 'editor-card');
@@ -114,9 +122,16 @@ export function mapCardElement(
     broken ? words.copyFailed.unreadable : null,
   );
   if (copying) setDisabled(duplicate, true);
+  const exportFile = action(
+    exporting ? fileWords.saving : words.action.exportFile,
+    false,
+    () => actions.exportFile(card),
+    broken ? words.missing : null,
+  );
+  if (exporting) setDisabled(exportFile, true);
   second.append(
     duplicate,
-    action(words.action.exportFile, false, () => undefined, words.exportWaits),
+    exportFile,
     action(words.action.remove, false, () => actions.remove(card), card.open ? words.removeOpen : null),
   );
   root.append(first, second);

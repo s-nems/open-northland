@@ -53,6 +53,7 @@ export const save = {
     openStored: 'Wczytaj zapisaną wersję',
     openLibrary: 'Otwórz Moje mapy',
     restoreAndSave: 'Przywróć i zapisz',
+    exportFile: 'Zapisz do pliku',
   },
   saveKey: 'Ctrl+S',
   toast: {

@@ -35,7 +35,6 @@ export const library = {
     remove: 'Удалить',
     restore: 'Восстановить',
   },
-  exportWaits: 'Сохранение карты в файл ещё в разработке.',
   removeOpen: 'Эту карту нельзя удалить, пока она открыта в редакторе.',
   duplicating: 'Дублирую…',
   toast: {

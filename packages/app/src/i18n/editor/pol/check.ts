@@ -41,6 +41,17 @@ export const check = {
   jumpedNoPlace: '{at} z {count}: {problem} (bez miejsca na mapie)',
   backToList: 'Wróć do listy',
   nothingToFix: 'Nie ma nic do poprawy.',
+  foot: {
+    note: 'Plik z mapą do wysłania komuś albo na kopię. Grając w pokoju, nie musisz go wysyłać: pokój sam przekaże mapę graczom.',
+    draftNote: {
+      one: 'Zapis do pliku zawsze działa. Teraz powstanie wersja robocza: edytor ją otworzy, a gra pokaże ją na liście wyszarzoną z powodem, bo {count} problem blokuje grę.',
+      few: 'Zapis do pliku zawsze działa. Teraz powstanie wersja robocza: edytor ją otworzy, a gra pokaże ją na liście wyszarzoną z powodem, bo {count} problemy blokują grę.',
+      many: 'Zapis do pliku zawsze działa. Teraz powstanie wersja robocza: edytor ją otworzy, a gra pokaże ją na liście wyszarzoną z powodem, bo {count} problemów blokuje grę.',
+    },
+    save: 'Zapisz do pliku',
+    saveDraft: 'Zapisz do pliku (wersja robocza)',
+    tip: 'Jeden plik z całą mapą: jej mapami podrzędnymi, obrazami i nagraniami.',
+  },
   gameRefusals: {
     title: 'Gra nie wczyta tej mapy:',
     openUnfilled: 'Pokaż puste pola',

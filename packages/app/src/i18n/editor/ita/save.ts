@@ -54,6 +54,7 @@ export const save = {
     openStored: 'Carica la versione salvata',
     openLibrary: 'Apri «Le mie mappe»',
     restoreAndSave: 'Ripristina e salva',
+    exportFile: 'Salva su file',
   },
   saveKey: 'Ctrl+S',
   toast: {

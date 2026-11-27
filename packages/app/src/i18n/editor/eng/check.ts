@@ -44,6 +44,17 @@ export const check = {
   backToList: 'Back to the list',
   nothingToFix: 'There is nothing to fix.',
   /** What the game refuses the open map for, until the check stage lists it. */
+  foot: {
+    note: 'A file with the map, to send to somebody or to keep as a copy. In a room you need not send it: the room hands the map to the players itself.',
+    draftNote: {
+      one: 'Saving to a file always works. Now it makes a draft: the editor opens it, and the game lists it greyed out with the reason, since {count} problem stops play.',
+      few: 'Saving to a file always works. Now it makes a draft: the editor opens it, and the game lists it greyed out with the reason, since {count} problems stop play.',
+      many: 'Saving to a file always works. Now it makes a draft: the editor opens it, and the game lists it greyed out with the reason, since {count} problems stop play.',
+    },
+    save: 'Save to file',
+    saveDraft: 'Save to file (draft)',
+    tip: 'One file with the whole map: its sub-maps, pictures and recordings.',
+  },
   gameRefusals: {
     title: 'The game will not load this map:',
     openUnfilled: 'Show the empty fields',

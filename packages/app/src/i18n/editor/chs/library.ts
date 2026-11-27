@@ -33,7 +33,6 @@ export const library = {
     remove: '删除',
     restore: '恢复',
   },
-  exportWaits: '将地图保存到文件的功能仍在制作中。',
   removeOpen: '这张地图在编辑器中打开时无法删除。',
   duplicating: '正在复制…',
   toast: {

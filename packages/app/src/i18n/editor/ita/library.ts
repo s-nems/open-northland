@@ -35,7 +35,6 @@ export const library = {
     remove: 'Elimina',
     restore: 'Ripristina',
   },
-  exportWaits: 'Il salvataggio di una mappa su file è ancora in costruzione.',
   removeOpen: "Non puoi eliminare questa mappa mentre è aperta nell'editor.",
   duplicating: 'Duplico…',
   toast: {
