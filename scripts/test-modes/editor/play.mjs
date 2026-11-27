@@ -233,6 +233,8 @@ export async function passPlay(pass) {
       fail(`play: the lobby leads back to no saved copy (${copyId})`);
     if ((await page.locator('dialog[open]').count()) > 0)
       fail('play: a dialog of the editor stays over the lobby');
+    if (!(await page.evaluate(() => document.activeElement?.classList.contains('main-menu__lobby-start'))))
+      fail('play: the lobby opened from the editor does not give the keyboard to its start');
     const card = (await page.locator('.main-menu__lobby-side').textContent()) ?? '';
     if (!card.includes(edited.title)) fail(`play: the lobby does not show the copy „${edited.title}”`);
     await shot('play-lobby');

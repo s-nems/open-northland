@@ -17,13 +17,7 @@ import { displayViewOf, uiScaleFor } from '../../../hud/ui-scale.js';
 import type { EditorMessages } from '../../../i18n/editor/index.js';
 import { currentLocale, formatMessage, mapTextLanguage } from '../../../i18n/index.js';
 import { presentationPack } from '../../../presentation/pack.js';
-import { tipPanel } from '../../../view/boot/loading-tips.js';
-import {
-  type BootPhase,
-  type BootProgress,
-  dismissBootProgress,
-  mountBootProgress,
-} from '../../../view/boot/progress.js';
+import { type BootProgress, dismissBootProgress } from '../../../view/boot/progress.js';
 import { type CameraController, clientToScreen } from '../../../view/camera/index.js';
 import { asksToFix, matchStartEntry } from '../../../view/editor-address.js';
 import { linkWorldPrograms } from '../../../view/graphics/night-shaders.js';
@@ -40,6 +34,7 @@ import { createWorldTeardown } from '../../../view/runtime/world-teardown.js';
 import { readStoredSettings, windowBacking } from '../../../view/settings/store.js';
 import { targetSearch } from '../../../view/target-search.js';
 import { addressedStage, asksToPlay, cameBack, openingSearch, withoutAsking, withStage } from '../address.js';
+import { mountMapBootCard, REBUILT_VIEW_BOOT_PHASES } from '../boot-card.js';
 import { type CellGrid, cellUnder } from '../layers/cells.js';
 import { createLibraryClient, workerLibraryLink } from '../library/client.js';
 import { showEditorNotice } from '../notice.js';
@@ -87,22 +82,6 @@ export function missingFilesText(missing: readonly string[], words: EditorMessag
   return formatMessage(words.shell.mapFilesMissing, { files });
 }
 
-const MAP_VIEW_BOOT_PHASES = [
-  'map',
-  'graphics',
-  'content',
-  'sprites',
-  'terrain',
-  'world',
-  'objects',
-  'shaders',
-  'nightShaders',
-] as const satisfies readonly BootPhase[];
-/** The steps of a view built anew over the map already open: everything but reading the map. */
-const REBUILT_VIEW_BOOT_PHASES = MAP_VIEW_BOOT_PHASES.filter(
-  (phase) => phase !== 'map' && phase !== 'graphics',
-);
-
 /** What every view of one open map is made from. */
 interface MapViewSetup {
   readonly params: URLSearchParams;
@@ -135,8 +114,8 @@ export async function openMapView(
   params: URLSearchParams,
   mapId: string,
   words: EditorMessages,
+  boot: BootProgress,
 ): Promise<void> {
-  const boot = mountBootProgress(MAP_VIEW_BOOT_PHASES, undefined, tipPanel(words.shell.loadingTip));
   await boot.begin('map');
   const maps = loadMapSources();
   const ir = await loadIr();
@@ -588,12 +567,7 @@ function mountMapView(
       { camera: before, notice: { text: failed, undo: false } },
       {
         show(reopening) {
-          const boot = mountBootProgress(
-            REBUILT_VIEW_BOOT_PHASES,
-            undefined,
-            tipPanel(words.shell.loadingTip),
-          );
-          return showMapView(setup, canvas, boot, reopening);
+          return showMapView(setup, canvas, mountMapBootCard(words, REBUILT_VIEW_BOOT_PHASES), reopening);
         },
         takeBack() {
           // A view the failed build left half made hears none of it.

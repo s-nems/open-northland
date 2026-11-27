@@ -280,8 +280,14 @@ export async function renderMainMenu(canvas: HTMLCanvasElement, params: URLSearc
       .then((sources) => {
         const item = lobbyItemOf(sources, mapId, apiBaseUrl());
         // A map New Game would not start shows there, its row saying why.
-        if (item === null) show('newGame');
-        else openLobby(item);
+        if (item === null) {
+          show('newGame');
+          return;
+        }
+        openLobby(item);
+        // The author came to play: the keyboard starts on the start, not on the way back.
+        const start = content.querySelector<HTMLButtonElement>('.main-menu__lobby-start');
+        if (start !== null && !start.disabled) start.focus();
       });
   };
   if (await gateOwed) {

@@ -2,19 +2,25 @@ import { type EditorMessages, loadEditorMessages } from '../../i18n/editor/index
 import { currentLocale, formatMessage } from '../../i18n/index.js';
 import type { EntryRunner } from '../../routes.js';
 import { EDITOR_PARAM } from '../../view/editor-address.js';
+import { mountMapBootCard } from './boot-card.js';
 import { showEditorNotice } from './notice.js';
-import { openMapView } from './view/index.js';
 import './editor.css';
 
 const STAGE_SEPARATOR = ' · ';
 
-/** The `?editor` entry, its words loaded with it, so the screen it replaces holds the frame for both. */
+/** The `?editor` entry, its words loaded with it, so the screen it replaces holds the frame for both.
+ *  A map's loading card is up before the view's code loads, which it waits for. */
 export async function loadEditor(): Promise<EntryRunner> {
   const words = await loadEditorMessages(currentLocale());
-  return (canvas, params) => {
+  return async (canvas, params) => {
     const mapId = params.get(EDITOR_PARAM) ?? '';
-    if (mapId !== '') return openMapView(canvas, params, mapId, words);
-    showFirstScreen(canvas, words);
+    if (mapId === '') {
+      showFirstScreen(canvas, words);
+      return;
+    }
+    const boot = mountMapBootCard(words);
+    const { openMapView } = await import('./view/index.js');
+    await openMapView(canvas, params, mapId, words, boot);
   };
 }
 
