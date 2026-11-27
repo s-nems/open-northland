@@ -2,21 +2,25 @@
 // pasted where a click lands, both taken with Shift and removed with Delete, the copy dragged on, each
 // one undo step; then from Gracze a click on the tree opens Obiekty with it taken and the trail leads
 // back; at last every step of the part is undone, so the stages after it find the map as it was.
-import { CHIP, findNodes, kindsInFront, objectOn } from './objects.mjs';
+import { findNodes, kindsInFront, objectOn, SHOWN_PICKER } from './objects.mjs';
 import { boxOf, frames, pointOfNode, positionAt } from './page.mjs';
 import { holdsSoon, keyboardStays, SETTLE_FRAMES, undoRedo } from './steps.mjs';
 
 const PLACE_TOOL = 1;
 const SELECT_TOOL = 2;
+/** What search finds the tree by: its graphic's name, which no language translates, a tree of one node. */
+const TREE_SEARCH = 'beech 01';
 /** Free nodes a click lands on, the tree's and the paste's, with no picture in front of them, which
  *  would take the click; and how many nodes the scan looks at for them. */
 const CLEAR_NEEDED = 2;
 const NODES_SCANNED = 30;
-/** How far in front of a node, in nodes either way and rows down, a picture can stand over it. */
+/** How far in front of a node, in nodes either way and rows down, the picture of a landscape object and
+ *  of a unit, a building the tallest, can stand over it. */
 const COVER_REACH = { side: 2, rows: 6 };
+const UNIT_COVER_REACH = { side: 4, rows: 12 };
 /** Undo steps the part takes back at most. */
 const MOST_STEPS = 20;
-const SELECTED_TITLE = '.editor-objects__props:not([hidden]) .editor-objects__title';
+const SELECTED_TITLE = '.editor-objects__selected .editor-objects__title:visible';
 
 /** The stage's words in the page's language. */
 async function stageWords() {
@@ -26,7 +30,6 @@ async function stageWords() {
   return {
     places: i18n.formatMessage(words.mouse.places, { kind: '' }),
     refused: i18n.formatMessage(words.mouse.refused, { reason: '' }),
-    trees: words.categories.trees.label,
     two: i18n.formatMessage(words.select.count.few, { count: 2 }),
     jumpTrail: words.select.jumpTrail,
   };
@@ -36,6 +39,11 @@ async function stageWords() {
 const nextStep = () => window.__opennorthlandEditor.history.nextUndo?.name.key ?? null;
 /** Whether the step the history would undo next is `key`. */
 const stepIs = (key) => window.__opennorthlandEditor.history.nextUndo?.name.key === key;
+/** Whether a unit stands on the node `(hx, hy)` or within `side` nodes either way and `rows` rows down. */
+const unitInFront = ({ hx, hy, side, rows }) =>
+  window.__opennorthlandEditor.model.main.script.units.some(
+    (unit) => Math.abs(unit.hx - hx) <= side && unit.hy >= hy && unit.hy <= hy + rows,
+  );
 /** Whether the map holds an object on `(hx, hy)`. */
 const objectStands = ({ hx, hy }) => {
   const { terrain } = window.__opennorthlandEditor.model.main;
@@ -84,7 +92,10 @@ export async function passSelect(pass) {
   }
   // Nodes a tree stands on, as „Postaw” says: the tree's, then where its copy is pasted and dragged.
   await page.locator('.editor-objects__tool').nth(PLACE_TOOL).click();
-  await page.locator(CHIP, { hasText: words.trees }).click();
+  const search = page.locator(`${SHOWN_PICKER} .editor-objects__search input`);
+  await search.fill(TREE_SEARCH);
+  await search.press('Enter');
+  await search.fill('');
   /** Nodes in view a tree stands on: two with no picture in front of them, then one more the drag of the
    *  copy drops on. */
   const findSpots = async () => {
@@ -97,7 +108,8 @@ export async function passSelect(pass) {
     const clear = [];
     for (const node of scanned) {
       const inFront = await page.evaluate(kindsInFront, { hx: node.hx, hy: node.hy, ...COVER_REACH });
-      if (inFront.length === 0) clear.push(node);
+      const unit = await page.evaluate(unitInFront, { hx: node.hx, hy: node.hy, ...UNIT_COVER_REACH });
+      if (inFront.length === 0 && !unit) clear.push(node);
       if (clear.length === CLEAR_NEEDED) break;
     }
     const drop = scanned.find((node) => !clear.includes(node));
