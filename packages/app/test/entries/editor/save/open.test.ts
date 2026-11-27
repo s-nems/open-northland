@@ -1,9 +1,16 @@
 import { MAP_DOCUMENT_SUFFIXES, type MapDocumentKind } from '@open-northland/data/map-format';
+import { groundRules } from '@open-northland/editor/terrain';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CONTENT_NAMES, MAP_ID, storedFiles } from '../../../../../editor/test/fixtures/map.js';
+import { GROUND_TRANSITIONS, GROUND_VIEW } from '../../../../../editor/test/support/ground.js';
 import type { MapSource } from '../../../../src/content/map-source/index.js';
 import * as sources from '../../../../src/content/map-source/index.js';
-import { openMapForEditing, saveStamp, servedMap } from '../../../../src/entries/editor/save/open.js';
+import {
+  openBlankMap,
+  openMapForEditing,
+  saveStamp,
+  servedMap,
+} from '../../../../src/entries/editor/save/open.js';
 import { COPY_ID, MADE, PACK } from './support.js';
 
 /** Whether the library lists the served map as one the editor saved, and whether the served map is
@@ -100,5 +107,38 @@ describe('opening a map for editing', () => {
       release: 'dev',
       at: '2026-11-25T16:00:07Z',
     });
+  });
+});
+
+describe('opening a blank map', () => {
+  const rules = groundRules(GROUND_VIEW, GROUND_TRANSITIONS);
+  const stamp = () => ({ id: COPY_ID, made: MADE, pack: PACK });
+
+  it('opens a new map of one ground no store holds, titled in the editor’s language', () => {
+    const opened = openBlankMap(
+      { width: 60, height: 70 },
+      'mud 2x2',
+      rules,
+      { pol: 'Pusta mapa' },
+      'pol',
+      stamp,
+    );
+    const terrain = opened?.model.main.terrain;
+    expect([opened?.stored, terrain?.width, terrain?.height, terrain?.names.materials]).toEqual([
+      false,
+      60,
+      70,
+      ['mud 2x2'],
+    ]);
+    expect([opened?.model.meta.identity.id, opened?.model.meta.title]).toEqual([
+      COPY_ID,
+      { pol: 'Pusta mapa' },
+    ]);
+  });
+
+  it('opens none in a build that cannot stamp one', () => {
+    expect(
+      openBlankMap({ width: 60, height: 60 }, 'mud 2x2', rules, { pol: 'x' }, 'pol', () => null),
+    ).toBeNull();
   });
 });
