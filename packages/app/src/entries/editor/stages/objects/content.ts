@@ -1,8 +1,11 @@
 import type { ContentSet } from '@open-northland/data';
 import { OBJECT_CATEGORIES } from '@open-northland/editor/objects';
+import { systems } from '@open-northland/sim';
 import type { UiString } from '../../../../content/gui/gfx.js';
 import type { ContentIr } from '../../../../content/ir/rows.js';
 import { mapGroundTable } from '../../../../content/map/loader.js';
+import { createGoodIconPainter } from '../../../../hud/dom/good-art.js';
+import { createKnowledgeArt } from '../../../../hud/dom/knowledge/art.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { bcp47Tag } from '../../../../i18n/index.js';
 import { buildingLabelsFromContent } from '../../../../view/game-tool-panel.js';
@@ -32,6 +35,10 @@ export function objectsContent(
     papersBanned: () => false,
   };
   const kinds = objectCatalogue({ ir, content, uiString }, words, bcp47Tag());
+  // The animals and the swarm fish as the Knowledge window and the goods draw them, from the game's art.
+  const goodIcon = createGoodIconPainter(null, content);
+  const art = createKnowledgeArt({ ir, goodIcon });
+  const fishGood = content.goods.find((good) => good.typeId === systems.fishGoodOf(content))?.id;
   const labels = new Map(kinds.map((entry) => [entry.kind.name, entry.label]));
   // The animals and the shoal between the deposits and the effects, as the chips stand.
   const order = (entry: CatalogueEntry): number => OBJECT_CATEGORIES.indexOf(categoryOf(entry));
@@ -52,6 +59,13 @@ export function objectsContent(
     speciesLabel(species) {
       const tribe = content.tribes.find((row) => row.id === species);
       return tribe === undefined ? species : creatureName(content, tribe.typeId);
+    },
+    animalPicture(image, species, boxPx) {
+      const tribe = content.tribes.find((row) => row.id === species);
+      return tribe !== undefined && art.animalPicture(image, tribe.typeId, boxPx);
+    },
+    fishPicture(frame, boxPx) {
+      if (fishGood !== undefined) goodIcon(frame, fishGood, boxPx);
     },
   };
 }

@@ -34,11 +34,16 @@ export type GroundName = keyof typeof GROUNDS;
 /** The ground groups, in the order a tie between them goes to the first. */
 export const GROUND_NAMES = Object.keys(GROUNDS) as readonly GroundName[];
 
-/** A part of a preset of landscape objects: how often it is drawn against the others, and its graphics
- *  on each ground it grows on, every one alike. */
+/** The words of parts whose graphics' families do not name them: rocks by their size. */
+export type PartWord = 'smallRocks' | 'mediumRocks' | 'largeRocks' | 'rockRemains';
+
+/** A part of a preset of landscape objects: how often it is drawn against the others, its graphics on
+ *  each ground it grows on, every one alike, and its word where its first graphic's family does not name
+ *  it. */
 export interface LandscapePart {
   readonly weight: number;
   readonly kinds: Readonly<Partial<Record<GroundName, readonly string[]>>>;
+  readonly word?: PartWord;
 }
 
 /** A part of a preset of animals: how often it is drawn, the species and how many animals a herd of it
@@ -273,9 +278,9 @@ export const SCATTER_PRESETS: readonly ScatterPreset[] = [
     sows: 'landscape',
     category: 'rocks',
     parts: [
-      { weight: 2, kinds: rocks(SMALL_ROCKS) },
-      { weight: 1, kinds: rocks(MEDIUM_ROCKS) },
-      { weight: 2, kinds: ROCK_REMAINS },
+      { weight: 2, kinds: rocks(SMALL_ROCKS), word: 'smallRocks' },
+      { weight: 1, kinds: rocks(MEDIUM_ROCKS), word: 'mediumRocks' },
+      { weight: 2, kinds: ROCK_REMAINS, word: 'rockRemains' },
       {
         weight: 3,
         kinds: Object.fromEntries(
@@ -295,8 +300,8 @@ export const SCATTER_PRESETS: readonly ScatterPreset[] = [
     sows: 'landscape',
     category: 'rocks',
     parts: [
-      { weight: 3, kinds: rocks(LARGE_ROCKS) },
-      { weight: 1, kinds: rocks(MEDIUM_ROCKS) },
+      { weight: 3, kinds: rocks(LARGE_ROCKS), word: 'largeRocks' },
+      { weight: 1, kinds: rocks(MEDIUM_ROCKS), word: 'mediumRocks' },
     ],
     share: ROCK_SHARE,
     clumping: SEAM_CLUMPING,
@@ -325,8 +330,8 @@ export const SCATTER_PRESETS: readonly ScatterPreset[] = [
     sows: 'landscape',
     category: 'deposits',
     parts: [
-      { weight: 2, kinds: rocks(MEDIUM_ROCKS) },
-      { weight: 2, kinds: rocks(LARGE_ROCKS) },
+      { weight: 2, kinds: rocks(MEDIUM_ROCKS), word: 'mediumRocks' },
+      { weight: 2, kinds: rocks(LARGE_ROCKS), word: 'largeRocks' },
     ],
     share: ROCK_SHARE,
     clumping: SEAM_CLUMPING,

@@ -5,7 +5,7 @@ import {
   halfCellToScreenY,
   type Viewport,
 } from '@open-northland/render';
-import { type BitmapText, Container, Graphics } from 'pixi.js';
+import { type BitmapText, Container, Graphics, Sprite, type Texture } from 'pixi.js';
 import { AMOUNT_BESIDE_X_PX, AMOUNT_BESIDE_Y_PX, amountNumber } from '../../layers/amounts.js';
 import { type NodeGrid, visibleNodes } from '../../layers/range.js';
 import { FISH_TINT } from './amounts.js';
@@ -25,6 +25,20 @@ const SHOAL_FILL_ALPHA = 0.35;
 const SHOAL_INK = 0x14110c;
 const SHOAL_INK_WIDTH = 1.5;
 
+/** The ghosts of what a stroke of „Rozsiej” has sown, as the game's ghosts look; a thing without its
+ *  picture yet shows its node's diamond. Editor design values. */
+const SOWN_ALPHA = 0.6;
+const SOWN_MARK_ALPHA = 0.45;
+
+/** A thing a stroke has sown so far: its node, and its picture with the frame's offset from the node, or
+ *  null for one shown as its node's diamond in `tint`. */
+export interface SownMark {
+  readonly hx: number;
+  readonly hy: number;
+  readonly picture: { readonly texture: Texture; readonly offsetX: number; readonly offsetY: number } | null;
+  readonly tint: number;
+}
+
 /** A node of the half-cell lattice. */
 interface Node {
   readonly hx: number;
@@ -33,9 +47,10 @@ interface Node {
 
 /**
  * What the Obiekty stage draws over every sprite besides the ghost: a red cross over each object a stroke
- * of „Gumka” has marked, the ring round the object „Znajdź na mapie” shows, and while the shoal is chosen
- * every shoal with its fish, which the world draws only as swimming fish. They keep their screen size at
- * every zoom and are drawn only for the nodes the view shows.
+ * of „Gumka” has marked, the ring round the object „Znajdź na mapie” shows, while the shoal is chosen
+ * every shoal with its fish, which the world draws only as swimming fish, and the ghosts of what a stroke
+ * of „Rozsiej” sows. The marks keep their screen size at every zoom; all are drawn only for the nodes the
+ * view shows.
  */
 export interface ObjectMarks {
   readonly container: Container;
@@ -45,6 +60,8 @@ export interface ObjectMarks {
   found(at: Node | null): void;
   /** Mark `shoals`, each on its diamond with its fish, while the shoal is chosen; none with null. */
   shoals(list: readonly FishShoal[] | null): void;
+  /** Show the ghosts of what a stroke of „Rozsiej” has sown so far; none with null. */
+  sowing(things: readonly SownMark[] | null): void;
   /** The view moved: `view` is the world box the uncovered part of the screen shows, at `scale`. */
   frame(view: Viewport, scale: number): void;
   dispose(): void;
@@ -56,7 +73,13 @@ export function createObjectMarks(elevation: ElevationField, nodes: NodeGrid): O
   const ring = new Graphics();
   const shoalMarks = new Graphics();
   const counts = new Container();
-  container.addChild(shoalMarks, counts, crosses, ring);
+  const sown = new Container();
+  sown.sortableChildren = true;
+  const sownMarks = new Graphics();
+  container.addChild(shoalMarks, counts, sown, sownMarks, crosses, ring);
+  /** The sprites of the ghosts drawn, and those kept for the next draw. */
+  const spareSprites: Sprite[] = [];
+  let sowing: readonly SownMark[] | null = null;
   /** The counts drawn, and those kept for the next draw. */
   const spare: BitmapText[] = [];
   let shoalList: readonly FishShoal[] | null = null;
@@ -111,6 +134,31 @@ export function createObjectMarks(elevation: ElevationField, nodes: NodeGrid): O
       .fill({ color: FISH_TINT, alpha: SHOAL_FILL_ALPHA })
       .stroke({ color: SHOAL_INK, width: SHOAL_INK_WIDTH });
   };
+  /** The ghosts of the sown things in view, each sprite before the ones higher up the screen. */
+  const drawSown = (): void => {
+    for (const ghost of sown.removeChildren() as Sprite[]) spareSprites.push(ghost);
+    sownMarks.clear();
+    const range = view === null || sowing === null ? null : visibleNodes(view, elevation.maxLift, nodes);
+    if (range === null || sowing === null) return;
+    for (const { hx, hy, picture, tint } of sowing) {
+      if (hx < range.x0 || hx > range.x1 || hy < range.y0 || hy > range.y1) continue;
+      const x = xOf(hx, hy);
+      const y = yOf(hx, hy);
+      if (picture === null) {
+        sownMarks
+          .poly([x, y - SHOAL_HALF.y, x + SHOAL_HALF.x, y, x, y + SHOAL_HALF.y, x - SHOAL_HALF.x, y])
+          .fill({ color: tint, alpha: SOWN_MARK_ALPHA })
+          .stroke({ color: SHOAL_INK, width: SHOAL_INK_WIDTH });
+        continue;
+      }
+      const ghost = spareSprites.pop() ?? new Sprite();
+      ghost.texture = picture.texture;
+      ghost.alpha = SOWN_ALPHA;
+      ghost.position.set(x + picture.offsetX, y + picture.offsetY);
+      ghost.zIndex = y;
+      sown.addChild(ghost);
+    }
+  };
   const drawRing = (): void => {
     ring.clear();
     if (ringed === null) return;
@@ -138,16 +186,22 @@ export function createObjectMarks(elevation: ElevationField, nodes: NodeGrid): O
       shoalList = list;
       drawShoals();
     },
+    sowing(things) {
+      sowing = things;
+      drawSown();
+    },
     frame(next, nextScale) {
       view = next;
       const rescaled = nextScale !== scale;
       scale = nextScale;
       if (marked !== null) drawCrosses();
       if (shoalList !== null) drawShoals();
+      if (sowing !== null) drawSown();
       if (rescaled) drawRing();
     },
     dispose() {
       for (const count of spare) count.destroy();
+      for (const ghost of spareSprites) ghost.destroy();
       container.destroy({ children: true });
     },
   };

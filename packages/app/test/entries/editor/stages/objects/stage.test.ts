@@ -6,6 +6,7 @@ import { type MapModel, NO_OBJECT, openMapModel } from '@open-northland/editor/m
 import { landscapeKinds } from '@open-northland/editor/objects';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { OBJECT_TYPES, openedFixture } from '../../../../../../editor/test/fixtures/map.js';
+import { openGround, uniformGround } from '../../../../../../editor/test/support/ground.js';
 import type { NodeRange } from '../../../../../src/entries/editor/layers/range.js';
 import type { MapPick } from '../../../../../src/entries/editor/shell/armed.js';
 import { createObjectsStage } from '../../../../../src/entries/editor/stages/objects/stage.js';
@@ -28,8 +29,14 @@ const TREE = landscapeKinds({
 }).get('beech 01');
 /** The fixture's node 0 holds nothing. */
 const FREE_NODE = { col: 0, row: 0 };
-/** „Gumka” among the stage's tool tiles. */
+/** „Postaw” and „Gumka” among the stage's tool tiles. */
+const PLACE_TOOL = 1;
 const ERASE_TOOL = 3;
+/** A meadow wide enough for a stroke's stamps to sow before it ends, and a stroke's seed. */
+const MEADOW_SIZE = 12;
+const STROKE_SEED = 7;
+/** The fixture's node (4, 0), the vertex of a cell whose triangles and those round it are water. */
+const WATER_NODE = { col: 4, row: 0 };
 
 /** jsdom lays nothing out, so it has no scrolling into view. */
 const scrollIntoView = Element.prototype.scrollIntoView;
@@ -51,6 +58,7 @@ beforeEach(() => {
   );
 });
 afterEach(() => {
+  vi.restoreAllMocks();
   Element.prototype.scrollIntoView = scrollIntoView;
   delete popoverProto.showPopover;
   delete popoverProto.hidePopover;
@@ -58,9 +66,8 @@ afterEach(() => {
   document.body.replaceChildren();
 });
 
-async function openedStage() {
+async function openedStage(model = openMapModel(openedFixture().map)) {
   if (TREE === undefined) throw new Error('no tree kind');
-  const model = openMapModel(openedFixture().map);
   const history = createHistory();
   const canvas = document.body.appendChild(document.createElement('canvas'));
   canvas.setPointerCapture = () => {};
@@ -74,6 +81,8 @@ async function openedStage() {
     found: [] as ({ hx: number; hy: number } | null)[],
     shoals: [] as (number | null)[],
     centred: [] as { hx: number; hy: number }[],
+    sowing: [] as (number | null)[],
+    ghosts: [] as (string | null)[],
   };
   const stage = createObjectsStage({
     words: await loadEditorMessages('pol'),
@@ -101,6 +110,8 @@ async function openedStage() {
       chestReward: () => null,
       graphicLabel: () => null,
       speciesLabel: (species) => species,
+      animalPicture: () => false,
+      fishPicture: () => {},
     },
     map: {
       canvas,
@@ -113,7 +124,7 @@ async function openedStage() {
       },
       setMouse: (mouse) => seen.mouse.push(mouse?.left ?? null),
       reveal: (box) => seen.revealed.push(box),
-      ghost: () => {},
+      ghost: (view) => seen.ghosts.push(view === null ? null : (view.refusal ?? view.note)),
       buildingAt: () => null,
       objectAt: () => null,
       walkable: () => true,
@@ -125,6 +136,7 @@ async function openedStage() {
         erasing: (nodes) => seen.erasing.push(nodes === null ? null : [...nodes]),
         found: (at) => seen.found.push(at),
         shoals: (list) => seen.shoals.push(list === null ? null : list.length),
+        sowing: (things) => seen.sowing.push(things === null ? null : things.length),
       },
       centreOn: (hx, hy) => seen.centred.push({ hx, hy }),
       scale: () => 1,
@@ -134,9 +146,16 @@ async function openedStage() {
   });
   document.body.append(stage.element);
   stage.opened();
-  const { pick } = seen;
+  return { stage, model, history, canvas, seen };
+}
+
+/** The stage open with „Postaw” taken up, which arms the map. */
+async function placingStage() {
+  const opened = await openedStage();
+  opened.stage.element.querySelectorAll<HTMLButtonElement>('.editor-objects__tool')[PLACE_TOOL]?.click();
+  const { pick } = opened.seen;
   if (pick === null) throw new Error('the stage armed nothing');
-  return { stage, model, history, canvas, pick, seen };
+  return { ...opened, pick };
 }
 
 /** The fixture's node (0, 2) of its six-node rows, which holds nothing. */
@@ -166,7 +185,7 @@ const press = (canvas: HTMLCanvasElement, type: string, col: number, row: number
 
 describe('the Objects stage', () => {
   it('erases the objects a stroke of Gumka crossed, as one undo step, ground left alone', async () => {
-    const { stage, model, history, canvas, seen } = await openedStage();
+    const { stage, model, history, canvas, seen } = await placingStage();
     const eraser = stage.element.querySelectorAll<HTMLButtonElement>('.editor-objects__tool')[ERASE_TOOL];
     eraser?.click();
     expect(seen.released).toBe(true);
@@ -256,11 +275,13 @@ describe('the Objects stage', () => {
   });
 
   it('marks every shoal while the shoal is chosen, and none once another kind is or the stage is left', async () => {
-    const { stage, model, seen } = await openedStage();
+    const { stage, model, seen } = await placingStage();
     const chip = (label: string) =>
-      [...stage.element.querySelectorAll<HTMLButtonElement>('.editor-objects__chip')].find(
-        (button) => button.textContent === label,
-      );
+      [
+        ...stage.element.querySelectorAll<HTMLButtonElement>(
+          '.editor-objects__picker:not([hidden]) .editor-objects__chip',
+        ),
+      ].find((button) => button.textContent === label);
     chip('Ławice ryb')?.click();
     // The fixture holds one shoal.
     expect(seen.shoals.at(-1)).toBe(1);
@@ -292,7 +313,7 @@ describe('the Objects stage', () => {
   });
 
   it('brings an undone or redone placement into view', async () => {
-    const { stage, history, pick, seen } = await openedStage();
+    const { stage, history, pick, seen } = await placingStage();
     pick.picked(FREE_NODE, 0, { alt: false, clientX: 0, clientY: 0 });
     history.undo();
     stage.travelled();
@@ -312,7 +333,7 @@ describe('the Objects stage', () => {
   });
 
   it('says on the mouse line that the tool is put down, also when the stage opens again, and nothing once left', async () => {
-    const { stage, pick, seen } = await openedStage();
+    const { stage, pick, seen } = await placingStage();
     pick.cancelled();
     stage.left();
     stage.opened();
@@ -331,7 +352,7 @@ describe('the Objects stage', () => {
   });
 
   it('takes the tool up again with Alt + click on a placed kind while it is put down', async () => {
-    const { stage, canvas, pick, seen } = await openedStage();
+    const { stage, canvas, pick, seen } = await placingStage();
     pick.picked(FREE_NODE, 0, { alt: false, clientX: 0, clientY: 0 });
     pick.cancelled();
     canvas.dispatchEvent(
@@ -353,6 +374,65 @@ describe('the Objects stage', () => {
     // The Terrain tab clicked again, or a trail entry to another stage.
     stage.left();
     expect(seen.mouse.length).toBe(said);
+    stage.dispose();
+  });
+
+  it('opens on „Rozsiej” and sows a stroke as one undo step, its ghosts shown only while it lasts', async () => {
+    // Every stroke draws from one seed, so its stamps sow the same things each run.
+    vi.spyOn(crypto, 'getRandomValues').mockImplementation((array) => {
+      if (array instanceof Uint32Array) array.fill(STROKE_SEED);
+      return array;
+    });
+    const { stage, model, history, canvas, seen } = await openedStage(
+      openGround(uniformGround(MEADOW_SIZE, MEADOW_SIZE, 'meadow green', 'meadow 01')).model,
+    );
+    stage.hover({ col: 1, row: 1 });
+    expect(seen.ghosts.at(-1)).toMatch(/^około \d+ drzew/);
+    press(canvas, 'pointerdown', 1, 1);
+    press(canvas, 'pointermove', 2, 2);
+    expect(seen.sowing.at(-1)).toBeGreaterThan(0);
+    press(canvas, 'pointerup', 2, 2, 0);
+    expect(seen.sowing.at(-1)).toBeNull();
+    expect(history.nextUndo?.name).toEqual({
+      key: 'objects.steps.scatter',
+      params: { preset: 'Las', count: expect.any(Number) },
+    });
+    const beech = model.main.terrain.names.objects.indexOf('beech 01');
+    expect([...model.main.terrain.lanes.objectType]).toContain(beech);
+    history.undo();
+    expect([...model.main.terrain.lanes.objectType]).not.toContain(beech);
+    stage.dispose();
+  });
+
+  it('takes back a stroke Esc cancels and sows nothing', async () => {
+    const { stage, history, canvas, seen } = await openedStage();
+    press(canvas, 'pointerdown', 1, 1);
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    press(canvas, 'pointerup', 1, 1, 0);
+    expect([history.nextUndo, seen.sowing.at(-1), seen.toasts.at(-1)]).toEqual([
+      null,
+      null,
+      'Rozsiewanie przerwane, nic nie stanęło.',
+    ]);
+    stage.dispose();
+  });
+
+  it('says at the pointer and after the stroke why a click on water sows nothing', async () => {
+    const { stage, history, canvas, seen } = await openedStage();
+    const narrower = stage.element.querySelector<HTMLInputElement>(
+      '.editor-objects__scatter input[type="range"]',
+    );
+    if (narrower === null) throw new Error('no brush size');
+    narrower.value = '1';
+    narrower.dispatchEvent(new Event('input'));
+    stage.hover(WATER_NODE);
+    expect(seen.ghosts.at(-1)).toBe('drzewa nie rosną w wodzie');
+    press(canvas, 'pointerdown', WATER_NODE.col, WATER_NODE.row);
+    press(canvas, 'pointerup', WATER_NODE.col, WATER_NODE.row, 0);
+    expect([history.nextUndo, seen.toasts.at(-1)]).toEqual([
+      null,
+      'Nic tu nie stanęło: drzewa nie rosną w wodzie.',
+    ]);
     stage.dispose();
   });
 });

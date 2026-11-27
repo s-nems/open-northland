@@ -27,6 +27,11 @@ export function familyOf(graphic: string): string {
   return graphic.toLowerCase().replace(NUMBERS, ' ').replace(/_/g, ' ').replace(/\s+/g, ' ').trim();
 }
 
+/** The word of the family of `graphic`, or null for a family without a word. */
+export function familyWordOf(graphic: string, words: FamilyWords): string | null {
+  return familyWord(familyOf(graphic), words);
+}
+
 /** The word of `family`, from its own entry or from the family it is a snowy or a left-over variant of;
  *  null for a family without a word. */
 function familyWord(family: string, words: FamilyWords): string | null {

@@ -102,7 +102,7 @@ async function toolOver(
       spaceGrabs: () => false,
       armed: () => false,
       outline: () => {},
-      marks: { erasing: () => {}, found: () => {}, shoals: () => {} },
+      marks: { erasing: () => {}, found: () => {}, shoals: () => {}, sowing: () => {} },
       centreOn: () => {},
       scale: () => 1,
     },

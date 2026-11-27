@@ -267,6 +267,9 @@
     .editor-objects__picker,
     .editor-objects__options,
     .editor-objects__eraser,
+    .editor-objects__scatter,
+    .editor-objects__mix,
+    .editor-objects__all,
     .editor-objects__reveal-all,
     .editor-objects__steps
   )[hidden] {
@@ -278,6 +281,21 @@
   flex-direction: column;
   gap: 8px;
   flex-shrink: 0;
+}
+/* „Rozsiej”'s block: the brush, the density, the switches, „Skład” and what a stroke does. */
+.on-hud .editor-objects__scatter {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex-shrink: 0;
+}
+.on-hud .editor-objects__scatter .editor-objects__worded {
+  grid-template-columns: 118px minmax(0, 1fr) 84px;
+}
+.on-hud .editor-objects__mix {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
 }
 /* The groups the question before erasing names, one line each. */
 .on-hud .editor-objects__groups {

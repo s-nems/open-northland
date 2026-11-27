@@ -10,8 +10,8 @@ import { AMOUNT_BESIDE_X_PX, AMOUNT_BESIDE_Y_PX, amountNumber } from '../../laye
 
 /** Where the ghost stands and what it says: the sprite the map's loader gives the chosen kind (null for a
  *  kind that draws no sprite), its node, the other nodes a herd takes, the ring of its owner's colour, the
- *  amount a deposit, a shoal or a herd will hold with its tint, and why a click there places nothing (null
- *  where it places). */
+ *  amount a deposit, a shoal or a herd will hold with its tint, why a click there places nothing (null
+ *  where it places), and else a word under it, as what a stroke there sows (null for none). */
 export interface GhostView {
   readonly sprite: MapObjectSprite | null;
   readonly hx: number;
@@ -20,6 +20,7 @@ export interface GhostView {
   readonly ring: number | null;
   readonly amount: { readonly text: string; readonly tint: number } | null;
   readonly refusal: string | null;
+  readonly note: string | null;
 }
 
 /** The look of the ghost, after the game's own placement ghost. Editor design values. */
@@ -36,6 +37,7 @@ const CROSS_HALF_PX = 7;
 const CROSS_WIDTH_PX = 2.5;
 const CROSS_INK_WIDTH_PX = 5;
 const REFUSE_RED = 0xc4161c;
+const NOTE_EDGE = 0xb58a3f;
 const LIGHT = 0xfff6de;
 const LABEL_FONT = 'Alegreya Sans, sans-serif';
 const LABEL_PX = 13;
@@ -89,7 +91,7 @@ export function createObjectGhost(elevation: ElevationField): ObjectGhost {
   label.anchor.set(HALF, 0);
   badge.addChild(cross, back, label);
   container.addChild(others, marker, ring, body, digit, badge);
-  /** The sprite the body's texture was drawn from, and the refusal the badge says. */
+  /** The sprite the body's texture was drawn from, and what the badge says. */
   let drawnFrom: MapObjectSprite | null = null;
   let said: string | null = null;
   /** The owner colour the ring was drawn in, null for none, and the other nodes drawn, by node. */
@@ -107,13 +109,15 @@ export function createObjectGhost(elevation: ElevationField): ObjectGhost {
     const frame = sprite?.frames[0];
     body.position.set(frame?.offsetX ?? 0, frame?.offsetY ?? 0);
   };
-  const drawBadge = (refusal: string | null): void => {
-    badge.visible = refusal !== null;
-    if (refusal === null || refusal === said) return;
-    said = refusal;
+  /** The word under the ghost: a refusal with its cross on a red edge, a note on a bronze one. */
+  const drawBadge = (text: string | null, refused: boolean): void => {
+    badge.visible = text !== null;
+    const key = text === null ? null : `${refused}:${text}`;
+    if (text === null || key === said) return;
+    said = key;
     cross.clear();
-    strokeCross(cross, 0, 0, 1);
-    label.text = refusal;
+    if (refused) strokeCross(cross, 0, 0, 1);
+    label.text = text;
     label.position.set(0, LABEL_GAP_PX);
     back.clear();
     back
@@ -124,7 +128,7 @@ export function createObjectGhost(elevation: ElevationField): ObjectGhost {
         label.height + 2 * LABEL_PAD_Y_PX,
       )
       .fill({ color: LABEL_BACK, alpha: LABEL_BACK_ALPHA })
-      .stroke({ color: REFUSE_RED, width: LABEL_EDGE_PX });
+      .stroke({ color: refused ? REFUSE_RED : NOTE_EDGE, width: LABEL_EDGE_PX });
   };
 
   /** The owner's ring, drawn again only when the owner changes, not on every move of the pointer. */
@@ -188,7 +192,7 @@ export function createObjectGhost(elevation: ElevationField): ObjectGhost {
       body.alpha = refused ? REFUSED_ALPHA : GHOST_ALPHA;
       body.tint = refused ? REFUSED_TINT : UNTINTED;
       drawRing(view.ring);
-      drawBadge(view.refusal);
+      drawBadge(view.refusal ?? view.note, view.refusal !== null);
       digit.visible = view.amount !== null;
       if (view.amount !== null) {
         if (digit.text !== view.amount.text) digit.text = view.amount.text;
@@ -227,7 +231,7 @@ export function strokeCross(graphics: Graphics, x: number, y: number, scale: num
 
 /** The first frame of `sprite` on a canvas of its own, as a texture; null for none or a page the
  *  browser cannot draw from. */
-function textureOf(sprite: MapObjectSprite | null): Texture | null {
+export function textureOf(sprite: MapObjectSprite | null): Texture | null {
   const frame = sprite?.frames[0];
   if (sprite === null || frame === undefined) return null;
   const drawable = drawableFrame(sprite.source, frame);

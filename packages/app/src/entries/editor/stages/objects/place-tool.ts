@@ -212,6 +212,7 @@ export function createPlaceTool(deps: PlaceToolDeps): PlaceTool {
             }
           : deps.amount(placing),
       refusal: reason,
+      note: null,
     });
   };
   /** Place what `placing` names at `at`; whether it placed anything. */

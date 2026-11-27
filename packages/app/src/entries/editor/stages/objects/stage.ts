@@ -1,7 +1,13 @@
 import type { GroundTable } from '@open-northland/data/map-format';
 import type { History } from '@open-northland/editor/history';
 import type { MapModel } from '@open-northland/editor/model';
-import type { CensusKind, LandscapeKind, LatticeNode } from '@open-northland/editor/objects';
+import {
+  type CensusKind,
+  DENSITY,
+  type LandscapeKind,
+  type LatticeNode,
+  type ScatterOptions,
+} from '@open-northland/editor/objects';
 import { BRUSH_SIZE } from '@open-northland/editor/terrain';
 import type { MapObjectSprite } from '@open-northland/render';
 import type { ChestKind } from '@open-northland/sim';
@@ -35,6 +41,10 @@ import type { ObjectsMap } from './map.js';
 import { createPlaceOptions, type OwnerChoice } from './options.js';
 import { createPicker } from './picker.js';
 import { createPlaceTool, type Taken } from './place-tool.js';
+import { createPresetArt } from './preset-art.js';
+import { type PresetEntry, presetEntries, presetGrows, presetPickerKinds } from './presets.js';
+import { createScatterOptions } from './scatter-options.js';
+import { createScatterTool } from './scatter-tool.js';
 import './objects.css';
 
 /** The stage's tools (UI.md "Tools"), in their order, with their letters. */
@@ -47,8 +57,10 @@ const TOOLS = [
 type ToolId = (typeof TOOLS)[number]['id'];
 const LEFT_BUTTON = 0;
 /** The tools built so far; the others say they are still being built. */
-const BUILT_TOOLS: ReadonlySet<ToolId> = new Set(['place', 'erase']);
-/** „Rozmiar gumki” as the stage opens (UI.md "Tools"). An editor design value. */
+const BUILT_TOOLS: ReadonlySet<ToolId> = new Set(['scatter', 'place', 'erase']);
+/** „Rozmiar pędzla” of „Rozsiej” and „Rozmiar gumki” as the stage opens (UI.md "Tools"). Editor design
+ *  values. */
+const SCATTER_SIZE = 7;
 const ERASER_SIZE = 5;
 const SMALLER_KEY = '[';
 const LARGER_KEY = ']';
@@ -70,6 +82,10 @@ export interface ObjectsContent {
   readonly graphicLabel: (index: number) => string | null;
   /** The game's name of an animal species by its slug, the slug where the content lacks it. */
   readonly speciesLabel: (species: string) => string;
+  /** Paint the game's picture of a species into `image`, `boxPx` square; false where it has none. */
+  readonly animalPicture: (image: HTMLImageElement, species: string, boxPx: number) => boolean;
+  /** Fill a good icon's frame with the swarm fish, `boxPx` square. */
+  readonly fishPicture: (frame: HTMLElement, boxPx: number) => void;
 }
 
 export interface ObjectsStageDeps {
@@ -117,7 +133,9 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
   const root = element('div', 'editor-stage__body editor-objects');
   const first =
     catalogue.find((entry) => categoryOf(entry) === 'trees' && !rarelyPlaced(entry)) ?? catalogue[0];
-  if (first === undefined)
+  const presets = presetEntries(words, content.speciesLabel);
+  const [firstPreset] = presets;
+  if (first === undefined || firstPreset === undefined)
     return {
       element: root,
       opened: () => {},
@@ -132,11 +150,22 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
   const toolDown: ToolMouse = { left: words.mouse.toolDown, keys: [] };
 
   /** What the author chose, for the session. */
-  let tool: ToolId | null = 'place';
+  let tool: ToolId | null = 'scatter';
   let open = false;
   let chosen: CatalogueEntry = first;
   let owner: number | null = null;
   let eraser: EraserOptions = { filter: 'all', size: ERASER_SIZE };
+  let preset = firstPreset;
+  let sowing: Omit<ScatterOptions, 'parts'> = {
+    size: SCATTER_SIZE,
+    density: DENSITY.initial,
+    onlyWhereItGrows: true,
+    mixedAges: false,
+  };
+  /** The parts „Skład” keeps on, by preset; every part until the author turns one off. */
+  const partsOn = new Map<PresetEntry, ReadonlySet<number>>();
+  const partsOf = (entry: PresetEntry): ReadonlySet<number> =>
+    partsOn.get(entry) ?? new Set(entry.parts.length === 0 ? [0] : entry.parts.keys());
   /** The number last chosen for each kind: a landscape kind's level, a herd's size, a shoal's fish. */
   const levels = new Map<CatalogueEntry, number>();
   const levelOf = (entry: CatalogueEntry): number => levels.get(entry) ?? defaultLevel(entry);
@@ -221,6 +250,47 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
     toast: deps.toast,
     keyboardBack: () => root.focus({ preventScroll: true }),
   });
+  const presetPicker = createPicker({
+    words,
+    catalogue: presets,
+    kinds: presetPickerKinds(
+      words,
+      createPresetArt({
+        sprite: content.sprite,
+        kinds,
+        animal: content.animalPicture,
+        fish: content.fishPicture,
+      }),
+    ),
+    label: words.scatter.catalogue,
+    onChoose(entry, remembered) {
+      if (remembered) presetPicker.remember(entry);
+      preset = entry;
+      show();
+      if (tool !== 'scatter') chooseTool('scatter');
+    },
+  });
+  const scatterOptions = createScatterOptions(words, (next) => {
+    const { parts, ...rest } = next;
+    if (parts !== undefined) partsOn.set(preset, parts);
+    sowing = { ...sowing, ...rest };
+    show();
+  });
+  block.prepend(presetPicker.element);
+  block.append(scatterOptions.element);
+  const scatterTool = createScatterTool({
+    words: deps.words,
+    model,
+    history: deps.history,
+    grounds: content.grounds,
+    kinds,
+    sprite: content.sprite,
+    map: deps.map,
+    sowing: () => ({ entry: preset, options: { ...sowing, parts: partsOf(preset) } }),
+    scatters: () => open && tool === 'scatter' && !deps.busy(),
+    toast: deps.toast,
+    seed: () => crypto.getRandomValues(new Uint32Array(1))[0] ?? 0,
+  });
   const foot = createFindFoot({
     words,
     scope: () => model.main,
@@ -289,14 +359,20 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
     toolRoving.rest();
     const armed = tool === 'place';
     const erasing = tool === 'erase';
-    picker.element.hidden = erasing;
-    options.element.hidden = erasing;
+    const scattering = tool === 'scatter';
+    picker.element.hidden = erasing || scattering;
+    options.element.hidden = erasing || scattering;
+    presetPicker.element.hidden = !scattering;
+    scatterOptions.element.hidden = !scattering;
     eraseOptions.element.hidden = !erasing;
     picker.show(chosen, armed);
     options.show(chosen, levelOf(chosen), ownable(chosen) ? owner : null, armed);
+    presetPicker.show(preset, scattering);
+    scatterOptions.show(preset, { ...sowing, parts: partsOf(preset) }, presetGrows(preset.preset, kinds));
     eraseOptions.show(eraser);
     placeTool.refresh();
     eraseTool.refresh();
+    scatterTool.refresh();
     showShoals();
   }
   /** While „Postaw” places the shoal, every shoal shows with its fish: the world draws them only as fish
@@ -319,12 +395,13 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
   }
 
   keepKeyboardOnPanel(deps.map.canvas, root, () => open, lifetime.signal);
-  // With the tool put down, Alt + click still takes the kind of the object under the pointer and so takes
-  // the tool up again.
+  // With the tool put down or with „Rozsiej”, Alt + click takes the kind of the object under the pointer
+  // and takes up „Postaw” with it.
   deps.map.canvas.addEventListener(
     'pointerup',
     (event) => {
-      if (!open || tool !== null || !event.altKey || event.button !== LEFT_BUTTON) return;
+      if (!open || (tool !== null && tool !== 'scatter') || !event.altKey || event.button !== LEFT_BUTTON)
+        return;
       const at = deps.map.nodeAt(event.clientX, event.clientY);
       if (at !== null) placeTool.takeAt(at, { alt: true, clientX: event.clientX, clientY: event.clientY });
     },
@@ -354,17 +431,19 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
   });
 
   // The tool's letter, as UI.md "Keyboard" gives each tool one; the others' letters wait for their tools.
-  // `[` and `]` change the eraser's width.
+  // `[` and `]` change the width of the brush of „Rozsiej” or „Gumka”.
   window.addEventListener(
     'keydown',
     (event) => {
       if (!open || event.ctrlKey || event.metaKey || event.altKey || isFieldKey(event) || deps.busy()) return;
       const smaller = event.key === SMALLER_KEY || event.code === SMALLER_CODE;
       const larger = event.key === LARGER_KEY || event.code === LARGER_CODE;
-      if (tool === 'erase' && (smaller || larger)) {
+      if ((tool === 'erase' || tool === 'scatter') && (smaller || larger)) {
         event.preventDefault();
-        const size = eraser.size + (larger ? BRUSH_SIZE.step : -BRUSH_SIZE.step);
-        eraser = { ...eraser, size: Math.min(BRUSH_SIZE.most, Math.max(BRUSH_SIZE.least, size)) };
+        const step = larger ? BRUSH_SIZE.step : -BRUSH_SIZE.step;
+        const sized = (size: number) => Math.min(BRUSH_SIZE.most, Math.max(BRUSH_SIZE.least, size + step));
+        if (tool === 'erase') eraser = { ...eraser, size: sized(eraser.size) };
+        else sowing = { ...sowing, size: sized(sowing.size) };
         show();
         return;
       }
@@ -387,6 +466,7 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
       showShoals();
       if (tool === 'place') placeTool.arm();
       else if (tool === 'erase') eraseTool.refresh();
+      else if (tool === 'scatter') scatterTool.refresh();
       else deps.map.setMouse(toolDown);
     },
     left() {
@@ -397,9 +477,13 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
       showShoals();
       placeTool.release();
       eraseTool.refresh();
+      scatterTool.refresh();
       deps.map.setMouse(null);
     },
-    hover: (node) => eraseTool.hover(node),
+    hover(node) {
+      eraseTool.hover(node);
+      scatterTool.hover(node);
+    },
     travelled() {
       if (changed !== null) deps.map.reveal(changed);
       changed = null;
@@ -410,8 +494,10 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
       stopListening();
       placeTool.dispose();
       eraseTool.dispose();
+      scatterTool.dispose();
       foot.dispose();
       picker.dispose();
+      presetPicker.dispose();
     },
   };
 }
