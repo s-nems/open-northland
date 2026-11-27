@@ -397,7 +397,7 @@ make two packages unsafe to run at the same time. Only the integrator edits the 
 | M9-03 | Zagraj and the way back | medium | M9-01, M8-02 | system menu, lobby | no | done |
 | M9-04 | Sub-maps in the editor | medium | M9-01, M6-04, M8-05, M1-07b | - | no | done |
 | M9-05 | Original-format maps from disk | medium | M9-02, M8-05, M1-08, M7-03 | M8-05 („Wczytaj z pliku”) | no | done |
-| M10-01 | Rules fingerprint in saves | small | M1-07b | `sim/src/save` | no | todo |
+| M10-01 | Rules fingerprint in saves | small | M1-07b | `sim/src/save` | no | done |
 | M10-02 | Translation review | medium | every package that adds strings | i18n | no | todo |
 | M10-03 | Editor help pages | small | M9-03 | - | no | done |
 | M10-04 | Performance pass | medium | M3-03, M9-01, M6-03a | - | no | todo |
@@ -548,21 +548,6 @@ its reason; the hit test on a 1000 x 1000 map with dense scenery is measured.
   (`entries/editor/save/serve.ts`); without it the game cannot list the copy as a draft.
 
 ## M10 Polish and merge preparation
-
-#### M10-01 Rules fingerprint in saves (small)
-Goal: a save records the map's rules fingerprint and sub-map id beside the sim's own; a save of
-another release is refused with a clear message.
-- Scope: `packages/sim/src/save/`, `validateSavedMap` (`packages/app/src/entries/map/sub-missions.ts:40`),
-  `SAVE_FORMAT_VERSION` bump with its fixture (FORMAT.md "Engine work" item 11).
-- Verify: standard gates, `npm run test:slow`, `npm run test:desktop`.
-- From M1-07b: the header holds `subMapId` (format 211), and `validateSavedMap` and the sub-mission
-  loader restore a sub-map save over that sub-map's documents (`savedWorld` in `sub-missions.ts`); what
-  is left is `mapRulesFingerprint`. A sub-map's save restores over its own terrain and script, but a
-  copy of the map whose other sub-maps or their order changed plays differently, so the header holds
-  the whole map's fingerprint for a sub-map's save too.
-- From M9-03: a save made in a match started by „Zagraj” names the edited map's id and keeps no way
-  back (`savedEntry` in `view/runtime/sub-missions.ts`, `entrySearch`); edited again, the map loads
-  under that save as it now stands, which this fingerprint refuses.
 
 #### M10-02 Translation review (medium)
 Goal: every editor string and sentence template reviewed in German, Russian, Italian and both Chinese
