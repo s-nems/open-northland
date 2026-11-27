@@ -8,11 +8,11 @@ export function createWorldTeardown(deps: {
   readonly renderer: WorldRenderer;
   readonly cameraCtl: CameraController;
   readonly disposeSession: () => void;
-}): () => void {
-  let disposed = false;
+}): () => HTMLCanvasElement {
+  let fresh: HTMLCanvasElement | null = null;
+  // Answers the canvas that took the destroyed one's place, for the next renderer.
   return () => {
-    if (disposed) return;
-    disposed = true;
+    if (fresh !== null) return fresh;
     deps.disposeSession();
     deps.cameraCtl.dispose();
     deps.renderer.dispose();
@@ -21,6 +21,8 @@ export function createWorldTeardown(deps: {
     TexturePool.clear(false);
     deps.app.destroy(false, { children: true });
     // The next renderer needs a fresh canvas after this one's WebGL context is destroyed.
-    deps.canvas.replaceWith(deps.canvas.cloneNode(false));
+    fresh = deps.canvas.cloneNode(false) as HTMLCanvasElement;
+    deps.canvas.replaceWith(fresh);
+    return fresh;
   };
 }
