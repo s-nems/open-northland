@@ -107,7 +107,8 @@ export function createRegionOverlay(cells: CellGrid): RegionOverlay {
   let view: Viewport | null = null;
   let scale = 1;
   let mesh: Mesh | null = null;
-  let texture: Texture | null = null;
+  /** The ghost's palette as texels and its texture, made once for a copy's colours. */
+  let palette: { colours: Uint32Array; slots: ReadonlyMap<number, number>; texture: Texture } | null = null;
   /** What the ghost's drawing holds: its region and colours, the part it drew, and the scale of its frame. */
   let drawn: { region: Region; colours: Uint32Array; window: Window; scale: number } | null = null;
 
@@ -169,10 +170,18 @@ export function createRegionOverlay(cells: CellGrid): RegionOverlay {
   /** The ghost's drawing of `window` of `region`: its triangles, its marks and its frame. */
   const drawGhost = (region: Region, colours: Uint32Array, window: Window, refused: boolean): void => {
     const lift = liftsOf(region).each;
-    const palette = [...new Set(colours)];
-    const slots = new Map(
-      palette.map((colour, at) => [colour, (at + TEXEL_CENTRE) / Math.max(1, palette.length)]),
-    );
+    if (palette?.colours !== colours) {
+      palette?.texture.destroy(true);
+      const distinct = [...new Set(colours)];
+      palette = {
+        colours,
+        slots: new Map(
+          distinct.map((colour, at) => [colour, (at + TEXEL_CENTRE) / Math.max(1, distinct.length)]),
+        ),
+        texture: paletteTexture(distinct),
+      };
+    }
+    const { slots, texture } = palette;
     const positions: number[] = [];
     const uvs: number[] = [];
     const corner = (u: number, v: number): readonly [number, number] => {
@@ -195,8 +204,6 @@ export function createRegionOverlay(cells: CellGrid): RegionOverlay {
       }
     }
     mesh?.destroy();
-    texture?.destroy(true);
-    texture = paletteTexture(palette);
     const count = positions.length / XY;
     mesh = new Mesh({
       geometry: new MeshGeometry({
@@ -336,7 +343,7 @@ export function createRegionOverlay(cells: CellGrid): RegionOverlay {
     },
     dispose() {
       mesh?.destroy();
-      texture?.destroy(true);
+      palette?.texture.destroy(true);
       selection.dispose();
       frameLine.dispose();
       container.destroy({ children: true });
