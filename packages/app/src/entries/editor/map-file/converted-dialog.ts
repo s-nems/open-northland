@@ -8,10 +8,8 @@ import { formatMessage, messages } from '../../../i18n/index.js';
 import { openEditorDialog } from '../shell/dialog.js';
 import { shownMapText } from '../shell/map-text.js';
 import { mibText } from '../shell/save-view.js';
+import { LOADING_DIALOG_WIDTH } from './choose-dialog.js';
 import type { ConvertedNote } from './converted-note.js';
-
-/** Design px, an editor design value. */
-const DIALOG_WIDTH = 620;
 
 export interface ConvertedDialogDeps {
   readonly words: EditorMessages;
@@ -66,7 +64,7 @@ export function openConvertedDialog(deps: ConvertedDialogDeps): void {
   const dialog = openEditorDialog({
     title: own.title,
     subtitle: nameOf(note, deps.language),
-    width: DIALOG_WIDTH,
+    width: LOADING_DIALOG_WIDTH,
     scale: deps.scale,
     closeLabel: messages().hud.shell.close,
     closed: deps.closed,

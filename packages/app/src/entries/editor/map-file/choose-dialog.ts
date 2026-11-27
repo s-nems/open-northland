@@ -7,8 +7,8 @@ import { formatMessage, messages, pluralForm } from '../../../i18n/index.js';
 import { openEditorDialog } from '../shell/dialog.js';
 import { shownMapText } from '../shell/map-text.js';
 
-/** Design px, an editor design value. */
-const DIALOG_WIDTH = 620;
+/** The width of every dialog of loading a map, in design px: an editor design value. */
+export const LOADING_DIALOG_WIDTH = 620;
 
 export interface ChooseMapsDeps {
   readonly words: EditorMessages;
@@ -37,7 +37,7 @@ export function chooseConvertedMaps(deps: ChooseMapsDeps): Promise<readonly numb
     const dialog = openEditorDialog({
       title: own.title,
       subtitle: formatMessage(pluralForm(count, own.subtitle, deps.tag), { name: deps.name, count }),
-      width: DIALOG_WIDTH,
+      width: LOADING_DIALOG_WIDTH,
       scale: deps.scale,
       closeLabel: messages().hud.shell.close,
       // The primary button closes the dialog before it runs, so the answer is read a step later.

@@ -6,11 +6,9 @@ import type { EditorMessages } from '../../../i18n/editor/index.js';
 import { formatMessage, messages, pluralForm } from '../../../i18n/index.js';
 import { openEditorDialog } from '../shell/dialog.js';
 import { shownMapText } from '../shell/map-text.js';
+import { LOADING_DIALOG_WIDTH } from './choose-dialog.js';
 import type { LoadedMap } from './original.js';
 import { importFailureText } from './refusal.js';
-
-/** Design px, an editor design value. */
-const DIALOG_WIDTH = 620;
 
 export interface SeveralLoadedDeps {
   readonly words: EditorMessages;
@@ -36,7 +34,7 @@ export function showSeveralLoaded(deps: SeveralLoadedDeps): void {
   const dialog = openEditorDialog({
     title: formatMessage(pluralForm(maps.length, own.title, deps.tag), { done, count: maps.length }),
     subtitle: deps.name,
-    width: DIALOG_WIDTH,
+    width: LOADING_DIALOG_WIDTH,
     scale: deps.scale,
     closeLabel: messages().hud.shell.close,
     closed: deps.closed,
