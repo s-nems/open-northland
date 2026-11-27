@@ -212,6 +212,7 @@ export const players = {
     remove: '刪除報價：{building}',
     group: '這些報價屬於整個組{group}（{buildings}）。',
     buildings: counted('{count} 座建築'),
+    othersHold: counted('其中 {count} 座屬於其他玩家：這些報價在那裡同樣有效。'),
     at: '{x}, {y}',
     add: '在建築中新增報價…',
     addHere: '新增報價',

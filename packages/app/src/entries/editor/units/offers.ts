@@ -212,6 +212,10 @@ export function createOffersBlock(deps: OffersDeps): OffersBlock {
       );
     }
     box.append(title);
+    // Offers belong to the group, so they hold at the buildings other players have in it too.
+    const others = buildings.filter((building) => building.seat !== seat).length;
+    if (others > 0)
+      box.append(noteLine(formatMessage(pluralForm(others, own.othersHold, bcp47Tag()), { count: others })));
     const list = element('ul', 'editor-players__items');
     for (const [index, offer] of offers.entries())
       list.append(offerRow(seat, group, index, offer, title.textContent ?? ''));

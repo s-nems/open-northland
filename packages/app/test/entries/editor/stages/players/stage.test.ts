@@ -221,6 +221,21 @@ describe('the Players stage', () => {
     expect(document.activeElement).toBe(control('offers.add'));
   });
 
+  it("says an offer card's group holds another player's building too", async () => {
+    const offer = { give: 'wood', giveAmount: 10, take: 'iron', takeAmount: 2 };
+    const groups = [{ id: 'g1', kind: 'buildings', number: 1, trades: [offer] }];
+    const units = [
+      { id: 'u1', kind: 'building', hx: 100, hy: 100, seat: 0, house: HQ, level: 0, group: 'g1' },
+      { id: 'u2', kind: 'building', hx: 140, hy: 100, seat: 1, house: HQ, level: 0, group: 'g1' },
+    ];
+    await openPlayersStage({ seats: [seatRow(0, 'blue'), seatRow(1, 'red')], units, groups }, 'skirmish');
+    click(control('seat.0.number') as Element);
+    await drawn();
+    expect(document.querySelector('.editor-players__offers')?.textContent).toContain(
+      '1 z nich należy do innego gracza: tam te oferty też działają.',
+    );
+  });
+
   it("the offer that reaches the game's limit takes the keyboard to its row, never to the page", async () => {
     const offer = { give: 'wood', giveAmount: 10, take: 'iron', takeAmount: 2 };
     const groups = [

@@ -263,6 +263,10 @@ export const players = {
     remove: 'Angebot entfernen: {building}',
     group: 'Diese Angebote hat die ganze Gruppe {group} ({buildings}).',
     buildings: counted('{count} Gebäude', '{count} Gebäude'),
+    othersHold: counted(
+      '{count} davon gehört einem anderen Spieler: Dort gelten die Angebote auch.',
+      '{count} davon gehören anderen Spielern: Dort gelten die Angebote auch.',
+    ),
     at: '{x}, {y}',
     add: 'Angebot in einem Gebäude hinzufügen…',
     addHere: 'Angebot hinzufügen',

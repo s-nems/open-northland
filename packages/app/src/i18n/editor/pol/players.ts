@@ -270,6 +270,11 @@ export const players = {
     remove: 'Usuń ofertę: {building}',
     group: 'Te oferty ma cała grupa {group} ({buildings}).',
     buildings: forms('{count} budynek', '{count} budynki', '{count} budynków'),
+    othersHold: forms(
+      '{count} z nich należy do innego gracza: tam te oferty też działają.',
+      '{count} z nich należą do innych graczy: tam te oferty też działają.',
+      '{count} z nich należy do innych graczy: tam te oferty też działają.',
+    ),
     at: '{x}, {y}',
     add: 'Dodaj ofertę w budynku…',
     addHere: 'Dodaj ofertę',
