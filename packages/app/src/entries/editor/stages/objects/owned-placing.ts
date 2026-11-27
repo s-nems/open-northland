@@ -1,0 +1,204 @@
+import { MAX_LONG_LIST_ENTRIES, type ScriptDocument, type Seat } from '@open-northland/data/map-format';
+import type { MapModel } from '@open-northland/editor/model';
+import {
+  isOwnedUnit,
+  joinedStart,
+  type NewOwnedUnit,
+  type OwnedChange,
+  type OwnedUnit,
+  placeOwned,
+  restandOwned,
+  type Sails,
+} from '@open-northland/editor/objects';
+import type { PlacedShape, StartNode } from '@open-northland/editor/players';
+import { localizedMapText } from '../../../../game/map/strings.js';
+import type { EditorMessages } from '../../../../i18n/editor/index.js';
+import { currentLocale, formatMessage, mapTextLanguage } from '../../../../i18n/index.js';
+import { type SeatNaming, seatText } from '../../shell/seat-ink.js';
+import type { HexNames } from '../../view/hex-names.js';
+import type { PlayerChoices } from '../players/choices.js';
+import { type StartWorld, startGround, startRefusal } from '../players/start-ground.js';
+import { contentName } from '../players/view.js';
+import type { OwnedEntry } from './catalogue.js';
+import type { OwnedNames } from './owned-names.js';
+
+type Unit = ScriptDocument['units'][number];
+
+/** An owned unit's edit tried on the map: why not, in words, or the script it makes and the units it put
+ *  on a node they did not hold, the edited unit first. */
+export type OwnedTrial =
+  | { readonly refusal: string }
+  | { readonly script: ScriptDocument; readonly placed: readonly Unit[] };
+
+/** Tries the edits that stand a seat's building, person, vehicle or signpost on a node. */
+export interface OwnedPlacing {
+  /** The unit of kind `entry` that „Postaw” places for `seat`, of the seat's tribe, or why none in
+   *  words: no player is chosen, or the tribe has no record of the building. */
+  unitOf(entry: OwnedEntry, seat: Seat | null): NewOwnedUnit | { readonly refusal: string };
+  /** `unit`, new, on `at` for its seat. */
+  place(unit: NewOwnedUnit, at: StartNode): OwnedTrial;
+  /** `unit`, held by the map under its id, as it is given: moved, or on another level of its chain. */
+  restand(unit: OwnedUnit): OwnedTrial;
+}
+
+export interface OwnedPlacingDeps {
+  readonly words: EditorMessages;
+  readonly model: MapModel;
+  readonly choices: PlayerChoices;
+  readonly names: OwnedNames;
+  readonly sails: Sails;
+  /** The editor world the view shows, and what names its things. */
+  readonly world: () => StartWorld & { readonly hexNames: HexNames };
+}
+
+/** How a seat of `model`'s main map is named in running text: its authored name, else its colour;
+ *  undefined for a seat the roster lacks. */
+export function seatNaming(model: MapModel, seat: Seat): SeatNaming | undefined {
+  const { script, strings } = model.main;
+  const entry = script.seats.find((row) => row.seat === seat);
+  if (entry === undefined) return undefined;
+  const language = mapTextLanguage(currentLocale());
+  const name = entry.name === undefined ? undefined : localizedMapText(strings.texts[entry.name], language);
+  return { name, colour: entry.colour };
+}
+
+/**
+ * The trials of the Objects stage's units (UI.md "Refusal"): a unit stands exactly where it is put, as the
+ * game's load takes it, or the edit is refused with the reason in words, naming what is in the way: the
+ * thing of the world that takes the ground, as the hex line names it, or a unit of the documents with
+ * its owner, a closed player's too. Within its seat's start it joins the start (`joinedStart`), whose
+ * units a building may push aside.
+ */
+export function createOwnedPlacing(deps: OwnedPlacingDeps): OwnedPlacing {
+  const { model, choices } = deps;
+  const own = deps.words.objects.refusals;
+  /** „zajęte: Kobieta, gracz 1 (czerwony)”: a thing by its name and, for one a listed player owns, the
+   *  player. */
+  const takenText = (thing: string, owner: number | null): string => {
+    const naming = owner === null ? undefined : seatNaming(model, owner);
+    return owner === null || naming === undefined
+      ? formatMessage(own.takenBy, { thing })
+      : formatMessage(own.takenOwned, { thing, player: seatText(deps.words.shell, owner, naming) });
+  };
+  /** Why the ground of `world` takes no `shape` on `at`, or null where it may. */
+  const groundRefusal = (
+    world: ReturnType<OwnedPlacingDeps['world']>,
+    ground: ReturnType<typeof startGround>,
+    shape: PlacedShape,
+    at: StartNode,
+  ): string | null => {
+    // A vehicle's ground is the water a ship sails or the land a cart drives, which the edit checks.
+    if (shape.kind === 'vehicle') return null;
+    const refusal = startRefusal(ground, world, shape, at, []);
+    if (refusal === null) return null;
+    switch (refusal.kind) {
+      case 'edge':
+        return own.edge;
+      case 'water':
+        return own.landOnly;
+      case 'taken': {
+        const thing = refusal.taker === null ? null : world.hexNames.thing(refusal.taker);
+        return thing === null ? own.taken : takenText(thing.name, thing.owner);
+      }
+      case 'ground':
+        if (!refusal.building) return own.noWay;
+        return refusal.part === 'anchor'
+          ? own.noBuild
+          : refusal.part === 'walls'
+            ? own.groundWalls
+            : own.groundMargin;
+      case 'gap':
+        return null;
+    }
+  };
+  /** The words of an edit's refusal; null for an edit that was made. */
+  const changeRefusal = (change: OwnedChange, building: boolean): string | null => {
+    if (!('refused' in change)) return null;
+    switch (change.refused) {
+      case 'noFreeId':
+        return own.noFreeId;
+      case 'unitsFull':
+        return formatMessage(own.unitsFull, { most: MAX_LONG_LIST_ENTRIES });
+      case 'waterOnly':
+        return own.shipOnWater;
+      case 'landOnly':
+        return own.vehicleOnLand;
+      case 'noRoom':
+        return building ? own.noBuild : own.noWay;
+      case 'taken': {
+        const { by } = change;
+        if (by === undefined || !isOwnedUnit(by)) return own.taken;
+        return takenText(deps.names.unitName(by), by.seat === 'wild' ? null : by.seat);
+      }
+    }
+  };
+  /** The edit `edit` makes of `unit` on its seat's ground, the take of the units `leaving` waived. */
+  const trial = (
+    unit: NewOwnedUnit & StartNode,
+    leaving: readonly Unit[],
+    edit: (
+      ground: ReturnType<typeof startGround>,
+      start: ReturnType<typeof joinedStart>,
+    ) => OwnedChange | null,
+  ): OwnedTrial => {
+    const world = deps.world();
+    const { width, height } = world.hexes;
+    const { script } = model.main;
+    if (unit.hx < 0 || unit.hy < 0 || unit.hx >= width || unit.hy >= height)
+      return { refusal: own.outsideMap };
+    const seat = unit.seat === 'wild' ? null : unit.seat;
+    const start =
+      seat === null ? null : joinedStart(script, seat, unit, choices.isHeadquarters, width, height);
+    const ground = startGround(
+      world,
+      choices.footprint,
+      seat === null ? null : { seat, units: [...leaving, ...(start?.units ?? [])] },
+    );
+    const shape: PlacedShape =
+      unit.kind === 'building'
+        ? { kind: 'building', house: unit.house, level: unit.level }
+        : unit.kind === 'vehicle'
+          ? { kind: 'vehicle', sails: deps.sails(unit.vehicle) }
+          : { kind: unit.kind };
+    const refused = groundRefusal(world, ground, shape, unit);
+    if (refused !== null) return { refusal: refused };
+    const change = edit(ground, start);
+    if (change === null) return { refusal: own.taken };
+    const words = changeRefusal(change, unit.kind === 'building');
+    return words !== null || 'refused' in change ? { refusal: words ?? own.taken } : change;
+  };
+  return {
+    unitOf(entry, seat) {
+      const tribe =
+        seat === null ? undefined : model.main.script.seats.find((row) => row.seat === seat)?.tribe;
+      if (seat === null || tribe === undefined) return { refusal: own.noOwner };
+      switch (entry.kind) {
+        case 'building': {
+          const record = choices.houseOfType(entry.slug, tribe);
+          if (record === undefined) {
+            const name = contentName(deps.words, choices, 'tribe', tribe);
+            return { refusal: formatMessage(own.noRecord, { tribe: name }) };
+          }
+          return { kind: 'building', seat, house: record.house, level: record.level };
+        }
+        case 'person':
+          return { kind: 'person', seat, tribe, job: entry.slug };
+        case 'vehicle':
+          return { kind: 'vehicle', seat, tribe, vehicle: entry.slug };
+        case 'signpost':
+          return { kind: 'signpost', seat };
+      }
+    },
+    place(unit, at) {
+      return trial({ ...unit, ...at }, [], (ground, start) =>
+        placeOwned(model.main.script, unit, at, ground, start, deps.sails),
+      );
+    },
+    restand(unit) {
+      const held = model.main.script.units.find((each) => each.id === unit.id);
+      return trial(unit, held === undefined ? [] : [held], (ground, start) =>
+        restandOwned(model.main.script, unit, ground, start, deps.sails),
+      );
+    },
+  };
+}

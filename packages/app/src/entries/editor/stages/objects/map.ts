@@ -4,6 +4,9 @@ import type { OutlineCentre, OutlineShape } from '../../brush/outline.js';
 import type { NodeRange } from '../../layers/range.js';
 import type { MapPick } from '../../shell/armed.js';
 import type { ToolMouse } from '../../shell/mouse-line.js';
+import type { HexNames } from '../../view/hex-names.js';
+import type { UnitPreview } from '../../view/unit-preview.js';
+import type { StartWorld } from '../players/start-ground.js';
 import type { GhostView } from './ghost.js';
 import type { ObjectMarks } from './marks.js';
 
@@ -47,4 +50,9 @@ export interface ObjectsMap {
   scale(): number;
   /** An owner's colour on the map. */
   ownerColour(player: number): number;
+  /** The units the map shows before the world the view draws has them: the building a click would
+   *  place, and the units an edit just put on a node. */
+  readonly units: Pick<UnitPreview, 'hover' | 'hold'>;
+  /** The editor world the view shows now, and what names its things. */
+  world(): StartWorld & { readonly hexNames: HexNames };
 }

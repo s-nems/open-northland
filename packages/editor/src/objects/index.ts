@@ -7,6 +7,7 @@ export {
   type ObjectCensus,
   type ObjectCounts,
   type OwnedKindOf,
+  shownUnits,
 } from './census.js';
 export {
   type BuildingOn,
@@ -51,6 +52,7 @@ export {
   type OwnedUnit,
   placeOwned,
   restandOwned,
+  type Sails,
   setJob,
   setOwner,
 } from './owned.js';

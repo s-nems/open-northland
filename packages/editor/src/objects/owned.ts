@@ -28,8 +28,13 @@ export type NewOwnedUnit = OwnedUnit extends infer Each
 export const isOwnedUnit = (unit: Unit): unit is OwnedUnit => unit.kind !== 'animal';
 
 /** Why an owned unit's edit changed nothing: the ids ran out, the script holds as many units as the format
- *  takes, the unit does not fit its node (`noRoom`), or a unit of the map stands in its way (`taken`). */
-export type OwnedRefusal = IdRefusal | 'unitsFull' | 'noRoom' | 'taken';
+ *  takes, a ship's node is no water or a land vehicle's is, the unit does not fit its node (`noRoom`), or
+ *  a unit of the map stands in its way (`taken`). */
+export type OwnedRefusal = IdRefusal | 'unitsFull' | 'waterOnly' | 'landOnly' | 'noRoom' | 'taken';
+
+/** Whether a vehicle of type `vehicle` sails, as a ship does on water alone; every other vehicle drives on
+ *  land. */
+export type Sails = (vehicle: string) => boolean;
 
 /** An owned unit's edit: the script it makes and the units it put on a node they did not hold, the edited
  *  unit first; or why not, with the unit in the way. */
@@ -66,8 +71,8 @@ export function joinedStart(
  * `script` with `unit` standing exactly on `at` under a new id, or why not, naming the unit in the way
  * (UI.md "Refusal"). The placement keeps the game's load rules (`placeShapes`): a unit of `start`, the
  * start it joins ({@link joinedStart}), that a placed building stands its walls or door on moves to the
- * nearest free node; any other unit in the way refuses. `ground` is the map's ground with the take of
- * `start`'s units waived.
+ * nearest free node; any other unit in the way refuses. A ship stands on water, every other unit on land
+ * (`sails`). `ground` is the map's ground with the take of `start`'s units waived.
  */
 export function placeOwned(
   script: ScriptDocument,
@@ -75,6 +80,7 @@ export function placeOwned(
   at: StartNode,
   ground: StartGround,
   start: Start | null,
+  sails: Sails,
 ): OwnedChange {
   if (script.units.length >= MAX_LONG_LIST_ENTRIES) return { refused: 'unitsFull' };
   const id = freeId(
@@ -82,7 +88,7 @@ export function placeOwned(
     script.units.map((each) => each.id),
   );
   if (id === null) return { refused: 'noFreeId' };
-  return stood(script, { ...unit, id, hx: at.hx, hy: at.hy }, null, ground, start);
+  return stood(script, { ...unit, id, hx: at.hx, hy: at.hy }, null, ground, start, sails);
 }
 
 /**
@@ -96,10 +102,11 @@ export function restandOwned(
   unit: OwnedUnit,
   ground: StartGround,
   start: Start | null,
+  sails: Sails,
 ): OwnedChange | null {
   const at = script.units.findIndex((each) => each.id === unit.id);
   if (at < 0) return null;
-  return stood(script, unit, at, ground, start);
+  return stood(script, unit, at, ground, start, sails);
 }
 
 /** `script` with `unit` on its node, in place of the unit at index `replacing` or after the others. */
@@ -109,7 +116,11 @@ function stood(
   replacing: number | null,
   ground: StartGround,
   start: Start | null,
+  sails: Sails,
 ): OwnedChange {
+  // A vehicle sails or drives by its type, never by the node it is put on.
+  if (unit.kind === 'vehicle' && sails(unit.vehicle) !== ground.water(unit.hx, unit.hy))
+    return { refused: sails(unit.vehicle) ? 'waterOnly' : 'landOnly' };
   const near = (other: Unit) =>
     Math.abs(other.hx - unit.hx) <= NEAR_NODES && Math.abs(other.hy - unit.hy) <= NEAR_NODES;
   const standing = script.units.filter((other, at) => at !== replacing && near(other));

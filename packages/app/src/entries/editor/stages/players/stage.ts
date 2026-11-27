@@ -90,6 +90,8 @@ export interface PlayersStage {
   /** Open the roster on `seat`: on its name, as a player's row of „Teksty reguł” leads here, or on its
    *  start, as the game's refusal of a player without a unit does. */
   openSeat(seat: Seat, at?: 'name' | 'start'): void;
+  /** Open the roster on `seat` with its start armed for placing, as its „Postaw start” does. */
+  placeStart(seat: Seat): void;
   /** Back from Reguły, where a link led: the keyboard returns to the link. */
   returned(): void;
   /** Open the computer plan of `seat`, the keyboard on the field `path` names, else on its first
@@ -317,7 +319,7 @@ export function createPlayersStage(deps: PlayersStageDeps): PlayersStage {
   });
   render();
 
-  return {
+  const stage: PlayersStage = {
     element: root,
     travelled(step) {
       const seats = new Set(read().script.seats.map((entry) => entry.seat));
@@ -356,6 +358,10 @@ export function createPlayersStage(deps: PlayersStageDeps): PlayersStage {
       render();
       roster.reveal(seat, at === 'name' ? { row: 'name' } : { key: START_KEYS.place });
     },
+    placeStart(seat) {
+      stage.openSeat(seat, 'start');
+      placing.arm(seat);
+    },
     returned() {
       if (left === null) return;
       tab = left.tab;
@@ -371,4 +377,5 @@ export function createPlayersStage(deps: PlayersStageDeps): PlayersStage {
       planView.dispose();
     },
   };
+  return stage;
 }

@@ -475,6 +475,15 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
       players.openSeat(seat);
       trailBack('objects', words.objects.hidden.open, () => undefined);
     },
+    placeStart(seat) {
+      openStage('players');
+      players.placeStart(seat);
+      trailBack('objects', words.objects.options.placeStart, () => undefined);
+    },
+    openPlayers() {
+      openStage('players');
+      trailBack('objects', words.objects.options.openPlayers, () => undefined);
+    },
     map: {
       canvas: deps.canvas,
       spaceGrabs: () => camera.spaceGrabs(),
@@ -511,6 +520,8 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
         const unit = worldUnits.unitOf(snapshot, hex.taker.id);
         return unit?.kind === 'building' ? unit.id : null;
       },
+      units: deps.units,
+      world: () => deps.world(),
       objectAt: deps.objectAt,
       walkable(hx, hy) {
         const state = hexAt(deps.world().hexes, hx, hy)?.state;

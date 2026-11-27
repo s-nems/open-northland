@@ -1,6 +1,6 @@
 import { HALF_CELLS_PER_CELL } from '@open-northland/data';
 import { type GroundTable, MAX_FISH_SWARMS, MAX_LONG_LIST_ENTRIES } from '@open-northland/data/map-format';
-import type { History } from '@open-northland/editor/history';
+import { commitDocumentEdit, type History } from '@open-northland/editor/history';
 import { type MapModel, NO_OBJECT, NO_OWNER } from '@open-northland/editor/model';
 import {
   type FreeNodes,
@@ -23,9 +23,10 @@ import type { Tile } from '../../../../view/picking.js';
 import type { MapPress } from '../../shell/armed.js';
 import type { ToolHint } from '../../shell/mouse-line.js';
 import { PLAIN_TINT } from './amounts.js';
-import type { CatalogueEntry } from './catalogue.js';
+import type { CatalogueEntry, OwnedEntry } from './catalogue.js';
 import type { GhostView } from './ghost.js';
 import type { ObjectsMap } from './map.js';
+import type { OwnedPlacing, OwnedTrial } from './owned-placing.js';
 
 /** What Alt + click took off a node: a landscape object with its level and owner, a shoal with its fish,
  *  or an animal's species. */
@@ -37,7 +38,13 @@ export type Taken =
       readonly owner: number | null;
     }
   | { readonly thing: 'shoal'; readonly count: number }
-  | { readonly thing: 'herd'; readonly species: string };
+  | { readonly thing: 'herd'; readonly species: string }
+  | {
+      readonly thing: 'owned';
+      readonly kind: OwnedEntry['kind'];
+      readonly slug: string;
+      readonly owner: number | null;
+    };
 
 /** What „Postaw” places now. */
 export interface Placing {
@@ -53,6 +60,11 @@ export interface PlaceToolDeps {
   readonly grounds: GroundTable;
   /** Which nodes are free for a landscape object, the answer „Rozsiej” sows by too. */
   readonly free: FreeNodes;
+  /** How a building, a person, a vehicle or a signpost is put on the map. */
+  readonly owned: OwnedPlacing;
+  /** The kind of an owned unit standing on node `(hx, hy)` of the documents, as the catalogue lists it:
+   *  its kind, slug and owner; null for none. */
+  readonly ownedAt: (hx: number, hy: number) => Omit<Extract<Taken, { thing: 'owned' }>, 'thing'> | null;
   readonly map: ObjectsMap;
   /** The sprite the map's loader gives a kind at a level. */
   readonly sprite: (name: string, level: number) => Promise<MapObjectSprite | null>;
@@ -72,6 +84,20 @@ export interface PlaceToolDeps {
 /** The keys the mouse line names for „Postaw”, as the keyboard prints them. */
 const ALT_KEY = 'Alt';
 const ESC_KEY = 'Esc';
+/** The id of the unit a click would place, shown before it is placed: no unit of the map has it. */
+const PREVIEW_ID = 'u0';
+
+type Unit = MapModel['main']['script']['units'][number];
+
+/** A trial of an owned unit on a node for the chosen kind and owner, and the unit it would place. */
+interface OwnedTried {
+  readonly script: object;
+  readonly entry: OwnedEntry;
+  readonly owner: number | null;
+  readonly at: Tile;
+  readonly trial: OwnedTrial;
+  readonly shown: Unit | null;
+}
 
 /** „Postaw” on the map: armed, it follows the pointer with the ghost and places on a click. */
 export interface PlaceTool {
@@ -146,9 +172,37 @@ export function createPlaceTool(deps: PlaceToolDeps): PlaceTool {
         return refusals[refusal];
     }
   };
+  /** The last trial of an owned unit, which a pointer resting on its node and the click there share. */
+  let tried: OwnedTried | null = null;
+  /** The owned unit of `entry` for `owner` tried on `at`, as the map stands. */
+  const ownedTrial = (at: Tile, entry: OwnedEntry, owner: number | null): OwnedTried => {
+    const { script } = model.main;
+    const same =
+      tried?.script === script &&
+      tried.entry === entry &&
+      tried.owner === owner &&
+      tried.at.col === at.col &&
+      tried.at.row === at.row;
+    if (same && tried !== null) return tried;
+    const unit = deps.owned.unitOf(entry, owner);
+    const node = { hx: at.col, hy: at.row };
+    tried = {
+      script,
+      entry,
+      owner,
+      at,
+      trial: 'refusal' in unit ? unit : deps.owned.place(unit, node),
+      shown: 'refusal' in unit ? null : { ...unit, id: PREVIEW_ID, ...node },
+    };
+    return tried;
+  };
   /** Why a click on `at` places nothing, naming what stands there; null where it places. */
   const refusalAt = (at: Tile, placing: Placing): string | null => {
     const { entry } = placing;
+    if (entry.thing === 'owned') {
+      const { trial } = ownedTrial(at, entry, placing.owner);
+      return 'refusal' in trial ? trial.refusal : null;
+    }
     if (entry.thing === 'shoal') {
       const refusal = shoalRefusal(terrain, deps.grounds, { hx: at.col, hy: at.row, count: placing.level });
       return refusal === null ? null : unitRefusal(refusal);
@@ -196,6 +250,7 @@ export function createPlaceTool(deps: PlaceToolDeps): PlaceTool {
     if (hover === null) {
       tellMouse(altHeld ? words.mouse.takes : placesText);
       map.ghost(null);
+      map.units.hover(null, false);
       return;
     }
     const { at, offMap } = hover;
@@ -203,10 +258,14 @@ export function createPlaceTool(deps: PlaceToolDeps): PlaceTool {
     const refusedText = reason === null ? null : formatMessage(words.mouse.refused, { reason });
     tellMouse(altHeld ? words.mouse.takes : (refusedText ?? placesText));
     const overPlaced = placedAt !== null && at.col === placedAt.col && at.row === placedAt.row;
+    if (overPlaced || altHeld || offMap) map.units.hover(null, false);
     if (overPlaced || altHeld) {
       map.ghost(null);
       return;
     }
+    // A building shows as the game's own ghost of it, on the ground it would take.
+    const shown = entry.thing === 'owned' && !offMap ? ownedTrial(at, entry, placing.owner).shown : null;
+    map.units.hover(shown?.kind === 'building' ? [shown] : null, reason !== null);
     // A herd shows each node an animal takes, and how many of the herd fit where fewer do.
     const herd = entry.thing === 'herd' && reason === null ? herdAt(at, placing.level) : [];
     map.ghost({
@@ -230,6 +289,20 @@ export function createPlaceTool(deps: PlaceToolDeps): PlaceTool {
   const placeAt = (at: Tile, placing: Placing): boolean => {
     const { entry, level } = placing;
     const node = { hx: at.col, hy: at.row };
+    if (entry.thing === 'owned') {
+      const { trial, script } = ownedTrial(at, entry, placing.owner);
+      if ('refusal' in trial || script !== model.main.script) return false;
+      commitDocumentEdit(model, deps.history, {
+        stage: 'objects',
+        subMap: null,
+        step: { key: 'objects.steps.place', params: { kind: entry.label } },
+        swaps: [
+          { document: 'script', subMap: null, base: model.main.script, next: trial.script, parts: ['units'] },
+        ],
+      });
+      map.units.hold(trial.placed);
+      return true;
+    }
     if (entry.thing === 'shoal') {
       const name = { key: 'objects.steps.shoal', params: { count: level } };
       const step = { name, stage: 'objects' } as const;
@@ -290,7 +363,12 @@ export function createPlaceTool(deps: PlaceToolDeps): PlaceTool {
     const animal = model.main.script.units.find(
       (unit) => unit.kind === 'animal' && unit.hx === at.col && unit.hy === at.row,
     );
-    if (animal?.kind === 'animal') deps.took({ thing: 'herd', species: animal.species });
+    if (animal?.kind === 'animal') {
+      deps.took({ thing: 'herd', species: animal.species });
+      return;
+    }
+    const owned = deps.ownedAt(at.col, at.row);
+    if (owned !== null) deps.took({ thing: 'owned', ...owned });
     else deps.toast(words.nothingToPick);
   };
   // An undo or redo changes what stands where, and ends the hiding over the object just placed.
@@ -338,6 +416,7 @@ export function createPlaceTool(deps: PlaceToolDeps): PlaceTool {
           armed = false;
           hover = null;
           map.ghost(null);
+          map.units.hover(null, false);
           map.setMouse(null);
           deps.putDown();
         },
@@ -349,6 +428,7 @@ export function createPlaceTool(deps: PlaceToolDeps): PlaceTool {
       armed = false;
       hover = null;
       map.ghost(null);
+      map.units.hover(null, false);
       map.setMouse(null);
       map.release();
     },
@@ -359,6 +439,7 @@ export function createPlaceTool(deps: PlaceToolDeps): PlaceTool {
       lifetime.abort();
       stop();
       map.ghost(null);
+      map.units.hover(null, false);
     },
   };
 }

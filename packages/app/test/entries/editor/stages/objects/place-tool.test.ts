@@ -10,8 +10,10 @@ import { openedFixture } from '../../../../../../editor/test/fixtures/map.js';
 import { createArmedMap, type MapPick } from '../../../../../src/entries/editor/shell/armed.js';
 import type { CatalogueEntry } from '../../../../../src/entries/editor/stages/objects/catalogue.js';
 import type { GhostView } from '../../../../../src/entries/editor/stages/objects/ghost.js';
+import type { OwnedPlacing } from '../../../../../src/entries/editor/stages/objects/owned-placing.js';
 import { createPlaceTool } from '../../../../../src/entries/editor/stages/objects/place-tool.js';
 import { loadEditorMessages } from '../../../../../src/i18n/editor/index.js';
+import { WORLD } from '../../../../support/players-stage.js';
 
 /** The fixture's patterns: `meadow 01` walks, `water 01` is water. */
 const GROUNDS = groundTable({
@@ -44,6 +46,12 @@ const DEER: CatalogueEntry = { thing: 'herd', species: 'deers', label: 'Jeleń',
 const SHOAL: CatalogueEntry = { thing: 'shoal', label: 'Ławica ryb', search: SEARCH };
 /** No settler walks node column 5 of the fixture. */
 const UNWALKED_COLUMN = 5;
+/** The landscape and animal kinds these tests place never try a unit of a seat. */
+const NO_OWNED: OwnedPlacing = {
+  unitOf: () => ({ refusal: 'none' }),
+  place: () => ({ refusal: 'none' }),
+  restand: () => ({ refusal: 'none' }),
+};
 
 /** The tool over the fixture placing `placed` at `level`, arming `arm` (by default a stand-in that keeps
  *  the pick). */
@@ -84,6 +92,8 @@ async function toolOver(
     history,
     grounds: GROUNDS,
     free: freeNodes(model.main, (hx, hy) => hx === BUILDING_NODE.col && hy === BUILDING_NODE.row),
+    owned: NO_OWNED,
+    ownedAt: () => null,
     map: {
       arm: (pick) => {
         seen.pick = pick;
@@ -100,6 +110,8 @@ async function toolOver(
       ghost: (view) => seen.ghosts.push(view),
       buildingAt: (hx, hy) => (hx === BUILDING_NODE.col && hy === BUILDING_NODE.row ? 'Koszary' : null),
       buildingOn: () => null,
+      units: { hover: () => {}, hold: () => {} },
+      world: () => WORLD,
       // The pointer at client point (9, 9) is on the wall of node 20.
       objectAt: (x, y) => (x === DRAWN_WALL.x && y === DRAWN_WALL.y ? { col: 2, row: 3 } : null),
       walkable: (hx) => hx !== UNWALKED_COLUMN,

@@ -7,14 +7,14 @@ import {
   type LandscapeKind,
   type LatticeNode,
 } from '@open-northland/editor/objects';
+import { type HeadquartersTest, headquartersOf } from '@open-northland/editor/players';
 import { BRUSH_SIZE } from '@open-northland/editor/terrain';
 import type { MapObjectSprite } from '@open-northland/render';
 import type { ChestKind } from '@open-northland/sim';
-import { localizedMapText } from '../../../../game/map/strings.js';
 import { button, element, setAttribute, setDisabled, setTip, write } from '../../../../hud/dom/parts/dom.js';
 import { isFieldKey } from '../../../../hud/hotkeys.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
-import { currentLocale, formatMessage, mapTextLanguage } from '../../../../i18n/index.js';
+import { bcp47Tag, formatMessage } from '../../../../i18n/index.js';
 import type { Tile } from '../../../../view/picking.js';
 import type { AmountSource } from '../../layers/amounts.js';
 import type { NodeRange } from '../../layers/range.js';
@@ -31,6 +31,8 @@ import {
   defaultLevel,
   type LandscapeEntry,
   levelRange,
+  type OwnedKinds,
+  ownedEntries,
   rarelyPlaced,
 } from './catalogue.js';
 import { createEraseOptions } from './erase-options.js';
@@ -40,7 +42,9 @@ import { createHiddenLine } from './hidden-line.js';
 import { kindPickerKinds } from './kind-picker.js';
 import type { ObjectsMap } from './map.js';
 import { createPlaceOptions, type OwnerChoice } from './options.js';
+import { ownedOn } from './owned-hit.js';
 import { ownedNames } from './owned-names.js';
+import { createOwnedPlacing, seatNaming } from './owned-placing.js';
 import { createPicker } from './picker.js';
 import { createPlaceTool, type Taken } from './place-tool.js';
 import { createScatterBlock } from './scatter-block.js';
@@ -85,8 +89,13 @@ export interface ObjectsContent {
   readonly fishPicture: (frame: HTMLElement, boxPx: number) => void;
   /** The game's name of a vehicle type by its slug; null for one the content lacks. */
   readonly vehicleName: (slug: string) => string | null;
+  /** Every vehicle type by its slug, and whether it sails, as a ship does. */
+  readonly vehicles: readonly { readonly slug: string; readonly sails: boolean }[];
   /** The game's name of a signpost. */
   readonly signpost: string;
+  /** Paint the game's picture of building type `slug` into `image`, `boxPx` square; false where it has
+   *  none. */
+  readonly buildingPicture: (image: HTMLImageElement, slug: string, boxPx: number) => boolean;
 }
 
 export interface ObjectsStageDeps {
@@ -100,6 +109,10 @@ export interface ObjectsStageDeps {
   readonly toast: (text: string) => void;
   /** Open player `seat` in the Players stage, leaving the way back here. */
   readonly openSeat: (seat: Seat) => void;
+  /** Open the Players stage with `seat`'s start armed, leaving the way back here. */
+  readonly placeStart: (seat: Seat) => void;
+  /** Open the Players stage, leaving the way back here. */
+  readonly openPlayers: () => void;
   /** Whether a popover or a dialog holds the keys. */
   readonly busy: () => boolean;
 }
@@ -130,7 +143,10 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
   const { model, content } = deps;
   const words = deps.words.objects;
   const lifetime = new AbortController();
-  const { catalogue } = content;
+  const catalogue: readonly CatalogueEntry[] = [
+    ...content.catalogue,
+    ...ownedEntries(ownedKindsOf(deps.choices, content), words, bcp47Tag()),
+  ];
   const byName = new Map(
     catalogue.flatMap((entry) => (entry.thing === 'landscape' ? [[entry.kind.name, entry] as const] : [])),
   );
@@ -156,7 +172,21 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
   let tool: ToolId | null = 'scatter';
   let open = false;
   let chosen: CatalogueEntry = first;
+  /** The owner of a wall or a gate, null for „niczyje”, and of a unit. */
   let owner: number | null = null;
+  let unitOwner: number | null = null;
+  /** The owner a unit is placed for: the one chosen while the map lists it, else the lowest player. */
+  const unitOwnerNow = (): number | null => {
+    const seats = model.main.script.seats.map((entry) => entry.seat);
+    return unitOwner !== null && seats.includes(unitOwner)
+      ? unitOwner
+      : seats.length === 0
+        ? null
+        : Math.min(...seats);
+  };
+  /** The owner a placement of `entry` takes: a wall's, a unit's, none for the other kinds. */
+  const ownerFor = (entry: CatalogueEntry): number | null =>
+    entry.thing === 'owned' ? unitOwnerNow() : ownable(entry) ? owner : null;
   let eraser: EraserOptions = { filter: 'all', size: ERASER_SIZE };
   /** The number last chosen for each kind: a landscape kind's level, a herd's size, a shoal's fish. */
   const levels = new Map<CatalogueEntry, number>();
@@ -200,7 +230,7 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
   const picker = createPicker({
     words,
     catalogue,
-    kinds: kindPickerKinds(words, content.sprite),
+    kinds: kindPickerKinds(words, { sprite: content.sprite, building: content.buildingPicture }),
     label: words.catalogue,
     onChoose(entry, remembered) {
       if (remembered) picker.remember(entry);
@@ -209,16 +239,19 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
   });
   const options = createPlaceOptions({
     words,
-    owners: () => ownerChoices(model, deps.map),
+    owners: () => ownerChoices(model, deps.map, deps.choices.isHeadquarters),
     chestReward: content.chestReward,
     onLevel(level) {
       keepLevel(chosen, level);
       show();
     },
     onOwner(next) {
-      owner = next;
+      if (chosen.thing === 'owned') unitOwner = next;
+      else owner = next;
       show();
     },
+    placeStart: deps.placeStart,
+    openPlayers: deps.openPlayers,
   });
   const eraseOptions = createEraseOptions(words, (next) => {
     eraser = { ...eraser, ...next };
@@ -292,12 +325,35 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
   hidden.show(model.main.script);
   root.append(foot.element);
 
+  const sails = new Map(content.vehicles.map((vehicle) => [vehicle.slug, vehicle.sails]));
+  const ownedPlacing = createOwnedPlacing({
+    words: deps.words,
+    model,
+    choices: deps.choices,
+    names: owned,
+    sails: (vehicle) => sails.get(vehicle) === true,
+    world: () => deps.map.world(),
+  });
   const placeTool = createPlaceTool({
     words,
     model,
     history: deps.history,
     grounds: content.grounds,
     free,
+    owned: ownedPlacing,
+    ownedAt(hx, hy) {
+      const unit = ownedOn(model, deps.map, hx, hy);
+      if (unit === null) return null;
+      const slug =
+        unit.kind === 'building'
+          ? (deps.choices.houseType(unit.house, unit.level)?.building ?? '')
+          : unit.kind === 'person'
+            ? unit.job
+            : unit.kind === 'vehicle'
+              ? unit.vehicle
+              : '';
+      return { kind: unit.kind, slug, owner: unit.seat === 'wild' ? null : unit.seat };
+    },
     map: deps.map,
     sprite: content.sprite,
     labelOf: (name) => byName.get(name)?.label ?? name,
@@ -309,17 +365,25 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
         : null;
     },
     toast: deps.toast,
-    placing: () => ({ entry: chosen, level: levelOf(chosen), owner: ownable(chosen) ? owner : null }),
+    placing: () => ({ entry: chosen, level: levelOf(chosen), owner: ownerFor(chosen) }),
     took(taken) {
       const entry = takenEntry(taken);
       if (entry === undefined) {
-        const kind = taken.thing === 'landscape' ? taken.name : taken.thing === 'herd' ? taken.species : '';
+        const kind =
+          taken.thing === 'landscape'
+            ? taken.name
+            : taken.thing === 'herd'
+              ? taken.species
+              : taken.thing === 'owned'
+                ? taken.slug
+                : '';
         deps.toast(formatMessage(words.notOffered, { kind }));
         return;
       }
       if (taken.thing === 'landscape') keepLevel(entry, taken.level);
       if (taken.thing === 'shoal') keepLevel(entry, taken.count);
       if (taken.thing === 'landscape' && ownable(entry)) owner = taken.owner;
+      if (taken.thing === 'owned' && taken.owner !== null) unitOwner = taken.owner;
       picker.remember(entry);
       select(entry);
       picker.reveal(entry);
@@ -338,7 +402,9 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
     return catalogue.find((entry) =>
       taken.thing === 'herd'
         ? entry.thing === 'herd' && entry.species === taken.species
-        : entry.thing === 'shoal',
+        : taken.thing === 'owned'
+          ? entry.thing === 'owned' && entry.kind === taken.kind && entry.slug === taken.slug
+          : entry.thing === 'shoal',
     );
   }
   /** The tools, the catalogue and the options as the author's choices stand. */
@@ -352,7 +418,7 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
     options.element.hidden = erasing || scattering;
     eraseOptions.element.hidden = !erasing;
     picker.show(chosen, armed);
-    options.show(chosen, levelOf(chosen), ownable(chosen) ? owner : null, armed);
+    options.show(chosen, levelOf(chosen), ownerFor(chosen), armed);
     eraseOptions.show(eraser);
     placeTool.refresh();
     eraseTool.refresh();
@@ -512,17 +578,35 @@ function movedUnits(before: readonly LatticeNode[], after: readonly LatticeNode[
   return box;
 }
 
-/** The players a wall may belong to, by script number: the authored name, or the lobby colour. */
-function ownerChoices(model: MapModel, map: ObjectsMap): readonly OwnerChoice[] {
-  const { script, strings } = model.main;
-  const language = mapTextLanguage(currentLocale());
+/** The players a wall or a unit may belong to, by script number: the authored name, or the lobby
+ *  colour; and whether an open player has no start, a headquarters. */
+function ownerChoices(
+  model: MapModel,
+  map: ObjectsMap,
+  isHeadquarters: HeadquartersTest,
+): readonly OwnerChoice[] {
+  const { script } = model.main;
   return [...script.seats]
     .sort((a, b) => a.seat - b.seat)
     .map((seat) => ({
       seat: seat.seat,
       colour: map.ownerColour(seat.seat),
-      name:
-        (seat.name === undefined ? undefined : localizedMapText(strings.texts[seat.name], language)) ??
-        seatColourName(seat.colour),
+      name: seatNaming(model, seat.seat)?.name ?? seatColourName(seat.colour),
+      withoutStart:
+        seat.type !== 'none' && headquartersOf(script.units, seat.seat, isHeadquarters) === undefined,
     }));
+}
+
+/** What „Budynki i ludzie” lists: the buildings any playable tribe raises, the trades and life stages a
+ *  start's people take, the vehicles, the signpost. */
+function ownedKindsOf(choices: PlayerChoices, content: ObjectsContent): OwnedKinds {
+  const buildings = new Map<string, string>();
+  for (const tribe of choices.tribes)
+    for (const building of choices.buildingsOf(tribe.slug)) buildings.set(building.slug, building.name);
+  return {
+    buildings: [...buildings].map(([slug, name]) => ({ slug, name })),
+    people: choices.people.map(({ slug, name }) => ({ slug, name })),
+    vehicles: content.vehicles.map(({ slug }) => ({ slug, name: content.vehicleName(slug) ?? slug })),
+    signpost: content.signpost,
+  };
 }

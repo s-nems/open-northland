@@ -41,6 +41,9 @@
   min-height: 0;
   padding-top: 10px;
   border-top: 1px solid color-mix(in srgb, var(--bronze) 45%, transparent);
+  /* Where even the least catalogue and the options do not fit, the block scrolls, never under the foot. */
+  overflow-y: auto;
+  scrollbar-width: thin;
 }
 .on-hud .editor-objects__chips {
   display: flex;
@@ -243,6 +246,10 @@
   display: flex;
   flex-wrap: wrap;
   gap: 4px;
+}
+/* The line under the owners that says the chosen player has no start yet. */
+.on-hud .editor-objects__starts {
+  flex: 1 0 100%;
 }
 /* A player's chip: the script number on the player's colour, which a dark or light ink reads on. */
 .on-hud.editor .editor-objects__owner[style*="--editor-seat"] {

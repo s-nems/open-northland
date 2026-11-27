@@ -11,7 +11,7 @@ import type { NodeRange } from '../../../../../src/entries/editor/layers/range.j
 import type { MapPick } from '../../../../../src/entries/editor/shell/armed.js';
 import { createObjectsStage } from '../../../../../src/entries/editor/stages/objects/stage.js';
 import { loadEditorMessages } from '../../../../../src/i18n/editor/index.js';
-import { CHOICES } from '../../../../support/players-stage.js';
+import { CHOICES, WORLD } from '../../../../support/players-stage.js';
 
 /** The fixture's patterns: `meadow 01` walks, `water 01` is water. */
 const GROUNDS = groundTable({
@@ -119,7 +119,9 @@ async function openedStage(
       animalPicture: () => false,
       fishPicture: () => {},
       vehicleName: () => null,
+      vehicles: [],
       signpost: 'Drogowskaz',
+      buildingPicture: () => false,
     },
     choices: CHOICES,
     map: {
@@ -136,6 +138,8 @@ async function openedStage(
       ghost: (view) => seen.ghosts.push(view === null ? null : (view.refusal ?? view.note)),
       buildingAt: () => null,
       buildingOn: () => null,
+      units: { hover: () => {}, hold: () => {} },
+      world: () => WORLD,
       objectAt: () => null,
       walkable: () => true,
       ownerColour: () => 0,
@@ -155,6 +159,8 @@ async function openedStage(
     toast: (text) => seen.toasts.push(text),
     busy: () => false,
     openSeat,
+    placeStart: () => {},
+    openPlayers: () => {},
   });
   document.body.append(stage.element);
   stage.opened();
@@ -271,6 +277,41 @@ describe('the Objects stage', () => {
     );
     hidden()?.querySelector('button')?.click();
     expect(opened).toEqual([1]);
+    stage.dispose();
+  });
+
+  it('places a person of „Budynki i ludzie” for the chosen player, one undo step, and names the unit in the way', async () => {
+    const { stage, model, history, seen } = await placingStage();
+    const picker = '.editor-objects__picker:not([hidden])';
+    [...stage.element.querySelectorAll<HTMLButtonElement>(`${picker} .editor-objects__chip`)]
+      .find((button) => button.textContent === 'Budynki i ludzie')
+      ?.click();
+    [...stage.element.querySelectorAll<HTMLButtonElement>(`${picker} .editor-objects__tile`)]
+      .find((tile) => tile.textContent === 'Kobieta')
+      ?.click();
+    const pick = seen.pick;
+    if (pick === null) throw new Error('the stage armed nothing');
+    // Without „niczyje”, the first player is chosen.
+    const owners = [...stage.element.querySelectorAll('.editor-objects__owner')].map(
+      (chip) => chip.textContent,
+    );
+    expect(owners).toEqual(['0', '1']);
+    const units = model.main.script.units.length;
+    pick.picked({ col: 5, row: 5 }, 1, { alt: false, clientX: 0, clientY: 0 });
+    expect(model.main.script.units).toHaveLength(units + 1);
+    expect(model.main.script.units.at(-1)).toMatchObject({
+      kind: 'person',
+      seat: 0,
+      job: 'woman',
+      hx: 5,
+      hy: 5,
+    });
+    expect(history.nextUndo?.name).toEqual({ key: 'objects.steps.place', params: { kind: 'Kobieta' } });
+    // The fixture's carrier of player 0 stands on node (1, 1).
+    pick.hovering?.({ col: 1, row: 1 }, false);
+    expect(seen.ghosts.at(-1)).toBe('zajęte: carrier (nie ma w grze), gracz 0 (niebieski)');
+    pick.picked({ col: 1, row: 1 }, 1, { alt: false, clientX: 0, clientY: 0 });
+    expect(model.main.script.units).toHaveLength(units + 1);
     stage.dispose();
   });
 

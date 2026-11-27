@@ -21,11 +21,13 @@ import { seatInk } from '../../shell/seat-ink.js';
 import { depositUnits } from './amounts.js';
 import { type CatalogueEntry, type LandscapeEntry, type LevelField, objectSearchWords } from './catalogue.js';
 
-/** A player a placed wall may belong to: its script number, its lobby colour and its name. */
+/** A player a placed wall or unit may belong to: its script number, its lobby colour, its name, and
+ *  whether it has a start, which only an open player is offered to place. */
 export interface OwnerChoice {
   readonly seat: number;
   readonly colour: number;
   readonly name: string;
+  readonly withoutStart: boolean;
 }
 
 /** What the options of the chosen kind read and set. */
@@ -37,6 +39,10 @@ export interface PlaceOptionsDeps {
   readonly chestReward: (kind: ChestKind, contents: number) => string | null;
   readonly onLevel: (level: number) => void;
   readonly onOwner: (owner: number | null) => void;
+  /** Open the Players stage with `seat`'s start armed, as its „Postaw start” does. */
+  readonly placeStart: (seat: number) => void;
+  /** Open the Players stage. */
+  readonly openPlayers: () => void;
 }
 
 export interface PlaceOptions {
@@ -71,7 +77,9 @@ export function createPlaceOptions(deps: PlaceOptionsDeps): PlaceOptions {
   chips.setAttribute('aria-label', words.options.owner);
   const noPlayers = element('p', 'editor-note');
   write(noPlayers, words.options.noPlayers);
-  ownerRow.append(ownerLabel, chips, noPlayers);
+  // For a unit: who has no start yet, each with the way to place one, or that there is nobody to own it.
+  const starts = element('div', 'editor-objects__starts');
+  ownerRow.append(ownerLabel, chips, noPlayers, starts);
   let ownerChips: HTMLButtonElement[] = [];
   const roving = rovingGrid(chips, (): GridLines => [ownerChips]);
 
@@ -181,6 +189,31 @@ export function createPlaceOptions(deps: PlaceOptionsDeps): PlaceOptions {
     levels.setEntries(entries);
     levels.setActive(String(shown.level));
   };
+  /** „gracz 3 (Kupcy z południa) nie ma startu. Postaw start” for the chosen player while it has none, or
+   *  with no player at all the line that leads to the Players stage (UI.md "Options"). One line, so the
+   *  options keep their room beside a roster of many players without a start. */
+  function startLines(owners: readonly OwnerChoice[], chosen: number | null): HTMLElement[] {
+    const line = (text: string, label: string, run: () => void): HTMLElement => {
+      const note = element('p', 'editor-note');
+      write(note, `${text} `);
+      const link = button('editor-objects__link');
+      write(link, label);
+      link.addEventListener('click', run);
+      note.append(link);
+      return note;
+    };
+    if (owners.length === 0)
+      return [line(words.options.noPlayersUnit, words.options.openPlayers, deps.openPlayers)];
+    return owners
+      .filter((owner) => owner.withoutStart && owner.seat === chosen)
+      .map((owner) =>
+        line(
+          formatMessage(words.options.noStart, { player: owner.seat, name: owner.name }),
+          words.options.placeStart,
+          () => deps.placeStart(owner.seat),
+        ),
+      );
+  }
 
   return {
     element: root,
@@ -190,11 +223,13 @@ export function createPlaceOptions(deps: PlaceOptionsDeps): PlaceOptions {
       setHidden(shoal.row, entry.thing !== 'shoal');
       if (entry.thing === 'herd') herd.field.show(level);
       if (entry.thing === 'shoal') shoal.field.show(level);
-      const ownable = entry.thing === 'landscape' && entry.kind.ownable;
+      const unit = entry.thing === 'owned';
+      const ownable = (entry.thing === 'landscape' && entry.kind.ownable) || unit;
       setHidden(ownerRow, !ownable);
       if (ownable) {
         const owners = deps.owners();
-        const choices: readonly (OwnerChoice | null)[] = [null, ...owners];
+        // A unit always has an owner; a wall or a gate may stay „niczyje”.
+        const choices: readonly (OwnerChoice | null)[] = unit ? owners : [null, ...owners];
         ownerChips = choices.map((choice) => {
           const control = chip(choice?.seat ?? null);
           paintChip(control, choice);
@@ -202,7 +237,8 @@ export function createPlaceOptions(deps: PlaceOptionsDeps): PlaceOptions {
           return control;
         });
         setChildren(chips, ownerChips);
-        setHidden(noPlayers, owners.length > 0);
+        setHidden(noPlayers, owners.length > 0 || unit);
+        setChildren(starts, unit ? startLines(owners, owner) : []);
         roving.rest();
       }
       const field: LevelField = entry.thing === 'landscape' ? entry.level : { kind: 'fixed' };

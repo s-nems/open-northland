@@ -61,6 +61,20 @@ const HEXES: NodeFactsAnswer = {
   ),
 };
 
+/** The fixture's editor world as the view shows it, with what names its things. */
+export const WORLD: ReturnType<PlayersMap['world']> = {
+  hexes: HEXES,
+  snapshot: { tick: 0, entities: [], events: [] },
+  hexNames: {
+    thing: () => null,
+    kind: () => 'other',
+    ground: () => 'Łąka',
+    material: () => 'meadow green',
+    ownerColour: () => 'czerwony',
+    unitName: (kind: string) => (kind === 'animal' ? 'Wilk' : null),
+  },
+};
+
 export interface Opened {
   readonly words: EditorMessages;
   readonly model: MapModel;
@@ -108,18 +122,7 @@ export async function openPlayersStage(
       armed.current = null;
       ending?.cancelled();
     },
-    world: () => ({
-      hexes: HEXES,
-      snapshot: { tick: 0, entities: [], events: [] },
-      hexNames: {
-        thing: () => null,
-        kind: () => 'other',
-        ground: () => 'Łąka',
-        material: () => 'meadow green',
-        ownerColour: () => 'czerwony',
-        unitName: (kind: string) => (kind === 'animal' ? 'Wilk' : null),
-      },
-    }),
+    world: () => WORLD,
     starts: () => {},
     ghost: (ghost) => ghosts.push(ghost),
     units: { hover: () => {}, hold: () => {}, frame: () => {}, dispose: () => {} },

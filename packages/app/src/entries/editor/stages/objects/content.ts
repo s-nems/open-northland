@@ -72,6 +72,17 @@ export function objectsContent(
       const vehicle = content.vehicles.find((row) => row.id === slug);
       return vehicle === undefined ? null : vehicleTitle(content, vehicle.typeId);
     },
+    vehicles: content.vehicles.map((row) => ({ slug: row.id, sails: systems.isShipVehicle(row) })),
     signpost: messages().hud.signpost,
+    buildingPicture(image, slug, boxPx) {
+      const building = content.buildings.find((row) => row.id === slug);
+      // The building as the first tribe that raises it draws it.
+      const tribe = content.buildingBobs.find((row) => row.typeId === building?.typeId)?.tribeId;
+      return (
+        building !== undefined &&
+        tribe !== undefined &&
+        art.buildingThumb(image, building.typeId, boxPx, tribe)
+      );
+    },
   };
 }

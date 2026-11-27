@@ -3,41 +3,54 @@ import type { MapObjectSprite } from '@open-northland/render';
 import { element, write } from '../../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../i18n/index.js';
-import { type CatalogueEntry, categoryOf, pictureOf, rarelyPlaced } from './catalogue.js';
+import { type CatalogueEntry, categoryOf, OWNED_KINDS, pictureOf, rarelyPlaced } from './catalogue.js';
 import { OTHER_GROUPS } from './groups.js';
 import type { PickerKinds } from './picker.js';
-import { createObjectThumbs, type ObjectThumbs } from './thumbs.js';
+import { createObjectThumbs, type ObjectThumbs, THUMB_PX } from './thumbs.js';
 import type { TileLook } from './tiles.js';
 
 /** The corner mark of a kind the game draws with another kind's picture. */
 const ALIKE_MARK = '≈';
 
-/** How „Postaw” lists the content's kinds: a chip for every category whose things it places, „Inne”
- *  under its headings, and each kind's tile. */
+/** The pictures of the catalogue's kinds: a landscape kind's sprite from the map's loader, and a
+ *  building type's from the game's art. */
+export interface KindPictures {
+  readonly sprite: (name: string, level: number) => Promise<MapObjectSprite | null>;
+  readonly building: (image: HTMLImageElement, slug: string, boxPx: number) => boolean;
+}
+
+/** How „Postaw” lists the content's kinds: a chip for every category, „Inne” and „Budynki i ludzie”
+ *  under their headings, and each kind's tile. */
 export function kindPickerKinds(
   words: EditorMessages['objects'],
-  sprite: (name: string, level: number) => Promise<MapObjectSprite | null>,
+  pictures: KindPictures,
 ): PickerKinds<CatalogueEntry> {
   return {
-    chips: OBJECT_CATEGORIES.filter((id) => id !== 'owned').map((id) => ({ id, disabled: null })),
+    chips: OBJECT_CATEGORIES.map((id) => ({ id, disabled: null })),
     categoryOf,
     rarelyPlaced,
     groups(entries, category) {
+      if (category === 'owned')
+        return OWNED_KINDS.map((kind) => ({
+          heading: words.ownedGroups[kind],
+          entries: entries.filter((entry) => entry.thing === 'owned' && entry.kind === kind),
+        }));
       if (category !== 'other') return [{ heading: null, entries }];
       return OTHER_GROUPS.map((group) => ({
         heading: words.groups[group],
         entries: entries.filter((entry) => entry.thing === 'landscape' && entry.group === group),
       }));
     },
-    look: kindTileLook(words, sprite, createObjectThumbs()),
+    look: kindTileLook(words, pictures, createObjectThumbs()),
   };
 }
 
 /** The look of the catalogue's kinds: the label, the graphic's name in the tooltip, a rock's size and the
- *  mark of a kind drawn with another's picture, and the picture the map's loader gives the kind. */
+ *  mark of a kind drawn with another's picture, and the picture the map's loader gives the kind or the
+ *  game's art of a building. */
 export function kindTileLook(
   words: EditorMessages['objects'],
-  sprite: (name: string, level: number) => Promise<MapObjectSprite | null>,
+  pictures: KindPictures,
   thumbs: ObjectThumbs,
 ): TileLook<CatalogueEntry> {
   const sizeOf = (entry: CatalogueEntry) =>
@@ -72,12 +85,14 @@ export function kindTileLook(
       return marks;
     },
     async paint(entry, image) {
+      if (entry.thing === 'owned')
+        return entry.kind === 'building' && pictures.building(image, entry.slug, THUMB_PX);
       const picture = pictureOf(entry);
       if (picture === null) return false;
       return thumbs.paint(
         image,
         `${picture.name}:${picture.level}`,
-        await sprite(picture.name, picture.level),
+        await pictures.sprite(picture.name, picture.level),
       );
     },
   };

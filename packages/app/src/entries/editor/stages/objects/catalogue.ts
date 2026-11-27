@@ -92,8 +92,25 @@ export interface ShoalEntry {
   readonly search: SearchWords;
 }
 
-/** A kind the catalogue offers: a landscape graphic, an animal species or the fish shoal. */
-export type CatalogueEntry = LandscapeEntry | HerdEntry | ShoalEntry;
+/** What a unit a seat owns is (UI.md „Budynki i ludzie”), which the catalogue lists in this order. */
+export const OWNED_KINDS = ['building', 'person', 'vehicle', 'signpost'] as const;
+export type OwnedKind = (typeof OWNED_KINDS)[number];
+
+/** A kind of the units a seat owns, which „Postaw” places one at a time for the chosen player: a building
+ *  by its type, which the player's tribe raises as its own record, a person by trade, a vehicle by type,
+ *  or the signpost. */
+export interface OwnedEntry {
+  readonly thing: 'owned';
+  readonly kind: OwnedKind;
+  /** The building type's, the trade's or the vehicle type's slug; empty for the signpost. */
+  readonly slug: string;
+  readonly label: string;
+  readonly search: SearchWords;
+}
+
+/** A kind the catalogue offers: a landscape graphic, an animal species, the fish shoal or a kind of
+ *  unit a seat owns. */
+export type CatalogueEntry = LandscapeEntry | HerdEntry | ShoalEntry | OwnedEntry;
 
 /** The category `entry` shows under. */
 export function categoryOf(entry: CatalogueEntry): ObjectCategory {
@@ -104,6 +121,8 @@ export function categoryOf(entry: CatalogueEntry): ObjectCategory {
       return 'animals';
     case 'shoal':
       return 'fish';
+    case 'owned':
+      return 'owned';
   }
 }
 
@@ -130,6 +149,9 @@ export interface CategoryWords {
   readonly words: string;
 }
 
+/** The one number of a kind of unit a seat owns: a building's level is its type's. */
+const NO_LEVEL = { least: 0, most: 0 } as const;
+
 /** The number a placement of `entry` takes unless the author picks another: a landscape kind's
  *  full-grown or full state or a chest's first contents type, a herd's size, a shoal's fish. */
 export function defaultLevel(entry: CatalogueEntry): number {
@@ -140,6 +162,8 @@ export function defaultLevel(entry: CatalogueEntry): number {
       return HERD_SIZE.initial;
     case 'shoal':
       return SHOAL_FISH.initial;
+    case 'owned':
+      return NO_LEVEL.least;
   }
 }
 
@@ -152,6 +176,8 @@ export function levelRange(entry: CatalogueEntry): { readonly least: number; rea
       return HERD_SIZE;
     case 'shoal':
       return SHOAL_FISH;
+    case 'owned':
+      return NO_LEVEL;
   }
 }
 
@@ -369,6 +395,45 @@ export function unitEntries(
     search: { name: textWords(words.shoal), graphic: [], category: categoryWords('fish') },
   };
   return [...[...herds.values()].sort((a, b) => compare(a.label, b.label)), shoal];
+}
+
+/** What „Budynki i ludzie” lists, each kind by the game's name. */
+export interface OwnedKinds {
+  readonly buildings: readonly { readonly slug: string; readonly name: string }[];
+  readonly people: readonly { readonly slug: string; readonly name: string }[];
+  readonly vehicles: readonly { readonly slug: string; readonly name: string }[];
+  readonly signpost: string;
+}
+
+/**
+ * The kinds of „Budynki i ludzie” (UI.md "Catalogue"): the buildings any playable tribe raises, every
+ * trade and life stage a start's people take, the vehicles and the signpost, each by the game's name and
+ * ordered by it within its kind; search finds them by that name, their slug and the category's words.
+ */
+export function ownedEntries(
+  kinds: OwnedKinds,
+  words: CatalogueWords,
+  locale: string,
+): readonly OwnedEntry[] {
+  const { label, words: everyday } = words.categories.owned;
+  const category = textWords(`${label} ${everyday}`);
+  const compare = compareLabels(locale);
+  const entriesOf = (kind: OwnedKind, rows: OwnedKinds['buildings']): OwnedEntry[] =>
+    [...rows]
+      .sort((a, b) => compare(a.name, b.name) || compare(a.slug, b.slug))
+      .map((row) => ({
+        thing: 'owned',
+        kind,
+        slug: row.slug,
+        label: row.name,
+        search: { name: textWords(row.name), graphic: textWords(row.slug.replace(/_/g, ' ')), category },
+      }));
+  return [
+    ...entriesOf('building', kinds.buildings),
+    ...entriesOf('person', kinds.people),
+    ...entriesOf('vehicle', kinds.vehicles),
+    ...entriesOf('signpost', [{ slug: '', name: kinds.signpost }]),
+  ];
 }
 
 function rockSize(cells: number): RockSize {
