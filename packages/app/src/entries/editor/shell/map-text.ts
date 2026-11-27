@@ -1,3 +1,5 @@
+import type { MetaDocument } from '@open-northland/data/map-format';
+
 /** The most code points of a map's text the interface shows outside a field, an editor design value:
  *  a hostile map may hold megabytes in one text. */
 const MAX_SHOWN_CODE_POINTS = 1000;
@@ -76,4 +78,9 @@ export function withoutHiddenCharacters(text: string, options: ShownTextOptions 
   let kept = '';
   for (const char of text) if (!isHidden(char.codePointAt(0) ?? 0, options)) kept += char;
   return kept;
+}
+
+/** A map's name, „Nazwa mapy”: its title in the map's own language, else in its first one. */
+export function mapNameOf(meta: MetaDocument): string | undefined {
+  return meta.title[meta.language] ?? Object.values(meta.title)[0];
 }

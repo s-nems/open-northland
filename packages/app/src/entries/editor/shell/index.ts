@@ -86,7 +86,7 @@ import { type CellTint, hexLineText } from './hex-line.js';
 import { createEditorHold } from './hold.js';
 import { handleShellKey, type ShellKeyActions, watchFieldTyping } from './keys.js';
 import type { PaneState } from './layout.js';
-import { shownMapText } from './map-text.js';
+import { mapNameOf, shownMapText } from './map-text.js';
 import { problemSummary, type StageMark, stageMark } from './marks.js';
 import { createEditorMinimap } from './minimap.js';
 import type { ToolMouse } from './mouse-line.js';
@@ -758,10 +758,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     editorWords: words,
     languageNames: messages().mainMenu.settings.languageNames,
     saver: deps.saver,
-    name: () => {
-      const { meta } = deps.model;
-      return meta.title[meta.language] ?? Object.values(meta.title)[0] ?? null;
-    },
+    name: () => mapNameOf(deps.model.meta) ?? null,
     draft: async () => (await deps.problems.blocking()).length > 0,
   });
   const exportFoot = createExportFoot(words.check.foot, bcp47Tag(), () =>
@@ -1182,8 +1179,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
   };
   // The open map's name is „Nazwa mapy” of Teksty i pliki, in the map's required language.
   const { model } = deps;
-  const showMapName = (meta: MetaDocument): void =>
-    top.setMapName(meta.title[meta.language] ?? Object.values(meta.title)[0] ?? deps.mapId);
+  const showMapName = (meta: MetaDocument): void => top.setMapName(mapNameOf(meta) ?? deps.mapId);
   const unlistenName = model.listen((change) => {
     if (change.kind === 'document' && change.document === 'meta') showMapName(model.meta);
     const objects = change.kind === 'fish' || (change.kind === 'nodes' && OBJECT_LANES.has(change.lane));
