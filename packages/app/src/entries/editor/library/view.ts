@@ -31,7 +31,7 @@ import {
   type MapCard,
   shownCards,
 } from './cards.js';
-import type { MapCopier } from './copier.js';
+import type { LibraryClient } from './client.js';
 import './library.css';
 
 /** The window's width in design px; it fills the window up to it. An editor design value. */
@@ -49,7 +49,7 @@ export interface LibraryDeps {
   readonly openMapId: () => string;
   /** The name of a map the game knows, which a card names as the map a copy was made of. */
   readonly gameMapName: (mapId: string) => MapText | undefined;
-  readonly copier: MapCopier;
+  readonly worker: LibraryClient;
   /** A new identity for a copy; null where the build cannot make one. */
   readonly copyStamp: () => CopyStamp | null;
   /** A new store revision, a UUID. */
@@ -155,7 +155,7 @@ export function createLibrary(deps: LibraryDeps): Library {
     const title = copyTitle(name, taken) ?? name;
     copying.add(card.record.mapId);
     render();
-    const outcome = await deps.copier.copy(card.record.mapId, card.record.revision, { ...stamp, title });
+    const outcome = await deps.worker.copy(card.record.mapId, card.record.revision, { ...stamp, title });
     copying.delete(card.record.mapId);
     if (outcome.copied)
       toast(formatMessage(own.toast.duplicated, { name: nameOf(localizedMapText(title, language) ?? null) }));
@@ -397,7 +397,7 @@ export function createLibrary(deps: LibraryDeps): Library {
     close,
     dispose() {
       close();
-      deps.copier.dispose();
+      deps.worker.dispose();
     },
   };
 }

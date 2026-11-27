@@ -5,7 +5,7 @@ import { CONTENT_NAMES } from '../../../../../editor/test/fixtures/map.js';
 import { LOWERING } from '../../../../../editor/test/io/support.js';
 import { createInstalledMapStore, type InstalledMapStore } from '../../../../src/content/map-source/store.js';
 import { BIN_KEEPS_DAYS } from '../../../../src/entries/editor/library/cards.js';
-import { createMapCopier } from '../../../../src/entries/editor/library/copier.js';
+import { createLibraryClient } from '../../../../src/entries/editor/library/client.js';
 import { createLibrary, type Library } from '../../../../src/entries/editor/library/view.js';
 import { type EditorMessages, loadEditorMessages } from '../../../../src/i18n/editor/index.js';
 import {
@@ -66,7 +66,7 @@ async function twoMaps(): Promise<{
     store: () => store,
     openMapId: () => COPY_ID,
     gameMapName: () => undefined,
-    copier: createMapCopier({
+    worker: createLibraryClient({
       connect: () => {
         throw new Error('no copies here');
       },
@@ -175,9 +175,13 @@ describe('„Moje mapy”', () => {
   it('says it could not read the library rather than throw', async () => {
     const { library } = await twoMaps();
     const broken = createLibrary({
-      ...{ words, scale: () => 1, openMapId: () => '', gameMapName: () => undefined },
+      words,
+      scale: () => 1,
+      openMapId: () => '',
+      gameMapName: () => undefined,
       store: () => null,
-      copier: {
+      worker: {
+        load: async () => ({ map: null, missing: [] }),
         copy: async () => ({ copied: false, failure: { kind: 'unreadable' } }),
         dispose: () => undefined,
       },

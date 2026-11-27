@@ -1,5 +1,6 @@
 import type { LoweringRows, MapContentNames } from '@open-northland/data/map-format';
 import type { CopyStamp } from '@open-northland/editor/io';
+import type { MapLoad } from '../save/documents.js';
 import type { SaveFailure } from '../save/protocol.js';
 
 /** Why a copy of a library map was not made: the map changed or left since the list showed it, its
@@ -17,6 +18,12 @@ export type LibraryRequest =
       readonly desktop: MessagePort | null;
     }
   | {
+      readonly kind: 'load';
+      readonly id: number;
+      /** The library map to open in the editor. */
+      readonly mapId: string;
+    }
+  | {
       readonly kind: 'copy';
       readonly id: number;
       /** The map to copy, at the store revision the list showed. */
@@ -29,5 +36,8 @@ export type LibraryRequest =
     };
 
 export type LibraryResponse =
+  /** The map's documents and asset files, its lanes transferred; none when the store holds it no more
+   *  or its documents do not open. */
+  | { readonly kind: 'loaded'; readonly id: number; readonly load: MapLoad }
   | { readonly kind: 'copied'; readonly id: number; readonly mapId: string }
   | { readonly kind: 'refused'; readonly id: number; readonly failure: CopyFailure };

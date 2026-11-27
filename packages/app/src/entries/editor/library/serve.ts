@@ -2,7 +2,7 @@ import type { LoweringRows, MapContentNames, MapFileSuffix } from '@open-northla
 import { copyAsEditorMap, saveMap } from '@open-northland/editor/io';
 import { openMapModel } from '@open-northland/editor/model';
 import { inBin, MapStorageFullError } from '../../../content/map-source/installed.js';
-import { loadMapDocuments } from '../save/documents.js';
+import { loadMapDocuments, type MapLoad } from '../save/documents.js';
 import { editorRecord, savedFiles } from '../save/record.js';
 import type { SaveStore } from '../save/serve.js';
 import type { CopyFailure, LibraryRequest, LibraryResponse } from './protocol.js';
@@ -15,7 +15,7 @@ export interface LibraryServerDeps {
 
 /** What the worker's global scope and a test's stand-in share. */
 export interface LibraryPort {
-  postMessage(message: LibraryResponse): void;
+  postMessage(message: LibraryResponse, transfer?: Transferable[]): void;
   onmessage: ((event: { readonly data: LibraryRequest }) => void) | null;
 }
 
@@ -32,11 +32,22 @@ class CopyRefused extends Error {
   }
 }
 
+/** The buffers under every typed array of `value`, each once, which a post moves instead of copying. */
+function buffersOf(value: unknown, found: Set<ArrayBufferLike> = new Set()): Set<ArrayBufferLike> {
+  if (ArrayBuffer.isView(value)) found.add(value.buffer);
+  else if (value instanceof Map) for (const item of value.values()) buffersOf(item, found);
+  else if (Array.isArray(value)) for (const item of value) buffersOf(item, found);
+  else if (typeof value === 'object' && value !== null)
+    for (const item of Object.values(value)) buffersOf(item, found);
+  return found;
+}
+
 /**
- * Serves the library's copies („Powiel”) off the page's thread: it reads a library map's documents
- * and files through the store, checks them as the editor opens a map, and stores them as a new
- * editor map under the copy's identity, through the store's `install`. Requests run one after
- * another; a refused copy leaves the library as it was.
+ * Serves the library's work off the page's thread: it opens a library map, reading its documents and
+ * files through the store and checking them as the editor opens a map, so the page takes the decoded
+ * lanes by transfer; and it copies one („Powiel”), storing it as a new editor map under the copy's
+ * identity through the store's `install`. Requests run one after another; a refused copy leaves the
+ * library as it was.
  */
 export function serveLibrary(port: LibraryPort, deps: LibraryServerDeps): void {
   let session: Session | null = null;
@@ -49,8 +60,11 @@ export function serveLibrary(port: LibraryPort, deps: LibraryServerDeps): void {
     const opened = session;
     queue = queue.then(async () => {
       try {
-        if (opened === null) throw new Error('a copy was asked for before the library opened');
-        port.postMessage({ kind: 'copied', id: data.id, mapId: await copy(opened, data, deps) });
+        if (opened === null) throw new Error('a request came before the library opened');
+        if (data.kind === 'load') {
+          const load = await loadStored(opened, data.mapId);
+          port.postMessage({ kind: 'loaded', id: data.id, load }, [...buffersOf(load)] as ArrayBuffer[]);
+        } else port.postMessage({ kind: 'copied', id: data.id, mapId: await copy(opened, data, deps) });
       } catch (error) {
         port.postMessage({ kind: 'refused', id: data.id, failure: failureOf(error) });
       }
@@ -60,11 +74,25 @@ export function serveLibrary(port: LibraryPort, deps: LibraryServerDeps): void {
 
 type CopyOrder = Extract<LibraryRequest, { kind: 'copy' }>;
 
+/** The stored editor map `mapId` the library lists, out of the bin; undefined for none. */
+async function listed(store: SaveStore['store'], mapId: string) {
+  return (await store.list()).find(
+    (item) => item.mapId === mapId && item.source === 'editor' && !inBin(item),
+  );
+}
+
+/** Library map `mapId` as the editor opens it, or none when the store holds it no more. */
+async function loadStored(session: Session, mapId: string): Promise<MapLoad> {
+  const { store } = session.save;
+  const record = await listed(store, mapId);
+  return record === undefined
+    ? { map: null, missing: [] }
+    : loadMapDocuments(mapId, session.names, store.fetchFor(record));
+}
+
 async function copy(session: Session, order: CopyOrder, deps: LibraryServerDeps): Promise<string> {
   const { store, fullOf } = session.save;
-  const record = (await store.list()).find(
-    (item) => item.mapId === order.mapId && item.source === 'editor' && !inBin(item),
-  );
+  const record = await listed(store, order.mapId);
   if (record === undefined) throw new CopyRefused({ kind: 'removed' });
   if (record.revision !== order.revision) throw new CopyRefused({ kind: 'changed' });
   const loaded = await loadMapDocuments(order.mapId, session.names, store.fetchFor(record));

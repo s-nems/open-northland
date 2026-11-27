@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CONTENT_NAMES } from '../../../../../editor/test/fixtures/map.js';
 import { LOWERING } from '../../../../../editor/test/io/support.js';
 import { createInstalledMapStore } from '../../../../src/content/map-source/store.js';
-import { createMapCopier, type LibraryLink } from '../../../../src/entries/editor/library/copier.js';
+import { createLibraryClient, type LibraryLink } from '../../../../src/entries/editor/library/client.js';
 import type { LibraryResponse } from '../../../../src/entries/editor/library/protocol.js';
 import { type LibraryPort, serveLibrary } from '../../../../src/entries/editor/library/serve.js';
 import type { SaveStore } from '../../../../src/entries/editor/save/serve.js';
@@ -27,7 +27,10 @@ const DUPLICATE = { id: DUPLICATE_ID, made: SAVED, pack: PACK, title: { pol: 'Do
 function libraryLink(open: () => SaveStore): LibraryLink {
   let receive: (response: LibraryResponse) => void = () => undefined;
   const port: LibraryPort = {
-    postMessage: (message) => queueMicrotask(() => receive(structuredClone(message))),
+    postMessage: (message, transfer = []) => {
+      const moved = structuredClone(message, { transfer });
+      queueMicrotask(() => receive(moved));
+    },
     onmessage: null,
   };
   serveLibrary(port, { open, now: () => Date.parse(SAVED.at) });
@@ -39,6 +42,34 @@ function libraryLink(open: () => SaveStore): LibraryLink {
     close: () => undefined,
   };
 }
+
+describe('a library map opened in the worker', () => {
+  beforeEach(() => {
+    vi.stubGlobal('indexedDB', new IDBFactory());
+    vi.stubGlobal('IDBKeyRange', IDBKeyRange);
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('arrives decoded and checked, its lanes moved out of the worker, and none once the map is gone', async () => {
+    const { storage, open } = watchedStorage();
+    await saverOf(copiedModel(), false, () => directLink(open)).save();
+    const client = createLibraryClient({
+      connect: () => libraryLink(open),
+      content: LOWERING,
+      names: CONTENT_NAMES,
+      desktopPort: () => null,
+      revision: storeRevision,
+    });
+    const loaded = await client.load(COPY_ID);
+    if (loaded.map === null) throw new Error('the saved map does not open');
+    const stored = await storedMap(storage, COPY_ID);
+    expect(loaded.map.meta).toEqual(stored.meta);
+    expect(loaded.map.main.terrain.elevation).toEqual(stored.map.main.terrain.elevation);
+    expect(loaded.map.main.terrain.elevation).toBeInstanceOf(Uint8Array);
+    await createInstalledMapStore(storage, { budget: null }).remove(COPY_ID);
+    expect(await client.load(COPY_ID)).toEqual({ map: null, missing: [] });
+  });
+});
 
 describe('a copy of a library map', () => {
   beforeEach(() => {
@@ -54,7 +85,7 @@ describe('a copy of a library map', () => {
     const [source] = await library.list();
     if (source === undefined) throw new Error('the map was not stored');
     const before = await storedMap(storage, COPY_ID);
-    const copier = createMapCopier({
+    const copier = createLibraryClient({
       connect: () => libraryLink(open),
       content: LOWERING,
       names: CONTENT_NAMES,
@@ -88,7 +119,7 @@ describe('a copy of a library map', () => {
     const library = createInstalledMapStore(storage, { budget: null });
     const [source] = await library.list();
     if (source?.editor === undefined) throw new Error('the map was not stored');
-    const copier = createMapCopier({
+    const copier = createLibraryClient({
       connect: () => libraryLink(open),
       content: LOWERING,
       names: CONTENT_NAMES,
@@ -118,7 +149,7 @@ describe('a copy of a library map', () => {
       ...open(),
       store: { ...library, fetchFor: () => async () => new Response('{', { status: 200 }) },
     };
-    const copier = createMapCopier({
+    const copier = createLibraryClient({
       connect: () => libraryLink(() => broken),
       content: LOWERING,
       names: CONTENT_NAMES,

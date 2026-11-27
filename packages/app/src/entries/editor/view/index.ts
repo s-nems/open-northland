@@ -1,5 +1,5 @@
 import { buildingFootprintFor, type MapText } from '@open-northland/data';
-import type { MapContentNames } from '@open-northland/data/map-format';
+import type { LoweringRows } from '@open-northland/data/map-format';
 import { createHistory } from '@open-northland/editor/history';
 import { headquartersOf } from '@open-northland/editor/players';
 import { type Camera, createWindowPixiApp } from '@open-northland/render';
@@ -32,12 +32,12 @@ import { haltOnMissingContent, haltOnMissingGraphics } from '../../../view/runti
 import { createWorldTeardown } from '../../../view/runtime/world-teardown.js';
 import { readStoredSettings, windowBacking } from '../../../view/settings/store.js';
 import { type CellGrid, cellUnder } from '../layers/cells.js';
-import { createMapCopier, workerLibraryLink } from '../library/copier.js';
+import { createLibraryClient, type LibraryClient, workerLibraryLink } from '../library/client.js';
 import { showEditorNotice } from '../notice.js';
 import { EDITOR_PARAM } from '../param.js';
 import { copyTitle } from '../save/copy-name.js';
 import { loweringRowsOf } from '../save/lowering-rows.js';
-import { copyStamp, type OpenedMap, openMapForEditing, saveStamp } from '../save/open.js';
+import { copyStamp, type OpenedMap, openMapForEditing, saveStamp, servedMap } from '../save/open.js';
 import { keepLibrary, libraryKept } from '../save/persist.js';
 import { createMapSaver, workerSaveLink } from '../save/saver.js';
 import { type CursorPosition, mountEditorShell, type ShellWorld } from '../shell/index.js';
@@ -104,8 +104,22 @@ export async function openMapView(
     haltOnMissingContent(new Error('the editor needs content/ir.json with its ground rows'));
     return;
   }
-  const opened = await openMapForEditing(mapId, names);
+  const loweringRows = loweringRowsOf(ir);
+  const revision = (): string => crypto.randomUUID();
+  // Started with the map, which a map of the library opens through; it makes the library's copies after.
+  const library = createLibraryClient({
+    connect: workerLibraryLink,
+    content: loweringRows,
+    names,
+    desktopPort: desktopMapsPort,
+    revision,
+  });
+  // A worker that fails leaves the map to the page's own thread, so the author's map always opens.
+  const opened = await openMapForEditing(mapId, names, copyStamp, (id) =>
+    library.load(id).catch(() => servedMap(id, names)),
+  );
   if (opened.model === null) {
+    library.dispose();
     dismissBootProgress();
     const reason =
       opened.why === 'unstamped'
@@ -141,12 +155,17 @@ export async function openMapView(
     const gameNames = new Map(known.map((entry) => [entry.id, entry.name]));
     mountMapView(canvas, app, params, opened, ir, scene, words, mapId, {
       ruleMaps,
-      names,
       gameMapName: (id) => gameNames.get(id),
+      library,
+      loweringRows,
+      revision,
     });
     mounted = true;
   } finally {
-    if (!mounted) app.destroy(false, { children: true });
+    if (!mounted) {
+      library.dispose();
+      app.destroy(false, { children: true });
+    }
   }
   await boot.finish();
 }
@@ -155,10 +174,14 @@ export async function openMapView(
 interface KnownMaps {
   /** The maps the mode form offers. */
   readonly ruleMaps: readonly MapChoice[];
-  /** The content names a map's documents are checked against. */
-  readonly names: MapContentNames;
   /** The name of a map the game lists. */
   readonly gameMapName: (mapId: string) => MapText | undefined;
+  /** The library's worker, which opened a map of the library and makes its copies. */
+  readonly library: LibraryClient;
+  /** The content rows the game lowers a script through. */
+  readonly loweringRows: LoweringRows;
+  /** A new store revision, a UUID. */
+  readonly revision: () => string;
 }
 
 /** The camera and the editor's shell over the drawn map, until the author leaves. */
@@ -171,7 +194,7 @@ function mountMapView(
   scene: MapScene,
   words: EditorMessages,
   mapId: string,
-  { ruleMaps, names, gameMapName }: KnownMaps,
+  { ruleMaps, gameMapName, library, loweringRows, revision }: KnownMaps,
 ): void {
   const { renderer, elevation, world, colours } = scene;
   const terrainGrid = scene.ground.drawn;
@@ -247,8 +270,6 @@ function mountMapView(
     onGroundSettled: () => shell.groundSettled(),
   });
   const history = settlingHistory(createHistory(), bridge.settle);
-  const loweringRows = loweringRowsOf(ir);
-  const revision = (): string => crypto.randomUUID();
   const saver = createMapSaver({
     model,
     stored,
@@ -332,13 +353,7 @@ function mountMapView(
     library: {
       store: installedMapStore,
       gameMapName,
-      copier: createMapCopier({
-        connect: workerLibraryLink,
-        content: loweringRows,
-        names,
-        desktopPort: desktopMapsPort,
-        revision,
-      }),
+      worker: library,
       kept: () => libraryKept(),
       revision,
       now: () => Date.now(),

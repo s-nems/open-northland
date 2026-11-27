@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CONTENT_NAMES, MAP_ID, storedFiles } from '../../../../../editor/test/fixtures/map.js';
 import type { MapSource } from '../../../../src/content/map-source/index.js';
 import * as sources from '../../../../src/content/map-source/index.js';
-import { openMapForEditing, saveStamp } from '../../../../src/entries/editor/save/open.js';
+import { openMapForEditing, saveStamp, servedMap } from '../../../../src/entries/editor/save/open.js';
 import { COPY_ID, MADE, PACK } from './support.js';
 
 /** Whether the library lists the served map as one the editor saved, and whether the served map is
@@ -66,6 +66,19 @@ describe('opening a map for editing', () => {
     if (opened.model === null) throw new Error(opened.why);
     expect(opened.stored).toBe(true);
     expect(opened.model.meta.identity.id).toBe(MAP_ID);
+  });
+
+  it('reads a map the editor saved through the reader it is given, and any other map itself', async () => {
+    const read: string[] = [];
+    const loadSaved = async (mapId: string) => {
+      read.push(mapId);
+      return servedMap(mapId, CONTENT_NAMES);
+    };
+    library.editor = true;
+    expect((await openMapForEditing(MAP_ID, CONTENT_NAMES, () => null, loadSaved)).model).not.toBeNull();
+    library.editor = false;
+    expect((await openMapForEditing(MAP_ID, CONTENT_NAMES, () => COPY, loadSaved)).model).not.toBeNull();
+    expect(read).toEqual([MAP_ID]);
   });
 
   it('opens no copy in a build that cannot stamp one, and says a missing map is missing', async () => {

@@ -3,7 +3,7 @@ import { type CopyStamp, copyAsEditorMap, type SaveStamp } from '@open-northland
 import { type MapModel, openMapModel } from '@open-northland/editor/model';
 import { DATA_PACK, GAME_VERSION } from '../../../build-version.js';
 import { findMapSource, mapFetch } from '../../../content/map-source/index.js';
-import { loadMapDocuments } from './documents.js';
+import { loadMapDocuments, type MapLoad } from './documents.js';
 
 const MILLISECONDS = /\.\d{3}Z$/;
 
@@ -16,6 +16,11 @@ export function saveStamp(now: number = Date.now()): SaveStamp {
  *  every editor map names. */
 export function copyStamp(): CopyStamp | null {
   return DATA_PACK === null ? null : { id: crypto.randomUUID(), made: saveStamp(), pack: DATA_PACK };
+}
+
+/** Map `mapId` read and checked on the page's thread, through the fetch its map source serves. */
+export async function servedMap(mapId: string, content: MapContentNames): Promise<MapLoad> {
+  return loadMapDocuments(mapId, content, await mapFetch(mapId));
 }
 
 /** What a copy was made of, as its notice tells: a campaign mission, with sub-maps or without, or
@@ -38,18 +43,17 @@ export type Unopened =
 
 /**
  * Opens map `mapId` for editing, its sub-maps with it. A map the editor saved opens as it is stored,
- * and a save writes over it. Any other map, one the game ships, the catalogue installed or the
+ * read by `loadSaved`, and a save writes over it. Any other map, one the game ships, the catalogue installed or the
  * player converted, is never written: it opens as a copy under the new id `newCopy` gives.
  */
 export async function openMapForEditing(
   mapId: string,
   content: MapContentNames,
   newCopy: () => CopyStamp | null = copyStamp,
+  loadSaved: (mapId: string) => Promise<MapLoad> = (id) => servedMap(id, content),
 ): Promise<OpenedMap | Unopened> {
-  const [source, loaded] = await Promise.all([
-    findMapSource(mapId),
-    mapFetch(mapId).then((fetchFile) => loadMapDocuments(mapId, content, fetchFile)),
-  ]);
+  const source = await findMapSource(mapId);
+  const loaded = source?.editor === true ? await loadSaved(mapId) : await servedMap(mapId, content);
   if (loaded.map === null) return { model: null, why: 'missing', missing: loaded.missing };
   if (source?.editor === true) {
     return { model: openMapModel(loaded.map, loaded.assets), stored: true, copyOf: 'map' };

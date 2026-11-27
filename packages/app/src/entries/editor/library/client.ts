@@ -1,5 +1,6 @@
 import type { LoweringRows, MapContentNames } from '@open-northland/data/map-format';
 import type { CopyStamp } from '@open-northland/editor/io';
+import type { MapLoad } from '../save/documents.js';
 import type { CopyFailure, LibraryRequest, LibraryResponse } from './protocol.js';
 
 /** The page's end of the library worker. */
@@ -15,7 +16,7 @@ export type CopyOutcome =
   | { readonly copied: true; readonly mapId: string }
   | { readonly copied: false; readonly failure: CopyFailure };
 
-export interface MapCopierDeps {
+export interface LibraryClientDeps {
   readonly connect: () => LibraryLink;
   readonly content: LoweringRows;
   readonly names: MapContentNames;
@@ -25,17 +26,24 @@ export interface MapCopierDeps {
   readonly revision: () => string;
 }
 
-/** The library's copies of its maps, made in a worker started at the first one. */
-export interface MapCopier {
+/** The library's work off the page's thread: opening a map it holds and copying one, in a worker
+ *  started at the first request. */
+export interface LibraryClient {
+  /** The documents and asset files of library map `mapId`, read and checked in the worker; the lanes
+   *  arrive transferred, so the page decodes nothing. */
+  load(mapId: string): Promise<MapLoad>;
   /** Stores map `mapId`, as the list showed it at store revision `revision`, as the new map `copy`. */
   copy(mapId: string, revision: string, copy: CopyStamp): Promise<CopyOutcome>;
   dispose(): void;
 }
 
-export function createMapCopier(deps: MapCopierDeps): MapCopier {
+/** What a request posted and not yet answered settles with. */
+type Settle = (response: LibraryResponse | Error) => void;
+
+export function createLibraryClient(deps: LibraryClientDeps): LibraryClient {
   let link: LibraryLink | null = null;
   let nextId = 0;
-  const pending = new Map<number, (outcome: CopyOutcome) => void>();
+  const pending = new Map<number, Settle>();
   const connected = (): LibraryLink => {
     if (link !== null) return link;
     const opened = deps.connect();
@@ -44,18 +52,13 @@ export function createMapCopier(deps: MapCopierDeps): MapCopier {
       (response) => {
         const settle = pending.get(response.id);
         pending.delete(response.id);
-        settle?.(
-          response.kind === 'copied'
-            ? { copied: true, mapId: response.mapId }
-            : { copied: false, failure: response.failure },
-        );
+        settle?.(response);
       },
       (error) => {
-        // The next copy starts another worker.
+        // The next request starts another worker.
         if (link === opened) link = null;
         opened.close();
-        for (const settle of pending.values())
-          settle({ copied: false, failure: { kind: 'failed', message: error.message } });
+        for (const settle of pending.values()) settle(error);
         pending.clear();
       },
     );
@@ -66,21 +69,43 @@ export function createMapCopier(deps: MapCopierDeps): MapCopier {
     );
     return opened;
   };
+  const ask = (request: (id: number) => LibraryRequest): Promise<LibraryResponse | Error> => {
+    const id = nextId++;
+    return new Promise((resolve) => {
+      pending.set(id, resolve);
+      try {
+        connected().post(request(id));
+      } catch (error) {
+        pending.delete(id);
+        resolve(error instanceof Error ? error : new Error(String(error)));
+      }
+    });
+  };
   return {
-    copy(mapId, revision, copy) {
-      const id = nextId++;
-      return new Promise((resolve) => {
-        pending.set(id, resolve);
-        try {
-          connected().post({ kind: 'copy', id, mapId, revision, copy, storeRevision: deps.revision() });
-        } catch (error) {
-          pending.delete(id);
-          resolve({
-            copied: false,
-            failure: { kind: 'failed', message: error instanceof Error ? error.message : String(error) },
-          });
-        }
-      });
+    async load(mapId) {
+      const response = await ask((id) => ({ kind: 'load', id, mapId }));
+      if (response instanceof Error) throw response;
+      if (response.kind !== 'loaded')
+        throw new Error(`the library worker answered a load with ${response.kind}`);
+      return response.load;
+    },
+    async copy(mapId, revision, copy) {
+      const response = await ask((id) => ({
+        kind: 'copy',
+        id,
+        mapId,
+        revision,
+        copy,
+        storeRevision: deps.revision(),
+      }));
+      if (response instanceof Error)
+        return { copied: false, failure: { kind: 'failed', message: response.message } };
+      if (response.kind === 'copied') return { copied: true, mapId: response.mapId };
+      if (response.kind === 'refused') return { copied: false, failure: response.failure };
+      return {
+        copied: false,
+        failure: { kind: 'failed', message: `the library worker answered ${response.kind}` },
+      };
     },
     dispose() {
       link?.close();

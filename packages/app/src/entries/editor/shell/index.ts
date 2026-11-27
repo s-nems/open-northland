@@ -160,7 +160,7 @@ export interface EditorShellDeps {
   /** A new identity for the map saved as a new one; null where the build cannot make one. */
   readonly copyStamp: () => CopyStamp | null;
   /** What „Moje mapy” reads and writes through. */
-  readonly library: Pick<LibraryDeps, 'store' | 'gameMapName' | 'copier' | 'kept' | 'revision' | 'now'>;
+  readonly library: Pick<LibraryDeps, 'store' | 'gameMapName' | 'worker' | 'kept' | 'revision' | 'now'>;
   /** Opens map `mapId` in the editor in place of this one. */
   readonly onOpen: (mapId: string) => void;
   readonly onLeave: () => void;
