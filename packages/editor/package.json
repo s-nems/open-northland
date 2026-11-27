@@ -24,6 +24,10 @@
       "source": "./src/texts/index.ts",
       "default": "./dist/texts/index.js"
     },
+    "./sub-maps": {
+      "source": "./src/sub-maps/index.ts",
+      "default": "./dist/sub-maps/index.js"
+    },
     "./assets": {
       "source": "./src/assets/index.ts",
       "default": "./dist/assets/index.js"

@@ -6,9 +6,12 @@ import {
   MAP_FORMAT_VERSION,
   type MapDocumentKind,
   type MapDocuments,
+  type MapId,
+  type MapScope,
   MetaDocument,
   ScriptDocument,
   StringsDocument,
+  type SubMapId,
 } from '@open-northland/data/map-format';
 import { LISTINGS_OF_KIND } from '../io/copy.js';
 import type { CopyStamp } from '../io/index.js';
@@ -33,13 +36,9 @@ const KIND_ENDING: Readonly<Record<MapKind, MetaDocument['ending']['choice']>> =
 const FIRST_FOLDER = 'f1';
 
 /**
- * A new map of `size` cells and one ground, the material `ground` (FORMAT.md "Terrain document"): every
- * vertex holds it and both triangles of each cell its pattern there, as a stroke bakes it, so no
- * transition lies anywhere; it stands flat at height 0, untinted, with nothing on it. Its script holds
- * no seat and one empty folder, its texts and briefing nothing. Its kind writes FORMAT.md's defaults: a
- * skirmish an empty lobby table, „Ostatni na mapie” and both user lists; a scenario „Własne reguły” and
- * the single-player list. Throws a RangeError for a side `sideRefusal` refuses or a ground no tool
- * paints. It costs one pass over the cells.
+ * A new map of `size` cells and one ground, its main map a {@link blankScope}. Its kind writes
+ * FORMAT.md's defaults: a skirmish an empty lobby table, „Ostatni na mapie” and both user lists; a
+ * scenario „Własne reguły” and the single-player list. Throws as {@link blankScope} does.
  */
 export function blankMap(
   size: CellSize,
@@ -47,14 +46,9 @@ export function blankMap(
   rules: GroundRules,
   maker: BlankMapMaker,
 ): MapDocuments {
-  for (const side of [size.width, size.height]) {
-    const refused = sideRefusal(side);
-    if (refused !== null) throw new RangeError(`blank map: a side of ${side} cells is refused (${refused})`);
-  }
-  const material = rules.materials.find(({ name }) => name === ground);
-  if (material?.tool == null) throw new RangeError(`blank map: no tool paints ${ground}`);
   const { id } = maker.stamp;
   const header = (document: MapDocumentKind): Header => ({ document, format: MAP_FORMAT_VERSION, map: id });
+  const main = blankScope({ map: id }, size, ground, rules);
   return {
     meta: MetaDocument.parse({
       header: header('meta'),
@@ -70,39 +64,67 @@ export function blankMap(
       assets: [],
       intended: [],
     }),
-    main: {
-      terrain: blankTerrain(
-        { document: 'terrain', format: MAP_FORMAT_VERSION, map: id },
-        size,
-        rules,
-        ground,
-      ),
-      script: ScriptDocument.parse({
-        header: header('script'),
-        seats: [],
-        ...(maker.kind === 'skirmish' ? { lobby: EMPTY_LOBBY } : {}),
-        relations: [],
-        relationLocks: [],
-        places: [],
-        groups: [],
-        signals: [],
-        tributes: [],
-        units: [],
-        families: [],
-        start: { papers: [], permissions: [], weather: [] },
-        folders: [{ id: FIRST_FOLDER, rules: [] }],
-        computer: [],
-        modules: {},
-        unparsed: [],
-      }),
-      strings: StringsDocument.parse({ header: header('strings'), texts: {} }),
-      briefing: BriefingDocument.parse({ header: header('briefing'), pages: [] }),
-    },
+    main:
+      maker.kind === 'skirmish'
+        ? { ...main, script: ScriptDocument.parse({ ...main.script, lobby: EMPTY_LOBBY }) }
+        : main,
     subMaps: new Map(),
   };
 }
 
-/** The terrain of {@link blankMap}: the material `ground` everywhere. */
+/** Whose documents a blank scope's headers name: the map, and the sub-map for a sub-map's. */
+export interface BlankScopePlace {
+  readonly map: MapId;
+  readonly subMap?: SubMapId;
+}
+
+/**
+ * The four documents of a blank main map or sub-map of `size` cells (FORMAT.md "Terrain document"):
+ * every vertex holds the material `ground` and both triangles of each cell its pattern there, as a
+ * stroke bakes it, so no transition lies anywhere; it stands flat at height 0, untinted, with nothing on
+ * it. Its script holds no seat and one empty folder, its texts and briefing nothing. Throws a
+ * RangeError for a side `sideRefusal` refuses or a ground no tool paints. It costs one pass over the
+ * cells.
+ */
+export function blankScope(
+  place: BlankScopePlace,
+  size: CellSize,
+  ground: string,
+  rules: GroundRules,
+): MapScope {
+  for (const side of [size.width, size.height]) {
+    const refused = sideRefusal(side);
+    if (refused !== null) throw new RangeError(`blank map: a side of ${side} cells is refused (${refused})`);
+  }
+  const material = rules.materials.find(({ name }) => name === ground);
+  if (material?.tool == null) throw new RangeError(`blank map: no tool paints ${ground}`);
+  const owner = { map: place.map, ...(place.subMap === undefined ? {} : { subMap: place.subMap }) };
+  const header = (document: MapDocumentKind): Header => ({ document, format: MAP_FORMAT_VERSION, ...owner });
+  return {
+    terrain: blankTerrain({ document: 'terrain', format: MAP_FORMAT_VERSION, ...owner }, size, rules, ground),
+    script: ScriptDocument.parse({
+      header: header('script'),
+      seats: [],
+      relations: [],
+      relationLocks: [],
+      places: [],
+      groups: [],
+      signals: [],
+      tributes: [],
+      units: [],
+      families: [],
+      start: { papers: [], permissions: [], weather: [] },
+      folders: [{ id: FIRST_FOLDER, rules: [] }],
+      computer: [],
+      modules: {},
+      unparsed: [],
+    }),
+    strings: StringsDocument.parse({ header: header('strings'), texts: {} }),
+    briefing: BriefingDocument.parse({ header: header('briefing'), pages: [] }),
+  };
+}
+
+/** The terrain of {@link blankScope}: the material `ground` everywhere. */
 function blankTerrain(
   header: DecodedTerrain['header'],
   { width, height }: CellSize,

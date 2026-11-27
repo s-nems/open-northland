@@ -92,6 +92,7 @@ export {
   listedForMultiplayer,
   MAX_AUTHOR_CHARS,
   MAX_DESCRIPTION_CHARS,
+  MAX_SUB_MAPS,
   MAX_TITLE_CHARS,
   MetaDocument,
   Release,
@@ -142,6 +143,7 @@ export {
 } from './validate/findings.js';
 export { sizeRefusals } from './validate/read.js';
 export { assetReferences } from './validate/references.js';
+export { subMapReach } from './validate/sub-map-loops.js';
 export {
   type MapValidation,
   type MapWarnings,

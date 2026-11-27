@@ -100,6 +100,8 @@ export const rules = {
     unlock: 'odblokuj',
     ending: 'jak kończy się gra',
     recipe: 'gotowe reguły: {name}',
+    addSubMap: 'nowa mapa podrzędna „{title}”',
+    deleteSubMap: 'usunięcie mapy podrzędnej „{title}”',
   },
   list: {
     tabsLabel: 'Części reguł',

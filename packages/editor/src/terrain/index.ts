@@ -1,4 +1,4 @@
-export { type BlankMapMaker, blankMap } from './blank-map.js';
+export { type BlankMapMaker, type BlankScopePlace, blankMap, blankScope } from './blank-map.js';
 export { BRUSH_SIZE, type Brush, type BrushShape, brushFootprint } from './brush.js';
 export { type BrushStroke, type BrushTool, beginBrushStroke, type Stroke } from './brush-stroke.js';
 export {

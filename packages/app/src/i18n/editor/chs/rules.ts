@@ -83,6 +83,8 @@ export const rules = {
     unlock: '解锁',
     ending: '游戏如何结束',
     recipe: '现成规则：{name}',
+    addSubMap: '新子地图“{title}”',
+    deleteSubMap: '删除子地图“{title}”',
   },
   list: {
     tabsLabel: '规则的各部分',

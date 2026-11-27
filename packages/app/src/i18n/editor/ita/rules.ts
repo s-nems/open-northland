@@ -86,6 +86,8 @@ export const rules = {
     unlock: 'sblocca',
     ending: 'come finisce la partita',
     recipe: 'regole pronte: {name}',
+    addSubMap: 'nuova mappa secondaria «{title}»',
+    deleteSubMap: 'eliminazione della mappa secondaria «{title}»',
   },
   list: {
     tabsLabel: 'Parti delle regole',

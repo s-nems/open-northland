@@ -86,6 +86,8 @@ export const rules = {
     unlock: 'freischalten',
     ending: 'wie das Spiel endet',
     recipe: 'fertige Regeln: {name}',
+    addSubMap: 'neue Unterkarte „{title}“',
+    deleteSubMap: 'Löschen der Unterkarte „{title}“',
   },
   list: {
     tabsLabel: 'Teile der Regeln',

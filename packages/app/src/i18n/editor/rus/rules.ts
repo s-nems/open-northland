@@ -100,6 +100,8 @@ export const rules = {
     unlock: 'разблокировка',
     ending: 'как заканчивается игра',
     recipe: 'готовые правила: {name}',
+    addSubMap: 'новая дополнительная карта «{title}»',
+    deleteSubMap: 'удаление дополнительной карты «{title}»',
   },
   list: {
     tabsLabel: 'Части правил',

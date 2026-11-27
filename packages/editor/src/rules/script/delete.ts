@@ -15,6 +15,7 @@ import {
   type Seat,
   type SignalId,
   type SquareId,
+  type SubMapId,
   storedIn,
   type TributeId,
   type TypedGoal,
@@ -139,6 +140,15 @@ export function clearPage(script: ScriptDocument, id: PageId): Pick<ScriptEdit, 
  */
 export function clearSeat(script: ScriptDocument, seat: Seat): Pick<ScriptEdit, 'script' | 'parts'> {
   return clearReferences(script, new Set([seat]), 'clear');
+}
+
+/**
+ * The script with every rule field that names sub-map `id` emptied, for a sub-map that goes: the line
+ * stays with that field empty, which the game refuses until the author fills it. The same script when
+ * no field names the sub-map.
+ */
+export function clearSubMap(script: ScriptDocument, id: SubMapId): Pick<ScriptEdit, 'script' | 'parts'> {
+  return clearReferences(script, new Set([id]), 'clear');
 }
 
 /** The script with every field that names one of `gone` emptied, or its line gone, and the parts of

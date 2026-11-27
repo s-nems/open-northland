@@ -86,6 +86,8 @@ export const rules = {
     unlock: 'unlock',
     ending: 'how the match ends',
     recipe: 'recipe: {name}',
+    addSubMap: 'new sub-map "{title}"',
+    deleteSubMap: 'deleting the sub-map "{title}"',
   } satisfies Readonly<Record<RuleStep, string | ReturnType<typeof counted>>>,
   /** The rule list (UI.md "Rule list"). */
   list: {

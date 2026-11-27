@@ -81,7 +81,9 @@ export type RuleStep =
   | 'bothWays'
   | 'unlock'
   | 'ending'
-  | 'recipe';
+  | 'recipe'
+  | 'addSubMap'
+  | 'deleteSubMap';
 
 /** A script made from `base` by one edit, the name of its undo step and the parts of the map model it
  *  touched. `script` is `base` itself when the edit changed nothing. */

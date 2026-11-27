@@ -1,0 +1,69 @@
+import { describe, expect, it } from 'vitest';
+import { scopeOf } from '../../src/model/index.js';
+import { addSubMap, deleteSubMap, subMapRemoval } from '../../src/sub-maps/index.js';
+import { SUB_MAP } from '../fixtures/map.js';
+import { GROUND, mapWithRules, RULES, startRule } from './support.js';
+
+const ADDED = 's2';
+
+/** The fixture with a second sub-map, the main map and it each holding a rule that starts `s1`. */
+function startedTwice() {
+  const opened = mapWithRules(new Map([[null, [startRule('r7', SUB_MAP)]]]));
+  const { model, history } = opened;
+  addSubMap(model, history, { size: { width: 60, height: 60 }, ground: GROUND, title: 'Wieża' }, RULES);
+  const { script } = scopeOf(model, ADDED);
+  const [first] = script.folders;
+  if (first === undefined) throw new Error('a new script holds a folder');
+  model.setDocument(
+    ADDED,
+    'script',
+    { ...script, folders: [{ ...first, rules: [startRule('r1', SUB_MAP)] }] },
+    ['rules'],
+  );
+  return opened;
+}
+
+const startsOf = (rules: readonly { readonly actions: readonly unknown[] }[]) =>
+  rules.flatMap((rule) => rule.actions);
+
+describe('deleting a sub-map', () => {
+  it('names what goes with it and the rules elsewhere that start it', () => {
+    const { model } = startedTwice();
+    expect(subMapRemoval(model, SUB_MAP)).toEqual({
+      size: { width: 3, height: 2 },
+      rules: 0,
+      units: 2,
+      pages: 1,
+      texts: 1,
+      emptied: [
+        { subMap: null, rule: 'r7' },
+        { subMap: ADDED, rule: 'r1' },
+      ],
+    });
+    expect(() => subMapRemoval(model, 's9')).toThrow('s9');
+  });
+
+  it('takes the sub-map off and empties every start of it as one step, which undoes whole', () => {
+    const { model, history } = startedTwice();
+    const held = model.subMaps.get(SUB_MAP);
+    deleteSubMap(model, history, SUB_MAP);
+
+    expect([...model.subMaps.keys()]).toEqual([ADDED]);
+    expect(model.meta.subMaps.map(({ id }) => id)).toEqual([ADDED]);
+    const actions = (subMap: typeof ADDED | null) =>
+      startsOf(scopeOf(model, subMap).script.folders.flatMap((folder) => folder.rules));
+    expect(actions(null).at(-1)).toEqual({ op: 'StartSubMission', map: null });
+    expect(actions(ADDED)).toEqual([{ op: 'StartSubMission', map: null }]);
+    expect(history.nextUndo?.name).toEqual({
+      key: 'rules.steps.deleteSubMap',
+      params: { title: 'Jaskinia' },
+    });
+
+    history.undo();
+    expect(model.subMaps.get(SUB_MAP)).toBe(held);
+    expect(actions(null).at(-1)).toEqual({ op: 'StartSubMission', map: SUB_MAP });
+    expect(actions(ADDED)).toEqual([{ op: 'StartSubMission', map: SUB_MAP }]);
+    history.redo();
+    expect(model.subMaps.has(SUB_MAP)).toBe(false);
+  });
+});

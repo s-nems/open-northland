@@ -16,6 +16,19 @@ export interface SubMapStart {
  * the number of starts.
  */
 export function subMapLoopRefusals(starts: readonly SubMapStart[]): MapRefusal[] {
+  const reachedFrom = subMapReach(starts);
+  return starts.flatMap(({ from, to, path }) => {
+    const at = { document: 'script', subMap: from } as const;
+    if (to === from) return [refusal('references.subMapStartsItself', at, path, {})];
+    return reachedFrom(to).has(from) ? [refusal('references.subMapCycle', at, path, { id: to })] : [];
+  });
+}
+
+/** The sub-maps the starts of a sub-map reach, its own starts and theirs on, each answer kept: a sub-map
+ *  that reaches the one starting it closes a loop. */
+export function subMapReach(
+  starts: readonly Pick<SubMapStart, 'from' | 'to'>[],
+): (start: string) => ReadonlySet<string> {
   const next = new Map<string, Set<string>>();
   for (const { from, to } of starts) {
     const targets = next.get(from) ?? new Set<string>();
@@ -38,9 +51,5 @@ export function subMapLoopRefusals(starts: readonly SubMapStart[]): MapRefusal[]
     reached.set(start, seen);
     return seen;
   };
-  return starts.flatMap(({ from, to, path }) => {
-    const at = { document: 'script', subMap: from } as const;
-    if (to === from) return [refusal('references.subMapStartsItself', at, path, {})];
-    return reachedFrom(to).has(from) ? [refusal('references.subMapCycle', at, path, { id: to })] : [];
-  });
+  return reachedFrom;
 }
