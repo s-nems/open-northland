@@ -300,8 +300,10 @@ try {
   const opened = await page.evaluate(() => ({
     stage: new URLSearchParams(window.location.search).get('stage'),
     tab: document.querySelector('.editor-stages__tab[aria-selected="true"]')?.textContent ?? null,
+    body: document.activeElement === document.body,
   }));
-  if (opened.stage !== 'check' || !opened.tab?.includes('Sprawdzenie'))
+  // A missing tribe names no place to fix it: Sprawdzenie, the keyboard on its tab.
+  if (opened.stage !== 'check' || !opened.tab?.includes('Sprawdzenie') || opened.body)
     fail(`the draft's card does not open the editor on Sprawdzenie: ${JSON.stringify(opened)}`);
   await page.screenshot({ path: resolve(shots, `editor-draft-${page.viewportSize()?.width}.png`) });
 } catch (error) {
