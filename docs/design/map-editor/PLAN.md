@@ -485,6 +485,15 @@ Goal: select, copy, paste, move, mirror and half turn a region with its terrain,
 Goal: the quarter turn resamples and says so; the clipboard survives opening another map.
 - Verify: unit test that a quarter turn of a region of one ground gives a region of that ground with
   the turned size; preview between two maps.
+- From M3-05a: a `Region` (`packages/editor/src/model/region.ts`) holds names, not the map's
+  indexes, so it pastes on any map; its units still name seats, tribes and houses of the map it came
+  from, which a paste between maps must map or refuse. The quarter turn is a third case beside
+  `mirroredRegion` and `halfTurnedRegion`, with a layout of its own in `turnedEntry`
+  (`stages/terrain/region/clipboard.ts`); its tile waits, dashed, in the panel and under Shift + O.
+  The clipboard is the session's (`EditorSession.regionClipboard`), so it survives a view built anew;
+  surviving another map means holding it above the session. A region carries per triangle whether
+  the rules tiled it where it was copied and what the transition rule laid there: a resampled
+  triangle has neither, so it takes the rule's tile and overlays where it lands.
 
 #### M3-08 Selection fills and height noise (small)
 Goal: „Wypełnij podłożem…”, „Zamień podłoże…”, „Ustaw wysokość…” and „Nierówności”.
@@ -502,6 +511,10 @@ Goal: „Wypełnij podłożem…”, „Zamień podłoże…”, „Ustaw wysoko
 - Verify: unit tests that a replace changes exactly the vertices of the first ground and reports
   their count, that hand-picked cells stay under „Chroń ręcznie poprawione pola”, and that the same
   seed gives the same heights; preview of a whole-map replace on a 650 x 650 map.
+- From M3-05a: the selection is a box of cells (`cellsBetween`, every row the same columns) that the
+  region tool (`stages/terrain/region/region-tool.ts`) holds; „Wypełnij podłożem…”, „Zamień
+  podłoże…” and „Ustaw wysokość…” join its panel under the layout buttons, and the tool's
+  `selected()` says whether a selection stands.
 
 ## M4 Objects
 
@@ -525,6 +538,11 @@ the shell rule that a click on a thing opens its stage (the 12 px rule); SPEC.md
   package that builds a unit's properties, this one or M5-02c, whichever lands it first; Gracze has no
   per-unit view. A moved or pasted unit keeps every field the format stores; „Skopiuj start” already
   keeps them and turns a home in the source's headquarters into one in the target's.
+- From M3-05a: a region pasted in Teren gives its units new ids past every id of the map, takes them
+  out of their groups and drops their links out of the region (`planRegionEdit`,
+  `terrain/region/plan.ts`); a single object's clipboard here may choose otherwise, as UI.md section
+  4 lets a copy keep its home, but should say the same in its question when it puts units out of the
+  way (`lostLines`, `stages/terrain/region/region-question.ts`).
 
 Verify: each move, paste and delete is one undo step; a pasted object off the map is refused with
 its reason; the hit test on a 1000 x 1000 map with dense scenery is measured.
