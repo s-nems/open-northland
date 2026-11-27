@@ -15,6 +15,7 @@ import {
 import { runningGame } from '../../../update/outdated.js';
 import { nextPaint } from '../../../view/next-paint.js';
 import { relayIdentity, rememberFlag } from '../../relay/identity.js';
+import { menuConfirm } from '../confirm.js';
 import { node } from '../dom.js';
 import { type MapSelectItem, mapSourceItem } from '../map-select/model.js';
 import type { MenuScreen } from '../model.js';
@@ -454,10 +455,19 @@ export function networkScreen(
       event.preventDefault();
       return;
     }
-    if (room === null) return;
+    const asked = room;
+    if (asked === null) return;
     event.stopPropagation();
     event.preventDefault();
-    leaveRoom();
+    // A stray Esc must not give the seat up; the Leave button stays one click.
+    void menuConfirm(element, {
+      title: copy.leaveTitle,
+      message: copy.leavePrompt,
+      confirm: copy.confirmLeave,
+      cancel: copy.stay,
+    }).then((confirmed) => {
+      if (confirmed && !disposed && room === asked) leaveRoom();
+    });
   });
   sync();
   queueMicrotask(() => {
