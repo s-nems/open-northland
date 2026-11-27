@@ -396,7 +396,7 @@ make two packages unsafe to run at the same time. Only the integrator edits the 
 | M9-02 | First screen and New map | medium | M9-01, M3-06 | - | no | done |
 | M9-03 | Zagraj and the way back | medium | M9-01, M8-02 | system menu, lobby | no | done |
 | M9-04 | Sub-maps in the editor | medium | M9-01, M6-04, M8-05, M1-07b | - | no | todo |
-| M9-05 | Original-format maps from disk | medium | M9-02, M8-05, M1-08, M7-03 | M8-05 („Wczytaj z pliku”) | no | todo |
+| M9-05 | Original-format maps from disk | medium | M9-02, M8-05, M1-08, M7-03 | M8-05 („Wczytaj z pliku”) | no | done |
 | M10-01 | Rules fingerprint in saves | small | M1-07b | `sim/src/save` | no | todo |
 | M10-02 | Translation review | medium | every package that adds strings | i18n | no | todo |
 | M10-03 | Editor help pages | small | M9-03 | - | no | todo |
@@ -604,80 +604,6 @@ Goal: add, switch, rename and delete sub-maps; rules pick their target; export p
   read every sub-map, and a sub-map's row that only Reguły or Gracze could show leads nowhere
   (`MAIN_MAP_FIXES` in `packages/editor/src/check/places.ts`). With the sub-map switch, run
   `mapChecks` per scope and let those rows lead into the sub-map.
-
-#### M9-05 Original-format maps from disk (medium)
-Goal: an author picks or drops a map folder or archive in the original game's format; the editor
-converts it, stores the copy in „Moje mapy” at once as a saved editor map under a new identity, and
-opens it (SPEC.md "Storage shared with the game", UI.md "First screen, library, dialogs").
-- From M9-02: „Wczytaj folder” stands disabled with the tooltip `first.folderWaits` in two places:
-  the first screen's foot (`entries/editor/first-screen/view.ts`) and the actions row of „Moje mapy”
-  (`library/view.ts` `buildParts`, `action(…, tip)`). „Wczytaj z pliku” works in both through
-  `createMapFileLoad` (`map-file/load.ts`); on the first screen the map it reads opens in the editor.
-- Scope: the entrance only. Reuse the game's local import (`packages/app/src/content/local-import/`:
-  picker, drop, limits, worker conversion, desktop path) and `packages/map-import`; store the result
-  as an editor map under a new identity instead of an installed map; turn the importer's warnings
-  (raw script lines, names without a slug, dropped lines, missing texts or pictures) into rows of the
-  problem model (M8-01) and into the „Mapa wczytana” list. „Wczytaj z pliku” tells an editor zip
-  (M8-05) from an original archive by its content, not its name.
-- From M1-07b: only the pipeline joins sub-mission maps into their parents (`joinSubMaps`,
-  `packages/map-import/src/sub-maps.ts`); the local import (`content/local-import/convert.ts`) and the
-  catalogue API (`packages/api/src/conversion/convert.ts`) still store them as separate maps, which
-  play through their `{ campaign, mission }` pairs. Joining there is a call of
-  `joinSubMaps(maps, { poolOf: () => maps, joinable: () => true, tables })` before `renamedMap`; the
-  stores, the catalogue install and its fingerprint check already take sub-maps. Two things to settle
-  first: `prepareLocalImport` refuses a retained source whose folder list changed, and a joined
-  conversion lists fewer maps than one made before; the API keeps a stored conversion under its IR and
-  format key, so an entry converted before stays unjoined until it is converted again. Until the API
-  joins, the catalogue meets a shipped map that joined sub-maps by `joined.mainFingerprint` in its
-  `maps-index.json` row and counts a catalogue map listed in `joined.subMaps` as covered by it
-  (`shippedMatch` in `entries/main-menu/catalogue/model.ts`); that rule goes when the API joins.
-- From M0-S7: the importer leaves a converted map's pictures as they are, since it also runs where
-  no image decoder exists, and a picture over the side limit refuses the whole map at load. This
-  entrance runs in the browser, so it downscales such a picture with the upload path's conversion
-  (M7-03) and names it in the „Mapa wczytana” list; a map is never refused for a picture's size.
-- A lone `map.dat` without its folder: report what the importer makes of it. If it converts to a
-  usable terrain-only map, accept it and say in the list what was missing; otherwise refuse it with
-  the reason and name the folder as the thing to pick.
-- Verify: a test that a synthetic original-format folder and the same map as an archive both end as
-  one editor map with equal documents, and that a second load makes a second map, never a
-  replacement; a test that each importer warning kind reaches the problem model; preview on web and
-  desktop with a real map folder, a C2M and an archive holding several maps.
-- From the design gaps: UI.md "Loading an original-format map" is the flow: progress with „Anuluj”,
-  the list of an archive's maps, „Mapa wczytana” with „Nie przeniesiono”, „Zachowano jako tekst” and
-  „Zmieniono przy konwersji”, the summary for several maps, and a refusal as one sentence on the line
-  beside the buttons with the table of reasons, each saying what the map lacks and what to pick. The
-  dialog names a copy that is a draft: stored as an editor map, a converted original meets validation
-  stages 7 and 10, which it never met as an original, so say in the report how many corpus maps
-  become drafts this way.
-- The conversion's losses are rows of Sprawdzenie (`conversionCheck`, `*.converted*` ids) only on the
-  copy's first opening in the window that loaded it: no record or format field keeps them. The lines
-  it kept as text are the rows of `rules.rawLine` and the kept-rows checks. Left for later:
-  downscaling an over-cap picture and listing it, which waits for the importer to report it in
-  structure (From M0-S7), and joining sub-maps at the local import (From M1-07b).
-- From M1-06a: with `origin.kind: 'editor'` every lifted corpus map passes stage 7: the lift writes
-  only names the pack has, and a line naming another stays raw. 20 of the 179 fail stage 10
-  (`playable.personSeatWithoutUnit`), the maps a copy would open as a draft. The import's warnings
-  come from `liftWarnings` (`packages/map-import/src/script/report.ts`), at most four per map:
-  „script lines kept as raw lines”, „script rows kept unparsed”, „script rows left out”, „script
-  rows changed”, each with its reasons and counts; a script no document holds skips the map with
-  the reason (`ScriptRefused`); the dialog's table of reasons can read `ScriptLiftReport` once the
-  converter returns it beside the warnings.
-- From M7-03: a picture is fitted to the caps by `convertUpload({ kind: 'picture', … })` in the upload
-  worker (`entries/editor/uploads/serve.ts`, its page side `convert.ts`), which reads the picture's
-  declared size first (`@open-northland/formats/picture-header`).
-- From M8-05: „Wczytaj z pliku” in „Moje mapy” is `entries/editor/map-file/load.ts`, which picks one
-  file with the game's local import pickers (`localFilePicker`, `pickDesktopMap('archive')`) and hands
-  its `LocalMapInput` to the library worker's `importZip` (`library/map-file.ts`). The one seam for an
-  original-format file is the refusal `noMap` of `readMapZip` (`@open-northland/map-import/map-zip`),
-  which answers it for every file that is no zip or holds no map's meta document at its root: route
-  such a file to the conversion there instead of refusing it, and add folders to the same input. The
-  page refuses a file over `MAX_MAP_ZIP_BYTES` before reading it, which an original archive's own cap
-  replaces for that route. A drop on „Moje mapy” is not built yet.
-- From M8-04: the rows a copy of a converted map carries from its import are `rules.keptRows` and
-  `players.keptRows` (rows kept as written, the original's start positions left out, which nothing
-  reads); the importer's warnings join as further rows of the same checks. Stored as an editor map,
-  18 of the 107 shipped main maps fail the Playable stage (`playable.personSeatWithoutUnit`), the
-  drafts this entrance makes of them.
 
 ## M10 Polish and merge preparation
 
