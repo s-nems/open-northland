@@ -6,6 +6,8 @@
 .on-hud .editor-frame {
   --editor-top-height: 52px;
   --editor-status-height: 40px;
+  /* The hex line holds nine readings in ten in full at 1366 px and more on a wider window. */
+  --editor-hexline-width: clamp(16em, 22vw, 36em);
   --editor-splitter-width: 10px;
   position: absolute;
   inset: 0;
@@ -728,21 +730,31 @@
 .on-hud .editor-position__sizer {
   visibility: hidden;
 }
-/* The hex line runs on from the position and holds the room the bar has left, so a reading of another
-   length or none moves nothing before it; the mouse line's hints leave before it shortens. */
+/* The hex line runs on from the position at a width the window sets, never its reading, so a reading
+   of another length or none moves nothing beside it: what the hex holds shortens first, what it allows
+   stays. The mouse line's hints leave before it shortens. */
 .on-hud .editor-hexline {
-  flex: 1 1 auto;
+  display: flex;
+  flex: 0 1 var(--editor-hexline-width);
   min-width: 0;
   margin-left: -4px;
   overflow: hidden;
   color: var(--text);
+  white-space: pre;
+}
+.on-hud .editor-hexline > :first-child {
+  min-width: 0;
+  overflow: hidden;
   text-overflow: ellipsis;
+}
+.on-hud .editor-hexline__state {
+  flex-shrink: 0;
 }
 /* One compact line: what each button and held key does right now; the last hints go first when the
    bar is narrow. */
 .on-hud .editor-mouse {
   display: flex;
-  flex: 0 1 auto;
+  flex: 1;
   gap: 14px;
   min-width: 0;
   margin: 0 4px;

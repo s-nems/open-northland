@@ -142,13 +142,7 @@ export function createStatusBar(
       part.hidden = true;
     }
   };
-  // The mouse line is as wide as its hints, so a part dropped resizes it: the observer's answer waits
-  // for the next frame, as the browser refuses a change of the size it is telling of in the same one.
-  let fitting = 0;
-  const observer = new ResizeObserver(() => {
-    cancelAnimationFrame(fitting);
-    fitting = requestAnimationFrame(fit);
-  });
+  const observer = new ResizeObserver(fit);
   observer.observe(mouse.element);
 
   let mapShown = true;
@@ -210,9 +204,6 @@ export function createStatusBar(
       toolHints = hints;
       fit();
     },
-    dispose() {
-      observer.disconnect();
-      cancelAnimationFrame(fitting);
-    },
+    dispose: () => observer.disconnect(),
   };
 }
