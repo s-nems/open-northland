@@ -27,6 +27,7 @@ import {
   placeFits,
   placeNear,
   placeOfCells,
+  quarterTurnedRegion,
   type Region,
   type RegionPlace,
   stepsOfNode,
@@ -61,7 +62,8 @@ import { hasRealIr, loadContentUnderTest, mapsDir, rawIrUnderTest } from '../hel
 /**
  * A village of a served map copied as a region: a mirror twice and a half turn twice give it back
  * exactly, and pasted elsewhere, as it is and turned by half, the map reads as before and the game's full
- * load of it stands the pasted village.
+ * load of it stands the pasted village. Copied on one map and pasted on another, as it is and turned a
+ * quarter, it leaves out what belongs to a seat the other map lacks, and that map reads and plays too.
  */
 
 vi.mock('../../../src/content/map-source/index.js', async (original) => ({
@@ -299,6 +301,81 @@ describe.skipIf(!hasRealIr())('a region of a served map', () => {
         expect(filesOf(model)).toEqual(original);
       }
       expect(features.map(({ what }) => what)).toContain(FEATURES_OF[mapId as keyof typeof FEATURES_OF]);
+    },
+    SAMPLE_TIMEOUT_MS,
+  );
+});
+
+/** Pairs of served maps a village is copied between: vikings onto a map of saracens whose seats hold
+ *  every seat of the first, and back from a seat the map of vikings does not have. */
+const BETWEEN_MAPS = [
+  { from: 'walhalla', to: 'boso_przez_swiat', foreignSeat: false },
+  { from: 'boso_przez_swiat', to: 'walhalla', foreignSeat: true },
+] as const;
+
+describe.skipIf(!hasRealIr())('a region copied on one served map', () => {
+  it.each(BETWEEN_MAPS)(
+    'from $from pastes onto $to as it is and turned a quarter, and the game’s full load stands it',
+    async ({ from, to, foreignSeat }) => {
+      const source = await openSample(from);
+      const target = await openSample(to);
+      const { merge } = await loadContentUnderTest();
+      const { isHeadquarters } = playerChoices(merge.content, {
+        content: (_kind, slug) => slug,
+        stance: (stance) => stance,
+      });
+      const rules = groundRulesOf(target.ir);
+      const { model } = target;
+      const seats = new Set(model.main.script.seats.map((entry) => entry.seat));
+      // Round the first building of a seat the target lacks, else the first headquarters.
+      const { script } = source.model.main;
+      const seat = script.seats.find((entry) => headquartersOf(script.units, entry.seat, isHeadquarters));
+      const centre =
+        script.units.find(
+          (unit) => unit.kind === 'building' && unit.seat !== 'wild' && !seats.has(unit.seat),
+        ) ??
+        (seat && headquartersOf(script.units, seat.seat, isHeadquarters));
+      if (centre === undefined) throw new Error(`${from} has no headquarters`);
+      const region = copyRegion(
+        source.model.main,
+        boxAround(centre.hx, centre.hy, VILLAGE_CELLS, source.model.main.terrain),
+        rules,
+      );
+      const foreign = region.units.filter(({ unit }) => unit.seat !== 'wild' && !seats.has(unit.seat)).length;
+      expect(foreign > 0).toBe(foreignSeat);
+      expect(region.units.length).toBeGreaterThan(foreign);
+
+      const refusedBefore = refusalsOf(model, target.names);
+      const original = filesOf(model);
+      const history = createHistory();
+      for (const pasted of [region, quarterTurnedRegion(region)]) {
+        const edit = planRegionEdit(
+          model,
+          null,
+          { region: pasted, from: null, to: dropOf(model, pasted), objects: true },
+          rules,
+          isHeadquarters,
+        );
+        if ('refused' in edit) throw new Error(`${to}: the paste is refused: ${edit.refused}`);
+        // A unit of a seat the target lacks stays behind and is counted; every other one lands.
+        expect(edit.left.seatless).toBe(foreign);
+        expect(edit.region.units).toHaveLength(pasted.units.length - foreign);
+        commitRegionEdit(model, history, rules, edit);
+        expect(refusalsOf(model, target.names)).toEqual(refusedBefore);
+        const landed = edit.script.units.slice(-edit.region.units.length);
+        expect(landed.every((unit) => unit.seat === 'wild' || seats.has(unit.seat))).toBe(true);
+        const { objectOwner } = model.main.terrain.lanes;
+        expect(objectOwner.every((owner) => owner === NO_OWNER || seats.has(owner))).toBe(true);
+        // The game stands every pasted building, person, cart and signpost on its node.
+        const stood = await stoodUnits(model, target.ir);
+        const missing = landed
+          .filter((unit) => unit.kind !== 'animal')
+          .map((unit) => `${unit.kind} ${unit.hx},${unit.hy}`)
+          .filter((unit) => !stood.has(unit));
+        expect(missing).toEqual([]);
+        history.undo();
+        expect(filesOf(model)).toEqual(original);
+      }
     },
     SAMPLE_TIMEOUT_MS,
   );
