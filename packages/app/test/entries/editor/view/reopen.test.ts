@@ -1,0 +1,44 @@
+import { describe, expect, it } from 'vitest';
+import { type Reopening, reopenView } from '../../../../src/entries/editor/view/reopen.js';
+
+const NEXT: Reopening = { camera: { x: 10, y: 20, scale: 1 }, notice: { text: 'grown', undo: true } };
+const RESTORED: Reopening = { camera: { x: 5, y: 5, scale: 1 }, notice: { text: 'taken back', undo: false } };
+
+/** What a reopening did, in order, with the builds answering from `builds`: true, false, or a throw. */
+async function reopened(builds: readonly (boolean | 'throws')[]) {
+  const done: string[] = [];
+  let at = 0;
+  const stands = await reopenView(NEXT, RESTORED, {
+    show: async (reopening) => {
+      done.push(`show ${reopening.notice.text}`);
+      const build = builds[at++];
+      if (build === 'throws') throw new Error('no world');
+      return build ?? true;
+    },
+    takeBack: () => done.push('take back'),
+    halt: () => done.push('halt'),
+    warn: () => done.push('warn'),
+  });
+  return { stands, done };
+}
+
+describe('a view built anew', () => {
+  it('opens where the step put the terrain, and answers a boot the content halted', async () => {
+    expect(await reopened([true])).toEqual({ stands: true, done: ['show grown'] });
+    expect(await reopened([false])).toEqual({ stands: false, done: ['show grown'] });
+  });
+
+  it('takes the step back when its build fails, and builds the map before it, which says so', async () => {
+    expect(await reopened(['throws', true])).toEqual({
+      stands: true,
+      done: ['show grown', 'warn', 'take back', 'show taken back'],
+    });
+  });
+
+  it('halts when the map before fails to build too', async () => {
+    expect(await reopened(['throws', 'throws'])).toEqual({
+      stands: false,
+      done: ['show grown', 'warn', 'take back', 'show taken back', 'warn', 'halt'],
+    });
+  });
+});

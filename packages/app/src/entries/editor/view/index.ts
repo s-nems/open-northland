@@ -1,5 +1,6 @@
 import { buildingFootprintFor, type MapText } from '@open-northland/data';
 import type { MapContentNames } from '@open-northland/data/map-format';
+import type { StepInfo } from '@open-northland/editor/history';
 import type { CellShift } from '@open-northland/editor/model';
 import { headquartersOf } from '@open-northland/editor/players';
 import { type Camera, createWindowPixiApp, tileToScreen } from '@open-northland/render';
@@ -59,6 +60,7 @@ import { createMapCamera, type MapCentre } from './camera.js';
 import type { ShownWorld } from './drawn-world.js';
 import { createHexNames } from './hex-names.js';
 import { startMapViewLoop } from './loop.js';
+import { type Reopening, reopenView } from './reopen.js';
 import { buildMapScene, groundRulesOf, type MapScene } from './scene.js';
 import { type EditorSession, openEditorSession } from './session.js';
 import { createUnitPreview } from './unit-preview.js';
@@ -116,13 +118,6 @@ interface ListedMaps {
   readonly ruleMaps: readonly MapChoice[];
   /** The name of a map the game lists. */
   readonly gameMapName: (mapId: string) => MapText | undefined;
-}
-
-/** Where a view built anew opens: over the same cells as the view before, at its zoom, and what the
- *  shell says. */
-interface Reopening {
-  readonly camera: MapCentre;
-  readonly notice: string;
 }
 
 /**
@@ -263,6 +258,13 @@ async function showMapView(
   }
   await boot.finish();
   return true;
+}
+
+/** A canvas in place of `canvas`, whose WebGL context a failed build destroyed. */
+function freshCanvas(canvas: HTMLCanvasElement): HTMLCanvasElement {
+  const fresh = canvas.cloneNode(false) as HTMLCanvasElement;
+  canvas.replaceWith(fresh);
+  return fresh;
 }
 
 /** The world point at the middle of the uncovered view, and its zoom. */
@@ -448,10 +450,15 @@ function mountMapView(
   });
   // Once the shell is up, the session's edits settle this view.
   session.show(bridge);
-  // The view as it stood when a terrain was put in place, before the step's own moves of the camera.
+  // The view as it stood when a terrain was put in place, before the step's own moves of the camera,
+  // and the step an undo was taking back then (null for another step), which tells a failed build
+  // which way puts the terrain back.
   let replacedAt: MapCentre | null = null;
+  let undoing: StepInfo | null = null;
   const stopHolding = model.listen((change) => {
-    if (change.kind === 'terrain' && change.subMap === null) replacedAt ??= centreOf(camera);
+    if (change.kind !== 'terrain' || change.subMap !== null || replacedAt !== null) return;
+    replacedAt = centreOf(camera);
+    undoing = history.nextUndo;
   });
   // The pointer in client px, null once it left the window; a new object per move.
   let pointer: ClientPoint | null = null;
@@ -538,17 +545,46 @@ function mountMapView(
       session.dispose();
     },
   });
-  /** Builds the view anew for the terrain now in place, its camera over the cells it showed. */
+  /**
+   * Builds the view anew for the terrain now in place, its camera over the cells it showed. A build that
+   * fails takes back the step that put the terrain there and builds the view of the map before it,
+   * which says so; one that fails again leaves the notice with the way back to the menu.
+   */
   function rebuild(moved: CellShift): void {
-    const reopened = movedCentre(replacedAt ?? centreOf(camera), moved);
-    const fresh = teardown();
+    const before = replacedAt ?? centreOf(camera);
+    // An undo put the terrain there when the step it was taking back now waits to be redone.
+    const back = undoing !== null && history.nextRedo === undoing ? 'redo' : 'undo';
+    let canvas = teardown();
     const { width, height } = model.main.terrain;
-    const notice = formatMessage(words.terrain.resize.rebuilt, { width, height });
-    const boot = mountBootProgress(REBUILT_VIEW_BOOT_PHASES, undefined, tipPanel(words.shell.loadingTip));
-    session.waitFor(
-      showMapView(setup, fresh, boot, { camera: reopened, notice }).then((shown) => {
-        if (!shown) session.dispose();
-      }),
-    );
+    const text = formatMessage(words.terrain.resize.rebuilt, { width, height });
+    const failed = words.terrain.resize.rebuildFailed;
+    const shown = reopenView(
+      { camera: movedCentre(before, moved), notice: { text, undo: back === 'undo' } },
+      { camera: before, notice: { text: failed, undo: false } },
+      {
+        show(reopening) {
+          const boot = mountBootProgress(
+            REBUILT_VIEW_BOOT_PHASES,
+            undefined,
+            tipPanel(words.shell.loadingTip),
+          );
+          return showMapView(setup, canvas, boot, reopening);
+        },
+        takeBack() {
+          // A view the failed build left half made hears none of it.
+          session.show(null);
+          history[back]();
+          canvas = freshCanvas(canvas);
+        },
+        halt() {
+          dismissBootProgress();
+          showEditorNotice(freshCanvas(canvas), words, [{ kind: 'note', text: failed }]);
+        },
+        warn: (message) => diag.warn('content', message),
+      },
+    ).then((built) => {
+      if (!built) session.dispose();
+    });
+    session.waitFor(shown);
   }
 }

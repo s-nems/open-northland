@@ -384,6 +384,7 @@ export const terrain = {
     confirmCut: 'Utnij i usuń',
     cutNeedsClick: 'Ta zmiana usuwa rzeczy z mapy: kliknij „Utnij i usuń”, jeśli tego chcesz.',
     rebuilt: 'Mapa ma teraz {width} x {height} pól.',
+    rebuildFailed: 'Nie udało się zbudować mapy w nowym rozmiarze, więc zmiana rozmiaru została cofnięta.',
   },
   steps: {
     ground: 'malowanie podłoża ({ground})',

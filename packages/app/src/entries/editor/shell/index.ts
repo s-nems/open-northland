@@ -2,6 +2,7 @@ import type { MapContentNames, MetaDocument } from '@open-northland/data/map-for
 import type { History, StepInfo } from '@open-northland/editor/history';
 import type { CopyStamp } from '@open-northland/editor/io';
 import { type MapModel, type NodeBox, STAGES, type StageId } from '@open-northland/editor/model';
+import { hasEmptyField } from '@open-northland/editor/rules';
 import { type GroundRules, NO_TINT } from '@open-northland/editor/terrain';
 import type { Camera, ElevationField, SceneTerrain, Viewport, WorldRenderer } from '@open-northland/render';
 import { entityById, type NodeFactsAnswer, type WorldSnapshot } from '@open-northland/sim';
@@ -110,6 +111,13 @@ const LEFT_TO_ITS_DIALOG = { close: () => undefined };
 /** The layer the Gracze stage switches on, „Okolice startów”. */
 const STARTS_LAYER: ViewLayerId = 'starts';
 
+/** What a view built anew says as its shell opens, and whether „Cofnij” beside it takes back the step
+ *  that built it. */
+export interface ShellNotice {
+  readonly text: string;
+  readonly undo: boolean;
+}
+
 export interface EditorShellDeps {
   readonly root: HudDomRoot;
   readonly canvas: HTMLCanvasElement;
@@ -175,7 +183,7 @@ export interface EditorShellDeps {
     'store' | 'gameMapName' | 'worker' | 'kept' | 'revision' | 'now' | 'copyTitle'
   >;
   /** What the shell says as it opens, as a toast: why the view was built anew; null for nothing. */
-  readonly notice: string | null;
+  readonly notice: ShellNotice | null;
   /** Opens map `mapId` in the editor in place of this one. */
   readonly onOpen: (mapId: string) => void;
   readonly onLeave: () => void;
@@ -537,6 +545,12 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
   }
   /** The trail `label` that leads back to stage `to`, where `back` gives the keyboard back as the author
    *  left it. */
+  /** The rules with an empty field under „Do uzupełnienia”, with the way back to stage `from`. */
+  function showUnfilled(from: StageId, back: () => void): void {
+    openStage('rules');
+    rules.showUnfilled();
+    if (from !== 'rules') trailBack(from, words.players.unfilled.trail, back);
+  }
   function trailBack(to: StageId, label: string, back: () => void): void {
     const run = (): void => {
       openStage(to);
@@ -562,9 +576,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
       trailBack('players', words.players.bans.title, () => players.returned());
     },
     openUnfilled() {
-      openStage('rules');
-      rules.showUnfilled();
-      trailBack('players', words.players.unfilled.trail, () => players.returned());
+      showUnfilled('players', () => players.returned());
     },
     centreOn(hx, hy) {
       const at = marks.worldOf(hx, hy);
@@ -992,7 +1004,21 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
   openStage(OPENING_STAGE);
   // The keyboard starts in the open stage, never on the page.
   panels.focusFirst(OPENING_STAGE);
-  if (deps.notice !== null) toasts.show(deps.notice);
+  if (deps.notice !== null) {
+    // Beside it „Cofnij” for the step that built the view, and the rules left to fill in, one click away.
+    const unfilled = model.main.script.folders.reduce(
+      (sum, folder) => sum + folder.rules.filter(hasEmptyField).length,
+      0,
+    );
+    const toFill = {
+      label: formatMessage(words.players.unfilled.link, { count: unfilled }),
+      run: () => showUnfilled(stage, () => undefined),
+    };
+    toasts.show(deps.notice.text, [
+      ...(deps.notice.undo ? [{ label: shell.undo, run: () => travel('undo') }] : []),
+      ...(unfilled > 0 ? [toFill] : []),
+    ]);
+  }
 
   let shownCamera: Camera | null = null;
   let shownUndo: StepInfo | null | undefined;

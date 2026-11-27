@@ -388,6 +388,8 @@ export const terrain = {
     confirmCut: 'Taglia e rimuovi',
     cutNeedsClick: 'Questa modifica rimuove cose dalla mappa: fai clic su «Taglia e rimuovi» se lo vuoi.',
     rebuilt: 'La mappa ora ha {width} x {height} caselle.',
+    rebuildFailed:
+      'Non è stato possibile costruire la mappa nella nuova dimensione, quindi il cambio di dimensione è stato annullato.',
   },
   steps: {
     ground: 'pittura del suolo ({ground})',

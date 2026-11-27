@@ -385,6 +385,7 @@ export const terrain = {
     confirmCut: 'Cut and remove',
     cutNeedsClick: 'This change removes things from the map: click "Cut and remove" if you want it.',
     rebuilt: 'The map now has {width} x {height} cells.',
+    rebuildFailed: 'The map could not be built at its new size, so the resize was undone.',
   },
   steps: {
     ground: 'painting ground ({ground})',

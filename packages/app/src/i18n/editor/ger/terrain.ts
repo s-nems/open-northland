@@ -389,6 +389,8 @@ export const terrain = {
     cutNeedsClick:
       'Diese Änderung entfernt Dinge von der Karte: Klicke „Abschneiden und entfernen“, wenn du das willst.',
     rebuilt: 'Die Karte hat jetzt {width} x {height} Felder.',
+    rebuildFailed:
+      'Die Karte ließ sich in der neuen Größe nicht aufbauen, darum wurde die Größenänderung rückgängig gemacht.',
   },
   steps: {
     ground: 'Malen von Untergrund ({ground})',

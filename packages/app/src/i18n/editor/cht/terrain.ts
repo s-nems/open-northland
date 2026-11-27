@@ -376,6 +376,7 @@ export const terrain = {
     confirmCut: '裁剪並刪除',
     cutNeedsClick: '此更改會從地圖上刪除內容：如果確定，請點擊「裁剪並刪除」。',
     rebuilt: '地圖現在有 {width} x {height} 地塊。',
+    rebuildFailed: '無法依新大小建立地圖，因此已復原大小更改。',
   },
   steps: {
     ground: '繪製地面（{ground}）',

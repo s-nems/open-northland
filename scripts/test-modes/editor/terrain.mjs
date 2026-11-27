@@ -239,8 +239,16 @@ const sizeOf = () => {
 /** „Zmień rozmiar mapy” from the size in the status bar: a side below the least refused beside its
  *  field, Esc closing it with nothing changed, then a growth on the east and the south as one step, the
  *  view built anew, undone and redone; the map stays grown for the save at the pass's end. */
+/** „Cofnij” in the page's language. */
+async function undoWord() {
+  const i18n = await import('/src/i18n/index.ts');
+  const editor = await import('/src/i18n/editor/index.ts');
+  return (await editor.loadEditorMessages(i18n.currentLocale())).shell.undo;
+}
+
 export async function passResize(pass) {
   const { page, fail, shot } = pass;
+  const undo = page.locator('.editor-toast__action', { hasText: await page.evaluate(undoWord) });
   const before = await page.evaluate(sizeOf);
   const opened = async () => {
     await page.locator('.editor-status__size').click();
@@ -275,6 +283,7 @@ export async function passResize(pass) {
     await keyboardStays(page, fail, `resize: ${what}`);
   };
   await rebuilt(grown, 'the map did not grow');
+  if ((await undo.count()) === 0) fail('resize: the view built anew offers no „Cofnij” beside its notice');
   const steps = await page.evaluate(() => window.__opennorthlandEditor.history.nextUndo?.name.key ?? null);
   pass.result.steps.push(steps);
   if (steps !== 'terrain.steps.resize') fail('resize: no step of the resize to undo');
@@ -284,6 +293,12 @@ export async function passResize(pass) {
   await shot('resize-after');
   await page.keyboard.press('Control+z');
   await rebuilt(before, 'the resize was not undone');
+  if ((await undo.count()) > 0) fail('resize: the view an undo built anew offers „Cofnij” again');
   await page.keyboard.press('Control+Shift+z');
   await rebuilt(grown, 'the resize was not redone');
+  // The toast's own „Cofnij” takes the resize back, and the map stays grown for the save after.
+  await undo.click();
+  await rebuilt(before, 'the toast’s „Cofnij” did not undo the resize');
+  await page.keyboard.press('Control+Shift+z');
+  await rebuilt(grown, 'the resize was not redone after the toast’s „Cofnij”');
 }
