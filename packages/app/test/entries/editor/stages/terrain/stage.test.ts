@@ -2,7 +2,8 @@
 
 import { HEX_EDGE_COUNT, hexEdgeNeighbourX, hexEdgeNeighbourY } from '@open-northland/data';
 import { createHistory } from '@open-northland/editor/history';
-import { groundRules } from '@open-northland/editor/terrain';
+import { halfTurnedRegion, mirroredRegion } from '@open-northland/editor/model';
+import { copyRegion, groundRules } from '@open-northland/editor/terrain';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   bakedGround,
@@ -16,7 +17,10 @@ import type { NodeRange } from '../../../../../src/entries/editor/layers/range.j
 import type { MapPick } from '../../../../../src/entries/editor/shell/armed.js';
 import type { ToolMouse } from '../../../../../src/entries/editor/shell/mouse-line.js';
 import type { CellOutlineView } from '../../../../../src/entries/editor/stages/terrain/cell-outline.js';
-import { createRegionClipboard } from '../../../../../src/entries/editor/stages/terrain/region/clipboard.js';
+import {
+  copiedEntry,
+  createRegionClipboard,
+} from '../../../../../src/entries/editor/stages/terrain/region/clipboard.js';
 import type { RegionOverlayView } from '../../../../../src/entries/editor/stages/terrain/region/region-overlay.js';
 import { createTerrainStage } from '../../../../../src/entries/editor/stages/terrain/stage.js';
 import { editorText, loadEditorMessages } from '../../../../../src/i18n/editor/index.js';
@@ -972,6 +976,84 @@ describe('the Terrain stage', () => {
     expect(clipboard.held?.layout).toBe('same');
     expect(clipboard.held?.region).toEqual(copied);
     expect(clipboard.held?.region).not.toBe(copied);
+  });
+
+  it('turns the clipboard a quarter with Shift + O, says it stretches, and twice is the exact half turn', async () => {
+    const { view, key, seen, pointer, click, clipboard, stepName } = await stage();
+    key('s');
+    pointer('pointerdown', 7, 6);
+    pointer('pointermove', 11, 9);
+    pointer('pointerup', 11, 9, { buttons: 0 });
+    key('c', { ctrlKey: true });
+    const copied = clipboard.held?.region;
+    if (copied === undefined) throw new Error('nothing was copied');
+    const note = () =>
+      [...view.element.querySelectorAll('.editor-region .editor-note')]
+        .map((line) => line.textContent ?? '')
+        .find((text) => text.startsWith('Skopiowano'));
+    key('O', { shiftKey: true });
+    expect(clipboard.held?.layout).toBe('quarterTurned');
+    expect(clipboard.held?.region).toMatchObject({ columns: copied.rows, rows: copied.columns });
+    expect(note()).toBe(
+      `Skopiowano: ${copied.rows} x ${copied.columns} pól, obrócony o 90° (rozciągnięty). Ćwierć obrotu rozciąga kształt, bo siatka mapy nie jest kwadratowa. Styki podłoży dobiorą się na nowo, a ręcznie poprawione pola wrócą do doboru automatycznego.`,
+    );
+    pointer('pointermove', 5, 5, { buttons: 0 });
+    expect(seen.region?.ghost?.label).toBe('Wklejasz, obrócony o 90° (rozciągnięty). Kliknij, żeby wkleić');
+    click(5, 5);
+    expect(stepName()).toBe(`wklejenie fragmentu (${copied.rows} x ${copied.columns})`);
+    // A mirror of the turned region keeps it turned; the next quarter is the exact half turn of it.
+    key('x');
+    expect(clipboard.held?.layout).toBe('quarterTurnedMirroredX');
+    key('O', { shiftKey: true });
+    expect(clipboard.held?.layout).toBe('mirroredX');
+    expect(clipboard.held?.region).toEqual(mirroredRegion(copied, 'horizontal'));
+    key('x');
+    key('O', { shiftKey: true });
+    key('O', { shiftKey: true });
+    expect(clipboard.held?.layout).toBe('halfTurned');
+    expect(clipboard.held?.region).toEqual(halfTurnedRegion(copied));
+    key('O', { shiftKey: true });
+    expect(clipboard.held?.layout).toBe('threeQuarterTurned');
+    key('O', { shiftKey: true });
+    expect(clipboard.held?.layout).toBe('same');
+    expect(clipboard.held?.region).toEqual(copied);
+  });
+
+  it('names the map a region came from, says whose its units are, and refuses one larger than the map', async () => {
+    const { view, key, seen, pointer, click, clipboard, history } = await stage();
+    key('s');
+    // Round the fixture's person on node (4, 2).
+    pointer('pointerdown', 1, 0);
+    pointer('pointermove', 3, 2);
+    pointer('pointerup', 3, 2, { buttons: 0 });
+    key('c', { ctrlKey: true });
+    const held = clipboard.held;
+    if (held === null) throw new Error('nothing was copied');
+    expect(held.region.units.length).toBeGreaterThan(0);
+    clipboard.held = copiedEntry(held.region, { mapId: 'inna_mapa', title: 'Inna mapa' });
+    key('v', { ctrlKey: true });
+    const note = [...view.element.querySelectorAll('.editor-region .editor-note')].find((line) =>
+      line.textContent?.startsWith('Skopiowano'),
+    );
+    expect(note?.textContent).toBe(
+      'Skopiowano z mapy „Inna mapa”: 3 x 3 pól, bez zmian. Jednostki, mury i bramy trafią do graczy o tych samych numerach. Jednostki graczy, których ta mapa nie ma, nie zostaną wklejone.',
+    );
+    // A region of 14 x 2 cells fits nowhere on the map of 12 x 12, and the ghost says so.
+    const wide = openGround(bakedGround(RULES, WIDTH + 2, 2, Array(2 * (WIDTH + 2)).fill(MEADOW)));
+    const box = { minCol: 0, maxCol: WIDTH + 1, minRow: 0, maxRow: 1 };
+    clipboard.held = copiedEntry(copyRegion(wide.model.main, box, RULES), {
+      mapId: 'szeroka',
+      title: 'Szeroka',
+    });
+    key('Escape');
+    key('v', { ctrlKey: true });
+    pointer('pointermove', 6, 6, { buttons: 0 });
+    expect(seen.region?.ghost).toMatchObject({
+      refused: true,
+      label: 'Fragment ma 14 x 2 pól, a cała mapa 12 x 12: nie zmieści się nigdzie',
+    });
+    click(6, 6);
+    expect(history.nextUndo).toBeNull();
   });
 
   it('plans a paste again when the map changed under its question', async () => {

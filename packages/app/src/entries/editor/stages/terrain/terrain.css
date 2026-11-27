@@ -468,10 +468,6 @@
 .on-hud .editor-region__actions .on-button {
   min-height: 32px;
 }
-/* The quarter turn waits for its package; the dashed edge says "not now". */
-.on-hud .editor-region__waits[aria-disabled="true"] {
-  border-style: dashed;
-}
 .on-hud .editor-region__lost {
   margin: 0 0 8px;
   padding-left: 18px;

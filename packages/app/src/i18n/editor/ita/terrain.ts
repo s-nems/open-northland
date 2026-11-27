@@ -302,12 +302,21 @@ export const terrain = {
     quarterTurnTip:
       'Un quarto di giro. La griglia della mappa non è quadrata, quindi la forma risulta stirata',
     copied: 'Copiato: {columns} x {rows} caselle, {layout}.',
+    copiedFrom: 'Copiato dalla mappa «{map}»: {columns} x {rows} caselle, {layout}.',
+    resampled:
+      'Un quarto di giro stira la forma, perché la griglia della mappa non è quadrata. I raccordi tra i suoli vengono scelti di nuovo e le caselle ritoccate a mano tornano alla scelta automatica.',
+    seatsByNumber:
+      'Unità, mura e porte vanno ai giocatori con gli stessi numeri. Le unità di giocatori che questa mappa non ha non vengono incollate.',
     nothingCopied: "Copia un frammento, poi disponilo con questi pulsanti. L'anteprima segue il puntatore.",
     layouts: {
       same: 'come copiato',
       mirroredX: 'specchiato in orizzontale',
       mirroredY: 'specchiato in verticale',
       halfTurned: 'ruotato di 180°',
+      quarterTurned: 'ruotato di 90° (stirato)',
+      quarterTurnedMirroredX: 'ruotato di 90° e specchiato in orizzontale (stirato)',
+      quarterTurnedMirroredY: 'ruotato di 90° e specchiato in verticale (stirato)',
+      threeQuarterTurned: 'ruotato di 270° (stirato)',
     },
     withObjects: 'Con gli oggetti',
     withObjectsTip:
@@ -319,6 +328,8 @@ export const terrain = {
     source: 'Sparisce da qui solo quando lo posi',
     refusals: {
       offMap: 'Il frammento qui non entra nella mappa',
+      tooBig:
+        'Il frammento è di {columns} x {rows} caselle e la mappa intera di {width} x {height}: non entra da nessuna parte',
       units: 'La mappa avrebbe più di {most} unità',
       families: 'La mappa avrebbe più di {most} legami familiari',
       shoals: 'La mappa avrebbe più di {most} banchi di pesci',
@@ -358,8 +369,8 @@ export const terrain = {
       families: 'legami familiari {count}',
       groups: 'gruppi {count}',
     },
-    seatless: 'Unità non incollate di giocatori che la mappa non ha più: {count}.',
-    unowned: 'Mura e porte senza proprietario, perché la mappa non ha più il loro giocatore: {count}.',
+    seatless: 'Unità non incollate di giocatori che questa mappa non ha: {count}.',
+    unowned: 'Mura e porte senza proprietario, perché questa mappa non ha il loro giocatore: {count}.',
     leftJoint: ', ',
   },
   resize: {

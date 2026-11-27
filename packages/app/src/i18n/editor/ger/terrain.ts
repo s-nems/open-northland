@@ -302,6 +302,11 @@ export const terrain = {
     quarterTurnTip:
       'Eine Vierteldrehung. Das Raster der Karte ist nicht quadratisch, daher wird die Form gestreckt',
     copied: 'Kopiert: {columns} x {rows} Felder, {layout}.',
+    copiedFrom: 'Kopiert von der Karte „{map}“: {columns} x {rows} Felder, {layout}.',
+    resampled:
+      'Eine Vierteldrehung streckt die Form, weil das Raster der Karte nicht quadratisch ist. Die Übergänge der Böden werden neu gewählt, und von Hand korrigierte Felder bekommen wieder die automatische Wahl.',
+    seatsByNumber:
+      'Einheiten, Mauern und Tore gehen an die Spieler mit denselben Nummern. Einheiten von Spielern, die diese Karte nicht hat, werden nicht eingefügt.',
     nothingCopied:
       'Kopiere einen Ausschnitt und lege ihn dann mit diesen Knöpfen zurecht. Die Vorschau folgt dem Zeiger.',
     layouts: {
@@ -309,6 +314,10 @@ export const terrain = {
       mirroredX: 'waagerecht gespiegelt',
       mirroredY: 'senkrecht gespiegelt',
       halfTurned: 'um 180° gedreht',
+      quarterTurned: 'um 90° gedreht (gestreckt)',
+      quarterTurnedMirroredX: 'um 90° gedreht und waagerecht gespiegelt (gestreckt)',
+      quarterTurnedMirroredY: 'um 90° gedreht und senkrecht gespiegelt (gestreckt)',
+      threeQuarterTurned: 'um 270° gedreht (gestreckt)',
     },
     withObjects: 'Mit Objekten',
     withObjectsTip:
@@ -320,6 +329,8 @@ export const terrain = {
     source: 'Verschwindet von hier erst beim Ablegen',
     refusals: {
       offMap: 'Der Ausschnitt passt hier nicht auf die Karte',
+      tooBig:
+        'Der Ausschnitt hat {columns} x {rows} Felder, die ganze Karte {width} x {height}: Er passt nirgends hin',
       units: 'Die Karte hätte mehr als {most} Einheiten',
       families: 'Die Karte hätte mehr als {most} Familienbande',
       shoals: 'Die Karte hätte mehr als {most} Fischschwärme',
@@ -359,8 +370,8 @@ export const terrain = {
       families: 'Familienbande {count}',
       groups: 'Gruppen {count}',
     },
-    seatless: 'Nicht eingefügte Einheiten von Spielern, die die Karte nicht mehr hat: {count}.',
-    unowned: 'Mauern und Tore ohne Besitzer, weil die Karte ihren Spieler nicht mehr hat: {count}.',
+    seatless: 'Nicht eingefügte Einheiten von Spielern, die diese Karte nicht hat: {count}.',
+    unowned: 'Mauern und Tore ohne Besitzer, weil diese Karte ihren Spieler nicht hat: {count}.',
     leftJoint: ', ',
   },
   resize: {

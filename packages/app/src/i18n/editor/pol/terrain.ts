@@ -298,12 +298,21 @@ export const terrain = {
     quarterTurn: 'Obróć o 90°',
     quarterTurnTip: 'Ćwierć obrotu. Siatka mapy nie jest kwadratowa, więc kształt wyjdzie rozciągnięty',
     copied: 'Skopiowano: {columns} x {rows} pól, {layout}.',
+    copiedFrom: 'Skopiowano z mapy „{map}”: {columns} x {rows} pól, {layout}.',
+    resampled:
+      'Ćwierć obrotu rozciąga kształt, bo siatka mapy nie jest kwadratowa. Styki podłoży dobiorą się na nowo, a ręcznie poprawione pola wrócą do doboru automatycznego.',
+    seatsByNumber:
+      'Jednostki, mury i bramy trafią do graczy o tych samych numerach. Jednostki graczy, których ta mapa nie ma, nie zostaną wklejone.',
     nothingCopied: 'Skopiuj fragment, a potem ułóż go tymi przyciskami. Podgląd idzie za kursorem.',
     layouts: {
       same: 'bez zmian',
       mirroredX: 'odbity w poziomie',
       mirroredY: 'odbity w pionie',
       halfTurned: 'obrócony o 180°',
+      quarterTurned: 'obrócony o 90° (rozciągnięty)',
+      quarterTurnedMirroredX: 'obrócony o 90° i odbity w poziomie (rozciągnięty)',
+      quarterTurnedMirroredY: 'obrócony o 90° i odbity w pionie (rozciągnięty)',
+      threeQuarterTurned: 'obrócony o 270° (rozciągnięty)',
     },
     withObjects: 'Razem z obiektami',
     withObjectsTip:
@@ -315,6 +324,7 @@ export const terrain = {
     source: 'Stąd zniknie dopiero po upuszczeniu',
     refusals: {
       offMap: 'Fragment nie mieści się tu na mapie',
+      tooBig: 'Fragment ma {columns} x {rows} pól, a cała mapa {width} x {height}: nie zmieści się nigdzie',
       units: 'Mapa miałaby więcej niż {most} jednostek',
       families: 'Mapa miałaby więcej niż {most} powiązań rodzinnych',
       shoals: 'Mapa miałaby więcej niż {most} ławic ryb',
@@ -352,8 +362,8 @@ export const terrain = {
       families: 'więzi rodzinne {count}',
       groups: 'grupy {count}',
     },
-    seatless: 'Niewklejone jednostki graczy, których mapa już nie ma: {count}.',
-    unowned: 'Mury i bramy bez właściciela, bo mapa nie ma już ich gracza: {count}.',
+    seatless: 'Niewklejone jednostki graczy, których ta mapa nie ma: {count}.',
+    unowned: 'Mury i bramy bez właściciela, bo ta mapa nie ma ich gracza: {count}.',
     leftJoint: ', ',
   },
   resize: {

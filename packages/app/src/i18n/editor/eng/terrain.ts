@@ -297,12 +297,21 @@ export const terrain = {
     quarterTurn: 'Turn by 90°',
     quarterTurnTip: "A quarter turn. The map's grid is not square, so the shape comes out stretched",
     copied: 'Copied: {columns} x {rows} cells, {layout}.',
+    copiedFrom: 'Copied from the map “{map}”: {columns} x {rows} cells, {layout}.',
+    resampled:
+      "A quarter turn stretches the shape, since the map's grid is not square. The ground transitions are chosen anew, and cells fixed by hand go back to the automatic choice.",
+    seatsByNumber:
+      'Units, walls and gates go to the players of the same numbers. Units of players this map does not have are not pasted.',
     nothingCopied: 'Copy a region, then lay it out with these buttons. The preview follows the pointer.',
     layouts: {
       same: 'as copied',
       mirroredX: 'mirrored left to right',
       mirroredY: 'mirrored top to bottom',
       halfTurned: 'turned by 180°',
+      quarterTurned: 'turned by 90° (stretched)',
+      quarterTurnedMirroredX: 'turned by 90° and mirrored left to right (stretched)',
+      quarterTurnedMirroredY: 'turned by 90° and mirrored top to bottom (stretched)',
+      threeQuarterTurned: 'turned by 270° (stretched)',
     },
     withObjects: 'With objects',
     withObjectsTip:
@@ -314,6 +323,7 @@ export const terrain = {
     source: 'Goes from here only when dropped',
     refusals: {
       offMap: 'The region does not fit on the map here',
+      tooBig: 'The region is {columns} x {rows} cells and the whole map {width} x {height}: it fits nowhere',
       units: 'The map would hold more than {most} units',
       families: 'The map would hold more than {most} family links',
       shoals: 'The map would hold more than {most} fish shoals',
@@ -351,8 +361,8 @@ export const terrain = {
       families: 'family links {count}',
       groups: 'groups {count}',
     },
-    seatless: 'Units of players the map no longer has, left out: {count}.',
-    unowned: 'Walls and gates without their owner, a player the map no longer has: {count}.',
+    seatless: 'Units of players this map does not have, left out: {count}.',
+    unowned: 'Walls and gates without their owner, a player this map does not have: {count}.',
     leftJoint: ', ',
   },
   resize: {

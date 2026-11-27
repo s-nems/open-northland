@@ -30,8 +30,17 @@ import type { EditorMessages } from '../../../../../i18n/editor/index.js';
 import { bcp47Tag, formatMessage, pluralForm } from '../../../../../i18n/index.js';
 import type { Tile } from '../../../../../view/picking.js';
 import { letterOf } from '../../../shell/keys.js';
+import { mapNameOf, shownMapText } from '../../../shell/map-text.js';
 import type { GroundSwatch } from '../../../view/ground-swatches.js';
-import { type ClipboardEntry, type RegionClipboard, type RegionTurn, turnedEntry } from './clipboard.js';
+import {
+  type ClipboardEntry,
+  copiedEntry,
+  isResampled,
+  type RegionClipboard,
+  type RegionSource,
+  type RegionTurn,
+  turnedEntry,
+} from './clipboard.js';
 import { createRegionInput } from './region-input.js';
 import type { RegionOverlayView } from './region-overlay.js';
 import { askBeforeRegionEdit, type RegionAction } from './region-question.js';
@@ -51,6 +60,7 @@ export interface RegionToolDeps {
   readonly history: History;
   readonly rules: GroundRules;
   readonly isHeadquarters: HeadquartersTest;
+  /** The tab's copied region, which another map may have copied. */
   readonly clipboard: RegionClipboard;
   /** Each ground's colour, as the map's pages give it, which the ghost is drawn in. */
   readonly swatches: Promise<ReadonlyMap<string, GroundSwatch>>;
@@ -113,10 +123,11 @@ const MOST_OF: Partial<Readonly<Record<RegionRefusal, number>>> = {
 /**
  * „Zaznacz” of the Terrain stage (UI.md "Teren"): a drag selects the cells a screen rectangle covers;
  * „Kopiuj”, „Wytnij”, „Wklej” and „Przenieś” work the clipboard and the map, „Odbij w poziomie”, „Odbij w
- * pionie” and „Obróć o 180°” lay the clipboard out, and „Razem z obiektami” says whether objects and
- * units go along. A paste is sticky until Esc or the right button; a move keeps its source until the
- * drop. What a paste or a cut would take off the map is asked first; a refused one says why under the
- * pointer and pastes nothing.
+ * pionie”, „Obróć o 180°” and „Obróć o 90°” lay the clipboard out, and „Razem z obiektami” says whether
+ * objects and units go along. A paste is sticky until Esc or the right button; a move keeps its source
+ * until the drop. What a paste or a cut would take off the map is asked first; a refused one says why
+ * under the pointer and pastes nothing. A region another map copied names that map, and its paste says
+ * whose its units are here.
  */
 export function createRegionTool(deps: RegionToolDeps): RegionTool {
   const { model, history, rules, map } = deps;
@@ -163,18 +174,16 @@ export function createRegionTool(deps: RegionToolDeps): RegionTool {
     mirrorX: actionButton(words.mirrorX, words.mirrorXTip, KEY_NAMES.mirrorX, () => turn('mirrorX')),
     mirrorY: actionButton(words.mirrorY, words.mirrorYTip, KEY_NAMES.mirrorY, () => turn('mirrorY')),
     halfTurn: actionButton(words.halfTurn, words.halfTurnTip, KEY_NAMES.halfTurn, () => turn('halfTurn')),
+    quarterTurn: actionButton(words.quarterTurn, words.quarterTurnTip, KEY_NAMES.quarterTurn, () =>
+      turn('quarterTurn'),
+    ),
   };
-  // The quarter turn resamples the region and waits for its own package.
-  const quarter = button('on-button editor-region__waits');
-  write(quarter, words.quarterTurn);
-  setDisabled(quarter, true);
-  setTip(quarter, formatMessage(deps.words.toolWaits, { tip: words.quarterTurnTip }));
   const actionRow = element('div', 'editor-region__actions');
   actionRow.append(...Object.values(actions).map(({ control }) => control));
   const layoutLabel = element('h4', 'editor-terrain__label');
   write(layoutLabel, words.layout);
   const turnRow = element('div', 'editor-region__actions');
-  turnRow.append(...Object.values(turns).map(({ control }) => control), quarter);
+  turnRow.append(...Object.values(turns).map(({ control }) => control));
   const copied = element('p', 'editor-note');
   const objectsSwitch = createSwitch(
     words.withObjects,
@@ -198,6 +207,24 @@ export function createRegionTool(deps: RegionToolDeps): RegionTool {
     columns: box.maxCol - box.minCol + 1,
     rows: box.maxRow - box.minRow + 1,
   });
+  /** The open map, as a region copied on it names it. */
+  const source = (): RegionSource => {
+    const { meta } = model;
+    return { mapId: meta.identity.id, title: shownMapText(mapNameOf(meta) ?? meta.identity.id) };
+  };
+  /** What the clipboard holds: its size and layout, the map it came from when that is another one,
+   *  whose its units are here then, and what a quarter turn did to it. */
+  const copiedText = (held: ClipboardEntry): string => {
+    const otherMap = held.source.mapId !== model.meta.identity.id;
+    const size = { columns: held.region.columns, rows: held.region.rows, layout: words.layouts[held.layout] };
+    return [
+      otherMap
+        ? formatMessage(words.copiedFrom, { ...size, map: held.source.title })
+        : formatMessage(words.copied, size),
+      ...(otherMap && held.region.units.length > 0 ? [words.seatsByNumber] : []),
+      ...(isResampled(held.layout) ? [words.resampled] : []),
+    ].join(' ');
+  };
 
   const update = (): void => {
     const box = dragging ?? selection;
@@ -229,16 +256,7 @@ export function createRegionTool(deps: RegionToolDeps): RegionTool {
       setTip(control, turning === null ? words.needsCopy : tip);
     }
     actions.paste.control.setAttribute('aria-pressed', String(mode === 'paste'));
-    write(
-      copied,
-      held === null
-        ? words.nothingCopied
-        : formatMessage(words.copied, {
-            columns: held.region.columns,
-            rows: held.region.rows,
-            layout: words.layouts[held.layout],
-          }),
-    );
+    write(copied, held === null ? words.nothingCopied : copiedText(held));
     objectsSwitch.update(withObjects, true);
     deps.moused();
   };
@@ -282,9 +300,12 @@ export function createRegionTool(deps: RegionToolDeps): RegionTool {
         ? null
         : (() => {
             const layout = words.layouts[held.layout];
-            const fits = placeFits(held.region, place, terrain());
             const refusal =
-              refused?.at === placeKey(place) ? refused.text : fits ? null : words.refusals.offMap;
+              refused?.at === placeKey(place)
+                ? refused.text
+                : placeFits(held.region, place, terrain())
+                  ? null
+                  : offMapText(held.region);
             return {
               region: held.region,
               colours: coloursOf(held.region),
@@ -301,6 +322,14 @@ export function createRegionTool(deps: RegionToolDeps): RegionTool {
     });
   };
 
+  /** Why the region does not fit where it hangs: past the map's edge there, or larger than the map. */
+  const offMapText = (region: Region): string => {
+    const { width, height } = terrain();
+    return region.columns > width || region.rows > height
+      ? formatMessage(words.refusals.tooBig, { columns: region.columns, rows: region.rows, width, height })
+      : words.refusals.offMap;
+  };
+
   // ---------- the actions ----------
   const setMode = (next: RegionMode): void => {
     mode = next;
@@ -313,7 +342,7 @@ export function createRegionTool(deps: RegionToolDeps): RegionTool {
       deps.say(words.needsSelection);
       return;
     }
-    deps.clipboard.held = { region: copyRegion(model.main, selection, rules), layout: 'same' };
+    deps.clipboard.held = copiedEntry(copyRegion(model.main, selection, rules), source());
     deps.quiet();
     update();
   }
@@ -329,7 +358,7 @@ export function createRegionTool(deps: RegionToolDeps): RegionTool {
     const region = copyRegion(model.main, selection, rules);
     // The clipboard takes the region only once the cut lands: a cancelled one keeps the copy before.
     run({ region, from: selection, to: null, objects: withObjects }, 'cut', () => {
-      deps.clipboard.held = { region, layout: 'same' };
+      deps.clipboard.held = copiedEntry(region, source());
     });
   }
   function paste(): void {
@@ -347,11 +376,7 @@ export function createRegionTool(deps: RegionToolDeps): RegionTool {
       return;
     }
     deps.quiet();
-    moving = {
-      region: copyRegion(model.main, selection, rules),
-      layout: 'same',
-      from: selection,
-    };
+    moving = { ...copiedEntry(copyRegion(model.main, selection, rules), source()), from: selection };
     setMode('move');
   }
   function deselect(): void {
@@ -428,7 +453,7 @@ export function createRegionTool(deps: RegionToolDeps): RegionTool {
     draw();
   }
   /** What the pasted units left out: links to units outside the region and groups, by kind, and what
-   *  belonged to a seat the map no longer has. */
+   *  belonged to a seat this map does not have. */
   function sayLeft(edit: RegionEdit): void {
     const { left } = edit;
     const parts = (['homes', 'crews', 'families', 'groups'] as const).flatMap((part) =>
@@ -527,7 +552,7 @@ export function createRegionTool(deps: RegionToolDeps): RegionTool {
         return;
       }
       if (letter === LETTERS.halfTurn && event.shiftKey) {
-        act(() => deps.say(formatMessage(deps.words.toolWaits, { tip: words.quarterTurnTip })));
+        act(() => turn('quarterTurn'));
         return;
       }
       if (event.shiftKey) return;

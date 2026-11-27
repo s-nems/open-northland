@@ -50,6 +50,14 @@ function everyNodeRegion(shape: RegionShape): Region {
   };
 }
 
+/** Every shape of region up to `MOST_SIDE` cells a side, with either row shift. */
+const MOST_SIDE = 9;
+const SHAPES: readonly RegionShape[] = Array.from({ length: MOST_SIDE * MOST_SIDE * 2 }, (_, at) => ({
+  columns: (at % MOST_SIDE) + 1,
+  rows: (Math.floor(at / MOST_SIDE) % MOST_SIDE) + 1,
+  shift: (at >= MOST_SIDE * MOST_SIDE ? 1 : 0) as 0 | 1,
+}));
+
 describe('quarter turn', () => {
   it.each([
     { columns: 7, rows: 4, shift: 0 },
@@ -65,28 +73,27 @@ describe('quarter turn', () => {
     expect(turned.names.materials).toEqual(['meadow']);
   });
 
-  it.each([
-    { columns: 7, rows: 4, shift: 0 },
-    { columns: 6, rows: 5, shift: 1 },
-    { columns: 4, rows: 7, shift: 1 },
-  ] as const)('takes every node of a %o region to its own node, each vertex to its image', (shape) => {
-    const region = everyNodeRegion(shape);
-    const turned = quarterTurnedRegion(region);
-    const places = [...turned.nodes.objects.at];
-    // As many nodes, none shared, each one of the turned region's.
-    expect(new Set(places).size).toBe(region.nodes.objects.at.length);
-    expect(places.every((at) => holdsNode(turned, ...regionSteps(turned, at)))).toBe(true);
-    // The vertex of row k and column j lands on row j, column rows - 1 - k, its object with it.
-    for (let row = 0; row < shape.rows; row++) {
-      for (let column = 0; column < shape.columns; column++) {
-        const image = regionVertex(turned, column, shape.rows - 1 - row);
-        expect(turned.vertices.elevation[vertexIndexAt(turned, ...image)]).toBe(
-          region.vertices.elevation[row * shape.columns + column],
-        );
-        const from = region.nodes.objects.at.indexOf(
-          regionNode(region, ...regionVertex(region, row, column)),
-        );
-        expect(turned.nodes.objects.at[from]).toBe(regionNode(turned, ...image));
+  it('takes every node of each region up to 9 x 9 to its own node, each vertex to its image', () => {
+    for (const shape of SHAPES) {
+      const region = everyNodeRegion(shape);
+      const turned = quarterTurnedRegion(region);
+      const places = [...turned.nodes.objects.at];
+      // As many nodes, none shared, each one of the turned region's.
+      const named = JSON.stringify(shape);
+      expect(new Set(places).size, named).toBe(region.nodes.objects.at.length);
+      expect(places.every((at) => holdsNode(turned, ...regionSteps(turned, at))), named).toBe(true);
+      // The vertex of row k and column j lands on row j, column rows - 1 - k, its object with it.
+      for (let row = 0; row < shape.rows; row++) {
+        for (let column = 0; column < shape.columns; column++) {
+          const image = regionVertex(turned, column, shape.rows - 1 - row);
+          expect(turned.vertices.elevation[vertexIndexAt(turned, ...image)]).toBe(
+            region.vertices.elevation[row * shape.columns + column],
+          );
+          const from = region.nodes.objects.at.indexOf(
+            regionNode(region, ...regionVertex(region, row, column)),
+          );
+          expect(turned.nodes.objects.at[from]).toBe(regionNode(turned, ...image));
+        }
       }
     }
   });

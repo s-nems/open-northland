@@ -48,7 +48,7 @@ export interface EditorSession {
   problems(content: CheckContent, conversion: ConversionNotes | null): MapProblems;
   /** The library's worker, which opened a map of the library and makes its copies. */
   readonly library: LibraryClient;
-  /** The region „Zaznacz” copied, kept through every view of the map. */
+  /** The region „Zaznacz” copied, the tab's, which outlasts the session. */
   readonly regionClipboard: RegionClipboard;
   /** A new store revision, a UUID. */
   readonly revision: () => string;
@@ -75,6 +75,10 @@ export interface SessionStores {
   /** A new store revision, a UUID. */
   readonly revision: () => string;
 }
+
+/** The region „Zaznacz” copied: one for the tab, so every map the editor opens in it, after the menu or
+ *  a match too, pastes it (UI.md "Stored in the map or only in the session"). A reload lets it go. */
+const tabClipboard = createRegionClipboard();
 
 /** The session of `opened`, which saves through `stores`. */
 export function openEditorSession(
@@ -150,7 +154,7 @@ export function openEditorSession(
       return problems;
     },
     library,
-    regionClipboard: createRegionClipboard(),
+    regionClipboard: tabClipboard,
     revision,
     takenTitles: listedTitles,
     show(next) {
