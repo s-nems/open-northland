@@ -1127,16 +1127,20 @@ the holder of the map library can tell.
   rules fingerprint: the catalogue install hashes the downloaded copy with its sub-maps and keeps that
   value in the installed record. The room handshake (`verifyMapDocuments`), a room copy's check
   against its creator's report (`decodeMapTransfer`) and the room map cache use the room
-  fingerprint. The two differ only for a map with sub-maps, and no reader compares one with the
-  other.
+  fingerprint. The two differ only for a map with sub-maps; only a save's check meets both (below).
 - A save header records `mapId`, `subMapId` (null on the main map) and `mapRulesFingerprint` beside
-  today's `mapFingerprint` and program fingerprints: the rules fingerprint the game lists the map
-  with, for a sub-map's save too, and in a room's match the room fingerprint, the one every member
-  holds of the main map the room plays. Restore refuses a map whose fingerprint differs, and the game
-  says the map changed since the save; a save taken alone on a map with sub-maps therefore does not
-  start a room, nor a room's save load alone. That covers the heights and roughness the sim's
-  `mapFingerprint` misses (`packages/sim/src/inspect/map-fingerprint.ts:12`). A label or material
-  edit keeps saves valid; any edit the game reads, shading included, does not.
+  today's `mapFingerprint` and program fingerprints: the rules fingerprint of the files the world was
+  built from, as their installed record verified it or the shipped list names it, for a sub-map's
+  save too, and in a room's match the room fingerprint, the one every member holds of the main map
+  the room plays. The fingerprint and the files come from one read of the map list, so a save the
+  editor writes between them refuses the files instead of pairing new files with the old fingerprint.
+  Restore refuses a map whose fingerprint differs, and the game says the map changed since the save;
+  a save taken alone on a map with sub-maps therefore does not start a room, nor a room's save load
+  alone. That costs no reachable play: a room refuses a map whose main script starts a sub-mission
+  (`assertMultiplayerMap`), so a multiplayer map's sub-maps never play. The fingerprint covers the
+  heights and roughness the sim's `mapFingerprint` misses
+  (`packages/sim/src/inspect/map-fingerprint.ts:12`). A label or material edit keeps saves valid; any
+  edit the game reads, shading included, does not.
 - Saves get no migration: a save of another release is refused with a message that says so.
 
 ## Import of original maps
