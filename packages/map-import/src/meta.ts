@@ -1,4 +1,5 @@
 import {
+  addsLastStanding,
   decodeMissionResult,
   LANGUAGES,
   MAP_TEXT_LANGUAGES,
@@ -243,7 +244,8 @@ export function liftMeta(source: MetaSource, warn: (message: string) => void): M
 }
 
 /** The results that decide a player's match. */
-const VERDICTS: ReadonlySet<string> = new Set(['MissionWon', 'MissionFailed']);
+const WON = 'MissionWon';
+const FAILED = 'MissionFailed';
 
 /**
  * How a skirmish ends, read off its goal table and its rules as the game plays them: a first goods or
@@ -256,11 +258,11 @@ function skirmishEnding(script: MapScript | undefined): MetaDocument['ending']['
   const [first] = goals;
   if (first?.kind === 'goods') return 'goods';
   if (first?.kind === 'inhabitants') return first.soldiers ? 'soldiers' : 'inhabitants';
-  const counts = goals.some((goal) => goal.kind === 'goods' || goal.kind === 'inhabitants');
-  const verdict = script?.missions.some((mission) =>
-    mission.results.some((line) => VERDICTS.has(decodeMissionResult(line).opcode)),
-  );
-  return counts || verdict === true ? 'ownRules' : 'eliminate';
+  const names = (verdict: string): boolean =>
+    script?.missions.some((mission) =>
+      mission.results.some((line) => decodeMissionResult(line).opcode === verdict),
+    ) === true;
+  return addsLastStanding(goals, { won: names(WON), failed: names(FAILED) }) ? 'eliminate' : 'ownRules';
 }
 
 function liftListing(meta: MapMeta, warn: (message: string) => void): MetaDocument['listing'] {

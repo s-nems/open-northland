@@ -1,4 +1,9 @@
-import { type MapMultiplayerGoal, type MapScript, mapSeatLines } from '@open-northland/data';
+import {
+  addsLastStanding,
+  type MapMultiplayerGoal,
+  type MapScript,
+  mapSeatLines,
+} from '@open-northland/data';
 import { SEAT_LINE_KEYS } from '@open-northland/data/map-format';
 import type { MatchGoal, MatchOutcome, MatchRulesView } from '@open-northland/sim';
 
@@ -78,8 +83,6 @@ export function multiplayerMatchGoals(
   const goals: MatchGoal[] = [...authored];
   if (verdicts.won && !authors('wonByMission')) goals.push({ kind: 'wonByMission' });
   if (verdicts.failed && !authors('lostByMission')) goals.push({ kind: 'lostByMission' });
-  if (!verdicts.won && !verdicts.failed && !authors('goods') && !authors('inhabitants')) {
-    goals.push({ kind: 'lastStanding' });
-  }
+  if (addsLastStanding(authored, verdicts)) goals.push({ kind: 'lastStanding' });
   return goals;
 }

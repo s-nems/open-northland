@@ -415,6 +415,25 @@ export const MapMultiplayerGoal = z.discriminatedUnion('kind', [
 ]);
 export type MapMultiplayerGoal = z.infer<typeof MapMultiplayerGoal>;
 
+/** Whether the script's rules declare a player won or lost anywhere. */
+export interface ScriptVerdicts {
+  readonly won: boolean;
+  readonly failed: boolean;
+}
+
+/**
+ * Whether a multiplayer match adds the last-one-standing goal to its goal table: no rule declares a
+ * player won or lost and no row counts goods or people, so the seats left standing win once every
+ * rival is out. Approximation: the original lets such a match go on with nobody able to win.
+ */
+export function addsLastStanding(
+  goals: readonly { readonly kind: MapMultiplayerGoal['kind'] }[],
+  verdicts: ScriptVerdicts,
+): boolean {
+  const counts = goals.some((goal) => goal.kind === 'goods' || goal.kind === 'inhabitants');
+  return !verdicts.won && !verdicts.failed && !counts;
+}
+
 /** The weather kinds a map's `[misc_weather]` section can lay down; scripts write only rain and snow. */
 const MAP_WEATHER_KINDS = ['rain', 'snow', 'sand'] as const;
 /** The original's full weather density; an authored value outside `0..` this is clamped where it applies. */
