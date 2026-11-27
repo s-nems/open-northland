@@ -97,7 +97,7 @@ function validationFindings(
 function placed(map: MapContent, at: Located, fills: boolean): Pick<Finding, 'subject' | 'fix' | 'node'> {
   return {
     subject: at.subject,
-    fix: at.to === null ? null : fixAt(map, at.to, fills),
+    fix: at.to === null ? null : fixAt(map, at.subject.subMap, at.to, fills),
     ...(at.node === undefined ? {} : { node: at.node }),
   };
 }

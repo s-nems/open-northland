@@ -25,6 +25,6 @@ export function finding(
     check,
     subject,
     message: { key: `check.problems.${message.key}`, params: message.params ?? {} },
-    fix: to === null ? null : fixAt(map, to, fills),
+    fix: to === null ? null : fixAt(map, subject.subMap, to, fills),
   };
 }

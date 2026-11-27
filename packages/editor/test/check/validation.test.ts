@@ -72,7 +72,7 @@ describe('game stage findings', () => {
     ]);
   });
 
-  it("keeps a sub-map's rule finding on its scope, leading to its rule there", () => {
+  it("keeps a sub-map's rule finding on its scope, leading to its rule there by its number there", () => {
     const { model } = openWithScript(rulesScript());
     const raw = { op: 'raw', tokens: ['Unknown'] } as const;
     const script = playersScript({
@@ -80,7 +80,10 @@ describe('game stage findings', () => {
       folders: [
         {
           id: 'f1',
-          rules: [{ id: 'r1', active: true, visible: false, require: 'all', conditions: [], actions: [raw] }],
+          rules: [
+            { id: 'r9', active: true, visible: false, require: 'all', conditions: [], actions: [] },
+            { id: 'r1', active: true, visible: false, require: 'all', conditions: [], actions: [raw] },
+          ],
         },
       ],
     });
@@ -90,7 +93,8 @@ describe('game stage findings', () => {
         subject: { subMap: SUB_MAP, thing: { kind: 'id', id: 'r1' } },
         stage: undefined,
         fix: {
-          label: { key: 'check.fix.line.actions', params: { number: 1, index: 1 } },
+          // The main map's r1 runs first; the sub-map's runs second.
+          label: { key: 'check.fix.line.actions', params: { number: 2, index: 1 } },
           to: { kind: 'rule', rule: 'r1', line: { list: 'actions', index: 0 } },
         },
         message: { key: 'check.problems.rules.rawAction', params: {} },

@@ -7,7 +7,13 @@ import type {
   SubMapId,
   TextId,
 } from '@open-northland/data/map-format';
-import type { CatalogueText, MapContent, MapScopeModel, StageId } from '../model/index.js';
+import {
+  type CatalogueText,
+  type MapContent,
+  type MapScopeModel,
+  type StageId,
+  scopeOf,
+} from '../model/index.js';
 import type { NodeAt } from './checker.js';
 import type { AddonName, Fix, FixPlace } from './fix.js';
 import type { ProblemSubject } from './subject.js';
@@ -211,18 +217,17 @@ function isAddon(script: ScriptDocument, name: string): name is Exclude<AddonNam
   return Object.hasOwn(script.modules, name);
 }
 
-/** The control that leads to `to`, named after the fix: one that fills an empty field, or one that
- *  shows the thing. */
-export function fixAt(map: MapContent, to: FixPlace, fills: boolean): Fix {
-  return { label: labelOf(map, to, fills), to };
+/** The control that leads to `to` in the main map (null) or sub-map `subMap`, named after the fix as
+ *  that scope holds it: one that fills an empty field, or one that shows the thing. */
+export function fixAt(map: MapContent, subMap: SubMapId | null, to: FixPlace, fills: boolean): Fix {
+  return { label: labelOf(scopeOf(map, subMap).script, to, fills), to };
 }
 
-function labelOf(map: MapContent, to: FixPlace, fills: boolean): CatalogueText {
+function labelOf(script: ScriptDocument, to: FixPlace, fills: boolean): CatalogueText {
   const text = (key: string, params: CatalogueText['params'] = {}): CatalogueText => ({
     key: `check.fix.${key}`,
     params,
   });
-  const { script } = map.main;
   switch (to.kind) {
     case 'rule': {
       const found = ruleAt(script, to.rule);
