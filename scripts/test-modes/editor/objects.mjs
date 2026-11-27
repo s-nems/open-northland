@@ -7,7 +7,7 @@ import { holdsSoon, keyboardStays, undoRedo } from './steps.mjs';
 /** „Rozsiej” and „Postaw” among the stage's tool tiles. */
 const SCATTER_TOOL = 0;
 const PLACE_TOOL = 1;
-const MOUSE_LINE = '.editor-mouse';
+export const MOUSE_LINE = '.editor-mouse';
 /** The catalogue of the tool chosen: „Rozsiej” and „Postaw” each keep one, and one of them is hidden. */
 export const SHOWN_PICKER = '.editor-objects__picker:not([hidden])';
 export const CHIP = `${SHOWN_PICKER} .editor-objects__chip`;

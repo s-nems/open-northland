@@ -2,22 +2,24 @@
 // pasted where a click lands, both taken with Shift and removed with Delete, the copy dragged on, each
 // one undo step; then from Gracze a click on the tree opens Obiekty with it taken and the trail leads
 // back; at last every step of the part is undone, so the stages after it find the map as it was.
-import { findNodes, kindsInFront, objectOn, SHOWN_PICKER } from './objects.mjs';
-import { boxOf, frames, pointOfNode, positionAt } from './page.mjs';
+import { MOUSE_LINE, objectOn, SHOWN_PICKER } from './objects.mjs';
+import { boxOf, frames, pointOfNode } from './page.mjs';
 import { holdsSoon, keyboardStays, SETTLE_FRAMES, undoRedo } from './steps.mjs';
 
 const PLACE_TOOL = 1;
 const SELECT_TOOL = 2;
 /** What search finds the tree by: its graphic's name, which no language translates, a tree of one node. */
 const TREE_SEARCH = 'beech 01';
-/** Free nodes a click lands on, the tree's and the paste's, with no picture in front of them, which
- *  would take the click; and how many nodes the scan looks at for them. */
-const CLEAR_NEEDED = 2;
-const NODES_SCANNED = 30;
 /** How far in front of a node, in nodes either way and rows down, the picture of a landscape object and
  *  of a unit, a building the tallest, can stand over it. */
 const COVER_REACH = { side: 2, rows: 6 };
 const UNIT_COVER_REACH = { side: 4, rows: 12 };
+/** The three nodes of a row the part clicks, the tree's, the paste's and the drag's, this many nodes
+ *  apart, kept this far from the map's edge; and how many such rows it tries, spread over the map. */
+const SPOT_GAP = 6;
+const EDGE_MARGIN = 16;
+const ROWS_TRIED = 24;
+const ROWS_APART = 8;
 /** Undo steps the part takes back at most. */
 const MOST_STEPS = 20;
 const SELECTED_TITLE = '.editor-objects__selected .editor-objects__title:visible';
@@ -39,11 +41,6 @@ async function stageWords() {
 const nextStep = () => window.__opennorthlandEditor.history.nextUndo?.name.key ?? null;
 /** Whether the step the history would undo next is `key`. */
 const stepIs = (key) => window.__opennorthlandEditor.history.nextUndo?.name.key === key;
-/** Whether a unit stands on the node `(hx, hy)` or within `side` nodes either way and `rows` rows down. */
-const unitInFront = ({ hx, hy, side, rows }) =>
-  window.__opennorthlandEditor.model.main.script.units.some(
-    (unit) => Math.abs(unit.hx - hx) <= side && unit.hy >= hy && unit.hy <= hy + rows,
-  );
 /** Whether the map holds an object on `(hx, hy)`. */
 const objectStands = ({ hx, hy }) => {
   const { terrain } = window.__opennorthlandEditor.model.main;
@@ -58,17 +55,92 @@ const nameHeld = ({ hx, hy, name, want }) => {
   return held === want;
 };
 
-/** Where node `node`, met at `node.x` and `node.y` by the scan, shows now: there while „Pozycja” still
- *  reads it, else found again by stepping toward it, as the view may have moved; null out of view. */
-async function pointNow(page, view, node) {
-  const there = await positionAt(page, node.x, node.y);
-  if (typeof there !== 'string' && there.hx === node.hx && there.hy === node.hy) return node;
-  return pointOfNode(page, view, node);
+/**
+ * Rows of three free nodes, `gap` nodes apart, each with no object on it and no landscape object or unit
+ * in front of it whose picture would take its click, searched over every row of the map and along each
+ * row from the map's middle outward, kept `margin` nodes from its edges: up to `rows` of them, `apart`
+ * rows from each other, each as its first node.
+ */
+const freeRows = ({ cover, unitCover, gap, margin, rows, apart }) => {
+  const { terrain, script } = window.__opennorthlandEditor.model.main;
+  // The half-cell lattice has two nodes a cell each way.
+  const width = terrain.width * 2;
+  const height = terrain.height * 2;
+  const covered = new Uint8Array(width * height);
+  const mark = (hx, hy, reach) => {
+    for (let y = Math.max(0, hy - reach.rows); y <= hy; y++)
+      for (let x = Math.max(0, hx - reach.side); x <= Math.min(width - 1, hx + reach.side); x++)
+        covered[y * width + x] = 1;
+  };
+  const { objectType } = terrain.lanes;
+  for (let node = 0; node < width * height; node++)
+    if (terrain.names.objects[objectType[node]] !== undefined)
+      mark(node % width, Math.floor(node / width), cover);
+  for (const unit of script.units) mark(unit.hx, unit.hy, unitCover);
+  /** The `step`-th place from `middle` outward, one side then the other. */
+  const outward = (middle, step) => (step % 2 === 0 ? middle + step / 2 : middle - (step + 1) / 2);
+  const found = [];
+  for (let step = 0; step < height && found.length < rows; step++) {
+    const hy = outward(Math.floor(height / 2), step);
+    if (hy < margin || hy >= height - margin || found.some((row) => Math.abs(row.hy - hy) < apart)) continue;
+    for (let across = 0; across < width; across++) {
+      const hx = outward(Math.floor(width / 2) - gap, across);
+      if (hx < margin || hx + 2 * gap >= width - margin) continue;
+      if ([0, gap, 2 * gap].every((dx) => covered[hy * width + hx + dx] === 0)) {
+        found.push({ hx, hy });
+        break;
+      }
+    }
+  }
+  return found;
+};
+
+/**
+ * The tree's, the paste's and the drag's nodes, in a row of three free nodes found over the whole map
+ * and taken into view by the minimap, each with its point on the screen: the first row whose three
+ * nodes „Postaw” says take the tree; null for none.
+ */
+async function findSpots(page, view, words) {
+  const minimap = await boxOf(page, '.editor-minimap__map');
+  if (minimap === null) return null;
+  const rows = await page.evaluate(freeRows, {
+    cover: COVER_REACH,
+    unitCover: UNIT_COVER_REACH,
+    gap: SPOT_GAP,
+    margin: EDGE_MARGIN,
+    rows: ROWS_TRIED,
+    apart: ROWS_APART,
+  });
+  const size = await page.evaluate(() => {
+    const { terrain } = window.__opennorthlandEditor.model.main;
+    return { width: terrain.width * 2, height: terrain.height * 2 };
+  });
+  for (const first of rows) {
+    const middle = { hx: first.hx + SPOT_GAP, hy: first.hy };
+    await page.mouse.click(
+      minimap.x + (minimap.width * middle.hx) / size.width,
+      minimap.y + (minimap.height * middle.hy) / size.height,
+    );
+    await frames(page, SETTLE_FRAMES);
+    const spots = [];
+    for (const dx of [0, SPOT_GAP, 2 * SPOT_GAP]) {
+      const node = { hx: first.hx + dx, hy: first.hy };
+      const at = await pointOfNode(page, view, node);
+      if (at === null) break;
+      await page.mouse.move(at.x, at.y);
+      await frames(page);
+      const line = (await page.locator(MOUSE_LINE).textContent()) ?? '';
+      if (!line.includes(words.places) || line.includes(words.refused)) break;
+      spots.push({ ...at, ...node });
+    }
+    if (spots.length === 3) return spots;
+  }
+  return null;
 }
 
 /** Click node `node` of `view` where it shows now; false where it is out of view. */
 async function clickNode(page, view, node, modifiers = []) {
-  const at = await pointNow(page, view, node);
+  const at = await pointOfNode(page, view, node);
   if (at === null) return false;
   for (const key of modifiers) await page.keyboard.down(key);
   await page.mouse.click(at.x, at.y);
@@ -96,43 +168,12 @@ export async function passSelect(pass) {
   await search.fill(TREE_SEARCH);
   await search.press('Enter');
   await search.fill('');
-  /** Nodes in view a tree stands on: two with no picture in front of them, then one more the drag of the
-   *  copy drops on. */
-  const findSpots = async () => {
-    const scanned = await findNodes(
-      page,
-      view,
-      (line) => line.includes(words.places) && !line.includes(words.refused),
-      NODES_SCANNED,
-    );
-    const clear = [];
-    for (const node of scanned) {
-      const inFront = await page.evaluate(kindsInFront, { hx: node.hx, hy: node.hy, ...COVER_REACH });
-      const unit = await page.evaluate(unitInFront, { hx: node.hx, hy: node.hy, ...UNIT_COVER_REACH });
-      // Neither of the two stands in front of the other, whose picture would take its click.
-      const apart = clear.every(
-        (other) =>
-          Math.abs(other.hx - node.hx) > COVER_REACH.side || Math.abs(other.hy - node.hy) > COVER_REACH.rows,
-      );
-      if (inFront.length === 0 && !unit && apart) clear.push(node);
-      if (clear.length === CLEAR_NEEDED) break;
-    }
-    const drop = scanned.find((node) => !clear.includes(node));
-    return drop === undefined ? clear : [...clear, drop];
-  };
-  let nodes = await findSpots();
-  // Too dense a view: the view taken to the map's middle by the minimap.
-  const minimap = await boxOf(page, '.editor-minimap__map');
-  if (nodes.length <= CLEAR_NEEDED && minimap !== null) {
-    await page.mouse.click(minimap.x + minimap.width / 2, minimap.y + minimap.height / 2);
-    await frames(page, SETTLE_FRAMES);
-    nodes = await findSpots();
-  }
-  const [home, pasted, dragged] = nodes;
-  if (home === undefined || pasted === undefined || dragged === undefined) {
-    pass.result.warnings.push('select: the view holds no two nodes a tree stands on with nothing in front');
+  const spots = await findSpots(page, view, words);
+  if (spots === null) {
+    fail('select: the map holds no row of three free nodes a tree stands on');
     return;
   }
+  const [home, pasted, dragged] = spots;
   await page.mouse.click(home.x, home.y);
   if (!(await holdsSoon(page, objectStands, home))) {
     fail('select: „Postaw” placed no tree');
@@ -173,8 +214,8 @@ export async function passSelect(pass) {
     fail('select: undoing Delete does not bring the copy back');
 
   // The copy, taken by a click, dragged to the third node.
-  const from = await pointNow(page, view, pasted);
-  const to = await pointNow(page, view, dragged);
+  const from = await pointOfNode(page, view, pasted);
+  const to = await pointOfNode(page, view, dragged);
   if (from !== null && to !== null) {
     await clickNode(page, view, pasted);
     await page.mouse.move(from.x, from.y);
