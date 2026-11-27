@@ -295,12 +295,17 @@ and the match back to the editor, through the app's entry swap (`swapToEntry`), 
 navigation.
 
 **First screen, library, dialogs.** With no maps: two cards, „Pusta mapa” and „Kopia mapy z gry” with
-starter maps marked „dobra na początek”, plus „Wczytaj z pliku” and „Wczytaj folder”. Both take an
+starter maps marked „dobra na początek”, plus „Wczytaj z pliku” and „Wczytaj folder”; „Pusta mapa”
+says in one sentence that a new map needs players and their starts before it can be played. An author
+with maps finds „Moje mapy” open over the first screen, which then also offers „Moje mapy (N)”. Both take an
 editor zip or a map in the original game's format (ZIP, RAR, C2M, an installer EXE, or a map folder),
 as does a drop on the first screen or on „Moje mapy”; the hint under them is the game's own
 `localImport.hint`. "Loading an original-format map" below is the flow. „Nowa mapa” asks the kind („Potyczka”
-or „Scenariusz”), the size (120, 200, 350 cells or „Własny rozmiar” up to 1000), the ground and the
-name; Enter confirms. „Moje mapy”: cards with „Otwórz”, „Zagraj”, „Powiel”, „Zapisz do pliku”, „Usuń”
+or „Scenariusz”, Potyczka first), the size (150, 250 or 350 cells, 250 first since most shipped
+skirmishes are 250 x 250, or „Własny rozmiar” from 60 up to 1000 a side), the ground (one of five, each
+a piece of its texture, „Łąka” first since the shipped skirmishes are mostly of it) and the name;
+Enter confirms. Each row of choices is one tab stop walked with the arrows. The new map is unsaved
+until its first save, which Ctrl+S makes at once. „Moje mapy”: cards with „Otwórz”, „Zagraj”, „Powiel”, „Zapisz do pliku”, „Usuń”
 (to a bin kept 30 days, with „Przywróć” in the toast), search and two orders. „Zmień rozmiar mapy”: new
 width and height, 60 to 1000 cells each, a nine-way side picker, a picture of old against new, what
 each side gains or loses, and the list of what a crop removes: the starts and units first, then the
@@ -1199,7 +1204,11 @@ the first source language with texts for a converted one; the mockup shows Polis
   | Jak kończy się gra | „Ostatni na mapie” becomes „Pokonanie rywali”, a goal table row becomes the rule of the same choice | „Pokonanie rywali” becomes „Ostatni na mapie”, a „Towary” or „Mieszkańcy” rule becomes a goal table row, „Limit czasu” becomes „Ostatni na mapie”. Ending rules the author edited stay as ordinary rules, the others are removed; the dialog says which |
 
   „Komputer”, „AI mapy” and „Zamknięte” stay, and so do terrain, objects, players with their starts,
-  teams, every rule, text, page and file. „Własne reguły” stays on both.
+  teams, every rule, text, page and file. „Własne reguły” stays on both. A „Wybiera pokój” seat that
+  holds a computer plan keeps it on a Scenariusz and so reads „AI mapy”; a scenario drops the listing's
+  multiplayer-only mark, which would keep it from „Wolna gra”. A goods or people ending whose numbers
+  nothing written holds any more becomes the eliminate ending of the new kind. The dialog opens on
+  „Anuluj”.
 - „Nazwa mapy”: the same value as the top bar field, 40 characters. „Opis (najwyżej 240 znaków)”:
   textarea, empty by default. Each has a language tag (PL) and, when a second language is shown, the
   same field beside it with the placeholder „brak tłumaczenia”.

@@ -727,6 +727,10 @@ Goal: add, switch, rename and delete sub-maps; rules pick their target; export p
 Goal: an author picks or drops a map folder or archive in the original game's format; the editor
 converts it and opens the converted copy from „Moje mapy” (SPEC.md "Storage shared with the game",
 UI.md "First screen, library, dialogs").
+- From M9-02: „Wczytaj z pliku” and „Wczytaj folder” stand disabled with the tooltips
+  `first.fileWaits` and `first.folderWaits` in two places: the first screen's foot
+  (`entries/editor/first-screen/view.ts`, `waiting`) and the actions row of „Moje mapy”
+  (`library/view.ts` `buildParts`, `action(…, tip)`); each takes its real action here or in M8-05.
 - Scope: the entrance only. Reuse the game's local import (`packages/app/src/content/local-import/`:
   picker, drop, limits, worker conversion, desktop path) and `packages/map-import`; store the result
   as an editor map under a new identity instead of an installed map; turn the importer's warnings
@@ -935,6 +939,11 @@ where it misses its target.
   made apart from the collision lattice (`content/map/collision.ts`). „Moje mapy” over 200 maps and
   five hostile records drew its cards 68 to 152 ms after the click, its longest task 41 to 57 ms,
   reading the records (about 3.4 KB each) and the file keys alone.
+
+- From M9-02: a blank 1000 x 1000 map opens in 6.5 to 7.2 s (headless Chromium, M2 Pro, load
+  about 18), its main thread blocked once for 510 to 630 ms during the boot step „world” (the ground
+  scene and colours of a million cells) and otherwise in tasks under 210 ms; a 250 x 250 map opens in
+  about 3.3 s. Probe: open `?editor&new=skirmish&width=1000&height=1000` with a long-task observer.
 
 #### M10-05 Contracts and docs (small)
 Goal: every contract change in "Definition of done" written; documents moved or removed as the owner

@@ -97,6 +97,11 @@ The root [`AGENTS.md`](../../AGENTS.md) still applies.
   editor's map and stage. Only the live session carries the way back: a save's entry, the menu and
   any other match drop it, and the menu and the match build the editor's address from
   `view/editor-address.ts` alone, never from a module of the editor.
+- `entries/editor/first-screen/` is the editor without a map: „Nowa mapa”, a game map opened as a
+  copy, and „Moje mapy” over it once the author has maps. A new map opens at
+  `?editor&new=<kind>&width=&height=&ground=&name=` (`request.ts`), each part read as a forged link
+  may carry it, as a map no store holds until its first save, which takes `?editor=<id>`; its pictures
+  are drawn at run time from the content's own ground texture and a shipped map's minimap.
 - No relayed world's `Simulation` is referenced on the main thread. The main thread reads the client
   through `RelayClientMirror` (the relay messages the worker's client applied, and its facts), each
   adopted world through that world's `WorkerSession`, and matches a save to the running world by
