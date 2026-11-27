@@ -4,6 +4,7 @@ import {
   type BriefingDocument,
   isMapFileSuffix,
   MAP_FORMAT_VERSION,
+  type MapContentNames,
   type MetaDocument,
   ScriptDocument,
   type StringsDocument,
@@ -72,10 +73,37 @@ export function scriptDocument(mapId: string, fields: Partial<ScriptDocument> = 
   });
 }
 
+/** The tiny terrain as map `mapId`'s own. */
+export function tinyMapOf(mapId: string): typeof TINY_MAP {
+  return { ...TINY_MAP, header: { ...TINY_MAP.header, map: mapId } };
+}
+
+/** What the catalogue lists a map with nothing in it by: the tiny terrain and an empty script, whose
+ *  headers the fingerprint leaves out. */
+export const TINY_CATALOG_FINGERPRINT = servedFingerprint(TINY_MAP, scriptDocument('tiny'));
+
+/** The names a catalogue map's documents are checked against, which a converted map's warnings read. */
+export const CATALOG_CONTENT_NAMES: MapContentNames = {
+  tribes: [],
+  species: [],
+  jobs: [],
+  goods: [],
+  vehicles: [],
+  buildings: [],
+  experienceTracks: [],
+  palettes: [],
+  houses: [],
+  landscape: [],
+  patterns: [],
+  transitions: [],
+  materials: [],
+};
+
 /** The documents of a map with nothing in them, as the catalogue serves them. */
 function emptyDocuments(mapId: string): Record<string, unknown> {
   return {
-    [`${mapId}.json`]: TINY_MAP,
+    [`${mapId}.json`]: tinyMapOf(mapId),
+    [`${mapId}.script.json`]: scriptDocument(mapId),
     [`${mapId}.meta.json`]: metaDocument(mapId),
     [`${mapId}.strings.json`]: stringsDocument(mapId),
     [`${mapId}.briefing.json`]: briefingDocument(mapId),
@@ -109,12 +137,12 @@ export function catalogEntry(
       maps: mapIds.map((mapId, i) => ({
         mapId,
         folder: mapId,
-        fingerprint: TINY_FINGERPRINT,
+        fingerprint: TINY_CATALOG_FINGERPRINT,
         languages: ['pol'],
         cells: { width: TINY_MAP.width, height: TINY_MAP.height },
         index: {
           id: mapId,
-          fingerprint: TINY_FINGERPRINT,
+          fingerprint: TINY_CATALOG_FINGERPRINT,
           minimap: false,
           ...(i === 0 ? {} : { campaign: { campaignId: 7, missionId: i } }),
         },

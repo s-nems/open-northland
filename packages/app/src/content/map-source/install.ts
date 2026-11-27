@@ -3,40 +3,26 @@ import { IR_VERSION } from '@open-northland/data/ir-version';
 import {
   ASSET_MAX_BYTES,
   type Asset,
-  BriefingDocument,
-  type DocumentPlace,
-  decodeTerrain,
   MAP_DOCUMENT_SUFFIXES,
   MAP_DOCUMENTS,
   MAP_FORMAT_VERSION,
   MAX_MAP_DOCUMENT_BYTES,
   type MapAssetFile,
+  type MapContentNames,
+  type MapDocuments,
   type MapFileSuffix,
   type MapFiles,
   mapRulesFingerprint,
-  type PlacedDocument,
-  placedDocument,
   placedTextDocument,
-  ScriptDocument,
-  StringsDocument,
   SUB_MAP_DOCUMENTS,
-  type SubMapDocumentKind,
   type SubMapId,
-  sizeRefusals,
   subMapDocumentSuffix,
-  TEXT_DOCUMENT_KINDS,
-  TerrainDocument,
-  type TextDocumentKind,
-  type TextDocuments,
+  validateMap,
 } from '@open-northland/data/map-format';
 import type { CatalogMapAnnouncement } from '@open-northland/net-protocol';
+import { servedContentNames } from '../map/loader.js';
 import { readBodyCapped } from '../net.js';
-import {
-  loadVerifiedMapDocuments,
-  readVerifiedMapDocuments,
-  type VerifiedMapDocuments,
-  verifyMapDocuments,
-} from '../transfer/documents.js';
+import { loadVerifiedMapDocuments, type VerifiedMapDocuments } from '../transfer/documents.js';
 import {
   apiBaseUrl,
   catalogRequestSignal,
@@ -51,14 +37,6 @@ import { type InstalledMapStore, installedMapStore } from './store.js';
 
 /** Bounds one in-memory installation, including all maps and their pictures. */
 const MAX_CATALOG_INSTALL_BYTES = 512 * 1024 * 1024;
-
-const HTTP_NOT_FOUND = 404;
-
-/** The documents checked by their schemas, by suffix; the terrains and scripts are checked by the
- *  rules fingerprint. */
-const CHECKED_DOCUMENTS: ReadonlyMap<MapFileSuffix, TextDocumentKind> = new Map(
-  TEXT_DOCUMENT_KINDS.map((kind) => [MAP_DOCUMENT_SUFFIXES[kind], kind]),
-);
 
 export type CatalogInstallFailure = 'notConverted' | 'otherVersion' | 'download' | 'verify';
 
@@ -87,6 +65,9 @@ export interface InstallOptions {
   readonly now?: () => number;
   /** Runs before each downloaded map's verify, which blocks the page; a notice paints there first. */
   readonly beforeVerify?: () => Promise<void>;
+  /** The content's names, which a map's documents are checked against; the served content's when
+   *  absent. */
+  readonly names?: MapContentNames;
 }
 
 function json(bytes: Uint8Array, url: string): unknown {
@@ -97,73 +78,38 @@ function json(bytes: Uint8Array, url: string): unknown {
   }
 }
 
-/** `bytes` as map `mapId`'s `kind` document, checked the way the loaders will read it, so a stored map
- *  never fails at boot. */
-function checkedDocument<K extends TextDocumentKind>(
-  mapId: string,
-  kind: K,
-  bytes: Uint8Array,
-  url: string,
-): TextDocuments[K] {
-  const read = placedTextDocument(kind, json(bytes, url), mapId);
+/** `bytes` as map `mapId`'s meta document, which names the sub-maps and assets to fetch next. */
+function downloadedMeta(mapId: string, bytes: Uint8Array, url: string) {
+  const read = placedTextDocument('meta', json(bytes, url), mapId);
   if (!read.ok) throw new CatalogInstallError('verify', `${url} does not match this build`);
   return read.document;
 }
 
-function placedSubMapDocument(
-  kind: SubMapDocumentKind,
-  raw: unknown,
-  place: DocumentPlace,
-): PlacedDocument<unknown> {
-  switch (kind) {
-    case 'terrain': {
-      const read = placedDocument(TerrainDocument, raw, place);
-      if (!read.ok) return read;
-      // A lane the format refuses fails the install rather than the sub-map's start.
-      try {
-        decodeTerrain(read.document);
-      } catch (error) {
-        return { ok: false, problem: String(error) };
-      }
-      return read;
-    }
-    case 'script':
-      return placedDocument(ScriptDocument, raw, place);
-    case 'strings':
-      return placedDocument(StringsDocument, raw, place);
-    case 'briefing':
-      return placedDocument(BriefingDocument, raw, place);
-  }
+/** The content's names a map is checked against, or the install fails: no map is stored unchecked. */
+async function contentNames(options: InstallOptions): Promise<MapContentNames> {
+  const names = options.names ?? (await servedContentNames());
+  if (names === null)
+    throw new CatalogInstallError('verify', 'the game has no content to check maps against');
+  return names;
 }
 
-/** `bytes` as the `kind` document of sub-map `subMap` of map `mapId`, checked as the main map's are. */
-function checkSubMapDocument(
+/**
+ * The downloaded documents of map `mapId` as the game's loader checks them, so a stored map never
+ * fails at its start; the asset files are checked with the pictures' and recordings' own bounds.
+ */
+function checkedDocuments(
   mapId: string,
-  subMap: SubMapId,
-  kind: SubMapDocumentKind,
-  bytes: Uint8Array,
-  url: string,
-): void {
-  const read = placedSubMapDocument(kind, json(bytes, url), { document: kind, map: mapId, subMap });
-  if (!read.ok) throw new CatalogInstallError('verify', `${url} does not match this build`);
+  files: ReadonlyMap<MapFileSuffix, Uint8Array>,
+  subMaps: readonly SubMapId[],
+  names: MapContentNames,
+): MapDocuments {
+  const checked = validateMap(downloadedDocuments(files, subMaps), names);
+  if (checked.ok) return checked.map;
+  const [first] = checked.refusals;
+  throw new CatalogInstallError('verify', `${mapId} is refused at ${checked.stage}: ${first?.reason ?? ''}`);
 }
 
-/** The rules of sub-map `subMap` as the downloaded files hold them, which `checkSubMapDocument`
- *  checked. */
-function downloadedSubMap(files: ReadonlyMap<MapFileSuffix, Uint8Array>, mapId: string, subMap: SubMapId) {
-  const read = (kind: 'terrain' | 'script'): unknown => {
-    const bytes = files.get(subMapDocumentSuffix(subMap, kind));
-    if (bytes === undefined) throw new Error(`sub-map ${subMap} has no ${kind}`);
-    return json(bytes, mapId);
-  };
-  return {
-    id: subMap,
-    terrain: decodeTerrain(TerrainDocument.parse(read('terrain'))),
-    script: ScriptDocument.parse(read('script')),
-  };
-}
-
-/** The documents downloaded for one map, as the format's size stage reads them. */
+/** The documents downloaded for one map, as the format's validator reads them. */
 function downloadedDocuments(
   files: ReadonlyMap<MapFileSuffix, Uint8Array>,
   subMaps: readonly SubMapId[],
@@ -205,6 +151,7 @@ export async function installCatalogEntry(
   options.signal?.throwIfAborted();
   const irVersion = options.irVersion ?? IR_VERSION;
   const fetchImpl = options.fetchImpl ?? fetch;
+  const names = await contentNames(options);
   if (entry.conversion?.verdict !== 'ok')
     throw new CatalogInstallError('notConverted', `${entry.id} has no converted maps`);
   if (entry.conversion.irVersion !== irVersion)
@@ -237,44 +184,37 @@ export async function installCatalogEntry(
       } catch (error) {
         throw new CatalogInstallError('download', `${url}: ${String(error)}`);
       }
-      if (response.status === HTTP_NOT_FOUND && suffix === MAP_DOCUMENT_SUFFIXES.script) {
-        await response.body?.cancel();
-      } else {
-        if (!response.ok) throw new CatalogInstallError('download', `${url}: HTTP ${response.status}`);
-        if (response.body === null) throw new CatalogInstallError('download', `${url} is empty`);
-        const bytes = await readBodyCapped(response, cap);
-        if (bytes === null) throw new CatalogInstallError('download', `${url} exceeds the size limit`);
-        downloadedBytes += bytes.byteLength;
-        if (downloadedBytes > MAX_CATALOG_INSTALL_BYTES)
-          throw new CatalogInstallError('download', `${entry.id} exceeds the installation size limit`);
-        check?.(bytes, url);
-        files.set(suffix, bytes);
-      }
+      if (!response.ok) throw new CatalogInstallError('download', `${url}: HTTP ${response.status}`);
+      if (response.body === null) throw new CatalogInstallError('download', `${url} is empty`);
+      const bytes = await readBodyCapped(response, cap);
+      if (bytes === null) throw new CatalogInstallError('download', `${url} exceeds the size limit`);
+      downloadedBytes += bytes.byteLength;
+      if (downloadedBytes > MAX_CATALOG_INSTALL_BYTES)
+        throw new CatalogInstallError('download', `${entry.id} exceeds the installation size limit`);
+      check?.(bytes, url);
+      files.set(suffix, bytes);
       if (!signal.aborted) {
         done++;
         options.onProgress?.({ done, total });
       }
     };
-    const checkMainDocument =
-      (suffix: MapFileSuffix) =>
-      (bytes: Uint8Array, url: string): void => {
-        const kind = CHECKED_DOCUMENTS.get(suffix);
-        if (kind === 'meta') {
-          // The meta document lists the sub-maps and assets to fetch next.
-          const meta = checkedDocument(map.mapId, kind, bytes, url);
-          assets = meta.assets;
-          subMaps = meta.subMaps.map((subMap) => subMap.id);
-          if (new Set(subMaps).size !== subMaps.length)
-            throw new CatalogInstallError('verify', `${url} lists a sub-map twice`);
-          total += subMaps.length * SUB_MAP_DOCUMENTS.length + assets.length;
-        } else if (kind !== undefined) {
-          checkedDocument(map.mapId, kind, bytes, url);
-        }
-      };
+    // The meta document lists the sub-maps and assets to fetch next.
+    const readMeta = (bytes: Uint8Array, url: string): void => {
+      const meta = downloadedMeta(map.mapId, bytes, url);
+      assets = meta.assets;
+      subMaps = meta.subMaps.map((subMap) => subMap.id);
+      if (new Set(subMaps).size !== subMaps.length)
+        throw new CatalogInstallError('verify', `${url} lists a sub-map twice`);
+      total += subMaps.length * SUB_MAP_DOCUMENTS.length + assets.length;
+    };
     try {
       await Promise.all(
         DOCUMENT_SUFFIXES.map((suffix) =>
-          fetchFile(suffix, MAX_MAP_DOCUMENT_BYTES, checkMainDocument(suffix)),
+          fetchFile(
+            suffix,
+            MAX_MAP_DOCUMENT_BYTES,
+            suffix === MAP_DOCUMENT_SUFFIXES.meta ? readMeta : undefined,
+          ),
         ),
       );
       // The meta document supplies the allowlist; never fetch authored URLs or paths.
@@ -282,14 +222,10 @@ export async function installCatalogEntry(
         signal.throwIfAborted();
         await Promise.all(
           SUB_MAP_DOCUMENTS.map((kind) =>
-            fetchFile(subMapDocumentSuffix(subMap, kind), MAX_MAP_DOCUMENT_BYTES, (bytes, url) =>
-              checkSubMapDocument(map.mapId, subMap, kind, bytes, url),
-            ),
+            fetchFile(subMapDocumentSuffix(subMap, kind), MAX_MAP_DOCUMENT_BYTES),
           ),
         );
       }
-      if (!sizeRefusals(downloadedDocuments(files, subMaps)).empty)
-        throw new CatalogInstallError('verify', `${map.mapId} documents exceed their size limit together`);
       for (const asset of assets) {
         signal.throwIfAborted();
         await fetchFile(assetFileSuffix(asset), ASSET_MAX_BYTES[asset.type]);
@@ -306,26 +242,13 @@ export async function installCatalogEntry(
     }
     const problem = mapAssetsProblem(assets, assetFiles);
     if (problem !== null) throw new CatalogInstallError('verify', `${map.mapId} ${problem}`);
-    const terrain = files.get(MAP_DOCUMENT_SUFFIXES.terrain);
-    if (terrain === undefined) throw new CatalogInstallError('download', `${map.mapId} has no terrain`);
-    const script = files.get(MAP_DOCUMENT_SUFFIXES.script);
     await options.beforeVerify?.();
-    let fingerprint: string;
-    try {
-      const verified = verifyMapDocuments(
-        map.mapId,
-        json(terrain, map.mapId),
-        script === undefined ? null : json(script, map.mapId),
-      );
-      // The catalogue lists the map by its rules and its sub-maps', by id in their listed order.
-      const main = readVerifiedMapDocuments(verified);
-      fingerprint = mapRulesFingerprint(
-        { terrain: decodeTerrain(main.map), script: main.script },
-        subMaps.map((subMap) => downloadedSubMap(files, map.mapId, subMap)),
-      );
-    } catch (error) {
-      throw new CatalogInstallError('verify', `${map.mapId}: ${String(error)}`);
-    }
+    const checked = checkedDocuments(map.mapId, files, subMaps, names);
+    // The catalogue lists the map by its rules and its sub-maps', by id in their listed order.
+    const fingerprint = mapRulesFingerprint(
+      { terrain: checked.main.terrain, script: checked.main.script },
+      [...checked.subMaps].map(([id, { terrain, script }]) => ({ id, terrain, script })),
+    );
     if (fingerprint !== map.fingerprint)
       throw new CatalogInstallError('verify', `${map.mapId} does not match the catalogue's fingerprint`);
     installable.push({
@@ -359,6 +282,7 @@ export interface AnnouncedMapServices {
   readonly fetchImpl?: typeof fetch;
   readonly irVersion?: number;
   readonly beforeVerify?: () => Promise<void>;
+  readonly names?: MapContentNames;
 }
 
 /**
@@ -385,6 +309,7 @@ export async function installAnnouncedCatalogMap(
     irVersion,
     ...(services.signal === undefined ? {} : { signal: services.signal }),
     ...(services.beforeVerify === undefined ? {} : { beforeVerify: services.beforeVerify }),
+    ...(services.names === undefined ? {} : { names: services.names }),
   });
   // The announcement names the conversion by the rules fingerprint the catalogue lists it by.
   const record = records.find((item) => item.mapId === announced.mapId);

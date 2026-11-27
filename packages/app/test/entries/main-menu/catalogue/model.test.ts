@@ -32,7 +32,7 @@ import {
   PROLIFIC_AUTHOR_MIN_MAPS,
   queryRows,
 } from '../../../../src/entries/main-menu/catalogue/query.js';
-import { catalogEntry, MENU_PICTURE, TINY_FINGERPRINT } from '../../../support/catalog-maps.js';
+import { catalogEntry, MENU_PICTURE, TINY_CATALOG_FINGERPRINT } from '../../../support/catalog-maps.js';
 import { seats } from '../../../support/mock-catalogue-api.js';
 
 const catalogueRow = (
@@ -58,7 +58,7 @@ function installed(
   mapId: string,
   entryId: string,
   irVersion = IR,
-  fingerprint = TINY_FINGERPRINT,
+  fingerprint = TINY_CATALOG_FINGERPRINT,
   languages: readonly MapTextLanguage[] = ['pol'],
 ): InstalledMapRecord {
   return {
@@ -73,7 +73,7 @@ function installed(
     languages,
     index: {
       id: mapId,
-      fingerprint: TINY_FINGERPRINT,
+      fingerprint: TINY_CATALOG_FINGERPRINT,
       minimap: false,
       provenance: { kind: 'catalog', folder: entryId },
     },
@@ -137,10 +137,10 @@ describe('catalogue rows', () => {
     expect(status(mapEntry('x', {}, { languages: ['pol', 'chs'] }), [installed('x', 'x')])).toBe('updatable');
     expect(
       status(mapEntry('x', {}, { languages: ['pol', 'chs'] }), [
-        installed('x', 'x', IR, TINY_FINGERPRINT, ['pol', 'chs']),
+        installed('x', 'x', IR, TINY_CATALOG_FINGERPRINT, ['pol', 'chs']),
       ]),
     ).toBe('installed');
-    expect(status(converted('x'), [installed('x', 'x', IR, TINY_FINGERPRINT, ['pol', 'chs'])])).toBe(
+    expect(status(converted('x'), [installed('x', 'x', IR, TINY_CATALOG_FINGERPRINT, ['pol', 'chs'])])).toBe(
       'updatable',
     );
     expect(status(converted('x'), [installed('x', 'x', IR - 1)])).toBe('redownload');
@@ -246,7 +246,7 @@ describe('catalogue rows', () => {
 
 describe('catalogue rows against the shipped maps', () => {
   const OTHER = 'e'.repeat(64);
-  const shippedRow = (id: string, fingerprint = TINY_FINGERPRINT) => ({
+  const shippedRow = (id: string, fingerprint = TINY_CATALOG_FINGERPRINT) => ({
     id,
     fingerprint,
     picture: MENU_PICTURE,
@@ -293,7 +293,7 @@ describe('catalogue rows against the shipped maps', () => {
     const joined = {
       ...shippedRow('dolina', OTHER),
       joined: {
-        mainFingerprint: TINY_FINGERPRINT,
+        mainFingerprint: TINY_CATALOG_FINGERPRINT,
         subMaps: [{ id: 's1' as const, mapId: 'dolina_sub', folder: 'maps/community/Dolina_sub' }],
       },
     };

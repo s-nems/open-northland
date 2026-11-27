@@ -23,10 +23,11 @@ import {
 import { createRoomMapTransfer, type VerifiedMapDocuments } from '../../../src/content/transfer/index.js';
 import {
   API,
+  CATALOG_CONTENT_NAMES,
   catalogEntry,
   catalogServer,
   memoryInstalledStorage,
-  TINY_FINGERPRINT,
+  TINY_CATALOG_FINGERPRINT,
 } from '../../support/catalog-maps.js';
 
 const MAP_ID = 'cn-zatoka';
@@ -35,7 +36,12 @@ const ROOM: RoomSettings = {
   ...SETTINGS,
   world: { kind: 'map', mapId: MAP_ID },
   mapOrigin: 'catalog',
-  catalogMap: { entryId: MAP_ID, mapId: MAP_ID, fingerprint: TINY_FINGERPRINT, irVersion: IR_VERSION },
+  catalogMap: {
+    entryId: MAP_ID,
+    mapId: MAP_ID,
+    fingerprint: TINY_CATALOG_FINGERPRINT,
+    irVersion: IR_VERSION,
+  },
 };
 const SHIPPED_INDEX: typeof fetch = async (input) =>
   String(input) === '/maps-index.json' ? Response.json([]) : new Response(null, { status: 404 });
@@ -53,7 +59,12 @@ async function member(
   const { storage } = memoryInstalledStorage();
   const store = createInstalledMapStore(storage, { budget: null });
   if (options.installed)
-    await installCatalogEntry(ENTRY, { api: API, store, fetchImpl: catalogServer([ENTRY]) });
+    await installCatalogEntry(ENTRY, {
+      api: API,
+      store,
+      fetchImpl: catalogServer([ENTRY]),
+      names: CATALOG_CONTENT_NAMES,
+    });
   const source = async (mapId: string): Promise<MapSource | null> => {
     const record = (await store.list()).find((item) => item.mapId === mapId);
     return record === undefined
@@ -77,7 +88,13 @@ async function member(
   const errors: Error[] = [];
   const notices: ('show' | 'hide')[] = [];
   const catalogInstall = vi.fn((...[announced, services]: Parameters<typeof installAnnouncedCatalogMap>) =>
-    installAnnouncedCatalogMap(announced, { ...services, api: API, store, fetchImpl: options.server }),
+    installAnnouncedCatalogMap(announced, {
+      ...services,
+      api: API,
+      store,
+      fetchImpl: options.server,
+      names: CATALOG_CONTENT_NAMES,
+    }),
   );
   const transfer = createRoomMapTransfer({
     client: {
@@ -122,7 +139,10 @@ async function lobby(server: typeof fetch, origin: 'catalog' | 'user' = 'catalog
   const { catalogMap: _catalogMap, ...withoutCatalog } = ROOM;
   const settings = origin === 'catalog' ? ROOM : { ...withoutCatalog, mapOrigin: origin };
   a.send({ kind: 'createRoom', settings, seats: SEATS });
-  a.send({ kind: 'setCompatibility', compatibility: { ...TEST_COMPATIBILITY, map: TINY_FINGERPRINT } });
+  a.send({
+    kind: 'setCompatibility',
+    compatibility: { ...TEST_COMPATIBILITY, map: TINY_CATALOG_FINGERPRINT },
+  });
   b.send({ kind: 'joinRoom', roomId: a.last('room')?.room.id });
   b.send({ kind: 'setCompatibility', compatibility: { ...TEST_COMPATIBILITY, map: null } });
   const host = await member(a, 'Ania', { installed: true, server, origin });
@@ -141,9 +161,9 @@ describe('a catalogue map in a lobby', () => {
   it('reaches a member without it from the catalogue server, verified, without the relay', async () => {
     const { a, host, guest, run } = await lobby(catalogServer([ENTRY]));
     await run();
-    expect(host.verified.at(-1)?.fingerprint).toBe(TINY_FINGERPRINT);
+    expect(host.verified.at(-1)?.fingerprint).toBe(TINY_CATALOG_FINGERPRINT);
     expect(guest.catalogInstall).toHaveBeenCalledWith(ROOM.catalogMap, expect.anything());
-    expect(guest.verified.at(-1)?.fingerprint).toBe(TINY_FINGERPRINT);
+    expect(guest.verified.at(-1)?.fingerprint).toBe(TINY_CATALOG_FINGERPRINT);
     expect((await guest.store.list()).map((record) => record.mapId)).toEqual([MAP_ID]);
     expect(a.of('mapRequest')).toHaveLength(0);
     expect(guest.notices).toEqual(['show', 'hide']);
@@ -160,7 +180,7 @@ describe('a catalogue map in a lobby', () => {
     await run();
     expect(a.of('mapRequest')).toEqual([{ kind: 'mapRequest', from: 'Bartek' }]);
     expect(b.last('blob')).toMatchObject({ type: 'map', from: 'Ania' });
-    expect(guest.verified.at(-1)?.fingerprint).toBe(TINY_FINGERPRINT);
+    expect(guest.verified.at(-1)?.fingerprint).toBe(TINY_CATALOG_FINGERPRINT);
     // The unreachable catalogue never downloaded a map, so only the relayed blob's verify shows.
     expect(guest.notices).toEqual(['show', 'hide']);
     expect([...host.errors, ...guest.errors]).toEqual([]);
@@ -173,7 +193,7 @@ it('delivers a locally imported user map through the relay without consulting th
   expect(host.catalogInstall).not.toHaveBeenCalled();
   expect(guest.catalogInstall).not.toHaveBeenCalled();
   expect(b.last('blob')).toMatchObject({ type: 'map', from: 'Ania' });
-  expect(guest.verified.at(-1)?.fingerprint).toBe(TINY_FINGERPRINT);
+  expect(guest.verified.at(-1)?.fingerprint).toBe(TINY_CATALOG_FINGERPRINT);
   expect([...host.errors, ...guest.errors]).toEqual([]);
   // The creator deposits its own map once, and the relay serves it without asking the creator again.
   expect(host.deposits()).toBe(1);

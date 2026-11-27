@@ -10,6 +10,7 @@ import { catalogueView, initialCatalogueMemory } from '../../../../src/entries/m
 import { messages } from '../../../../src/i18n/index.js';
 import {
   API,
+  CATALOG_CONTENT_NAMES,
   catalogEntry,
   catalogServer,
   memoryInstalledStorage,
@@ -159,6 +160,7 @@ it.each(['list', 'sources'] as const)(
       api: API,
       store,
       fetchImpl: catalogServer(entries),
+      names: CATALOG_CONTENT_NAMES,
     });
     vi.spyOn(sources, 'installedMapStore').mockReturnValue(store);
     const { view } = await mounted();
@@ -267,11 +269,13 @@ it('keeps the remembered installed selection until the library loads', async () 
     api: API,
     store,
     fetchImpl: catalogServer(entries),
+    names: CATALOG_CONTENT_NAMES,
   });
   await sources.installCatalogEntry(catalogEntry('cn-00'), {
     api: API,
     store,
     fetchImpl: catalogServer(entries),
+    names: CATALOG_CONTENT_NAMES,
   });
   vi.spyOn(sources, 'installedMapStore').mockReturnValue(store);
   const memory = initialCatalogueMemory();

@@ -30,14 +30,17 @@ import { verifyMapDocuments } from '../../../src/content/transfer/index.js';
 import {
   API,
   briefingDocument,
+  CATALOG_CONTENT_NAMES,
   catalogEntry,
   catalogServer,
   memoryInstalledStorage,
   metaDocument,
   scriptDocument,
   stringsDocument,
+  TINY_CATALOG_FINGERPRINT,
   TINY_FINGERPRINT,
   TINY_MAP,
+  tinyMapOf,
 } from '../../support/catalog-maps.js';
 import { silentOggOpus } from '../../support/ogg-opus.js';
 
@@ -97,10 +100,10 @@ function subMapFiles(mapId: string, strings = stringsDocument(mapId)): Record<st
 }
 
 /** The rules fingerprint the catalogue lists map `mapId` by when it holds the {@link subMapFiles}:
- *  the tiny terrain without a script, and its sub-map `s1`. */
+ *  the tiny terrain with an empty script, and its sub-map `s1`. */
 function withSubMapFingerprint(mapId: string): string {
   const tiny = decodeTerrain(TerrainDocument.parse(TINY_MAP));
-  return mapRulesFingerprint({ terrain: tiny, script: null }, [
+  return mapRulesFingerprint({ terrain: tiny, script: ScriptDocument.parse(scriptDocument(mapId)) }, [
     { id: 's1', terrain: tiny, script: ScriptDocument.parse(scriptDocument(mapId)) },
   ]);
 }
@@ -116,6 +119,12 @@ function listedEntry(mapId: string, fingerprint: string) {
   }));
   return { ...entry, conversion: { ...entry.conversion, maps } };
 }
+
+/** The install, its maps checked against the names a converted map's warnings read. */
+const installChecked = (...[entry, options]: Parameters<typeof installCatalogEntry>) =>
+  installCatalogEntry(entry, { names: CATALOG_CONTENT_NAMES, ...options });
+const announcedChecked = (...[announced, services]: Parameters<typeof installAnnouncedCatalogMap>) =>
+  installAnnouncedCatalogMap(announced, { names: CATALOG_CONTENT_NAMES, ...services });
 
 function store() {
   const memory = memoryInstalledStorage();
@@ -173,18 +182,18 @@ describe('installing a catalogue entry', () => {
     const suffix = `.asset-${pictureAsset.id}.png`;
     const meta = { 'cn-picture.meta.json': metaDocument('cn-picture', { assets: [pictureAsset] }) };
     const missing = catalogServer([entry], meta);
-    await expect(installCatalogEntry(entry, { api: API, store: target, fetchImpl: missing })).rejects.toThrow(
+    await expect(installChecked(entry, { api: API, store: target, fetchImpl: missing })).rejects.toThrow(
       /404/,
     );
     expect(records.size).toBe(0);
     const unlike = catalogServer([entry], { ...meta, [`cn-picture${suffix}`]: new Uint8Array(PNG.length) });
-    await expect(installCatalogEntry(entry, { api: API, store: target, fetchImpl: unlike })).rejects.toThrow(
+    await expect(installChecked(entry, { api: API, store: target, fetchImpl: unlike })).rejects.toThrow(
       /listing/,
     );
     expect(records.size).toBe(0);
     const valid = catalogServer([entry], { ...meta, [`cn-picture${suffix}`]: PNG });
     const progress = vi.fn();
-    await installCatalogEntry(entry, { api: API, store: target, fetchImpl: valid, onProgress: progress });
+    await installChecked(entry, { api: API, store: target, fetchImpl: valid, onProgress: progress });
     expect(files.get(`cn-picture${suffix}`)).toEqual(new Uint8Array(PNG));
     expect(progress).toHaveBeenLastCalledWith({ done: 6, total: 6 });
   });
@@ -205,7 +214,7 @@ describe('installing a catalogue entry', () => {
       return new Response(null, { status: 404 });
     };
     await expect(
-      installCatalogEntry(entry, { api: API, store: target, fetchImpl: server, onProgress: progress }),
+      installChecked(entry, { api: API, store: target, fetchImpl: server, onProgress: progress }),
     ).rejects.toThrow(/500/);
     expect(signals).toHaveLength(5);
     expect(signals.every((signal) => signal.aborted)).toBe(true);
@@ -214,7 +223,7 @@ describe('installing a catalogue entry', () => {
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(progress).toHaveBeenCalledTimes(callsAfterFailure);
     expect(records.size).toBe(0);
-    await installCatalogEntry(entry, { api: API, store: target, fetchImpl: catalogServer([entry]) });
+    await installChecked(entry, { api: API, store: target, fetchImpl: catalogServer([entry]) });
     expect([...records.keys()]).toEqual(['cn-a']);
   });
 
@@ -223,7 +232,7 @@ describe('installing a catalogue entry', () => {
     const { store: target, records } = store();
     const controller = new AbortController();
     await expect(
-      installCatalogEntry(entry, {
+      installChecked(entry, {
         api: API,
         store: target,
         fetchImpl: catalogServer([entry]),
@@ -245,17 +254,17 @@ describe('installing a catalogue entry', () => {
       'cn-pack.meta.json': metaDocument('cn-pack', { picture: pictureAsset.id, assets: [pictureAsset] }),
       [`cn-pack${picture}`]: PNG,
     });
-    const installed = await installCatalogEntry(entry, {
+    const installed = await installChecked(entry, {
       api: API,
       store: target,
       fetchImpl: server,
       onProgress: progress,
       now: () => 5,
     });
-    const documents = ['.json', '.meta.json', '.strings.json', '.briefing.json'];
+    const documents = ['.json', '.script.json', '.meta.json', '.strings.json', '.briefing.json'];
     expect(installed.map((item) => [item.mapId, item.fingerprint, item.irVersion, item.suffixes])).toEqual([
-      ['cn-pack', TINY_FINGERPRINT, IR_VERSION, [...documents, picture]],
-      ['cn-pack-2', TINY_FINGERPRINT, IR_VERSION, documents],
+      ['cn-pack', TINY_CATALOG_FINGERPRINT, IR_VERSION, [...documents, picture]],
+      ['cn-pack-2', TINY_CATALOG_FINGERPRINT, IR_VERSION, documents],
     ]);
     expect(installed[0]?.index.provenance).toEqual({ kind: 'catalog', folder: 'cn-pack' });
     expect([...records.keys()]).toEqual(['cn-pack', 'cn-pack-2']);
@@ -271,7 +280,7 @@ describe('installing a catalogue entry', () => {
     const { store: target, records, files } = store();
     const progress = vi.fn();
     const server = catalogServer([entry], { ...meta, ...subMap });
-    const [record] = await installCatalogEntry(entry, {
+    const [record] = await installChecked(entry, {
       api: API,
       store: target,
       fetchImpl: server,
@@ -301,7 +310,7 @@ describe('installing a catalogue entry', () => {
     ]) {
       const { store: other, records: none } = store();
       await expect(
-        installCatalogEntry(entry, {
+        installChecked(entry, {
           api: API,
           store: other,
           fetchImpl: catalogServer([entry], { ...meta, ...served }),
@@ -317,7 +326,7 @@ describe('installing a catalogue entry', () => {
     });
     const { store: other, records: none } = store();
     await expect(
-      installCatalogEntry(entry, {
+      installChecked(entry, {
         api: API,
         store: other,
         fetchImpl: catalogServer([entry], { 'cn-deep.meta.json': twice, ...subMap }),
@@ -334,7 +343,7 @@ describe('installing a catalogue entry', () => {
     };
     const install = (fingerprint: string, served: Record<string, unknown> = files) => {
       const entry = listedEntry('cn-deep', fingerprint);
-      return installCatalogEntry(entry, {
+      return installChecked(entry, {
         api: API,
         store: store().store,
         fetchImpl: catalogServer([entry], served),
@@ -365,16 +374,35 @@ describe('installing a catalogue entry', () => {
         (bytes, document) => bytes + JSON.stringify(document).length,
         0,
       );
-    // The documents the server fills in itself: the terrain and the briefing, and no script.
-    const own = { terrain: TINY_MAP, briefing: briefingDocument('cn-big') };
+    // The documents the server fills in itself: the terrain, the script and the briefing.
+    const own = {
+      terrain: tinyMapOf('cn-big'),
+      script: scriptDocument('cn-big'),
+      briefing: briefingDocument('cn-big'),
+    };
     const padding = MAX_MAP_DOCUMENT_BYTES - sizeOf(own) - sizeOf(served(0));
     const { store: target, records } = store();
     const install = (documents: Record<string, unknown>) =>
-      installCatalogEntry(entry, { api: API, store: target, fetchImpl: catalogServer([entry], documents) });
-    await expect(install(served(padding + 1))).rejects.toThrow(/together/);
+      installChecked(entry, { api: API, store: target, fetchImpl: catalogServer([entry], documents) });
+    await expect(install(served(padding + 1))).rejects.toThrow(/size/);
     expect(records.size).toBe(0);
     await install(served(padding));
     expect([...records.keys()]).toEqual(['cn-big']);
+  });
+
+  it("refuses a map the game's loader would refuse at its start, past the documents' shapes", async () => {
+    const entry = catalogEntry('cn-twice');
+    const seat = { seat: 0, type: 'human', tribe: 'viking', colour: 'blue' } as const;
+    const twice = scriptDocument('cn-twice', { seats: [seat, seat] });
+    const { store: target, records } = store();
+    await expect(
+      installChecked(entry, {
+        api: API,
+        store: target,
+        fetchImpl: catalogServer([entry], { 'cn-twice.script.json': twice }),
+      }),
+    ).rejects.toThrow(/refused at identity/);
+    expect(records.size).toBe(0);
   });
 
   it('records the languages the catalogue lists, the ones an update compares', async () => {
@@ -384,7 +412,7 @@ describe('installing a catalogue entry', () => {
     const maps = base.conversion.maps.map((map) => ({ ...map, languages }));
     const entry = { ...base, conversion: { ...base.conversion, maps } };
     const { store: target } = store();
-    const installed = await installCatalogEntry(entry, {
+    const installed = await installChecked(entry, {
       api: API,
       store: target,
       fetchImpl: catalogServer([entry], {
@@ -401,7 +429,7 @@ describe('installing a catalogue entry', () => {
     if (other.conversion?.verdict !== 'ok') throw new Error('fixture');
     const older = { ...other, conversion: { ...other.conversion, irVersion: IR_VERSION - 1 } };
     await expect(
-      installCatalogEntry(older, { api: API, store: target, fetchImpl: catalogServer([older]) }),
+      installChecked(older, { api: API, store: target, fetchImpl: catalogServer([older]) }),
     ).rejects.toThrow(CatalogInstallError);
     const lying = {
       ...other,
@@ -411,15 +439,15 @@ describe('installing a catalogue entry', () => {
       },
     };
     await expect(
-      installCatalogEntry(lying, { api: API, store: target, fetchImpl: catalogServer([lying]) }),
+      installChecked(lying, { api: API, store: target, fetchImpl: catalogServer([lying]) }),
     ).rejects.toThrow(/fingerprint/);
     const broken = catalogServer([other], { 'cn-a.strings.json': { pol: 'not a table' } });
-    await expect(installCatalogEntry(other, { api: API, store: target, fetchImpl: broken })).rejects.toThrow(
-      /build/,
+    await expect(installChecked(other, { api: API, store: target, fetchImpl: broken })).rejects.toThrow(
+      /refused at parse/,
     );
     const pending = catalogEntry('cn-p', [], { conversion: { verdict: 'pending' } });
     await expect(
-      installCatalogEntry(pending, { api: API, store: target, fetchImpl: catalogServer([]) }),
+      installChecked(pending, { api: API, store: target, fetchImpl: catalogServer([]) }),
     ).rejects.toThrow(/no converted maps/);
     expect(records.size).toBe(0);
   });
@@ -429,7 +457,7 @@ describe('installing a catalogue entry', () => {
     const recording = `.asset-${recordingAsset.id}.ogg`;
     const meta = { 'cn-voiced.meta.json': metaDocument('cn-voiced', { assets: [recordingAsset] }) };
     const { store: target, files } = store();
-    const [record] = await installCatalogEntry(entry, {
+    const [record] = await installChecked(entry, {
       api: API,
       store: target,
       fetchImpl: catalogServer([entry], { ...meta, [`cn-voiced${recording}`]: RECORDING }),
@@ -441,7 +469,7 @@ describe('installing a catalogue entry', () => {
     const long: typeof fetch = async (input) =>
       String(input).endsWith('.ogg') ? streamed(ASSET_MAX_BYTES['audio/ogg'] + 1) : documents(input);
     const { store: other, records } = store();
-    await expect(installCatalogEntry(entry, { api: API, store: other, fetchImpl: long })).rejects.toThrow(
+    await expect(installChecked(entry, { api: API, store: other, fetchImpl: long })).rejects.toThrow(
       /size limit/,
     );
     expect(records.size).toBe(0);
@@ -451,7 +479,7 @@ describe('installing a catalogue entry', () => {
     const lyingFile = { [`cn-voiced.asset-${lying.id}.ogg`]: LYING_RECORDING };
     const { store: third, records: none } = store();
     await expect(
-      installCatalogEntry(entry, {
+      installChecked(entry, {
         api: API,
         store: third,
         fetchImpl: catalogServer([entry], { ...lyingMeta, ...lyingFile }),
@@ -465,27 +493,27 @@ describe('installing a catalogue entry', () => {
     const announced = {
       entryId: 'cn-a',
       mapId: 'cn-a',
-      fingerprint: TINY_FINGERPRINT,
+      fingerprint: TINY_CATALOG_FINGERPRINT,
       irVersion: IR_VERSION,
     };
     const services = { api: API, fetchImpl: catalogServer([entry]) };
     const { store: target } = store();
-    expect((await installAnnouncedCatalogMap(announced, { ...services, store: target }))?.fingerprint).toBe(
-      TINY_FINGERPRINT,
+    expect((await announcedChecked(announced, { ...services, store: target }))?.fingerprint).toBe(
+      TINY_CATALOG_FINGERPRINT,
     );
     expect(
-      await installAnnouncedCatalogMap(
+      await announcedChecked(
         { ...announced, fingerprint: 'e'.repeat(64) },
         { ...services, store: store().store },
       ),
     ).toBeNull();
     expect(
-      await installAnnouncedCatalogMap(
+      await announcedChecked(
         { ...announced, irVersion: IR_VERSION + 1 },
         { ...services, store: store().store },
       ),
     ).toBeNull();
-    expect(await installAnnouncedCatalogMap(announced, { ...services, store: null })).toBeNull();
+    expect(await announcedChecked(announced, { ...services, store: null })).toBeNull();
   });
 
   it("installs a room's announced map with a sub-map by the catalogue's fingerprint, for the room to match", async () => {
@@ -494,12 +522,12 @@ describe('installing a catalogue entry', () => {
     const meta = metaDocument('cn-deep', { subMaps: [{ id: 's1', ...LISTED_SUB_MAP }] });
     const fetchImpl = catalogServer([entry], { 'cn-deep.meta.json': meta, ...subMapFiles('cn-deep') });
     const announced = { entryId: 'cn-deep', mapId: 'cn-deep', fingerprint, irVersion: IR_VERSION };
-    const installed = await installAnnouncedCatalogMap(announced, {
+    const installed = await announcedChecked(announced, {
       api: API,
       fetchImpl,
       store: store().store,
     });
-    const room = verifyMapDocuments('cn-deep', TINY_MAP, null, {
+    const room = verifyMapDocuments('cn-deep', TINY_MAP, scriptDocument('cn-deep'), {
       strings: null,
       briefing: null,
       meta,

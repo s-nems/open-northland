@@ -28,6 +28,7 @@ import {
 } from '@open-northland/data/map-format';
 import { diag } from '../../diag/index.js';
 import { messages } from '../../i18n/index.js';
+import { loadIr } from '../ir/load.js';
 import type { ContentIr } from '../ir/rows.js';
 import { type ContentFetch, contentFetch } from '../url.js';
 
@@ -77,6 +78,12 @@ export function mapContentNamesOf(ir: ContentIr): MapContentNames | null {
     gfxPatternPointTypes,
     trianglePatternTypes,
   });
+}
+
+/** The names of the content the page serves, null without content or its ground rows. */
+export async function servedContentNames(): Promise<MapContentNames | null> {
+  const ir = await loadIr();
+  return ir === null ? null : mapContentNamesOf(ir);
 }
 
 /** The game's terrain of a decoded map: its computed lanes over the content's ground rows. */

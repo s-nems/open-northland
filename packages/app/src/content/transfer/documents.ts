@@ -189,10 +189,10 @@ function retainedOf(handle: VerifiedMapDocuments): Retained {
  * What the game's loader makes of the room copy `handle` holds, against the content `names`: the first
  * stage that refuses it, null for a map it plays. Every member reads the same documents against the
  * same content in the same stage order, so all reach one verdict, whatever their language. A document
- * the handle holds none of is missing, and files a room delivered are checked as an install checks them.
+ * the handle holds none of is missing; the files a room delivered were checked when they arrived.
  */
 export function roomCopyRefusal(handle: VerifiedMapDocuments, names: MapContentNames): StageRefusals | null {
-  const { raw, assets } = retainedOf(handle);
+  const { raw } = retainedOf(handle);
   const text = (value: unknown): string | undefined => (value === null ? undefined : JSON.stringify(value));
   const checked = validateMap(
     {
@@ -204,7 +204,7 @@ export function roomCopyRefusal(handle: VerifiedMapDocuments, names: MapContentN
         briefing: text(raw.briefing),
         meta: text(raw.meta),
       },
-      assets: assets.kind === 'delivered' ? assets.files : null,
+      assets: null,
     },
     names,
   );

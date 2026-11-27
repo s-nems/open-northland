@@ -1,3 +1,4 @@
+import * as format from '@open-northland/data/map-format';
 import type { RoomView } from '@open-northland/net-protocol';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { createInstalledMapStore, installCatalogEntry } from '../../../src/content/map-source/index.js';
@@ -9,6 +10,7 @@ import {
 } from '../../../src/content/transfer/index.js';
 import {
   API,
+  CATALOG_CONTENT_NAMES,
   catalogEntry,
   catalogServer,
   memoryInstalledStorage,
@@ -85,6 +87,12 @@ it('paints the notice before a delivered map is verified and takes it down after
 });
 
 it('lets a downloaded catalogue map paint its notice before the verify', async () => {
+  // The install checks a map with the format's validator.
+  const realValidate = format.validateMap;
+  vi.spyOn(format, 'validateMap').mockImplementation((...args) => {
+    steps.push('verify');
+    return realValidate(...args);
+  });
   const { storage } = memoryInstalledStorage();
   const store = createInstalledMapStore(storage, { budget: null });
   await installCatalogEntry(catalogEntry('cn-zatoka'), {
@@ -92,6 +100,7 @@ it('lets a downloaded catalogue map paint its notice before the verify', async (
     store,
     fetchImpl: catalogServer([catalogEntry('cn-zatoka')]),
     beforeVerify: async () => void steps.push('notice'),
+    names: CATALOG_CONTENT_NAMES,
   });
   expect(steps).toEqual(['notice', 'verify']);
 });
