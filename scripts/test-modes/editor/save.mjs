@@ -1,11 +1,14 @@
-// The save's part of the editor pass: the map the pass edited is a copy of the game's, so the first
-// save says so before it stores it and names the copy, typing a field has not committed counts as
-// unsaved, nothing saves on its own without an edit, a later edit saves on its own and a reload keeps
-// it, the copy opens again from the library, the game lists it and plays it with the edit in it, a
-// refused autosave shows „Nie zapisano” once and saves again once there is room, „Moje mapy” lists the
-// copy, duplicates it, moves the duplicate into the bin and back, a save after the map left the
-// library says so, and its save as a new map holds the editor until the new map opens. The copies leave
-// the library at the end, so the game's maps stay untouched and the next run starts as this one did.
+// The save's part of the editor pass: the map the pass edited is a copy of the game's, which shows
+// its unsaved changes once edited; the first Ctrl+S stores it under its copy name and says it saves
+// itself from then on; typing a field has not committed counts as unsaved, nothing saves on its own
+// without an edit, a later edit saves on its own and a reload keeps it, the copy opens again from the
+// library, the game lists it and plays it with the edit in it, a refused autosave shows „Nie
+// zapisano” once and saves again once there is room, „Moje mapy” lists the copy, duplicates it, moves
+// the duplicate into the bin and back and Esc closes only its innermost dialog, a map moved into the
+// bin elsewhere says so and saves again once it is back or with „Przywróć i zapisz”, a save after the
+// map left the library says so, and its save as a new map holds the editor until the new map opens.
+// The copies leave the library at the end, so the game's maps stay untouched and the next run starts
+// as this one did.
 import { frames } from './page.mjs';
 import { PLAYERS_TABS } from './players.mjs';
 import { CHANGED_SUFFIX, holdsSoon } from './steps.mjs';
@@ -175,23 +178,28 @@ export async function passSave(pass) {
   const { page, fail, shot, shotFile, result } = pass;
   const mapId = result.mapId;
   const before = { ...(await page.evaluate(saveState)), title: (await page.evaluate(shownTitle)).title };
-  if (before.stored || before.shown !== 'copy' || !UUID.test(before.mapId) || before.opened !== mapId)
+  const copyMarks = ['copy', 'copyChanged'];
+  if (
+    before.stored ||
+    !copyMarks.includes(before.shown) ||
+    !UUID.test(before.mapId) ||
+    before.opened !== mapId
+  )
     fail(`save: a game map does not open as a copy the library lacks (${JSON.stringify(before)})`);
   if ((await page.evaluate(libraryRecords, DATABASE)).length > 0)
     fail('save: the library is not empty at the start');
   // Not renamed: the copy keeps the game map's title, so its first save gives it a copy name.
   await page.evaluate(editMap, { suffix: '', height: RAISED_TO });
+  // An edited copy counts what nothing keeps yet.
+  const edited = await page.evaluate(() => document.querySelector('.editor-save')?.dataset.state ?? null);
+  if (edited !== 'copyChanged') fail(`save: an edited copy does not show its unsaved changes (${edited})`);
+  await shot('save-copy-edited');
 
-  // The first Ctrl+S of a copy says what the save will do and stores nothing yet.
+  // The first Ctrl+S of a copy saves it at once, and its toast says it saves itself from now on.
   await page.keyboard.press('Control+s');
-  const notice = page.locator('.editor-savestate:visible');
-  if ((await notice.count()) === 0 || ((await notice.textContent()) ?? '').trim() === '')
-    fail('save: the first save of a copy does not say it is a copy');
-  if ((await page.evaluate(libraryRecords, DATABASE)).length > 0)
-    fail('save: the copy is stored before the author was told');
-  await shot('save-copy-notice');
-  await page.keyboard.press('Control+s');
-  if (!(await holdsSoon(page, savedNow))) fail('save: the save does not end');
+  if (!(await holdsSoon(page, savedNow))) fail('save: the first save of a copy does not end');
+  if (!(await page.evaluate(shownTitle)).toast.includes('Od teraz zapisuje się sama'))
+    fail("save: the toast of a copy's first save does not say it saves itself from now on");
   await frames(page);
   const saved = await page.evaluate(saveState);
   // The first save names the copy as one: the top bar and the toast say the new name.
@@ -241,6 +249,7 @@ export async function passSave(pass) {
   await passGame(page, { fail, shotFile, mapId: saved.mapId, edited: again, subMap });
   await passRefusedAutosave(page, { fail, shot });
   await passLibrary(page, { fail, shot, mapId: saved.mapId });
+  await passBinned(page, { fail, shot, mapId: saved.mapId });
 
   // Once another window removed the map, a save says it is gone and offers only a new map.
   if (!(await page.evaluate(removeRecord, { database: DATABASE, mapId: saved.mapId })))
@@ -585,6 +594,15 @@ async function passLibrary(page, { fail, shot, mapId }) {
     fail('save: the keyboard fell to the page body after „Usuń”');
   await shot('library-binned');
   await page.locator('.editor-library__bin').click();
+  // Esc closes the innermost dialog alone: the question, never the library under it.
+  await page.locator('.editor-library__binhead button').click();
+  await page.keyboard.press('Escape');
+  const kept = await page.evaluate(() => ({
+    library: document.querySelector('dialog.editor-library[open]') !== null,
+    dialogs: document.querySelectorAll('dialog[open]').length,
+  }));
+  if (!kept.library || kept.dialogs !== 1)
+    fail(`save: Esc in a question of „Moje mapy” closes more than it (${JSON.stringify(kept)})`);
   await card(duplicate).getByRole('button', { name: 'Przywróć' }).click();
   let restored = false;
   for (let tries = 0; tries < RESTORE_TRIES && !restored; tries++) {
@@ -597,4 +615,95 @@ async function passLibrary(page, { fail, shot, mapId }) {
     () => document.activeElement?.classList.contains('editor-top__library') === true,
   );
   if (!back) fail('save: closing „Moje mapy” does not give the keyboard back to its button');
+}
+
+/** Moves the map into the bin or takes it out, as another window does: its record at a new revision. */
+const setBinned = ({ database, mapId, binnedAt }) =>
+  new Promise((resolve) => {
+    const opening = indexedDB.open(database);
+    opening.onerror = () => resolve(false);
+    opening.onsuccess = () => {
+      const db = opening.result;
+      const txn = db.transaction('records', 'readwrite');
+      const records = txn.objectStore('records');
+      const read = records.get(mapId);
+      read.onsuccess = () => {
+        const record = read.result;
+        if (record?.editor === undefined) return;
+        records.put(
+          { ...record, revision: crypto.randomUUID(), editor: { ...record.editor, binnedAt } },
+          mapId,
+        );
+      };
+      txn.oncomplete = () => {
+        db.close();
+        resolve(true);
+      };
+      txn.onerror = () => resolve(false);
+    };
+  });
+
+const refusedAs = (kind) => window.__opennorthlandEditor.saver.failure?.kind === kind;
+
+/** A map another window moved into the bin: an autosave says it is there and offers „Przywróć i
+ *  zapisz”; once another window takes it out the next edit saves on its own; moved in again, „Przywróć
+ *  i zapisz” takes it out with the edits. */
+async function passBinned(page, { fail, shot, mapId }) {
+  const now = await page.evaluate(() => Date.now());
+  await page.evaluate(setBinned, { database: DATABASE, mapId, binnedAt: now });
+  await page.evaluate(editMap, { suffix: '', height: RAISED_TO - 6 });
+  if (
+    !(await page.waitForFunction(refusedAs, 'binned', { timeout: AUTOSAVE_TIMEOUT_MS }).then(
+      () => true,
+      () => false,
+    ))
+  ) {
+    fail('save: a save of a map moved into the bin does not say it is in the bin');
+    return;
+  }
+  await page.locator('.editor-save').click();
+  const offered = await page
+    .locator('.editor-savestate:visible .editor-savestate__actions button')
+    .allTextContents();
+  if (!offered.includes('Przywróć i zapisz'))
+    fail(`save: a map in the bin offers no „Przywróć i zapisz” (${offered.join(', ')})`);
+  await shot('save-binned');
+  await page.keyboard.press('Escape');
+  // Another window takes it out of the bin: the next edit saves on its own.
+  await page.evaluate(setBinned, { database: DATABASE, mapId, binnedAt: null });
+  await page.evaluate(editMap, { suffix: '', height: RAISED_TO - 7 });
+  const savedAgain = await page
+    .waitForFunction(() => window.__opennorthlandEditor.saver.status === 'saved', null, {
+      timeout: AUTOSAVE_TIMEOUT_MS,
+    })
+    .then(
+      () => true,
+      () => false,
+    );
+  if (!savedAgain) fail('save: a map taken out of the bin elsewhere does not save again');
+  // Moved in again: „Przywróć i zapisz” takes it out with the edits.
+  await page.evaluate(setBinned, { database: DATABASE, mapId, binnedAt: now });
+  await page.evaluate(editMap, { suffix: '', height: RAISED_TO - 8 });
+  if (
+    !(await page.waitForFunction(refusedAs, 'binned', { timeout: AUTOSAVE_TIMEOUT_MS }).then(
+      () => true,
+      () => false,
+    ))
+  ) {
+    fail('save: a map moved into the bin again does not say so');
+    return;
+  }
+  await page.locator('.editor-save').click();
+  await page.locator('.editor-savestate:visible button', { hasText: 'Przywróć i zapisz' }).click();
+  const back = await page
+    .waitForFunction(() => window.__opennorthlandEditor.saver.status === 'saved', null, {
+      timeout: AUTOSAVE_TIMEOUT_MS,
+    })
+    .then(
+      () => true,
+      () => false,
+    );
+  const facts = await binnedOf(page);
+  if (!back || !facts.includes(`${mapId}:-`))
+    fail(`save: „Przywróć i zapisz” does not take the map out of the bin (${facts.join(', ')})`);
 }
