@@ -124,7 +124,8 @@ export function commitResize(model: MapModel, history: History, rules: GroundRul
   const named: EditStep = { name: step, stage: 'terrain' };
   history.begin(step);
   try {
-    const replaced = model.replaceTerrain(subMap, resize.terrain, named);
+    const moved = { columns: resize.frame.west, rows: resize.frame.north };
+    const replaced = model.replaceTerrain(subMap, resize.terrain, named, moved);
     let settled: Change | null;
     try {
       settled = settledGround(model, subMap, resize, rules, named);

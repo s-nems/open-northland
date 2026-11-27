@@ -16,7 +16,7 @@ import type {
 } from '@open-northland/editor/model';
 
 /** One document as it changed since the save before: a value document whole, a terrain as the lanes
- *  and dictionaries that changed, each whole, with its fish. */
+ *  and dictionaries that changed, each whole, with its size, which a resize changes, and its fish. */
 export type PostedChange =
   | { readonly subMap: null; readonly document: 'meta'; readonly meta: MetaDocument }
   | {
@@ -29,6 +29,8 @@ export type PostedChange =
   | {
       readonly subMap: SubMapId | null;
       readonly document: 'terrain';
+      readonly width: number;
+      readonly height: number;
       readonly lanes: Partial<TerrainLanes>;
       readonly names: Partial<TerrainNames>;
       readonly fish: EditorTerrain['fish'];

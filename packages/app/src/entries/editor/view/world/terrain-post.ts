@@ -53,7 +53,6 @@ export interface TerrainOutbox {
 }
 
 export function createTerrainOutbox(model: MapModel): TerrainOutbox {
-  const terrain = model.main.terrain;
   let whole = true;
   /** Each changed lane's row length and the box it changed in. */
   const boxes = new Map<TerrainLane, { readonly stride: number; readonly bounds: Bounds }>();
@@ -68,20 +67,28 @@ export function createTerrainOutbox(model: MapModel): TerrainOutbox {
     return box.bounds;
   };
   const stop = model.listen((change) => {
+    if (change.subMap !== null) return;
+    // A terrain put in place whole, as a resize does, crosses whole again.
+    if (change.kind === 'terrain') {
+      whole = true;
+      boxes.clear();
+      renamed.clear();
+      fished = false;
+    }
     // Until the whole terrain is taken, it holds every change.
-    if (change.subMap !== null || whole) return;
+    if (whole) return;
     if (change.kind === 'names') renamed.add(change.dictionary);
     else if (change.kind === 'fish') fished = true;
     else if (change.kind === 'cells') {
       const { minCol, maxCol, minRow, maxRow } = change.box;
-      include(boundsOf(change.lane, terrain.width), minCol, maxCol, minRow, maxRow);
+      include(boundsOf(change.lane, model.main.terrain.width), minCol, maxCol, minRow, maxRow);
     } else if (change.kind === 'nodes') {
       const { minHx, maxHx, minHy, maxHy } = change.box;
-      include(boundsOf(change.lane, terrain.width * HALF_CELLS_PER_CELL), minHx, maxHx, minHy, maxHy);
+      include(boundsOf(change.lane, model.main.terrain.width * HALF_CELLS_PER_CELL), minHx, maxHx, minHy, maxHy);
     }
   });
   const rowsOf = (lane: TerrainLane, stride: number, { minX, maxX, minY, maxY }: Bounds): LanePatch => {
-    const from = terrain.lanes[lane];
+    const from = model.main.terrain.lanes[lane];
     const columns = maxX - minX + 1;
     const values = from.slice(0, columns * (maxY - minY + 1));
     for (let y = minY; y <= maxY; y++) {
@@ -91,6 +98,7 @@ export function createTerrainOutbox(model: MapModel): TerrainOutbox {
   };
   return {
     take() {
+      const { terrain } = model.main;
       if (whole) {
         whole = false;
         return { kind: 'whole', terrain };

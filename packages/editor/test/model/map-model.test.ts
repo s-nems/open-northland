@@ -290,16 +290,19 @@ describe('map model', () => {
     model.listen((change) => heard.push(change));
     const generation = model.generation;
     const grown = movedTerrain(before, resizeFrame(before, { width: 61, height: 62, anchor: 'nw' })).terrain;
-    const change = model.replaceTerrain(null, grown, STROKE);
+    const change = model.replaceTerrain(null, grown, STROKE, { columns: 0, rows: 2 });
 
     expect([model.main.terrain.width, model.main.terrain.lanes]).toEqual([61, grown.lanes]);
-    expect(heard).toEqual([{ kind: 'terrain', subMap: null, parts: ['terrain', 'objects'] }]);
+    expect(heard).toEqual([
+      { kind: 'terrain', subMap: null, moved: { columns: 0, rows: 2 }, parts: ['terrain', 'objects'] },
+    ]);
     const [edited] = model.edited(generation);
     expect(edited?.lanes).toHaveLength(Object.keys(before.lanes).length);
     expect(edited?.dictionaries).toEqual(['materials', 'patterns', 'transitions', 'objects']);
     expect(change.bytes).toBeGreaterThan(grown.lanes.objectType.byteLength);
     change.revert();
     expect(model.main.terrain).toBe(before);
+    expect(heard.at(-1)).toMatchObject({ kind: 'terrain', moved: { columns: 0, rows: -2 } });
     change.apply();
     expect(model.main.terrain.lanes.objectType).toBe(grown.lanes.objectType);
     expect(() => change.apply()).toThrow('alternate');
@@ -308,7 +311,9 @@ describe('map model', () => {
   it('refuses to replace a terrain while an edit of it is open', () => {
     const model = openFixtureModel();
     const edit = model.editTerrain(null);
-    expect(() => model.replaceTerrain(null, model.main.terrain, STROKE)).toThrow('edit is open');
+    expect(() => model.replaceTerrain(null, model.main.terrain, STROKE, { columns: 0, rows: 0 })).toThrow(
+      'edit is open',
+    );
     edit.finish(STROKE);
   });
 });

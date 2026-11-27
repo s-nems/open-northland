@@ -15,7 +15,7 @@ import {
 } from '@open-northland/data/map-format';
 import type { Change } from '../history/index.js';
 import { type AssetFiles, createAssetFiles } from './asset-files.js';
-import type { ModelChange, TerrainChange } from './changes.js';
+import type { CellShift, ModelChange, TerrainChange } from './changes.js';
 import type { ModelPart } from './parts.js';
 import {
   DICTIONARY_PARTS,
@@ -91,14 +91,15 @@ export interface MapModel extends MapContent {
   /** Starts the one edit of the terrain that may be open at a time. */
   editTerrain(subMap: SubMapId | null): TerrainEdit;
   /**
-   * Puts `terrain`, of any size and with the same header, in place of the scope's, as a resize does,
-   * and returns that change as the undo step `step`, already in effect. The model takes the terrain's
+   * Puts `terrain`, of any size and with the same header, in place of the scope's, as a resize does
+   * that moves the cells by `moved`, and returns that change as the undo step `step`, already in
+   * effect. The model takes the terrain's
    * lanes as its own and keeps the terrain it replaces whole: an undo puts that very terrain back, its
    * lane arrays and dictionaries included, so the steps before still write into the arrays they saw.
    * The listeners hear of the terrain as a whole; a save counts every lane and dictionary changed.
    * Throws while a terrain edit is open.
    */
-  replaceTerrain(subMap: SubMapId | null, terrain: EditorTerrain, step: EditStep): Change;
+  replaceTerrain(subMap: SubMapId | null, terrain: EditorTerrain, step: EditStep, moved: CellShift): Change;
   setDocument<Kind extends keyof ScopeDocuments>(
     subMap: SubMapId | null,
     kind: Kind,
@@ -217,7 +218,7 @@ export function openMapModel(
         },
       });
     },
-    replaceTerrain(subMap, terrain, step) {
+    replaceTerrain(subMap, terrain, step, moved) {
       if (editing) throw new Error('map model: a terrain replaced while a terrain edit is open');
       const state = scope(subMap);
       assertSameHeader(state.terrain.header, terrain.header);
@@ -235,20 +236,22 @@ export function openMapModel(
         lanes: terrain.lanes,
         fish: [...terrain.fish],
       };
-      const put = (next: TerrainState): void => {
+      const back: CellShift = { columns: 0 - moved.columns, rows: 0 - moved.rows };
+      const put = (next: TerrainState, by: CellShift): void => {
         state.terrain = next;
         stamp(subMap, 'terrain');
         for (const lane of LANES) state.lanesChangedAt.set(lane, generation);
         for (const dictionary of DICTIONARIES) state.dictionariesChangedAt.set(dictionary, generation);
-        tell({ kind: 'terrain', subMap, parts: TERRAIN_PARTS });
+        tell({ kind: 'terrain', subMap, moved: by, parts: TERRAIN_PARTS });
       };
-      put(after);
+      put(after, moved);
       let applied = true;
       const swap = (apply: boolean) => () => {
         if (editing) throw new Error('map model: an undo or redo while a terrain edit is open');
         if (applied === apply) throw new Error('map model: apply and revert must alternate');
         applied = apply;
-        put(apply ? after : before);
+        if (apply) put(after, moved);
+        else put(before, back);
       };
       return {
         stage: step.stage,

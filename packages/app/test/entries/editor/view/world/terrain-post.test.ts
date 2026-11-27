@@ -1,4 +1,4 @@
-import { NO_OBJECT } from '@open-northland/editor/model';
+import { movedTerrain, NO_OBJECT, resizeFrame } from '@open-northland/editor/model';
 import { expect, it } from 'vitest';
 import { openGround, uniformGround } from '../../../../../../editor/test/support/ground.js';
 import {
@@ -72,5 +72,21 @@ it('holds what changed before the whole terrain was taken in that first post', (
   edit.set('elevation', 5, 40);
   edit.finish(STEP);
   expect(outbox.take()).toEqual({ kind: 'whole', terrain });
+  expect(outbox.take()).toBeNull();
+});
+
+it('posts a terrain a resize put in place whole, with what changed on it after', () => {
+  const { model, outbox } = opened();
+  outbox.take();
+  const { terrain } = model.main;
+  const grown = movedTerrain(terrain, resizeFrame(terrain, { width: 61, height: 60, anchor: 'c' })).terrain;
+  model.replaceTerrain(null, grown, STEP, { columns: 0, rows: 0 });
+  const edit = model.editTerrain(null);
+  edit.set('elevation', 61 * 59 + 60, 7);
+  edit.finish(STEP);
+  const post = outbox.take();
+  expect(post?.kind).toBe('whole');
+  if (post?.kind !== 'whole') return;
+  expect([post.terrain.width, post.terrain.lanes.elevation[61 * 59 + 60]]).toEqual([61, 7]);
   expect(outbox.take()).toBeNull();
 });

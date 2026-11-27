@@ -30,10 +30,12 @@ function changeOf(model: MapModel, ref: EditedDocument): PostedChange {
   const { subMap } = ref;
   switch (ref.document) {
     case 'terrain': {
-      const { lanes, names, fish } = scope.terrain;
+      const { width, height, lanes, names, fish } = scope.terrain;
       return {
         subMap,
         document: 'terrain',
+        width,
+        height,
         lanes: Object.fromEntries(ref.lanes.map((lane) => [lane, lanes[lane]])),
         names: Object.fromEntries(ref.dictionaries.map((dictionary) => [dictionary, names[dictionary]])),
         fish,
@@ -59,6 +61,8 @@ export function changed(map: MapContent, change: PostedChange): MapContent {
           ...scope,
           terrain: {
             ...scope.terrain,
+            width: change.width,
+            height: change.height,
             lanes: { ...scope.terrain.lanes, ...change.lanes },
             names: { ...scope.terrain.names, ...change.names },
             fish: change.fish,

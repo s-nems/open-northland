@@ -9,7 +9,8 @@ import type { CellLane, NodeLane, TerrainDictionary } from './terrain.js';
  * with the box that holds every cell or node whose value changed, the terrain's shoals with the box of
  * the nodes of every shoal added or taken off, a terrain dictionary that gained or lost names at its end
  * (each on a write, an undo and a redo), a terrain put in place whole, as a resize does, whose size,
- * lanes, dictionaries and shoals may all differ from the one before, or a whole document. `subMap` is
+ * lanes, dictionaries and shoals may all differ from the one before, with how far its cells moved, or a
+ * whole document. `subMap` is
  * null for the main map and for the map-wide meta document; `parts` are the parts a check reads that
  * the change touched.
  */
@@ -43,6 +44,9 @@ export type ModelChange =
   | {
       readonly kind: 'terrain';
       readonly subMap: SubMapId | null;
+      /** How far the cells moved: a cell of the terrain before stands this many columns and rows on in
+       *  the one now in place. */
+      readonly moved: CellShift;
       readonly parts: readonly ModelPart[];
     }
   | {
@@ -51,5 +55,11 @@ export type ModelChange =
       readonly document: Exclude<MapDocumentKind, 'terrain'>;
       readonly parts: readonly ModelPart[];
     };
+
+/** A move of a terrain's cells by whole columns and rows. */
+export interface CellShift {
+  readonly columns: number;
+  readonly rows: number;
+}
 
 export type TerrainChange = Extract<ModelChange, { readonly kind: 'cells' | 'nodes' | 'fish' }>;

@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { MapFileSuffix, MetaDocument } from '@open-northland/data/map-format';
 import { commitDocumentEdit, createHistory } from '@open-northland/editor/history';
-import { type MapModel, openMapModel } from '@open-northland/editor/model';
+import { type MapModel, movedTerrain, openMapModel, resizeFrame } from '@open-northland/editor/model';
 import { IDBFactory, IDBKeyRange } from 'fake-indexeddb';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { type MapDisk, nodeMapDisk } from '../../../../../desktop/src/maps/disk.js';
@@ -85,6 +85,23 @@ describe('saving the open map into the web library', () => {
     expect(second.meta.title).toEqual({ pol: 'Wąwóz' });
     expect(second.meta.identity.revision).toBe(2);
     expect(second.files.get('.script.json')).toEqual(first.files.get('.script.json'));
+  });
+
+  it('stores a terrain a resize put in place whole, at its new size', async () => {
+    const { storage, open } = watchedStorage();
+    const model = copiedModel();
+    const saver = saverOf(model, false, () => directLink(open));
+    await saver.save();
+    const { terrain } = model.main;
+    const frame = resizeFrame(terrain, { width: 61, height: 60, anchor: 'se' });
+    model.replaceTerrain(null, movedTerrain(terrain, frame).terrain, STROKE, {
+      columns: frame.west,
+      rows: frame.north,
+    });
+    await saver.save();
+    const stored = await storedMap(storage, COPY_ID);
+    expect([stored.map.main.terrain.width, stored.map.main.terrain.height]).toEqual([61, 60]);
+    expect(stored.map.main.terrain.elevation).toEqual(model.main.terrain.lanes.elevation);
   });
 
   it('saves the edits made during a save after it, and answers a save asked for twice with one', async () => {
