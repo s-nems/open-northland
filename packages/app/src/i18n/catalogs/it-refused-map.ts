@@ -1,7 +1,6 @@
 export const itRefusedMap = {
   draftTag: 'bozza',
   newerTag: 'da una versione più recente del gioco',
-  draftLine: 'Il gioco non la caricherà: {reason}',
   title: 'Il gioco non caricherà questa mappa.',
   newerTitle: 'Su questa mappa non si può ancora giocare.',
   draftNote: 'È una bozza dell’editor di mappe: correggila lì e tornerà nell’elenco come una mappa normale.',

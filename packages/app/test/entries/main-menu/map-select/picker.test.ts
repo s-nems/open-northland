@@ -105,7 +105,7 @@ describe('the map list with maps of the editor', () => {
     expect(text(row('Szkic').querySelector('.main-menu__map-row-name'))).toBe('SzkicZ edytorawersja robocza');
     expect(row('Szkic').classList.contains('is-refused')).toBe(true);
     expect(text(row('Szkic').querySelector('.main-menu__map-row-reason'))).toBe(
-      'Gra jej nie wczyta: Gracz 3 (Kupcy z południa) nie ma żadnej jednostki.',
+      'Gracz 4 (Kupcy z południa) nie ma żadnej jednostki.',
     );
     expect(text(row('Zatoka').querySelector('.main-menu__map-row-name'))).toBe(
       'ZatokaZ edytoraz nowszej wersji gry',
@@ -121,7 +121,7 @@ describe('the map list with maps of the editor', () => {
     row('Szkic').click();
     expect([play.disabled, edit.hidden]).toEqual([true, false]);
     expect(text(view.body.querySelector('.main-menu__map-refusal'))).toBe(
-      'Gra nie wczyta tej mapy. Gracz 3 (Kupcy z południa) nie ma żadnej jednostki. To wersja robocza z edytora map: popraw ją tam, a wróci na listę jako zwykła mapa.',
+      'Gra nie wczyta tej mapy. Gracz 4 (Kupcy z południa) nie ma żadnej jednostki. To wersja robocza z edytora map: popraw ją tam, a wróci na listę jako zwykła mapa.',
     );
     play.click();
     edit.click();

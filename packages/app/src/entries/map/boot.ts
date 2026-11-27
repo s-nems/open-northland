@@ -34,7 +34,7 @@ import {
   MapScriptUnreadable,
   mapContentNamesOf,
 } from '../../content/map/loader.js';
-import { refusalText } from '../../content/map/refusal-text.js';
+import { refusalText, rosterNaming } from '../../content/map/refusal-text.js';
 import { loadRealTerrain, MissingTerrainError } from '../../content/map/terrain.js';
 import { findMapSource, mapFetch } from '../../content/map-source/index.js';
 import type { LoadedMapObjects } from '../../content/object-gfx/objects.js';
@@ -62,13 +62,13 @@ import {
   haltOnFailedRestore,
   haltOnMissingContent,
   haltOnMissingGraphics,
-  haltOnRefusedMap,
   haltOnUnknownSubMap,
   haltOnUnreadableScript,
   loadLocalizedRealContentOrHalt,
 } from '../../view/runtime/world-bootstrap.js';
 import { loadWorldSpriteSheet, withAuthoredBuildingBodies } from '../../view/runtime/world-sheet.js';
 import { readStoredSettings, windowBacking } from '../../view/settings/store.js';
+import { haltOnRefusedMap } from './refused.js';
 import type { MapWorldDocuments, MapWorldPlacements } from './world-inputs.js';
 
 export { type MapRuntime, presentMapWorld } from './present.js';
@@ -242,7 +242,8 @@ const REFUSED = Symbol('refused');
 /**
  * The documents of map `mapId` as the format's stages check them against the content, or null for
  * content without the names they are checked by, on which the boot halts for its missing terrain. A map
- * the stages refuse halts the boot with the first reason, naming its player from the map's list row.
+ * the stages refuse halts the boot with the first reason, naming its player from the map's list row as
+ * the lobby does.
  */
 async function openedMap(
   mapId: string,
@@ -260,8 +261,10 @@ async function openedMap(
       });
     return checked.map;
   }
-  const players = (await findMapSource(mapId).catch(() => null))?.entry.players ?? [];
-  haltOnRefusedMap(mapId, refusalText(checked, players));
+  const source = await findMapSource(mapId).catch(() => null);
+  // The author fixes a map of the editor there; a newer one this build cannot edit either.
+  const editable = source?.editor === true && checked.stage !== 'version';
+  haltOnRefusedMap(mapId, refusalText(checked, rosterNaming(source?.entry.players ?? [])), editable);
   return REFUSED;
 }
 

@@ -1,7 +1,6 @@
 export const plRefusedMap = {
   draftTag: 'wersja robocza',
   newerTag: 'z nowszej wersji gry',
-  draftLine: 'Gra jej nie wczyta: {reason}',
   title: 'Gra nie wczyta tej mapy.',
   newerTitle: 'Tej mapy nie da się teraz zagrać.',
   draftNote: 'To wersja robocza z edytora map: popraw ją tam, a wróci na listę jako zwykła mapa.',

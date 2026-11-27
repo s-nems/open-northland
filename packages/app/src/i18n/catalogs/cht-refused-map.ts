@@ -1,7 +1,6 @@
 export const chtRefusedMap = {
   draftTag: '草稿',
   newerTag: '來自較新版本的遊戲',
-  draftLine: '遊戲不會載入它：{reason}',
   title: '遊戲不會載入這張地圖。',
   newerTitle: '暫時無法在這張地圖上遊戲。',
   draftNote: '這是地圖編輯器中的草稿：在編輯器裡修好它，它就會作為普通地圖回到列表中。',

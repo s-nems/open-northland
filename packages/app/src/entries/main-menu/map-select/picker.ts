@@ -226,16 +226,16 @@ export function mapPicker(options: MapPickerOptions): MapPicker {
     rowMeta.textContent = item.kind === 'scene' ? (item.description?.text ?? '') : metaLine(item);
     text.append(rowName, rowMeta);
     const reason = refusedReason(item);
-    if (item.refused !== undefined && reason !== null) {
+    if (reason !== null) {
       button.classList.add('is-refused');
+      // The warning sign says the game will not load it; a narrow list cuts the line, so the whole
+      // reason is the row's tooltip, and the card says it too.
+      button.title = reason;
       const line = document.createElement('div');
       line.className = 'main-menu__map-row-reason';
       const said = document.createElement('span');
-      said.textContent =
-        item.refused.kind === 'draft' ? formatMessage(messages().refusedMap.draftLine, { reason }) : reason;
+      said.textContent = reason;
       line.innerHTML = GLYPH.warning;
-      // A narrow list cuts the line; the whole reason shows on hover and on the card.
-      line.title = said.textContent;
       line.append(said);
       text.append(line);
     }

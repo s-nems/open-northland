@@ -43,9 +43,9 @@ describe("a room copy's check", () => {
     expect(here).toMatchObject({ stage: 'playable', refusals: [{ params: { seat: 0 } }] });
     if (here === null) throw new Error('the copy was not refused');
     setActiveLocale('pol');
-    expect(refusalText(here)).toBe('Gracz 0 nie ma żadnej jednostki.');
+    expect(refusalText(here)).toBe('Gracz 1 nie ma żadnej jednostki.');
     setActiveLocale('eng');
-    expect(refusalText(here)).toBe('Player 0 has no unit.');
+    expect(refusalText(here)).toBe('Player 1 has no unit.');
   });
 
   it('refuses a copy without its words or with a name the content lacks', () => {

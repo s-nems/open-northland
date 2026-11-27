@@ -226,7 +226,7 @@ try {
       drafted === null ||
       !drafted.refused ||
       drafted.tags.join() !== 'Z edytora,wersja robocza' ||
-      drafted.reason !== 'Gra jej nie wczyta: Mapa używa plemienia, którego nie ma w tej wersji gry: „troll”.'
+      drafted.reason !== 'Mapa używa plemienia, którego nie ma w tej wersji gry: „troll”.'
     )
       fail(`the draft does not list greyed with its reason: ${JSON.stringify(drafted)}`);
     const later = shown[NEWER_TITLE];

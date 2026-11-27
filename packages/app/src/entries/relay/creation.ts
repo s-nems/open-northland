@@ -4,7 +4,7 @@ import { MAX_ROOM_NAME_LENGTH, type RoomSeatSetup, type RoomSettings } from '@op
 import { loadIr } from '../../content/ir/load.js';
 import { readMapFiles } from '../../content/map/documents.js';
 import { lowerMapScript, mapContentNamesOf } from '../../content/map/loader.js';
-import { MapRefusedError } from '../../content/map/refusal-text.js';
+import { MapRefusedError, rosterNaming } from '../../content/map/refusal-text.js';
 import { findMapSource, mapFetch } from '../../content/map-source/index.js';
 import { assertMultiplayerMap } from '../../game/map/multiplayer.js';
 import { sessionRuleOverrides, withMapOreYield } from '../../game/match/session-rules.js';
@@ -31,7 +31,8 @@ export async function roomCreation(params: URLSearchParams, mapId: string): Prom
   const names = ir === null ? null : mapContentNamesOf(ir);
   if (ir === null || names === null) throw new Error(messages().common.missingContentTitle);
   const checked = validateMap(files, names);
-  if (!checked.ok) throw new MapRefusedError(checked, (await findMapSource(mapId))?.entry.players ?? []);
+  if (!checked.ok)
+    throw new MapRefusedError(checked, rosterNaming((await findMapSource(mapId))?.entry.players ?? []));
   const { meta, main } = checked.map;
   const script = lowerMapScript(main.script, ir, { strings: main.strings, meta }).script;
   assertMultiplayerMap(script);

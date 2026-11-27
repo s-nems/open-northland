@@ -41,13 +41,38 @@ const NAME_KINDS: Readonly<Record<ContentNameKind, NameKind>> = {
   palette: 'palette',
 };
 
+/** How a reason names a player: the number shown for its seat, and its name in the reader's language,
+ *  undefined without one. */
+export interface SeatNaming {
+  readonly number: (seat: number) => number;
+  readonly name: (seat: number) => string | undefined;
+}
+
+/** A seat as the game's lobby counts it, from one. */
+const LOBBY_SEAT_BASE = 1;
+
+/** A player as the game's lobby names it: counted from one, by the name or the colour its listed
+ *  roster gives it. */
+export function rosterNaming(players: readonly MapsIndexPlayerSlot[]): SeatNaming {
+  return {
+    number: (seat) => seat + LOBBY_SEAT_BASE,
+    name: (seat) => {
+      const slot = players.find((player) => player.player === seat);
+      return slot === undefined
+        ? undefined
+        : (localizedMapText(slot.name, currentLocale()) ??
+            messages().animation.playerColors[slot.colorId]?.toLocaleLowerCase(bcp47Tag()));
+    },
+  };
+}
+
 /**
  * Why the game does not play a map, in one plain sentence of the reader's language: the first reason
  * of the first stage that refuses it. Content the pack lacks is named, a few of the first kind and
- * the count of the rest. A player is named from `players`, the map's listed roster. A parameter of
- * the wrong type gives the reason's sentence without it.
+ * the count of the rest; a player as `seats` names it, the lobby's way by default. A parameter of the
+ * wrong type gives the reason's sentence without it.
  */
-export function refusalText(stage: ShownStage, players: readonly MapsIndexPlayerSlot[] = []): string {
+export function refusalText(stage: ShownStage, seats: SeatNaming = rosterNaming([])): string {
   const reasons = messages().refusedMap.reasons;
   const [first] = stage.refusals;
   if (first === undefined) return reasons.damaged;
@@ -109,7 +134,7 @@ export function refusalText(stage: ShownStage, players: readonly MapsIndexPlayer
     case 'fit.offMap':
       return reasons.offMap;
     case 'fit.unlistedModuleSeat':
-      return withNumbers(reasons.unlistedModuleSeat, params, ['seat']) ?? reasons.damaged;
+      return seatNumberText(reasons.unlistedModuleSeat, params, seats) ?? reasons.damaged;
     case 'fit.pageTextTooLong':
       return reasons.pageTextTooLong;
     case 'assets.missing':
@@ -120,14 +145,14 @@ export function refusalText(stage: ShownStage, players: readonly MapsIndexPlayer
     case 'playable.noPersonSeat':
       return reasons.noPersonSeat;
     case 'playable.personSeatWithoutUnit':
-      return seatWithoutUnitText(params, players, reasons);
+      return seatWithoutUnitText(params, seats, reasons);
   }
 }
 
 /** A map the game refused to load, its message the reason in the reader's language. */
 export class MapRefusedError extends Error {
-  constructor(stage: ShownStage, players: readonly MapsIndexPlayerSlot[] = []) {
-    super(refusalText(stage, players));
+  constructor(stage: ShownStage, seats?: SeatNaming) {
+    super(refusalText(stage, seats));
     this.name = 'MapRefusedError';
   }
 }
@@ -149,22 +174,23 @@ function missingNamesText(stage: ShownStage, reasons: Reasons): string {
   });
 }
 
-function seatWithoutUnitText(
-  params: ShownRefusal['params'],
-  players: readonly MapsIndexPlayerSlot[],
-  reasons: Reasons,
-): string {
+function seatWithoutUnitText(params: ShownRefusal['params'], seats: SeatNaming, reasons: Reasons): string {
   const seat = numberParam(params, 'seat');
   if (seat === undefined) return reasons.damaged;
-  const slot = players.find((player) => player.player === seat);
-  const name =
-    slot === undefined
-      ? undefined
-      : (localizedMapText(slot.name, currentLocale()) ??
-        messages().animation.playerColors[slot.colorId]?.toLocaleLowerCase(bcp47Tag()));
+  const name = seats.name(seat);
   return name === undefined
-    ? formatMessage(reasons.unnamedSeatWithoutUnit, { seat })
-    : formatMessage(reasons.seatWithoutUnit, { seat, name });
+    ? formatMessage(reasons.unnamedSeatWithoutUnit, { seat: seats.number(seat) })
+    : formatMessage(reasons.seatWithoutUnit, { seat: seats.number(seat), name });
+}
+
+/** `template` with the seat parameter as `seats` numbers it, or undefined when it is not a number. */
+function seatNumberText(
+  template: string,
+  params: ShownRefusal['params'],
+  seats: SeatNaming,
+): string | undefined {
+  const seat = numberParam(params, 'seat');
+  return seat === undefined ? undefined : formatMessage(template, { seat: seats.number(seat) });
 }
 
 function contentKind(params: ShownRefusal['params'] | undefined): ContentNameKind | undefined {

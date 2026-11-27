@@ -12,6 +12,7 @@ const mocks = vi.hoisted(() => ({
   haltOnMissingGraphics: vi.fn(),
   haltOnUnknownSubMap: vi.fn(),
   haltOnRefusedMap: vi.fn(),
+  source: vi.fn(),
   ir: vi.fn(),
   served: new Map<string, string>(),
   realContent: vi.fn(),
@@ -52,15 +53,15 @@ vi.mock('../../../src/view/runtime/world-bootstrap.js', () => ({
   haltOnFailedRestore: mocks.haltOnFailedRestore,
   haltOnMissingGraphics: mocks.haltOnMissingGraphics,
   haltOnUnknownSubMap: mocks.haltOnUnknownSubMap,
-  haltOnRefusedMap: mocks.haltOnRefusedMap,
 }));
+vi.mock('../../../src/entries/map/refused.js', () => ({ haltOnRefusedMap: mocks.haltOnRefusedMap }));
 // The served map's files by path; any other path is a 404.
 vi.mock('../../../src/content/map-source/index.js', () => ({
   mapFetch: async () => async (path: string) => {
     const body = mocks.served.get(path);
     return body === undefined ? new Response(null, { status: 404 }) : new Response(body);
   },
-  findMapSource: async () => null,
+  findMapSource: async () => mocks.source(),
 }));
 vi.mock('../../../src/content/map/loader.js', async (original) => ({
   ...(await original<typeof import('../../../src/content/map/loader.js')>()),
@@ -137,6 +138,7 @@ describe('assembleMapWorld with the world hosted during the art load', () => {
     mocks.realContent.mockResolvedValue(null);
     mocks.webgl.mockReturnValue(true);
     mocks.ir.mockResolvedValue(null);
+    mocks.source.mockReturnValue(null);
     setActiveLocale('pol');
   });
 
@@ -240,13 +242,30 @@ describe('assembleMapWorld with the world hosted during the art load', () => {
     serveFixture((kind, text) => (kind === 'script' ? text.replaceAll('"viking"', '"troll"') : text));
     expect(await assemble(map)).toBeNull();
     expect(mocks.haltOnRefusedMap.mock.calls).toEqual([
-      [MAP_ID, 'Pliki mapy są uszkodzone.'],
-      [MAP_ID, 'Brakuje części plików mapy.'],
-      [MAP_ID, 'Brakuje części plików mapy.'],
-      [MAP_ID, 'Mapa używa plemienia, którego nie ma w tej wersji gry: „troll”.'],
+      [MAP_ID, 'Pliki mapy są uszkodzone.', false],
+      [MAP_ID, 'Brakuje części plików mapy.', false],
+      [MAP_ID, 'Brakuje części plików mapy.', false],
+      [MAP_ID, 'Mapa używa plemienia, którego nie ma w tej wersji gry: „troll”.', false],
     ]);
     expect(hostWorld).not.toHaveBeenCalled();
     expect(mocks.appDestroy).toHaveBeenCalledTimes(4);
+  });
+
+  it('offers the editor on a refused map of the editor, and not on one of a newer format', async () => {
+    mocks.ir.mockResolvedValue({});
+    mocks.source.mockReturnValue({ editor: true, entry: { players: [] } });
+    const map = {
+      ...plan(
+        vi.fn(async () => HOSTED),
+        false,
+      ),
+      mapId: MAP_ID,
+    };
+    serveFixture((kind, text) => (kind === 'script' ? text.replaceAll('"viking"', '"troll"') : text));
+    expect(await assemble(map)).toBeNull();
+    serveFixture((_, text) => text.replace('"format":1', '"format":2'));
+    expect(await assemble(map)).toBeNull();
+    expect(mocks.haltOnRefusedMap.mock.calls.map(([, , editable]) => editable)).toEqual([true, false]);
   });
 
   it('surfaces a sprite failure only once the worker it started has stood up', async () => {

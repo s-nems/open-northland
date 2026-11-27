@@ -1,6 +1,6 @@
 import type { MapsIndexPlayerSlot } from '@open-northland/data';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { refusalText, type ShownRefusal } from '../../../src/content/map/refusal-text.js';
+import { refusalText, rosterNaming, type ShownRefusal } from '../../../src/content/map/refusal-text.js';
 import { setActiveLocale } from '../../../src/i18n/index.js';
 
 const missing = (kind: string, name: string): ShownRefusal => ({
@@ -52,20 +52,20 @@ describe('refusalText', () => {
     ).toBe('Zrobiona w nowszej wersji gry. Zaktualizuj grę, żeby na niej zagrać.');
   });
 
-  it('names a player without a unit by its name, else its colour, else its number alone', () => {
+  it('names a player without a unit as the lobby does: from one, by its name, else its colour', () => {
     const refusal = (number: number): ShownRefusal => ({
       reason: 'playable.personSeatWithoutUnit',
       params: { seat: number },
     });
-    const players = [seat(3, 0, 'Kupcy z południa'), seat(4, 1)];
+    const players = rosterNaming([seat(3, 0, 'Kupcy z południa'), seat(4, 1)]);
     expect(refusalText({ refusals: [refusal(3)], omitted: 0 }, players)).toBe(
-      'Gracz 3 (Kupcy z południa) nie ma żadnej jednostki.',
+      'Gracz 4 (Kupcy z południa) nie ma żadnej jednostki.',
     );
     expect(refusalText({ refusals: [refusal(4)], omitted: 0 }, players)).toMatch(
-      /^Gracz 4 \(\p{Ll}+\) nie ma/u,
+      /^Gracz 5 \(\p{Ll}+\) nie ma/u,
     );
     expect(refusalText({ refusals: [refusal(5)], omitted: 0 }, players)).toBe(
-      'Gracz 5 nie ma żadnej jednostki.',
+      'Gracz 6 nie ma żadnej jednostki.',
     );
   });
 

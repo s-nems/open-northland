@@ -3,8 +3,6 @@ export const enRefusedMap = {
   /** The tags after a refused map's name, beside „From editor”. */
   draftTag: 'draft',
   newerTag: 'from a newer version of the game',
-  /** A draft's third line in the list. */
-  draftLine: 'The game will not load it: {reason}',
   title: 'The game will not load this map.',
   newerTitle: 'This map cannot be played yet.',
   draftNote: 'It is a draft from the map editor: fix it there and it returns to the list as a normal map.',

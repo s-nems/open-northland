@@ -1,7 +1,6 @@
 export const deRefusedMap = {
   draftTag: 'Entwurf',
   newerTag: 'aus einer neueren Spielversion',
-  draftLine: 'Das Spiel lädt sie nicht: {reason}',
   title: 'Das Spiel lädt diese Karte nicht.',
   newerTitle: 'Diese Karte lässt sich noch nicht spielen.',
   draftNote:

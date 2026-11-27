@@ -1,7 +1,6 @@
 export const chsRefusedMap = {
   draftTag: '草稿',
   newerTag: '来自较新版本的游戏',
-  draftLine: '游戏不会载入它：{reason}',
   title: '游戏不会载入这张地图。',
   newerTitle: '暂时无法在这张地图上游戏。',
   draftNote: '这是地图编辑器中的草稿：在编辑器里修好它，它就会作为普通地图回到列表中。',

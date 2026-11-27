@@ -499,6 +499,13 @@
   outline-offset: -2px;
 }
 
+/* Two buttons stand side by side here: the one the keyboard holds shows a ring, beyond the glow a
+ * hover gives either. */
+.main-menu__map-actions .main-menu__primary:focus-visible {
+  outline: 2px solid var(--accent-bright);
+  outline-offset: 3px;
+}
+
 .main-menu__map-actions .main-menu__primary[hidden] {
   display: none;
 }
