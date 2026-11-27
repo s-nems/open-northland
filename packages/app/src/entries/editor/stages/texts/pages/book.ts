@@ -7,6 +7,7 @@ import { pageSegments } from '../../../../../hud/dom/mission-book/page-segments.
 import { type BriefingVoicePlayer, sameVoice } from '../../../../../hud/dom/mission-book/voice-row.js';
 import { element, setHidden, write } from '../../../../../hud/dom/parts/dom.js';
 import { createSegmented } from '../../../../../hud/dom/parts/segmented.js';
+import { forgetPlane } from '../../../../../hud/dom/plane-size.js';
 import type { EditorMessages } from '../../../../../i18n/editor/index.js';
 import type { CameraGestures } from '../../../../../view/camera/index.js';
 import type { FileMedia } from '../files/media.js';
@@ -161,6 +162,8 @@ export function createPageBook(
       if (frame !== null) cancelAnimationFrame(frame);
       voice.stop();
       book.dispose();
+      // The book measures its own plane, which a hidden tab never resized: the watch goes with it.
+      forgetPlane(host);
     },
   };
 }

@@ -317,7 +317,7 @@ export const terrain = {
         vehicle: 'pojazdy',
         signpost: 'drogowskazy',
       },
-      start: 'start gracza {seat}: jego kwatera główna stoi w uciętej części',
+      start: 'start gracza {seat} ({name}): jego kwatera główna stoi w uciętej części',
       links: 'powiązania jednostek, które zostają (dom, praca, załoga, rodzina)',
       place: {
         point: 'punkt {name}',

@@ -37,6 +37,7 @@ import { bcp47Tag, formatMessage, messages, type PluralForms, pluralForm } from 
 import { openEditorDialog } from '../../shell/dialog.js';
 import { shownMapText } from '../../shell/map-text.js';
 import { createNote } from '../../shell/note.js';
+import { seatColourName } from '../../shell/seat-ink.js';
 
 /** Design px of the dialog and of its picture, whose size never follows the map's: editor design values. */
 const DIALOG_WIDTH = 640;
@@ -369,7 +370,7 @@ export function openResizeDialog(deps: ResizeDialogDeps): { close(): void } {
     const starts = script.seats.flatMap((entry) => {
       const headquarters = headquartersOf(script.units, entry.seat, deps.isHeadquarters);
       return headquarters !== undefined && lostIds.has(headquarters.id)
-        ? [formatMessage(lines.start, { seat: entry.seat })]
+        ? [formatMessage(lines.start, { seat: entry.seat, name: seatColourName(entry.colour) })]
         : [];
     });
     const siege = lost.siege;

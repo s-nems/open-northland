@@ -320,7 +320,7 @@ export const terrain = {
         vehicle: 'Fahrzeuge',
         signpost: 'Wegweiser',
       },
-      start: 'der Start von Spieler {seat}: Sein Hauptquartier steht im abgeschnittenen Teil',
+      start: 'der Start von Spieler {seat} ({name}): Sein Hauptquartier steht im abgeschnittenen Teil',
       links: 'Verbindungen der bleibenden Einheiten (Zuhause, Arbeit, Besatzung, Familie)',
       place: {
         point: 'Punkt {name}',

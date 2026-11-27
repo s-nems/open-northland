@@ -321,7 +321,7 @@ export const terrain = {
         vehicle: 'veicoli',
         signpost: 'segnavia',
       },
-      start: 'la partenza del giocatore {seat}: il suo quartier generale sta nella parte tagliata',
+      start: 'la partenza del giocatore {seat} ({name}): il suo quartier generale sta nella parte tagliata',
       links: 'legami delle unità che restano (casa, lavoro, equipaggio, famiglia)',
       place: {
         point: 'punto {name}',

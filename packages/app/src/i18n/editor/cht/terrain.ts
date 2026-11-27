@@ -313,7 +313,7 @@ export const terrain = {
         vehicle: '車船',
         signpost: '路標',
       },
-      start: '玩家 {seat} 的起點：其總部位於被裁去的部分',
+      start: '玩家 {seat}（{name}）的起點：其總部位於被裁去的部分',
       links: '保留單位的關聯（住所、工作、船員、家庭）',
       place: {
         point: '點 {name}',

@@ -317,7 +317,7 @@ export const terrain = {
         vehicle: 'vehicles',
         signpost: 'signposts',
       },
-      start: "player {seat}'s start: their headquarters stands in the part that is cut",
+      start: "player {seat}'s ({name}) start: their headquarters stands in the part that is cut",
       links: 'links of the units that stay (home, work, crew, family)',
       place: {
         point: 'point {name}',
