@@ -110,7 +110,6 @@ export const texts = {
     usesNone:
       'Żadna reguła nie pokazuje tej strony, więc gracz jej nie zobaczy. Dodaj w regule skutek „pokaż odprawę”.',
     openRule: 'Otwórz regułę na skutku „pokaż odprawę”',
-    subMapRule: 'Reguły mapy podrzędnej otworzysz, gdy edytor pokaże mapy podrzędne.',
     convertedNote:
       'Ta strona pochodzi z przekonwertowanej mapy i ma własny układ. Popraw tu jej tytuł i tekst: układ, obrazy, widoki mapy i kolory zostają.',
     paragraphTitle: 'Tytuł',

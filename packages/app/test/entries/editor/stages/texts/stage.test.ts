@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
 
-import type { MetaDocument } from '@open-northland/data/map-format';
+import { type MetaDocument, ScriptDocument } from '@open-northland/data/map-format';
 import { commitTextEdit, mapTexts, setText } from '@open-northland/editor/texts';
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
+import { SUB_MAP } from '../../../../../../editor/test/fixtures/map.js';
 import { textsFixture } from '../../../../../../editor/test/fixtures/texts.js';
 import { editorText } from '../../../../../src/i18n/editor/index.js';
 import { musicTrack, stubMedia, testSoundPlayer } from '../../../../support/game-sounds.js';
@@ -101,6 +102,44 @@ describe('the Texts stage', () => {
       { kind: 'group', group: 'g1' },
       { kind: 'addon', addon: 'gearSchedule' },
     ]);
+  });
+
+  it('leads from a sub-map rule’s text to that rule, showing the sub-map', async () => {
+    const { map } = textsFixture();
+    const cave = map.subMaps.get(SUB_MAP);
+    if (cave === undefined) throw new Error('the fixture has a sub-map');
+    const [first, ...rest] = cave.script.folders;
+    if (first === undefined) throw new Error('a script holds a folder');
+    const script = ScriptDocument.parse({
+      ...cave.script,
+      folders: [
+        {
+          ...first,
+          rules: [
+            {
+              id: 'r1',
+              active: true,
+              visible: false,
+              require: 'all',
+              conditions: [{ op: 'True' }],
+              actions: [{ op: 'InfoShowString', player: 'every', line: 0, text: 't9' }],
+            },
+          ],
+        },
+        ...rest,
+      ],
+    });
+    const strings = { ...cave.strings, texts: { ...cave.strings.texts, t9: { pol: 'W jaskini ciemno' } } };
+    const { openedElsewhere } = await openTextsStage({
+      ...map,
+      subMaps: new Map([[SUB_MAP, { ...cave, script, strings }]]),
+    });
+    click(tabNamed('Teksty reguł'));
+    const row = [...document.querySelectorAll('.editor-texts__row')].find((each) =>
+      each.textContent?.includes('W jaskini ciemno'),
+    );
+    click(row?.querySelector('.editor-texts__link:not([hidden])') as Element);
+    expect(openedElsewhere).toEqual([{ subMap: SUB_MAP, rule: 'r1' }]);
   });
 
   it('counts a paragraph of a converted page emptied in a language as missing on its chip', async () => {

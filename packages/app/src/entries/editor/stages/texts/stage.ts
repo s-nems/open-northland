@@ -5,6 +5,7 @@ import type {
   GroupId,
   PageId,
   RuleId,
+  SubMapId,
   TextId,
 } from '@open-northland/data/map-format';
 import type { AssetStep } from '@open-northland/editor/assets';
@@ -90,9 +91,11 @@ export interface TextsStageDeps {
   readonly frame: () => HTMLElement;
   /** The interface scale of the editor's plane, which a dialog's own plane takes. */
   readonly scale: () => number;
-  /** Open the Rules stage on a rule of the main map, at a line of it when `from` names one, leaving
+  /** Open the Rules stage on a rule of the scope shown, at a line of it when `from` names one, leaving
    *  the trail `from.trail` back here. */
   readonly openRule: (rule: RuleId, from: RuleOpening) => void;
+  /** Show the main map or sub-map `subMap` in place of the one shown, open on its rule `rule`. */
+  readonly openRuleIn: (subMap: SubMapId | null, rule: RuleId) => void;
   /** Open the Rules stage on a people group or an add-on of the main map, leaving the trail `trail`
    *  back here. */
   readonly openInRules: (thing: RulesThing, trail: string) => void;
@@ -370,6 +373,7 @@ export function createTextsStage(deps: TextsStageDeps): TextsStage {
     scale: deps.scale,
     commit: (edit) => commit(edit, null),
     commitText,
+    openRuleIn: deps.openRuleIn,
     openRule(rule, line, trail) {
       left = null;
       deps.openRule(rule, { trail, line });
@@ -484,6 +488,10 @@ export function createTextsStage(deps: TextsStageDeps): TextsStage {
   function openRow(row: TextRow): void {
     if (!rowLeads(row, scope.subMap)) return;
     const { where } = row;
+    if (row.subMap !== scope.subMap) {
+      if (where.kind === 'rule') deps.openRuleIn(row.subMap, where.rule);
+      return;
+    }
     if (where.kind === 'rule' || where.kind === 'group' || where.kind === 'addon') {
       left = tableView.focused() ?? { key: row.key, slot: 0 };
       if (where.kind === 'rule') deps.openRule(where.rule, { trail: table.trail });

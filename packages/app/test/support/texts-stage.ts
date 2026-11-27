@@ -48,6 +48,8 @@ export interface OpenedTexts {
   readonly stage: TextsStage;
   /** Each rule the stage asked the Rules stage to open, with where and the trail back. */
   readonly opened: readonly { readonly rule: string; readonly from: RuleOpening }[];
+  /** Each rule of another scope the stage asked the editor to show. */
+  readonly openedElsewhere: readonly { readonly subMap: string | null; readonly rule: string }[];
   /** Each group or add-on the stage asked the Rules stage to open. */
   readonly openedThings: readonly RulesThing[];
   /** Each player the stage asked the Players stage to open. */
@@ -116,6 +118,7 @@ export async function openTextsStage(
   const history = createHistory();
   const opened: { rule: string; from: RuleOpening }[] = [];
   const openedThings: RulesThing[] = [];
+  const openedElsewhere: { subMap: string | null; rule: string }[] = [];
   const openedPlayers: number[] = [];
   const toasts: string[] = [];
   const stage = createTextsStage({
@@ -126,6 +129,7 @@ export async function openTextsStage(
     frame: () => document.body,
     scale: () => 1,
     openRule: (rule, from) => opened.push({ rule, from }),
+    openRuleIn: (subMap, rule) => openedElsewhere.push({ subMap, rule }),
     openInRules: (thing) => openedThings.push(thing),
     openPlayer: (seat) => openedPlayers.push(seat),
     toast: (text) => toasts.push(text),
@@ -134,7 +138,7 @@ export async function openTextsStage(
     sounds,
   });
   document.body.append(stage.element);
-  return { words, model, history, stage, opened, openedThings, openedPlayers, toasts };
+  return { words, model, history, stage, opened, openedElsewhere, openedThings, openedPlayers, toasts };
 }
 
 export const click = (node: Element) => node.dispatchEvent(new MouseEvent('click', { bubbles: true }));

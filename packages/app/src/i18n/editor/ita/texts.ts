@@ -108,7 +108,6 @@ export const texts = {
     usesNone:
       "Nessuna regola mostra questa pagina, quindi il giocatore non la vedrà. Aggiungi a una regola l'effetto «mostra il briefing».",
     openRule: 'Apri la regola su «mostra il briefing»',
-    subMapRule: "Le regole di una sottomappa si apriranno quando l'editor mostrerà le sottomappe.",
     convertedNote:
       'Questa pagina viene da una mappa convertita e mantiene la sua impaginazione. Qui puoi correggerne il titolo e il testo: impaginazione, immagini, viste della mappa e colori restano.',
     paragraphTitle: 'Titolo',

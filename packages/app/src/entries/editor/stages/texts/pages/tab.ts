@@ -91,8 +91,10 @@ export interface PagesTabDeps {
   readonly commit: (edit: TextEdit) => void;
   /** Write a text of a page in `language`, as every text of the stage is written. */
   readonly commitText: (entry: MapTextEntry, language: Language, value: string) => void;
-  /** Open rule `rule` of the main map at `line`, leaving the trail `trail` back here. */
+  /** Open rule `rule` of the scope shown at `line`, leaving the trail `trail` back here. */
   readonly openRule: (rule: RuleId, line: RuleLineAt, trail: string) => void;
+  /** Show the main map or sub-map `subMap` in place of the one shown, open on its rule `rule`. */
+  readonly openRuleIn: (subMap: SubMapId | null, rule: RuleId) => void;
   /** Open the recipe „Odprawa na start” of the Rules stage, leaving the trail `trail` back here. */
   readonly openOpening: (trail: string) => void;
   readonly toast: (text: string, action?: ToastAction) => void;
@@ -275,7 +277,11 @@ export function createPagesTab(deps: PagesTabDeps): PagesTab {
     openUse(rule, link) {
       const row = current();
       const use = row?.uses.find((each) => each.rule === rule);
-      if (row === undefined || use === undefined || row.subMap !== deps.scope.subMap) return;
+      if (row === undefined || use === undefined) return;
+      if (row.subMap !== deps.scope.subMap) {
+        deps.openRuleIn(row.subMap, use.rule);
+        return;
+      }
       left = link;
       const trail = formatMessage(words.texts.where.page, { label: shownMapText(row.page.label) });
       deps.openRule(use.rule, { list: use.list, index: use.index }, trail);
@@ -520,11 +526,7 @@ export function createPagesTab(deps: PagesTabDeps): PagesTab {
       title: pairView(row.subMap, title, false),
       body: pairView(row.subMap, body, true),
       files: filesView(row),
-      uses: row.uses.map((use) => ({
-        rule: use.rule,
-        text: useText(use),
-        leads: row.subMap === deps.scope.subMap,
-      })),
+      uses: row.uses.map((use) => ({ rule: use.rule, text: useText(use) })),
     };
   }
 

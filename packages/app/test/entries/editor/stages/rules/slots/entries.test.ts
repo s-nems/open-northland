@@ -54,7 +54,10 @@ describe('the entries of a slot list', () => {
   });
 
   it('offers each sub-map of the map, one a start of would lead back refused with its reason', async () => {
-    const from = { ...(await source()), subMaps: [{ id: 's1' }, { id: 's2', refused: 'prowadzi z powrotem' }] };
+    const from = {
+      ...(await source()),
+      subMaps: [{ id: 's1' }, { id: 's2', refused: 'prowadzi z powrotem' }],
+    };
     const maps = slotChoices({ kind: 'map', separate: false, min: 0, max: 1 }, from, {
       list: 'actions',
       line: blankResult('StartSubMission'),

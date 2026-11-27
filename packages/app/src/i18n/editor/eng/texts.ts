@@ -116,7 +116,6 @@ export const texts = {
     usesNone:
       'No rule shows this page, so the player will not see it. Add the action "show briefing" to a rule.',
     openRule: 'Open the rule at its "show briefing"',
-    subMapRule: 'The rules of a sub-map open once the editor shows sub-maps.',
     convertedNote:
       'This page comes from a converted map and keeps its own layout. Correct its title and text here: the layout, pictures, map views and colours stay.',
     paragraphTitle: 'Title',

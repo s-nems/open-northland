@@ -35,8 +35,6 @@ export interface PageUseView {
   /** The rule, which keeps its link while the page shows. */
   readonly rule: string;
   readonly text: string;
-  /** The Rules stage opens it; a sub-map's rule leads nowhere while that stage shows the main map. */
-  readonly leads: boolean;
 }
 
 export interface PageEditorView {
@@ -238,15 +236,12 @@ export function createPageEditor(
 
   /** Each rule's link, kept while the page shows it, so a commit never replaces a link being pressed. */
   const links = new Map<string, { readonly item: HTMLElement; readonly link: HTMLButtonElement }>();
-  let leading = new Set<string>();
   const linkOf = (rule: string) => {
     const known = links.get(rule);
     if (known !== undefined) return known;
     const item = element('li', '');
     const link = button('editor-pages__use editor-maptext');
-    link.addEventListener('click', () => {
-      if (leading.has(rule)) events.openUse(rule, link);
-    });
+    link.addEventListener('click', () => events.openUse(rule, link));
     item.append(link);
     const made = { item, link };
     links.set(rule, made);
@@ -254,12 +249,10 @@ export function createPageEditor(
   };
   const showUses = (view: PageEditorView): void => {
     setHidden(usesNone, view.uses.length > 0);
-    leading = new Set(view.uses.filter((use) => use.leads).map((use) => use.rule));
     const items = view.uses.map((use) => {
       const { item, link } = linkOf(use.rule);
       write(link, use.text);
-      setTip(link, use.leads ? own.openRule : own.subMapRule);
-      setAttribute(link, 'aria-disabled', String(!use.leads));
+      setTip(link, own.openRule);
       return item;
     });
     const shownRules = new Set(view.uses.map((use) => use.rule));

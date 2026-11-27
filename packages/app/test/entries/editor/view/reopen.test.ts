@@ -5,11 +5,13 @@ const NEXT: Reopening = {
   subMap: null,
   camera: { x: 10, y: 20, scale: 1 },
   notice: { text: 'grown', undo: true },
+  landing: null,
 };
 const RESTORED: Reopening = {
   subMap: null,
   camera: { x: 5, y: 5, scale: 1 },
   notice: { text: 'taken back', undo: false },
+  landing: null,
 };
 
 /** What a reopening did, in order, with the builds answering from `builds`: true, false, or a throw. */

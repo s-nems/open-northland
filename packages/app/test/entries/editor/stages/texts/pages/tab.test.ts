@@ -292,7 +292,7 @@ describe('the Odprawy tab', () => {
     expect(model.main.strings.texts.t10).toEqual({ pol: 'Przybycie', eng: 'Arrival' });
   });
 
-  it('opens each rule that shows the page at its line with the trail back; a sub-map`s rule leads nowhere', async () => {
+  it('opens each rule that shows the page at its line with the trail back', async () => {
     const { opened } = await open();
     const links = () => [...document.querySelectorAll<HTMLButtonElement>('.editor-pages__use')];
     expect(links().map((link) => link.textContent)).toEqual(['#3 „Odprawa”', '#4 „Znowu”']);

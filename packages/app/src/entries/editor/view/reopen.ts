@@ -1,13 +1,15 @@
 import type { SubMapId } from '@open-northland/data/map-format';
-import type { ShellNotice } from '../shell/index.js';
+import type { ShellLanding, ShellNotice } from '../shell/index.js';
 import type { MapCentre } from './camera.js';
 
 /** Where a view opens: the main map or sub-map it shows, over the cells the view before showed at its
- *  zoom or where its address says for none, and what the shell says as it opens. */
+ *  zoom or where its address says for none, what the shell says as it opens and where it takes the
+ *  author. */
 export interface Reopening {
   readonly subMap: SubMapId | null;
   readonly camera: MapCentre | null;
   readonly notice: ShellNotice | null;
+  readonly landing: ShellLanding | null;
 }
 
 export interface ReopenDeps {

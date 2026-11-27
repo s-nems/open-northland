@@ -73,7 +73,13 @@ import {
   type Unopened,
 } from '../save/open.js';
 import { libraryKept } from '../save/persist.js';
-import { type CursorPosition, mountEditorShell, type ShellNotice, type ShellWorld } from '../shell/index.js';
+import {
+  type CursorPosition,
+  mountEditorShell,
+  type ShellLanding,
+  type ShellNotice,
+  type ShellWorld,
+} from '../shell/index.js';
 import { shownMapText } from '../shell/map-text.js';
 import { objectsContent } from '../stages/objects/content.js';
 import { playerChoices } from '../stages/players/choices.js';
@@ -218,7 +224,7 @@ export async function openMapView(
   let shown = false;
   try {
     const setup = { params, mapId, words, ir, session, listed };
-    const showing = showMapView(setup, canvas, boot, { subMap, camera: null, notice }, true);
+    const showing = showMapView(setup, canvas, boot, { subMap, camera: null, notice, landing: null }, true);
     session.waitFor(showing.then(() => undefined));
     shown = await showing;
   } finally {
@@ -502,6 +508,7 @@ function mountMapView(
         : wholeConversion === null
           ? null
           : { text: wholeConversion, undo: false }),
+    landing: opening.landing,
     // The address names the open stage, so a reload, a view built anew or the browser's way back opens
     // it again.
     openingStage: addressedStage(new URLSearchParams(window.location.search)),
@@ -511,7 +518,7 @@ function mountMapView(
     onNew: (request) => leave(newMapSearch(request, carriedParams())),
     onLeave: () => leave(menuSearch()),
     onPlay: (back) => leave(targetSearch(matchStartEntry(back))),
-    onScope: (next, notice) => showScope(next, notice),
+    onScope: (next, notice, landing) => showScope(next, notice, landing ?? null),
   });
   const stopWorld = world.listen((shown) => {
     shellWorld = shellWorldOf(shown);
@@ -654,8 +661,8 @@ function mountMapView(
     const text = formatMessage(words.terrain.resize.rebuilt, { width, height });
     const failed = words.terrain.resize.rebuildFailed;
     const shown = reopenView(
-      { subMap, camera: movedCentre(before, moved), notice: { text, undo: back === 'undo' } },
-      { subMap, camera: before, notice: { text: failed, undo: false } },
+      { subMap, camera: movedCentre(before, moved), notice: { text, undo: back === 'undo' }, landing: null },
+      { subMap, camera: before, notice: { text: failed, undo: false }, landing: null },
       {
         show: (reopening) =>
           showMapView(setup, canvas, mountMapBootCard(words, REBUILT_VIEW_BOOT_PHASES), reopening, false),
@@ -684,19 +691,23 @@ function mountMapView(
    * request alone. A build that fails builds this scope's view again over the cells it showed, which
    * says so; one that fails again leaves the way back to the menu.
    */
-  function showScope(next: SubMapId | null, notice: ShellNotice | null): void {
+  function showScope(
+    next: SubMapId | null,
+    notice: ShellNotice | null,
+    landing: ShellLanding | null = null,
+  ): void {
     if (leaving) return;
     leaving = true;
-    setTimeout(() => buildScope(next, notice));
+    setTimeout(() => buildScope(next, notice, landing));
   }
 
-  function buildScope(next: SubMapId | null, notice: ShellNotice | null): void {
+  function buildScope(next: SubMapId | null, notice: ShellNotice | null, landing: ShellLanding | null): void {
     const before = centreOf(camera);
     replaceEntryUrl(withSubMap(window.location.href, next));
     let canvas = teardown();
     const shown = reopenView(
-      { subMap: next, camera: null, notice },
-      { subMap, camera: before, notice: { text: words.subMaps.failed, undo: false } },
+      { subMap: next, camera: null, notice, landing },
+      { subMap, camera: before, notice: { text: words.subMaps.failed, undo: false }, landing: null },
       {
         show: (reopening) =>
           showMapView(setup, canvas, mountMapBootCard(words, REBUILT_VIEW_BOOT_PHASES), reopening, false),

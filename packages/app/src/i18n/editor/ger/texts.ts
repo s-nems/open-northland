@@ -109,7 +109,6 @@ export const texts = {
     usesNone:
       'Keine Regel zeigt diese Seite, also sieht der Spieler sie nicht. Gib einer Regel die Wirkung „zeige die Einleitung“.',
     openRule: 'Die Regel bei „zeige die Einleitung“ öffnen',
-    subMapRule: 'Die Regeln einer Unterkarte öffnest du, sobald der Editor Unterkarten zeigt.',
     convertedNote:
       'Diese Seite stammt aus einer umgewandelten Karte und behält ihr eigenes Layout. Titel und Text lassen sich hier korrigieren: Layout, Bilder, Kartenansichten und Farben bleiben.',
     paragraphTitle: 'Titel',

@@ -1,4 +1,4 @@
-import type { MetaDocument, SubMapId } from '@open-northland/data/map-format';
+import type { MetaDocument, RuleId, SubMapId } from '@open-northland/data/map-format';
 import type { CheckId, Finding, ProblemRow } from '@open-northland/editor/check';
 import type { History, StepInfo } from '@open-northland/editor/history';
 import type { CopyStamp } from '@open-northland/editor/io';
@@ -145,6 +145,13 @@ export interface ShellNotice {
   readonly undo: boolean;
 }
 
+/** Where a view built anew on another scope takes the author as its shell opens: the rules with a field
+ *  left empty, a computer plan's empty field, or a rule. */
+export type ShellLanding =
+  | { readonly kind: 'unfilled' }
+  | { readonly kind: 'plan'; readonly seat: number; readonly path: readonly (string | number)[] }
+  | { readonly kind: 'rule'; readonly rule: RuleId };
+
 export interface EditorShellDeps {
   readonly root: HudDomRoot;
   readonly canvas: HTMLCanvasElement;
@@ -216,6 +223,8 @@ export interface EditorShellDeps {
   >;
   /** What the shell says as it opens, as a toast: why the view was built anew; null for nothing. */
   readonly notice: ShellNotice | null;
+  /** Where the shell takes the author once it is open; null for the opening stage's first control. */
+  readonly landing: ShellLanding | null;
   /** The stage the map opens on. */
   readonly openingStage: StageId;
   /** Told each stage the author opens. */
@@ -231,8 +240,8 @@ export interface EditorShellDeps {
   /** Hands the page to the game's match start on the stored map, leading back by `back`. */
   readonly onPlay: (back: EditorReturn) => void;
   /** Shows the main map or sub-map `subMap` in place of the one shown, the view built anew on the stage
-   *  open then; `notice` is what the new view says as it opens. */
-  readonly onScope: (subMap: SubMapId | null, notice: ShellNotice | null) => void;
+   *  open then; `notice` is what the new view says as it opens and `landing` where it takes the author. */
+  readonly onScope: (subMap: SubMapId | null, notice: ShellNotice | null, landing?: ShellLanding) => void;
 }
 
 /** The editor world and its facts of every node, which the hex layers and the hex line read. */
@@ -443,9 +452,13 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
   );
   deps.renderer.addViewMarks(startMarks.container);
   /** Shows `next` in place of the map shown, a field's typing taken into the map first. */
-  const showScope = (next: SubMapId | null, notice: ShellNotice | null = null): void => {
+  const showScope = (
+    next: SubMapId | null,
+    notice: ShellNotice | null = null,
+    landing?: ShellLanding,
+  ): void => {
     commitTyping();
-    deps.onScope(next, notice);
+    deps.onScope(next, notice, landing);
   };
   const subMapActions = createSubMapActions({
     words,
@@ -596,6 +609,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
       rules.select(rule, from.line);
       trailBack('texts', from.trail, () => texts.returned());
     },
+    openRuleIn: (subMap, rule) => showScope(subMap, null, { kind: 'rule', rule }),
     openInRules(thing, label) {
       openStage('rules');
       if (thing.kind === 'group') rules.openGroup(thing.group);
@@ -1137,6 +1151,24 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
   let travelled: { readonly entry: TrailEntry; readonly on: StageId } | null = null;
   /** Undo or redo one step; a step of another stage opens that stage and leaves the way back, and a
    *  step on the stage that trail leads from says what it did there. */
+  /** Takes the author where a view built anew on another scope lands. */
+  function land(landing: ShellLanding): void {
+    switch (landing.kind) {
+      case 'unfilled':
+        openStage('rules');
+        rules.showUnfilled();
+        return;
+      case 'plan':
+        openStage('players');
+        players.openPlan(landing.seat, landing.path);
+        return;
+      case 'rule':
+        openStage('rules');
+        rules.select(landing.rule);
+        return;
+    }
+  }
+
   function travel(direction: 'undo' | 'redo'): void {
     // Nothing to step to, or a step still being made, which a history refuses to undo.
     if ((direction === 'undo' ? history.nextUndo : history.nextRedo) === null) return;
@@ -1270,9 +1302,10 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
   });
   showMapName(model.meta);
   openStage(deps.openingStage);
-  // The keyboard starts in the open stage, never on the page.
+  // The keyboard starts in the open stage, never on the page, or where a view built anew lands.
   // A stage with no control yet, as Sprawdzenie while it lists nothing, gives it to its tab.
-  if (!panels.focusFirst(deps.openingStage)) tabs.focusSelected();
+  if (deps.landing !== null) land(deps.landing);
+  else if (!panels.focusFirst(deps.openingStage)) tabs.focusSelected();
   if (deps.notice !== null) {
     // Beside it „Cofnij” for the step that built the view, and the rules left to fill in, one click away.
     const unfilled = deps.scope.script.folders.reduce(
