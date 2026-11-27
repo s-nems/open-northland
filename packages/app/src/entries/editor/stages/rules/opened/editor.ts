@@ -35,6 +35,8 @@ import './editor.css';
  *  0 to 3 (FORMAT.md "Rules"). */
 const REQUIRES: readonly Rule['require'][] = ['all', 'any', 'half', 'none'];
 const REQUIRE_KEYWORD = 'successfullif';
+/** A rule's actions run in their order, which the author changes; its conditions are judged together. */
+const MOVING_LISTS: ReadonlySet<LineList> = new Set(['actions']);
 /** The rows a warning outlines: a line, the state row, a list's lead and its add row. */
 const ROWS = 'li, .editor-rule__state, .editor-rule__lead, .editor-rule__add';
 
@@ -163,7 +165,12 @@ export function createRuleEditor(deps: RuleEditorDeps): RuleEditor {
       focusKey(lineKey(line.list, line.index, `flip:${field}`));
     },
   };
-  const lineDeps = { words: opened, seatChip: reading.names.seatChip, actions: lineActions };
+  const lineDeps = {
+    words: opened,
+    moves: MOVING_LISTS,
+    seatChip: reading.names.seatChip,
+    actions: lineActions,
+  };
   const addButton = (list: LineList, text: string): HTMLButtonElement => {
     const control = button('on-button', GLYPH.plus);
     control.dataset.focus = `${list}:add`;

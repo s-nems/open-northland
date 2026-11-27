@@ -290,7 +290,7 @@ export function createSlotMenus(deps: SlotMenuDeps): SlotMenus {
       words: words.rules,
     };
     const parts: HTMLElement[] = [];
-    const entries = slotChoices(pick, slot, source);
+    const entries = slotChoices(pick, source, slot);
     if (entries !== null) parts.push(...listOf(editing, entries, pick));
     const typed = typedPart(deps, editing, pick);
     if (typed !== null) parts.push(typed);

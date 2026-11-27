@@ -37,11 +37,10 @@ describe('the entries of a slot list', () => {
       rules: folder.rules.map((rule) => (rule.id === 'r2' ? { ...rule, conditions: [] } : rule)),
     }));
     const from = await source(ScriptDocument.parse({ ...script, folders }));
-    const done = slotChoices(
-      { kind: 'rule' },
-      { list: 'conditions', line: blankGoal('IsMissionDone') },
-      from,
-    );
+    const done = slotChoices({ kind: 'rule' }, from, {
+      list: 'conditions',
+      line: blankGoal('IsMissionDone'),
+    });
     expect(done?.map((entry) => [entry.value, entry.refused])).toEqual([
       ['r1', undefined],
       ['r2', 'nie ma warunków: gra uzna ją za spełnioną od razu'],
@@ -50,18 +49,17 @@ describe('the entries of a slot list', () => {
       ['r5', undefined],
     ]);
     // Switching such a rule on is another matter: every rule is offered.
-    const on = slotChoices({ kind: 'rule' }, { list: 'actions', line: blankResult('ActivateMission') }, from);
+    const on = slotChoices({ kind: 'rule' }, from, { list: 'actions', line: blankResult('ActivateMission') });
     expect(on?.every((entry) => entry.refused === undefined)).toBe(true);
   });
 
   it('offers the buildings of the tribe the seat plays, each with its level, and every one without a seat', async () => {
     const from = await source();
     const house = (player: number | null) =>
-      slotChoices(
-        { kind: 'house' },
-        { list: 'actions', line: { ...blankResult('SetHouse'), player } as TypedResult },
-        from,
-      );
+      slotChoices({ kind: 'house' }, from, {
+        list: 'actions',
+        line: { ...blankResult('SetHouse'), player } as TypedResult,
+      });
     expect(house(2)).toEqual([
       { label: 'Zamek', value: 'frank hq', with: { level: 0 } },
       { label: 'Zamek (poziom 2)', value: 'frank hq', with: { level: 1 } },
@@ -71,10 +69,9 @@ describe('the entries of a slot list', () => {
 
   it('adds the named form of player 20 only where the field takes it', async () => {
     const from = await source();
-    const line = { list: 'actions', line: blankResult('InfoShowString') } as const;
-    const every = slotChoices({ kind: 'seat', form: 'every' }, line, from);
+    const every = slotChoices({ kind: 'seat', form: 'every' }, from);
     expect(every?.at(-1)).toEqual({ label: '20 (wszyscy gracze)', value: 'every' });
-    expect(slotChoices({ kind: 'seat', form: null }, line, from)).toHaveLength(3);
+    expect(slotChoices({ kind: 'seat', form: null }, from)).toHaveLength(3);
   });
 
   it('tells two content entries of one name apart by their own names', async () => {
@@ -86,7 +83,6 @@ describe('the entries of a slot list', () => {
     ];
     const listed = slotChoices(
       { kind: 'content', content: 'job' },
-      { list: 'actions', line: blankResult('SetHumanX') },
       { ...from, choices: { ...from.choices, jobs } },
     );
     expect(listed?.map((entry) => entry.detail)).toEqual([
@@ -101,7 +97,6 @@ describe('the entries of a slot list', () => {
     const groups = [90, 6, 200].map((number) => ({ id: `g${number}`, kind: 'people', number }) as const);
     const listed = slotChoices(
       { kind: 'group', group: 'people', keep: false },
-      { list: 'actions', line: blankResult('SendHuman') },
       { ...from, script: { ...from.script, groups } },
     );
     expect(listed?.map((entry) => entry.value)).toEqual(['g6', 'g90', 'g200', 'untagged']);
@@ -113,7 +108,6 @@ describe('the entries of a slot list', () => {
     const reading = { ...from.reading, names: { ...from.reading.names, subMap: (id: string) => titles[id] } };
     const listed = slotChoices(
       { kind: 'map', separate: false, min: 0, max: 0 },
-      { list: 'actions', line: blankResult('StartSubMission') },
       { ...from, reading, subMaps: [{ id: 's1' }, { id: 's2' }, { id: 's3' }] },
     );
     expect(listed).toEqual([
@@ -125,8 +119,7 @@ describe('the entries of a slot list', () => {
 
   it('names a tribute by its name or what it asks, a signal by its name, the number beside it', async () => {
     const from = await source();
-    const line = { list: 'actions', line: blankResult('SetHumanX') } as const;
-    expect(slotChoices({ kind: 'tribute' }, line, from)).toEqual([
+    expect(slotChoices({ kind: 'tribute' }, from)).toEqual([
       { label: 'Trybut bez nazwy', detail: 'nr 0', value: 'tr1' },
     ]);
     // Asked for goods, the tribute without a name is titled by them, each good once.
@@ -140,11 +133,7 @@ describe('the entries of a slot list', () => {
       ...base,
       folders: [{ ...first, rules: [{ ...rule, actions }, ...others] }, ...rest],
     });
-    expect(slotChoices({ kind: 'tribute' }, line, await source(asking))?.[0]?.label).toBe(
-      '20 × wood, 5 × stone',
-    );
-    expect(slotChoices({ kind: 'signal' }, line, from)).toEqual([
-      { label: 'Atak', detail: 'nr 3', value: 'sg1' },
-    ]);
+    expect(slotChoices({ kind: 'tribute' }, await source(asking))?.[0]?.label).toBe('20 × wood, 5 × stone');
+    expect(slotChoices({ kind: 'signal' }, from)).toEqual([{ label: 'Atak', detail: 'nr 3', value: 'sg1' }]);
   });
 });

@@ -19,6 +19,25 @@ import { type OptionalPart, optionalLabel, sentenceNodes } from '../sentence-vie
 import { type LineList, type LineView, slotFields } from './lines.js';
 
 type Words = EditorMessages['rules']['opened'];
+/** The words a line draws with: its slots' nouns, its chips' and tools' tips and its notes. */
+export type LineWords = Pick<
+  Words,
+  | 'slotName'
+  | 'optionalTip'
+  | 'unshownTip'
+  | 'flip'
+  | 'flipTip'
+  | 'flipWithout'
+  | 'pauseTip'
+  | 'shortcuts'
+  | 'shortcutTips'
+  | 'actionUp'
+  | 'actionDown'
+  | 'removeLine'
+  | 'rawCondition'
+  | 'rawAction'
+  | 'notRun'
+> & { readonly slots: Readonly<Record<string, string>> };
 
 /** What a line's own controls do. An action moves one row up or down. */
 export interface LineActions {
@@ -39,7 +58,9 @@ export interface LineActions {
 }
 
 export interface LineDeps {
-  readonly words: Words;
+  readonly words: LineWords;
+  /** The lists whose lines move one place up or down. */
+  readonly moves: ReadonlySet<LineList>;
   /** A seat's chip; undefined for a seat the roster lacks. */
   readonly seatChip: (seat: number) => SeatChip | undefined;
   readonly actions: LineActions;
@@ -60,12 +81,20 @@ interface DrawnLine {
   readonly controls: readonly HTMLElement[];
 }
 
+/** A field of a list's entry, `slots.2`, and the list's own field it stands in. */
+const LIST_ENTRY = /\.\d+$/;
+
 /** What an unfilled slot waits for, by its field, or by the words of the optional part it stands in,
- *  which name it better: a tribe beside a seat is „plemię”, a required one an animal species. */
-export function slotNoun(words: Words, field: string, within: OptionalPart | null): string {
+ *  which name it better: a tribe beside a seat is „plemię”, a required one an animal species. An
+ *  entry of a list is named as its list. */
+export function slotNoun(
+  words: Pick<LineWords, 'slots'>,
+  field: string,
+  within: OptionalPart | null,
+): string {
   if (within !== null) return optionalLabel(within);
   const nouns: Readonly<Record<string, string | undefined>> = words.slots;
-  return nouns[field] ?? field;
+  return nouns[field] ?? nouns[field.replace(LIST_ENTRY, '')] ?? field;
 }
 
 /** The key a control of a line is found by once the rule is drawn anew: `conditions:2:remove`. */
@@ -158,6 +187,11 @@ function drawLine(view: LineView, place: LinePlace, deps: LineDeps): DrawnLine {
     toggle.addEventListener('click', () => actions.shortcut(view, !on));
     body.append(' ', toggle);
   }
+  for (const remark of view.remarks) {
+    const line = element('small', 'editor-rule__remark');
+    write(line, remark);
+    body.append(line);
+  }
   const names = element('small', 'editor-rule__op');
   write(names, view.names.join(' + '));
   body.append(names);
@@ -168,7 +202,7 @@ function drawLine(view: LineView, place: LinePlace, deps: LineDeps): DrawnLine {
   }
 
   const tools = element('span', 'editor-rule__tools');
-  if (view.list === 'actions') {
+  if (deps.moves.has(view.list)) {
     const move = (name: 'up' | 'down', by: 1 | -1, edge: boolean): HTMLButtonElement => {
       const label = name === 'up' ? words.actionUp : words.actionDown;
       const arrow = control('editor-rule__tool', name);
@@ -198,8 +232,21 @@ function lineSignature(view: LineView, place: LinePlace, deps: LineDeps): string
     const seat = view.seat(field);
     return seat === undefined ? null : (deps.seatChip(seat)?.fill ?? null);
   });
-  const { list, index, sentence, names, note, pause, shortcut, flips, unshown } = view;
-  return JSON.stringify([list, index, place, sentence, names, note, pause, shortcut, flips, unshown, seats]);
+  const { list, index, sentence, names, note, pause, shortcut, flips, unshown, remarks } = view;
+  return JSON.stringify([
+    list,
+    index,
+    place,
+    sentence,
+    names,
+    note,
+    pause,
+    shortcut,
+    flips,
+    unshown,
+    remarks,
+    seats,
+  ]);
 }
 
 const DELETE_KEY = 'Delete';

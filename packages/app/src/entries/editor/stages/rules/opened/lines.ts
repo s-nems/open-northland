@@ -51,6 +51,8 @@ export interface LineView {
   readonly flips: readonly Flip[];
   /** The fields the sentence reads in its words, not as a slot, as a whole-map reveal its area. */
   readonly unshown: readonly string[];
+  /** Quiet lines under the sentence that say what it does beyond its words. */
+  readonly remarks: readonly string[];
   /** The seat a slot of the line names, by its field; undefined for any other slot. */
   seat(field: string): number | undefined;
 }
@@ -172,6 +174,7 @@ export function conditionLines(rule: Rule, situation: RuleSituation, context: Se
           ? []
           : flipsOf(line, GOAL_FIELDS[line.op], (flipped) => goalSentence(flipped, context, reading)),
       unshown: line.op === 'raw' ? [] : unshownOf(GOAL_FIELDS[line.op], sentence),
+      remarks: [],
       seat: (field) => seatIn(line, 'conditions', field),
     };
   });
@@ -198,6 +201,7 @@ export function actionLines(rule: Rule, context: SentenceContext): LineView[] {
           ? []
           : flipsOf(line, RESULT_FIELDS[line.op], (flipped) => resultSentence(flipped, context)),
       unshown: line.op === 'raw' ? [] : unshownOf(RESULT_FIELDS[line.op], sentence),
+      remarks: [],
       seat: (field) => seatIn(line, 'actions', field),
     };
   });

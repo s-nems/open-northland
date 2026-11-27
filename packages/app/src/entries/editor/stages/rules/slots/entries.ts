@@ -120,9 +120,8 @@ function groups(source: ChoiceSource, kind: string, keep: boolean): SlotChoice[]
   return [...listed, everyone, ...(keep ? [{ label: slots.keep, value: 'keep' }] : [])];
 }
 
-/** The `[GfxHouse]` records of the tribe the line's seat plays, every record while it has none. */
-function houses(source: ChoiceSource, slot: SlotLine): SlotChoice[] {
-  const seat = storedIn(slot.line, SEAT_FIELD);
+/** The `[GfxHouse]` records of the tribe `seat` plays, every record without one. */
+function houses(source: ChoiceSource, seat: unknown): SlotChoice[] {
   const tribe = typeof seat === 'number' ? source.reading.names.seatTribe(seat) : undefined;
   const own = source.choices.houses.filter((house) => tribe === undefined || house.tribe === tribe);
   return own.map((house) => ({
@@ -155,13 +154,15 @@ function numbered(
 
 /**
  * The entries of the list a slot of kind `pick` opens on (RULES.md section 4), or null for a kind that
- * takes a typed value or a row of words instead. Lists of the map's things come in their order, groups
- * by number, the content's by name.
+ * takes a typed value or a row of words instead; `slot` is the rule line the slot stands in, whose seat
+ * a building's list keeps to and whose wait for a rule refuses one done from the start, none for a slot
+ * of no rule line, as a computer plan's. Lists of the map's things come in their order, groups by
+ * number, the content's by name.
  */
 export function slotChoices(
   pick: SlotPick,
-  slot: SlotLine,
   source: ChoiceSource,
+  slot: SlotLine | null = null,
 ): readonly SlotChoice[] | null {
   const { choices, words, reading } = source;
   const { slots } = words;
@@ -184,7 +185,7 @@ export function slotChoices(
       return content(lists[pick.content]);
     }
     case 'house':
-      return houses(source, slot);
+      return houses(source, slot === null ? null : storedIn(slot.line, SEAT_FIELD));
     case 'landscape':
       return choices.landscapes.map(({ slug, largest }) => ({
         label: reading.names.content('landscape', slug),
@@ -197,7 +198,7 @@ export function slotChoices(
       return groups(source, pick.group, pick.keep);
     case 'rule': {
       // „już zadziałała” holds from the start for a rule the game reads as done before it fires.
-      const waits = slot.line.op === 'IsMissionDone';
+      const waits = slot?.line.op === 'IsMissionDone';
       return source.script.folders.flatMap((folder) =>
         folder.rules.map((rule) => {
           const done = waits ? doneAtStart(rule) : null;
