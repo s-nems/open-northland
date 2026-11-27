@@ -117,10 +117,11 @@ const storeVariants = async ({ savedId, draftTitle, newerTitle, newerRelease }) 
       texts.set(suffix, text);
       files.set(suffix, new TextEncoder().encode(text));
     }
+    const { check: savedOne } = saved.editor;
     const check = savedCheck(wholeCopy(texts), names, {
-      pack: saved.check?.pack ?? null,
-      build: saved.check?.build ?? null,
-      release: format === saved.mapFormat ? (saved.check?.release ?? newerRelease) : newerRelease,
+      pack: savedOne.pack,
+      build: savedOne.build,
+      release: format === saved.mapFormat ? savedOne.release : newerRelease,
     });
     const record = {
       ...saved,
@@ -130,7 +131,7 @@ const storeVariants = async ({ savedId, draftTitle, newerTitle, newerRelease }) 
       mapFormat: format,
       index: { ...saved.index, id: mapId, name: { pol: title }, provenance: { kind: 'user', folder: mapId } },
       size: [...files.values()].reduce((sum, bytes) => sum + bytes.byteLength, 0),
-      check: format === saved.mapFormat ? check : { ...check, refused: [] },
+      editor: { ...saved.editor, check: format === saved.mapFormat ? check : { ...check, refused: [] } },
     };
     await store.install(mapId, [{ record, files }]);
     return mapId;
