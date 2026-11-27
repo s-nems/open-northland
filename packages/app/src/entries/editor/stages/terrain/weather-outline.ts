@@ -39,6 +39,30 @@ const ODD_ROW_SHIFT = 0.5;
 /** A row of cell vertices is two rows of nodes, and a vertex two node steps from the next. */
 const NODES_PER_CELL = 2;
 
+/** A label's box in world px. */
+export interface LabelBox {
+  readonly left: number;
+  readonly top: number;
+  readonly right: number;
+  readonly bottom: number;
+}
+
+const overlaps = (a: LabelBox, b: LabelBox): boolean =>
+  a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+
+/** `box`, moved down past each of `placed` it would cover, so no label hides another where frames share
+ *  a corner or the view's edge holds both names. Each step clears one more placed box. */
+export function stackedLabel(box: LabelBox, placed: readonly LabelBox[]): LabelBox {
+  let moved = box;
+  for (let step = 0; step < placed.length; step++) {
+    const under = placed.find((other) => overlaps(moved, other));
+    if (under === undefined) break;
+    const drop = under.bottom - moved.top;
+    moved = { ...moved, top: moved.top + drop, bottom: moved.bottom + drop };
+  }
+  return moved;
+}
+
 export interface WeatherOutline {
   readonly container: Container;
   show(view: WeatherOutlineView | null): void;
@@ -100,7 +124,8 @@ export function createWeatherOutline(cells: CellGrid): WeatherOutline {
     side(line, [right, bottom], [left, bottom]);
     side(line, [left, bottom], [left, top]);
   };
-  const label = (index: number, rect: NodeRect, text: string, gold: boolean): void => {
+  /** Names `rect` at its corner, below any label of `placed` there, and adds its box to `placed`. */
+  const label = (index: number, rect: NodeRect, text: string, gold: boolean, placed: LabelBox[]): void => {
     let made = pool[index];
     if (made === undefined) {
       made = {
@@ -127,10 +152,16 @@ export function createWeatherOutline(cells: CellGrid): WeatherOutline {
     const right = at(frameOf(rect).right, top)[0];
     const bottom = at(left, frameOf(rect).bottom)[1];
     const inside = (value: number, least: number, most: number) => Math.min(Math.max(value, least), most);
-    made.box.position.set(
-      seen === null ? x : inside(x, seen.minX, Math.max(x, Math.min(right, seen.maxX) - w / scale)),
-      seen === null ? y : inside(y, seen.minY + h / scale, Math.max(y, Math.min(bottom, seen.maxY))),
+    const boxX =
+      seen === null ? x : inside(x, seen.minX, Math.max(x, Math.min(right, seen.maxX) - w / scale));
+    const boxY =
+      seen === null ? y : inside(y, seen.minY + h / scale, Math.max(y, Math.min(bottom, seen.maxY)));
+    const box = stackedLabel(
+      { left: boxX, top: boxY - h / scale, right: boxX + w / scale, bottom: boxY },
+      placed,
     );
+    placed.push(box);
+    made.box.position.set(box.left, box.bottom);
     made.back.clear().rect(0, -h, w, h).fill({ color: LABEL_BACK, alpha: LABEL_BACK_ALPHA });
     if (gold) made.back.stroke({ color: GOLD, width: 1 });
   };
@@ -157,9 +188,10 @@ export function createWeatherOutline(cells: CellGrid): WeatherOutline {
     lit.clear();
     handles.clear();
     for (const made of pool) made.box.visible = false;
+    const placed: LabelBox[] = [];
     for (const [index, area] of (shown?.areas ?? []).entries()) {
       frame(area.lit ? lit : lines, area.rect);
-      label(index, area.rect, area.label, area.lit);
+      label(index, area.rect, area.label, area.lit, placed);
       if (area.lit) handlesOf(area.rect);
     }
     if (shown?.drag !== null && shown?.drag !== undefined) frame(lit, shown.drag);
