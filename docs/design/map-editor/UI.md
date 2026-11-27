@@ -72,9 +72,10 @@ and view state are not undo steps.
 ### Toasts and the trail
 
 - A toast is a passing note, bottom centre of the window above the status bar. Only one shows at a
-  time; a new one replaces the old. It leaves after 4.2 s, or 7 s when it carries one action
-  (only „Cofnij” or „Przywróć”). A toast never carries navigation and is never the only place where a
-  result is stated.
+  time; a new one replaces the old. It leaves after 4.2 s, or 7 s when it carries an action („Cofnij”
+  or „Przywróć”). A toast carries no other navigation, but one: after deleting a player, „Pokaż reguły
+  do uzupełnienia (N)” beside „Cofnij”, which a standing line of the Players stage repeats. A toast is
+  never the only place where a result is stated.
 - The trail is one fixed slot in the status bar, right of the problem summary. It answers "where did I
   come from" and holds at most one entry: a bold label, optional actions, the way back and a close
   button. A new trail replaces the old. It leaves when the author uses the way back, closes it, or
@@ -702,8 +703,12 @@ where nothing else names it; the add-ons leave it out as Dodatki would (a siege 
 goes off with its stronghold or last target). A player that holds nothing but its row goes at once,
 with „Cofnij” in the toast; any other asks first in a dialog that names, with counts, what goes,
 lists up to 8 of the rules that use the player and the rest as a count, says those fields become
-empty and that Sprawdzenie lists them as blocking play, and offers „Anuluj” and „Usuń gracza”.
-Attitudes of the player are removed with it. One undo step.
+empty and keep the game from loading the map until they are filled, and that the rule list shows
+them under the filter „Do uzupełnienia”; it says when no player a person can take is left, and offers
+„Anuluj” and „Usuń gracza”. An undo or redo under the dialog closes it. The toast after the deletion
+carries „Pokaż reguły do uzupełnienia (N)” beside „Cofnij”, and while any rule holds an empty field a
+line under the list says how many, with the same link, which opens Reguły filtered and leaves the way
+back. Attitudes of the player are removed with it. One undo step.
 
 **Start detail** (selected player, under the list). For its edits a start is the player's first
 headquarters and the player's units within the start's surroundings (`START_SURROUNDINGS_HEXES`, the
@@ -985,7 +990,8 @@ for all folders, or „Pasuje 12 z 198” with „Wyczyść filtry”.
   the forms come from the catalogue (`rules.list.seatWords`). `#41` alone opens exactly that rule, a
   bare number also matches texts.
 - „Filtry” is a popover: toggles „Włączone na starcie”, „Wyłączone na starcie”, „Powtarzane”, „Cele
-  misji”, „Z uwagami”, „Pominięte”, „Nieużywane”, and „Które używają”, a search-as-you-type field over
+  misji”, „Z uwagami”, „Do uzupełnienia” (a rule with a field left empty, what an opened rule's
+  „Uzupełnij” names), „Pominięte”, „Nieużywane”, and „Które używają”, a search-as-you-type field over
   players, points, areas and groups. The button shows the count of active filters.
 - „Dodaj regułę” inserts after the selected rule in its folder, or at the end of the last open folder,
   and selects the name for typing.

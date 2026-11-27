@@ -590,6 +590,10 @@ the shell rule that a click on a thing opens its stage (the 12 px rule); SPEC.md
   selected.
 - From M6-08: the properties' „Grupy” links open the group's form in Reguły through
   `RulesStage.openGroup(id)` (`stages/rules/stage.ts`), as the Texts stage's „Gdzie” does.
+- From M5-02b: the line „Z mapy: …” and the owner chip „20 dzikie” (UI.md section 4) belong to the
+  package that builds a unit's properties, this one or M5-02c, whichever lands it first; Gracze has no
+  per-unit view. A moved or pasted unit keeps every field the format stores; „Skopiuj start” already
+  keeps them and turns a home in the source's headquarters into one in the target's.
 
 Verify: each move, paste and delete is one undo step; a pasted object off the map is refused with
 its reason; the hit test on a 1000 x 1000 map with dense scenery is measured.
@@ -631,7 +635,8 @@ start (UI.md section 4).
   them in `createOffersBlock` (`stages/players/offers.ts`), whose card and offer rows the building's
   properties can share once moved; `buildingName` is in `stages/players/view.ts`. The line „Z mapy: …”
   and the chip „20 dzikie” were not built in Gracze, which has no per-unit view: UI.md places them in a
-  unit's properties. The corpus holds no player-20 building or person, only animals.
+  unit's properties (the owner's ruling: the package that builds them lands both). The corpus holds no
+  player-20 building or person, only animals.
 
 #### M5-03 Computer plan tab (medium)
 Goal: the per-seat conditions and tasks in sentence form, named conditions over the slots the format
