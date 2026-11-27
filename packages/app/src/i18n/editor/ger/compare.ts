@@ -34,7 +34,7 @@ export const compareWords = {
       'Wie viel Eisen, Gold und Lehm die Vorkommen um den Start haben. Jede Ware wird für sich verglichen: das Zeichen sagt, wovon ein Spieler am wenigsten oder gar nichts hat.',
     fish: 'Wie viele Fische die Schwärme um den Start haben.',
     rival:
-      'Schritte zu Fuß zum nächsten Spieler außerhalb des Teams: zu seinem Hauptquartier, bei einem Spieler ohne Hauptquartier zu seinem nächsten Gebäude oder Menschen, um Wasser und Hindernisse herum.',
+      'Schritte zu Fuß zum nächsten Feind, einem Spieler, dem dieser Spieler zu Beginn feindlich gegenübersteht: zu seinem Hauptquartier, bei einem Spieler ohne Hauptquartier zu seinem nächsten Gebäude oder Menschen, um Wasser und Hindernisse herum.',
   },
   room: forms('{count} Feld', '{count} Felder', '{count} Felder'),
   hexes: forms('{count} Hexfeld', '{count} Hexfelder', '{count} Hexfelder'),
@@ -54,5 +54,5 @@ export const compareWords = {
   pick: 'Diesen Start auf der Karte zeigen',
   position: '{hx}, {hy}',
   unitsPosition: 'Start ohne Hauptquartier, {hx}, {hy}',
-  note: 'Das Warnzeichen steht beim kleinsten Wert einer Spalte nur, wenn er unter {share} des mittleren Werts der Spalte liegt (die Hälfte der Spieler hat mehr, die Hälfte weniger). Das ist ein Hinweis, kein Fehler: eine ungleiche Karte kann gewollt sein.',
+  note: 'Das Warnzeichen steht beim kleinsten Wert einer Spalte nur, wenn er unter {share} des mittleren Werts der Spalte liegt (die Hälfte der Spieler hat mehr, die Hälfte weniger). Ein Rivale ist ein Spieler, dem dieser Spieler zu Beginn feindlich gegenübersteht; neutrale und freundliche Spieler zählen nicht. Das ist ein Hinweis, kein Fehler: eine ungleiche Karte kann gewollt sein.',
 } as const satisfies EditorMessages['players']['compare'];
