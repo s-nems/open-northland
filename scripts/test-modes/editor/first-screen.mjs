@@ -115,6 +115,9 @@ export async function passFirstScreen(browser, { origin, shots, viewport }, resu
       fail(`new map: not a new unsaved map of that name (${JSON.stringify(made)})`);
     if (!made.label?.startsWith('Nowa mapa')) fail(`new map: the save state reads „${made.label}”`);
     await shot('new-map-open');
+    // A new author meets the stage's hint card, which a stroke of ground dismisses below.
+    const hint = page.locator('.editor-hint');
+    if (!(await hint.isVisible())) fail('new map: a new author meets no hint card on Teren');
     // „Zagraj” on the new map lists its first steps, which lead to the roster's count of players, and
     // starts nothing.
     await page.keyboard.press('F5');
@@ -152,6 +155,7 @@ export async function passFirstScreen(browser, { origin, shots, viewport }, resu
         if ((await page.evaluate(materialsHash)) !== before) break;
       }
       if ((await page.evaluate(materialsHash)) === before) fail('new map: a stroke changed no ground');
+      else if (await hint.isVisible()) fail('new map: the Teren hint card stays after a stroke of ground');
     }
     await page.keyboard.press('Control+s');
     if (!(await holdsSoon(page, savedNow))) fail('new map: the first Ctrl+S does not save it');

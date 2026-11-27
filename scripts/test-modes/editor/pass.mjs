@@ -1,11 +1,12 @@
-// One map's pass through the editor: open it, read every landed stage with the map's own content,
-// make a change in each as an author would, undo and redo it, find a rule's marks on the map, follow
-// the Check stage's rows of a draft to their fixes, show a sub-map and add one, save the copy the pass
-// worked on into the library and play it, and play an edited copy with „Zagraj” and come back to the
-// editor from the match.
+// One map's pass through the editor: open it, read the help and every landed stage with the map's own
+// content, make a change in each as an author would, undo and redo it, find a rule's marks on the map,
+// follow the Check stage's rows of a draft to their fixes, show a sub-map and add one, save the copy
+// the pass worked on into the library and play it, and play an edited copy with „Zagraj” and come back
+// to the editor from the match.
 import { resolve } from 'node:path';
 import { seedHarnessSettings } from '../../browser/harness-settings.mjs';
 import { passCheck } from './check.mjs';
+import { passHelp, startWithHintsRead } from './help.mjs';
 import { passHerds } from './herds.mjs';
 import { passObjects } from './objects.mjs';
 import { passOwned } from './owned.mjs';
@@ -101,6 +102,7 @@ export async function passMap(browser, { origin, mapId, shots, viewport }, resul
   // A context of its own: the library the save step fills is this map's alone, and goes with it.
   const context = await browser.newContext({ viewport, locale: PASS_LOCALE });
   await seedHarnessSettings(context);
+  await startWithHintsRead(context);
   const page = await context.newPage();
   let openedAt = Date.now();
   page.on('console', (message) => {
@@ -146,6 +148,7 @@ export async function passMap(browser, { origin, mapId, shots, viewport }, resul
     result.facts = pass.facts;
     for (const [step, run] of [
       ['terrain', passTerrain],
+      ['help', passHelp],
       ['brushes', passBrushes],
       ['region', passRegion],
       ['resize', passResize],
