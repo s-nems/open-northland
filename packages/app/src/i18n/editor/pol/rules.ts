@@ -29,7 +29,7 @@ const wildAnimals = (where: string) =>
 const counts = (before: string, words: readonly [string, string, string], after: string) =>
   forms(`${before} ${words[0]} ${after}`, `${before} ${words[1]} ${after}`, `${before} ${words[2]} ${after}`);
 
-const SECOND = '[, stała druga liczba w tekście: {second}]';
+const SECOND = '[, drugie %d w tekście: {second}]';
 
 export const rules = {
   name: 'Reguły',
@@ -805,12 +805,12 @@ export const rules = {
         off: 'zaznacz pierwszą osobę z grupy {people} i śledź ją kamerą',
       },
       AddGoodsToMapArea: {
-        on: 'rozłóż w obszarze {area}: {amount} × {good}, najpierw do budynków gracza {player}',
-        off: 'rozłóż w obszarze {area}: {amount} × {good}',
+        on: 'połóż w obszarze {area}: {amount} × {good}, na ziemi i w budynkach gracza {player}',
+        off: 'połóż na ziemi w obszarze {area}: {amount} × {good}',
       },
       RemoveGoodsFromMapArea: {
-        on: 'zabierz z obszaru {area}: {amount} × {good}, najpierw z zapasów budynków gracza {player}',
-        off: 'zabierz z obszaru {area}: {amount} × {good}',
+        on: 'zabierz z obszaru {area}: {amount} × {good}, z ziemi i z zapasów budynków gracza {player}',
+        off: 'zabierz z ziemi w obszarze {area}: {amount} × {good}',
       },
       ChangeMissionIdOfHumanInRange: 'ludzie gracza {player} w obszarze {area} trafiają do grupy {people}',
       ChangeMissionIdOfPlayer: 'wszyscy ludzie gracza {player} trafiają do grupy {people}',
@@ -829,24 +829,24 @@ export const rules = {
         every: 'każdy gracz widzi w wierszu informacji {line}: {text}',
       },
       InfoCountGoodsInArea: {
-        seat: `gracz {player} widzi w wierszu informacji {line}: {text} z bieżącą liczbą towaru {good} w obszarze {area}${SECOND}`,
-        every: `każdy gracz widzi w wierszu informacji {line}: {text} z bieżącą liczbą towaru {good} w obszarze {area}${SECOND}`,
+        seat: `gracz {player} widzi w wierszu informacji {line}: {text}, gdzie %d to bieżąca liczba towaru {good} w obszarze {area}${SECOND}`,
+        every: `każdy gracz widzi w wierszu informacji {line}: {text}, gdzie %d to bieżąca liczba towaru {good} w obszarze {area}${SECOND}`,
       },
       InfoCountHousesInArea: {
-        seat: `gracz {player} widzi w wierszu informacji {line}: {text} z bieżącą liczbą budynków typu {houseType} w obszarze {area}${SECOND}`,
-        every: `każdy gracz widzi w wierszu informacji {line}: {text} z bieżącą liczbą budynków typu {houseType} w obszarze {area}${SECOND}`,
+        seat: `gracz {player} widzi w wierszu informacji {line}: {text}, gdzie %d to bieżąca liczba budynków typu {houseType} w obszarze {area}${SECOND}`,
+        every: `każdy gracz widzi w wierszu informacji {line}: {text}, gdzie %d to bieżąca liczba budynków typu {houseType} w obszarze {area}${SECOND}`,
       },
       InfoCountHumenInArea: {
-        seat: `gracz {player} widzi w wierszu informacji {line}: {text} z bieżącą liczbą ludzi w obszarze {area}${SECOND}`,
-        every: `każdy gracz widzi w wierszu informacji {line}: {text} z bieżącą liczbą ludzi w obszarze {area}${SECOND}`,
+        seat: `gracz {player} widzi w wierszu informacji {line}: {text}, gdzie %d to bieżąca liczba ludzi w obszarze {area}${SECOND}`,
+        every: `każdy gracz widzi w wierszu informacji {line}: {text}, gdzie %d to bieżąca liczba ludzi w obszarze {area}${SECOND}`,
       },
       InfoCountSoldiersInArea: {
-        seat: `gracz {player} widzi w wierszu informacji {line}: {text} z bieżącą liczbą żołnierzy w obszarze {area}${SECOND}`,
-        every: `każdy gracz widzi w wierszu informacji {line}: {text} z bieżącą liczbą żołnierzy w obszarze {area}${SECOND}`,
+        seat: `gracz {player} widzi w wierszu informacji {line}: {text}, gdzie %d to bieżąca liczba żołnierzy w obszarze {area}${SECOND}`,
+        every: `każdy gracz widzi w wierszu informacji {line}: {text}, gdzie %d to bieżąca liczba żołnierzy w obszarze {area}${SECOND}`,
       },
       InfoCountAnimalsInArea: {
-        seat: `gracz {player} widzi w wierszu informacji {line}: {text} z bieżącą liczbą zwierząt gatunku {tribe} w obszarze {area}${SECOND}`,
-        every: `każdy gracz widzi w wierszu informacji {line}: {text} z bieżącą liczbą zwierząt gatunku {tribe} w obszarze {area}${SECOND}`,
+        seat: `gracz {player} widzi w wierszu informacji {line}: {text}, gdzie %d to bieżąca liczba zwierząt gatunku {tribe} w obszarze {area}${SECOND}`,
+        every: `każdy gracz widzi w wierszu informacji {line}: {text}, gdzie %d to bieżąca liczba zwierząt gatunku {tribe} w obszarze {area}${SECOND}`,
       },
       RemoveFXSmokeLandscapeInArea: 'usuń dym z obszaru {area}',
       ChangeAnimalPlayerIdInArea: {

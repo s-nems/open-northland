@@ -15,7 +15,7 @@ const counted = (one: string, many: string) => ({ one, few: many, many });
 const hexes = (before: string, after: string) =>
   counted(`${before} {range} Hexfeld ${after}`, `${before} {range} Hexfelder ${after}`);
 
-const SECOND = '[, feste zweite Zahl im Text: {second}]';
+const SECOND = '[, zweites %d im Text: {second}]';
 
 export const rules = {
   name: 'Regeln',
@@ -795,12 +795,12 @@ export const rules = {
         off: 'wähle die erste Person aus Gruppe {people} aus und folge ihr mit der Kamera',
       },
       AddGoodsToMapArea: {
-        on: 'verteile im Gebiet {area}: {amount} × {good}, zuerst in die Gebäude von Spieler {player}',
-        off: 'verteile im Gebiet {area}: {amount} × {good}',
+        on: 'verteile im Gebiet {area}: {amount} × {good}, auf den Boden und in die Gebäude von Spieler {player}',
+        off: 'verteile im Gebiet {area} auf den Boden: {amount} × {good}',
       },
       RemoveGoodsFromMapArea: {
-        on: 'entferne aus dem Gebiet {area}: {amount} × {good}, zuerst aus dem Vorrat der Gebäude von Spieler {player}',
-        off: 'entferne aus dem Gebiet {area}: {amount} × {good}',
+        on: 'entferne aus dem Gebiet {area}: {amount} × {good}, vom Boden und aus dem Vorrat der Gebäude von Spieler {player}',
+        off: 'entferne im Gebiet {area} vom Boden: {amount} × {good}',
       },
       ChangeMissionIdOfHumanInRange:
         'die Leute von Spieler {player} im Gebiet {area} kommen in Gruppe {people}',
@@ -820,24 +820,24 @@ export const rules = {
         every: 'jeder Spieler sieht in Infozeile {line}: {text}',
       },
       InfoCountGoodsInArea: {
-        seat: `Spieler {player} sieht in Infozeile {line}: {text} mit der aktuellen Menge der Ware {good} im Gebiet {area}${SECOND}`,
-        every: `jeder Spieler sieht in Infozeile {line}: {text} mit der aktuellen Menge der Ware {good} im Gebiet {area}${SECOND}`,
+        seat: `Spieler {player} sieht in Infozeile {line}: {text}, %d steht für die aktuelle Menge der Ware {good} im Gebiet {area}${SECOND}`,
+        every: `jeder Spieler sieht in Infozeile {line}: {text}, %d steht für die aktuelle Menge der Ware {good} im Gebiet {area}${SECOND}`,
       },
       InfoCountHousesInArea: {
-        seat: `Spieler {player} sieht in Infozeile {line}: {text} mit der aktuellen Anzahl der Gebäude vom Typ {houseType} im Gebiet {area}${SECOND}`,
-        every: `jeder Spieler sieht in Infozeile {line}: {text} mit der aktuellen Anzahl der Gebäude vom Typ {houseType} im Gebiet {area}${SECOND}`,
+        seat: `Spieler {player} sieht in Infozeile {line}: {text}, %d steht für die aktuelle Anzahl der Gebäude vom Typ {houseType} im Gebiet {area}${SECOND}`,
+        every: `jeder Spieler sieht in Infozeile {line}: {text}, %d steht für die aktuelle Anzahl der Gebäude vom Typ {houseType} im Gebiet {area}${SECOND}`,
       },
       InfoCountHumenInArea: {
-        seat: `Spieler {player} sieht in Infozeile {line}: {text} mit der aktuellen Anzahl der Menschen im Gebiet {area}${SECOND}`,
-        every: `jeder Spieler sieht in Infozeile {line}: {text} mit der aktuellen Anzahl der Menschen im Gebiet {area}${SECOND}`,
+        seat: `Spieler {player} sieht in Infozeile {line}: {text}, %d steht für die aktuelle Anzahl der Menschen im Gebiet {area}${SECOND}`,
+        every: `jeder Spieler sieht in Infozeile {line}: {text}, %d steht für die aktuelle Anzahl der Menschen im Gebiet {area}${SECOND}`,
       },
       InfoCountSoldiersInArea: {
-        seat: `Spieler {player} sieht in Infozeile {line}: {text} mit der aktuellen Anzahl der Soldaten im Gebiet {area}${SECOND}`,
-        every: `jeder Spieler sieht in Infozeile {line}: {text} mit der aktuellen Anzahl der Soldaten im Gebiet {area}${SECOND}`,
+        seat: `Spieler {player} sieht in Infozeile {line}: {text}, %d steht für die aktuelle Anzahl der Soldaten im Gebiet {area}${SECOND}`,
+        every: `jeder Spieler sieht in Infozeile {line}: {text}, %d steht für die aktuelle Anzahl der Soldaten im Gebiet {area}${SECOND}`,
       },
       InfoCountAnimalsInArea: {
-        seat: `Spieler {player} sieht in Infozeile {line}: {text} mit der aktuellen Anzahl der Tiere der Art {tribe} im Gebiet {area}${SECOND}`,
-        every: `jeder Spieler sieht in Infozeile {line}: {text} mit der aktuellen Anzahl der Tiere der Art {tribe} im Gebiet {area}${SECOND}`,
+        seat: `Spieler {player} sieht in Infozeile {line}: {text}, %d steht für die aktuelle Anzahl der Tiere der Art {tribe} im Gebiet {area}${SECOND}`,
+        every: `jeder Spieler sieht in Infozeile {line}: {text}, %d steht für die aktuelle Anzahl der Tiere der Art {tribe} im Gebiet {area}${SECOND}`,
       },
       RemoveFXSmokeLandscapeInArea: 'entferne den Rauch aus dem Gebiet {area}',
       ChangeAnimalPlayerIdInArea: {

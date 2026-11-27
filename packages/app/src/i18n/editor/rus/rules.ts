@@ -29,7 +29,7 @@ const wildAnimals = (where: string) =>
 const counts = (before: string, words: readonly [string, string, string], after: string) =>
   forms(`${before} ${words[0]} ${after}`, `${before} ${words[1]} ${after}`, `${before} ${words[2]} ${after}`);
 
-const SECOND = '[, неизменное второе число в тексте: {second}]';
+const SECOND = '[, второе %d в тексте: {second}]';
 
 export const rules = {
   name: 'Правила',
@@ -822,12 +822,12 @@ export const rules = {
         off: 'выбери первого человека из группы {people} и следи за ним камерой',
       },
       AddGoodsToMapArea: {
-        on: 'разложи в области {area}: {amount} × {good}, сначала в здания игрока {player}',
-        off: 'разложи в области {area}: {amount} × {good}',
+        on: 'разложи в области {area}: {amount} × {good}, на земле и в зданиях игрока {player}',
+        off: 'разложи на земле в области {area}: {amount} × {good}',
       },
       RemoveGoodsFromMapArea: {
-        on: 'забери из области {area}: {amount} × {good}, сначала из запасов зданий игрока {player}',
-        off: 'забери из области {area}: {amount} × {good}',
+        on: 'забери из области {area}: {amount} × {good}, с земли и из запасов зданий игрока {player}',
+        off: 'забери с земли в области {area}: {amount} × {good}',
       },
       ChangeMissionIdOfHumanInRange: 'люди игрока {player} в области {area} попадают в группу {people}',
       ChangeMissionIdOfPlayer: 'все люди игрока {player} попадают в группу {people}',
@@ -846,24 +846,24 @@ export const rules = {
         every: 'каждый игрок видит в информационной строке {line}: {text}',
       },
       InfoCountGoodsInArea: {
-        seat: `игрок {player} видит в информационной строке {line}: {text} с текущим количеством товара {good} в области {area}${SECOND}`,
-        every: `каждый игрок видит в информационной строке {line}: {text} с текущим количеством товара {good} в области {area}${SECOND}`,
+        seat: `игрок {player} видит в информационной строке {line}: {text}, где %d означает текущее количество товара {good} в области {area}${SECOND}`,
+        every: `каждый игрок видит в информационной строке {line}: {text}, где %d означает текущее количество товара {good} в области {area}${SECOND}`,
       },
       InfoCountHousesInArea: {
-        seat: `игрок {player} видит в информационной строке {line}: {text} с текущим числом зданий типа {houseType} в области {area}${SECOND}`,
-        every: `каждый игрок видит в информационной строке {line}: {text} с текущим числом зданий типа {houseType} в области {area}${SECOND}`,
+        seat: `игрок {player} видит в информационной строке {line}: {text}, где %d означает текущее число зданий типа {houseType} в области {area}${SECOND}`,
+        every: `каждый игрок видит в информационной строке {line}: {text}, где %d означает текущее число зданий типа {houseType} в области {area}${SECOND}`,
       },
       InfoCountHumenInArea: {
-        seat: `игрок {player} видит в информационной строке {line}: {text} с текущим числом людей в области {area}${SECOND}`,
-        every: `каждый игрок видит в информационной строке {line}: {text} с текущим числом людей в области {area}${SECOND}`,
+        seat: `игрок {player} видит в информационной строке {line}: {text}, где %d означает текущее число людей в области {area}${SECOND}`,
+        every: `каждый игрок видит в информационной строке {line}: {text}, где %d означает текущее число людей в области {area}${SECOND}`,
       },
       InfoCountSoldiersInArea: {
-        seat: `игрок {player} видит в информационной строке {line}: {text} с текущим числом солдат в области {area}${SECOND}`,
-        every: `каждый игрок видит в информационной строке {line}: {text} с текущим числом солдат в области {area}${SECOND}`,
+        seat: `игрок {player} видит в информационной строке {line}: {text}, где %d означает текущее число солдат в области {area}${SECOND}`,
+        every: `каждый игрок видит в информационной строке {line}: {text}, где %d означает текущее число солдат в области {area}${SECOND}`,
       },
       InfoCountAnimalsInArea: {
-        seat: `игрок {player} видит в информационной строке {line}: {text} с текущим числом животных вида {tribe} в области {area}${SECOND}`,
-        every: `каждый игрок видит в информационной строке {line}: {text} с текущим числом животных вида {tribe} в области {area}${SECOND}`,
+        seat: `игрок {player} видит в информационной строке {line}: {text}, где %d означает текущее число животных вида {tribe} в области {area}${SECOND}`,
+        every: `каждый игрок видит в информационной строке {line}: {text}, где %d означает текущее число животных вида {tribe} в области {area}${SECOND}`,
       },
       RemoveFXSmokeLandscapeInArea: 'убери дым из области {area}',
       ChangeAnimalPlayerIdInArea: {

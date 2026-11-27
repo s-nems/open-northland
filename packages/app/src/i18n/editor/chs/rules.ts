@@ -12,7 +12,7 @@ import { things } from './things.js';
 /** Chinese has no plural: every count reads the same text. */
 const anyCount = (text: string) => ({ one: text, few: text, many: text });
 
-const SECOND = '[，文本中的第二个数字固定为 {second}]';
+const SECOND = '[，文本中的第二个 %d 为 {second}]';
 
 export const rules = {
   name: '规则',
@@ -657,12 +657,12 @@ export const rules = {
         off: '选中群组 {people} 的第一个人，并让视角跟随此人',
       },
       AddGoodsToMapArea: {
-        on: '在区域 {area} 放下：{amount} × {good}，优先放入玩家 {player} 的建筑',
-        off: '在区域 {area} 放下：{amount} × {good}',
+        on: '在区域 {area} 放下：{amount} × {good}，放在地上和玩家 {player} 的建筑中',
+        off: '在区域 {area} 的地上放下：{amount} × {good}',
       },
       RemoveGoodsFromMapArea: {
-        on: '从区域 {area} 取走：{amount} × {good}，优先从玩家 {player} 建筑的库存中取',
-        off: '从区域 {area} 取走：{amount} × {good}',
+        on: '从区域 {area} 取走：{amount} × {good}，从地上和玩家 {player} 建筑的库存中取',
+        off: '从区域 {area} 的地上取走：{amount} × {good}',
       },
       ChangeMissionIdOfHumanInRange: '玩家 {player} 在区域 {area} 内的人加入群组 {people}',
       ChangeMissionIdOfPlayer: '玩家 {player} 的所有人加入群组 {people}',
@@ -680,24 +680,24 @@ export const rules = {
         every: '每位玩家在第 {line} 行信息中看到：{text}',
       },
       InfoCountGoodsInArea: {
-        seat: `玩家 {player} 在第 {line} 行信息中看到：{text}，以及区域 {area} 内货物 {good} 的实时数量${SECOND}`,
-        every: `每位玩家在第 {line} 行信息中看到：{text}，以及区域 {area} 内货物 {good} 的实时数量${SECOND}`,
+        seat: `玩家 {player} 在第 {line} 行信息中看到：{text}，其中 %d 为区域 {area} 内货物 {good} 的实时数量${SECOND}`,
+        every: `每位玩家在第 {line} 行信息中看到：{text}，其中 %d 为区域 {area} 内货物 {good} 的实时数量${SECOND}`,
       },
       InfoCountHousesInArea: {
-        seat: `玩家 {player} 在第 {line} 行信息中看到：{text}，以及区域 {area} 内建筑 {houseType} 的实时数量${SECOND}`,
-        every: `每位玩家在第 {line} 行信息中看到：{text}，以及区域 {area} 内建筑 {houseType} 的实时数量${SECOND}`,
+        seat: `玩家 {player} 在第 {line} 行信息中看到：{text}，其中 %d 为区域 {area} 内建筑 {houseType} 的实时数量${SECOND}`,
+        every: `每位玩家在第 {line} 行信息中看到：{text}，其中 %d 为区域 {area} 内建筑 {houseType} 的实时数量${SECOND}`,
       },
       InfoCountHumenInArea: {
-        seat: `玩家 {player} 在第 {line} 行信息中看到：{text}，以及区域 {area} 内的实时人数${SECOND}`,
-        every: `每位玩家在第 {line} 行信息中看到：{text}，以及区域 {area} 内的实时人数${SECOND}`,
+        seat: `玩家 {player} 在第 {line} 行信息中看到：{text}，其中 %d 为区域 {area} 内的实时人数${SECOND}`,
+        every: `每位玩家在第 {line} 行信息中看到：{text}，其中 %d 为区域 {area} 内的实时人数${SECOND}`,
       },
       InfoCountSoldiersInArea: {
-        seat: `玩家 {player} 在第 {line} 行信息中看到：{text}，以及区域 {area} 内的实时士兵数${SECOND}`,
-        every: `每位玩家在第 {line} 行信息中看到：{text}，以及区域 {area} 内的实时士兵数${SECOND}`,
+        seat: `玩家 {player} 在第 {line} 行信息中看到：{text}，其中 %d 为区域 {area} 内的实时士兵数${SECOND}`,
+        every: `每位玩家在第 {line} 行信息中看到：{text}，其中 %d 为区域 {area} 内的实时士兵数${SECOND}`,
       },
       InfoCountAnimalsInArea: {
-        seat: `玩家 {player} 在第 {line} 行信息中看到：{text}，以及区域 {area} 内物种为 {tribe} 的动物的实时数量${SECOND}`,
-        every: `每位玩家在第 {line} 行信息中看到：{text}，以及区域 {area} 内物种为 {tribe} 的动物的实时数量${SECOND}`,
+        seat: `玩家 {player} 在第 {line} 行信息中看到：{text}，其中 %d 为区域 {area} 内物种为 {tribe} 的动物的实时数量${SECOND}`,
+        every: `每位玩家在第 {line} 行信息中看到：{text}，其中 %d 为区域 {area} 内物种为 {tribe} 的动物的实时数量${SECOND}`,
       },
       RemoveFXSmokeLandscapeInArea: '移除区域 {area} 内的烟雾',
       ChangeAnimalPlayerIdInArea: {

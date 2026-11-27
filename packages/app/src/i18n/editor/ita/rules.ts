@@ -15,7 +15,7 @@ const counted = (one: string, many: string) => ({ one, few: many, many });
 const hexes = (before: string, after: string) =>
   counted(`${before} {range} esagono ${after}`, `${before} {range} esagoni ${after}`);
 
-const SECOND = '[, secondo numero fisso nel testo: {second}]';
+const SECOND = '[, secondo %d nel testo: {second}]';
 
 export const rules = {
   name: 'Regole',
@@ -802,12 +802,12 @@ export const rules = {
         off: 'seleziona la prima persona del gruppo {people} e seguila con la visuale',
       },
       AddGoodsToMapArea: {
-        on: "distribuisci nell'area {area}: {amount} × {good}, prima negli edifici del giocatore {player}",
-        off: "distribuisci nell'area {area}: {amount} × {good}",
+        on: "distribuisci nell'area {area}: {amount} × {good}, a terra e negli edifici del giocatore {player}",
+        off: "distribuisci a terra nell'area {area}: {amount} × {good}",
       },
       RemoveGoodsFromMapArea: {
-        on: "togli dall'area {area}: {amount} × {good}, prima dalle scorte degli edifici del giocatore {player}",
-        off: "togli dall'area {area}: {amount} × {good}",
+        on: "togli dall'area {area}: {amount} × {good}, da terra e dalle scorte degli edifici del giocatore {player}",
+        off: "togli da terra nell'area {area}: {amount} × {good}",
       },
       ChangeMissionIdOfHumanInRange:
         "le persone del giocatore {player} nell'area {area} entrano nel gruppo {people}",
@@ -827,24 +827,24 @@ export const rules = {
         every: 'ogni giocatore vede nella riga informativa {line}: {text}',
       },
       InfoCountGoodsInArea: {
-        seat: `il giocatore {player} vede nella riga informativa {line}: {text} con il conteggio aggiornato della merce {good} nell'area {area}${SECOND}`,
-        every: `ogni giocatore vede nella riga informativa {line}: {text} con il conteggio aggiornato della merce {good} nell'area {area}${SECOND}`,
+        seat: `il giocatore {player} vede nella riga informativa {line}: {text}, dove %d è il conteggio aggiornato della merce {good} nell'area {area}${SECOND}`,
+        every: `ogni giocatore vede nella riga informativa {line}: {text}, dove %d è il conteggio aggiornato della merce {good} nell'area {area}${SECOND}`,
       },
       InfoCountHousesInArea: {
-        seat: `il giocatore {player} vede nella riga informativa {line}: {text} con il conteggio aggiornato degli edifici del tipo {houseType} nell'area {area}${SECOND}`,
-        every: `ogni giocatore vede nella riga informativa {line}: {text} con il conteggio aggiornato degli edifici del tipo {houseType} nell'area {area}${SECOND}`,
+        seat: `il giocatore {player} vede nella riga informativa {line}: {text}, dove %d è il conteggio aggiornato degli edifici del tipo {houseType} nell'area {area}${SECOND}`,
+        every: `ogni giocatore vede nella riga informativa {line}: {text}, dove %d è il conteggio aggiornato degli edifici del tipo {houseType} nell'area {area}${SECOND}`,
       },
       InfoCountHumenInArea: {
-        seat: `il giocatore {player} vede nella riga informativa {line}: {text} con il conteggio aggiornato delle persone nell'area {area}${SECOND}`,
-        every: `ogni giocatore vede nella riga informativa {line}: {text} con il conteggio aggiornato delle persone nell'area {area}${SECOND}`,
+        seat: `il giocatore {player} vede nella riga informativa {line}: {text}, dove %d è il conteggio aggiornato delle persone nell'area {area}${SECOND}`,
+        every: `ogni giocatore vede nella riga informativa {line}: {text}, dove %d è il conteggio aggiornato delle persone nell'area {area}${SECOND}`,
       },
       InfoCountSoldiersInArea: {
-        seat: `il giocatore {player} vede nella riga informativa {line}: {text} con il conteggio aggiornato dei soldati nell'area {area}${SECOND}`,
-        every: `ogni giocatore vede nella riga informativa {line}: {text} con il conteggio aggiornato dei soldati nell'area {area}${SECOND}`,
+        seat: `il giocatore {player} vede nella riga informativa {line}: {text}, dove %d è il conteggio aggiornato dei soldati nell'area {area}${SECOND}`,
+        every: `ogni giocatore vede nella riga informativa {line}: {text}, dove %d è il conteggio aggiornato dei soldati nell'area {area}${SECOND}`,
       },
       InfoCountAnimalsInArea: {
-        seat: `il giocatore {player} vede nella riga informativa {line}: {text} con il conteggio aggiornato degli animali della specie {tribe} nell'area {area}${SECOND}`,
-        every: `ogni giocatore vede nella riga informativa {line}: {text} con il conteggio aggiornato degli animali della specie {tribe} nell'area {area}${SECOND}`,
+        seat: `il giocatore {player} vede nella riga informativa {line}: {text}, dove %d è il conteggio aggiornato degli animali della specie {tribe} nell'area {area}${SECOND}`,
+        every: `ogni giocatore vede nella riga informativa {line}: {text}, dove %d è il conteggio aggiornato degli animali della specie {tribe} nell'area {area}${SECOND}`,
       },
       RemoveFXSmokeLandscapeInArea: "togli il fumo dall'area {area}",
       ChangeAnimalPlayerIdInArea: {

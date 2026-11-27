@@ -780,12 +780,12 @@ export const rules = {
         off: 'select the first person of group {people} and follow them with the camera',
       },
       AddGoodsToMapArea: {
-        on: 'drop in area {area}: {amount} × {good}, into the buildings of player {player} first',
-        off: 'drop in area {area}: {amount} × {good}',
+        on: 'drop in area {area}: {amount} × {good}, on the ground and into the buildings of player {player}',
+        off: 'drop on the ground in area {area}: {amount} × {good}',
       },
       RemoveGoodsFromMapArea: {
-        on: 'take away from area {area}: {amount} × {good}, from the stock of the buildings of player {player} first',
-        off: 'take away from area {area}: {amount} × {good}',
+        on: 'take away from area {area}: {amount} × {good}, off the ground and from the stock of the buildings of player {player}',
+        off: 'take away from the ground in area {area}: {amount} × {good}',
       },
       ChangeMissionIdOfHumanInRange: 'the people of player {player} in area {area} join group {people}',
       ChangeMissionIdOfPlayer: 'every person of player {player} joins group {people}',
@@ -804,29 +804,29 @@ export const rules = {
         every: 'every player sees on info line {line}: {text}',
       },
       InfoCountGoodsInArea: {
-        seat: 'player {player} sees on info line {line}: {text} with the live count of the good {good} in area {area}[, fixed second number in the text: {second}]',
+        seat: 'player {player} sees on info line {line}: {text}, where %d is the live count of the good {good} in area {area}[, second %d in the text: {second}]',
         every:
-          'every player sees on info line {line}: {text} with the live count of the good {good} in area {area}[, fixed second number in the text: {second}]',
+          'every player sees on info line {line}: {text}, where %d is the live count of the good {good} in area {area}[, second %d in the text: {second}]',
       },
       InfoCountHousesInArea: {
-        seat: 'player {player} sees on info line {line}: {text} with the live count of buildings of the type {houseType} in area {area}[, fixed second number in the text: {second}]',
+        seat: 'player {player} sees on info line {line}: {text}, where %d is the live count of buildings of the type {houseType} in area {area}[, second %d in the text: {second}]',
         every:
-          'every player sees on info line {line}: {text} with the live count of buildings of the type {houseType} in area {area}[, fixed second number in the text: {second}]',
+          'every player sees on info line {line}: {text}, where %d is the live count of buildings of the type {houseType} in area {area}[, second %d in the text: {second}]',
       },
       InfoCountHumenInArea: {
-        seat: 'player {player} sees on info line {line}: {text} with the live count of people in area {area}[, fixed second number in the text: {second}]',
+        seat: 'player {player} sees on info line {line}: {text}, where %d is the live count of people in area {area}[, second %d in the text: {second}]',
         every:
-          'every player sees on info line {line}: {text} with the live count of people in area {area}[, fixed second number in the text: {second}]',
+          'every player sees on info line {line}: {text}, where %d is the live count of people in area {area}[, second %d in the text: {second}]',
       },
       InfoCountSoldiersInArea: {
-        seat: 'player {player} sees on info line {line}: {text} with the live count of soldiers in area {area}[, fixed second number in the text: {second}]',
+        seat: 'player {player} sees on info line {line}: {text}, where %d is the live count of soldiers in area {area}[, second %d in the text: {second}]',
         every:
-          'every player sees on info line {line}: {text} with the live count of soldiers in area {area}[, fixed second number in the text: {second}]',
+          'every player sees on info line {line}: {text}, where %d is the live count of soldiers in area {area}[, second %d in the text: {second}]',
       },
       InfoCountAnimalsInArea: {
-        seat: 'player {player} sees on info line {line}: {text} with the live count of animals of the species {tribe} in area {area}[, fixed second number in the text: {second}]',
+        seat: 'player {player} sees on info line {line}: {text}, where %d is the live count of animals of the species {tribe} in area {area}[, second %d in the text: {second}]',
         every:
-          'every player sees on info line {line}: {text} with the live count of animals of the species {tribe} in area {area}[, fixed second number in the text: {second}]',
+          'every player sees on info line {line}: {text}, where %d is the live count of animals of the species {tribe} in area {area}[, second %d in the text: {second}]',
       },
       RemoveFXSmokeLandscapeInArea: 'remove the smoke from area {area}',
       ChangeAnimalPlayerIdInArea: {
