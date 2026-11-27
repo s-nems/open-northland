@@ -7,7 +7,6 @@ import {
   type ScriptDocument,
   type Seat,
   type SubMapId,
-  type UnitId,
 } from '@open-northland/data/map-format';
 import type { CellBox } from '@open-northland/render/data';
 import { type Change, commitDocumentEdit, type History } from '../../history/index.js';
@@ -15,7 +14,6 @@ import {
   type CatalogueText,
   type EditorTerrain,
   type EditStep,
-  freeId,
   holdsNode,
   type MapModel,
   NO_OWNER,
@@ -32,6 +30,7 @@ import {
   type TerrainDictionary,
   type TerrainEdit,
 } from '../../model/index.js';
+import { type LeftOut, NOTHING_LEFT_OUT, pastedUnits, seatedOn, seatedUnits } from '../../objects/copies.js';
 import { headquartersOf } from '../../players/start-units.js';
 import type { HeadquartersTest } from '../../players/starts.js';
 import { removalEffects, withoutUnits } from '../../players/units.js';
@@ -39,7 +38,6 @@ import type { GroundRules } from '../ground-rules.js';
 import { clearRegionFish, clearRegionObjects, settleRegion, writeRegion } from './ground.js';
 
 type Unit = ScriptDocument['units'][number];
-type Person = Extract<Unit, { kind: 'person' }>;
 type Family = ScriptDocument['families'][number];
 
 /**
@@ -72,19 +70,6 @@ export interface RegionLosses {
   readonly starts: readonly { readonly seat: Seat; readonly next: Unit | null }[];
 }
 
-/** What the pasted copies of the region's units leave out, all of which rules or other units name:
- *  homes and workplaces, crews and family links to units outside the region, and their groups; and
- *  what belonged to a seat the map no longer has: its units, not pasted, and the owner of its walls and
- *  gates, which stand without one. */
-export interface LeftOut {
-  readonly homes: number;
-  readonly crews: number;
-  readonly families: number;
-  readonly groups: number;
-  readonly seatless: number;
-  readonly unowned: number;
-}
-
 /** A region edit made from the documents in place, which {@link commitRegionEdit} puts in place. */
 export interface RegionEdit extends RegionRequest {
   readonly subMap: SubMapId | null;
@@ -96,8 +81,6 @@ export interface RegionEdit extends RegionRequest {
   readonly lost: RegionLosses;
   readonly left: LeftOut;
 }
-
-const NOTHING_LEFT_OUT: LeftOut = { homes: 0, crews: 0, families: 0, groups: 0, seatless: 0, unowned: 0 };
 
 /** The names a paste may add to each terrain dictionary and the most it holds. */
 const DICTIONARY_LIMITS: Readonly<Record<TerrainDictionary, number>> = {
@@ -126,52 +109,6 @@ function namesFit(terrain: EditorTerrain, region: Region, rules: GroundRules): b
   });
 }
 
-/** `unit` outside every group, which a rule's line names. */
-function ungrouped(unit: Unit): Unit {
-  switch (unit.kind) {
-    case 'signpost':
-      return unit;
-    case 'building': {
-      const { group: _, ...rest } = unit;
-      return rest;
-    }
-    case 'person': {
-      const { group: _, ...rest } = unit;
-      return rest;
-    }
-    case 'animal': {
-      const { group: _, ...rest } = unit;
-      return rest;
-    }
-    case 'vehicle': {
-      const { group: _, ...rest } = unit;
-      return rest;
-    }
-  }
-}
-
-/** A person's homes, workplaces and crew taken over to the copies `copies` names, the others left out,
- *  and how many of each were. */
-function relinked(
-  person: Person,
-  copies: ReadonlyMap<string, UnitId>,
-): { readonly person: Person; readonly homes: number; readonly crews: number } {
-  const { attachedTo, crews, ...rest } = person;
-  const attached = (attachedTo ?? []).flatMap((id) => {
-    const copy = copies.get(id);
-    return copy === undefined ? [] : [copy];
-  });
-  const vehicle = crews === undefined ? undefined : copies.get(crews.vehicle);
-  const next: Person = { ...rest };
-  if (attached.length > 0) next.attachedTo = attached;
-  if (crews !== undefined && vehicle !== undefined) next.crews = { ...crews, vehicle };
-  return {
-    person: next,
-    homes: (attachedTo?.length ?? 0) - attached.length,
-    crews: crews !== undefined && vehicle === undefined ? 1 : 0,
-  };
-}
-
 /** What of a region belongs to a seat a map lacks: its units, which stay behind, and its walls and
  *  gates, which lose their owner. */
 export type SeatsLacking = Pick<LeftOut, 'seatless' | 'unowned'>;
@@ -180,34 +117,28 @@ export type SeatsLacking = Pick<LeftOut, 'seatless' | 'unowned'>;
  *  over the region's units and objects. */
 export function seatsLacking(region: Region, seats: ReadonlySet<number>): SeatsLacking {
   return {
-    seatless: region.units.filter(({ unit }) => unit.seat !== 'wild' && !seats.has(unit.seat)).length,
+    seatless: region.units.filter(({ unit }) => !seatedOn(seats, unit.seat)).length,
     unowned: region.nodes.objects.owner.filter((seat) => seat !== NO_OWNER && !seats.has(seat)).length,
   };
 }
 
 /** `region` as it lands on a map of the seats `seats`: a unit of a seat the map lacks stays behind,
- *  with the family links to it, and a wall or gate of such a seat loses its owner. The region itself
- *  where nothing of it belongs to such a seat. */
+ *  with the family links to it (`seatedUnits`), and a wall or gate of such a seat loses its owner. The
+ *  region itself where nothing of it belongs to such a seat. */
 function landedRegion(
   region: Region,
   seats: ReadonlySet<number>,
 ): SeatsLacking & { readonly region: Region } {
   const lacking = seatsLacking(region, seats);
   if (lacking.seatless === 0 && lacking.unowned === 0) return { region, ...lacking };
-  const units = region.units.filter(({ unit }) => unit.seat === 'wild' || seats.has(unit.seat));
+  const seated = seatedUnits(region.units, region.families, seats);
   const owner = region.nodes.objects.owner;
-  const kept = new Set<string>(units.map(({ unit }) => unit.id));
-  const families = region.families.filter((link) =>
-    link.kind === 'marry'
-      ? kept.has(link.woman) && kept.has(link.man)
-      : kept.has(link.child) && kept.has(link.woman),
-  );
   return {
     region: {
       ...region,
-      units,
-      families,
-      outsideFamilies: region.outsideFamilies + region.families.length - families.length,
+      units: seated.units,
+      families: seated.families,
+      outsideFamilies: region.outsideFamilies + region.families.length - seated.families.length,
       nodes: {
         ...region.nodes,
         objects: {
@@ -220,46 +151,20 @@ function landedRegion(
   };
 }
 
-/** The units of `region` as copies at `to`, under ids past `taken`: each outside every group, its links
- *  to the region's units taken over to their copies and the others left out; null once the ids run out. */
-function pastedUnits(
+/** The units of `region` as copies at `to`, under ids past `taken` (`pastedUnits`); null once the ids
+ *  run out. */
+function regionCopies(
   region: Region,
   to: RegionPlace,
   taken: readonly string[],
 ): { readonly units: Unit[]; readonly families: Family[]; readonly left: LeftOut } | null {
-  const copies = new Map<string, UnitId>();
-  let last: UnitId | null = null;
-  for (const { unit } of region.units) {
-    last = freeId('u', last === null ? taken : [last]);
-    if (last === null) return null;
-    copies.set(unit.id, last);
-  }
-  let [homes, crews, groups] = [0, 0, 0];
-  const units = region.units.map(({ at, unit }) => {
-    if (unit.kind !== 'signpost' && unit.group !== undefined) groups++;
-    const placed = {
-      ...ungrouped(unit),
-      id: copies.get(unit.id) ?? unit.id,
-      ...placedNode(to, ...regionSteps(region, at)),
-    };
-    if (placed.kind !== 'person') return placed;
-    const linked = relinked(placed, copies);
-    homes += linked.homes;
-    crews += linked.crews;
-    return linked.person;
-  });
-  const copyOf = (id: string): UnitId => copies.get(id) ?? (id as UnitId);
-  const families = region.families.map(
-    (link): Family =>
-      link.kind === 'marry'
-        ? { kind: 'marry', woman: copyOf(link.woman), man: copyOf(link.man) }
-        : { kind: 'childOf', child: copyOf(link.child), woman: copyOf(link.woman) },
-  );
-  return {
-    units,
-    families,
-    left: { ...NOTHING_LEFT_OUT, homes, crews, families: region.outsideFamilies, groups },
-  };
+  const copied = region.units.map(({ at, unit }) => ({
+    unit,
+    at: placedNode(to, ...regionSteps(region, at)),
+  }));
+  const pasted = pastedUnits(copied, region.families, taken);
+  if (pasted === null) return null;
+  return { ...pasted, left: { ...NOTHING_LEFT_OUT, ...pasted.left, families: region.outsideFamilies } };
 }
 
 /** The undo step of a region edit. */
@@ -321,7 +226,7 @@ export function planRegionEdit(
     next = withoutUnits(script, removed);
     if (to !== null && region.units.length > 0) {
       // Past every id the map held, so no copy takes the id of a unit it puts out of the way.
-      const pasted = pastedUnits(
+      const pasted = regionCopies(
         region,
         to,
         script.units.map((unit) => unit.id),

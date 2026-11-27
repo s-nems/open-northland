@@ -21,7 +21,6 @@ export { TILING_BLOCKS } from './pattern-tile.js';
 export { copyRegion } from './region/copy.js';
 export {
   commitRegionEdit,
-  type LeftOut,
   planRegionEdit,
   type RegionEdit,
   type RegionLosses,

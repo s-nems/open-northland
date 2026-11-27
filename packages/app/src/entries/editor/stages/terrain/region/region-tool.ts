@@ -36,6 +36,7 @@ import type { Tile } from '../../../../../view/picking.js';
 import { letterOf } from '../../../shell/keys.js';
 import { mapNameOf, shownMapText } from '../../../shell/map-text.js';
 import { createSelectInput } from '../../../shell/select-input.js';
+import { leftOutText } from '../../../units/left-out.js';
 import type { GroundSwatch } from '../../../view/ground-swatches.js';
 import {
   type ClipboardEntry,
@@ -499,7 +500,8 @@ export function createRegionTool(deps: RegionToolDeps): RegionTool {
       committing = false;
     }
     deps.quiet();
-    sayLeft(edit);
+    const left = leftOutText(words, edit.left);
+    if (left !== '') deps.say(left);
     if (edit.from !== null && edit.to !== null) {
       // A move ends with its drop, and what it took leaves the selection.
       moving = null;
@@ -509,28 +511,6 @@ export function createRegionTool(deps: RegionToolDeps): RegionTool {
     }
     update();
     draw();
-  }
-  /** What the pasted units left out: links to units outside the region and groups, by kind, and what
-   *  belonged to a seat this map does not have. */
-  function sayLeft(edit: RegionEdit): void {
-    const { left } = edit;
-    const parts = (['homes', 'crews', 'families', 'groups'] as const).flatMap((part) =>
-      left[part] === 0 ? [] : [formatMessage(words.leftParts[part], { count: left[part] })],
-    );
-    const count = left.homes + left.crews + left.families + left.groups;
-    const lines = [
-      ...(count === 0
-        ? []
-        : [
-            formatMessage(pluralForm(count, words.left, bcp47Tag()), {
-              count,
-              list: parts.join(words.leftJoint),
-            }),
-          ]),
-      ...(left.seatless === 0 ? [] : [formatMessage(words.seatless, { count: left.seatless })]),
-      ...(left.unowned === 0 ? [] : [formatMessage(words.unowned, { count: left.unowned })]),
-    ];
-    if (lines.length > 0) deps.say(lines.join(' '));
   }
   const drop = (node: Tile): void => {
     const held = entry();
