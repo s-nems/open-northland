@@ -26,7 +26,7 @@ export interface WalkRoute {
   readonly hexes: number;
 }
 
-/** Walks over a ground, its scratch kept from one walk to the next. */
+/** Walks over a ground, its scratch, 12 bytes a node, kept from one walk to the next until released. */
 export interface WalkFlood {
   /**
    * The nearest of `goals` from `from` along the walking route over `ground`, the six steps of the
@@ -35,6 +35,8 @@ export interface WalkFlood {
    * Its cost is the ground the walk covers before it reaches the nearest goal.
    */
   nearest(ground: WalkingGround, from: StartNode, goals: readonly WalkGoal[]): WalkRoute | null;
+  /** Let go of the scratch; the next walk takes it anew. */
+  release(): void;
 }
 
 export function createWalkFlood(): WalkFlood {
@@ -98,6 +100,12 @@ export function createWalkFlood(): WalkFlood {
         }
       }
       return null;
+    },
+    release() {
+      seen = new Uint32Array(0);
+      goalMarks = new Uint32Array(0);
+      queue = new Int32Array(0);
+      stamp = 0;
     },
   };
 }

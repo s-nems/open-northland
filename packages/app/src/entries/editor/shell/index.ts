@@ -1056,6 +1056,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     if (next !== stage && (next === 'players' || stage === 'players')) enterPlayers(next === 'players');
     if (next !== 'texts') texts.left();
     if (next !== 'rules') rules.left();
+    if (next !== 'players') players.left();
     const entering = next !== stage;
     stage = next;
     terrain.shown(next === 'terrain');

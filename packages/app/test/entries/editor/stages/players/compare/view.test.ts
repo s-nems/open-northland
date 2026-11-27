@@ -3,7 +3,7 @@
 import { HALF_CELLS_PER_CELL } from '@open-northland/data';
 import { decodedTerrainOf, type MapModel } from '@open-northland/editor/model';
 import type { ObjectMeasure } from '@open-northland/editor/players';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { seatRow } from '../../../../../../../editor/test/fixtures/players.js';
 import { openGround, uniformGround } from '../../../../../../../editor/test/support/ground.js';
 import {
@@ -16,6 +16,25 @@ import {
 } from '../../../../../support/players-stage.js';
 
 usePlayersStageDom();
+
+/** How many times a walk let go of its scratch. */
+const released = vi.hoisted(() => ({ count: 0 }));
+vi.mock('@open-northland/editor/players', async (importOriginal) => {
+  const players = await importOriginal<typeof import('@open-northland/editor/players')>();
+  return {
+    ...players,
+    createWalkFlood() {
+      const flood = players.createWalkFlood();
+      return {
+        nearest: flood.nearest,
+        release() {
+          released.count++;
+          flood.release();
+        },
+      };
+    },
+  };
+});
 
 const person = (id: string, seat: number, hx: number) => ({
   id,
@@ -138,5 +157,18 @@ describe('„Porównanie startów”', () => {
     await drawn();
     expect(document.querySelector<HTMLElement>('.editor-compare')?.hidden).toBe(true);
     expect(armed.current?.purpose).toBe('Postaw start: gracz 2 (żółty). Kliknij miejsce na mapie.');
+  });
+
+  it('lets go of the walks’ scratch when it closes and when the stage hides', async () => {
+    const { stage } = await openPlayersStage(FIELDS, 'skirmish');
+    const before = released.count;
+    click(control('roster.compare') as Element);
+    await drawn();
+    click(control('compare.back') as Element);
+    expect(released.count).toBe(before + 1);
+    click(control('roster.compare') as Element);
+    await drawn();
+    stage.left();
+    expect(released.count).toBe(before + 2);
   });
 });

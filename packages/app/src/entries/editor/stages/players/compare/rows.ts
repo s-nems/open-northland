@@ -19,6 +19,8 @@ export interface ComparedWorld {
 export interface StartComparison {
   /** Every seat of the main map in number order, measured over `world`. */
   rows(world: ComparedWorld): readonly ComparedSeat[];
+  /** Let go of the rows, the world they read and the walks' scratch; the next rows measure anew. */
+  release(): void;
 }
 
 /**
@@ -59,6 +61,10 @@ export function createStartComparison(
         measured = { reads, rows: compareStarts(map, flood) };
       }
       return measured.rows;
+    },
+    release() {
+      measured = null;
+      flood.release();
     },
   };
 }

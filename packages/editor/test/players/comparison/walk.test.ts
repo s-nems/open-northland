@@ -48,6 +48,9 @@ describe('the walking route to the nearest rival', () => {
       seat: 1,
       hexes: 10,
     });
+    // A released walk takes its scratch anew.
+    flood.release();
+    expect(flood.nearest(ground, { hx: 0, hy: 0 }, [{ seat: 1, hx: 10, hy: 0 }])?.hexes).toBe(12);
   });
 
   it('finds the rival nearest by the route, not by the straight line', () => {

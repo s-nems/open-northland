@@ -112,6 +112,8 @@ export interface PlayersStage {
   worldShown(): void;
   /** The stage shows again: an open comparison measures the map as it stands now. */
   opened(): void;
+  /** The stage hides: the comparison lets go of what it measured. */
+  left(): void;
   /** The popover or dialog open in the stage, which takes the keys. */
   openPopover(): { close(): void } | undefined;
   dispose(): void;
@@ -288,9 +290,11 @@ export function createPlayersStage(deps: PlayersStageDeps): PlayersStage {
     wide = view;
     deps.wide(true);
   }
-  /** The tabs again in the side layout, the map's pick of a wide view cancelled. */
+  /** The tabs again in the side layout, the map's pick of a wide view cancelled; a closed comparison
+   *  lets go of what it measured. */
   function closeWide(): void {
     if (wide === null) return;
+    if (wide === 'compare') comparison.release();
     wide = null;
     deps.map.cancel();
     deps.wide(false);
@@ -452,9 +456,11 @@ export function createPlayersStage(deps: PlayersStageDeps): PlayersStage {
     opened() {
       if (wide === 'compare') compareView.refresh();
     },
+    left: () => comparison.release(),
     openPopover: () => planView.popover() ?? undefined,
     dispose() {
       unlisten();
+      comparison.release();
       planView.dispose();
     },
   };
