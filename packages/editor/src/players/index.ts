@@ -1,4 +1,19 @@
 export {
+  COMPARISON_RADIUS_HEXES,
+  createWalkFlood,
+  lowestOf,
+  type MeasuredObject,
+  type ObjectMeasure,
+  type StartContents,
+  type Surroundings,
+  startContents,
+  surroundingsOf,
+  type WalkFlood,
+  type WalkGoal,
+  type WalkingGround,
+  type WalkRoute,
+} from './comparison.js';
+export {
   type ControlChange,
   isBlankPlan,
   type MapKind,
