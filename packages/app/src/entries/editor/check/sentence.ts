@@ -1,8 +1,8 @@
-import { isLanguage } from '@open-northland/data';
+import { isLanguage, type MapsIndexPlayerSlot } from '@open-northland/data';
 import { isRefusalReason } from '@open-northland/data/map-format';
 import { type ProblemRow, subjectKey } from '@open-northland/editor/check';
 import type { CatalogueText, MapModel } from '@open-northland/editor/model';
-import { refusalText, type SeatNaming } from '../../../content/map/refusal-text.js';
+import { refusalNaming, refusalText, type SeatNaming } from '../../../content/map/refusal-text.js';
 import { type EditorMessages, editorText } from '../../../i18n/editor/index.js';
 import { shownMapText } from '../shell/map-text.js';
 import { seatColourName } from '../shell/seat-ink.js';
@@ -24,6 +24,12 @@ export function editorSeats(model: MapModel): SeatNaming {
     // Inside its stages the editor counts players as the script does, before the name.
     editor: false,
   };
+}
+
+/** A player of a map the library lists as the editor names it, from the listing's players: by its
+ *  script number, its name or else its colour. */
+export function listedEditorSeats(players: readonly MapsIndexPlayerSlot[]): SeatNaming {
+  return { ...refusalNaming(players, false), number: (seat) => seat };
 }
 
 /**

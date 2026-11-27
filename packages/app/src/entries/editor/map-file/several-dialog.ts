@@ -4,6 +4,7 @@ import { localizedMapText } from '../../../game/map/strings.js';
 import { button, element, write } from '../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../i18n/editor/index.js';
 import { formatMessage, messages, pluralForm } from '../../../i18n/index.js';
+import { listedEditorSeats } from '../check/sentence.js';
 import { openEditorDialog } from '../shell/dialog.js';
 import { shownMapText } from '../shell/map-text.js';
 import { LOADING_DIALOG_WIDTH } from './choose-dialog.js';
@@ -55,7 +56,11 @@ export function showSeveralLoaded(deps: SeveralLoadedDeps): void {
           : formatMessage(own.notes, { lost: lost.length, changed: changed.length }),
       );
       if (map.map.refused !== null)
-        lines.push(formatMessage(own.draft, { reason: refusalText(map.map.refused) }));
+        lines.push(
+          formatMessage(own.draft, {
+            reason: refusalText(map.map.refused, listedEditorSeats(map.map.players)),
+          }),
+        );
     } else {
       item.classList.add('editor-mapfile__choice--refused');
       write(name, map.folder);

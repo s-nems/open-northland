@@ -120,9 +120,11 @@ describe('a library map written to a zip and read into another library', () => {
     const into = emptyLibrary();
     const store = createInstalledMapStore(into.storage, { budget: null });
     expect(await store.list()).toEqual([]);
-    expect(await into.client.importZip(new Blob([zip]), COPY, [])).toEqual({
+    const imported = await into.client.importZip(new Blob([zip]), COPY, []);
+    const [record] = await store.list();
+    expect(imported).toEqual({
       imported: true,
-      map: { mapId: IMPORT_COPY_ID, title, renamed: false, refused: null },
+      map: { mapId: IMPORT_COPY_ID, title, renamed: false, refused: null, players: record?.index.players },
     });
     const copy = await into.storage.readMap(IMPORT_COPY_ID);
     expect(contents(copy.files)).toEqual(contents(source.files));

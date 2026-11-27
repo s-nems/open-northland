@@ -1,3 +1,4 @@
+import type { MapsIndexPlayerSlot } from '@open-northland/data';
 import type {
   LoweringRows,
   MapContentNames,
@@ -35,6 +36,8 @@ export interface ImportedMap {
   /** The first stage of the game's loader that refuses it, a draft's reason; null for a map the game
    *  plays. */
   readonly refused: CheckedStage | null;
+  /** The players its listing names, which the reason names one of. */
+  readonly players: readonly MapsIndexPlayerSlot[];
 }
 
 /** One map the game's local import converted from the original format. */

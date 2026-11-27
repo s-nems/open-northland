@@ -51,6 +51,7 @@ import {
   withStage,
 } from '../address.js';
 import { mountMapBootCard, REBUILT_VIEW_BOOT_PHASES } from '../boot-card.js';
+import { editorSeats } from '../check/sentence.js';
 import type { NewMapRequest } from '../first-screen/request.js';
 import { createStartDialogs } from '../first-screen/start.js';
 import { type CellGrid, cellUnder } from '../layers/cells.js';
@@ -602,6 +603,7 @@ function mountMapView(
         note: converted,
         tag: bcp47Tag(),
         language,
+        seats: editorSeats(model),
         showFix: () => shell.showFix(),
         closed: () => {
           if (document.activeElement === document.body && back instanceof HTMLElement) back.focus();

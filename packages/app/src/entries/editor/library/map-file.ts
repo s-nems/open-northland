@@ -201,6 +201,7 @@ async function storeNewMap(
       title: model.meta.title,
       renamed: title !== null,
       refused: record.editor?.check.refused[0] ?? null,
+      players: record.index.players ?? [],
     },
     read: map,
   };

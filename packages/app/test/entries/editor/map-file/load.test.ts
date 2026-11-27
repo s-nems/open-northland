@@ -33,7 +33,13 @@ afterEach(() => {
 });
 
 const COPY = { id: '5a6b7c8d-9e0f-4a1b-8c2d-3e4f5a6b7c8d', made: SAVED, pack: PACK };
-const MAP: ImportedMap = { mapId: COPY.id, title: { pol: 'Dolina' }, renamed: false, refused: null };
+const MAP: ImportedMap = {
+  mapId: COPY.id,
+  title: { pol: 'Dolina' },
+  renamed: false,
+  refused: null,
+  players: [],
+};
 const NOTES = { lost: [{ kind: 'keptAsText' as const, count: 2 }], changed: [] };
 const game = () => messages().mapCatalogue.localImport;
 
@@ -189,6 +195,47 @@ describe('loading a map from disk', () => {
     expect(summary?.getAttribute('aria-label')).toBe('Wczytano 1 z 1 mapy');
     expect(summary?.textContent).toContain('Nie przeniesiono: 1, zmieniono: 0.');
     expect(summary?.textContent).toContain('„Moich mapach”');
+  });
+
+  it('names a draft’s player in the summary as the editor names it', async () => {
+    const seat = {
+      player: 0,
+      type: 'human' as const,
+      tribeId: 1,
+      colorId: 0,
+      claimable: true,
+      hidden: false,
+      aiAllowed: true,
+      noneAllowed: false,
+      hasComputerControl: false,
+    };
+    const draft: ImportedMap = {
+      ...MAP,
+      refused: {
+        stage: 'playable',
+        refusals: [{ reason: 'playable.personSeatWithoutUnit', params: { seat: 0 } }],
+        omitted: 0,
+      },
+      players: [seat],
+    };
+    const { pick } = mounted({
+      worker: {
+        importZip: async () => ({ imported: true, map: MAP }),
+        importConverted: async () => ({ imported: true, map: draft, notes: NOTES }),
+      },
+    });
+    pick(true, folderFiles('Paczka', { ...under('A', plaintextMap('A')), ...under('B', plaintextMap('B')) }));
+    const choice = await vi.waitFor(() => {
+      const found = document.querySelector<HTMLButtonElement>('dialog .on-button--primary');
+      if (found === null) throw new Error('no choice yet');
+      return found;
+    });
+    choice.click();
+    await vi.waitFor(() =>
+      expect(document.querySelector('dialog')?.textContent).toContain(
+        'Wersja robocza: Gracz 0 (niebieski) nie ma żadnej jednostki.',
+      ),
+    );
   });
 
   it('stops at „Anuluj” and leaves the library as it was', async () => {

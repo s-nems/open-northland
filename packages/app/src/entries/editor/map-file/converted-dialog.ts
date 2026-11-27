@@ -1,6 +1,6 @@
 import type { MapTextLanguage } from '@open-northland/data';
 import { buildProblemReport, type ConversionChange, conversionFindings } from '@open-northland/editor/check';
-import { refusalText } from '../../../content/map/refusal-text.js';
+import { refusalText, type SeatNaming } from '../../../content/map/refusal-text.js';
 import { localizedMapText } from '../../../game/map/strings.js';
 import { button, element, write } from '../../../hud/dom/parts/dom.js';
 import { type EditorMessages, editorText } from '../../../i18n/editor/index.js';
@@ -17,6 +17,8 @@ export interface ConvertedDialogDeps {
   readonly note: ConvertedNote;
   readonly tag: string;
   readonly language: MapTextLanguage;
+  /** How the editor names the map's players, which a draft's reason may name. */
+  readonly seats: SeatNaming;
   /** Goes to the fix of the first reason the game refuses the map for. */
   readonly showFix: () => void;
   readonly closed: () => void;
@@ -91,7 +93,7 @@ export function openConvertedDialog(deps: ConvertedDialogDeps): void {
   if (refused !== null)
     parts.push(
       paragraph(
-        formatMessage(own.draft, { reason: refusalText(refused) }),
+        formatMessage(own.draft, { reason: refusalText(refused, deps.seats) }),
         'editor-note editor-mapfile__draft',
       ),
     );
