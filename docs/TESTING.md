@@ -61,13 +61,14 @@ npm run test:scripts
 npm run test:vitest
 ```
 
-`scripts/test/menu-first-download.test.mjs` reads the production build: without one, or with a build
-of another client identity (the hash of the client packages' sources and the lockfile, not of every
-build input), it skips and says why. CI's build job runs it right after `npm run build` with
+`scripts/test/first-download.test.mjs` reads the production build and fails when the menu's or a
+match's first download carries a module, catalogue or stylesheet of the editor. Without a build, or
+with a build of another client identity (the hash of the client packages' sources and the lockfile,
+not of every build input), it skips and says why. CI's build job runs it right after `npm run build` with
 `ON_REQUIRE_APP_BUILD=on`, under which either case fails instead:
 
 ```bash
-npm run build && ON_REQUIRE_APP_BUILD=on node --test scripts/test/menu-first-download.test.mjs
+npm run build && ON_REQUIRE_APP_BUILD=on node --test scripts/test/first-download.test.mjs
 ```
 
 Run `npm run check:assets` and `npm run check:docs` before committing repository changes.
@@ -471,6 +472,8 @@ local port. It checks:
   relaunch, writes a later save over it into one generation folder, and that a match plays it;
 - that „Zapisz do pliku” writes the map's zip where a stubbed save dialog says, holding nothing but
   the map's files, and „Wczytaj z pliku” reads it back through a stubbed open dialog as a new map;
+- that „Zagraj” saves an edited copy through the shell, the lobby starts a match that shows the edit,
+  and the pause menu's way back opens the saved copy on the stage the author left;
 - a second launch, which finds no original game and opens on the gate screen: a store link goes to
   the system browser, and picks answered through a stubbed folder dialog show the failure line, then
   open the menu and record the install;

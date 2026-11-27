@@ -39,7 +39,7 @@ jobs:
       - run: npm run check
       - run: npm run build
       # The test job has no build, so its run of this test skips; here a missing build fails it.
-      - run: node --test scripts/test/menu-first-download.test.mjs
+      - run: node --test scripts/test/first-download.test.mjs
         env:
           ON_REQUIRE_APP_BUILD: 'on'
       - run: npm run check:translations

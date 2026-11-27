@@ -15,7 +15,8 @@ import {
 import { bundledSources, loadMaps } from '../report/symbolicate.mjs';
 
 // Reads the production build `npm run build` leaves behind: the manifest gives the chunks and
-// stylesheets the menu's first download loads, each chunk's hidden source map the modules bundled into it.
+// stylesheets the menu's and a match's first downloads load, each chunk's hidden source map the modules
+// bundled into it.
 
 /** Under it a missing build or one of another client identity fails instead of skipping. */
 const REQUIRE_BUILD = process.env.ON_REQUIRE_APP_BUILD === 'on';
@@ -23,6 +24,8 @@ const REQUIRE_BUILD = process.env.ON_REQUIRE_APP_BUILD === 'on';
 /** Manifest keys are relative to the app; source map paths to the repository. */
 const APP = 'packages/app/';
 const MENU_ENTRY = 'src/entries/main-menu/index.ts';
+/** A match, which a player who never opens the editor plays as well. */
+const MAP_ENTRY = 'src/entries/map.ts';
 const EDITOR_DIR = 'src/entries/editor/';
 const EDITOR_ENTRY = `${EDITOR_DIR}index.ts`;
 /** The editor entry and its catalogue, which the app bundles into the editor's own chunks. */
@@ -63,14 +66,16 @@ function sourcesOf(file) {
   return sources;
 }
 
-test("the menu's first download carries no editor module, catalogue or stylesheet", { skip }, () => {
+test("the menu's and a match's first downloads carry no editor module, catalogue or stylesheet", {
+  skip,
+}, () => {
   assert.equal(reason, null, `ON_REQUIRE_APP_BUILD=on: ${reason}`);
   const manifest = readManifest();
   const entry = entryKey(manifest);
   const routes = routeKeys(manifest, entry);
   assert.ok(
-    routes.has(MENU_ENTRY) && routes.has(EDITOR_ENTRY),
-    `the menu or the editor is no route of ${entry}`,
+    routes.has(MENU_ENTRY) && routes.has(MAP_ENTRY) && routes.has(EDITOR_ENTRY),
+    `the menu, a match or the editor is no route of ${entry}`,
   );
   const editor = manifest[EDITOR_ENTRY];
   const editorKeys = staticImporters(manifest, [EDITOR_ENTRY, ...(editor.dynamicImports ?? [])]).keys();
@@ -86,16 +91,18 @@ test("the menu's first download carries no editor module, catalogue or styleshee
   const editorStyles = new Set(editor.css ?? []);
   assert.ok(editorStyles.size > 0, `${EDITOR_ENTRY} loads no stylesheet`);
 
-  const importers = staticImporters(manifest, [entry, MENU_ENTRY]);
   const carried = [];
-  for (const key of importers.keys()) {
-    const chunk = manifest[key];
-    const via = `${chunk.file} (${importChain(importers, key)})`;
-    const styles = (chunk.css ?? []).filter((style) => editorStyles.has(style));
-    if (styles.length > 0) carried.push(`${via} loads the editor's stylesheet ${styles.join(', ')}`);
-    if (!chunk.file.endsWith('.js')) continue;
-    const sources = sourcesOf(chunk.file).filter(isEditorSource);
-    if (sources.length > 0) carried.push(`${via} carries ${sources.join(', ')}`);
+  for (const root of [MENU_ENTRY, MAP_ENTRY]) {
+    const importers = staticImporters(manifest, [entry, root]);
+    for (const key of importers.keys()) {
+      const chunk = manifest[key];
+      const via = `${chunk.file} (${importChain(importers, key)})`;
+      const styles = (chunk.css ?? []).filter((style) => editorStyles.has(style));
+      if (styles.length > 0) carried.push(`${via} loads the editor's stylesheet ${styles.join(', ')}`);
+      if (!chunk.file.endsWith('.js')) continue;
+      const sources = sourcesOf(chunk.file).filter(isEditorSource);
+      if (sources.length > 0) carried.push(`${via} carries ${sources.join(', ')}`);
+    }
   }
   assert.deepEqual(carried, []);
 });
