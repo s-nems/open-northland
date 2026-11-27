@@ -32,15 +32,16 @@ export function triggerLines(writer: RecipeWriter, trigger: Trigger): readonly G
       return [{ op: 'PlayerSeen', player: trigger.player, otherPlayer: trigger.other }];
     case 'reached': {
       const area = writer.place(trigger.area);
-      return area === null ? null : reachedLine(writer, trigger.who, area);
+      const line = area === null ? null : reachedLine(writer, trigger.who, area);
+      return line === null ? null : [line];
     }
   }
 }
 
-/** „gracz … ma kogoś w obszarze …” or „ktoś z grupy … jest w obszarze …”, as one condition; null once
- *  the group is gone or the map ran out of room for it. */
-export function reachedLine(writer: RecipeWriter, who: Reacher, area: AreaId): readonly GoalLine[] | null {
-  if ('seat' in who) return [{ op: 'FindPosByPlayersMapMoveable', player: who.seat, area }];
+/** „gracz … ma kogoś w obszarze …” or „ktoś z grupy … jest w obszarze …”; null once the group is gone
+ *  or the map ran out of room for it. */
+export function reachedLine(writer: RecipeWriter, who: Reacher, area: AreaId): GoalLine | null {
+  if ('seat' in who) return { op: 'FindPosByPlayersMapMoveable', player: who.seat, area };
   const people = writer.group(who.group, 'people');
-  return people === null ? null : [{ op: 'FindPosByHumans', people, area }];
+  return people === null ? null : { op: 'FindPosByHumans', people, area };
 }

@@ -35,14 +35,14 @@ export function reachPlace(map: MapContent, values: ReachPlace, names: ReachName
     throw new RangeError('rules: reaching a place does at least one thing');
   return writeRecipe(map, names.folder, (writer) => {
     const area = writer.place(values.area);
-    const conditions = area === null ? null : reachedLine(writer, values.who, area);
+    const reached = area === null ? null : reachedLine(writer, values.who, area);
     const { reveal } = values;
     const revealed = reveal === null ? undefined : revealedArea(writer, reveal.area);
     const next = values.next === null ? undefined : writer.rule(values.next);
     const page = values.page === null ? undefined : writer.page(values.page, names.page);
     const [id] = writer.ruleIds(1) ?? [];
     const place = writer.script().places.find((each) => each.id === area);
-    if (conditions === null || revealed === null || next === null || page === null) return [];
+    if (reached === null || revealed === null || next === null || page === null) return [];
     if (id === undefined || place === undefined) return [];
     const actions: ResultLine[] = [];
     if (reveal !== null && revealed !== undefined)
@@ -50,6 +50,6 @@ export function reachPlace(map: MapContent, values: ReachPlace, names: ReachName
     if (next !== undefined)
       actions.push({ op: 'ActivateMission', rule: next }, { op: 'SetVisible', rule: next, flag: true });
     if (page !== undefined) actions.push({ op: 'PlayCutscene', page, replay: false });
-    return [{ id, label: names.rule(place), active: true, conditions, actions }];
+    return [{ id, label: names.rule(place), active: true, conditions: [reached], actions }];
   });
 }

@@ -1099,7 +1099,7 @@ Entries the game does not run are absent; the foot says how many.
   name is titled by the goods its lines ask. A tribute's detail
   is its name and the form of RULES.md section 4 "Tributes and signals"; a signal's detail is its name,
   the rules that send it and the computer conditions that wait for it, as links.
-- „Gotowe reguły”: „Odprawa na start”, „Fale ataków”, „Cel z nagrodą” (nine more planned). A form, a
+- „Gotowe reguły”: the twelve recipes of RULES.md section 5, each on a card with its picture. A form, a
   live preview of the sentences, and „Utwórz reguły”, which is disabled while a required field is
   empty and lists them („Brakuje: gdzie się pojawia, dokąd idzie.”). A place field is a select plus
   „Wskaż na mapie”, the same pick as a slot. A recipe that names players shows „Najpierw dodaj graczy”

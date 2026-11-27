@@ -1,6 +1,7 @@
 import type { GoalLine, ResultLine, Seat } from '@open-northland/data/map-format';
 import type { MapContent } from '../../model/index.js';
 import { type Reward, rewardLines } from './rewards.js';
+import { reachedLine } from './trigger.js';
 import {
   type PageChoice,
   type PlaceChoice,
@@ -52,7 +53,7 @@ function askLine(writer: RecipeWriter, player: Seat, ask: Ask): GoalLine | null 
     }
     case 'reach': {
       const area = writer.place(ask.area);
-      return area === null ? null : { op: 'FindPosByPlayersMapMoveable', player, area };
+      return area === null ? null : reachedLine(writer, { seat: player }, area);
     }
     case 'build':
       return {

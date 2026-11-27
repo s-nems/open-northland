@@ -65,7 +65,7 @@ export interface TriggerFields<Kind extends Trigger['kind']> extends FormControl
 }
 
 /** The people group `id` while the map holds it as one; a group that left reads as not chosen. */
-export function liveGroup(ctx: RecipeContext, id: GroupId): Group | undefined {
+function liveGroup(ctx: RecipeContext, id: GroupId): Group | undefined {
   const group = ctx.reading.names.group(id);
   return group?.kind === 'people' ? group : undefined;
 }
