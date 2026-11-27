@@ -33,7 +33,16 @@ import {
   stepsOfNode,
 } from '@open-northland/editor/model';
 import { headquartersOf } from '@open-northland/editor/players';
-import { commitRegionEdit, copyRegion, planRegionEdit } from '@open-northland/editor/terrain';
+import {
+  beginFill,
+  commitRegionEdit,
+  copyRegion,
+  fillCount,
+  groundCounts,
+  planRegionEdit,
+  type SelectionFill,
+} from '@open-northland/editor/terrain';
+import type { CellBox } from '@open-northland/render/data';
 import { nodeOfPosition } from '@open-northland/sim';
 import { describe, expect, it, vi } from 'vitest';
 import type { ContentIr } from '../../../src/content/ir/rows.js';
@@ -64,6 +73,8 @@ import { hasRealIr, loadContentUnderTest, mapsDir, rawIrUnderTest } from '../hel
  * exactly, and pasted elsewhere, as it is and turned by half, the map reads as before and the game's full
  * load of it stands the pasted village. Copied on one map and pasted on another, as it is and turned a
  * quarter, it leaves out what belongs to a seat the other map lacks, and that map reads and plays too.
+ * Filled with a land ground or one height, or with its commonest ground replaced over the whole map, it
+ * reads as before and the game still stands every unit it stood.
  */
 
 vi.mock('../../../src/content/map-source/index.js', async (original) => ({
@@ -301,6 +312,60 @@ describe.skipIf(!hasRealIr())('a region of a served map', () => {
         expect(filesOf(model)).toEqual(original);
       }
       expect(features.map(({ what }) => what)).toContain(FEATURES_OF[mapId as keyof typeof FEATURES_OF]);
+    },
+    SAMPLE_TIMEOUT_MS,
+  );
+});
+
+/** The land grounds a fill of a village tries in turn, the first that changes a cell. */
+const FILL_GROUNDS = ['meadow green', 'meadow dark'];
+/** The height a fill sets the village to, the tools' design default. */
+const FILL_HEIGHT = 50;
+const FILL_STEP = { key: 'terrain.steps.fillGround', params: {} };
+
+describe.skipIf(!hasRealIr())('a fill of a served map', () => {
+  it.each(SAMPLE_MAPS)(
+    '%s: a village filled with land or one height, and a ground replaced over the map, reads and stands every unit',
+    async (mapId) => {
+      const { ir, names, model } = await openSample(mapId);
+      const { merge } = await loadContentUnderTest();
+      const { isHeadquarters } = playerChoices(merge.content, {
+        content: (_kind, slug) => slug,
+        stance: (stance) => stance,
+      });
+      const rules = groundRulesOf(ir);
+      const { terrain, script } = model.main;
+      const seat = script.seats.find((entry) => headquartersOf(script.units, entry.seat, isHeadquarters));
+      const headquarters = seat && headquartersOf(script.units, seat.seat, isHeadquarters);
+      if (headquarters === undefined) throw new Error(`${mapId} has no headquarters`);
+      const village = boxAround(headquarters.hx, headquarters.hy, VILLAGE_CELLS, terrain);
+      const ground = FILL_GROUNDS.find(
+        (material) => fillCount(terrain, village, { kind: 'ground', material }) > 0,
+      );
+      const [commonest] = [...groundCounts(terrain, village)].sort(([, a], [, b]) => b - a)[0] ?? [];
+      if (ground === undefined || commonest === undefined) throw new Error(`${mapId}: no ground to fill`);
+      const fills: readonly [CellBox | null, SelectionFill][] = [
+        [village, { kind: 'ground', material: ground }],
+        [village, { kind: 'height', height: FILL_HEIGHT }],
+        [null, { kind: 'replace', from: commonest, to: commonest === ground ? 'meadow dark' : ground }],
+      ];
+      const refusedBefore = refusalsOf(model, names);
+      const original = filesOf(model);
+      const stoodBefore = await stoodUnits(model, ir);
+      const history = createHistory();
+      for (const [box, fill] of fills) {
+        const run = beginFill(model, history, null, rules, box, fill, { protectHandPicked: true }, FILL_STEP);
+        if ('refused' in run) throw new Error(`${mapId}: the ${fill.kind} fill is refused: ${run.refused}`);
+        run.end();
+        expect(refusalsOf(model, names), fill.kind).toEqual(refusedBefore);
+        const stood = await stoodUnits(model, ir);
+        expect(
+          [...stoodBefore].filter((unit) => !stood.has(unit)),
+          fill.kind,
+        ).toEqual([]);
+        history.undo();
+        expect(filesOf(model), fill.kind).toEqual(original);
+      }
     },
     SAMPLE_TIMEOUT_MS,
   );
