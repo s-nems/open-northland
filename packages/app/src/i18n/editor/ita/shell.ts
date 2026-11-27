@@ -40,6 +40,8 @@ export const shell = {
   stageTip: '{stage}: {state}',
   stageTipCount: '{stage}: {state} ({count})',
   mapName: 'Nome della mappa',
+  mapNameEmpty: 'Una mappa deve avere un nome: resta quello di prima.',
+  mapNameLimit: 'Il nome di una mappa ha al massimo {count} caratteri.',
   play: 'Gioca',
   playWaits:
     "Questo pulsante è ancora in costruzione. Avvia una mappa salvata dall'elenco delle mappe nel gioco.",

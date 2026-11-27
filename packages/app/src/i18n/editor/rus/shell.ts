@@ -39,6 +39,8 @@ export const shell = {
   stageTip: '{stage}: {state}',
   stageTipCount: '{stage}: {state} ({count})',
   mapName: 'Название карты',
+  mapNameEmpty: 'У карты должно быть название: остаётся прежнее.',
+  mapNameLimit: 'Название карты: не больше {count} знаков.',
   play: 'Играть',
   playWaits: 'Эта кнопка ещё в разработке. Сохранённую карту можно запустить из списка карт в игре.',
   save,

@@ -1,10 +1,12 @@
 import { GLYPH } from '../../../hud/dom/icons.js';
-import { button, element, setDisabled, setTip, write } from '../../../hud/dom/parts/dom.js';
+import { button, element, setDisabled, setHidden, setTip, write } from '../../../hud/dom/parts/dom.js';
 import { quietTextField } from '../../../hud/dom/parts/text-field.js';
 import type { EditorMessages } from '../../../i18n/editor/index.js';
+import { formatMessage } from '../../../i18n/index.js';
 import { OFFERED_NAME_CHARS } from '../stages/texts/map-tab.js';
 import { SHELL_GLYPH } from './glyphs.js';
 import { showStored, writeStored } from './stored-text.js';
+import { TOAST_MS } from './toast.js';
 
 /**
  * The top bar (UI.md "Shell"): „Moje mapy”, the stage tabs, the map's name as a field, the save
@@ -24,7 +26,7 @@ export interface TopBar {
 /**
  * The bar's parts; `rename` takes the name typed into the map's name field, which commits on Enter or
  * when it loses the keyboard, the same value as „Nazwa mapy” of Teksty i pliki. Esc puts the name
- * back and keeps the keyboard in the field.
+ * back and keeps the keyboard in the field; an empty name is refused and the name stays.
  */
 export function createTopBar(
   words: EditorMessages['shell'],
@@ -39,6 +41,18 @@ export function createTopBar(
   setTip(library, words.libraryTip);
 
   const map = element('div', 'editor-top__map');
+  // What the field refuses, said beside it: an empty name, and the limit once the name reaches it.
+  const refusal = element('span', 'editor-mapname__refusal');
+  refusal.setAttribute('role', 'status');
+  setHidden(refusal, true);
+  let refusalTimer: ReturnType<typeof setTimeout> | null = null;
+  const refuse = (text: string | null): void => {
+    if (refusalTimer !== null) clearTimeout(refusalTimer);
+    // It stands as long as a toast.
+    refusalTimer = text === null ? null : setTimeout(() => refuse(null), TOAST_MS);
+    setHidden(refusal, text === null);
+    if (text !== null) write(refusal, text);
+  };
   const name = quietTextField(element('input', 'editor-mapname'));
   name.type = 'text';
   name.maxLength = OFFERED_NAME_CHARS;
@@ -46,8 +60,16 @@ export function createTopBar(
   setTip(name, words.mapName);
   /** The name the map holds, which Esc and a refused name put back. */
   let stored = '';
+  name.addEventListener('input', () =>
+    refuse(
+      name.value.length >= OFFERED_NAME_CHARS
+        ? formatMessage(words.mapNameLimit, { count: OFFERED_NAME_CHARS })
+        : null,
+    ),
+  );
   name.addEventListener('change', () => {
-    rename(name.value);
+    if (name.value.trim() === '') refuse(words.mapNameEmpty);
+    else rename(name.value);
     writeStored(name, stored);
   });
   name.addEventListener('keydown', (event) => {
@@ -56,7 +78,7 @@ export function createTopBar(
     writeStored(name, stored);
     name.select();
   });
-  map.append(name);
+  map.append(name, refusal);
 
   const save = button('editor-top__save editor-save');
 

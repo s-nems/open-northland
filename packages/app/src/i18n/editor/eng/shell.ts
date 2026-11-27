@@ -39,6 +39,8 @@ export const shell = {
   stageTip: '{stage}: {state}',
   stageTipCount: '{stage}: {state} ({count})',
   mapName: 'Map name',
+  mapNameEmpty: 'A map needs a name: the old one stays.',
+  mapNameLimit: 'A map name holds at most {count} characters.',
   play: 'Play',
   playWaits: 'This button is still being built. Start a saved map from the map list in the game.',
   save,

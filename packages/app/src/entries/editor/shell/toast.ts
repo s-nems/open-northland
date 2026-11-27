@@ -2,7 +2,7 @@ import { button, element, write } from '../../../hud/dom/parts/dom.js';
 
 /** How long a toast stands (UI.md "Toasts and the trail"), in ms, and one that carries actions.
  *  Editor design values. */
-const TOAST_MS = 4200;
+export const TOAST_MS = 4200;
 const ACTION_TOAST_MS = 7000;
 
 /** An action a toast carries: „Cofnij” or „Przywróć”, and beside „Cofnij” after a player's deletion the

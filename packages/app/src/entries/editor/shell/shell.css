@@ -193,6 +193,25 @@
   border-color: var(--bronze);
   background: #0006;
 }
+.on-hud .editor-top__map {
+  position: relative;
+}
+.on-hud .editor-mapname__refusal {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  z-index: 70;
+  padding: 4px 8px;
+  border: 1px solid var(--bronze);
+  border-radius: 3px;
+  background: #0f1512;
+  color: var(--warning);
+  font-size: 13px;
+  white-space: nowrap;
+}
+.on-hud .editor-mapname__refusal[hidden] {
+  display: none;
+}
 /* The save state (shell/save-state.ts). Shape tells the states apart, not only colour: a dot for a
    map with changes, a tick once saved, a round red seal when a save was refused. */
 .on-hud .editor-save {

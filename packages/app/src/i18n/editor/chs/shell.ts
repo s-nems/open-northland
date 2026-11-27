@@ -38,6 +38,8 @@ export const shell = {
   stageTip: '{stage}：{state}',
   stageTipCount: '{stage}：{state}（{count}）',
   mapName: '地图名称',
+  mapNameEmpty: '地图必须有名称：保留原来的名称。',
+  mapNameLimit: '地图名称最多{count}个字符。',
   play: '开始游戏',
   playWaits: '此按钮仍在制作中。已保存的地图可以从游戏的地图列表中启动。',
   save,

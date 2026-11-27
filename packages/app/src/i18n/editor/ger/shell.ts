@@ -42,6 +42,8 @@ export const shell = {
   stageTip: '{stage}: {state}',
   stageTipCount: '{stage}: {state} ({count})',
   mapName: 'Name der Karte',
+  mapNameEmpty: 'Eine Karte braucht einen Namen: Der alte bleibt.',
+  mapNameLimit: 'Ein Kartenname hat höchstens {count} Zeichen.',
   play: 'Spielen',
   playWaits: 'Dieser Knopf entsteht noch. Eine gespeicherte Karte startest du aus der Kartenliste im Spiel.',
   save,
