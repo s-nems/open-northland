@@ -92,6 +92,7 @@ export function createFindFoot(deps: FindDeps): FindFoot {
   const find = words.find;
   const tag = bcp47Tag();
   const compare = compareLabels(tag);
+  const numbers = new Intl.NumberFormat(tag);
   const root = element('div', 'editor-objects__foot');
   const counts = createObjectCounts(deps.scope(), deps.kinds, deps.ownedKind);
   let targets = new Map<string, FindTarget>();
@@ -171,7 +172,10 @@ export function createFindFoot(deps: FindDeps): FindFoot {
       position,
       hits.length === 0
         ? find.none
-        : formatMessage(find.at, { at: Math.max(Math.floor(at), 0) + 1, count: hits.length }),
+        : formatMessage(find.at, {
+            at: numbers.format(Math.max(Math.floor(at), 0) + 1),
+            count: numbers.format(hits.length),
+          }),
     );
   }
   /** The list of what the map holds, the categories first, then the kinds with their counts. */
@@ -206,7 +210,7 @@ export function createFindFoot(deps: FindDeps): FindFoot {
         // The field shows the kind without its count, which the list alone keeps up to date.
         choices: kinds.map(({ kind, count, label }) => ({
           id: idOf({ by: 'kind', kind }),
-          label: formatMessage(find.kindCount, { kind: label, count }),
+          label: formatMessage(find.kindCount, { kind: label, count: numbers.format(count) }),
           short: label,
         })),
       },
@@ -232,7 +236,7 @@ export function createFindFoot(deps: FindDeps): FindFoot {
     const line = named
       .map((category) => {
         const total = census.categories.get(category) ?? 0;
-        return formatMessage(pluralForm(total, words.count[category], tag), { count: total });
+        return formatMessage(pluralForm(total, words.count[category], tag), { count: numbers.format(total) });
       })
       .join(words.count.separator);
     write(count, formatMessage(words.count.line, { list: line }));
