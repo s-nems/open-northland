@@ -194,6 +194,12 @@ export const findMapSource = (mapId: string): Promise<MapSource | null> => regis
 export const mapFetch = (mapId: string, fallback?: ContentFetch): Promise<ContentFetch> =>
   registry.fetchFor(mapId, fallback);
 
+/** The rules fingerprint of map `mapId` and its sub-maps as the game lists it now, which a save of
+ *  any of them records; null for a map the game does not list. */
+export async function listedMapRules(mapId: string): Promise<string | null> {
+  return (await findMapSource(mapId))?.entry.fingerprint ?? null;
+}
+
 /** The maps a list shows: every source this build reads as stored, those it will not play included. */
 export async function listedMapSources(): Promise<readonly MapSource[]> {
   return (await loadMapSources()).filter((source) => !source.stale);

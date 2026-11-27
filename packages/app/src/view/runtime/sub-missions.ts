@@ -93,6 +93,8 @@ export interface SubMissionDeps {
   readonly worldToken: string | null;
   /** The sub-map of the `worldToken` map the world plays; null for its main map. */
   readonly subMapId: string | null;
+  /** The rules fingerprint of the map the world was built from; null for a world with none. */
+  readonly mapRulesFingerprint: string | null;
   readonly params: URLSearchParams;
   readonly parent?: SaveGame;
   readonly prepare?: PrepareSubMission;
@@ -127,6 +129,7 @@ export function createSubMissions(deps: SubMissionDeps): {
       const current = await capture({
         mapId: deps.worldToken,
         ...(deps.subMapId === null ? {} : { subMapId: deps.subMapId }),
+        ...(deps.mapRulesFingerprint === null ? {} : { mapRulesFingerprint: deps.mapRulesFingerprint }),
         entry: savedEntry(deps.params),
         ...(deps.viewState !== undefined ? { view: deps.viewState() } : {}),
         ...(deps.presentation !== undefined ? { presentation: deps.presentation() } : {}),

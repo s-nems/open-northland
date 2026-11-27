@@ -282,6 +282,8 @@ export function renderNetworkGame(
           client.reportLoading(percent);
         },
         mapId: map.mapId,
+        // A room plays its copy's main map alone, which every member holds under one room fingerprint.
+        mapRulesFingerprint: map.fingerprint,
         stagedSave,
         verifiedMap: map,
         sessionFor: () => session,

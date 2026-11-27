@@ -314,6 +314,7 @@ export const itGame = {
       corrupt: 'Questo file non è un salvataggio leggibile di Open Northland.',
       incompatibleVersion: 'Questo salvataggio proviene da una versione del gioco incompatibile.',
       wrongContent: 'Questo salvataggio è stato creato con contenuti di gioco diversi.',
+      mapChanged: 'La mappa è cambiata dopo questo salvataggio, quindi non può essere caricato.',
       wrongMap: 'La mappa di questo salvataggio non corrisponde più ai contenuti installati.',
       storage:
         'Il browser non ha conservato il salvataggio per il caricamento. Controlla lo spazio libero e se questa è una finestra privata.',

@@ -6,7 +6,7 @@ import { diag } from '../../../diag/index.js';
 import type { SessionHost } from '../../../session/index.js';
 import type { ExitLatch } from '../entry-exit.js';
 import { isGzipSave, type SaveBytes, type SaveFile, saveFileOf } from './codec.js';
-import { evaluateSaveFile, type SaveRejection } from './evaluate.js';
+import { evaluateSaveFile, MapChangedSinceSave, type SaveRejection } from './evaluate.js';
 import { browserSaveDownload, type PickedSaveFile, pickedSaveOf } from './file-access.js';
 import { displayNameOf } from './list-model.js';
 import { relaunchSearch } from './relaunch.js';
@@ -44,6 +44,9 @@ export interface SaveLoadDeps {
   readonly worldToken: string | null;
   /** The sub-map of that map the entry plays, exported as the header's `subMapId`; null for its main map. */
   readonly subMapId: string | null;
+  /** The rules fingerprint of the map the world was built from, exported as the header's
+   *  `mapRulesFingerprint`; null for a world with none. */
+  readonly mapRulesFingerprint: string | null;
   /** That sub-map's title, kept in its slots for the list to name them by; absent for a main map. */
   readonly worldTitle?: MapText;
   /** The entry-selecting URL search, exported as the header's `entry` relaunch token. */
@@ -111,7 +114,7 @@ export interface SaveLoadSession {
  * paused on its own.
  */
 export function saveLoadSession(deps: SaveLoadDeps): SaveLoadSession {
-  const { host, subMapId } = deps;
+  const { host, subMapId, mapRulesFingerprint } = deps;
   const worldToken = worldTokenOf({ mapId: deps.worldToken, subMapId });
   // One stamp per session, held from the first capture on: every capture of the session keys and
   // names its slot by it, so a later capture rewrites the same slot instead of adding one.
@@ -191,6 +194,7 @@ export function saveLoadSession(deps: SaveLoadDeps): SaveLoadSession {
       ...(deps.parent !== undefined ? { parent: deps.parent } : {}),
       ...(deps.worldToken !== null ? { mapId: deps.worldToken } : {}),
       ...(subMapId !== null ? { subMapId } : {}),
+      ...(mapRulesFingerprint !== null ? { mapRulesFingerprint } : {}),
       ...(deps.entrySearch !== null ? { entry: deps.entrySearch } : {}),
     };
     if (deps.captureSaveFile !== undefined) return deps.captureSaveFile(options);
@@ -210,6 +214,7 @@ export function saveLoadSession(deps: SaveLoadDeps): SaveLoadSession {
     if (picked === null) return { kind: 'cancelled' };
     const evaluated = evaluateSaveFile(picked.contents, {
       worldToken,
+      mapRulesFingerprint,
       mapFingerprint: host.mapFingerprint ?? null,
       irVersion: host.content.manifest.version,
     });
@@ -229,7 +234,7 @@ export function saveLoadSession(deps: SaveLoadDeps): SaveLoadSession {
       } catch (err) {
         diag.warn('save', `the save's own world could not load: ${String(err)}`);
         deps.exit.release();
-        return { kind: 'rejected', reason: 'wrongMap' };
+        return { kind: 'rejected', reason: err instanceof MapChangedSinceSave ? 'mapChanged' : 'wrongMap' };
       }
     }
     try {

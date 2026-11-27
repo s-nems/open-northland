@@ -1,11 +1,12 @@
 import { IR_VERSION } from '@open-northland/data/ir-version';
+import { listedMapRules } from '../../../content/map-source/index.js';
 import { GLYPH } from '../../../hud/dom/icons.js';
 import { button } from '../../../hud/dom/parts/dom.js';
 import { formatMessage, messages } from '../../../i18n/index.js';
 import type { LaunchEntry } from '../../../launch.js';
 import { decodeSaveText, type SaveBytes } from '../../../view/runtime/save-load/codec.js';
 import { downloadStoredSave } from '../../../view/runtime/save-load/controller.js';
-import { evaluateSaveDocument } from '../../../view/runtime/save-load/evaluate.js';
+import { evaluateSaveDocument, listedMapChanged } from '../../../view/runtime/save-load/evaluate.js';
 import { type PickedSaveFile, pickSaveFile } from '../../../view/runtime/save-load/file-access.js';
 import { storePendingLoad } from '../../../view/runtime/save-load/pending-store.js';
 import { relaunchSearch } from '../../../view/runtime/save-load/relaunch.js';
@@ -52,9 +53,12 @@ export function loadScreen(open: (screen: MenuScreen) => void, launch: LaunchEnt
     if (handedOff) return null;
     const evaluated = evaluateSaveDocument(contents);
     if (!evaluated.ok) return errors[evaluated.reason];
+    const { header } = evaluated.save;
     // The entry boots on this build's content, which no other content version restores onto.
-    if (evaluated.save.header.irVersion !== IR_VERSION) return errors.wrongContent;
-    const search = relaunchSearch(evaluated.save.header);
+    if (header.irVersion !== IR_VERSION) return errors.wrongContent;
+    const mapRules = header.mapId === null ? null : await listedMapRules(header.mapId);
+    if (listedMapChanged(header, mapRules)) return errors.mapChanged;
+    const search = relaunchSearch(header);
     if (search === null) return errors.corrupt;
     try {
       await storePendingLoad(raw);

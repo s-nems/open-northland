@@ -13,6 +13,7 @@ import {
   validateSavedMap,
 } from '../../../src/entries/map/sub-missions.js';
 import { buildMapWorld } from '../../../src/entries/map/world.js';
+import { MapChangedSinceSave } from '../../../src/view/runtime/save-load/evaluate.js';
 import { AUTHORED_ENTITIES, AUTHORED_ROWS } from '../../support/authored-entities.js';
 import { metaDocument, TINY_FINGERPRINT } from '../../support/catalog-maps.js';
 import {
@@ -68,7 +69,7 @@ describe('map sub-mission worlds', () => {
     const parent = parentSave();
     const load = mapSubMissionLoader(inputs);
     const child = await load({ kind: 'start', campaignId: 0, mapId: 91, mission: 0 }, parent);
-    expect(child.header.mapId).toBe('child');
+    expect(child.header).toMatchObject({ mapId: 'child', mapRulesFingerprint: TINY_FINGERPRINT });
     expect(child.parent).toEqual(parent);
     expect(child.parent).not.toBe(parent);
     const saved = parseSaveGame(JSON.parse(serializeSaveGame(child)));
@@ -111,6 +112,21 @@ describe('map sub-mission worlds', () => {
     await expect(
       validateSavedMap(inputs, { ...parent, header: { ...parent.header, mapFingerprint: 'bad' } }),
     ).rejects.toThrow('mapFingerprint');
+  });
+
+  it('refuses a save taken before its map was listed with other rules as one of a changed map', async () => {
+    vi.mocked(mapsIndex.loadMapList).mockResolvedValue([
+      { id: 'parent', fingerprint: TINY_FINGERPRINT, minimap: false },
+    ]);
+    const parent = parentSave();
+    const takenOn = (mapRulesFingerprint: string) => ({
+      ...parent,
+      header: { ...parent.header, mapRulesFingerprint },
+    });
+    await expect(validateSavedMap(inputs, takenOn('e1'.repeat(32)))).rejects.toBeInstanceOf(
+      MapChangedSinceSave,
+    );
+    await expect(validateSavedMap(inputs, takenOn(TINY_FINGERPRINT))).resolves.toBeUndefined();
   });
 
   it('passes a scene save without fetching map content: a scene builds its world from code', async () => {

@@ -340,6 +340,7 @@ export const deGame = {
       corrupt: 'Diese Datei ist kein lesbarer Open-Northland-Spielstand.',
       incompatibleVersion: 'Dieser Spielstand stammt aus einer inkompatiblen Spielversion.',
       wrongContent: 'Dieser Spielstand wurde mit anderen Spielinhalten erstellt.',
+      mapChanged: 'Die Karte wurde seit diesem Spielstand geändert, daher kann er nicht geladen werden.',
       wrongMap: 'Die Karte in diesem Spielstand stimmt nicht mehr mit den installierten Inhalten überein.',
       storage:
         'Der Browser konnte den Spielstand nicht zum Laden zwischenspeichern. Prüfe den freien Speicherplatz und ob du ein privates Fenster verwendest.',

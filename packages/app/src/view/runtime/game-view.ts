@@ -353,6 +353,9 @@ export interface GameViewDeps {
   /** The sub-map of the `worldToken` map the world plays, for save headers; absent or null for its
    *  main map. */
   readonly subMapId?: string | null;
+  /** The rules fingerprint of the map the world was built from, for save headers; absent or null for
+   *  a world with none. */
+  readonly mapRulesFingerprint?: string | null;
   /** That sub-map's title, which names its saves in the list. */
   readonly subMapTitle?: MapText;
   /** The world seed, which with `worldToken` names the playthrough a save belongs to. */
@@ -464,6 +467,7 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
     host,
     worldToken: deps.worldToken ?? null,
     subMapId: deps.subMapId ?? null,
+    mapRulesFingerprint: deps.mapRulesFingerprint ?? null,
     ...(deps.subMapTitle === undefined ? {} : { worldTitle: deps.subMapTitle }),
     worldSeed: deps.worldSeed ?? null,
     ...(deps.sessionStartedAt === undefined ? {} : { sessionStartedAt: deps.sessionStartedAt }),
@@ -1101,6 +1105,7 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
       params,
       worldToken: deps.worldToken ?? null,
       subMapId: deps.subMapId ?? null,
+      mapRulesFingerprint: deps.mapRulesFingerprint ?? null,
       ...(deps.parentSave !== undefined ? { parent: deps.parentSave } : {}),
       ...(deps.prepareSubMission !== undefined ? { prepare: deps.prepareSubMission } : {}),
       pause: () => {

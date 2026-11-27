@@ -25,6 +25,7 @@ import {
   type SaveBytes,
 } from '../../../../src/view/runtime/save-load/codec.js';
 import type { SaveLoadDeps } from '../../../../src/view/runtime/save-load/controller.js';
+import { MapChangedSinceSave } from '../../../../src/view/runtime/save-load/evaluate.js';
 import type { PickedSaveFile } from '../../../../src/view/runtime/save-load/file-access.js';
 import {
   evaluateSaveFile,
@@ -51,6 +52,9 @@ import { installFakeIndexedDb, resetFakeIndexedDb } from '../../../support/fake-
 const WORLD_TOKEN = 'demo-test';
 const CAVE_TITLE: MapText = { pol: 'Jaskinia', eng: 'Cave' };
 const ENTRY_SEARCH = '?map=demo-test&player=2';
+/** The rules fingerprint the running world's map is listed with, and one it was edited to since. */
+const MAP_RULES = 'a0'.repeat(32);
+const EDITED_RULES = 'a1'.repeat(32);
 
 function demoSim(): Simulation {
   return runDemoWorld(7, 2);
@@ -59,13 +63,14 @@ function demoSim(): Simulation {
 function liveIdentity(sim: Simulation): LiveWorldIdentity {
   return {
     worldToken: WORLD_TOKEN,
+    mapRulesFingerprint: MAP_RULES,
     mapFingerprint: sim.mapFingerprint ?? null,
     irVersion: sim.content.manifest.version,
   };
 }
 
-function savedBytes(sim: Simulation, mapId: string = WORLD_TOKEN): string {
-  return serializeSaveGame(exportSaveGame(sim, { mapId, entry: ENTRY_SEARCH }));
+function savedBytes(sim: Simulation, mapId: string = WORLD_TOKEN, mapRulesFingerprint = MAP_RULES): string {
+  return serializeSaveGame(exportSaveGame(sim, { mapId, mapRulesFingerprint, entry: ENTRY_SEARCH }));
 }
 
 /** A pick of an uncompressed save file, as a pre-gzip build would have written it. */
@@ -118,6 +123,17 @@ describe('evaluateSaveFile', () => {
       ok: false,
       reason: 'wrongMap',
     });
+  });
+
+  it('rejects a save of this world taken before its map changed, ahead of its terrain', () => {
+    const edited = { ...live, mapRulesFingerprint: EDITED_RULES, mapFingerprint: 'deadbeef' };
+    expect(evaluateSaveFile(bytes, edited)).toEqual({ ok: false, reason: 'mapChanged' });
+    expect(evaluateSaveFile(bytes, { ...live, mapRulesFingerprint: null })).toEqual({
+      ok: false,
+      reason: 'mapChanged',
+    });
+    const unrecorded = serializeSaveGame(exportSaveGame(sim, { mapId: WORLD_TOKEN }));
+    expect(evaluateSaveFile(unrecorded, edited)).toEqual({ ok: false, reason: 'wrongMap' });
   });
 
   it("accepts another world's save, whose own entry checks its terrain", () => {
@@ -204,6 +220,7 @@ function harness(
     host: inlineSessionHost(sim),
     worldToken: WORLD_TOKEN,
     subMapId: overrides.subMapId ?? null,
+    mapRulesFingerprint: MAP_RULES,
     ...(overrides.worldTitle === undefined ? {} : { worldTitle: overrides.worldTitle }),
     entrySearch: ENTRY_SEARCH,
     setPaused: (value) => {
@@ -330,9 +347,10 @@ describe('saveLoadSession save flow', () => {
     expect(slot).toBeDefined();
     expect(isGzipSave(slot?.bytes ?? new Uint8Array())).toBe(true);
     const doc = JSON.parse(await decodeSaveText(slot?.bytes ?? new Uint8Array())) as {
-      header: { mapId: string; tick: number; entry: string; savedAt: number };
+      header: { mapId: string; mapRulesFingerprint: string; tick: number; entry: string; savedAt: number };
     };
     expect(doc.header.mapId).toBe(WORLD_TOKEN);
+    expect(doc.header.mapRulesFingerprint).toBe(MAP_RULES);
     expect(doc.header.entry).toBe(ENTRY_SEARCH);
     expect(doc.header.tick).toBe(sim.tick);
     expect(doc.header.savedAt).toBeGreaterThan(0);
@@ -588,6 +606,16 @@ describe('saveLoadSession slot load and export', () => {
     await expect(h.session.loadFromFile()).resolves.toEqual({ kind: 'rejected', reason: 'wrongMap' });
     expect([h.reloads(), h.staged, h.paused()]).toEqual([0, [], true]);
     expect(exit.claim()).toBe(true);
+  });
+
+  it("says another world's save was taken before its map changed when that world refuses it so", async () => {
+    const sim = demoSim();
+    const h = harness(sim, {
+      pickFile: () => Promise.resolve(pickedOf(savedBytes(sim, 'another-map'))),
+      loadOtherWorld: () => Promise.reject(new MapChangedSinceSave('another-map')),
+    });
+    await expect(h.session.loadFromFile()).resolves.toEqual({ kind: 'rejected', reason: 'mapChanged' });
+    expect([h.reloads(), h.staged]).toEqual([0, []]);
   });
 
   it('rejects a vanished slot as missing, touching nothing', async () => {

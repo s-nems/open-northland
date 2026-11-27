@@ -9,11 +9,12 @@ import {
 } from '@open-northland/sim';
 import { campaignForMap, loadCampaigns } from '../../campaign/catalog.js';
 import { loadMapMeta, loadMapScript, loadTerrainMap, lowerMapTerrain } from '../../content/map/loader.js';
-import { loadMapSources, type MapSource, mapFetch } from '../../content/map-source/index.js';
+import { listedMapRules, loadMapSources, type MapSource, mapFetch } from '../../content/map-source/index.js';
 import { type SessionMapScript, sessionMapScript } from '../../game/match/seat-tribes.js';
 import { onOffParam } from '../../game/match/session-rules.js';
 import { mapSession, withSubMapParam } from '../../game/match/session-url.js';
 import { sessionWorldOptions } from '../../game/match/session-world.js';
+import { listedMapChanged, MapChangedSinceSave } from '../../view/runtime/save-load/evaluate.js';
 import { relaunchSearch } from '../../view/runtime/save-load/relaunch.js';
 import { SCENE_TOKEN_PREFIX, worldTokenOf } from '../../view/runtime/save-load/world-names.js';
 import { buildMapWorld, type MapWorldOptions, restoreMapWorld } from './world.js';
@@ -102,25 +103,34 @@ function runs(save: SaveGame | undefined, world: SubMissionWorld): boolean {
   return false;
 }
 
-/** The documents of `world` the world build reads; throws when its terrain or script is not there. */
+/** The documents of `world` the world build reads, and the rules fingerprint its map is listed with;
+ *  throws when its terrain or script is not there. */
 async function worldDocuments(world: SubMissionWorld, ir: NonNullable<Inputs['ir']>) {
   const files = await mapFetch(world.mapId);
-  const [terrain, source] = await Promise.all([
+  const [terrain, source, mapRules] = await Promise.all([
     loadTerrainMap(world.mapId, files, world.subMapId),
     loadMapScript(world.mapId, ir, files, world.subMapId),
+    listedMapRules(world.mapId),
   ]);
   if (terrain === null || source === null)
     throw new Error(`Mission ${worldTokenOf(world)}: map or script is unavailable`);
-  return { map: lowerMapTerrain(terrain, ir), source };
+  return { map: lowerMapTerrain(terrain, ir), source, mapRules };
 }
 
-/** Restore a map save off to the side, so a broken one is refused before the running world goes.
- *  A scene save builds its world from code, with no map content to check. */
+/** A map's listed rules as a restore and a save export take them. */
+function rulesOption(mapRules: string | null): { readonly mapRulesFingerprint?: string } {
+  return mapRules === null ? {} : { mapRulesFingerprint: mapRules };
+}
+
+/** Restore a map save off to the side, so a broken one is refused before the running world goes, and
+ *  one of a map changed since as such. A scene save builds its world from code, with no map content
+ *  to check. */
 export async function validateSavedMap(inputs: Inputs, save: SaveGame): Promise<void> {
   if (save.header.mapId?.startsWith(SCENE_TOKEN_PREFIX)) return;
   const world = savedWorld(save.header);
   if (inputs.ir === null) throw new Error('Saved map content is unavailable');
-  const { map, source } = await worldDocuments(world, inputs.ir);
+  const { map, source, mapRules } = await worldDocuments(world, inputs.ir);
+  if (listedMapChanged(save.header, mapRules)) throw new MapChangedSinceSave(world.mapId);
   restoreMapWorld(
     {
       map,
@@ -128,6 +138,7 @@ export async function validateSavedMap(inputs: Inputs, save: SaveGame): Promise<
       ir: inputs.ir,
       content: inputs.content,
       script: savedScriptWorld(source.script, inputs.ir, save),
+      ...rulesOption(mapRules),
     },
     save,
   );
@@ -170,10 +181,13 @@ async function returnToParent(inputs: Inputs, current: SaveGame): Promise<SaveGa
   const { parent } = current;
   if (parent === undefined) throw new Error('No parent mission to return to');
   if (ir === null) throw new Error('Sub-mission content is unavailable');
-  const { map, source } = await worldDocuments(savedWorld(parent.header), ir);
+  const { map, source, mapRules } = await worldDocuments(savedWorld(parent.header), ir);
   if (relaunchSearch(parent.header) === null) throw new Error('Parent mission cannot be relaunched');
   const script = savedScriptWorld(source.script, ir, parent);
-  restoreMapWorld({ map, entities: source.entities, script, ir, content }, parent);
+  restoreMapWorld(
+    { map, entities: source.entities, script, ir, content, ...rulesOption(mapRules) },
+    parent,
+  );
   return parent;
 }
 
@@ -189,7 +203,7 @@ export async function freshSubMission(
 ): Promise<SaveGame> {
   const { ir, content } = inputs;
   if (ir === null) throw new Error('Sub-mission content is unavailable');
-  const { map, source } = await worldDocuments(target, ir);
+  const { map, source, mapRules } = await worldDocuments(target, ir);
   const params = withSubMapParam(inputs.params, target.subMapId);
   for (const key of ['scene', 'center', 'intro']) params.delete(key);
   params.set('map', target.mapId);
@@ -212,6 +226,7 @@ export async function freshSubMission(
   return exportSaveGame(world.sim, {
     mapId: target.mapId,
     ...(target.subMapId === null ? {} : { subMapId: target.subMapId }),
+    ...rulesOption(mapRules),
     entry: `?${params}`,
     parent,
   });

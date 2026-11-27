@@ -123,6 +123,9 @@ export interface MapBootPlan<H extends HostedMapWorld> {
   readonly mapId: string | null;
   /** The sub-map of that map the world plays; absent for its main map. */
   readonly subMapId?: SubMapId;
+  /** The rules fingerprint of the map as the world plays it, which its saves record and a staged
+   *  save must have been taken on; null for a map the game does not list. */
+  readonly mapRulesFingerprint: string | null;
   readonly stagedSave: RestoredSave | null;
   /** A staged recording is consumed like a staged save: a failed boot of one halts too. */
   readonly stagedReplay?: boolean;
@@ -364,6 +367,7 @@ export async function assembleMapWorld<H extends HostedMapWorld>(
       entities: entities ?? null,
       content: realContent?.content ?? null,
       session,
+      ...(plan.mapRulesFingerprint === null ? {} : { mapRulesFingerprint: plan.mapRulesFingerprint }),
       // `?missions=off` is a local diagnostic; the descriptor carries no such rule, so a relayed
       // world never reads it.
       missions: plan.multiplayer ? null : onOffParam(params, 'missions'),

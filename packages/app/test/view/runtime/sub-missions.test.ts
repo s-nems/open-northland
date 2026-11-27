@@ -146,6 +146,7 @@ describe('createSubMissions', () => {
       recordOnLeave: vi.fn(),
       worldToken: 'saga-campaign_04_05',
       subMapId: 's1',
+      mapRulesFingerprint: null,
       params: new URLSearchParams('map=saga-campaign_04_05&subMap=s1'),
       prepare: vi.fn(),
       pause: vi.fn(),

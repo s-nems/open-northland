@@ -41,6 +41,9 @@ export interface MapWorldInputs {
   /** Real decoded content; null runs the sandbox catalog. */
   readonly content: ContentSet | null;
   readonly session: GameSession;
+  /** The rules fingerprint of the map the documents are, which a restored save that records one must
+   *  have been taken on; absent for a map with none. */
+  readonly mapRulesFingerprint?: string;
   /** `?missions=`, a local diagnostic a relayed world never reads; null keeps the map's default. */
   readonly missions: boolean | null;
   /** The staged save the world restores instead of building fresh. */
@@ -92,8 +95,14 @@ export function buildMapWorldFromInputs(inputs: MapWorldInputs, terrain?: WorldT
     // from map data.
     demoOwner: localPlayerOf(session),
   };
-  if (save !== null)
-    return { sim: restoreMapWorld(worldOptions, save).sim, extras: NO_PLACEMENTS, terrain: null };
+  if (save !== null) {
+    const { mapRulesFingerprint } = inputs;
+    const restored = restoreMapWorld(
+      { ...worldOptions, ...(mapRulesFingerprint === undefined ? {} : { mapRulesFingerprint }) },
+      save,
+    );
+    return { sim: restored.sim, extras: NO_PLACEMENTS, terrain: null };
+  }
   const world = buildMapWorld({
     ...worldOptions,
     ...sessionWorldOptions(session, script, missionWorld),

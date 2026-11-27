@@ -308,6 +308,7 @@ export const chsGame = {
       corrupt: '此文件不是可读取的 Open Northland 存档。',
       incompatibleVersion: '此存档来自不兼容的游戏版本。',
       wrongContent: '此存档使用的游戏内容与当前不同。',
+      mapChanged: '地图在此存档之后已被修改，因此无法载入此存档。',
       wrongMap: '此存档中的地图与已安装的内容不再匹配。',
       storage: '浏览器无法保留此存档以供载入。请检查剩余空间，以及当前是否为隐私窗口。',
       missing: '此存档已不存在。',

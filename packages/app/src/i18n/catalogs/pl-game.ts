@@ -310,6 +310,7 @@ export const plGame = {
       corrupt: 'Ten plik nie jest poprawnym zapisem Open Northland.',
       incompatibleVersion: 'Ten zapis pochodzi z niezgodnej wersji gry.',
       wrongContent: 'Ten zapis powstał przy innej zawartości gry.',
+      mapChanged: 'Mapa zmieniła się od czasu tego zapisu, więc nie da się go wczytać.',
       wrongMap: 'Mapa z tego zapisu nie zgadza się już z zainstalowaną zawartością.',
       storage:
         'Nie udało się odłożyć zapisu w pamięci przeglądarki. Sprawdź, czy nie brakuje miejsca i czy nie jest to tryb prywatny.',

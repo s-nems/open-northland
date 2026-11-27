@@ -152,13 +152,22 @@ export function haltOnUnknownSubMap(mapId: string | null, subMap: string): void 
  *  next boot of the same URL starts fresh instead of looping the failure. `detail` replaces the
  *  generic line when the boot knows what the player can act on. */
 export function haltOnFailedRestore(err: unknown, detail?: string): void {
-  const copy = messages().common;
   diag.warn('boot', `staged save restore failed: ${String(err)}`);
+  haltLoad(detail ?? messages().common.loadFailedDetail);
+}
+
+/** Halt a boot whose staged save was taken before its map changed; the staged bytes are consumed as
+ *  on a failed restore. */
+export function haltOnChangedMap(): void {
+  diag.warn('boot', 'the staged save was taken on other rules of its map');
+  haltLoad(messages().hud.loadErrors.mapChanged);
+}
+
+function haltLoad(detail: string): void {
+  const copy = messages().common;
   dismissBootProgress();
   releaseDocument();
-  mountMessage(copy.loadFailedTitle, detail ?? copy.loadFailedDetail, [
-    navButton(copy.backToMenu, false, ''),
-  ]);
+  mountMessage(copy.loadFailedTitle, detail, [navButton(copy.backToMenu, false, '')]);
 }
 
 /** The minimap's ground colours from the terrain set's per-type debug colours. */

@@ -1,4 +1,11 @@
-import { parseSaveGame, SAVE_FORMAT_VERSION, SAVE_KIND, type SaveGame } from '@open-northland/sim';
+import {
+  parseSaveGame,
+  SAVE_FORMAT_VERSION,
+  SAVE_KIND,
+  type SaveGame,
+  type SaveGameHeader,
+  savedOnOtherMapRules,
+} from '@open-northland/sim';
 
 import { saveDocumentOf } from './codec.js';
 import { worldTokenOf } from './world-names.js';
@@ -8,11 +15,30 @@ export interface LiveWorldIdentity {
   /** The entry's world token as `worldTokenOf` names it: the decoded map id with its sub-map, or
    *  `scene:<id>`; null for a tokenless world. */
   readonly worldToken: string | null;
+  /** The rules fingerprint of the map the world was built from, as a save of it records it. */
+  readonly mapRulesFingerprint: string | null;
   readonly mapFingerprint: string | null;
   readonly irVersion: number;
 }
 
-export type SaveRejection = 'corrupt' | 'incompatibleVersion' | 'wrongContent' | 'wrongMap';
+export type SaveRejection = 'corrupt' | 'incompatibleVersion' | 'wrongContent' | 'mapChanged' | 'wrongMap';
+
+/** A save held to its map as the game lists it now, which has changed since the save was taken. */
+export class MapChangedSinceSave extends Error {
+  constructor(mapId: string) {
+    super(`Map ${mapId} has changed since the save`);
+  }
+}
+
+/** Whether the game lists the save's map with other rules than the save was taken on, from the map's
+ *  `listed` rules fingerprint; a map the game lists none of is left to the load, which says it is
+ *  missing. */
+export function listedMapChanged(
+  header: Pick<SaveGameHeader, 'mapRulesFingerprint'>,
+  listed: string | null,
+): boolean {
+  return listed !== null && savedOnOtherMapRules(header, listed);
+}
 
 export type EvaluatedSave =
   | { readonly ok: true; readonly save: SaveGame }
@@ -45,15 +71,17 @@ export function evaluateSaveDocument(text: string): EvaluatedDocument {
 /**
  * Classify a picked file against the running session, so a rejected file never navigates the page.
  * The next boot runs on the same served content, so the content version must match; a save of
- * another world launches into that world, and only one of this world must match its terrain.
+ * another world launches into that world, and only one of this world must match its map's rules and
+ * terrain.
  */
 export function evaluateSaveFile(text: string, live: LiveWorldIdentity): EvaluatedSave {
   const evaluated = evaluateSaveDocument(text);
   if (!evaluated.ok) return evaluated;
   const save = evaluated.save;
   if (save.header.irVersion !== live.irVersion) return { ok: false, reason: 'wrongContent' };
-  if (worldTokenOf(save.header) === live.worldToken && save.header.mapFingerprint !== live.mapFingerprint)
-    return { ok: false, reason: 'wrongMap' };
+  if (worldTokenOf(save.header) !== live.worldToken) return { ok: true, save };
+  if (savedOnOtherMapRules(save.header, live.mapRulesFingerprint)) return { ok: false, reason: 'mapChanged' };
+  if (save.header.mapFingerprint !== live.mapFingerprint) return { ok: false, reason: 'wrongMap' };
   return { ok: true, save };
 }
 

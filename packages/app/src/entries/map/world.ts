@@ -292,7 +292,10 @@ function immortalSeats(options: MapWorldOptions): number[] {
 export type RestoreWorldOptions = Pick<
   MapWorldOptions,
   'map' | 'entities' | 'ir' | 'content' | 'demoOwner' | 'playerRoster' | 'script'
->;
+> & {
+  /** The rules fingerprint of the map the documents are; a save taken on other rules is refused. */
+  readonly mapRulesFingerprint?: string;
+};
 
 export interface RestoredMapWorld {
   readonly sim: Simulation;
@@ -306,13 +309,18 @@ export interface RestoredMapWorld {
  */
 export function restoreMapWorld(options: RestoreWorldOptions, save: SaveGame): RestoredMapWorld {
   const terrain = collisionTerrain(options.map, options.ir);
+  const rules =
+    options.mapRulesFingerprint === undefined ? {} : { mapRulesFingerprint: options.mapRulesFingerprint };
   if (terrain === null) {
     const demo = {
       ...options.content,
       ...(options.demoOwner !== undefined ? { owner: options.demoOwner } : {}),
     };
     const base = demoWorldBase(demo);
-    return { sim: restoreSimulation(save, { content: base.content, map: base.terrain }), kind: 'demo' };
+    return {
+      sim: restoreSimulation(save, { content: base.content, map: base.terrain, ...rules }),
+      kind: 'demo',
+    };
   }
   const authored = authoredWorldContent(terrain, options);
   const ai = options.script?.ai;
@@ -322,6 +330,7 @@ export function restoreMapWorld(options: RestoreWorldOptions, save: SaveGame): R
     ...(options.script?.missions !== undefined ? { missions: options.script.missions } : {}),
     ...(ai !== undefined && ai.length > 0 ? { mapAiScript: ai } : {}),
     ...(options.script?.modules !== undefined ? { mapModules: options.script.modules } : {}),
+    ...rules,
   });
   return { sim, kind: authored !== null ? 'authored' : 'bare' };
 }

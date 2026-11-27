@@ -308,6 +308,7 @@ export const chtGame = {
       corrupt: '這個檔案不是可讀取的 Open Northland 存檔。',
       incompatibleVersion: '這個存檔來自不相容的遊戲版本。',
       wrongContent: '這個存檔是以不同的遊戲內容建立的。',
+      mapChanged: '地圖在這個存檔之後已被修改，因此無法載入這個存檔。',
       wrongMap: '這個存檔中的地圖已與安裝的內容不符。',
       storage: '瀏覽器無法暫存這個存檔以供載入。請檢查剩餘空間，以及是否正在使用私密視窗。',
       missing: '這個存檔已不存在。',

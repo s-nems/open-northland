@@ -33,6 +33,7 @@ export {
   findMapSource,
   type InstalledMapRef,
   type ListedRefusal,
+  listedMapRules,
   listedMapSources,
   listedRefusal,
   loadMapSources,

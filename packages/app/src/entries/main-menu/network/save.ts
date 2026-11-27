@@ -7,7 +7,13 @@ import {
   type StorageCapacityFactor,
 } from '@open-northland/lockstep';
 import type { prepareInitialSave } from '@open-northland/net-client';
-import { components, type SaveGame, type Simulation, TICKS_PER_MINUTE } from '@open-northland/sim';
+import {
+  components,
+  type SaveGame,
+  type Simulation,
+  savedOnOtherMapRules,
+  TICKS_PER_MINUTE,
+} from '@open-northland/sim';
 import { buildingFootprints } from '../../../content/ir/joins.js';
 import { loadIr } from '../../../content/ir/load.js';
 import { lowerMapTerrain } from '../../../content/map/loader.js';
@@ -44,6 +50,9 @@ export async function readNetworkSave(bytes: SaveBytes): Promise<SaveGame> {
 
 export async function validateNetworkSave(save: SaveGame, handle: VerifiedMapDocuments) {
   if (save.header.mapId !== handle.mapId) throw new Error('Save belongs to another map');
+  // A room plays its copy's main map, whose rules the room fingerprint covers.
+  if (savedOnOtherMapRules(save.header, handle.fingerprint))
+    throw new Error(messages().hud.loadErrors.mapChanged);
   const [ir, runtime] = await Promise.all([loadIr(), loadRuntimeRealContent()]);
   if (ir === null || runtime === null) throw new Error(messages().common.missingContentTitle);
   const { map } = readVerifiedMapDocuments(handle);
@@ -70,6 +79,7 @@ export async function validateNetworkSave(save: SaveGame, handle: VerifiedMapDoc
       playerRoster: seated.script?.players ?? [],
       script: seated.world,
       content: { content: runtime.content, footprints: buildingFootprints(ir) },
+      mapRulesFingerprint: handle.fingerprint,
     },
     save,
   );
