@@ -288,4 +288,19 @@ export const check = {
       },
     },
   },
+  conversion: {
+    noScript: 'La mappa non ha uno script: nessun giocatore, edificio, persona o regola.',
+    noTexts: 'La mappa non ha testi: nessuna descrizione, testo delle regole o pagina del briefing.',
+    keptAsText:
+      'Righe di regola salvate come testo perché l’editor non le capisce (il gioco le legge come prima): {count}.',
+    unreadRows: 'Righe di regola tralasciate perché il gioco non le legge mai: {count}.',
+    skippedUnits:
+      'Edifici, persone e animali tralasciati come li tralascia il gioco, perché i dati del gioco non hanno il loro nome o stanno fuori dalla mappa o in un posto occupato: {count}.',
+    droppedDetails:
+      'Dettagli di edifici e persone tralasciati come li tralascia il gioco (una merce che il gioco non conosce, o un legame con qualcosa che non è sulla mappa): {count}.',
+    missingTexts:
+      'Testi che le regole nominano e che mancano nella cartella della mappa, lasciati vuoti: {count}.',
+    missingPages:
+      'Pagine del briefing che le regole aprono e che mancano nella cartella della mappa, lasciate vuote: {count}.',
+  },
 } as const satisfies EditorMessages['check'];

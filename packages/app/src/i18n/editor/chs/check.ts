@@ -271,4 +271,16 @@ export const check = {
       },
     },
   },
+  conversion: {
+    noScript: '地图没有脚本：没有玩家、建筑、人物或规则。',
+    noTexts: '地图没有文本：没有说明、规则文本或简报页面。',
+    keptAsText: '因编辑器无法理解而以文本保存的规则行（游戏仍照旧读取）：{count}。',
+    unreadRows: '因游戏从不读取而略去的规则行：{count}。',
+    skippedUnits:
+      '与游戏一样略去的建筑、人物和动物（游戏数据中没有其名称，或位于地图之外或已被占用的位置）：{count}。',
+    droppedDetails:
+      '与游戏一样略去的建筑和人物细节（游戏不认识的货物，或与地图上不存在之物的关联）：{count}。',
+    missingTexts: '规则提到但地图文件夹中没有的文本，保持为空：{count}。',
+    missingPages: '规则打开但地图文件夹中没有的简报页面，保持为空：{count}。',
+  },
 } as const satisfies EditorMessages['check'];

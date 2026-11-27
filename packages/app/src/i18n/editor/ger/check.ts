@@ -295,4 +295,18 @@ export const check = {
       },
     },
   },
+  conversion: {
+    noScript: 'Die Karte hat kein Skript: keine Spieler, Gebäude, Leute und Regeln.',
+    noTexts: 'Die Karte hat keine Texte: keine Beschreibung, keine Regeltexte und keine Einleitungsseiten.',
+    keptAsText:
+      'Als Text gespeicherte Regelzeilen, weil der Editor sie nicht versteht (das Spiel liest sie wie bisher): {count}.',
+    unreadRows: 'Ausgelassene Regelzeilen, die das Spiel nie liest: {count}.',
+    skippedUnits:
+      'Ausgelassene Gebäude, Leute und Tiere, die auch das Spiel auslässt, weil die Spieldaten ihren Namen nicht kennen oder sie außerhalb der Karte oder auf einem belegten Platz stehen: {count}.',
+    droppedDetails:
+      'Ausgelassene Angaben zu Gebäuden und Leuten, die auch das Spiel auslässt (eine Ware, die das Spiel nicht kennt, oder eine Verbindung zu etwas, das nicht auf der Karte ist): {count}.',
+    missingTexts: 'Texte, die die Regeln nennen und die im Kartenordner fehlen, bleiben leer: {count}.',
+    missingPages:
+      'Einleitungsseiten, die die Regeln öffnen und die im Kartenordner fehlen, bleiben leer: {count}.',
+  },
 } as const satisfies EditorMessages['check'];

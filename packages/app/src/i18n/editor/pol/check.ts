@@ -283,4 +283,20 @@ export const check = {
       },
     },
   },
+  /** What converting an original-format map could not carry over, a row each. */
+  conversion: {
+    noScript: 'Mapa nie ma skryptu: graczy, budynków, ludzi ani reguł.',
+    noTexts: 'Mapa nie ma tekstów: opisu, tekstów reguł ani stron odprawy.',
+    keptAsText:
+      'Wiersze reguł zapisane jako tekst, bo edytor ich nie rozumie (gra czyta je jak dotąd): {count}.',
+    unreadRows: 'Pominięte wiersze reguł, których gra nie czyta: {count}.',
+    skippedUnits:
+      'Pominięte budynki, ludzie i zwierzęta, które pomija też gra, bo ich nazwy nie ma w danych gry albo stoją poza mapą lub na zajętym miejscu: {count}.',
+    droppedDetails:
+      'Pominięte szczegóły budynków i ludzi, które pomija też gra (towar, którego gra nie zna, albo powiązanie z czymś, czego nie ma na mapie): {count}.',
+    missingTexts:
+      'Teksty, które wymieniają reguły, a których nie ma w folderze mapy, zostają puste: {count}.',
+    missingPages:
+      'Strony odprawy, które otwierają reguły, a których nie ma w folderze mapy, zostają puste: {count}.',
+  },
 } as const satisfies EditorMessages['check'];

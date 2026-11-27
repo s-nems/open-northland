@@ -285,4 +285,18 @@ export const check = {
       },
     },
   },
+  /** What converting an original-format map could not carry over, a row each. */
+  conversion: {
+    noScript: 'The map has no script: no players, buildings, people or rules.',
+    noTexts: 'The map has no texts: no description, rule texts or briefing pages.',
+    keptAsText:
+      'Rule lines kept as text because the editor does not understand them (the game reads them as before): {count}.',
+    unreadRows: 'Rule lines left out because the game never reads them: {count}.',
+    skippedUnits:
+      'Buildings, people and animals left out as the game leaves them out, because the game data lacks their name or they stand off the map or on a taken spot: {count}.',
+    droppedDetails:
+      'Details of buildings and people left out as the game leaves them out (a good the game does not know, or a link to something not on the map): {count}.',
+    missingTexts: 'Texts the rules name that the map folder lacks, left empty: {count}.',
+    missingPages: 'Briefing pages the rules open that the map folder lacks, left empty: {count}.',
+  },
 } as const;

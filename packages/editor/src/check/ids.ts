@@ -71,6 +71,16 @@ export const CHECKS = {
   'objects.unitOffLand': { severity: 'warning', reads: GROUND },
   'objects.unknownObjectType': { severity: 'warning', reads: WHOLE_MAP },
   'check.staleMark': { severity: 'warning', reads: WHOLE_MAP },
+  // What converting an original-format map could not carry over: they read the conversion's notes,
+  // which no edit changes.
+  'players.convertedNoScript': { severity: 'warning', reads: [] },
+  'texts.convertedNoTexts': { severity: 'warning', reads: [] },
+  'rules.convertedAsText': { severity: 'warning', reads: [] },
+  'rules.convertedUnread': { severity: 'warning', reads: [] },
+  'objects.convertedSkipped': { severity: 'warning', reads: [] },
+  'objects.convertedDetails': { severity: 'warning', reads: [] },
+  'texts.convertedMissingTexts': { severity: 'warning', reads: [] },
+  'texts.convertedMissingPages': { severity: 'warning', reads: [] },
 } as const satisfies Readonly<Record<`${StageId}.${string}`, CheckDefinition>>;
 
 export type EditorCheckId = keyof typeof CHECKS;
