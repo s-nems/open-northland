@@ -8,7 +8,7 @@ import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { seedHarnessSettings } from '../../browser/harness-settings.mjs';
-import { holdsSoon, keyboardStays } from './steps.mjs';
+import { keyboardStays, PASS_LOCALE } from './steps.mjs';
 
 const DATABASE = 'open-northland-installed-maps';
 /** A conversion of a small map takes a second; a loaded machine takes far longer. */
@@ -46,7 +46,7 @@ const clearLibrary = (database) =>
 
 /** The journey of an author with maps of the old game, into `result`. */
 export async function passOriginal(browser, { origin, shots, viewport }, result) {
-  const context = await browser.newContext({ viewport });
+  const context = await browser.newContext({ viewport, locale: PASS_LOCALE });
   await seedHarnessSettings(context);
   const page = await context.newPage();
   page.on('console', (message) => {
@@ -145,15 +145,22 @@ export async function passOriginal(browser, { origin, shots, viewport }, result)
       fail('original: „Moje mapy” does not hold the two maps chosen');
     await page.keyboard.press('Escape');
 
-    // A folder of one map opens in the editor with what its conversion carried over.
+    // A folder of one map converts, goes into the library and opens in the editor with what its
+    // conversion carried over.
     await pick('.editor-library__folder', join(folder, 'Dolina'));
-    const opened = await holdsSoon(
-      page,
-      () =>
-        window.__opennorthlandEditor !== undefined &&
-        document.querySelector('.boot-card') === null &&
-        document.querySelector('dialog.editor-dialog[aria-label="Mapa wczytana"]') !== null,
-    );
+    const opened = await page
+      .waitForFunction(
+        () =>
+          window.__opennorthlandEditor !== undefined &&
+          document.querySelector('.boot-card') === null &&
+          document.querySelector('dialog.editor-dialog[aria-label="Mapa wczytana"]') !== null,
+        null,
+        { timeout: LOAD_TIMEOUT_MS },
+      )
+      .then(
+        () => true,
+        () => false,
+      );
     if (!opened) fail('original: a folder of one map does not open with „Mapa wczytana”');
     else {
       const stored = await page.evaluate(() => window.__opennorthlandEditor.saver.stored);
