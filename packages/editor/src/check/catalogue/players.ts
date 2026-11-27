@@ -37,9 +37,10 @@ export const firstSteps: Check<MapModel> = {
 
 /**
  * What a seat holds against who plays it (UI.md "Sprawdzenie", "Zamknięty gracz", „Oferty handlowe”):
- * a computer's seat without a unit, a seat a person may take on a skirmish with units but no
- * headquarters, a closed seat with units or named by the rules the game plays, and trade offers at the
- * buildings of a seat no computer runs.
+ * a computer's seat with no unit that no rule the game plays names, so nothing gives it one, a seat a
+ * person may take on a skirmish with units but no headquarters, a closed seat with units or named by
+ * the rules the game plays, and trade offers at the buildings of a seat no computer runs. The first
+ * two fold into one row each, a link to every seat.
  */
 export function seatChecks(rules: ScriptIndex, isHeadquarters: HeadquartersTest): Check<MapModel> {
   return {
@@ -55,42 +56,39 @@ export function seatChecks(rules: ScriptIndex, isHeadquarters: HeadquartersTest)
       const holdings = seatHoldings(script.units);
       const skirmish = model.meta.kind === 'skirmish';
       const findings: Finding[] = [];
-      const add = (check: SeatCheck, entry: SeatEntry, params: Readonly<Record<string, number>> = {}) =>
+      const add = (check: SeatCheck, entry: SeatEntry, params: Readonly<Record<string, number>> | null) =>
         findings.push(
           finding(
             model,
             check,
             seatSubject(entry.seat),
-            { key: check, params: { seat: entry.seat, ...params } },
+            { key: check, params: params === null ? {} : { seat: entry.seat, ...params } },
             { kind: 'seat', seat: entry.seat },
           ),
         );
+      const namingRules = (seat: Seat): number =>
+        new Set(rules.usesOf(seat).flatMap((use) => (use.where === 'line' && !use.skipped ? [use.rule] : [])))
+          .size;
       for (const entry of script.seats) {
         const control = seatControl(script, entry);
         const units = holdings.get(entry.seat)?.units ?? 0;
-        if (COMPUTER_CONTROLS.has(control) && units === 0) add('players.computerWithoutUnit', entry);
+        if (COMPUTER_CONTROLS.has(control) && units === 0 && namingRules(entry.seat) === 0)
+          add('players.computerWithoutUnit', entry, null);
         if (
           skirmish &&
           PERSON_CONTROLS.has(control) &&
           units > 0 &&
           headquartersOf(script.units, entry.seat, isHeadquarters) === undefined
         )
-          add('players.noHeadquarters', entry);
+          add('players.noHeadquarters', entry, null);
         if (control === 'closed') {
           if (units > 0) add('players.closedWithUnits', entry, { units });
-          const naming = new Set(
-            rules
-              .usesOf(entry.seat)
-              .flatMap((use) => (use.where === 'line' && !use.skipped ? [use.rule] : [])),
-          );
-          if (naming.size > 0) add('players.closedNamedByRules', entry, { rules: naming.size });
+          const naming = namingRules(entry.seat);
+          if (naming > 0) add('players.closedNamedByRules', entry, { rules: naming });
         }
-        if (
-          !COMPUTER_CONTROLS.has(control) &&
-          control !== 'closed' &&
-          offersOf(script, entry.seat).length > 0
-        )
-          add('players.offerAtNoComputer', entry);
+        const sells = offersOf(script, entry.seat).length > 0;
+        if (sells && !COMPUTER_CONTROLS.has(control) && control !== 'closed')
+          add('players.offerAtNoComputer', entry, {});
       }
       return findings;
     },

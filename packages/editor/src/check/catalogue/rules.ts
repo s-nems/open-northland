@@ -1,3 +1,4 @@
+import { START_POSITIONS_SECTION } from '@open-northland/data';
 import { type Rule, type ScriptDocument, storedIn } from '@open-northland/data/map-format';
 import type { MapModel } from '../../model/index.js';
 import { readEnding } from '../../rules/script/ending.js';
@@ -11,9 +12,25 @@ import { finding, MAP_SUBJECT, mainSubject } from './finding.js';
 const UNTAGGED = 'untagged';
 /** The condition that holds while nobody of a group is alive, a group nothing filled included. */
 const NOBODY_ALIVE = 'HumansDied';
-/** The lines that put people into the group their field names: a condition that counts and gathers
- *  them, and the actions that place people or give them a group. */
-const FILLS_PEOPLE: ReadonlySet<string> = new Set(['BuildHumans', 'SetHuman', 'ChangeHumanObjectIdInArea']);
+/**
+ * The lines whose group field puts what they place, count or select into that group rather than
+ * reading it (RULES.md "Conditions that fill a group"): there „wszyscy bez grupy” means no group.
+ */
+const GROUP_WRITERS: ReadonlySet<string> = new Set([
+  'BuildHumans',
+  'BuildHouses',
+  'BuildVehicles',
+  'SetHuman',
+  'SetHumanX',
+  'SetHouse',
+  'SetVehicle',
+  'SetAnimal',
+  'ChangeHumanObjectIdInArea',
+  'ChangeMissionIdOfHumanInRange',
+  'ChangeMissionIdOfPlayer',
+  'ChangeMissionIdOfVehiclesInRange',
+  'ChangeMissionIdOfPlayersVehiclesOnContinent',
+]);
 const WINS = 'MissionWon';
 
 const rulesOf = (script: ScriptDocument): readonly Rule[] => script.folders.flatMap((folder) => folder.rules);
@@ -58,7 +75,9 @@ export function ruleTraps(index: ScriptIndex): Check<MapModel> {
                 { kind: 'rule', rule: rule.id, line: { list, index: at } },
               ),
             );
-          if (fields.some((field) => storedIn(line, field.name) === UNTAGGED)) atLine('rules.untaggedGroup');
+          const reads = !GROUP_WRITERS.has(line.op);
+          if (reads && fields.some((field) => storedIn(line, field.name) === UNTAGGED))
+            atLine('rules.untaggedGroup');
           if (line.op === NOBODY_ALIVE && typeof line.people === 'string' && !filled.has(line.people))
             atLine('rules.emptyGroupDied');
         });
@@ -68,7 +87,7 @@ export function ruleTraps(index: ScriptIndex): Check<MapModel> {
   };
 }
 
-/** The groups of people a placed unit is in or a line of a rule the game plays fills. */
+/** The groups of people a placed person is in or a line of a rule the game plays fills. */
 function filledGroups(script: ScriptDocument): ReadonlySet<string> {
   const filled = new Set<string>();
   for (const unit of script.units)
@@ -76,7 +95,7 @@ function filledGroups(script: ScriptDocument): ReadonlySet<string> {
   for (const rule of rulesOf(script)) {
     if (rule.skip === true) continue;
     forEachTypedLine(rule, ({ line }) => {
-      if (!FILLS_PEOPLE.has(line.op)) return;
+      if (!GROUP_WRITERS.has(line.op)) return;
       const people = storedIn(line, 'people');
       if (typeof people === 'string') filled.add(people);
     });
@@ -85,8 +104,8 @@ function filledGroups(script: ScriptDocument): ReadonlySet<string> {
 }
 
 /**
- * Places and groups nothing uses: no rule line, goal text or computer plan names them; a unit's
- * membership is no use of its group.
+ * Places nothing uses, and groups without a member that nothing uses: no rule line, goal text or
+ * computer plan names them. A group of placed units keeps the mission number the original gave them.
  */
 export function unusedThings(index: ScriptIndex): Check<MapModel> {
   return {
@@ -103,8 +122,11 @@ export function unusedThings(index: ScriptIndex): Check<MapModel> {
           node: { hx: place.hx, hy: place.hy },
         });
       }
+      const members = new Set(
+        script.units.flatMap((unit) => ('group' in unit && unit.group !== undefined ? [unit.group] : [])),
+      );
       for (const group of script.groups) {
-        if (index.usesOf(group.id).length > 0) continue;
+        if (members.has(group.id) || index.usesOf(group.id).length > 0) continue;
         const subject = mainSubject({ kind: 'id', id: group.id });
         findings.push(
           finding(
@@ -139,18 +161,19 @@ export const matchEnding: Check<MapModel> = {
     if (reading.waiting) return [row('rules.endingWaiting')];
     if (reading.written === 'outdated') return [row('rules.endingOutdated')];
     if (reading.choice !== 'ownRules') return reading.written === 'none' ? [row('rules.noWayToWin')] : [];
-    const rules = rulesOf(script);
-    const wins = rules.some(
+    // A win on a sub-map the map travels to wins the map.
+    const played = [model.main, ...model.subMaps.values()].flatMap(({ script: own }) => rulesOf(own));
+    const wins = played.some(
       (rule) => rule.skip !== true && rule.actions.some((action) => action.op === WINS),
     );
-    return rules.length > 0 && !wins ? [row('rules.noWayToWin')] : [];
+    return rulesOf(script).length > 0 && !wins ? [row('rules.noWayToWin')] : [];
   },
 };
 
 /**
  * What the import of an original map kept as written, one row per kind: rows of a rule, of the
- * script, of the lobby and of a computer plan. The game reads them as it always did; the editor
- * neither shows nor changes them.
+ * script, of the lobby and of a computer plan, which the editor neither shows nor changes. The
+ * original's start positions are kept too, and nothing reads them.
  */
 export const keptRows: Check<MapModel> = {
   ids: ['rules.keptRows', 'players.keptRows'],
@@ -164,8 +187,9 @@ export const keptRows: Check<MapModel> = {
         finding(model, 'rules.keptRows', ruleSubject(rule), message, { kind: 'rule', rule: rule.id }),
       );
     }
-    if (script.unparsed.length > 0) {
-      const message = { key: 'rules.keptMapRows', params: { count: script.unparsed.length } };
+    const mapRows = script.unparsed.filter((row) => row.section !== START_POSITIONS_SECTION).length;
+    if (mapRows > 0) {
+      const message = { key: 'rules.keptMapRows', params: { count: mapRows } };
       findings.push(finding(model, 'rules.keptRows', MAP_SUBJECT, message, null));
     }
     const lobby = script.lobby?.unparsed.length ?? 0;

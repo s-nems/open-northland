@@ -18,7 +18,29 @@ describe('the seat checks', () => {
     expect(checked(one).map((row) => row.check)).not.toContain('players.addPlayers');
   });
 
-  it("names a computer's seat without a unit, but not a person's, which the game refuses itself", () => {
+  it("names a computer's seat that nothing gives a unit, but not a person's, which the game refuses itself", () => {
+    const named = mapOf(
+      playersScript({
+        seats: [seatRow(0, 'blue', { type: 'human' }), seatRow(1, 'red')],
+        units: [person('u0', 0)],
+        folders: [
+          {
+            id: 'f1',
+            rules: [
+              {
+                id: 'r1',
+                active: true,
+                visible: false,
+                require: 'all',
+                conditions: [],
+                actions: [{ op: 'MissionFailed', player: 1 }],
+              },
+            ],
+          },
+        ],
+      }),
+    );
+    expect(checked(named, 'players.computerWithoutUnit')).toEqual([]);
     const model = mapOf(
       playersScript({
         seats: [seatRow(0, 'blue', { type: 'human' }), seatRow(1, 'red'), seatRow(2, 'green')],
@@ -30,7 +52,7 @@ describe('the seat checks', () => {
         check: 'players.computerWithoutUnit',
         subject: '/seat1',
         message: 'players.computerWithoutUnit',
-        params: { seat: 1 },
+        params: {},
         to: { kind: 'seat', seat: 1 },
       },
     ]);

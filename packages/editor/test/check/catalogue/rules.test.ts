@@ -98,15 +98,26 @@ describe('the rule traps', () => {
     ]);
   });
 
-  it('names places and groups nothing uses, a computer plan counting and a member not', () => {
-    const model = mapOf(rulesScript());
-    expect(checked(model).filter((row) => row.check.startsWith('rules.unused'))).toEqual([
+  it('names places and groups nothing uses, a computer plan counting, and a group of placed units not', () => {
+    const script = rulesScript();
+    expect(checked(mapOf(script)).filter((row) => row.check.startsWith('rules.unused'))).toEqual([]);
+    const empty = { id: 'g3', kind: 'people', number: 400 } as const;
+    const spot = { id: 'p9', kind: 'point', hx: 50, hy: 52 } as const;
+    const unused = mapOf({ ...script, groups: [...script.groups, empty], places: [...script.places, spot] });
+    expect(checked(unused).filter((row) => row.check.startsWith('rules.unused'))).toEqual([
+      {
+        check: 'rules.unusedPlace',
+        subject: '/p9',
+        message: 'rules.unusedPlace',
+        params: {},
+        to: { kind: 'place', place: 'p9' },
+      },
       {
         check: 'rules.unusedGroup',
-        subject: '/g2',
+        subject: '/g3',
         message: 'rules.unusedGroup',
         params: {},
-        to: { kind: 'group', group: 'g2' },
+        to: { kind: 'group', group: 'g3' },
       },
     ]);
   });
