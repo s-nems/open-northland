@@ -9,6 +9,7 @@ import {
   subMapDocumentSuffix,
 } from '@open-northland/data/map-format';
 import { mapFilePath } from '../map-source/files.js';
+import { isMapId } from '../transfer/documents.js';
 import type { ContentFetch } from '../url.js';
 
 /** A map's files as its store serves them, before any of them is trusted. */
@@ -22,12 +23,14 @@ export interface ReadMapFiles {
 
 /**
  * Map `mapId`'s documents and those of every sub-map its meta document lists, as `fetchFile` serves
- * them: a whole copy for the format's validator, which bounds every size the documents name, so a
- * hostile file is refused and never allocated by.
+ * them: a whole copy for the format's validator, which refuses documents too large together and
+ * bounds every size they name. Each file is read whole first, as its store serves it. An id that names
+ * no single file fetches nothing, and the validator finds every document missing.
  */
 export async function readMapFiles(mapId: string, fetchFile: ContentFetch): Promise<ReadMapFiles> {
   const absent: string[] = [];
   const text = async (suffix: MapFileSuffix): Promise<string | undefined> => {
+    if (!isMapId(mapId)) return undefined;
     const response = await fetchFile(mapFilePath(mapId, suffix));
     if (response.ok) return response.text();
     absent.push(`${mapId}${suffix}`);

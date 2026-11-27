@@ -214,7 +214,7 @@ it('offers a map of the editor „Otwórz w edytorze” in place of removal, and
       height: 4,
       copyOf: null,
       binnedAt,
-      check: { pack: null, release: '0.9.0', refused: [] },
+      check: { pack: null, release: '0.9.0', build: null, refused: [] },
     },
   });
   for (const record of [authored('mine', 'Moja dolina', null), authored('binned', 'W koszu', 1)])

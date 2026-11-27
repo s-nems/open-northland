@@ -1,7 +1,7 @@
 /** The page's own facts for a report: the build, the browser and machine, and how the page was opened. */
 import { REPORT_LIMITS, type ReportBuild, type ReportEnvironment } from '@open-northland/data';
 import { IR_VERSION } from '@open-northland/data/ir-version';
-import { GAME_VERSION } from '../../build-version.js';
+import { CLIENT_BUILD, GAME_VERSION, UNBUNDLED_CLIENT_BUILD } from '../../build-version.js';
 import { CONTENT_PREFIX } from '../../content/url.js';
 import { bcp47Tag } from '../../i18n/index.js';
 import { routeFor } from '../../routes.js';
@@ -9,8 +9,6 @@ import { detectedWebglInfo } from '../../view/graphics/hardware.js';
 import { answeredWithin } from '../bundle.js';
 import { heapMb } from '../heap.js';
 import { type RedactedRoute, redactRouteParams } from './redact.js';
-
-declare const __CLIENT_BUILD__: string;
 
 /** The desktop shell answers over IPC; a wedged shell must not hold the report. */
 const DESKTOP_ANSWER_TIMEOUT_MS = 1000;
@@ -34,7 +32,7 @@ export async function buildFacts(): Promise<ReportBuild> {
         );
   return {
     version: clip(GAME_VERSION),
-    client: typeof __CLIENT_BUILD__ === 'string' ? clip(__CLIENT_BUILD__) : null,
+    client: CLIENT_BUILD === UNBUNDLED_CLIENT_BUILD ? null : clip(CLIENT_BUILD),
     content: CONTENT_PREFIX === '' ? null : clip(CONTENT_PREFIX),
     irVersion: IR_VERSION,
     shell: window.desktop === undefined ? 'web' : 'desktop',

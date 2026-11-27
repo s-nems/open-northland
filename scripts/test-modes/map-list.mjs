@@ -118,6 +118,7 @@ const storeVariants = async ({ savedId, draftTitle, newerTitle, newerRelease }) 
     }
     const check = savedCheck(wholeCopy(texts), names, {
       pack: saved.check?.pack ?? null,
+      build: saved.check?.build ?? null,
       release: format === saved.mapFormat ? (saved.check?.release ?? newerRelease) : newerRelease,
     });
     const record = {

@@ -62,7 +62,7 @@ function record(
   };
 }
 
-const RUNNING: RunningContent = { pack: 'a'.repeat(64), irVersion: IR };
+const RUNNING: RunningContent = { build: 'build-1', pack: 'a'.repeat(64), irVersion: IR };
 const EDITOR_MAP = '0b5c1c0e-6a0f-4d43-9a39-0c1d2e3f4a5b';
 
 /** A map the editor saved under content version `irVersion`, its save finding `refused`; in the bin
@@ -81,7 +81,7 @@ function editorRecord(
       height: 1,
       copyOf: null,
       binnedAt,
-      check: { pack: RUNNING.pack, release: '0.9.0', refused },
+      check: { pack: RUNNING.pack, release: '0.9.0', build: RUNNING.build, refused },
     },
   };
 }
@@ -180,6 +180,8 @@ describe('the map source layer', () => {
     expect(await refusedBy([names, seat], otherPack)).toEqual({ kind: 'draft', stage: seat });
     expect(await refusedBy([names], otherPack)).toBeUndefined();
     expect(await refusedBy([names], RUNNING, IR - 1)).toBeUndefined();
+    // Another build may check otherwise: none of the verdict holds, and the start decides.
+    expect(await refusedBy([seat], { ...RUNNING, build: 'build-2' })).toBeUndefined();
     expect(await refusedBy([], RUNNING)).toBeUndefined();
   });
 

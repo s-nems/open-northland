@@ -49,6 +49,9 @@ export interface SavedCheck {
   readonly pack: string | null;
   /** The release that saved the documents; empty when the record does not say. */
   readonly release: string;
+  /** The client build whose stages found the verdict, null for a build that does not know it; a list
+   *  under another build trusts none of it, since that build may check otherwise. */
+  readonly build: string | null;
   /** Every stage that refuses the documents, in stage order; none for a map the game plays. */
   readonly refused: readonly CheckedStage[];
 }
@@ -108,7 +111,7 @@ export function inBin(record: Pick<InstalledMapRecord, 'editor'>): boolean {
 export function savedCheck(
   files: Extract<MapFiles, { readonly copy: 'whole' }>,
   names: MapContentNames,
-  stamp: Pick<SavedCheck, 'pack' | 'release'>,
+  stamp: Pick<SavedCheck, 'pack' | 'release' | 'build'>,
 ): SavedCheck {
   const read = validateMap(files, names);
   const stages: readonly StageRefusals[] = read.ok
@@ -120,7 +123,9 @@ export function savedCheck(
     ...stamp,
     refused: stages.map(({ stage, refusals, omitted }) => ({
       stage,
-      refusals: refusals.slice(0, SHOWN_REFUSALS).map(({ reason, params }) => ({ reason, params })),
+      refusals: refusals
+        .slice(0, SHOWN_REFUSALS)
+        .map(({ reason, params }) => ({ reason, params: shown(params) })),
       omitted: omitted + Math.max(0, refusals.length - SHOWN_REFUSALS),
     })),
   };
@@ -180,39 +185,50 @@ function editorFacts(raw: unknown): EditorMapFacts | null {
   };
 }
 
-/** Bounds on what a list reads back of a stored refusal, well past what the format's findings carry;
- *  a refusal beyond them is left out. */
+/** A parser's or schema's own words, which no reason shows a player. */
+const DETAIL_PARAM = 'detail';
+
+/** `params` as a record keeps them: without the parser's words. */
+function shown(params: ShownRefusal['params']): ShownRefusal['params'] {
+  return Object.fromEntries(Object.entries(params).filter(([name]) => name !== DETAIL_PARAM));
+}
+
+/** Bounds on what a list reads back of a stored refusal, well past what the format's findings carry:
+ *  a longer text is cut and further parameters are left out, the reason kept. */
 const MAX_KEPT_PARAMS = 8;
 const MAX_KEPT_PARAM_CHARS = 1024;
+const MAX_BUILD_CHARS = 128;
 const DATA_PACK_DIGEST = /^[0-9a-f]{64}$/;
 
 const isRecordOf = (value: unknown): value is Readonly<Record<string, unknown>> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
+/** A stored refusal of `stage`, none for a reason this build does not know. */
 function readRefusal(raw: unknown, stage: ValidationStage): ShownRefusal[] {
   if (!isRecordOf(raw) || !isRefusalReason(raw.reason) || !raw.reason.startsWith(`${stage}.`)) return [];
-  const { params } = raw;
-  if (!isRecordOf(params)) return [];
-  const entries = Object.entries(params);
-  const kept = entries.every(
-    ([, value]) =>
-      (typeof value === 'string' && value.length <= MAX_KEPT_PARAM_CHARS) || Number.isSafeInteger(value),
-  );
-  // Every value is a string or a whole number.
-  const read = Object.fromEntries(entries) as ShownRefusal['params'];
-  return kept && entries.length <= MAX_KEPT_PARAMS ? [{ reason: raw.reason, params: read }] : [];
+  const params: Record<string, string | number> = {};
+  for (const [name, value] of Object.entries(isRecordOf(raw.params) ? raw.params : {}).slice(
+    0,
+    MAX_KEPT_PARAMS,
+  )) {
+    if (typeof value === 'string') params[name] = value.slice(0, MAX_KEPT_PARAM_CHARS);
+    else if (typeof value === 'number' && Number.isSafeInteger(value)) params[name] = value;
+  }
+  return [{ reason: raw.reason, params }];
 }
 
 /**
  * A stored check as this build reads it. Its reasons belong to the map format, which another build of
  * the same record version may name otherwise, and the record is the author's only copy of the map: so
  * what does not read is left out rather than the record refused. A stage left without a reason goes,
- * and a pack or release that does not read is unknown.
+ * and a pack, release or build that does not read is unknown.
  */
 function readCheck(raw: unknown): SavedCheck {
   const stored = isRecordOf(raw) ? raw : {};
   const pack = typeof stored.pack === 'string' && DATA_PACK_DIGEST.test(stored.pack) ? stored.pack : null;
   const release = Release.safeParse(stored.release);
+  const build =
+    typeof stored.build === 'string' && stored.build.length <= MAX_BUILD_CHARS ? stored.build : null;
   const refused: CheckedStage[] = [];
   for (const item of Array.isArray(stored.refused) ? stored.refused.slice(0, VALIDATION_STAGES.length) : []) {
     if (!isRecordOf(item) || !Array.isArray(item.refusals)) continue;
@@ -226,7 +242,7 @@ function readCheck(raw: unknown): SavedCheck {
     const omitted = (isCount(item.omitted) ? item.omitted : 0) + listed - refusals.length;
     if (refusals.length > 0) refused.push({ stage, refusals, omitted });
   }
-  return { pack, release: release.success ? release.data : '', refused };
+  return { pack, release: release.success ? release.data : '', build, refused };
 }
 
 /** A stored record this build reads, or null. */

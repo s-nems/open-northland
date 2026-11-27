@@ -302,7 +302,7 @@ describe('local conversion and retained sources', () => {
     const registry = createMapSourceRegistry({
       store: () => store,
       shipped: async () => [],
-      running: { pack: null, irVersion: IR_VERSION },
+      running: { build: null, pack: null, irVersion: IR_VERSION },
     });
     const [source] = await registry.sources();
     if (source === undefined) throw new Error('Missing local source');
@@ -390,7 +390,7 @@ describe('local conversion and retained sources', () => {
     const registry = createMapSourceRegistry({
       store: () => store,
       shipped: async () => [{ id: 'healthy', fingerprint: record.fingerprint, minimap: false }],
-      running: { pack: null, irVersion: IR_VERSION },
+      running: { build: null, pack: null, irVersion: IR_VERSION },
     });
     const maps = await registry.sources();
     expect(maps.map((map) => [map.entry.id, map.stale])).toEqual([

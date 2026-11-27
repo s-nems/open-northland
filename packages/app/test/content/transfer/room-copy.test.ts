@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { CONTENT_NAMES, MAP_ID, storedFiles } from '../../../../editor/test/fixtures/map.js';
 import { refusalText } from '../../../src/content/map/refusal-text.js';
-import { roomCopyRefusal, verifyMapDocuments } from '../../../src/content/transfer/index.js';
+import {
+  decodeMapTransfer,
+  encodeMapTransfer,
+  roomCopyRefusal,
+  type VerifiedMapDocuments,
+  verifyMapDocuments,
+} from '../../../src/content/transfer/index.js';
 import { setActiveLocale } from '../../../src/i18n/index.js';
 
 /** The editor fixture's main map as a room holds it, its script edited by `script`. */
@@ -21,11 +27,19 @@ describe("a room copy's check", () => {
     expect(roomCopyRefusal(roomCopy(), CONTENT_NAMES)).toBeNull();
   });
 
-  it('gives every member one verdict on the same documents, which only its words tell apart', () => {
-    const unitless = () => roomCopy((script) => ({ ...script, units: [] }));
-    const here = roomCopyRefusal(unitless(), CONTENT_NAMES);
-    const there = roomCopyRefusal(unitless(), CONTENT_NAMES);
-    expect(here).toEqual(there);
+  it('gives every member one verdict on the same documents, which only its words tell apart', async () => {
+    /** The copy as a member receives it from the creator's: through the room's envelope. */
+    const received = async (handle: VerifiedMapDocuments) =>
+      decodeMapTransfer(await encodeMapTransfer(handle, { kind: 'user' }), {
+        mapId: MAP_ID,
+        fingerprint: handle.fingerprint,
+        provenance: { kind: 'user' },
+      });
+    const creator = roomCopy((script) => ({ ...script, units: [] }));
+    const here = roomCopyRefusal(creator, CONTENT_NAMES);
+    const there = roomCopyRefusal(await received(creator), CONTENT_NAMES);
+    expect(there).toEqual(here);
+    expect(roomCopyRefusal(await received(roomCopy()), CONTENT_NAMES)).toBeNull();
     expect(here).toMatchObject({ stage: 'playable', refusals: [{ params: { seat: 0 } }] });
     if (here === null) throw new Error('the copy was not refused');
     setActiveLocale('pol');

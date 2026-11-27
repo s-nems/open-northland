@@ -19,6 +19,7 @@ import { bcp47Tag, compareLabels, formatMessage, messages, pluralForm } from '..
 import { runningGame, type VersionGap } from '../../../update/outdated.js';
 import { type MenuConfirmCopy, menuConfirm } from '../confirm.js';
 import { node } from '../dom.js';
+import { refusedReason } from '../map-select/card.js';
 import { type MapSelectItem, mapSourceItem } from '../map-select/model.js';
 import { versionGapCard } from '../version-gap.js';
 import { type CardDate, type CatalogueContext, formatCount } from './card.js';
@@ -391,7 +392,15 @@ export function catalogueView(options: CatalogueViewOptions): CatalogueView {
       void reloadInstalled();
       return;
     }
-    options.onPick(mapSourceItem(source, api));
+    const item = mapSourceItem(source, api);
+    // The game will not play the map: the entry says why instead of leaving for its start.
+    const refused = refusedReason(item);
+    if (refused !== null) {
+      failures.set(entryId, refused);
+      refreshEntry(entryId);
+      return;
+    }
+    options.onPick(item);
   }
 
   function startDownload(row: CatalogueRow): void {

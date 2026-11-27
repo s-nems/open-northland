@@ -157,7 +157,7 @@ describe.skipIf(!hasRealIr())('a map saved from the editor', () => {
       const registry = createMapSourceRegistry({
         shipped: async () => shipped,
         store: () => store,
-        running: { pack: null, irVersion: IR_VERSION },
+        running: { build: null, pack: null, irVersion: IR_VERSION },
       });
       const source = await registry.find(COPY.id);
       expect(source).toMatchObject({ editor: true, stale: false, local: { entryId: COPY.id } });

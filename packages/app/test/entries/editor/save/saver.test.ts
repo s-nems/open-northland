@@ -251,11 +251,12 @@ describe('saving the open map into the web library', () => {
     expect(await saver.save()).toMatchObject({ saved: true, mapId: COPY_ID });
     const [record] = await createInstalledMapStore(storage, { budget: null }).list();
     expect(record?.size).toBeGreaterThan(tiny);
-    expect(record?.editor).toEqual({
+    expect(record?.editor).toMatchObject({
       width: model.main.terrain.width,
       height: model.main.terrain.height,
       copyOf: model.meta.origin.copyOf,
       binnedAt: null,
+      check: { refused: [] },
     });
   });
 

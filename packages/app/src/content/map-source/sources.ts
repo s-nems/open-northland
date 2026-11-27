@@ -1,7 +1,7 @@
 import type { MapsIndexEntry } from '@open-northland/data';
 import { IR_VERSION } from '@open-northland/data/ir-version';
 import { MAP_FORMAT_VERSION } from '@open-northland/data/map-format';
-import { DATA_PACK } from '../../build-version.js';
+import { CLIENT_BUILD, DATA_PACK } from '../../build-version.js';
 import { diag } from '../../diag/log.js';
 import { loadMapList } from '../map/maps-index.js';
 import { type ContentFetch, contentFetch } from '../url.js';
@@ -9,11 +9,20 @@ import type { MapFileSource } from './files.js';
 import { type CheckedStage, convertedFor, type InstalledMapRecord, inBin } from './installed.js';
 import { type InstalledMapStore, installedMapStore } from './store.js';
 
-/** The content a running build checks a map's names against: its data pack and content version. */
+/** What a running build checks a map with: its own stages, and the data pack and content version
+ *  whose names they read. */
 export interface RunningContent {
+  readonly build: string | null;
   readonly pack: string | null;
   readonly irVersion: number;
 }
+
+/** This build's own. */
+export const RUNNING_CONTENT: RunningContent = {
+  build: CLIENT_BUILD,
+  pack: DATA_PACK,
+  irVersion: IR_VERSION,
+};
 
 /** Why the game does not play a listed map, as its record tells without reading the map's files: an
  *  editor map's saved documents a stage refuses, or documents of a newer map format and the release
@@ -24,14 +33,16 @@ export type ListedRefusal =
 
 /**
  * What a list tells of an editor map before its files are read: made in a newer map format, or the
- * first stage its last save found refusing it. A stage that reads content names holds only for the
- * content the save ran with; under other content it is passed over, and a map no other stage refuses
- * lists as playable, its start deciding. A converted map is checked when it is installed.
+ * first stage its last save found refusing it. The verdict holds only under the build that found it,
+ * and a stage that reads content names only for the content the save ran with; whatever does not hold
+ * is passed over, and a map nothing else refuses lists as playable, its start deciding. A converted
+ * map is checked when it is installed.
  */
 export function listedRefusal(record: InstalledMapRecord, running: RunningContent): ListedRefusal | null {
   const check = record.editor?.check;
   if (record.source !== 'editor' || check === undefined) return null;
   if (record.mapFormat > MAP_FORMAT_VERSION) return { kind: 'newer', release: check.release };
+  if (check.build !== running.build) return null;
   const sameContent =
     check.pack !== null && check.pack === running.pack && record.irVersion === running.irVersion;
   const first = check.refused.find((stage) => sameContent || stage.stage !== 'contentNames');
@@ -174,7 +185,7 @@ export function createMapSourceRegistry(deps: MapSourceDeps): MapSourceRegistry 
 const registry = createMapSourceRegistry({
   shipped: () => loadMapList(),
   store: installedMapStore,
-  running: { pack: DATA_PACK, irVersion: IR_VERSION },
+  running: RUNNING_CONTENT,
 });
 
 export const loadMapSources = (): Promise<readonly MapSource[]> => registry.sources();

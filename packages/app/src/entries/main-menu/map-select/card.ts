@@ -86,9 +86,7 @@ export function modeTagLabel(item: MapSelectItem): string | null {
 
 /** The tags after a map's name: „Z edytora” on the author's own map, and why the game will not play
  *  one it will not. */
-export function mapTags(
-  item: MapSelectItem,
-): readonly { readonly text: string; readonly refused: boolean }[] {
+function mapTags(item: MapSelectItem): readonly { readonly text: string; readonly refused: boolean }[] {
   const words = messages().refusedMap;
   const refused =
     item.refused === undefined ? [] : [item.refused.kind === 'draft' ? words.draftTag : words.newerTag];

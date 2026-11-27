@@ -269,6 +269,38 @@ it('keeps a downloaded pack playable as one entry while its catalogue is unavail
   expect(pane.root.querySelector('select')).toBeNull();
 });
 
+it('offers no play of a map of the editor the game will not load, and says why', () => {
+  const draft: InstalledMapRecord = {
+    ...importedMap(1),
+    source: 'editor',
+    mapId: 'draft',
+    entryId: 'draft',
+    editor: {
+      width: 4,
+      height: 4,
+      copyOf: null,
+      binnedAt: null,
+      check: {
+        pack: null,
+        release: '0.9.0',
+        // Found by this build, whose stages a list trusts.
+        build: null,
+        refused: [
+          { stage: 'playable', refusals: [{ reason: 'playable.noPersonSeat', params: {} }], omitted: 0 },
+        ],
+      },
+    },
+  };
+  const pick = vi.fn();
+  const pane = installedPane(ctx, { pick, rebuild: vi.fn() });
+  pane.paint(installedGroups([{ ...draft, index: { ...draft.index, id: 'draft' } }], []), null);
+  const play = pane.root.querySelector<HTMLButtonElement>('.main-menu__primary');
+  expect(play?.disabled).toBe(true);
+  expect(play?.title).toBe(messages().refusedMap.reasons.noPersonSeat);
+  play?.click();
+  expect(pick).not.toHaveBeenCalled();
+});
+
 it("lists a map the editor saved as the editor's, playable and never as one the catalogue dropped", () => {
   const authored: InstalledMapRecord = {
     ...importedMap(1),
@@ -306,7 +338,7 @@ it("counts against the browser's limit only what the limit counts, and names the
       height: 4,
       copyOf: null,
       binnedAt: null,
-      check: { pack: null, release: '0.9.0', refused: [] },
+      check: { pack: null, release: '0.9.0', build: null, refused: [] },
     },
   };
   const download: InstalledMapRecord = {

@@ -9,10 +9,13 @@ export const DEV_GAME_VERSION = 'dev';
 /** The release this bundle was built as, stamped by Vite; tests and unbundled runs read `dev`. */
 export const GAME_VERSION = typeof __GAME_VERSION__ === 'string' ? __GAME_VERSION__ : DEV_GAME_VERSION;
 
+/** What {@link CLIENT_BUILD} reads in tests and in a dev run that loads the sources unbundled. */
+export const UNBUNDLED_CLIENT_BUILD = 'unbundled';
+
 /** The build a bundle was made as, stamped by Vite from its client packages' sources; a dev run
  *  that loads the sources unbundled reads `unbundled`. Two different builds replay a match
  *  differently even when both carry the same release, so a replay names this beside the release. */
-export const CLIENT_BUILD = typeof __CLIENT_BUILD__ === 'string' ? __CLIENT_BUILD__ : 'unbundled';
+export const CLIENT_BUILD = typeof __CLIENT_BUILD__ === 'string' ? __CLIENT_BUILD__ : UNBUNDLED_CLIENT_BUILD;
 
 /** What a save must share to restore in another build (`build/game-version.ts`); null when unknown. */
 export const RESTORE_IDENTITY: string | null =

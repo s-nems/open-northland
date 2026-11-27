@@ -44,7 +44,7 @@ function authored(
       height: 80,
       copyOf: null,
       binnedAt: null,
-      check: { pack: null, release: '0.9.0', refused: [] },
+      check: { pack: null, release: '0.9.0', build: null, refused: [] },
       ...facts,
     },
     ...more,

@@ -4,10 +4,12 @@ import {
   type InstalledMapRecord,
   MAX_INSTALLED_MAP_BYTES,
 } from '../../../content/map-source/installed.js';
+import { listedRefusal, RUNNING_CONTENT } from '../../../content/map-source/sources.js';
 import { bcp47Tag, formatMessage, messages, pluralForm } from '../../../i18n/index.js';
 import { desktopMaps } from '../../../view/platform/desktop-bridge.js';
 import { node } from '../dom.js';
 import { hasClaimableSeat } from '../lobby/roster-state.js';
+import { refusedReason } from '../map-select/card.js';
 import { listedIn, mapItem } from '../map-select/model.js';
 import {
   badge,
@@ -86,11 +88,19 @@ function groupRow(
     if (selected !== undefined) {
       const pick = node('button', 'main-menu__primary', ctx.purpose === 'choose' ? text.choose : text.play);
       pick.type = 'button';
-      pick.disabled =
+      const refused = listedRefusal(selected, RUNNING_CONTENT);
+      const notForRoom =
         ctx.purpose === 'choose' &&
         (!listedIn(mapItem(selected.index), 'multiplayer') ||
           !hasClaimableSeat(selected.index.players ?? []));
-      pick.title = pick.disabled ? text.notMultiplayer : '';
+      // A map the game will not play is neither played nor chosen, and its button says why.
+      pick.disabled = refused !== null || notForRoom;
+      pick.title =
+        refused !== null
+          ? (refusedReason({ ...mapItem(selected.index), refused }) ?? '')
+          : notForRoom
+            ? text.notMultiplayer
+            : '';
       pick.addEventListener('click', () => local.pick(selected));
       actions.append(pick);
     }

@@ -32,7 +32,7 @@ import { memoryInstalledStorage, TINY_FINGERPRINT } from '../../support/catalog-
 const BUDGET = 100;
 /** The pack the fixture's documents say their names were checked against, which a save stamps too. */
 const PACK = 'c0ffee'.padEnd(64, '0');
-const PLAYS: SavedCheck = { pack: PACK, release: '0.9.0', refused: [] };
+const PLAYS: SavedCheck = { pack: PACK, release: '0.9.0', build: 'build-1', refused: [] };
 
 function record(mapId: string, entryId: string, installedAt: number, size: number): InstalledMapRecord {
   return {
@@ -127,20 +127,32 @@ describe('installed map records', () => {
       ...PLAYS,
       refused: [stage('playable', [seat], 4)],
     });
-    // A reason of another stage, an unknown one, a parameter no list reads, and a stage out of order.
+    // A reason this build does not know or of another stage goes, a parameter no list reads goes and
+    // the reason stays, a text past the bound is cut, and a stage out of order goes.
     const unknown = { reason: 'playable.somethingNew', params: {} };
     const object = { reason: 'playable.personSeatWithoutUnit', params: { seat: { nested: 1 } } };
     const elsewhere = { reason: 'fit.offMap', params: { hx: 1, hy: 2 } };
+    const long = { reason: 'contentNames.missing', params: { kind: 'tribe', name: 'x'.repeat(5000) } };
     expect(
       read({
         pack: 'not a digest',
         release: 7,
+        build: 'b'.repeat(500),
         refused: [
+          stage('contentNames', [long]),
           stage('playable', [unknown, seat, object, elsewhere], 1),
           stage('references', [{ reason: 'references.emptyField', params: {} }]),
         ],
       }),
-    ).toEqual({ pack: null, release: '', refused: [stage('playable', [seat], 3)] });
+    ).toEqual({
+      pack: null,
+      release: '',
+      build: null,
+      refused: [
+        stage('contentNames', [{ ...long, params: { kind: 'tribe', name: 'x'.repeat(1024) } }]),
+        stage('playable', [seat, { ...object, params: {} }], 2),
+      ],
+    });
     for (const broken of [
       null,
       undefined,
@@ -148,12 +160,12 @@ describe('installed map records', () => {
       { refused: 'many' },
       { refused: [stage('nowhere', [seat])] },
     ])
-      expect(read(broken)).toEqual({ pack: null, release: '', refused: [] });
+      expect(read(broken)).toEqual({ pack: null, release: '', build: null, refused: [] });
   });
 });
 
 describe("the check an editor map's save keeps", () => {
-  const stamp = { pack: PACK, release: '0.9.0' };
+  const stamp = { pack: PACK, release: '0.9.0', build: 'build-1' };
   /** The fixture with its main script's units replaced. */
   const withUnits = (units: readonly Record<string, unknown>[]) => {
     const files = storedFiles();
@@ -190,10 +202,12 @@ describe("the check an editor map's save keeps", () => {
     expect(installedRecord(structuredClone(authored))?.editor?.check).toEqual(check);
   });
 
-  it('keeps the one stage of documents that do not read', () => {
+  it("keeps the one stage of documents that do not read, without the parser's own words", () => {
     const files = storedFiles();
     const cut = { ...files, documents: { ...files.documents, terrain: '{"width": 1e9' } };
-    expect(savedCheck(cut, CONTENT_NAMES, stamp).refused.map(({ stage }) => stage)).toEqual(['parse']);
+    const [parse] = savedCheck(cut, CONTENT_NAMES, stamp).refused;
+    expect(parse?.stage).toBe('parse');
+    expect(parse?.refusals[0]).toEqual({ reason: 'parse.invalidJson', params: {} });
   });
 });
 

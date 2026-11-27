@@ -1,6 +1,6 @@
 import { initialMapSelectMemory, type MapSelectItem } from '../map-select/model.js';
 import { type CreateChoice, createRoomCard } from './create-card.js';
-import { roomMapPick } from './map-pick.js';
+import { cardMapOf, roomMapPick } from './map-pick.js';
 import { keptRoomSave, type RoomSave, roomSavePick } from './save-pick.js';
 
 type Picker = 'map' | 'save';
@@ -32,7 +32,7 @@ export function createPanel(options: CreatePanelOptions) {
       showPicker(null);
     },
     onBack: () => showPicker(null),
-    onMaps: (maps) => choose(maps.find((map) => map.id === memory.selectedId) ?? maps[0] ?? null),
+    onMaps: (maps) => choose(cardMapOf(maps, memory.selectedId)),
   });
   let chosenSave: RoomSave | null = null;
   const chooseSave = (save: RoomSave | null): void => {

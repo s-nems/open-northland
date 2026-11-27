@@ -6,7 +6,7 @@ import {
 } from '@open-northland/data/map-format';
 import type { MapSave } from '@open-northland/editor/io';
 import type { MapContent } from '@open-northland/editor/model';
-import { DATA_PACK } from '../../../build-version.js';
+import { CLIENT_BUILD, DATA_PACK } from '../../../build-version.js';
 import {
   INSTALLED_MAP_RECORD_VERSION,
   type InstalledMapRecord,
@@ -63,6 +63,7 @@ export function editorRecord(
       check: savedCheck({ copy: 'whole', ...save.saved.stored, assets: null }, checked.names, {
         pack: DATA_PACK,
         release: checked.release,
+        build: CLIENT_BUILD,
       }),
     },
   };

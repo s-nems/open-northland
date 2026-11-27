@@ -20,6 +20,13 @@ export function isRoomMap(item: MapSelectItem): boolean {
   return listedIn(item, 'multiplayer') && hasClaimableSeat(item.players);
 }
 
+/** The map the create card takes once the list is drawn: the one picked before, else the first, and
+ *  never one the game will not play, which the list shows all the same. */
+export function cardMapOf(maps: readonly MapSelectItem[], picked: string | null): MapSelectItem | null {
+  const playable = maps.filter((map) => map.refused === undefined);
+  return playable.find((map) => map.id === picked) ?? playable[0] ?? null;
+}
+
 /** The New Game map list under the room listing, with a way back to the create card, and the map
  *  catalogue in its place, since leaving the screen would drop the relay connection. Both lead back to
  *  the create card: with the chosen map, or without a change on back. */
