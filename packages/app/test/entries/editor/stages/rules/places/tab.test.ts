@@ -302,7 +302,7 @@ describe('the Miejsca tab', () => {
     ).toBe('Mapa wyczerpała numery tego rodzaju: nowej rzeczy nie da się dodać.');
   });
 
-  it('opens a place from the opened rule: its „Używa:” link, leaving a trail back, and its slot', async () => {
+  it('opens a place from the opened rule: its „Używa:” link, leaving a trail back to the view, and its slot', async () => {
     const { map, trails } = await openRulesStage(placed());
     click(ruleRow(3));
     // The rule opened brings the first thing its lines name into view: the member of its group.
@@ -321,8 +321,10 @@ describe('the Miejsca tab', () => {
     click(link as Element);
     expect([nameField().value, document.activeElement]).toEqual(['Plaża', nameField()]);
     expect([trails.at(-1)?.label, trails.at(-1)?.back.label]).toEqual(['Miejsca', 'Wróć do: #3']);
+    const viewsBack = map.viewsBack();
     trails.at(-1)?.back.run();
-    expect(document.activeElement).toBe(link);
+    // The way back brings the map's view back as it was when the place was opened.
+    expect([document.activeElement, map.viewsBack()]).toEqual([link, viewsBack + 1]);
     showTab('Reguły');
     const slot = [...document.querySelectorAll<HTMLElement>('[data-focus]')].find(
       (each) => each.dataset.focus === 'actions:0:slot:point',

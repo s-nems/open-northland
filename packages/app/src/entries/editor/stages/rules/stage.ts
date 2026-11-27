@@ -470,12 +470,15 @@ export function createRulesStage(deps: RulesStageDeps): RulesStage {
     const rule = selected;
     const focused = document.activeElement;
     const left = focused instanceof HTMLElement && opened.element.contains(focused) ? focused : null;
+    // The way back brings back the map's view too, which the thing shown there may have moved.
+    const viewBack = map.keepView();
     if (!go() || rule === null) return;
     const entry = deps.trail(list.tabs[tab], {
       label: formatMessage(words.shell.trailBack, { stage: reading.title(rule) }),
       run() {
         tab = 'rules';
         selectRule(rule);
+        viewBack();
         if (left?.isConnected === true) left.focus();
         else opened.focusName();
       },
