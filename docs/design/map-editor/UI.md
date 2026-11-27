@@ -912,8 +912,9 @@ game's ten; a condition a delay counts from is not removed, and the refusal besi
 the delay. Picking a signal moves the condition to the signal's slot (RULES.md section 6), and „Nowy
 sygnał” makes one in the same step. A seat a person plays has no plan: its detail says the map keeps the
 plan it holds unchanged. A „Komputer” seat opens a blank plan with a line that its first change writes
-the plan and the control then reads „AI mapy”. Without an area „Gdzie stoją wolni żołnierze” reads „tam,
-gdzie stoją” (FORMAT.md "Computer seats": no line, the soldiers stay put). A number past the plan's
+the plan and the control then reads „AI mapy”. Without an area „Gdzie stoją wolni żołnierze” reads „w środku
+osady”, or „tam, gdzie postawi je komputer” while the computer runs its army (FORMAT.md "Computer
+seats"). A number past the plan's
 offered range is taken on a second „Gotowe”. The map pane draws the places the plan names, and a place
 slot's „Wskaż na mapie nowy obszar” picks a new one there. „Do uzupełnienia: 2 pola” stands under the
 header while a field is empty, with „Pokaż pierwsze”; the standing notice „Gra nie wczyta tej mapy”

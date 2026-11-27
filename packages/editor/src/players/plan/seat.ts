@@ -35,8 +35,8 @@ export function setPeopleCap(plan: ComputerSeat, cap: number): ComputerSeat {
   return cap === NO_CAP ? rest : { ...rest, maxUnitLimit: cap };
 }
 
-/** `plan` sending its idle soldiers to area `area`; undefined leaves them where they stand, null is a
- *  post the author has not filled. */
+/** `plan` sending its idle soldiers to area `area`; undefined leaves them to the seat's centre or to
+ *  its computer's army, null is a post the author has not filled. */
 export function setSoldiersPost(plan: ComputerSeat, area: AreaId | null | undefined): ComputerSeat {
   const { defaultPosition: _, ...rest } = plan;
   return area === undefined ? rest : { ...rest, defaultPosition: area };

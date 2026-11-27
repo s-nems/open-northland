@@ -43,9 +43,12 @@ export const SWITCH_CONTROL_KEYS = {
   cap: 'plan.cap',
   post: 'plan.post',
 } as const;
-/** The post's choices besides the map's areas: none, which leaves idle soldiers where they stand, and
- *  one the author has not filled. */
+/** The post's choices besides the map's areas: none, and one the author has not filled. */
 const NO_POST = 'none';
+/** Without a post the map's plan sends idle soldiers to the seat's centre, unless the computer runs
+ *  its army, which then posts them itself. */
+const militaryRuns = (plan: ComputerSeat): boolean =>
+  !plan.allDisabled && !plan.computerDisabled && !plan.disabledModules.includes('military');
 const EMPTY_POST = 'empty';
 /** A step of a count: one person. */
 const PERSON = 1;
@@ -199,7 +202,7 @@ export function createSwitches(deps: SwitchesDeps): Switches {
       const areas = script.places.filter((place) => place.kind === 'area');
       const held = plan.defaultPosition;
       postChoice.setEntries([
-        { id: NO_POST, label: own.postNone },
+        { id: NO_POST, label: militaryRuns(plan) ? own.postComputer : own.postCentre },
         ...(held === null ? [{ id: EMPTY_POST, label: own.postEmpty }] : []),
         ...areas.map((area) =>
           area.label === undefined

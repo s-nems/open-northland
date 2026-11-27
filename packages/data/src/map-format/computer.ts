@@ -171,7 +171,8 @@ export const ComputerSeat = z.strictObject({
   ).optional(),
   /** Absent sets no cap. */
   maxUnitLimit: Count.min(1).optional(),
-  /** Unfilled while null; absent leaves idle soldiers where they stand. */
+  /** Unfilled while null; absent posts idle soldiers at the seat's centre, or where the computer's
+   *  military module posts them while it runs. */
   defaultPosition: AiArea.optional(),
   conditions: z.array(AiCondition),
   tasks: z.array(AiTask),

@@ -730,8 +730,9 @@ type AiTask =
 - A task's `condition`, `area`, `rally` or `point`, an `onConditions` slot, a condition's `area` or a
   seat's `defaultPosition` the author has not filled, or whose place was deleted, is `null`, refused at
   "References" as an empty field, as for typed lines, so lowering never meets one. An absent
-  `defaultPosition` lowers to no `AI_SoldiersDefaultPosition` line, which leaves the seat's idle
-  soldiers where they stand; with no `unitLimit` the seat breeds towards the game's default of 80
+  `defaultPosition` lowers to no `AI_SoldiersDefaultPosition` line: the map's plan then posts the
+  seat's idle soldiers at its centre while the computer's military module is off, and the computer
+  posts them itself while that module runs; with no `unitLimit` the seat breeds towards the game's default of 80
   civilian men.
 - Numbers: `unitLimit` 0..2147483647 except 80, which is the absent field's meaning
   (`MAP_AI_DEFAULT_UNIT_LIMIT`, `packages/data/src/schema/maps/script.ts`); `maxUnitLimit` 1..2147483647; `priority` 0..2147483647; `min`, `max` and
