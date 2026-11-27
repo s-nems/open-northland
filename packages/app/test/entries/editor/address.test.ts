@@ -1,0 +1,25 @@
+import { STAGES } from '@open-northland/editor/model';
+import { describe, expect, it } from 'vitest';
+import { addressedStage, OPENING_STAGE, withStage } from '../../../src/entries/editor/address.js';
+import { editorEntry, REFUSALS_STAGE } from '../../../src/view/editor-address.js';
+
+const paramsOf = (search: string): URLSearchParams => new URLSearchParams(search.slice(1));
+
+describe('addressedStage', () => {
+  it('opens the stage the address names, the opening stage for none or one the editor lacks', () => {
+    for (const stage of STAGES) expect(addressedStage(paramsOf(editorEntry('walhalla', stage)))).toBe(stage);
+    expect(addressedStage(paramsOf(editorEntry('walhalla')))).toBe(OPENING_STAGE);
+    expect(addressedStage(paramsOf(editorEntry('walhalla', 'constructor')))).toBe(OPENING_STAGE);
+  });
+
+  it("opens a draft on the stage the game's side names for its reasons", () => {
+    expect(addressedStage(paramsOf(editorEntry('walhalla', REFUSALS_STAGE)))).toBe('check');
+  });
+});
+
+describe('withStage', () => {
+  it('names the open stage and keeps the rest of the address', () => {
+    const url = withStage('http://127.0.0.1:5194/?lang=pol&editor=walhalla&stage=terrain', 'rules');
+    expect(url.search).toBe('?lang=pol&editor=walhalla&stage=rules');
+  });
+});

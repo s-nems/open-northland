@@ -2,7 +2,7 @@ import type { MusicSilencer } from '../../../campaign/movie.js';
 import { drawSessionSeed } from '../../../game/match/session-url.js';
 import { messages } from '../../../i18n/index.js';
 import type { LaunchEntry } from '../../../launch.js';
-import { editorEntry } from '../../../view/editor-address.js';
+import { editorEntry, REFUSALS_STAGE } from '../../../view/editor-address.js';
 import { targetSearch } from '../../../view/target-search.js';
 import { campaignTabBody } from '../campaign/screen.js';
 import { initialLobbyState, lobbyStartEntry, localLobbyOptions } from '../lobby/model.js';
@@ -42,7 +42,8 @@ export function mapSelectScreen(
         launch(targetSearch(lobbyStartEntry(item.id, state, item.players, options, drawSessionSeed())));
       } else openLobby(item);
     },
-    onEdit: (item) => launch(targetSearch(editorEntry(item.id))),
+    // Only a draft offers it: the editor opens on the stage that holds the reason.
+    onEdit: (item) => launch(targetSearch(editorEntry(item.id, REFUSALS_STAGE))),
   });
   const catalogue = document.createElement('button');
   catalogue.type = 'button';

@@ -33,10 +33,12 @@ import { clientToTile, nodeBounds, screenToWorld, type Tile, worldToTile } from 
 import { makeGhostPlotAt } from '../../../view/placement/ghost-plot.js';
 import { webglAvailable } from '../../../view/platform/browser-support.js';
 import { desktopMapsPort } from '../../../view/platform/desktop-bridge.js';
+import { replaceEntryUrl } from '../../../view/platform/navigation-guard.js';
 import { createEntryExit } from '../../../view/runtime/entry-exit.js';
 import { haltOnMissingContent, haltOnMissingGraphics } from '../../../view/runtime/world-bootstrap.js';
 import { createWorldTeardown } from '../../../view/runtime/world-teardown.js';
 import { readStoredSettings, windowBacking } from '../../../view/settings/store.js';
+import { addressedStage, withStage } from '../address.js';
 import { type CellGrid, cellUnder } from '../layers/cells.js';
 import { createLibraryClient, workerLibraryLink } from '../library/client.js';
 import { showEditorNotice } from '../notice.js';
@@ -438,6 +440,10 @@ function mountMapView(
       now: () => Date.now(),
     },
     notice: reopening?.notice ?? null,
+    // The address names the open stage, so a reload, a view built anew or the browser's way back opens
+    // it again.
+    openingStage: addressedStage(new URLSearchParams(window.location.search)),
+    onStage: (stage) => replaceEntryUrl(withStage(window.location.href, stage)),
     onOpen(id) {
       const search = carriedParams();
       search.set(EDITOR_PARAM, id);

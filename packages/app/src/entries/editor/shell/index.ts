@@ -18,6 +18,7 @@ import type { CameraController } from '../../../view/camera/index.js';
 import { nodeBounds, type Tile } from '../../../view/picking.js';
 import { readStoredSettings } from '../../../view/settings/store.js';
 import { createTooltip } from '../../../view/tooltip.js';
+import { OPENING_STAGE } from '../address.js';
 import { createBrushOutline } from '../brush/outline.js';
 import { vertexOfNode } from '../brush/path.js';
 import { createExportFoot } from '../check/export-foot.js';
@@ -100,7 +101,6 @@ const STARTED: ReadonlySet<StageId> = new Set(STAGES);
 /** How long the map rests after an edit before the game's refusals are read again: an editor design
  *  value. */
 const REFUSALS_SETTLE_MS = 250;
-const OPENING_STAGE: StageId = 'terrain';
 /** The node lanes the layers of the map's objects draw, beside the shoals. */
 const OBJECT_LANES: ReadonlySet<string> = new Set(['objectType', 'objectLevel']);
 /** The room a fitted mark keeps round it, as a share of its size. An editor design value. */
@@ -187,6 +187,10 @@ export interface EditorShellDeps {
   >;
   /** What the shell says as it opens, as a toast: why the view was built anew; null for nothing. */
   readonly notice: ShellNotice | null;
+  /** The stage the map opens on. */
+  readonly openingStage: StageId;
+  /** Told each stage the author opens. */
+  readonly onStage: (stage: StageId) => void;
   /** Opens map `mapId` in the editor in place of this one. */
   readonly onOpen: (mapId: string) => void;
   readonly onLeave: () => void;
@@ -230,6 +234,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
   const tips = attachTipLayer(plane, chip);
   const stageName = (stage: StageId): string => words[stage].name;
 
+  // The opening stage is entered from the editor's first, as a switch to it would be.
   let stage: StageId = OPENING_STAGE;
   let mapShown = true;
 
@@ -925,6 +930,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     if (next === 'objects') objects.opened();
     if (next === 'rules' && entering) rules.opened();
     keepKeyboard();
+    deps.onStage(next);
   }
 
   /** A control the stage switch hid, a link of the stage left or the trail's way back, gives the keyboard
@@ -1049,9 +1055,9 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     if (objects && change.subMap === null) objectsChanged(change.box);
   });
   showMapName(model.meta);
-  openStage(OPENING_STAGE);
+  openStage(deps.openingStage);
   // The keyboard starts in the open stage, never on the page.
-  panels.focusFirst(OPENING_STAGE);
+  panels.focusFirst(deps.openingStage);
   if (deps.notice !== null) {
     // Beside it „Cofnij” for the step that built the view, and the rules left to fill in, one click away.
     const unfilled = model.main.script.folders.reduce(
