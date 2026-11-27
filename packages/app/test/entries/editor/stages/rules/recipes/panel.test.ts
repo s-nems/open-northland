@@ -144,8 +144,9 @@ describe('„Gotowe reguły”', () => {
     expect(create()?.getAttribute('aria-disabled')).toBe('true');
     type('recipe.opening.page.body', 'Zbuduj osadę.');
     type('recipe.opening.objective', 'Przetrwaj zimę');
+    // The objective the mission objectives will show stands under the rule's sentence.
     expect(preview()).toEqual([
-      'Odprawa na startNa początku gry: pokaż odprawę „Odprawa na start” (księga misji będzie się na niej otwierać). Raz.',
+      'Odprawa na startNa początku gry: pokaż odprawę „Odprawa na start” (księga misji będzie się na niej otwierać). Raz.W celach misji: „Przetrwaj zimę”',
     ]);
     click(buttonNamed('Utwórz reguły'));
     const folder = model.main.script.folders.at(-1);
@@ -216,7 +217,7 @@ describe('„Gotowe reguły”', () => {
     pickChoice('recipe.reward.good', 'Złoto', panel());
     expect(missing()).toBe('');
     expect(preview()).toEqual([
-      'CelGdy gracz 0 (niebieski) ma co najmniej 50 mieszkańców: włóż do magazynów gracza 0 (niebieski): 20 × gold. Raz.',
+      'CelGdy gracz 0 (niebieski) ma co najmniej 50 mieszkańców: włóż do magazynów gracza 0 (niebieski): 20 × gold. Raz.W celach misji: „Miej 60 mieszkańców”',
     ]);
     click(buttonNamed('Utwórz reguły'));
     expect(rulesOf(model).at(-1)).toMatchObject({

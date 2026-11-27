@@ -10,6 +10,7 @@ export const recipes = {
   listLabel: 'Regole pronte tra cui scegliere',
   back: 'Altre regole pronte',
   preview: 'Verranno scritte queste regole',
+  previewGoal: 'Negli obiettivi della missione: «{text}»',
   folderNote: 'Andranno nella nuova cartella {folder}. Poi non si torna più a questo modulo.',
   create: 'Crea le regole',
   missing: 'Manca: {parts}.',

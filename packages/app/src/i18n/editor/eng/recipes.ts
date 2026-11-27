@@ -9,6 +9,7 @@ export const recipes = {
   listLabel: 'Recipes to choose from',
   back: 'Other recipes',
   preview: 'These rules will be written',
+  previewGoal: 'In the mission objectives: "{text}"',
   folderNote: 'They go into the new folder {folder}. There is no way back to this form afterwards.',
   create: 'Write the rules',
   missing: 'Missing: {parts}.',

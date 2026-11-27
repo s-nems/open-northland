@@ -13,10 +13,12 @@ import type { ContentNames } from '../content-names.js';
 import { mapNames } from '../names.js';
 import { GAP, type RuleReading } from '../reading.js';
 
-/** A rule a recipe would write: its name and its whole sentence. */
+/** A rule a recipe would write: its name, its whole sentence and the text the mission objectives show
+ *  for it, null for none. */
 export interface PreviewRule {
   readonly label: string;
   readonly sentence: string;
+  readonly goal: string | null;
 }
 
 /**
@@ -52,7 +54,8 @@ export function createRecipePreview(
       const rule = index.rule(id)?.rule;
       if (rule === undefined) return [];
       const sentence = sentenceText(ruleSentence(rule, index.situation(id), context), GAP);
-      return [{ label: rule.label ?? id, sentence }];
+      const goal = rule.goalText === undefined ? null : (names.text(rule.goalText) ?? null);
+      return [{ label: rule.label ?? id, sentence, goal }];
     });
   };
 }

@@ -227,6 +227,11 @@ export function createRecipePanel(deps: RecipePanelDeps): RecipePanel {
         const sentence = element('span', '');
         write(sentence, rule.sentence);
         item.append(label, sentence);
+        if (rule.goal !== null) {
+          const goal = element('small', '');
+          write(goal, formatMessage(own.previewGoal, { text: rule.goal }));
+          item.append(goal);
+        }
         return item;
       }),
     );

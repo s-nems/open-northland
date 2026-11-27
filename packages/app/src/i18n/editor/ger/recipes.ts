@@ -10,6 +10,7 @@ export const recipes = {
   listLabel: 'Fertige Regeln zur Auswahl',
   back: 'Andere fertige Regeln',
   preview: 'Diese Regeln entstehen',
+  previewGoal: 'In den Missionszielen: „{text}“',
   folderNote: 'Sie kommen in den neuen Ordner {folder}. Zu diesem Formular führt danach kein Weg zurück.',
   create: 'Regeln anlegen',
   missing: 'Es fehlt: {parts}.',

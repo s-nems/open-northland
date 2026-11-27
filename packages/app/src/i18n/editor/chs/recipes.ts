@@ -9,6 +9,7 @@ export const recipes = {
   listLabel: '可选的现成规则',
   back: '其他现成规则',
   preview: '将创建这些规则',
+  previewGoal: '任务目标中显示：“{text}”',
   folderNote: '它们会放进新文件夹 {folder}。之后无法再回到这个表单。',
   create: '创建规则',
   missing: '缺少：{parts}。',

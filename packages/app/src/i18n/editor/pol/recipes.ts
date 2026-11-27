@@ -9,6 +9,7 @@ export const recipes = {
   listLabel: 'Gotowe reguły do wyboru',
   back: 'Inne gotowe reguły',
   preview: 'Powstaną takie reguły',
+  previewGoal: 'W celach misji: „{text}”',
   folderNote: 'Trafią do nowego folderu {folder}. Do tego formularza nie da się potem wrócić.',
   create: 'Utwórz reguły',
   missing: 'Brakuje: {parts}.',
