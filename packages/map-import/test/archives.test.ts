@@ -100,6 +100,18 @@ describe('openZip', () => {
     expect(await failure(openZip(zipSync({ 'C:/Map/map.dat': MAP_DAT })))).toBe('unsupported-archive');
   });
 
+  it('fails a map entry stored as a symbolic link, but ignores a link beside the maps', async () => {
+    const link = deflated(new TextEncoder().encode('/etc/passwd'));
+    expect(await failure(openZip(encodeZip([{ path: 'Map/map.dat', content: link, symlink: true }])))).toBe(
+      'unsupported-archive',
+    );
+    const beside = encodeZip([
+      { path: 'Map/map.dat', content: deflated(MAP_DAT) },
+      { path: 'Map/notes.txt', content: link, symlink: true },
+    ]);
+    expect([...(await openZip(beside)).files.keys()]).toEqual(['map/map.dat']);
+  });
+
   it('fails two entries that fold onto one path', async () => {
     expect(await failure(openZip(zipSync({ 'Map/map.dat': MAP_DAT, 'MAP/Map.dat': MAP_DAT })))).toBe(
       'unsupported-archive',

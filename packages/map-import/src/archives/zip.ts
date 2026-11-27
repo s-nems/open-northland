@@ -15,6 +15,7 @@ const CENTRAL_HEADER_BYTES = 46;
 /** Field offsets inside the end-of-central-directory record and a central header. */
 const EOCD_ENTRY_COUNT = 10;
 const EOCD_DIRECTORY_OFFSET = 16;
+const CENTRAL_MADE_BY_HOST = 5;
 const CENTRAL_FLAGS = 8;
 const CENTRAL_COMPRESSED_SIZE = 20;
 const CENTRAL_UNCOMPRESSED_SIZE = 24;
@@ -22,12 +23,26 @@ const CENTRAL_LOCAL_OFFSET = 42;
 const CENTRAL_NAME_LENGTH = 28;
 const CENTRAL_EXTRA_LENGTH = 30;
 const CENTRAL_COMMENT_LENGTH = 32;
+const CENTRAL_EXTERNAL_ATTRIBUTES = 38;
 /** General-purpose flag bit 0: the entry is encrypted; bit 11: its name is UTF-8, else CP437. */
 const FLAG_ENCRYPTED = 0x1;
 const FLAG_UTF8 = 0x800;
 /** The 32- and 16-bit field values that defer to a ZIP64 record. */
 const ZIP64_DEFERRED = 0xffffffff;
 const ZIP64_DEFERRED_COUNT = 0xffff;
+/** A Unix host (APPNOTE 4.4.2) keeps the file's mode in the high half of the external attributes;
+ *  a mode of the symbolic-link type names a link, whose body is the path it points at. */
+const UNIX_HOST = 3;
+const UNIX_MODE_SHIFT = 16;
+const UNIX_FILE_TYPE = 0o170000;
+const UNIX_SYMLINK = 0o120000;
+
+/** Whether the central header at `at` stores a symbolic link rather than a file. */
+function isSymlink(view: DataView, at: number): boolean {
+  if (view.getUint8(at + CENTRAL_MADE_BY_HOST) !== UNIX_HOST) return false;
+  const mode = view.getUint32(at + CENTRAL_EXTERNAL_ATTRIBUTES, true) >>> UNIX_MODE_SHIFT;
+  return (mode & UNIX_FILE_TYPE) === UNIX_SYMLINK;
+}
 
 function rejectZip64(): never {
   throw new MapImportError('unsupported-archive', 'zip: ZIP64 archives are not supported');
@@ -79,6 +94,7 @@ function readEntries(bytes: Uint8Array, builder: TreeBuilder, keep: KeepEntry): 
     const size = view.getUint32(at + CENTRAL_UNCOMPRESSED_SIZE, true);
     if (!path.endsWith('/') && keep(path, size)) {
       if ((flags & FLAG_ENCRYPTED) !== 0) throw new Error(`${path} is encrypted`);
+      if (isSymlink(view, at)) throw new Error(`${path} is a symbolic link`);
       if (names.has(path)) throw new Error(`duplicate entry ${path}`);
       names.add(path);
       builder.reserve(path, size);

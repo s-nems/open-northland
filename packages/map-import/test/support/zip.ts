@@ -18,6 +18,9 @@ const VERSION_DEFLATE = 20;
 const VERSION_ZIP64 = 45;
 const METHOD_DEFLATE = 8;
 const FLAG_ENCRYPTED = 0x1;
+/** "Version made by" on a Unix host, and the external attributes of a link to anywhere (mode 0o120777). */
+const MADE_BY_UNIX = (3 << 8) | VERSION_DEFLATE;
+const SYMLINK_ATTRIBUTES = 0o120777 * 0x10000;
 /** The end record's values that defer to the ZIP64 end record. */
 const DEFERRED_COUNT = 0xffff;
 const DEFERRED_OFFSET = 0xffffffff;
@@ -40,6 +43,8 @@ export interface ZipEntry {
   readonly declaredSize?: number;
   /** Sets the encrypted flag; the body stays plain, as fflate inflates it regardless. */
   readonly encrypted?: boolean;
+  /** Stores the entry as a Unix symbolic link, its body the path it points at. */
+  readonly symlink?: boolean;
 }
 
 export interface ZipOptions {
@@ -69,7 +74,7 @@ export function encodeZip(entries: readonly ZipEntry[], options: ZipOptions = {}
   const parts: Uint8Array[] = [];
   const central = new Writer();
   let offset = 0;
-  for (const { path, content, declaredSize, encrypted } of entries) {
+  for (const { path, content, declaredSize, encrypted, symlink } of entries) {
     const name = new TextEncoder().encode(path);
     const size = declaredSize ?? content.size;
     const flags = encrypted === true ? FLAG_ENCRYPTED : 0;
@@ -87,7 +92,7 @@ export function encodeZip(entries: readonly ZipEntry[], options: ZipOptions = {}
       .raw(name);
     central
       .u32(CENTRAL_SIGNATURE)
-      .u16(VERSION_DEFLATE)
+      .u16(symlink === true ? MADE_BY_UNIX : VERSION_DEFLATE)
       .u16(VERSION_DEFLATE)
       .u16(flags)
       .u16(METHOD_DEFLATE)
@@ -98,7 +103,7 @@ export function encodeZip(entries: readonly ZipEntry[], options: ZipOptions = {}
       .u16(name.length)
       .u32(0)
       .u32(0)
-      .u32(0)
+      .u32(symlink === true ? SYMLINK_ATTRIBUTES : 0)
       .u32(offset)
       .raw(name);
     parts.push(Uint8Array.from(local.bytes), content.deflated);
