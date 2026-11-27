@@ -14,6 +14,8 @@ export const shell = {
   },
   underConstruction: '编辑器仍在制作中，目前还不能在这里修改地图。',
   firstScreen: '这里将显示第一个界面：空白地图，或游戏中地图的副本。',
+  /** The title of a blank map until the author names it. */
+  blankMap: '空白地图',
   mapUnavailable: '无法打开地图“{map}”。',
   mapUnavailableReason: '地图不存在或已损坏。',
   mapFilesMissing: '地图缺少这些文件：{files}。',

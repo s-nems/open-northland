@@ -38,9 +38,16 @@ import { readStoredSettings, windowBacking } from '../../../view/settings/store.
 import { type CellGrid, cellUnder } from '../layers/cells.js';
 import { createLibraryClient, workerLibraryLink } from '../library/client.js';
 import { showEditorNotice } from '../notice.js';
-import { EDITOR_PARAM } from '../param.js';
+import { DEV_BLANK_GROUND_PARAM, DEV_BLANK_MAP, EDITOR_PARAM } from '../param.js';
 import { loweringRowsOf } from '../save/lowering-rows.js';
-import { copyStamp, openMapForEditing, servedMap } from '../save/open.js';
+import {
+  copyStamp,
+  type OpenedMap,
+  openBlankMap,
+  openMapForEditing,
+  servedMap,
+  type Unopened,
+} from '../save/open.js';
 import { libraryKept } from '../save/persist.js';
 import { type CursorPosition, mountEditorShell, type ShellWorld } from '../shell/index.js';
 import { objectsContent } from '../stages/objects/content.js';
@@ -52,7 +59,7 @@ import { createMapCamera } from './camera.js';
 import type { ShownWorld } from './drawn-world.js';
 import { createHexNames } from './hex-names.js';
 import { startMapViewLoop } from './loop.js';
-import { buildMapScene, type MapScene } from './scene.js';
+import { buildMapScene, groundRulesOf, type MapScene } from './scene.js';
 import { type EditorSession, openEditorSession } from './session.js';
 import { createUnitPreview } from './unit-preview.js';
 
@@ -61,6 +68,8 @@ interface ClientPoint {
   readonly y: number;
 }
 
+/** The ground of a dev blank map without `?ground`: meadow, the first of the „Podłoże” palette. */
+const DEV_BLANK_GROUND = 'meadow green';
 /** The most missing files the notice names; a hostile meta can list 256 sub-maps of four files. */
 const MISSING_FILES_SHOWN = 4;
 
@@ -146,15 +155,19 @@ export async function openMapView(
     desktopPort: desktopMapsPort,
     revision,
   });
+  const blank = import.meta.env.DEV ? DEV_BLANK_MAP.exec(mapId) : null;
   // A worker that fails leaves the map to the page's own thread, so the author's map always opens.
-  const opened = await openMapForEditing(mapId, names, copyStamp, (id) =>
-    library.load(id).catch((error: unknown) => {
-      diag.warn('content', `map ${id} opens on the page's thread: the library worker failed`, {
-        error: String(error),
-      });
-      return servedMap(id, names);
-    }),
-  );
+  const opened =
+    blank !== null
+      ? devBlankMap(blank, params, ir, words)
+      : await openMapForEditing(mapId, names, copyStamp, (id) =>
+          library.load(id).catch((error: unknown) => {
+            diag.warn('content', `map ${id} opens on the page's thread: the library worker failed`, {
+              error: String(error),
+            });
+            return servedMap(id, names);
+          }),
+        );
   if (opened.model === null) {
     library.dispose();
     dismissBootProgress();
@@ -186,9 +199,37 @@ export async function openMapView(
   const session = openEditorSession(opened, { loweringRows, names, library, revision });
   let shown = false;
   try {
-    shown = await showMapView({ params, mapId, words, ir, names, session, listed }, canvas, boot, null);
+    const showing = showMapView({ params, mapId, words, ir, names, session, listed }, canvas, boot, null);
+    session.waitFor(showing.then(() => undefined));
+    shown = await showing;
   } finally {
     if (!shown) session.dispose();
+  }
+}
+
+/** The blank map a dev server's `?editor=blank-<width>x<height>` asks for, or why it does not open: a
+ *  size or a ground the editor refuses opens nothing. */
+function devBlankMap(
+  [, width, height]: RegExpExecArray,
+  params: URLSearchParams,
+  ir: ContentIr,
+  words: EditorMessages,
+): OpenedMap | Unopened {
+  const language = mapTextLanguage(currentLocale());
+  const ground = params.get(DEV_BLANK_GROUND_PARAM) ?? DEV_BLANK_GROUND;
+  try {
+    const size = { width: Number(width), height: Number(height) };
+    const opened = openBlankMap(
+      size,
+      ground,
+      groundRulesOf(ir),
+      { [language]: words.shell.blankMap },
+      language,
+    );
+    return opened ?? { model: null, why: 'unstamped' };
+  } catch (error) {
+    if (!(error instanceof RangeError)) throw error;
+    return { model: null, why: 'missing', missing: [] };
   }
 }
 
@@ -326,7 +367,6 @@ function mountMapView(
     onGroundSettled: () => shell.groundSettled(),
     onTerrainReplaced: (moved) => rebuild(moved),
   });
-  session.show(bridge);
   const shell = mountEditorShell({
     root,
     canvas,
@@ -396,6 +436,8 @@ function mountMapView(
     shellWorld = shellWorldOf(shown);
     shell.worldShown();
   });
+  // Once the shell is up, the session's edits settle this view.
+  session.show(bridge);
   // The pointer in client px, null once it left the window; a new object per move.
   let pointer: ClientPoint | null = null;
   window.addEventListener(
@@ -487,7 +529,7 @@ function mountMapView(
     const { width, height } = model.main.terrain;
     const notice = formatMessage(words.terrain.resize.rebuilt, { width, height });
     const boot = mountBootProgress(REBUILT_VIEW_BOOT_PHASES, undefined, tipPanel(words.shell.loadingTip));
-    session.rebuilding(
+    session.waitFor(
       showMapView(setup, fresh, boot, { camera: reopened, notice }).then((shown) => {
         if (!shown) session.dispose();
       }),

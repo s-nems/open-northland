@@ -15,6 +15,8 @@ export const shell = {
   },
   underConstruction: "L'editor è ancora in costruzione. Per ora qui non si modifica nessuna mappa.",
   firstScreen: 'Qui comparirà la prima schermata: una mappa vuota o la copia di una mappa del gioco.',
+  /** The title of a blank map until the author names it. */
+  blankMap: 'Mappa vuota',
   mapUnavailable: 'Impossibile aprire la mappa «{map}».',
   mapUnavailableReason: 'La mappa manca o è danneggiata.',
   mapFilesMissing: 'Mancano questi file della mappa: {files}.',

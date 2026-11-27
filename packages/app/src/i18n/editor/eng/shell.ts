@@ -14,6 +14,8 @@ export const shell = {
   },
   underConstruction: 'The editor is still being built. You cannot change maps here yet.',
   firstScreen: 'The first screen will appear here: a blank map or a copy of a game map.',
+  /** The title of a blank map until the author names it. */
+  blankMap: 'Blank map',
   mapUnavailable: 'The map "{map}" could not be opened.',
   mapUnavailableReason: 'The map is missing or damaged.',
   mapFilesMissing: 'These files of the map are missing: {files}.',

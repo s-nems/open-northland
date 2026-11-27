@@ -16,6 +16,8 @@ export const shell = {
   underConstruction: 'Der Editor ist noch im Bau. Hier lässt sich noch keine Karte ändern.',
   firstScreen:
     'Hier erscheint der erste Bildschirm: eine leere Karte oder die Kopie einer Karte aus dem Spiel.',
+  /** The title of a blank map until the author names it. */
+  blankMap: 'Leere Karte',
   mapUnavailable: 'Die Karte „{map}“ ließ sich nicht öffnen.',
   mapUnavailableReason: 'Die Karte fehlt oder ist beschädigt.',
   mapFilesMissing: 'Diese Dateien der Karte fehlen: {files}.',

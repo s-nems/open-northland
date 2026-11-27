@@ -14,6 +14,8 @@ export const shell = {
   },
   underConstruction: 'Редактор ещё в разработке. Пока здесь нельзя изменить карту.',
   firstScreen: 'Здесь появится первый экран: пустая карта или копия карты из игры.',
+  /** The title of a blank map until the author names it. */
+  blankMap: 'Пустая карта',
   mapUnavailable: 'Не удалось открыть карту «{map}».',
   mapUnavailableReason: 'Карты нет или она повреждена.',
   mapFilesMissing: 'Не хватает этих файлов карты: {files}.',

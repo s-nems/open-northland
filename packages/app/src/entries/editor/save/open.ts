@@ -1,6 +1,8 @@
-import type { MapContentNames } from '@open-northland/data/map-format';
+import type { Language } from '@open-northland/data';
+import type { MapContentNames, MetaDocument } from '@open-northland/data/map-format';
 import { type CopyStamp, copyAsEditorMap, type SaveStamp } from '@open-northland/editor/io';
-import { type MapModel, openMapModel } from '@open-northland/editor/model';
+import { type CellSize, type MapModel, openMapModel } from '@open-northland/editor/model';
+import { blankMap, type GroundRules } from '@open-northland/editor/terrain';
 import { DATA_PACK, GAME_VERSION } from '../../../build-version.js';
 import { findMapSource, mapFetch } from '../../../content/map-source/index.js';
 import { loadMapDocuments, type MapLoad } from './documents.js';
@@ -64,4 +66,21 @@ export async function openMapForEditing(
   const copyOf: CopyOf =
     meta.listing.campaign === undefined ? 'map' : meta.subMaps.length > 0 ? 'missionWithSubMaps' : 'mission';
   return { model: openMapModel(copyAsEditorMap(loaded.map, copy), loaded.assets), stored: false, copyOf };
+}
+
+/** A blank map of `size` cells and the one material `ground`, titled `title` in `language`, as a new map
+ *  no store holds until its first save; null in a build that can stamp no map. Throws a RangeError for
+ *  a size or a ground `blankMap` refuses. */
+export function openBlankMap(
+  size: CellSize,
+  ground: string,
+  rules: GroundRules,
+  title: MetaDocument['title'],
+  language: Language,
+  newMap: () => CopyStamp | null = copyStamp,
+): OpenedMap | null {
+  const stamp = newMap();
+  if (stamp === null) return null;
+  const map = blankMap(size, ground, rules, { stamp: { ...stamp, title }, language });
+  return { model: openMapModel(map), stored: false, copyOf: 'map' };
 }

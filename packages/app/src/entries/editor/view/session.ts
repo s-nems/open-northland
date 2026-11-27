@@ -34,10 +34,11 @@ export interface EditorSession {
   readonly revision: () => string;
   /** The title a copy of a map titled `title` takes; null where no free one is left. */
   readonly copyTitle: (title: MetaDocument['title']) => Promise<MetaDocument['title'] | null>;
-  /** `view` shows the map from now on; null while a new one is built. */
+  /** `view` shows the map from now on; null while a new one is built. The first view to show the map
+   *  puts the editor's debug handle on the window. */
   show(view: SessionView | null): void;
-  /** `building` resolves once the view built anew shows the map, which `idle` waits for. */
-  rebuilding(building: Promise<void>): void;
+  /** `shown` resolves once a view being built shows the map, which the probe's `idle` waits for. */
+  waitFor(shown: Promise<void>): void;
   dispose(): void;
 }
 
@@ -101,19 +102,22 @@ export function openEditorSession(
   const stopFollowingSaves = saver.listen(followSaves);
   followSaves();
   const releaseUpdatePlace = holdEditorPlace(() => saver.unsaved);
-  const debug = installEditorDebugHandle({
-    model,
-    history,
-    saver,
-    idle: async () => {
-      // A view built anew may itself be replaced before it shows the map.
-      for (let waited: Promise<void> | null = null; waited !== building; ) {
-        waited = building;
-        await waited;
-      }
-      await view?.idle();
-    },
-  });
+  /** The probe's seam, from the first view that shows the map on. */
+  let debug: { remove(): void } | null = null;
+  const debugHandle = () =>
+    installEditorDebugHandle({
+      model,
+      history,
+      saver,
+      idle: async () => {
+        // A view built anew may itself be replaced before it shows the map.
+        for (let waited: Promise<void> | null = null; waited !== building; ) {
+          waited = building;
+          await waited;
+        }
+        await view?.idle();
+      },
+    });
   return {
     opened,
     history,
@@ -123,12 +127,13 @@ export function openEditorSession(
     copyTitle: copyTitleOf,
     show(next) {
       view = next;
+      if (next !== null) debug ??= debugHandle();
     },
-    rebuilding(next) {
-      building = next;
+    waitFor(shown) {
+      building = shown;
     },
     dispose() {
-      debug.remove();
+      debug?.remove();
       stopFollowingSaves();
       releaseUpdatePlace();
       saver.dispose();
