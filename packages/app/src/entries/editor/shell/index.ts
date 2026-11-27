@@ -1,5 +1,5 @@
-import type { MapContentNames, MetaDocument } from '@open-northland/data/map-format';
-import { countProblems, type Finding, type ProblemRow } from '@open-northland/editor/check';
+import type { MetaDocument } from '@open-northland/data/map-format';
+import type { CheckId, Finding, ProblemRow } from '@open-northland/editor/check';
 import type { History, StepInfo } from '@open-northland/editor/history';
 import type { CopyStamp } from '@open-northland/editor/io';
 import { type MapModel, type NodeBox, STAGES, type StageId } from '@open-northland/editor/model';
@@ -25,10 +25,8 @@ import { OPENING_STAGE } from '../address.js';
 import { createBrushOutline } from '../brush/outline.js';
 import { vertexOfNode } from '../brush/path.js';
 import { createExportFoot } from '../check/export-foot.js';
-import { createGameRefusals } from '../check/game-refusals.js';
 import type { MapProblems } from '../check/problems.js';
-import { createRefusalNotice, editorSeats, type RefusalWays, refusalWay } from '../check/refusal-notice.js';
-import { rowSentence } from '../check/sentence.js';
+import { editorSeats, rowSentence } from '../check/sentence.js';
 import { createCheckStage } from '../check/stage.js';
 import type { NewMapRequest } from '../first-screen/request.js';
 import type { StartDialogs } from '../first-screen/start.js';
@@ -110,9 +108,13 @@ export type { CursorPosition } from './position.js';
 
 /** A map the editor opens from the game is past every stage's first steps. */
 const STARTED: ReadonlySet<StageId> = new Set(STAGES);
-/** How long the map rests after an edit before the game's refusals are read again: an editor design
- *  value. */
-const REFUSALS_SETTLE_MS = 250;
+/** The checks whose fix is a seat's start: the seat's row opens on it. */
+const AT_START: ReadonlySet<CheckId> = new Set<CheckId>([
+  'playable.personSeatWithoutUnit',
+  'players.computerWithoutUnit',
+  'players.noHeadquarters',
+  'players.unreachableStart',
+]);
 /** The node lanes the layers of the map's objects draw, beside the shoals. */
 const OBJECT_LANES: ReadonlySet<string> = new Set(['objectType', 'objectLevel']);
 /** The room a fitted mark keeps round it, as a share of its size. An editor design value. */
@@ -171,8 +173,6 @@ export interface EditorShellDeps {
   readonly regionClipboard: RegionClipboard;
   /** The map's problems, which the Check stage lists. */
   readonly problems: MapProblems;
-  /** The content's names, which the game's stages check the open map against. */
-  readonly names: MapContentNames;
   /** The editor world as the view now shows it. */
   readonly world: () => ShellWorld;
   /** The units the map shows before the world the view draws has them. */
@@ -244,7 +244,7 @@ export interface EditorShell {
   afterFrame(): void;
   /** „Zagraj” on the open map. */
   play(): void;
-  /** Goes to the fix of the first reason the game refuses the map for, where the editor has one. */
+  /** Opens Sprawdzenie with its first row that blocks play marked, the keyboard on the row's fix. */
   showFix(): void;
   dispose(): void;
 }
@@ -265,7 +265,16 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
 
   const tabs = createStageTabs(words, (next) => openStage(next));
   const top = createTopBar(shell, tabs.element, (name) => texts.renameMap(name));
-  const trail = createTrail(shell, stageName, (next) => openStage(next));
+  // Closed, the trail hands the keyboard to the first control of the stage open now, else its tab. The
+  // trail never shows on its origin, Sprawdzenie.
+  const trail = createTrail(
+    shell,
+    stageName,
+    (next) => openStage(next),
+    () => {
+      if (!panels.focusFirst(stage)) tabs.focusSelected();
+    },
+  );
   const cells = {
     width: deps.terrain.width,
     height: deps.terrain.height,
@@ -282,6 +291,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     camera,
     trail,
     toast: (text) => toasts.show(text),
+    clearOfToast: (target) => toasts.keepClear(target),
     stage: () => stage,
     openStage: (next) => openStage(next),
     show: (finding) => showFix(finding),
@@ -657,27 +667,6 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
       ownerColour: deps.ownerColour,
     },
   });
-  // What the game refuses the map for, said over the map until the Check stage lists it.
-  const gameRefusals = createGameRefusals(deps.model, deps.names);
-  const refusalWays: RefusalWays = {
-    openUnfilled() {
-      openStage('rules');
-      rules.showUnfilled();
-    },
-    openRoster() {
-      openStage('players');
-      players.openRoster();
-    },
-    openSeat(seat) {
-      openStage('players');
-      players.openSeat(seat, 'start');
-    },
-    openPlan(seat, path) {
-      openStage('players');
-      players.openPlan(seat, path);
-    },
-  };
-  const refusalNotice = createRefusalNotice(words, deps.model, refusalWays);
   /** The control a finding's fix names, in the stage the Check stage opened for it. */
   function showFix(finding: Finding): void {
     const to = finding.fix?.to;
@@ -695,7 +684,13 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
         rules.openGroup(to.group);
         break;
       case 'seat':
-        players.openSeat(to.seat);
+        players.openSeat(to.seat, AT_START.has(finding.check) ? 'start' : 'name');
+        break;
+      case 'plan':
+        players.openPlan(to.seat, to.path);
+        break;
+      case 'players':
+        players.openRoster();
         break;
       case 'text':
         if (to.subMap === null) texts.openText(to.text);
@@ -716,7 +711,6 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
       case 'place':
       case 'unit':
       case 'map':
-      case 'players':
       case undefined:
         break;
     }
@@ -731,7 +725,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
       const { meta } = deps.model;
       return meta.title[meta.language] ?? Object.values(meta.title)[0] ?? null;
     },
-    draft: async () => (await deps.problems.settled()).some((row) => row.section === 'blocks'),
+    draft: async () => (await deps.problems.blocking()).length > 0,
   });
   const exportFoot = createExportFoot(words.check.foot, bcp47Tag(), () =>
     openExport.saved((text) => toasts.show(text)),
@@ -791,7 +785,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     rules.showProblems(rows);
     status.setSummary(problemSummary(rows, shell.problems, bcp47Tag()));
     tabs.update(stage, markOf);
-    exportFoot.show(countProblems(rows).blocks);
+    exportFoot.show(rows);
   };
   const stopProblems = deps.problems.listen(showProblems);
 
@@ -828,19 +822,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
   );
   plane.append(frame.element);
   // Under the view's own controls, over the map.
-  frame.view.prepend(check.marker, refusalNotice.element);
-  let refusalsDue: ReturnType<typeof setTimeout> | undefined;
-  const showRefusals = (): void => {
-    refusalsDue = undefined;
-    refusalNotice.show(gameRefusals.current());
-  };
-  const stopRefusals = deps.model.listen((change) => {
-    gameRefusals.changed(change.parts);
-    // Read again once the edits settle: a stroke's changes come many a frame.
-    clearTimeout(refusalsDue);
-    refusalsDue = setTimeout(showRefusals, REFUSALS_SETTLE_MS);
-  });
-  showRefusals();
+  frame.view.prepend(check.marker);
   const armed = createArmedMap({
     words: shell,
     view: frame.view,
@@ -961,8 +943,10 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     model: deps.model,
     saved: () => ({ stored: deps.saver.stored, failure: deps.saver.failure }),
     save,
-    refusals: () => gameRefusals.current(),
-    ways: { ...refusalWays, openCheck: () => openStage('check') },
+    blocking: () => deps.problems.blocking(),
+    sentence,
+    open: (row, finding) => check.open(row, finding),
+    openCheck: () => openStage('check'),
     stage: () => stage,
     scale: () => root.currentScale(),
     commitTyping,
@@ -1227,10 +1211,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     },
     mapShown: () => mapShown,
     play: () => play.start(),
-    showFix() {
-      const [first] = gameRefusals.current();
-      if (first !== undefined) refusalWay(first, deps.model, refusalWays)?.run();
-    },
+    showFix: () => void check.markFirstBlocking(),
     afterFrame() {
       tips.refresh();
       const view = camera.camera();
@@ -1274,8 +1255,6 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
       help.dispose();
       check.dispose();
       stopProblems();
-      stopRefusals();
-      clearTimeout(refusalsDue);
       terrain.dispose();
       stopMarkedLanes();
       rules.dispose();

@@ -12,6 +12,7 @@ import {
   gameStageFindings,
   groundFindings,
   mapChecks,
+  mapGround,
 } from '@open-northland/editor/check';
 import { copyAsEditorMap, saveMap } from '@open-northland/editor/io';
 import { decodedTerrainOf, type MapModel, openMapModel } from '@open-northland/editor/model';
@@ -77,7 +78,8 @@ function findingsOf(model: MapModel, { names, ground, isHeadquarters }: Content)
   const groundLanes = { patterns: terrainNames.patterns, a: lanes.groundA, b: lanes.groundB };
   const lattice = groundLatticeOf(width, height, groundLanes, ground);
   const own = createProblemChecker(mapChecks(model, { isHeadquarters })).refresh(model);
-  return [...game, ...groundFindings(model, lattice, isHeadquarters), ...own];
+  const onGround = groundFindings(model, mapGround(lattice, width, height), isHeadquarters);
+  return [...game.findings, ...onGround, ...own];
 }
 
 /** Per stage of the game, how many refusals: `stage n`. */

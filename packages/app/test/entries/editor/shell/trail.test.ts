@@ -7,6 +7,7 @@ import { loadEditorMessages } from '../../../../src/i18n/editor/index.js';
 async function trailWithStages() {
   const words = await loadEditorMessages('eng');
   const opened: StageId[] = [];
+  const closed: string[] = [];
   const trail = createTrail(
     words.shell,
     (stage) => words[stage].name,
@@ -14,6 +15,7 @@ async function trailWithStages() {
       opened.push(stage);
       trail.stageOpened(stage);
     },
+    () => closed.push('closed'),
   );
   /** What the trail reads, its hidden steps left out; null while it is hidden. */
   const shown = (): string | null =>
@@ -25,7 +27,7 @@ async function trailWithStages() {
           .join('');
   const back = trail.element.querySelector('button');
   if (back === null) throw new Error('the trail has no way back');
-  return { trail, opened, shown, back };
+  return { trail, opened, closed, shown, back };
 }
 
 describe('the trail', () => {
@@ -66,6 +68,13 @@ describe('the trail', () => {
     expect(shown()).toBeNull();
     trail.show('Stage Objects opened', 'rules');
     expect([shown(), next?.hidden]).toEqual(['Stage Objects openedBack to: Rules', true]);
+  });
+
+  it('tells when the author closed it, so the keyboard goes somewhere, and opens no stage', async () => {
+    const { trail, opened, closed, shown } = await trailWithStages();
+    trail.show('Check 1 of 3', 'check');
+    trail.element.querySelector<HTMLButtonElement>('.editor-trail__close')?.click();
+    expect([shown(), closed, opened]).toEqual([null, ['closed'], []]);
   });
 
   it('rewrites an entry only while it holds the trail', async () => {

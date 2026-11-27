@@ -46,6 +46,9 @@ export interface ProblemListEvents {
 
 /** What the walk tells the list besides its rows. */
 export interface ListState {
+  /** What the list says before its rows: that the game's stages did not run, or listed fewer
+   *  findings than they found. */
+  readonly notes: readonly string[];
   /** The row the walk stands on and its finding, when it has one. */
   readonly current: { readonly index: number; readonly finding: number | null } | null;
   /** The stepper's reading: „3 z 8”, „8 na liście”, „brak problemów”. */
@@ -258,7 +261,11 @@ export function createProblemList(words: EditorMessages, events: ProblemListEven
     const current = rows[state.current?.index ?? -1];
     if (current !== undefined && current.findings.length > 1) unfolded.add(problemRowKey(current));
     const indexed = rows.map((row, index): IndexedRow => ({ row, index }));
-    const clear: HTMLElement[] = [];
+    const clear: HTMLElement[] = state.notes.map((note) => {
+      const line = element('p', 'editor-note editor-check__health');
+      write(line, note);
+      return line;
+    });
     if (!state.walkable) {
       const line = element('p', 'editor-check__clear', GLYPH.check);
       line.append(words.check.clear);
@@ -278,6 +285,7 @@ export function createProblemList(words: EditorMessages, events: ProblemListEven
   }
 
   const sameState = (a: ListState, b: ListState): boolean =>
+    a.notes.join('\n') === b.notes.join('\n') &&
     a.position === b.position &&
     a.walkable === b.walkable &&
     a.current?.index === b.current?.index &&

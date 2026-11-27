@@ -372,9 +372,10 @@ briefing page and checks the page keeps every other block, picture and view of t
 edit, its undo and its redo, uploads a picture, undoes and redoes each (after Esc in a cell too),
 chooses a slot's entry again and checks it made no step, follows „Gdzie”, „Zmień w Regułach” and the
 trail's way back, checks Sprawdzenie's rows against the Check tab, deletes the player the fewest rule
-lines name and checks the draft lists what blocks play with the notice over the map, follows each
-blocking row to its rule with the keyboard there and the trail's „Wróć do listy”, fills the emptied
-fields until the list and the notice empty without a reload and takes the steps back (`check.mjs`),
+lines name and checks „Zagraj” refuses the draft with the rows that block play, follows each
+blocking row to its rule with the keyboard there, closes the trail with the keyboard on the stage and
+takes „Wróć do listy”, fills the emptied fields until the list empties without a reload, so „Zagraj”
+offers the match, and takes the steps back (`check.mjs`),
 undoes back across stages to the rule's name, and turns the map into the other kind in „Rodzaj mapy”
 after its dialog, one step of Teksty i pliki whose undo gives back the meta document and the script
 exactly. Last it saves: the map the pass

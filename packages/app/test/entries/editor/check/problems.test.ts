@@ -8,8 +8,9 @@ import type { GameStageCheck } from '../../../../src/entries/editor/check/worker
 
 const MAP_SUBJECT = { subMap: null, thing: { kind: 'map' } } as const;
 
-/** The game's stages as a list the test sets, answering at once for the map as it stands. */
-function gameOf(model: MapModel, findings: Finding[] = []): GameStageCheck & { asked: number } {
+/** The game's stages as a list the test sets, answering at once for the map as it stands, `omitted`
+ *  findings past those they list. */
+function gameOf(model: MapModel, findings: Finding[] = [], omitted = 0): GameStageCheck & { asked: number } {
   let checkedAt: number | null = null;
   return {
     asked: 0,
@@ -19,6 +20,8 @@ function gameOf(model: MapModel, findings: Finding[] = []): GameStageCheck & { a
     get checkedAt() {
       return checkedAt;
     },
+    omitted,
+    failed: false,
     async check() {
       this.asked += 1;
       checkedAt = model.generation;
@@ -110,6 +113,50 @@ describe('the map problems', () => {
     expect(problems.keptMarks([firing, gone, firing])).toEqual([firing]);
     retitle(model, 'Nowa mapa');
     expect(problems.keptMarks([firing])).toEqual([]);
+    problems.dispose();
+  });
+
+  it("keeps a mark of the game's stages until their answer reads the map as it stands", async () => {
+    const model = openMapModel(openedFixture().map);
+    const raw = { check: 'rules.rawLine', subject: '/r5' } as const;
+    const game = gameOf(model);
+    // The stages answer when the test lets them, as a worker answers after its round trip.
+    let answer: () => void = () => undefined;
+    const answered = gameOf(model);
+    const late: GameStageCheck = {
+      ...game,
+      get findings() {
+        return answered.findings;
+      },
+      get checkedAt() {
+        return answered.checkedAt;
+      },
+      check: () =>
+        new Promise<void>((resolve) => {
+          answer = () => void answered.check().then(resolve);
+        }),
+    };
+    const problems = createMapProblems({ model, history: createHistory(), checks: [], game: late });
+    // A save right after opening, before the stages answered.
+    expect(problems.keptMarks([raw])).toEqual([raw]);
+    const settled = problems.settled();
+    answer();
+    await settled;
+    expect(problems.keptMarks([raw])).toEqual([]);
+    problems.dispose();
+  });
+
+  it('keeps every mark while the game lists fewer findings than it found, and says how many it left out', async () => {
+    const model = openMapModel(openedFixture().map);
+    const raw = { check: 'rules.rawLine', subject: '/r5' } as const;
+    const problems = createMapProblems({
+      model,
+      history: createHistory(),
+      checks: [],
+      game: gameOf(model, [], 7),
+    });
+    await problems.settled();
+    expect([problems.keptMarks([raw]), problems.health()]).toEqual([[raw], { omitted: 7, failed: false }]);
     problems.dispose();
   });
 

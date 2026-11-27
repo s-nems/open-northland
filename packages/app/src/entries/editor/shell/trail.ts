@@ -54,10 +54,12 @@ export interface Trail {
   readonly element: HTMLElement;
 }
 
+/** `closed` is told when the author closed the trail, whose button the keyboard was on. */
 export function createTrail(
   words: EditorMessages['shell'],
   stageName: (stage: StageId) => string,
   openStage: (stage: StageId) => void,
+  closed: () => void,
 ): Trail {
   const slot = element('div', 'editor-trail');
   slot.setAttribute('role', 'navigation');
@@ -110,7 +112,10 @@ export function createTrail(
     clear();
     run();
   });
-  close.addEventListener('click', clear);
+  close.addEventListener('click', () => {
+    clear();
+    closed();
+  });
   clear();
   return {
     element: slot,

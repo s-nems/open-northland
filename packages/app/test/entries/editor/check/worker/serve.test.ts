@@ -3,30 +3,13 @@ import type { Finding } from '@open-northland/editor/check';
 import { commitDocumentEdit, createHistory } from '@open-northland/editor/history';
 import { type MapModel, openMapModel } from '@open-northland/editor/model';
 import { describe, expect, it } from 'vitest';
-import { CONTENT_NAMES, openedFixture } from '../../../../../../editor/test/fixtures/map.js';
-import { type CheckLink, createGameStageCheck } from '../../../../../src/entries/editor/check/worker/link.js';
-import type { CheckResponse } from '../../../../../src/entries/editor/check/worker/protocol.js';
-import { type CheckPort, serveChecks } from '../../../../../src/entries/editor/check/worker/serve.js';
+import { openedFixture } from '../../../../../../editor/test/fixtures/map.js';
+import { createGameStageCheck } from '../../../../../src/entries/editor/check/worker/link.js';
+import { FIXTURE_CHECK_CONTENT, inThreadCheck } from '../../../../support/map-check.js';
 
-/** The fixture's content: every pattern walks as land, and no house is a headquarters. */
-const CONTENT = { names: CONTENT_NAMES, ground: { patterns: [], triangleTypes: [] }, headquarters: [] };
 /** The game's own refusals among what the worker found. */
 const refusals = (findings: readonly Finding[]) =>
   findings.filter((finding) => isRefusalReason(finding.check));
-
-/** A check worker served in this thread, its answers handed back as a worker's would be. */
-function inThread(): CheckLink {
-  let receive: (response: CheckResponse) => void = () => undefined;
-  const port: CheckPort = { postMessage: (response) => receive(structuredClone(response)), onmessage: null };
-  serveChecks(port);
-  return {
-    post: (request) => port.onmessage?.({ data: structuredClone(request) }),
-    listen(take) {
-      receive = take;
-    },
-    close: () => undefined,
-  };
-}
 
 function takeUnits(model: MapModel): void {
   commitDocumentEdit(model, createHistory(), {
@@ -48,7 +31,7 @@ function takeUnits(model: MapModel): void {
 describe('the check worker', () => {
   it("reads the map through the game's stages, kept up with what changed since the last check", async () => {
     const model = openMapModel(openedFixture().map);
-    const check = createGameStageCheck(model, CONTENT, inThread);
+    const check = createGameStageCheck(model, FIXTURE_CHECK_CONTENT, inThreadCheck);
     await check.check();
     expect([refusals(check.findings), check.checkedAt]).toEqual([[], model.generation]);
     takeUnits(model);
@@ -62,8 +45,8 @@ describe('the check worker', () => {
   it('starts a worker that died again with the map as it stands, and keeps the last findings meanwhile', async () => {
     const model = openMapModel(openedFixture().map);
     const links: { failed: (error: Error) => void }[] = [];
-    const check = createGameStageCheck(model, CONTENT, () => {
-      const link = inThread();
+    const check = createGameStageCheck(model, FIXTURE_CHECK_CONTENT, () => {
+      const link = inThreadCheck();
       return {
         ...link,
         listen(take, failed) {
@@ -80,5 +63,19 @@ describe('the check worker', () => {
       2,
       ['playable.personSeatWithoutUnit'],
     ]);
+  });
+
+  it('leaves the editor as it was when no worker starts, says the check did not run, and starts one later', async () => {
+    const model = openMapModel(openedFixture().map);
+    let starts = 0;
+    const check = createGameStageCheck(model, FIXTURE_CHECK_CONTENT, () => {
+      starts += 1;
+      if (starts === 1) throw new Error('the host dropped the worker');
+      return inThreadCheck();
+    });
+    await check.check();
+    expect([check.failed, check.findings, check.checkedAt]).toEqual([true, [], null]);
+    await check.check();
+    expect([check.failed, check.checkedAt]).toEqual([false, model.generation]);
   });
 });

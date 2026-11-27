@@ -573,8 +573,8 @@ check with its stable id.
   delete question promises Sprawdzenie lists both.
 - From M5-03: the plan tab reads a seat the roster lacks as „gracz 6 (nie ma na mapie)” and lets the
   author pick another. A plan's emptied field is `references.emptyField` at `['computer', i, ...]`;
-  the Players stage opens it with `openPlan(seat, path)`, as the standing notice „Gra nie wczyta tej
-  mapy” does. Candidate rows: an `onExternal` condition at a slot no signal takes (the plan reads
+  the Players stage opens it with `openPlan(seat, path)`, as its „Blokuje grę” row of Sprawdzenie
+  does. Candidate rows: an `onExternal` condition at a slot no signal takes (the plan reads
   „żaden sygnał”), a task or combination waiting for a slot no condition holds („warunek, którego nie
   ma w planie”), the kept plan of a seat a person plays (27 seats in the corpus), a number past the
   range the plan offers (corpus weights up to 100200), and the plan's `unparsed` lines.
@@ -582,14 +582,10 @@ check with its stable id.
   checker with `model.listen((change) => checker.markChanged(change.parts))`. The validator's stages
   take `MapDocuments`, whose terrain is `decodedTerrainOf`, a full pass (51 / 129 ms a scope on
   650 / 1000): run them off the main thread, and only after the terrain changed.
-- From M9-03: until this list holds the „Blokuje grę” rows, „Otwórz w edytorze” on a draft and on a
-  refused start opens the editor at the fix of the first reason, which the editor reads from the map
-  with its places (`draftEntry` in `view/editor-address.ts` asks with `fix`; the shell takes the
-  notice's way, `refusalWay`): a player without a unit on Gracze, a rule's empty field on Reguły with
-  „Do uzupełnienia”, a computer plan's on its field, anything else on Sprawdzenie; switch it to
-  Sprawdzenie with the row marked once the list exists (UI.md). „Zagraj”'s refusal dialog offers
-  „Otwórz Sprawdzenie”. „Zagraj” reads `createGameRefusals` (`play/flow.ts` `playStep`): once the problem model has
-  the blocking rows, it reads those, one owner.
+- From M9-03: „Otwórz w edytorze” on a draft and on a refused start opens Sprawdzenie with its first
+  „Blokuje grę” row marked and the keyboard on the row's fix (`draftEntry` in
+  `view/editor-address.ts` asks with `fix`). „Zagraj” reads the same rows (`MapProblems.blocking`),
+  and its refusal dialog offers „Otwórz Sprawdzenie”.
 - From M6-01a: rule checks import `../rules/script/` and hold one `scriptIndex` per scope. Unused
   places and groups: an empty `usesOf(id)`; computer-plan uses count, unit membership does not. A
   closed seat named by rules: `usesOf(seat)` (rule lines only). A pause that paces nothing:

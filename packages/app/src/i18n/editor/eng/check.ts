@@ -52,20 +52,16 @@ export const check = {
     saveDraft: 'Save to file (draft)',
     tip: 'One file with the whole map: its sub-maps, pictures and recordings.',
   },
-  gameRefusals: {
-    title: 'The game will not load this map:',
-    openUnfilled: 'Show the empty fields',
-    openSeat: 'Show the player',
-    openRoster: 'Add players',
-    openPlan: 'Show the computer plan',
-    emptyPlan: 'The computer plan of player {seat} ({name}) has a field left empty.',
-  },
   steps: {
     intended: 'marked "Intended"',
     unmarked: '"Intended" mark removed',
   },
   intendedFull: 'The map holds no more "Intended" marks. Remove one to mark another.',
   moreLinks: 'And {count} more: walk through them with F8 or "Next".',
+  notRun:
+    'The check of whether the game loads the map did not run. The list shows what the editor checked itself; it tries again after the next change.',
+  omitted:
+    'The game listed only part of the notes (it left out at least {count}). Fix those in the list and the next ones show.',
   fix: {
     rule: 'Open rule #{number}',
     namedRule: 'Open rule #{number} "{label}"',
@@ -99,12 +95,15 @@ export const check = {
       demobilizedStart: 'Open "Start without an army"',
       mode: 'Open "Mode of this map"',
     },
+    plan: 'Show the computer plan of player {seat}',
+    fillPlan: 'Fill in the computer plan of player {seat}',
   },
   problems: {
     players: {
-      unlistedSeat: 'The map names player {seat}, who is not on it. The game skips everything about that player.',
+      unlistedSeat:
+        'The map names player {seat}, who is not on it. The game skips everything about that player.',
       addPlayers: 'Add players: nobody plays on this map yet.',
-      placeStarts: 'Place the players\' starts: where each one begins, with a headquarters.',
+      placeStarts: "Place the players' starts: where each one begins, with a headquarters.",
       computerWithoutUnit: {
         one: '{count} player run by the computer has no unit and no rule names it: it does nothing in the match.',
         few: '{count} players run by the computer have no unit and no rule names them: they do nothing in the match.',
@@ -115,9 +114,12 @@ export const check = {
         few: '{count} players a person may take have units on a skirmish but no headquarters, which a match usually starts from.',
         many: '{count} players a person may take have units on a skirmish but no headquarters, which a match usually starts from.',
       },
-      closedWithUnits: 'Player {seat} ({seatName}) is closed but has units on the map ({units}). None of them appear in the match.',
-      closedNamedByRules: 'Player {seat} ({seatName}) is closed but rules use it ({rules}). Those rules find none of its people or buildings.',
-      offerAtNoComputer: 'Player {seat} ({seatName}) has trade offers, but the game trades only at buildings of players the computer runs: these offers do not work.',
+      closedWithUnits:
+        'Player {seat} ({seatName}) is closed but has units on the map ({units}). None of them appear in the match.',
+      closedNamedByRules:
+        'Player {seat} ({seatName}) is closed but rules use it ({rules}). Those rules find none of its people or buildings.',
+      offerAtNoComputer:
+        'Player {seat} ({seatName}) has trade offers, but the game trades only at buildings of players the computer runs: these offers do not work.',
       keptLobbyRows: {
         one: '{count} row of the room settings came over from the original unchanged: the editor neither shows nor changes it.',
         few: '{count} rows of the room settings came over from the original unchanged: the editor neither shows nor changes them.',
@@ -170,10 +172,13 @@ export const check = {
         few: '{count} places lie off the map: the rules that use them find nothing there.',
         many: '{count} places lie off the map: the rules that use them find nothing there.',
       },
-      endingFolderGone: 'The folder of rules the editor wrote for how the match ends is gone: the choice in "How the match ends" has no rules of its own any more.',
+      endingFolderGone:
+        'The folder of rules the editor wrote for how the match ends is gone: the choice in "How the match ends" has no rules of its own any more.',
       noWayToWin: 'No rule the game plays gives a win: the game loads the map, but nobody can win it.',
-      endingWaiting: 'How the match ends waits for players: its rule is written once the map has a human player and somebody to play against.',
-      endingOutdated: 'The rules of how the match ends were written for another kind of map or other players than this map has now: choose the ending again.',
+      endingWaiting:
+        'How the match ends waits for players: its rule is written once the map has a human player and somebody to play against.',
+      endingOutdated:
+        'The rules of how the match ends were written for another kind of map or other players than this map has now: choose the ending again.',
       neverSwitchedOn: {
         one: '{count} rule is off at the start and no other rule switches it on: it never fires.',
         few: '{count} rules are off at the start and no other rule switches them on: they never fire.',
@@ -215,16 +220,16 @@ export const check = {
         many: '{count} rules have rows that came over from the original unchanged: the editor neither shows nor changes them.',
       },
       keptMapRows: {
-        one: '{count} row of the map\'s data came over from the original unchanged: the editor neither shows nor changes it.',
-        few: '{count} rows of the map\'s data came over from the original unchanged: the editor neither shows nor changes them.',
-        many: '{count} rows of the map\'s data came over from the original unchanged: the editor neither shows nor changes them.',
+        one: "{count} row of the map's data came over from the original unchanged: the editor neither shows nor changes it.",
+        few: "{count} rows of the map's data came over from the original unchanged: the editor neither shows nor changes them.",
+        many: "{count} rows of the map's data came over from the original unchanged: the editor neither shows nor changes them.",
       },
     },
     texts: {
       missingMainLanguage: {
-        one: '{count} text has no version in the map\'s language: the player sees it in another language or not at all.',
-        few: '{count} texts have no version in the map\'s language: the player sees them in another language or not at all.',
-        many: '{count} texts have no version in the map\'s language: the player sees them in another language or not at all.',
+        one: "{count} text has no version in the map's language: the player sees it in another language or not at all.",
+        few: "{count} texts have no version in the map's language: the player sees them in another language or not at all.",
+        many: "{count} texts have no version in the map's language: the player sees them in another language or not at all.",
       },
       unusedFile: {
         one: '{count} file of the map is used nowhere and still counts towards the file limit.',
@@ -239,12 +244,16 @@ export const check = {
       },
     },
     terrain: {
-      unknownMaterial: 'The map names the ground "{name}", which this version of the game does not know: the editor picks no patterns or transitions for it.',
-      unknownPattern: 'The map uses the ground pattern "{name}", which this version of the game does not know: the game shows those cells otherwise, and people walk on them as on plain land.',
-      unknownTransition: 'The map uses the ground transition "{name}", which this version of the game does not know: the game does not draw it.',
+      unknownMaterial:
+        'The map names the ground "{name}", which this version of the game does not know: the editor picks no patterns or transitions for it.',
+      unknownPattern:
+        'The map uses the ground pattern "{name}", which this version of the game does not know: the game shows those cells otherwise, and people walk on them as on plain land.',
+      unknownTransition:
+        'The map uses the ground transition "{name}", which this version of the game does not know: the game does not draw it.',
     },
     objects: {
-      unknownObjectType: 'The map places the object "{name}", which this version of the game does not know: the game does not place it.',
+      unknownObjectType:
+        'The map places the object "{name}", which this version of the game does not know: the game does not place it.',
       fishOffWater: {
         one: '{count} fish shoal lies off the water: no fisher catches it.',
         few: '{count} fish shoals lie off the water: no fisher catches them.',
@@ -261,6 +270,18 @@ export const check = {
         one: '{count} "Intended" mark is about something the map no longer has: it marks nothing.',
         few: '{count} "Intended" marks are about something the map no longer has: they mark nothing.',
         many: '{count} "Intended" marks are about something the map no longer has: they mark nothing.',
+      },
+    },
+    blocks: {
+      emptyField: {
+        one: 'The rules hold {count} empty field "{field}" (rules with such fields: {subjects}). The game does not load the map until you fill it in.',
+        few: 'The rules hold {count} empty fields "{field}" (rules with such fields: {subjects}). The game does not load the map until you fill them in.',
+        many: 'The rules hold {count} empty fields "{field}" (rules with such fields: {subjects}). The game does not load the map until you fill them in.',
+      },
+      emptyPlanField: {
+        one: 'The computer plan of player {seat} ({seatName}) has {count} empty field. The game does not load the map until you fill it in.',
+        few: 'The computer plan of player {seat} ({seatName}) has {count} empty fields. The game does not load the map until you fill them in.',
+        many: 'The computer plan of player {seat} ({seatName}) has {count} empty fields. The game does not load the map until you fill them in.',
       },
     },
   },

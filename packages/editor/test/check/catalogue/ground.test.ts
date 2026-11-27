@@ -1,6 +1,6 @@
 import { GROUND_LAND, GROUND_WATER, HALF_CELLS_PER_CELL } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
-import { groundFindings } from '../../../src/check/catalogue/ground.js';
+import { groundFindings, mapGround } from '../../../src/check/catalogue/ground.js';
 import { subjectKey } from '../../../src/check/subject.js';
 import { openMapModel } from '../../../src/model/index.js';
 import { openedFixture } from '../../fixtures/map.js';
@@ -32,12 +32,14 @@ function mapWith(fields: Record<string, unknown>, fish: { hx: number; hy: number
 }
 
 const found = (model: ReturnType<typeof mapWith>) =>
-  groundFindings(model, lattice(), (house) => house === HQ).map((finding) => ({
-    check: finding.check,
-    message: finding.message.key,
-    subject: subjectKey(finding.subject),
-    node: finding.node,
-  }));
+  groundFindings(model, mapGround(lattice(), SIZE.width, SIZE.height), (house) => house === HQ).map(
+    (finding) => ({
+      check: finding.check,
+      message: finding.message.key,
+      subject: subjectKey(finding.subject),
+      node: finding.node,
+    }),
+  );
 
 describe('the checks of the ground', () => {
   it('names a fish shoal off the water and a unit off the land, a ship and its crew not', () => {

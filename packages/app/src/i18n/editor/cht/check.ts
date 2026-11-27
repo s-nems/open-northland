@@ -47,20 +47,14 @@ export const check = {
     saveDraft: '儲存到檔案（草稿）',
     tip: '一個包含整張地圖的檔案：它的子地圖、圖片和錄音。',
   },
-  gameRefusals: {
-    title: '遊戲不會載入這張地圖：',
-    openUnfilled: '顯示空欄位',
-    openSeat: '顯示玩家',
-    openRoster: '新增玩家',
-    openPlan: '顯示電腦計畫',
-    emptyPlan: '玩家 {seat}（{name}）的電腦計畫有未填寫的欄位。',
-  },
   steps: {
     intended: '標記為「有意為之」',
     unmarked: '取消「有意為之」標記',
   },
   intendedFull: '地圖放不下更多「有意為之」標記。請先取消一個，再標記新的。',
   moreLinks: '還有 {count} 個：用 F8 或「下一個」逐個查看。',
+  notRun: '檢查遊戲能否載入地圖的步驟沒有執行。列表顯示的是編輯器自己檢查的內容；下次修改後會再試。',
+  omitted: '遊戲只列出了部分提示，至少還有 {count} 條沒有列出。修正列表中的這些，後面的就會出現。',
   fix: {
     rule: '開啟規則 #{number}',
     namedRule: '開啟規則 #{number}「{label}」',
@@ -94,6 +88,8 @@ export const check = {
       demobilizedStart: '開啟「無軍隊開局」',
       mode: '開啟「本地圖的模式」',
     },
+    plan: '顯示玩家 {seat} 的電腦計畫',
+    fillPlan: '補全玩家 {seat} 的電腦計畫',
   },
   problems: {
     players: {
@@ -110,9 +106,12 @@ export const check = {
         few: '遭遇戰中有 {count} 個人類可選的玩家有單位，卻沒有對局通常由此開始的總部。',
         many: '遭遇戰中有 {count} 個人類可選的玩家有單位，卻沒有對局通常由此開始的總部。',
       },
-      closedWithUnits: '玩家 {seat}（{seatName}）已關閉，但在地圖上有單位（{units}）。這些都不會出現在對局中。',
-      closedNamedByRules: '玩家 {seat}（{seatName}）已關閉，但有規則使用它（{rules}）。這些規則找不到它的人和建築。',
-      offerAtNoComputer: '玩家 {seat}（{seatName}）有貿易報價，但遊戲只在電腦控制的玩家的建築裡交易：這些報價不起作用。',
+      closedWithUnits:
+        '玩家 {seat}（{seatName}）已關閉，但在地圖上有單位（{units}）。這些都不會出現在對局中。',
+      closedNamedByRules:
+        '玩家 {seat}（{seatName}）已關閉，但有規則使用它（{rules}）。這些規則找不到它的人和建築。',
+      offerAtNoComputer:
+        '玩家 {seat}（{seatName}）有貿易報價，但遊戲只在電腦控制的玩家的建築裡交易：這些報價不起作用。',
       keptLobbyRows: {
         one: '房間設定中有 {count} 行原樣沿用自原版：編輯器不顯示也不修改它們。',
         few: '房間設定中有 {count} 行原樣沿用自原版：編輯器不顯示也不修改它們。',
@@ -235,7 +234,8 @@ export const check = {
     },
     terrain: {
       unknownMaterial: '地圖使用了這個遊戲版本不認識的地面「{name}」：編輯器不會為它選擇圖案和過渡。',
-      unknownPattern: '地圖使用了這個遊戲版本不認識的地面圖案「{name}」：遊戲會以別的樣子顯示這些格子，人們會像在普通陸地上一樣在上面行走。',
+      unknownPattern:
+        '地圖使用了這個遊戲版本不認識的地面圖案「{name}」：遊戲會以別的樣子顯示這些格子，人們會像在普通陸地上一樣在上面行走。',
       unknownTransition: '地圖使用了這個遊戲版本不認識的地面過渡「{name}」：遊戲不會繪製它。',
     },
     objects: {
@@ -256,6 +256,18 @@ export const check = {
         one: '{count} 個「有意為之」標記針對的東西已不在地圖上：它們不再標記任何東西。',
         few: '{count} 個「有意為之」標記針對的東西已不在地圖上：它們不再標記任何東西。',
         many: '{count} 個「有意為之」標記針對的東西已不在地圖上：它們不再標記任何東西。',
+      },
+    },
+    blocks: {
+      emptyField: {
+        one: '規則中有 {count} 個空的「{field}」欄位（含此類欄位的規則：{subjects} 條）。補全之前，遊戲不會載入地圖。',
+        few: '規則中有 {count} 個空的「{field}」欄位（含此類欄位的規則：{subjects} 條）。補全之前，遊戲不會載入地圖。',
+        many: '規則中有 {count} 個空的「{field}」欄位（含此類欄位的規則：{subjects} 條）。補全之前，遊戲不會載入地圖。',
+      },
+      emptyPlanField: {
+        one: '玩家 {seat}（{seatName}）的電腦計畫有 {count} 個空欄位。補全之前，遊戲不會載入地圖。',
+        few: '玩家 {seat}（{seatName}）的電腦計畫有 {count} 個空欄位。補全之前，遊戲不會載入地圖。',
+        many: '玩家 {seat}（{seatName}）的電腦計畫有 {count} 個空欄位。補全之前，遊戲不會載入地圖。',
       },
     },
   },

@@ -13,3 +13,29 @@
 .on-hud .editor-play__refusals {
   margin-bottom: 10px;
 }
+
+/* The rows of what blocks play that „Zagraj” lists, each with the way to its fix. */
+.on-hud .editor-refusals__list {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.on-hud .editor-refusals__row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.on-hud .editor-refusals__row > .on-glyph {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  color: var(--danger);
+}
+.on-hud .editor-refusals__row > span {
+  flex: 1;
+}
+.on-hud .editor-refusals__way {
+  flex: none;
+}

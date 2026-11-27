@@ -39,7 +39,7 @@ const IDLE: Omit<ProblemListEvents, 'sentence'> = {
   setIntended: () => {},
   step: () => {},
 };
-const STILL: ListState = { current: null, position: '', walkable: true };
+const STILL: ListState = { notes: [], current: null, position: '', walkable: true };
 
 async function listOf(rows: ProblemRow[], events: Partial<ProblemListEvents> = {}, state = STILL) {
   const words = await editorWordsWithFold();
@@ -114,7 +114,7 @@ describe('the problem list', () => {
 
   it('opens a folded row while the walk stands on it, its finding current', async () => {
     const fold = row('intended', 'terrain', 'lava', [finding(4), finding(9)]);
-    await listOf([fold], {}, { current: { index: 0, finding: 1 }, position: '', walkable: false });
+    await listOf([fold], {}, { notes: [], current: { index: 0, finding: 1 }, position: '', walkable: false });
     expect(buttonNamed('test.fix9')?.closest('[hidden]')).toBeNull();
     expect(buttonNamed('test.fix9')?.getAttribute('aria-current')).toBe('true');
     expect(buttonNamed('Cofnij oznaczenie (wszystkie)')).toBeDefined();
@@ -174,8 +174,9 @@ describe('the problem list', () => {
   });
 
   it('walks nothing with only intended rows left', async () => {
-    const list = await listOf([], {}, { current: null, position: '', walkable: false });
+    const list = await listOf([], {}, { notes: [], current: null, position: '', walkable: false });
     list.show([row('intended', 'objects', 'lonelyTree')], {
+      notes: [],
       current: null,
       position: 'brak problemów',
       walkable: false,

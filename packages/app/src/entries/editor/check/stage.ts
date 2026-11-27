@@ -15,7 +15,7 @@ import './check.css';
 
 export interface CheckStageDeps {
   readonly words: EditorMessages;
-  readonly problems: Pick<MapProblems, 'rows' | 'setIntended'>;
+  readonly problems: Pick<MapProblems, 'rows' | 'blocking' | 'setIntended' | 'health'>;
   /** A row's sentence. */
   readonly sentence: (row: ProblemRow) => string;
   /** The map's cells, whose index a cell subject counts row by row. */
@@ -24,6 +24,8 @@ export interface CheckStageDeps {
   readonly camera: Pick<CameraController, 'centreOn' | 'uncoveredView'>;
   readonly trail: Trail;
   readonly toast: (text: string) => void;
+  /** Moves `target` clear of the toast showing now, where it covers the target. */
+  readonly clearOfToast: (target: Element) => void;
   /** The stage open now. */
   readonly stage: () => StageId;
   readonly openStage: (stage: StageId) => void;
@@ -52,6 +54,9 @@ export interface CheckStage {
   /** Open the fix of finding `finding` of the row `row` stands for now, as its button in the list
    *  does. */
   open(row: ProblemRow, finding: number): void;
+  /** Once the check read the map as it stands, open Sprawdzenie with its first row that blocks play
+   *  marked and the keyboard on the row's fix. */
+  markFirstBlocking(): Promise<void>;
   dispose(): void;
 }
 
@@ -110,7 +115,13 @@ export function createCheckStage(deps: CheckStageDeps): CheckStage {
   const listState = (): ListState => {
     const place = whereIs(rows, mark);
     const count = walkedCount();
+    const { omitted, failed } = deps.problems.health();
+    const notes = [
+      ...(failed ? [words.check.notRun] : []),
+      ...(omitted > 0 ? [formatMessage(words.check.omitted, { count: omitted })] : []),
+    ];
     return {
+      notes,
       current: place === null ? null : { index: place.index, finding: place.finding },
       position:
         count === 0
@@ -169,9 +180,12 @@ export function createCheckStage(deps: CheckStageDeps): CheckStage {
       const template = placed ? words.check.jumped : words.check.jumpedNoPlace;
       deps.toast(formatMessage(template, { at: walkIndex + 1, count: walkedCount(), problem: about }));
     }
-    // The section that held the pressed button is hidden now: the keyboard goes to where the trail
-    // says the author stands.
-    if (fromList) walkTrail.focus();
+    // The stage the fix opened holds the keyboard on its control; where the fix left it in the list
+    // the stage hid, or nowhere, it goes to where the trail says the author stands.
+    const held = document.activeElement;
+    const lost = held === null || held === document.body || list.element.contains(held);
+    if (fromList && lost) walkTrail.focus();
+    else if (held !== null && !lost) deps.clearOfToast(held);
   }
 
   /** Walking reads the list again, so a fixed problem drops out and the numbers follow. */
@@ -202,6 +216,16 @@ export function createCheckStage(deps: CheckStageDeps): CheckStage {
       const key = problemRowKey(row);
       const now = rows.find((each) => problemRowKey(each) === key);
       if (now !== undefined) openFix({ row: now, finding }, false);
+    },
+    async markFirstBlocking() {
+      const [blocking] = await deps.problems.blocking();
+      if (deps.stage() !== 'check') deps.openStage('check');
+      deps.showProblems();
+      const key = blocking === undefined ? null : problemRowKey(blocking);
+      const first = rows.find((row) => problemRowKey(row) === key);
+      if (first === undefined) return;
+      markAt({ row: first, finding: 0 });
+      list.focusCurrent();
     },
     dispose: marker.dispose,
   };

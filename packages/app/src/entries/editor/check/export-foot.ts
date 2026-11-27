@@ -1,3 +1,4 @@
+import type { ProblemRow } from '@open-northland/editor/check';
 import { button, element, isDisabled, setDisabled, setTip, write } from '../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../i18n/editor/index.js';
 import { formatMessage, pluralForm } from '../../../i18n/index.js';
@@ -6,8 +7,8 @@ import { formatMessage, pluralForm } from '../../../i18n/index.js';
  *  while the game refuses the map, and „Zapisz do pliku”. */
 export interface ExportFoot {
   readonly element: HTMLElement;
-  /** Says what the file is now: a draft while `blocking` reasons of the game stop play. */
-  show(blocking: number): void;
+  /** Says what the file is now: a draft while rows of `rows` block play. */
+  show(rows: readonly ProblemRow[]): void;
 }
 
 /** `save` writes the open map's file; the button waits for it to end. */
@@ -28,7 +29,8 @@ export function createExportFoot(
   foot.append(note, press);
   return {
     element: foot,
-    show(blocking) {
+    show(rows) {
+      const blocking = rows.filter((row) => row.blocksPlay).length;
       write(
         note,
         blocking === 0

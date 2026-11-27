@@ -1,5 +1,4 @@
 import { buildingFootprintFor, type MapText } from '@open-northland/data';
-import type { MapContentNames } from '@open-northland/data/map-format';
 import type { StepInfo } from '@open-northland/editor/history';
 import type { CellShift } from '@open-northland/editor/model';
 import { headquartersOf } from '@open-northland/editor/players';
@@ -95,8 +94,6 @@ interface MapViewSetup {
   readonly mapId: string;
   readonly words: EditorMessages;
   readonly ir: ContentIr;
-  /** The content's names, which the game's stages check the open map against. */
-  readonly names: MapContentNames;
   readonly session: EditorSession;
   /** The game's maps, read while the map loads. */
   readonly listed: Promise<ListedMaps>;
@@ -195,7 +192,7 @@ export async function openMapView(
   });
   let shown = false;
   try {
-    const showing = showMapView({ params, mapId, words, ir, names, session, listed }, canvas, boot, null);
+    const showing = showMapView({ params, mapId, words, ir, session, listed }, canvas, boot, null);
     session.waitFor(showing.then(() => undefined));
     shown = await showing;
   } finally {
@@ -245,7 +242,7 @@ async function showMapView(
     if (mounted === null) app.destroy(false, { children: true });
   }
   await boot.finish();
-  // A draft's „Otwórz w edytorze” shows the fix of its first reason, and „Zagraj” on a library card
+  // A draft's „Otwórz w edytorze” marks its first row that blocks play, and „Zagraj” on a library card
   // asks about the match start; a reload asks neither again.
   const address = new URLSearchParams(window.location.search);
   replaceEntryUrl(withoutAsking(window.location.href));
@@ -256,7 +253,7 @@ async function showMapView(
 
 /** The open map's view, for what its address asks once it shows. */
 interface MapView {
-  /** Goes to the fix of the first reason the game refuses the map for. */
+  /** Marks Sprawdzenie's first row that blocks play. */
   fix(): void;
   /** „Zagraj” on the open map. */
   play(): void;
@@ -297,7 +294,7 @@ function mountMapView(
   { ruleMaps, gameMapName }: ListedMaps,
   reopening: Reopening | null,
 ): MapView {
-  const { params, ir, words, mapId, session, names } = setup;
+  const { params, ir, words, mapId, session } = setup;
   const { model, copyOf } = session.opened;
   const { history, saver } = session;
   const { renderer, elevation, world, colours } = scene;
@@ -405,7 +402,6 @@ function mountMapView(
     playerChoices: choices,
     regionClipboard: session.regionClipboard,
     problems: session.problems({ isHeadquarters: choices.isHeadquarters }),
-    names,
     world: () => shellWorld,
     units,
     goodIcons: createGoodIconPainter(presentationPack(params), scene.content),

@@ -1,4 +1,4 @@
-export { groundFindings } from './catalogue/ground.js';
+export { groundFindings, type MapGround, mapGround } from './catalogue/ground.js';
 export { type CheckContent, mapChecks } from './catalogue/index.js';
 export {
   type Check,
@@ -15,10 +15,11 @@ export {
   type IntendedMark,
   intendedMark,
   intendedMarksToSave,
+  markKey,
   type ProblemCounts,
   type ProblemRow,
   type ProblemSection,
   problemRowKey,
 } from './report.js';
 export { type ProblemSubject, subjectKey } from './subject.js';
-export { gameStageFindings } from './validation.js';
+export { type GameStageFindings, gameStageFindings } from './validation.js';

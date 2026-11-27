@@ -1,13 +1,13 @@
-import type { StageRefusals } from '@open-northland/data/map-format';
+import type { ProblemRow } from '@open-northland/editor/check';
 import type { MapModel, StageId } from '@open-northland/editor/model';
 import { seatControl } from '@open-northland/editor/players';
 import { lobbySeatNumber } from '../../../content/map/refusal-text.js';
-import { element, write } from '../../../hud/dom/parts/dom.js';
-import type { EditorMessages } from '../../../i18n/editor/index.js';
+import { GLYPH } from '../../../hud/dom/icons.js';
+import { button, element, write } from '../../../hud/dom/parts/dom.js';
+import { type EditorMessages, editorText } from '../../../i18n/editor/index.js';
 import { bcp47Tag, formatMessage, messages, pluralForm } from '../../../i18n/index.js';
 import type { EditorReturn } from '../../../view/editor-address.js';
-import { refusalsOn } from '../check/game-refusals.js';
-import { editorSeats, type RefusalWays, refusalRows } from '../check/refusal-notice.js';
+import { editorSeats } from '../check/sentence.js';
 import type { SaveFailure } from '../save/protocol.js';
 import {
   type AskingDialog,
@@ -20,20 +20,18 @@ import './play.css';
 
 /** Design px. */
 const DIALOG_WIDTH = 520;
-/** The most reasons the refusal lists, the rest counted below them: an editor design value. */
+/** The most rows the refusal lists, the rest counted below them: an editor design value. */
 const SHOWN_ROWS = 10;
-/** The stage that counts every reason, as its tab does. */
-const EVERY_REASON: StageId = 'check';
 
 /** A dialog of „Zagraj”: what it says and its buttons. */
 type PlayDialog = Pick<EditorDialogSpec, 'title' | 'subtitle'> & { readonly actions: DialogActions };
 
 /** What „Zagraj” does now: list why the game refuses the map, ask after the refused write, or explain
- *  the match start and save. Only the game's own refusals stop it. */
+ *  the match start and save. Only the rows of Sprawdzenie that block play stop it. */
 export type PlayStep = 'refuse' | 'unsaved' | 'start';
 
-export function playStep(refusals: readonly StageRefusals[], failure: SaveFailure | null): PlayStep {
-  if (refusals.length > 0) return 'refuse';
+export function playStep(blocking: readonly ProblemRow[], failure: SaveFailure | null): PlayStep {
+  if (blocking.length > 0) return 'refuse';
   return failure === null ? 'start' : 'unsaved';
 }
 
@@ -43,10 +41,13 @@ export interface PlayDeps {
   /** Whether the library holds the map, and why its last write was refused. */
   readonly saved: () => { readonly stored: boolean; readonly failure: SaveFailure | null };
   readonly save: Pick<SaveState, 'saveToPlay'>;
-  /** What the game refuses the open map for now. */
-  readonly refusals: () => readonly StageRefusals[];
-  /** Where each reason's fix is, and Sprawdzenie. */
-  readonly ways: RefusalWays & { readonly openCheck: () => void };
+  /** The rows of Sprawdzenie that block play, once the check read the map as it stands. */
+  readonly blocking: () => Promise<readonly ProblemRow[]>;
+  /** A row's sentence, as Sprawdzenie says it. */
+  readonly sentence: (row: ProblemRow) => string;
+  /** Opens the fix of finding `finding` of `row`, as Sprawdzenie's list does. */
+  readonly open: (row: ProblemRow, finding: number) => void;
+  readonly openCheck: () => void;
   /** The stage open now, which the way back returns to. */
   readonly stage: () => StageId;
   /** The interface scale, for a dialog's own plane. */
@@ -94,41 +95,38 @@ export function createPlay(deps: PlayDeps): Play {
   };
   const go = (mapId: string): void => deps.play({ mapId, stage: deps.stage() });
 
-  /** „Na tej mapie nie da się jeszcze zagrać”: the notice's rows, each fix closing the dialog first. */
-  const refuse = (refusals: readonly StageRefusals[]): void => {
+  /** „Na tej mapie nie da się jeszcze zagrać”: the rows of Sprawdzenie that block play, each with the
+   *  way to its fix, which closes the dialog first. */
+  const refuse = (rows: readonly ProblemRow[]): void => {
     const said = own.refused;
-    // Each reason is a row of its own, counted as the stage tabs count them.
-    const count = refusalsOn(refusals, EVERY_REASON);
-    const rows = refusals.flatMap((stage) =>
-      stage.refusals.map((refusal): StageRefusals => ({ ...stage, refusals: [refusal], omitted: 0 })),
-    );
+    const count = rows.length;
     const dialog = ask({
       title: said.title,
       subtitle: formatMessage(pluralForm(count, said.count, bcp47Tag()), { count }),
-      actions: { cancel: said.cancel, primary: { label: said.openCheck, run: deps.ways.openCheck } },
+      actions: { cancel: said.cancel, primary: { label: said.openCheck, run: deps.openCheck } },
     });
     const list = element('ul', 'editor-refusals__list editor-play__refusals');
     list.append(
-      ...refusalRows(rows.slice(0, SHOWN_ROWS), words, deps.model, {
-        openUnfilled() {
-          dialog.close();
-          deps.ways.openUnfilled();
-        },
-        openRoster() {
-          dialog.close();
-          deps.ways.openRoster();
-        },
-        openSeat(seat) {
-          dialog.close();
-          deps.ways.openSeat(seat);
-        },
-        openPlan(seat, path) {
-          dialog.close();
-          deps.ways.openPlan(seat, path);
-        },
+      ...rows.slice(0, SHOWN_ROWS).map((row) => {
+        const item = element('li', 'editor-refusals__row');
+        item.innerHTML = GLYPH.warning;
+        const text = element('span', '');
+        write(text, deps.sentence(row));
+        item.append(text);
+        const fix = row.findings[0]?.fix ?? null;
+        if (fix !== null) {
+          const way = button('on-button editor-refusals__way');
+          write(way, editorText(words, fix.label));
+          way.addEventListener('click', () => {
+            dialog.close();
+            deps.open(row, 0);
+          });
+          item.append(way);
+        }
+        return item;
       }),
     );
-    const more = rows.length - SHOWN_ROWS;
+    const more = count - SHOWN_ROWS;
     dialog.body.append(
       list,
       ...(more > 0
@@ -170,25 +168,30 @@ export function createPlay(deps: PlayDeps): Play {
     );
   };
 
-  /** Whether the name of a copy is being read for the dialog about to open. */
-  let naming = false;
+  /** Whether the check or the name of a copy is being read for the dialog about to open. */
+  let reading = false;
+  const decide = async (): Promise<void> => {
+    const blocking = await deps.blocking();
+    // The editor may have been held meanwhile, on its way out or into the match.
+    if (deps.held()) return;
+    const step = playStep(blocking, deps.saved().failure);
+    if (step === 'refuse') refuse(blocking);
+    else if (step === 'unsaved') deps.save.saveToPlay(go);
+    else if (deps.saved().stored) explain(null);
+    else {
+      const name = await deps.copyName();
+      if (!deps.held()) explain(name);
+    }
+  };
   return {
     start() {
       // A dialog of its own asks already or is about to, or the editor is on its way into the match.
-      if (asking !== null || naming || deps.held()) return;
+      if (asking !== null || reading || deps.held()) return;
       deps.commitTyping();
-      const refusals = deps.refusals();
-      const step = playStep(refusals, deps.saved().failure);
-      if (step === 'refuse') refuse(refusals);
-      else if (step === 'unsaved') deps.save.saveToPlay(go);
-      else if (deps.saved().stored) explain(null);
-      else {
-        naming = true;
-        void deps.copyName().then((name) => {
-          naming = false;
-          if (!deps.held()) explain(name);
-        });
-      }
+      reading = true;
+      void decide().finally(() => {
+        reading = false;
+      });
     },
     dispose: () => asking?.close(),
   };

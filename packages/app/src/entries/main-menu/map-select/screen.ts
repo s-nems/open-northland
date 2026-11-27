@@ -42,7 +42,7 @@ export function mapSelectScreen(
         launch(targetSearch(lobbyStartEntry(item.id, state, item.players, options, drawSessionSeed())));
       } else openLobby(item);
     },
-    // Only a draft offers it: the editor opens at the fix of its first reason.
+    // Only a draft offers it: the editor opens on Sprawdzenie, its first row that blocks play marked.
     onEdit: (item) => launch(targetSearch(draftEntry(item.id))),
   });
   const catalogue = document.createElement('button');

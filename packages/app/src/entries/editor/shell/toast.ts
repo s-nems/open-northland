@@ -4,6 +4,9 @@ import { button, element, write } from '../../../hud/dom/parts/dom.js';
  *  Editor design values. */
 export const TOAST_MS = 4200;
 const ACTION_TOAST_MS = 7000;
+/** The room kept between a control moved clear of a toast and the toast, in px: an editor design
+ *  value. */
+const CLEARANCE_PX = 8;
 
 /** An action a toast carries: „Cofnij” or „Przywróć”, and beside „Cofnij” after a player's deletion the
  *  way to the rules it left to fill in. */
@@ -19,7 +22,19 @@ export type ToastActions = ToastAction | readonly ToastAction[];
 export interface Toasts {
   /** Shows a toast; the function returned takes it down while it still shows. */
   show(text: string, actions?: ToastActions): () => void;
+  /** Scrolls the box `target` scrolls in so the target stands above the toast showing now, where
+   *  the toast covers it. */
+  keepClear(target: Element): void;
   dispose(): void;
+}
+
+/** The nearest box above `target` that scrolls its content up and down. */
+function scrollingBox(target: Element): HTMLElement | null {
+  for (let box = target.parentElement; box !== null; box = box.parentElement) {
+    const { overflowY } = getComputedStyle(box);
+    if ((overflowY === 'auto' || overflowY === 'scroll') && box.scrollHeight > box.clientHeight) return box;
+  }
+  return null;
 }
 
 export function createToasts(parent: HTMLElement): Toasts {
@@ -56,6 +71,16 @@ export function createToasts(parent: HTMLElement): Toasts {
       return () => {
         if (toast.isConnected) clear();
       };
+    },
+    keepClear(target) {
+      const toast = area.firstElementChild;
+      if (toast === null) return;
+      const cover = toast.getBoundingClientRect();
+      const at = target.getBoundingClientRect();
+      const covered =
+        at.left < cover.right && cover.left < at.right && at.top < cover.bottom && cover.top < at.bottom;
+      const box = covered ? scrollingBox(target) : null;
+      if (box !== null) box.scrollTop += at.bottom - cover.top + CLEARANCE_PX;
     },
     dispose() {
       clear();

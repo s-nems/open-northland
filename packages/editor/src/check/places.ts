@@ -46,6 +46,7 @@ const MAIN_MAP_FIXES: ReadonlySet<FixPlace['kind']> = new Set([
   'group',
   'place',
   'seat',
+  'plan',
   'players',
   'unit',
   'map',
@@ -169,9 +170,8 @@ function scriptPlace(
     }
     case 'computer': {
       const seat = script.computer[at]?.seat;
-      return seat === undefined
-        ? null
-        : { subject: subject({ kind: 'seat', seat }), stage, to: { kind: 'seat', seat } };
+      if (seat === undefined) return null;
+      return { subject: subject({ kind: 'seat', seat }), stage, to: { kind: 'plan', seat, path: rest } };
     }
     case 'units': {
       const unit = script.units[at];
@@ -252,17 +252,19 @@ function labelOf(map: MapContent, to: FixPlace, fills: boolean): CatalogueText {
       return label === undefined ? text('rule', { number }) : text('namedRule', { number, label });
     }
     case 'group': {
-      const group: Group | undefined = script.groups.find((each) => each.id === to.group);
+      const group: Group | undefined = byId(script.groups).get(to.group);
       if (group?.label !== undefined) return text('namedGroup', { label: group.label });
       return text('group', { number: group?.number ?? 0 });
     }
     case 'place': {
-      const place: Place | undefined = script.places.find((each) => each.id === to.place);
+      const place: Place | undefined = byId(script.places).get(to.place);
       if (place?.label !== undefined) return text('namedPlace', { label: place.label });
       return text('place', { x: place?.hx ?? 0, y: place?.hy ?? 0 });
     }
     case 'seat':
       return text('seat', { seat: to.seat });
+    case 'plan':
+      return text(fills ? 'fillPlan' : 'plan', { seat: to.seat });
     case 'addon':
       return text(`addon.${to.addon}`);
     case 'text':
@@ -278,17 +280,34 @@ function labelOf(map: MapContent, to: FixPlace, fills: boolean): CatalogueText {
   }
 }
 
-/** A rule of `script` and its run index, the number the author sees less one. */
-export function ruleAt(
-  script: ScriptDocument,
-  id: RuleId,
-): { readonly rule: Rule; readonly run: number } | undefined {
-  let run = 0;
-  for (const folder of script.folders) {
-    for (const rule of folder.rules) {
-      if (rule.id === id) return { rule, run };
-      run += 1;
-    }
+/** Each list's rows by id, made once a list: a check names many things of one list. */
+const ids = new WeakMap<readonly { readonly id: string }[], ReadonlyMap<string, unknown>>();
+
+function byId<Row extends { readonly id: string }>(rows: readonly Row[]): ReadonlyMap<string, Row> {
+  let held = ids.get(rows);
+  if (held === undefined) {
+    held = new Map(rows.map((row) => [row.id, row]));
+    ids.set(rows, held);
   }
-  return undefined;
+  // The map was made of these rows.
+  return held as ReadonlyMap<string, Row>;
+}
+
+/** Each script's rules by id with their run index, made once a list of folders. */
+const runs = new WeakMap<ScriptDocument['folders'], ReadonlyMap<string, IndexedRule>>();
+
+interface IndexedRule {
+  readonly rule: Rule;
+  readonly run: number;
+}
+
+/** A rule of `script` and its run index, the number the author sees less one. */
+export function ruleAt(script: ScriptDocument, id: RuleId): IndexedRule | undefined {
+  let held = runs.get(script.folders);
+  if (held === undefined) {
+    const rules = script.folders.flatMap((folder) => folder.rules);
+    held = new Map(rules.map((rule, run) => [rule.id, { rule, run }]));
+    runs.set(script.folders, held);
+  }
+  return held.get(id);
 }

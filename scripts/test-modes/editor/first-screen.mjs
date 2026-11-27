@@ -116,27 +116,24 @@ export async function passFirstScreen(browser, { origin, shots, viewport }, resu
       fail(`new map: not a new unsaved map of that name (${JSON.stringify(made)})`);
     if (!made.label?.startsWith('Nowa mapa')) fail(`new map: the save state reads „${made.label}”`);
     await shot('new-map-open');
-    // The notice of what keeps the game from the map leads to the roster's count of players.
-    await page.locator('.editor-refusals__way', { hasText: 'Dodaj graczy' }).click();
-    const counted = await holdsSoon(page, () =>
-      document.activeElement?.classList.contains('editor-players__tile'),
-    );
-    if (!counted) fail('new map: „Dodaj graczy” in the notice does not lead to the count of players');
-    await page.locator('.editor-stages__tab').first().click();
-    // „Zagraj” on the new map lists the same reason with the same way, and starts nothing.
+    // „Zagraj” on the new map lists its first steps, which lead to the roster's count of players, and
+    // starts nothing.
     await page.keyboard.press('F5');
-    const playWay = page.locator('dialog.editor-dialog .editor-refusals__way', { hasText: 'Dodaj graczy' });
+    const playWay = page.locator('dialog.editor-dialog .editor-refusals__way', { hasText: 'Otwórz graczy' });
     if (
-      !(await playWay.waitFor().then(
-        () => true,
-        () => false,
-      ))
+      !(await playWay
+        .first()
+        .waitFor()
+        .then(
+          () => true,
+          () => false,
+        ))
     )
-      fail('new map: „Zagraj” does not list the missing players with „Dodaj graczy”');
+      fail('new map: „Zagraj” does not list the missing players with „Otwórz graczy”');
     else {
-      await playWay.click();
+      await playWay.first().click();
       if (!(await holdsSoon(page, () => document.activeElement?.classList.contains('editor-players__tile'))))
-        fail('new map: „Dodaj graczy” in „Zagraj” does not lead to the count of players');
+        fail('new map: „Otwórz graczy” in „Zagraj” does not lead to the count of players');
       await page.locator('.editor-stages__tab').first().click();
     }
 

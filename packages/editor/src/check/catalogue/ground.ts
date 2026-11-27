@@ -16,17 +16,34 @@ function cellOf(hx: number, hy: number, width: number): number {
   return row * width + Math.floor((hx - (row % HALF_CELLS_PER_CELL)) / HALF_CELLS_PER_CELL);
 }
 
+/** The main map's ground as its checks read it: its lattice of node kinds (`groundLatticeOf`) and the
+ *  continents of its nodes, each a pass over the whole map that a holder makes once a terrain. */
+export interface MapGround {
+  readonly lattice: GroundLattice;
+  continents(): Uint32Array;
+}
+
+/** The ground of a `width x height`-cell terrain of `lattice`, its continents made once asked for. */
+export function mapGround(lattice: GroundLattice, width: number, height: number): MapGround {
+  let labels: Uint32Array | null = null;
+  return {
+    lattice,
+    continents: () =>
+      (labels ??= continentLabels(lattice.kinds, width * HALF_CELLS_PER_CELL, height * HALF_CELLS_PER_CELL)),
+  };
+}
+
 /**
- * The checks of the main map's ground, which read its lattice of node kinds (`groundLatticeOf`), a
- * pass over the whole map that the check worker keeps until the terrain changes: fish shoals off the
- * water, units on ground they cannot stand on, as a stroke can leave them, and starts of the seats in
- * use that stand on a land apart from the most of them, or on a scrap of land too small to be one.
+ * The checks of the main map's ground: fish shoals off the water, units on ground they cannot stand
+ * on, as a stroke can leave them, and starts of the seats in use that stand on a land apart from the
+ * most of them, or on a scrap of land too small to be one.
  */
 export function groundFindings(
   map: MapContent,
-  lattice: GroundLattice,
+  ground: MapGround,
   isHeadquarters: HeadquartersTest,
 ): Finding[] {
+  const { lattice } = ground;
   const { terrain, script } = map.main;
   const nodeWidth = terrain.width * HALF_CELLS_PER_CELL;
   const kindAt = (hx: number, hy: number): number | undefined => lattice.kinds[hy * nodeWidth + hx];
@@ -51,12 +68,12 @@ export function groundFindings(
       node: { hx: unit.hx, hy: unit.hy },
     });
   }
-  findings.push(...startsApart(map, lattice, isHeadquarters));
+  findings.push(...startsApart(map, ground, isHeadquarters));
   return findings;
 }
 
 /** The starts of the seats in use on a land apart from the land most starts share. */
-function startsApart(map: MapContent, lattice: GroundLattice, isHeadquarters: HeadquartersTest): Finding[] {
+function startsApart(map: MapContent, ground: MapGround, isHeadquarters: HeadquartersTest): Finding[] {
   const { terrain, script } = map.main;
   const starts = script.seats.flatMap((entry) => {
     const headquarters =
@@ -65,7 +82,7 @@ function startsApart(map: MapContent, lattice: GroundLattice, isHeadquarters: He
   });
   if (starts.length < 2) return [];
   const nodeWidth = terrain.width * HALF_CELLS_PER_CELL;
-  const labels = continentLabels(lattice.kinds, nodeWidth, terrain.height * HALF_CELLS_PER_CELL);
+  const labels = ground.continents();
   const landOf = (start: { readonly hx: number; readonly hy: number }) =>
     labels[start.hy * nodeWidth + start.hx] ?? NO_CONTINENT;
   const shared = new Map<number, number>();

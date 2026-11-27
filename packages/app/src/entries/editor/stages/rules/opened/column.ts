@@ -28,8 +28,7 @@ import {
   pluralForm,
 } from '../../../../../i18n/index.js';
 import { nodeBounds } from '../../../../../view/picking.js';
-import { editorSeats } from '../../../check/refusal-notice.js';
-import { rowSentence } from '../../../check/sentence.js';
+import { editorSeats, rowSentence } from '../../../check/sentence.js';
 import type { GameSoundPlayer } from '../../../shell/game-sound.js';
 import type { ContentChoices } from '../addons/choices.js';
 import type { GuardedMap, RuleMarks } from '../map-marks.js';

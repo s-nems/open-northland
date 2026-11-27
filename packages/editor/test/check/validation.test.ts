@@ -8,8 +8,8 @@ import { CONTENT_NAMES, SUB_MAP } from '../fixtures/map.js';
 import { playersScript, seatRow } from '../fixtures/players.js';
 import { openWithScript, rulesScript } from '../fixtures/rules.js';
 
-const findingsOf = (model: MapModel): Finding[] =>
-  gameStageFindings(model, CONTENT_NAMES, (scope) => decodedTerrainOf(scope.terrain));
+const findingsOf = (model: MapModel): readonly Finding[] =>
+  gameStageFindings(model, CONTENT_NAMES, (scope) => decodedTerrainOf(scope.terrain)).findings;
 
 const rowsOf = (model: MapModel, check: Finding['check']) =>
   findingsOf(model)
@@ -17,22 +17,22 @@ const rowsOf = (model: MapModel, check: Finding['check']) =>
     .map(({ subject, stage, fix, message }) => ({ subject, stage, fix, message }));
 
 describe('game stage findings', () => {
-  it('leads each field a deleted seat emptied to its rule line, in the game words', () => {
+  it('leads each field a deleted seat emptied to its rule line, and names the field by its kind', () => {
     const { model } = openWithScript(rulesScript());
     commitSeatDeletion(model, createHistory(), deleteSeat(model, 1));
-    const fill = (rule: string, number: number, index: number) => ({
+    const fill = (rule: string, number: number, index: number, field: string) => ({
       subject: { subMap: null, thing: { kind: 'id', id: rule } },
       stage: 'rules',
       fix: {
         label: { key: 'check.fix.fill.actions', params: { number, index } },
         to: { kind: 'rule', rule, line: { list: 'actions', index: index - 1 } },
       },
-      message: { key: 'references.emptyField', params: {} },
+      message: { key: 'check.problems.blocks.emptyField', params: { field } },
     });
     expect(rowsOf(model, 'references.emptyField')).toEqual([
-      fill('r2', 2, 1),
-      fill('r2', 2, 2),
-      fill('r5', 5, 3),
+      fill('r2', 2, 1, 'otherPlayer'),
+      fill('r2', 2, 2, 'player'),
+      fill('r5', 5, 3, 'point'),
     ]);
   });
 

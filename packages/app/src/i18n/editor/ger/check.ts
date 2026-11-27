@@ -60,20 +60,17 @@ export const check = {
     saveDraft: 'In Datei speichern (Entwurf)',
     tip: 'Eine Datei mit der ganzen Karte: ihren Unterkarten, Bildern und Aufnahmen.',
   },
-  gameRefusals: {
-    title: 'Das Spiel lädt diese Karte nicht:',
-    openUnfilled: 'Leere Felder zeigen',
-    openSeat: 'Spieler zeigen',
-    openRoster: 'Spieler hinzufügen',
-    openPlan: 'Computerplan zeigen',
-    emptyPlan: 'Der Computerplan von Spieler {seat} ({name}) hat ein leeres Feld.',
-  },
   steps: {
     intended: 'als „So gewollt“ markiert',
     unmarked: 'Markierung „So gewollt“ entfernt',
   },
-  intendedFull: 'Die Karte fasst keine weiteren Markierungen „So gewollt“. Entferne eine, um eine neue zu setzen.',
+  intendedFull:
+    'Die Karte fasst keine weiteren Markierungen „So gewollt“. Entferne eine, um eine neue zu setzen.',
   moreLinks: 'Und {count} weitere: Geh sie mit F8 oder „Nächstes“ durch.',
+  notRun:
+    'Die Prüfung, ob das Spiel die Karte lädt, ist nicht gelaufen. Die Liste zeigt, was der Editor selbst geprüft hat; nach der nächsten Änderung versucht er es erneut.',
+  omitted:
+    'Das Spiel hat nur einen Teil der Hinweise aufgezählt (mindestens {count} ausgelassen). Behebe die in der Liste, dann erscheinen die nächsten.',
   fix: {
     rule: 'Regel #{number} öffnen',
     namedRule: 'Regel #{number} „{label}“ öffnen',
@@ -107,10 +104,13 @@ export const check = {
       demobilizedStart: '„Start ohne Heer“ öffnen',
       mode: '„Modus dieser Karte“ öffnen',
     },
+    plan: 'Computerplan von Spieler {seat} zeigen',
+    fillPlan: 'Computerplan von Spieler {seat} ergänzen',
   },
   problems: {
     players: {
-      unlistedSeat: 'Die Karte nennt Spieler {seat}, den es auf ihr nicht gibt. Das Spiel übergeht alles, was ihn betrifft.',
+      unlistedSeat:
+        'Die Karte nennt Spieler {seat}, den es auf ihr nicht gibt. Das Spiel übergeht alles, was ihn betrifft.',
       addPlayers: 'Spieler hinzufügen: Auf dieser Karte spielt noch niemand.',
       placeStarts: 'Startpunkte der Spieler setzen: wo jeder mit seinem Hauptquartier beginnt.',
       computerWithoutUnit: {
@@ -123,9 +123,12 @@ export const check = {
         few: '{count} Spieler, die ein Mensch nehmen kann, haben im Gefecht Einheiten, aber kein Hauptquartier, von dem ein Spiel meist beginnt.',
         many: '{count} Spieler, die ein Mensch nehmen kann, haben im Gefecht Einheiten, aber kein Hauptquartier, von dem ein Spiel meist beginnt.',
       },
-      closedWithUnits: 'Spieler {seat} ({seatName}) ist geschlossen, hat aber Einheiten auf der Karte ({units}). Nichts davon erscheint im Spiel.',
-      closedNamedByRules: 'Spieler {seat} ({seatName}) ist geschlossen, aber Regeln nutzen ihn ({rules}). Diese Regeln finden keine seiner Leute oder Gebäude.',
-      offerAtNoComputer: 'Spieler {seat} ({seatName}) hat Handelsangebote, aber das Spiel handelt nur in Gebäuden von Spielern, die der Computer steuert: Diese Angebote wirken nicht.',
+      closedWithUnits:
+        'Spieler {seat} ({seatName}) ist geschlossen, hat aber Einheiten auf der Karte ({units}). Nichts davon erscheint im Spiel.',
+      closedNamedByRules:
+        'Spieler {seat} ({seatName}) ist geschlossen, aber Regeln nutzen ihn ({rules}). Diese Regeln finden keine seiner Leute oder Gebäude.',
+      offerAtNoComputer:
+        'Spieler {seat} ({seatName}) hat Handelsangebote, aber das Spiel handelt nur in Gebäuden von Spielern, die der Computer steuert: Diese Angebote wirken nicht.',
       keptLobbyRows: {
         one: '{count} Zeile der Raumeinstellungen kam unverändert aus dem Original: Der Editor zeigt und ändert sie nicht.',
         few: '{count} Zeilen der Raumeinstellungen kamen unverändert aus dem Original: Der Editor zeigt und ändert sie nicht.',
@@ -178,10 +181,14 @@ export const check = {
         few: '{count} Orte liegen außerhalb der Karte: Die Regeln, die sie nutzen, finden dort nichts.',
         many: '{count} Orte liegen außerhalb der Karte: Die Regeln, die sie nutzen, finden dort nichts.',
       },
-      endingFolderGone: 'Der Regelordner, den der Editor für das Spielende geschrieben hat, ist weg: Die Wahl unter „Wie das Spiel endet“ hat keine eigenen Regeln mehr.',
-      noWayToWin: 'Keine Regel, die das Spiel ausführt, bringt einen Sieg: Das Spiel lädt die Karte, aber niemand kann sie gewinnen.',
-      endingWaiting: 'Das Spielende wartet auf Spieler: Seine Regel entsteht, sobald die Karte einen menschlichen Spieler und einen Gegenüber hat.',
-      endingOutdated: 'Die Regeln des Spielendes wurden für eine andere Kartenart oder andere Spieler geschrieben, als diese Karte jetzt hat: Wähle das Spielende neu.',
+      endingFolderGone:
+        'Der Regelordner, den der Editor für das Spielende geschrieben hat, ist weg: Die Wahl unter „Wie das Spiel endet“ hat keine eigenen Regeln mehr.',
+      noWayToWin:
+        'Keine Regel, die das Spiel ausführt, bringt einen Sieg: Das Spiel lädt die Karte, aber niemand kann sie gewinnen.',
+      endingWaiting:
+        'Das Spielende wartet auf Spieler: Seine Regel entsteht, sobald die Karte einen menschlichen Spieler und einen Gegenüber hat.',
+      endingOutdated:
+        'Die Regeln des Spielendes wurden für eine andere Kartenart oder andere Spieler geschrieben, als diese Karte jetzt hat: Wähle das Spielende neu.',
       neverSwitchedOn: {
         one: '{count} Regel ist zu Beginn aus, und keine andere Regel schaltet sie ein: Sie greift nie.',
         few: '{count} Regeln sind zu Beginn aus, und keine andere Regel schaltet sie ein: Sie greifen nie.',
@@ -247,12 +254,16 @@ export const check = {
       },
     },
     terrain: {
-      unknownMaterial: 'Die Karte nennt den Boden „{name}“, den diese Spielversion nicht kennt: Der Editor wählt dafür keine Muster und Übergänge.',
-      unknownPattern: 'Die Karte nutzt das Bodenmuster „{name}“, das diese Spielversion nicht kennt: Das Spiel zeigt diese Felder anders, und man läuft darüber wie über gewöhnliches Land.',
-      unknownTransition: 'Die Karte nutzt den Bodenübergang „{name}“, den diese Spielversion nicht kennt: Das Spiel zeichnet ihn nicht.',
+      unknownMaterial:
+        'Die Karte nennt den Boden „{name}“, den diese Spielversion nicht kennt: Der Editor wählt dafür keine Muster und Übergänge.',
+      unknownPattern:
+        'Die Karte nutzt das Bodenmuster „{name}“, das diese Spielversion nicht kennt: Das Spiel zeigt diese Felder anders, und man läuft darüber wie über gewöhnliches Land.',
+      unknownTransition:
+        'Die Karte nutzt den Bodenübergang „{name}“, den diese Spielversion nicht kennt: Das Spiel zeichnet ihn nicht.',
     },
     objects: {
-      unknownObjectType: 'Die Karte setzt das Objekt „{name}“, das diese Spielversion nicht kennt: Das Spiel setzt es nicht.',
+      unknownObjectType:
+        'Die Karte setzt das Objekt „{name}“, das diese Spielversion nicht kennt: Das Spiel setzt es nicht.',
       fishOffWater: {
         one: '{count} Fischschwarm liegt außerhalb des Wassers: Kein Fischer fängt ihn.',
         few: '{count} Fischschwärme liegen außerhalb des Wassers: Kein Fischer fängt sie.',
@@ -269,6 +280,18 @@ export const check = {
         one: '{count} Markierung „So gewollt“ betrifft etwas, das es auf der Karte nicht mehr gibt: Sie markiert nichts.',
         few: '{count} Markierungen „So gewollt“ betreffen etwas, das es auf der Karte nicht mehr gibt: Sie markieren nichts.',
         many: '{count} Markierungen „So gewollt“ betreffen etwas, das es auf der Karte nicht mehr gibt: Sie markieren nichts.',
+      },
+    },
+    blocks: {
+      emptyField: {
+        one: 'In den Regeln ist {count} Feld „{field}“ leer (Regeln mit solchen Feldern: {subjects}). Das Spiel lädt die Karte erst, wenn du es ausfüllst.',
+        few: 'In den Regeln sind {count} Felder „{field}“ leer (Regeln mit solchen Feldern: {subjects}). Das Spiel lädt die Karte erst, wenn du sie ausfüllst.',
+        many: 'In den Regeln sind {count} Felder „{field}“ leer (Regeln mit solchen Feldern: {subjects}). Das Spiel lädt die Karte erst, wenn du sie ausfüllst.',
+      },
+      emptyPlanField: {
+        one: 'Der Computerplan von Spieler {seat} ({seatName}) hat {count} leeres Feld. Das Spiel lädt die Karte erst, wenn du es ausfüllst.',
+        few: 'Der Computerplan von Spieler {seat} ({seatName}) hat {count} leere Felder. Das Spiel lädt die Karte erst, wenn du sie ausfüllst.',
+        many: 'Der Computerplan von Spieler {seat} ({seatName}) hat {count} leere Felder. Das Spiel lädt die Karte erst, wenn du sie ausfüllst.',
       },
     },
   },

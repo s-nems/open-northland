@@ -63,7 +63,9 @@ function toward(stage: StageId): FixPlace {
 }
 
 /** The map's rows as a list the test edits, marks moving a warning to the intended section. */
-type TestProblems = Pick<MapProblems, 'rows' | 'setIntended'> & { list: ProblemRow[] };
+type TestProblems = Pick<MapProblems, 'rows' | 'blocking' | 'setIntended' | 'health'> & {
+  list: ProblemRow[];
+};
 
 function problemsOf(initial: ProblemRow[]): TestProblems {
   return {
@@ -71,6 +73,10 @@ function problemsOf(initial: ProblemRow[]): TestProblems {
     rows() {
       return [...this.list];
     },
+    async blocking() {
+      return this.list.filter((row) => row.blocksPlay);
+    },
+    health: () => ({ omitted: 0, failed: false }),
     setIntended(target, intended) {
       this.list = this.list.map((each) =>
         each === target ? { ...each, section: intended ? 'intended' : 'warning' } : each,
@@ -81,19 +87,26 @@ function problemsOf(initial: ProblemRow[]): TestProblems {
 }
 
 /** The stage where the shell puts it: an open stage whose change reads the rows again, the trail, toasts
- *  and the camera's centre. The shell's keys reach `step`, which `keys.test.ts` covers. */
-async function shellAround(problems: TestProblems, opening: StageId) {
+ *  and the camera's centre; a fix opened hands the keyboard to `field` when given. The shell's keys
+ *  reach `step`, which `keys.test.ts` covers. */
+async function shellAround(problems: TestProblems, opening: StageId, field?: HTMLElement) {
   const words = await editorWordsWithFold();
   let stage = opening;
   let centre: { x: number; y: number } | null = null;
   const toasts: string[] = [];
+  const cleared: Element[] = [];
   const shown: ProblemSubject[] = [];
   const openStage = (next: StageId): void => {
     stage = next;
     check.refresh();
     trail.stageOpened(next);
   };
-  const trail = createTrail(words.shell, (id) => words[id].name, openStage);
+  const trail = createTrail(
+    words.shell,
+    (id) => words[id].name,
+    openStage,
+    () => undefined,
+  );
   const check = createCheckStage({
     words,
     problems,
@@ -104,18 +117,23 @@ async function shellAround(problems: TestProblems, opening: StageId) {
     camera: { centreOn: (x, y) => (centre = { x, y }), uncoveredView: () => VIEW },
     trail,
     toast: (text) => toasts.push(text),
+    clearOfToast: (target) => cleared.push(target),
     stage: () => stage,
     openStage,
-    show: (finding) => shown.push(finding.subject),
+    show: (finding) => {
+      shown.push(finding.subject);
+      field?.focus();
+    },
     showProblems: () => check.refresh(),
   });
-  document.body.append(check.element, check.marker, trail.element);
+  document.body.append(check.element, check.marker, trail.element, ...(field === undefined ? [] : [field]));
   check.refresh();
   const buttonIn = (root: Element, name: string): HTMLButtonElement | undefined =>
     [...root.querySelectorAll('button')].find((node) => node.textContent === name);
   return {
     check,
     toasts,
+    cleared,
     shown,
     problems,
     stage: () => stage,
@@ -186,6 +204,19 @@ describe('the Check stage', () => {
       'players',
       true,
       [],
+    ]);
+  });
+
+  it('leaves the keyboard on the field a fix opened, as „Następny” does', async () => {
+    const field = document.createElement('input');
+    const shell = await shellAround(problemsOf([row('blocks', 'players', 'noStart')]), 'check', field);
+    const fix = shell.listButton('test.fix-noStart-0');
+    fix?.focus();
+    fix?.click();
+    expect([shell.stage(), document.activeElement === field, shell.cleared]).toEqual([
+      'players',
+      true,
+      [field],
     ]);
   });
 
@@ -275,6 +306,17 @@ describe('the Check stage', () => {
     shell.listButton('Tak ma być')?.click();
     const rows = shell.check.rows() ?? [];
     expect([rows.map((each) => each.section), countProblems(rows).warnings]).toEqual([['intended'], 0]);
+  });
+
+  it("says when the game's stages did not run, and how many findings they left out", async () => {
+    const problems = problemsOf([]);
+    const shell = await shellAround({ ...problems, health: () => ({ omitted: 3, failed: true }) }, 'check');
+    expect(
+      [...shell.check.element.querySelectorAll('.editor-check__health')].map((note) => note.textContent),
+    ).toEqual([
+      'Sprawdzenie, czy gra wczyta mapę, nie ruszyło. Lista pokazuje to, co edytor sprawdził sam; spróbuje znowu po następnej zmianie.',
+      'Gra wymieniła tylko część uwag (pominęła co najmniej 3). Popraw te z listy, a pokażą się kolejne.',
+    ]);
   });
 
   it('walks nothing with nothing to fix, and says so', async () => {

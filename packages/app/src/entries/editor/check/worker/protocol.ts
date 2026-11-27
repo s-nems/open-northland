@@ -28,5 +28,11 @@ export type CheckRequest =
     };
 
 export type CheckResponse =
-  | { readonly kind: 'checked'; readonly id: number; readonly findings: readonly Finding[] }
+  | {
+      readonly kind: 'checked';
+      readonly id: number;
+      readonly findings: readonly Finding[];
+      /** At least how many more findings the game's stages found past the most a result lists. */
+      readonly omitted: number;
+    }
   | { readonly kind: 'failed'; readonly id: number; readonly message: string };

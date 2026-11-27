@@ -1,4 +1,3 @@
-import type { GroundLattice } from '@open-northland/data';
 import {
   type DecodedTerrain,
   type GroundTable,
@@ -6,7 +5,13 @@ import {
   groundTable,
   type MapContentNames,
 } from '@open-northland/data/map-format';
-import { gameStageFindings, groundFindings } from '@open-northland/editor/check';
+import {
+  type GameStageFindings,
+  gameStageFindings,
+  groundFindings,
+  type MapGround,
+  mapGround,
+} from '@open-northland/editor/check';
 import { decodedTerrainOf, type EditorTerrain, type MapContent } from '@open-northland/editor/model';
 import type { HeadquartersTest } from '@open-northland/editor/players';
 import { changed } from '../../save/changes.js';
@@ -24,10 +29,10 @@ interface Session {
   readonly names: MapContentNames;
   readonly ground: GroundTable;
   readonly isHeadquarters: HeadquartersTest;
-  /** Each terrain in the format's form and its ground lattice, until a change puts another terrain in
-   *  its scope. */
+  /** Each terrain in the format's form and its ground, until a change puts another terrain in its
+   *  scope. */
   readonly decoded: WeakMap<EditorTerrain, DecodedTerrain>;
-  readonly lattices: WeakMap<EditorTerrain, GroundLattice>;
+  readonly grounds: WeakMap<EditorTerrain, MapGround>;
 }
 
 /**
@@ -48,27 +53,34 @@ export function serveChecks(port: CheckPort): void {
         ground: groundTable(ground),
         isHeadquarters: (house, level) => keys.has(`${house}${HEADQUARTERS_KEY_JOIN}${level}`),
         decoded: new WeakMap(),
-        lattices: new WeakMap(),
+        grounds: new WeakMap(),
       };
       return;
     }
     try {
       if (session === null) throw new Error('a check was asked for before its map');
       for (const change of data.changes) session.map = changed(session.map, change);
-      port.postMessage({ kind: 'checked', id: data.id, findings: findingsOf(session) });
+      const { findings, omitted } = findingsOf(session);
+      port.postMessage({ kind: 'checked', id: data.id, findings, omitted });
     } catch (error) {
       port.postMessage({ kind: 'failed', id: data.id, message: String(error) });
     }
   };
 }
 
-function findingsOf({ map, names, ground, isHeadquarters, decoded, lattices }: Session) {
+function findingsOf({ map, names, ground, isHeadquarters, decoded, grounds }: Session): GameStageFindings {
   const stages = gameStageFindings(map, names, ({ terrain }) => held(decoded, terrain, decodedTerrainOf));
-  const { terrain } = map.main;
-  const lattice = held(lattices, terrain, ({ width, height, names: { patterns }, lanes }) =>
-    groundLatticeOf(width, height, { patterns, a: lanes.groundA, b: lanes.groundB }, ground),
+  const heldGround = held(grounds, map.main.terrain, ({ width, height, names: { patterns }, lanes }) =>
+    mapGround(
+      groundLatticeOf(width, height, { patterns, a: lanes.groundA, b: lanes.groundB }, ground),
+      width,
+      height,
+    ),
   );
-  return [...stages, ...groundFindings(map, lattice, isHeadquarters)];
+  return {
+    findings: [...stages.findings, ...groundFindings(map, heldGround, isHeadquarters)],
+    omitted: stages.omitted,
+  };
 }
 
 /** What `make` makes of `terrain`, made once a terrain. */

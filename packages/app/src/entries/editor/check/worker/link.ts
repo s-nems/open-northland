@@ -18,15 +18,21 @@ export interface GameStageCheck {
   readonly findings: readonly Finding[];
   /** The model's generation the last answer read; null before the first. */
   readonly checkedAt: number | null;
+  /** At least how many more findings the last answer's stages found past the most a result lists. */
+  readonly omitted: number;
+  /** Whether the last check did not run: the worker could not start, could not be posted to, failed
+   *  or died. The findings stay those of the last answer. */
+  readonly failed: boolean;
   /** Asks for the map as it stands now and resolves once that answer is in, or failed. */
   check(): Promise<void>;
   dispose(): void;
 }
 
 /**
- * The game's stages and the checks of the ground over `model` against `content`, off the page's thread. Each request posts only what
- * changed since the one before, and a worker that died is started again with the map as it stands. A
- * failed check keeps the last findings.
+ * The game's stages and the checks of the ground over `model` against `content`, off the page's
+ * thread. Each request posts only what changed since the one before, and a worker that died is
+ * started again with the map as it stands. A check that cannot run leaves the editor as it was: it
+ * keeps the last findings and says it failed.
  */
 export function createGameStageCheck(
   model: MapModel,
@@ -38,6 +44,8 @@ export function createGameStageCheck(
   let nextId = 0;
   let findings: readonly Finding[] = [];
   let checkedAt: number | null = null;
+  let omitted = 0;
+  let failed = false;
   const pending = new Map<number, { readonly at: number; readonly settle: () => void }>();
 
   const connected = (): CheckLink => {
@@ -49,14 +57,16 @@ export function createGameStageCheck(
         const waiting = pending.get(response.id);
         pending.delete(response.id);
         if (waiting === undefined) return;
+        failed = response.kind === 'failed';
         if (response.kind === 'checked') {
-          findings = response.findings;
+          ({ findings, omitted } = response);
           checkedAt = waiting.at;
         } else diag.warn('content', 'the map check failed', { message: response.message });
         waiting.settle();
       },
       (error) => {
         diag.warn('content', 'the map check worker died', { message: error.message });
+        failed = true;
         if (link === opened) link = null;
         opened.close();
         for (const { settle } of pending.values()) settle();
@@ -75,15 +85,32 @@ export function createGameStageCheck(
     get checkedAt() {
       return checkedAt;
     },
+    get omitted() {
+      return omitted;
+    },
+    get failed() {
+      return failed;
+    },
     check() {
-      const opened = connected();
       const id = nextId++;
       const at = model.generation;
-      const changes = changesOf(model, model.edited(postedAt));
-      postedAt = at;
       return new Promise((resolve) => {
-        pending.set(id, { at, settle: resolve });
-        opened.post({ kind: 'check', id, changes });
+        try {
+          const opened = connected();
+          const changes = changesOf(model, model.edited(postedAt));
+          pending.set(id, { at, settle: resolve });
+          opened.post({ kind: 'check', id, changes });
+          postedAt = at;
+        } catch (error) {
+          // A build whose worker the host dropped, or a post the browser refused: the next check
+          // starts a worker with the map as it stands.
+          diag.warn('content', 'the map check did not run', { error: String(error) });
+          pending.delete(id);
+          link?.close();
+          link = null;
+          failed = true;
+          resolve();
+        }
       });
     },
     dispose() {

@@ -33,6 +33,8 @@ export type FixPlace =
   | { readonly kind: 'group'; readonly group: GroupId }
   | { readonly kind: 'place'; readonly place: PointId | AreaId | SquareId }
   | { readonly kind: 'seat'; readonly seat: Seat }
+  /** A field of the seat's computer plan, by its path in the plan. */
+  | { readonly kind: 'plan'; readonly seat: Seat; readonly path: readonly (string | number)[] }
   | { readonly kind: 'players' }
   /** A unit on the map, in the stage of its owner: a seat's in Gracze, the wild's in Obiekty. */
   | { readonly kind: 'unit'; readonly unit: UnitId; readonly stage: 'players' | 'objects' }
@@ -55,6 +57,7 @@ export function stageOfFix(to: FixPlace): StageId {
     case 'place':
       return 'rules';
     case 'seat':
+    case 'plan':
     case 'players':
       return 'players';
     case 'text':

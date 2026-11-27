@@ -76,11 +76,12 @@ and view state are not undo steps.
   time; a new one replaces the old. It leaves after 4.2 s, or 7 s when it carries an action („Cofnij”
   or „Przywróć”). A toast carries no other navigation, but one: after deleting a player, „Pokaż reguły
   do uzupełnienia (N)” beside „Cofnij”, which a standing line of the Players stage repeats. A toast is
-  never the only place where a result is stated.
+  never the only place where a result is stated, and never covers the control a step of Sprawdzenie
+  lands on: the stage scrolls that control clear of it.
 - The trail is one fixed slot in the status bar, right of the problem summary. It answers "where did I
   come from" and holds at most one entry: a bold label, optional actions, the way back and a close
   button. A new trail replaces the old. It leaves when the author uses the way back, closes it, or
-  returns to its origin stage by any other way. Forms: „Sprawdzenie 9 z 13 · Poprzedni · Następny ·
+  returns to its origin stage by any other way; closed, it hands the keyboard to the open stage. Forms: „Sprawdzenie 9 z 13 · Poprzedni · Następny ·
   Wróć do listy”; „Otwarto etap Obiekty · Wróć do: Reguły”; „Cofnięto na etapie Teren · Wróć do:
   Teksty i pliki”; „Teksty reguł · Wróć do: Teksty i pliki”; „Nowa strona odprawy · Wróć do: Reguły”.
   The way back restores the selection and the tab the author left.
@@ -286,7 +287,8 @@ starts open from 1500 px window width and closed below. Selecting a point, an ar
 unless the author has hidden it by hand in this session. Opening a rule never moves the layout.
 
 **„Zagraj”.** Blocked exactly by the „Blokuje grę” rows, which are exactly the game's refusals
-(FORMAT.md "Validation", stages 1 to 10, among them a seat a person may take that owns no unit). Never by
+(FORMAT.md "Validation" stages 5 to 10 over the open documents, among them a seat a person may take that
+owns no unit; stages 1 to 4 hold for any map the editor opened, and a save checks them all). Never by
 warnings, a missing description or a missing translation. The
 refusal dialog „Na tej mapie nie da się jeszcze zagrać” lists those rows, each with its fix button, and
 „Otwórz Sprawdzenie”. Otherwise „Zagraj na tej mapie” explains that the editor saves and opens the
@@ -928,8 +930,8 @@ osady”, or „tam, gdzie postawi je komputer” while the computer runs its ar
 seats"). A number past the plan's
 offered range is taken on a second „Gotowe”. The map pane draws the places the plan names, and a place
 slot's „Wskaż na mapie nowy obszar” picks a new one there. „Do uzupełnienia: 2 pola” stands under the
-header while a field is empty, with „Pokaż pierwsze”; the standing notice „Gra nie wczyta tej mapy”
-opens the plan on that field.
+header while a field is empty, with „Pokaż pierwsze”; the „Blokuje grę” row of Sprawdzenie opens the
+plan on that field.
 
 ### Porównanie startów
 
@@ -1473,7 +1475,7 @@ export note and „Zapisz do pliku” or „Zapisz do pliku (wersja robocza)”.
 
 | Section | Meaning |
 | --- | --- |
-| „Blokuje grę” | the game refuses the map: exactly FORMAT.md "Validation" stages 1 to 10, one row per refusal. Export gives a draft the game lists greyed out with the reason. These rows, and only these, stop „Zagraj” |
+| „Blokuje grę” | the game refuses the map: exactly FORMAT.md "Validation" stages 5 to 10 over the open documents (stages 1 to 4 hold for any map the editor opened, and a save checks them all), one row per refusal. Export gives a draft the game lists greyed out with the reason. These rows, and only these, stop „Zagraj” |
 | „Warto sprawdzić” | warnings; each has „Tak ma być” |
 | „Do zrobienia przed pierwszą grą” | grey steps while the map has no player yet: add players, place their starts, write a description. They stand in for the „Blokuje grę” rows the Playable stage would give, so they stop „Zagraj” too; once a player exists, a seat a person may take that owns no unit is a „Blokuje grę” row. A missing description stays a grey step and never stops „Zagraj” |
 | „Zamierzone” | warnings marked as intended: dimmed, out of the count, stored in the map, with „Cofnij oznaczenie” |

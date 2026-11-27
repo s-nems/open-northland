@@ -156,7 +156,8 @@ function tableIndex(check: CheckId): number {
   return index;
 }
 
-function markKey(mark: IntendedMark): string {
+/** What tells two marks apart: their check and their subject. */
+export function markKey(mark: IntendedMark): string {
   return `${mark.check}\n${mark.subject}`;
 }
 

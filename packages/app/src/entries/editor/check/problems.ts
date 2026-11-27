@@ -6,6 +6,7 @@ import {
   type IntendedMark,
   intendedMark,
   intendedMarksToSave,
+  markKey,
   type ProblemRow,
 } from '@open-northland/editor/check';
 import { commitDocumentEdit, type History } from '@open-northland/editor/history';
@@ -26,11 +27,19 @@ export interface MapProblems {
   rows(): readonly ProblemRow[];
   /** The rows once the game's stages read the map as it stands. */
   settled(): Promise<readonly ProblemRow[]>;
+  /** The settled rows that block play: the game's refusals and the first steps that stand in for
+   *  them, which „Zagraj”, the file's draft mark and the stage's foot all read. */
+  blocking(): Promise<readonly ProblemRow[]>;
   /** Mark every finding of a warning row intended, or take the marks back, as one step; false when
    *  the map holds as many marks as the format keeps. */
   setIntended(row: ProblemRow, intended: boolean): boolean;
-  /** The marks of `intended` a save keeps: those whose warning still fires, each once. */
+  /** The marks of `intended` a save keeps: those whose warning still fires, each once. A mark of the
+   *  game's stages or the ground stays while their last answer read an older map, failed or listed
+   *  fewer findings than it found. */
   keptMarks(intended: readonly IntendedMark[]): readonly IntendedMark[];
+  /** What the list says beside its rows: how many findings the game's stages found past those they
+   *  list, and whether their last check did not run. */
+  health(): { readonly omitted: number; readonly failed: boolean };
   /** `changed` hears each answer of the game's stages. */
   listen(changed: () => void): () => void;
   dispose(): void;
@@ -44,8 +53,6 @@ export interface MapProblemsDeps {
   readonly game: GameStageCheck;
 }
 
-const markKey = (mark: IntendedMark): string => `${mark.check}\n${mark.subject}`;
-
 /**
  * The problems of `model`. A change marks the editor's checks that read its parts, and once the map
  * rests the game's stages read it in their worker; the rows are built again only when either has
@@ -54,6 +61,8 @@ const markKey = (mark: IntendedMark): string => `${mark.check}\n${mark.subject}`
 export function createMapProblems(deps: MapProblemsDeps): MapProblems {
   const { model, game } = deps;
   const checker = createProblemChecker(deps.checks);
+  /** The checks run on the page, whose marks a save may judge whatever the worker answered. */
+  const pageIds: ReadonlySet<string> = new Set(deps.checks.flatMap((check) => check.ids));
   const listeners = new Set<() => void>();
   let due: ReturnType<typeof setTimeout> | undefined;
   let running: Promise<void> | null = null;
@@ -92,14 +101,16 @@ export function createMapProblems(deps: MapProblemsDeps): MapProblems {
     return built.rows;
   };
 
+  const settled = async (): Promise<readonly ProblemRow[]> => {
+    for (let tries = 0; tries < SETTLE_TRIES && game.checkedAt !== model.generation; tries++) {
+      await (running !== null && due === undefined ? running : check());
+    }
+    return rows();
+  };
   return {
     rows,
-    async settled() {
-      for (let tries = 0; tries < SETTLE_TRIES && game.checkedAt !== model.generation; tries++) {
-        await (running !== null && due === undefined ? running : check());
-      }
-      return rows();
-    },
+    settled,
+    blocking: async () => (await settled()).filter((row) => row.blocksPlay),
     setIntended(row, intended) {
       const { meta } = model;
       const marks = row.findings.map((finding) => intendedMark(finding.check, finding.subject));
@@ -117,7 +128,15 @@ export function createMapProblems(deps: MapProblemsDeps): MapProblems {
       });
       return true;
     },
-    keptMarks: (intended) => intendedMarksToSave([...game.findings, ...checker.refresh(model)], intended),
+    keptMarks(intended) {
+      const page = checker.refresh(model);
+      if (game.checkedAt === model.generation && !game.failed && game.omitted === 0)
+        return intendedMarksToSave([...game.findings, ...page], intended);
+      const kept = new Set(intendedMarksToSave(page, intended).map(markKey));
+      const unique = new Map(intended.map((mark) => [markKey(mark), mark]));
+      return [...unique.values()].filter((mark) => !pageIds.has(mark.check) || kept.has(markKey(mark)));
+    },
+    health: () => ({ omitted: game.omitted, failed: game.failed }),
     listen(changed) {
       listeners.add(changed);
       return () => listeners.delete(changed);

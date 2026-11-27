@@ -50,20 +50,16 @@ export const check = {
     saveDraft: 'Zapisz do pliku (wersja robocza)',
     tip: 'Jeden plik z całą mapą: jej mapami podrzędnymi, obrazami i nagraniami.',
   },
-  gameRefusals: {
-    title: 'Gra nie wczyta tej mapy:',
-    openUnfilled: 'Pokaż puste pola',
-    openSeat: 'Pokaż gracza',
-    openRoster: 'Dodaj graczy',
-    openPlan: 'Pokaż plan komputera',
-    emptyPlan: 'Plan komputera gracza {seat} ({name}) ma niewypełnione pole.',
-  },
   steps: {
     intended: 'oznaczenie „Tak ma być”',
     unmarked: 'cofnięcie oznaczenia „Tak ma być”',
   },
   intendedFull: 'Mapa nie zmieści więcej oznaczeń „Tak ma być”. Cofnij któreś, żeby oznaczyć nowe.',
   moreLinks: 'I jeszcze {count}: przejdź po nich klawiszem F8 albo przyciskiem „Następny”.',
+  notRun:
+    'Sprawdzenie, czy gra wczyta mapę, nie ruszyło. Lista pokazuje to, co edytor sprawdził sam; spróbuje znowu po następnej zmianie.',
+  omitted:
+    'Gra wymieniła tylko część uwag (pominęła co najmniej {count}). Popraw te z listy, a pokażą się kolejne.',
   fix: {
     rule: 'Otwórz regułę #{number}',
     namedRule: 'Otwórz regułę #{number} „{label}”',
@@ -97,10 +93,13 @@ export const check = {
       demobilizedStart: 'Otwórz „Start bez wojska”',
       mode: 'Otwórz „Tryb tej mapy”',
     },
+    plan: 'Pokaż plan komputera gracza {seat}',
+    fillPlan: 'Uzupełnij plan komputera gracza {seat}',
   },
   problems: {
     players: {
-      unlistedSeat: 'Mapa wskazuje gracza {seat}, którego na niej nie ma. Gra pominie wszystko, co go dotyczy.',
+      unlistedSeat:
+        'Mapa wskazuje gracza {seat}, którego na niej nie ma. Gra pominie wszystko, co go dotyczy.',
       addPlayers: 'Dodaj graczy: na mapie nie ma jeszcze nikogo, kto by na niej grał.',
       placeStarts: 'Postaw starty graczy: miejsce z kwaterą główną, w którym każdy zaczyna.',
       computerWithoutUnit: {
@@ -113,9 +112,12 @@ export const check = {
         few: '{count} gracze, których może wziąć człowiek, mają na potyczce jednostki, ale nie mają kwatery głównej, od której zwykle zaczyna się grę.',
         many: '{count} graczy, których może wziąć człowiek, ma na potyczce jednostki, ale nie ma kwatery głównej, od której zwykle zaczyna się grę.',
       },
-      closedWithUnits: 'Gracz {seat} ({seatName}) jest zamknięty, a ma na mapie jednostki ({units}). Nic z tego nie powstanie w grze.',
-      closedNamedByRules: 'Gracz {seat} ({seatName}) jest zamknięty, a używają go reguły ({rules}). Te reguły nie znajdą jego ludzi ani budynków.',
-      offerAtNoComputer: 'Gracz {seat} ({seatName}) ma oferty handlowe, ale gra handluje tylko w budynkach graczy, którymi steruje komputer: te oferty nie działają.',
+      closedWithUnits:
+        'Gracz {seat} ({seatName}) jest zamknięty, a ma na mapie jednostki ({units}). Nic z tego nie powstanie w grze.',
+      closedNamedByRules:
+        'Gracz {seat} ({seatName}) jest zamknięty, a używają go reguły ({rules}). Te reguły nie znajdą jego ludzi ani budynków.',
+      offerAtNoComputer:
+        'Gracz {seat} ({seatName}) ma oferty handlowe, ale gra handluje tylko w budynkach graczy, którymi steruje komputer: te oferty nie działają.',
       keptLobbyRows: {
         one: '{count} wiersz ustawień pokoju przeniesiono z oryginału bez zmian: edytor go nie pokazuje ani nie zmienia.',
         few: '{count} wiersze ustawień pokoju przeniesiono z oryginału bez zmian: edytor ich nie pokazuje ani nie zmienia.',
@@ -168,10 +170,14 @@ export const check = {
         few: '{count} miejsca leżą poza mapą: reguły, które ich używają, nic tam nie znajdą.',
         many: '{count} miejsc leży poza mapą: reguły, które ich używają, nic tam nie znajdą.',
       },
-      endingFolderGone: 'Folder reguł, który edytor napisał dla końca gry, zniknął: wybór „Jak kończy się gra” nie ma już swoich reguł.',
-      noWayToWin: 'Żadna reguła, którą gra rozgrywa, nie daje wygranej: gra wczyta mapę, ale nikt jej nie wygra.',
-      endingWaiting: 'Koniec gry czeka na graczy: jego reguła powstanie, gdy na mapie będzie gracz człowiek i ktoś, z kim gra.',
-      endingOutdated: 'Reguły końca gry napisano dla innej mapy albo innych graczy, niż ta mapa ma teraz: wybierz koniec gry jeszcze raz.',
+      endingFolderGone:
+        'Folder reguł, który edytor napisał dla końca gry, zniknął: wybór „Jak kończy się gra” nie ma już swoich reguł.',
+      noWayToWin:
+        'Żadna reguła, którą gra rozgrywa, nie daje wygranej: gra wczyta mapę, ale nikt jej nie wygra.',
+      endingWaiting:
+        'Koniec gry czeka na graczy: jego reguła powstanie, gdy na mapie będzie gracz człowiek i ktoś, z kim gra.',
+      endingOutdated:
+        'Reguły końca gry napisano dla innej mapy albo innych graczy, niż ta mapa ma teraz: wybierz koniec gry jeszcze raz.',
       neverSwitchedOn: {
         one: '{count} reguła jest wyłączona na starcie i żadna inna reguła jej nie włącza: nigdy nie zadziała.',
         few: '{count} reguły są wyłączone na starcie i żadna inna reguła ich nie włącza: nigdy nie zadziałają.',
@@ -237,9 +243,12 @@ export const check = {
       },
     },
     terrain: {
-      unknownMaterial: 'Mapa nazywa podłoże „{name}”, którego ta wersja gry nie zna: edytor nie dobierze dla niego wzorów ani przejść.',
-      unknownPattern: 'Mapa używa wzoru podłoża „{name}”, którego ta wersja gry nie zna: gra pokaże te pola inaczej, a ludzie chodzą po nich jak po zwykłym lądzie.',
-      unknownTransition: 'Mapa używa przejścia podłoża „{name}”, którego ta wersja gry nie zna: gra go nie narysuje.',
+      unknownMaterial:
+        'Mapa nazywa podłoże „{name}”, którego ta wersja gry nie zna: edytor nie dobierze dla niego wzorów ani przejść.',
+      unknownPattern:
+        'Mapa używa wzoru podłoża „{name}”, którego ta wersja gry nie zna: gra pokaże te pola inaczej, a ludzie chodzą po nich jak po zwykłym lądzie.',
+      unknownTransition:
+        'Mapa używa przejścia podłoża „{name}”, którego ta wersja gry nie zna: gra go nie narysuje.',
     },
     objects: {
       unknownObjectType: 'Mapa stawia obiekt „{name}”, którego ta wersja gry nie zna: gra go nie postawi.',
@@ -259,6 +268,18 @@ export const check = {
         one: '{count} oznaczenie „Tak ma być” dotyczy czegoś, czego na mapie już nie ma: nic nie oznacza.',
         few: '{count} oznaczenia „Tak ma być” dotyczą czegoś, czego na mapie już nie ma: nic nie oznaczają.',
         many: '{count} oznaczeń „Tak ma być” dotyczy czegoś, czego na mapie już nie ma: nic nie oznaczają.',
+      },
+    },
+    blocks: {
+      emptyField: {
+        one: 'W regułach jest {count} puste pole „{field}” (reguł z takimi polami: {subjects}). Gra nie wczyta mapy, dopóki go nie uzupełnisz.',
+        few: 'W regułach są {count} puste pola „{field}” (reguł z takimi polami: {subjects}). Gra nie wczyta mapy, dopóki ich nie uzupełnisz.',
+        many: 'W regułach jest {count} pustych pól „{field}” (reguł z takimi polami: {subjects}). Gra nie wczyta mapy, dopóki ich nie uzupełnisz.',
+      },
+      emptyPlanField: {
+        one: 'Plan komputera gracza {seat} ({seatName}) ma {count} puste pole. Gra nie wczyta mapy, dopóki go nie uzupełnisz.',
+        few: 'Plan komputera gracza {seat} ({seatName}) ma {count} puste pola. Gra nie wczyta mapy, dopóki ich nie uzupełnisz.',
+        many: 'Plan komputera gracza {seat} ({seatName}) ma {count} pustych pól. Gra nie wczyta mapy, dopóki ich nie uzupełnisz.',
       },
     },
   },

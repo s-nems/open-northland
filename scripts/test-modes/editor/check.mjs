@@ -1,7 +1,8 @@
 // The Check stage's part of the editor pass: its rows agree with the tabs and the status bar, a draft
-// made by deleting a player that rules name lists what blocks play, each row's way lands on the field
-// to fill with the keyboard there and the trail back to the list, and filling them empties the list
-// and the notice over the map without a reload. The pass then takes its steps back.
+// made by deleting a player that rules name lists what blocks play and „Zagraj” refuses it with those
+// rows, each row's way lands on the field to fill with the keyboard there and the trail back to the
+// list, closing the trail leaves the keyboard on the stage, and filling the fields empties the list
+// without a reload, so „Zagraj” offers the match. The pass then takes its steps back.
 import { frames } from './page.mjs';
 import { PLAYERS_TABS } from './players.mjs';
 import { holdsSoon, keyboardStays } from './steps.mjs';
@@ -10,6 +11,9 @@ import { holdsSoon, keyboardStays } from './steps.mjs';
  *  take one finding off the list, and is not filled to the end. */
 const MOST_FIXES = 12;
 const BLOCKING_ROWS = '.editor-check__list[data-section="blocks"] > li';
+/** The most rows „Zagraj”'s refusal lists, as the editor shows them. */
+const REFUSAL_ROWS = 10;
+const PLAY_DIALOG = 'dialog.editor-dialog[open]';
 
 /** The player the fewest player fields of the rules name, at least one; null when none names one.
  *  Its deletion empties those fields. */
@@ -56,9 +60,23 @@ const counts = () => {
     tabState: tab instanceof HTMLElement ? tab.dataset.state : null,
     tabCount: tab?.textContent ?? '',
     summary: document.querySelector('.editor-summary')?.textContent ?? '',
-    notice: document.querySelector('.editor-refusals')?.hidden === false,
   };
 };
+
+/** Presses „Zagraj” and reads the dialog it opens: its title and the rows of a refusal. Esc closes
+ *  the dialog again. */
+async function playDialog(page) {
+  await page.keyboard.press('F5');
+  const dialog = page.locator(PLAY_DIALOG);
+  await dialog.waitFor();
+  const read = await dialog.evaluate((node) => ({
+    title: node.getAttribute('aria-label') ?? '',
+    rows: node.querySelectorAll('.editor-refusals__row').length,
+  }));
+  await page.keyboard.press('Escape');
+  await dialog.waitFor({ state: 'detached' });
+  return read;
+}
 
 export async function passCheck(pass) {
   const { page, fail, shot, stageTab, innerTab } = pass;
@@ -87,8 +105,10 @@ export async function passCheck(pass) {
   await frames(page);
   const draft = await page.evaluate(counts);
   if (draft.blocks === 0) fail(`check: deleting player ${seat}, whom rules name, blocks nothing`);
-  if (!draft.notice) fail('check: no notice over the map says the game will not load the draft');
   await shot('check-draft');
+  const refused = await playDialog(page);
+  if (refused.rows !== Math.min(draft.blocks, REFUSAL_ROWS))
+    fail(`check: „Zagraj” lists ${refused.rows} rows (${refused.title}), Sprawdzenie ${draft.blocks}`);
 
   const emptied = await page.evaluate(emptyFields);
   let fills = 0;
@@ -110,6 +130,8 @@ export async function passCheck(pass) {
       break;
     }
     await keyboardStays(page, fail, 'check: a blocking row led to its rule');
+    if (await page.evaluate(() => document.activeElement?.classList.contains('editor-trail__text')))
+      fail('check: a blocking row led to its rule with the keyboard on the trail, not the field');
     const trail = (await page.locator('.editor-trail').textContent()) ?? '';
     if (!trail.includes('Sprawdzenie'))
       fail(`check: the trail reads „${trail}”, not the walk of Sprawdzenie`);
@@ -126,16 +148,27 @@ export async function passCheck(pass) {
     const left = await page.evaluate(emptyFields);
     if (left !== emptied - fills)
       fail(`check: ${left} fields stay empty after ${fills} of ${emptied} were filled`);
-    await page.locator('.editor-trail__way:visible', { hasText: 'Wróć do listy' }).click();
-    if ((await stageTab('check').getAttribute('aria-selected')) !== 'true')
-      fail('check: „Wróć do listy” does not lead back to Sprawdzenie');
-    await keyboardStays(page, fail, 'check: back to the list');
+    if (tries === 0) {
+      // Closed, the trail leaves the keyboard on the stage it was on.
+      await page.locator('.editor-trail__close').click();
+      await keyboardStays(page, fail, 'check: the trail closed');
+      await stageTab('check').click();
+    } else {
+      await page.locator('.editor-trail__way:visible', { hasText: 'Wróć do listy' }).click();
+      if ((await stageTab('check').getAttribute('aria-selected')) !== 'true')
+        fail('check: „Wróć do listy” does not lead back to Sprawdzenie');
+      await keyboardStays(page, fail, 'check: back to the list');
+    }
     await frames(page);
   }
   const fixed = await page.evaluate(counts);
   if (emptied <= MOST_FIXES) {
     if (fixed.blocks > 0) fail(`check: ${fixed.blocks} blocking rows stay after ${fills} fields were filled`);
-    if (fixed.notice) fail('check: the notice over the map stays once nothing blocks play');
+    else if (before.blocks === 0) {
+      const offered = await playDialog(page);
+      if (offered.rows > 0 || !offered.title.includes('Zagraj na tej mapie'))
+        fail(`check: once nothing blocks play „Zagraj” opens „${offered.title}” with ${offered.rows} rows`);
+    }
   }
   await shot('check-fixed');
 
