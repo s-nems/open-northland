@@ -79,7 +79,7 @@ export const mapFile = {
     lost: '未轉入',
     kept: '保留為文字',
     keptWhere:
-      '條件行和動作行保留在「{stage}」中各自的規則裡，寫法與舊地圖相同。其餘各行編輯器原樣保存，只是不顯示。',
+      '條件行和動作行保留在「{stage}」中各自的規則裡，寫法與舊地圖相同；其餘各行編輯器原樣保存，只是不顯示。「{check}」會列出這兩類。',
     changed: '轉換時更改',
     recordings: '以 Ogg Opus 格式儲存的旁白錄音：{count} 個，共 {size} MiB。',
     roads: '畫出的道路現在是定居者行走的道路。',

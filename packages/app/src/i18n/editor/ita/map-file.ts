@@ -88,7 +88,7 @@ export const mapFile = {
     lost: 'Non riportato',
     kept: 'Conservato come testo',
     keptWhere:
-      'Le righe di condizione e di azione restano nelle loro regole in «{stage}», scritte come nella vecchia mappa. Le altre righe l’editor le conserva invariate, anche se non le mostra.',
+      'Le righe di condizione e di azione restano nelle loro regole in «{stage}», scritte come nella vecchia mappa; le altre righe l’editor le conserva invariate, anche se non le mostra. «{check}» elenca le une e le altre.',
     changed: 'Cambiato nella conversione',
     recordings: 'Registrazioni della voce salvate in formato Ogg Opus: {count}, in tutto {size} MiB.',
     roads: 'Le strade dipinte ora sono strade su cui camminano i coloni.',

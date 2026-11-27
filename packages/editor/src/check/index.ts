@@ -12,7 +12,7 @@ export {
   type ConversionLoss,
   type ConversionNotes,
   type ConversionRowKind,
-  conversionFindings,
+  conversionCheck,
   conversionNotes,
   conversionText,
 } from './conversion.js';

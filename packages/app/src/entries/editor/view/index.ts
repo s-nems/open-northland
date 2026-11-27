@@ -429,7 +429,7 @@ function mountMapView(
     objects,
     playerChoices: choices,
     regionClipboard: session.regionClipboard,
-    problems: session.problems({ isHeadquarters: choices.isHeadquarters }),
+    problems: session.problems({ isHeadquarters: choices.isHeadquarters }, converted?.notes ?? null),
     world: () => shellWorld,
     units,
     goodIcons: createGoodIconPainter(presentationPack(params), scene.content),

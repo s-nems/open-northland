@@ -4,7 +4,12 @@ import type {
   MapContentNames,
   MetaDocument,
 } from '@open-northland/data/map-format';
-import { type CheckContent, mapChecks } from '@open-northland/editor/check';
+import {
+  type CheckContent,
+  type ConversionNotes,
+  conversionCheck,
+  mapChecks,
+} from '@open-northland/editor/check';
 import { createHistory, type History } from '@open-northland/editor/history';
 import { holdEditorPlace } from '../../../update/watcher.js';
 import { desktopMapsPort } from '../../../view/platform/desktop-bridge.js';
@@ -38,8 +43,9 @@ export interface EditorSession {
   readonly history: History;
   readonly saver: MapSaver;
   /** The map's problems, which the Check stage lists, checked as the map changes against `content`:
-   *  made by the first view that asks, which every later view shares. */
-  problems(content: CheckContent): MapProblems;
+   *  made by the first view that asks, which every later view shares. For a map converted from the
+   *  original format and opened for the first time, `conversion` adds what its conversion lost. */
+  problems(content: CheckContent, conversion: ConversionNotes | null): MapProblems;
   /** The library's worker, which opened a map of the library and makes its copies. */
   readonly library: LibraryClient;
   /** The region „Zaznacz” copied, kept through every view of the map. */
@@ -130,11 +136,11 @@ export function openEditorSession(
     opened,
     history,
     saver,
-    problems(content) {
+    problems(content, conversion) {
       problems ??= createMapProblems({
         model,
         history,
-        checks: mapChecks(model, content),
+        checks: [...mapChecks(model, content), ...(conversion === null ? [] : [conversionCheck(conversion)])],
         game: createGameStageCheck(
           model,
           { names, ground, headquarters: headquartersKeys(names, content.isHeadquarters) },

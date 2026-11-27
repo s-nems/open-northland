@@ -83,7 +83,7 @@ export const mapFile = {
     lost: 'Nie przeniesiono',
     kept: 'Zachowano jako tekst',
     keptWhere:
-      'Linie warunków i działań stoją w swoich regułach w „{stage}”, zapisane tak jak w starej mapie. Pozostałe wiersze edytor przechowuje bez zmian, choć ich nie pokazuje.',
+      'Linie warunków i działań stoją w swoich regułach w „{stage}”, zapisane tak jak w starej mapie; pozostałe wiersze edytor przechowuje bez zmian, choć ich nie pokazuje. „{check}” wymienia jedne i drugie.',
     changed: 'Zmieniono przy konwersji',
     recordings: 'Nagrania lektora zapisane w formacie Ogg Opus: {count}, razem {size} MiB.',
     roads: 'Namalowane drogi są teraz drogami, po których chodzą osadnicy.',

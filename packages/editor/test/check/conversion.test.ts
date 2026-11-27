@@ -1,8 +1,10 @@
 import type { MapDocuments } from '@open-northland/data/map-format';
 import type { ScriptLiftReport } from '@open-northland/map-import';
 import { describe, expect, it } from 'vitest';
-import { conversionFindings, conversionNotes } from '../../src/check/conversion.js';
+import { createProblemChecker } from '../../src/check/checker.js';
+import { conversionCheck, conversionNotes } from '../../src/check/conversion.js';
 import { buildProblemReport } from '../../src/check/report.js';
+import { type MapModel, openMapModel } from '../../src/model/index.js';
 import { openedFixture } from '../fixtures/map.js';
 
 const NOTHING: ScriptLiftReport = { sourceUnits: 0, rawLines: {}, unparsed: {}, dropped: {}, changed: {} };
@@ -14,6 +16,10 @@ const EVERY_LOSS: ScriptLiftReport = {
   dropped: { unitOffMap: 2, buildingOnTakenNode: 1, linkToNothing: 4, unreadTokensCut: 1, repeatedRow: 7 },
   changed: { ruleNeverHolds: 2, tokenCount: 5 },
 };
+
+/** The rows the conversion's check gives a model of the fixture. */
+const rowsOf = (notes: ReturnType<typeof conversionNotes>) =>
+  buildProblemReport(conversionCheck(notes).run(openMapModel(openedFixture().map)), []);
 
 /** The fixture's documents with `edit` applied to its main map. */
 function fixture(edit: (main: MapDocuments['main']) => Partial<MapDocuments['main']> = () => ({})) {
@@ -42,9 +48,9 @@ describe('the notes of a converted map', () => {
     ]);
     // The fixture's terrain has a painted road.
     expect(notes.changed).toEqual([{ kind: 'roads' }, { kind: 'neverHolds', count: 2 }]);
-    const rows = buildProblemReport(conversionFindings(notes), []);
+    // Sprawdzenie's own checks of raw lines and kept rows list the lines kept as text.
+    const rows = rowsOf(notes);
     expect(rows.map((row) => [row.section, row.check, row.message])).toEqual([
-      ['warning', 'rules.convertedAsText', { key: 'check.conversion.keptAsText', params: { count: 6 } }],
       ['warning', 'rules.convertedUnread', { key: 'check.conversion.unreadRows', params: { count: 1 } }],
       ['warning', 'objects.convertedSkipped', { key: 'check.conversion.skippedUnits', params: { count: 3 } }],
       [
@@ -77,7 +83,7 @@ describe('the notes of a converted map', () => {
       { kind: 'noScript', count: 1 },
       { kind: 'noTexts', count: 1 },
     ]);
-    expect(buildProblemReport(conversionFindings(notes), []).map((row) => row.check)).toEqual([
+    expect(rowsOf(notes).map((row) => row.check)).toEqual([
       'players.convertedNoScript',
       'texts.convertedNoTexts',
     ]);
@@ -102,6 +108,25 @@ describe('the notes of a converted map', () => {
       keptAsText: 0,
       changed: [{ kind: 'recordings', count: 2, bytes: 3500 }, { kind: 'roads' }],
     });
-    expect(conversionFindings(notes)).toEqual([]);
+    expect(rowsOf(notes)).toEqual([]);
+  });
+
+  it('are read once, since no edit changes what the conversion lost', () => {
+    const model = openMapModel(openedFixture().map);
+    const check = conversionCheck({ lost: [{ kind: 'skippedUnits', count: 2 }], keptAsText: 0, changed: [] });
+    let runs = 0;
+    const checker = createProblemChecker<MapModel>([
+      {
+        ids: check.ids,
+        run: (read) => {
+          runs += 1;
+          return check.run(read);
+        },
+      },
+    ]);
+    checker.refresh(model);
+    checker.markChanged(['terrain', 'objects', 'units', 'seats', 'rules', 'texts', 'assets']);
+    expect(checker.refresh(model).map((finding) => finding.check)).toEqual(['objects.convertedSkipped']);
+    expect(runs).toBe(1);
   });
 });

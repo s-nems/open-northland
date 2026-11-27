@@ -6,9 +6,10 @@ import type {
   ScriptLiftReport,
   UnparsedReason,
 } from '@open-northland/map-import';
+import type { MapModel } from '../model/index.js';
 import type { CatalogueText } from '../model/message.js';
-import type { Finding } from './checker.js';
-import type { CheckId } from './ids.js';
+import type { Check, Finding } from './checker.js';
+import type { EditorCheckId } from './ids.js';
 
 /**
  * What a copy lacks of the original-format map it was converted from (UI.md "Loading an
@@ -92,9 +93,10 @@ const CHANGED: Readonly<Record<ChangeKind, 'neverHolds' | null>> = {
   ownerless: null,
 };
 
-/** The check each kind of loss, and the lines kept as text last, is a „Warto sprawdzić” row of (UI.md
- *  "Sprawdzenie"), in the order the notes list them. */
-const CONVERSION_CHECKS: Readonly<Record<ConversionRowKind, CheckId>> = {
+/** The check each kind of loss is a „Warto sprawdzić” row of (UI.md "Sprawdzenie"), in the order the
+ *  notes list them. The lines kept as text are no row of it: Sprawdzenie's own checks of raw lines and
+ *  kept rows list them, each leading to its place. */
+const CONVERSION_CHECKS: Readonly<Record<ConversionLoss, EditorCheckId>> = {
   noScript: 'players.convertedNoScript',
   noTexts: 'texts.convertedNoTexts',
   unreadRows: 'rules.convertedUnread',
@@ -102,11 +104,8 @@ const CONVERSION_CHECKS: Readonly<Record<ConversionRowKind, CheckId>> = {
   droppedDetails: 'objects.convertedDetails',
   missingTexts: 'texts.convertedMissingTexts',
   missingPages: 'texts.convertedMissingPages',
-  keptAsText: 'rules.convertedAsText',
 };
-const LOSS_ORDER = (Object.keys(CONVERSION_CHECKS) as ConversionRowKind[]).filter(
-  (kind): kind is ConversionLoss => kind !== 'keptAsText',
-);
+const LOSS_ORDER = Object.keys(CONVERSION_CHECKS) as ConversionLoss[];
 
 /** Adds each reason's count of `counts` to what `table` counts it toward. */
 function tally<Reason extends string>(
@@ -172,17 +171,14 @@ export function conversionText(kind: ConversionRowKind, count: number): Catalogu
   return { key: `check.conversion.${kind}`, params: { count } };
 }
 
-/** Each loss of `notes`, then its lines kept as text, as a „Warto sprawdzić” finding about the whole
- *  map. */
-export function conversionFindings(notes: ConversionNotes): readonly Finding[] {
-  const rows: readonly { readonly kind: ConversionRowKind; readonly count: number }[] = [
-    ...notes.lost,
-    ...(notes.keptAsText > 0 ? [{ kind: 'keptAsText' as const, count: notes.keptAsText }] : []),
-  ];
-  return rows.map(({ kind, count }) => ({
+/** The losses of a map's conversion as a check of its problems: a „Warto sprawdzić” row about the
+ *  whole map for each kind. It reads no part of the map, so it runs once and no edit reruns it. */
+export function conversionCheck(notes: ConversionNotes): Check<MapModel> {
+  const findings: readonly Finding[] = notes.lost.map(({ kind, count }) => ({
     check: CONVERSION_CHECKS[kind],
     subject: { subMap: null, thing: { kind: 'map' } },
     message: conversionText(kind, count),
     fix: null,
   }));
+  return { ids: Object.values(CONVERSION_CHECKS), run: () => findings };
 }

@@ -96,6 +96,7 @@ describe('„Mapa wczytana”', () => {
     expect(lost).not.toContain('jako tekst');
     expect(kept).toContain(': 2.');
     expect(kept).toContain('„Reguły”');
+    expect(kept).toContain('„Sprawdzenie” wymienia');
   });
 
   it('labels the way to a draft’s fix for what it opens, and offers it for a draft alone', () => {

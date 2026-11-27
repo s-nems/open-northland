@@ -75,7 +75,6 @@ export const CHECKS = {
   // which no edit changes.
   'players.convertedNoScript': { severity: 'warning', reads: [] },
   'texts.convertedNoTexts': { severity: 'warning', reads: [] },
-  'rules.convertedAsText': { severity: 'warning', reads: [] },
   'rules.convertedUnread': { severity: 'warning', reads: [] },
   'objects.convertedSkipped': { severity: 'warning', reads: [] },
   'objects.convertedDetails': { severity: 'warning', reads: [] },
