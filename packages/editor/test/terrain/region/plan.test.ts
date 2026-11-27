@@ -16,6 +16,7 @@ import {
   decodedTerrainOf,
   halfTurnedRegion,
   IN_SET,
+  MAP_SIDE,
   type MapModel,
   mirroredRegion,
   NO_OBJECT,
@@ -28,7 +29,9 @@ import {
   type Region,
   type RegionPlace,
   regionSteps,
+  scopeOf,
 } from '../../../src/model/index.js';
+import { addSubMap } from '../../../src/sub-maps/index.js';
 import { groundRules } from '../../../src/terrain/ground-rules.js';
 import {
   commitRegionEdit,
@@ -370,5 +373,43 @@ describe('refused region edits', () => {
     change.set('elevation', 0, 1);
     change.finish({ name: { key: 'test', params: {} }, stage: 'terrain' });
     expect(() => commitRegionEdit(model, history, RULES, edit)).toThrow(/other documents/);
+  });
+});
+
+describe('a region pasted into a sub-map of another size', () => {
+  /** The ground a new sub-map of the ruled map starts as. */
+  const GROUND = 'mud 2x2';
+  const subMapOf = (model: MapModel, history: History, side: number) => {
+    const size = { width: side, height: side };
+    const added = addSubMap(model, history, { size, ground: GROUND, title: `${side}` }, RULES);
+    if ('refused' in added) throw new Error(added.refused);
+    return added.subMap;
+  };
+
+  it('lands in the sub-map, leaves out the units of seats it lacks, and is refused where it is too small', () => {
+    const { model, history } = regionMap(RULES);
+    const { width, height } = model.main.terrain;
+    const whole = { minCol: 0, maxCol: width - 1, minRow: 0, maxRow: height - 1 };
+    const region = copyRegion(model.main, whole, RULES);
+    const small = subMapOf(model, history, MAP_SIDE.least);
+    const large = subMapOf(model, history, width + height);
+    const plan = (subMap: typeof small) =>
+      planRegionEdit(model, subMap, paste(region, placeNear(region, width, height)), RULES, isHeadquarters);
+    expect(MAP_SIDE.least).toBeLessThan(Math.max(width, height));
+    expect(plan(small)).toEqual({ refused: 'offMap' });
+
+    const main = model.main.script;
+    const edit = plan(large);
+    if ('refused' in edit) throw new Error(edit.refused);
+    commitRegionEdit(model, history, RULES, edit);
+    const { script, terrain } = scopeOf(model, large);
+    // A new sub-map has no players, so only the region's wild units land there.
+    expect(script.units.length).toBeGreaterThan(0);
+    expect(script.units.every((unit) => unit.seat === 'wild')).toBe(true);
+    expect(edit.left.seatless).toBeGreaterThan(0);
+    expect(terrain.names.objects).toEqual(expect.arrayContaining([...region.names.objects]));
+    expect(model.main.script).toBe(main);
+    history.undo();
+    expect(scopeOf(model, large).script.units).toEqual([]);
   });
 });

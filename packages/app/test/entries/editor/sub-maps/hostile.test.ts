@@ -10,7 +10,7 @@ import {
 import { type Finding, gameStageFindings } from '@open-northland/editor/check';
 import { createHistory } from '@open-northland/editor/history';
 import { decodedTerrainOf, type MapModel, openMapModel, scopeOf } from '@open-northland/editor/model';
-import { deleteSubMap, startLoop } from '@open-northland/editor/sub-maps';
+import { deleteSubMap, renameSubMap, startLoop, subMapTitleRefusal } from '@open-northland/editor/sub-maps';
 import { describe, expect, it } from 'vitest';
 import {
   CONTENT_NAMES,
@@ -19,6 +19,8 @@ import {
   storedFiles,
   subMapDocuments,
 } from '../../../../../editor/test/fixtures/map.js';
+import { subMapName } from '../../../../src/entries/editor/sub-maps/name.js';
+import { loadEditorMessages } from '../../../../src/i18n/editor/index.js';
 
 const SECOND: SubMapId = 's2';
 const STEP = { name: { key: 'rules.steps.addSubMap', params: {} }, stage: 'rules' } as const;
@@ -33,12 +35,13 @@ const start = (id: Rule['id'], to: SubMapId): Rule => ({
   actions: [{ op: 'StartSubMission', map: to }],
 });
 
-/** The fixture with a second sub-map of the same documents, and `rules` in the scopes they name. */
-function mapOf(rules: ReadonlyMap<SubMapId | null, readonly Rule[]>): MapModel {
+/** The fixture with a second sub-map of the same documents titled `title`, and `rules` in the scopes
+ *  they name. */
+function mapOf(rules: ReadonlyMap<SubMapId | null, readonly Rule[]>, title = 'Wieża'): MapModel {
   const model = openMapModel(openedFixture().map);
   const { meta } = model;
   model.addSubMap(
-    { ...meta, subMaps: [...meta.subMaps, { id: SECOND, title: { pol: 'Wieża' } }] },
+    { ...meta, subMaps: [...meta.subMaps, { id: SECOND, title: { pol: title } }] },
     subMapDocuments(SECOND),
     STEP,
   );
@@ -102,5 +105,18 @@ describe('a map that lists one sub-map twice', () => {
     deleteSubMap(model, createHistory(), SUB_MAP);
     expect([model.meta.subMaps, model.subMaps.size]).toEqual([[], 0]);
     expect(reasons(model)).toEqual([]);
+  });
+});
+
+describe('a map whose two sub-maps carry one name', () => {
+  it('opens, tells them apart by their place, refuses that name to either, and lets either take another', async () => {
+    const model = mapOf(new Map(), 'Jaskinia');
+    const apart = (await loadEditorMessages('pol')).rules.slots.subMapApart;
+    const names = () => [SUB_MAP, SECOND].map((id) => subMapName(model.meta, id, 'pol', apart));
+    expect(names()).toEqual(['Jaskinia (mapa podrzędna 1)', 'Jaskinia (mapa podrzędna 2)']);
+    expect(reasons(model)).toEqual([]);
+    expect(subMapTitleRefusal(model.meta, 'Jaskinia', SUB_MAP)).toEqual({ refused: 'taken', place: 2 });
+    expect(renameSubMap(model, createHistory(), SECOND, 'Grota')).toBeNull();
+    expect(names()).toEqual(['Jaskinia', 'Grota']);
   });
 });

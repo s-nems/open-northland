@@ -239,7 +239,7 @@ describe('a file the library does not take', () => {
     });
   });
 
-  it('says what the game’s loader finds wrong with a document, a version or a missing sub-map', async () => {
+  it('says what the game’s loader finds wrong with a document, a version, a missing or an unlisted sub-map', async () => {
     const zip = await exported((await library()).client);
     const wrongDocument = await edited(zip, (files) => {
       const strings = files.get(MAP_DOCUMENT_SUFFIXES.strings);
@@ -276,6 +276,15 @@ describe('a file the library does not take', () => {
       failure: {
         kind: 'unreadable',
         stage: { stage: 'parse', refusals: [{ reason: 'parse.missingDocument' }] },
+      },
+      empty: true,
+    });
+    // A sub-map's files whose meta document lists no such sub-map.
+    const unlisted = await edited(zip, (files) => withMeta(files, { ...metaOf(files), subMaps: [] }));
+    expect(await refused(new Blob([unlisted]))).toMatchObject({
+      failure: {
+        kind: 'unreadable',
+        stage: { stage: 'parse', refusals: [{ reason: 'parse.unlistedSubMap' }] },
       },
       empty: true,
     });

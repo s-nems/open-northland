@@ -63,6 +63,14 @@ describe('a match started from the editor', () => {
     expect(storePendingLoad).toHaveBeenCalledOnce();
   });
 
+  it('keeps a way back to a sub-map of the editor through the match’s own sub-map hand-over', () => {
+    const toSubMap = 'editorReturn=saga%3Aterrain%3As2';
+    const params = new URLSearchParams(`map=saga&${toSubMap}`);
+    expect(keepingWayBack(new URLSearchParams('map=saga&subMap=s1'), params).toString()).toBe(
+      `map=saga&subMap=s1&${toSubMap}`,
+    );
+  });
+
   it('saves its entry without the way back, so a later session loading the save is an ordinary one', () => {
     expect(savedEntry(new URLSearchParams(`map=saga&player=1&${back}`))).toBe('?map=saga&player=1');
     expect(keepingWayBack(new URLSearchParams('map=cave'), new URLSearchParams('map=saga')).toString()).toBe(

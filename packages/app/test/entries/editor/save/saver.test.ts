@@ -892,6 +892,25 @@ describe('the open map written to a zip', () => {
     expect(storedDocuments((await storedMap(storage, COPY_ID)).files)).toEqual(zipped.files);
   });
 
+  it('packs a sub-map added since the save with its four documents, and none of one taken off', async () => {
+    const { storage, open } = watchedStorage();
+    const model = copiedModel();
+    const saver = saverOf(model, false, () => directLink(open));
+    await saver.save();
+    const before = await storedMap(storage, COPY_ID);
+    const { meta } = model;
+    const listed = { ...meta, subMaps: [...meta.subMaps, { id: ADDED, title: { pol: 'Wieża' } }] };
+    model.addSubMap(listed, subMapDocuments(ADDED, COPY_ID), SUB_MAP_STEP);
+    model.removeSubMap({ ...model.meta, subMaps: listed.subMaps.slice(1) }, SUB_MAP, SUB_MAP_STEP);
+    const zipped = await unzipped(await saver.exportZip());
+    expect([...zipped.map.subMaps.keys()]).toEqual([ADDED]);
+    const subMapFiles = [...zipped.files.keys()].filter((suffix) => suffix.startsWith('.sub-')).sort();
+    expect(subMapFiles).toEqual(
+      ['.briefing.json', '.json', '.script.json', '.strings.json'].map((suffix) => `.sub-${ADDED}${suffix}`),
+    );
+    expect((await storedMap(storage, COPY_ID)).files).toEqual(before.files);
+  });
+
   it('writes no zip of a map that lists a picture the editor holds no file of, and names where it shows', async () => {
     const { open } = watchedStorage();
     const model = copiedModel();
