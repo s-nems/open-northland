@@ -37,6 +37,8 @@ export interface OwnedUnitsDeps {
   readonly owners: () => readonly OwnerChoice[];
   /** The rows „Grupy” and „Używają go reguły” of a unit's properties. */
   readonly links: OwnedPropertiesDeps['links'];
+  /** A unit's typed „Pozycja”, which moves it as a drag of it does. */
+  readonly move: OwnedPropertiesDeps['move'];
 }
 
 /** The catalogue's kinds of „Budynki i ludzie”: the buildings any playable tribe raises, the trades and
@@ -95,6 +97,7 @@ export function createOwnedUnits(deps: OwnedUnitsDeps): OwnedUnits {
     houseLevels: content.houseLevels,
     commit,
     links: deps.links,
+    move: deps.move,
   });
   return {
     names,

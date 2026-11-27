@@ -656,7 +656,6 @@ export const objects = {
       owner: '主人：{kind}',
       level: '等级：{kind}',
       job: '职业：{kind}',
-      move: '移动：{kind}',
       stock: '存货：{kind}',
       offer: '交易报价：{kind}',
       remove: '移除：{kind}',

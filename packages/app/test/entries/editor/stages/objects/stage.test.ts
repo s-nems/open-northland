@@ -53,8 +53,9 @@ const WATER_NODE = { col: 4, row: 0 };
 /** jsdom lays nothing out, so it has no scrolling into view. */
 const scrollIntoView = Element.prototype.scrollIntoView;
 
-/** jsdom has no popovers, which the find list opens as. */
+/** jsdom has no popovers, which the find list opens as, and no modal dialogs, which a question opens. */
 const popoverProto = HTMLElement.prototype as Partial<Pick<HTMLElement, 'showPopover' | 'hidePopover'>>;
+const dialogProto = HTMLDialogElement.prototype as Partial<Pick<HTMLDialogElement, 'showModal'>>;
 
 beforeEach(() => {
   Element.prototype.scrollIntoView = () => {};
@@ -74,6 +75,7 @@ afterEach(() => {
   Element.prototype.scrollIntoView = scrollIntoView;
   delete popoverProto.showPopover;
   delete popoverProto.hidePopover;
+  delete dialogProto.showModal;
   vi.unstubAllGlobals();
   document.body.replaceChildren();
 });
@@ -453,7 +455,7 @@ describe('the Objects stage', () => {
     x.value = '3';
     x.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
     expect(model.main.script.units.find((unit) => unit.id === 'u1')).toMatchObject({ hx: 3, hy: 1, seat: 1 });
-    expect(history.nextUndo?.name.key).toBe('objects.properties.steps.move');
+    expect(history.nextUndo?.name).toEqual({ key: 'objects.steps.move', params: { count: 1 } });
     // The carrier of player 1 stands on node (4, 2): a move there is refused, naming it.
     const y = props()?.querySelector<HTMLInputElement>('input[data-key="unit.y"]');
     const xNow = props()?.querySelector<HTMLInputElement>('input[data-key="unit.x"]');
@@ -465,7 +467,7 @@ describe('the Objects stage', () => {
     y2.value = '2';
     y2.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
     expect(props()?.textContent).toContain(
-      'Nie zmieniono: zajęte: carrier (nie ma w grze), gracz 1 (czerwony).',
+      'Nie zmieniono: carrier (nie ma w grze): zajęte: carrier (nie ma w grze), gracz 1 (czerwony).',
     );
     pressEscape();
     expect(props()?.closest('section')?.hidden).toBe(true);
@@ -1021,6 +1023,16 @@ describe('„Zaznacz” of the Objects stage', () => {
     (document.activeElement as HTMLElement | null)?.blur();
     stage.returned();
     expect(document.activeElement?.textContent).toBe('Grupa 4');
+    // A typed position moves the unit as a drag does: the question about its group asks first.
+    dialogProto.showModal = function (this: HTMLDialogElement) {
+      this.open = true;
+    };
+    const x = stage.element.querySelector<HTMLInputElement>('input[data-key="unit.x"]');
+    if (x === null) throw new Error('no position field');
+    x.value = '0';
+    x.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+    expect(document.querySelector('dialog[open]')?.textContent).toContain('Przenieść obiekty z grup?');
+    expect(model.main.script.units.find((unit) => unit.id === 'u1')).toMatchObject({ hx: 1, hy: 1 });
     stage.dispose();
   });
 

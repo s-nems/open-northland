@@ -685,7 +685,6 @@ export const objects = {
       owner: 'владелец: {kind}',
       level: 'уровень: {kind}',
       job: 'профессия: {kind}',
-      move: 'перенос: {kind}',
       stock: 'запасы: {kind}',
       offer: 'торговое предложение: {kind}',
       remove: 'удаление: {kind}',

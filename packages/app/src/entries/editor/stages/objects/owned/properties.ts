@@ -1,7 +1,7 @@
 import { HALF_CELLS_PER_CELL } from '@open-northland/data';
 import type { ScriptDocument } from '@open-northland/data/map-format';
 import type { MapScopeModel } from '@open-northland/editor/model';
-import { type OwnedUnit, setJob, setOwner } from '@open-northland/editor/objects';
+import { type LatticeNode, type OwnedUnit, setJob, setOwner } from '@open-northland/editor/objects';
 import { setStock } from '@open-northland/editor/players';
 import type { GoodIconPainter } from '../../../../../hud/dom/good-art.js';
 import { button, element, setChildren, setHidden, setTip, write } from '../../../../../hud/dom/parts/dom.js';
@@ -37,7 +37,7 @@ const KEPT_FIELDS = ['home', 'crew', 'experience', 'behaviour', 'gathers', 'load
 type KeptField = (typeof KEPT_FIELDS)[number];
 
 /** The edits of a unit's properties, each an undo step of its own name. */
-export type UnitStep = 'owner' | 'level' | 'job' | 'move' | 'stock' | 'offer';
+export type UnitStep = 'owner' | 'level' | 'job' | 'stock' | 'offer';
 
 /** What the properties read and do. */
 export interface OwnedPropertiesDeps {
@@ -57,6 +57,9 @@ export interface OwnedPropertiesDeps {
   readonly commit: (next: ScriptDocument, step: UnitStep, unit: OwnedUnit, placed?: readonly Unit[]) => void;
   /** The rows „Grupy” and „Używają go reguły” of `unit`. */
   readonly links: (unit: Unit) => readonly HTMLElement[];
+  /** Move `unit` to node `to` as a drag of it does, asking first where a rule's group holds it; why not
+   *  in words, or null once it moved or a question asks first. */
+  readonly move: (unit: OwnedUnit, to: LatticeNode) => string | null;
 }
 
 /** The properties of the selected unit. */
@@ -130,8 +133,8 @@ export function createOwnedProperties(deps: OwnedPropertiesDeps): OwnedPropertie
     row.append(label, ...controls);
     return row;
   };
-  /** `unit` standing as `next` does, moved or on another level, or why not beside control `at`. */
-  const restand = (next: OwnedUnit, step: 'move' | 'level', at: string): void => {
+  /** `unit` standing as `next` does on another level, or why not beside control `at`. */
+  const restand = (next: OwnedUnit, step: 'level', at: string): void => {
     const trial = deps.placing.restand(next);
     if ('refusal' in trial) {
       notices.set(at, formatMessage(own.refused, { reason: trial.refusal }));
@@ -215,14 +218,19 @@ export function createOwnedProperties(deps: OwnedPropertiesDeps): OwnedPropertie
       label: string,
       most: number,
       value: number,
-      moved: (to: number) => OwnedUnit,
+      moved: (to: number) => LatticeNode,
     ) => {
       const number = createNumberField(
         label,
         own.positionTip,
         { least: 0, most },
         formatMessage(own.positionRange, { most }),
-        (to) => restand(moved(to), 'move', KEYS.x),
+        (to) => {
+          const refusal = deps.move(unit, moved(to));
+          if (refusal === null) return;
+          notices.set(KEYS.x, formatMessage(own.refused, { reason: refusal }));
+          draw(true);
+        },
       );
       // A typed node moves the unit on the map: it is an edit, which waits for the field's commit.
       delete number.input.dataset.toolSetting;
@@ -230,8 +238,8 @@ export function createOwnedProperties(deps: OwnedPropertiesDeps): OwnedPropertie
       number.show(value);
       return number;
     };
-    const x = axis(KEYS.x, own.x, width - 1, unit.hx, (hx) => ({ ...unit, hx }));
-    const y = axis(KEYS.y, own.y, height - 1, unit.hy, (hy) => ({ ...unit, hy }));
+    const x = axis(KEYS.x, own.x, width - 1, unit.hx, (hx) => ({ hx, hy: unit.hy }));
+    const y = axis(KEYS.y, own.y, height - 1, unit.hy, (hy) => ({ hx: unit.hx, hy }));
     const pair = element('span', 'editor-objects__position');
     pair.append(x.input, y.input);
     return field(own.position, pair, x.note, y.note, said(KEYS.x));

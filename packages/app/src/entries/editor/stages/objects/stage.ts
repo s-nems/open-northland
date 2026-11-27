@@ -325,6 +325,7 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
     goodIcons: deps.goodIcons,
     owners: () => ownerChoices(scope, deps.map, deps.choices.isHeadquarters).filter((owner) => !owner.closed),
     links: (unit) => selectBlock.links(unit),
+    move: (unit, to) => selectBlock.tool.moveTo({ kind: 'unit', id: unit.id }, to),
   });
   const owned = ownedUnits.names;
   const foot = createFindFoot({

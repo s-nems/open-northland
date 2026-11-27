@@ -679,7 +679,6 @@ export const objects = {
       owner: 'owner: {kind}',
       level: 'level: {kind}',
       job: 'trade: {kind}',
-      move: 'move: {kind}',
       stock: 'stock: {kind}',
       offer: 'trade offer: {kind}',
       remove: 'removal: {kind}',

@@ -683,7 +683,6 @@ export const objects = {
       owner: 'właściciel: {kind}',
       level: 'poziom: {kind}',
       job: 'zawód: {kind}',
-      move: 'przeniesienie: {kind}',
       stock: 'zapasy: {kind}',
       offer: 'oferta handlowa: {kind}',
       remove: 'usunięcie: {kind}',
