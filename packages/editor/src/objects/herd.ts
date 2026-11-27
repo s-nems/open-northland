@@ -91,31 +91,35 @@ export function herdNodes(
   return herd.map((spot) => spot.node);
 }
 
+/** One wild animal to place: its species and its node. */
+export interface PlacedAnimal extends LatticeNode {
+  readonly species: string;
+}
+
 /**
- * Place one wild animal of `species` on each of `nodes` of the main map or sub-map `subMap`, each a unit
- * of its own with a new id, as one undo step named by `step`; or say why none is placed. The step's
- * change is recorded in `history`.
+ * Place each of `animals` on the main map or sub-map `subMap` as a wild unit of its own with a new id, all
+ * as one undo step named by `step`; or say why none is placed. The step's change is recorded in
+ * `history`.
  */
-export function placeHerd(
+export function placeAnimals(
   model: MapModel,
   history: History,
   subMap: SubMapId | null,
-  species: string,
-  nodes: readonly LatticeNode[],
+  animals: readonly PlacedAnimal[],
   step: EditStep,
 ): HerdRefusal | null {
   const { terrain, script } = scopeOf(model, subMap);
-  if (nodes.length === 0) return 'noRoom';
-  if (nodes.some(({ hx, hy }) => !onLattice(terrain, hx, hy))) return 'outsideMap';
-  if (script.units.length + nodes.length > MAX_LONG_LIST_ENTRIES) return 'unitsFull';
-  const animals: AnimalUnit[] = [];
+  if (animals.length === 0) return 'noRoom';
+  if (animals.some(({ hx, hy }) => !onLattice(terrain, hx, hy))) return 'outsideMap';
+  if (script.units.length + animals.length > MAX_LONG_LIST_ENTRIES) return 'unitsFull';
+  const units: AnimalUnit[] = [];
   let id = freeId(
     'u',
     script.units.map((unit) => unit.id),
   );
-  for (const { hx, hy } of nodes) {
+  for (const { species, hx, hy } of animals) {
     if (id === null) return 'noFreeId';
-    animals.push({ id, kind: 'animal', hx, hy, seat: 'wild', species });
+    units.push({ id, kind: 'animal', hx, hy, seat: 'wild', species });
     id = freeId('u', [id]);
   }
   commitDocumentEdit(model, history, {
@@ -127,7 +131,7 @@ export function placeHerd(
         document: 'script',
         subMap,
         base: script,
-        next: { ...script, units: [...script.units, ...animals] },
+        next: { ...script, units: [...script.units, ...units] },
         parts: ['units'],
       },
     ],

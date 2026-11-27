@@ -3,7 +3,7 @@ import { halfCellToScreenX, halfCellToScreenY } from '@open-northland/render/dat
 import { describe, expect, it } from 'vitest';
 import { createHistory } from '../../src/history/index.js';
 import type { MapModel } from '../../src/model/index.js';
-import { herdNodes, herdRefusal, placeHerd, unitNodes } from '../../src/objects/index.js';
+import { herdNodes, herdRefusal, placeAnimals, unitNodes } from '../../src/objects/index.js';
 import { openGround, uniformGround } from '../support/ground.js';
 
 const WIDTH = 20;
@@ -17,6 +17,10 @@ function opened(): MapModel {
   return openGround(uniformGround(WIDTH, HEIGHT, 'meadow green', 'meadow 01')).model;
 }
 
+/** A deer on each of `nodes`. */
+const deers = (nodes: readonly { hx: number; hy: number }[]) =>
+  nodes.map((node) => ({ ...node, species: 'deers' }));
+
 describe('placing a herd', () => {
   it('places a herd of N as N wild animal units with new ids, one undo step', () => {
     const model = opened();
@@ -27,7 +31,7 @@ describe('placing a herd', () => {
     const nodes = herdNodes(terrain, unitNodes(terrain, before.units), at, 6, everywhere);
     expect(nodes).toHaveLength(6);
     expect(nodes[0]).toEqual(at);
-    expect(placeHerd(model, history, null, 'deers', nodes, STEP)).toBeNull();
+    expect(placeAnimals(model, history, null, deers(nodes), STEP)).toBeNull();
 
     const animals = model.main.script.units.filter((unit) => unit.kind === 'animal');
     expect(animals).toEqual(
@@ -81,9 +85,9 @@ describe('placing a herd', () => {
       { hx: 14, hy: 10 },
     ];
     const held = model.main.script;
-    expect(placeHerd(model, history, null, 'deers', nodes, STEP)).toBe('noFreeId');
+    expect(placeAnimals(model, history, null, deers(nodes), STEP)).toBe('noFreeId');
     expect(model.main.script).toBe(held);
-    expect(placeHerd(model, history, null, 'deers', [], STEP)).toBe('noRoom');
+    expect(placeAnimals(model, history, null, [], STEP)).toBe('noRoom');
     expect(history.nextUndo).toBeNull();
   });
 });

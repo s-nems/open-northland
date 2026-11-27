@@ -8,7 +8,7 @@ import {
   herdRefusal,
   type LatticeNode,
   landscapeRefusal,
-  placeHerd,
+  placeAnimals,
   placeLandscapeObject,
   placeShoal,
   type ShoalRefusal,
@@ -227,7 +227,13 @@ export function createPlaceTool(deps: PlaceToolDeps): PlaceTool {
       const nodes = herdAt(at, level);
       const name = { key: 'objects.steps.herd', params: { kind: entry.label, count: nodes.length } };
       const placed =
-        placeHerd(model, deps.history, null, entry.species, nodes, { name, stage: 'objects' }) === null;
+        placeAnimals(
+          model,
+          deps.history,
+          null,
+          nodes.map((node) => ({ ...node, species: entry.species })),
+          { name, stage: 'objects' },
+        ) === null;
       if (placed && nodes.length < level)
         deps.toast(formatMessage(words.herdPartial, { placed: nodes.length, asked: level }));
       return placed;

@@ -21,7 +21,8 @@ export {
   type HerdRefusal,
   herdNodes,
   herdRefusal,
-  placeHerd,
+  type PlacedAnimal,
+  placeAnimals,
   unitNodes,
 } from './herd.js';
 export {
