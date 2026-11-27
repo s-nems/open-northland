@@ -29,6 +29,18 @@ export const help = {
       keys: 'Rotellina, due dita sul touchpad',
       does: 'ingrandisce e rimpicciolisce dove si trova il cursore, dal {least}% al {most}%',
     },
+    selectDrag: {
+      keys: 'Trascinamento',
+      does: 'con «Seleziona», da un punto vuoto seleziona un rettangolo (Terreno, Oggetti); trascinare gli oggetti selezionati li sposta',
+    },
+    shiftClick: {
+      keys: 'Maiusc + clic, Maiusc + trascinamento',
+      does: 'nella fase Oggetti aggiunge alla selezione un oggetto o un rettangolo; Maiusc + clic su un oggetto selezionato lo toglie',
+    },
+    jump: {
+      keys: 'Clic su un oggetto',
+      does: 'in Giocatori, Regole, Testi e Verifica apre Oggetti con quell’oggetto selezionato',
+    },
     pick: {
       keys: 'Alt + clic',
       does: 'prende dalla mappa ciò con cui dipinge lo strumento: un suolo, un’altezza, una tinta o un tipo di oggetto',
@@ -38,8 +50,9 @@ export const help = {
     save: { keys: 'Ctrl + S', does: 'salva subito la mappa' },
     clipboard: {
       keys: 'Ctrl + C, Ctrl + X, Ctrl + V',
-      does: 'nella fase Terreno: copia, taglia e incolla la parte di mappa scelta con «Seleziona»',
+      does: 'nella fase Terreno: copia, taglia e incolla la parte di mappa scelta con «Seleziona»; nella fase Oggetti: copia e incolla gli oggetti selezionati. Gli appunti restano quando si apre un’altra mappa',
     },
+    remove: { keys: 'Canc, Backspace', does: 'toglie gli oggetti selezionati (Oggetti)' },
     brush: { keys: '[, ]', does: 'pennello più piccolo e più grande (Terreno, Oggetti)' },
     letters: {
       keys: 'Lettere',
@@ -75,7 +88,7 @@ export const help = {
     terrain:
       'Dipingi suolo, acqua, tinte e strade. «Alza», «Abbassa», «Leviga» e «Imposta altezza» modellano il terreno, «Area meteo» disegna il tempo con cui la mappa comincia; «Irregolarità» non funziona ancora. Rive e passaggi tra i suoli si formano da soli; «Ritocca casella» li cambia a mano in una casella. «Seleziona» prende un rettangolo della mappa: lo copi, lo tagli, lo sposti (D) e lo incolli, anche specchiato in orizzontale (X) o in verticale (Y), ruotato di 180° (O) o di 90° (Maiusc + O). Un quarto di giro allunga la forma, perché la griglia della mappa non è quadrata, e mura e strade in diagonale si spezzano: il pannello lo dice prima dell’incolla. Una parte copiata resta quando apri un’altra mappa nella stessa finestra, così la incolli anche lì; unità, mura e porte vanno ai giocatori con gli stessi numeri. «Dimensione» nella barra in basso cambia la dimensione della mappa.',
     objects:
-      '«Spargi» posa con una pennellata un gruppo naturale: un bosco, una radura, una vena di minerale. «Posa» mette un oggetto per clic, anche edifici, persone e veicoli dei giocatori. «Seleziona» mostra un edificio, una persona o un veicolo con proprietario, livello, mestiere e scorte; Canc lo toglie. «Gomma» toglie gli oggetti sotto il pennello. «Trova sulla mappa…» porta a ogni oggetto di un tipo.',
+      '«Spargi» posa con una pennellata un gruppo naturale: un bosco, una radura, una vena di minerale. «Posa» mette un oggetto per clic, anche edifici, persone e veicoli dei giocatori. «Seleziona» seleziona oggetti: un clic ne prende uno, Maiusc + clic aggiunge o toglie, e un rettangolo prende tutto ciò che copre di quanto indica «Il rettangolo prende». La selezione si trascina altrove, si copia e si incolla, anche su un’altra mappa, o si toglie. Un oggetto mostra le sue proprietà: tipo, proprietario, livello o mestiere, posizione, gruppi e regole che lo usano; più oggetti mostrano un riepilogo e un proprietario comune. «Gomma» toglie gli oggetti sotto il pennello. «Trova sulla mappa…» porta a ogni oggetto di un tipo.',
     players:
       'Chi gioca, con quale tribù e colore, e dove parte ogni giocatore. Una partenza va sulla mappa con i suoi edifici, persone e scorte. Qui anche: squadre e atteggiamenti, le impostazioni della stanza e il piano del computer. «Confronta le partenze» mostra fianco a fianco con che cosa parte ogni giocatore e che cosa c’è intorno alla sua partenza.',
     rules:

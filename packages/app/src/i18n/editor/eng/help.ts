@@ -22,6 +22,18 @@ export const help = {
       keys: 'Wheel, two fingers on a touchpad',
       does: 'zooms in and out where the cursor is, from {least}% to {most}%',
     },
+    selectDrag: {
+      keys: 'Drag',
+      does: 'with "Select", from an empty spot selects a rectangle (Terrain, Objects); a drag of selected objects moves them',
+    },
+    shiftClick: {
+      keys: 'Shift + click, Shift + drag',
+      does: 'adds an object or a rectangle to the selection on Objects; Shift + click on a selected object takes it out',
+    },
+    jump: {
+      keys: 'Click on an object',
+      does: 'on Players, Rules, Texts and Check opens Objects with that object selected',
+    },
     pick: {
       keys: 'Alt + click',
       does: 'takes from the map what the tool paints with: a ground, a height, a tint or a kind of object',
@@ -31,8 +43,9 @@ export const help = {
     save: { keys: 'Ctrl + S', does: 'saves the map at once' },
     clipboard: {
       keys: 'Ctrl + C, Ctrl + X, Ctrl + V',
-      does: 'on Terrain: copy, cut and paste the part of the map chosen with "Select"',
+      does: 'on Terrain: copy, cut and paste the part of the map chosen with "Select"; on Objects: copy and paste the selected objects. The clipboard stays when another map opens',
     },
+    remove: { keys: 'Delete, Backspace', does: 'removes the selected objects (Objects)' },
     brush: { keys: '[, ]', does: 'smaller and larger brush (Terrain, Objects)' },
     letters: { keys: 'Letters', does: "choose the stage's tools: each tool's tooltip gives its letter" },
     arrows: {
@@ -65,7 +78,7 @@ export const help = {
     terrain:
       'Paint ground, water, tints and roads. "Raise", "Lower", "Smooth" and "Set height" shape the land, and "Weather area" draws the weather the map starts with; "Roughen" does not work yet. Shores and the edges between grounds form on their own; "Fix a cell" changes them by hand in one cell. "Select" takes a rectangle of the map: copy, cut, move (D) and paste it, also mirrored left to right (X) or top to bottom (Y), turned by 180° (O) or by 90° (Shift + O). A quarter turn stretches the shape, since the map\'s grid is not square, and walls and roads along a slant break into pieces: the panel says so before the paste. A copied region stays when you open another map in the same window, so you can paste it there too; its units, walls and gates go to the players of the same numbers. "Size" on the bottom bar changes the size of the map.',
     objects:
-      '"Scatter" puts a natural group with one stroke: a forest, a glade, a vein of ore. "Place" puts one object per click, the players\' buildings, people and vehicles too. "Select" shows a building, person or vehicle with its owner, level, profession and stock; Delete removes it. "Eraser" takes objects off under the brush. "Find on the map…" leads to every object of a kind.',
+      '"Scatter" puts a natural group with one stroke: a forest, a glade, a vein of ore. "Place" puts one object per click, the players\' buildings, people and vehicles too. "Select" selects objects: a click takes one, Shift + click adds or takes out, and a rectangle takes everything it covers of what "Rectangle takes" names. You drag the selection elsewhere, copy and paste it, also on another map, or remove it. One object shows its properties: kind, owner, level or profession, position, groups and the rules that use it; several show a summary and a common owner. "Eraser" takes objects off under the brush. "Find on the map…" leads to every object of a kind.',
     players:
       'Who plays, with which tribe and colour, and where each player starts. A start goes on the map with its buildings, people and stock. Here too: teams and attitudes, the room settings and the computer plan. "Compare starts" shows side by side what each player starts with and what lies around its start.',
     rules:

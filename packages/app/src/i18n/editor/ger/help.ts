@@ -32,6 +32,18 @@ export const help = {
       keys: 'Mausrad, zwei Finger auf dem Touchpad',
       does: 'zoomt dort, wo der Mauszeiger steht, von {least}% bis {most}%',
     },
+    selectDrag: {
+      keys: 'Ziehen',
+      does: 'mit „Auswählen“ von einer leeren Stelle wählt ein Rechteck aus (Gelände, Objekte); ausgewählte Objekte ziehen verschiebt sie',
+    },
+    shiftClick: {
+      keys: 'Umschalt + Klick, Umschalt + Ziehen',
+      does: 'fügt bei den Objekten ein Objekt oder ein Rechteck zur Auswahl hinzu; Umschalt + Klick auf ein ausgewähltes Objekt nimmt es heraus',
+    },
+    jump: {
+      keys: 'Klick auf ein Objekt',
+      does: 'öffnet bei Spieler, Regeln, Texte und Prüfung die Objekte mit diesem Objekt ausgewählt',
+    },
     pick: {
       keys: 'Alt + Klick',
       does: 'nimmt von der Karte, womit das Werkzeug malt: einen Untergrund, eine Höhe, eine Tönung oder eine Objektart',
@@ -44,8 +56,9 @@ export const help = {
     save: { keys: 'Strg + S', does: 'speichert die Karte sofort' },
     clipboard: {
       keys: 'Strg + C, Strg + X, Strg + V',
-      does: 'im Gelände: den mit „Auswählen“ gewählten Kartenteil kopieren, ausschneiden und einfügen',
+      does: 'im Gelände: den mit „Auswählen“ gewählten Kartenteil kopieren, ausschneiden und einfügen; bei den Objekten: die ausgewählten Objekte kopieren und einfügen. Die Zwischenablage bleibt, wenn eine andere Karte geöffnet wird',
     },
+    remove: { keys: 'Entf, Rücktaste', does: 'entfernt die ausgewählten Objekte (Objekte)' },
     brush: { keys: '[, ]', does: 'kleinerer und größerer Pinsel (Gelände, Objekte)' },
     letters: {
       keys: 'Buchstaben',
@@ -81,7 +94,7 @@ export const help = {
     terrain:
       'Untergrund, Wasser, Tönungen und Straßen malen. „Anheben“, „Absenken“, „Glätten“ und „Höhe setzen“ formen das Gelände, „Wettergebiet“ zeichnet das Wetter, mit dem die Karte beginnt; „Unebenheiten“ funktioniert noch nicht. Ufer und Übergänge zwischen Untergründen entstehen von selbst; „Feld korrigieren“ ändert sie von Hand in einem Feld. „Auswählen“ nimmt ein Rechteck der Karte: kopieren, ausschneiden, verschieben (D) und einfügen, auch waagerecht (X) oder senkrecht (Y) gespiegelt, um 180° (O) oder um 90° (Umschalt + O) gedreht. Eine Vierteldrehung streckt die Form, weil das Raster der Karte nicht quadratisch ist, und schräge Mauern und Straßen zerfallen in Stücke: Die Leiste links sagt es vor dem Einfügen. Ein kopierter Teil bleibt, wenn du im selben Fenster eine andere Karte öffnest, und lässt sich dort einfügen; Einheiten, Mauern und Tore gehen an die Spieler mit denselben Nummern. „Größe“ in der unteren Leiste ändert die Größe der Karte.',
     objects:
-      '„Streuen“ setzt mit einem Strich eine natürliche Gruppe: einen Wald, eine Lichtung, eine Erzader. „Setzen“ setzt ein Objekt pro Klick, auch Gebäude, Leute und Fahrzeuge der Spieler. „Auswählen“ zeigt ein Gebäude, eine Person oder ein Fahrzeug mit Besitzer, Stufe, Beruf und Vorräten; Entf entfernt es. „Radierer“ nimmt Objekte unter dem Pinsel weg. „Auf der Karte finden…“ führt zu jedem Objekt einer Art.',
+      '„Streuen“ setzt mit einem Strich eine natürliche Gruppe: einen Wald, eine Lichtung, eine Erzader. „Setzen“ setzt ein Objekt pro Klick, auch Gebäude, Leute und Fahrzeuge der Spieler. „Auswählen“ wählt Objekte aus: ein Klick nimmt eines, Umschalt + Klick fügt hinzu oder nimmt heraus, und ein Rechteck nimmt alles, was es umfasst, von dem, was „Rechteck nimmt“ nennt. Die Auswahl ziehst du an eine andere Stelle, kopierst und fügst sie ein, auch auf einer anderen Karte, oder entfernst sie. Ein Objekt zeigt seine Eigenschaften: Art, Besitzer, Stufe oder Beruf, Position, Gruppen und die Regeln, die es nutzen; mehrere zeigen eine Übersicht und einen gemeinsamen Besitzer. „Radierer“ nimmt Objekte unter dem Pinsel weg. „Auf der Karte finden…“ führt zu jedem Objekt einer Art.',
     players:
       'Wer spielt, mit welchem Stamm und welcher Farbe, und wo jeder Spieler beginnt. Ein Start kommt mit seinen Gebäuden, Leuten und Vorräten auf die Karte. Hier auch: Teams und Verhältnisse, die Raumeinstellungen und der Computerplan. „Starts vergleichen“ zeigt nebeneinander, womit jeder Spieler beginnt und was um seinen Start liegt.',
     rules:

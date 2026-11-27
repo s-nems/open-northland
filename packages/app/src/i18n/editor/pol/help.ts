@@ -24,6 +24,18 @@ export const help = {
       keys: 'Kółko, dwa palce na gładziku',
       does: 'przybliża i oddala w miejscu kursora, od {least}% do {most}%',
     },
+    selectDrag: {
+      keys: 'Przeciągnięcie',
+      does: 'z „Zaznacz” od pustego miejsca zaznacza prostokąt (Teren, Obiekty); przeciągnięcie zaznaczonych obiektów przenosi je',
+    },
+    shiftClick: {
+      keys: 'Shift + klik, Shift + przeciągnięcie',
+      does: 'dodaje obiekt albo prostokąt do zaznaczenia w Obiektach; Shift + klik w zaznaczony obiekt go odejmuje',
+    },
+    jump: {
+      keys: 'Klik w obiekt',
+      does: 'w Graczach, Regułach, Tekstach i Sprawdzeniu otwiera Obiekty z tym obiektem zaznaczonym',
+    },
     pick: {
       keys: 'Alt + klik',
       does: 'pobiera z mapy to, czym maluje narzędzie: podłoże, wysokość, barwę albo rodzaj obiektu',
@@ -33,8 +45,9 @@ export const help = {
     save: { keys: 'Ctrl + S', does: 'zapisuje mapę od razu' },
     clipboard: {
       keys: 'Ctrl + C, Ctrl + X, Ctrl + V',
-      does: 'na etapie Teren: kopiuje, wycina i wkleja fragment mapy zaznaczony narzędziem „Zaznacz”',
+      does: 'w Terenie kopiuje, wycina i wkleja fragment mapy zaznaczony narzędziem „Zaznacz”, w Obiektach kopiuje i wkleja zaznaczone obiekty. Schowek zostaje po otwarciu innej mapy',
     },
+    remove: { keys: 'Delete, Backspace', does: 'usuwa zaznaczone obiekty (Obiekty)' },
     brush: { keys: '[, ]', does: 'mniejszy i większy pędzel (Teren, Obiekty)' },
     letters: { keys: 'Litery', does: 'wybierają narzędzia etapu: literę narzędzia podaje jego podpowiedź' },
     arrows: {
@@ -67,7 +80,7 @@ export const help = {
     terrain:
       'Malujesz podłoże, wodę, barwy i drogi. „Podnieś”, „Obniż”, „Wygładź” i „Ustaw wysokość” rzeźbią teren, a „Obszar pogody” rysuje pogodę, z którą mapa zaczyna; „Nierówności” jeszcze nie działają. Brzegi i styki podłoży układają się same; „Popraw pole” zmienia je ręcznie w jednym polu. „Zaznacz” bierze prostokąt mapy: kopiujesz go, wycinasz, przenosisz (D) i wklejasz, także odbity w poziomie (X) albo w pionie (Y), obrócony o 180° (O) albo o 90° (Shift + O). Ćwierć obrotu rozciąga kształt, bo siatka mapy nie jest kwadratowa, a mury i drogi po skosie rozpadają się na kawałki: panel mówi o tym przed wklejeniem. Skopiowany fragment zostaje po otwarciu innej mapy w tym samym oknie, więc wkleisz go i tam; jednostki, mury i bramy trafiają do graczy o tych samych numerach. Rozmiar mapy zmienia „Rozmiar” na dolnym pasku.',
     objects:
-      '„Rozsiej” jednym pociągnięciem stawia naturalną grupę: las, polanę, żyłę rudy. „Postaw” stawia jeden obiekt na kliknięcie, także budynki, ludzi i wehikuły graczy. „Zaznacz” pokazuje budynek, człowieka albo wehikuł: jego właściciela, poziom, zawód i zapasy; Delete go usuwa. „Gumka” zdejmuje obiekty spod pędzla. „Znajdź na mapie…” prowadzi do każdego obiektu danego rodzaju.',
+      '„Rozsiej” jednym pociągnięciem stawia naturalną grupę: las, polanę, żyłę rudy. „Postaw” stawia jeden obiekt na kliknięcie, także budynki, ludzi i wehikuły graczy. „Zaznacz” zaznacza obiekty: klik jeden, Shift + klik dodaje albo odejmuje, a prostokąt bierze wszystko, co obejmie, z tego, co wybierasz w „Zaznaczaj”. Zaznaczone przeciągasz w inne miejsce, kopiujesz i wklejasz, także na innej mapie, albo usuwasz. Jeden obiekt pokazuje swoje właściwości: rodzaj, właściciela, poziom albo zawód, pozycję, grupy i reguły, które go używają; kilka pokazuje podsumowanie i wspólnego właściciela. „Gumka” zdejmuje obiekty spod pędzla. „Znajdź na mapie…” prowadzi do każdego obiektu danego rodzaju.',
     players:
       'Kto gra, jakim plemieniem i kolorem, i gdzie zaczyna. Start stawiasz na mapie razem z jego budynkami, ludźmi i zapasami. Tu są też drużyny i stosunki, ustawienia pokoju i plan komputera. „Porównanie startów” pokazuje obok siebie, z czym każdy gracz zaczyna i co ma wokół startu.',
     rules:

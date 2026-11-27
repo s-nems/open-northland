@@ -16,11 +16,23 @@ const NO_COUNTS: Readonly<Record<HelpPage, null>> = { controls: null, stages: nu
 type HelpWords = EditorMessages['help'];
 type HelpRow = keyof HelpWords['rows'];
 /** The help's tables (UI.md "Mouse", "Keyboard"): only what the editor does today. */
-const MOUSE_ROWS: readonly HelpRow[] = ['left', 'cancel', 'drag', 'edge', 'wheel', 'pick', 'minimap'];
+const MOUSE_ROWS: readonly HelpRow[] = [
+  'left',
+  'cancel',
+  'selectDrag',
+  'shiftClick',
+  'jump',
+  'drag',
+  'edge',
+  'wheel',
+  'pick',
+  'minimap',
+];
 const KEY_ROWS: readonly HelpRow[] = [
   'undo',
   'save',
   'clipboard',
+  'remove',
   'brush',
   'letters',
   'arrows',
