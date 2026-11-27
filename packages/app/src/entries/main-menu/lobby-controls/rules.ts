@@ -420,8 +420,12 @@ export function gameRuleControls(options: GameRuleControlOptions) {
     return {
       weatherMode,
       dayNightMode,
+      fogOfWar: {
+        changed: inWindow && settings?.fogOfWar === false,
+        label: options.fogOfWar.label,
+        choice: options.fogOfWar.off,
+      },
       // A switched-on rule reads as its name alone.
-      fogOfWar: { changed: inWindow && settings?.fogOfWar === true, label: options.fogOfWar.label },
       alliedVision: { changed: inWindow && rules.alliedVision === true, label: options.alliedVision.label },
       progression: {
         changed: rules.progression === false,
@@ -481,7 +485,7 @@ export function gameRuleControls(options: GameRuleControlOptions) {
       const restores = (rule: typeof progression): boolean =>
         rule.state.pending() === false && rule.state.claim(true);
       const change: Partial<GameRules> = {
-        ...(inWindow && fogOfWar.state.claim(false) ? { fog: fog.request({ fogOfWar: false }) } : {}),
+        ...(inWindow && fogOfWar.state.claim(true) ? { fog: fog.request({ fogOfWar: true }) } : {}),
         ...(inWindow && alliedVision.state.claim(false) ? { alliedVision: false } : {}),
         ...(restores(progression) ? { progression: standard.progression } : {}),
         ...(restores(needs) ? { needs: standard.needs } : {}),

@@ -36,13 +36,13 @@ it('supports immediate local acknowledgement and blocks frozen or unavailable ch
 });
 
 describe('fogRuleComposer - two controls behind one fog rule', () => {
-  it('starts from the classic map without fog of war when the shown rule has no settings', () => {
+  it('starts from the classic map with fog of war when the shown rule has no settings', () => {
     const fog = fogRuleComposer();
     expect(fog.show(null)).toBeNull();
-    expect(fog.request({ fogOfWar: true })).toBe(FOG_MODE.CLASSIC_FOG_OF_WAR);
+    expect(fog.request({ fogOfWar: false })).toBe(FOG_MODE.CLASSIC);
     fog.reject();
     expect(fog.show(FOG_MODE.OFF)).toBeNull();
-    expect(fog.request({ terrainKnown: true })).toBe(FOG_MODE.RECON);
+    expect(fog.request({ terrainKnown: true })).toBe(FOG_MODE.RECON_FOG_OF_WAR);
   });
 
   it('patches over the shown rule, and over the pending request until a view acknowledges it', () => {

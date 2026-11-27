@@ -101,9 +101,9 @@ describe('lobbySlotRows', () => {
 });
 
 describe('initialLobbyOptions', () => {
-  it('defaults to classic fog, progression, needs and papers on and variable weather, honouring explicit URL params', () => {
+  it('defaults to classic fog of war, progression, needs and papers on and variable weather, honouring explicit URL params', () => {
     expect(initialLobbyOptions(new URLSearchParams(''), true)).toEqual({
-      fog: 'classic',
+      fog: 'classic-fow',
       professionProgression: true,
       settlerNeeds: true,
       weather: 'map',
@@ -137,8 +137,8 @@ describe('initialLobbyOptions', () => {
     });
     expect(initialLobbyOptions(new URLSearchParams('weathermode=bogus'), true).weather).toBe('map');
     // The revealed map is a debug-menu pick, never a lobby one.
-    expect(initialLobbyOptions(new URLSearchParams('fog=off'), true).fog).toBe('classic');
-    expect(initialLobbyOptions(new URLSearchParams('fog=bogus'), true).fog).toBe('classic');
+    expect(initialLobbyOptions(new URLSearchParams('fog=off'), true).fog).toBe('classic-fow');
+    expect(initialLobbyOptions(new URLSearchParams('fog=bogus'), true).fog).toBe('classic-fow');
     expect(initialLobbyOptions(new URLSearchParams('needs=bogus'), true).settlerNeeds).toBe(true);
   });
 

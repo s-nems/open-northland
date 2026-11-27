@@ -108,7 +108,7 @@ describe('lobbyOptionsCard', () => {
     document.querySelector<HTMLButtonElement>('.main-menu__advanced-done')?.click();
   });
 
-  it('shows only the entry when asked, its window holding fog of war and its reset clearing it', () => {
+  it('shows only the entry when asked, its window holding fog of war and its reset restoring it', () => {
     const held: LobbyOptions = initialLobbyOptions(new URLSearchParams(), false);
     const card = lobbyOptionsCard(held, false, { entryOnly: true }).element;
     document.body.append(card);
@@ -121,13 +121,13 @@ describe('lobbyOptionsCard', () => {
     document
       .querySelector<HTMLButtonElement>(`.main-menu__advanced [aria-label="${fogOfWarLabel}"]`)
       ?.click();
-    expect(held.fog).toBe('classic-fow');
-    expect(card.querySelector('.main-menu__advanced-summary')?.textContent).toBe(fogOfWarLabel);
+    expect(held.fog).toBe('classic');
+    expect(card.querySelector('.main-menu__advanced-summary')?.textContent).toContain(fogOfWarLabel);
 
     [...document.querySelectorAll<HTMLButtonElement>('.main-menu__advanced button')]
       .find((button) => button.textContent === advanced.reset)
       ?.click();
-    expect(held.fog).toBe('classic');
+    expect(held.fog).toBe('classic-fow');
     document.querySelector<HTMLButtonElement>('.main-menu__advanced-done')?.click();
   });
 
