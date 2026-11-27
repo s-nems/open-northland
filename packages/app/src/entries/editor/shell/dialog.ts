@@ -59,8 +59,8 @@ export interface AskingDialog extends EditorDialog {
 /**
  * A modal dialog over the editor in a HUD plane of its own, at the editor's scale, centred. It keeps
  * the keyboard inside, Tab going round its controls, and opens with the focus on its window, so no key
- * presses a control in it by accident; Esc and the close medallion close it. With `actions` it owns its
- * foot and Enter.
+ * presses a control in it by accident; Esc and the close medallion close it. Its owner hears it closed
+ * at once, before any later key. With `actions` it owns its foot and Enter.
  */
 export function openEditorDialog(spec: EditorDialogSpec & { readonly actions: DialogActions }): AskingDialog;
 export function openEditorDialog(spec: EditorDialogSpec): EditorDialog;
@@ -84,19 +84,24 @@ export function openEditorDialog(spec: EditorDialogSpec): EditorDialog | AskingD
   const chip = createTooltip({ parent: dialog });
   const tips = attachTipLayer(dialog, chip);
 
-  let open = true;
-  const close = (): void => {
-    if (!open) return;
-    open = false;
-    dialog.close();
-  };
-  dialog.addEventListener('close', () => {
-    open = false;
+  let ended = false;
+  /** The dialog's end, once: its owner hears of it before the next key, which the browser's own close
+   *  event would only tell a task later. */
+  const end = (): void => {
+    if (ended) return;
+    ended = true;
     tips.dispose();
     chip.destroy();
     dialog.remove();
     spec.closed();
-  });
+  };
+  const close = (): void => {
+    if (ended) return;
+    dialog.close();
+    end();
+  };
+  // Esc closes the dialog natively; its close event ends it then.
+  dialog.addEventListener('close', end);
   window.onDismiss(close);
   // Tab walks round the window's controls, never out to the page beneath.
   dialog.addEventListener('keydown', (event) => {

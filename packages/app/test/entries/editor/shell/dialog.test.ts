@@ -45,6 +45,31 @@ const enter = (target: Element): void => {
 const footLabels = (window: HTMLElement): (string | null)[] =>
   [...window.querySelectorAll('.editor-dialog__foot button')].map((node) => node.textContent);
 
+describe('a dialog closing', () => {
+  it('tells its owner at once, before the browser says it closed, and only once', async () => {
+    // A browser fires a dialog's close event a task after it closed.
+    HTMLDialogElement.prototype.close = function (this: HTMLDialogElement) {
+      this.open = false;
+      setTimeout(() => this.dispatchEvent(new Event('close')));
+    };
+    const { dialog, ran, closed } = asking();
+    const press = [...dialog.window.querySelectorAll('button')].find((node) => node.textContent === 'Usuń');
+    press?.click();
+    expect([closed.mock.calls.length, ran]).toEqual([1, ['remove']]);
+    expect(document.querySelector('dialog')).toBeNull();
+    await new Promise((resolve) => setTimeout(resolve));
+    expect(closed).toHaveBeenCalledOnce();
+  });
+
+  it('ends on a close of its own, as Esc makes it, once', () => {
+    const { dialog, closed } = asking();
+    dialog.element.dispatchEvent(new Event('close'));
+    dialog.close();
+    expect(closed).toHaveBeenCalledOnce();
+    expect(document.querySelector('dialog')).toBeNull();
+  });
+});
+
 describe('a dialog that asks', () => {
   it('lays out its foot under what the owner fills, and presses the primary button once with Enter', () => {
     const { dialog, ran, closed, field } = asking();
