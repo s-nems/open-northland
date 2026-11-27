@@ -1,4 +1,5 @@
 import type { EditorMessages } from '../eng/index.js';
+import { play } from './play.js';
 import { save } from './save.js';
 
 export const shell = {
@@ -43,8 +44,7 @@ export const shell = {
   mapName: 'Название карты',
   mapNameEmpty: 'У карты должно быть название: остаётся прежнее.',
   mapNameLimit: 'Название карты: не больше {count} знаков.',
-  play: 'Играть',
-  playWaits: 'Эта кнопка ещё в разработке. Сохранённую карту можно запустить из списка карт в игре.',
+  play,
   save,
   help: 'Мышь, клавиши и возврат в меню',
   notBuiltTitle: 'В разработке',
@@ -223,6 +223,7 @@ export const shell = {
     flat: { keys: 'V', does: 'плоский вид «Виды почвы»' },
     pane: { keys: 'M', does: 'показать или скрыть карту в широкой раскладке (Правила, Тексты и файлы)' },
     help: { keys: 'F1', does: 'эта справка' },
+    play: { keys: 'F5', does: 'Играть: сохраняет карту и открывает на ней старт игры' },
     problems: { keys: 'F8, Shift + F8', does: 'следующая и предыдущая проблема из списка проверки' },
     escape: { keys: 'Esc', does: 'закрывает открытое окно. Никогда не выходит из редактора' },
   },

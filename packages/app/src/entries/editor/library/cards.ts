@@ -1,6 +1,7 @@
 import { MapsIndexEntry, type MapText, type MapTextLanguage } from '@open-northland/data';
 import { LISTING_TYPE_CODES, type MapFileSuffix } from '@open-northland/data/map-format';
 import { type InstalledMapRecord, inBin } from '../../../content/map-source/installed.js';
+import { listedRefusal, type RunningContent } from '../../../content/map-source/sources.js';
 import type { StoredInventory, UnreadableRecord } from '../../../content/map-source/store.js';
 import { localizedMapText } from '../../../game/map/strings.js';
 import { findsWords, searchWords } from '../../../hud/dom/parts/name-search.js';
@@ -32,6 +33,8 @@ export interface MapCard {
   readonly missing: readonly MapFileSuffix[] | null;
   /** Whether it is the map open in the editor. */
   readonly open: boolean;
+  /** Whether its last save found the game refusing it, a draft „Zagraj” cannot start. */
+  readonly draft: boolean;
   /** What a search reads: its name in every language. */
   readonly words: string;
 }
@@ -68,6 +71,8 @@ export interface ShelfDeps {
   readonly language: MapTextLanguage;
   /** The name of a map the game knows, which a copy may be of; undefined for one it does not. */
   readonly gameMapName: (mapId: string) => MapText | undefined;
+  /** The build and content a record's verdict is read against, as the game's lists read it. */
+  readonly running: RunningContent;
 }
 
 /** Every language of a name, which a search reads. */
@@ -128,6 +133,7 @@ export function libraryShelf(inventory: StoredInventory, deps: ShelfDeps): Libra
       copyOf: copyOf(facts.copyOf),
       missing: inventory.missing === null ? null : (inventory.missing.get(record.mapId) ?? []),
       open: record.mapId === deps.openMapId,
+      draft: listedRefusal(record, deps.running)?.kind === 'draft',
       words: searchText(record.index.name),
     });
   }

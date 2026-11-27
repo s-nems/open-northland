@@ -35,6 +35,8 @@ export const library = {
     remove: 'Remove',
     restore: 'Restore',
   },
+  playTip: 'Opens the map and asks about the game start',
+  playDraft: 'The game will not load a draft. Open the map: the editor says what to fix.',
   removeOpen: 'You cannot remove this map while it is open in the editor.',
   duplicating: 'Duplicating…',
   toast: {

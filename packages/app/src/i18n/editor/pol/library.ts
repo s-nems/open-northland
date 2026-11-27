@@ -35,6 +35,8 @@ export const library = {
     remove: 'Usuń',
     restore: 'Przywróć',
   },
+  playTip: 'Otwiera mapę i pyta o start gry',
+  playDraft: 'Gra nie wczyta wersji roboczej. Otwórz mapę: edytor powie, co poprawić.',
   removeOpen: 'Tej mapy nie usuniesz, póki jest otwarta w edytorze.',
   duplicating: 'Powielam…',
   toast: {

@@ -1,5 +1,5 @@
 import { GLYPH } from '../../../hud/dom/icons.js';
-import { button, element, setDisabled, setHidden, setTip, write } from '../../../hud/dom/parts/dom.js';
+import { button, element, setHidden, setTip, write } from '../../../hud/dom/parts/dom.js';
 import { quietTextField } from '../../../hud/dom/parts/text-field.js';
 import type { EditorMessages } from '../../../i18n/editor/index.js';
 import { formatMessage } from '../../../i18n/index.js';
@@ -18,6 +18,8 @@ export interface TopBar {
   readonly library: HTMLButtonElement;
   /** The save state, which `save-state.ts` fills and answers. */
   readonly save: HTMLButtonElement;
+  /** „Zagraj”, which `play/flow.ts` answers. */
+  readonly play: HTMLButtonElement;
   readonly help: HTMLButtonElement;
   /** Shows the map's name, unless the field holds typing the author has not committed. */
   setMapName(name: string): void;
@@ -82,13 +84,11 @@ export function createTopBar(
 
   const save = button('editor-top__save editor-save');
 
-  // The way from the editor into a match is not built yet.
   const play = button('on-button on-button--primary on-button--rounded editor-top__play', SHELL_GLYPH.play);
   const playLabel = element('span', '');
-  write(playLabel, words.play);
+  write(playLabel, words.play.label);
   play.append(playLabel);
-  setDisabled(play, true);
-  setTip(play, words.playWaits);
+  setTip(play, words.play.tip);
 
   const help = button('on-medallion editor-top__help', SHELL_GLYPH.help);
   help.setAttribute('aria-label', words.help);
@@ -99,6 +99,7 @@ export function createTopBar(
     element: bar,
     library,
     save,
+    play,
     help,
     setMapName(text) {
       stored = text;

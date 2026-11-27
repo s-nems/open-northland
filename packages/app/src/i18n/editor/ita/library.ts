@@ -35,6 +35,8 @@ export const library = {
     remove: 'Elimina',
     restore: 'Ripristina',
   },
+  playTip: 'Apre la mappa e chiede dell’avvio della partita',
+  playDraft: 'Il gioco non carica una bozza. Apri la mappa: l’editor dice cosa correggere.',
   removeOpen: "Non puoi eliminare questa mappa mentre è aperta nell'editor.",
   duplicating: 'Duplico…',
   toast: {

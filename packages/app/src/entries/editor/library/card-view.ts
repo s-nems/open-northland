@@ -8,11 +8,9 @@ import type { BinCard, MapCard, UnreadableCard } from './cards.js';
 
 type LibraryWords = EditorMessages['library'];
 
-/** The texts a card writes with: the library's words, the shell's for „Zagraj”, and the reader's
- *  language tag and clock. */
+/** The texts a card writes with: the library's words, and the reader's language tag and clock. */
 export interface CardWords {
   readonly words: LibraryWords;
-  readonly playWaits: string;
   readonly tag: string;
   readonly now: Date;
 }
@@ -20,6 +18,7 @@ export interface CardWords {
 /** What a card's buttons do. */
 export interface MapCardActions {
   open(card: MapCard): void;
+  play(card: MapCard): void;
   duplicate(card: MapCard): void;
   exportFile(card: MapCard): void;
   remove(card: MapCard): void;
@@ -111,7 +110,10 @@ export function mapCardElement(
   if (card.open) root.append(line('editor-card__open', words.openNow));
   const first = element('div', 'editor-card__actions');
   const open = action(words.action.open, true, () => actions.open(card), broken ? words.missing : null);
-  const play = action(words.action.play, false, () => undefined, text.playWaits);
+  // The game refuses a draft; a map that does not open cannot be played either.
+  const playRefused = card.draft ? words.playDraft : broken ? words.missing : null;
+  const play = action(words.action.play, false, () => actions.play(card), playRefused);
+  if (playRefused === null) setTip(play, words.playTip);
   play.prepend(element('span', 'editor-card__glyph', SHELL_GLYPH.play));
   first.append(open, play);
   const second = element('div', 'editor-card__actions');

@@ -1,0 +1,15 @@
+/* „Zagraj” (play/flow.ts): the way back from the match, set apart on parchment as UI.md's dialog
+   „Zagraj na tej mapie” shows it. */
+.on-hud .editor-dialog__window .editor-play__back {
+  margin: 10px 0 0;
+  padding: 8px 12px;
+  border: 1px solid var(--bronze-lo);
+  border-radius: 3px;
+  background: linear-gradient(var(--parchment-hi), var(--parchment));
+  color: var(--ink);
+  font-size: 13px;
+  line-height: 1.35;
+}
+.on-hud .editor-play__refusals {
+  margin-bottom: 10px;
+}

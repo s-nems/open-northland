@@ -100,6 +100,14 @@ describe('shellKeyOf', () => {
     expect(keyAt(document.body, { altKey: true, key: 'F8', code: 'F8' })).toBeNull();
   });
 
+  it('plays with F5 from anywhere, with any modifier, so the browser never reloads the map', () => {
+    const field = document.body.appendChild(document.createElement('input'));
+    expect(keyAt(document.body, { key: 'F5', code: 'F5' })).toBe('play');
+    expect(keyAt(field, { key: 'F5', code: 'F5' })).toBe('play');
+    expect(keyAt(document.body, { ctrlKey: true, key: 'F5', code: 'F5' })).toBe('play');
+    expect(keyAt(document.body, { shiftKey: true, key: 'F5', code: 'F5', repeat: true })).toBe('play');
+  });
+
   it('leaves every key to an input method composing text', () => {
     const field = document.body.appendChild(document.createElement('input'));
     for (const key of ['F8', 'F1', 'Escape'])
@@ -143,6 +151,7 @@ describe('handleShellKey', () => {
           : null,
       help: () => done.push('help'),
       save: () => done.push('save'),
+      play: () => done.push('play'),
       travel: (direction) => done.push(direction),
       walk: (direction) => done.push(direction === 1 ? 'next' : 'previous'),
       flatView: () => done.push('flat'),
@@ -155,7 +164,7 @@ describe('handleShellKey', () => {
       handleShellKey(event, actions, TYPING);
       return event.defaultPrevented;
     };
-    return { done, press };
+    return { done, press, actions };
   }
 
   it('answers no key while the editor is held, and keeps each from the page', () => {
@@ -211,6 +220,22 @@ describe('handleShellKey', () => {
     expect(done).toEqual([]);
     press({ key: 'Escape', code: 'Escape' });
     expect(done).toEqual(['disarm']);
+  });
+
+  it('plays once per press, never under a popover or from a dialog, and keeps F5 from the browser', () => {
+    const { done, press, actions } = shell(false);
+    const f5 = { key: 'F5', code: 'F5' };
+    expect([press(f5), press({ ...f5, repeat: true })]).toEqual([true, true]);
+    const dialog = document.body.appendChild(document.createElement('dialog'));
+    const inside = dialog.appendChild(document.createElement('button'));
+    const fromDialog = new KeyboardEvent('keydown', { bubbles: true, cancelable: true, ...f5 });
+    inside.addEventListener('keydown', (event) => handleShellKey(event, actions, TYPING), { once: true });
+    inside.dispatchEvent(fromDialog);
+    expect(fromDialog.defaultPrevented).toBe(true);
+    expect(done).toEqual(['play']);
+    const covered = shell(true);
+    expect(covered.press(f5)).toBe(true);
+    expect(covered.done).toEqual([]);
   });
 
   it('undoes and redoes through a continuous pick, which goes on', () => {

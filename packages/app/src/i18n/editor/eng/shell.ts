@@ -1,3 +1,4 @@
+import { play } from './play.js';
 import { save } from './save.js';
 
 export const shell = {
@@ -43,8 +44,7 @@ export const shell = {
   mapName: 'Map name',
   mapNameEmpty: 'A map needs a name: the old one stays.',
   mapNameLimit: 'A map name holds at most {count} characters.',
-  play: 'Play',
-  playWaits: 'This button is still being built. Start a saved map from the map list in the game.',
+  play,
   save,
   help: 'Mouse, keys and the way back to the menu',
   notBuiltTitle: 'Under construction',
@@ -223,6 +223,7 @@ export const shell = {
     flat: { keys: 'V', does: 'the flat view "Ground kinds"' },
     pane: { keys: 'M', does: 'show or hide the map in the wide layout (Rules, Texts and files)' },
     help: { keys: 'F1', does: 'this help' },
+    play: { keys: 'F5', does: 'Play: saves the map and opens the game start on it' },
     problems: { keys: 'F8, Shift + F8', does: 'next and previous problem in the Check list' },
     escape: { keys: 'Esc', does: 'closes the open window. It never leaves the editor' },
   },

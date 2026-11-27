@@ -54,6 +54,7 @@ async function twoMaps(more: (store: InstalledMapStore) => Partial<LibraryDeps> 
   store: InstalledMapStore;
   library: Library;
   opened: string[];
+  played: string[];
   left: number[];
 }> {
   const { storage, open } = watchedStorage();
@@ -65,6 +66,7 @@ async function twoMaps(more: (store: InstalledMapStore) => Partial<LibraryDeps> 
   });
   const store = createInstalledMapStore(storage, { budget: null });
   const opened: string[] = [];
+  const played: string[] = [];
   const left: number[] = [];
   const library = createLibrary({
     words,
@@ -88,11 +90,12 @@ async function twoMaps(more: (store: InstalledMapStore) => Partial<LibraryDeps> 
     now: () => NOW,
     kept: async () => false,
     open: (mapId) => opened.push(mapId),
+    play: (mapId) => played.push(mapId),
     leave: () => left.push(1),
     closed: () => undefined,
     ...more(store),
   });
-  return { store, library, opened, left };
+  return { store, library, opened, played, left };
 }
 
 const cards = (): HTMLElement[] => [
@@ -125,6 +128,16 @@ describe('„Moje mapy”', () => {
     expect(opened).toEqual([OTHER_ID]);
     press(cardOf(COPY_ID), 'Otwórz');
     expect(library.shown).toBe(false);
+  });
+
+  it('plays another map through the way that asks first, and the open one from under the library', async () => {
+    const { library, played } = await twoMaps();
+    library.show();
+    await vi.waitFor(() => expect(cards()).toHaveLength(2));
+    press(cardOf(OTHER_ID), 'Zagraj');
+    expect([played, library.shown]).toEqual([[OTHER_ID], true]);
+    press(cardOf(COPY_ID), 'Zagraj');
+    expect([played, library.shown]).toEqual([[OTHER_ID, COPY_ID], false]);
   });
 
   it('moves a map into the bin with „Przywróć” in a toast, keeps the keyboard on a card, and brings it back', async () => {
@@ -297,6 +310,7 @@ describe('„Moje mapy”', () => {
       now: () => NOW,
       kept: async () => null,
       open: () => undefined,
+      play: () => undefined,
       leave: () => undefined,
       closed: () => undefined,
     });

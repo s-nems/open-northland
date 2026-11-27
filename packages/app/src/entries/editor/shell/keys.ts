@@ -8,6 +8,7 @@ export type ShellKey =
   | 'flatView'
   | 'mapPane'
   | 'help'
+  | 'play'
   | 'save'
   | 'escape'
   | 'nextProblem'
@@ -60,13 +61,14 @@ export function watchFieldTyping(root: Window, signal: AbortSignal): FieldTyping
  * The shell's answer for a key, or null for a key it leaves to the focused control, the camera or a
  * stage, or to an input method composing text. Cmd stands for Ctrl on a Mac. Inside a text field the
  * letters are the field's, and so are undo and redo while the field holds typing it has not committed
- * (`typing`): its typing first, then the editor's steps. F1, F8, Esc and Ctrl+S reach the shell from
- * anywhere.
+ * (`typing`): its typing first, then the editor's steps. F1, F5, F8, Esc and Ctrl+S reach the shell
+ * from anywhere; F5 with any modifier, since the browser's own would reload the page.
  * A held key that toggles or walks acts once.
  */
 export function shellKeyOf(event: KeyboardEvent, typing: FieldTyping): ShellKey | null {
   if (event.isComposing) return null;
   if (event.key === 'F1') return event.repeat ? null : 'help';
+  if (event.key === 'F5') return 'play';
   if (event.key === 'Escape') return 'escape';
   if (event.key === 'F8') {
     if (event.repeat || event.ctrlKey || event.metaKey || event.altKey) return null;
@@ -97,6 +99,7 @@ export interface ShellKeyActions {
   readonly armed: () => { close(): void; readonly continuous: boolean } | null;
   readonly help: () => void;
   readonly save: () => void;
+  readonly play: () => void;
   readonly travel: (direction: 'undo' | 'redo') => void;
   readonly walk: (direction: 1 | -1) => void;
   readonly flatView: () => void;
@@ -124,7 +127,11 @@ export function handleShellKey(event: KeyboardEvent, actions: ShellKeyActions, t
   else if (key === 'save') {
     if (!event.repeat) actions.save();
   } else if (open !== undefined) return;
-  else if (key === 'undo' || key === 'redo') {
+  else if (key === 'play') {
+    // A dialog asking something answers first; a held key starts once.
+    const inDialog = event.target instanceof Element && event.target.closest('dialog') !== null;
+    if (!event.repeat && !inDialog) actions.play();
+  } else if (key === 'undo' || key === 'redo') {
     // A continuous pick steps through what it made and goes on; any other pick ends first.
     const armed = actions.armed();
     if (armed?.continuous !== true) armed?.close();

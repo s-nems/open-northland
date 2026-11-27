@@ -15,6 +15,7 @@ import { displayViewOf, uiScaleFor } from '../../../hud/ui-scale.js';
 import { type EditorMessages, editorText } from '../../../i18n/editor/index.js';
 import { bcp47Tag, formatMessage, messages } from '../../../i18n/index.js';
 import type { CameraController } from '../../../view/camera/index.js';
+import type { EditorReturn } from '../../../view/editor-address.js';
 import { nodeBounds, type Tile } from '../../../view/picking.js';
 import { readStoredSettings } from '../../../view/settings/store.js';
 import { createTooltip } from '../../../view/tooltip.js';
@@ -23,7 +24,7 @@ import { createBrushOutline } from '../brush/outline.js';
 import { vertexOfNode } from '../brush/path.js';
 import { createExportFoot } from '../check/export-foot.js';
 import { createGameRefusals, refusalsOn } from '../check/game-refusals.js';
-import { createRefusalNotice } from '../check/refusal-notice.js';
+import { createRefusalNotice, type RefusalWays } from '../check/refusal-notice.js';
 import { createCheckStage, type MapProblems } from '../check/stage.js';
 import {
   GROUND_WASH_PARTNER,
@@ -43,6 +44,7 @@ import { createOpenMapExport } from '../map-file/export.js';
 import type { WorldBox } from '../marks/hexagon.js';
 import { createMarksLayer, type MarksLayer } from '../marks/layer.js';
 import { createStartMarks } from '../marks/starts.js';
+import { createPlay } from '../play/flow.js';
 import { windowClock } from '../save/autosave.js';
 import type { CopyOf } from '../save/open.js';
 import type { MapSaver } from '../save/saver.js';
@@ -191,9 +193,12 @@ export interface EditorShellDeps {
   readonly openingStage: StageId;
   /** Told each stage the author opens. */
   readonly onStage: (stage: StageId) => void;
-  /** Opens map `mapId` in the editor in place of this one. */
-  readonly onOpen: (mapId: string) => void;
+  /** Opens map `mapId` in the editor in place of this one; with `play`, asking at once about its match
+   *  start. */
+  readonly onOpen: (mapId: string, play?: boolean) => void;
   readonly onLeave: () => void;
+  /** Hands the page to the game's match start on the stored map, leading back by `back`. */
+  readonly onPlay: (back: EditorReturn) => void;
 }
 
 /** The editor world and its facts of every node, which the hex layers and the hex line read. */
@@ -221,6 +226,8 @@ export interface EditorShell {
   mapShown(): boolean;
   /** After each drawn frame: what follows the camera and the history. */
   afterFrame(): void;
+  /** „Zagraj” on the open map. */
+  play(): void;
   dispose(): void;
 }
 
@@ -627,7 +634,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
   });
   // What the game refuses the map for, said over the map until the Check stage lists it.
   const gameRefusals = createGameRefusals(deps.model, deps.names);
-  const refusalNotice = createRefusalNotice(words, deps.model, {
+  const refusalWays: RefusalWays = {
     openUnfilled() {
       openStage('rules');
       rules.showUnfilled();
@@ -640,7 +647,8 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
       openStage('players');
       players.openPlan(seat, path);
     },
-  });
+  };
+  const refusalNotice = createRefusalNotice(words, deps.model, refusalWays);
   const markOf = (id: StageId): StageMark =>
     stageMark(id, check.rows(), STARTED.has(id), refusalsOn(gameRefusals.current(), id));
   // „Zapisz do pliku” of the open map, a draft while the game refuses it.
@@ -868,6 +876,27 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
   });
   // The way out asks first while the map holds changes no save stored; opening another map likewise.
   const leave = (): void => save.leaveAfterAsking(deps.onLeave);
+  /** A field commits its typing when it loses the focus, so what reads the map next holds what it shows. */
+  const commitTyping = (): void => {
+    const typed = document.activeElement;
+    if (typed instanceof HTMLInputElement || typed instanceof HTMLTextAreaElement) {
+      typed.blur();
+      typed.focus({ preventScroll: true });
+    }
+  };
+  const play = createPlay({
+    words,
+    model: deps.model,
+    saved: () => ({ stored: deps.saver.stored, failure: deps.saver.failure }),
+    save,
+    refusals: () => gameRefusals.current(),
+    ways: { ...refusalWays, openCheck: () => openStage('check') },
+    stage: () => stage,
+    scale: () => root.currentScale(),
+    commitTyping,
+    play: deps.onPlay,
+  });
+  top.play.addEventListener('click', () => play.start());
   const library = createLibrary({
     ...deps.library,
     words,
@@ -876,6 +905,8 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     copyStamp: deps.copyStamp,
     open: (mapId) => save.leaveAfterAsking(() => deps.onOpen(mapId)),
     exportOpenMap: (toast) => openExport.saved(toast),
+    play: (mapId) =>
+      mapId === deps.saver.mapId ? play.start() : save.leaveAfterAsking(() => deps.onOpen(mapId, true)),
     leave,
     closed: () => top.library.focus({ preventScroll: true }),
   });
@@ -999,14 +1030,10 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     armed: () => armed.current(),
     help: () => toggle(help),
     save() {
-      // A field commits its typing when it loses the focus, so the save holds what it shows.
-      const typed = document.activeElement;
-      if (typed instanceof HTMLInputElement || typed instanceof HTMLTextAreaElement) {
-        typed.blur();
-        typed.focus({ preventScroll: true });
-      }
+      commitTyping();
       save.shortcut();
     },
+    play: () => play.start(),
     travel,
     walk: (direction) => check.step(direction),
     flatView: () => {
@@ -1112,6 +1139,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
       showMinimapStarts();
     },
     mapShown: () => mapShown,
+    play: () => play.start(),
     afterFrame() {
       tips.refresh();
       const view = camera.camera();

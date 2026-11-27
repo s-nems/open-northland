@@ -69,6 +69,9 @@ export const save = {
     discard: 'Leave without saving',
     saveAndLeave: 'Save and leave',
     saveAsNewAndLeave: 'Save as a new map and leave',
+    playing: '"Play" plays the saved map, so the map has to be saved first.',
+    saveAndPlay: 'Save and play',
+    saveAsNewAndPlay: 'Save as a new map and play',
   },
   openStored: {
     title: 'Load the saved version?',

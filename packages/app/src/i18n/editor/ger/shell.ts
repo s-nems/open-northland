@@ -1,4 +1,5 @@
 import type { EditorMessages } from '../eng/index.js';
+import { play } from './play.js';
 import { save } from './save.js';
 
 export const shell = {
@@ -46,8 +47,7 @@ export const shell = {
   mapName: 'Name der Karte',
   mapNameEmpty: 'Eine Karte braucht einen Namen: Der alte bleibt.',
   mapNameLimit: 'Ein Kartenname hat höchstens {count} Zeichen.',
-  play: 'Spielen',
-  playWaits: 'Dieser Knopf entsteht noch. Eine gespeicherte Karte startest du aus der Kartenliste im Spiel.',
+  play,
   save,
   help: 'Maus, Tasten und der Weg zurück ins Menü',
   notBuiltTitle: 'Im Bau',
@@ -233,6 +233,7 @@ export const shell = {
     flat: { keys: 'V', does: 'die flache Ansicht „Untergrundarten“' },
     pane: { keys: 'M', does: 'Karte im breiten Aufbau zeigen oder ausblenden (Regeln, Texte und Dateien)' },
     help: { keys: 'F1', does: 'diese Hilfe' },
+    play: { keys: 'F5', does: 'Spielen: speichert die Karte und öffnet darauf den Spielstart' },
     problems: { keys: 'F8, Umschalt + F8', does: 'nächstes und vorheriges Problem der Prüfliste' },
     escape: { keys: 'Esc', does: 'schließt das offene Fenster. Verlässt nie den Editor' },
   },

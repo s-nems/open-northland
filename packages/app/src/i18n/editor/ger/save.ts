@@ -72,6 +72,9 @@ export const save = {
     discard: 'Ohne Speichern verlassen',
     saveAndLeave: 'Speichern und verlassen',
     saveAsNewAndLeave: 'Als neue Karte speichern und verlassen',
+    playing: '„Spielen“ spielt die gespeicherte Karte, darum muss die Karte zuerst gespeichert werden.',
+    saveAndPlay: 'Speichern und spielen',
+    saveAsNewAndPlay: 'Als neue Karte speichern und spielen',
   },
   openStored: {
     title: 'Gespeicherte Fassung laden?',

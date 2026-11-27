@@ -71,6 +71,9 @@ export interface SaveState {
   shortcut(): void;
   /** Runs `leave`, after asking when the map holds changes no save stored. */
   leaveAfterAsking(leave: () => void): void;
+  /** Saves what no save stored and then runs `play` with the map's id, since „Zagraj” plays the stored
+   *  map; a refused write asks first and starts nothing until a save goes through. */
+  saveToPlay(play: (mapId: string) => void): void;
   dispose(): void;
 }
 
@@ -208,11 +211,14 @@ export function createSaveState(deps: SaveStateDeps): SaveState {
   const stop = saver.listen(show);
   show();
 
-  /** „Mapa nie jest zapisana”: what leaving would lose, and the ways out. */
-  const askBeforeLeaving = (leave: () => void): void => {
+  /** „Mapa nie jest zapisana”: what leaving or playing would lose, and the ways on. „Zagraj” plays the
+   *  stored map, so it offers no way on without a save. */
+  const askBeforeLeaving = (go: (mapId: string) => void, playing: boolean): void => {
     const { failure } = saver;
     // A save that ended with changes left unsaved asks again rather than leave them behind.
-    const saveAndLeave = (): void => void save().then((saved) => saved && leaveAfterAsking(leave));
+    const again = (): void => (playing ? saveToPlay(go) : leaveAfterAsking(() => go(saver.mapId)));
+    const saveAndGo = (): void => void save().then((saved) => saved && again());
+    const leave = words.leave;
     const dialog = openEditorDialog({
       title: words.leave.title,
       ...(failure === null ? {} : { subtitle: saveCause(failure, words, tag) }),
@@ -221,29 +227,37 @@ export function createSaveState(deps: SaveStateDeps): SaveState {
       scale: deps.scale(),
       closed: () => undefined,
       actions: {
-        cancel: words.leave.stay,
+        cancel: leave.stay,
+        // „Zapisz do pliku” always works; leaving without a save is no way into a match.
         choices: [
-          { label: words.leave.discard, run: leave },
+          ...(playing ? [] : [{ label: leave.discard, run: () => go(saver.mapId) }]),
           { label: words.action.exportFile, run: deps.exportFile },
         ],
-        // A map stored as another's or gone leaves only by a save under a new identity, and one in the
+        // A map stored as another's or gone goes on only by a save under a new identity, and one in the
         // bin by taking it out with the edits.
         primary: !mayRetry(failure)
-          ? { label: words.leave.saveAsNewAndLeave, run: () => void saveAsNew(leave) }
+          ? {
+              label: playing ? leave.saveAsNewAndPlay : leave.saveAsNewAndLeave,
+              run: () => void saveAsNew(go),
+            }
           : failure?.kind === 'binned'
             ? {
                 label: words.action.restoreAndSave,
-                run: () => void restoreAndSave().then((saved) => saved && leaveAfterAsking(leave)),
+                run: () => void restoreAndSave().then((saved) => saved && again()),
               }
-            : { label: failure === null ? words.leave.saveAndLeave : words.action.retry, run: saveAndLeave },
+            : {
+                label:
+                  failure !== null ? words.action.retry : playing ? leave.saveAndPlay : leave.saveAndLeave,
+                run: saveAndGo,
+              },
         startOn: 'cancel',
       },
     });
     const time = saver.savedAt === null ? null : saveTime(saver.savedAt, tag);
     const steps = unsavedStepsLine(saver.unsavedSteps, words, tag);
     dialog.body.append(
-      ...(saver.stored ? [] : [paragraph(words.leave.copy)]),
-      paragraph(words.leave.lose),
+      ...(saver.stored ? [] : [paragraph(leave.copy)]),
+      paragraph(playing ? leave.playing : leave.lose),
       ...(time === null ? [] : [paragraph(formatMessage(words.lastSave, { time }))]),
       ...(steps === null ? [] : [paragraph(steps)]),
     );
@@ -256,13 +270,29 @@ export function createSaveState(deps: SaveStateDeps): SaveState {
     // A map the library holds saves itself on the way out; a refused save, a copy no save stored yet
     // and typing a field has not committed, which no save holds, ask.
     if (!saver.stored || !mayRetry(saver.failure) || saver.typing) {
-      askBeforeLeaving(leave);
+      askBeforeLeaving(leave, false);
       return;
     }
     void saver.save().then((outcome) => {
       finishQuietly(outcome);
       if (outcome.saved && !saver.unsaved) leave();
-      else askBeforeLeaving(leave);
+      else askBeforeLeaving(leave, false);
+    });
+  };
+  // The author asked „Zagraj” to save, a copy's first save included, so only a refused write asks.
+  const saveToPlay = (play: (mapId: string) => void): void => {
+    if (saver.failure !== null) {
+      askBeforeLeaving(play, true);
+      return;
+    }
+    if (saver.stored && !saver.unsaved && saver.status !== 'saving') {
+      play(saver.mapId);
+      return;
+    }
+    void saver.save().then((outcome) => {
+      finishQuietly(outcome);
+      if (outcome.saved && !saver.unsaved) play(saver.mapId);
+      else askBeforeLeaving(play, true);
     });
   };
 
@@ -275,6 +305,7 @@ export function createSaveState(deps: SaveStateDeps): SaveState {
       else deps.toggle(popover);
     },
     leaveAfterAsking,
+    saveToPlay,
     dispose() {
       document.removeEventListener('visibilitychange', hidden);
       autosave.dispose();

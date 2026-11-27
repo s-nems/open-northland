@@ -1,0 +1,26 @@
+import type { EditorMessages } from '../eng/index.js';
+
+export const play = {
+  label: 'Spielen',
+  tip: 'Speichert die Karte und startet darauf ein normales Spiel (F5)',
+  refused: {
+    title: 'Auf dieser Karte kann man noch nicht spielen',
+    count: {
+      one: 'Das Spiel lädt diese Karte nicht: {count} Problem.',
+      few: 'Das Spiel lädt diese Karte nicht: {count} Probleme.',
+      many: 'Das Spiel lädt diese Karte nicht: {count} Probleme.',
+    },
+    note: 'Hinweise und eine fehlende Kartenbeschreibung halten das Spiel nicht auf.',
+    cancel: 'Abbrechen',
+    openCheck: 'Prüfung öffnen',
+  },
+  start: {
+    title: 'Auf dieser Karte spielen',
+    body: 'Der Editor speichert die Karte und öffnet den normalen Spielstart: Du wählst die Spieler und die Spieleinstellungen wie auf jeder Karte. Es ist dasselbe Spiel, ohne Testmodus.',
+    copy: 'Diese Kopie kommt dabei als neue Karte in „Meine Karten“. Die Karte des Spiels bleibt unverändert.',
+    human: 'In diesem Szenario spielst du als {player}.',
+    back: 'Zurück: Drücke im Spiel Esc und wähle im Spielmenü „Zurück zum Editor“. Der Editor öffnet sich im selben Arbeitsschritt.',
+    cancel: 'Abbrechen',
+    confirm: 'Speichern und spielen',
+  },
+} as const satisfies EditorMessages['shell']['play'];

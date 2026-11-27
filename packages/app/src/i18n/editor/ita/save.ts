@@ -70,6 +70,9 @@ export const save = {
     discard: 'Esci senza salvare',
     saveAndLeave: 'Salva ed esci',
     saveAsNewAndLeave: 'Salva come nuova mappa ed esci',
+    playing: '«Gioca» usa la mappa salvata, quindi prima la mappa deve essere salvata.',
+    saveAndPlay: 'Salva e gioca',
+    saveAsNewAndPlay: 'Salva come nuova mappa e gioca',
   },
   openStored: {
     title: 'Caricare la versione salvata?',

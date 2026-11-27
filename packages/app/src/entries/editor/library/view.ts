@@ -2,6 +2,7 @@ import type { MapText } from '@open-northland/data';
 import type { CopyStamp } from '@open-northland/editor/io';
 import { refusalText } from '../../../content/map/refusal-text.js';
 import type { InstalledMapRecord } from '../../../content/map-source/installed.js';
+import { RUNNING_CONTENT } from '../../../content/map-source/sources.js';
 import type { InstalledMapStore } from '../../../content/map-source/store.js';
 import { localizedMapText } from '../../../game/map/strings.js';
 import { button, element, setHidden, setTip, write } from '../../../hud/dom/parts/dom.js';
@@ -71,6 +72,8 @@ export interface LibraryDeps {
   readonly kept: () => Promise<boolean | null>;
   /** Opens map `mapId` in place of the open one, after asking where the open one is not saved. */
   readonly open: (mapId: string) => void;
+  /** „Zagraj” on map `mapId`: on the open map at once, on another once it opened in its place. */
+  readonly play: (mapId: string) => void;
   /** Leaves for the game's menu, after asking likewise. */
   readonly leave: () => void;
   /** Told once the library closed, to give the keyboard back. */
@@ -145,11 +148,11 @@ export function createLibrary(deps: LibraryDeps): Library {
     openMapId: deps.openMapId(),
     language,
     gameMapName: deps.gameMapName,
+    running: RUNNING_CONTENT,
   });
 
   const cardWords = (): CardWords => ({
     words: own,
-    playWaits: deps.words.shell.playWaits,
     tag,
     now: new Date(deps.now()),
   });
@@ -157,6 +160,11 @@ export function createLibrary(deps: LibraryDeps): Library {
   const openCard = (card: MapCard): void => {
     if (card.open) close();
     else deps.open(card.record.mapId);
+  };
+  const playCard = (card: MapCard): void => {
+    // The open map plays from under the library, which the dialog of „Zagraj” takes the place of.
+    if (card.open) close();
+    deps.play(card.record.mapId);
   };
   async function duplicate(card: MapCard): Promise<void> {
     const store = deps.store();
@@ -384,6 +392,7 @@ export function createLibrary(deps: LibraryDeps): Library {
               { copying: copying.has(card.record.mapId), exporting: exporting.has(card.record.mapId) },
               {
                 open: openCard,
+                play: playCard,
                 duplicate: (chosen) => void duplicate(chosen),
                 exportFile: (chosen) => void exportFile(chosen),
                 remove: (chosen) => void remove(chosen),

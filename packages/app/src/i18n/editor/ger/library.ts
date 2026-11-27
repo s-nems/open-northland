@@ -35,6 +35,8 @@ export const library = {
     remove: 'Entfernen',
     restore: 'Wiederherstellen',
   },
+  playTip: 'Öffnet die Karte und fragt nach dem Spielstart',
+  playDraft: 'Das Spiel lädt keinen Entwurf. Öffne die Karte: Der Editor sagt, was zu korrigieren ist.',
   removeOpen: 'Diese Karte lässt sich nicht entfernen, solange sie im Editor geöffnet ist.',
   duplicating: 'Dupliziere…',
   toast: {

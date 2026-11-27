@@ -23,7 +23,7 @@ export interface RefusalNotice {
 }
 
 /** A player as the editor names it: by its script number, its typed name or else its colour. */
-function editorSeats(model: MapModel): SeatNaming {
+export function editorSeats(model: MapModel): SeatNaming {
   return {
     number: (seat) => seat,
     name: (seat) => {
@@ -37,24 +37,18 @@ function editorSeats(model: MapModel): SeatNaming {
 }
 
 /**
- * The standing notice of a map the game will not load (UI.md "An editor map in the game's map list"):
- * the reasons a start gives, as the game's list words them, each with the way to its fix where the
- * editor has one: a rule's empty field, a computer plan's empty field and a player without a unit.
+ * The rows of what the game refuses the map for, each stage's first reason as the game's list words
+ * it, with the way to its fix where the editor has one: a rule's empty field, a computer plan's empty
+ * field and a player without a unit. The notice over the map and „Zagraj” both list them.
  */
-export function createRefusalNotice(
+export function refusalRows(
+  refusals: readonly StageRefusals[],
   messages: EditorMessages,
   model: MapModel,
   ways: RefusalWays,
-): RefusalNotice {
+): HTMLElement[] {
   const words = messages.check.gameRefusals;
   const { missingSeat } = messages.shell;
-  const notice = element('section', 'editor-refusals');
-  notice.setAttribute('role', 'status');
-  notice.hidden = true;
-  const title = element('strong', 'editor-refusals__title');
-  write(title, words.title);
-  const list = element('ul', 'editor-refusals__list');
-  notice.append(title, list);
   /** The computer plan a stage's first reason is an empty field of, and the field's path in it. */
   const emptyPlanField = (stage: StageRefusals) => {
     const [first] = stage.refusals;
@@ -80,31 +74,47 @@ export function createRefusalNotice(
     }
     return null;
   };
+  const seats = editorSeats(model);
+  return refusals.map((stage) => {
+    const row = element('li', 'editor-refusals__row');
+    row.innerHTML = GLYPH.warning;
+    const said = element('span', '');
+    // An empty field of a computer plan is named by its plan and seat, not as a rule's.
+    const seat = emptyPlanField(stage)?.seat;
+    write(
+      said,
+      seat === undefined
+        ? refusalText(stage, seats)
+        : formatMessage(words.emptyPlan, { seat, name: seats.name(seat) ?? missingSeat }),
+    );
+    row.append(said);
+    const way = wayOf(stage);
+    if (way !== null) row.append(way);
+    return row;
+  });
+}
+
+/**
+ * The standing notice of a map the game will not load (UI.md "An editor map in the game's map list"):
+ * the rows of what a start refuses it for.
+ */
+export function createRefusalNotice(
+  messages: EditorMessages,
+  model: MapModel,
+  ways: RefusalWays,
+): RefusalNotice {
+  const notice = element('section', 'editor-refusals');
+  notice.setAttribute('role', 'status');
+  notice.hidden = true;
+  const title = element('strong', 'editor-refusals__title');
+  write(title, messages.check.gameRefusals.title);
+  const list = element('ul', 'editor-refusals__list');
+  notice.append(title, list);
   return {
     element: notice,
     show(refusals) {
       notice.hidden = refusals.length === 0;
-      const seats = editorSeats(model);
-      list.replaceChildren(
-        ...refusals.map((stage) => {
-          const row = element('li', 'editor-refusals__row');
-          row.innerHTML = GLYPH.warning;
-          const said = element('span', '');
-          // An empty field of a computer plan is named by its plan and seat, not as a rule's.
-          const planField = emptyPlanField(stage);
-          const seat = planField?.seat;
-          write(
-            said,
-            seat === undefined
-              ? refusalText(stage, seats)
-              : formatMessage(words.emptyPlan, { seat, name: seats.name(seat) ?? missingSeat }),
-          );
-          row.append(said);
-          const way = wayOf(stage);
-          if (way !== null) row.append(way);
-          return row;
-        }),
-      );
+      list.replaceChildren(...refusalRows(refusals, messages, model, ways));
     },
   };
 }

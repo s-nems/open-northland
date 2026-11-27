@@ -1,4 +1,5 @@
 import type { EditorMessages } from '../eng/index.js';
+import { play } from './play.js';
 import { save } from './save.js';
 
 export const shell = {
@@ -42,8 +43,7 @@ export const shell = {
   mapName: '地图名称',
   mapNameEmpty: '地图必须有名称：保留原来的名称。',
   mapNameLimit: '地图名称最多{count}个字符。',
-  play: '开始游戏',
-  playWaits: '此按钮仍在制作中。已保存的地图可以从游戏的地图列表中启动。',
+  play,
   save,
   help: '鼠标、按键和返回菜单',
   notBuiltTitle: '制作中',
@@ -217,6 +217,7 @@ export const shell = {
     flat: { keys: 'V', does: '平面视图“地面种类”' },
     pane: { keys: 'M', does: '在宽布局中显示或隐藏地图（规则、文本和文件）' },
     help: { keys: 'F1', does: '本帮助' },
+    play: { keys: 'F5', does: '开始游戏：保存地图并在其上打开游戏开局' },
     problems: { keys: 'F8、Shift + F8', does: '检查列表中的下一个和上一个问题' },
     escape: { keys: 'Esc', does: '关闭打开的窗口。绝不会退出编辑器' },
   },

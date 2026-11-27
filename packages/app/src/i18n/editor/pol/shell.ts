@@ -1,4 +1,5 @@
 import type { EditorMessages } from '../eng/index.js';
+import { play } from './play.js';
 import { save } from './save.js';
 
 export const shell = {
@@ -44,8 +45,7 @@ export const shell = {
   mapName: 'Nazwa mapy',
   mapNameEmpty: 'Mapa musi mieć nazwę: zostaje poprzednia.',
   mapNameLimit: 'Nazwa mapy ma najwyżej {count} znaków.',
-  play: 'Zagraj',
-  playWaits: 'Ten przycisk jeszcze powstaje. Zapisaną mapę uruchomisz z listy map w grze.',
+  play,
   save,
   help: 'Mysz, klawisze i powrót do menu',
   notBuiltTitle: 'W budowie',
@@ -225,6 +225,7 @@ export const shell = {
     flat: { keys: 'V', does: 'płaski widok „Rodzaje podłoża”' },
     pane: { keys: 'M', does: 'pokaż lub schowaj mapę w szerokim układzie (Reguły, Teksty i pliki)' },
     help: { keys: 'F1', does: 'ta pomoc' },
+    play: { keys: 'F5', does: 'Zagraj: zapisuje mapę i otwiera na niej start gry' },
     problems: { keys: 'F8, Shift + F8', does: 'następny i poprzedni problem z listy Sprawdzenia' },
     escape: { keys: 'Esc', does: 'zamyka otwarte okienko. Nigdy nie wychodzi z edytora' },
   },

@@ -59,3 +59,8 @@ export function withoutEditorReturn(search: URLSearchParams): URLSearchParams {
 
 /** The entry the way back opens: the editor on its map and stage. */
 export const editorReturnEntry = (back: EditorReturn): string => editorEntry(back.mapId, back.stage);
+
+/** The entry „Zagraj” of the editor opens: the game's menu, which shows the lobby of the map `back`
+ *  names and whose start there leads back. */
+export const matchStartEntry = (back: EditorReturn): string =>
+  `?${withEditorReturn(new URLSearchParams(), back)}`;

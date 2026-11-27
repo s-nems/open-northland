@@ -1,6 +1,13 @@
 import { STAGES } from '@open-northland/editor/model';
 import { describe, expect, it } from 'vitest';
-import { addressedStage, OPENING_STAGE, withStage } from '../../../src/entries/editor/address.js';
+import {
+  addressedStage,
+  asksToPlay,
+  OPENING_STAGE,
+  openingSearch,
+  withoutPlay,
+  withStage,
+} from '../../../src/entries/editor/address.js';
 import { editorEntry, REFUSALS_STAGE } from '../../../src/view/editor-address.js';
 
 const paramsOf = (search: string): URLSearchParams => new URLSearchParams(search.slice(1));
@@ -21,5 +28,15 @@ describe('withStage', () => {
   it('names the open stage and keeps the rest of the address', () => {
     const url = withStage('http://127.0.0.1:5194/?lang=pol&editor=walhalla&stage=terrain', 'rules');
     expect(url.search).toBe('?lang=pol&editor=walhalla&stage=rules');
+  });
+});
+
+describe('the question about the match start', () => {
+  it("is asked by a library card's address and is gone from the address once asked", () => {
+    const search = openingSearch('dolina', true, new URLSearchParams('lang=pol'));
+    expect(asksToPlay(paramsOf(search))).toBe(true);
+    expect(asksToPlay(paramsOf(openingSearch('dolina', false, new URLSearchParams())))).toBe(false);
+    const asked = withoutPlay(`http://127.0.0.1:5194/${search}`);
+    expect(asked.search).toBe('?lang=pol&editor=dolina');
   });
 });

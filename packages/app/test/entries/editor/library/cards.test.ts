@@ -12,6 +12,8 @@ const DAY = 24 * 60 * 60 * 1000;
 const NOW = Date.parse('2026-11-27T10:00:00Z');
 const FINGERPRINT = 'a'.repeat(64);
 const COLLATOR = new Intl.Collator('pl', { sensitivity: 'base', numeric: true });
+/** The build and content the records' verdicts were found under. */
+const RUNNING = { build: null, pack: null, irVersion: 1 };
 
 function authored(
   mapId: string,
@@ -107,6 +109,7 @@ describe('what „Moje mapy” lists', () => {
         now: NOW,
         openMapId: 'b',
         language: 'pol',
+        running: RUNNING,
         gameMapName: (id) => (id === 'walhalla' ? { pol: 'Walhalla' } : undefined),
       },
     );
@@ -159,6 +162,24 @@ describe('what „Moje mapy” lists', () => {
     ]);
   });
 
+  it('tells a draft, whose „Zagraj” waits, by the verdict its last save found under this build', () => {
+    const refused = [
+      {
+        stage: 'playable' as const,
+        refusals: [{ reason: 'playable.personSeatWithoutUnit' as const, params: { seat: 0 } }],
+        omitted: 0,
+      },
+    ];
+    const check = { pack: null, release: '0.9.0', build: null, refused };
+    const deps = { now: NOW, openMapId: '', language: 'pol' as const, gameMapName: () => undefined };
+    const records = inventory([authored('a', 'Dolina'), authored('b', 'Szkic', { check })]);
+    const drafts = (running: typeof RUNNING | { build: string; pack: null; irVersion: number }) =>
+      libraryShelf(records, { ...deps, running }).maps.map((card) => card.draft);
+    expect(drafts(RUNNING)).toEqual([false, true]);
+    // Another build may check otherwise: its verdict is not read, and the start decides.
+    expect(drafts({ ...RUNNING, build: 'other' })).toEqual([false, false]);
+  });
+
   it('keeps maps in the bin apart, and lets one go once its time there ran out', () => {
     const fresh = authored('fresh', 'Świeża', { binnedAt: NOW - DAY });
     const old = authored('old', 'Stara', { binnedAt: NOW - BIN_KEEPS_DAYS * DAY });
@@ -166,6 +187,7 @@ describe('what „Moje mapy” lists', () => {
       now: NOW,
       openMapId: '',
       language: 'pol',
+      running: RUNNING,
       gameMapName: () => undefined,
     });
     expect(shelf.maps.map((card) => card.name)).toEqual(['Na półce']);
@@ -178,6 +200,7 @@ describe('what „Moje mapy” lists', () => {
       now: NOW,
       openMapId: 'old',
       language: 'pol',
+      running: RUNNING,
       gameMapName: () => undefined,
     });
     expect([open.expired, open.bin.map((card) => card.record.mapId)]).toEqual([[], ['old']]);
@@ -194,6 +217,7 @@ describe('what „Moje mapy” lists', () => {
       now: NOW,
       openMapId: '',
       language: 'pol',
+      running: RUNNING,
       gameMapName: () => undefined,
     });
     expect(shelf.maps.map((card) => card.name)).toEqual(['Dobra']);
@@ -220,7 +244,7 @@ describe('what „Moje mapy” lists', () => {
           { mapId: 'junk', why: 'broken', raw: 42 },
         ],
       }),
-      { now: NOW, openMapId: '', language: 'pol', gameMapName: () => undefined },
+      { now: NOW, openMapId: '', language: 'pol', running: RUNNING, gameMapName: () => undefined },
     );
     expect(shelf.maps[0]?.missing).toEqual(['.script.json']);
     expect(shelf.unreadable).toEqual([
@@ -232,6 +256,7 @@ describe('what „Moje mapy” lists', () => {
       now: NOW,
       openMapId: '',
       language: 'pol',
+      running: RUNNING,
       gameMapName: () => undefined,
     });
     expect(unknown.maps[0]?.missing).toBeNull();
@@ -245,7 +270,7 @@ describe('what „Moje mapy” lists', () => {
         authored('c', 'Mapa 10', {}, { installedAt: NOW - 2 * DAY }),
         authored('d', 'Mapa 9', {}, { installedAt: NOW - 2 * DAY }),
       ]),
-      { now: NOW, openMapId: '', language: 'pol', gameMapName: () => undefined },
+      { now: NOW, openMapId: '', language: 'pol', running: RUNNING, gameMapName: () => undefined },
     );
     const names = (query: string, order: 'recent' | 'name') =>
       shownCards(shelf.maps, query, order, COLLATOR, (card) => card.savedAt).map((card) => card.name);

@@ -1,0 +1,26 @@
+import type { EditorMessages } from '../eng/index.js';
+
+export const play = {
+  label: 'Gioca',
+  tip: 'Salva la mappa e avvia su di essa una partita normale (F5)',
+  refused: {
+    title: 'Su questa mappa non si può ancora giocare',
+    count: {
+      one: 'Il gioco non caricherà questa mappa: {count} problema.',
+      few: 'Il gioco non caricherà questa mappa: {count} problemi.',
+      many: 'Il gioco non caricherà questa mappa: {count} problemi.',
+    },
+    note: 'Gli avvisi e la descrizione mancante della mappa non impediscono di giocare.',
+    cancel: 'Annulla',
+    openCheck: 'Apri Verifica',
+  },
+  start: {
+    title: 'Gioca su questa mappa',
+    body: 'L’editor salva la mappa e apre il normale avvio della partita: scegli i giocatori e le impostazioni come su ogni mappa. È lo stesso gioco, senza modalità di prova.',
+    copy: 'Questa copia entra così in «Le mie mappe» come nuova mappa. La mappa del gioco resta com’è.',
+    human: 'In questo scenario giochi come {player}.',
+    back: 'Per tornare, nel gioco premi Esc e scegli «Torna all’editor» nel menu di gioco. L’editor si apre sulla stessa fase.',
+    cancel: 'Annulla',
+    confirm: 'Salva e gioca',
+  },
+} as const satisfies EditorMessages['shell']['play'];

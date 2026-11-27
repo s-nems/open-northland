@@ -1,4 +1,5 @@
 import type { EditorMessages } from '../eng/index.js';
+import { play } from './play.js';
 import { save } from './save.js';
 
 export const shell = {
@@ -44,9 +45,7 @@ export const shell = {
   mapName: 'Nome della mappa',
   mapNameEmpty: 'Una mappa deve avere un nome: resta quello di prima.',
   mapNameLimit: 'Il nome di una mappa ha al massimo {count} caratteri.',
-  play: 'Gioca',
-  playWaits:
-    "Questo pulsante è ancora in costruzione. Avvia una mappa salvata dall'elenco delle mappe nel gioco.",
+  play,
   save,
   help: 'Mouse, tasti e ritorno al menu',
   notBuiltTitle: 'In costruzione',
@@ -228,6 +227,7 @@ export const shell = {
     flat: { keys: 'V', does: 'la vista piatta «Tipi di suolo»' },
     pane: { keys: 'M', does: 'mostra o nascondi la mappa nella disposizione larga (Regole, Testi e file)' },
     help: { keys: 'F1', does: 'questo aiuto' },
+    play: { keys: 'F5', does: 'Gioca: salva la mappa e apre su di essa l’avvio della partita' },
     problems: { keys: 'F8, Maiusc + F8', does: 'problema successivo e precedente della lista di Verifica' },
     escape: { keys: 'Esc', does: "chiude la finestra aperta. Non esce mai dall'editor" },
   },

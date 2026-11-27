@@ -68,6 +68,9 @@ export const save = {
     discard: '不保存并离开',
     saveAndLeave: '保存并离开',
     saveAsNewAndLeave: '另存为新地图并离开',
+    playing: '“开始游戏”玩的是已保存的地图，所以必须先保存地图。',
+    saveAndPlay: '保存并开始游戏',
+    saveAsNewAndPlay: '另存为新地图并开始游戏',
   },
   openStored: {
     title: '载入已保存的版本？',

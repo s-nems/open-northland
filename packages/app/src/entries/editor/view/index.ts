@@ -25,10 +25,10 @@ import {
   mountBootProgress,
 } from '../../../view/boot/progress.js';
 import { type CameraController, clientToScreen } from '../../../view/camera/index.js';
-import { EDITOR_PARAM } from '../../../view/editor-address.js';
+import { matchStartEntry } from '../../../view/editor-address.js';
 import { linkWorldPrograms } from '../../../view/graphics/night-shaders.js';
 import { graphicsShaderWarmup } from '../../../view/graphics/shader-warmup.js';
-import { carriedParams, formatSearch, menuSearch } from '../../../view/params.js';
+import { carriedParams, menuSearch } from '../../../view/params.js';
 import { clientToTile, nodeBounds, screenToWorld, type Tile, worldToTile } from '../../../view/picking.js';
 import { makeGhostPlotAt } from '../../../view/placement/ghost-plot.js';
 import { webglAvailable } from '../../../view/platform/browser-support.js';
@@ -38,7 +38,8 @@ import { createEntryExit } from '../../../view/runtime/entry-exit.js';
 import { haltOnMissingContent, haltOnMissingGraphics } from '../../../view/runtime/world-bootstrap.js';
 import { createWorldTeardown } from '../../../view/runtime/world-teardown.js';
 import { readStoredSettings, windowBacking } from '../../../view/settings/store.js';
-import { addressedStage, withStage } from '../address.js';
+import { targetSearch } from '../../../view/target-search.js';
+import { addressedStage, asksToPlay, openingSearch, withoutPlay, withStage } from '../address.js';
 import { type CellGrid, cellUnder } from '../layers/cells.js';
 import { createLibraryClient, workerLibraryLink } from '../library/client.js';
 import { showEditorNotice } from '../notice.js';
@@ -246,7 +247,7 @@ async function showMapView(
   // Before the renderer starts, so the programs compile through the loading steps.
   const shaders = graphicsShaderWarmup();
   const app = await createWindowPixiApp(canvas, windowBacking(readStoredSettings(), window.devicePixelRatio));
-  let mounted = false;
+  let mounted: MapView | null = null;
   try {
     const scene = await buildMapScene(app, setup.params, setup.session.opened.model, setup.ir, boot);
     if (scene === null) return false;
@@ -254,13 +255,23 @@ async function showMapView(
     await linkWorldPrograms(app.renderer, shaders, scene.world.canShowNight, () =>
       boot.begin('nightShaders'),
     );
-    mountMapView(setup, canvas, app, scene, await setup.listed, reopening);
-    mounted = true;
+    mounted = mountMapView(setup, canvas, app, scene, await setup.listed, reopening);
   } finally {
-    if (!mounted) app.destroy(false, { children: true });
+    if (mounted === null) app.destroy(false, { children: true });
   }
   await boot.finish();
+  // „Zagraj” on a library card opened the map to ask about its match start; a reload asks no more.
+  if (asksToPlay(new URLSearchParams(window.location.search))) {
+    replaceEntryUrl(withoutPlay(window.location.href));
+    mounted.play();
+  }
   return true;
+}
+
+/** The open map's view, for what its address asks once it shows. */
+interface MapView {
+  /** „Zagraj” on the open map. */
+  play(): void;
 }
 
 /** A canvas in place of `canvas`, whose WebGL context a failed build destroyed. */
@@ -297,7 +308,7 @@ function mountMapView(
   scene: MapScene,
   { ruleMaps, gameMapName }: ListedMaps,
   reopening: Reopening | null,
-): void {
+): MapView {
   const { params, ir, words, mapId, session, names } = setup;
   const { model, copyOf } = session.opened;
   const { history, saver } = session;
@@ -444,12 +455,9 @@ function mountMapView(
     // it again.
     openingStage: addressedStage(new URLSearchParams(window.location.search)),
     onStage: (stage) => replaceEntryUrl(withStage(window.location.href, stage)),
-    onOpen(id) {
-      const search = carriedParams();
-      search.set(EDITOR_PARAM, id);
-      leave(formatSearch(search));
-    },
+    onOpen: (id, play = false) => leave(openingSearch(id, play, carriedParams())),
     onLeave: () => leave(menuSearch()),
+    onPlay: (back) => leave(targetSearch(matchStartEntry(back))),
   });
   const stopWorld = world.listen((shown) => {
     shellWorld = shellWorldOf(shown);
@@ -552,6 +560,8 @@ function mountMapView(
       session.dispose();
     },
   });
+  return { play: () => shell.play() };
+
   /**
    * Builds the view anew for the terrain now in place, its camera over the cells it showed. A build that
    * fails takes back the step that put the terrain there and builds the view of the map before it,

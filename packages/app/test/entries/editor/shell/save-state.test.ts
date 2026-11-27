@@ -80,7 +80,8 @@ function saverIn(state: Partial<SaverState>) {
     exportZip: async () => ({ kind: 'failed' }),
     async save() {
       calls.saves++;
-      if (calls.next.saved) shown.unsaved = calls.unsavedAfter;
+      // A save that goes through forgets the cause of the one before, as the saver does.
+      if (calls.next.saved) Object.assign(shown, { unsaved: calls.unsavedAfter, failure: null });
       else Object.assign(shown, { status: 'failed', failure: calls.next.failure });
       return calls.next;
     },
@@ -355,6 +356,67 @@ describe('the save state of the top bar', () => {
     press('Zapisz i wyjdź');
     await settled();
     expect([left, calls.saves]).toEqual([['left'], 2]);
+  });
+
+  it('plays the stored map at once, and saves first what no save stored, a copy included', async () => {
+    const played: string[] = [];
+    const clean = saverIn({});
+    mounted(clean.saver).state.saveToPlay((mapId) => played.push(mapId));
+    expect([played, clean.calls.saves]).toEqual([[MAP_ID], 0]);
+    for (const state of [
+      { status: 'unsaved', unsaved: true },
+      { stored: false, savedAt: null },
+    ] as const) {
+      const { saver, calls } = saverIn(state);
+      mounted(saver).state.saveToPlay((mapId) => played.push(mapId));
+      await settled();
+      expect(calls.saves).toBe(1);
+    }
+    expect([played, document.querySelector('dialog')]).toEqual([[MAP_ID, MAP_ID, MAP_ID], null]);
+  });
+
+  it('starts nothing while the write is refused: it asks, offers no way on without a save, and plays once a save goes through', async () => {
+    const played: string[] = [];
+    const failure: SaveFailure = { kind: 'full', where: 'browser', needs: 26 * 1024 * 1024 };
+    const { saver, calls } = saverIn({ status: 'failed', unsaved: true, failure });
+    const { state, press, dialogText } = mounted(saver);
+    state.saveToPlay((mapId) => played.push(mapId));
+    expect([played, calls.saves]).toEqual([[], 0]);
+    expect(dialogText()).toContain('Mapa nie jest zapisana');
+    expect(dialogText()).toContain('„Zagraj” gra na zapisanej mapie, więc najpierw mapa musi się zapisać.');
+    expect(dialogText()).not.toContain('Wyjdź bez zapisu');
+    calls.next = { saved: false, failure };
+    press('Spróbuj ponownie', 'dialog');
+    await settled();
+    expect([played, calls.saves, document.querySelector('dialog')]).toEqual([[], 1, null]);
+    // Once there is room, the next „Zagraj” asks again and its retry plays.
+    calls.next = { saved: true, mapId: MAP_ID, title: { pol: 'Dolina' } };
+    state.saveToPlay((mapId) => played.push(mapId));
+    press('Spróbuj ponownie', 'dialog');
+    await settled();
+    expect([played, calls.saves]).toEqual([[MAP_ID], 2]);
+  });
+
+  it('asks before playing when the save „Zagraj” starts is refused', async () => {
+    const played: string[] = [];
+    const { saver, calls } = saverIn({ status: 'unsaved', unsaved: true });
+    calls.next = { saved: false, failure: { kind: 'failed', message: 'x' } };
+    const { state, dialogText } = mounted(saver);
+    state.saveToPlay((mapId) => played.push(mapId));
+    await settled();
+    expect([played, calls.saves]).toEqual([[], 1]);
+    expect(dialogText()).toContain('„Zagraj” gra na zapisanej mapie');
+  });
+
+  it('plays a map stored as another or gone only as a new map, the new one', async () => {
+    const played: string[] = [];
+    const { saver, calls } = saverIn({ status: 'failed', unsaved: true, failure: { kind: 'removed' } });
+    calls.next = { saved: true, mapId: COPY.id, title: { pol: 'Dolina (kopia)' } };
+    const { state, press } = mounted(saver);
+    state.saveToPlay((mapId) => played.push(mapId));
+    press('Zapisz jako nową mapę i zagraj');
+    await settled();
+    expect([played, calls.copies]).toEqual([[COPY.id], 1]);
   });
 
   it('tells a refused autosave once, retries it after the next change, and says when it saved again', async () => {

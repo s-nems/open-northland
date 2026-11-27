@@ -69,6 +69,9 @@ export const save = {
     discard: 'Wyjdź bez zapisu',
     saveAndLeave: 'Zapisz i wyjdź',
     saveAsNewAndLeave: 'Zapisz jako nową mapę i wyjdź',
+    playing: '„Zagraj” gra na zapisanej mapie, więc najpierw mapa musi się zapisać.',
+    saveAndPlay: 'Zapisz i zagraj',
+    saveAsNewAndPlay: 'Zapisz jako nową mapę i zagraj',
   },
   openStored: {
     title: 'Wczytać zapisaną wersję?',
