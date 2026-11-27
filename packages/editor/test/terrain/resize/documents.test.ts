@@ -266,6 +266,25 @@ describe('moved script', () => {
     expect(ScriptDocument.safeParse(moved).success).toBe(true);
   });
 
+  it('takes the offers of a group of buildings the crop leaves without a building, and says how many', () => {
+    const base = everyNode();
+    const offer = { give: 'wood', giveAmount: 1, take: 'iron', takeAmount: 1 };
+    // u6, the home the crop cuts off, is the one building of a trading group.
+    const script = ScriptDocument.parse({
+      ...base,
+      groups: [...base.groups, { id: 'g9', kind: 'buildings', number: 90, trades: [offer, offer] }],
+      units: base.units.map((unit) => (unit.id === 'u6' ? { ...unit, group: 'g9' } : unit)),
+    });
+    const frame = resizeFrame(SIZE, { width: 60, height: 60, anchor: 'nw' });
+    const { script: moved, lost } = movedScript(script, SIZE, frame, nodeShift(frame));
+    expect(lost.offers).toBe(2);
+    expect(moved.groups.find((group) => group.id === 'g9')).toEqual({
+      id: 'g9',
+      kind: 'buildings',
+      number: 90,
+    });
+  });
+
   it('switches the siege off with its stronghold and the heroes off with their last hero', () => {
     const script = everyNode();
     const frame: ResizeFrame = resizeFrame(SIZE, { width: 60, height: 60, anchor: 'se' });

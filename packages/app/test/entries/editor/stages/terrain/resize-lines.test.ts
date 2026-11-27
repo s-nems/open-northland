@@ -19,6 +19,7 @@ const NOTHING: ResizeLosses = {
   handFixed: 0,
   units: [],
   links: 0,
+  offers: 0,
   places: [],
   weather: { clipped: 0, removed: 0 },
   siege: null,

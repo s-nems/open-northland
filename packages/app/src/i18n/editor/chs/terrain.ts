@@ -404,6 +404,7 @@ export const terrain = {
       },
       start: '玩家 {seat}（{name}）的起点：其总部位于被裁去的部分',
       links: '保留单位的关联（住所、工作、船员、家庭）',
+      offers: '失去建筑的分组的交易报价',
       place: {
         point: '点 {name}',
         area: '区域 {name}',

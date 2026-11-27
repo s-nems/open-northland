@@ -411,6 +411,7 @@ export const terrain = {
       },
       start: "player {seat}'s ({name}) start: their headquarters stands in the part that is cut",
       links: 'links of the units that stay (home, work, crew, family)',
+      offers: 'trade offers of groups left without a building',
       place: {
         point: 'point {name}',
         area: 'area {name}',

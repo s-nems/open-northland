@@ -84,6 +84,7 @@ export function lostLines(deps: LostLinesDeps, lost: ResizeLosses): string[] {
     ...starts,
     ...[...units].flatMap(([kind, amount]) => count(lines.units[kind], amount)),
     ...count(lines.links, lost.links),
+    ...count(lines.offers, lost.offers),
     ...placeLines(words.terrain.resize, script, lost.places),
     ...(siege?.off === true ? [lines.siegeOff] : []),
     ...(siege !== null && !siege.off

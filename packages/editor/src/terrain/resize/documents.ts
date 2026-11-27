@@ -8,7 +8,7 @@ import type {
   Unit,
 } from '@open-northland/data/map-format';
 import { type CellSize, movedCell, type NodeShift, type ResizeFrame } from '../../model/index.js';
-import { removalEffects, withoutUnits } from '../../players/units.js';
+import { removalEffects, tradedGroupsLeft, withoutUnitsAndTrades } from '../../players/units.js';
 import { withoutPlaces } from '../../rules/script/delete.js';
 import { scriptIndex } from '../../rules/script/used-by.js';
 import { withoutWeatherArea } from '../weather.js';
@@ -40,6 +40,8 @@ export interface ScriptLosses {
   readonly units: readonly Unit[];
   /** The links the units that stay hold to them: family links, homes, workplaces, crews. */
   readonly links: number;
+  /** The trade offers of the groups of buildings the cut leaves without a building. */
+  readonly offers: number;
   readonly places: readonly PlaceLoss[];
   /** The weather areas cut down to the map, and those none of which is left. */
   readonly weather: { readonly clipped: number; readonly removed: number };
@@ -53,7 +55,8 @@ export interface ScriptLosses {
 /**
  * `script` moved by `frame` as its terrain moves, a map of `from` cells before: every unit, place, weather
  * area, add-on point and kept start position at its new node, a weather area that reached an edge at the
- * new edge. What the frame cuts off goes: a unit with every link to it, a place with every field that
+ * new edge. What the frame cuts off goes: a unit with every link to it and the offers of a group of
+ * buildings it leaves without a building, a place with every field that
  * names it emptied, a weather area cut down to the map or gone when nothing of it is left, a hero, a
  * siege target, a sea landing whose ship or shore is cut off, the porters' flag, and the siege whose
  * stronghold is. The add-on that keeps no row goes off. A place the old map did not hold moves on
@@ -95,6 +98,12 @@ export function movedScript(
     });
   const lostUnits = script.units.filter((unit) => cut.has(unit.id));
   const { links } = removalEffects(script, cut);
+  const traded = tradedGroupsLeft(script, cut);
+  const offers = script.groups.reduce(
+    (sum, group) =>
+      sum + (group.kind === 'buildings' && traded.has(group.id) ? (group.trades?.length ?? 0) : 0),
+    0,
+  );
   const weather = movedWeather(script, from, frame);
   const modules = movedModules(script.modules, move);
   const positions = movedStartPositions(weather.script.unparsed, move);
@@ -105,12 +114,13 @@ export function movedScript(
     modules: modules.modules,
     unparsed: positions.unparsed,
   };
-  const kept = withoutPlaces(withoutUnits(moved, cut), cutPlaces).script;
+  const kept = withoutPlaces(withoutUnitsAndTrades(moved, cut), cutPlaces).script;
   return {
     script: kept,
     lost: {
       units: lostUnits,
       links,
+      offers,
       places: placeLosses,
       weather: weather.lost,
       siege: modules.siege,

@@ -419,6 +419,7 @@ export const terrain = {
       },
       start: 'la partenza del giocatore {seat} ({name}): il suo quartier generale sta nella parte tagliata',
       links: 'legami delle unità che restano (casa, lavoro, equipaggio, famiglia)',
+      offers: 'offerte commerciali di gruppi che restano senza edificio',
       place: {
         point: 'punto {name}',
         area: 'area {name}',
