@@ -205,6 +205,21 @@ describe('a fill of a selection', () => {
     expect(rowsAt(140)).toEqual([]);
   });
 
+  it('replaces a ground a forged dictionary names twice wherever either index stands', () => {
+    const { model, terrain } = openGround({
+      ...bakedGround(RULES, SIDE, SIDE, new Array<number>(SIDE * SIDE).fill(MUD)),
+      materials: [...RULES.materials.map(({ name }) => name), 'mud 2x2'],
+      cells: Array.from({ length: SIDE * SIDE }, (_, cell) =>
+        cell % 2 === 0 ? MUD : RULES.materials.length,
+      ),
+    });
+    const replace = { kind: 'replace', from: 'mud 2x2', to: 'plaster 1x1' } as const;
+    expect(groundCounts(terrain, null).get('mud 2x2')).toBe(SIDE * SIDE);
+    expect(fillCount(terrain, null, replace)).toBe(SIDE * SIDE);
+    fill(model, replace, null);
+    expect(materialNames(terrain).every((name) => name === 'plaster 1x1')).toBe(true);
+  });
+
   it('refuses a fill that changes nothing, and leaves no step', () => {
     const { model, terrain } = patchwork();
     fill(model, { kind: 'height', height: 140 });
