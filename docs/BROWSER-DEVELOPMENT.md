@@ -8,7 +8,8 @@
 | --- | --- |
 | `?scene=<id>` | Deterministic acceptance scene |
 | `?map=<id>` | Converted map |
-| `?editor[=<id>]` | Map editor on map `<id>`, or its first screen without one |
+| `?editor[=<id>]` | Map editor on map `<id>`, or its first screen without one; `stage=<terrain\|objects\|players\|rules\|texts\|check>` and `submap=<id>` choose what it opens on |
+| `?editor&new=<skirmish\|scenario>` | Map editor on a new unsaved map; `width` and `height` in cells, `ground` (one of the first screen's grounds) and `name` are optional |
 | `?relay=<ws url>&room=<id\|new>` | Relay session; see [Relay server](DEVELOPMENT.md#relay-server) |
 | `?anim` | Character animation gallery |
 | `?icons` | Sprite-frame gallery |

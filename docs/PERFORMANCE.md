@@ -463,23 +463,32 @@ move is timed from the edit to the frame that draws the world its worker rebuilt
 script; the first move is left out, and `report.md` gives the median, the fastest and the slowest of
 the rest beside the plan's target for the median.
 
-Last come the stroke rows, at 30 % under a clear sky: „Podłoże”, „Podnieś” and „Woda” with a brush of
-radius 5 (11 cells), and „Podłoże” and „Podnieś” with the widest brush (25 cells, radius 12). Each
-row presses its tool's key, sets the brush with `[` and `]`, and drags the mouse back and forth over
-the middle of the map, one stamp a step, 30 stamps in two seconds. A stroke is undone before the
-next row, but for the wide ground stroke: it stays, so the height and water rows drag over land of
-one ground whatever the map holds there. The last row drags „Podnieś” from corner to corner of the
-view, so the stroke's box is as large as a stroke's gets: its end shows the cost of what is done
-over that box. A stamp is timed on the page thread twice: from its pointer event to the end of that
-task's region redraw ("stamp"), and on to the next task, which the frame's render comes before
-("with frame"). The first stamp of a stroke, which makes the edit's buffers, is given apart.
-`report.md` gives per row the stamps a second the drag delivered, the stamp's median, 95th
-percentile and worst beside the plan's 8 ms, the drag's RAF p95 beside the plan's 33 ms, and the
-stroke's end: its own task, the time until the view is idle again (the world rebuilt and drawn) and
-the long tasks in between.
+Then come the stroke rows, at 30 % under a clear sky: „Podłoże” and „Podnieś” with a brush of
+radius 5 (11 cells) and with the widest brush (25 cells, radius 12), „Woda” at radius 5, „Barwa” at
+both widths with one entry of the tint palette picked first, „Droga” at its widest (3 nodes) and a
+weather area of „Obszar pogody”. Each row presses its tool's key, sets the brush with `[` and `]`,
+and drags the mouse back and forth over the middle of the map, one stamp a step, 30 stamps in two
+seconds. A stroke is undone before the next row, but for the wide ground stroke: it stays, so the
+rows after it drag over land of one ground whatever the map holds there. A „Podnieś” row at radius 5
+and the weather area drag from corner to corner of the view instead, so the stroke's box is as large
+as a stroke's gets: its end shows the cost of what is done over that box. A weather area changes the
+map once, at its end, so only its end counts. A stamp is timed on the page thread twice: from its
+pointer event to the end of that task's region redraw ("stamp"), and on to the next task, which the
+frame's render comes before ("with frame"). The first stamp of a stroke, which makes the edit's
+buffers, is given apart. `report.md` gives per row the stamps a second the drag delivered, the
+stamp's median, 95th percentile and worst beside the plan's 8 ms, the drag's RAF p95 beside the
+plan's 33 ms, and the stroke's end: its own task, the time until the view is idle again (the world
+rebuilt and drawn) and the long tasks in between.
 
-`ON_BENCH_EDITOR_PARTS` names the parts to run, comma-separated: `windows`, `unitEdit`, `strokes`;
-unset runs all three.
+Last, the placing row opens the map at 100 % under a clear sky on Obiekty with „Postaw” and clicks
+free nodes over the middle of the view until 12 objects are placed. A click is timed on the page
+thread from the button's release to the next task: the stage's checks, the edit with its undo step
+and the redraw of its node box; the world its worker rebuilds is not counted. The first click is left
+out, and `report.md` gives the objects the map held, the median and the slowest click beside the
+plan's 8 ms for the median.
+
+`ON_BENCH_EDITOR_PARTS` names the parts to run, comma-separated: `windows`, `unitEdit`, `strokes`,
+`placing`; unset runs all four.
 
 ## Render comparisons
 
