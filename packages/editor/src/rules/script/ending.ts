@@ -71,14 +71,14 @@ const MIN_PLAYERS = 2;
 
 /** The seats a scenario's ending rule names: the human player who wins or loses, and the rivals it
  *  must see out. */
-interface Players {
+export interface EndingSeats {
   readonly human: Seat;
   readonly rivals: readonly Seat[];
 }
 
-/** The lowest human seat, and every other seat in use that can die; null while the map lacks a human
- *  seat or has fewer than two seats in use. */
-function playersOf(script: ScriptDocument): Players | null {
+/** The lowest human seat, and every other seat in use that can die, other human seats among them;
+ *  null while the map lacks a human seat or has fewer than two seats in use. */
+export function endingSeats(script: ScriptDocument): EndingSeats | null {
   const inUse = script.seats.filter((row) => row.type !== 'none');
   const human = inUse.find((row) => row.type === 'human');
   if (human === undefined || inUse.length < MIN_PLAYERS) return null;
@@ -92,14 +92,14 @@ type RuleSetting = Exclude<EndingSetting, { readonly choice: 'ownRules' }>;
 const writesRule = (setting: EndingSetting): setting is RuleSetting => setting.choice !== 'ownRules';
 
 /** Whether a scenario's choice waits for its players: a winner, and for „Pokonanie rywali” a rival. */
-function waits(choice: Ending, players: Players | null): boolean {
+function waits(choice: Ending, players: EndingSeats | null): boolean {
   if (choice === 'ownRules') return false;
   return players === null || (choice === 'eliminate' && players.rivals.length === 0);
 }
 
 /** The one rule a scenario's choice writes, on at start: its conditions hold, then the human player
  *  wins, or loses and every rule stops at a deadline. */
-function endingRule(id: RuleId, setting: RuleSetting, { human, rivals }: Players): Rule {
+function endingRule(id: RuleId, setting: RuleSetting, { human, rivals }: EndingSeats): Rule {
   const rule = (conditions: TypedGoal[], actions: TypedResult[]): Rule => ({
     id,
     active: true,
@@ -131,7 +131,7 @@ function endingRule(id: RuleId, setting: RuleSetting, { human, rivals }: Players
 
 /** The setting and players a rule holds where the writer puts them for `choice`; null where they are
  *  not there. */
-function writtenFor(rule: Rule, choice: Ending): { setting: RuleSetting; players: Players } | null {
+function writtenFor(rule: Rule, choice: Ending): { setting: RuleSetting; players: EndingSeats } | null {
   const [first] = rule.conditions;
   const [action] = rule.actions;
   const human = action?.op === 'MissionWon' || action?.op === 'MissionFailed' ? action.player : null;
@@ -216,7 +216,7 @@ function editedIn({ folder, rows }: ReturnType<typeof writtenOf>): boolean {
 export function readEnding(meta: MetaDocument, script: ScriptDocument): EndingReading {
   const { choice } = meta.ending;
   const written = writtenOf(meta, script);
-  const players = playersOf(script);
+  const players = endingSeats(script);
   const skirmish = meta.kind === 'skirmish';
   const waiting = !skirmish && waits(choice, players);
   if (editedIn(written)) return { choice, setting: null, written: 'edited', waiting };
@@ -277,7 +277,7 @@ export function setEnding(
   const { folder: own, rows } = written;
   const folder = own?.folder;
   const skirmish = meta.kind === 'skirmish';
-  const players = playersOf(script);
+  const players = endingSeats(script);
   const waiting = !skirmish && waits(setting.choice, players);
   const untouched = own !== undefined && own.read !== null;
   const removes = folder !== undefined && (untouched || edited === 'remove');

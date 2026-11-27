@@ -1,6 +1,7 @@
 import type { Rule } from '@open-northland/data/map-format';
 import type { RuleStep, RuleVocabulary, Shortcut, SlotName } from '@open-northland/editor/rules';
 import { addons } from './addons.js';
+import { ending } from './ending.js';
 import { groups } from './groups.js';
 import { places } from './places.js';
 import { signals } from './signals.js';
@@ -1081,6 +1082,7 @@ export const rules = {
     },
   } satisfies RuleVocabulary,
   addons,
+  ending,
   slots,
   signals,
   things,

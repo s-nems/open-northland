@@ -187,6 +187,7 @@ export async function openRulesStage(
     frame: () => document.body,
     scale: () => 1,
     toast: (text) => toasts.push(text),
+    undo: () => history.undo(),
     openStage: (next) => opens.push(next),
     openPage: (page) => opens.push(`texts:${page}`),
     openText: (text) => opens.push(`text:${text}`),
@@ -221,6 +222,14 @@ export function buttonNamed(name: string): HTMLButtonElement {
   const found = [...document.querySelectorAll('button')].find((node) => node.textContent?.trim() === name);
   if (found === undefined) throw new Error(`no button ${name}`);
   return found;
+}
+/** Picks the choice of the dropdown keyed `key` inside `root` whose label starts with `label`. */
+export function pickChoice(key: string, label: string, root: ParentNode = document): void {
+  const option = [...root.querySelectorAll(`[data-key="${key}"] ~ [role="listbox"] [role="option"]`)].find(
+    (node) => node.textContent?.startsWith(label),
+  );
+  if (option === undefined) throw new Error(`no choice ${label} in ${key}`);
+  click(option);
 }
 export const click = (node: Element, keys: MouseEventInit = {}) =>
   node.dispatchEvent(new MouseEvent('click', { bubbles: true, ...keys }));

@@ -148,7 +148,9 @@ export {
   type Ending,
   type EndingEdit,
   type EndingReading,
+  type EndingSeats,
   type EndingSetting,
+  endingSeats,
   readEnding,
   setEnding,
 } from './script/ending.js';

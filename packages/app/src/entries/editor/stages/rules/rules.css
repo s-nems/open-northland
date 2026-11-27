@@ -42,23 +42,76 @@
 
 /* ---------- how the match ends, over the tabs ---------- */
 .on-hud .editor-rules__ending {
-  display: flex;
   flex: none;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0 6px;
-  margin: 0;
   padding: 6px 12px 0;
   color: var(--text);
   font-size: 13px;
 }
+.on-hud .editor-rules__ending-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+}
+.on-hud .editor-rules__ending-label {
+  font-family: var(--font-caps);
+  letter-spacing: 0.04em;
+}
+/* The select reads its longest choice whole, an editor design value. */
+.on-hud .editor-rules__ending-head .editor-addon__select {
+  min-width: 170px;
+}
+.on-hud .editor-rules__ending-state,
 .on-hud .editor-rules__ending-rules {
   color: var(--muted);
 }
-.on-hud .editor-rules__ending-rules::before {
-  content: "· ";
+.on-hud .editor-rules__ending-counts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 8px;
 }
-.on-hud .editor-rules__ending :is(.editor-rules__ending-rules, .editor-rules__link)[hidden] {
+.on-hud .editor-rules__ending-more {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  min-height: 32px;
+  margin-left: auto;
+  border: 0;
+  background: none;
+  color: var(--gold);
+  cursor: pointer;
+}
+.on-hud .editor-rules__ending-more:where([aria-expanded="true"]) .on-glyph {
+  transform: rotate(180deg);
+}
+.on-hud .editor-rules__ending-detail {
+  display: grid;
+  gap: 6px;
+  padding: 6px 0 2px;
+}
+.on-hud .editor-rules__ending-detail .editor-note {
+  margin: 0;
+}
+.on-hud .editor-rules__ending-fields {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+}
+.on-hud .editor-rules__ending-detail > .on-button {
+  justify-self: start;
+}
+.on-hud
+  .editor-rules__ending
+  :is(
+    .editor-rules__ending-counts,
+    .editor-rules__ending-state,
+    .editor-rules__ending-detail,
+    .editor-addon__field,
+    .editor-mark,
+    .on-button,
+    .editor-rules__link
+  )[hidden] {
   display: none;
 }
 

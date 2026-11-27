@@ -81,6 +81,7 @@ export async function openAddons(
     frame: () => document.body,
     scale: () => 1,
     toast: (text) => toasts.push(text),
+    undo: () => history.undo(),
     openStage: (next) => stages.push(next),
     openPage: () => {},
     openText: () => {},

@@ -342,7 +342,8 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     choices: deps.ruleChoices,
     maps: deps.ruleMaps,
     frame: () => frame.element,
-    toast: (text) => toasts.show(text),
+    toast: (text, actions) => toasts.show(text, actions),
+    undo: () => travel('undo'),
     openStage: (next) => openStage(next),
     openPage(page, back) {
       openStage('texts');
@@ -821,6 +822,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     if (next !== stage && (next === 'players' || stage === 'players')) enterPlayers(next === 'players');
     if (next !== 'texts') texts.left();
     if (next !== 'rules') rules.left();
+    const entering = next !== stage;
     stage = next;
     terrain.shown(next === 'terrain');
     showMarks();
@@ -829,6 +831,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     showProblems();
     trail.stageOpened(next);
     if (next === 'objects') objects.opened();
+    if (next === 'rules' && entering) rules.opened();
     keepKeyboard();
   }
 

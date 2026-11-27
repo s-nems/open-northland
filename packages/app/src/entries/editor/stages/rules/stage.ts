@@ -42,6 +42,7 @@ import type { Problems } from '../../shell/marks.js';
 import { notBuiltCard } from '../../shell/panels.js';
 import { createStepWatch } from '../../shell/step-watch.js';
 import { createTabRow } from '../../shell/tab-row.js';
+import type { ToastActions } from '../../shell/toast.js';
 import type { ContentChoices, MapChoice } from './addons/choices.js';
 import type { FormPoint } from './addons/form.js';
 import { type Addon, createAddonsTab } from './addons/tab.js';
@@ -98,8 +99,10 @@ export interface RulesStageDeps {
   readonly maps: readonly MapChoice[];
   /** The editor's frame, which a popover keeps inside. */
   readonly frame: () => HTMLElement;
-  /** A passing note at the bottom of the window. */
-  readonly toast: (text: string) => void;
+  /** A passing note at the bottom of the window, with the actions it carries. */
+  readonly toast: (text: string, actions?: ToastActions) => void;
+  /** Undo the last step of the history, as a toast's „Cofnij” does. */
+  readonly undo: () => void;
   /** Open another stage of the editor. */
   readonly openStage: (stage: StageId) => void;
   /** Open briefing page `page` in Teksty i pliki, leaving the trail back here, where `back` gives the
@@ -148,6 +151,8 @@ export interface RulesStage {
   openAddon(addon: Addon): void;
   /** The stage's popover or dialog that is open, which takes the keys. */
   openPopover(): { close(): void } | undefined;
+  /** The author opened Reguły: a match ending that waited for players is written now. */
+  opened(): void;
   /** Another stage opened: no sound plays on out of view. */
   left(): void;
   dispose(): void;
@@ -316,7 +321,23 @@ export function createRulesStage(deps: RulesStageDeps): RulesStage {
     folder: () => openFolder()?.id,
     folderName: (folder, at) => folderName(folder.label, at),
   });
-  const ending = createEndingLine({ words, model, showRules: () => showFiltered('ending') });
+  const ending = createEndingLine({
+    words,
+    model,
+    history,
+    index,
+    names: reading.names,
+    context: reading.context,
+    goods: deps.choices.goods,
+    showRules: () => showFiltered('ending'),
+    openPlayers: () => deps.openStage('players'),
+    toast: deps.toast,
+    undo: deps.undo,
+    scale: deps.scale,
+    dialog(open) {
+      dialog = open;
+    },
+  });
   left.append(
     ending.element,
     tabs.element,
@@ -979,6 +1000,7 @@ export function createRulesStage(deps: RulesStageDeps): RulesStage {
       if (filterPopover.open) return filterPopover;
       return bulk.openPopover();
     },
+    opened: () => ending.opened(),
     left: () => deps.sounds.stop(),
     dispose() {
       opened.dispose();

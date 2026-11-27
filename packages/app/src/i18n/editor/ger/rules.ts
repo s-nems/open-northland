@@ -1,5 +1,6 @@
 import type { EditorMessages } from '../eng/index.js';
 import { addons } from './addons.js';
+import { ending } from './ending.js';
 import { groups } from './groups.js';
 import { places } from './places.js';
 import { signals } from './signals.js';
@@ -1095,6 +1096,7 @@ export const rules = {
     },
   },
   addons,
+  ending,
   slots,
   signals,
   things,

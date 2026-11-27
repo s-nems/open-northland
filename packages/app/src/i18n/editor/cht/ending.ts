@@ -1,0 +1,53 @@
+import type { EditorMessages } from '../eng/index.js';
+
+const anyCount = (text: string) => ({ one: text, few: text, many: text });
+
+export const ending = {
+  waiting: '等待玩家',
+  more: '詳情',
+  less: '收起',
+  noWin: '沒有規則帶來勝利。遊戲仍會載入地圖。',
+  detail: {
+    lastStanding: '地圖上最後一名玩家或最後一支隊伍獲勝。遊戲自己負責這一點，所以編輯器什麼也不寫。',
+    rivals: '當以下玩家全部出局時，{human}獲勝：{rivals}。',
+    otherHumans: '只有{human}獲勝。其他由人控制的玩家算作對手：{others}。',
+    goodsRow: '最先收集到 {amount} × {good} 的玩家獲勝。這是地圖目標表中的一行，不是規則。',
+    goodsRule: '{human}收集到 {amount} × {good} 時獲勝。',
+    peopleRow: '最先擁有{people}的玩家獲勝。這是地圖目標表中的一行，不是規則。',
+    peopleRule: '{human}擁有{people}時獲勝。',
+    timeWon: '遊戲進行 {time} 後，{human}獲勝。',
+    timeLost: '遊戲進行 {time} 後，{human}失敗，所有規則關閉。',
+    ownRules: '由你的規則透過「獲勝」和「失敗」效果決定結果。',
+    written: '編輯器已把它作為普通規則寫入資料夾 {folder}。',
+    edited: '編輯器寫入資料夾 {folder} 的規則後，你又修改了它們。',
+    editedRows: '編輯器寫入結束遊戲的目標表行後，你又修改了它們。',
+    waits: '請先新增玩家：一名由人控制的玩家和一名對手。玩家上圖後，編輯器會寫入規則「{choice}」。',
+    openPlayers: '開啟「玩家」階段',
+  },
+  inhabitants: anyCount('{count} 名居民'),
+  soldiers: anyCount('{count} 名士兵'),
+  fields: {
+    amount: '數量',
+    good: '物品',
+    people: '對象',
+    inhabitants: '居民',
+    soldiers: '士兵',
+    time: '時間',
+    outcome: '屆時該玩家',
+    won: '獲勝',
+    lost: '失敗',
+  },
+  ask: {
+    title: '如何處理資料夾 {folder} 中的規則？',
+    rowsTitle: '如何處理目標表中被修改的行？',
+    text: '編輯器為遊戲結束寫入了它們，之後你又修改了它們。你可以把它們保留為自己的規則：它們會留下，並與新的結束方式一起繼續生效。或者把它們與之前的結束方式一起刪除。復原（Ctrl + Z）可以恢復一切。',
+    keep: '保留為我的規則',
+    remove: '刪除這些規則',
+    cancel: '取消',
+  },
+  removed: '資料夾 {folder} 已隨之前的結束方式一起消失。',
+  emptied: anyCount('其他規則中曾提到它的 {count} 行現在為空。'),
+  rowsRemoved: anyCount('目標表中有 {count} 行已消失。'),
+  pending: '地圖上已經有玩家了，所以編輯器把結束規則寫入了資料夾 {folder}。',
+  pendingAgain: '地圖上的玩家已經改變，所以編輯器重新寫入了結束規則。',
+} as const satisfies EditorMessages['rules']['ending'];
