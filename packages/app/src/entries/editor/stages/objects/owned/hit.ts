@@ -1,7 +1,7 @@
 import { HALF_CELLS_PER_CELL } from '@open-northland/data';
 import type { MapModel } from '@open-northland/editor/model';
 import { isOwnedUnit, type OwnedUnit, shownUnits } from '@open-northland/editor/objects';
-import type { ObjectsMap } from './map.js';
+import type { ObjectsMap } from '../map.js';
 
 /**
  * The building, person, vehicle or signpost on node `(hx, hy)` as the view holds it: the first one the

@@ -26,7 +26,7 @@ import { PLAIN_TINT } from './amounts.js';
 import type { CatalogueEntry, OwnedEntry } from './catalogue.js';
 import type { GhostView } from './ghost.js';
 import type { ObjectsMap } from './map.js';
-import type { OwnedPlacing, OwnedTrial } from './owned-placing.js';
+import type { OwnedPlacing, OwnedTrial } from './owned/placing.js';
 
 /** What Alt + click took off a node: a landscape object with its level and owner, a shoal with its fish,
  *  or an animal's species. */

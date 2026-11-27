@@ -1,11 +1,11 @@
 import type { UnitId } from '@open-northland/data/map-format';
 import type { MapModel } from '@open-northland/editor/model';
 import { isOwnedUnit, type OwnedUnit } from '@open-northland/editor/objects';
-import type { EditorMessages } from '../../../../i18n/editor/index.js';
-import type { ToolHint } from '../../shell/mouse-line.js';
-import type { ObjectsMap } from './map.js';
-import { ownedOn } from './owned-hit.js';
-import type { OwnedProperties } from './owned-properties.js';
+import type { EditorMessages } from '../../../../../i18n/editor/index.js';
+import type { ToolHint } from '../../../shell/mouse-line.js';
+import type { ObjectsMap } from '../map.js';
+import { ownedOn } from './hit.js';
+import type { OwnedProperties } from './properties.js';
 
 /** The keys the mouse line names for „Zaznacz”, as the keyboard prints them. */
 const ESC_KEY = 'Esc';

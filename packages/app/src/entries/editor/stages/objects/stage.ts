@@ -1,13 +1,11 @@
 import type { GroundTable, Seat } from '@open-northland/data/map-format';
-import { commitDocumentEdit, type History } from '@open-northland/editor/history';
+import type { History } from '@open-northland/editor/history';
 import type { MapModel } from '@open-northland/editor/model';
 import {
   type CensusKind,
-  eraseObjects,
   freeNodes,
   type LandscapeKind,
   type LatticeNode,
-  type OwnedUnit,
 } from '@open-northland/editor/objects';
 import { type HeadquartersTest, headquartersOf } from '@open-northland/editor/players';
 import { BRUSH_SIZE } from '@open-northland/editor/terrain';
@@ -17,7 +15,7 @@ import type { GoodIconPainter } from '../../../../hud/dom/good-art.js';
 import { button, element, setAttribute, setDisabled, setTip, write } from '../../../../hud/dom/parts/dom.js';
 import { isFieldKey } from '../../../../hud/hotkeys.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
-import { bcp47Tag, formatMessage } from '../../../../i18n/index.js';
+import { formatMessage } from '../../../../i18n/index.js';
 import type { Tile } from '../../../../view/picking.js';
 import type { AmountSource } from '../../layers/amounts.js';
 import type { NodeRange } from '../../layers/range.js';
@@ -34,26 +32,20 @@ import {
   defaultLevel,
   type LandscapeEntry,
   levelRange,
-  type OwnedKinds,
-  ownedEntries,
   rarelyPlaced,
 } from './catalogue.js';
 import { createEraseOptions } from './erase-options.js';
 import { createEraseTool, type EraserOptions } from './erase-tool.js';
 import { createFindFoot } from './find.js';
-import { askAboutGroups } from './group-question.js';
 import { createHiddenLine } from './hidden-line.js';
 import { kindPickerKinds } from './kind-picker.js';
 import type { ObjectsMap } from './map.js';
 import { createPlaceOptions, type OwnerChoice } from './options.js';
-import { ownedOn } from './owned-hit.js';
-import { ownedNames } from './owned-names.js';
-import { createOwnedPlacing, seatNaming } from './owned-placing.js';
-import { createOwnedProperties, type OwnedPropertiesDeps } from './owned-properties.js';
+import { seatNaming } from './owned/placing.js';
+import { createOwnedUnits, ownedCatalogue } from './owned/units.js';
 import { createPicker } from './picker.js';
 import { createPlaceTool, type Taken } from './place-tool.js';
 import { createScatterBlock } from './scatter-block.js';
-import { createSelectTool } from './select-tool.js';
 import './objects.css';
 
 /** The stage's tools (UI.md "Tools"), in their order, with their letters. */
@@ -157,7 +149,7 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
   const lifetime = new AbortController();
   const catalogue: readonly CatalogueEntry[] = [
     ...content.catalogue,
-    ...ownedEntries(ownedKindsOf(deps.choices, content), words, bcp47Tag()),
+    ...ownedCatalogue(deps.choices, content, words),
   ];
   const byName = new Map(
     catalogue.flatMap((entry) => (entry.thing === 'landscape' ? [[entry.kind.name, entry] as const] : [])),
@@ -307,12 +299,23 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
   });
   block.prepend(scatter.picker);
   block.append(scatter.options);
-  const owned = ownedNames({
+  const ownedUnits = createOwnedUnits({
     words: deps.words,
+    model,
+    history: deps.history,
     choices: deps.choices,
-    vehicleName: content.vehicleName,
-    signpost: content.signpost,
+    content,
+    map: deps.map,
+    goodIcons: deps.goodIcons,
+    owners: () => ownerChoices(model, deps.map, deps.choices.isHeadquarters),
+    keyboardBack: () => root.focus({ preventScroll: true }),
+    putDown() {
+      tool = null;
+      show();
+      deps.map.setMouse(toolDown);
+    },
   });
+  const owned = ownedUnits.names;
   const foot = createFindFoot({
     words,
     scope: () => model.main,
@@ -337,35 +340,14 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
   hidden.show(model.main.script);
   root.append(foot.element);
 
-  const sails = new Map(content.vehicles.map((vehicle) => [vehicle.slug, vehicle.sails]));
-  const ownedPlacing = createOwnedPlacing({
-    words: deps.words,
-    model,
-    choices: deps.choices,
-    names: owned,
-    sails: (vehicle) => sails.get(vehicle) === true,
-    world: () => deps.map.world(),
-  });
   const placeTool = createPlaceTool({
     words,
     model,
     history: deps.history,
     grounds: content.grounds,
     free,
-    owned: ownedPlacing,
-    ownedAt(hx, hy) {
-      const unit = ownedOn(model, deps.map, hx, hy);
-      if (unit === null) return null;
-      const slug =
-        unit.kind === 'building'
-          ? (deps.choices.houseType(unit.house, unit.level)?.building ?? '')
-          : unit.kind === 'person'
-            ? unit.job
-            : unit.kind === 'vehicle'
-              ? unit.vehicle
-              : '';
-      return { kind: unit.kind, slug, owner: unit.seat === 'wild' ? null : unit.seat };
-    },
+    owned: ownedUnits.placing,
+    ownedAt: (hx, hy) => ownedUnits.takenAt(hx, hy),
     map: deps.map,
     sprite: content.sprite,
     labelOf: (name) => byName.get(name)?.label ?? name,
@@ -408,58 +390,8 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
     },
   });
 
-  /** Put `next`, an edit of unit `unit`, in place as one undo step named by `step`; `placed` show until the
-   *  world has them. */
-  const commitUnit: OwnedPropertiesDeps['commit'] = (next, step, unit, placed = []) => {
-    commitDocumentEdit(model, deps.history, {
-      stage: 'objects',
-      subMap: null,
-      step: { key: `objects.properties.steps.${step}`, params: { kind: owned.unitName(unit) } },
-      swaps: [{ document: 'script', subMap: null, base: model.main.script, next, parts: ['units'] }],
-    });
-    if (placed.length > 0) deps.map.units.hold(placed);
-  };
-  /** Take `unit` off the map with the links to it, after asking where that loses more than the unit. */
-  const removeUnit = (unit: OwnedUnit): void => {
-    const step = {
-      name: { key: 'objects.properties.steps.remove', params: { kind: owned.unitName(unit) } },
-      stage: 'objects',
-    } as const;
-    askAboutGroups({
-      words: deps.words,
-      scope: model.main,
-      erased: { nodes: new Set(), shoals: new Set(), units: new Set([unit.id]) },
-      count: 1,
-      scale: deps.map.scale(),
-      erase: (erased) => eraseObjects(model, deps.history, null, erased, step),
-      closed: () => root.focus({ preventScroll: true }),
-    });
-  };
-  const properties = createOwnedProperties({
-    words: deps.words,
-    model,
-    choices: deps.choices,
-    names: owned,
-    placing: ownedPlacing,
-    goodIcons: deps.goodIcons,
-    owners: () => ownerChoices(model, deps.map, deps.choices.isHeadquarters),
-    houseLevels: content.houseLevels,
-    commit: commitUnit,
-    remove: removeUnit,
-    deselect: () => selectTool.select(null),
-  });
+  const { properties, select: selectTool } = ownedUnits;
   block.append(properties.element);
-  const selectTool = createSelectTool({
-    words,
-    model,
-    map: deps.map,
-    properties,
-    putDown() {
-      tool = null;
-      show();
-      deps.map.setMouse(toolDown);
-    },
-  });
 
   /** The kind of the catalogue Alt + click took. */
   function takenEntry(taken: Taken): CatalogueEntry | undefined {
@@ -576,7 +508,7 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
       const picked = tool === 'select' ? selectTool.selected() : null;
       if (picked !== null && REMOVE_KEYS.has(event.key)) {
         event.preventDefault();
-        removeUnit(picked);
+        ownedUnits.remove(picked);
         return;
       }
       if (event.repeat) return;
@@ -676,18 +608,4 @@ function ownerChoices(
       withoutStart:
         seat.type !== 'none' && headquartersOf(script.units, seat.seat, isHeadquarters) === undefined,
     }));
-}
-
-/** What „Budynki i ludzie” lists: the buildings any playable tribe raises, the trades and life stages a
- *  start's people take, the vehicles, the signpost. */
-function ownedKindsOf(choices: PlayerChoices, content: ObjectsContent): OwnedKinds {
-  const buildings = new Map<string, string>();
-  for (const tribe of choices.tribes)
-    for (const building of choices.buildingsOf(tribe.slug)) buildings.set(building.slug, building.name);
-  return {
-    buildings: [...buildings].map(([slug, name]) => ({ slug, name })),
-    people: choices.people.map(({ slug, name }) => ({ slug, name })),
-    vehicles: content.vehicles.map(({ slug }) => ({ slug, name: content.vehicleName(slug) ?? slug })),
-    signpost: content.signpost,
-  };
 }

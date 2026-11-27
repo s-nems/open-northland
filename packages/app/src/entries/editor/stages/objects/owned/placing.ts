@@ -11,16 +11,16 @@ import {
   type Sails,
 } from '@open-northland/editor/objects';
 import type { PlacedShape, StartNode } from '@open-northland/editor/players';
-import { localizedMapText } from '../../../../game/map/strings.js';
-import type { EditorMessages } from '../../../../i18n/editor/index.js';
-import { currentLocale, formatMessage, mapTextLanguage } from '../../../../i18n/index.js';
-import { type SeatNaming, seatText } from '../../shell/seat-ink.js';
-import type { HexNames } from '../../view/hex-names.js';
-import type { PlayerChoices } from '../players/choices.js';
-import { type StartWorld, startGround, startRefusal } from '../players/start-ground.js';
-import { contentName } from '../players/view.js';
-import type { OwnedEntry } from './catalogue.js';
-import type { OwnedNames } from './owned-names.js';
+import { localizedMapText } from '../../../../../game/map/strings.js';
+import type { EditorMessages } from '../../../../../i18n/editor/index.js';
+import { currentLocale, formatMessage, mapTextLanguage } from '../../../../../i18n/index.js';
+import { type SeatNaming, seatText } from '../../../shell/seat-ink.js';
+import type { HexNames } from '../../../view/hex-names.js';
+import type { PlayerChoices } from '../../players/choices.js';
+import { type StartWorld, startGround, startRefusal } from '../../players/start-ground.js';
+import { contentName } from '../../players/view.js';
+import type { OwnedEntry } from '../catalogue.js';
+import type { OwnedNames } from './names.js';
 
 type Unit = ScriptDocument['units'][number];
 
@@ -111,9 +111,8 @@ export function createOwnedPlacing(deps: OwnedPlacingDeps): OwnedPlacing {
         return null;
     }
   };
-  /** The words of an edit's refusal; null for an edit that was made. */
-  const changeRefusal = (change: OwnedChange, building: boolean): string | null => {
-    if (!('refused' in change)) return null;
+  /** The words of an edit's refusal. */
+  const changeRefusal = (change: Extract<OwnedChange, { refused: unknown }>, building: boolean): string => {
     switch (change.refused) {
       case 'noFreeId':
         return own.noFreeId;
@@ -164,8 +163,7 @@ export function createOwnedPlacing(deps: OwnedPlacingDeps): OwnedPlacing {
     if (refused !== null) return { refusal: refused };
     const change = edit(ground, start);
     if (change === null) return { refusal: own.taken };
-    const words = changeRefusal(change, unit.kind === 'building');
-    return words !== null || 'refused' in change ? { refusal: words ?? own.taken } : change;
+    return 'refused' in change ? { refusal: changeRefusal(change, unit.kind === 'building') } : change;
   };
   return {
     unitOf(entry, seat) {

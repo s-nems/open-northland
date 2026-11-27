@@ -10,7 +10,7 @@ import { openedFixture } from '../../../../../../editor/test/fixtures/map.js';
 import { createArmedMap, type MapPick } from '../../../../../src/entries/editor/shell/armed.js';
 import type { CatalogueEntry } from '../../../../../src/entries/editor/stages/objects/catalogue.js';
 import type { GhostView } from '../../../../../src/entries/editor/stages/objects/ghost.js';
-import type { OwnedPlacing } from '../../../../../src/entries/editor/stages/objects/owned-placing.js';
+import type { OwnedPlacing } from '../../../../../src/entries/editor/stages/objects/owned/placing.js';
 import { createPlaceTool } from '../../../../../src/entries/editor/stages/objects/place-tool.js';
 import { loadEditorMessages } from '../../../../../src/i18n/editor/index.js';
 import { WORLD } from '../../../../support/players-stage.js';
