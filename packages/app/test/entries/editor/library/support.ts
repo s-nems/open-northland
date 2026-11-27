@@ -4,7 +4,22 @@ import { createLibraryClient, type LibraryClient } from '../../../../src/entries
 import type { LibraryResponse } from '../../../../src/entries/editor/library/protocol.js';
 import { type LibraryPort, serveLibrary } from '../../../../src/entries/editor/library/serve.js';
 import type { SaveStore } from '../../../../src/entries/editor/save/serve.js';
-import { SAVED, storeRevision } from '../save/support.js';
+import { copiedModel, directLink, SAVED, saverOf, storeRevision } from '../save/support.js';
+
+/** A picture's file, as small as a PNG's signature lets it be: the checks of a stored map read its
+ *  bytes, not its pixels. */
+export const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3]);
+
+/** The fixture copy, its sub-map included, with a picture among its files, saved into the library. */
+export async function savedWithPicture(open: () => SaveStore): Promise<void> {
+  const model = copiedModel();
+  const id = model.assetFiles.put({ type: 'image/png', bytes: PNG });
+  model.setMeta(
+    { ...model.meta, assets: [{ id, type: 'image/png', bytes: PNG.byteLength, width: 1, height: 1 }] },
+    ['texts'],
+  );
+  await saverOf(model, false, () => directLink(open)).save();
+}
 
 /** A library client whose worker's server runs in this thread over `open`, every message cloned as a
  *  post clones it, its transfers moved. */

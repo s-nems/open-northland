@@ -1,7 +1,7 @@
-import type { LoweringRows, MapContentNames } from '@open-northland/data/map-format';
+import type { LoweringRows, MapContentNames, MetaDocument } from '@open-northland/data/map-format';
 import type { CopyStamp } from '@open-northland/editor/io';
 import type { MapLoad } from '../save/documents.js';
-import type { CopyFailure, LibraryRequest, LibraryResponse } from './protocol.js';
+import type { CopyFailure, ImportedMap, ImportFailure, LibraryRequest, LibraryResponse } from './protocol.js';
 
 /** The page's end of the library worker. */
 export interface LibraryLink {
@@ -16,6 +16,11 @@ export type CopyOutcome =
   | { readonly copied: true; readonly mapId: string }
   | { readonly copied: false; readonly failure: CopyFailure };
 
+/** How a read of a map's file ended: the map the library took, or why it took none. */
+export type ImportOutcome =
+  | { readonly imported: true; readonly map: ImportedMap }
+  | { readonly imported: false; readonly failure: ImportFailure };
+
 export interface LibraryClientDeps {
   readonly connect: () => LibraryLink;
   readonly content: LoweringRows;
@@ -26,14 +31,19 @@ export interface LibraryClientDeps {
   readonly revision: () => string;
 }
 
-/** The library's work off the page's thread: opening a map it holds and copying one, in a worker
- *  started at the first request. */
+/** The library's work off the page's thread: opening a map it holds, copying one, writing one to a
+ *  zip and reading one from a zip, in a worker started at the first request. */
 export interface LibraryClient {
   /** The documents and asset files of library map `mapId`, read and checked in the worker; the lanes
    *  arrive transferred, so the page decodes nothing. */
   load(mapId: string): Promise<MapLoad>;
   /** Stores map `mapId`, as the list showed it at store revision `revision`, as the new map `copy`. */
   copy(mapId: string, revision: string, copy: CopyStamp): Promise<CopyOutcome>;
+  /** Library map `mapId` as one zip, as the store holds it; null when the library holds it no more. */
+  exportZip(mapId: string): Promise<Uint8Array<ArrayBuffer> | null>;
+  /** Reads the map of `file` into the library: under its own id, or as the copy `copy` named clear of
+   *  the titles `taken` when the library holds a map of that id. */
+  importZip(file: Blob, copy: CopyStamp, taken: readonly MetaDocument['title'][]): Promise<ImportOutcome>;
   dispose(): void;
 }
 
@@ -106,6 +116,31 @@ export function createLibraryClient(deps: LibraryClientDeps): LibraryClient {
         copied: false,
         failure: { kind: 'failed', message: `the library worker answered ${response.kind}` },
       };
+    },
+    async exportZip(mapId) {
+      const response = await ask((id) => ({ kind: 'export', id, mapId }));
+      if (response instanceof Error) throw response;
+      if (response.kind !== 'exported')
+        throw new Error(`the library worker answered an export with ${response.kind}`);
+      return response.zip;
+    },
+    async importZip(file, copy, taken) {
+      const response = await ask((id) => ({
+        kind: 'import',
+        id,
+        file,
+        copy,
+        taken,
+        storeRevision: deps.revision(),
+      }));
+      const failed = (message: string): ImportOutcome => ({
+        imported: false,
+        failure: { kind: 'failed', message },
+      });
+      if (response instanceof Error) return failed(response.message);
+      if (response.kind === 'imported') return { imported: true, map: response.map };
+      if (response.kind === 'notImported') return { imported: false, failure: response.failure };
+      return failed(`the library worker answered ${response.kind}`);
     },
     dispose() {
       link?.close();

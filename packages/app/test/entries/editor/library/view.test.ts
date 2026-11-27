@@ -193,6 +193,8 @@ describe('„Moje mapy”', () => {
           asked.push({ mapId, revision, title: copy.title });
           return { copied: true, mapId: COPY_OF_COPY };
         },
+        exportZip: async () => null,
+        importZip: async () => ({ imported: false, failure: { kind: 'failed', message: 'none' } }),
         dispose: () => undefined,
       },
       copyStamp: () => ({ id: COPY_OF_COPY, made: SAVED, pack: PACK }),
@@ -243,6 +245,8 @@ describe('„Moje mapy”', () => {
       worker: {
         load: async () => ({ map: null, missing: [] }),
         copy: async () => ({ copied: false, failure: { kind: 'unreadable' } }),
+        exportZip: async () => null,
+        importZip: async () => ({ imported: false, failure: { kind: 'failed', message: 'none' } }),
         dispose: () => undefined,
       },
       copyStamp: () => null,

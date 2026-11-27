@@ -5,7 +5,8 @@ import { inBin, MapStorageFullError } from '../../../content/map-source/installe
 import { loadMapDocuments, type MapLoad } from '../save/documents.js';
 import { editorRecord, savedFiles } from '../save/record.js';
 import type { SaveStore } from '../save/serve.js';
-import type { CopyFailure, LibraryRequest, LibraryResponse } from './protocol.js';
+import { ImportRefused, importMapZip, storedMapZip } from './map-file.js';
+import type { CopyFailure, ImportFailure, LibraryRequest, LibraryResponse } from './protocol.js';
 
 export interface LibraryServerDeps {
   /** The platform's map store, on desktop over the port the page handed over. */
@@ -45,9 +46,9 @@ function buffersOf(value: unknown, found: Set<ArrayBufferLike> = new Set()): Set
 /**
  * Serves the library's work off the page's thread: it opens a library map, reading its documents and
  * files through the store and checking them as the editor opens a map, so the page takes the decoded
- * lanes by transfer; and it copies one („Powiel”), storing it as a new editor map under the copy's
- * identity through the store's `install`. Requests run one after another; a refused copy leaves the
- * library as it was.
+ * lanes by transfer; it copies one („Powiel”), storing it as a new editor map under the copy's
+ * identity through the store's `install`; and it writes one to a zip and reads a zip in as a new map.
+ * Requests run one after another; a refused copy or file leaves the library as it was.
  */
 export function serveLibrary(port: LibraryPort, deps: LibraryServerDeps): void {
   let session: Session | null = null;
@@ -64,9 +65,21 @@ export function serveLibrary(port: LibraryPort, deps: LibraryServerDeps): void {
         if (data.kind === 'load') {
           const load = await loadStored(opened, data.mapId);
           port.postMessage({ kind: 'loaded', id: data.id, load }, [...buffersOf(load)] as ArrayBuffer[]);
+        } else if (data.kind === 'export') {
+          const record = await listed(opened.save.store, data.mapId);
+          const zip = record === undefined ? null : await storedMapZip(opened.save.store, record);
+          port.postMessage({ kind: 'exported', id: data.id, zip }, zip === null ? [] : [zip.buffer]);
+        } else if (data.kind === 'import') {
+          port.postMessage({
+            kind: 'imported',
+            id: data.id,
+            map: await importMapZip(opened, data, deps.now()),
+          });
         } else port.postMessage({ kind: 'copied', id: data.id, mapId: await copy(opened, data, deps) });
       } catch (error) {
-        port.postMessage({ kind: 'refused', id: data.id, failure: failureOf(error) });
+        if (data.kind === 'import')
+          port.postMessage({ kind: 'notImported', id: data.id, failure: importFailureOf(error) });
+        else port.postMessage({ kind: 'refused', id: data.id, failure: failureOf(error) });
       }
     });
   };
@@ -124,5 +137,10 @@ async function copy(session: Session, order: CopyOrder, deps: LibraryServerDeps)
 
 function failureOf(error: unknown): CopyFailure {
   if (error instanceof CopyRefused) return error.failure;
+  return { kind: 'failed', message: error instanceof Error ? error.message : String(error) };
+}
+
+function importFailureOf(error: unknown): ImportFailure {
+  if (error instanceof ImportRefused) return error.failure;
   return { kind: 'failed', message: error instanceof Error ? error.message : String(error) };
 }

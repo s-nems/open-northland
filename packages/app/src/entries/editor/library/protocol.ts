@@ -1,11 +1,33 @@
-import type { LoweringRows, MapContentNames } from '@open-northland/data/map-format';
+import type { LoweringRows, MapContentNames, MetaDocument } from '@open-northland/data/map-format';
 import type { CopyStamp } from '@open-northland/editor/io';
+import type { MapZipRefusal } from '@open-northland/map-import/map-zip';
+import type { CheckedStage } from '../../../content/map-source/installed.js';
 import type { MapLoad } from '../save/documents.js';
 import type { SaveFailure } from '../save/protocol.js';
 
 /** Why a copy of a library map was not made: the map changed or left since the list showed it, its
  *  documents do not open, or the store refused the copy. The library is as it was. */
 export type CopyFailure = SaveFailure | { readonly kind: 'unreadable' };
+
+/** Why a map's file was not read into the library, which is as it was: the file is no map's zip, its
+ *  documents do not read as a map's (the first stage that refuses them, as a list tells it), its
+ *  pictures or recordings are missing or not the files its documents list, or the store refused it. */
+export type ImportFailure =
+  | { readonly kind: 'zip'; readonly refusal: MapZipRefusal }
+  | { readonly kind: 'unreadable'; readonly stage: CheckedStage }
+  | { readonly kind: 'assets' }
+  | Extract<SaveFailure, { readonly kind: 'full' | 'failed' }>;
+
+/** A map read from a file into the library. */
+export interface ImportedMap {
+  readonly mapId: string;
+  readonly title: MetaDocument['title'];
+  /** Whether it is a copy under a new id, since the library held a map of the file's id. */
+  readonly copied: boolean;
+  /** The first stage of the game's loader that refuses it, a draft's reason; null for a map the game
+   *  plays. */
+  readonly refused: CheckedStage | null;
+}
 
 export type LibraryRequest =
   | {
@@ -33,6 +55,24 @@ export type LibraryRequest =
       readonly copy: CopyStamp;
       /** The store revision the copy's record takes. */
       readonly storeRevision: string;
+    }
+  | {
+      readonly kind: 'export';
+      readonly id: number;
+      /** The library map to write as one zip, as the store holds it. */
+      readonly mapId: string;
+    }
+  | {
+      readonly kind: 'import';
+      readonly id: number;
+      /** The file the author picked, read in the worker. */
+      readonly file: Blob;
+      /** The identity the map takes when the library holds a map of the file's id already. */
+      readonly copy: CopyStamp;
+      /** The titles a copy keeps clear of: every map the game lists and every map in the bin. */
+      readonly taken: readonly MetaDocument['title'][];
+      /** The store revision the map's record takes. */
+      readonly storeRevision: string;
     };
 
 export type LibraryResponse =
@@ -40,4 +80,8 @@ export type LibraryResponse =
    *  or its documents do not open. */
   | { readonly kind: 'loaded'; readonly id: number; readonly load: MapLoad }
   | { readonly kind: 'copied'; readonly id: number; readonly mapId: string }
-  | { readonly kind: 'refused'; readonly id: number; readonly failure: CopyFailure };
+  | { readonly kind: 'refused'; readonly id: number; readonly failure: CopyFailure }
+  /** The zip of a library map, its buffer transferred; null when the library holds the map no more. */
+  | { readonly kind: 'exported'; readonly id: number; readonly zip: Uint8Array<ArrayBuffer> | null }
+  | { readonly kind: 'imported'; readonly id: number; readonly map: ImportedMap }
+  | { readonly kind: 'notImported'; readonly id: number; readonly failure: ImportFailure };

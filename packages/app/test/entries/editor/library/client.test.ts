@@ -15,21 +15,9 @@ import {
   storeRevision,
   watchedStorage,
 } from '../save/support.js';
-import { libraryClientOver } from './support.js';
+import { libraryClientOver, savedWithPicture } from './support.js';
 
 const DUPLICATE_ID = '2c3d4e5f-6071-4b8c-9d0e-1f2a3b4c5d6e';
-const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3]);
-
-/** The fixture copy, its sub-map included, with a picture among its files, saved into the library. */
-async function savedWithPicture(open: () => SaveStore): Promise<void> {
-  const model = copiedModel();
-  const id = model.assetFiles.put({ type: 'image/png', bytes: PNG });
-  model.setMeta(
-    { ...model.meta, assets: [{ id, type: 'image/png', bytes: PNG.byteLength, width: 1, height: 1 }] },
-    ['texts'],
-  );
-  await saverOf(model, false, () => directLink(open)).save();
-}
 const DUPLICATE = { id: DUPLICATE_ID, made: SAVED, pack: PACK, title: { pol: 'Dolina (kopia)' } };
 
 describe('a library map opened in the worker', () => {
