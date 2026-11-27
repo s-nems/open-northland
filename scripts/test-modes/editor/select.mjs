@@ -109,7 +109,12 @@ export async function passSelect(pass) {
     for (const node of scanned) {
       const inFront = await page.evaluate(kindsInFront, { hx: node.hx, hy: node.hy, ...COVER_REACH });
       const unit = await page.evaluate(unitInFront, { hx: node.hx, hy: node.hy, ...UNIT_COVER_REACH });
-      if (inFront.length === 0 && !unit) clear.push(node);
+      // Neither of the two stands in front of the other, whose picture would take its click.
+      const apart = clear.every(
+        (other) =>
+          Math.abs(other.hx - node.hx) > COVER_REACH.side || Math.abs(other.hy - node.hy) > COVER_REACH.rows,
+      );
+      if (inFront.length === 0 && !unit && apart) clear.push(node);
       if (clear.length === CLEAR_NEEDED) break;
     }
     const drop = scanned.find((node) => !clear.includes(node));
@@ -156,7 +161,7 @@ export async function passSelect(pass) {
   // The tree and, with Shift, its copy taken together; Delete takes both off as one step.
   await clickNode(page, view, home);
   await clickNode(page, view, pasted, ['Shift']);
-  const title = (await page.locator(SELECTED_TITLE).first().textContent()) ?? '';
+  const title = (await page.locator(SELECTED_TITLE).allTextContents()).join(' ');
   if (!title.includes(words.two)) fail(`select: Shift + click sums up „${title}”, not two objects`);
   await shot('select-two');
   await page.keyboard.press('Delete');
