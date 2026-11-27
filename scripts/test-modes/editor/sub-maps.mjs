@@ -1,14 +1,16 @@
 // The sub-maps' part of the editor pass. On a map with sub-maps: the top bar's switch shows the first
 // one, a rule added there is undone from the main map, which shows the sub-map again and says so, and
 // the switch leads back. On a map without one: „Dodaj mapę podrzędną” adds one and shows it, its undo
-// shows the main map, which says it is gone, the redo lists it again, and „Usuń” deletes it after its
-// question, which leaves the map as it was.
+// shows the main map, which says it is gone, the redo lists it again, its row takes a description,
+// and „Usuń” deletes it after its question, which leaves the map as it was.
 import { holdsSoon, keyboardStays } from './steps.mjs';
 
 /** The place of the Reguły stage's „Dodatki” tab. */
 const ADDONS_TAB = 4;
 /** A view built anew on another scope opens in seconds; a loaded machine takes far longer. */
 const REBUILT_TIMEOUT_MS = 180_000;
+/** What the pass writes as a new sub-map's description. */
+const DESCRIPTION = 'Ciemna grota pod górą.';
 
 /** The view stands again after a switch, its debug handle idle: the boot card has gone. */
 async function rebuilt(page) {
@@ -119,6 +121,16 @@ async function passAdding({ page, fail, shot, stageTab }) {
   if (!(await holdsSoon(page, () => window.__opennorthlandEditor.model.subMaps.size === 1)))
     fail('sub-maps: the redo does not list the sub-map again');
   await openAddons(page, stageTab);
+  const description = page.locator('.editor-submaps__description').first();
+  await description.fill(DESCRIPTION);
+  await description.press('Tab');
+  const described = (want) => {
+    const { meta } = window.__opennorthlandEditor.model;
+    return meta.subMaps[0]?.description?.[meta.language] === want;
+  };
+  if (!(await holdsSoon(page, described, DESCRIPTION)))
+    fail('sub-maps: the description field wrote no description in the map language');
+  await keyboardStays(page, fail, 'sub-maps: described');
   await page.locator('.editor-submaps__remove').first().click();
   const asked = (await page.locator('dialog[open]').textContent()) ?? '';
   if (!asked.includes('Zniknie jej teren')) fail(`sub-maps: the question names no terrain: „${asked}”`);

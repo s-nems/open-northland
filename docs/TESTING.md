@@ -386,8 +386,8 @@ after its dialog, one step of Teksty i pliki whose undo gives back the meta docu
 exactly. On a map with sub-maps the top bar's switch shows the first one under its
 address and size, a rule added there is undone from the main map, which shows the sub-map again and
 says so, and the switch leads back; on a map without one „Dodaj mapę podrzędną” adds one and shows
-it, its undo shows the main map, which says it is gone, the redo lists it again and „Usuń” deletes it
-after its question (`sub-maps.mjs`). Last it saves: the map the pass
+it, its undo shows the main map, which says it is gone, the redo lists it again, its row takes a
+description, and „Usuń” deletes it after its question (`sub-maps.mjs`). Last it saves: the map the pass
 edited is a copy of the game's, whose save state counts its unsaved changes once edited; the first
 Ctrl+S stores the copy as the author's own map under its copy name, which the top bar and the toast
 show, the toast saying it saves itself from then on; a
