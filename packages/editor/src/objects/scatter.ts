@@ -1,0 +1,641 @@
+import {
+  GROUND_LAND,
+  GROUND_WATER,
+  HALF_CELLS_PER_CELL,
+  type NodeBox,
+  TRIANGLE_A_NODES,
+  TRIANGLE_B_NODES,
+} from '@open-northland/data';
+import {
+  type GroundTable,
+  MAX_DICTIONARY_NAMES,
+  MAX_FISH_SWARMS,
+  nodeKindsInBox,
+  type SubMapId,
+} from '@open-northland/data/map-format';
+import { halfCellToScreenX, halfCellToScreenY } from '@open-northland/render/data';
+import type { Change, History } from '../history/index.js';
+import {
+  type EditorTerrain,
+  type EditStep,
+  type MapModel,
+  type MapScopeModel,
+  NO_OBJECT,
+  scopeOf,
+} from '../model/index.js';
+import { SHOAL_FISH } from './fish.js';
+import { type AnimalStands, herdNodes, placeAnimals, unitNodes } from './herd.js';
+import type { LandscapeKind } from './landscape.js';
+import { brushNodes, brushReach, type LatticeNode, nodeIndex, onLattice } from './nodes.js';
+import {
+  DENSITY_FACTORS,
+  GROUND_NAMES,
+  GROUNDS,
+  type GroundName,
+  type HerdPreset,
+  type LandscapePart,
+  type LandscapePreset,
+  type ScatterPreset,
+  type ShoalPreset,
+} from './presets.js';
+
+/** Numbers from 0 up to 1, the same run of them for the same seed; a stroke draws every choice from it. */
+export type Random = () => number;
+
+/** How „Rozsiej” sows (UI.md "Options"). */
+export interface ScatterOptions {
+  /** „Rozmiar pędzla”, the brush's width in cells. */
+  readonly size: number;
+  /** „Gęstość”, 1 to 5. */
+  readonly density: number;
+  /** „Tylko tam, gdzie to rośnie”: off, only the hard rules stay (land things never on water, fish never
+   *  on land). */
+  readonly onlyWhereItGrows: boolean;
+  /** „Różny wiek”: each plant's growth drawn by the stroke's seed, else full grown. */
+  readonly mixedAges: boolean;
+  /** „Skład”: the preset's parts left on, by their index. */
+  readonly parts: ReadonlySet<number>;
+}
+
+/** What sowing reads besides the map: the kind of the ground patterns, the content's landscape kinds by
+ *  name and where an animal can stand in the world the view shows. */
+export interface ScatterContent {
+  readonly grounds: GroundTable;
+  readonly kinds: ReadonlyMap<string, LandscapeKind>;
+  readonly stands: AnimalStands;
+}
+
+/** One thing a stroke sows: a landscape object with its level, one animal of a herd, or a shoal. */
+export type Sown =
+  | {
+      readonly thing: 'landscape';
+      readonly hx: number;
+      readonly hy: number;
+      readonly kind: LandscapeKind;
+      readonly level: number;
+    }
+  | { readonly thing: 'animal'; readonly hx: number; readonly hy: number; readonly species: string }
+  | { readonly thing: 'shoal'; readonly hx: number; readonly hy: number; readonly count: number };
+
+/**
+ * Why a node takes nothing: its ground is one the preset's parts left on do not grow on (named by its
+ * group, null for a ground no group holds), its slope is too steep, it is water under a land thing or
+ * land under a shoal, something stands there, it lies off the map, the map holds the most shoals the
+ * format takes, or no animal can walk it.
+ */
+export type ScatterRefusal =
+  | { readonly reason: 'ground'; readonly ground: GroundName | null }
+  | { readonly reason: 'steep' | 'water' | 'land' | 'taken' | 'outsideMap' | 'shoalsFull' | 'noWay' };
+
+/** Why a stroke's sowing was not written: the script holds the most units the format takes, the units'
+ *  ids ran out, or the terrain's dictionary has no room for another kind. */
+export type ScatterWriteRefusal = 'unitsFull' | 'noFreeId' | 'noFreeKind';
+
+/** One stroke of „Rozsiej”. */
+export interface ScatterStroke {
+  /** Sow under a stamp of the brush centred on node `at`. */
+  stamp(at: LatticeNode): void;
+  /** What it sowed so far, in order. */
+  readonly sown: readonly Sown[];
+  /** How many things it sowed, as the count says them: objects, herds or shoals. */
+  readonly count: number;
+  /** The most common reason the nodes it covered took nothing; null where none refused. */
+  refusal(): ScatterRefusal | null;
+  /** End the stroke: one that sowed nothing sows the node nearest its first stamp that takes something,
+   *  as a click should place what it can. Returns what it sowed. */
+  end(): readonly Sown[];
+}
+
+/** The share of the brush's radius past which a group thins out to nothing at the outline, so it has no
+ *  hard edge. An editor design value. */
+const SOLID_REACH = 0.55;
+/** The nodes between the points of the clump pattern, about six cells, the size of a stand of trees or a
+ *  glade on the pack's maps. An editor design value. */
+const CLUMP_NODES = 12;
+/** How far the clump pattern is stretched round its middle before it is cut at 0 and 1, so it leaves
+ *  clearings rather than a gentle haze. An editor design value. */
+const CLUMP_CONTRAST = 2.2;
+const HALF = 0.5;
+/** A cell's width on the screen, in px, which the spacing of herds and shoals counts in. */
+const CELL_PX = halfCellToScreenX(HALF_CELLS_PER_CELL, 0);
+/** The 32-bit range a hash maps to 0 up to 1 over. */
+const UINT32_RANGE = 2 ** 32;
+
+/** The corners of the triangles touching a node, as steps from it, by the node's place in the lattice's
+ *  pattern, which repeats every two nodes across and four rows down. */
+const LATTICE_PERIOD = { x: 2, y: 4 } as const;
+const CORNERS_OF_TRIANGLE = 3;
+const cornerSteps: readonly (readonly (readonly [number, number])[])[] = (() => {
+  const steps: (readonly [number, number])[][] = [];
+  for (let py = 0; py < LATTICE_PERIOD.y; py++) {
+    for (let px = 0; px < LATTICE_PERIOD.x; px++) {
+      const found = new Map<string, readonly [number, number]>();
+      // A cell's centre node sits on an even row, half a cell east on every other one; a triangle's
+      // nodes lie at most two rows below its centre and two nodes either side.
+      for (let cy = py - (py % 2) - LATTICE_PERIOD.y; cy <= py; cy += HALF_CELLS_PER_CELL) {
+        const shift = (cy / HALF_CELLS_PER_CELL) & 1;
+        for (let cx = px - LATTICE_PERIOD.y; cx <= px + LATTICE_PERIOD.y; cx++) {
+          if ((cx - shift) % 2 !== 0) continue;
+          for (const nodes of [TRIANGLE_A_NODES, TRIANGLE_B_NODES]) {
+            if (!nodes.some(([dx, dy]) => cx + dx === px && cy + dy === py)) continue;
+            for (const [dx, dy] of nodes.slice(0, CORNERS_OF_TRIANGLE))
+              found.set(`${cx + dx - px},${cy + dy - py}`, [cx + dx - px, cy + dy - py]);
+          }
+        }
+      }
+      steps.push([...found.values()]);
+    }
+  }
+  return steps;
+})();
+
+/** The cells whose vertices are the corners of the triangles touching node `(hx, hy)`. */
+function cornerCells(terrain: EditorTerrain, hx: number, hy: number): number[] {
+  const steps = cornerSteps[(hy % LATTICE_PERIOD.y) * LATTICE_PERIOD.x + (hx % LATTICE_PERIOD.x)] ?? [];
+  const cells: number[] = [];
+  for (const [dx, dy] of steps) {
+    const row = (hy + dy) / HALF_CELLS_PER_CELL;
+    const column = (hx + dx - (row & 1)) / HALF_CELLS_PER_CELL;
+    if (row >= 0 && row < terrain.height && column >= 0 && column < terrain.width)
+      cells.push(row * terrain.width + column);
+  }
+  return cells;
+}
+
+/** A hash of a point of the clump pattern and the stroke's seed, 0 up to 1. */
+function hashed(x: number, y: number, seed: number): number {
+  let h = Math.imul(x, 0x27d4eb2d) ^ Math.imul(y, 0x165667b1) ^ seed;
+  h = Math.imul(h ^ (h >>> 15), 0x85ebca6b);
+  h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35);
+  return ((h ^ (h >>> 16)) >>> 0) / UINT32_RANGE;
+}
+
+/** The clump pattern of a stroke: smooth noise over the lattice, 0 to 1. */
+function clumpAt(seed: number, hx: number, hy: number): number {
+  const gx = hx / CLUMP_NODES;
+  const gy = hy / CLUMP_NODES;
+  const x = Math.floor(gx);
+  const y = Math.floor(gy);
+  const smooth = (t: number) => t * t * (3 - 2 * t);
+  const sx = smooth(gx - x);
+  const sy = smooth(gy - y);
+  const top = hashed(x, y, seed) + (hashed(x + 1, y, seed) - hashed(x, y, seed)) * sx;
+  const bottom = hashed(x, y + 1, seed) + (hashed(x + 1, y + 1, seed) - hashed(x, y + 1, seed)) * sx;
+  const noise = top + (bottom - top) * sy;
+  return Math.min(1, Math.max(0, (noise - HALF) * CLUMP_CONTRAST + HALF));
+}
+
+/** How much of the brush's density reaches a node `reach` of the radius from its centre. */
+function edgeWeight(reach: number): number {
+  return reach <= SOLID_REACH ? 1 : Math.max(0, (1 - reach) / (1 - SOLID_REACH));
+}
+
+/** The item of `items` a draw of `random` picks by weight; undefined for none. */
+function weighted<Item extends { readonly weight: number }>(
+  items: readonly Item[],
+  random: Random,
+): Item | undefined {
+  const total = items.reduce((sum, item) => sum + item.weight, 0);
+  let left = random() * total;
+  for (const item of items) {
+    left -= item.weight;
+    if (left < 0) return item;
+  }
+  return items.at(-1);
+}
+
+/** The ground group of each of the terrain's materials, null for one no group holds. */
+function materialGrounds(terrain: EditorTerrain): (GroundName | null)[] {
+  const groupOf = new Map<string, GroundName>();
+  for (const name of GROUND_NAMES) for (const material of GROUNDS[name]) groupOf.set(material, name);
+  return terrain.names.materials.map((material) => groupOf.get(material) ?? null);
+}
+
+/** What a node offers a preset of landscape objects: the ground group most of its corners lie on, or why
+ *  it takes nothing. */
+type LandscapeSpot = { readonly ground: GroundName | null } | ScatterRefusal;
+
+const isRefusal = (spot: LandscapeSpot): spot is ScatterRefusal => 'reason' in spot;
+
+/** Reads what each node of a stamp offers a preset of landscape objects. */
+function landscapeSpots(
+  scope: MapScopeModel,
+  content: ScatterContent,
+  preset: LandscapePreset,
+  options: ScatterOptions,
+) {
+  const { terrain } = scope;
+  const grounds = materialGrounds(terrain);
+  const nodeWidth = terrain.width * HALF_CELLS_PER_CELL;
+  const partsOn = preset.parts.filter((_, at) => options.parts.has(at));
+  const grows = new Set(partsOn.flatMap((part) => Object.keys(part.kinds) as GroundName[]));
+  const source = {
+    width: terrain.width,
+    height: terrain.height,
+    ground: { patterns: terrain.names.patterns, a: terrain.lanes.groundA, b: terrain.lanes.groundB },
+  };
+  /** The ground kinds of the nodes of `nodes`' box, read once for a stamp. */
+  const kindsOf = (nodes: readonly number[]): ((node: number) => number) => {
+    let box: NodeBox | null = null;
+    for (const node of nodes) {
+      const hx = node % nodeWidth;
+      const hy = Math.floor(node / nodeWidth);
+      box =
+        box === null
+          ? { minHx: hx, maxHx: hx, minHy: hy, maxHy: hy }
+          : {
+              minHx: Math.min(box.minHx, hx),
+              maxHx: Math.max(box.maxHx, hx),
+              minHy: Math.min(box.minHy, hy),
+              maxHy: Math.max(box.maxHy, hy),
+            };
+    }
+    if (box === null) return () => GROUND_WATER;
+    const { minHx, minHy, maxHx } = box;
+    const kinds = nodeKindsInBox(source, content.grounds, box);
+    const columns = maxHx - minHx + 1;
+    return (node) =>
+      kinds[(Math.floor(node / nodeWidth) - minHy) * columns + ((node % nodeWidth) - minHx)] ?? GROUND_WATER;
+  };
+  /** What `node` offers, its ground kind read by `kindOf`, with `taken` the nodes sown so far. */
+  const spotAt = (
+    node: number,
+    kindOf: (node: number) => number,
+    taken: ReadonlySet<number>,
+  ): LandscapeSpot => {
+    if (terrain.lanes.objectType[node] !== NO_OBJECT || taken.has(node)) return { reason: 'taken' };
+    const kind = kindOf(node);
+    if (kind === GROUND_WATER) return { reason: 'water' };
+    if (kind !== GROUND_LAND) return { reason: 'ground', ground: null };
+    const cells = cornerCells(terrain, node % nodeWidth, Math.floor(node / nodeWidth));
+    const counts = new Map<GroundName | null, number>();
+    let low = Number.POSITIVE_INFINITY;
+    let high = Number.NEGATIVE_INFINITY;
+    for (const cell of cells) {
+      const ground = grounds[terrain.lanes.materials[cell] ?? 0] ?? null;
+      if (options.onlyWhereItGrows && (ground === null || !grows.has(ground)))
+        return { reason: 'ground', ground };
+      counts.set(ground, (counts.get(ground) ?? 0) + 1);
+      const height = terrain.lanes.elevation[cell] ?? 0;
+      low = Math.min(low, height);
+      high = Math.max(high, height);
+    }
+    if (options.onlyWhereItGrows && preset.steepest !== null && high - low > preset.steepest)
+      return { reason: 'steep' };
+    let ground: GroundName | null = null;
+    let most = 0;
+    for (const name of GROUND_NAMES) {
+      const count = counts.get(name) ?? 0;
+      if (count > most) {
+        most = count;
+        ground = name;
+      }
+    }
+    return { ground };
+  };
+  /** The parts left on that grow on `ground`; off the switch, every part left on where none does. */
+  const partsFor = (ground: GroundName | null): readonly LandscapePart[] => {
+    const growing = partsOn.filter((part) => ground !== null && (part.kinds[ground]?.length ?? 0) > 0);
+    return growing.length > 0 || options.onlyWhereItGrows ? growing : partsOn;
+  };
+  /** The graphics of `part` on `ground` the content has; off the switch where the part does not grow
+   *  there, those of its first ground. */
+  const kindsFor = (part: LandscapePart, ground: GroundName | null): LandscapeKind[] => {
+    const names = (ground === null ? undefined : part.kinds[ground]) ?? Object.values(part.kinds)[0] ?? [];
+    return names.flatMap((name) => {
+      const kind = content.kinds.get(name);
+      return kind === undefined || !(kind.ground.anywhere || kind.ground.land) ? [] : [kind];
+    });
+  };
+  return { kindsOf, spotAt, partsFor, kindsFor, nodeWidth };
+}
+
+/** Counts reasons and gives the most common. */
+function refusalTally() {
+  const counts = new Map<string, { readonly refusal: ScatterRefusal; count: number }>();
+  return {
+    add(refusal: ScatterRefusal): void {
+      const key = refusal.reason === 'ground' ? `ground:${refusal.ground}` : refusal.reason;
+      const held = counts.get(key);
+      if (held === undefined) counts.set(key, { refusal, count: 1 });
+      else held.count++;
+    },
+    most(): ScatterRefusal | null {
+      let best: { readonly refusal: ScatterRefusal; count: number } | null = null;
+      for (const entry of counts.values()) if (best === null || entry.count > best.count) best = entry;
+      return best?.refusal ?? null;
+    },
+  };
+}
+
+/** The share of free nodes that take a thing at the options' density. */
+function densityShare(preset: LandscapePreset, options: ScatterOptions): number {
+  return preset.share * (DENSITY_FACTORS[options.density - 1] ?? 1);
+}
+
+/** The screen distance between herds or shoals at the options' density, in px: closer as the density
+ *  grows, so the things per area follow its factor. */
+function spacingPx(preset: HerdPreset | ShoalPreset, options: ScatterOptions): number {
+  return (preset.spacing * CELL_PX) / Math.sqrt(DENSITY_FACTORS[options.density - 1] ?? 1);
+}
+
+/**
+ * Begin a stroke of `preset` on `scope` (UI.md "Options"): each stamp sows the nodes of the brush it covers
+ * for the first time in the stroke, each at most one thing and never where something stands. A preset of
+ * landscape objects takes a free node with a chance of its share at the density, thinning out towards the
+ * outline and gathered by a clump pattern the stroke's seed lays; with „Tylko tam, gdzie to rośnie” only
+ * where every corner of the node's triangles lies on a ground its parts grow on and the slope is not too
+ * steep, and always on land. A preset of animals sows a herd round a stamp's centre where an animal can
+ * stand, a preset of shoals a shoal on water, each one apart from the others at the density's spacing.
+ * Every draw comes from `random`, so the same seed and the same stamps sow the same things. A stamp costs
+ * the nodes it covers.
+ */
+export function beginScatter(
+  scope: MapScopeModel,
+  content: ScatterContent,
+  preset: ScatterPreset,
+  options: ScatterOptions,
+  random: Random,
+): ScatterStroke {
+  const sown: Sown[] = [];
+  const refusals = refusalTally();
+  let count = 0;
+  const stamp =
+    preset.sows === 'landscape'
+      ? landscapeStamper(scope, content, preset, options, random, sown, refusals)
+      : preset.sows === 'herds'
+        ? herdStamper(scope, content, preset, options, random, sown, refusals)
+        : shoalStamper(scope, content, preset, options, sown, refusals);
+  return {
+    stamp(at) {
+      count += stamp.stamp(at);
+    },
+    sown,
+    get count() {
+      return count;
+    },
+    refusal: () => refusals.most(),
+    end() {
+      if (count === 0) count += stamp.fallback();
+      return sown;
+    },
+  };
+}
+
+/** A stamper of one kind of preset: a stamp sows and says how many things it added; the fallback sows
+ *  the one a stroke that sowed nothing may still sow. */
+interface Stamper {
+  stamp(at: LatticeNode): number;
+  fallback(): number;
+}
+
+function landscapeStamper(
+  scope: MapScopeModel,
+  content: ScatterContent,
+  preset: LandscapePreset,
+  options: ScatterOptions,
+  random: Random,
+  sown: Sown[],
+  refusals: ReturnType<typeof refusalTally>,
+): Stamper {
+  const { terrain } = scope;
+  const spots = landscapeSpots(scope, content, preset, options);
+  const share = densityShare(preset, options);
+  const seed = Math.floor(random() * UINT32_RANGE);
+  const visited = new Set<number>();
+  const taken = new Set<number>();
+  /** The free node nearest the first stamp's centre that takes something, for a stroke that sows none. */
+  let first: LatticeNode | null = null;
+  let nearest: { readonly node: number; readonly ground: GroundName | null; readonly reach: number } | null =
+    null;
+  /** Sow one thing of the parts growing on `ground` on `node`; false where none of its graphics is in the
+   *  content. */
+  const sow = (node: number, ground: GroundName | null): boolean => {
+    const part = weighted(spots.partsFor(ground), random);
+    const kinds = part === undefined ? [] : spots.kindsFor(part, ground);
+    const kind = kinds[Math.floor(random() * kinds.length)];
+    if (kind === undefined) return false;
+    const grows = options.mixedAges && preset.category === 'trees' && kind.highest > 1;
+    const level = grows ? 1 + Math.floor(random() * kind.highest) : kind.highest;
+    sown.push({
+      thing: 'landscape',
+      hx: node % spots.nodeWidth,
+      hy: Math.floor(node / spots.nodeWidth),
+      kind,
+      level,
+    });
+    taken.add(node);
+    return true;
+  };
+  return {
+    stamp(at) {
+      const start = first ?? at;
+      first = start;
+      const nodes = brushNodes(terrain, at, options.size).filter((node) => !visited.has(node));
+      const kindOf = spots.kindsOf(nodes);
+      let added = 0;
+      for (const node of nodes) {
+        visited.add(node);
+        const spot = spots.spotAt(node, kindOf, taken);
+        if (isRefusal(spot)) {
+          refusals.add(spot);
+          continue;
+        }
+        if (spots.partsFor(spot.ground).length === 0) {
+          refusals.add({ reason: 'ground', ground: spot.ground });
+          continue;
+        }
+        const hx = node % spots.nodeWidth;
+        const hy = Math.floor(node / spots.nodeWidth);
+        const reach = brushReach(start, hx, hy, options.size);
+        if (nearest === null || reach < nearest.reach) nearest = { node, ground: spot.ground, reach };
+        const chance =
+          share *
+          edgeWeight(brushReach(at, hx, hy, options.size)) *
+          (1 - preset.clumping + 2 * preset.clumping * clumpAt(seed, hx, hy));
+        if (random() < chance && sow(node, spot.ground)) added++;
+      }
+      return added;
+    },
+    fallback() {
+      return nearest !== null && sow(nearest.node, nearest.ground) ? 1 : 0;
+    },
+  };
+}
+
+function herdStamper(
+  scope: MapScopeModel,
+  content: ScatterContent,
+  preset: HerdPreset,
+  options: ScatterOptions,
+  random: Random,
+  sown: Sown[],
+  refusals: ReturnType<typeof refusalTally>,
+): Stamper {
+  const { terrain } = scope;
+  const taken = new Set(unitNodes(terrain, scope.script.units));
+  const centres: { readonly x: number; readonly y: number }[] = [];
+  const spacing = spacingPx(preset, options);
+  const parts = preset.parts.filter((_, at) => options.parts.has(at));
+  return {
+    stamp(at) {
+      if (!onLattice(terrain, at.hx, at.hy)) {
+        refusals.add({ reason: 'outsideMap' });
+        return 0;
+      }
+      if (!content.stands(at.hx, at.hy)) {
+        refusals.add({ reason: 'noWay' });
+        return 0;
+      }
+      const x = halfCellToScreenX(at.hx, at.hy);
+      const y = halfCellToScreenY(at.hy);
+      if (centres.some((centre) => (centre.x - x) ** 2 + (centre.y - y) ** 2 < spacing ** 2)) return 0;
+      const part = weighted(parts, random);
+      if (part === undefined) return 0;
+      const { least, most } = part.herd;
+      const size = least + Math.floor(random() * (most - least + 1));
+      const nodes = herdNodes(terrain, taken, at, size, content.stands);
+      if (nodes.length === 0) {
+        refusals.add({ reason: 'taken' });
+        return 0;
+      }
+      centres.push({ x, y });
+      for (const node of nodes) {
+        taken.add(nodeIndex(terrain, node.hx, node.hy));
+        sown.push({ thing: 'animal', ...node, species: part.species });
+      }
+      return 1;
+    },
+    fallback: () => 0,
+  };
+}
+
+function shoalStamper(
+  scope: MapScopeModel,
+  content: ScatterContent,
+  preset: ShoalPreset,
+  options: ScatterOptions,
+  sown: Sown[],
+  refusals: ReturnType<typeof refusalTally>,
+): Stamper {
+  const { terrain } = scope;
+  const spacing = spacingPx(preset, options);
+  const held = new Set(terrain.fish.map(({ hx, hy }) => `${hx},${hy}`));
+  const source = {
+    width: terrain.width,
+    height: terrain.height,
+    ground: { patterns: terrain.names.patterns, a: terrain.lanes.groundA, b: terrain.lanes.groundB },
+  };
+  return {
+    stamp(at) {
+      const { hx, hy } = at;
+      const refuse = (refusal: ScatterRefusal): number => {
+        refusals.add(refusal);
+        return 0;
+      };
+      if (!onLattice(terrain, hx, hy)) return refuse({ reason: 'outsideMap' });
+      if (terrain.fish.length + sown.length >= MAX_FISH_SWARMS) return refuse({ reason: 'shoalsFull' });
+      const [kind] = nodeKindsInBox(source, content.grounds, { minHx: hx, maxHx: hx, minHy: hy, maxHy: hy });
+      if (kind !== GROUND_WATER) return refuse({ reason: 'land' });
+      if (held.has(`${hx},${hy}`)) return refuse({ reason: 'taken' });
+      const x = halfCellToScreenX(hx, hy);
+      const y = halfCellToScreenY(hy);
+      const near = sown.some(
+        (other) =>
+          (halfCellToScreenX(other.hx, other.hy) - x) ** 2 + (halfCellToScreenY(other.hy) - y) ** 2 <
+          spacing ** 2,
+      );
+      if (near) return 0;
+      held.add(`${hx},${hy}`);
+      sown.push({ thing: 'shoal', hx, hy, count: SHOAL_FISH.initial });
+      return 1;
+    },
+    fallback: () => 0,
+  };
+}
+
+/**
+ * How many things one click of `preset` at node `at` sows, about: the chance of each free node it may sow
+ * summed, at least one where any node takes something; with the reason none does where none does. Its
+ * cost is a stamp's.
+ */
+export function scatterEstimate(
+  scope: MapScopeModel,
+  content: ScatterContent,
+  preset: ScatterPreset,
+  options: ScatterOptions,
+  at: LatticeNode,
+): { readonly count: number; readonly refusal: ScatterRefusal | null } {
+  if (preset.sows !== 'landscape') {
+    // A click sows one herd or one shoal round its centre; a stroke with a fixed draw says whether it can.
+    const stroke = beginScatter(scope, content, preset, options, () => 0);
+    stroke.stamp(at);
+    return { count: stroke.count, refusal: stroke.count > 0 ? null : stroke.refusal() };
+  }
+  const spots = landscapeSpots(scope, content, preset, options);
+  const share = densityShare(preset, options);
+  const nodes = brushNodes(scope.terrain, at, options.size);
+  const kindOf = spots.kindsOf(nodes);
+  const refusals = refusalTally();
+  const none = new Set<number>();
+  let expected = 0;
+  let open = 0;
+  for (const node of nodes) {
+    const spot = spots.spotAt(node, kindOf, none);
+    if (isRefusal(spot) || spots.partsFor(spot.ground).length === 0) {
+      refusals.add(isRefusal(spot) ? spot : { reason: 'ground', ground: spot.ground });
+      continue;
+    }
+    open++;
+    expected +=
+      share *
+      edgeWeight(brushReach(at, node % spots.nodeWidth, Math.floor(node / spots.nodeWidth), options.size));
+  }
+  return open === 0
+    ? { count: 0, refusal: refusals.most() }
+    : { count: Math.max(1, Math.round(expected)), refusal: null };
+}
+
+/**
+ * Write what a stroke sowed on the main map or sub-map `subMap` as one undo step named by `step`: the
+ * landscape objects or the shoals as one terrain edit, the animals as one edit of the script. Returns why
+ * it wrote nothing where it could not; a stroke that sowed nothing writes nothing. The step's change is
+ * recorded in `history`.
+ */
+export function writeScatter(
+  model: MapModel,
+  history: History,
+  subMap: SubMapId | null,
+  sown: readonly Sown[],
+  step: EditStep,
+): ScatterWriteRefusal | null {
+  if (sown.length === 0) return null;
+  const animals = sown.flatMap((thing) => (thing.thing === 'animal' ? [thing] : []));
+  if (animals.length > 0) {
+    const refusal = placeAnimals(model, history, subMap, animals, step);
+    return refusal === 'unitsFull' || refusal === 'noFreeId' ? refusal : null;
+  }
+  const { terrain } = scopeOf(model, subMap);
+  const known = new Set(terrain.names.objects);
+  const added = new Set(
+    sown.flatMap((thing) =>
+      thing.thing === 'landscape' && !known.has(thing.kind.name) ? [thing.kind.name] : [],
+    ),
+  );
+  if (terrain.names.objects.length + added.size > MAX_DICTIONARY_NAMES) return 'noFreeKind';
+  const edit = model.editTerrain(subMap);
+  let change: Change | null = null;
+  try {
+    for (const thing of sown) {
+      if (thing.thing === 'shoal') edit.addFish(thing);
+      if (thing.thing !== 'landscape') continue;
+      const node = nodeIndex(terrain, thing.hx, thing.hy);
+      edit.set('objectType', node, edit.nameIndex('objects', thing.kind.name));
+      edit.set('objectLevel', node, thing.level);
+    }
+  } finally {
+    change = edit.finish(step);
+  }
+  if (change !== null) history.record(change);
+  return null;
+}

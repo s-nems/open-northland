@@ -38,3 +38,28 @@ export {
   placeLandscapeObject,
 } from './landscape.js';
 export { brushNodes, type LatticeNode } from './nodes.js';
+export {
+  DENSITY,
+  DENSITY_FACTORS,
+  GROUND_NAMES,
+  type GroundName,
+  type HerdPreset,
+  type LandscapePreset,
+  PRESET_IDS,
+  type PresetId,
+  SCATTER_PRESETS,
+  type ScatterPreset,
+  type ShoalPreset,
+} from './presets.js';
+export {
+  beginScatter,
+  type Random,
+  type ScatterContent,
+  type ScatterOptions,
+  type ScatterRefusal,
+  type ScatterStroke,
+  type ScatterWriteRefusal,
+  type Sown,
+  scatterEstimate,
+  writeScatter,
+} from './scatter.js';
