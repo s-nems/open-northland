@@ -8,6 +8,7 @@ import {
   placeNear,
   type Region,
   regionVertex,
+  TRIANGLE_CORNERS,
   vertexIndexAt,
 } from '@open-northland/editor/model';
 import type { HeadquartersTest } from '@open-northland/editor/players';
@@ -244,25 +245,13 @@ export function createRegionTool(deps: RegionToolDeps): RegionTool {
     if (known !== undefined) return known;
     const ranks = region.names.materials.map((name) => rules.rankOf(name));
     const out = new Uint32Array(region.columns * region.rows * 2);
-    const corners = {
-      a: [
-        [0, 0],
-        [2, 2],
-        [-2, 2],
-      ],
-      b: [
-        [0, 0],
-        [4, 0],
-        [2, 2],
-      ],
-    } as const;
     for (let row = 0; row < region.rows; row++) {
       for (let column = 0; column < region.columns; column++) {
         const [u, v] = regionVertex(region, row, column);
         for (const [slot, triangle] of (['a', 'b'] as const).entries()) {
           if (!interiorTriangle(region, row, column, triangle)) continue;
           let rank = 0;
-          for (const [du, dv] of corners[triangle]) {
+          for (const [du, dv] of TRIANGLE_CORNERS[triangle]) {
             const at = vertexIndexAt(region, u + du, v + dv);
             rank = Math.max(rank, ranks[region.vertices.materials[at] ?? 0] ?? 0);
           }

@@ -55,7 +55,7 @@ export interface WrittenRegion {
 
 /** Calls `visit` with each node of the map the region holds at `place`, a place it fits, its index and
  *  its steps. */
-export function forEachPlacedNode(
+function forEachPlacedNode(
   terrain: EditorTerrain,
   shape: RegionShape,
   place: RegionPlace,

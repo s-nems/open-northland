@@ -1,8 +1,11 @@
 import {
+  COLUMN_STEP,
   type Region,
   type RegionPlace,
+  ROW_STEP,
   regionSteps,
   regionVertex,
+  TRIANGLE_CORNERS,
   vertexIndexAt,
 } from '@open-northland/editor/model';
 import { makeElevationField, TILE_HALF_H, TILE_HALF_W, type Viewport } from '@open-northland/render';
@@ -66,26 +69,9 @@ const DRAWN_MARGIN = 0.25;
 /** World px a step of the region's lattice spans: half a node across, a node row down. */
 const STEP_X = TILE_HALF_W / 2;
 const STEP_Y = TILE_HALF_H / 2;
-/** Steps between vertices of a row, and between vertex rows. */
-const COLUMN_STEPS = 4;
-const ROW_STEPS = 2;
 const XY = 2;
 const CORNERS = 3;
 const TEXEL_CENTRE = 0.5;
-/** Each triangle's corners in steps from its cell's vertex. */
-const TRIANGLE_CORNERS = {
-  a: [
-    [0, 0],
-    [2, 2],
-    [-2, 2],
-  ],
-  b: [
-    [0, 0],
-    [4, 0],
-    [2, 2],
-  ],
-} as const;
-
 /** The region's rows and columns a ghost draws. */
 interface Window {
   readonly minRow: number;
@@ -167,10 +153,10 @@ export function createRegionOverlay(cells: CellGrid): RegionOverlay {
       maxV: (view.maxY + height * margin + liftsOf(region).most - y) / STEP_Y,
     };
     const window = {
-      minRow: Math.max(0, Math.floor(steps.minV / ROW_STEPS) - 1),
-      maxRow: Math.min(region.rows - 1, Math.ceil(steps.maxV / ROW_STEPS) + 1),
-      minColumn: Math.max(0, Math.floor(steps.minU / COLUMN_STEPS) - 1),
-      maxColumn: Math.min(region.columns - 1, Math.ceil(steps.maxU / COLUMN_STEPS) + 1),
+      minRow: Math.max(0, Math.floor(steps.minV / ROW_STEP) - 1),
+      maxRow: Math.min(region.rows - 1, Math.ceil(steps.maxV / ROW_STEP) + 1),
+      minColumn: Math.max(0, Math.floor(steps.minU / COLUMN_STEP) - 1),
+      maxColumn: Math.min(region.columns - 1, Math.ceil(steps.maxU / COLUMN_STEP) + 1),
     };
     return window.minRow > window.maxRow || window.minColumn > window.maxColumn ? null : window;
   };
@@ -227,9 +213,9 @@ export function createRegionOverlay(cells: CellGrid): RegionOverlay {
     marks.clear();
     const inWindow = (at: number): readonly [number, number] | null => {
       const [u, v] = regionSteps(region, at);
-      const row = Math.round(v / ROW_STEPS);
+      const row = Math.round(v / ROW_STEP);
       if (row < window.minRow || row > window.maxRow) return null;
-      const column = Math.round(u / COLUMN_STEPS);
+      const column = Math.round(u / COLUMN_STEP);
       if (column < window.minColumn || column > window.maxColumn) return null;
       const near = vertexIndexAt(region, ...regionVertex(region, row, Math.min(column, region.columns - 1)));
       return [u * STEP_X, v * STEP_Y - (lift[near] ?? 0)];

@@ -22,8 +22,8 @@ export interface RegionShape {
 
 /** Steps between neighbouring vertices of a row, between rows, and the shift of a row half a cell east;
  *  a node is two steps across. */
-const COLUMN_STEP = 4;
-const ROW_STEP = 2;
+export const COLUMN_STEP = 4;
+export const ROW_STEP = 2;
 const ROW_SHIFT = 2;
 const NODE_STEPS = 2;
 
@@ -148,7 +148,7 @@ export function holdsNode(shape: RegionShape, u: number, v: number): boolean {
 }
 
 /** The steps of each corner of a triangle from its cell's vertex, in the order of its corner mask. */
-const TRIANGLE_CORNERS: Readonly<Record<'a' | 'b', readonly (readonly [number, number])[]>> = {
+export const TRIANGLE_CORNERS: Readonly<Record<'a' | 'b', readonly (readonly [number, number])[]>> = {
   a: [
     [0, 0],
     [ROW_SHIFT, ROW_STEP],
@@ -471,30 +471,4 @@ export function mirroredRegion(region: Region, axis: 'horizontal' | 'vertical'):
 /** `region` turned by half a turn: both mirrors. Exact. */
 export function halfTurnedRegion(region: Region): Region {
   return mirroredRegion(mirroredRegion(region, 'horizontal'), 'vertical');
-}
-
-/** The heap a unit's object holds in the clipboard: an estimate. */
-const BYTES_PER_UNIT = 256;
-const BYTES_PER_SHOAL = 48;
-const BYTES_PER_CODE_UNIT = 2;
-
-/** The heap `region` holds: its lanes, its lists and its names. */
-export function regionBytes(region: Region): number {
-  let bytes = (region.units.length + region.families.length) * BYTES_PER_UNIT;
-  bytes += region.fish.length * BYTES_PER_SHOAL;
-  const arrays: ArrayBufferView[] = [
-    ...Object.values(region.vertices),
-    region.nodes.roads,
-    region.nodes.roughness.at,
-    region.nodes.roughness.values,
-    ...Object.values(region.nodes.objects),
-  ];
-  for (const triangles of [region.a, region.b]) {
-    arrays.push(triangles.pattern, triangles.tiled, triangles.picked);
-    for (const layer of triangles.layers) arrays.push(...Object.values(layer));
-  }
-  for (const array of arrays) bytes += array.byteLength;
-  for (const list of Object.values(region.names))
-    for (const name of list) bytes += name.length * BYTES_PER_CODE_UNIT;
-  return bytes;
 }

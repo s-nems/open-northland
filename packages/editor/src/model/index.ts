@@ -16,6 +16,7 @@ export {
 export type { CatalogueText } from './message.js';
 export type { ModelPart } from './parts.js';
 export {
+  COLUMN_STEP,
   cellsBetween,
   emptyRegionLanes,
   forEachRegionNode,
@@ -35,12 +36,13 @@ export {
   type RegionPlace,
   type RegionShape,
   type RegionTriangles,
-  regionBytes,
+  ROW_STEP,
   regionNode,
   regionSteps,
   regionVertex,
   shapeOfCells,
   stepsOfNode,
+  TRIANGLE_CORNERS,
   vertexIndexAt,
 } from './region.js';
 export {
