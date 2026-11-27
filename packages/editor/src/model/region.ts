@@ -30,10 +30,11 @@ const NODE_STEPS = 2;
 /** The lanes of one triangle of every cell of the region, A or B, at the index of the cell's vertex. A
  *  triangle with a corner outside the region holds zeros: a paste bakes it where it lands. */
 export interface RegionTriangles {
-  /** An index into the region's `patterns`. */
+  /** An index into the region's `patterns`: the pattern it was copied with. */
   readonly pattern: Uint16Array;
-  /** 1 where the pattern is the one the ground rules tile its material with where it was copied, so it
-   *  takes the rule's tile wherever it lands and the ground stays seamless. */
+  /** 1 where it takes the rule's tile wherever it lands, so the ground stays seamless: where its pattern
+   *  was the one the ground rules tile its material with where it was copied, and wherever a quarter
+   *  turn resampled it. */
   readonly tiled: Uint8Array;
   /** 1 where its cell was in `picks`. */
   readonly picked: Uint8Array;

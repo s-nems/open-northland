@@ -45,6 +45,7 @@ export {
   TRIANGLE_CORNERS,
   vertexIndexAt,
 } from './region.js';
+export { quarterTurnedRegion } from './region-turn.js';
 export {
   type CellSize,
   MAP_SIDE,

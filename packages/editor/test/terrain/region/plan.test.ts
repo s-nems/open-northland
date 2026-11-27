@@ -21,10 +21,13 @@ import {
   NO_OBJECT,
   NO_OWNER,
   placedBox,
+  placedNode,
   placeNear,
   placeOfCells,
+  quarterTurnedRegion,
   type Region,
   type RegionPlace,
+  regionSteps,
 } from '../../../src/model/index.js';
 import { groundRules } from '../../../src/terrain/ground-rules.js';
 import {
@@ -135,6 +138,7 @@ describe('paste region', () => {
     ['mirrored left for right', (region: Region) => mirroredRegion(region, 'horizontal')],
     ['mirrored top for bottom', (region: Region) => mirroredRegion(region, 'vertical')],
     ['turned by half', halfTurnedRegion],
+    ['turned by a quarter', quarterTurnedRegion],
   ] as const)(
     '%s onto ground the rules baked keeps every pattern the rules’ and every overlay the rule’s',
     (_, turn) => {
@@ -155,6 +159,28 @@ describe('paste region', () => {
       ).toEqual([]);
     },
   );
+
+  it('turned by a quarter puts every unit on its turned node under a fresh id, as one undo step', () => {
+    const { model, history } = regionMap(RULES);
+    const before = textsOf(model);
+    const region = quarterTurnedRegion(copyRegion(model.main, REGION_BOX, RULES));
+    const to = near(region);
+    const edit = commit(model, history, paste(region, to));
+    const pasted = model.main.script.units.slice(-region.units.length);
+    expect(pasted.map(({ hx, hy }) => ({ hx, hy }))).toEqual(
+      region.units.map(({ at }) => placedNode(to, ...regionSteps(region, at))),
+    );
+    expect(pasted.map((unit) => unit.kind)).toEqual(region.units.map(({ unit }) => unit.kind));
+    expect(edit.step).toEqual({ key: 'terrain.steps.regionPasted', params: { columns: 14, rows: 16 } });
+    // Nothing the turn resampled stays hand-picked.
+    const box = placedBox(region, to);
+    const { lanes, width } = model.main.terrain;
+    for (let row = box.minRow; row <= box.maxRow; row++)
+      for (let column = box.minCol; column <= box.maxCol; column++)
+        expect(lanes.picks[row * width + column]).not.toBe(IN_SET);
+    history.undo();
+    expect(textsOf(model)).toEqual(before);
+  });
 
   it('turned by half keeps a hand-picked cell picked, its overlays on the turned corners', () => {
     const { model, history } = regionMap(RULES);
