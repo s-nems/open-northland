@@ -354,6 +354,8 @@ export const terrain = {
       families: 'семейные связи {count}',
       groups: 'группы {count}',
     },
+    seatless: 'Не вставлены единицы игроков, которых на карте больше нет: {count}.',
+    unowned: 'Стены и ворота без владельца, потому что их игрока на карте больше нет: {count}.',
     leftJoint: ', ',
   },
   resize: {

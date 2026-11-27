@@ -19,6 +19,7 @@ import {
   type MapModel,
   mirroredRegion,
   NO_OBJECT,
+  NO_OWNER,
   placedBox,
   placeNear,
   placeOfCells,
@@ -90,7 +91,7 @@ describe('paste region', () => {
     });
     expect(units.find((unit) => unit.id === 'u16')).not.toHaveProperty('group');
     expect(model.main.script.families).toEqual([{ kind: 'marry', woman: 'u15', man: 'u13' }]);
-    expect(edit.left).toEqual({ homes: 0, crews: 0, families: 1, groups: 1 });
+    expect(edit.left).toEqual({ homes: 0, crews: 0, families: 1, groups: 1, seatless: 0, unowned: 0 });
     // Both family links go with the wife, the sheep's group empties, seat 1's start moves.
     expect(edit.lost.units.map((unit) => unit.id)).toEqual(['u3', 'u4', 'u5', 'u6', 'u8', 'u9', 'u11']);
     expect(edit.lost).toMatchObject({ links: 2, groups: 1 });
@@ -229,6 +230,33 @@ describe('paste region', () => {
     expect(outside.map((node) => terrain.lanes.objectType[node])).toEqual(outside.map(() => stone));
     expect(terrain.lanes.objectType.filter((type) => type !== NO_OBJECT)).toHaveLength(objects);
     expect(copyRegion(model.main, REGION_BOX, RULES).nodes.objects.at).toHaveLength(0);
+  });
+
+  it('leaves out the units of a seat the map no longer has, and takes the owner off its walls', () => {
+    const { model, history } = regionMap(RULES);
+    const region = copyRegion(model.main, REGION_BOX, RULES);
+    // Seat 1 goes after the copy, with its units, as a deletion of the seat takes them.
+    const { script } = model.main;
+    model.setDocument(
+      null,
+      'script',
+      {
+        ...script,
+        seats: script.seats.filter((entry) => entry.seat !== 1),
+        units: script.units.filter((unit) => unit.seat !== 1),
+      },
+      ['seats'],
+    );
+    const to = near(region);
+    const edit = commit(model, history, paste(region, to));
+    expect(model.main.script.units.filter((unit) => unit.seat === 1)).toEqual([]);
+    expect(edit.left).toMatchObject({ seatless: 1, unowned: 1 });
+    const { lanes } = model.main.terrain;
+    const walls = [...lanes.objectType].flatMap((type, node) =>
+      model.main.terrain.names.objects[type] === 'wall 01' ? [lanes.objectOwner[node]] : [],
+    );
+    // The map's own wall keeps seat 1 as written; the pasted one stands without an owner.
+    expect(walls.sort()).toEqual([1, NO_OWNER]);
   });
 
   it('as a cut takes the region’s units, objects and shoals off, says what goes, and leaves the ground', () => {

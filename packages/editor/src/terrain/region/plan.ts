@@ -18,6 +18,7 @@ import {
   freeId,
   holdsNode,
   type MapModel,
+  NO_OWNER,
   placedNode,
   placeFits,
   placeOfCells,
@@ -72,12 +73,16 @@ export interface RegionLosses {
 }
 
 /** What the pasted copies of the region's units leave out, all of which rules or other units name:
- *  homes and workplaces, crews and family links to units outside the region, and their groups. */
+ *  homes and workplaces, crews and family links to units outside the region, and their groups; and
+ *  what belonged to a seat the map no longer has: its units, not pasted, and the owner of its walls and
+ *  gates, which stand without one. */
 export interface LeftOut {
   readonly homes: number;
   readonly crews: number;
   readonly families: number;
   readonly groups: number;
+  readonly seatless: number;
+  readonly unowned: number;
 }
 
 /** A region edit made from the documents in place, which {@link commitRegionEdit} puts in place. */
@@ -92,7 +97,7 @@ export interface RegionEdit extends RegionRequest {
   readonly left: LeftOut;
 }
 
-const NOTHING_LEFT_OUT: LeftOut = { homes: 0, crews: 0, families: 0, groups: 0 };
+const NOTHING_LEFT_OUT: LeftOut = { homes: 0, crews: 0, families: 0, groups: 0, seatless: 0, unowned: 0 };
 
 /** The names a paste may add to each terrain dictionary and the most it holds. */
 const DICTIONARY_LIMITS: Readonly<Record<TerrainDictionary, number>> = {
@@ -167,6 +172,43 @@ function relinked(
   };
 }
 
+/** `region` as it lands on a map of the seats `seats`: a unit of a seat the map no longer has stays
+ *  behind, with the family links to it, and a wall or gate of such a seat loses its owner. The region
+ *  itself where nothing of it belongs to such a seat. */
+function landedRegion(
+  region: Region,
+  seats: ReadonlySet<number>,
+): { readonly region: Region; readonly seatless: number; readonly unowned: number } {
+  const seated = (seat: number | 'wild') => seat === 'wild' || seats.has(seat);
+  const units = region.units.filter(({ unit }) => seated(unit.seat));
+  const owner = region.nodes.objects.owner;
+  const unowned = owner.filter((seat) => seat !== NO_OWNER && !seats.has(seat)).length;
+  if (units.length === region.units.length && unowned === 0) return { region, seatless: 0, unowned: 0 };
+  const kept = new Set<string>(units.map(({ unit }) => unit.id));
+  const families = region.families.filter((link) =>
+    link.kind === 'marry'
+      ? kept.has(link.woman) && kept.has(link.man)
+      : kept.has(link.child) && kept.has(link.woman),
+  );
+  return {
+    region: {
+      ...region,
+      units,
+      families,
+      outsideFamilies: region.outsideFamilies + region.families.length - families.length,
+      nodes: {
+        ...region.nodes,
+        objects: {
+          ...region.nodes.objects,
+          owner: owner.map((seat) => (seat === NO_OWNER || seats.has(seat) ? seat : NO_OWNER)),
+        },
+      },
+    },
+    seatless: region.units.length - units.length,
+    unowned,
+  };
+}
+
 /** The units of `region` as copies at `to`, under ids past `taken`: each outside every group, its links
  *  to the region's units taken over to their copies and the others left out; null once the ids run out. */
 function pastedUnits(
@@ -202,7 +244,11 @@ function pastedUnits(
         ? { kind: 'marry', woman: copyOf(link.woman), man: copyOf(link.man) }
         : { kind: 'childOf', child: copyOf(link.child), woman: copyOf(link.woman) },
   );
-  return { units, families, left: { homes, crews, families: region.outsideFamilies, groups } };
+  return {
+    units,
+    families,
+    left: { ...NOTHING_LEFT_OUT, homes, crews, families: region.outsideFamilies, groups },
+  };
 }
 
 /** The undo step of a region edit. */
@@ -231,8 +277,10 @@ export function planRegionEdit(
   rules: GroundRules,
   isHeadquarters: HeadquartersTest,
 ): RegionEdit | { readonly refused: RegionRefusal } {
-  const { region, from, to, objects } = request;
+  const { from, to, objects } = request;
   const { terrain, script } = scopeOf(model, subMap);
+  const landing = landedRegion(request.region, new Set(script.seats.map((entry) => entry.seat)));
+  const { region } = landing;
   if (to !== null && !placeFits(region, to, terrain)) return { refused: 'offMap' };
   if (to !== null && !namesFit(terrain, region, rules)) return { refused: 'names' };
   const carried = new Set<string>(region.units.map(({ unit }) => unit.id));
@@ -276,6 +324,8 @@ export function planRegionEdit(
       left = pasted.left;
     }
   }
+  if (objects && to !== null && !moving)
+    left = { ...left, seatless: landing.seatless, unowned: landing.unowned };
   if (next.units.length > MAX_LONG_LIST_ENTRIES) return { refused: 'units' };
   if (next.families.length > MAX_LONG_LIST_ENTRIES) return { refused: 'families' };
   if (objects && to !== null) {
@@ -299,6 +349,7 @@ export function planRegionEdit(
     });
   return {
     ...request,
+    region,
     subMap,
     generation: model.generation,
     step: stepOf(request),

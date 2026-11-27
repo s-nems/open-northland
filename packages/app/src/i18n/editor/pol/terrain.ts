@@ -351,6 +351,8 @@ export const terrain = {
       families: 'więzi rodzinne {count}',
       groups: 'grupy {count}',
     },
+    seatless: 'Niewklejone jednostki graczy, których mapa już nie ma: {count}.',
+    unowned: 'Mury i bramy bez właściciela, bo mapa nie ma już ich gracza: {count}.',
     leftJoint: ', ',
   },
   resize: {

@@ -344,6 +344,8 @@ export const terrain = {
       families: '家庭關係 {count}',
       groups: '組 {count}',
     },
+    seatless: '未貼上的單位，其玩家在地圖上已不存在：{count}。',
+    unowned: '失去擁有者的城牆和城門，其玩家在地圖上已不存在：{count}。',
     leftJoint: '，',
   },
   resize: {

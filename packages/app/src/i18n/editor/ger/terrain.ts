@@ -358,6 +358,8 @@ export const terrain = {
       families: 'Familienbande {count}',
       groups: 'Gruppen {count}',
     },
+    seatless: 'Nicht eingefügte Einheiten von Spielern, die die Karte nicht mehr hat: {count}.',
+    unowned: 'Mauern und Tore ohne Besitzer, weil die Karte ihren Spieler nicht mehr hat: {count}.',
     leftJoint: ', ',
   },
   resize: {

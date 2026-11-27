@@ -357,6 +357,8 @@ export const terrain = {
       families: 'legami familiari {count}',
       groups: 'gruppi {count}',
     },
+    seatless: 'Unità non incollate di giocatori che la mappa non ha più: {count}.',
+    unowned: 'Mura e porte senza proprietario, perché la mappa non ha più il loro giocatore: {count}.',
     leftJoint: ', ',
   },
   resize: {

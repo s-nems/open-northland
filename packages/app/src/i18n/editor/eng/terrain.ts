@@ -350,6 +350,8 @@ export const terrain = {
       families: 'family links {count}',
       groups: 'groups {count}',
     },
+    seatless: 'Units of players the map no longer has, left out: {count}.',
+    unowned: 'Walls and gates without their owner, a player the map no longer has: {count}.',
     leftJoint: ', ',
   },
   resize: {
