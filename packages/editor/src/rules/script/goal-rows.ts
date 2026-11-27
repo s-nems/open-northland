@@ -1,4 +1,4 @@
-import { MAP_MULTIPLAYER_GOALS_MAX } from '@open-northland/data';
+import { addsLastStanding, MAP_MULTIPLAYER_GOALS_MAX } from '@open-northland/data';
 import type { ScriptDocument } from '@open-northland/data/map-format';
 import type { Ending, EndingSetting } from './ending.js';
 
@@ -83,4 +83,18 @@ export function withRows(goals: readonly MatchGoal[], rows: readonly MatchGoal[]
 export function withGoals(script: ScriptDocument, goals: readonly MatchGoal[]): ScriptDocument {
   const { goals: _, ...rest } = script;
   return goals.length === 0 ? rest : { ...rest, goals: [...goals] };
+}
+
+/** Whether a match on a map with a lobby ends with the game's last-one-standing rule, as the game reads
+ *  the script: no rule it plays declares a player won or lost, and no goal table row counts goods or
+ *  people. */
+export function endsByLastStanding(script: ScriptDocument): boolean {
+  const declares = (op: 'MissionWon' | 'MissionFailed'): boolean =>
+    script.folders.some((folder) =>
+      folder.rules.some((rule) => rule.skip !== true && rule.actions.some((line) => line.op === op)),
+    );
+  return addsLastStanding(script.goals ?? [], {
+    won: declares('MissionWon'),
+    failed: declares('MissionFailed'),
+  });
 }

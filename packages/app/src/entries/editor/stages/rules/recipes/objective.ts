@@ -14,10 +14,12 @@ import {
   contentEntries,
   type FormControl,
   humanSeat,
+  liveChoice,
   numberField,
   type PageDraft,
   pageChoice,
   pageField,
+  pageGone,
   pageWaits,
   placeField,
   placeMark,
@@ -74,8 +76,8 @@ export function createObjectiveForm(ctx: RecipeContext): RecipeView {
     const seat = draft.player ?? humanSeat(ctx.model);
     return seated(ctx.model, seat) ? seat : null;
   };
-  const good = () => draft.good ?? ctx.choices.goods[0]?.slug ?? null;
-  const house = () => draft.house ?? ctx.choices.buildings[0]?.slug ?? null;
+  const good = () => draft.good;
+  const house = () => draft.house;
   const seat = seatField(ctx, 'recipe.objective.player', said.player, player, (next) => {
     draft.player = next;
   });
@@ -174,9 +176,16 @@ export function createObjectiveForm(ctx: RecipeContext): RecipeView {
     area,
   };
 
+  /** The part of what is asked still to set. */
+  function askGap(): string {
+    if (draft.ask === 'goods' && good() === null) return said.parts.good;
+    if (draft.ask === 'build' && house() === null) return said.parts.house;
+    return said.parts.area;
+  }
+
   /** What the draft asks, or null while a part of it is missing. */
   function asked(): Ask | null {
-    const { area: where } = draft;
+    const where = liveChoice(ctx, draft.area);
     switch (draft.ask) {
       case 'goods': {
         const slug = good();
@@ -215,9 +224,10 @@ export function createObjectiveForm(ctx: RecipeContext): RecipeView {
       const missing: string[] = [];
       if (player() === null) missing.push(said.parts.player);
       if (draft.text.trim() === '') missing.push(said.parts.text);
-      if (asked() === null) missing.push(said.parts.area);
+      if (asked() === null) missing.push(askGap());
       missing.push(...reward.missing());
-      if (pageWaits(draft)) missing.push(said.parts.body);
+      if (pageGone(ctx, draft)) missing.push(own.field.page);
+      else if (pageWaits(draft)) missing.push(said.parts.body);
       return missing;
     },
     write() {

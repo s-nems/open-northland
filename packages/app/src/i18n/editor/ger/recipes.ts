@@ -24,6 +24,10 @@ export const recipes = {
     text: 'Diese Regeln nennen Spieler, und die Karte hat weniger als zwei.',
     open: 'Etappe Spieler öffnen',
   },
+  refused: {
+    gone: 'Etwas, das dieses Formular nennt, ist von der Karte verschwunden. Wähle es noch einmal.',
+    empty: 'Diese fertigen Regeln würden keine Regel schreiben.',
+  },
   field: {
     choose: 'auswählen',
     pick: 'Auf der Karte zeigen',
@@ -35,6 +39,7 @@ export const recipes = {
     pagesNote: 'Die Seite änderst du später in der Etappe Texte und Dateien.',
     banner: '{recipe}: {field}',
     bannerTip: 'Klicke auf der Karte den Ort für das Feld „{field}“ der fertigen Regeln.',
+    page: 'Einleitungsseite',
   },
   names: {
     opening: 'Einleitung zum Start',
@@ -78,6 +83,10 @@ export const recipes = {
     page: 'Einleitung vor der Niederlage',
     rule: 'Niederlage',
     pageLabel: 'Niederlage',
+    lobbyLastStanding:
+      'Sobald diese Regel eine Niederlage verkündet, beendet das Spiel die Partie im Raum nicht mehr von selbst beim letzten Spieler auf der Karte.',
+    lobbyDisable:
+      '„Alle Regeln ausschalten“ schaltet die Regeln für alle Spieler im Raum aus, nicht nur für den Verlierer.',
     parts: { hero: 'Figur', loser: 'wer verliert', body: 'Text der Einleitung' },
   },
   waves: {
@@ -110,6 +119,9 @@ export const recipes = {
     wave: 'Welle',
     firstWave: 'Erste Welle',
     numberedWave: 'Welle {n}',
+    shortest:
+      'Wellen kommen höchstens alle {time}: Eine Stunde Wellen zu {men} Leuten muss in die Einheiten passen, die eine Karte fasst.',
+    tooMany: 'Eine Welle bringt höchstens {max} Leute.',
     parts: {
       attacker: 'wer angreift',
       troops: 'Truppen',
@@ -135,7 +147,14 @@ export const recipes = {
     page: 'Einleitung nach dem Erreichen',
     rule: 'Ziel',
     pageLabel: 'Ziel erreicht',
-    parts: { player: 'wessen Ziel', text: 'Text des Ziels', area: 'Gebiet', body: 'Text der Einleitung' },
+    parts: {
+      player: 'wessen Ziel',
+      text: 'Text des Ziels',
+      area: 'Gebiet',
+      body: 'Text der Einleitung',
+      good: 'Ware',
+      house: 'Gebäude',
+    },
   },
   reward: {
     title: 'Belohnung',

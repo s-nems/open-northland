@@ -23,6 +23,10 @@ export const recipes = {
     text: 'These rules name the players, and the map has fewer than two.',
     open: 'Open the Players stage',
   },
+  refused: {
+    gone: 'Something this form names is gone from the map. Choose it again.',
+    empty: 'These recipes would write no rule.',
+  },
   field: {
     choose: 'choose',
     pick: 'Pick on the map',
@@ -34,6 +38,7 @@ export const recipes = {
     pagesNote: 'You can change the page later in the Texts and files stage.',
     banner: '{recipe}: {field}',
     bannerTip: 'Click the place on the map for the field “{field}” of the recipe.',
+    page: 'briefing page',
   },
   names: {
     opening: 'Opening briefing',
@@ -77,6 +82,10 @@ export const recipes = {
     page: 'Briefing before the defeat',
     rule: 'Defeat',
     pageLabel: 'Defeat',
+    lobbyLastStanding:
+      'Once this rule declares a defeat, the game no longer ends the room’s match by itself for the last player standing.',
+    lobbyDisable:
+      '“Switch off every rule” switches the rules off for every player of the room, not only for the one who lost.',
     parts: { hero: 'character', loser: 'who loses', body: 'briefing text' },
   },
   waves: {
@@ -109,6 +118,9 @@ export const recipes = {
     wave: 'Wave',
     firstWave: 'First wave',
     numberedWave: 'Wave {n}',
+    shortest:
+      'Waves come at most every {time}: an hour of waves of {men} men must fit the units a map holds.',
+    tooMany: 'A wave brings at most {max} men.',
     parts: { attacker: 'who attacks', troops: 'troops', spawn: 'where they appear', target: 'where they go' },
   },
   objective: {
@@ -129,7 +141,14 @@ export const recipes = {
     page: 'Briefing once it is met',
     rule: 'Objective',
     pageLabel: 'Objective met',
-    parts: { player: 'whose objective', text: 'objective text', area: 'area', body: 'briefing text' },
+    parts: {
+      player: 'whose objective',
+      text: 'objective text',
+      area: 'area',
+      body: 'briefing text',
+      good: 'good',
+      house: 'building',
+    },
   },
   reward: {
     title: 'Reward',

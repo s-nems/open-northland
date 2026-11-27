@@ -5,6 +5,9 @@ const counted = (one: string, many: string) => ({ one, few: many, many });
 
 export const ending = {
   waiting: 'wartet auf Spieler',
+  unwritten: 'nicht geschrieben',
+  byRules: 'die Regeln der Karte entscheiden',
+  byLastStanding: 'bis zum Letzten auf der Karte',
   more: 'Einzelheiten',
   less: 'Einklappen',
   noWin: 'Keine Regel gibt einen Sieg. Das Spiel lädt die Karte trotzdem.',
@@ -23,12 +26,21 @@ export const ending = {
     timeLost: 'Nach {time} Spielzeit verliert {human}, und alle Regeln schalten sich aus.',
     ownRules: 'Über den Ausgang entscheiden deine Regeln mit den Wirkungen „gewinnt“ und „verliert“.',
     written: 'Der Editor hat das als gewöhnliche Regel im Ordner {folder} geschrieben.',
-    edited: 'Du hast die Regeln im Ordner {folder} geändert, nachdem der Editor sie geschrieben hat.',
+    edited:
+      'Die Regeln im Ordner {folder} weichen von dem ab, was der Editor jetzt für die Spieler auf der Karte schreibt: Du hast sie geändert, oder die Spieler haben sich geändert.',
     editedRows:
       'Du hast die Zeilen der Zieltabelle, die das Spiel beenden, geändert, nachdem der Editor sie geschrieben hat.',
     waits:
       'Füge zuerst Spieler hinzu: einen, den ein Mensch steuert, und einen Rivalen. Der Editor schreibt die Regel „{choice}“, sobald sie auf der Karte sind.',
     openPlayers: 'Etappe Spieler öffnen',
+    verdictRules:
+      'Regeln dieser Karte verkünden Sieg oder Niederlage, also fügt das Spiel seine eigene Regel „Letzter auf der Karte“ nicht hinzu: Diese Regeln entscheiden.',
+    noVerdictRules:
+      'Keine Regel verkündet Sieg oder Niederlage und keine Zeile der Zieltabelle zählt Waren oder Leute, also beendet das Spiel die Partie mit seiner Regel „Letzter auf der Karte“.',
+    allies: 'Wer zu Beginn mit {human} verbündet ist, muss nicht ausscheiden: {allies}.',
+    unwritten:
+      'Die Regel dieses Spielendes ist nicht geschrieben: Du hast das Schreiben des Editors rückgängig gemacht.',
+    write: 'Regel schreiben',
   },
   inhabitants: counted('{count} Einwohner', '{count} Einwohner'),
   soldiers: counted('{count} Soldaten', '{count} Soldaten'),
@@ -46,7 +58,7 @@ export const ending = {
   ask: {
     title: 'Was soll mit den Regeln im Ordner {folder} geschehen?',
     rowsTitle: 'Was soll mit den geänderten Zeilen der Zieltabelle geschehen?',
-    text: 'Der Editor hat sie für das Spielende geschrieben, und du hast sie danach geändert. Du kannst sie als eigene Regeln behalten: Sie bleiben und wirken neben dem neuen Ende weiter. Oder du löschst sie mit dem alten Ende. Rückgängig (Strg + Z) stellt alles wieder her.',
+    text: 'Die Regeln darin weichen von dem ab, was der Editor jetzt für die Spieler auf der Karte schreibt: Du hast sie geändert, oder die Spieler haben sich geändert. Du kannst sie als eigene Regeln behalten: Sie bleiben und wirken neben dem neuen Ende weiter. Oder du löschst sie mit dem alten Ende. Rückgängig (Strg + Z) stellt alles wieder her.',
     keep: 'Als meine Regeln behalten',
     remove: 'Diese Regeln löschen',
     cancel: 'Abbrechen',

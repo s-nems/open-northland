@@ -147,7 +147,7 @@ describe('the ending line', () => {
 
   it('waits for the players a choice names, says so, and writes the rule once Reguły opens with them', async () => {
     const lonely = ScriptSchema.parse({ ...rulesScript(), seats: rulesScript().seats.slice(0, 1) });
-    const { model, stage, toasts, opens } = await openRulesStage(lonely, GOODS);
+    const { model, history, stage, toasts, opens } = await openRulesStage(lonely, GOODS);
     choose('Pokonanie rywali');
     expect(model.meta.ending).toEqual({ choice: 'eliminate' });
     expect(line().querySelector('.editor-rules__ending-state')?.textContent).toBe('czeka na graczy');
@@ -161,6 +161,82 @@ describe('the ending line', () => {
     expect(toasts.at(-1)).toBe(
       'Na mapie są już gracze, więc edytor zapisał regułę zakończenia w folderze „Pokonanie rywali”.',
     );
+    // Taken back, the write waits for the author: the line says so and offers it.
+    history.undo();
+    stage.opened();
+    expect(endingFolder(model)).toBeUndefined();
+    expect(line().querySelector('.editor-rules__ending-state')?.textContent).toBe('nie zapisano');
+    click(buttonNamed('Zapisz regułę'));
+    expect(endingFolder(model)?.label).toBe('Pokonanie rywali');
+  });
+
+  it('asks before it rewrites a „Pokonanie rywali” rule the author took a rival out of', async () => {
+    const { model, stage } = await openRulesStage(rulesScript(), GOODS);
+    choose('Pokonanie rywali');
+    const written = endingFolder(model);
+    if (written === undefined) throw new Error('no ending folder');
+    const { script } = model.main;
+    model.setDocument(
+      null,
+      'script',
+      ScriptSchema.parse({
+        ...script,
+        folders: script.folders.map((folder) =>
+          folder.id === written.id
+            ? {
+                ...folder,
+                rules: folder.rules.map((rule) => ({ ...rule, conditions: rule.conditions.slice(0, 1) })),
+              }
+            : folder,
+        ),
+      }),
+      ['rules'],
+    );
+    const trimmed = documents(model);
+    stage.opened();
+    expect(documents(model)).toBe(trimmed);
+    choose('Limit czasu');
+    expect(document.querySelector('dialog')).not.toBeNull();
+  });
+
+  it('names the allies at the start, which need not be out, and the other people’s seats only for rivals', async () => {
+    const script = ScriptSchema.parse({
+      ...rulesScript(),
+      seats: rulesScript().seats.map((row) => (row.seat === 1 ? { ...row, type: 'human' } : row)),
+      relations: [
+        { from: 0, to: 2, stance: 'friend' },
+        { from: 2, to: 0, stance: 'friend' },
+      ],
+    });
+    const { model } = await openRulesStage(script, GOODS);
+    choose('Pokonanie rywali');
+    expect(endingFolder(model)?.rules[0]?.conditions).toEqual([{ op: 'PlayerDied', player: 1 }]);
+    expect(detail()?.textContent).toContain('Wygrywa tylko gracz 0 (niebieski).');
+    expect(detail()?.textContent).toContain('w przyjaźni z gracz 0 (niebieski): gracz 2 (żółty)');
+    choose('Limit czasu');
+    expect(detail()?.textContent).not.toContain('Wygrywa tylko');
+  });
+
+  it('says on a map with a lobby what the game does, read from its rules as the game reads them', async () => {
+    const lobby = { offers: [], hidden: [], fixedColours: false, unparsed: [] };
+    const { model } = await openRulesStage(ScriptSchema.parse({ ...rulesScript(), lobby }), GOODS);
+    model.setMeta({ ...model.meta, kind: 'skirmish', ending: { choice: 'eliminate' } }, ['rules']);
+    const state = () => line().querySelector('.editor-rules__ending-state')?.textContent;
+    // Rule r4 declares a win, so the game adds no last-one-standing rule.
+    expect(state()).toBe('decydują reguły mapy');
+    click(line().querySelector('.editor-rules__ending-more') as Element);
+    expect(detail()?.textContent).toContain('gra nie dodaje swojej zasady „Ostatni na mapie”');
+    // Without a rule that declares a verdict the game plays to the last one standing.
+    const { script } = model.main;
+    model.setDocument(
+      null,
+      'script',
+      { ...script, folders: script.folders.map((folder) => ({ ...folder, rules: [] })) },
+      ['rules'],
+    );
+    choose('Własne reguły');
+    expect(state()).toBe('do ostatniego na mapie');
+    expect(detail()?.textContent).toContain('gra kończy mecz zasadą „Ostatni na mapie”');
   });
 
   it('writes a goods ending of a skirmish as a goal table row, with no rule', async () => {

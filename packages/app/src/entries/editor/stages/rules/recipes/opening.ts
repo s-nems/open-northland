@@ -2,7 +2,15 @@ import { openingBriefing } from '@open-northland/editor/rules';
 import { element, setTip } from '../../../../../hud/dom/parts/dom.js';
 import { formatMessage } from '../../../../../i18n/index.js';
 import { KEY_ATTRIBUTE } from '../../../shell/control-key.js';
-import { type PageDraft, pageChoice, pageField, pageWaits, type RecipeContext, textField } from './fields.js';
+import {
+  type PageDraft,
+  pageChoice,
+  pageField,
+  pageGone,
+  pageWaits,
+  type RecipeContext,
+  textField,
+} from './fields.js';
 import type { RecipeView } from './view.js';
 
 interface Draft {
@@ -52,7 +60,8 @@ export function createOpeningForm(ctx: RecipeContext): RecipeView {
       objective.show();
     },
     focus: () => root.querySelector<HTMLElement>(`[${KEY_ATTRIBUTE}]`)?.focus(),
-    missing: () => (pageWaits(draft) ? [own.opening.parts.body] : []),
+    missing: () =>
+      pageGone(ctx, draft) ? [own.field.page] : pageWaits(draft) ? [own.opening.parts.body] : [],
     write() {
       const shown = pageChoice(draft) ?? { title: draft.title, body: draft.body };
       return openingBriefing(

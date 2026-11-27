@@ -79,6 +79,13 @@ export function computerSeat(model: MapModel, besides: Seat | null): Seat | null
   return (seats.find((row) => row.type === 'computer') ?? seats.at(-1))?.seat ?? null;
 }
 
+/** The lowest seat a computer controls that has units on the map; null for none. */
+export function armedComputerSeat(model: MapModel): Seat | null {
+  const { seats, units } = model.main.script;
+  const armed = seats.find((row) => row.type === 'computer' && units.some((unit) => unit.seat === row.seat));
+  return armed?.seat ?? null;
+}
+
 /** Whether `seat` is a seat of the map in use. */
 export function seated(model: MapModel, seat: Seat | null): seat is Seat {
   return model.main.script.seats.some((row) => row.seat === seat && row.type !== 'none');
@@ -210,6 +217,24 @@ export function placeMark(ctx: RecipeContext, choice: PlaceChoice | null, label:
   return { kind: place.kind, hx: place.hx, hy: place.hy, size, label: name, lit: true };
 }
 
+/**
+ * `choice` as long as what it names stands on the map: a place of the map another stage or an undo
+ * took away reads as not chosen, so the form asks for it again and never writes a rule that names it.
+ */
+export function liveChoice<Kind extends PlaceKind>(
+  ctx: RecipeContext,
+  choice: PlaceChoice<Kind> | null,
+): PlaceChoice<Kind> | null {
+  if (choice === null || !('held' in choice)) return choice;
+  return ctx.reading.names.place(choice.held) === undefined ? null : choice;
+}
+
+/** Whether the draft's page is one the map no longer holds. */
+export function pageGone(ctx: RecipeContext, draft: { readonly page: PageDraft }): boolean {
+  const { page } = draft;
+  return typeof page !== 'string' && !ctx.model.main.briefing.pages.some((each) => each.id === page.held);
+}
+
 /** The value of a new place the draft holds in a place field's list. */
 const MADE = 'made';
 
@@ -239,7 +264,7 @@ export function placeField<Kind extends PlaceKind>(
     key: options.key,
     label: options.label,
     read: () => {
-      const choice = options.read();
+      const choice = liveChoice(ctx, options.read());
       return choice === null ? '' : 'held' in choice ? choice.held : MADE;
     },
     choices: () => {
@@ -319,7 +344,9 @@ export function pageField(
       ...ctx.model.main.briefing.pages.map((page) => ({ id: page.id, label: page.label })),
     ],
     () => {
-      const { page } = options.read();
+      const draft = options.read();
+      const { page } = draft;
+      if (pageGone(ctx, draft)) return '';
       return typeof page === 'string' ? page : page.held;
     },
     (id) => {

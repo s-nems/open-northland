@@ -24,6 +24,10 @@ export const recipes = {
     text: 'Te reguły mówią o graczach, a mapa ma ich mniej niż dwóch.',
     open: 'Otwórz etap Gracze',
   },
+  refused: {
+    gone: 'Coś, co wskazuje ten formularz, zniknęło z mapy. Wybierz to jeszcze raz.',
+    empty: 'Te gotowe reguły nie zapisałyby żadnej reguły.',
+  },
   field: {
     choose: 'wybierz',
     pick: 'Wskaż na mapie',
@@ -35,6 +39,7 @@ export const recipes = {
     pagesNote: 'Stronę zmienisz potem w etapie Teksty i pliki.',
     banner: '{recipe}: {field}',
     bannerTip: 'Kliknij na mapie miejsce dla pola „{field}” gotowych reguł.',
+    page: 'strona odprawy',
   },
   names: {
     opening: 'Odprawa na start',
@@ -78,6 +83,10 @@ export const recipes = {
     page: 'Odprawa przed porażką',
     rule: 'Porażka',
     pageLabel: 'Porażka',
+    lobbyLastStanding:
+      'Gdy ta reguła ogłosi porażkę, gra przestanie sama kończyć mecz w pokoju na ostatnim graczu na mapie.',
+    lobbyDisable:
+      '„Wyłącz wszystkie reguły” wyłącza reguły wszystkim graczom w pokoju, nie tylko przegranemu.',
     parts: { hero: 'postać', loser: 'kto przegrywa', body: 'tekst odprawy' },
   },
   waves: {
@@ -109,6 +118,9 @@ export const recipes = {
     wave: 'Fala',
     firstWave: 'Pierwsza fala',
     numberedWave: 'Fala {n}',
+    shortest:
+      'Fale przychodzą najczęściej co {time}: godzina fal po {men} ludzi musi się zmieścić w tylu jednostkach, ile mieści mapa.',
+    tooMany: 'Fala przynosi najwyżej {max} ludzi.',
     parts: { attacker: 'kto atakuje', troops: 'wojsko', spawn: 'gdzie się pojawia', target: 'dokąd idzie' },
   },
   objective: {
@@ -129,7 +141,14 @@ export const recipes = {
     page: 'Odprawa po spełnieniu',
     rule: 'Cel',
     pageLabel: 'Cel spełniony',
-    parts: { player: 'czyj to cel', text: 'tekst celu', area: 'obszar', body: 'tekst odprawy' },
+    parts: {
+      player: 'czyj to cel',
+      text: 'tekst celu',
+      area: 'obszar',
+      body: 'tekst odprawy',
+      good: 'towar',
+      house: 'budynek',
+    },
   },
   reward: {
     title: 'Nagroda',

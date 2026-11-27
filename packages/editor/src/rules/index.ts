@@ -122,7 +122,15 @@ export {
 export { type OpeningBriefing, type OpeningNames, openingBriefing } from './recipes/opening.js';
 export type { Reward } from './recipes/rewards.js';
 export { type PriceGood, type Shop, type ShopNames, shop } from './recipes/shop.js';
-export { type AttackWaves, attackWaves, MAX_WAVES, type Troop, type WaveNames } from './recipes/waves.js';
+export {
+  type AttackWaves,
+  attackWaves,
+  MAX_WAVE_MEN,
+  MAX_WAVES,
+  MIN_WAVE_SECONDS,
+  type Troop,
+  type WaveNames,
+} from './recipes/waves.js';
 export {
   type GroupChoice,
   heldPlace,
@@ -130,6 +138,7 @@ export {
   type PageChoice,
   type PlaceChoice,
   type RecipeEdit,
+  type RecipeRefusal,
   type RecipeRule,
   type RecipeWriter,
   writeRecipe,
@@ -176,6 +185,7 @@ export {
   readEnding,
   setEnding,
 } from './script/ending.js';
+export { endsByLastStanding } from './script/goal-rows.js';
 export {
   type AddedLine,
   addEntry,

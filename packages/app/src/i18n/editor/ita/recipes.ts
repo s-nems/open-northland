@@ -24,6 +24,10 @@ export const recipes = {
     text: 'Queste regole nominano i giocatori, e la mappa ne ha meno di due.',
     open: 'Apri la fase Giocatori',
   },
+  refused: {
+    gone: 'Qualcosa che questo modulo indica è sparito dalla mappa. Sceglilo di nuovo.',
+    empty: 'Queste regole pronte non scriverebbero nessuna regola.',
+  },
   field: {
     choose: 'scegli',
     pick: 'Indica sulla mappa',
@@ -35,6 +39,7 @@ export const recipes = {
     pagesNote: 'Potrai cambiare la pagina più tardi nella fase Testi e file.',
     banner: '{recipe}: {field}',
     bannerTip: 'Fai clic sulla mappa sul luogo per il campo «{field}» delle regole pronte.',
+    page: 'pagina del briefing',
   },
   names: {
     opening: 'Briefing iniziale',
@@ -79,6 +84,10 @@ export const recipes = {
     page: 'Briefing prima della sconfitta',
     rule: 'Sconfitta',
     pageLabel: 'Sconfitta',
+    lobbyLastStanding:
+      'Quando questa regola annuncia una sconfitta, il gioco smette di chiudere da solo la partita della stanza sull’ultimo giocatore rimasto.',
+    lobbyDisable:
+      '«Spegni tutte le regole» spegne le regole per tutti i giocatori della stanza, non solo per chi ha perso.',
     parts: { hero: 'personaggio', loser: 'chi perde', body: 'testo del briefing' },
   },
   waves: {
@@ -111,6 +120,9 @@ export const recipes = {
     wave: 'Ondata',
     firstWave: 'Prima ondata',
     numberedWave: 'Ondata {n}',
+    shortest:
+      'Le ondate arrivano al massimo ogni {time}: un’ora di ondate da {men} persone deve stare nelle unità che una mappa contiene.',
+    tooMany: 'Un’ondata porta al massimo {max} persone.',
     parts: { attacker: 'chi attacca', troops: 'truppe', spawn: 'dove compaiono', target: 'dove vanno' },
   },
   objective: {
@@ -136,6 +148,8 @@ export const recipes = {
       text: 'testo dell’obiettivo',
       area: 'zona',
       body: 'testo del briefing',
+      good: 'merce',
+      house: 'edificio',
     },
   },
   reward: {

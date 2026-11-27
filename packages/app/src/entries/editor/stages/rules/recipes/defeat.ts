@@ -1,17 +1,24 @@
 import type { Group, GroupId, Seat, Unit, UnitId } from '@open-northland/data/map-format';
-import { defeatOnDeath, type GroupChoice, groupMembers } from '@open-northland/editor/rules';
+import {
+  defeatOnDeath,
+  endsByLastStanding,
+  type GroupChoice,
+  groupMembers,
+} from '@open-northland/editor/rules';
 import { GLYPH } from '../../../../../hud/dom/icons.js';
 import { button, element, setHidden, setTip, write } from '../../../../../hud/dom/parts/dom.js';
 import { formatMessage } from '../../../../../i18n/index.js';
 import { KEY_ATTRIBUTE } from '../../../shell/control-key.js';
 import { createNote } from '../../../shell/note.js';
 import { field, selectControl } from '../addons/fields.js';
+import { noteLine } from '../listing.js';
 import { unitAt } from '../slots/map-picks.js';
 import {
   humanSeat,
   type PageDraft,
   pageChoice,
   pageField,
+  pageGone,
   pageWaits,
   type RecipeContext,
   seated,
@@ -60,7 +67,8 @@ export function createDefeatForm(ctx: RecipeContext): RecipeView {
   const heroChoice = (): GroupChoice | null => {
     const { hero } = draft;
     if (hero === null) return null;
-    if ('held' in hero) return hero;
+    if ('held' in hero)
+      return script().groups.some((group) => group.id === hero.held && group.kind === 'people') ? hero : null;
     const unit = unitOf(hero.unit);
     if (unit === undefined) return null;
     const alone = ownGroup(unit);
@@ -73,7 +81,8 @@ export function createDefeatForm(ctx: RecipeContext): RecipeView {
     label: said.hero,
     read: () => {
       const { hero: held } = draft;
-      return held === null ? '' : 'held' in held ? held.held : PICKED;
+      if (held === null || heroChoice() === null) return '';
+      return 'held' in held ? held.held : PICKED;
     },
     choices: () => {
       const { hero: held } = draft;
@@ -148,8 +157,10 @@ export function createDefeatForm(ctx: RecipeContext): RecipeView {
       draft.body = text;
     },
   });
+  // On a map with a lobby the defeat changes how the whole room's match ends.
+  const lobby = element('div', 'editor-recipe__lobby');
   const root = element('div', 'editor-recipe__fields');
-  root.append(heroField, moves, loser.element, page.element);
+  root.append(heroField, moves, loser.element, page.element, lobby);
   const loserSeat = (): Seat | null => {
     const seat = draft.loser ?? humanSeat(ctx.model);
     return seated(ctx.model, seat) ? seat : null;
@@ -176,13 +187,19 @@ export function createDefeatForm(ctx: RecipeContext): RecipeView {
           : '',
       );
       setHidden(moves, !moving);
+      const room = script().lobby !== undefined;
+      lobby.replaceChildren(
+        ...(room && endsByLastStanding(script()) ? [noteLine(said.lobbyLastStanding)] : []),
+        ...(room ? [noteLine(said.lobbyDisable)] : []),
+      );
     },
     focus: () => root.querySelector<HTMLElement>(`[${KEY_ATTRIBUTE}]`)?.focus(),
     missing() {
       const parts: string[] = [];
       if (heroChoice() === null) parts.push(said.parts.hero);
       if (loserSeat() === null) parts.push(said.parts.loser);
-      if (pageWaits(draft)) parts.push(said.parts.body);
+      if (pageGone(ctx, draft)) parts.push(own.field.page);
+      else if (pageWaits(draft)) parts.push(said.parts.body);
       return parts;
     },
     write() {

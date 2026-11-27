@@ -4,6 +4,9 @@ const anyCount = (text: string) => ({ one: text, few: text, many: text });
 
 export const ending = {
   waiting: '等待玩家',
+  unwritten: '未寫入',
+  byRules: '由地圖規則決定',
+  byLastStanding: '戰至最後一人',
   more: '詳情',
   less: '收起',
   noWin: '沒有規則帶來勝利。遊戲仍會載入地圖。',
@@ -19,10 +22,17 @@ export const ending = {
     timeLost: '遊戲進行 {time} 後，{human}失敗，所有規則關閉。',
     ownRules: '由你的規則透過「獲勝」和「失敗」效果決定結果。',
     written: '編輯器已把它作為普通規則寫入資料夾 {folder}。',
-    edited: '編輯器寫入資料夾 {folder} 的規則後，你又修改了它們。',
+    edited: '資料夾 {folder} 中的規則與編輯器現在為地圖上的玩家寫入的不同：你修改了它們，或者玩家變了。',
     editedRows: '編輯器寫入結束遊戲的目標表行後，你又修改了它們。',
     waits: '請先新增玩家：一名由人控制的玩家和一名對手。玩家上圖後，編輯器會寫入規則「{choice}」。',
     openPlayers: '開啟「玩家」階段',
+    verdictRules:
+      '這張地圖的規則會宣布勝利或失敗，所以遊戲不會加入自己的「地圖上的最後一名」規則：由這些規則決定。',
+    noVerdictRules:
+      '沒有規則宣布勝利或失敗，目標表中也沒有統計物品或人數的行，所以遊戲用自己的「地圖上的最後一名」規則結束比賽。',
+    allies: '開局時與{human}結盟的玩家不必出局：{allies}。',
+    unwritten: '這種結束方式的規則尚未寫入：你復原了編輯器的寫入。',
+    write: '寫入規則',
   },
   inhabitants: anyCount('{count} 名居民'),
   soldiers: anyCount('{count} 名士兵'),
@@ -40,7 +50,7 @@ export const ending = {
   ask: {
     title: '如何處理資料夾 {folder} 中的規則？',
     rowsTitle: '如何處理目標表中被修改的行？',
-    text: '編輯器為遊戲結束寫入了它們，之後你又修改了它們。你可以把它們保留為自己的規則：它們會留下，並與新的結束方式一起繼續生效。或者把它們與之前的結束方式一起刪除。復原（Ctrl + Z）可以恢復一切。',
+    text: '其中的規則與編輯器現在為地圖上的玩家寫入的不同：你修改了它們，或者玩家變了。你可以把它們保留為自己的規則：它們會留下，並與新的結束方式一起繼續生效。或者把它們與之前的結束方式一起刪除。復原（Ctrl + Z）可以恢復一切。',
     keep: '保留為我的規則',
     remove: '刪除這些規則',
     cancel: '取消',

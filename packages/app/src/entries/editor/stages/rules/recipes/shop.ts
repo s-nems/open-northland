@@ -30,7 +30,7 @@ interface Draft {
   buyer: Seat | null;
   seller: Seat | null;
   text: string;
-  price: AmountRow[] | null;
+  price: AmountRow[];
   reward: RewardDraft;
   repeat: boolean;
 }
@@ -46,7 +46,7 @@ export function createShopForm(ctx: RecipeContext): RecipeView {
     buyer: null,
     seller: null,
     text: '',
-    price: null,
+    price: [],
     reward: blankReward(),
     repeat: false,
   });
@@ -59,14 +59,7 @@ export function createShopForm(ctx: RecipeContext): RecipeView {
     const seat = draft.seller ?? computerSeat(ctx.model, buyer());
     return seated(ctx.model, seat) ? seat : null;
   };
-  /** The price: the first good a payer can pay a tribute with, until the author sets it. */
-  const price = (): AmountRow[] => {
-    if (draft.price === null) {
-      const first = ctx.choices.tributeGoods[0]?.slug;
-      draft.price = first === undefined ? [] : [{ slug: first, amount: DEFAULT_PRICE }];
-    }
-    return draft.price;
-  };
+  const price = (): AmountRow[] => draft.price;
   const buyerField = seatField(ctx, 'recipe.shop.buyer', said.buyer, buyer, (seat) => {
     draft.buyer = seat;
   });

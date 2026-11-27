@@ -139,7 +139,13 @@ export function createRecipePanel(deps: RecipePanelDeps): RecipePanel {
     }
     const edit = view.write();
     if (edit.refused !== null || edit.folder === null) {
-      write(refused, refusalText(words, edit.refused ?? 'noFreeId', words.rules.slots.noFreeTribute));
+      const why = edit.refused ?? 'noFreeId';
+      write(
+        refused,
+        why === 'gone' || why === 'empty'
+          ? own.refused[why]
+          : refusalText(words, why, words.rules.slots.noFreeTribute),
+      );
       setHidden(refused, false);
       return;
     }

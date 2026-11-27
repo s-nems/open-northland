@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { type AttackWaves, attackWaves, MAX_WAVES } from '../../../src/rules/recipes/waves.js';
+import {
+  type AttackWaves,
+  attackWaves,
+  MAX_WAVE_MEN,
+  MAX_WAVES,
+  MIN_WAVE_SECONDS,
+} from '../../../src/rules/recipes/waves.js';
 import { openWithScript, rulesScript } from '../../fixtures/rules.js';
 import { swapped } from '../../support/recipes.js';
 
@@ -93,5 +99,16 @@ describe('„Fale ataków”', () => {
       { op: 'SendHuman', people: script.groups.at(-1)?.id, point: 'p1' },
     ]);
     expect(() => attackWaves(model, { ...WAVES, waves: MAX_WAVES + 1 }, NAMES)).toThrow(RangeError);
+  });
+
+  it('refuses a wave of more men than one brings, or waves closer than the map can hold', () => {
+    const { model } = openWithScript(rulesScript());
+    const crowd = [
+      { job: 'swordsman', amount: MAX_WAVE_MEN },
+      { job: 'archer', amount: 1 },
+    ];
+    expect(() => attackWaves(model, { ...WAVES, troops: crowd }, NAMES)).toThrow(RangeError);
+    expect(() => attackWaves(model, { ...WAVES, interval: MIN_WAVE_SECONDS - 1 }, NAMES)).toThrow(RangeError);
+    expect(attackWaves(model, { ...WAVES, interval: MIN_WAVE_SECONDS }, NAMES).refused).toBeNull();
   });
 });

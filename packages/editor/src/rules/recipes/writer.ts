@@ -109,13 +109,17 @@ export interface RecipeWriter {
   ruleIds(count: number): readonly RuleId[] | null;
 }
 
+/** Why a recipe wrote nothing: what ran out (`ThingRefusal`), a place, group, person or page of the map
+ *  it names that is gone (`gone`), or no rule to write (`empty`). */
+export type RecipeRefusal = ThingRefusal | 'gone' | 'empty';
+
 /** One recipe written: the edit of the script, the texts and the briefing it makes as one undo step,
- *  its folder and rules; or refused, naming what ran out, every document as it was. */
+ *  its folder and rules; or refused, naming why, every document as it was. */
 export interface RecipeEdit {
   readonly edit: DocumentEdit;
   readonly folder: FolderId | null;
   readonly rules: readonly RuleId[];
-  readonly refused: ThingRefusal | null;
+  readonly refused: RecipeRefusal | null;
 }
 
 /** A new place or group under `label`, or `label (2)`, `label (3)` where one of its kind has it. */
@@ -128,7 +132,8 @@ function freeName(rows: readonly { readonly label?: string | undefined }[], labe
  * groups, pages, texts and tributes it made on the way, as one undo step of the Reguły stage named after
  * the recipe. A recipe writes only rules whose every field is filled; one that would leave a field empty
  * is a defect and throws, as does a line the format refuses. Refused, the documents as they were, once
- * the map ran out of ids, slots or room for what the recipe makes.
+ * the map ran out of ids, slots or room for what the recipe makes, where a thing of the map it names
+ * went meanwhile, so no rule names what the map lacks, and where it has no rule to write.
  */
 export function writeRecipe(
   map: MapContent,
@@ -141,8 +146,8 @@ export function writeRecipe(
   let strings: StringsDocument = main.strings;
   let briefing: BriefingDocument = main.briefing;
   const records = new Map<TextId, RecordChange>();
-  let refused: ThingRefusal | null = null;
-  const refuse = (why: ThingRefusal): null => {
+  let refused: RecipeRefusal | null = null;
+  const refuse = (why: RecipeRefusal): null => {
     refused ??= why;
     return null;
   };
@@ -160,7 +165,8 @@ export function writeRecipe(
     script: () => script,
     place(choice) {
       if (refused !== null) return null;
-      if ('held' in choice) return choice.held;
+      if ('held' in choice)
+        return script.places.some((each) => each.id === choice.held) ? choice.held : refuse('gone');
       const same = script.places.filter((each) => each.kind === choice.place.kind);
       const made = addPlace(script, choice.place, freeName(same, choice.label));
       if (made.id === null) return refuse(made.refused ?? 'noFreeId');
@@ -170,7 +176,12 @@ export function writeRecipe(
     },
     group(choice, kind) {
       if (refused !== null) return null;
-      if ('held' in choice) return choice.held;
+      if ('held' in choice) {
+        const held = script.groups.some((each) => each.id === choice.held && each.kind === kind);
+        return held ? choice.held : refuse('gone');
+      }
+      const placed = (unit: UnitId): boolean => script.units.some((each) => each.id === unit);
+      if (!choice.members.every(placed)) return refuse('gone');
       const same = script.groups.filter((each) => each.kind === kind);
       const made = addGroup(script, kind, freeName(same, choice.label));
       if (made.id === null) return refuse(made.refused ?? 'noFreeId');
@@ -180,7 +191,8 @@ export function writeRecipe(
     },
     page(choice, label) {
       if (refused !== null) return null;
-      if ('held' in choice) return choice.held;
+      if ('held' in choice)
+        return briefing.pages.some((each) => each.id === choice.held) ? choice.held : refuse('gone');
       const scope = { ...map, main: { ...main, script, strings, briefing } };
       // The page takes `label` once it is made, told apart from a page that has it already.
       const made = addPage(scope, null, String);
@@ -226,6 +238,7 @@ export function writeRecipe(
     },
   };
   const rules = write(writer);
+  if (refused === null && rules.length === 0) refuse('empty');
   const folder = refused === null ? folderFor(script, name, rules) : null;
   if (folder === null || 'refused' in folder) {
     return unchanged(map, name, folder === null ? (refused ?? 'noFreeId') : folder.refused);
@@ -296,7 +309,7 @@ function addTo(rules: readonly Rule[], spec: RecipeRule): Rule[] {
 }
 
 /** The recipe's edit that changes nothing, refused for `why`. */
-function unchanged(map: MapContent, name: string, why: ThingRefusal): RecipeEdit {
+function unchanged(map: MapContent, name: string, why: RecipeRefusal): RecipeEdit {
   const { main } = map;
   return {
     edit: {

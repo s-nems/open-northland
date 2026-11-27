@@ -9,7 +9,7 @@ import {
 import { describe, expect, it } from 'vitest';
 import { commitDocumentEdit, createHistory } from '../../../src/history/index.js';
 import type { MapModel } from '../../../src/model/index.js';
-import { writeRecipe } from '../../../src/rules/recipes/writer.js';
+import { type RecipeWriter, writeRecipe } from '../../../src/rules/recipes/writer.js';
 import { openWithScript, rulesScript } from '../../fixtures/rules.js';
 import { canonicalScript } from '../../support/canonical-script.js';
 
@@ -105,6 +105,32 @@ describe('a recipe', () => {
     const history = createHistory();
     commitDocumentEdit(model, history, written.edit);
     expect(history.nextUndo).toBeNull();
+  });
+
+  it('is refused where a place, group, person or page it names went from the map meanwhile', () => {
+    const { model } = openWithScript(rulesScript());
+    const naming = (pick: (writer: RecipeWriter) => unknown) =>
+      writeRecipe(model, 'Stare', (writer) => {
+        pick(writer);
+        const [id] = writer.ruleIds(1) ?? [];
+        return id === undefined
+          ? []
+          : [{ id, label: 'Stare', active: true, conditions: [], actions: [{ op: 'DisableAll' }] }];
+      }).refused;
+    expect(naming((writer) => writer.place({ held: 'p9' }))).toBe('gone');
+    expect(naming((writer) => writer.group({ held: 'g9' }, 'people'))).toBe('gone');
+    // A group of buildings is no people group.
+    expect(naming((writer) => writer.group({ held: 'g2' }, 'people'))).toBe('gone');
+    expect(naming((writer) => writer.group({ label: 'Nowa', members: ['u9'] }, 'people'))).toBe('gone');
+    expect(naming((writer) => writer.page({ held: 'pg9' }, 'Strona'))).toBe('gone');
+    expect(naming((writer) => writer.place({ held: 'p1' }))).toBeNull();
+  });
+
+  it('is refused where it has no rule to write, writing no empty folder', () => {
+    const { model } = openWithScript(rulesScript());
+    const written = writeRecipe(model, 'Pusto', () => []);
+    expect(written.refused).toBe('empty');
+    expect(written.folder).toBeNull();
   });
 
   it('never writes a rule with a field left empty', () => {

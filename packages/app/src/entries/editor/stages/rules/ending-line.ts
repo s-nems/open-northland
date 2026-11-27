@@ -10,6 +10,7 @@ import {
   type EndingReading,
   type EndingSetting,
   endingSeats,
+  endsByLastStanding,
   readEnding,
   type ScriptIndex,
   type SentenceContext,
@@ -161,6 +162,8 @@ export function createEndingLine(deps: EndingLineDeps): EndingLine {
     outcome: 'won',
   };
   let detailOpen = false;
+  /** The meta document an automatic write of the ending was made from, which an undo of it puts back. */
+  let autoWrote: MetaDocument | null = null;
 
   const root = element('div', 'editor-rules__ending');
   root.setAttribute('role', 'group');
@@ -213,7 +216,14 @@ export function createEndingLine(deps: EndingLineDeps): EndingLine {
   const openPlayers = button('on-button');
   write(openPlayers, own.detail.openPlayers);
   openPlayers.addEventListener('click', deps.openPlayers);
-  detail.append(sentence, fields, notes, openPlayers);
+  const writeNow = button('on-button');
+  write(writeNow, own.detail.write);
+  writeNow.addEventListener('click', () => {
+    const reading = readEnding(model.meta, model.main.script);
+    apply(reading.setting ?? settingOf(entryOf(reading.choice), draft));
+    writeNow.focus();
+  });
+  detail.append(sentence, fields, notes, openPlayers, writeNow);
   root.append(head, choiceNote.element, verdicts, detail);
   choiceNote.clearsOnLeaving(root);
 
@@ -418,12 +428,36 @@ export function createEndingLine(deps: EndingLineDeps): EndingLine {
     setHidden(show, wins + defeats === 0);
     const noWin = byRules && all.length > 0 && wins === 0;
     setHidden(mark, !noWin);
-    write(state, reading.waiting ? own.waiting : '');
-    setHidden(state, !reading.waiting);
+    const word = stateWord(reading);
+    write(state, word);
+    setHidden(state, word === '');
     write(toggleText, detailOpen ? own.less : own.more);
     setAttribute(toggle, 'aria-expanded', String(detailOpen));
     setHidden(detail, !detailOpen);
     if (detailOpen) drawDetail(reading, noWin);
+  }
+
+  /** Whether the choice writes a rule the map lacks while its players are there: an automatic write the
+   *  author took back, which the detail offers again. */
+  function unwritten(reading: EndingReading): boolean {
+    return (
+      model.meta.kind === 'scenario' &&
+      reading.choice !== 'ownRules' &&
+      !reading.waiting &&
+      reading.written === 'none'
+    );
+  }
+  /** The word beside the select: what the map waits for, or what the game does on a map with a lobby
+   *  where it differs from what the choice's name says. */
+  function stateWord(reading: EndingReading): string {
+    if (reading.waiting) return own.waiting;
+    if (unwritten(reading)) return own.unwritten;
+    const { script } = model.main;
+    if (model.meta.kind !== 'skirmish' || script.lobby === undefined) return '';
+    const lastStanding = endsByLastStanding(script);
+    if (reading.choice === 'eliminate' && !lastStanding) return own.byRules;
+    if (reading.choice === 'ownRules' && lastStanding) return own.byLastStanding;
+    return '';
   }
 
   function drawDetail(reading: EndingReading, noWin: boolean): void {
@@ -434,9 +468,14 @@ export function createEndingLine(deps: EndingLineDeps): EndingLine {
     const human = seats === null ? '' : seat(seats.human);
     const entry = entryOf(reading.choice);
     const goodName = deps.goods.find((choice) => choice.slug === draft.good)?.name ?? draft.good;
+    // On a map with a lobby the game decides by its goal table, as it reads the rules.
+    const lobby = script.lobby !== undefined;
+    const lastStanding = endsByLastStanding(script);
     const lines: Record<EndingEntry, string> = {
       eliminate: skirmish
-        ? own.detail.lastStanding
+        ? lobby && !lastStanding
+          ? own.detail.verdictRules
+          : own.detail.lastStanding
         : formatMessage(own.detail.rivals, {
             human,
             rivals: (seats?.rivals ?? []).map(seat).join(', '),
@@ -454,7 +493,7 @@ export function createEndingLine(deps: EndingLineDeps): EndingLine {
         human,
         time: duration(draft.seconds, deps.context),
       }),
-      ownRules: own.detail.ownRules,
+      ownRules: lobby && lastStanding ? own.detail.noVerdictRules : own.detail.ownRules,
     };
     write(
       sentence,
@@ -463,6 +502,7 @@ export function createEndingLine(deps: EndingLineDeps): EndingLine {
         : lines[entry],
     );
     setHidden(openPlayers, !reading.waiting);
+    setHidden(writeNow, !unwritten(reading));
     const visible: Record<keyof typeof shown, boolean> = {
       amount: entry === 'goods' || entry === 'people',
       good: entry === 'goods',
@@ -482,12 +522,18 @@ export function createEndingLine(deps: EndingLineDeps): EndingLine {
     if (reading.written === 'edited')
       said.push(folder === null ? own.detail.editedRows : formatMessage(own.detail.edited, { folder }));
     else if (folder !== null && !skirmish) said.push(formatMessage(own.detail.written, { folder }));
-    // The ending rule names the lowest human seat alone; every other seat in use is a rival to see out.
+    if (unwritten(reading)) said.push(own.detail.unwritten);
+    // „Pokonanie rywali” names the lowest human seat alone; every other seat in use that is not its ally
+    // at the start is a rival to see out, other human seats among them.
     const others = (seats?.rivals ?? []).filter((rival) =>
       script.seats.some((row) => row.seat === rival && row.type === 'human'),
     );
-    if (!skirmish && seats !== null && others.length > 0 && entry !== 'ownRules')
-      said.push(formatMessage(own.detail.otherHumans, { human, others: others.map(seat).join(', ') }));
+    if (!skirmish && seats !== null && entry === 'eliminate') {
+      if (others.length > 0)
+        said.push(formatMessage(own.detail.otherHumans, { human, others: others.map(seat).join(', ') }));
+      if (seats.allies.length > 0)
+        said.push(formatMessage(own.detail.allies, { human, allies: seats.allies.map(seat).join(', ') }));
+    }
     if (noWin) said.push(own.noWin);
     notes.replaceChildren(...said.map((text) => noteLine(text)));
   }
@@ -501,6 +547,9 @@ export function createEndingLine(deps: EndingLineDeps): EndingLine {
       const writesRule = model.meta.kind === 'scenario' && choice !== 'ownRules';
       if (!writesRule || reading.waiting) return;
       if (reading.written !== 'none' && reading.written !== 'outdated') return;
+      // The author took the last automatic write back: the line offers it, nothing writes it again.
+      if (autoWrote === model.meta) return;
+      const before = model.meta;
       const edit = setEnding(
         model.meta,
         model.main.script,
@@ -509,9 +558,13 @@ export function createEndingLine(deps: EndingLineDeps): EndingLine {
       );
       if (edit.refused !== null || (edit.script === model.main.script && edit.meta === model.meta)) return;
       commitEndingEdit(model, deps.history, edit);
+      autoWrote = before;
       draw(false);
       const folder = folderLabel(model.meta.ending.folder) ?? '';
-      deps.toast(reading.written === 'none' ? formatMessage(own.pending, { folder }) : own.pendingAgain);
+      deps.toast(reading.written === 'none' ? formatMessage(own.pending, { folder }) : own.pendingAgain, {
+        label: words.shell.undo,
+        run: deps.undo,
+      });
     },
   };
 }

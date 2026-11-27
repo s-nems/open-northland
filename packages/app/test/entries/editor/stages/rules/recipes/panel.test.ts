@@ -125,7 +125,12 @@ describe('„Gotowe reguły”', () => {
     const { model, map } = await openRulesStage(rulesScript(), CHOICES);
     const places = model.main.script.places.length;
     click(card('waves'));
-    expect(missing()).toBe('Brakuje: gdzie się pojawia, dokąd idzie.');
+    // The attacker is the first computer seat with units; the men and both points wait for the author.
+    expect(panel().querySelector('[data-key="recipe.waves.attacker"]')?.textContent).toBe(
+      'gracz 1 (czerwony)',
+    );
+    expect(missing()).toBe('Brakuje: wojsko, gdzie się pojawia, dokąd idzie.');
+    pickChoice('recipe.waves.troop.add', 'Łucznik', panel());
     const picks = [...panel().querySelectorAll<HTMLButtonElement>('.editor-recipe__pick')];
     for (const [at, pick] of picks.entries()) {
       click(pick);
@@ -153,10 +158,11 @@ describe('„Gotowe reguły”', () => {
   it('write an objective with its text, what it asks and its reward', async () => {
     const { model } = await openRulesStage(rulesScript(), CHOICES);
     click(card('objective'));
-    // Goods asked for wait for their area, and every objective for its text.
-    expect(missing()).toBe('Brakuje: tekst celu, obszar.');
+    // No good is a sensible default: what is asked and the reward wait for the author's choice.
+    expect(missing()).toBe('Brakuje: tekst celu, towar, nagroda.');
     type('recipe.objective.text', 'Miej 60 mieszkańców');
     pickChoice('recipe.objective.ask', 'Miej mieszkańców', panel());
+    pickChoice('recipe.reward.good', 'Złoto', panel());
     expect(missing()).toBe('');
     expect(preview()).toEqual([
       'CelGdy gracz 0 (niebieski) ma co najmniej 50 mieszkańców: włóż do magazynów gracza 0 (niebieski): 20 × gold. Raz.',
@@ -172,8 +178,10 @@ describe('„Gotowe reguły”', () => {
   it('write a shop that opens its tribute with the price and rewards the payment', async () => {
     const { model } = await openRulesStage(rulesScript(), CHOICES);
     click(card('shop'));
-    expect(missing()).toBe('Brakuje: opis trybutu.');
+    expect(missing()).toBe('Brakuje: opis trybutu, cena, nagroda.');
     type('recipe.shop.text', 'Złoto za drewno');
+    pickChoice('recipe.shop.price.add', 'Drewno', panel());
+    pickChoice('recipe.reward.good', 'Złoto', panel());
     click(buttonNamed('Utwórz reguły'));
     const [opening, paid] = model.main.script.folders.at(-1)?.rules ?? [];
     const tribute = model.main.script.tributes.at(-1)?.id;
@@ -182,5 +190,70 @@ describe('„Gotowe reguły”', () => {
       { op: 'ActivateMission', rule: paid?.id },
     ]);
     expect(paid).toMatchObject({ conditions: [{ op: 'PayTribute', tribute }] });
+  });
+
+  it('read a place or page the map lost meanwhile as not chosen, and never write it', async () => {
+    const { model } = await openRulesStage(rulesScript(), CHOICES);
+    click(card('waves'));
+    pickChoice('recipe.waves.troop.add', 'Łucznik', panel());
+    pickChoice('recipe.waves.spawn', 'Plaża', panel());
+    pickChoice('recipe.waves.target', 'Plaża', panel());
+    expect(missing()).toBe('');
+    // Another stage takes the point away.
+    const { script } = model.main;
+    model.setDocument(
+      null,
+      'script',
+      { ...script, places: script.places.filter((place) => place.id !== 'p1') },
+      ['rules'],
+    );
+    expect(missing()).toBe('Brakuje: gdzie się pojawia, dokąd idzie.');
+    expect(create()?.getAttribute('aria-disabled')).toBe('true');
+    expect(panel().querySelector('[data-key="recipe.waves.spawn"]')?.textContent).toBe('wybierz');
+    click(panel().querySelector('.editor-recipe__head .on-button') as Element);
+    click(card('opening'));
+    pickChoice('recipe.opening.page', 'Strona 1', panel());
+    expect(missing()).toBe('');
+    model.setDocument(null, 'briefing', { ...model.main.briefing, pages: [] }, ['texts']);
+    expect(missing()).toBe('Brakuje: strona odprawy.');
+  });
+
+  it('refuse a wave of more men than one brings, saying why', async () => {
+    await openRulesStage(rulesScript(), CHOICES);
+    click(card('waves'));
+    pickChoice('recipe.waves.troop.add', 'Łucznik', panel());
+    pickChoice('recipe.waves.troop.add', 'Miecznik', panel());
+    for (const [at, amount] of [
+      ['0', '500'],
+      ['1', '1'],
+    ] as const) {
+      const field = panel().querySelector<HTMLInputElement>(`[data-key="recipe.waves.troop.${at}"]`);
+      if (field === null) throw new Error('no amount');
+      field.value = amount;
+      field.dispatchEvent(new Event('change'));
+    }
+    expect(missing()).toContain('wojsko');
+    const note = [...panel().querySelectorAll<HTMLElement>('.editor-fieldnote')].find(
+      (node) => !node.hidden && node.textContent === 'Fala przynosi najwyżej 500 ludzi.',
+    );
+    expect(note).toBeDefined();
+  });
+
+  it('keep the keyboard off the page body when a tab hides the pick it armed', async () => {
+    const { map } = await openRulesStage(rulesScript(), CHOICES);
+    click(card('waves'));
+    const pick = panel().querySelector<HTMLButtonElement>('.editor-recipe__pick');
+    pick?.focus();
+    if (pick !== null) click(pick);
+    expect(map.armed()).not.toBeNull();
+    const places = [...document.querySelectorAll('.editor-rules .on-tab')].find((tab) =>
+      tab.textContent?.startsWith('Miejsca'),
+    );
+    if (places === undefined) throw new Error('no tab');
+    click(places);
+    // The pick ended with the tab, and the keyboard stands on the tab it opened.
+    expect(map.armed()).toBeNull();
+    expect(document.activeElement?.closest('[hidden]')).toBeNull();
+    expect(document.activeElement).not.toBe(document.body);
   });
 });

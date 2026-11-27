@@ -6,6 +6,7 @@ import {
   choiceField,
   contentEntries,
   type FormControl,
+  liveChoice,
   numberField,
   placeField,
   placeMark,
@@ -52,16 +53,16 @@ export interface RewardFields extends FormControl {
 /**
  * The reward of „Cel z nagrodą” and „Sklep” (RULES.md section 5): goods into the warehouses, men at a
  * point, the unlock of a building, or a revealed area, each with its own fields. A good, a trade and a
- * building start at the first of their lists.
+ * building start unchosen: no first entry of a list is a sensible reward.
  */
 export function rewardFields(ctx: RecipeContext, recipe: string, draft: () => RewardDraft): RewardFields {
   const said = ctx.words.rules.recipes.reward;
   const { choices } = ctx;
   const most = slotPick({ list: 'actions', line: blankResult('AddGoodsToAnyStock') }, 'amount');
   const max = most.kind === 'number' ? most.max : LEAST_AMOUNT;
-  const good = () => draft().good ?? choices.goods[0]?.slug ?? null;
-  const job = () => draft().job ?? choices.jobs[0]?.slug ?? null;
-  const house = () => draft().house ?? choices.buildings[0]?.slug ?? null;
+  const good = () => draft().good;
+  const job = () => draft().job;
+  const house = () => draft().house;
   const kind = choiceField(
     ctx,
     'recipe.reward.kind',
@@ -166,8 +167,8 @@ export function rewardFields(ctx: RecipeContext, recipe: string, draft: () => Re
     },
     missing() {
       const { kind: chosen } = draft();
-      if (chosen === 'units' && draft().point === null) return [said.parts.point];
-      if (chosen === 'reveal' && draft().area === null) return [said.parts.area];
+      if (chosen === 'units' && liveChoice(ctx, draft().point) === null) return [said.parts.point];
+      if (chosen === 'reveal' && liveChoice(ctx, draft().area) === null) return [said.parts.area];
       const content: Readonly<Record<Reward['kind'], string | null>> = {
         goods: good(),
         units: job(),
@@ -177,7 +178,9 @@ export function rewardFields(ctx: RecipeContext, recipe: string, draft: () => Re
       return content[chosen] === null ? [said.parts.what] : [];
     },
     reward(tribe) {
-      const { kind: chosen, amount: count, point: at, area: where } = draft();
+      const { kind: chosen, amount: count } = draft();
+      const at = liveChoice(ctx, draft().point);
+      const where = liveChoice(ctx, draft().area);
       switch (chosen) {
         case 'goods': {
           const slug = good();

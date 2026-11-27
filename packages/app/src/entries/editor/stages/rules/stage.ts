@@ -340,6 +340,21 @@ export function createRulesStage(deps: RulesStageDeps): RulesStage {
     tab = next;
     drawTabs();
   });
+  /** The control of the stage the keyboard was last on, which a pick's end may have hidden. */
+  let lastFocus: HTMLElement | null = null;
+  root.addEventListener('focusin', (event) => {
+    if (event.target instanceof HTMLElement) lastFocus = event.target;
+  });
+  /** Where the keyboard was on a control of the stage that a tab, a rule or an ended pick just hid, it
+   *  goes to `fallback`, never to the page body. */
+  function keepFocus(fallback: () => void): void {
+    if (!root.isConnected || root.closest('[hidden]') !== null) return;
+    const active = document.activeElement;
+    const held = active instanceof HTMLElement && active !== document.body ? active : lastFocus;
+    if (held === null || (held.isConnected && !root.contains(held))) return;
+    if (held.isConnected && held.closest('[hidden]') === null) return;
+    fallback();
+  }
   const rulesPanel = element('div', 'editor-rules__panel');
   const addons = createAddonsTab({
     words: words.rules.addons,
@@ -701,6 +716,7 @@ export function createRulesStage(deps: RulesStageDeps): RulesStage {
     }
     scrolledFor = selected;
     if (lost) ruleList.focus();
+    keepFocus(() => (selected !== null && tab === 'rules' ? opened.focusName() : ruleList.focus()));
   }
   function paragraph(text: string): HTMLElement {
     const node = element('p', 'editor-note');
@@ -739,6 +755,7 @@ export function createRulesStage(deps: RulesStageDeps): RulesStage {
       setHidden(thingTab.detail, tab !== own);
       thingTab.show(tab === own);
     }
+    keepFocus(() => tabs.element.querySelector<HTMLElement>('[aria-selected="true"]')?.focus());
   }
 
   // ---------- the author's actions ----------

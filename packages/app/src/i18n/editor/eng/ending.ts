@@ -4,6 +4,9 @@ const counted = (one: string, many: string) => ({ one, few: many, many });
 /** The select of „How the match ends” over the Rules tabs, its details and what it says when it writes. */
 export const ending = {
   waiting: 'waiting for players',
+  unwritten: 'not written',
+  byRules: 'the map’s rules decide',
+  byLastStanding: 'last one standing',
   more: 'Details',
   less: 'Fold',
   noWin: 'No rule gives a win. The game loads the map all the same.',
@@ -21,11 +24,19 @@ export const ending = {
     timeLost: 'After {time} of play {human} loses, and every rule switches off.',
     ownRules: 'Your rules decide the outcome with the actions “wins” and “loses”.',
     written: 'The editor wrote this as an ordinary rule in the folder {folder}.',
-    edited: 'You changed the rules in the folder {folder} after the editor wrote them.',
+    edited:
+      'The rules in the folder {folder} differ from what the editor writes for the players on the map now: you changed them, or the players changed.',
     editedRows: 'You changed the goal table rows that end the match after the editor wrote them.',
     waits:
       'Add the players first: one a person controls and a rival. The editor writes the rule “{choice}” once they are on the map.',
     openPlayers: 'Open the Players stage',
+    verdictRules:
+      'Rules of this map declare a win or a defeat, so the game does not add its own last-one-standing rule: these rules decide.',
+    noVerdictRules:
+      'No rule declares a win or a defeat and no goal table row counts goods or people, so the game ends the match with its last-one-standing rule.',
+    allies: 'Those allied with {human} at the start need not be out: {allies}.',
+    unwritten: 'The rule of this ending is not written: you took the editor’s write back.',
+    write: 'Write the rule',
   },
   inhabitants: counted('{count} inhabitant', '{count} inhabitants'),
   soldiers: counted('{count} soldier', '{count} soldiers'),
@@ -43,7 +54,7 @@ export const ending = {
   ask: {
     title: 'What to do with the rules in the folder {folder}?',
     rowsTitle: 'What to do with the changed rows of the goal table?',
-    text: 'The editor wrote them for how the match ends, and you changed them since. Keep them as your own rules, which stay and go on working beside the new ending, or delete them with the old ending. Undo (Ctrl + Z) brings everything back.',
+    text: 'The rules in it differ from what the editor writes for the players on the map now: you changed them, or the players changed. Keep them as your own rules, which stay and go on working beside the new ending, or delete them with the old ending. Undo (Ctrl + Z) brings everything back.',
     keep: 'Keep as my rules',
     remove: 'Delete these rules',
     cancel: 'Cancel',

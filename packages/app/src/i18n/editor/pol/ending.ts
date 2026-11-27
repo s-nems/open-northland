@@ -4,6 +4,9 @@ const forms = (one: string, few: string, many: string) => ({ one, few, many });
 
 export const ending = {
   waiting: 'czeka na graczy',
+  unwritten: 'nie zapisano',
+  byRules: 'decydują reguły mapy',
+  byLastStanding: 'do ostatniego na mapie',
   more: 'Szczegóły',
   less: 'Zwiń',
   noWin: 'Żadna reguła nie daje wygranej. Gra mimo to wczyta mapę.',
@@ -21,11 +24,19 @@ export const ending = {
     timeLost: 'Po {time} gry {human} przegrywa i wszystkie reguły się wyłączają.',
     ownRules: 'O wyniku decydują twoje reguły ze skutkami „wygrywa” i „przegrywa”.',
     written: 'Edytor zapisał to jako zwykłą regułę w folderze {folder}.',
-    edited: 'Reguły w folderze {folder} zmieniłeś po tym, jak zapisał je edytor.',
+    edited:
+      'Reguły w folderze {folder} różnią się od tego, co edytor zapisałby dla obecnych graczy: zmieniłeś je albo zmienili się gracze.',
     editedRows: 'Wiersze tabeli celów, które kończą grę, zmieniłeś po tym, jak zapisał je edytor.',
     waits:
       'Najpierw dodaj graczy: gracza sterowanego przez człowieka i jego rywala. Edytor zapisze regułę „{choice}”, gdy będą na mapie.',
     openPlayers: 'Otwórz etap Gracze',
+    verdictRules:
+      'Reguły tej mapy ogłaszają wygraną albo porażkę, więc gra nie dodaje swojej zasady „Ostatni na mapie”: o końcu decydują te reguły.',
+    noVerdictRules:
+      'Żadna reguła nie ogłasza wygranej ani porażki i żaden wiersz tabeli celów nie liczy towarów ani ludzi, więc gra kończy mecz zasadą „Ostatni na mapie”.',
+    allies: 'Nie muszą odpaść ci, którzy na starcie są w przyjaźni z {human}: {allies}.',
+    unwritten: 'Reguła tego zakończenia nie jest zapisana: cofnąłeś zapis edytora.',
+    write: 'Zapisz regułę',
   },
   inhabitants: forms('{count} mieszkańca', '{count} mieszkańców', '{count} mieszkańców'),
   soldiers: forms('{count} żołnierza', '{count} żołnierzy', '{count} żołnierzy'),
@@ -43,7 +54,7 @@ export const ending = {
   ask: {
     title: 'Co zrobić z regułami w folderze {folder}?',
     rowsTitle: 'Co zrobić ze zmienionymi wierszami tabeli celów?',
-    text: 'Edytor zapisał je dla zakończenia gry, a ty je potem zmieniłeś. Możesz je zostawić jako własne reguły: zostaną i będą działać obok nowego zakończenia. Albo usunąć je razem z poprzednim zakończeniem. Cofnij (Ctrl + Z) przywraca wszystko.',
+    text: 'Reguły w nim różnią się od tego, co edytor zapisałby dla obecnych graczy: zmieniłeś je albo zmienili się gracze. Możesz je zostawić jako własne reguły: zostaną i będą działać obok nowego zakończenia. Albo usunąć je razem z poprzednim zakończeniem. Cofnij (Ctrl + Z) przywraca wszystko.',
     keep: 'Zostaw jako moje reguły',
     remove: 'Usuń te reguły',
     cancel: 'Anuluj',

@@ -20,6 +20,10 @@ export const recipes = {
     text: '這些規則要指明玩家，而地圖上的玩家少於兩名。',
     open: '開啟「玩家」階段',
   },
+  refused: {
+    gone: '這個表單指定的某樣東西已從地圖上消失。請重新選擇。',
+    empty: '這些現成規則不會寫入任何規則。',
+  },
   field: {
     choose: '請選擇',
     pick: '在地圖上指定',
@@ -31,6 +35,7 @@ export const recipes = {
     pagesNote: '之後可以在「文字與檔案」階段修改這一頁。',
     banner: '{recipe}：{field}',
     bannerTip: '在地圖上點選現成規則欄位「{field}」的位置。',
+    page: '簡報頁',
   },
   names: {
     opening: '開局簡報',
@@ -74,6 +79,8 @@ export const recipes = {
     page: '失敗前的簡報',
     rule: '失敗',
     pageLabel: '失敗',
+    lobbyLastStanding: '一旦這條規則宣布失敗，遊戲就不再在房間裡只剩最後一名玩家時自動結束比賽。',
+    lobbyDisable: '「關閉所有規則」會為房間裡的所有玩家關閉規則，而不僅是失敗的玩家。',
     parts: { hero: '角色', loser: '誰失敗', body: '簡報正文' },
   },
   waves: {
@@ -105,6 +112,8 @@ export const recipes = {
     wave: '波次',
     firstWave: '第一波',
     numberedWave: '第 {n} 波',
+    shortest: '波次最多每隔 {time} 來一次：每波 {men} 人、持續一小時的波次必須容納在地圖能容納的單位數之內。',
+    tooMany: '每一波最多 {max} 人。',
     parts: { attacker: '誰進攻', troops: '部隊', spawn: '出現地點', target: '前往地點' },
   },
   objective: {
@@ -125,7 +134,14 @@ export const recipes = {
     page: '達成後的簡報',
     rule: '目標',
     pageLabel: '目標達成',
-    parts: { player: '誰的目標', text: '目標文字', area: '區域', body: '簡報正文' },
+    parts: {
+      player: '誰的目標',
+      text: '目標文字',
+      area: '區域',
+      body: '簡報正文',
+      good: '物品',
+      house: '建築',
+    },
   },
   reward: {
     title: '獎勵',

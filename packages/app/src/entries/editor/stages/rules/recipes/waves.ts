@@ -3,7 +3,9 @@ import {
   attackWaves,
   blankGoal,
   blankResult,
+  MAX_WAVE_MEN,
   MAX_WAVES,
+  MIN_WAVE_SECONDS,
   type PlaceChoice,
   type SlotPick,
   slotPick,
@@ -11,14 +13,16 @@ import {
 } from '@open-northland/editor/rules';
 import { element, setHidden, write } from '../../../../../hud/dom/parts/dom.js';
 import { formatMessage } from '../../../../../i18n/index.js';
+import { clockText } from '../../../shell/clock.js';
 import { KEY_ATTRIBUTE } from '../../../shell/control-key.js';
+import { noteLine } from '../listing.js';
 import {
   type AmountRow,
   amountRows,
+  armedComputerSeat,
   choiceField,
-  computerSeat,
   contentEntries,
-  humanSeat,
+  liveChoice,
   numberField,
   placeField,
   placeMark,
@@ -28,8 +32,8 @@ import {
 } from './fields.js';
 import type { RecipeView } from './view.js';
 
-/** Editor design values: a new wave brings eight men of the first soldiers' trade, the first wave
- *  comes after ten minutes of play and the next every ten minutes, and a set number is three waves. */
+/** Editor design values: a profession added to a wave brings eight men, the first wave comes after ten
+ *  minutes of play and the next every ten minutes, and a set number is three waves. */
 const DEFAULT_MEN = 8;
 const SECONDS_PER_MINUTE = 60;
 const DEFAULT_WAVE_MINUTES = 10;
@@ -37,7 +41,7 @@ const DEFAULT_WAVES = 3;
 /** The fewest waves a set number holds, and the fewest men of a profession a wave brings. */
 const FIRST_WAVE = 1;
 const LEAST_MEN = 1;
-/** A wave waits at least one second: at 0 a repeating wave would come at every check. */
+/** The first wave waits at least one second of play. */
 const LEAST_SECONDS = 1;
 const ENDLESS = 'endless';
 const COUNTED = 'counted';
@@ -61,11 +65,10 @@ export function createWavesForm(ctx: RecipeContext): RecipeView {
   const said = own.waves;
   const minutes = DEFAULT_WAVE_MINUTES * SECONDS_PER_MINUTE;
   const blank = (): Draft => {
-    const job = ctx.choices.soldiers[0]?.slug;
     return {
       attacker: null,
       tribe: null,
-      troops: job === undefined ? [] : [{ slug: job, amount: DEFAULT_MEN }],
+      troops: [],
       spawn: null,
       target: null,
       endless: true,
@@ -76,7 +79,7 @@ export function createWavesForm(ctx: RecipeContext): RecipeView {
   };
   let draft = blank();
   const attacker = (): Seat | null => {
-    const seat = draft.attacker ?? computerSeat(ctx.model, humanSeat(ctx.model));
+    const seat = draft.attacker ?? armedComputerSeat(ctx.model);
     return seated(ctx.model, seat) ? seat : null;
   };
   const tribe = (): string | null => {
@@ -85,8 +88,12 @@ export function createWavesForm(ctx: RecipeContext): RecipeView {
   };
   const men = {
     min: LEAST_MEN,
-    max: largest(slotPick({ list: 'actions', line: blankResult('SetHumanX') }, 'amount')),
+    max: Math.min(
+      MAX_WAVE_MEN,
+      largest(slotPick({ list: 'actions', line: blankResult('SetHumanX') }, 'amount')),
+    ),
   };
+  const crowded = (): boolean => draft.troops.reduce((sum, troop) => sum + troop.amount, 0) > MAX_WAVE_MEN;
   const longest = largest(slotPick({ list: 'conditions', line: blankGoal('TimeGone') }, 'seconds'));
 
   const question = element('div', 'editor-recipe__question');
@@ -195,10 +202,16 @@ export function createWavesForm(ctx: RecipeContext): RecipeView {
     write: (value) => {
       draft.interval = value;
     },
-    min: LEAST_SECONDS,
+    min: MIN_WAVE_SECONDS,
     max: longest,
     clock: true,
   });
+  // Why the interval has a least: what a map holds.
+  interval.element.append(
+    noteLine(formatMessage(said.shortest, { time: clockText(MIN_WAVE_SECONDS), men: MAX_WAVE_MEN })),
+  );
+  const tooMany = element('p', 'editor-fieldnote');
+  write(tooMany, formatMessage(said.tooMany, { max: MAX_WAVE_MEN }));
   const intervalLabel = interval.element.querySelector('.editor-addon__label');
   const grid = element('div', 'editor-addon__grid');
   grid.append(
@@ -212,7 +225,7 @@ export function createWavesForm(ctx: RecipeContext): RecipeView {
     interval.element,
   );
   const root = element('div', 'editor-recipe__fields');
-  root.append(question, grid, troops.element);
+  root.append(question, grid, troops.element, tooMany);
 
   return {
     players: true,
@@ -221,21 +234,23 @@ export function createWavesForm(ctx: RecipeContext): RecipeView {
       for (const control of [attackerField, tribeField, spawn, target, count, waves, first, interval, troops])
         control.show();
       setHidden(waves.element, draft.endless);
+      setHidden(tooMany, !crowded());
       if (intervalLabel !== null) write(intervalLabel, draft.endless ? said.every : said.next);
     },
     focus: () => grid.querySelector<HTMLElement>(`[${KEY_ATTRIBUTE}]`)?.focus(),
     missing() {
       const parts: string[] = [];
       if (attacker() === null || tribe() === null) parts.push(said.parts.attacker);
-      if (draft.troops.length === 0) parts.push(said.parts.troops);
-      if (draft.spawn === null) parts.push(said.parts.spawn);
-      if (draft.target === null) parts.push(said.parts.target);
+      if (draft.troops.length === 0 || crowded()) parts.push(said.parts.troops);
+      if (liveChoice(ctx, draft.spawn) === null) parts.push(said.parts.spawn);
+      if (liveChoice(ctx, draft.target) === null) parts.push(said.parts.target);
       return parts;
     },
     write() {
       const seat = attacker();
       const kind = tribe();
-      const { spawn: from, target: to } = draft;
+      const from = liveChoice(ctx, draft.spawn);
+      const to = liveChoice(ctx, draft.target);
       if (seat === null || kind === null || from === null || to === null)
         throw new Error('rules: the attack waves recipe misses a field');
       return attackWaves(
