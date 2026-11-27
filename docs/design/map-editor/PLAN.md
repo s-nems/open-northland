@@ -541,9 +541,10 @@ the shell rule that a click on a thing opens its stage (the 12 px rule); SPEC.md
 - From M3-05b: the region clipboard belongs to the tab, not the session (`tabClipboard` in
   `view/session.ts`), so it survives opening another map and a reload drops it; its entry names the
   map it was copied on (`RegionSource`, `stages/terrain/region/clipboard.ts`), which the panel shows
-  when another map is open. Between maps a unit keeps its seat number, and `landedRegion`
-  (`terrain/region/plan.ts`) leaves out a unit of a seat the map lacks and clears such a wall's owner;
-  the objects' clipboard can hold the same source and reuse that rule.
+  when another map is open. Between maps a unit keeps its seat number; a paste leaves out a unit of a
+  seat the map lacks and clears such a wall's owner, and `seatsLacking` (`terrain/region/plan.ts`)
+  counts both before the drop, wherever it lands. The objects' clipboard can hold the same source and
+  reuse that rule.
 
 Verify: each move, paste and delete is one undo step; a pasted object off the map is refused with
 its reason; the hit test on a 1000 x 1000 map with dense scenery is measured.

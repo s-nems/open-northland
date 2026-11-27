@@ -459,10 +459,12 @@ is a warning in Sprawdzenie. Mirrors and the
 half turn are exact; the quarter turn resamples and says the shape is stretched: the grid of vertices
 turns clockwise, so columns become rows and each vertex and node keeps its ground and what stands on
 it, while the ground's transitions and hand-picked cells are chosen anew by the rules where it lands;
-two quarter turns are the exact half turn. A region copied on another map names that map in the panel:
-its units, walls and gates go to the players of the same numbers, and a unit of a player the map lacks
-stays behind, which the paste says, as it says of walls left without their owner. A region larger
-than the map says so under the pointer. A selection survives a
+two quarter turns are the exact half turn, and a mirror after a quarter turn mirrors what it shows. A
+road or wall along a slant breaks into pieces under a quarter turn, which the panel says with the
+counts before the paste; nothing repairs it. A region copied on another map names that map in the
+panel: its units, walls and gates go to the players of the same numbers, and a unit of a player the
+map lacks stays behind, which the ghost says before the drop and the paste after it, as both say of
+walls left without their owner. A region larger than the map says so under the pointer. A selection survives a
 tool switch. Layout buttons are disabled until something is copied and say so in their tooltip.
 
 „Wypełnij podłożem…” writes a ground chosen from the palette to exactly the vertices inside the
