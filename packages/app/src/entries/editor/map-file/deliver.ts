@@ -23,6 +23,10 @@ const NOT_IN_FILE_NAMES = new Set(['<', '>', ':', '"', '/', '\\', '|', '?', '*']
 const CONTROL = /\p{Cc}/u;
 
 const allowed = (char: string): boolean => !CONTROL.test(char) && !NOT_IN_FILE_NAMES.has(char);
+/** Names Windows keeps for its devices, which it refuses as a file's name whatever its extension. */
+const DEVICE_NAMES = /^(con|prn|aux|nul|com[1-9]|lpt[1-9])$/i;
+/** What a device's name takes after it, so the file takes the name. */
+const DEVICE_SUFFIX = '_';
 
 /** The name a map's file is offered under: the map's name with what no file system takes left out,
  *  and the draft mark the game lists a draft by. */
@@ -35,7 +39,8 @@ export function mapFileName(name: string | null, draft: boolean, words: EditorMe
     .replace(/^[. ]+|[. ]+$/g, '');
   const pattern = draft ? words.draftName : words.name;
   const encoder = new TextEncoder();
-  const chars = [...(kept === '' ? words.unnamed : kept)];
+  const named = DEVICE_NAMES.test(kept) ? `${kept}${DEVICE_SUFFIX}` : kept;
+  const chars = [...(named === '' ? words.unnamed : named)];
   let offered = formatMessage(pattern, { name: chars.join('') });
   while (encoder.encode(offered).length > MAX_FILE_NAME_BYTES && chars.length > 0) {
     chars.pop();

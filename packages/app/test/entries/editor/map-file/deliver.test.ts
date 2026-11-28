@@ -23,6 +23,10 @@ describe('the name a map’s file is offered under', () => {
     expect(mapFileName('..Wyspa\u0007 Ognia\u0085. ', false, words)).toBe('Wyspa Ognia.zip');
     expect(mapFileName(null, false, words)).toBe('Mapa.zip');
     expect(mapFileName('???', true, words)).toBe('Mapa (wersja robocza).zip');
+    // Windows refuses a device's name for a file, whatever follows the dot.
+    expect(mapFileName('CON', false, words)).toBe('CON_.zip');
+    expect(mapFileName('lpt1', false, words)).toBe('lpt1_.zip');
+    expect(mapFileName('Console', false, words)).toBe('Console.zip');
     // A name is bounded by the bytes a file system counts: two a Cyrillic letter, three a Chinese one.
     const cyrillic = mapFileName('ж'.repeat(300), true, words);
     expect(new TextEncoder().encode(cyrillic).length).toBeLessThanOrEqual(255);
