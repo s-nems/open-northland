@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { backdropDrift } from '../../../src/entries/main-menu/backdrops.js';
-import { rotationOrder } from '../../../src/entries/main-menu/rotation.js';
 import { randomStill } from '../../../src/view/boot/backdrop-stills.js';
+import { backdropDrift } from '../../../src/view/boot/menu-backdrop.js';
+import { rotationOrder } from '../../../src/view/boot/rotation.js';
 
 const POOL = ['01-a.jpg', '02-b.jpg', '03-c.jpg', '04-d.jpg'];
 

@@ -4,6 +4,7 @@ import { messages } from '../../i18n/index.js';
 import { type LaunchEntry, swapToEntry } from '../../launch.js';
 import { abandonNetworkHandover } from '../../net/handover.js';
 import { BRAND_LOGO_STACKED, BRAND_LOGO_STACKED_SIZE } from '../../view/boot/brand-art.js';
+import { mountMenuBackdrop } from '../../view/boot/menu-backdrop.js';
 import { editorEntry, editorReturnOf } from '../../view/editor-address.js';
 import { warmGraphicsInBackground } from '../../view/graphics/shader-warmup.js';
 import { touchOnlyDevice } from '../../view/platform/device-notice.js';
@@ -14,7 +15,6 @@ import { clearPendingLoad } from '../../view/runtime/save-load/pending-store.js'
 import { initialSettingsMemory } from '../../view/settings/page.js';
 import type { MenuSettings } from '../../view/settings/store.js';
 import { targetSearch } from '../../view/target-search.js';
-import { startBackdropRotation } from './backdrops.js';
 import { catalogueScreen } from './catalogue/screen.js';
 import { initialCatalogueMemory } from './catalogue/view.js';
 import { creditsScreen } from './credits.js';
@@ -44,9 +44,6 @@ import { loadScreen } from './saves/load-screen.js';
 import { replaysScreen } from './saves/replays-screen.js';
 import { settingsScreen } from './settings/screen.js';
 import { adoptStoredSettings, menuSettings, onSettingsChange, updateSettings } from './settings/state.js';
-
-/** Grade layers above the scene, bottom to top; the scene layer itself is built as the backdrop host. */
-const OVERLAY_LAYERS = ['tint', 'shade', 'aurora-dusk', 'aurora-blue'] as const;
 
 function navButton(
   item: MainNavItem,
@@ -136,17 +133,9 @@ export async function renderMainMenu(canvas: HTMLCanvasElement, params: URLSearc
   );
   const root = document.createElement('main');
   root.className = 'main-menu';
-  // The scene layer hosts the opening still and the rotating ones above it. The menu draws no GL, so
-  // the shared canvas stays hidden.
-  const sceneLayer = document.createElement('div');
-  sceneLayer.className = 'main-menu__scene';
+  // The menu draws no GL, so the shared canvas stays hidden.
   canvas.hidden = true;
-  root.append(sceneLayer);
-  for (const layer of OVERLAY_LAYERS) {
-    const element = document.createElement('div');
-    element.className = `main-menu__${layer}`;
-    root.append(element);
-  }
+  mountMenuBackdrop(root, scope.signal);
   const content = document.createElement('div');
   content.className = 'main-menu__content';
   root.append(content);
@@ -156,7 +145,6 @@ export async function renderMainMenu(canvas: HTMLCanvasElement, params: URLSearc
   };
   applyUiFactor(menuSettings());
   onSettingsChange(applyUiFactor, scope.signal);
-  void startBackdropRotation(sceneLayer, scope.signal);
   const sound = startMenuMusic(scope.signal);
   const fullscreenPrompt = mountFullscreenPrompt(root, params, scope.signal);
   let disposeScreen = (): void => undefined;

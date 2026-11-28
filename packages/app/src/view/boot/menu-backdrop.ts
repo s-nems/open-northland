@@ -1,24 +1,21 @@
 import { diag } from '../../diag/index.js';
-import {
-  lastShownStill,
-  randomStill,
-  rememberStill,
-  BACKDROP_STILLS as STILLS,
-} from '../../view/boot/backdrop-stills.js';
-import { BRAND_BACKDROP } from '../../view/boot/brand-art.js';
+import { lastShownStill, randomStill, rememberStill, BACKDROP_STILLS as STILLS } from './backdrop-stills.js';
+import { BRAND_BACKDROP } from './brand-art.js';
 import { rotationOrder } from './rotation.js';
 
 /**
- * The menu's settlement backdrop: the bundled stills, one on the scene layer from the first frame and
- * the rest crossfading in above it. Never throws: a still that fails to load leaves the static brand
- * art standing.
+ * The menu's settlement backdrop, which the editor's first screen shows too: the bundled stills, one on
+ * the scene layer from the first frame and the rest crossfading in above it, under the menu's grade.
+ * Never throws: a still that fails to load leaves the static brand art standing.
  */
 
-/** How long one still stays before the next crossfades in; menu.css sizes the matching push-in. */
+/** How long one still stays before the next crossfades in; menu-backdrop.css sizes the matching push-in. */
 const DWELL_MS = 14_000;
-/** How far a still drifts during its push-in, in % of the layer; inside menu.css's 7% zoom overhang
- *  (3.5% a side), so the drift never uncovers an edge. */
+/** How far a still drifts during its push-in, in % of the layer; inside menu-backdrop.css's 7% zoom
+ *  overhang (3.5% a side), so the drift never uncovers an edge. */
 const DRIFT_PERCENT = 2;
+/** Grade layers above the scene, bottom to top; the scene layer itself hosts the stills. */
+const GRADE_LAYERS = ['tint', 'shade', 'aurora-dusk', 'aurora-blue'] as const;
 
 /** A still's drift as CSS percentages, in a direction drawn from `random`. */
 export function backdropDrift(random: () => number): { readonly x: string; readonly y: string } {
@@ -30,10 +27,27 @@ export function backdropDrift(random: () => number): { readonly x: string; reado
 }
 
 /**
- * Resolves once the rotation is running or the degrade path has logged. `signal` ends the rotation,
- * which otherwise keeps swapping stills after the menu leaves for a game.
+ * Puts the backdrop under everything else in `parent` and starts its rotation. `signal` ends the
+ * rotation, which otherwise keeps swapping stills after the screen leaves.
  */
-export async function startBackdropRotation(host: HTMLElement, signal: AbortSignal): Promise<void> {
+export function mountMenuBackdrop(parent: HTMLElement, signal: AbortSignal): void {
+  const backdrop = document.createElement('div');
+  backdrop.className = 'menu-backdrop';
+  backdrop.setAttribute('aria-hidden', 'true');
+  const scene = document.createElement('div');
+  scene.className = 'menu-backdrop__scene';
+  backdrop.append(scene);
+  for (const layer of GRADE_LAYERS) {
+    const grade = document.createElement('div');
+    grade.className = `menu-backdrop__${layer}`;
+    backdrop.append(grade);
+  }
+  parent.prepend(backdrop);
+  void startRotation(scene, signal);
+}
+
+/** Resolves once the rotation is running or the degrade path has logged. */
+async function startRotation(host: HTMLElement, signal: AbortSignal): Promise<void> {
   try {
     const opening = await paintOpening(host);
     if (signal.aborted || (await rotate(host, opening, signal))) return;
@@ -83,8 +97,8 @@ async function rotate(host: HTMLElement, opening: string | null, signal: AbortSi
   if (signal.aborted) return true;
   if (position === order.length) return false;
 
-  // A single still holds the frame. Reduced motion does not stop the rotation: menu.css keeps the
-  // crossfade and drops the push-in.
+  // A single still holds the frame. Reduced motion does not stop the rotation: menu-backdrop.css keeps
+  // the crossfade and drops the push-in.
   if (STILLS.length < 2) return true;
 
   const advance = async (): Promise<void> => {
@@ -104,7 +118,7 @@ async function rotate(host: HTMLElement, opening: string | null, signal: AbortSi
 
 function makeLayer(host: HTMLElement): HTMLDivElement {
   const layer = document.createElement('div');
-  layer.className = 'main-menu__backdrop';
+  layer.className = 'menu-backdrop__still';
   host.append(layer);
   return layer;
 }

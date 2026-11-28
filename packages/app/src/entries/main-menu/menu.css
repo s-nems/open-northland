@@ -1,8 +1,9 @@
 /* The menu's "polar night" look. Sizes marked with --u are
    design pixels at the 1920x1080 reference frame, scaling with viewport height times the player's
    interface scale (--ui-factor, set by the menu from its settings).
-   This file holds the tokens, background layers, the main screen and the controls every sub-screen
-   shares; each sub-screen adds its own sheet (map-select.css, lobby.css, settings.css, credits.css).
+   This file holds the tokens, the main screen and the controls every sub-screen shares; the backdrop
+   is menu-backdrop.css's, and each sub-screen adds its own sheet (map-select.css, lobby.css,
+   settings.css, credits.css).
    The typefaces and their tokens come from fonts.css. */
 
 .main-menu {
@@ -49,63 +50,14 @@
   background: var(--bg-base);
 }
 
-.main-menu__scene,
-.main-menu__tint,
-.main-menu__shade,
 .main-menu__content {
   position: absolute;
   inset: 0;
 }
 
-.main-menu__scene {
-  background: var(--menu-scene-art) center / cover no-repeat;
-  filter: saturate(0.55) brightness(0.5);
-}
-
-/* Two layers alternate so each new still arrives as a fade rather than a cut, and a slow push-in that
-   drifts toward each still's own --drift-x/--drift-y (backdrops.ts) makes the backdrop read as alive.
-   The drift stays inside the zoom's overhang, so no image edge enters the frame. The motion runs longer
-   than the dwell + fade (backdrops.ts DWELL_MS), so it never visibly freezes while a still is on screen. */
-.main-menu__backdrop {
-  position: absolute;
-  inset: 0;
-  background: center / cover no-repeat;
-  opacity: 0;
-  transition: opacity 1600ms ease-out;
-}
-
-.main-menu__backdrop.is-visible {
-  opacity: 1;
-}
-
-.main-menu__backdrop.is-zooming {
-  animation: menu-backdrop-zoom 17s linear forwards;
-  will-change: transform;
-}
-
-@keyframes menu-backdrop-zoom {
-  to {
-    transform: translate(var(--drift-x, 0%), var(--drift-y, 0%)) scale(1.07);
-  }
-}
-
-.main-menu__tint {
-  background: #1f2632;
-  mix-blend-mode: color;
-}
-
-.main-menu__shade {
-  background: linear-gradient(
-    200deg,
-    rgba(12, 20, 32, 0.85) 0%,
-    rgba(16, 29, 44, 0.55) 45%,
-    rgba(20, 38, 54, 0.6) 78%,
-    rgba(9, 15, 22, 0.92) 100%
-  );
-}
-
-/* Sub-screens darken harder for content legibility and keep only the dusk glow. */
-.main-menu.is-sub .main-menu__shade {
+/* Sub-screens darken the backdrop (menu-backdrop.css) harder for content legibility and keep only the
+   dusk glow. */
+.main-menu.is-sub .menu-backdrop__shade {
   background: linear-gradient(
     200deg,
     rgba(12, 20, 32, 0.9) 0%,
@@ -114,21 +66,7 @@
   );
 }
 
-.main-menu__aurora-dusk {
-  position: absolute;
-  left: -10%;
-  top: -16%;
-  width: 80%;
-  height: 64%;
-  background: radial-gradient(
-    ellipse 60% 45% at 55% 45%,
-    rgba(200, 110, 90, 0.16) 0%,
-    rgba(200, 110, 90, 0) 70%
-  );
-  filter: blur(6px);
-}
-
-.main-menu.is-sub .main-menu__aurora-dusk {
+.main-menu.is-sub .menu-backdrop__aurora-dusk {
   background: radial-gradient(
     ellipse 60% 45% at 55% 45%,
     rgba(200, 110, 90, 0.11) 0%,
@@ -136,21 +74,7 @@
   );
 }
 
-.main-menu__aurora-blue {
-  position: absolute;
-  left: 26%;
-  top: -8%;
-  width: 60%;
-  height: 46%;
-  background: radial-gradient(
-    ellipse 55% 40% at 45% 50%,
-    rgba(110, 170, 220, 0.11) 0%,
-    rgba(110, 170, 220, 0) 70%
-  );
-  filter: blur(8px);
-}
-
-.main-menu.is-sub .main-menu__aurora-blue {
+.main-menu.is-sub .menu-backdrop__aurora-blue {
   display: none;
 }
 
@@ -170,11 +94,6 @@
 
 @media (prefers-reduced-motion: reduce) {
   .main-menu__content.is-entering {
-    animation: none;
-  }
-
-  /* The rotation keeps its crossfade (a fade substitutes for movement); only the push-in stops. */
-  .main-menu__backdrop.is-zooming {
     animation: none;
   }
 }
