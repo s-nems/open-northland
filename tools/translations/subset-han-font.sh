@@ -9,7 +9,8 @@
 #
 # The subset keeps GB 2312 and every Big5 hanzi, CJK Symbols and Punctuation (U+3000-303F), the
 # katakana middle dot U+30FB, Halfwidth and Fullwidth Forms (U+FF00-FFEF), and every Han-script code
-# point (U+2E80-9FFF, U+F900-FAFF, U+20000-2FFFF) used by translations/**/*.json or the app catalogs.
+# point (U+2E80-9FFF, U+F900-FAFF, U+20000-2FFFF) used by translations/**/*.json, the app catalogs or
+# the app's Chinese folders (the editor's words and the Knowledge articles).
 # Hinting stays; the vertical metrics tables vhea, vmtx and VORG go.
 set -eu
 
@@ -20,6 +21,8 @@ fi
 SRC=$1
 OUT=packages/app/public/fonts
 CATALOGS=packages/app/src/i18n/catalogs
+# The same folders as APP_CHINESE_DIRS in tools/translations/src/audit.ts.
+CHINESE_DIRS="packages/app/src/i18n/editor/chs packages/app/src/i18n/editor/cht packages/app/src/i18n/knowledge/chs packages/app/src/i18n/knowledge/cht"
 for f in "$SRC/NotoSansSC-Regular.otf" "$SRC/NotoSansSC-Bold.otf"; do
   [ -f "$f" ] || { echo "missing $f" >&2; exit 1; }
 done
@@ -28,10 +31,11 @@ done
 WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT
 
-uv run --quiet --with fonttools --with brotli python -I - translations "$CATALOGS" > "$WORK/unicodes.txt" <<'PY'
+# shellcheck disable=SC2086 # CHINESE_DIRS splits into one argument per folder
+uv run --quiet --with fonttools --with brotli python -I - translations "$CATALOGS" $CHINESE_DIRS > "$WORK/unicodes.txt" <<'PY'
 import glob, json, sys
 
-translations, catalogs = sys.argv[1], sys.argv[2]
+translations, catalogs, chinese_dirs = sys.argv[1], sys.argv[2], sys.argv[3:]
 HAN = ((0x2E80, 0x9FFF), (0xF900, 0xFAFF), (0x20000, 0x2FFFF))
 # Code points kept whatever the text uses: CJK punctuation, the katakana middle dot, full-width forms.
 FIXED = ((0x3000, 0x303F), (0x30FB, 0x30FB), (0xFF00, 0xFFEF))
@@ -70,7 +74,10 @@ texts = []
 for path in sorted(glob.glob(f'{translations}/**/*.json', recursive=True)):
     with open(path, encoding='utf-8') as f:
         texts.extend(strings(json.load(f)))
-for path in sorted(glob.glob(f'{catalogs}/*.ts')):
+sources = sorted(glob.glob(f'{catalogs}/*.ts'))
+for folder in chinese_dirs:
+    sources += sorted(glob.glob(f'{folder}/**/*.ts', recursive=True))
+for path in sources:
     with open(path, encoding='utf-8') as f:
         texts.append(f.read())
 for text in texts:

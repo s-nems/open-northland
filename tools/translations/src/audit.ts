@@ -603,6 +603,15 @@ export const HAN_FONT_SUBSET_SCRIPT = 'tools/translations/subset-han-font.sh';
 /** The app's string catalogs, of which the Chinese ones are named `chs-*.ts` and `cht-*.ts`. */
 export const APP_CATALOG_DIR = 'packages/app/src/i18n/catalogs';
 const CHINESE_CATALOG = /^ch[st]-.*\.ts$/;
+/** The app's folders that hold only Chinese text, every `.ts` file in them: the editor's words and the
+ *  Knowledge articles. The subset script reads the same folders. */
+export const APP_CHINESE_DIRS: readonly string[] = [
+  'packages/app/src/i18n/editor/chs',
+  'packages/app/src/i18n/editor/cht',
+  'packages/app/src/i18n/knowledge/chs',
+  'packages/app/src/i18n/knowledge/cht',
+];
+const SOURCE_EXTENSION = '.ts';
 /** The Han-script blocks the subset script keeps when the text uses them: CJK radicals through the
  *  unified ideographs, compatibility ideographs, and the supplementary ideographic plane. */
 const HAN_RANGES: readonly (readonly [number, number])[] = [
@@ -622,9 +631,9 @@ function* jsonStrings(value: unknown): Generator<string> {
 }
 
 /**
- * One error per Han-script code point that the overlay values under `repoRoot`'s `translations/` or
- * its Chinese app catalogs use and `covered` lacks, naming the first file, repository-relative, that
- * uses it. A file that does not parse is left to the layout check.
+ * One error per Han-script code point that the overlay values under `repoRoot`'s `translations/`, its
+ * Chinese app catalogs or the files of `APP_CHINESE_DIRS` use and `covered` lacks, naming the first
+ * file, repository-relative, that uses it. A file that does not parse is left to the layout check.
  */
 export async function auditHanCoverage(
   repoRoot: string,
@@ -657,6 +666,13 @@ export async function auditHanCoverage(
     .sort();
   for (const name of catalogs)
     scan(`${APP_CATALOG_DIR}/${name}`, await readFile(join(repoRoot, APP_CATALOG_DIR, name), 'utf8'));
+  for (const dir of APP_CHINESE_DIRS) {
+    const sources = (await readdir(join(repoRoot, dir), { recursive: true }))
+      .filter((path) => path.endsWith(SOURCE_EXTENSION))
+      .sort();
+    for (const path of sources)
+      scan(`${dir}/${path.split(sep).join('/')}`, await readFile(join(repoRoot, dir, path), 'utf8'));
+  }
   return [...firstUse]
     .filter(([codePoint]) => !covered.has(codePoint))
     .sort(([a], [b]) => a - b)

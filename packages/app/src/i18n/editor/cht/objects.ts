@@ -172,8 +172,8 @@ export const objects = {
       },
       game: {
         label: '野生獵物',
-        tip: '麅子、鹿、野豬和野兔的獸群，每十幾格一群，放在動物能走到的地方。',
-        words: '獵物 動物 狩獵 麅子 鹿 野豬 野兔',
+        tip: '狍子、鹿、野豬和野兔的獸群，每十幾格一群，放在動物能走到的地方。',
+        words: '獵物 動物 狩獵 狍子 鹿 野豬 野兔',
         count: { one: '{count} 群', few: '{count} 群', many: '{count} 群' },
         things: '獸群',
       },

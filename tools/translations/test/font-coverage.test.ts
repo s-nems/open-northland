@@ -3,7 +3,13 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { APP_CATALOG_DIR, auditHanCoverage, HAN_FONT, HAN_FONT_SUBSET_SCRIPT } from '../src/audit.js';
+import {
+  APP_CATALOG_DIR,
+  APP_CHINESE_DIRS,
+  auditHanCoverage,
+  HAN_FONT,
+  HAN_FONT_SUBSET_SCRIPT,
+} from '../src/audit.js';
 import { woff2CodePoints } from '../src/font-coverage.js';
 
 const REPO_ROOT = fileURLToPath(new URL('../../../', import.meta.url));
@@ -28,7 +34,8 @@ describe('auditHanCoverage', () => {
 
   beforeEach(async () => {
     repo = await mkdtemp(join(tmpdir(), 'han-coverage-'));
-    await mkdir(join(repo, APP_CATALOG_DIR), { recursive: true });
+    for (const dir of ['translations', APP_CATALOG_DIR, ...APP_CHINESE_DIRS])
+      await mkdir(join(repo, dir), { recursive: true });
   });
 
   afterEach(async () => {
@@ -58,6 +65,25 @@ describe('auditHanCoverage', () => {
       { file: `${APP_CATALOG_DIR}/cht-game.ts`, message: expect.stringContaining('U+89B7 覷') },
       { file: 'translations/cht/maps/b.json', message: expect.stringContaining('U+994B 饋') },
     ]);
+  });
+
+  it("reads every source file of the app's Chinese folders, nested ones too", async () => {
+    // One ideograph per folder that `covered` lacks (麅 and the ones after it), so each finding names its folder.
+    const firstUncovered = 0x9e85;
+    const used = APP_CHINESE_DIRS.map((dir, index) => ({ dir, codePoint: firstUncovered + index }));
+    for (const { dir, codePoint } of used) {
+      await put(
+        `${dir}/nested/words.ts`,
+        `export const w = { tip: '木头 ${String.fromCodePoint(codePoint)}' };`,
+      );
+      await put(`${dir}/notes.md`, '饋');
+    }
+    expect(await auditHanCoverage(repo, covered)).toEqual(
+      used.map(({ dir, codePoint }) => ({
+        file: `${dir}/nested/words.ts`,
+        message: expect.stringContaining(`U+${codePoint.toString(16).toUpperCase()}`),
+      })),
+    );
   });
 
   it('ignores non-Han text, other catalogs, JSON keys and files that do not parse', async () => {
