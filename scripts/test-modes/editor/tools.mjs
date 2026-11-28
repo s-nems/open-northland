@@ -36,6 +36,11 @@ async function toolWords() {
   };
 }
 
+/** Whether the interface scale of the editor's plane is `was`, as `want` says. */
+const scaleIs = ({ was, want }) =>
+  (Number(getComputedStyle(document.querySelector('.on-hud.editor')).getPropertyValue('--hud-scale')) ===
+    was) ===
+  want;
 /** The interface scale of the editor's plane. */
 const hudScale = () =>
   Number(
@@ -172,27 +177,11 @@ export async function passMenu(pass) {
   await set(
     factor + (factor + SCALE_STEP <= Number(await slider.getAttribute('max')) ? SCALE_STEP : -SCALE_STEP),
   );
-  if (
-    !(await holdsSoon(
-      page,
-      ([read, was]) =>
-        Number(getComputedStyle(document.querySelector('.on-hud.editor')).getPropertyValue('--hud-scale')) !==
-        was,
-      [null, before],
-    ))
-  )
+  if (!(await holdsSoon(page, scaleIs, { was: before, want: false })))
     fail('menu: a new interface scale does not reach the editor at once');
   await shot('menu-settings');
   await set(factor);
-  if (
-    !(await holdsSoon(
-      page,
-      (was) =>
-        Number(getComputedStyle(document.querySelector('.on-hud.editor')).getPropertyValue('--hud-scale')) ===
-        was,
-      before,
-    ))
-  )
+  if (!(await holdsSoon(page, scaleIs, { was: before, want: true })))
     fail('menu: the interface scale did not come back');
   // Esc steps back to the menu, then closes it, and the keyboard returns to the gear.
   await page.keyboard.press('Escape');

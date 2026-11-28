@@ -30,7 +30,7 @@ async function openedMenu() {
   });
   return { menu, asked, editor };
 }
-const escape = (): void => {
+const pressEscape = (): void => {
   document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
 };
 const action = (label: string): HTMLButtonElement | undefined =>
@@ -52,7 +52,7 @@ describe('the editor’s menu', () => {
     window.addEventListener('keydown', () => {
       reached = true;
     });
-    escape();
+    pressEscape();
     expect([menu.isOpen(), editor.inert === true, document.activeElement, reached]).toEqual([
       false,
       false,
@@ -69,9 +69,9 @@ describe('the editor’s menu', () => {
     const tabs = [...document.querySelectorAll('.main-menu__settings-tab')].map((tab) => tab.textContent);
     expect(tabs).toEqual(['Grafika', 'Rozgrywka']);
     expect(document.querySelector('[data-settings-focus="selection-style:0"]')).toBeNull();
-    escape();
+    pressEscape();
     expect([menu.isOpen(), asked.at(-1)]).toEqual([true, 'settings left']);
-    escape();
+    pressEscape();
     expect(menu.isOpen()).toBe(false);
   });
 
