@@ -562,7 +562,7 @@ export const terrain = {
         'die Belagerung: Sie schaltet sich ab, weil ihre Festung oder jedes Ziel im abgeschnittenen Teil liegt',
       siegeTargets: 'Ziele der Belagerung',
       siegeLandings: 'Landungen der Belagerung vom Meer',
-      siegePorters: 'die Fahne der Träger der Belagerung',
+      siegePorters: 'die Arbeitsfahne der Träger der Belagerung',
       heroes: 'Helden',
       heroesOff: 'Helden: alle, also schaltet sich der Zusatz ab',
       views: {
