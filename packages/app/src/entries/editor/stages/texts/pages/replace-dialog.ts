@@ -64,6 +64,7 @@ export function openPageReplaceDialog(deps: PageReplaceDialogDeps): EditorDialog
       cancel: words.cancel,
       primary: { label: words.confirm, run: deps.confirm },
       startOn: 'cancel',
+      danger: true,
     },
   });
   const kept = KEPT.filter((part) => keeps[part]).map((part) => words.kept[part]);
