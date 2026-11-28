@@ -16,29 +16,29 @@ export const check = {
     blocks: { title: 'Blocca il gioco', note: 'Il gioco non caricherà la mappa finché non lo correggi.' },
     warning: {
       title: 'Da controllare',
-      note: 'Il gioco carica la mappa. Se deve essere così, segna la nota come voluta.',
+      note: "Il gioco carica la mappa. Se deve essere così, segna l'avviso con «Va bene così».",
     },
     todo: {
       title: 'Da fare prima della prima partita',
       note: 'Non sono errori, solo i prossimi passi di una nuova mappa.',
     },
-    intended: { title: 'Volute', note: 'Non contano come note. Il segno è salvato nella mappa.' },
+    intended: { title: 'Voluti', note: 'Non contano come avvisi. Il segno è salvato nella mappa.' },
   },
   sectionLabel: '{title}: {count}',
   stage: 'fase {stage}',
   intended: 'Va bene così',
-  intendedAll: 'Va bene così (tutte)',
-  intendedTip: 'Resta nella lista, attenuata, e non conta più come nota',
+  intendedAll: 'Va bene così (tutti)',
+  intendedTip: 'Resta nella lista, attenuato, e non conta più come avviso',
   intendedAllTip:
-    'Segna tutte queste note insieme. Restano nella lista, attenuate, e non contano più come note',
+    'Segna tutti questi avvisi insieme. Restano nella lista, attenuati, e non contano più come avvisi',
   unmark: 'Togli il segno',
-  unmarkAll: 'Togli i segni (tutte)',
-  showEach: 'Mostra ciascuna ({count})',
+  unmarkAll: 'Togli i segni (tutti)',
+  showEach: 'Mostrali uno per uno ({count})',
   foldEach: 'Chiudi la lista',
   clear: 'Niente da correggere. La mappa è pronta per giocare.',
   trail: 'Verifica {at} di {count}',
   trailFixed: 'Verifica: corretto, {count} nella lista',
-  trailIntended: 'Verifica: voluta, {count} nella lista',
+  trailIntended: 'Verifica: voluto, {count} nella lista',
   jumped: '{at} di {count}: {problem}',
   jumpedNoPlace: '{at} di {count}: {problem} (senza posto sulla mappa)',
   backToList: 'Torna alla lista',
@@ -46,9 +46,9 @@ export const check = {
   foot: {
     note: 'Un file con la mappa, da mandare a qualcuno o da tenere come copia. In una stanza non serve mandarlo: la stanza passa da sé la mappa ai giocatori.',
     draftNote: {
-      one: "Salvare su file funziona sempre. Ora nasce una bozza: l'editor la apre, e il gioco la mostra nell'elenco in grigio con il motivo, perché {count} problema impedisce di giocare.",
-      few: "Salvare su file funziona sempre. Ora nasce una bozza: l'editor la apre, e il gioco la mostra nell'elenco in grigio con il motivo, perché {count} problemi impediscono di giocare.",
-      many: "Salvare su file funziona sempre. Ora nasce una bozza: l'editor la apre, e il gioco la mostra nell'elenco in grigio con il motivo, perché {count} problemi impediscono di giocare.",
+      one: "Salvare su file funziona sempre. Ora nasce una bozza: l'editor la apre, e il gioco la mostra nell'elenco in grigio con il motivo, perché {count} problema blocca il gioco.",
+      few: "Salvare su file funziona sempre. Ora nasce una bozza: l'editor la apre, e il gioco la mostra nell'elenco in grigio con il motivo, perché {count} problemi bloccano il gioco.",
+      many: "Salvare su file funziona sempre. Ora nasce una bozza: l'editor la apre, e il gioco la mostra nell'elenco in grigio con il motivo, perché {count} problemi bloccano il gioco.",
     },
     save: 'Salva su file',
     saveDraft: 'Salva su file (bozza)',
@@ -63,7 +63,7 @@ export const check = {
   notRun:
     "Il controllo se il gioco carica la mappa non è partito. L'elenco mostra ciò che l'editor ha controllato da sé; riproverà dopo la prossima modifica.",
   omitted:
-    "Il gioco ha elencato solo una parte delle note (ne ha tralasciate almeno {count}). Correggi quelle dell'elenco e appariranno le successive.",
+    "Il gioco ha elencato solo una parte degli avvisi (ne ha tralasciati almeno {count}). Correggi quelli dell'elenco e appariranno i successivi.",
   fix: {
     rule: 'Apri la regola #{number}',
     namedRule: 'Apri la regola #{number} «{label}»',
@@ -160,9 +160,9 @@ export const check = {
         many: '{count} azioni di regole sono scritte in un modo che il gioco non capisce. Il gioco non ne fa nulla.',
       },
       repeatWithoutPause: {
-        one: '{count} regola si ripete senza una pausa propria, quindi agisce ogni pochi secondi finché le sue condizioni valgono.',
-        few: '{count} regole si ripetono senza una pausa propria, quindi agiscono ogni pochi secondi finché le loro condizioni valgono.',
-        many: '{count} regole si ripetono senza una pausa propria, quindi agiscono ogni pochi secondi finché le loro condizioni valgono.',
+        one: '{count} regola si ripete senza una pausa propria, quindi scatta ogni pochi secondi finché le sue condizioni valgono.',
+        few: '{count} regole si ripetono senza una pausa propria, quindi scattano ogni pochi secondi finché le loro condizioni valgono.',
+        many: '{count} regole si ripetono senza una pausa propria, quindi scattano ogni pochi secondi finché le loro condizioni valgono.',
       },
       wildSeatUnread: {
         one: "In {count} riga di regola c'è «selvatici» dove il gioco legge solo i giocatori della mappa: quella riga non fa nulla.",
@@ -188,9 +188,9 @@ export const check = {
       endingOutdated:
         'Le regole della fine della partita sono state scritte per un altro tipo di mappa o per altri giocatori di quelli che la mappa ha ora: scegli di nuovo la fine.',
       neverSwitchedOn: {
-        one: "{count} regola è spenta all'inizio e nessun'altra regola la accende: non scatta mai.",
-        few: "{count} regole sono spente all'inizio e nessun'altra regola le accende: non scattano mai.",
-        many: "{count} regole sono spente all'inizio e nessun'altra regola le accende: non scattano mai.",
+        one: "{count} regola è spenta all'inizio e nessun'altra regola la attiva: non scatta mai.",
+        few: "{count} regole sono spente all'inizio e nessun'altra regola le attiva: non scattano mai.",
+        many: "{count} regole sono spente all'inizio e nessun'altra regola le attiva: non scattano mai.",
       },
       anyWithoutConditions: {
         one: '{count} regola aspetta «una qualsiasi delle condizioni» e non ne ha: non scatta mai.',
@@ -253,11 +253,11 @@ export const check = {
     },
     terrain: {
       unknownMaterial:
-        "La mappa nomina il terreno «{name}», che questa versione del gioco non conosce: l'editor non sceglie per esso motivi né transizioni.",
+        "La mappa nomina il suolo «{name}», che questa versione del gioco non conosce: l'editor non sceglie per esso motivi né raccordi.",
       unknownPattern:
-        'La mappa usa il motivo di terreno «{name}», che questa versione del gioco non conosce: il gioco mostra quelle caselle diversamente, e vi si cammina come su terra normale.',
+        'La mappa usa il motivo di suolo «{name}», che questa versione del gioco non conosce: il gioco mostra quelle caselle diversamente, e vi si cammina come su terra normale.',
       unknownTransition:
-        'La mappa usa la transizione di terreno «{name}», che questa versione del gioco non conosce: il gioco non la disegna.',
+        'La mappa usa il raccordo tra suoli «{name}», che questa versione del gioco non conosce: il gioco non lo disegna.',
     },
     objects: {
       unknownObjectType:

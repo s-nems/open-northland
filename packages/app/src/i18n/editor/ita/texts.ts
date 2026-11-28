@@ -184,7 +184,7 @@ export const texts = {
         pictures: counted('{count} altra immagine sparisce', '{count} altre immagini spariscono'),
         recordings: counted(
           '{count} altra registrazione del narratore lascia la pagina',
-          '{count} altre registrazioni della voce lasciano la pagina',
+          '{count} altre registrazioni del narratore lasciano la pagina',
         ),
         headings: counted(
           '{count} altro titolo diventa testo semplice',

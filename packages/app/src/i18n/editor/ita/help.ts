@@ -83,7 +83,7 @@ export const help = {
     },
   },
   stagesIntro:
-    'Una mappa si fa in sei fasi, nell’ordine delle schede. Il segno su una scheda dice se la fase ha note o blocca il gioco.',
+    'Una mappa si fa in sei fasi, nell’ordine delle schede. Il segno su una scheda dice se la fase ha avvisi o blocca il gioco.',
   stages: {
     terrain:
       'Dipingi suolo, acqua, tinte e strade. «Alza», «Abbassa», «Leviga» e «Imposta altezza» modellano il terreno, «Area meteo» disegna il tempo con cui la mappa comincia; «Irregolarità» alza e abbassa il terreno secondo un motivo che vedi e cambi: il motivo fissa la forma, e ogni pennellata lo aggiunge ancora. Rive e raccordi tra i suoli si formano da soli; «Ritocca casella» li cambia a mano in una casella. «Seleziona» prende un rettangolo della mappa: lo copi, lo tagli, lo sposti (D) e lo incolli, anche specchiato in orizzontale (X) o in verticale (Y), ruotato di 180° (O) o di 90° (Maiusc + O). Un quarto di giro allunga la forma, perché la griglia della mappa non è quadrata, e mura e strade in diagonale si spezzano: il pannello lo dice prima dell’incolla. Una parte copiata resta quando apri un’altra mappa nella stessa finestra, così la incolli anche lì; unità, mura e porte vanno ai giocatori con gli stessi numeri. «Dimensione» nella barra in basso cambia la dimensione della mappa. Sotto i pulsanti di «Seleziona» riempi la selezione con un suolo o un’altezza, e «Sostituisci suolo…» scambia un suolo con un altro nella selezione o, senza selezione, su tutta la mappa.',
@@ -96,7 +96,7 @@ export const help = {
     texts:
       'Nome e descrizione della mappa, i testi di regole e obiettivi, le pagine del briefing, immagini e registrazioni. Ogni testo può avere più lingue; l’editor mostra quali traduzioni mancano.',
     check:
-      'Che cosa blocca il gioco e che cosa va controllato. Ogni riga porta dove lo correggi; F8 passa alla successiva. Una nota che deve restare si segna «Va bene così». In fondo c’è «Salva su file».',
+      'Che cosa blocca il gioco e che cosa va controllato. Ogni riga porta dove lo correggi; F8 passa alla successiva. Un avviso che deve restare si segna «Va bene così». In fondo c’è «Salva su file».',
   },
   maps: {
     library: {

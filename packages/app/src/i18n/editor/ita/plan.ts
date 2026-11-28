@@ -4,13 +4,13 @@ import type { EditorMessages } from '../eng/index.js';
 export const planVocabulary = {
   conditions: {
     true: 'sempre',
-    onTime: "dall'inizio della mappa è passato {ticks}",
+    onTime: "dall'inizio della mappa sono trascorsi {ticks}",
     onTimer:
       'prima non soddisfatta per {delayTicks}, poi a turno: soddisfatta per {activeTicks}, non soddisfatta per {inactiveTicks}',
     onConditions: '{mode}: {slots}',
     onConditionChangeDelayed: {
-      activation: 'è passato {delayTicks} da quando {source} è diventata soddisfatta',
-      deactivation: 'è passato {delayTicks} da quando {source} non è più soddisfatta',
+      activation: 'sono trascorsi {delayTicks} da quando {source} è diventata soddisfatta',
+      deactivation: 'sono trascorsi {delayTicks} da quando {source} non è più soddisfatta',
     },
     onDiplomacyChange: 'il giocatore {from} ha un atteggiamento {stance} verso il giocatore {to}',
     onCreatureInRange: {
