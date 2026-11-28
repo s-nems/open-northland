@@ -1,10 +1,11 @@
 // The Obiekty stage's buildings and people in the editor pass: with „Postaw” on „Budynki i ludzie” a
 // house and a woman placed for the map's first player, each undone and redone; „Zaznacz” selects the
-// house, gives it to the next player and moves it by its position; „Gumka” on „Budynki i ludzie” takes
-// the woman off; then every step of the part is undone, so the stages after it find the map as it was.
+// house, gives it to the next player, moves it by its position and drags it, never drawn on both
+// nodes; „Gumka” on „Budynki i ludzie” takes the woman off; then every step of the part is undone, so the
+// stages after it find the map as it was.
 import { CHIP, findNode, SHOWN_PICKER } from './objects.mjs';
 import { boxOf, frames, pointOfNode } from './page.mjs';
-import { holdsSoon, keyboardStays, undoRedo } from './steps.mjs';
+import { DRAG_STEPS, holdsSoon, idle, keyboardStays, undoRedo } from './steps.mjs';
 
 const PLACE_TOOL = 1;
 const SELECT_TOOL = 2;
@@ -12,8 +13,16 @@ const ERASE_TOOL = 3;
 /** What search finds the house and the woman by: their content slugs, which no language names. */
 const HOUSE_SEARCH = 'home level 00';
 const WOMAN_SEARCH = 'woman';
-/** Nodes east the house is moved by its position field. */
+/** Nodes east the house is moved by its position field, then away by a drag of „Zaznacz”. */
 const MOVE_NODES = 4;
+const DRAG_NODES = 4;
+/** The ways a drag of the house is tried in, as node steps: west, east, down and up the view. */
+const DRAG_WAYS = [
+  [-1, 0],
+  [1, 0],
+  [0, 1],
+  [0, -1],
+];
 /** Undo steps the part takes back at most. */
 const MOST_STEPS = 20;
 
@@ -39,6 +48,64 @@ const unitHeld = ({ id, fields, want }) => {
   const held = unit !== undefined && Object.entries(fields).every(([key, value]) => unit[key] === value);
   return held === want;
 };
+
+/** How the view draws the units of two nodes, `from` and `to`, sampled each frame until
+ *  {@link stopWatching}. */
+const watchNodes = ({ from, to }) => {
+  const debug = window.__opennorthlandEditor;
+  const watch = { frames: [], on: true };
+  const sample = () => {
+    if (!watch.on) return;
+    watch.frames.push([debug.unitsAt(from.hx, from.hy), debug.unitsAt(to.hx, to.hy)]);
+    requestAnimationFrame(sample);
+  };
+  requestAnimationFrame(sample);
+  window.__editorPassWatch = watch;
+};
+
+/** The frames {@link watchNodes} sampled. */
+const stopWatching = () => {
+  const watch = window.__editorPassWatch;
+  watch.on = false;
+  return watch.frames;
+};
+
+/** Where unit `id` stands now. */
+const standing = (id) => {
+  const unit = window.__opennorthlandEditor.model.main.script.units.find((each) => each.id === id);
+  return unit === undefined ? null : { hx: unit.hx, hy: unit.hy };
+};
+
+/** Drag the selected house `id` by „Zaznacz” {@link DRAG_NODES} nodes, the first way of
+ *  {@link DRAG_WAYS} whose node is in view and takes it: until the world is rebuilt every frame draws it
+ *  on one of the two nodes only, and then on the new one. A house no way takes is noted, not failed. */
+async function dragHouse({ page, fail, result }, view, id) {
+  for (const [dx, dy] of DRAG_WAYS) {
+    const from = await page.evaluate(standing, id);
+    if (from === null) return;
+    const to = { hx: from.hx + dx * DRAG_NODES, hy: from.hy + dy * DRAG_NODES };
+    const [start, end] = [await pointOfNode(page, view, from), await pointOfNode(page, view, to)];
+    if (start === null || end === null) continue;
+    await page.evaluate(watchNodes, { from, to });
+    await page.mouse.move(start.x, start.y);
+    await page.mouse.down();
+    await page.mouse.move(end.x, end.y, { steps: DRAG_STEPS });
+    await page.mouse.up();
+    const dragged = await holdsSoon(page, unitHeld, { id, fields: to, want: true });
+    if (dragged) await idle(page);
+    const watched = await page.evaluate(stopWatching);
+    if (!dragged) continue;
+    const twice = watched.filter(
+      ([there, here]) => there.entities + there.held + here.entities + here.held > 1,
+    );
+    if (twice.length > 0) fail(`owned: the dragged house was drawn on both nodes in ${twice.length} frames`);
+    const [, last] = watched.at(-1) ?? [];
+    if (last?.entities !== 1) fail('owned: the dragged house is not drawn on its new node');
+    await keyboardStays(page, fail, 'owned: the drag');
+    return;
+  }
+  result.warnings.push('owned: no drag of the house landed on a node in view that takes it');
+}
 
 /** Choose the kind search finds first for `query` in the catalogue of „Postaw”. */
 async function chooseFound(page, query) {
@@ -147,6 +214,7 @@ export async function passOwned(pass) {
       const moved = await holdsSoon(page, unitHeld, { id: house.unit.id, fields: { hx }, want: true });
       const said = (await props.locator('[role="status"]:visible').allTextContents()).join(' ');
       if (!moved && said.trim() === '') fail('owned: a typed position neither moved the house nor said why');
+      await dragHouse(pass, view, house.unit.id);
       await keyboardStays(page, fail, 'owned: the house’s properties');
     }
   }
