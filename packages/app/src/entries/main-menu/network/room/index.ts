@@ -1,6 +1,7 @@
 import { type ChatLine, MAX_CHAT_LENGTH, type RoomView } from '@open-northland/net-protocol';
 import { quietTextField } from '../../../../hud/dom/parts/text-field.js';
 import { formatClockTime, formatMessage, messages } from '../../../../i18n/index.js';
+import { nickColor, seatColorOf } from '../../../../net/nick-color.js';
 import { compatibilityIssueText } from '../../../../net/relay-reason.js';
 import { node } from '../../dom.js';
 import { createMapDetailsCard } from '../../map-select/card.js';
@@ -171,14 +172,14 @@ export function mountNetworkRoom(deps: NetworkRoomDeps) {
     observeChat(line: ChatLine): void {
       const atEnd = log.scrollHeight - log.scrollTop - log.clientHeight < 32;
       chatEmpty.hidden = true;
-      log.append(chatRow(line));
+      log.append(chatRow(line, current));
       while (log.childElementCount > CHAT_LOG_LINES) log.firstElementChild?.remove();
       if (atEnd || line.from === client.nick) log.scrollTop = log.scrollHeight;
     },
     /** The room's whole log as the relay replays it to a member entering or returning. */
     showChat(lines: readonly ChatLine[]): void {
       chatEmpty.hidden = lines.length > 0;
-      log.replaceChildren(...lines.slice(-CHAT_LOG_LINES).map(chatRow));
+      log.replaceChildren(...lines.slice(-CHAT_LOG_LINES).map((line) => chatRow(line, current)));
       log.scrollTop = log.scrollHeight;
     },
     rejected(of: string): void {
@@ -197,14 +198,14 @@ export function mountNetworkRoom(deps: NetworkRoomDeps) {
   };
 }
 
-function chatRow(line: ChatLine): HTMLElement {
+/** A line with its nick in the colour of the seat the speaker holds in `room` as the line is drawn. */
+function chatRow(line: ChatLine, room: RoomView | null): HTMLElement {
   const row = node('p');
   const time = node('time', 'network-room__chat-time', formatClockTime(line.at));
   time.setAttribute('datetime', new Date(line.at).toISOString());
-  row.append(
-    time,
-    nickWithFlag('strong', '', `${line.from}: `, line.flag),
-    document.createTextNode(line.text),
-  );
+  const nick = nickWithFlag('strong', '', `${line.from}: `, line.flag);
+  const seat = seatColorOf(room, line.from);
+  if (seat !== null) nick.style.color = nickColor(seat, 'dark');
+  row.append(time, nick, document.createTextNode(line.text));
   return row;
 }

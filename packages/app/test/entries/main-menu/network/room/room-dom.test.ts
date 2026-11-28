@@ -3,6 +3,7 @@ import { MAP_TYPE } from '@open-northland/data';
 import { NO_RULE_OVERRIDES } from '@open-northland/lockstep';
 import { PROTOCOL_VERSION, type RoomView } from '@open-northland/net-protocol';
 import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest';
+import { playerSwatchHex } from '../../../../../src/catalog/roster.js';
 import { type MapSelectItem, mapItem } from '../../../../../src/entries/main-menu/map-select/model.js';
 import { BAN_CONFIRM_MS } from '../../../../../src/entries/main-menu/network/room/ban-member.js';
 import {
@@ -10,6 +11,7 @@ import {
   type NetworkRoomDeps,
 } from '../../../../../src/entries/main-menu/network/room/index.js';
 import { formatClockTime, formatMessage, messages } from '../../../../../src/i18n/index.js';
+import { nickColor } from '../../../../../src/net/nick-color.js';
 import { TINY_FINGERPRINT } from '../../../../support/catalog-maps.js';
 
 const mounted: Array<ReturnType<typeof mountNetworkRoom>> = [];
@@ -613,6 +615,31 @@ describe('room guidance and chat', () => {
     input.value = 'Offline';
     form.dispatchEvent(new Event('submit', { cancelable: true }));
     expect(client.say).toHaveBeenCalledTimes(1);
+  });
+
+  it('draws a seated speaker’s nick in the seat’s colour and an observer’s in the chat’s own', () => {
+    const view = lobby();
+    const [astrid] = view.members;
+    const [seat] = view.seats;
+    if (astrid === undefined || seat === undefined) throw new Error('missing fixture member or seat');
+    const { room } = mount();
+    room.update(
+      {
+        ...view,
+        members: [
+          { ...astrid, seat: seat.player },
+          { ...astrid, nick: 'Guest' },
+        ],
+      },
+      true,
+    );
+    room.observeChat({ from: 'Astrid', text: 'gl hf', at: 0, tick: null });
+    room.observeChat({ from: 'Guest', text: 'hi', at: 0, tick: null });
+    // The DOM's own spelling of the colour, to compare against what it holds.
+    const probe = document.createElement('b');
+    probe.style.color = nickColor(playerSwatchHex(seat.color), 'dark');
+    const nicks = [...room.element.querySelectorAll<HTMLElement>('[role="log"] strong')];
+    expect(nicks.map((nick) => nick.style.color)).toEqual([probe.style.color, '']);
   });
 });
 

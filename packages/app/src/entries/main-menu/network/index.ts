@@ -289,11 +289,12 @@ export function networkScreen(
     roomHost.replaceChildren(shown.element);
     shown.element.tabIndex = -1;
     shown.element.focus();
-    shown.showChat(current.client.chat);
     browser.hidden = true;
     head.hidden = true;
     status.textContent = '';
+    // The room first, so the replayed lines take their speakers' seat colours.
     shown.update(view, current.connected);
+    shown.showChat(current.client.chat);
     assets?.observe(view);
     sync();
   }

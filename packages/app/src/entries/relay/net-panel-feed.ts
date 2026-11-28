@@ -22,6 +22,7 @@ import type {
 } from '../../hud/network/model.js';
 import { messages, tribeName } from '../../i18n/index.js';
 import type { KickTally, RelayClientMirror } from '../../net/net-worker-client.js';
+import { seatColorOf } from '../../net/nick-color.js';
 import { relayCloseText } from '../../net/relay-reason.js';
 import type { LinkReport } from '../../session/worker/net-protocol.js';
 import type { NetReadout } from '../../view/net/readout.js';
@@ -203,8 +204,13 @@ export function createRelayPanelFeed(deps: RelayPanelFeedDeps): RelayPanelFeed {
   // this feed saw it change.
   let waiting: readonly WaitedMember[] = client.waitingFor;
   let waitingAt = now();
+  // A member's line keeps the colour its speaker's seat had when the line arrived.
+  const colored = (line: NetChatLine): NetChatLine => {
+    const color = line.from === null ? null : seatColorOf(client.room, line.from);
+    return color === null ? line : { ...line, color };
+  };
   // The room's lines said before this HUD mounted, the lobby's included; the announcements join them.
-  let chat: readonly NetChatLine[] = client.chat;
+  let chat: readonly NetChatLine[] = client.chat.map(colored);
   let chatVersion = 0;
   let worldNotice: NetNotice | null = null;
   let linkNoticeText: string | null = null;
@@ -326,13 +332,18 @@ export function createRelayPanelFeed(deps: RelayPanelFeedDeps): RelayPanelFeed {
           roomDirty = true;
           return;
         case 'chat': {
-          const line = { from: message.from, text: message.text, at: message.at, tick: message.tick };
+          const line = colored({
+            from: message.from,
+            text: message.text,
+            at: message.at,
+            tick: message.tick,
+          });
           append([message.from === client.nick ? line : { ...line, cue: 'chat' }]);
           return;
         }
         case 'chatHistory':
           // A return after a drop: the lines said meanwhile follow what was shown.
-          append(unseenHistory(chat, message.lines));
+          append(unseenHistory(chat, message.lines).map(colored));
           return;
         default:
           return;

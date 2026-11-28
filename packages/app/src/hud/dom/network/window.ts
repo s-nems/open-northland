@@ -1,6 +1,7 @@
 import type { UiCue } from '@open-northland/audio';
 import { MAX_CHAT_LENGTH, type ResponsivenessMode, TICK_MS } from '@open-northland/net-protocol';
 import { formatClockTime, formatMessage, messages } from '../../../i18n/index.js';
+import { nickColor } from '../../../net/nick-color.js';
 import {
   isHeldStatus,
   type NetBallot,
@@ -506,6 +507,7 @@ export function createNetworkWindow(deps: NetworkWindowDeps): NetworkWindow {
     if (line.from !== null) {
       const from = element('b', 'on-net-chat__from');
       from.textContent = `${line.from}:`;
+      if (line.color !== undefined) from.style.color = nickColor(line.color, 'light');
       item.append(from);
     }
     item.append(document.createTextNode(line.text));

@@ -4,6 +4,7 @@ import {
   type ChatLine,
   PROTOCOL_VERSION,
   type RoomMemberView,
+  type RoomSeatView,
   type RoomView,
   type ServerMessage,
   TICK_MS,
@@ -11,6 +12,7 @@ import {
 } from '@open-northland/net-protocol';
 import { KICK_COUNTDOWN_MS, LAG_BEHIND_MS, SILENT_AFTER_MS } from '@open-northland/net-server';
 import { describe, expect, it } from 'vitest';
+import { playerSwatchHex } from '../../../src/catalog/roster.js';
 import { mountNetHud } from '../../../src/entries/relay/net-hud.js';
 import {
   CATCHING_UP_BEHIND_MS,
@@ -318,6 +320,38 @@ describe('the relayed network panel feed', () => {
       away,
     ]);
     expect(model.chatVersion - before).toBe(3);
+  });
+
+  it('colours a seated member’s lines by its seat, neither an observer’s nor the session’s', () => {
+    const ANIA_COLOR = 7;
+    const BARTEK_COLOR = 9;
+    const seat = (player: number, color: number, nick: string): RoomSeatView => ({
+      player,
+      mode: 'human',
+      claimable: false,
+      offers: [],
+      color,
+      nick,
+      ready: true,
+    });
+    const seated: RoomView = {
+      ...ROOM,
+      seats: [seat(1, ANIA_COLOR, 'Ania'), seat(2, BARTEK_COLOR, 'Bartek')],
+    };
+    const lobby: ChatLine = { from: 'Bartek', text: 'cześć', at: 1, tick: null };
+    const { feed, send } = setup([
+      { kind: 'room', room: seated },
+      { kind: 'chatHistory', lines: [lobby] },
+    ]);
+    send({ kind: 'chat', from: 'Ania', text: 'gramy', at: 2, tick: 2 });
+    send({ kind: 'chat', from: 'Franek', text: 'patrzę', at: 3, tick: 3 });
+    feed.announce('Celina dołącza');
+    expect(feed.model().chat.map((line) => line.color)).toEqual([
+      playerSwatchHex(BARTEK_COLOR),
+      playerSwatchHex(ANIA_COLOR),
+      undefined,
+      undefined,
+    ]);
   });
 });
 

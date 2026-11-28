@@ -131,7 +131,7 @@ export function createNetPanelPreview(options: NetPanelPreviewOptions): NetPanel
       else cast.delete(seat);
     },
     say(text): void {
-      chat = [...chat, { from: SELF, text, at: Date.now(), tick: null }];
+      chat = [...chat, said(SELF, text, Date.now(), null)];
       chatVersion += 1;
     },
   };
@@ -187,13 +187,20 @@ const CHAT_OPENED_AT = new Date(2026, 0, 1, 20, 41).getTime();
 const saidAt = (minutes: number, seconds: number): number =>
   CHAT_OPENED_AT + (minutes * SECONDS_PER_MINUTE + seconds) * MS_PER_SECOND;
 
+/** A seated player's line, its nick in the seat's colour as the relayed feed stamps it. */
+function said(from: string, text: string, at: number, atTick: number | null): NetChatLine {
+  const line = { from, text, at, tick: atTick };
+  const seat = SEATS[from];
+  return seat === undefined ? line : { ...line, color: playerSwatchHex(seat.seat) };
+}
+
 const OPENING_CHAT: readonly NetChatLine[] = [
-  { from: PEER, text: 'gotowi?', at: saidAt(0, 0), tick: null },
-  { from: SLOW_PEER, text: 'chwila, wczytuję mapę', at: saidAt(0, 25), tick: null },
+  said(PEER, 'gotowi?', saidAt(0, 0), null),
+  said(SLOW_PEER, 'chwila, wczytuję mapę', saidAt(0, 25), null),
   { from: null, text: 'Celina dołącza', at: saidAt(1, 10), tick: tick(0, 0) },
-  { from: SELF, text: 'gl hf', at: saidAt(1, 14), tick: tick(0, 4) },
-  { from: PEER, text: 'kto bierze wyspę na północy?', at: saidAt(4, 22), tick: tick(3, 12) },
-  { from: SLOW_PEER, text: 'ja, ale u mnie trochę klatkuje', at: saidAt(4, 30), tick: tick(3, 20) },
+  said(SELF, 'gl hf', saidAt(1, 14), tick(0, 4)),
+  said(PEER, 'kto bierze wyspę na północy?', saidAt(4, 22), tick(3, 12)),
+  said(SLOW_PEER, 'ja, ale u mnie trochę klatkuje', saidAt(4, 30), tick(3, 20)),
   { from: null, text: 'Bartek ustawia tempo x3', at: saidAt(6, 12), tick: tick(5, 2) },
 ];
 

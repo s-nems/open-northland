@@ -124,6 +124,9 @@ export interface NetChatLine {
   /** Absent, the line rings nothing: the player's own line, a line from the history, an announcement
    *  about the clock. */
   readonly cue?: NetLineCue;
+  /** CSS colour of the speaker's seat when the line arrived; absent on a session line and for a speaker
+   *  without a seat. */
+  readonly color?: string;
 }
 
 export interface NetPanelModel {

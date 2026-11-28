@@ -4,6 +4,7 @@ import type { Rect } from '../../hud/geometry.js';
 import { isFieldKey } from '../../hud/hotkeys.js';
 import type { NetChatLine } from '../../hud/network/model.js';
 import { formatClockTime, messages } from '../../i18n/index.js';
+import { nickColor } from '../../net/nick-color.js';
 import { el } from '../overlay.js';
 
 /** Lines kept on screen; older ones scroll off. */
@@ -204,7 +205,10 @@ export function mountChatPanel(deps: ChatPanelDeps): ChatPanel {
 function lineRow(line: NetChatLine): HTMLDivElement {
   const row = el('div', `overflow-wrap:anywhere;${line.from === null ? 'opacity:0.75' : ''}`);
   row.append(el('span', TIME_STYLE, formatClockTime(line.at)));
-  if (line.from !== null) row.append(el('span', 'font-weight:700', `${line.from}: `));
+  if (line.from !== null) {
+    const color = line.color === undefined ? '' : `;color:${nickColor(line.color, 'dark')}`;
+    row.append(el('span', `font-weight:700${color}`, `${line.from}: `));
+  }
   row.append(document.createTextNode(line.text));
   return row;
 }
