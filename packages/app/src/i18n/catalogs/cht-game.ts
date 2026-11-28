@@ -1204,6 +1204,7 @@ export const chtGame = {
       translate: '翻譯',
       translateAuto: '遊戲語言',
       translateOriginal: '顯示原文',
+      translateHint: '機器翻譯，可能有誤。',
       folio: '第 {n} 頁',
       folioOf: '第 {n} 頁，共 {count} 頁',
       prevPage: '上一頁',

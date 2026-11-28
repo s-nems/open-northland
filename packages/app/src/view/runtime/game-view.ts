@@ -646,25 +646,28 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
     const goodIdByType = new Map(host.content.goods.map((good) => [good.typeId, good.id]));
     const mapText = deps.mapText ?? ((): undefined => undefined);
     // Mission texts a map ships in a language the reader does not read are translated on the device;
-    // the option edits live, the language stays the one the world booted in.
+    // the option edits live, the language stays the one the world booted in. Off really means off:
+    // the book's menu hides, and no stored pick from an earlier game translates anything.
     let mapTextTranslation = storedSettings.mapTextTranslation;
     // The mission book's translate menu chooses what its texts read in: the reader's own language,
     // the map's original, or a language picked in the menu; it edits live too.
     let missionBookLanguage = storedSettings.missionBookLanguage;
+    // A change of either setting retargets the bridge at once, so an open book rebuilds on the frame
+    // after the change, not only when its next text is read.
     cleanup.push(
       onStoredSettingsChange((settings) => {
         mapTextTranslation = settings.mapTextTranslation;
+        missionBookLanguage = settings.missionBookLanguage;
+        missionTranslator.retarget();
       }),
     );
     // The book reads by its menu's choice: the reader's own language (which the option gates), the
-    // map's original, or the picked language — an explicit pick answers whether the option is on.
+    // map's original, or the picked language — none of them while the option is off.
     const bookTarget = (): Locale | null =>
-      missionBookLanguage === 'original'
+      !mapTextTranslation || missionBookLanguage === 'original'
         ? null
         : missionBookLanguage === 'auto'
-          ? mapTextTranslation
-            ? lang
-            : null
+          ? lang
           : missionBookLanguage;
     const missionTranslator = createMissionTranslator({
       target: bookTarget,
@@ -684,14 +687,6 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
       missionTranslator.dispose();
       nameTranslator.dispose();
     });
-    // A change of the book's choice retargets its bridge at once, so an open book rebuilds on the
-    // frame after the pick, not only when its next text is read.
-    cleanup.push(
-      onStoredSettingsChange((settings) => {
-        missionBookLanguage = settings.missionBookLanguage;
-        missionTranslator.retarget();
-      }),
-    );
     // A map's strings carry their language, so foreign goal and info-line texts translate; a scene's
     // summary strings are the app's own and read as authored.
     const missionTextOf =
@@ -968,6 +963,7 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
       // A landed translation rebuilds the book the way a delivered page does.
       missionAnswersVersion: () => answers.versions.mission() + missionTranslator.version(),
       missionTranslateTarget: () => missionBookLanguage,
+      missionTranslateEnabled: () => mapTextTranslation,
       onMissionTranslateTarget: (choice) => {
         void patchStoredSettings({ missionBookLanguage: choice });
       },

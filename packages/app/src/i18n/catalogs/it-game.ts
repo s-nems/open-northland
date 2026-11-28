@@ -1249,6 +1249,7 @@ export const itGame = {
       translate: 'Traduci',
       translateAuto: 'Lingua di gioco',
       translateOriginal: 'Mostra l’originale',
+      translateHint: 'Traduzione automatica — può essere sbagliata.',
       folio: 'pagina {n}',
       folioOf: 'pagina {n} di {count}',
       prevPage: 'Pagina precedente',

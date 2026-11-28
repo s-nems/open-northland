@@ -1312,6 +1312,7 @@ export const ruGame = {
       translate: 'Перевести',
       translateAuto: 'Язык игры',
       translateOriginal: 'Показать оригинал',
+      translateHint: 'Машинный перевод — он может быть неверным.',
       folio: 'страница {n}',
       folioOf: 'страница {n} из {count}',
       prevPage: 'Предыдущая страница',

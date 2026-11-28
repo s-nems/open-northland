@@ -98,7 +98,8 @@ describe('the mission text translation', () => {
     expect(follows(toggle, camera)).toBe(true);
     toggle.click();
     await Promise.resolve();
-    expect(patches).toEqual([{ mapTextTranslation: false }]);
+    // The option ships off, so the first click turns it on.
+    expect(patches).toEqual([{ mapTextTranslation: true }]);
   });
 });
 

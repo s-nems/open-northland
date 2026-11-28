@@ -169,9 +169,11 @@ export interface GameToolPanelDeps {
   readonly missionHuman?: (missionId: number) => number | null;
   /** Bumped when a mission read above lands anew, which rebuilds an open mission book. */
   readonly missionAnswersVersion?: () => number;
-  /** The book's translate menu: the choice the map's texts read by now, and the pick to store. */
+  /** The book's translate menu: the choice the map's texts read by now, the pick to store, and
+   *  whether the option that lets the menu stand is on (off, the menu hides). */
   readonly missionTranslateTarget?: () => TranslateChoice;
   readonly onMissionTranslateTarget?: (choice: TranslateChoice) => void;
+  readonly missionTranslateEnabled?: () => boolean;
   /** A briefing picture's URL; absent, only the shipped pictures resolve, never an installed map's. */
   readonly missionPictureUrl?: (file: string) => string;
   /** The open mission book holds the game. */

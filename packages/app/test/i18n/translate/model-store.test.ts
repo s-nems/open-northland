@@ -20,7 +20,10 @@ vi.mock('../../../src/view/runtime/save-load/idb.js', () => ({
   openDb: async () => ({
     close: () => undefined,
     transaction: (_store: string, mode: IDBTransactionMode) => {
-      if ((mode === 'readonly' && state.fails === 'read') || (mode === 'readwrite' && state.fails === 'write')) {
+      if (
+        (mode === 'readonly' && state.fails === 'read') ||
+        (mode === 'readwrite' && state.fails === 'write')
+      ) {
         throw new Error('the database is closed');
       }
       return {

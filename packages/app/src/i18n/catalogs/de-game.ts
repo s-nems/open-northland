@@ -1322,6 +1322,7 @@ export const deGame = {
       translate: 'Übersetzen',
       translateAuto: 'Spielsprache',
       translateOriginal: 'Original anzeigen',
+      translateHint: 'Maschinelle Übersetzung — sie kann falsch sein.',
       folio: 'Seite {n}',
       folioOf: 'Seite {n} von {count}',
       prevPage: 'Vorherige Seite',

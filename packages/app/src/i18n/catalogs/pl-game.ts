@@ -1217,6 +1217,7 @@ export const plGame = {
       translate: 'Przetłumacz',
       translateAuto: 'Język gry',
       translateOriginal: 'Pokaż oryginał',
+      translateHint: 'Tłumaczenie maszynowe — może być błędne.',
       folio: 'strona {n}',
       folioOf: 'strona {n} z {count}',
       prevPage: 'Poprzednia strona',

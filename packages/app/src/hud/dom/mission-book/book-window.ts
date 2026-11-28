@@ -60,6 +60,9 @@ const TABS: readonly BookTab[] = ['brief', 'goals', 'history'];
 /** The translate menu's choices: the reader's own language, every game language, the map's original. */
 const TRANSLATE_CHOICES: readonly TranslateChoice[] = ['auto', ...LANGUAGES, 'original'];
 
+/** The menu's quiet note under its rows: the answers are machine-made and can be wrong. */
+const translateHint = (): string => messages().hud.missionBook.translateHint;
+
 /** One menu row per choice; each language names itself, as the settings' language list does. */
 const translateItems = (): string =>
   TRANSLATE_CHOICES.map((choice) => {
@@ -104,10 +107,12 @@ export interface BookWindowDeps {
   readonly takeGoalMarks: () => ReadonlyMap<string, GoalMark>;
   /** The close medallion closed the book. */
   readonly onDismiss: () => void;
-  /** The book's translate menu: the choice the map's texts read by now, and the choice a menu pick
-   *  stores (the reader's language, the map's original, or a language to read in). */
+  /** The book's translate menu: the choice the map's texts read by now, the choice a menu pick
+   *  stores (the reader's language, the map's original, or a language to read in), and whether the
+   *  option that lets the menu stand is on — off, the icon hides and nothing translates. */
   readonly translateTarget: () => TranslateChoice;
   readonly onTranslateTarget: (choice: TranslateChoice) => void;
+  readonly translateEnabled: () => boolean;
   readonly cue: (cue: UiCue) => void;
 }
 
@@ -177,7 +182,7 @@ export function createBookWindow(deps: BookWindowDeps): BookWindow {
       <div class="on-book__leaves" inert></div>
       <button type="button" class="on-medallion on-book__close" aria-label="${escapeHtml(messages().hud.shell.close)}">${GLYPH.close}</button>
       <button type="button" class="on-book__translate" aria-label="${escapeHtml(copy.translate)}" aria-haspopup="menu" aria-expanded="false">${GLYPH.translate}</button>
-      <div class="on-book__translate-menu" role="menu" aria-label="${escapeHtml(copy.translate)}" hidden>${translateItems()}</div>
+      <div class="on-book__translate-menu" role="menu" aria-label="${escapeHtml(copy.translate)}" hidden>${translateItems()}<p role="none" class="on-book__translate-hint">${escapeHtml(translateHint())}</p></div>
     </section>`;
   const book = scene.querySelector<HTMLElement>('.on-book');
   const cover = scene.querySelector<HTMLElement>('.on-book__cover');
@@ -462,6 +467,9 @@ export function createBookWindow(deps: BookWindowDeps): BookWindow {
   };
 
   const render = (): void => {
+    // Off really means off: the icon hides while the option is off, taking its menu with it.
+    translateButton.hidden = !deps.translateEnabled();
+    if (translateButton.hidden) closeTranslateMenu();
     slots = [];
     stills.clear();
     painted.clear();
@@ -685,6 +693,7 @@ export function createBookWindow(deps: BookWindowDeps): BookWindow {
       return;
     }
     if (control.classList.contains('on-book__translate')) {
+      if (translateButton.hidden) return;
       deps.cue('confirm');
       if (translateMenu.hidden) openTranslateMenu();
       else closeTranslateMenu();

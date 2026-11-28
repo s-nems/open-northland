@@ -104,6 +104,7 @@ export function lobbyScreen(
     tribeName: tribeLabel,
     translateTarget: mapText.translateChoice,
     onTranslateTarget: mapText.setTranslateChoice,
+    translateEnabled: mapText.enabled,
   });
   card.show(item);
 

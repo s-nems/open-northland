@@ -1238,6 +1238,7 @@ export const enGame = {
       translate: 'Translate',
       translateAuto: 'Game language',
       translateOriginal: 'Show original',
+      translateHint: 'Machine translation — it can be wrong.',
       folio: 'page {n}',
       folioOf: 'page {n} of {count}',
       prevPage: 'Previous page',

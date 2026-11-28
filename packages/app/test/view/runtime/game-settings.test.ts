@@ -86,6 +86,13 @@ describe('a live setting', () => {
     expect(parseStoredSettings('{}').hoverOutline).toBe(true);
   });
 
+  it('ships the map text translation off, and reads it back as the reader left it', () => {
+    expect(defaultSettings().mapTextTranslation).toBe(false);
+    expect(parseStoredSettings('{"mapTextTranslation":true}').mapTextTranslation).toBe(true);
+    expect(parseStoredSettings('{"mapTextTranslation":false}').mapTextTranslation).toBe(false);
+    expect(parseStoredSettings('{}').mapTextTranslation).toBe(false);
+  });
+
   it("reads the mission book's translate choice as auto, the original, or one of the game's languages", () => {
     expect(defaultSettings().missionBookLanguage).toBe('auto');
     expect(parseStoredSettings('{"missionBookLanguage":"auto"}').missionBookLanguage).toBe('auto');

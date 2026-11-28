@@ -122,6 +122,8 @@ export interface MapDetailsCardOptions {
   readonly tribeName?: (tribe: number) => string;
   readonly translateTarget?: () => TranslateChoice;
   readonly onTranslateTarget?: (choice: TranslateChoice) => void;
+  /** Whether the map-text-translation option is on; off, the icon hides — off really means off. */
+  readonly translateEnabled?: () => boolean;
 }
 
 export function createMapDetailsCard(options: MapDetailsCardOptions = {}): MapDetailsCard {
@@ -199,6 +201,12 @@ export function createMapDetailsCard(options: MapDetailsCardOptions = {}): MapDe
     row.textContent = label;
     translateMenu.append(row);
   }
+  // The menu's quiet note under its rows: the answers are machine-made and can be wrong.
+  const translateHint = document.createElement('p');
+  translateHint.className = 'main-menu__map-translate-hint';
+  translateHint.setAttribute('role', 'none');
+  translateHint.textContent = messages().hud.missionBook.translateHint;
+  translateMenu.append(translateHint);
   descriptionTools.append(translateButton, translateMenu);
   const description = document.createElement('p');
   description.className = 'main-menu__map-desc';
@@ -245,6 +253,7 @@ export function createMapDetailsCard(options: MapDetailsCardOptions = {}): MapDe
   translateButton.hidden = !hasTranslateControl;
   descriptionTools.hidden = !hasTranslateControl;
   translateButton.addEventListener('click', () => {
+    if (translateButton.hidden) return;
     if (translateMenu.hidden) openTranslateMenu();
     else closeTranslateMenu();
   });
@@ -309,8 +318,10 @@ export function createMapDetailsCard(options: MapDetailsCardOptions = {}): MapDe
           : (options.translateText?.(item.descriptionText) ?? item.descriptionText.text);
       description.hidden = !hasDescription;
       const hasSeats = item.tutorialStep === undefined && item.seats.length > 0;
-      translateButton.hidden = !hasTranslateControl || (!hasDescription && !hasSeats);
+      translateButton.hidden =
+        !hasTranslateControl || !(options.translateEnabled?.() ?? true) || (!hasDescription && !hasSeats);
       descriptionTools.hidden = translateButton.hidden;
+      if (translateButton.hidden) closeTranslateMenu();
       descriptionBlock.hidden = !hasDescription;
       syncTranslateMenu();
       showPreview(item, defaultMapPreview(item));

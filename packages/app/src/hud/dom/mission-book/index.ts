@@ -44,10 +44,12 @@ export interface MissionBookDeps {
   readonly missionHuman: MissionHumanLookup;
   /** Bumped when the briefing history, the replay page or a mission human lands anew. */
   readonly answersVersion: () => number;
-  /** The book's translate menu: the choice the map's texts read by now, and the pick to store;
-   *  absent, the menu reads the reader's own language and keeps the pick. */
+  /** The book's translate menu: the choice the map's texts read by now, the pick to store, and
+   *  whether the option that lets the menu stand is on; absent, the menu reads the reader's own
+   *  language, keeps the pick and shows. */
   readonly translateTarget?: () => TranslateChoice;
   readonly onTranslateTarget?: (choice: TranslateChoice) => void;
+  readonly translateEnabled?: () => boolean;
   readonly pictureUrl: (file: string) => string;
   /** Whether a held pause stops the clock; a shared clock is nobody's to hold. */
   readonly pauseStopsClock: boolean;
@@ -175,6 +177,7 @@ export function createMissionBook(deps: MissionBookDeps, parts: MissionBookParts
     pictureUrl: deps.pictureUrl,
     translateTarget: deps.translateTarget ?? ((): TranslateChoice => 'auto'),
     onTranslateTarget: deps.onTranslateTarget ?? (() => undefined),
+    translateEnabled: deps.translateEnabled ?? ((): boolean => true),
     onShowOnMap: (target) => {
       close();
       deps.onShowOnMap(target);

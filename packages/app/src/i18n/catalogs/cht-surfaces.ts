@@ -416,7 +416,7 @@ export const chtSurfaces = {
       },
       mapTextTranslation: '翻譯任務文本',
       mapTextTranslationTip:
-        '當地圖沒有你的語言的任務文本時，會在本機上以 Firefox Translate 所用的離線引擎翻譯。每種語言首次遊玩時會一次下載其語言包（每個約 30 MB）並驗證；不會傳送任何內容到網路上。',
+        '預設關閉。開啟後，當地圖沒有你能讀懂的語言的任務文本時，會在本機上以 Firefox Translate 所用的離線引擎進行機器翻譯——機器譯文，名稱和固定說法可能出錯。每種語言首次遊玩時會從 opennorthland.org 一次下載其模型包（約 30 MB）並驗證；只有這次下載會連線，你的遊戲內容不會被傳送。',
       keyboardScrollSpeed: '鍵盤捲動速度',
       edgeScrollSpeed: '邊緣捲動速度',
       dragScrollSpeed: '滑鼠拖曳捲動速度',

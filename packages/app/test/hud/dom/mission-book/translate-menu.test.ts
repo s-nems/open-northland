@@ -24,7 +24,7 @@ afterEach(() => {
 });
 
 /** Mounts the book window on a bare plane, recording what its translate menu picks. */
-function mount(choice: TranslateChoice = 'auto') {
+function mount(choice: TranslateChoice = 'auto', enabled = true) {
   const plane = document.createElement('div');
   document.body.append(plane);
   const picks: TranslateChoice[] = [];
@@ -49,6 +49,7 @@ function mount(choice: TranslateChoice = 'auto') {
       picks.push(picked);
       chosen = picked;
     },
+    translateEnabled: () => enabled,
     cue: () => undefined,
   };
   const book = createBookWindow(deps);
@@ -146,6 +147,33 @@ describe('the mission book translate menu', () => {
     expect(picks).toEqual(['chs', 'cht']);
     expect(chosen()).toBe('cht');
     expect(menu.hidden).toBe(true);
+  });
+
+  it('hides the icon and keeps the menu shut while the option is off, and shows them once it is on', () => {
+    const { book, button, menu } = mount('ger', false);
+    open(book);
+    expect(button.hidden).toBe(true);
+    expect(menu.hidden).toBe(true);
+    click(button); // even a synthetic click on the hidden icon must not open the menu
+    expect(menu.hidden).toBe(true);
+    expect(button.getAttribute('aria-expanded')).toBe('false');
+    // Turning the option on brings the icon back on the book's next render.
+    const { book: on, button: shown, menu: openMenu } = mount('ger', true);
+    open(on);
+    expect(shown.hidden).toBe(false);
+    click(shown);
+    expect(openMenu.hidden).toBe(false);
+    expect(openMenu.querySelector('[data-translate-choice="ger"]')?.getAttribute('aria-checked')).toBe(
+      'true',
+    );
+  });
+
+  it('carries the machine-translation note under the menu rows', () => {
+    const { book, button, menu } = mount();
+    open(book);
+    click(button);
+    const hint = menu.querySelector('.on-book__translate-hint');
+    expect(hint?.textContent).toBe(messages().hud.missionBook.translateHint);
   });
 
   it('closes on a click outside the menu, and stays open on a click inside it', () => {

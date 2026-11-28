@@ -430,7 +430,7 @@ export const plSurfaces = {
       },
       mapTextTranslation: 'Tłumacz teksty misji',
       mapTextTranslationTip:
-        'Gdy mapa nie zawiera tekstów misji w Twoim języku, są one tłumaczone na tym urządzeniu silnikiem offline, którego używa Firefox Translate. Pierwsza gra w danym języku pobiera jego pakiet raz (około 30 MB na język) i weryfikuje go; nic nie jest nigdzie wysyłane.',
+        'Domyślnie wyłączone. Gdy opcja jest włączona, teksty misji, których mapa nie zawiera w żadnym języku, który czytasz, są tłumaczone na tym urządzeniu maszynowo silnikiem offline, którego używa Firefox Translate — to wynik maszynowy, więc nazwy i stałe zwroty mogą wyjść źle. Pierwsza gra w danym języku pobiera jego pakiet modeli raz (około 30 MB) z opennorthland.org i weryfikuje go; do sieci trafia tylko to pobieranie, o twojej grze nic nie jest wysyłane.',
       keyboardScrollSpeed: 'Prędkość przewijania klawiszami',
       edgeScrollSpeed: 'Prędkość przewijania przy krawędzi',
       dragScrollSpeed: 'Prędkość przewijania przeciąganiem',

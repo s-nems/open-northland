@@ -140,6 +140,7 @@ export function mapPicker(options: MapPickerOptions): MapPicker {
     tribeName: tribeLabel,
     translateTarget: mapText.translateChoice,
     onTranslateTarget: mapText.setTranslateChoice,
+    translateEnabled: mapText.enabled,
   });
   const primary = document.createElement('button');
   primary.type = 'button';

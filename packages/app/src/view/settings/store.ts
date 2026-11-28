@@ -211,7 +211,8 @@ export interface MenuSettings {
   readonly soundQuality: SoundQuality;
   readonly language: Locale;
   /** Mission texts a map ships in no language the reader reads are translated on the device, with
-   *  the offline engine Firefox Translate uses. Off, they keep their authored language. */
+   *  the offline engine Firefox Translate uses. Off by default — the output is machine-made and a
+   *  map's wording can come out wrong — they keep their authored language until the reader opts in. */
   readonly mapTextTranslation: boolean;
   /** What the mission book reads a map's texts in: the reader's own language (`auto`, which the
    *  map-text-translation option gates), the map's original, or a language picked in the book's
@@ -315,7 +316,7 @@ export function defaultSettings(): MenuSettings {
     narrationRate: 1,
     soundQuality: defaultSoundQuality(),
     language: defaultLocale(),
-    mapTextTranslation: true,
+    mapTextTranslation: false,
     missionBookLanguage: 'auto',
     keyboardScrollSpeed: DEFAULT_SCROLL_SPEED,
     edgeScrollSpeed: DEFAULT_SCROLL_SPEED,
