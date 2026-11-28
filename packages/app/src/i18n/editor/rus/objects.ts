@@ -746,7 +746,7 @@ export const objects = {
     nothingCopied: 'Буфер пуст.',
     ghostPaste: 'Щёлкните, чтобы вставить',
     ghostMove: 'Отпустите, чтобы передвинуть',
-    standRefused: '{thing} ({reason})',
+    standRefused: '{thing} · {reason}',
     refusals: {
       offMap: 'здесь не помещается на карте',
       unitsFull: 'на карте было бы больше {most} единиц',

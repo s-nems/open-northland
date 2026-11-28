@@ -752,7 +752,7 @@ export const objects = {
     nothingCopied: 'Die Zwischenablage ist leer.',
     ghostPaste: 'Klicke zum Einfügen',
     ghostMove: 'Loslassen zum Verschieben',
-    standRefused: '{thing} ({reason})',
+    standRefused: '{thing} · {reason}',
     refusals: {
       offMap: 'passt hier nicht auf die Karte',
       unitsFull: 'die Karte hätte mehr als {most} Einheiten',

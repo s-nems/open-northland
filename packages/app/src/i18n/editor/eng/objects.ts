@@ -744,7 +744,7 @@ export const objects = {
     nothingCopied: 'The clipboard is empty.',
     ghostPaste: 'Click to paste',
     ghostMove: 'Release to move',
-    standRefused: '{thing} ({reason})',
+    standRefused: '{thing} · {reason}',
     refusals: {
       offMap: 'does not fit on the map here',
       unitsFull: 'the map would hold more than {most} units',

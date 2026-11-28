@@ -712,7 +712,7 @@ export const objects = {
     nothingCopied: '剪貼簿是空的。',
     ghostPaste: '點擊即貼上',
     ghostMove: '放開即移動',
-    standRefused: '{thing}（{reason}）',
+    standRefused: '{thing} · {reason}',
     refusals: {
       offMap: '這裡放不進地圖',
       unitsFull: '地圖上的單位會超過 {most} 個',
