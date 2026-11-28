@@ -275,7 +275,7 @@ export const terrain = {
     shadeTip:
       'Luminosità della casella da {least} a {most}. {flat} è terreno piano, meno è ombra, di più un pendio al sole',
     restore: 'Ripristina la scelta automatica',
-    restoreTip: "La casella riprende dalla regola il raccordo e l'ombra, come le caselle intorno",
+    restoreTip: "La casella riprende in automatico il raccordo e l'ombra, come le caselle intorno",
     alreadyAutomatic: 'Questa casella ha già la scelta automatica, quindi non è cambiato nulla.',
     note: 'Le caselle ritoccate a mano si vedono nella vista «Tipi di suolo» (tasto V). Il pennello le salta finché «Proteggi le caselle ritoccate a mano» è attivo.',
   },

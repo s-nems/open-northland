@@ -24,7 +24,7 @@ export const players = {
       building: forms('{count} budynek', '{count} budynki', '{count} budynków'),
       person: forms('{count} osoba', '{count} osoby', '{count} osób'),
       animal: forms('{count} zwierzę', '{count} zwierzęta', '{count} zwierząt'),
-      vehicle: forms('{count} pojazd', '{count} pojazdy', '{count} pojazdów'),
+      vehicle: forms('{count} wehikuł', '{count} wehikuły', '{count} wehikułów'),
       signpost: forms('{count} drogowskaz', '{count} drogowskazy', '{count} drogowskazów'),
       wall: forms(
         '{count} element muru lub bramy',

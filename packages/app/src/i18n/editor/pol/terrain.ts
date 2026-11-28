@@ -273,7 +273,7 @@ export const terrain = {
     shadeTip:
       'Jasność pola od {least} do {most}. {flat} to płaski teren, mniej to cień, więcej to zbocze w słońcu',
     restore: 'Przywróć dobór automatyczny',
-    restoreTip: 'Pole znów dostaje styk i cień z reguły, tak jak pola wokół niego',
+    restoreTip: 'Pole znów dostaje styk i cień dobrane automatycznie, tak jak pola wokół niego',
     alreadyAutomatic: 'To pole ma już dobór automatyczny, więc nic się nie zmieniło.',
     note: 'Ręcznie poprawione pola widać w widoku „Rodzaje podłoża” (klawisz V). Pędzel je omija, póki „Chroń ręcznie poprawione pola” jest włączone.',
   },
@@ -371,7 +371,7 @@ export const terrain = {
         building: 'budynki',
         person: 'osoby',
         animal: 'zwierzęta',
-        vehicle: 'pojazdy',
+        vehicle: 'wehikuły',
         signpost: 'drogowskazy',
       },
       links: 'powiązania, które je wskazują (dom, praca, załoga, rodzina)',
@@ -504,7 +504,7 @@ export const terrain = {
         building: 'budynki',
         person: 'osoby',
         animal: 'zwierzęta',
-        vehicle: 'pojazdy',
+        vehicle: 'wehikuły',
         signpost: 'drogowskazy',
       },
       categories: {

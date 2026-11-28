@@ -61,8 +61,8 @@ export const objects = {
   herdPartial: 'Zmieściło się {placed} z {asked} zwierząt: wokół nie ma więcej wolnej ziemi.',
   find: {
     label: 'Znajdź na mapie…',
-    whole: 'Cały rodzaj',
-    single: 'Jeden obiekt',
+    whole: 'Cała kategoria',
+    single: 'Jeden rodzaj',
     kindCount: '{kind} ({count})',
     previous: 'Poprzedni',
     next: 'Następny',

@@ -182,7 +182,7 @@ export const check = {
       endingWaiting:
         'Koniec gry czeka na graczy: jego reguła powstanie, gdy na mapie będzie gracz człowiek i ktoś, z kim gra.',
       endingOutdated:
-        'Reguły końca gry napisano dla innej mapy albo innych graczy, niż ta mapa ma teraz: wybierz koniec gry jeszcze raz.',
+        'Reguły końca gry napisano dla innego rodzaju mapy albo dla innych graczy, niż ta mapa ma teraz: wybierz koniec gry jeszcze raz.',
       neverSwitchedOn: {
         one: '{count} reguła jest wyłączona na starcie i żadna inna reguła jej nie włącza: nigdy nie zadziała.',
         few: '{count} reguły są wyłączone na starcie i żadna inna reguła ich nie włącza: nigdy nie zadziałają.',
@@ -249,11 +249,11 @@ export const check = {
     },
     terrain: {
       unknownMaterial:
-        'Mapa nazywa podłoże „{name}”, którego ta wersja gry nie zna: edytor nie dobierze dla niego wzorów ani przejść.',
+        'Mapa nazywa podłoże „{name}”, którego ta wersja gry nie zna: edytor nie dobierze dla niego wzorów ani styków.',
       unknownPattern:
         'Mapa używa wzoru podłoża „{name}”, którego ta wersja gry nie zna: gra pokaże te pola inaczej, a ludzie chodzą po nich jak po zwykłym lądzie.',
       unknownTransition:
-        'Mapa używa przejścia podłoża „{name}”, którego ta wersja gry nie zna: gra go nie narysuje.',
+        'Mapa używa styku podłoży „{name}”, którego ta wersja gry nie zna: gra go nie narysuje.',
     },
     objects: {
       unknownObjectType: 'Mapa stawia obiekt „{name}”, którego ta wersja gry nie zna: gra go nie postawi.',

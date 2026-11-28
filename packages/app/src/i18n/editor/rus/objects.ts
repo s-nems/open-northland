@@ -61,8 +61,8 @@ export const objects = {
   herdPartial: 'Поместилось только {placed} из {asked} животных: вокруг больше нет свободной земли.',
   find: {
     label: 'Найти на карте…',
-    whole: 'Весь вид',
-    single: 'Один объект',
+    whole: 'Вся категория',
+    single: 'Один вид',
     kindCount: '{kind} ({count})',
     previous: 'Предыдущий',
     next: 'Следующий',

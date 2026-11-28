@@ -276,7 +276,7 @@ export const terrain = {
     shadeTip:
       'Helligkeit des Feldes von {least} bis {most}. {flat} ist ebenes Gelände, weniger ist Schatten, mehr ein Hang in der Sonne',
     restore: 'Automatische Wahl wiederherstellen',
-    restoreTip: 'Das Feld bekommt Übergang und Schatten wieder aus der Regel, wie die Felder um es herum',
+    restoreTip: 'Das Feld bekommt Übergang und Schatten wieder automatisch, wie die Felder um es herum',
     alreadyAutomatic: 'Dieses Feld hat schon die automatische Wahl, daher hat sich nichts geändert.',
     note: 'Von Hand korrigierte Felder zeigt die Ansicht „Bodenarten“ (Taste V). Der Pinsel lässt sie aus, solange „Von Hand korrigierte Felder schützen“ eingeschaltet ist.',
   },

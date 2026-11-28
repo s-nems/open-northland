@@ -321,7 +321,7 @@ describe('the Odprawy tab', () => {
       'Akapit 1, Polski',
       'Akapit 1, English',
     ]);
-    expect(between()).toEqual(['Obraz 1 z 2', 'Obraz 2 z 2', 'Widok mapy wokół pola x 4, y 4']);
+    expect(between()).toEqual(['Obraz 1 z 2', 'Obraz 2 z 2', 'Widok mapy wokół hexu x 4, y 4']);
     const before = model.main.briefing.pages[1];
     change(paragraphs()[2] as HTMLTextAreaElement, 'Płyniemy na północ.');
     const after = model.main.briefing.pages[1];

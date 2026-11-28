@@ -273,7 +273,7 @@ export const terrain = {
     shadeTip:
       'The brightness of the cell, from {least} to {most}. {flat} is level ground, less is shadow, more a slope in the sun',
     restore: 'Restore automatic choice',
-    restoreTip: 'The cell takes its transition and shade from the rule again, like the cells around it',
+    restoreTip: 'The cell gets its transition and shade automatically again, like the cells around it',
     alreadyAutomatic: 'This cell already has the automatic choice, so nothing changed.',
     note: 'Hand-fixed cells show in the "Ground kinds" view (key V). The brush leaves them while "Protect hand-fixed cells" is on.',
   },

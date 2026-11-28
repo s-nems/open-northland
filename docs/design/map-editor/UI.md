@@ -638,7 +638,7 @@ jest zajęte”, „poza mapą”, „na mapie jest już 500 ławic” (the form
 
 - „Gumka”: „Co usuwa gumka” chips „Wszystko” (default) and the eight categories; „Rozmiar gumki” 1 to 25,
   default 5. Marked objects turn red with a cross until the button is released.
-- „Znajdź na mapie…”: a list with „Cały rodzaj” (categories present) and „Jeden obiekt” (kinds present
+- „Znajdź na mapie…”: a list with „Cała kategoria” (categories present) and „Jeden rodzaj” (kinds present
   with counts). Choosing one centres the first hit with a white ring and shows „Poprzedni”, „2 z 9”,
   „Następny”. Finding does not change the tool or the selection.
 - Count line, the stage summary: „Na mapie: 163 drzewa, 26 skał, 13 złóż, 28 zwierząt, 7 ławic, 35
@@ -1395,8 +1395,8 @@ this table edit the same record.
     side reading „tylko po angielsku: strona po polsku nie ma tego akapitu”. The editor never shows a
     pairing the page does not support.
   - Between the paragraphs a line says what the page does there: „Obraz 2 z 6” with the picture
-    small, „Nagranie lektora: {nazwa pliku}”, „Widok mapy wokół pola x 40, y 60” (or around
-    the person of a group, or „Postać z grupy 7”), „Widok gry przesuwa się na pole x 40, y 60” (or
+    small, „Nagranie lektora: {nazwa pliku}”, „Widok mapy wokół hexu x 40, y 60” (or around
+    the person of a group, or „Postać z grupy 7”), „Widok gry przesuwa się na hex x 40, y 60” (or
     on the people, vehicles or buildings of a group). A picture's and a recording's line
     has „Pokaż w Plikach”, which opens „Pliki” with that file's row whole in view, outlined for a
     moment and under the keyboard; the row's „Gdzie używany” leads back, since a trail leaves on its
