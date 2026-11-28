@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { type Asset, assetIdOf, MAX_PICTURE_SIDE } from '../../../src/map-format/assets.js';
 import { assetRefusals } from '../../../src/map-format/validate/assets.js';
+import { ANIMATION_FLAG, vp8, vp8l, vp8x, webpFile } from '../../support/webp.js';
 import {
   draft,
   IHDR_TYPE_AT,
@@ -105,5 +106,50 @@ describe('asset stage', () => {
     expect(refusalsOf(draft({ meta: listed, assets: { [id]: { type: 'image/png', bytes } } }))).toEqual([
       'assets.wrongSize @ meta assets.0',
     ]);
+  });
+
+  describe('of a WebP picture', () => {
+    /** The stage's first refusal of `bytes` stored as `stored` and listed as `listed` at `side` px. */
+    const refusalOf = (
+      bytes: Uint8Array,
+      { listed = 'image/webp', stored = listed, side = PICTURE_SIDE } = {} as {
+        listed?: 'image/png' | 'image/webp';
+        stored?: 'image/png' | 'image/webp';
+        side?: number;
+      },
+    ) => {
+      const id = assetIdOf(bytes);
+      const row: Asset = { id, type: listed, bytes: bytes.length, width: side, height: side };
+      const [refused] = assetRefusals([row], new Map([[id, { type: stored, bytes }]])).listed;
+      return refused?.reason ?? null;
+    };
+
+    it('passes a still WebP of its listed sides, lossy, lossless or extended', () => {
+      expect(refusalOf(webpFile([vp8(PICTURE_SIDE, PICTURE_SIDE)]))).toBeNull();
+      expect(refusalOf(webpFile([vp8l(PICTURE_SIDE, PICTURE_SIDE)]))).toBeNull();
+      expect(
+        refusalOf(webpFile([vp8x(PICTURE_SIDE, PICTURE_SIDE), vp8(PICTURE_SIDE, PICTURE_SIDE)])),
+      ).toBeNull();
+    });
+
+    it('refuses sides past the cap, an animation and a container it cannot read as the wrong size', () => {
+      const past = MAX_PICTURE_SIDE + 1;
+      expect(refusalOf(webpFile([vp8l(past, past)]), { side: MAX_PICTURE_SIDE })).toBe('assets.wrongSize');
+      expect(refusalOf(webpFile([vp8l(PICTURE_SIDE, PICTURE_SIDE + 1)]))).toBe('assets.wrongSize');
+      const animated = webpFile([
+        vp8x(PICTURE_SIDE, PICTURE_SIDE, ANIMATION_FLAG),
+        vp8(PICTURE_SIDE, PICTURE_SIDE),
+      ]);
+      expect(refusalOf(animated)).toBe('assets.wrongSize');
+      expect(refusalOf(webpFile([vp8(PICTURE_SIDE, PICTURE_SIDE)], 2))).toBe('assets.wrongSize');
+    });
+
+    it('refuses a file whose bytes are not of the type its name and listing give', () => {
+      const webp = webpFile([vp8(PICTURE_SIDE, PICTURE_SIDE)]);
+      expect(refusalOf(webp, { listed: 'image/png' })).toBe('assets.wrongType');
+      expect(refusalOf(picture(1).file.bytes)).toBe('assets.wrongType');
+      expect(refusalOf(new Uint8Array([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]))).toBe('assets.wrongType');
+      expect(refusalOf(webp, { stored: 'image/png' })).toBe('assets.wrongType');
+    });
   });
 });

@@ -1,4 +1,4 @@
-import { type Asset, MAX_MAP_ASSETS } from './assets.js';
+import { ASSET_EXTENSIONS, type Asset, MAX_MAP_ASSETS } from './assets.js';
 import type { BriefingDocument } from './briefing.js';
 import { MAP_DOCUMENTS, type MapDocumentKind } from './header.js';
 import { ASSET_ID_HEX_DIGITS, type AssetId, SubMapId } from './ids.js';
@@ -81,15 +81,10 @@ export function subMapStem(mapId: string, subMap: string): string {
   return `${mapId}.sub-${subMap}`;
 }
 
-/** The extension each asset type is stored under. */
-const ASSET_EXTENSIONS = { 'image/png': '.png', 'audio/ogg': '.ogg' } as const satisfies Record<
-  Asset['type'],
-  string
->;
 const ASSET_TYPES = Object.keys(ASSET_EXTENSIONS) as Asset['type'][];
 const ASSET_SUFFIX = new RegExp(`^\\.asset-([0-9a-f]{${ASSET_ID_HEX_DIGITS}})(\\.[a-z]+)$`);
 
-/** The suffix an asset's file takes after the map id: `.asset-<id>.png` or `.asset-<id>.ogg`. */
+/** The suffix an asset's file takes after the map id: `.asset-<id>`, then its type's extension. */
 export function assetSuffix(asset: Pick<Asset, 'id' | 'type'>): string {
   return `.asset-${asset.id}${ASSET_EXTENSIONS[asset.type]}`;
 }

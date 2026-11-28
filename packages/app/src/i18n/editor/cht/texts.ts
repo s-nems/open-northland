@@ -289,7 +289,7 @@ export const texts = {
     drop: '把檔案拖到這裡，或',
     add: '新增檔案',
     caps: {
-      picture: '圖片：最大 {size} MiB，每邊最多 {side} 畫素，儲存為 PNG；更大的圖片會被縮小。',
+      picture: 'A picture: at most {size} MiB and {side} px a side; a larger one is scaled down.',
       recording: '旁白錄音：轉換為 Ogg Opus 後最大 {size} MiB（約 {minutes} 分鐘）。',
       minimap: '小地圖無需上傳：編輯器根據地形產生。',
     },
@@ -342,8 +342,9 @@ export const texts = {
     toasts: {
       recording: '錄音「{name}」已從 {before} 縮小到 {after}（Ogg Opus）。',
       recordingSaved: '錄音「{name}」已儲存為 Ogg Opus：{after}。',
-      picture: '圖片「{name}」已儲存為 PNG：{size}。',
-      pictureScaled: '圖片「{name}」已縮小到 {width} × {height} 畫素並儲存為 PNG：{size}。',
+      picture: 'The picture "{name}" was saved as {format}: {size}.',
+      pictureScaled:
+        'The picture "{name}" was scaled down to {width} × {height} px and saved as {format}: {size}.',
       known: '地圖中已有此檔案：「{name}」。',
       batch: '已新增 {count} 個檔案中的 {added} 個。',
       replaced: '已替換：原來使用「{old}」的地方現在使用「{name}」。',

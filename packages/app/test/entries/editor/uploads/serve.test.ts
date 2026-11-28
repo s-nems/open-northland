@@ -108,7 +108,10 @@ describe('converting an upload', () => {
     const decoded: DecodedPicture = {
       width: 1600,
       height: 1200,
-      encode: async ({ width, height }) => new Uint8Array(width * height),
+      encode: async ({ width, height }) => [
+        { type: 'image/png', bytes: new Uint8Array(width * height), lossy: false },
+        { type: 'image/webp', bytes: new Uint8Array(width), lossy: true },
+      ],
       close: () => {
         closed = true;
       },
@@ -118,6 +121,7 @@ describe('converting an upload', () => {
     expect(outcome).toMatchObject({
       upload: {
         kind: 'picture',
+        type: 'image/webp',
         width: 1024,
         height: 768,
         source: { width: 1600, height: 1200 },

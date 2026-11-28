@@ -6,8 +6,8 @@ import { boundedMapRecording } from './recording.js';
  * Why a map's asset files are refused, or null when they pass: the checks every file passes before
  * the game stores or shows it, whether a catalogue install or a room delivered it. The files match
  * the meta document's listing as a map's asset stage reads it, which bounds every picture's sides
- * before a browser decodes it; every picture is a whole PNG, and every recording's length is bounded
- * before the narration decodes it whole.
+ * before a browser decodes it and walks a WebP's whole container; every PNG is whole, and every
+ * recording's length is bounded before the narration decodes it whole.
  */
 export function mapAssetsProblem(
   assets: readonly Asset[],

@@ -1,7 +1,7 @@
 import { type Language, textReadingOrder } from '../../languages.js';
 import type { HypertextAlign, HypertextBlock } from '../../schema/gui/hypertext.js';
 import { callbackClip, voiceCallback } from '../../schema/maps/briefing.js';
-import type { Asset } from '../assets.js';
+import { type Asset, isPictureAsset } from '../assets.js';
 import { MAX_LIST_ENTRIES } from '../bounded.js';
 import { type BriefingDocument, convertedPictureFile, type Page } from '../briefing.js';
 import type { PageId, TextId } from '../ids.js';
@@ -150,8 +150,8 @@ export function lowerPage(
       }
       case 'picture': {
         const asset = assets.find((each) => each.id === block.asset);
-        if (asset?.type !== 'image/png') break;
-        const file = convertedPictureFile(asset.id);
+        if (asset === undefined || !isPictureAsset(asset)) break;
+        const file = convertedPictureFile(asset);
         blocks.push({ kind: 'picture', file, width: asset.width, height: asset.height });
         break;
       }

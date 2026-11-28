@@ -22,15 +22,21 @@ export const MAX_MAP_ASSET_BYTES = 24 * MIB;
 
 const side = z.number().int().min(1).max(MAX_PICTURE_SIDE);
 
-/** A picture or recording of the map, named by its bytes. */
-export const Asset = z.discriminatedUnion('type', [
+/** A picture stored as `type`, under the same caps whichever type it is. */
+const picture = <Type extends string>(type: Type) =>
   z.strictObject({
     id: AssetId,
-    type: z.literal('image/png'),
+    type: z.literal(type),
     bytes: z.number().int().min(1).max(MAX_PICTURE_BYTES),
     width: side,
     height: side,
-  }),
+  });
+
+/** A picture or recording of the map, named by its bytes. */
+export const Asset = z.discriminatedUnion('type', [
+  picture('image/png'),
+  /** A still WebP, lossy or lossless (RFC 9649). */
+  picture('image/webp'),
   /** Ogg Opus, mono, 48 kHz. */
   z.strictObject({
     id: AssetId,
@@ -39,6 +45,35 @@ export const Asset = z.discriminatedUnion('type', [
   }),
 ]);
 export type Asset = z.infer<typeof Asset>;
+
+/** The types a picture is stored as. */
+export const PICTURE_TYPES = ['image/png', 'image/webp'] as const satisfies readonly Asset['type'][];
+export type PictureType = (typeof PICTURE_TYPES)[number];
+export type PictureAsset = Extract<Asset, { readonly type: PictureType }>;
+
+/** Whether an asset of `type` is a picture. */
+export function isPictureType(type: string): type is PictureType {
+  return (PICTURE_TYPES as readonly string[]).includes(type);
+}
+
+/** Whether `asset` is a picture. */
+export function isPictureAsset(asset: Asset): asset is PictureAsset {
+  return isPictureType(asset.type);
+}
+
+/** The extension each asset type is stored under. */
+export const ASSET_EXTENSIONS = {
+  'image/png': '.png',
+  'image/webp': '.webp',
+  'audio/ogg': '.ogg',
+} as const satisfies Record<Asset['type'], string>;
+
+/** What a place that names an asset takes: a picture of either type, or a recording. */
+export type AssetKind = 'picture' | 'recording';
+
+export function assetKindOf(type: Asset['type']): AssetKind {
+  return isPictureType(type) ? 'picture' : 'recording';
+}
 
 /** `meta.assets`. The caps on one file, on the count and on the bytes together refuse the map. */
 export const MapAssets = z
@@ -51,6 +86,7 @@ export const MapAssets = z
 /** The most bytes one file of each asset type holds. */
 export const ASSET_MAX_BYTES: Readonly<Record<Asset['type'], number>> = {
   'image/png': MAX_PICTURE_BYTES,
+  'image/webp': MAX_PICTURE_BYTES,
   'audio/ogg': MAX_RECORDING_BYTES,
 };
 
@@ -59,34 +95,30 @@ export function assetIdOf(bytes: Uint8Array): AssetId {
   return bytesToHex(sha256(bytes)).slice(0, ASSET_ID_HEX_DIGITS);
 }
 
-/** The bytes every file of a type opens with: the PNG signature, and the capture pattern of an Ogg
- *  page (RFC 3533). */
-const ASSET_SIGNATURES: readonly (readonly [Asset['type'], readonly number[]])[] = [
-  ['image/png', [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]],
-  ['audio/ogg', [0x4f, 0x67, 0x67, 0x53]],
+/** The bytes every file of a type holds at its start, as offset and bytes: the PNG signature, a
+ *  WebP's `RIFF` form of type `WEBP` (RFC 9649 section 2.4), and the capture pattern of an Ogg page
+ *  (RFC 3533). */
+const ascii = (text: string) => [...text].map((char) => char.charCodeAt(0));
+const WEBP_FORM_AT = 8;
+const ASSET_SIGNATURES: readonly (readonly [
+  Asset['type'],
+  readonly (readonly [number, readonly number[]])[],
+])[] = [
+  ['image/png', [[0, [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]]]],
+  [
+    'image/webp',
+    [
+      [0, ascii('RIFF')],
+      [WEBP_FORM_AT, ascii('WEBP')],
+    ],
+  ],
+  ['audio/ogg', [[0, ascii('OggS')]]],
 ];
 
 /** The asset type whose files open as `bytes` do, or null when none does. */
 export function assetTypeOf(bytes: Uint8Array): Asset['type'] | null {
-  const match = ASSET_SIGNATURES.find(([, signature]) => signature.every((byte, at) => bytes[at] === byte));
+  const match = ASSET_SIGNATURES.find(([, parts]) =>
+    parts.every(([at, signature]) => signature.every((byte, i) => bytes[at + i] === byte)),
+  );
   return match?.[0] ?? null;
-}
-
-/** A PNG's first chunk is its header (PNG specification, "IHDR Image header"): after the signature,
- *  the chunk's length, 13, and its type, then the width and height as big-endian 32-bit numbers. */
-const PNG_IHDR_LENGTH_AT = 8;
-const PNG_IHDR_TYPE_AT = 12;
-const PNG_WIDTH_AT = 16;
-const PNG_HEIGHT_AT = 20;
-const PNG_IHDR_END = 24;
-const PNG_IHDR_BYTES = 13;
-const PNG_IHDR_TYPE = 'IHDR';
-
-/** The sides in px a PNG's header chunk gives, or null when `bytes` do not open with one. */
-export function pngSides(bytes: Uint8Array): { readonly width: number; readonly height: number } | null {
-  if (bytes.length < PNG_IHDR_END) return null;
-  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-  const typed = [...PNG_IHDR_TYPE].every((char, i) => bytes[PNG_IHDR_TYPE_AT + i] === char.charCodeAt(0));
-  if (!typed || view.getUint32(PNG_IHDR_LENGTH_AT) !== PNG_IHDR_BYTES) return null;
-  return { width: view.getUint32(PNG_WIDTH_AT), height: view.getUint32(PNG_HEIGHT_AT) };
 }

@@ -1,4 +1,4 @@
-import { fitPicture, type PictureSides } from '@open-northland/editor/assets';
+import { fitPicture, type PictureEncoder, type PictureSides } from '@open-northland/editor/assets';
 import type { OggOpusEncoder } from '@open-northland/formats/audio/opus';
 import { decodeWav, inspectWav, type WavPcm } from '@open-northland/formats/audio/wav';
 import { pictureHeader } from '@open-northland/formats/picture-header';
@@ -9,9 +9,9 @@ import type { ConvertedUpload, UploadRefusal, UploadRequest, UploadResponse } fr
  *  phone photograph, and 256 MB as RGBA. An editor design value. */
 export const MAX_UPLOAD_PIXELS = 64_000_000;
 
-/** A picture decoded once, written as PNG at each size the fit asks for. */
+/** A picture decoded once, written in each way the browser can at each size the fit asks for. */
 export interface DecodedPicture extends PictureSides {
-  encode(sides: PictureSides): Promise<Uint8Array>;
+  readonly encode: PictureEncoder;
   close(): void;
 }
 
@@ -62,9 +62,9 @@ async function convertPicture(bytes: Uint8Array<ArrayBuffer>, codecs: UploadCode
   const decoded = await codecs.picture(bytes).catch(() => null);
   if (decoded === null) return unreadable('picture');
   try {
-    const { png, width, height } = await fitPicture(decoded, (sides) => decoded.encode(sides));
+    const { type, bytes: stored, width, height } = await fitPicture(decoded, decoded.encode);
     const source = { width: header.width, height: header.height };
-    return { upload: { kind: 'picture', png, width, height, source } };
+    return { upload: { kind: 'picture', type, bytes: stored, width, height, source } };
   } finally {
     decoded.close();
   }
@@ -99,7 +99,7 @@ export function serveUploads(port: UploadWorkerPort, codecs: UploadCodecs): void
           return;
         }
         const { upload } = outcome;
-        const { buffer } = upload.kind === 'picture' ? upload.png : upload.ogg;
+        const { buffer } = upload.kind === 'picture' ? upload.bytes : upload.ogg;
         port.postMessage({ id, kind: 'converted', upload }, buffer instanceof ArrayBuffer ? [buffer] : []);
       },
       () => refuse({ kind: 'failed' }),

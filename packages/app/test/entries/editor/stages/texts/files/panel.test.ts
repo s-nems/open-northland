@@ -213,6 +213,21 @@ describe('the „Pliki” tab', () => {
     expect(model.meta.assets).toHaveLength(4);
   });
 
+  it('says what a new file that replaced another was stored as', async () => {
+    const { toasts, answers } = await open();
+    click(tabNamed('Pliki'));
+    answers.set('nowy.jpg', Promise.resolve(picture(64, 64, { width: 64, height: 64 }, 'image/webp')));
+    click(rowButton('Wstęp: obraz', 'Zastąp'));
+    choose(
+      '.editor-files__drop input:not([multiple])',
+      new File([new Uint8Array(4)], 'nowy.jpg', { type: 'image/jpeg' }),
+    );
+    await settled();
+    expect(toasts.at(-1)).toBe(
+      'Zastąpiono: miejsca pliku „Wstęp: obraz” używają teraz pliku „nowy.jpg”. Obraz „nowy.jpg” zapisano jako WebP: 1 KiB.',
+    );
+  });
+
   it('replaces a file with one the map has, says so, and puts the keyboard on the row left', async () => {
     const { model, history, toasts, answers, stage } = await open();
     click(tabNamed('Pliki'));
@@ -397,11 +412,11 @@ describe('the map picture slot', () => {
     await settled();
     expect(history.nextUndo?.name).toEqual({ key: 'texts.steps.mapPicture', params: { name: 'mapa.png' } });
     expect(document.querySelector('.editor-texts__cardpicture')?.getAttribute('src')).toBe('blob:picture');
-    answers.set('druga.png', Promise.resolve(picture(200, 200, { width: 200, height: 200 })));
+    answers.set('druga.png', Promise.resolve(picture(200, 200, { width: 200, height: 200 }, 'image/webp')));
     choose(slot, new File([new Uint8Array(1)], 'druga.png', { type: 'image/png' }));
     await settled();
     expect(toasts.at(-1)).toBe(
-      'Obraz „druga.png” zapisano jako PNG: 1 KiB. Poprzedni obraz mapy „mapa.png” zostaje w zakładce Pliki jako nieużywany.',
+      'Obraz „druga.png” zapisano jako WebP: 1 KiB. Poprzedni obraz mapy „mapa.png” zostaje w zakładce Pliki jako nieużywany.',
     );
 
     answers.set('lektor.wav', Promise.resolve(recording(20)));

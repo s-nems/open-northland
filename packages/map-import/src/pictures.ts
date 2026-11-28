@@ -68,7 +68,7 @@ export async function collectPagePictures(
         continue;
       }
       const converted = await convertPicture(bytes, maxPixels);
-      const file = convertedPictureFile(assetIdOf(converted.png));
+      const file = convertedPictureFile({ id: assetIdOf(converted.png), type: 'image/png' });
       pictures.set(name, { kind: 'picture', file, width: converted.width, height: converted.height });
       files.set(file, converted);
     } catch (err) {

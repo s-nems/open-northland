@@ -1,11 +1,17 @@
-import { type Asset, type AssetId, assetIdOf, type MapAssetFile } from '@open-northland/data/map-format';
+import {
+  type Asset,
+  type AssetId,
+  type AssetKind,
+  assetIdOf,
+  type MapAssetFile,
+} from '@open-northland/data/map-format';
 import {
   type AssetEditResult,
   type AssetPlace,
   addAsset,
   assetAt,
   assetUses,
-  placeType,
+  placeKind,
   replaceAsset,
 } from '@open-northland/editor/assets';
 import { commitDocumentEdit, type History } from '@open-northland/editor/history';
@@ -99,7 +105,9 @@ export interface FileSessionDeps {
   readonly left: (id: AssetId) => void;
 }
 
-type Entered = { readonly text: string } | { readonly refusal: string };
+/** What a file that entered says: `stored` names what it was converted and stored as, absent for
+ *  a file the map held already. */
+type Entered = { readonly text: string; readonly stored?: string } | { readonly refusal: string };
 
 export function createFileSession(deps: FileSessionDeps): FileSession {
   const { model } = deps;
@@ -140,7 +148,7 @@ export function createFileSession(deps: FileSessionDeps): FileSession {
   const take = (
     file: File,
     outcome: UploadOutcome,
-    slot: Asset['type'] | null,
+    slot: AssetKind | null,
     enter: (asset: Asset) => AssetEditResult,
   ): Entered & { readonly asset?: Asset } => {
     const context = deps.words();
@@ -151,7 +159,7 @@ export function createFileSession(deps: FileSessionDeps): FileSession {
     const id = assetIdOf(stored.bytes);
     const asset: Asset =
       upload.kind === 'picture'
-        ? { id, type: 'image/png', bytes: upload.png.length, width: upload.width, height: upload.height }
+        ? { id, type: upload.type, bytes: upload.bytes.length, width: upload.width, height: upload.height }
         : { id, type: 'audio/ogg', bytes: upload.ogg.length };
     const known = model.meta.assets.some((each) => each.id === id);
     const result = enter(asset);
@@ -159,10 +167,9 @@ export function createFileSession(deps: FileSessionDeps): FileSession {
     model.assetFiles.put(stored);
     if (!sources.has(id)) sources.set(id, sourceOf(file, upload));
     commitDocumentEdit(model, deps.history, result.edit);
-    const text = known
-      ? formatMessage(context.words.toasts.known, { name: nameOf(asset) })
-      : convertedText(file.name, upload, file.size, context);
-    return { text, asset };
+    if (known) return { text: formatMessage(context.words.toasts.known, { name: nameOf(asset) }), asset };
+    const converted = convertedText(file.name, upload, file.size, context);
+    return { text: converted, stored: converted, asset };
   };
 
   return {
@@ -192,7 +199,7 @@ export function createFileSession(deps: FileSessionDeps): FileSession {
           for (const { file, entry, outcome } of jobs) {
             const converted = await outcome;
             const before = assetAt(model, place);
-            const entered = take(file, converted, placeType(place), (asset) =>
+            const entered = take(file, converted, placeKind(place), (asset) =>
               addAsset(model, asset, place, file.name),
             );
             settle(entry);
@@ -249,15 +256,14 @@ export function createFileSession(deps: FileSessionDeps): FileSession {
                 : formatMessage(toasts.refused, { name: file.name }),
             );
           } else {
-            deps.toast(
-              still
-                ? formatMessage(deps.words().words.toasts.replaced, {
-                    old: oldName,
-                    // A file the map held already is known by the name it first came under.
-                    name: sources.get(entered.asset?.id ?? '')?.name ?? file.name,
-                  })
-                : entered.text,
-            );
+            const replaced = formatMessage(deps.words().words.toasts.replaced, {
+              old: oldName,
+              // A file the map held already is known by the name it first came under.
+              name: sources.get(entered.asset?.id ?? '')?.name ?? file.name,
+            });
+            // A new file also says what it was stored as.
+            const said = [replaced, ...(entered.stored === undefined ? [] : [entered.stored])];
+            deps.toast(still ? joinSentences(deps.shell, said) : entered.text);
             if (still) deps.left(id);
             landed = entered.asset?.id ?? null;
           }
@@ -297,7 +303,7 @@ export function createFileSession(deps: FileSessionDeps): FileSession {
 
 function storedFile(upload: ConvertedUpload): MapAssetFile {
   return upload.kind === 'picture'
-    ? { type: 'image/png', bytes: upload.png }
+    ? { type: upload.type, bytes: upload.bytes }
     : { type: 'audio/ogg', bytes: upload.ogg };
 }
 

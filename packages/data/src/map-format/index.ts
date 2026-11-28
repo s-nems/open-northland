@@ -1,12 +1,19 @@
 export {
   ASSET_MAX_BYTES,
   Asset,
+  type AssetKind,
   assetIdOf,
+  assetKindOf,
+  isPictureAsset,
+  isPictureType,
   MAX_MAP_ASSET_BYTES,
   MAX_MAP_ASSETS,
   MAX_PICTURE_SIDE,
   MAX_RECORDING_SECONDS,
   MapAssets,
+  PICTURE_TYPES,
+  type PictureAsset,
+  type PictureType,
   RECORDING_BITRATE,
   RECORDING_CHANNELS,
 } from './assets.js';
@@ -99,6 +106,7 @@ export {
 } from './meta.js';
 export { readsMapFormat } from './migrate/steps.js';
 export { type ModuleText, moduleTexts } from './module-texts.js';
+export { type PictureSides, pictureSides, type WebpPicture, webpPicture } from './picture.js';
 export {
   type Family,
   FIRST_FIGHT_TRACK,

@@ -447,7 +447,7 @@ function readConverted(blocks: readonly HypertextBlock[]): ConvertedReading {
         blanks += block.lines;
         break;
       case 'picture':
-        picture ??= convertedPictureAsset(block.file);
+        picture ??= convertedPictureAsset(block.file).id;
         break;
       case 'callback':
         clip ??= callbackClip(block.args) ?? undefined;

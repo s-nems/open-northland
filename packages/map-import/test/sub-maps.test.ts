@@ -4,6 +4,7 @@ import {
   type DocumentTexts,
   decodeTerrain,
   MAP_DOCUMENT_SUFFIXES,
+  type MapAssetFile,
   type MapContentNames,
   type MapDocumentKind,
   mapRulesFingerprint,
@@ -83,7 +84,7 @@ async function joined(folders: Record<string, Record<string, string | Uint8Array
 function storedFiles(map: ConvertedMap) {
   const documents: Partial<Record<MapDocumentKind, string>> = {};
   const subMaps = new Map<string, Partial<Record<SubMapDocumentKind, string>>>();
-  const assets = new Map<string, { type: 'image/png' | 'audio/ogg'; bytes: Uint8Array }>();
+  const assets = new Map<string, MapAssetFile>();
   const kindOf = (suffix: string) =>
     (Object.entries(MAP_DOCUMENT_SUFFIXES) as [MapDocumentKind, string][]).find(
       ([, end]) => end === suffix,

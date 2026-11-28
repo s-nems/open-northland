@@ -3,8 +3,12 @@ import {
   ASSET_MAX_BYTES,
   type Asset,
   type AssetId,
+  type AssetKind,
+  assetKindOf,
   type BriefingDocument,
+  convertedPictureAsset,
   convertedPictureFile,
+  isPictureAsset,
   MAX_MAP_ASSET_BYTES,
   MAX_MAP_ASSETS,
   type MetaDocument,
@@ -38,7 +42,7 @@ export type AssetRefusal =
     }
   | { readonly kind: 'full'; readonly max: number }
   | { readonly kind: 'budget'; readonly used: number; readonly bytes: number; readonly max: number }
-  | { readonly kind: 'otherType'; readonly expected: Asset['type'] };
+  | { readonly kind: 'otherType'; readonly expected: AssetKind };
 
 export type AssetEditResult = { readonly edit: DocumentEdit } | { readonly refused: AssetRefusal };
 
@@ -55,15 +59,15 @@ export type AssetPlace =
       readonly language: Language | null;
     };
 
-/** The type of file `place` takes; null where either type goes. */
-export function placeType(place: AssetPlace): Asset['type'] | null {
+/** The kind of file `place` takes; null where either kind goes. */
+export function placeKind(place: AssetPlace): AssetKind | null {
   switch (place.kind) {
     case 'list':
       return null;
     case 'mapPicture':
-      return 'image/png';
+      return 'picture';
     case 'page':
-      return place.language === null ? 'image/png' : 'audio/ogg';
+      return place.language === null ? 'picture' : 'recording';
   }
 }
 
@@ -106,8 +110,9 @@ export function assetBudget(meta: MetaDocument): {
  * takes. A page that went while the file converted leaves the file in the list alone.
  */
 export function addAsset(map: MapContent, asset: Asset, place: AssetPlace, name: string): AssetEditResult {
-  const expected = placeType(place);
-  if (expected !== null && asset.type !== expected) return { refused: { kind: 'otherType', expected } };
+  const expected = placeKind(place);
+  if (expected !== null && assetKindOf(asset.type) !== expected)
+    return { refused: { kind: 'otherType', expected } };
   const max = ASSET_MAX_BYTES[asset.type];
   if (asset.bytes > max)
     return { refused: { kind: 'fileTooLarge', type: asset.type, bytes: asset.bytes, max } };
@@ -181,7 +186,8 @@ export function replaceAsset(map: MapContent, old: AssetId, asset: Asset, name: 
   const base = map.meta;
   const replaced = base.assets.find((each) => each.id === old);
   if (replaced === undefined) throw new Error(`assets: the map has no file ${old}`);
-  if (replaced.type !== asset.type) return { refused: { kind: 'otherType', expected: replaced.type } };
+  const expected = assetKindOf(replaced.type);
+  if (assetKindOf(asset.type) !== expected) return { refused: { kind: 'otherType', expected } };
   const max = ASSET_MAX_BYTES[asset.type];
   if (asset.bytes > max)
     return { refused: { kind: 'fileTooLarge', type: asset.type, bytes: asset.bytes, max } };
@@ -250,15 +256,14 @@ function pageWith(page: Page, from: AssetId, to: Asset | null): Page {
     });
     return changed ? { ...page, layout } : page;
   }
-  const file = convertedPictureFile(from);
   let changed = false;
   const converted = Object.fromEntries(
     Object.entries(page.converted).map(([language, blocks]) => {
       const kept = blocks.flatMap((block) => {
-        if (block.kind !== 'picture' || block.file !== file) return [block];
+        if (block.kind !== 'picture' || convertedPictureAsset(block.file).id !== from) return [block];
         changed = true;
-        if (to?.type !== 'image/png') return [];
-        return [{ ...block, file: convertedPictureFile(to.id), width: to.width, height: to.height }];
+        if (to === null || !isPictureAsset(to)) return [];
+        return [{ ...block, file: convertedPictureFile(to), width: to.width, height: to.height }];
       });
       return [language, kept];
     }),

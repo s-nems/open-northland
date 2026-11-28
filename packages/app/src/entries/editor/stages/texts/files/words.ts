@@ -1,8 +1,11 @@
 import type { Language } from '@open-northland/data';
 import {
   type Asset,
+  type AssetKind,
+  isPictureAsset,
   MAX_RECORDING_SECONDS,
   type PageId,
+  type PictureType,
   type SubMapId,
 } from '@open-northland/data/map-format';
 import type { AssetRefusal, AssetUse } from '@open-northland/editor/assets';
@@ -19,6 +22,11 @@ const MIB = KIB * KIB;
 const SECONDS_PER_MINUTE = 60;
 const HZ_PER_KHZ = 1000;
 const PIXELS_PER_MEGAPIXEL = 1_000_000;
+/** The name a stored picture's format reads under in every language. */
+const PICTURE_FORMAT_NAMES: Readonly<Record<PictureType, string>> = {
+  'image/png': 'PNG',
+  'image/webp': 'WebP',
+};
 /** The words a file's sizes, names and messages read in. */
 export interface FileWordsContext {
   readonly words: FilesWords;
@@ -82,7 +90,7 @@ export function fileName(
   context: FileWordsContext,
 ): string {
   const { named, unnamed } = context.words;
-  const picture = asset.type === 'image/png';
+  const picture = isPictureAsset(asset);
   if (use === undefined)
     return uploaded ?? formatMessage(picture ? unnamed.picture : unnamed.recording, { number });
   if (use.kind === 'mapPicture') return named.mapPicture;
@@ -138,11 +146,12 @@ export function convertedText(
     if (upload.ogg.length >= sourceBytes) return formatMessage(toasts.recordingSaved, { name, after });
     return formatMessage(toasts.recording, { name, before: fileSize(sourceBytes, context), after });
   }
-  const size = fileSize(upload.png.length, context);
+  const size = fileSize(upload.bytes.length, context);
   const { source, width, height } = upload;
+  const format = PICTURE_FORMAT_NAMES[upload.type];
   if (width === source.width && height === source.height)
-    return formatMessage(toasts.picture, { name, size });
-  return formatMessage(toasts.pictureScaled, { name, width, height, size });
+    return formatMessage(toasts.picture, { name, format, size });
+  return formatMessage(toasts.pictureScaled, { name, width, height, format, size });
 }
 
 /** Why the upload `name` gave the map no file; a slot that takes only files of type `slot` names
@@ -151,7 +160,7 @@ export function refusalText(
   name: string,
   refusal: UploadRefusal | AssetRefusal,
   context: FileWordsContext,
-  slot: Asset['type'] | null,
+  slot: AssetKind | null,
 ): string {
   const { refusals } = context.words;
   const mibOf = (bytes: number) => formatMessage(context.words.size.mib, { size: mib(bytes) });
@@ -164,10 +173,9 @@ export function refusalText(
         recording: refusals.unreadableRecording,
         unknown: refusals.unreadableUnknown,
       };
-      const kind = slot === null ? null : slot === 'image/png' ? 'picture' : 'recording';
-      if (kind === null || kind === refusal.as) return formatMessage(text[refusal.as], { name });
+      if (slot === null || slot === refusal.as) return formatMessage(text[refusal.as], { name });
       return formatMessage(
-        kind === 'picture' ? refusals.unreadableForPicture : refusals.unreadableForRecording,
+        slot === 'picture' ? refusals.unreadableForPicture : refusals.unreadableForRecording,
         { name },
       );
     }
@@ -209,7 +217,7 @@ export function refusalText(
       return formatMessage(refusals.full, { name, max: refusal.max });
     case 'otherType': {
       const text =
-        refusal.expected === 'image/png'
+        refusal.expected === 'picture'
           ? refusals.notPicture
           : slot === null
             ? refusals.notRecording

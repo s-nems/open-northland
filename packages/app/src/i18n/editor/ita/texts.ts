@@ -349,8 +349,7 @@ export const texts = {
     drop: 'Trascina qui i file oppure',
     add: 'Aggiungi file',
     caps: {
-      picture:
-        "Un'immagine: al massimo {size} MiB e {side} px per lato, salvata come PNG; una più grande viene rimpicciolita.",
+      picture: 'A picture: at most {size} MiB and {side} px a side; a larger one is scaled down.',
       recording:
         'Una registrazione del narratore: al massimo {size} MiB dopo la conversione in Ogg Opus (circa {minutes} minuti).',
       minimap: "La minimappa non si carica mai: l'editor la crea dal terreno.",
@@ -413,9 +412,9 @@ export const texts = {
     toasts: {
       recording: 'La registrazione «{name}» è stata ridotta da {before} a {after} (Ogg Opus).',
       recordingSaved: 'La registrazione «{name}» è stata salvata come Ogg Opus: {after}.',
-      picture: "L'immagine «{name}» è stata salvata come PNG: {size}.",
+      picture: 'The picture "{name}" was saved as {format}: {size}.',
       pictureScaled:
-        "L'immagine «{name}» è stata rimpicciolita a {width} × {height} px e salvata come PNG: {size}.",
+        'The picture "{name}" was scaled down to {width} × {height} px and saved as {format}: {size}.',
       known: 'La mappa ha già questo file: «{name}».',
       batch: 'Aggiunti {added} file su {count}.',
       replaced: 'Sostituito: i punti di «{old}» ora usano «{name}».',

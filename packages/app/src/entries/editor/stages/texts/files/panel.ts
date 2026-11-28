@@ -3,7 +3,9 @@ import {
   ASSET_MAX_BYTES,
   type Asset,
   type AssetId,
+  assetKindOf,
   type BriefingDocument,
+  isPictureAsset,
   MAX_PICTURE_SIDE,
   type MetaDocument,
   type PageId,
@@ -13,7 +15,7 @@ import {
   type AssetUse,
   assetBudget,
   assetUses,
-  placeType,
+  placeKind,
   removeAsset,
   removeUnusedAssets,
   setMapPicture,
@@ -171,7 +173,7 @@ export function createFilesPanel(deps: FilesPanelDeps): FilesPanel {
     },
     preview(row) {
       const url = media.url(row.asset.id);
-      if (url === null || row.asset.type !== 'image/png') return;
+      if (url === null || !isPictureAsset(row.asset)) return;
       const size = fileSize(row.asset.bytes, context());
       dialog = openPicturePreview({
         words: own,
@@ -307,8 +309,8 @@ export function createFilesPanel(deps: FilesPanelDeps): FilesPanel {
   }
 
   function slotView(chosen: AssetId | null, place: SlotPlace): FileSlotView {
-    const type = placeType(place);
-    const choices = model.meta.assets.filter((asset) => asset.type === type);
+    const kind = placeKind(place);
+    const choices = model.meta.assets.filter((asset) => assetKindOf(asset.type) === kind);
     // A file the map does not list as the slot's kind has nothing to show or play.
     const fits = choices.some((asset) => asset.id === chosen);
     return {
@@ -330,7 +332,7 @@ export function createFilesPanel(deps: FilesPanelDeps): FilesPanel {
   function pickName(place: SlotPlace, id: AssetId | null): string {
     const picked = model.meta.assets.find((asset) => asset.id === id);
     if (picked !== undefined) return nameOf(picked);
-    return placeType(place) === 'audio/ogg' ? own.slot.noRecording : own.slot.none;
+    return placeKind(place) === 'recording' ? own.slot.noRecording : own.slot.none;
   }
 
   function remove(row: FileRow): void {

@@ -33,8 +33,8 @@ export type HypertextBlank = z.infer<typeof HypertextBlank>;
 /** A picture a page draws on a line of its own, centred (`<picture:$local$\graphics\<file>>`). */
 export const HypertextPicture = z.strictObject({
   kind: z.literal('picture'),
-  /** The digest of the picture's PNG it is named by: a history book serves it under `/gui/hypertext/`,
-   *  a map as its asset. */
+  /** The digest of the picture's PNG it is named by, served under `/gui/hypertext/`. A map's page
+   *  names one of its assets instead, PNG or WebP, by the map format's own rule. */
   file: z.string().regex(/^[0-9a-f]+\.png$/),
   /** The decoded picture's own size in px. */
   width: z.number().int().positive(),

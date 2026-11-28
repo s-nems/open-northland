@@ -344,8 +344,7 @@ export const texts = {
     drop: 'Drop files here or',
     add: 'Add file',
     caps: {
-      picture:
-        'A picture: at most {size} MiB and {side} px a side, stored as PNG; a larger one is scaled down.',
+      picture: 'A picture: at most {size} MiB and {side} px a side; a larger one is scaled down.',
       recording:
         'A voice recording: at most {size} MiB after conversion to Ogg Opus (about {minutes} minutes).',
       minimap: 'The minimap is never uploaded: the editor makes it from the terrain.',
@@ -406,9 +405,9 @@ export const texts = {
     toasts: {
       recording: 'The recording "{name}" shrank from {before} to {after} (Ogg Opus).',
       recordingSaved: 'The recording "{name}" was saved as Ogg Opus: {after}.',
-      picture: 'The picture "{name}" was saved as PNG: {size}.',
+      picture: 'The picture "{name}" was saved as {format}: {size}.',
       pictureScaled:
-        'The picture "{name}" was scaled down to {width} × {height} px and saved as PNG: {size}.',
+        'The picture "{name}" was scaled down to {width} × {height} px and saved as {format}: {size}.',
       known: 'The map already has this file: "{name}".',
       batch: 'Added {added} of {count} files.',
       replaced: 'Replaced: the places of "{old}" now use "{name}".',

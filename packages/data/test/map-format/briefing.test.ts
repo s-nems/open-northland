@@ -44,6 +44,9 @@ describe('briefing pages', () => {
         ],
       }).success;
     expect(accepts('0123456789abcdef.png')).toBe(true);
+    expect(accepts('0123456789abcdef.webp')).toBe(true);
+    expect(accepts('0123456789abcdef.ogg')).toBe(false);
+    expect(accepts('0123456789abcdef.webp.png')).toBe(false);
     expect(accepts('abc.png')).toBe(false);
     expect(accepts('mythology_01.png')).toBe(false);
   });

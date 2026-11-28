@@ -1,4 +1,4 @@
-import type { Asset } from '../assets.js';
+import { type AssetKind, assetKindOf, type PictureType } from '../assets.js';
 import { convertedPictureAsset } from '../briefing.js';
 import { computerReferences } from '../computer.js';
 import type { MapDocuments } from '../files.js';
@@ -17,8 +17,8 @@ const UNIT_GROUPS: Readonly<Partial<Record<Unit['kind'], Group['kind']>>> = {
   animal: 'animals',
   vehicle: 'vehicles',
 };
-const PICTURE: Asset['type'] = 'image/png';
-const RECORDING: Asset['type'] = 'audio/ogg';
+const PICTURE: AssetKind = 'picture';
+const RECORDING: AssetKind = 'recording';
 
 /** Whether a slot that reads `expected` groups takes a group of `kind`: a slot reading animals also
  *  takes a `buildings` group, since the two share their numbers, and only warns. */
@@ -39,11 +39,11 @@ export function referenceRefusals(
   const assets = new Map(map.meta.assets.map((asset) => [asset.id, asset.type]));
   const subMaps = new Set<string>(map.meta.subMaps.map((subMap) => subMap.id));
   const starts: SubMapStart[] = [];
-  for (const { at, path, id, type } of assetReferences(map, scopes)) {
+  for (const { at, path, id, kind, type } of assetReferences(map, scopes)) {
     const found = assets.get(id);
     if (found === undefined) refusals.push(refusal('references.dangling', at, path, { id }));
-    else if (found !== type)
-      refusals.push(refusal('references.wrongKind', at, path, { id, expected: type, found }));
+    else if (assetKindOf(found) !== kind || (type !== undefined && found !== type))
+      refusals.push(refusal('references.wrongKind', at, path, { id, expected: type ?? kind, found }));
   }
 
   for (const { subMap, documents, ids } of scopes) {
@@ -141,7 +141,10 @@ export interface AssetReference {
   readonly at: FindingDocument;
   readonly path: FindingPath;
   readonly id: string;
-  readonly type: Asset['type'];
+  readonly kind: AssetKind;
+  /** The one type a converted page's picture file names by its extension; a place that takes any
+   *  type of its kind has none. */
+  readonly type?: PictureType;
 }
 
 /** The documents that name assets: the meta document, and each scope's briefing. */
@@ -152,7 +155,7 @@ type BriefingScope = {
 };
 
 /** Every asset the map names: its menu picture, and the pictures and recordings of its pages. A
- *  converted page names a picture by its file, `<assetId>.png`. */
+ *  converted page names a picture by its file, the asset's id with its type's extension. */
 export function assetReferences(map: AssetNamers, scopes: readonly BriefingScope[]): AssetReference[] {
   const references: AssetReference[] = [];
   if (map.meta.picture !== undefined) {
@@ -160,7 +163,7 @@ export function assetReferences(map: AssetNamers, scopes: readonly BriefingScope
       at: { document: 'meta', subMap: null },
       path: ['picture'],
       id: map.meta.picture,
-      type: PICTURE,
+      kind: PICTURE,
     });
   }
   for (const { subMap, documents } of scopes) {
@@ -174,7 +177,7 @@ export function assetReferences(map: AssetNamers, scopes: readonly BriefingScope
               at,
               path: [...path, 'layout', blockAt, 'asset'],
               id: block.asset,
-              type: PICTURE,
+              kind: PICTURE,
             });
           } else if (block.kind === 'voice') {
             for (const [language, id] of Object.entries(block.assets)) {
@@ -182,7 +185,7 @@ export function assetReferences(map: AssetNamers, scopes: readonly BriefingScope
                 at,
                 path: [...path, 'layout', blockAt, 'assets', language],
                 id,
-                type: RECORDING,
+                kind: RECORDING,
               });
             }
           }
@@ -192,13 +195,14 @@ export function assetReferences(map: AssetNamers, scopes: readonly BriefingScope
       for (const [language, blocks] of Object.entries(page.converted)) {
         for (const [blockAt, block] of blocks.entries()) {
           if (block.kind !== 'picture') continue;
-          const id = convertedPictureAsset(block.file);
-          references.push({ at, path: [...path, 'converted', language, blockAt, 'file'], id, type: PICTURE });
+          const { id, type } = convertedPictureAsset(block.file);
+          const filePath = [...path, 'converted', language, blockAt, 'file'];
+          references.push({ at, path: filePath, id, kind: PICTURE, type });
         }
       }
       for (const [language, clips] of Object.entries(page.voices ?? {})) {
         for (const [clip, id] of Object.entries(clips)) {
-          references.push({ at, path: [...path, 'voices', language, clip], id, type: RECORDING });
+          references.push({ at, path: [...path, 'voices', language, clip], id, kind: RECORDING });
         }
       }
     }

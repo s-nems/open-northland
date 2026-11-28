@@ -3,10 +3,11 @@ import {
   type AssetId,
   type BriefingDocument,
   convertedPictureAsset,
-  convertedPictureFile,
   editorPageClips,
+  isPictureAsset,
   type Page,
   type PageSources,
+  type PictureType,
   type RuleId,
   type SubMapId,
   type TextId,
@@ -362,12 +363,17 @@ export function createPagesTab(deps: PagesTabDeps): PagesTab {
     if (besidePreview) editor.focusPreview();
     else list.focusCurrent();
   }
-  /** Where the preview shows a page's picture file from: the session's bytes of a picture the map
-   *  lists, else nowhere. */
+  /** Where the preview shows picture `id` from: the session's bytes of a picture the map lists, of
+   *  type `type` where a page's file names one, else nowhere. */
+  function listedPictureUrl(id: AssetId, type?: PictureType): string | null {
+    const listed = model.meta.assets.find((asset) => asset.id === id);
+    const shown =
+      listed !== undefined && isPictureAsset(listed) && (type === undefined || listed.type === type);
+    return shown ? deps.files.media.url(id) : null;
+  }
   function pictureUrl(file: string): string | null {
-    const id = convertedPictureAsset(file);
-    const listed = model.meta.assets.some((asset) => asset.id === id && asset.type === 'image/png');
-    return listed ? deps.files.media.url(id) : null;
+    const { id, type } = convertedPictureAsset(file);
+    return listedPictureUrl(id, type);
   }
   /** The keyboard on the open page's slot of `language` from afar, or on its row where no slot shows. */
   const landOnFile = (language: Language | null): void => {
@@ -536,7 +542,7 @@ export function createPagesTab(deps: PagesTabDeps): PagesTab {
       case 'picture':
         return {
           text: mark.of > 1 ? formatMessage(marks.pictureOf, { at: mark.at, of: mark.of }) : marks.picture,
-          thumb: pictureUrl(convertedPictureFile(mark.asset)),
+          thumb: listedPictureUrl(mark.asset),
           file: model.meta.assets.some((asset) => asset.id === mark.asset) ? mark.asset : null,
         };
       case 'view': {

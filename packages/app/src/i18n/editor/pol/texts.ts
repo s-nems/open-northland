@@ -366,8 +366,7 @@ export const texts = {
     drop: 'Przeciągnij tu pliki albo',
     add: 'Dodaj plik',
     caps: {
-      picture:
-        'Obraz: najwyżej {size} MiB i {side} px z każdej strony, zapisany jako PNG; większy edytor zmniejszy.',
+      picture: 'Obraz: najwyżej {size} MiB i {side} px z każdej strony; większy edytor zmniejszy.',
       recording: 'Nagranie lektora: najwyżej {size} MiB po konwersji do Ogg Opus (około {minutes} minuty).',
       minimap: 'Minimapy nie dodajesz: edytor robi ją z terenu.',
     },
@@ -434,8 +433,8 @@ export const texts = {
     toasts: {
       recording: 'Nagranie „{name}” zmniejszono z {before} do {after} (Ogg Opus).',
       recordingSaved: 'Nagranie „{name}” zapisano jako Ogg Opus: {after}.',
-      picture: 'Obraz „{name}” zapisano jako PNG: {size}.',
-      pictureScaled: 'Obraz „{name}” zmniejszono do {width} × {height} px i zapisano jako PNG: {size}.',
+      picture: 'Obraz „{name}” zapisano jako {format}: {size}.',
+      pictureScaled: 'Obraz „{name}” zmniejszono do {width} × {height} px i zapisano jako {format}: {size}.',
       known: 'Mapa ma już ten plik: „{name}”.',
       batch: 'Dodano {added} z {count} plików.',
       replaced: 'Zastąpiono: miejsca pliku „{old}” używają teraz pliku „{name}”.',

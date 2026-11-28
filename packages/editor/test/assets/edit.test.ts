@@ -43,9 +43,9 @@ function accepted(result: ReturnType<typeof addAsset>): DocumentEdit {
 /** The asset entry of `bytes`, kept in the model's files. */
 function stored(model: MapModel, bytes: Uint8Array, type: Asset['type']): Asset {
   const id = model.assetFiles.put({ type, bytes });
-  return type === 'image/png'
-    ? { id, type, bytes: bytes.length, width: SIDE, height: SIDE }
-    : { id, type, bytes: bytes.length };
+  return type === 'audio/ogg'
+    ? { id, type, bytes: bytes.length }
+    : { id, type, bytes: bytes.length, width: SIDE, height: SIDE };
 }
 
 const ids = (meta: MetaDocument) => meta.assets.map((asset) => asset.id);
@@ -91,7 +91,7 @@ describe('adding a file', () => {
     expect(ids(model.meta)).not.toContain(picture.id);
     const recording = stored(model, new Uint8Array([8]), 'audio/ogg');
     expect(addAsset(model, recording, MAP_PICTURE, 'plik')).toEqual({
-      refused: { kind: 'otherType', expected: 'image/png' },
+      refused: { kind: 'otherType', expected: 'picture' },
     });
   });
 
@@ -102,10 +102,10 @@ describe('adding a file', () => {
     const picture = stored(model, new Uint8Array([9]), 'image/png');
     const recording = stored(model, new Uint8Array([8]), 'audio/ogg');
     expect(addAsset(model, recording, picturePlace, 'a.wav')).toEqual({
-      refused: { kind: 'otherType', expected: 'image/png' },
+      refused: { kind: 'otherType', expected: 'picture' },
     });
     expect(addAsset(model, picture, voicePlace, 'a.png')).toEqual({
-      refused: { kind: 'otherType', expected: 'audio/ogg' },
+      refused: { kind: 'otherType', expected: 'recording' },
     });
     const onPage = accepted(addAsset(model, picture, picturePlace, 'jaskinia.png'));
     expect([onPage.subMap, onPage.step]).toEqual([
@@ -227,18 +227,26 @@ describe('replacing a file', () => {
         ? {
             ...page,
             converted: {
-              pol: [{ kind: 'picture' as const, file: convertedPictureFile(PICTURE), width: 1, height: 1 }],
+              pol: [
+                {
+                  kind: 'picture' as const,
+                  file: convertedPictureFile({ id: PICTURE, type: 'image/png' }),
+                  width: 1,
+                  height: 1,
+                },
+              ],
             },
           }
         : page,
     );
     const briefing = BriefingDocument.parse({ ...model.main.briefing, pages });
     model.setDocument(null, 'briefing', briefing, []);
-    const picture = stored(model, new Uint8Array([3]), 'image/png');
+    // A converted page's PNG may give way to a WebP, which its file then names.
+    const picture = stored(model, new Uint8Array([3]), 'image/webp');
     commitDocumentEdit(model, history, accepted(replaceAsset(model, PICTURE, picture, 'stary')));
     const converted = model.main.briefing.pages[1];
     expect(converted !== undefined && 'converted' in converted ? converted.converted.pol : null).toEqual([
-      { kind: 'picture', file: convertedPictureFile(picture.id), width: SIDE, height: SIDE },
+      { kind: 'picture', file: `${picture.id}.webp`, width: SIDE, height: SIDE },
     ]);
   });
 
@@ -246,7 +254,7 @@ describe('replacing a file', () => {
     const { model, history } = opened();
     const picture = stored(model, new Uint8Array([4]), 'image/png');
     expect(replaceAsset(model, VOICE_PL, picture, 'stary')).toEqual({
-      refused: { kind: 'otherType', expected: 'audio/ogg' },
+      refused: { kind: 'otherType', expected: 'recording' },
     });
     const listed = model.meta.assets.find((asset) => asset.id === VOICE_EN);
     if (listed === undefined) throw new Error('the fixture lists the English recording');

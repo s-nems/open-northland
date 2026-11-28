@@ -138,6 +138,7 @@ export function mapItem(entry: MapsIndexEntry, lang: MapTextLanguage = currentLo
     ...(tutorialStep !== undefined ? { tutorialStep } : {}),
     ...(description !== undefined ? { description } : {}),
     picture: entry.picture !== undefined,
+    // A shipped map's pictures are the importer's PNGs; an installed map's store names its own file.
     ...(entry.picture === undefined
       ? {}
       : {

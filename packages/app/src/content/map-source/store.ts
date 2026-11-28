@@ -1,4 +1,4 @@
-import { assetOfSuffix, type MapFileSuffix } from '@open-northland/data/map-format';
+import { assetOfSuffix, isPictureType, type MapFileSuffix } from '@open-northland/data/map-format';
 import { desktopMaps } from '../../view/platform/desktop-bridge.js';
 import { localInputBytes } from '../local-import/input.js';
 import {
@@ -8,7 +8,7 @@ import {
 } from '../local-import/source.js';
 import { isMapId } from '../transfer/documents.js';
 import type { ContentFetch } from '../url.js';
-import { assetFileSuffix, mapFileContentType, storedMapFetch } from './files.js';
+import { mapFileContentType, storedMapFetch } from './files.js';
 import {
   INSTALLED_MAP_RECORD_VERSION,
   type InstallableMap,
@@ -456,8 +456,12 @@ export function createInstalledMapStore(
     },
     pictureUrl(record) {
       const id = record.index.picture;
-      const picture = id === undefined ? null : assetFileSuffix({ id, type: 'image/png' });
-      if (picture === null || !record.suffixes.includes(picture)) return Promise.resolve(null);
+      // The listing names the picture by its id alone; its file says whether it is a PNG or a WebP.
+      const picture = record.suffixes.find((suffix) => {
+        const asset = assetOfSuffix(suffix);
+        return asset !== null && asset.id === id && isPictureType(asset.type);
+      });
+      if (id === undefined || picture === undefined) return Promise.resolve(null);
       const key = `${record.mapId}:${record.revision}`;
       let url = pictures.get(key);
       if (url === undefined) {

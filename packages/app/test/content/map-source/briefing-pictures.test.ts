@@ -8,6 +8,13 @@ afterEach(() => vi.restoreAllMocks());
 const ASSET = '0123456789abcdef';
 const OTHER = 'fedcba9876543210';
 const picture = (asset: string) => ({ kind: 'picture', file: `${asset}.png`, width: 3, height: 2 }) as const;
+const listed = (id: string, type: 'image/png' | 'image/webp') => ({
+  id,
+  type,
+  bytes: 1,
+  width: 3,
+  height: 2,
+});
 
 it('resolves installed catalogue pictures to owned blob URLs and releases them with the presentation', async () => {
   const entry = catalogEntry('cn-picture');
@@ -27,7 +34,7 @@ it('resolves installed catalogue pictures to owned blob URLs and releases them w
     fetch: fetchFile,
   });
   const revoke = vi.spyOn(URL, 'revokeObjectURL');
-  const pictures = await mapBriefingPictures(briefing, files);
+  const pictures = await mapBriefingPictures(briefing, [listed(ASSET, 'image/png')], files);
   const url = pictures.url(picture(ASSET).file);
   expect(url).toMatch(/^blob:/);
   expect(fetchFile).toHaveBeenCalledExactlyOnceWith(`/maps/${map.mapId}.asset-${ASSET}.png`);
@@ -52,17 +59,29 @@ it('shows a shipped map`s page pictures from its served assets and any other pic
     { id: 'pg0', label: 'Strona 0', converted: { pol: [picture(OTHER)] } },
     { id: 'pg1', label: 'Strona 1', layout: [{ kind: 'picture', asset: ASSET }] },
   ]);
-  const pictures = await mapBriefingPictures(briefing, shippedSource());
+  const assets = [listed(OTHER, 'image/png'), listed(ASSET, 'image/png')];
+  const pictures = await mapBriefingPictures(briefing, assets, shippedSource());
   expect(pictures.url(picture(OTHER).file)).toBe(`/maps/wyspa.asset-${OTHER}.png`);
   expect(pictures.url(picture(ASSET).file)).toBe(`/maps/wyspa.asset-${ASSET}.png`);
   expect(pictures.url('mythology_01.png')).toBe('/gui/hypertext/mythology_01.png');
+});
+
+it('shows a WebP picture from its own file, on an editor page and on a converted one', async () => {
+  const briefing = briefingDocument('wyspa', [
+    { id: 'pg0', label: 'Strona 0', converted: { pol: [{ ...picture(OTHER), file: `${OTHER}.webp` }] } },
+    { id: 'pg1', label: 'Strona 1', layout: [{ kind: 'picture', asset: ASSET }] },
+  ]);
+  const assets = [listed(OTHER, 'image/webp'), listed(ASSET, 'image/webp')];
+  const pictures = await mapBriefingPictures(briefing, assets, shippedSource());
+  expect(pictures.url(`${OTHER}.webp`)).toBe(`/maps/wyspa.asset-${OTHER}.webp`);
+  expect(pictures.url(`${ASSET}.webp`)).toBe(`/maps/wyspa.asset-${ASSET}.webp`);
 });
 
 it('shows no page picture for a copy without a store, as a room guest holds, and still the history book`s', async () => {
   const briefing = briefingDocument('wyspa', [
     { id: 'pg0', label: 'Strona 0', converted: { pol: [picture(OTHER)] } },
   ]);
-  const pictures = await mapBriefingPictures(briefing, null);
+  const pictures = await mapBriefingPictures(briefing, [listed(OTHER, 'image/png')], null);
   expect(pictures.url(picture(OTHER).file)).toBeNull();
   expect(pictures.url('mythology_01.png')).toBe('/gui/hypertext/mythology_01.png');
 });

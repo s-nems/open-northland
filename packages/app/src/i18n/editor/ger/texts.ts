@@ -341,8 +341,7 @@ export const texts = {
     drop: 'Dateien hierher ziehen oder',
     add: 'Datei hinzufügen',
     caps: {
-      picture:
-        'Ein Bild: höchstens {size} MiB und {side} px je Seite, gespeichert als PNG; ein größeres wird verkleinert.',
+      picture: 'A picture: at most {size} MiB and {side} px a side; a larger one is scaled down.',
       recording:
         'Eine Sprecheraufnahme: höchstens {size} MiB nach der Umwandlung in Ogg Opus (etwa {minutes} Minuten).',
       minimap: 'Die Minikarte lädst du nie hoch: Der Editor macht sie aus dem Gelände.',
@@ -405,9 +404,9 @@ export const texts = {
     toasts: {
       recording: 'Die Aufnahme „{name}“ wurde von {before} auf {after} verkleinert (Ogg Opus).',
       recordingSaved: 'Die Aufnahme „{name}“ wurde als Ogg Opus gespeichert: {after}.',
-      picture: 'Das Bild „{name}“ wurde als PNG gespeichert: {size}.',
+      picture: 'The picture "{name}" was saved as {format}: {size}.',
       pictureScaled:
-        'Das Bild „{name}“ wurde auf {width} × {height} px verkleinert und als PNG gespeichert: {size}.',
+        'The picture "{name}" was scaled down to {width} × {height} px and saved as {format}: {size}.',
       known: 'Die Karte hat diese Datei schon: „{name}“.',
       batch: '{added} von {count} Dateien hinzugefügt.',
       replaced: 'Ersetzt: Die Stellen von „{old}“ verwenden jetzt „{name}“.',

@@ -260,4 +260,27 @@ describe('references stage', () => {
       'references.dangling @ briefing pages.0.layout.0.text',
     ]);
   });
+
+  it('takes a picture of either type, and the file of a converted page only of the type it names', () => {
+    const image = picture(1);
+    const pictureAt = (file: string) => ({
+      id: 'pg1',
+      label: 'Koniec',
+      converted: { pol: [{ kind: 'picture', file, width: 4, height: 4 }] },
+    });
+    const webp = { ...image.row, type: 'image/webp' } as const;
+    const asWebp = { [image.id]: { type: 'image/webp', bytes: image.file.bytes } as const };
+    const refused = (file: string) =>
+      refusalsOf(
+        draft({
+          meta: meta({ assets: [webp], picture: image.id }),
+          assets: asWebp,
+          briefing: briefing([pictureAt(file)]),
+        }),
+      ).filter((reason) => reason.startsWith('references.'));
+    expect(refused(`${image.id}.webp`)).toEqual([]);
+    expect(refused(`${image.id}.png`)).toEqual([
+      'references.wrongKind @ briefing pages.0.converted.pol.0.file',
+    ]);
+  });
 });

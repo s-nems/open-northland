@@ -7,6 +7,7 @@ import {
   HypertextParagraph,
   HypertextPicture,
 } from '../schema/gui/hypertext.js';
+import { ASSET_EXTENSIONS, PICTURE_TYPES, type PictureAsset } from './assets.js';
 import { boundedLists, MAX_LIST_ENTRIES } from './bounded.js';
 import { holdsEntries, languageRecord, numberedRecord } from './canonical.js';
 import { documentHeader } from './header.js';
@@ -14,22 +15,27 @@ import { ASSET_ID_HEX_DIGITS, AssetId, Label, MAX_LABEL_CHARS, PageId, TextId } 
 import { clipText } from './strings.js';
 
 const MAX_BLANK_LINES = 20;
-/** A converted page names its picture by file, the asset's id with this extension. */
-const PICTURE_FILE_EXTENSION = '.png';
 
-/** The file a converted page's picture block names asset `id` by. */
-export function convertedPictureFile(id: AssetId): string {
-  return `${id}${PICTURE_FILE_EXTENSION}`;
+/** The file a converted page's picture block names asset `asset` by: its id with its type's
+ *  extension. */
+export function convertedPictureFile(asset: Pick<PictureAsset, 'id' | 'type'>): string {
+  return `${asset.id}${ASSET_EXTENSIONS[asset.type]}`;
 }
 
-/** The asset a converted page's picture file names; the schema admits only `<assetId>.png`. */
-export function convertedPictureAsset(file: string): AssetId {
-  return file.slice(0, -PICTURE_FILE_EXTENSION.length);
+/** The asset a converted page's picture file names and the type its extension gives it; the schema
+ *  admits only an asset id with a picture type's extension. */
+export function convertedPictureAsset(file: string): Pick<PictureAsset, 'id' | 'type'> {
+  const dot = file.lastIndexOf('.');
+  const extension = file.slice(dot);
+  const type = PICTURE_TYPES.find((each) => ASSET_EXTENSIONS[each] === extension) ?? 'image/png';
+  return { id: file.slice(0, dot), type };
 }
+
+const PICTURE_EXTENSIONS = PICTURE_TYPES.map((type) => `\\${ASSET_EXTENSIONS[type]}`).join('|');
 
 /** A converted page's picture, named by the asset that holds it. */
 const ConvertedPicture = HypertextPicture.extend({
-  file: z.string().regex(new RegExp(`^[0-9a-f]{${ASSET_ID_HEX_DIGITS}}\\${PICTURE_FILE_EXTENSION}$`)),
+  file: z.string().regex(new RegExp(`^[0-9a-f]{${ASSET_ID_HEX_DIGITS}}(?:${PICTURE_EXTENSIONS})$`)),
 });
 
 /** A block of a converted page: a hypertext block whose picture is one of the map's assets. */
@@ -86,8 +92,8 @@ const pageName = { id: PageId, label: Label };
 const LayoutPage = z.strictObject({ ...pageName, layout: z.array(PageBlock) });
 
 /** A converted page as the game renders it today, per language; a picture block's `file` is
- *  `<assetId>.png`. A page with no language stands for one a converted script names and its folder
- *  lacks. */
+ *  `convertedPictureFile` of its asset. A page with no language stands for one a converted script
+ *  names and its folder lacks. */
 const ConvertedPage = z.strictObject({
   ...pageName,
   converted: languageRecord(z.array(ConvertedBlock)),

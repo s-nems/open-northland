@@ -257,7 +257,7 @@ export async function presentMapWorld(
   // A copy a room delivered with its files shows them; any other the files of the map's own source.
   const delivered = world.plan.verifiedMap === undefined ? null : deliveredMapFiles(world.plan.verifiedMap);
   const mapFiles = delivered ?? (mapId === null ? null : mapFileSource(await findMapSource(mapId)));
-  const pictures = await mapBriefingPictures(world.briefing, mapFiles);
+  const pictures = await mapBriefingPictures(world.briefing, meta?.assets ?? [], mapFiles);
   const pageSources: PageSources = {
     strings: world.strings,
     assets: meta?.assets ?? [],

@@ -1,7 +1,7 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { type HypertextBlock, HypertextBook } from '@open-northland/data';
-import { BriefingDocument, convertedPictureAsset } from '@open-northland/data/map-format';
+import { assetSuffix, BriefingDocument, convertedPictureAsset } from '@open-northland/data/map-format';
 import { describe, expect, it } from 'vitest';
 import { contentDir, hasRealIr, mapOfStem } from '../helpers.js';
 
@@ -78,7 +78,7 @@ describe.runIf(hasRealIr())('decoded hypertext', () => {
         for (const block of blocks) {
           if (block.kind !== 'picture') continue;
           // A sub-map's pages name the assets its map holds.
-          const asset = resolve(dir, `${mapOfStem(mapId)}.asset-${convertedPictureAsset(block.file)}.png`);
+          const asset = resolve(dir, `${mapOfStem(mapId)}${assetSuffix(convertedPictureAsset(block.file))}`);
           expect(existsSync(asset), where).toBe(true);
         }
       }

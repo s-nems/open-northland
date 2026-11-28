@@ -1,5 +1,5 @@
 import type { Language } from '@open-northland/data';
-import type { Asset } from '@open-northland/data/map-format';
+import { type Asset, isPictureType } from '@open-northland/data/map-format';
 import type { AssetUse } from '@open-northland/editor/assets';
 import { MAX_MAP_ZIP_BYTES } from '@open-northland/map-import/map-zip';
 import { refusalText } from '../../../content/map/refusal-text.js';
@@ -30,7 +30,7 @@ export function missingFileText(
   languageNames: Readonly<Record<Language, string>>,
 ): string {
   const missing = words.mapFile.missing;
-  const picture = file.type === 'image/png';
+  const picture = isPictureType(file.type);
   const { use } = file;
   const said =
     use === null

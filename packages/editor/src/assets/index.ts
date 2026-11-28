@@ -6,11 +6,17 @@ export {
   addAsset,
   assetAt,
   assetBudget,
-  placeType,
+  placeKind,
   removeAsset,
   removeUnusedAssets,
   replaceAsset,
   setMapPicture,
 } from './edit.js';
-export { fitPicture, type PictureSides } from './picture-fit.js';
+export {
+  type FittedPicture,
+  fitPicture,
+  type PictureEncoder,
+  type PictureEncoding,
+  type PictureSides,
+} from './picture-fit.js';
 export { type AssetUse, assetUses } from './uses.js';

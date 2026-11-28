@@ -1,4 +1,4 @@
-import type { MapDocuments } from '@open-northland/data/map-format';
+import type { MapDocuments, PictureType } from '@open-northland/data/map-format';
 import { createHistory, type History, type StepInfo } from '@open-northland/editor/history';
 import { type MapModel, openMapModel } from '@open-northland/editor/model';
 import { vi } from 'vitest';
@@ -74,14 +74,22 @@ export function fakeUploads() {
   return { answers, converter };
 }
 
-/** A converted picture of `width` by `height` px, scaled from `source`. */
+/** A converted picture of `width` by `height` px, scaled from `source`, stored as `type`. */
 export const picture = (
   width: number,
   height: number,
   source: { width: number; height: number },
+  type: PictureType = 'image/png',
 ): UploadOutcome => ({
   kind: 'converted',
-  upload: { kind: 'picture', png: new Uint8Array([width, height, 1]), width, height, source },
+  upload: {
+    kind: 'picture',
+    type,
+    bytes: new Uint8Array([width, height, 1]),
+    width,
+    height,
+    source,
+  },
 });
 
 /** A converted recording of `bytes` bytes, whose bytes, and so its id, follow from the count. */

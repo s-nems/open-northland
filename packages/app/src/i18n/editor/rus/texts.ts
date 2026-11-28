@@ -368,8 +368,7 @@ export const texts = {
     drop: 'Перетащите сюда файлы или',
     add: 'Добавить файл',
     caps: {
-      picture:
-        'Изображение: не больше {size} МиБ и {side} пикс. по каждой стороне, сохраняется как PNG; большее редактор уменьшит.',
+      picture: 'A picture: at most {size} MiB and {side} px a side; a larger one is scaled down.',
       recording:
         'Запись диктора: не больше {size} МиБ после преобразования в Ogg Opus (около {minutes} минуты).',
       minimap: 'Мини-карту не загружают: редактор делает её по местности.',
@@ -437,9 +436,9 @@ export const texts = {
     toasts: {
       recording: 'Запись «{name}» уменьшена с {before} до {after} (Ogg Opus).',
       recordingSaved: 'Запись «{name}» сохранена как Ogg Opus: {after}.',
-      picture: 'Изображение «{name}» сохранено как PNG: {size}.',
+      picture: 'The picture "{name}" was saved as {format}: {size}.',
       pictureScaled:
-        'Изображение «{name}» уменьшено до {width} × {height} пикс. и сохранено как PNG: {size}.',
+        'The picture "{name}" was scaled down to {width} × {height} px and saved as {format}: {size}.',
       known: 'У карты уже есть этот файл: «{name}».',
       batch: 'Добавлено файлов: {added} из {count}.',
       replaced: 'Заменено: везде, где был файл «{old}», теперь используется «{name}».',

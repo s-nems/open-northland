@@ -107,8 +107,8 @@ export interface RefusalParams {
   /** `found` is the id the file's bytes give. */
   'assets.wrongHash': OfAsset & { readonly found: string };
   'assets.wrongType': OfAsset & Mismatch;
-  /** A picture whose header gives other sides than `width` x `height` or a side past the format's
-   *  cap; 0 x 0 for a header that cannot be read. */
+  /** A picture whose container gives other sides than `width` x `height` or a side past the
+   *  format's cap; 0 x 0 for one that cannot be read, such as an animated or cut WebP. */
   'assets.wrongSize': OfAsset & {
     readonly width: number;
     readonly height: number;

@@ -151,7 +151,7 @@ function pictureNumbers(page: ConvertedPage): ReadonlyMap<AssetId, number> {
   for (const blocks of Object.values(page.converted)) {
     for (const block of blocks) {
       if (block.kind !== 'picture') continue;
-      const asset = convertedPictureAsset(block.file);
+      const asset = convertedPictureAsset(block.file).id;
       if (!numbers.has(asset)) numbers.set(asset, numbers.size + 1);
     }
   }
@@ -185,7 +185,7 @@ export function convertedView(
 
   const mark = (block: HypertextBlock): void => {
     if (block.kind === 'picture') {
-      const asset = convertedPictureAsset(block.file);
+      const asset = convertedPictureAsset(block.file).id;
       rows.push({
         kind: 'mark',
         mark: { kind: 'picture', asset, at: pictures.get(asset) ?? 1, of: pictures.size },

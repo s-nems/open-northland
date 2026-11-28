@@ -45,7 +45,7 @@ export function assetUses(map: MapContent): ReadonlyMap<AssetId, readonly AssetU
   const shown = new Map<string, Placed[]>();
   /** The clip a converted page plays a recording as: its callbacks' order is the order it plays in. */
   const clips = new Map<Placed, number>();
-  for (const { at, path, id, type } of assetReferences(map, briefings)) {
+  for (const { at, path, id, kind } of assetReferences(map, briefings)) {
     if (at.document !== 'briefing') {
       // The menu picture is the first reference the format reads.
       uses.set(id, [{ kind: 'mapPicture' }]);
@@ -55,7 +55,7 @@ export function assetUses(map: MapContent): ReadonlyMap<AssetId, readonly AssetU
     const index = path[PAGE_INDEX_AT];
     const page = typeof index === 'number' ? scope?.briefing.pages[index] : undefined;
     if (scope === undefined || page === undefined) continue;
-    const language = type === 'audio/ogg' ? (path.find(isLanguage) ?? null) : null;
+    const language = kind === 'recording' ? (path.find(isLanguage) ?? null) : null;
     const place = `${scope.subMap ?? ''}/${page.id}/${language ?? ''}`;
     if (seen.has(`${id}/${place}`)) continue;
     seen.add(`${id}/${place}`);
