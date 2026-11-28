@@ -1,10 +1,10 @@
-import { contentUrl } from '../../content/url.js';
 import { completed, openDb } from '../../view/runtime/save-load/idb.js';
 import type { ModelFile } from './model-files.js';
+import { translateModelBaseUrl } from './model-url.js';
 
 /**
- * Bundled Bergamot gzip files are decoded and verified against their pinned SHA-256, then cached
- * uncompressed in IndexedDB so later games need neither a network request nor another decode.
+ * The server's Bergamot gzip files are decoded and verified against their pinned SHA-256, then
+ * cached uncompressed in IndexedDB so later games need neither a network request nor another decode.
  */
 
 const DB_NAME = 'open-northland-translate';
@@ -64,7 +64,7 @@ export async function fetchModelFile(file: ModelFile): Promise<ArrayBuffer> {
   const request = await inDb('readonly', (txn) => txn.objectStore(FILES).get(key));
   const cached = request.result as ArrayBuffer | undefined;
   if (cached !== undefined && cached.byteLength === file.bytes) return cached;
-  const url = contentUrl(`/translate-models/${file.sha256}.gz`);
+  const url = `${translateModelBaseUrl()}/${file.sha256}.gz`;
   const bytes = await decompressed(fetch(url, { credentials: 'omit' }));
   if (bytes.byteLength !== file.bytes) {
     throw new Error(`${file.name}: ${bytes.byteLength} bytes, expected ${file.bytes}`);

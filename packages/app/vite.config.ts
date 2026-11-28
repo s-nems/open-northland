@@ -43,6 +43,9 @@ export default defineConfig(async ({ command }) => {
       __GAME_VERSION__: JSON.stringify(version),
       __RESTORE_IDENTITY__: JSON.stringify(restore),
       __API_URL__: JSON.stringify(process.env.ON_API_URL ?? null),
+      // The translation models download at runtime; `ON_TRANSLATE_MODEL_URL` points dev and tests at
+      // a local pack, as `ON_API_URL` does the catalogue server.
+      __TRANSLATE_MODEL_URL__: JSON.stringify(process.env.ON_TRANSLATE_MODEL_URL ?? null),
       __CONTENT_PREFIX__: JSON.stringify(content === null ? '' : contentPrefix(content)),
       // The sim's fixed-point overflow asserts run in the dev server and are compiled out of builds.
       __SIM_ASSERTS__: JSON.stringify(command === 'serve'),

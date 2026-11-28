@@ -9,7 +9,10 @@ import { TRANSLATE_MODELS } from '../../packages/app/src/i18n/translate/model-fi
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const CACHE_DIR = resolve(ROOT, '.cache/translation-models');
-const OUTPUT_DIR = resolve(ROOT, 'content/translate-models');
+/** Outside the content tree: the pack is not shipped with the game. Running this tool by hand when
+ *  the model list changes fills the directory a server upload (or a local `ON_TRANSLATE_MODEL_URL` /
+ *  `?translate-models=` override in dev and tests) serves the client's downloads from. */
+const OUTPUT_DIR = resolve(ROOT, '.cache/translate-models/pack');
 const MODEL_BUCKET_PREFIX = '/moz-fx-translations-data--303e-prod-translations-data/';
 const DOWNLOAD_TIMEOUT_MS = 120_000;
 
