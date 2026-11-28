@@ -324,7 +324,7 @@ make two packages unsafe to run at the same time. Only the integrator edits the 
 | M1-07b | Sub-maps joined and resolved | medium | M1-07a | `sim/src/save` | no | done |
 | M1-08 | Transfer and map stores on v1 | medium | M1-05, M1-07a | - | no | done |
 | M1-08b | Per-document writes in the map stores | medium | M1-08 | `desktop/src/maps`, `app/src/content/map-source/` | no | done |
-| M1-09 | v1 fixture and remaining format contracts | small | M1-06b | - | no | todo |
+| M1-09 | v1 fixture and remaining format contracts | small | M1-06b | - | no | done |
 | M1-10 | Road seeding | medium | M1-04c, S5 | `sim/src/systems/roads`, goldens | no | done |
 | M1-11 | Ground-kind table in the IR | small | S1 | `IR_VERSION` | no | done |
 | M1-12 | `docs/formats/MAP-FOLDER.md` for v1 | small | M1-06a | - | no | done |
@@ -441,24 +441,6 @@ outcome into FORMAT.md, closes its unknown, and asks the owner where a choice is
 
 The owner sees every map load, look and play as before. Converters write v1 directly and never
 go through a migration chain (FORMAT.md "Import of original maps").
-
-#### M1-09 v1 fixture and remaining format contracts (small)
-Goal: the first fixture of the migration chain and the contract text that goes with it.
-- Scope: `packages/data/test/fixtures/map-format/v1/` (one small map with every document, every rule
-  shape, a sub-map, a raw line and an asset) and its read test; an empty `map-format/migrate/`;
-  `docs/DATA-FORMAT.md` map section; `docs/formats/MAPDAT.md` fixes (fish tail, `emt` corner mask, from
-  derived-lanes.md); a TESTING.md matrix row for the format; M1-02's baseline file, its
-  `ON_FORMAT_BASELINE` paragraph in TESTING.md and the `mapFingerprint` export it added to the sim
-  package's index removed, unless another caller uses that export by then.
-- Verify: `npm run check:docs`; the fixture test reads the fixture and compares the canonical
-  re-encoding byte for byte.
-- From M1-06b: the baseline test holds named normalisations (`inFormatOrder`, `storedLine`), since
-  the format stores sets and group rows in its own order; with them every one of the 179 maps
-  compared equal on every seam, and the dump was recorded over the base tip with the same test. The
-  fixture should hold what lowering reads back: an `unparsed` row of a typed section (`playerdata`
-  `player` of a seat above 15), a computer seat's `unparsed` line, a rule with a header line in its
-  `unparsed`, a `repeat`, a `skip` and a raw line (`packages/data/test/map-format/lower/script.test.ts`
-  shows each lowered).
 
 ## M2 Editor opens any map read-only
 
