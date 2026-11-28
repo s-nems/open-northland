@@ -8,6 +8,7 @@ import {
   linePieces,
   MOST_NAMES,
   mirroredRegion,
+  NO_OBJECT,
   quarterTurnedRegion,
   type Region,
   regionNode,
@@ -1007,6 +1008,46 @@ describe('the Terrain stage', () => {
     expect(seen.region?.selection).toBeNull();
     history.undo();
     expect(terrain.lanes.materials[4 * WIDTH + 4]).not.toBe(water);
+  });
+
+  it('moves a selection with D only on the drop, as one step its objects and units go along with, and an undo puts them back', async () => {
+    const { model, terrain, history, key, pointer, click, seen, stepName, clipboard } = await stage();
+    // A beech on the vertex of the cell (2, 1), beside the fixture's person on node (4, 2).
+    const beech = { hx: 5, hy: 2 };
+    const beechNode = beech.hy * 2 * WIDTH + beech.hx;
+    const plant = model.editTerrain(null);
+    plant.set('objectType', beechNode, plant.nameIndex('objects', 'beech 01'));
+    plant.finish({ name: { key: 'test', params: {} }, stage: 'terrain' });
+    const objects = Array.from(terrain.lanes.objectType);
+    const materials = Array.from(terrain.lanes.materials);
+    const { units } = model.main.script;
+    key('s');
+    pointer('pointerdown', 1, 0);
+    pointer('pointermove', 3, 2);
+    pointer('pointerup', 3, 2, { buttons: 0 });
+    key('c', { ctrlKey: true });
+    const copied = clipboard.held;
+    key('d');
+    expect(seen.mouse?.left).toBe('upuszcza fragment');
+    pointer('pointermove', 7, 7, { buttons: 0 });
+    // Until the drop the map, the script and the clipboard stay as they were.
+    expect(history.nextUndo).toBeNull();
+    expect(Array.from(terrain.lanes.objectType)).toEqual(objects);
+    expect(model.main.script.units).toBe(units);
+    expect(clipboard.held).toBe(copied);
+    click(7, 7);
+    expect(stepName()).toBe('przeniesienie fragmentu (3 x 3)');
+    expect(terrain.lanes.objectType[beechNode]).toBe(NO_OBJECT);
+    expect(Array.from(terrain.lanes.objectType).filter((type) => type !== NO_OBJECT)).toHaveLength(1);
+    // The person keeps its id on its new node.
+    const person = model.main.script.units.find((unit) => unit.id === 'u2');
+    expect(person).toBeDefined();
+    expect([person?.hx, person?.hy]).not.toEqual([4, 2]);
+    history.undo();
+    expect(Array.from(terrain.lanes.objectType)).toEqual(objects);
+    expect(Array.from(terrain.lanes.materials)).toEqual(materials);
+    expect(model.main.script.units).toEqual(units);
+    expect(history.nextUndo).toBeNull();
   });
 
   it('fills a selection from the panel of „Zaznacz” and lists its ground first in „Ostatnie”, and a letter in its dialog chooses no tool', async () => {

@@ -36,9 +36,9 @@ import { createEditorKnowledge } from '../../../../src/entries/editor/help/knowl
 
 const settle = (): Promise<void> => new Promise((done) => setTimeout(done));
 
-function mount() {
+function mount(closed: () => void = () => undefined) {
   const plane = document.body.appendChild(document.createElement('div'));
-  const knowledge = createEditorKnowledge(plane, () => undefined);
+  const knowledge = createEditorKnowledge(plane, closed);
   return { plane, knowledge };
 }
 
@@ -82,5 +82,28 @@ describe('Knowledge over the editor', () => {
     inside.dispatchEvent(zoom);
     listening.abort();
     expect([heard, zoom.defaultPrevented]).toEqual([['Escape', 'F1'], true]);
+  });
+
+  it('tells the shell it closed by its button, by Esc and under the help, and not again once closed', async () => {
+    let closings = 0;
+    const { plane, knowledge } = mount(() => {
+      closings++;
+    });
+    knowledge.open();
+    await settle();
+    page.release();
+    await settle();
+    plane.querySelector<HTMLButtonElement>('.kn-window .on-window__close')?.click();
+    expect([closings, knowledge.shown()]).toEqual([1, undefined]);
+    knowledge.open();
+    await settle();
+    knowledge.shown()?.close();
+    expect(closings).toBe(2);
+    knowledge.open();
+    await settle();
+    knowledge.close();
+    knowledge.close();
+    expect(closings).toBe(3);
+    knowledge.dispose();
   });
 });

@@ -1,8 +1,11 @@
 // @vitest-environment jsdom
+import { File as NodeFile } from 'node:buffer';
 import { IDBFactory, IDBKeyRange } from 'fake-indexeddb';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CONTENT_NAMES } from '../../../../../editor/test/fixtures/map.js';
 import { LOWERING } from '../../../../../editor/test/io/support.js';
+import type { LocalImportOptions } from '../../../../src/content/local-import/client.js';
+import type { LocalImportRequest } from '../../../../src/content/local-import/protocol.js';
 import { createInstalledMapStore, type InstalledMapStore } from '../../../../src/content/map-source/store.js';
 import { BIN_KEEPS_DAYS } from '../../../../src/entries/editor/library/cards.js';
 import { createLibraryClient } from '../../../../src/entries/editor/library/client.js';
@@ -22,11 +25,29 @@ import {
   storeRevision,
   watchedStorage,
 } from '../save/support.js';
+import { libraryClientOver } from './support.js';
+
+// The game's local import, in this thread over the conversion rows of the tests, as no worker runs here.
+vi.mock('../../../../src/content/local-import/view.js', async () => ({
+  loadMapConversionView: async () =>
+    (await import('../../../../../map-import/test/support/maps.js')).CONVERSION_VIEW,
+}));
+vi.mock('../../../../src/content/local-import/client.js', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../../../../src/content/local-import/client.js')>();
+  const { prepareLocalImport } = await import('../../../../src/content/local-import/convert.js');
+  const { testOpus } = await import('../../../../../map-import/test/support/opus.js');
+  return {
+    ...actual,
+    convertLocalMap: ({ input, view, installedAt }: LocalImportRequest, options: LocalImportOptions) =>
+      prepareLocalImport(input, { view, opus: testOpus, installedAt, ...options }),
+  };
+});
 
 const DAY = 24 * 60 * 60 * 1000;
 const NOW = Date.parse('2026-11-27T10:00:00Z');
 const OTHER_ID = '3d4e5f60-7182-4c9d-8e0f-2a3b4c5d6e7f';
 const COPY_OF_COPY = '4e5f6071-8293-4dae-9f10-3b4c5d6e7f80';
+const LOADED_ID = '5f607182-93a4-4ebf-8021-4c5d6e7f8091';
 
 let words: EditorMessages;
 beforeAll(async () => {
@@ -366,6 +387,39 @@ describe('„Moje mapy”', () => {
       'Usunięto na zawsze 1 mapę.',
     );
     vi.restoreAllMocks();
+  });
+
+  it('opens on the maps read of several with the keyboard on the first of them', async () => {
+    const { library } = await twoMaps();
+    await library.showMaps([OTHER_ID, COPY_ID]);
+    expect([library.shown, cards().length]).toEqual([true, 2]);
+    expect(document.activeElement).toBe(cardOf(OTHER_ID)?.querySelector('button'));
+  });
+
+  it('says a file read in took a copy name, and puts the keyboard on its new card', async () => {
+    const { library } = await twoMaps((store) => ({
+      worker: libraryClientOver(() => ({ store, fullOf: 'browser' })),
+      copyStamp: () => ({ id: LOADED_ID, made: SAVED, pack: PACK }),
+      takenTitles: async () => [{ pol: 'Dolina' }],
+    }));
+    // The editor's file of a map titled as the listed ones.
+    const written = await saverOf(copiedModel(), false, () => directLink(watchedStorage().open)).exportZip();
+    if (written.kind !== 'zip') throw new Error(`no zip was written (${written.kind})`);
+    library.show();
+    await vi.waitFor(() => expect(cards()).toHaveLength(2));
+    press(document.querySelector('.editor-library__actions') ?? undefined, 'Wczytaj z pliku');
+    const picker = document.querySelector('.editor-library .editor-library__file input[type="file"]');
+    if (picker === null) throw new Error('no file picker');
+    // Node's file, which a structured clone carries to the library's worker as a browser's does.
+    Object.defineProperty(picker, 'files', { value: [new NodeFile([written.zip], 'Dolina.zip')] });
+    picker.dispatchEvent(new Event('change'));
+    await vi.waitFor(() =>
+      expect(document.querySelector('.editor-library .editor-toast')?.textContent).toBe(
+        'Wczytano mapę jako „Dolina (kopia)”: na liście jest już mapa o tej nazwie.',
+      ),
+    );
+    expect(cards()).toHaveLength(3);
+    expect(document.activeElement).toBe(cardOf(LOADED_ID)?.querySelector('button'));
   });
 
   it('draws a card it cannot draw as a map that does not read, and the rest of the list with it', async () => {

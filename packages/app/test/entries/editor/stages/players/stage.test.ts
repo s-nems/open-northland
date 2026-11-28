@@ -23,7 +23,41 @@ import {
 
 usePlayersStageDom();
 
+/** The rows of the roster's list that stand for a seat, a free number's dashed row left out. */
+const seatRows = () => [
+  ...document.querySelectorAll<HTMLElement>('.editor-players__list .editor-seat:not(.editor-seat--gap)'),
+];
+
 describe('the Players stage', () => {
+  it('lists one row per seat of the map in number order, a free number between them a dashed row', async () => {
+    const seats = [seatRow(0, 'blue'), seatRow(1, 'red'), seatRow(3, 'green')];
+    const { model } = await openPlayersStage({ seats }, 'skirmish');
+    expect(seatRows().map((row) => row.dataset.seat)).toEqual(
+      model.main.script.seats.map((entry) => String(entry.seat)),
+    );
+    expect(document.querySelectorAll('.editor-players__list .editor-seat--gap')).toHaveLength(1);
+  });
+
+  it('„Dodaj gracza” adds a seat as one undo step and arms „Postaw start” for it', async () => {
+    const { model, history, armed } = await openPlayersStage(
+      { seats: [seatRow(0, 'blue'), seatRow(1, 'red')] },
+      'scenario',
+    );
+    const opened = history.state;
+    click(control('roster.add') as Element);
+    await drawn();
+    expect(model.main.script.seats.map((entry) => entry.seat)).toEqual([0, 1, 2]);
+    expect([history.stepsTo(opened), history.nextUndo?.name]).toEqual([
+      1,
+      { key: 'players.steps.addPlayer', params: { seat: 2 } },
+    ]);
+    expect(armed.current?.purpose).toContain('gracz 2');
+    expect(control('seat.2.place')?.getAttribute('aria-pressed')).toBe('true');
+    history.undo();
+    await drawn();
+    expect(model.main.script.seats.map((entry) => entry.seat)).toEqual([0, 1]);
+  });
+
   it('writes each control so the lobby shows the seat as the format says', async () => {
     const twoSeats = { seats: [seatRow(0, 'blue', { type: 'human' }), seatRow(1, 'red')] };
     // The lobby column of MAP-FORMAT.md "Seats and the lobby": a seat a person may take that the computer

@@ -320,6 +320,45 @@ describe('the Rules stage', () => {
     ]);
   });
 
+  it('„Nowy folder” adds a folder with the keyboard in its name, naming it is a second step, and two undos take both back', async () => {
+    const { model, history, stage } = await open();
+    const folders = model.main.script.folders;
+    const opened = history.state;
+    click(buttonNamed('Nowy folder'));
+    const field = document.activeElement as HTMLInputElement;
+    expect([field.className, field.value, model.main.script.folders.length]).toEqual([
+      'editor-rules__folder-field',
+      'Folder 3',
+      folders.length + 1,
+    ]);
+    expect(history.stepsTo(opened)).toBe(1);
+    field.value = 'Zasadzka';
+    key(field, { key: 'Enter' });
+    expect([model.main.script.folders.at(-1)?.label, history.nextUndo?.name.key]).toEqual([
+      'Zasadzka',
+      'rules.steps.folderLabel',
+    ]);
+    expect(history.stepsTo(opened)).toBe(2);
+    history.undo();
+    history.undo();
+    stage.travelled();
+    expect([model.main.script.folders, history.nextUndo]).toEqual([folders, null]);
+    const headings = [...document.querySelectorAll('.editor-rules__line--folder .editor-rules__folder-name')];
+    expect(headings.map((node) => node.textContent)).toEqual(['Start', 'Koniec']);
+  });
+
+  it("counts on the „Grupy” tab the map's groups", async () => {
+    const { model } = await open();
+    const count = () =>
+      [...document.querySelectorAll('.editor-rules .on-tab')]
+        .find((tab) => tab.firstElementChild?.textContent === 'Grupy')
+        ?.querySelector('.on-tab__count')?.textContent;
+    expect(count()).toBe(String(model.main.script.groups.length));
+    const groups = model.main.script.groups.slice(1);
+    model.setDocument(null, 'script', { ...model.main.script, groups }, ['rules']);
+    expect(count()).toBe(String(groups.length));
+  });
+
   it('says on a sub-map without rules what a sub-map starts with, whatever the kind of the map', async () => {
     const { model, words } = await open(rulesScript(), NO_CHOICES, SUB_MAP);
     model.setMeta({ ...model.meta, kind: 'skirmish' }, ['texts']);

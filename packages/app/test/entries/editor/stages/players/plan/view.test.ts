@@ -89,6 +89,26 @@ describe('the computer plan', () => {
     expect(JSON.stringify(model.main.script)).toBe(before);
   });
 
+  it("flips a line's flag as one undo step of Gracze, and an undo gives the plan back", async () => {
+    const { model, history, stage } = await openPlayersStage(PLANNED, 'scenario');
+    click(control('seat.1.number') as Element);
+    await drawn();
+    click(control('detail.plan') as Element);
+    const before = JSON.stringify(model.main.script);
+    const sentence = planLine('conditions', 0)?.textContent;
+    const opened = history.state;
+    click(planControl('conditions:0:flip:sticky') as Element);
+    expect(model.main.script.computer[0]?.conditions[0]).toMatchObject({ sticky: true });
+    expect([history.stepsTo(opened), history.nextUndo?.stage]).toEqual([1, 'players']);
+    expect(planLine('conditions', 0)?.textContent).not.toBe(sentence);
+    const step = history.undo();
+    if (step === null) throw new Error('nothing to undo');
+    stage.travelled(step.name);
+    await drawn();
+    expect(JSON.stringify(model.main.script)).toBe(before);
+    expect(planLine('conditions', 0)?.textContent).toBe(sentence);
+  });
+
   it('leads from a task to the condition it waits for and from a condition to the lines that use it, the trail back each time', async () => {
     const { trails } = await openPlayersStage(PLANNED, 'scenario');
     click(control('seat.1.number') as Element);

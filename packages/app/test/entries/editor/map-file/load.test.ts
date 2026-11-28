@@ -41,6 +41,8 @@ const MAP: ImportedMap = {
   players: [],
 };
 const NOTES = { lost: [{ kind: 'skippedUnits' as const, count: 2 }], keptAsText: 5, changed: [] };
+/** Where a map.dat cut short ends: inside its chunks, so it does not decode. */
+const CUT_MAP_DAT_BYTES = 40;
 const game = () => messages().mapCatalogue.localImport;
 
 /** The game's local import of `input`, in this thread. */
@@ -153,7 +155,7 @@ describe('loading a map from disk', () => {
     ]);
     cases.push([
       'a lone map.dat cut short',
-      () => pick(false, [new File([mapDat().slice(0, 40)], 'map.dat')]),
+      () => pick(false, [new File([mapDat().slice(0, CUT_MAP_DAT_BYTES)], 'map.dat')]),
       `Nie wczytano pliku „map.dat”. ${words.mapFile.refusal.brokenMapDat}`,
     ]);
     cases.push(['an empty folder', () => pick(true, []), words.mapFile.refusal.emptyFolder]);
@@ -195,6 +197,33 @@ describe('loading a map from disk', () => {
     expect(summary?.getAttribute('aria-label')).toBe('Wczytano 1 z 1 mapy');
     expect(summary?.textContent).toContain('Nie przeniesiono: 1, zachowano jako tekst: 5, zmieniono: 0.');
     expect(summary?.textContent).toContain('„Moich mapach”');
+  });
+
+  it('lists a map folder whose map.dat is cut short as refused, stores the others and counts it in the summary', async () => {
+    const { pick, stored, shown } = mounted();
+    const cut = { ...plaintextMap('Trzecia'), 'map.dat': mapDat().slice(0, CUT_MAP_DAT_BYTES) };
+    const pack = {
+      ...under('A', plaintextMap('Pierwsza')),
+      ...under('B', plaintextMap('Druga')),
+      ...under('C', cut),
+    };
+    pick(true, folderFiles('Paczka', pack));
+    const dialog = await vi.waitFor(() => {
+      const found = document.querySelector('dialog');
+      if (found === null) throw new Error('no dialog yet');
+      return found;
+    });
+    const boxes = [...dialog.querySelectorAll<HTMLInputElement>('input[type="checkbox"]')];
+    expect(boxes.map((box) => box.checked)).toEqual([true, true]);
+    const refused = [...dialog.querySelectorAll('.editor-mapfile__choice--refused')];
+    expect(refused).toHaveLength(1);
+    expect(refused[0]?.querySelector('input')).toBeNull();
+    dialog.querySelector<HTMLButtonElement>('.on-button--primary')?.click();
+    await vi.waitFor(() => expect(shown).toHaveLength(1));
+    expect([stored.length, shown[0]?.length]).toEqual([2, 2]);
+    const summary = document.querySelector('dialog');
+    expect(summary?.getAttribute('aria-label')).toBe('Wczytano 2 z 3 map');
+    expect(summary?.querySelectorAll('.editor-mapfile__choice--refused')).toHaveLength(1);
   });
 
   it('names a draft’s player in the summary as the editor names it', async () => {

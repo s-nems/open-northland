@@ -45,11 +45,24 @@ const SUB_MAP_STEP = { name: { key: 'rules.steps.addSubMap', params: {} }, stage
 const ADDED: SubMapId = 's2';
 const OTHER_ID = '1b2c3d4e-5f60-4a7b-8c9d-0e1f2a3b4c5d';
 const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3]);
+/** The elevation node `raise` sets. */
+const RAISED_NODE = 4;
+const RAISED_HEIGHT = 77;
+const UNOPENED = 'The database cannot open';
 
 function raise(model: MapModel, height: number) {
   const edit = model.editTerrain(null);
-  edit.set('elevation', 4, height);
+  edit.set('elevation', RAISED_NODE, height);
   return edit.finish(STROKE);
+}
+
+/** IndexedDB whose every open throws while `shut`, as a browser that keeps no site data refuses it. */
+class ShutIndexedDb extends IDBFactory {
+  shut = false;
+  override open(name: string, version?: number): IDBOpenDBRequest {
+    if (this.shut) throw new DOMException(UNOPENED, 'InvalidStateError');
+    return super.open(name, version);
+  }
 }
 
 const retitle = (model: MapModel, title: string): void =>
@@ -427,6 +440,27 @@ describe('saving the open map into the web library', () => {
       failure: { kind: 'failed', message: 'the disk is on fire' },
     });
     expect((await saver.save()).saved).toBe(true);
+  });
+
+  it('fails a save while the library cannot open, keeps the map as open, and stores it once the library opens', async () => {
+    const indexedDb = new ShutIndexedDb();
+    vi.stubGlobal('indexedDB', indexedDb);
+    const { storage, open } = watchedStorage();
+    const model = copiedModel();
+    const saver = saverOf(model, false, () => directLink(open));
+    raise(model, RAISED_HEIGHT);
+    indexedDb.shut = true;
+    expect(await saver.save()).toEqual({ saved: false, failure: { kind: 'failed', message: UNOPENED } });
+    expect([saver.status, saver.stored, saver.unsaved, saver.savedAt]).toEqual(['failed', false, true, null]);
+    const held = await unzipped(await saver.exportZip());
+    expect(held.map.main.terrain.elevation[RAISED_NODE]).toBe(RAISED_HEIGHT);
+
+    indexedDb.shut = false;
+    expect(await createInstalledMapStore(storage, { budget: null }).list()).toEqual([]);
+    expect(await saver.save()).toMatchObject({ saved: true, mapId: COPY_ID });
+    expect([saver.status, saver.stored, saver.failure]).toEqual(['saved', true, null]);
+    const stored = await storedMap(storage, COPY_ID);
+    expect(stored.map.main.terrain.elevation[RAISED_NODE]).toBe(RAISED_HEIGHT);
   });
 
   it('never writes over a map somebody else saved since, and saves its own as a second map', async () => {

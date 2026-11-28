@@ -10,6 +10,7 @@ import {
 } from '@open-northland/data';
 import {
   encodeTerrain,
+  MetaDocument,
   type RuleId,
   ScriptDocument,
   TerrainDocument,
@@ -59,6 +60,7 @@ import {
   roadFootprint,
   withWeatherArea,
 } from '@open-northland/editor/terrain';
+import { changeKind, commitKindChange } from '@open-northland/editor/texts';
 import {
   type MapObjectSprite,
   makeBrightnessField,
@@ -178,6 +180,8 @@ const ROAD_WIDTH_NODES = 3;
 const ROAD_NODES = 12;
 const WEATHER_NODES = 20;
 const WEATHER_DENSITY = 4000;
+/** The name a change of the map's kind gives the rules of its new ending. */
+const KIND_ENDING_LABEL = (choice: string): string => `Koniec: ${choice}`;
 
 interface Sample {
   readonly ir: ContentIr;
@@ -609,6 +613,27 @@ describe.skipIf(!hasRealIr())("the editor's view of a served map", () => {
 
       while (history.undo() !== null);
       expect(texts()).toEqual(original);
+    },
+    SAMPLE_TIMEOUT_MS,
+  );
+
+  it.each(SAMPLE_MAPS)(
+    '%s: turns into the other kind of map as one step whose undo gives back the meta and script documents byte for byte',
+    async (mapId) => {
+      const { model } = await openSample(mapId);
+      const texts = () => ({
+        meta: writeMapDocument(MetaDocument, model.meta),
+        script: writeMapDocument(ScriptDocument, model.main.script),
+      });
+      const original = texts();
+      const history = createHistory();
+      const other = model.meta.kind === 'skirmish' ? 'scenario' : 'skirmish';
+      const change = changeKind(model.meta, model.main.script, other, KIND_ENDING_LABEL);
+      expect(change.refused).toBeNull();
+      commitKindChange(model, history, change);
+      expect([model.meta.kind, texts().meta === original.meta]).toEqual([other, false]);
+      history.undo();
+      expect([texts(), history.nextUndo]).toEqual([original, null]);
     },
     SAMPLE_TIMEOUT_MS,
   );

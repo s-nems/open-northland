@@ -5,6 +5,7 @@ import { groundTable, MAX_LONG_LIST_ENTRIES, NO_PEOPLE_NAME } from '@open-northl
 import { createHistory } from '@open-northland/editor/history';
 import { type MapModel, NO_OBJECT, openMapModel, scopeOf } from '@open-northland/editor/model';
 import { landscapeKinds, MOST_SELECTED } from '@open-northland/editor/objects';
+import { BRUSH_SIZE } from '@open-northland/editor/terrain';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { OBJECT_TYPES, openedFixture, SUB_MAP } from '../../../../../../editor/test/fixtures/map.js';
 import { openGround, uniformGround } from '../../../../../../editor/test/support/ground.js';
@@ -38,6 +39,21 @@ const TREES = landscapeKinds({
 });
 const TREE = TREES.get('beech 01');
 const SECOND_TREE = TREES.get('beech 02');
+/** The palisade's logic type, which no other kind of the catalogue takes. */
+const PALISADE_TYPE = 9;
+/** A palisade of „Inne”, a wall a player may own. */
+const PALISADE = landscapeKinds({
+  landscape: [
+    {
+      typeId: PALISADE_TYPE,
+      id: 'palisade',
+      maxValency: 1,
+      allowedOnEverything: true,
+      playerIdAllowed: true,
+    },
+  ],
+  landscapeGfx: [{ editName: 'palisade 01', logicType: PALISADE_TYPE, maxValency: 1, frames: [0] }],
+}).get('palisade 01');
 /** The fixture's node 0 holds nothing. */
 const FREE_NODE = { col: 0, row: 0 };
 /** The pointer, „Postaw” and „Gumka” among the stage's tool tiles. */
@@ -91,7 +107,8 @@ async function openedStage(
   clipboard: ObjectClipboard = createObjectClipboard(),
   subMap: typeof SUB_MAP | null = null,
 ) {
-  if (TREE === undefined || SECOND_TREE === undefined) throw new Error('no tree kind');
+  if (TREE === undefined || SECOND_TREE === undefined || PALISADE === undefined)
+    throw new Error('no tree or palisade kind');
   const history = createHistory();
   const canvas = document.body.appendChild(document.createElement('canvas'));
   canvas.setPointerCapture = () => {};
@@ -147,6 +164,19 @@ async function openedStage(
           bodyCells: 0,
           alike: null,
           search: { name: ['buk', '2'], graphic: ['beech', '02'], category: [] },
+        },
+        {
+          thing: 'landscape',
+          kind: PALISADE,
+          label: 'Palisada',
+          gameName: 'Palisada',
+          level: { kind: 'fixed' },
+          group: 'walls',
+          rarelyPlaced: false,
+          size: null,
+          bodyCells: 0,
+          alike: null,
+          search: { name: ['palisada'], graphic: ['palisade', '01'], category: [] },
         },
         { thing: 'shoal', label: 'Ławica ryb', search: { name: ['ławica'], graphic: [], category: [] } },
         {
@@ -258,6 +288,15 @@ function chooseChip(stage: HTMLElement, label: string): void {
 /** Which way „Postaw” places, as its switch shows it pressed. */
 const modeShown = (stage: HTMLElement): string | null =>
   stage.querySelector('.editor-objects__block .on-segmented [aria-pressed="true"]')?.textContent ?? null;
+/** The chips of „Właściciel” the stage shows, null while it shows none. */
+const ownersShown = (stage: HTMLElement): string[] | null => {
+  const row = [...stage.querySelectorAll('.editor-objects__owners')].find(
+    (chips) => chips.closest('[hidden]') === null,
+  );
+  return row === undefined
+    ? null
+    : [...row.querySelectorAll('.editor-objects__owner')].map((chip) => chip.textContent ?? '');
+};
 
 /** The fixture's node (0, 2) of its six-node rows, which holds nothing. */
 const STONE_NODE = 12;
@@ -360,6 +399,31 @@ describe('the Objects stage', () => {
     expect(foot?.querySelector('.editor-objects__found')?.textContent).toBe('2 z 3');
     stage.left();
     expect(seen.found.at(-1)).toBeNull();
+    stage.dispose();
+  });
+
+  it('finds a category’s objects on the map with the armed tool left as it was', async () => {
+    const { stage, pick, seen } = await placingStage();
+    chooseFound(stage.element, 'Inne');
+    expect(seen.found.at(-1)).toEqual({ hx: 2, hy: 0 });
+    const place = stage.element.querySelectorAll<HTMLButtonElement>('.editor-objects__tool')[PLACE_TOOL];
+    expect([
+      place?.getAttribute('aria-pressed'),
+      seen.pick === pick,
+      seen.released,
+      seen.tools.at(-1),
+    ]).toEqual(['true', true, false, 'Postaw']);
+    stage.dispose();
+  });
+
+  it('offers an owner for a wall a player may own, „niczyje” first, and none for a tree', async () => {
+    const { stage } = await openedStage();
+    chooseChip(stage.element, 'Inne');
+    chooseTile(stage.element, 'Palisada');
+    expect(ownersShown(stage.element)).toEqual(['niczyje', '0', '1']);
+    chooseChip(stage.element, 'Drzewa');
+    chooseTile(stage.element, 'Buk 1');
+    expect(ownersShown(stage.element)).toBeNull();
     stage.dispose();
   });
 
@@ -896,6 +960,27 @@ describe('placing singly and brushing with „Postaw”', () => {
     chooseChip(stage.element, 'Drzewa');
     chooseTile(stage.element, 'Buk 1');
     expect(modeShown(stage.element)).toBe('Pędzlem');
+    stage.dispose();
+  });
+
+  it('narrows the brush of „Las” with [ a step at a time to its least size, and no further', async () => {
+    const { stage } = await openedStage(meadow());
+    chooseTile(stage.element, 'Las');
+    const size = stage.element.querySelector<HTMLInputElement>(
+      '.editor-objects__scatter input[type="range"]',
+    );
+    if (size === null) throw new Error('no brush size');
+    const start = Number(size.value);
+    expect(start).toBeGreaterThan(BRUSH_SIZE.least);
+    const steps = (start - BRUSH_SIZE.least) / BRUSH_SIZE.step;
+    const narrowed = Array.from({ length: steps }, (_, at) => start - (at + 1) * BRUSH_SIZE.step);
+    const shown: number[] = [];
+    // One press past the least size.
+    for (let press = 0; press <= steps; press++) {
+      key('[');
+      shown.push(Number(size.value));
+    }
+    expect(shown).toEqual([...narrowed, BRUSH_SIZE.least]);
     stage.dispose();
   });
 
