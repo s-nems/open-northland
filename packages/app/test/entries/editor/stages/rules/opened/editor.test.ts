@@ -536,6 +536,14 @@ describe('the opened rule', () => {
     );
   });
 
+  it('marks a required field left empty as what keeps the game from loading the map', async () => {
+    await openRulesStage();
+    // r5 sends people to a point it does not name.
+    click(ruleRow(5));
+    const marks = [...document.querySelectorAll<HTMLElement>('.editor-rule__warnings .editor-mark')];
+    expect(marks.map((mark) => mark.dataset.state)).toContain('blocking');
+  });
+
   it('says a rule on at start without conditions runs at the start and at each switching on', async () => {
     const { words } = await openRulesStage();
     // r5 switches itself on.

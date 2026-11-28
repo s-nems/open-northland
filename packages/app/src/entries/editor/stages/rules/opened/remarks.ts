@@ -3,7 +3,7 @@ import { duration, repeatsUnpaced, type SentenceContext } from '@open-northland/
 import { button, element, write } from '../../../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../../i18n/index.js';
-import { paintMark } from '../../../shell/marks.js';
+import { BLOCKING_SIGN, paintMark } from '../../../shell/marks.js';
 import { lineKey, slotNoun } from './line-view.js';
 import { emptySlots, type LineView } from './lines.js';
 
@@ -97,7 +97,9 @@ export function createRemarks(deps: RemarksDeps): {
   const itemOf = (remark: Remark): HTMLElement => {
     const item = element('li', '');
     const mark = element('span', 'editor-mark');
-    paintMark(mark, 'warnings', WARNING_SIGN);
+    // A required field left empty keeps the game from loading the map, as Sprawdzenie marks it.
+    if (remark.kind === 'fill') paintMark(mark, 'blocking', BLOCKING_SIGN);
+    else paintMark(mark, 'warnings', WARNING_SIGN);
     const text = element('span', '');
     switch (remark.kind) {
       case 'fill':
