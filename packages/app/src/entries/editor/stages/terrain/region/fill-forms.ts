@@ -139,7 +139,7 @@ function groundList(
   };
   // The grounds wrap into lines: left and right step along them, up and down too.
   list.addEventListener('keydown', (event) => {
-    const at = choices.findIndex((choice) => choice === event.target);
+    const at = event.target instanceof HTMLButtonElement ? choices.indexOf(event.target) : -1;
     if (at < 0) return;
     const next = rowWalk(event.key, at, choices.length) ?? lineWalk(event.key, at, choices.length);
     const target = next === null ? undefined : choices[next];

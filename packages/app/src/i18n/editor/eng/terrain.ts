@@ -209,7 +209,8 @@ export const terrain = {
     lay: 'Road',
     remove: 'Remove road',
     width: 'Width',
-    widthTip: 'The width of the road in hexes, not in cells like the brush: one cell is two hexes. The [ and ] keys change it',
+    widthTip:
+      'The width of the road in hexes, not in cells like the brush: one cell is two hexes. The [ and ] keys change it',
     note: 'The game has one road, so there is nothing to choose. The road lies on land only: the brush skips water and rock.',
     noPick: 'The game has one road, so there is nothing to pick.',
     skipped: 'Part of the stroke was skipped: water or rock.',
@@ -297,9 +298,11 @@ export const terrain = {
     needsCopy: 'Copy a region first',
     layout: 'Layout of the pasted region',
     mirrorX: 'Mirror left to right',
-    mirrorXTip: 'Swaps left and right. Exact, only a ground picture laid by hand on a game map is not flipped',
+    mirrorXTip:
+      'Swaps left and right. Exact, only a ground picture laid by hand on a game map is not flipped',
     mirrorY: 'Mirror top to bottom',
-    mirrorYTip: 'Swaps top and bottom. Exact, only a ground picture laid by hand on a game map is not flipped',
+    mirrorYTip:
+      'Swaps top and bottom. Exact, only a ground picture laid by hand on a game map is not flipped',
     halfTurn: 'Turn by 180°',
     halfTurnTip: 'Half a turn. Exact, only a ground picture laid by hand on a game map is not turned',
     quarterTurn: 'Turn by 90°',

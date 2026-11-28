@@ -210,7 +210,8 @@ export const terrain = {
     lay: 'Droga',
     remove: 'Usuń drogę',
     width: 'Szerokość',
-    widthTip: 'Szerokość drogi w hexach, nie w polach jak pędzel: jedno pole to dwa hexy. Klawisze [ i ] ją zmieniają',
+    widthTip:
+      'Szerokość drogi w hexach, nie w polach jak pędzel: jedno pole to dwa hexy. Klawisze [ i ] ją zmieniają',
     note: 'W grze jest jedna droga, więc nie ma czego wybierać. Droga leży tylko na lądzie: pędzel omija wodę i skałę.',
     noPick: 'W grze jest jedna droga, więc nie ma czego pobierać.',
     skipped: 'Część pociągnięcia pominięto: woda albo skała.',
@@ -278,7 +279,8 @@ export const terrain = {
   },
   region: {
     idle: 'Przeciągnij na mapie prostokąt: zaznaczysz pola, które obejmie.',
-    selected: 'Zaznaczono fragment {columns} x {rows} pól. Skopiuj go, wytnij albo przenieś, albo zaznacz od nowa.',
+    selected:
+      'Zaznaczono fragment {columns} x {rows} pól. Skopiuj go, wytnij albo przenieś, albo zaznacz od nowa.',
     pasting:
       'Wklejanie: podgląd idzie za kursorem. Klik wkleja, możesz wklejać wiele razy. Esc albo prawy przycisk kończy.',
     moving:
@@ -298,9 +300,11 @@ export const terrain = {
     needsCopy: 'Najpierw skopiuj fragment',
     layout: 'Ułożenie wklejanego fragmentu',
     mirrorX: 'Odbij w poziomie',
-    mirrorXTip: 'Lustrzane odbicie lewo-prawo. Dokładne, tylko ręcznie ułożony rysunek podłoża z mapy z gry się nie odwraca',
+    mirrorXTip:
+      'Lustrzane odbicie lewo-prawo. Dokładne, tylko ręcznie ułożony rysunek podłoża z mapy z gry się nie odwraca',
     mirrorY: 'Odbij w pionie',
-    mirrorYTip: 'Lustrzane odbicie góra-dół. Dokładne, tylko ręcznie ułożony rysunek podłoża z mapy z gry się nie odwraca',
+    mirrorYTip:
+      'Lustrzane odbicie góra-dół. Dokładne, tylko ręcznie ułożony rysunek podłoża z mapy z gry się nie odwraca',
     halfTurn: 'Obróć o 180°',
     halfTurnTip: 'Pół obrotu. Dokładne, tylko ręcznie ułożony rysunek podłoża z mapy z gry się nie obraca',
     quarterTurn: 'Obróć o 90°',

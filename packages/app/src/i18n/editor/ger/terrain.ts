@@ -212,7 +212,8 @@ export const terrain = {
     lay: 'Straße',
     remove: 'Straße entfernen',
     width: 'Breite',
-    widthTip: 'Die Breite der Straße in Hexfeldern, nicht in Feldern wie der Pinsel: Ein Feld sind zwei Hexfelder. Die Tasten [ und ] ändern sie',
+    widthTip:
+      'Die Breite der Straße in Hexfeldern, nicht in Feldern wie der Pinsel: Ein Feld sind zwei Hexfelder. Die Tasten [ und ] ändern sie',
     note: 'Im Spiel gibt es eine Straße, also gibt es nichts zu wählen. Die Straße liegt nur auf Land: Der Pinsel lässt Wasser und Fels aus.',
     noPick: 'Im Spiel gibt es eine Straße, also gibt es nichts zu übernehmen.',
     skipped: 'Ein Teil des Strichs wurde ausgelassen: Wasser oder Fels.',
@@ -302,11 +303,14 @@ export const terrain = {
     needsCopy: 'Kopiere zuerst einen Ausschnitt',
     layout: 'Lage des eingefügten Ausschnitts',
     mirrorX: 'Waagerecht spiegeln',
-    mirrorXTip: 'Tauscht links und rechts. Genau, nur ein von Hand gelegtes Bodenbild einer Spielkarte wird nicht gespiegelt',
+    mirrorXTip:
+      'Tauscht links und rechts. Genau, nur ein von Hand gelegtes Bodenbild einer Spielkarte wird nicht gespiegelt',
     mirrorY: 'Senkrecht spiegeln',
-    mirrorYTip: 'Tauscht oben und unten. Genau, nur ein von Hand gelegtes Bodenbild einer Spielkarte wird nicht gespiegelt',
+    mirrorYTip:
+      'Tauscht oben und unten. Genau, nur ein von Hand gelegtes Bodenbild einer Spielkarte wird nicht gespiegelt',
     halfTurn: 'Um 180° drehen',
-    halfTurnTip: 'Eine halbe Drehung. Genau, nur ein von Hand gelegtes Bodenbild einer Spielkarte wird nicht gedreht',
+    halfTurnTip:
+      'Eine halbe Drehung. Genau, nur ein von Hand gelegtes Bodenbild einer Spielkarte wird nicht gedreht',
     quarterTurn: 'Um 90° drehen',
     quarterTurnTip:
       'Eine Vierteldrehung. Das Raster der Karte ist nicht quadratisch, daher wird die Form gestreckt',

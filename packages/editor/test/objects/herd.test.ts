@@ -77,7 +77,8 @@ describe('placing a herd', () => {
 
   it('refuses a node off the map, water, a node no animal walks, and a size the editor does not offer', () => {
     const { terrain } = opened().main;
-    const { terrain: lake } = openGround(uniformGround(WIDTH, HEIGHT, 'water shallow', 'water 01')).model.main;
+    const { terrain: lake } = openGround(uniformGround(WIDTH, HEIGHT, 'water shallow', 'water 01')).model
+      .main;
     expect(herdRefusal(terrain, GROUNDS, { hx: NODE_WIDTH, hy: 0 }, 4, everywhere)).toBe('outsideMap');
     expect(herdRefusal(lake, GROUNDS, { hx: 3, hy: 3 }, 4, () => false)).toBe('water');
     expect(herdRefusal(terrain, GROUNDS, { hx: 3, hy: 3 }, 4, () => false)).toBe('noWay');

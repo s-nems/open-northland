@@ -212,7 +212,8 @@ export const terrain = {
     lay: 'Strada',
     remove: 'Togli strada',
     width: 'Larghezza',
-    widthTip: 'La larghezza della strada in esagoni, non in caselle come il pennello: una casella vale due esagoni. I tasti [ e ] la cambiano',
+    widthTip:
+      'La larghezza della strada in esagoni, non in caselle come il pennello: una casella vale due esagoni. I tasti [ e ] la cambiano',
     note: "Nel gioco c'è una sola strada, quindi non c'è nulla da scegliere. La strada sta solo sulla terra: il pennello salta acqua e roccia.",
     noPick: "Nel gioco c'è una sola strada, quindi non c'è nulla da prendere.",
     skipped: 'Una parte della pennellata è stata saltata: acqua o roccia.',
@@ -301,11 +302,14 @@ export const terrain = {
     needsCopy: 'Prima copia un frammento',
     layout: 'Disposizione del frammento incollato',
     mirrorX: 'Specchia in orizzontale',
-    mirrorXTip: 'Scambia sinistra e destra. Esatto, solo il disegno del suolo posato a mano su una mappa del gioco non si capovolge',
+    mirrorXTip:
+      'Scambia sinistra e destra. Esatto, solo il disegno del suolo posato a mano su una mappa del gioco non si capovolge',
     mirrorY: 'Specchia in verticale',
-    mirrorYTip: 'Scambia alto e basso. Esatto, solo il disegno del suolo posato a mano su una mappa del gioco non si capovolge',
+    mirrorYTip:
+      'Scambia alto e basso. Esatto, solo il disegno del suolo posato a mano su una mappa del gioco non si capovolge',
     halfTurn: 'Ruota di 180°',
-    halfTurnTip: 'Mezzo giro. Esatto, solo il disegno del suolo posato a mano su una mappa del gioco non ruota',
+    halfTurnTip:
+      'Mezzo giro. Esatto, solo il disegno del suolo posato a mano su una mappa del gioco non ruota',
     quarterTurn: 'Ruota di 90°',
     quarterTurnTip:
       'Un quarto di giro. La griglia della mappa non è quadrata, quindi la forma risulta stirata',
