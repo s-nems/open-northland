@@ -187,7 +187,7 @@ with the hex line after it (see "View layers"); zoom buttons and the percentage.
 
 **Map view.** View bar „Widok”: „Siatka”, „Wysokości”, „Barwy”, „Zasoby złóż”, „Chodzenie i budowa”, „Zajęte
 hexy”, „Właściciele”, „Okolice startów”, „Rodzaje podłoża” (V); "View layers" below says what each draws. Minimap in the bottom right corner with three sizes (180, 240, up to 420 px) and a hide
-button; it starts at 240, at 180 in a map view narrower than 400 px, where the view bar drops its title. The view pans a margin past the map's edge, measured
+button; it starts at 240, at 180 in a map view narrower than 400 px. The view pans a margin past the map's edge, measured
 from the part of the view no bar or pane covers, so every corner of the map can be brought out from
 under them. A map opens at its centre at the game's opening zoom; a reopened map returns to the
 session's last position and zoom.
@@ -195,7 +195,7 @@ session's last position and zoom.
 **View layers.** A hex is a node of the half-cell lattice, the same one „Pozycja” reads. On screen it
 is the node's diamond, half a cell wide and half a cell tall (34 x 38 px at 100 %), the shape the
 game's build preview gives a node. Every layer is a toggle of the view bar, kept for the session, and
-prints its rows in one legend under the bar while it is on. The legend's title folds and opens it,
+prints its rows in one legend while it is on. The legend's title folds and opens it,
 kept for the session; until the author does, it starts folded in a map view narrower than 400 px. It
 takes the pointer only over its own box, and a screen reader hears its rows as they change.
 „Chodzenie i budowa” and „Okolice startów” both colour the ground, so switching one on switches the

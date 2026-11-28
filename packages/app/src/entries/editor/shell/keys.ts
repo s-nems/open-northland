@@ -15,7 +15,7 @@ export type ShellKey =
   | 'previousProblem';
 
 /** The shell's letters; a stage's tool letters never reuse them. */
-const FLAT_VIEW_LETTER = 'v';
+export const FLAT_VIEW_LETTER = 'v';
 const MAP_PANE_LETTER = 'm';
 const SAVE_LETTER = 's';
 const UNDO_LETTER = 'z';

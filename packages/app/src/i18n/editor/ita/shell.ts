@@ -103,8 +103,12 @@ export const shell = {
   zoomMin: 'Ingrandimento minimo: {zoom}',
   zoomMax: 'Ingrandimento massimo: {zoom}',
   zoomTip: 'Ingrandimento. Ctrl + 0 imposta il 100%',
-  view: 'Vista',
   viewLabel: 'Vista della mappa',
+  layersAll: 'Tutti i livelli della vista',
+  layerTip: '{name}\n{tip}',
+  layerKeyTip: '{name} ({key})\n{tip}',
+  heightAtMost: '≤ {value}',
+  heightAtLeast: '≥ {value}',
   layers: {
     grid: {
       name: 'Griglia',

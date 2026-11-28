@@ -35,8 +35,7 @@ const RULES_PANE_OPEN_FROM_PX = 1500;
  *  the rule list steps aside meanwhile (UI.md "Toasts and the trail"). */
 export const ARMED_PANE_SHARE = 0.5;
 export const ARMED_LIST_ASIDE_PX = 1700;
-/** A map view narrower than this starts its minimap small and drops the view bar's title, so the bar's
- *  toggles keep to one line in a narrow pane. */
+/** A map view narrower than this starts its minimap small and its legend folded. */
 export const NARROW_VIEW_PX = 400;
 
 /** A pane width the frame allows: the pane keeps its minimum and the workspace keeps its own. */

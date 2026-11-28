@@ -163,10 +163,11 @@
   font-size: 14px;
   white-space: nowrap;
 }
+/* The name keeps a short title's room while the view's layers give way to it. */
 .on-hud .editor-top__map {
   display: flex;
   align-items: center;
-  flex: 1 1 0;
+  flex: 1 1 120px;
   min-width: 0;
 }
 /* The map's name, a field that reads as the bar's title until it is hovered or holds the keyboard. */
@@ -311,6 +312,80 @@
   gap: 8px;
   margin-top: 2px;
 }
+/* The view's layers on the top bar: an icon toggle each, then the list of them all. The toggles past
+   the bar's room wrap onto a second line the strip cuts off, the line's room left over at its start,
+   beside the map's name. The group gives way before the name does, down to the list's button. */
+.on-hud .editor-viewbar {
+  display: flex;
+  align-items: center;
+  flex: 0 1000 auto;
+  gap: 2px;
+  min-width: calc(var(--editor-min-target) + 4px);
+}
+.on-hud .editor-viewbar__strip {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 2px;
+  min-width: 0;
+  height: var(--editor-min-target);
+  overflow: hidden;
+}
+.on-hud.editor .editor-viewbar :is(.editor-viewbar__layer, .editor-viewbar__more) {
+  justify-content: center;
+  width: var(--editor-min-target);
+  height: var(--editor-min-target);
+  padding: 0;
+}
+.on-hud .editor-viewbar__more {
+  flex-shrink: 0;
+  margin-left: 4px;
+}
+.on-hud .editor-viewbar .editor-viewbar__layer .on-glyph {
+  width: 20px;
+  height: 20px;
+}
+/* A pressed toggle's glyph takes the gold's dark ink, as its row in the list does. */
+.on-hud :is(.editor-viewbar__layer, .editor-viewbar__row)[aria-pressed="true"] .on-glyph {
+  color: var(--ink);
+}
+/* The list of every layer by name: a row each, pressed in gold as the toggles are. */
+.on-hud .editor-popover.editor-viewbar__list {
+  padding: 6px;
+}
+.on-hud .editor-viewbar__row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: var(--editor-min-target);
+  padding: 4px 10px 4px 8px;
+  border: 1px solid transparent;
+  border-radius: 3px;
+  background: none;
+  color: var(--text);
+  text-align: start;
+  white-space: nowrap;
+}
+.on-hud .editor-viewbar__row:hover {
+  border-color: var(--bronze-lo);
+  background: #0004;
+}
+.on-hud .editor-viewbar__row[aria-pressed="true"] {
+  border-color: var(--bronze);
+  background: linear-gradient(#e8c479, #b58a3f);
+  color: var(--ink);
+  font-weight: 700;
+}
+.on-hud .editor-viewbar__name {
+  flex: 1;
+}
+.on-hud .editor-viewbar__key {
+  padding: 0 5px;
+  border: 1px solid currentColor;
+  border-radius: 3px;
+  font: 700 11.5px var(--font-body);
+}
 .on-hud .editor-top__play {
   flex-shrink: 0;
   min-height: 34px;
@@ -440,46 +515,15 @@
 .on-hud .editor-view > * {
   pointer-events: auto;
 }
-/* The view bar with its legend docked under it, however many rows the bar wraps to. */
-.on-hud .editor-viewdock {
-  position: absolute;
-  top: 10px;
-  right: 10px;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 6px;
-  max-width: calc(100% - 20px);
-  pointer-events: none;
-}
-.on-hud .editor-viewdock > * {
-  pointer-events: auto;
-}
-.on-hud .editor-viewbar {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  align-items: center;
-  gap: 4px;
-  max-width: 100%;
-  padding: 4px 4px 4px 10px;
-  border: 1px solid var(--wood-lo);
-  border-radius: 3px;
-  background: #121c19f2;
-}
-.on-hud .editor-viewbar__title {
-  margin-right: 4px;
-  color: var(--bronze-hi);
-  font: 700 12.5px var(--font-caps);
-  letter-spacing: 0.1em;
-}
-.on-hud .editor-view[data-narrow] .editor-viewbar__title {
-  display: none;
-}
+/* The legend flush in the view's top right corner, under the top bar, a hairline on its open sides. */
 .on-hud .editor-legend {
+  position: absolute;
+  top: 0;
+  right: 0;
   max-width: min(360px, 100%);
   padding: 0 10px;
-  border: 1px solid var(--wood-lo);
+  border-bottom: 1px solid var(--bronze-lo);
+  border-left: 1px solid var(--bronze-lo);
   background: #121c19f2;
   font-size: 13px;
 }

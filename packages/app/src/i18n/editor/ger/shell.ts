@@ -104,8 +104,12 @@ export const shell = {
   zoomMin: 'Kleinster Zoom: {zoom}',
   zoomMax: 'Größter Zoom: {zoom}',
   zoomTip: 'Zoom. Strg + 0 stellt 100% ein',
-  view: 'Ansicht',
   viewLabel: 'Ansicht der Karte',
+  layersAll: 'Alle Ansichtsebenen',
+  layerTip: '{name}\n{tip}',
+  layerKeyTip: '{name} ({key})\n{tip}',
+  heightAtMost: '≤ {value}',
+  heightAtLeast: '≥ {value}',
   layers: {
     grid: {
       name: 'Gitter',

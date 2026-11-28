@@ -103,8 +103,12 @@ export const shell = {
   zoomMin: 'Najmniejsze powiększenie: {zoom}',
   zoomMax: 'Największe powiększenie: {zoom}',
   zoomTip: 'Powiększenie. Ctrl + 0 ustawia 100%',
-  view: 'Widok',
   viewLabel: 'Widok mapy',
+  layersAll: 'Wszystkie warstwy widoku',
+  layerTip: '{name}\n{tip}',
+  layerKeyTip: '{name} ({key})\n{tip}',
+  heightAtMost: '≤ {value}',
+  heightAtLeast: '≥ {value}',
   layers: {
     grid: {
       name: 'Siatka',

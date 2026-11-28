@@ -103,8 +103,12 @@ export const shell = {
   zoomMin: 'Smallest zoom: {zoom}',
   zoomMax: 'Largest zoom: {zoom}',
   zoomTip: 'Zoom. Ctrl + 0 sets 100%',
-  view: 'View',
   viewLabel: 'Map view',
+  layersAll: 'All view layers',
+  layerTip: '{name}\n{tip}',
+  layerKeyTip: '{name} ({key})\n{tip}',
+  heightAtMost: '≤ {value}',
+  heightAtLeast: '≥ {value}',
   layers: {
     grid: {
       name: 'Grid',

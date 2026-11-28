@@ -102,8 +102,12 @@ export const shell = {
   zoomMin: 'Наименьший масштаб: {zoom}',
   zoomMax: 'Наибольший масштаб: {zoom}',
   zoomTip: 'Масштаб. Ctrl + 0 ставит 100%',
-  view: 'Вид',
   viewLabel: 'Вид карты',
+  layersAll: 'Все слои вида',
+  layerTip: '{name}\n{tip}',
+  layerKeyTip: '{name} ({key})\n{tip}',
+  heightAtMost: '≤ {value}',
+  heightAtLeast: '≥ {value}',
   layers: {
     grid: {
       name: 'Сетка',

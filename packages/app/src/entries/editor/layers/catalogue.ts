@@ -1,17 +1,18 @@
 import type { EditorMessages } from '../../../i18n/editor/index.js';
 
-/** The view bar's layers (UI.md "View layers"), in the bar's order, apart from their drawing so the
- *  bar's DOM needs no Pixi. */
+/** The view bar's layers (UI.md "View layers"), apart from their drawing so the bar's DOM needs no Pixi.
+ *  In the bar's order, the ones an author reads most first, so a top bar short of room keeps them on
+ *  it and lists the rest. */
 export const VIEW_LAYERS = [
-  'grid',
   'heights',
-  'tints',
-  'amounts',
   'walk',
+  'grid',
+  'flat',
+  'starts',
   'occupied',
   'owners',
-  'starts',
-  'flat',
+  'amounts',
+  'tints',
 ] as const;
 export type ViewLayerId = (typeof VIEW_LAYERS)[number];
 
@@ -40,6 +41,18 @@ export const AMOUNTS_FROM_ZOOM = 0.5;
 export const TINT_MARKS_FROM_ZOOM = GRID_FROM_ZOOM;
 /** „Właściciele” writes the owner's number in a pennant from this zoom. An editor design value. */
 export const OWNER_NUMBERS_FROM_ZOOM = 0.5;
+
+/** The zoom from which a layer draws its outlines, marks or numbers, which its tooltip names and its
+ *  legend says while the view is farther out. */
+export const DRAWS_FROM_ZOOM: Readonly<Partial<Record<ViewLayerId, number>>> = {
+  grid: GRID_FROM_ZOOM,
+  heights: HEIGHT_NUMBERS_FROM_ZOOM,
+  amounts: AMOUNTS_FROM_ZOOM,
+  tints: TINT_MARKS_FROM_ZOOM,
+  walk: HEX_MARKS_FROM_ZOOM,
+  occupied: GRID_FROM_ZOOM,
+  owners: OWNER_NUMBERS_FROM_ZOOM,
+};
 
 /** A legend row's sign, named as its words are. */
 export type LegendSign = keyof EditorMessages['shell']['legend'];

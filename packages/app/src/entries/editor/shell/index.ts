@@ -674,14 +674,14 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     const ys = corners.map((at) => at.y);
     return { minX: Math.min(...xs), maxX: Math.max(...xs), minY: Math.min(...ys), maxY: Math.max(...ys) };
   }
-  /** The world boxes of what lies over the map's top: the view bar, the armed banner and the legend. */
+  /** The world boxes of what lies over the map's top: the armed banner and the legend. */
   function coveringWorld(): WorldBox[] {
     const area = frame.view.getBoundingClientRect();
     const view = camera.uncoveredView();
     if (area.width === 0 || area.height === 0) return [];
     const sx = (view.maxX - view.minX) / area.width;
     const sy = (view.maxY - view.minY) / area.height;
-    return [...frame.view.querySelectorAll<HTMLElement>('.editor-viewbar, .editor-armed, .editor-legend')]
+    return [...frame.view.querySelectorAll<HTMLElement>('.editor-armed, .editor-legend')]
       .map((cover) => cover.getBoundingClientRect())
       .filter((box) => box.width > 0 && box.height > 0)
       .map((box) => ({
@@ -1039,7 +1039,14 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
   });
   deps.renderer.addViewMarks(ghost.container);
   deps.renderer.addViewMarks(objectMarks.container);
-  const viewBar = createViewBar(shell, layers.heights, frame.view, (layer, on) => layers.set(layer, on));
+  const viewBar = createViewBar({
+    words: shell,
+    bar: top.view,
+    frame: frame.element,
+    view: frame.view,
+    heights: () => layers.heights,
+    onLayer: (layer, on) => layers.set(layer, on),
+  });
   showFixedLegend();
   const minimap = createEditorMinimap({
     words: shell,
@@ -1049,7 +1056,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     controls: status.minimap,
     onJump: (worldX, worldY) => camera.centreOn(worldX, worldY),
   });
-  frame.view.append(viewBar.element, minimap.element);
+  frame.view.append(viewBar.legend, minimap.element);
   showMinimapStarts();
   const toasts = createToasts(frame.element);
   const hold = createEditorHold([frame.element, deps.canvas]);
@@ -1156,8 +1163,9 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     choose: (subMap) => showScope(subMap),
     add: () => subMapActions.add(),
   });
-  const popovers: readonly Popover[] = [save.popover, help, scopeSwitch.popover];
+  const popovers: readonly Popover[] = [save.popover, help, scopeSwitch.popover, viewBar.list];
   top.library.addEventListener('click', showLibrary);
+  viewBar.more.addEventListener('click', () => toggle(viewBar.list));
   top.help.addEventListener('click', toggleHelp);
   top.scope.addEventListener('click', () => toggle(scopeSwitch.popover));
   const toggle = (popover: Popover): void => {

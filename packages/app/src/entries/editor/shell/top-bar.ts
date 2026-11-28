@@ -11,7 +11,7 @@ import { TOAST_MS } from './toast.js';
 
 /**
  * The top bar (UI.md "Shell"): „Moje mapy”, the stage tabs, the map's name as a field, the sub-map
- * switch, the save state, „Zagraj” and help. The way back to the game's menu sits behind „Moje mapy” and help, never on
+ * switch, the view's layers, the save state, „Zagraj” and help. The way back to the game's menu sits behind „Moje mapy” and help, never on
  * the bar itself.
  */
 export interface TopBar {
@@ -19,6 +19,8 @@ export interface TopBar {
   readonly library: HTMLButtonElement;
   /** The sub-map switch, hidden until `sub-maps/switch.ts` fills and answers it. */
   readonly scope: HTMLButtonElement;
+  /** The view's layers, which `view-bar.ts` fills. */
+  readonly view: HTMLElement;
   /** The save state, which `save-state.ts` fills and answers. */
   readonly save: HTMLButtonElement;
   /** „Zagraj”, which `play/flow.ts` answers. */
@@ -88,6 +90,7 @@ export function createTopBar(
   const scope = button('editor-top__scope editor-scope', GLYPH.down);
   setHidden(scope, true);
 
+  const view = element('div', 'editor-viewbar');
   const save = button('editor-top__save editor-save');
 
   const play = button('on-button on-button--primary on-button--rounded editor-top__play', SHELL_GLYPH.play);
@@ -100,11 +103,12 @@ export function createTopBar(
   help.setAttribute('aria-label', words.help);
   setTip(help, words.help);
 
-  bar.append(library, tabs, map, scope, save, play, help);
+  bar.append(library, tabs, map, scope, view, save, play, help);
   return {
     element: bar,
     library,
     scope,
+    view,
     save,
     play,
     help,

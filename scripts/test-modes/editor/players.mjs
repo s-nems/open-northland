@@ -10,14 +10,7 @@ export const PLAYERS_TABS = ['roster', 'teams', 'room'];
 /** A player's row; a missing seat number stands as a gap row between them. */
 const PLAYER_ROW = '.editor-seat:not(.editor-seat--gap)';
 /** What lies over the map, where a click places nothing. */
-const OVER_MAP = [
-  '.editor-minimap',
-  '.editor-viewbar',
-  '.editor-legend',
-  '.editor-armed',
-  '.editor-toasts',
-  '.editor-players',
-];
+const OVER_MAP = ['.editor-minimap', '.editor-legend', '.editor-armed', '.editor-toasts', '.editor-players'];
 const ZOOM_OUT_STEPS = 3;
 /** Screen px between neighbouring nodes at zoom 1 (page.mjs). */
 const NODE_STEP_PX = { x: 34, y: 19 };

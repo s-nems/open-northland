@@ -1,46 +1,31 @@
-import { MIN_START_GAP_HEXES } from '@open-northland/editor/players';
-import { button, element, setAttribute, setHidden, setTip, write } from '../../../hud/dom/parts/dom.js';
+import { button, element, setAttribute, setTip, write } from '../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../i18n/editor/index.js';
 import { bcp47Tag, formatMessage } from '../../../i18n/index.js';
 import {
-  AMOUNTS_FROM_ZOOM,
-  GRID_FROM_ZOOM,
+  DRAWS_FROM_ZOOM,
   GROUND_WASH_PARTNER,
-  HEIGHT_NUMBERS_FROM_ZOOM,
-  HEX_MARKS_FROM_ZOOM,
-  HEX_WASH,
-  LEGEND_ROWS,
   type LegendSign,
-  OWNER_NUMBERS_FROM_ZOOM,
-  TAKEN_RIM,
-  TINT_MARKS_FROM_ZOOM,
   VIEW_LAYERS,
   type ViewLayerId,
-  type Wash,
 } from '../layers/catalogue.js';
 import type { HeightRange } from '../layers/heights.js';
-import { keyboardFocusWithin } from './keys.js';
+import { LAYER_GLYPH, LAYERS_GLYPH } from './glyphs.js';
+import { FLAT_VIEW_LETTER, keyboardFocusWithin } from './keys.js';
+import { createLegend } from './legend.js';
+import { createPopover, type Popover } from './popover.js';
 
 const STEP_KEYS: Readonly<Record<string, 1 | -1>> = { ArrowRight: 1, ArrowLeft: -1 };
-const RED_SHIFT = 16;
-const GREEN_SHIFT = 8;
-const BYTE = 0xff;
-const HEX_DIGITS = 6;
-const LEGEND_ROWS_ID = 'editor-legend-rows';
 
-function cssColour(colour: number): string {
-  return `#${colour.toString(16).padStart(HEX_DIGITS, '0')}`;
-}
-
-function cssWash({ colour, alpha }: Wash): string {
-  return `rgb(${(colour >> RED_SHIFT) & BYTE} ${(colour >> GREEN_SHIFT) & BYTE} ${colour & BYTE} / ${alpha})`;
-}
+/** The layers a key of the shell switches, by the key's printed letter. */
+const LAYER_KEYS: Readonly<Partial<Record<ViewLayerId, string>>> = { flat: FLAT_VIEW_LETTER.toUpperCase() };
 
 export interface ViewBar {
-  /** The bar with its legend under it. */
-  readonly element: HTMLElement;
-  /** One row per layer that is on. */
+  /** The legend of the layers that are on, for the view's top right corner. */
   readonly legend: HTMLElement;
+  /** The group's last button, which opens `list`. */
+  readonly more: HTMLButtonElement;
+  /** Every layer by name, the ones the top bar has no room for among them. */
+  readonly list: Popover;
   toggle(layer: ViewLayerId): void;
   /** Switch `layer` on or off, as its toggle does. */
   set(layer: ViewLayerId, on: boolean): void;
@@ -54,148 +39,120 @@ export interface ViewBar {
   dispose(): void;
 }
 
+export interface ViewBarDeps {
+  readonly words: EditorMessages['shell'];
+  /** The top bar's place for the layers' group, which this fills. */
+  readonly bar: HTMLElement;
+  /** The editor's frame, which the list keeps inside. */
+  readonly frame: HTMLElement;
+  /** The map view, whose width folds the legend. */
+  readonly view: HTMLElement;
+  /** The ends of the „Wysokości” wash as they stand. */
+  readonly heights: () => HeightRange;
+  readonly onLayer: (layer: ViewLayerId, on: boolean) => void;
+}
+
 /**
- * The view bar „Widok” over the map (UI.md "Map view"): a toggle per layer, one tab stop walked with the
- * arrows, and the legend of the layers that are on, which a button folds. Layers and the fold are kept
- * for the session; until the author folds or opens the legend, it is folded in a narrow view
- * (`data-narrow`). `heights` is the map's lowest and highest height, the ends of the „Wysokości” wash.
+ * The view bar „Widok” on the top bar (UI.md "Map view"): an icon toggle per layer, one tab stop walked
+ * with the arrows, and a last button listing every layer by name. The toggles the bar has no room for
+ * wrap out of sight and leave the walk, the last of the bar's order first; the list still holds them.
+ * Layers are kept for the session, and the legend shows the rows of those that are on.
  */
-export function createViewBar(
-  words: EditorMessages['shell'],
-  heights: HeightRange,
-  view: HTMLElement,
-  onLayer: (layer: ViewLayerId, on: boolean) => void,
-): ViewBar {
-  const bar = element('div', 'editor-viewbar');
+export function createViewBar(deps: ViewBarDeps): ViewBar {
+  const { words, bar } = deps;
   bar.setAttribute('role', 'toolbar');
   bar.setAttribute('aria-label', words.viewLabel);
-  const title = element('span', 'editor-viewbar__title');
-  write(title, words.view);
-  bar.append(title);
-  const legend = element('div', 'editor-legend');
-  const head = button('editor-legend__head');
-  write(head, words.legendTitle);
-  const rowList = element('ul', 'editor-legend__rows');
-  rowList.id = LEGEND_ROWS_ID;
-  head.setAttribute('aria-controls', LEGEND_ROWS_ID);
-  // A screen reader hears the rows a layer or the zoom changes.
-  rowList.setAttribute('aria-live', 'polite');
-  legend.append(head, rowList);
-  // The signs take the colours the layers draw with.
-  for (const [state, wash] of Object.entries(HEX_WASH))
-    legend.style.setProperty(`--editor-hex-${state}`, cssWash(wash));
-  legend.style.setProperty('--editor-taken-rim', cssColour(TAKEN_RIM));
-  /** Whether the author folded the legend; null follows the view's width. */
-  let folded: boolean | null = null;
-  const showFold = (): void => {
-    const shut = folded ?? 'narrow' in view.dataset;
-    setHidden(rowList, shut);
-    setAttribute(head, 'aria-expanded', String(!shut));
-    setTip(head, shut ? words.legendShow : words.legendHide);
-  };
-  head.addEventListener('click', () => {
-    folded = head.getAttribute('aria-expanded') === 'true';
-    showFold();
-  });
-  const observer = new ResizeObserver(showFold);
-  observer.observe(view);
-  const dock = element('div', 'editor-viewdock');
-  dock.append(bar, legend);
+  const strip = element('div', 'editor-viewbar__strip');
+  const more = button('on-button editor-viewbar__more', LAYERS_GLYPH);
+  more.setAttribute('aria-label', words.layersAll);
+  more.setAttribute('aria-haspopup', 'dialog');
+  setTip(more, words.layersAll);
+  bar.append(strip, more);
+  // At the frame's end: the toolbar takes the arrows of its own.
+  const list = createPopover(deps.frame, more, 'editor-viewbar__list', words.layersAll, { host: deps.frame });
+  const legend = createLegend(words, deps.heights, deps.view);
   const percent = new Intl.NumberFormat(bcp47Tag(), { style: 'percent', maximumFractionDigits: 0 });
-  /** The layers that draw their outlines, marks or numbers only from a zoom, and what their legend says
-   *  until then. */
-  const waits: Readonly<Partial<Record<ViewLayerId, { readonly from: number; readonly later: string }>>> = {
-    grid: { from: GRID_FROM_ZOOM, later: words.layers.grid.later },
-    heights: { from: HEIGHT_NUMBERS_FROM_ZOOM, later: words.layers.heights.later },
-    amounts: { from: AMOUNTS_FROM_ZOOM, later: words.layers.amounts.later },
-    tints: { from: TINT_MARKS_FROM_ZOOM, later: words.layers.tints.later },
-    walk: { from: HEX_MARKS_FROM_ZOOM, later: words.layers.walk.later },
-    occupied: { from: GRID_FROM_ZOOM, later: words.layers.occupied.later },
-    owners: { from: OWNER_NUMBERS_FROM_ZOOM, later: words.layers.owners.later },
-  };
   const on = new Set<ViewLayerId>();
-  /** The layers whose legend rows stand in place of their own. */
-  const rowsInstead = new Map<ViewLayerId, readonly LegendSign[]>();
-  let scale = 1;
-  /** The legend's rows as last drawn; null before the first draw. */
-  let shownLegend: string | null = null;
 
+  const tipOf = (layer: ViewLayerId): string => {
+    const from = DRAWS_FROM_ZOOM[layer];
+    return formatMessage(words.layers[layer].tip, from === undefined ? {} : { zoom: percent.format(from) });
+  };
+  /** A layer's control: its glyph, its name for assistive technology, its key and its state. */
+  const control = (layer: ViewLayerId, className: string): HTMLButtonElement => {
+    const made = button(className, LAYER_GLYPH[layer]);
+    made.dataset.layer = layer;
+    const key = LAYER_KEYS[layer];
+    if (key !== undefined) made.setAttribute('aria-keyshortcuts', key);
+    setAttribute(made, 'aria-pressed', 'false');
+    made.addEventListener('click', () => setLayer(layer, !on.has(layer)));
+    return made;
+  };
   const toggles = VIEW_LAYERS.map((layer, index) => {
-    const toggle = button('on-button editor-viewbar__layer');
-    toggle.dataset.layer = layer;
-    write(toggle, words.layers[layer].name);
-    const from = waits[layer]?.from;
+    const toggle = control(layer, 'on-button editor-viewbar__layer');
+    const name = words.layers[layer].name;
+    toggle.setAttribute('aria-label', name);
+    const key = LAYER_KEYS[layer];
+    const tip = tipOf(layer);
     setTip(
       toggle,
-      formatMessage(words.layers[layer].tip, from === undefined ? {} : { zoom: percent.format(from) }),
+      key === undefined
+        ? formatMessage(words.layerTip, { name, tip })
+        : formatMessage(words.layerKeyTip, { name, key, tip }),
     );
-    setAttribute(toggle, 'aria-pressed', 'false');
     toggle.tabIndex = index === 0 ? 0 : -1;
-    toggle.addEventListener('click', () => toggleLayer(layer));
-    bar.append(toggle);
+    strip.append(toggle);
     return toggle;
   });
+  more.tabIndex = -1;
+  const rows = VIEW_LAYERS.map((layer) => {
+    const row = control(layer, 'editor-viewbar__row');
+    const name = element('span', 'editor-viewbar__name');
+    write(name, words.layers[layer].name);
+    row.append(name);
+    const key = LAYER_KEYS[layer];
+    if (key !== undefined) {
+      const letter = element('kbd', 'editor-viewbar__key');
+      write(letter, key);
+      row.append(letter);
+    }
+    setTip(row, tipOf(layer));
+    list.body.append(row);
+    return row;
+  });
+
+  /** The bar's controls in sight, which the arrows walk: the toggles it has room for, then the list's. */
+  const walked = (): HTMLButtonElement[] => [...toggles.filter((toggle) => !toggle.inert), more];
+  const holdTabStop = (stop: HTMLButtonElement): void => {
+    for (const control of [...toggles, more]) control.tabIndex = control === stop ? 0 : -1;
+  };
+  /** A toggle wrapped onto the strip's hidden line has no room on the bar: it leaves the walk, and the
+   *  keyboard on it goes to the list's button. */
+  const fit = (): void => {
+    const line = toggles[0]?.offsetTop ?? 0;
+    const focused = document.activeElement;
+    for (const toggle of toggles) toggle.inert = toggle.offsetTop > line;
+    if (focused instanceof HTMLButtonElement && focused.inert) more.focus();
+    const shown = walked();
+    if (!shown.some((control) => control.tabIndex === 0)) holdTabStop(more);
+  };
+  const observer = new ResizeObserver(fit);
+  observer.observe(strip);
   // A toggle the mouse focused leaves the arrows to the map (UI.md "Keyboard").
   const keyboardFocused = keyboardFocusWithin(bar);
   bar.addEventListener('keydown', (event) => {
     const step = STEP_KEYS[event.key];
+    const shown = walked();
     const focused = document.activeElement;
-    const at = focused instanceof HTMLButtonElement ? toggles.indexOf(focused) : -1;
+    const at = focused instanceof HTMLButtonElement ? shown.indexOf(focused) : -1;
     if (step === undefined || at < 0 || !keyboardFocused(event)) return;
     event.preventDefault();
-    const next = toggles[(at + step + toggles.length) % toggles.length];
+    const next = shown[(at + step + shown.length) % shown.length];
     if (next === undefined) return;
-    for (const toggle of toggles) toggle.tabIndex = toggle === next ? 0 : -1;
+    holdTabStop(next);
     next.focus();
   });
 
-  /** A layer's legend rows, and while the layer waits for a closer zoom, a note from which zoom it draws:
-   *  a row without a sign. */
-  const legendOf = (layer: ViewLayerId): { readonly sign: string | null; readonly text: string }[] => {
-    const rows: { readonly sign: string | null; readonly text: string }[] = (
-      rowsInstead.get(layer) ?? LEGEND_ROWS[layer]
-    ).map((sign) => ({
-      sign,
-      text: formatMessage(words.legend[sign], { low: heights.low, high: heights.high }),
-    }));
-    const wait = waits[layer];
-    if (wait === undefined || scale >= wait.from) return rows;
-    const zooms = { zoom: percent.format(wait.from), now: percent.format(scale) };
-    return [...rows, { sign: null, text: formatMessage(wait.later, zooms) }];
-  };
-  let stageRows: readonly LegendSign[] = [];
-  const showLegend = (): void => {
-    const rows = [
-      ...VIEW_LAYERS.filter((layer) => on.has(layer)).flatMap(legendOf),
-      ...stageRows.map((sign) => ({
-        sign,
-        text: formatMessage(words.legend[sign], { gap: MIN_START_GAP_HEXES }),
-      })),
-    ];
-    const key = rows.map(({ sign, text }) => `${sign}:${text}`).join('\n');
-    if (key === shownLegend) return;
-    shownLegend = key;
-    rowList.replaceChildren(
-      ...rows.map(({ sign, text }) => {
-        const row = element(
-          'li',
-          sign === null ? 'editor-legend__row editor-legend__note' : 'editor-legend__row',
-        );
-        const words = element('span', '');
-        write(words, text);
-        if (sign === null) {
-          row.append(words);
-          return row;
-        }
-        row.dataset.sign = sign;
-        const mark = element('i', 'editor-legend__sign');
-        mark.setAttribute('aria-hidden', 'true');
-        row.append(mark, words);
-        return row;
-      }),
-    );
-    setHidden(legend, rows.length === 0);
-  };
   const setLayer = (layer: ViewLayerId, next: boolean): void => {
     if (on.has(layer) === next) return;
     // Two layers that colour the ground take turns.
@@ -203,33 +160,26 @@ export function createViewBar(
     if (next && partner !== undefined) setLayer(partner, false);
     if (next) on.add(layer);
     else on.delete(layer);
-    const toggle = toggles[VIEW_LAYERS.indexOf(layer)];
-    if (toggle !== undefined) setAttribute(toggle, 'aria-pressed', String(next));
-    showLegend();
-    onLayer(layer, next);
+    const at = VIEW_LAYERS.indexOf(layer);
+    for (const shown of [toggles[at], rows[at]])
+      if (shown !== undefined) setAttribute(shown, 'aria-pressed', String(next));
+    deps.onLayer(layer, next);
+    legend.show(on);
   };
-  const toggleLayer = (layer: ViewLayerId): void => setLayer(layer, !on.has(layer));
-  showLegend();
-  showFold();
   return {
-    element: dock,
-    legend,
-    toggle: toggleLayer,
+    legend: legend.element,
+    more,
+    list,
+    toggle: (layer) => setLayer(layer, !on.has(layer)),
     set: setLayer,
     isOn: (layer) => on.has(layer),
-    setZoom(next) {
-      scale = next;
-      showLegend();
+    setZoom: (scale) => legend.setZoom(scale),
+    setStageRows: (signs) => legend.setStageRows(signs),
+    setLayerRows: (layer, signs) => legend.setLayerRows(layer, signs),
+    dispose() {
+      observer.disconnect();
+      legend.dispose();
+      list.dispose();
     },
-    setStageRows(signs) {
-      stageRows = signs;
-      showLegend();
-    },
-    setLayerRows(layer, signs) {
-      if (signs === null) rowsInstead.delete(layer);
-      else rowsInstead.set(layer, signs);
-      showLegend();
-    },
-    dispose: () => observer.disconnect(),
   };
 }

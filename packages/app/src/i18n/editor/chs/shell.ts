@@ -101,8 +101,12 @@ export const shell = {
   zoomMin: '最小缩放：{zoom}',
   zoomMax: '最大缩放：{zoom}',
   zoomTip: '缩放。Ctrl + 0 设为 100%',
-  view: '视图',
   viewLabel: '地图视图',
+  layersAll: '全部视图图层',
+  layerTip: '{name}\n{tip}',
+  layerKeyTip: '{name}（{key}）\n{tip}',
+  heightAtMost: '≤ {value}',
+  heightAtLeast: '≥ {value}',
   layers: {
     grid: {
       name: '网格',
