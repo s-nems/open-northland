@@ -244,7 +244,7 @@ export const itGame = {
     tribute: 'Tributo',
     trade: 'Commercio',
     tradeAttachHouseHint:
-      "Fai clic, poi scegli un edificio illuminato. Nel tuo insediamento un mercante trasporta qualsiasi merce tra due edifici con scorte. Con un'altra tribù commercia solo in un edificio con offerte di commercio.",
+      "Fai clic, poi scegli un edificio illuminato. Nel tuo insediamento un mercante trasporta le merci segnate nella finestra del commercio tra due edifici con scorte. Con un'altra tribù commercia solo in un edificio con offerte di commercio.",
     tradeDetachHouse: 'Togli questo edificio dal percorso',
     tradeForeignHouse: '{house} (giocatore {player})',
     tradeOffer: 'Dai {giveAmount} {give}, ricevi {takeAmount} {take}',
@@ -804,6 +804,9 @@ export const itGame = {
         many: '{count} altri trasferimenti',
       },
       tradeMoreTransfersTooltip: 'La finestra del commercio elenca tutti i trasferimenti',
+      tradeNoTransfers:
+        'Segna una merce nella finestra del commercio, altrimenti il mercante non trasporta nulla',
+      tradeNoTransfersTooltip: 'Apri la finestra del commercio',
       agreement: 'Offerta',
       agreementTooltip: 'Vendi {giveAmount} × {give}, ricevi {takeAmount} × {take}',
       agreementDrop: "clic: rinuncia all'offerta",

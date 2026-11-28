@@ -270,7 +270,7 @@ export const deGame = {
     tribute: 'Tribut',
     trade: 'Handel',
     tradeAttachHouseHint:
-      'Klicke hier und wähle dann ein hervorgehobenes Gebäude. In deiner Siedlung transportiert ein Händler beliebige Waren zwischen zwei Gebäuden mit Lagerbestand. Mit einem anderen Stamm handelt er nur an einem Gebäude mit Handelsangeboten.',
+      'Klicke hier und wähle dann ein hervorgehobenes Gebäude. In deiner Siedlung transportiert ein Händler die im Handelsfenster markierten Waren zwischen zwei Gebäuden mit Lagerbestand. Mit einem anderen Stamm handelt er nur an einem Gebäude mit Handelsangeboten.',
     tradeDetachHouse: 'Dieses Gebäude aus der Route entfernen',
     tradeForeignHouse: '{house} (Spieler {player})',
     tradeOffer: 'Du gibst: {give} ×{giveAmount}. Du erhältst: {take} ×{takeAmount}',
@@ -841,6 +841,8 @@ export const deGame = {
         many: '{count} weitere Transporte',
       },
       tradeMoreTransfersTooltip: 'Im Handelsfenster sind alle Transporte aufgeführt',
+      tradeNoTransfers: 'Markiere eine Ware im Handelsfenster, sonst transportiert der Händler nichts',
+      tradeNoTransfersTooltip: 'Handelsfenster öffnen',
       agreement: 'Handelsangebot',
       agreementTooltip: '{giveAmount} × {give} verkaufen, {takeAmount} × {take} erhalten',
       agreementDrop: 'Klicken: Handelsangebot abwählen',

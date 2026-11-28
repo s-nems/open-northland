@@ -242,7 +242,7 @@ export const plGame = {
     tribute: 'Trybut',
     trade: 'Handel',
     tradeAttachHouseHint:
-      'Kliknij, a potem wskaż podświetlony dom. We własnej osadzie kupiec wozi dowolne towary między dwoma domami z zapasami. U innego plemienia handluje tylko w domu z ofertami handlowymi.',
+      'Kliknij, a potem wskaż podświetlony dom. We własnej osadzie kupiec wozi między dwoma domami z zapasami towary oznaczone w oknie handlu. U innego plemienia handluje tylko w domu z ofertami handlowymi.',
     tradeDetachHouse: 'Zdejmij ten dom z trasy',
     tradeForeignHouse: '{house} (gracz {player})',
     tradeOffer: 'Oferujesz {giveAmount} {give}, dostajesz {takeAmount} {take}',
@@ -783,6 +783,8 @@ export const plGame = {
         many: 'jeszcze {count} przewozów',
       },
       tradeMoreTransfersTooltip: 'Okno handlu pokazuje wszystkie przewozy',
+      tradeNoTransfers: 'Oznacz towar w oknie handlu, inaczej kupiec nic nie wozi',
+      tradeNoTransfersTooltip: 'Otwórz okno handlu',
       agreement: 'Oferta',
       agreementTooltip: 'Sprzedaj {giveAmount} × {give}, otrzymaj {takeAmount} × {take}',
       agreementDrop: 'kliknij: zrezygnuj z oferty',

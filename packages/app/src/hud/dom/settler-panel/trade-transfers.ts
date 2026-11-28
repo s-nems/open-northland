@@ -5,10 +5,9 @@ import {
   TRADE_SLOT_B,
   type TradeTransferModel,
 } from '../../details-panel/model/index.js';
-import { goodIconMarkup } from '../good-art.js';
+import { type GoodIconPainter, goodIconMarkup } from '../good-art.js';
 import { button, element, setHidden, setTip, write } from '../parts/dom.js';
 import { oneWayStops, stopBadge, TRANSFER_ICON_PX } from '../trade-window/route.js';
-import type { SettlerPanelDeps } from './actions.js';
 
 /** "A → B · up to 10 · keep 2", or "A ⇄ B" for a balanced good. */
 export function transferSummary(transfer: TradeTransferModel): string {
@@ -78,7 +77,8 @@ interface LineView {
 
 /** The route's transfers as read-only ledger lines: the good's icon and name, its direction and
  *  limits; the tooltip says it in words. The trade window is where they change. The panel's fit pass
- *  may cap the lines, the last one kept then linking to the window for the rest. */
+ *  may cap the lines, the last one kept then linking to the window for the rest. With no transfer the
+ *  trader moves nothing, so one line says so and links to the window. */
 export interface TradeTransfers {
   readonly element: HTMLElement;
   update(transfers: readonly TradeTransferModel[]): void;
@@ -89,13 +89,17 @@ export interface TradeTransfers {
   lineHeight(): number;
 }
 
-export function createTradeTransfers(deps: SettlerPanelDeps, onOpenWindow: () => void): TradeTransfers {
+export function createTradeTransfers(icons: GoodIconPainter, onOpenWindow: () => void): TradeTransfers {
   const list = element('ul', 'on-trade-lines');
   const moreItem = element('li', 'on-trade-line on-trade-line--more');
   const moreLink = button('on-more on-trade-line__more');
   moreLink.addEventListener('click', onOpenWindow);
   moreItem.append(moreLink);
-  let shown = '';
+  const emptyItem = element('li', 'on-trade-line on-trade-line--empty');
+  const emptyLink = button('on-more on-trade-line__empty');
+  emptyLink.addEventListener('click', onOpenWindow);
+  emptyItem.append(emptyLink);
+  let shown: string | null = null;
   let views: LineView[] = [];
   let fit: TransferFit | null = null;
 
@@ -104,7 +108,7 @@ export function createTradeTransfers(deps: SettlerPanelDeps, onOpenWindow: () =>
     const well = element('span', 'on-good-well', goodIconMarkup(TRANSFER_ICON_PX));
     const frame = well.querySelector('.on-good__frame');
     if (transfer.goodId !== undefined && frame instanceof HTMLElement) {
-      deps.icons(frame, transfer.goodId, TRANSFER_ICON_PX);
+      icons(frame, transfer.goodId, TRANSFER_ICON_PX);
     }
     const name = element('span', 'on-trade-line__name');
     const summary = element('b', 'on-trade-line__summary');
@@ -113,6 +117,8 @@ export function createTradeTransfers(deps: SettlerPanelDeps, onOpenWindow: () =>
   };
 
   const paintCap = (): void => {
+    // The line saying nothing moves gives way, like any transfer line, to a panel that does not fit.
+    setHidden(emptyItem, views.length > 0 || fit !== null);
     const kept = fit === null ? views.length : Math.min(fit.lines, views.length);
     views.forEach((view, index) => {
       setHidden(view.item, index >= kept);
@@ -137,8 +143,13 @@ export function createTradeTransfers(deps: SettlerPanelDeps, onOpenWindow: () =>
       if (key !== shown) {
         shown = key;
         views = transfers.map(lineView);
-        list.replaceChildren(...views.map((view) => view.item), moreItem);
+        list.replaceChildren(...views.map((view) => view.item), moreItem, emptyItem);
         paintCap();
+      }
+      if (transfers.length === 0) {
+        const copy = messages().hud.settlerPanel;
+        write(emptyLink, copy.tradeNoTransfers);
+        setTip(emptyLink, copy.tradeNoTransfersTooltip);
       }
       transfers.forEach((transfer, index) => {
         const view = views[index];

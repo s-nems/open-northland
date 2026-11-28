@@ -246,7 +246,7 @@ export const enGame = {
     tribute: 'Tribute',
     trade: 'Trade',
     tradeAttachHouseHint:
-      'Click, then pick a lit house. In your settlement a merchant carts any goods between two houses that keep a stock. With another tribe it trades only at a house with trade offers.',
+      'Click, then pick a lit house. In your settlement a merchant carts the goods marked in the trade window between two houses that keep a stock. With another tribe it trades only at a house with trade offers.',
     tradeDetachHouse: 'Take this house off the route',
     tradeForeignHouse: '{house} (player {player})',
     tradeOffer: 'You give {giveAmount} {give}, you get {takeAmount} {take}',
@@ -798,6 +798,8 @@ export const enGame = {
         many: '{count} more transfers',
       },
       tradeMoreTransfersTooltip: 'The trade window lists every transfer',
+      tradeNoTransfers: 'Mark a good in the trade window, or the merchant carries nothing',
+      tradeNoTransfersTooltip: 'Open the trade window',
       agreement: 'Offer',
       agreementTooltip: 'Sell {giveAmount} × {give}, get {takeAmount} × {take}',
       agreementDrop: 'click: drop the offer',

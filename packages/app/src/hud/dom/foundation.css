@@ -4475,6 +4475,19 @@ body.on-game :is(input, textarea, .on-net-chat__list, .on-report__json) {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+/* An own route with no transfer moves nothing: the line says so, wrapping, and opens the trade window. */
+.on-hud .on-trade-line--empty {
+  display: block;
+  height: auto;
+  padding: 2px 0;
+}
+.on-hud .on-trade-line--empty::after {
+  content: none;
+}
+.on-hud .on-trade-line__empty {
+  text-align: left;
+  line-height: 1.35;
+}
 .on-hud .on-trade-limit {
   display: inline-flex;
   align-items: center;

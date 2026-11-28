@@ -242,7 +242,7 @@ export const chtGame = {
     tribute: '貢品',
     trade: '貿易',
     tradeAttachHouseHint:
-      '點擊後，選擇一座亮起的建築。在你的聚落中，商人會在兩座有存貨的建築之間運送任何貨物。與其他民族則只在有交易提議的建築進行交易。',
+      '點擊後，選擇一座亮起的建築。在你的聚落中，商人會在兩座有存貨的建築之間運送貿易視窗中標記的貨物。與其他民族則只在有交易提議的建築進行交易。',
     tradeDetachHouse: '將這座建築移出路線',
     tradeForeignHouse: '{house}（玩家 {player}）',
     tradeOffer: '你付出 {giveAmount} {give}，獲得 {takeAmount} {take}',
@@ -772,6 +772,8 @@ export const chtGame = {
         many: '還有 {count} 項運送',
       },
       tradeMoreTransfersTooltip: '貿易視窗會列出所有運送項目',
+      tradeNoTransfers: '在貿易視窗中標記貨物，否則商人什麼也不運',
+      tradeNoTransfersTooltip: '開啟貿易視窗',
       agreement: '提議',
       agreementTooltip: '賣出 {giveAmount} × {give}，換得 {takeAmount} × {take}',
       agreementDrop: '點擊：放棄這項提議',

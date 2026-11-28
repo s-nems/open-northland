@@ -242,7 +242,7 @@ export const chsGame = {
     tribute: '贡品',
     trade: '贸易',
     tradeAttachHouseHint:
-      '点击后选择一座高亮的建筑。在你自己的聚落里，商人可在两座存有库存的建筑之间运送任何物资。与其他民族往来时，只在有交易报价的建筑交易。',
+      '点击后选择一座高亮的建筑。在你自己的聚落里，商人在两座存有库存的建筑之间运送贸易窗口中标记的物资。与其他民族往来时，只在有交易报价的建筑交易。',
     tradeDetachHouse: '将这座建筑移出路线',
     tradeForeignHouse: '{house}（玩家 {player}）',
     tradeOffer: '你付出 {giveAmount} {give}，获得 {takeAmount} {take}',
@@ -771,6 +771,8 @@ export const chsGame = {
         many: '还有 {count} 项调运',
       },
       tradeMoreTransfersTooltip: '贸易窗口列出所有调运',
+      tradeNoTransfers: '在贸易窗口中标记货物，否则商人什么也不运',
+      tradeNoTransfersTooltip: '打开贸易窗口',
       agreement: '报价',
       agreementTooltip: '卖出 {giveAmount} × {give}，换得 {takeAmount} × {take}',
       agreementDrop: '点击：放弃此报价',
