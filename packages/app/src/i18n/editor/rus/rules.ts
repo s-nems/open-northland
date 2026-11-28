@@ -651,8 +651,7 @@ export const rules = {
         'у игрока {player} не менее {amount} человек с профессией {job}, у которых есть рабочее место',
       ),
       CheckNumberOfWildAnimals: wildAnimals('на карте'),
-      RandomTimeGone:
-        'с включения этого правила прошло случайное время (от {half} до чуть менее {seconds})',
+      RandomTimeGone: 'с включения этого правила прошло случайное время (от {half} до чуть менее {seconds})',
       IfMissionIsActive: 'правило {rule} включено (ждёт своих условий)',
       NumberOfAnimals: {
         seat: counts(
