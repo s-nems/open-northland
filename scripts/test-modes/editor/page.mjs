@@ -64,7 +64,8 @@ export async function pointOfNode(page, view, node) {
     const at = await positionAt(page, x, y);
     if (typeof at === 'string') return null;
     if (at.hx === node.hx && at.hy === node.hy) return { x, y };
-    x += (node.hx - at.hx) * NODE_STEP_PX.x * scale;
+    // An odd row of the half-cell lattice stands half a node east of an even one.
+    x += (node.hx - at.hx + ((node.hy & 1) - (at.hy & 1)) / 2) * NODE_STEP_PX.x * scale;
     y += (node.hy - at.hy) * NODE_STEP_PX.y * scale;
     if (x < view.x || x > view.x + view.width || y < view.y || y > view.y + view.height) return null;
   }
