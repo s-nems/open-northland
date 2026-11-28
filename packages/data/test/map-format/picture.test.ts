@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { pictureSides, webpPicture } from '../../src/map-format/picture.js';
+import { pictureSides, webpLargestSides, webpPicture } from '../../src/map-format/picture.js';
 import { ALPHA_FLAG, ANIMATION_FLAG, chunk, vp8, vp8l, vp8x, webpFile } from '../support/webp.js';
 
 const WIDTH = 300;
@@ -158,5 +158,42 @@ describe('reading a WebP picture', () => {
       height: HEIGHT,
       lossless: true,
     });
+  });
+});
+
+describe('the largest picture a WebP names, as an upload bounds its decode', () => {
+  /** An animation frame of `width` by `height` px at the canvas's corner, holding `frame`. */
+  const animationFrame = (width: number, height: number, frame: readonly number[]) => {
+    const u24 = (value: number) => [value & 0xff, (value >>> 8) & 0xff, value >>> 16];
+    const FRAME_TIMING = [0, 0, 0, 0];
+    return chunk('ANMF', [
+      ...u24(0),
+      ...u24(0),
+      ...u24(width - 1),
+      ...u24(height - 1),
+      ...FRAME_TIMING,
+      ...frame,
+    ]);
+  };
+
+  it('names an animation frame or a bitstream larger than the canvas, where a still check refuses it', () => {
+    const animated = webpFile([vp8x(WIDTH, HEIGHT, ANIMATION_FLAG), animationFrame(HUGE - 1, 2, vp8(1, 1))]);
+    expect(webpLargestSides(animated)).toEqual({ width: HUGE - 1, height: 2 });
+    expect(webpPicture(animated)).toBeNull();
+    const understated = webpFile([vp8x(1, 1), vp8(WIDTH, HEIGHT)]);
+    expect(webpLargestSides(understated)).toEqual({ width: WIDTH, height: HEIGHT });
+  });
+
+  it('reads nothing from a bitstream, header or frame it cannot read, and never throws', () => {
+    expect(webpLargestSides(webpFile([vp8(WIDTH, HEIGHT, { keyFrame: false })]))).toBeNull();
+    expect(webpLargestSides(webpFile([chunk('VP8X', [0, 0, 0])]))).toBeNull();
+    expect(webpLargestSides(webpFile([vp8x(WIDTH, HEIGHT), chunk('ANMF', [0, 0, 0])]))).toBeNull();
+    expect(
+      webpLargestSides(webpFile([vp8x(WIDTH, HEIGHT), animationFrame(WIDTH, HEIGHT, [1, 2, 3])])),
+    ).toBeNull();
+    const whole = webpFile([vp8x(WIDTH, HEIGHT), animationFrame(WIDTH, HEIGHT, vp8l(WIDTH, HEIGHT))]);
+    for (let length = 0; length < whole.length; length++) {
+      expect(() => webpLargestSides(whole.subarray(0, length))).not.toThrow();
+    }
   });
 });

@@ -106,7 +106,13 @@ export {
 } from './meta.js';
 export { readsMapFormat } from './migrate/steps.js';
 export { type ModuleText, moduleTexts } from './module-texts.js';
-export { type PictureSides, pictureSides, type WebpPicture, webpPicture } from './picture.js';
+export {
+  type PictureSides,
+  pictureSides,
+  type WebpPicture,
+  webpLargestSides,
+  webpPicture,
+} from './picture.js';
 export {
   type Family,
   FIRST_FIGHT_TRACK,

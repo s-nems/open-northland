@@ -4,6 +4,7 @@
  * PNG (W3C), JPEG (ITU-T T.81), GIF89a, BMP (Microsoft `BITMAPINFOHEADER`) and WebP (RFC 9649).
  * AVIF is not read: its `ispe` property does not bound what its decoder allocates.
  */
+import { webpLargestSides } from '@open-northland/data/map-format';
 import { viewOf } from './byte-cursor.js';
 
 /** The picture formats this reader knows. */
@@ -52,23 +53,6 @@ const JPEG_NOT_FRAMES: ReadonlySet<number> = new Set([0xc4, 0xc8, 0xcc]);
 const JPEG_HEIGHT_AFTER = 5;
 const JPEG_WIDTH_AFTER = 7;
 
-const RIFF_FORM_AT = 8;
-const WEBP_CHUNK_AT = 12;
-const RIFF_CHUNK_HEADER_BYTES = 8;
-const VP8_SIZE_AT = 6;
-const VP8_HEIGHT_AT = 8;
-const VP8_SIDE_MASK = 0x3fff;
-const VP8_START_CODE = [0x9d, 0x01, 0x2a] as const;
-const VP8_START_AT = 3;
-const VP8L_SIGNATURE = 0x2f;
-const VP8L_SIDE_BITS = 14;
-const VP8X_WIDTH_AT = 4;
-const VP8X_HEIGHT_AT = 7;
-/** An animation frame: its offsets, then its sides less one at 6 and 9, then its own chunks at 16. */
-const ANMF_WIDTH_AT = 6;
-const ANMF_HEIGHT_AT = 9;
-const ANMF_FRAME_AT = 16;
-
 /** The size `bytes` declares as a picture of a known format, or null for any other file or a header
  *  cut short. */
 export function pictureHeader(bytes: Uint8Array): PictureHeader | null {
@@ -94,8 +78,9 @@ export function pictureHeader(bytes: Uint8Array): PictureHeader | null {
     return sized('bmp', view.getInt32(BMP_WIDTH_AT, true), Math.abs(view.getInt32(BMP_HEIGHT_AT, true)));
   }
   if (bytes[0] === JPEG_MARK && bytes[1] === JPEG_START) return jpegHeader(bytes, view, has, sized);
-  if (ascii(0, 'RIFF') && ascii(RIFF_FORM_AT, 'WEBP')) return webpHeader(bytes, view, has, sized);
-  return null;
+  // The map format's own reader walks a WebP's chunks; any other file is none.
+  const webp = webpLargestSides(bytes);
+  return webp === null ? null : sized('webp', webp.width, webp.height);
 }
 
 type Has = (at: number, length: number) => boolean;
@@ -149,50 +134,4 @@ function jpegHeader(bytes: Uint8Array, view: DataView, has: Has, sized: Sized): 
     at += 2 + view.getUint16(at + 2);
   }
   return null;
-}
-
-/**
- * The largest picture a WebP's chunks name: the extended canvas, every lossy and lossless bitstream's
- * frame and every animation frame, so no field a decoder reads names more than the answer.
- */
-function webpHeader(bytes: Uint8Array, view: DataView, has: Has, sized: Sized): PictureHeader | null {
-  let width = 0;
-  let height = 0;
-  const take = (w: number, h: number): void => {
-    if (w * h > width * height) [width, height] = [w, h];
-  };
-  const u24 = (at: number) => view.getUint16(at, true) + ((bytes[at + 2] ?? 0) << 16);
-  // An animation frame's own chunks are walked once: a frame inside a frame is not read.
-  const walk = (from: number, end: number, inFrame: boolean): boolean => {
-    for (let at = from; at + RIFF_CHUNK_HEADER_BYTES <= end; ) {
-      const type = String.fromCharCode(...bytes.subarray(at, at + 4));
-      const size = view.getUint32(at + 4, true);
-      const data = at + RIFF_CHUNK_HEADER_BYTES;
-      if (data + size > end) return false;
-      if (type === 'VP8 ') {
-        if (!has(data + VP8_HEIGHT_AT, 2)) return false;
-        if (!VP8_START_CODE.every((byte, i) => bytes[data + VP8_START_AT + i] === byte)) return false;
-        take(
-          view.getUint16(data + VP8_SIZE_AT, true) & VP8_SIDE_MASK,
-          view.getUint16(data + VP8_HEIGHT_AT, true) & VP8_SIDE_MASK,
-        );
-      } else if (type === 'VP8L') {
-        if (!has(data, 1 + 4) || bytes[data] !== VP8L_SIGNATURE) return false;
-        const bits = view.getUint32(data + 1, true);
-        take((bits & VP8_SIDE_MASK) + 1, ((bits >>> VP8L_SIDE_BITS) & VP8_SIDE_MASK) + 1);
-      } else if (type === 'VP8X') {
-        if (!has(data + VP8X_HEIGHT_AT, 3)) return false;
-        take(u24(data + VP8X_WIDTH_AT) + 1, u24(data + VP8X_HEIGHT_AT) + 1);
-      } else if (type === 'ANMF' && !inFrame) {
-        if (size < ANMF_FRAME_AT) return false;
-        take(u24(data + ANMF_WIDTH_AT) + 1, u24(data + ANMF_HEIGHT_AT) + 1);
-        if (!walk(data + ANMF_FRAME_AT, data + size, true)) return false;
-      }
-      // A chunk of odd size is padded to an even one.
-      at = data + size + (size % 2);
-    }
-    return true;
-  };
-  if (!walk(WEBP_CHUNK_AT, bytes.length, false)) return null;
-  return sized('webp', width, height);
 }

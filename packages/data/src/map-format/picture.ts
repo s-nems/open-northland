@@ -31,6 +31,11 @@ const VP8X_BYTES = 10;
 const VP8X_ANIMATION_FLAG = 0x02;
 const VP8X_WIDTH_AT = 4;
 const VP8X_HEIGHT_AT = 7;
+/** RFC 9649 section 2.7.1.1: an animation frame's payload holds its offsets, then its sides less
+ *  one as 24-bit numbers at 6 and 9, then from 16 the frame's own chunks. */
+const ANMF_WIDTH_AT = 6;
+const ANMF_HEIGHT_AT = 9;
+const ANMF_FRAME_AT = 16;
 /** RFC 6386 section 9.1: a key frame's 3-byte frame tag (bit 0 clear), the start code, then the
  *  width and height as little-endian 16-bit numbers whose top two bits scale and are not sides. */
 const VP8_KEY_FRAME_BIT = 0x01;
@@ -51,6 +56,7 @@ const VP8 = 'VP8 ';
 const VP8L = 'VP8L';
 const VP8X = 'VP8X';
 const ALPH = 'ALPH';
+const ANMF = 'ANMF';
 /** The chunks only an animation holds. */
 const ANIMATION_CHUNKS: ReadonlySet<string> = new Set(['ANIM', 'ANMF']);
 
@@ -102,21 +108,71 @@ function bitstreamSides(bytes: Uint8Array, view: DataView, chunk: Chunk): Pictur
   return sides.width > 0 && sides.height > 0 ? sides : null;
 }
 
-/** Every chunk of a WebP file in order, or null when one is cut short or its padding runs past the
- *  file. */
-function webpChunks(bytes: Uint8Array, view: DataView): Chunk[] | null {
+/** A 24-bit side less one, as the extended header and an animation frame hold it. */
+function sideAt(bytes: Uint8Array, view: DataView, at: number): number {
+  return view.getUint16(at, true) + ((bytes[at + 2] ?? 0) << 16) + 1;
+}
+
+/** Every chunk from `from` to `end` in order, or null when one is cut short or its padding runs past
+ *  `end`. */
+function webpChunks(bytes: Uint8Array, view: DataView, from: number, end: number): Chunk[] | null {
   const chunks: Chunk[] = [];
-  for (let at = RIFF_HEADER_BYTES; at < bytes.length; ) {
-    if (at + CHUNK_HEADER_BYTES > bytes.length) return null;
+  for (let at = from; at < end; ) {
+    if (at + CHUNK_HEADER_BYTES > end) return null;
     const type = String.fromCharCode(...bytes.subarray(at, at + FOURCC_BYTES));
     const size = view.getUint32(at + CHUNK_SIZE_AT, true);
     const payload = at + CHUNK_HEADER_BYTES;
-    const end = payload + size + (size % 2);
-    if (end > bytes.length) return null;
+    const next = payload + size + (size % 2);
+    if (next > end) return null;
     chunks.push({ type, at: payload, size });
-    at = end;
+    at = next;
   }
   return chunks;
+}
+
+/** Whether `bytes` open as a WebP: `RIFF`, then the form type `WEBP`. */
+const opensAsWebp = (bytes: Uint8Array) =>
+  holdsAscii(bytes, 0, 'RIFF') && holdsAscii(bytes, RIFF_FORM_AT, 'WEBP');
+
+/**
+ * The largest picture any chunk of a WebP names, still or animated, or null when one of them cannot
+ * be read: each lossy and lossless bitstream, the extended header's canvas and every animation frame,
+ * whose own chunks are walked once. A decoder of the first frame allocates no more, so an upload is
+ * bounded by it before it decodes; whether a map may store the file is `webpPicture`'s question.
+ */
+export function webpLargestSides(bytes: Uint8Array): PictureSides | null {
+  if (!opensAsWebp(bytes)) return null;
+  const view = viewOf(bytes);
+  let largest: PictureSides = { width: 0, height: 0 };
+  const take = (sides: PictureSides): void => {
+    if (sides.width * sides.height > largest.width * largest.height) largest = sides;
+  };
+  const walk = (chunks: readonly Chunk[] | null, inFrame: boolean): boolean => {
+    for (const chunk of chunks ?? []) {
+      if (chunk.type === VP8 || chunk.type === VP8L) {
+        const sides = bitstreamSides(bytes, view, chunk);
+        if (sides === null) return false;
+        take(sides);
+      } else if (chunk.type === VP8X) {
+        if (chunk.size < VP8X_BYTES) return false;
+        take({
+          width: sideAt(bytes, view, chunk.at + VP8X_WIDTH_AT),
+          height: sideAt(bytes, view, chunk.at + VP8X_HEIGHT_AT),
+        });
+      } else if (chunk.type === ANMF && !inFrame) {
+        if (chunk.size < ANMF_FRAME_AT) return false;
+        take({
+          width: sideAt(bytes, view, chunk.at + ANMF_WIDTH_AT),
+          height: sideAt(bytes, view, chunk.at + ANMF_HEIGHT_AT),
+        });
+        if (!walk(webpChunks(bytes, view, chunk.at + ANMF_FRAME_AT, chunk.at + chunk.size), true))
+          return false;
+      }
+    }
+    return chunks !== null;
+  };
+  if (!walk(webpChunks(bytes, view, RIFF_HEADER_BYTES, bytes.length), false)) return null;
+  return largest.width > 0 ? largest : null;
 }
 
 /** A still WebP the format reads: its sides, and whether its bitstream keeps every pixel. */
@@ -132,10 +188,10 @@ export interface WebpPicture extends PictureSides {
  * alpha chunk beside a lossless bitstream, makes a file browsers refuse to draw.
  */
 export function webpPicture(bytes: Uint8Array): WebpPicture | null {
-  if (!holdsAscii(bytes, 0, 'RIFF') || !holdsAscii(bytes, RIFF_FORM_AT, 'WEBP')) return null;
+  if (!opensAsWebp(bytes)) return null;
   const view = viewOf(bytes);
   if (view.getUint32(RIFF_SIZE_AT, true) !== bytes.length - RIFF_FORM_AT) return null;
-  const chunks = webpChunks(bytes, view);
+  const chunks = webpChunks(bytes, view, RIFF_HEADER_BYTES, bytes.length);
   const [first, ...rest] = chunks ?? [];
   if (first === undefined) return null;
   const read = (bitstream: Chunk, canvas: PictureSides | null): WebpPicture | null => {
@@ -152,10 +208,9 @@ export function webpPicture(bytes: Uint8Array): WebpPicture | null {
   const [bitstream] = bitstreams;
   if (bitstream === undefined || bitstreams.length > 1) return null;
   if (bitstream.type === VP8L && rest.some((chunk) => chunk.type === ALPH)) return null;
-  const u24 = (at: number) => view.getUint16(at, true) + ((bytes[at + 2] ?? 0) << 16);
   return read(bitstream, {
-    width: u24(first.at + VP8X_WIDTH_AT) + 1,
-    height: u24(first.at + VP8X_HEIGHT_AT) + 1,
+    width: sideAt(bytes, view, first.at + VP8X_WIDTH_AT),
+    height: sideAt(bytes, view, first.at + VP8X_HEIGHT_AT),
   });
 }
 
