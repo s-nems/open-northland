@@ -23,7 +23,7 @@ export const library = {
   unreadable: {
     newer: 'Zapisana nowszą wersją gry. Zaktualizuj grę, żeby ją otworzyć.',
     older:
-      'Zapisana wcześniejszą wersją edytora, której ta wersja gry nie odczyta. Gra jej nie usuwa: zapisz ją do pliku i wczytaj ten plik na nowo.',
+      'Zapisana wcześniejszą wersją gry, której ta wersja nie odczyta. Gra jej nie usuwa: jej pliki możesz zapisać do pliku.',
     broken:
       'Zapis tej mapy jest uszkodzony, więc nie da się jej otworzyć. Gra go nie usuwa: jej pliki możesz zapisać do pliku.',
   },

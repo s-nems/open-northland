@@ -340,6 +340,9 @@ describe('„Moje mapy”', () => {
     }));
     library.show();
     await vi.waitFor(() => expect(cardOf('kept')).toBeDefined());
+    // A map converted from an original says only what holds of any record an earlier build stored.
+    expect(cardOf('kept')?.textContent).toContain(words.library.unreadable.older);
+    expect(words.library.unreadable.older).not.toContain('edytor');
     const question = () => document.querySelector('dialog[open]:not(.editor-library)');
     press(cardOf('kept'), 'Usuń');
     expect(question()?.textContent).toContain('Usunąć mapę „Stara” na zawsze?');

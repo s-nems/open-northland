@@ -23,7 +23,7 @@ export const library = {
   unreadable: {
     newer: '由較新版本的遊戲儲存。請更新遊戲後再開啟。',
     older:
-      'Saved by an earlier version of the editor that this version of the game cannot read. The game keeps it: save it to a file and load that file again.',
+      'Saved by an earlier version of the game that this version cannot read. The game keeps it: you can save its files to a file.',
     broken:
       'The saved data of this map is damaged, so it cannot be opened. The game keeps it: you can save its files to a file.',
   },
