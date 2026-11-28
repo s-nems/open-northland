@@ -55,8 +55,9 @@
   through, and the base64 byte pair that map lanes and the network codecs share.
 
 Tests mirror `src/`; `test/schema/` holds the schema tests flat. `test/fixtures/map-format/v<N>/` holds
-the committed map of format version N, which `test/map-format/fixture.test.ts` reads byte for byte; a
-commit that changes the current version's documents updates its map.
+the committed map of format version N, which `test/map-format/fixture.test.ts` reads byte for byte. A
+commit that changes the current version's documents writes its map again in the same commit with
+`npx tsx packages/data/test/support/map-format-fixture.ts`, which keeps its two asset files.
 
 ## Verification
 

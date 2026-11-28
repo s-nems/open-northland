@@ -226,7 +226,8 @@ or catalogue import; a converted map is converted again, never migrated
 document, a sub-map, every rule shape, raw lines and two assets, none of it taken from the game's
 data. `test/map-format/fixture.test.ts` checks that it is valid and that the format's writers give
 back every document byte for byte. Version 1 is unreleased and changes without a migration step, so
-a commit that changes the documents updates the fixture with them. From the first release that ships
+a commit that changes the documents writes the fixture again with them
+(`npx tsx packages/data/test/support/map-format-fixture.ts`). From the first release that ships
 the map editor on, root `AGENTS.md` "Persisted state" applies: a released version keeps its fixture,
 and one step in `src/map-format/migrate/` lifts it to the next version.
 
