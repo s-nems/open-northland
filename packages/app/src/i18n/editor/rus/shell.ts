@@ -92,10 +92,11 @@ export const shell = {
     escape: 'Esc',
     cancels: 'отменяет',
     opensObject: 'открывает объект по щелчку в «Объектах»',
-    toPointer: 'указатель',
+    toPointer: 'возвращает к указателю',
   },
   menu: {
-    open: 'Меню: настройки, помощь и выход (Esc)',
+    open: 'Меню (Esc, когда ничего не выбрано)',
+    leave: 'Выйти в меню игры',
     help: 'Помощь',
     escape: 'Esc',
     settingsNote:

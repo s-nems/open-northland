@@ -93,10 +93,11 @@ export const shell = {
     escape: 'Esc',
     cancels: 'annulla',
     opensObject: "apre l'oggetto cliccato in Oggetti",
-    toPointer: 'puntatore',
+    toPointer: 'torna al puntatore',
   },
   menu: {
-    open: 'Menu: impostazioni, aiuto e uscita (Esc)',
+    open: 'Menu (Esc, quando non è scelto nulla)',
+    leave: 'Esci al menu del gioco',
     help: 'Aiuto',
     escape: 'Esc',
     settingsNote:

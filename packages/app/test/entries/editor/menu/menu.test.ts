@@ -120,7 +120,7 @@ describe('the editor’s menu', () => {
     menu.open();
     action('Pomoc')?.click();
     menu.open();
-    action('Wróć do menu')?.click();
+    action('Wyjdź do menu gry')?.click();
     expect(asked.filter((step) => step === 'help' || step === 'leave')).toEqual(['help', 'leave']);
     expect(menu.isOpen()).toBe(false);
   });

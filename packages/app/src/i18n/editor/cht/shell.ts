@@ -91,10 +91,11 @@ export const shell = {
     escape: 'Esc',
     cancels: '取消',
     opensObject: '在物件階段開啟所點的物件',
-    toPointer: '指標',
+    toPointer: '返回指標',
   },
   menu: {
-    open: '選單：設定、說明和離開（Esc）',
+    open: '選單（沒有選取任何東西時按 Esc）',
+    leave: '離開到遊戲選單',
     help: '說明',
     escape: 'Esc',
     settingsNote: '這裡只有編輯器用到的設定。聲音、操作和僅用於對局的設定請在遊戲選單中修改。',

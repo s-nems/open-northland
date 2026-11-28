@@ -44,7 +44,8 @@ export interface EditorMenu {
 
 /**
  * The editor's menu, after the game's own: „Wróć do edytora” with Esc, „Ustawienia” with the game's
- * settings page and its stored preferences, less what the editor cannot use, „Pomoc” and „Wróć do menu”.
+ * settings page and its stored preferences, less what the editor cannot use, „Pomoc” and „Wyjdź do menu
+ * gry”.
  * The rest of the page sleeps while it is open; Esc steps back from the settings to the menu, then
  * closes it, and the keyboard returns where it was.
  */
@@ -118,7 +119,7 @@ export function createEditorMenu(deps: EditorMenuDeps): EditorMenu {
     hide();
     deps.help();
   });
-  const leave = action(copy.hud.returnToMenu, GLYPH.exit, () => {
+  const leave = action(deps.words.leave, GLYPH.exit, () => {
     hide();
     deps.leave();
   });
