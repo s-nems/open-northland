@@ -7,7 +7,7 @@ export const objects = {
     label: 'Narzędzia',
     pointer: 'Wskaźnik',
     pointerTip: 'Zwykły kursor: zaznacza obiekty, żeby je zmienić, przenieść, skopiować albo usunąć.',
-    pointerKeys: 'Klawisz: {key}. Z każdego narzędzia wraca tu prawy przycisk albo Esc.',
+    pointerKeys: 'Klawisz: {key}. Z każdego narzędzia wraca tu Esc.',
     place: 'Postaw',
     placeTip:
       'Stawia obiekty: pojedynczo, każdy dokładnie tam, gdzie klikniesz, albo pędzlem, który rozsiewa je pociągnięciem.',

@@ -5,7 +5,7 @@ export const objects = {
     label: 'Tools',
     pointer: 'Pointer',
     pointerTip: 'The plain cursor: selects objects to change, move, copy or delete them.',
-    pointerKeys: 'Key: {key}. The right button or Esc returns here from any tool.',
+    pointerKeys: 'Key: {key}. Esc returns here from any tool.',
     place: 'Place',
     placeTip:
       'Places objects: singly, each exactly where you click, or with the brush, which scatters them in a stroke.',
