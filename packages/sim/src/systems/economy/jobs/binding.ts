@@ -4,34 +4,81 @@ import {
   GraduateWait,
   JobAssignment,
   ProductionCounters,
+  productionCountOf,
   Settler,
+  writeProductionCount,
   writeProductionGoods,
 } from '../../../components/index.js';
-import { contentIndex } from '../../../core/content-index.js';
+import { buildingChainBaseOf, contentIndex } from '../../../core/content-index.js';
 import type { Entity, World } from '../../../ecs/world.js';
 import type { SystemContext } from '../../context.js';
 import { isWorkplaceOperator } from '../../stores/operators.js';
 import { releaseHaulingCart } from '../../vehicles/hauling-cart.js';
 import { removeWorkFlag, syncWorkFlagToJob } from '../work-flag.js';
 
+/** How a binding was made: the goods a graduate was taught ({@link startOnProducts}), and the post `e`
+ *  moves straight from, if any. */
+export interface EmploymentOrigin {
+  readonly preferred?: readonly number[];
+  readonly from?: Entity | undefined;
+}
+
 /**
  * Bind `e` to `workplace` and retire what the previous employment owned: a collector bound to a building
  * banks into its stock instead of a flag yard, and production counters set at another post would
  * mis-steer this one, which offers a different product and store set. A craft operator starts on the
- * workplace's first product, or on the `preferred` goods it makes ({@link startOnProducts}).
+ * workplace's first product, or on the `preferred` goods it makes ({@link startOnProducts}). Owner rule:
+ * a move straight `from` a workplace of the same upgrade chain keeps the counters
+ * ({@link carryProductionChoices}).
  */
 export function bindEmployment(
   world: World,
   ctx: SystemContext,
   e: Entity,
   workplace: Entity,
-  preferred: readonly number[] = [],
+  origin: EmploymentOrigin = {},
 ): void {
+  const { preferred = [], from } = origin;
   world.add(e, JobAssignment, { workplace });
   world.remove(e, GraduateWait); // a posted graduate stops waiting by its school
   removeWorkFlag(world, e);
+  if (from !== undefined && carryProductionChoices(world, ctx, e, from, workplace)) return;
   world.remove(e, ProductionCounters);
   startOnProducts(world, ctx, e, workplace, preferred);
+}
+
+/**
+ * Keep `e`'s counters across a move from `from` to `to` when both lie on one upgrade chain, as an upgrade
+ * keeps them: a product `to` adds starts stopped and a product it lacks drops out, and the craft
+ * rotation restarts. Returns false, leaving the counters for a fresh start, when the workplaces differ
+ * in kind or none of the kept products is live at `to`. A gatherer's counters are by trade and carry as
+ * they are.
+ */
+function carryProductionChoices(
+  world: World,
+  ctx: SystemContext,
+  e: Entity,
+  from: Entity,
+  to: Entity,
+): boolean {
+  const index = contentIndex(ctx.content);
+  const fromType = world.tryGet(from, Building)?.buildingType;
+  const toType = world.tryGet(to, Building)?.buildingType;
+  if (fromType === undefined || toType === undefined) return false;
+  if (buildingChainBaseOf(index, fromType) !== buildingChainBaseOf(index, toType)) return false;
+  const jobType = world.get(e, Settler).jobType;
+  if (jobType === null) return false;
+  const newProducts = operatorProducts(world, ctx, to, jobType);
+  if (newProducts === undefined) return true;
+  const oldProducts = operatorProducts(world, ctx, from, jobType);
+  const selection = world.tryGet(e, ProductionCounters);
+  const counts = [...newProducts.keys()].map(
+    (good) => [good, oldProducts?.has(good) === true ? productionCountOf(selection, good) : 0] as const,
+  );
+  if (!counts.some(([, count]) => count > 0)) return false;
+  world.remove(e, ProductionCounters);
+  for (const [good, count] of counts) writeProductionCount(world, e, good, count);
+  return true;
 }
 
 /** The product a fresh hire starts on in place of its workplace's first one, by stable content ids

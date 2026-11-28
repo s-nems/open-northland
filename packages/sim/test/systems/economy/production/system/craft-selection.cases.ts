@@ -1,3 +1,4 @@
+import type { ContentSet } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import {
   Building,
@@ -15,7 +16,12 @@ import type { Entity } from '../../../../../src/ecs/world.js';
 import { fx, ONE, Simulation } from '../../../../../src/index.js';
 import { bindEmployment } from '../../../../../src/systems/economy/jobs/index.js';
 import { productionSystem } from '../../../../../src/systems/index.js';
-import { setJob, setProductionCount, setProductionGoods } from '../../../../../src/systems/orders/index.js';
+import {
+  assignWorker,
+  setJob,
+  setProductionCount,
+  setProductionGoods,
+} from '../../../../../src/systems/orders/index.js';
 import { testContent } from '../../../../fixtures/content.js';
 import { nextTickCtxOf } from '../../../../fixtures/context.js';
 import {
@@ -236,6 +242,77 @@ describe('a fresh hire - starts on the first product', () => {
     expect(stock.get(PLANK)).toBe(4);
     expect(stock.get(FOOD) ?? 0).toBe(0);
     expect(productionCountOf(sim.world.get(smith, ProductionCounters), FOOD)).toBe(0);
+  });
+});
+
+describe('a move between workplaces - keeps the pick along one upgrade chain', () => {
+  /** A forge copy the fixture adds: the chain tier above the forge, making only `products`. */
+  const FORGE_TIER = 90;
+  /** A forge copy outside the forge's chain. */
+  const OTHER_FORGE = 91;
+
+  function chainedContent(tierProducts: readonly number[]): ContentSet {
+    const content = testContent();
+    const base = content.buildings.find((b) => b.typeId === FORGE);
+    if (base === undefined) throw new Error('fixture has no forge');
+    const tier = structuredClone(base);
+    tier.typeId = FORGE_TIER;
+    tier.recipes = tier.recipes.filter((r) => r.outputs.some((o) => tierProducts.includes(o.goodType)));
+    const other = structuredClone(base);
+    other.typeId = OTHER_FORGE;
+    base.upgradeTarget = FORGE_TIER;
+    content.buildings.push(tier, other);
+    return content;
+  }
+
+  function moveTo(sim: Simulation, smith: Entity, buildingType: number): Entity {
+    const target = sim.world.create();
+    sim.world.add(target, Building, { buildingType, tribe: 1, built: ONE, level: 0 });
+    sim.world.add(target, Position, { x: fx.fromInt(2), y: fx.fromInt(0) });
+    assignWorker(sim.world, ctxOf(sim), {
+      kind: 'assignWorker',
+      entity: smith,
+      building: target,
+      jobPriority: [CARPENTER],
+    });
+    expect(sim.world.get(smith, JobAssignment).workplace).toBe(target);
+    return target;
+  }
+
+  function pickFood(sim: Simulation, smith: Entity): void {
+    setProductionGoods(sim.world, ctxOf(sim), { kind: 'setProductionGoods', entity: smith, goods: [FOOD] });
+  }
+
+  it('keeps the pick at a workplace of the same type', () => {
+    const sim = new Simulation({ seed: 1, content: testContent() });
+    const { smith } = forge(sim, 4);
+    pickFood(sim, smith);
+    moveTo(sim, smith, FORGE);
+    expect(sim.world.get(smith, ProductionCounters).counters).toEqual([[PLANK, 0]]);
+  });
+
+  it('keeps the pick on another tier of the chain', () => {
+    const sim = new Simulation({ seed: 1, content: chainedContent([PLANK, FOOD]) });
+    const { smith } = forge(sim, 4);
+    pickFood(sim, smith);
+    moveTo(sim, smith, FORGE_TIER);
+    expect(sim.world.get(smith, ProductionCounters).counters).toEqual([[PLANK, 0]]);
+  });
+
+  it('starts fresh when the tier makes none of the picked products', () => {
+    const sim = new Simulation({ seed: 1, content: chainedContent([PLANK]) });
+    const { smith } = forge(sim, 4);
+    pickFood(sim, smith);
+    moveTo(sim, smith, FORGE_TIER);
+    expect(productionCountOf(sim.world.tryGet(smith, ProductionCounters), PLANK)).toBe(PRODUCTION_UNLIMITED);
+  });
+
+  it('starts fresh at a workplace outside the chain', () => {
+    const sim = new Simulation({ seed: 1, content: chainedContent([PLANK, FOOD]) });
+    const { smith } = forge(sim, 4);
+    pickFood(sim, smith);
+    moveTo(sim, smith, OTHER_FORGE);
+    expect(sim.world.get(smith, ProductionCounters).counters).toEqual([[FOOD, 0]]);
   });
 });
 

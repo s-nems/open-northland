@@ -908,6 +908,11 @@ export const itContent = {
       summary:
         'Un vasaio assunto in una bottega del vasaio produce solo mattoni, il suo primo prodotto, e continua con i mattoni anche dopo il miglioramento della bottega.',
     },
+    'workshop-transfer': {
+      title: 'Passaggio tra botteghe',
+      summary:
+        'Un vasaio impostato sulle tegole in una bottega del vasaio passa direttamente a una bottega di livello superiore e continua a fare solo tegole. Il nuovo prodotto, le stoviglie, parte da 0.',
+    },
     'door-sign-heaps': {
       title: 'Insegne accanto ai mucchi',
       summary:

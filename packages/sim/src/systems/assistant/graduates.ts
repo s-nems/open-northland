@@ -83,7 +83,7 @@ export function postGraduate(
     }
   }
   if (best === null) return false;
-  bindEmployment(world, ctx, e, best, methods);
+  bindEmployment(world, ctx, e, best, { preferred: methods });
   return true;
 }
 

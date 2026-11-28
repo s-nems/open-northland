@@ -896,6 +896,11 @@ export const plContent = {
       summary:
         'Garncarz zatrudniony w warsztacie garncarskim robi tylko cegły, jego pierwszy produkt, i zostaje przy cegłach po rozbudowie warsztatu.',
     },
+    'workshop-transfer': {
+      title: 'Przepięcie do warsztatu',
+      summary:
+        'Garncarz ustawiony na dachówki w warsztacie garncarskim idzie prosto do warsztatu wyższego poziomu i dalej robi tylko dachówki. Nowy produkt, naczynia, startuje od 0.',
+    },
     'door-sign-heaps': {
       title: 'Tarcze przy stosach',
       summary:

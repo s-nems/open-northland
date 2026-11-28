@@ -218,7 +218,7 @@ export const ECONOMY: ArticleGroup = {
           h: 'Cosa succede ai contatori',
         },
         {
-          p: "Ogni lavoratore ha i suoi contatori, così 2 uomini nella stessa bottega possono fare 2 prodotti diversi. I contatori spariscono quando un lavoratore cambia luogo di lavoro o professione, anche quando l'edificio viene demolito. Un miglioramento non li tocca, e i prodotti del nuovo livello partono da 0.",
+          p: "Ogni lavoratore ha i suoi contatori, così 2 uomini nella stessa bottega possono fare 2 prodotti diversi. I contatori spariscono quando un lavoratore cambia professione, viene licenziato o va in una bottega di altro tipo, anche quando l'edificio viene demolito. Il passaggio diretto a una bottega dello stesso tipo, di qualsiasi livello, e un miglioramento non li toccano, e i prodotti che prima non aveva partono da 0.",
         },
         {
           h: 'Più prodotti insieme',

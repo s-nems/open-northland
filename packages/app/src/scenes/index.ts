@@ -100,6 +100,7 @@ import { tradeSeaSharedStopScene } from './economy/trade-sea-shared-stop.js';
 import { warehouseScene } from './economy/warehouse.js';
 import { wellDrawersScene } from './economy/well-drawers.js';
 import { workshopProductsScene } from './economy/workshop-products.js';
+import { workshopTransferScene } from './economy/workshop-transfer.js';
 import { berriesScene } from './gathering/berries.js';
 import { clayGatherersScene } from './gathering/clay-gatherers.js';
 import { clayOverlaysScene } from './gathering/clay-overlays.js';
@@ -242,6 +243,7 @@ export const SCENES: readonly SceneDefinition[] = [
   frankConstructionScene,
   wonderLevelsScene,
   workshopProductsScene,
+  workshopTransferScene,
   signpostsScene,
   mealBreakScene,
   meadDrinkScene,

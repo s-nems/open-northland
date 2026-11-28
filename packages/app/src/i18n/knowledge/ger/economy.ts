@@ -208,7 +208,7 @@ export const ECONOMY: ArticleGroup = {
           h: 'Was mit den Zählern passiert',
         },
         {
-          p: 'Jeder Arbeiter hat eigene Zähler, also können 2 Leute in einer Werkstatt 2 verschiedene Produkte herstellen. Die Zähler verfallen, wenn ein Arbeiter Arbeitsplatz oder Beruf wechselt, auch nach dem Abriss des Gebäudes. Ein Ausbau lässt sie stehen, Produkte der neuen Stufe beginnen bei 0.',
+          p: 'Jeder Arbeiter hat eigene Zähler, also können 2 Leute in einer Werkstatt 2 verschiedene Produkte herstellen. Die Zähler verfallen, wenn ein Arbeiter den Beruf wechselt, entlassen wird oder in eine Werkstatt anderer Art geht, auch nach dem Abriss des Gebäudes. Ein direkter Wechsel in eine Werkstatt gleicher Art, auf jeder Stufe, und ein Ausbau lassen sie stehen, Produkte, die er vorher nicht hatte, beginnen bei 0.',
         },
         {
           h: 'Mehrere Produkte zugleich',

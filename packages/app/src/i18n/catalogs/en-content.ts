@@ -898,6 +898,11 @@ export const enContent = {
       summary:
         'A potter hired into a pottery makes only bricks, its first product, and keeps to bricks after the pottery is upgraded.',
     },
+    'workshop-transfer': {
+      title: 'Moving between workshops',
+      summary:
+        'A potter set to tiles in a pottery moves straight to a higher-tier pottery and keeps making only tiles. Its new product, crockery, starts at 0.',
+    },
     'door-sign-heaps': {
       title: 'Signs beside heaps',
       summary:

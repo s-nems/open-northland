@@ -208,7 +208,7 @@ export const ECONOMY: ArticleGroup = {
           h: 'What happens to counters',
         },
         {
-          p: 'Each worker has his own counters, so 2 men in one workshop can make 2 different products. The counters are gone when a worker changes workplace or profession, including when the building is demolished. An upgrade leaves them alone, and products from the new level start at 0.',
+          p: 'Each worker has his own counters, so 2 men in one workshop can make 2 different products. The counters are gone when a worker changes profession, is released or goes to a different kind of workshop, including when the building is demolished. A move straight to a workshop of the same kind, at any level, and an upgrade leave them alone, and products he could not make before start at 0.',
         },
         {
           h: 'Several products at once',

@@ -205,7 +205,7 @@ export const ECONOMY: ArticleGroup = {
           h: 'Co dzieje się z licznikami',
         },
         {
-          p: 'Każdy pracownik ma własne liczniki, więc 2 ludzi w jednym warsztacie może robić 2 różne produkty. Liczniki znikają, gdy pracownik zmieni miejsce pracy lub zawód, także po zburzeniu budynku. Rozbudowa ich nie zmienia, a produkty z nowego poziomu startują od 0.',
+          p: 'Każdy pracownik ma własne liczniki, więc 2 ludzi w jednym warsztacie może robić 2 różne produkty. Liczniki znikają, gdy pracownik zmieni zawód, zostanie zwolniony albo pójdzie do warsztatu innego rodzaju, także po zburzeniu budynku. Przejście prosto do warsztatu tego samego rodzaju, na dowolnym poziomie, i rozbudowa ich nie zmieniają, a produkty, których wcześniej nie miał, startują od 0.',
         },
         {
           h: 'Kilka produktów naraz',

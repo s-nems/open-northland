@@ -329,6 +329,18 @@ export function buildingLevelOf(index: ContentIndex, typeId: number): number {
   return level;
 }
 
+/** The first tier of `typeId`'s `upgradeTarget` chain, `typeId` itself outside any chain. Bounded like
+ *  {@link buildingLevelOf}. */
+export function buildingChainBaseOf(index: ContentIndex, typeId: number): number {
+  let at = typeId;
+  for (let step = 0; step < index.buildingLevelBelow.size; step++) {
+    const below = index.buildingLevelBelow.get(at);
+    if (below === undefined) break;
+    at = below;
+  }
+  return at;
+}
+
 /** {@link buildingLevelOf} for a caller holding the content set, not its index. */
 export function buildingLevelForType(content: ContentSet, typeId: number): number {
   return buildingLevelOf(contentIndex(content), typeId);

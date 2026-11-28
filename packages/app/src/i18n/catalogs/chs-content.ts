@@ -866,6 +866,10 @@ export const chsContent = {
       title: '工坊产品',
       summary: '受雇于制陶坊的陶匠只生产陶砖，即该工坊的第一种产品；制陶坊升级后他仍只做陶砖。',
     },
+    'workshop-transfer': {
+      title: '在工坊之间调动',
+      summary: '在制陶坊里设为只做瓦片的陶匠直接调到更高等级的制陶坊，仍然只做瓦片。新产品陶器从0开始。',
+    },
     'door-sign-heaps': {
       title: '货堆旁的标牌',
       summary:

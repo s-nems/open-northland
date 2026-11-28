@@ -904,6 +904,11 @@ export const deContent = {
       summary:
         'Ein in einer Töpferei angestellter Töpfer stellt nur Backsteine her, ihr erstes Produkt. Auch nach dem Ausbau der Töpferei bleibt er bei Backsteinen.',
     },
+    'workshop-transfer': {
+      title: 'Wechsel zwischen Werkstätten',
+      summary:
+        'Ein Töpfer, der in einer Töpferei auf Dachziegel gestellt ist, wechselt direkt in eine Töpferei höherer Stufe und stellt weiter nur Dachziegel her. Ihr neues Produkt, Geschirr, beginnt bei 0.',
+    },
     'door-sign-heaps': {
       title: 'Schilder neben Haufen',
       summary:

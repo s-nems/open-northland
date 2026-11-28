@@ -868,6 +868,10 @@ export const chtContent = {
       title: '工坊產品',
       summary: '一名受僱於製陶坊的陶匠只做陶磚，這是製陶坊的第一項產品，製陶坊升級後他仍然只做陶磚。',
     },
+    'workshop-transfer': {
+      title: '在工坊之間調動',
+      summary: '在製陶坊裡設為只做瓦片的陶匠直接調到更高等級的製陶坊，仍然只做瓦片。新產品陶器從0開始。',
+    },
     'door-sign-heaps': {
       title: '貨堆旁的標牌',
       summary:

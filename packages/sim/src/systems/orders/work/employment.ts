@@ -144,9 +144,11 @@ export function assignWorker(
   }
   const { jobType } = opening;
 
+  // A change of trade drops the counters (`applyTradeChange`), so only a same-trade move carries them.
+  const from = jobType === settler.jobType ? world.tryGet(e, JobAssignment)?.workplace : undefined;
   world.remove(e, JobAssignment); // drop any prior binding before re-binding to the chosen building
   reidleAsJob(world, ctx, e, jobType);
-  bindEmployment(world, ctx, e, b);
+  bindEmployment(world, ctx, e, b, { from });
   markIfPostedOutOfReach(world, ctx, e);
 }
 
