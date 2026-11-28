@@ -185,17 +185,26 @@ export function showFirstScreen(canvas: HTMLCanvasElement, deps: FirstScreenDeps
     leave: deps.leave,
     closeLabel: messages().hud.shell.close,
     closed: () => {
+      // A map loaded or binned inside the library changes the count its button shows.
+      void countMaps(deps.library).then(showCount);
       if (!toLibrary.hidden) toLibrary.focus();
       else startBlank.focus();
     },
   });
   toLibrary.addEventListener('click', () => library.show());
+  /** The subtitle for `count` maps and „Moje mapy (N)”, hidden while there are none; the keyboard on
+   *  the hidden button goes to „Pusta mapa”. */
+  function showCount(count: number): void {
+    write(subtitle, count === 0 ? own.subtitle.none : own.subtitle.some);
+    write(toLibrary, formatMessage(own.library, { count }));
+    const held = document.activeElement === toLibrary;
+    setHidden(toLibrary, count === 0);
+    if (held && count === 0) startBlank.focus();
+  }
   // The author's maps first: an author with maps finds „Moje mapy” open, one without the two cards.
   void countMaps(deps.library).then((count) => {
     if (count === 0) return;
-    write(subtitle, own.subtitle.some);
-    write(toLibrary, formatMessage(own.library, { count }));
-    setHidden(toLibrary, false);
+    showCount(count);
     library.show();
   });
   startBlank.focus();
