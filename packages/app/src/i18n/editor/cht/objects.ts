@@ -7,7 +7,7 @@ export const objects = {
     label: '工具',
     pointer: '指標',
     pointerTip: '普通游標：選取物件，以便修改、移動、複製或刪除。',
-    pointerKeys: '按鍵：{key} 或 Esc',
+    pointerKeys: '按鍵：{key}。在任何工具下按右鍵或 Esc 都會回到這裡。',
     place: '放置',
     placeTip: '放置物件：逐一放置，每個都正好放在點擊處；或用畫筆一筆撒下一片。',
     placeKeys: '按鍵：{single} 逐一，{brush} 畫筆',

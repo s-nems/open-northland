@@ -40,7 +40,7 @@ export const terrain = {
   tools: {
     pointer: {
       name: 'Wskaźnik',
-      tip: 'Zwykły kursor: niczego nie maluje, klik na obiekcie otwiera go w Obiektach',
+      tip: 'Zwykły kursor, do którego z każdego narzędzia wraca prawy przycisk albo Esc: niczego nie maluje, klik na obiekcie otwiera go w Obiektach',
       mouse: 'klik na obiekcie otwiera go w Obiektach',
       note: 'Wskaźnik niczego nie zmienia. Wybierz narzędzie powyżej, żeby malować albo rzeźbić; Esc albo prawy przycisk wraca tutaj.',
     },

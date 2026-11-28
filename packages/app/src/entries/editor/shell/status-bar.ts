@@ -157,10 +157,17 @@ export function createStatusBar(
     zoom,
   );
   // A narrow bar drops whole parts, never a cut word (UI.md "Status bar"): the constant mouse hints from
-  // the right, then the tool's keys from the right, then the map's size, last the left button's hint.
+  // the right, then the tool's keys from the right, then the map's size, the left button's hint, last the
+  // way back to the pointer and the armed tool's name.
   let toolHints: readonly HTMLElement[] = [];
   const fit = (): void => {
-    const leaving = [...[...mouse.constants].reverse(), ...[...toolHints].reverse(), cells, mouse.left];
+    const leaving = [
+      ...[...mouse.constants].reverse(),
+      ...[...toolHints].reverse(),
+      cells,
+      mouse.left,
+      ...mouse.armed,
+    ];
     for (const part of leaving) part.hidden = false;
     for (const part of leaving) {
       if (mouse.element.scrollWidth <= mouse.element.clientWidth) return;

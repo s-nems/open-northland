@@ -38,7 +38,7 @@ export const terrain = {
   tools: {
     pointer: {
       name: 'Pointer',
-      tip: 'The plain cursor: paints nothing, a click on an object opens it in Objects',
+      tip: 'The plain cursor, which the right button or Esc returns to from any tool: paints nothing, a click on an object opens it in Objects',
       mouse: 'a click on an object opens it in Objects',
       note: 'The pointer changes nothing. Choose a tool above to paint or sculpt; Esc or the right button comes back here.',
     },

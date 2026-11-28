@@ -132,6 +132,7 @@
     .editor-minimap,
     .editor-minimap__size,
     .editor-mouse__hint,
+    .editor-mouse__back,
     .editor-mouse__armed
   )[hidden] {
   display: none;
@@ -756,6 +757,10 @@
 .on-hud .editor-mouse__tool {
   color: var(--bronze-hi);
   font-weight: 700;
+}
+/* A line with no room for the tool's name, which leaves last, keeps no empty rule either. */
+.on-hud .editor-mouse__armed:has(> .editor-mouse__tool[hidden]) {
+  display: none;
 }
 .on-hud .editor-mouse__key {
   display: inline-grid;

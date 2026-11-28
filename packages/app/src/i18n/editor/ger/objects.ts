@@ -8,7 +8,7 @@ export const objects = {
     pointer: 'Zeiger',
     pointerTip:
       'Der normale Mauszeiger: wählt Objekte aus, um sie zu ändern, zu verschieben, zu kopieren oder zu entfernen.',
-    pointerKeys: 'Taste: {key} oder Esc',
+    pointerKeys: 'Taste: {key}. Die rechte Maustaste oder Esc kehrt von jedem Werkzeug hierher zurück.',
     place: 'Setzen',
     placeTip:
       'Setzt Objekte: einzeln, jedes genau dort, wo du klickst, oder mit dem Pinsel, der sie mit einem Strich verstreut.',

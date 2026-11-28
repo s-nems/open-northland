@@ -7,7 +7,7 @@ export const objects = {
     label: 'Strumenti',
     pointer: 'Puntatore',
     pointerTip: 'Il cursore normale: seleziona gli oggetti per cambiarli, spostarli, copiarli o eliminarli.',
-    pointerKeys: 'Tasto: {key} o Esc',
+    pointerKeys: 'Tasto: {key}. Il tasto destro o Esc torna qui da ogni strumento.',
     place: 'Posa',
     placeTip:
       'Posa oggetti: uno alla volta, ciascuno esattamente dove clicchi, o con il pennello, che li sparge con un tratto.',

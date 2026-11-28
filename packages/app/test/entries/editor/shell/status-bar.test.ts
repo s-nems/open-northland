@@ -115,6 +115,45 @@ describe('the status bar', () => {
     expect(gone()).toEqual([]);
   });
 
+  it('drops the way back to the pointer, then the armed tool’s name, only once every other hint has left', async () => {
+    let fit = (): void => {};
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor(callback: () => void) {
+          fit = callback;
+        }
+        observe(): void {}
+        disconnect(): void {}
+      },
+    );
+    const { bar } = await statusBar();
+    const line = bar.element.querySelector<HTMLElement>('.editor-mouse');
+    const name = bar.element.querySelector<HTMLElement>('.editor-mouse__tool');
+    const back = bar.element.querySelector<HTMLElement>('.editor-mouse__back');
+    if (line === null || name === null || back === null) throw new Error('the bar has no armed line');
+    bar.setArmed('Place');
+    const hints = [...line.querySelectorAll<HTMLElement>('.editor-mouse__hint')];
+    /** The line fits once every hint and `armed` of the armed parts have left it. */
+    const roomAfter = (armed: number): void => {
+      Object.defineProperty(line, 'clientWidth', { configurable: true, get: () => 100 });
+      Object.defineProperty(line, 'scrollWidth', {
+        configurable: true,
+        get: () =>
+          hints.every((hint) => hint.hidden) && [back, name].filter((part) => part.hidden).length >= armed
+            ? 100
+            : 200,
+      });
+      fit();
+    };
+    roomAfter(0);
+    expect([back.hidden, name.hidden]).toEqual([false, false]);
+    roomAfter(1);
+    expect([back.hidden, name.hidden]).toEqual([true, false]);
+    roomAfter(2);
+    expect([back.hidden, name.hidden]).toEqual([true, true]);
+  });
+
   it("says what the left button does, then the tool's keys, which leave after the constant hints", async () => {
     let fit = (): void => {};
     vi.stubGlobal(

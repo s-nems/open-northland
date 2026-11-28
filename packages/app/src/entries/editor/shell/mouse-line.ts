@@ -58,6 +58,9 @@ export function createMouseLine(words: EditorMessages['shell']['mouse']): {
   readonly left: HTMLElement;
   /** The hints that hold whatever the stage, in their order. */
   readonly constants: readonly HTMLElement[];
+  /** The way back to the pointer and the armed tool's name, which leave the line last, in that order;
+   *  the pointer tiles' tips say the way back where the line has no room. */
+  readonly armed: readonly HTMLElement[];
   /** What the left button does now, null on a stage without a tool of its own, where a click opens the
    *  object under it in Obiekty; whether that changed the line. */
   setLeft(does: string | null): boolean;
@@ -99,6 +102,7 @@ export function createMouseLine(words: EditorMessages['shell']['mouse']): {
     element: line,
     left: left.node,
     constants,
+    armed: [back.node, armedName],
     setLeft: (does) => write(left.does, does ?? words.opensObject),
     setArmed(name) {
       if (name === armedNow) return false;

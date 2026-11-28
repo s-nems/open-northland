@@ -40,7 +40,7 @@ export const terrain = {
   tools: {
     pointer: {
       name: 'Zeiger',
-      tip: 'Der normale Mauszeiger: malt nichts, ein Klick auf ein Objekt öffnet es in „Objekte“',
+      tip: 'Der normale Mauszeiger, zu dem die rechte Maustaste oder Esc von jedem Werkzeug zurückkehrt: malt nichts, ein Klick auf ein Objekt öffnet es in „Objekte“',
       mouse: 'ein Klick auf ein Objekt öffnet es in „Objekte“',
       note: 'Der Zeiger ändert nichts. Wähle oben ein Werkzeug, um zu malen oder zu formen; Esc oder die rechte Taste kehrt hierher zurück.',
     },
