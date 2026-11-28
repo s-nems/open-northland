@@ -343,94 +343,31 @@ npm run test:boot -- --docker                                        # Linux Swi
 npm run test:boot -- --docker --angle=gl --boot-timeout-ms=240000    # Mesa llvmpipe, slow by design
 ```
 
-## Editor pass
+## Editor smoke
 
-`npm run test:editor -- --origin=http://127.0.0.1:<port>` drives a running dev server of this
-checkout through the editor on real maps, one fresh headless Chromium context per map, as an author
-would. Its contexts read the interface in Polish whatever the machine's language; `--map-minutes=<n>`
-raises the six minutes one map may take, for a loaded machine. First, in a context of its own, a new author's journey: a link asking for a kind of map the editor
-does not make opens a notice over the menu's backdrop, the menu's „Edytor map” opens the
-first screen over the menu's backdrop, Enter opens „Nowa mapa”, the arrows choose „Mała” and Enter opens a
-new unsaved skirmish of that name and size, a stroke paints it, the first Ctrl+S saves it under its
-own address, „Moje mapy” shows its card and opens over the first screen once the author has a map,
-the file saved from the card and read back in with the first screen's „Wczytaj z pliku” opens as a
-map of its own, a game map from „Wszystkie mapy z gry” opens as a copy, and „Nowa mapa” from „Moje mapy” over the copy's unsaved change asks
-„Mapa nie jest zapisana” and stays on „Zostań w edytorze”. Then, in a context of its own, maps in
-the old game's format built from the importer's test support go in from the first screen: a lone
-map.dat cut short is refused beside the buttons, a folder of three maps lists the two that convert
-to tick and names the third, stores both and shows „Wczytano 2 z 3 map” over „Moje mapy”, and a
-folder of one map opens in the editor with „Mapa wczytana” (`original.mjs`). On each map it reads the size line and „Pozycja” over the map, copies a region with „Zaznacz” and pastes it as it is and turned a quarter and moves it, each undone, counts the players, rules,
-groups, briefing pages and files against the opened model, places a tree and a wall of the first
-player with „Postaw”, moves the view with Space + drag while a catalogue tile holds the keyboard and
-after a kind found by search was placed, and places nothing, takes the wall's kind and owner back
-with Alt + click and has a click of a tree on water refused without a step, rests the pointer on a
-rule's row until its sentence shows as the tooltip, searches a seat as „gracz n” and „gracza n” and
-checks both find the same rules and every row marks the seat, names a new folder and undoes it,
-checks the ending line's „Pokaż je” lists the rules that give a win or a defeat, opens every add-on
-form, checks „Miejsca” takes the column and its search finds a place by where it lies, finds the
-mark of a rule that names that place on its node of the map, renames a player and changes its
-control, renames the rule, checks a slot's list keeps five entries in view and a slot is named by
-what it is, follows the rule's „Używa:” link and the trail back to it, opens a rule shown in the
-mission objectives without a text and one whose text starts with „@” and checks each says what the
-player sees, flips a line's flag by its named chip and undoes it, writes a text of the table with
-End, typing and Enter and checks the next cell stays in view, writes a paragraph of a converted
-briefing page and checks the page keeps every other block, picture and view of the map through the
-edit, its undo and its redo, uploads a picture, undoes and redoes each (after Esc in a cell too),
-chooses a slot's entry again and checks it made no step, follows „Gdzie”, „Zmień w Regułach” and the
-trail's way back, checks Sprawdzenie's rows against the Check tab, deletes the player the fewest rule
-lines name and checks „Zagraj” refuses the draft with the rows that block play, follows each
-blocking row to its rule with the keyboard there, closes the trail with the keyboard on the stage and
-takes „Wróć do listy”, fills the emptied fields until the list empties without a reload, so „Zagraj”
-offers the match, and takes the steps back (`check.mjs`),
-undoes back across stages to the rule's name, and turns the map into the other kind in „Rodzaj mapy”
-after its dialog, one step of Teksty i pliki whose undo gives back the meta document and the script
-exactly. On a map with sub-maps the top bar's switch shows the first one under its
-address and size, a rule added there is undone from the main map, which shows the sub-map again and
-says so, and the switch leads back; on a map without one „Dodaj mapę podrzędną” adds one and shows
-it, its undo shows the main map, which names the step undone, the redo lists it again, its row takes
-a description, and „Usuń” deletes it while it shows after its question, the main map offering
-„Cofnij” (`sub-maps.mjs`). Last it saves: the map the pass
-edited is a copy of the game's, whose save state counts its unsaved changes once edited; the first
-Ctrl+S stores the copy as the author's own map under its copy name, which the top bar and the toast
-show, the toast saying it saves itself from then on; a
-player's name typed and left in its field shows as unsaved until Esc puts it back, and typed again
-makes the way out ask first; nothing saves on its own while the pass waits past the autosave's quiet
-spell without an edit, a further edit saves on its own with no key pressed, the reloaded page opens
-the copy with its edits, the game's New Game lists name it, a match on it shows a cell the pass raised
-and the copy's first sub-map starts; with every write refused inside the save worker two edits end in
-„Nie zapisano” with one toast, its popover names the cause and the unsaved count, and the way out asks
-first, and „Zapisz do pliku” in that popover hands over a file of the map as it is open, the last
-refused edit in it; once writes are taken again the next edit saves with „Mapa zapisana.”; „Moje mapy” lists the
-copy, „Powiel” adds a card, „Usuń” moves the duplicate into the bin with the keyboard kept on a card,
-„Przywróć” in the bin brings it back, Esc in „Opróżnić kosz?” closes the question and leaves the
-library open, and closing gives the keyboard back to „Moje mapy”; once another window moved the map
-into the bin an autosave says so and offers „Przywróć i zapisz”, taken out elsewhere the next edit
-saves on its own, and moved in again „Przywróć i zapisz” takes it out with the edits; „Zapisz do
-pliku” on the Check stage's foot and on the map's card each hand over a file that holds exactly the
-files the library holds, „Wczytaj z pliku” refuses a file with no map beside its button and leaves
-the library as it was, reads the saved file in as a new map under a copy name, since a listed map
-carries its title, whose documents equal the file's and which opens with its terrain, and the pass
-opens its own map again
-(`map-file.mjs`); once the copy's record is taken out of the library a save says the map
-was removed and offers „Zapisz jako nową mapę” alone, which holds the editor (an undo reaches
-nothing) until the new map opens with the last edit; the copies then leave the library, which the
-context held alone. Then „Zagraj”, in a context of its own opened on Reguły by its address: with every
-unit taken away F5 lists why the game refuses the map, with the way to the fix, and starts nothing,
-and the undo takes the refusal away; the round trip into a match and back is the
-[editor journey](#editor-journey)'s. A map fails on any check that does not hold, the keyboard
-falling to the page body, or an error the page logs. It prints when each loading step began, the open time and the time
-each stage took to open, and leaves a screenshot of every step and `report.json` under `--shots`
-(default `bench-out/editor-pass/`). A map that makes no end within six minutes stops the run with
-the partial report and the step it stopped at. It needs local content, so it never runs in CI.
+`npm run test:editor -- --origin=http://127.0.0.1:<port>` drives a running dev server of this checkout
+in one headless Chromium page, the interface in Polish. It is a slow test, not part of the per-change
+loop: run it once per integration round of editor work and before a merge, beside the
+[editor journey](#editor-journey). Each step's own behavior lives in the editor's unit and jsdom tests;
+the smoke proves the parts hold together in a real browser:
 
-After the maps, in a context of its own, a region copied on the first map pastes on the second, which
-„Moje mapy” opens after it in the same tab, and the panel names the first map.
+- the menu's „Edytor map” shows the first screen, and a folder of one old-format map built from the
+  importer's test support opens with „Mapa wczytana” as a map the library holds;
+- on each map (`--maps`, default `walhalla`): it opens holding every file it lists, the view draws a
+  frame that is not blank, „Pozycja” follows the pointer over the map, and each of the six stages opens;
+- a stroke of „Podnieś” and a placed beech each change the map and the pixels under them, and undo back
+  to the view before and redo;
+- a resize and its undo, and a new sub-map and its undo, build the view anew, which draws;
+- „Nowa mapa” over the copy's unsaved changes asks first, and „Zostań w edytorze” keeps them;
+- the first Ctrl+S stores the copy under its own address, and the page reloaded opens it with every
+  terrain lane and document as saved;
+- „Zagraj” starts a match that runs and draws, and the pause menu's „Wróć do edytora” opens the map as
+  saved.
 
-`--maps` takes a comma list; the default is six maps: a campaign map with a long script and many
-files, a multiplayer map with places, groups and tributes, a map with add-ons, the largest map, the
-map with the most rules and the largest script file, about six minutes on an Apple M2 Pro with other
-work running (load average near 22). Each stage's part of the pass is a module of its own beside
-`scripts/test-modes/editor/pass.mjs`.
+Any console error fails the run. It prints each step's time, stops at the first failure with
+`stopped.png` under `--shots` (default `bench-out/editor-smoke/`), and ends a wedged page after
+`--minutes` (default 10). It needs local content, so it never runs in CI. It takes about a minute on an
+Apple M2 Pro with other work running.
 
 ## Editor journey
 
@@ -788,7 +725,7 @@ area the fix touched.
 | The relay or the lockstep seams, with local content | `npm run test:content` with `ON_RELAY_PARITY=on`; `ON_RELAY_TICKS=10000` lengthens the relayed-session runs |
 | Sort comparators, the local float allowance, or the state hash | standard gates plus `npm run test:engines` when local content and the Playwright browsers exist |
 | The original-game gate, the settings store or the entry redirect | `npm run test:gate` |
-| The editor's shell, view or stages (`packages/app/src/entries/editor`), with local content | standard gates plus `npm run test:editor` against a dev server and `npm run test:gate` (the editor journey) |
+| The editor's shell, view or stages (`packages/app/src/entries/editor`), with local content | standard gates plus `npm run test:gate` (the editor journey); the [editor smoke](#editor-smoke) once per integration round and before a merge |
 | The installed-map stores (`app/src/content/map-source/store.ts`, `storage.ts`, `desktop/src/maps`) | standard gates plus `npm run test:gate` and `npm run test:desktop` |
 | How the game lists, refuses or starts a map of the editor (`app/src/content/map-source/sources.ts`, `content/map/`, the map lists), with local content | standard gates plus `npm run test:content` and `npm run test:map-list` against a dev server |
 | Desktop boot or protocol, window mode, or save/load wiring | `npm run test:desktop` |

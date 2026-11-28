@@ -1,13 +1,18 @@
-// What the editor pass reads off a page: frames, the cursor's node, pixels of the map, and a picture
-// to upload.
-import { crc32, deflateSync } from 'node:zlib';
+// What the editor smoke reads off a page: frames, the node under the pointer, the editor's documents
+// and the pixels of the map's view.
+import assert from 'node:assert/strict';
 
-/** Screen px between neighbouring nodes at zoom 1: a cell is 68 px wide and steps 38 px a row, and the
- *  half-cell lattice has two nodes a cell each way. */
-const NODE_STEP_PX = { x: 34, y: 19 };
-/** Steps of the pointer toward a node before the search gives up; each lands closer. */
-const NODE_SEARCH_STEPS = 10;
-const PERCENT = 100;
+/** The fewest distinct colours a drawn frame of the map or a match holds; a blank one holds one. */
+const LEAST_COLOURS = 24;
+/** Shots of the view before an edit, and the frames between them, that tell what moves by itself from
+ *  what the edit changed: about a second in all. */
+const STILL_SHOTS = 4;
+const STILL_FRAMES = 20;
+/** How far apart two pixels may be, as summed channel difference, and still count as the same. */
+const SAME_TOLERANCE = 24;
+/** Colours count as one when they agree in the top bits of each channel. */
+const COLOUR_SHIFT = 4;
+const RGBA_STRIDE = 4;
 
 /** Resolves after `count` animation frames, so what the view draws for an input is on screen. */
 export function frames(page, count = 2) {
@@ -21,73 +26,74 @@ export function frames(page, count = 2) {
   );
 }
 
-/** The box of an element on screen, or null when it is not shown. */
-export async function boxOf(page, selector) {
-  const box = await page.locator(selector).first().boundingBox();
-  return box !== null && box.width > 0 && box.height > 0 ? box : null;
+/** Whether the editor finished opening a map. */
+export const editorReady = () =>
+  document.querySelector('.boot-card') === null &&
+  document.querySelector('.editor-status') !== null &&
+  window.__opennorthlandEditor !== undefined;
+
+/** The box of the map's view on screen; throws when it does not show. */
+export async function viewBox(page) {
+  const box = await page.locator('.editor-view').boundingBox();
+  if (box === null || box.width === 0 || box.height === 0) throw new Error('the map view does not show');
+  return box;
 }
 
-/** Whether the element that holds the keyboard shows wholly inside the box of `selector`. */
-export function focusInside(page, selector) {
-  return page.evaluate((selector) => {
-    const box = document.querySelector(selector)?.getBoundingClientRect();
-    const focused = document.activeElement?.getBoundingClientRect();
-    if (box === undefined || focused === undefined) return false;
-    return focused.top >= box.top && focused.bottom <= box.bottom;
-  }, selector);
-}
-
-/** The node „Pozycja” reads after the pointer moved to `(x, y)`, or its text when it names none. */
-export async function positionAt(page, x, y) {
+/** The node „Pozycja” reads with the pointer at `(x, y)`, or null when it names none. */
+export async function nodeAt(page, { x, y }) {
   await page.mouse.move(x, y);
   await frames(page);
   const text = (await page.locator('.editor-position > span').first().textContent()) ?? '';
   const numbers = /(\d+)\D+(\d+)/.exec(text);
-  return numbers === null ? text : { hx: Number(numbers[1]), hy: Number(numbers[2]) };
+  return numbers === null ? null : { hx: Number(numbers[1]), hy: Number(numbers[2]) };
 }
 
-/** The zoom the status bar shows, as a scale. */
-export async function zoomScale(page) {
-  const text = (await page.locator('.editor-zoom__value').textContent()) ?? '';
-  return Number.parseInt(text, 10) / PERCENT;
-}
+/** A hash of one terrain lane of the main map as the model holds it. Runs in the page. */
+export const laneHash = (lane) => {
+  const values = window.__opennorthlandEditor.model.main.terrain.lanes[lane];
+  let hash = 0;
+  for (let at = 0; at < values.length; at++) hash = (Math.imul(hash, 31) + values[at]) | 0;
+  return hash;
+};
 
-/**
- * The screen point in `view` where „Pozycja” reads node `(hx, hy)`, found by stepping the pointer by the
- * nodes still missing; null when the node is not under the view.
- */
-export async function pointOfNode(page, view, node) {
-  const scale = await zoomScale(page);
-  let x = view.x + view.width / 2;
-  let y = view.y + view.height / 2;
-  for (let step = 0; step < NODE_SEARCH_STEPS; step++) {
-    const at = await positionAt(page, x, y);
-    if (typeof at === 'string') return null;
-    if (at.hx === node.hx && at.hy === node.hy) return { x, y };
-    // An odd row of the half-cell lattice stands half a node east of an even one.
-    x += (node.hx - at.hx + ((node.hy & 1) - (at.hy & 1)) / 2) * NODE_STEP_PX.x * scale;
-    y += (node.hy - at.hy) * NODE_STEP_PX.y * scale;
-    if (x < view.x || x > view.x + view.width || y < view.y || y > view.y + view.height) return null;
+/** Hashes of everything a save keeps of the open map, by part: each terrain lane and the script and
+ *  briefing documents of the main map and each sub-map, and the meta document but its identity. Runs
+ *  in the page. */
+export const mapDigest = () => {
+  const { model } = window.__opennorthlandEditor;
+  const hash = (text) => {
+    let value = 0;
+    for (let at = 0; at < text.length; at++) value = (Math.imul(value, 31) + text.charCodeAt(at)) | 0;
+    return value;
+  };
+  const sorted = (value) =>
+    JSON.stringify(value, (_key, inner) =>
+      ArrayBuffer.isView(inner)
+        ? Array.from(inner)
+        : inner !== null && typeof inner === 'object' && !Array.isArray(inner)
+          ? Object.fromEntries(Object.entries(inner).sort(([a], [b]) => (a < b ? -1 : 1)))
+          : inner,
+    );
+  // The store stamps the identity with the time of the write, which the open model does not take.
+  const { identity: _identity, ...meta } = model.meta;
+  const parts = { meta: hash(sorted(meta)) };
+  for (const [name, scope] of [['main', model.main], ...model.subMaps.entries()]) {
+    for (const [lane, values] of Object.entries(scope.terrain.lanes))
+      parts[`${name}.${lane}`] = hash(sorted(values));
+    parts[`${name}.script`] = hash(sorted(scope.script));
+    parts[`${name}.briefing`] = hash(sorted(scope.briefing));
   }
-  return null;
-}
-
-/** The darkest a mark's gold or parchment gets, per channel: the ground and water stay far darker. */
-const MARK_FLOOR = { red: 200, green: 190, blue: 120 };
-/** How much a pixel may differ between two shots of an unchanged view and still count as still: the
- *  summed channel difference. */
-const STILL_TOLERANCE = 24;
-/** Red, green, blue and alpha bytes per pixel of `ImageData`. */
-const RGBA_STRIDE = 4;
+  return parts;
+};
 
 /**
- * How many pixels within `radius` of `point` turned to the gold or parchment of a rule's mark in the
- * screenshot `after` of `clip`. `befores` are two shots of the view before, a few frames apart: a pixel
- * that moved between them is animated, water or a creature, and does not count. Decoded in the page.
+ * What the screenshots `shots` (PNG buffers of one clip) hold, decoded in the page: the distinct
+ * colours of the last, and the pixels that stayed the same over all the others and differ in the
+ * last, so water, swaying trees and creatures that move by themselves do not count as a change.
  */
-export function markPixelsNear(page, befores, after, clip, point, radius) {
+function readShots(page, shots) {
   return page.evaluate(
-    async ({ images, centre, radius, floor, tolerance, stride }) => {
+    async ({ images, tolerance, shift, stride }) => {
       const read = async (base64) => {
         const image = new Image();
         image.src = `data:image/png;base64,${base64}`;
@@ -95,65 +101,62 @@ export function markPixelsNear(page, befores, after, clip, point, radius) {
         const canvas = new OffscreenCanvas(image.width, image.height);
         const context = canvas.getContext('2d');
         context.drawImage(image, 0, 0);
-        return context.getImageData(0, 0, image.width, image.height);
+        return context.getImageData(0, 0, image.width, image.height).data;
       };
-      const [first, second, now] = await Promise.all(images.map(read));
-      const marked = (data, at) =>
-        data[at] > floor.red && data[at + 1] > floor.green && data[at + 2] > floor.blue;
-      const still = (at) =>
-        Math.abs(first.data[at] - second.data[at]) +
-          Math.abs(first.data[at + 1] - second.data[at + 1]) +
-          Math.abs(first.data[at + 2] - second.data[at + 2]) <=
+      const data = await Promise.all(images.map(read));
+      const last = data.at(-1);
+      const befores = data.slice(0, -1);
+      const apart = (a, b, at) =>
+        Math.abs(a[at] - b[at]) + Math.abs(a[at + 1] - b[at + 1]) + Math.abs(a[at + 2] - b[at + 2]) >
         tolerance;
-      let count = 0;
-      for (let y = Math.max(0, centre.y - radius); y < Math.min(now.height, centre.y + radius); y++) {
-        for (let x = Math.max(0, centre.x - radius); x < Math.min(now.width, centre.x + radius); x++) {
-          const at = (y * now.width + x) * stride;
-          if (still(at) && marked(now.data, at) && !marked(first.data, at)) count++;
-        }
+      const colours = new Set();
+      let changed = 0;
+      for (let at = 0; at < last.length; at += stride) {
+        colours.add(((last[at] >> shift) << 16) | ((last[at + 1] >> shift) << 8) | (last[at + 2] >> shift));
+        if (befores.length < 2 || befores.some((shot) => apart(befores[0], shot, at))) continue;
+        if (apart(befores[0], last, at)) changed++;
       }
-      return count;
+      return { colours: colours.size, changed };
     },
     {
-      images: [...befores, after].map((shot) => shot.toString('base64')),
-      centre: { x: Math.round(point.x - clip.x), y: Math.round(point.y - clip.y) },
-      radius,
-      floor: MARK_FLOOR,
-      tolerance: STILL_TOLERANCE,
+      images: shots.map((shot) => shot.toString('base64')),
+      tolerance: SAME_TOLERANCE,
+      shift: COLOUR_SHIFT,
       stride: RGBA_STRIDE,
     },
   );
 }
 
-/** The PNG signature and the IHDR fields after the size (RFC 2083): 8 bits a channel, colour type 2
- *  (RGB), deflate, the one filter method, no interlace. */
-const PNG_SIGNATURE = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
-const RGB_HEADER = [8, 2, 0, 0, 0];
-const RGB_BYTES = 3;
-const UINT32_BYTES = 4;
-/** Each row of pixels starts with its filter type; 0 is none. */
-const NO_FILTER = 0;
+/** The pointer off the view, where it draws no brush outline nor a picture of the kind to place. */
+async function park(page) {
+  const status = await page.locator('.editor-status').boundingBox();
+  assert.ok(status !== null, 'the status bar shows');
+  await page.mouse.move(status.x + status.width / 2, status.y + status.height / 2);
+  await frames(page);
+}
 
-/** A PNG of `width` x `height` px in one opaque colour, built byte by byte. */
-export function plainPng(width, height, colour) {
-  const uint32 = (value) => {
-    const bytes = Buffer.alloc(UINT32_BYTES);
-    bytes.writeUInt32BE(value);
-    return bytes;
-  };
-  const chunk = (type, data) => {
-    const body = Buffer.concat([Buffer.from(type, 'ascii'), data]);
-    return Buffer.concat([uint32(data.length), body, uint32(crc32(body))]);
-  };
-  const header = Buffer.concat([uint32(width), uint32(height), Buffer.from(RGB_HEADER)]);
-  const row = Buffer.alloc(1 + width * RGB_BYTES);
-  row[0] = NO_FILTER;
-  for (let x = 0; x < width; x++) row.set(colour, 1 + x * RGB_BYTES);
-  const pixels = Buffer.concat(Array.from({ length: height }, () => row));
-  return Buffer.concat([
-    Buffer.from(PNG_SIGNATURE),
-    chunk('IHDR', header),
-    chunk('IDAT', deflateSync(pixels)),
-    chunk('IEND', Buffer.alloc(0)),
-  ]);
+/** Asserts that `clip` of the page, the whole page when none, draws more than one plain colour. */
+export async function assertDraws(page, what, clip) {
+  if (clip !== undefined) await park(page);
+  const { colours } = await readShots(page, [await page.screenshot(clip === undefined ? {} : { clip })]);
+  assert.ok(colours >= LEAST_COLOURS, `${what} draws ${colours} colours`);
+}
+
+/** Shots of `clip` some frames apart, with the pointer off the view, to compare an edit with. */
+export async function shotsBefore(page, clip) {
+  await park(page);
+  const shots = [await page.screenshot({ clip })];
+  while (shots.length < STILL_SHOTS) {
+    await frames(page, STILL_FRAMES);
+    shots.push(await page.screenshot({ clip }));
+  }
+  return shots;
+}
+
+/** How many still pixels of `clip` differ from the shots before, once the view drew what it was told. */
+export async function changedSince(page, befores, clip) {
+  await park(page);
+  await page.evaluate(() => window.__opennorthlandEditor.idle());
+  await frames(page);
+  return (await readShots(page, [...befores, await page.screenshot({ clip })])).changed;
 }
