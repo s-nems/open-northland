@@ -4,7 +4,8 @@ import { campaignLogo } from '../../../campaign/locale.js';
 import { contentUrl } from '../../../content/url.js';
 import { currentLocale, formatMessage, mapTextLanguage, messages } from '../../../i18n/index.js';
 
-/** The campaigns, read once: an original game's logo is its campaign's title artwork. */
+/** The campaigns, read once they answer: an original game's logo is its campaign's title artwork. A
+ *  failed read answers none and is asked again by the next row. */
 let campaigns: Promise<readonly Campaign[]> | undefined;
 
 /** "Source: <game>" for a map taken from one of the original games. */
@@ -25,7 +26,9 @@ export function gameLogoBadge(game: OriginalGame): HTMLElement {
   badge.setAttribute('aria-label', label);
   badge.title = label;
   campaigns ??= loadCampaigns();
-  void campaigns.then((list) => {
+  const read = campaigns;
+  void read.then((list) => {
+    if (list.length === 0 && campaigns === read) campaigns = undefined;
     const campaign = list.find((entry) => entry.id === game);
     const url = campaign === undefined ? undefined : campaignLogo(campaign, mapTextLanguage(currentLocale()));
     if (url === undefined) return;

@@ -362,7 +362,10 @@
 }
 
 .main-menu__seg:has(> .main-menu__tip-host[data-tip]:hover),
-.main-menu__seg:has(> .main-menu__tip-host[data-tip]:is(:focus-visible, :has(:focus-visible))) {
+.main-menu__seg:has(
+  > .main-menu__tip-host[data-tip]:focus-visible,
+  > .main-menu__tip-host[data-tip] :focus-visible
+) {
   z-index: 1;
 }
 
@@ -585,7 +588,8 @@
 /* A choice with its own tip speaks for itself; the row's tip then stays hidden. */
 .main-menu__tip-host[data-tip]:has(.main-menu__tip-host[data-tip]:hover)::after,
 .main-menu__tip-host[data-tip]:has(
-  .main-menu__tip-host[data-tip]:is(:focus-visible, :has(:focus-visible))
+  .main-menu__tip-host[data-tip]:focus-visible,
+  .main-menu__tip-host[data-tip] :focus-visible
 )::after {
   opacity: 0;
   transition-delay: 0s;

@@ -99,7 +99,8 @@ describe('meta line', () => {
 describe('credit and game type lines', () => {
   it('credits the original game before an author, and nothing for a map that names neither', () => {
     const { mapSelect } = messages().mainMenu;
-    expect(creditLabel(mapItem({ ...entry(), game: 'asgard', author: 'Joz' }))).toContain(
+    const fromPack = { ...entry(), provenance: { kind: 'mod', folder: 'maps/community/x' } } as const;
+    expect(creditLabel(mapItem({ ...fromPack, game: 'asgard', author: 'Joz' }))).toContain(
       mapSelect.originalGames.asgard,
     );
     expect(creditLabel(mapItem({ ...entry(), author: 'Joz' }))).toContain('Joz');

@@ -409,9 +409,32 @@ describe('foldMapModes', () => {
     ]);
   });
 
-  it('finds a base map by the name of a mode it offers', () => {
-    const folded = foldMapModes([entry('fortress', 'mod'), entry('fortress_siege', 'mod', 'Siege')]);
+  it('finds a base map by the name of a mode it offers, its own included', () => {
+    const folded = foldMapModes([
+      entry('fortress', 'mod', 'Battle', null),
+      entry('fortress_siege', 'mod', 'Siege'),
+    ]);
     expect(filterItems(folded, 'single', 'all', 'siege').map((item) => item.id)).toEqual(['fortress']);
+    expect(filterItems(folded, 'single', 'all', 'battle').map((item) => item.id)).toEqual(['fortress']);
+  });
+
+  it('names the original game of a data pack map only', () => {
+    const withGame = (kind: 'mod' | 'catalog') =>
+      mapItem(
+        {
+          id: 'big_country',
+          name: { eng: 'Big Country' },
+          provenance: { kind, folder: 'big_country' },
+          fingerprint: TINY_FINGERPRINT,
+          picture: false,
+          minimap: false,
+          game: 'asgard',
+          author: 'Joz',
+        },
+        'eng',
+      );
+    expect([withGame('mod').game, withGame('mod').author]).toEqual(['asgard', 'Joz']);
+    expect([withGame('catalog').game, withGame('catalog').author]).toEqual([undefined, 'Joz']);
   });
 
   it('keeps a mode as a row of its own when its base is absent or came from another source', () => {

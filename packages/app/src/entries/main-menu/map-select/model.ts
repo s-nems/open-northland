@@ -87,7 +87,8 @@ export interface MapSelectItem {
   /** The map is another map (`of`, its id) played by other rules: the mode's name and one-line
    *  description in the item's language. Without `of`, the name of a base map's own rules. */
   readonly mode?: MapSelectMode;
-  /** The original game the map ships with, for a map taken from it. */
+  /** The original game the map ships with, for a map the data pack takes from it; another source's
+   *  claim is not shown. */
   readonly game?: OriginalGame;
   /** Who made the map, when its folder says. */
   readonly author?: string;
@@ -128,7 +129,7 @@ export function mapItem(entry: MapsIndexEntry, lang: MapTextLanguage = currentLo
     narration: narratedLanguages(entry.voices),
     provenance: entry.provenance?.kind ?? 'unknown',
     ...(mode === undefined ? {} : { mode }),
-    ...(entry.game === undefined ? {} : { game: entry.game }),
+    ...(entry.game === undefined || entry.provenance?.kind !== 'mod' ? {} : { game: entry.game }),
     ...(entry.author === undefined ? {} : { author: entry.author }),
     ...(entry.roomDefaults === undefined ? {} : { roomDefaults: entry.roomDefaults }),
     modes: [],
@@ -300,13 +301,14 @@ function matchesFilter(item: MapSelectItem, filter: MapFilter): boolean {
 }
 
 function searchTextOf(item: MapSelectItem): string {
-  return [item.title, item.id, ...item.modes.map((mode) => mode.mode?.name ?? mode.title)].join('\n');
+  const modes = item.modes.map((mode) => mode.mode?.name ?? mode.title);
+  return [item.title, item.id, ...(item.mode === undefined ? [] : [item.mode.name]), ...modes].join('\n');
 }
 
 /**
  * The rows a menu shows: those the listing takes, under the chosen tab (`all` is every map but the
  * tutorial lessons, never a scene). Search finds every typed word in the title, the id stem or the
- * name of a mode the row offers.
+ * name of a mode the row offers, its own included.
  */
 export function filterItems(
   items: readonly MapSelectItem[],
