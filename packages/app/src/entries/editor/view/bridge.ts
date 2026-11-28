@@ -54,6 +54,8 @@ export interface ModelBridge {
   settle(): void;
   /** Resolves once everything told so far is drawn, the world of the newest documents included. */
   idle(): Promise<void>;
+  /** Resolves once everything told so far is drawn but what only a rebuilt world brings. */
+  drawn(): Promise<void>;
   dispose(): void;
 }
 
@@ -222,6 +224,10 @@ export function bindModelToView(deps: BridgeDeps): ModelBridge {
     idle: async () => {
       await settling;
       await world.idle();
+      await landscape.settled();
+    },
+    drawn: async () => {
+      await settling;
       await landscape.settled();
     },
     dispose() {

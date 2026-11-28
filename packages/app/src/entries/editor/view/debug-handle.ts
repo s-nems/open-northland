@@ -12,6 +12,17 @@ export interface EditorDebug {
   /** Resolves once the view draws everything told so far, the rebuilt world included, and the map's
    *  check has read the map as it stands. */
   readonly idle: () => Promise<void>;
+  /** Resolves once the view draws everything told so far but what only a rebuilt world brings. */
+  readonly drawn: () => Promise<void>;
+  /** The units the view draws on node `(hx, hy)` now: as entities of the world it draws, and held as a
+   *  ghost or a mark until a world has them. */
+  readonly unitsAt: (hx: number, hy: number) => UnitsDrawnAt;
+}
+
+/** How many units the view draws on one node, by how it draws them. */
+export interface UnitsDrawnAt {
+  readonly entities: number;
+  readonly held: number;
 }
 
 declare global {

@@ -94,6 +94,7 @@ import { type Reopening, reopenView, scopeRequests } from './reopen.js';
 import { buildMapScene, groundRulesOf, type MapScene } from './scene.js';
 import { type EditorSession, openEditorSession } from './session.js';
 import { createUnitPreview } from './unit-preview.js';
+import { unitEntitiesAt } from './world-units.js';
 
 interface ClientPoint {
   readonly x: number;
@@ -531,7 +532,15 @@ function mountMapView(
     shell.worldShown();
   });
   // Once the shell is up, the session's edits settle this view.
-  session.show(bridge);
+  session.show({
+    settle: bridge.settle,
+    idle: bridge.idle,
+    drawn: bridge.drawn,
+    unitsAt: (hx, hy) => ({
+      entities: unitEntitiesAt(world.shown().world.snapshot, hx, hy),
+      held: units.heldAt(hx, hy),
+    }),
+  });
   // The view as it stood when a terrain was put in place, before the step's own moves of the camera,
   // and the step an undo was taking back then (null for another step), which tells a failed build
   // which way puts the terrain back.

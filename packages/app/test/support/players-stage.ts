@@ -145,7 +145,7 @@ export async function openPlayersStage(
     world: () => WORLD,
     starts: () => {},
     ghost: (ghost) => ghosts.push(ghost),
-    units: { hover: () => {}, hold: () => {}, frame: () => {}, dispose: () => {} },
+    units: { hover: () => {}, hold: () => {}, frame: () => {}, heldAt: () => 0, dispose: () => {} },
     ownerColour: () => 0xff0000,
   };
   const stage = createPlayersStage({

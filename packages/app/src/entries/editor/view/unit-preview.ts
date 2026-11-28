@@ -27,6 +27,8 @@ export interface UnitPreview {
   hold(units: readonly Unit[]): void;
   /** After the view moved: `view` is the world box the uncovered part of the screen shows, at `scale`. */
   frame(view: Viewport, scale: number): void;
+  /** How many held units stand on node `(hx, hy)`, each drawn as a ghost or a mark. */
+  heldAt(hx: number, hy: number): number;
   dispose(): void;
 }
 
@@ -155,6 +157,7 @@ export function createUnitPreview(deps: UnitPreviewDeps): UnitPreview {
       draw();
     },
     frame: (view, scale) => marks.frame(view, scale),
+    heldAt: (hx, hy) => held.filter((unit) => unit.hx === hx && unit.hy === hy).length,
     dispose() {
       stop();
       deps.renderer.updatePlacementGhost(null);

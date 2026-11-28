@@ -30,6 +30,18 @@ function kindOf(entity: SnapshotEntity): Unit['kind'] | null {
 
 const keyOf = (kind: Unit['kind'], hx: number, hy: number): string => `${kind}:${hx},${hy}`;
 
+/** How many entities of `world` stand on node `(hx, hy)` as units of the documents would. */
+export function unitEntitiesAt(world: WorldSnapshot, hx: number, hy: number): number {
+  let count = 0;
+  for (const entity of world.entities) {
+    const position = positionOf(entity);
+    if (position === undefined || kindOf(entity) === null) continue;
+    const node = nodeOfPosition(position.x, position.y);
+    if (node.hx === hx && node.hy === hy) count++;
+  }
+  return count;
+}
+
 /**
  * The documents' units as the world shows them, `units` read as they stand. The world places each unit
  * on its node, as the game's load does, so an entity is the unit of its kind on its node. The units are

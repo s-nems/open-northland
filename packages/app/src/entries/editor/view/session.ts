@@ -26,12 +26,15 @@ import { createMapSaver, type MapSaver, workerSaveLink } from '../save/saver.js'
 import { createObjectClipboard, type ObjectClipboard } from '../stages/objects/select/clipboard.js';
 import { createRegionClipboard, type RegionClipboard } from '../stages/terrain/region/clipboard.js';
 import { settlingHistory } from './bridge.js';
-import { installEditorDebugHandle } from './debug-handle.js';
+import { installEditorDebugHandle, type UnitsDrawnAt } from './debug-handle.js';
 
-/** What a view of the map answers the session: each edit's end, and when all it was told is drawn. */
+/** What a view of the map answers the session: each edit's end, when all it was told is drawn, and
+ *  what it draws for the probe's seam. */
 export interface SessionView {
   settle(): void;
   idle(): Promise<void>;
+  drawn(): Promise<void>;
+  unitsAt(hx: number, hy: number): UnitsDrawnAt;
 }
 
 /**
@@ -126,20 +129,29 @@ export function openEditorSession(
   const releaseUpdatePlace = holdEditorPlace(() => saver.unsaved);
   /** The probe's seam, from the first view that shows the map on. */
   let debug: { remove(): void } | null = null;
+  /** Resolves once no view being built is left to show the map; a view built anew may itself be
+   *  replaced before it shows the map. */
+  const built = async (): Promise<void> => {
+    for (let waited: Promise<void> | null = null; waited !== building; ) {
+      waited = building;
+      await waited;
+    }
+  };
   const debugHandle = () =>
     installEditorDebugHandle({
       model,
       history,
       saver,
       idle: async () => {
-        // A view built anew may itself be replaced before it shows the map.
-        for (let waited: Promise<void> | null = null; waited !== building; ) {
-          waited = building;
-          await waited;
-        }
+        await built();
         await view?.idle();
         await problems?.settled();
       },
+      drawn: async () => {
+        await built();
+        await view?.drawn();
+      },
+      unitsAt: (hx, hy) => view?.unitsAt(hx, hy) ?? { entities: 0, held: 0 },
     });
   return {
     opened,
