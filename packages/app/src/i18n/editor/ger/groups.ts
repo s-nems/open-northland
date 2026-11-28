@@ -6,7 +6,7 @@ const counted = (one: string, many: string) => ({ one, few: many, many });
 export const groups = {
   intro: {
     title: 'Gruppen',
-    text: 'Eine Gruppe sind benannte Leute, Gebäude, Fahrzeuge oder Tiere, um die es in den Regeln geht: Eine Regel schickt eine Gruppe weiter, zählt sie oder prüft, ob noch jemand von ihr lebt. Wähle eine Gruppe aus der Liste oder füge eine neue hinzu.',
+    text: 'Eine Gruppe besteht aus benannten Leuten, Gebäuden, Fahrzeugen oder Tieren, um die es in den Regeln geht: Eine Regel schickt eine Gruppe weiter, zählt sie oder prüft, ob noch jemand von ihr lebt. Wähle eine Gruppe aus der Liste oder füge eine neue hinzu.',
   },
   sections: {
     people: {
@@ -36,13 +36,13 @@ export const groups = {
   about: 'Den Namen sieht nur der Autor: So nennen die Sätze der Regeln diese Gruppe.',
   leads: {
     people:
-      'Zur Gruppe gehören die auf der Karte gesetzten Leute, die du hier zeigst, und die, die eine Regel mit dem Feld „Gruppe“ erschafft. Eine Regel schickt sie weiter, zählt sie oder prüft, ob sie leben.',
+      'Zur Gruppe gehören die auf der Karte gesetzten Leute, die du hier auswählst, und die, die eine Regel mit dem Feld „Gruppe“ erschafft. Eine Regel schickt sie weiter, zählt sie oder prüft, ob sie leben.',
     buildings:
-      'Zur Gruppe gehören die auf der Karte gesetzten Gebäude, die du hier zeigst, und die, die eine Regel mit dem Feld „Gruppe“ baut. Eine Regel zählt sie, legt ihnen Waren hinein oder prüft, ob sie stehen.',
+      'Zur Gruppe gehören die auf der Karte gesetzten Gebäude, die du hier auswählst, und die, die eine Regel mit dem Feld „Gruppe“ baut. Eine Regel zählt sie, legt ihnen Waren hinein oder prüft, ob sie stehen.',
     vehicles:
-      'Zur Gruppe gehören die auf der Karte gesetzten Fahrzeuge, die du hier zeigst, und die, die eine Regel mit dem Feld „Gruppe“ erschafft. Eine Regel schickt sie weiter oder prüft, ob es sie gibt.',
+      'Zur Gruppe gehören die auf der Karte gesetzten Fahrzeuge, die du hier auswählst, und die, die eine Regel mit dem Feld „Gruppe“ erschafft. Eine Regel schickt sie weiter oder prüft, ob es sie gibt.',
     animals:
-      'Zur Gruppe gehören die auf der Karte gesetzten Tiere, die du hier zeigst, und die, die eine Regel mit dem Feld „Gruppe“ erschafft. Eine Regel zählt sie oder prüft, ob sie leben.',
+      'Zur Gruppe gehören die auf der Karte gesetzten Tiere, die du hier auswählst, und die, die eine Regel mit dem Feld „Gruppe“ erschafft. Eine Regel zählt sie oder prüft, ob sie leben.',
   },
   members: {
     people: counted('Auf der Karte: {count} Person.', 'Auf der Karte: {count} Personen.'),
@@ -72,8 +72,8 @@ export const groups = {
   sharedNumber: 'Nr. {number} trägt auch Gruppe {other}: Das Spiel kann sie nicht unterscheiden.',
   advanced: 'Für Fortgeschrittene',
   number:
-    'Das Spiel kennt diese Gruppe als Nr. {number}. Der Editor oder die Originalkarte hat sie vergeben. Regeln und Computerpläne zeigen auf die Gruppe über ihren Namen, also muss die Nummer nicht geändert werden.',
-  usedBy: 'Verwendet in Regeln',
+    'Das Spiel kennt diese Gruppe als Nr. {number}. Der Editor oder die Originalkarte hat sie vergeben. Regeln und Computerpläne verweisen über ihren Namen auf die Gruppe, also muss die Nummer nicht geändert werden.',
+  usedBy: 'Von Regeln verwendet',
   unused: 'Keine Regel verwendet diese Gruppe.',
   computer: 'Auch ein Computerplan verwendet sie: {seats}.',
   deleting: {
