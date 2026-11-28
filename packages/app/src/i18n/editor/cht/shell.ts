@@ -44,9 +44,8 @@ export const shell = {
   play,
   save,
   help: '說明：快捷鍵（F1）',
-  splitter: 'Panel width',
-  splitterTip:
-    'Drag to change the width of the panel. The arrow keys change it too, and a double click or Enter puts the default back',
+  splitter: '面板寬度',
+  splitterTip: '拖曳以改變面板寬度。方向鍵也可以改變，按兩下或按 Enter 恢復預設寬度',
   undo: '復原',
   redo: '重做',
   nothingToUndo: '沒有可復原的操作',
@@ -91,15 +90,14 @@ export const shell = {
     cancels: '取消',
     opensObject: '在物件階段開啟所點的物件',
     toPointer: '返回指標',
-    wheelSizes: 'brush size (zooms with Alt)',
-    wheelZooms: 'zooms (brush size with Alt)',
+    wheelSizes: '畫筆大小（按住 Alt 時縮放）',
+    wheelZooms: '縮放（按住 Alt 時調整畫筆大小）',
   },
   wheel: {
-    name: 'Wheel: zoom | brush size',
-    zooms:
-      'The wheel over the map zooms. Click to make it change the brush size while a tool has a brush. With Alt the wheel does the other',
+    name: '滾輪：縮放 | 畫筆大小',
+    zooms: '地圖上的滾輪用於縮放。點擊後，工具帶有畫筆時滾輪改為調整畫筆大小。按住 Alt 時滾輪執行另一項',
     sizes:
-      'The wheel over the map changes the brush size while a tool has a brush, and zooms without one. Click to make it always zoom. With Alt the wheel does the other',
+      '工具帶有畫筆時，地圖上的滾輪調整畫筆大小，沒有畫筆時縮放。點擊後滾輪總是縮放。按住 Alt 時滾輪執行另一項',
   },
   menu: {
     open: '選單（沒有選取任何東西時按 Esc）',
@@ -213,7 +211,7 @@ export const shell = {
   minimapHide: '隱藏小地圖',
   minimapShow: '顯示小地圖',
   minimapSize: {
-    tip: 'Minimap size: {size}. Click for {next}',
-    sizes: { s: 'small', m: 'medium', l: 'large' },
+    tip: '小地圖大小：{size}。點擊切換為：{next}',
+    sizes: { s: '小', m: '中', l: '大' },
   },
 } as const satisfies EditorMessages['shell'];

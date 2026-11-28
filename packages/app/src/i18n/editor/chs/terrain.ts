@@ -40,9 +40,9 @@ export const terrain = {
   tools: {
     pointer: {
       name: '指针',
-      tip: '普通光标，在任何工具下按右键或 Esc 都会回到这里：不绘制任何东西，点击物体会在“物体”中打开它',
+      tip: '普通光标，在任何工具下按 Esc 都会回到这里：不绘制任何东西，点击物体会在“物体”中打开它',
       mouse: '点击物体会在“物体”中打开它',
-      note: '指针不会改变任何东西。在上方选择工具来绘制或塑形；Esc 或右键会回到这里。',
+      note: '指针不会改变任何东西。在上方选择工具来绘制或塑形；Esc 会回到这里。',
     },
     ground: {
       name: '地面',
@@ -65,13 +65,13 @@ export const terrain = {
       mouse: '选择地块',
     },
     height: {
-      name: 'Height',
-      tip: 'Raises or lowers the terrain under the brush: the left button does what the options say, the right button the opposite. Water rises with the land and stays water; lowering makes no water',
-      mouse: 'raises or lowers terrain',
+      name: '高度',
+      tip: '抬高或降低画笔下的地形：左键按选项执行，右键相反。水域随陆地一起升高，仍是水域；降低不会产生水域',
+      mouse: '抬高或降低地形',
     },
     smooth: {
       name: '平滑',
-      tip: 'Evens out the terrain under the brush, to flat ground or to one even slope, under water too',
+      tip: '把画笔下的地形整平为平地或均匀的斜坡，水下也可以',
       mouse: '平滑地形',
     },
     level: {
@@ -91,7 +91,7 @@ export const terrain = {
     },
     noise: {
       name: '起伏',
-      tip: 'Raises and lowers the terrain under the brush into random bumps, water too. A held brush keeps taking a new pattern, so the ground grows rougher',
+      tip: '把画笔下的地形随机抬高和降低，形成起伏，水域也可以。按住画笔时会不断换用新图案，地形越来越起伏',
       mouse: '制造起伏',
     },
     weather: {
@@ -126,11 +126,11 @@ export const terrain = {
   strength: '力度',
   strengthTip: '画笔每次落下改变多少高度',
   lift: {
-    label: 'Left button',
-    tip: 'What the left button does; the right button does the opposite',
-    raise: 'raises',
-    lower: 'lowers',
-    mouse: { raise: 'raises terrain', lower: 'lowers terrain' },
+    label: '左键',
+    tip: '左键的作用；右键作用相反',
+    raise: '抬高',
+    lower: '降低',
+    mouse: { raise: '抬高地形', lower: '降低地形' },
   },
   height: '高度',
   heightTip: '画笔设定的高度：{min} 到 {max}',
@@ -167,10 +167,10 @@ export const terrain = {
   heightExact: '高度数值',
   heightRefused: '高度是 {min} 到 {max} 之间的整数。',
   smooth: {
-    label: 'Smooths',
-    tip: 'To the mean: the heights under the brush move toward their mean, and the ground goes flat. To a plane: they move toward the plane that fits them best, so the ground becomes one even slope and keeps its general tilt',
-    mean: 'To the mean',
-    plane: 'To a plane',
+    label: '平滑方式',
+    tip: '趋向平均：画笔下的高度向其平均值靠拢，地面变平。趋向平面：高度向最贴合它们的平面靠拢，地面变成均匀的斜坡，并保持整体倾斜',
+    mean: '趋向平均',
+    plane: '趋向平面',
   },
   strokeCancelled: '已取消这一笔：地图恢复到落笔前。',
   tint: {
@@ -506,10 +506,10 @@ export const terrain = {
         fish: '鱼群',
         effects: '效果',
         other: '其他物体',
-        buildings: 'buildings',
-        people: 'people',
-        vehicles: 'vehicles',
-        signposts: 'signposts',
+        buildings: '建筑',
+        people: '人员',
+        vehicles: '载具',
+        signposts: '路标',
       },
       start: '玩家 {seat}（{name}）的起点：其大本营位于被裁去的部分',
       links: '保留单位的关联（住所、工作、乘员、家庭）',

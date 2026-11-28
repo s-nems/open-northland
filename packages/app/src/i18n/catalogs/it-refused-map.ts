@@ -60,8 +60,9 @@ export const itRefusedMap = {
     moreNames: '{names} e altri {count}',
     missingHouseLevel:
       'La mappa usa l’edificio «{name}» al livello {level}, che questa versione del gioco non ha.',
-    unfitEquipment: 'A person of the job “{job}” holds “{good}”, which that job cannot hold in that place.',
-    notEquipment: 'A rule gives people “{good}”, which no slot of their equipment takes.',
+    unfitEquipment:
+      'Una persona con la professione «{job}» ha «{good}», che questa professione non può portare in quel posto.',
+    notEquipment: 'Una regola dà alle persone «{good}», che nessun posto del loro equipaggiamento accetta.',
     offMap: 'Qualcosa sulla mappa si trova oltre il suo bordo.',
     unlistedModuleSeat: 'Un’aggiunta della mappa indica il giocatore {seat}, che sulla mappa non c’è.',
     pageTextTooLong: 'Il testo di una pagina del briefing è troppo lungo.',

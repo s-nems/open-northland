@@ -45,9 +45,9 @@ export const shell = {
   play,
   save,
   help: 'Справка: сочетания клавиш (F1)',
-  splitter: 'Panel width',
+  splitter: 'Ширина панели',
   splitterTip:
-    'Drag to change the width of the panel. The arrow keys change it too, and a double click or Enter puts the default back',
+    'Перетащите, чтобы изменить ширину панели. Её меняют и стрелки, а двойной щелчок или Enter возвращает ширину по умолчанию',
   undo: 'Отменить',
   redo: 'Повторить',
   nothingToUndo: 'Нечего отменять',
@@ -92,15 +92,15 @@ export const shell = {
     cancels: 'отменяет',
     opensObject: 'открывает объект по щелчку в «Объектах»',
     toPointer: 'возвращает к указателю',
-    wheelSizes: 'brush size (zooms with Alt)',
-    wheelZooms: 'zooms (brush size with Alt)',
+    wheelSizes: 'размер кисти (с Alt приближает)',
+    wheelZooms: 'приближает (с Alt размер кисти)',
   },
   wheel: {
-    name: 'Wheel: zoom | brush size',
+    name: 'Колесо: масштаб | размер кисти',
     zooms:
-      'The wheel over the map zooms. Click to make it change the brush size while a tool has a brush. With Alt the wheel does the other',
+      'Колесо над картой приближает. Щёлкните, чтобы оно меняло размер кисти, когда у инструмента есть кисть. С Alt колесо делает другое',
     sizes:
-      'The wheel over the map changes the brush size while a tool has a brush, and zooms without one. Click to make it always zoom. With Alt the wheel does the other',
+      'Колесо над картой меняет размер кисти, когда у инструмента есть кисть, а без кисти приближает. Щёлкните, чтобы оно всегда приближало. С Alt колесо делает другое',
   },
   menu: {
     open: 'Меню (Esc, когда ничего не выбрано)',
@@ -215,7 +215,7 @@ export const shell = {
   minimapHide: 'Скрыть мини-карту',
   minimapShow: 'Показать мини-карту',
   minimapSize: {
-    tip: 'Minimap size: {size}. Click for {next}',
-    sizes: { s: 'small', m: 'medium', l: 'large' },
+    tip: 'Размер мини-карты: {size}. Щелчок: {next}',
+    sizes: { s: 'маленькая', m: 'средняя', l: 'большая' },
   },
 } as const satisfies EditorMessages['shell'];

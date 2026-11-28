@@ -25,7 +25,7 @@ export const save = {
     },
     tip: '首次儲存（Ctrl+S）之前，這張地圖的內容都不會保留。',
     about: '這是一張新地圖。首次儲存會把它加入「我的地圖」，此後它會自動儲存。',
-    aboutManual: 'This is a new map. Its first save adds it to "My maps".',
+    aboutManual: '這是一張新地圖。首次儲存會把它加入「我的地圖」。',
     leave: '這是一張新地圖，「我的地圖」中還沒有它。',
   },
   about: {
@@ -68,13 +68,13 @@ export const save = {
     exportFile: '儲存到檔案',
   },
   saveKey: 'Ctrl+S',
-  autosave: 'Autosave',
+  autosave: '自動儲存',
   autosaveTip:
-    'Saves a map from "My maps" a moment after each change. Off: the map saves only by "Save" or Ctrl+S, and leaving with unsaved changes asks first.',
+    '在每次變更後不久儲存「我的地圖」中的地圖。關閉時：地圖只透過「儲存」或 Ctrl+S 儲存，帶著未儲存的變更離開時會先詢問。',
   toast: {
     saved: '地圖已儲存。',
     savedCopy: '地圖已儲存到「我的地圖」，名為「{name}」。從現在起它會自動儲存。',
-    savedCopyManual: 'Map saved in "My maps" as "{name}".',
+    savedCopyManual: '地圖已儲存到「我的地圖」，名為「{name}」。',
     failed: '無法儲存地圖。原因寫在頂欄的「未儲存」下方。',
   },
   leave: {

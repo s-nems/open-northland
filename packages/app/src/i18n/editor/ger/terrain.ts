@@ -40,9 +40,9 @@ export const terrain = {
   tools: {
     pointer: {
       name: 'Zeiger',
-      tip: 'Der normale Mauszeiger, zu dem die rechte Maustaste oder Esc von jedem Werkzeug zurückkehrt: malt nichts, ein Klick auf ein Objekt öffnet es in „Objekte“',
+      tip: 'Der normale Mauszeiger, zu dem Esc von jedem Werkzeug zurückkehrt: malt nichts, ein Klick auf ein Objekt öffnet es in „Objekte“',
       mouse: 'ein Klick auf ein Objekt öffnet es in „Objekte“',
-      note: 'Der Zeiger ändert nichts. Wähle oben ein Werkzeug, um zu malen oder zu formen; Esc oder die rechte Taste kehrt hierher zurück.',
+      note: 'Der Zeiger ändert nichts. Wähle oben ein Werkzeug, um zu malen oder zu formen; Esc kehrt hierher zurück.',
     },
     ground: {
       name: 'Boden',
@@ -65,13 +65,13 @@ export const terrain = {
       mouse: 'wählt ein Feld',
     },
     height: {
-      name: 'Height',
-      tip: 'Raises or lowers the terrain under the brush: the left button does what the options say, the right button the opposite. Water rises with the land and stays water; lowering makes no water',
-      mouse: 'raises or lowers terrain',
+      name: 'Höhe',
+      tip: 'Hebt oder senkt das Gelände unter dem Pinsel: Die linke Maustaste tut, was die Optionen sagen, die rechte das Gegenteil. Wasser hebt sich mit dem Land und bleibt Wasser; Absenken erzeugt kein Wasser',
+      mouse: 'hebt oder senkt Gelände',
     },
     smooth: {
       name: 'Glätten',
-      tip: 'Evens out the terrain under the brush, to flat ground or to one even slope, under water too',
+      tip: 'Ebnet das Gelände unter dem Pinsel ein, zu flachem Boden oder zu einem gleichmäßigen Hang, auch unter Wasser',
       mouse: 'glättet Gelände',
     },
     level: {
@@ -91,7 +91,7 @@ export const terrain = {
     },
     noise: {
       name: 'Aufrauen',
-      tip: 'Raises and lowers the terrain under the brush into random bumps, water too. A held brush keeps taking a new pattern, so the ground grows rougher',
+      tip: 'Hebt und senkt das Gelände unter dem Pinsel zu zufälligen Unebenheiten, auch Wasser. Ein gehaltener Pinsel nimmt immer wieder ein neues Muster, so wird das Gelände immer unebener',
       mouse: 'macht Unebenheiten',
     },
     weather: {
@@ -126,11 +126,11 @@ export const terrain = {
   strength: 'Stärke',
   strengthTip: 'Wie stark ein Pinselabdruck die Höhe ändert',
   lift: {
-    label: 'Left button',
-    tip: 'What the left button does; the right button does the opposite',
-    raise: 'raises',
-    lower: 'lowers',
-    mouse: { raise: 'raises terrain', lower: 'lowers terrain' },
+    label: 'Linke Maustaste',
+    tip: 'Was die linke Maustaste tut; die rechte tut das Gegenteil',
+    raise: 'hebt an',
+    lower: 'senkt ab',
+    mouse: { raise: 'hebt Gelände an', lower: 'senkt Gelände ab' },
   },
   height: 'Höhe',
   heightTip: 'Die Höhe, die der Pinsel setzt: von {min} bis {max}',
@@ -168,10 +168,10 @@ export const terrain = {
   heightExact: 'Höhe als Zahl',
   heightRefused: 'Die Höhe ist eine ganze Zahl von {min} bis {max}.',
   smooth: {
-    label: 'Smooths',
-    tip: 'To the mean: the heights under the brush move toward their mean, and the ground goes flat. To a plane: they move toward the plane that fits them best, so the ground becomes one even slope and keeps its general tilt',
-    mean: 'To the mean',
-    plane: 'To a plane',
+    label: 'Glättet',
+    tip: 'Zum Mittel: Die Höhen unter dem Pinsel nähern sich ihrem Mittelwert, und der Boden wird flach. Zur Ebene: Sie nähern sich der Ebene, die am besten zu ihnen passt, so wird der Boden zu einem gleichmäßigen Hang und behält seine allgemeine Neigung',
+    mean: 'Zum Mittel',
+    plane: 'Zur Ebene',
   },
   strokeCancelled: 'Strich abgebrochen: Die Karte ist wie vorher.',
   tint: {
@@ -530,10 +530,10 @@ export const terrain = {
         fish: 'Fischschwärme',
         effects: 'Effekte',
         other: 'andere Objekte',
-        buildings: 'buildings',
-        people: 'people',
-        vehicles: 'vehicles',
-        signposts: 'signposts',
+        buildings: 'Gebäude',
+        people: 'Menschen',
+        vehicles: 'Fahrzeuge',
+        signposts: 'Wegweiser',
       },
       start: 'der Start von Spieler {seat} ({name}): Sein Hauptquartier steht im abgeschnittenen Teil',
       links: 'Verbindungen der bleibenden Einheiten (Zuhause, Arbeit, Besatzung, Familie)',

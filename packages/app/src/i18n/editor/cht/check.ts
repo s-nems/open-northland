@@ -118,7 +118,7 @@ export const check = {
       offerAtNoComputer:
         '玩家 {seat}（{seatName}）有交易提議，但遊戲只在電腦控制的玩家的建築裡交易：這些提議不起作用。',
       foreignBuildings:
-        "Player {seat} ({seatName}) owns buildings of another tribe ({buildings}). The game stands them and its people work in them, but with the professions' progression on, as it is by default, the player cannot upgrade them.",
+        '玩家 {seat}（{seatName}）擁有其他民族的建築（{buildings}）。遊戲會放置這些建築，他的人也會在裡面工作，但在「職業發展」開啟時（預設如此），該玩家無法升級它們。',
       keptLobbyRows: {
         one: '房間設定中有 {count} 行原樣沿用自原版：編輯器不顯示也不修改它們。',
         few: '房間設定中有 {count} 行原樣沿用自原版：編輯器不顯示也不修改它們。',
@@ -259,9 +259,9 @@ export const check = {
         many: '{count} 個單位站在水上或無法行走的地面上：它們在對局中會被困住。',
       },
       ignoredLink: {
-        one: '{count} person has a home or workplace the game ignores: another trade, another player, a full or unknown building.',
-        few: '{count} people have a home or workplace the game ignores: another trade, another player, a full or unknown building.',
-        many: '{count} people have a home or workplace the game ignores: another trade, another player, a full or unknown building.',
+        one: '{count} 人的住所或工作會被遊戲忽略：職業不符、屬於其他玩家、建築已滿或未知。',
+        few: '{count} 人的住所或工作會被遊戲忽略：職業不符、屬於其他玩家、建築已滿或未知。',
+        many: '{count} 人的住所或工作會被遊戲忽略：職業不符、屬於其他玩家、建築已滿或未知。',
       },
       houseInWater: {
         one: '{count} 座建築立在水裡或門在水裡：遊戲不會放置它。',

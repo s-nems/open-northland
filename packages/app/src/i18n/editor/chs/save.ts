@@ -25,7 +25,7 @@ export const save = {
     },
     tip: '首次保存（Ctrl+S）之前，这张地图的内容都不会保留。',
     about: '这是一张新地图。首次保存会把它加入“我的地图”，此后它会自动保存。',
-    aboutManual: 'This is a new map. Its first save adds it to "My maps".',
+    aboutManual: '这是一张新地图。首次保存会把它加入“我的地图”。',
     leave: '这是一张新地图，“我的地图”中还没有它。',
   },
   about: {
@@ -68,13 +68,13 @@ export const save = {
     exportFile: '保存到文件',
   },
   saveKey: 'Ctrl+S',
-  autosave: 'Autosave',
+  autosave: '自动保存',
   autosaveTip:
-    'Saves a map from "My maps" a moment after each change. Off: the map saves only by "Save" or Ctrl+S, and leaving with unsaved changes asks first.',
+    '在每次更改后不久保存“我的地图”中的地图。关闭时：地图只通过“保存”或 Ctrl+S 保存，带着未保存的更改离开时会先询问。',
   toast: {
     saved: '地图已保存。',
     savedCopy: '地图已保存到“我的地图”，名为“{name}”。从现在起它会自动保存。',
-    savedCopyManual: 'Map saved in "My maps" as "{name}".',
+    savedCopyManual: '地图已保存到“我的地图”，名为“{name}”。',
     failed: '无法保存地图。原因写在顶栏的“未保存”下方。',
   },
   leave: {

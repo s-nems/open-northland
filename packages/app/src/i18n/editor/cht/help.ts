@@ -27,8 +27,8 @@ export const help = {
     flat: '平面地面視圖',
     use: '使用工具',
     putDown: '取消，放下工具',
-    opposite: "the left's opposite: lowers, removes road or objects",
-    wheelBrush: 'brush size; the wheel toggle on the bottom bar makes it the default',
+    opposite: '與左鍵相反：降低，移除道路或物件',
+    wheelBrush: '畫筆大小；底欄的滾輪開關可將其設為預設',
     pick: '從地圖取用要畫的內容',
     brush: '縮小、放大畫筆',
     place: '放置：單個，畫筆',
@@ -50,7 +50,8 @@ export const help = {
   how: '運作方式',
   notes: {
     stroke: '畫筆一筆就是一步復原。',
-    saved: '「{library}」中的地圖會自動儲存，也在遊戲的地圖列表裡。',
+    saved:
+      '「{library}」中的地圖在遊戲的地圖列表裡，只要頂欄儲存狀態下方勾選了「自動儲存」，它就會自動儲存。',
     firstSave: '新地圖或遊戲地圖的副本在第一次 {save} 時進入那裡。',
     play: '「{play}」不儲存任何東西；只有「{confirm}」才儲存。',
     check: '「{check}」列出阻止遊戲的問題。點擊一行即可前往修正。',

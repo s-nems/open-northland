@@ -47,9 +47,9 @@ export const shell = {
   play,
   save,
   help: 'Hilfe: Tastenkürzel (F1)',
-  splitter: 'Panel width',
+  splitter: 'Breite des Panels',
   splitterTip:
-    'Drag to change the width of the panel. The arrow keys change it too, and a double click or Enter puts the default back',
+    'Ziehen, um die Breite des Panels zu ändern. Die Pfeiltasten ändern sie auch, ein Doppelklick oder Enter stellt die Standardbreite wieder her',
   undo: 'Rückgängig',
   redo: 'Wiederholen',
   nothingToUndo: 'Nichts rückgängig zu machen',
@@ -94,15 +94,15 @@ export const shell = {
     cancels: 'bricht ab',
     opensObject: 'öffnet das angeklickte Objekt in Objekte',
     toPointer: 'kehrt zum Zeiger zurück',
-    wheelSizes: 'brush size (zooms with Alt)',
-    wheelZooms: 'zooms (brush size with Alt)',
+    wheelSizes: 'Pinselgröße (zoomt mit Alt)',
+    wheelZooms: 'zoomt (mit Alt Pinselgröße)',
   },
   wheel: {
-    name: 'Wheel: zoom | brush size',
+    name: 'Mausrad: Zoom | Pinselgröße',
     zooms:
-      'The wheel over the map zooms. Click to make it change the brush size while a tool has a brush. With Alt the wheel does the other',
+      'Das Mausrad über der Karte zoomt. Klicke, damit es die Pinselgröße ändert, solange ein Werkzeug einen Pinsel hat. Mit Alt tut das Mausrad das jeweils andere',
     sizes:
-      'The wheel over the map changes the brush size while a tool has a brush, and zooms without one. Click to make it always zoom. With Alt the wheel does the other',
+      'Das Mausrad über der Karte ändert die Pinselgröße, solange ein Werkzeug einen Pinsel hat, und zoomt ohne Pinsel. Klicke, damit es immer zoomt. Mit Alt tut das Mausrad das jeweils andere',
   },
   menu: {
     open: 'Menü (Esc, wenn nichts gewählt ist)',
@@ -219,7 +219,7 @@ export const shell = {
   minimapHide: 'Minikarte ausblenden',
   minimapShow: 'Minikarte einblenden',
   minimapSize: {
-    tip: 'Minimap size: {size}. Click for {next}',
-    sizes: { s: 'small', m: 'medium', l: 'large' },
+    tip: 'Größe der Minikarte: {size}. Klick: {next}',
+    sizes: { s: 'klein', m: 'mittel', l: 'groß' },
   },
 } as const satisfies EditorMessages['shell'];

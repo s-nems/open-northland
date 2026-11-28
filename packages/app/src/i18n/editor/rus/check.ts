@@ -129,7 +129,7 @@ export const check = {
       offerAtNoComputer:
         'У игрока {seat} ({seatName}) есть торговые предложения, но игра торгует только в зданиях игроков, которыми управляет компьютер: эти предложения не работают.',
       foreignBuildings:
-        "Player {seat} ({seatName}) owns buildings of another tribe ({buildings}). The game stands them and its people work in them, but with the professions' progression on, as it is by default, the player cannot upgrade them.",
+        'Игроку {seat} ({seatName}) принадлежат здания другого племени ({buildings}). Игра их ставит, и его люди в них работают, но при включённом «Развитии профессий», как по умолчанию, игрок не сможет их улучшить.',
       keptLobbyRows: {
         one: '{count} строка настроек комнаты перенесена из оригинала без изменений: редактор её не показывает и не меняет.',
         few: '{count} строки настроек комнаты перенесены из оригинала без изменений: редактор их не показывает и не меняет.',
@@ -276,9 +276,9 @@ export const check = {
         many: '{count} юнитов стоят на воде или на земле, по которой нельзя ходить: в игре они застрянут.',
       },
       ignoredLink: {
-        one: '{count} person has a home or workplace the game ignores: another trade, another player, a full or unknown building.',
-        few: '{count} people have a home or workplace the game ignores: another trade, another player, a full or unknown building.',
-        many: '{count} people have a home or workplace the game ignores: another trade, another player, a full or unknown building.',
+        one: '{count} человек имеет дом или работу, которые игра пропустит: другая профессия, другой игрок, заполненное или неизвестное здание.',
+        few: '{count} человека имеют дом или работу, которые игра пропустит: другая профессия, другой игрок, заполненное или неизвестное здание.',
+        many: '{count} человек имеют дом или работу, которые игра пропустит: другая профессия, другой игрок, заполненное или неизвестное здание.',
       },
       houseInWater: {
         one: '{count} здание стоит в воде или выходит в неё дверью: игра его не поставит.',

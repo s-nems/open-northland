@@ -27,8 +27,8 @@ export const help = {
     flat: 'flache Bodenansicht',
     use: 'benutzt das Werkzeug',
     putDown: 'bricht ab, legt das Werkzeug weg',
-    opposite: "the left's opposite: lowers, removes road or objects",
-    wheelBrush: 'brush size; the wheel toggle on the bottom bar makes it the default',
+    opposite: 'das Gegenteil der linken: senkt ab, entfernt Straße oder Objekte',
+    wheelBrush: 'Pinselgröße; dauerhaft: Mausrad-Schalter in der unteren Leiste',
     pick: 'nimmt von der Karte, was gemalt wird',
     brush: 'kleinerer, größerer Pinsel',
     place: 'Platzieren: einzeln, mit dem Pinsel',
@@ -50,7 +50,8 @@ export const help = {
   how: 'So funktioniert es',
   notes: {
     stroke: 'Ein Pinselstrich ist ein Schritt zum Rückgängigmachen.',
-    saved: 'Eine Karte in „{library}“ speichert sich selbst und steht in der Kartenliste des Spiels.',
+    saved:
+      'Eine Karte in „{library}“ steht in der Kartenliste des Spiels und speichert sich selbst, solange beim Speicherstand in der oberen Leiste „Automatisch speichern“ angehakt ist.',
     firstSave: 'Eine neue Karte oder die Kopie einer Spielkarte kommt dort beim ersten {save} hin.',
     play: '„{play}“ speichert nichts; erst „{confirm}“ speichert.',
     check: '„{check}“ zeigt, was das Spiel blockiert. Ein Klick auf eine Zeile führt zur Korrektur.',

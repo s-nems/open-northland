@@ -146,12 +146,12 @@ export const recipes = {
     shortest:
       '攻击波最短每隔 {time} 来一次：一小时内每波 {men} 人的所有攻击波，总人数必须在地图能容纳的单位数之内。',
     tooMany: '每一波最多 {max} 人。',
-    arming: 'Armament',
-    addArming: 'Give an item',
-    removeArming: 'Take away: {name}',
+    arming: '武装',
+    addArming: '给予物品',
+    removeArming: '收回：{name}',
     armingNote:
-      'Each item is an “equip group” line right after these men come, who then march in a group of their own. A weapon changes a soldier’s class, as in the game.',
-    armedGroup: 'Wave: {job}',
+      '每件物品都是这些人出现后紧接着的一行“给群组装备”，他们随后以单独的群组行进。武器会改变士兵的类别，与游戏中一致。',
+    armedGroup: '攻击波：{job}',
     parts: { attacker: '谁进攻', troops: '部队', spawn: '出现地点', target: '前往地点' },
   },
   objective: {

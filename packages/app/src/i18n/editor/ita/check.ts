@@ -128,7 +128,7 @@ export const check = {
       offerAtNoComputer:
         'Il giocatore {seat} ({seatName}) ha offerte commerciali, ma il gioco commercia solo negli edifici dei giocatori guidati dal computer: queste offerte non funzionano.',
       foreignBuildings:
-        "Player {seat} ({seatName}) owns buildings of another tribe ({buildings}). The game stands them and its people work in them, but with the professions' progression on, as it is by default, the player cannot upgrade them.",
+        "Il giocatore {seat} ({seatName}) possiede edifici di un'altra tribù ({buildings}). Il gioco li posa e la sua gente ci lavora, ma con lo «Sviluppo delle professioni» attivo, come di norma, il giocatore non può ampliarli.",
       keptLobbyRows: {
         one: "{count} riga delle impostazioni della stanza è arrivata dall'originale senza modifiche: l'editor non la mostra né la cambia.",
         few: "{count} righe delle impostazioni della stanza sono arrivate dall'originale senza modifiche: l'editor non le mostra né le cambia.",
@@ -275,9 +275,9 @@ export const check = {
         many: "{count} unità stanno sull'acqua o su un terreno dove non si cammina: nella partita restano bloccate.",
       },
       ignoredLink: {
-        one: '{count} person has a home or workplace the game ignores: another trade, another player, a full or unknown building.',
-        few: '{count} people have a home or workplace the game ignores: another trade, another player, a full or unknown building.',
-        many: '{count} people have a home or workplace the game ignores: another trade, another player, a full or unknown building.',
+        one: '{count} persona ha una casa o un lavoro che il gioco ignora: altra professione, altro giocatore, edificio pieno o sconosciuto.',
+        few: '{count} persone hanno una casa o un lavoro che il gioco ignora: altra professione, altro giocatore, edificio pieno o sconosciuto.',
+        many: '{count} persone hanno una casa o un lavoro che il gioco ignora: altra professione, altro giocatore, edificio pieno o sconosciuto.',
       },
       houseInWater: {
         one: "{count} edificio sta nell'acqua o vi ha la porta: il gioco non lo posa.",

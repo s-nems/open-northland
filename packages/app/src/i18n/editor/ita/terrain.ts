@@ -40,9 +40,9 @@ export const terrain = {
   tools: {
     pointer: {
       name: 'Puntatore',
-      tip: 'Il cursore normale, a cui il tasto destro o Esc torna da ogni strumento: non dipinge nulla, un clic su un oggetto lo apre in «Oggetti»',
+      tip: 'Il cursore normale, a cui Esc torna da ogni strumento: non dipinge nulla, un clic su un oggetto lo apre in «Oggetti»',
       mouse: 'un clic su un oggetto lo apre in «Oggetti»',
-      note: 'Il puntatore non cambia nulla. Scegli uno strumento qui sopra per dipingere o modellare; Esc o il tasto destro torna qui.',
+      note: 'Il puntatore non cambia nulla. Scegli uno strumento qui sopra per dipingere o modellare; Esc torna qui.',
     },
     ground: {
       name: 'Suolo',
@@ -65,13 +65,13 @@ export const terrain = {
       mouse: 'sceglie una casella',
     },
     height: {
-      name: 'Height',
-      tip: 'Raises or lowers the terrain under the brush: the left button does what the options say, the right button the opposite. Water rises with the land and stays water; lowering makes no water',
-      mouse: 'raises or lowers terrain',
+      name: 'Altezza',
+      tip: "Alza o abbassa il terreno sotto il pennello: il tasto sinistro fa ciò che dicono le opzioni, il destro l'opposto. L'acqua sale con la terra e resta acqua; abbassare non crea acqua",
+      mouse: 'alza o abbassa il terreno',
     },
     smooth: {
       name: 'Leviga',
-      tip: 'Evens out the terrain under the brush, to flat ground or to one even slope, under water too',
+      tip: "Livella il terreno sotto il pennello, in piano o in un pendio uniforme, anche sott'acqua",
       mouse: 'leviga il terreno',
     },
     level: {
@@ -91,7 +91,7 @@ export const terrain = {
     },
     noise: {
       name: 'Irregolarità',
-      tip: 'Raises and lowers the terrain under the brush into random bumps, water too. A held brush keeps taking a new pattern, so the ground grows rougher',
+      tip: "Alza e abbassa il terreno sotto il pennello in irregolarità casuali, anche l'acqua. Tenuto premuto, il pennello prende di continuo un nuovo motivo, così il terreno diventa sempre più irregolare",
       mouse: 'crea irregolarità',
     },
     weather: {
@@ -126,11 +126,11 @@ export const terrain = {
   strength: 'Forza',
   strengthTip: "Quanto un colpo di pennello cambia l'altezza",
   lift: {
-    label: 'Left button',
-    tip: 'What the left button does; the right button does the opposite',
-    raise: 'raises',
-    lower: 'lowers',
-    mouse: { raise: 'raises terrain', lower: 'lowers terrain' },
+    label: 'Tasto sinistro',
+    tip: "Cosa fa il tasto sinistro; il destro fa l'opposto",
+    raise: 'alza',
+    lower: 'abbassa',
+    mouse: { raise: 'alza il terreno', lower: 'abbassa il terreno' },
   },
   height: 'Altezza',
   heightTip: "L'altezza che il pennello imposta: da {min} a {max}",
@@ -168,10 +168,10 @@ export const terrain = {
   heightExact: 'Altezza come numero',
   heightRefused: "L'altezza è un numero intero da {min} a {max}.",
   smooth: {
-    label: 'Smooths',
-    tip: 'To the mean: the heights under the brush move toward their mean, and the ground goes flat. To a plane: they move toward the plane that fits them best, so the ground becomes one even slope and keeps its general tilt',
-    mean: 'To the mean',
-    plane: 'To a plane',
+    label: 'Leviga',
+    tip: 'Alla media: le altezze sotto il pennello si avvicinano alla loro media e il terreno diventa piano. Al piano: si avvicinano al piano che meglio si adatta a loro, così il terreno diventa un pendio uniforme e conserva la sua inclinazione generale',
+    mean: 'Alla media',
+    plane: 'Al piano',
   },
   strokeCancelled: 'Pennellata annullata: la mappa è come prima.',
   tint: {
@@ -528,10 +528,10 @@ export const terrain = {
         fish: 'banchi di pesci',
         effects: 'effetti',
         other: 'altri oggetti',
-        buildings: 'buildings',
-        people: 'people',
-        vehicles: 'vehicles',
-        signposts: 'signposts',
+        buildings: 'edifici',
+        people: 'persone',
+        vehicles: 'veicoli',
+        signposts: 'cartelli indicatori',
       },
       start: 'la partenza del giocatore {seat} ({name}): il suo quartier generale sta nella parte tagliata',
       links: 'legami delle unità che restano (casa, lavoro, equipaggio, famiglia)',

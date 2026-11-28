@@ -153,12 +153,12 @@ export const recipes = {
     shortest:
       'Волны приходят не чаще, чем раз в {time}: час волн по {men} человек должен уместиться в число юнитов, которое вмещает карта.',
     tooMany: 'Волна приводит не больше {max} человек.',
-    arming: 'Armament',
-    addArming: 'Give an item',
-    removeArming: 'Take away: {name}',
+    arming: 'Вооружение',
+    addArming: 'Выдать предмет',
+    removeArming: 'Забрать: {name}',
     armingNote:
-      'Each item is an “equip group” line right after these men come, who then march in a group of their own. A weapon changes a soldier’s class, as in the game.',
-    armedGroup: 'Wave: {job}',
+      'Каждый предмет становится строкой «выдай группе снаряжение» сразу после появления этих людей, которые затем идут отдельной группой. Оружие меняет класс солдата, как в игре.',
+    armedGroup: 'Волна: {job}',
     parts: { attacker: 'кто атакует', troops: 'войско', spawn: 'где появляется', target: 'куда идёт' },
   },
   objective: {

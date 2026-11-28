@@ -146,12 +146,12 @@ export const recipes = {
     shortest:
       '攻擊波最短每隔 {time} 來一次：一小時內每波 {men} 人的所有攻擊波，總人數必須在地圖能容納的單位數之內。',
     tooMany: '每一波最多 {max} 人。',
-    arming: 'Armament',
-    addArming: 'Give an item',
-    removeArming: 'Take away: {name}',
+    arming: '武裝',
+    addArming: '給予物品',
+    removeArming: '收回：{name}',
     armingNote:
-      'Each item is an “equip group” line right after these men come, who then march in a group of their own. A weapon changes a soldier’s class, as in the game.',
-    armedGroup: 'Wave: {job}',
+      '每件物品都是這些人出現後緊接著的一行「給群組裝備」，他們隨後以單獨的群組行進。武器會改變士兵的類別，與遊戲中一致。',
+    armedGroup: '攻擊波：{job}',
     parts: { attacker: '誰進攻', troops: '部隊', spawn: '出現地點', target: '前往地點' },
   },
   objective: {

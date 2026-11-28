@@ -135,7 +135,7 @@ export const check = {
       offerAtNoComputer:
         'Spieler {seat} ({seatName}) hat Handelsangebote, aber das Spiel handelt nur in Gebäuden von Spielern, die der Computer steuert: Diese Angebote wirken nicht.',
       foreignBuildings:
-        "Player {seat} ({seatName}) owns buildings of another tribe ({buildings}). The game stands them and its people work in them, but with the professions' progression on, as it is by default, the player cannot upgrade them.",
+        'Spieler {seat} ({seatName}) besitzt Gebäude eines anderen Stammes ({buildings}). Das Spiel stellt sie auf, und seine Leute arbeiten darin, aber bei eingeschalteter „Berufsentwicklung“, wie standardmäßig, kann der Spieler sie nicht ausbauen.',
       keptLobbyRows: {
         one: '{count} Zeile der Raumeinstellungen kam unverändert aus dem Original: Der Editor zeigt und ändert sie nicht.',
         few: '{count} Zeilen der Raumeinstellungen kamen unverändert aus dem Original: Der Editor zeigt und ändert sie nicht.',
@@ -282,9 +282,9 @@ export const check = {
         many: '{count} Einheiten stehen auf Wasser oder auf Gelände, das niemand begehen kann: Sie bleiben im Spiel stecken.',
       },
       ignoredLink: {
-        one: '{count} person has a home or workplace the game ignores: another trade, another player, a full or unknown building.',
-        few: '{count} people have a home or workplace the game ignores: another trade, another player, a full or unknown building.',
-        many: '{count} people have a home or workplace the game ignores: another trade, another player, a full or unknown building.',
+        one: '{count} Person hat ein Zuhause oder einen Arbeitsplatz, die das Spiel ignoriert: anderer Beruf, anderer Spieler, volles oder unbekanntes Gebäude.',
+        few: '{count} Personen haben ein Zuhause oder einen Arbeitsplatz, die das Spiel ignoriert: anderer Beruf, anderer Spieler, volles oder unbekanntes Gebäude.',
+        many: '{count} Personen haben ein Zuhause oder einen Arbeitsplatz, die das Spiel ignoriert: anderer Beruf, anderer Spieler, volles oder unbekanntes Gebäude.',
       },
       houseInWater: {
         one: '{count} Gebäude steht im Wasser oder hat dort seine Tür: Das Spiel setzt es nicht.',

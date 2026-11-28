@@ -45,7 +45,7 @@ export const addons = {
     offToast: 'Дополнение «{name}» выключено. Редактор помнит его настройки, пока вы его не закроете.',
     switchLabel: 'Включить дополнение «{name}»',
     toPlayers: 'Перейти к этапу «Игроки»',
-    coordinatesHint: 'Read coordinates in the "Position" field of the bottom bar while pointing at the map.',
+    coordinatesHint: 'Координаты видны в поле «Позиция» на нижней панели, пока курсор наведён на карту.',
     unset: {
       text: 'не задано',
       tip: 'Редактор пока вписал сюда значение: поставьте точку туда, где она должна быть.',

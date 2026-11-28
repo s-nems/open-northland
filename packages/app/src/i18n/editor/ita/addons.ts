@@ -48,7 +48,8 @@ export const addons = {
     offToast: "Aggiunta «{name}» disattivata. L'editor ricorda le sue impostazioni finché non lo chiudi.",
     switchLabel: "Attiva l'aggiunta «{name}»",
     toPlayers: 'Vai alla fase Giocatori',
-    coordinatesHint: 'Read coordinates in the "Position" field of the bottom bar while pointing at the map.',
+    coordinatesHint:
+      'Leggi le coordinate nel campo «Posizione» della barra in basso mentre punti sulla mappa.',
     unset: {
       text: 'da impostare',
       tip: "L'editor ha messo qui un valore provvisorio: imposta il punto dove deve stare.",

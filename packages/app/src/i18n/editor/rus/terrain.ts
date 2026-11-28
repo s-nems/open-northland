@@ -40,9 +40,9 @@ export const terrain = {
   tools: {
     pointer: {
       name: 'Указатель',
-      tip: 'Обычный курсор, к которому правая кнопка или Esc возвращает с любого инструмента: ничего не рисует, щелчок по объекту открывает его в «Объектах»',
+      tip: 'Обычный курсор, к которому Esc возвращает с любого инструмента: ничего не рисует, щелчок по объекту открывает его в «Объектах»',
       mouse: 'щелчок по объекту открывает его в «Объектах»',
-      note: 'Указатель ничего не меняет. Выбери инструмент выше, чтобы рисовать или лепить рельеф; Esc или правая кнопка вернёт сюда.',
+      note: 'Указатель ничего не меняет. Выбери инструмент выше, чтобы рисовать или лепить рельеф; Esc вернёт сюда.',
     },
     ground: {
       name: 'Почва',
@@ -65,13 +65,13 @@ export const terrain = {
       mouse: 'выбирает клетку',
     },
     height: {
-      name: 'Height',
-      tip: 'Raises or lowers the terrain under the brush: the left button does what the options say, the right button the opposite. Water rises with the land and stays water; lowering makes no water',
-      mouse: 'raises or lowers terrain',
+      name: 'Высота',
+      tip: 'Поднимает или опускает местность под кистью: левая кнопка делает то, что выбрано в настройках, правая наоборот. Вода поднимается вместе с сушей и остаётся водой, а опускание воду не создаёт',
+      mouse: 'поднимает или опускает местность',
     },
     smooth: {
       name: 'Сгладить',
-      tip: 'Evens out the terrain under the brush, to flat ground or to one even slope, under water too',
+      tip: 'Выравнивает местность под кистью до ровной площадки или ровного склона, в том числе под водой',
       mouse: 'сглаживает местность',
     },
     level: {
@@ -91,7 +91,7 @@ export const terrain = {
     },
     noise: {
       name: 'Неровности',
-      tip: 'Raises and lowers the terrain under the brush into random bumps, water too. A held brush keeps taking a new pattern, so the ground grows rougher',
+      tip: 'Поднимает и опускает местность под кистью случайными неровностями, воду тоже. Удерживаемая кисть то и дело берёт новый узор, и местность становится всё неровнее',
       mouse: 'делает неровности',
     },
     weather: {
@@ -126,11 +126,11 @@ export const terrain = {
   strength: 'Сила',
   strengthTip: 'Насколько сильно одно касание кисти меняет высоту',
   lift: {
-    label: 'Left button',
-    tip: 'What the left button does; the right button does the opposite',
-    raise: 'raises',
-    lower: 'lowers',
-    mouse: { raise: 'raises terrain', lower: 'lowers terrain' },
+    label: 'Левая кнопка',
+    tip: 'Что делает левая кнопка; правая делает обратное',
+    raise: 'поднимает',
+    lower: 'опускает',
+    mouse: { raise: 'поднимает местность', lower: 'опускает местность' },
   },
   height: 'Высота',
   heightTip: 'Высота, которую задаёт кисть: от {min} до {max}',
@@ -168,10 +168,10 @@ export const terrain = {
   heightExact: 'Высота числом',
   heightRefused: 'Высота: целое число от {min} до {max}.',
   smooth: {
-    label: 'Smooths',
-    tip: 'To the mean: the heights under the brush move toward their mean, and the ground goes flat. To a plane: they move toward the plane that fits them best, so the ground becomes one even slope and keeps its general tilt',
-    mean: 'To the mean',
-    plane: 'To a plane',
+    label: 'Сглаживает',
+    tip: 'К среднему: высоты под кистью приближаются к своему среднему, и местность становится ровной. К плоскости: они приближаются к плоскости, которая лучше всего к ним подходит, и местность становится ровным склоном, сохраняя общий наклон',
+    mean: 'К среднему',
+    plane: 'К плоскости',
   },
   strokeCancelled: 'Мазок отменён: карта такая же, как до него.',
   tint: {
@@ -525,10 +525,10 @@ export const terrain = {
         fish: 'косяки рыбы',
         effects: 'эффекты',
         other: 'другие объекты',
-        buildings: 'buildings',
-        people: 'people',
-        vehicles: 'vehicles',
-        signposts: 'signposts',
+        buildings: 'здания',
+        people: 'люди',
+        vehicles: 'машины',
+        signposts: 'знаки',
       },
       start: 'старт игрока {seat} ({name}): его штаб стоит в обрезаемой части',
       links: 'связи оставшихся юнитов (дом, работа, экипаж, семья)',

@@ -27,8 +27,8 @@ export const help = {
     flat: 'vista piatta del suolo',
     use: 'usa lo strumento',
     putDown: 'annulla, posa lo strumento',
-    opposite: "the left's opposite: lowers, removes road or objects",
-    wheelBrush: 'brush size; the wheel toggle on the bottom bar makes it the default',
+    opposite: "l'opposto del sinistro: abbassa, toglie strada o oggetti",
+    wheelBrush: 'dimensione del pennello; in modo fisso: interruttore della rotellina nella barra in basso',
     pick: 'preleva dalla mappa cosa dipingere',
     brush: 'pennello più piccolo, più grande',
     place: 'Posiziona: singolo, a pennello',
@@ -50,7 +50,8 @@ export const help = {
   how: 'Come funziona',
   notes: {
     stroke: 'Una pennellata è un passo di annullamento.',
-    saved: 'Una mappa in "{library}" si salva da sola ed è nell\'elenco mappe del gioco.',
+    saved:
+      'Una mappa in "{library}" è nell\'elenco mappe del gioco e si salva da sola finché "Salvataggio automatico" è spuntato sotto lo stato del salvataggio nella barra in alto.',
     firstSave: 'Una mappa nuova o la copia di una mappa del gioco ci arriva al primo {save}.',
     play: '"{play}" non salva nulla; salva solo "{confirm}".',
     check: '"{check}" elenca cosa blocca il gioco. Un clic su una riga porta alla correzione.',

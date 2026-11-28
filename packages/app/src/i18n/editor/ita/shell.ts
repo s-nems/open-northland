@@ -46,9 +46,9 @@ export const shell = {
   play,
   save,
   help: 'Aiuto: scorciatoie (F1)',
-  splitter: 'Panel width',
+  splitter: 'Larghezza del pannello',
   splitterTip:
-    'Drag to change the width of the panel. The arrow keys change it too, and a double click or Enter puts the default back',
+    'Trascina per cambiare la larghezza del pannello. Anche i tasti freccia la cambiano, e un doppio clic o Invio ripristina quella predefinita',
   undo: 'Annulla',
   redo: 'Ripeti',
   nothingToUndo: 'Niente da annullare',
@@ -93,15 +93,15 @@ export const shell = {
     cancels: 'annulla',
     opensObject: "apre l'oggetto cliccato in Oggetti",
     toPointer: 'torna al puntatore',
-    wheelSizes: 'brush size (zooms with Alt)',
-    wheelZooms: 'zooms (brush size with Alt)',
+    wheelSizes: 'dimensione del pennello (con Alt ingrandisce)',
+    wheelZooms: 'ingrandisce (con Alt dimensione del pennello)',
   },
   wheel: {
-    name: 'Wheel: zoom | brush size',
+    name: 'Rotellina: zoom | dimensione del pennello',
     zooms:
-      'The wheel over the map zooms. Click to make it change the brush size while a tool has a brush. With Alt the wheel does the other',
+      "La rotellina sopra la mappa ingrandisce. Fai clic perché cambi la dimensione del pennello quando uno strumento ha un pennello. Con Alt la rotellina fa l'altra cosa",
     sizes:
-      'The wheel over the map changes the brush size while a tool has a brush, and zooms without one. Click to make it always zoom. With Alt the wheel does the other',
+      "La rotellina sopra la mappa cambia la dimensione del pennello quando uno strumento ha un pennello, e senza pennello ingrandisce. Fai clic perché ingrandisca sempre. Con Alt la rotellina fa l'altra cosa",
   },
   menu: {
     open: 'Menu (Esc, quando non è scelto nulla)',
@@ -220,7 +220,7 @@ export const shell = {
   minimapHide: 'Nascondi la minimappa',
   minimapShow: 'Mostra la minimappa',
   minimapSize: {
-    tip: 'Minimap size: {size}. Click for {next}',
-    sizes: { s: 'small', m: 'medium', l: 'large' },
+    tip: 'Dimensione della minimappa: {size}. Clic: {next}',
+    sizes: { s: 'piccola', m: 'media', l: 'grande' },
   },
 } as const satisfies EditorMessages['shell'];

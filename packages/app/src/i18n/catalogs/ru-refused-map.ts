@@ -59,8 +59,9 @@ export const ruRefusedMap = {
     name: '«{name}»',
     moreNames: '{names} и ещё {count}',
     missingHouseLevel: 'Карта использует здание «{name}» на уровне {level}, которого нет в этой версии игры.',
-    unfitEquipment: 'A person of the job “{job}” holds “{good}”, which that job cannot hold in that place.',
-    notEquipment: 'A rule gives people “{good}”, which no slot of their equipment takes.',
+    unfitEquipment:
+      'У человека с профессией «{job}» есть «{good}», а эта профессия не может носить такое в этой ячейке.',
+    notEquipment: 'Правило выдаёт людям «{good}», а это не подходит ни к одной ячейке снаряжения.',
     offMap: 'Что-то на карте стоит за её краем.',
     unlistedModuleSeat: 'Дополнение карты указывает игрока {seat}, которого на карте нет.',
     pageTextTooLong: 'Текст страницы брифинга слишком длинный.',

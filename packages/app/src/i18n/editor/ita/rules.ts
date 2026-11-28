@@ -301,7 +301,7 @@ export const rules = {
     numberTip: "Posto nell'ordine dei controlli",
     label: 'Nome della regola',
     labelTip: "Lo vede solo l'autore. Nello script: debuginfo",
-    labelPlaceholder: 'Type a rule name',
+    labelPlaceholder: 'Scrivi il nome della regola',
     up: 'Sposta su',
     upTip: 'Su nella cartella: la regola viene controllata prima',
     down: 'Sposta giù',
@@ -784,7 +784,7 @@ export const rules = {
       RemoveAnimals: 'il gruppo di animali {animals} sparisce dalla mappa',
       ChangeHumanObjectIdInArea:
         "le persone del giocatore {player} nell'area {area} entrano nel gruppo {people}",
-      EquipHumans: 'equip group {people} with: {good}',
+      EquipHumans: 'equipaggia il gruppo {people} con: {good}',
       HealHumansInArea: "cura tutti nell'area {area}",
       ClearTribute: 'ritira il tributo {tribute}',
       SetGuiMarker: 'metti il segnalino {marker} nel punto {point}',
@@ -1074,7 +1074,7 @@ export const rules = {
       results: {
         ActivateMission: 'attiva avvia',
         DeactivateMission: 'disattiva ferma',
-        EquipHumans: 'equip arm gear equipment armour weapon potion amulet mead shoes',
+        EquipHumans: 'equipaggia arma equipaggiamento armatura pozione amuleto idromele scarpe',
         SetHumanX: 'crea guerrieri esercito rinforzi soldati',
         SendHuman: 'marcia attacco vai manda',
         MoveHuman: 'teletrasporto',
