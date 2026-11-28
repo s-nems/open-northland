@@ -14,9 +14,10 @@ export const TRANSLATE_MODELS_PARAM = 'translate-models';
 
 /** `?translate-models=` first, then the build's `ON_TRANSLATE_MODEL_URL`, then the production server.
  *  Dev and tests point the override at a local copy of the pack. */
-export function translateModelBaseUrl(search: string = window.location.search): string {
+export function translateModelBaseUrl(search?: string): string {
+  const query = search ?? (typeof window === 'undefined' ? '' : window.location.search);
   return (
-    apiBase(new URLSearchParams(search).get(TRANSLATE_MODELS_PARAM)) ??
+    apiBase(new URLSearchParams(query).get(TRANSLATE_MODELS_PARAM)) ??
     apiBase(typeof __TRANSLATE_MODEL_URL__ === 'string' ? __TRANSLATE_MODEL_URL__ : null) ??
     DEFAULT_TRANSLATE_MODEL_URL
   );

@@ -1,3 +1,4 @@
+import { diag } from '../../diag/index.js';
 import { completed, openDb } from '../../view/runtime/save-load/idb.js';
 import type { ModelFile } from './model-files.js';
 import { translateModelBaseUrl } from './model-url.js';
@@ -57,12 +58,20 @@ async function decompressed(download: Promise<Response>): Promise<ArrayBuffer> {
 
 /**
  * The verified uncompressed bytes of one pinned file, from the cache or a verified download. A file
- * whose content hashes to something else never lands in the cache and never reaches the engine.
+ * whose content hashes to something else never lands in the cache and never reaches the engine. The
+ * cache is a pure accelerator: a store that fails to open, read or write — private browsing, quota,
+ * a blocked database — acts as a miss or a dropped write, never as a failed translation.
  */
 export async function fetchModelFile(file: ModelFile): Promise<ArrayBuffer> {
   const key = fileKey(file);
-  const request = await inDb('readonly', (txn) => txn.objectStore(FILES).get(key));
-  const cached = request.result as ArrayBuffer | undefined;
+  let cached: ArrayBuffer | undefined;
+  try {
+    const request = await inDb('readonly', (txn) => txn.objectStore(FILES).get(key));
+    cached = request.result as ArrayBuffer | undefined;
+  } catch (error) {
+    diag.warn('translate', `reading the model cache failed, downloading instead: ${String(error)}`);
+    cached = undefined;
+  }
   if (cached !== undefined && cached.byteLength === file.bytes) return cached;
   const url = `${translateModelBaseUrl()}/${file.sha256}.gz`;
   const bytes = await decompressed(fetch(url, { credentials: 'omit' }));
@@ -73,6 +82,10 @@ export async function fetchModelFile(file: ModelFile): Promise<ArrayBuffer> {
   if (sha256 !== file.sha256) {
     throw new Error(`${file.name}: sha-256 ${sha256.slice(0, 16)}…, expected ${file.sha256.slice(0, 16)}…`);
   }
-  await inDb('readwrite', (txn) => txn.objectStore(FILES).put(bytes, key));
+  try {
+    await inDb('readwrite', (txn) => txn.objectStore(FILES).put(bytes, key));
+  } catch (error) {
+    diag.warn('translate', `caching a model file failed, re-downloading next game: ${String(error)}`);
+  }
   return bytes;
 }
