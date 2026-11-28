@@ -42,6 +42,7 @@ export {
   OBJECT_CATEGORIES,
   type ObjectCategory,
   placeLandscapeObject,
+  unitCategory,
 } from './landscape.js';
 export {
   freePosts,

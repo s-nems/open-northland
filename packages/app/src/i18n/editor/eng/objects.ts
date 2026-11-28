@@ -39,11 +39,18 @@ export const objects = {
       tip: 'Chests, crops, decor, blockers, walls and gates.',
       words: 'other',
     },
-    owned: {
-      label: 'Buildings and people',
-      tip: 'Buildings, people, vehicles and signposts of the players.',
-      words: 'building house people settler vehicle ship signpost',
+    buildings: {
+      label: 'Buildings',
+      tip: "The players' buildings.",
+      words: 'building house hut workshop',
     },
+    people: {
+      label: 'People',
+      tip: "The players' people: children, women, men, trades and soldiers.",
+      words: 'people person settler soldier',
+    },
+    vehicles: { label: 'Vehicles', tip: "The players' carts and ships.", words: 'vehicle cart ship boat' },
+    signposts: { label: 'Signposts', tip: "The players' signposts.", words: 'signpost sign road' },
   },
   recent: 'Recent',
   recentNone: 'nothing yet',
@@ -88,11 +95,10 @@ export const objects = {
     fish: { one: '{count} shoal', few: '{count} shoals', many: '{count} shoals' },
     effects: { one: '{count} effect', few: '{count} effects', many: '{count} effects' },
     other: { one: '{count} other object', few: '{count} other objects', many: '{count} other objects' },
-    owned: {
-      one: '{count} building or person',
-      few: '{count} buildings and people',
-      many: '{count} buildings and people',
-    },
+    buildings: { one: '{count} building', few: '{count} buildings', many: '{count} buildings' },
+    people: { one: '{count} person', few: '{count} people', many: '{count} people' },
+    vehicles: { one: '{count} vehicle', few: '{count} vehicles', many: '{count} vehicles' },
+    signposts: { one: '{count} signpost', few: '{count} signposts', many: '{count} signposts' },
   },
   hidden: {
     line: 'Hidden: {objects} of closed player {seat}. The game does not create them.',
@@ -103,7 +109,7 @@ export const objects = {
     filter: 'What the eraser removes',
     all: 'Everything',
     allTip:
-      'Everything under the eraser: plants, rocks, deposits, animals, fish, effects, the rest, and buildings and people.',
+      'Everything under the eraser: plants, rocks, deposits, animals, fish, effects, the rest, buildings, people, vehicles and signposts.',
     size: 'Eraser size',
     sizeTip: 'Make the eraser smaller or larger: [ and ]',
     note: 'Removes the objects under the eraser and leaves the ground alone. One stroke is one undo step. For objects of a rule’s group and for their links the eraser asks first.',
@@ -550,12 +556,6 @@ export const objects = {
     plants: 'Plants',
     bridges: 'Bridges and harbours',
     ruins: 'Ruins and rubble',
-  },
-  ownedGroups: {
-    building: 'Buildings',
-    person: 'People',
-    vehicle: 'Vehicles',
-    signpost: 'Signposts',
   },
   showAll: 'Show all',
   showAllTip:

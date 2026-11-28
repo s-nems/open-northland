@@ -6,9 +6,11 @@ import { testContent } from '../../../../../../sim/test/fixtures/content.js';
 import type { UiString } from '../../../../../src/content/gui/gfx.js';
 import type { ContentIr } from '../../../../../src/content/ir/rows.js';
 import {
+  categoryOf,
   defaultLevel,
   type LandscapeEntry,
   objectCatalogue,
+  ownedEntries,
   searchCatalogue,
   unitEntries,
 } from '../../../../../src/entries/editor/stages/objects/catalogue.js';
@@ -335,5 +337,25 @@ describe('the objects catalogue', () => {
       'shoal',
     ]);
     expect(searchCatalogue(offered, 'animals').byCategory).toHaveLength(2);
+  });
+
+  it('files each unit a seat owns under its own category, which search finds it by', () => {
+    const owned = ownedEntries(
+      {
+        buildings: [{ slug: 'home', name: 'Dom' }],
+        people: [{ slug: 'woman', name: 'Kobieta' }],
+        vehicles: [{ slug: 'cart', name: 'Wóz' }],
+        signpost: 'Drogowskaz',
+      },
+      WORDS,
+      'pl',
+    );
+    expect(owned.map((entry) => [entry.label, categoryOf(entry)])).toEqual([
+      ['Dom', 'buildings'],
+      ['Kobieta', 'people'],
+      ['Wóz', 'vehicles'],
+      ['Drogowskaz', 'signposts'],
+    ]);
+    expect(searchCatalogue(owned, 'vehicles').byCategory.map((entry) => entry.label)).toEqual(['Wóz']);
   });
 });

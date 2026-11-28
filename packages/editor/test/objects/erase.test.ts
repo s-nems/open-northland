@@ -89,9 +89,13 @@ describe('the eraser', () => {
     const animals = eraserMarks(model.main, KINDS, 'animals', NO_BUILDING);
     animals.mark(covered);
     expect([...animals.marked.units]).toEqual(['u9']);
-    const owned = eraserMarks(model.main, KINDS, 'owned', NO_BUILDING);
-    owned.mark(covered);
-    expect([...owned.marked.units]).toEqual(['u10']);
+    const people = eraserMarks(model.main, KINDS, 'people', NO_BUILDING);
+    people.mark(covered);
+    expect([...people.marked.units]).toEqual(['u10']);
+    // A person is no building, so the buildings' filter leaves it.
+    const buildings = eraserMarks(model.main, KINDS, 'buildings', NO_BUILDING);
+    buildings.mark(covered);
+    expect(buildings.marked.units.size).toBe(0);
     const effects = eraserMarks(model.main, KINDS, 'effects', NO_BUILDING);
     effects.mark(covered);
     eraseObjects(model, history, null, effects.marked, STEP);
@@ -144,7 +148,7 @@ describe('the eraser', () => {
       ['units', 'seats'],
     );
     // The building's walls stand on the node east of its anchor in the world.
-    const marks = eraserMarks(model.main, KINDS, 'owned', (at) => (at === node(5, 4) ? 'u11' : null));
+    const marks = eraserMarks(model.main, KINDS, 'buildings', (at) => (at === node(5, 4) ? 'u11' : null));
     marks.mark([node(5, 4)]);
     expect([...marks.marked.units]).toEqual(['u11']);
     eraseObjects(model, history, null, marks.marked, STEP);

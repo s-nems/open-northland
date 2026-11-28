@@ -3,7 +3,7 @@ import { commitDocumentEdit, type History } from '../history/index.js';
 import { type EditStep, type MapModel, type MapScopeModel, NO_OBJECT, scopeOf } from '../model/index.js';
 import { groupOf, withoutUnitsAndTrades } from '../players/units.js';
 import { shownUnits } from './census.js';
-import type { CategoryFilter, LandscapeKind, ObjectCategory } from './landscape.js';
+import { type CategoryFilter, type LandscapeKind, type ObjectCategory, unitCategory } from './landscape.js';
 import { nodeIndex, onLattice } from './nodes.js';
 
 /** What a stroke of the eraser takes off: the nodes of landscape objects, the shoals by their place in
@@ -56,14 +56,12 @@ export function eraserMarks(
   const shown = shownUnits(scope.script);
   const unitsAt = byNode(
     scope.script.units.flatMap((unit) =>
-      shown(unit) &&
-      takes(unit.kind === 'animal' ? 'animals' : 'owned') &&
-      onLattice(terrain, unit.hx, unit.hy)
+      shown(unit) && takes(unitCategory(unit.kind)) && onLattice(terrain, unit.hx, unit.hy)
         ? [[nodeIndex(terrain, unit.hx, unit.hy), unit.id] as const]
         : [],
     ),
   );
-  const walls = takes('owned');
+  const walls = takes('buildings');
   const shoalsAt = byNode(
     takes('fish')
       ? terrain.fish.flatMap((shoal, at) =>

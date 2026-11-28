@@ -6,6 +6,7 @@ import {
   OBJECT_CATEGORIES,
   type ObjectCategory,
   SHOAL_FISH,
+  unitCategory,
 } from '@open-northland/editor/objects';
 import { type ChestKind, systems } from '@open-northland/sim';
 import { ANIMAL_PALETTE_BY_TRIBE } from '../../../../catalog/animal-roster.js';
@@ -122,7 +123,7 @@ export function categoryOf(entry: CatalogueEntry): ObjectCategory {
     case 'shoal':
       return 'fish';
     case 'owned':
-      return 'owned';
+      return unitCategory(entry.kind);
   }
 }
 
@@ -397,7 +398,7 @@ export function unitEntries(
   return [...[...herds.values()].sort((a, b) => compare(a.label, b.label)), shoal];
 }
 
-/** What „Budynki i ludzie” lists, each kind by the game's name. */
+/** What „Budynki”, „Ludzie”, „Wehikuły” and „Drogowskazy” list, each kind by the game's name. */
 export interface OwnedKinds {
   readonly buildings: readonly { readonly slug: string; readonly name: string }[];
   readonly people: readonly { readonly slug: string; readonly name: string }[];
@@ -406,20 +407,20 @@ export interface OwnedKinds {
 }
 
 /**
- * The kinds of „Budynki i ludzie”: the buildings any playable tribe raises, every
- * trade and life stage a start's people take, the vehicles and the signpost, each by the game's name and
- * ordered by it within its kind; search finds them by that name, their slug and the category's words.
+ * The kinds of the units a seat owns: the buildings any playable tribe raises, every trade and life stage a
+ * start's people take, the vehicles and the signpost, each by the game's name and ordered by it within its
+ * kind; search finds them by that name, their slug and their category's words.
  */
 export function ownedEntries(
   kinds: OwnedKinds,
   words: CatalogueWords,
   locale: string,
 ): readonly OwnedEntry[] {
-  const { label, words: everyday } = words.categories.owned;
-  const category = textWords(`${label} ${everyday}`);
   const compare = compareLabels(locale);
-  const entriesOf = (kind: OwnedKind, rows: OwnedKinds['buildings']): OwnedEntry[] =>
-    [...rows]
+  const entriesOf = (kind: OwnedKind, rows: OwnedKinds['buildings']): OwnedEntry[] => {
+    const { label, words: everyday } = words.categories[unitCategory(kind)];
+    const category = textWords(`${label} ${everyday}`);
+    return [...rows]
       .sort((a, b) => compare(a.name, b.name) || compare(a.slug, b.slug))
       .map((row) => ({
         thing: 'owned',
@@ -428,6 +429,7 @@ export function ownedEntries(
         label: row.name,
         search: { name: textWords(row.name), graphic: textWords(row.slug.replace(/_/g, ' ')), category },
       }));
+  };
   return [
     ...entriesOf('building', kinds.buildings),
     ...entriesOf('person', kinds.people),

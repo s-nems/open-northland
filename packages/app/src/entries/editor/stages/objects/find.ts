@@ -19,6 +19,14 @@ import type { ObjectsMap } from './map.js';
 
 /** The categories the count line names on a map that holds nothing. */
 const EMPTY_MAP_CATEGORIES: readonly ObjectCategory[] = ['trees', 'deposits', 'animals'];
+/** The categories of units, which a change of the script moves. */
+const UNIT_CATEGORIES: ReadonlySet<ObjectCategory> = new Set([
+  'animals',
+  'buildings',
+  'people',
+  'vehicles',
+  'signposts',
+]);
 /** The choice of no target. */
 const NOTHING = '';
 
@@ -65,7 +73,7 @@ function idOf(target: FindTarget): string {
 /** Whether `target` finds units, which a change of the script without a box may have moved. */
 function findsUnits(target: FindTarget): boolean {
   return target.by === 'category'
-    ? target.category === 'animals' || target.category === 'owned'
+    ? UNIT_CATEGORIES.has(target.category)
     : target.kind.thing === 'herd' || target.kind.thing === 'owned';
 }
 

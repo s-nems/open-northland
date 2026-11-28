@@ -1,7 +1,7 @@
 import { HALF_CELLS_PER_CELL, type NodeBox } from '@open-northland/data';
 import type { ScriptDocument, Seat } from '@open-northland/data/map-format';
 import { type EditorTerrain, type MapScopeModel, NO_OBJECT } from '../model/index.js';
-import type { LandscapeKind, ObjectCategory } from './landscape.js';
+import { type LandscapeKind, type ObjectCategory, unitCategory } from './landscape.js';
 import { type LatticeNode, nodeIndex, onLattice } from './nodes.js';
 import type { OwnedUnit } from './owned.js';
 
@@ -71,7 +71,7 @@ export interface ObjectCounts {
 
 /**
  * The census of `scope` as the view holds it: its landscape objects by kind and category, its shoals, its
- * animals by species, and its buildings, people, vehicles and signposts as one category; a closed seat's
+ * animals by species, and its buildings, people, vehicles and signposts each in its category; a closed seat's
  * units and what stands off the lattice are left out, as the view leaves them, and shoals sharing a node
  * count once. The landscape objects are counted per band of node rows: the first read passes over the
  * node lane once, a later one over the bands the changed boxes met.
@@ -149,22 +149,23 @@ export function createObjectCounts(
   };
 }
 
-/** The animals by species and the other units by their kind's key, of the units the view holds. */
+/** The animals by species and the other units by their kind's key with its category, of the units the
+ *  view holds. */
 interface UnitCounts {
   readonly species: ReadonlyMap<string, number>;
-  readonly owned: ReadonlyMap<string, number>;
+  readonly owned: ReadonlyMap<string, { readonly category: ObjectCategory; readonly count: number }>;
 }
 
 function unitCounts({ terrain, script }: MapScopeModel, ownedKind: OwnedKindOf): UnitCounts {
   const species = new Map<string, number>();
-  const owned = new Map<string, number>();
+  const owned = new Map<string, { readonly category: ObjectCategory; readonly count: number }>();
   const shown = shownUnits(script);
   for (const unit of script.units) {
     if (!shown(unit) || !onLattice(terrain, unit.hx, unit.hy)) continue;
     if (unit.kind === 'animal') species.set(unit.species, (species.get(unit.species) ?? 0) + 1);
     else {
       const kind = ownedKind(unit);
-      owned.set(kind, (owned.get(kind) ?? 0) + 1);
+      owned.set(kind, { category: unitCategory(unit.kind), count: (owned.get(kind)?.count ?? 0) + 1 });
     }
   }
   return { species, owned };
@@ -195,9 +196,9 @@ function censusOf(
     counted.push({ kind: { thing: 'herd', species: slug }, count });
     add('animals', count);
   }
-  for (const [kind, count] of units.owned) {
+  for (const [kind, { category, count }] of units.owned) {
     counted.push({ kind: { thing: 'owned', kind }, count });
-    add('owned', count);
+    add(category, count);
   }
   return { categories, kinds: counted };
 }
@@ -227,7 +228,7 @@ export function findHits(
     const found =
       unit.kind === 'animal'
         ? takes('animals', { thing: 'herd', species: unit.species })
-        : takes('owned', { thing: 'owned', kind: ownedKind(unit) });
+        : takes(unitCategory(unit.kind), { thing: 'owned', kind: ownedKind(unit) });
     if (found) hits.push({ hx: unit.hx, hy: unit.hy });
   }
   if (hits.length === 0) return landscape;

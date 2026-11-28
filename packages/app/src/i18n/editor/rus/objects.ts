@@ -41,11 +41,18 @@ export const objects = {
       tip: 'Сундуки, посевы, украшения, преграды, стены и ворота.',
       words: 'другое',
     },
-    owned: {
-      label: 'Здания и люди',
-      tip: 'Здания, люди, машины и знаки игроков.',
-      words: 'здание дом люди поселенец машина повозка корабль знак указатель',
+    buildings: {
+      label: 'Buildings',
+      tip: "The players' buildings.",
+      words: 'building house hut workshop',
     },
+    people: {
+      label: 'People',
+      tip: "The players' people: children, women, men, trades and soldiers.",
+      words: 'people person settler soldier',
+    },
+    vehicles: { label: 'Vehicles', tip: "The players' carts and ships.", words: 'vehicle cart ship boat' },
+    signposts: { label: 'Signposts', tip: "The players' signposts.", words: 'signpost sign road' },
   },
   recent: 'Недавние',
   recentNone: 'пока ничего',
@@ -93,11 +100,10 @@ export const objects = {
     fish: { one: '{count} косяк', few: '{count} косяка', many: '{count} косяков' },
     effects: { one: '{count} эффект', few: '{count} эффекта', many: '{count} эффектов' },
     other: { one: '{count} другой объект', few: '{count} других объекта', many: '{count} других объектов' },
-    owned: {
-      one: '{count} здание или человек',
-      few: '{count} здания и человека',
-      many: '{count} зданий и людей',
-    },
+    buildings: { one: '{count} building', few: '{count} buildings', many: '{count} buildings' },
+    people: { one: '{count} person', few: '{count} people', many: '{count} people' },
+    vehicles: { one: '{count} vehicle', few: '{count} vehicles', many: '{count} vehicles' },
+    signposts: { one: '{count} signpost', few: '{count} signposts', many: '{count} signposts' },
   },
   hidden: {
     line: 'Скрыто: {objects} закрытого игрока {seat}. Игра их не создаёт.',
@@ -560,12 +566,6 @@ export const objects = {
     plants: 'Растительность',
     bridges: 'Мосты и пристани',
     ruins: 'Руины и обломки',
-  },
-  ownedGroups: {
-    building: 'Здания',
-    person: 'Люди',
-    vehicle: 'Машины',
-    signpost: 'Знаки',
   },
   showAll: 'Показать всё',
   showAllTip:

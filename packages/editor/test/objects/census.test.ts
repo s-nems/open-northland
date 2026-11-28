@@ -76,7 +76,7 @@ describe('the census of the map', () => {
       other: 1,
       fish: 1,
       animals: 3,
-      owned: 1,
+      people: 1,
     });
     expect(census.kinds).toEqual([
       { kind: { thing: 'landscape', name: 'tree' }, count: 2 },
@@ -110,7 +110,8 @@ describe('the census of the map', () => {
       { hx: 0, hy: 9 },
     ]);
     // The person of seat 0 stands on (1, 1); seat 1 is closed.
-    expect(findHits(main, KINDS, { by: 'category', category: 'owned' }, OWNED)).toEqual([{ hx: 1, hy: 1 }]);
+    expect(findHits(main, KINDS, { by: 'category', category: 'people' }, OWNED)).toEqual([{ hx: 1, hy: 1 }]);
+    expect(findHits(main, KINDS, { by: 'category', category: 'buildings' }, OWNED)).toEqual([]);
     const carriers = { thing: 'owned', kind: 'person:carrier' } as const;
     expect(findHits(main, KINDS, { by: 'kind', kind: carriers }, OWNED)).toEqual([{ hx: 1, hy: 1 }]);
   });

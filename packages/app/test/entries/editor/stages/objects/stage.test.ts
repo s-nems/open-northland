@@ -406,7 +406,7 @@ describe('the Objects stage', () => {
     const foot = stage.element.querySelector('.editor-objects__foot');
     // The fixture's tree, stone and wall are kinds the catalogue lacks, so „Inne”; one shoal; two people.
     expect(foot?.querySelector('.editor-objects__count')?.textContent).toBe(
-      'Na mapie: 1 ławica, 3 inne obiekty, 2 budynki i ludzie.',
+      'Na mapie: 1 ławica, 3 inne obiekty, 2 osoby.',
     );
     chooseFound(stage.element, 'Inne');
     expect([seen.centred.at(-1), seen.found.at(-1)]).toEqual([
@@ -476,11 +476,11 @@ describe('the Objects stage', () => {
     stage.dispose();
   });
 
-  it('places a person of „Budynki i ludzie” for the chosen player, one undo step, and names the unit in the way', async () => {
+  it('places a person of „Ludzie” for the chosen player, one undo step, and names the unit in the way', async () => {
     const { stage, model, history, seen } = await placingStage();
     const picker = '.editor-objects__picker:not([hidden])';
     [...stage.element.querySelectorAll<HTMLButtonElement>(`${picker} .editor-objects__chip`)]
-      .find((button) => button.textContent === 'Budynki i ludzie')
+      .find((button) => button.textContent === 'Ludzie')
       ?.click();
     [...stage.element.querySelectorAll<HTMLButtonElement>(`${picker} .editor-objects__tile`)]
       .find((tile) => tile.textContent === 'Kobieta')
@@ -515,7 +515,7 @@ describe('the Objects stage', () => {
     const { stage, model, seen } = await placingStage();
     const picker = '.editor-objects__picker:not([hidden])';
     [...stage.element.querySelectorAll<HTMLButtonElement>(`${picker} .editor-objects__chip`)]
-      .find((button) => button.textContent === 'Budynki i ludzie')
+      .find((button) => button.textContent === 'Ludzie')
       ?.click();
     [...stage.element.querySelectorAll<HTMLButtonElement>(`${picker} .editor-objects__tile`)]
       .find((tile) => tile.textContent === 'Kobieta')
@@ -972,7 +972,7 @@ describe('placing singly and brushing with „Postaw”', () => {
     key('b');
     const toasts = seen.toasts.length;
     [...stage.element.querySelectorAll<HTMLButtonElement>('.editor-objects__chip')]
-      .find((chip) => chip.textContent === 'Budynki i ludzie')
+      .find((chip) => chip.textContent === 'Ludzie')
       ?.click();
     expect([modeShown(stage.element), seen.toasts.length]).toEqual(['Pojedynczo', toasts]);
     chooseChip(stage.element, 'Drzewa');
@@ -1058,7 +1058,7 @@ describe('placing singly and brushing with „Postaw”', () => {
     );
     expect([...sown]).toEqual(['beech 02']);
     const people = [...stage.element.querySelectorAll<HTMLButtonElement>('.editor-objects__chip')].find(
-      (chip) => chip.textContent === 'Budynki i ludzie',
+      (chip) => chip.textContent === 'Ludzie',
     );
     people?.click();
     key('b');

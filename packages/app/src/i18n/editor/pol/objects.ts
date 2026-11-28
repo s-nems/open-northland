@@ -41,11 +41,14 @@ export const objects = {
       tip: 'Skrzynie, zboże, ozdoby, blokady, mury i bramy.',
       words: 'inne',
     },
-    owned: {
-      label: 'Budynki i ludzie',
-      tip: 'Budynki, ludzie, wehikuły i drogowskazy graczy.',
-      words: 'budynek dom ludzie osadnik wehikuł statek drogowskaz',
+    buildings: { label: 'Budynki', tip: 'Budynki graczy.', words: 'budynek dom chata warsztat' },
+    people: {
+      label: 'Ludzie',
+      tip: 'Ludzie graczy: dzieci, kobiety, mężczyźni, zawody i żołnierze.',
+      words: 'ludzie człowiek osadnik żołnierz',
     },
+    vehicles: { label: 'Wehikuły', tip: 'Wozy i statki graczy.', words: 'wehikuł wóz statek łódź' },
+    signposts: { label: 'Drogowskazy', tip: 'Drogowskazy graczy.', words: 'drogowskaz znak droga' },
   },
   recent: 'Ostatnie',
   recentNone: 'jeszcze nic',
@@ -90,11 +93,10 @@ export const objects = {
     fish: { one: '{count} ławica', few: '{count} ławice', many: '{count} ławic' },
     effects: { one: '{count} efekt', few: '{count} efekty', many: '{count} efektów' },
     other: { one: '{count} inny obiekt', few: '{count} inne obiekty', many: '{count} innych obiektów' },
-    owned: {
-      one: '{count} budynek lub człowiek',
-      few: '{count} budynki i ludzie',
-      many: '{count} budynków i ludzi',
-    },
+    buildings: { one: '{count} budynek', few: '{count} budynki', many: '{count} budynków' },
+    people: { one: '{count} osoba', few: '{count} osoby', many: '{count} osób' },
+    vehicles: { one: '{count} wehikuł', few: '{count} wehikuły', many: '{count} wehikułów' },
+    signposts: { one: '{count} drogowskaz', few: '{count} drogowskazy', many: '{count} drogowskazów' },
   },
   hidden: {
     line: 'Ukryte: {objects} zamkniętego gracza {seat}. Gra ich nie tworzy.',
@@ -104,7 +106,8 @@ export const objects = {
   eraser: {
     filter: 'Co usuwa gumka',
     all: 'Wszystko',
-    allTip: 'Wszystko pod gumką: rośliny, skały, złoża, zwierzęta, ryby, efekty, inne oraz budynki i ludzie.',
+    allTip:
+      'Wszystko pod gumką: rośliny, skały, złoża, zwierzęta, ryby, efekty, inne, budynki, ludzie, wehikuły i drogowskazy.',
     size: 'Rozmiar gumki',
     sizeTip: 'Zmniejsz lub zwiększ gumkę: [ i ]',
     note: 'Usuwa obiekty pod gumką, podłoża nie rusza. Jedno pociągnięcie to jedno cofnięcie. O obiekty z grup reguł i o ich powiązania gumka najpierw zapyta.',
@@ -555,12 +558,6 @@ export const objects = {
     plants: 'Roślinność',
     bridges: 'Mosty i przystanie',
     ruins: 'Ruiny i gruz',
-  },
-  ownedGroups: {
-    building: 'Budynki',
-    person: 'Ludzie',
-    vehicle: 'Wehikuły',
-    signpost: 'Drogowskazy',
   },
   showAll: 'Pokaż wszystkie',
   showAllTip:

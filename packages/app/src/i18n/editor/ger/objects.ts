@@ -42,11 +42,18 @@ export const objects = {
       tip: 'Kisten, Getreide, Dekoration, Sperren, Mauern und Tore.',
       words: 'andere',
     },
-    owned: {
-      label: 'Gebäude und Menschen',
-      tip: 'Gebäude, Menschen, Fahrzeuge und Wegweiser der Spieler.',
-      words: 'gebäude haus menschen siedler fahrzeug schiff wegweiser',
+    buildings: {
+      label: 'Buildings',
+      tip: "The players' buildings.",
+      words: 'building house hut workshop',
     },
+    people: {
+      label: 'People',
+      tip: "The players' people: children, women, men, trades and soldiers.",
+      words: 'people person settler soldier',
+    },
+    vehicles: { label: 'Vehicles', tip: "The players' carts and ships.", words: 'vehicle cart ship boat' },
+    signposts: { label: 'Signposts', tip: "The players' signposts.", words: 'signpost sign road' },
   },
   recent: 'Zuletzt benutzt',
   recentNone: 'noch nichts',
@@ -94,11 +101,10 @@ export const objects = {
     fish: { one: '{count} Schwarm', few: '{count} Schwärme', many: '{count} Schwärme' },
     effects: { one: '{count} Effekt', few: '{count} Effekte', many: '{count} Effekte' },
     other: { one: '{count} anderes Objekt', few: '{count} andere Objekte', many: '{count} andere Objekte' },
-    owned: {
-      one: '{count} Gebäude oder Mensch',
-      few: '{count} Gebäude und Menschen',
-      many: '{count} Gebäude und Menschen',
-    },
+    buildings: { one: '{count} building', few: '{count} buildings', many: '{count} buildings' },
+    people: { one: '{count} person', few: '{count} people', many: '{count} people' },
+    vehicles: { one: '{count} vehicle', few: '{count} vehicles', many: '{count} vehicles' },
+    signposts: { one: '{count} signpost', few: '{count} signposts', many: '{count} signposts' },
   },
   hidden: {
     line: 'Verborgen: {objects} des geschlossenen Spielers {seat}. Das Spiel erzeugt sie nicht.',
@@ -561,12 +567,6 @@ export const objects = {
     plants: 'Pflanzen',
     bridges: 'Brücken und Anleger',
     ruins: 'Ruinen und Schutt',
-  },
-  ownedGroups: {
-    building: 'Gebäude',
-    person: 'Menschen',
-    vehicle: 'Fahrzeuge',
-    signpost: 'Wegweiser',
   },
   showAll: 'Alle zeigen',
   showAllTip:

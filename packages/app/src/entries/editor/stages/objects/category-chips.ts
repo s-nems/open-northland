@@ -8,12 +8,24 @@ const FILTERS: readonly CategoryFilter[] = ['all', ...OBJECT_CATEGORIES];
 /** The row lengths a panel of the default width holds, the first that fills every row winning. */
 const ROW_LENGTHS = [4, 3] as const;
 
-/** Lay `count` category chips in `chips` on a grid of equal cells whose every row is full. */
+/** Lay `count` category chips in `chips` on a grid whose every row is full: rows of equal cells, and where
+ *  no row length divides the chips, a last row whose fewer chips share the row's width. */
 export function layCategoryChips(chips: HTMLElement, count: number): void {
-  const columns = ROW_LENGTHS.find((length) => count % length === 0) ?? ROW_LENGTHS[0];
+  const fitting = ROW_LENGTHS.find((length) => count % length === 0);
+  const columns = fitting ?? ROW_LENGTHS[0];
+  const last = count % columns;
+  // Tracks both rows divide: a chip of a full row spans `last` of them, one of the last row `columns`.
+  const tracks = last === 0 ? columns : columns * last;
   chips.classList.add('editor-objects__categories');
-  chips.style.setProperty('--editor-chip-columns', String(columns));
+  chips.style.setProperty('--editor-chip-tracks', String(tracks));
   chips.style.setProperty('--editor-chip-count', String(count));
+  const firstOfLast = count - last;
+  for (const [at, chip] of [...chips.children].entries())
+    if (chip instanceof HTMLElement)
+      chip.style.setProperty(
+        '--editor-chip-span',
+        String(tracks / (at >= firstOfLast && last > 0 ? last : columns)),
+      );
 }
 
 /** The words of a row of category chips: its caption, and the chip for everything with its tooltip. */

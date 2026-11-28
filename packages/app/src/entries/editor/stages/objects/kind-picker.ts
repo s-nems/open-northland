@@ -3,7 +3,7 @@ import type { MapObjectSprite } from '@open-northland/render';
 import { element, write } from '../../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../i18n/index.js';
-import { type CatalogueEntry, categoryOf, OWNED_KINDS, pictureOf, rarelyPlaced } from './catalogue.js';
+import { type CatalogueEntry, categoryOf, pictureOf, rarelyPlaced } from './catalogue.js';
 import { OTHER_GROUPS } from './groups.js';
 import type { PickerKinds } from './picker.js';
 import type { PresetEntry } from './presets.js';
@@ -32,7 +32,7 @@ export function choiceCategory(choice: PlaceChoice): ObjectCategory {
 
 /**
  * How „Postaw” lists what it places: a chip for every category; a category's presets
- * under „Mieszanki” before its single kinds, „Inne” and „Budynki i ludzie” under their headings; each
+ * under „Mieszanki” before its single kinds, „Inne” under its headings; each
  * tile's look. A chip leads to the first entry that keeps the way of placing `brushing` says: a preset
  * while the brush is chosen, else a single kind.
  */
@@ -50,11 +50,6 @@ export function placePickerKinds(
     leads: (choice) => (choice.thing === 'preset') === brushing(),
     groups(entries, category) {
       const kinds = entries.filter((entry): entry is CatalogueEntry => entry.thing !== 'preset');
-      if (category === 'owned')
-        return OWNED_KINDS.map((kind) => ({
-          heading: words.ownedGroups[kind],
-          entries: kinds.filter((entry) => entry.thing === 'owned' && entry.kind === kind),
-        }));
       if (category === 'other')
         return OTHER_GROUPS.map((group) => ({
           heading: words.groups[group],

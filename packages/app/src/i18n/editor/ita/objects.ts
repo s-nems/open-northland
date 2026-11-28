@@ -41,11 +41,18 @@ export const objects = {
       tip: 'Casse, grano, decorazioni, blocchi, mura e porte.',
       words: 'altro',
     },
-    owned: {
-      label: 'Edifici e persone',
-      tip: 'Edifici, persone, veicoli e cartelli indicatori dei giocatori.',
-      words: 'edificio casa persone coloni veicolo nave cartello',
+    buildings: {
+      label: 'Buildings',
+      tip: "The players' buildings.",
+      words: 'building house hut workshop',
     },
+    people: {
+      label: 'People',
+      tip: "The players' people: children, women, men, trades and soldiers.",
+      words: 'people person settler soldier',
+    },
+    vehicles: { label: 'Vehicles', tip: "The players' carts and ships.", words: 'vehicle cart ship boat' },
+    signposts: { label: 'Signposts', tip: "The players' signposts.", words: 'signpost sign road' },
   },
   recent: 'Recenti',
   recentNone: 'ancora niente',
@@ -93,11 +100,10 @@ export const objects = {
     fish: { one: '{count} banco', few: '{count} banchi', many: '{count} banchi' },
     effects: { one: '{count} effetto', few: '{count} effetti', many: '{count} effetti' },
     other: { one: '{count} altro oggetto', few: '{count} altri oggetti', many: '{count} altri oggetti' },
-    owned: {
-      one: '{count} edificio o persona',
-      few: '{count} edifici e persone',
-      many: '{count} edifici e persone',
-    },
+    buildings: { one: '{count} building', few: '{count} buildings', many: '{count} buildings' },
+    people: { one: '{count} person', few: '{count} people', many: '{count} people' },
+    vehicles: { one: '{count} vehicle', few: '{count} vehicles', many: '{count} vehicles' },
+    signposts: { one: '{count} signpost', few: '{count} signposts', many: '{count} signposts' },
   },
   hidden: {
     line: 'Nascosti: {objects} del giocatore chiuso {seat}. Il gioco non li crea.',
@@ -555,12 +561,6 @@ export const objects = {
     plants: 'Vegetazione',
     bridges: 'Ponti e approdi',
     ruins: 'Rovine e macerie',
-  },
-  ownedGroups: {
-    building: 'Edifici',
-    person: 'Persone',
-    vehicle: 'Veicoli',
-    signpost: 'Cartelli indicatori',
   },
   showAll: 'Mostra tutto',
   showAllTip:

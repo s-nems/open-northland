@@ -2,6 +2,7 @@ import { GROUND_LAND, GROUND_WATER } from '@open-northland/data';
 import {
   type GroundTable,
   MAX_DICTIONARY_NAMES,
+  type ScriptDocument,
   SEAT_MAX,
   type SubMapId,
 } from '@open-northland/data/map-format';
@@ -18,9 +19,26 @@ export const OBJECT_CATEGORIES = [
   'fish',
   'effects',
   'other',
-  'owned',
+  'buildings',
+  'people',
+  'vehicles',
+  'signposts',
 ] as const;
 export type ObjectCategory = (typeof OBJECT_CATEGORIES)[number];
+
+/** The category each kind of unit counts under: animals by herd, a seat's buildings, people, vehicles and
+ *  signposts each under their own. */
+const UNIT_CATEGORY = {
+  animal: 'animals',
+  building: 'buildings',
+  person: 'people',
+  vehicle: 'vehicles',
+  signpost: 'signposts',
+} as const satisfies Readonly<Record<ScriptDocument['units'][number]['kind'], ObjectCategory>>;
+
+/** The category a unit of kind `kind` counts under, which the eraser, a rectangle of „Zaznacz” and
+ *  „Znajdź na mapie” take it by. */
+export const unitCategory = (kind: keyof typeof UNIT_CATEGORY): ObjectCategory => UNIT_CATEGORY[kind];
 
 /** Everything, or the objects of one category: what „Gumka” takes off and what a rectangle of „Zaznacz”
  *  takes. */

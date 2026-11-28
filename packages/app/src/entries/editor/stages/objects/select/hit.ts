@@ -10,6 +10,7 @@ import {
   type ObjectSet,
   setSize,
   shownUnits,
+  unitCategory,
 } from '@open-northland/editor/objects';
 import type { Tile } from '../../../../../view/picking.js';
 import type { ObjectsMap } from '../map.js';
@@ -147,12 +148,7 @@ export function thingsIn(
   const shown = shownUnits(script);
   const units = new Set<UnitId>();
   for (const unit of script.units)
-    if (
-      inside(unit.hx, unit.hy) &&
-      shown(unit) &&
-      takes(unit.kind === 'animal' ? 'animals' : 'owned') &&
-      !held.units.has(unit.id)
-    )
+    if (inside(unit.hx, unit.hy) && shown(unit) && takes(unitCategory(unit.kind)) && !held.units.has(unit.id))
       take(units, unit.id);
   if (count > MOST_SELECTED) return { count };
   return nodes.size + shoals.size + units.size === 0 ? NO_OBJECTS : { nodes, shoals, units };

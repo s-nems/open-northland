@@ -44,7 +44,7 @@ export interface OwnedUnitsDeps {
   readonly move: OwnedPropertiesDeps['move'];
 }
 
-/** The catalogue's kinds of „Budynki i ludzie”: the buildings any playable tribe raises, the trades and
+/** The catalogue's kinds of the units a seat owns: the buildings any playable tribe raises, the trades and
  *  life stages a start's people take, the vehicles, the signpost. */
 export function ownedCatalogue(
   choices: PlayerChoices,
