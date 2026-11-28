@@ -47,7 +47,7 @@
     "api:upstream-mock": "tsc --build && node packages/api/dist/upstream-mock/main.js",
     "lint": "biome lint .",
     "format": "biome format --write .",
-    "check": "biome check .",
+    "check": "biome check . --max-diagnostics=300",
     "check:fix": "biome check --write .",
     "check:assets": "node scripts/check-repository-assets.mjs",
     "check:translations": "npm run check:translations --workspace @open-northland/translation-tools",
