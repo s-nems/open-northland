@@ -439,10 +439,17 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
   hidden.show(scope.script);
   root.append(foot.element);
 
+  /** The family of the kind last asked for, read again only for another kind: the mouse line asks at
+   *  every node the pointer crosses. */
+  let familyRead: { readonly of: CatalogueEntry; readonly kinds: readonly CatalogueEntry[] } | null = null;
+  const familyOf = (entry: CatalogueEntry): readonly CatalogueEntry[] => {
+    if (familyRead?.of !== entry) familyRead = { of: entry, kinds: familyVariants(catalogue, entry) };
+    return familyRead.kinds;
+  };
   /** The kinds single placing steps through on node `at`: a preset's that grow there, else the family of
    *  the kind chosen; or why the preset takes none there. */
   const variantsAt = (at: Tile | null): readonly CatalogueEntry[] | ScatterRefusal => {
-    if (chosen.thing !== 'preset') return familyVariants(catalogue, chosen);
+    if (chosen.thing !== 'preset') return familyOf(chosen);
     return presetVariantsAt(
       { scope, content: sowingContent, byName, herds: herdEntries, shoal: shoalEntry },
       chosen,
@@ -494,7 +501,7 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
       placeTool.refresh();
       return;
     }
-    const family = familyVariants(catalogue, chosen);
+    const family = familyOf(chosen);
     const next = family[mod(family.indexOf(chosen) + by, family.length)];
     if (next === undefined) return;
     chosen = next;
@@ -508,7 +515,7 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
     const showing = tool === 'place' && mode === 'single' && count > 1 && shown !== null;
     setHidden(variantLine, !showing);
     if (!showing || shown === null) return;
-    const family = chosen.thing === 'preset' ? shownVariants : familyVariants(catalogue, chosen);
+    const family = chosen.thing === 'preset' ? shownVariants : familyOf(chosen);
     write(
       variantLine,
       formatMessage(words.variant.line, {

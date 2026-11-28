@@ -1031,11 +1031,12 @@ export function createRulesStage(deps: RulesStageDeps): RulesStage {
     render();
     revealSelected();
   });
-  // Esc on the Reguły tab ends the bulk selection once no popover of the stage takes it; the shell keeps
-  // the editor.
+  // Esc on the Reguły tab ends the bulk selection once no popover of the stage takes it.
   root.addEventListener('keydown', (event) => {
     if (event.key !== 'Escape' || tab !== 'rules' || event.target === input || picked.size === 0) return;
     if (filterPopover.open || bulk.openPopover() !== undefined) return;
+    // The selection was the innermost thing: the shell's Esc waits for the next press.
+    event.preventDefault();
     picked.clear();
     render();
     // A tool of the selection the keyboard stood on went with it.
