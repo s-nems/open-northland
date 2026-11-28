@@ -107,9 +107,9 @@ export const check = {
       addPlayers: 'Aggiungi i giocatori: su questa mappa non gioca ancora nessuno.',
       placeStarts: 'Posiziona le partenze dei giocatori: dove ognuno comincia, con il quartier generale.',
       subMapWithoutPlayers: {
-        one: '{count} mappa secondaria non ha ancora giocatori: aggiungi quelli che devono giocarci.',
-        few: '{count} mappe secondarie non hanno ancora giocatori: aggiungi quelli che devono giocarci.',
-        many: '{count} mappe secondarie non hanno ancora giocatori: aggiungi quelli che devono giocarci.',
+        one: '{count} sottomappa non ha ancora giocatori: aggiungi quelli che devono giocarci.',
+        few: '{count} sottomappe non hanno ancora giocatori: aggiungi quelli che devono giocarci.',
+        many: '{count} sottomappe non hanno ancora giocatori: aggiungi quelli che devono giocarci.',
       },
       computerWithoutUnit: {
         one: '{count} giocatore guidato dal computer non ha nessuna unità e nessuna regola lo indica: non fa nulla nella partita.',

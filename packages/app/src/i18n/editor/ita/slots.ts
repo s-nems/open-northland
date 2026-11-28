@@ -45,9 +45,9 @@ export const slots = {
   },
   openPlace: 'Mostra nella scheda Luoghi',
   openGroup: 'Mostra nella scheda Gruppi',
-  subMapApart: '{title} (mappa secondaria {number})',
+  subMapApart: '{title} (sottomappa {number})',
   singlePlayer:
-    'Le mappe secondarie si giocano solo in giocatore singolo. Un’altra mappa si indica con il numero della campagna e il suo numero.',
+    'Le sottomappe si giocano solo in giocatore singolo. Un’altra mappa si indica con il numero della campagna e il suo numero.',
   pair: { campaign: 'Campagna', mission: 'Mappa' },
   sizes: 'dimensione da 0 a {largest}',
   soundId: 'n. {id}',

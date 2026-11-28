@@ -86,8 +86,8 @@ export const rules = {
     unlock: 'sblocca',
     ending: 'come finisce la partita',
     recipe: 'regole pronte: {name}',
-    addSubMap: 'nuova mappa secondaria «{title}»',
-    deleteSubMap: 'eliminazione della mappa secondaria «{title}»',
+    addSubMap: 'nuova sottomappa «{title}»',
+    deleteSubMap: 'eliminazione della sottomappa «{title}»',
   },
   list: {
     tabsLabel: 'Parti delle regole',
@@ -740,7 +740,7 @@ export const rules = {
         'togli al giocatore {player} il divieto della mappa, edificio: {houseType}[, tribù: {tribe}]',
       AddGoodsToHouses: 'metti negli edifici del gruppo {buildings}: {amount} × {good}',
       StartSubMission: {
-        subMap: 'passa alla mappa secondaria {map}',
+        subMap: 'passa alla sottomappa {map}',
         separate: 'passa alla mappa {map}',
       },
       EndSubMission: 'torna alla mappa principale',

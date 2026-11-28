@@ -12,7 +12,7 @@ export const things = {
   showUsers: "Mostra queste regole nell'elenco ({count})",
   roles: { conditions: 'Nelle condizioni', actions: 'Nelle azioni' },
   deleting: {
-    keep: 'In quelle righe resterà un campo vuoto: la mappa non partirà finché non lo riempi.',
+    keep: 'In quelle righe resterà un campo vuoto: il gioco non caricherà la mappa finché non lo compili.',
     cancel: 'Annulla',
   },
 } as const satisfies EditorMessages['rules']['things'];

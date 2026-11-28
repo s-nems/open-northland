@@ -2,7 +2,7 @@ export const first = {
   subtitle: { none: 'Non hai ancora nessuna mappa. Da dove cominci?', some: 'Da dove cominci?' },
   blank: {
     title: 'Mappa vuota',
-    text: 'Scegli tipo, dimensione e terreno, e il resto lo dipingi a modo tuo.',
+    text: 'Scegli tipo, dimensione e suolo, e il resto lo dipingi a modo tuo.',
     players:
       'Prima che ci si possa giocare, una nuova mappa ha bisogno di giocatori e delle loro partenze: li aggiungi nella fase «Giocatori».',
     start: 'Comincia da una mappa vuota',
@@ -22,11 +22,11 @@ export const first = {
     kinds: {
       skirmish: {
         name: 'Schermaglia',
-        note: 'Chi gioca quale giocatore si decide prima che la partita cominci. Vince chi sconfigge tutti gli avversari. Non servono regole.',
+        note: 'Chi gioca quale giocatore si decide prima che la partita cominci. Vince chi sconfigge tutti i rivali. Non servono regole.',
       },
       scenario: {
         name: 'Scenario',
-        note: "Una mappa con una storia: si sa in anticipo quale giocatore usa l'umano. Briefing, obiettivi e regole guidano la partita.",
+        note: 'Una mappa con una storia: si sa in anticipo quale giocatore è controllato da un umano. Briefing, obiettivi e regole guidano la partita.',
       },
     },
     size: 'Dimensione',
@@ -35,8 +35,8 @@ export const first = {
     customNote: 'da {least} a {most} caselle per lato',
     width: 'Larghezza in caselle',
     height: 'Altezza in caselle',
-    ground: 'Terreno iniziale',
-    groundTip: '{ground}: tutta la mappa comincia con questo terreno',
+    ground: 'Suolo iniziale',
+    groundTip: '{ground}: tutta la mappa comincia con questo suolo',
     name: 'Nome della mappa',
     cancel: 'Annulla',
     create: 'Crea la mappa',
@@ -61,6 +61,6 @@ export const first = {
     firstScreen: "Schermata iniziale dell'editor",
     title: "L'editor non può creare una nuova mappa così.",
     kind: "L'indirizzo non indica un tipo di mappa che l'editor conosce.",
-    ground: "L'indirizzo indica un terreno con cui una nuova mappa non può cominciare.",
+    ground: "L'indirizzo indica un suolo con cui una nuova mappa non può cominciare.",
   },
 } as const;

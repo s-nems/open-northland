@@ -7,7 +7,7 @@ export const shell = {
   noFreeId: 'I numeri di questo tipo della mappa sono esauriti: non si può aggiungere nulla di nuovo.',
   seat: 'giocatore {seat} ({name})',
   seatOblique: 'il giocatore {seat} ({name})',
-  missingSeat: 'non sulla mappa',
+  missingSeat: 'non è sulla mappa',
   preview: {
     play: 'Riproduci: {name}',
     stop: 'Ferma: {name}',
@@ -46,7 +46,7 @@ export const shell = {
   help: 'Aiuto: mouse e tasti, fasi, mappe e regole (F1)',
   notBuiltTitle: 'In costruzione',
   notBuilt:
-    'Gli strumenti di questa fase sono ancora in costruzione. La mappa puoi già guardarla: spostala, ingrandiscila e accendi i livelli della vista.',
+    'Gli strumenti di questa fase sono ancora in costruzione. La mappa puoi già guardarla: spostala, ingrandiscila e accendi gli strati della vista.',
   notBuiltPaneClosed:
     'Gli strumenti di questa fase sono ancora in costruzione. La mappa puoi già guardarla: fai clic su «Mostra la mappa» o premi M.',
   showMap: 'Mostra la mappa',
@@ -111,33 +111,33 @@ export const shell = {
   layers: {
     grid: {
       name: 'Griglia',
-      tip: 'La griglia degli esagoni, gli stessi che conta la lettura «Posizione»',
-      later: 'La griglia compare da {zoom} di ingrandimento (ora {now}).',
+      tip: "La griglia degli esagoni, gli stessi dell'indicatore «Posizione»",
+      later: 'La griglia compare con un ingrandimento di almeno {zoom} (ora {now}).',
     },
     heights: {
       name: 'Altezze',
-      tip: "L'altezza del terreno. I numeri si vedono da {zoom} di ingrandimento",
-      later: 'I numeri compaiono da {zoom} di ingrandimento (ora {now}).',
+      tip: "L'altezza del terreno. I numeri si vedono con un ingrandimento di almeno {zoom}",
+      later: 'I numeri compaiono con un ingrandimento di almeno {zoom} (ora {now}).',
     },
     amounts: {
       name: 'Quantità dei giacimenti',
-      tip: 'Quanto contiene ogni giacimento e quanti pesci ha ogni banco. I numeri si vedono da {zoom} di ingrandimento',
-      later: 'I numeri compaiono da {zoom} di ingrandimento (ora {now}).',
+      tip: 'Quanto contiene ogni giacimento e quanti pesci ha ogni banco. I numeri si vedono con un ingrandimento di almeno {zoom}',
+      later: 'I numeri compaiono con un ingrandimento di almeno {zoom} (ora {now}).',
     },
     walk: {
       name: 'Passaggio e costruzione',
-      tip: 'Dove i coloni possono camminare e dove possono sorgere gli edifici. I segni negli esagoni si vedono da {zoom} di ingrandimento',
-      later: 'I segni compaiono da {zoom} di ingrandimento (ora {now}).',
+      tip: 'Dove i coloni possono camminare e dove possono sorgere gli edifici. I segni negli esagoni si vedono con un ingrandimento di almeno {zoom}',
+      later: 'I segni compaiono con un ingrandimento di almeno {zoom} (ora {now}).',
     },
     occupied: {
       name: 'Esagoni occupati',
-      tip: 'Gli esagoni che occupano oggetti e unità. Si vedono da {zoom} di ingrandimento',
-      later: 'I contorni compaiono da {zoom} di ingrandimento (ora {now}).',
+      tip: 'Gli esagoni che occupano oggetti e unità. Si vedono con un ingrandimento di almeno {zoom}',
+      later: 'I contorni compaiono con un ingrandimento di almeno {zoom} (ora {now}).',
     },
     owners: {
       name: 'Proprietari',
-      tip: 'Una bandierina con il numero del proprietario sopra tutto ciò che appartiene a un giocatore. I numeri si vedono da {zoom} di ingrandimento',
-      later: 'I numeri compaiono da {zoom} di ingrandimento (ora {now}).',
+      tip: 'Una bandierina con il numero del proprietario sopra tutto ciò che appartiene a un giocatore. I numeri si vedono con un ingrandimento di almeno {zoom}',
+      later: 'I numeri compaiono con un ingrandimento di almeno {zoom} (ora {now}).',
     },
     starts: {
       name: 'Dintorni delle partenze',
@@ -149,15 +149,15 @@ export const shell = {
     },
     tints: {
       name: 'Tinte',
-      tip: 'Le caselle tinte con un colore della tabella del gioco. I segni si vedono dallo zoom {zoom}',
-      later: 'I segni compariranno dallo zoom {zoom} (ora {now}).',
+      tip: 'Le caselle tinte con un colore della tabella del gioco. I segni si vedono con un ingrandimento di almeno {zoom}',
+      later: 'I segni compaiono con un ingrandimento di almeno {zoom} (ora {now}).',
     },
   },
   legendTitle: 'Legenda',
   legendShow: 'Mostra la legenda',
   legendHide: 'Nascondi la legenda',
   legend: {
-    grid: 'Griglia di esagoni: una maglia è un esagono della lettura «Posizione».',
+    grid: "Griglia di esagoni: ogni cella è un esagono dell'indicatore «Posizione».",
     heights: 'Più chiaro, più alto: da {low} a {high}.',
     amounts: 'numero accanto a un giacimento: quanto contiene',
     flat: 'Il suolo in colori piatti, senza ombre né tinte.',
@@ -175,9 +175,10 @@ export const shell = {
     ring: 'linea tratteggiata: dintorni di una partenza, dentro il numero del giocatore',
     startRing:
       'linea tratteggiata dorata: terreno della partenza scelta, che dovrebbe restare libero per costruire',
-    ghostRing: 'linea tratteggiata attorno alla partenza da mettere: il terreno che occupa la sua dotazione',
+    ghostRing:
+      'linea tratteggiata attorno alla partenza che stai posando: il terreno che occuperà la sua dotazione',
     gapRing:
-      'linea rossa sottile: {gap} esagoni dalla partenza di un altro giocatore, più vicino nessuna partenza sta',
+      'linea rossa sottile: {gap} esagoni dalla partenza di un altro giocatore, più vicino non può stare nessuna partenza',
   },
   hexStates: {
     build: 'passaggio e costruzione',
