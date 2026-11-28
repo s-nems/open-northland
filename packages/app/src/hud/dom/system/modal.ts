@@ -55,7 +55,8 @@ export function createSystemModal(deps: SystemModalDeps): SystemModal {
   dismissOnBackdropClick([backdrop], deps.dismiss);
 
   const onKey = (event: KeyboardEvent): void => {
-    if (backdrop.hidden) return;
+    // A modal the page dropped without closing it holds no keys.
+    if (backdrop.hidden || !backdrop.isConnected) return;
     event.stopPropagation();
     if (event.key === ESCAPE_KEY) {
       event.preventDefault();

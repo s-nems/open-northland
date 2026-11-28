@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createEditorMenu } from '../../../../src/entries/editor/menu/menu.js';
+import { createEditorMenu, type EditorMenu } from '../../../../src/entries/editor/menu/menu.js';
 import { editorSettingsSubset } from '../../../../src/entries/editor/menu/settings.js';
 import { loadEditorMessages } from '../../../../src/i18n/editor/index.js';
 import { defaultSettings } from '../../../../src/view/settings/store.js';
@@ -19,7 +19,10 @@ beforeEach(() => {
     },
   );
 });
+/** The menus a test made, each disposed after it so none keeps the document's keys. */
+const made: EditorMenu[] = [];
 afterEach(() => {
+  for (const menu of made.splice(0)) menu.dispose();
   document.body.replaceChildren();
   vi.unstubAllGlobals();
 });
@@ -48,6 +51,7 @@ async function openedMenu() {
     holdMap: (held) => asked.push(held ? 'map held' : 'map free'),
     home: () => gear,
   });
+  made.push(menu);
   return { menu, asked, editor, gear, hud };
 }
 const pressEscape = (): void => {
