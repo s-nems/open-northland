@@ -8,6 +8,10 @@ import type { ShownWorld } from './drawn-world.js';
 
 type Unit = ScriptDocument['units'][number];
 
+/** The id of a unit shown before it is placed: the format refuses a negative number, so no unit of an
+ *  opened map holds it. */
+export const PREVIEW_UNIT_ID = 'u-1';
+
 /**
  * Units the map shows before the world the view draws has them (UI.md "Placing a start", PLAN.md M2-08):
  * those the next click would place, and those an edit placed while the world that has them still

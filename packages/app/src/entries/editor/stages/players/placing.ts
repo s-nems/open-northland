@@ -17,6 +17,7 @@ import {
 import { formatMessage } from '../../../../i18n/index.js';
 import type { Tile } from '../../../../view/picking.js';
 import { KEY_ATTRIBUTE } from '../../shell/control-key.js';
+import { PREVIEW_UNIT_ID } from '../../view/unit-preview.js';
 import type { PlayersContext } from './context.js';
 import {
   type OtherStart,
@@ -28,9 +29,6 @@ import {
 import { contentName, type PlayersView, seatName, seatText } from './view.js';
 
 type Unit = ScriptDocument['units'][number];
-
-/** The id of a headquarters the ghost shows where no start may stand: no unit of the map. */
-const PREVIEW_ID = 'u0';
 
 /** Where the seats' starts are placed and moved from the stage (UI.md "Placing a start"). */
 export interface StartPlacing {
@@ -236,7 +234,7 @@ export function createStartPlacing(ctx: PlayersContext, events: PlacingEvents): 
     const house = headquartersFor(view, seat);
     return house === undefined
       ? []
-      : [{ id: PREVIEW_ID, kind: 'building', seat, house: house.house, level: house.level, ...at }];
+      : [{ id: PREVIEW_UNIT_ID, kind: 'building', seat, house: house.house, level: house.level, ...at }];
   };
 
   /** The next seat after `seat` in number order whose row offers „Postaw start”: an open one without a
