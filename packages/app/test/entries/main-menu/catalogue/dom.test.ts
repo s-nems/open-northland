@@ -242,6 +242,37 @@ it('lists three imported main maps separately and keeps ten sub-missions out of 
   expect(pane.root.textContent).not.toContain(messages().mapCatalogue.localImport.stale);
 });
 
+it('offers a kept source whose maps are not converted for this build to load again', () => {
+  const rebuild = vi.fn();
+  const pane = installedPane(ctx, { pick: vi.fn(), rebuild });
+  const text = messages().mapCatalogue.localImport;
+  pane.paint(
+    installedGroups(
+      [],
+      [],
+      [
+        {
+          kind: 'local-source',
+          version: 1,
+          entryId: 'user-pack',
+          name: 'pack.rar',
+          fingerprint: TINY_FINGERPRINT,
+          size: 500,
+          maps: [{ folder: 'map', mapId: 'user-pack-1' }],
+        },
+      ],
+    ),
+    null,
+  );
+  expect(pane.root.querySelector('.catalogue-installed__title')?.textContent).toBe('pack.rar');
+  expect(pane.root.textContent).toContain(text.stale);
+  const again = [...pane.root.querySelectorAll('button')].find(
+    (button) => button.textContent === text.rebuild,
+  );
+  again?.click();
+  expect(rebuild).toHaveBeenCalledWith('user-pack');
+});
+
 it('hides campaign-only imports even without a campaign slot', () => {
   const map = importedMap(1);
   const pane = installedPane(ctx, { pick: vi.fn(), rebuild: vi.fn() });
