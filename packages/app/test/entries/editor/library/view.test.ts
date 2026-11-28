@@ -105,6 +105,9 @@ async function twoMaps(more: (store: InstalledMapStore) => Partial<LibraryDeps> 
 const cards = (): HTMLElement[] => [
   ...document.querySelectorAll<HTMLElement>('.editor-library .editor-card'),
 ];
+/** The line the library shows in place of cards, undefined for none. */
+const emptyText = (): string | undefined =>
+  document.querySelector('.editor-library .editor-library__empty')?.textContent ?? undefined;
 const cardOf = (mapId: string): HTMLElement | undefined =>
   cards().find((card) => card.dataset.mapId === mapId);
 const press = (within: Element | undefined, label: string): void => {
@@ -319,7 +322,8 @@ describe('„Moje mapy”', () => {
           const kept = removed.includes('kept')
             ? []
             : [{ mapId: 'kept', why: 'older' as const, raw, reproducible: false }];
-          return { ...read, unreadable: kept };
+          // The author's maps left an earlier build's library: only the kept one stays.
+          return { ...read, maps: [], unreadable: kept };
         },
         removeKept: async (mapId) => {
           removed.push(mapId);
@@ -340,6 +344,9 @@ describe('„Moje mapy”', () => {
     }));
     library.show();
     await vi.waitFor(() => expect(cardOf('kept')).toBeDefined());
+    // A library holding only a map kept unread is not empty.
+    expect(cards().map((card) => card.dataset.mapId)).toEqual(['kept']);
+    expect(emptyText()).toBeUndefined();
     // A map converted from an original says only what holds of any record an earlier build stored.
     expect(cardOf('kept')?.textContent).toContain(words.library.unreadable.older);
     expect(words.library.unreadable.older).not.toContain('edytor');
@@ -353,6 +360,8 @@ describe('„Moje mapy”', () => {
     press(question() ?? undefined, 'Usuń na zawsze');
     await vi.waitFor(() => expect(cardOf('kept')).toBeUndefined());
     expect(removed).toEqual(['kept']);
+    // Only a library with neither a map nor a map kept unread says it holds none.
+    expect(emptyText()).toBe(words.library.none);
     expect(document.querySelector('.editor-library .editor-toast')?.textContent).toBe(
       'Usunięto na zawsze 1 mapę.',
     );

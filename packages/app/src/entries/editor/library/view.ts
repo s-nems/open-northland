@@ -502,9 +502,11 @@ export function createLibrary(deps: LibraryDeps): Library {
           }),
         ),
       );
-      // Without a map open, as on the first screen, the way to a first map is to start one.
+      // Without a map open, as on the first screen, the way to a first map is to start one. A library
+      // holding only maps kept unread is not empty: their cards stand alone.
       const none = deps.openMapId() === '' ? own.noneWithoutMap : own.none;
-      if (shown.length === 0) cards.push(emptyLine(shelf.maps.length === 0 ? none : own.noMatch));
+      const empty = shelf.maps.length > 0 ? own.noMatch : shelf.unreadable.length === 0 ? none : null;
+      if (shown.length === 0 && empty !== null) cards.push(emptyLine(empty));
     }
     grid.replaceChildren(...cards);
     giveBack(grid, held);
