@@ -403,7 +403,7 @@ make two packages unsafe to run at the same time. Only the integrator edits the 
 | M10-04 | Performance pass | medium | M3-03, M9-01, M6-03a | - | no | done |
 | M10-05 | Contracts and docs | small | every package except M10-06 | AGENTS files | no | done |
 | M10-07 | End-to-end journeys | medium | M9-03, M9-04, M9-05, M8-05, M3-07, M4-03, M5-02c, M6-05b, M7-02 | - | no | done |
-| M10-06 | Final rebase, gates and review | medium | every other package | - | no | todo |
+| M10-06 | Final rebase, gates and review | medium | every other package | - | no | done |
 
 Day one, in parallel: M0-S1 to M0-S7; M1-01 (then M1-03a on its tip); M1-02; M2-01 (integrate it
 first, it is minutes), then on its tip M2-06 and M8-01; M2-02. The sign-offs M0-D2, M4-D, M5-D, M7-D and
@@ -460,23 +460,6 @@ go through a migration chain (MAP-FORMAT.md "Import of original maps").
   (`entries/editor/save/serve.ts`); without it the game cannot list the copy as a draft.
 
 ## M10 Polish and merge preparation
-
-#### M10-06 Final rebase, gates and review (medium)
-Goal: rebase, run every gate in "Definition of done", one independent review per milestone diff,
-report to the owner. No merge without the owner's go.
-- Verify: the gates' outputs and the reviews in the report.
-- From M1-09: the importer now reads a map folder's UTF-8 script files as UTF-8, which changes 136
-  rule labels of the generated content while `IR_VERSION` stays 103, so checkouts and the catalogue
-  API's stored conversions keep the old labels; the final rebase must end with an `IR_VERSION` above
-  both `main`'s and this branch's and a fresh content build.
-- From M10-05: the document moves of "Definition of done" are this package's, in one commit after the
-  v1 fixture landed: MAP-FORMAT.md becomes `docs/formats/MAP-FORMAT.md` (without "Unknowns", "Choices" and
-  the engine work list), with every path that cites it corrected in code comments, MAP-FOLDER.md, the
-  data contract and DATA-FORMAT.md. Before `research/` and this file leave the tree, move the facts
-  public files point at: `derived-lanes.md` (the editor contract, `transition-rule.ts`),
-  `lane-encoding.md` (PERFORMANCE.md), and the comments that cite this plan. Code cites UI.md and
-  RULES.md in several hundred lines: they stay as the editor's documents unless the owner says
-  otherwise.
 
 ## Definition of done for the branch
 
