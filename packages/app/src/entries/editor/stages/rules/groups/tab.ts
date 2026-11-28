@@ -11,7 +11,7 @@ import {
 import { element, setHidden } from '../../../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../../../i18n/editor/index.js';
 import { bcp47Tag, formatMessage, pluralForm } from '../../../../../i18n/index.js';
-import { notBuiltCard } from '../../../shell/panels.js';
+import { noteCard } from '../../../shell/panels.js';
 import type { GuardedMap, RuleMarks } from '../map-marks.js';
 import type { RuleReading } from '../reading.js';
 import { byNumber } from '../slots/entries.js';
@@ -128,7 +128,7 @@ export function createGroupsTab(deps: GroupsTabDeps): ThingTab<Group> {
 
   return createThingTab<GroupKind, Group>({ ...deps, script }, (actions) => {
     const detail = element('div', 'editor-thing-detail');
-    const intro = notBuiltCard(own.intro.title, own.intro.text).card;
+    const intro = noteCard(own.intro.title, own.intro.text);
     const picks = { words: slots, map: deps.map, marks: deps.marks };
     const form = createGroupForm({
       words: words.rules,

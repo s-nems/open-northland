@@ -12,7 +12,15 @@ describe('the stage panels', () => {
     const body = document.createElement('div');
     body.innerHTML =
       '<p hidden><button>hidden</button></p><button disabled>off</button><button tabindex="-1">walked</button><button id="first">first</button>';
-    const panels = createStagePanels(words, () => {}, { terrain: { body } });
+    const other = () => ({ body: document.createElement('div') });
+    const panels = createStagePanels(words, () => {}, {
+      terrain: { body },
+      objects: other(),
+      players: other(),
+      rules: other(),
+      texts: other(),
+      check: other(),
+    });
     document.body.append(panels.element);
     panels.show('terrain');
     panels.focusFirst('terrain');

@@ -46,11 +46,6 @@ export const shell = {
   play,
   save,
   help: 'Pomoc: mysz i klawisze, etapy, mapy i reguły (F1)',
-  notBuiltTitle: 'W budowie',
-  notBuilt:
-    'Narzędzia tego etapu jeszcze powstają. Mapę możesz już oglądać: przesuwaj ją, przybliżaj i włączaj warstwy widoku.',
-  notBuiltPaneClosed:
-    'Narzędzia tego etapu jeszcze powstają. Mapę możesz już oglądać: kliknij „Pokaż mapę” albo naciśnij M.',
   showMap: 'Pokaż mapę',
   hideMap: 'Schowaj mapę',
   splitter: 'Szerokość mapy',

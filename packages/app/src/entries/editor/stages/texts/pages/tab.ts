@@ -41,7 +41,7 @@ import type { EditorMessages } from '../../../../../i18n/editor/index.js';
 import { formatMessage, type PluralForms, pluralForm } from '../../../../../i18n/index.js';
 import type { EditorDialog } from '../../../shell/dialog.js';
 import { hasHiddenCharacters, shownMapText } from '../../../shell/map-text.js';
-import { notBuiltCard } from '../../../shell/panels.js';
+import { noteCard } from '../../../shell/panels.js';
 import type { ToastAction } from '../../../shell/toast.js';
 import type { PairView } from '../field-pair.js';
 import type { PageFiles } from '../files/panel.js';
@@ -710,7 +710,7 @@ export function createPagesTab(deps: PagesTabDeps): PagesTab {
 
   function showEmpty(): void {
     const skirmish = model.meta.kind === 'skirmish';
-    const { card } = notBuiltCard(own.empty.title, skirmish ? own.empty.skirmish : own.empty.scenario);
+    const card = noteCard(own.empty.title, skirmish ? own.empty.skirmish : own.empty.scenario);
     const buttons = element('p', 'editor-note');
     write(buttons, own.empty.buttons);
     empty.replaceChildren(card, ...(skirmish ? [] : [buttons]));

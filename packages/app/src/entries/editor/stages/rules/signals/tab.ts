@@ -24,7 +24,7 @@ import { element, setHidden } from '../../../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../../../i18n/editor/index.js';
 import { bcp47Tag, formatMessage } from '../../../../../i18n/index.js';
 import type { Note } from '../../../shell/note.js';
-import { notBuiltCard } from '../../../shell/panels.js';
+import { noteCard } from '../../../shell/panels.js';
 import type { TributeGoodChoice } from '../addons/choices.js';
 import type { RuleReading } from '../reading.js';
 import type { PlanUse, ThingLine } from '../things/lines.js';
@@ -125,7 +125,7 @@ export function createSignalsTab(deps: SignalsTabDeps): ThingTab<Thing> {
 
   return createThingTab<Kind, Thing>({ ...deps, script }, (actions) => {
     const detail = element('div', 'editor-thing-detail');
-    const intro = notBuiltCard(own.introTitle, own.intro).card;
+    const intro = noteCard(own.introTitle, own.intro);
     const tributes = createTributeForm({
       words: words.rules,
       reading,

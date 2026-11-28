@@ -47,11 +47,6 @@ export const shell = {
   play,
   save,
   help: 'Hilfe: Maus und Tasten, Arbeitsschritte, Karten und Regeln (F1)',
-  notBuiltTitle: 'Im Bau',
-  notBuilt:
-    'Die Werkzeuge dieses Arbeitsschritts entstehen noch. Die Karte kannst du dir schon ansehen: verschieben, heranzoomen und Ansichtsebenen einschalten.',
-  notBuiltPaneClosed:
-    'Die Werkzeuge dieses Arbeitsschritts entstehen noch. Die Karte kannst du dir schon ansehen: klicke auf „Karte zeigen“ oder drücke M.',
   showMap: 'Karte zeigen',
   hideMap: 'Karte ausblenden',
   splitter: 'Breite der Karte',

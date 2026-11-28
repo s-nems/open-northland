@@ -41,7 +41,7 @@ import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { bcp47Tag, formatMessage, messages, type PluralForms, pluralForm } from '../../../../i18n/index.js';
 import { nodeBounds } from '../../../../view/picking.js';
 import type { GameSoundPlayer } from '../../shell/game-sound.js';
-import { notBuiltCard } from '../../shell/panels.js';
+import { noteCard } from '../../shell/panels.js';
 import { createStepWatch } from '../../shell/step-watch.js';
 import { createTabRow } from '../../shell/tab-row.js';
 import type { ToastActions } from '../../shell/toast.js';
@@ -763,7 +763,7 @@ export function createRulesStage(deps: RulesStageDeps): RulesStage {
         : model.meta.kind === 'skirmish'
           ? list.empty.skirmish
           : list.empty.scenario;
-    emptyNote.replaceChildren(notBuiltCard(list.empty.title, note).card, paragraph(list.empty.later));
+    emptyNote.replaceChildren(noteCard(list.empty.title, note), paragraph(list.empty.later));
   }
   function drawTabs(): void {
     // Back on the rule the trail leads to, however the author came, the trail has said its part.

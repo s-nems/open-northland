@@ -46,11 +46,6 @@ export const shell = {
   play,
   save,
   help: 'Aiuto: mouse e tasti, fasi, mappe e regole (F1)',
-  notBuiltTitle: 'In costruzione',
-  notBuilt:
-    'Gli strumenti di questa fase sono ancora in costruzione. La mappa puoi già guardarla: spostala, ingrandiscila e accendi gli strati della vista.',
-  notBuiltPaneClosed:
-    'Gli strumenti di questa fase sono ancora in costruzione. La mappa puoi già guardarla: fai clic su «Mostra la mappa» o premi M.',
   showMap: 'Mostra la mappa',
   hideMap: 'Nascondi la mappa',
   splitter: 'Larghezza della mappa',

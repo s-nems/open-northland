@@ -7,7 +7,7 @@ import { type PaneState, STAGE_LAYOUT } from './layout.js';
 export interface StagePanels {
   readonly element: HTMLElement;
   show(stage: StageId): void;
-  /** Name what the wide stages' map buttons do now, and what their cards offer meanwhile. */
+  /** Name what the wide stages' map buttons do now. */
   setPane(state: PaneState): void;
   /** Hand the keyboard to the open wide stage's map button. */
   focusPaneButton(stage: StageId): void;
@@ -19,8 +19,8 @@ export interface StagePanels {
 /** The controls a Tab stops at. */
 const TAB_STOPS = 'button, input, select, textarea, [tabindex]';
 
-/** What a built stage puts in its panel: its body, controls of its own in its header, and a foot
- *  under the body that stays while the body scrolls. */
+/** What a stage puts in its panel: its body, controls of its own in its header, and a foot under the
+ *  body that stays while the body scrolls. */
 export interface StageContent {
   readonly body: HTMLElement;
   readonly head?: HTMLElement;
@@ -33,32 +33,29 @@ interface PaneButton {
   readonly label: HTMLElement;
 }
 
-/** The parchment card that says what is not built yet, and the line of it that says what to do meanwhile. */
-export function notBuiltCard(title: string, text: string): { card: HTMLElement; note: HTMLElement } {
+/** A titled note on parchment: a tab's introduction, or what an empty list waits for. */
+export function noteCard(title: string, text: string): HTMLElement {
   const card = element('div', 'editor-stage__note');
   const heading = element('p', 'editor-stage__note-title');
   write(heading, title);
   const note = element('p', '');
   write(note, text);
   card.append(heading, note);
-  return { card, note };
+  return card;
 }
 
 /**
- * The panel of every stage: its name and what it holds, then its content, which `built` gives for the
- * stages that have one, with the controls a stage keeps in its header. A stage whose tools are not
- * built yet says so in its body, and says what the author can do meanwhile. A wide stage's header
- * carries the button that shows or hides its map pane.
+ * The panel of every stage: its name and what it holds, then its content from `contents`, with the
+ * controls a stage keeps in its header. A wide stage's header carries the button that shows or hides
+ * its map pane.
  */
 export function createStagePanels(
   words: EditorMessages,
   onPaneButton: () => void,
-  built: Partial<Readonly<Record<StageId, StageContent>>>,
+  contents: Readonly<Record<StageId, StageContent>>,
 ): StagePanels {
   const panel = element('aside', 'on-panel editor-panel');
   const paneButtons = new Map<StageId, PaneButton>();
-  /** The not-built cards of the wide stages, which say how to show a hidden map. */
-  const paneNotes: HTMLElement[] = [];
   const sections = STAGES.map((stage) => {
     const wide = STAGE_LAYOUT[stage] === 'wide';
     const section = element('section', 'editor-stage');
@@ -71,17 +68,10 @@ export function createStagePanels(
     write(summary, words[stage].summary);
     heading.append(title, summary);
     head.append(heading);
-    const content = built[stage];
-    if (content?.head !== undefined) {
+    const content = contents[stage];
+    if (content.head !== undefined) {
       content.head.classList.add('editor-stage__tools');
       head.append(content.head);
-    }
-    let body = content?.body;
-    if (body === undefined) {
-      const { card, note } = notBuiltCard(words.shell.notBuiltTitle, words.shell.notBuilt);
-      body = element('div', 'editor-stage__body');
-      body.append(card);
-      if (wide) paneNotes.push(note);
     }
     if (wide) {
       const toggle = button('on-button editor-stage__pane', GLYPH.map);
@@ -91,7 +81,7 @@ export function createStagePanels(
       head.append(toggle);
       paneButtons.set(stage, { toggle, label });
     }
-    section.append(head, body, ...(content?.foot === undefined ? [] : [content.foot]));
+    section.append(head, content.body, ...(content.foot === undefined ? [] : [content.foot]));
     panel.append(section);
     return { stage, section };
   });
@@ -103,9 +93,6 @@ export function createStagePanels(
     setPane(state) {
       for (const { label } of paneButtons.values()) {
         write(label, state === 'open' ? words.shell.hideMap : words.shell.showMap);
-      }
-      for (const note of paneNotes) {
-        write(note, state === 'closed' ? words.shell.notBuiltPaneClosed : words.shell.notBuilt);
       }
     },
     focusPaneButton(stage) {

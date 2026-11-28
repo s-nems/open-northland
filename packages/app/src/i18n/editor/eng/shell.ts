@@ -46,11 +46,6 @@ export const shell = {
   play,
   save,
   help: 'Help: mouse and keys, stages, maps and rules (F1)',
-  notBuiltTitle: 'Under construction',
-  notBuilt:
-    'The tools of this stage are still being built. You can already look around the map: move it, zoom in and switch on the view layers.',
-  notBuiltPaneClosed:
-    'The tools of this stage are still being built. You can already look at the map: click "Show map" or press M.',
   showMap: 'Show map',
   hideMap: 'Hide map',
   splitter: 'Map width',

@@ -42,7 +42,7 @@ import { bcp47Tag, formatMessage, messages, pluralForm } from '../../../../i18n/
 import type { EditorDialog } from '../../shell/dialog.js';
 import type { GameSoundPlayer } from '../../shell/game-sound.js';
 import { typedMapName } from '../../shell/map-text.js';
-import { notBuiltCard } from '../../shell/panels.js';
+import { noteCard } from '../../shell/panels.js';
 import { createSearchField } from '../../shell/search-field.js';
 import { createStepWatch } from '../../shell/step-watch.js';
 import { createTabRow } from '../../shell/tab-row.js';
@@ -752,7 +752,7 @@ export function createTextsStage(deps: TextsStageDeps): TextsStage {
 
   function showEmpty(): void {
     const skirmish = model.meta.kind === 'skirmish';
-    const { card } = notBuiltCard(table.empty.title, skirmish ? table.empty.skirmish : table.empty.scenario);
+    const card = noteCard(table.empty.title, skirmish ? table.empty.skirmish : table.empty.scenario);
     const nodes: HTMLElement[] = [card];
     // The chip counts the texts outside the rules too: say where they are.
     const missing = beside === null ? 0 : texts.missingCount(beside);

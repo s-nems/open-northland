@@ -13,7 +13,7 @@ import { element, setHidden } from '../../../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../../../i18n/editor/index.js';
 import { formatMessage, messages } from '../../../../../i18n/index.js';
 import type { NodeGrid } from '../../../layers/range.js';
-import { notBuiltCard } from '../../../shell/panels.js';
+import { noteCard } from '../../../shell/panels.js';
 import type { GuardedMap, RuleMarks } from '../map-marks.js';
 import type { RuleReading } from '../reading.js';
 import { placeWhere } from '../slots/entries.js';
@@ -107,7 +107,7 @@ export function createPlacesTab(deps: PlacesTabDeps): ThingTab<Place> {
 
   return createThingTab<PlaceKind, Place>({ ...deps, script }, (actions) => {
     const detail = element('div', 'editor-thing-detail');
-    const intro = notBuiltCard(own.intro.title, own.intro.text).card;
+    const intro = noteCard(own.intro.title, own.intro.text);
     const form = createPlaceForm({
       words: words.rules,
       reading,

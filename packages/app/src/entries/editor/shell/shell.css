@@ -386,7 +386,7 @@
 .on-hud .editor-stage__foot .editor-note {
   margin: 0;
 }
-/* What a stage whose tools are still being built says in their place, on parchment. */
+/* A titled note on parchment (panels.ts noteCard): a tab's introduction, or what an empty list waits for. */
 .on-hud .editor-stage__note {
   max-width: 560px;
   padding: 10px 14px;
