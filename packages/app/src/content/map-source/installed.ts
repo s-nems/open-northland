@@ -23,8 +23,8 @@ import { isMapId } from '../transfer/documents.js';
 export const INSTALLED_MAP_RECORD_VERSION = 7;
 
 /** One step: a stored record of layout `from`, as JSON, in the layout of `from + 1`; the reader sets
- *  its `version`. Pure: it reads the record alone, and keeps its `source`, `mapId`, `entryId` and
- *  `revision`, which every layout holds as they are. */
+ *  its `version`. Pure: it reads the record alone, and keeps its `source`, `mapId`, `entryId`,
+ *  `revision` and `index.provenance`, which every layout holds as they are. */
 export interface RecordStep {
   readonly from: number;
   readonly lift: (raw: Readonly<Record<string, unknown>>) => Record<string, unknown>;
@@ -357,16 +357,16 @@ export function liftedRecord(
 }
 
 /**
- * Whether a stored record this build does not read names a map that comes back without it: a map
- * converted from an original, downloaded again or converted again from the player's file the store
- * keeps (`keptSources`, by entry). A map converted from a player's file the store no longer keeps
- * stays, and so does every other, an editor map above all: it is its author's only copy.
+ * Whether a stored record this build does not read shows its map comes back without it: converted
+ * from an original and either downloaded from the catalogue, downloaded again, or converted from a
+ * player's file the store keeps (`keptSources`, by entry), converted again. Every other record stays,
+ * an editor map's above all and one that does not say: it may be its owner's only copy.
  */
 export function reproducibleRecord(raw: unknown, keptSources: ReadonlySet<string>): boolean {
   if (!isRecordOf(raw) || raw.source !== 'original') return false;
   if (typeof raw.entryId === 'string' && keptSources.has(raw.entryId)) return true;
-  const index = isRecordOf(raw.index) ? raw.index : {};
-  return !isRecordOf(index.provenance) || index.provenance.kind !== 'user';
+  const provenance = isRecordOf(raw.index) && isRecordOf(raw.index.provenance) ? raw.index.provenance : {};
+  return provenance.kind === 'catalog';
 }
 
 interface EntryGroup {

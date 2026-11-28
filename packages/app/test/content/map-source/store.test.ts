@@ -353,14 +353,22 @@ describe('an installed map store', () => {
     const { storage, records, files: stored } = memoryInstalledStorage();
     records.set('cn-old', { ...record('cn-old', 'cn-old', 1, 1), version: OLDER });
     records.set('broken', { version: 0, mapId: 'broken' });
-    // Converted from a player's file the store no longer keeps: nothing would bring it back.
+    // Converted from a player's file the store no longer keeps: nothing would bring it back. Nor does
+    // anything show a converted map whose provenance does not read comes back.
     records.set('user-lost-1', { ...userRecord('user-lost-1', 'user-lost', 'original'), version: OLDER });
-    for (const mapId of ['cn-old', 'broken', 'user-lost-1']) stored.set(`${mapId}.json`, new Uint8Array(1));
+    records.set('no-index', { ...record('no-index', 'no-index', 1, 1), version: OLDER, index: 'gone' });
+    records.set('no-kind', {
+      ...record('no-kind', 'no-kind', 1, 1),
+      version: OLDER,
+      index: { id: 'no-kind', provenance: null },
+    });
+    const kept = ['broken', 'no-index', 'no-kind', 'user-lost-1'];
+    for (const mapId of ['cn-old', ...kept]) stored.set(`${mapId}.json`, new Uint8Array(1));
     const store = createInstalledMapStore(storage, { budget: null });
     expect(await store.list()).toEqual([]);
     await store.install('a', [install(record('a', 'a', 1, 1))]);
-    expect([...records.keys()].sort()).toEqual(['a', 'broken', 'user-lost-1']);
-    expect([...stored.keys()].sort()).toEqual(['a.json', 'broken.json', 'user-lost-1.json']);
+    expect([...records.keys()].sort()).toEqual(['a', ...kept]);
+    expect([...stored.keys()].sort()).toEqual(['a', ...kept].map((mapId) => `${mapId}.json`));
   });
 
   it('keeps terrain and sidecars on one revision after a replacement', async () => {
