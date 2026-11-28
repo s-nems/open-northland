@@ -120,8 +120,9 @@ export interface PlaceTool {
 }
 
 /**
- * „Postaw” placing singly: each click places one object of the chosen kind, level and
- * owner on the node under the pointer as one undo step and the tool stays armed; a spot the placement
+ * „Postaw” placing singly: each press places one object of the chosen kind, level and
+ * owner on the node under the pointer as one undo step, shown while the button is held, and the tool
+ * stays armed; a spot the placement
  * refuses, off the map too, shows the ghost with a cross and the reason, naming what stands there, which
  * also replaces the left button's hint, and a click there places nothing and says why. Alt + click takes
  * the kind, level and owner of the object drawn front-most under the pointer, and while Alt is held the
@@ -140,6 +141,8 @@ export function createPlaceTool(deps: PlaceToolDeps): PlaceTool {
   /** Set while the tool's own placement changes the map. */
   let ownEdit = false;
   let altHeld = false;
+  /** Set from a press that placed until its release, which then places nothing more. */
+  let placedOnPress = false;
   /** The sprite of the kind and level the ghost shows, by `name:level`. */
   let sprite: { readonly key: string; readonly sprite: MapObjectSprite | null } | null = null;
   let wanted = '';
@@ -341,6 +344,7 @@ export function createPlaceTool(deps: PlaceToolDeps): PlaceTool {
         nodes.length === 1
           ? { key: 'objects.steps.place', params: { kind: entry.label } }
           : { key: 'objects.steps.herd', params: { kind: entry.label, count: nodes.length } };
+      const before = scope.script.units.length;
       const placed =
         placeAnimals(
           model,
@@ -349,6 +353,8 @@ export function createPlaceTool(deps: PlaceToolDeps): PlaceTool {
           nodes.map((node) => ({ ...node, species: entry.species })),
           { name, stage: 'objects' },
         ) === null;
+      // A species the world shown has no animal of shows as marks until the world built next has it.
+      if (placed) map.units.hold(scope.script.units.slice(before));
       if (placed && nodes.length < level)
         deps.toast(formatMessage(words.herdPartial, { placed: nodes.length, asked: level }));
       return placed;
@@ -441,12 +447,22 @@ export function createPlaceTool(deps: PlaceToolDeps): PlaceTool {
         stays: true,
         continuous: true,
         tool: true,
+        // The press places, so what it places shows while the button is still held.
+        dragging(at) {
+          placedOnPress = false;
+          if (altHeld || hover?.offMap === true) return;
+          place(at);
+          placedOnPress = true;
+        },
         hovering(at, offMap) {
           if (at?.col !== placedAt?.col || at?.row !== placedAt?.row) placedAt = null;
           hover = at === null ? null : { at, offMap };
           draw();
         },
         picked(at, _size, press) {
+          const pressPlaced = placedOnPress;
+          placedOnPress = false;
+          if (pressPlaced) return;
           if (press.alt) take(at, press);
           else if (hover?.offMap === true) refused(words.refusals.outsideMap);
           else place(at);
