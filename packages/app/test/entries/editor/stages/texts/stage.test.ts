@@ -453,6 +453,11 @@ describe('the „Mapa” tab', () => {
     change(name, '');
     expect([model.meta.title, name.value]).toEqual([{ pol: 'Fiord Zachodni' }, 'Fiord Zachodni']);
     expect(document.querySelector('.editor-texts__card h4')?.textContent).toBe('Fiord Zachodni');
+    // Characters a reader does not see make no name; in a name they stay, as the top bar keeps them.
+    change(name, '\u200b\u200f');
+    expect(model.meta.title).toEqual({ pol: 'Fiord Zachodni' });
+    change(name, '\u200fשלום');
+    expect(model.meta.title.pol).toBe('\u200fשלום');
   });
 
   it('shows an undo and a redo of the name in its field the keyboard stays in', async () => {

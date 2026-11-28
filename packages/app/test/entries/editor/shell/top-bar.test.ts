@@ -53,9 +53,10 @@ describe("the top bar's map name", () => {
       false,
       'Mapa musi mieć nazwę: zostaje poprzednia.',
     ]);
-    field.value = 'Wą\u200bwóz';
+    // A joiner, a tag character or a direction mark belongs to the name and stays in it.
+    field.value = ' \u{1F3F4}\u200d\u2620\ufe0f Piraci ';
     field.dispatchEvent(new Event('change'));
-    expect(renamed).toEqual(['Wąwóz']);
+    expect(renamed).toEqual(['\u{1F3F4}\u200d\u2620\ufe0f Piraci']);
     field.value = 'x'.repeat(field.maxLength);
     field.dispatchEvent(new Event('input'));
     expect([field.maxLength, refusal.textContent]).toEqual([40, 'Nazwa mapy ma najwyżej 40 znaków.']);

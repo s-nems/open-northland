@@ -41,6 +41,7 @@ import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { bcp47Tag, formatMessage, messages, pluralForm } from '../../../../i18n/index.js';
 import type { EditorDialog } from '../../shell/dialog.js';
 import type { GameSoundPlayer } from '../../shell/game-sound.js';
+import { typedMapName } from '../../shell/map-text.js';
 import { notBuiltCard } from '../../shell/panels.js';
 import { createSearchField } from '../../shell/search-field.js';
 import { createStepWatch } from '../../shell/step-watch.js';
@@ -341,7 +342,8 @@ export function createTextsStage(deps: TextsStageDeps): TextsStage {
       },
       text(field, language, value) {
         const entry = texts.entryOf({ kind: field });
-        if (entry !== undefined) commitText(entry, language, value);
+        // The map's name takes typing as the top bar and „Nowa mapa” take it.
+        if (entry !== undefined) commitText(entry, language, field === 'title' ? typedMapName(value) : value);
         showMap();
       },
       author(value) {

@@ -5,7 +5,7 @@ import type { EditorMessages } from '../../../i18n/editor/index.js';
 import { formatMessage } from '../../../i18n/index.js';
 import { OFFERED_NAME_CHARS } from '../stages/texts/map-tab.js';
 import { SHELL_GLYPH } from './glyphs.js';
-import { withoutHiddenCharacters } from './map-text.js';
+import { typedMapName } from './map-text.js';
 import { showStored, writeStored } from './stored-text.js';
 import { TOAST_MS } from './toast.js';
 
@@ -73,8 +73,7 @@ export function createTopBar(
     ),
   );
   name.addEventListener('change', () => {
-    // Characters a reader does not see make no name of their own.
-    const typed = withoutHiddenCharacters(name.value).trim();
+    const typed = typedMapName(name.value);
     if (typed === '') refuse(words.mapNameEmpty);
     else rename(typed);
     writeStored(name, stored);

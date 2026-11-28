@@ -1,7 +1,7 @@
 import { clipText } from '@open-northland/data/map-format';
 import type { CellSize } from '@open-northland/editor/model';
 import type { MapKind } from '@open-northland/editor/players';
-import { withoutHiddenCharacters } from '../shell/map-text.js';
+import { typedMapName } from '../shell/map-text.js';
 import { OFFERED_NAME_CHARS } from '../stages/texts/map-tab.js';
 
 /** What „Nowa mapa” makes: the kind, the size in cells, the one ground and the name, empty for the
@@ -40,8 +40,7 @@ export const NEW_MAP_GROUNDS = [
 /** The kind „Nowa mapa” starts on: a skirmish needs no rules. An editor design value. */
 export const DEFAULT_KIND: MapKind = 'skirmish';
 
-/** A new map's name as its field takes it: without hidden characters, trimmed and cut to what the
- *  editor offers. */
+/** A new map's name as its field takes it ({@link typedMapName}), cut to what the editor offers. */
 export function typedName(typed: string): string {
-  return clipText(withoutHiddenCharacters(typed).trim(), OFFERED_NAME_CHARS).trim();
+  return clipText(typedMapName(typed), OFFERED_NAME_CHARS).trim();
 }

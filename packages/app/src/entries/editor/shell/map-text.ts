@@ -72,12 +72,33 @@ export function hasHiddenCharacters(text: string, options: ShownTextOptions = {}
   return false;
 }
 
-/** `text` without the characters {@link shownMapText} shows as marks, as a field takes typing: no
- *  control, no direction mark, no invisible joiner. */
-export function withoutHiddenCharacters(text: string, options: ShownTextOptions = {}): string {
-  let kept = '';
-  for (const char of text) if (!isHidden(char.codePointAt(0) ?? 0, options)) kept += char;
-  return kept;
+/** Unseen characters a name keeps: the joiners of emoji and of words of some scripts (ZWNJ, ZWJ), the
+ *  direction marks of right-to-left words (LRM, RLM, the Arabic letter mark), and the tag characters
+ *  of emoji flags. */
+const NAME_JOINERS: readonly [number, number] = [0x200c, 0x200d];
+const NAME_MARKS: ReadonlySet<number> = new Set([0x200e, 0x200f, 0x061c]);
+const NAME_TAGS: readonly [number, number] = [0xe0000, 0xe007f];
+const inRange = (code: number, [first, last]: readonly [number, number]): boolean =>
+  code >= first && code <= last;
+const keptInName = (code: number): boolean =>
+  inRange(code, NAME_JOINERS) || NAME_MARKS.has(code) || inRange(code, NAME_TAGS);
+
+/**
+ * A map's name as its field takes it: trimmed, without controls, overrides and the unseen spaces, but
+ * with the joiners, direction marks and tag characters that belong to emoji and to words of some
+ * scripts; empty where nothing a reader sees is left, which no field takes as a name.
+ */
+export function typedMapName(typed: string): string {
+  let name = '';
+  let seen = false;
+  for (const char of typed) {
+    const code = char.codePointAt(0) ?? 0;
+    const hidden = isHidden(code, {});
+    if (hidden && !keptInName(code)) continue;
+    name += char;
+    if (!hidden && char.trim() !== '') seen = true;
+  }
+  return seen ? name.trim() : '';
 }
 
 /** A map's name, „Nazwa mapy”: its title in the map's own language, else in its first one. */
