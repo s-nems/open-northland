@@ -1,4 +1,4 @@
-import { groundTable } from '@open-northland/data/map-format';
+import { groundTable, type ResultLine, type Rule } from '@open-northland/data/map-format';
 import { createHistory } from '@open-northland/editor/history';
 import { type MapModel, movedTerrain, resizeFrame } from '@open-northland/editor/model';
 import type { CellBox } from '@open-northland/render';
@@ -19,6 +19,8 @@ function bridged() {
   const told: string[] = [];
   /** How much had been told each time the bridge said the world lags. */
   const lags: number[] = [];
+  /** Whether the newest world asked for left out its script. */
+  let behind = false;
   let whileColoursSettle = (): void => undefined;
   const box = ({ minCol, maxCol, minRow, maxRow }: CellBox) => `${minCol}..${maxCol} x ${minRow}..${maxRow}`;
   const colours: GroundColours = {
@@ -51,7 +53,7 @@ function bridged() {
         told.push(`wave objects ${minHx}..${maxHx} x ${minHy}..${maxHy}`),
     },
     colours,
-    world: { request: () => told.push('world'), idle: () => Promise.resolve() },
+    world: { request: () => told.push('world'), idle: () => Promise.resolve(), behind: () => behind },
     drawn: { tintsChanged: (tinted) => told.push(`tints ${box(tinted)}`) },
     onWorldStale: () => lags.push(told.length),
     onGroundDrawn: () => told.push('drawn'),
@@ -68,7 +70,21 @@ function bridged() {
     duringColours(action: () => void): void {
       whileColoursSettle = action;
     },
+    leaveScriptOut(): void {
+      behind = true;
+    },
   };
+}
+
+const UNIT = { id: 'u1', kind: 'person', hx: 2, hy: 2, seat: 0, tribe: 'viking', job: 'carrier' } as const;
+
+/** The script of `model` with a rule added to its first folder, holding `actions`. */
+function withRule(model: MapModel, actions: ResultLine[]) {
+  const script = model.main.script;
+  const [first, ...rest] = script.folders;
+  if (first === undefined) throw new Error('a script holds a folder');
+  const rule: Rule = { id: 'r1', active: true, visible: false, require: 'all', conditions: [], actions };
+  return { ...script, folders: [{ ...first, rules: [...first.rules, rule] }, ...rest] };
 }
 
 /** One flush of a terrain edit that raises a cell and paints another, far apart. */
@@ -161,12 +177,12 @@ describe('the bridge from the map model to the view', () => {
 
   it('asks for the world once at the end of an edit that changed the script, a road or a shoal', async () => {
     const { model, bridge, told } = bridged();
-    model.setDocument(null, 'script', model.main.script, ['units']);
+    model.setDocument(null, 'script', { ...model.main.script, units: [UNIT] }, ['units']);
     bridge.settle();
     await bridge.idle();
     expect(told).toEqual(['world']);
     told.length = 0;
-    model.setDocument(null, 'script', model.main.script, ['units']);
+    model.setDocument(null, 'script', { ...model.main.script, units: [{ ...UNIT, hx: 4 }] }, ['units']);
     const edit = model.editTerrain(null);
     edit.set('roads', 5, 1);
     edit.finish(STEP);
@@ -193,6 +209,30 @@ describe('the bridge from the map model to the view', () => {
     bridge.settle();
     await bridge.idle();
     expect(told).toEqual(['tints 2..6 x 3..5', 'world']);
+  });
+
+  it('asks for no world for a change of the rules alone, but for one whose rule lights the scene', async () => {
+    const { model, bridge, told, lags } = bridged();
+    model.setDocument(null, 'script', withRule(model, []), ['rules']);
+    bridge.settle();
+    await bridge.idle();
+    expect(told).toEqual([]);
+    expect(lags).toEqual([]);
+    model.setDocument(null, 'script', withRule(model, [{ op: 'SetVertexColor', area: 'a1', tint: 53 }]), [
+      'rules',
+    ]);
+    bridge.settle();
+    await bridge.idle();
+    expect(told).toEqual(['world']);
+  });
+
+  it('asks for the world at a change of the rules alone while the newest world left its script out', async () => {
+    const { model, bridge, told, leaveScriptOut } = bridged();
+    leaveScriptOut();
+    model.setDocument(null, 'script', withRule(model, []), ['rules']);
+    bridge.settle();
+    await bridge.idle();
+    expect(told).toEqual(['world']);
   });
 
   it('draws nothing for a text change, a hand-picked cell or a sub-map', async () => {

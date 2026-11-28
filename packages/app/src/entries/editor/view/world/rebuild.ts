@@ -18,7 +18,8 @@ export interface EditorWorldRequest {
   /** What the map's terrain changed in since the request before, whole in the first; null when it is
    *  the terrain of the request before. */
   readonly terrain: TerrainPost | null;
-  /** The script as the world build reads it, and its authored units. */
+  /** The script as the world build reads it, and its authored units; null when the content could not
+   *  lower the script, and the world draws without it. */
   readonly script: MapScript | null;
   readonly entities: TerrainEntities | null;
 }

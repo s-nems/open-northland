@@ -1,7 +1,7 @@
 import type { NodeBox } from '@open-northland/data';
 import type { SubMapId } from '@open-northland/data/map-format';
 import type { History } from '@open-northland/editor/history';
-import type { CellShift, MapModel, ModelChange } from '@open-northland/editor/model';
+import { type CellShift, type MapModel, type ModelChange, scopeOf } from '@open-northland/editor/model';
 import type { CellBox, TerrainEdit, WorldRenderer } from '@open-northland/render';
 import { diag } from '../../../diag/index.js';
 import type { DrawnWorld } from './drawn-world.js';
@@ -9,6 +9,7 @@ import type { GroundScene } from './ground.js';
 import { type GroundColours, joinedBox } from './ground-colours.js';
 import type { DrawnLandscape } from './landscape.js';
 import type { DrawnWaves } from './waves.js';
+import { drawsSameWorld } from './world/drawn-script.js';
 import type { EditorWorldHost } from './world/index.js';
 
 /** What the bridge draws a model's changes on. */
@@ -22,7 +23,7 @@ export interface BridgeDeps {
   readonly waves: Pick<DrawnWaves, 'groundChanged' | 'objectsChanged'>;
   /** Null under a ground the map's own pages do not colour. */
   readonly colours: GroundColours | null;
-  readonly world: Pick<EditorWorldHost, 'request' | 'idle'>;
+  readonly world: Pick<EditorWorldHost, 'request' | 'idle' | 'behind'>;
   /** The world drawn now, whose light the tints are. */
   readonly drawn: Pick<DrawnWorld, 'tintsChanged'>;
   /** The map changed in a way the world is built from, for the first time since the last build was
@@ -84,6 +85,8 @@ export function bindModelToView(deps: BridgeDeps): ModelBridge {
   let objectsSince: NodeBox | null = null;
   /** Whether the world is to be built again from the documents. */
   let stale = false;
+  /** The script of the view's scope as the last change left it. */
+  let script = scopeOf(model, deps.subMap).script;
   let settling: Promise<void> = Promise.resolve();
   let disposed = false;
   /** How far the cells moved since the terrain this view draws, once another is in place. */
@@ -165,9 +168,14 @@ export function bindModelToView(deps: BridgeDeps): ModelBridge {
         if (change.dictionary === 'patterns' || change.dictionary === 'transitions')
           ground.renamed(change.dictionary);
         return;
-      case 'document':
-        if (change.document === 'script') lag();
+      case 'document': {
+        if (change.document !== 'script') return;
+        const next = scopeOf(model, deps.subMap).script;
+        // The world never runs a rule, so a change of the rules alone leaves it as it is.
+        if (world.behind() || !drawsSameWorld(script, next)) lag();
+        script = next;
         return;
+      }
       case 'subMap':
         gone = !change.listed;
         return;

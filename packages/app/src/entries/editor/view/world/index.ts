@@ -38,6 +38,9 @@ export interface EditorWorldHost {
   request(): void;
   /** Resolves once no world builds or waits to. */
   idle(): Promise<void>;
+  /** Whether the newest world asked for left out its script, which the content could not lower, or
+   *  was refused: a change of what a world does not read may then still change the world drawn. */
+  behind(): boolean;
   /** End the worker; nothing is told after. */
   dispose(): void;
 }
@@ -49,6 +52,7 @@ export function createEditorWorldHost(deps: EditorWorldHostDeps): EditorWorldHos
   let building: EditorWorldRequest | null = null;
   /** Whether a world was asked for since the worker took its request. */
   let waiting = false;
+  let behind = false;
   let idle: (() => void)[] = [];
   let disposed = false;
 
@@ -62,11 +66,13 @@ export function createEditorWorldHost(deps: EditorWorldHostDeps): EditorWorldHos
     }
     waiting = false;
     building = deps.read();
+    behind = building.script === null;
     const { terrain } = building;
     post({ kind: 'build', request: building }, terrain === null ? [] : transferablesOf(terrain));
   };
   const fail = (error: Error): void => {
     building = null;
+    behind = true;
     deps.onFailure(error);
     next();
   };
@@ -106,6 +112,7 @@ export function createEditorWorldHost(deps: EditorWorldHostDeps): EditorWorldHos
     },
     idle: () =>
       building === null && !waiting ? Promise.resolve() : new Promise<void>((resolve) => idle.push(resolve)),
+    behind: () => behind,
     dispose() {
       disposed = true;
       port.close();
