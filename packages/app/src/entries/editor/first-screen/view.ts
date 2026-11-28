@@ -114,9 +114,9 @@ export function showFirstScreen(canvas: HTMLCanvasElement, deps: FirstScreenDeps
   write(allMaps, own.copy.all);
   allMaps.addEventListener('click', () => dialogs.gameMaps((mapId) => deps.open(mapId)));
   copy.root.append(allMaps);
-  // The card shows the minimap of the game map the copy dialog lists first.
+  // The card shows the minimap of the first map outside any campaign the copy dialog lists.
   void dialogs.rows().then((rows) => {
-    const shown = rows?.[0];
+    const shown = rows?.find((row) => row.group === 'free');
     if (shown === undefined) return;
     const image = element('img', '');
     image.alt = '';

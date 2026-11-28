@@ -28,7 +28,8 @@ const rowName = (row: GameMapRow): string => (row.name === null ? row.id : shown
 function rowLine(row: GameMapRow, words: EditorMessages): string {
   const own = words.first.gameMaps;
   const players = formatMessage(pluralForm(row.players, own.players, bcp47Tag()), { count: row.players });
-  return [words.library.kind[row.kind], ...(row.campaign ? [own.campaign] : []), players].join(LINE_JOINER);
+  const campaign = row.group === 'free' ? [] : [own.campaign];
+  return [words.library.kind[row.kind], ...campaign, players].join(LINE_JOINER);
 }
 
 /**

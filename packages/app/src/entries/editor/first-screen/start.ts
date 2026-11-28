@@ -2,7 +2,7 @@ import type { ContentIr } from '../../../content/ir/rows.js';
 import { buildGroundPatternIndex } from '../../../content/map/terrain.js';
 import { loadMapSources } from '../../../content/map-source/index.js';
 import type { EditorMessages } from '../../../i18n/editor/index.js';
-import { bcp47Tag, currentLocale, mapTextLanguage } from '../../../i18n/index.js';
+import { bcp47Tag, compareLabels, currentLocale, mapTextLanguage } from '../../../i18n/index.js';
 import { type GroundSwatch, loadGroundSwatches } from '../view/ground-swatches.js';
 import { groundRulesOf } from '../view/scene.js';
 import { type GameMapRow, gameMapRows } from './game-map-rows.js';
@@ -52,13 +52,11 @@ export function createStartDialogs(deps: StartDialogsDeps): StartDialogs {
       { groundFor: (name) => patterns.get(name) },
     );
   };
-  const listed = (): Promise<readonly GameMapRow[] | null> => {
-    const collator = new Intl.Collator(bcp47Tag(), { sensitivity: 'base', numeric: true });
-    return loadMapSources().then(
-      (sources) => gameMapRows(sources, mapTextLanguage(currentLocale()), collator),
+  const listed = (): Promise<readonly GameMapRow[] | null> =>
+    loadMapSources().then(
+      (sources) => gameMapRows(sources, mapTextLanguage(currentLocale()), compareLabels(bcp47Tag())),
       () => null,
     );
-  };
   const start: StartDialogs = {
     newMap(create) {
       swatches ??= offered();
