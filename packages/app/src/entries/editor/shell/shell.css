@@ -386,7 +386,7 @@
 .on-hud .editor-stage__foot .editor-note {
   margin: 0;
 }
-/* What a stage whose tools are still being built says in their place: the hint card's parchment. */
+/* What a stage whose tools are still being built says in their place, on parchment. */
 .on-hud .editor-stage__note {
   max-width: 560px;
   padding: 10px 14px;

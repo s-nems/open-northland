@@ -47,7 +47,7 @@ the left button's hint; a word is never cut.
 | `[` and `]` | smaller and larger brush (Terrain, Objects) |
 | V | flat view „Rodzaje podłoża” |
 | M | show or hide the map pane of a wide stage |
-| F1 | the help popover: its pages „Mysz i klawisze”, „Etapy”, „Mapy i gra” and „Jak działają reguły” (RULES.md section 3), which it opens on in Reguły, then „Pokaż wskazówki etapów”, „Otwórz Wiedzę” (the game's Knowledge window over the editor), „Wróć do menu” |
+| F1 | the help popover: its pages „Mysz i klawisze”, „Etapy”, „Mapy i gra” and „Jak działają reguły” (RULES.md section 3), which it opens on in Reguły, then „Otwórz Wiedzę” (the game's Knowledge window over the editor), „Wróć do menu” |
 | F5 | „Zagraj” |
 | F8, Shift + F8 | next and previous problem |
 | Esc | closes the top popover or dialog, else cancels the tool's action, else leaves the text field. Never leaves the editor |
@@ -114,8 +114,7 @@ kind, the forms of switched-on add-ons. Kept only for the editor session: the va
 add-on, the „do sprawdzenia” marks of translations, the open stage and tab, selection, search and
 filters, folder open state, the tool and its options, recent rows, view layers, zoom and position,
 minimap size, pane width and whether it was hidden by hand, the clipboard of a copied region (it
-survives opening another map). Kept for the viewer in the browser, for every map and session: the hint
-cards they dismissed. Per section below, "Session" lists anything that needs saying beyond this.
+survives opening another map). Per section below, "Session" lists anything that needs saying beyond this.
 
 ## 2. Shell
 
@@ -188,8 +187,7 @@ with the hex line after it (see "View layers"); zoom buttons and the percentage.
 
 **Map view.** View bar „Widok”: „Siatka”, „Wysokości”, „Barwy”, „Zasoby złóż”, „Chodzenie i budowa”, „Zajęte
 hexy”, „Właściciele”, „Okolice startów”, „Rodzaje podłoża” (V); "View layers" below says what each draws. Minimap in the bottom right corner with three sizes (180, 240, up to 420 px) and a hide
-button; it starts at 240, at 180 in a map view narrower than 400 px, where the view bar drops its title. One hint card per side stage, top left under the view bar: it leaves when the author does what it says (a step made on the stage; on Sprawdzenie, a row followed) or presses
-„Rozumiem”, and comes back only through help. The view pans a margin past the map's edge, measured
+button; it starts at 240, at 180 in a map view narrower than 400 px, where the view bar drops its title. The view pans a margin past the map's edge, measured
 from the part of the view no bar or pane covers, so every corner of the map can be brought out from
 under them. A map opens at its centre at the game's opening zoom; a reopened map returns to the
 session's last position and zoom.
@@ -693,7 +691,7 @@ layer „Okolice startów” on; leaving restores the layer that was on before.
 
 **Empty state.** One question, „Ilu graczy?”, with five tiles: 2, 3, 4, 6, 8. One click creates that
 many players with lobby colours (one undo step „dodanie graczy (4)”), arms „Postaw start” for the
-lowest number and dismisses the stage hint. Nothing on this screen names a player before one exists.
+lowest number. Nothing on this screen names a player before one exists.
 
 **Player row** (one per player, in number order). A row is selectable; the selected row has a gold
 edge and its start is ringed on the map.

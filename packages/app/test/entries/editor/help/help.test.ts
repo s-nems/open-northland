@@ -16,7 +16,6 @@ function help() {
   const body = document.body.appendChild(document.createElement('div'));
   const pages = fillHelp(body, {
     words,
-    showHints: () => done.push('hints'),
     openKnowledge: () => done.push('knowledge'),
     leave: () => done.push('leave'),
   });
@@ -45,13 +44,13 @@ describe('the help popover', () => {
     );
   });
 
-  it('turns its pages from its tabs and leads to the hints, Knowledge and the menu', () => {
+  it('turns its pages from its tabs and leads to Knowledge and the menu', () => {
     const { body, shown, done } = help();
     const tabs = [...body.querySelectorAll<HTMLButtonElement>('[role="tab"]')];
     tabs[1]?.click();
     expect(shown()[0]?.getAttribute('aria-label')).toBe(words.help.pages.stages);
     expect(tabs.map((tab) => tab.getAttribute('aria-selected'))).toEqual(['false', 'true', 'false', 'false']);
     for (const way of body.querySelectorAll<HTMLButtonElement>('.editor-help__ways button')) way.click();
-    expect(done).toEqual(['hints', 'knowledge', 'leave']);
+    expect(done).toEqual(['knowledge', 'leave']);
   });
 });

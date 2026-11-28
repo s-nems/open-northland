@@ -136,17 +136,5 @@ export const help = {
     tryOut:
       "Una regola si prova con «Gioca»: è una partita normale senza modalità di prova, quindi l'editor non prevede mai quando una regola scatta.",
   },
-  showHints: 'Mostra i suggerimenti delle fasi',
-  hintsShown: 'I suggerimenti tornano nelle fasi {stages}.',
   openKnowledge: 'Apri il Sapere',
-  hint: {
-    title: 'Suggerimento',
-    dismiss: 'Ho capito',
-    terrain:
-      'Scegli un suolo dalla tavolozza a sinistra e trascina il mouse sulla mappa. Rive e raccordi tra i suoli si fanno da soli.',
-    objects: 'Scegli «Spargi» e «Bosco», poi trascina sulla mappa dove devono crescere gli alberi.',
-    players:
-      'Ogni giocatore ha qui una riga con nome, tribù e colore. «Posiziona la partenza» o «Sposta sulla mappa» e un clic sulla mappa mettono la sua partenza, con edifici, persone e scorte.',
-    check: 'Ogni riga porta dove correggi il problema. F8 passa alla successiva.',
-  },
 } as const satisfies EditorMessages['help'];

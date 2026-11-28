@@ -142,17 +142,5 @@ export const help = {
     tryOut:
       'Eine Regel probierst du mit „Spielen“ aus: Das ist ein gewöhnliches Spiel ohne Testmodus, daher sagt der Editor nie voraus, wann eine Regel greift.',
   },
-  showHints: 'Tipps der Arbeitsschritte zeigen',
-  hintsShown: 'Die Tipps erscheinen wieder in den Arbeitsschritten {stages}.',
   openKnowledge: 'Wissen öffnen',
-  hint: {
-    title: 'Tipp',
-    dismiss: 'Verstanden',
-    terrain:
-      'Wähle links einen Boden aus der Palette und ziehe die Maus über die Karte. Ufer und Übergänge zwischen Böden entstehen von selbst.',
-    objects: 'Wähle „Streuen“ und „Wald“ und ziehe dann über die Karte, wo die Bäume wachsen sollen.',
-    players:
-      'Jeder Spieler hat hier eine Zeile mit Name, Stamm und Farbe. „Start setzen“ oder „Auf der Karte versetzen“ und ein Klick auf die Karte setzen seinen Start, mit Gebäuden, Leuten und Vorräten.',
-    check: 'Jede Zeile führt dorthin, wo du das Problem behebst. F8 geht zur nächsten.',
-  },
 } as const satisfies EditorMessages['help'];

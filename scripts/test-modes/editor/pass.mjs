@@ -5,7 +5,7 @@
 import { resolve } from 'node:path';
 import { seedHarnessSettings } from '../../browser/harness-settings.mjs';
 import { passCheck } from './check.mjs';
-import { passHelp, startWithHintsRead } from './help.mjs';
+import { passHelp } from './help.mjs';
 import { passHerds } from './herds.mjs';
 import { passObjects } from './objects.mjs';
 import { passOwned } from './owned.mjs';
@@ -102,7 +102,6 @@ export async function passMap(browser, { origin, mapId, shots, viewport }, resul
   // A context of its own: the library the save step fills is this map's alone, and goes with it.
   const context = await browser.newContext({ viewport, locale: PASS_LOCALE });
   await seedHarnessSettings(context);
-  await startWithHintsRead(context);
   const page = await context.newPage();
   let openedAt = Date.now();
   page.on('console', (message) => {

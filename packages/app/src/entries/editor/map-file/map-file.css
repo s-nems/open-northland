@@ -74,7 +74,7 @@
   padding-left: 18px;
   overflow-wrap: anywhere;
 }
-/* A draft's reason first, on the hint card's parchment. */
+/* A draft's reason first, on parchment. */
 .on-hud .editor-dialog__window .editor-mapfile__draft {
   padding: 8px 12px;
   border: 1px solid #8d7549;

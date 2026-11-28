@@ -129,8 +129,6 @@ function rulesPage(words: HelpWords): HTMLElement[] {
 
 export interface HelpDeps {
   readonly words: EditorMessages;
-  /** „Pokaż wskazówki etapów”. */
-  readonly showHints: () => void;
   /** „Otwórz Wiedzę”. */
   readonly openKnowledge: () => void;
   /** „Wróć do menu”. */
@@ -166,13 +164,10 @@ export function fillHelp(body: HTMLElement, deps: HelpDeps): HelpPages {
   };
   const tabs = createTabRow(HELP_PAGES, own.pages, own.pagesLabel, turn);
   const ways = element('div', 'editor-help__ways');
-  const hints = button('on-button');
-  write(hints, own.showHints);
-  hints.addEventListener('click', deps.showHints);
   const knowledge = button('on-button');
   write(knowledge, own.openKnowledge);
   knowledge.addEventListener('click', deps.openKnowledge);
-  ways.append(hints, knowledge, menuButton(deps.leave));
+  ways.append(knowledge, menuButton(deps.leave));
   // The pages share one place, so the popover keeps the tallest one's size whichever shows.
   const shelf = element('div', 'editor-help__pages');
   shelf.append(...pages.map(({ page }) => page));

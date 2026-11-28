@@ -18,7 +18,6 @@ import { savedAddress } from '../address.js';
 import { createMapProblems, type MapProblems } from '../check/problems.js';
 import { headquartersKeys } from '../check/worker/headquarters.js';
 import { createGameStageCheck, workerCheckLink } from '../check/worker/link.js';
-import { createDismissedHints, type DismissedHints, viewerStorage } from '../help/dismissed.js';
 import type { LibraryClient } from '../library/client.js';
 import { copyTitle, listedTitles } from '../save/copy-name.js';
 import { type OpenedMap, saveStamp } from '../save/open.js';
@@ -52,8 +51,6 @@ export interface EditorSession {
   readonly library: LibraryClient;
   /** The region „Zaznacz” copied, the tab's, which outlasts the session. */
   readonly regionClipboard: RegionClipboard;
-  /** The hint cards the viewer dismissed, read from the browser's storage as the session opens. */
-  readonly hints: DismissedHints;
   /** The objects „Zaznacz” of Obiekty copied, the tab's, which outlasts the session. */
   readonly objectClipboard: ObjectClipboard;
   /** A new store revision, a UUID. */
@@ -163,7 +160,6 @@ export function openEditorSession(
     },
     library,
     regionClipboard: tabClipboard,
-    hints: createDismissedHints(viewerStorage()),
     objectClipboard: tabObjectClipboard,
     revision,
     takenTitles: listedTitles,

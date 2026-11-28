@@ -71,7 +71,6 @@ that word finds the thing.
 | --- | --- | --- | --- | --- |
 | Teren, Obiekty, Gracze, Reguły, Teksty i pliki, Sprawdzenie | Terrain, Objects, Players, Rules, Texts and files, Check | editor term (stage names) | none | tabs |
 | Mysz i klawisze, Etapy, Mapy i gra, Jak działają reguły | Mouse and keys, Stages, Maps and play, How rules run | editor term (the help's pages) | none | help (F1) |
-| Wskazówka; Rozumiem; Pokaż wskazówki etapów | Hint; Got it; Show the stage hints | editor term | none | the hint card of a side stage; help (F1) |
 | Potyczka / Scenariusz | Skirmish / Scenario | editor term, owner's decision | multiplayer map / mission map | "New map" dialog |
 | Rodzaj mapy; Zmieni się; Zostaje | Map kind; Will change; Stays | editor term | none | first control of the „Mapa” tab in Teksty i pliki, and the two lists of its dialog |
 | Reguła | Rule | editor term, owner's decision | mission, one `[MissionData]` section; trigger | search matches "misja", "mission", "trigger", "wyzwalacz" |

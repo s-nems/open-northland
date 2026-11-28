@@ -128,17 +128,5 @@ export const help = {
     tryOut:
       'Regułę wypróbujesz przez „Zagraj”: to zwykła gra, bez trybu testowego, więc edytor nie przewiduje, kiedy reguła zadziała.',
   },
-  showHints: 'Pokaż wskazówki etapów',
-  hintsShown: 'Wskazówki pokażą się znowu na etapach {stages}.',
   openKnowledge: 'Otwórz Wiedzę',
-  hint: {
-    title: 'Wskazówka',
-    dismiss: 'Rozumiem',
-    terrain:
-      'Wybierz podłoże z palety po lewej i przeciągnij myszą po mapie. Brzegi i styki podłoży zrobią się same.',
-    objects: 'Wybierz „Rozsiej” i „Las”, a potem pociągnij po mapie tam, gdzie mają rosnąć drzewa.',
-    players:
-      'Każdy gracz ma tu swój wiersz z nazwą, plemieniem i kolorem. „Postaw start” albo „Przestaw na mapie” i klik na mapie stawiają jego start, razem z budynkami, ludźmi i zapasami.',
-    check: 'Każdy wiersz prowadzi tam, gdzie poprawisz problem. F8 przechodzi do następnego.',
-  },
 } as const satisfies EditorMessages['help'];

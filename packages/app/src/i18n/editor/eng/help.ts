@@ -126,17 +126,5 @@ export const help = {
     tryOut:
       'Try a rule out with "Play": it is an ordinary game with no test mode, so the editor never predicts when a rule fires.',
   },
-  showHints: 'Show the stage hints',
-  hintsShown: 'The hints show again on the stages {stages}.',
   openKnowledge: 'Open Knowledge',
-  hint: {
-    title: 'Hint',
-    dismiss: 'Got it',
-    terrain:
-      'Pick a ground from the palette on the left and drag the mouse over the map. Shores and the edges between grounds form on their own.',
-    objects: 'Pick "Scatter" and "Forest", then drag over the map where the trees should grow.',
-    players:
-      'Each player has a row here with a name, tribe and colour. "Place start" or "Move on the map" and a click on the map put the player\'s start, with its buildings, people and stock.',
-    check: 'Each row leads to where you fix the problem. F8 goes to the next one.',
-  },
 } as const;
