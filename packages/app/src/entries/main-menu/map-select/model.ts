@@ -20,6 +20,7 @@ import {
   localizedMapText,
   localizedMapTextWithLang,
 } from '../../../game/map/strings.js';
+import { tutorialStepOf } from '../../../game/map/tutorial.js';
 import { hasWords, searchWords } from '../../../hud/dom/parts/name-search.js';
 import { compareLabels, currentLocale } from '../../../i18n/index.js';
 
@@ -122,9 +123,7 @@ export interface MapSelectMode {
 export function mapItem(entry: MapsIndexEntry, lang: MapTextLanguage = currentLocale()): MapSelectItem {
   const description = localizedMapTextWithLang(entry.description, lang);
   const listed = entry.players?.filter((slot) => !slot.hidden) ?? [];
-  // The converted mod identifies its tutorial as campaign 100. Using campaign metadata keeps the
-  // menu stable when a source folder or generated id is renamed.
-  const tutorialStep = entry.campaign?.campaignId === 100 ? entry.campaign.missionId : undefined;
+  const tutorialStep = tutorialStepOf(entry.campaign);
   const mode = entry.mode === undefined ? undefined : mapSelectMode(entry.mode, entry.id, lang);
   return {
     kind: 'map',
