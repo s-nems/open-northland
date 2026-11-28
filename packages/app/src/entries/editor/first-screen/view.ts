@@ -52,9 +52,10 @@ export interface FirstScreen {
 /**
  * The editor without a map (UI.md "First screen, library, dialogs"): „Pusta mapa”, which opens
  * „Nowa mapa” and says a new map needs players and starts before it is played, and „Kopia mapy z gry”
- * with every game map behind „Wszystkie mapy z gry”; under them „Moje mapy” once the author has maps, „Wczytaj z pliku” and „Wczytaj folder”, which open
- * the map they read, and the way back to the menu; a file or folder dropped on it reads the same. An
- * author with maps finds „Moje mapy” open over it. Esc never leaves the editor.
+ * with every game map behind „Wszystkie mapy z gry”; under them „Moje mapy” once the author has maps,
+ * „Wczytaj z pliku” and „Wczytaj folder”, which open the map they read, and the way back to the menu;
+ * a file or folder dropped on it reads the same. An author with maps finds „Moje mapy” open over it.
+ * Esc never leaves the editor.
  */
 export function showFirstScreen(canvas: HTMLCanvasElement, deps: FirstScreenDeps): FirstScreen {
   const { words } = deps;
