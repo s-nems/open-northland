@@ -74,8 +74,9 @@ changes the map documents does this once, before it ships:
   it. A test lifts every older fixture and compares it with the current one.
 
 `validateMap` runs the steps between its version and shape stages, so every reader of a stored map
-lifts it; a newer version is refused at the version stage, and one no chain of steps lifts at the
-shape stage. `placedDocument` reads a single document of the current version only.
+lifts it. A format below 1 is refused at the parse stage, its header unread; a newer one at the
+version stage; an older one no chain of steps lifts at the shape stage. `placedDocument` reads a
+single document of the current version only.
 
 ## Verification
 

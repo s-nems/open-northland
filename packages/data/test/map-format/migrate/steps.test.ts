@@ -23,7 +23,11 @@ describe('the migration chain', () => {
 
   it('refuses a version no release wrote, older or newer', () => {
     const older = validateMap(filesOf(draft({ strings: inFormat(strings(), 0) })), NAMES);
-    expect(older).toMatchObject({ ok: false, stage: 'parse' });
+    expect(older).toMatchObject({
+      ok: false,
+      stage: 'parse',
+      refusals: [{ reason: 'parse.unreadableHeader' }],
+    });
     const newer = validateMap(
       filesOf(draft({ strings: inFormat(strings(), MAP_FORMAT_VERSION + 1) })),
       NAMES,

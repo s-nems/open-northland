@@ -1035,7 +1035,8 @@ The loader checks in this order and stops at the first stage that refuses:
    so its listing is not compared with its files.
 3. **Version**: a newer `format` refuses the map as "made with release X" (from the frozen
    `saved.release`). An older released `format` runs the migration chain ("Migration") and the rest
-   checks the migrated form; a `format` no chain lifts is refused at the shape stage.
+   checks the migrated form; an older `format` no chain lifts is left as read and refused at the shape
+   stage. A `format` below 1 never gets here: its header does not read (`parse.unreadableHeader`).
 4. **Shape**: strict schemas, types, bounds, enum values, list lengths; lane tags, base64, lengths
    and value bounds; fish swarms inside the lattice; id prefixes; no repeated name in a name
    dictionary; `identity.id` equal to `header.map`.
