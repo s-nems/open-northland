@@ -75,7 +75,8 @@ export type SpawnCommand =
       readonly weaponTypeId?: number;
       /** The settler's worn equipment (stamps an `Equipment` component), an inventory/display axis
        *  independent of the combat `weaponTypeId`/`armorClass` above. Omit and the settler carries none,
-       *  except that a soldier whose weapon slot is left unnamed holds its class weapon good. */
+       *  except that a soldier whose weapon slot is left unnamed holds its class weapon good. A hero keeps
+       *  his class's arms and takes only the bag goods a hero may carry. */
       readonly equipment?: SettlerEquipment;
       /**
        * The settler's walk pace as ticks to cross one tile (an explicit distance override: a

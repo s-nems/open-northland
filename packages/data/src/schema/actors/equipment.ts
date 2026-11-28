@@ -9,6 +9,12 @@ export const EQUIP_CATEGORIES = ['boots', 'tool', 'weapon', 'armor', 'misc'] as 
 export const EquipCategory = z.enum(EQUIP_CATEGORIES);
 export type EquipCategory = z.infer<typeof EquipCategory>;
 
+/**
+ * How many "misc" consumable places (mead, potions, amulets) a character carries. Approximation: the
+ * categories are source-pinned, but no readable data carries the place counts.
+ */
+export const EQUIP_MISC_PLACES = 4;
+
 /** What one sip of a drinkable equipment good restores, in whole percent of each bar; `healthMax` is a
  *  percent of the bearer's max hitpoints. */
 export const EquipRestorePct = z.strictObject({

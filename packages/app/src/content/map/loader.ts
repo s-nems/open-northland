@@ -10,6 +10,7 @@ import {
   lowerTerrain,
   MAP_DOCUMENT_SUFFIXES,
   type MapContentNames,
+  type MapEquipmentNames,
   type MaterialTable,
   type MetaDocument,
   mapContentNames,
@@ -26,10 +27,12 @@ import {
   type TextDocumentKind,
   type TextDocuments,
 } from '@open-northland/data/map-format';
+import { systems } from '@open-northland/sim';
 import { diag } from '../../diag/index.js';
 import { messages } from '../../i18n/index.js';
 import { loadIr } from '../ir/load.js';
 import type { ContentIr } from '../ir/rows.js';
+import { equipClassOf } from '../real-content.js';
 import { type ContentFetch, contentFetch } from '../url.js';
 
 /**
@@ -67,22 +70,41 @@ export function mapContentNamesOf(ir: ContentIr): MapContentNames | null {
   if (gfxPatterns === undefined || gfxPatternPointTypes === undefined || trianglePatternTypes === undefined)
     return null;
   const palettes = HumanPalettes.safeParse(ir.humanPalettes);
-  return mapContentNames({
-    tribes: ir.tribes ?? [],
-    animals: ir.animals ?? [],
-    jobs: ir.jobs ?? [],
-    goods: ir.goods ?? [],
-    vehicles: ir.vehicles ?? [],
-    buildings: ir.buildings ?? [],
-    jobExperience: ir.jobExperience ?? [],
-    humanPalettes: palettes.success ? palettes.data : { recipes: [] },
-    buildingBobs: ir.buildingBobs ?? [],
-    landscapeGfx: ir.landscapeGfx ?? [],
-    gfxPatternTransitions: ir.gfxPatternTransitions ?? [],
-    gfxPatterns,
-    gfxPatternPointTypes,
-    trianglePatternTypes,
+  return mapContentNames(
+    {
+      tribes: ir.tribes ?? [],
+      animals: ir.animals ?? [],
+      jobs: ir.jobs ?? [],
+      goods: ir.goods ?? [],
+      vehicles: ir.vehicles ?? [],
+      buildings: ir.buildings ?? [],
+      jobExperience: ir.jobExperience ?? [],
+      humanPalettes: palettes.success ? palettes.data : { recipes: [] },
+      buildingBobs: ir.buildingBobs ?? [],
+      landscapeGfx: ir.landscapeGfx ?? [],
+      gfxPatternTransitions: ir.gfxPatternTransitions ?? [],
+      gfxPatterns,
+      gfxPatternPointTypes,
+      trianglePatternTypes,
+    },
+    equipmentNames(ir),
+  );
+}
+
+/** The goods of the served content a placed person may hold, by the game's rule of who holds what. */
+function equipmentNames(ir: ContentIr): MapEquipmentNames {
+  const classes = (ir.goods ?? []).flatMap((good) => {
+    const equip = equipClassOf(good);
+    return equip === undefined ? [] : [{ good: good.id, equip }];
   });
+  const jobs = new Set((ir.jobs ?? []).flatMap((job) => (job.id === undefined ? [] : [job.id])));
+  return {
+    goods: classes.map(({ good, equip }) => ({ good, slot: equip.category })),
+    holders: [...jobs].flatMap((job) => {
+      const goods = classes.filter(({ equip }) => systems.mayStartWith(job, equip)).map(({ good }) => good);
+      return goods.length === 0 ? [] : [{ job, goods }];
+    }),
+  };
 }
 
 /** The names of the content the page serves, null without content or its ground rows. */

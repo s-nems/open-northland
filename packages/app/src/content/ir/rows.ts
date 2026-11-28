@@ -4,6 +4,7 @@ import type {
   BuildingHolyFirePoint,
   BuildingLandscapeOverlay,
   BuildingRecordFootprint,
+  EquipClass,
   GfxInHouseProgram,
   GfxPattern,
   GfxPatternPointType,
@@ -76,6 +77,8 @@ export interface IrGoodRow {
   readonly id: string;
   /** `landscapetype` - the `[landscapetype]` a unit of this good is when it lies on the ground. */
   readonly landscapeType?: number;
+  /** The equip classification, where the decoded row carries one. */
+  readonly equip?: EquipClass;
 }
 
 /** A `[GfxHouse]` row's source layer: `base` marks a record only the base house table defines. */

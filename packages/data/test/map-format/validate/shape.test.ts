@@ -1,12 +1,21 @@
 import { describe, expect, it } from 'vitest';
 import { encodeLane } from '../../../src/map-format/lanes.js';
-import { draft, meta, refusalsOf, script, subMap, terrain } from './fixture.js';
+import { EQUIP_MISC_PLACES } from '../../../src/schema/actors/equipment.js';
+import { draft, meta, PERSON, refusalsOf, script, subMap, terrain } from './fixture.js';
 
 describe('shape stage', () => {
   it('refuses a field its schema does not take, at the field', () => {
     expect(refusalsOf(draft({ script: script({ typeIds: [] }) }))).toEqual(['shape.invalid @ script']);
     const tooTall = script({ units: [{ id: 'u1', kind: 'signpost', hx: 1, hy: 1, seat: 16 }] });
     expect(refusalsOf(draft({ script: tooTall }))).toEqual(['shape.invalid @ script units.0.seat']);
+  });
+
+  it("refuses a person's equipment that holds nothing or more carried goods than a person carries", () => {
+    const holding = (equipment: object) => draft({ script: script({ units: [{ ...PERSON, equipment }] }) });
+    expect(refusalsOf(holding({}))).toEqual(['shape.invalid @ script units.0.equipment']);
+    expect(refusalsOf(holding({ misc: new Array(EQUIP_MISC_PLACES + 1).fill('mead') }))).toEqual([
+      'shape.listTooLong @ script units.0.equipment.misc',
+    ]);
   });
 
   it('refuses a lane of the wrong length or with a value past its bound, naming the lane', () => {

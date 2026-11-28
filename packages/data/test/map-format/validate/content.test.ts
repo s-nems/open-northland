@@ -167,6 +167,22 @@ describe('content name stage', () => {
     ]);
   });
 
+  it("refuses a person's good that fills another slot or that his trade may not hold", () => {
+    const units = [
+      {
+        ...PERSON,
+        job: 'soldier',
+        equipment: { armor: 'armor_leather', boots: 'shoes', misc: ['mead', 'mead'] },
+      },
+      { ...PERSON, id: 'u2', equipment: { armor: 'armor_leather', boots: 'mead', misc: ['gold'] } },
+    ];
+    expect(refused({ units })).toEqual([
+      'contentNames.unfitEquipment @ script units.1.equipment.armor',
+      'contentNames.unfitEquipment @ script units.1.equipment.boots',
+      'contentNames.missing @ script units.1.equipment.misc.0',
+    ]);
+  });
+
   it('refuses a missing name once, where the map first holds it', () => {
     const raiders = [PERSON, { ...PERSON, id: 'u2', job: 'pirate' }, { ...PERSON, id: 'u3', job: 'pirate' }];
     expect(refused({ units: raiders })).toEqual(['contentNames.missing @ script units.1.job']);

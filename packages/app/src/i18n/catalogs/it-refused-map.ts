@@ -60,6 +60,7 @@ export const itRefusedMap = {
     moreNames: '{names} e altri {count}',
     missingHouseLevel:
       'La mappa usa l’edificio «{name}» al livello {level}, che questa versione del gioco non ha.',
+    unfitEquipment: 'A person of the job “{job}” holds “{good}”, which that job cannot hold in that place.',
     offMap: 'Qualcosa sulla mappa si trova oltre il suo bordo.',
     unlistedModuleSeat: 'Un’aggiunta della mappa indica il giocatore {seat}, che sulla mappa non c’è.',
     pageTextTooLong: 'Il testo di una pagina del briefing è troppo lungo.',

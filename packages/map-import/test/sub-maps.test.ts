@@ -38,6 +38,7 @@ const NO_NAMES: MapContentNames = {
   patterns: [],
   transitions: [],
   materials: [],
+  equipment: { goods: [], holders: [] },
 };
 
 /** A map whose one rule starts the sub-missions `pairs` name. */

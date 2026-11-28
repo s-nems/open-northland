@@ -59,6 +59,7 @@ export const ruRefusedMap = {
     name: '«{name}»',
     moreNames: '{names} и ещё {count}',
     missingHouseLevel: 'Карта использует здание «{name}» на уровне {level}, которого нет в этой версии игры.',
+    unfitEquipment: 'A person of the job “{job}” holds “{good}”, which that job cannot hold in that place.',
     offMap: 'Что-то на карте стоит за её краем.',
     unlistedModuleSeat: 'Дополнение карты указывает игрока {seat}, которого на карте нет.',
     pageTextTooLong: 'Текст страницы брифинга слишком длинный.',

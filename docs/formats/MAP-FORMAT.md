@@ -482,13 +482,16 @@ type Unit = {
   | { readonly kind: 'person'; readonly seat: Seat | 'wild'; readonly tribe: string; readonly job: string;
       readonly group?: GroupId; readonly behaviour?: number; readonly gathers?: string;
       readonly attachedTo?: readonly UnitId[]; readonly crews?: { readonly vehicle: UnitId; readonly inside: boolean };
-      readonly experience?: readonly { readonly track: string | number; readonly amount: number }[] }
+      readonly experience?: readonly { readonly track: string | number; readonly amount: number }[];
+      readonly equipment?: Equipment }
   | { readonly kind: 'animal'; readonly seat: Seat | 'wild'; readonly species: string;
       readonly group?: GroupId; readonly behaviour?: number }
   | { readonly kind: 'vehicle'; readonly seat: Seat; readonly tribe: string; readonly vehicle: string;
       readonly group?: GroupId; readonly stock?: readonly Stock[] }
   | { readonly kind: 'signpost'; readonly seat: Seat });
 type Stock = { readonly good: string; readonly count: number };  // count 1..2147483647; one entry per good
+type Equipment = { readonly armor?: string; readonly boots?: string; readonly tool?: string;
+  readonly misc?: readonly string[] };  // good slugs; misc 1..4 entries, a good may repeat; never empty
 type Family =
   | { readonly kind: 'marry'; readonly woman: UnitId; readonly man: UnitId }
   | { readonly kind: 'childOf'; readonly child: UnitId; readonly woman: UnitId };
@@ -525,6 +528,15 @@ type Family =
   the first home as the home and the first other building as the workplace, as today.
   `attachedTo` names building units, `crews.vehicle` a vehicle unit, a family's ids person units.
   `experience.amount` is 1..2147483647.
+- `equipment` is what a person holds from the start, our addition: no `[StaticObjects]` verb writes it,
+  so the importer never does. `armor`, `boots` and `tool` hold one good each, `misc` up to the four
+  carried goods (mead, potions, amulets) in their places' order. Each good fills the slot its equip
+  class names, and the person's `job` must hold it from the start by the game's rule
+  (`mayStartWith`, `packages/sim/src/systems/spawn/start-equipment.ts`): a grown man who is no hero
+  anything his trade may wear (a fighter no tool, a civilian no armour), a hero only carried goods
+  that work without needs, a woman or a child nothing. There is no weapon slot: a soldier holds his
+  class weapon, as every placed soldier does, and a hero keeps the arms, armour and shoes of his class.
+  The world build gives the goods to the spawned settler; absent, he spawns as before.
 - **A seat's start** is its headquarters building unit when it has one (the first `building` unit of the
   seat, in `units` order, whose house record's building is the headquarters, building id `headquarters`
   in the IR), otherwise the seat's first unit in `units` order. The start position is that unit's node.
@@ -1056,7 +1068,9 @@ The loader checks in this order and stops at the first stage that refuses:
    starts reach it again (`references.subMapCycle`), would nest sub-missions without end. A sub-map
    may start another that never leads back.
 7. **Content names** against the running data pack, for every map whose `origin.kind` is not
-   `original` ("World build", last paragraph).
+   `original` ("World build", last paragraph), and a person's `equipment` against its rule
+   ("Places, groups, units"): a good in another slot than its own, or one his job may not hold, is
+   refused as `contentNames.unfitEquipment`.
 8. **Fit**: units and module points inside the lattice, every seat a module names among `seats`, as
    the world build asks of modules (`assertMapModulesFitMap`), and an editor page's text at most 4096
    paragraphs in each language, as many as a converted page holds blocks (`pageParagraphs`).

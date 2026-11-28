@@ -53,6 +53,12 @@ export const CHOICES: PlayerChoices = {
   },
   people: [{ slug: 'woman', name: 'Kobieta' }],
   goods: [{ slug: 'wood', name: 'Drewno' }],
+  equipment: {
+    held: () => [],
+    holds: () => false,
+    wearer: () => 'civilian',
+    classWeapon: () => undefined,
+  },
   name: (_, slug) => NAMES[slug],
   stance: (stance) => stance,
 };

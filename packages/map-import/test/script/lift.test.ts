@@ -29,6 +29,7 @@ const NO_NAMES: MapContentNames = {
   patterns: [],
   transitions: [],
   materials: [],
+  equipment: { goods: [], holders: [] },
 };
 /** How much longer four times the script may take to lift: well under the sixteen of quadratic work,
  *  with room for a contended machine. */

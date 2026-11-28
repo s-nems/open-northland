@@ -7,7 +7,6 @@ import {
   type MapContentNames,
   MapConversionView,
   type MaterialTable,
-  mapContentNames,
   mapConversionViewPath,
   mapStageRefusals,
   materialTable,
@@ -29,7 +28,8 @@ import {
 } from '@open-northland/editor/terrain';
 import { PAIR_BY_CORNERS } from '@open-northland/render/data';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { decodeTerrainDocument } from '../../../src/content/map/loader.js';
+import type { ContentIr } from '../../../src/content/ir/rows.js';
+import { decodeTerrainDocument, mapContentNamesOf } from '../../../src/content/map/loader.js';
 import {
   contentDir,
   conversionViewUnderTest,
@@ -172,7 +172,9 @@ const SAVED = { release: '0.9.0', at: '2026-01-01T00:00:00Z' };
 
 /** The names of the content under test, which the format's content stage reads. */
 function contentNamesUnderTest(): MapContentNames {
-  return mapContentNames(rawIrUnderTest() as Parameters<typeof mapContentNames>[0]);
+  const names = mapContentNamesOf(rawIrUnderTest() as ContentIr);
+  if (names === null) throw new Error('the content under test holds no ground rows');
+  return names;
 }
 
 /**

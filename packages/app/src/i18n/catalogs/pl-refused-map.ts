@@ -59,6 +59,8 @@ export const plRefusedMap = {
     name: '„{name}”',
     moreNames: '{names} i jeszcze {count}',
     missingHouseLevel: 'Mapa używa budynku „{name}” na poziomie {level}, którego nie ma w tej wersji gry.',
+    unfitEquipment:
+      'Osoba o zawodzie „{job}” ma przedmiot „{good}”, którego ten zawód nie może nosić w tym miejscu.',
     offMap: 'Coś na mapie stoi poza jej brzegiem.',
     unlistedModuleSeat: 'Dodatek mapy wskazuje gracza {seat}, którego na mapie nie ma.',
     pageTextTooLong: 'Tekst strony odprawy jest za długi.',

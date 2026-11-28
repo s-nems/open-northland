@@ -268,6 +268,14 @@
   flex: 1;
   min-width: 0;
 }
+/* The carried places of „Wyposażenie”, one picker under another. */
+.on-hud .editor-objects__carried {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
 .on-hud .editor-objects .editor-objects__chest-search {
   flex: 1 0 100%;
   min-height: 32px;

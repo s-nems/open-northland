@@ -422,6 +422,8 @@ export { GOODS_SEARCH_SPAN } from './signposts/terrain-reach.js';
 // The company bar under which settlers chat in passing, for the Knowledge window.
 export { CHAT_PASSING_UNITS } from './social/index.js';
 export { createSettler, HUMAN_HITPOINTS, spawnAnimalHerd } from './spawn/index.js';
+// What a placed person may hold from the start, which the map format's names list for its check.
+export { mayStartWith } from './spawn/start-equipment.js';
 export {
   buildingRowKeepsPriority,
   isYardHeap,

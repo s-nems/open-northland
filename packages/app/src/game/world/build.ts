@@ -186,8 +186,12 @@ export function enqueuePlacements(sim: Simulation, placements: readonly Authored
       });
     } else {
       // A warrior placement carries its class weapon in the equipment slot, so its drawn weapon and its
-      // Weapon row agree.
-      const equipment = weaponEquipmentFor(p.jobType, sim.content.goods);
+      // Weapon row agree; the map's own goods fill the other slots.
+      const classWeapon = weaponEquipmentFor(p.jobType, sim.content.goods);
+      const equipment =
+        classWeapon === undefined && p.equipment === undefined
+          ? undefined
+          : { ...classWeapon, ...p.equipment };
       const experience = systems.startingExperience(sim.content, p.jobType, p.experience ?? []);
       sim.enqueueSetup({
         kind: 'spawnSettler',

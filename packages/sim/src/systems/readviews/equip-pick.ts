@@ -1,4 +1,4 @@
-import type { ContentSet, EquipCategory } from '@open-northland/data';
+import type { ContentSet, EquipCategory, EquipClass } from '@open-northland/data';
 import { Age, Female, ownerOf, Position, Settler, Stockpile, sameSideAs } from '../../components/index.js';
 import { contentIndex } from '../../core/content-index.js';
 import type { Entity, World } from '../../ecs/world.js';
@@ -47,7 +47,12 @@ export function heroMayChangeSlot(group: EquipCategory): boolean {
  *  which a hero does not have - a heal, a combat effect or a faster walk. */
 export function heroMayCarry(content: ContentSet, goodType: number): boolean {
   const equip = contentIndex(content).goods.get(goodType)?.equip;
-  if (equip === undefined || !heroMayChangeSlot(equip.category)) return false;
+  return equip !== undefined && heroMayCarryClass(equip);
+}
+
+/** {@link heroMayCarry} for a good's equip class. */
+export function heroMayCarryClass(equip: EquipClass): boolean {
+  if (!heroMayChangeSlot(equip.category)) return false;
   return (
     equip.restorePct?.healthMax !== undefined ||
     equip.damageDealtPct !== undefined ||
@@ -73,7 +78,11 @@ export function mayChangeEquipSlot(
 
 /** Whether the trade may wear this equipment category in the original change-equipment window. */
 export function canEquipCategory(content: ContentSet, jobType: number | null, group: EquipCategory): boolean {
-  const fighter = isFighterJob(content, jobType);
+  return fighterMayWear(isFighterJob(content, jobType), group);
+}
+
+/** {@link canEquipCategory} for a fighter or a civilian. */
+export function fighterMayWear(fighter: boolean, group: EquipCategory): boolean {
   return fighter ? group !== 'tool' : group !== 'weapon' && group !== 'armor';
 }
 

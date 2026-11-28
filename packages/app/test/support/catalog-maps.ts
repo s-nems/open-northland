@@ -97,6 +97,7 @@ export const CATALOG_CONTENT_NAMES: MapContentNames = {
   patterns: [],
   transitions: [],
   materials: [],
+  equipment: { goods: [], holders: [] },
 };
 
 /** The documents of a map with nothing in them, as the catalogue serves them. */

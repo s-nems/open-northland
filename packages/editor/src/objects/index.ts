@@ -11,6 +11,13 @@ export {
 } from './census.js';
 export { type LeftOut, seatedOn } from './copies.js';
 export {
+  type EquipmentHolds,
+  type EquipmentPlace,
+  equipmentOfJob,
+  heldAt,
+  setEquipment,
+} from './equipment.js';
+export {
   type BuildingOn,
   type ErasedObjects,
   type EraserMarks,

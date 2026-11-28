@@ -155,6 +155,7 @@ export const CONTENT_NAMES: MapContentNames = {
   patterns: PATTERNS,
   transitions: TRANSITIONS,
   materials: MATERIALS,
+  equipment: { goods: [], holders: [] },
 };
 
 /** The fixture's files in canonical form, as a store keeps them: a main map and the sub-map `s1`,

@@ -22,6 +22,7 @@ import { testGround } from '../fixtures/start-ground.js';
 type Unit = ScriptDocument['units'][number];
 
 const isHeadquarters = (house: string) => house === 'hq';
+const HOLDS_ANY = () => true;
 const SIZE = 200;
 const ground = testGround(SIZE, SIZE);
 const HQ: Unit = { id: 'u1', kind: 'building', hx: 100, hy: 100, seat: 0, house: 'hq', level: 0 };
@@ -176,11 +177,11 @@ describe('editing an owned unit', () => {
     const script = scriptOf([home, settler]);
     expect(setOwner(script, new Set(['u3'] as const), 1).units[1]).toEqual({ ...settler, seat: 1 });
     expect(setOwner(script, new Set(['u3'] as const), 0)).toBe(script);
-    expect(setJob(script, 'u3', 'woodcutter').units[1]).toEqual({ ...settler, job: 'woodcutter' });
-    expect(setJob(script, 'u2', 'woodcutter')).toBe(script);
+    expect(setJob(script, 'u3', 'woodcutter', HOLDS_ANY).units[1]).toEqual({ ...settler, job: 'woodcutter' });
+    expect(setJob(script, 'u2', 'woodcutter', HOLDS_ANY)).toBe(script);
     // A man of no people takes no trade alone: his tribe holds no people's name either.
     const noPeople = scriptOf([{ ...settler, tribe: NO_PEOPLE_NAME, job: NO_PEOPLE_NAME }]);
-    expect(setJob(noPeople, 'u3', 'woodcutter')).toBe(noPeople);
+    expect(setJob(noPeople, 'u3', 'woodcutter', HOLDS_ANY)).toBe(noPeople);
     const wild: Unit = { ...home, seat: 'wild' };
     expect(setOwner(scriptOf([wild]), new Set(['u2'] as const), 0).units[0]).toEqual({ ...home, seat: 0 });
   });

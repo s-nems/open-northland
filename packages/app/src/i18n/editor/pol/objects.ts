@@ -748,6 +748,16 @@ export const objects = {
         full: 'budynek jest pełny',
       },
     },
+    equipment: {
+      title: 'Wyposażenie',
+      none: 'brak',
+      place: 'Miejsce {number} na ekwipunek',
+      weapon: 'Broń: {weapon}, daje ją zawód.',
+      bareHanded: 'Zawód nie daje mu broni: walczy gołymi rękami.',
+      civilian: 'Cywil nie nosi broni ani zbroi.',
+      hero: 'Bohater ma stałą broń, zbroję i buty swojej klasy. Nosi tylko to, co działa bez potrzeb: mikstury lecznicze i amulety.',
+      nothing: 'Kobiety i dzieci nic nie noszą.',
+    },
     steps: {
       owner: 'właściciel: {kind}',
       level: 'poziom: {kind}',
@@ -757,6 +767,7 @@ export const objects = {
       remove: 'usunięcie: {kind}',
       link: 'dom lub praca: {kind}',
       addWorker: 'nowy pracownik: {kind}',
+      equipment: 'wyposażenie: {kind}',
     },
   },
   select: {

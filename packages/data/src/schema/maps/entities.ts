@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { EQUIP_MISC_PLACES } from '../actors/equipment.js';
 
 /**
  * The map's authored entity placements: the `map.cif` `StaticObjects` verbs decoded verbatim. Names
@@ -84,6 +85,16 @@ export const TerrainEntities = z.strictObject({
               amount: z.number().int().positive(),
             }),
           )
+          .optional(),
+        /** What the settler holds from the start, goodtype names by slot. No `StaticObjects` verb
+         *  writes it: only a map made in the editor carries it. */
+        equipment: z
+          .strictObject({
+            armor: z.string().optional(),
+            boots: z.string().optional(),
+            tool: z.string().optional(),
+            misc: z.array(z.string()).max(EQUIP_MISC_PLACES).optional(),
+          })
           .optional(),
       }),
     )

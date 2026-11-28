@@ -61,6 +61,7 @@ export const deRefusedMap = {
     moreNames: '{names} und {count} weitere',
     missingHouseLevel:
       'Die Karte verwendet das Gebäude „{name}“ auf Stufe {level}, die diese Spielversion nicht hat.',
+    unfitEquipment: 'A person of the job “{job}” holds “{good}”, which that job cannot hold in that place.',
     offMap: 'Etwas auf der Karte steht außerhalb ihres Randes.',
     unlistedModuleSeat: 'Ein Zusatz der Karte nennt Spieler {seat}, den es auf der Karte nicht gibt.',
     pageTextTooLong: 'Der Text einer Briefing-Seite ist zu lang.',

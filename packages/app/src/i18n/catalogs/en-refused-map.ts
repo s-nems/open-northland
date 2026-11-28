@@ -63,6 +63,7 @@ export const enRefusedMap = {
     moreNames: '{names} and {count} more',
     missingHouseLevel:
       'The map uses the building “{name}” at level {level}, which this version of the game does not have.',
+    unfitEquipment: 'A person of the job “{job}” holds “{good}”, which that job cannot hold in that place.',
     offMap: 'Something on the map stands outside its edges.',
     unlistedModuleSeat: 'An add-on of the map names player {seat}, whom the map does not have.',
     pageTextTooLong: 'A briefing page’s text is too long.',

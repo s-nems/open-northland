@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { mapModuleSchemas } from '../map-modules/schema.js';
 import { MISSION_TRIBUTE_SLOTS } from '../missions/slots.js';
+import { EQUIP_MISC_PLACES } from '../schema/actors/equipment.js';
 import {
   MAP_GOAL_GOODS_MAX,
   MAP_MULTIPLAYER_GOALS_MAX,
@@ -173,6 +174,23 @@ const Group = z.discriminatedUnion('kind', [
 
 const Stock = z.strictObject({ good: ContentName, count: Amount });
 const FightTrack = z.number().int().min(FIRST_FIGHT_TRACK).max(LAST_FIGHT_TRACK);
+
+/** The slots of a placed person's equipment that hold one good each. A soldier's weapon is his job's
+ *  class weapon, so no slot names it. */
+export const PERSON_EQUIPMENT_SLOTS = ['armor', 'boots', 'tool'] as const;
+export type PersonEquipmentSlot = (typeof PERSON_EQUIPMENT_SLOTS)[number];
+
+/** What a placed person holds from the start: a good per slot and up to the game's carried goods in
+ *  `misc`, each named as goods are elsewhere. Left out when it holds nothing. */
+export const PersonEquipment = z
+  .strictObject({
+    armor: ContentName.optional(),
+    boots: ContentName.optional(),
+    tool: ContentName.optional(),
+    misc: z.array(ContentName).min(1).max(EQUIP_MISC_PLACES).optional(),
+  })
+  .refine((equipment) => Object.values(equipment).some((held) => held !== undefined), 'holds nothing');
+export type PersonEquipment = z.infer<typeof PersonEquipment>;
 /** A placed building, person, animal, vehicle or signpost, in placement order. */
 export const Unit = z.discriminatedUnion('kind', [
   z.strictObject({
@@ -201,6 +219,7 @@ export const Unit = z.discriminatedUnion('kind', [
     /** `track` is a `jobExperience` slug or a fight track's number. A track without experience has
      *  no row. */
     experience: someOf(z.strictObject({ track: z.union([ContentName, FightTrack]), amount: Amount })),
+    equipment: PersonEquipment.optional(),
   }),
   z.strictObject({
     id: UnitId,

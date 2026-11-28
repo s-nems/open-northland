@@ -1,14 +1,11 @@
-import type { EquipCategory } from '@open-northland/data';
+import { EQUIP_MISC_PLACES, type EquipCategory } from '@open-northland/data';
 import type { Fixed } from '../core/fixed.js';
 import { defineComponent, type Entity, type World } from '../ecs/world.js';
 import type { NodeId } from '../nav/terrain/index.js';
 import { PathFollow } from './movement.js';
 
-/**
- * How many "misc" consumable slots (mead / potions / amulets) a character carries. Approximation: the
- * categories are source-pinned (see {@link Equipment}), but no readable data carries the slot counts.
- */
-export const MISC_EQUIP_SLOTS = 4;
+/** How many "misc" consumable slots (mead / potions / amulets) a character carries. */
+export const MISC_EQUIP_SLOTS = EQUIP_MISC_PLACES;
 
 /**
  * One occupied equipment slot. `goodType` is the equip good's `typeId` (the original's equippable ids

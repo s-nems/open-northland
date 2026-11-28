@@ -18,7 +18,7 @@ export const NAMES: MapContentNames = {
   tribes: ['viking', 'bears'],
   species: ['bears'],
   jobs: ['carrier', 'soldier'],
-  goods: ['wood', 'stone'],
+  goods: ['wood', 'stone', 'shoes', 'mead', 'armor_leather'],
   vehicles: ['handcart'],
   buildings: ['headquarters'],
   experienceTracks: ['smith_general'],
@@ -28,6 +28,17 @@ export const NAMES: MapContentNames = {
   patterns: ['meadow 01'],
   transitions: ['meadow 1'],
   materials: ['meadow green'],
+  equipment: {
+    goods: [
+      { good: 'shoes', slot: 'boots' },
+      { good: 'mead', slot: 'misc' },
+      { good: 'armor_leather', slot: 'armor' },
+    ],
+    holders: [
+      { job: 'carrier', goods: ['shoes', 'mead'] },
+      { job: 'soldier', goods: ['shoes', 'mead', 'armor_leather'] },
+    ],
+  },
 };
 
 type Fields = Readonly<Record<string, unknown>>;

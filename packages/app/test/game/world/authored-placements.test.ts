@@ -232,6 +232,32 @@ describe('resolveAuthoredPlacements', () => {
     expect(skipped).toBe(0);
   });
 
+  it("resolves an editor map's goods by slot and counts a good no row names, keeping its settler", () => {
+    const equipped = {
+      buildings: [],
+      humans: [
+        {
+          tribe: 'viking',
+          role: 'builder',
+          player: 0,
+          hx: 3,
+          hy: 5,
+          equipment: { tool: 'stone', misc: ['mystery_good', 'wheat'] },
+        },
+        { tribe: 'viking', role: 'builder', player: 0, hx: 5, hy: 5, equipment: { boots: 'mystery_good' } },
+        { tribe: 'viking', role: 'builder', player: 0, hx: 7, hy: 5 },
+      ],
+      animals: [],
+    };
+    const { placements, droppedGoods } = resolveAuthoredPlacements(equipped, AUTHORED_ROWS, authoredMap());
+    expect(placements.map((p) => (p.kind === 'human' ? p.equipment : null))).toEqual([
+      { tool: { goodType: 9 }, misc: [{ goodType: 4 }] },
+      undefined,
+      undefined,
+    ]);
+    expect(droppedGoods).toBe(2);
+  });
+
   it('routes each attachtohouse by the kind of the building on its anchor, not by its slot', () => {
     const rows: AuthoredJoinRows = {
       ...AUTHORED_ROWS,

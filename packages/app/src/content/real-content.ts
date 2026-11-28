@@ -2,6 +2,7 @@ import {
   BUILDING_KIND,
   type BuildingType,
   type ContentSet,
+  type EquipClass,
   type GoodType,
   hasFieldFarmAtomics,
   type JobType,
@@ -85,8 +86,16 @@ function withFarmingBalance(good: GoodType): GoodType {
  *  already shipping an `equip` block keeps it: extracted data wins over the overlay. */
 function withEquipClass(good: GoodType): GoodType {
   if (good.equip !== undefined) return good;
-  const equip = EQUIP_CLASS_BY_SLUG.get(good.id);
+  const equip = equipClassOf(good);
   return equip !== undefined ? { ...good, equip } : good;
+}
+
+/** The equip classification a decoded good plays with: its own, else the overlay's. */
+export function equipClassOf(good: {
+  readonly id: string;
+  readonly equip?: EquipClass | undefined;
+}): EquipClass | undefined {
+  return good.equip ?? EQUIP_CLASS_BY_SLUG.get(good.id);
 }
 
 /** Add the armor a hero is born with in the original. Extracted `jobtypes.ini` has no field for it: the

@@ -1,3 +1,4 @@
+import type { EquipCategory } from '../schema/actors/equipment.js';
 import { type GroundRows, groundView } from './conversion-view.js';
 import { materialTable } from './materials.js';
 
@@ -5,6 +6,16 @@ import { materialTable } from './materials.js';
 export interface HouseName {
   readonly name: string;
   readonly levels: readonly number[];
+}
+
+/**
+ * The goods a placed person may hold: each equippable good with the slot it fills, and for each job
+ * whose person may hold any, the goods he may hold from the start. A job absent holds nothing. The
+ * game's rule decides who holds what; this lists its answers.
+ */
+export interface MapEquipmentNames {
+  readonly goods: readonly { readonly good: string; readonly slot: EquipCategory }[];
+  readonly holders: readonly { readonly job: string; readonly goods: readonly string[] }[];
 }
 
 /**
@@ -34,6 +45,7 @@ export interface MapContentNames {
   readonly transitions: readonly string[];
   /** The ground materials: each pattern's smallest edit group. */
   readonly materials: readonly string[];
+  readonly equipment: MapEquipmentNames;
 }
 
 interface Slug {
@@ -58,8 +70,8 @@ export interface ContentNameRows extends GroundRows {
   readonly gfxPatternTransitions: readonly EditName[];
 }
 
-/** The names of a content set, each once, in content order. */
-export function mapContentNames(ir: ContentNameRows): MapContentNames {
+/** The names of a content set, each once, in content order, with the goods its people may hold. */
+export function mapContentNames(ir: ContentNameRows, equipment: MapEquipmentNames): MapContentNames {
   const animalTribes = new Set<number | undefined>();
   for (const { tribeType } of ir.animals) if (tribeType !== undefined) animalTribes.add(tribeType);
   const levelsByHouse = new Map<string, Set<number>>();
@@ -82,6 +94,7 @@ export function mapContentNames(ir: ContentNameRows): MapContentNames {
     patterns: editNames(ir.gfxPatterns),
     transitions: editNames(ir.gfxPatternTransitions),
     materials: [...materialTable(groundView(ir)).names],
+    equipment,
   };
 }
 

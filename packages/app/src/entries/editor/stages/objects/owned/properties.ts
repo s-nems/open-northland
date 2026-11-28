@@ -19,6 +19,7 @@ import type { PlayerChoices } from '../../players/choices.js';
 import { controlName } from '../../players/seat-row.js';
 import { buildingName, contentName } from '../../players/view.js';
 import { type OwnerChoice, paintOwnerChip } from '../options.js';
+import { type EquipmentBlockDeps, equipmentBlock } from './equipment.js';
 import type { OwnedNames } from './names.js';
 import type { LinkNotes, PeopleLinks } from './people-links.js';
 import type { OwnedPlacing } from './placing.js';
@@ -39,7 +40,7 @@ const KEPT_FIELDS = ['crew', 'experience', 'behaviour', 'gathers', 'load'] as co
 type KeptField = (typeof KEPT_FIELDS)[number];
 
 /** The edits of a unit's properties, each an undo step of its own name. */
-export type UnitStep = 'owner' | 'level' | 'job' | 'stock' | 'offer' | 'link' | 'addWorker';
+export type UnitStep = 'owner' | 'level' | 'job' | 'stock' | 'offer' | 'link' | 'addWorker' | 'equipment';
 
 /** What the properties read and do. */
 export interface OwnedPropertiesDeps {
@@ -125,6 +126,13 @@ export function createOwnedProperties(deps: OwnedPropertiesDeps): OwnedPropertie
     tell: (at, text) => notices.set(at, text),
     told: (at) => notices.get(at) ?? '',
   });
+  const equipment: EquipmentBlockDeps = {
+    words: deps.words,
+    choices: deps.choices,
+    goodIcons: deps.goodIcons,
+    script: () => scope.script,
+    commit: (next, unit) => deps.commit(next, 'equipment', unit),
+  };
   const ownerChips = element('div', 'editor-objects__owners');
   ownerChips.setAttribute('role', 'radiogroup');
   ownerChips.setAttribute('aria-label', deps.words.objects.options.owner);
@@ -216,7 +224,8 @@ export function createOwnedProperties(deps: OwnedPropertiesDeps): OwnedPropertie
         ...(known ? [] : [{ id: unit.job, label: contentName(deps.words, deps.choices, 'job', unit.job) }]),
       ],
       active: unit.job,
-      onPick: (job) => deps.commit(setJob(scope.script, unit.id, job), 'job', unit),
+      onPick: (job) =>
+        deps.commit(setJob(scope.script, unit.id, job, deps.choices.equipment.holds), 'job', unit),
     });
     pick.button.setAttribute(KEY_ATTRIBUTE, KEYS.job);
     return field(own.job, pick.root);
@@ -338,6 +347,7 @@ export function createOwnedProperties(deps: OwnedPropertiesDeps): OwnedPropertie
       positionRow(unit),
       ...deps.peopleLinks.rows(unit, linkNotes),
     ];
+    if (unit.kind === 'person') nodes.push(...equipmentBlock(equipment, unit));
     if (unit.kind === 'building') {
       nodes.push(
         ...stockList({

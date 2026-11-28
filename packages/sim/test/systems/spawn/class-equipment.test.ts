@@ -7,6 +7,7 @@ import { Rng } from '../../../src/core/rng.js';
 import { World } from '../../../src/ecs/world.js';
 import { CHILD_FEMALE, CIVILIST_JOB, WOMAN_JOB } from '../../../src/systems/lifecycle/ageclass.js';
 import { createSettler } from '../../../src/systems/spawn/index.js';
+import { mayStartWith } from '../../../src/systems/spawn/start-equipment.js';
 import { testContent } from '../../fixtures/content.js';
 
 const VIKING = 1;
@@ -16,6 +17,8 @@ const HERO_ARMOR = 3;
 const HERO_ARMOR_GOOD = 18;
 const SHOES_GOOD = 8;
 const SOLDIER_UNARMED = 31;
+const MEAD_GOOD = 13;
+const HEAL_GOOD = 16;
 
 describe('createSettler hero equipment', () => {
   it('derives the permanent weapon from the hero class for mission/map spawns', () => {
@@ -77,6 +80,30 @@ describe('createSettler hero equipment', () => {
       armor: { goodType: HERO_ARMOR_GOOD, degreeOfUse: 0 },
     });
     expect(world.get(hero, Armor)).toEqual({ armorClass: HERO_ARMOR });
+  });
+
+  it("keeps the bag goods a hero may carry from a spawn's payload and drops the rest", () => {
+    const world = new World();
+    const hero = createSettler(
+      world,
+      testContent(),
+      new Rng(1),
+      {
+        x: 0,
+        y: 0,
+        tribe: VIKING,
+        jobType: HERO_SABER,
+        equipment: { misc: [{ goodType: MEAD_GOOD }, { goodType: HEAL_GOOD }] },
+      },
+      new PersonalNames(1, []),
+    );
+    if (hero === null) throw new Error('hero spawn failed');
+    expect(world.get(hero, Equipment).misc.map((slot) => slot?.goodType ?? null)).toEqual([
+      HEAL_GOOD,
+      null,
+      null,
+      null,
+    ]);
   });
 
   it('puts every hero in new shoes that never wear, with frozen needs and a fixed job, beside the spawn mask', () => {
@@ -204,5 +231,25 @@ describe('createSettler equipment of a woman and a child', () => {
     expect(world.has(woman, Equipment)).toBe(false);
     expect(world.has(girl, Equipment)).toBe(false);
     expect(world.get(man, Equipment).boots?.goodType).toBe(SHOES_GOOD);
+  });
+});
+
+describe('mayStartWith', () => {
+  const classOf = (id: string) => {
+    const equip = testContent().goods.find((good) => good.id === id)?.equip;
+    if (equip === undefined) throw new Error(`no equip good ${id}`);
+    return equip;
+  };
+
+  it('lets a grown man hold what his trade wears, a hero his healing bag, a woman or a child nothing', () => {
+    const holds = (job: string) =>
+      ['mail', 'tool_wooden', 'shoes', 'mead', 'potion_heal_small'].filter((good) =>
+        mayStartWith(job, classOf(good)),
+      );
+    expect(holds('carrier')).toEqual(['tool_wooden', 'shoes', 'mead', 'potion_heal_small']);
+    expect(holds('soldier_sword')).toEqual(['mail', 'shoes', 'mead', 'potion_heal_small']);
+    expect(holds('hero_saber_hatschi')).toEqual(['potion_heal_small']);
+    expect(holds('woman')).toEqual([]);
+    expect(holds('child_male')).toEqual([]);
   });
 });

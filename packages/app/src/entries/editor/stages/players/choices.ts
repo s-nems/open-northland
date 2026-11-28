@@ -2,10 +2,12 @@ import {
   BUILDING_KIND,
   buildingFootprintFor,
   type ContentSet,
+  type EquipCategory,
+  type EquipClass,
   type FootprintCell,
 } from '@open-northland/data';
 import type { HouseWaterOf } from '@open-northland/editor/check';
-import type { LinkRules } from '@open-northland/editor/objects';
+import type { EquipmentHolds, LinkRules } from '@open-northland/editor/objects';
 import {
   type BanKind,
   type BuildingGround,
@@ -18,6 +20,7 @@ import type { SentenceNames } from '@open-northland/editor/rules';
 import { systems } from '@open-northland/sim';
 import { JOB_CHILD_FEMALE, JOB_CHILD_MALE, JOB_CIVILIST, JOB_WOMAN } from '../../../../catalog/jobs.js';
 import { PROFESSIONS } from '../../../../catalog/professions.js';
+import { WEAPON_GOOD_SLUG_BY_JOB } from '../../../../game/sandbox/ids/weapons.js';
 import { compareLabels } from '../../../../i18n/index.js';
 
 /** A content name the stage offers: its slug and its name in the shown language, with the slug as a
@@ -58,10 +61,23 @@ export interface PlayerChoices {
   readonly people: readonly NamedSlug[];
   /** Every good, by name. */
   readonly goods: readonly NamedSlug[];
+  readonly equipment: EquipmentChoices;
   /** A tribe, profession, building or good as the game names it; undefined for one the content lacks. */
   name(kind: NamedKind, slug: string): string | undefined;
   /** An attitude as the game names it. */
   readonly stance: SentenceNames['stance'];
+}
+
+/** What a placed person may hold, by the game's rule of who holds what. */
+export interface EquipmentChoices {
+  /** The goods a person of trade `job` may hold in `slot` from the start, by name. */
+  held(job: string, slot: EquipCategory): readonly NamedSlug[];
+  readonly holds: EquipmentHolds;
+  /** What a person of trade `job` is to his gear: a hero with fixed arms, a fighter whose trade gives
+   *  his weapon, or a civilian, who holds no arms. */
+  wearer(job: string): 'hero' | 'fighter' | 'civilian';
+  /** The weapon good a person of trade `job` holds by his class; undefined for a trade without one. */
+  classWeapon(job: string): NamedSlug | undefined;
 }
 
 /** The kinds of content name the stage shows. */
@@ -232,6 +248,7 @@ export function playerChoices(
       content.jobs.filter((job) => jobs.includes(job) || START_STAGES.has(job.typeId)),
     ),
     goods: named('good', content.goods),
+    equipment: equipmentChoices(content, named('good', content.goods)),
     name: (kind, slug) => (known[kind].has(slug) ? names.content(kind, slug) : undefined),
     stance: names.stance,
   };
@@ -266,6 +283,39 @@ function linkRulesOf(
       if (job === undefined) return { home: false, work: false };
       const grown = !systems.isNonWorkingAge(job.typeId) && !systems.isHeroJob(content, job.typeId);
       return { home: grown, work: grown && !systems.isFemaleJobId(slug) };
+    },
+  };
+}
+
+function equipmentChoices(content: ContentSet, goods: readonly NamedSlug[]): EquipmentChoices {
+  const classes = new Map<string, EquipClass>();
+  for (const good of content.goods) if (good.equip !== undefined) classes.set(good.id, good.equip);
+  const jobs = new Map(content.jobs.map((job) => [job.id, job.typeId]));
+  const holds: EquipmentHolds = (job, good) => {
+    const equip = classes.get(good);
+    return equip !== undefined && systems.mayStartWith(job, equip);
+  };
+  const held = new Map<string, readonly NamedSlug[]>();
+  return {
+    held(job, slot) {
+      const key = `${job}\u0000${slot}`;
+      let listed = held.get(key);
+      if (listed === undefined) {
+        listed = goods.filter((good) => classes.get(good.slug)?.category === slot && holds(job, good.slug));
+        held.set(key, listed);
+      }
+      return listed;
+    },
+    holds,
+    wearer(job) {
+      const jobType = jobs.get(job) ?? null;
+      if (systems.isHeroJob(content, jobType)) return 'hero';
+      return systems.isFighterJob(content, jobType) ? 'fighter' : 'civilian';
+    },
+    classWeapon(job) {
+      const jobType = jobs.get(job);
+      const slug = jobType === undefined ? undefined : WEAPON_GOOD_SLUG_BY_JOB[jobType];
+      return goods.find((good) => good.slug === slug);
     },
   };
 }

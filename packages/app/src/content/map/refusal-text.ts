@@ -140,6 +140,13 @@ export function refusalText(stage: ShownStage, seats: SeatNaming = refusalNaming
         ? reasons.damaged
         : formatMessage(reasons.missingHouseLevel, { name, level });
     }
+    case 'contentNames.unfitEquipment': {
+      const job = stringParam(params, 'job');
+      const good = stringParam(params, 'good');
+      return job === undefined || good === undefined
+        ? reasons.damaged
+        : formatMessage(reasons.unfitEquipment, { job, good });
+    }
     case 'fit.offMap':
       return reasons.offMap;
     case 'fit.unlistedModuleSeat':

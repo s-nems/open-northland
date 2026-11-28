@@ -11,6 +11,7 @@ import { nodesWithin, placeShapes, type StartGround, type StartNode } from '../p
 import { type Start, startOf } from '../players/start-units.js';
 import type { HeadquartersTest } from '../players/starts.js';
 import { placementRefusal, shapeOf, standingOf, withPushed } from '../players/units.js';
+import { type EquipmentHolds, equipmentOfJob } from './equipment.js';
 
 type Unit = ScriptDocument['units'][number];
 
@@ -241,11 +242,19 @@ export function setOwner(script: ScriptDocument, ids: ReadonlySet<UnitId>, seat:
   };
 }
 
-/** `script` with the person of `id` taking up trade `job`, its other fields kept; a man of no people,
- *  whose tribe holds no people's name either, keeps his. */
-export function setJob(script: ScriptDocument, id: UnitId, job: string): ScriptDocument {
+/** `script` with the person of `id` taking up trade `job`, its other fields kept but the goods the new
+ *  trade may not hold; a man of no people, whose tribe holds no people's name either, keeps his. */
+export function setJob(
+  script: ScriptDocument,
+  id: UnitId,
+  job: string,
+  holds: EquipmentHolds,
+): ScriptDocument {
   const at = script.units.findIndex((unit) => unit.id === id);
   const unit = script.units[at];
   if (unit?.kind !== 'person' || unit.job === job || ofNoPeople(unit.tribe, unit.job)) return script;
-  return { ...script, units: script.units.map((each, index) => (index === at ? { ...unit, job } : each)) };
+  const { equipment: _held, ...rest } = unit;
+  const equipment = equipmentOfJob(unit.equipment, job, holds);
+  const person = equipment === undefined ? { ...rest, job } : { ...rest, job, equipment };
+  return { ...script, units: script.units.map((each, index) => (index === at ? person : each)) };
 }

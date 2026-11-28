@@ -9,7 +9,7 @@ import {
   type TerrainEntities,
 } from '@open-northland/data';
 import { ofNoPeople } from '@open-northland/data/map-format';
-import { components, type TerrainMap } from '@open-northland/sim';
+import { components, type SettlerEquipment, type TerrainMap } from '@open-northland/sim';
 import { JOB_IDLE } from '../../catalog/jobs.js';
 
 function anchorKey(hx: number, hy: number): string {
@@ -69,6 +69,9 @@ export type AuthoredPlacement =
       nameStringId?: number;
       /** The map's `[misc_humangraphics]` palette recipes for this settler, in file order. */
       paletteRecipes?: readonly string[];
+      /** What the settler holds from the start, good names resolved to good typeIds; a soldier's
+       *  weapon slot is left to his class. */
+      equipment?: SettlerEquipment;
     }
   | {
       /** A `setvehicle` row: the type by its `[vehicletype]` name, for an occupied seat only. */
@@ -255,6 +258,9 @@ export function resolveAuthoredPlacements(
       if (kind === BUILDING_KIND.home) home ??= { x: a.hx, y: a.hy };
       else workplace ??= { x: a.hx, y: a.hy };
     }
+    // An unresolvable good only counts: the settler still spawns, without it.
+    const equipment = h.equipment === undefined ? undefined : heldGoods(h.equipment, joins.good);
+    droppedGoods += equipment?.dropped ?? 0;
     let vehicle: { x: number; y: number; inside: boolean } | undefined;
     if (h.boardVehicleAt !== undefined) {
       if (vehicleAnchors.has(anchorKey(h.boardVehicleAt.hx, h.boardVehicleAt.hy))) {
@@ -277,6 +283,7 @@ export function resolveAuthoredPlacements(
       ...(h.behaviourFlags !== undefined ? { behaviourFlags: h.behaviourFlags } : {}),
       ...(nameStringId !== undefined ? { nameStringId } : {}),
       ...(paletteRecipes !== undefined ? { paletteRecipes } : {}),
+      ...(equipment?.held !== undefined ? { equipment: equipment.held } : {}),
     });
   }
   let skippedAnimals = 0;
@@ -314,4 +321,35 @@ export function resolveAuthoredPlacements(
     else skipped++;
   }
   return { placements, familyLinks, skipped, droppedGoods, droppedPicks, droppedAttachments, skippedAnimals };
+}
+
+type AuthoredEquipment = NonNullable<TerrainEntities['humans'][number]['equipment']>;
+
+/** An authored person's goods as the spawn takes them, and how many names joined to no good; held is
+ *  undefined when none joined. */
+function heldGoods(
+  equipment: AuthoredEquipment,
+  good: (name: string) => number | undefined,
+): { held: SettlerEquipment | undefined; dropped: number } {
+  let dropped = 0;
+  const slot = (name: string | undefined) => {
+    if (name === undefined) return undefined;
+    const goodType = good(name);
+    if (goodType === undefined) dropped++;
+    return goodType === undefined ? undefined : { goodType };
+  };
+  const armor = slot(equipment.armor);
+  const boots = slot(equipment.boots);
+  const tool = slot(equipment.tool);
+  const misc = (equipment.misc ?? []).flatMap((name) => {
+    const held = slot(name);
+    return held === undefined ? [] : [held];
+  });
+  const held: SettlerEquipment = {
+    ...(armor === undefined ? {} : { armor }),
+    ...(boots === undefined ? {} : { boots }),
+    ...(tool === undefined ? {} : { tool }),
+    ...(misc.length === 0 ? {} : { misc }),
+  };
+  return { held: Object.keys(held).length === 0 ? undefined : held, dropped };
 }

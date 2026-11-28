@@ -110,6 +110,7 @@ export function lowerUnits(
                   amount,
                 })),
               }),
+          ...(unit.equipment === undefined ? {} : { equipment: unit.equipment }),
         });
         break;
       }

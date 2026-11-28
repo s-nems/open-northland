@@ -1,9 +1,10 @@
 import type { MapModulesContentNames, ModuleContentKind } from '../../map-modules/fit.js';
 import { mapModuleSlugs } from '../../map-modules/fit.js';
+import type { EquipCategory } from '../../schema/actors/equipment.js';
 import type { MapContentNames } from '../content-names.js';
 import type { MapDocuments } from '../files.js';
 import { type LineValue, storedIn } from '../lines.js';
-import { ofNoPeople } from '../script.js';
+import { ofNoPeople, PERSON_EQUIPMENT_SLOTS, type PersonEquipment } from '../script.js';
 import {
   type ContentNameKind,
   type FindingDocument,
@@ -26,6 +27,10 @@ export interface ContentNameIndex extends MapModulesContentNames {
   readonly materials: ReadonlySet<string>;
   /** The levels of each `[GfxHouse]` EditName. */
   readonly houses: ReadonlyMap<string, ReadonlySet<number>>;
+  /** The slot each equippable good fills. */
+  readonly equipSlots: ReadonlyMap<string, EquipCategory>;
+  /** The goods a person of each job may hold from the start. */
+  readonly holders: ReadonlyMap<string, ReadonlySet<string>>;
 }
 
 export function contentNameIndex(names: MapContentNames): ContentNameIndex {
@@ -43,7 +48,21 @@ export function contentNameIndex(names: MapContentNames): ContentNameIndex {
     transitions: new Set(names.transitions),
     materials: new Set(names.materials),
     houses: new Map(names.houses.map((house) => [house.name, new Set(house.levels)])),
+    equipSlots: new Map(names.equipment.goods.map(({ good, slot }) => [good, slot])),
+    holders: new Map(names.equipment.holders.map(({ job, goods }) => [job, new Set(goods)])),
   };
+}
+
+/** Each good of a person's equipment with the slot it stands in and its path under the unit. */
+function heldGoods(equipment: PersonEquipment): { slot: EquipCategory; good: string; path: FindingPath }[] {
+  const held: { slot: EquipCategory; good: string; path: FindingPath }[] = [];
+  for (const slot of PERSON_EQUIPMENT_SLOTS) {
+    const good = equipment[slot];
+    if (good !== undefined) held.push({ slot, good, path: ['equipment', slot] });
+  }
+  for (const [place, good] of (equipment.misc ?? []).entries())
+    held.push({ slot: 'misc', good, path: ['equipment', 'misc', place] });
+  return held;
 }
 
 /** Where the index holds the names of each kind; a house is looked up with its level. */
@@ -86,7 +105,8 @@ const ANY_HOUSE_TYPE = 'any';
 
 /**
  * Stage 7: every content name the documents hold is one the running data pack has. Each missing name
- * is refused once, at the first place that holds it.
+ * is refused once, at the first place that holds it. A placed person's goods each fill their slot and
+ * are ones his job may hold.
  */
 export function contentNameRefusals(
   map: MapDocuments,
@@ -170,6 +190,16 @@ export function contentNameRefusals(
       if (unit.kind !== 'person') continue;
       if (!noPeople) name([...path, 'job'], 'job', unit.job);
       name([...path, 'gathers'], 'good', unit.gathers);
+      for (const held of heldGoods(unit.equipment ?? {})) {
+        const where = [...path, ...held.path];
+        name(where, 'good', held.good);
+        if (!index.goods.has(held.good)) continue;
+        const fits = index.equipSlots.get(held.good) === held.slot;
+        if (!fits || index.holders.get(unit.job)?.has(held.good) !== true)
+          refusals.push(
+            refusal('contentNames.unfitEquipment', at, where, { job: unit.job, good: held.good }),
+          );
+      }
       for (const [entry, { track }] of (unit.experience ?? []).entries()) {
         // A fight track is a number the content has no record for.
         if (typeof track === 'string')

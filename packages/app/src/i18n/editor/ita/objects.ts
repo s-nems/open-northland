@@ -752,6 +752,16 @@ export const objects = {
         full: 'the building is full',
       },
     },
+    equipment: {
+      title: 'Equipment',
+      none: 'none',
+      place: 'Place {number} of the carried goods',
+      weapon: 'Weapon: {weapon}, which his trade gives him.',
+      bareHanded: 'His trade gives him no weapon: he fights with bare hands.',
+      civilian: 'A civilian carries no weapon and no armour.',
+      hero: 'A hero keeps the weapon, armour and shoes of his class. He carries only what works without needs: healing potions and amulets.',
+      nothing: 'Women and children carry nothing.',
+    },
     steps: {
       owner: 'proprietario: {kind}',
       level: 'livello: {kind}',
@@ -761,6 +771,7 @@ export const objects = {
       remove: 'rimozione: {kind}',
       link: 'home or work: {kind}',
       addWorker: 'new worker: {kind}',
+      equipment: 'equipment: {kind}',
     },
   },
   select: {

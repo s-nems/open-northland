@@ -46,6 +46,13 @@ const NAMES: MapContentNames = {
   patterns: ['heath 01', 'heath 02', 'shallows 01'],
   transitions: ['heath shore 1', 'heath shore 2'],
   materials: ['heath', 'shallows'],
+  equipment: {
+    goods: [
+      { good: 'axe', slot: 'tool' },
+      { good: 'mead', slot: 'misc' },
+    ],
+    holders: [{ job: 'warden', goods: ['axe', 'mead'] }],
+  },
 };
 
 const META_SUFFIX = MAP_DOCUMENT_SUFFIXES.meta;

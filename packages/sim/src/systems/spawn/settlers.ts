@@ -35,7 +35,13 @@ import { ageClassOfJobId } from '../lifecycle/ageclass.js';
 import { rollInitialNeed } from '../lifecycle/needs/index.js';
 import { evictSettlerFromBlockedSpawn } from '../movement/evict.js';
 import { anchorAtFeet, stampDefaultStance } from '../orders/index.js';
-import { isAnimalTribe, isHeroJob, isSoldierJob, mayChangeEquipment } from '../readviews/index.js';
+import {
+  heroMayCarry,
+  isAnimalTribe,
+  isHeroJob,
+  isSoldierJob,
+  mayChangeEquipment,
+} from '../readviews/index.js';
 import { attachAuthoredBuildings, attachAuthoredVehicle } from './attach.js';
 
 /**
@@ -146,9 +152,14 @@ export function createSettler(
   const fixedHeroArmorGood =
     fixedHeroArmor === undefined ? undefined : index.armor.get(fixedHeroArmor)?.goodType;
   const heroShoes = heroJob ? index.goodTypeBySlug.get(HERO_SHOES_GOOD) : undefined;
+  // The bag is the one part of a hero's gear a spawn may fill, with the goods a hero may carry.
+  const heroBag = heroJob ? (spec.equipment?.misc ?? []).filter((slot) => heroCarries(content, slot)) : [];
   if (
     heroJob &&
-    (fixedHeroWeapon !== undefined || fixedHeroArmorGood !== undefined || heroShoes !== undefined)
+    (fixedHeroWeapon !== undefined ||
+      fixedHeroArmorGood !== undefined ||
+      heroShoes !== undefined ||
+      heroBag.length > 0)
   ) {
     world.add(
       e,
@@ -157,6 +168,7 @@ export function createSettler(
         ...(fixedHeroWeapon !== undefined ? { weapon: { goodType: fixedHeroWeapon } } : {}),
         ...(fixedHeroArmorGood !== undefined ? { armor: { goodType: fixedHeroArmorGood } } : {}),
         ...(heroShoes !== undefined ? { boots: { goodType: heroShoes } } : {}),
+        ...(heroBag.length > 0 ? { misc: heroBag } : {}),
       }),
     );
   } else if (mayChangeEquipment(world, content, e)) {
@@ -227,6 +239,10 @@ function stampGatherGood(
   if (goodType === undefined) return;
   if (!world.has(e, WorkFlag) || !jobCanHarvestGood(ctx, command.jobType, goodType)) return;
   holdToGatherGood(world, ctx, e, command.jobType, goodType);
+}
+
+function heroCarries(content: ContentSet, slot: SettlerEquipmentSlot | null): slot is SettlerEquipmentSlot {
+  return slot !== null && heroMayCarry(content, slot.goodType);
 }
 
 /** One command equipment slot → the component's {@link EquipmentSlot} (or null for an empty slot). The raw

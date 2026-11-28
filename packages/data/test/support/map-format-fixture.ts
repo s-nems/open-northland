@@ -244,7 +244,16 @@ const mainScript = {
         { track: 72, amount: 9 },
       ],
     },
-    { id: 'u4', kind: 'person', hx: 6, hy: 6, seat: 0, tribe: 'fjordfolk', job: 'warden' },
+    {
+      id: 'u4',
+      kind: 'person',
+      hx: 6,
+      hy: 6,
+      seat: 0,
+      tribe: 'fjordfolk',
+      job: 'warden',
+      equipment: { tool: 'axe', misc: ['mead', 'mead'] },
+    },
     { id: 'u5', kind: 'person', hx: 12, hy: 8, seat: 1, tribe: 'marshfolk', job: 'porter' },
     {
       id: 'u6',
