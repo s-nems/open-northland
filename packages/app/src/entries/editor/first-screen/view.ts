@@ -203,7 +203,8 @@ export function showFirstScreen(canvas: HTMLCanvasElement, deps: FirstScreenDeps
   };
 }
 
-/** How many maps „Moje mapy” shows, out of the bin; none where the store cannot be read. */
+/** How many maps „Moje mapy” shows, out of the bin, those it keeps unread included: their card saves
+ *  their files. None where the store cannot be read. */
 async function countMaps(library: FirstScreenDeps['library']): Promise<number> {
   const store = library.store();
   if (store === null) return 0;
@@ -215,7 +216,7 @@ async function countMaps(library: FirstScreenDeps['library']): Promise<number> {
       language: mapTextLanguage(currentLocale()),
       gameMapName: library.gameMapName,
     });
-    return shelf.maps.length;
+    return shelf.maps.length + shelf.unreadable.length;
   } catch {
     return 0;
   }
