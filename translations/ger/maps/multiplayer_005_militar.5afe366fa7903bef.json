@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "map": "multiplayer_005_militar",
+  "basis": {
+    "lang": "ger",
+    "digest": "7aad27be6e062c378e501ff73928792c01d8b62afa3fae02be58bc3f947f651e"
+  },
+  "strings": {
+    "0": "INSELHERRSCHAFT"
+  },
+  "briefings": {}
+}

@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "map": "multiplayer_003_ressourcen",
+  "basis": {
+    "lang": "rus",
+    "digest": "9670c7ee8af6a4a6d34a998dcf8c91c4fc01248c44c32bb9033f72090de8ca2b"
+  },
+  "strings": {
+    "0": "РЕСУРСЫ БЕЗ КОНЦА"
+  },
+  "briefings": {}
+}

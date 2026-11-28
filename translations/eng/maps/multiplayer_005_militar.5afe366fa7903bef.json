@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "map": "multiplayer_005_militar",
+  "basis": {
+    "lang": "eng",
+    "digest": "981a3db31e7d4b17948d83496ab17933271975b819f1eaa8cac509a472d1096e"
+  },
+  "strings": {
+    "0": "ISLAND RULE"
+  },
+  "briefings": {}
+}

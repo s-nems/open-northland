@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "map": "multiplayer_004_special_cap_the_cow",
+  "basis": {
+    "lang": "ger",
+    "digest": "26d06a23be8b3022ebeceb3ab4a825f902e0881fa7c10a0e70756aa30a44763a"
+  },
+  "strings": {
+    "0": "INTIMES TREIBEN"
+  },
+  "briefings": {}
+}

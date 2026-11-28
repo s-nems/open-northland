@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "map": "multiplayer_005_special_cap_the_flag",
+  "basis": {
+    "lang": "ger",
+    "digest": "8745589f7273cd10c6701210ceedff6a99aca982a6fa21ae1806a1c6b03f135a"
+  },
+  "strings": {
+    "0": "INSELHERRSCHAFT"
+  },
+  "briefings": {}
+}

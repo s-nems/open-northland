@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "map": "multiplayer_203_special_militar",
+  "basis": {
+    "lang": "pol",
+    "digest": "e55a26e79ec4dc3adf986282061627e2a095c1d85477e120cd0534ff8f5034e2"
+  },
+  "strings": {
+    "0": "龍之地 II"
+  },
+  "briefings": {}
+}

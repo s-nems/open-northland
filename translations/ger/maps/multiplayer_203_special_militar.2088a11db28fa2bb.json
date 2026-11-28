@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "map": "multiplayer_203_special_militar",
+  "basis": {
+    "lang": "ger",
+    "digest": "93dfc5fd33624ba2921f20df48f161f5c0832ad0ae9e1fd02db6fdd71b911724"
+  },
+  "strings": {
+    "0": "DRACHENLAND II"
+  },
+  "briefings": {}
+}

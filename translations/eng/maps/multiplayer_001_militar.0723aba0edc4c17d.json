@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "map": "multiplayer_001_militar",
+  "basis": {
+    "lang": "eng",
+    "digest": "f2a77c21b1e656c700772f699f38c331c66e010f8a8b0f87fcd3bf82dfaf0028"
+  },
+  "strings": {
+    "0": "BIG COUNTRY"
+  },
+  "briefings": {}
+}

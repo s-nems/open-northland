@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "map": "multiplayer_204_special_cap_the_flag",
+  "basis": {
+    "lang": "rus",
+    "digest": "d4a9f80bcb3a94a3db4750b1d371d99196d8293d9e76597c584fc99625a1d7c2"
+  },
+  "strings": {
+    "0": "ЧЕТЫРЕ ВРЕМЕНИ ГОДА"
+  },
+  "briefings": {}
+}

@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "map": "multiplayer_007_special_coop",
+  "basis": {
+    "lang": "pol",
+    "digest": "a779fa467d16ed83039c4309d16d4c08d6062c65c22a5ec6b9de30df47d013ef"
+  },
+  "strings": {
+    "0": "POROZUMIENIE"
+  },
+  "briefings": {}
+}

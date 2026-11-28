@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "map": "multiplayer_001_ressourcen",
+  "basis": {
+    "lang": "eng",
+    "digest": "921b7bf5ed2dc78c6d50f61ba15e2663f336231d3e7fe9a49f1b2572a9b9080d"
+  },
+  "strings": {
+    "0": "BIG COUNTRY"
+  },
+  "briefings": {}
+}

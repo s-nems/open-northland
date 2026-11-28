@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "map": "multiplayer_201_special_coop",
+  "basis": {
+    "lang": "rus",
+    "digest": "8cb57ac3c2f135028918ca77cda3ba2b3ea68949bdbdaa870b22e0e2cf2fc16b"
+  },
+  "strings": {
+    "0": "БУРЯ"
+  },
+  "briefings": {}
+}

@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "map": "multiplayer_007_millitar",
+  "basis": {
+    "lang": "rus",
+    "digest": "75e3d207ecc0b0d743cd1db0a8182dd3b59571798033e6178d6180ee58d0c005"
+  },
+  "strings": {
+    "0": "КАЖДЫЙ ЗА СЕБЯ"
+  },
+  "briefings": {}
+}

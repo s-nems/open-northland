@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "map": "multiplayer_103_special_militar",
+  "basis": {
+    "lang": "rus",
+    "digest": "40f181d52627b8187d482df2ded6e4c15039310dd0674a19ce194fc8c04e57e0"
+  },
+  "strings": {
+    "0": "ОХОТА ЗА ТРОФЕЯМИ"
+  },
+  "briefings": {}
+}

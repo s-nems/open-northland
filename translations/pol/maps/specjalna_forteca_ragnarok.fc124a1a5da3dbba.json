@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "map": "specjalna_forteca_ragnarok",
+  "basis": {
+    "lang": "pol",
+    "digest": "dca8aaf9fcb01cd4a0161aefb92d0bf9b76d288e3a97000a9be9ce63ae760543"
+  },
+  "strings": {
+    "0": "FORTECA - RAGNARÖK"
+  },
+  "briefings": {}
+}

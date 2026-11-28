@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "map": "multiplayer_005_special_cap_the_flag",
+  "basis": {
+    "lang": "eng",
+    "digest": "d15ec04c0a2cdf7a04e9baec95bfe40b68fbf8167af02acffe8f8a9ba67e91fe"
+  },
+  "strings": {
+    "0": "ISLAND RULE"
+  },
+  "briefings": {}
+}

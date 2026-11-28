@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "map": "multiplayer_007_millitar",
+  "basis": {
+    "lang": "eng",
+    "digest": "c68aefaa523a42c4da2cb4a461e93dedc7db5c9e1b379325ac0d744207736616"
+  },
+  "strings": {
+    "0": "NON CO-OP"
+  },
+  "briefings": {}
+}

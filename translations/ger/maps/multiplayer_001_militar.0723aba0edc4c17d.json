@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "map": "multiplayer_001_militar",
+  "basis": {
+    "lang": "ger",
+    "digest": "7b6d952c9062cf9ab6ea7fe792bed588c331d09fd63ea0abfcac86775f894531"
+  },
+  "strings": {
+    "0": "WEITES LAND"
+  },
+  "briefings": {}
+}

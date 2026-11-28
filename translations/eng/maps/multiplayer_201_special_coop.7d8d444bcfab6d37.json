@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "map": "multiplayer_201_special_coop",
+  "basis": {
+    "lang": "eng",
+    "digest": "874605f4d360887b9b3a2a94aa89c00a4ed0183d6608c684bd8ebc60f6540e4b"
+  },
+  "strings": {
+    "0": "BLIZZARD"
+  },
+  "briefings": {}
+}

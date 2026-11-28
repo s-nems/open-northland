@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "map": "multiplayer_002_ressourcen",
+  "basis": {
+    "lang": "rus",
+    "digest": "786b989468264c6c86d24f3c7a185aa8e8bdf036312a0d88cd3cd3b861e0714c"
+  },
+  "strings": {
+    "0": "ОСТРОВ МЕЧТЫ"
+  },
+  "briefings": {}
+}

@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "map": "multiplayer_007_ressourcen",
+  "basis": {
+    "lang": "eng",
+    "digest": "7c8851a0abd8be34cc01a2999db793255854fced19fca022798b763527b98717"
+  },
+  "strings": {
+    "0": "CO-OP"
+  },
+  "briefings": {}
+}

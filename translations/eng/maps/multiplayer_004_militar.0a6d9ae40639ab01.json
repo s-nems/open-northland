@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "map": "multiplayer_004_militar",
+  "basis": {
+    "lang": "eng",
+    "digest": "aa476d8bf6338ccdaab26d385061a4357d0033d5f38d23b3554dcecc9a4c7c66"
+  },
+  "strings": {
+    "0": "CLOSE AND PERSONAL"
+  },
+  "briefings": {}
+}

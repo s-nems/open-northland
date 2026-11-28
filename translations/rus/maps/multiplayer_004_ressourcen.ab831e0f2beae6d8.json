@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "map": "multiplayer_004_ressourcen",
+  "basis": {
+    "lang": "rus",
+    "digest": "479ad858f03acb8d5581f79baf08d37ad06ecd1fb6f686ffbea7c5647be070b2"
+  },
+  "strings": {
+    "0": "В ТЕСНОТЕ"
+  },
+  "briefings": {}
+}

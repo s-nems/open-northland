@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "map": "multiplayer_204_special_cap_the_flag",
+  "basis": {
+    "lang": "eng",
+    "digest": "a821e666970c7490c7f3a0f89d480af8093731741a4fac5841ef66fd866c1f78"
+  },
+  "strings": {
+    "0": "FOUR SEASONS"
+  },
+  "briefings": {}
+}

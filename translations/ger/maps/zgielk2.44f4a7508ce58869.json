@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "map": "zgielk2",
+  "basis": {
+    "lang": "ger",
+    "digest": "4d40fc61daa1e95b022ce5aa1909b887a7bbacd64eae2191854ef804fb3d5c50"
+  },
+  "strings": {
+    "0": "LÄRM 2"
+  },
+  "briefings": {}
+}

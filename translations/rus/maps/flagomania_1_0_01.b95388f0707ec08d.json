@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "map": "flagomania_1_0_01",
+  "basis": {
+    "lang": "rus",
+    "digest": "42e6dd760a53748de7747023d0abc08654739d493fbd2b5579f931654dcbe1a4"
+  },
+  "strings": {
+    "0": "ФЛАГОМАНИЯ"
+  },
+  "briefings": {}
+}

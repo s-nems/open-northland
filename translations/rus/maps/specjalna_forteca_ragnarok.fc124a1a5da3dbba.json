@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "map": "specjalna_forteca_ragnarok",
+  "basis": {
+    "lang": "rus",
+    "digest": "fdc0da2e134afad58a62a89c3c9f56eb1c73dc301045cde3ce3220cd532014cf"
+  },
+  "strings": {
+    "0": "КРЕПОСТЬ - РАГНАРЁК"
+  },
+  "briefings": {}
+}

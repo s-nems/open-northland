@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "map": "multiplayer_201_special_coop",
+  "basis": {
+    "lang": "pol",
+    "digest": "851a39041844c6282ef79137fb4000f79771aba81f26431b18af2e53dca93c99"
+  },
+  "strings": {
+    "0": "NAWAŁNICA"
+  },
+  "briefings": {}
+}

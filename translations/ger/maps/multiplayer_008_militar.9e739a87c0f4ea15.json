@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "map": "multiplayer_008_militar",
+  "basis": {
+    "lang": "ger",
+    "digest": "5d981543a677628493fd6d3e8e26bc5c7697590d89264bc478d97016394b3f4c"
+  },
+  "strings": {
+    "0": "LAVALAND"
+  },
+  "briefings": {}
+}

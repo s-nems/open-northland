@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "map": "multiplayer_001_ressourcen",
+  "basis": {
+    "lang": "rus",
+    "digest": "7952478a0f9d35438a3983a31bb481d72d33ab5cf50a73e52b5309ccb41621d7"
+  },
+  "strings": {
+    "0": "ШИРОКИЕ ПРОСТОРЫ"
+  },
+  "briefings": {}
+}

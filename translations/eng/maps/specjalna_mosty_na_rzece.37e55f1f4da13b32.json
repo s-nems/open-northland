@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "map": "specjalna_mosty_na_rzece",
+  "basis": {
+    "lang": "eng",
+    "digest": "ae3c9966bdbef6531fdabaecafadad286a79b7648466518bd20312747b737952"
+  },
+  "strings": {
+    "0": "RIVER CROSSING"
+  },
+  "briefings": {}
+}

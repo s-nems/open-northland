@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "map": "multiplayer_005_militar",
+  "basis": {
+    "lang": "rus",
+    "digest": "9c739c7e5074ab9d043d461d4db5982c8e0dfd5f9ca491f4ec27831a673836cc"
+  },
+  "strings": {
+    "0": "ВЛАДЫКИ ОСТРОВОВ"
+  },
+  "briefings": {}
+}

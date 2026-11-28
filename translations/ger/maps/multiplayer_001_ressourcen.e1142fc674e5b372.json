@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "map": "multiplayer_001_ressourcen",
+  "basis": {
+    "lang": "ger",
+    "digest": "f4d62f55b79d85f7a0fc47342f73b7c2d24c85ad09e3417f15af3f7fa30400c8"
+  },
+  "strings": {
+    "0": "WEITES LAND"
+  },
+  "briefings": {}
+}

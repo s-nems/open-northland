@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "map": "multiplayer_001_militar",
+  "basis": {
+    "lang": "rus",
+    "digest": "c0fb0ea10b797788032623636943f474d785fdbc0dcb5eae00e4de3e5fcaf931"
+  },
+  "strings": {
+    "0": "ШИРОКИЕ ПРОСТОРЫ"
+  },
+  "briefings": {}
+}

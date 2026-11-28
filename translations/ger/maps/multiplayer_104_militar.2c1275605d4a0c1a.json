@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "map": "multiplayer_104_militar",
+  "basis": {
+    "lang": "ger",
+    "digest": "e629ee37ecac978d42e7cfb99a05e274903f2a1a8289e8ab42f535af353e3c32"
+  },
+  "strings": {
+    "99": "KALTER FRÜHLING"
+  },
+  "briefings": {}
+}

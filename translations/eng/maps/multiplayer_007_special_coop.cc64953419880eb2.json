@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "map": "multiplayer_007_special_coop",
+  "basis": {
+    "lang": "eng",
+    "digest": "f2ffaffbeee281ae1b9f48b3349db4faa7e4c9da60c41a319984a274f0279af2"
+  },
+  "strings": {
+    "0": "CO-OP"
+  },
+  "briefings": {}
+}

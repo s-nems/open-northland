@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "map": "specjalna_forteca",
+  "basis": {
+    "lang": "eng",
+    "digest": "08cee5083e992f48653a84261915e1f39cae888676a4b38514d8c87df78f9dc6"
+  },
+  "strings": {
+    "0": "DARK CASTLE"
+  },
+  "briefings": {}
+}

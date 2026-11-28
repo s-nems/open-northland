@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "map": "multiplayer_004_militar",
+  "basis": {
+    "lang": "rus",
+    "digest": "5899e8a912226de049df077c7a7827846b2e407e5883216fbea4b96a0ceecb01"
+  },
+  "strings": {
+    "0": "В ТЕСНОТЕ"
+  },
+  "briefings": {}
+}

@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "map": "specjalna_forteca",
+  "basis": {
+    "lang": "ger",
+    "digest": "09cc2c1300cf90ae1f7926dcc06b5ccd3544610281b98d611e2fae89abb5e574"
+  },
+  "strings": {
+    "0": "FESTUNG"
+  },
+  "briefings": {}
+}

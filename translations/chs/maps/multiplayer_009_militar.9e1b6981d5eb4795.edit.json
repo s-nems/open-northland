@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "map": "multiplayer_009_militar",
+  "basis": {
+    "lang": "pol",
+    "digest": "388ad8db06d494b54ac1e0ae2b4a68d129f0c1c66fcd9e95b2664a23ce36ac20"
+  },
+  "strings": {
+    "0": "洞穴魔法"
+  },
+  "briefings": {}
+}

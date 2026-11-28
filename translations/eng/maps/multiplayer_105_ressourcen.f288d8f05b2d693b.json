@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "map": "multiplayer_105_ressourcen",
+  "basis": {
+    "lang": "eng",
+    "digest": "13faf6475e2223f65bcd0e2e9c8c4994f5ff103d3944bf36138cf45a2915d607"
+  },
+  "strings": {
+    "99": "COLONIZATION"
+  },
+  "briefings": {}
+}

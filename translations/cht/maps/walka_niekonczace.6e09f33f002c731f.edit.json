@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "map": "walka_niekonczace",
+  "basis": {
+    "lang": "pol",
+    "digest": "d60c29ad230aa4996f6208368516a3a47f81d4bdf1a6c1d34a74069bb7052205"
+  },
+  "strings": {
+    "0": "無盡資源"
+  },
+  "briefings": {}
+}

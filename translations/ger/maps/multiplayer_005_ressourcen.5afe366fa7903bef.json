@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "map": "multiplayer_005_ressourcen",
+  "basis": {
+    "lang": "ger",
+    "digest": "47c44e8ae3e73527b53d31cda4f1c8f79501fae3dd68feec4dfb6299f8209522"
+  },
+  "strings": {
+    "0": "INSELHERRSCHAFT"
+  },
+  "briefings": {}
+}

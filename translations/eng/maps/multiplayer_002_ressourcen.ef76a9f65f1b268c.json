@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "map": "multiplayer_002_ressourcen",
+  "basis": {
+    "lang": "eng",
+    "digest": "b4d5c28d4196a04bc540420a800cd616350376c34f6d32e830c9b37d185addeb"
+  },
+  "strings": {
+    "0": "ISLE OF DREAMS"
+  },
+  "briefings": {}
+}

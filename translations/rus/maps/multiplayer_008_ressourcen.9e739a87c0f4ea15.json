@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "map": "multiplayer_008_ressourcen",
+  "basis": {
+    "lang": "rus",
+    "digest": "c86bdd255787eddf4cec706dde54eaf770bec10104b006ff60f75926f38b04e3"
+  },
+  "strings": {
+    "0": "ЗЕМЛЯ ЛАВЫ"
+  },
+  "briefings": {}
+}

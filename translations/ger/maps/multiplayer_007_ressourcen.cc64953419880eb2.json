@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "map": "multiplayer_007_ressourcen",
+  "basis": {
+    "lang": "ger",
+    "digest": "fa7e5b9db7760c01f1fae2dae9878c8cbb07787ebe556eb7bdaba1239cbb00eb"
+  },
+  "strings": {
+    "0": "COOP"
+  },
+  "briefings": {}
+}

@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "map": "specjalna_forteca",
+  "basis": {
+    "lang": "rus",
+    "digest": "56b3154aa9f89d8bded2779bb04ad2913faa35ca074287e3af595ea260795bb7"
+  },
+  "strings": {
+    "0": "КРЕПОСТЬ"
+  },
+  "briefings": {}
+}

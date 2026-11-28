@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "map": "multiplayer_002_militar",
+  "basis": {
+    "lang": "eng",
+    "digest": "8e29a5a70bbbdd2312436237d1fb5ee2372c1b03297d0855d157d4e9e998195e"
+  },
+  "strings": {
+    "0": "ISLE OF DREAMS"
+  },
+  "briefings": {}
+}

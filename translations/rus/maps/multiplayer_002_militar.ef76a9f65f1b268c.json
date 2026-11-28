@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "map": "multiplayer_002_militar",
+  "basis": {
+    "lang": "rus",
+    "digest": "612c22ef53938011834784c494b4799768a090a7ade8b470c278e719393e3b72"
+  },
+  "strings": {
+    "0": "ОСТРОВ МЕЧТЫ"
+  },
+  "briefings": {}
+}

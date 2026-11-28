@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "map": "multiplayer_204_special_cap_the_flag",
+  "basis": {
+    "lang": "pol",
+    "digest": "334c64e6489c1100bd20ff85b093faecd126dd4ff0ad2e61e92a2863b8f5bf4c"
+  },
+  "strings": {
+    "0": "CZTERY PORY ROKU"
+  },
+  "briefings": {}
+}

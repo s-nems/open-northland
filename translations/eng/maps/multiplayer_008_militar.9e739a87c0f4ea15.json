@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "map": "multiplayer_008_militar",
+  "basis": {
+    "lang": "eng",
+    "digest": "0ad8b3f74259bb8c0bedc46ef92cd8a4c2008a8d5afbab7a59f8c15c5351e56d"
+  },
+  "strings": {
+    "0": "LAVA LAND"
+  },
+  "briefings": {}
+}

@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "map": "flagomania_1_0_01",
+  "basis": {
+    "lang": "pol",
+    "digest": "fb85424ff4c70c8c0631aec74c83ae1e7928e6f0eda7fa37d1f445ee2e17e53f"
+  },
+  "strings": {
+    "0": "FLAGOMANIA"
+  },
+  "briefings": {}
+}

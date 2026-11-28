@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "map": "multiplayer_008_ressourcen",
+  "basis": {
+    "lang": "eng",
+    "digest": "902c909246b581232ccb3d8cfd8e4a8e98f495cd43f019ed6e5f9b8296e95401"
+  },
+  "strings": {
+    "0": "LAVA LAND"
+  },
+  "briefings": {}
+}

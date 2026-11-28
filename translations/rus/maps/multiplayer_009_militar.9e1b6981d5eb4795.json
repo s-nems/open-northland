@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "map": "multiplayer_009_militar",
+  "basis": {
+    "lang": "rus",
+    "digest": "3b6edd02d6690ed768ac3c919d4853d638f1f0f8d27693cbfb599c68961a7542"
+  },
+  "strings": {
+    "0": "ПЕЩЕРА ЧУДЕС"
+  },
+  "briefings": {}
+}

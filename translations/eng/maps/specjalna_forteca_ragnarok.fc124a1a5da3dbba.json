@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "map": "specjalna_forteca_ragnarok",
+  "basis": {
+    "lang": "eng",
+    "digest": "77fb90014f1e30a1bdf35f182d9585ed0bb801bc0181dcb3fa480d63de8d461c"
+  },
+  "strings": {
+    "0": "DARK CASTLE - RAGNARÖK"
+  },
+  "briefings": {}
+}
