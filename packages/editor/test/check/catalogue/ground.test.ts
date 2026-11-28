@@ -96,4 +96,10 @@ describe('the checks of the ground', () => {
       },
     ]);
   });
+
+  it('names no start apart where each player has a land of their own, as on an island map', () => {
+    const seats = [seatRow(0, 'blue', { type: 'human' }), seatRow(1, 'red')];
+    const model = mapWith({ seats, units: [hq('u1', 0, 4), hq('u2', 1, 30)] });
+    expect(found(model)).toEqual([]);
+  });
 });
