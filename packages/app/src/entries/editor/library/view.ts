@@ -1,7 +1,7 @@
 import type { MapText } from '@open-northland/data';
 import type { CopyStamp } from '@open-northland/editor/io';
 import { refusalText } from '../../../content/map/refusal-text.js';
-import type { InstalledMapRecord } from '../../../content/map-source/installed.js';
+import { InstalledMapChangedError, type InstalledMapRecord } from '../../../content/map-source/installed.js';
 import { RUNNING_CONTENT } from '../../../content/map-source/sources.js';
 import type { InstalledMapStore } from '../../../content/map-source/store.js';
 import { localizedMapText } from '../../../game/map/strings.js';
@@ -19,7 +19,7 @@ import { deliverMapFile, mapFileName } from '../map-file/deliver.js';
 import { createMapFileLoad } from '../map-file/load.js';
 import { missingFileText } from '../map-file/refusal.js';
 import { copyTitle } from '../save/copy-name.js';
-import { type EditorDialog, openEditorDialog } from '../shell/dialog.js';
+import { type DialogAction, type EditorDialog, openEditorDialog } from '../shell/dialog.js';
 import { shownMapText } from '../shell/map-text.js';
 import { menuButton } from '../shell/menu-button.js';
 import { mibText } from '../shell/save-view.js';
@@ -248,6 +248,27 @@ export function createLibrary(deps: LibraryDeps): Library {
       render();
     }
   }
+  /** Removes a map kept unread for good, after a question that offers to save its files first. */
+  function removeKept(card: UnreadableCard): void {
+    const store = deps.store();
+    if (store === null) return;
+    const title = formatMessage(own.removeKept.title, { name: nameOf(card.name) });
+    const saveFirst = { label: own.action.exportFile, run: () => void exportKept(card) };
+    ask(
+      title,
+      own.removeKept.body,
+      async () => {
+        try {
+          await store.removeKept(card.mapId);
+          toast(formatMessage(pluralForm(1, own.toast.removedForGood, tag), { count: 1 }));
+        } catch (error) {
+          told(error instanceof InstalledMapChangedError ? 'changed' : 'failed');
+        }
+        await refresh();
+      },
+      [saveFirst],
+    );
+  }
   /** A map read from a file: the library shows it, its card holding the keyboard. */
   async function loaded(map: ImportedMap): Promise<void> {
     const name = nameOf(localizedMapText(map.title, language) ?? null);
@@ -339,7 +360,13 @@ export function createLibrary(deps: LibraryDeps): Library {
     });
   }
   /** A question before a step that cannot be undone, which opens on its cancel button. */
-  function ask(title: string, body: string, run: () => Promise<void>): void {
+  /** Asks before a step that removes for good; `choices` stand between „Anuluj” and the step. */
+  function ask(
+    title: string,
+    body: string,
+    run: () => Promise<void>,
+    choices: readonly DialogAction[] = [],
+  ): void {
     const question = openEditorDialog({
       title,
       width: QUESTION_WIDTH,
@@ -348,6 +375,7 @@ export function createLibrary(deps: LibraryDeps): Library {
       closed: () => undefined,
       actions: {
         cancel: own.bin.cancel,
+        choices,
         primary: { label: own.bin.confirm, run: () => void run() },
         startOn: 'cancel',
         danger: true,
@@ -468,8 +496,9 @@ export function createLibrary(deps: LibraryDeps): Library {
         ),
         ...shelf.unreadable.map((card) =>
           unreadableCardElement(card, own, {
-            run: (chosen) => void exportKept(chosen),
-            busy: exporting.has(card.mapId) ? fileWords.saving : null,
+            exportFile: (chosen) => void exportKept(chosen),
+            remove: removeKept,
+            exporting: exporting.has(card.mapId) ? fileWords.saving : null,
           }),
         ),
       );

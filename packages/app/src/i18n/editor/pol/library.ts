@@ -79,6 +79,10 @@ export const library = {
     title: 'Usunąć mapę „{name}” na zawsze?',
     body: 'Brakuje jej plików, więc nie da się jej otworzyć ani przenieść do kosza. Tego nie da się cofnąć.',
   },
+  removeKept: {
+    title: 'Usunąć mapę „{name}” na zawsze?',
+    body: 'Ta wersja gry jej nie odczyta, ale jej pliki są zapisane. Usunięcie zabierze je na zawsze i tego nie da się cofnąć. Jeśli chcesz je zachować, najpierw zapisz je do pliku.',
+  },
   none: 'Nie masz jeszcze żadnej zapisanej mapy. Zapisz otwartą mapę, a pojawi się tutaj.',
   noneWithoutMap: 'Nie masz jeszcze żadnej zapisanej mapy. Zacznij nową mapę albo otwórz kopię mapy z gry.',
   noMatch: 'Nic nie pasuje do tego wyszukiwania.',

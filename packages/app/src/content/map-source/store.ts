@@ -94,6 +94,9 @@ export interface InstalledMapStore {
   /** The files stored under `mapId`, as stored, while the store keeps a record of it this build does
    *  not read and does not rebuild, for the player to save; null otherwise. */
   keptFiles(mapId: string): Promise<ReadonlyMap<MapFileSuffix, Uint8Array> | null>;
+  /** Removes for good the record the store keeps unread under `mapId` and its files, nothing else;
+   *  rejects with `InstalledMapChangedError` and removes nothing when it keeps no such record. */
+  removeKept(mapId: string): Promise<void>;
   /** Replaces one complete map pack and, for a local import, its retained input. An editor map is a
    *  pack of its own without one. Rejects with `InstalledMapChangedError`, writing nothing, a map
    *  whose id a record the store keeps unread holds (`UnreadableRecord.reproducible`). */
@@ -370,6 +373,13 @@ export function createInstalledMapStore(
     async keptFiles(mapId) {
       if (!keptIds(await read()).has(mapId)) return null;
       return (await storage.readMap(mapId)).files;
+    },
+    removeKept(mapId) {
+      return mutate(async () => {
+        if (!keptIds(await read()).has(mapId)) throw new InstalledMapChangedError();
+        await storage.commit([mapId], [], { drop: [] });
+        forgetPictures([mapId]);
+      });
     },
     install: (entryId, maps, source, expectedSource) => put(entryId, maps, source, expectedSource, false),
     installNew: (entryId, maps) => put(entryId, maps, undefined, undefined, true),

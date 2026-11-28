@@ -456,7 +456,8 @@ function authoredMap(): InstallableMap {
 /**
  * An editor map stored under the older layout, read first by this build, whose steps lift no older
  * layout, then by one that lifts it: the first keeps it with its files and writes over it nowhere; the
- * second opens, plays and saves it as a map of its own layout. Neither drops it on another write.
+ * second opens, plays and saves it as a map of its own layout. Neither drops it on another write; a
+ * record kept unread leaves only when the player removes it.
  */
 async function authoredAcrossALayoutChange(storage: InstalledMapStorage): Promise<void> {
   const authored = authoredMap();
@@ -501,6 +502,18 @@ async function authoredAcrossALayoutChange(storage: InstalledMapStorage): Promis
   expect(installedRecord(after.record)).toEqual(saved);
   expect(texts(after.files)).toEqual(texts(authored.files));
   expect((await store.list()).map((item) => item.mapId).sort()).toEqual([MAP_ID, 'cn-x', 'cn-y'].sort());
+
+  // The player removes a record kept unread for good: it goes with its files, and nothing else does.
+  const second = inOlderLayout({ ...userRecord('kept-2', 'kept-2', 'editor'), revision: revision(3) });
+  await storage.commit([], [{ record: second as never, files: new Map([['.json', text('kept')]]) }], {
+    drop: [],
+  });
+  await expect(unlifted.removeKept('cn-x')).rejects.toBeInstanceOf(InstalledMapChangedError);
+  await unlifted.removeKept('kept-2');
+  expect((await storage.readMap('kept-2')).files.size).toBe(0);
+  expect((await unlifted.inventory()).unreadable).toEqual([]);
+  expect((await store.list()).map((item) => item.mapId).sort()).toEqual([MAP_ID, 'cn-x', 'cn-y'].sort());
+  expect(texts((await storage.readMap(MAP_ID)).files)).toEqual(texts(authored.files));
 }
 
 describe('a record layout change', () => {

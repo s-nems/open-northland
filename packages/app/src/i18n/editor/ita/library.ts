@@ -81,6 +81,10 @@ export const library = {
     title: 'Eliminare per sempre la mappa «{name}»?',
     body: 'Mancano i suoi file, quindi non si può né aprire né spostare nel cestino. Non si può annullare.',
   },
+  removeKept: {
+    title: 'Remove the map "{name}" for good?',
+    body: 'This version of the game cannot read it, but its files are kept. Removing it takes them for good, and this cannot be undone. To keep them, save them to a file first.',
+  },
   none: 'Non hai ancora nessuna mappa salvata. Salva la mappa aperta e comparirà qui.',
   noneWithoutMap:
     'Non hai ancora nessuna mappa salvata. Inizia una nuova mappa o apri una copia di una mappa del gioco.',

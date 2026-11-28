@@ -79,6 +79,10 @@ export const library = {
     title: 'Remove the map "{name}" for good?',
     body: 'Its files are missing, so it can neither be opened nor moved to the bin. This cannot be undone.',
   },
+  removeKept: {
+    title: 'Remove the map "{name}" for good?',
+    body: 'This version of the game cannot read it, but its files are kept. Removing it takes them for good, and this cannot be undone. To keep them, save them to a file first.',
+  },
   none: 'You have no saved map yet. Save the open map and it will show here.',
   noneWithoutMap: 'You have no saved map yet. Start a new map or open a copy of a game map.',
   noMatch: 'Nothing matches this search.',

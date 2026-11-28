@@ -79,6 +79,10 @@ export const library = {
     title: 'Удалить карту «{name}» навсегда?',
     body: 'Её файлов нет, поэтому её нельзя ни открыть, ни переложить в корзину. Это нельзя отменить.',
   },
+  removeKept: {
+    title: 'Remove the map "{name}" for good?',
+    body: 'This version of the game cannot read it, but its files are kept. Removing it takes them for good, and this cannot be undone. To keep them, save them to a file first.',
+  },
   none: 'У вас ещё нет сохранённых карт. Сохраните открытую карту, и она появится здесь.',
   noneWithoutMap: 'У вас ещё нет сохранённых карт. Начните новую карту или откройте копию карты из игры.',
   noMatch: 'Ничего не подходит под этот поиск.',

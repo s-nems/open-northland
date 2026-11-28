@@ -141,22 +141,33 @@ export function mapCardElement(
   return root;
 }
 
-/** A stored map this build does not read: its name where it carries one, why, and with `exportFile`
- *  „Zapisz do pliku”, which writes its stored files as they are. */
+/** What the card of a map kept unread does: „Zapisz do pliku” writes its stored files as they are,
+ *  labelled `exporting` while it does, and „Usuń” removes them for good after a question. */
+export interface KeptCardActions {
+  readonly exportFile: (card: UnreadableCard) => void;
+  readonly remove: (card: UnreadableCard) => void;
+  readonly exporting: string | null;
+}
+
+/** A stored map this build does not read: its name where it carries one, why, and with `actions` the
+ *  buttons of a map the store keeps unread. */
 export function unreadableCardElement(
   card: UnreadableCard,
   words: LibraryWords,
-  exportFile?: { readonly run: (card: UnreadableCard) => void; readonly busy: string | null },
+  actions?: KeptCardActions,
 ): HTMLElement {
   const root = element('article', 'editor-card editor-card--unreadable');
   root.dataset.mapId = card.mapId;
   root.append(heading(card.name, words), line('editor-card__problem', words.unreadable[card.why]));
-  if (exportFile !== undefined) {
-    const actions = element('div', 'editor-card__actions');
-    const save = action(exportFile.busy ?? words.action.exportFile, false, () => exportFile.run(card));
-    if (exportFile.busy !== null) setDisabled(save, true);
-    actions.append(save);
-    root.append(actions);
+  if (actions !== undefined) {
+    const row = element('div', 'editor-card__actions');
+    const save = action(actions.exporting ?? words.action.exportFile, false, () => actions.exportFile(card));
+    if (actions.exporting !== null) setDisabled(save, true);
+    row.append(
+      save,
+      action(words.action.remove, false, () => actions.remove(card)),
+    );
+    root.append(row);
   }
   return root;
 }

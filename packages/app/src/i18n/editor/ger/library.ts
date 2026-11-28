@@ -82,6 +82,10 @@ export const library = {
     title: 'Karte „{name}“ endgültig entfernen?',
     body: 'Ihre Dateien fehlen, deshalb lässt sie sich weder öffnen noch in den Papierkorb legen. Das lässt sich nicht rückgängig machen.',
   },
+  removeKept: {
+    title: 'Remove the map "{name}" for good?',
+    body: 'This version of the game cannot read it, but its files are kept. Removing it takes them for good, and this cannot be undone. To keep them, save them to a file first.',
+  },
   none: 'Du hast noch keine gespeicherte Karte. Speichere die geöffnete Karte, dann erscheint sie hier.',
   noneWithoutMap:
     'Du hast noch keine gespeicherte Karte. Beginne eine neue Karte oder öffne eine Kopie einer Karte aus dem Spiel.',

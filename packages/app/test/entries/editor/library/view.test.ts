@@ -305,6 +305,57 @@ describe('„Moje mapy”', () => {
     vi.restoreAllMocks();
   });
 
+  it('removes a map kept unread for good only after a question that offers to save its files first', async () => {
+    const removed: string[] = [];
+    const exported: string[] = [];
+    vi.stubGlobal('URL', { ...URL, createObjectURL: () => 'blob:map', revokeObjectURL: () => undefined });
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined);
+    const { library } = await twoMaps((store) => ({
+      store: () => ({
+        ...store,
+        async inventory() {
+          const read = await store.inventory();
+          const raw = { source: 'original', index: { name: { pol: 'Stara' } } };
+          const kept = removed.includes('kept')
+            ? []
+            : [{ mapId: 'kept', why: 'older' as const, raw, reproducible: false }];
+          return { ...read, unreadable: kept };
+        },
+        removeKept: async (mapId) => {
+          removed.push(mapId);
+        },
+      }),
+      worker: {
+        load: async () => ({ map: null, missing: [] }),
+        copy: async () => ({ copied: false, failure: { kind: 'unreadable' } }),
+        exportZip: async () => ({ kind: 'failed' }),
+        exportKeptZip: async (mapId) => {
+          exported.push(mapId);
+          return { kind: 'zip', zip: new Uint8Array([0x50, 0x4b]) };
+        },
+        importZip: async () => ({ imported: false, failure: { kind: 'failed', message: 'none' } }),
+        importConverted: async () => ({ imported: false, failure: { kind: 'failed', message: 'none' } }),
+        dispose: () => undefined,
+      },
+    }));
+    library.show();
+    await vi.waitFor(() => expect(cardOf('kept')).toBeDefined());
+    const question = () => document.querySelector('dialog[open]:not(.editor-library)');
+    press(cardOf('kept'), 'Usuń');
+    expect(question()?.textContent).toContain('Usunąć mapę „Stara” na zawsze?');
+    press(question() ?? undefined, 'Zapisz do pliku');
+    await vi.waitFor(() => expect(exported).toEqual(['kept']));
+    expect(removed).toEqual([]);
+    press(cardOf('kept'), 'Usuń');
+    press(question() ?? undefined, 'Usuń na zawsze');
+    await vi.waitFor(() => expect(cardOf('kept')).toBeUndefined());
+    expect(removed).toEqual(['kept']);
+    expect(document.querySelector('.editor-library .editor-toast')?.textContent).toBe(
+      'Usunięto na zawsze 1 mapę.',
+    );
+    vi.restoreAllMocks();
+  });
+
   it('draws a card it cannot draw as a map that does not read, and the rest of the list with it', async () => {
     const { library } = await twoMaps((store) => ({
       store: () => ({

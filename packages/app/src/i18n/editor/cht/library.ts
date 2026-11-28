@@ -78,6 +78,10 @@ export const library = {
     title: '永久刪除地圖「{name}」？',
     body: '它的檔案缺失，因此既無法開啟，也無法移入回收筒。此操作無法復原。',
   },
+  removeKept: {
+    title: 'Remove the map "{name}" for good?',
+    body: 'This version of the game cannot read it, but its files are kept. Removing it takes them for good, and this cannot be undone. To keep them, save them to a file first.',
+  },
   none: '你還沒有儲存過地圖。儲存開啟的地圖後，它會出現在這裡。',
   noneWithoutMap: '你還沒有儲存過地圖。新建一張地圖，或開啟遊戲地圖的副本。',
   noMatch: '沒有符合此搜尋的結果。',
