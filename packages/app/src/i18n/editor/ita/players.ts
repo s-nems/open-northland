@@ -100,7 +100,7 @@ export const players = {
   tabs: {
     roster: 'Giocatori e partenze',
     teams: 'Squadre e atteggiamenti',
-    room: 'Impostazioni della stanza',
+    room: 'Stanza',
   },
   tabsLabel: 'Parti della fase Giocatori',
   empty: {

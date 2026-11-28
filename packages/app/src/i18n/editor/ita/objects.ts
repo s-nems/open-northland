@@ -95,7 +95,7 @@ export const objects = {
     all: 'Tutto',
     allTip:
       'Tutto ciò che sta sotto la gomma: piante, rocce, giacimenti, animali, pesci, effetti, altri oggetti, edifici e persone.',
-    size: 'Dimensione della gomma',
+    size: 'Gomma',
     sizeTip: 'Rimpicciolisci o ingrandisci la gomma: [ e ]',
     note: "Toglie gli oggetti sotto la gomma e lascia il suolo com'è. Un tratto è un passo da annullare. Per gli oggetti del gruppo di una regola e per i loro legami la gomma chiede prima.",
     cancelled: 'Cancellazione interrotta, non è stato tolto nulla.',
@@ -220,7 +220,7 @@ export const objects = {
       largeRocks: 'Rocce grandi',
       rockRemains: 'Resti di rocce',
     },
-    size: 'Dimensione del pennello',
+    size: 'Pennello',
     sizeTip: 'Rimpicciolisci o ingrandisci il pennello: [ e ]',
     density: 'Densità',
     densityTip: 'Quanto fitto spargere. A 3 fitto come cresce sulle mappe del gioco.',

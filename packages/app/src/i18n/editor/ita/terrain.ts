@@ -32,7 +32,7 @@ export const terrain = {
   toolGrid: 'Strumenti del terreno',
   groups: {
     painting: 'Pittura',
-    region: 'Frammento',
+    region: 'Parte',
     fixes: 'Ritocchi',
     relief: 'Rilievo',
     weather: 'Meteo',
@@ -129,7 +129,7 @@ export const terrain = {
   pickHeight: 'Prendi dalla mappa',
   pickHeightTip: 'Fai clic, poi indica una casella sulla mappa. Alt + clic fa lo stesso',
   pickingHeight: "Indica la casella da cui prendere l'altezza",
-  size: 'Dimensione del pennello',
+  size: 'Pennello',
   sizeTip: 'La larghezza del pennello in caselle. I tasti [ e ] rimpiccioliscono e ingrandiscono il pennello',
   shape: 'Forma',
   circle: 'Cerchio',

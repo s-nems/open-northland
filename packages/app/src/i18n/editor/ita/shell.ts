@@ -120,7 +120,7 @@ export const shell = {
       later: 'I numeri compaiono con un ingrandimento di almeno {zoom} (ora {now}).',
     },
     amounts: {
-      name: 'Quantità dei giacimenti',
+      name: 'Giacimenti',
       tip: 'Quanto contiene ogni giacimento e quanti pesci ha ogni banco. I numeri si vedono con un ingrandimento di almeno {zoom}',
       later: 'I numeri compaiono con un ingrandimento di almeno {zoom} (ora {now}).',
     },
@@ -140,7 +140,7 @@ export const shell = {
       later: 'I numeri compaiono con un ingrandimento di almeno {zoom} (ora {now}).',
     },
     starts: {
-      name: 'Dintorni delle partenze',
+      name: 'Dintorni partenze',
       tip: 'Un anello tratteggiato nel colore del giocatore attorno a ogni partenza, con il numero del giocatore: il terreno che la partenza ha intorno',
     },
     flat: {
