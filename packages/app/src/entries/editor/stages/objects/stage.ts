@@ -4,6 +4,7 @@ import type { MapModel, MapScopeModel } from '@open-northland/editor/model';
 import {
   type CensusKind,
   freeNodes,
+  HERD_SIZE,
   type LandscapeKind,
   type LatticeNode,
   type ScatterContent,
@@ -255,6 +256,9 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
   /** The number last chosen for each kind: a landscape kind's level, a herd's size, a shoal's fish. */
   const levels = new Map<CatalogueEntry, number>();
   const levelOf = (entry: CatalogueEntry): number => levels.get(entry) ?? defaultLevel(entry);
+  /** The level a click of single placing puts `entry` at: one animal of a herd, the kind's own else. */
+  const placedLevelOf = (entry: CatalogueEntry): number =>
+    entry.thing === 'herd' ? HERD_SIZE.least : levelOf(entry);
   const keepLevel = (entry: CatalogueEntry, level: number): void => {
     const { least, most } = levelRange(entry);
     levels.set(entry, Math.min(most, Math.max(least, level)));
@@ -327,7 +331,7 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
   const modeRow = element('div', 'editor-objects__field');
   const modeCaption = element('span', 'editor-objects__caption');
   write(modeCaption, words.mode.label);
-  const modes = createSegmented(MODES, words.mode.label, (next) => chooseMode(next));
+  const modes = createSegmented(MODES, words.mode.label, (next) => pickMode(next));
   const syncModeKeys = walkStripWithArrows(modes.element);
   modeRow.append(modeCaption, modes.element);
   const variantLine = element('p', 'editor-note editor-objects__variant');
@@ -466,7 +470,7 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
   /** What a click of single placing puts on node `at`, off the map with null. */
   const placingAt = (at: Tile | null): Placing => {
     if (chosen.thing !== 'preset')
-      return { entry: chosen, level: levelOf(chosen), owner: ownerFor(chosen), refusal: null };
+      return { entry: chosen, level: placedLevelOf(chosen), owner: ownerFor(chosen), refusal: null };
     const found = variantsAt(at);
     const before = shownVariants;
     const offered = !('reason' in found);
@@ -483,7 +487,7 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
       offeredHere = offered;
       showVariant();
     }
-    return { entry, level: levelOf(entry), owner: null, refusal };
+    return { entry, level: placedLevelOf(entry), owner: null, refusal };
   };
   /** A preset's variants off the map, which the ghost shows until the pointer finds the map. */
   const variantsOffMap = (): readonly CatalogueEntry[] => {
@@ -643,7 +647,7 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
     const kind = chosen.thing === 'preset' ? null : chosen;
     picker.element.hidden = !placing;
     setHidden(modeRow, !placing);
-    // A herd's size holds while the brush sows herds of one species too.
+    // The options hold while placing singly, and while the brush sows a herd, whose size is the brush's.
     options.element.hidden = kind === null || !(single || (brushing && kind.thing === 'herd'));
     eraseOptions.element.hidden = tool !== 'erase';
     selectBlock.element.hidden = tool !== 'pointer';
@@ -701,28 +705,35 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
     if (open && id === 'place' && mode === 'single') placeTool.arm();
   }
   /** „Postaw” places from now on as `next` says, taken up; a choice placed singly only refuses the brush,
-   *  saying why. */
-  function chooseMode(next: PlaceMode): void {
+   *  saying why where the author asked for it. Whether `next` took. */
+  function chooseMode(next: PlaceMode, asked: boolean): boolean {
     const found = brushOf(chosen);
-    if (next === 'brush' && 'refusal' in found) {
-      deps.toast(found.refusal);
-      next = 'single';
-    }
-    mode = next;
+    const refused = next === 'brush' && 'refusal' in found;
+    if (refused && asked) deps.toast(found.refusal);
+    mode = refused ? 'single' : next;
     chooseTool('place');
+    return !refused;
   }
-  /** Place `choice` from now on with „Postaw”: a single kind singly, a preset with the brush. */
+  /** The way the author chose with the switch or P and B, which the catalogue's next choices keep; null
+   *  until then, when a kind places singly and a mix with the brush. */
+  let modePicked: PlaceMode | null = null;
+  function pickMode(next: PlaceMode): void {
+    if (chooseMode(next, true)) modePicked = next;
+  }
+  /** Place `choice` from now on with „Postaw”, the way the author chose, or by its own: a single kind
+   *  singly, a preset with the brush. */
   function select(choice: PlaceChoice): void {
     chosen = choice;
     variant = 0;
     shownVariants = [];
     shownVariant = null;
     offeredHere = true;
-    chooseMode(choice.thing === 'preset' ? 'brush' : 'single');
+    chooseMode(modePicked ?? (choice.thing === 'preset' ? 'brush' : 'single'), false);
   }
 
   keepKeyboardOnPanel(deps.map.canvas, root, () => open, lifetime.signal);
-  // While brushing, Alt + click takes the kind of the object under the pointer and places it singly.
+  // While brushing, Alt + click takes the kind of the object under the pointer, placed the way a
+  // catalogue choice of it is.
   deps.map.canvas.addEventListener(
     'pointerup',
     (event) => {
@@ -807,7 +818,7 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
       if (event.repeat || event.shiftKey) return;
       if (letter === SINGLE_LETTER || letter === BRUSH_LETTER) {
         event.preventDefault();
-        chooseMode(letter === BRUSH_LETTER ? 'brush' : 'single');
+        pickMode(letter === BRUSH_LETTER ? 'brush' : 'single');
         return;
       }
       const found = TOOLS.find(({ key }) => key.toLowerCase() === letter);

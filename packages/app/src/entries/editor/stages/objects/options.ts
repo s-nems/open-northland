@@ -220,7 +220,8 @@ export function createPlaceOptions(deps: PlaceOptionsDeps): PlaceOptions {
     show(entry, level, owner, placing) {
       write(note, words.options.note);
       setHidden(note, !placing);
-      setHidden(herd.row, entry.thing !== 'herd');
+      // Single placing puts one animal; a herd's size is the brush's.
+      setHidden(herd.row, entry.thing !== 'herd' || placing);
       setHidden(shoal.row, entry.thing !== 'shoal');
       if (entry.thing === 'herd') herd.field.show(level);
       if (entry.thing === 'shoal') shoal.field.show(level);

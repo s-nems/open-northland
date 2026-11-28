@@ -336,7 +336,11 @@ export function createPlaceTool(deps: PlaceToolDeps): PlaceTool {
     }
     if (entry.thing === 'herd') {
       const nodes = herdAt(at, level);
-      const name = { key: 'objects.steps.herd', params: { kind: entry.label, count: nodes.length } };
+      // One animal is a placing like any other kind's.
+      const name =
+        nodes.length === 1
+          ? { key: 'objects.steps.place', params: { kind: entry.label } }
+          : { key: 'objects.steps.herd', params: { kind: entry.label, count: nodes.length } };
       const placed =
         placeAnimals(
           model,

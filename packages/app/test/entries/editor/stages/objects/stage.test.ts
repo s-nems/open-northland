@@ -149,6 +149,12 @@ async function openedStage(
           search: { name: ['buk', '2'], graphic: ['beech', '02'], category: [] },
         },
         { thing: 'shoal', label: 'Ławica ryb', search: { name: ['ławica'], graphic: [], category: [] } },
+        {
+          thing: 'herd',
+          species: 'deers',
+          label: 'Jeleń',
+          search: { name: ['jeleń'], graphic: [], category: [] },
+        },
       ],
       grounds: GROUNDS,
       measure: () => undefined,
@@ -241,6 +247,12 @@ function chooseTile(stage: HTMLElement, label: string): void {
     ),
   ]
     .find((tile) => tile.querySelector('.editor-objects__label')?.textContent === label)
+    ?.click();
+}
+/** Click the catalogue's chip labelled `label`. */
+function chooseChip(stage: HTMLElement, label: string): void {
+  [...stage.querySelectorAll<HTMLButtonElement>('.editor-objects__chip')]
+    .find((chip) => chip.textContent === label)
     ?.click();
 }
 /** Which way „Postaw” places, as its switch shows it pressed. */
@@ -696,7 +708,7 @@ describe('the Objects stage', () => {
     stage.dispose();
   });
 
-  it('places singly the kind Alt + click takes while brushing', async () => {
+  it('takes the kind Alt + click finds while brushing, keeping the brush the author chose', async () => {
     const { stage, canvas, pick, seen } = await placingStage();
     pick.picked(FREE_NODE, 0, { alt: false, clientX: 0, clientY: 0 });
     window.dispatchEvent(new KeyboardEvent('keydown', { key: 'b' }));
@@ -709,7 +721,7 @@ describe('the Objects stage', () => {
         clientY: FREE_NODE.row,
       }),
     );
-    expect([seen.pick !== pick, seen.mouse.at(-1)]).toEqual([true, 'stawia: Buk 1']);
+    expect([seen.pick !== pick, seen.mouse.at(-1)]).toEqual([false, 'rozsiewa: Buk 1']);
     stage.dispose();
   });
 
@@ -862,6 +874,49 @@ describe('placing singly and brushing with „Postaw”', () => {
     key('p');
     seen.pick?.hovering?.(OPEN_MEADOW, false);
     expect(variantLine(stage.element)).toBe('Wariant 1 z 2: Buk 1. Następny: R.');
+    stage.dispose();
+  });
+
+  it('keeps the way the author chose across the catalogue’s choices, a person placed singly meanwhile', async () => {
+    const { stage, seen } = await openedStage(meadow());
+    chooseTile(stage.element, 'Buk 1');
+    key('b');
+    chooseTile(stage.element, 'Las');
+    chooseTile(stage.element, 'Buk 2');
+    expect(modeShown(stage.element)).toBe('Pędzlem');
+    key('p');
+    chooseTile(stage.element, 'Las');
+    expect(modeShown(stage.element)).toBe('Pojedynczo');
+    key('b');
+    const toasts = seen.toasts.length;
+    [...stage.element.querySelectorAll<HTMLButtonElement>('.editor-objects__chip')]
+      .find((chip) => chip.textContent === 'Budynki i ludzie')
+      ?.click();
+    expect([modeShown(stage.element), seen.toasts.length]).toEqual(['Pojedynczo', toasts]);
+    chooseChip(stage.element, 'Drzewa');
+    chooseTile(stage.element, 'Buk 1');
+    expect(modeShown(stage.element)).toBe('Pędzlem');
+    stage.dispose();
+  });
+
+  it('places one animal singly, the herd’s size the brush’s alone', async () => {
+    const { stage, model, history, seen } = await openedStage(meadow());
+    chooseChip(stage.element, 'Zwierzęta');
+    chooseTile(stage.element, 'Jeleń');
+    key('p');
+    const herdSize = () =>
+      [...stage.element.querySelectorAll<HTMLElement>('.editor-objects__caption')].some(
+        (caption) => caption.textContent === 'Ile zwierząt w stadzie' && caption.closest('[hidden]') === null,
+      );
+    expect(herdSize()).toBe(false);
+    seen.pick?.picked(OPEN_MEADOW, 0, { alt: false, clientX: OPEN_MEADOW.col, clientY: OPEN_MEADOW.row });
+    const animals = model.main.script.units.filter((unit) => unit.kind === 'animal');
+    expect([animals.length, history.nextUndo?.name]).toEqual([
+      1,
+      { key: 'objects.steps.place', params: { kind: 'Jeleń' } },
+    ]);
+    key('b');
+    expect(herdSize()).toBe(true);
     stage.dispose();
   });
 

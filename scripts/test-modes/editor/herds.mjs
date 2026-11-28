@@ -1,7 +1,7 @@
 // The Obiekty stage's animals, shoals, eraser and find in the editor pass, after every stage's steps, so
-// the herd, the shoal and the view it moves leave them as they were: a herd placed as units in one
-// step, which the hex line (the world the walking and building layer draws) names, „Gumka” taking the herd
-// off in one step with the ground untouched and the hex line following, Space + drag moving the view with
+// the animal, the shoal and the view it moves leave them as they were: one animal placed singly as a unit
+// in one step, which the hex line (the world the walking and building layer draws) names, „Gumka” taking
+// it off in one step with the ground untouched and the hex line following, Space + drag moving the view with
 // the eraser chosen, a shoal refused on land and placed on water, and „Znajdź na mapie” showing a
 // category's first object without changing the tool.
 import { CHIP, findNode, findWater } from './objects.mjs';
@@ -72,8 +72,8 @@ export async function passHerds(pass) {
   const words = await page.evaluate(herdWords);
   const placesHere = (line) => line.includes(words.places) && !line.includes(words.refused);
 
-  // A herd: N animal units in one step, with „Postaw” placing singly, which P takes up whatever way it
-  // placed before.
+  // One animal: one animal unit in one step, with „Postaw” placing singly, which P takes up whatever way
+  // it placed before; the brush alone sows herds.
   await page.locator('.editor-objects__tool').nth(PLACE_TOOL).click();
   await page.keyboard.press('p');
   await page.locator(CHIP, { hasText: words.animals }).click();
@@ -94,11 +94,9 @@ export async function passHerds(pass) {
     await page.mouse.click(spot.x, spot.y);
     await idle(page);
     const after = await page.evaluate(held);
-    const count = after.step?.params.count;
-    if (after.step?.key !== 'objects.steps.herd' || typeof count !== 'number' || count < 1)
-      fail('herds: a click makes no herd step');
-    else if (after.animals !== before.animals + count)
-      fail(`herds: a herd of ${count} placed ${after.animals - before.animals} animal units`);
+    if (after.step?.key !== 'objects.steps.place') fail('herds: a click places no animal in a step');
+    else if (after.animals !== before.animals + 1)
+      fail(`herds: a click of single placing placed ${after.animals - before.animals} animal units`);
     else {
       herd = { ...spot, label: String(after.step.params.kind) };
       // The hex line reads the world the walking and building layer draws: it names the animal there.
