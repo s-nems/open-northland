@@ -625,6 +625,8 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
   }
   /** The tools, the catalogue and the options as the author's choices stand. */
   function show(): void {
+    // Read before anything hides, as the page lets go of a control that hides.
+    const held = document.activeElement;
     for (const { id, tile } of toolTiles) setAttribute(tile, 'aria-pressed', String(id === tool));
     toolRoving.rest();
     const placing = tool === 'place';
@@ -666,6 +668,9 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
     showVariant();
     showShoals();
     if (open) tellTool();
+    // A control the tool took with it hands the keyboard to the tool's tile, never to the page.
+    if (held instanceof HTMLElement && root.contains(held) && held.closest('[hidden]') !== null)
+      toolTiles.find(({ id }) => id === tool)?.tile.focus({ preventScroll: true });
   }
   /** The status bar names the tool armed, the pointer none. */
   function tellTool(): void {

@@ -12,6 +12,7 @@ async function openedMenu() {
   const words = await loadEditorMessages('pol');
   const asked: string[] = [];
   const editor = document.body.appendChild(document.createElement('button'));
+  const gear = document.body.appendChild(document.createElement('button'));
   editor.focus();
   const menu = createEditorMenu({
     words: words.shell.menu,
@@ -27,8 +28,9 @@ async function openedMenu() {
     help: () => asked.push('help'),
     leave: () => asked.push('leave'),
     holdMap: (held) => asked.push(held ? 'map held' : 'map free'),
+    home: () => gear,
   });
-  return { menu, asked, editor };
+  return { menu, asked, editor, gear };
 }
 const pressEscape = (): void => {
   document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
@@ -73,6 +75,14 @@ describe('the editor’s menu', () => {
     expect([menu.isOpen(), asked.at(-1)]).toEqual([true, 'settings left']);
     pressEscape();
     expect(menu.isOpen()).toBe(false);
+  });
+
+  it('gives the keyboard to the gear on closing where the page held it before', async () => {
+    const { menu, editor, gear } = await openedMenu();
+    editor.blur();
+    menu.open();
+    pressEscape();
+    expect(document.activeElement).toBe(gear);
   });
 
   it('closes for the help and for the way out, which asks first itself', async () => {

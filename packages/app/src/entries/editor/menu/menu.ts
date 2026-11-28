@@ -31,6 +31,9 @@ export interface EditorMenuDeps {
   readonly leave: () => void;
   /** The map holds still under the menu. */
   readonly holdMap: (held: boolean) => void;
+  /** Where the keyboard goes as the menu closes when what held it before is gone or was the page: the
+   *  gear. */
+  readonly home: () => HTMLElement;
 }
 
 /** The editor's menu over the map (UI.md "Keyboard": Esc with nothing else to undo). */
@@ -164,7 +167,14 @@ export function createEditorMenu(deps: EditorMenuDeps): EditorMenu {
     deps.holdMap(false);
     for (const [element, prior] of inert) element.inert = prior;
     inert.clear();
-    if (previousFocus instanceof HTMLElement && previousFocus.isConnected) previousFocus.focus();
+    const back =
+      previousFocus instanceof HTMLElement &&
+      previousFocus !== document.body &&
+      previousFocus.isConnected &&
+      previousFocus.closest('[hidden]') === null
+        ? previousFocus
+        : deps.home();
+    back.focus({ preventScroll: true });
   }
   dismissOnBackdropClick([backdrop], hide);
   // The open menu takes every key: nothing reaches the editor's shell or its stages meanwhile.

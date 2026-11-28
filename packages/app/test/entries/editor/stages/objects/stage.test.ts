@@ -885,6 +885,20 @@ describe('placing singly and brushing with „Postaw”', () => {
     stage.dispose();
   });
 
+  it('hands the keyboard to the pointer’s tile when putting „Postaw” down hides the control that held it', async () => {
+    const { stage, pick } = await placingStage();
+    const pointerTile =
+      stage.element.querySelectorAll<HTMLButtonElement>('.editor-objects__tool')[POINTER_TOOL];
+    stage.element.querySelector<HTMLButtonElement>('.editor-objects__tile')?.focus();
+    pick.cancelled();
+    expect(document.activeElement).toBe(pointerTile);
+    stage.element.querySelectorAll<HTMLButtonElement>('.editor-objects__tool')[PLACE_TOOL]?.click();
+    stage.element.querySelector<HTMLInputElement>('.editor-objects__search input')?.focus();
+    stage.putDown();
+    expect(document.activeElement).toBe(pointerTile);
+    stage.dispose();
+  });
+
   it('puts an armed tool down for the pointer once, which names no tool', async () => {
     const { stage, seen } = await placingStage();
     expect([stage.putDown(), seen.tools.at(-1), stage.putDown()]).toEqual([true, null, false]);

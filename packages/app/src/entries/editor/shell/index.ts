@@ -1194,6 +1194,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     help: () => toggleHelp(),
     leave,
     holdMap: (held) => camera.setSuspended(held || !mapShown),
+    home: () => top.menu,
   });
   top.menu.addEventListener('click', () => {
     for (const popover of popovers) popover.close();
