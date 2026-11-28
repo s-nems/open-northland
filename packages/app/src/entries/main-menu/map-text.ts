@@ -5,7 +5,7 @@ import {
   type MissionTranslator,
   type TranslateChoice,
 } from '../../i18n/translate/mission-translate.js';
-import { sharedMapTextTranslator } from '../../i18n/translate/service.js';
+import { sharedMapTextTranslator, shutdownSharedMapTextTranslator } from '../../i18n/translate/service.js';
 import { menuSettings, onSettingsChange, updateSettings } from './settings/state.js';
 
 /** The translation surface a menu screen reads map-authored text through. */
@@ -42,10 +42,14 @@ function translator(): MissionTranslator {
   let lastChoice = initial.missionBookLanguage;
   let lastLanguage = initial.language;
   let lastEnabled = initial.mapTextTranslation;
+  // The engine resolves per batch: a closed screen releases the shared translator, and the next
+  // read spawns a fresh one instead of asking a disposed engine.
   shared = createMissionTranslator({
     target: targetLanguage,
     enabled: () => menuSettings().mapTextTranslation,
-    translator: sharedMapTextTranslator(),
+    translator: {
+      translate: (texts, from, to) => sharedMapTextTranslator().translate(texts, from, to),
+    },
     onChange: notify,
   });
   onSettingsChange((settings) => {
@@ -84,6 +88,11 @@ export function menuMapTextReader(onChange: () => void): MenuMapTextReader {
     setTranslateChoice: (choice) => {
       void updateSettings({ missionBookLanguage: choice });
     },
-    dispose: () => listeners.delete(onChange),
+    dispose: () => {
+      listeners.delete(onChange);
+      // The last menu surface gone — the screen left — the shared engine goes with it; the next
+      // screen that reads foreign text spawns a fresh one from the device cache.
+      if (listeners.size === 0) shutdownSharedMapTextTranslator();
+    },
   };
 }

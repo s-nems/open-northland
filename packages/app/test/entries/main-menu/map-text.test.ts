@@ -10,6 +10,7 @@ import { TINY_FINGERPRINT } from '../../support/catalog-maps.js';
 // The language-menu wiring does not need a device translation engine.
 vi.mock('../../../src/i18n/translate/service.js', () => ({
   sharedMapTextTranslator: () => ({ translate: async (texts: readonly string[]) => texts }),
+  shutdownSharedMapTextTranslator: () => undefined,
 }));
 
 function entry(): MapsIndexEntry {

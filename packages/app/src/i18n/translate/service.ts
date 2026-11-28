@@ -46,7 +46,19 @@ export interface MapTextTranslator {
   dispose(): void;
 }
 
-export function createMapTextTranslator(): MapTextTranslator {
+export interface MapTextTranslatorOptions {
+  /** How long the engine idles — nothing to translate — before its worker is shut down and its
+   *  models and workspace freed. The next translation spawns a fresh worker that loads from the
+   *  device cache; tests shrink the minute to run the shutdown for real. */
+  readonly idleShutdownMs?: number;
+}
+
+/** A minute of nothing to translate: the engine's workspace is measured in half-gigabytes, so it
+ *  has no business sitting through a quiet evening. */
+const DEFAULT_IDLE_SHUTDOWN_MS = 60_000;
+
+export function createMapTextTranslator(options: MapTextTranslatorOptions = {}): MapTextTranslator {
+  const idleShutdownMs = options.idleShutdownMs ?? DEFAULT_IDLE_SHUTDOWN_MS;
   let worker: Worker | null = null;
   let rpcSerial = 0;
   const rpcs = new Map<number, Rpc>();
@@ -63,6 +75,30 @@ export function createMapTextTranslator(): MapTextTranslator {
   const MAX_LOADED_MODELS = 2;
   /** Jobs run one at a time: the engine batches internally, and two rpcs in flight would race. */
   let queueTail: Promise<unknown> = Promise.resolve();
+  /** The idle timer, armed once a job settles; null while a job runs or the engine is down. */
+  let idleTimer: ReturnType<typeof setTimeout> | null = null;
+  /** Set by `dispose`; a settled job must not rearm the idle countdown afterwards. */
+  let disposed = false;
+
+  /** Shuts the engine down without failing anybody: no rpc is in flight (the timer only fires
+   *  between jobs), so the worker terminates and its models and memory go, and the next
+   *  translation spawns a fresh worker that reads its files from the device cache. */
+  const idleShutdown = (): void => {
+    idleTimer = null;
+    diag.warn('translate', 'shutting the bergamot worker down after a quiet spell');
+    worker?.terminate();
+    worker = null;
+    loads.clear();
+    loaded.clear();
+    lru.length = 0;
+    ready = null;
+  };
+
+  /** Rearms the idle countdown; every job cancels it first, so the engine never dies mid-flight. */
+  const armIdleShutdown = (): void => {
+    if (idleTimer !== null) clearTimeout(idleTimer);
+    idleTimer = setTimeout(idleShutdown, idleShutdownMs);
+  };
 
   /** Frees one loaded model in the engine; its memory answers the next load. */
   const freeModel = async (pair: string): Promise<void> => {
@@ -124,6 +160,8 @@ export function createMapTextTranslator(): MapTextTranslator {
    *  crash after many models loaded, say — would hang every later translation forever. */
   const reset = (why: string): void => {
     if (worker === null && rpcs.size === 0) return;
+    if (idleTimer !== null) clearTimeout(idleTimer);
+    idleTimer = null;
     diag.warn('translate', `resetting the bergamot worker: ${why}`);
     for (const rpc of rpcs.values()) rpc.reject(new Error(`bergamot worker ${why}`));
     rpcs.clear();
@@ -197,6 +235,8 @@ export function createMapTextTranslator(): MapTextTranslator {
       job.reject(new Error(`no translation model for ${job.from} to ${job.to}`));
       return;
     }
+    if (idleTimer !== null) clearTimeout(idleTimer);
+    idleTimer = null;
     queueTail = queueTail
       .then(async () => {
         await ensureModels(route);
@@ -215,6 +255,9 @@ export function createMapTextTranslator(): MapTextTranslator {
         const detail = error instanceof Error ? error.message : String(error);
         diag.warn('translate', `translating ${job.texts.length} texts from ${job.from} failed: ${detail}`);
         job.reject(error instanceof Error ? error : new Error(String(error)));
+      })
+      .finally(() => {
+        if (!disposed) armIdleShutdown();
       });
   };
 
@@ -226,6 +269,9 @@ export function createMapTextTranslator(): MapTextTranslator {
       });
     },
     dispose() {
+      disposed = true;
+      if (idleTimer !== null) clearTimeout(idleTimer);
+      idleTimer = null;
       for (const rpc of rpcs.values()) rpc.reject(new Error('bergamot translator disposed'));
       rpcs.clear();
       worker?.terminate();
@@ -245,4 +291,14 @@ let shared: MapTextTranslator | null = null;
 export function sharedMapTextTranslator(): MapTextTranslator {
   if (shared === null) shared = createMapTextTranslator();
   return shared;
+}
+
+/**
+ * Shuts the shared translator's engine down now — the game or menu screen that last used it closed —
+ * freeing the worker, its models and its workspace. The instance answers again with a fresh worker
+ * when a later translation needs one; the downloaded files stay in the device cache.
+ */
+export function shutdownSharedMapTextTranslator(): void {
+  shared?.dispose();
+  shared = null;
 }

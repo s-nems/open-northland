@@ -110,7 +110,7 @@ import type { ResidentRow } from '../../hud/tool-panel/residents/rows.js';
 import { displayViewOf, uiScaleFor } from '../../hud/ui-scale.js';
 import { currentLocale, type Locale, mapTextLanguage, messages } from '../../i18n/index.js';
 import { createMissionTranslator } from '../../i18n/translate/mission-translate.js';
-import { sharedMapTextTranslator } from '../../i18n/translate/service.js';
+import { sharedMapTextTranslator, shutdownSharedMapTextTranslator } from '../../i18n/translate/service.js';
 import { presentationPack } from '../../presentation/pack.js';
 import type { OffThreadTickCost, SessionHost } from '../../session/index.js';
 import { setUpdateContinuation } from '../../update/watcher.js';
@@ -674,6 +674,9 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
     });
     cleanup.push(() => {
       missionTranslator.dispose();
+      // Leaving the game takes the engine with it; the worker, its models and its workspace go
+      // instead of surviving into the menu. The device cache answers the next load.
+      shutdownSharedMapTextTranslator();
     });
     // A map's strings carry their language, so the goal texts a map ships foreign translate; a
     // scene's summary strings are the app's own and read as authored.

@@ -1,5 +1,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createMapTextTranslator } from '../../../src/i18n/translate/service.js';
+import {
+  createMapTextTranslator,
+  sharedMapTextTranslator,
+  shutdownSharedMapTextTranslator,
+} from '../../../src/i18n/translate/service.js';
 
 // The model cache answers from memory: no IndexedDB, no download.
 vi.mock('../../../src/i18n/translate/model-store.js', () => ({
@@ -164,6 +168,55 @@ describe('createMapTextTranslator', () => {
     for (const event of events) balance += event.startsWith('load') ? 1 : -1;
     expect(balance).toBeLessThanOrEqual(2);
     translator.dispose();
+  });
+
+  it('shuts the worker down after a quiet spell, and answers again with a fresh one', async () => {
+    vi.stubGlobal('Worker', FakeWorker);
+    const translator = createMapTextTranslator({ idleShutdownMs: 20 });
+
+    await translator.translate(['Hello there.'], 'eng', 'ger');
+    const first = lastWorker();
+    expect(first.terminated).toBe(false);
+
+    await new Promise((resolve) => setTimeout(resolve, 40)); // a minute of nothing to translate
+    expect(first.terminated).toBe(true);
+
+    // The next translation spawns a fresh worker from the device cache and answers as before.
+    const recovered = await translator.translate(['Hello there.'], 'eng', 'ger');
+    expect(recovered).toEqual(['Hallo übersetzt']);
+    expect(FakeWorker.instances.length).toBe(2);
+    translator.dispose();
+  });
+
+  it('rearms the countdown while work keeps coming, so a busy engine never dies', async () => {
+    vi.stubGlobal('Worker', FakeWorker);
+    const translator = createMapTextTranslator({ idleShutdownMs: 30 });
+    await translator.translate(['Hello there.'], 'eng', 'ger');
+    const worker = lastWorker();
+
+    // A second job starts before the first countdown expires and rearms it when it settles.
+    await new Promise((resolve) => setTimeout(resolve, 15));
+    await translator.translate(['Hello there.'], 'eng', 'ger');
+    await new Promise((resolve) => setTimeout(resolve, 25)); // past the first deadline
+    expect(worker.terminated).toBe(false); // the second job's countdown is still running
+    await new Promise((resolve) => setTimeout(resolve, 25)); // past the second deadline
+    expect(worker.terminated).toBe(true);
+    translator.dispose();
+  });
+
+  it('releases the shared translator when a screen shuts it down, and serves a fresh one after', async () => {
+    vi.stubGlobal('Worker', FakeWorker);
+    const translator = sharedMapTextTranslator();
+    await translator.translate(['Hello there.'], 'eng', 'ger');
+    const worker = lastWorker();
+
+    shutdownSharedMapTextTranslator();
+    expect(worker.terminated).toBe(true);
+
+    const next = sharedMapTextTranslator();
+    expect(next).not.toBe(translator);
+    expect(await next.translate(['Hello there.'], 'eng', 'ger')).toEqual(['Hallo übersetzt']);
+    shutdownSharedMapTextTranslator();
   });
 
   it('reloads a freed model when a route comes back, reading from the device cache', async () => {
