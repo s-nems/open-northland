@@ -70,6 +70,10 @@ describe('the game’s settings in the editor', () => {
 
 describe('the settings the editor’s „Przywróć domyślne” sets back', () => {
   it('are those its shown rows write, every control of both tabs driven once', async () => {
+    // jsdom lacks the popover API a dropdown opens with.
+    const proto = HTMLElement.prototype as Partial<Pick<HTMLElement, 'showPopover' | 'hidePopover'>>;
+    proto.showPopover = () => {};
+    proto.hidePopover = () => {};
     const written = new Set<string>();
     const subset = editorSettingsSubset(() => '');
     const memory = initialSettingsMemory();
@@ -91,8 +95,11 @@ describe('the settings the editor’s „Przywróć domyślne” sets back', () 
     for (const tab of subset.tabs) {
       memory.tab = tab;
       page.render();
-      for (const button of page.el.querySelectorAll<HTMLButtonElement>('.main-menu__settings-panel button'))
-        button.click();
+      // The display mode's buttons ask the screen for fullscreen, which the test never touches.
+      const buttons = page.el.querySelectorAll<HTMLButtonElement>(
+        '.main-menu__settings-panel button:not([data-settings-focus^="display:"])',
+      );
+      for (const button of buttons) button.click();
       for (const input of page.el.querySelectorAll<HTMLInputElement>('.main-menu__settings-panel input')) {
         input.value = String(Number(input.max) || 1);
         input.dispatchEvent(new Event('input'));
@@ -100,10 +107,13 @@ describe('the settings the editor’s „Przywróć domyślne” sets back', () 
       }
     }
     await Promise.resolve();
-    // The display mode is written once the screen answers it, and the cursor's confinement shows in the
-    // desktop app alone: neither writes here.
+    // The display mode is left alone, and the cursor's confinement shows in the desktop app alone:
+    // neither writes here.
     const unheard = new Set(['displayMode', 'cursorConfine']);
-    expect([...written].sort()).toEqual([...subset.restores].filter((key) => !unheard.has(key)).sort());
     page.dispose();
+    page.el.remove();
+    delete proto.showPopover;
+    delete proto.hidePopover;
+    expect([...written].sort()).toEqual([...subset.restores].filter((key) => !unheard.has(key)).sort());
   });
 });
