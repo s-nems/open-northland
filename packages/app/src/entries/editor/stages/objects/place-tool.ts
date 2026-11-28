@@ -23,11 +23,12 @@ import { formatMessage } from '../../../../i18n/index.js';
 import type { Tile } from '../../../../view/picking.js';
 import type { MapPress } from '../../shell/armed.js';
 import type { ToolHint } from '../../shell/mouse-line.js';
+import { PREVIEW_UNIT_ID } from '../../view/unit-preview.js';
 import { PLAIN_TINT } from './amounts.js';
 import type { CatalogueEntry, OwnedEntry } from './catalogue.js';
 import type { GhostView } from './ghost.js';
 import type { ObjectsMap } from './map.js';
-import { type OwnedPlacing, PREVIEW_UNIT_ID } from './owned/placing.js';
+import type { OwnedPlacing } from './owned/placing.js';
 
 /** What Alt + click took off a node: a landscape object with its level and owner, a shoal with its fish,
  *  or an animal's species. */

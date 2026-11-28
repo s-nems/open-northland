@@ -1,9 +1,4 @@
-import {
-  MAX_LONG_LIST_ENTRIES,
-  type ScriptDocument,
-  type Seat,
-  type UnitId,
-} from '@open-northland/data/map-format';
+import { MAX_LONG_LIST_ENTRIES, type ScriptDocument, type Seat } from '@open-northland/data/map-format';
 import type { MapScopeModel } from '@open-northland/editor/model';
 import {
   isOwnedUnit,
@@ -28,6 +23,7 @@ import type { EditorMessages } from '../../../../../i18n/editor/index.js';
 import { currentLocale, formatMessage, mapTextLanguage } from '../../../../../i18n/index.js';
 import { type SeatNaming, seatText } from '../../../shell/seat-ink.js';
 import type { HexNames } from '../../../view/hex-names.js';
+import { PREVIEW_UNIT_ID } from '../../../view/unit-preview.js';
 import type { PlayerChoices } from '../../players/choices.js';
 import { type StartWorld, startGround, startRefusal } from '../../players/start-ground.js';
 import { contentName } from '../../players/view.js';
@@ -35,10 +31,6 @@ import type { OwnedEntry } from '../catalogue.js';
 import type { OwnedNames } from './names.js';
 
 type Unit = ScriptDocument['units'][number];
-
-/** The id a unit stands under before it is placed, in its trial and its ghost: the format refuses a
- *  negative number, so no unit of an opened map holds it. */
-export const PREVIEW_UNIT_ID: UnitId = 'u-1';
 
 /** An owned unit's edit tried on the map: why not, in words, or the script it makes and the units it put
  *  on a node they did not hold, the edited unit first. */

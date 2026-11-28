@@ -1,5 +1,5 @@
 import type { TerrainEntities } from '@open-northland/data';
-import type { ScriptDocument } from '@open-northland/data/map-format';
+import type { ScriptDocument, UnitId } from '@open-northland/data/map-format';
 import type { ElevationField, PlacementGhost, Viewport, WorldRenderer } from '@open-northland/render';
 import type { GhostPlotAt } from '../../../view/placement/ghost-plot.js';
 import type { CellGrid } from '../layers/cells.js';
@@ -8,9 +8,9 @@ import type { ShownWorld } from './drawn-world.js';
 
 type Unit = ScriptDocument['units'][number];
 
-/** The id of a unit shown before it is placed: the format refuses a negative number, so no unit of an
- *  opened map holds it. */
-export const PREVIEW_UNIT_ID = 'u-1';
+/** The id a unit stands under before it is placed, in its trial and its ghost: the format refuses a
+ *  negative number, so no unit of an opened map holds it. */
+export const PREVIEW_UNIT_ID: UnitId = 'u-1';
 
 /**
  * Units the map shows before the world the view draws has them (UI.md "Placing a start", PLAN.md M2-08):
