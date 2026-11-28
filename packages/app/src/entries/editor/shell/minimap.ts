@@ -15,6 +15,7 @@ import {
   type MinimapGroundPicture,
   minimapBakeScene,
   pictureBands,
+  RGBA,
 } from '../../../hud/minimap/bake.js';
 import type { MinimapFrame } from '../../../hud/minimap/frames.js';
 import {
@@ -55,9 +56,6 @@ const START_NUMBER_PX = 9;
 const START_NUMBER_FAMILY = '"Alegreya Sans", sans-serif';
 /** The large minimap's starts carry their numbers. */
 const NUMBERED_SIDE_PX = 300;
-
-/** Bytes a pixel of the ground's picture. */
-const RGBA = 4;
 
 /** The map cell of cell `cell` of `box`, row-major over the box. */
 function cellOfBox(terrain: SceneTerrain, box: CellBox, cell: number): number {

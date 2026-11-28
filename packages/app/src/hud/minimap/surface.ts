@@ -17,10 +17,10 @@ import {
   type MinimapGroundPicture,
   minimapBakeScene,
   pictureBands,
+  RGBA,
 } from './bake.js';
 import { createSeenStandingObjects } from './live-objects.js';
 
-const RGBA = 4;
 /** The least wall time between two looks for a change of the seen forest and ore, in ms. */
 export const OBJECT_REBAKE_INTERVAL_MS = 4000;
 /** The widest bake in raster widths per display px; a map shown wider upscales it. Measured on

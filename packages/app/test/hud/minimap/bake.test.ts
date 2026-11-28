@@ -105,6 +105,8 @@ describe('cached minimap bake', () => {
   };
   const scene = minimapBakeScene(terrain, () => 0x426f32);
   const FOREST = 0;
+  /** The typeId of a pond's cell. */
+  const POND = 7;
   const WIDE = 160;
   const HIGH = 160;
   /** Trees on the nodes `[hx, hy]`. */
@@ -181,12 +183,15 @@ describe('cached minimap bake', () => {
   });
 
   it('answers the rows a patch of the ground moved, which laid into the last picture make the patched one', () => {
-    const { bake, patch } = createCachedMinimapBake(minimapBakeScene(terrain, () => 0x426f32));
+    const packed = minimapBakeScene(terrain, () => 0x426f32);
+    const given = structuredClone(packed);
+    const { bake, patch } = createCachedMinimapBake(packed);
     const first = bake(WIDE, HIGH, 'natural', { objects: forest(GROVE) }).rgba;
     // A pond dug in cell (4, 2) of the box of cells 3..5 x 2..3, water where the map had none.
     const box = { minCol: 3, maxCol: 5, minRow: 2, maxRow: 3 };
     const dug: SceneTerrain = {
       ...terrain,
+      typeIds: (terrain.typeIds ?? []).map((typeId, cell) => (cell === 2 * CELLS + 4 ? POND : typeId)),
       ground: {
         patterns: ['meadow 01', 'water 01'],
         a: Array.from({ length: CELLS * CELLS }, (_, cell) => (cell === 2 * CELLS + 4 ? 1 : 0)),
@@ -198,7 +203,7 @@ describe('cached minimap bake', () => {
       {
         width: 3,
         height: 2,
-        typeIds: [0, 0, 0, 0, 0, 0],
+        typeIds: [0, POND, 0, 0, 0, 0],
         elevation: [32, 36, 40, 32, 36, 40],
         ground: { patterns: ['meadow 01', 'water 01'], a: [0, 1, 0, 0, 0, 0], b: [0, 0, 0, 0, 0, 0] },
       },
@@ -212,6 +217,8 @@ describe('cached minimap bake', () => {
       objects: forest(GROVE),
     }).rgba;
     expect(laid(first, dugPicture.rows ?? [], dugPicture.rgba)).toEqual(fresh);
+    // The bake wrote lanes of its own, never the scene it was given.
+    expect(packed).toEqual(given);
   });
 
   it('draws the whole picture again for a new size', () => {

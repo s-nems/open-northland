@@ -107,7 +107,8 @@ export type MinimapGroundBake = (
   objects?: MinimapBakeObjects,
 ) => MinimapGroundPicture;
 
-/** A packed scene's bake, whose scene a patch writes into. */
+/** A packed scene's bake. A patch writes lanes of the bake's own, each copied from the scene at its
+ *  first patch: the scene given is never written, and a bake never patched copies nothing. */
 export interface CachedMinimapBake {
   readonly bake: MinimapGroundBake;
   /** As {@link MinimapPatchBaker.patch}. */
@@ -124,7 +125,8 @@ interface KeptPicture {
   mode: MinimapGroundMode;
 }
 
-const RGBA = 4;
+/** Bytes a pixel of a ground picture. */
+export const RGBA = 4;
 const OPAQUE = 0xff;
 
 /**
@@ -137,8 +139,9 @@ const OPAQUE = 0xff;
  */
 export function createCachedMinimapBake(packed: MinimapBakeScene): CachedMinimapBake {
   let scene = packed;
-  const { colours } = scene;
-  const colourOfCell = (cell: number): number => colours[cell] ?? 0;
+  /** The lanes a patch copied out of the packed scene, which later patches write in place. */
+  const owned = new Map<PatchedLane, WritableLane>();
+  const colourOfCell = (cell: number): number => scene.colours[cell] ?? 0;
   let counts: MinimapObjectCounts | null = null;
   let lanes: MinimapObjectLanes | undefined;
   let kept: KeptPicture | null = null;
@@ -191,7 +194,24 @@ export function createCachedMinimapBake(packed: MinimapBakeScene): CachedMinimap
   return {
     bake,
     patch(box, part) {
-      scene = patchedScene(scene, box, part);
+      const columns = box.maxCol - box.minCol + 1;
+      for (const name of PATCHED_LANES) {
+        const values = part[name];
+        if (values === undefined && scene[name] === undefined) continue;
+        let lane = owned.get(name);
+        if (lane === undefined) {
+          const copied = withOwnLane(scene, name);
+          scene = copied.scene;
+          lane = copied.lane;
+          owned.set(name, lane);
+        }
+        // A lane the part lacks reads zero in its box: the box draws no water.
+        for (let row = box.minRow; row <= box.maxRow; row++) {
+          for (let col = box.minCol; col <= box.maxCol; col++) {
+            lane[row * scene.width + col] = values?.[(row - box.minRow) * columns + col - box.minCol] ?? 0;
+          }
+        }
+      }
       patched = true;
     },
   };
@@ -199,32 +219,37 @@ export function createCachedMinimapBake(packed: MinimapBakeScene): CachedMinimap
 
 /** The lanes of a packed scene a patch writes, one value a cell each. */
 const PATCHED_LANES = ['typeIds', 'elevation', 'brightness', 'water', 'deepWater', 'colours'] as const;
+type PatchedLane = (typeof PATCHED_LANES)[number];
 
-/** A lane the baker's own copy of a scene holds, which a patch writes in place. */
+/** A lane a bake owns, which a patch writes in place. */
 type WritableLane = { [cell: number]: number };
 
-/** `scene` with the cells of `box` written from `part`, a scene of the box alone, in place; a lane the
- *  part holds and the scene lacks, as water a land map gains, is added. A lane the part lacks reads
- *  zero there: its box draws no water. */
-function patchedScene(scene: MinimapBakeScene, box: CellBox, part: MinimapBakeScene): MinimapBakeScene {
-  let next = scene;
-  const columns = box.maxCol - box.minCol + 1;
-  for (const name of PATCHED_LANES) {
-    const values = part[name];
-    let lane = next[name] as WritableLane | undefined;
-    if (values === undefined && lane === undefined) continue;
-    if (lane === undefined) {
-      const added = new Float32Array(scene.width * scene.height);
-      next = { ...next, [name]: added };
-      lane = added;
+/** `scene` with lane `name` copied into a lane of its own, zero where the scene holds none, as water a
+ *  land map gains; and that lane. */
+function withOwnLane(
+  scene: MinimapBakeScene,
+  name: PatchedLane,
+): { readonly scene: MinimapBakeScene; readonly lane: WritableLane } {
+  const cells = scene.width * scene.height;
+  switch (name) {
+    case 'typeIds': {
+      const lane = Array.from({ length: cells }, (_, cell) => scene.typeIds?.[cell] ?? 0);
+      return { scene: { ...scene, typeIds: lane }, lane };
     }
-    for (let row = box.minRow; row <= box.maxRow; row++) {
-      for (let col = box.minCol; col <= box.maxCol; col++) {
-        lane[row * scene.width + col] = values?.[(row - box.minRow) * columns + col - box.minCol] ?? 0;
-      }
+    case 'colours': {
+      const lane = Uint32Array.from(scene.colours);
+      return { scene: { ...scene, colours: lane }, lane };
+    }
+    case 'elevation':
+    case 'brightness':
+    case 'water':
+    case 'deepWater': {
+      const lane = new Float32Array(cells);
+      const from = scene[name];
+      if (from !== undefined) for (let cell = 0; cell < cells; cell++) lane[cell] = from[cell] ?? 0;
+      return { scene: { ...scene, [name]: lane }, lane };
     }
   }
-  return next;
 }
 
 /** Repaint the tiles of `kept` whose cell field moved to `field`, grade their rows in its mode and
