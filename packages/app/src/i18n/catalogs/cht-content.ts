@@ -233,6 +233,16 @@ export const chtContent = {
       title: '生物的血',
       summary: '由左至右：人類、狼人、蛇人與一隻 20,000 生命值的龍承受劍擊。',
     },
+    frost: {
+      title: '霜凍',
+      summary: '霜逐漸覆蓋身體；結滿霜後會被冰塊封住30秒，在冰中被殺者會碎裂而不流血。',
+      stages: {
+        bodies: '身上的霜',
+        chill: '所有人降溫四分之一',
+        freeze: '凍結所有人',
+        shatter: '擊碎被凍結者',
+      },
+    },
     'combat-blood': {
       title: '戰場上的血跡',
       summary: '攻擊與箭矢把血濺到石頭、樹木、灌木、建築、骸骨與掉落的貨物上。',

@@ -3,6 +3,7 @@ import {
   actionPacePct,
   Engagement,
   Frightened,
+  isHeldFast,
   isWildlife,
   MoveSpeed,
   MoveStepPeriod,
@@ -98,6 +99,15 @@ export const movementSystem: System = (world, ctx) => {
   for (const e of world.query(Position, PathFollow)) {
     write.follow = undefined;
     const pf = world.get(e, PathFollow);
+    // A stunned or frozen body keeps its route and stands: its leg stops counting until it is let go.
+    if (isHeldFast(world, e)) {
+      if (pf.legStartedAt !== undefined) {
+        const held = writableFollow(world, e, write);
+        held.legElapsed = pathLegTicks(pf, ctx.tick - 1);
+        held.legStartedAt = undefined;
+      }
+      continue;
+    }
     const stops = world.get(e, PathRoute).waypoints;
     const stored = world.get(e, Position);
     // Read with the other components so its fetch overlaps theirs; a leg start re-reads it after turning.

@@ -174,4 +174,7 @@ export type DebugCommand =
   | { readonly kind: 'debugTeleport'; readonly target: Entity; readonly x: number; readonly y: number }
   /** Make every human `player` owns, now and later, unharmable as a map script's invulnerable bit does,
    *  or lift that again; a slot outside `[0, MAX_PLAYERS)` is dropped. */
-  | { readonly kind: 'debugSetInvulnerable'; readonly player: number; readonly enabled: boolean };
+  | { readonly kind: 'debugSetInvulnerable'; readonly player: number; readonly enabled: boolean }
+  /** Chill `target`, a living body on the map, by `points` of frost (`FROST_FULL` freezes it solid),
+   *  as an ice attack would. */
+  | { readonly kind: 'debugChill'; readonly target: Entity; readonly points: number };

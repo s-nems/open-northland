@@ -1,8 +1,8 @@
 import {
+  cutAtomicForOrder,
   EquipOrder,
   GraduateWait,
   PlayerOrder,
-  removeCurrentAtomic,
   Settler,
   SiteAssignment,
   sameSide,
@@ -77,7 +77,7 @@ export function startDrill(
   world.add(e, TrainingOrder, { house, drillTicksLeft: drillTicks, ...place });
   world.remove(e, GraduateWait); // a new course ends the wait by the last school
   wakeIdle(world, e); // an assistant-booked drill is walked this pass, like an ordered one
-  removeCurrentAtomic(world, e);
+  cutAtomicForOrder(world, e);
   supersedeStandingOrders(world, ctx, e);
   world.remove(e, PlayerOrder);
   world.remove(e, EquipOrder); // and any equip errand, whose return spot this walk would invalidate
@@ -96,6 +96,6 @@ export function cancelTraining(world: World, command: Extract<Command, { kind: '
   if (!world.has(e, TrainingOrder)) return;
   world.remove(e, TrainingOrder);
   dropOrderQueue(world, e);
-  removeCurrentAtomic(world, e); // the exercise clip it may be mid-way through
+  cutAtomicForOrder(world, e); // the exercise clip it may be mid-way through
   clearNavState(world, e);
 }

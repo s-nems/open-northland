@@ -1,6 +1,7 @@
 import {
   BonePile,
   hasMissionBehaviour,
+  isFrozen,
   isWildlife,
   LeftCarcass,
   Marriage,
@@ -50,6 +51,7 @@ export function reap(world: World, ctx: SystemContext, e: Entity): void {
     cause: causeOf(world.tryGet(e, SettlerNeeds), ctx.tick),
     player: owner?.player ?? null,
     ...(animal ? { animal: true } : {}),
+    ...(isFrozen(world, e) ? { frozen: true as const } : {}),
     ...(pos !== undefined ? { at: eventAt(pos.x, pos.y) } : {}),
   });
   if (!animal) recordHumanDeath(world, owner?.player, isSoldierJob(ctx.content, settler?.jobType ?? null));

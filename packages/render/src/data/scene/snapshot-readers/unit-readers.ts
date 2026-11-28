@@ -37,6 +37,45 @@ export function readAtomicClipTicks(components: Readonly<Record<string, unknown>
   return readNumFieldOrNull(components, 'CurrentAtomic', 'clipTicks');
 }
 
+/** The clip a body frozen solid was caught in, or `null` for one that is not frozen; a body that ran no
+ *  clip holds the first frame of the one it stands in. */
+export function readFrozenPose(components: Readonly<Record<string, unknown>>): {
+  readonly atomicId?: number;
+  readonly elapsed: number;
+  readonly duration?: number;
+  readonly clipTicks?: number;
+} | null {
+  const effect = (components.CurrentAtomic as { effect?: { kind?: unknown; pose?: unknown } } | undefined)
+    ?.effect;
+  if (effect?.kind !== 'frozen') return null;
+  const pose = effect.pose as
+    | { atomicId?: unknown; elapsed?: unknown; duration?: unknown; clipTicks?: unknown }
+    | undefined;
+  if (
+    typeof pose?.atomicId !== 'number' ||
+    typeof pose.elapsed !== 'number' ||
+    typeof pose.duration !== 'number'
+  )
+    return UNPOSED;
+  return {
+    atomicId: pose.atomicId,
+    elapsed: pose.elapsed,
+    duration: pose.duration,
+    ...(typeof pose.clipTicks === 'number' ? { clipTicks: pose.clipTicks } : {}),
+  };
+}
+const UNPOSED = { elapsed: 0 } as const;
+
+/** The frost points recorded on a body and the tick they were recorded at (`Frost`), or `null`. */
+export function readFrost(
+  components: Readonly<Record<string, unknown>>,
+): { readonly amount: number; readonly tick: number } | null {
+  const frost = components.Frost as { amount?: unknown; tick?: unknown } | undefined;
+  return typeof frost?.amount === 'number' && typeof frost.tick === 'number'
+    ? { amount: frost.amount, tick: frost.tick }
+    : null;
+}
+
 /**
  * The entity a settler's current atomic acts on (`CurrentAtomic.targetEntity`), or `null` when it runs
  * no atomic or its atomic has no entity target. The id rather than the target's tile, because the

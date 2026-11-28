@@ -237,6 +237,17 @@ export const deContent = {
       summary:
         'Von links: Mensch, Werwolf, Werschlange und ein Drache mit 20.000 LP erleiden Schwerttreffer.',
     },
+    frost: {
+      title: 'Frost',
+      summary:
+        'Frost überzieht einen Körper nach und nach; voller Frost schließt ihn 30 Sekunden in einen Eisblock ein, und wer im Eis stirbt, zerspringt, statt zu bluten.',
+      stages: {
+        bodies: 'Frost auf Körpern',
+        chill: 'Alle um ein Viertel abkühlen',
+        freeze: 'Alle einfrieren',
+        shatter: 'Die Gefrorenen zerschlagen',
+      },
+    },
     'combat-blood': {
       title: 'Blut auf dem Schlachtfeld',
       summary:

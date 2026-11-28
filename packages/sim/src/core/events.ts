@@ -221,6 +221,8 @@ export type SimEvent =
       readonly player: number | null;
       /** Set when the dead unit was a wild or livestock animal. */
       readonly animal?: boolean;
+      /** Set when it died frozen solid. */
+      readonly frozen?: true;
       readonly at?: HalfCellNode;
     }
   | {
@@ -281,6 +283,8 @@ export type SimEvent =
       readonly critical?: true;
       /** Identity at impact survives death and subsequent transformations. */
       readonly targetIdentity?: SettlerIdentity;
+      /** The blow landed on a body frozen solid. */
+      readonly frozen?: true;
       readonly attacker: Entity;
       readonly attackerPlayer?: number;
       readonly target: Entity;
@@ -359,6 +363,8 @@ export type SimEvent =
       readonly critical?: true;
       /** Identity at impact survives death and subsequent transformations. */
       readonly targetIdentity?: SettlerIdentity;
+      /** The blow landed on a body frozen solid. */
+      readonly frozen?: true;
       readonly projectile: Entity;
       readonly shooter: Entity;
       readonly shooterPlayer?: number;

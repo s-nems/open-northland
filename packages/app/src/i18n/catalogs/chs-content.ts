@@ -233,6 +233,16 @@ export const chsContent = {
       title: '生物之血',
       summary: '从左到右：人类、狼人、蛇人和一条 20,000 HP 的龙承受剑击。',
     },
+    frost: {
+      title: '霜冻',
+      summary: '霜逐渐覆盖身体；结满霜后会被冰块封住30秒，在冰中被杀者会碎裂而不流血。',
+      stages: {
+        bodies: '身上的霜',
+        chill: '所有人降温四分之一',
+        freeze: '冻结所有人',
+        shatter: '击碎被冻结者',
+      },
+    },
     'combat-blood': {
       title: '战场上的鲜血',
       summary: '击打和箭矢将鲜血溅到石头、树、灌木、建筑、尸骨和掉落的物资上。',

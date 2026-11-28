@@ -1,10 +1,10 @@
 import {
   AttackOrder,
   CoinDrillOrder,
+  cutAtomicForOrder,
   Engagement,
   EquipOrder,
   PlayerOrder,
-  removeCurrentAtomic,
   Settler,
   sameSide,
   TrainingOrder,
@@ -69,7 +69,7 @@ function startCoinDrill(world: World, ctx: SystemContext, e: Entity, house: Enti
     seated: false,
   });
   wakeIdle(world, e);
-  removeCurrentAtomic(world, e);
+  cutAtomicForOrder(world, e);
   world.remove(e, PlayerOrder);
   world.remove(e, EquipOrder);
   world.remove(e, TrainingOrder);

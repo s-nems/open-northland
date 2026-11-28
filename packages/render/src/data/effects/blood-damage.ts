@@ -2,9 +2,11 @@ import type { SimEvent } from '@open-northland/sim';
 
 export type BloodHit = Extract<SimEvent, { kind: 'combatHit' | 'projectileHit' }>;
 
+/** A body frozen solid bleeds nothing: its ice takes the blow. */
 export const isBloodHit = (event: SimEvent): event is BloodHit =>
   (event.kind === 'combatHit' || event.kind === 'projectileHit') &&
   event.structure !== true &&
+  event.frozen !== true &&
   event.damage > 0 &&
   event.targetMaxHealth > 0;
 

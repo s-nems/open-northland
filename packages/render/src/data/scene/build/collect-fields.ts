@@ -1,4 +1,4 @@
-import type { WorldSnapshot } from '@open-northland/sim';
+import { components as simComponents, type WorldSnapshot } from '@open-northland/sim';
 import type { FogGhost, GhostSource } from '../../fog/index.js';
 import { isVisible, ONE, tileToScreen, type Viewport } from '../../projection/index.js';
 import { type ElevationField, terrainLiftAt } from '../../terrain/index.js';
@@ -23,6 +23,8 @@ import {
   readEquipmentArmorGood,
   readEquipmentWeaponGood,
   readFacing,
+  readFrost,
+  readFrozenPose,
   readJobType,
   readOwnerPlayer,
   readProducing,
@@ -38,6 +40,8 @@ import {
 } from '../snapshot-readers/index.js';
 import type { DrawList } from './draw-list.js';
 import { anchorTileBox } from './entity-source.js';
+
+const { FROST_FULL } = simComponents;
 
 export function assignSettlerFields(
   item: MutableDrawItem,
@@ -55,6 +59,20 @@ export function assignSettlerFields(
     if (duration !== null) item.atomicDuration = duration;
     const clipTicks = readAtomicClipTicks(components);
     if (clipTicks !== null) item.atomicClipTicks = clipTicks;
+    const pose = readFrozenPose(components);
+    if (pose !== null) {
+      item.clipStart = tick - (elapsed ?? 0) - pose.elapsed;
+      item.elapsed = pose.elapsed;
+      if (pose.atomicId !== undefined) item.atomicId = pose.atomicId;
+      if (pose.duration !== undefined) item.atomicDuration = pose.duration;
+      if (pose.clipTicks !== undefined) item.atomicClipTicks = pose.clipTicks;
+      item.frost = FROST_FULL;
+    }
+  }
+  const frost = item.frost === undefined ? readFrost(components) : null;
+  if (frost !== null) {
+    item.frost = frost.amount;
+    item.frostTick = frost.tick;
   }
   if (readEngaged(components)) item.engaged = true;
   if ('AnimalRunning' in components) item.running = true;

@@ -1,5 +1,6 @@
 import type { EquipCategory } from '@open-northland/data';
 import {
+  cutAtomicForOrder,
   Equipment,
   EquipOrder,
   type EquipOrderIntent,
@@ -9,7 +10,6 @@ import {
   PathRequest,
   PlayerOrder,
   Position,
-  removeCurrentAtomic,
   Settler,
   Stranded,
   TrainingOrder,
@@ -83,7 +83,7 @@ function stampEquipOrder(
     return;
   }
   const queued = active?.issuer === 'player' ? (active.queued ?? []) : [];
-  removeCurrentAtomic(world, e);
+  cutAtomicForOrder(world, e);
   world.remove(e, MoveGoal);
   world.remove(e, PathRequest);
   world.remove(e, Stranded);

@@ -285,8 +285,8 @@ function restoreListedPages(slots: TextureSource[], count: number): void {
 }
 
 /** Vertex layout: Pixi's six (x, y, u, v, colour, textureIdAndRound) + element flags + frame UV box +
- *  selection, blood, splashes and night values. */
-export const WORLD_VERTEX_SIZE = 18;
+ *  selection, blood, splashes, night and frost values. */
+export const WORLD_VERTEX_SIZE = 19;
 const STRIDE = WORLD_VERTEX_SIZE * 4;
 /** A vertex's colour, in 32-bit words past its start. */
 const COLOUR_AT = 4;
@@ -301,6 +301,7 @@ export const WORLD_ATTRIBUTE_OFFSETS = {
   aBlood: 12 * 4,
   aSplashes: 13 * 4,
   aNight: 17 * 4,
+  aFrost: 18 * 4,
 } as const;
 
 /** A world sprite drawn through a palette LUT names its row here; its texture names the LUT. */
@@ -377,7 +378,7 @@ interface PackedQuad {
   shading: boolean;
   /** Whether its body may gather, so its texel bound counts. */
   bounded: boolean;
-  /** Whether it carries a blood coat or splashes, which only the stained program paints. */
+  /** Whether it carries a blood coat, frost or splashes, which only the stained program paints. */
   stained: boolean;
   /** Page texels per unit of the quad's own x and y, before its transform; zero where snapping, a
    *  rotated frame or an empty quad leaves them unknown. */
@@ -429,6 +430,7 @@ export function worldBatchGeometry(attributeBuffer: Buffer, indexBuffer: Buffer)
       aBlood: { buffer: attributeBuffer, format: 'float32', stride: STRIDE, offset: o.aBlood },
       aSplashes: { buffer: attributeBuffer, format: 'float32x4', stride: STRIDE, offset: o.aSplashes },
       aNight: { buffer: attributeBuffer, format: 'float32', stride: STRIDE, offset: o.aNight },
+      aFrost: { buffer: attributeBuffer, format: 'float32', stride: STRIDE, offset: o.aFrost },
     },
     indexBuffer,
   });
@@ -531,6 +533,7 @@ function defineWorldBatcher(): WorldBatcherClass {
   const packing = {
     selection: 0,
     blood: 0,
+    frost: 0,
     night: 0,
     splash0: 0,
     splash1: 0,
@@ -545,10 +548,10 @@ function defineWorldBatcher(): WorldBatcherClass {
     maxV: 0,
   };
 
-  /** Whether the element being packed takes the shader's coat or splash code: a silhouette takes
-   *  neither, and its splash slots carry an outline's reach. */
+  /** Whether the element being packed takes the shader's coat, frost or splash code: a silhouette takes
+   *  none, and its splash slots carry an outline's reach. */
   function packingStained(): boolean {
-    return packing.selection >= 0 && (packing.blood > 0 || packing.splash3 !== 0);
+    return packing.selection >= 0 && (packing.blood > 0 || packing.frost > 0 || packing.splash3 !== 0);
   }
 
   function packSplashes(splashes: Float32Array | undefined): void {
@@ -565,6 +568,7 @@ function defineWorldBatcher(): WorldBatcherClass {
       const marker = renderable instanceof SelectionGraphics ? renderable : null;
       packing.selection = marker?.selectionEffect ?? 0;
       packing.blood = 0;
+      packing.frost = 0;
       packing.night = marker !== null && packing.selection < 0 ? marker.clipDepth : 0;
       packSplashes(undefined);
       return null;
@@ -572,6 +576,7 @@ function defineWorldBatcher(): WorldBatcherClass {
     const selects = renderable instanceof SelectionSprite;
     packing.selection = selects ? renderable.selectionEffect : 0;
     packing.blood = selects ? renderable.bloodEffect : 0;
+    packing.frost = selects ? renderable.frostEffect : 0;
     // A silhouette leaves the lit mask alone, so its slot carries the clip depth instead.
     packing.night = !selects ? 0 : packing.selection < 0 ? renderable.clipDepth : renderable.nightLit;
     const surface = renderable.bloodSurface;
@@ -637,6 +642,7 @@ function defineWorldBatcher(): WorldBatcherClass {
     f32[index + 13] = packing.splash2;
     f32[index + 14] = packing.splash3;
     f32[index + 15] = packing.night;
+    f32[index + 16] = packing.frost;
     return index + WORLD_VERTEX_SIZE - 2;
   }
 

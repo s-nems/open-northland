@@ -252,6 +252,8 @@ const ATOMIC_STATE: Readonly<Record<AtomicEffect['kind'], SettlerState>> = {
   idle: 'idle',
   // A stun only lands mid-fight.
   stunned: 'fighting',
+  // Ice holds the body where it stood, which the panel words as standing.
+  frozen: 'idle',
   eat: 'eating',
   drink: 'drinking',
   sleep: 'sleeping',

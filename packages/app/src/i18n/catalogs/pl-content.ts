@@ -235,6 +235,17 @@ export const plContent = {
       title: 'Krew stworzeń',
       summary: 'Od lewej: człowiek, wilkołak, wężołak i smok z 20 000 HP przyjmują ciosy mieczem.',
     },
+    frost: {
+      title: 'Szron',
+      summary:
+        'Szron stopniowo pokrywa ciało; pełny szron zamyka je w bryle lodu na 30 sekund, a zabity w lodzie rozpada się zamiast krwawić.',
+      stages: {
+        bodies: 'Szron na ciałach',
+        chill: 'Schłodź wszystkich o ćwierć',
+        freeze: 'Zamroź wszystkich',
+        shatter: 'Rozbij zamrożonych',
+      },
+    },
     'combat-blood': {
       title: 'Krew na polu bitwy',
       summary:

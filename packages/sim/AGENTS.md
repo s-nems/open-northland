@@ -67,7 +67,9 @@ test for the required relationship.
 `ActionPace` holds an entity's pace per activity (walk, attack, work) in percent. A step, a swing, a
 work atomic and a craft batch read it once as they start and keep it to their end; nothing re-times an
 action in flight. A feature that changes how fast something acts writes that component, never a
-duration at a call site.
+duration at a call site. `actionPacePct` is the one reader: it also takes off what a condition on the
+body costs it (frost), so such a condition slows all three without writing the component. Wildlife on
+`MoveSpeed` walks outside the pace.
 
 - Every atomic starts through `addCurrentAtomic`, which scales its `duration` and keeps the unpaced
   ticks as `clipTicks`. `atomicActivity` maps an effect kind to its activity; a kind it leaves out

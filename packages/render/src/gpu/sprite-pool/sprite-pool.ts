@@ -2,6 +2,7 @@ import type { SimEvent, WorldSnapshot } from '@open-northland/sim';
 import { Container, type Sprite } from 'pixi.js';
 import { BloodCoats } from '../../data/effects/blood-coats.js';
 import { marksGround } from '../../data/effects/footfall.js';
+import { frostMelts, packedFrost } from '../../data/effects/frost.js';
 import type { GhostSource } from '../../data/fog/index.js';
 import { BEARER_GLOW, HOUSE_GLOW, type LightSiteList, lightOn } from '../../data/lighting/light-sites.js';
 import {
@@ -57,7 +58,7 @@ import { DepthSortedLayer, drawLayerOf } from '../world-renderer/depth-sorted-la
 import { restoreStash, type StashedVisibility, stashHidden } from '../world-views/visibility.js';
 import { hullDamageSeed, LayerBinder } from './bind-layers.js';
 import { FrameEpoch } from './bind-stamp.js';
-import { coatBody } from './blood-coats.js';
+import { clearBloodCoat, coatBody } from './blood-coats.js';
 import { type ChimneyHouse, ChimneySmoke } from './chimney-smoke.js';
 import { cullBox, type KindReach, type KindReaches, kindReaches } from './cull-reach.js';
 import { damageScaffoldLayers } from './layers/building.js';
@@ -505,7 +506,7 @@ export class SpritePool {
 
   setBloodEnabled(enabled: boolean): void {
     this.bloodCoats.setEnabled(enabled);
-    if (!enabled) for (const pe of this.pool.values()) coatBody(pe, 0);
+    if (!enabled) for (const pe of this.pool.values()) clearBloodCoat(pe);
   }
 
   ingestBlood(events: readonly SimEvent[], tick: number): void {
@@ -784,6 +785,7 @@ export class SpritePool {
   private repeatUntilTick(pe: PooledEntity, item: DrawItem, frame: PoolFrame): 'holds' | 'steps' | 'moves' {
     const repeat = repeatWithinTick(pe, item, frame.tick, this.sheet, frame.environmentMotion === true);
     if (repeat === 'moves' || pe.bound.retrying) return 'moves';
+    if (frostMelts(item, frame.tick)) return 'moves';
     return this.bloodCoats.packed(item.ref, frame.tick + frame.alpha) === 0 ? repeat : 'moves';
   }
 
@@ -879,10 +881,15 @@ export class SpritePool {
     return pe !== undefined && pe.held === this.holdGeneration ? pe.lastSeen : this.frameId;
   }
 
+  private coat(pe: PooledEntity, item: DrawItem, frame: PoolFrame): void {
+    const time = frame.tick + frame.alpha;
+    coatBody(pe, this.bloodCoats.packed(item.ref, time), packedFrost(item, time));
+  }
+
   /** Present `item` on `pe` and apply its selection emphasis; whether any emphasis applies. */
   private presentItemAt(pe: PooledEntity, item: DrawItem, frame: PoolFrame, continuous: boolean): boolean {
     this.presentPooled(pe, item, frame, continuous);
-    if (item.kind === 'settler') coatBody(pe, this.bloodCoats.packed(item.ref, frame.tick + frame.alpha));
+    if (item.kind === 'settler') this.coat(pe, item, frame);
     // A moved camera re-placed the paletted layers an outline copies.
     return this.applySelection(pe, item, frame, !this.epoch.viewMoved);
   }
@@ -1439,8 +1446,7 @@ export class SpritePool {
           this.layerFor(item).addChild(pe.container);
           const layers = presentEntity(pe, item, frame, this.sheet);
           this.binder.bind(pe, item, layers, frame, this.frameId);
-          if (item.kind === 'settler')
-            coatBody(pe, this.bloodCoats.packed(item.ref, frame.tick + frame.alpha));
+          if (item.kind === 'settler') this.coat(pe, item, frame);
           pe.boundsFrame = MAP_VIEW_BOUNDS_FRAME;
           pe.container.zIndex = pooledDepth(pe, item);
           pe.viewSeen = this.frameId;

@@ -26,6 +26,7 @@ import { assertNever } from '../../core/brand.js';
 import { type Command, MAX_UNIT_MEMBER_ACTIONS, MAX_UNIT_ORDER_MEMBERS } from '../../core/commands/index.js';
 import type { World } from '../../ecs/world.js';
 import { setPaperRule } from '../chests/index.js';
+import { chill } from '../conflict/frost.js';
 import type { System, SystemContext } from '../context.js';
 import { forceFinishConstruction } from '../economy/construction.js';
 import { carriesFoodAmulet } from '../equipment/effects.js';
@@ -684,6 +685,9 @@ function applyCommand(
       return;
     case 'debugTeleport':
       debugTeleport(world, ctx, command);
+      return;
+    case 'debugChill':
+      chill(world, ctx, command.target, command.points);
       return;
     default:
       assertNever(command);

@@ -128,7 +128,7 @@ describe('world batcher layout', () => {
       expect(attribute?.offset, name).toBe(offset);
       expect(attribute?.stride, name).toBe(stride);
     }
-    expect(WORLD_ATTRIBUTE_OFFSETS.aNight + 4).toBe(stride);
+    expect(WORLD_ATTRIBUTE_OFFSETS.aFrost + 4).toBe(stride);
     batcher.destroy();
   });
 });

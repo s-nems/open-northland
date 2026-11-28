@@ -6,6 +6,7 @@ import {
   HOUSE_BEHAVIOUR,
   hasAnimalFlag,
   hasHouseBehaviour,
+  isFrozen,
   ownerOf,
   Person,
   Position,
@@ -131,6 +132,7 @@ export interface HitDamage {
   /** The striker's critical hit came up for this blow. */
   readonly critical?: true;
   readonly targetIdentity?: SettlerIdentity;
+  readonly frozen?: true;
 }
 
 /** An arrow the victim's weapon blocked: it landed as a blow of no damage. */
@@ -192,6 +194,7 @@ export function resolveCombatHit(
     targetMaxHealth: pool.max,
     ...(landed.critical ? { critical: true as const } : {}),
     ...(identity === undefined ? {} : { targetIdentity: { ...identity } }),
+    ...(isFrozen(world, target) ? { frozen: true as const } : {}),
   };
   // Ranged hits do not emit this, because `projectileSystem` announces its own `projectileHit`.
   if (source === 'melee' && dealtDamage) {

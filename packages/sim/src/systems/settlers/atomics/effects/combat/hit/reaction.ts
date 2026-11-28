@@ -29,7 +29,7 @@ import { isInterruptibleAtomic, stanceFights, stanceMode } from '../../../../../
  * the playable civilizations that is the civilian classes, plus the monster tribes' creature-soldiers. The
  * atomic carries an `idle` effect, so the flinch is purely occupancy.
  */
-const ATTACKED_ATOMIC_ID = 82;
+export const ATTACKED_ATOMIC_ID = 82;
 
 /**
  * One deferred reaction of a struck survivor, applied only after the hit loop: the flinch clip its class

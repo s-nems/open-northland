@@ -238,6 +238,17 @@ export const itContent = {
       summary:
         'Da sinistra a destra: un umano, un lupo mannaro, un serpente mannaro e un dragone da 20.000 PV ricevono colpi di spada.',
     },
+    frost: {
+      title: 'Brina',
+      summary:
+        'La brina copre un corpo per gradi; la brina piena lo chiude in un blocco di ghiaccio per 30 secondi, e chi muore nel ghiaccio va in frantumi invece di sanguinare.',
+      stages: {
+        bodies: 'Brina sui corpi',
+        chill: 'Raffredda tutti di un quarto',
+        freeze: 'Congela tutti',
+        shatter: 'Frantuma i congelati',
+      },
+    },
     'combat-blood': {
       title: 'Sangue sul campo di battaglia',
       summary:

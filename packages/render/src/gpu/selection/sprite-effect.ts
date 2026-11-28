@@ -7,6 +7,7 @@ import { SELECTION_GHOST_OUTLINE, SELECTION_OUTLINE } from '../world-batch/shade
 export class SelectionSprite extends BloodSurfaceSprite {
   private effect = 0;
   private blood = 0;
+  private frost = 0;
   private night = 0;
   private depth = 0;
 
@@ -40,6 +41,17 @@ export class SelectionSprite extends BloodSurfaceSprite {
   set bloodEffect(packed: number) {
     if (packed === this.blood) return;
     this.blood = packed;
+    this.onViewUpdate();
+  }
+
+  /** The packed `aFrost` value of `world-batch/shader.ts` (`packedFrost`). */
+  get frostEffect(): number {
+    return this.frost;
+  }
+
+  set frostEffect(packed: number) {
+    if (packed === this.frost) return;
+    this.frost = packed;
     this.onViewUpdate();
   }
 

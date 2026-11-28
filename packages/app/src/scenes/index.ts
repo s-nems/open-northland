@@ -46,6 +46,7 @@ import { creatureBloodScene } from './combat/creature-blood.js';
 import { deathLootScene } from './combat/death-loot.js';
 import { equipmentScene } from './combat/equipment.js';
 import { equipmentEffectsScene } from './combat/equipment-effects.js';
+import { frostScene } from './combat/frost.js';
 import { maceBlowsScene } from './combat/mace-blows.js';
 import { overheadIconsScene } from './combat/overhead-icons.js';
 import { potionSipsScene } from './combat/potion-sips.js';
@@ -205,6 +206,7 @@ export const SCENES: readonly SceneDefinition[] = [
   actionPaceScene,
   combatBloodScene,
   creatureBloodScene,
+  frostScene,
   personalNamesScene,
   battleWearyScene,
   siegeScene,

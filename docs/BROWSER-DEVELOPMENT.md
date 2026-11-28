@@ -121,6 +121,9 @@ and are unavailable in relay sessions. The FPS counter is a separate graphics se
 Set health accepts 1–100% and applies on the next tick. It keeps at least one hitpoint; construction
 uses the built pool and upgrades use the standing building's pool. Normal repair/regeneration continues.
 
+Chill adds a quarter of a full frost to a person, which melts again; Freeze adds a whole one, which
+holds the person in a block of ice for 30 seconds. `?scene=frost` shows both beside a fight.
+
 ## Browser automation
 
 Launch test browsers with `--mute-audio`; also use `sound=off&fullscreen=off`.
@@ -163,7 +166,7 @@ await test.checkpoint('before conversation'); // Inspect { kind: 'saved' } or { 
 // Later: await test.restore('before conversation'); // Loads through the normal save flow/reload.
 ```
 
-`prepare` accepts `debugTeleport`, `debugKill`, `debugSetHealth`, `debugSetNeeds`,
+`prepare` accepts `debugTeleport`, `debugKill`, `debugSetHealth`, `debugSetNeeds`, `debugChill`,
 `debugFillStockpile`, `debugCompleteConstruction` and `spawnSettler`. It validates payloads and
 returns `{ status: 'submitted', kind, tick }`; inspect the resulting state to establish application.
 Coordinates are half-cell nodes. Spawn accepts `jobType`, `x`, `y`, `tribe`, `owner`, `hitpoints`,

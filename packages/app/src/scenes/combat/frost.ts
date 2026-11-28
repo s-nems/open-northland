@@ -1,0 +1,200 @@
+import {
+  type Command,
+  cellAnchorNode,
+  components,
+  type Entity,
+  type Simulation,
+  systems,
+  type WorldSnapshot,
+} from '@open-northland/sim';
+import { grassTerrain } from '../../catalog/buildings.js';
+import {
+  JOB_ARCHER,
+  JOB_BUILDER,
+  JOB_CIVILIST,
+  JOB_SOLDIER_SPEAR,
+  JOB_SOLDIER_SWORD,
+  JOB_SOLDIER_UNARMED,
+  JOB_WOMAN,
+} from '../../catalog/jobs.js';
+import { ENEMY_PLAYER, HUMAN_PLAYER } from '../../game/rules.js';
+import { spawnSettlerAtNode } from '../../game/sandbox/index.js';
+import type { SceneDefinition, StageOrder } from '../types.js';
+
+const { FROST_FULL, Health, Position, Stance, frostAt, isFrozen } = components;
+const ROW_JOBS = [JOB_CIVILIST, JOB_WOMAN, JOB_BUILDER, JOB_SOLDIER_SWORD, JOB_ARCHER];
+const FROZEN_IN_ROW = ROW_JOBS.indexOf(JOB_SOLDIER_SWORD);
+const ROW_Y = 6;
+const ROW_X = 4;
+const ROW_STEP = 2;
+const DUEL = { x: 5, y: 10 };
+const FATAL = { x: 10, y: 10 };
+const VIEW = { focus: { x: 8, y: 8 }, zoom: 1.5 };
+const ENDURANCE = 1_000_000;
+const CHILL_STEP = FROST_FULL / 4;
+const HALF_FROST = FROST_FULL / 2;
+const RUN_TICKS = 120;
+/** Two walkers set off side by side along the map's foot, one of them heavy with frost. */
+const WALK = { fromX: 2, toX: 14, y: 13, besideY: 14 };
+const HEAVY_FROST = FROST_FULL - CHILL_STEP / 2;
+
+interface Cast {
+  readonly chilled: Entity;
+  readonly frozen: Entity;
+  /** An enemy in the frozen swordsman's reach, which he would cut down if he could move. */
+  readonly bait: Entity;
+  readonly doomed: Entity;
+  readonly frostedWalker: Entity;
+  readonly plainWalker: Entity;
+}
+const casts = new WeakMap<Simulation, Cast>();
+
+function build(sim: Simulation): void {
+  const row = ROW_JOBS.map((job, i) =>
+    spawnSettlerAtNode(sim, job, cellAnchorNode(ROW_X + i * ROW_STEP, ROW_Y), HUMAN_PLAYER),
+  );
+  const chilled = row[0];
+  const frozen = row[FROZEN_IN_ROW];
+  // A swing in flight for the ice to catch.
+  const duelNode = cellAnchorNode(DUEL.x, DUEL.y);
+  const fighter = spawnSettlerAtNode(sim, JOB_SOLDIER_SWORD, duelNode, HUMAN_PLAYER);
+  const dummy = spawnSettlerAtNode(
+    sim,
+    JOB_SOLDIER_UNARMED,
+    { hx: duelNode.hx + 1, hy: duelNode.hy },
+    ENEMY_PLAYER,
+  );
+  sim.world.mut(dummy, Health).hitpoints = ENDURANCE;
+  const fatalNode = cellAnchorNode(FATAL.x, FATAL.y);
+  const killer = spawnSettlerAtNode(sim, JOB_SOLDIER_SPEAR, fatalNode, HUMAN_PLAYER);
+  const doomed = spawnSettlerAtNode(
+    sim,
+    JOB_SOLDIER_UNARMED,
+    { hx: fatalNode.hx + 1, hy: fatalNode.hy },
+    ENEMY_PLAYER,
+  );
+  sim.world.mut(doomed, Health).hitpoints = 1;
+  const frozenNode = cellAnchorNode(ROW_X + FROZEN_IN_ROW * ROW_STEP, ROW_Y);
+  const bait = spawnSettlerAtNode(
+    sim,
+    JOB_SOLDIER_UNARMED,
+    { hx: frozenNode.hx + 1, hy: frozenNode.hy },
+    ENEMY_PLAYER,
+  );
+  sim.world.mut(bait, Health).hitpoints = ENDURANCE;
+  for (const passive of [dummy, doomed, bait]) {
+    sim.world.mut(passive, Stance).mode = systems.MILITARY_MODE.IGNORE;
+    components.setMissionBehaviour(sim.world, passive, components.MISSION_BEHAVIOUR.PASSIVE, true);
+  }
+  const frostedWalker = spawnSettlerAtNode(
+    sim,
+    JOB_CIVILIST,
+    cellAnchorNode(WALK.fromX, WALK.y),
+    HUMAN_PLAYER,
+  );
+  const plainWalker = spawnSettlerAtNode(
+    sim,
+    JOB_CIVILIST,
+    cellAnchorNode(WALK.fromX, WALK.besideY),
+    HUMAN_PLAYER,
+  );
+  if (chilled === undefined || frozen === undefined) return;
+  casts.set(sim, { chilled, frozen, bait, doomed, frostedWalker, plainWalker });
+  sim.enqueueSetup({ kind: 'debugChill', target: frostedWalker, points: HEAVY_FROST });
+  for (const [walker, y] of [
+    [frostedWalker, WALK.y],
+    [plainWalker, WALK.besideY],
+  ] as const) {
+    const goal = cellAnchorNode(WALK.toX, y);
+    sim.enqueueSetup({ kind: 'moveUnit', entity: walker, x: goal.hx, y: goal.hy });
+  }
+  sim.enqueueSetup({ kind: 'debugChill', target: chilled, points: HALF_FROST });
+  sim.enqueueSetup({ kind: 'debugChill', target: frozen, points: FROST_FULL });
+  sim.enqueueSetup({ kind: 'debugChill', target: doomed, points: FROST_FULL });
+  sim.enqueueSetup({ kind: 'attackUnit', entity: fighter, target: dummy });
+  sim.enqueueSetup({ kind: 'attackUnit', entity: killer, target: doomed });
+}
+
+/** One trusted command per body on the map that `picks` accepts. */
+function forBodies(
+  snapshot: WorldSnapshot,
+  command: (target: Entity) => Command,
+  picks: (entity: WorldSnapshot['entities'][number]) => boolean = () => true,
+): StageOrder[] {
+  return snapshot.entities
+    .filter((entity) => 'Settler' in entity.components && 'Position' in entity.components && picks(entity))
+    .map((entity) => ({ by: 'admin', command: command(entity.id as Entity) }));
+}
+
+const frozenInSnapshot = (entity: WorldSnapshot['entities'][number]): boolean =>
+  (entity.components.CurrentAtomic as { effect?: { kind?: unknown } } | undefined)?.effect?.kind === 'frozen';
+
+export const frostScene: SceneDefinition = {
+  id: 'frost',
+  seed: 29,
+  terrain: grassTerrain(17, 17),
+  build,
+  initialZoom: VIEW.zoom,
+  runTicks: RUN_TICKS,
+  stages: [
+    {
+      id: 'bodies',
+      focus: VIEW.focus,
+      zoom: VIEW.zoom,
+      actions: [
+        {
+          label: 'chill',
+          kind: 'orders',
+          orders: (snapshot) =>
+            forBodies(snapshot, (target) => ({ kind: 'debugChill', target, points: CHILL_STEP })),
+        },
+        {
+          label: 'freeze',
+          kind: 'orders',
+          orders: (snapshot) =>
+            forBodies(snapshot, (target) => ({ kind: 'debugChill', target, points: FROST_FULL })),
+        },
+        {
+          label: 'shatter',
+          kind: 'orders',
+          orders: (snapshot) =>
+            forBodies(snapshot, (target) => ({ kind: 'debugKill', target }), frozenInSnapshot),
+        },
+      ],
+    },
+  ],
+  checks: [
+    {
+      label: 'half a frost melts without freezing the body',
+      predicate: (sim) => {
+        const cast = casts.get(sim);
+        if (cast === undefined || isFrozen(sim.world, cast.chilled)) return false;
+        return frostAt(sim.world, cast.chilled, RUN_TICKS) < HALF_FROST;
+      },
+    },
+    {
+      label: 'a full frost holds a swordsman frozen with an enemy in his reach',
+      predicate: (sim) => {
+        const cast = casts.get(sim);
+        // A swing would have taken the ice's place as his running clip.
+        return cast !== undefined && sim.world.isAlive(cast.bait) && isFrozen(sim.world, cast.frozen);
+      },
+    },
+    {
+      label: 'frost slows a walker beside one without it',
+      predicate: (sim) => {
+        const cast = casts.get(sim);
+        if (cast === undefined) return false;
+        const frosted = sim.world.get(cast.frostedWalker, Position).x;
+        return frosted < sim.world.get(cast.plainWalker, Position).x;
+      },
+    },
+    {
+      label: 'a frozen body can be killed',
+      predicate: (sim) => {
+        const cast = casts.get(sim);
+        return cast !== undefined && !sim.world.isAlive(cast.doomed);
+      },
+    },
+  ],
+};

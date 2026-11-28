@@ -2,12 +2,12 @@ import { jobCanPray } from '@open-northland/data';
 import {
   AttackOrder,
   CurrentAtomic,
+  cutAtomicForOrder,
   MealBreakRetry,
   NeedOrder,
   NoRegeneration,
   Person,
   PlayerOrder,
-  removeCurrentAtomic,
   Settler,
 } from '../../components/index.js';
 import type { Command } from '../../core/commands/index.js';
@@ -41,7 +41,7 @@ export function orderNeed(
   // A retry left by an earlier failed search or an obeyed walk says nothing about this order.
   if (command.need === 'hunger') world.remove(e, MealBreakRetry);
   // A meal under way already took its serving and answers the order as it ends.
-  if (!(command.need === 'hunger' && eatsNow(world, e))) removeCurrentAtomic(world, e);
+  if (!(command.need === 'hunger' && eatsNow(world, e))) cutAtomicForOrder(world, e);
   supersedeStandingOrders(world, ctx, e);
   world.remove(e, PlayerOrder); // and any walk the settler was on
   // And any standing attack order, which would otherwise pull the settler back into the fight the drive

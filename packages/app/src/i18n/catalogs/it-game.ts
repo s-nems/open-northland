@@ -1915,6 +1915,8 @@ export const itGame = {
       kill: 'Uccidi / radi al suolo',
       satisfy: 'Soddisfa tutti i bisogni',
       starve: 'Esaurisci tutti i bisogni',
+      chill: 'Raffredda',
+      freeze: 'Congela',
       fill: 'Riempi le scorte',
       finish: 'Completa la costruzione',
       erase: 'Cancella risorse',
@@ -1925,6 +1927,8 @@ export const itGame = {
       kill: "Fai clic su un colono, un veicolo o un edificio: l'edificio viene raso al suolo",
       satisfy: 'Fai clic su un colono: sazio, riposato, senza desideri',
       starve: 'Fai clic su un colono: ogni bisogno diventa subito urgente',
+      chill: 'Clicca un colono: un quarto di brina piena, che poi si scioglie',
+      freeze: 'Clicca un colono: un blocco di ghiaccio lo trattiene per 30 secondi',
       fill: 'Fai clic su un edificio: ne riempie il magazzino',
       finish: "Fai clic su un cantiere: l'edificio sorge finito",
       erase:

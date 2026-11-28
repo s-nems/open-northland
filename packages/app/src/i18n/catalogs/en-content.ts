@@ -237,6 +237,17 @@ export const enContent = {
       title: 'Creature blood',
       summary: 'Left to right: human, werewolf, weresnake and a 20,000 HP dragon take sword hits.',
     },
+    frost: {
+      title: 'Frost',
+      summary:
+        'Frost whitens a body by degrees; a full frost shuts it in a block of ice for 30 seconds, and one killed in the ice shatters instead of bleeding.',
+      stages: {
+        bodies: 'Frost on bodies',
+        chill: 'Chill everyone a quarter',
+        freeze: 'Freeze everyone',
+        shatter: 'Shatter the frozen',
+      },
+    },
     'combat-blood': {
       title: 'Blood on the battlefield',
       summary:

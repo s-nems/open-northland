@@ -267,9 +267,22 @@ export function paceAtomic(world: World, settler: Entity, atomic: CurrentAtomicS
   atomic.clipTicks = atomic.duration === span ? undefined : span;
 }
 
-/** Whether a critical hit has `settler` stunned. No order ends a stun: it runs its ticks out. */
-export function isStunned(world: World, settler: Entity): boolean {
-  return world.tryGet(settler, CurrentAtomic)?.effect.kind === 'stunned';
+/** Whether `settler` stands frozen solid. */
+export function isFrozen(world: World, settler: Entity): boolean {
+  return world.tryGet(settler, CurrentAtomic)?.effect.kind === 'frozen';
+}
+
+/** Whether a critical hit has `settler` stunned or ice holds it frozen. No order ends either: it runs
+ *  its ticks out. */
+export function isHeldFast(world: World, settler: Entity): boolean {
+  const kind = world.tryGet(settler, CurrentAtomic)?.effect.kind;
+  return kind === 'stunned' || kind === 'frozen';
+}
+
+/** End the atomic `settler` runs for an order that takes its place. A stun or a freeze stays: the order
+ *  takes hold once it has run out. */
+export function cutAtomicForOrder(world: World, settler: Entity): void {
+  if (!isHeldFast(world, settler)) removeCurrentAtomic(world, settler);
 }
 
 /** Goods a settler is physically hauling; goods never teleport to a global bank. */

@@ -19,6 +19,7 @@ export function interpolateAtomicPose(item: DrawItem, alpha: number, track?: Int
     item.state !== 'acting' ||
     item.atomicId === undefined ||
     item.elapsed === undefined ||
+    item.clipStart !== undefined ||
     item.inHouse === true ||
     item.craftClip !== undefined ||
     item.frozen === true ||

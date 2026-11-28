@@ -291,7 +291,8 @@ export function resolveSettlerBobId(
     if (choices !== undefined && choices.length > 0) {
       // Presentation-only variation: stable for the whole action, including facing changes and heads.
       // A full 32-bit finalizer over the start tick, so strikes at a fixed cadence fall into no cycle.
-      let seed = (Math.floor(tick) - Math.floor(item.elapsed ?? 0)) ^ Math.imul(item.ref, 0x9e3779b1);
+      const began = item.clipStart ?? Math.floor(tick) - Math.floor(item.elapsed ?? 0);
+      let seed = began ^ Math.imul(item.ref, 0x9e3779b1);
       seed ^= seed >>> 16;
       seed = Math.imul(seed, 0x85ebca6b);
       seed ^= seed >>> 13;

@@ -6,6 +6,7 @@ import {
   Building,
   Chest,
   FOG_MODE,
+  FROST_FULL,
   JobAssignment,
   MAX_STORAGE_CAPACITY_FACTOR,
   Marriage,
@@ -541,7 +542,7 @@ function nextCommand(rng: Rng): Command {
   const y = rng.int(NODE_H);
   // Every roll is an explicit case, so a modulus that drifts past the case list throws below instead
   // of silently dropping a command kind from the stream.
-  const roll = rng.int(87);
+  const roll = rng.int(88);
   switch (roll) {
     case 31:
       // An AI-seat flip: valid players (the AiControl carrier created/updated/destroyed - the
@@ -1261,6 +1262,14 @@ function nextCommand(rng: Rng): Command {
       // The debug seat shield: blows, starvation and wild victim searches read it mid-stream; an
       // out-of-range seat is the skip path.
       return { kind: 'debugSetInvulnerable', player: pick(rng, OWNERS), enabled: rng.int(2) === 0 };
+    case 87:
+      // Frost at a random id: partial chills melt, full ones freeze a body mid-errand and mid-clip, and
+      // non-body / dead ids and a zero are skipped.
+      return {
+        kind: 'debugChill',
+        target: (rng.int(TARGET_ID_RANGE) + 1) as Entity,
+        points: pick(rng, [0, FROST_FULL / 4, FROST_FULL]),
+      };
     default:
       throw new Error(`fuzz roll ${roll} has no case: widen the switch or the modulus above`);
   }

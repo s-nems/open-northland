@@ -10,6 +10,7 @@ import type { ViewDetail } from '../../data/view-detail.js';
 import { BloodLayer } from '../blood/layer.js';
 import type { FallenBody } from '../building-damage/building-damage.js';
 import { CollapseLayer, type WreckAnchor } from '../demolition/collapse-layer.js';
+import { IceLayer } from '../frost/ice-layer.js';
 import { FamilyEffectsLayer } from '../overlays/family-effects-layer.js';
 import { FootfallLayer } from '../overlays/footfall-layer.js';
 import {
@@ -152,6 +153,7 @@ export class WorldMarks {
   private readonly draughtGlows: DraughtGlowLayer;
   private readonly amuletArcs: AmuletArcLayer;
   private readonly stunStars: StunStarLayer;
+  private readonly ice: IceLayer;
   private equipmentEffects = true;
   private readonly windTrails: WindTrailLayer;
   /** Prints in their own ground slot, dust in the depth-sorted sprite layer. */
@@ -191,6 +193,7 @@ export class WorldMarks {
     this.draughtGlows = new DraughtGlowLayer(spriteLayer);
     this.amuletArcs = new AmuletArcLayer(spriteLayer);
     this.stunStars = new StunStarLayer(spriteLayer);
+    this.ice = new IceLayer(spriteLayer);
     this.windTrails = new WindTrailLayer(spriteLayer);
     this.footfall = new FootfallLayer(spriteLayer, textures, sheet);
     this.badges = new BadgeLayer(spriteLayer, playerColourOf);
@@ -225,6 +228,7 @@ export class WorldMarks {
     this.deflections.ingest(events, tick, snapshot);
     this.familyEffects.ingest(events, tick);
     this.draughtGlows.ingest(events, tick);
+    this.ice.ingest(events, tick);
   }
 
   /** Call once per map; `null` leaves every step without a mark. */
@@ -344,6 +348,8 @@ export class WorldMarks {
       viewport,
       renderTime,
     });
+    // Drawn in every detail tier: the ice is what shows a frozen body cannot act, however far out.
+    this.ice.draw({ snapshot: frame.snapshot, walkers: frame.walkers, drawn, viewport, renderTime });
     this.stunStars.draw({
       snapshot: frame.snapshot,
       walkers: detail.overheadIcons ? frame.walkers : NO_WALKERS,
@@ -411,6 +417,7 @@ export class WorldMarks {
     this.draughtGlows.destroy();
     this.amuletArcs.destroy();
     this.stunStars.destroy();
+    this.ice.destroy();
     this.windTrails.destroy();
     this.footfall.destroy();
     this.constructionSigns.destroy();

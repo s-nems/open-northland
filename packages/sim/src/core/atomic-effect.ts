@@ -184,4 +184,16 @@ export type AtomicEffect =
     }
   | { readonly kind: 'idle' }
   /** A critical hit's stun: occupancy like `idle`, told apart so a viewer can mark the stunned body. */
-  | { readonly kind: 'stunned' };
+  | { readonly kind: 'stunned' }
+  /** Frozen solid: occupancy like `stunned`. `pose` is the clip the ice caught the body in, for a viewer
+   *  to hold; absent when it ran none. */
+  | { readonly kind: 'frozen'; readonly pose?: FrozenPose };
+
+/** A clip stopped `elapsed` ticks into its `duration`, with the span of its own clock when the atomic
+ *  ran it at a pace (`CurrentAtomic.clipTicks`). */
+export interface FrozenPose {
+  readonly atomicId: number;
+  readonly elapsed: number;
+  readonly duration: number;
+  readonly clipTicks?: number;
+}

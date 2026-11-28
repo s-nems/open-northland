@@ -2,6 +2,8 @@ import {
   type CurrentAtomic,
   clearNeedOrder,
   ErectSignpostOrder,
+  FROST_AFTER_THAW,
+  Frost,
   ownerOf,
   Settler,
   spendProductionCount,
@@ -198,6 +200,9 @@ export function applyEffect(
       return;
     case 'pray':
       clearNeedOrder(world, settler, 'piety');
+      return;
+    case 'frozen':
+      world.add(settler, Frost, { amount: FROST_AFTER_THAW, tick: ctx.tick });
       return;
     // Nothing lands on completion: movement belongs to the navigation layer, an `attack` already landed at
     // its hit frame, and crafting cycles advance from the workplace, never from a worker's atomic.
