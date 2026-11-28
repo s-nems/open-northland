@@ -22,7 +22,7 @@ export const planVocabulary = {
     },
     onPlayerSeen: 'player {seer} has met player {seen}',
     onPlayerDead: 'player {player} is out',
-    onNumberOfSoldiers: 'player {player} has soldiers: at least {count}',
+    onNumberOfSoldiers: 'player {player} has at least {count} soldiers',
     onExternal: 'the rules have sent this player signal {signal}',
   },
   tasks: {
@@ -35,7 +35,7 @@ export const planVocabulary = {
     selfDestroyPlayer: '{condition}: this player lets all its people go, once',
   },
   flags: {
-    sticky: ', and stays true once it was',
+    sticky: ' (once true, it stays true)',
     enemiesOnly: ' (enemies only)',
     soldiersOnly: ' (soldiers only)',
     finishedOnly: ' (no construction sites)',
@@ -44,7 +44,7 @@ export const planVocabulary = {
   },
   modes: {
     all: 'all of these are true',
-    any: 'one of these is true',
+    any: 'at least one of these is true',
     not: 'this is not true',
     either: 'exactly one of these two is true',
     never: 'never (a way of joining the game does not know)',

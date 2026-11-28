@@ -44,7 +44,7 @@ export const planVocabulary = {
   },
   modes: {
     all: '全部满足',
-    any: '其中之一满足',
+    any: '至少一项满足',
     not: '不满足',
     either: '两者中恰好一个满足',
     never: '从不（游戏不认识的组合方式）',

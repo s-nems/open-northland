@@ -36,7 +36,7 @@ export const planVocabulary = {
     selfDestroyPlayer: '{condition}: dieser Spieler entlässt alle seine Leute, einmal',
   },
   flags: {
-    sticky: ' und bleibt erfüllt, sobald er es war',
+    sticky: ' (einmal erfüllt, bleibt er erfüllt)',
     enemiesOnly: ' (nur Feinde)',
     soldiersOnly: ' (nur Soldaten)',
     finishedOnly: ' (ohne Baustellen)',
@@ -45,8 +45,8 @@ export const planVocabulary = {
   },
   modes: {
     all: 'alle sind erfüllt',
-    any: 'eine ist erfüllt',
-    not: 'nicht erfüllt ist',
+    any: 'mindestens eine ist erfüllt',
+    not: 'diese ist nicht erfüllt',
     either: 'genau eine von zweien ist erfüllt',
     never: 'nie (eine Verknüpfung, die das Spiel nicht kennt)',
   },

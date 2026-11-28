@@ -70,7 +70,7 @@ describe("the plan's lines", () => {
     expect(signal?.remarks[1]?.text).toContain('Wybierz sygnał');
     // A flag's chip names the flag's own words; a combination offers one more condition.
     expect(range?.flips.find((flip) => flip.field === 'sticky')).toMatchObject({
-      from: 'i zostaje spełniony, gdy raz był',
+      from: 'raz spełniony, zostaje spełniony',
       to: '',
     });
     expect(combined?.unshown).toEqual(['slots.1']);

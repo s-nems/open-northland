@@ -756,7 +756,7 @@ Conditions:
 | `OnNumberOfSoldiers` | 143 | player {player} has at least {n} soldiers | gracz {player} ma co najmniej {n} żołnierzy |
 | `OnExternal` | 36 | the rules have sent signal {signal} [sent at start] | reguły nadały sygnał {signal} [nadany na starcie] |
 
-The sticky flag reads „i zostaje spełniony, gdy raz był”. `OnCreatureInRange` and `OnHouseInRange` are
+The sticky flag reads „(raz spełniony, zostaje spełniony)”. `OnCreatureInRange` and `OnHouseInRange` are
 judged on every tenth AI turn (50 s), which the UI states, since an author will expect an instant
 reaction. Their ranges exclude the edge.
 

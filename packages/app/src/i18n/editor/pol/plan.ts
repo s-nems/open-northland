@@ -36,7 +36,7 @@ export const planVocabulary = {
     selfDestroyPlayer: '{condition}: ten gracz puszcza wolno wszystkich swoich ludzi, raz',
   },
   flags: {
-    sticky: ' i zostaje spełniony, gdy raz był',
+    sticky: ' (raz spełniony, zostaje spełniony)',
     enemiesOnly: ' (tylko wrogowie)',
     soldiersOnly: ' (tylko żołnierze)',
     finishedOnly: ' (bez placów budowy)',
@@ -45,7 +45,7 @@ export const planVocabulary = {
   },
   modes: {
     all: 'spełnione są wszystkie',
-    any: 'spełniony jest któryś',
+    any: 'spełniony jest co najmniej jeden',
     not: 'niespełniony jest',
     either: 'spełniony jest dokładnie jeden z dwóch',
     never: 'nigdy (sposób łączenia, którego gra nie zna)',

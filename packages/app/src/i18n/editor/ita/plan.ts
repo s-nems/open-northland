@@ -36,7 +36,7 @@ export const planVocabulary = {
     selfDestroyPlayer: '{condition}: questo giocatore lascia andare tutta la sua gente, una volta',
   },
   flags: {
-    sticky: ' e resta soddisfatta una volta che lo è stata',
+    sticky: ' (una volta soddisfatta, resta soddisfatta)',
     enemiesOnly: ' (solo nemici)',
     soldiersOnly: ' (solo soldati)',
     finishedOnly: ' (senza cantieri)',
@@ -45,7 +45,7 @@ export const planVocabulary = {
   },
   modes: {
     all: 'sono soddisfatte tutte',
-    any: 'è soddisfatta una',
+    any: 'è soddisfatta almeno una',
     not: 'non è soddisfatta',
     either: 'è soddisfatta esattamente una delle due',
     never: 'mai (un modo di unire che il gioco non conosce)',

@@ -44,7 +44,7 @@ export const planVocabulary = {
   },
   modes: {
     all: '全部滿足',
-    any: '其中之一滿足',
+    any: '至少一項滿足',
     not: '不滿足',
     either: '兩者中恰好一個滿足',
     never: '從不（遊戲不認識的組合方式）',

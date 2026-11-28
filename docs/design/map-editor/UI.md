@@ -965,7 +965,7 @@ moving or removing other conditions leaves as it is; a signal pick that gives co
 says which in a toast with „Cofnij”. Under a task the condition it waits for reads in words, a link to
 that condition; under a condition „Używa go 6 wierszy planu” opens the list of those lines, each a link,
 and the trail leads back.
-A combination of „spełnione są wszystkie” or „spełniony jest któryś” offers „+ warunek” up to the
+A combination of „spełnione są wszystkie” or „spełniony jest co najmniej jeden” offers „+ warunek” up to the
 game's ten; a condition a delay counts from is not removed, and the refusal beside „Dodaj warunek” names
 the delay. Picking a signal moves the condition to the signal's slot (RULES.md section 6), and „Nowy
 sygnał” makes one in the same step. A seat a person plays has no plan: its detail says the map keeps the

@@ -57,7 +57,7 @@ describe('the computer plan', () => {
     expect(document.querySelector('.editor-plan')?.closest('[hidden]')).toBeNull();
     // The flag the line leaves off is offered beside its words.
     expect(planLine('conditions', 0)?.querySelector('.editor-rule__text')?.textContent).toBe(
-      'warunek 3: gracz 7 (nie ma na mapie) ma żołnierzy: co najmniej 5 i zostaje spełniony, gdy raz był',
+      'warunek 3: gracz 7 (nie ma na mapie) ma żołnierzy: co najmniej 5 raz spełniony, zostaje spełniony',
     );
     expect(planLine('actions', 0)?.textContent).toContain(
       'dopóki warunek 3: broń obszaru „Brama”, od 1 do 4 żołnierzy, waga 10',
