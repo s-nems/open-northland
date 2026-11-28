@@ -95,6 +95,14 @@ export const shell = {
     opensObject: 'otwiera kliknięty obiekt w Obiektach',
     toPointer: 'wskaźnik',
   },
+  menu: {
+    open: 'Menu: ustawienia, pomoc i wyjście (Esc)',
+    help: 'Pomoc',
+    escape: 'Esc',
+    settingsNote:
+      'W edytorze są tylko ustawienia, które w nim działają. Dźwięk, sterowanie i ustawienia samego meczu zmienisz w menu gry.',
+    applied: 'Edytor wczytał widok mapy na nowo z nowymi ustawieniami.',
+  },
   size: 'Rozmiar: {width} x {height} {cells} ({hexWidth} x {hexHeight} {hexes})',
   cells: { one: 'pole', few: 'pola', many: 'pól' },
   hexes: { one: 'hex', few: 'hexy', many: 'hexów' },

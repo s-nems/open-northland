@@ -15,7 +15,7 @@ import { localizedMapText } from '../../../game/map/strings.js';
 import { createGoodIconPainter } from '../../../hud/dom/good-art.js';
 import { mountHudDomRoot } from '../../../hud/dom/root.js';
 import { displayViewOf, uiScaleFor } from '../../../hud/ui-scale.js';
-import type { EditorMessages } from '../../../i18n/editor/index.js';
+import { type EditorMessages, loadEditorMessages } from '../../../i18n/editor/index.js';
 import { bcp47Tag, currentLocale, formatMessage, mapTextLanguage } from '../../../i18n/index.js';
 import { presentationPack } from '../../../presentation/pack.js';
 import { type BootProgress, dismissBootProgress } from '../../../view/boot/progress.js';
@@ -62,6 +62,7 @@ import { type CellGrid, cellUnder } from '../layers/cells.js';
 import { createLibraryClient, workerLibraryLink } from '../library/client.js';
 import { openConvertedDialog, wholeConversionText } from '../map-file/converted-dialog.js';
 import { type ConvertedNote, takeConvertedNote } from '../map-file/converted-note.js';
+import { LANGUAGE_PARAM } from '../menu/settings.js';
 import { showEditorNotice } from '../notice.js';
 import { loweringRowsOf } from '../save/lowering-rows.js';
 import {
@@ -526,6 +527,7 @@ function mountMapView(
     onLeave: () => leave(menuSearch()),
     onPlay: (back) => leave(targetSearch(matchStartEntry(back))),
     onScope: (next, notice, landing) => showScope(next, notice, landing ?? null),
+    onSettings: (landing) => void rebuildForSettings(landing),
   });
   const stopWorld = world.listen((shown, rebuilt) => {
     shellWorld = shellWorldOf(shown);
@@ -717,16 +719,37 @@ function mountMapView(
     requests.ask({ subMap: next, camera: null, notice, landing });
   }
 
-  function buildScope(next: SubMapId | null, notice: ShellNotice | null, landing: ShellLanding | null): void {
+  /**
+   * Builds the view anew on the scope shown, its camera where it stood, for the game's settings it takes
+   * only so: in the language they name now, with that language's words and the address's.
+   */
+  async function rebuildForSettings(landing: ShellLanding | null): Promise<void> {
+    const words = await loadEditorMessages(currentLocale());
+    // The content's own strings are read in the address's language.
+    const language = new URLSearchParams(window.location.search).get(LANGUAGE_PARAM);
+    if (language === null) params.delete(LANGUAGE_PARAM);
+    else params.set(LANGUAGE_PARAM, language);
+    const notice = { text: words.shell.menu.applied, undo: false };
+    buildScope(subMap, notice, landing, { ...setup, words }, centreOf(camera));
+  }
+
+  function buildScope(
+    next: SubMapId | null,
+    notice: ShellNotice | null,
+    landing: ShellLanding | null,
+    built: MapViewSetup = setup,
+    view: MapCentre | null = null,
+  ): void {
     const before = centreOf(camera);
+    const { words } = built;
     replaceEntryUrl(withSubMap(window.location.href, next));
     let canvas = teardown();
     const shown = reopenView(
-      { subMap: next, camera: null, notice, landing },
+      { subMap: next, camera: view, notice, landing },
       { subMap, camera: before, notice: { text: words.subMaps.failed, undo: false }, landing: null },
       {
         show: (reopening) =>
-          showMapView(setup, canvas, mountMapBootCard(words, REBUILT_VIEW_BOOT_PHASES), reopening, false),
+          showMapView(built, canvas, mountMapBootCard(words, REBUILT_VIEW_BOOT_PHASES), reopening, false),
         takeBack() {
           session.show(null);
           replaceEntryUrl(withSubMap(window.location.href, subMap));

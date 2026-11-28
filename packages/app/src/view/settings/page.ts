@@ -69,6 +69,31 @@ export function initialSettingsMemory(): SettingsMemory {
   return { tab: 'graphics' };
 }
 
+/** What a page shown outside the game leaves out: whole tabs, and rows by the key their control's
+ *  focus is kept by (`data-settings-focus`, a segment's without its index), with the line that says
+ *  why at the top. */
+export interface SettingsSubset {
+  readonly tabs: readonly SettingsTab[];
+  readonly hiddenRows: ReadonlySet<string>;
+  readonly note: string;
+}
+
+/** Whether `row` holds a control `subset` leaves out. */
+function leftOut(row: HTMLElement, subset: SettingsSubset): boolean {
+  const key = row.querySelector<HTMLElement>('[data-settings-focus]')?.dataset.settingsFocus;
+  return key !== undefined && subset.hiddenRows.has(key.split(':')[0] ?? key);
+}
+
+/** `rows` without those `subset` leaves out, and without a heading left over no row. */
+function subsetRows(rows: readonly HTMLElement[], subset: SettingsSubset | undefined): HTMLElement[] {
+  if (subset === undefined) return [...rows];
+  const kept = rows.filter((row) => !leftOut(row, subset));
+  const isHeading = (row: HTMLElement | undefined): boolean => row?.tagName === 'H3';
+  return kept.filter(
+    (row, at) => !isHeading(row) || (kept[at + 1] !== undefined && !isHeading(kept[at + 1])),
+  );
+}
+
 export function createSettingsPage(opts: {
   readonly settings: SettingsPageStore;
   readonly memory: SettingsMemory;
@@ -78,6 +103,8 @@ export function createSettingsPage(opts: {
   readonly visible?: () => boolean;
   readonly hud?: boolean;
   readonly confirmRestore?: () => Promise<boolean>;
+  /** What the page leaves out where it is shown outside the game; absent, it shows every setting. */
+  readonly subset?: SettingsSubset;
 }): SettingsPageHandle {
   const root = document.createElement('div');
   root.className = 'main-menu__settings-page';
@@ -151,7 +178,7 @@ export function createSettingsPage(opts: {
         button.setAttribute('aria-pressed', String(id === opts.memory.tab));
       }
     };
-    for (const tab of SETTINGS_TABS) {
+    for (const tab of opts.subset?.tabs ?? SETTINGS_TABS) {
       const button = document.createElement('button');
       button.type = 'button';
       button.className = 'main-menu__settings-tab';
@@ -445,7 +472,7 @@ export function createSettingsPage(opts: {
     };
     renderPanel = (): void => {
       controls?.disarm();
-      const rows = rowsFor[opts.memory.tab]();
+      const rows = subsetRows(rowsFor[opts.memory.tab](), opts.subset);
       if (opts.hud === true) {
         for (const row of rows) {
           const tip = row.dataset.tip;
@@ -521,7 +548,14 @@ export function createSettingsPage(opts: {
       });
     });
     foot.append(status, autosave, restore);
-    root.replaceChildren(body, foot);
+    const subset = opts.subset;
+    if (subset === undefined) root.replaceChildren(body, foot);
+    else {
+      const note = document.createElement('p');
+      note.className = 'main-menu__settings-subset';
+      note.textContent = subset.note;
+      root.replaceChildren(note, body, foot);
+    }
     restoreFocus(focusedKey);
   };
 

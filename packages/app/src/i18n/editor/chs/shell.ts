@@ -93,6 +93,13 @@ export const shell = {
     opensObject: '在物体阶段打开所点的物体',
     toPointer: '指针',
   },
+  menu: {
+    open: '菜单：设置、帮助和退出（Esc）',
+    help: '帮助',
+    escape: 'Esc',
+    settingsNote: '这里只有编辑器用到的设置。声音、操作和仅用于对局的设置请在游戏菜单中修改。',
+    applied: '编辑器已用新设置重新构建地图视图。',
+  },
   size: '大小：{width} × {height} {cells}（{hexWidth} × {hexHeight} {hexes}）',
   cells: { one: '地块', few: '地块', many: '地块' },
   hexes: { one: '格', few: '格', many: '格' },

@@ -32,6 +32,8 @@ import { type EditorMessages, editorText } from '../../../i18n/editor/index.js';
 import { bcp47Tag, currentLocale, formatMessage, mapTextLanguage, messages } from '../../../i18n/index.js';
 import type { CameraController } from '../../../view/camera/index.js';
 import type { EditorReturn } from '../../../view/editor-address.js';
+import { detailModeOf } from '../../../view/graphics/enhancements.js';
+import { applyWhenWarmed } from '../../../view/graphics/shader-warmup.js';
 import { nodeBounds, type Tile } from '../../../view/picking.js';
 import { readStoredSettings } from '../../../view/settings/store.js';
 import { createTooltip } from '../../../view/tooltip.js';
@@ -65,6 +67,8 @@ import { createOpenMapExport } from '../map-file/export.js';
 import type { WorldBox } from '../marks/hexagon.js';
 import { createMarksLayer, type MarksLayer } from '../marks/layer.js';
 import { createStartMarks } from '../marks/starts.js';
+import { createEditorMenu } from '../menu/menu.js';
+import { createEditorSettings, editorSettingsSubset } from '../menu/settings.js';
 import { createPlay } from '../play/flow.js';
 import { windowClock } from '../save/autosave.js';
 import { copyTitle } from '../save/copy-name.js';
@@ -164,7 +168,8 @@ export interface ShellNotice {
  *  a finding of that scope, in the stage open. */
 export type ShellLanding =
   | { readonly kind: 'rule'; readonly rule: RuleId }
-  | { readonly kind: 'fix'; readonly finding: Finding };
+  | { readonly kind: 'fix'; readonly finding: Finding }
+  | { readonly kind: 'menu' | 'settings' };
 
 export interface EditorShellDeps {
   readonly root: HudDomRoot;
@@ -259,6 +264,9 @@ export interface EditorShellDeps {
   /** Shows the main map or sub-map `subMap` in place of the one shown, the view built anew on the stage
    *  open then; `notice` is what the new view says as it opens and `landing` where it takes the author. */
   readonly onScope: (subMap: SubMapId | null, notice: ShellNotice | null, landing?: ShellLanding) => void;
+  /** Builds the view anew over the same session for the game's settings it takes only so, in the
+   *  language they name, landing where `landing` says. */
+  readonly onSettings: (landing: ShellLanding | null) => void;
 }
 
 /** The editor world and its facts of every node, which the hex layers and the hex line read. */
@@ -1160,6 +1168,37 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     }
     toggle(help);
   };
+  // The game's settings as the editor takes them: at once where the view can, else as it is built anew,
+  // which the settings page's closing asks for.
+  const settings = createEditorSettings({
+    uiScale: (scale) => root.setUiScale(scale),
+    enhancements: applyWhenWarmed((next) => deps.renderer.setGraphicsEnhancements(next)),
+    weather: applyWhenWarmed(
+      (shown: boolean) => deps.renderer.setWeatherEnabled(shown),
+      (shown) => shown,
+    ),
+    distantDetail: (full) => deps.renderer.setDetailMode(detailModeOf(full)),
+    camera: (input) => camera.setInputSettings(input),
+  });
+  const menu = createEditorMenu({
+    words: shell.menu,
+    scale: () => root.currentScale(),
+    settings: settings.store,
+    subset: editorSettingsSubset(shell.menu.settingsNote),
+    settingsLeft() {
+      if (!settings.takeRebuild()) return;
+      // After the task that closed the page, which the view built anew takes up where the menu stood.
+      const landing = menu.isOpen() ? { kind: 'menu' as const } : null;
+      queueMicrotask(() => deps.onSettings(landing));
+    },
+    help: () => toggleHelp(),
+    leave,
+    holdMap: (held) => camera.setSuspended(held || !mapShown),
+  });
+  top.menu.addEventListener('click', () => {
+    for (const popover of popovers) popover.close();
+    menu.open();
+  });
   const scopeSwitch = createScopeSwitch(frame.element, top.scope, {
     words,
     model: deps.model,
@@ -1243,6 +1282,12 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
         if (at !== null) camera.centreOn(at.x, at.y);
         return;
       }
+      case 'menu':
+        menu.open();
+        return;
+      case 'settings':
+        menu.openSettings();
+        return;
     }
   }
 
@@ -1328,6 +1373,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
 
   const keys: ShellKeyActions = {
     openPopover: () =>
+      (menu.isOpen() ? LEFT_TO_ITS_DIALOG : undefined) ??
       knowledge.shown() ??
       popovers.find((popover) => popover.open) ??
       // The library takes the keys; Esc closes its innermost dialog through that dialog alone.
@@ -1337,12 +1383,11 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
       texts.openPopover(),
     armed: () => armed.current(),
     escape(target) {
-      // A text field lets the keyboard go first, to the open stage's tab.
-      if (target instanceof HTMLElement && isTypingTarget(target)) {
-        tabs.focusSelected();
-        return;
-      }
-      putToolDown();
+      // A text field and a dialog answer Esc themselves, and a popover of the page's own closes on it.
+      const own =
+        target instanceof HTMLElement && (isTypingTarget(target) || target.closest('dialog') !== null);
+      if (own || hold.held || popoverShown()) return;
+      if (!putToolDown()) menu.open();
     },
     help: toggleHelp,
     save() {
@@ -1358,6 +1403,15 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     mapPane: () => frame.togglePane(),
     held: () => hold.held,
   };
+  /** Whether a popover the browser shows is open, which closes itself on Esc. */
+  function popoverShown(): boolean {
+    try {
+      return document.querySelector(':popover-open') !== null;
+    } catch {
+      // A browser without popovers shows none.
+      return false;
+    }
+  }
   /** The open stage's armed tool goes down for the pointer; false where the pointer was chosen already
    *  or the stage has no tools. */
   function putToolDown(): boolean {
@@ -1550,6 +1604,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
       save.dispose();
       library.dispose();
       help.dispose();
+      menu.dispose();
       knowledge.dispose();
       scopeSwitch.dispose();
       subMapList.dispose();

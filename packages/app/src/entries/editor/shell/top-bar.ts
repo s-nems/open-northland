@@ -11,8 +11,8 @@ import { TOAST_MS } from './toast.js';
 
 /**
  * The top bar (UI.md "Shell"): „Moje mapy”, the stage tabs, the map's name as a field, the sub-map
- * switch, the save state, „Zagraj” and help. The way back to the game's menu sits behind „Moje mapy” and help, never on
- * the bar itself.
+ * switch, the save state, „Zagraj”, help and, at its right end, the editor's menu. The way back to the
+ * game's menu sits behind „Moje mapy”, help and the menu, never on the bar itself.
  */
 export interface TopBar {
   readonly element: HTMLElement;
@@ -24,6 +24,8 @@ export interface TopBar {
   /** „Zagraj”, which `play/flow.ts` answers. */
   readonly play: HTMLButtonElement;
   readonly help: HTMLButtonElement;
+  /** The editor's menu: settings, help and the way out. */
+  readonly menu: HTMLButtonElement;
   /** Shows the map's name, unless the field holds typing the author has not committed. */
   setMapName(name: string): void;
 }
@@ -102,7 +104,11 @@ export function createTopBar(
   help.setAttribute('aria-label', words.help);
   setTip(help, words.help);
 
-  bar.append(library, tabs, map, scope, save, play, help);
+  const menu = button('on-medallion editor-top__menu', SHELL_GLYPH.gear);
+  menu.setAttribute('aria-label', words.menu.open);
+  setTip(menu, words.menu.open);
+
+  bar.append(library, tabs, map, scope, save, play, help, menu);
   return {
     element: bar,
     library,
@@ -110,6 +116,7 @@ export function createTopBar(
     save,
     play,
     help,
+    menu,
     setMapName(text) {
       stored = text;
       showStored(name, text);

@@ -328,7 +328,7 @@
   padding: 6px 14px;
   font-size: 14px;
 }
-.on-hud .editor-top__help {
+.on-hud :is(.editor-top__help, .editor-top__menu) {
   flex-shrink: 0;
   width: 34px;
   height: 34px;

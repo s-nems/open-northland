@@ -96,6 +96,14 @@ export const shell = {
     opensObject: 'öffnet das angeklickte Objekt in Objekte',
     toPointer: 'Zeiger',
   },
+  menu: {
+    open: 'Menü: Einstellungen, Hilfe und Verlassen (Esc)',
+    help: 'Hilfe',
+    escape: 'Esc',
+    settingsNote:
+      'Hier sind nur die Einstellungen, die der Editor nutzt. Ton, Steuerung und die Einstellungen einer Partie änderst du im Menü des Spiels.',
+    applied: 'Der Editor hat die Kartenansicht mit den neuen Einstellungen neu aufgebaut.',
+  },
   size: 'Größe: {width} x {height} {cells} ({hexWidth} x {hexHeight} {hexes})',
   cells: { one: 'Feld', few: 'Felder', many: 'Felder' },
   hexes: { one: 'Hexfeld', few: 'Hexfelder', many: 'Hexfelder' },

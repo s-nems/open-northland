@@ -93,6 +93,13 @@ export const shell = {
     opensObject: '在物件階段開啟所點的物件',
     toPointer: '指標',
   },
+  menu: {
+    open: '選單：設定、說明和離開（Esc）',
+    help: '說明',
+    escape: 'Esc',
+    settingsNote: '這裡只有編輯器用到的設定。聲音、操作和僅用於對局的設定請在遊戲選單中修改。',
+    applied: '編輯器已用新設定重新建立地圖視圖。',
+  },
   size: '大小：{width} × {height} {cells}（{hexWidth} × {hexHeight} {hexes}）',
   cells: { one: '地塊', few: '地塊', many: '地塊' },
   hexes: { one: '格', few: '格', many: '格' },

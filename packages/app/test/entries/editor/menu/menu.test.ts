@@ -1,0 +1,87 @@
+// @vitest-environment jsdom
+import { afterEach, describe, expect, it } from 'vitest';
+import { createEditorMenu } from '../../../../src/entries/editor/menu/menu.js';
+import { editorSettingsSubset } from '../../../../src/entries/editor/menu/settings.js';
+import { loadEditorMessages } from '../../../../src/i18n/editor/index.js';
+import { defaultSettings } from '../../../../src/view/settings/store.js';
+
+afterEach(() => document.body.replaceChildren());
+
+/** The menu over a page whose one control held the keyboard, logging what it asked of the editor. */
+async function openedMenu() {
+  const words = await loadEditorMessages('pol');
+  const asked: string[] = [];
+  const editor = document.body.appendChild(document.createElement('button'));
+  editor.focus();
+  const menu = createEditorMenu({
+    words: words.shell.menu,
+    scale: () => 1,
+    settings: {
+      current: defaultSettings,
+      update: async () => true,
+      pinnedUiScale: null,
+      effectiveUiScaleFor: (factor) => factor,
+    },
+    subset: editorSettingsSubset(words.shell.menu.settingsNote),
+    settingsLeft: () => asked.push('settings left'),
+    help: () => asked.push('help'),
+    leave: () => asked.push('leave'),
+    holdMap: (held) => asked.push(held ? 'map held' : 'map free'),
+  });
+  return { menu, asked, editor };
+}
+const escape = (): void => {
+  document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+};
+const action = (label: string): HTMLButtonElement | undefined =>
+  [...document.querySelectorAll<HTMLButtonElement>('.on-system-menu__action')].find(
+    (button) => button.textContent?.startsWith(label) === true,
+  );
+
+describe('the editor’s menu', () => {
+  it('holds the map and the rest of the page while open, and gives the keyboard back on Esc', async () => {
+    const { menu, asked, editor } = await openedMenu();
+    menu.open();
+    expect([menu.isOpen(), editor.inert === true, document.activeElement?.textContent]).toEqual([
+      true,
+      true,
+      'Wróć do edytoraEsc',
+    ]);
+    // A key pressed meanwhile never reaches the editor's own listeners.
+    let reached = false;
+    window.addEventListener('keydown', () => {
+      reached = true;
+    });
+    escape();
+    expect([menu.isOpen(), editor.inert === true, document.activeElement, reached]).toEqual([
+      false,
+      false,
+      editor,
+      false,
+    ]);
+    expect(asked).toEqual(['map held', 'map free']);
+  });
+
+  it('opens the game’s settings without what the editor cannot use, Esc stepping back to the menu first', async () => {
+    const { menu, asked } = await openedMenu();
+    menu.open();
+    action('Ustawienia')?.click();
+    const tabs = [...document.querySelectorAll('.main-menu__settings-tab')].map((tab) => tab.textContent);
+    expect(tabs).toEqual(['Grafika', 'Rozgrywka']);
+    expect(document.querySelector('[data-settings-focus="selection-style:0"]')).toBeNull();
+    escape();
+    expect([menu.isOpen(), asked.at(-1)]).toEqual([true, 'settings left']);
+    escape();
+    expect(menu.isOpen()).toBe(false);
+  });
+
+  it('closes for the help and for the way out, which asks first itself', async () => {
+    const { menu, asked } = await openedMenu();
+    menu.open();
+    action('Pomoc')?.click();
+    menu.open();
+    action('Wróć do menu')?.click();
+    expect(asked.filter((step) => step === 'help' || step === 'leave')).toEqual(['help', 'leave']);
+    expect(menu.isOpen()).toBe(false);
+  });
+});

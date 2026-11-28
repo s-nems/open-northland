@@ -247,7 +247,8 @@ Group code by user-facing concern, one feature folder each:
   `stages/<stage>/` (each stage's panels and tools), `view/` (the drawn map and the world it builds),
   `layers/`, `marks/` and `brush/` (what a stage draws over the map), `controls/` and `units/`
   (form parts the stages share), `check/`, `save/`, `library/`, `first-screen/`, `map-file/`,
-  `uploads/`, `sub-maps/`, `play/` and `help/`; its words are `i18n/editor/<lang>/`;
+  `uploads/`, `sub-maps/`, `play/`, `help/` and `menu/` (the editor's menu with the game's own settings
+  page); its words are `i18n/editor/<lang>/`;
 - `session/`: the host interface the runtime reads the world through, the inline host, the worker host
   (`session/worker/`) and the last-answer cache;
 - `view/runtime/`: frame loop, game view and the host's cached answers; `view/<feature>/`: platform,

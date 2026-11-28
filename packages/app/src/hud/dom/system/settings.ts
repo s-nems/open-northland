@@ -1,6 +1,10 @@
 import { messages } from '../../../i18n/index.js';
-import type { GameSettingsRuntime } from '../../../view/runtime/game-settings.js';
-import { createSettingsPage, initialSettingsMemory } from '../../../view/settings/page.js';
+import {
+  createSettingsPage,
+  initialSettingsMemory,
+  type SettingsPageStore,
+  type SettingsSubset,
+} from '../../../view/settings/page.js';
 import type { MenuSettings } from '../../../view/settings/store.js';
 import { createTooltip } from '../../../view/tooltip.js';
 import { GLYPH } from '../icons.js';
@@ -9,18 +13,23 @@ import { createHudWindow } from '../window.js';
 
 export function createSystemSettings(opts: {
   readonly plane: HTMLElement;
-  readonly settings: GameSettingsRuntime;
+  readonly settings: SettingsPageStore;
   readonly signal: AbortSignal;
   readonly onBack: () => void;
   readonly onClose: () => void;
   readonly confirmRestore: () => Promise<boolean>;
   /** The page closed, whichever way, with the settings it opened on and the ones it leaves. */
   readonly onLeave?: (opened: MenuSettings, closed: MenuSettings) => void;
+  /** The close medallion's and the back button's words where the page leads elsewhere than a match:
+   *  „Powrót do gry” and „Menu gry” otherwise. */
+  readonly labels?: { readonly close: string; readonly back: string };
+  /** What the page leaves out outside a match. */
+  readonly subset?: SettingsSubset;
 }) {
   const copy = messages();
   const frame = createHudWindow(opts.plane, {
     title: copy.mainMenu.screenTitles.settings,
-    closeLabel: copy.hud.systemMenuDetails.resume,
+    closeLabel: opts.labels?.close ?? copy.hud.systemMenuDetails.resume,
     width: 720,
     compact: true,
   });
@@ -38,13 +47,14 @@ export function createSystemSettings(opts: {
     visible: frame.isOpen,
     hud: true,
     confirmRestore: opts.confirmRestore,
+    ...(opts.subset !== undefined ? { subset: opts.subset } : {}),
   });
   const back = document.createElement('button');
   back.type = 'button';
   back.className = 'on-button on-settings__back';
   back.innerHTML = GLYPH.back;
   const label = document.createElement('span');
-  label.textContent = copy.hud.systemMenuDetails.back;
+  label.textContent = opts.labels?.back ?? copy.hud.systemMenuDetails.back;
   back.append(label);
   back.addEventListener('click', opts.onBack);
   frame.body.append(page.el, back);

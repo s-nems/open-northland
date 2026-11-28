@@ -129,3 +129,35 @@ describe('the gameplay tab sections', () => {
     expect(follows(tools, row('auto-reports'))).toBe(true);
   });
 });
+
+describe('a page shown outside the game', () => {
+  it('leaves out the tabs and rows its subset names, a heading left without rows, and says why', () => {
+    const page = createSettingsPage({
+      settings: {
+        current: defaultSettings,
+        update: async () => true,
+        pinnedUiScale: null,
+        effectiveUiScaleFor: (factor) => factor,
+      },
+      memory: { ...initialSettingsMemory(), tab: 'gameplay' },
+      signal: new AbortController().signal,
+      subset: {
+        tabs: ['graphics', 'gameplay'],
+        hiddenRows: new Set(['notice-new-soldier', 'notice-adult-man', 'notice-adult-woman', 'language']),
+        note: 'Only what applies here.',
+      },
+    });
+    document.body.append(page.el);
+    page.render();
+    const tabs = [...document.querySelectorAll('.main-menu__settings-tab')].map((tab) => tab.textContent);
+    expect(tabs).toHaveLength(2);
+    expect(document.querySelector('[data-settings-focus^="notice-"]')).toBeNull();
+    expect(document.querySelector('[data-settings-focus^="language"]')).toBeNull();
+    expect(document.querySelector('[data-settings-focus="keyboard-scroll-speed"]')).not.toBeNull();
+    // Of the three headings, the notices' lost every row under it.
+    expect(document.querySelectorAll('.main-menu__settings-heading')).toHaveLength(2);
+    expect(document.querySelector('.main-menu__settings-subset')?.textContent).toBe(
+      'Only what applies here.',
+    );
+  });
+});

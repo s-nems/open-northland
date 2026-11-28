@@ -9503,6 +9503,13 @@ body.on-game :is(input, textarea, .on-net-chat__list, .on-report__json) {
   overflow: hidden;
   gap: 14px;
 }
+/* What a page outside the game leaves out, said once above its tabs. */
+.on-hud .on-settings .main-menu__settings-subset {
+  margin: 0 0 10px;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.35;
+}
 .on-hud .on-settings .main-menu__settings-nav {
   width: 112px;
   gap: 6px;

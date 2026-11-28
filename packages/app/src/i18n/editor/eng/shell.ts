@@ -95,6 +95,14 @@ export const shell = {
     opensObject: 'opens the clicked object in Objects',
     toPointer: 'pointer',
   },
+  menu: {
+    open: 'Menu: settings, help and the way out (Esc)',
+    help: 'Help',
+    escape: 'Esc',
+    settingsNote:
+      "Only the settings the editor uses are here. Sound, controls and the settings of a match alone are in the game's menu.",
+    applied: 'The editor built the map view anew with the new settings.',
+  },
   size: 'Size: {width} x {height} {cells} ({hexWidth} x {hexHeight} {hexes})',
   cells: { one: 'cell', few: 'cells', many: 'cells' },
   hexes: { one: 'hex', few: 'hexes', many: 'hexes' },

@@ -95,6 +95,14 @@ export const shell = {
     opensObject: "apre l'oggetto cliccato in Oggetti",
     toPointer: 'puntatore',
   },
+  menu: {
+    open: 'Menu: impostazioni, aiuto e uscita (Esc)',
+    help: 'Aiuto',
+    escape: 'Esc',
+    settingsNote:
+      "Qui ci sono solo le impostazioni che l'editor usa. Suono, comandi e impostazioni della sola partita si cambiano nel menu del gioco.",
+    applied: "L'editor ha ricostruito la vista della mappa con le nuove impostazioni.",
+  },
   size: 'Dimensione: {width} x {height} {cells} ({hexWidth} x {hexHeight} {hexes})',
   cells: { one: 'casella', few: 'caselle', many: 'caselle' },
   hexes: { one: 'esagono', few: 'esagoni', many: 'esagoni' },
