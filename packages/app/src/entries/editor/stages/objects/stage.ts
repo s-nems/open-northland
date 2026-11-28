@@ -15,7 +15,7 @@ import type { ChestKind } from '@open-northland/sim';
 import type { GoodIconPainter } from '../../../../hud/dom/good-art.js';
 import { button, element, setAttribute, setTip, write } from '../../../../hud/dom/parts/dom.js';
 import { isFieldKey } from '../../../../hud/hotkeys.js';
-import type { EditorMessages } from '../../../../i18n/editor/index.js';
+import { type EditorMessages, joinSentences } from '../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../i18n/index.js';
 import type { Tile } from '../../../../view/picking.js';
 import type { AmountSource } from '../../layers/amounts.js';
@@ -236,7 +236,10 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
     const label = element('span', '');
     write(label, words.tools[id]);
     tile.append(icon, label);
-    setTip(tile, `${words.tools[`${id}Tip`]} ${formatMessage(words.tools.key, { key })}`);
+    setTip(
+      tile,
+      joinSentences(deps.words.shell, [words.tools[`${id}Tip`], formatMessage(words.tools.key, { key })]),
+    );
     tile.addEventListener('click', () => chooseTool(id));
     return { id, tile };
   });

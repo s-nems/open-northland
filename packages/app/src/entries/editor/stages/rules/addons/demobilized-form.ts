@@ -37,7 +37,9 @@ export function createDemobilizedForm(deps: AddonFormDeps): AddonForm {
             element: line,
             show() {
               const computer = ctx.script().seats.filter((entry) => entry.type === 'computer');
-              const seats = computer.map((entry) => ctx.names.seatText(entry.seat)).join(', ');
+              const seats = computer
+                .map((entry) => ctx.names.seatText(entry.seat))
+                .join(deps.shell.listJoiner);
               write(
                 line,
                 computer.length === 0 ? words.noComputer : formatMessage(words.computerSeats, { seats }),

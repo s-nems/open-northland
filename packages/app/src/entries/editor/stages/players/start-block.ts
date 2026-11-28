@@ -12,6 +12,7 @@ import {
 } from '@open-northland/editor/players';
 import { button, element, setAttribute, setTip, write } from '../../../../hud/dom/parts/dom.js';
 import { createSegmented } from '../../../../hud/dom/parts/segmented.js';
+import { joinSentences } from '../../../../i18n/editor/index.js';
 import { bcp47Tag, formatMessage, pluralForm } from '../../../../i18n/index.js';
 import { focusedKey, focusFirstKey, focusKey, KEY_ATTRIBUTE } from '../../shell/control-key.js';
 import { createNote } from '../../shell/note.js';
@@ -176,7 +177,7 @@ export function createStartBlock(
           ? own.kitFirst
           : matched === null
             ? own.kitChanged
-            : `${own.kits[matched].note} ${own.kitSize}`,
+            : joinSentences(ctx.words.shell, [own.kits[matched].note, own.kitSize]),
       ),
     );
     if (start !== undefined) nodes.push(...countersLine(ctx, view, seat, COUNTERS_KEY));
@@ -239,7 +240,7 @@ export function createStartBlock(
       if (unplaced > 0)
         parts.push(formatMessage(pluralForm(unplaced, own.copiedUnplaced, tag), { count: unplaced }));
       if (change.skipped > 0) parts.push(formatMessage(own.copiedSkipped, { count: change.skipped }));
-      ctx.toast(parts.join(' '));
+      ctx.toast(joinSentences(ctx.words.shell, parts));
     }
     copyRoot.replaceChildren(copy, copyNote.element, noteLine(own.copyNote), ...outside());
   }

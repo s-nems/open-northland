@@ -58,3 +58,11 @@ export function editorEach(words: EditorMessages, key: string, at: number, count
   const each = textIn(entryAt(words, key), 'each');
   return each === undefined ? null : formatMessage(each, { at, count });
 }
+
+/** Shown sentences as one text, the empty ones left out, joined as the language of `shell` joins them. */
+export function joinSentences(
+  shell: Pick<EditorMessages['shell'], 'sentenceJoint'>,
+  sentences: readonly string[],
+): string {
+  return sentences.filter((sentence) => sentence !== '').join(shell.sentenceJoint);
+}

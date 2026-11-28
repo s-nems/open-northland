@@ -9,7 +9,7 @@ import {
 } from '@open-northland/editor/terrain';
 import { cellNode } from '@open-northland/render/data';
 import { button, element, setAttribute, setHidden, setTip, write } from '../../../../hud/dom/parts/dom.js';
-import type { EditorMessages } from '../../../../i18n/editor/index.js';
+import { type EditorMessages, joinSentences } from '../../../../i18n/editor/index.js';
 import { bcp47Tag, formatMessage } from '../../../../i18n/index.js';
 import { createSlider } from '../../controls/slider.js';
 import { type GridPlace, gridWalk, keyboardFocusWithin } from '../../shell/keys.js';
@@ -58,6 +58,7 @@ interface Tile {
  */
 export function createFixPanel(
   words: EditorMessages['terrain']['fix'],
+  shell: EditorMessages['shell'],
   terrain: EditorTerrain,
   pictures: CellPictures,
   events: FixPanelEvents,
@@ -188,7 +189,7 @@ export function createFixPanel(
       else if (fix.picked) parts.push(words.picked);
       else if (!fix.shadeSet) parts.push(words.imported);
       if (fix.shadeSet) parts.push(words.shaded);
-      write(state, parts.join(' '));
+      write(state, joinSentences(shell, parts));
       const offered = variants.length > 0;
       setHidden(label, !offered);
       setHidden(grid, !offered);

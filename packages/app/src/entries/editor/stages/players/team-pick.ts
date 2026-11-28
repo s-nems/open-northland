@@ -2,7 +2,7 @@ import type { Seat } from '@open-northland/data/map-format';
 import { playerStep, scriptEdit, setTeam, teamChange, teamOf } from '@open-northland/editor/players';
 import { element, setTip } from '../../../../hud/dom/parts/dom.js';
 import { type DropdownChoice, dropdownControl } from '../../../../hud/dom/parts/dropdown.js';
-import type { EditorMessages } from '../../../../i18n/editor/index.js';
+import { type EditorMessages, joinSentences } from '../../../../i18n/editor/index.js';
 import { formatMessage, messages } from '../../../../i18n/index.js';
 import { KEY_ATTRIBUTE } from '../../shell/control-key.js';
 import type { PlayersContext } from './context.js';
@@ -73,17 +73,14 @@ export function createTeamPick(ctx: PlayersContext, seat: Seat, key: string): Te
 
 /** What a change from `before` to `after` did to the teams, in words naming the players: the teams it
  *  made and broke up, and whether the teams took other numbers; empty when it did nothing to them. */
-export function teamNotice(
-  words: EditorMessages['players'],
-  before: PlayersView,
-  after: PlayersView,
-): string {
+export function teamNotice(all: EditorMessages, before: PlayersView, after: PlayersView): string {
+  const words = all.players;
   const change = teamChange(before.teams, after.teams);
   const players = (view: PlayersView, team: readonly Seat[]) =>
     team.map((seat) => seatText(words, view, seat)).join(words.bans.joiner);
-  return [
+  return joinSentences(all.shell, [
     ...change.formed.map((team) => formatMessage(words.team.formed, { players: players(after, team) })),
     ...change.broken.map((team) => formatMessage(words.team.broken, { players: players(before, team) })),
     ...(change.renumbered ? [words.team.renumbered] : []),
-  ].join(' ');
+  ]);
 }

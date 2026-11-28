@@ -16,6 +16,7 @@ import {
 } from '@open-northland/editor/players';
 import { GLYPH } from '../../../../hud/dom/icons.js';
 import { button, element, setHidden, write } from '../../../../hud/dom/parts/dom.js';
+import { joinSentences } from '../../../../i18n/editor/index.js';
 import { bcp47Tag, formatMessage, messages, pluralForm } from '../../../../i18n/index.js';
 import { focusKey, KEY_ATTRIBUTE } from '../../shell/control-key.js';
 import type { PlayersContext } from './context.js';
@@ -204,7 +205,7 @@ export function createRosterTab(
         : []),
       ...demotedWords(change.demoted),
     ];
-    if (alsoDid.length > 0) ctx.toast(alsoDid.join(' '), undo);
+    if (alsoDid.length > 0) ctx.toast(joinSentences(ctx.words.shell, alsoDid), undo);
     else if (control === 'closed') {
       ctx.toast(formatMessage(own.toasts.closed, { player }));
       // The closed player's detail holds „Otwórz gracza”.
@@ -236,7 +237,8 @@ export function createRosterTab(
     const change = reopenSeat(view.script, view.kind, seat, beforeClosing.get(seat) ?? 'computer');
     if (change.script === view.script) return;
     ctx.commit(scriptEdit(playerStep('control', { seat }), view.script, change.script));
-    if (change.demoted.length > 0) ctx.toast(demotedWords(change.demoted).join(' '), undo);
+    if (change.demoted.length > 0)
+      ctx.toast(joinSentences(ctx.words.shell, demotedWords(change.demoted)), undo);
     else {
       // In place of the toast that said it was closed.
       const after = ctx.read();
@@ -351,7 +353,7 @@ export function createRosterTab(
       parts.push(formatMessage(pluralForm(playing, own.count.inGame, tag), { count: playing, closed }));
     }
     parts.push(own.count.numbers);
-    return parts.join(' ');
+    return joinSentences(ctx.words.shell, parts);
   }
 
   return {

@@ -14,7 +14,7 @@ import {
 } from '@open-northland/editor/rules';
 import { button, element, setAttribute, setHidden, setTip, write } from '../../../../../hud/dom/parts/dom.js';
 import { createSwitch } from '../../../../../hud/dom/parts/switch.js';
-import type { EditorMessages } from '../../../../../i18n/editor/index.js';
+import { type EditorMessages, joinSentences } from '../../../../../i18n/editor/index.js';
 import { bcp47Tag, formatMessage } from '../../../../../i18n/index.js';
 import { KEY_ATTRIBUTE } from '../../../shell/control-key.js';
 import { createNote, NOTE_CLASS, type Note } from '../../../shell/note.js';
@@ -28,6 +28,7 @@ export type FormWords = EditorMessages['rules']['addons']['form'];
 /** What a form reads of the editor: the open map, its history, the content and the session. */
 export interface AddonFormDeps {
   readonly words: EditorMessages['rules']['addons'];
+  readonly shell: EditorMessages['shell'];
   readonly model: MapModel;
   /** The main map or the sub-map the view shows, which the stage edits. */
   readonly scope: MapScopeModel;
@@ -409,7 +410,7 @@ export function createAddonForm<Value, Refusal extends string>(
     setHidden(offBar, on || shown === null);
     setHidden(needs, shown !== null);
     setHidden(textsNote, shown === null || !spec.writesTexts);
-    write(note, `${spec.note} ${on || shown === null ? '' : form.offNote}`.trim());
+    write(note, joinSentences(deps.shell, [spec.note, on || shown === null ? '' : form.offNote]));
     if (spec.top !== undefined) setHidden(spec.top.element, shown === null);
     if (shown === null) {
       body.replaceChildren();

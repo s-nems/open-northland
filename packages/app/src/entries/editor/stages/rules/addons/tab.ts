@@ -21,6 +21,7 @@ export type Addon = (typeof ADDONS)[number];
 
 export interface AddonsTabDeps {
   readonly words: EditorMessages['rules']['addons'];
+  readonly shell: EditorMessages['shell'];
   readonly model: MapModel;
   /** The main map or the sub-map the view shows, which the stage edits. */
   readonly scope: MapScopeModel;

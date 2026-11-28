@@ -13,6 +13,7 @@ import {
 } from '@open-northland/editor/players';
 import { button, element, setHidden, write } from '../../../../hud/dom/parts/dom.js';
 import { createSwitch } from '../../../../hud/dom/parts/switch.js';
+import { joinSentences } from '../../../../i18n/editor/index.js';
 import { bcp47Tag, formatMessage, pluralForm } from '../../../../i18n/index.js';
 import { KEY_ATTRIBUTE } from '../../shell/control-key.js';
 import { createOffersBlock } from '../../units/offers.js';
@@ -175,7 +176,7 @@ export function createSeatDetail(
             : formatMessage(own.closed.holds, {
                 objects: formatMessage(pluralForm(count, ctx.words.players.objects, bcp47Tag()), { count }),
               });
-        write(closedBody, `${own.closed.text} ${holds} ${own.closed.kept}`);
+        write(closedBody, joinSentences(ctx.words.shell, [own.closed.text, holds, own.closed.kept]));
         const control = controlName(ctx, reopenedControl(view.script, seat, reopenAs));
         write(open, formatMessage(own.closed.open, { control }));
       }

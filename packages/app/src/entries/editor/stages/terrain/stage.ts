@@ -22,7 +22,7 @@ import { button, element, setHidden, setTip, write } from '../../../../hud/dom/p
 import { createSegmented } from '../../../../hud/dom/parts/segmented.js';
 import { createSwitch } from '../../../../hud/dom/parts/switch.js';
 import { isFieldKey } from '../../../../hud/hotkeys.js';
-import type { EditorMessages } from '../../../../i18n/editor/index.js';
+import { type EditorMessages, joinSentences } from '../../../../i18n/editor/index.js';
 import { bcp47Tag, formatMessage, pluralForm } from '../../../../i18n/index.js';
 import { nodeBounds, type Tile } from '../../../../view/picking.js';
 import { createBrushInput, type OpenStroke } from '../../brush/brush-input.js';
@@ -377,6 +377,7 @@ export function createTerrainStage(deps: TerrainStageDeps): TerrainStage {
   });
   const fix = createFixTool({
     words,
+    shell: deps.words.shell,
     model,
     scope,
     history,
@@ -395,6 +396,7 @@ export function createTerrainStage(deps: TerrainStageDeps): TerrainStage {
 
   const region = createRegionTool({
     words: deps.words.terrain,
+    shell: deps.words.shell,
     model,
     scope,
     history,
@@ -702,7 +704,7 @@ export function createTerrainStage(deps: TerrainStageDeps): TerrainStage {
           ]
         : []),
     ];
-    if (parts.length > 0) say(parts.join(' '));
+    if (parts.length > 0) say(joinSentences(deps.words.shell, parts));
   };
 
   const input = createBrushInput({

@@ -376,6 +376,7 @@ export function createRulesStage(deps: RulesStageDeps): RulesStage {
   const rulesPanel = element('div', 'editor-rules__panel');
   const addons = createAddonsTab({
     words: words.rules.addons,
+    shell: words.shell,
     model,
     scope,
     history,
@@ -961,6 +962,7 @@ export function createRulesStage(deps: RulesStageDeps): RulesStage {
     if (reach === null) return;
     dialog = openShiftDialog({
       words: words.rules,
+      shell: words.shell,
       script: script(),
       ids,
       plan: { ...plan, reach },

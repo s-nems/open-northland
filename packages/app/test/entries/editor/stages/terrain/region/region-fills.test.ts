@@ -39,6 +39,7 @@ async function fills(side = 8) {
   let selection: CellBox | null = null;
   const tool = createRegionFills({
     words: words.terrain,
+    shell: words.shell,
     model,
     scope: scopeOf(model, null),
     history,

@@ -292,6 +292,7 @@ export function createTextsStage(deps: TextsStageDeps): TextsStage {
   // ---------- „Pliki” and the menu picture ----------
   const files = createFilesPanel({
     words: own,
+    shell: words.shell,
     names,
     localeTag: tag,
     model,
@@ -428,7 +429,7 @@ export function createTextsStage(deps: TextsStageDeps): TextsStage {
   });
   pagesLine.append(pagesCount, pagesOpen);
   tools.append(searchField.element, missingButton, unusedButton, countLine, pagesLine);
-  const tableView = createTextTable(table, {
+  const tableView = createTextTable(table, words.shell, {
     describe: (row) => rowView(row, currentEntry(row), rowContext()),
     commit(row, language, value, joined) {
       commitText(currentEntry(row), language, value);

@@ -22,6 +22,7 @@ import {
 } from '../../../../hud/dom/parts/dom.js';
 import { dropdownControl } from '../../../../hud/dom/parts/dropdown.js';
 import { quietTextField } from '../../../../hud/dom/parts/text-field.js';
+import { joinSentences } from '../../../../i18n/editor/index.js';
 import { bcp47Tag, formatMessage, messages, pluralForm } from '../../../../i18n/index.js';
 import { KEY_ATTRIBUTE } from '../../shell/control-key.js';
 import { createNote } from '../../shell/note.js';
@@ -307,9 +308,7 @@ export function createSeatRow(ctx: PlayersContext, seat: Seat, events: SeatRowEv
       control.dropdown.setActive(reads);
       team.show(view);
       notice.show(
-        [ctx.told(rowKey(seat, 'team')), ctx.told(rowKey(seat, 'tribe'))]
-          .filter((text) => text !== '')
-          .join(ctx.words.shell.sentenceJoint),
+        joinSentences(ctx.words.shell, [ctx.told(rowKey(seat, 'team')), ctx.told(rowKey(seat, 'tribe'))]),
       );
       write(says, reads === 'closed' ? '' : lobbyWords(own.controls.says[reads]));
       setHidden(says, !selected || reads === 'closed');
@@ -328,11 +327,7 @@ export function createSeatRow(ctx: PlayersContext, seat: Seat, events: SeatRowEv
             ? formatMessage(own.row.closedSkirmish, { closed: own.controls.closed, room: own.controls.room })
             : '';
         closedLine.innerHTML = GLYPH.lock;
-        closedLine.append(
-          [own.row.closedLine, holds, skirmish]
-            .filter((text) => text !== '')
-            .join(ctx.words.shell.sentenceJoint),
-        );
+        closedLine.append(joinSentences(ctx.words.shell, [own.row.closedLine, holds, skirmish]));
       }
     },
   };

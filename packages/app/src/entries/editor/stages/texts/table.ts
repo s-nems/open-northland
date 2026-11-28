@@ -8,7 +8,7 @@ import {
   setTip,
   write,
 } from '../../../../hud/dom/parts/dom.js';
-import type { EditorMessages } from '../../../../i18n/editor/index.js';
+import { type EditorMessages, joinSentences } from '../../../../i18n/editor/index.js';
 import { shownMapText } from '../../shell/map-text.js';
 import { showStored, typedOver, writeStored } from '../../shell/stored-text.js';
 import type { TextRow } from './rows.js';
@@ -123,7 +123,11 @@ const CTRL_STEPS: Readonly<Record<string, readonly [rows: number, items: number]
  * arrow goes to the neighbouring cell, „Gdzie” and „Usuń” included, while the field holds no change.
  * A cell commits when it is left; Esc puts the stored text back and stays.
  */
-export function createTextTable(words: EditorMessages['texts']['table'], events: TextTableEvents): TextTable {
+export function createTextTable(
+  words: EditorMessages['texts']['table'],
+  shell: EditorMessages['shell'],
+  events: TextTableEvents,
+): TextTable {
   const root = element('div', 'editor-texts__table');
   const head = element('div', 'editor-texts__head');
   head.setAttribute('aria-hidden', 'true');
@@ -200,7 +204,13 @@ export function createTextTable(words: EditorMessages['texts']['table'], events:
       setAttribute(field, 'aria-label', view.label);
       if (view.maxLength === null) field.removeAttribute('maxlength');
       else field.maxLength = view.maxLength;
-      setTip(field, view.tags.map((tag) => tag.tip).join(' '));
+      setTip(
+        field,
+        joinSentences(
+          shell,
+          view.tags.map((tag) => tag.tip),
+        ),
+      );
     }
     for (const old of cell.querySelectorAll('.editor-texts__stale')) old.remove();
     for (const { text: word, tip } of view.tags) {
@@ -218,7 +228,7 @@ export function createTextTable(words: EditorMessages['texts']['table'], events:
     setHidden(parts.label, linked);
     write(parts.link, linked ? view.where : '');
     write(parts.label, linked ? '' : view.where);
-    const tip = [view.link ?? '', view.places].filter((part) => part !== '').join(' ');
+    const tip = joinSentences(shell, [view.link ?? '', view.places]);
     setTip(parts.link, tip);
     setTip(parts.label, view.places);
     write(parts.kind, view.kind);

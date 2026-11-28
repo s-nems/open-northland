@@ -8,7 +8,7 @@ import {
   setHidden,
   write,
 } from '../../../../../hud/dom/parts/dom.js';
-import type { EditorMessages } from '../../../../../i18n/editor/index.js';
+import { type EditorMessages, joinSentences } from '../../../../../i18n/editor/index.js';
 import { bcp47Tag, formatMessage, pluralForm } from '../../../../../i18n/index.js';
 import { focusBack } from '../../../shell/armed.js';
 import type { RuleReading } from '../reading.js';
@@ -20,6 +20,7 @@ import { createLineUses } from '../things/uses.js';
 
 export interface GroupFormDeps {
   readonly words: EditorMessages['rules'];
+  readonly shell: EditorMessages['shell'];
   readonly reading: RuleReading;
   readonly index: ScriptIndex;
   readonly script: () => ScriptDocument;
@@ -153,7 +154,10 @@ export function createGroupForm(deps: GroupFormDeps): GroupForm {
         count,
         placed === 0
           ? // Only a group some rule names is filled by the rules.
-            [own.nobody[group.kind], ...(rulesNaming(index, group.id) > 0 ? [own.filled] : [])].join(' ')
+            joinSentences(deps.shell, [
+              own.nobody[group.kind],
+              ...(rulesNaming(index, group.id) > 0 ? [own.filled] : []),
+            ])
           : formatMessage(pluralForm(placed, own.members[group.kind], tag), { count: placed }),
       );
       setDisabled(clear, placed === 0);

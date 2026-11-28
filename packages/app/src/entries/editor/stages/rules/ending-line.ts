@@ -20,7 +20,7 @@ import {
 import { GLYPH } from '../../../../hud/dom/icons.js';
 import { button, element, setAttribute, setHidden, setTip, write } from '../../../../hud/dom/parts/dom.js';
 import type { DropdownChoice } from '../../../../hud/dom/parts/dropdown.js';
-import type { EditorMessages } from '../../../../i18n/editor/index.js';
+import { type EditorMessages, joinSentences } from '../../../../i18n/editor/index.js';
 import { bcp47Tag, formatMessage, messages, type PluralForms, pluralForm } from '../../../../i18n/index.js';
 import { openEditorDialog } from '../../shell/dialog.js';
 import { paintMark } from '../../shell/marks.js';
@@ -395,7 +395,8 @@ export function createEndingLine(deps: EndingLineDeps): EndingLine {
       if (emptied > 0) parts.push(counted(own.emptied, emptied));
     }
     if (edit.removed.rows > 0) parts.push(counted(own.rowsRemoved, edit.removed.rows));
-    if (parts.length > 0) deps.toast(parts.join(' '), { label: words.shell.undo, run: deps.undo });
+    if (parts.length > 0)
+      deps.toast(joinSentences(words.shell, parts), { label: words.shell.undo, run: deps.undo });
   }
 
   /** The lines of rules outside folder `id` that name a rule of it, which a removal of it empties. */

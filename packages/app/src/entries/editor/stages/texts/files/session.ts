@@ -10,6 +10,7 @@ import {
 } from '@open-northland/editor/assets';
 import { commitDocumentEdit, type History } from '@open-northland/editor/history';
 import type { MapModel } from '@open-northland/editor/model';
+import { type EditorMessages, joinSentences } from '../../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../../i18n/index.js';
 import type { UploadConverter, UploadOutcome } from '../../../uploads/convert.js';
 import type { ConvertedUpload } from '../../../uploads/protocol.js';
@@ -84,6 +85,7 @@ export interface FileSessionDeps {
   readonly history: History;
   readonly converter: UploadConverter;
   readonly words: () => FileWordsContext;
+  readonly shell: EditorMessages['shell'];
   /** How a file of the map is named where the author reads it. */
   readonly nameOf: (asset: Asset) => string;
   readonly toast: (text: string) => void;
@@ -284,12 +286,12 @@ export function createFileSession(deps: FileSessionDeps): FileSession {
     if (place.kind === 'list') return text;
     const { toasts } = deps.words().words;
     const now = assetAt(model, place);
-    if (asset !== undefined && now !== asset.id) return `${text} ${toasts.pageGone}`;
+    if (asset !== undefined && now !== asset.id) return joinSentences(deps.shell, [text, toasts.pageGone]);
     if (before === null || now === before || assetUses(model).has(before)) return text;
     const previous = model.meta.assets.find((each) => each.id === before);
     if (previous === undefined) return text;
     const sentence = place.kind === 'mapPicture' ? toasts.previousUnused : toasts.previousPageUnused;
-    return `${text} ${formatMessage(sentence, { name: nameOf(previous) })}`;
+    return joinSentences(deps.shell, [text, formatMessage(sentence, { name: nameOf(previous) })]);
   }
 }
 

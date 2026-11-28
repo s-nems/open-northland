@@ -30,7 +30,7 @@ import type { CellBox } from '@open-northland/render/data';
 import { button, element, setDisabled, setTip, write } from '../../../../../hud/dom/parts/dom.js';
 import { createSwitch } from '../../../../../hud/dom/parts/switch.js';
 import { isFieldKey } from '../../../../../hud/hotkeys.js';
-import type { EditorMessages } from '../../../../../i18n/editor/index.js';
+import { type EditorMessages, joinSentences } from '../../../../../i18n/editor/index.js';
 import { bcp47Tag, formatMessage, pluralForm } from '../../../../../i18n/index.js';
 import type { Tile } from '../../../../../view/picking.js';
 import { letterOf } from '../../../shell/keys.js';
@@ -64,6 +64,7 @@ export interface RegionMap {
 
 export interface RegionToolDeps {
   readonly words: EditorMessages['terrain'];
+  readonly shell: EditorMessages['shell'];
   readonly model: MapModel;
   /** The main map or the sub-map the view shows, which the stage edits. */
   readonly scope: MapScopeModel;
@@ -218,6 +219,7 @@ export function createRegionTool(deps: RegionToolDeps): RegionTool {
   write(stays, words.stays);
   const fills = createRegionFills({
     words: deps.words,
+    shell: deps.shell,
     model,
     scope,
     history,
@@ -252,13 +254,13 @@ export function createRegionTool(deps: RegionToolDeps): RegionTool {
   const copiedText = (held: ClipboardEntry): string => {
     const otherMap = held.source.mapId !== model.meta.identity.id;
     const size = { columns: held.region.columns, rows: held.region.rows, layout: words.layouts[held.layout] };
-    return [
+    return joinSentences(deps.shell, [
       otherMap
         ? formatMessage(words.copiedFrom, { ...size, map: held.source.title })
         : formatMessage(words.copied, size),
       ...(otherMap && held.region.units.length > 0 ? [words.seatsByNumber] : []),
       ...(isResampled(held.layout) ? [words.resampled, ...brokenText(held)] : []),
-    ].join(' ');
+    ]);
   };
   /** Which of the region's roads and walls a quarter turn breaks into more pieces, with the counts. */
   const brokenText = ({ quarter }: ClipboardEntry): string[] => {
@@ -528,7 +530,7 @@ export function createRegionTool(deps: RegionToolDeps): RegionTool {
       committing = false;
     }
     deps.quiet();
-    const left = leftOutText(words, edit.left);
+    const left = leftOutText(words, edit.left, deps.shell);
     if (left !== '') deps.say(left);
     if (edit.from !== null && edit.to !== null) {
       // A move ends with its drop, and what it took leaves the selection.

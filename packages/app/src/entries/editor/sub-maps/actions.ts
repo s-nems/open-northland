@@ -153,7 +153,9 @@ export function createSubMapActions(deps: SubMapActionsDeps): SubMapActions {
       });
       asking.body.append(
         paragraph(formatMessage(said.terrain, { width: lost.size.width, height: lost.size.height })),
-        ...(items.length === 0 ? [] : [paragraph(formatMessage(said.lost, { list: items.join(', ') }))]),
+        ...(items.length === 0
+          ? []
+          : [paragraph(formatMessage(said.lost, { list: items.join(words.shell.listJoiner) }))]),
         ...(lost.emptied.length === 0 ? [] : [paragraph(counted(said.emptied, lost.emptied.length))]),
         paragraph(said.undo),
       );

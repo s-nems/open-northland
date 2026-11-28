@@ -12,7 +12,7 @@ import {
 import { GLYPH } from '../../../../../hud/dom/icons.js';
 import { button, element, setAttribute, setDisabled, write } from '../../../../../hud/dom/parts/dom.js';
 import { quietTextField } from '../../../../../hud/dom/parts/text-field.js';
-import type { EditorMessages } from '../../../../../i18n/editor/index.js';
+import { type EditorMessages, joinSentences } from '../../../../../i18n/editor/index.js';
 import { bcp47Tag, formatMessage, pluralForm } from '../../../../../i18n/index.js';
 import { openEditorDialog } from '../../../shell/dialog.js';
 import { lineWalk } from '../../../shell/keys.js';
@@ -115,10 +115,10 @@ export function openPicker(deps: PickerDeps): Picker {
   const notRunWords = picker[table === 'goals' ? 'notRunConditions' : 'notRunActions'];
   write(
     note,
-    [
+    joinSentences(words.shell, [
       ...(notRun === 0 ? [] : [formatMessage(pluralForm(notRun, notRunWords, tag), { count: notRun })]),
       picker.keys,
-    ].join(' '),
+    ]),
   );
   dialog.body.append(field, columns, note);
 
@@ -273,7 +273,7 @@ export function openPicker(deps: PickerDeps): Picker {
     term(picker.category, context.vocabulary.categories[facts.category]);
     term(
       picker.scriptName,
-      facts.names.map((name) => `${SCRIPT_KEYWORDS[facts.table]} ${name}`).join(', '),
+      facts.names.map((name) => `${SCRIPT_KEYWORDS[facts.table]} ${name}`).join(words.shell.listJoiner),
       true,
     );
     parts.push(list);

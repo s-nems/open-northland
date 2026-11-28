@@ -50,6 +50,7 @@ export interface FixMap {
 
 export interface FixToolDeps {
   readonly words: EditorMessages['terrain'];
+  readonly shell: EditorMessages['shell'];
   readonly model: MapModel;
   /** The main map or the sub-map the view shows, which the stage edits. */
   readonly scope: MapScopeModel;
@@ -116,7 +117,7 @@ export function createFixTool(deps: FixToolDeps): FixTool {
     shading = null;
     ending?.end();
   }
-  const panel = createFixPanel(words, terrain, deps.pictures, {
+  const panel = createFixPanel(words, deps.shell, terrain, deps.pictures, {
     pick(variant) {
       const at = chosen;
       if (at === null || fix === null) return;

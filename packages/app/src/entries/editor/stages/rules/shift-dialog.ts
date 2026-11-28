@@ -8,7 +8,7 @@ import {
 import { element, setAttribute, setHidden, write } from '../../../../hud/dom/parts/dom.js';
 import { createSegmented } from '../../../../hud/dom/parts/segmented.js';
 import { quietTextField } from '../../../../hud/dom/parts/text-field.js';
-import type { EditorMessages } from '../../../../i18n/editor/index.js';
+import { type EditorMessages, joinSentences } from '../../../../i18n/editor/index.js';
 import { bcp47Tag, formatMessage, type PluralForms, pluralForm } from '../../../../i18n/index.js';
 import { openEditorDialog } from '../../shell/dialog.js';
 import { createNote } from '../../shell/note.js';
@@ -35,6 +35,7 @@ export interface AppliedShift {
 
 export interface ShiftDialogDeps {
   readonly words: EditorMessages['rules'];
+  readonly shell: EditorMessages['shell'];
   readonly script: ScriptDocument;
   /** The selected rules, in run order. */
   readonly ids: readonly RuleId[];
@@ -167,7 +168,7 @@ export function openShiftDialog(deps: ShiftDialogDeps): { close(): void } {
         ? []
         : [counted(bulk.shiftPause, plan.paused.length, { rules: ruleNames(plan.paused) })]),
     ];
-    write(repeats, said.join(' '));
+    write(repeats, joinSentences(deps.shell, said));
     setHidden(repeats, said.length === 0);
   }
   amount.addEventListener('input', settle);

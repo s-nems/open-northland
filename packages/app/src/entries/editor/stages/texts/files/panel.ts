@@ -38,6 +38,7 @@ export type FilesLeadTo = 'map' | 'pages' | 'files';
 
 export interface FilesPanelDeps {
   readonly words: EditorMessages['texts'];
+  readonly shell: EditorMessages['shell'];
   readonly names: Readonly<Record<Language, string>>;
   readonly localeTag: string;
   readonly model: MapModel;
@@ -135,6 +136,7 @@ export function createFilesPanel(deps: FilesPanelDeps): FilesPanel {
     history,
     converter: deps.uploads,
     words: context,
+    shell: deps.shell,
     nameOf,
     toast: deps.toast,
     changed: () => {

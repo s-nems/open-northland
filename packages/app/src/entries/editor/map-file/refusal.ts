@@ -3,7 +3,7 @@ import type { Asset } from '@open-northland/data/map-format';
 import type { AssetUse } from '@open-northland/editor/assets';
 import { MAX_MAP_ZIP_BYTES } from '@open-northland/map-import/map-zip';
 import { refusalText } from '../../../content/map/refusal-text.js';
-import type { EditorMessages } from '../../../i18n/editor/index.js';
+import { type EditorMessages, joinSentences } from '../../../i18n/editor/index.js';
 import { formatMessage } from '../../../i18n/index.js';
 import type { ImportFailure } from '../library/protocol.js';
 import { mibText } from '../shell/save-view.js';
@@ -43,7 +43,7 @@ export function missingFileText(
           ? formatMessage(missing.picture, { page: use.label })
           : formatMessage(missing.recording, { page: use.label, language: languageNames[use.language] });
   const fix = formatMessage(missing.fix, { stage: words.texts.name, tab: words.texts.tabs.files });
-  return `${said} ${fix}`;
+  return joinSentences(words.shell, [said, fix]);
 }
 
 /** Why the library took no map from a file, in one plain sentence: what is wrong with the file, as the

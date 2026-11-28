@@ -12,7 +12,7 @@ import {
 import type { CellBox } from '@open-northland/render/data';
 import { button, element, setDisabled, setHidden, setTip, write } from '../../../../../hud/dom/parts/dom.js';
 import { createSwitch } from '../../../../../hud/dom/parts/switch.js';
-import type { EditorMessages } from '../../../../../i18n/editor/index.js';
+import { type EditorMessages, joinSentences } from '../../../../../i18n/editor/index.js';
 import { bcp47Tag, formatMessage, formatNumber, messages, pluralForm } from '../../../../../i18n/index.js';
 import { type AskingDialog, openEditorDialog } from '../../../shell/dialog.js';
 import type { GroundSwatch } from '../../../view/ground-swatches.js';
@@ -26,6 +26,7 @@ const ENTER_KEY = 'Enter';
 
 export interface RegionFillsDeps {
   readonly words: EditorMessages['terrain'];
+  readonly shell: EditorMessages['shell'];
   readonly model: MapModel;
   /** The main map or the sub-map the view shows, which the fills write. */
   readonly scope: MapScopeModel;
@@ -241,7 +242,7 @@ export function createRegionFills(deps: RegionFillsDeps): RegionFills {
         formatMessage(pluralForm(count, own.stranded, tag), { count: formatNumber(count) }),
         ...(scope.subMap === null ? [pluralForm(count, own.strandedChecked, tag)] : []),
       ];
-      write(stranded, lines.join(' '));
+      write(stranded, joinSentences(deps.shell, lines));
       setHidden(stranded, count === 0);
     };
     form.mount(dialog, settle);

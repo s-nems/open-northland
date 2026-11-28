@@ -8,7 +8,7 @@ import {
   setTip,
   write,
 } from '../../../../../hud/dom/parts/dom.js';
-import type { EditorMessages } from '../../../../../i18n/editor/index.js';
+import { type EditorMessages, joinSentences } from '../../../../../i18n/editor/index.js';
 import { bcp47Tag, formatMessage, pluralForm } from '../../../../../i18n/index.js';
 import { type GridLines, rovingGrid } from '../../../shell/grid.js';
 import { createCategoryChips } from '../category-chips.js';
@@ -20,6 +20,7 @@ const ACTIONS: readonly Action[] = ['copy', 'paste', 'remove', 'deselect'];
 
 export interface SelectPanelDeps {
   readonly words: EditorMessages['objects'];
+  readonly shell: EditorMessages['shell'];
   /** The properties or the summary of what is selected, each hidden while it shows nothing. */
   readonly views: readonly HTMLElement[];
   readonly filter: (filter: CategoryFilter) => void;
@@ -86,7 +87,11 @@ export function createSelectPanel(deps: SelectPanelDeps): SelectPanel {
         const tip = formatMessage(words.tools.key, { key: KEY_NAMES[action] });
         setTip(
           control,
-          waits ? (action === 'paste' ? own.needsCopy : own.needsSelection) : `${own[`${action}Tip`]} ${tip}`,
+          waits
+            ? action === 'paste'
+              ? own.needsCopy
+              : own.needsSelection
+            : joinSentences(deps.shell, [own[`${action}Tip`], tip]),
         );
       }
       const paste = buttons.find(({ action }) => action === 'paste')?.control;

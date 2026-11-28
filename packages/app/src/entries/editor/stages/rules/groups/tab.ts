@@ -132,6 +132,7 @@ export function createGroupsTab(deps: GroupsTabDeps): ThingTab<Group> {
     const picks = { words: slots, map: deps.map, marks: deps.marks };
     const form = createGroupForm({
       words: words.rules,
+      shell: words.shell,
       reading,
       index,
       script,

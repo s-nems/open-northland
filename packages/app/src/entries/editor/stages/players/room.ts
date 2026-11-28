@@ -10,6 +10,7 @@ import {
 import { element, setHidden, write } from '../../../../hud/dom/parts/dom.js';
 import { dropdownControl } from '../../../../hud/dom/parts/dropdown.js';
 import { createSwitch } from '../../../../hud/dom/parts/switch.js';
+import { joinSentences } from '../../../../i18n/editor/index.js';
 import { formatMessage, messages } from '../../../../i18n/index.js';
 import { KEY_ATTRIBUTE } from '../../shell/control-key.js';
 import { noteLine, type PlayersContext, switchRow } from './context.js';
@@ -72,7 +73,7 @@ export function createRoomTab(ctx: PlayersContext): RoomTab {
   root.append(
     coloursRow.row,
     oreRow,
-    noteLine(`${lobby.oreYield.detail} ${own.oreNote}`),
+    noteLine(joinSentences(ctx.words.shell, [lobby.oreYield.detail, own.oreNote])),
     noteLine(
       formatMessage(own.others, {
         map: lobby.mapLabel,

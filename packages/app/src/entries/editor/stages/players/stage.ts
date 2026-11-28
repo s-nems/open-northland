@@ -10,7 +10,7 @@ import {
 import { readEnding, scriptIndex } from '@open-northland/editor/rules';
 import type { GoodIconPainter } from '../../../../hud/dom/good-art.js';
 import { button, element, setHidden, write } from '../../../../hud/dom/parts/dom.js';
-import type { EditorMessages } from '../../../../i18n/editor/index.js';
+import { type EditorMessages, joinSentences } from '../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../i18n/index.js';
 import { nodeBounds } from '../../../../view/picking.js';
 import { focusBack } from '../../shell/armed.js';
@@ -150,7 +150,7 @@ export function createPlayersStage(deps: PlayersStageDeps): PlayersStage {
       const before = read();
       commitPlayersEdit(model, history, edit);
       notices.clear();
-      if (at !== undefined) ctx.tell(at, teamNotice(own, before, read()));
+      if (at !== undefined) ctx.tell(at, teamNotice(words, before, read()));
     },
     deleteSeat(deletion) {
       commitSeatDeletion(model, history, deletion);
@@ -159,7 +159,7 @@ export function createPlayersStage(deps: PlayersStageDeps): PlayersStage {
     tell(at, text) {
       if (text === '') return;
       const held = notices.get(at);
-      notices.set(at, held === undefined ? text : `${held} ${text}`);
+      notices.set(at, held === undefined ? text : joinSentences(words.shell, [held, text]));
     },
     told: (at) => notices.get(at) ?? '',
     undo: deps.undo,

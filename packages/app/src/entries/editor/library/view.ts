@@ -6,7 +6,7 @@ import { RUNNING_CONTENT } from '../../../content/map-source/sources.js';
 import type { InstalledMapStore } from '../../../content/map-source/store.js';
 import { localizedMapText } from '../../../game/map/strings.js';
 import { button, element, setHidden, setTip, write } from '../../../hud/dom/parts/dom.js';
-import type { EditorMessages } from '../../../i18n/editor/index.js';
+import { type EditorMessages, joinSentences } from '../../../i18n/editor/index.js';
 import {
   bcp47Tag,
   currentLocale,
@@ -237,7 +237,10 @@ export function createLibrary(deps: LibraryDeps): Library {
     toast(
       map.refused === null
         ? said
-        : `${said} ${formatMessage(fileWords.draft, { reason: refusalText(map.refused) })}`,
+        : joinSentences(deps.words.shell, [
+            said,
+            formatMessage(fileWords.draft, { reason: refusalText(map.refused) }),
+          ]),
     );
     await refresh();
     focusCard(map.mapId);
@@ -309,10 +312,10 @@ export function createLibrary(deps: LibraryDeps): Library {
       );
       const done = ended.filter((each) => each === 'done').length;
       toast(
-        [
+        joinSentences(deps.words.shell, [
           formatMessage(pluralForm(done, own.toast.removedForGood, tag), { count: done }),
           ...(ended.some((each) => each !== 'done') ? [own.toast.keptChanged] : []),
-        ].join(' '),
+        ]),
       );
       await refresh();
     });

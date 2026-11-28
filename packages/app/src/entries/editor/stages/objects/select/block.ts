@@ -171,6 +171,7 @@ export function createSelectBlock(deps: SelectBlockDeps): SelectBlock {
   });
   const panel = createSelectPanel({
     words: deps.words.objects,
+    shell: deps.words.shell,
     views: [owned.properties.element, objectProperties.element, summary.element],
     filter(next) {
       filter = next;
