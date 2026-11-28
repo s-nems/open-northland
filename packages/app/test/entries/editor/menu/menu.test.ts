@@ -1,11 +1,28 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createEditorMenu } from '../../../../src/entries/editor/menu/menu.js';
 import { editorSettingsSubset } from '../../../../src/entries/editor/menu/settings.js';
 import { loadEditorMessages } from '../../../../src/i18n/editor/index.js';
 import { defaultSettings } from '../../../../src/view/settings/store.js';
 
-afterEach(() => document.body.replaceChildren());
+/** What the menu hears as the editor's plane changes size. */
+let resized = (): void => undefined;
+beforeEach(() => {
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      constructor(callback: () => void) {
+        resized = callback;
+      }
+      observe() {}
+      disconnect() {}
+    },
+  );
+});
+afterEach(() => {
+  document.body.replaceChildren();
+  vi.unstubAllGlobals();
+});
 
 /** The menu over a page whose one control held the keyboard, logging what it asked of the editor. */
 async function openedMenu() {
@@ -14,9 +31,10 @@ async function openedMenu() {
   const editor = document.body.appendChild(document.createElement('button'));
   const gear = document.body.appendChild(document.createElement('button'));
   editor.focus();
+  const hud = { element: document.createElement('div'), scale: 1 };
   const menu = createEditorMenu({
     words: words.shell.menu,
-    scale: () => 1,
+    hud: { element: hud.element, currentScale: () => hud.scale },
     settings: {
       current: defaultSettings,
       update: async () => true,
@@ -30,7 +48,7 @@ async function openedMenu() {
     holdMap: (held) => asked.push(held ? 'map held' : 'map free'),
     home: () => gear,
   });
-  return { menu, asked, editor, gear };
+  return { menu, asked, editor, gear, hud };
 }
 const pressEscape = (): void => {
   document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
@@ -75,6 +93,18 @@ describe('the editor’s menu', () => {
     expect([menu.isOpen(), asked.at(-1)]).toEqual([true, 'settings left']);
     pressEscape();
     expect(menu.isOpen()).toBe(false);
+  });
+
+  it('follows the editor’s interface scale while open and leaves a bug report open over it awake', async () => {
+    const { menu, hud } = await openedMenu();
+    const report = document.body.appendChild(document.createElement('div'));
+    report.className = 'on-report';
+    menu.open();
+    action('Ustawienia')?.click();
+    hud.scale = 1.5;
+    resized();
+    const plane = document.querySelector<HTMLElement>('.editor-menu');
+    expect([plane?.style.getPropertyValue('--hud-scale'), report.inert === true]).toEqual(['1.5', false]);
   });
 
   it('gives the keyboard to the gear on closing where the page held it before', async () => {

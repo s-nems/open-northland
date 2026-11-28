@@ -1182,7 +1182,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
   });
   const menu = createEditorMenu({
     words: shell.menu,
-    scale: () => root.currentScale(),
+    hud: root,
     settings: settings.store,
     subset: editorSettingsSubset(shell.menu.settingsNote),
     settingsLeft() {

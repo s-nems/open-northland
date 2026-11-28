@@ -1,19 +1,18 @@
 import { downloadDiagnosticsBundle, downloadTraceFile, isTraceRecording } from '../../../diag/index.js';
-import { isReportDialog } from '../../../diag/report/dialog.js';
 import { openBugReportForm } from '../../../diag/report/flow.js';
 import { messages } from '../../../i18n/index.js';
-import { dismissOnBackdropClick } from '../../../view/backdrop-dismiss.js';
 import type { GameSettingsRuntime } from '../../../view/runtime/game-settings.js';
 import type { SaveLoadSession } from '../../../view/runtime/save-load/index.js';
 import type { MenuSettings } from '../../../view/settings/store.js';
 import { GLYPH } from '../icons.js';
 import { type ReplayOffer, replayQuestion } from '../match-result.js';
-import { createHudPlane, type HudPlane } from '../root.js';
+import type { HudPlane } from '../root.js';
 import type { MenuPageView } from '../save-window/frame.js';
 import { createLoadWindow } from '../save-window/load-window.js';
 import { createSaveWindow } from '../save-window/save-window.js';
 import { createHudWindow } from '../window.js';
 import { createSystemConfirm } from './confirm.js';
+import { createSystemModal } from './modal.js';
 import { createSystemSettings } from './settings.js';
 
 export type SystemMenuPage = 'save' | 'load';
@@ -51,13 +50,19 @@ export function createSystemMenu(deps: SystemMenuDeps): SystemMenu {
   const scope = new AbortController();
   const copy = messages().hud;
   const text = copy.systemMenuDetails;
-  const backdrop = document.createElement('div');
-  backdrop.className = 'on-system-backdrop';
-  backdrop.hidden = true;
-  const scale = deps.hud.currentScale;
-  const plane = createHudPlane(scale());
-  plane.element.classList.add('on-system-plane');
-  backdrop.append(plane.element);
+  const modal = createSystemModal({
+    hud: deps.hud,
+    panel: () => activePanel,
+    escape() {
+      if (confirm.isOpen()) confirm.cancel();
+      else if (activePanel !== frame.element) showMenu();
+      else hide();
+    },
+    dismiss: () => hide(),
+    resized: () => settingsPanel.refresh(),
+    signal: scope.signal,
+  });
+  const { plane } = modal;
   const frame = createHudWindow(plane.element, {
     title: copy.systemMenu,
     subtitle: deps.pauseStopsClock === false ? text.multiplayer : text.paused,
@@ -70,11 +75,9 @@ export function createSystemMenu(deps: SystemMenuDeps): SystemMenu {
   frame.element.setAttribute('role', 'dialog');
   frame.element.setAttribute('aria-modal', 'true');
   const confirm = createSystemConfirm(plane.element);
-  let previousFocus: Element | null = null;
   let returnFocus: HTMLButtonElement | null = null;
   let activePanel: HTMLElement = frame.element;
   let onClosed: (() => void) | null = null;
-  const inert = new Map<HTMLElement, boolean>();
   const pages: MenuPageView[] = [];
   const hidePanels = (): void => {
     for (const page of pages) page.close();
@@ -86,15 +89,12 @@ export function createSystemMenu(deps: SystemMenuDeps): SystemMenu {
     (returnFocus ?? resume).focus();
   };
   const hide = (): void => {
-    if (backdrop.hidden) return;
+    if (!modal.isOpen()) return;
     confirm.cancel();
     hidePanels();
-    backdrop.hidden = true;
     deps.setCameraSuspended(false);
     deps.saveLoad.releaseForcedPause();
-    for (const [element, prior] of inert) element.inert = prior;
-    inert.clear();
-    if (previousFocus instanceof HTMLElement && previousFocus.isConnected) previousFocus.focus();
+    modal.close();
     const closed = onClosed;
     onClosed = null;
     closed?.();
@@ -109,9 +109,6 @@ export function createSystemMenu(deps: SystemMenuDeps): SystemMenu {
   };
   const savePanel = createSaveWindow({ ...pageDeps, settings: deps.settings });
   const loadPanel = createLoadWindow(pageDeps);
-  const syncScale = (): void => {
-    void plane.setUiScale(scale());
-  };
   const settingsPanel = createSystemSettings({
     plane: plane.element,
     settings: deps.settings,
@@ -247,72 +244,25 @@ export function createSystemMenu(deps: SystemMenuDeps): SystemMenu {
     frame.body.append(back, hint);
   }
   frame.body.append(exits, support);
-  document.body.append(backdrop);
   hidePanels();
-  dismissOnBackdropClick([backdrop], hide);
-  const onKey = (event: KeyboardEvent): void => {
-    if (backdrop.hidden) return;
-    event.stopPropagation();
-    if (event.key === 'Escape') {
-      event.preventDefault();
-      if (confirm.isOpen()) confirm.cancel();
-      else if (activePanel !== frame.element) showMenu();
-      else hide();
-    } else if (event.key === 'Tab') {
-      const panel = plane.element.querySelector('[role="alertdialog"]') ?? activePanel;
-      const focusable = [
-        ...panel.querySelectorAll<HTMLElement>(
-          'button:not(:disabled):not([tabindex="-1"]), input:not(:disabled), summary, [tabindex="0"]',
-        ),
-      ].filter((el) => el.closest('details:not([open])') === null || el.tagName === 'SUMMARY');
-      const first = focusable[0];
-      const last = focusable.at(-1);
-      if (event.shiftKey && (document.activeElement === first || !panel.contains(document.activeElement))) {
-        event.preventDefault();
-        last?.focus();
-      } else if (
-        !event.shiftKey &&
-        (document.activeElement === last || !panel.contains(document.activeElement))
-      ) {
-        event.preventDefault();
-        first?.focus();
-      }
-    }
-  };
-  document.addEventListener('keydown', onKey, { signal: scope.signal });
-  // Follow the committed HUD scale. Window resize fires before the game's viewport has settled.
-  const resize = new ResizeObserver(() => {
-    syncScale();
-    settingsPanel.refresh();
-  });
-  resize.observe(deps.hud.element);
   const show = (): void => {
-    previousFocus = document.activeElement;
-    for (const child of document.body.children) {
-      // An open bug report dialog stands above the menu and stays usable.
-      if (child instanceof HTMLElement && child !== backdrop && !isReportDialog(child)) {
-        inert.set(child, child.inert);
-        child.inert = true;
-      }
-    }
+    modal.open();
     deps.saveLoad.forcePause();
     deps.setCameraSuspended(true);
-    syncScale();
     if (surrender !== null) surrender.hidden = giveUp?.available() !== true;
-    backdrop.hidden = false;
     returnFocus = null;
     showMenu();
   };
   return {
-    isOpen: () => !backdrop.hidden,
+    isOpen: () => modal.isOpen(),
     toggle(): void {
-      if (backdrop.hidden) show();
-      else hide();
+      if (modal.isOpen()) hide();
+      else show();
     },
     close: hide,
     openPage(page, closed): void {
       if (page === 'load' && deps.canLoad === false) return;
-      if (backdrop.hidden) show();
+      if (!modal.isOpen()) show();
       if (closed !== undefined) onClosed = closed;
       showPanel(page === 'save' ? savePanel : loadPanel, page === 'save' ? save : load);
     },
@@ -320,8 +270,7 @@ export function createSystemMenu(deps: SystemMenuDeps): SystemMenu {
       onClosed = null;
       hide();
       scope.abort();
-      resize.disconnect();
-      backdrop.remove();
+      modal.dispose();
     },
   };
 }
