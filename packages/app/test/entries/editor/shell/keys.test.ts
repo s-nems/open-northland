@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import {
   type FieldTyping,
   gridWalk,
@@ -14,6 +14,9 @@ import { showStored, writeStored } from '../../../../src/entries/editor/shell/st
 
 /** Every field holds typing it has not committed. */
 const TYPING: FieldTyping = () => true;
+
+// A dialog a test appends stays out of the files that run after it.
+afterEach(() => document.body.replaceChildren());
 
 /** The answer for a keydown dispatched at `target`, so the event carries it as a browser's does. */
 function keyAt(
