@@ -23,10 +23,12 @@ const NOT_IN_FILE_NAMES = new Set(['<', '>', ':', '"', '/', '\\', '|', '?', '*']
 const CONTROL = /\p{Cc}/u;
 
 const allowed = (char: string): boolean => !CONTROL.test(char) && !NOT_IN_FILE_NAMES.has(char);
-/** Names Windows keeps for its devices, which it refuses as a file's name whatever its extension. */
-const DEVICE_NAMES = /^(con|prn|aux|nul|com[1-9]|lpt[1-9])$/i;
+/** Names Windows keeps for its devices, which it refuses as the part of a file's name before its first
+ *  dot, the ports with a digit or a superscript one. */
+const DEVICE_NAMES = /^(con|prn|aux|nul|com[0-9¹²³]|lpt[0-9¹²³])$/iu;
 /** What a device's name takes after it, so the file takes the name. */
 const DEVICE_SUFFIX = '_';
+const DOT = '.';
 
 /** The name a map's file is offered under: the map's name with what no file system takes left out,
  *  and the draft mark the game lists a draft by. */
@@ -39,7 +41,10 @@ export function mapFileName(name: string | null, draft: boolean, words: EditorMe
     .replace(/^[. ]+|[. ]+$/g, '');
   const pattern = draft ? words.draftName : words.name;
   const encoder = new TextEncoder();
-  const named = DEVICE_NAMES.test(kept) ? `${kept}${DEVICE_SUFFIX}` : kept;
+  // Windows reads the part before the first dot, its end spaces left off, as the device's name.
+  const dot = kept.indexOf(DOT);
+  const stem = (dot < 0 ? kept : kept.slice(0, dot)).trimEnd();
+  const named = DEVICE_NAMES.test(stem) ? `${stem}${DEVICE_SUFFIX}${kept.slice(stem.length)}` : kept;
   const chars = [...(named === '' ? words.unnamed : named)];
   let offered = formatMessage(pattern, { name: chars.join('') });
   while (encoder.encode(offered).length > MAX_FILE_NAME_BYTES && chars.length > 0) {
