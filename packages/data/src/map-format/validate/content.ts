@@ -3,6 +3,7 @@ import { mapModuleSlugs } from '../../map-modules/fit.js';
 import type { MapContentNames } from '../content-names.js';
 import type { MapDocuments } from '../files.js';
 import { type LineValue, storedIn } from '../lines.js';
+import { ofNoPeople } from '../script.js';
 import {
   type ContentNameKind,
   type FindingDocument,
@@ -155,7 +156,10 @@ export function contentNameRefusals(
     for (const [row, unit] of script.units.entries()) {
       const path = ['units', row];
       if (unit.kind === 'building') house([...path, 'house'], unit.house, unit.level);
-      if (unit.kind === 'person' || unit.kind === 'vehicle') name([...path, 'tribe'], 'tribe', unit.tribe);
+      // A man of no people holds no content name in his tribe and job.
+      const noPeople = unit.kind === 'person' && ofNoPeople(unit.tribe, unit.job);
+      if ((unit.kind === 'person' && !noPeople) || unit.kind === 'vehicle')
+        name([...path, 'tribe'], 'tribe', unit.tribe);
       if (unit.kind === 'animal') name([...path, 'species'], 'species', unit.species);
       if (unit.kind === 'vehicle') name([...path, 'vehicle'], 'vehicle', unit.vehicle);
       if (unit.kind === 'building' || unit.kind === 'vehicle') {
@@ -164,7 +168,7 @@ export function contentNameRefusals(
         }
       }
       if (unit.kind !== 'person') continue;
-      name([...path, 'job'], 'job', unit.job);
+      if (!noPeople) name([...path, 'job'], 'job', unit.job);
       name([...path, 'gathers'], 'good', unit.gathers);
       for (const [entry, { track }] of (unit.experience ?? []).entries()) {
         // A fight track is a number the content has no record for.

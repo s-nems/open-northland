@@ -107,6 +107,8 @@ export {
   LAST_FIGHT_TRACK,
   LOCK_LINE_KEYS,
   NO_GOAL_TEXT,
+  NO_PEOPLE_NAME,
+  ofNoPeople,
   type Place,
   type RawSection,
   RULE_REQUIREMENTS,

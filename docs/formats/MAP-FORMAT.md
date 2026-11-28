@@ -515,7 +515,10 @@ type Family =
 - `seat: 'wild'` on a building or person keeps a converted placement owned by player 20; the editor
   places buildings and people only for listed seats.
 - `house` is a `[GfxHouse]` EditName and `level` picks the building on its chain; `tribe`, `job`,
-  `species`, `vehicle`, `good` and `gathers` are IR slugs (`id`). A building's `level` counts from 0,
+  `species`, `vehicle`, `good` and `gathers` are IR slugs (`id`). A person whose `tribe` and `job` both
+  hold `'none'` is a man of no people: the game places him idle in tribe 0, draws him nowhere, and he
+  counts as an adult man of his seat, as the original places a `sethuman` whose names no table holds
+  ([MISSIONS.md](MISSIONS.md)). `'none'` in only one of the two refuses the map as a missing name. A building's `level` counts from 0,
   as `sethouse` writes it (5,389 of the corpus's 6,644 placed buildings are level 0). `track` is a
   `jobExperience` slug, or the number 71..78 of a fight track, which the IR has no record for: 226 of
   the corpus's 655 entries name 72, 73 or 75, and the game adds them to the person's own fight
@@ -1196,7 +1199,7 @@ form everywhere; no reader finishes a conversion another one started.
   seat's `unparsed`; a `not` condition keeps
   its first slot and an `either` its first two (1 line); placements the world build skips today
   (unresolved names, outside the map, a second building on an anchor) are dropped with an import
-  note; the `attach` slot column, which nothing reads, is dropped; a repeated `diplomacy` row with
+  note, except a `sethuman` of blank tribe and job names, stored as a man of no people; the `attach` slot column, which nothing reads, is dropped; a repeated `diplomacy` row with
   the same stance (5 rows) and a relation row repeated or written in the other order (54 rows) are
   stored once; an empty `debuginfo` (31 rules) gives no `label`; `nametribe` and `nametribeshort` for
   a seat the roster lacks (4 lines), which the game skips, are dropped; `mapguid` is not kept (two

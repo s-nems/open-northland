@@ -70,8 +70,9 @@ Any `sethuman` tribe or job name no table holds reads as id 0 the same way, and 
 as an adult man for the player-dead check. `oasis_o_plenty` relies on it: each seat's
 `sethuman <seat> " " " "` line places an unseen, invulnerable man by its headquarters that keeps the
 seat alive through the opening duel until the script swaps him for settlers. This build places only
-the blank shape, as an idle man of tribe 0 that no graphics draw; every other unresolved name is
-dropped (approximation).
+the blank shape, as an idle man of tribe 0 that no graphics draw; the importer stores him as a man of
+no people ([MAP-FORMAT.md](MAP-FORMAT.md) "Places, groups, units"), and every other unresolved name
+is dropped (approximation).
 
 Every parameter has a kind. A quoted name is resolved to an id for the kinds marked *name*; an
 integer token is accepted for any kind, including name kinds (corpus: `EnableHouse 0 "viking" 41`

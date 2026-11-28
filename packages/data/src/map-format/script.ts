@@ -39,6 +39,16 @@ const MAX_BUILDING_LEVEL = 255;
 export const FIRST_FIGHT_TRACK = 71;
 export const LAST_FIGHT_TRACK = 78;
 
+/** What a person unit's `tribe` and `job` both hold for a man of no people, whom the game places idle
+ *  and draws nowhere. Original behavior: a `sethuman` name no table holds reads as tribe 0 and job 0,
+ *  and such a man still counts as an adult man of his seat. */
+export const NO_PEOPLE_NAME = 'none';
+
+/** Whether a person of `tribe` and `job` is a man of no people ({@link NO_PEOPLE_NAME}). */
+export function ofNoPeople(tribe: string, job: string): boolean {
+  return tribe === NO_PEOPLE_NAME && job === NO_PEOPLE_NAME;
+}
+
 /** The `[playermisc]` line each field of a seat is read from and lowers to. */
 export const SEAT_LINE_KEYS = {
   name: 'nametribe',

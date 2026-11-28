@@ -1,3 +1,4 @@
+import { NO_PEOPLE_NAME } from '@open-northland/data/map-format';
 import { describe, expect, it } from 'vitest';
 import { liftIni } from '../support/script.js';
 
@@ -79,6 +80,31 @@ describe('units', () => {
     const lifted = liftIni(objects('sethuman 2 "byzantine" "soldier_spear_wooden" 4 4 0 0'));
     expect(lifted.document.units).toMatchObject([{ tribe: 'dragon', job: 'soldier_unarmed' }]);
     expect(lifted.report.changed).toEqual({ legacyUnit: 1 });
+  });
+
+  it('stores a settler of blank tribe and job names as a man of no people, and drops a half-blank one', () => {
+    const lifted = liftIni(
+      objects(
+        'sethuman 3 " " " " 4 4 7 8315',
+        'sethuman 3 " " "collector" 5 5 0 0',
+        'sethuman 3 "viking" "" 6 6 0 0',
+      ),
+    );
+    expect(lifted.document.units).toEqual([
+      {
+        id: 'u1',
+        kind: 'person',
+        hx: 4,
+        hy: 4,
+        seat: 3,
+        tribe: NO_PEOPLE_NAME,
+        job: NO_PEOPLE_NAME,
+        group: 'g1',
+        behaviour: 8315,
+      },
+    ]);
+    expect(lifted.report.dropped).toEqual({ unitNameUnresolved: 2 });
+    expect(lifted.report.changed).toEqual({});
   });
 
   it('leaves out the placements the world build skips, each with its reason', () => {

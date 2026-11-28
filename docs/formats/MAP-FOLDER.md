@@ -115,7 +115,7 @@ section, and nothing reads them. A seat's start comes from its placed units
 | `nameOfUnlistedSeat` | names a seat the roster lacks |
 | `repeatedRow` | is written again; the one the game keeps is stored |
 | `repeatedConditionSlot` | is a second computer condition for one slot; the game keeps the first |
-| `unitNameUnresolved` | places a unit whose name joins to no record |
+| `unitNameUnresolved` | places a unit whose name joins to no record, other than a settler of blank tribe and job names, stored as a man of no people |
 | `unitOffMap` | places a unit outside the map |
 | `buildingOnTakenNode` | places a building on a node an earlier building stands on |
 | `unitOfNoSeat` | places a vehicle or signpost of a player that is no seat |

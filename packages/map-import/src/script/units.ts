@@ -6,6 +6,7 @@ import {
   LAST_FIGHT_TRACK,
   MAX_LONG_LIST_ENTRIES,
   NAMED_SEAT_PLAYER,
+  NO_PEOPLE_NAME,
   Unit,
   type UnitId,
 } from '@open-northland/data/map-format';
@@ -42,13 +43,16 @@ class Dropped extends Error {
 
 const nodeKey = (hx: number, hy: number): string => `${hx},${hy}`;
 
+const isBlankName = (name: string): boolean => name.trim() === '';
+
 /**
  * A map's authored placements as units, in kind order: buildings, vehicles, people, animals,
  * signposts, each kind in source order. Units name each other by id where the source names a node:
  * a person's buildings and vehicle, a family's people, each the first unit placed on that node. A
  * placement the world build skips is left out: a name that joins to no record, a node off the map,
  * a second building on a node, a vehicle or signpost of no seat. A settler the content plays as
- * another tribe and trade is stored as that one.
+ * another tribe and trade is stored as that one, and one of blank tribe and job names as a man of no
+ * people (`NO_PEOPLE_NAME`), the one unresolved shape the world build places.
  */
 export function liftUnits(
   context: UnitContext,
@@ -79,6 +83,15 @@ export function liftUnits(
   const named = <Name>(name: Name | undefined): Name => {
     if (name === undefined) throw new Dropped('unitNameUnresolved');
     return name;
+  };
+  /** The tribe and trade a settler of names `tribe` and `job` is stored as. */
+  const playedAs = (tribe: string, job: string): { readonly tribe: string; readonly job: string } => {
+    if (isBlankName(tribe) && isBlankName(job)) return { tribe: NO_PEOPLE_NAME, job: NO_PEOPLE_NAME };
+    const authoredJob = named(names.job.named(job));
+    const authoredTribe = named(names.placedTribe.named(tribe));
+    const played = names.unit(authoredTribe, authoredJob);
+    if (played.tribe !== authoredTribe.slug || played.job !== authoredJob.slug) tally.changed('legacyUnit');
+    return played;
   };
   const group = (kind: GroupKind, number: number | undefined): { readonly group?: GroupId } => {
     if (number === undefined || number === 0) return {};
@@ -164,10 +177,7 @@ export function liftUnits(
   for (const h of entities?.humans ?? []) {
     const id = place('person', () => {
       const node = placed(h.hx, h.hy);
-      const authoredJob = named(names.job.named(h.role));
-      const authoredTribe = named(names.placedTribe.named(h.tribe));
-      const played = names.unit(authoredTribe, authoredJob);
-      if (played.tribe !== authoredTribe.slug || played.job !== authoredJob.slug) tally.changed('legacyUnit');
+      const played = playedAs(h.tribe, h.role);
       const gathers = h.producedGood === undefined ? undefined : names.good.named(h.producedGood)?.slug;
       if (h.producedGood !== undefined && gathers === undefined) tally.dropped('unitDetailUnresolved');
       const attachedTo = (h.attach ?? []).flatMap((anchor) => {

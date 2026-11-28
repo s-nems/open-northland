@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { encodeLane } from '../../../src/map-format/lanes.js';
+import { NO_PEOPLE_NAME } from '../../../src/map-format/script.js';
 import { validateMap } from '../../../src/map-format/validate/validate.js';
 import { computerSeat } from '../computer-seat.js';
 import {
@@ -126,6 +127,14 @@ describe('content name stage', () => {
       'contentNames.missing @ script computer.0.conditions.1.houseType',
       'contentNames.missing @ script computer.0.tasks.0.job',
     ]);
+  });
+
+  it('takes a man of no people, both names reserved, and refuses one of them alone', () => {
+    const units = [
+      { ...PERSON, tribe: NO_PEOPLE_NAME, job: NO_PEOPLE_NAME },
+      { ...PERSON, id: 'u2', tribe: NO_PEOPLE_NAME },
+    ];
+    expect(refused({ units })).toEqual(['contentNames.missing @ script units.1.tribe']);
   });
 
   it('checks the names a typed line holds, a house with the level beside it, and leaves a raw line alone', () => {

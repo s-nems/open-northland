@@ -8,12 +8,9 @@ import {
   NO_PEOPLE_TRIBE,
   type TerrainEntities,
 } from '@open-northland/data';
+import { ofNoPeople } from '@open-northland/data/map-format';
 import { components, type TerrainMap } from '@open-northland/sim';
 import { JOB_IDLE } from '../../catalog/jobs.js';
-
-function isBlankName(name: string): boolean {
-  return name.trim() === '';
-}
 
 function anchorKey(hx: number, hy: number): string {
   return `${hx},${hy}`;
@@ -233,10 +230,10 @@ export function resolveAuthoredPlacements(
     else recipes.push(recipe);
   }
   for (const h of entities.humans) {
-    // A blank tribe and job is a map's hidden man; any other unknown name is dropped (docs/formats/MISSIONS.md).
-    const placeholder = isBlankName(h.tribe) && isBlankName(h.role);
-    const jobType = placeholder ? JOB_IDLE : joins.job(h.role);
-    const tribe = placeholder ? NO_PEOPLE_TRIBE : joins.tribe(h.tribe);
+    // A man of no people stands idle in tribe 0; any other unknown name is dropped (docs/formats/MISSIONS.md).
+    const noPeople = ofNoPeople(h.tribe, h.role);
+    const jobType = noPeople ? JOB_IDLE : joins.job(h.role);
+    const tribe = noPeople ? NO_PEOPLE_TRIBE : joins.tribe(h.tribe);
     if (jobType === undefined || tribe === undefined || !inBounds(h.hx, h.hy)) {
       skipped++;
       continue;

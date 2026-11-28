@@ -1,4 +1,5 @@
 import type { AuthoredJoinRows } from '@open-northland/data';
+import { NO_PEOPLE_NAME } from '@open-northland/data/map-format';
 import { describe, expect, it } from 'vitest';
 import { resolveAuthoredPlacements } from '../../../src/game/world/index.js';
 import { AUTHORED_ENTITIES, AUTHORED_ROWS, WILD_ANIMAL_PLAYER } from '../../support/authored-entities.js';
@@ -379,11 +380,22 @@ describe('resolveAuthoredPlacements', () => {
     ]);
   });
 
-  it('places a blank-named human as an idle man of no tribe, and still drops other unknown names', () => {
+  it('places a man of no people as an idle man of tribe 0, and still drops other unknown names', () => {
     const entities = {
       buildings: [],
       humans: [
-        { tribe: ' ', role: ' ', player: 0, hx: 3, hy: 5, missionId: 7, behaviourFlags: 8315 },
+        {
+          tribe: NO_PEOPLE_NAME,
+          role: NO_PEOPLE_NAME,
+          player: 0,
+          hx: 3,
+          hy: 5,
+          missionId: 7,
+          behaviourFlags: 8315,
+        },
+        // Blank names are the importer's to read; the world build joins only stored names.
+        { tribe: ' ', role: ' ', player: 0, hx: 2, hy: 5 },
+        { tribe: NO_PEOPLE_NAME, role: 'carpenter', player: 0, hx: 6, hy: 5 },
         { tribe: 'civilist', role: '148', player: 0, hx: 4, hy: 5 },
         { tribe: 'viking', role: 'carpenter', player: 0, hx: 5, hy: 5 },
       ],
@@ -393,7 +405,7 @@ describe('resolveAuthoredPlacements', () => {
     expect(placements).toEqual([
       { kind: 'human', jobType: 0, tribe: 0, x: 3, y: 5, owner: 0, missionId: 7, behaviourFlags: 8315 },
     ]);
-    expect(skipped).toBe(2);
+    expect(skipped).toBe(4);
   });
 
   it('drops an attachment whose anchor carries no placed building', () => {
