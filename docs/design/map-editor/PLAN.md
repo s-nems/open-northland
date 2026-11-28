@@ -634,6 +634,10 @@ where it misses its target.
 Goal: rebase, run every gate in "Definition of done", one independent review per milestone diff,
 report to the owner. No merge without the owner's go.
 - Verify: the gates' outputs and the reviews in the report.
+- From M1-09: the importer now reads a map folder's UTF-8 script files as UTF-8, which changes 136
+  rule labels of the generated content while `IR_VERSION` stays 103, so checkouts and the catalogue
+  API's stored conversions keep the old labels; the final rebase must end with an `IR_VERSION` above
+  both `main`'s and this branch's and a fresh content build.
 - From M10-05: the document moves of "Definition of done" are this package's, in one commit after the
   v1 fixture landed: FORMAT.md becomes `docs/formats/MAP-FORMAT.md` (without "Unknowns", "Choices" and
   the engine work list), with every path that cites it corrected in code comments, MAP-FOLDER.md, the
