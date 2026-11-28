@@ -19,7 +19,7 @@ export const check = {
     },
     warning: {
       title: 'Zu prüfen',
-      note: 'Das Spiel lädt die Karte. Wenn es so sein soll, markiere den Hinweis als gewollt.',
+      note: 'Das Spiel lädt die Karte. Wenn es so sein soll, markiere den Hinweis als „So gewollt“.',
     },
     todo: {
       title: 'Vor dem ersten Spiel zu tun',
@@ -27,19 +27,19 @@ export const check = {
     },
     intended: {
       title: 'Gewollt',
-      note: 'Sie zählen nicht als Hinweise. Die Markierung wird in der Karte gespeichert.',
+      note: 'Sie zählen nicht als Hinweise. Der Vermerk wird in der Karte gespeichert.',
     },
   },
   sectionLabel: '{title}: {count}',
-  stage: 'Schritt {stage}',
+  stage: 'Arbeitsschritt {stage}',
   intended: 'So gewollt',
   intendedAll: 'So gewollt (alle)',
   intendedTip: 'Bleibt abgeblendet in der Liste und zählt nicht mehr als Hinweis',
   intendedAllTip:
     'Markiert alle diese Hinweise auf einmal. Sie bleiben abgeblendet in der Liste und zählen nicht mehr als Hinweise',
-  unmark: 'Markierung aufheben',
-  unmarkAll: 'Markierungen aufheben (alle)',
-  showEach: 'Jeden zeigen ({count})',
+  unmark: 'Vermerk aufheben',
+  unmarkAll: 'Vermerke aufheben (alle)',
+  showEach: 'Alle einzeln zeigen ({count})',
   foldEach: 'Liste einklappen',
   clear: 'Nichts zu beheben. Die Karte ist spielbereit.',
   trail: 'Prüfung {at} von {count}',
@@ -52,9 +52,9 @@ export const check = {
   foot: {
     note: 'Eine Datei mit der Karte, um sie jemandem zu schicken oder als Kopie aufzubewahren. In einem Raum musst du sie nicht schicken: Der Raum gibt die Karte selbst an die Spieler weiter.',
     draftNote: {
-      one: 'Das Speichern in eine Datei klappt immer. Jetzt entsteht ein Entwurf: Der Editor öffnet ihn, und das Spiel zeigt ihn in der Liste ausgegraut mit dem Grund, denn {count} Problem verhindert das Spielen.',
-      few: 'Das Speichern in eine Datei klappt immer. Jetzt entsteht ein Entwurf: Der Editor öffnet ihn, und das Spiel zeigt ihn in der Liste ausgegraut mit dem Grund, denn {count} Probleme verhindern das Spielen.',
-      many: 'Das Speichern in eine Datei klappt immer. Jetzt entsteht ein Entwurf: Der Editor öffnet ihn, und das Spiel zeigt ihn in der Liste ausgegraut mit dem Grund, denn {count} Probleme verhindern das Spielen.',
+      one: 'Das Speichern in eine Datei klappt immer. Jetzt entsteht ein Entwurf: Der Editor öffnet ihn, und das Spiel zeigt ihn in der Liste ausgegraut mit dem Grund, denn {count} Problem verhindert das Spiel.',
+      few: 'Das Speichern in eine Datei klappt immer. Jetzt entsteht ein Entwurf: Der Editor öffnet ihn, und das Spiel zeigt ihn in der Liste ausgegraut mit dem Grund, denn {count} Probleme verhindern das Spiel.',
+      many: 'Das Speichern in eine Datei klappt immer. Jetzt entsteht ein Entwurf: Der Editor öffnet ihn, und das Spiel zeigt ihn in der Liste ausgegraut mit dem Grund, denn {count} Probleme verhindern das Spiel.',
     },
     save: 'In Datei speichern',
     saveDraft: 'In Datei speichern (Entwurf)',
@@ -62,10 +62,10 @@ export const check = {
   },
   steps: {
     intended: 'als „So gewollt“ markiert',
-    unmarked: 'Markierung „So gewollt“ entfernt',
+    unmarked: 'Vermerk „So gewollt“ entfernt',
   },
   intendedFull:
-    'Die Karte fasst keine weiteren Markierungen „So gewollt“. Entferne eine, um eine neue zu setzen.',
+    'Die Karte fasst keine weiteren Vermerke „So gewollt“. Entferne einen, um einen neuen zu setzen.',
   moreLinks: 'Und {count} weitere: Geh sie mit F8 oder „Nächstes“ durch.',
   notRun:
     'Die Prüfung, ob das Spiel die Karte lädt, ist nicht gelaufen. Die Liste zeigt, was der Editor selbst geprüft hat; nach der nächsten Änderung versucht er es erneut.',
@@ -90,7 +90,7 @@ export const check = {
     players: 'Spieler öffnen',
     unit: 'Auf der Karte zeigen',
     text: 'Text zeigen',
-    page: 'Briefingseite öffnen',
+    page: 'Einleitungsseite öffnen',
     missingTexts: 'Fehlende Texte zeigen',
     description: 'Beschreibung schreiben',
     file: 'Datei zeigen',
@@ -98,7 +98,7 @@ export const check = {
     ending: 'Festlegen, wie das Spiel endet',
     addon: {
       siege: '„Belagerung“ öffnen',
-      gearSchedule: '„Ausrüstung im Lauf der Zeit“ öffnen',
+      gearSchedule: '„Ausrüstungslieferungen“ öffnen',
       heroes: '„Helden“ öffnen',
       deathDrops: '„Keine Beute von Gefallenen“ öffnen',
       demobilizedStart: '„Start ohne Heer“ öffnen',
@@ -112,7 +112,7 @@ export const check = {
       unlistedSeat:
         'Die Karte nennt Spieler {seat}, den es auf ihr nicht gibt. Das Spiel übergeht alles, was ihn betrifft.',
       addPlayers: 'Spieler hinzufügen: Auf dieser Karte spielt noch niemand.',
-      placeStarts: 'Startpunkte der Spieler setzen: wo jeder mit seinem Hauptquartier beginnt.',
+      placeStarts: 'Starts der Spieler setzen: wo jeder mit seinem Hauptquartier beginnt.',
       subMapWithoutPlayers: {
         one: '{count} Unterkarte hat noch keine Spieler: Füge die hinzu, die auf ihr spielen sollen.',
         few: '{count} Unterkarten haben noch keine Spieler: Füge die hinzu, die auf ihnen spielen sollen.',
@@ -124,9 +124,9 @@ export const check = {
         many: '{count} vom Computer gesteuerte Spieler haben keine Einheit, und keine Regel nennt sie: Sie tun im Spiel nichts.',
       },
       noHeadquarters: {
-        one: '{count} Spieler, den ein Mensch nehmen kann, hat im Gefecht Einheiten, aber kein Hauptquartier, von dem ein Spiel meist beginnt.',
-        few: '{count} Spieler, die ein Mensch nehmen kann, haben im Gefecht Einheiten, aber kein Hauptquartier, von dem ein Spiel meist beginnt.',
-        many: '{count} Spieler, die ein Mensch nehmen kann, haben im Gefecht Einheiten, aber kein Hauptquartier, von dem ein Spiel meist beginnt.',
+        one: '{count} Spieler, den ein Mensch nehmen kann, hat im Gefecht Einheiten, aber kein Hauptquartier, mit dem ein Spiel gewöhnlich beginnt.',
+        few: '{count} Spieler, die ein Mensch nehmen kann, haben im Gefecht Einheiten, aber kein Hauptquartier, mit dem ein Spiel gewöhnlich beginnt.',
+        many: '{count} Spieler, die ein Mensch nehmen kann, haben im Gefecht Einheiten, aber kein Hauptquartier, mit dem ein Spiel gewöhnlich beginnt.',
       },
       closedWithUnits:
         'Spieler {seat} ({seatName}) ist geschlossen, hat aber Einheiten auf der Karte ({units}). Nichts davon erscheint im Spiel.',
@@ -145,14 +145,14 @@ export const check = {
         many: 'Im Plan von Spieler {seat} ({seatName}) kamen {count} Zeilen unverändert aus dem Original: Der Editor zeigt und ändert sie nicht.',
       },
       startApart: {
-        one: '{count} Startpunkt liegt auf einem anderen Land als die meisten: Seine Leute können die anderen nicht zu Fuß erreichen.',
-        few: '{count} Startpunkte liegen auf einem anderen Land als die meisten: Ihre Leute können die anderen nicht zu Fuß erreichen.',
-        many: '{count} Startpunkte liegen auf einem anderen Land als die meisten: Ihre Leute können die anderen nicht zu Fuß erreichen.',
+        one: '{count} Start liegt auf einem anderen Land als die meisten: Seine Leute können die anderen nicht zu Fuß erreichen.',
+        few: '{count} Starts liegen auf einem anderen Land als die meisten: Ihre Leute können die anderen nicht zu Fuß erreichen.',
+        many: '{count} Starts liegen auf einem anderen Land als die meisten: Ihre Leute können die anderen nicht zu Fuß erreichen.',
       },
       startOnScrap: {
-        one: '{count} Startpunkt steht auf einem Fetzen Land, von dem niemand irgendwohin gehen kann.',
-        few: '{count} Startpunkte stehen auf Fetzen Land, von denen niemand irgendwohin gehen kann.',
-        many: '{count} Startpunkte stehen auf Fetzen Land, von denen niemand irgendwohin gehen kann.',
+        one: '{count} Start steht auf einem kleinen Stück Land, von dem aus niemand irgendwohin gehen kann.',
+        few: '{count} Starts stehen auf kleinen Stücken Land, von denen aus niemand irgendwohin gehen kann.',
+        many: '{count} Starts stehen auf kleinen Stücken Land, von denen aus niemand irgendwohin gehen kann.',
       },
     },
     rules: {
@@ -167,9 +167,9 @@ export const check = {
         many: '{count} Regelaktionen sind so geschrieben, dass das Spiel sie nicht versteht. Das Spiel tut damit nichts.',
       },
       repeatWithoutPause: {
-        one: '{count} Regel wiederholt sich ohne eigene Pause und wirkt daher alle paar Sekunden, solange ihre Bedingungen erfüllt sind.',
-        few: '{count} Regeln wiederholen sich ohne eigene Pause und wirken daher alle paar Sekunden, solange ihre Bedingungen erfüllt sind.',
-        many: '{count} Regeln wiederholen sich ohne eigene Pause und wirken daher alle paar Sekunden, solange ihre Bedingungen erfüllt sind.',
+        one: '{count} Regel wiederholt sich ohne eigene Pause und greift daher alle paar Sekunden, solange ihre Bedingungen erfüllt sind.',
+        few: '{count} Regeln wiederholen sich ohne eigene Pause und greifen daher alle paar Sekunden, solange ihre Bedingungen erfüllt sind.',
+        many: '{count} Regeln wiederholen sich ohne eigene Pause und greifen daher alle paar Sekunden, solange ihre Bedingungen erfüllt sind.',
       },
       wildSeatUnread: {
         one: 'In {count} Regelzeile steht „wild“ dort, wo das Spiel nur die Spieler der Karte liest: Diese Zeile bewirkt nichts.',
@@ -191,7 +191,7 @@ export const check = {
       noWayToWin:
         'Keine Regel, die das Spiel ausführt, bringt einen Sieg: Das Spiel lädt die Karte, aber niemand kann sie gewinnen.',
       endingWaiting:
-        'Das Spielende wartet auf Spieler: Seine Regel entsteht, sobald die Karte einen menschlichen Spieler und einen Gegenüber hat.',
+        'Das Spielende wartet auf Spieler: Seine Regel entsteht, sobald die Karte einen menschlichen Spieler und einen Gegner hat.',
       endingOutdated:
         'Die Regeln des Spielendes wurden für eine andere Kartenart oder andere Spieler geschrieben, als diese Karte jetzt hat: Wähle das Spielende neu.',
       neverSwitchedOn: {
@@ -260,11 +260,11 @@ export const check = {
     },
     terrain: {
       unknownMaterial:
-        'Die Karte nennt den Boden „{name}“, den diese Spielversion nicht kennt: Der Editor wählt dafür keine Muster und Übergänge.',
+        'Die Karte nennt den Untergrund „{name}“, den diese Spielversion nicht kennt: Der Editor wählt dafür keine Muster und Übergänge.',
       unknownPattern:
-        'Die Karte nutzt das Bodenmuster „{name}“, das diese Spielversion nicht kennt: Das Spiel zeigt diese Felder anders, und man läuft darüber wie über gewöhnliches Land.',
+        'Die Karte nutzt das Untergrundmuster „{name}“, das diese Spielversion nicht kennt: Das Spiel zeigt diese Felder anders, und man läuft darüber wie über gewöhnliches Land.',
       unknownTransition:
-        'Die Karte nutzt den Bodenübergang „{name}“, den diese Spielversion nicht kennt: Das Spiel zeichnet ihn nicht.',
+        'Die Karte nutzt den Untergrundübergang „{name}“, den diese Spielversion nicht kennt: Das Spiel zeichnet ihn nicht.',
     },
     objects: {
       unknownObjectType:
@@ -275,16 +275,16 @@ export const check = {
         many: '{count} Fischschwärme liegen außerhalb des Wassers: Kein Fischer fängt sie.',
       },
       unitOffLand: {
-        one: '{count} Einheit steht auf Wasser oder auf Boden, den niemand begehen kann: Sie bleibt im Spiel stecken.',
-        few: '{count} Einheiten stehen auf Wasser oder auf Boden, den niemand begehen kann: Sie bleiben im Spiel stecken.',
-        many: '{count} Einheiten stehen auf Wasser oder auf Boden, den niemand begehen kann: Sie bleiben im Spiel stecken.',
+        one: '{count} Einheit steht auf Wasser oder auf Gelände, das niemand begehen kann: Sie bleibt im Spiel stecken.',
+        few: '{count} Einheiten stehen auf Wasser oder auf Gelände, das niemand begehen kann: Sie bleiben im Spiel stecken.',
+        many: '{count} Einheiten stehen auf Wasser oder auf Gelände, das niemand begehen kann: Sie bleiben im Spiel stecken.',
       },
     },
     check: {
       staleMark: {
-        one: '{count} Markierung „So gewollt“ betrifft etwas, das es auf der Karte nicht mehr gibt: Sie markiert nichts.',
-        few: '{count} Markierungen „So gewollt“ betreffen etwas, das es auf der Karte nicht mehr gibt: Sie markieren nichts.',
-        many: '{count} Markierungen „So gewollt“ betreffen etwas, das es auf der Karte nicht mehr gibt: Sie markieren nichts.',
+        one: '{count} Vermerk „So gewollt“ betrifft etwas, das es auf der Karte nicht mehr gibt: Er gilt für nichts.',
+        few: '{count} Vermerke „So gewollt“ betreffen etwas, das es auf der Karte nicht mehr gibt: Sie gelten für nichts.',
+        many: '{count} Vermerke „So gewollt“ betreffen etwas, das es auf der Karte nicht mehr gibt: Sie gelten für nichts.',
       },
     },
     blocks: {
@@ -301,7 +301,7 @@ export const check = {
     },
   },
   conversion: {
-    noScript: 'Die Karte hat kein Skript: keine Spieler, Gebäude, Leute und Regeln.',
+    noScript: 'Die Karte hat kein Skript: keine Spieler, Gebäude, Leute oder Regeln.',
     noTexts: 'Die Karte hat keine Texte: keine Beschreibung, keine Regeltexte und keine Einleitungsseiten.',
     keptAsText:
       'Als Text gespeicherte Regelzeilen, weil der Editor sie nicht versteht (das Spiel liest sie wie bisher): {count}.',
