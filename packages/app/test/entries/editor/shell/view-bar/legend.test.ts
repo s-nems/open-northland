@@ -6,10 +6,10 @@ import {
   HEIGHT_NUMBERS_FROM_ZOOM,
   HEX_MARKS_FROM_ZOOM,
   type ViewLayerId,
-} from '../../../../src/entries/editor/layers/catalogue.js';
-import type { HeightRange } from '../../../../src/entries/editor/layers/land-heights.js';
-import { createLegend } from '../../../../src/entries/editor/shell/legend.js';
-import { loadEditorMessages } from '../../../../src/i18n/editor/index.js';
+} from '../../../../../src/entries/editor/layers/catalogue.js';
+import type { HeightRange } from '../../../../../src/entries/editor/layers/land-heights.js';
+import { createLegend } from '../../../../../src/entries/editor/shell/view-bar/legend.js';
+import { loadEditorMessages } from '../../../../../src/i18n/editor/index.js';
 
 /** A ResizeObserver the test resizes by hand. */
 const resized: (() => void)[] = [];

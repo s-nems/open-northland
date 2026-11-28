@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { ViewLayerId } from '../../../../src/entries/editor/layers/catalogue.js';
-import { createViewBar } from '../../../../src/entries/editor/shell/view-bar.js';
-import { loadEditorMessages } from '../../../../src/i18n/editor/index.js';
-import { focusArrivesBy, pressOnFocus } from '../../../support/keyboard-focus.js';
+import type { ViewLayerId } from '../../../../../src/entries/editor/layers/catalogue.js';
+import { createViewBar } from '../../../../../src/entries/editor/shell/view-bar/bar.js';
+import { loadEditorMessages } from '../../../../../src/i18n/editor/index.js';
+import { focusArrivesBy, pressOnFocus } from '../../../../support/keyboard-focus.js';
 
 /** A ResizeObserver the test resizes by hand. */
 const resized: (() => void)[] = [];

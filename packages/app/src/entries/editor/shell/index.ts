@@ -120,7 +120,7 @@ import { createStatusBar } from './status-bar.js';
 import { createToasts } from './toast.js';
 import { createTopBar } from './top-bar.js';
 import { createTrail, type TrailEntry } from './trail.js';
-import { createViewBar } from './view-bar.js';
+import { createViewBar } from './view-bar/bar.js';
 import './shell.css';
 
 /** The key a held Space is, as the camera reads it. */

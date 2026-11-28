@@ -1,18 +1,18 @@
-import { button, element, setAttribute, setTip, write } from '../../../hud/dom/parts/dom.js';
-import type { EditorMessages } from '../../../i18n/editor/index.js';
-import { bcp47Tag, formatMessage } from '../../../i18n/index.js';
+import { button, element, setAttribute, setTip, write } from '../../../../hud/dom/parts/dom.js';
+import type { EditorMessages } from '../../../../i18n/editor/index.js';
+import { bcp47Tag, formatMessage } from '../../../../i18n/index.js';
 import {
   DRAWS_FROM_ZOOM,
   GROUND_WASH_PARTNER,
   type LegendSign,
   VIEW_LAYERS,
   type ViewLayerId,
-} from '../layers/catalogue.js';
-import type { HeightRange } from '../layers/land-heights.js';
+} from '../../layers/catalogue.js';
+import type { HeightRange } from '../../layers/land-heights.js';
+import { FLAT_VIEW_LETTER, keyboardFocusWithin } from '../keys.js';
+import { createPopover, type Popover } from '../popover.js';
 import { LAYER_GLYPH, LAYERS_GLYPH } from './glyphs.js';
-import { FLAT_VIEW_LETTER, keyboardFocusWithin } from './keys.js';
 import { createLegend } from './legend.js';
-import { createPopover, type Popover } from './popover.js';
 
 const STEP_KEYS: Readonly<Record<string, 1 | -1>> = { ArrowRight: 1, ArrowLeft: -1 };
 

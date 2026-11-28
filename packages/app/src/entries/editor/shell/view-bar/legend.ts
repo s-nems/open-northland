@@ -1,7 +1,7 @@
 import { MIN_START_GAP_HEXES } from '@open-northland/editor/players';
-import { button, element, setAttribute, setHidden, setTip, write } from '../../../hud/dom/parts/dom.js';
-import type { EditorMessages } from '../../../i18n/editor/index.js';
-import { bcp47Tag, formatMessage } from '../../../i18n/index.js';
+import { button, element, setAttribute, setHidden, setTip, write } from '../../../../hud/dom/parts/dom.js';
+import type { EditorMessages } from '../../../../i18n/editor/index.js';
+import { bcp47Tag, formatMessage } from '../../../../i18n/index.js';
 import {
   DRAWS_FROM_ZOOM,
   HEIGHT_RAMP,
@@ -12,8 +12,8 @@ import {
   VIEW_LAYERS,
   type ViewLayerId,
   type Wash,
-} from '../layers/catalogue.js';
-import type { HeightRange } from '../layers/land-heights.js';
+} from '../../layers/catalogue.js';
+import type { HeightRange } from '../../layers/land-heights.js';
 
 const RED_SHIFT = 16;
 const GREEN_SHIFT = 8;

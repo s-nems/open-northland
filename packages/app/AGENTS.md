@@ -242,7 +242,8 @@ world, then apply the recorded command log to the stored tick.
 Group code by user-facing concern, one feature folder each:
 
 - `entries/`: URL modes; a mode with parts is a folder (`anim/`, `scene/`, `sound/`, `main-menu/`);
-- `entries/editor/`: the map editor over `packages/editor`: `shell/` (frame, bars, popovers, keys),
+- `entries/editor/`: the map editor over `packages/editor`: `shell/` (frame, bars, popovers, keys; its
+  `view-bar/` the view layers' toggles, their list and the legend),
   `stages/<stage>/` (each stage's panels and tools), `view/` (the drawn map and the world it builds),
   `layers/`, `marks/` and `brush/` (what a stage draws over the map), `controls/` and `units/`
   (form parts the stages share), `check/`, `save/`, `library/`, `first-screen/`, `map-file/`,
