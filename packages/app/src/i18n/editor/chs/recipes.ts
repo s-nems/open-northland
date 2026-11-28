@@ -84,7 +84,7 @@ export const recipes = {
     sameSeat: '遇到的一方和被遇到的一方必须是两名不同的玩家。',
     who: '谁抵达',
     anyone: '{seat}的任何人',
-    someone: '群组 {group} 中的某人',
+    someone: '群组 {group}中的某人',
     area: '去往哪里',
     areaProposed: '目的地',
     parts: { rule: '哪条规则', met: '谁遇到谁', who: '谁抵达', area: '去往哪里' },

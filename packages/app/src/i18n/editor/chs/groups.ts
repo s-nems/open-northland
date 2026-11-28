@@ -54,7 +54,7 @@ export const groups = {
     animals: '在地图上逐个点击应属于群组的动物；点击群组中的动物会将其移出。按 Esc 结束。',
   },
   emptyGroup: '清空群组',
-  emptied: '群组 {group} 在地图上已没有成员。',
+  emptied: '群组 {group}在地图上已没有成员。',
   sharedNumber: '群组 {other} 也使用编号 {number}：游戏无法区分它们。',
   advanced: '高级',
   number:
