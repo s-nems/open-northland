@@ -4,7 +4,7 @@ import { isValidPlayer, MAX_PLAYERS } from './players/ownership.js';
 
 const worldRules = defineWorldSingleton<{
   /** Whether the needs mechanic runs: the hunger, fatigue and enjoyment rise, the per-swing combat need
-   *  cost, the forge's piety charge, and starvation. */
+   *  cost, the forge's piety charge, and starvation. Switching it off fills every bar (`sateEveryNeed`). */
   needsEnabled: boolean;
 }>('WorldRules', 'players', () => ({ needsEnabled: true }));
 

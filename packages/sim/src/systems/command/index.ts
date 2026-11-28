@@ -32,6 +32,7 @@ import { carriesFoodAmulet } from '../equipment/effects.js';
 import { setHouseholdGoodUse } from '../family/home-quality.js';
 import { moveOutOfUnfurnishedHomes } from '../family/lodging.js';
 import { razePalisade } from '../lifecycle/cleanup.js';
+import { sateEveryNeed } from '../lifecycle/needs/index.js';
 import { setTempleFire } from '../lifecycle/temple/index.js';
 import { surrenderSeat } from '../match/index.js';
 import { type PeaceRefusal, peaceRefusal } from '../match/peace.js';
@@ -615,6 +616,7 @@ function applyCommand(
       return;
     case 'setNeedsEnabled':
       setNeedsEnabled(world, command.enabled);
+      if (!command.enabled) sateEveryNeed(world, ctx.tick - 1);
       return;
     case 'setMissionsEnabled':
       setMissionsEnabled(world, command.enabled);

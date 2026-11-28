@@ -3,6 +3,7 @@ import {
   Building,
   GroundDrop,
   Health,
+  needsEnabled,
   Person,
   Position,
   Resource,
@@ -106,13 +107,13 @@ export function debugSetHealth(
 }
 
 /** Set the needs the panel names to whole-percent levels (0 sated … 100 maxed). A non-settler target is a
- *  no-op. */
+ *  no-op, and so is every target while the needs rule is off, which holds each bar full. */
 export function debugSetNeeds(
   world: World,
   drainedThrough: number,
   command: Extract<Command, { kind: 'debugSetNeeds' }>,
 ): void {
-  if (!world.has(command.target, SettlerNeeds)) return;
+  if (!needsEnabled(world) || !world.has(command.target, SettlerNeeds)) return;
   const settler = mutNeeds(world, command.target, drainedThrough);
   if (command.hunger !== undefined) settler.hunger = needFixedFromPct(command.hunger);
   if (command.fatigue !== undefined) settler.fatigue = needFixedFromPct(command.fatigue);

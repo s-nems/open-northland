@@ -39,4 +39,5 @@ export {
   REGENERATION_HITPOINTS_PER_TICK,
   rollInitialNeed,
   STARVATION_HITPOINTS_PER_TICK,
+  sateEveryNeed,
 } from './system.js';

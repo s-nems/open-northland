@@ -318,20 +318,27 @@ describe('debugSetHealth', () => {
 describe('debugSetNeeds', () => {
   it('sets only the named needs (percent → 0..ONE Fixed); omitted needs are left untouched', () => {
     const sim = fresh();
-    // Freeze needs first so the NeedsSystem's per-tick rise can't perturb the values we set.
-    sim.enqueueSetup({ kind: 'setNeedsEnabled', enabled: false });
-    sim.step();
-
     const start = fx.fromInt(0); // a sentinel the omitted needs must keep
     const settler = settlerWithNeeds(sim, start);
-    sim.enqueueSetup({ kind: 'debugSetNeeds', target: settler, hunger: 100, fatigue: 50 });
-    sim.step();
+    sim.enqueue(adminCommand({ kind: 'debugSetNeeds', target: settler, hunger: 100, fatigue: 50 }));
+    commandSystem(sim.world, nextTickCtxOf(sim));
 
     const s = needsOf(sim, settler);
     expect(s.hunger).toBe(ONE); // 100% → maxed
     expect(s.fatigue).toBe(fx.mulDiv(ONE, fx.fromInt(50), fx.fromInt(100))); // 50% → ONE/2
     expect(s.piety).toBe(start); // omitted - untouched
     expect(s.enjoyment).toBe(start); // omitted - untouched
+  });
+
+  it('leaves every bar full while the needs rule is off', () => {
+    const sim = fresh();
+    const settler = settlerWithNeeds(sim, fx.fromInt(0));
+    sim.enqueueSetup({ kind: 'setNeedsEnabled', enabled: false });
+    sim.step();
+    sim.enqueue(adminCommand({ kind: 'debugSetNeeds', target: settler, hunger: 100 }));
+    commandSystem(sim.world, nextTickCtxOf(sim));
+
+    expect(needsOf(sim, settler).hunger).toBe(fx.fromInt(0));
   });
 });
 

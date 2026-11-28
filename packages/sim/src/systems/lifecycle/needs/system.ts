@@ -1,6 +1,7 @@
 import {
   Health,
   type NeedDrain,
+  type NeedKind,
   needsEnabled,
   ownerOf,
   Person,
@@ -90,18 +91,15 @@ export function isNearDeath(hitpoints: number, max: number): boolean {
  * With needs on, the pass reads only the persons {@link NeedsWake} names; for any other the pass is a no-op.
  */
 export const needsSystem: System = (world, ctx) => {
-  const before = ctx.tick - 1;
   const wake = needsWakeOf(world);
   if (!needsEnabled(world)) {
     wake.invalidate();
-    haltAllDrains(world, before);
     // Nobody hungers, so only the wounded move: the pass reads them alone.
     for (const e of woundedPersonsOf(world)) {
       if (!frozenInCart(world, ctx.content, e)) stepHealth(world, ctx, e, undefined, undefined);
     }
     return;
   }
-  drainsHalted.delete(world);
   const refilling = seatRefillingAt(world, ctx.tick);
   const visits = wake.take(ctx.tick, ctx.content, refilling !== null);
   if (visits === null) {
@@ -137,17 +135,21 @@ function passPerson(world: World, ctx: SystemContext, e: Entity, refilling: numb
 }
 
 /**
- * The worlds whose bars were all stopped since needs were last on, so a disabled pass stops them once
- * rather than every tick. Only the enabled pass starts a drain, and a world missing here is scanned again,
- * so the memo cannot change a bar.
+ * Switch the needs rule off: every person's bars stand full and stop draining until the rule is on
+ * again, so nothing that reads a bar (the eat, sleep and pray drives, a tired walk, a draught, a
+ * collapse) acts on a level left over from before. A reserve banked above full is kept.
  */
-const drainsHalted = new WeakMap<World, true>();
-
-function haltAllDrains(world: World, drainedThrough: number): void {
-  if (drainsHalted.has(world)) return;
-  for (const e of world.query(SettlerNeeds)) setDrain(world, e, 'none', drainedThrough);
-  drainsHalted.set(world, true);
+export function sateEveryNeed(world: World, drainedThrough: number): void {
+  for (const e of world.query(SettlerNeeds)) {
+    const needs = world.get(e, SettlerNeeds);
+    if (needs.drain === 'none' && !NEED_BARS.some((bar) => needs[bar] > ZERO)) continue;
+    const s = mutNeeds(world, e, drainedThrough);
+    s.drain = 'none';
+    for (const bar of NEED_BARS) if (s[bar] > ZERO) s[bar] = ZERO;
+  }
 }
+
+const NEED_BARS: readonly NeedKind[] = ['hunger', 'fatigue', 'piety', 'enjoyment'];
 
 /** Store `e`'s bars as of `drainedThrough` under a new drain, leaving them unwritten when it holds. */
 function setDrain(world: World, e: Entity, drain: NeedDrain, drainedThrough: number): void {

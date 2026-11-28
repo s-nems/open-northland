@@ -115,6 +115,18 @@ describe('eatDrive - the planner choosing to eat', () => {
     expect(atomic.effect).toEqual({ kind: 'eat', goodType: FOOD, from: store });
   });
 
+  it('sends no hungry settler to eat once the needs rule is switched off', () => {
+    const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(5, 1) });
+    const settler = settlerAt(sim, 2, 0, HUNGRY);
+    storeAt(sim, 2, 0, 3);
+
+    sim.enqueueSetup({ kind: 'setNeedsEnabled', enabled: false });
+    sim.step();
+
+    expect(sim.world.tryGet(settler, CurrentAtomic)?.atomicId).not.toBe(EAT_ATOMIC);
+    expect(sim.world.has(settler, MoveGoal)).toBe(false);
+  });
+
   it('walks to the nearest food store when hungry and not standing on one', () => {
     const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(6, 1) });
     const settler = settlerAt(sim, 0, 0, HUNGRY);

@@ -293,7 +293,7 @@ describe('golden: a seeded fight over the extracted weapon and armor rows', () =
   it('matches the golden final state hash', () => {
     // Moves on any intentional combat change, including a new shape of the stored swing that leaves the
     // hit trace alone; name the change in the commit that moves it.
-    expect(combat().hash).toBe('7b74765f');
+    expect(combat().hash).toBe('137c03c0');
   });
 
   it('matches the golden hit trace', () => {
