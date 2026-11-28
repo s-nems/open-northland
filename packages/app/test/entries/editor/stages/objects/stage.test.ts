@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { HALF_CELLS_PER_CELL } from '@open-northland/data';
-import { groundTable, MAX_LONG_LIST_ENTRIES } from '@open-northland/data/map-format';
+import { groundTable, MAX_LONG_LIST_ENTRIES, NO_PEOPLE_NAME } from '@open-northland/data/map-format';
 import { createHistory } from '@open-northland/editor/history';
 import { type MapModel, NO_OBJECT, openMapModel, scopeOf } from '@open-northland/editor/model';
 import { landscapeKinds, MOST_SELECTED } from '@open-northland/editor/objects';
@@ -1311,6 +1311,27 @@ describe('„Zaznacz” of the Objects stage', () => {
     x.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
     expect(document.querySelector('dialog[open]')?.textContent).toContain('Przenieść obiekty z grup?');
     expect(model.main.script.units.find((unit) => unit.id === 'u1')).toMatchObject({ hx: 1, hy: 1 });
+    stage.dispose();
+  });
+
+  it('names a man of no people and offers him no trade, which would leave his tribe of no people alone', async () => {
+    const model = openMapModel(openedFixture().map);
+    const { script } = model.main;
+    const units = script.units.map((unit) =>
+      unit.id === 'u1' && unit.kind === 'person'
+        ? { ...unit, tribe: NO_PEOPLE_NAME, job: NO_PEOPLE_NAME }
+        : unit,
+    );
+    model.setDocument(null, 'script', { ...script, units }, ['units']);
+    const { stage, canvas } = await openedStage(model);
+    stage.element.querySelectorAll<HTMLButtonElement>('.editor-objects__tool')[POINTER_TOOL]?.click();
+    click(canvas, 1, 1);
+    const props = stage.element.querySelector<HTMLElement>('.editor-objects__props');
+    expect([
+      props?.querySelector('.editor-objects__title')?.textContent,
+      props?.querySelector('[data-key="unit.job"]'),
+      props?.querySelector('.editor-objects__fixed')?.textContent,
+    ]).toEqual(['Człowiek bez ludu człowiek', null, 'Człowiek bez ludu']);
     stage.dispose();
   });
 

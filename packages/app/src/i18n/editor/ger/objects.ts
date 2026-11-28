@@ -682,6 +682,9 @@ export const objects = {
     },
     level: 'Stufe',
     job: 'Beruf',
+    noPeople: 'Mann ohne Volk',
+    noPeopleNote:
+      'Das Spiel setzt ihn untätig und zeichnet ihn nirgends, und er zählt als erwachsener Mann seines Spielers. Sein Beruf lässt sich nicht ändern: Du kannst ihn verschieben, einem anderen Spieler geben oder löschen.',
     position: 'Position (Hexfelder)',
     x: 'Position x in Hexfeldern',
     y: 'Position y in Hexfeldern',

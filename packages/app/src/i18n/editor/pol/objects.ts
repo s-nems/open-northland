@@ -675,6 +675,9 @@ export const objects = {
     },
     level: 'Poziom',
     job: 'Zawód',
+    noPeople: 'Człowiek bez ludu',
+    noPeopleNote:
+      'Gra stawia go bez pracy i nigdzie go nie rysuje, a liczy się jako dorosły mężczyzna gracza. Zawodu nie zmienisz: możesz go przenieść, oddać innemu graczowi albo usunąć.',
     position: 'Pozycja (hexy)',
     x: 'Pozycja x w hexach',
     y: 'Pozycja y w hexach',

@@ -26,7 +26,7 @@ import {
   startRefusal,
   type WorldGround,
 } from './start-ground.js';
-import { contentName, type PlayersView, seatName, seatText } from './view.js';
+import { contentName, type PlayersView, personName, seatName, seatText } from './view.js';
 
 type Unit = ScriptDocument['units'][number];
 
@@ -164,7 +164,7 @@ export function createStartPlacing(ctx: PlayersContext, events: PlacingEvents): 
     typeof refusal === 'string' ? refusal : refusalText(view, refusal);
   /** A unit of the map by the game's name for it; null for a species or vehicle the content lacks. */
   const unitName = (unit: Unit): string | null => {
-    if (unit.kind === 'person') return contentName(ctx.words, ctx.choices, 'job', unit.job);
+    if (unit.kind === 'person') return personName(ctx.words, ctx.choices, unit);
     // An animal, a vehicle and a signpost by the names the hex line gives them in the world.
     const { hexNames } = ctx.map.world();
     if (unit.kind === 'animal') return hexNames.unitName('animal', unit.species);

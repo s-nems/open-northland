@@ -671,6 +671,9 @@ export const objects = {
     },
     level: 'Level',
     job: 'Trade',
+    noPeople: 'Man of no people',
+    noPeopleNote:
+      'The game places him idle and draws him nowhere, and he counts as an adult man of his player. His trade cannot change: you can move him, give him to another player or delete him.',
     position: 'Position (hexes)',
     x: 'Position x in hexes',
     y: 'Position y in hexes',

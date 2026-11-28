@@ -1,5 +1,6 @@
 import {
   MAX_LONG_LIST_ENTRIES,
+  ofNoPeople,
   type ScriptDocument,
   type Seat,
   type UnitId,
@@ -240,10 +241,11 @@ export function setOwner(script: ScriptDocument, ids: ReadonlySet<UnitId>, seat:
   };
 }
 
-/** `script` with the person of `id` taking up trade `job`, its other fields kept. */
+/** `script` with the person of `id` taking up trade `job`, its other fields kept; a man of no people,
+ *  whose tribe holds no people's name either, keeps his. */
 export function setJob(script: ScriptDocument, id: UnitId, job: string): ScriptDocument {
   const at = script.units.findIndex((unit) => unit.id === id);
   const unit = script.units[at];
-  if (unit?.kind !== 'person' || unit.job === job) return script;
+  if (unit?.kind !== 'person' || unit.job === job || ofNoPeople(unit.tribe, unit.job)) return script;
   return { ...script, units: script.units.map((each, index) => (index === at ? { ...unit, job } : each)) };
 }

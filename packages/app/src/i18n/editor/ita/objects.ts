@@ -676,6 +676,9 @@ export const objects = {
     },
     level: 'Livello',
     job: 'Professione',
+    noPeople: 'Uomo senza popolo',
+    noPeopleNote:
+      'Il gioco lo posa inattivo e non lo disegna da nessuna parte, e conta come uomo adulto del suo giocatore. Il mestiere non si cambia: puoi spostarlo, darlo a un altro giocatore o eliminarlo.',
     position: 'Posizione (esagoni)',
     x: 'Posizione x in esagoni',
     y: 'Posizione y in esagoni',

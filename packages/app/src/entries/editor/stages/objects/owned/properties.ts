@@ -1,5 +1,6 @@
 import { HALF_CELLS_PER_CELL } from '@open-northland/data';
 import type { ScriptDocument } from '@open-northland/data/map-format';
+import { ofNoPeople } from '@open-northland/data/map-format';
 import type { MapScopeModel } from '@open-northland/editor/model';
 import { type LatticeNode, type OwnedUnit, setJob, setOwner } from '@open-northland/editor/objects';
 import { setStock } from '@open-northland/editor/players';
@@ -191,6 +192,14 @@ export function createOwnedProperties(deps: OwnedPropertiesDeps): OwnedPropertie
   }
 
   function jobRow(unit: Extract<OwnedUnit, { kind: 'person' }>): HTMLElement {
+    // A man of no people has no trade a tribe holds: he keeps his name, as no pick would write him whole.
+    if (ofNoPeople(unit.tribe, unit.job)) {
+      const value = element('span', 'editor-objects__fixed');
+      write(value, own.noPeople);
+      const note = element('p', 'editor-note');
+      write(note, own.noPeopleNote);
+      return field(own.job, value, note);
+    }
     const known = deps.choices.people.some((job) => job.slug === unit.job);
     const pick = dropdownControl<string>({
       label: own.job,
