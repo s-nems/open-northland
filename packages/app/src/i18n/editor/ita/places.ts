@@ -27,9 +27,9 @@ export const places = {
   leads: {
     point:
       'Un punto è un nodo della mappa. Una regola vi mette persone, edifici o casse, vi manda persone o vi sposta la vista del giocatore.',
-    area: 'Un’area è un centro e un raggio: ogni esagono non più lontano dal centro del raggio, bordo compreso. Una regola controlla chi vi si trova, oppure la scopre.',
+    area: "Un'area è un centro e un raggio: ogni esagono che dista dal centro non più del raggio, bordo compreso. Una regola controlla chi vi si trova, oppure la rivela.",
     square:
-      'Un quadrato è un centro e un mezzo lato: tanti nodi dal centro in ogni direzione. Una regola vi cambia il tempo atmosferico.',
+      'Un quadrato è un centro e un mezzo lato: tanti nodi dal centro in ogni direzione. Una regola vi cambia il meteo.',
   },
   offMapWarning:
     'Questo luogo è fuori dalla mappa, quindi le regole non vi trovano nulla. Scrivi la posizione o indicalo di nuovo sulla mappa.',
@@ -46,7 +46,7 @@ export const places = {
     square:
       'Fai clic sul nuovo centro o trascina da esso per impostare anche il mezzo lato. Le regole che usano questo quadrato lo seguono.',
   },
-  usedBy: 'Regole che lo usano',
+  usedBy: 'Usato dalle regole',
   unused: {
     point: 'Nessuna regola usa questo punto.',
     area: 'Nessuna regola usa quest’area.',

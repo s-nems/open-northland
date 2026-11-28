@@ -86,7 +86,7 @@ export const texts = {
     newLabel: 'Pagina {number}',
     opening: 'Briefing iniziale',
     listNote:
-      "Una regola mostra una pagina con l'effetto «mostra il briefing». Il giocatore può tornarci nel libro delle missioni.",
+      "Una regola mostra una pagina con l'azione «mostra il briefing». Il giocatore può tornarci nel libro delle missioni.",
     made: "pagina dell'editor",
     converted: 'da una mappa convertita',
     missing: 'traduzione mancante: {language}',
@@ -107,7 +107,7 @@ export const texts = {
     voiceIn: 'Registrazione del narratore, {language}',
     uses: 'Regole che la mostrano',
     usesNone:
-      "Nessuna regola mostra questa pagina, quindi il giocatore non la vedrà. Aggiungi a una regola l'effetto «mostra il briefing».",
+      "Nessuna regola mostra questa pagina, quindi il giocatore non la vedrà. Aggiungi a una regola l'azione «mostra il briefing».",
     openRule: 'Apri la regola su «mostra il briefing»',
     convertedNote:
       'Questa pagina viene da una mappa convertita e mantiene la sua impaginazione. Qui puoi correggerne il titolo e il testo: impaginazione, immagini, viste della mappa e colori restano.',

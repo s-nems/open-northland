@@ -12,7 +12,7 @@ export const signals = {
   asksMore: { one: 'e {count} altro', few: 'e altri {count}', many: 'e altri {count}' },
   introTitle: 'Tributi e segnali',
   intro:
-    'Un tributo è un pagamento in merci che un giocatore versa nella finestra della diplomazia. Un segnale è un avviso per il computer di un giocatore: una regola lo invia e il piano del computer lo aspetta. Scegline uno dalla lista o aggiungine uno nuovo.',
+    "Un tributo è un pagamento in merci che un giocatore versa nella finestra della diplomazia. Un segnale è un'indicazione per il computer di un giocatore: una regola lo invia e il piano del computer lo aspetta. Scegline uno dall'elenco o aggiungine uno nuovo.",
   tributeName: 'Nome del tributo',
   signalName: 'Nome del segnale',
   aboutTribute:
@@ -22,8 +22,8 @@ export const signals = {
   tributeLead:
     'Il giocatore che paga vede il tributo nella finestra della diplomazia come una richiesta di merci e può pagarlo. Il pagamento da solo non cambia nulla: succede qualcosa solo in una regola che aspetta la condizione «il tributo è stato pagato».',
   signalLead:
-    "Un segnale è un avviso per il computer di un giocatore. Quando una regola lo invia con l'effetto «invia il segnale», nel piano di quel computer vale la condizione che aspetta questo numero, e il computer fa ciò che il piano vi collega.",
-  usedBy: 'Regole che lo usano',
+    "Un segnale è un'indicazione per il computer di un giocatore. Quando una regola lo invia con l'azione «invia il segnale», nel piano di quel computer vale la condizione che aspetta questo numero, e il computer fa ciò che il piano vi collega.",
+  usedBy: 'Usato dalle regole',
   tributeRoles: {
     opens: 'Lo aprono',
     goods: 'Chiedono merci',
@@ -36,11 +36,11 @@ export const signals = {
   unpaid: 'Nessuna regola aspetta il pagamento, quindi pagare non cambia nulla.',
   addPaidRule: 'Aggiungi una regola che aspetta il pagamento',
   paidRuleName: 'Dopo il pagamento del tributo {name}',
-  unsent: "Nessuna regola invia questo segnale: lo invia l'effetto «invia il segnale» in una regola.",
+  unsent: "Nessuna regola invia questo segnale: lo invia l'azione «invia il segnale» in una regola.",
   addSendingRule: 'Aggiungi una regola che lo invia',
   sendingRuleName: 'Invia il segnale {name}',
   neverOpened:
-    'Nessuna regola apre questo tributo, quindi il giocatore non lo vedrà mai e «è pagato» non sarà mai vero.',
+    'Nessuna regola apre questo tributo, quindi il giocatore non lo vedrà mai e «è stato pagato» non sarà mai vero.',
   waits: 'Computer che lo aspettano',
   wait: '{seat}, condizione n. {slot}',
   waitNamed: '{seat}, condizione n. {slot} {name}',

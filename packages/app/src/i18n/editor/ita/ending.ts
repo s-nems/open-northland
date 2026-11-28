@@ -14,7 +14,7 @@ export const ending = {
   detail: {
     lastStanding:
       'Vince l’ultimo giocatore o l’ultima squadra rimasta sulla mappa. Ci pensa il gioco stesso, quindi l’editor non scrive nulla.',
-    rivals: 'Vince {human} quando sono fuori: {rivals}.',
+    rivals: 'Vince {human} quando sono eliminati: {rivals}.',
     otherHumans:
       'Vince solo {human}. Gli altri giocatori guidati da una persona contano come rivali: {others}.',
     goodsRow:
@@ -25,7 +25,7 @@ export const ending = {
     peopleRule: 'Vince {human} quando ha {people}.',
     timeWon: 'Dopo {time} di gioco {human} vince.',
     timeLost: 'Dopo {time} di gioco {human} perde e tutte le regole si spengono.',
-    ownRules: 'Decidono l’esito le tue regole con gli effetti «vince» e «perde».',
+    ownRules: "Decidono l'esito le tue regole con le azioni «vince» e «perde».",
     written: 'L’editor l’ha scritto come regola normale nella cartella {folder}.',
     edited:
       'Le regole nella cartella {folder} differiscono da ciò che l’editor scriverebbe ora per i giocatori sulla mappa: le hai cambiate tu, oppure sono cambiati i giocatori.',
@@ -38,7 +38,7 @@ export const ending = {
       'Le regole di questa mappa annunciano vittoria o sconfitta, quindi il gioco non aggiunge la sua regola «Ultimo sulla mappa»: decidono queste regole.',
     noVerdictRules:
       'Nessuna regola annuncia vittoria o sconfitta e nessuna riga della tabella degli obiettivi conta merci o persone, quindi il gioco chiude la partita con la sua regola «Ultimo sulla mappa».',
-    allies: 'Non devono uscire gli alleati di {human} all’inizio: {allies}.',
+    allies: "Non devono essere eliminati quelli che all'inizio sono amichevoli con {human}: {allies}.",
     unwritten: 'La regola di questa fine non è scritta: hai annullato la scrittura dell’editor.',
     write: 'Scrivi la regola',
   },
