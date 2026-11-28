@@ -87,6 +87,12 @@ export const enSurfaces = {
       tutorialRecommended: 'Start here',
       tutorialStep: 'lesson {step}',
       narrated: 'Narrated briefing: {languages}',
+      source: 'Source: {game}',
+      originalGames: {
+        asgard: 'The Gates of Asgard',
+        northland: 'Northland',
+        wonder: '8th Wonder of the World',
+      },
       narratedLanguageNames: {
         pol: 'Polish',
         eng: 'English',
@@ -143,6 +149,7 @@ export const enSurfaces = {
       settingsTitle: 'Match settings',
       mapLabel: 'Map',
       mapModeLabel: 'Game type',
+      mapModeOriginal: 'Original',
       mapModes: {
         classic: {
           label: 'Classic',

@@ -87,6 +87,8 @@ export const chtSurfaces = {
       tutorialRecommended: '從這裡開始',
       tutorialStep: '第 {step} 課',
       narrated: '語音簡報：{languages}',
+      source: '來源：{game}',
+      originalGames: { asgard: '仙宮之門', northland: '北國風雲', wonder: '第八世界奇跡' },
       narratedLanguageNames: {
         pol: '波蘭語',
         eng: '英語',
@@ -141,6 +143,7 @@ export const chtSurfaces = {
       settingsTitle: '對戰設定',
       mapLabel: '地圖',
       mapModeLabel: '遊戲類型',
+      mapModeOriginal: '原版',
       mapModes: {
         classic: {
           label: '經典',

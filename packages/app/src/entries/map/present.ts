@@ -350,7 +350,11 @@ export async function presentMapWorld(
     saveEntrySearch: formatSearch(sessionSearch(session, script === null ? [] : mapLobbySlots(script))),
     introAtStart: runtime.introAtStart && host.missions === undefined,
     musicType: meta?.musicType ?? null,
-    modeName: localizedMapText(meta?.mode?.name, currentLocale()) ?? null,
+    // The mode mark names the rules a siege plays by; another mode tells nothing the goal slip does not.
+    modeName:
+      script?.modules?.siege === undefined
+        ? null
+        : (localizedMapText(meta?.mode?.name, currentLocale()) ?? null),
     missionBriefSource: {
       matchObjectives: briefingMatchObjectives(host.missions),
       page: (id) => briefingPage(world.briefing, currentLocale(), id),

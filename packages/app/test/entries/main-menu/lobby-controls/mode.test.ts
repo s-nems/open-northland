@@ -2,6 +2,7 @@
 import { beforeEach, describe, expect, it, onTestFinished } from 'vitest';
 import { mapModeControls } from '../../../../src/entries/main-menu/lobby-controls/mode.js';
 import { type MapSelectItem, mapItem } from '../../../../src/entries/main-menu/map-select/model.js';
+import { messages } from '../../../../src/i18n/index.js';
 import { TINY_FINGERPRINT } from '../../../support/catalog-maps.js';
 
 function item(id: string, mode?: { name: string; detail: string; of?: string }): MapSelectItem {
@@ -54,30 +55,16 @@ describe('mapModeControls', () => {
     });
   });
 
-  it('offers one mode of an unnamed base as a switch, off by default, and reports each flip', () => {
-    const changes: (string | null)[] = [];
-    const [row, ...rest] = mapModeControls({ ...item('fortress'), modes: [RAGNAROK] }, null, (next) =>
-      changes.push(next?.id ?? null),
-    );
-    expect(rest).toEqual([]);
-    expect([row?.textContent, row?.title]).toEqual(['Ragnarök', 'Harder.']);
-    const toggle = row?.querySelector('button');
-    expect(toggle?.getAttribute('aria-checked')).toBe('false');
-    toggle?.click();
-    expect(toggle?.getAttribute('aria-checked')).toBe('true');
-    toggle?.click();
-    expect(changes).toEqual([RAGNAROK.id, null]);
-  });
-
-  it('lists several modes in a dropdown led by the base, starting on the current one', () => {
+  it('lists the modes in a dropdown led by the base as the original, starting on the current one', () => {
+    const original = messages().mainMenu.lobby.mapModeOriginal;
     const changes: (string | null)[] = [];
     const base = { ...item('fortress'), modes: [RAGNAROK, SIEGE] };
     const [row] = mapModeControls(base, SIEGE, (next) => changes.push(next?.id ?? null));
     if (row === undefined) throw new Error('expected a dropdown');
-    expect(choiceLabels(row)).toEqual(['fortress', 'Ragnarök', 'Siege']);
+    expect(choiceLabels(row)).toEqual([original, 'Ragnarök', 'Siege']);
     expect(row.dataset.tip).toBe('Longer.');
     pick(row, 'Ragnarök');
-    pick(row, 'fortress');
+    pick(row, original);
     expect(changes).toEqual([RAGNAROK.id, null]);
     expect(row.dataset.tip).toBeUndefined();
   });

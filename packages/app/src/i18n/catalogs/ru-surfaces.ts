@@ -105,6 +105,8 @@ export const ruSurfaces = {
       tutorialRecommended: 'Начать здесь',
       tutorialStep: 'Урок {step}',
       narrated: 'Брифинг с рассказчиком: {languages}',
+      source: 'Источник: {game}',
+      originalGames: { asgard: 'Врата Асгарда', northland: 'Северные земли', wonder: 'Восьмое чудо света' },
       narratedLanguageNames: {
         pol: 'польский',
         eng: 'английский',
@@ -168,6 +170,7 @@ export const ruSurfaces = {
       settingsTitle: 'Настройки матча',
       mapLabel: 'Карта',
       mapModeLabel: 'Тип игры',
+      mapModeOriginal: 'Оригинал',
       mapModes: {
         classic: {
           label: 'Классический',

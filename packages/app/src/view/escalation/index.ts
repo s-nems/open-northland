@@ -16,8 +16,7 @@ import {
 
 export interface SiegePresentationDeps {
   readonly host: Pick<SessionHost, 'mapEscalation'>;
-  /** The localized name of the mode the played map is, or of a base map's own rules, which the mode
-   *  mark shows; null for a map without one. */
+  /** The localized name of the mode a map with a siege is, which the mode mark shows; null otherwise. */
   readonly modeName: string | null;
   readonly plane: HTMLElement;
   /** The map's own strings by id, in the player's map text language; the notices' words. */

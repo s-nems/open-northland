@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { MapRoomDefaults } from '../../map-modules/additions.js';
+import { MapRoomDefaults, OriginalGame } from '../../map-modules/additions.js';
 import { MapProvenance } from './provenance.js';
 import { MapText } from './strings.js';
 
@@ -53,6 +53,8 @@ export const MapMeta = z.object({
   /** `[misc_maptype]` `mapmultiplayeronly`: a multiplayer map kept out of the single-player list. */
   multiplayerOnly: z.boolean().optional(),
   mode: MapMode.optional(),
+  /** The original game the map ships with (`opennorthland.json`). */
+  game: OriginalGame.optional(),
   /** The room settings a lobby starts at when the map is chosen. */
   roomDefaults: MapRoomDefaults.optional(),
 });

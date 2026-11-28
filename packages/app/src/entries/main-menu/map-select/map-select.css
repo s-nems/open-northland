@@ -424,6 +424,15 @@
   color: rgba(180, 205, 200, 0.65);
 }
 
+.main-menu__map-source {
+  font: 400 calc(var(--u) * 20) / 1 var(--font-body);
+  color: rgba(180, 205, 200, 0.65);
+}
+
+.main-menu__map-source[hidden] {
+  display: none;
+}
+
 .main-menu__map-desc {
   margin: 0;
   font: 400 calc(var(--u) * 20) / 1.4 var(--font-body);

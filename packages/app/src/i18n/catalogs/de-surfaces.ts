@@ -105,6 +105,12 @@ export const deSurfaces = {
       tutorialRecommended: 'Hier anfangen',
       tutorialStep: 'Lektion {step}',
       narrated: 'Briefing mit Erzähler: {languages}',
+      source: 'Quelle: {game}',
+      originalGames: {
+        asgard: 'Die Tore Asgards',
+        northland: 'Reise nach Nordland',
+        wonder: 'Das Achte Weltwunder',
+      },
       narratedLanguageNames: {
         pol: 'Polnisch',
         eng: 'Englisch',
@@ -169,6 +175,7 @@ export const deSurfaces = {
       settingsTitle: 'Spieleinstellungen',
       mapLabel: 'Karte',
       mapModeLabel: 'Spieltyp',
+      mapModeOriginal: 'Original',
       mapModes: {
         classic: {
           label: 'Klassisch',

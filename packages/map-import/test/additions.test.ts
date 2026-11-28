@@ -16,6 +16,7 @@ const UNKNOWN_STRING = 99;
 const AI_SEAT = 1;
 const MISSING_SEAT = 5;
 const ORE_YIELD = 3;
+const GAME = 'northland';
 
 const MODULES = {
   deathDrops: { version: 1, withheldSeats: [AI_SEAT] },
@@ -39,6 +40,7 @@ function additions(over: Record<string, unknown> = {}) {
   return {
     version: MAP_ADDITIONS_VERSION,
     mode: { of: BASE_FOLDER, name: NAME_STRING, detail: DESCRIPTION_STRING },
+    game: GAME,
     roomDefaults: { oreYield: ORE_YIELD },
     modules: MODULES,
     ...over,
@@ -62,7 +64,7 @@ async function refusal(promise: Promise<unknown>): Promise<MapImportError> {
 }
 
 describe('a map folder with opennorthland.json', () => {
-  it('puts the modules into the script and the mode and room defaults into meta and the index', async () => {
+  it('puts the modules into the script and the mode, game and room defaults into meta and the index', async () => {
     const map = await convert(additions());
     const mode = {
       of: mapIdFromFolderName(BASE_FOLDER),
@@ -71,8 +73,8 @@ describe('a map folder with opennorthland.json', () => {
     };
 
     expect(map.script?.modules).toEqual(MapModules.parse(MODULES));
-    expect(map.meta).toMatchObject({ mode, roomDefaults: { oreYield: ORE_YIELD } });
-    expect(map.index).toMatchObject({ mode, roomDefaults: { oreYield: ORE_YIELD } });
+    expect(map.meta).toMatchObject({ mode, game: GAME, roomDefaults: { oreYield: ORE_YIELD } });
+    expect(map.index).toMatchObject({ mode, game: GAME, roomDefaults: { oreYield: ORE_YIELD } });
   });
 
   it("keeps a mode without a base map as the name of the map's own rules", async () => {

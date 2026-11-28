@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { afterEach, expect, it, vi } from 'vitest';
+import { afterEach, expect, it, onTestFinished, vi } from 'vitest';
 import { mapItem } from '../../../../src/entries/main-menu/map-select/model.js';
 import { type CreateChoice, createRoomCard } from '../../../../src/entries/main-menu/network/create-card.js';
 import { messages } from '../../../../src/i18n/index.js';
@@ -52,7 +52,15 @@ it('continues the chosen save file, and creates nothing without a save', async (
   card.dispose();
 });
 
-it('creates the room on the switched-on mode, and on the plain map again after another map is chosen', async () => {
+it('creates the room on the chosen mode, and on the plain map again after another map is chosen', async () => {
+  // jsdom has no popover API; the dropdown's opening is a no-op.
+  const proto = HTMLElement.prototype as { showPopover?: () => void; hidePopover?: () => void };
+  proto.showPopover = () => {};
+  proto.hidePopover = () => {};
+  onTestFinished(() => {
+    delete proto.showPopover;
+    delete proto.hidePopover;
+  });
   const create = vi.fn(async (_choice: CreateChoice) => undefined);
   const card = createRoomCard({ create, pickMap: vi.fn(), pickSave: vi.fn() });
   document.body.append(card.element);
@@ -69,10 +77,13 @@ it('creates the room on the switched-on mode, and on the plain map again after a
   };
   card.setMap({ ...mapItem({ ...entry, id: 'fortress' }), modes: [mode] });
   expect(await submit()).toMatchObject({ kind: 'map', mapId: 'fortress' });
-  card.element.querySelector<HTMLButtonElement>('button[role="switch"]')?.click();
+  const ragnarok = [...card.element.querySelectorAll<HTMLElement>('[role="option"]')].find(
+    (option) => option.textContent === 'Ragnarök',
+  );
+  ragnarok?.click();
   expect(await submit()).toMatchObject({ kind: 'map', mapId: 'fortress_ragnarok' });
   card.setMap(mapItem({ ...entry, id: 'forest' }));
-  expect(card.element.querySelector('button[role="switch"]')).toBeNull();
+  expect(card.element.querySelector('[role="option"]')).toBeNull();
   expect(await submit()).toMatchObject({ kind: 'map', mapId: 'forest' });
   card.dispose();
 });

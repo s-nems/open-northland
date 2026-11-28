@@ -86,6 +86,8 @@ export const plSurfaces = {
       tutorialRecommended: 'Zacznij tutaj',
       tutorialStep: 'lekcja {step}',
       narrated: 'Odprawa z narratorem: {languages}',
+      source: 'Źródło: {game}',
+      originalGames: { asgard: 'Bramy Asgardu', northland: 'Wyprawa na Północ', wonder: 'Ósmy Cud Świata' },
       narratedLanguageNames: {
         pol: 'polski',
         eng: 'angielski',
@@ -142,6 +144,7 @@ export const plSurfaces = {
       settingsTitle: 'Ustawienia rozgrywki',
       mapLabel: 'Mapa',
       mapModeLabel: 'Rodzaj gry',
+      mapModeOriginal: 'Oryginalna',
       mapModes: {
         classic: {
           label: 'Klasyczna',

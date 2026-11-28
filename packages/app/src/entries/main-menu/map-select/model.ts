@@ -5,6 +5,7 @@ import type {
   MapsIndexEntry,
   MapsIndexPlayerSlot,
   MapTextLanguage,
+  OriginalGame,
 } from '@open-northland/data';
 import { isMultiplayerMapType, MAP_TYPE, narratedLanguages } from '@open-northland/data';
 import { catalogEntryThumbnailUrl, type MapSource } from '../../../content/map-source/index.js';
@@ -86,6 +87,8 @@ export interface MapSelectItem {
   /** The map is another map (`of`, its id) played by other rules: the mode's name and one-line
    *  description in the item's language. Without `of`, the name of a base map's own rules. */
   readonly mode?: MapSelectMode;
+  /** The original game the map ships with, for a map taken from it. */
+  readonly game?: OriginalGame;
   /** The room settings a lobby starts at when this map is chosen. */
   readonly roomDefaults?: MapRoomDefaults;
   /** The modes {@link foldMapModes} attached to this base map, by name. */
@@ -123,6 +126,7 @@ export function mapItem(entry: MapsIndexEntry, lang: MapTextLanguage = currentLo
     narration: narratedLanguages(entry.voices),
     provenance: entry.provenance?.kind ?? 'unknown',
     ...(mode === undefined ? {} : { mode }),
+    ...(entry.game === undefined ? {} : { game: entry.game }),
     ...(entry.roomDefaults === undefined ? {} : { roomDefaults: entry.roomDefaults }),
     modes: [],
   };

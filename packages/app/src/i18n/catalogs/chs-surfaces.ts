@@ -87,6 +87,8 @@ export const chsSurfaces = {
       tutorialRecommended: '从这里开始',
       tutorialStep: '第 {step} 课',
       narrated: '简报配音：{languages}',
+      source: '来源：{game}',
+      originalGames: { asgard: '仙宫之门', northland: '北国风云', wonder: '第八世界奇迹' },
       narratedLanguageNames: {
         pol: '波兰语',
         eng: '英语',
@@ -141,6 +143,7 @@ export const chsSurfaces = {
       settingsTitle: '对局设置',
       mapLabel: '地图',
       mapModeLabel: '游戏类型',
+      mapModeOriginal: '原版',
       mapModes: {
         classic: {
           label: '经典',

@@ -55,6 +55,11 @@ export const MapAdditionsMode = z.strictObject({
 });
 export type MapAdditionsMode = z.infer<typeof MapAdditionsMode>;
 
+/** The original games whose own maps the pack may carry, by the id their campaign has. */
+export const ORIGINAL_GAMES = ['asgard', 'northland', 'wonder'] as const;
+export const OriginalGame = z.enum(ORIGINAL_GAMES);
+export type OriginalGame = z.infer<typeof OriginalGame>;
+
 /** The room settings a lobby starts at when the map is chosen; the host may still change them. */
 export const MapRoomDefaults = z.strictObject({
   /** The ore richness, one of the factors a room offers. */
@@ -69,6 +74,8 @@ export type MapRoomDefaults = z.infer<typeof MapRoomDefaults>;
 export const MapAdditionsFile = z.strictObject({
   version: z.literal(MAP_ADDITIONS_VERSION),
   mode: MapAdditionsMode.optional(),
+  /** The original game the map ships with, for a map taken from it. */
+  game: OriginalGame.optional(),
   roomDefaults: MapRoomDefaults.optional(),
   /** Edits to the landscape objects `map.dat` places, applied in order as the map is read. */
   objects: z.array(MapObjectEdit).min(1).max(MAX_OBJECT_EDITS).optional(),

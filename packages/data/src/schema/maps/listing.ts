@@ -63,6 +63,7 @@ export const MapsIndexEntry = z.strictObject({
   /** `[misc_maptype]` `mapmultiplayeronly`. Present only when true. */
   multiplayerOnly: z.literal(true).optional(),
   mode: MapMeta.shape.mode,
+  game: MapMeta.shape.game,
   roomDefaults: MapMeta.shape.roomDefaults,
 });
 export type MapsIndexEntry = z.infer<typeof MapsIndexEntry>;

@@ -102,6 +102,12 @@ export const itSurfaces = {
       tutorialRecommended: 'Inizia da qui',
       tutorialStep: 'lezione {step}',
       narrated: 'Briefing narrato: {languages}',
+      source: 'Fonte: {game}',
+      originalGames: {
+        asgard: 'Le porte di Asgard',
+        northland: 'Northland',
+        wonder: "L'ottava meraviglia del mondo",
+      },
       narratedLanguageNames: {
         pol: 'polacco',
         eng: 'inglese',
@@ -158,6 +164,7 @@ export const itSurfaces = {
       settingsTitle: 'Impostazioni della partita',
       mapLabel: 'Mappa',
       mapModeLabel: 'Tipo di partita',
+      mapModeOriginal: 'Originale',
       mapModes: {
         classic: {
           label: 'Classica',
