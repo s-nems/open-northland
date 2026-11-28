@@ -11,7 +11,9 @@ import {
   parseInstalledMapSuffix,
 } from './installed.js';
 
+import { readBoundedFile } from './local-input.js';
 import {
+  holdsSource,
   parseSourceRecord,
   parseSourceWrite,
   parseStoredSource,
@@ -20,10 +22,18 @@ import {
   writeSource,
 } from './local-source.js';
 
-const MANIFEST_VERSION = 6;
+export const MANIFEST_VERSION = 7;
+/** The first version that kept a player's original files of a local import; their layout has not
+ *  changed since. */
+export const FIRST_SOURCE_MANIFEST_VERSION = 2;
 const MANIFEST = 'installed.json';
 const PARTIAL_MANIFEST = `${MANIFEST}.partial`;
 const GENERATIONS = 'files';
+/** Bounds the one read of the manifest, which holds records and never a map's files: a design value
+ *  far above a profile of thousands of maps. */
+export const MAX_MANIFEST_BYTES = 256 * 1024 * 1024;
+/** Bounds the source entries read from an older manifest, far above the imports one player keeps. */
+export const MAX_OLDER_SOURCES = 5000;
 /** Bounds one IPC request, not the total installed collection. */
 const MAX_COMMIT_BYTES = 512 * 1024 * 1024;
 const MAX_COMMIT_MAPS = 5000;
@@ -120,6 +130,9 @@ function isFullDisk(error: unknown): boolean {
 interface Manifest {
   readonly maps: StoredMap[];
   readonly sources: StoredSource[];
+  /** Folders of an older manifest's local sources this build cannot read: the player's files, never
+   *  cleaned away. */
+  readonly unreadable: readonly string[];
 }
 
 /** The manifest on disk, and whether the generation folders beside it are this build's to clean. */
@@ -128,23 +141,79 @@ interface LiveManifest {
   readonly owned: boolean;
 }
 
-async function manifest(root: string): Promise<LiveManifest> {
-  let text: string;
+/** The generation folder an untrusted source entry names, or null when it names none. */
+function namedFolder(raw: unknown): string | null {
+  const folder = typeof raw === 'object' && raw !== null ? (raw as Record<string, unknown>).folder : null;
+  return typeof folder === 'string' && INSTALLED_MAP_GENERATION.test(folder) ? folder : null;
+}
+
+/**
+ * What this build keeps of an older manifest: the original files of each local import, the one thing
+ * read across versions, for the app to rebuild its maps from. The folder of an entry this build cannot
+ * parse, or whose files are not all there, is kept unread. Converted maps are not read: catalogue maps
+ * install again and local ones are rebuilt.
+ */
+async function olderManifest(root: string, data: Record<string, unknown>): Promise<Manifest> {
+  if (typeof data.version !== 'number' || data.version < FIRST_SOURCE_MANIFEST_VERSION)
+    return { maps: [], sources: [], unreadable: [] };
+  if (!Array.isArray(data.sources) || data.sources.length > MAX_OLDER_SOURCES)
+    throw new Error('Invalid installed-map manifest');
+  const sources: StoredSource[] = [];
+  const unreadable = new Set<string>();
+  for (const raw of data.sources as unknown[]) {
+    const source = await intactSource(root, raw, sources);
+    const folder = namedFolder(raw);
+    if (source !== null) sources.push(source);
+    else if (folder !== null) unreadable.add(folder);
+  }
+  const named = new Set(sources.map((item) => item.folder));
+  return { maps: [], sources, unreadable: [...unreadable].filter((folder) => !named.has(folder)) };
+}
+
+/** `raw` as a source entry of its own entry and folder whose files are all on disk, else null. */
+async function intactSource(
+  root: string,
+  raw: unknown,
+  earlier: readonly StoredSource[],
+): Promise<StoredSource | null> {
+  let source: StoredSource;
   try {
-    text = await readFile(join(root, MANIFEST), 'utf8');
+    source = parseStoredSource(raw);
+  } catch {
+    return null;
+  }
+  if (earlier.some((item) => item.record.entryId === source.record.entryId || item.folder === source.folder))
+    return null;
+  return (await holdsSource(join(root, GENERATIONS, source.folder), source)) ? source : null;
+}
+
+async function manifest(root: string): Promise<LiveManifest> {
+  let bytes: Uint8Array;
+  try {
+    bytes = await readBoundedFile(join(root, MANIFEST), MAX_MANIFEST_BYTES);
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code === 'ENOENT')
-      return { manifest: { maps: [], sources: [] }, owned: true };
+      return { manifest: { maps: [], sources: [], unreadable: [] }, owned: true };
     throw error;
   }
-  const data = object(JSON.parse(text));
-  // An older version names files this build does not read: its catalogue maps install again, a
-  // player's local maps must be imported again, and the next commit cleans the old files away. A
-  // newer version belongs to a newer build, whose files this one must not touch.
+  const data = object(JSON.parse(new TextDecoder().decode(bytes)));
+  // An older version's generations stay until this build commits. A newer version belongs to a newer
+  // build, whose files this one must not touch.
   if (typeof data.version === 'number' && data.version < MANIFEST_VERSION)
-    return { manifest: { maps: [], sources: [] }, owned: false };
-  if (data.version !== MANIFEST_VERSION || !Array.isArray(data.maps) || !Array.isArray(data.sources))
+    return { manifest: await olderManifest(root, data), owned: false };
+  if (
+    data.version !== MANIFEST_VERSION ||
+    !Array.isArray(data.maps) ||
+    !Array.isArray(data.sources) ||
+    !Array.isArray(data.unreadable) ||
+    data.unreadable.length > MAX_OLDER_SOURCES
+  )
     throw new Error('Invalid installed-map manifest');
+  const unreadable = data.unreadable.map((folder: unknown) => {
+    if (typeof folder !== 'string' || !INSTALLED_MAP_GENERATION.test(folder))
+      throw new Error('Invalid installed-map manifest');
+    return folder;
+  });
   const maps = data.maps.map((raw: unknown) => {
     const map = object(raw);
     const mapId = parseInstalledMapId(map.mapId);
@@ -161,7 +230,7 @@ async function manifest(root: string): Promise<LiveManifest> {
       throw new Error('Invalid installed-map files');
     return { mapId, record, folder: map.folder, suffixes };
   });
-  return { manifest: { maps, sources: data.sources.map(parseStoredSource) }, owned: true };
+  return { manifest: { maps, sources: data.sources.map(parseStoredSource), unreadable }, owned: true };
 }
 
 /** The live files a write keeps, or null when the stored map is not the one it was made against. */
@@ -184,8 +253,10 @@ function keptPaths(
   return suffixes.map((suffix) => join(root, GENERATIONS, stored.folder, `${map.mapId}${suffix}`));
 }
 
-const namedFolders = (live: Manifest): readonly string[] =>
-  [...live.maps, ...live.sources].map((item) => item.folder);
+const namedFolders = (live: Manifest): readonly string[] => [
+  ...[...live.maps, ...live.sources].map((item) => item.folder),
+  ...live.unreadable,
+];
 
 /** A folder of the store itself, never a symbolic link out of the profile. */
 async function storageFolder(path: string): Promise<boolean> {
@@ -350,7 +421,12 @@ export function createDesktopMapStore(root: string, disk: MapDisk = nodeMapDisk)
           await disk.flushFolder(join(root, GENERATIONS));
           await disk.create(
             partial,
-            JSON.stringify({ version: MANIFEST_VERSION, maps: next, sources: nextSources }),
+            JSON.stringify({
+              version: MANIFEST_VERSION,
+              maps: next,
+              sources: nextSources,
+              unreadable: previous.unreadable,
+            }),
           );
           await disk.rename(partial, join(root, MANIFEST));
         } catch (error) {
@@ -368,7 +444,7 @@ export function createDesktopMapStore(root: string, disk: MapDisk = nodeMapDisk)
           if (isFullDisk(error)) return 'full';
           throw error;
         }
-        current = { maps: next, sources: nextSources };
+        current = { maps: next, sources: nextSources, unreadable: previous.unreadable };
         // Publication already succeeded: a failed flush of the rename leaves it to the file system to
         // keep, and a failed cleanup to the next one; neither reports a failed installation.
         await disk.flushFolder(root).catch(() => undefined);

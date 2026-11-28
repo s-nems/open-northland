@@ -1,11 +1,17 @@
 import { randomUUID } from 'node:crypto';
-import { mkdir, mkdtemp, readdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readdir, readFile, rm, stat, symlink, truncate, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { MAX_MAP_FILES } from '@open-northland/data/map-format';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { type MapDisk, nodeMapDisk } from '../../src/maps/disk.js';
-import { createDesktopMapStore } from '../../src/maps/store.js';
+import {
+  createDesktopMapStore,
+  FIRST_SOURCE_MANIFEST_VERSION,
+  MANIFEST_VERSION,
+  MAX_MANIFEST_BYTES,
+  MAX_OLDER_SOURCES,
+} from '../../src/maps/store.js';
 
 /** A menu picture named by its asset id, as the app's store names one. */
 const PICTURE = '.asset-0123456789abcdef.png';
@@ -88,9 +94,13 @@ async function leftovers(root: string): Promise<string[]> {
     ? (JSON.parse(await readFile(join(root, 'installed.json'), 'utf8')) as {
         maps: { folder: string }[];
         sources: { folder: string }[];
+        unreadable: string[];
       })
-    : { maps: [], sources: [] };
-  const named = new Set([...manifest.maps, ...manifest.sources].map((item) => item.folder));
+    : { maps: [], sources: [], unreadable: [] };
+  const named = new Set([
+    ...[...manifest.maps, ...manifest.sources].map((item) => item.folder),
+    ...manifest.unreadable,
+  ]);
   const folders: string[] = await readdir(join(root, 'files')).catch((): string[] => []);
   return [
     ...entries.filter((entry) => entry !== 'files' && entry !== 'installed.json'),
@@ -525,10 +535,10 @@ it('cleans a refused commit over an older manifest, so the next commit succeeds'
   }
 });
 
-it('reads an older manifest as empty and installs again, but refuses a newer or damaged one', async () => {
+it('reads no maps of an older manifest and installs again, but refuses a newer or damaged one', async () => {
   const root = await mkdtemp(join(tmpdir(), 'on-desktop-obsolete-'));
   try {
-    for (const version of [1, 3, 4, 5]) {
+    for (let version = 1; version < MANIFEST_VERSION; version++) {
       const older = randomUUID();
       await mkdir(join(root, 'files', older), { recursive: true });
       await writeFile(
@@ -544,16 +554,26 @@ it('reads an older manifest as empty and installs again, but refuses a newer or 
       expect((await createDesktopMapStore(root).readMap('catalogue-reinstall')).record).toEqual(map.record);
       expect(await readdir(join(root, 'files'))).not.toContain(older);
     }
-    await writeFile(join(root, 'installed.json'), JSON.stringify({ version: 6, maps: [] }));
-    await expect(createDesktopMapStore(root).list()).rejects.toThrow(/manifest/);
-    for (const version of [7, '2', null]) {
-      await writeFile(join(root, 'installed.json'), JSON.stringify({ version, maps: [], sources: [] }));
+    const current = { version: MANIFEST_VERSION, maps: [], sources: [], unreadable: [] };
+    for (const damaged of [
+      { ...current, sources: undefined },
+      { ...current, unreadable: undefined },
+      { ...current, unreadable: ['../escape'] },
+    ]) {
+      await writeFile(join(root, 'installed.json'), JSON.stringify(damaged));
+      await expect(createDesktopMapStore(root).list()).rejects.toThrow(/manifest/);
+    }
+    for (const version of [MANIFEST_VERSION + 1, String(FIRST_SOURCE_MANIFEST_VERSION), null]) {
+      await writeFile(join(root, 'installed.json'), JSON.stringify({ ...current, version }));
       await expect(createDesktopMapStore(root).list()).rejects.toThrow(/manifest/);
     }
     // A newer build's files survive this build trying to install beside them.
     const newer = randomUUID();
     await mkdir(join(root, 'files', newer), { recursive: true });
-    await writeFile(join(root, 'installed.json'), JSON.stringify({ version: 7, maps: [], sources: [] }));
+    await writeFile(
+      join(root, 'installed.json'),
+      JSON.stringify({ ...current, version: MANIFEST_VERSION + 1 }),
+    );
     await expect(createDesktopMapStore(root).commit([], [pack('later', 'terrain')])).rejects.toThrow(
       /manifest/,
     );
@@ -561,4 +581,244 @@ it('reads an older manifest as empty and installs again, but refuses a newer or 
   } finally {
     await rm(root, { recursive: true, force: true });
   }
+});
+
+/** A local import's record whose original files hold `size` bytes. */
+const sourceRecord = (entryId: string, size: number) => ({
+  kind: 'local-source',
+  version: 1,
+  entryId,
+  name: `${entryId}.zip`,
+  fingerprint: 'a'.repeat(64),
+  size,
+  maps: [{ folder: 'map', mapId: `${entryId}-1` }],
+});
+
+/** A generation folder holding `files` by name. */
+async function generation(root: string, files: Readonly<Record<string, Uint8Array>> = {}): Promise<string> {
+  const folder = randomUUID();
+  await mkdir(join(root, 'files', folder), { recursive: true });
+  for (const [name, bytes] of Object.entries(files))
+    await writeFile(join(root, 'files', folder, name), bytes);
+  return folder;
+}
+
+/** An older manifest's entry of a local import kept as one archive. */
+async function archiveEntry(root: string, entryId: string, bytes: Uint8Array) {
+  return {
+    record: sourceRecord(entryId, bytes.length),
+    folder: await generation(root, { '0.source': bytes }),
+    kind: 'archive',
+    paths: [''],
+  };
+}
+
+const writeManifest = (root: string, data: unknown) =>
+  writeFile(join(root, 'installed.json'), JSON.stringify(data));
+
+/** An older build's profile: a catalogue map, a local import's converted map beside its archive, and
+ *  an import of a folder. */
+async function olderProfile(root: string, version: number) {
+  const archive = encode('archive bytes');
+  const terrain = encode('terrain');
+  const texts = encode('texts');
+  const zip = await archiveEntry(root, 'user-zip', archive);
+  const dir = {
+    record: sourceRecord('user-dir', terrain.length + texts.length),
+    folder: await generation(root, { '0.source': terrain, '1.source': texts }),
+    kind: 'folder',
+    paths: ['map/map.dat', 'map/text.cif'],
+  };
+  const catalogue = await generation(root, { 'cn-a.json': encode('catalogue terrain') });
+  const converted = await generation(root, { 'user-zip-1.json': encode('converted terrain') });
+  const map = (mapId: string, folder: string) => ({
+    mapId,
+    folder,
+    record: { mapId, revision: randomUUID() },
+    suffixes: ['.json'],
+  });
+  await writeManifest(root, {
+    version,
+    maps: [map('cn-a', catalogue), map('user-zip-1', converted)],
+    sources: [zip, dir],
+  });
+  return {
+    zip,
+    dir,
+    catalogue,
+    converted,
+    zipSource: { record: zip.record, input: { kind: 'archive', name: zip.record.name, bytes: archive } },
+    dirSource: {
+      record: dir.record,
+      input: {
+        kind: 'folder',
+        name: dir.record.name,
+        files: [
+          { path: 'map/map.dat', bytes: terrain },
+          { path: 'map/text.cif', bytes: texts },
+        ],
+      },
+    },
+  };
+}
+
+describe('an older manifest', () => {
+  const roots: string[] = [];
+  const profileRoot = async () => {
+    const root = await mkdtemp(join(tmpdir(), 'on-map-store-older-'));
+    roots.push(root);
+    return root;
+  };
+  afterEach(async () => {
+    await Promise.all(roots.splice(0).map((path) => rm(path, { recursive: true, force: true })));
+  });
+
+  it("keeps a player's imported files through the first commit and offers them for a rebuild", async () => {
+    for (let version = FIRST_SOURCE_MANIFEST_VERSION; version < MANIFEST_VERSION; version++) {
+      const label = `version ${version}`;
+      const root = await profileRoot();
+      const profile = await olderProfile(root, version);
+      const store = createDesktopMapStore(root);
+      // Converted maps are not read: the catalogue map downloads again, the import is rebuilt.
+      expect(await store.list(), label).toEqual([profile.zip.record, profile.dir.record]);
+      const download = pack('cn-b', 'terrain');
+      expect(await store.commit([], [download]), label).toBe('committed');
+      const folders = await generations(root);
+      expect(folders, label).toEqual(expect.arrayContaining([profile.zip.folder, profile.dir.folder]));
+      expect(folders, label).not.toContain(profile.catalogue);
+      expect(folders, label).not.toContain(profile.converted);
+      const restarted = createDesktopMapStore(root);
+      expect(await restarted.list(), label).toEqual([
+        download.record,
+        profile.zip.record,
+        profile.dir.record,
+      ]);
+      expect(await restarted.readSource('user-zip'), label).toEqual(profile.zipSource);
+      expect(await restarted.readSource('user-dir'), label).toEqual(profile.dirSource);
+      // The app's rebuild writes the maps and the source anew; the old copy goes once replaced.
+      const rebuilt = pack('user-zip-1', 'rebuilt');
+      expect(
+        await restarted.commit(['user-zip-1'], [rebuilt], {
+          drop: ['user-zip'],
+          put: profile.zipSource,
+          expected: profile.zip.record,
+        }),
+        label,
+      ).toBe('committed');
+      expect(await generations(root), label).not.toContain(profile.zip.folder);
+      expect(await createDesktopMapStore(root).readSource('user-zip'), label).toEqual(profile.zipSource);
+      expect((await createDesktopMapStore(root).readMap('user-zip-1')).record, label).toEqual(rebuilt.record);
+    }
+  });
+
+  it('keeps the imported files at every failing step of the first commit', async () => {
+    for (let step = 1; ; step++) {
+      let calls = 0;
+      for (const crash of [false, true]) {
+        const label = `step ${step}${crash ? ', crash' : ''}`;
+        const root = await profileRoot();
+        const profile = await olderProfile(root, FIRST_SOURCE_MANIFEST_VERSION);
+        const failing = failingDisk(step, crash);
+        await createDesktopMapStore(root, failing.disk)
+          .commit([], [pack('cn-b', 'terrain')])
+          .catch(() => undefined);
+        calls = failing.calls();
+        const restarted = createDesktopMapStore(root);
+        expect(await restarted.readSource('user-zip'), label).toEqual(profile.zipSource);
+        expect(await restarted.commit([], [pack('cn-c', 'terrain')]), label).toBe('committed');
+        const after = createDesktopMapStore(root);
+        expect(await after.readSource('user-zip'), label).toEqual(profile.zipSource);
+        expect(await after.readSource('user-dir'), label).toEqual(profile.dirSource);
+      }
+      if (calls < step) return;
+    }
+  });
+
+  it('keeps an entry it cannot read on disk unlisted, and refuses a forged folder name', async () => {
+    const root = await profileRoot();
+    const intact = await archiveEntry(root, 'user-ok', encode('kept'));
+    const outside = join(root, 'outside');
+    await mkdir(outside);
+    await writeFile(join(outside, '0.source'), encode('kept'));
+    const linkedSlot = await generation(root);
+    await symlink(join(outside, '0.source'), join(root, 'files', linkedSlot, '0.source'));
+    const linkedFolder = randomUUID();
+    await symlink(outside, join(root, 'files', linkedFolder));
+    const folderEntry = async (paths: string[]) => ({
+      record: sourceRecord(`user-${randomUUID()}`, paths.length),
+      folder: await generation(
+        root,
+        Object.fromEntries(paths.map((_, i) => [`${i}.source`, new Uint8Array([i])])),
+      ),
+      kind: 'folder',
+      paths,
+    });
+    const broken = [
+      { ...(await archiveEntry(root, 'user-short', encode('abc'))), record: sourceRecord('user-short', 99) },
+      { ...(await archiveEntry(root, 'user-gap', encode('abc'))), kind: 'folder', paths: ['a.dat', 'b.dat'] },
+      { ...(await archiveEntry(root, 'cn-forged', encode('abc'))), record: sourceRecord('cn-forged', 3) },
+      { ...(await archiveEntry(root, 'user-ok', encode('twin'))) },
+      { record: sourceRecord('user-slot', 4), folder: linkedSlot, kind: 'archive', paths: [''] },
+      { record: sourceRecord('user-link', 4), folder: linkedFolder, kind: 'archive', paths: [''] },
+      await folderEntry(['../escape.dat']),
+      await folderEntry(['/absolute.dat']),
+      await folderEntry(['C:/drive.dat']),
+    ];
+    const forged = [
+      'not an entry',
+      null,
+      { ...intact, record: sourceRecord('user-escape', 4), folder: '../outside' },
+      { ...intact, record: sourceRecord('user-nested', 4), folder: `${intact.folder}/..` },
+    ];
+    await writeManifest(root, {
+      version: FIRST_SOURCE_MANIFEST_VERSION,
+      maps: [],
+      sources: [...forged, intact, ...broken],
+    });
+    const kept = broken.map((entry) => entry.folder);
+    const store = createDesktopMapStore(root);
+    expect(await store.list()).toEqual([intact.record]);
+    for (const entryId of ['user-short', 'user-gap', 'cn-forged', 'user-slot', 'user-link', 'user-escape'])
+      expect(await store.readSource(entryId)).toBeNull();
+    await store.commit([], [pack('cn-b', 'terrain')]);
+    const restarted = createDesktopMapStore(root);
+    expect(await restarted.list()).toEqual([expect.objectContaining({ mapId: 'cn-b' }), intact.record]);
+    // The player removes the import they can see; what this build could not read stays.
+    await restarted.commit([], [], { drop: ['user-ok'] });
+    await createDesktopMapStore(root).commit(['cn-b'], []);
+    const folders = await generations(root);
+    expect(folders).toEqual(expect.arrayContaining(kept));
+    expect(folders).not.toContain(intact.folder);
+    expect(await readdir(outside)).toEqual(['0.source']);
+    expect(await readFile(join(root, 'files', kept[0] ?? '', '0.source'))).toEqual(Buffer.from('abc'));
+  });
+
+  it('refuses an older manifest beyond its bounds and deletes nothing', async () => {
+    const root = await profileRoot();
+    const entry = await archiveEntry(root, 'user-zip', encode('kept'));
+    const refused = async (pattern: RegExp) => {
+      await expect(createDesktopMapStore(root).list()).rejects.toThrow(pattern);
+      await expect(createDesktopMapStore(root).commit([], [pack('cn-b', 'terrain')])).rejects.toThrow(
+        pattern,
+      );
+      expect(await generations(root)).toEqual([entry.folder]);
+    };
+    const older = { version: FIRST_SOURCE_MANIFEST_VERSION, maps: [] };
+    await writeManifest(root, {
+      ...older,
+      sources: Array.from({ length: MAX_OLDER_SOURCES + 1 }, () => entry),
+    });
+    await refused(/manifest/);
+    await writeManifest(root, { ...older, sources: { 0: entry } });
+    await refused(/manifest/);
+    await writeManifest(root, { ...older, sources: [entry] });
+    // A sparse file: its size is refused before anything is read.
+    await truncate(join(root, 'installed.json'), MAX_MANIFEST_BYTES + 1);
+    await refused(/limit/);
+    const elsewhere = join(root, 'elsewhere.json');
+    await writeFile(elsewhere, JSON.stringify({ ...older, sources: [entry] }));
+    await rm(join(root, 'installed.json'));
+    await symlink(elsewhere, join(root, 'installed.json'));
+    await refused(/regular file/);
+  });
 });
