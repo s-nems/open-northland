@@ -23,9 +23,9 @@ export const library = {
   unreadable: {
     newer: 'Salvata con una versione più recente del gioco. Aggiorna il gioco per aprirla.',
     older:
-      'Saved by an earlier version of the game that this version cannot read. The game keeps it: you can save its files to a file.',
+      'Salvata da una versione precedente del gioco che questa versione non sa leggere. Il gioco la conserva: puoi salvarne i file su file.',
     broken:
-      'The saved data of this map is damaged, so it cannot be opened. The game keeps it: you can save its files to a file.',
+      'I dati salvati di questa mappa sono danneggiati, quindi non si può aprire. Il gioco la conserva: puoi salvarne i file su file.',
   },
   action: {
     open: 'Apri',
@@ -82,8 +82,8 @@ export const library = {
     body: 'Mancano i suoi file, quindi non si può né aprire né spostare nel cestino. Non si può annullare.',
   },
   removeKept: {
-    title: 'Remove the map "{name}" for good?',
-    body: 'This version of the game cannot read it, but its files are kept. Removing it takes them for good, and this cannot be undone. To keep them, save them to a file first.',
+    title: 'Eliminare per sempre la mappa «{name}»?',
+    body: 'Questa versione del gioco non sa leggerla, ma i suoi file sono conservati. Eliminandola li perdi per sempre e non si può annullare. Per tenerli, salvali prima su file.',
   },
   none: 'Non hai ancora nessuna mappa salvata. Salva la mappa aperta e comparirà qui.',
   noneWithoutMap:

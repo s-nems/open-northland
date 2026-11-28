@@ -22,10 +22,8 @@ export const library = {
   missing: '这张地图缺少部分文件，因此无法打开。',
   unreadable: {
     newer: '由较新版本的游戏保存。请更新游戏后再打开。',
-    older:
-      'Saved by an earlier version of the game that this version cannot read. The game keeps it: you can save its files to a file.',
-    broken:
-      'The saved data of this map is damaged, so it cannot be opened. The game keeps it: you can save its files to a file.',
+    older: '由本版本无法读取的较早版本游戏保存。游戏会保留它：你可以把它的文件保存到文件。',
+    broken: '这张地图的已保存数据已损坏，因此无法打开。游戏会保留它：你可以把它的文件保存到文件。',
   },
   action: {
     open: '打开',
@@ -79,8 +77,8 @@ export const library = {
     body: '它的文件缺失，因此既无法打开，也无法移入回收站。此操作无法撤销。',
   },
   removeKept: {
-    title: 'Remove the map "{name}" for good?',
-    body: 'This version of the game cannot read it, but its files are kept. Removing it takes them for good, and this cannot be undone. To keep them, save them to a file first.',
+    title: '永久删除地图“{name}”？',
+    body: '本版本游戏无法读取它，但它的文件仍被保留。删除后文件将永久消失，且无法撤销。若要保留，请先把它们保存到文件。',
   },
   none: '你还没有保存过地图。保存打开的地图后，它会出现在这里。',
   noneWithoutMap: '你还没有保存过地图。新建一张地图，或打开游戏地图的副本。',

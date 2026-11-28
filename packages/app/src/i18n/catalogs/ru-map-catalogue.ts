@@ -201,11 +201,12 @@ export const ruMapCatalogue = {
     notListed: 'Больше нет в каталоге',
     fromEditor: 'Из редактора',
     unreadable: {
-      one: 'This version of the game could not read {count} stored map. The game keeps it.',
-      few: 'This version of the game could not read {count} stored maps. The game keeps them.',
-      many: 'This version of the game could not read {count} stored maps. The game keeps them.',
+      one: 'Эта версия игры не смогла прочитать {count} сохранённую карту. Игра её хранит.',
+      few: 'Эта версия игры не смогла прочитать {count} сохранённые карты. Игра их хранит.',
+      many: 'Эта версия игры не смогла прочитать {count} сохранённых карт. Игра их хранит.',
     },
-    unreadableInLibrary: 'You can save their files in the editor, in “My maps”, with “Save to file”.',
+    unreadableInLibrary:
+      'Их файлы можно сохранить в редакторе, в разделе «Мои карты», кнопкой «Сохранить в файл».',
     showUnreadable: 'Показать папку',
     openInEditor: 'Открыть в редакторе',
     openInEditorTip: 'Карты из редактора меняются и удаляются в редакторе, в «Моих картах».',

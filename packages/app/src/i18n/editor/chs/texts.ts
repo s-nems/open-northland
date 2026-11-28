@@ -289,7 +289,7 @@ export const texts = {
     drop: '把文件拖到这里，或',
     add: '添加文件',
     caps: {
-      picture: 'A picture: at most {size} MiB and {side} px a side; a larger one is scaled down.',
+      picture: '图片：最大 {size} MiB，每边最多 {side} px；更大的会被缩小。',
       recording: '旁白录音：转换为 Ogg Opus 后最大 {size} MiB（约 {minutes} 分钟）。',
       minimap: '小地图无需上传：编辑器根据地形生成。',
     },
@@ -342,9 +342,8 @@ export const texts = {
     toasts: {
       recording: '录音“{name}”已从 {before} 缩小到 {after}（Ogg Opus）。',
       recordingSaved: '录音“{name}”已保存为 Ogg Opus：{after}。',
-      picture: 'The picture "{name}" was saved as {format}: {size}.',
-      pictureScaled:
-        'The picture "{name}" was scaled down to {width} × {height} px and saved as {format}: {size}.',
+      picture: '图片“{name}”已保存为 {format}：{size}。',
+      pictureScaled: '图片“{name}”已缩小到 {width} × {height} px 并保存为 {format}：{size}。',
       known: '地图中已有此文件：“{name}”。',
       batch: '已添加 {count} 个文件中的 {added} 个。',
       replaced: '已替换：原来使用“{old}”的地方现在使用“{name}”。',

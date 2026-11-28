@@ -22,10 +22,8 @@ export const library = {
   missing: '這張地圖缺少部分檔案，因此無法開啟。',
   unreadable: {
     newer: '由較新版本的遊戲儲存。請更新遊戲後再開啟。',
-    older:
-      'Saved by an earlier version of the game that this version cannot read. The game keeps it: you can save its files to a file.',
-    broken:
-      'The saved data of this map is damaged, so it cannot be opened. The game keeps it: you can save its files to a file.',
+    older: '由本版本無法讀取的較早版本遊戲儲存。遊戲會保留它：你可以把它的檔案儲存到檔案。',
+    broken: '這張地圖的已儲存資料已損毀，因此無法開啟。遊戲會保留它：你可以把它的檔案儲存到檔案。',
   },
   action: {
     open: '開啟',
@@ -79,8 +77,8 @@ export const library = {
     body: '它的檔案缺失，因此既無法開啟，也無法移入回收筒。此操作無法復原。',
   },
   removeKept: {
-    title: 'Remove the map "{name}" for good?',
-    body: 'This version of the game cannot read it, but its files are kept. Removing it takes them for good, and this cannot be undone. To keep them, save them to a file first.',
+    title: '永久刪除地圖「{name}」？',
+    body: '本版本遊戲無法讀取它，但它的檔案仍被保留。刪除後檔案將永久消失，且無法復原。若要保留，請先把它們儲存到檔案。',
   },
   none: '你還沒有儲存過地圖。儲存開啟的地圖後，它會出現在這裡。',
   noneWithoutMap: '你還沒有儲存過地圖。新建一張地圖，或開啟遊戲地圖的副本。',

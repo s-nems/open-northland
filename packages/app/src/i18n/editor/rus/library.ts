@@ -23,9 +23,9 @@ export const library = {
   unreadable: {
     newer: 'Сохранена более новой версией игры. Обновите игру, чтобы её открыть.',
     older:
-      'Saved by an earlier version of the game that this version cannot read. The game keeps it: you can save its files to a file.',
+      'Сохранена более ранней версией игры, которую эта версия прочитать не может. Игра её хранит: её файлы можно сохранить в файл.',
     broken:
-      'The saved data of this map is damaged, so it cannot be opened. The game keeps it: you can save its files to a file.',
+      'Сохранённые данные этой карты повреждены, поэтому её нельзя открыть. Игра её хранит: её файлы можно сохранить в файл.',
   },
   action: {
     open: 'Открыть',
@@ -80,8 +80,8 @@ export const library = {
     body: 'Её файлов нет, поэтому её нельзя ни открыть, ни переложить в корзину. Это нельзя отменить.',
   },
   removeKept: {
-    title: 'Remove the map "{name}" for good?',
-    body: 'This version of the game cannot read it, but its files are kept. Removing it takes them for good, and this cannot be undone. To keep them, save them to a file first.',
+    title: 'Удалить карту «{name}» навсегда?',
+    body: 'Эта версия игры не может её прочитать, но её файлы сохранены. При удалении они пропадут навсегда, и это нельзя отменить. Чтобы их оставить, сначала сохраните их в файл.',
   },
   none: 'У вас ещё нет сохранённых карт. Сохраните открытую карту, и она появится здесь.',
   noneWithoutMap: 'У вас ещё нет сохранённых карт. Начните новую карту или откройте копию карты из игры.',

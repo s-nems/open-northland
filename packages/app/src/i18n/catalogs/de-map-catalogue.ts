@@ -199,11 +199,12 @@ export const deMapCatalogue = {
     notListed: 'Nicht mehr im Katalog',
     fromEditor: 'Aus dem Editor',
     unreadable: {
-      one: 'This version of the game could not read {count} stored map. The game keeps it.',
-      few: 'This version of the game could not read {count} stored maps. The game keeps them.',
-      many: 'This version of the game could not read {count} stored maps. The game keeps them.',
+      one: 'Diese Version des Spiels konnte {count} gespeicherte Karte nicht lesen. Das Spiel behält sie.',
+      few: 'Diese Version des Spiels konnte {count} gespeicherte Karten nicht lesen. Das Spiel behält sie.',
+      many: 'Diese Version des Spiels konnte {count} gespeicherte Karten nicht lesen. Das Spiel behält sie.',
     },
-    unreadableInLibrary: 'You can save their files in the editor, in “My maps”, with “Save to file”.',
+    unreadableInLibrary:
+      'Ihre Dateien kannst du im Editor unter „Meine Karten“ mit „In Datei speichern“ sichern.',
     showUnreadable: 'Ordner anzeigen',
     openInEditor: 'Im Editor öffnen',
     openInEditorTip: 'Karten aus dem Editor änderst und entfernst du im Editor, unter „Meine Karten“.',
