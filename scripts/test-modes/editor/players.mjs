@@ -23,7 +23,8 @@ const OPEN_PLACES_TRIED = 6;
 const OPEN_PLACE_STEP_CELLS = 12;
 const OPEN_PLACE_MARGIN_CELLS = 12;
 const OPEN_PLACE_ROOM_HEXES = 40;
-/** Where the moved start is tried, in nodes off its headquarters: rings outward in eight directions. */
+/** Where the moved start is tried, in nodes off its headquarters: rings outward in eight directions,
+ *  then the view's grid a new start is looked for over, for a start boxed in by what stands round it. */
 const MOVE_RINGS = [4, 6, 8, 10, 12];
 const MOVE_DIRECTIONS = [
   [1, 0],
@@ -590,9 +591,9 @@ async function passStart(pass) {
     const moving = await page.evaluate(leftHint);
     const at = await pointOfNode(page, view, placed);
     const moves = MOVE_RINGS.flatMap((ring) => MOVE_DIRECTIONS.map(([dx, dy]) => [dx * ring, dy * ring]));
-    const moved =
-      at === null ? null : await clickUntilStands(page, seat, moving, await pointsRound(page, at, moves));
-    if (moved === null) fail(`players: player ${seat}'s start moves nowhere near it`);
+    const round = at === null ? [] : await pointsRound(page, at, moves);
+    const moved = await clickUntilStands(page, seat, moving, [...round, ...grid]);
+    if (moved === null) fail(`players: player ${seat}'s start moves nowhere`);
     else {
       await shot('players-start-moved');
       await undoRedo(pass, 'players: a moved start', 'players', startStands, {
