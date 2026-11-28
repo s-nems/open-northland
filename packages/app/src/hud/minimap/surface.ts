@@ -16,6 +16,7 @@ import {
   type MinimapBakerFactory,
   type MinimapGroundPicture,
   minimapBakeScene,
+  pictureBands,
 } from './bake.js';
 import { createSeenStandingObjects } from './live-objects.js';
 
@@ -94,13 +95,9 @@ export function createMinimapSurface(deps: MinimapSurfaceDeps): MinimapSurface {
         shown.source.update();
         return;
       }
-      let at = 0;
-      for (let i = 0; i + 1 < rows.length; i += 2) {
-        const start = (rows[i] ?? 0) * width;
-        const end = (rows[i + 1] ?? 0) * width;
-        shown.pixels.set(rgba.subarray(at, at + (end - start) * RGBA), start * RGBA);
-        at += (end - start) * RGBA;
-        shown.source.update(start, end);
+      for (const band of pictureBands({ rgba, rows }, width)) {
+        shown.pixels.set(band.rgba, band.start * width * RGBA);
+        shown.source.update(band.start * width, band.end * width);
       }
       return;
     }

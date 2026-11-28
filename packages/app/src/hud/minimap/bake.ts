@@ -218,6 +218,22 @@ function opaqueRaster(width: number, height: number): Uint8Array {
   return rgba;
 }
 
+/** Each band of rows a picture of rows answers, with its pixels: the `[start, end)` rows of a picture
+ *  `width` px wide. */
+export function* pictureBands(
+  { rgba, rows }: Required<MinimapGroundPicture>,
+  width: number,
+): Generator<{ readonly start: number; readonly end: number; readonly rgba: Uint8Array }> {
+  let at = 0;
+  for (let i = 0; i + 1 < rows.length; i += 2) {
+    const start = rows[i] ?? 0;
+    const end = rows[i + 1] ?? 0;
+    const bytes = (end - start) * width * RGBA;
+    yield { start, end, rgba: rgba.subarray(at, at + bytes) };
+    at += bytes;
+  }
+}
+
 /** The part of a `Worker` the bake client uses, so a test can stand in for the thread. */
 export interface MinimapBakeWorker {
   addEventListener(type: 'message', listener: (event: MessageEvent<MinimapBakeReply>) => void): void;
