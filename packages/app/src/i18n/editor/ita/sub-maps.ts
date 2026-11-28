@@ -26,7 +26,7 @@ export const subMaps = {
     title: 'Nome della sottomappa',
     description: 'Descrizione della sottomappa',
     descriptionEmpty:
-      'Nessuna descrizione. Il libro della missione la mostra quando la sottomappa non apre un briefing.',
+      'Nessuna descrizione. Il libro delle missioni la mostra quando la sottomappa non apre un briefing.',
     edit: 'Modifica',
     editTip: "Apre questa sottomappa nell'editor",
     shown: 'La stai modificando ora',

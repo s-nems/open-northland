@@ -15,7 +15,7 @@ export const play = {
       few: 'E ancora {count} problemi.',
       many: 'E ancora {count} problemi.',
     },
-    note: 'Le note e la descrizione mancante della mappa non impediscono di giocare.',
+    note: 'Gli avvisi e la descrizione mancante della mappa non impediscono di giocare.',
     cancel: 'Annulla',
     openCheck: 'Apri Verifica',
   },

@@ -76,7 +76,7 @@ export const groups = {
   advanced: 'Per esperti',
   number:
     'Il gioco conosce questo gruppo come n. {number}. Gliel’ha dato l’editor o la mappa originale. Le regole e i piani del computer indicano il gruppo per nome, quindi il numero non va cambiato.',
-  usedBy: 'Regole che lo usano',
+  usedBy: 'Usato dalle regole',
   unused: 'Nessuna regola usa questo gruppo.',
   computer: 'Lo usa anche un piano del computer: {seats}.',
   deleting: {

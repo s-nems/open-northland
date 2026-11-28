@@ -65,7 +65,7 @@ export const shell = {
       few: '{count} problemi bloccano il gioco',
       many: '{count} problemi bloccano il gioco',
     },
-    warnings: { one: '{count} nota', few: '{count} note', many: '{count} note' },
+    warnings: { one: '{count} avviso', few: '{count} avvisi', many: '{count} avvisi' },
     todo: {
       one: 'mappa in costruzione: manca {count} passo',
       few: 'mappa in costruzione: mancano {count} passi',

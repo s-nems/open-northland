@@ -31,7 +31,7 @@ export const rules = {
     hideGoal: 'rimozione dagli obiettivi della missione',
     goalText: 'testo negli obiettivi della missione',
     ownText: 'copia propria di un testo',
-    require: 'modifica delle condizioni richieste',
+    require: 'modifica del numero di condizioni richieste',
     skip: 'esclusione della regola dalla partita',
     restore: 'ritorno della regola in partita',
     repeat: 'passaggio a «Ripeti»',
@@ -150,18 +150,18 @@ export const rules = {
       goalTip: 'Si vede negli obiettivi della missione',
       goalEmpty: 'obiettivo senza testo',
       goalEmptyTip:
-        'Mostrata negli obiettivi della missione senza testo: il giocatore non ne vede nulla nel libro della missione',
+        'Mostrata negli obiettivi della missione senza testo: il giocatore non ne vede nulla nel libro delle missioni',
       offAtStart: "spenta all'inizio",
       offAtStartTip: "Spenta all'inizio: aspetta che un'altra regola la attivi",
       skipped: 'esclusa',
-      skippedTip: "Esclusa dalla partita: resta nell'editor, la partita non la ha",
+      skippedTip: "Esclusa dalla partita: resta nell'editor, ma in partita non c'è",
       warnings: counted('{count} avviso', '{count} avvisi'),
     },
     noMatch: 'Nessuna regola corrisponde. Cambia la ricerca o azzera i filtri.',
     empty: {
       title: 'Questa mappa non ha ancora regole',
       skirmish:
-        "Una schermaglia non ne ha bisogno. La partita la decide da sola con «Ultimo superstite»: vince l'ultimo giocatore o l'ultima squadra.",
+        "Una schermaglia non ne ha bisogno. La partita la decide da sola con «Ultimo sulla mappa»: vince l'ultimo giocatore o l'ultima squadra.",
       scenario: 'Uno scenario di solito inizia con un briefing e un obiettivo.',
       later:
         'Aggiungi regole quando vuoi degli eventi: attacchi a orari fissi, obiettivi con ricompensa, briefing.',
@@ -192,7 +192,7 @@ export const rules = {
           label: 'Da completare',
           tip: 'Con un campo vuoto: il gioco non carica la mappa finché non lo completi',
         },
-        skipped: { label: 'Escluse', tip: "Restano nell'editor, la partita non le ha" },
+        skipped: { label: 'Escluse', tip: "Restano nell'editor, ma in partita non ci sono" },
         unused: { label: 'Inutilizzate', tip: "Spente all'inizio e nessuna regola le attiva" },
       },
       uses: 'Che usano',
@@ -280,7 +280,7 @@ export const rules = {
       unnamedOne: "Nessuna riga di un'altra regola vi fa riferimento.",
       unnamedMany: "Nessuna riga di un'altra regola vi fa riferimento.",
       lines: 'Righe di altre regole',
-      keep: 'Tieni le righe: vi resterà un campo regola vuoto, e la mappa non partirà finché non lo riempi.',
+      keep: 'Tieni le righe: vi resterà un campo regola vuoto, e il gioco non caricherà la mappa finché non lo compili.',
       remove: 'Elimina anche le righe: {what}.',
       removeOnly: 'spariranno dalle altre regole',
       firesAtOnce: counted(
@@ -380,7 +380,7 @@ export const rules = {
     objectives: 'Obiettivi della missione',
     showGoal: 'Mostra negli obiettivi della missione',
     showGoalTip: 'Nello script: visible, description',
-    showGoalNote: 'Il giocatore vede questo testo nel libro della missione finché la regola aspetta.',
+    showGoalNote: 'Il giocatore vede questo testo nel libro delle missioni finché la regola aspetta.',
     goalText: "Testo dell'obiettivo ({language})",
     goalPlaceholder: 'Cosa deve fare il giocatore, per esempio: Costruisci un insediamento sulla baia',
     goalHidden:
@@ -390,12 +390,12 @@ export const rules = {
     goalShownByMany:
       'Il giocatore vede questo testo quando una delle regole {rules} lo mostra negli obiettivi della missione.',
     goalMissing:
-      'Senza testo il giocatore non vede questo obiettivo: il libro della missione salta una regola senza testo.',
+      'Senza testo il giocatore non vede questo obiettivo: il libro delle missioni salta una regola senza testo.',
     goalEmphasis:
-      'Il testo inizia con „@”: il gioco lo scrive senza il segno, nel colore di risalto del libro della missione.',
+      'Il testo inizia con «@»: il gioco lo scrive senza il segno, nel colore di risalto del libro delle missioni.',
     goalEmptied:
-      'Il giocatore non vede più alcun obiettivo da questa regola. Il testo con le sue traduzioni ora è in «Inutilizzati» in Testi.',
-    otherLanguages: 'Le altre lingue si scrivono in Testi.',
+      'Il giocatore non vede più alcun obiettivo da questa regola. Il testo con le sue traduzioni ora è in «Inutilizzati» in «Testi e file».',
+    otherLanguages: 'Le altre lingue si scrivono in «Testi e file».',
     links: 'Collegamenti',
     linkKinds: {
       on: 'La attivano:',
@@ -426,7 +426,7 @@ export const rules = {
     foldWhole: 'Riduci la frase',
     fillGroup: '{line}: ',
     groupJoiner: ' · ',
-    writeInTexts: 'Traduci in Testi',
+    writeInTexts: 'Traduci in «Testi e file»',
     shared: {
       line: counted(
         'Questo testo è anche in {count} altro punto: una modifica li cambia entrambi.',
@@ -541,10 +541,10 @@ export const rules = {
       GoodsInHouses:
         'gli edifici del gruppo {buildings} hanno nelle scorte in tutto almeno {amount} × {good}',
       GoodsGlobal: 'il giocatore {player} ha nelle scorte almeno {amount} × {good}',
-      FindPos: 'il giocatore {player} ha già scoperto il punto {point}',
-      FindHumans: 'qualcuno del gruppo {people} si trova su terreno scoperto dal giocatore {player}',
-      FindVehicles: 'un veicolo del gruppo {vehicles} si trova su terreno scoperto dal giocatore {player}',
-      FindHouses: 'un edificio del gruppo {buildings} si trova su terreno scoperto dal giocatore {player}',
+      FindPos: 'il giocatore {player} ha già esplorato il punto {point}',
+      FindHumans: 'qualcuno del gruppo {people} si trova su terreno esplorato dal giocatore {player}',
+      FindVehicles: 'un veicolo del gruppo {vehicles} si trova su terreno esplorato dal giocatore {player}',
+      FindHouses: 'un edificio del gruppo {buildings} si trova su terreno esplorato dal giocatore {player}',
       FindPosByHumans: "qualcuno del gruppo {people} è nell'area {area}",
       FindPosByVehicles: "un veicolo del gruppo {vehicles} è nell'area {area}",
       FindHumansByHumans: hexes(
@@ -610,10 +610,10 @@ export const rules = {
         'è già morta almeno {amount} persona del giocatore {player}',
         'sono già morte almeno {amount} persone del giocatore {player}',
       ),
-      FindAnimals: 'un animale del gruppo {animals} si trova su terreno scoperto dal giocatore {player}',
+      FindAnimals: 'un animale del gruppo {animals} si trova su terreno esplorato dal giocatore {player}',
       NumberOfGoodsTraded: counted(
-        'i mercanti del giocatore {player} hanno già preso almeno {amount} unità di merce dal giocatore {otherPlayer}',
-        'i mercanti del giocatore {player} hanno già preso almeno {amount} unità di merci dal giocatore {otherPlayer}',
+        'i mercanti del giocatore {player} hanno già preso almeno {amount} pezzo di merce dal giocatore {otherPlayer}',
+        'i mercanti del giocatore {player} hanno già preso almeno {amount} pezzi di merce dal giocatore {otherPlayer}',
       ),
       HumanAttachedToWorkHouse: counted(
         'il giocatore {player} ha almeno {amount} persona con la professione {job} che ha un luogo di lavoro',
@@ -693,7 +693,7 @@ export const rules = {
       SetLandscape: {
         place: "piazza l'oggetto {landscape} nel punto {point}[, dimensione {level}]",
         force:
-          "piazza l'oggetto {landscape} nel punto {point}[, dimensione {level}], anche su terreno occupato",
+          "piazza l'oggetto {landscape} nel punto {point}[, dimensione {level}], anche su un posto occupato",
         clear: "togli l'oggetto dal punto {point} (dimensione 0)",
       },
       RemoveHumans: 'le persone del gruppo {people} spariscono dalla mappa (non contano come uccise)',
@@ -748,8 +748,8 @@ export const rules = {
         'il giocatore {player} prende il controllo dei veicoli del gruppo {vehicles}, mentre gli equipaggi restano al proprietario di prima',
       ChangeHousesPlayerId: 'il giocatore {player} prende il controllo degli edifici del gruppo {buildings}',
       SetImportHumanFlag: {
-        on: 'mostra il segno sopra le teste delle persone del gruppo {people}',
-        off: 'nascondi il segno sopra le teste delle persone del gruppo {people}',
+        on: 'mostra il segnalino sopra le teste delle persone del gruppo {people}',
+        off: 'nascondi il segnalino sopra le teste delle persone del gruppo {people}',
       },
       EnableJob: 'il giocatore {player} riceve la scoperta della professione: {job}[, tribù: {tribe}]',
       EnableHouse: "il giocatore {player} riceve la scoperta dell'edificio: {houseType}[, tribù: {tribe}]",
@@ -766,8 +766,8 @@ export const rules = {
       },
       RemoveFXWaveLandscapeInArea: "togli le onde dall'area {area}",
       '1 Open/0 CloseWallGate': {
-        on: 'apri il cancello del giocatore {player} nel punto {point}',
-        off: 'chiudi il cancello del giocatore {player} nel punto {point}',
+        on: 'apri la porta del giocatore {player} nel punto {point}',
+        off: 'chiudi la porta del giocatore {player} nel punto {point}',
       },
       'Mission quit and play video': 'termina la mappa e riproduci il filmato {film}',
       SetPlayerBehaviourFlag: {
@@ -794,12 +794,12 @@ export const rules = {
       SetWeather: {
         rain: 'imposta il meteo nel quadrato {square}: pioggia, intensità {density}',
         snow: 'imposta il meteo nel quadrato {square}: neve, intensità {density}',
-        clear: 'imposta il meteo nel quadrato {square}: niente pioggia né neve',
+        clear: 'imposta il meteo nel quadrato {square}: senza precipitazioni',
       },
       StartEarthQuake: 'avvia un terremoto per {seconds}',
       SelectHuman: {
-        on: 'segui con la visuale la prima persona del gruppo {people}, senza selezionarla',
-        off: 'seleziona la prima persona del gruppo {people} e seguila con la visuale',
+        on: 'segui con la telecamera la prima persona del gruppo {people}, senza selezionarla',
+        off: 'seleziona la prima persona del gruppo {people} e seguila con la telecamera',
       },
       AddGoodsToMapArea: {
         on: "distribuisci nell'area {area}: {amount} × {good}, a terra e negli edifici del giocatore {player}",
@@ -812,7 +812,7 @@ export const rules = {
       ChangeMissionIdOfHumanInRange:
         "le persone del giocatore {player} nell'area {area} entrano nel gruppo {people}",
       ChangeMissionIdOfPlayer: 'tutte le persone del giocatore {player} entrano nel gruppo {people}',
-      SetVertexColor: "colora il terreno nell'area {area}, tinta: {tint}",
+      SetVertexColor: "tingi il terreno nell'area {area}, tinta: {tint}",
       RemoveLandscapesInArea: "togli tutti gli oggetti dall'area {area}",
       MoveUnitsInArea:
         "sposta subito, senza farli camminare, le persone e i veicoli del giocatore {player} dall'area {area} al punto {destination}, al massimo: persone {mostPeople}, veicoli {mostVehicles}",
@@ -862,7 +862,7 @@ export const rules = {
       RemoveBlockerLandscapeInArea: "togli i blocchi invisibili dall'area {area}",
       RemoveFX1LandscapeInArea: "togli nebbia e cascate dall'area {area}",
       RemoveFX2LandscapeInArea: "togli fuoco e fumo dall'area {area}",
-      SetCameraPosition: 'sposta la visuale sul punto {point}',
+      SetCameraPosition: 'sposta la telecamera sul punto {point}',
       SetHumanX:
         'il giocatore {player} riceve: {amount} × {job} nel punto {point}[, tribù: {tribe}][, gruppo: {people}][, comportamento: {behaviour}]',
       RemoveHPsOfHousesInAreaX: counted(
@@ -905,7 +905,7 @@ export const rules = {
         on: 'metti un segno narrativo nel punto {point}',
         off: 'togli i segni narrativi dal punto {point}',
       },
-      SetVertexColorOnLand: "colora solo la terraferma (acqua esclusa) nell'area {area}, tinta: {tint}",
+      SetVertexColorOnLand: "tingi solo la terraferma (acqua esclusa) nell'area {area}, tinta: {tint}",
       ChangeMissionIdOfPlayersVehiclesOnContinent:
         'i veicoli del giocatore {player} sulla stessa terraferma del punto {point} entrano nel gruppo {vehicles}',
       ChangeMissionIdOfVehicles: {
@@ -969,7 +969,7 @@ export const rules = {
       seconds: '{seconds} s',
       minutesSeconds: '{minutes} min {seconds} s',
       largest: 'massima',
-      rule: 'n. {number}',
+      rule: '#{number}',
       numbered: 'n. {number}',
       density: '{percent}%',
       densityClamped: '{value} (il gioco conta {percent}%)',
@@ -988,7 +988,7 @@ export const rules = {
       NO_MESSAGES: 'nessun messaggio su di lui',
       NOT_CONTROLLABLE: 'non accetta gli ordini del giocatore',
       JOB_LOCKED: 'non può cambiare professione',
-      IMPORTED: 'un segno sopra la testa',
+      IMPORTED: 'con un segnalino sopra la testa',
       UNLIMITED_WALK_RANGE: 'cammina oltre la portata dei cartelli indicatori',
       WALKS_SLOWLY: 'cammina a passo dimezzato',
       NO_JOB_EXPERIENCE: 'non guadagna esperienza',
@@ -1032,7 +1032,7 @@ export const rules = {
       buildings: 'Edifici',
       goods: 'Merci, tributi e scoperte',
       map: 'Mappa e terreno',
-      messages: 'Messaggi, visuale e briefing',
+      messages: 'Messaggi, telecamera e briefing',
     },
     examples: {
       point: 'Spiaggia',
@@ -1099,7 +1099,7 @@ export const rules = {
         RemoveLandscape: 'apri passaggio masso rimuovi',
         ChangeHumanPlayerId: 'passa tradimento',
         SetWeather: 'meteo pioggia neve',
-        SetCameraPosition: 'visuale vista',
+        SetCameraPosition: 'telecamera visuale vista',
         StartEarthQuake: 'terremoto scossa',
         InfoShowString: 'messaggio scritta testo sullo schermo',
       },

@@ -86,7 +86,7 @@ export const texts = {
     newLabel: 'Pagina {number}',
     opening: 'Briefing iniziale',
     listNote:
-      "Una regola mostra una pagina con l'effetto «mostra il briefing». Il giocatore può tornarci nel libro della missione.",
+      "Una regola mostra una pagina con l'effetto «mostra il briefing». Il giocatore può tornarci nel libro delle missioni.",
     made: "pagina dell'editor",
     converted: 'da una mappa convertita',
     missing: 'traduzione mancante: {language}',
@@ -219,7 +219,7 @@ export const texts = {
       cancel: 'Annulla',
       confirm: 'Sostituisci la pagina',
     },
-    preview: 'Così appare nel libro della missione',
+    preview: 'Così appare nel libro delle missioni',
     previewLanguage: "Lingua dell'anteprima",
     fallbackShown: 'Manca la traduzione {missing}: il testo è {shown}, come lo vedrà il giocatore.',
     previewJump: 'Anteprima a fianco',
@@ -237,7 +237,7 @@ export const texts = {
       title: 'Questa mappa non ha ancora un briefing',
       skirmish: 'Una schermaglia non ha bisogno di briefing: i giocatori iniziano subito.',
       scenario:
-        'Un briefing è una pagina con titolo, testo, immagine e voce del narratore che una regola mostra al giocatore nel libro della missione. Uno scenario di solito inizia con uno.',
+        'Un briefing è una pagina con titolo, testo, immagine e voce del narratore che una regola mostra al giocatore nel libro delle missioni. Uno scenario di solito inizia con uno.',
       buttons:
         '«Nuova pagina» crea una pagina vuota. «Briefing iniziale» aggiunge subito anche la regola che la mostra.',
     },
