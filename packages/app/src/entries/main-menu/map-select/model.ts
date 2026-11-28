@@ -138,7 +138,7 @@ export function mapItem(entry: MapsIndexEntry, lang: MapTextLanguage = currentLo
     ...(tutorialStep !== undefined ? { tutorialStep } : {}),
     ...(description !== undefined ? { description } : {}),
     picture: entry.picture !== undefined,
-    // A shipped map's pictures are the importer's PNGs; an installed map's store names its own file.
+    // A shipped map's pictures are the importer's PNGs; `mapSourceItem` shows an installed map's own.
     ...(entry.picture === undefined
       ? {}
       : {
@@ -201,6 +201,7 @@ export function foldMapModes(items: readonly MapSelectItem[]): readonly MapSelec
 /**
  * The row of a map from the source layer. A catalogue map shows its authored picture from wherever
  * it is installed, else the catalogue server's screenshot of its entry; it has no terrain minimap.
+ * Any other installed map shows the picture its store holds, PNG or WebP, and none without one.
  */
 export function mapSourceItem(
   source: MapSource,
@@ -212,10 +213,16 @@ export function mapSourceItem(
     editor: source.editor === true,
     ...(source.refused === undefined ? {} : { refused: source.refused }),
   };
-  if (source.catalog === undefined)
-    return source.pictureUrl === undefined ? item : { ...item, picture: true, pictureUrl: source.pictureUrl };
-  const pictureUrl = source.pictureUrl ?? catalogEntryThumbnailUrl(api, source.catalog.entryId);
-  return { ...item, picture: true, pictureUrl, minimap: false };
+  if (source.catalog !== undefined) {
+    const pictureUrl = source.pictureUrl ?? catalogEntryThumbnailUrl(api, source.catalog.entryId);
+    return { ...item, picture: true, pictureUrl, minimap: false };
+  }
+  // A shipped map's picture is served beside the page; an installed one's never is.
+  if (source.local === undefined) return item;
+  const { pictureUrl: _served, ...rest } = item;
+  return source.pictureUrl === undefined
+    ? { ...rest, picture: false }
+    : { ...rest, picture: true, pictureUrl: source.pictureUrl };
 }
 
 /** The row the lobby opens on for map `mapId` of `sources`, as New Game lists it for a local game;

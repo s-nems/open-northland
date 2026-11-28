@@ -14,6 +14,7 @@ import {
   mapItem,
   mapPreviewUrl,
   mapPreviewViews,
+  mapSourceItem,
   ROOM_TABS,
   sceneItem,
   singlePlayerTabs,
@@ -449,6 +450,34 @@ describe('pluralForm', () => {
   it('maps English "other" onto the many form', () => {
     expect(pluralForm(1, forms, 'en')).toBe('{count} mapa');
     expect(pluralForm(4, forms, 'en')).toBe('{count} map');
+  });
+});
+
+describe('mapSourceItem', () => {
+  const API = 'https://api.test';
+  const entry = { id: 'wyspa-1', fingerprint: TINY_FINGERPRINT, picture: MENU_PICTURE, minimap: true };
+  const fetchNone = () => Promise.reject(new Error('No map files in this test'));
+  const local = { entryId: 'wyspa', fingerprint: TINY_FINGERPRINT, irVersion: 1 };
+
+  it("shows an installed map's own picture as its store holds it, a WebP as a PNG", () => {
+    const item = mapSourceItem(
+      { entry, stale: false, local, fetch: fetchNone, pictureUrl: 'blob:webp' },
+      API,
+    );
+    expect(item).toMatchObject({ picture: true, pictureUrl: 'blob:webp' });
+    expect(mapPreviewUrl(item, 'picture')).toBe('blob:webp');
+  });
+
+  it('shows no picture for an installed map whose store holds none, never a served file it guessed', () => {
+    const item = mapSourceItem({ entry, stale: false, local, fetch: fetchNone }, API);
+    expect(item.picture).toBe(false);
+    expect(item.pictureUrl).toBeUndefined();
+    expect(mapPreviewViews(item)).not.toContain('picture');
+  });
+
+  it("serves a shipped map's picture beside the page", () => {
+    const item = mapSourceItem({ entry, stale: false, fetch: fetchNone }, API);
+    expect(item.pictureUrl).toBe(`/maps/wyspa-1.asset-${MENU_PICTURE}.png`);
   });
 });
 

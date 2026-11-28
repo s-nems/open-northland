@@ -114,6 +114,40 @@ async function storeWith(records: readonly InstalledMapRecord[]): Promise<Instal
 }
 
 describe('the map source layer', () => {
+  it("shows an installed map's own picture whether the store holds it as PNG or WebP", async () => {
+    const { storage } = memoryInstalledStorage();
+    const store = createInstalledMapStore(storage, { budget: null });
+    const json = new TextEncoder().encode(JSON.stringify(TINY_MAP));
+    for (const [mapId, extension] of [
+      ['cn-png', '.png'],
+      ['cn-webp', '.webp'],
+    ] as const) {
+      const picture = `.asset-${MENU_PICTURE}${extension}` as const;
+      const item = {
+        ...record(mapId, mapId, IR, { picture: MENU_PICTURE }),
+        suffixes: ['.json', picture] as const,
+      };
+      const files = new Map([
+        ['.json', json],
+        [picture, new Uint8Array([1])],
+      ] as const);
+      await store.install(mapId, [{ record: { ...item, suffixes: [...item.suffixes] }, files }]);
+    }
+    const registry = createMapSourceRegistry({
+      shipped: async () => [],
+      store: () => store,
+      running: RUNNING,
+    });
+    const shown = (await registry.sources()).map((source) => [
+      source.entry.id,
+      source.pictureUrl?.startsWith('blob:'),
+    ]);
+    expect(shown).toEqual([
+      ['cn-png', true],
+      ['cn-webp', true],
+    ]);
+  });
+
   it('merges installed catalogue maps after the shipped ones, a shipped id winning', async () => {
     const store = await storeWith([
       record('cn-a', 'cn-a'),
