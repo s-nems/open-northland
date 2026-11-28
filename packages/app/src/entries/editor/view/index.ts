@@ -419,7 +419,7 @@ function mountMapView(
     drawn: world,
     onWorldStale: () => shell.worldStale(),
     onGroundDrawn: () => shell.groundDrawn(),
-    onGroundSettled: () => shell.groundSettled(),
+    onGroundSettled: (box) => shell.groundSettled(box),
     onTerrainReplaced: (moved) => rebuild(moved),
     onScopeGone: () =>
       requests.askUnlessAsked({

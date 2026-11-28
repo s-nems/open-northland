@@ -27,7 +27,7 @@ import { type Ent, snapshotOf } from '../../support/snapshot.js';
 
 /** A baker on the calling thread, so a bake resolves without a worker. */
 const createInlineMinimapBaker: MinimapBakerFactory = (scene) => {
-  const bake = createCachedMinimapBake(scene);
+  const { bake } = createCachedMinimapBake(scene);
   return {
     bake: async (width, height, mode, objects) => bake(width, height, mode, objects),
     dispose: () => {},
@@ -62,8 +62,9 @@ function standingObjects(snapshot: WorldSnapshot): MinimapObjects {
 }
 
 function expectedRaster(objects: MinimapObjects, mode: MinimapGroundMode = 'natural'): Uint8Array {
-  return createCachedMinimapBake(minimapBakeScene(TERRAIN, () => MEADOW))(MAP.w, MAP.h, mode, { objects })
-    .rgba;
+  return createCachedMinimapBake(minimapBakeScene(TERRAIN, () => MEADOW)).bake(MAP.w, MAP.h, mode, {
+    objects,
+  }).rgba;
 }
 
 /** Let the baker's answer land. */

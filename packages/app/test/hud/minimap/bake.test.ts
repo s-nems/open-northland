@@ -120,7 +120,7 @@ describe('cached minimap bake', () => {
   ];
   /** A fresh bake: the whole picture of `objects` in `mode`. */
   const whole = (objects: MinimapObjects, mode: MinimapGroundMode, width = WIDE, height = HIGH) =>
-    createCachedMinimapBake(scene)(width, height, mode, { objects }).rgba;
+    createCachedMinimapBake(scene).bake(width, height, mode, { objects }).rgba;
   /** `picture` with a picture of rows laid in. */
   const laid = (picture: Uint8Array, rows: readonly number[], rgba: Uint8Array, width = WIDE): Uint8Array => {
     const out = picture.slice();
@@ -134,7 +134,7 @@ describe('cached minimap bake', () => {
   };
 
   it('grades the kept natural picture again when only the mode changes', () => {
-    const bake = createCachedMinimapBake(scene);
+    const { bake } = createCachedMinimapBake(scene);
     const objects = forest(GROVE);
     const natural = bake(WIDE, HIGH, 'natural', { objects }).rgba;
     const dark = bake(WIDE, HIGH, 'dark').rgba;
@@ -148,7 +148,7 @@ describe('cached minimap bake', () => {
   });
 
   it('answers the rows a change of objects moved, which laid into the last picture make the new one', () => {
-    const bake = createCachedMinimapBake(scene);
+    const { bake } = createCachedMinimapBake(scene);
     const first = bake(WIDE, HIGH, 'muted', { objects: forest(GROVE) }).rgba;
     // A tree planted beside the grove: the rows near it move, the far ones keep their pixels.
     const planted = bake(WIDE, HIGH, 'muted', { changes: { types: ['forest'], changes: [6, 4, FOREST, 1] } });
@@ -166,22 +166,56 @@ describe('cached minimap bake', () => {
   });
 
   it('answers no rows when a change moves no cell', () => {
-    const bake = createCachedMinimapBake(scene);
+    const { bake } = createCachedMinimapBake(scene);
     bake(WIDE, HIGH, 'natural', { objects: forest(GROVE) });
     const changes = { types: ['forest'], changes: [6, 4, FOREST, 1, 6, 4, FOREST, -1] };
     expect(bake(WIDE, HIGH, 'natural', { changes })).toEqual({ rgba: new Uint8Array(0), rows: [] });
   });
 
   it('draws the whole picture once the objects changed while the ground was hidden', () => {
-    const bake = createCachedMinimapBake(scene);
+    const { bake } = createCachedMinimapBake(scene);
     bake(WIDE, HIGH, 'natural', { objects: forest(GROVE) });
     const changes = { types: ['forest'], changes: [26, 26, FOREST, -1] };
     bake(WIDE, HIGH, 'hidden', { changes });
     expect(bake(WIDE, HIGH, 'natural')).toEqual({ rgba: whole(forest(GROVE.slice(0, -1)), 'natural') });
   });
 
+  it('answers the rows a patch of the ground moved, which laid into the last picture make the patched one', () => {
+    const { bake, patch } = createCachedMinimapBake(minimapBakeScene(terrain, () => 0x426f32));
+    const first = bake(WIDE, HIGH, 'natural', { objects: forest(GROVE) }).rgba;
+    // A pond dug in cell (4, 2) of the box of cells 3..5 x 2..3, water where the map had none.
+    const box = { minCol: 3, maxCol: 5, minRow: 2, maxRow: 3 };
+    const dug: SceneTerrain = {
+      ...terrain,
+      ground: {
+        patterns: ['meadow 01', 'water 01'],
+        a: Array.from({ length: CELLS * CELLS }, (_, cell) => (cell === 2 * CELLS + 4 ? 1 : 0)),
+        b: Array.from({ length: CELLS * CELLS }, () => 0),
+      },
+    };
+    const dugScene = minimapBakeScene(dug, () => 0x426f32);
+    const part = minimapBakeScene(
+      {
+        width: 3,
+        height: 2,
+        typeIds: [0, 0, 0, 0, 0, 0],
+        elevation: [32, 36, 40, 32, 36, 40],
+        ground: { patterns: ['meadow 01', 'water 01'], a: [0, 1, 0, 0, 0, 0], b: [0, 0, 0, 0, 0, 0] },
+      },
+      () => 0x426f32,
+    );
+    patch(box, part);
+    const dugPicture = bake(WIDE, HIGH, 'natural');
+    expect(dugPicture.rows?.length).toBeGreaterThan(0);
+    expect(dugPicture.rgba.length).toBeLessThan(first.length);
+    const fresh = createCachedMinimapBake(dugScene).bake(WIDE, HIGH, 'natural', {
+      objects: forest(GROVE),
+    }).rgba;
+    expect(laid(first, dugPicture.rows ?? [], dugPicture.rgba)).toEqual(fresh);
+  });
+
   it('draws the whole picture again for a new size', () => {
-    const bake = createCachedMinimapBake(scene);
+    const { bake } = createCachedMinimapBake(scene);
     const objects = forest(GROVE);
     bake(WIDE, HIGH, 'dark', { objects });
     expect(bake(WIDE / 2, HIGH / 2, 'dark')).toEqual({ rgba: whole(objects, 'dark', WIDE / 2, HIGH / 2) });

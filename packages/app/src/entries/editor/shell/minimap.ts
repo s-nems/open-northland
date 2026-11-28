@@ -1,4 +1,5 @@
 import {
+  type CellBox,
   cellColourResolver,
   flatTileColour,
   type SceneTerrain,
@@ -9,7 +10,12 @@ import { diag } from '../../../diag/index.js';
 import { GLYPH } from '../../../hud/dom/icons.js';
 import { button, element, setHidden, setTip, write } from '../../../hud/dom/parts/dom.js';
 import { createMinimapBacking } from '../../../hud/minimap/backing.js';
-import { createWorkerMinimapBaker, type MinimapBaker, minimapBakeScene } from '../../../hud/minimap/bake.js';
+import {
+  createWorkerMinimapBaker,
+  type MinimapGroundPicture,
+  minimapBakeScene,
+  pictureBands,
+} from '../../../hud/minimap/bake.js';
 import type { MinimapFrame } from '../../../hud/minimap/frames.js';
 import {
   cornerFrameLayout,
@@ -50,6 +56,34 @@ const START_NUMBER_FAMILY = '"Alegreya Sans", sans-serif';
 /** The large minimap's starts carry their numbers. */
 const NUMBERED_SIDE_PX = 300;
 
+/** Bytes a pixel of the ground's picture. */
+const RGBA = 4;
+
+/** The map cell of cell `cell` of `box`, row-major over the box. */
+function cellOfBox(terrain: SceneTerrain, box: CellBox, cell: number): number {
+  const columns = box.maxCol - box.minCol + 1;
+  return (box.minRow + Math.floor(cell / columns)) * terrain.width + box.minCol + (cell % columns);
+}
+
+/** The cells of `box` as a terrain of their own, the lanes a minimap scene reads. */
+function terrainOfBox(terrain: SceneTerrain, box: CellBox): SceneTerrain {
+  const columns = box.maxCol - box.minCol + 1;
+  const rows = box.maxRow - box.minRow + 1;
+  const cut = (lane: readonly number[]): number[] =>
+    Array.from({ length: columns * rows }, (_, cell) => lane[cellOfBox(terrain, box, cell)] ?? 0);
+  const { typeIds, ground, elevation, brightness } = terrain;
+  return {
+    width: columns,
+    height: rows,
+    ...(typeIds === undefined ? {} : { typeIds: cut(typeIds) }),
+    ...(ground === undefined
+      ? {}
+      : { ground: { patterns: ground.patterns, a: cut(ground.a), b: cut(ground.b) } }),
+    ...(elevation === undefined ? {} : { elevation: cut(elevation) }),
+    ...(brightness === undefined ? {} : { brightness: cut(brightness) }),
+  };
+}
+
 /** A start as the minimap marks it: where it stands in world px, its player's number and colour. */
 export interface MinimapStart {
   readonly x: number;
@@ -64,8 +98,8 @@ export interface EditorMinimap {
   showView(view: Viewport): void;
   /** The players' starts, each a disc in its colour. */
   showStarts(starts: readonly MinimapStart[]): void;
-  /** The ground or its colours changed: bake the picture again from the terrain as it stands. */
-  redraw(): void;
+  /** The ground or its colours changed in `box`: bake the picture again from the terrain as it stands. */
+  redraw(box: CellBox): void;
   dispose(): void;
 }
 
@@ -114,10 +148,8 @@ export function createEditorMinimap(deps: EditorMinimapDeps): EditorMinimap {
 
   const context = canvas.getContext('2d');
   const viewContext = viewCanvas.getContext('2d');
-  // A baker holds the scene it was made with, so the ground as it stands takes a new one.
-  const bakerNow = (): MinimapBaker =>
-    createWorkerMinimapBaker(minimapBakeScene(terrain, cellColourResolver(deps.cellColours, flatTileColour)));
-  let baker = bakerNow();
+  const colourOfCell = cellColourResolver(deps.cellColours, flatTileColour);
+  const baker = createWorkerMinimapBaker(minimapBakeScene(terrain, colourOfCell));
   /** The size the author picked; null keeps the one the view's width gives. */
   let picked: MinimapSize | null = null;
   let layout: MinimapLayout | null = null;
@@ -197,20 +229,29 @@ export function createEditorMinimap(deps: EditorMinimapDeps): EditorMinimap {
     drawView();
     bake();
   };
-  /** Bake the ground at the canvas's size; the picture of a baker replaced meanwhile is dropped. */
+  /** A whole picture in place of the ground, or the rows of one over it. */
+  const paint = (picture: MinimapGroundPicture, pxW: number, pxH: number): void => {
+    const { rows } = picture;
+    if (rows === undefined) ground = new ImageData(new Uint8ClampedArray(picture.rgba), pxW, pxH);
+    else if (ground !== null) {
+      for (const band of pictureBands({ rgba: picture.rgba, rows }, pxW)) {
+        ground.data.set(band.rgba, band.start * pxW * RGBA);
+      }
+    }
+    drawGround();
+  };
+  /** Bake the ground at the canvas's size; a picture of another size than the canvas now has is
+   *  dropped, and the bake of the new size draws the whole picture. */
   const bake = (): void => {
-    const from = baker;
     const pxW = canvas.width;
     const pxH = canvas.height;
-    void from.bake(pxW, pxH, 'natural').then(
+    void baker.bake(pxW, pxH, 'natural').then(
       (picture) => {
-        if (disposed || from !== baker || canvas.width !== pxW || canvas.height !== pxH) return;
-        ground = new ImageData(new Uint8ClampedArray(picture.rgba), pxW, pxH);
-        drawGround();
+        if (!disposed && canvas.width === pxW && canvas.height === pxH) paint(picture, pxW, pxH);
       },
       (error: unknown) => {
-        // A baker replaced or disposed ends the bakes it holds; any other failure keeps the picture.
-        if (!disposed && from === baker) diag.warn('hud', `minimap ground bake failed: ${String(error)}`);
+        // A disposed baker ends the bakes it holds; any other failure keeps the picture.
+        if (!disposed) diag.warn('hud', `minimap ground bake failed: ${String(error)}`);
       },
     );
   };
@@ -267,10 +308,14 @@ export function createEditorMinimap(deps: EditorMinimapDeps): EditorMinimap {
       starts = next;
       drawView();
     },
-    redraw() {
+    redraw(box) {
       if (disposed) return;
-      baker.dispose();
-      baker = bakerNow();
+      baker.patch(
+        box,
+        minimapBakeScene(terrainOfBox(terrain, box), (cell, typeId) =>
+          colourOfCell(cellOfBox(terrain, box, cell), typeId),
+        ),
+      );
       if (layout !== null) bake();
     },
     dispose() {

@@ -31,8 +31,8 @@ export interface BridgeDeps {
   readonly onWorldStale: () => void;
   /** The ground's lanes changed and the renderer draws them. */
   readonly onGroundDrawn: () => void;
-  /** An edit that changed the ground ended, and the ground's colours are written. */
-  readonly onGroundSettled: () => void;
+  /** An edit that changed the ground in `box` ended, and the ground's colours are written. */
+  readonly onGroundSettled: (box: CellBox) => void;
   /** An edit that put a new terrain in place ended, as a resize, its undo or its redo does: nothing
    *  this view drew of the map's size holds, so it is built anew, the map's cells `moved` on. */
   readonly onTerrainReplaced: (moved: CellShift) => void;
@@ -78,8 +78,8 @@ export function bindModelToView(deps: BridgeDeps): ModelBridge {
   /** The cells whose tints changed. */
   let tinted: CellBox | null = null;
   let scheduled = false;
-  /** What the changes since the last settle ask of an edit's end. */
-  let groundDrawn = false;
+  /** What the changes since the last settle ask of an edit's end: the cells the renderer redrew. */
+  let groundDrawn: CellBox | null = null;
   /** The cells whose height changed, and the nodes whose objects changed, for the shore waves. */
   let lifted: CellBox | null = null;
   let objectsSince: NodeBox | null = null;
@@ -98,7 +98,7 @@ export function bindModelToView(deps: BridgeDeps): ModelBridge {
     scheduled = false;
     if (redraw !== null) {
       renderer.updateTerrainRegion(redraw, edit);
-      groundDrawn = true;
+      groundDrawn = joinedBox(groundDrawn, redraw);
       deps.onGroundDrawn();
     }
     // After the region redraw, whose shading the objects are graded by.
@@ -201,16 +201,16 @@ export function bindModelToView(deps: BridgeDeps): ModelBridge {
     lifted = null;
     objectsSince = null;
     const drawn = groundDrawn;
-    groundDrawn = false;
+    groundDrawn = null;
     const asked = stale;
     stale = false;
     if (asked) world.request();
-    if (!drawn) return;
+    if (drawn === null) return;
     await colours?.settle();
     // The view may have ended while the pages of new patterns were read.
     if (disposed) return;
     renderer.finishTerrainEdit();
-    deps.onGroundSettled();
+    deps.onGroundSettled(drawn);
   };
 
   return {

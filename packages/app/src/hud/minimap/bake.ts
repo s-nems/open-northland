@@ -1,6 +1,7 @@
 import {
   applyMinimapGroundMode,
   buildMinimapCellField,
+  type CellBox,
   changedMinimapTiles,
   changeMinimapObjectCounts,
   MINIMAP_DEPOSIT_KINDS,
@@ -42,6 +43,7 @@ export interface MinimapBakeObjects {
 
 export type MinimapBakeRequest =
   | { readonly kind: 'scene'; readonly scene: MinimapBakeScene }
+  | { readonly kind: 'patch'; readonly box: CellBox; readonly part: MinimapBakeScene }
   | ({
       readonly kind: 'bake';
       readonly id: number;
@@ -78,6 +80,13 @@ export interface MinimapBaker {
 
 export type MinimapBakerFactory = (scene: MinimapBakeScene) => MinimapBaker;
 
+/** A baker whose scene takes the cells of a box written anew, as an edit of the ground leaves them. */
+export interface MinimapPatchBaker extends MinimapBaker {
+  /** Writes the cells of `box` from `part`, the scene of the box alone; the next bake repaints the tiles
+   *  they moved. */
+  patch(box: CellBox, part: MinimapBakeScene): void;
+}
+
 /** Pack a terrain's minimap scene, without object lanes, for a baker. */
 export function minimapBakeScene(
   terrain: SceneTerrain,
@@ -98,6 +107,13 @@ export type MinimapGroundBake = (
   objects?: MinimapBakeObjects,
 ) => MinimapGroundPicture;
 
+/** A packed scene's bake, whose scene a patch writes into. */
+export interface CachedMinimapBake {
+  readonly bake: MinimapGroundBake;
+  /** As {@link MinimapPatchBaker.patch}. */
+  patch(box: CellBox, part: MinimapBakeScene): void;
+}
+
 /** The natural picture of one size, the cell field it was drawn from and its grade in the last mode. */
 interface KeptPicture {
   readonly width: number;
@@ -115,26 +131,31 @@ const OPAQUE = 0xff;
  * The ground of a packed scene in a mode, each answer a fresh buffer the caller may transfer. The
  * natural picture of the last size is kept with its cell field, so a bake that changes only the mode
  * grades it again (on a 1880x834 raster 8 to 9 ms of CPU, Node, M2 Pro, against about 445 ms for the
- * whole raster), and one that only changes objects repaints the tiles whose field moved and answers
- * their rows. The hidden mode draws no ground, so it skips the raster and leaves the next mode that
- * needs one to draw the whole picture.
+ * whole raster), and one that only changes objects or follows a patch repaints the tiles whose field
+ * moved and answers their rows. The hidden mode draws no ground, so it skips the raster and leaves the
+ * next mode that needs one to draw the whole picture.
  */
-export function createCachedMinimapBake(scene: MinimapBakeScene): MinimapGroundBake {
+export function createCachedMinimapBake(packed: MinimapBakeScene): CachedMinimapBake {
+  let scene = packed;
   const { colours } = scene;
   const colourOfCell = (cell: number): number => colours[cell] ?? 0;
   let counts: MinimapObjectCounts | null = null;
   let lanes: MinimapObjectLanes | undefined;
   let kept: KeptPicture | null = null;
+  /** Whether a patch wrote the scene since the last bake. */
+  let patched = false;
   const fieldOf = (): Float32Array => buildMinimapCellField({ ...scene, colourOfCell, ...lanes });
 
-  return (width, height, mode, { objects, changes } = {}) => {
+  const bake: MinimapGroundBake = (width, height, mode, { objects, changes } = {}) => {
     if (objects !== undefined) counts = minimapObjectCounts(scene.width, scene.height, objects, featureOf);
     if (changes !== undefined) {
       counts ??= minimapObjectCounts(scene.width, scene.height, { types: [], placements: [] }, featureOf);
       changeMinimapObjectCounts(counts, changes, featureOf);
     }
-    const moved = objects !== undefined || changes !== undefined;
-    if (moved && counts !== null) lanes = minimapLanesOfCounts(counts);
+    const objectsMoved = objects !== undefined || changes !== undefined;
+    if (objectsMoved && counts !== null) lanes = minimapLanesOfCounts(counts);
+    const moved = objectsMoved || patched;
+    patched = false;
     if (mode === 'hidden') {
       // The flat picture replaces the kept grade, so the next mode grades the whole picture again.
       if (moved) kept = null;
@@ -167,6 +188,43 @@ export function createCachedMinimapBake(scene: MinimapBakeScene): MinimapGroundB
     }
     return { rgba, rows };
   };
+  return {
+    bake,
+    patch(box, part) {
+      scene = patchedScene(scene, box, part);
+      patched = true;
+    },
+  };
+}
+
+/** The lanes of a packed scene a patch writes, one value a cell each. */
+const PATCHED_LANES = ['typeIds', 'elevation', 'brightness', 'water', 'deepWater', 'colours'] as const;
+
+/** A lane the baker's own copy of a scene holds, which a patch writes in place. */
+type WritableLane = { [cell: number]: number };
+
+/** `scene` with the cells of `box` written from `part`, a scene of the box alone, in place; a lane the
+ *  part holds and the scene lacks, as water a land map gains, is added. A lane the part lacks reads
+ *  zero there: its box draws no water. */
+function patchedScene(scene: MinimapBakeScene, box: CellBox, part: MinimapBakeScene): MinimapBakeScene {
+  let next = scene;
+  const columns = box.maxCol - box.minCol + 1;
+  for (const name of PATCHED_LANES) {
+    const values = part[name];
+    let lane = next[name] as WritableLane | undefined;
+    if (values === undefined && lane === undefined) continue;
+    if (lane === undefined) {
+      const added = new Float32Array(scene.width * scene.height);
+      next = { ...next, [name]: added };
+      lane = added;
+    }
+    for (let row = box.minRow; row <= box.maxRow; row++) {
+      for (let col = box.minCol; col <= box.maxCol; col++) {
+        lane[row * scene.width + col] = values?.[(row - box.minRow) * columns + col - box.minCol] ?? 0;
+      }
+    }
+  }
+  return next;
 }
 
 /** Repaint the tiles of `kept` whose cell field moved to `field`, grade their rows in its mode and
@@ -254,7 +312,7 @@ const spawnBakeWorker = (): MinimapBakeWorker =>
 export function createWorkerMinimapBaker(
   scene: MinimapBakeScene,
   spawn: () => MinimapBakeWorker = spawnBakeWorker,
-): MinimapBaker {
+): MinimapPatchBaker {
   const worker = spawn();
   const pending = new Map<
     number,
@@ -283,6 +341,9 @@ export function createWorkerMinimapBaker(
         pending.set(id, { resolve, reject });
         worker.postMessage({ kind: 'bake', id, width, height, mode, ...objects });
       });
+    },
+    patch: (box, part) => {
+      if (failure === null) worker.postMessage({ kind: 'patch', box, part });
     },
     dispose: () => fail(new Error('minimap bake worker disposed')),
   };

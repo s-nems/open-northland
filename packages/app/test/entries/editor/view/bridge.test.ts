@@ -57,7 +57,7 @@ function bridged() {
     drawn: { tintsChanged: (tinted) => told.push(`tints ${box(tinted)}`) },
     onWorldStale: () => lags.push(told.length),
     onGroundDrawn: () => told.push('drawn'),
-    onGroundSettled: () => told.push('settled'),
+    onGroundSettled: (settled) => told.push(`settled ${box(settled)}`),
     onTerrainReplaced: ({ columns, rows }) => told.push(`replaced ${columns} ${rows}`),
     onScopeGone: () => undefined,
   });
@@ -146,7 +146,14 @@ describe('the bridge from the map model to the view', () => {
     told.length = 0;
     bridge.settle();
     await bridge.idle();
-    expect(told).toEqual(['waves 4..4 x 4..4', 'world', 'colours settled', 'finish', 'settled']);
+    // The minimap redraws the cells the region redraw took.
+    expect(told).toEqual([
+      'waves 4..4 x 4..4',
+      'world',
+      'colours settled',
+      'finish',
+      'settled 4..13 x 2..11',
+    ]);
     told.length = 0;
     bridge.settle();
     await bridge.idle();

@@ -11,7 +11,14 @@ import {
 } from '@open-northland/editor/model';
 import { hasEmptyField } from '@open-northland/editor/rules';
 import { type GroundRules, NO_TINT } from '@open-northland/editor/terrain';
-import type { Camera, ElevationField, SceneTerrain, Viewport, WorldRenderer } from '@open-northland/render';
+import type {
+  Camera,
+  CellBox,
+  ElevationField,
+  SceneTerrain,
+  Viewport,
+  WorldRenderer,
+} from '@open-northland/render';
 import { entityById, type NodeFactsAnswer, type WorldSnapshot } from '@open-northland/sim';
 import { workerEnvelopes } from '../../../content/transfer/index.js';
 import { localizedMapText } from '../../../game/map/strings.js';
@@ -274,8 +281,9 @@ export interface EditorShell {
   showPosition(position: CursorPosition, beyond: Tile | null): void;
   /** The ground's lanes changed and are drawn: the layers over the ground follow. */
   groundDrawn(): void;
-  /** An edit of the ground ended and its colours are written: the minimap and the flat layer follow. */
-  groundSettled(): void;
+  /** An edit of the ground in `box` ended and its colours are written: the minimap and the flat layer
+   *  follow. */
+  groundSettled(box: CellBox): void;
   /** The map changed under the world the view shows: what the hex line reads off it lags. */
   worldStale(): void;
   /** The view shows another world: the hex layers and the hex line follow. */
@@ -1457,9 +1465,9 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
       cellOutline.groundDrawn();
       regionOverlay.groundDrawn();
     },
-    groundSettled() {
+    groundSettled(box) {
       layers.changed('ground');
-      minimap.redraw();
+      minimap.redraw(box);
     },
     worldStale: () => status.setWorldStale(true),
     worldShown() {

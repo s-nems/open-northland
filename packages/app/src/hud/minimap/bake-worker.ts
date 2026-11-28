@@ -1,24 +1,28 @@
 import {
+  type CachedMinimapBake,
   createCachedMinimapBake,
   type MinimapBakeReply,
   type MinimapBakeRequest,
-  type MinimapGroundBake,
 } from './bake.js';
 
 const scope = globalThis as unknown as Pick<Worker, 'addEventListener' | 'postMessage'>;
 
-let bake: MinimapGroundBake | undefined;
+let cached: CachedMinimapBake | undefined;
 
 scope.addEventListener('message', (event: MessageEvent<MinimapBakeRequest>) => {
   const request = event.data;
   if (request.kind === 'scene') {
-    bake = createCachedMinimapBake(request.scene);
+    cached = createCachedMinimapBake(request.scene);
     return;
   }
-  // The client posts the scene before its first bake, and a worker reads its messages in order.
-  if (bake === undefined) return;
+  // The client posts the scene before its first patch and bake, and a worker reads its messages in order.
+  if (cached === undefined) return;
+  if (request.kind === 'patch') {
+    cached.patch(request.box, request.part);
+    return;
+  }
   const { objects, changes } = request;
-  const picture = bake(request.width, request.height, request.mode, {
+  const picture = cached.bake(request.width, request.height, request.mode, {
     ...(objects !== undefined ? { objects } : {}),
     ...(changes !== undefined ? { changes } : {}),
   });

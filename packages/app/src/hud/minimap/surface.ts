@@ -156,7 +156,7 @@ export function createMinimapSurface(deps: MinimapSurfaceDeps): MinimapSurface {
           if (disposed) return;
           // One bake on this thread keeps the ground; the picture then holds still but for its mode.
           diag.warn('hud', `minimap ground bake failed, baking once inline: ${String(err)}`);
-          const inline = createCachedMinimapBake(scene);
+          const inline = createCachedMinimapBake(scene).bake;
           show(inline(bakeWidth, height, mode, { objects: seenObjects.objects() }), bakeWidth, height);
           bakedMode = mode;
           showFallback = (next) => {
