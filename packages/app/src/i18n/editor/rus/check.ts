@@ -273,6 +273,11 @@ export const check = {
         few: '{count} юнита стоят на воде или на земле, по которой нельзя ходить: в игре они застрянут.',
         many: '{count} юнитов стоят на воде или на земле, по которой нельзя ходить: в игре они застрянут.',
       },
+      ignoredLink: {
+        one: '{count} person has a home or workplace the game ignores: another trade, another player, a full or unknown building.',
+        few: '{count} people have a home or workplace the game ignores: another trade, another player, a full or unknown building.',
+        many: '{count} people have a home or workplace the game ignores: another trade, another player, a full or unknown building.',
+      },
       houseInWater: {
         one: '{count} здание стоит в воде или выходит в неё дверью: игра его не поставит.',
         few: '{count} здания стоят в воде или выходят в неё дверью: игра их не поставит.',

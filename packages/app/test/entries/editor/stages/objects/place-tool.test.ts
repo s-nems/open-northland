@@ -135,6 +135,7 @@ async function toolOver(
         shoals: () => {},
         sowing: () => {},
         sown: () => {},
+        links: () => {},
       },
       centreOn: () => {},
       scale: () => 1,

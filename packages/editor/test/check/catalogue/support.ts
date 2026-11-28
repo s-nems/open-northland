@@ -3,17 +3,24 @@ import { mapChecks } from '../../../src/check/catalogue/index.js';
 import { createProblemChecker } from '../../../src/check/checker.js';
 import { subjectKey } from '../../../src/check/subject.js';
 import type { MapModel } from '../../../src/model/index.js';
+import type { LinkRules } from '../../../src/objects/links.js';
 import { openWithScript } from '../../fixtures/rules.js';
 
 /** A building of `house` at level 0 is a headquarters. */
 const HQ = 'viking hq';
 
+/** Links that know no building: the checks of a fixture without content read none of them. */
+export const UNKNOWN_LINKS: LinkRules = {
+  building: () => undefined,
+  person: () => ({ home: false, work: false }),
+};
+
 /** The fixture map holding `script` as its main script. */
 export const mapOf = (script: ScriptDocument): MapModel => openWithScript(script).model;
 
 /** The findings of the editor's own checks on `model`. */
-export const findingsOf = (model: MapModel) =>
-  createProblemChecker(mapChecks(model, { isHeadquarters: (house) => house === HQ })).refresh(model);
+export const findingsOf = (model: MapModel, links: LinkRules = UNKNOWN_LINKS) =>
+  createProblemChecker(mapChecks(model, { isHeadquarters: (house) => house === HQ, links })).refresh(model);
 
 /** What the editor's own checks find on `model`: each finding's check, subject key, message key and
  *  parameters, and where its fix lands. */

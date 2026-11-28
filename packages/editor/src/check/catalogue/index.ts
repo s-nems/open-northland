@@ -1,7 +1,9 @@
 import type { MapModel } from '../../model/index.js';
+import type { LinkRules } from '../../objects/links.js';
 import type { HeadquartersTest } from '../../players/starts.js';
 import type { Check } from '../checker.js';
 import { scopeIndexes } from './finding.js';
+import { ignoredLinks } from './links.js';
 import { firstSteps, seatChecks } from './players.js';
 import { keptRows, matchEnding, ruleTraps, unusedThings } from './rules.js';
 import { description, missingTranslations } from './texts.js';
@@ -9,6 +11,8 @@ import { description, missingTranslations } from './texts.js';
 /** What the editor's own checks read of the content. */
 export interface CheckContent {
   readonly isHeadquarters: HeadquartersTest;
+  /** What a building and a person are to a home or workplace link. */
+  readonly links: LinkRules;
 }
 
 /** The editor's own checks of `model`, run on the page: the players and rules of the main map and of
@@ -23,6 +27,7 @@ export function mapChecks(model: MapModel, content: CheckContent): Check<MapMode
     ruleTraps(indexOf),
     unusedThings(indexOf),
     keptRows,
+    ignoredLinks(content.links),
     description,
     missingTranslations(model),
   ];

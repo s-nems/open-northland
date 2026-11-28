@@ -129,6 +129,7 @@ async function openedStage(
     centred: [] as { hx: number; hy: number }[],
     sowing: [] as (number | null)[],
     sown: [] as number[],
+    links: [] as (number | null)[],
     ghosts: [] as (string | null)[],
     tools: [] as (string | null)[],
   };
@@ -240,6 +241,7 @@ async function openedStage(
         shoals: (list) => seen.shoals.push(list === null ? null : list.length),
         sowing: (things) => seen.sowing.push(things === null ? null : things.length),
         sown: (added) => seen.sown.push(added.length),
+        links: (view) => seen.links.push(view === null ? null : view.lines.length),
       },
       centreOn: (hx, hy) => seen.centred.push({ hx, hy }),
       scale: () => 1,
@@ -571,9 +573,7 @@ describe('the Objects stage', () => {
     );
     expect(seen.selected.at(-1)).toEqual([NODE_WIDTH + 1]);
     expect(props()?.textContent).toContain('W żadnej grupie.');
-    expect(props()?.querySelector('.editor-objects__kept')?.textContent).toBe(
-      'Z mapy: dom i praca, doświadczenie',
-    );
+    expect(props()?.querySelector('.editor-objects__kept')?.textContent).toBe('Z mapy: doświadczenie');
     const chips = () => [...(props()?.querySelectorAll<HTMLButtonElement>('.editor-objects__owner') ?? [])];
     expect(chips().map((chip) => [chip.textContent, chip.getAttribute('aria-checked')])).toEqual([
       ['20 dzikie', 'true'],
@@ -1472,6 +1472,85 @@ describe('„Zaznacz” of the Objects stage', () => {
       y1: STONE_AT.row,
     });
     expect(stage.nameOf({ kind: 'landscape', node: nodeOf(STONE_AT) })).toBe('stone 01');
+    stage.dispose();
+  });
+});
+
+describe('a building’s workers and a person’s home and work', () => {
+  /** The fixture with a headquarters of player 0 on node (3, 3), which employs carriers. */
+  const withHeadquarters = () => {
+    const model = openMapModel(openedFixture().map);
+    const { script } = model.main;
+    model.setDocument(
+      null,
+      'script',
+      {
+        ...script,
+        units: [
+          ...script.units,
+          { id: 'u9', kind: 'building', hx: 3, hy: 3, seat: 0, house: 'hq', level: 0 },
+        ],
+      },
+      ['units'],
+    );
+    return model;
+  };
+  const buttonNamed = (root: HTMLElement | null | undefined, text: string) =>
+    [...(root?.querySelectorAll<HTMLButtonElement>('button') ?? [])].find(
+      (each) => each.textContent === text,
+    );
+  const pickAt = (pick: MapPick | null, col: number, row: number): void => {
+    if (pick === null || pick.tool === true) throw new Error('no banner pick armed');
+    pick.picked({ col, row }, 0, { alt: false, clientX: col, clientY: row });
+  };
+
+  it('assigns a person picked on the map, draws the line, removes him, and refuses another player’s', async () => {
+    const model = withHeadquarters();
+    const { stage, history, seen, canvas } = await openedStage(model);
+    const props = () => stage.element.querySelector<HTMLElement>('.editor-objects__props');
+    click(canvas, 3, 3);
+    expect(props()?.textContent).toContain('Pracownicy');
+    expect(props()?.textContent).toContain('Nikt tu nie pracuje.');
+    buttonNamed(props(), 'Przypisz…')?.click();
+    pickAt(seen.pick, 1, 1);
+    expect(model.main.script.units.find((unit) => unit.id === 'u1')).toMatchObject({ attachedTo: ['u9'] });
+    expect(history.nextUndo?.name.key).toBe('objects.properties.steps.link');
+    expect(seen.links.at(-1)).toBe(1);
+    const row = props()?.querySelector('.editor-objects__link');
+    expect(row?.textContent).toContain('carrier (nie ma w grze)');
+    row?.querySelector<HTMLButtonElement>('button')?.click();
+    expect(model.main.script.units.find((unit) => unit.id === 'u1')).not.toHaveProperty('attachedTo');
+    // The carrier on (4, 2) is player 1's: the game would not post him at player 0's headquarters.
+    buttonNamed(props(), 'Przypisz…')?.click();
+    pickAt(seen.pick, 4, 2);
+    expect(model.main.script.units.find((unit) => unit.id === 'u2')).not.toHaveProperty('attachedTo');
+    expect(props()?.textContent).toContain('Nie zmieniono: budynek należy do innego gracza.');
+    stage.dispose();
+  });
+
+  it('adds a worker beside the door in one undo step, and edits a person’s workplace from his panel', async () => {
+    const model = withHeadquarters();
+    const { stage, history, seen, canvas } = await openedStage(model);
+    const props = () => stage.element.querySelector<HTMLElement>('.editor-objects__props');
+    click(canvas, 3, 3);
+    const before = model.main.script.units.length;
+    buttonNamed(props(), 'Dodaj pracownika')?.click();
+    const added = model.main.script.units.at(-1);
+    expect(model.main.script.units).toHaveLength(before + 1);
+    expect(added).toMatchObject({ kind: 'person', seat: 0, job: 'carrier', attachedTo: ['u9'] });
+    expect(history.nextUndo?.name.key).toBe('objects.properties.steps.addWorker');
+    history.undo();
+    expect(model.main.script.units).toHaveLength(before);
+    pressEscape();
+    click(canvas, 1, 1);
+    expect(props()?.textContent).toContain('Bez pracy.');
+    const work = [...(props()?.querySelectorAll<HTMLElement>('.editor-objects__links') ?? [])].find((each) =>
+      each.textContent?.startsWith('Praca'),
+    );
+    buttonNamed(work, 'Przypisz…')?.click();
+    pickAt(seen.pick, 3, 3);
+    expect(model.main.script.units.find((unit) => unit.id === 'u1')).toMatchObject({ attachedTo: ['u9'] });
+    expect(seen.links.at(-1)).toBe(1);
     stage.dispose();
   });
 });

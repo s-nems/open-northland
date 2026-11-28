@@ -4,7 +4,7 @@ import { createProblemChecker } from '../../../src/check/checker.js';
 import { SUB_MAP } from '../../fixtures/map.js';
 import { playersScript, seatRow } from '../../fixtures/players.js';
 import { rulesScript } from '../../fixtures/rules.js';
-import { checked, mapOf } from './support.js';
+import { checked, mapOf, UNKNOWN_LINKS } from './support.js';
 
 const rule = (id: string, fields: Record<string, unknown>) => ({
   id,
@@ -147,7 +147,9 @@ describe('a check run again', () => {
   it('drops an unused group once a placed unit joins it, an edit of the units alone', () => {
     const script = rulesScript();
     const model = mapOf({ ...script, groups: [...script.groups, { id: 'g3', kind: 'people', number: 400 }] });
-    const checker = createProblemChecker(mapChecks(model, { isHeadquarters: () => false }));
+    const checker = createProblemChecker(
+      mapChecks(model, { isHeadquarters: () => false, links: UNKNOWN_LINKS }),
+    );
     // As the editor does, each edit marks the checks that read the parts it changed.
     model.listen((change) => checker.markChanged(change.parts));
     const unused = () => checker.refresh(model).filter((finding) => finding.check === 'rules.unusedGroup');

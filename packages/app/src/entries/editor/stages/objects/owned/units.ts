@@ -11,6 +11,7 @@ import type { Taken } from '../place-tool.js';
 import type { ObjectsContent } from '../stage.js';
 import { ownedOn } from './hit.js';
 import { type OwnedNames, ownedNames } from './names.js';
+import { createPeopleLinks, type PeopleLinks } from './people-links.js';
 import { createOwnedPlacing, type OwnedPlacing } from './placing.js';
 import { createOwnedProperties, type OwnedProperties, type OwnedPropertiesDeps } from './properties.js';
 
@@ -19,6 +20,8 @@ export interface OwnedUnits {
   readonly names: OwnedNames;
   readonly placing: OwnedPlacing;
   readonly properties: OwnedProperties;
+  /** The home and workplace links, whose lines the selection draws. */
+  readonly peopleLinks: PeopleLinks;
   /** What Alt + click takes of the unit on node `(hx, hy)`: its kind, slug and owner; null for none. */
   takenAt(hx: number, hy: number): Omit<Extract<Taken, { thing: 'owned' }>, 'thing'> | null;
 }
@@ -86,6 +89,7 @@ export function createOwnedUnits(deps: OwnedUnitsDeps): OwnedUnits {
     });
     if (placed.length > 0) map.units.hold(placed);
   };
+  const peopleLinks = createPeopleLinks({ words: deps.words, scope, choices, names, placing, map, commit });
   const properties = createOwnedProperties({
     words: deps.words,
     scope,
@@ -97,12 +101,14 @@ export function createOwnedUnits(deps: OwnedUnitsDeps): OwnedUnits {
     houseLevels: content.houseLevels,
     commit,
     links: deps.links,
+    peopleLinks,
     move: deps.move,
   });
   return {
     names,
     placing,
     properties,
+    peopleLinks,
     takenAt(hx, hy) {
       const unit = ownedOn(scope, map, hx, hy);
       if (unit === null) return null;

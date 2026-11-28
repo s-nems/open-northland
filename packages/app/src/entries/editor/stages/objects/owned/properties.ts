@@ -20,6 +20,7 @@ import { controlName } from '../../players/seat-row.js';
 import { buildingName, contentName } from '../../players/view.js';
 import { type OwnerChoice, paintOwnerChip } from '../options.js';
 import type { OwnedNames } from './names.js';
+import type { LinkNotes, PeopleLinks } from './people-links.js';
 import type { OwnedPlacing } from './placing.js';
 
 type Unit = ScriptDocument['units'][number];
@@ -34,11 +35,11 @@ const KEYS = {
   stock: 'unit.stock',
 } as const;
 /** What a unit carries from the map that no field edits, in the order the line names it. */
-const KEPT_FIELDS = ['home', 'crew', 'experience', 'behaviour', 'gathers', 'load'] as const;
+const KEPT_FIELDS = ['crew', 'experience', 'behaviour', 'gathers', 'load'] as const;
 type KeptField = (typeof KEPT_FIELDS)[number];
 
 /** The edits of a unit's properties, each an undo step of its own name. */
-export type UnitStep = 'owner' | 'level' | 'job' | 'stock' | 'offer';
+export type UnitStep = 'owner' | 'level' | 'job' | 'stock' | 'offer' | 'link' | 'addWorker';
 
 /** What the properties read and do. */
 export interface OwnedPropertiesDeps {
@@ -58,6 +59,8 @@ export interface OwnedPropertiesDeps {
   readonly commit: (next: ScriptDocument, step: UnitStep, unit: OwnedUnit, placed?: readonly Unit[]) => void;
   /** The rows „Grupy” and „Używają go reguły” of `unit`. */
   readonly links: (unit: Unit) => readonly HTMLElement[];
+  /** A building's people and a person's home and workplace. */
+  readonly peopleLinks: Pick<PeopleLinks, 'rows'>;
   /** Move `unit` to node `to` as a drag of it does, asking first where a rule's group holds it; why not
    *  in words, or null once it moved or a question asks first. */
   readonly move: (unit: OwnedUnit, to: LatticeNode) => string | null;
@@ -73,7 +76,6 @@ export interface OwnedProperties {
 /** The fields `unit` carries from the map that no control edits. */
 export function keptFields(unit: OwnedUnit): readonly KeptField[] {
   const held: Readonly<Record<KeptField, boolean>> = {
-    home: unit.kind === 'person' && (unit.attachedTo?.length ?? 0) > 0,
     crew: unit.kind === 'person' && unit.crews !== undefined,
     experience: unit.kind === 'person' && (unit.experience?.length ?? 0) > 0,
     behaviour: unit.kind === 'person' && unit.behaviour !== undefined,
@@ -87,7 +89,8 @@ export function keptFields(unit: OwnedUnit): readonly KeptField[] {
  * The properties of one building, person, vehicle or signpost: its
  * title with its kind; „Właściciel”, the players' chips, with „20 dzikie” pressed for a converted unit of
  * player 20, which can be given to a player and not back; a building's level, a person's trade;
- * „Pozycja (hexy)”, whose typed node moves the unit as the map lets it; a building's „Zapasy w budynku”
+ * „Pozycja (hexy)”, whose typed node moves the unit as the map lets it; a building's people and a
+ * person's „Dom” and „Praca” ({@link PeopleLinks}); a building's „Zapasy w budynku”
  * and „Oferty handlowe”; „Grupy” and „Używają go reguły”; and the line „Z mapy: …” naming what the unit
  * keeps that no field edits. Each edit is one undo step; a refused move or level says why beside its
  * control.
@@ -291,6 +294,14 @@ export function createOwnedProperties(deps: OwnedPropertiesDeps): OwnedPropertie
     return line;
   }
 
+  const linkNotes: LinkNotes = {
+    tell(at, text) {
+      notices.set(at, text);
+      draw(true);
+    },
+    said,
+  };
+
   /** Draw the properties of the unit shown; `keep` keeps what the last edit said beside its control. */
   function draw(keep = false): void {
     if (drawing) {
@@ -325,6 +336,7 @@ export function createOwnedProperties(deps: OwnedPropertiesDeps): OwnedPropertie
       unit.kind === 'building' ? levelRow(unit) : null,
       unit.kind === 'person' ? jobRow(unit) : null,
       positionRow(unit),
+      ...deps.peopleLinks.rows(unit, linkNotes),
     ];
     if (unit.kind === 'building') {
       nodes.push(

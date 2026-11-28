@@ -631,7 +631,8 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
     openGroup: deps.openGroup,
     openRule: deps.openRule,
     toast: deps.toast,
-    selects: () => open && tool === 'pointer' && !deps.busy(),
+    // A link's pick armed from the properties takes the click a selection would.
+    selects: () => open && tool === 'pointer' && !deps.busy() && !ownedUnits.peopleLinks.picking(),
     open: () => open,
     panel: root,
   });
@@ -666,6 +667,7 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
     eraseOptions.element.hidden = tool !== 'erase';
     selectBlock.element.hidden = tool !== 'pointer';
     selectTool.refresh();
+    selectBlock.marksAgain();
     picker.show(chosen, placing);
     const found = brushOf(chosen);
     if (!('refusal' in found)) brush = found;
@@ -855,6 +857,7 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
       foot.shown(true);
       showShoals();
       selectTool.refresh();
+      selectBlock.marksAgain();
       if (tool === 'place' && mode === 'single') placeTool.arm();
       else if (tool === 'erase') eraseTool.refresh();
       else if (tool === 'place') scatter.refresh();
@@ -868,6 +871,7 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
       showShoals();
       placeTool.release();
       selectTool.refresh();
+      selectBlock.marksAgain();
       eraseTool.refresh();
       scatter.refresh();
       deps.map.setMouse(null);

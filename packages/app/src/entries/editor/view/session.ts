@@ -5,6 +5,7 @@ import type {
   MetaDocument,
 } from '@open-northland/data/map-format';
 import {
+  type CheckContent,
   type ConversionNotes,
   conversionCheck,
   type GroundContent,
@@ -49,7 +50,7 @@ export interface EditorSession {
   /** The map's problems, which the Check stage lists, checked as the map changes against `content`:
    *  made by the first view that asks, which every later view shares. For a map converted from the
    *  original format and opened for the first time, `conversion` adds what its conversion lost. */
-  problems(content: GroundContent, conversion: ConversionNotes | null): MapProblems;
+  problems(content: GroundContent & CheckContent, conversion: ConversionNotes | null): MapProblems;
   /** The library's worker, which opened a map of the library and makes its copies. */
   readonly library: LibraryClient;
   /** The region „Zaznacz” copied, the tab's, which outlasts the session. */

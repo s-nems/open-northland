@@ -46,6 +46,11 @@ export const CHOICES: PlayerChoices = {
   houseOfType: () => undefined,
   footprint: (_house, _level, at) => ({ kept: [at], walls: [at], grass: [] }),
   houseWater: () => null,
+  // The headquarters employs three carriers; a carrier may take a home and a workplace, a woman a home.
+  linkRules: {
+    building: (house) => (house === HQ ? { kind: 'work', posts: new Map([['carrier', 3]]) } : undefined),
+    person: (job) => ({ home: job === 'carrier' || job === 'woman', work: job === 'carrier' }),
+  },
   people: [{ slug: 'woman', name: 'Kobieta' }],
   goods: [{ slug: 'wood', name: 'Drewno' }],
   name: (_, slug) => NAMES[slug],

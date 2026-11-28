@@ -256,6 +256,11 @@ export const check = {
         few: '{count} 個單位站在水上或無法行走的地面上：它們在對局中會被困住。',
         many: '{count} 個單位站在水上或無法行走的地面上：它們在對局中會被困住。',
       },
+      ignoredLink: {
+        one: '{count} person has a home or workplace the game ignores: another trade, another player, a full or unknown building.',
+        few: '{count} people have a home or workplace the game ignores: another trade, another player, a full or unknown building.',
+        many: '{count} people have a home or workplace the game ignores: another trade, another player, a full or unknown building.',
+      },
       houseInWater: {
         one: '{count} 座建築立在水裡或門在水裡：遊戲不會放置它。',
         few: '{count} 座建築立在水裡或門在水裡：遊戲不會放置它們。',

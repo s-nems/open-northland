@@ -272,6 +272,11 @@ export const check = {
         few: "{count} unità stanno sull'acqua o su un terreno dove non si cammina: nella partita restano bloccate.",
         many: "{count} unità stanno sull'acqua o su un terreno dove non si cammina: nella partita restano bloccate.",
       },
+      ignoredLink: {
+        one: '{count} person has a home or workplace the game ignores: another trade, another player, a full or unknown building.',
+        few: '{count} people have a home or workplace the game ignores: another trade, another player, a full or unknown building.',
+        many: '{count} people have a home or workplace the game ignores: another trade, another player, a full or unknown building.',
+      },
       houseInWater: {
         one: "{count} edificio sta nell'acqua o vi ha la porta: il gioco non lo posa.",
         few: "{count} edifici stanno nell'acqua o vi hanno la porta: il gioco non li posa.",

@@ -269,6 +269,11 @@ export const check = {
         few: '{count} units stand on water or on ground nobody can walk on: they get stuck in the match.',
         many: '{count} units stand on water or on ground nobody can walk on: they get stuck in the match.',
       },
+      ignoredLink: {
+        one: '{count} person has a home or workplace the game ignores: another trade, another player, a full or unknown building.',
+        few: '{count} people have a home or workplace the game ignores: another trade, another player, a full or unknown building.',
+        many: '{count} people have a home or workplace the game ignores: another trade, another player, a full or unknown building.',
+      },
       houseInWater: {
         one: '{count} building stands or has its door in water: the game does not place it.',
         few: '{count} buildings stand or have their doors in water: the game does not place them.',

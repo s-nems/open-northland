@@ -41,6 +41,20 @@ const SHOAL_INK_WIDTH = 1.5;
 const SOWN_ALPHA = 0.6;
 const SOWN_MARK_ALPHA = 0.45;
 
+/** The lines between a selected person and his home and workplace, or a selected building and its
+ *  people: thin, light in a dark halo, with the row the author points at in the panel ringed. Editor
+ *  design values. */
+const LINK_LIGHT = 0xe8dcc0;
+const LINK_WIDTH_PX = 1.5;
+const LINK_INK_WIDTH_PX = 3.5;
+
+/** What the link lines show: each line's two ends, and the unit the panel points at. A selection holds
+ *  one person's links or one building's people, so they are few and drawn whole. */
+export interface LinkMarks {
+  readonly lines: readonly { readonly from: Node; readonly to: Node }[];
+  readonly marked: Node | null;
+}
+
 /** A thing a stroke has sown so far: its node, and its picture with the frame's offset from the node, or
  *  null for one shown as its node's diamond in `tint`. */
 export interface SownMark {
@@ -79,6 +93,8 @@ export interface ObjectMarks {
   sowing(things: readonly SownMark[] | null): void;
   /** Add the ghosts of what a stamp sowed, drawing those in view and leaving the others drawn. */
   sown(added: readonly SownMark[]): void;
+  /** Draw the lines of a selected unit's links; none with null. */
+  links(view: LinkMarks | null): void;
   /** The view moved: `view` is the world box the uncovered part of the screen shows, at `scale`. */
   frame(view: Viewport, scale: number): void;
   dispose(): void;
@@ -95,7 +111,9 @@ export function createObjectMarks(elevation: ElevationField, nodes: NodeGrid): O
   const sown = new Container();
   sown.sortableChildren = true;
   const sownMarks = new Graphics();
-  container.addChild(shoalMarks, counts, sown, sownMarks, crosses, selection, dragged, ring);
+  const linkLines = new Graphics();
+  container.addChild(shoalMarks, counts, sown, sownMarks, linkLines, crosses, selection, dragged, ring);
+  let linked: LinkMarks | null = null;
   /** The sprites of the ghosts drawn, and those kept for the next draw. */
   const spareSprites: Sprite[] = [];
   let sowing: SownMark[] | null = null;
@@ -238,8 +256,25 @@ export function createObjectMarks(elevation: ElevationField, nodes: NodeGrid): O
       .rect(left, top, right - left, bottom - top)
       .stroke({ color: SELECTED_LIGHT, width: FOUND_WIDTH_PX / scale });
   };
+  const drawLinks = (): void => {
+    linkLines.clear();
+    if (linked === null) return;
+    for (const width of [LINK_INK_WIDTH_PX, LINK_WIDTH_PX]) {
+      for (const { from, to } of linked.lines)
+        linkLines
+          .moveTo(xOf(from.hx, from.hy), yOf(from.hx, from.hy))
+          .lineTo(xOf(to.hx, to.hy), yOf(to.hx, to.hy));
+      linkLines.stroke({ color: width === LINK_WIDTH_PX ? LINK_LIGHT : FOUND_INK, width: width / scale });
+    }
+    if (linked.marked !== null)
+      strokeRing(linkLines, linked.marked.hx, linked.marked.hy, FOUND_RADIUS_PX, FOUND_LIGHT);
+  };
   return {
     container,
+    links(next) {
+      linked = next;
+      drawLinks();
+    },
     erasing(next) {
       marked = next;
       drawCrosses();
@@ -280,6 +315,7 @@ export function createObjectMarks(elevation: ElevationField, nodes: NodeGrid): O
       if (rescaled) {
         drawRing();
         drawRectangle();
+        drawLinks();
       }
     },
     dispose() {

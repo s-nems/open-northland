@@ -460,7 +460,7 @@ function mountMapView(
     regionClipboard: session.regionClipboard,
     objectClipboard: session.objectClipboard,
     problems: session.problems(
-      { isHeadquarters: choices.isHeadquarters, houseWater: choices.houseWater },
+      { isHeadquarters: choices.isHeadquarters, houseWater: choices.houseWater, links: choices.linkRules },
       converted?.notes ?? null,
     ),
     world: () => shellWorld,

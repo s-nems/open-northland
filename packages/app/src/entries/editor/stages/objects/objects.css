@@ -459,3 +459,24 @@
 .on-hud .editor-objects__crew {
   flex: 1 0 100%;
 }
+/* A building's people and a person's home and work: each linked unit a row of its own, its name
+   taking the width, the remove button beside it. */
+.on-hud .editor-objects__links > .editor-note,
+.on-hud .editor-objects__link,
+.on-hud .editor-objects__link-actions {
+  flex: 1 0 100%;
+}
+.on-hud .editor-objects__link {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.on-hud .editor-objects__link-name {
+  flex: 1;
+  min-width: 0;
+}
+.on-hud .editor-objects__link-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}

@@ -43,6 +43,20 @@ export {
   type ObjectCategory,
   placeLandscapeObject,
 } from './landscape.js';
+export {
+  freePosts,
+  type LinkChange,
+  type LinkedBuilding,
+  type LinkIndex,
+  type LinkRefusal,
+  type LinkRole,
+  type LinkRules,
+  linkIndex,
+  linkRoleOf,
+  linkTo,
+  type PersonLink,
+  unlink,
+} from './links.js';
 export { brushNodes, groundKindAt, type LatticeNode } from './nodes.js';
 export { editLandscapeObject, ownable, setOwners, setShoalFish } from './object-edit.js';
 export {

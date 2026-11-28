@@ -39,7 +39,7 @@ export interface SelectBlockDeps {
   readonly catalogue: readonly CatalogueEntry[];
   readonly kinds: ReadonlyMap<string, LandscapeKind>;
   /** The stage's buildings, people, vehicles and signposts: their names, trials and properties. */
-  readonly owned: Pick<OwnedUnits, 'names' | 'placing' | 'properties'>;
+  readonly owned: Pick<OwnedUnits, 'names' | 'placing' | 'properties' | 'peopleLinks'>;
   /** The players a wall, a gate or a unit may belong to. */
   readonly owners: () => readonly OwnerChoice[];
   /** Open group `id` or rule `id` in Reguły, leaving the way back here. */
@@ -68,6 +68,8 @@ export interface SelectBlock {
   showThing(thing: Thing): void;
   /** Back from Reguły: the keyboard returns to the link the author left by, else to the panel. */
   returned(): void;
+  /** The stage opened or left, or „Zaznacz” was chosen or put down: the link lines show again or go. */
+  marksAgain(): void;
 }
 
 /**
@@ -192,6 +194,7 @@ export function createSelectBlock(deps: SelectBlockDeps): SelectBlock {
     const [id] = count === 1 ? set.units : [];
     const unit = id === undefined ? undefined : scope.script.units.find((each) => each.id === id);
     owned.properties.show(unit !== undefined && isOwnedUnit(unit) ? unit : null);
+    marksAgain();
     objectProperties.show(count === 1 && (unit === undefined || !isOwnedUnit(unit)) ? onlyThing(set) : null);
     summary.show(set);
     const held = deps.clipboard.held;
@@ -215,10 +218,19 @@ export function createSelectBlock(deps: SelectBlockDeps): SelectBlock {
       (deps.panel.contains(focused) && focused.closest('[hidden]') !== null);
     if (deps.open() && lost) deps.panel.focus({ preventScroll: true });
   }
+  /** The lines of the one building's or person's links while „Zaznacz” shows its properties. */
+  function marksAgain(): void {
+    const set = tool.selected();
+    const [id] = setSize(set) === 1 ? set.units : [];
+    const unit = id === undefined ? undefined : scope.script.units.find((each) => each.id === id);
+    const shown = deps.open() && !panel.element.hidden && unit !== undefined && isOwnedUnit(unit);
+    owned.peopleLinks.marks(shown ? unit : null);
+  }
   show();
 
   return {
     element: panel.element,
+    marksAgain,
     tool,
     links: (unit) => links.of(unit),
     nameOf(thing) {

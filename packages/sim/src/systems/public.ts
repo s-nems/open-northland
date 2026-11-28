@@ -161,7 +161,7 @@ export { jobUsesWorkFlag } from './economy/work-flag.js';
 export { HEALING_DRAUGHT_BELOW_PCT } from './equipment/draughts.js';
 export { BARE_HANDS_WORK_FACTOR_PCT, scaledTakenDamage } from './equipment/effects.js';
 export { CARRYING_WEAR_FACTOR } from './equipment/wear.js';
-export { isOnMission } from './family/eligibility.js';
+export { isFemaleJobId, isOnMission } from './family/eligibility.js';
 export type { HouseKey } from './footprint/geometry.js';
 export { footprintCellsOf } from './footprint/resource-footprint-cells.js';
 export {
@@ -175,6 +175,7 @@ export {
   ageTicksAt,
   CHILD_AGE_TICKS,
   isChild,
+  isNonWorkingAge,
   TICKS_PER_AGE_YEAR,
 } from './lifecycle/ageclass.js';
 // The need levels the HUD marks its bars and bubbles against, so presentation cannot drift from the

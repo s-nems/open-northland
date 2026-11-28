@@ -5,6 +5,7 @@ import {
   type FootprintCell,
 } from '@open-northland/data';
 import type { HouseWaterOf } from '@open-northland/editor/check';
+import type { LinkRules } from '@open-northland/editor/objects';
 import {
   type BanKind,
   type BuildingGround,
@@ -51,6 +52,8 @@ export interface PlayerChoices {
    *  placement reads its footprint; null for one without a footprint. */
   footprint(house: string, level: number, at: StartNode): BuildingGround | null;
   readonly houseWater: HouseWaterOf;
+  /** What a building and a person are to a person's home and workplace link. */
+  readonly linkRules: LinkRules;
   /** What a person may be, by name: a life stage, a trade, a soldier class or a hero. */
   readonly people: readonly NamedSlug[];
   /** Every good, by name. */
@@ -219,6 +222,10 @@ export function playerChoices(
       const door = footprint.door === undefined ? {} : { door: offsetNode(at, footprint.door) };
       return { kept: placed(footprint.reserved), walls: placed(footprint.familyBody), grass, ...door };
     },
+    linkRules: linkRulesOf(content, (house, level) => {
+      const type = houseType(house, level);
+      return type === undefined ? undefined : buildings.get(type.typeId);
+    }),
     // The trades a ban names, which leave out heroes, animals and vehicles, and the stages a start holds.
     people: named(
       'job',
@@ -227,5 +234,38 @@ export function playerChoices(
     goods: named('good', content.goods),
     name: (kind, slug) => (known[kind].has(slug) ? names.content(kind, slug) : undefined),
     stance: names.stance,
+  };
+}
+
+/**
+ * The links' reading of `content`, as the game's start binds a person's home and workplace: a building of
+ * kind `home` houses its `homeSize` families, every other building employs its worker posts; a grown
+ * person who is no hero may take a home, and a grown man of a trade who is no hero a workplace.
+ */
+function linkRulesOf(
+  content: ContentSet,
+  buildingOf: (house: string, level: number) => ContentSet['buildings'][number] | undefined,
+): LinkRules {
+  const jobs = new Map(content.jobs.map((job) => [job.id, job]));
+  const slugs = new Map(content.jobs.map((job) => [job.typeId, job.id]));
+  return {
+    building(house, level) {
+      const building = buildingOf(house, level);
+      if (building === undefined) return undefined;
+      if (building.kind === BUILDING_KIND.home) return { kind: 'home', families: building.homeSize };
+      const posts = new Map<string, number>();
+      for (const worker of building.workers) {
+        const slug = slugs.get(worker.jobType);
+        // The game reads a trade's first post only.
+        if (slug !== undefined && !posts.has(slug)) posts.set(slug, worker.count);
+      }
+      return { kind: 'work', posts };
+    },
+    person(slug) {
+      const job = jobs.get(slug);
+      if (job === undefined) return { home: false, work: false };
+      const grown = !systems.isNonWorkingAge(job.typeId) && !systems.isHeroJob(content, job.typeId);
+      return { home: grown, work: grown && !systems.isFemaleJobId(slug) };
+    },
   };
 }

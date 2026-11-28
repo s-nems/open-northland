@@ -54,7 +54,7 @@ export interface ObjectsMap {
    *  what a stroke of „Rozsiej” sows. */
   readonly marks: Pick<
     ObjectMarks,
-    'erasing' | 'found' | 'selected' | 'rectangle' | 'shoals' | 'sowing' | 'sown'
+    'erasing' | 'found' | 'selected' | 'rectangle' | 'shoals' | 'sowing' | 'sown' | 'links'
   >;
   /** Centre the view on node `(hx, hy)`. */
   centreOn(hx: number, hy: number): void;
