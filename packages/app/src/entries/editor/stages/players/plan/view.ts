@@ -304,9 +304,10 @@ export function createPlanView(deps: PlanViewDeps): PlanView {
         return;
       }
       commit(change.plan, step(line.list, 'remove'), line.index);
-      // The keyboard goes to the line before, else to the list's add button.
-      const before = line.index - 1;
-      if (before < 0 || !focusControl(lineKey(line.list, before, 'remove')))
+      // The keyboard goes to the line before, else to the one that took the first's place, else to the
+      // list's add button.
+      const near = Math.max(0, line.index - 1);
+      if (!focusControl(lineKey(line.list, near, 'remove')))
         focusControl(line.list === 'conditions' ? KEYS.addCondition : KEYS.addTask);
     },
     move(line, by) {
