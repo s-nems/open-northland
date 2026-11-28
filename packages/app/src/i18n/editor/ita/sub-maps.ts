@@ -64,6 +64,6 @@ export const subMaps = {
   },
   slot: {
     itself: 'Una sottomappa non può portare a sé stessa: il gioco rifiuterebbe la mappa.',
-    loop: 'Le regole della mappa «{title}» riportano già qui: il gioco rifiuterebbe un simile giro.',
+    loop: 'Le regole della mappa «{title}» riportano già qui: il gioco rifiuterebbe un simile ciclo.',
   },
 } as const satisfies EditorMessages['subMaps'];

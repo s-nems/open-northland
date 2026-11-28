@@ -129,15 +129,15 @@ export const texts = {
       viewHuman: 'Vista della mappa attorno al personaggio del gruppo {id}',
       viewFigure: 'Il personaggio del gruppo {id}',
       viewsJoiner: ', ',
-      voice: 'Registrazione della voce: {name}',
-      voiceNone: 'Una registrazione della voce che la mappa non ha in questa lingua',
+      voice: 'Registrazione del narratore: {name}',
+      voiceNone: 'Una registrazione del narratore che la mappa non ha in questa lingua',
       moveNode: 'La vista di gioco si sposta sulla casella x {x}, y {y}',
       moveGroup: {
         human: 'La vista di gioco si sposta sulle persone del gruppo {id}',
         vehicle: 'La vista di gioco si sposta sui veicoli del gruppo {id}',
         house: 'La vista di gioco si sposta sugli edifici del gruppo {id}',
       },
-      inFiles: 'Mostra in File',
+      inFiles: 'Mostra nella scheda File',
     },
     convertedAbsent: '{language}: la pagina non esiste in questa lingua. Il giocatore la vedrà {inShown}.',
     convertedAbsentAll:
@@ -171,7 +171,7 @@ export const texts = {
         title: 'il titolo',
         text: 'il testo',
         picture: 'la prima immagine',
-        recording: 'la prima registrazione della voce in ogni lingua',
+        recording: 'la prima registrazione del narratore in ogni lingua',
       },
       loses: 'Che cosa perde questa pagina:',
       losesNothing: 'A parte la sua impaginazione, questa pagina non perde nulla.',
@@ -183,7 +183,7 @@ export const texts = {
         ),
         pictures: counted('{count} altra immagine sparisce', '{count} altre immagini spariscono'),
         recordings: counted(
-          '{count} altra registrazione della voce lascia la pagina',
+          '{count} altra registrazione del narratore lascia la pagina',
           '{count} altre registrazioni della voce lasciano la pagina',
         ),
         headings: counted(
@@ -264,23 +264,23 @@ export const texts = {
       listsSkirmish:
         "La mappa entra anche nell'elenco «{multiplayer}» e riceve le impostazioni della stanza.",
       lobbyGone: 'Spariscono le impostazioni della stanza e la tabella degli obiettivi.',
-      fixedColoursGone: 'Sparisce anche «Colori dalla mappa».',
+      fixedColoursGone: 'Sparisce anche «Colori della mappa».',
       goalsGone: {
         one: '{count} riga della tabella degli obiettivi sparisce, perché nessuna regola la riprende.',
         few: '{count} righe della tabella degli obiettivi spariscono, perché nessuna regola le riprende.',
         many: '{count} righe della tabella degli obiettivi spariscono, perché nessuna regola le riprende.',
       },
       control: 'Il controllo «{control}» va a: {seats}.',
-      grid: 'Compare la tabella dei rapporti, impostata come la danno le squadre: ostile tra squadre.',
+      grid: 'Compare la tabella degli atteggiamenti, impostata come la danno le squadre: ostile tra squadre.',
       stancesScenario: {
-        one: 'Compare la tabella dei rapporti, impostata come la danno le squadre: {count} rapporto diventa ostile.',
-        few: 'Compare la tabella dei rapporti, impostata come la danno le squadre: {count} rapporti diventano ostili.',
-        many: 'Compare la tabella dei rapporti, impostata come la danno le squadre: {count} rapporti diventano ostili.',
+        one: 'Compare la tabella degli atteggiamenti, impostata come la danno le squadre: {count} atteggiamento diventa ostile.',
+        few: 'Compare la tabella degli atteggiamenti, impostata come la danno le squadre: {count} atteggiamenti diventano ostili.',
+        many: 'Compare la tabella degli atteggiamenti, impostata come la danno le squadre: {count} atteggiamenti diventano ostili.',
       },
       stancesSkirmish: {
-        one: '{count} rapporto non ostile diventa ostile: in una schermaglia i rapporti li decidono le squadre.',
-        few: '{count} rapporti non ostili diventano ostili: in una schermaglia i rapporti li decidono le squadre.',
-        many: '{count} rapporti non ostili diventano ostili: in una schermaglia i rapporti li decidono le squadre.',
+        one: '{count} atteggiamento non ostile diventa ostile: in una schermaglia gli atteggiamenti li decidono le squadre.',
+        few: '{count} atteggiamenti non ostili diventano ostili: in una schermaglia gli atteggiamenti li decidono le squadre.',
+        many: '{count} atteggiamenti non ostili diventano ostili: in una schermaglia gli atteggiamenti li decidono le squadre.',
       },
       locksGone: {
         one: 'Sparisce {count} blocco tra giocatori di squadre diverse.',
@@ -294,12 +294,12 @@ export const texts = {
       endingRule: 'La fine della partita si scrive come regola in una nuova cartella «{folder}».',
       endingRow: 'La fine della partita si scrive come riga della tabella degli obiettivi.',
       endingWaits:
-        "L'editor scriverà la regola di fine partita quando la mappa avrà un giocatore «Umano» e degli avversari.",
+        "L'editor scriverà la regola di fine partita quando la mappa avrà un giocatore «Umano» e dei rivali.",
       endingNumbersLost:
         'Come finisce la partita: «{from}» diventa «{to}», perché niente ne conserva più i numeri.',
       hasPlan: '{seat} (ha un piano del computer)',
       backKeeps:
-        'Tornare a «{kind}» con questo comando, e non con Annulla, lascia questi giocatori al controllo del computer.',
+        'Tornare a «{kind}» con questo pulsante, e non con Annulla, lascia questi giocatori al controllo del computer.',
       staysAll:
         'Terreno, oggetti, giocatori con numeri, colori e partenze, squadre, regole ({rules}), testi, briefing ({pages}) e file ({files}).',
       staysControls: 'I controlli «{computer}», «{mapAi}» e «{closed}» restano.',
@@ -315,7 +315,7 @@ export const texts = {
     pictureNote: "La minimappa la crea l'editor dal terreno.",
     authorMusic: 'Autore e musica',
     author: 'Autore (il nome che vedranno i giocatori)',
-    authorPlaceholder: 'per esempio il tuo soprannome',
+    authorPlaceholder: 'per esempio il tuo pseudonimo',
     music: 'Musica',
     musicNone: 'non impostata',
     musicPiece: 'brano {number}',
@@ -352,7 +352,7 @@ export const texts = {
       picture:
         "Un'immagine: al massimo {size} MiB e {side} px per lato, salvata come PNG; una più grande viene rimpicciolita.",
       recording:
-        'Una registrazione vocale: al massimo {size} MiB dopo la conversione in Ogg Opus (circa {minutes} minuti).',
+        'Una registrazione del narratore: al massimo {size} MiB dopo la conversione in Ogg Opus (circa {minutes} minuti).',
       minimap: "La minimappa non si carica mai: l'editor la crea dal terreno.",
     },
     supported:
@@ -362,7 +362,7 @@ export const texts = {
       title: 'Questa mappa non ha ancora file',
       skirmish: "A una schermaglia basta l'immagine della mappa, e nemmeno quella è necessaria.",
       scenario:
-        "Qui arrivano l'immagine della mappa, le immagini dei briefing e le registrazioni vocali. L'immagine della mappa si aggiunge anche dalla scheda Mappa.",
+        "Qui arrivano l'immagine della mappa, le immagini dei briefing e le registrazioni del narratore. L'immagine della mappa si aggiunge anche dalla scheda Mappa.",
     },
     columns: { name: 'File', kind: 'Tipo', size: 'Dimensione', uses: 'Usato in' },
     kinds: { picture: 'immagine', recording: 'registrazione' },
@@ -411,7 +411,7 @@ export const texts = {
     size: { mib: '{size} MiB', kib: '{size} KiB' },
     duration: '{minutes} min {seconds} s',
     toasts: {
-      recording: 'La registrazione «{name}» è passata da {before} a {after} (Ogg Opus).',
+      recording: 'La registrazione «{name}» è stata ridotta da {before} a {after} (Ogg Opus).',
       recordingSaved: 'La registrazione «{name}» è stata salvata come Ogg Opus: {after}.',
       picture: "L'immagine «{name}» è stata salvata come PNG: {size}.",
       pictureScaled:
@@ -467,13 +467,13 @@ export const texts = {
     search: 'Cerca nei testi e nei nomi delle regole',
     searchLabel: 'Cerca i testi',
     searchTip:
-      'Cerca nel numero e nel nome della regola, nel tipo di testo e in entrambi i testi. Il testo delle pagine di briefing non è qui: cercalo nella scheda dei briefing.',
+      'Cerca nel numero e nel nome della regola, nel tipo di testo e in entrambi i testi. Il testo delle pagine di briefing non è qui: cercalo nella scheda Briefing.',
     missingOnly: 'Solo mancanti',
     missingTip: 'Solo i testi senza traduzione: {language}',
     needsLanguage: 'Aggiungi prima una seconda lingua',
     unused: 'Inutilizzati',
     unusedTip:
-      'Testi che il gioco non mostrerà: rimasti da regole eliminate, in regole escluse dal gioco e nomi brevi dei giocatori',
+      'Testi che il gioco non mostrerà: rimasti da regole eliminate, in regole escluse dalla partita e nomi brevi dei giocatori',
     where: 'Dove',
     required: 'obbligatoria',
     listLabel: 'Testi delle regole e dei giocatori',
@@ -508,14 +508,14 @@ export const texts = {
     drop: 'Rimuovi',
     dropTip: 'Rimuovi questo testo dalla mappa',
     dropped: 'Il testo è stato rimosso.',
-    otherPlaces: 'Usato anche da: {places}',
+    otherPlaces: 'Usato anche in: {places}',
     placesJoiner: ', ',
     joinedLines: 'Questo testo sta su una riga: gli a capo sono diventati spazi.',
     keysHint:
       "Tab passa da una cella all'altra, Invio salva e scende, Maiusc + Invio sale oppure, in una descrizione e nel testo di un briefing, va a capo. Ctrl + frecce passano tra le celle, «Dove» compreso.",
     openRule: 'Apri la regola',
     openMap: 'Apri questo punto',
-    skipped: 'regola esclusa dal gioco',
+    skipped: 'regola esclusa dalla partita',
     others: counted('e ancora {count} posto', 'e ancora {count} posti'),
     cellLabel: '{where}, {kind}, {language}',
     trail: 'Testi delle regole',
@@ -540,7 +540,7 @@ export const texts = {
     groupNumber: 'Gruppo n. {number}',
     addons: {
       siege: 'Aggiunte: Assedio',
-      gearSchedule: 'Aggiunte: Equipaggiamento nel tempo',
+      gearSchedule: 'Aggiunte: Forniture di armi nel tempo',
       heroes: 'Aggiunte: Eroi',
     },
     page: 'Briefing «{label}»',
