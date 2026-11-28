@@ -1057,7 +1057,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
   /** The open stage's tool whose brush the wheel may size; null on a stage without one. */
   const brushStage = (): Pick<typeof terrain, 'brushed' | 'resizeBrush'> | null =>
     stage === 'terrain' ? terrain : stage === 'objects' ? objects : null;
-  const brushed = (): boolean => mapShown && brushStage()?.brushed() === true;
+  const brushed = (): boolean => brushStage()?.brushed() === true;
   showWheel = () =>
     status.setWheel(
       !brushed() ? shell.mouse.zooms : viewBar.wheelSizes() ? shell.mouse.wheelSizes : shell.mouse.wheelZooms,
