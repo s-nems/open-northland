@@ -18,6 +18,7 @@ import {
   type GroundCoverUniforms,
 } from '../weather/ground-cover-shading.js';
 import { pageChain, pageSamplerDeclarations, pageSamplerResources } from './page-samplers.js';
+import { FAR_DEPTH_GLSL, ROW_DEPTH_GLSL } from './row-depth.js';
 import {
   SWASH_FOAM_COLOUR,
   SWASH_FOAM_STRENGTH,
@@ -174,6 +175,8 @@ const FIELD_VERTEX = `#version 300 es
   out vec3 vWater;
   uniform vec2 uWave; // x = water clock (seconds, wrapped), y = master amplitude scale (0 = still)
   uniform float uEnhancedWater;
+  uniform sampler2D uBrightnessTex;
+  ${ROW_DEPTH_GLSL}
   ${WATER_VERTEX_GLSL}
   ${COVER_VERTEX_DECLARATIONS}
   ${matrixBlock}
@@ -185,7 +188,8 @@ const FIELD_VERTEX = `#version 300 es
     vec2 pos = aPosition;
     pos.y -= waterLift(aPosition, aWave, wave);
     mat3 mvp = uProjectionMatrix * uWorldTransformMatrix * uTransformMatrix;
-    gl_Position = vec4((mvp * vec3(pos, 1.0)).xy, 0.0, 1.0);
+    float depth = rowDepth(aBrightnessUV.y, textureSize(uBrightnessTex, 0).y);
+    gl_Position = vec4((mvp * vec3(pos, 1.0)).xy, depth, 1.0);
     vUV = aUV;
     vBrightnessUV = aBrightnessUV;
     vVertexColor = aVertexColor;
@@ -471,7 +475,8 @@ const COLOR_VERTEX = `#version 300 es
   void main(void) {
     vSampleBounds = aSampleBounds;
     mat3 mvp = uProjectionMatrix * uWorldTransformMatrix * uTransformMatrix;
-    gl_Position = vec4((mvp * vec3(aPosition, 1.0)).xy, 0.0, 1.0);
+    // Without a lane there is no row depth: the flat ground keeps its paint order.
+    gl_Position = vec4((mvp * vec3(aPosition, 1.0)).xy, ${FAR_DEPTH_GLSL}, 1.0);
     vUV = aUV;
     vVertexColor = aVertexColor;
   }

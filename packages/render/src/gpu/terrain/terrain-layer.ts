@@ -27,6 +27,7 @@ import {
 import { GroundBlocks } from './ground-blocks.js';
 import { TerrainMaterials } from './materials.js';
 import { RoadLayer } from './road-layer.js';
+import { RowDepthPasses } from './row-depth.js';
 import { makeWaveUniforms, type TerrainCoverBinding, type WaveUniforms } from './shading.js';
 import { ShadingLane } from './shading-lane.js';
 import { TerrainCover } from './terrain-cover.js';
@@ -74,6 +75,8 @@ export class TerrainLayer {
    *  inset's re-cull, rebuilds this short list of block meshes instead of the whole world's. */
   readonly container = new Container({ isRenderGroup: true });
   readonly roadContainer = new Container({ isRenderGroup: true });
+  /** The ground and the roads as the world mounts them, each in its row-depth pass. */
+  readonly depthPasses = new RowDepthPasses(this.container, this.roadContainer);
   private map: MapGround | null = null;
   private readonly vertexColors = new TerrainVertexColors();
   /** The grass default until a map is loaded. */

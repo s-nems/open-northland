@@ -90,7 +90,8 @@ export class GroundWaveLayer {
 
   constructor(
     private readonly renderer: Renderer,
-    private readonly ground: Container,
+    /** Drawn after the ground, outside its row-depth pass. */
+    ground: Container,
   ) {
     this.root.addChild(this.quads.node);
     ground.addChild(this.lift.node);
@@ -283,9 +284,6 @@ export class GroundWaveLayer {
 
   private setApplied(applied: boolean): void {
     this.lift.active = applied;
-    // A rebuilt map adds its ground chunks after the lift, which has to draw over them.
-    const children = this.ground.children;
-    if (applied && children[children.length - 1] !== this.lift.node) this.ground.addChild(this.lift.node);
   }
 
   /** Grow the rectangle and corner scratch to hold `count` quads, keeping what they hold. */

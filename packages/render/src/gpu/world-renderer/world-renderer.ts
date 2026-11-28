@@ -225,7 +225,7 @@ export class WorldRenderer {
     }
     this.mapObjects = new MapObjectLayer(this.spriteLayer, this.textureCache);
     this.weatherGround = new WeatherGround([this.terrain, this.mapObjects]);
-    this.groundWaves = new GroundWaveLayer(app.renderer, this.terrain.container);
+    this.groundWaves = new GroundWaveLayer(app.renderer, this.terrain.depthPasses.overGround);
     this.pool = new SpritePool(
       this.spriteLayer,
       this.textureCache,
@@ -261,11 +261,11 @@ export class WorldRenderer {
     );
     this.spriteLayer.addChild(this.placementGhost.container, this.entranceMarks.container);
     mountPainterOrder(this.worldLayer, {
-      terrain: this.terrain.container,
+      terrain: this.terrain.depthPasses.ground,
       decorShadows: this.mapObjects.decorShadowContainer,
       decor: this.mapObjects.decorContainer,
       groundResources: this.pool.groundContainer,
-      roads: this.terrain.roadContainer,
+      roads: this.terrain.depthPasses.roads,
       weatherGround: this.weatherGround.container,
       rememberedPlots: this.rememberedPlots.container,
       fog: this.fog.container,

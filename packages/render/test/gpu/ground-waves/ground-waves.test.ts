@@ -221,16 +221,6 @@ describe('GroundWaveLayer', () => {
     expect(inset.draw).not.toHaveBeenCalled();
   });
 
-  it('keeps the lift over ground chunks added after it', () => {
-    const ground = new Container();
-    const layer = new GroundWaveLayer(fakeRenderer().renderer, ground);
-    const chunk = new Container();
-    ground.addChild(chunk);
-    layer.set([wave()]);
-    layer.update(WIDE, CAMERA, SCREEN, SCREEN, 0, true);
-    expect(ground.children.indexOf(liftNode(ground))).toBe(1);
-  });
-
   it('redraws the lift map only when the tick, the camera, the screen or the waves change', () => {
     const { renderer, render } = fakeRenderer();
     const layer = new GroundWaveLayer(renderer, new Container());

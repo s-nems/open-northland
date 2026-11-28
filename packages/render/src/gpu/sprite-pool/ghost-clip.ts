@@ -19,7 +19,8 @@ export function clipDepthOf(depth: number): number {
  * Undocumented Pixi behaviour, verified on pixi.js 8.22, re-verify on a bump: the state system applies
  * only the bits that differ between two states, and no 2D state enables the depth test, so the raw depth
  * state set here holds across the batches between the gates. The last gate puts back the closed depth
- * mask of Pixi's 2D states; Pixi never sets the depth function, so each clip sets its own.
+ * mask of Pixi's 2D states and GL's own `LESS`; Pixi never sets the depth function, so each clip sets
+ * its own.
  */
 export class GhostClip {
   /** The occluder copies, drawn without colour. Its own render group, as the marks are: a copy or a
@@ -74,5 +75,6 @@ export class GhostClip {
     const gl = renderer.gl;
     gl.disable(gl.DEPTH_TEST);
     gl.depthMask(false);
+    gl.depthFunc(gl.LESS);
   }
 }

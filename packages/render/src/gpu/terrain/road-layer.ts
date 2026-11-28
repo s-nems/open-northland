@@ -85,9 +85,10 @@ function weighted(values: readonly number[], stride: number, w: Barycentric, off
 }
 
 /**
- * The finished roads painted over the ground: one mesh set per terrain block holding roads, drawn
- * above flat landscape and sharing the block's cull. A change marks the blocks its nodes touch, and a
- * marked block re-meshes when a cull shows it, so a road laid off screen costs no mesh until seen.
+ * The finished roads painted over the ground: one mesh set per terrain block holding roads, sharing
+ * the block's cull. Drawn after the whole ground in its row depth, a road is hidden by ground in front
+ * as ground is. A change marks the blocks its nodes touch, and a marked block re-meshes when a cull
+ * shows it, so a road laid off screen costs no mesh until seen.
  * Script vertex colours do not tint the road (an approximation).
  */
 export class RoadLayer {
