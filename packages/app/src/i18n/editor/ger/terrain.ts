@@ -548,7 +548,7 @@ export const terrain = {
         few: '{place}: in {count} Feldern des Computerplans genannt, sie werden leer',
         many: '{place}: in {count} Feldern des Computerplans genannt, sie werden leer',
       },
-      rule: '#{number} „{label}”',
+      rule: '#{number} „{label}“',
       ruleNumber: '#{number}',
       moreRules: '{count} weitere',
       morePlaces: {

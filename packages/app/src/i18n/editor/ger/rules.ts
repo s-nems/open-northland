@@ -389,7 +389,7 @@ export const rules = {
     goalMissing:
       'Ohne Text sieht der Spieler dieses Ziel nicht: Das Missionsbuch lässt eine Regel ohne Text aus.',
     goalEmphasis:
-      'Der Text beginnt mit „@”: Das Spiel schreibt ihn ohne das Zeichen, in der Hervorhebungsfarbe des Missionsbuchs.',
+      'Der Text beginnt mit „@“: Das Spiel schreibt ihn ohne das Zeichen, in der Hervorhebungsfarbe des Missionsbuchs.',
     goalEmptied:
       'Der Spieler sieht kein Ziel dieser Regel mehr. Der Text steht mit seinen Übersetzungen jetzt unter „Unbenutzt“ in Texte.',
     otherLanguages: 'Andere Sprachen schreibst du in Texte.',
