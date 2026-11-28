@@ -143,7 +143,7 @@ export const recipes = {
     first: 'Pierwsza fala po',
     every: 'Fala co',
     next: 'Kolejne co',
-    spawnProposed: 'Start fal',
+    spawnProposed: 'Wejście fal',
     targetProposed: 'Cel fal',
     group: 'Fala',
     wave: 'Fala',

@@ -147,7 +147,7 @@ export const recipes = {
     first: 'Prima ondata dopo',
     every: 'Un’ondata ogni',
     next: 'Le successive ogni',
-    spawnProposed: 'Partenza delle ondate',
+    spawnProposed: 'Ingresso delle ondate',
     targetProposed: 'Bersaglio delle ondate',
     group: 'Ondata',
     wave: 'Ondata',

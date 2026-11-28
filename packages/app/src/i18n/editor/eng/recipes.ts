@@ -143,7 +143,7 @@ export const recipes = {
     first: 'First wave after',
     every: 'A wave every',
     next: 'The next every',
-    spawnProposed: 'Start of the waves',
+    spawnProposed: 'Wave entry',
     targetProposed: 'Target of the waves',
     group: 'Wave',
     wave: 'Wave',

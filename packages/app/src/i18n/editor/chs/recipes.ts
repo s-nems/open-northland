@@ -137,7 +137,7 @@ export const recipes = {
     first: '第一波在',
     every: '每隔多久一波',
     next: '之后每隔',
-    spawnProposed: '波次起点',
+    spawnProposed: '波次入口',
     targetProposed: '波次目标',
     group: '波次',
     wave: '波次',
