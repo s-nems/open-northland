@@ -452,8 +452,6 @@ export const WORK_FACTS: Readonly<Record<string, Fact>> = {
   'trade.oxcartSeconds': fixedOneDecimal((base) => cartLiftSeconds(base, 'oxcart')),
   'trade.cartParLand': whole((base) => cartParRoute(base, DEFAULT_NODE_ROUGHNESS)),
   'trade.cartParRoad': whole((base) => cartParRoute(base, ROAD_RESISTANCE)),
-  'trade.refillLevel': whole(systems.AI_STOCK_REFILL_LEVEL),
-  'trade.refillSeconds': whole(seconds(systems.AI_STOCK_REFILL_TURNS * systems.AI_HANDLER_ROUND_TICKS)),
   ...trackFacts('wood', 'collector_wood'),
   ...trackFacts('hunt', 'hunter_general'),
   ...trackFacts('fish', 'fisher_general'),

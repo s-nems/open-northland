@@ -24,7 +24,8 @@ import type { SceneDefinition } from '../types.js';
 /**
  * The land trader and a map's trade agreement: a friendly tribe's warehouse offers iron for coins, the
  * player's trader takes up a handcart and pulls it between the home warehouse and that house,
- * and the goods it brings back count toward the script's `NumberOfGoodsTraded` goal. The browser view
+ * and the goods it brings back count toward the script's `NumberOfGoodsTraded` goal. The agreement pays
+ * the iron, so the trading house holds none of its own. The browser view
  * pairs this with the Trade section of the selected trader, which names the cart and its load, and with
  * the diplomacy window, where a stance other than friendly on either side greys the offers out.
  */
@@ -47,7 +48,6 @@ export const POST_MISSION_ID = 900;
 const COIN_PER_BATCH = 1;
 const IRON_PER_BATCH = 4;
 const COIN_STOCKED = 6;
-const IRON_STOCKED = 12;
 /** The goal: two batches of iron brought home. */
 const IRON_TRADED_GOAL = 8;
 
@@ -79,7 +79,6 @@ function build(sim: Simulation): void {
   const home = placeBuiltSandboxBuilding(sim, BUILDING_WAREHOUSE_00, HOME_AT.x, HOME_AT.y, HUMAN_PLAYER);
   setStockAmount(sim.world, home, GOOD_COIN, COIN_STOCKED);
   const post = placeBuiltSandboxBuilding(sim, BUILDING_WAREHOUSE_00, POST_AT.x, POST_AT.y, TRADER_NATION);
-  setStockAmount(sim.world, post, GOOD_IRON, IRON_STOCKED);
   stampMissionId(sim.world, post, POST_MISSION_ID);
   const trader = spawnSettlerDirect(sim, JOB_TRADER, TRADER_AT.x, TRADER_AT.y, HUMAN_PLAYER);
   const cart = spawnVehicleDirect(sim, VEHICLE_HANDCART, CART_AT.x, CART_AT.y);
@@ -144,7 +143,7 @@ export const tradeScene: SceneDefinition = {
       label: 'coins reached the trading post and iron came home, four for one',
       predicate: (sim) => {
         const coinsGiven = stockOf(sim, TRADER_NATION, GOOD_COIN);
-        const ironTaken = IRON_STOCKED - stockOf(sim, TRADER_NATION, GOOD_IRON);
+        const ironTaken = components.goodsTradedWith(sim.world, HUMAN_PLAYER, TRADER_NATION);
         return (
           coinsGiven > 0 &&
           ironTaken === coinsGiven * IRON_PER_BATCH &&

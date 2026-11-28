@@ -56,7 +56,7 @@ import { atomicSystem } from './settlers/atomics/system.js';
 import { plannerSystem } from './settlers/planner/system.js';
 import { signpostLinksSystem } from './signposts/links.js';
 import { gossipSystem } from './social/index.js';
-import { tradePartnerStockSystem, traderTakesUpCartSystem, tradeVoyageSystem } from './trade/index.js';
+import { traderTakesUpCartSystem, tradeVoyageSystem } from './trade/index.js';
 import { hullFireSystem } from './vehicles/hull-fire.js';
 import {
   cargoHandDisembarkSystem,
@@ -197,8 +197,6 @@ export const SYSTEM_ORDER: readonly ScheduledSystem[] = [
   { name: 'mapAi', system: mapAiSystem },
   { name: 'settlementDefence', system: settlementDefenceSystem },
   { name: 'computerPlayer', system: computerPlayerSystem },
-  // On the same handler turn: the shelves a seat's trade partners pay out of.
-  { name: 'tradePartnerStock', system: tradePartnerStockSystem },
   // The seat's handler turn ends on its diplomacy answer, after the program has run, as the original's
   // manager runs the scripted handler and then the strategic one.
   { name: 'computerDiplomacy', system: computerDiplomacySystem },

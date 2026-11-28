@@ -57,7 +57,6 @@ import { activeAgreement } from './agreements.js';
 import { planCrossing, planShipOrder, seaLegOf, takeStopAtHand } from './ferry.js';
 import { sameFoodClass } from './goods.js';
 import { cartStands, NO_HELPERS, TRADE_CART_HOUSE_DISTANCE, type TraderHold, traderHoldOf } from './hold.js';
-import { refillRestores } from './partner-stock.js';
 import { isSettlementAnchor, settlementHouses, standsForSettlement } from './settlement.js';
 import { type HoldingBandOf, type SettlementGround, settlementGround } from './settlement-ground.js';
 import { routeCrossesSea, stopContinent } from './ship.js';
@@ -469,14 +468,12 @@ function decidePreparation(
 
 /**
  * At the foreign house: hand the give goods over one by one, then take the agreed goods aboard, then
- * start over while another batch is aboard; go home when the hold runs out or fills up, or when the
- * house runs out of the take good mid-batch (what was handed over stays given, as the original's goods
- * vanish into the house). A {@link shuttles} hold hands over whatever give goods it holds. Nothing is
- * handed over while the house holds fewer take goods than one batch pays out, where the original
- * delivers regardless: the trader waits at the house for its seat's refill instead, so one trip sells the
- * whole load (owner's choice). At a house no refill tops up again, whose take good the hold cannot carry,
- * or with no room for the give good, a trader with only give goods aboard waits there, one with anything
- * else aboard carries it home first.
+ * start over while another batch is aboard; go home when the hold runs out or fills up. A
+ * {@link shuttles} hold hands over whatever give goods it holds. The map's agreement itself takes and
+ * pays each unit, whatever the house holds or has shelves for (`hold.ts`), so nothing here waits on the
+ * house; an offer paid out of a house's stock would need that check here as well as there. A hold that
+ * cannot carry the take good would hand the give goods over for nothing: with only give goods aboard
+ * the trader waits there, with anything else aboard it carries that home first.
  */
 function decideExchange(
   world: World,
@@ -489,37 +486,26 @@ function decideExchange(
 ): TradeAction {
   const aboard = aboardOfClass(ctx, hold, agreement.giveGood);
   const batch = shuttles(hold, agreement) ? 1 : agreement.giveAmount;
-  const stocked = stockedFormAt(world, ctx, house, agreement.takeGood);
-  const onOffer =
-    stocked === undefined
-      ? 0
-      : Math.min(stockOf(world, house, stocked), storageLendable(world, ctx, house, stocked));
+  const taken = edibleGoodFormOf(ctx.content, agreement.takeGood);
   if (route.given < agreement.giveAmount) {
     if (aboard + route.given < Math.min(batch + route.given, agreement.giveAmount)) return NEXT;
-    const otherAboard = hold.entries.some(([good]) => !sameFoodClass(ctx, good, agreement.giveGood));
-    // A hold that cannot take the take good would hand the give goods over for nothing.
-    if (stocked !== undefined && !hold.carries(stocked)) return otherAboard ? NEXT : WAIT;
-    if (route.given === 0 && onOffer < agreement.takeAmount) {
-      if (refillRestores(world, ctx, house, agreement.takeGood, agreement.takeAmount)) return WAIT;
+    if (!hold.carries(taken)) {
+      const otherAboard = hold.entries.some(([good]) => !sameFoodClass(ctx, good, agreement.giveGood));
       return otherAboard ? NEXT : WAIT;
     }
     // The hold keeps a dish as its edible, so the unit handed over is whichever aboard good the
     // agreement's give good matches.
     const giving = hold.entries.find(([good]) => sameFoodClass(ctx, good, agreement.giveGood));
     if (giving === undefined) return NEXT;
-    const slot = storableFormAt(world, ctx, house, giving[0]);
-    // A house with no room for the give good: going home with only give goods aboard brings the same
-    // load straight back.
-    if (slot === undefined || roomFor(world, ctx, house, slot) <= 0) return otherAboard ? NEXT : WAIT;
     return { kind: 'unload', good: giving[0], into: house };
   }
   if (route.received < agreement.takeAmount) {
     if (hold.room <= 0) return NEXT;
-    if (stocked === undefined || !hold.carries(stocked) || onOffer <= 0) {
+    if (!hold.carries(taken)) {
       resetExchange(world, trader);
       return NEXT;
     }
-    return { kind: 'load', good: stocked, from: house };
+    return { kind: 'load', good: agreement.takeGood, from: house };
   }
   resetExchange(world, trader);
   return aboard >= batch

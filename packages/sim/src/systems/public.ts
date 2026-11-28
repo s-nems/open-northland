@@ -424,7 +424,6 @@ export {
   slotCapacityFactor,
 } from './stores/index.js';
 export { canPinTradeShip, type TraderShipState } from './trade/index.js';
-export { AI_STOCK_REFILL_LEVEL, AI_STOCK_REFILL_TURNS } from './trade/partner-stock.js';
 export {
   cartDragTicks,
   cartLiftTicks,

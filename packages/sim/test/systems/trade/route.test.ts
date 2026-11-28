@@ -36,15 +36,9 @@ import {
   serializeSaveGame,
 } from '../../../src/index.js';
 import { hexDistance, nodeOfPosition } from '../../../src/nav/halfcell.js';
-import { AI_HANDLER_ROUND_TICKS } from '../../../src/systems/ai-shared/cadence.js';
 import { interactionNode, vehicleAnchor } from '../../../src/systems/footprint/index.js';
 import { isLoosePile, MAX_GROUND_STACK } from '../../../src/systems/stores/index.js';
-import {
-  AI_STOCK_REFILL_LEVEL,
-  AI_STOCK_REFILL_TURNS,
-  TRADE_CART_HOUSE_DISTANCE,
-  unloadTraderHold,
-} from '../../../src/systems/trade/index.js';
+import { TRADE_CART_HOUSE_DISTANCE, unloadTraderHold } from '../../../src/systems/trade/index.js';
 import { attachToVehicle, boardRider } from '../../../src/systems/vehicles/crew.js';
 import { createVehicle } from '../../../src/systems/vehicles/index.js';
 import { tradeVehicleStock } from '../../../src/systems/vehicles/stock.js';
@@ -115,8 +109,6 @@ const PLENTY_OF_WOOD = 30;
 const HANDCART_HOLD = 15;
 /** The ceiling of two marks the far house fills, one nearly met and one empty. */
 const MARK_CEILING = 10;
-/** Long enough for a handcart's load of wood to be sold over several of the partner's refills. */
-const SELL_OUT_TICKS = 4000;
 /** Where the player sends the trader mid-stop: the row below the houses, between them. */
 const ORDER_NODE = { hx: 8, hy: 4 } as const;
 /** The wood a mark's ceiling fills the far house up to, below what the near house holds. */
@@ -1057,24 +1049,24 @@ describe('a trader at a foreign house', () => {
 
     sim.run(RUN_TICKS);
 
-    expect(stockOf(sim, post, WOOD)).toBeGreaterThan(0);
-    expect(stockOf(sim, home, PLANK)).toBeGreaterThan(0);
+    // All six wood went for two planks each, the post's own planks untouched, and the ledger counts
+    // every plank the cart took aboard.
+    expect(stockOf(sim, post, WOOD)).toBe(6);
+    expect(stockOf(sim, post, PLANK)).toBe(8);
     const received = goodsTradedWith(sim.world, HUMAN, NEIGHBOUR);
-    expect(received).toBeGreaterThanOrEqual(2);
-    // Two planks per wood, and the ledger counts every plank the cart took aboard.
-    expect(received).toBe(8 - stockOf(sim, post, PLANK));
+    expect(received).toBe(12);
     expect(stockOf(sim, home, PLANK) + holdOf(sim, trader, PLANK)).toBe(received);
     expect(sim.traderView(trader)?.agreementHolds).toBe(true);
     expect(goodsTradedWith(sim.world, NEIGHBOUR, HUMAN)).toBe(0);
   });
 
   it('shuttles an exchange larger than its hands on foot, a unit a trip each way', () => {
-    const { sim, home, post } = tradingWorld(true);
+    const { sim, home } = tradingWorld(true, { wood: 1, planks: 2, woodAtHome: 4 });
 
     sim.run(SHUTTLE_TICKS);
 
-    // Four wood bought all eight planks, each carried home by hand.
-    expect(stockOf(sim, post, WOOD)).toBe(4);
+    // Four wood bought eight planks, each carried home by hand.
+    expect(stockOf(sim, home, WOOD)).toBe(0);
     expect(stockOf(sim, home, PLANK)).toBe(8);
     expect(goodsTradedWith(sim.world, HUMAN, NEIGHBOUR)).toBe(8);
   });
@@ -1336,27 +1328,14 @@ describe('the houses a map agreement applies to', () => {
 });
 
 describe("a computer seat's trade house", () => {
-  const SAWMILL = 2;
-  /** The seat's turn inside a handler round: seat `p` moves on tick `3p` of it. */
-  const NEIGHBOUR_TURN_OFFSET = 3 * NEIGHBOUR;
-  const tickOfTurn = (turn: number): number => turn * AI_HANDLER_ROUND_TICKS + NEIGHBOUR_TURN_OFFSET;
+  /** Few enough to sell out well inside the run, so it ends with nothing in hand. */
+  const WOOD_SOLD = 6;
 
-  function partnerWorld(
-    ai: { mapAiEnabled: boolean } | null,
-    stock: Array<[number, number]> = [],
-    buildingType = HEADQUARTERS,
-  ): { sim: Simulation; post: Entity } {
+  function partnerWorld(buildingType: number): { sim: Simulation; home: Entity; post: Entity } {
     const sim = newSim();
-    const post = houseAt(sim, FAR_X, NEIGHBOUR, stock, TRADING_POST_ID);
+    const post = houseAt(sim, FAR_X, NEIGHBOUR, [], TRADING_POST_ID);
     sim.world.mut(post, Building).buildingType = buildingType;
-    if (ai !== null) {
-      sim.enqueueSetup({
-        kind: 'setAiControl',
-        player: NEIGHBOUR,
-        enabled: true,
-        mapAiEnabled: ai.mapAiEnabled,
-      });
-    }
+    sim.enqueueSetup({ kind: 'setAiControl', player: NEIGHBOUR, enabled: true, mapAiEnabled: true });
     sim.enqueueSetup({
       kind: 'addTradeAgreement',
       missionId: TRADING_POST_ID,
@@ -1365,87 +1344,29 @@ describe("a computer seat's trade house", () => {
       takeGood: PLANK,
       takeAmount: 2,
     });
-    return { sim, post };
-  }
-
-  it('has the good it pays out refilled on every sixth handler turn, from the first', () => {
-    const { sim, post } = partnerWorld({ mapAiEnabled: true });
-
-    sim.run(tickOfTurn(0) + 1);
-    expect(stockOf(sim, post, PLANK)).toBe(AI_STOCK_REFILL_LEVEL);
-
-    sim.world.mut(post, Stockpile).amounts.set(PLANK, 0);
-    sim.run(tickOfTurn(AI_STOCK_REFILL_TURNS - 1) + 1 - sim.tick);
-    expect(stockOf(sim, post, PLANK)).toBe(0);
-
-    sim.run(tickOfTurn(AI_STOCK_REFILL_TURNS) + 1 - sim.tick);
-    expect(stockOf(sim, post, PLANK)).toBe(AI_STOCK_REFILL_LEVEL);
-  });
-
-  it('leaves a fuller shelf and every other good as they are', () => {
-    const { sim, post } = partnerWorld({ mapAiEnabled: true }, [
-      [PLANK, 9],
-      [WOOD, 2],
-    ]);
-
-    sim.run(tickOfTurn(0) + 1);
-
-    expect(stockOf(sim, post, PLANK)).toBe(9);
-    expect(stockOf(sim, post, WOOD)).toBe(2);
-  });
-
-  it('is refilled on a seat the map switched off too', () => {
-    const { sim, post } = partnerWorld({ mapAiEnabled: false });
-
-    sim.run(tickOfTurn(0) + 1);
-
-    expect(stockOf(sim, post, PLANK)).toBe(AI_STOCK_REFILL_LEVEL);
-  });
-
-  it('stays empty for a human seat and for a house that is no warehouse', () => {
-    const worlds = [partnerWorld(null), partnerWorld({ mapAiEnabled: true }, [], SAWMILL)];
-    for (const { sim, post } of worlds) {
-      sim.run(tickOfTurn(0) + 1);
-
-      expect(stockOf(sim, post, PLANK)).toBe(0);
-    }
-  });
-
-  it('keeps a trader at the house through the refills until its whole load is sold', () => {
-    const { sim, post } = partnerWorld({ mapAiEnabled: true });
-    const home = houseAt(sim, NEAR_X, HUMAN, [[WOOD, PLENTY_OF_WOOD]]);
+    const home = houseAt(sim, NEAR_X, HUMAN, [[WOOD, WOOD_SOLD]]);
     const trader = traderAt(sim, NEAR_X);
     befriend(sim, NEIGHBOUR);
     attach(sim, trader, home);
     attach(sim, trader, post);
     sim.enqueue(playerCommand(HUMAN, { kind: 'setTradeAgreement', entity: trader, agreement: 0 }));
+    return { sim, home, post };
+  }
 
-    let loaded = 0;
-    while (stockOf(sim, home, PLANK) === 0 && sim.tick < SELL_OUT_TICKS) {
-      sim.run(1);
-      loaded = Math.max(loaded, holdOf(sim, trader, WOOD));
-    }
-
-    // More wood than one refill pays for went out, and all of it was sold before the planks came home.
-    expect(loaded * 2).toBeGreaterThan(AI_STOCK_REFILL_LEVEL);
-    expect(stockOf(sim, home, PLANK)).toBeGreaterThan(0);
-    expect(stockOf(sim, post, WOOD)).toBe(loaded);
-  });
-
-  it('pays a trader out of a house the map authored empty, on a switched-off seat as well', () => {
-    for (const mapAiEnabled of [true, false]) {
-      const { sim, post } = partnerWorld({ mapAiEnabled });
-      const home = houseAt(sim, NEAR_X, HUMAN, [[WOOD, 6]]);
-      const trader = traderAt(sim, NEAR_X);
-      befriend(sim, NEIGHBOUR);
-      attach(sim, trader, home);
-      attach(sim, trader, post);
-      sim.enqueue(playerCommand(HUMAN, { kind: 'setTradeAgreement', entity: trader, agreement: 0 }));
+  it('pays out of the agreement at a house authored empty, banking the give goods on a shelf it keeps', () => {
+    for (const [buildingType, banks] of [
+      [HEADQUARTERS, true],
+      [TEMPLE, false],
+    ] as const) {
+      const { sim, home, post } = partnerWorld(buildingType);
 
       sim.run(RUN_TICKS);
 
-      expect(goodsTradedWith(sim.world, HUMAN, NEIGHBOUR)).toBeGreaterThanOrEqual(2);
-      expect(stockOf(sim, home, PLANK) + holdOf(sim, trader, PLANK)).toBeGreaterThan(0);
+      // Every wood sold for two planks, all of them home by the end of the run.
+      expect(goodsTradedWith(sim.world, HUMAN, NEIGHBOUR)).toBe(2 * WOOD_SOLD);
+      expect(stockOf(sim, home, PLANK)).toBe(2 * WOOD_SOLD);
+      expect(stockOf(sim, post, PLANK)).toBe(0);
+      expect(stockOf(sim, post, WOOD)).toBe(banks ? WOOD_SOLD : 0);
     }
   });
 });

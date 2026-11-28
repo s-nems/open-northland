@@ -39,7 +39,6 @@ import { entityNode } from '../spatial/nodes.js';
 import { assignedWorkers } from '../stores/assigned-workers.js';
 import { isCarrierJob } from '../stores/index.js';
 import { mergedRecipeOf, recipeConsumes } from '../stores/workplace.js';
-import { AI_STOCK_REFILL_LEVEL } from '../trade/partner-stock.js';
 
 /** How close an enemy fighter keeps the handler from staffing, housing or mending a building, in map
  *  points. Original behavior (it also counts enemy vehicles, which this build leaves out). */
@@ -100,6 +99,10 @@ export function townStaffingOrders(
   if (house) commands.push(...homeOrders(world, ctx, terrain, seat, safe));
   return commands;
 }
+
+/** The level a computer seat's handler writes over every slot of its standing stores (original
+ *  behavior). */
+export const AI_STOCK_REFILL_LEVEL = 5;
 
 /**
  * Hold the seat's goods so its town keeps working whatever it makes. Every slot of a standing store is

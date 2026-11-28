@@ -46,10 +46,6 @@ const FOREIGN_STOP_SLOT = 1;
 
 const COIN_STOCKED = 6;
 const IRON_BOUGHT = COIN_STOCKED * IRON_FOR_COIN;
-/** Double what the coins buy, so the house still shows stock when the trader is done. */
-const IRON_STOCK_MARGIN = 2;
-const IRON_STOCKED = IRON_STOCK_MARGIN * IRON_BOUGHT;
-const WOOD_STOCKED = 30;
 
 /** Headroom over the run: seed 47 lands the last iron near tick 6200, which a sim change moves. */
 const RUN_TICKS = TICKS_PER_SECOND * 600;
@@ -91,8 +87,6 @@ function build(sim: Simulation): void {
     EAST_HOUSE_AT.y,
     TRADER_NATION,
   );
-  setStockAmount(sim.world, post, GOOD_IRON, IRON_STOCKED);
-  setStockAmount(sim.world, post, GOOD_WOOD, WOOD_STOCKED);
   stampMissionId(sim.world, post, POST_MISSION_ID);
   const { trader, ship } = spawnTradeSeaCrew(sim, VEHICLE_SHIP_BIG);
 
@@ -150,7 +144,7 @@ export const tradeSeaAgreementScene: SceneDefinition = {
       label: 'coins reached the east warehouse and more iron came home than one cart holds, four for one',
       predicate: (sim) => {
         const coinsGiven = stockOf(sim, TRADER_NATION, GOOD_COIN);
-        const ironTaken = IRON_STOCKED - stockOf(sim, TRADER_NATION, GOOD_IRON);
+        const ironTaken = components.goodsTradedWith(sim.world, HUMAN_PLAYER, TRADER_NATION);
         const ironHome = stockOf(sim, HUMAN_PLAYER, GOOD_IRON);
         return (
           coinsGiven === COIN_STOCKED &&

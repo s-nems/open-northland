@@ -25,8 +25,9 @@ import { setTradeShip } from './ship.js';
 /**
  * Whether `attachTradeHouse` puts `house` on the trader's route: a standing house not on it yet that
  * keeps a stock when it is the trader's own, or that offers an agreement when it is another player's.
- * Trade inside the settlement moves any good; with another tribe only the house's agreements trade, so
- * a house offering none is no stop (owner's choice, so the house pick lights only the houses that trade).
+ * Trade inside the settlement moves the goods the import marks name; with another tribe only the house's
+ * agreements trade, so a house offering none is no stop (owner's choice, so the house pick lights only
+ * the houses that trade).
  * Original behavior: a foreign house joins a route only while both players hold `friend` toward each
  * other; the trips after that check only the trader's side (`activeAgreement`).
  */

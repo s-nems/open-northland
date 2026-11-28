@@ -891,17 +891,7 @@ A reading of the original's trade agreements and trader work, which the goal `Nu
   to the cart; the trader's hold write keeps the wanted amount on the actual one whatever crew
   is attached (`tradeVehicleStock`, see VEHICLES.md "Cargo"); a house's minimum
   stock is its recipe inputs; the request counters that rank the import-mark candidates are not kept,
-  so the lowest good id goes first; nothing is handed over while the house holds fewer take goods than
-  a batch pays out, where the original delivers regardless, and at a house that a computer seat
-  refills, the trader waits there with the rest of its load for the refill, so one trip sells all of it (owner's choice); at a house with no room for the
-  give good a trader with only give goods aboard waits there too, where going home would bring the
-  same load back (unread in the original); a shelf that runs out mid-batch starts the batch over on the next
-  visit, where the original's trader is still owed the rest; a chosen agreement that stops holding is kept and waited on, where the original's
-  merchant drops its choice; for a seat that runs the strategic economy, the handler's refill
-  (`systems/trade/partner-stock.ts`) tops up only the goods an agreement pays out at the house and
-  cuts nothing down, so that economy runs on what it produces; a seat whose map switched off both it
-  and the strategic military gets the full refill (see [AI data](#ai-data)); a seat the map
-  `AI_Disable`d gets the traded goods topped up as well. The table holds rows and
+  so the lowest good id goes first; a chosen agreement that stops holding is kept and waited on, where the original's merchant drops its choice. The table holds rows and
   resolves their houses live, so a row several houses carry costs one entry here and one per house there. The tally is `TradeLedger`,
   saved with the game; the diplomacy window prints it (`miscwindow` 360) at its foot for a player
   both sides hold as `friend`, the one case the original's window draws the line in (byte-level). Above

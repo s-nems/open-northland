@@ -43,9 +43,13 @@ import {
   rebuildList,
   rebuildOrders,
 } from '../../../src/systems/map-ai/rebuild.js';
-import { holdTownGoods, TOWN_REPAIR_BUILDERS, townStaffingOrders } from '../../../src/systems/map-ai/town.js';
+import {
+  AI_STOCK_REFILL_LEVEL,
+  holdTownGoods,
+  TOWN_REPAIR_BUILDERS,
+  townStaffingOrders,
+} from '../../../src/systems/map-ai/town.js';
 import { wallList, wallRebuildOrders } from '../../../src/systems/map-ai/walls.js';
-import { AI_STOCK_REFILL_LEVEL } from '../../../src/systems/trade/partner-stock.js';
 import { aiContent } from '../../fixtures/ai-content.js';
 import { grassNodeMap } from '../../fixtures/terrain.js';
 
