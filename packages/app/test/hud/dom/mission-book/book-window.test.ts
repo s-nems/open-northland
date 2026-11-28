@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { MissionPage } from '../../../../src/game/map/mission-brief.js';
 import { type BookReading, createBookWindow } from '../../../../src/hud/dom/mission-book/book-window.js';
 import { messages } from '../../../../src/i18n/index.js';
+import { STILL_CAMERA } from '../../../support/still-camera.js';
 
 const brief: BookReading = { tab: 'brief', chapter: 0, spread: 0, table: null, pick: 0 };
 
@@ -31,6 +32,7 @@ function mount(page: MissionPage = { title: '', blocks: [], lang: null }): HTMLE
   document.body.append(plane);
   const book = createBookWindow({
     plane,
+    camera: STILL_CAMERA,
     area: (size) => ({ left: 0, top: 0, right: size.width, bottom: size.height }),
     chapters: () => [null],
     page: () => page,
