@@ -219,7 +219,7 @@ export function createMapFields(
   const nameField = element('label', 'editor-first__name');
   const nameCaption = element('span', '');
   write(nameCaption, caption);
-  const nameInput = quietTextField(element('input', 'editor-first__nameinput'));
+  const nameInput = quietTextField(element('input', 'editor-textfield editor-first__nameinput'));
   nameInput.maxLength = OFFERED_NAME_CHARS;
   nameInput.value = name;
   nameInput.addEventListener('input', changed);

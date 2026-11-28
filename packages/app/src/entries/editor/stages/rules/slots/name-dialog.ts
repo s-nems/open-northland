@@ -46,7 +46,7 @@ export interface NameDialogSpec {
  * while anything is refused. Enter or the primary button confirm; Esc and „Anuluj” leave nothing made.
  */
 export function openNameDialog(spec: NameDialogSpec): { close(): void } {
-  const input = quietTextField(element('input', 'editor-slot-menu__input'));
+  const input = quietTextField(element('input', 'editor-textfield editor-slot-menu__input'));
   const nameOf = (): string => input.value.trim() || spec.proposed;
   const dialog = openEditorDialog({
     title: spec.title,
@@ -73,7 +73,7 @@ export function openNameDialog(spec: NameDialogSpec): { close(): void } {
     const row = element('label', 'editor-name-dialog__number');
     const caption = element('span', '');
     write(caption, field.label);
-    const typed = quietTextField(element('input', 'editor-slot-menu__input'));
+    const typed = quietTextField(element('input', 'editor-textfield editor-slot-menu__input'));
     typed.type = 'text';
     typed.inputMode = 'numeric';
     typed.value = shownValue(field.bounds, field.value);

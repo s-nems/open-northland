@@ -148,7 +148,7 @@ export function createMapTab(
   description.fields[0].placeholder = map.descriptionPlaceholder;
 
   const { control: author, counter: authorCounter } = textField(
-    quietTextField(element('input', 'editor-texts__field')),
+    quietTextField(element('input', 'editor-textfield editor-texts__field')),
     words,
     MAX_AUTHOR_CHARS,
     () => shownView?.author ?? '',

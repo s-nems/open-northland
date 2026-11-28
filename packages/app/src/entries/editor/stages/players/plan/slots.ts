@@ -240,7 +240,9 @@ export function createPlanSlots(deps: PlanSlotDeps): PlanSlots {
   /** The name of a condition: a line of text, „Gotowe” and „Bez nazwy”; a refused name is said under it. */
   function nameField(target: PlanSlotTarget, held: unknown): HTMLElement[] {
     const line = element('div', 'editor-slot-menu__entry');
-    const input = quietTextField(element('input', 'editor-slot-menu__input editor-slot-menu__input--text'));
+    const input = quietTextField(
+      element('input', 'editor-textfield editor-slot-menu__input editor-slot-menu__input--text'),
+    );
     input.type = 'text';
     input.value = typeof held === 'string' ? held : '';
     input.setAttribute('aria-label', target.noun);

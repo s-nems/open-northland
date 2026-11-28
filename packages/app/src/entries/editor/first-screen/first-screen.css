@@ -205,14 +205,6 @@
 }
 .on-hud .editor-first__nameinput {
   width: 100%;
-  min-height: var(--editor-min-target);
-  padding: 5px 8px;
-  border: 1px solid var(--wood-lo);
-  border-radius: 3px;
-  background: linear-gradient(#1b2823, #22322c);
-  box-shadow: inset 0 2px 4px #0008;
-  color: var(--text-hi);
-  font: inherit;
 }
 
 /* ---------- „Otwórz kopię mapy z gry” ---------- */

@@ -106,8 +106,8 @@ export function createFieldPair(spec: FieldPairSpec): FieldPair {
   const make = (at: 0 | 1) => {
     const control: Control =
       spec.rows === null
-        ? quietTextField(element('input', 'editor-texts__field'))
-        : Object.assign(element('textarea', 'editor-texts__field'), { rows: spec.rows });
+        ? quietTextField(element('input', 'editor-textfield editor-texts__field'))
+        : Object.assign(element('textarea', 'editor-textfield editor-texts__field'), { rows: spec.rows });
     return textField(
       control,
       words,

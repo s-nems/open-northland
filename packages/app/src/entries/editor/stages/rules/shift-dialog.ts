@@ -92,7 +92,9 @@ export function openShiftDialog(deps: ShiftDialogDeps): { close(): void } {
   const row = element('div', 'editor-shift__row');
   const caption = element('span', '');
   write(caption, bulk.shiftBy);
-  const amount = quietTextField(element('input', 'editor-slot-menu__input editor-shift__amount'));
+  const amount = quietTextField(
+    element('input', 'editor-textfield editor-slot-menu__input editor-shift__amount'),
+  );
   amount.type = 'text';
   amount.setAttribute('aria-label', bulk.shiftBy);
   amount.value = clock(PROPOSED_SECONDS);

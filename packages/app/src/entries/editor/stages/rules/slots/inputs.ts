@@ -84,7 +84,7 @@ export interface TypedField {
 export function typedValue(spec: TypedSpec): TypedField {
   const root = element('div', 'editor-slot-menu__typed');
   const line = element('div', 'editor-slot-menu__entry');
-  const input = quietTextField(element('input', 'editor-slot-menu__input'));
+  const input = quietTextField(element('input', 'editor-textfield editor-slot-menu__input'));
   input.type = 'text';
   input.inputMode = spec.clock ? 'text' : 'numeric';
   input.setAttribute('aria-label', spec.label);
@@ -150,7 +150,9 @@ export function typedText(spec: TextSpec): {
   const line = element('div', 'editor-slot-menu__entry');
   const tag = element('span', 'editor-slot-menu__tag');
   write(tag, spec.tag);
-  const input = quietTextField(element('input', 'editor-slot-menu__input editor-slot-menu__input--text'));
+  const input = quietTextField(
+    element('input', 'editor-textfield editor-slot-menu__input editor-slot-menu__input--text'),
+  );
   input.type = 'text';
   input.value = spec.text;
   input.setAttribute('aria-label', spec.label);
