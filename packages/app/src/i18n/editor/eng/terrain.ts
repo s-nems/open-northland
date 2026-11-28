@@ -89,7 +89,7 @@ export const terrain = {
     },
     noise: {
       name: 'Roughen',
-      tip: 'Raises and lowers the terrain under the brush by a pattern, water too. The pattern fixes the shape of the bumps, and every stamp adds it once more',
+      tip: 'Raises and lowers the terrain under the brush into random bumps, water too. A held brush keeps taking a new pattern, so the ground grows rougher',
       mouse: 'roughens the terrain',
     },
     weather: {
@@ -165,14 +165,6 @@ export const terrain = {
   unpaintable: 'No tool paints "{ground}", so nothing was picked.',
   heightExact: 'Height as a number',
   heightRefused: 'The height is a whole number from {min} to {max}.',
-  noise: {
-    pattern: 'Pattern',
-    patternTip:
-      "The number of the bumps' pattern, from {min} to {max}. The pattern fixes their shape; every stroke adds it once more, so the bumps grow",
-    patternRefused: 'A pattern is a whole number from {min} to {max}.',
-    another: 'Another pattern',
-    anotherTip: 'Takes the next pattern: other places go up and down',
-  },
   smooth: {
     label: 'Smooths',
     tip: 'To the mean: the heights under the brush move toward their mean, and the ground goes flat. To a plane: they move toward the plane that fits them best, so the ground becomes one even slope and keeps its general tilt',
@@ -609,7 +601,7 @@ export const terrain = {
     lower: 'lowering terrain',
     smooth: 'smoothing terrain',
     level: 'setting height ({height})',
-    noise: 'roughening terrain (pattern {pattern})',
+    noise: 'roughening terrain',
     tint: 'painting tint ({entry})',
     untint: 'taking the tint off',
     road: 'laying the road',

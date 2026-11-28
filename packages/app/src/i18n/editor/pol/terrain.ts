@@ -91,7 +91,7 @@ export const terrain = {
     },
     noise: {
       name: 'Nierówności',
-      tip: 'Podnosi i obniża teren pod pędzlem według wzoru, wodę też. Wzór ustala kształt nierówności, a każde przyłożenie pędzla dodaje go jeszcze raz',
+      tip: 'Podnosi i obniża teren pod pędzlem w przypadkowe nierówności, wodę też. Trzymany pędzel co chwilę bierze nowy wzór, więc teren robi się coraz bardziej nierówny',
       mouse: 'robi nierówności',
     },
     weather: {
@@ -167,14 +167,6 @@ export const terrain = {
   unpaintable: 'Podłoża „{ground}” nie maluje żadne narzędzie, więc nic nie pobrano.',
   heightExact: 'Wysokość jako liczba',
   heightRefused: 'Wysokość to liczba całkowita od {min} do {max}.',
-  noise: {
-    pattern: 'Wzór',
-    patternTip:
-      'Numer wzoru nierówności, od {min} do {max}. Wzór ustala ich kształt; każde pociągnięcie dodaje go jeszcze raz, więc nierówności rosną',
-    patternRefused: 'Wzór to liczba całkowita od {min} do {max}.',
-    another: 'Inny wzór',
-    anotherTip: 'Bierze następny wzór: w górę i w dół pójdą inne miejsca',
-  },
   smooth: {
     label: 'Wygładza',
     tip: 'Do średniej: wysokości pod pędzlem zbliżają się do ich średniej, a teren robi się płaski. Do płaszczyzny: zbliżają się do płaszczyzny najlepiej do nich dopasowanej, więc teren robi się równym stokiem i zachowuje ogólne nachylenie',
@@ -610,7 +602,7 @@ export const terrain = {
     lower: 'obniżenie terenu',
     smooth: 'wygładzenie terenu',
     level: 'ustawienie wysokości ({height})',
-    noise: 'nierówności terenu (wzór {pattern})',
+    noise: 'nierówności terenu',
     tint: 'malowanie barwy ({entry})',
     untint: 'zdjęcie barwy',
     road: 'położenie drogi',

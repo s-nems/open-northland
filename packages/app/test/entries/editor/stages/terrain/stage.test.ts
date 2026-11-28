@@ -300,25 +300,20 @@ describe('the Terrain stage', () => {
     expect([chosenTool(), stepName()]).toEqual(['smooth', 'podniesienie terenu']);
   });
 
-  it('roughens with „Nierówności” by its pattern, the same bumps for the same pattern, another with „Inny wzór”', async () => {
-    const { view, terrain, history, key, click, stepName } = await stage();
-    const field = (): HTMLInputElement | null =>
-      view.element.querySelector<HTMLInputElement>('.editor-terrain__pattern .editor-number');
+  it('roughens with „Nierówności” in other bumps at every stroke, and undoes and redoes the same ones', async () => {
+    const { terrain, history, key, click, stepName } = await stage();
     const heights = (): number[] => Array.from(terrain.lanes.elevation);
     key('n');
-    expect(field()?.value).toBe('1');
     click(4, 4);
-    expect(stepName()).toBe('nierówności terenu (wzór 1)');
+    expect(stepName()).toBe('nierówności terenu');
     const first = heights();
     expect(first.some((height) => height !== 20)).toBe(true);
     history.undo();
-    click(4, 4);
+    expect(heights().every((height) => height === 20)).toBe(true);
+    history.redo();
     expect(heights()).toEqual(first);
     history.undo();
-    view.element.querySelector<HTMLButtonElement>('.editor-terrain__pattern .on-button')?.click();
-    expect(field()?.value).toBe('2');
     click(4, 4);
-    expect(stepName()).toBe('nierówności terenu (wzór 2)');
     expect(heights()).not.toEqual(first);
   });
 

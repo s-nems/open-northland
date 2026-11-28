@@ -23,8 +23,9 @@ const SMOOTH_SHARES: Readonly<Record<Strength, readonly [number, number]>> = {
 /** The most one stamp of „Nierówności” moves the vertex under the brush's centre, up or down, by
  *  strength. Editor design values. */
 const NOISE_STEPS: Readonly<Record<Strength, number>> = { 1: 5, 2: 10, 3: 25 };
-/** The patterns „Nierówności” offers, each its own bumps. Editor design values. */
-export const NOISE_PATTERNS = { least: 1, most: 9999, initial: 1 } as const;
+/** A held „Nierówności” takes another pattern this often, so a brush held still keeps roughening
+ *  differently: four patterns a second. An editor design value. */
+export const NOISE_REROLL_MS = 250;
 
 /** What „Wygładź” moves the heights under the brush toward: their mean, which levels the ground, or
  *  the plane fitted through them, which keeps the place's general slope. */
@@ -32,11 +33,17 @@ export type SmoothTarget = 'mean' | 'plane';
 export const SMOOTH_TARGETS: readonly SmoothTarget[] = ['mean', 'plane'];
 
 /** What a height stroke does at each stamp. „Nierówności” moves each vertex by the amount its pattern
- *  gives it there. */
+ *  gives it there: the stroke's `seed` picks the patterns, and the pattern changes every
+ *  {@link NOISE_REROLL_MS} of `clock` (ms) from the first stamp. */
 export type HeightTool =
   | { readonly kind: 'raise' | 'lower'; readonly strength: Strength }
   | { readonly kind: 'smooth'; readonly strength: Strength; readonly target: SmoothTarget }
-  | { readonly kind: 'noise'; readonly strength: Strength; readonly pattern: number }
+  | {
+      readonly kind: 'noise';
+      readonly strength: Strength;
+      readonly seed: number;
+      readonly clock: () => number;
+    }
   | { readonly kind: 'level'; readonly height: number };
 
 export interface HeightStroke {
@@ -56,6 +63,12 @@ export function heightFalloff(step: number, distance: number, radius: number): n
 const HASH_CELL = 0x9e3779b1;
 const HASH_PATTERN = 0x85ebca77;
 const HASH_MIX = [0x7feb352d, 0x846ca68b] as const;
+const HASH_SEED = 0xc2b2ae35;
+
+/** The pattern a stroke of `seed` uses in its `tick`-th span of {@link NOISE_REROLL_MS}. */
+export function noisePattern(seed: number, tick: number): number {
+  return (Math.imul(seed, HASH_SEED) + tick) | 0;
+}
 
 /**
  * The whole amount from `-most` to `most` the pattern `pattern` gives the vertex of the cell `cell`:
@@ -95,13 +108,14 @@ export function heightStroke(
     if (!Number.isInteger(tool.height) || tool.height < least || tool.height > most)
       throw new RangeError(`height stroke: no height ${tool.height} in ${least} to ${most}`);
   }
-  if (tool.kind === 'noise') {
-    const { least, most } = NOISE_PATTERNS;
-    if (!Number.isInteger(tool.pattern) || tool.pattern < least || tool.pattern > most)
-      throw new RangeError(`height stroke: no pattern ${tool.pattern} in ${least} to ${most}`);
-  }
+  if (tool.kind === 'noise' && !Number.isInteger(tool.seed))
+    throw new RangeError(`height stroke: no seed ${tool.seed}`);
   const { width, lanes } = terrain;
   const { elevation } = lanes;
+  /** When the stroke's first stamp fell, by the noise's clock. */
+  let began: number | null = null;
+  /** The pattern of this stamp of „Nierówności”. */
+  let pattern = 0;
   /** The heights „Wygładź” moves toward at this stamp, by the stamp's covered vertex. */
   let targets = new Float64Array(0);
 
@@ -117,7 +131,7 @@ export function heightStroke(
       case 'level':
         return tool.height;
       case 'noise': {
-        const amount = noiseAmount(tool.pattern, cell, NOISE_STEPS[tool.strength]);
+        const amount = noiseAmount(pattern, cell, NOISE_STEPS[tool.strength]);
         return now + Math.sign(amount) * heightFalloff(Math.abs(amount), distance, radius);
       }
       case 'smooth': {
@@ -132,6 +146,11 @@ export function heightStroke(
   return {
     stamp({ cells, distances, radius, box }) {
       upkeep.covered(cells);
+      if (tool.kind === 'noise') {
+        const now = tool.clock();
+        began ??= now;
+        pattern = noisePattern(tool.seed, Math.floor((now - began) / NOISE_REROLL_MS));
+      }
       if (tool.kind === 'smooth') {
         if (targets.length < cells.length) targets = new Float64Array(cells.length);
         smoothTargets(elevation, width, cells, tool.target, targets);

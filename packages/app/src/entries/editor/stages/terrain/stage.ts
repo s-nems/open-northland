@@ -12,7 +12,6 @@ import {
   groundFits,
   HEIGHT_RANGE,
   NO_TINT,
-  NOISE_PATTERNS,
   ROAD_WIDTH,
   type RoadMode,
   type RoadStroke,
@@ -49,7 +48,6 @@ import {
   groundName,
   liftOf,
   materialsOf,
-  nextPattern,
   openingOptions,
   roadModeOf,
   steppedSize,
@@ -344,28 +342,14 @@ export function createTerrainStage(deps: TerrainStageDeps): TerrainStage {
   const heightBox = element('div', 'editor-terrain__section');
   heightBox.append(heightLine, exactHeight.note, pickHeight);
 
-  const patternRange = { min: NOISE_PATTERNS.least, max: NOISE_PATTERNS.most };
-  const pattern = createNumberField(
-    words.noise.pattern,
-    formatMessage(words.noise.patternTip, patternRange),
-    NOISE_PATTERNS,
-    formatMessage(words.noise.patternRefused, patternRange),
-    (value) => choose({ pattern: value }),
-  );
-  const anotherPattern = button('on-button');
-  write(anotherPattern, words.noise.another);
-  setTip(anotherPattern, words.noise.anotherTip);
-  anotherPattern.addEventListener('click', () => choose({ pattern: nextPattern(options.pattern) }));
-  const patternLine = element('div', 'editor-terrain__pattern');
-  patternLine.append(pattern.input, anotherPattern);
-  const noiseBox = element('div', 'editor-terrain__section');
-  noiseBox.append(row(words.noise.pattern, patternLine), pattern.note);
   const smoothTarget = createSegmented(SMOOTH_TARGETS, words.smooth.label, (next) =>
     choose({ smoothTarget: next }),
   );
   const syncSmoothKeys = walkStripWithArrows(smoothTarget.element);
   const smoothRow = row(words.smooth.label, smoothTarget.element);
   setTip(smoothRow, words.smooth.tip);
+  /** The noise strokes begun, which seeds each its own patterns. */
+  let noiseStrokes = 0;
 
   const size = createSlider(words.size, words.sizeTip, BRUSH_SIZE, (value) => choose({ size: value }));
   const shape = createSegmented(['circle', 'square'] as const, words.shape, (next) =>
@@ -475,7 +459,6 @@ export function createTerrainStage(deps: TerrainStageDeps): TerrainStage {
     { node: strength.element, tools: ['height', 'smooth', 'noise'] },
     { node: heightBox, tools: ['level'] },
     { node: smoothRow, tools: ['smooth'] },
-    { node: noiseBox, tools: ['noise'] },
     { node: brushBox, tools: BRUSH_TOOLS },
     { node: protectRow, tools: ['ground', 'water', 'height', 'smooth', 'noise', 'level'] },
     { node: weather.panel, tools: ['weather'] },
@@ -607,7 +590,6 @@ export function createTerrainStage(deps: TerrainStageDeps): TerrainStage {
     syncLiftKeys();
     roadWidth.show(options.roadWidth);
     strength.show(options.strength);
-    pattern.show(options.pattern);
     smoothTarget.update(
       { mean: { label: words.smooth.mean }, plane: { label: words.smooth.plane } },
       options.smoothTarget,
@@ -719,12 +701,13 @@ export function createTerrainStage(deps: TerrainStageDeps): TerrainStage {
     }
     if (tool === 'ground') recent = withRecent(recent, options.ground);
     if (tool === 'tint' && options.tint !== NO_TINT) recentTints = withRecentTint(recentTints, options.tint);
+    if (tool === 'noise') noiseStrokes++;
     const stroke = beginBrushStroke(
       model,
       history,
       scope.subMap,
       rules,
-      brushToolOf(options, tool, button),
+      brushToolOf(options, tool, button, { seed: noiseStrokes, clock: () => performance.now() }),
       { protectHandPicked: options.protect },
       strokeName(options, tool, words, button),
     );

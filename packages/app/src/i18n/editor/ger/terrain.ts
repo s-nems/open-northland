@@ -91,7 +91,7 @@ export const terrain = {
     },
     noise: {
       name: 'Aufrauen',
-      tip: 'Hebt und senkt das Gelände unter dem Pinsel nach einem Muster, Wasser auch. Das Muster legt die Form der Unebenheiten fest, und jeder Pinselabdruck fügt es noch einmal hinzu',
+      tip: 'Raises and lowers the terrain under the brush into random bumps, water too. A held brush keeps taking a new pattern, so the ground grows rougher',
       mouse: 'macht Unebenheiten',
     },
     weather: {
@@ -167,14 +167,6 @@ export const terrain = {
   unpaintable: 'Kein Werkzeug malt „{ground}“, also wurde nichts übernommen.',
   heightExact: 'Höhe als Zahl',
   heightRefused: 'Die Höhe ist eine ganze Zahl von {min} bis {max}.',
-  noise: {
-    pattern: 'Muster',
-    patternTip:
-      'Die Nummer des Musters der Unebenheiten, von {min} bis {max}. Das Muster legt ihre Form fest; jeder Strich fügt es noch einmal hinzu, so wachsen die Unebenheiten',
-    patternRefused: 'Das Muster ist eine ganze Zahl von {min} bis {max}.',
-    another: 'Anderes Muster',
-    anotherTip: 'Nimmt das nächste Muster: andere Stellen gehen hoch und runter',
-  },
   smooth: {
     label: 'Smooths',
     tip: 'To the mean: the heights under the brush move toward their mean, and the ground goes flat. To a plane: they move toward the plane that fits them best, so the ground becomes one even slope and keeps its general tilt',
@@ -622,7 +614,7 @@ export const terrain = {
     lower: 'Absenken des Geländes',
     smooth: 'Glätten des Geländes',
     level: 'Setzen der Höhe ({height})',
-    noise: 'Unebenheiten des Geländes (Muster {pattern})',
+    noise: 'Unebenheiten des Geländes',
     tint: 'Malen der Tönung ({entry})',
     untint: 'Wegnehmen der Tönung',
     road: 'Legen der Straße',

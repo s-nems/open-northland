@@ -91,7 +91,7 @@ export const terrain = {
     },
     noise: {
       name: 'Неровности',
-      tip: 'Поднимает и опускает местность под кистью по узору, воду тоже. Узор задаёт форму неровностей, а каждое касание кисти добавляет его ещё раз',
+      tip: 'Raises and lowers the terrain under the brush into random bumps, water too. A held brush keeps taking a new pattern, so the ground grows rougher',
       mouse: 'делает неровности',
     },
     weather: {
@@ -167,14 +167,6 @@ export const terrain = {
   unpaintable: 'Почву «{ground}» не рисует ни один инструмент, поэтому ничего не взято.',
   heightExact: 'Высота числом',
   heightRefused: 'Высота: целое число от {min} до {max}.',
-  noise: {
-    pattern: 'Узор',
-    patternTip:
-      'Номер узора неровностей, от {min} до {max}. Узор задаёт их форму; каждый мазок добавляет его ещё раз, и неровности растут',
-    patternRefused: 'Узор: целое число от {min} до {max}.',
-    another: 'Другой узор',
-    anotherTip: 'Берёт следующий узор: вверх и вниз пойдут другие места',
-  },
   smooth: {
     label: 'Smooths',
     tip: 'To the mean: the heights under the brush move toward their mean, and the ground goes flat. To a plane: they move toward the plane that fits them best, so the ground becomes one even slope and keeps its general tilt',
@@ -611,7 +603,7 @@ export const terrain = {
     lower: 'опускание местности',
     smooth: 'сглаживание местности',
     level: 'установка высоты ({height})',
-    noise: 'неровности местности (узор {pattern})',
+    noise: 'неровности местности',
     tint: 'рисование оттенка ({entry})',
     untint: 'снятие оттенка',
     road: 'прокладка дороги',

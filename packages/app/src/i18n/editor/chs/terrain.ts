@@ -91,7 +91,7 @@ export const terrain = {
     },
     noise: {
       name: '起伏',
-      tip: '按图案抬高和降低画笔下的地形，水域也一样。图案决定起伏的形状，画笔每落下一次就再叠加一次',
+      tip: 'Raises and lowers the terrain under the brush into random bumps, water too. A held brush keeps taking a new pattern, so the ground grows rougher',
       mouse: '制造起伏',
     },
     weather: {
@@ -166,13 +166,6 @@ export const terrain = {
   unpaintable: '没有工具能绘制“{ground}”，所以未拾取任何内容。',
   heightExact: '高度数值',
   heightRefused: '高度是 {min} 到 {max} 之间的整数。',
-  noise: {
-    pattern: '图案',
-    patternTip: '起伏图案的编号，{min} 到 {max}。图案决定起伏的形状；每一笔都会再叠加一次，起伏随之增大',
-    patternRefused: '图案是 {min} 到 {max} 之间的整数。',
-    another: '换一个图案',
-    anotherTip: '使用下一个图案：其他位置会升高和降低',
-  },
   smooth: {
     label: 'Smooths',
     tip: 'To the mean: the heights under the brush move toward their mean, and the ground goes flat. To a plane: they move toward the plane that fits them best, so the ground becomes one even slope and keeps its general tilt',
@@ -590,7 +583,7 @@ export const terrain = {
     lower: '降低地形',
     smooth: '平滑地形',
     level: '设定高度（{height}）',
-    noise: '地形起伏（图案 {pattern}）',
+    noise: '地形起伏',
     tint: '绘制色调（{entry}）',
     untint: '去除色调',
     road: '铺设道路',

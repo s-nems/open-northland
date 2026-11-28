@@ -29,7 +29,7 @@ export { type GroundMaterial, type GroundRules, type GroundTool, groundRules } f
 export { type GroundPaint, type GroundStroke, groundStroke } from './ground-stroke.js';
 export {
   HEIGHT_RANGE,
-  NOISE_PATTERNS,
+  NOISE_REROLL_MS,
   SMOOTH_TARGETS,
   type SmoothTarget,
   STRENGTHS,

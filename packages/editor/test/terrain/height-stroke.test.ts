@@ -7,8 +7,9 @@ import {
   type HeightTool,
   heightFalloff,
   heightStroke,
-  NOISE_PATTERNS,
+  NOISE_REROLL_MS,
   noiseAmount,
+  noisePattern,
 } from '../../src/terrain/height-stroke.js';
 import { terrainUpkeep } from '../../src/terrain/terrain-upkeep.js';
 import {
@@ -62,19 +63,22 @@ function stamp(
 const heights = (terrain: EditorTerrain) => Array.from(terrain.lanes.elevation);
 const materials = ({ names, lanes }: EditorTerrain) =>
   Array.from(lanes.materials, (at) => names.materials[at]);
-/** The heights one stamp of strength 3 and pattern 7 at the vertex 12 leaves on flat ground at 100. */
+/** The heights one stamp of strength 3 and the pattern of the seed 7 at the vertex 12 leaves on flat
+ *  ground at 100. */
 const PATTERN_SEVEN: readonly number[] = Object.assign(flat(100), {
-  6: 104,
-  7: 96,
-  11: 107,
-  12: 118,
-  13: 92,
-  16: 110,
-  17: 90,
+  6: 99,
+  7: 105,
+  11: 99,
+  12: 88,
+  13: 104,
+  16: 99,
+  17: 98,
 });
 const ONE: Brush = { size: 1, shape: 'circle' };
 const THREE: Brush = { size: 3, shape: 'circle' };
 const FIVE: Brush = { size: 5, shape: 'circle' };
+/** A clock that stands still. */
+const STILL = () => 0;
 /** The vertex 12 and the six beside it. */
 const RING = [6, 7, 11, 13, 16, 17];
 
@@ -137,7 +141,7 @@ describe('height stroke', () => {
       [{ kind: 'level', height: 40 }, 40],
       [{ kind: 'raise', strength: 1 }, 23],
       [{ kind: 'lower', strength: 1 }, 13],
-      [{ kind: 'noise', strength: 3, pattern: 1 }, 18 + noiseAmount(1, 12, 25)],
+      [{ kind: 'noise', strength: 3, seed: 1, clock: STILL }, 18 + noiseAmount(noisePattern(1, 0), 12, 25)],
     ] as const) {
       const { model, terrain } = openGround({
         ...bakedGround(RULES, WIDTH, WIDTH, cells),
@@ -247,36 +251,54 @@ describe('„Wygładź”', () => {
 });
 
 describe('„Nierówności”', () => {
-  it('moves the vertices of a stamp by the same whole amounts for the same pattern', () => {
+  it('moves the vertices of a stamp by the same whole amounts for the same seed', () => {
     const { model, terrain } = meadow(flat(100));
-    stamp(model, terrain, { kind: 'noise', strength: 3, pattern: 7 }, THREE);
+    stamp(model, terrain, { kind: 'noise', strength: 3, seed: 7, clock: STILL }, THREE);
     // The centre by its whole amount, the ring by half of theirs, rounded toward the height before.
     expect(heights(terrain)).toEqual(PATTERN_SEVEN);
   });
 
-  it('gives another pattern other bumps', () => {
-    const [seven, eight] = [7, 8].map((pattern) => {
+  it('gives another stroke seed other bumps', () => {
+    const [seven, eight] = [7, 8].map((seed) => {
       const { model, terrain } = meadow(flat(100));
-      stamp(model, terrain, { kind: 'noise', strength: 3, pattern }, THREE);
+      stamp(model, terrain, { kind: 'noise', strength: 3, seed, clock: STILL }, THREE);
       return heights(terrain);
     });
     expect(eight).not.toEqual(seven);
   });
 
+  it('takes another pattern every reroll interval of a held brush, and keeps it in between', () => {
+    /** The heights two stamps of one stroke leave on flat ground, the second `later` ms after the first. */
+    const twice = (later: number): number[] => {
+      let now = 1000;
+      const { model, terrain } = meadow(flat(100));
+      stamp(model, terrain, { kind: 'noise', strength: 3, seed: 7, clock: () => now }, THREE, {
+        times: 2,
+        between: (at) => (now += at === 0 ? 0 : later),
+      });
+      return heights(terrain);
+    };
+    // Within the interval the same pattern adds once more.
+    const doubled = PATTERN_SEVEN.map((height) => 100 + 2 * (height - 100));
+    expect(twice(NOISE_REROLL_MS - 1)).toEqual(doubled);
+    expect(twice(NOISE_REROLL_MS)).not.toEqual(doubled);
+  });
+
   it('moves a vertex at most the step of its strength, up and down', () => {
     for (const most of [5, 10, 25]) {
       const amounts = Array.from({ length: 10_000 }, (_, cell) =>
-        noiseAmount(NOISE_PATTERNS.initial, cell, most),
+        noiseAmount(noisePattern(1, 0), cell, most),
       );
       expect(amounts.every(Number.isInteger)).toBe(true);
       expect([Math.min(...amounts), Math.max(...amounts)]).toEqual([-most, most]);
     }
   });
 
-  it('refuses a pattern outside its range', () => {
+  it('refuses a seed that is not a whole number', () => {
     const { model, terrain } = meadow(flat(100));
-    for (const pattern of [0, NOISE_PATTERNS.most + 1, 1.5])
-      expect(() => stamp(model, terrain, { kind: 'noise', strength: 1, pattern }, ONE)).toThrow(RangeError);
+    expect(() => stamp(model, terrain, { kind: 'noise', strength: 1, seed: 1.5, clock: STILL }, ONE)).toThrow(
+      RangeError,
+    );
   });
 });
 

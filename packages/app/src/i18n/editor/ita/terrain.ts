@@ -91,7 +91,7 @@ export const terrain = {
     },
     noise: {
       name: 'Irregolarità',
-      tip: "Alza e abbassa il terreno sotto il pennello secondo un motivo, anche l'acqua. Il motivo fissa la forma delle irregolarità, e ogni tocco del pennello lo aggiunge ancora",
+      tip: 'Raises and lowers the terrain under the brush into random bumps, water too. A held brush keeps taking a new pattern, so the ground grows rougher',
       mouse: 'crea irregolarità',
     },
     weather: {
@@ -167,14 +167,6 @@ export const terrain = {
   unpaintable: 'Nessuno strumento dipinge «{ground}», quindi non è stato preso nulla.',
   heightExact: 'Altezza come numero',
   heightRefused: "L'altezza è un numero intero da {min} a {max}.",
-  noise: {
-    pattern: 'Motivo',
-    patternTip:
-      'Il numero del motivo delle irregolarità, da {min} a {max}. Il motivo ne fissa la forma; ogni pennellata lo aggiunge ancora, così le irregolarità crescono',
-    patternRefused: 'Il motivo è un numero intero da {min} a {max}.',
-    another: 'Altro motivo',
-    anotherTip: 'Prende il motivo successivo: salgono e scendono altri punti',
-  },
   smooth: {
     label: 'Smooths',
     tip: 'To the mean: the heights under the brush move toward their mean, and the ground goes flat. To a plane: they move toward the plane that fits them best, so the ground becomes one even slope and keeps its general tilt',
@@ -618,7 +610,7 @@ export const terrain = {
     lower: 'abbassamento del terreno',
     smooth: 'levigatura del terreno',
     level: "impostazione dell'altezza ({height})",
-    noise: 'irregolarità del terreno (motivo {pattern})',
+    noise: 'irregolarità del terreno',
     tint: 'pittura della tinta ({entry})',
     untint: 'rimozione della tinta',
     road: 'posa della strada',

@@ -7,7 +7,6 @@ import {
   type GroundRules,
   HEIGHT_RANGE,
   NO_TINT,
-  NOISE_PATTERNS,
   ROAD_WIDTH,
   type RoadMode,
   type SmoothTarget,
@@ -31,8 +30,6 @@ export interface TerrainOptions {
   readonly shape: BrushShape;
   readonly strength: Strength;
   readonly lift: HeightLift;
-  /** The pattern of the bumps „Nierówności” makes. */
-  readonly pattern: number;
   /** What „Wygładź” moves the heights toward: „Do średniej” or „Do płaszczyzny”. */
   readonly smoothTarget: SmoothTarget;
   /** The height „Ustaw wysokość” sets. */
@@ -62,7 +59,6 @@ export function openingOptions(rules: GroundRules, ground: string): TerrainOptio
     shape: 'circle',
     strength: 1,
     lift: 'raise',
-    pattern: NOISE_PATTERNS.initial,
     smoothTarget: 'mean',
     height: HEIGHT_RANGE.initial,
     protect: true,
@@ -84,11 +80,6 @@ export function steppedSize(options: TerrainOptions, direction: 1 | -1): Partial
   return { size: Math.min(BRUSH_SIZE.most, Math.max(BRUSH_SIZE.least, size)) };
 }
 
-/** The pattern „Inny wzór” takes after `pattern`: the next one, the first after the last. */
-export function nextPattern(pattern: number): number {
-  return pattern >= NOISE_PATTERNS.most ? NOISE_PATTERNS.least : pattern + 1;
-}
-
 export function brushOf({ size, shape }: TerrainOptions): Brush {
   return { size, shape };
 }
@@ -105,8 +96,19 @@ export function roadModeOf(options: TerrainOptions, button: StrokeButton): RoadM
   return options.road === 'lay' ? 'remove' : 'lay';
 }
 
+/** What „Nierówności” takes from the stroke beginning: its seed, and the clock its pattern changes by. */
+export interface NoiseDraw {
+  readonly seed: number;
+  readonly clock: () => number;
+}
+
 /** What the brush does at each stamp of `button` under `options`, whose tool is `tool`. */
-export function brushToolOf(options: TerrainOptions, tool: BrushToolId, button: StrokeButton): BrushTool {
+export function brushToolOf(
+  options: TerrainOptions,
+  tool: BrushToolId,
+  button: StrokeButton,
+  noise: NoiseDraw,
+): BrushTool {
   switch (tool) {
     case 'height':
       return { kind: liftOf(options, button), strength: options.strength };
@@ -119,7 +121,7 @@ export function brushToolOf(options: TerrainOptions, tool: BrushToolId, button: 
     case 'level':
       return { kind: 'level', height: options.height };
     case 'noise':
-      return { kind: 'noise', strength: options.strength, pattern: options.pattern };
+      return { kind: 'noise', strength: options.strength, ...noise };
     case 'smooth':
       return { kind: 'smooth', strength: options.strength, target: options.smoothTarget };
   }
@@ -156,8 +158,6 @@ export function strokeName(
       };
     case 'level':
       return { key: 'terrain.steps.level', params: { height: options.height } };
-    case 'noise':
-      return { key: 'terrain.steps.noise', params: { pattern: options.pattern } };
     default:
       return { key: `terrain.steps.${tool}`, params: {} };
   }
