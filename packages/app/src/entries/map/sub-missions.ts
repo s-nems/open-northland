@@ -185,10 +185,7 @@ async function returnToParent(inputs: Inputs, current: SaveGame): Promise<SaveGa
   if (listedMapChanged(parent.header, mapRules)) throw new MapChangedSinceSave(worldTokenOf(returned));
   if (relaunchSearch(parent.header) === null) throw new Error('Parent mission cannot be relaunched');
   const script = savedScriptWorld(source.script, ir, parent);
-  restoreMapWorld(
-    { map, entities: source.entities, script, ir, content, ...rulesOption(mapRules) },
-    parent,
-  );
+  restoreMapWorld({ map, entities: source.entities, script, ir, content, ...rulesOption(mapRules) }, parent);
   return parent;
 }
 

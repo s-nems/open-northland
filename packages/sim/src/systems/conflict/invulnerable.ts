@@ -1,10 +1,5 @@
 import { type ContentSet, MISSION_BEHAVIOUR } from '@open-northland/data';
-import {
-  hasMissionBehaviour,
-  ownerOf,
-  Settler,
-  seatInvulnerable,
-} from '../../components/index.js';
+import { hasMissionBehaviour, ownerOf, Settler, seatInvulnerable } from '../../components/index.js';
 import type { Entity, World } from '../../ecs/world.js';
 import { isPlayableTribe } from '../readviews/index.js';
 
