@@ -5,7 +5,13 @@ import { type HeadquartersTest, headquartersOf } from '@open-northland/editor/pl
 import { scriptIndex } from '@open-northland/editor/rules';
 import type { ResizeLosses, ResizeStrays } from '@open-northland/editor/terrain';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
-import { bcp47Tag, formatMessage, type PluralForms, pluralForm } from '../../../../i18n/index.js';
+import {
+  bcp47Tag,
+  formatMessage,
+  formatNumber,
+  type PluralForms,
+  pluralForm,
+} from '../../../../i18n/index.js';
 import { shownMapText } from '../../shell/map-text.js';
 import { seatColourName } from '../../shell/seat-ink.js';
 
@@ -17,7 +23,7 @@ const LISTED_RULES = 3;
 
 const counted = (forms: PluralForms, count: number, values: Readonly<Record<string, string | number>> = {}) =>
   formatMessage(pluralForm(count, forms, bcp47Tag()), {
-    count: new Intl.NumberFormat(bcp47Tag()).format(count),
+    count: formatNumber(count),
     ...values,
   });
 
@@ -66,9 +72,8 @@ export interface LostLinesDeps {
 export function lostLines(deps: LostLinesDeps, lost: ResizeLosses): string[] {
   const { words, script } = deps;
   const { lines } = words.terrain.resize;
-  const numbers = new Intl.NumberFormat(bcp47Tag());
   const count = (what: string, amount: number) =>
-    amount > 0 ? [formatMessage(lines.count, { what, count: numbers.format(amount) })] : [];
+    amount > 0 ? [formatMessage(lines.count, { what, count: formatNumber(amount) })] : [];
   const categories = new Map<ObjectCategory, number>();
   for (const [name, amount] of lost.objects) {
     const category = deps.categoryOf(name);

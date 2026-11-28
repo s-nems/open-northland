@@ -1,5 +1,12 @@
 import type { EquipClass } from '@open-northland/data';
-import { bcp47Tag, formatMessage, messages, type PluralForms, pluralForm } from '../../i18n/index.js';
+import {
+  bcp47Tag,
+  formatMessage,
+  formatNumber,
+  messages,
+  type PluralForms,
+  pluralForm,
+} from '../../i18n/index.js';
 import { SECONDS_PER_TICK } from './base.js';
 import { clipSeconds, isRanged, perSecond } from './combat.js';
 import type { KnowledgeMeal, KnowledgeRequirement, KnowledgeStatus, KnowledgeWeapon } from './model.js';
@@ -12,24 +19,6 @@ const PRECISE_DIGITS = 2;
 const STATUS_NAME_LIMIT = 3;
 
 const copy = () => messages().knowledge.entry;
-
-const numberFormats = new Map<string, Intl.NumberFormat>();
-
-/** `value` as the reader's language writes it, through one cached formatter per locale and digits. */
-export function formatNumber(value: number, most: number, least = WHOLE_DIGITS, grouping = true): string {
-  const tag = bcp47Tag();
-  const key = `${tag}|${least}|${most}|${grouping}`;
-  let format = numberFormats.get(key);
-  if (format === undefined) {
-    format = new Intl.NumberFormat(tag, {
-      minimumFractionDigits: least,
-      maximumFractionDigits: most,
-      useGrouping: grouping,
-    });
-    numberFormats.set(key, format);
-  }
-  return format.format(value);
-}
 
 const formatted = (value: number, least: number, most: number): string => formatNumber(value, most, least);
 

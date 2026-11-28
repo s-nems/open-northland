@@ -168,6 +168,25 @@ export function compareLabels(tag: string = bcp47Tag()): (a: string, b: string) 
   return collator.compare;
 }
 
+const numberFormats = new Map<string, Intl.NumberFormat>();
+
+/** `value` as the reader's language writes it, with `least` to `most` fraction digits, a whole number by
+ *  default, through one cached formatter per locale and digits. */
+export function formatNumber(value: number, most = 0, least = 0, grouping = true): string {
+  const tag = bcp47Tag();
+  const key = `${tag}|${least}|${most}|${grouping}`;
+  let format = numberFormats.get(key);
+  if (format === undefined) {
+    format = new Intl.NumberFormat(tag, {
+      minimumFractionDigits: least,
+      maximumFractionDigits: most,
+      useGrouping: grouping,
+    });
+    numberFormats.set(key, format);
+  }
+  return format.format(value);
+}
+
 const clockFormats = new Map<string, Intl.DateTimeFormat>();
 
 /** The local hour and minute of `epochMs`, written as `tag`'s language writes a time of day. */

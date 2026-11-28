@@ -13,7 +13,7 @@ import type { CellBox } from '@open-northland/render/data';
 import { button, element, setDisabled, setHidden, setTip, write } from '../../../../../hud/dom/parts/dom.js';
 import { createSwitch } from '../../../../../hud/dom/parts/switch.js';
 import type { EditorMessages } from '../../../../../i18n/editor/index.js';
-import { bcp47Tag, formatMessage, messages, pluralForm } from '../../../../../i18n/index.js';
+import { bcp47Tag, formatMessage, formatNumber, messages, pluralForm } from '../../../../../i18n/index.js';
 import { type AskingDialog, openEditorDialog } from '../../../shell/dialog.js';
 import type { GroundSwatch } from '../../../view/ground-swatches.js';
 import { groundName } from '../options.js';
@@ -103,9 +103,8 @@ export function createRegionFills(deps: RegionFillsDeps): RegionFills {
     }
   };
 
-  const numbers = new Intl.NumberFormat(bcp47Tag());
   const counted = (count: number): string =>
-    formatMessage(pluralForm(count, own.changes, bcp47Tag()), { count: numbers.format(count) });
+    formatMessage(pluralForm(count, own.changes, bcp47Tag()), { count: formatNumber(count) });
   const refusalText = (refused: FillRefusal, kind: FillKind): string =>
     refused === 'names' ? words.region.refusals.names : own.nothing[kind];
   const areaText = (box: CellBox | null): string => {
@@ -239,7 +238,7 @@ export function createRegionFills(deps: RegionFillsDeps): RegionFills {
       const count = refused === null ? strandedUnits(scope, deps.rules, box, fill) : 0;
       const tag = bcp47Tag();
       const lines = [
-        formatMessage(pluralForm(count, own.stranded, tag), { count: numbers.format(count) }),
+        formatMessage(pluralForm(count, own.stranded, tag), { count: formatNumber(count) }),
         ...(scope.subMap === null ? [pluralForm(count, own.strandedChecked, tag)] : []),
       ];
       write(stranded, lines.join(' '));

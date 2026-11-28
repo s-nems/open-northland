@@ -3,7 +3,7 @@ import { WEATHER_KINDS, type WeatherKind } from '@open-northland/render/data';
 import { button, element, setAttribute, setTip, write } from '../../../../hud/dom/parts/dom.js';
 import { createSegmented } from '../../../../hud/dom/parts/segmented.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
-import { bcp47Tag, formatMessage } from '../../../../i18n/index.js';
+import { formatMessage, formatNumber } from '../../../../i18n/index.js';
 import { createSlider } from '../../controls/slider.js';
 import { walkStripWithArrows } from './strip-keys.js';
 
@@ -13,9 +13,7 @@ const DENSITY_DIGITS = 2;
 
 /** A stored density as „Natężenie” counts it, with the fraction an imported one may hold. */
 function densityText(stored: number): string {
-  return new Intl.NumberFormat(bcp47Tag(), { maximumFractionDigits: DENSITY_DIGITS }).format(
-    stored / DENSITY_STEP,
-  );
+  return formatNumber(stored / DENSITY_STEP, DENSITY_DIGITS);
 }
 
 /** An area as its frame on the map names it: its kind and its density as „Natężenie” counts it. */

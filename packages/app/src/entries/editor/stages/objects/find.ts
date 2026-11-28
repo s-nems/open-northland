@@ -13,7 +13,7 @@ import {
 import { button, element, setDisabled, setHidden, write } from '../../../../hud/dom/parts/dom.js';
 import { type DropdownEntry, dropdownControl } from '../../../../hud/dom/parts/dropdown.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
-import { bcp47Tag, compareLabels, formatMessage, pluralForm } from '../../../../i18n/index.js';
+import { bcp47Tag, compareLabels, formatMessage, formatNumber, pluralForm } from '../../../../i18n/index.js';
 import type { NodeRange } from '../../layers/range.js';
 import type { ObjectsMap } from './map.js';
 
@@ -92,7 +92,6 @@ export function createFindFoot(deps: FindDeps): FindFoot {
   const find = words.find;
   const tag = bcp47Tag();
   const compare = compareLabels(tag);
-  const numbers = new Intl.NumberFormat(tag);
   const root = element('div', 'editor-objects__foot');
   const counts = createObjectCounts(deps.scope(), deps.kinds, deps.ownedKind);
   let targets = new Map<string, FindTarget>();
@@ -173,8 +172,8 @@ export function createFindFoot(deps: FindDeps): FindFoot {
       hits.length === 0
         ? find.none
         : formatMessage(find.at, {
-            at: numbers.format(Math.max(Math.floor(at), 0) + 1),
-            count: numbers.format(hits.length),
+            at: formatNumber(Math.max(Math.floor(at), 0) + 1),
+            count: formatNumber(hits.length),
           }),
     );
   }
@@ -210,7 +209,7 @@ export function createFindFoot(deps: FindDeps): FindFoot {
         // The field shows the kind without its count, which the list alone keeps up to date.
         choices: kinds.map(({ kind, count, label }) => ({
           id: idOf({ by: 'kind', kind }),
-          label: formatMessage(find.kindCount, { kind: label, count: numbers.format(count) }),
+          label: formatMessage(find.kindCount, { kind: label, count: formatNumber(count) }),
           short: label,
         })),
       },
@@ -236,7 +235,7 @@ export function createFindFoot(deps: FindDeps): FindFoot {
     const line = named
       .map((category) => {
         const total = census.categories.get(category) ?? 0;
-        return formatMessage(pluralForm(total, words.count[category], tag), { count: numbers.format(total) });
+        return formatMessage(pluralForm(total, words.count[category], tag), { count: formatNumber(total) });
       })
       .join(words.count.separator);
     write(count, formatMessage(words.count.line, { list: line }));

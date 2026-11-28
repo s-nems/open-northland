@@ -1,8 +1,7 @@
 import { systems, TICKS_PER_MINUTE, TICKS_PER_SECOND } from '@open-northland/sim';
 import { VIKING } from '../../../catalog/buildings.js';
 import { JOB_CIVILIST } from '../../../catalog/jobs.js';
-import { formatMessage, messages } from '../../../i18n/index.js';
-import { formatNumber } from '../entry-format.js';
+import { formatMessage, formatNumber, messages } from '../../../i18n/index.js';
 import type { KnowledgeBase } from '../model.js';
 
 export const PERCENT = 100;
