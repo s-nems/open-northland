@@ -417,7 +417,7 @@ export const itGame = {
     },
     dismiss: 'Chiudi',
     speedShortfall: 'Il gioco va a {delivered} invece di {requested}',
-    replayMismatch: 'Il replay ha divergento dalla sua registrazione al tick {tick}.',
+    replayMismatch: 'Il replay si è discostato dalla sua registrazione al tick {tick}.',
 
     simStalled: 'La simulazione non risponde da {seconds} s.',
     crashTitle: 'Il gioco ha incontrato un errore',

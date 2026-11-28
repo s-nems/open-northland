@@ -7,7 +7,6 @@ import {
   DEV_GAME_SPEED_STATES,
   GAME_SPEED_STATES,
   type GameSpeedControl,
-  gameSpeedSpec,
   type RunningGameSpeed,
   UNLIMITED_GAME_SPEED,
 } from '../../tool-panel/game-speed.js';
@@ -143,24 +142,16 @@ export function createHudSystemBar(plane: HTMLElement, deps: HudSystemBarDeps): 
   const pause = segment(copy.pause, deps.onPauseToggle);
   pause.textContent = '❚❚';
   const running = new Map<RunningGameSpeed, HTMLButtonElement>();
-  /** A tempo's label in the bar: the ×-factor, the infinity glyph past what a session can name. */
-  const tempoGlyph = (state: RunningGameSpeed): string => {
-    const spec = gameSpeedSpec(state);
-    return spec.tickMultiplier === UNLIMITED_GAME_SPEED ? GLYPH.infinity : `×${spec.factor}`;
-  };
-  const tempoLabel = (state: RunningGameSpeed): string => {
-    const spec = gameSpeedSpec(state);
-    return spec.tickMultiplier === UNLIMITED_GAME_SPEED
-      ? copy.speedUnlimited
-      : formatMessage(copy.speed, { factor: spec.factor });
-  };
   for (const spec of [...GAME_SPEED_STATES, ...(deps.devSpeeds === true ? DEV_GAME_SPEED_STATES : [])]) {
     if (!isRunning(spec.state)) continue;
     const state = spec.state;
-    const label = tempoLabel(state);
+    const unlimited = spec.tickMultiplier === UNLIMITED_GAME_SPEED;
+    const label = unlimited ? copy.speedUnlimited : formatMessage(copy.speed, { factor: spec.factor });
     const button = segment(label, () => deps.onSpeed(state));
-    button.innerHTML = tempoGlyph(state);
-    setTitle(button, label);
+    if (unlimited) {
+      button.innerHTML = GLYPH.infinity;
+      setTitle(button, label);
+    } else button.textContent = `×${spec.factor}`;
     running.set(state, button);
   }
 

@@ -110,6 +110,8 @@ export interface MapBootPlan<H extends HostedMapWorld> {
   readonly onBootProgress?: (fraction: number) => void;
   readonly mapId: string | null;
   readonly stagedSave: RestoredSave | null;
+  /** A staged recording is consumed like a staged save: a failed boot of one halts too. */
+  readonly stagedReplay?: boolean;
   readonly verifiedMap?: VerifiedMapDocuments;
   /** The session once the map's roster is known. A relayed boot ignores the roster: its descriptor was
    *  broadcast whole. */
@@ -167,9 +169,11 @@ export async function hostMapWorld<H extends HostedMapWorld>(
   }
 }
 
-/** A hosting failure: halt on a staged save that did not restore, else throw for the entry. */
+/** A hosting failure: halt on a staged save or recording that did not stand up, else throw for the
+ *  entry. */
 function failedHosting<H extends HostedMapWorld>(plan: MapBootPlan<H>, err: unknown): null {
-  if (plan.stagedSave === null || plan.multiplayer === true || err instanceof WorldNotAdoptedError) throw err;
+  const staged = plan.stagedSave !== null || plan.stagedReplay === true;
+  if (!staged || plan.multiplayer === true || err instanceof WorldNotAdoptedError) throw err;
   haltOnFailedRestore(err);
   return null;
 }

@@ -110,6 +110,16 @@ describe('assembleMapWorld with the world hosted during the art load', () => {
     expect(mocks.haltOnMissingContent).not.toHaveBeenCalled();
   });
 
+  it('halts the same way on a staged recording the world builder refused', async () => {
+    mocks.sprites.mockResolvedValue({});
+    const refused = {
+      ...plan(() => Promise.reject(new Error('recorded on another build')), false),
+      stagedReplay: true,
+    };
+    expect(await assemble(refused)).toBeNull();
+    expect(mocks.haltOnFailedRestore).toHaveBeenCalledTimes(1);
+  });
+
   it('shows only the restore notice when the sprites throw after the world failed', async () => {
     const sprites = deferred<object>();
     mocks.sprites.mockReturnValue(sprites.promise);

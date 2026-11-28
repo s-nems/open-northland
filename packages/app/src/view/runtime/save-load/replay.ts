@@ -160,7 +160,7 @@ export type ReplayRefusal = { readonly kind: 'otherBuild'; readonly recorded: Re
 
 /** The stamps a build compares a replay's header against wherever it decides to play one: the
  *  bundle's own build and release, and the content version. The content and terrain fingerprints
- *  are compared where their sides are loaded — the menu and the boot know no map, and the worker
+ *  are compared where their sides are loaded: the menu and the boot know no map, and the worker
  *  that stands the world up knows both. */
 export function replayRefusalOn(
   document: ReplayDocument,

@@ -119,6 +119,7 @@ export async function renderMap(canvas: HTMLCanvasElement, params: URLSearchPara
     hostWorld,
     mapId,
     stagedSave,
+    stagedReplay: replayDocument !== null,
     sessionFor: (roster) => mapSessionOf(replayDocument, params, roster),
   }).catch((err: unknown) => {
     booted.session?.dispose();
@@ -135,7 +136,8 @@ export async function renderMap(canvas: HTMLCanvasElement, params: URLSearchPara
     offThreadTickCost: worker.offThreadTickCost,
     captureSaveFile: worker.captureSaveFile,
     // A playback keeps no replay of its own: the recording is the only command source it admits.
-    ...(replay === null ? { captureReplayFile: worker.captureReplayFile } : {}),
+    // Neither does a world under `?missions=`, a local diagnostic no recording carries.
+    ...(replay === null && !params.has('missions') ? { captureReplayFile: worker.captureReplayFile } : {}),
     sessionStartedAt: startedAt,
     replayPlayback: replayDocument !== null,
     ...(replayDocument !== null ? { replayUntilTick: replayDocument.untilTick } : {}),

@@ -639,7 +639,7 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
       switchableSeat?.watch(PLAYERS_SIGHT);
     };
     // A trusted command has no wire: a shared session drops it rather than hand it to the relay, and
-    // a playback refuses it whole — its recording alone decides what applies, and a submitted one
+    // a playback refuses it whole: its recording alone decides what applies, and a submitted one
     // would crash the session's clock.
     const issueTrusted = (command: Command): void => {
       if (!sharedClock && deps.replayPlayback !== true) driver.submit(adminCommand(command));
@@ -1096,7 +1096,7 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
     const forwardEvents = createWorldEventHandler({
       forward: (events) => deps.onEvents?.(events),
       scriptTints: scriptTints.onEvents,
-      subMissions: (events) => !sharedClock && subMissions.onEvents(events),
+      subMissions: (events) => !sharedClock && deps.replayPlayback !== true && subMissions.onEvents(events),
       verdict: (events) => {
         surrender?.onEvents(events);
         if (deps.observer !== true && !watching) verdict?.onEvents(events);
@@ -1113,44 +1113,46 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
       } else queueMicrotask(quitToMenu);
     };
 
-    const campaign = !sharedClock
-      ? createCampaignRuntime({
-          ...(deps.campaign === undefined ? {} : { campaign: deps.campaign }),
-          language:
-            deps.campaign === undefined
-              ? mapTextLanguage(currentLocale())
-              : campaignLanguage(deps.campaign, currentLocale()),
-          ...(deps.worldToken === undefined || deps.worldToken === null ? {} : { mapId: deps.worldToken }),
-          localPlayer,
-          storage: {
-            getItem: (key) => localStorage.getItem(key),
-            setItem: (key, value) => localStorage.setItem(key, value),
-          },
-          pause: () => pauseHolds.hold('campaign'),
-          resume: () => pauseHolds.release('campaign'),
-          play: async (movie) => {
-            const copy = messages().campaign;
-            const subtitles = movieSubtitles(movie?.subtitles, mapTextLanguage(currentLocale()));
-            await playCampaignMovie(
-              movie,
-              {
-                play: copy.play,
-                skip: copy.skipMovie,
-                failed: copy.movieFailed,
-                seek: copy.seekMovie,
-                subtitles: copy.subtitles,
-                subtitlesOff: copy.subtitlesOff,
-              },
-              lifetime.signal,
-              soundDriver === null ? undefined : () => soundDriver.silenceMusic(),
-              subtitles,
-            );
-          },
-          exit: finishScript,
-          failed: (recovery) => campaignFailureDialog(hudDom.element, recovery, lifetime.signal),
-          signal: lifetime.signal,
-        })
-      : null;
+    // A watched recording replays its mission events; none of them may write campaign progress.
+    const campaign =
+      !sharedClock && deps.replayPlayback !== true
+        ? createCampaignRuntime({
+            ...(deps.campaign === undefined ? {} : { campaign: deps.campaign }),
+            language:
+              deps.campaign === undefined
+                ? mapTextLanguage(currentLocale())
+                : campaignLanguage(deps.campaign, currentLocale()),
+            ...(deps.worldToken === undefined || deps.worldToken === null ? {} : { mapId: deps.worldToken }),
+            localPlayer,
+            storage: {
+              getItem: (key) => localStorage.getItem(key),
+              setItem: (key, value) => localStorage.setItem(key, value),
+            },
+            pause: () => pauseHolds.hold('campaign'),
+            resume: () => pauseHolds.release('campaign'),
+            play: async (movie) => {
+              const copy = messages().campaign;
+              const subtitles = movieSubtitles(movie?.subtitles, mapTextLanguage(currentLocale()));
+              await playCampaignMovie(
+                movie,
+                {
+                  play: copy.play,
+                  skip: copy.skipMovie,
+                  failed: copy.movieFailed,
+                  seek: copy.seekMovie,
+                  subtitles: copy.subtitles,
+                  subtitlesOff: copy.subtitlesOff,
+                },
+                lifetime.signal,
+                soundDriver === null ? undefined : () => soundDriver.silenceMusic(),
+                subtitles,
+              );
+            },
+            exit: finishScript,
+            failed: (recovery) => campaignFailureDialog(hudDom.element, recovery, lifetime.signal),
+            signal: lifetime.signal,
+          })
+        : null;
     campaign?.restore(host.snapshot());
     const onEvents = (events: readonly SimEvent[]): void => {
       playtest?.onEvents(events);
