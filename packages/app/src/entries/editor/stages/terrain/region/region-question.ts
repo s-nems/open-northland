@@ -74,6 +74,7 @@ export function askBeforeRegionEdit(deps: {
       cancel: words.question.cancel,
       primary: { label: words[action], run: deps.confirmed },
       startOn: 'cancel',
+      danger: true,
     },
   });
   dialog.body.append(lead, lines, note);

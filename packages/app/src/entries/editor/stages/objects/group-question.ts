@@ -131,6 +131,7 @@ export function askAboutGroups<Objects extends HoldsUnits>(deps: GroupQuestionDe
         run: () => deps.confirmed(objects, deps.count),
       },
       startOn: 'cancel',
+      ...(removing ? { danger: true } : {}),
     },
   });
   dialog.body.append(lines, note);
