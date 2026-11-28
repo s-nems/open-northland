@@ -33,12 +33,19 @@ export interface MissionTranslatorDeps {
   readonly translator: TextTranslator;
   /** Called once the next translations land, so the open views rebuild. */
   readonly onChange: () => void;
+  /** Subscribes a listener that runs when the connection is back; returns the unsubscribe. Absent,
+   *  the bridge follows the browser's own `online` event. */
+  readonly onReconnect?: (listener: () => void) => () => void;
 }
 
 export interface MissionTranslator {
   /** Bumped whenever a translation landed or the target changed; view deps join it into their
    *  rebuild keys. */
   version(): number;
+  /** Whether the device translation is down — a failed batch, offline most often. The reader's
+   *  texts stay as authored and nothing retries until the connection is back (or a batch answers),
+   *  so an offline game is not a quiet retry loop forever. */
+  unavailable(): boolean;
   /** Re-reads the target now, so a change of choice drops what the old target built and bumps the
    *  version even before the next text is read. */
   retarget(): void;
@@ -56,17 +63,22 @@ export interface MissionTranslator {
   dispose(): void;
 }
 
-/** The cache key a failed batch keeps the original for before the next read may queue it again:
- *  long enough that a dead engine or a dropped download is not retried in a tight loop, short
- *  enough that a transient failure does not pin a text to the original for the whole session. */
-const FAILED_RETRY_MS = 30_000;
-
 /** The one text of a paragraph block, or null for a block that carries none. */
 const textOfBlock = (block: HypertextBlock): string | null => (block.kind === 'text' ? block.text : null);
 
 /** A foreign string's cache key, per target language: two readers of one text keep their answers
  *  apart, and a target change never serves what another target translated. */
 const keyOf = (to: Locale, from: MapTextLanguage, text: string): string => `${to}:${from}:${text}`;
+
+/** Follows the browser's `online` event; a harness without a window — or with one too bare to
+ *  subscribe on — follows nothing, and the next read learns the connection state anyway. */
+function subscribeBrowserOnline(listener: () => void): () => void {
+  if (typeof window === 'undefined' || typeof window.addEventListener !== 'function') {
+    return () => undefined;
+  }
+  window.addEventListener('online', listener);
+  return () => window.removeEventListener('online', listener);
+}
 
 export function createMissionTranslator(deps: MissionTranslatorDeps): MissionTranslator {
   /** Translations that landed, by `to:from:text`. */
@@ -78,12 +90,11 @@ export function createMissionTranslator(deps: MissionTranslatorDeps): MissionTra
    *  and without this set every rebuild while a batch runs would pile one duplicate engine call
    *  after another onto it. */
   const inflight = new Set<string>();
-  /** Cache keys whose batch failed, by when it did. A failed key keeps the original for a while —
-   *  so a dying worker, a dropped download cannot pin a text to the original for the whole session
-   *  — and may queue again once the engine had time to recover. */
-  const failed = new Map<string, number>();
   /** What a target change drops: a reader's derived pages answer only one target. */
   const drops: (() => void)[] = [];
+  /** Whether translation is down: a failed batch set it, a landed batch or the connection coming
+   *  back clears it. Down, reads keep the original and nothing queues. */
+  let unavailable = false;
   let version = 0;
   let disposed = false;
   /** The target the caches answer, or undefined before the first read; a change clears what would
@@ -95,7 +106,8 @@ export function createMissionTranslator(deps: MissionTranslatorDeps): MissionTra
     const to = deps.target();
     if (served !== undefined && to !== served) {
       queued.clear();
-      failed.clear();
+      // An explicit choice is worth one fresh attempt: down or not, the new target's reads queue.
+      unavailable = false;
       for (const drop of drops) drop();
       // Publish the new target before notifying views: an onChange callback may synchronously
       // rebuild a view, which reads its text through targetOf() again.
@@ -109,7 +121,7 @@ export function createMissionTranslator(deps: MissionTranslatorDeps): MissionTra
   };
 
   const flush = (): void => {
-    if (disposed || queued.size === 0) return;
+    if (disposed || unavailable || queued.size === 0) return;
     const to = targetOf();
     if (to === null) return;
     const batch = [...queued.entries()];
@@ -130,15 +142,19 @@ export function createMissionTranslator(deps: MissionTranslatorDeps): MissionTra
             inflight.delete(key);
             done.set(key, text);
           }
+          // A batch that answered proves the engine and the model server are reachable again.
+          unavailable = false;
           version++;
           deps.onChange();
         })
         .catch(() => {
+          if (disposed) return;
           for (const text of texts) {
-            const key = keyOf(to, from, text);
-            inflight.delete(key);
-            failed.set(key, Date.now());
+            inflight.delete(keyOf(to, from, text));
           }
+          // The texts keep the original from here on, without a retry every cooldown: down is down
+          // until the connection is back, and then the rebuild below re-reads and re-queues them.
+          unavailable = true;
           version++;
           deps.onChange();
         });
@@ -153,18 +169,30 @@ export function createMissionTranslator(deps: MissionTranslatorDeps): MissionTra
     const key = keyOf(to, from, text);
     const known = done.get(key);
     if (known !== undefined) return known;
+    // Down, nothing queues: the texts show as authored until the connection is back, when the
+    // reconnect below bumps the version, the views rebuild, and their reads queue again.
+    if (unavailable) return text;
     if (!queued.has(key) && !inflight.has(key)) {
-      const failedAt = failed.get(key);
-      if (failedAt === undefined || Date.now() - failedAt >= FAILED_RETRY_MS) failed.delete(key);
-      else return text;
       queued.set(key, from);
       queueMicrotask(flush);
     }
     return text;
   };
 
+  /** The connection coming back gives every failed key another chance at once: the views rebuild
+   *  through the bumped version, and their reads queue a fresh batch. */
+  const reconnected = (): void => {
+    if (disposed) return;
+    if (!unavailable) return;
+    unavailable = false;
+    version++;
+    deps.onChange();
+  };
+  const unsubscribeReconnect = (deps.onReconnect ?? subscribeBrowserOnline)(reconnected);
+
   return {
     version: () => version,
+    unavailable: () => unavailable,
     retarget: () => {
       targetOf();
     },
@@ -248,6 +276,7 @@ export function createMissionTranslator(deps: MissionTranslatorDeps): MissionTra
     },
     dispose() {
       disposed = true;
+      unsubscribeReconnect();
       queued.clear();
     },
   };

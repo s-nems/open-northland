@@ -179,6 +179,90 @@ describe('createMissionTranslator', () => {
     expect(failing.translate).toHaveBeenCalledTimes(1); // one batch for the flush, no retry loop
     bridge.dispose();
   });
+
+  it('says the translation is down when a batch fails, retries nothing, and retries all once the connection is back', async () => {
+    const failing: TextTranslator = {
+      translate: vi.fn(() => Promise.reject(new Error('offline'))),
+    };
+    const reconnects: (() => void)[] = [];
+    const bridge = createMissionTranslator({
+      target: () => 'ger',
+      enabled: () => true,
+      translator: failing,
+      onChange: () => undefined,
+      onReconnect: (listener) => {
+        reconnects.push(listener);
+        return () => undefined;
+      },
+    });
+    const textOf = bridge.textOf(mapStringLookupWithLang({ pol: { '1': 'Raz', '2': 'Dwa' } }, 'ger'));
+    expect(bridge.unavailable()).toBe(false);
+    textOf(1);
+    await tick();
+    await tick();
+    expect(bridge.unavailable()).toBe(true); // the failed batch says down
+    expect(failing.translate).toHaveBeenCalledTimes(1);
+    // Down, reads answer the original and queue nothing: not a retry every cooldown, forever.
+    expect(textOf(1)).toBe('Raz');
+    expect(textOf(2)).toBe('Dwa');
+    await tick();
+    await tick();
+    expect(failing.translate).toHaveBeenCalledTimes(1);
+
+    // The connection is back: the views rebuild, their reads queue, and one batch answers them.
+    for (const fire of reconnects) fire();
+    expect(bridge.unavailable()).toBe(false);
+    expect(textOf(1)).toBe('Raz');
+    await tick();
+    await tick();
+    expect(failing.translate).toHaveBeenCalledTimes(2);
+    bridge.dispose();
+  });
+
+  it('comes back up when a later batch answers, without waiting for the connection', async () => {
+    const { translator, fail, settle } = (() => {
+      const pending: { resolve: (texts: readonly string[]) => void; reject: (error: Error) => void }[] = [];
+      return {
+        translator: {
+          translate: vi.fn(
+            (_texts: readonly string[]) =>
+              new Promise<readonly string[]>((resolve, reject) => {
+                pending.push({ resolve, reject });
+              }),
+          ),
+        },
+        fail: (index: number) => pending[index]?.reject(new Error('engine failed')),
+        settle: (index: number, texts: readonly string[]) => pending[index]?.resolve(texts),
+      };
+    })();
+    const reconnects: (() => void)[] = [];
+    const bridge = createMissionTranslator({
+      target: () => 'ger',
+      enabled: () => true,
+      translator,
+      onChange: () => undefined,
+      onReconnect: (listener) => {
+        reconnects.push(listener);
+        return () => undefined;
+      },
+    });
+    const textOf = bridge.textOf(mapStringLookupWithLang({ pol: { '1': 'Raz' } }, 'ger'));
+    expect(textOf(1)).toBe('Raz');
+    await tick();
+    fail(0);
+    await tick();
+    expect(bridge.unavailable()).toBe(true);
+    expect(textOf(1)).toBe('Raz');
+
+    for (const fire of reconnects) fire();
+    expect(textOf(1)).toBe('Raz'); // the rebuild's read queues the batch
+    await tick();
+    settle(1, ['Einmal']);
+    await tick();
+    expect(bridge.unavailable()).toBe(false); // a landed batch proves the way is open again
+    expect(textOf(1)).toBe('Einmal');
+    bridge.dispose();
+  });
 });
 
 function goalStatus(description: number, index = 0): MissionStatus {
@@ -454,12 +538,13 @@ describe('createMissionTranslator rapid switching', () => {
     bridge.dispose();
   });
 
-  it('retries a failed batch after the cooldown instead of pinning the original for the session', async () => {
+  it('says down on a failure, retries nothing while it lasts, and answers once a batch lands', async () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     try {
       const { translator, asked, fail, settle } = deferredTranslator();
+      let choice: 'ger' | 'eng' = 'ger';
       const bridge = createMissionTranslator({
-        target: () => 'ger',
+        target: () => choice,
         enabled: () => true,
         translator,
         onChange: () => undefined,
@@ -471,19 +556,25 @@ describe('createMissionTranslator rapid switching', () => {
 
       fail(0); // the engine rejects the batch
       await tick();
-      expect(textOf(1)).toBe('Raz'); // the failed key keeps the original for now
+      expect(bridge.unavailable()).toBe(true);
+      expect(textOf(1)).toBe('Raz'); // the failed key keeps the original
       textOf(1);
       await tick();
-      expect(asked.length).toBe(1); // and does not re-order while the cooldown runs
+      expect(asked.length).toBe(1); // and nothing re-orders while the way is down
 
-      vi.setSystemTime(new Date(Date.now() + 31_000)); // past the retry cooldown
-      expect(textOf(1)).toBe('Raz'); // still the original until the retry answers
-      await tick();
-      expect(asked.length).toBe(2); // the cooldown lets the read queue again
+      vi.setSystemTime(new Date(Date.now() + 310_000)); // ten cooldowns later, still down
+      expect(textOf(1)).toBe('Raz');
+      expect(asked.length).toBe(1); // time alone retries nothing
 
-      settle(1, ['Einmal']);
+      choice = 'eng'; // the reader picks another language: one fresh attempt
+      bridge.retarget();
+      expect(bridge.unavailable()).toBe(false);
+      expect(textOf(1)).toBe('Raz');
       await tick();
-      expect(textOf(1)).toBe('Einmal');
+      expect(asked.length).toBe(2);
+      settle(1, ['Once']);
+      await tick();
+      expect(textOf(1)).toBe('Once');
       bridge.dispose();
     } finally {
       vi.useRealTimers();

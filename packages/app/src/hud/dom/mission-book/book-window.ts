@@ -113,6 +113,9 @@ export interface BookWindowDeps {
   readonly translateTarget: () => TranslateChoice;
   readonly onTranslateTarget: (choice: TranslateChoice) => void;
   readonly translateEnabled: () => boolean;
+  /** The notice to show while the device translation is down, or null; the reader sees why the
+   *  book reads as authored instead of watching a silent retry loop. */
+  readonly translateNotice?: () => string | null;
   readonly cue: (cue: UiCue) => void;
 }
 
@@ -183,6 +186,7 @@ export function createBookWindow(deps: BookWindowDeps): BookWindow {
       <button type="button" class="on-medallion on-book__close" aria-label="${escapeHtml(messages().hud.shell.close)}">${GLYPH.close}</button>
       <button type="button" class="on-book__translate" aria-label="${escapeHtml(copy.translate)}" aria-haspopup="menu" aria-expanded="false">${GLYPH.translate}</button>
       <div class="on-book__translate-menu" role="menu" aria-label="${escapeHtml(copy.translate)}" hidden>${translateItems()}<p role="none" class="on-book__translate-hint">${escapeHtml(translateHint())}</p></div>
+      <div class="on-book__translate-notice" role="status" hidden></div>
     </section>`;
   const book = scene.querySelector<HTMLElement>('.on-book');
   const cover = scene.querySelector<HTMLElement>('.on-book__cover');
@@ -192,6 +196,7 @@ export function createBookWindow(deps: BookWindowDeps): BookWindow {
   const dim = scene.querySelector<HTMLElement>('.on-book-scene__dim');
   const translateButton = scene.querySelector<HTMLButtonElement>('.on-book__translate');
   const translateMenu = scene.querySelector<HTMLElement>('.on-book__translate-menu');
+  const translateNotice = scene.querySelector<HTMLElement>('.on-book__translate-notice');
   if (
     book === null ||
     cover === null ||
@@ -200,7 +205,8 @@ export function createBookWindow(deps: BookWindowDeps): BookWindow {
     goalCount === null ||
     dim === null ||
     translateButton === null ||
-    translateMenu === null
+    translateMenu === null ||
+    translateNotice === null
   ) {
     throw new Error('mission book: markup');
   }
@@ -470,6 +476,10 @@ export function createBookWindow(deps: BookWindowDeps): BookWindow {
     // Off really means off: the icon hides while the option is off, taking its menu with it.
     translateButton.hidden = !deps.translateEnabled();
     if (translateButton.hidden) closeTranslateMenu();
+    // Down is said, not silent: a short note why the book reads as authored.
+    const notice = deps.translateNotice?.() ?? null;
+    setHidden(translateNotice, notice === null);
+    translateNotice.textContent = notice ?? '';
     slots = [];
     stills.clear();
     painted.clear();

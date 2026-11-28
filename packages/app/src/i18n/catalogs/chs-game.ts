@@ -1204,6 +1204,7 @@ export const chsGame = {
       translateAuto: '游戏语言',
       translateOriginal: '显示原文',
       translateHint: '机器翻译，可能有误。',
+      translateUnavailable: '翻译不可用——文本显示原文，直到连接恢复。',
       folio: '第 {n} 页',
       folioOf: '第 {n} 页，共 {count} 页',
       prevPage: '上一页',

@@ -174,6 +174,8 @@ export interface GameToolPanelDeps {
   readonly missionTranslateTarget?: () => TranslateChoice;
   readonly onMissionTranslateTarget?: (choice: TranslateChoice) => void;
   readonly missionTranslateEnabled?: () => boolean;
+  /** The notice the book shows while the device translation is down. */
+  readonly missionTranslateNotice?: () => string | null;
   /** A briefing picture's URL; absent, only the shipped pictures resolve, never an installed map's. */
   readonly missionPictureUrl?: (file: string) => string;
   /** The open mission book holds the game. */
@@ -383,6 +385,12 @@ export async function mountGameToolPanel(deps: GameToolPanelDeps): Promise<GameT
       : {}),
     ...(deps.onMissionTranslateTarget !== undefined
       ? { onMissionTranslateTarget: deps.onMissionTranslateTarget }
+      : {}),
+    ...(deps.missionTranslateEnabled !== undefined
+      ? { missionTranslateEnabled: deps.missionTranslateEnabled }
+      : {}),
+    ...(deps.missionTranslateNotice !== undefined
+      ? { missionTranslateNotice: deps.missionTranslateNotice }
       : {}),
     ...(deps.missionPictureUrl !== undefined ? { missionPictureUrl: deps.missionPictureUrl } : {}),
     ...(deps.onMissionHold !== undefined ? { onMissionHold: deps.onMissionHold } : {}),

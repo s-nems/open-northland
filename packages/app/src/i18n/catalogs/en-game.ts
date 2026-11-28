@@ -1239,6 +1239,8 @@ export const enGame = {
       translateAuto: 'Game language',
       translateOriginal: 'Show original',
       translateHint: 'Machine translation — it can be wrong.',
+      translateUnavailable:
+        'Translation unavailable — texts show in their original language until the connection is back.',
       folio: 'page {n}',
       folioOf: 'page {n} of {count}',
       prevPage: 'Previous page',

@@ -284,6 +284,8 @@ export interface ToolPanelOptions {
   readonly missionTranslateTarget?: () => TranslateChoice;
   readonly onMissionTranslateTarget?: (choice: TranslateChoice) => void;
   readonly missionTranslateEnabled?: () => boolean;
+  /** The notice the book shows while the device translation is down. */
+  readonly missionTranslateNotice?: () => string | null;
   /** The open mission book holds the game. */
   readonly onMissionHold?: (held: boolean) => void;
   /** Whether a held pause stops the clock; false on a shared clock. */
@@ -615,6 +617,9 @@ export async function mountToolPanel(opts: ToolPanelOptions): Promise<ToolPanelC
             : {}),
           ...(opts.missionTranslateEnabled !== undefined
             ? { translateEnabled: opts.missionTranslateEnabled }
+            : {}),
+          ...(opts.missionTranslateNotice !== undefined
+            ? { translateNotice: opts.missionTranslateNotice }
             : {}),
           pictureUrl: opts.missionPictureUrl ?? hypertextPictureUrl,
           pauseStopsClock: opts.pauseStopsClock ?? false,

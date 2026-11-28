@@ -483,6 +483,16 @@
   stroke-linejoin: round;
 }
 
+/* The menu's quiet machine-translation note under its rows, as in the book. */
+.main-menu__map-translate-hint {
+  margin: 2px 4px 0;
+  padding-top: calc(var(--u) * 6);
+  border-top: 1px solid rgb(var(--accent-rgb) / 0.25);
+  color: var(--text-muted);
+  font-size: calc(var(--u) * 11);
+  font-style: italic;
+}
+
 .main-menu__map-translate-menu {
   position: absolute;
   top: calc(100% + var(--u) * 6);

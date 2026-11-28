@@ -24,7 +24,7 @@ afterEach(() => {
 });
 
 /** Mounts the book window on a bare plane, recording what its translate menu picks. */
-function mount(choice: TranslateChoice = 'auto', enabled = true) {
+function mount(choice: TranslateChoice = 'auto', enabled = true, notice: string | null = null) {
   const plane = document.createElement('div');
   document.body.append(plane);
   const picks: TranslateChoice[] = [];
@@ -50,6 +50,7 @@ function mount(choice: TranslateChoice = 'auto', enabled = true) {
       chosen = picked;
     },
     translateEnabled: () => enabled,
+    translateNotice: () => notice,
     cue: () => undefined,
   };
   const book = createBookWindow(deps);
@@ -70,6 +71,12 @@ const open = (book: ReturnType<typeof mount>['book']): void => {
 
 const click = (element: Element): void => {
   element.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+};
+
+const sceneNotice = (book: ReturnType<typeof mount>['book']): HTMLElement => {
+  const pill = book.element.querySelector<HTMLElement>('.on-book__translate-notice');
+  if (pill === null) throw new Error('translate notice: markup');
+  return pill;
 };
 
 describe('the mission book translate menu', () => {
@@ -166,6 +173,18 @@ describe('the mission book translate menu', () => {
     expect(openMenu.querySelector('[data-translate-choice="ger"]')?.getAttribute('aria-checked')).toBe(
       'true',
     );
+  });
+
+  it('shows the down notice beside the icon only while the translation is unavailable', () => {
+    const { book } = mount('auto', true, 'Translation unavailable');
+    open(book);
+    const pill = sceneNotice(book);
+    expect(pill.hidden).toBe(false);
+    expect(pill.textContent).toBe('Translation unavailable');
+
+    const { book: clear } = mount('auto', true, null);
+    open(clear);
+    expect(sceneNotice(clear).hidden).toBe(true);
   });
 
   it('carries the machine-translation note under the menu rows', () => {

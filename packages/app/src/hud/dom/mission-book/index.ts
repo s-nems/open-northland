@@ -50,6 +50,8 @@ export interface MissionBookDeps {
   readonly translateTarget?: () => TranslateChoice;
   readonly onTranslateTarget?: (choice: TranslateChoice) => void;
   readonly translateEnabled?: () => boolean;
+  /** The notice the book shows while the device translation is down; absent, none. */
+  readonly translateNotice?: () => string | null;
   readonly pictureUrl: (file: string) => string;
   /** Whether a held pause stops the clock; a shared clock is nobody's to hold. */
   readonly pauseStopsClock: boolean;
@@ -178,6 +180,7 @@ export function createMissionBook(deps: MissionBookDeps, parts: MissionBookParts
     translateTarget: deps.translateTarget ?? ((): TranslateChoice => 'auto'),
     onTranslateTarget: deps.onTranslateTarget ?? (() => undefined),
     translateEnabled: deps.translateEnabled ?? ((): boolean => true),
+    translateNotice: deps.translateNotice ?? ((): string | null => null),
     onShowOnMap: (target) => {
       close();
       deps.onShowOnMap(target);

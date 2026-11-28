@@ -1250,6 +1250,8 @@ export const itGame = {
       translateAuto: 'Lingua di gioco',
       translateOriginal: 'Mostra l’originale',
       translateHint: 'Traduzione automatica — può essere sbagliata.',
+      translateUnavailable:
+        'Traduzione non disponibile — i testi mostrano l’originale finché la connessione non torna.',
       folio: 'pagina {n}',
       folioOf: 'pagina {n} di {count}',
       prevPage: 'Pagina precedente',

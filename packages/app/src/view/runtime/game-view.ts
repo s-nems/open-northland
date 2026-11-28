@@ -944,6 +944,9 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
       missionAnswersVersion: () => answers.versions.mission() + missionTranslator.version(),
       missionTranslateTarget: () => missionBookLanguage,
       missionTranslateEnabled: () => mapTextTranslation,
+      // Down is said, not silent: the book shows a short note until the connection is back.
+      missionTranslateNotice: () =>
+        missionTranslator.unavailable() ? messages().hud.missionBook.translateUnavailable : null,
       onMissionTranslateTarget: (choice) => {
         void patchStoredSettings({ missionBookLanguage: choice });
       },

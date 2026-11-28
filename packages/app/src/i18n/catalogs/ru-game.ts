@@ -1313,6 +1313,8 @@ export const ruGame = {
       translateAuto: 'Язык игры',
       translateOriginal: 'Показать оригинал',
       translateHint: 'Машинный перевод — он может быть неверным.',
+      translateUnavailable:
+        'Перевод недоступен — тексты показываются в оригинале, пока соединение не восстановится.',
       folio: 'страница {n}',
       folioOf: 'страница {n} из {count}',
       prevPage: 'Предыдущая страница',

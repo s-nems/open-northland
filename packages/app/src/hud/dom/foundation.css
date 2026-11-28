@@ -5698,6 +5698,31 @@ body.on-drag-scroll.on-drag-scroll-free * {
   border-top: 1px solid #fff2;
   border-radius: 0 0 3px 3px;
 }
+/* The menu's quiet machine-translation note under its rows. */
+.on-hud .on-book__translate-hint {
+  margin: 4px 6px 2px;
+  border-top: 1px solid #fff2;
+  padding-top: 6px;
+  color: #cbb08a;
+  font: italic 400 11px var(--font-body);
+}
+/* The note beside the icon while the device translation is down: said, not silent. */
+.on-hud .on-book__translate-notice {
+  position: absolute;
+  right: 62px;
+  top: -6px;
+  z-index: 5;
+  max-width: 300px;
+  padding: 4px 10px;
+  border: 1px solid var(--bronze-lo);
+  border-radius: 10px;
+  background: #2a1d13ee;
+  color: var(--bronze-hi);
+  font: 400 12px var(--font-body);
+}
+.on-hud .on-book__translate-notice[hidden] {
+  display: none;
+}
 .on-hud .on-book__ico {
   width: 16px;
   height: 16px;
