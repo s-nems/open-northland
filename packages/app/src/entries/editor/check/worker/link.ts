@@ -28,11 +28,15 @@ export interface GameStageCheck {
   dispose(): void;
 }
 
+/** How long the map rests after a check before its worker ends, letting its copy of the map go: an
+ *  editor design value. The next check starts a worker with the map as it stands. */
+export const CHECK_WORKER_REST_MS = 60_000;
+
 /**
  * The game's stages and the checks of the ground over `model` against `content`, off the page's
- * thread. Each request posts only what changed since the one before, and a worker that died is
- * started again with the map as it stands. A check that cannot run leaves the editor as it was: it
- * keeps the last findings and says it failed.
+ * thread. Each request posts only what changed since the one before, and a worker that died, or ended
+ * once the map rested {@link CHECK_WORKER_REST_MS}, is started again with the map as it stands. A check
+ * that cannot run leaves the editor as it was: it keeps the last findings and says it failed.
  */
 export function createGameStageCheck(
   model: MapModel,
@@ -47,6 +51,17 @@ export function createGameStageCheck(
   let omitted = 0;
   let failed = false;
   const pending = new Map<number, { readonly at: number; readonly settle: () => void }>();
+  let resting: ReturnType<typeof setTimeout> | undefined;
+
+  /** End the worker once the map has rested with no check asked for. */
+  const rest = (): void => {
+    clearTimeout(resting);
+    resting = setTimeout(() => {
+      if (pending.size > 0) return;
+      link?.close();
+      link = null;
+    }, CHECK_WORKER_REST_MS);
+  };
 
   const connected = (): CheckLink => {
     if (link !== null) return link;
@@ -63,6 +78,7 @@ export function createGameStageCheck(
           checkedAt = waiting.at;
         } else diag.warn('content', 'the map check failed', { message: response.message });
         waiting.settle();
+        if (pending.size === 0) rest();
       },
       (error) => {
         diag.warn('content', 'the map check worker died', { message: error.message });
@@ -94,6 +110,7 @@ export function createGameStageCheck(
     check() {
       const id = nextId++;
       const at = model.generation;
+      clearTimeout(resting);
       return new Promise((resolve) => {
         try {
           const opened = connected();
@@ -115,6 +132,7 @@ export function createGameStageCheck(
       });
     },
     dispose() {
+      clearTimeout(resting);
       link?.close();
       link = null;
       for (const { settle } of pending.values()) settle();

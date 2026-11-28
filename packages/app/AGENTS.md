@@ -84,7 +84,8 @@ The root [`AGENTS.md`](../../AGENTS.md) still applies.
 - `entries/editor/check/` is Sprawdzenie. The session's problems (`problems.ts`) run the editor's
   checks of the parts a change touched on the page and, once the map rests, the game's stages and the
   checks of the ground in `worker/`, which keeps its own copy of the map as the save worker does and
-  turns a terrain into the format's form and its ground lattice once per terrain. The list, the stage
+  turns a terrain into the format's form and its ground lattice once per terrain; it ends once the map
+  rests and the next check starts it with the map as it stands. The list, the stage
   tabs, the status bar, „Zagraj”, the foot's draft and the file's draft mark read the same rows; „Tak ma być”
   is an edit of the meta document's intended marks.
 - `entries/editor/library/` is „Moje mapy”. It reads the store's records alone (`inventory`), never a
