@@ -16,7 +16,7 @@ export interface RepeatTimes {
 }
 
 /**
- * FORMAT.md "Interval and pause": in a repeating rule a `TimeGone` that is the last condition and not
+ * MAP-FORMAT.md "Interval and pause": in a repeating rule a `TimeGone` that is the last condition and not
  * the only one is the pause; otherwise the rule's first `TimeGone`, if any, is its interval.
  */
 export function repeatTimes({ repeat, conditions }: Rule): RepeatTimes {

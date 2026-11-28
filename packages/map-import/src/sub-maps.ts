@@ -242,7 +242,7 @@ function withSubMapStarts(script: ScriptDocument, ids: ReadonlyMap<string, SubMa
 
 /**
  * The maps of one source with every sub-mission target that may join its parent joined into it
- * (FORMAT.md "Import of original maps", Sub-maps). The game then starts it inside its parent's map;
+ * (MAP-FORMAT.md "Import of original maps", Sub-maps). The game then starts it inside its parent's map;
  * a target that stays separate keeps its listing, and its parent's start keeps its pair.
  */
 export function joinSubMaps(maps: readonly ConvertedMap[], rules: SubMapJoinRules): JoinedSubMaps {

@@ -22,7 +22,7 @@
   padding: 5px 2px;
   font-size: 13px;
 }
-/* Missing art: a dashed box with the tool's letter until the tool icons are drawn (PLAN.md "Pictures"). */
+/* Missing art: a dashed box with the tool's letter until the tool icons are drawn. */
 .on-hud .editor-objects__art {
   display: grid;
   place-items: center;

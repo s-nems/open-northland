@@ -12,7 +12,7 @@ checked against the code; re-check a line number before relying on it, since `ma
 | Document | Holds | Wins over |
 | --- | --- | --- |
 | [SPEC.md](SPEC.md) | the requirements, the owner's decisions | everything below on what the editor must do |
-| [FORMAT.md](FORMAT.md) | the map format, final | everything below on what a map stores |
+| [MAP-FORMAT.md](../../formats/MAP-FORMAT.md) | the map format, final | everything below on what a map stores |
 | [UI.md](UI.md) | the interface specification: layouts, controls, keys, states, wording | RULES, mockup and research on the interface |
 | [RULES.md](RULES.md) | rule vocabulary: sentences, catalogue, pickers, recipes, computer plan | mockup, research |
 | [GLOSSARY.md](GLOSSARY.md) | interface words | UI, RULES and mockup on words |
@@ -266,7 +266,7 @@ commits on `main` in those 30 days: `app/src/i18n/catalogs` 276, `sim/src/save` 
 - **The format switch never leaves the branch red.** M1 switches one document at a time, converter,
   loader, consumers and fixtures together (M1-04a to M1-04c, M1-05, M1-06a and M1-06b), so every
   intermediate tip loads and plays every map. Game code keeps its in-memory world-build inputs; the
-  world build lowers v1 ids and names to the numeric program the sim runs today, which FORMAT.md
+  world build lowers v1 ids and names to the numeric program the sim runs today, which MAP-FORMAT.md
   names as its principle.
 - **Version numbers.** `IR_VERSION`, `SAVE_FORMAT_VERSION` (now 215), the installed-map record version
   (3), the desktop manifest version (2) and the room envelope version (4) collide with `main` on every
@@ -281,7 +281,7 @@ Each milestone ends in a state the owner can look at in a preview.
 
 | Milestone | The owner sees |
 | --- | --- |
-| M0 Spikes and sign-off | measured answers to the risks below; the spike outcomes that can change the format written into FORMAT.md; each stage's design signed off |
+| M0 Spikes and sign-off | measured answers to the risks below; the spike outcomes that can change the format written into MAP-FORMAT.md; each stage's design signed off |
 | M1 Format v1 and import | every map loads, looks and plays as before on the new documents; the list of maps whose outcomes changed |
 | M2 Editor opens any map read-only | menu button, editor route drawing any map through the game's renderer with weather, shell, undo, save into the game's list |
 | M3 Terrain | painting ground, height, water, tint and roads with incremental redraw on a 650 x 650 map; weather areas; region tools; resize |
@@ -307,7 +307,7 @@ make two packages unsafe to run at the same time. Only the integrator edits the 
 | M0-S5 | Continents and roads: changed outcomes | small | - | - | yes | done |
 | M0-S6 | Library writes at size | small | - | - | yes | done |
 | M0-S7 | Briefing assets and Opus in the browser | small | - | - | yes | done |
-| M0-D1 | Spike outcomes into FORMAT.md | small | S1, S4, S5, S7 (each part when its spike reports) | FORMAT.md | no | every part written; owner's confirmation of the choices open |
+| M0-D1 | Spike outcomes into MAP-FORMAT.md | small | S1, S4, S5, S7 (each part when its spike reports) | MAP-FORMAT.md | no | every part written; owner's confirmation of the choices open |
 | M0-D2 | Shell, Terrain, Rules and Check sign-off | small | - | UI.md, mockup files | yes | done |
 | M1-01 | Lane codec and the format contracts | small | - | `packages/data/AGENTS.md`, root `AGENTS.md` | yes | done |
 | M1-02 | Baseline dump and equivalence check | small | - | - | yes | done |
@@ -425,22 +425,22 @@ A spike measures and decides. It lands code only when that code becomes the star
 that depends on it; otherwise its probe stays in the ignored `bench-out/<spike id>/`. Its numbers and
 decision go into its report; the thresholds are under "Risks and spikes".
 
-#### M0-D1 Spike outcomes into FORMAT.md (small, design, owner review)
+#### M0-D1 Spike outcomes into MAP-FORMAT.md (small, design, owner review)
 Goal: the format is closed except where a spike can still change it. This package writes each such
-outcome into FORMAT.md, closes its unknown, and asks the owner where a choice is the owner's.
+outcome into MAP-FORMAT.md, closes its unknown, and asks the owner where a choice is the owner's.
 - Parts, each landing when its spike reports: S1 (the material lane's vocabulary, U4; whether the
   ground-kind table enters the IR); S4 (raw-line and drop counts, U5, U11, the R56/R66 spelling);
   S5 (the owner accepts the list of maps whose outcomes change, or keeps continents baked, U3; the
   roads count and meaning, U6); S7 (the asset caps in "Assets", U7, U8).
 - Also for the owner: whether a translation stores the source text it was written for, which UI.md's
-  „do sprawdzenia” tag would need to survive a reload (FORMAT.md's strings document has no such
+  „do sprawdzenia” tag would need to survive a reload (MAP-FORMAT.md's strings document has no such
   field today).
-- Verify: owner review of the changed FORMAT.md sections; `npm run check:docs`.
+- Verify: owner review of the changed MAP-FORMAT.md sections; `npm run check:docs`.
 
 ## M1 Format v1 and import
 
 The owner sees every map load, look and play as before. Converters write v1 directly and never
-go through a migration chain (FORMAT.md "Import of original maps").
+go through a migration chain (MAP-FORMAT.md "Import of original maps").
 
 ## M2 Editor opens any map read-only
 
@@ -470,7 +470,7 @@ report to the owner. No merge without the owner's go.
   API's stored conversions keep the old labels; the final rebase must end with an `IR_VERSION` above
   both `main`'s and this branch's and a fresh content build.
 - From M10-05: the document moves of "Definition of done" are this package's, in one commit after the
-  v1 fixture landed: FORMAT.md becomes `docs/formats/MAP-FORMAT.md` (without "Unknowns", "Choices" and
+  v1 fixture landed: MAP-FORMAT.md becomes `docs/formats/MAP-FORMAT.md` (without "Unknowns", "Choices" and
   the engine work list), with every path that cites it corrected in code comments, MAP-FOLDER.md, the
   data contract and DATA-FORMAT.md. Before `research/` and this file leave the tree, move the facts
   public files point at: `derived-lanes.md` (the editor contract, `transition-rule.ts`),
@@ -509,7 +509,7 @@ report to the owner. No merge without the owner's go.
 - First download: M2-10's check passes.
 - Words: every string in all seven languages; Knowledge articles and pack help text agree with every
   changed mechanic, each updated in the commit that changed it.
-- Documents: FORMAT.md's final content becomes `docs/formats/MAP-FORMAT.md` without its "Choices"
+- Documents: MAP-FORMAT.md's final content becomes `docs/formats/MAP-FORMAT.md` without its "Choices"
   table and unknowns; this file, the spikes' notes and finished research leave the tree in the merge
   (history keeps them), as the owner decides; deferred work goes through the owner's ticket process.
 - The owner has reviewed every stage in a preview, and gives the go for the fast-forward.
@@ -580,7 +580,7 @@ Ranked by how likely they are to sink the branch.
    1 of 5,069 AI lines, 2 pairs of maps share a `mapguid`, 1 `objectId` number holds houses and
    animals. The format changed where the corpus did not fit: a missing `description` is text 0 (60
    maps differed otherwise), empty records for 63 references on 26 maps, building level from 0,
-   fight tracks as numbers, `noFirstSeenMessage` as a pair (FORMAT.md, U5 and U11 closed).
+   fight tracks as numbers, `noFirstSeenMessage` as a pair (MAP-FORMAT.md, U5 and U11 closed).
 6. **Continents and roads change outcomes on original maps.** The original's continent lane is
    stale on several maps; roads were never imported. Spike M0-S5 gives the owner the list; if many
    maps change, the lane stays baked (an option below). Result: continents labelled at load, roads

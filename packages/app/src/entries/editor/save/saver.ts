@@ -44,7 +44,7 @@ export interface MapSaverDeps {
   /** The title a copy of a map titled `title` takes among the listed maps; null keeps the title. */
   readonly copyTitle: (title: MetaDocument['title']) => Promise<MetaDocument['title'] | null>;
   /** The intended marks a save keeps of the map's: a mark whose warning no longer fires is dropped
-   *  (FORMAT.md "Meta document"). Without it every mark stays. */
+   *  (MAP-FORMAT.md "Meta document"). Without it every mark stays. */
   readonly keptMarks?: (intended: MetaDocument['intended']) => MetaDocument['intended'];
 }
 

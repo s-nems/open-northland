@@ -26,18 +26,18 @@ export interface BlankMapMaker {
   readonly kind: MapKind;
 }
 
-/** The ending each kind of new map starts with (FORMAT.md "Meta document"). */
+/** The ending each kind of new map starts with (MAP-FORMAT.md "Meta document"). */
 const KIND_ENDING: Readonly<Record<MapKind, MetaDocument['ending']['choice']>> = {
   skirmish: 'eliminate',
   scenario: 'ownRules',
 };
 
-/** The first folder of a new script (FORMAT.md "Script document"). */
+/** The first folder of a new script (MAP-FORMAT.md "Script document"). */
 const FIRST_FOLDER = 'f1';
 
 /**
  * A new map of `size` cells and one ground, its main map a {@link blankScope}. Its kind writes
- * FORMAT.md's defaults: a skirmish an empty lobby table, „Ostatni na mapie” and both user lists; a
+ * MAP-FORMAT.md's defaults: a skirmish an empty lobby table, „Ostatni na mapie” and both user lists; a
  * scenario „Własne reguły” and the single-player list. Throws as {@link blankScope} does.
  */
 export function blankMap(
@@ -79,7 +79,7 @@ export interface BlankScopePlace {
 }
 
 /**
- * The four documents of a blank main map or sub-map of `size` cells (FORMAT.md "Terrain document"):
+ * The four documents of a blank main map or sub-map of `size` cells (MAP-FORMAT.md "Terrain document"):
  * every vertex holds the material `ground` and both triangles of each cell its pattern there, as a
  * stroke bakes it, so no transition lies anywhere; it stands flat at height 0, untinted, with nothing on
  * it. Its script holds no seat and one empty folder, its texts and briefing nothing. Throws a

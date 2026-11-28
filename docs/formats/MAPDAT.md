@@ -86,7 +86,7 @@ still holds fish (4,711 in all). The pipeline reads the records before the slot 
 populated ones in slot order, validates their half-cell coordinates against the map's dimensions,
 and drops the stored continent: on 18 of the pack's maps some records name another water than the one
 under them, so a swarm takes its water from the continent the loader computes at its node
-([FORMAT.md](../design/map-editor/FORMAT.md) "Stored and computed lanes").
+([MAP-FORMAT.md](MAP-FORMAT.md) "Stored and computed lanes").
 
 The loader also exposes per-lane dimensions and dictionaries needed to resolve numeric ids.
 

@@ -8,9 +8,9 @@ const MAX_PICTURE_BYTES = 2 * MIB;
 /** The longest side of a picture, in px. */
 export const MAX_PICTURE_SIDE = 1024;
 const MAX_RECORDING_BYTES = MIB + MIB / 2;
-/** Every recording is mono (FORMAT.md "Assets"). */
+/** Every recording is mono (MAP-FORMAT.md "Assets"). */
 export const RECORDING_CHANNELS = 1;
-/** Every recording's bit rate (FORMAT.md "Recording conversion"). */
+/** Every recording's bit rate (MAP-FORMAT.md "Recording conversion"). */
 export const RECORDING_BITRATE = 32_000;
 const BITS_PER_BYTE = 8;
 /** The longest recording the cap holds at that rate, about 393 s. */

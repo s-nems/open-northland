@@ -27,7 +27,7 @@ import { canonicalScript } from '../../support/canonical-script.js';
 const layout = (script: ScriptDocument) =>
   script.folders.map((folder) => [folder.id, ...folder.rules.map((rule) => rule.id)]);
 
-/** The longest label the format admits (FORMAT.md "Script document"). */
+/** The longest label the format admits (MAP-FORMAT.md "Script document"). */
 const LONGEST_LABEL = 256;
 const TOO_LONG_NAME = 'x'.repeat(LONGEST_LABEL + 1);
 const won: ResultLine = { op: 'MissionWon', player: 0 };

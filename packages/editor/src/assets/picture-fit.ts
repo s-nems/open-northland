@@ -11,7 +11,7 @@ export interface FittedPicture extends PictureSides {
   readonly png: Uint8Array;
 }
 
-/** While its PNG exceeds the cap, a picture's longer side steps down by a quarter (FORMAT.md
+/** While its PNG exceeds the cap, a picture's longer side steps down by a quarter (MAP-FORMAT.md
  *  "Picture conversion"). */
 const STEP_DOWN = 3 / 4;
 

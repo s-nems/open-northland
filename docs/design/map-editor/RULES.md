@@ -32,10 +32,10 @@ its labels, and search matches "misja", "mission", "trigger" and "wyzwalacz".
 | Księga misji | Mission book | `missionBook.tabsLabel` |
 | Odprawa | Briefing | `missionBook.noBriefing`; alias: cutscene, `PlayCutscene` |
 | Gracz 0 to 15 | Player 0 to 15 | the script numbers of the sim's 16 seats (SPEC "Naming"); the word "gracz" as in `tradeForeignHouse` |
-| Dzikie / Wszyscy gracze | Wild / Every player | script player 20, only where the opcode reads it so (FORMAT.md "Identifiers": `'wild'`, `'every'`) |
+| Dzikie / Wszyscy gracze | Wild / Every player | script player 20, only where the opcode reads it so (MAP-FORMAT.md "Identifiers": `'wild'`, `'every'`) |
 | Grupa | Group | SPEC "Rules"; alias: mission object id, etykieta, tag; the number |
 | Punkt, Obszar | Point, Area | SPEC "Rules"; alias: the coordinates |
-| Hex | Hex | Knowledge distances ("Zwiadowca widzi na 12 hexów"); one step between neighbouring script nodes (FORMAT.md units) |
+| Hex | Hex | Knowledge distances ("Zwiadowca widzi na 12 hexów"); one step between neighbouring script nodes (MAP-FORMAT.md units) |
 | Stosunek: przyjazny, neutralny, wrogi | Attitude: friendly, neutral, hostile | `diplomacyWindow.attitude`, `diplomacyStances` |
 | Trybut | Tribute | `diplomacyWindow.tributes`, `tribute` |
 | Odkrycie | Discovery | `technologyRequires` "Wymagane odkrycia"; the Enable opcodes read „dostaje odkrycie” |
@@ -107,7 +107,7 @@ shows the picked value in its place. `[...]` is a part shown only when it is set
 | `{point}` | a named point (Punkt); its coordinates are script nodes | the name in quotes | 16, 17 |
 | `{area}` | a named area (Obszar): a point and a range in hexes, a hexagon | the name in quotes | 16, 17, 9 |
 | `{square}` | a named square (Kwadrat): a point and a half side in hexes, a place of its own kind (weather only) | the name in quotes | 16, 17, 9 |
-| `{people}`, `{vehicles}`, `{houses}`, `{animals}` | a named group of the slot's kind (FORMAT.md groups `people`, `vehicles`, `buildings`, `animals`); the mission object id stays hidden; or „wszyscy bez grupy”, below | the name in quotes; „wszyscy bez grupy” unquoted with its number, „z grupy 0 (wszyscy bez grupy, u wszystkich graczy)” | 10, 12, 14 |
+| `{people}`, `{vehicles}`, `{houses}`, `{animals}` | a named group of the slot's kind (MAP-FORMAT.md groups `people`, `vehicles`, `buildings`, `animals`); the mission object id stays hidden; or „wszyscy bez grupy”, below | the name in quotes; „wszyscy bez grupy” unquoted with its number, „z grupy 0 (wszyscy bez grupy, u wszystkich graczy)” | 10, 12, 14 |
 | `{rule}` | another rule | its name in quotes | 21 |
 | `{tribute}` | a named tribute; the editor assigns the slot 0 to 39 | the name in quotes | 28 |
 | `{attitude}` | friendly, neutral, hostile | the diplomacy window's adjective | 25 |
@@ -127,7 +127,7 @@ In the tables below `[...]` marks an optional part, shown only when set, or, bes
 words the sentence uses when the slot is off: „zablokuj [odblokuj]” reads „zablokuj” when on and
 „odblokuj” when off. The Slots column says which: an `on/off` slot takes the second reading.
 
-An optional part stores its neutral value while unset (FORMAT.md "Typed lines"): a group part
+An optional part stores its neutral value while unset (MAP-FORMAT.md "Typed lines"): a group part
 `'untagged'` (`BuildHumans`: `'keep'`), a tribe part the seat's own tribe, a behaviour part 0, a size
 part 1 (size 0 clears the point), the owner of `SetAnimal` `'wild'` and its age `adult_animal`, a
 marker ring's step 1, an info line's second number 0. The sentence hides a part holding its neutral
@@ -306,7 +306,7 @@ one the game draws over a figure a script singled out ("nosi nad nią znacznik")
 | R16 | `ExploreArea` | player, area | 1412 | C | reveal area {area} [the whole map] to player {player} | odkryj graczowi {player} obszar {area} [całą mapę] |
 
 The land of a point (G49, G23, R98) is the continent the game computes from the terrain at load
-(FORMAT.md "Stored and computed lanes"), so a map made in the editor needs no stored continent lane.
+(MAP-FORMAT.md "Stored and computed lanes"), so a map made in the editor needs no stored continent lane.
 
 `MoveUnitsInArea` writes its second point as two generic tokens (`index`, `extra`); the editor treats
 them as one `{point}`. `ExploreArea` with any zero in point or range reveals the whole map; the UI offers
@@ -523,7 +523,7 @@ Each concept below names the trap and how the UI handles it.
 | --- | --- | --- |
 | Rule state | `active` 0/1 at load; cleared on firing; `ActivateMission` sets it | "Włączona na starcie" checkbox in the rule header. At play: Wyłączona, Czeka, Zadziałała |
 | Raz / Powtarzaj | the active flag clears before the actions run; 617 corpus rules switch themselves on again (`ActivateMission` of their own index) | The "Raz / Powtarzaj" switch, "Raz" by default. "Powtarzaj" writes the self-activation as the rule's last action and hides it; the editor recognises that shape in existing maps and leaves a self-activation elsewhere as an ordinary line |
-| Pause of a repeating rule | conditions are levels, so a repeating rule without a time condition fires at every check while they hold | A repeating rule has one interval, its time condition. A rule with a time condition repeats at it („Co 10 min:”) and gets no pause. Only a rule without one gets the pause when it is switched to „Powtarzaj”: the last line of Warunki, „nie częściej niż co [1 min]”, stored as an ordinary `TimeGone` condition that stays last (FORMAT.md "Interval and pause": a last `TimeGone` that is not the only condition is the pause; UI.md "Opened rule"). Removing the pause, or an existing repeating rule without a time condition, reads „Powtarzaj co 3 s, dopóki warunki są spełnione.” and carries a warning. A time paces the repeats only where every condition must hold; under the other choices a repeating rule reads the same way |
+| Pause of a repeating rule | conditions are levels, so a repeating rule without a time condition fires at every check while they hold | A repeating rule has one interval, its time condition. A rule with a time condition repeats at it („Co 10 min:”) and gets no pause. Only a rule without one gets the pause when it is switched to „Powtarzaj”: the last line of Warunki, „nie częściej niż co [1 min]”, stored as an ordinary `TimeGone` condition that stays last (MAP-FORMAT.md "Interval and pause": a last `TimeGone` that is not the only condition is the pause; UI.md "Opened rule"). Removing the pause, or an existing repeating rule without a time condition, reads „Powtarzaj co 3 s, dopóki warunki są spełnione.” and carries a warning. A time paces the repeats only where every condition must hold; under the other choices a repeating rule reads the same way |
 | Rule clock | `TimeGone` counts from the activation tick; a never-activated rule holds clock 0 | „Po 10 min gry” for a rule on at start that nothing switches on again; „minęło 10 min, odkąd tę regułę włączono” otherwise; „co 10 min” in a repeating rule |
 | Check cadence | a pass every 36 ticks (3 s) plus one at load | Times shown with their units („10 min”, „1 min 30 s”); a hint that the game acts within 3 seconds of the time |
 | How many must hold | `successfullif` 0 all, 1 any, 2 at least half, 3 none; other values never | A select with UI.md's four labels („wszystkie warunki naraz”, „którykolwiek z warunków”, „co najmniej połowa warunków”, „żaden z warunków”) that also changes the joiner: „i”, „lub”. Corpus: 6,350 all, 628 any, 244 none, 12 half. The pause condition works as a pause only under "wszystkie"; under the others the check list warns |
@@ -620,7 +620,7 @@ the check list's blocking heading, and the draft carries it as its reason.
 Map interaction is needed for point, area, square, land, ranges between groups, and group picking. A
 selected rule draws all its places on the map at once, labelled with their names.
 
-**Tributes and signals.** Both are named objects of the script document (FORMAT.md `tributes`,
+**Tributes and signals.** Both are named objects of the script document (MAP-FORMAT.md `tributes`,
 `signals`): a name and a slot the editor assigns. The tribute form, opened from the slot picker or the
 „Trybuty i sygnały” list of the Reguły stage (UI.md "Reguły"), edits the name and lists the lines that
 use the tribute; its payer, receiver, text and goods are the `CreateTribute` and `AddTributeGoods` lines
@@ -780,7 +780,7 @@ UI calls it "waga" and shows the resulting share in a preview. A seat with no ta
 The bridge between the two tabs is the signal: a rule's "nadaj sygnał" action and an AI `OnExternal`
 condition name the same thing. The UI makes the signal a named object shared by both, so the author
 never types slot numbers. An `OnExternal` condition receives the signal whose slot equals its own slot
-(FORMAT.md "Computer seats"), so picking a signal in that condition moves the condition to the
+(MAP-FORMAT.md "Computer seats"), so picking a signal in that condition moves the condition to the
 signal's slot and rewrites every reference to it in the seat's plan; a condition already at that slot
 moves to the lowest free slot the same way, in the same undo step.
 
@@ -820,7 +820,7 @@ picked on the map from the form.
 **Demobilized start.** One checkbox: "computer-run seats start with civilians instead of soldiers".
 
 **Mode.** "This map is a mode of": a picker that lists the game's maps by title, each with its id in
-small type, and stores the id (FORMAT.md `listing.mode.of`), plus the mode's name and one line about it
+small type, and stores the id (MAP-FORMAT.md `listing.mode.of`), plus the mode's name and one line about it
 as inline texts. Listed with the other add-ons and off until the author switches it on (UI.md "Dodatki").
 
 Room defaults are not a form here: ore yield, the one room setting a map presets, sits in the Players
@@ -852,12 +852,12 @@ Today's content has a median of 26 rules per map and a largest of 526 (Walhalla)
 - **Duplicate.** Copies a rule or a folder; references inside the copy that point into the copied set
   are rewired to the copies.
 - **Pomiń w grze.** A per-rule switch for trying a map without a rule. It is stored on the rule
-  (FORMAT.md `Rule.skip`) and kept on export; the world build lowers the rule to an empty one, so no
+  (MAP-FORMAT.md `Rule.skip`) and kept on export; the world build lowers the rule to an empty one, so no
   index or reference moves (SPEC "Rules").
 - **Bulk edit.** Over a selection: move to a folder, set "Włączona na starcie", change a seat in every
   slot (seat 3 to seat 4), shift a time by an amount, replace a group or a place.
 - **Delete with references.** The dialog lists every line that names the rule. The author chooses to
-  remove those lines too, or to keep them with an empty rule field (`null`, FORMAT.md "Typed lines"),
+  remove those lines too, or to keep them with an empty rule field (`null`, MAP-FORMAT.md "Typed lines"),
   which the problem list shows as blocking play. Because
   rules have stable identifiers (SPEC "Map format"), deleting or moving a rule never shifts another
   rule's references; positions are written only when the game's format needs them.

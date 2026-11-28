@@ -18,7 +18,7 @@ export type SubMapRefusal = 'full' | IdRefusal;
 
 export type AddedSubMap = { readonly subMap: SubMapId } | { readonly refused: SubMapRefusal };
 
-/** The prefix of a sub-map's id (FORMAT.md "Identifiers"). */
+/** The prefix of a sub-map's id (MAP-FORMAT.md "Identifiers"). */
 const SUB_MAP_PREFIX = 's';
 
 /** The id the map's next sub-map takes, or why the map takes none. */

@@ -1,13 +1,11 @@
-# Map format specification
+# Map format
 
-The documents a map consists of, as the game loads them and the editor saves them. [SPEC.md](SPEC.md)
-holds the decisions this file implements and wins any disagreement. [RULES.md](RULES.md) holds the
-rule vocabulary and [GLOSSARY.md](GLOSSARY.md) the interface words.
+The documents a map consists of, as the game loads them and the editor saves them. The editor's
+[RULES.md](../design/map-editor/RULES.md) holds the rule vocabulary, and its
+[UI.md](../design/map-editor/UI.md) the interface the sections below name.
 
 ## Status and scope
 
-- Decided: everything below except the "Unknowns"; choices made where SPEC.md is silent are listed
-  at the end.
 - `MAP_FORMAT_VERSION` is one integer shared by every document of a map. It lives in
   `packages/data/src/map-format/version.ts`, beside the format schemas in
   `packages/data/src/map-format/`, and is independent of `IR_VERSION`. It starts at 1. Until the first
@@ -182,7 +180,7 @@ saves such a map, which the game then lists as a draft with that reason. The exc
 fields `ending.folder`, `intended[].subject` and `listing.mode.of`, which only warn.
 
 Seat values beyond the seat range have named forms, all script player 20
-([MISSIONS.md](../../formats/MISSIONS.md)):
+([MISSIONS.md](MISSIONS.md)):
 
 - `'wild'`: every `player` and `otherPlayer` field of a typed line takes it, except the `player` field
   of the `Info*` results, which takes `'every'` in its place. The game reads it as the owner of wild
@@ -267,7 +265,7 @@ interface TerrainDocument {
   the patterns, as the importer does: a vertex stores the highest-priority material among the six
   triangles that touch it.
 - `fish`: at most 500 entries, `count` 1..30, the node inside the lattice. A swarm references no
-  continent: the loader labels it with the computed continent at its node.
+  continent: it belongs to the water of the computed continent at its node.
 - `roads`: there is one road, so the lane is the set of its nodes and nothing else. The road has
   two texture variants (the transitions `overlay road 1` and `overlay road 2`); neither the document
   nor the simulation's road network carries one, and the renderer draws every road node with the
@@ -281,8 +279,8 @@ interface TerrainDocument {
   fall into 30 materials this way, each pattern into one. A triangle takes the lowest-priority
   material of its three corner vertices, so the lane, read through that rule, gives the ground the
   editor bakes. Priority is that of the material's ground kind, with `plaster` and `lava` below every
-  kind and void (`misc`) lowest ([research/derived-lanes.md](research/derived-lanes.md) holds the
-  list and what it rests on). A material of a kind the list leaves out (`road all`, `house all`)
+  kind and void (`misc`) lowest ([MAP-GROUND.md](MAP-GROUND.md) "Priority" holds the list and what
+  it rests on). A material of a kind the list leaves out (`road all`, `house all`)
   ranks with `plaster` and `lava`, and materials of one rank keep the order their first patterns have
   in the content. The editor's „Podłoże” palette offers 22 of the 30: the 21 land
   materials and void (`misc`); „Woda” writes `water shallow` and `water 2x2`. The six others
@@ -307,8 +305,8 @@ interface TerrainDocument {
   A `roughness` exception rests on the triangles that touch its node: a stroke that rewrites the
   pattern of one of them drops the exception, and the node takes the rule's value. Any other
   `roughness` exception keeps its value and leaves the lane only where the stroke made the rule give
-  that value ("Canonical form").
-  M0-S1 found no seam between recomputed and imported ground.
+  that value ("Canonical form"). Recomputed ground shows no seam against imported ground
+  ([MAP-GROUND.md](MAP-GROUND.md) "What recomputing looked like").
 - "Popraw pole" writes one cell's `transitions` values: its 12 variants are the six corner masks
   (`pair` 0..5) of the two records the transition rule offers for the cell's ground kinds, applied to
   layer 1 of both triangles. The kind is the one the rule lays in layer 1 as the ground stands, triangle
@@ -320,12 +318,12 @@ interface TerrainDocument {
 
 ### Stored and computed lanes
 
-| Lane | Kind | Rule, as behavior | Measured ([research/derived-lanes.md](research/derived-lanes.md)): on 130 owned `map.dat` files, or on the 179 content maps where stated |
+| Lane | Kind | Rule, as behavior | Measured: on 130 owned `map.dat` files, or on the 179 content maps where stated |
 | --- | --- | --- | --- |
 | ground, transitions, objects, elevation, tints, roads, fish | stored | authored or baked by the editor around each change | |
-| continents (`lmco`) | computed at load, never stored | flood fill over nodes typed land, water or void by their touching triangles; neighbouring nodes of one type join, without the edge rule and without the map frame; a region under 20 nodes is void (0); regions are numbered from 1 in row-major order of their first node; each fish swarm takes the label at its node | 179 content maps: same partition up to renumbering on 151, at least 98.97% of nodes on the rest; the original ids match on 91, and no reader needs them. No continent goal answers differently; fishing changes on 18 maps (U3) |
-| brightness (`embr`) | computed at load, then `shade` exceptions overwrite | with `h` the cell's height, `b` the height two rows below it, `c` the height west of that and `w` the height west of its south-west neighbour, `d = 3 · (h − c) + b − w` and `s = 127 + trunc(3d / 2)`, `trunc` rounding toward zero. The shade is `200 + trunc((s − 200) / 4)` when `s` is above 200, `60 − trunc((60 − s) / 4)` when it is below 60, `s` otherwise, then clamped to 4..255. A cell is 0 when a triangle at its vertex is of logic type 0 or off the map, or a height it reads is off the map: the border and the map's edge fade to black | 179 content maps: every cell, no exception (U1). Exact on 129 of the 130 owned files; the last differs in 983 cells of 15 rows above its bottom edge |
-| roughness (`lmpr`) | computed at load from the continents, then `roughness` exceptions overwrite | 0 where no continent is (void, and land or water regions under 20 nodes); 1 on a road node; otherwise the floor of the mean `moveresistance` (`trianglepatterntypes`) over the touching triangles of the node's own kind, the walkable ones on land and the water ones on water. A pattern the content lacks counts as land of `moveresistance` 0. The values come from the pack's ground tables (each pattern's logic type, each logic type's walk, water and `moveresistance` fields) | 179 content maps: 29,513,975 of 29,515,512 nodes, exact on 148; 1,537 exceptions on 31 maps (U2) |
+| continents (`lmco`) | computed at load, never stored | flood fill over nodes typed land, water or void by their touching triangles; neighbouring nodes of one type join, without the edge rule and without the map frame; a region under 20 nodes is void (0); regions are numbered from 1 in row-major order of their first node; each fish swarm belongs to the continent at its node | 179 content maps: same partition up to renumbering on 151, at least 98.97% of nodes on the rest; the original ids match on 91, and no reader needs them. No continent goal answers differently. Fishing changes on 18 maps: 408 swarms holding 9,725 fish store a continent number in the original fish table that differs from the lane at their node, so no fisher reaches them in the original; here they are fishable, and on 7 of the maps the pairs of swarms that feed each other change too |
+| brightness (`embr`) | computed at load, then `shade` exceptions overwrite | with `h` the cell's height, `b` the height two rows below it, `c` the height west of that and `w` the height west of its south-west neighbour, `d = 3 · (h − c) + b − w` and `s = 127 + trunc(3d / 2)`, `trunc` rounding toward zero. The shade is `200 + trunc((s − 200) / 4)` when `s` is above 200, `60 − trunc((60 − s) / 4)` when it is below 60, `s` otherwise, then clamped to 4..255. A cell is 0 when a triangle at its vertex is of logic type 0 or off the map, or a height it reads is off the map: the border and the map's edge fade to black | 179 content maps: every cell, no exception. Exact on 129 of the 130 owned files; the last differs in 983 cells of 15 rows above its bottom edge |
+| roughness (`lmpr`) | computed at load from the continents, then `roughness` exceptions overwrite | 0 where no continent is (void, and land or water regions under 20 nodes); 1 on a road node; otherwise the floor of the mean `moveresistance` (`trianglepatterntypes`) over the touching triangles of the node's own kind, the walkable ones on land and the water ones on water. A pattern the content lacks counts as land of `moveresistance` 0. The values come from the pack's ground tables (each pattern's logic type, each logic type's walk, water and `moveresistance` fields) | 179 content maps: 29,513,975 of 29,515,512 nodes, exact on 148; 1,537 exceptions on 31 maps |
 | road presence (`lmro`) | computed, as the `roads` set itself | set where `roads` lists the node; the roughness rule reads it and no lane is built | exact on 130, and on the 180 files of the data pack |
 | `typeIds`, `shore` (`lmms`) | dropped | no reader: collision builds its own grid from ground and objects (`packages/app/src/content/map/collision.ts:184`), and nothing reads `shore` | |
 
@@ -333,8 +331,8 @@ Ground and transitions are stored, and the editor bakes them from `materials` ar
 triangle's pattern from its material and the cell's position, its transitions from the ground kinds of
 the triangles around its three corners, highest priority first, in at most two layers. These rules are
 editor behavior, not part of the format: a map's stored values are what the game draws, whatever rule
-wrote them. [research/derived-lanes.md](research/derived-lanes.md) states them and how far they
-reproduce the 179 maps (98.62% of the land triangles that carry or should carry an overlay).
+wrote them. [MAP-GROUND.md](MAP-GROUND.md) states them and how far they reproduce the 179 maps
+(98.62% of the land triangles that carry or should carry an overlay).
 
 The game reads continents and roughness in the simulation, so their rules are integer-only and
 deterministic: no floats, no `Math.random`, no iteration order that depends on a hash map. Brightness
@@ -512,7 +510,7 @@ type Family =
   holds both houses and animals becomes a `buildings` group and a rule slot that reads it as animals
   warns (one corpus number: a placed house and five cattle a rule spawns).
 - `'untagged'` (group 0) names every person, vehicle, building or animal never given a group, of every
-  player ([MISSIONS.md](../../formats/MISSIONS.md) "Mission object ids"); the line's own player field
+  player ([MISSIONS.md](MISSIONS.md) "Mission object ids"); the line's own player field
   does not narrow it.
 - `seat: 'wild'` on a building or person keeps a converted placement owned by player 20; the editor
   places buildings and people only for listed seats.
@@ -650,7 +648,7 @@ Some opcodes use a generic kind for something else. Their stored fields are rena
 | `MoveUnitsInArea` | `index`, `extra` | `destination`: point id |
 | `ChangeMissionIdOfVehicles` | `index` | `toVehicles`: a `vehicles` group id, or `'untagged'` (lowered 0), which takes the vehicles out of their group |
 | `SetHouseBehaviourFlag` | `index` | `bit`: 0..31 |
-| `InfoClear`, `InfoShowString`, `InfoCount*` | `index`, `extra` | `line`: 0..4; `second`: the formatter's second argument after the live count, printed where the text has a second `%d` ([MISSIONS.md](../../formats/MISSIONS.md) "On-screen info lines") |
+| `InfoClear`, `InfoShowString`, `InfoCount*` | `index`, `extra` | `line`: 0..4; `second`: the formatter's second argument after the live count, printed where the text has a second `%d` ([MISSIONS.md](MISSIONS.md) "On-screen info lines") |
 | `SetMapAreaMarker`, `SetMapAreaMarkerMagic`; `SetHouseOverlayState` | `index`; `extra` | `step`; `slot` (overlay slot) |
 | `SetWeather` | `point` + `range`, `flag`, `amount` | `square`: a square place, its `half` the lowered range; `snow`: boolean; `density`: the game multiplies it by 100 and clamps to 10000, so the editor offers 0..100 |
 | `SetLandscape`; `1 Open/0 CloseWallGate` | `flag` | `force`; `open` |
@@ -838,7 +836,7 @@ type Instant = string;                               // UTC, YYYY-MM-DDTHH:MM:SS
   no map default.
 - Not stored, because the game derives it: player count, seats and teams, map size, the languages a
   map has texts in, the minimap, the fingerprint, and whether a converted map may travel (its listing
-  row carries that, see "Engine work" item 15).
+  row carries that).
 
 ## Strings document
 
@@ -915,13 +913,13 @@ interface Asset {
   listed file that is missing or whose SHA-256 does not start with its id, and ignores unlisted
   files. An installed map's recordings are also read before anything decodes them: one whose
   OpusHead is not mono of mapping family 0, or whose packets (RFC 6716 TOC bytes, never granule
-  positions) last longer than the cap holds plus one packet, is refused. Measured against the corpus in
-  [research/briefing-assets.md](research/briefing-assets.md): with recordings at 32 kbit/s every map
-  fits, the largest (`straznicypolnocy`, 104 MiB of WAV with its sub-maps) at 18.98 MiB.
+  positions) last longer than the cap holds plus one packet, is refused. Measured against the corpus:
+  with recordings at 32 kbit/s every map fits, the largest (`straznicypolnocy`, 104 MiB of WAV with
+  its sub-maps) at 18.98 MiB.
 - `meta.picture`, page `picture` and `voice` blocks and converted pages reference assets. An asset
   nothing references warns and the editor drops it on save.
 - The room sends a joining player the five documents of the main map and its assets in one gzip
-  envelope within the 32 MiB relay limit ([NETWORK.md](../../NETWORK.md) "Maps" holds its layout and
+  envelope within the 32 MiB relay limit ([NETWORK.md](../NETWORK.md) "Maps" holds its layout and
   bounds). It never sends sub-map documents: sub-maps are single-player only, and the game refuses
   sub-mission transitions in a network world. When the whole envelope does not fit, it sends the
   documents without assets and the joiner plays without pictures and recordings: the book draws
@@ -929,10 +927,10 @@ interface Asset {
   travel as binary after the documents, and gzip cannot shrink them, so the gzip is the documents'
   gzip plus the assets' raw size: the largest corpus map's documents with 24 MiB of assets measured
   25.07 MiB of gzip, inside the limit with 6.9 MiB to spare; a 1000 x 1000 map's documents (about 5.8 MiB of gzip) bring it to
-  about 29.9 MiB (computed) ([research/briefing-assets.md](research/briefing-assets.md)).
+  about 29.9 MiB (computed).
 - A delivered asset passes the checks an installed one passes before it is stored or shown; its id,
   the start of its SHA-256, is how the joiner knows it is the file the host's meta document lists, and
-  any file that fails refuses the whole delivery ([NETWORK.md](../../NETWORK.md) "Maps").
+  any file that fails refuses the whole delivery ([NETWORK.md](../NETWORK.md) "Maps").
 
 ### Recording conversion
 
@@ -1001,9 +999,9 @@ shapes. Everything after that is today's code: `mapScriptWorld` and `resolveMiss
    `debuginfo` and `description` its fields could not hold; its `successfullif` is not lowered,
    since the rule holds a condition in its place.
 5. **Terrain**: decode the lanes, compute continents, brightness and roughness, apply the exceptions,
-   label each fish swarm with the continent at its node. Lay the `roads` nodes a walker can stand
-   on into the sim's road network before the first tick ("Engine work" item 20); any other node stays
-   in the document and is not laid.
+   place each fish swarm, which takes the water of the continent at its node. Lay the `roads` nodes
+   a walker can stand on into the sim's road network before the first tick; any other node stays in
+   the document and is not laid.
 6. **Texts, pages, modules**: `t<n>` becomes string id `n`, `pg<n>` cutscene `n`. An editor page is
    rendered for the reader's language into `HypertextBlock`s (`lowerPage`), each voice block into a
    callback whose clip is numbered on from the largest clip any converted page names, page by page in
@@ -1281,9 +1279,9 @@ form everywhere; no reader finishes a conversion another one started.
   `result` line is not expanded, so the 28 `SetDiplomacy` lines of one map that write
   `#DIPLOMACY_STATE_FRIEND` or `#DIPLOMACY_STATE_ENEMY` stay raw and do nothing, as today; how the
   original reads them is unconfirmed.
-- **Lossy cases that change something**: the continent labelling (U3: 408 fish swarms on 18 maps
-  that no fisher reaches today become fishable); the painted roads of 45 maps become roads of the
-  match (U6); recordings become Opus at 32 kbit/s; joined sub-maps leave the menu and the campaigns
+- **Lossy cases that change something**: the continent labelling (408 fish swarms on 18 maps that
+  no fisher reaches in the original become fishable); the painted roads of 45 maps become roads of
+  the match; recordings become Opus at 32 kbit/s; joined sub-maps leave the menu and the campaigns
   index; sub-map pairs become sub-map ids.
 - **Sub-maps**: a map's `StartSubMission` pairs are resolved within its source (the data pack for
   shipped maps, the archive for a catalogue entry, the folder or archive of a local import), among
@@ -1299,9 +1297,9 @@ form everywhere; no reader finishes a conversion another one started.
   assets join `meta.assets`, and its menu picture is not kept, since no menu lists it. Otherwise the target stays a
   separate map and the line keeps the `{ campaign, mission }` form. In the current corpus all 72
   targets join: each is named by one parent and none starts a sub-mission of its own.
-- **Proof**: over the local corpus (`npm run test:content`), the lifted and lowered maps give the same
-  world inputs as today's. Measured on the 179 content maps with M1-02's comparison at the switch of
-  the script, each world built from the script as it is: every seam of every map equal, the lobby
+- **Proof**: the lifted and lowered maps gave the same world inputs as the maps the game loaded before
+  the format, compared on the 179 content maps when the game switched to the script document, each
+  world built from the script as it is: every seam of every map equal, the lobby
   rows, each rule's header and every decoded line, the computer rows, the modules, the placements
   by kind, the scene lanes, the map fingerprint and the built world's state. The seams that hash
   rows read both sides in the format's order, since the format stores sets sorted and a group's rows
@@ -1316,7 +1314,7 @@ form everywhere; no reader finishes a conversion another one started.
   entries stand by key, as the state hash reads them. The number of the next command is left out:
   a `diplomacy` row written twice with one stance costs a setup command each time and is stored
   once (5 rows on 3 maps). The terrain switch before it changed the continent labels of 89 maps and
-  the built world of the 54 where a fish swarm's label changes (U3). Roads are not part of the
+  the built world of the 54 where a fish swarm's continent changes. Roads are not part of the
   fingerprint.
 
 ## Migration
@@ -1335,241 +1333,3 @@ form everywhere; no reader finishes a conversion another one started.
   save. A newer map is listed as "made with release X" and cannot be played, sent or edited.
 - Converted originals are converted again, not migrated. The catalogue keeps uploaded editor maps at
   their version and serves them migrated per release.
-
-Replacement for the root `AGENTS.md` section "Persisted state":
-
-> ## Persisted state
->
-> Map documents are migrated from the first release that ships the map editor on. Every other
-> persisted format is replaced, never migrated:
->
-> - A layout change bumps the format's version and regenerates its committed fixture in the same
->   commit. A reader accepts exactly its own version and rejects every other one. Do not write
->   version-lifting steps, keep historical fixtures, or tolerate a field an older build wrote or
->   omitted. A save of another release is refused with a message that says so.
-> - Map documents (`packages/data/src/map-format/`) are the exception. A release that changes them
->   freezes `MAP_FORMAT_VERSION` and adds one migration step from the previous released version, with
->   that version's fixture. A reader migrates every older released version and refuses a newer one.
->   Between releases the unreleased version changes without a step. Converted original maps are
->   converted again, not migrated.
-> - Do not keep a code path only so an old golden, state hash, component shape, or hand-made test
->   fixture survives. Fix the fixture and move the golden in the same commit, naming the behavior
->   change.
-> - Generated content is gated, not migrated; `packages/data/AGENTS.md` owns that gate.
-
-## Engine work this format requires
-
-1. **Format schemas**: header, lane codec, ids, the five documents, sub-maps, assets, the canonical
-   form; `packages/data/src/map-format/`. Large.
-2. **Typed line table**: the stored-field table and its overrides generated from
-   `packages/data/src/missions/opcodes.ts` and `params.ts`; `packages/data/src/map-format/lines.ts`.
-   Medium.
-3. **Computed lanes**: continents, brightness, roughness and road presence as project code with
-   synthetic tests and a real-content comparison; `packages/data/src/map-format/derive/`. Large.
-4. **Lowering** to today's in-memory shapes, and dropping `typeIds` from `TerrainMapFile`
-   (`packages/data/src/schema/maps/terrain/file.ts:27`) and its readers: the no-content path in
-   `packages/app/src/entries/map/world.ts:153`, the render fallback without ground, the demo world.
-   `packages/data/src/map-format/lower/`, `packages/data/src/schema/maps/`. Large.
-5. **Validation** in the stated order with refusal reasons and warnings, the content-name check over a
-   narrow IR view (`MapContentNames`, `content-names.ts`); `packages/data/src/map-format/validate/`.
-   Medium.
-6. **Loader**: load the map package (documents, sub-maps, assets), migrate, validate, lower; refuse
-   with a reason where today a malformed document falls back to null
-   (`packages/app/src/content/map/loader.ts:31-139`, `entries/map/boot.ts:250`). Medium.
-7. **World build**: stop applying `joins.unit` to authored and spawned units
-   (`packages/app/src/game/world/mission-script.ts:138`, `authored-placements.ts:237`, and
-   `createdUnits` at `mission-script.ts:222`). Medium.
-8. **Render**: the transition value convention (`packages/data/src/map-format/terrain-lanes.ts`,
-   `gpu/terrain/build-ground.ts`), brightness from the computed lane. Small.
-9. **Sub-maps**: resolve `SUB_MAP_CAMPAIGN_ID` inside the current map
-   (`packages/app/src/entries/map/sub-missions.ts:84-95`); load sub-map documents by suffix; record and
-   restore `subMapId`. Medium.
-10. **Rules fingerprint** in place of `mapDocumentsFingerprint`, for every caller: listing rows
-    (`packages/data/src/schema/maps/listing.ts`, `packages/map-import/src/index-entry.ts`), installed
-    records, the room handshake (`packages/app/src/content/transfer/documents.ts`), the catalogue.
-    Medium.
-11. **Save header**: saves record only the map id today; add `subMapId` and `mapRulesFingerprint`,
-    check them in `packages/sim/src/save/restore.ts`, bump `SAVE_FORMAT_VERSION`
-    (`packages/sim/src/save/format.ts`), adapt `validateSavedMap` (`entries/map/sub-missions.ts:40`).
-    Small.
-12. **Importer lift**: the content joins moved to `packages/data`; ids, places, groups, signals,
-    tributes, units, texts, pages, assets, exceptions, roads, legacy names, raw lines, sub-map joining,
-    Opus conversion; `packages/map-import/src/`. Large.
-13. **Pipeline**: shipped maps in the new form; per-map assets instead of `/gui/hypertext/`;
-    joined sub-maps out of the campaigns index; Opus voices;
-    `tools/asset-pipeline/src/stages/campaigns.ts`, `gui/hypertext-pictures.ts`, `listings.ts`. Medium.
-14. **Library store**: `.sub-*` suffixes (`.asset-*` landed with the format's documents in installed
-    record version 4); an editor entry kind in the installed record, which bumps it again and carries
-    the format version (`packages/app/src/content/map-source/installed.ts`); install refuses a local map without a retained source today
-    (`store.ts:146`), which an editor map never has; installed maps go stale on every IR version bump
-    (`sources.ts:61`), which must not hide editor maps; a write path for the editor that replaces one
-    map's changed documents alone and never rewrites its assets (PLAN.md M1-08b). The desktop store
-    (manifest version 3) takes the format's documents and asset suffixes; it takes the `.sub-*`
-    suffixes and bumps its manifest with the app's record. Medium.
-15. **Room transfer**: envelope version 7 carries the main map's assets as binary after the documents
-    JSON and never a sub-map's documents (`packages/app/src/content/transfer/envelope.ts`). A received
-    envelope inflates to at most its 12-byte header, `MAX_MAP_DOCUMENT_BYTES` + 1 KiB of JSON, 24 MiB of
-    assets and a 20-byte header for each of 512, 92,285,964 bytes, and the JSON parser never sees more
-    than the documents' bound; the room map cache (`cache-store.ts`) holds `MAX_CACHED_MAPS` maps. The travel rule moves off
-    `meta.provenance` to the listing row and installed record, editor maps deliverable
-    (`codec.ts:12-22`). Medium.
-16. **Briefing presentation**: editor pages through lowering, recordings and pictures by asset
-    (`packages/app/src/content/map-source/briefing-voices.ts`, `briefing-pictures.ts`, the mission
-    window). Narration decodes Opus: `Narration.play` (`packages/audio/src/web/engine/narration.ts`)
-    takes WAV bytes and decodes them synchronously with `decodeWav`, and refuses Ogg Opus; the voice
-    loader decodes a recording through the context's `decodeAudioData` before it reaches `narrate`.
-    A browser without Ogg Opus (Safari before 18.4) decodes a recording, which has no lossless copy,
-    with the bundled libopus decoder (`OGG_OPUS_DECODER_WASM`), fetched only there. Medium.
-17. **Content build and catalogue keys**: the content build stamp (`scripts/content/build-content.mjs:38`)
-    and the catalogue API's conversion store and content path (`packages/api/src/main.ts:26`,
-    `http/files.ts`) must include `MAP_FORMAT_VERSION` beside the IR version. Small.
-18. **Contracts and docs**: root `AGENTS.md` "Persisted state" (wording above); the exception in
-    `packages/data/AGENTS.md` ("Any schema change bumps `IR_VERSION`" does not cover map-format
-    schemas); `docs/DATA-FORMAT.md` map sections; migration chain and fixtures. Small.
-19. **External generator**: write the new documents (header, materials, no `typeIds`, continents,
-    brightness or roughness). Medium, outside this repository.
-20. **Road seeding**: lay the walkable nodes of `roads` into the sim's road network at world build
-    (needs a setup path in `packages/sim/src/systems/roads/`). The road network becomes world state
-    that saves carry; the sim's map fingerprint stays without roads. It changes the state hash of the 45
-    maps with roads and no committed golden. Its own package; the editor's road tool depends on it.
-    Medium.
-
-## Unknowns to verify before the format freezes
-
-Each names the spike that settles it (PLAN.md M0) and the default an implementer uses until then.
-
-- **U1 Brightness. Closed by M1-04b.** The rule in "Stored and computed lanes" gives every cell of
-  the 179 content maps its `embr` value, so no content map stores a `shade` exception; of the 130
-  owned files it misses one, in 983 cells of 15 rows above its bottom edge. The map's edge is the
-  owner's ruling, since original maps keep a void frame and none reads a height off the map: a cell
-  that reads a triangle or a height off the map is 0.
-- **U2 Roughness. Closed by M1-04b.** The residue beside border triangles was nodes no continent
-  holds: they are 0. A pattern the content lacks counts as land of `moveresistance` 0, by the owner's
-  ruling. The rule in "Stored and computed lanes" gives 29,513,975 of the 29,515,512 nodes of the 179
-  maps their `lmpr` value, every node on 148 maps, where the wording before missed 15,636 nodes and
-  was exact on 31 maps. The importer stores the other 1,537 as `roughness` exceptions, 6,483 bytes
-  over the corpus: 925 lie where the computed continents split the nodes otherwise than `lmco`, 612
-  where `lmco` and `lmpr` disagree with each other. Per map: `wybrzeze_czarow_sub4` 375,
-  `wybrzeze_czarow_sub3` 298, `flagomania_1_0_01` 176, `wybrzeze_czarow_sc1` and `_sc2` 91 each,
-  `mroczny_swiat_sub2` 86, `czarnoksieznik_z_szeolu` 63, `saracen_1_sub_1` 57, `upadek_krola_sub` 42,
-  `saracen_3_sub_1` 39, `w_oku_niepewnosci` 29, `cn_2_dni_sub` and `saracen_4_sub_2` 24 each,
-  `smocza_kraina` 18, `wonder-campaign_03_01` 17, `boso_przez_swiat_sub3`, `cn_4` and `oczy_weza` 13
-  each, `cn_0` 10, `kraina_starych_bohaterow_sub1` 9, `zdradziecka_mielizna_sub1` 8, `cn_1` and `cn_6`
-  6 each, `krol_przeleczy`, `lowcypustyni2`, `saracen_3_sub_3` and `wielkie_sprzatanie_2_0` 5 each,
-  `cn_3` and `trybuty_dwoch_swiatow` 3 each, `boso_przez_swiat_sub2` 2, `magiczny_las` 1, every other
-  map none.
-- **U3 Continents. Closed by M0-S5.** Continents are labelled at load and never stored, by the rule
-  in "Stored and computed lanes": the node kinds of `groundLattice`, the six lattice neighbours
-  joined. The two continent goals of the corpus (`HumanIsOnContinent` on `asgard-campaign_01_04`,
-  `BuildHouseOnContinent` on `northland-campaign_02_06`) answer the same everywhere, and
-  `ChangeMissionIdOfPlayersVehiclesOnContinent` reads movement components, not this lane. Fishing
-  changes on 18 maps: 408 swarms holding 9,725 fish store a continent number in the original fish
-  table that differs from the lane at their own node, so no fisher reaches them today; labelled at
-  load they become fishable, and on 7 of the maps the pairs of swarms that feed each other change
-  too. The cause is the stored number, not the rule: labelling swarms from `lmco` gives the same
-  result. This is a deliberate difference from the original, which most likely keeps the stored
-  numbers (read from its code, not confirmed in the running game). The map list is in
-  [research/derived-lanes.md](research/derived-lanes.md).
-- **U4 Materials. Closed by M0-S1.** The vocabulary is the edit groups, and a pattern belongs to one
-  material, its smallest edit group: 30 materials split the 927 patterns. The first edit group does
-  not work as the name (`meadow 01` and `meadow dark 01` both list `meadow all` first), and the 19
-  ground kinds of `transitions.cif` are too coarse: none covers `plaster`, `lava` or void, and one
-  kind covers `snow 2x2` and `snow buildable 2x2`, which differ in logic type. The lane keeps its
-  shape. A vertex stores the highest-priority material among its six triangles and a triangle takes
-  the lowest-priority material of its three corners; over the 179 maps this gives back 99.68% of all
-  triangles and 99.17% of those at a vertex with mixed triangles, where the majority rule this
-  unknown used as its default gives back 94.28% and 85.12%. The priority list is read off the maps,
-  not out of a file ([research/derived-lanes.md](research/derived-lanes.md)); the ground-kind table
-  it needs enters the IR in PLAN.md M1-11.
-- **U5 Slugs. Closed by M0-S4.** The first record wins, as the joins resolve today. Only jobs share
-  slugs: `vehicle_cart` (records 50, 51, 55) and `vehicle_ship` (52, 53), so records 51, 53 and 55
-  cannot be named. Tribes and species, goods, vehicles, house types and landscape names are unique,
-  and so is a house's EditName and level except `Mur h` and `Mur V` at level 0, which five tribes
-  share under one type and the join already reads as the first tribe's. No corpus rule line,
-  placement, permission, paper or computer task names a record its slug cannot reach.
-- **U6 Roads. Closed by M0-S5.** 45 of the 179 maps carry `emmi`, 8,688 nodes. There is one road:
-  the values 4 and 8 are its two texture variants, about equally common on every map, and the bits
-  for `overlay house` are never used. `lmro` is `emmi != 0` on every file. The roads are kept and
-  seeded ("World build" step 5, "Engine work" item 20): `roads` as described under "Terrain
-  document". Walking pace on them does not change, since `lmpr` already holds 1 there; fields are
-  not sown on them, trees do not regrow beside them, routes and computer players take them into
-  account, and they are drawn, which they are not today.
-- **U7 Opus. Closed by M0-S7.** The pipeline's libopus WebAssembly build serves Node and the browser
-  (the browser instantiates the package's `simd.wasm` itself, since the package's own entry reads it
-  with Node's `fs`) and gives byte-identical files within one engine family ("Recording
-  conversion"); MIT and BSD 3-clause. Recordings are mono 48 kHz
-  at 32 kbit/s ("Recording conversion"). After conversion the largest map, `straznicypolnocy`
-  (104 MiB of WAV with its two sub-maps, 96 MiB without), holds 18.98 MiB of assets, 18.74 MiB of
-  them recordings (14.22 at 24 kbit/s, 27.78 at 48), so every corpus map fits the 24 MiB cap. A 60 s
-  recording encodes in about 0.9 s in a worker
-  ([research/briefing-assets.md](research/briefing-assets.md)).
-- **U8 Caps and sizes. Closed by M0-S6 and M0-S7.** The asset part (M0-S7): no corpus picture comes
-  near the caps (largest 151 KiB, 593 px) and no recording exceeds 1.5 MiB at 32 kbit/s (longest 263 s,
-  1,026 KiB); the side cap drops from 2048 to 1024 px, which a photograph needs to fit 2 MiB as PNG
-  (1.47 MiB at 1024 px, 2.23 at 1280, 5.23 at 2048). The envelope with 16 MiB of assets and the
-  largest map's documents measured 18.19 MiB of gzip, with 24 MiB 25.07 MiB, inside the 32 MiB relay
-  limit; receiving it takes the inflate bound and room map cache of "Engine work" item 15. The lane-set part is closed by
-  M0-S6 ([lane-encoding.md](research/lane-encoding.md), "Library writes at size"): a synthetic
-  1000 x 1000 map with 1.66 million objects has a 24.55 MB terrain and a 26.07 MB pack, within the 64 MiB
-  document cap. In Chromium on the reference machine it loads in 593 ms, 48 ms of it the encoded lanes
-  and about 400 ms the ground lattice the computed lanes start from; encoding it takes 69 ms on the
-  main thread and leaves the page 7 ms when a worker encodes and writes. No document cap changes.
-- **U9 Round trip.** The import proof over the corpus ("Import of original maps", last point). M0-S4
-  proved the rules and the computer tables: lifted and lowered, all 179 maps give the same resolved
-  mission program (44,320 of 44,418 lines typed, 98 raw) and the same `[AIData]` rows; placements and
-  the sim fingerprint remain. M0-S4,
-  M1-02.
-- **U10 Check ids.** The editor's check catalogue must exist with stable ids before `intended` freezes.
-  M8-01 writes the id table (`packages/editor/src/check/ids.ts`), M8-04 fills it; ids are
-  `<stage>.<camelCase>`, the stage being the editor stage that owns the problem, such as
-  `rules.repeatWithoutPause`.
-- **U11 Missing description. Closed by M0-S4.** A missing `description` line imports as
-  `goalText: 't0'` and only -1 as none ("Import of original maps", Goal text). The converter already
-  writes 0 for a missing line and the sim lists any text id from 0 up, so importing it as none would
-  change the resolved program of 60 corpus maps and take the main goal out of the mission window on
-  57.
-
-## Choices made in this document
-
-| Choice | Alternative | Reason |
-| --- | --- | --- |
-| Lower to today's in-memory shapes | teach the world build the new form | the sim, seat-tribe rewriting, victory and lobby code stay unchanged, and the corpus proves the import |
-| Brightness and roughness computed with sparse exceptions; ground and transitions baked | bake every lane, or compute ground too | one rule for game and editor, no stale sim lane, lossless import, shade picks are exceptions; no verified ground or transition rule exists (one map in ten matches under 71%) |
-| Transition value 0 none, `v - 1` packed | the original's 255 sentinel | the lane can widen past 42 records |
-| Gap-coded node sets, narrowest width, fingerprint over a canonical re-encoding | absolute u32 indexes; refusing non-canonical input | 6.1 MB against 9.0 MB gzip at 1000 x 1000 ([research/lane-encoding.md](research/lane-encoding.md)), one object per node checked for free, outside tools stay simple |
-| `t<n>` and `pg<n>` carry the lowered number | opaque ids renumbered at lowering | imported programs lower to the same string and cutscene ids |
-| A sub-map has its own script, strings and briefing; meta and assets are map-wide; transitions use the pair `2147483647 / position` | one strings document for all; a new sim transition | each sub-map converts and lowers with the same code without id clashes; SPEC keeps the script model and negative pairs fail in the sim |
-| Skipped rule lowers to an empty rule | remove and renumber | SPEC says the world build lowers it to an empty rule; no index or reference moves |
-| `repeat` flag, line appended at lowering; pause read from the first `TimeGone` | store the hidden line; a pause marker | nothing to keep in sync; SPEC calls the pause an ordinary time condition |
-| Computer-player conditions identified by slot, signals name a slot, AI times in ticks | condition ids, seconds | the game addresses slots by number at run time; 3 corpus times are not whole seconds |
-| Group-level name, palettes and trades | per unit | the game applies them per group; lossless |
-| Places deduplicated by coordinates at import; rules and computer tasks reference places, modules and weather keep nodes | one place per line; places everywhere | at most 347 points and 150 areas per corpus map, computer tasks included; module forms are configuration, not rules |
-| Converted originals keep the folder slug as their stored id; editor maps get a UUID v4 | new ids for every map | campaigns, saves and modes name shipped maps by slug |
-| Seats 0..15 | 0..19 | the sim has 16 seats; the lines holding the 22 corpus values 16 and 17 stay raw |
-| A missing `description` imports as text 0 | import it as no goal text | the game shows string 0 for it today; 57 corpus maps list their main goal that way |
-| Empty text and page records for references a converted source lacks | warn instead of refusing for originals; raw lines | "References" stays one rule for every map, and the lowered program keeps its numbers |
-| `noFirstSeenMessage` is a relation lock kind | a seat flag; a list on the seat | the source row is an unordered pair read like the relation rows |
-| Fight experience tracks stay numbers 71..78 | invented slugs | the IR has no record for them; the same rule as the other unnamed numbers |
-| An `objectId` number known only from rules takes the kind of its slots | always `buildings` | 11 corpus numbers are read only as animals and would each warn |
-| Seat control stored as `type` plus lobby offers | one control enum | all 10 corpus combinations survive and the lobby reads them as today |
-| Numbers where no name source exists: music, sound, chest kinds, film, tint, behaviour, paper kind | invented names | no readable table names them; behaviour bits are partly unconfirmed |
-| Converted recordings become Opus at import; assets named by 16 hex of SHA-256 | keep WAV; the full hash | a converted map must fit the room limit too; matches today's picture names |
-| Recordings at 32 kbit/s under a 24 MiB map cap and a 1.5 MiB recording cap, one encoder at import and upload | 24 kbit/s under a 16 MiB map cap; the browser's WebCodecs encoder | 32 kbit/s is near common practice for speech in Opus and the old, already lossy sources gain nothing from a lower rate; every corpus map fits 24 MiB (the largest at 18.98 MiB) and every clip 1.5 MiB (the longest at 1,026 KiB); the same bytes give one asset id ([research/briefing-assets.md](research/briefing-assets.md)) |
-| Picture side cap 1024 px with an automatic downscale, at most 512 assets, per-file caps refuse | 2048 px; byte caps only | a photograph fits 2 MiB as PNG only up to about 1200 px, and the mission book draws 318 x 230 CSS px; bounds for the loader and the envelope |
-| Pictures stored as PNG only | WebP for photographs (the owner's open choice) | one lossless type, as today's pictures |
-| No assets in a room when the envelope does not fit | send part of them | one rule; the editor keeps its own maps inside the limit |
-| `meta.language` | derive from the texts | missing translations need a reference language |
-| Intended mark is check id plus subject path | a hash of the message | survives rewording and moves |
-| Labels, materials and picks outside the fingerprint | everything in | a cosmetic edit keeps saves and rooms valid |
-| Token-count mismatches import typed; placements the game skips are dropped | raw lines and raw placements | the game reads them the same way; nothing could use skipped placements, and reconversion keeps the source |
-| Legacy unit rewrite moves to import | keep it at world build | an author's Byzantine wooden spearman would turn into a dragon |
-| Module `version` fields dropped | keep them | the format version covers them |
-| Unfilled typed fields are `null`, refused at "References" | no stored form; raw lines | autosave writes the real documents, so a half-made line must be storable, and a draft says why it does not play |
-| Canonical writer, no-op saves write nothing | free serialization | open and save without edits keeps documents, revision and saves equal |
-| Pause marked by its position | a `pause` flag | nothing to keep in sync; the lowered program is the same |
-| Four group kinds, buildings and animals sharing numbers | one `objects` kind | the rule pickers need the kind; the game's number space stays one |
-| A `square` place for weather | an area read as a square | one place draws one shape, and import keeps weather squares apart from areas |
-| Continents labelled at load, fish swarms included | keep the `lmco` lane and the fish table's numbers | one rule for game and editor; the only effect on originals is 408 swarms on 18 maps becoming fishable, a deliberate difference from the original |
-| Painted roads kept and seeded as a set of nodes; no texture variant in the document or the road network, the renderer draws the node hash's | roads as appearance only; a stored variant nobody reads; a variant in the sim's road network | a painted road is a road of the match; the sim stays as it is; the format carries nothing unread. Cost: an imported road may show the other of its two textures on a node |
-| Road nodes no walker stands on are not seeded | seed every stored node | the corpus holds 7 such nodes, 3 of them on water; a road there can never be walked |
-| Room defaults: ore yield only | add fog and profession development, as the mockup shows | the engine has those as room settings (`fog`, `progression` in `SessionRules`, `packages/app/src/game/match/session-rules.ts`) but no map default; each can arrive later in one step |

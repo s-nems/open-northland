@@ -14,7 +14,7 @@ import { heldPlan, playersScript, seatRow } from '../fixtures/players.js';
 
 const ROWS: LoweringRows = { tribes: [{ typeId: 1, id: 'viking' }] };
 
-/** The script's seat 1 as FORMAT.md's "Written as" column names its fields. */
+/** The script's seat 1 as MAP-FORMAT.md's "Written as" column names its fields. */
 function written(script: ScriptDocument) {
   const seat = script.seats.find((entry) => entry.seat === 1);
   return {
@@ -38,7 +38,7 @@ const twoSeats = (fields: Readonly<Record<string, unknown>> = {}) =>
   playersScript({ seats: [seatRow(0, 'blue', { type: 'human' }), seatRow(1, 'red')], ...fields });
 
 describe('setControl', () => {
-  it('writes each control as FORMAT.md says, and the lobby then shows the seat as designed', () => {
+  it('writes each control as MAP-FORMAT.md says, and the lobby then shows the seat as designed', () => {
     const cases: readonly [MapKind, WrittenControl, ReturnType<typeof written>, string][] = [
       ['scenario', 'human', { type: 'human', offers: null, plan: false }, 'person'],
       ['scenario', 'computer', { type: 'computer', offers: null, plan: false }, 'mapAi'],

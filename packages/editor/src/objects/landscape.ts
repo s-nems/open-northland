@@ -45,7 +45,7 @@ const CATEGORY_OF_KIND: Readonly<Record<string, ObjectCategory>> = {
   mud_mine: 'deposits',
 };
 
-/** The edit groups of „Efekty”: fog, waterfalls, shore waves, fire and smoke (GLOSSARY.md). Of them a
+/** The edit groups of „Efekty”: fog, waterfalls, shore waves, fire and smoke. Of them a
  *  still picture, one bob that does not loop as the crystals of the eighth wonder, is an object. */
 const EFFECT_EDIT_GROUPS: ReadonlySet<string> = new Set(['effects', 'xMissionCD_effects']);
 

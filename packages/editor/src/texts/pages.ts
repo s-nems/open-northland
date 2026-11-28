@@ -58,7 +58,7 @@ function pageTexts(strings: Parameters<typeof newTextId>[0]): readonly [TextId, 
   return title === null || body === null ? null : [title, body];
 }
 
-/** The editor's one layout (FORMAT.md "Briefing document"): the title, the picture when set, the body,
+/** The editor's one layout (MAP-FORMAT.md "Briefing document"): the title, the picture when set, the body,
  *  the voice when set. */
 function layoutOf(title: TextId, body: TextId, picture: AssetId | undefined, voices: Voices): PageBlock[] {
   return [

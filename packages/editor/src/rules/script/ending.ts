@@ -22,7 +22,7 @@ import { endingRows, endsMatch, rowsSetting, withGoals, withRows } from './goal-
 import { sameLine } from './references.js';
 import { inserted, ruleIds, storedLabel } from './rules.js';
 
-/** A choice of „Jak kończy się gra” (FORMAT.md "Meta document"). */
+/** A choice of „Jak kończy się gra” (MAP-FORMAT.md "Meta document"). */
 export type Ending = MetaDocument['ending']['choice'];
 
 /** A choice with the numbers it takes (RULES.md "How the match ends"); `amount` counts from 1. */

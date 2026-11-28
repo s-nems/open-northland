@@ -17,7 +17,7 @@ throwaway and live outside the repository.
   each tile; entities are kept as in the source. Both maps pass the real `TerrainMapFile`. Realism
   check: gzip -6 costs 9.6 bytes per cell on the 1000 map and 9.7 on the source.
 - **Lane set.** Today's schema, including `typeIds`, `shore` and `continents`, so the real Zod schema
-  applies. The planned set from [FORMAT.md](../FORMAT.md) is sized separately below.
+  applies. The planned set from [MAP-FORMAT.md](../../../formats/MAP-FORMAT.md) is sized separately below.
 - **In-memory form.** Every lane as a typed array: `typeIds`, `ground.a/b` and placements `Uint16Array`,
   the rest `Uint8Array`, owners `Uint8Array` with 255 for neutral. Today the loader keeps the parsed
   number arrays and `TerrainGraph` copies `roughness` and `tints` into `Uint8Array`; the editor needs
@@ -142,13 +142,13 @@ The probe scripts were throwaway and are not in the repository.
 
 ### Method
 
-- **Pack.** The synthetic maps of "Method" above, encoded in the planned lane set by FORMAT.md's
+- **Pack.** The synthetic maps of "Method" above, encoded in the planned lane set by MAP-FORMAT.md's
   rules (narrowest width per lane, gap-coded node and cell sets, `tints` left out): `materials`,
   `ground`, `transitions`, `elevation`, `shade`, `roughness`, `roads`, `objects`, `fish`. Exception
   lists take the worst map's share in [derived-lanes.md](derived-lanes.md) (0.15% of cells for
   `shade`, 0.34% of nodes for `roughness`), roads 0.5% of nodes. The other four documents are the
   largest of each kind in the converted corpus: Walhalla's script (0.47 MB), the largest briefing
-  (1.02 MB), strings and meta. Assets, where named, are 16 random 1 MiB files, 16 MiB in all (the map cap is 24 MiB, FORMAT.md "Assets").
+  (1.02 MB), strings and meta. Assets, where named, are 16 random 1 MiB files, 16 MiB in all (the map cap is 24 MiB, MAP-FORMAT.md "Assets").
 - **Web.** `browserInstalledMapStorage()` from `packages/app/src/content/map-source/storage.ts`
   bundled unchanged, in the page or in a module worker. Chromium 158.0.8127.18 through Playwright
   1.65.0, `channel: 'chromium'`, headless, `--mute-audio`, a persistent temporary profile.
@@ -225,7 +225,7 @@ times, at 18.7, about 40, and 18 to 26; its rows give the three medians.
 ### Load at 1000 x 1000
 
 Chromium, load 16.9 18.0 26.1, the map stored by the web store; computed-lane rows are stand-ins doing
-the walk FORMAT.md's rules describe, not the rules of M1-04b.
+the walk MAP-FORMAT.md's rules describe, not the rules of M1-04b.
 
 | Step | ms 1000 x 1000 | ms 650 x 650 |
 | --- | --- | --- |

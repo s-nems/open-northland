@@ -21,7 +21,7 @@ import type { GroupKind, PlaceKind } from './script/things.js';
 import { goalRow, type RowView, resultRow } from './sentences/line.js';
 import type { SentenceNames } from './sentences/values.js';
 
-/** The ranges and half sides the editor offers, in hexes (FORMAT.md "Places"). An editor design value. */
+/** The ranges and half sides the editor offers, in hexes (MAP-FORMAT.md "Places"). An editor design value. */
 export const RANGE_MAX = 2047;
 /** The vertex colour table's entries a tint names (RULES.md section 4). */
 const TINT = { min: 1, max: 255 } as const;
@@ -200,7 +200,7 @@ function tribeAtRest(slot: SlotLine, names: SeatTribes): boolean {
 
 /**
  * `slot` with its line's fields holding `values`. A tribe beside the seat that was left out stays so
- * when another seat is picked: it takes the new seat's tribe (FORMAT.md "Typed lines" stores it null
+ * when another seat is picked: it takes the new seat's tribe (MAP-FORMAT.md "Typed lines" stores it null
  * only while the seat is unfilled).
  */
 export function filledSlot<Slot extends SlotLine>(
@@ -218,7 +218,7 @@ export function filledSlot<Slot extends SlotLine>(
 }
 
 /**
- * `slot` with optional part `name` left out again: holding its neutral value (FORMAT.md "Typed
+ * `slot` with optional part `name` left out again: holding its neutral value (MAP-FORMAT.md "Typed
  * lines"), a tribe beside a seat that seat's own tribe, or null while the seat is unfilled. Throws for
  * a field no optional part of the line holds.
  */

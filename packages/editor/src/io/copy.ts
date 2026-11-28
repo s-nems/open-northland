@@ -12,7 +12,7 @@ import type { SaveStamp } from './save-documents.js';
 /** What a copy is made with: its new id, the release and instant that make it, and the data pack
  *  the running game checks its content names against. */
 export interface CopyStamp {
-  /** A lowercase UUID v4 (FORMAT.md "Identifiers"). */
+  /** A lowercase UUID v4 (MAP-FORMAT.md "Identifiers"). */
   readonly id: string;
   readonly made: SaveStamp;
   /** The SHA-256 of the data pack, 64 lowercase hex digits. */
@@ -21,7 +21,7 @@ export interface CopyStamp {
   readonly title?: MetaDocument['title'];
 }
 
-/** The menu lists an editor map of each kind shows in (FORMAT.md "Meta document"). */
+/** The menu lists an editor map of each kind shows in (MAP-FORMAT.md "Meta document"). */
 export const LISTINGS_OF_KIND: Readonly<Record<MetaDocument['kind'], readonly ListingType[]>> = {
   skirmish: ['userMultiplayer', 'userSinglePlayer'],
   scenario: ['userSinglePlayer'],

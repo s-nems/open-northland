@@ -177,7 +177,7 @@ installed from the catalogue, and `unknown` for anything else, a loose `Data/map
 `multiplayerOnly` for `mapmultiplayeronly`, and `campaign` for the `mapcampaignid` pair a sub-mission
 is found by (`docs/formats/MISSIONS.md`), so a `StartSubMission` finds its map without reading every
 document. Which menu lists a map from these is the menu's rule (`map-select-model.ts`). The meta
-document holds the same header as the map format's `listing` (`docs/design/map-editor/FORMAT.md`).
+document holds the same header as the map format's `listing` (`docs/formats/MAP-FORMAT.md`).
 A map other maps of its source joined as sub-maps carries `joined`: `mainFingerprint`, the
 fingerprint a conversion that keeps them apart gives it, and each sub-map's `id` with the `mapId` and
 `folder` it had apart, so a catalogue copy converted that way still meets it.
@@ -199,7 +199,7 @@ helpers. Test both shapes when a source table uses both.
 ## Map documents
 
 A map is a persisted format of its own beside the IR: the five JSON documents, the four of each
-sub-map and the assets listed under `maps/` above. [FORMAT.md](design/map-editor/FORMAT.md) specifies
+sub-map and the assets listed under `maps/` above. [MAP-FORMAT.md](formats/MAP-FORMAT.md) specifies
 them. The schemas, the lane codec, the canonical writer (`writeMapDocument`), the validator
 (`validateMap`) and the lowering are `@open-northland/data/map-format` (`packages/data/src/map-format/`).
 The documents are versioned by `MAP_FORMAT_VERSION`, apart from `IR_VERSION`: each names its version
@@ -208,9 +208,9 @@ The content build stamp (`build-stamp.json` `mapFormat`) and the catalogue API's
 carry both versions, so a change of either converts the maps again.
 
 Each map is loaded on demand. A map's `/maps/<id>.json` is its terrain document (`TerrainDocument`,
-FORMAT.md "Terrain document"), decoded with `decodeTerrain` and lowered with `lowerTerrain`, which
+MAP-FORMAT.md "Terrain document"), decoded with `decodeTerrain` and lowered with `lowerTerrain`, which
 computes its continents, shade and roughness over the content's ground rows. A map's
-`/maps/<id>.script.json` is its script document (`ScriptDocument`, FORMAT.md "Script document"),
+`/maps/<id>.script.json` is its script document (`ScriptDocument`, MAP-FORMAT.md "Script document"),
 which `lowerScript` lowers over the content to the script and authored units the world build reads.
 It carries the authored units and may carry `permissions` rows from `[allowedthings]`, scoped by
 player, tribe and job/house/good type. The tribe catalog's optional `permissions` lists supply the

@@ -7,7 +7,7 @@ const counted = (one: string, many: string) => ({ one, few: many, many });
 export const texts = {
   name: 'Texts and files',
   summary: 'What the player reads, sees and hears.',
-  /** Search finds an info line by this too (GLOSSARY.md „Wiersz informacji”). */
+  /** Search finds an info line, the script's on-screen line, by this too. */
   infoLineAlias: 'on-screen text',
   /** Undo steps, in words that complete "Undo: …". */
   steps: {

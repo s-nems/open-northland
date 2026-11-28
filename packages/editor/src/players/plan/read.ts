@@ -64,7 +64,7 @@ export interface KeptLine {
   readonly before: number | null;
 }
 
-/** The lines `plan` keeps as written, each at its place among the tasks (FORMAT.md "Computer seats"). */
+/** The lines `plan` keeps as written, each at its place among the tasks (MAP-FORMAT.md "Computer seats"). */
 export function keptLines(plan: ComputerSeat): readonly KeptLine[] {
   return plan.unparsed.map(({ key, values, at }) => ({
     key,

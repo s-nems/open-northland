@@ -32,7 +32,7 @@ import { createRemarks, REQUIRE_FROM, type RemarksDeps } from './remarks.js';
 import './editor.css';
 
 /** The four choices of how many conditions must hold, in the order of the script's `successfullif`
- *  0 to 3 (FORMAT.md "Rules"). */
+ *  0 to 3 (MAP-FORMAT.md "Rules"). */
 const REQUIRES: readonly Rule['require'][] = ['all', 'any', 'half', 'none'];
 const REQUIRE_KEYWORD = 'successfullif';
 /** A rule's actions run in their order, which the author changes; its conditions are judged together. */

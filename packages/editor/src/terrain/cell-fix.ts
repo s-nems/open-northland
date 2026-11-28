@@ -54,7 +54,7 @@ export interface CellLook {
   readonly picked: boolean;
 }
 
-/** One cell as „Popraw pole” offers it (UI.md "Teren", FORMAT.md "Terrain document"). */
+/** One cell as „Popraw pole” offers it (UI.md "Teren", MAP-FORMAT.md "Terrain document"). */
 export interface CellFix extends CellLook {
   /**
    * What layer 1 of both triangles may take: the six pairs of each record of the ground kind that
@@ -73,7 +73,8 @@ export interface CellFix extends CellLook {
   readonly automatic: boolean;
 }
 
-/** The shades „Cień zbocza” sets: the format's brightness (FORMAT.md `shade`), `flat` on level ground. */
+/** The shades „Cień zbocza” sets: the format's brightness (MAP-FORMAT.md `shade`), `flat` on level
+ *  ground. */
 export const SHADE_RANGE = { least: 0, most: SHADE_MAX, flat: BRIGHTNESS_NEUTRAL } as const;
 
 /** Each layer of a cell, in the order the rule gives them. */

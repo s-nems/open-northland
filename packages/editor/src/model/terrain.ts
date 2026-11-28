@@ -13,7 +13,7 @@ export const OUT_OF_SET = 0;
 
 /**
  * The lanes of a terrain, each dense over the `width x height` cells or the `2W x 2H` nodes
- * (FORMAT.md "Units") and row-major, so an edit writes in place and an index set of the document is
+ * (MAP-FORMAT.md "Units") and row-major, so an edit writes in place and an index set of the document is
  * a lane holding `IN_SET` or an exception. A lane keeps its array until a resize.
  */
 export interface TerrainLanes {

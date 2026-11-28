@@ -6,7 +6,7 @@ import { ruleEdit } from '../script/rules.js';
 
 // The modules of a script, each a form of the Dodatki tab (RULES.md section 7). Every field means what
 // the module schema states (`@open-northland/data` `map-modules/schema.ts`); the map stores a module
-// only while it is on (FORMAT.md "Modules").
+// only while it is on (MAP-FORMAT.md "Modules").
 
 type Modules = ScriptDocument['modules'];
 export type ModuleName = Extract<keyof Modules, string>;

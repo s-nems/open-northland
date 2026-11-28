@@ -13,7 +13,7 @@ type Unit = ScriptDocument['units'][number];
 export const PREVIEW_UNIT_ID: UnitId = 'u-1';
 
 /**
- * Units the map shows before the world the view draws has them (UI.md "Placing a start", PLAN.md M2-08):
+ * Units the map shows before the world the view draws has them (UI.md "Placing a start"):
  * those the next click would place, and those an edit placed while the world that has them still
  * builds. A building shows as its ghost, the hovered one before a held one, the others as a mark on
  * their node in their owner's colour, round for a person or an animal, square for the rest.

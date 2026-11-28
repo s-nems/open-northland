@@ -52,7 +52,7 @@ export function subMapRemoval(map: MapContent, id: SubMapId): SubMapRemoval {
   return removal(map, id).losses;
 }
 
-/** What separates the scope from the id in an intended mark's subject (FORMAT.md "Meta document"). */
+/** What separates the scope from the id in an intended mark's subject (MAP-FORMAT.md "Meta document"). */
 const SCOPE_SEPARATOR = '/';
 
 /**

@@ -442,8 +442,10 @@ ON_BENCH_EDITOR_SIZE=source npm run bench:editor -- mroczny_swiat <origin>
 
 Arguments: map id, origin, output directory (default `bench-out/editor`), seconds per window (default
 15). The map is mirrored out to `ON_BENCH_EDITOR_SIZE` cells (`WxH`, default `650x650`; `source` keeps
-it as it ships) as [lane-encoding.md](design/map-editor/research/lane-encoding.md) describes, with the
-authored units of its script copied into every mirrored tile, and served to the page in place of the
+it as it ships): a cell reads the source cell its column and row reflect onto, with a period of twice
+the source's size, so the seams join equal values and the lanes keep a real map's runs. The node
+lanes, objects and fish mirror the same way at node resolution, and the authored units of its script
+are copied into every mirrored tile. The mirrored documents are served to the page in place of the
 shipped terrain and script documents; a mirrored map needs the workspace built (`npx tsc --build`).
 Each window opens `?editor=<id>` in the muted headed Chromium of `bench:browser` with the frame cap
 off, rests the pointer in the middle of the view, settles for five seconds and records the RAF
@@ -452,7 +454,7 @@ switch view bar layers on: `wideHexes` „Chodzenie i budowa” and „Właścic
 and „Zajęte hexy” at 35 %, from which the outlines and marks draw and draw the most hexes, and
 `closeHexes` all three at 100 %. `panWideHexes` and `panTakenHexes` hold the arrow keys, 1.5 s each way,
 so the layers draw again whenever the view leaves the part they drew. `report.md` gives
-each window's RAF quantiles beside the map editor plan's target for its 95th percentile, the page
+each window's RAF quantiles beside the editor's design target for its 95th percentile, the page
 thread's task milliseconds per frame (Chromium's `TaskDuration`) and how long the map took to open.
 The load gate, the hidden-tab check and browser errors invalidate a window as in `bench:browser`, and
 the [browser and window](#browser-and-window) variables apply.
@@ -461,7 +463,7 @@ After the windows the unit edit row opens the map at 100 % under a clear sky and
 building two nodes east and back seven times through the editor's model, each move one undo step. A
 move is timed from the edit to the frame that draws the world its worker rebuilt from the edited
 script; the first move is left out, and `report.md` gives the median, the fastest and the slowest of
-the rest beside the plan's target for the median.
+the rest beside the design target for the median.
 
 Then come the stroke rows, at 30 % under a clear sky: „Podłoże” and „Podnieś” with a brush of
 radius 5 (11 cells) and with the widest brush (25 cells, radius 12), „Woda” at radius 5, „Barwa” at
@@ -476,8 +478,8 @@ map once, at its end, so only its end counts. A stamp is timed on the page threa
 pointer event to the end of that task's region redraw ("stamp"), and on to the next task, which the
 frame's render comes before ("with frame"). The first stamp of a stroke, which makes the edit's
 buffers, is given apart. `report.md` gives per row the stamps a second the drag delivered, the
-stamp's median, 95th percentile and worst beside the plan's 8 ms, the drag's RAF p95 beside the
-plan's 33 ms, and the stroke's end: its own task, the time until the view is idle again (the world
+stamp's median, 95th percentile and worst beside the 8 ms design target, the drag's RAF p95 beside
+the 33 ms target, and the stroke's end: its own task, the time until the view is idle again (the world
 rebuilt and drawn) and the long tasks in between.
 
 Last, the placing row opens the map at 100 % under a clear sky on Obiekty with „Postaw” and clicks
@@ -487,7 +489,7 @@ and tries again, at most three times. A click is timed on the page
 thread from the button's release to the next task: the stage's checks, the edit with its undo step
 and the redraw of its node box; the world its worker rebuilds is not counted. The first click is left
 out, and `report.md` gives the objects the map held, the median and the slowest click beside the
-plan's 8 ms for the median.
+8 ms design target for the median.
 
 `ON_BENCH_EDITOR_PARTS` names the parts to run, comma-separated: `windows`, `unitEdit`, `strokes`,
 `placing`; unset runs all four.

@@ -59,7 +59,7 @@ Reopening a decision means bringing new evidence of the same kind.
 - **Why.** The kind decides sensible defaults in three stages; nothing about a skirmish forbids rules.
 - **Cost.** The game never reads the kind; what it reads (lobby table, listing types) can drift from
   it, so the editor writes those as defaults only.
-- **Evidence.** `research/ux-review.md` question 1; FORMAT.md "Meta document".
+- **Evidence.** `research/ux-review.md` question 1; MAP-FORMAT.md "Meta document".
 
 ### All work on one branch, merged once
 
@@ -83,7 +83,7 @@ Reopening a decision means bringing new evidence of the same kind.
   a map saved in the editor must play at once.
 - **Cost.** Editor-only data (labels, materials, hand picks, intended marks) sits in game documents;
   the fingerprint leaves it out so a cosmetic edit keeps saves and rooms valid.
-- **Evidence.** FORMAT.md "Fingerprints and saves", "Choices made in this document".
+- **Evidence.** MAP-FORMAT.md "Fingerprints and saves", "Choices made in this document".
 
 ### Five JSON documents with packed base64 lanes
 
@@ -149,7 +149,7 @@ Reopening a decision means bringing new evidence of the same kind.
   release may simulate differently. Converted originals are converted again instead.
 - **Cost.** An exception to the root "Persisted state" rule, and one step and one fixture per
   format-changing release, kept forever.
-- **Evidence.** FORMAT.md "Migration" with the contract wording.
+- **Evidence.** MAP-FORMAT.md "Migration" with the contract wording.
 
 ### Meta is strict except a frozen subset
 
@@ -159,7 +159,7 @@ Reopening a decision means bringing new evidence of the same kind.
 - **Why.** Strictness keeps one owner per field; the frozen subset lets an older game say which
   release a newer map needs. Missing translations need a reference language.
 - **Cost.** Those four fields can never change shape.
-- **Evidence.** FORMAT.md "Meta document", "Validation" step 3.
+- **Evidence.** MAP-FORMAT.md "Meta document", "Validation" step 3.
 
 ### Refuse unknown content in editor maps
 
@@ -171,7 +171,7 @@ Reopening a decision means bringing new evidence of the same kind.
   travel as migration steps. Converted originals are converted again at each content build, so their
   names always resolve or become raw lines, as today.
 - **Cost.** A map made against a newer pack does not play on an older one.
-- **Evidence.** FORMAT.md "World build" (last paragraph), "Import of original maps" (98 raw lines).
+- **Evidence.** MAP-FORMAT.md "World build" (last paragraph), "Import of original maps" (98 raw lines).
 
 ### Editing a shipped map saves a copy
 
@@ -181,7 +181,7 @@ Reopening a decision means bringing new evidence of the same kind.
 - **Why.** Shipped maps are converted again at each content build, a shipped id wins over an installed
   one, and campaigns, saves and modes name shipped maps by their slug.
 - **Cost.** A fix to a shipped map made in the editor reaches players only as a separate map.
-- **Evidence.** `research/engine-reuse.md` section 4 (`mergeMapSources`); FORMAT.md "Identifiers".
+- **Evidence.** `research/engine-reuse.md` section 4 (`mergeMapSources`); MAP-FORMAT.md "Identifiers".
 
 ### Continents are computed at load
 
@@ -195,7 +195,7 @@ Reopening a decision means bringing new evidence of the same kind.
   continent number no water around them has, become fishable; the original most likely keeps them
   unreachable, so this is a deliberate difference from it. The simulation's map fingerprint changes on
   the 88 maps whose ids differ.
-- **Evidence.** `research/derived-lanes.md`; FORMAT.md U3; PLAN.md M0-S5.
+- **Evidence.** `research/derived-lanes.md`; MAP-FORMAT.md U3; PLAN.md M0-S5.
 
 ### Derived lanes are recomputed by a stated rule
 
@@ -208,7 +208,7 @@ Reopening a decision means bringing new evidence of the same kind.
   all. Exceptions keep imports lossless and make shade picks one mechanism.
 - **Cost.** A computed-lane rule is part of the format: changing it bumps the version, and its step
   writes the exceptions that keep old values. The brightness coefficients are still owed.
-- **Evidence.** `research/derived-lanes.md`; FORMAT.md "Stored and computed lanes", U1, U2.
+- **Evidence.** `research/derived-lanes.md`; MAP-FORMAT.md "Stored and computed lanes", U1, U2.
 
 ### The transition rule is the largest known risk
 
@@ -239,7 +239,7 @@ Reopening a decision means bringing new evidence of the same kind.
   data pack renumbering. Lowering leaves the simulation, victory, lobby and seat code unchanged, and
   the corpus can prove the round trip.
 - **Cost.** A lowering layer and a corpus proof over 7,234 rules and 44,418 lines.
-- **Evidence.** FORMAT.md "World build", "Import of original maps" ("Proof"); PLAN.md M0-S4, risk 5.
+- **Evidence.** MAP-FORMAT.md "World build", "Import of original maps" ("Proof"); PLAN.md M0-S4, risk 5.
 
 ### Painted roads are kept and seed the simulation
 
@@ -257,7 +257,7 @@ Reopening a decision means bringing new evidence of the same kind.
   1 on every walkable road node. After 8 minutes of play the counts of settlers, buildings and goods
   differ by about as much as another seed makes them differ. No committed golden moves, and the
   simulation's map fingerprint does not include roads.
-- **Evidence.** `research/derived-lanes.md` "Roads"; FORMAT.md U6; PLAN.md M1-10 and
+- **Evidence.** `research/derived-lanes.md` "Roads"; MAP-FORMAT.md U6; PLAN.md M1-10 and
   "Options to cut scope".
 
 ### Sub-maps live inside the map, single-player only
@@ -268,7 +268,7 @@ Reopening a decision means bringing new evidence of the same kind.
 - **Why.** Export, copy and the library move one thing. All 72 sub-map targets in the corpus join
   their parent. A network world refuses sub-mission transitions today.
 - **Cost.** A converted sub-map leaves the menu and the campaigns index.
-- **Evidence.** FORMAT.md "Import of original maps"; `assertMultiplayerMap` in
+- **Evidence.** MAP-FORMAT.md "Import of original maps"; `assertMultiplayerMap` in
   `packages/app/src/game/map/multiplayer.ts`.
 
 ### Files travel with the map when they fit
@@ -281,7 +281,7 @@ Reopening a decision means bringing new evidence of the same kind.
   files.
 - **Cost.** A joiner of a large map reads the briefing without pictures and voice.
 - **Evidence.** `research/engine-reuse.md` section 4 (32 MiB relay limit, documents only today);
-  FORMAT.md "Assets", U7; `research/briefing-assets.md` (the largest map holds 104 MiB of WAV with
+  MAP-FORMAT.md "Assets", U7; `research/briefing-assets.md` (the largest map holds 104 MiB of WAV with
   its sub-maps; an envelope with 16 MiB of files measured 18.19 MiB of gzip, so one with 24 MiB is
   about 26.4 MiB, computed).
 
@@ -309,9 +309,9 @@ Reopening a decision means bringing new evidence of the same kind.
   A required pause beside a time condition put two times in one rule. A flag lowered at world build
   has nothing to keep in sync; 527 corpus rules end with their own re-arm, 90 re-arm elsewhere.
 - **Cost.** The pause is told from the interval by its position: a last `TimeGone` that is not the only
-  condition is the pause (FORMAT.md "Interval and pause").
+  condition is the pause (MAP-FORMAT.md "Interval and pause").
 - **Evidence.** RULES.md section 3; `research/ux-editors.md` section 4; `research/ux-review-2.md`
-  "Must change" item 1; FORMAT.md "Rules".
+  "Must change" item 1; MAP-FORMAT.md "Rules".
 
 ### Named points, areas and groups
 
@@ -323,7 +323,7 @@ Reopening a decision means bringing new evidence of the same kind.
   coordinates. The group number stays stored because the game assigns numbers at run time.
 - **Cost.** Import may merge two places an author meant apart; imported groups start as "Grupa 200".
 - **Evidence.** `research/ux-editors.md` recommendation 27 and question 9; `research/ux-review-2.md`
-  section 1; FORMAT.md "Places, groups, units".
+  section 1; MAP-FORMAT.md "Places, groups, units".
 
 ### How the match ends, and what the game does by itself
 
@@ -345,7 +345,7 @@ Reopening a decision means bringing new evidence of the same kind.
 - **Why.** Export is the documents, so there is no separate metadata to drop. An empty rule keeps
   every index and every line that names it.
 - **Cost.** A field the game reads only to ignore it.
-- **Evidence.** FORMAT.md "Rules" and "Choices made in this document"; RULES.md section 8.
+- **Evidence.** MAP-FORMAT.md "Rules" and "Choices made in this document"; RULES.md section 8.
 
 ## Interface
 
@@ -383,7 +383,7 @@ Reopening a decision means bringing new evidence of the same kind.
   values 16 and 17 stay raw lines.
 - **Cost.** The lobby and result screen count from 1; showing a name instead of a second number
   avoids "gracz 0 · Gracz 1". Map size stays in cells, so the status bar shows two units.
-- **Evidence.** `research/ux-review.md` questions 4 and 5; RULES.md "Words"; FORMAT.md
+- **Evidence.** `research/ux-review.md` questions 4 and 5; RULES.md "Words"; MAP-FORMAT.md
   "Identifiers", "Choices made in this document".
 
 ### The game's names first
@@ -407,7 +407,7 @@ Reopening a decision means bringing new evidence of the same kind.
   make. One community map of the corpus tints about 39 000 of its 40 000 cells in the terrain
   document, not in its script. A brush of 25 cells is too slow for a 1000 x 1000 map without a fill.
 - **Cost.** Two work packages (PLAN.md M3-07, M3-08) and road seeding stops being optional.
-- **Evidence.** FORMAT.md `tints`, `roads`, `start.weather`; `research/engine-reuse.md` on the tint
+- **Evidence.** MAP-FORMAT.md `tints`, `roads`, `start.weather`; `research/engine-reuse.md` on the tint
   path.
 
 ### Pictures are generated during implementation

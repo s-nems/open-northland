@@ -73,7 +73,7 @@ applies; the design lives in [`docs/design/map-editor/`](../../docs/design/map-e
   and `settle` runs once before the edit's `finish`. It rewrites the transition overlays as the
   ground changes and keeps `shade` and `roughness` canonical: an exception holds its value through
   the edit and leaves the lane where its rule came to give that value. A roughness exception also
-  leaves where the edit rewrote a triangle touching its node (FORMAT.md "Terrain document").
+  leaves where the edit rewrote a triangle touching its node (MAP-FORMAT.md "Terrain document").
 - A triangle's two transition layers are rewritten together, and only where the transition rule
   answers for either otherwise, kind and corners, than on the map before the edit; where a later
   stamp brings the answer back, both take back the values they held before the edit. Imported
@@ -143,7 +143,7 @@ applies; the design lives in [`docs/design/map-editor/`](../../docs/design/map-e
   pattern gives that vertex (`noiseAmount`), with the falloff of „Podnieś”: a pattern number fixes the
   shape of the bumps, each stamp adds it once more, and no randomness enters the package.
 - The ground rules are observations on the content maps, each named as one where it is written
-  (`docs/design/map-editor/research/derived-lanes.md` holds the rates). The computed lanes' rules
+  (`docs/formats/MAP-GROUND.md` holds the rates). The computed lanes' rules
   live in `@open-northland/data/map-format` (`derive/`); the editor calls them at a cell or over a
   box and never writes one again.
 

@@ -44,7 +44,7 @@ export const TOOLS = {
 };
 
 // The palette lists the 22 grounds a tool paints (UI.md "Teren"); `material` is the name in
-// FORMAT.md `materials.names` and the search matches it. Colours are stand-ins.
+// MAP-FORMAT.md `materials.names` and the search matches it. Colours are stand-ins.
 // `walkOnly`: people walk, nothing is built. `blocked`: nobody walks there.
 export const GROUND_GROUPS = [
   { label: 'Ląd', ids: ['meadow', 'meadowDark', 'meadowMegaDark'] },
@@ -86,7 +86,7 @@ export const WATER = [
   { id: 'deep', label: 'Głęboka woda', material: 'water 2x2', colour: '#2d6384', blocked: true },
 ];
 
-// Stand-in for the game's vertex colour table (FORMAT.md `tints`): 255 entries, 116 of them the
+// Stand-in for the game's vertex colour table (MAP-FORMAT.md `tints`): 255 entries, 116 of them the
 // neutral value of entry 0, the rest 135 distinct colours with four repeats. A channel of 128
 // leaves the ground as it is, more brightens, less darkens.
 export const TINT_NEUTRAL = 128;

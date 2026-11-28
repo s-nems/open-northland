@@ -51,7 +51,7 @@ export function bothWays(a: Seat, b: Seat, stance: Stance): readonly Relation[] 
 }
 
 /**
- * The teams the relations make (FORMAT.md "Script document"): sets of two or more roster seats whose
+ * The teams the relations make (MAP-FORMAT.md "Script document"): sets of two or more roster seats whose
  * every pair is friendly in both directions. Seat by seat the largest such set among the seats left
  * is taken, the one with the lowest seats among equals; the teams come in the order of their lowest
  * seat, which numbers them „Drużyna 1”, „Drużyna 2” and on.

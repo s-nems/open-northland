@@ -39,7 +39,7 @@ that word finds the thing.
 | Wygrana, Porażka | Win, Defeat | Knowledge "Jak kończy się mapa" table head | mission won, mission failed | search matches "zwycięstwo", "przegrana" |
 | Ostatni na mapie | Last one standing | Knowledge "Jak kończy się mapa" | none | first choice of "Jak kończy się gra" on a skirmish |
 | Gracz 0 to 15 | Player 0 to 15 | the word from game catalogue `game` `tradeForeignHouse` ("gracz {player}"); the numbers are the script's, 0 to 15 the sim's 16 seats | player 0 to 15; script player 20 is wild or every player | the number on every chip is the script number |
-| Człowiek, Komputer, AI mapy | Human, Computer, Map AI | game catalogue `surfaces` `mainMenu.lobby.human`, `vacantComputer`, `vacantMapAi` | human, AI | same words as the lobby; the lobby shows a seat no person may take as „AI mapy” whether it has a plan or not (FORMAT.md "Seats and the lobby") |
+| Człowiek, Komputer, AI mapy | Human, Computer, Map AI | game catalogue `surfaces` `mainMenu.lobby.human`, `vacantComputer`, `vacantMapAi` | human, AI | same words as the lobby; the lobby shows a seat no person may take as „AI mapy” whether it has a plan or not (MAP-FORMAT.md "Seats and the lobby") |
 | Drużyna | Team | game catalogue `surfaces`, lobby `team` ("Drużyna {n}") | alliance | search matches "sojusz" |
 | Ustawienia pokoju | Room settings | game catalogue `network-room` `settings` | none | Players stage section |
 | Edytor map | Map editor | editor term, beside the game's "Katalog map" (`surfaces` `mainMenu.items.catalogue`) | none | main-menu item and the editor's title |

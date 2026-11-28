@@ -16,7 +16,7 @@ import { type AddonForm, type AddonFormDeps, createAddonForm, type FormContext }
 import { grid, section } from './parts.js';
 
 /**
- * The „Tryb tej mapy” form (RULES.md section 7, FORMAT.md `listing.mode`): the map this one is a mode
+ * The „Tryb tej mapy” form (RULES.md section 7, MAP-FORMAT.md `listing.mode`): the map this one is a mode
  * of, picked by title from the maps the game lists, and the mode's name and one line about it in the
  * map's language. It edits the meta document; the menu lists a mode with the map it is of. A map that
  * is no copy waits for the author to pick the map: picking it switches the mode on.

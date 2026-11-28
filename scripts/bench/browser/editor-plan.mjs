@@ -3,7 +3,7 @@ import { quantile } from './gpu-plan.mjs';
 
 /**
  * Every window the run measures, in order: what the view shows, the view bar's layers switched on, whether
- * the view pans, and the map editor plan's target for its frame intervals. `wide` opens the map at its
+ * the view pans, and the editor's design target for its frame intervals. `wide` opens the map at its
  * middle, as the editor does, at the farthest zoom and under a snowfall over the whole map. The `hexes`
  * windows add the hex layers there, at the zoom from which „Zajęte hexy” and the marks draw (`hexes`, the
  * most hexes they draw) and at 100 %; a panning window holds the arrow keys, so the layers draw again
@@ -21,7 +21,7 @@ export const WINDOWS = {
 
 /**
  * The unit edit row: the map's first building moved `byNodes` nodes east and back, `moves` times, each
- * timed from the edit to the frame that draws the rebuilt world, against the map editor plan's target
+ * timed from the edit to the frame that draws the rebuilt world, against the editor's design target
  * for the median. The first move is not counted: its build makes the worker's code hot.
  */
 export const UNIT_EDIT = { moves: 7, byNodes: 2, targetMs: 300 };
@@ -40,8 +40,8 @@ export function unitEditSummary(times) {
 /**
  * The stroke rows: a drag of `stamps` stamps over `dragMs` at the map's middle, a tool by its key and a
  * brush width in cells, the widths of radius 5 and of the widest brush; „Droga” by its width in nodes,
- * the widest. A stamp is held to the map editor plan's target for its page-thread time, and the drag's
- * frame intervals to the plan's p95. The drag goes back and forth across `spanPx` of the view at zoom
+ * the widest. A stamp is held to the editor's design target for its page-thread time, and the drag's
+ * frame intervals to the design p95. The drag goes back and forth across `spanPx` of the view at zoom
  * `zoom`. A row that `keeps` its stroke leaves it for the rows after it: the wide ground stroke lays
  * land under the height and water rows, so they measure the same ground whatever the map holds there.
  * A `diagonal` row drags from corner to corner of the view instead, so its stroke's box is as large as
@@ -118,7 +118,7 @@ export function strokeSummary(stampMs, dragMs) {
 }
 
 /** The placing row: clicks of „Postaw” on free nodes over the view, each placing one object; a click's
- *  main-thread time from the button's release to the next task (PLAN.md "Measuring"). A pass of `tries`
+ *  main-thread time from the button's release to the next task, held to `targetMs`. A pass of `tries`
  *  clicks that places too few moves the view on, holding `moveKey` for `moveMs`, at most `moves` times:
  *  the middle of a mirrored 1000 x 1000 map is open water. */
 export const PLACING = {
@@ -159,7 +159,7 @@ export function parseParts(text) {
   return PARTS.filter((part) => asked.includes(part));
 }
 
-/** The map editor plan's large map, in cells. */
+/** The large map the editor's design targets are set on, in cells. */
 const DEFAULT_SIZE = { width: 650, height: 650 };
 /** The half-cell lattice is twice the map in each axis. */
 const NODES_PER_CELL = 2;

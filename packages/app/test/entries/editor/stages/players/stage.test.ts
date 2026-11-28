@@ -26,7 +26,7 @@ usePlayersStageDom();
 describe('the Players stage', () => {
   it('writes each control so the lobby shows the seat as the format says', async () => {
     const twoSeats = { seats: [seatRow(0, 'blue', { type: 'human' }), seatRow(1, 'red')] };
-    // The lobby column of FORMAT.md "Seats and the lobby": a seat a person may take that the computer
+    // The lobby column of MAP-FORMAT.md "Seats and the lobby": a seat a person may take that the computer
     // plays when nobody does and the room may leave empty; the map's computer; the person's seat; none.
     const cases = [
       [

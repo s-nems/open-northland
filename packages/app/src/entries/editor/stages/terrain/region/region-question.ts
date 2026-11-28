@@ -40,9 +40,9 @@ export function lostLines(words: EditorMessages['terrain']['region'], edit: Regi
 }
 
 /**
- * Asks before `edit` takes units off the map (PLAN.md "Process rules": a destructive step asks first
- * and names what is lost with counts): the starts that go or move, the units by kind, the links that
- * name them and the groups left empty, and that an undo brings them back. „Anuluj” starts with the
+ * Asks before `edit` takes units off the map, since a destructive step asks first and names what is
+ * lost with counts: the starts that go or move, the units by kind, the links that name them and the
+ * groups left empty, and that an undo brings them back. „Anuluj” starts with the
  * keyboard; the primary button carries the edit's own word.
  */
 export function askBeforeRegionEdit(deps: {

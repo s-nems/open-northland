@@ -11,7 +11,7 @@ in this repository.
 | --- | --- | --- | --- |
 | 1 | [SPEC.md](SPEC.md) | what is built, for whom, what is in and out of scope | requirements |
 | 2 | [PLAN.md](PLAN.md) | how to work on the branch (roles, worktrees, content, checks, measuring, previews, contracts), the work packages and their status | order of work and branch practice |
-| 3 | [FORMAT.md](FORMAT.md) | every field of the map documents, the canonical form, validation, import, migration; final | the format |
+| 3 | [MAP-FORMAT.md](../../formats/MAP-FORMAT.md) | every field of the map documents, the canonical form, validation, import, migration; final, with the ground the editor bakes in [MAP-GROUND.md](../../formats/MAP-GROUND.md) | the format |
 | 4 | [UI.md](UI.md) | the interface specification: layouts, controls, keys, states and wording of each stage | the interface |
 | 5 | [RULES.md](RULES.md) | rule sentences, the condition and action catalogue, pickers, recipes, computer plans | rule vocabulary |
 | 6 | [GLOSSARY.md](GLOSSARY.md) | every interface word in Polish and English and where it comes from | words |
@@ -55,7 +55,7 @@ deviations.
 
 - Planning is done: requirements, the format, every stage's interface (UI.md and the mockup), the
   rules and the words are written down. The format is final except where a spike can still change
-  it (PLAN.md M0-D1); FORMAT.md "Unknowns" gives the default to use until then.
+  it (PLAN.md M0-D1); MAP-FORMAT.md "Unknowns" gives the default to use until then.
 - Nothing is implemented yet.
 - Start at PLAN.md "Status and dependencies". Day one: the spikes M0-S1 to M0-S7, M1-01, M1-02, M2-01
   (integrated first), then M2-06 and M8-01 on its tip, and M2-02; the sign-offs M0-D2, M4-D, M5-D, M7-D

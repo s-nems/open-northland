@@ -11,7 +11,7 @@ import { withWords } from '../../texts/records.js';
 import type { MetaScriptEdit } from '../script/edit.js';
 import { ruleEdit } from '../script/rules.js';
 
-// The mode of this map (the „Tryb tej mapy” form of the Dodatki tab, FORMAT.md `listing.mode`): the
+// The mode of this map (the „Tryb tej mapy” form of the Dodatki tab, MAP-FORMAT.md `listing.mode`): the
 // map is another map played by other rules, and the menu lists it with that map under the mode's name.
 // It lives in the meta document, so each edit changes the meta document and leaves the script as it is.
 

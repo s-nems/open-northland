@@ -1,7 +1,7 @@
 import { mayRetry } from './protocol.js';
 import type { MapSaver, SaveOutcome } from './saver.js';
 
-/** Editor design values (PLAN.md M9-01). An autosave starts this long after the last change of the
+/** Editor design values. An autosave starts this long after the last change of the
  *  map, so a burst of small edits saves once; a save of a large map takes a few hundred ms in the
  *  worker. */
 export const AUTOSAVE_QUIET_MS = 2_000;

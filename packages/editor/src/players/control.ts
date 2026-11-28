@@ -49,14 +49,14 @@ export function planOf(script: ScriptDocument, seat: Seat): ComputerSeat | undef
   return script.computer.find((row) => row.seat === seat);
 }
 
-/** What the lobby lets a person and the machine do with a seat (FORMAT.md "Seats and the lobby"). */
+/** What the lobby lets a person and the machine do with a seat (MAP-FORMAT.md "Seats and the lobby"). */
 export function seatEligibility(script: ScriptDocument, entry: SeatEntry) {
   const allowed = lobbyRow(script, entry.seat)?.allowed.map((control) => SEAT_PLAYER_TYPES[control]);
   return mapSlotEligibility(SEAT_PLAYER_TYPES[entry.type], allowed);
 }
 
 /**
- * The control a seat reads as, by the first row of FORMAT.md's order that it matches: closed; idle (no
+ * The control a seat reads as, by the first row of MAP-FORMAT.md's order that it matches: closed; idle (no
  * person may take it and the machine is not allowed, so the lobby leaves it idle); reserved for the
  * computer, with a plan or without one; a person's seat with no lobby row or a row that offers only a
  * person; any other seat a person may take.
@@ -162,7 +162,7 @@ export interface ControlChange {
 }
 
 /**
- * `script` with `seat` played as `control`, written as FORMAT.md's "Written as" table says for a map of
+ * `script` with `seat` played as `control`, written as MAP-FORMAT.md's "Written as" table says for a map of
  * `kind`. „Człowiek” and a scenario's „Komputer” leave the seat no lobby row; a skirmish's computer and
  * the room's choice write one. „Komputer” takes
  * the seat's plan away; „AI mapy” keeps the plan it holds or writes a blank one. „Zamknięte” changes

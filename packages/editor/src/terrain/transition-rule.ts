@@ -10,7 +10,7 @@ import { ALL_CORNERS, type CellBox, growBox, mixBits, PAIR_BY_CORNERS } from '@o
  * The transition rule: which ground kinds lie over a triangle, on which of its corners, in at most
  * two layers. Observation on the content maps, not the original's rule: it gives back 98.6% of the
  * land triangles that carry or should carry an overlay
- * (`docs/design/map-editor/research/derived-lanes.md`, "Transition rule").
+ * (`docs/formats/MAP-GROUND.md`, "Transition rule").
  *
  * Each vertex has the set of kinds of the six triangles that touch it. The kinds in the sets of a
  * triangle's three corners that rank above the triangle's own ground lie over it, the highest in

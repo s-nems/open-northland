@@ -35,7 +35,7 @@ export interface UpkeepOptions {
 }
 
 /**
- * Keeps what follows from the ground and the heights of one terrain edit (FORMAT.md "Terrain
+ * Keeps what follows from the ground and the heights of one terrain edit (MAP-FORMAT.md "Terrain
  * document", "Canonical form"). Transition overlays follow the ground around them. A roughness
  * exception on a node of a triangle whose pattern the edit changed leaves the lane: it rested on that
  * ground. Every other exception holds its value through the edit and leaves the lane only where the

@@ -2,7 +2,7 @@ import { addsLastStanding, MAP_MULTIPLAYER_GOALS_MAX } from '@open-northland/dat
 import type { ScriptDocument } from '@open-northland/data/map-format';
 import type { Ending, EndingSetting } from './ending.js';
 
-// A skirmish ends by its goal table (FORMAT.md "Script document" `goals`): its rows that count goods
+// A skirmish ends by its goal table (MAP-FORMAT.md "Script document" `goals`): its rows that count goods
 // or people are the ending's, the rows that wait for a rule's verdict are the author's.
 
 type MatchGoal = NonNullable<ScriptDocument['goals']>[number];

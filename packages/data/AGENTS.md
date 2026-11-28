@@ -14,7 +14,7 @@
 - This package contains data rules and pure helpers. It does not import app, sim, render, browser, or
   Node I/O code.
 - Any schema change outside `src/map-format/` bumps `IR_VERSION`, a new lane included;
-  `src/map-format/` follows `MAP_FORMAT_VERSION` (`docs/design/map-editor/FORMAT.md` "Migration").
+  `src/map-format/` follows `MAP_FORMAT_VERSION` (`docs/formats/MAP-FORMAT.md` "Migration").
   `mapModuleSchemas` in `src/map-modules/schema.ts` builds the modules of both, so a change to a module
   schema bumps `IR_VERSION` and follows `MAP_FORMAT_VERSION`.
 
@@ -42,7 +42,7 @@
   of them, so `src/map-format/` stays integer-only and deterministic, and the sim hygiene scan
   covers it. Every document schema passes through `boundedLists`
   (`bounded.ts`), which caps each list at its own `.max()` and stops checking one whose entries keep
-  failing: a new long list states its length there and in FORMAT.md. `validate/` is the loader's
+  failing: a new long list states its length there and in MAP-FORMAT.md. `validate/` is the loader's
   check of a map's files, a file per stage or stage group, with the reason and warning ids in
   `findings.ts`; it never throws, and it reads content only through the names view of
   `content-names.ts`. `lower/` lowers the documents to what the world build reads: a terrain

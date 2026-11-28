@@ -26,7 +26,7 @@ type Side = 'west' | 'east' | 'north' | 'south';
 
 /**
  * Brings the ground of `after`, the terrain a resize of `before` by `frame` put in place, up to the
- * rules along every side that moved, through `edit`, an edit of `after` (FORMAT.md "Terrain
+ * rules along every side that moved, through `edit`, an edit of `after` (MAP-FORMAT.md "Terrain
  * document"). A triangle whose material, the lowest-priority one of its corners on the map, is not the
  * one it had on the map before takes its new material's pattern, as a stroke bakes it, and every
  * triangle of a new cell does. The overlays of the cells along a moved side take the rule's answer where

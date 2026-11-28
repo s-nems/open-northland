@@ -330,7 +330,7 @@ describe.runIf(hasRealIr() && existsSync(mapsDir()))('v1 script documents of the
 /** The corpus's computer plans: seats, their conditions and tasks, and the fields their sentences show
  *  as slots, each written back. */
 const PLAN_ROWS = { seats: 702, conditions: 1228, tasks: 2352, fields: 15_388 };
-/** How the corpus's 527 repeating rules are paced (FORMAT.md "Interval and pause"). */
+/** How the corpus's 527 repeating rules are paced (MAP-FORMAT.md "Interval and pause"). */
 const REPEAT_PACES: Tally = { interval: 116, pause: 4, unpaced: 407 };
 /** The corpus's action rows of two lines, by shortcut. */
 const SHORTCUT_PAIRS: Tally = { bothWays: 225, unlockHouse: 6, unlockJob: 6 };

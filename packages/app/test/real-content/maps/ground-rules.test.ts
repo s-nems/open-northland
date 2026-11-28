@@ -10,7 +10,7 @@ describe.runIf(hasRealIr())('ground rules of the content', () => {
     expect(paintedBy('ground')).toHaveLength(22);
     expect(materials.at(-1)).toEqual({ name: 'misc', tool: 'ground' });
     expect(paintedBy('water').sort()).toEqual(['water 2x2', 'water shallow']);
-    // FORMAT.md "Terrain document": valid in a map and kept, written by no tool.
+    // MAP-FORMAT.md "Terrain document": valid in a map and kept, written by no tool.
     expect(paintedBy(null).sort()).toEqual([
       'house all',
       'mountain all',

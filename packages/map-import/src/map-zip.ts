@@ -58,7 +58,7 @@ const MAP_ZIP_LIMITS: ImportLimits = {
 };
 
 /**
- * Map `mapId`'s `files` as the one zip it moves between machines in (FORMAT.md "Files of a map"): each
+ * Map `mapId`'s `files` as the one zip it moves between machines in (MAP-FORMAT.md "Files of a map"): each
  * file at the root, in the order of their names, stamped with one fixed time and nothing else (no
  * comment, no extra field, no attributes), so the same files always give the same bytes and the zip
  * holds only the map.

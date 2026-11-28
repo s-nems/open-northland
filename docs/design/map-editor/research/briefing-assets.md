@@ -1,7 +1,7 @@
 # Briefing assets: measured
 
 What the corpus's briefing pictures and voice recordings weigh against the caps of
-[FORMAT.md](../FORMAT.md) "Assets", what converting a recording to Ogg Opus costs in a browser page,
+[MAP-FORMAT.md](../../../formats/MAP-FORMAT.md) "Assets", what converting a recording to Ogg Opus costs in a browser page,
 whether the game plays the result, and what a room envelope with 16 MiB and with 24 MiB of assets
 weighs. Spike M0-S7; the 24 MiB envelope by M7-04. The probe scripts were throwaway and live outside the repository.
 
@@ -9,7 +9,7 @@ weighs. Spike M0-S7; the 24 MiB envelope by M7-04. The probe scripts were throwa
 
 - **Corpus.** The generated `content/` of the current data pack: 179 maps, their `maps-index.json`
   voice lists, briefing picture blocks and menu pictures. Sub-maps are joined to their parent as
-  FORMAT.md "Import of original maps" describes: 72 `StartSubMission` lines name 72 targets, each by
+  MAP-FORMAT.md "Import of original maps" describes: 72 `StartSubMission` lines name 72 targets, each by
   one parent, which leaves 107 maps. Three of the 72 lines spell the opcode `StartSubmission` (the
   three sub-maps of `zdradziecka_mielizna`); a case-sensitive match finds 69. Equal bytes count once
   per map.
@@ -41,7 +41,7 @@ weighs. Spike M0-S7; the 24 MiB envelope by M7-04. The probe scripts were throwa
 | Assets of a map, Opus 32 kbit/s | 0.10 MiB | 2.04 MiB | 3.04 MiB | 18.98 MiB | 1 |
 | Assets of a map, Opus 48 kbit/s | 0.10 MiB | 2.86 MiB | 4.32 MiB | 28.02 MiB | 1 |
 
-Against the caps of FORMAT.md "Assets" (1.5 MiB a recording, 24 MiB a map, recordings at 32 kbit/s)
+Against the caps of MAP-FORMAT.md "Assets" (1.5 MiB a recording, 24 MiB a map, recordings at 32 kbit/s)
 nothing is over: the longest clip is 1,026 KiB and the largest map 18.98 MiB.
 
 32 maps carry recordings and 97 pictures. No map exceeds 32 MiB once converted; as WAV one does.
@@ -194,7 +194,7 @@ The mission book draws a picture in a 318 x 230 CSS px box and enlarges it at mo
 
 ## Decided
 
-- **Rate.** Recordings are encoded at 32 kbit/s (FORMAT.md "Recording conversion"): it is near common
+- **Rate.** Recordings are encoded at 32 kbit/s (MAP-FORMAT.md "Recording conversion"): it is near common
   practice for speech in Opus, and the sources are old recordings that are already lossy. No listening
   test was run; the waveform signal-to-noise ratio (17 dB at every rate) is no measure of a perceptual
   codec.

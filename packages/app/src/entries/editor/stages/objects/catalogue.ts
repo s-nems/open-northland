@@ -196,7 +196,7 @@ export interface CatalogueWords {
   readonly names: FamilyWords;
 }
 
-/** The highest chest contents type the game's chest table names (FORMAT.md "Terrain document"). */
+/** The highest chest contents type the game's chest table names (MAP-FORMAT.md "Terrain document"). */
 function highestChestContents(): number {
   return Math.max(...systems.CHEST_CONTENTS.keys());
 }

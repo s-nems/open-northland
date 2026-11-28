@@ -56,7 +56,7 @@ const REPEAT_OPCODE = 'ActivateMission';
 /** The sections whose rows the game reads in order, so a row kept as a line stands at its place. */
 const PAPERS_SECTION = 'specialitems';
 const PERMISSIONS_SECTION = 'allowedthings';
-/** The section of the weather rows (FORMAT.md "Start"), which an edit of the list keeps its lines in. */
+/** The section of the weather rows (MAP-FORMAT.md "Start"), which an edit of the list keeps its lines in. */
 export const WEATHER_SECTION = 'misc_weather';
 const GOALS_SECTION = 'misc_multiplayer_goals';
 const TRADES_SECTION = 'misc_tradeagreement';

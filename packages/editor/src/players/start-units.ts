@@ -57,10 +57,10 @@ export function headquartersOf(
 }
 
 /**
- * The start of `seat` (PLAN.md M5-02a, the owner's ruling): its first headquarters and the seat's units
- * round it that a start's edits may move, replace or copy, so they never empty a group nor leave a line
- * naming a unit that is gone. Null for a seat without a headquarters, which has no start to move or to
- * give another kit. `width` and `height` are the lattice's nodes.
+ * The start of `seat`: its first headquarters and the seat's units round it that a start's edits may
+ * move, replace or copy, so they never empty a group nor leave a line naming a unit that is gone. Null
+ * for a seat without a headquarters, which has no start to move or to give another kit. `width` and
+ * `height` are the lattice's nodes.
  */
 export function startOf(
   script: ScriptDocument,

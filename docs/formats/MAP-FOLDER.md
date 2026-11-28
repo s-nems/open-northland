@@ -3,7 +3,7 @@
 A map is a folder. Open Northland reads the original game's layout unchanged, so every map made for
 the original still loads, and adds one file of its own, `opennorthland.json`, for rules the original
 script cannot express. The import converts a folder into the documents of the map format
-([FORMAT.md](../design/map-editor/FORMAT.md)). The schemas are the authority:
+([MAP-FORMAT.md](MAP-FORMAT.md)). The schemas are the authority:
 `packages/data/src/map-modules/` for the file and its modules, `packages/map-import/src/layout.ts` for
 the folder, `packages/data/src/map-format/` for the documents.
 
@@ -48,7 +48,7 @@ archive still convert. Any other unreadable file is left out with a warning.
 ## The script
 
 The import lifts the folder's script into the format's script document
-([FORMAT.md "Script document"](../design/map-editor/FORMAT.md#script-document)). Content names, numeric
+([MAP-FORMAT.md "Script document"](MAP-FORMAT.md#script-document)). Content names, numeric
 ones included, become the content's slugs, and a settler the content plays as another tribe and trade
 is stored as that one. Each line ends in one of four places.
 
@@ -106,7 +106,7 @@ the original reads, times in the authored minutes and seconds. The reasons are `
 
 The `startposition` lines of `[misc_startpositions]` are kept in the script's `unparsed` under that
 section, and nothing reads them. A seat's start comes from its placed units
-([FORMAT.md "Places, groups, units"](../design/map-editor/FORMAT.md#places-groups-units)).
+([MAP-FORMAT.md "Places, groups, units"](MAP-FORMAT.md#places-groups-units)).
 
 **Left out.** A row the game gives no effect is dropped. The reasons are `DropReason`:
 
@@ -128,7 +128,7 @@ For each map the import warns once per kind of loss, naming each reason with its
 `script lines kept as raw lines: unknownOpcode 2`. `undecodedLine`, `pairOfOneSeat` and `repeatedRow`
 lose nothing the author wrote and are not warned of; of the changes of form only a rule that never
 holds is. A script the document cannot hold at all, such as more than 65,536 rules, is refused
-([FORMAT.md "Import of original maps"](../design/map-editor/FORMAT.md#import-of-original-maps) lists
+([MAP-FORMAT.md "Import of original maps"](MAP-FORMAT.md#import-of-original-maps) lists
 those limits and the counts over the shipped maps).
 
 ## `opennorthland.json`

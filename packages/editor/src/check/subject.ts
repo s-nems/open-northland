@@ -13,7 +13,7 @@ import type {
   UnitId,
 } from '@open-northland/data/map-format';
 
-/** A rule, folder, place, group, unit, tribute, signal, text or page id of FORMAT.md "Identifiers". */
+/** A rule, folder, place, group, unit, tribute, signal, text or page id of MAP-FORMAT.md "Identifiers". */
 type SubjectId =
   | RuleId
   | FolderId
@@ -40,7 +40,8 @@ export interface ProblemSubject {
     | { readonly kind: 'asset'; readonly asset: string };
 }
 
-/** The `intended[].subject` form of FORMAT.md "Meta document": `<scope>/<id>`, scope empty for the main map. */
+/** The `intended[].subject` form of MAP-FORMAT.md "Meta document": `<scope>/<id>`, scope empty for the
+ *  main map. */
 export function subjectKey(subject: ProblemSubject): string {
   const scope = subject.subMap ?? '';
   const { thing } = subject;

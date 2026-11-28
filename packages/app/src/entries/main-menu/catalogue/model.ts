@@ -134,9 +134,9 @@ export function shippedMaps(entries: readonly MapsIndexEntry[]): ShippedMaps {
 }
 
 /**
- * The shipped map a catalogue map is. The catalogue converts without joining sub-maps (PLAN.md
- * M9-05): a shipped map that joined some matches by its main map's rules, and a map joined into one
- * counts as covered by it, its own rules not compared.
+ * The shipped map a catalogue map is. The catalogue converts without joining sub-maps: a shipped map
+ * that joined some matches by its main map's rules, and a map joined into one counts as covered by
+ * it, its own rules not compared.
  */
 function shippedMatch(map: CatalogBrowseMap, shipped: ShippedMaps): ShippedMatch | null {
   const folder = map.folder.toLowerCase();

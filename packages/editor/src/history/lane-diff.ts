@@ -1,5 +1,5 @@
 /**
- * A lane as the model holds it in memory: FORMAT.md lanes are unsigned, and the model keeps each
+ * A lane as the model holds it in memory: MAP-FORMAT.md lanes are unsigned, and the model keeps each
  * lane dense in the width fixed for its kind.
  */
 export type LaneArray = Uint8Array | Uint16Array | Uint32Array;

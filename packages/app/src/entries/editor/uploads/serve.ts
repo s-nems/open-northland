@@ -27,7 +27,7 @@ type Outcome = { readonly upload: ConvertedUpload } | { readonly refusal: Upload
 const unreadable = (as: 'picture' | 'recording'): Outcome => ({ refusal: { kind: 'unreadable', as } });
 
 /**
- * One upload converted as the format stores it (FORMAT.md "Picture conversion", "Recording
+ * One upload converted as the format stores it (MAP-FORMAT.md "Picture conversion", "Recording
  * conversion"), each budget asked before what it bounds is allocated: a picture's pixels from its
  * header before it decodes, a WAV's length and shape from its header before its samples decode.
  */

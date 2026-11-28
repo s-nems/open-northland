@@ -1,4 +1,4 @@
-/** The largest `n` an id `<prefix><n>` may carry: nine digits (FORMAT.md "Identifiers"). */
+/** The largest `n` an id `<prefix><n>` may carry: nine digits (MAP-FORMAT.md "Identifiers"). */
 const LARGEST_ID_NUMBER = 999_999_999;
 
 /** The id an editor gives a new thing of `prefix`: the largest `n` among `taken`, plus one; `1` when

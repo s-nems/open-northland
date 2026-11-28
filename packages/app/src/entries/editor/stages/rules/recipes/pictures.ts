@@ -18,7 +18,7 @@ const PICTURES: Readonly<Record<RecipeId, readonly [keyof typeof GLYPH, keyof ty
   reinforcements: ['shield', 'wheel'],
 };
 
-/** A recipe's picture (PLAN.md "Pictures"), drawn by the editor rather than painted: a strip of land
+/** A recipe's picture, drawn by the editor rather than painted: a strip of land
  *  under a sky in the HUD's colours, the recipe's glyph large over it and a second one beside. */
 export function recipePicture(recipe: RecipeId): HTMLElement {
   const [main, beside] = PICTURES[recipe];

@@ -20,7 +20,7 @@ import { type ConvertedFormEvents, type ConvertedFormView, createConvertedForm }
 
 type TextsWords = EditorMessages['texts'];
 
-/** The longest page name and title the editor offers, editor design values (FORMAT.md "Briefing
+/** The longest page name and title the editor offers, editor design values (MAP-FORMAT.md "Briefing
  *  document", UI.md "Tab „Odprawy”"); the format holds longer ones. */
 const OFFERED_LABEL_CHARS = 64;
 const OFFERED_PAGE_TITLE_CHARS = 60;

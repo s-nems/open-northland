@@ -39,7 +39,7 @@ const MEMBER_KIND = {
   buildings: 'building',
   animals: 'animal',
 } as const satisfies Record<GroupKind, Unit['kind']>;
-/** Buildings and animals share the game's `objectId` numbers (FORMAT.md "Script document"). */
+/** Buildings and animals share the game's `objectId` numbers (MAP-FORMAT.md "Script document"). */
 const NUMBER_SPACE: Readonly<Record<GroupKind, readonly GroupKind[]>> = {
   people: ['people'],
   vehicles: ['vehicles'],

@@ -107,7 +107,7 @@ function addBody(blocks: HypertextBlock[], text: string, align: HypertextAlign |
 }
 
 /**
- * Editor page `page` rendered for a reader of `lang` (FORMAT.md "World build"): its title and body read
+ * Editor page `page` rendered for a reader of `lang` (MAP-FORMAT.md "World build"): its title and body read
  * along the reader's text order, each body paragraph a paragraph of the book, its picture by the asset
  * that holds it, and each voice block a callback speaking its clip of `sources.clips`. The page reads in
  * the language its body is shown in, else its title, else the reader's.

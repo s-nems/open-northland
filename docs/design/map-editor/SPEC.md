@@ -1,10 +1,10 @@
 # Map editor: requirements
 
 The single statement of what the map editor must do. Where another document of this folder disagrees
-on a requirement, this file wins. [FORMAT.md](FORMAT.md) owns the map format, [UI.md](UI.md) the exact
+on a requirement, this file wins. [MAP-FORMAT.md](../../formats/MAP-FORMAT.md) owns the map format, [UI.md](UI.md) the exact
 interface, [RULES.md](RULES.md) the rule vocabulary, [GLOSSARY.md](GLOSSARY.md) the words,
 [PLAN.md](PLAN.md) the work and [DECISIONS.md](DECISIONS.md) the reasons. Unknowns live in PLAN.md's
-spikes and FORMAT.md's "Unknowns", never here.
+spikes and MAP-FORMAT.md's "Unknowns", never here.
 
 ## What the editor is
 
@@ -91,7 +91,7 @@ A new map is a skirmish ("Potyczka") or a scenario ("Scenariusz"), asked once in
 The kind sets defaults: what the editor suggests, how the match ends, whether the map gets a lobby
 goal table, and which menu lists show it. A skirmish starts with the game's own end of a multiplayer
 match and keeps rules in the background; a scenario starts from its own rules and an opening briefing.
-FORMAT.md "Meta document" gives the exact defaults. The kind blocks nothing in the editor and can be
+MAP-FORMAT.md "Meta document" gives the exact defaults. The kind blocks nothing in the editor and can be
 changed later.
 
 ### First screen and new maps
@@ -174,7 +174,7 @@ UI.md specifies the layouts, controls, keys and states.
 - Teams, attitudes between seats in each direction, and their locks.
 - Starts: headquarters, settlers, buildings with level and stock, vehicles, signposts, families; a
   start can be copied to other seats. A seat's start is its headquarters, or its first unit when it has
-  none (FORMAT.md "Places, groups, units"); a seat a person may take needs at least one unit before the
+  none (MAP-FORMAT.md "Places, groups, units"); a seat a person may take needs at least one unit before the
   map plays. A scenario may start a player with people only. Start papers, map bans and trade agreements.
 - Lobby settings per seat, the match goal table, and room defaults. Ore yield is the only room
   setting a map presets.
@@ -223,7 +223,7 @@ UI.md specifies the layouts, controls, keys and states.
 - A line of an existing map the game does not understand is kept and shown as raw text with a warning.
 - Modules ("Dodatki") are a tab of this stage: one form per module of `opennorthland.json`.
 - The simulation's script model does not change: the world build lowers rules to the program the
-  game runs today (FORMAT.md "World build").
+  game runs today (MAP-FORMAT.md "World build").
 
 ### Texts and files
 
@@ -236,7 +236,7 @@ UI.md specifies the layouts, controls, keys and states.
   per language the map has texts in. Pictures are stored as PNG; recordings are converted to Ogg Opus
   on upload. The minimap is generated.
 - File caps are 2 MiB a picture, 1.5 MiB a recording and 24 MiB of files per map, confirmed by PLAN.md
-  M0-S7; FORMAT.md "Assets" holds the numbers.
+  M0-S7; MAP-FORMAT.md "Assets" holds the numbers.
 - The stage shows how much of the room transfer limit the map uses (see "Map format").
 - Title, description, author name and music are map settings; UI.md places them.
 
@@ -282,7 +282,7 @@ set of things "Grupa", a vehicle "Wehikuł", the modules "Dodatki". GLOSSARY.md 
 
 ## Validation
 
-- The game loads a map only when its documents pass the checks FORMAT.md "Validation" lists, in that
+- The game loads a map only when its documents pass the checks MAP-FORMAT.md "Validation" lists, in that
   order; for a map made in the editor they include that every seat a person may take owns at least one
   unit. A map that fails is refused with the first reason; the game lists it greyed out and the editor
   opens it as a draft.
@@ -295,7 +295,7 @@ set of things "Grupa", a vehicle "Wehikuł", the modules "Dodatki". GLOSSARY.md 
 
 ## Map format
 
-FORMAT.md owns every field. The rules it implements:
+MAP-FORMAT.md owns every field. The rules it implements:
 
 - One format: the documents the game loads are the documents the editor saves. There is no editor
   project format.
@@ -310,11 +310,11 @@ FORMAT.md owns every field. The rules it implements:
   in a file. Goals and results are typed fields, not raw tokens. Tribes, goods, jobs and buildings are
   named, not numbered.
 - Importing an original map translates positions and codes to identifiers and names, keeps its
-  painted roads, and gives no lossy change in play beyond what FORMAT.md "Import of original maps"
+  painted roads, and gives no lossy change in play beyond what MAP-FORMAT.md "Import of original maps"
   lists.
 - Continents are not stored: the game computes them from the terrain at load. No rule outcome of an
   existing map changes; on 18 maps fish swarms that no fisher reaches today become fishable
-  (FORMAT.md U3).
+  (MAP-FORMAT.md U3).
 - Brightness and roughness are computed by a stated rule, with stored exceptions where a map differs.
 - The world build seeds the roads the format keeps into the simulation's road network, so a road
   painted in the editor or kept from an original map is a road of the match (PLAN.md M1-10).
@@ -352,7 +352,7 @@ difficulty level, and a version label typed by the author. Each can arrive later
 in one migration step.
 
 The meta document is strict like the other four: an unknown field refuses the map. The exception is
-the small frozen subset FORMAT.md names, which keeps its shape in every version so an older game can
+the small frozen subset MAP-FORMAT.md names, which keeps its shape in every version so an older game can
 say which release a newer map needs.
 
 ## Migration
@@ -367,7 +367,7 @@ say which release a newer map needs.
 - Converted originals are converted again, not migrated. The catalogue keeps converting original
   archives and would serve editor maps migrated the same way.
 - Save games get no such promise: a save of another release is refused with a clear message.
-- The root `AGENTS.md` "Persisted state" rule gets an exception for map documents; FORMAT.md
+- The root `AGENTS.md` "Persisted state" rule gets an exception for map documents; MAP-FORMAT.md
   "Migration" has its wording.
 
 ## Graphics

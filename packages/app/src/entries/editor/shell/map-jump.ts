@@ -24,7 +24,7 @@ export interface MapJumpDeps<Thing> {
 
 /**
  * A click with the selecting pointer of a stage without a tool of its own on a thing of another stage
- * (UI.md "Mouse", SPEC.md "Shell"): a press and release of the left button without a drag on a thing
+ * (UI.md "Mouse"): a press and release of the left button without a drag on a thing
  * drawn {@link JUMP_TARGET_PX} or more. A pick the map waits for takes the click; a press the camera
  * takes for its Space grab or with another button held jumps nowhere. Listens until `signal` aborts.
  */
