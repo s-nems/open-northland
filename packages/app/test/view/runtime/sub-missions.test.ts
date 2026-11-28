@@ -24,10 +24,14 @@ import {
   startReplay,
 } from '../../../src/view/runtime/sub-missions.js';
 
-// The staged save goes to IndexedDB, which the test has none of.
+// The staged save is compressed by a stream and goes to IndexedDB, which jsdom has neither of.
 vi.mock(import('../../../src/view/runtime/save-load/pending-store.js'), async (importOriginal) => ({
   ...(await importOriginal()),
   storePendingLoad: vi.fn(async () => undefined),
+}));
+vi.mock(import('../../../src/view/runtime/save-load/codec.js'), async (importOriginal) => ({
+  ...(await importOriginal()),
+  compressSaveText: vi.fn(async () => new Uint8Array()),
 }));
 
 const sim = new Simulation({ seed: 3, content: testContent() });
