@@ -160,9 +160,9 @@ export const check = {
         many: '{count} azioni di regole sono scritte in un modo che il gioco non capisce. Il gioco non ne fa nulla.',
       },
       repeatWithoutPause: {
-        one: '{count} regola si ripete senza condizione di tempo, quindi agisce a ogni controllo delle regole finché le sue condizioni valgono.',
-        few: '{count} regole si ripetono senza condizione di tempo, quindi agiscono a ogni controllo delle regole finché le loro condizioni valgono.',
-        many: '{count} regole si ripetono senza condizione di tempo, quindi agiscono a ogni controllo delle regole finché le loro condizioni valgono.',
+        one: '{count} regola si ripete senza una pausa propria, quindi agisce ogni pochi secondi finché le sue condizioni valgono.',
+        few: '{count} regole si ripetono senza una pausa propria, quindi agiscono ogni pochi secondi finché le loro condizioni valgono.',
+        many: '{count} regole si ripetono senza una pausa propria, quindi agiscono ogni pochi secondi finché le loro condizioni valgono.',
       },
       wildSeatUnread: {
         one: "In {count} riga di regola c'è «selvatici» dove il gioco legge solo i giocatori della mappa: quella riga non fa nulla.",

@@ -113,9 +113,9 @@ export const check = {
         many: '{count} graczy sterowanych przez komputer nie ma żadnej jednostki i nie wskazuje ich żadna reguła: nic nie zrobią w grze.',
       },
       noHeadquarters: {
-        one: '{count} gracz, którego może wziąć człowiek, ma na potyczce jednostki, ale nie ma kwatery głównej, od której zwykle zaczyna się grę.',
-        few: '{count} gracze, których może wziąć człowiek, mają na potyczce jednostki, ale nie mają kwatery głównej, od której zwykle zaczyna się grę.',
-        many: '{count} graczy, których może wziąć człowiek, ma na potyczce jednostki, ale nie ma kwatery głównej, od której zwykle zaczyna się grę.',
+        one: '{count} gracz, którego może wziąć człowiek, ma w potyczce jednostki, ale nie ma kwatery głównej, od której zwykle zaczyna się grę.',
+        few: '{count} gracze, których może wziąć człowiek, mają w potyczce jednostki, ale nie mają kwatery głównej, od której zwykle zaczyna się grę.',
+        many: '{count} graczy, których może wziąć człowiek, ma w potyczce jednostki, ale nie ma kwatery głównej, od której zwykle zaczyna się grę.',
       },
       closedWithUnits:
         'Gracz {seat} ({seatName}) jest zamknięty, a ma na mapie jednostki ({units}). Nic z tego nie powstanie w grze.',
@@ -156,9 +156,9 @@ export const check = {
         many: '{count} skutków reguł jest zapisanych tak, że gra ich nie rozumie. Gra nic z nimi nie zrobi.',
       },
       repeatWithoutPause: {
-        one: '{count} reguła powtarza się bez warunku czasu, więc działa przy każdym sprawdzeniu reguł, dopóki jej warunki są spełnione.',
-        few: '{count} reguły powtarzają się bez warunku czasu, więc działają przy każdym sprawdzeniu reguł, dopóki ich warunki są spełnione.',
-        many: '{count} reguł powtarza się bez warunku czasu, więc działają przy każdym sprawdzeniu reguł, dopóki ich warunki są spełnione.',
+        one: '{count} reguła powtarza się bez własnej przerwy, więc działa co kilka sekund, dopóki jej warunki są spełnione.',
+        few: '{count} reguły powtarzają się bez własnej przerwy, więc działają co kilka sekund, dopóki ich warunki są spełnione.',
+        many: '{count} reguł powtarza się bez własnej przerwy, więc działają co kilka sekund, dopóki ich warunki są spełnione.',
       },
       wildSeatUnread: {
         one: 'W {count} linii reguł wybrano „dzikie” tam, gdzie gra czyta tylko graczy mapy: ta linia nic nie zrobi.',

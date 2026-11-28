@@ -158,9 +158,9 @@ export const check = {
         many: '{count} rule actions are written in a way the game does not understand. The game does nothing with them.',
       },
       repeatWithoutPause: {
-        one: '{count} rule repeats with no time condition, so it acts at every check of the rules while its conditions hold.',
-        few: '{count} rules repeat with no time condition, so they act at every check of the rules while their conditions hold.',
-        many: '{count} rules repeat with no time condition, so they act at every check of the rules while their conditions hold.',
+        one: '{count} rule repeats with no pause of its own, so it acts every few seconds while its conditions hold.',
+        few: '{count} rules repeat with no pause of their own, so they act every few seconds while their conditions hold.',
+        many: '{count} rules repeat with no pause of their own, so they act every few seconds while their conditions hold.',
       },
       wildSeatUnread: {
         one: 'In {count} rule line "wild" stands where the game reads only the map\'s players: that line does nothing.',

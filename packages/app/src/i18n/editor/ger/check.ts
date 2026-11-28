@@ -167,9 +167,9 @@ export const check = {
         many: '{count} Regelaktionen sind so geschrieben, dass das Spiel sie nicht versteht. Das Spiel tut damit nichts.',
       },
       repeatWithoutPause: {
-        one: '{count} Regel wiederholt sich ohne Zeitbedingung und wirkt daher bei jeder Prüfung der Regeln, solange ihre Bedingungen erfüllt sind.',
-        few: '{count} Regeln wiederholen sich ohne Zeitbedingung und wirken daher bei jeder Prüfung der Regeln, solange ihre Bedingungen erfüllt sind.',
-        many: '{count} Regeln wiederholen sich ohne Zeitbedingung und wirken daher bei jeder Prüfung der Regeln, solange ihre Bedingungen erfüllt sind.',
+        one: '{count} Regel wiederholt sich ohne eigene Pause und wirkt daher alle paar Sekunden, solange ihre Bedingungen erfüllt sind.',
+        few: '{count} Regeln wiederholen sich ohne eigene Pause und wirken daher alle paar Sekunden, solange ihre Bedingungen erfüllt sind.',
+        many: '{count} Regeln wiederholen sich ohne eigene Pause und wirken daher alle paar Sekunden, solange ihre Bedingungen erfüllt sind.',
       },
       wildSeatUnread: {
         one: 'In {count} Regelzeile steht „wild“ dort, wo das Spiel nur die Spieler der Karte liest: Diese Zeile bewirkt nichts.',
