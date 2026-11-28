@@ -1416,8 +1416,8 @@ Replacement for the root `AGENTS.md` section "Persisted state":
     window). Narration decodes Opus: `Narration.play` (`packages/audio/src/web/engine/narration.ts`)
     takes WAV bytes and decodes them synchronously with `decodeWav`, and refuses Ogg Opus; the voice
     loader decodes a recording through the context's `decodeAudioData` before it reaches `narrate`.
-    A browser without Ogg Opus (Safari before 18.4) plays no recording, since an asset has no lossless
-    copy. Medium.
+    A browser without Ogg Opus (Safari before 18.4) decodes a recording, which has no lossless copy,
+    with the bundled libopus decoder (`OGG_OPUS_DECODER_WASM`), fetched only there. Medium.
 17. **Content build and catalogue keys**: the content build stamp (`scripts/content/build-content.mjs:38`)
     and the catalogue API's conversion store and content path (`packages/api/src/main.ts:26`,
     `http/files.ts`) must include `MAP_FORMAT_VERSION` beside the IR version. Small.

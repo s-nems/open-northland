@@ -1,6 +1,16 @@
+import { readFile } from 'node:fs/promises';
+import { createRequire } from 'node:module';
+import {
+  lazyOggOpusEncoder,
+  loadOggOpusDecoder,
+  OGG_OPUS_DECODER_WASM,
+  OGG_OPUS_WASM,
+  type OggOpusDecoder,
+} from '@open-northland/formats/audio/opus';
 import { decodeWav } from '@open-northland/formats/audio/wav';
 import { describe, expect, it } from 'vitest';
 import {
+  type AudioEngineOptions,
   CLICK_FREE_RAMP_S,
   VOICE_DUCK_DIP_S,
   VOICE_MUSIC_DUCK_DB,
@@ -71,8 +81,9 @@ function lastLift(ctx: FakeContext): number | undefined {
 
 async function running(
   ctx = new DecodingContext(),
+  options: AudioEngineOptions = {},
 ): Promise<{ engine: WebAudioEngine; ctx: DecodingContext }> {
-  const engine = new WebAudioEngine({ createContext: () => ctx as unknown as AudioContext });
+  const engine = new WebAudioEngine({ ...options, createContext: () => ctx as unknown as AudioContext });
   await engine.resume();
   return { engine, ctx };
 }
@@ -326,5 +337,63 @@ describe('narration', () => {
       await engine.playNarration(clip(3));
       expect((lastSource(ctx).buffer as AudioBuffer).duration).toBeCloseTo(2, 2);
     });
+  });
+});
+
+describe('narration where the context decodes no Ogg Opus', () => {
+  const OPUS_RATE = 48_000;
+  const BITRATE = 32_000;
+  const wasm = (specifier: string) => readFile(createRequire(import.meta.url).resolve(specifier));
+  const encoder = lazyOggOpusEncoder(() => wasm(OGG_OPUS_WASM));
+  const HUM_HZ = 220;
+  const HUM_PEAK = 1 / 4;
+  /** `seconds` of a quiet hum encoded as a map's recording is. */
+  const recording = async (seconds: number) => {
+    const hum = Float32Array.from(
+      { length: OPUS_RATE * seconds },
+      (_, i) => HUM_PEAK * Math.sin((2 * Math.PI * HUM_HZ * i) / OPUS_RATE),
+    );
+    return (await encoder())([hum], OPUS_RATE, BITRATE);
+  };
+  const peak = (samples: Float32Array) => samples.reduce((most, s) => Math.max(most, Math.abs(s)), 0);
+  /** The JavaScript decoder, counting how often the engine asked for it. */
+  const counted = () => {
+    const asked = { loads: 0 };
+    const oggOpusDecoder = async (): Promise<OggOpusDecoder> => {
+      asked.loads++;
+      return loadOggOpusDecoder(await wasm(OGG_OPUS_DECODER_WASM));
+    };
+    return { asked, oggOpusDecoder };
+  };
+
+  /** A context that decodes any Ogg file as a 20 ms clip, and so passes the Opus probe. */
+  class OggContext extends DecodingContext {
+    override async decodeAudioData(bytes: ArrayBuffer): Promise<AudioBuffer> {
+      if (new TextDecoder().decode(new Uint8Array(bytes, 0, 4)) !== 'OggS')
+        return super.decodeAudioData(bytes);
+      return this.createBuffer(1, OPUS_RATE / 50, OPUS_RATE) as unknown as AudioBuffer;
+    }
+  }
+
+  it('speaks a recording through the JavaScript decoder, loaded only then', async () => {
+    const { asked, oggOpusDecoder } = counted();
+    // The test's context decodes its wav clips and refuses Ogg Opus, as Safari before 18.4 does.
+    const { engine, ctx } = await running(new DecodingContext(), { oggOpusDecoder });
+    expect(await engine.playNarration(clip(1))).toBe(true);
+    expect(asked.loads).toBe(0);
+    expect(await engine.playNarration(await recording(2))).toBe(true);
+    const buffer = ctx.sources.at(-1)?.buffer as AudioBuffer | undefined;
+    expect([buffer?.sampleRate, buffer?.duration]).toEqual([OPUS_RATE, 2]);
+    expect(peak(buffer?.getChannelData(0) ?? new Float32Array())).toBeCloseTo(HUM_PEAK, 1);
+    expect(asked.loads).toBe(1);
+    expect(engine.narrationState()).toMatchObject({ status: 'playing', durationS: 2 });
+  });
+
+  it('leaves a clip silent that a context with Ogg Opus refused, without loading the decoder', async () => {
+    const { asked, oggOpusDecoder } = counted();
+    const { engine } = await running(new OggContext(), { oggOpusDecoder });
+    expect(await engine.playNarration(new Uint8Array([1, 2, 3]))).toBe(false);
+    expect(await engine.playNarration(await recording(1))).toBe(true);
+    expect(asked.loads).toBe(0);
   });
 });

@@ -26,6 +26,11 @@ const APP = 'packages/app/';
 const MENU_ENTRY = 'src/entries/main-menu/index.ts';
 /** A match, which a player who never opens the editor plays as well. */
 const MAP_ENTRY = 'src/entries/map.ts';
+/** The entries whose first download this test bounds. */
+const FIRST_DOWNLOAD_ENTRIES = [MENU_ENTRY, MAP_ENTRY];
+/** The JavaScript Ogg Opus decoder, a chunk of its own fetched only where a browser decodes no Ogg Opus. */
+const OPUS_DECODER_ENTRY = 'src/content/audio/opus-decoder.ts';
+const OPUS_DECODER_SOURCES = [`${APP}${OPUS_DECODER_ENTRY}`, 'packages/formats/src/audio/opus.ts'];
 const EDITOR_DIR = 'src/entries/editor/';
 const EDITOR_ENTRY = `${EDITOR_DIR}index.ts`;
 /** The editor entry and its catalogue, which the app bundles into the editor's own chunks. */
@@ -66,6 +71,18 @@ function sourcesOf(file) {
   return sources;
 }
 
+/** Each chunk the first download of an entry in {@link FIRST_DOWNLOAD_ENTRIES} loads, with the import
+ *  chain that pulled it in. */
+function* firstDownloadChunks(manifest, entry) {
+  for (const root of FIRST_DOWNLOAD_ENTRIES) {
+    const importers = staticImporters(manifest, [entry, root]);
+    for (const key of importers.keys()) {
+      const chunk = manifest[key];
+      yield { chunk, via: `${chunk.file} (${importChain(importers, key)})` };
+    }
+  }
+}
+
 test("the menu's and a match's first downloads carry no editor module, catalogue or stylesheet", {
   skip,
 }, () => {
@@ -92,17 +109,27 @@ test("the menu's and a match's first downloads carry no editor module, catalogue
   assert.ok(editorStyles.size > 0, `${EDITOR_ENTRY} loads no stylesheet`);
 
   const carried = [];
-  for (const root of [MENU_ENTRY, MAP_ENTRY]) {
-    const importers = staticImporters(manifest, [entry, root]);
-    for (const key of importers.keys()) {
-      const chunk = manifest[key];
-      const via = `${chunk.file} (${importChain(importers, key)})`;
-      const styles = (chunk.css ?? []).filter((style) => editorStyles.has(style));
-      if (styles.length > 0) carried.push(`${via} loads the editor's stylesheet ${styles.join(', ')}`);
-      if (!chunk.file.endsWith('.js')) continue;
-      const sources = sourcesOf(chunk.file).filter(isEditorSource);
-      if (sources.length > 0) carried.push(`${via} carries ${sources.join(', ')}`);
-    }
+  for (const { chunk, via } of firstDownloadChunks(manifest, entry)) {
+    const styles = (chunk.css ?? []).filter((style) => editorStyles.has(style));
+    if (styles.length > 0) carried.push(`${via} loads the editor's stylesheet ${styles.join(', ')}`);
+    if (!chunk.file.endsWith('.js')) continue;
+    const sources = sourcesOf(chunk.file).filter(isEditorSource);
+    if (sources.length > 0) carried.push(`${via} carries ${sources.join(', ')}`);
+  }
+  assert.deepEqual(carried, []);
+});
+
+test("the menu's and a match's first downloads carry no Ogg Opus decoder", { skip }, () => {
+  assert.equal(reason, null, `ON_REQUIRE_APP_BUILD=on: ${reason}`);
+  const manifest = readManifest();
+  const entry = entryKey(manifest);
+  const decoder = manifest[OPUS_DECODER_ENTRY];
+  assert.ok(decoder?.isDynamicEntry === true, `${OPUS_DECODER_ENTRY} is no chunk of its own`);
+  const carried = [];
+  for (const { chunk, via } of firstDownloadChunks(manifest, entry)) {
+    if (!chunk.file.endsWith('.js')) continue;
+    const sources = sourcesOf(chunk.file).filter((source) => OPUS_DECODER_SOURCES.includes(source));
+    if (sources.length > 0) carried.push(`${via} carries ${sources.join(', ')}`);
   }
   assert.deepEqual(carried, []);
 });

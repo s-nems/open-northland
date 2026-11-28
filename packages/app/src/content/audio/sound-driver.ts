@@ -9,6 +9,7 @@ import {
   type SoundIndex,
 } from '@open-northland/audio';
 import type { SoundBank, SoundQuality } from '@open-northland/data';
+import type { OggOpusDecoder } from '@open-northland/formats/audio/opus';
 import { timedAudioContext } from '../../diag/audio-context.js';
 import type { ContentIr } from '../ir/rows.js';
 import { contentUrl } from '../url.js';
@@ -28,7 +29,22 @@ const CONTENT_AUDIO_URLS = {
 
 /** The engine options of this page's content tree, loading its sound banks at `soundQuality`. */
 export function contentAudioOptions(soundQuality: SoundQuality): AudioEngineOptions {
-  return { ...CONTENT_AUDIO_URLS, soundQuality, createContext: timedAudioContext() };
+  return { ...CONTENT_AUDIO_URLS, soundQuality, createContext: timedAudioContext(), oggOpusDecoder };
+}
+
+let oggOpusLoad: Promise<OggOpusDecoder> | null = null;
+
+/** The JavaScript Ogg Opus decoder, its module and WebAssembly fetched on the first narration a
+ *  browser without Ogg Opus speaks and shared by every engine after; a failed load is asked again. */
+function oggOpusDecoder(): Promise<OggOpusDecoder> {
+  if (oggOpusLoad === null) {
+    const loading = import('./opus-decoder.js').then((module) => module.bundledOggOpusDecoder());
+    oggOpusLoad = loading;
+    loading.catch(() => {
+      if (oggOpusLoad === loading) oggOpusLoad = null;
+    });
+  }
+  return oggOpusLoad;
 }
 
 /**

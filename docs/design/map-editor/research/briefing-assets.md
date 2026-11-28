@@ -113,7 +113,9 @@ load of 10 to 20, so converting every shipped recording costs about 6 minutes of
   (`packages/audio/src/web/engine/narration.ts`) decodes WAV synchronously with `decodeWav` and answers
   false for Ogg Opus bytes.
 - **Safari.** Safari before 18.4 does not decode Ogg Opus. Game sounds fall back to their lossless
-  copy there; a map's recording has none, so it stays silent. Electron is unaffected.
+  copy there; a map's recording has none, so narration decodes it with the bundled libopus build
+  (about 250 ms on the main thread for a 263 s mono clip at 32 kbit/s, Node on an Apple M-series
+  machine at a load of 5). Electron is unaffected.
 
 ## Room envelope with 16 MiB of assets
 

@@ -1,4 +1,4 @@
-import { asciiAt, oggStream, opensWithPacket, readOggPackets } from './ogg.js';
+import { asciiAt, oggStream, opensWithPacket, readOggPackets, readOggStream } from './ogg.js';
 
 /**
  * Ogg Opus encapsulation (RFC 7845, channel mapping family 0) of packets an Opus encoder produced:
@@ -21,13 +21,17 @@ export interface OggOpusStream {
   readonly vendor: string;
 }
 
-/** OpusHead layout (RFC 7845 section 5.1); output gain at 16-17 stays zero. */
+/** OpusHead layout (RFC 7845 section 5.1); the writer leaves the output gain zero. */
 const OPUS_HEAD_BYTES = 19;
 const HEAD_VERSION_OFFSET = 8;
 const HEAD_CHANNELS_OFFSET = 9;
 const HEAD_PRE_SKIP_OFFSET = 10;
 const HEAD_INPUT_RATE_OFFSET = 12;
+const HEAD_OUTPUT_GAIN_OFFSET = 16;
 const HEAD_MAPPING_FAMILY_OFFSET = 18;
+/** The output gain is a signed Q7.8 number of decibels, its sign in a 16-bit word's top bit. */
+const OUTPUT_GAIN_STEPS_PER_DB = 256;
+const INT16_SIGN = 2 ** 15;
 /** OpusTags layout (section 5.2): magic, vendor length, vendor, then a zero user comment count. */
 const TAGS_MAGIC_BYTES = 8;
 const TAGS_LENGTH_FIELD_BYTES = 4;
@@ -72,11 +76,11 @@ function ascii(text: string): Uint8Array {
 }
 
 /** Opus codes 48 kHz audio; a packet's frames are counted in its samples. */
-const OPUS_RATE = 48_000;
+export const OPUS_RATE = 48_000;
 /** The longest a packet may last, 120 ms (RFC 6716 section 3.2.5). */
-const MAX_PACKET_SAMPLES = 5760;
+export const MAX_OPUS_PACKET_SAMPLES = 5760;
 /** A packet lasts at most this long, so an encoder's last packet runs this far past its source. */
-export const MAX_OPUS_PACKET_SECONDS = MAX_PACKET_SAMPLES / OPUS_RATE;
+export const MAX_OPUS_PACKET_SECONDS = MAX_OPUS_PACKET_SAMPLES / OPUS_RATE;
 /** The TOC byte (RFC 6716 section 3.1): the configuration in its top five bits, the frame count code
  *  in its lowest two; a code 3 packet's second byte holds its frame count in its lowest six bits. */
 const CONFIG_SHIFT = 3;
@@ -100,7 +104,7 @@ export function isOggOpus(bytes: Uint8Array): boolean {
 }
 
 /** The 48 kHz samples one audio packet decodes to, or null for a packet no decoder takes. */
-function packetSamples(head: readonly number[], length: number): number | null {
+function packetSamples(head: ArrayLike<number>, length: number): number | null {
   const toc = head[0];
   if (toc === undefined) return null;
   const config = toc >> CONFIG_SHIFT;
@@ -114,7 +118,7 @@ function packetSamples(head: readonly number[], length: number): number | null {
   const frames =
     code === ONE_FRAME ? 1 : code < ARBITRARY_FRAMES ? 2 : length < 2 ? 0 : (head[1] ?? 0) & FRAME_COUNT_MASK;
   const samples = (frame ?? 0) * frames;
-  return samples === 0 || samples > MAX_PACKET_SAMPLES ? null : samples;
+  return samples === 0 || samples > MAX_OPUS_PACKET_SAMPLES ? null : samples;
 }
 
 /** What an Ogg Opus file decodes to: its channels and its seconds before its end is trimmed. */
@@ -136,23 +140,16 @@ export function oggOpusLength(bytes: Uint8Array): OggOpusLength | null {
   let channels = 0;
   let preSkip = 0;
   let samples = 0;
-  const read = readOggPackets(bytes, HEAD_BYTES, (head, length) => {
+  const read = readOggPackets(bytes, HEAD_BYTES, (start, length) => {
     const packet = index++;
     if (packet === 0) {
-      const version = head[HEAD_VERSION_OFFSET] ?? 0;
-      channels = head[HEAD_CHANNELS_OFFSET] ?? 0;
-      preSkip = (head[HEAD_PRE_SKIP_OFFSET] ?? 0) | ((head[HEAD_PRE_SKIP_OFFSET + 1] ?? 0) << 8);
-      return (
-        asciiAt(head, 0, 'OpusHead') &&
-        head.length === OPUS_HEAD_BYTES &&
-        version >> VERSION_MAJOR_SHIFT === 0 &&
-        head[HEAD_MAPPING_FAMILY_OFFSET] === MAPPING_FAMILY_RTP &&
-        channels >= 1 &&
-        channels <= MAX_FAMILY_0_CHANNELS
-      );
+      const head = opusHead(start);
+      channels = head?.channels ?? 0;
+      preSkip = head?.preSkip ?? 0;
+      return head !== null;
     }
-    if (packet === 1) return asciiAt(head, 0, 'OpusTags') && length >= MAGIC_BYTES;
-    const counted = packetSamples(head, length);
+    if (packet === 1) return asciiAt(start, 0, 'OpusTags') && length >= MAGIC_BYTES;
+    const counted = packetSamples(start, length);
     if (counted === null) return false;
     samples += counted;
     return true;
@@ -160,4 +157,54 @@ export function oggOpusLength(bytes: Uint8Array): OggOpusLength | null {
   // A stream needs both its headers.
   if (!read || index < 2) return null;
   return { channels, seconds: Math.max(0, samples - preSkip) / OPUS_RATE };
+}
+
+/** What a decoder reads of an OpusHead. */
+interface OpusHead {
+  readonly channels: number;
+  readonly preSkip: number;
+  readonly outputGainDb: number;
+}
+
+/** The OpusHead `start` opens with, given as its first {@link OPUS_HEAD_BYTES} bytes at most: of
+ *  major version 0 and channel mapping family 0, so of one or two channels; else null. */
+function opusHead(start: ArrayLike<number>): OpusHead | null {
+  const byte = (at: number): number => start[at] ?? 0;
+  const channels = byte(HEAD_CHANNELS_OFFSET);
+  const valid =
+    asciiAt(start, 0, 'OpusHead') &&
+    start.length === OPUS_HEAD_BYTES &&
+    byte(HEAD_VERSION_OFFSET) >> VERSION_MAJOR_SHIFT === 0 &&
+    byte(HEAD_MAPPING_FAMILY_OFFSET) === MAPPING_FAMILY_RTP &&
+    channels >= 1 &&
+    channels <= MAX_FAMILY_0_CHANNELS;
+  if (!valid) return null;
+  const word = (at: number): number => byte(at) | (byte(at + 1) << 8);
+  const gain = word(HEAD_OUTPUT_GAIN_OFFSET);
+  const signedGain = gain >= INT16_SIGN ? gain - 2 * INT16_SIGN : gain;
+  return {
+    channels,
+    preSkip: word(HEAD_PRE_SKIP_OFFSET),
+    outputGainDb: signedGain / OUTPUT_GAIN_STEPS_PER_DB,
+  };
+}
+
+/** One Ogg Opus stream as a decoder reads it: its head, its audio packets and where it ends. */
+export interface OggOpusPackets extends OpusHead {
+  /** The audio packets, after the two header packets. */
+  readonly packets: readonly Uint8Array[];
+  /** The last page's granule position: the 48 kHz sample, pre-skip included, the stream ends at. */
+  readonly endGranule: number;
+}
+
+/** `bytes` read as `oggOpusLength` reads them, with every packet whole; null where it refuses them. */
+export function readOggOpus(bytes: Uint8Array): OggOpusPackets | null {
+  const stream = readOggStream(bytes);
+  if (stream === null) return null;
+  const [first, tags, ...packets] = stream.packets;
+  if (first === undefined || tags === undefined) return null;
+  const head = opusHead(first.subarray(0, OPUS_HEAD_BYTES));
+  if (head === null || !asciiAt(tags, 0, 'OpusTags') || tags.length < MAGIC_BYTES) return null;
+  if (packets.some((packet) => packetSamples(packet, packet.length) === null)) return null;
+  return { ...head, packets, endGranule: Number(stream.endGranule) };
 }

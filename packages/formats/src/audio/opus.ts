@@ -1,4 +1,4 @@
-import { oggOpus } from './ogg-opus.js';
+import { MAX_OPUS_PACKET_SAMPLES, OPUS_RATE, oggOpus, readOggOpus } from './ogg-opus.js';
 import { toInt16 } from './pcm.js';
 import { resample } from './resample.js';
 
@@ -13,8 +13,9 @@ export type OggOpusEncoder = (
  *  `?url` import has to spell it out instead. */
 export const OGG_OPUS_WASM = '@evan/opus/wasm/simd.wasm';
 
-/** Opus codes 48 kHz audio; other rates are resampled up to it. */
-const OPUS_RATE = 48000;
+/** The same library built without WebAssembly SIMD, for the decoder: it serves browsers too old to
+ *  decode Ogg Opus themselves, some of which run no SIMD. A Vite `?url` import spells it out too. */
+export const OGG_OPUS_DECODER_WASM = '@evan/opus/wasm/opus.wasm';
 /** 20 ms packets, libopus's recommended frame size for stored audio. */
 const PACKET_SAMPLES = 960;
 /** libopus's slowest, best encoder search. */
@@ -43,9 +44,19 @@ interface Libopus {
   opus_encoder_ctl_get(encoder: number, request: number): number;
   opus_encoder_ctl_set(encoder: number, request: number, value: number): number;
   opus_encode(encoder: number, pcm: number, frames: number, packet: number, maxBytes: number): number;
+  opus_decoder_get_size(channels: number): number;
+  opus_decoder_init(decoder: number, rate: number, channels: number): number;
+  opus_decode(
+    decoder: number,
+    packet: number,
+    length: number,
+    pcm: number,
+    maxFrames: number,
+    decodeFec: number,
+  ): number;
 }
 
-/** The imports the build declares; it calls none of them while encoding. */
+/** The imports the build declares; it calls none of them while encoding or decoding. */
 const IMPORTS: WebAssembly.Imports = {
   wasi_snapshot_preview1: { fd_seek() {}, fd_write() {}, fd_close() {}, proc_exit() {} },
   env: { emscripten_notify_memory_growth() {} },
@@ -114,6 +125,71 @@ export function lazyOggOpusEncoder(wasm: () => Promise<BufferSource>): () => Pro
   return () => {
     encoder ??= wasm().then(loadOggOpusEncoder);
     return encoder;
+  };
+}
+
+/** An Ogg Opus file's channels at 48 kHz, its pre-skip dropped and its end trimmed. */
+export interface DecodedOggOpus {
+  readonly channels: readonly Float32Array[];
+  readonly sampleRate: number;
+}
+
+/** `bytes` decoded, or null where `readOggOpus` refuses them or libopus a packet. */
+export type OggOpusDecoder = (bytes: Uint8Array) => DecodedOggOpus | null;
+
+/** 16-bit PCM full scale. */
+const INT16_SCALE = 2 ** 15;
+/** `opus_decode` decodes a lost packet's forward error correction only when asked; a file loses none. */
+const NO_FEC = 0;
+
+/**
+ * An Ogg Opus decoder over libopus from `wasm`, an `@evan/opus` WebAssembly build. It decodes each
+ * audio packet in turn, drops the pre-skip, trims the end at the last page's granule position as RFC
+ * 7845 section 4 asks (never past what the packets decoded to) and applies the head's output gain.
+ */
+export async function loadOggOpusDecoder(wasm: BufferSource): Promise<OggOpusDecoder> {
+  const { instance } = await WebAssembly.instantiate(wasm, IMPORTS);
+  const lib = instance.exports as unknown as Libopus;
+  return (bytes) => {
+    const stream = readOggOpus(bytes);
+    if (stream === null) return null;
+    const channelCount = stream.channels;
+    const largest = stream.packets.reduce((most, packet) => Math.max(most, packet.length), 1);
+    const decoder = lib.malloc(lib.opus_decoder_get_size(channelCount));
+    const packet = lib.malloc(largest);
+    const pcm = lib.malloc(MAX_OPUS_PACKET_SAMPLES * channelCount * Int16Array.BYTES_PER_ELEMENT);
+    try {
+      if (lib.opus_decoder_init(decoder, OPUS_RATE, channelCount) < 0) return null;
+      const chunks: Int16Array[] = [];
+      let decoded = 0;
+      for (const data of stream.packets) {
+        // The memory may grow inside a call, so each view is taken fresh.
+        new Uint8Array(lib.memory.buffer, packet, data.length).set(data);
+        const frames = lib.opus_decode(decoder, packet, data.length, pcm, MAX_OPUS_PACKET_SAMPLES, NO_FEC);
+        if (frames < 0) return null;
+        chunks.push(new Int16Array(lib.memory.buffer, pcm, frames * channelCount).slice());
+        decoded += frames;
+      }
+      const start = stream.preSkip;
+      const end = Math.max(start, Math.min(decoded, stream.endGranule));
+      const scale = 10 ** (stream.outputGainDb / 20) / INT16_SCALE;
+      const channels = Array.from({ length: channelCount }, () => new Float32Array(end - start));
+      let frame = 0;
+      for (const chunk of chunks) {
+        const frames = chunk.length / channelCount;
+        for (let i = Math.max(0, start - frame); i < frames && frame + i < end; i++)
+          for (let c = 0; c < channelCount; c++) {
+            const out = channels[c];
+            if (out !== undefined) out[frame + i - start] = (chunk[i * channelCount + c] ?? 0) * scale;
+          }
+        frame += frames;
+      }
+      return { channels, sampleRate: OPUS_RATE };
+    } finally {
+      lib.free(pcm);
+      lib.free(packet);
+      lib.free(decoder);
+    }
   };
 }
 

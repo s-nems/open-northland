@@ -1,4 +1,5 @@
 import type { SoundQuality } from '@open-northland/data';
+import type { OggOpusDecoder } from '@open-northland/formats/audio/opus';
 import { JINGLE_DUCK_FULL_DB } from '../../data/bank/bindings.js';
 import {
   clampVolume,
@@ -43,6 +44,7 @@ import {
   type NarrationRate,
   type NarrationState,
 } from './narration.js';
+import { opusProbe } from './opus-probe.js';
 import { CLICK_FREE_RAMP_S, rampParam } from './ramps.js';
 import {
   DEFAULT_SOUND_QUALITY,
@@ -95,6 +97,9 @@ export interface AudioEngineOptions {
   readonly now?: WallClock;
   /** The [0,1) source of each ambient bed's loop start - override in tests. Default `Math.random`. */
   readonly random?: RandomFn;
+  /** Loads a JavaScript Ogg Opus decoder, asked only where the context decodes no Ogg Opus, so a
+   *  narration clip still speaks there. Default none: such a clip stays silent. */
+  readonly oggOpusDecoder?: () => Promise<OggOpusDecoder>;
 }
 
 /** The sound tree's path inside the content tree, used bare when no base is given; the app passes it
@@ -206,6 +211,7 @@ export class WebAudioEngine {
   private readonly soundQuality: SoundQuality;
   private readonly now: WallClock;
   private readonly random: RandomFn;
+  private readonly oggOpusDecoder: (() => Promise<OggOpusDecoder>) | null;
   private ctx: AudioContext | null = null;
   private master: GainNode | null = null;
   private buses: Readonly<Record<SoundBus, GainNode>> | null = null;
@@ -270,6 +276,7 @@ export class WebAudioEngine {
     this.fetchBytes = options.fetchBytes ?? httpFetchBytes;
     this.now = options.now ?? performanceNow;
     this.random = options.random ?? Math.random;
+    this.oggOpusDecoder = options.oggOpusDecoder ?? null;
   }
 
   /** Whether the context runs: a user gesture resumed it, and neither the platform nor a stalled clock
@@ -670,15 +677,18 @@ export class WebAudioEngine {
     const voiceDuck = new BusDuck(ctx, { dipS: VOICE_DUCK_DIP_S, releaseS: VOICE_DUCK_RELEASE_S });
     buses.music.connect(musicDuck.node).connect(voiceDuck.node).connect(master);
     this.voiceDuck = voiceDuck;
-    this.narration = new Narration(ctx, buses.ui, voiceDuck);
+    const decode = (bytes: ArrayBuffer): Promise<AudioBuffer> => ctx.decodeAudioData(bytes);
+    const decodesOpus = opusProbe(decode);
+    this.narration = new Narration(ctx, buses.ui, voiceDuck, decodesOpus, this.oggOpusDecoder);
     this.narration.setRate(this.narrationRate);
     for (const key of this.musicSilences.keys()) this.musicSilences.set(key, this.holdSilence());
     this.master = master;
     this.buses = buses;
     this.layers = layers;
     this.musicDuck = musicDuck;
-    this.samples = new SampleCache(this.baseUrl, this.fetchBytes, (bytes) => ctx.decodeAudioData(bytes), {
+    this.samples = new SampleCache(this.baseUrl, this.fetchBytes, decode, {
       quality: this.soundQuality,
+      decodesOpus,
     });
     this.settleSamples(this.samples);
     this.mixer = new AmbientMixer(ctx, layers.bed, this.samples, () => this.canPlay(), this.random);

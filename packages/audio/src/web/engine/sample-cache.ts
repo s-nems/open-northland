@@ -9,6 +9,7 @@ import {
   soundClipPath,
 } from '@open-northland/data';
 import type { FetchBytes } from '../platform.js';
+import { type OpusProbe, opusProbe } from './opus-probe.js';
 
 /** Decoded PCM is float32: each sample frame costs this many bytes per channel. */
 export const DECODED_BYTES_PER_SAMPLE = 4;
@@ -31,20 +32,6 @@ export const PRELOAD_CONCURRENCY = 16;
 
 /** The encoding a cache fetches when its owner names none: the source PCM unchanged. */
 export const DEFAULT_SOUND_QUALITY: SoundQuality = 'lossless';
-
-/**
- * 20 ms of digital silence as Ogg Opus (mono, 48 kHz), 163 bytes encoded for this repository by
- * ffmpeg's libopus with bit-exact flags. A browser decodes it exactly when it decodes Ogg Opus at all,
- * which tells a browser without the codec from one corrupt clip.
- */
-const OPUS_PROBE_BASE64 =
-  'T2dnUwACAAAAAAAAAAAAAAAAAAAAAAIotXIBE09wdXNIZWFkAQE4AYC7AAAAAABPZ2dTAAAAAAAAAAAAAAAAAAABAAAASZW+VAEu' +
-  'T3B1c1RhZ3MGAAAAZmZtcGVnAQAAABQAAABlbmNvZGVyPUxhdmMgbGlib3B1c09nZ1MABPgEAAAAAAAAAAAAAAIAAADbWnPVAgcG' +
-  'CAvmOyOrYAgIrLMOxg==';
-
-function opusProbeBytes(): ArrayBuffer {
-  return Uint8Array.from(atob(OPUS_PROBE_BASE64), (c) => c.charCodeAt(0)).buffer;
-}
 
 /** A bank a running preload holds, and the quality it was fetched in. */
 interface HeldBank {
@@ -81,6 +68,8 @@ export interface SampleCacheOptions {
   readonly quality?: SoundQuality;
   /** Where the cache reports a session-wide fallback. Default `console.warn`. */
   readonly warn?: (message: string) => void;
+  /** Whether the decoder takes Ogg Opus. Default a probe of the cache's own decoder. */
+  readonly decodesOpus?: OpusProbe;
 }
 
 /** A decoded buffer's memory: length x channels x {@link DECODED_BYTES_PER_SAMPLE}. */
@@ -114,7 +103,7 @@ export class SampleCache {
   /** Lossless once the browser proved unable to decode the compact encoding. */
   private quality: SoundQuality;
   /** Whether the browser decodes Ogg Opus, asked on the first compact decode failure. */
-  private opusProbe: Promise<boolean> | null = null;
+  private readonly decodesOpus: OpusProbe;
   private readonly warn: (message: string) => void;
   /** The bank index, fetched as the cache is made so the first play finds it. A load that finds it
    *  missing or invalid clears it, so the next load asks again. */
@@ -134,6 +123,7 @@ export class SampleCache {
     this.concurrency = options.concurrency ?? PRELOAD_CONCURRENCY;
     this.quality = options.quality ?? DEFAULT_SOUND_QUALITY;
     this.warn = options.warn ?? ((message) => console.warn(message));
+    this.decodesOpus = options.decodesOpus ?? opusProbe(decode);
     void this.bankIndex();
   }
 
@@ -269,14 +259,6 @@ export class SampleCache {
     const buffer = await this.decode(bytes);
     if (buffer.length === 0 && encodedBytes > 0) throw new Error('the clip decoded to no samples');
     return buffer;
-  }
-
-  private decodesOpus(): Promise<boolean> {
-    this.opusProbe ??= this.decodeSamples(opusProbeBytes()).then(
-      () => true,
-      () => false,
-    );
-    return this.opusProbe;
   }
 
   private fallBackToLossless(reason: unknown): void {

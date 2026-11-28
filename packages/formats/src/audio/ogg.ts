@@ -123,11 +123,12 @@ const VERSION_OFFSET = 4;
 const FLAGS_OFFSET = 5;
 
 /** One page as a reader sees it: whether it continues a packet of the page before, its lacing values
- *  (a value under 255 ends a packet) and the body they divide. */
+ *  (a value under 255 ends a packet), the body they divide and its granule position. */
 interface OggPageView {
   readonly continued: boolean;
   readonly lacing: Uint8Array;
   readonly body: Uint8Array;
+  readonly granule: bigint;
 }
 
 /** Whether the first packet of the first page of `bytes` opens with the ASCII text `magic`, read from
@@ -175,6 +176,44 @@ export function readOggPackets(
   return read && !open;
 }
 
+/** The whole packets of one logical stream and the granule position of its last page. */
+export interface OggStreamPackets {
+  readonly packets: readonly Uint8Array[];
+  readonly endGranule: bigint;
+}
+
+/** Every packet of `bytes` whole, or null where `readOggPackets` would refuse the stream. A packet
+ *  inside one page is a view of `bytes`; one that crosses pages is copied together. */
+export function readOggStream(bytes: Uint8Array): OggStreamPackets | null {
+  const packets: Uint8Array[] = [];
+  let parts: Uint8Array[] = [];
+  let endGranule = BigInt(NO_GRANULE);
+  const read = readOggPages(bytes, ({ continued, lacing, body, granule }) => {
+    if (continued !== parts.length > 0) return false;
+    endGranule = granule;
+    let at = 0;
+    for (const segment of lacing) {
+      parts.push(body.subarray(at, at + segment));
+      at += segment;
+      if (segment === SEGMENT_BYTES) continue;
+      packets.push(parts.length === 1 ? (parts[0] ?? new Uint8Array()) : joined(parts));
+      parts = [];
+    }
+    return true;
+  });
+  return read && parts.length === 0 ? { packets, endGranule } : null;
+}
+
+function joined(parts: readonly Uint8Array[]): Uint8Array {
+  const out = new Uint8Array(parts.reduce((sum, part) => sum + part.length, 0));
+  let at = 0;
+  for (const part of parts) {
+    out.set(part, at);
+    at += part.length;
+  }
+  return out;
+}
+
 /** Hands each page of `bytes` to `visit`, as `readOggPackets` reads them. */
 function readOggPages(bytes: Uint8Array, visit: (page: OggPageView) => boolean): boolean {
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
@@ -197,7 +236,8 @@ function readOggPages(bytes: Uint8Array, visit: (page: OggPageView) => boolean):
     crc = crcOver(crc, bytes.subarray(at + CRC_OFFSET + CRC_BYTES, end));
     if (crc !== view.getUint32(at + CRC_OFFSET, true)) return false;
     const continued = ((bytes[at + FLAGS_OFFSET] ?? 0) & FLAG_CONTINUED) !== 0;
-    if (!visit({ continued, lacing, body: bytes.subarray(bodyAt, end) })) return false;
+    const granule = view.getBigInt64(at + GRANULE_OFFSET, true);
+    if (!visit({ continued, lacing, body: bytes.subarray(bodyAt, end), granule })) return false;
     at = end;
   }
   return serial !== null;

@@ -40,8 +40,9 @@ Firefox Translations models (the on-device map-text translation data)
   Upstream: https://github.com/mozilla/translations
   License: MPL-2.0.txt beside this notice.
 
-@evan/opus (the encoder that converts an imported map's briefing recordings to Ogg Opus, bundled as
-its libopus WebAssembly build, https://github.com/evanwashere/opus)
+@evan/opus (the encoder that converts an imported map's briefing recordings to Ogg Opus and the
+decoder that plays them where a browser cannot, bundled as its libopus WebAssembly builds,
+https://github.com/evanwashere/opus)
   Copyright (c) 2021-present evanwashere, MIT license (below).
 
 node-unrar-js (reads the RAR archives a player imports maps from, bundled as its UnRAR WebAssembly
