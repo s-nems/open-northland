@@ -1,6 +1,7 @@
 import { parseContentSet } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import {
+  ActionPace,
   AtomicClock,
   addCurrentAtomic,
   atomicElapsed,
@@ -139,6 +140,20 @@ describe('production events share the batch clock with the displayed craft', () 
     expect(sim.world.get(mill, Stockpile).amounts.get(PLANK)).toBe(1);
     expect(sim.world.get(mill, Stockpile).amounts.get(WOOD)).toBe(1);
     expect(sim.world.has(mill, Production)).toBe(false);
+  });
+
+  it('holds a slowed batch at empty religion until its clip, not its batch clock, reaches the spend', () => {
+    const sim = new Simulation({ seed: 1, content: contentWithMilitaryPlank() });
+    const { mill, worker } = sawmill(sim, [[WOOD, 1]]);
+    if (worker === null) throw new Error('missing maker');
+    sim.world.add(worker, ActionPace, { work: 50 });
+    setNeeds(sim, worker, { piety: needBar(9999) });
+    // At half pace the clip's third tick, its spend, falls on the batch's sixth.
+    for (let i = 0; i <= FORGE_EVENT_TICK; i++) productionSystem(sim.world, nextTickCtxOf(sim));
+    setNeeds(sim, worker, { piety: ONE });
+    for (let i = 0; i < 20; i++) productionSystem(sim.world, nextTickCtxOf(sim));
+    expect(sim.world.get(mill, Stockpile).amounts.get(PLANK) ?? 0).toBe(0);
+    expect(sim.world.has(mill, Production)).toBe(true);
   });
 
   it('holds an unpaid batch through save/load and resumes after religion is restored', () => {

@@ -53,6 +53,13 @@ describe('walkStepTicks', () => {
     expect(walkStepTicks(0, { ...SHOD, walksFast: true })).toBe(MIN_STEP_TICKS);
   });
 
+  it('scales the whole step by the walker’s own pace, above the floor of 3 only', () => {
+    expect(walkStepTicks(2, { ...UNMODIFIED_STEP, pacePct: 200 })).toBe(4);
+    expect(walkStepTicks(2, { ...UNMODIFIED_STEP, pacePct: 150 })).toBe(6); // 8 / 1.5, rounded up
+    expect(walkStepTicks(2, { ...UNMODIFIED_STEP, pacePct: 1000 })).toBe(MIN_STEP_TICKS);
+    expect(walkStepTicks(2, { ...UNMODIFIED_STEP, pacePct: 10 })).toBe(80);
+  });
+
   it('bounds the longest ordinary step, which paces the obstruction floor', () => {
     expect(MAX_STEP_TICKS).toBe(34); // (10 + 2 + 2 + 1 + 2) doubled
   });

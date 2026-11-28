@@ -38,17 +38,17 @@ export function slayYield(
   return amounts;
 }
 
-/** The goods `settler`'s running clip puts in the house at the frame `elapsed` ticks in - one entry per
+/** The goods `settler`'s running clip puts in the house on its clip tick `clipTick` - one entry per
  *  unit, so a clip depositing two of a good lands both. */
 export function stockDepositsAt(
   ctx: ContentContext,
   settler: SettlerIdentity,
   atomicId: number,
-  elapsed: number,
+  clipTick: number,
 ): readonly number[] {
   const animation = clipOf(ctx, settler, atomicId);
   if (animation === undefined) return [];
-  const frame = clipFrameAt(elapsed, animation.length);
+  const frame = clipFrameAt(clipTick, animation.length);
   const goods: number[] = [];
   for (const event of animation.events) {
     if (event.type !== ATOMIC_EVENT_TYPE_PUT_GOOD_IN_STOCK || event.at !== frame) continue;

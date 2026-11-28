@@ -1,12 +1,15 @@
 import type { ContentSet } from '@open-northland/data';
 import {
   Armor,
+  actionPacePct,
   bootsDegreeOfUse,
   Carrying,
   Equipment,
   type EquipmentData,
+  FULL_PACE_PCT,
   MISSION_BEHAVIOUR,
   MissionBehaviour,
+  pacedTicks,
   Settler,
   SettlerNeeds,
   Weapon,
@@ -35,7 +38,8 @@ import { haulingCartSpeedLossPercent } from '../vehicles/hauling-cart.js';
  *
  * Before script flags: double for a baby or add two for a child,
  * then add floor(combined equipment weight / 2), except for heroes. The original applies
- * them in that order.
+ * them in that order. Our rule: the walker's own pace scales the cost last, ahead of the floor, so no pace
+ * walks faster than the original's fastest step and a slow one has no ceiling.
  * Turning is paced separately; navigation still chooses this sim's routes, not the original's paths.
  */
 export function walkStepTicks(roughness: number, m: WalkStepModifiers): number {
@@ -52,6 +56,7 @@ export function walkStepTicks(roughness: number, m: WalkStepModifiers): number {
   if (m.walksSlowly) cost *= SCRIPT_SLOW_FACTOR;
   if (m.walksFast) cost -= SCRIPT_FAST_TICKS;
   cost += cartDragTicks(cost, m.cartSpeedLossPercent);
+  cost = pacedTicks(cost, m.pacePct);
   return cost < MIN_STEP_TICKS ? MIN_STEP_TICKS : cost;
 }
 
@@ -73,6 +78,8 @@ export interface WalkStepModifiers {
   readonly age: AgeClass;
   /** Combined weapon/armor weight; zero for a hero. */
   readonly equipmentWeight: number;
+  /** The walker's own walking pace in percent (`ActionPace`). */
+  readonly pacePct: number;
 }
 
 const ROUGHNESS_TICKS_PER_LEVEL = 2;
@@ -105,6 +112,7 @@ export const MAX_STEP_TICKS = walkStepTicks(ROUGHNESS_MAX_ON_MAPS, {
   walksFast: false,
   age: 'adult',
   equipmentWeight: 0,
+  pacePct: FULL_PACE_PCT,
 });
 
 /** The modifiers of an ordinary walker with nothing on: the one every test map's default step reads. */
@@ -118,6 +126,7 @@ export const UNMODIFIED_STEP: WalkStepModifiers = {
   walksFast: false,
   age: 'adult',
   equipmentWeight: 0,
+  pacePct: FULL_PACE_PCT,
 };
 
 /** Whether `e` wears a live pair of boots: a boots slot holding a good not yet worn to ONE. The original
@@ -170,6 +179,7 @@ export function walkStepModifiersOf(
     settler === undefined || isHeroJob(content, job)
       ? 0
       : equipmentWeight(world, e, index, equipment, settler.tribe, job);
+  out.pacePct = actionPacePct(world, e, 'walk');
   return out;
 }
 

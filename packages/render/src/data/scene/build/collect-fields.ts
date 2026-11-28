@@ -11,6 +11,7 @@ import { SIGNPOST_BOARD_FRAMES, signpostBoardSteps, signpostBoards } from '../si
 import {
   assignStaticFields,
   copyStaticFields,
+  readAtomicClipTicks,
   readAtomicDuration,
   readAtomicElapsed,
   readBehaviourGhost,
@@ -31,7 +32,6 @@ import {
   readProjectileSiege,
   readScriptedLook,
   readSettlerTribe,
-  readsCartLift,
   readUpgradePct,
   readUpgradeTypeId,
   readVisualScale,
@@ -53,7 +53,8 @@ export function assignSettlerFields(
     if (elapsed !== null) item.elapsed = elapsed;
     const duration = readAtomicDuration(components);
     if (duration !== null) item.atomicDuration = duration;
-    if (readsCartLift(components)) item.atomicStretched = true;
+    const clipTicks = readAtomicClipTicks(components);
+    if (clipTicks !== null) item.atomicClipTicks = clipTicks;
   }
   if (readEngaged(components)) item.engaged = true;
   if ('AnimalRunning' in components) item.running = true;

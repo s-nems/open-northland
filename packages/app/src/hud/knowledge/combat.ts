@@ -296,14 +296,8 @@ export function secondsForHits(hits: number, weapon: KnowledgeWeapon): number | 
 /** A step's length with shoes on common land under `equipmentWeight`. */
 export function stepSeconds(equipmentWeight: number, shoes = true): number {
   const ticks = systems.walkStepTicks(DEFAULT_NODE_ROUGHNESS, {
+    ...systems.UNMODIFIED_STEP,
     shoes,
-    stepTicksSaved: 0,
-    carrying: false,
-    cartSpeedLossPercent: 0,
-    tired: false,
-    walksSlowly: false,
-    walksFast: false,
-    age: 'adult',
     equipmentWeight,
   });
   return ticks * SECONDS_PER_TICK;

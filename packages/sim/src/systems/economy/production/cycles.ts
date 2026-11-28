@@ -1,9 +1,11 @@
 import type { Recipe } from '@open-northland/data';
 import {
+  actionPacePct,
   Building,
   consumeGoods,
   Production,
   type ProductionCycle,
+  pacedTicks,
   Stockpile,
   setStockAmount,
 } from '../../../components/index.js';
@@ -193,24 +195,29 @@ export function anyCycleStartable(
   return false;
 }
 
-/** Consume `recipe`'s inputs and append `operator`'s batch of `duration` ticks; the caller has verified
- *  {@link canStartCycle}. `duration` is clamped to the `>= 1` {@link ProductionCycle} requires. */
+/** Consume `recipe`'s inputs and append `operator`'s batch, `craftTicks` long at the full pace and run at
+ *  the operator's own; the caller has verified {@link canStartCycle}. The ticks are clamped to the `>= 1`
+ *  {@link ProductionCycle} requires. */
 export function beginCycle(
   world: World,
   building: Entity,
   recipe: Recipe,
   goodType: number,
-  duration: number,
+  craftTicks: number,
   operator: Entity | null,
 ): void {
   consumeGoods(world, building, recipe.inputs);
+  const clipTicks = Math.max(1, craftTicks);
+  const duration =
+    operator === null ? clipTicks : pacedTicks(clipTicks, actionPacePct(world, operator, 'work'));
   const cycle: ProductionCycle = {
     elapsed: 0,
     startedAt: undefined,
-    duration: Math.max(1, duration),
+    duration,
     goodType,
     operator,
   };
+  if (duration !== clipTicks) cycle.clipTicks = clipTicks;
   const prod = world.tryMut(building, Production);
   if (prod === undefined) world.add(building, Production, { cycles: [cycle] });
   else prod.cycles.push(cycle);

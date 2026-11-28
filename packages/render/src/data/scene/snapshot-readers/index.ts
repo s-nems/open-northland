@@ -28,6 +28,7 @@ export { readStockpile } from './stockpile-readers.js';
 export {
   type CraftPerformance,
   readActingAtomic,
+  readAtomicClipTicks,
   readAtomicDuration,
   readAtomicElapsed,
   readAtomicTargetEntity,
@@ -49,7 +50,6 @@ export {
   readShelfPerformance,
   readSpriteState,
   readStoreExchangeRef,
-  readsCartLift,
   readsStun,
   readVisualScale,
   readWearsLiveBoots,

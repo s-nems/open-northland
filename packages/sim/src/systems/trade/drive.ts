@@ -259,6 +259,7 @@ function workStop(plan: PlannerContext, hold: TraderHold, work: StopWork): boole
         { kind: 'tradeLoad', from: house, goodType: work.good },
         haulingCartLiftTicks(world, ctx.content, e, atomicDuration(ctx.content, plan, atomicId)),
         house,
+        atomicDuration(ctx.content, plan, atomicId),
       );
       return;
     }
@@ -269,6 +270,7 @@ function workStop(plan: PlannerContext, hold: TraderHold, work: StopWork): boole
       { kind: 'tradeUnload', store: work.into, goodType: work.good },
       haulingCartLiftTicks(world, ctx.content, e, atomicDuration(ctx.content, plan, PILEUP_ATOMIC_ID)),
       work.into,
+      atomicDuration(ctx.content, plan, PILEUP_ATOMIC_ID),
     );
   });
   return true;

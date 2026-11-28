@@ -15,7 +15,7 @@ import type { Entity, World } from '../../../ecs/world.js';
 import type { System, SystemContext } from '../../context.js';
 import { religionAllowsClip } from '../../lifecycle/needs/religion.js';
 import { WHOLE_CLIP } from '../../progression/index.js';
-import { atomicClip, eventTick, eventTickWithin } from '../../readviews/animations.js';
+import { atomicClip, clipClockAt, eventTick, eventTickWithin } from '../../readviews/animations.js';
 import { prayerSiteAvailable } from '../../readviews/prayer-sites.js';
 import { applyEffect } from './effects/apply.js';
 import {
@@ -83,6 +83,10 @@ function advanceAtomic(
     return;
   }
   const duration = Math.max(1, running.duration);
+  // The clip ticks this tick plays: `played` alone at the clip's own pace, none or several otherwise.
+  const played = clipClockAt(running, elapsed);
+  const before = clipClockAt(running, elapsed - 1);
+  const clipSpan = running.clipTicks ?? duration;
   const workshopDisplay =
     running.effect.kind === 'produce' && world.tryGet(e, Resting)?.at === running.targetEntity;
   let settler = world.tryGet(e, Settler);
@@ -91,7 +95,7 @@ function advanceAtomic(
     needsOn &&
     !workshopDisplay &&
     settler !== undefined &&
-    !religionAllowsClip(world, ctx, e, settler, clip, elapsed - 1)
+    !religionAllowsClip(world, ctx, e, settler, clip, before)
   ) {
     removeCurrentAtomic(world, e);
     return;
@@ -108,14 +112,18 @@ function advanceAtomic(
     } else {
       // Indexed, with no closure: every swing in flight asks this every tick.
       for (let i = 0; i < frames.length; i++) {
-        if (elapsed !== eventTickWithin(frames[i] as number, duration)) continue;
+        const at = eventTickWithin(frames[i] as number, clipSpan);
+        if (at <= before || at > played) continue;
         struck = true;
         const share = { event: i, events: frames.length };
         resolveAttackHit(world, ctx, e, running, running.effect, pendingReactions, share);
       }
     }
     const lunge = running.effect.lunge;
-    if (lunge !== undefined && lungesOn(lunge.frames, elapsed)) lungeForward(world, ctx, e, lunge.direction);
+    if (lunge !== undefined) {
+      for (let i = lungesWithin(lunge.frames, before, played); i > 0; i--)
+        lungeForward(world, ctx, e, lunge.direction);
+    }
     // A blow may have rewritten the striker's identity, so its clip is joined again after one.
     if (struck) {
       settler = world.tryGet(e, Settler);
@@ -132,11 +140,14 @@ function advanceAtomic(
     return;
   }
   // A drink borrows the eat clip, and the draught pays instead of the clip's food events.
-  if (needsOn && !workshopDisplay && running.effect.kind !== 'drink' && settler !== undefined)
-    applyClipNeedEvents(world, ctx, e, settler, clip, elapsed);
+  if (needsOn && !workshopDisplay && running.effect.kind !== 'drink' && settler !== undefined) {
+    for (let at = before + 1; at <= played; at++) applyClipNeedEvents(world, ctx, e, settler, clip, at);
+  }
   // Tested here: only a slaughter clip deposits, and the pass is too large for the call to inline.
-  if (running.effect.kind === 'slay') applyAtomicStockEvents(world, ctx, e, running, elapsed);
-  emitAtomicSoundCues(world, ctx, e, running, elapsed, clip);
+  if (running.effect.kind === 'slay') {
+    for (let at = before + 1; at <= played; at++) applyAtomicStockEvents(world, ctx, e, running, at);
+  }
+  emitAtomicSoundCues(world, ctx, e, running, before, played, clip);
 
   if (elapsed < duration) return;
   const completedAtomicId = running.atomicId;
@@ -187,10 +198,12 @@ function advanceAtomic(
   removeCurrentAtomic(world, e);
 }
 
-/** Whether one of a lunge's `frames` fires on tick `elapsed` of its swing. */
-function lungesOn(frames: readonly number[], elapsed: number): boolean {
+/** How many of a lunge's `frames` fire on the clip ticks past `before` through `played`. */
+function lungesWithin(frames: readonly number[], before: number, played: number): number {
+  let count = 0;
   for (let i = 0; i < frames.length; i++) {
-    if (eventTick(frames[i] as number) === elapsed) return true;
+    const at = eventTick(frames[i] as number);
+    if (at > before && at <= played) count++;
   }
-  return false;
+  return count;
 }

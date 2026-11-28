@@ -250,6 +250,11 @@ export const plContent = {
       summary:
         'Kolumny: wyszkoleni włócznicy bizantyjscy gracza, włócznicy miejsca komputera i smok obok nich. Drewniane włócznie u góry, żelazne u dołu; wyszkolony drewniany włócznik to zwykły drewniany włócznik.',
     },
+    'action-pace': {
+      title: 'Tempo akcji',
+      summary:
+        'Trzy pasy w tempie połowicznym, pełnym i podwójnym, od góry: piechur idący przez mapę, miecznik bijący cel, który to znosi, i drwal przy drzewie. Chód, ciosy i praca idą w tempie swojego pasa.',
+    },
     'mace-blows': {
       title: 'Ciosy buławą',
       summary:

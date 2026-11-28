@@ -252,6 +252,11 @@ export const enContent = {
       summary:
         "Columns: the human player's trained Byzantine spearmen, a machine seat's, and a dragon beside them. Wooden spears above, iron below; a trained wooden spearman is an ordinary wooden spearman.",
     },
+    'action-pace': {
+      title: 'Action pace',
+      summary:
+        "Three bands at half, full and double pace, top to bottom: a walker crossing the map, a swordsman striking a target that takes it, and a woodcutter at a tree. Walking, blows and work all follow each band's pace.",
+    },
     'mace-blows': {
       title: 'Mace blows',
       summary:

@@ -1,6 +1,7 @@
 import type { ContentSet } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import {
+  ActionPace,
   AtomicClock,
   atomicElapsed,
   CurrentAtomic,
@@ -188,6 +189,27 @@ describe('a workshop operator performing its craft', () => {
     }
     // A frame sounds on the tick after it, as on any clip; each of the two loaves sounds it once.
     expect(batchTicksAtCue).toEqual([SHOVEL_FRAME + 1, SHOVEL_FRAME + 1]);
+  });
+
+  it('runs a batch at its operator’s own pace, the clip and its cue compressed to fit', () => {
+    const shop = staffedKitchen(1, soundingBreadContent());
+    shop.sim.world.add(shop.cook, ActionPace, { work: 200 });
+    const batchTicksAtCue: number[] = [];
+    let baked = -1;
+    for (let i = 0; i < BAKE_CLIP_TICKS && baked < 0; i++) {
+      shop.sim.events.clear();
+      tick(shop);
+      const cycle = shop.sim.world.tryGet(shop.shop, Production)?.cycles[0];
+      if (cycle !== undefined) expect(cycle).toMatchObject({ duration: 6, clipTicks: BAKE_CLIP_TICKS });
+      for (const ev of shop.sim.events.current()) {
+        if (ev.kind === 'atomicSound') batchTicksAtCue.push(batchTicks(shop.sim, shop.shop) ?? -1);
+        if (ev.kind === 'goodProduced') baked = i;
+      }
+    }
+    // The shovel's clip tick 5 is reached on the batch's third tick at twice the pace.
+    expect(batchTicksAtCue).toEqual([3]);
+    // One tick to step inside, then the six the batch runs.
+    expect(baked).toBe(6);
   });
 
   it('drops the clip the moment the operator is no longer working the seat', () => {

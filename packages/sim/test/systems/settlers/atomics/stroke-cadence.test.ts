@@ -1,6 +1,7 @@
 import type { ContentSet } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import {
+  ActionPace,
   AtomicClock,
   addCurrentAtomic,
   atomicElapsed,
@@ -155,6 +156,27 @@ describe('stroke cadence - what follows a counted stroke that leaves the node st
     run(sim, rest.duration);
     expect(sim.world.has(cutter, CurrentAtomic)).toBe(false);
     expect(sim.world.get(cutter, HarvestFocus).node).toBe(tree); // the next plan returns to it
+  });
+
+  it('keeps a paced stroke’s pace through the follow-through and rests at the rest clip’s own length', () => {
+    const { sim, cutter, tree, clip } = scene(1);
+    sim.world.add(cutter, ActionPace, { work: 200 });
+    startChop(sim, cutter, tree, clip);
+    const paced = Math.ceil(clip / 2);
+    expect(sim.world.get(cutter, CurrentAtomic)).toMatchObject({ duration: paced, clipTicks: clip });
+
+    run(sim, paced);
+    expect(sim.world.get(cutter, CurrentAtomic)).toMatchObject({
+      effect: { kind: 'harvestFollowThrough' },
+      duration: paced,
+      clipTicks: clip,
+    });
+
+    run(sim, paced);
+    const rest = sim.world.get(cutter, CurrentAtomic);
+    expect(rest.effect.kind).toBe('idle');
+    expect(rest.duration).toBe(REST_CLIPS.find((c) => c.atomicId === rest.atomicId)?.length);
+    expect(rest.clipTicks).toBeUndefined();
   });
 
   it('draws the rest slot from the sim stream: every slot turns up over seeds, none outside the three', () => {

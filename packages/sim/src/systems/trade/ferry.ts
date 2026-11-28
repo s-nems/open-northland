@@ -258,6 +258,7 @@ function liftAtShip(
         : { kind: 'tradeShipFetch', vehicle: ship, goodType: good },
       haulingCartLiftTicks(world, ctx.content, e, atomicDuration(ctx.content, plan, atomicId)),
       ship,
+      atomicDuration(ctx.content, plan, atomicId),
     );
   });
   return true;

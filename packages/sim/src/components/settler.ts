@@ -4,6 +4,7 @@ import { type Fixed, fx } from '../core/fixed.js';
 import { type DeepReadonly, defineComponent, type Entity, type World } from '../ecs/world.js';
 import type { NodeId } from '../nav/terrain/index.js';
 import type { AiOrderOrigin } from './ai/order.js';
+import { actionPacePct, atomicActivity, FULL_PACE_PCT, pacedTicks } from './pace.js';
 
 /** The `(tribe, job)` pair that keys a settler's content lookups. */
 export interface SettlerIdentity {
@@ -211,7 +212,10 @@ export function settlerTradeLog(world: World, reader: SettlerTradeReader): Set<E
 export const CurrentAtomic = defineComponent<{
   /** Join key onto a tribe's `setatomic` animation. */
   atomicId: number;
-  duration: number; // animation length in ticks (>= 1)
+  duration: number; // ticks the atomic runs (>= 1)
+  /** Ticks of the clip's own clock the atomic spans, when they differ from `duration`: the clip and its
+   *  events then play stretched or compressed over the atomic. */
+  clipTicks?: number | undefined;
   effect: AtomicEffect;
   targetEntity: number | null;
   targetTile: { x: number; y: number } | null;
@@ -229,13 +233,15 @@ export function atomicElapsed(clock: Readonly<AtomicClockState>, tick: number): 
   return 'startedAt' in clock ? tick - clock.startedAt : clock.pendingElapsed;
 }
 
-/** Start `atomic` on `settler` with its clock at `elapsed` ticks, replacing any it was running. */
+/** Start `atomic` on `settler` with its clock at `elapsed` ticks, replacing any it was running. Every
+ *  atomic starts here or is re-armed through {@link paceAtomic}, so it runs at its performer's pace. */
 export function addCurrentAtomic(
   world: World,
   settler: Entity,
   atomic: CurrentAtomicState,
   elapsed = 0,
 ): void {
+  paceAtomic(world, settler, atomic);
   world.add(settler, CurrentAtomic, atomic);
   world.add(settler, AtomicClock, { pendingElapsed: elapsed });
 }
@@ -244,6 +250,21 @@ export function addCurrentAtomic(
 export function removeCurrentAtomic(world: World, settler: Entity): void {
   world.remove(settler, CurrentAtomic);
   world.remove(settler, AtomicClock);
+}
+
+/**
+ * Set `atomic`, about to start on `settler` with its unpaced `duration`, to the pace `settler` works or
+ * fights at: the duration scales and the unpaced ticks stay as the clip's span. The pace is read here
+ * once, so a change of pace reaches the next atomic, never one in flight.
+ */
+export function paceAtomic(world: World, settler: Entity, atomic: CurrentAtomicState): void {
+  const activity = atomicActivity(atomic.effect.kind);
+  if (activity === undefined) return;
+  const pace = actionPacePct(world, settler, activity);
+  if (pace === FULL_PACE_PCT) return;
+  const span = atomic.clipTicks ?? atomic.duration;
+  atomic.duration = pacedTicks(atomic.duration, pace);
+  atomic.clipTicks = atomic.duration === span ? undefined : span;
 }
 
 /** Whether a critical hit has `settler` stunned. No order ends a stun: it runs its ticks out. */

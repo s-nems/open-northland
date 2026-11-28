@@ -31,7 +31,7 @@ export function applyAtomicNeedEvents(
   ctx: SystemContext,
   e: Entity,
   atomic: { readonly atomicId: number; readonly effect: AtomicEffect },
-  elapsed: number,
+  clipTick: number,
   repeatClip = true,
 ): void {
   if (!needsEnabled(world)) return;
@@ -43,7 +43,7 @@ export function applyAtomicNeedEvents(
     e,
     settler,
     atomicClip(ctx.content, settler, atomic.atomicId),
-    elapsed,
+    clipTick,
     repeatClip,
   );
 }
@@ -55,12 +55,12 @@ export function applyClipNeedEvents(
   e: Entity,
   settler: SettlerView,
   animation: AtomicAnimation | undefined,
-  elapsed: number,
+  clipTick: number,
   repeatClip = true,
 ): void {
   if (animation === undefined) return;
   // A workshop batch never wraps: a replacement maker may bind a shorter clip.
-  const frame = repeatClip ? clipFrameAt(elapsed, animation.length) : elapsed - 1;
+  const frame = repeatClip ? clipFrameAt(clipTick, animation.length) : clipTick - 1;
   if (!clipEventFactsOf(animation).needFrames.has(frame)) return;
   if (!settlerCarriesNeeds(world, ctx.content, e, settler)) return;
 

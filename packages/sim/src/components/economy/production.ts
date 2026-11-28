@@ -4,8 +4,11 @@ import type { WorkClock } from '../work-clock.js';
 /** One in-flight production batch of a {@link Production} workplace. Its {@link WorkClock} counts the
  *  ticks an operator worked it, and it completes on the exact `workClockTicks >= duration`. */
 export interface ProductionCycle extends WorkClock {
-  /** Ticks this cycle takes (the recipe's `ticks`, snapshotted at cycle start; >= 1). */
+  /** Ticks this cycle takes at its starting operator's pace, snapshotted at cycle start; >= 1. */
   duration: number;
+  /** Ticks of the craft clip's clock the cycle spans, when the operator's pace made them differ from
+   *  `duration`: the clip's need events then ride that scaled clock. */
+  clipTicks?: number | undefined;
   /** The product this batch crafts - the key of the building type's per-product recipe (its first output's
    *  goodType), snapshotted at cycle start like `duration`. */
   goodType: number;

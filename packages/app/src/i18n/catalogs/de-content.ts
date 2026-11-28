@@ -252,6 +252,11 @@ export const deContent = {
       summary:
         'Spalten: die ausgebildeten byzantinischen Speerträger des Spielers, die eines Computerplatzes und daneben ein Drache. Holzspeere oben, Eisenspeere unten; ein ausgebildeter Holzspeerträger ist ein gewöhnlicher Holzspeerträger.',
     },
+    'action-pace': {
+      title: 'Aktionstempo',
+      summary:
+        'Drei Bahnen mit halbem, vollem und doppeltem Tempo, von oben: ein Läufer quer über die Karte, ein Schwertkämpfer, der auf ein standhaftes Ziel einschlägt, und ein Holzfäller an einem Baum. Gehen, Hiebe und Arbeit folgen dem Tempo ihrer Bahn.',
+    },
     'mace-blows': {
       title: 'Streitkolbenhiebe',
       summary:

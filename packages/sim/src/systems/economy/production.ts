@@ -19,7 +19,7 @@ import { ONE } from '../../core/fixed.js';
 import type { DeepReadonly, Entity, World } from '../../ecs/world.js';
 import type { System, SystemContext } from '../context.js';
 import { grantProductionExperience } from '../progression/index.js';
-import { atomicClip, clipEventFactsOf } from '../readviews/animations.js';
+import { actionTickAtClipTick, atomicClip, clipClockAt, clipEventFactsOf } from '../readviews/animations.js';
 import { productionAtomic } from '../readviews/production-atomic.js';
 import { applyAtomicNeedEvents } from '../settlers/atomics/effects/need-events.js';
 import { wakeCrewInside } from '../settlers/planner/idle-replan.js';
@@ -191,12 +191,16 @@ function advanceBatches(world: World, ctx: SystemContext, e: Entity, tick: numbe
         ? undefined
         : atomicClip(ctx.content, settler, atomicId);
     if (operator !== undefined && atomicId !== undefined) {
-      if (dry) {
-        if (clip !== undefined && clipEventFactsOf(clip).needFrames.has(elapsed - 1)) return tick;
-      } else {
-        produceEffect.recipeOutput = cycle.goodType;
-        produceAtomic.atomicId = atomicId;
-        applyAtomicNeedEvents(world, ctx, operator, produceAtomic, elapsed, false);
+      // The clip ticks this worked tick plays: one at the full pace, none or several otherwise.
+      const played = clipClockAt(cycle, elapsed);
+      for (let at = clipClockAt(cycle, elapsed - 1) + 1; at <= played; at++) {
+        if (dry) {
+          if (clip !== undefined && clipEventFactsOf(clip).needFrames.has(at - 1)) return tick;
+        } else {
+          produceEffect.recipeOutput = cycle.goodType;
+          produceAtomic.atomicId = atomicId;
+          applyAtomicNeedEvents(world, ctx, operator, produceAtomic, at, false);
+        }
       }
     }
     if (
@@ -230,7 +234,7 @@ function advanceBatches(world: World, ctx: SystemContext, e: Entity, tick: numbe
       done.push(cycle);
       if (operator !== undefined) completedOperators.push(operator);
     } else {
-      due = Math.min(due, tick + nextBatchEvent(cycle.duration, clip, elapsed) - elapsed);
+      due = Math.min(due, tick + nextBatchEvent(cycle, clip, elapsed) - elapsed);
     }
   }
   if (stopUnworkedCycles(world, tick, e, cycles, batches, dry)) {
@@ -265,14 +269,20 @@ function advanceBatches(world: World, ctx: SystemContext, e: Entity, tick: numbe
   return tick + 1;
 }
 
-/** The worked ticks, past `elapsed`, at which a batch `duration` ticks long next completes or pays a need
- *  event of `clip`, which it plays once: frame `at` on worked tick `at + 1`. */
-function nextBatchEvent(duration: number, clip: AtomicAnimation | undefined, elapsed: number): number {
-  let next = duration;
+/** The worked ticks, past `elapsed`, at which `cycle` next completes or pays a need event of `clip`, which
+ *  it plays once on its clip clock: frame `at` on clip tick `at + 1`. */
+function nextBatchEvent(
+  cycle: DeepReadonly<ProductionCycle>,
+  clip: AtomicAnimation | undefined,
+  elapsed: number,
+): number {
+  let next = cycle.duration;
   if (clip === undefined) return next;
+  const played = clipClockAt(cycle, elapsed);
   for (const frame of clipEventFactsOf(clip).needFrames) {
-    const at = frame + 1;
-    if (at > elapsed && at < next) next = at;
+    if (frame + 1 <= played) continue;
+    const at = actionTickAtClipTick(cycle, frame + 1);
+    if (at < next) next = at;
   }
   return next;
 }

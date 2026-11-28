@@ -121,12 +121,14 @@ function cuesOverSwing(
   atomicId: number,
   duration = CHOP_LENGTH,
   effect: AtomicEffect = { kind: 'idle' },
+  clipTicks?: number,
 ): { tick: number; soundType: number; sip?: true }[] {
   const sim = new Simulation({ seed: 1, content: cueContent() });
   const e: Entity = settlerAt(sim, { jobType });
   addCurrentAtomic(sim.world, e, {
     atomicId,
     duration,
+    ...(clipTicks === undefined ? {} : { clipTicks }),
     effect,
     targetEntity: null,
     targetTile: null,
@@ -175,15 +177,21 @@ describe('atomicSystem - authored sound cues', () => {
     expect(cuesOverSwing(COLLECTOR_JOB, CHOP_ATOMIC)).toHaveLength(1); // same clip, its own clock
   });
 
-  /** Any store: the cues read the lift's clip, never where the unit goes. */
-  const CART_LIFT_STORE = 0 as Entity;
-
-  it("places a cart lift's cues on its clip shortened or stretched over the lift", () => {
-    const lift: AtomicEffect = { kind: 'tradeUnload', store: CART_LIFT_STORE, goodType: 1 };
+  it('places the cues of a clip played faster or slower on the atomic tick its clip clock reaches them', () => {
+    const idle: AtomicEffect = { kind: 'idle' };
     const half = CHOP_LENGTH / 2;
     const double = CHOP_LENGTH * 2;
-    expect(cuesOverSwing(COLLECTOR_JOB, CHOP_ATOMIC, half, lift)).toEqual([{ tick: 3, soundType: AXE }]);
-    expect(cuesOverSwing(COLLECTOR_JOB, CHOP_ATOMIC, double, lift)).toEqual([{ tick: 10, soundType: AXE }]);
+    expect(cuesOverSwing(COLLECTOR_JOB, CHOP_ATOMIC, half, idle, CHOP_LENGTH)).toEqual([
+      { tick: 3, soundType: AXE },
+    ]);
+    expect(cuesOverSwing(COLLECTOR_JOB, CHOP_ATOMIC, double, idle, CHOP_LENGTH)).toEqual([
+      { tick: 10, soundType: AXE },
+    ]);
+    // Three times as fast, each cue still sounds once.
+    expect(cuesOverSwing(COLLECTOR_JOB, TWO_CUE_ATOMIC, 2, idle, CHOP_LENGTH)).toEqual([
+      { tick: 1, soundType: AXE },
+      { tick: 2, soundType: VOICE },
+    ]);
   });
 
   it('marks the cues of a draught drunk on a clip as a sip', () => {

@@ -31,21 +31,10 @@ export function readsStun(components: Readonly<Record<string, unknown>>): boolea
   );
 }
 
-/** Whether the running atomic lifts a unit into or out of a hold (`haulLoad`, `haulUnload`, `cartStow`,
- *  `cartFetch`, `tradeLoad`, `tradeUnload`, `tradeShipStow`, `tradeShipFetch`), whose length a cart's kind
- *  may set; a hand-over inside a house lasts its clip. */
-export function readsCartLift(components: Readonly<Record<string, unknown>>): boolean {
-  const kind = (components.CurrentAtomic as { effect?: { kind?: unknown } } | undefined)?.effect?.kind;
-  return (
-    kind === 'haulLoad' ||
-    kind === 'haulUnload' ||
-    kind === 'cartStow' ||
-    kind === 'cartFetch' ||
-    kind === 'tradeLoad' ||
-    kind === 'tradeUnload' ||
-    kind === 'tradeShipStow' ||
-    kind === 'tradeShipFetch'
-  );
+/** The ticks of its clip's own clock the running atomic spans (`CurrentAtomic.clipTicks`), or `null` when
+ *  it plays its clip tick for tick. */
+export function readAtomicClipTicks(components: Readonly<Record<string, unknown>>): number | null {
+  return readNumFieldOrNull(components, 'CurrentAtomic', 'clipTicks');
 }
 
 /**

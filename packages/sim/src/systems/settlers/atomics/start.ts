@@ -4,6 +4,7 @@ import {
   Building,
   Carrying,
   CurrentAtomic,
+  type CurrentAtomicState,
   type HaulingLift,
   MoveGoal,
   Position,
@@ -189,7 +190,8 @@ export function startDrop(world: World, ctx: SystemContext, settler: Entity): vo
 /**
  * Start a {@link CurrentAtomic} on a settler. `duration` is the animation length in ticks, clamped to at
  * least 1 by the executor; `target` is the action's object, recorded for render and inspection, and null
- * for a self-directed action.
+ * for a self-directed action. `clipTicks` is the clip's own length when `duration` plays it stretched or
+ * compressed.
  */
 export function startAtomic(
   world: World,
@@ -198,14 +200,11 @@ export function startAtomic(
   effect: AtomicEffect,
   duration: number,
   target: Entity | null,
+  clipTicks = duration,
 ): void {
-  addCurrentAtomic(world, settler, {
-    atomicId,
-    duration,
-    effect,
-    targetEntity: target,
-    targetTile: null,
-  });
+  const atomic: CurrentAtomicState = { atomicId, duration, effect, targetEntity: target, targetTile: null };
+  if (clipTicks !== duration) atomic.clipTicks = clipTicks;
+  addCurrentAtomic(world, settler, atomic);
 }
 
 /** Run `start` on `cell`, or walk there. A walker routing stood in beside an occupied `cell` acts from where
@@ -304,6 +303,7 @@ export function startCartLoad(
     { kind: 'haulLoad', from, goodType },
     cartHandoverTicks(world, ctx, e, from, atomicDuration(ctx.content, settler, atomicId)),
     from,
+    atomicDuration(ctx.content, settler, atomicId),
   );
 }
 
@@ -330,6 +330,7 @@ export function startCartUnload(
     { kind: 'haulUnload', store, goodType },
     cartHandoverTicks(world, ctx, e, store, atomicDuration(ctx.content, settler, PILEUP_ATOMIC_ID)),
     store,
+    atomicDuration(ctx.content, settler, PILEUP_ATOMIC_ID),
   );
 }
 
@@ -357,6 +358,7 @@ export function startCartStow(
     { kind: 'cartStow', vehicle },
     haulingCartLiftTicks(world, ctx.content, e, atomicDuration(ctx.content, settler, PILEUP_ATOMIC_ID)),
     vehicle,
+    atomicDuration(ctx.content, settler, PILEUP_ATOMIC_ID),
   );
 }
 
@@ -377,6 +379,7 @@ export function startCartFetch(
     { kind: 'cartFetch', vehicle, goodType },
     haulingCartLiftTicks(world, ctx.content, e, atomicDuration(ctx.content, settler, PICKUP_ATOMIC_ID)),
     vehicle,
+    atomicDuration(ctx.content, settler, PICKUP_ATOMIC_ID),
   );
 }
 

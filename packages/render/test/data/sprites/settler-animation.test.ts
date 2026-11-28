@@ -503,27 +503,32 @@ describe('missing prayer artwork', () => {
   });
 });
 
-describe('a cart lift clip', () => {
-  it('plays once over the whole lift instead of replaying at its own clip length', () => {
-    const CLIP_TICKS = 4;
-    const LIFT_TICKS = 6;
-    const lift: FrameListAnim = { start: 0, frameLists: [[0, 1, 2, 3]], ticks: CLIP_TICKS };
-    const binding: SettlerStateBinding = { idle: 99, acting: 99, byAtomic: { 22: lift } };
-    const frames = (stretched: boolean) =>
-      Array.from({ length: LIFT_TICKS }, (_, elapsed) =>
-        resolveSettlerBobId(
-          binding,
-          drawItem('settler', {
-            state: 'acting',
-            atomicId: 22,
-            elapsed,
-            atomicDuration: LIFT_TICKS,
-            ...(stretched ? { atomicStretched: true } : {}),
-          }),
+describe('a clip played at another pace', () => {
+  const CLIP_TICKS = 4;
+  const clip: FrameListAnim = { start: 0, frameLists: [[0, 1, 2, 3]], ticks: CLIP_TICKS };
+  const binding: SettlerStateBinding = { idle: 99, acting: 99, byAtomic: { 22: clip } };
+  const frames = (duration: number, clipTicks?: number) =>
+    Array.from({ length: duration }, (_, elapsed) =>
+      resolveSettlerBobId(
+        binding,
+        drawItem('settler', {
+          state: 'acting',
+          atomicId: 22,
           elapsed,
-        ),
-      );
-    expect(frames(false)).toEqual([0, 1, 2, 3, 0, 1]);
-    expect(frames(true)).toEqual([0, 0, 1, 2, 2, 3]);
+          atomicDuration: duration,
+          ...(clipTicks === undefined ? {} : { atomicClipTicks: clipTicks }),
+        }),
+        elapsed,
+      ),
+    );
+
+  it('plays once over a longer atomic instead of replaying at its own clip length', () => {
+    expect(frames(6)).toEqual([0, 1, 2, 3, 0, 1]);
+    expect(frames(6, CLIP_TICKS)).toEqual([0, 0, 1, 2, 2, 3]);
+  });
+
+  it('skips frames over a shorter atomic and replays as often as the clip clock runs it', () => {
+    expect(frames(2, CLIP_TICKS)).toEqual([0, 2]);
+    expect(frames(4, 2 * CLIP_TICKS)).toEqual([0, 2, 0, 2]);
   });
 });

@@ -123,6 +123,7 @@ import { terrainEditsScene } from './missions/terrain-edits.js';
 import { tributeScene } from './missions/tribute.js';
 import { victoryScene } from './missions/victory.js';
 import { sandboxScene } from './sandbox/index.js';
+import { actionPaceScene } from './settlers/action-pace.js';
 import { assistantFamiliesScene } from './settlers/assistant-families.js';
 import { assistantReminderScene } from './settlers/assistant-reminder.js';
 import { childrenScene } from './settlers/children.js';
@@ -200,6 +201,7 @@ export const SCENES: readonly SceneDefinition[] = [
   combatGesturesScene,
   byzantineSpearsScene,
   maceBlowsScene,
+  actionPaceScene,
   combatBloodScene,
   creatureBloodScene,
   personalNamesScene,

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  ActionPace,
   AnimalRunning,
   addWildlife,
   Carrying,
@@ -172,6 +173,23 @@ describe('movementSystem - per-entity movement timing', () => {
     sim.step();
     expect(sim.world.get(e, PathFollow).index).toBe(2);
     expect(ticksToArrive(sim, e)).toBe(8);
+  });
+
+  it('paces a step period by the walker’s own pace, read as each leg starts', () => {
+    const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(4, 1) });
+    const e = followerAt(sim, 0, 0, [
+      { x: 0, y: 0 },
+      { x: 0.5, y: 0 },
+      { x: 1, y: 0 },
+    ]);
+    sim.world.add(e, MoveStepPeriod, { ticks: 8 });
+    sim.world.add(e, ActionPace, { walk: 200 });
+    sim.step();
+    // The pace falls mid-leg: the leg under way keeps its four ticks, the next one takes sixteen.
+    sim.world.add(e, ActionPace, { walk: 50 });
+    sim.run(3);
+    expect(sim.world.get(e, PathFollow).index).toBe(2);
+    expect(ticksToArrive(sim, e)).toBe(16);
   });
 
   it('shows read views the stop a mover without a turn heading walks toward, and no route', () => {

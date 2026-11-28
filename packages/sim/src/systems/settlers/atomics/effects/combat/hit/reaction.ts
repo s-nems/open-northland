@@ -18,6 +18,7 @@ import { clearNavState, isTravelling } from '../../../../../movement/nav-state.j
 import {
   atomicDuration,
   boundAtomicAnimation,
+  clipClockAt,
   eventTickWithin,
 } from '../../../../../readviews/animations.js';
 import { isInterruptibleAtomic, stanceFights, stanceMode } from '../../../../../readviews/index.js';
@@ -147,8 +148,10 @@ function swingHasBlowAhead(world: World, ctx: SystemContext, target: Entity): bo
   const duration = Math.max(1, swing.duration);
   const frames = swing.effect.hitFrames;
   if (frames === undefined) return elapsed < duration;
+  const played = clipClockAt(swing, elapsed);
+  const clipSpan = swing.clipTicks ?? duration;
   for (let i = 0; i < frames.length; i++) {
-    if (eventTickWithin(frames[i] as number, duration) > elapsed) return true;
+    if (eventTickWithin(frames[i] as number, clipSpan) > played) return true;
   }
   return false;
 }

@@ -62,6 +62,31 @@ test for the required relationship.
 - Check multiplication and distance calculations against the safe integer range.
 - Convert between visual cells and half-cell nodes only through `nav/halfcell.ts`.
 
+## Action pace
+
+`ActionPace` holds an entity's pace per activity (walk, attack, work) in percent. A step, a swing, a
+work atomic and a craft batch read it once as they start and keep it to their end; nothing re-times an
+action in flight. A feature that changes how fast something acts writes that component, never a
+duration at a call site.
+
+- Every atomic starts through `addCurrentAtomic`, which scales its `duration` and keeps the unpaced
+  ticks as `clipTicks`. `atomicActivity` maps an effect kind to its activity; a kind it leaves out
+  starts at its clip's length. Code that re-arms a running atomic in place sets both fields again: through
+  `paceAtomic` for a paced kind, or by clearing `clipTicks` with the new `duration`.
+- A running action has two clocks: its own ticks and its clip's (`clipClockAt`). Clip events (blows,
+  lunges, need, stock and sound events) are authored on the clip's clock and fire on the action tick
+  whose clock reaches them, so each fires once per playthrough at any pace. A new event reader takes the
+  clip ticks a tick plays, never `elapsed` as a frame; the due-tick schedulers map back with
+  `actionTickAtClipTick`.
+- A walker's pace scales its step cost last, above the original's floor of three ticks.
+- Whatever an action pays per playthrough or per step follows its pace in real time: experience per
+  blow, stroke and batch, clip need events, gear wear. A feature that writes `ActionPace` decides
+  whether that is wanted.
+- Still outside the pace: deck archers, shelter fire, a war vehicle's shot, vehicle travel, and a
+  creature walking a constant distance per tick (wildlife without a step period, or `MoveSpeed`), each
+  timed by its own clock. A look with no clip of its own for a paced atomic draws its generic acting
+  strip unpaced.
+
 ## Scale
 
 Per-tick work must scale with active work, never all entity pairs. Reuse:

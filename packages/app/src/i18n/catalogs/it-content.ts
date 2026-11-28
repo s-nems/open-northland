@@ -253,6 +253,11 @@ export const itContent = {
       summary:
         'Colonne: i lancieri bizantini addestrati del giocatore, quelli di un sedile di macchina e accanto un drago. Lance di legno sopra, di ferro sotto; un lanciere con lancia di legno addestrato è un normale lanciere con lancia di legno.',
     },
+    'action-pace': {
+      title: 'Ritmo delle azioni',
+      summary:
+        "Tre fasce a ritmo dimezzato, pieno e doppio, dall'alto: un camminatore che attraversa la mappa, uno spadaccino che colpisce un bersaglio che resiste e un taglialegna a un albero. Camminata, colpi e lavoro seguono il ritmo della propria fascia.",
+    },
     'mace-blows': {
       title: 'Colpi di mazza',
       summary:

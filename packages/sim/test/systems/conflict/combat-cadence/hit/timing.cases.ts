@@ -1,6 +1,7 @@
 import { parseContentSet, WERESNAKE_TRIBE } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import {
+  ActionPace,
   addCurrentAtomic,
   CurrentAtomic,
   Engagement,
@@ -331,6 +332,33 @@ describe('atomicSystem - the blow lands at the ATTACK-event frame, not at comple
     for (let i = 0; i < 9; i++) atomicSystem(sim.world, nextTickCtxOf(sim));
     expect(sim.world.get(target, Health).hitpoints).toBe(10_000 - 2090); // still one blow only
     expect(sim.world.has(attacker, CurrentAtomic)).toBe(false); // completed
+  });
+
+  it('swings at the striker’s own pace and still lands the blow once, on its clip’s frame', () => {
+    const sim = new Simulation({ seed: 1, content: combatCadenceContent(), map: grass(3, 1) });
+    const attacker = fighterAt(sim, 0, 0, VIKING, SOLDIER_SPEAR);
+    const target = fighterAt(sim, 1, 0, OTHER, null, { hitpoints: 10_000 });
+    sim.world.add(attacker, ActionPace, { attack: 200 });
+    startSwing(sim, attacker, { target, damage: 2090, hitFrames: [17] }, 27);
+    expect(sim.world.get(attacker, CurrentAtomic)).toMatchObject({ duration: 14, clipTicks: 27 });
+
+    // Clip tick 18 fires frame 17; at twice the pace the ninth tick has played 17 of them.
+    for (let i = 0; i < 9; i++) atomicSystem(sim.world, nextTickCtxOf(sim));
+    expect(sim.world.get(target, Health).hitpoints).toBe(10_000);
+    atomicSystem(sim.world, nextTickCtxOf(sim));
+    expect(sim.world.get(target, Health).hitpoints).toBe(10_000 - 2090);
+
+    for (let i = 0; i < 4; i++) atomicSystem(sim.world, nextTickCtxOf(sim));
+    expect(sim.world.get(target, Health).hitpoints).toBe(10_000 - 2090);
+    expect(sim.world.has(attacker, CurrentAtomic)).toBe(false);
+
+    // A slow striker's swing has no ceiling, and a pace that is not the swing's leaves it alone.
+    sim.world.add(attacker, ActionPace, { attack: 50, work: 300 });
+    startSwing(sim, attacker, { target, damage: 2090, hitFrames: [17] }, 27);
+    expect(sim.world.get(attacker, CurrentAtomic)).toMatchObject({ duration: 54, clipTicks: 27 });
+    sim.world.add(attacker, ActionPace, { work: 300 });
+    startSwing(sim, attacker, { target, damage: 2090, hitFrames: [17] }, 27);
+    expect(sim.world.get(attacker, CurrentAtomic).clipTicks).toBeUndefined();
   });
 
   it('falls back to the completion frame when the swing carries no hit frames', () => {

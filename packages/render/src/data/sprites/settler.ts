@@ -215,22 +215,29 @@ function stretchedFrame(ref: SpriteFrameRef, facing: number, clock: number, peri
 /**
  * An action clip's frame `elapsed` ticks into an atomic of `duration` ticks. A frame list plays as the
  * original plays a `gfxanimmode` list: looped one entry per tick, else stretched over its `ticks` (the whole
- * atomic when it names none, or when `stretched`), replaying while the atomic runs on and holding its last
- * entry once it ends. A strip fallback keeps its own cadence.
+ * atomic when it names none), replaying while the atomic runs on and holding its last entry once it ends.
+ * A strip fallback loops at its own cadence. An atomic spanning `clipTicks` of its clip's own clock plays
+ * any of these faster or slower, by `clipTicks / duration`.
  */
 export function atomicFrame(
   ref: SpriteFrameRef,
   facing: number,
   elapsed: number,
   duration: number | undefined,
-  stretched = false,
+  clipTicks?: number,
 ): number {
+  const paced = clipTicks !== undefined && duration !== undefined && duration > 0;
+  // The clip clock as a fraction, `played / scale` clip ticks: whole numbers on a whole tick, so the
+  // list entry below never lands a rounding error short of the next one.
+  const played = paced ? elapsed * clipTicks : elapsed;
+  const scale = paced ? duration : 1;
   if (typeof ref === 'number' || !('frameLists' in ref) || ref.loop === true)
-    return frameOf(ref, facing, elapsed);
-  const period = stretched ? (duration ?? ref.ticks) : (ref.ticks ?? duration);
-  if (period === undefined || period <= 0) return frameOf(ref, facing, elapsed);
+    return frameOf(ref, facing, played / scale);
+  const clipPeriod = ref.ticks ?? (paced ? clipTicks : duration);
+  if (clipPeriod === undefined || clipPeriod <= 0) return frameOf(ref, facing, played / scale);
+  const period = clipPeriod * scale;
   const ended = duration !== undefined && elapsed >= duration;
-  return stretchedFrame(ref, facing, ended ? period : elapsed % period, period);
+  return stretchedFrame(ref, facing, ended ? period : played % period, period);
 }
 
 export function movingFrameRef(binding: SettlerStateBinding, item: DrawItem): SpriteFrameRef {
@@ -292,13 +299,13 @@ export function resolveSettlerBobId(
       seed = (seed ^ (seed >>> 16)) >>> 0;
       const selected = choices[seed % choices.length];
       if (selected !== undefined)
-        return atomicFrame(selected, facing, clock, item.atomicDuration, item.atomicStretched);
+        return atomicFrame(selected, facing, clock, item.atomicDuration, item.atomicClipTicks);
     }
     const byAtomic = binding.byAtomic;
     if (byAtomic !== undefined && item.atomicId !== undefined) {
       const specific = byAtomic[item.atomicId];
       if (specific !== undefined)
-        return atomicFrame(specific, facing, clock, item.atomicDuration, item.atomicStretched);
+        return atomicFrame(specific, facing, clock, item.atomicDuration, item.atomicClipTicks);
     }
     // Prayer's missing artwork must not borrow a trade's generic work gesture.
     if (item.atomicId === 12) return frameOf(binding.idle, facing, 0);

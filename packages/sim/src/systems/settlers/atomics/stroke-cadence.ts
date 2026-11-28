@@ -73,6 +73,7 @@ export function armStrokeRest(
   if (atomicId === undefined) throw new Error('the stroke rest slots are never empty');
   atomic.atomicId = atomicId;
   atomic.duration = atomicDuration(ctx.content, identity, atomicId);
+  atomic.clipTicks = undefined;
   atomic.effect = { kind: 'idle' };
   atomic.targetEntity = null;
 }

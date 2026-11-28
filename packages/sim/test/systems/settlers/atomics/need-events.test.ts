@@ -202,6 +202,25 @@ describe('atomic need events - away from home', () => {
   });
 });
 
+describe('atomic need events - a clip played at another pace', () => {
+  it('pays every event once, whether the atomic runs the clip three times as fast or half as fast', () => {
+    const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(3, 1) });
+    for (const duration of [SLEEP_CLIP_TICKS / 3, SLEEP_CLIP_TICKS * 2]) {
+      const sleeper = needsSettlerAt(sim, 0, 0, { fatigue: fx.fromInt(1) }, SOLDIER);
+      addCurrentAtomic(sim.world, sleeper, {
+        atomicId: SLEEP_ATOMIC,
+        duration,
+        clipTicks: SLEEP_CLIP_TICKS,
+        effect: { kind: 'sleep' },
+        targetEntity: null,
+        targetTile: null,
+      });
+      for (let i = 0; i < duration; i++) atomicSystem(sim.world, nextTickCtxOf(sim));
+      expect(needsOf(sim, sleeper).fatigue).toBe(fx.sub(fx.fromInt(1), needBar(NAP)));
+    }
+  });
+});
+
 describe('atomic need events - at the settler own home', () => {
   it('doubles a larder meal eaten on its own doorstep, the clip itself unchanged', () => {
     const sim = new Simulation({ seed: 1, content: houseContent(), map: grassNodeMap(32, 20) });

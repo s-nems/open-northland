@@ -1,5 +1,6 @@
 import {
   AnimalRunning,
+  actionPacePct,
   Engagement,
   Frightened,
   isWildlife,
@@ -9,6 +10,7 @@ import {
   PathFollow,
   PathRoute,
   Position,
+  pacedTicks,
   pathLegTicks,
   Settler,
   WalkFacing,
@@ -332,9 +334,14 @@ function walkPeriodicLeg(
 ): boolean {
   if (pf.legCost === 0) {
     if (p.x === target.x && p.y === target.y) return true;
-    beginTimedLeg(writableFollow(world, e, write), stops, p, target, period);
+    beginTimedLeg(writableFollow(world, e, write), stops, p, target, pacedStepPeriod(world, e, period));
   }
   return advanceTimedLeg(world, ctx, e, pf, write, p, target);
+}
+
+/** A creature's content step `period` at its own walking pace. */
+function pacedStepPeriod(world: World, e: Entity, period: number): number {
+  return pacedTicks(period, actionPacePct(world, e, 'walk'));
 }
 
 function beginTimedLeg(
@@ -399,11 +406,12 @@ export function walkPacePerTick(world: World, ctx: SystemContext, e: Entity): Fi
   const ticks =
     pf.legCost !== 0
       ? pf.legCost
-      : (period ??
-        walkStepTicks(
-          departureResistance(ctx.terrain, pf, stops),
-          walkStepModifiersOf(world, e, ctx.content, ctx.tick, stepModifiers),
-        ));
+      : period !== undefined
+        ? pacedStepPeriod(world, e, period)
+        : walkStepTicks(
+            departureResistance(ctx.terrain, pf, stops),
+            walkStepModifiersOf(world, e, ctx.content, ctx.tick, stepModifiers),
+          );
   return fx.div(worldDistance(from.x, from.y, to.x, to.y), fx.fromInt(ticks));
 }
 

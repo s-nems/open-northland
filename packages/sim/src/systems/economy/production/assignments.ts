@@ -12,7 +12,7 @@ import type { Entity, World } from '../../../ecs/world.js';
 import type { SystemContext } from '../../context.js';
 import { religionAllowsClip } from '../../lifecycle/needs/religion.js';
 import { emptyNeedSubject, needSubjectInto, settlerMeetsNeed } from '../../progression/index.js';
-import { atomicClip } from '../../readviews/animations.js';
+import { atomicClip, clipClockAt } from '../../readviews/animations.js';
 import { productionAtomic } from '../../readviews/production-atomic.js';
 import { clipSpendsReligion } from '../../readviews/religion.js';
 import { isWorkplaceOperator } from '../../stores/operators.js';
@@ -204,7 +204,8 @@ function mayCraft(
   const atomic = productionAtomic(ctx.content, settler, cycle.goodType);
   if (atomic === undefined) return true;
   const clip = atomicClip(ctx.content, settler, atomic);
-  const worked = workClockTicks(cycle, batchTick);
+  // The craft clip's ticks the batch has paid for, on the clip's own clock.
+  const worked = clipClockAt(cycle, workClockTicks(cycle, batchTick));
   if (!clipSpendsReligion(clip, worked)) return true;
   if ((world.tryGet(operator, SettlerNeeds)?.piety ?? 0) < ONE) return true;
   if (probe !== undefined) probe.emptyReserve = true;

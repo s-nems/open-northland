@@ -5,6 +5,7 @@ import {
   FishSwarm,
   ownerOf,
   Position,
+  paceAtomic,
   Settler,
   spendProductionCount,
 } from '../../../../../components/index.js';
@@ -92,5 +93,7 @@ function transition(
   atomic.atomicId = atomicId;
   world.add(fisher, AtomicClock, { startedAt: ctx.tick });
   atomic.duration = atomicDuration(ctx.content, settler, atomicId);
+  atomic.clipTicks = undefined;
   atomic.effect = effect;
+  paceAtomic(world, fisher, atomic);
 }

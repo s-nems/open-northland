@@ -34,6 +34,7 @@ export * from './missions/presentation.js';
 export * from './missions/tributes.js';
 export * from './movement.js';
 export * from './needs.js';
+export * from './pace.js';
 export * from './palisade.js';
 export * from './players/barracks-coin.js';
 export * from './players/ownership.js';

@@ -115,6 +115,31 @@ export function eventTick(at: number): number {
   return at + 1;
 }
 
+/**
+ * The two clocks of a running action: the `duration` ticks it runs, and the ticks of its clip's own clock
+ * it spans when the two differ. An event authored on a clip tick fires on the action tick whose clock
+ * first reaches it, so a clip played faster or slower still pays every event once per playthrough.
+ */
+export interface ClipSpan {
+  readonly duration: number;
+  readonly clipTicks?: number | undefined;
+}
+
+/** The ticks of its clip's clock an action has played through its tick `elapsed`. */
+export function clipClockAt(span: ClipSpan, elapsed: number): number {
+  const clipTicks = span.clipTicks;
+  if (clipTicks === undefined || span.duration <= 0) return elapsed;
+  return Math.floor((elapsed * clipTicks) / span.duration);
+}
+
+/** The tick of an action on which its clip's clock first reaches `clipTick`, the inverse of
+ *  {@link clipClockAt}. */
+export function actionTickAtClipTick(span: ClipSpan, clipTick: number): number {
+  const clipTicks = span.clipTicks;
+  if (clipTicks === undefined || clipTicks <= 0) return clipTick;
+  return Math.ceil((clipTick * span.duration) / clipTicks);
+}
+
 /** The tick an animation's event frame fires on, clamped into the `duration` ticks the atomic actually runs.
  *  Approximation: the original never fires a frame past its clip; here such a blow lands once, on the last
  *  tick, so an attack clip authored that way still hits. No shipped clip has one. */
