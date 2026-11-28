@@ -87,7 +87,7 @@ export const texts = {
     newLabel: 'Seite {number}',
     opening: 'Einleitung zum Start',
     listNote:
-      'Eine Regel zeigt eine Seite mit der Wirkung „zeige die Einleitung“. Im Missionsbuch kann der Spieler sie wieder aufschlagen.',
+      'Eine Regel zeigt eine Seite mit der Aktion „zeige die Einleitung“. Im Missionsbuch kann der Spieler sie wieder aufschlagen.',
     made: 'Seite des Editors',
     converted: 'aus einer umgewandelten Karte',
     missing: 'Übersetzung fehlt: {language}',
@@ -108,7 +108,7 @@ export const texts = {
     voiceIn: 'Sprecheraufnahme, {language}',
     uses: 'Regeln, die sie zeigen',
     usesNone:
-      'Keine Regel zeigt diese Seite, also sieht der Spieler sie nicht. Gib einer Regel die Wirkung „zeige die Einleitung“.',
+      'Keine Regel zeigt diese Seite, also sieht der Spieler sie nicht. Gib einer Regel die Aktion „zeige die Einleitung“.',
     openRule: 'Die Regel bei „zeige die Einleitung“ öffnen',
     convertedNote:
       'Diese Seite stammt aus einer umgewandelten Karte und behält ihr eigenes Layout. Titel und Text lassen sich hier korrigieren: Layout, Bilder, Kartenansichten und Farben bleiben.',

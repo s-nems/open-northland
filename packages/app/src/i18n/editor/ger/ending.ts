@@ -16,7 +16,7 @@ export const ending = {
       'Es gewinnt der letzte Spieler oder das letzte Team auf der Karte. Darüber wacht das Spiel selbst, der Editor schreibt also nichts.',
     rivals: '{human} gewinnt, sobald diese ausgeschieden sind: {rivals}.',
     otherHumans:
-      'Nur {human} gewinnt. Die übrigen von Menschen gesteuerten Spieler zählen als Rivalen: {others}.',
+      'Nur {human} gewinnt. Die übrigen von Menschen gesteuerten Spieler zählen als Gegner: {others}.',
     goodsRow:
       'Wer zuerst {amount} × {good} sammelt, gewinnt. Das ist eine Zeile der Zieltabelle der Karte, keine Regel.',
     goodsRule: '{human} gewinnt, sobald er {amount} × {good} gesammelt hat.',
@@ -24,20 +24,20 @@ export const ending = {
     peopleRule: '{human} gewinnt, sobald er {people} hat.',
     timeWon: 'Nach {time} Spielzeit gewinnt {human}.',
     timeLost: 'Nach {time} Spielzeit verliert {human}, und alle Regeln schalten sich aus.',
-    ownRules: 'Über den Ausgang entscheiden deine Regeln mit den Wirkungen „gewinnt“ und „verliert“.',
+    ownRules: 'Über den Ausgang entscheiden deine Regeln mit den Aktionen „gewinnt“ und „verliert“.',
     written: 'Der Editor hat das als gewöhnliche Regel im Ordner {folder} geschrieben.',
     edited:
       'Die Regeln im Ordner {folder} weichen von dem ab, was der Editor jetzt für die Spieler auf der Karte schreibt: Du hast sie geändert, oder die Spieler haben sich geändert.',
     editedRows:
       'Du hast die Zeilen der Zieltabelle, die das Spiel beenden, geändert, nachdem der Editor sie geschrieben hat.',
     waits:
-      'Füge zuerst Spieler hinzu: einen, den ein Mensch steuert, und einen Rivalen. Der Editor schreibt die Regel „{choice}“, sobald sie auf der Karte sind.',
+      'Füge zuerst Spieler hinzu: einen, den ein Mensch steuert, und seinen Gegner. Der Editor schreibt die Regel „{choice}“, sobald sie auf der Karte sind.',
     openPlayers: 'Arbeitsschritt Spieler öffnen',
     verdictRules:
       'Regeln dieser Karte verkünden Sieg oder Niederlage, also fügt das Spiel seine eigene Regel „Letzter auf der Karte“ nicht hinzu: Diese Regeln entscheiden.',
     noVerdictRules:
       'Keine Regel verkündet Sieg oder Niederlage und keine Zeile der Zieltabelle zählt Waren oder Leute, also beendet das Spiel die Partie mit seiner Regel „Letzter auf der Karte“.',
-    allies: 'Wer zu Beginn mit {human} verbündet ist, muss nicht ausscheiden: {allies}.',
+    allies: 'Wer zu Beginn mit {human} befreundet ist, muss nicht ausscheiden: {allies}.',
     unwritten:
       'Die Regel dieses Spielendes ist nicht geschrieben: Du hast das Schreiben des Editors rückgängig gemacht.',
     write: 'Regel schreiben',

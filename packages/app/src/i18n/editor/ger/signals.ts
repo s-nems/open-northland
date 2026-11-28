@@ -20,10 +20,10 @@ export const signals = {
   aboutSignal:
     'Den Namen sieht nur der Autor. Das Spiel kennt dieses Signal als Nr. {slot}, die der Editor selbst vergeben hat: Eine Computerbedingung mit dieser Nummer wartet darauf.',
   tributeLead:
-    'Der zahlende Spieler sieht den Tribut im Diplomatiefenster als Forderung nach Waren und kann ihn bezahlen. Die Zahlung allein ändert nichts: Etwas geschieht erst in einer Regel, die auf die Bedingung „Tribut ist gezahlt“ wartet.',
+    'Der zahlende Spieler sieht den Tribut im Diplomatiefenster als Forderung nach Waren und kann ihn bezahlen. Die Zahlung allein ändert nichts: Etwas geschieht erst in einer Regel, die auf die Bedingung „Tribut ist bezahlt“ wartet.',
   signalLead:
-    'Ein Signal ist ein Zeichen für den Computer eines Spielers. Sendet eine Regel es mit der Wirkung „sende Signal“, gilt im Plan dieses Computers die Bedingung, die auf diese Nummer wartet, und der Computer tut, was der Plan daran knüpft.',
-  usedBy: 'Verwendet in Regeln',
+    'Ein Signal ist ein Zeichen für den Computer eines Spielers. Sendet eine Regel es mit der Aktion „sende Signal“, gilt im Plan dieses Computers die Bedingung, die auf diese Nummer wartet, und der Computer tut, was der Plan daran knüpft.',
+  usedBy: 'Von Regeln verwendet',
   tributeRoles: {
     opens: 'Öffnen den Tribut',
     goods: 'Fordern Waren',
@@ -37,11 +37,11 @@ export const signals = {
   unpaid: 'Keine Regel wartet auf die Zahlung, also ändert die Zahlung nichts.',
   addPaidRule: 'Regel hinzufügen, die auf die Zahlung wartet',
   paidRuleName: 'Nach Zahlung des Tributs {name}',
-  unsent: 'Keine Regel sendet dieses Signal: Die Wirkung „sende Signal“ in einer Regel sendet es.',
+  unsent: 'Keine Regel sendet dieses Signal: Die Aktion „sende Signal“ in einer Regel sendet es.',
   addSendingRule: 'Regel hinzufügen, die es sendet',
   sendingRuleName: 'Signal {name} senden',
   neverOpened:
-    'Keine Regel öffnet diesen Tribut, daher sieht der Spieler ihn nie, und „Tribut ist gezahlt“ ist nie erfüllt.',
+    'Keine Regel öffnet diesen Tribut, daher sieht der Spieler ihn nie, und „Tribut ist bezahlt“ ist nie erfüllt.',
   waits: 'Computer, die darauf warten',
   wait: '{seat}, Bedingung Nr. {slot}',
   waitNamed: '{seat}, Bedingung Nr. {slot} {name}',
@@ -51,7 +51,7 @@ export const signals = {
   opening: {
     title: 'Eröffnungsregel hinzufügen',
     openedTitle: 'Eröffnungsregel',
-    once: 'Eine Regel öffnet einen Tribut: Jedes weitere Öffnen beginnt ihn von vorn, ohne die geforderten Waren.',
+    once: 'Einen Tribut öffnet eine einzige Regel: Jedes weitere Öffnen beginnt ihn von vorn, ohne die geforderten Waren.',
     lead: 'Eine neue Regel, zu Beginn eingeschaltet, öffnet diesen Tribut und fordert sofort seine Waren.',
     payer: 'Von Spieler',
     payerHint: 'Dieser Spieler zahlt den Tribut.',
