@@ -107,10 +107,7 @@ export function lostLines(deps: LostLinesDeps, lost: ResizeLosses): string[] {
     ...(lost.views > 0 ? [counted(lines.views, lost.views)] : []),
     ...count(lines.weatherRemoved, lost.weather.removed),
     ...count(lines.weatherClipped, lost.weather.clipped),
-    // In the count line's words, so a category reads as the running list does.
-    ...[...categories].flatMap(([category, amount]) =>
-      amount > 0 ? [counted(words.objects.count[category], amount)] : [],
-    ),
+    ...[...categories].flatMap(([category, amount]) => count(lines.categories[category], amount)),
     ...count(lines.owned, lost.owned),
     ...count(lines.shoals, lost.shoals),
     ...count(lines.roads, lost.roads),

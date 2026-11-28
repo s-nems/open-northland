@@ -85,8 +85,8 @@ describe('the lines of a resize', () => {
       'bohaterowie: 2',
       '3 przesunięcia widoku gry w odprawie pokazują uciętą część: znikną, a strony nie przesuną już tam widoku',
       'obszary pogody przycięte do nowej mapy: 1',
-      '5 drzew',
-      '4 skały',
+      'drzewa: 5',
+      'skały: 4',
       'mury i bramy: 1',
     ]);
     expect(emptiedLines(words.terrain.resize, lost)).toEqual([
@@ -116,7 +116,7 @@ describe('the lines of a resize', () => {
     );
     expect(lines).toEqual([
       `punkt bez nazwy na ${point.hx}, ${point.hy}: żadna reguła go nie używa`,
-      '17\u00a0591 drzew',
+      'drzewa: 17\u00a0591',
     ]);
   });
 
