@@ -43,7 +43,7 @@ export const shell = {
   mapNameLimit: '地圖名稱最多 {count} 個字元。',
   play,
   save,
-  help: '說明：滑鼠和按鍵、階段、地圖和規則（F1）',
+  help: '說明：快捷鍵（F1）',
   showMap: '顯示地圖',
   hideMap: '隱藏地圖',
   splitter: '地圖寬度',

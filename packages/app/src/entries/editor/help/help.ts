@@ -1,89 +1,148 @@
-import { STAGES, type StageId } from '@open-northland/editor/model';
-import { button, element, setHidden, write } from '../../../hud/dom/parts/dom.js';
+import { lobbySeatNumber } from '../../../content/map/refusal-text.js';
+import { element, write } from '../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../i18n/editor/index.js';
-import { bcp47Tag, formatMessage, pluralForm } from '../../../i18n/index.js';
-import { menuButton } from '../shell/menu-button.js';
-import { createTabRow } from '../shell/tab-row.js';
+import { formatMessage } from '../../../i18n/index.js';
+import {
+  FLAT_VIEW_LETTER,
+  HELP_KEY,
+  PLAY_KEY,
+  PROBLEM_KEY,
+  REDO_LETTER,
+  SAVE_LETTER,
+  UNDO_LETTER,
+} from '../shell/keys.js';
+import {
+  BRUSH_LETTER,
+  LARGER_KEY,
+  TOOLS as OBJECT_TOOLS,
+  REMOVE_KEYS,
+  SINGLE_LETTER,
+  SMALLER_KEY,
+  VARIANT_KEY,
+} from '../stages/objects/stage.js';
 import { CHECK_SECONDS } from '../stages/rules/reading.js';
-import { EDITOR_ZOOM_RANGE } from '../view/camera.js';
+import { KEY_NAMES as REGION_KEYS } from '../stages/terrain/region/region-tool.js';
+import { TOOL_IDS, TOOL_LETTERS } from '../stages/terrain/tools.js';
+import { ACTUAL_SIZE_KEY, EDITOR_ZOOM_RANGE, ZOOM_IN_KEYS, ZOOM_OUT_KEYS } from '../view/camera.js';
 import './help.css';
 
-/** The help's pages, in the order of their tabs. */
-const HELP_PAGES = ['controls', 'stages', 'maps', 'rules'] as const;
-type HelpPage = (typeof HELP_PAGES)[number];
-const NO_COUNTS: Readonly<Record<HelpPage, null>> = { controls: null, stages: null, maps: null, rules: null };
-
-type HelpWords = EditorMessages['help'];
-type HelpRow = keyof HelpWords['rows'];
-/** The help's tables: only what the editor does today. */
-const MOUSE_ROWS: readonly HelpRow[] = [
-  'left',
-  'place',
-  'cancel',
-  'selectDrag',
-  'shiftClick',
-  'jump',
-  'drag',
-  'edge',
-  'wheel',
-  'pick',
-  'minimap',
-];
-const KEY_ROWS: readonly HelpRow[] = [
-  'undo',
-  'save',
-  'clipboard',
-  'remove',
-  'brush',
-  'letters',
-  'pointer',
-  'placing',
-  'variant',
-  'arrows',
-  'zoom',
-  'flat',
-  'pane',
-  'help',
-  'play',
-  'problems',
-  'escape',
-];
 /** A zoom scale as the help prints it, in percent. */
 const PERCENT = 100;
-/** What the rows name of the editor's own numbers: the wheel's zoom range. */
-const ROW_NUMBERS = {
-  least: Math.round(EDITOR_ZOOM_RANGE.min * PERCENT),
-  most: Math.round(EDITOR_ZOOM_RANGE.max * PERCENT),
-};
-/** The sections of „Mapy i gra”, in their order. */
-const MAP_SECTIONS: readonly (keyof HelpWords['maps'])[] = [
-  'library',
-  'saving',
-  'files',
-  'subMaps',
+const CTRL = 'Ctrl';
+const SHIFT = 'Shift';
+const ALT = 'Alt';
+/** The points of „Jak to działa”, in their order. */
+const NOTES = [
+  'stroke',
+  'saved',
+  'firstSave',
   'play',
-  'menu',
-];
-/** The points of „Jak działają reguły” after the first, the checks' cadence. */
-const RULE_POINTS = ['fires', 'once', 'clock', 'levels'] as const;
+  'check',
+  'seats',
+  'rules',
+  'once',
+  'clock',
+  'clipboard',
+  'mac',
+] as const;
 
-function table(words: HelpWords, rows: readonly HelpRow[]): HTMLElement {
-  const body = element('tbody', '');
-  for (const row of rows) {
-    const line = element('tr', '');
-    const keys = element('th', '');
-    keys.setAttribute('scope', 'row');
-    const key = element('kbd', 'on-key');
-    write(key, words.rows[row].keys);
-    keys.append(key);
-    const does = element('td', '');
-    write(does, formatMessage(words.rows[row].does, ROW_NUMBERS));
-    line.append(keys, does);
-    body.append(line);
-  }
-  const keyTable = element('table', 'editor-keys');
-  keyTable.append(body);
-  return keyTable;
+interface Shortcut {
+  readonly keys: string;
+  readonly does: string;
+}
+
+interface ShortcutGroup {
+  readonly title: string;
+  readonly rows: readonly Shortcut[];
+}
+
+const both = (...keys: readonly string[]): string => keys.join(', ');
+const plus = (...keys: readonly string[]): string => keys.join(' + ');
+const letter = (key: string): string => key.toUpperCase();
+const ctrl = (key: string): string => plus(CTRL, letter(key));
+
+function objectKey(id: (typeof OBJECT_TOOLS)[number]['id']): string {
+  return OBJECT_TOOLS.find((tool) => tool.id === id)?.key ?? '';
+}
+
+/** The shortcut table, its keys read from the code that binds them. */
+function shortcutGroups(words: EditorMessages): readonly ShortcutGroup[] {
+  const { groups, inputs, does } = words.help;
+  const mouse = words.shell.mouse;
+  const zoom = {
+    least: Math.round(EDITOR_ZOOM_RANGE.min * PERCENT),
+    most: Math.round(EDITOR_ZOOM_RANGE.max * PERCENT),
+  };
+  return [
+    {
+      title: groups.view,
+      rows: [
+        { keys: mouse.wheel, does: formatMessage(does.zoom, zoom) },
+        { keys: both(mouse.middle, plus(mouse.space, mouse.left)), does: does.grab },
+        { keys: both(inputs.arrows, inputs.edge), does: does.pan },
+        {
+          keys: both(plus(CTRL, ZOOM_IN_KEYS[0] ?? ''), plus(CTRL, ZOOM_OUT_KEYS[0] ?? '')),
+          does: does.zoomKeys,
+        },
+        { keys: plus(CTRL, ACTUAL_SIZE_KEY), does: does.actualSize },
+        { keys: inputs.minimap, does: does.minimap },
+        { keys: letter(FLAT_VIEW_LETTER), does: does.flat },
+      ],
+    },
+    {
+      title: groups.tools,
+      rows: [
+        { keys: mouse.left, does: does.use },
+        { keys: both(mouse.right, REGION_KEYS.deselect), does: does.putDown },
+        { keys: plus(ALT, mouse.left), does: does.pick },
+        { keys: both(SMALLER_KEY, LARGER_KEY), does: does.brush },
+        { keys: letter(TOOL_LETTERS.pointer), does: words.terrain.tools.pointer.name },
+      ],
+    },
+    {
+      title: groups.terrain,
+      rows: TOOL_IDS.filter((id) => id !== 'pointer').map((id) => ({
+        keys: letter(TOOL_LETTERS[id]),
+        does: words.terrain.tools[id].name,
+      })),
+    },
+    {
+      title: groups.objects,
+      rows: [
+        { keys: both(letter(SINGLE_LETTER), letter(BRUSH_LETTER)), does: does.place },
+        { keys: objectKey('erase'), does: words.objects.tools.erase },
+        { keys: both(VARIANT_KEY, plus(SHIFT, VARIANT_KEY)), does: does.variant },
+      ],
+    },
+    {
+      title: groups.selection,
+      rows: [
+        { keys: inputs.drag, does: does.frame },
+        { keys: plus(SHIFT, inputs.click), does: does.addRemove },
+        { keys: both(REGION_KEYS.copy, REGION_KEYS.cut, REGION_KEYS.paste), does: does.clipboard },
+        { keys: REGION_KEYS.move, does: does.move },
+        { keys: both(REGION_KEYS.mirrorX, REGION_KEYS.mirrorY), does: does.mirror },
+        { keys: both(REGION_KEYS.halfTurn, REGION_KEYS.quarterTurn), does: does.turn },
+      ],
+    },
+    {
+      title: groups.editing,
+      rows: [
+        { keys: ctrl(UNDO_LETTER), does: does.undo },
+        { keys: both(plus(CTRL, SHIFT, letter(UNDO_LETTER)), ctrl(REDO_LETTER)), does: does.redo },
+        { keys: both(...REMOVE_KEYS), does: does.remove },
+      ],
+    },
+    {
+      title: groups.saving,
+      rows: [
+        { keys: ctrl(SAVE_LETTER), does: does.save },
+        { keys: PLAY_KEY, does: does.play },
+        { keys: both(PROBLEM_KEY, plus(SHIFT, PROBLEM_KEY)), does: does.problems },
+        { keys: HELP_KEY, does: does.help },
+      ],
+    },
+  ];
 }
 
 function heading(title: string): HTMLElement {
@@ -92,97 +151,47 @@ function heading(title: string): HTMLElement {
   return part;
 }
 
-function paragraph(text: string, className = ''): HTMLElement {
-  const line = element('p', className);
-  write(line, text);
-  return line;
-}
-
-function controlsPage(words: HelpWords): HTMLElement[] {
-  return [
-    heading(words.mouse),
-    table(words, MOUSE_ROWS),
-    heading(words.keys),
-    table(words, KEY_ROWS),
-    paragraph(words.note, 'editor-note'),
-  ];
-}
-
-function stagesPage(words: EditorMessages): HTMLElement[] {
-  const list = element('dl', 'editor-help__stages');
-  for (const stage of STAGES) {
-    const name = element('dt', '');
-    write(name, words[stage].name);
-    const does = element('dd', '');
-    write(does, words.help.stages[stage]);
-    list.append(name, does);
+function groupTable({ title, rows }: ShortcutGroup): HTMLElement {
+  const group = element('section', 'editor-help__group');
+  const body = element('tbody', '');
+  for (const row of rows) {
+    const line = element('tr', '');
+    const keys = element('th', '');
+    keys.setAttribute('scope', 'row');
+    const key = element('kbd', 'on-key');
+    write(key, row.keys);
+    keys.append(key);
+    const does = element('td', '');
+    write(does, row.does);
+    line.append(keys, does);
+    body.append(line);
   }
-  return [paragraph(words.help.stagesIntro), list];
+  const table = element('table', 'editor-keys');
+  table.append(body);
+  group.append(heading(title), table);
+  return group;
 }
 
-function mapsPage(words: HelpWords): HTMLElement[] {
-  return MAP_SECTIONS.flatMap((part) => [heading(words.maps[part].title), paragraph(words.maps[part].text)]);
-}
-
-function rulesPage(words: HelpWords): HTMLElement[] {
-  const points = element('ol', 'editor-help__points');
-  const checks = pluralForm(CHECK_SECONDS, words.rules.checks, bcp47Tag());
-  for (const text of [
-    formatMessage(checks, { count: CHECK_SECONDS }),
-    ...RULE_POINTS.map((point) => words.rules[point]),
-  ]) {
-    const point = element('li', '');
-    write(point, text);
-    points.append(point);
-  }
-  return [points, paragraph(words.rules.tryOut, 'editor-note')];
-}
-
-export interface HelpDeps {
-  readonly words: EditorMessages;
-  /** „Otwórz Wiedzę”. */
-  readonly openKnowledge: () => void;
-  /** „Wróć do menu”. */
-  readonly leave: () => void;
-}
-
-/** The help popover's pages (F1). */
-export interface HelpPages {
-  /** Turn to the page the help opens on at `stage`: how rules run on Reguły, else the mouse and keys. */
-  openAt(stage: StageId): void;
-}
-
-/** Fill the help popover: its row of pages, the page shown, and the help's ways on below them. */
-export function fillHelp(body: HTMLElement, deps: HelpDeps): HelpPages {
-  const { words } = deps;
+/** Fill the help popover (F1): the shortcuts, then the few facts an author cannot see on the screen. */
+export function fillHelp(body: HTMLElement, words: EditorMessages): void {
   const own = words.help;
-  const contents: Readonly<Record<HelpPage, HTMLElement[]>> = {
-    controls: controlsPage(own),
-    stages: stagesPage(words),
-    maps: mapsPage(own),
-    rules: rulesPage(own),
+  const shortcuts = element('div', 'editor-help__shortcuts');
+  shortcuts.append(...shortcutGroups(words).map(groupTable));
+  const notes = element('ul', 'editor-help__notes');
+  const tokens = {
+    save: ctrl(SAVE_LETTER),
+    seconds: CHECK_SECONDS,
+    lobby: lobbySeatNumber(0),
+    library: words.shell.library,
+    play: words.shell.play.label,
+    confirm: words.shell.play.start.confirm,
+    check: words.check.name,
+    repeat: words.rules.opened.repeat,
   };
-  const pages = HELP_PAGES.map((id) => {
-    const page = element('section', 'editor-help__page');
-    page.setAttribute('role', 'tabpanel');
-    page.setAttribute('aria-label', own.pages[id]);
-    page.append(...contents[id]);
-    return { id, page };
-  });
-  const turn = (to: HelpPage): void => {
-    tabs.update(to, NO_COUNTS);
-    for (const { id, page } of pages) setHidden(page, id !== to);
-  };
-  const tabs = createTabRow(HELP_PAGES, own.pages, own.pagesLabel, turn);
-  const ways = element('div', 'editor-help__ways');
-  const knowledge = button('on-button');
-  write(knowledge, own.openKnowledge);
-  knowledge.addEventListener('click', deps.openKnowledge);
-  ways.append(knowledge, menuButton(deps.leave));
-  // The pages share one place, so the popover keeps the tallest one's size whichever shows.
-  const shelf = element('div', 'editor-help__pages');
-  shelf.append(...pages.map(({ page }) => page));
-  body.append(tabs.element, shelf, ways);
-  turn('controls');
-  return { openAt: (stage) => turn(stage === 'rules' ? 'rules' : 'controls') };
+  for (const note of NOTES) {
+    const point = element('li', '');
+    write(point, formatMessage(own.notes[note], tokens));
+    notes.append(point);
+  }
+  body.append(shortcuts, heading(own.how), notes);
 }

@@ -119,7 +119,7 @@ const LETTERS = {
   mirrorY: 'y',
   halfTurn: 'o',
 } as const;
-const KEY_NAMES = {
+export const KEY_NAMES = {
   copy: 'Ctrl + C',
   cut: 'Ctrl + X',
   paste: 'Ctrl + V',

@@ -2,6 +2,7 @@
 import { systems, TICKS_PER_SECOND } from '@open-northland/sim';
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { fillHelp } from '../../../../src/entries/editor/help/help.js';
+import { TOOL_IDS, TOOL_LETTERS } from '../../../../src/entries/editor/stages/terrain/tools.js';
 import { EDITOR_ZOOM_RANGE } from '../../../../src/entries/editor/view/camera.js';
 import { type EditorMessages, loadEditorMessages } from '../../../../src/i18n/editor/index.js';
 
@@ -12,45 +13,36 @@ beforeAll(async () => {
 afterEach(() => document.body.replaceChildren());
 
 function help() {
-  const done: string[] = [];
   const body = document.body.appendChild(document.createElement('div'));
-  const pages = fillHelp(body, {
-    words,
-    openKnowledge: () => done.push('knowledge'),
-    leave: () => done.push('leave'),
-  });
-  const shown = () =>
-    [...body.querySelectorAll<HTMLElement>('.editor-help__page')].filter((page) => !page.hidden);
-  return { body, pages, shown, done };
+  fillHelp(body, words);
+  const rows = new Map(
+    [...body.querySelectorAll('.editor-keys tr')].map((row) => [
+      row.querySelector('th')?.textContent ?? '',
+      row.querySelector('td')?.textContent ?? '',
+    ]),
+  );
+  return { body, rows };
 }
 
 describe('the help popover', () => {
-  it('opens on how rules run in Reguły, counting the game’s own checks, and on the mouse and keys elsewhere, with the camera’s zoom range', () => {
-    const { pages, shown } = help();
-    pages.openAt('rules');
-    const [rules] = shown();
-    expect(shown()).toHaveLength(1);
-    expect(rules?.getAttribute('aria-label')).toBe(words.help.pages.rules);
-    const points = [...(rules?.querySelectorAll('li') ?? [])].map((point) => point.textContent ?? '');
-    const seconds = systems.MISSION_EVALUATION_TICKS / TICKS_PER_SECOND;
-    expect(points).toHaveLength(5);
-    expect(points[0]).toContain(` ${seconds} `);
-    pages.openAt('objects');
-    const [controls] = shown();
-    expect(controls?.getAttribute('aria-label')).toBe(words.help.pages.controls);
-    const percent = (scale: number) => `${Math.round(scale * 100)}%`;
-    expect(controls?.textContent).toContain(
-      `${percent(EDITOR_ZOOM_RANGE.min)} do ${percent(EDITOR_ZOOM_RANGE.max)}`,
+  it('lists every Terrain tool by the letter that arms it, and the zoom range of the camera', () => {
+    const { rows } = help();
+    for (const id of TOOL_IDS)
+      expect(rows.get(TOOL_LETTERS[id].toUpperCase())).toBe(words.terrain.tools[id].name);
+    const percent = (scale: number) => Math.round(scale * 100);
+    expect(rows.get(words.shell.mouse.wheel)).toContain(
+      `${percent(EDITOR_ZOOM_RANGE.min)}-${percent(EDITOR_ZOOM_RANGE.max)}%`,
     );
+    expect(rows.get('Ctrl + Z')).toBe(words.help.does.undo);
   });
 
-  it('turns its pages from its tabs and leads to Knowledge and the menu', () => {
-    const { body, shown, done } = help();
-    const tabs = [...body.querySelectorAll<HTMLButtonElement>('[role="tab"]')];
-    tabs[1]?.click();
-    expect(shown()[0]?.getAttribute('aria-label')).toBe(words.help.pages.stages);
-    expect(tabs.map((tab) => tab.getAttribute('aria-selected'))).toEqual(['false', 'true', 'false', 'false']);
-    for (const way of body.querySelectorAll<HTMLButtonElement>('.editor-help__ways button')) way.click();
-    expect(done).toEqual(['knowledge', 'leave']);
+  it('names the game’s own rule cadence and fills every token of its notes', () => {
+    const { body } = help();
+    const notes = [...body.querySelectorAll('.editor-help__notes li')].map(
+      (point) => point.textContent ?? '',
+    );
+    const seconds = systems.MISSION_EVALUATION_TICKS / TICKS_PER_SECOND;
+    expect(notes.some((note) => note.includes(` ${seconds} s`))).toBe(true);
+    expect(notes.filter((note) => /[{}]/.test(note))).toEqual([]);
   });
 });

@@ -43,7 +43,7 @@ export const shell = {
   mapNameLimit: '地图名称最多 {count} 个字符。',
   play,
   save,
-  help: '帮助：鼠标和按键、阶段、地图和规则（F1）',
+  help: '帮助：快捷键（F1）',
   showMap: '显示地图',
   hideMap: '隐藏地图',
   splitter: '地图宽度',

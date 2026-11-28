@@ -1,116 +1,48 @@
 /* ---------- the help popover (F1) ---------- */
-/* The page scrolls between its tabs and the help's ways, which stay in view. */
-.on-hud .editor-help:not([hidden]) {
-  display: flex;
-  flex-direction: column;
-  width: 640px;
-  overflow: hidden;
+.on-hud .editor-help {
+  width: min(980px, calc(100vw - 40px));
 }
-.on-hud .editor-help .editor-tabs {
-  flex: none;
-  margin-bottom: 12px;
+/* The shortcut groups flow into as many columns as fit. */
+.on-hud .editor-help__shortcuts {
+  columns: 250px;
+  column-gap: 24px;
 }
-.on-hud .editor-help__pages {
-  flex: 1 1 auto;
-  display: grid;
-  grid-template: minmax(0, 1fr) / 100%;
-  min-height: 0;
+.on-hud .editor-help__group {
+  break-inside: avoid;
 }
-/* A hidden page keeps its room, so turning a page never moves the popover's edge. */
-/* The scrollbar stays painted, so a page taller than the window says it goes on below. The
-   ::-webkit-scrollbar rules paint it in Chromium and Safari only while the standard scrollbar
-   properties are absent there, so those live in the Firefox-only block below. */
-.on-hud .editor-help__page {
-  grid-area: 1 / 1;
-  min-height: 0;
-  padding-right: 8px;
-  overflow-y: auto;
-}
-@supports (-moz-appearance: none) {
-  .on-hud .editor-help__page {
-    scrollbar-width: thin;
-    scrollbar-color: var(--bronze-hi) #0004;
-  }
-}
-.on-hud .editor-help__page::-webkit-scrollbar {
-  width: 8px;
-}
-.on-hud .editor-help__page::-webkit-scrollbar-track {
-  border-radius: 4px;
-  background: #0004;
-}
-.on-hud .editor-help__page::-webkit-scrollbar-thumb {
-  border-radius: 4px;
-  background: var(--bronze-hi);
-}
-.on-hud .editor-help__page[hidden] {
-  display: block;
-  visibility: hidden;
-}
-.on-hud .editor-help__page > p {
-  margin: 0 0 8px;
-  line-height: 1.4;
-}
-.on-hud .editor-help .editor-note {
+.on-hud .editor-help__group .on-section {
   margin-top: 10px;
 }
-.on-hud .editor-help__stages {
-  display: grid;
-  grid-template-columns: max-content 1fr;
-  gap: 8px 14px;
+.on-hud .editor-help__notes {
+  columns: 2 360px;
+  column-gap: 24px;
   margin: 0;
+  padding-left: 18px;
+  font-size: 13px;
   line-height: 1.4;
 }
-.on-hud .editor-help__stages dt {
-  color: var(--bronze-hi);
-  font-weight: 700;
-}
-.on-hud .editor-help__stages dd {
-  margin: 0;
-}
-.on-hud .editor-help__points {
-  display: grid;
-  gap: 8px;
-  margin: 0;
-  padding-left: 22px;
-  line-height: 1.4;
-}
-.on-hud .editor-help__ways {
-  flex: none;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 14px;
+.on-hud .editor-help__notes li {
+  break-inside: avoid;
+  margin-bottom: 3px;
 }
 .on-hud .editor-keys {
   width: 100%;
   border-collapse: collapse;
-  font-size: 13.5px;
+  font-size: 13px;
 }
 .on-hud .editor-keys th {
-  width: 38%;
-  padding: 3px 12px 3px 0;
+  padding: 2px 10px 2px 0;
   font-weight: 400;
   text-align: left;
+  white-space: nowrap;
   vertical-align: top;
 }
 .on-hud .editor-keys td {
-  padding: 3px 0;
+  width: 100%;
+  padding: 2px 0;
   vertical-align: top;
 }
 .on-hud .editor-keys .on-key {
   display: inline-block;
   color: #e8dcbd;
-  font-size: 12px;
-}
-
-/* ---------- Knowledge over the editor: above the frame's bars and panels, under its toasts ---------- */
-.on-hud .editor-knowledge {
-  position: absolute;
-  inset: 0;
-  z-index: 50;
-  pointer-events: none;
-}
-.on-hud .editor-knowledge > .kn-window {
-  pointer-events: auto;
 }

@@ -45,7 +45,7 @@ export const shell = {
   mapNameLimit: 'Il nome di una mappa ha al massimo {count} caratteri.',
   play,
   save,
-  help: 'Aiuto: mouse e tasti, fasi, mappe e regole (F1)',
+  help: 'Aiuto: scorciatoie (F1)',
   showMap: 'Mostra la mappa',
   hideMap: 'Nascondi la mappa',
   splitter: 'Larghezza della mappa',

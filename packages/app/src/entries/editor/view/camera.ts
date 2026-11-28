@@ -27,11 +27,11 @@ const ACTUAL_SIZE = 1;
 
 /** Ctrl or Cmd with plus or minus zoom about the view's centre. The keys follow the
  *  layout's characters, as the browser's own zoom does, so `=` is plus without Shift. */
-const ZOOM_IN_KEYS: readonly string[] = ['+', '='];
-const ZOOM_OUT_KEYS: readonly string[] = ['-'];
+export const ZOOM_IN_KEYS: readonly string[] = ['+', '='];
+export const ZOOM_OUT_KEYS: readonly string[] = ['-'];
 const ZOOM_IN_CODE = 'NumpadAdd';
 const ZOOM_OUT_CODE = 'NumpadSubtract';
-const ACTUAL_SIZE_KEY = '0';
+export const ACTUAL_SIZE_KEY = '0';
 
 /** What a zoom key asks: a step in or out, or back to 100 %; null for any other key. */
 export function zoomKeyOf(event: KeyboardEvent): 1 | -1 | 'actualSize' | null {

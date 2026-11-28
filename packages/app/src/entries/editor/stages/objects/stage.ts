@@ -67,7 +67,7 @@ import './objects.css';
 
 /** The stage's tools, in their order, with their letters: the pointer first, which
  *  selects. */
-const TOOLS = [
+export const TOOLS = [
   { id: 'pointer', key: 'Q' },
   { id: 'place', key: 'P' },
   { id: 'erase', key: 'E' },
@@ -78,21 +78,21 @@ const MODES = ['single', 'brush'] as const;
 type PlaceMode = (typeof MODES)[number];
 /** The letters that take up „Postaw” placing singly and brushing, and that step to the next variant (with
  *  Shift, the one before). */
-const SINGLE_LETTER = 'p';
-const BRUSH_LETTER = 'b';
+export const SINGLE_LETTER = 'p';
+export const BRUSH_LETTER = 'b';
 const VARIANT_LETTER = 'r';
-const VARIANT_KEY = 'R';
+export const VARIANT_KEY = 'R';
 const SHIFT_KEY = 'Shift';
 const LEFT_BUTTON = 0;
 /** The keys that take the selection off the map, and the letters of the clipboard's
  *  keys with Ctrl or Cmd. */
-const REMOVE_KEYS: ReadonlySet<string> = new Set(['Delete', 'Backspace']);
+export const REMOVE_KEYS: ReadonlySet<string> = new Set(['Delete', 'Backspace']);
 const COPY_LETTER = 'c';
 const PASTE_LETTER = 'v';
 /** „Rozmiar gumki” as the stage opens. An editor design value. */
 const ERASER_SIZE = 5;
-const SMALLER_KEY = '[';
-const LARGER_KEY = ']';
+export const SMALLER_KEY = '[';
+export const LARGER_KEY = ']';
 const SMALLER_CODE = 'BracketLeft';
 const LARGER_CODE = 'BracketRight';
 

@@ -48,7 +48,6 @@ import { createCheckStage } from '../check/stage.js';
 import type { NewMapRequest } from '../first-screen/request.js';
 import type { StartDialogs } from '../first-screen/start.js';
 import { fillHelp } from '../help/help.js';
-import { createEditorKnowledge } from '../help/knowledge.js';
 import {
   GROUND_WASH_PARTNER,
   HAND_FIXED_ROWS,
@@ -1151,23 +1150,8 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     library.show();
   };
   const help = createPopover(frame.element, top.help, 'editor-help', shell.help);
-  const knowledge = createEditorKnowledge(plane, () => top.help.focus({ preventScroll: true }));
-  const helpPages = fillHelp(help.body, {
-    words,
-    openKnowledge() {
-      help.close();
-      knowledge.open();
-    },
-    leave,
-  });
-  /** Help takes Knowledge's place and opens on the page of the stage open now. */
-  const toggleHelp = (): void => {
-    if (!help.open) {
-      knowledge.close();
-      helpPages.openAt(stage);
-    }
-    toggle(help);
-  };
+  fillHelp(help.body, words);
+  const toggleHelp = (): void => toggle(help);
   // The game's settings as the editor takes them: at once where the view can, else as it is built anew,
   // which the settings page's closing asks for.
   const settings = createEditorSettings(
@@ -1378,7 +1362,6 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
   const keys: ShellKeyActions = {
     openPopover: () =>
       (menu.isOpen() ? LEFT_TO_ITS_DIALOG : undefined) ??
-      knowledge.shown() ??
       popovers.find((popover) => popover.open) ??
       // The library takes the keys; Esc closes its innermost dialog through that dialog alone.
       (library.shown || subMapActions.dialogOpen() ? LEFT_TO_ITS_DIALOG : undefined) ??
@@ -1609,7 +1592,6 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
       library.dispose();
       help.dispose();
       menu.dispose();
-      knowledge.dispose();
       scopeSwitch.dispose();
       subMapList.dispose();
       check.dispose();

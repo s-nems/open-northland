@@ -46,7 +46,7 @@ export const shell = {
   mapNameLimit: 'Ein Kartenname hat höchstens {count} Zeichen.',
   play,
   save,
-  help: 'Hilfe: Maus und Tasten, Arbeitsschritte, Karten und Regeln (F1)',
+  help: 'Hilfe: Tastenkürzel (F1)',
   showMap: 'Karte zeigen',
   hideMap: 'Karte ausblenden',
   splitter: 'Breite der Karte',

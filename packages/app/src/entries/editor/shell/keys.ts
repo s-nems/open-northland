@@ -17,9 +17,14 @@ export type ShellKey =
 /** The shell's letters; a stage's tool letters never reuse them. */
 export const FLAT_VIEW_LETTER = 'v';
 const MAP_PANE_LETTER = 'm';
-const SAVE_LETTER = 's';
-const UNDO_LETTER = 'z';
-const REDO_LETTER = 'y';
+export const SAVE_LETTER = 's';
+export const UNDO_LETTER = 'z';
+export const REDO_LETTER = 'y';
+/** The shell's keys that reach it from anywhere. */
+export const HELP_KEY = 'F1';
+export const PLAY_KEY = 'F5';
+export const PROBLEM_KEY = 'F8';
+export const ESCAPE_KEY = 'Escape';
 
 const LATIN_LETTER = /^[a-z]$/i;
 const LETTER_CODE_PREFIX = 'Key';
@@ -67,10 +72,10 @@ export function watchFieldTyping(root: Window, signal: AbortSignal): FieldTyping
  */
 export function shellKeyOf(event: KeyboardEvent, typing: FieldTyping): ShellKey | null {
   if (event.isComposing) return null;
-  if (event.key === 'F1') return event.repeat ? null : 'help';
-  if (event.key === 'F5') return 'play';
-  if (event.key === 'Escape') return 'escape';
-  if (event.key === 'F8') {
+  if (event.key === HELP_KEY) return event.repeat ? null : 'help';
+  if (event.key === PLAY_KEY) return 'play';
+  if (event.key === ESCAPE_KEY) return 'escape';
+  if (event.key === PROBLEM_KEY) {
     if (event.repeat || event.ctrlKey || event.metaKey || event.altKey) return null;
     return event.shiftKey ? 'previousProblem' : 'nextProblem';
   }
