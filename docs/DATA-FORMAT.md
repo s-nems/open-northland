@@ -196,18 +196,41 @@ and applies the readable rule overrides.
 Keys are case-sensitive. A repeated single-value key and a one-line list need different parsing
 helpers. Test both shapes when a source table uses both.
 
-## Maps, graphics, and audio
+## Map documents
 
-Map terrain is stored separately from `ir.json` because each map is loaded on demand. A map's
-`/maps/<id>.json` is its v1 terrain document (`TerrainDocument` in `@open-northland/data/map-format`,
-[FORMAT.md](design/map-editor/FORMAT.md) "Terrain document"), decoded with `decodeTerrain` and
-lowered with `lowerTerrain`, which computes its continents, shade and roughness over the content's
-ground rows. A map's `/maps/<id>.script.json` is its v1 script document (`ScriptDocument`, FORMAT.md
-"Script document"), which `lowerScript` lowers over the content to the script and authored units the
-world build reads. It carries the authored units and may carry `permissions` rows from
-`[allowedthings]`, scoped by player, tribe and job/house/good type. The tribe catalog's optional `permissions` lists supply the
+A map is a persisted format of its own beside the IR: the five JSON documents, the four of each
+sub-map and the assets listed under `maps/` above. [FORMAT.md](design/map-editor/FORMAT.md) specifies
+them. The schemas, the lane codec, the canonical writer (`writeMapDocument`), the validator
+(`validateMap`) and the lowering are `@open-northland/data/map-format` (`packages/data/src/map-format/`).
+The documents are versioned by `MAP_FORMAT_VERSION`, apart from `IR_VERSION`: each names its version
+in its header, and a reader refuses a newer one as made with the release its meta document names.
+The content build stamp (`build-stamp.json` `mapFormat`) and the catalogue API's conversion store
+carry both versions, so a change of either converts the maps again.
+
+Each map is loaded on demand. A map's `/maps/<id>.json` is its terrain document (`TerrainDocument`,
+FORMAT.md "Terrain document"), decoded with `decodeTerrain` and lowered with `lowerTerrain`, which
+computes its continents, shade and roughness over the content's ground rows. A map's
+`/maps/<id>.script.json` is its script document (`ScriptDocument`, FORMAT.md "Script document"),
+which `lowerScript` lowers over the content to the script and authored units the world build reads.
+It carries the authored units and may carry `permissions` rows from `[allowedthings]`, scoped by
+player, tribe and job/house/good type. The tribe catalog's optional `permissions` lists supply the
 initial allow tables; a synthetic catalog without them is unrestricted. Runtime overrides are saved
 with the world.
+
+`packages/map-import` converts an original map folder into these documents over the conversion view
+(`map-conversion-view/<irVersion>.json`), for the shipped maps at each content build and for a local
+or catalogue import; a converted map is converted again, never migrated
+([MAP-FOLDER.md](formats/MAP-FOLDER.md)).
+
+`packages/data/test/fixtures/map-format/v1/` holds one small made map as a store keeps it: every
+document, a sub-map, every rule shape, raw lines and two assets, none of it taken from the game's
+data. `test/map-format/fixture.test.ts` checks that it is valid and that the format's writers give
+back every document byte for byte. Version 1 is unreleased and changes without a migration step, so
+a commit that changes the documents updates the fixture with them. From the first release that ships
+the map editor on, root `AGENTS.md` "Persisted state" applies: a released version keeps its fixture,
+and one step in `src/map-format/migrate/` lifts it to the next version.
+
+## Graphics and audio
 
 Graphics decoders turn palette-indexed source frames into atlases and manifests. IR tables such as
 `bobSequences`, `gfxAtomics`, `jobGraphics`, and `buildingBobs` connect logical state to those files.
@@ -230,6 +253,8 @@ For a schema or pipeline change:
 5. run `npm run test:content` when existing local content consumers changed;
 6. bump `IR_VERSION` for a breaking shape change, or for an addition generated content must carry
    for real rather than by default.
+
+A change to the map documents alone keeps `IR_VERSION` and follows "Map documents" above.
 
 Generated output stays local. Commit schemas, decoder code, synthetic fixtures, and concise format
 notes only.
