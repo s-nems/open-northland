@@ -6,6 +6,7 @@ import { displayViewOf, uiScaleFor } from '../../hud/ui-scale.js';
 import type { EditorMessages } from '../../i18n/editor/index.js';
 import { messages } from '../../i18n/index.js';
 import { swapToEntry } from '../../launch.js';
+import { mountMenuBackdrop } from '../../view/boot/menu-backdrop.js';
 import { menuSearch } from '../../view/params.js';
 import { readStoredSettings } from '../../view/settings/store.js';
 import { createTooltip } from '../../view/tooltip.js';
@@ -30,9 +31,9 @@ export interface NoticeWay {
   readonly search: string;
 }
 
-/** The editor's window over its backdrop, saying something in place of a map, with the way back to the
- *  menu: the button, and the close medallion; `way` puts a second way beside it. Esc never leaves the
- *  editor. */
+/** The editor's window over the menu's backdrop, saying something in place of a map, with the way back
+ *  to the menu: the button, and the close medallion; `way` puts a second way beside it. Esc never
+ *  leaves the editor. */
 export function showEditorNotice(
   canvas: HTMLCanvasElement,
   words: EditorMessages,
@@ -45,7 +46,9 @@ export function showEditorNotice(
   );
   const root = mountHudDomRoot(scale);
   root.element.classList.add('editor');
-  root.element.append(element('div', 'editor-backdrop'));
+  // Ends the menu's backdrop and the window's handlers as the notice hands the page over.
+  const leave = new AbortController();
+  mountMenuBackdrop(root.element, leave.signal);
   canvas.hidden = true;
 
   const hud = messages().hud;
@@ -59,7 +62,6 @@ export function showEditorNotice(
   const close = notice.element.querySelector<HTMLButtonElement>('.on-window__close');
   if (close !== null) setTip(close, hud.shell.close);
 
-  const leave = new AbortController();
   const teardown = (): void => {
     leave.abort();
     tips.dispose();

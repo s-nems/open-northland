@@ -36,11 +36,6 @@
   font-size: 13px;
   line-height: 1.35;
 }
-.on-hud .editor-backdrop {
-  position: absolute;
-  inset: 0;
-  background: radial-gradient(120% 90% at 50% 0%, var(--fill), var(--deep) 70%);
-}
 .on-hud .editor-notice__note {
   margin: 0 0 10px;
   color: var(--text);

@@ -1,5 +1,5 @@
-// The first screen's part of the editor pass, once per run: from the menu to the first screen, a new
-// small map painted and saved, found in „Moje mapy” and on the first screen again, its file read back
+// The first screen's part of the editor pass, once per run: a refused new-map link's notice, from the
+// menu to the first screen, a new small map painted and saved, found in „Moje mapy” and on the first screen again, its file read back
 // in from the first screen, a game map opened as a copy from there, and creating another map over
 // unsaved work, which asks first. The library
 // leaves the browser at the end, so a second run starts as this one did.
@@ -21,7 +21,8 @@ const GAME_MAP = 'wody_nilu';
 /** How far a stroke drags, in screen px. */
 const DRAG_PX = { x: 90, y: 30 };
 
-/** The menu's backdrop stands under the first screen with a still of the menu's rotation shown. */
+/** The menu's backdrop stands under the first screen or a notice with a still of the menu's rotation
+ *  shown. */
 const menuBackdropShown = () =>
   document.querySelector('.on-hud.editor > .menu-backdrop .menu-backdrop__still.is-visible') !== null;
 
@@ -86,6 +87,13 @@ export async function passFirstScreen(browser, { origin, shots, viewport }, resu
     return page.screenshot({ path: `${shots}/first-screen-${name}.png` });
   };
   try {
+    // A link asking for a kind of map the editor does not make opens a notice over the menu's backdrop.
+    await page.goto(`${origin}/?${new URLSearchParams({ editor: '', new: 'unknown', fullscreen: 'off' })}`);
+    await page.locator('.editor-notice__note').first().waitFor({ timeout: OPEN_TIMEOUT_MS });
+    if (!(await holdsSoon(page, menuBackdropShown)))
+      fail("notice: the menu's backdrop does not show under a refused new-map link");
+    await shot('notice');
+
     // The menu's „Edytor map” opens the first screen, the keyboard on „Zacznij od pustej mapy”.
     await page.goto(`${origin}/?${new URLSearchParams({ fullscreen: 'off' })}`);
     await page.getByRole('button', { name: 'Edytor map' }).click();
