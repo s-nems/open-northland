@@ -25,7 +25,7 @@ export interface BridgeDeps {
   readonly colours: GroundColours | null;
   readonly world: Pick<EditorWorldHost, 'request' | 'idle' | 'behind'>;
   /** The world drawn now, whose light the tints are and over which the units are drawn. */
-  readonly drawn: Pick<DrawnWorld, 'tintsChanged' | 'unitsChanged'>;
+  readonly drawn: Pick<DrawnWorld, 'tintsChanged' | 'unitsChanged' | 'roadsChanged'>;
   /** The map changed in a way the world is built from, for the first time since the last build was
    *  asked: the world the view shows lags the map. */
   readonly onWorldStale: () => void;
@@ -77,8 +77,9 @@ export function bindModelToView(deps: BridgeDeps): ModelBridge {
   /** The cells whose lift or shade moved, and the nodes whose object lanes changed. */
   let moved: CellBox | null = null;
   let objects: NodeBox | null = null;
-  /** The cells whose tints changed. */
+  /** The cells whose tints changed, and the nodes whose road did. */
   let tinted: CellBox | null = null;
+  let paved: NodeBox | null = null;
   let scheduled = false;
   /** What the changes since the last settle ask of an edit's end: the cells the renderer redrew. */
   let groundDrawn: CellBox | null = null;
@@ -109,8 +110,10 @@ export function bindModelToView(deps: BridgeDeps): ModelBridge {
     if (moved !== null) landscape.groundChanged(moved);
     if (objects !== null) landscape.objectsChanged(objects);
     if (tinted !== null) deps.drawn.tintsChanged(tinted);
+    if (paved !== null) deps.drawn.roadsChanged(paved);
     redraw = null;
     tinted = null;
+    paved = null;
     edit = 'height';
     moved = null;
     objects = null;
@@ -160,6 +163,11 @@ export function bindModelToView(deps: BridgeDeps): ModelBridge {
         if (change.lane !== 'roads' && change.lane !== 'roughness') {
           objects = joinedNodes(objects, change.box);
           objectsSince = joinedNodes(objectsSince, change.box);
+          schedule();
+        }
+        // The world shown draws the road the documents lay before it is built again.
+        if (change.lane === 'roads') {
+          paved = joinedNodes(paved, change.box);
           schedule();
         }
         lag();

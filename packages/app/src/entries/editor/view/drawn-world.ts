@@ -3,6 +3,7 @@ import {
   firstByTypeId,
   HALF_CELLS_PER_CELL,
   type MapScript,
+  type NodeBox,
   type TerrainEntities,
 } from '@open-northland/data';
 import type { ScriptDocument, UnitId } from '@open-northland/data/map-format';
@@ -24,6 +25,7 @@ import { createWeatherFeed } from '../../../view/weather-feed.js';
 import type { DrawnLandscape } from './landscape.js';
 import type { EditorWorld } from './world/build.js';
 import type { EditorWorldRequest } from './world/rebuild.js';
+import { drawRoadEdits, joinRoads, type RoadJoin } from './world/road-edits.js';
 import { drawUnitEdits, joinUnits, type UnitJoin } from './world/unit-edits.js';
 
 type Unit = ScriptDocument['units'][number];
@@ -48,7 +50,8 @@ export interface ShownWorld {
  * building bodies are joined to its entity ids, the landscape objects it draws itself or builds over
  * leave the static layer and the ones it frees come back, and the map's weather areas, tints and
  * ambient swarms are laid again from its script. Until the next world is built, the units the documents
- * edit are drawn over the one shown where they now stand, so an edit shows on the next frame.
+ * edit are drawn over the one shown where they now stand, and the road they lay or lift, so an edit
+ * shows on the next frame.
  */
 export interface DrawnWorld {
   shown(): ShownWorld;
@@ -59,6 +62,8 @@ export interface DrawnWorld {
   unitsChanged(): void;
   /** The tints of the cells of `box` changed in the map: they light the ground at once. */
   tintsChanged(box: CellBox): void;
+  /** The road of the nodes of `box` changed in the map: the world shown draws it as it now stands. */
+  roadsChanged(box: NodeBox): void;
   /** Calls `listener` after every later world is shown, `rebuilt` for a world built anew and not for
    *  units drawn anew over the same world; the returned function stops it. */
   listen(listener: (shown: ShownWorld, rebuilt: boolean) => void): () => void;
@@ -123,8 +128,17 @@ export function createDrawnWorld(
   let generation = 0;
   let disposed = false;
   /** The world shown, and its entities joined to the units it was built from. */
-  let built: { readonly world: EditorWorld; readonly request: EditorWorldRequest; readonly join: UnitJoin };
+  let built: {
+    readonly world: EditorWorld;
+    readonly request: EditorWorldRequest;
+    readonly join: UnitJoin;
+    readonly roads: RoadJoin;
+  };
   let current: ShownWorld;
+  /** The nodes whose road the documents changed since the world shown was built. */
+  const roadsTouched = new Set<number>();
+  /** Counts the road edits drawn below zero, where no counter of a built world lies. */
+  let roadRevision = 0;
 
   /** The nodes whose landscape objects the world draws itself or stands on. */
   const bareNodes = ({ world, snapshot, buildings }: ShownWorld): Set<number> => {
@@ -157,13 +171,18 @@ export function createDrawnWorld(
     renderer.addMapObjects(sprites);
   };
 
+  const withRoads = (snapshot: WorldSnapshot): WorldSnapshot =>
+    roadsTouched.size === 0
+      ? snapshot
+      : drawRoadEdits(snapshot, built.roads, terrain.lanes.roads, roadsTouched, --roadRevision);
+
   /** The world built and the documents' units as they stand. */
   const withUnits = (): ShownWorld => {
     const { world, request, join } = built;
     const { snapshot, edited } = drawUnitEdits(join, deps.units());
     return {
       world,
-      snapshot,
+      snapshot: withRoads(snapshot),
       edited,
       script: request.script,
       entities: request.entities,
@@ -193,7 +212,14 @@ export function createDrawnWorld(
     generation++;
     const at = generation;
     // A world drawn without its script placed none of its units.
-    built = { world, request, join: joinUnits(world.snapshot, script === null ? [] : units) };
+    built = {
+      world,
+      request,
+      join: joinUnits(world.snapshot, script === null ? [] : units),
+      roads: joinRoads(world.snapshot, world.hexes),
+    };
+    // The world is built from the documents as they stand, roads and all.
+    roadsTouched.clear();
     current = withUnits();
     // Each world is built anew, so its road counters say nothing of the world drawn before.
     renderer.worldReplaced();
@@ -222,6 +248,12 @@ export function createDrawnWorld(
     },
     unitsChanged: showUnits,
     tintsChanged: (box) => tints?.cellsChanged(terrain.lanes.tints, box),
+    // Only the picture changes: what reads the world's units has nothing new to read.
+    roadsChanged(box) {
+      for (let hy = box.minHy; hy <= box.maxHy; hy++)
+        for (let hx = box.minHx; hx <= box.maxHx; hx++) roadsTouched.add(hy * nodeWidth + hx);
+      current = { ...current, snapshot: withRoads(drawUnitEdits(built.join, deps.units()).snapshot) };
+    },
     listen(listener) {
       listeners.add(listener);
       return () => listeners.delete(listener);

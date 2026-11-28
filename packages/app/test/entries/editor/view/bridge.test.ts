@@ -57,6 +57,8 @@ function bridged() {
     drawn: {
       tintsChanged: (tinted) => told.push(`tints ${box(tinted)}`),
       unitsChanged: () => told.push('units'),
+      roadsChanged: ({ minHx, maxHx, minHy, maxHy }) =>
+        told.push(`roads ${minHx}..${maxHx} x ${minHy}..${maxHy}`),
     },
     onWorldStale: () => lags.push(told.length),
     onGroundDrawn: () => told.push('drawn'),
@@ -185,7 +187,7 @@ describe('the bridge from the map model to the view', () => {
     expect(told).toEqual(['replaced 42 44']);
   });
 
-  it('asks for the world once at the end of an edit that changed the script, a road or a shoal', async () => {
+  it('draws a road as it is laid and asks for the world once at the end of an edit that changed the script, a road or a shoal', async () => {
     const { model, bridge, told } = bridged();
     model.setDocument(null, 'script', { ...model.main.script, units: [UNIT] }, ['units']);
     bridge.settle();
@@ -195,10 +197,13 @@ describe('the bridge from the map model to the view', () => {
     model.setDocument(null, 'script', { ...model.main.script, units: [{ ...UNIT, hx: 4 }] }, ['units']);
     const edit = model.editTerrain(null);
     edit.set('roads', 5, 1);
+    edit.flush();
+    await Promise.resolve();
+    expect(told).toEqual(['roads 5..5 x 0..0']);
     edit.finish(STEP);
     bridge.settle();
     await bridge.idle();
-    expect(told).toEqual(['units', 'world']);
+    expect(told).toEqual(['roads 5..5 x 0..0', 'units', 'world']);
     told.length = 0;
     const shoal = model.editTerrain(null);
     shoal.addFish({ hx: 1, hy: 1, count: 3 });
