@@ -57,6 +57,9 @@ async function regionHands(pass) {
   if (view === null) return null;
   const share = ({ x, y }) => ({ x: view.x + view.width * x, y: view.y + view.height * y });
   const select = async () => {
+    // An Esc with nothing of the tool's own left puts „Zaznacz” down for the pointer: its letter takes it
+    // up again, and keeps it where it stands.
+    await page.keyboard.press('s');
     const [from, to] = [share(REGION_CORNERS.from), share(REGION_CORNERS.to)];
     await page.mouse.move(from.x, from.y);
     await page.mouse.down();
@@ -129,6 +132,7 @@ export async function passRegion(pass) {
   await page.keyboard.press('Escape');
   if ((await paste.getAttribute('aria-pressed')) === 'true') fail('region: Esc does not end the paste');
   await page.keyboard.press('Escape');
+  await page.keyboard.press('s');
   if (pasted !== null) await undone('the paste');
 
   // Shift + O turns the clipboard a quarter, which the panel says, and shows its ghost at once.
@@ -238,6 +242,7 @@ const pressWhileHeld = () => {
 async function passWholeMapFill(pass, before) {
   const { page, fail, shot } = pass;
   await page.keyboard.press('Escape');
+  await page.keyboard.press('s');
   await page.locator('.editor-region__fills [data-fill="replace"]').click();
   const asking = page.locator('dialog[open]');
   await asking.locator(`.editor-swatch[data-ground="${FILL_GROUND}"]`).first().click();

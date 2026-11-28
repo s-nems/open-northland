@@ -7,9 +7,9 @@ import { CHIP, findNode, SHOWN_PICKER } from './objects.mjs';
 import { boxOf, frames, pointOfNode } from './page.mjs';
 import { DRAG_STEPS, holdsSoon, idle, keyboardStays, undoRedo } from './steps.mjs';
 
+const POINTER_TOOL = 0;
 const PLACE_TOOL = 1;
-const SELECT_TOOL = 2;
-const ERASE_TOOL = 3;
+const ERASE_TOOL = 2;
 /** What search finds the house and the woman by: their content slugs, which no language names. */
 const HOUSE_SEARCH = 'home level 00';
 const WOMAN_SEARCH = 'woman';
@@ -186,13 +186,13 @@ export async function passOwned(pass) {
 
   // „Zaznacz”: the house's properties; another owner and a move, each one undo step.
   if (house !== null) {
-    await page.locator('.editor-objects__tool').nth(SELECT_TOOL).click();
+    await page.locator('.editor-objects__tool').nth(POINTER_TOOL).click();
     // The view may have moved since the house was placed.
     const at = (await pointOfNode(page, view, house.unit)) ?? house;
     await page.mouse.click(at.x, at.y);
     await frames(page);
     const props = page.locator('.editor-objects__props:visible');
-    if ((await props.count()) === 0) fail('owned: „Zaznacz” shows no properties of the house');
+    if ((await props.count()) === 0) fail('owned: the pointer shows no properties of the house');
     else {
       await shot('owned-properties');
       const chips = props.locator('.editor-objects__owner');

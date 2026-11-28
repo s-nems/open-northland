@@ -10,7 +10,7 @@ import { holdsSoon, idle, keyboardStays, undoRedo } from './steps.mjs';
 
 /** „Postaw” and „Gumka” among the stage's tool tiles. */
 const PLACE_TOOL = 1;
-const ERASE_TOOL = 3;
+const ERASE_TOOL = 2;
 const MOUSE_LINE = '.editor-mouse';
 const HEX_LINE = '.editor-hexline';
 /** How far and in how many moves a stroke of the eraser drags, in px. */

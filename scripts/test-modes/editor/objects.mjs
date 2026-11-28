@@ -1,14 +1,14 @@
-// The Obiekty stage's part of the editor pass: „Rozsiej” taken up as the stage opens, then with „Postaw” a
-// tree and a wall with an owner placed and each undone and redone, a click on water refused, and Alt +
-// click taking the wall's kind and owner back into the options.
+// The Obiekty stage's part of the editor pass: the pointer taken up as the stage opens, then with „Postaw”
+// placing singly a tree and a wall with an owner placed and each undone and redone, a click on water
+// refused, and Alt + click taking the wall's kind and owner back into the options.
 import { boxOf, frames, positionAt } from './page.mjs';
 import { holdsSoon, keyboardStays, undoRedo } from './steps.mjs';
 
-/** „Rozsiej” and „Postaw” among the stage's tool tiles. */
-const SCATTER_TOOL = 0;
+/** The pointer and „Postaw” among the stage's tool tiles. */
+const POINTER_TOOL = 0;
 const PLACE_TOOL = 1;
 export const MOUSE_LINE = '.editor-mouse';
-/** The catalogue of the tool chosen: „Rozsiej” and „Postaw” each keep one, and one of them is hidden. */
+/** The catalogue of „Postaw”, shown while it is chosen. */
 export const SHOWN_PICKER = '.editor-objects__picker:not([hidden])';
 export const CHIP = `${SHOWN_PICKER} .editor-objects__chip`;
 const CHOSEN_TILE = `${SHOWN_PICKER} .editor-objects__tile[aria-selected="true"]`;
@@ -216,8 +216,8 @@ export async function passObjects(pass) {
   await stageTab('objects').click();
   await page.locator('.editor-objects').waitFor();
   result.stageMs.objects = Date.now() - openedAt;
-  if ((await page.locator('.editor-objects__tool').nth(SCATTER_TOOL).getAttribute('aria-pressed')) !== 'true')
-    fail('objects: „Rozsiej” is not taken up as the stage opens');
+  if ((await page.locator('.editor-objects__tool').nth(POINTER_TOOL).getAttribute('aria-pressed')) !== 'true')
+    fail('objects: the pointer is not taken up as the stage opens');
   await page.locator('.editor-objects__tool').nth(PLACE_TOOL).click();
   const view = await boxOf(page, '.editor-view');
   if (view === null) {

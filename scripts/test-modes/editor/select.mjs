@@ -6,8 +6,8 @@ import { MOUSE_LINE, objectOn, SHOWN_PICKER } from './objects.mjs';
 import { boxOf, frames, pointOfNode } from './page.mjs';
 import { holdsSoon, keyboardStays, SETTLE_FRAMES, undoRedo } from './steps.mjs';
 
+const POINTER_TOOL = 0;
 const PLACE_TOOL = 1;
-const SELECT_TOOL = 2;
 /** What search finds the tree by: its graphic's name, which no language translates, a tree of one node. */
 const TREE_SEARCH = 'beech 01';
 /** How far in front of a node, in nodes either way and rows down, the picture of a landscape object and
@@ -182,7 +182,7 @@ export async function passSelect(pass) {
   const tree = await page.evaluate(objectOn, home);
 
   // A click takes the tree; Ctrl + C and Ctrl + V paste its copy where a click lands.
-  await page.locator('.editor-objects__tool').nth(SELECT_TOOL).click();
+  await page.locator('.editor-objects__tool').nth(POINTER_TOOL).click();
   await clickNode(page, view, home);
   if ((await page.locator(SELECTED_TITLE).count()) === 0) fail('select: a click on the tree takes nothing');
   await shot('select-one');

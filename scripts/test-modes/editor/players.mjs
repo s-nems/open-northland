@@ -580,7 +580,8 @@ async function passStart(pass) {
     if (offered > 0 && armedRows !== 1)
       fail(`players: the placing chain stops while ${offered} rows offer „Postaw start”`);
   }
-  await page.keyboard.press('Escape');
+  // Esc ends the chain where it still waits for a click; with nothing armed it would open the menu.
+  if ((await page.locator('.editor-armed:not([hidden])').count()) > 0) await page.keyboard.press('Escape');
   if (placed === null) {
     fail(`players: no ground the views show takes player ${seat}'s start`);
   } else {

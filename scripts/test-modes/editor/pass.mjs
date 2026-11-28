@@ -21,6 +21,7 @@ import { holdsSoon, keyboardStays, PASS_LOCALE, STEP_TIMEOUT_MS } from './steps.
 import { passSubMaps } from './sub-maps.mjs';
 import { passBrushes, passResize } from './terrain.mjs';
 import { passKind, passTexts } from './texts.mjs';
+import { passLadder, passMenu, passPlacing } from './tools.mjs';
 
 /** The editor's stages in the order of their tabs. */
 const STAGE_TABS = ['terrain', 'objects', 'players', 'rules', 'texts', 'check'];
@@ -152,7 +153,10 @@ export async function passMap(browser, { origin, mapId, shots, viewport }, resul
       ['region', passRegion],
       ['resize', passResize],
       ['objects', passObjects],
+      ['placing', passPlacing],
       ['scatter', passScatter],
+      ['ladder', passLadder],
+      ['menu', passMenu],
       ['players', passPlayers],
       ['rules', passRules],
       ['texts', passTexts],

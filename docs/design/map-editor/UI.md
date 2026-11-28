@@ -21,7 +21,6 @@ has none: a chip „2 czerwony”, running text „gracz 2 (czerwony)”.
 | Input | Does |
 | --- | --- |
 | Left button | uses the stage's tool: paints, places, selects, picks |
-| Right button, Esc | cancels what is in progress: a brush stroke (it is taken back and leaves no undo step), a paste, a move, an armed pick, a selection. Never opens a menu |
 | Middle button drag, Space + drag | pans the view by grabbing the map: the point under the cursor stays under it, whatever the game's drag settings say. With the cursor over the map Space grabs it whatever control holds the focus, except a text field |
 | Cursor at a screen edge | pans the view as in the game, by the player's edge scrolling setting |
 | Wheel, two fingers on a touchpad | zooms at the cursor, 20 % to 300 %, a step an event exactly as in a match |
@@ -519,14 +518,8 @@ scroll) and one row of four actions. With „Gumka” it is the kind filter and 
 
 | Tile | Key | Left button | Notes |
 | --- | --- | --- | --- |
-| „Rozsiej” (default) | B | drag sows a natural group | one stroke is one undo step, „rozsianie: Las” |
-| „Postaw” | P | click places one object and stays armed | Esc or the right button puts the tool down and selects „Zaznacz” |
-| „Zaznacz” | S | click, Shift+click, rectangle; drag of a selected object moves the selection | Esc ends a paste, then a drag, then clears the selection |
 | „Gumka” | E | drag removes objects under the brush | one stroke is one undo step, „usunięcie obiektów (4)” |
 
-`[` and `]` change the brush of „Rozsiej” and „Gumka” (1 to 25 cells; defaults 7 and 5). Alt+click with
-„Rozsiej” or „Postaw” takes the kind, owner and amount of the object under the cursor and switches to
-„Postaw”. Ctrl+C and Ctrl+V copy and paste the selection, Delete or Backspace removes it.
 
 ### Catalogue („Rozsiej”, „Postaw”)
 

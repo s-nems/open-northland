@@ -1,14 +1,17 @@
-// „Rozsiej” in the editor pass: the fifteen presets under their chips with „Budynki i ludzie” disabled, a
-// stroke of „Las” sowing as one step that undo takes back byte for byte, a stroke Esc cancels leaving no
-// step, a click on water sowing nothing with the reason said, `[` narrowing the brush, and the keyboard
-// kept off the page body.
+// The brush of „Postaw” in the editor pass: the fifteen presets under „Mieszanki” of their chips, the
+// brush refused for „Budynki i ludzie”, „Las” taken up with the brush, a stroke of it sowing as one step
+// that undo takes back byte for byte, a stroke Esc cancels leaving no step, a click on water sowing
+// nothing with the reason said, `[` narrowing the brush, and the keyboard kept off the page body.
 import { CHIP, findNode, findWater, SHOWN_PICKER } from './objects.mjs';
 import { boxOf, frames } from './page.mjs';
 import { holdsSoon, idle, keyboardStays, undoRedo } from './steps.mjs';
 
-const SCATTER_TOOL = 0;
-/** The presets „Rozsiej” lists (UI.md "Catalogue"). */
+const PLACE_TOOL = 1;
+/** The presets „Postaw” lists among its mixes (UI.md "Catalogue"). */
 const PRESETS = 15;
+/** The way „Postaw” places that its switch shows pressed. */
+const MODE_PRESSED = '.editor-objects__block .on-segmented [aria-pressed="true"]';
+const BRUSH_MODE = '.editor-objects__block .on-segmented button:nth-child(2)';
 /** How far and in how many moves a stroke drags, in px. */
 const STROKE_PX = { x: 90, y: 40 };
 const STROKE_STEPS = 8;
@@ -37,6 +40,8 @@ async function scatterWords() {
     onWater: i18n.formatMessage(words.mouse.scatterRefused, { reason: onWater }),
     nothingOnWater: i18n.formatMessage(scatter.nothing, { reason: onWater }),
     cancelled: scatter.cancelled,
+    mixes: words.mixes,
+    brush: words.mode.brush,
   };
 }
 
@@ -63,24 +68,31 @@ export async function passScatter(pass) {
   const { page, fail, shot, result, stageTab } = pass;
   await stageTab('objects').click();
   await page.locator('.editor-objects').waitFor();
-  await page.locator('.editor-objects__tool').nth(SCATTER_TOOL).click();
+  await page.locator('.editor-objects__tool').nth(PLACE_TOOL).click();
   const view = await boxOf(page, '.editor-view');
   if (view === null) return;
   const words = await page.evaluate(scatterWords);
 
-  // The presets under their chips, „Budynki i ludzie” disabled.
+  // The presets under „Mieszanki” of their chips; „Budynki i ludzie” refuses the brush.
   let listed = 0;
+  const mixes = page
+    .locator(`${SHOWN_PICKER} .editor-objects__heading`, { hasText: words.mixes })
+    .locator('xpath=following-sibling::div[1]')
+    .locator('.editor-objects__tile');
   for (const label of words.chips) {
     await page.locator(CHIP, { hasText: label }).click();
-    listed += await page.locator(`${SHOWN_PICKER} .editor-objects__tile`).count();
+    listed += await mixes.count();
   }
   if (listed !== PRESETS) fail(`scatter: the chips list ${listed} presets, not ${PRESETS}`);
-  if ((await page.locator(CHIP, { hasText: words.owned }).getAttribute('aria-disabled')) !== 'true')
-    fail('scatter: „Budynki i ludzie” is not disabled with „Rozsiej”');
+  await page.locator(CHIP, { hasText: words.owned }).click();
+  if ((await page.locator(BRUSH_MODE).getAttribute('aria-disabled')) !== 'true')
+    fail('scatter: „Budynki i ludzie” does not refuse the brush');
 
-  // A stroke of „Las”: one step, taken back byte for byte.
+  // A stroke of „Las”, which a preset takes up with the brush: one step, taken back byte for byte.
   await page.locator(CHIP, { hasText: words.trees }).click();
   await page.locator(`${SHOWN_PICKER} .editor-objects__tile`, { hasText: words.forest }).first().click();
+  if ((await page.locator(MODE_PRESSED).textContent()) !== words.brush)
+    fail('scatter: „Las” is not placed with the brush');
   const spot = await findNode(
     page,
     view,
