@@ -59,6 +59,8 @@ export async function passPlacing(pass) {
   await search.fill(FAMILY_SEARCH);
   await search.press('Enter');
   await search.fill('');
+  // The keyboard leaves the search for the tile, where R is no letter typed.
+  await page.locator(CHOSEN_TILE).focus();
   if ((await page.locator(MODE_PRESSED).textContent()) !== words.single)
     fail('placing: a single kind is not placed singly');
   const spot = await findNode(
