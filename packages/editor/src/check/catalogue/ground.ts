@@ -60,8 +60,12 @@ export function groundFindings(
   return findings;
 }
 
-/** The starts of the seats in use on a land apart from the land most starts share, none where each
- *  start has a land of its own; a start on a scrap of land always. */
+/** A land holds most starts when it holds more than one in this many of them: more than half. */
+const MAJORITY_OF = 2;
+
+/** The starts of the seats in use on a land apart from the land that holds most of the starts, none
+ *  where no land does, as on a map of an island for each player or each pair; a start on a scrap of
+ *  land always. */
 function startsApart(map: MapContent, ground: MapGround, isHeadquarters: HeadquartersTest): Finding[] {
   const { terrain, script } = map.main;
   const starts = script.seats.flatMap((entry) => {
@@ -80,11 +84,10 @@ function startsApart(map: MapContent, ground: MapGround, isHeadquarters: Headqua
     if (land !== NO_CONTINENT) shared.set(land, (shared.get(land) ?? 0) + 1);
   }
   const [most, sharedBy] = [...shared].sort(([, a], [, b]) => b - a)[0] ?? [NO_CONTINENT, 0];
-  // Where no land holds two starts, each player has a land of their own, as on an island map.
-  const ownLands = sharedBy < 2;
+  const majority = sharedBy * MAJORITY_OF > starts.length ? most : null;
   return starts.flatMap(({ seat, hx, hy }): Finding[] => {
     const land = landOf({ hx, hy });
-    if (land === most || (ownLands && land !== NO_CONTINENT)) return [];
+    if (land === majority || (majority === null && land !== NO_CONTINENT)) return [];
     const key = land === NO_CONTINENT ? 'players.startOnScrap' : 'players.startApart';
     const subject = mainSubject({ kind: 'seat', seat });
     return [

@@ -97,9 +97,18 @@ describe('the checks of the ground', () => {
     ]);
   });
 
-  it('names no start apart where each player has a land of their own, as on an island map', () => {
-    const seats = [seatRow(0, 'blue', { type: 'human' }), seatRow(1, 'red')];
-    const model = mapWith({ seats, units: [hq('u1', 0, 4), hq('u2', 1, 30)] });
-    expect(found(model)).toEqual([]);
+  it('names no start apart where no land holds most starts: an island each, or each pair', () => {
+    const seats = [
+      seatRow(0, 'blue', { type: 'human' }),
+      seatRow(1, 'red'),
+      seatRow(2, 'green'),
+      seatRow(3, 'grey'),
+    ];
+    const alone = mapWith({ seats: seats.slice(0, 2), units: [hq('u1', 0, 4), hq('u2', 1, 30)] });
+    const pairs = mapWith({
+      seats,
+      units: [hq('u1', 0, 4), hq('u2', 1, 10), hq('u3', 2, 30), hq('u4', 3, 34)],
+    });
+    expect([found(alone), found(pairs)]).toEqual([[], []]);
   });
 });
