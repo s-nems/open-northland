@@ -132,14 +132,14 @@ export const planWords = {
     postPick: 'Indica sulla mappa una nuova area',
     signals: 'Segnali dalle regole',
     signalsNote: forms(
-      'Una regola invia un segnale con l’azione «invia il segnale … al computer del giocatore», e la condizione «le regole hanno inviato il segnale» lo riceve. A questo giocatore invia un segnale {count} regola.',
-      'Una regola invia un segnale con l’azione «invia il segnale … al computer del giocatore», e la condizione «le regole hanno inviato il segnale» lo riceve. A questo giocatore inviano un segnale {count} regole.',
-      'Una regola invia un segnale con l’azione «invia il segnale … al computer del giocatore», e la condizione «le regole hanno inviato il segnale» lo riceve. A questo giocatore inviano un segnale {count} regole.',
+      "Una regola invia un segnale con l'azione «invia il segnale … al computer del giocatore», e la condizione «le regole hanno inviato il segnale» lo riceve. A questo giocatore invia un segnale {count} regola.",
+      "Una regola invia un segnale con l'azione «invia il segnale … al computer del giocatore», e la condizione «le regole hanno inviato il segnale» lo riceve. A questo giocatore inviano un segnale {count} regole.",
+      "Una regola invia un segnale con l'azione «invia il segnale … al computer del giocatore», e la condizione «le regole hanno inviato il segnale» lo riceve. A questo giocatore inviano un segnale {count} regole.",
     ),
   },
   conditions: {
     title: 'Condizioni con nome',
-    note: 'Una condizione ha un nome con cui la scelgono i compiti. «sempre» e «mai» sono sempre nell’elenco.',
+    note: "Una condizione ha un nome con cui la scelgono i compiti. «sempre» e «mai» sono sempre nell'elenco.",
     empty: 'Ancora nessuna.',
     add: 'Aggiungi una condizione',
     pickTitle: 'Aggiungi una condizione del computer',

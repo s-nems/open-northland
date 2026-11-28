@@ -42,7 +42,7 @@ export const check = {
   jumped: '{at} di {count}: {problem}',
   jumpedNoPlace: '{at} di {count}: {problem} (senza posto sulla mappa)',
   backToList: 'Torna alla lista',
-  nothingToFix: 'Non c’è niente da correggere.',
+  nothingToFix: "Non c'è niente da correggere.",
   foot: {
     note: 'Un file con la mappa, da mandare a qualcuno o da tenere come copia. In una stanza non serve mandarlo: la stanza passa da sé la mappa ai giocatori.',
     draftNote: {
@@ -297,7 +297,7 @@ export const check = {
     noScript: 'La mappa non ha uno script: nessun giocatore, edificio, persona o regola.',
     noTexts: 'La mappa non ha testi: nessuna descrizione, testo delle regole o pagina del briefing.',
     keptAsText:
-      'Righe di regola salvate come testo perché l’editor non le capisce (il gioco le legge come prima): {count}.',
+      "Righe di regola salvate come testo perché l'editor non le capisce (il gioco le legge come prima): {count}.",
     unreadRows: 'Righe di regola tralasciate perché il gioco non le legge mai: {count}.',
     skippedUnits:
       'Edifici, persone e animali tralasciati come li tralascia il gioco, perché i dati del gioco non hanno il loro nome o stanno fuori dalla mappa o in un posto occupato: {count}.',

@@ -6,7 +6,7 @@ const counted = (one: string, many: string) => ({ one, few: many, many });
 export const places = {
   intro: {
     title: 'Luoghi',
-    text: 'Punti, aree e quadrati sono luoghi della mappa con un nome, a cui le regole rimandano. Scegline uno dall’elenco o aggiungine uno nuovo: lo indichi sulla mappa e gli dai un nome.',
+    text: "Punti, aree e quadrati sono luoghi della mappa con un nome, a cui le regole rimandano. Scegline uno dall'elenco o aggiungine uno nuovo: lo indichi sulla mappa e gli dai un nome.",
   },
   sections: {
     point: { title: 'Punti', none: 'La mappa non ha ancora punti.' },
@@ -15,15 +15,15 @@ export const places = {
   },
   addTips: {
     point: 'Fai clic sulla mappa dove va il punto, poi gli dai un nome.',
-    area: 'Fai clic sulla mappa al centro dell’area e trascina per impostare il raggio, poi le dai un nome.',
+    area: "Fai clic sulla mappa al centro dell'area e trascina per impostare il raggio, poi le dai un nome.",
     square:
       'Fai clic sulla mappa al centro del quadrato e trascina per impostare il mezzo lato, poi gli dai un nome.',
   },
   unnamed: { point: 'Punto senza nome', area: 'Area senza nome', square: 'Quadrato senza nome' },
   usedIn: { one: 'nella regola {rule}', more: 'nella regola {rule} e in altre' },
-  names: { point: 'Nome del punto', area: 'Nome dell’area', square: 'Nome del quadrato' },
+  names: { point: 'Nome del punto', area: "Nome dell'area", square: 'Nome del quadrato' },
   offMap: '{where}, fuori dalla mappa',
-  about: 'Il nome lo vede solo l’autore: è così che le frasi delle regole chiamano questo luogo.',
+  about: "Il nome lo vede solo l'autore: è così che le frasi delle regole chiamano questo luogo.",
   leads: {
     point:
       'Un punto è un nodo della mappa. Una regola vi mette persone, edifici o casse, vi manda persone o vi sposta la vista del giocatore.',
@@ -37,29 +37,29 @@ export const places = {
   repick: 'Indica di nuovo sulla mappa',
   repickBanners: {
     point: 'Indica sulla mappa il nuovo posto del punto {name}',
-    area: 'Indica sulla mappa il nuovo centro dell’area {name}',
+    area: "Indica sulla mappa il nuovo centro dell'area {name}",
     square: 'Indica sulla mappa il nuovo centro del quadrato {name}',
   },
   repickTips: {
     point: 'Fai clic sul nuovo posto. Le regole che usano questo punto lo seguono.',
-    area: 'Fai clic sul nuovo centro o trascina da esso per impostare anche il raggio. Le regole che usano quest’area la seguono.',
+    area: "Fai clic sul nuovo centro o trascina da esso per impostare anche il raggio. Le regole che usano quest'area la seguono.",
     square:
       'Fai clic sul nuovo centro o trascina da esso per impostare anche il mezzo lato. Le regole che usano questo quadrato lo seguono.',
   },
   usedBy: 'Usato dalle regole',
   unused: {
     point: 'Nessuna regola usa questo punto.',
-    area: 'Nessuna regola usa quest’area.',
+    area: "Nessuna regola usa quest'area.",
     square: 'Nessuna regola usa questo quadrato.',
   },
   computer: 'Lo usa anche un piano del computer: {seats}.',
   deleting: {
     titles: {
       point: 'Eliminare il punto {name}?',
-      area: 'Eliminare l’area {name}?',
+      area: "Eliminare l'area {name}?",
       square: 'Eliminare il quadrato {name}?',
     },
-    confirms: { point: 'Elimina il punto', area: 'Elimina l’area', square: 'Elimina il quadrato' },
+    confirms: { point: 'Elimina il punto', area: "Elimina l'area", square: 'Elimina il quadrato' },
     deleted: {
       point: 'Punto {name} eliminato.',
       area: 'Area {name} eliminata.',

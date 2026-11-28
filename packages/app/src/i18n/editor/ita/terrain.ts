@@ -342,7 +342,7 @@ export const terrain = {
     ghostPaste: 'Stai incollando, {layout}. Fai clic per incollare',
     ghostMove: 'Stai spostando, {layout}. Fai clic per posare',
     ghostSeatless: {
-      one: 'Senza {count} unità di un giocatore che qui non c’è',
+      one: "Senza {count} unità di un giocatore che qui non c'è",
       few: 'Senza {count} unità di giocatori che qui non ci sono',
       many: 'Senza {count} unità di giocatori che qui non ci sono',
     },
@@ -502,7 +502,7 @@ export const terrain = {
     rowPairs:
       'In alto le righe si aggiungono e si tolgono a coppie, perché ogni seconda riga è spostata di mezza casella: una riga passa in basso.',
     lost: 'Tagliando sparisce:',
-    nothingLost: 'Non sparisce nulla: nella parte tagliata non c’è niente.',
+    nothingLost: "Non sparisce nulla: nella parte tagliata non c'è niente.",
     lines: {
       count: '{what}: {count}',
       owned: 'mura e porte',
@@ -572,7 +572,7 @@ export const terrain = {
       marks: 'segni «Va bene così» sulle caselle tagliate',
     },
     rawLines: {
-      one: '{count} riga di regola salvata come testo resta com’è: i numeri al suo interno non si spostano.',
+      one: "{count} riga di regola salvata come testo resta com'è: i numeri al suo interno non si spostano.",
       few: '{count} righe di regola salvate come testo restano come sono: i numeri al loro interno non si spostano.',
       many: '{count} righe di regola salvate come testo restano come sono: i numeri al loro interno non si spostano.',
     },
@@ -588,7 +588,7 @@ export const terrain = {
       few: '{count} spostamenti della vista di gioco nel briefing mostravano già prima del cambio punti fuori dalla mappa: si spostano con la mappa.',
       many: '{count} spostamenti della vista di gioco nel briefing mostravano già prima del cambio punti fuori dalla mappa: si spostano con la mappa.',
     },
-    undo: 'Annulla (Ctrl + Z) riporta la mappa com’era prima del cambio di dimensione.',
+    undo: "Annulla (Ctrl + Z) riporta la mappa com'era prima del cambio di dimensione.",
     cancel: 'Annulla',
     confirm: 'Cambia dimensione',
     confirmCut: 'Taglia e rimuovi',

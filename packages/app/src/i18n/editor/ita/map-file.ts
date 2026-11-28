@@ -56,11 +56,11 @@ export const mapFile = {
   choose: {
     title: 'Quali mappe caricare?',
     subtitle: {
-      one: 'In «{name}» c’è {count} mappa',
+      one: "In «{name}» c'è {count} mappa",
       few: 'In «{name}» ci sono {count} mappe',
       many: 'In «{name}» ci sono {count} mappe',
     },
-    note: 'Ogni mappa spuntata entra in «Le mie mappe» come copia a sé. Il file sul disco resta com’è.',
+    note: "Ogni mappa spuntata entra in «Le mie mappe» come copia a sé. Il file sul disco resta com'è.",
     unconverted: 'Questa mappa non si può caricare. {reason}',
     load: 'Carica le spuntate',
     cancel: 'Annulla',
@@ -71,7 +71,7 @@ export const mapFile = {
       few: 'Mappe caricate: {done} su {count}',
       many: 'Mappe caricate: {done} su {count}',
     },
-    note: 'Ogni mappa caricata è una copia nel nuovo formato, già salvata in «Le mie mappe». Il file sul disco resta com’è.',
+    note: "Ogni mappa caricata è una copia nel nuovo formato, già salvata in «Le mie mappe». Il file sul disco resta com'è.",
     notes:
       'Non riportato: {lost}, conservato come testo: {kept}, cambiato: {changed}. Vedrai i dettagli quando apri questa mappa.',
     whole: 'È stato riportato tutto.',
@@ -81,14 +81,14 @@ export const mapFile = {
   converted: {
     title: 'Mappa caricata',
     intro:
-      'È una copia nel nuovo formato, già salvata in «Le mie mappe». Il file sul disco resta com’è, e l’editor non salva mappe nel vecchio formato.',
+      "È una copia nel nuovo formato, già salvata in «Le mie mappe». Il file sul disco resta com'è, e l'editor non salva mappe nel vecchio formato.",
     terrainOnly:
       'È stato caricato solo il terreno. Per caricare tutta la mappa, scegli la sua cartella e non il solo file map.dat.',
     draft: 'La copia è una bozza. Il gioco non la caricherà finché non correggi questo: {reason}',
     lost: 'Non riportato',
     kept: 'Conservato come testo',
     keptWhere:
-      'Le righe di condizione e di azione restano nelle loro regole in «{stage}», scritte come nella vecchia mappa; le altre righe l’editor le conserva invariate, anche se non le mostra. «{check}» elenca le une e le altre.',
+      "Le righe di condizione e di azione restano nelle loro regole in «{stage}», scritte come nella vecchia mappa; le altre righe l'editor le conserva invariate, anche se non le mostra. «{check}» elenca le une e le altre.",
     changed: 'Cambiato nella conversione',
     recordings: 'Registrazioni del narratore salvate in formato Ogg Opus: {count}, in tutto {size} MiB.',
     roads: 'Le strade dipinte ora sono strade su cui camminano i coloni.',

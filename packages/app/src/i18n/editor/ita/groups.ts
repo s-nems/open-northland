@@ -6,7 +6,7 @@ const counted = (one: string, many: string) => ({ one, few: many, many });
 export const groups = {
   intro: {
     title: 'Gruppi',
-    text: 'Un gruppo è un insieme con un nome di persone, edifici, veicoli o animali di cui parlano le regole: una regola manda avanti un gruppo, lo conta o controlla se qualcuno di esso è vivo. Scegli un gruppo dall’elenco o aggiungine uno nuovo.',
+    text: "Un gruppo è un insieme con un nome di persone, edifici, veicoli o animali di cui parlano le regole: una regola manda avanti un gruppo, lo conta o controlla se qualcuno di esso è vivo. Scegli un gruppo dall'elenco o aggiungine uno nuovo.",
   },
   sections: {
     people: {
@@ -34,9 +34,9 @@ export const groups = {
   },
   name: 'Nome del gruppo',
   unnamed: 'Gruppo senza nome',
-  emptyAtStart: 'vuoto all’inizio, lo riempiono le regole',
-  empty: 'vuoto all’inizio',
-  about: 'Il nome lo vede solo l’autore: è così che le frasi delle regole chiamano questo gruppo.',
+  emptyAtStart: "vuoto all'inizio, lo riempiono le regole",
+  empty: "vuoto all'inizio",
+  about: "Il nome lo vede solo l'autore: è così che le frasi delle regole chiamano questo gruppo.",
   leads: {
     people:
       'Fanno parte del gruppo le persone poste sulla mappa che indichi qui e quelle che crea una regola con il campo «gruppo». Una regola le manda avanti, le conta o controlla se sono vive.',
@@ -75,7 +75,7 @@ export const groups = {
   sharedNumber: 'Il n. {number} lo porta anche il gruppo {other}: il gioco non li distingue.',
   advanced: 'Per esperti',
   number:
-    'Il gioco conosce questo gruppo come n. {number}. Gliel’ha dato l’editor o la mappa originale. Le regole e i piani del computer indicano il gruppo per nome, quindi il numero non va cambiato.',
+    "Il gioco conosce questo gruppo come n. {number}. Gliel'ha dato l'editor o la mappa originale. Le regole e i piani del computer indicano il gruppo per nome, quindi il numero non va cambiato.",
   usedBy: 'Usato dalle regole',
   unused: 'Nessuna regola usa questo gruppo.',
   computer: 'Lo usa anche un piano del computer: {seats}.',
