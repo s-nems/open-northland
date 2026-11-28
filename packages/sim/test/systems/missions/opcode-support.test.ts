@@ -235,6 +235,7 @@ const RESULT_SAMPLES: { [K in SupportedResult]: Extract<MissionResultOp, { opcod
   StopHumanByPlayerId: { opcode: 'StopHumanByPlayerId', player: 0 },
   RemoveHumansNearPos: { opcode: 'RemoveHumansNearPos', point: POINT, range: 2 },
   HealHumansInArea: { opcode: 'HealHumansInArea', point: POINT, range: 2 },
+  EquipHumans: { opcode: 'EquipHumans', humanId: 7, good: 1 },
   RemoveHPsOfHousesInArea: {
     opcode: 'RemoveHPsOfHousesInArea',
     player: 0,

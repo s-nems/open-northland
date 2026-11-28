@@ -761,6 +761,7 @@ export const rules = {
         'an animal appears at point {point}: {tribe}[, owner: player {player}][, group: {animals}][, age: {job}][, behaviour: {behaviour}]',
       RemoveAnimals: 'animal group {animals} vanishes from the map',
       ChangeHumanObjectIdInArea: 'the people of player {player} in area {area} join group {people}',
+      EquipHumans: 'equip group {people} with: {good}',
       HealHumansInArea: 'heal everyone in area {area}',
       ClearTribute: 'withdraw tribute {tribute}',
       SetGuiMarker: 'put marker {marker} at point {point}',
@@ -1050,6 +1051,7 @@ export const rules = {
       results: {
         ActivateMission: 'start enable launch',
         DeactivateMission: 'stop disable',
+        EquipHumans: 'equip arm gear equipment armour weapon potion amulet mead shoes',
         SetHumanX: 'warriors army reinforcements soldiers spawn',
         SendHuman: 'march attack go send',
         MoveHuman: 'teleport',

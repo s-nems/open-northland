@@ -1,6 +1,7 @@
 import type { MapScriptLine } from '../schema/maps/script.js';
 import {
   type Decoded,
+  GAME_RESULTS,
   MISSION_GOALS,
   MISSION_RESULTS,
   type OpcodeRow,
@@ -59,5 +60,9 @@ function decoder<R extends OpcodeTable>(rows: R): (line: MapScriptLine, warn?: M
 /** Decodes one `goal "<Name>" args...` line into its goal, or `True` when the name matches none. */
 export const decodeMissionGoal = decoder(MISSION_GOALS);
 
-/** Decodes one `result "<Name>" args...` line into its result, or `None` when the name matches none. */
-export const decodeMissionResult = decoder(MISSION_RESULTS);
+/** Decodes one `result "<Name>" args...` line into its result, or `None` when the name matches none of
+ *  the results the game runs, ours among them. */
+export const decodeMissionResult = decoder(GAME_RESULTS);
+
+/** {@link decodeMissionResult} over the original's results alone, as the original reads a line. */
+export const decodeOriginalResult = decoder(MISSION_RESULTS);

@@ -608,8 +608,8 @@ type Line = TypedLine | { readonly op: 'raw'; readonly tokens: readonly string[]
 ### Typed lines
 
 A typed line is `{ op, ...fields }`. `op` is the opcode's name from `MISSION_GOALS` (in `conditions`) or
-`MISSION_RESULTS` (in `actions`) in `packages/data/src/missions/opcodes.ts`, spelled as the table spells
-it. Its fields follow the opcode's parameter kinds in `packages/data/src/missions/params.ts`, in
+`GAME_RESULTS` (in `actions`: the original's `MISSION_RESULTS`, then our `ENGINE_RESULTS`, which no
+original line holds) in `packages/data/src/missions/opcodes.ts`, spelled as the table spells it. Its fields follow the opcode's parameter kinds in `packages/data/src/missions/params.ts`, in
 order. Every field is present. A field the author has not filled yet holds `null`: the editor saves
 it, and the loader refuses the map at "References" with the reason "empty field" and the field's
 path, so the map is a draft until every field is filled. Deleting a seat, place, group, page, text,
@@ -1070,7 +1070,8 @@ The loader checks in this order and stops at the first stage that refuses:
 7. **Content names** against the running data pack, for every map whose `origin.kind` is not
    `original` ("World build", last paragraph), and a person's `equipment` against its rule
    ("Places, groups, units"): a good in another slot than its own, or one his job may not hold, is
-   refused as `contentNames.unfitEquipment`.
+   refused as `contentNames.unfitEquipment`, and an `EquipHumans` line's good that no slot takes as
+   `contentNames.notEquipment`.
 8. **Fit**: units and module points inside the lattice, every seat a module names among `seats`, as
    the world build asks of modules (`assertMapModulesFitMap`), and an editor page's text at most 4096
    paragraphs in each language, as many as a converted page holds blocks (`pageParagraphs`).

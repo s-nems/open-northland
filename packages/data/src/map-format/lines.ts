@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import {
+  GAME_RESULTS,
   MISSION_GOALS,
-  MISSION_RESULTS,
   type NameOf,
   type OpcodeRow,
   type ParamsOf,
@@ -187,7 +187,7 @@ const PAIR_FIELDS = {
   'campaignId+mapId': { field: 'map', value: 'map' },
 } as const satisfies Record<string, FieldSpec>;
 
-type OpcodeTables = readonly [...typeof MISSION_GOALS, ...typeof MISSION_RESULTS];
+type OpcodeTables = readonly [...typeof MISSION_GOALS, ...typeof GAME_RESULTS];
 type OpcodeName = NameOf<OpcodeTables>;
 type ParamKinds = readonly MissionParamKind[];
 
@@ -328,8 +328,8 @@ export function lineFields<const Rows extends readonly OpcodeRow[]>(
 
 /** The stored fields of every goal, by opcode name. */
 export const GOAL_FIELDS = lineFields(MISSION_GOALS, LINE_OVERRIDES);
-/** The stored fields of every result, by opcode name. */
-export const RESULT_FIELDS = lineFields(MISSION_RESULTS, LINE_OVERRIDES);
+/** The stored fields of every result the game runs, ours among them, by opcode name. */
+export const RESULT_FIELDS = lineFields(GAME_RESULTS, LINE_OVERRIDES);
 
 type OverridesOf<Op> = Op extends keyof typeof LINE_OVERRIDES ? (typeof LINE_OVERRIDES)[Op] : object;
 type KindSpec<Own, K extends MissionParamKind> = K extends keyof Own
@@ -364,7 +364,7 @@ type TypedLines<R extends readonly OpcodeRow[]> = {
   [N in NameOf<R>]: Flat<{ readonly op: N } & FieldValues<Specs<OverridesOf<N>, ParamsOf<RowOf<R, N>>>>>;
 }[NameOf<R>];
 export type TypedGoal = TypedLines<typeof MISSION_GOALS>;
-export type TypedResult = TypedLines<typeof MISSION_RESULTS>;
+export type TypedResult = TypedLines<typeof GAME_RESULTS>;
 
 /** A script line outside the goal and result grammar, kept verbatim. */
 export const UnparsedLine = z.strictObject({ key: z.string(), values: z.array(z.string()) });

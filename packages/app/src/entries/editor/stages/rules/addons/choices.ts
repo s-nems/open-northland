@@ -1,5 +1,5 @@
 import { buildSoundIndex } from '@open-northland/audio';
-import type { ContentSet, MapsIndexEntry, MapTextLanguage } from '@open-northland/data';
+import type { ContentSet, EquipCategory, MapsIndexEntry, MapTextLanguage } from '@open-northland/data';
 import { systems } from '@open-northland/sim';
 import { compareLabels } from '../../../../../i18n/index.js';
 import { listedIn, mapCategory, mapItem } from '../../../../main-menu/map-select/model.js';
@@ -35,6 +35,11 @@ export interface TributeGoodChoice extends ContentChoice {
   readonly group: boolean;
 }
 
+/** A good a rule may give a man, and the slot of his equipment it fills. */
+export interface ArmingChoice extends ContentChoice {
+  readonly slot: EquipCategory;
+}
+
 /** A script sound id, the sound bank's own name of the group that plays it and the group's clips, one
  *  of which a play picks; none for a group the data leaves silent. */
 export interface SoundChoice {
@@ -60,6 +65,8 @@ export interface ContentChoices {
   readonly equipment: readonly ContentChoice[];
   /** The goods a soldier fights with, which a weapon upgrade trades. */
   readonly weapons: readonly ContentChoice[];
+  /** The goods a man of trade `job` takes when a rule equips him, each with the slot it fills. */
+  arming(job: string): readonly ArmingChoice[];
   /** The tribes of the animals. */
   readonly species: readonly ContentChoice[];
   /** Every job but an animal's age. */
@@ -166,6 +173,14 @@ export function contentChoices(content: ContentSet, names: ContentNames): Conten
       'good',
       content.goods.filter((good) => good.equip?.category === 'weapon').map((good) => good.id),
     ),
+    arming: (job) =>
+      byName(
+        content.goods.flatMap(({ id, equip }) =>
+          equip !== undefined && systems.mayStartWith(job, equip)
+            ? [{ slug: id, name: names.content('good', id), slot: equip.category }]
+            : [],
+        ),
+      ),
     species: choices(
       'tribe',
       content.tribes.filter((tribe) => animalTribes.has(tribe.typeId)).map((tribe) => tribe.id),

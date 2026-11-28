@@ -23,6 +23,7 @@ const CHOICES: ContentChoices = {
   carts: [],
   equipment: ['armor_leather', 'armor_wool', 'shoes', 'sword_long'].map(choice),
   weapons: ['spear_wooden', 'spear_iron', 'sword_long'].map(choice),
+  arming: () => [],
   species: [],
   jobs: [],
   ages: [],

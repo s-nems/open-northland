@@ -185,6 +185,7 @@ export function slotChoices(
         job: choices.jobs,
         vehicleType: choices.vehicles,
         good: choices.goods,
+        equipment: choices.equipment,
         houseType: choices.buildings,
       };
       return content(lists[pick.content]);

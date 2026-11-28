@@ -259,7 +259,13 @@ describe.skipIf(!hasRealIr())('recipes saved from the editor', () => {
             interval: WAVE_SECONDS,
             waves: 'endless',
           },
-          { folder: 'Fale ataków', wave: 'Fala', first: 'Pierwsza fala', numbered: (n) => `Fala ${n}` },
+          {
+            folder: 'Fale ataków',
+            wave: 'Fala',
+            first: 'Pierwsza fala',
+            numbered: (n) => `Fala ${n}`,
+            armed: (job) => `Fala: ${job}`,
+          },
         );
         commitDocumentEdit(model, history, edit.edit);
         number = model.main.script.groups.at(-1)?.number ?? 0;

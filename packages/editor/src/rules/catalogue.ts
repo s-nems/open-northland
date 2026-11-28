@@ -284,6 +284,10 @@ export const RESULT_ROWS = {
   SetPlayerBehaviourFlag: { category: 'people', readings: byFlag('flag'), aliases: ['behaviour', 'flags'] },
   SetImportHumanFlag: { category: 'people', readings: byFlag('flag'), aliases: ['marker', 'import'] },
   HealHumansInArea: { category: 'people', aliases: ['heal', 'health'] },
+  EquipHumans: {
+    category: 'people',
+    aliases: ['equip', 'gear', 'arm', 'weapon', 'armour', 'armor', 'potion', 'amulet', 'mead'],
+  },
   SetHumanName: { category: 'people', aliases: ['name', 'hero'] },
 
   SendHuman: { category: 'places', aliases: ['send', 'walk', 'march', 'attack'] },

@@ -1,6 +1,6 @@
 import {
   decodeMissionGoal,
-  decodeMissionResult,
+  decodeOriginalResult,
   type MapScriptLine,
   MISSION_PARAMS,
   MISSION_RESULTS,
@@ -241,7 +241,7 @@ function tokenAt(op: string, kind: MissionParamKind): number | undefined {
  */
 function playedTokens(context: LineContext, key: LineKey, line: MapScriptLine): readonly string[] {
   if (key !== 'result') return line.values;
-  const decoded: Decoded = decodeMissionResult(line);
+  const decoded: Decoded = decodeOriginalResult(line);
   const op = String(decoded.opcode);
   const draft: LineDraft = { texts: [], changes: [] };
   let played: ReturnType<typeof spawnedUnit>;
@@ -272,7 +272,7 @@ function typedLine(
   const warn = (warning: MissionDecodeWarning): void => {
     mismatches.push(warning);
   };
-  const decoded: Decoded = key === 'goal' ? decodeMissionGoal(line, warn) : decodeMissionResult(line, warn);
+  const decoded: Decoded = key === 'goal' ? decodeMissionGoal(line, warn) : decodeOriginalResult(line, warn);
   if (mismatches.some((warning) => warning.reason === 'unknownOpcode')) throw new Unstorable('unknownOpcode');
   const op = String(decoded.opcode);
   const fields: Readonly<Record<string, readonly LineField[]>> = key === 'goal' ? GOAL_FIELDS : RESULT_FIELDS;

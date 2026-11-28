@@ -636,6 +636,7 @@ export const rules = {
         '在點 {point} 出現一隻動物：{tribe}[，擁有者：玩家 {player}][，群組：{animals}][，年齡：{job}][，行為：{behaviour}]',
       RemoveAnimals: '動物群組 {animals}從地圖上消失',
       ChangeHumanObjectIdInArea: '玩家 {player} 在區域 {area} 內的人加入群組 {people}',
+      EquipHumans: 'equip group {people} with: {good}',
       HealHumansInArea: '治療區域 {area} 內的所有人',
       ClearTribute: '撤回貢品 {tribute}',
       SetGuiMarker: '在點 {point} 放置標記 {marker}',
@@ -904,6 +905,7 @@ export const rules = {
       results: {
         ActivateMission: '啟用 開始',
         DeactivateMission: '關閉 停止',
+        EquipHumans: 'equip arm gear equipment armour weapon potion amulet mead shoes',
         SetHumanX: '建立 產生 戰士 軍隊 援軍 士兵',
         SendHuman: '行軍 進攻 攻擊 前往 派遣',
         MoveHuman: '傳送 瞬移',

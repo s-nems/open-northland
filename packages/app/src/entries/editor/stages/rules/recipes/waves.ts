@@ -15,6 +15,7 @@ import { formatMessage } from '../../../../../i18n/index.js';
 import { clockText } from '../../../shell/clock.js';
 import { KEY_ATTRIBUTE } from '../../../shell/control-key.js';
 import { noteLine } from '../listing.js';
+import { armingControl } from './arming.js';
 import {
   type AmountRow,
   amountRows,
@@ -49,6 +50,8 @@ interface Draft {
   attacker: Seat | null;
   tribe: string | null;
   troops: AmountRow[];
+  /** The goods each of a troop's men is given as he comes, by the troop's trade. */
+  arming: Map<string, readonly string[]>;
   spawn: PlaceChoice<'point'> | null;
   target: PlaceChoice<'point'> | null;
   endless: boolean;
@@ -68,6 +71,7 @@ export function createWavesForm(ctx: RecipeContext): RecipeView {
       attacker: null,
       tribe: null,
       troops: [],
+      arming: new Map(),
       spawn: null,
       target: null,
       endless: true,
@@ -132,7 +136,17 @@ export function createWavesForm(ctx: RecipeContext): RecipeView {
     bounds: men,
     fresh: DEFAULT_MEN,
     most: ctx.choices.soldiers.length,
+    beneath: (job) =>
+      armingControl(ctx, {
+        key: `recipe.waves.arming.${job}`,
+        job,
+        read: () => draft.arming.get(job) ?? [],
+        write: (goods) => {
+          draft.arming.set(job, goods);
+        },
+      }),
   });
+  const armingNote = noteLine(said.armingNote);
   const spawn = placeField(ctx, {
     key: 'recipe.waves.spawn',
     label: said.spawn,
@@ -219,7 +233,7 @@ export function createWavesForm(ctx: RecipeContext): RecipeView {
     interval.element,
   );
   const root = element('div', 'editor-recipe__fields');
-  root.append(question, grid, troops.element, tooMany);
+  root.append(question, grid, troops.element, armingNote, tooMany);
 
   return {
     players: true,
@@ -253,7 +267,10 @@ export function createWavesForm(ctx: RecipeContext): RecipeView {
         {
           attacker: seat,
           tribe: kind,
-          troops: draft.troops.map(({ slug, amount }): Troop => ({ job: slug, amount })),
+          troops: draft.troops.map(({ slug, amount }): Troop => {
+            const arming = draft.arming.get(slug) ?? [];
+            return arming.length === 0 ? { job: slug, amount } : { job: slug, amount, arming };
+          }),
           spawn: from,
           target: to,
           group: { label: said.group, members: [] },
@@ -267,6 +284,10 @@ export function createWavesForm(ctx: RecipeContext): RecipeView {
           wave: said.wave,
           first: said.firstWave,
           numbered: (n) => formatMessage(said.numberedWave, { n }),
+          armed: (job) =>
+            formatMessage(said.armedGroup, {
+              job: ctx.choices.soldiers.find((soldier) => soldier.slug === job)?.name ?? job,
+            }),
         },
       );
     },

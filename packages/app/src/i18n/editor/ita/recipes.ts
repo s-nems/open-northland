@@ -156,6 +156,12 @@ export const recipes = {
     shortest:
       "Le ondate arrivano al massimo ogni {time}: un'ora di ondate da {men} persone deve stare nelle unità che una mappa contiene.",
     tooMany: "Un'ondata porta al massimo {max} persone.",
+    arming: 'Armament',
+    addArming: 'Give an item',
+    removeArming: 'Take away: {name}',
+    armingNote:
+      'Each item is an “equip group” line right after these men come, who then march in a group of their own. A weapon changes a soldier’s class, as in the game.',
+    armedGroup: 'Wave: {job}',
     parts: { attacker: 'chi attacca', troops: 'truppe', spawn: 'dove compaiono', target: 'dove vanno' },
   },
   objective: {

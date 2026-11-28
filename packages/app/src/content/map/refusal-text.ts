@@ -147,6 +147,10 @@ export function refusalText(stage: ShownStage, seats: SeatNaming = refusalNaming
         ? reasons.damaged
         : formatMessage(reasons.unfitEquipment, { job, good });
     }
+    case 'contentNames.notEquipment': {
+      const good = stringParam(params, 'good');
+      return good === undefined ? reasons.damaged : formatMessage(reasons.notEquipment, { good });
+    }
     case 'fit.offMap':
       return reasons.offMap;
     case 'fit.unlistedModuleSeat':

@@ -60,6 +60,7 @@ export const chtRefusedMap = {
     moreNames: '{names}，另外還有 {count} 項',
     missingHouseLevel: '地圖使用了 {level} 級的建築「{name}」，而此版本遊戲中沒有該等級。',
     unfitEquipment: 'A person of the job “{job}” holds “{good}”, which that job cannot hold in that place.',
+    notEquipment: 'A rule gives people “{good}”, which no slot of their equipment takes.',
     offMap: '地圖上有東西位於地圖邊界之外。',
     unlistedModuleSeat: '地圖的附加內容指向了地圖上不存在的玩家 {seat}。',
     pageTextTooLong: '某個簡報頁面的文字太長。',

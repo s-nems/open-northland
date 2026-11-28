@@ -186,6 +186,19 @@ export const MISSION_RESULTS = [
   ['SetMapAreaMarkerMagic', 'point', 'range', 'flag', 'index'],
 ] as const satisfies readonly OpcodeRow[];
 
+/**
+ * Results of our own, which no original script line holds: the game runs them after the original's
+ * table, so every original index stays. The script importer reads the original's table alone and never
+ * writes one; a map made in the editor does. `docs/formats/MISSIONS.md` "Results of our own" says what
+ * each does.
+ */
+export const ENGINE_RESULTS = [
+  ['EquipHumans', 'humanId', 'goodName'],
+] as const satisfies readonly OpcodeRow[];
+
+/** The results the game runs: the original's, then ours. */
+export const GAME_RESULTS = [...MISSION_RESULTS, ...ENGINE_RESULTS] as const;
+
 /** An unmatched opcode name resolves to index 0: goal `True`, result `None`. */
 export const UNKNOWN_OPCODE_INDEX = 0;
 
@@ -206,6 +219,6 @@ export type Decoded<R extends OpcodeRows> = {
 }[NameOf<R>];
 
 export type MissionGoalName = NameOf<typeof MISSION_GOALS>;
-export type MissionResultName = NameOf<typeof MISSION_RESULTS>;
+export type MissionResultName = NameOf<typeof GAME_RESULTS>;
 export type MissionGoal = Decoded<typeof MISSION_GOALS>;
-export type MissionResult = Decoded<typeof MISSION_RESULTS>;
+export type MissionResult = Decoded<typeof GAME_RESULTS>;

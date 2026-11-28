@@ -173,6 +173,26 @@
 .on-hud .editor-recipe__amount-name {
   flex: 1;
 }
+/* A troop's arming, under its row: the goods given, each with its removal, then the pick of one more. */
+.on-hud .editor-recipe__arming {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  padding-left: 12px;
+}
+.on-hud .editor-recipe__arming-caption {
+  color: var(--muted);
+  font-size: 12px;
+}
+.on-hud .editor-recipe__arming-goods {
+  display: contents;
+}
+.on-hud .editor-recipe__arming-good {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
 .on-hud .editor-recipe__preview {
   display: grid;
   gap: 6px;

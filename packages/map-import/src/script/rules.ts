@@ -1,6 +1,6 @@
 import {
   decodeMissionGoal,
-  decodeMissionResult,
+  decodeOriginalResult,
   type MapMission,
   MISSION_PARAMS,
 } from '@open-northland/data';
@@ -51,7 +51,7 @@ export function buildingSlotNumbers(missions: readonly MapMission[]): Set<number
   };
   for (const mission of missions) {
     for (const line of mission.goals) read(decodeMissionGoal(line), GOAL_FIELDS);
-    for (const line of mission.results) read(decodeMissionResult(line), RESULT_FIELDS);
+    for (const line of mission.results) read(decodeOriginalResult(line), RESULT_FIELDS);
   }
   return numbers;
 }

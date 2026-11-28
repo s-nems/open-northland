@@ -573,6 +573,8 @@ export function amountRows(
     /** A new row's amount. */
     readonly fresh: number;
     readonly most: number;
+    /** A control drawn under the row of `slug`, as a troop's arming. */
+    readonly beneath?: (slug: string) => FormControl;
   },
 ): FormControl {
   const form = ctx.words.rules.addons.form;
@@ -601,6 +603,7 @@ export function amountRows(
   const nameOf = (slug: string) => options.choices().find((choice) => choice.slug === slug)?.name ?? slug;
   let drawn = '';
   let amounts: Control<Draftless>[] = [];
+  let beneath: FormControl[] = [];
   return {
     element: root,
     show() {
@@ -618,12 +621,14 @@ export function amountRows(
         .join(',');
       if (shape === drawn) {
         for (const amount of amounts) amount.show(null, true);
+        for (const control of beneath) control.show();
         return;
       }
       drawn = shape;
       amounts = [];
+      beneath = [];
       list.replaceChildren(
-        ...rows().map((held, at) => {
+        ...rows().flatMap((held, at) => {
           const row = element('div', 'editor-recipe__amount');
           const name = element('span', 'editor-recipe__amount-name');
           write(name, nameOf(held.slug));
@@ -653,7 +658,11 @@ export function amountRows(
             add.button.focus();
           });
           row.append(name, amount.element, remove);
-          return row;
+          const under = options.beneath?.(held.slug);
+          if (under === undefined) return [row];
+          under.show();
+          beneath.push(under);
+          return [row, under.element];
         }),
       );
     },

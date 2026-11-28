@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import {
   decodeMissionGoal,
   decodeMissionResult,
+  decodeOriginalResult,
+  GAME_RESULTS,
   MISSION_GOALS,
   MISSION_PARAMS,
   MISSION_RESULTS,
@@ -26,14 +28,27 @@ describe('the mission opcode tables', () => {
   it('holds the original table sizes with unique, case-insensitively distinct names', () => {
     expect(MISSION_GOALS.length).toBe(63);
     expect(MISSION_RESULTS.length).toBe(103);
-    for (const rows of [MISSION_GOALS, MISSION_RESULTS]) {
+    for (const rows of [MISSION_GOALS, GAME_RESULTS]) {
       const names = rows.map((row) => row[0].toLowerCase());
       expect(new Set(names).size).toBe(names.length);
     }
   });
 
+  it("runs our results after the original's, which a line of the original reads as unknown", () => {
+    expect(GAME_RESULTS.slice(0, MISSION_RESULTS.length)).toEqual(MISSION_RESULTS);
+    const line = { key: 'result', values: ['EquipHumans', '5', 'mead'] };
+    expect(decodeMissionResult(line)).toEqual({
+      opcode: 'EquipHumans',
+      humanId: 5,
+      good: { ref: 'name', name: 'mead' },
+    });
+    expect(warningsOf((warn) => decodeOriginalResult(line, warn))).toEqual([
+      { reason: 'unknownOpcode', opcode: 'EquipHumans' },
+    ]);
+  });
+
   it('gives every parameter of an opcode its own field, so no signature loses one', () => {
-    for (const [name, ...params] of [...MISSION_GOALS, ...MISSION_RESULTS]) {
+    for (const [name, ...params] of [...MISSION_GOALS, ...GAME_RESULTS]) {
       const fields = params.map((kind) => MISSION_PARAMS[kind].field);
       expect(`${name}: ${new Set(fields).size}`).toBe(`${name}: ${fields.length}`);
     }

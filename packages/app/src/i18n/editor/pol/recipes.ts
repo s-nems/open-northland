@@ -152,6 +152,12 @@ export const recipes = {
     shortest:
       'Fale przychodzą najczęściej co {time}: godzina fal po {men} ludzi musi się zmieścić w tylu jednostkach, ile mieści mapa.',
     tooMany: 'Fala przynosi najwyżej {max} ludzi.',
+    arming: 'Uzbrojenie',
+    addArming: 'Daj przedmiot',
+    removeArming: 'Zabierz: {name}',
+    armingNote:
+      'Każdy przedmiot to wiersz „wyposaż grupę” zaraz po pojawieniu się tych ludzi, którzy idą wtedy we własnej grupie. Broń zmienia klasę żołnierza, jak w grze.',
+    armedGroup: 'Fala: {job}',
     parts: { attacker: 'kto atakuje', troops: 'wojsko', spawn: 'gdzie się pojawia', target: 'dokąd idzie' },
   },
   objective: {

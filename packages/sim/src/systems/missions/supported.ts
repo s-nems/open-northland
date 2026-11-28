@@ -120,6 +120,7 @@ export const SUPPORTED_RESULTS = [
   'StopHumanByPlayerId',
   'RemoveHumansNearPos',
   'HealHumansInArea',
+  'EquipHumans',
   'RemoveHPsOfHousesInArea',
   'RemoveHPsOfHousesInAreaX',
   'SetHumanBehaviourFlag',

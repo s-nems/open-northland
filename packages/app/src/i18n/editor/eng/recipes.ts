@@ -152,6 +152,12 @@ export const recipes = {
     shortest:
       'Waves come at most every {time}: an hour of waves of {men} men must fit the units a map holds.',
     tooMany: 'A wave brings at most {max} men.',
+    arming: 'Armament',
+    addArming: 'Give an item',
+    removeArming: 'Take away: {name}',
+    armingNote:
+      'Each item is an “equip group” line right after these men come, who then march in a group of their own. A weapon changes a soldier’s class, as in the game.',
+    armedGroup: 'Wave: {job}',
     parts: { attacker: 'who attacks', troops: 'troops', spawn: 'where they appear', target: 'where they go' },
   },
   objective: {

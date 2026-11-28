@@ -100,6 +100,8 @@ export interface RefusalParams {
   'contentNames.missingHouseLevel': { readonly name: string; readonly level: number; readonly pack?: string };
   /** A placed person holds a good in a slot it does not fill, or one his job may not hold. */
   'contentNames.unfitEquipment': { readonly job: string; readonly good: string };
+  /** A line gives people a good no slot takes. */
+  'contentNames.notEquipment': { readonly good: string };
   'fit.offMap': { readonly hx: number; readonly hy: number };
   'fit.unlistedModuleSeat': OfSeat;
   /** A language of an editor page's text holds more paragraphs than the book sets. */
@@ -157,6 +159,7 @@ const REFUSAL_REASONS: { readonly [Reason in RefusalReason]: true } = {
   'contentNames.missing': true,
   'contentNames.missingHouseLevel': true,
   'contentNames.unfitEquipment': true,
+  'contentNames.notEquipment': true,
   'fit.offMap': true,
   'fit.unlistedModuleSeat': true,
   'fit.pageTextTooLong': true,

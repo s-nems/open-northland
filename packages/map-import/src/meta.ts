@@ -1,6 +1,6 @@
 import {
   addsLastStanding,
-  decodeMissionResult,
+  decodeOriginalResult,
   LANGUAGES,
   MAP_TEXT_LANGUAGES,
   type MapMeta,
@@ -259,7 +259,7 @@ function skirmishEnding(script: MapScript | undefined): MetaDocument['ending']['
   if (first?.kind === 'inhabitants') return first.soldiers ? 'soldiers' : 'inhabitants';
   const names = (verdict: string): boolean =>
     script?.missions.some((mission) =>
-      mission.results.some((line) => decodeMissionResult(line).opcode === verdict),
+      mission.results.some((line) => decodeOriginalResult(line).opcode === verdict),
     ) === true;
   return addsLastStanding(goals, { won: names(WON), failed: names(FAILED) }) ? 'eliminate' : 'ownRules';
 }

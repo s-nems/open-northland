@@ -157,6 +157,12 @@ export const recipes = {
     shortest:
       'Wellen kommen höchstens alle {time}: Eine Stunde Wellen zu {men} Leuten muss in die Einheiten passen, die eine Karte fasst.',
     tooMany: 'Eine Welle bringt höchstens {max} Leute.',
+    arming: 'Armament',
+    addArming: 'Give an item',
+    removeArming: 'Take away: {name}',
+    armingNote:
+      'Each item is an “equip group” line right after these men come, who then march in a group of their own. A weapon changes a soldier’s class, as in the game.',
+    armedGroup: 'Wave: {job}',
     parts: {
       attacker: 'wer angreift',
       troops: 'Truppen',

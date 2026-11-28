@@ -784,6 +784,7 @@ export const rules = {
       RemoveAnimals: 'il gruppo di animali {animals} sparisce dalla mappa',
       ChangeHumanObjectIdInArea:
         "le persone del giocatore {player} nell'area {area} entrano nel gruppo {people}",
+      EquipHumans: 'equip group {people} with: {good}',
       HealHumansInArea: "cura tutti nell'area {area}",
       ClearTribute: 'ritira il tributo {tribute}',
       SetGuiMarker: 'metti il segnalino {marker} nel punto {point}',
@@ -1073,6 +1074,7 @@ export const rules = {
       results: {
         ActivateMission: 'attiva avvia',
         DeactivateMission: 'disattiva ferma',
+        EquipHumans: 'equip arm gear equipment armour weapon potion amulet mead shoes',
         SetHumanX: 'crea guerrieri esercito rinforzi soldati',
         SendHuman: 'marcia attacco vai manda',
         MoveHuman: 'teletrasporto',

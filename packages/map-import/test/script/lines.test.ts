@@ -132,6 +132,8 @@ describe('raw lines', () => {
       'result "SetLandspace" 4 6 "tree pine" 1',
       ['SetLandspace', '4', '6', 'tree pine', '1'],
     ],
+    // A result of our own is no original line: an original script naming it reads it as unknown.
+    ['unknownOpcode', 'result "EquipHumans" 5 "mead"', ['EquipHumans', '5', 'mead']],
     [
       'nameUnresolved',
       'goal "BuildHumans" 0 "no such job" 1 0',

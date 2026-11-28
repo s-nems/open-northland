@@ -9,6 +9,7 @@ import {
 } from './behaviour.js';
 import { allowCampaignMap, playCampaignVideo } from './campaign.js';
 import { setRandomChest } from './chests.js';
+import { equipScriptedHumans } from './equipment.js';
 import {
   addGoodsToAnyStock,
   addGoodsToArea,
@@ -240,6 +241,9 @@ export function executeResult(pass: MissionPass, index: number, result: MissionR
       return;
     case 'HealHumansInArea':
       healHumansInArea(pass, result.point, result.range);
+      return;
+    case 'EquipHumans':
+      equipScriptedHumans(pass, index, result.humanId, result.good);
       return;
     case 'RemoveHPsOfHousesInArea':
     case 'RemoveHPsOfHousesInAreaX':

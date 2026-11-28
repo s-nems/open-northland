@@ -445,6 +445,17 @@ reports `missionUnsupported` once; the same tickets carry them.
 | 101 | `SetMapAreaMarker` | 16, 17, 9, 32, 36 | walk the hexagon ring `range` points out from the point, starting `range` steps north-west of it and turning east, south-east, south-west, west, north-west, north-east with `range` steps a side, and on every `index`th step of each side (the count restarts per side; a range or index of 0 reads as 1) place a kind-3 marker entity, or with the flag clear free the kind-3 markers there (reading). The original draws a kind-3 marker as landscape `player01 work extern 01`, the work flag (reading). Here: the `missionAreaMarkers` event with the ring's points and that landscape among the world's map objects | both | 0 |
 | 102 | `SetMapAreaMarkerMagic` | 16, 17, 9, 32, 36 | as 101 with kind-4 markers, which the original draws as landscapes `fx fire incense`, `fx fire small`, `fx star` and `fx fog waterfall` stacked on the point (reading) | both | 7 |
 
+### Results of our own
+
+Lines no original script holds, which only a map made in the editor writes. They follow the original's
+table (`ENGINE_RESULTS` after `MISSION_RESULTS`, `packages/data/src/missions/opcodes.ts`), so every
+original index stays, and the importer reads the original's table alone: an original line of such a
+name stays raw, and the game would run it as ours (the corpus has none).
+
+| Result | Parameters | Effect | Layer |
+| --- | --- | --- | --- |
+| `EquipHumans` | 10, 6 | give every living member of the group a fresh good in the slot its equip class names, by the rules a person takes goods by: a grown man who is no hero what his trade may wear, a hero only a carried good that works without needs, a woman or a child nothing. The good in that slot goes; a carried good takes the first free place and is lost on a person with none. A weapon is taken up as at a store, so a soldier's class follows it. A good no slot takes acts on nobody and reports `missionResultFailed` | sim |
+
 Chest categories for 51 and 100 are a bitmask (docs): 1 soldiers, 2 tower, 4 catapult, 8 goods,
 16 buildings, 32 empty (places nothing), 64 potions, 128 amulets, 256 wolves, 512 armours, 1024
 lions. The category and reward draws are deterministic simulation RNG draws. Category 4 (chest row 91)

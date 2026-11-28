@@ -804,6 +804,7 @@ export const rules = {
         'в точке {point} появляется животное: {tribe}[, владелец: игрок {player}][, группа: {animals}][, возраст: {job}][, поведение: {behaviour}]',
       RemoveAnimals: 'группа животных {animals} исчезает с карты',
       ChangeHumanObjectIdInArea: 'люди игрока {player} в области {area} попадают в группу {people}',
+      EquipHumans: 'equip group {people} with: {good}',
       HealHumansInArea: 'вылечи всех в области {area}',
       ClearTribute: 'отмени дань {tribute}',
       SetGuiMarker: 'поставь метку {marker} в точке {point}',
@@ -1094,6 +1095,7 @@ export const rules = {
       results: {
         ActivateMission: 'включи включить запусти запустить',
         DeactivateMission: 'выключить остановить',
+        EquipHumans: 'equip arm gear equipment armour weapon potion amulet mead shoes',
         SetHumanX: 'создай создать воин воины войско армия подкрепления солдаты',
         SendHuman: 'марш атака отправь отправить иди идти послать',
         MoveHuman: 'телепорт переместить',

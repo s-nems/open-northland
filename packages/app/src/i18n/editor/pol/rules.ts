@@ -787,6 +787,7 @@ export const rules = {
         'w punkcie {point} pojawia się zwierzę: {tribe}[, właściciel: gracz {player}][, grupa: {animals}][, wiek: {job}][, zachowanie: {behaviour}]',
       RemoveAnimals: 'grupa zwierząt {animals} znika z mapy',
       ChangeHumanObjectIdInArea: 'ludzie gracza {player} w obszarze {area} trafiają do grupy {people}',
+      EquipHumans: 'wyposaż grupę {people} w przedmiot: {good}',
       HealHumansInArea: 'ulecz wszystkich w obszarze {area}',
       ClearTribute: 'wycofaj trybut {tribute}',
       SetGuiMarker: 'postaw znacznik {marker} w punkcie {point}',
@@ -1078,6 +1079,7 @@ export const rules = {
       results: {
         ActivateMission: 'włącz uruchom aktywuj',
         DeactivateMission: 'wyłącz zatrzymaj',
+        EquipHumans: 'wyposaż uzbrój ekwipunek wyposażenie zbroja broń mikstura amulet miód buty',
         SetHumanX: 'stwórz wojownik wojownicy wojsko posiłki żołnierze pojaw',
         SendHuman: 'marsz atak idź wyślij',
         MoveHuman: 'teleport przenieś',

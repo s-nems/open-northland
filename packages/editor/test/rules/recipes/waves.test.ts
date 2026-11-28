@@ -14,6 +14,7 @@ const NAMES = {
   wave: 'Fala',
   first: 'Pierwsza fala',
   numbered: (n: number) => `Fala ${n}`,
+  armed: (job: string) => `Fala: ${job}`,
 };
 const TEN_MINUTES = 600;
 const FIVE_MINUTES = 300;
@@ -63,6 +64,36 @@ describe('„Fale ataków”', () => {
           { op: 'SendHuman', people: group?.id, point: 'p1' },
         ],
       },
+    ]);
+  });
+
+  it("arms a troop's men in a group of their own, right after they come, and marches it with the wave", () => {
+    const { model } = openWithScript(rulesScript());
+    const troops = [
+      { job: 'swordsman', amount: 8, arming: ['armor_chain', 'potion_heal_small', 'potion_heal_small'] },
+      { job: 'archer', amount: 4 },
+    ];
+    const { script } = swapped(model, attackWaves(model, null, { ...WAVES, troops }, NAMES));
+    const [wave, armed] = script.groups.slice(-2);
+    expect([wave?.label, armed?.label]).toEqual(['Fala', 'Fala: swordsman']);
+    const actions = script.folders.at(-1)?.rules[0]?.actions ?? [];
+    // Read back: the goods follow their troop's spawn line, each line naming the troop's own group.
+    const arming = (people: string | undefined) =>
+      actions.flatMap((line) => (line.op === 'EquipHumans' && line.people === people ? [line.good] : []));
+    expect(actions.map((line) => line.op)).toEqual([
+      'SetHumanX',
+      'EquipHumans',
+      'EquipHumans',
+      'EquipHumans',
+      'SetHumanX',
+      'SendHuman',
+      'SendHuman',
+    ]);
+    expect(arming(armed?.id)).toEqual(troops[0]?.arming);
+    expect(arming(wave?.id)).toEqual([]);
+    expect(actions.filter((line) => line.op === 'SendHuman').map((line) => line.people)).toEqual([
+      armed?.id,
+      wave?.id,
     ]);
   });
 

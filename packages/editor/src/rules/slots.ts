@@ -31,6 +31,8 @@ const DENSITY_MAX = MAP_WEATHER_DENSITY_FULL / MISSION_WEATHER_DENSITY_SCALE;
 const MASK_BITS = 32;
 /** The job an animal of `SetAnimal` takes for its age. */
 const AGE_FIELD = { op: 'SetAnimal', field: 'job' } as const;
+/** The good `EquipHumans` gives, which a slot of a person's equipment takes. */
+const EQUIP_FIELD = { op: 'EquipHumans', field: 'good' } as const;
 /** A count a condition waits for starts at one: at 0 the counting goals still need one match. */
 const FIRST_COUNT = 1;
 
@@ -51,15 +53,15 @@ interface NumberPick extends Bounds {
 /**
  * What a slot of a line takes, which says the picker that opens on it: a seat,
  * with the named form of script player 20 it may hold; a civilization beside a seat or an animal
- * species; a content record; a `[GfxHouse]` record with its level; a landscape graphic; a number, a
- * size, a distance in hexes, a time, a tint or a sound id within its bounds; a place or a group of a
+ * species; a content record, or a good a slot of a person's equipment takes; a `[GfxHouse]` record
+ * with its level; a landscape graphic; a number, a size, a distance in hexes, a time, a tint or a sound id within its bounds; a place or a group of a
  * kind; another thing of the map by id; an attitude of `stances`; behaviour or chest traits, the
  * chest's stored signed; an info line of `lines`; a sub-map or a separate map's two numbers.
  */
 export type SlotPick =
   | { readonly kind: 'seat'; readonly form: 'wild' | 'every' | null }
   | { readonly kind: 'tribe' | 'species' | 'age' | 'house' | 'landscape' }
-  | { readonly kind: 'content'; readonly content: 'job' | 'vehicleType' | 'good' | 'houseType' }
+  | { readonly kind: 'content'; readonly content: 'job' | 'vehicleType' | 'good' | 'equipment' | 'houseType' }
   | NumberPick
   | (Bounds & { readonly kind: 'size' | 'range' | 'time' | 'tint' | 'sound' })
   | { readonly kind: 'place'; readonly place: PlaceKind; readonly wholeMap: boolean }
@@ -125,8 +127,11 @@ export function slotPick(slot: SlotLine, name: string): SlotPick {
       return slot.line.op === AGE_FIELD.op && name === AGE_FIELD.field
         ? { kind: 'age' }
         : { kind: 'content', content: 'job' };
-    case 'vehicleType':
     case 'good':
+      return slot.line.op === EQUIP_FIELD.op && name === EQUIP_FIELD.field
+        ? { kind: 'content', content: 'equipment' }
+        : { kind: 'content', content: 'good' };
+    case 'vehicleType':
     case 'houseType':
       return { kind: 'content', content: field.value };
     case 'house':

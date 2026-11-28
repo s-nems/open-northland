@@ -1,7 +1,7 @@
 import {
   type BriefingVoice,
   callbackVoice,
-  decodeMissionResult,
+  decodeOriginalResult,
   type HypertextBlock,
   type Language,
   MAP_TEXT_LANGUAGES,
@@ -45,7 +45,7 @@ export function cutsceneIdsOf(script: Pick<MapScript, 'missions'>): number[] {
   const ids = new Set<number>();
   for (const mission of script.missions) {
     for (const line of mission.results) {
-      const result = decodeMissionResult(line);
+      const result = decodeOriginalResult(line);
       if (result.opcode === 'PlayCutscene' && result.cutscene >= 0) ids.add(result.cutscene);
     }
   }

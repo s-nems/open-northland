@@ -183,6 +183,16 @@ describe('content name stage', () => {
     ]);
   });
 
+  it('refuses a line that gives people a good no slot takes', () => {
+    const actions = [
+      { op: 'EquipHumans', people: 'untagged', good: 'wood' },
+      { op: 'EquipHumans', people: 'untagged', good: 'mead' },
+    ];
+    expect(refusalsOf(draft({ script: scriptWithRules([rule('r1', [], actions)]) }))).toEqual([
+      'contentNames.notEquipment @ script folders.0.rules.0.actions.0.good',
+    ]);
+  });
+
   it('refuses a missing name once, where the map first holds it', () => {
     const raiders = [PERSON, { ...PERSON, id: 'u2', job: 'pirate' }, { ...PERSON, id: 'u3', job: 'pirate' }];
     expect(refused({ units: raiders })).toEqual(['contentNames.missing @ script units.1.job']);

@@ -146,6 +146,12 @@ export const recipes = {
     shortest:
       '攻击波最短每隔 {time} 来一次：一小时内每波 {men} 人的所有攻击波，总人数必须在地图能容纳的单位数之内。',
     tooMany: '每一波最多 {max} 人。',
+    arming: 'Armament',
+    addArming: 'Give an item',
+    removeArming: 'Take away: {name}',
+    armingNote:
+      'Each item is an “equip group” line right after these men come, who then march in a group of their own. A weapon changes a soldier’s class, as in the game.',
+    armedGroup: 'Wave: {job}',
     parts: { attacker: '谁进攻', troops: '部队', spawn: '出现地点', target: '前往地点' },
   },
   objective: {

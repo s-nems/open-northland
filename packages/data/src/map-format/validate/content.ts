@@ -100,13 +100,15 @@ const PERMISSION_NAMES = { job: 'job', house: 'houseType', good: 'good' } as con
 >;
 /** The field of a line that picks the building on a `house` field's chain. */
 const HOUSE_LEVEL_FIELD = 'level';
+/** The line that gives people a good, which must be one a slot takes. */
+const EQUIPPING = { op: 'EquipHumans', field: 'good' } as const;
 /** `onHouseInRange` takes this in place of a house type. */
 const ANY_HOUSE_TYPE = 'any';
 
 /**
  * Stage 7: every content name the documents hold is one the running data pack has. Each missing name
  * is refused once, at the first place that holds it. A placed person's goods each fill their slot and
- * are ones his job may hold.
+ * are ones his job may hold, and a line that gives people a good gives one a slot takes.
  */
 export function contentNameRefusals(
   map: MapDocuments,
@@ -215,6 +217,9 @@ export function contentNameRefusals(
       name([...path, 'name'], PERMISSION_NAMES[permission.kind], permission.name);
     }
     forEachRuleLine(script, ({ path, line, fields }) => {
+      const good = line.op === EQUIPPING.op ? storedIn(line, EQUIPPING.field) : undefined;
+      if (typeof good === 'string' && index.goods.has(good) && !index.equipSlots.has(good))
+        refusals.push(refusal('contentNames.notEquipment', at, [...path, EQUIPPING.field], { good }));
       for (const field of fields) {
         const value = storedIn(line, field.name);
         if (typeof value !== 'string') continue;
