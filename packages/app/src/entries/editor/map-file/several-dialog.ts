@@ -66,7 +66,7 @@ export function showSeveralLoaded(deps: SeveralLoadedDeps): void {
       write(name, map.folder);
       lines.push(
         map.kind === 'notStored'
-          ? importFailureText(map.failure, words.mapFile, deps.tag)
+          ? importFailureText(map.failure, words.mapFile)
           : messages().mapCatalogue.localImport.decode,
       );
     }

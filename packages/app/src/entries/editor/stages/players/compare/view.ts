@@ -10,7 +10,7 @@ import {
 } from '@open-northland/editor/players';
 import { GLYPH } from '../../../../../hud/dom/icons.js';
 import { button, element, setHidden, setTip, write } from '../../../../../hud/dom/parts/dom.js';
-import { bcp47Tag, formatMessage, pluralForm } from '../../../../../i18n/index.js';
+import { bcp47Tag, formatMessage, formatNumber, pluralForm } from '../../../../../i18n/index.js';
 import { focusedKey, focusKey, KEY_ATTRIBUTE } from '../../../shell/control-key.js';
 import type { PaneState } from '../../../shell/layout.js';
 import type { PlayersContext } from '../context.js';
@@ -92,7 +92,6 @@ export function createCompareView(deps: CompareViewDeps): CompareView {
   const { ctx } = deps;
   const own = ctx.words.players.compare;
   const tag = bcp47Tag();
-  const numbers = new Intl.NumberFormat(tag);
   const root = element('section', 'editor-compare');
   root.tabIndex = -1;
 
@@ -142,7 +141,7 @@ export function createCompareView(deps: CompareViewDeps): CompareView {
   body.append(empty, table, note);
   root.append(head, body);
 
-  const amount = (value: number): string => numbers.format(value);
+  const amount = (value: number): string => formatNumber(value);
   const counted = (forms: typeof own.hexes, count: number): string =>
     formatMessage(pluralForm(count, forms, tag), { count: amount(count) });
 

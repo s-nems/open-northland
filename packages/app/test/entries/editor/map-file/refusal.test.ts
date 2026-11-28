@@ -9,7 +9,7 @@ beforeAll(async () => {
 });
 
 it('says what is wrong with the file, the map’s documents as the game lists them, or the room it lacked', () => {
-  const said = (failure: Parameters<typeof importFailureText>[0]) => importFailureText(failure, words, 'pl');
+  const said = (failure: Parameters<typeof importFailureText>[0]) => importFailureText(failure, words);
   expect(said({ kind: 'zip', refusal: 'tooLarge' })).toMatch(
     /^Plik jest większy niż największa mapa \(\d+,?\d* MiB\)\.$/,
   );

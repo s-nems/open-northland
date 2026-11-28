@@ -54,10 +54,10 @@ describe('the save state as the author reads it', () => {
   });
 
   it('names what a full store ran out of, with the size the map needs', () => {
-    expect(saveCause({ kind: 'full', where: 'browser', needs: 1.26 * MIB }, words, TAG)).toBe(
+    expect(saveCause({ kind: 'full', where: 'browser', needs: 1.26 * MIB }, words)).toBe(
       'Za mało miejsca w przeglądarce na tę mapę (1,3 MiB).',
     );
-    expect(saveCause({ kind: 'full', where: 'disk', needs: 1000 }, words, TAG)).toBe(
+    expect(saveCause({ kind: 'full', where: 'disk', needs: 1000 }, words)).toBe(
       'Za mało miejsca na dysku na tę mapę (0,1 MiB).',
     );
   });

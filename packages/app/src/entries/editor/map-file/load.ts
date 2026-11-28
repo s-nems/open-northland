@@ -189,7 +189,7 @@ export function createMapFileLoad(deps: MapFileLoadDeps): MapFileLoad {
       deps.loaded(outcome.map);
     } else if (outcome.failure.kind === 'zip' && outcome.failure.refusal === 'noMap')
       refuse(input, own.refusal.noOriginalMap);
-    else refuse(input, importFailureText(outcome.failure, own, tag));
+    else refuse(input, importFailureText(outcome.failure, own));
   }
 
   /** Several maps of one file or folder: the owner shows those the library took, and their summary
@@ -271,7 +271,7 @@ export function createMapFileLoad(deps: MapFileLoadDeps): MapFileLoad {
         say(formatMessage(own.cancelled, { file: picked.name }), false);
         return;
       case 'notStored':
-        refuse(picked, importFailureText(result.failure, own, tag));
+        refuse(picked, importFailureText(result.failure, own));
     }
   }
 

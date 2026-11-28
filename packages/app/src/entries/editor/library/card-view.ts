@@ -93,7 +93,7 @@ export function mapCardElement(
       ? [formatMessage(pluralForm(card.players, words.players, tag), { count: card.players })]
       : []),
     dated(card.savedAt, text),
-    formatMessage(words.size, { size: mibText(card.bytes, tag) }),
+    formatMessage(words.size, { size: mibText(card.bytes) }),
   ];
   root.append(heading(card.name, words), line('editor-card__line', facts.join(' · ')));
   if (card.copyOf !== null)

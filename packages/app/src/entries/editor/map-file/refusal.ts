@@ -48,22 +48,18 @@ export function missingFileText(
 
 /** Why the library took no map from a file, in one plain sentence: what is wrong with the file, as the
  *  game's lists say it of a map's documents, or that the store had no room. */
-export function importFailureText(
-  failure: ImportFailure,
-  words: EditorMessages['mapFile'],
-  tag: string,
-): string {
+export function importFailureText(failure: ImportFailure, words: EditorMessages['mapFile']): string {
   switch (failure.kind) {
     case 'zip':
       return failure.refusal === 'tooLarge'
-        ? formatMessage(words.refusal.tooLarge, { size: mibText(MAX_MAP_ZIP_BYTES, tag) })
+        ? formatMessage(words.refusal.tooLarge, { size: mibText(MAX_MAP_ZIP_BYTES) })
         : words.refusal[failure.refusal];
     case 'unreadable':
       return refusalText(failure.stage);
     case 'assets':
       return words.refusal.assets;
     case 'full':
-      return formatMessage(words.refusal.full, { needs: mibText(failure.needs, tag) });
+      return formatMessage(words.refusal.full, { needs: mibText(failure.needs) });
     case 'failed':
       return words.refusal.failed;
   }

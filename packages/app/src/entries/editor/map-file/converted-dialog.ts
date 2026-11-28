@@ -42,11 +42,11 @@ export function wholeConversionText(
 }
 
 /** One sentence of what the conversion changed. */
-function changeText(change: ConversionChange, words: EditorMessages, tag: string): string {
+function changeText(change: ConversionChange, words: EditorMessages): string {
   const own = words.mapFile.converted;
   switch (change.kind) {
     case 'recordings':
-      return formatMessage(own.recordings, { count: change.count, size: mibText(change.bytes, tag) });
+      return formatMessage(own.recordings, { count: change.count, size: mibText(change.bytes) });
     case 'roads':
       return own.roads;
     case 'neverHolds':
@@ -116,7 +116,7 @@ export function openConvertedDialog(deps: ConvertedDialogDeps): void {
     ),
     ...section(
       own.changed,
-      note.notes.changed.map((change) => changeText(change, words, deps.tag)),
+      note.notes.changed.map((change) => changeText(change, words)),
     ),
   );
   const foot = element('div', 'editor-dialog__foot');

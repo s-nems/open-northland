@@ -197,7 +197,7 @@ export function createLibrary(deps: LibraryDeps): Library {
     else if (outcome.failure.kind === 'changed' || outcome.failure.kind === 'removed')
       toast(own.toast.changed);
     else if (outcome.failure.kind === 'full')
-      toast(formatMessage(own.copyFailed.full, { needs: mibText(outcome.failure.needs, tag) }));
+      toast(formatMessage(own.copyFailed.full, { needs: mibText(outcome.failure.needs) }));
     else toast(outcome.failure.kind === 'unreadable' ? own.copyFailed.unreadable : own.copyFailed.failed);
     await refresh();
     if (outcome.copied) focusCard(outcome.mapId);

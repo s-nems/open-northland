@@ -230,7 +230,7 @@ export function createSaveState(deps: SaveStateDeps): SaveState {
     const leave = words.leave;
     const dialog = ask({
       title: words.leave.title,
-      ...(failure === null ? {} : { subtitle: saveCause(failure, words, tag) }),
+      ...(failure === null ? {} : { subtitle: saveCause(failure, words) }),
       width: DIALOG_WIDTH,
       closeLabel: messages().hud.shell.close,
       scale: deps.scale(),

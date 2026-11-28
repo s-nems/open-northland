@@ -1,5 +1,5 @@
 import type { EditorMessages } from '../../../i18n/editor/index.js';
-import { formatMessage, pluralForm } from '../../../i18n/index.js';
+import { formatMessage, formatNumber, pluralForm } from '../../../i18n/index.js';
 import type { CopyOf } from '../save/open.js';
 import type { SaveFailure } from '../save/protocol.js';
 import type { MapSaver } from '../save/saver.js';
@@ -40,10 +40,12 @@ const BYTES_PER_MIB = 1024 * 1024;
 /** The least size a cause names, so a small map never reads as needing nothing. */
 const LEAST_MIB = 0.1;
 
-/** `bytes` in MiB as `tag`'s language writes a number, to one decimal place. */
-export function mibText(bytes: number, tag: string): string {
-  const value = Math.max(LEAST_MIB, bytes / BYTES_PER_MIB);
-  return new Intl.NumberFormat(tag, { maximumFractionDigits: 1 }).format(value);
+/** Digits a size in MiB shows after the decimal point. */
+const MIB_DIGITS = 1;
+
+/** `bytes` in MiB as the reader's language writes a number, to one decimal place. */
+export function mibText(bytes: number): string {
+  return formatNumber(Math.max(LEAST_MIB, bytes / BYTES_PER_MIB), MIB_DIGITS);
 }
 
 /** The instant `at` in the author's own time: the hour of a save made today, with its date otherwise. */
@@ -57,10 +59,10 @@ export function saveTime(at: string, tag: string, now: Date = new Date()): strin
 }
 
 /** Why a save was refused, in the author's words (UI.md "„Nie zapisano”"). */
-export function saveCause(failure: SaveFailure, words: SaveWords, tag: string): string {
+export function saveCause(failure: SaveFailure, words: SaveWords): string {
   switch (failure.kind) {
     case 'full':
-      return formatMessage(words.cause[failure.where], { needs: mibText(failure.needs, tag) });
+      return formatMessage(words.cause[failure.where], { needs: mibText(failure.needs) });
     case 'changed':
       return words.cause.changed;
     case 'removed':
@@ -126,7 +128,7 @@ export function saveView(
       label,
       tip,
       lines: [
-        saveCause(failure, words, tag),
+        saveCause(failure, words),
         // The store holds another's version of a map saved elsewhere, and none of a removed one.
         ...(failure.kind === 'changed' || failure.kind === 'removed'
           ? []

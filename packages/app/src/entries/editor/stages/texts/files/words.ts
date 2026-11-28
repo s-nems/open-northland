@@ -8,7 +8,7 @@ import {
 import type { AssetRefusal, AssetUse } from '@open-northland/editor/assets';
 import { MAX_RECORDING_SAMPLE_RATE } from '@open-northland/map-import/recording';
 import type { EditorMessages } from '../../../../../i18n/editor/index.js';
-import { formatMessage } from '../../../../../i18n/index.js';
+import { formatMessage, formatNumber } from '../../../../../i18n/index.js';
 import { shownMapText } from '../../../shell/map-text.js';
 import type { ConvertedUpload, UploadRefusal } from '../../../uploads/protocol.js';
 
@@ -38,15 +38,13 @@ export interface FileNaming {
   readonly number: number;
 }
 
-const decimal = (value: number, tag: string, digits: number) =>
-  new Intl.NumberFormat(tag, { minimumFractionDigits: digits, maximumFractionDigits: digits }).format(value);
+const decimal = (value: number, digits: number) => formatNumber(value, digits, digits);
 /** At most one decimal, none for a whole number: 44,1 and 96. */
-const shortDecimal = (value: number, tag: string) =>
-  new Intl.NumberFormat(tag, { maximumFractionDigits: 1 }).format(value);
+const shortDecimal = (value: number) => formatNumber(value, 1);
 
 /** Bytes in MiB with one decimal (UI.md „Pliki: 3,7 z 24,0 MiB”). */
-export function mib(bytes: number, tag: string): string {
-  return decimal(bytes / MIB, tag, 1);
+export function mib(bytes: number): string {
+  return decimal(bytes / MIB, 1);
 }
 
 /** Below this the budget shows KiB, which a tenth of a MiB would round to nothing. */
@@ -55,21 +53,21 @@ const BUDGET_KIB_BELOW = MIB / 10;
 /** The bytes the map's files hold, as the budget line shows them: KiB under a tenth of a MiB. */
 export function budgetSize(bytes: number, context: FileWordsContext): string {
   if (bytes > 0 && bytes < BUDGET_KIB_BELOW) return fileSize(bytes, context);
-  return formatMessage(context.words.size.mib, { size: mib(bytes, context.localeTag) });
+  return formatMessage(context.words.size.mib, { size: mib(bytes) });
 }
 
 /** One file's size: whole KiB under a MiB, else MiB with one decimal. */
-export function fileSize(bytes: number, { words, localeTag }: FileWordsContext): string {
+export function fileSize(bytes: number, { words }: FileWordsContext): string {
   if (bytes < MIB)
     return formatMessage(words.size.kib, {
-      size: decimal(Math.max(1, Math.ceil(bytes / KIB)), localeTag, 0),
+      size: decimal(Math.max(1, Math.ceil(bytes / KIB)), 0),
     });
-  return formatMessage(words.size.mib, { size: mib(bytes, localeTag) });
+  return formatMessage(words.size.mib, { size: mib(bytes) });
 }
 
 /** The most minutes a recording holds, cut to one decimal (UI.md „około 6,5 minuty”). */
-export function recordingMinutes(tag: string): string {
-  return decimal(Math.floor((MAX_RECORDING_SECONDS / SECONDS_PER_MINUTE) * 10) / 10, tag, 1);
+export function recordingMinutes(): string {
+  return decimal(Math.floor((MAX_RECORDING_SECONDS / SECONDS_PER_MINUTE) * 10) / 10, 1);
 }
 
 /**
@@ -156,8 +154,7 @@ export function refusalText(
   slot: Asset['type'] | null,
 ): string {
   const { refusals } = context.words;
-  const tag = context.localeTag;
-  const mibOf = (bytes: number) => formatMessage(context.words.size.mib, { size: mib(bytes, tag) });
+  const mibOf = (bytes: number) => formatMessage(context.words.size.mib, { size: mib(bytes) });
   switch (refusal.kind) {
     case 'empty':
       return formatMessage(refusals.empty, { name });
@@ -185,7 +182,7 @@ export function refusalText(
         name,
         width: refusal.width,
         height: refusal.height,
-        max: decimal(refusal.max / PIXELS_PER_MEGAPIXEL, tag, 0),
+        max: decimal(refusal.max / PIXELS_PER_MEGAPIXEL, 0),
       });
     case 'recording':
       return recordingRefusalText(name, refusal.refusal, context);
@@ -198,7 +195,7 @@ export function refusalText(
           name,
           size: fileSize(refusal.bytes, context),
           max: fileSize(refusal.max, context),
-          minutes: recordingMinutes(tag),
+          minutes: recordingMinutes(),
         },
       );
     case 'budget':
@@ -228,7 +225,6 @@ function recordingRefusalText(
   context: FileWordsContext,
 ): string {
   const { refusals } = context.words;
-  const tag = context.localeTag;
   switch (refusal.kind) {
     case 'silent':
       return formatMessage(refusals.silent, { name });
@@ -237,8 +233,8 @@ function recordingRefusalText(
     case 'rate':
       return formatMessage(refusals.rate, {
         name,
-        rate: shortDecimal(refusal.sampleRate / HZ_PER_KHZ, tag),
-        max: shortDecimal(MAX_RECORDING_SAMPLE_RATE / HZ_PER_KHZ, tag),
+        rate: shortDecimal(refusal.sampleRate / HZ_PER_KHZ),
+        max: shortDecimal(MAX_RECORDING_SAMPLE_RATE / HZ_PER_KHZ),
       });
     case 'long': {
       const whole = Math.ceil(refusal.seconds);
@@ -246,7 +242,7 @@ function recordingRefusalText(
         minutes: Math.floor(whole / SECONDS_PER_MINUTE),
         seconds: whole % SECONDS_PER_MINUTE,
       });
-      return formatMessage(refusals.long, { name, length, minutes: recordingMinutes(tag) });
+      return formatMessage(refusals.long, { name, length, minutes: recordingMinutes() });
     }
   }
 }

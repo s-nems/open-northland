@@ -432,14 +432,14 @@ export function createFilesTab(context: () => FileWordsContext, events: FilesTab
       caps.replaceChildren(
         line(
           formatMessage(words.caps.picture, {
-            size: mib(view.caps.picture, localeTag),
+            size: mib(view.caps.picture),
             side: view.caps.side,
           }),
         ),
         line(
           formatMessage(words.caps.recording, {
-            size: mib(view.caps.recording, localeTag),
-            minutes: recordingMinutes(localeTag),
+            size: mib(view.caps.recording),
+            minutes: recordingMinutes(),
           }),
         ),
         line(words.caps.minimap),
