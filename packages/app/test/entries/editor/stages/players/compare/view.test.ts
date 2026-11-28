@@ -3,7 +3,7 @@
 import { HALF_CELLS_PER_CELL } from '@open-northland/data';
 import { decodedTerrainOf, type MapModel } from '@open-northland/editor/model';
 import type { ObjectMeasure } from '@open-northland/editor/players';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { seatRow } from '../../../../../../../editor/test/fixtures/players.js';
 import { openGround, uniformGround } from '../../../../../../../editor/test/support/ground.js';
 import {
@@ -16,25 +16,6 @@ import {
 } from '../../../../../support/players-stage.js';
 
 usePlayersStageDom();
-
-/** How many times a walk let go of its scratch. */
-const released = vi.hoisted(() => ({ count: 0 }));
-vi.mock('@open-northland/editor/players', async (importOriginal) => {
-  const players = await importOriginal<typeof import('@open-northland/editor/players')>();
-  return {
-    ...players,
-    createWalkFlood() {
-      const flood = players.createWalkFlood();
-      return {
-        nearest: flood.nearest,
-        release() {
-          released.count++;
-          flood.release();
-        },
-      };
-    },
-  };
-});
 
 const person = (id: string, seat: number, hx: number) => ({
   id,
@@ -159,16 +140,31 @@ describe('„Porównanie startów”', () => {
     expect(armed.current?.purpose).toBe('Postaw start: gracz 2 (żółty). Kliknij miejsce na mapie.');
   });
 
-  it('lets go of the walks’ scratch when it closes and when the stage hides', async () => {
-    const { stage } = await openPlayersStage(FIELDS, 'skirmish');
-    const before = released.count;
+  it('lets go of what it measured when it closes and when the stage hides, and measures anew', async () => {
+    // Each measurement reads the deposit round seat 0's start through the stage's object measure.
+    let reads = 0;
+    const counting: ObjectMeasure = (name, level) => {
+      reads += 1;
+      return deposits(name, level);
+    };
+    const { model, stage } = await openPlayersStage(FIELDS, 'skirmish', {
+      terrain: MEADOW,
+      objectMeasure: counting,
+    });
+    placeDeposit(model, 'clay', 98, 100, 30);
     click(control('roster.compare') as Element);
     await drawn();
+    const measured = reads;
+    expect(measured).toBeGreaterThan(0);
+    // Drawn again over the same map, it keeps what it measured.
+    stage.opened();
+    expect(reads).toBe(measured);
     click(control('compare.back') as Element);
-    expect(released.count).toBe(before + 1);
     click(control('roster.compare') as Element);
     await drawn();
+    expect(reads).toBe(measured * 2);
     stage.left();
-    expect(released.count).toBe(before + 2);
+    stage.opened();
+    expect(reads).toBe(measured * 3);
   });
 });
