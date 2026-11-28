@@ -88,6 +88,9 @@ export const chtSurfaces = {
       tutorialStep: '第 {step} 課',
       narrated: '語音簡報：{languages}',
       source: '來源：{game}',
+      author: '作者：{author}',
+      modeTag: '遊戲類型：{mode}',
+      modeTags: '遊戲類型：{modes}',
       originalGames: { asgard: '仙宮之門', northland: '北國風雲', wonder: '第八世界奇跡' },
       narratedLanguageNames: {
         pol: '波蘭語',

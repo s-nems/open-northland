@@ -87,6 +87,9 @@ export const plSurfaces = {
       tutorialStep: 'lekcja {step}',
       narrated: 'Odprawa z narratorem: {languages}',
       source: 'Źródło: {game}',
+      author: 'Autor: {author}',
+      modeTag: 'Rodzaj gry: {mode}',
+      modeTags: 'Rodzaje gry: {modes}',
       originalGames: { asgard: 'Bramy Asgardu', northland: 'Wyprawa na Północ', wonder: 'Ósmy Cud Świata' },
       narratedLanguageNames: {
         pol: 'polski',

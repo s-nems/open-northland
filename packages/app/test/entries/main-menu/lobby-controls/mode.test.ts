@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, onTestFinished } from 'vitest';
-import { mapModeControls } from '../../../../src/entries/main-menu/lobby-controls/mode.js';
+import { mapModePanel } from '../../../../src/entries/main-menu/lobby-controls/mode.js';
 import { type MapSelectItem, mapItem } from '../../../../src/entries/main-menu/map-select/model.js';
 import { messages } from '../../../../src/i18n/index.js';
 import { TINY_FINGERPRINT } from '../../../support/catalog-maps.js';
@@ -44,7 +44,7 @@ function pick(row: HTMLElement, label: string): void {
   option?.click();
 }
 
-describe('mapModeControls', () => {
+describe('mapModePanel', () => {
   beforeEach(() => {
     const proto = HTMLElement.prototype as { showPopover?: () => void; hidePopover?: () => void };
     proto.showPopover = () => {};
@@ -55,32 +55,31 @@ describe('mapModeControls', () => {
     });
   });
 
-  it('lists the modes in a dropdown led by the base as the original, starting on the current one', () => {
+  it('lists the modes led by the base as the original, its tip the chosen description', () => {
     const original = messages().mainMenu.lobby.mapModeOriginal;
     const changes: (string | null)[] = [];
     const base = { ...item('fortress'), modes: [RAGNAROK, SIEGE] };
-    const [row] = mapModeControls(base, SIEGE, (next) => changes.push(next?.id ?? null));
-    if (row === undefined) throw new Error('expected a dropdown');
-    expect(choiceLabels(row)).toEqual([original, 'Ragnarök', 'Siege']);
-    expect(row.dataset.tip).toBe('Longer.');
-    pick(row, 'Ragnarök');
-    pick(row, original);
+    const panel = mapModePanel(base, SIEGE, (next) => changes.push(next?.id ?? null));
+    if (panel === null) throw new Error('expected a panel');
+    expect(choiceLabels(panel)).toEqual([original, 'Ragnarök', 'Siege']);
+    expect(panel.dataset.tip).toBe('Longer.');
+    pick(panel, 'Ragnarök');
+    expect(panel.dataset.tip).toBe('Harder.');
+    pick(panel, original);
     expect(changes).toEqual([RAGNAROK.id, null]);
-    expect(row.dataset.tip).toBeUndefined();
+    expect(panel.dataset.tip).toBeUndefined();
   });
 
-  it('names the base by its own rules in the dropdown, even beside a single mode', () => {
+  it('names the base by its own rules, even beside a single mode', () => {
     const base = { ...item('island', { name: 'Military', detail: 'Last tribe wins.' }), modes: [SIEGE] };
-    const [row] = mapModeControls(base, null, () => undefined);
-    if (row === undefined) throw new Error('expected a dropdown');
-    expect(choiceLabels(row)).toEqual(['Military', 'Siege']);
-    expect(row.dataset.tip).toBe('Last tribe wins.');
+    const panel = mapModePanel(base, null, () => undefined);
+    if (panel === null) throw new Error('expected a panel');
+    expect(choiceLabels(panel)).toEqual(['Military', 'Siege']);
+    expect(panel.dataset.tip).toBe('Last tribe wins.');
   });
 
-  it('shows nothing for a map without modes', () => {
-    expect(mapModeControls(item('valley'), null, () => undefined)).toEqual([]);
-    expect(mapModeControls(item('valley', { name: 'Military', detail: 'x' }), null, () => undefined)).toEqual(
-      [],
-    );
+  it('offers nothing for a map without modes', () => {
+    expect(mapModePanel(item('valley'), null, () => undefined)).toBeNull();
+    expect(mapModePanel(item('valley', { name: 'Military', detail: 'x' }), null, () => undefined)).toBeNull();
   });
 });

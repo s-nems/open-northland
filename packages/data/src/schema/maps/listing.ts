@@ -64,6 +64,7 @@ export const MapsIndexEntry = z.strictObject({
   multiplayerOnly: z.literal(true).optional(),
   mode: MapMeta.shape.mode,
   game: MapMeta.shape.game,
+  author: MapMeta.shape.author,
   roomDefaults: MapMeta.shape.roomDefaults,
 });
 export type MapsIndexEntry = z.infer<typeof MapsIndexEntry>;

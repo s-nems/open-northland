@@ -106,6 +106,9 @@ export const deSurfaces = {
       tutorialStep: 'Lektion {step}',
       narrated: 'Briefing mit Erzähler: {languages}',
       source: 'Quelle: {game}',
+      author: 'Autor: {author}',
+      modeTag: 'Spieltyp: {mode}',
+      modeTags: 'Spieltypen: {modes}',
       originalGames: {
         asgard: 'Die Tore Asgards',
         northland: 'Reise nach Nordland',

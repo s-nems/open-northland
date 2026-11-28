@@ -2,6 +2,7 @@ export {
   MAP_ADDITIONS_FILE,
   MAP_ADDITIONS_VERSION,
   MapAdditionsFile,
+  MapAuthor,
   MapObject,
   MapObjectEdit,
   MapRoomDefaults,

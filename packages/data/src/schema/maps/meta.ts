@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { MapRoomDefaults, OriginalGame } from '../../map-modules/additions.js';
+import { MapAuthor, MapRoomDefaults, OriginalGame } from '../../map-modules/additions.js';
 import { MapProvenance } from './provenance.js';
 import { MapText } from './strings.js';
 
@@ -55,6 +55,8 @@ export const MapMeta = z.object({
   mode: MapMode.optional(),
   /** The original game the map ships with (`opennorthland.json`). */
   game: OriginalGame.optional(),
+  /** Who made the map (`opennorthland.json`). */
+  author: MapAuthor.optional(),
   /** The room settings a lobby starts at when the map is chosen. */
   roomDefaults: MapRoomDefaults.optional(),
 });

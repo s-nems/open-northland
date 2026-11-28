@@ -362,7 +362,7 @@
 }
 
 .main-menu__seg:has(> .main-menu__tip-host[data-tip]:hover),
-.main-menu__seg:has(> .main-menu__tip-host[data-tip]:focus-within) {
+.main-menu__seg:has(> .main-menu__tip-host[data-tip]:is(:focus-visible, :has(:focus-visible))) {
   z-index: 1;
 }
 
@@ -541,14 +541,15 @@
 
 /* Styled hover/focus tooltip under a host carrying `data-tip`; the raised host lifts over its
    siblings so the bubble never hides behind the next control. --tip-delay is the host's hover
-   grace before the bubble fades in. */
+   grace before the bubble fades in. Focus shows it only from the keyboard: a click leaves the focus
+   on the control, and the bubble would outstay the pointer. */
 .main-menu__tip-host {
   --tip-delay: 150ms;
   position: relative;
 }
 
 .main-menu__tip-host[data-tip]:hover,
-.main-menu__tip-host[data-tip]:focus-within {
+.main-menu__tip-host[data-tip]:is(:focus-visible, :has(:focus-visible)) {
   z-index: 1;
 }
 
@@ -571,7 +572,7 @@
 }
 
 .main-menu__tip-host[data-tip]:hover::after,
-.main-menu__tip-host[data-tip]:focus-within::after {
+.main-menu__tip-host[data-tip]:is(:focus-visible, :has(:focus-visible))::after {
   opacity: 1;
   transition-delay: var(--tip-delay);
 }
@@ -583,7 +584,9 @@
 
 /* A choice with its own tip speaks for itself; the row's tip then stays hidden. */
 .main-menu__tip-host[data-tip]:has(.main-menu__tip-host[data-tip]:hover)::after,
-.main-menu__tip-host[data-tip]:has(.main-menu__tip-host[data-tip]:focus-within)::after {
+.main-menu__tip-host[data-tip]:has(
+  .main-menu__tip-host[data-tip]:is(:focus-visible, :has(:focus-visible))
+)::after {
   opacity: 0;
   transition-delay: 0s;
 }
@@ -698,4 +701,45 @@
   flex-wrap: wrap;
   justify-content: flex-end;
   gap: calc(var(--u) * 14);
+}
+
+/* The game type panel (lobby-controls/mode.ts): the one setting that decides what the match is, so it
+   stands apart from the other settings in the accent, its dropdown full width; the chosen type's
+   description is its hover tip. */
+.main-menu__mode-panel {
+  display: flex;
+  flex-direction: column;
+  padding: calc(var(--u) * 18) calc(var(--u) * 24) calc(var(--u) * 20);
+  border: 2px solid rgb(var(--accent-rgb) / 0.6);
+  border-radius: 8px;
+  background: linear-gradient(180deg, rgb(var(--accent-rgb) / 0.16), rgb(var(--accent-rgb) / 0.06));
+  box-shadow: 0 0 calc(var(--u) * 18) rgb(var(--accent-rgb) / 0.12);
+}
+
+.main-menu__mode-panel[data-tip]::after {
+  max-width: 100%;
+}
+
+.main-menu__mode-panel-row {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: calc(var(--u) * 10);
+}
+
+.main-menu__mode-panel-title {
+  font: 700 calc(var(--u) * 20) / 1 var(--font-body);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--accent-bright);
+}
+
+.main-menu__mode-panel .main-menu__dropdown-btn {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  padding-top: calc(var(--u) * 10);
+  padding-bottom: calc(var(--u) * 10);
+  border-color: rgb(var(--accent-rgb) / 0.6);
+  font: 700 calc(var(--u) * 26) / 1.1 var(--font-body);
 }

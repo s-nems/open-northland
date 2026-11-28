@@ -23,8 +23,18 @@ export interface MapsIndexSource {
 
 /** One map's `maps-index.json` row, the menu's view of it without loading the map. */
 export function mapsIndexEntry(map: MapsIndexSource): MapsIndexEntry {
-  const { provenance, campaign, name, description, mapTypes, multiplayerOnly, mode, game, roomDefaults } =
-    map.meta;
+  const {
+    provenance,
+    campaign,
+    name,
+    description,
+    mapTypes,
+    multiplayerOnly,
+    mode,
+    game,
+    author,
+    roomDefaults,
+  } = map.meta;
   const players = map.script === undefined ? [] : mapLobbySlots(map.script);
   const relations = map.script === undefined ? [] : mapSeatRelations(map.script);
   return {
@@ -44,6 +54,7 @@ export function mapsIndexEntry(map: MapsIndexSource): MapsIndexEntry {
     ...(multiplayerOnly === true ? { multiplayerOnly: true } : {}),
     ...(mode === undefined ? {} : { mode }),
     ...(game === undefined ? {} : { game }),
+    ...(author === undefined ? {} : { author }),
     ...(roomDefaults === undefined ? {} : { roomDefaults }),
   };
 }

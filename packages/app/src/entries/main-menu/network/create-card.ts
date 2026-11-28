@@ -8,7 +8,7 @@ import { browserSaveStore } from '../../../view/runtime/save-load/store-browser.
 import { worldNameIndex } from '../../../view/runtime/save-load/world-names.js';
 import { segControl } from '../../../view/settings/controls.js';
 import { node } from '../dom.js';
-import { mapModeControls } from '../lobby-controls/mode.js';
+import { mapModePanel } from '../lobby-controls/mode.js';
 import { metaLine, paintMapThumb } from '../map-select/card.js';
 import type { MapSelectItem } from '../map-select/model.js';
 import { button, field } from './parts.js';
@@ -171,14 +171,14 @@ export function createRoomCard(options: CreateCardOptions) {
       chosen = item;
       mapsEmpty = item === null;
       chosenMode = null;
-      modeField.replaceChildren(
-        ...(item === null
-          ? []
-          : mapModeControls(item, chosenMode, (next) => {
+      const panel =
+        item === null
+          ? null
+          : mapModePanel(item, chosenMode, (next) => {
               chosenMode = next;
               mapPick.meta.textContent = metaLine(next ?? item);
-            })),
-      );
+            });
+      modeField.replaceChildren(...(panel === null ? [] : [panel]));
       mapPick.name.textContent = item?.title ?? copy.noMaps;
       mapPick.meta.textContent = item === null ? '' : metaLine(item);
       if (item === null) mapPick.thumb.replaceChildren();

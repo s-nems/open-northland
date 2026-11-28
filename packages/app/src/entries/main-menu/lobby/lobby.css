@@ -533,6 +533,42 @@
   min-width: calc(var(--u) * 170);
 }
 
+/* On the settings card the game type leads as its own accented band, the caption beside the
+   dropdown like the other rows. */
+.main-menu__lobby-card > .main-menu__mode-panel {
+  margin: 0 calc(var(--u) * -10);
+  padding: calc(var(--u) * 12) calc(var(--u) * 14);
+  border-width: 1px;
+  box-shadow: none;
+}
+
+.main-menu__lobby-card > .main-menu__mode-panel .main-menu__mode-panel-row {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: calc(var(--u) * 20);
+}
+
+.main-menu__lobby-card > .main-menu__mode-panel .main-menu__dropdown-btn {
+  width: auto;
+  min-width: calc(var(--u) * 230);
+  padding-top: calc(var(--u) * 6);
+  padding-bottom: calc(var(--u) * 6);
+  font-size: calc(var(--u) * 24);
+}
+
+.main-menu__lobby-card > .main-menu__mode-panel .main-menu__mode-panel-title {
+  font: 700 calc(var(--u) * 24) / 1 var(--font-body);
+  letter-spacing: normal;
+  text-transform: none;
+  white-space: nowrap;
+}
+
+/* The panel on the settings card below names the game type, so the map card leaves its tag out. */
+.main-menu__lobby-side.has-mode-panel .main-menu__map-mode-tag {
+  display: none;
+}
+
 .main-menu__lobby-start {
   width: 100%;
   box-sizing: border-box;

@@ -103,6 +103,9 @@ export const itSurfaces = {
       tutorialStep: 'lezione {step}',
       narrated: 'Briefing narrato: {languages}',
       source: 'Fonte: {game}',
+      author: 'Autore: {author}',
+      modeTag: 'Tipo di partita: {mode}',
+      modeTags: 'Tipi di partita: {modes}',
       originalGames: {
         asgard: 'Le porte di Asgard',
         northland: 'Northland',

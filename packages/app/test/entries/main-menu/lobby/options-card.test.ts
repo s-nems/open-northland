@@ -91,14 +91,14 @@ describe('lobbyOptionsCard', () => {
     document.querySelector<HTMLButtonElement>('.main-menu__advanced-done')?.click();
   });
 
-  it("lists the map's mode rows first on the card and counts a mode's ore richness as standard", () => {
+  it("leads the card with the game type panel and counts a mode's ore richness as standard", () => {
     const held: LobbyOptions = { ...initialLobbyOptions(new URLSearchParams(), false), oreYield: 3 };
-    const mode = document.createElement('div');
-    const card = lobbyOptionsCard(held, false, { modes: [mode], standardOreYield: () => 3 }).element;
+    const modePanel = document.createElement('section');
+    const card = lobbyOptionsCard(held, false, { modePanel, standardOreYield: () => 3 }).element;
     document.body.append(card);
     onTestFinished(() => card.remove());
     const { advanced } = messages().mainMenu.lobby;
-    expect(card.children[1]).toBe(mode);
+    expect(card.children[1]).toBe(modePanel);
     expect(card.querySelector('.main-menu__advanced-entry')?.textContent).not.toContain(advanced.changed);
     card.querySelector<HTMLButtonElement>('.main-menu__advanced-entry')?.click();
     const reset = [...document.querySelectorAll<HTMLButtonElement>('.main-menu__advanced button')].find(

@@ -88,6 +88,9 @@ export const enSurfaces = {
       tutorialStep: 'lesson {step}',
       narrated: 'Narrated briefing: {languages}',
       source: 'Source: {game}',
+      author: 'Author: {author}',
+      modeTag: 'Game type: {mode}',
+      modeTags: 'Game types: {modes}',
       originalGames: {
         asgard: 'The Gates of Asgard',
         northland: 'Northland',

@@ -106,6 +106,9 @@ export const ruSurfaces = {
       tutorialStep: 'Урок {step}',
       narrated: 'Брифинг с рассказчиком: {languages}',
       source: 'Источник: {game}',
+      author: 'Автор: {author}',
+      modeTag: 'Тип игры: {mode}',
+      modeTags: 'Типы игры: {modes}',
       originalGames: { asgard: 'Врата Асгарда', northland: 'Северные земли', wonder: 'Восьмое чудо света' },
       narratedLanguageNames: {
         pol: 'польский',

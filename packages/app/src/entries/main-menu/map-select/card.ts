@@ -3,6 +3,7 @@ import { bcp47Tag, formatMessage, messages, pluralForm, tribeName } from '../../
 import { segControl } from '../../../view/settings/controls.js';
 import { mapItemLineup } from '../lineup/model.js';
 import { lineupLabel } from '../lineup/view.js';
+import { gameSourceLabel } from './game-logo.js';
 import {
   defaultMapPreview,
   type MapPreviewView,
@@ -56,11 +57,25 @@ export function metaLine(item: MapSelectItem): string {
   return lineup === null ? `${category} · ${players}` : `${category} · ${players} · ${lineupLabel(lineup)}`;
 }
 
-/** "Source: <game>" for a map taken from one of the original games, else null. */
-export function sourceLabel(item: MapSelectItem): string | null {
-  if (item.game === undefined) return null;
+/** The card's credit line: the original game a map comes from, else its author; null when neither
+ *  is known, as for a map downloaded from the catalogue. */
+export function creditLabel(item: MapSelectItem): string | null {
+  if (item.game !== undefined) return gameSourceLabel(item.game);
+  if (item.author === undefined) return null;
+  return formatMessage(messages().mainMenu.mapSelect.author, { author: item.author });
+}
+
+/** "Game types: <base>, <modes>" for a base map that offers modes, "Game type: <mode>" for a map that
+ *  names the rules it plays by, else null. */
+export function modeTagLabel(item: MapSelectItem): string | null {
   const select = messages().mainMenu.mapSelect;
-  return formatMessage(select.source, { game: select.originalGames[item.game] });
+  if (item.modes.length > 0) {
+    const base = item.mode?.name ?? messages().mainMenu.lobby.mapModeOriginal;
+    const names = [base, ...item.modes.map((mode) => mode.mode?.name ?? mode.title)];
+    return formatMessage(select.modeTags, { modes: names.join(', ') });
+  }
+  if (item.mode === undefined) return null;
+  return formatMessage(select.modeTag, { mode: item.mode.name });
 }
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -147,8 +162,10 @@ export function createMapDetailsCard(): MapDetailsCard {
   name.className = 'main-menu__map-name';
   const meta = document.createElement('div');
   meta.className = 'main-menu__map-meta';
-  const source = document.createElement('div');
-  source.className = 'main-menu__map-source';
+  const modeTag = document.createElement('div');
+  modeTag.className = 'main-menu__map-mode-tag';
+  const credit = document.createElement('div');
+  credit.className = 'main-menu__map-credit';
   const narration = document.createElement('div');
   narration.className = 'main-menu__map-narration';
   const narrationText = document.createElement('span');
@@ -159,7 +176,7 @@ export function createMapDetailsCard(): MapDetailsCard {
   description.className = 'main-menu__map-desc';
   const actions = document.createElement('div');
   actions.className = 'main-menu__map-actions';
-  details.append(name, meta, source, narration, seats, description, actions);
+  details.append(name, modeTag, meta, credit, narration, seats, description, actions);
   card.append(frame, details);
 
   // A missing file collapses to the empty frame instead of a broken-image glyph.
@@ -189,9 +206,12 @@ export function createMapDetailsCard(): MapDetailsCard {
       card.hidden = false;
       name.textContent = item.title;
       meta.textContent = metaLine(item);
-      const origin = sourceLabel(item);
-      source.textContent = origin ?? '';
-      source.hidden = origin === null;
+      const mode = modeTagLabel(item);
+      modeTag.textContent = mode ?? '';
+      modeTag.hidden = mode === null;
+      const credited = creditLabel(item);
+      credit.textContent = credited ?? '';
+      credit.hidden = credited === null;
       const narrated = narrationLabel(item);
       narrationText.textContent = narrated ?? '';
       narration.hidden = narrated === null;

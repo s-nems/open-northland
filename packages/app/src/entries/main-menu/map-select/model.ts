@@ -89,6 +89,8 @@ export interface MapSelectItem {
   readonly mode?: MapSelectMode;
   /** The original game the map ships with, for a map taken from it. */
   readonly game?: OriginalGame;
+  /** Who made the map, when its folder says. */
+  readonly author?: string;
   /** The room settings a lobby starts at when this map is chosen. */
   readonly roomDefaults?: MapRoomDefaults;
   /** The modes {@link foldMapModes} attached to this base map, by name. */
@@ -127,6 +129,7 @@ export function mapItem(entry: MapsIndexEntry, lang: MapTextLanguage = currentLo
     provenance: entry.provenance?.kind ?? 'unknown',
     ...(mode === undefined ? {} : { mode }),
     ...(entry.game === undefined ? {} : { game: entry.game }),
+    ...(entry.author === undefined ? {} : { author: entry.author }),
     ...(entry.roomDefaults === undefined ? {} : { roomDefaults: entry.roomDefaults }),
     modes: [],
   };
