@@ -88,7 +88,7 @@ export const players = {
     waiting: '{choice}, wartet auf Spieler',
     change: 'In den Regeln ändern',
     choices: {
-      eliminate: 'Der Letzte auf der Karte',
+      eliminate: 'Letzter auf der Karte',
       eliminateScenario: 'Gegner besiegen',
       goods: 'Waren',
       inhabitants: 'Einwohner',

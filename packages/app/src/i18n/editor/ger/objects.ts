@@ -370,7 +370,7 @@ export const objects = {
       'fx star': 'Funkeln',
       'fx hearts': 'Herzen',
       'fx storch': 'Storch',
-      'fx marker': 'Markierung',
+      'fx marker': 'Marker',
       'fx teleport entry': 'Teleportereingang',
       'fx teleport exit': 'Teleporterausgang',
       leuchtfeuer: 'Leuchtfeuer',
@@ -552,7 +552,7 @@ export const objects = {
   },
   showAll: 'Alle zeigen',
   showAllTip:
-    'Zeigt auch, was man nicht setzt: Zeichen und Flaggen der Spieler, Markierungen und Zwischenstufen wie einen fallenden Baum.',
+    'Zeigt auch, was man nicht setzt: Zeichen und Flaggen der Spieler, Marker und Zwischenstufen wie einen fallenden Baum.',
   sizes: {
     small: { mark: 'K', tip: 'klein' },
     medium: { mark: 'M', tip: 'mittel' },
