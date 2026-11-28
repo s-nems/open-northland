@@ -35,6 +35,7 @@ import {
   libraryShelf,
   type MapCard,
   shownCards,
+  type UnreadableCard,
 } from './cards.js';
 import type { LibraryClient } from './client.js';
 import type { ImportedMap } from './protocol.js';
@@ -227,6 +228,23 @@ export function createLibrary(deps: LibraryDeps): Library {
       else if (delivered.kind === 'failed') toast(fileWords.saveFailed);
     } finally {
       exporting.delete(record.mapId);
+      render();
+    }
+  }
+  /** Writes the stored files of a map whose record this build does not read to a file, as they are. */
+  async function exportKept(card: UnreadableCard): Promise<void> {
+    exporting.add(card.mapId);
+    render();
+    try {
+      const written = await deps.worker.exportKeptZip(card.mapId);
+      const delivered =
+        written.kind === 'zip'
+          ? await deliverMapFile(written.zip, mapFileName(card.name, false, fileWords))
+          : ({ kind: 'failed' } as const);
+      if (delivered.kind === 'saved') toast(formatMessage(fileWords.saved, { file: delivered.name }));
+      else if (delivered.kind === 'failed') toast(fileWords.saveFailed);
+    } finally {
+      exporting.delete(card.mapId);
       render();
     }
   }
@@ -448,7 +466,12 @@ export function createLibrary(deps: LibraryDeps): Library {
             ),
           ),
         ),
-        ...shelf.unreadable.map((card) => unreadableCardElement(card, own)),
+        ...shelf.unreadable.map((card) =>
+          unreadableCardElement(card, own, {
+            run: (chosen) => void exportKept(chosen),
+            busy: exporting.has(card.mapId) ? fileWords.saving : null,
+          }),
+        ),
       );
       // Without a map open, as on the first screen, the way to a first map is to start one.
       const none = deps.openMapId() === '' ? own.noneWithoutMap : own.none;

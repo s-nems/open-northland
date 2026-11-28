@@ -132,7 +132,7 @@ it('cancels remaining browse batches when switching to the installed tab', async
 it('shows a first storage failure without claiming the library is empty, then retries', async () => {
   const store = sources.createInstalledMapStore(memoryInstalledStorage().storage, { budget: null });
   vi.spyOn(sources, 'installedMapStore').mockReturnValue(store);
-  vi.spyOn(store, 'list').mockRejectedValueOnce(new Error('blocked'));
+  vi.spyOn(store, 'inventory').mockRejectedValueOnce(new Error('blocked'));
   const { view } = await mounted();
   (view.tabs.children[1] as HTMLElement).click();
   expect(view.tabs.textContent).toContain(messages().mapCatalogue.storage.installed);
@@ -151,7 +151,7 @@ it('shows a first storage failure without claiming the library is empty, then re
   );
 });
 
-it.each(['list', 'sources'] as const)(
+it.each(['inventory', 'sources'] as const)(
   'keeps the previous library when %s fails after a removal and recovers on retry',
   async (method) => {
     const backing = memoryInstalledStorage();
@@ -238,7 +238,7 @@ it('offers a map of the editor „Otwórz w edytorze” in place of removal, and
 it('prevents dropped files from navigating away while storage is unavailable', async () => {
   const store = sources.createInstalledMapStore(memoryInstalledStorage().storage, { budget: null });
   vi.spyOn(sources, 'installedMapStore').mockReturnValue(store);
-  vi.spyOn(store, 'list').mockRejectedValue(new Error('blocked'));
+  vi.spyOn(store, 'inventory').mockRejectedValue(new Error('blocked'));
   const readSource = vi.spyOn(store, 'readSource');
   const { view } = await mounted();
   const transfer = { types: ['Files'], dropEffect: 'copy' };

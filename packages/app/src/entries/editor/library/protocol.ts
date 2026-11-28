@@ -84,6 +84,12 @@ export type LibraryRequest =
       readonly mapId: string;
     }
   | {
+      readonly kind: 'exportKept';
+      readonly id: number;
+      /** A map whose record this build does not read, its stored files written as one zip as they are. */
+      readonly mapId: string;
+    }
+  | {
       readonly kind: 'import';
       readonly id: number;
       /** The file the author picked, read in the worker. */
@@ -117,7 +123,7 @@ export type LibraryResponse =
   /** The zip of a library map, its buffer transferred. */
   | { readonly kind: 'exported'; readonly id: number; readonly zip: Uint8Array<ArrayBuffer> }
   /** No zip: the map lists a picture or recording its store lacks, or, null, the library holds the
-   *  map no more. */
+   *  map, or a kept record of it with files, no more. */
   | { readonly kind: 'notExported'; readonly id: number; readonly missing: MissingFile | null }
   | { readonly kind: 'imported'; readonly id: number; readonly map: ImportedMap }
   /** A converted map stored, with what its conversion lost and changed. */

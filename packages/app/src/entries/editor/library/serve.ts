@@ -1,6 +1,7 @@
 import type { LoweringRows, MapContentNames, MapFileSuffix } from '@open-northland/data/map-format';
 import { copyAsEditorMap, saveMap } from '@open-northland/editor/io';
 import { openMapModel } from '@open-northland/editor/model';
+import { mapZip } from '@open-northland/map-import/map-zip';
 import { inBin, MapStorageFullError } from '../../../content/map-source/installed.js';
 import { loadMapDocuments, type MapLoad } from '../save/documents.js';
 import { editorRecord, savedFiles } from '../save/record.js';
@@ -47,7 +48,8 @@ function buffersOf(value: unknown, found: Set<ArrayBufferLike> = new Set()): Set
  * Serves the library's work off the page's thread: it opens a library map, reading its documents and
  * files through the store and checking them as the editor opens a map, so the page takes the decoded
  * lanes by transfer; it copies one („Powiel”), storing it as a new editor map under the copy's
- * identity through the store's `install`; and it writes one to a zip and reads a zip in as a new map.
+ * identity through the store's `install`; it writes one to a zip, and the stored files of a map whose
+ * record the build does not read as they are; and it reads a zip in as a new map.
  * Requests run one after another; a refused copy or file leaves the library as it was.
  */
 export function serveLibrary(port: LibraryPort, deps: LibraryServerDeps): void {
@@ -72,6 +74,14 @@ export function serveLibrary(port: LibraryPort, deps: LibraryServerDeps): void {
           if (written instanceof Uint8Array)
             port.postMessage({ kind: 'exported', id: data.id, zip: written }, [written.buffer]);
           else port.postMessage({ kind: 'notExported', id: data.id, missing: written });
+        } else if (data.kind === 'exportKept') {
+          const files = await opened.save.store.keptFiles(data.mapId);
+          if (files === null || files.size === 0)
+            port.postMessage({ kind: 'notExported', id: data.id, missing: null });
+          else {
+            const zip = mapZip(data.mapId, files);
+            port.postMessage({ kind: 'exported', id: data.id, zip }, [zip.buffer]);
+          }
         } else if (data.kind === 'import') {
           port.postMessage({
             kind: 'imported',

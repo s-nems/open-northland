@@ -7,8 +7,8 @@ import { localSourceRecord } from '../local-import/source.js';
 import {
   type InstallableMap,
   InstalledMapChangedError,
-  installedRecord,
   MapStorageFullError,
+  storedRevision,
 } from './installed.js';
 import type { InstalledMapStorage, KeptFiles, SourceChanges } from './store.js';
 
@@ -90,7 +90,7 @@ function replaceInTxn(
     try {
       const present = new Set(keys.result);
       if (
-        installedRecord(stored.result)?.revision !== keep.revision ||
+        storedRevision(stored.result) !== keep.revision ||
         keep.suffixes.some((suffix) => !present.has(fileKey(mapId, suffix)))
       ) {
         refuse(new InstalledMapChangedError());

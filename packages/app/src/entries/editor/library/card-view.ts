@@ -141,11 +141,23 @@ export function mapCardElement(
   return root;
 }
 
-/** A stored map this build does not read: its name where it carries one, and why. */
-export function unreadableCardElement(card: UnreadableCard, words: LibraryWords): HTMLElement {
+/** A stored map this build does not read: its name where it carries one, why, and with `exportFile`
+ *  „Zapisz do pliku”, which writes its stored files as they are. */
+export function unreadableCardElement(
+  card: UnreadableCard,
+  words: LibraryWords,
+  exportFile?: { readonly run: (card: UnreadableCard) => void; readonly busy: string | null },
+): HTMLElement {
   const root = element('article', 'editor-card editor-card--unreadable');
   root.dataset.mapId = card.mapId;
   root.append(heading(card.name, words), line('editor-card__problem', words.unreadable[card.why]));
+  if (exportFile !== undefined) {
+    const actions = element('div', 'editor-card__actions');
+    const save = action(exportFile.busy ?? words.action.exportFile, false, () => exportFile.run(card));
+    if (exportFile.busy !== null) setDisabled(save, true);
+    actions.append(save);
+    root.append(actions);
+  }
   return root;
 }
 

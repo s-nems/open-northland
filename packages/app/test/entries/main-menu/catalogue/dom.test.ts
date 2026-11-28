@@ -281,12 +281,18 @@ it("names the player's files the shell keeps unread and asks the shell to show t
     const text = messages().mapCatalogue.installedView;
     const kept = pane.root.querySelector<HTMLElement>('.catalogue-installed__kept');
     expect(kept?.hidden).toBe(true);
-    pane.showUnreadable(2);
+    pane.showUnreadable(2, 0);
     expect(kept?.hidden).toBe(false);
     expect(kept?.textContent).toContain(formatMessage(text.unreadable.few, { count: 2 }));
+    expect(kept?.textContent).not.toContain(text.unreadableInLibrary);
     kept?.querySelector('button')?.click();
     expect(shown).toHaveBeenCalledWith();
-    pane.showUnreadable(0);
+    // The store's kept records count with the folders, and the editor's library saves their files.
+    pane.showUnreadable(0, 3);
+    expect(kept?.textContent).toContain(formatMessage(text.unreadable.few, { count: 3 }));
+    expect(kept?.textContent).toContain(text.unreadableInLibrary);
+    expect(kept?.querySelector('button')?.hidden).toBe(true);
+    pane.showUnreadable(0, 0);
     expect(kept?.hidden).toBe(true);
   } finally {
     vi.unstubAllGlobals();

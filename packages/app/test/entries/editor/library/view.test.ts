@@ -223,6 +223,7 @@ describe('„Moje mapy”', () => {
           return { copied: true, mapId: COPY_OF_COPY };
         },
         exportZip: async () => ({ kind: 'failed' }),
+        exportKeptZip: async () => ({ kind: 'failed' }),
         importZip: async () => ({ imported: false, failure: { kind: 'failed', message: 'none' } }),
         importConverted: async () => ({ imported: false, failure: { kind: 'failed', message: 'none' } }),
         dispose: () => undefined,
@@ -253,12 +254,25 @@ describe('„Moje mapy”', () => {
     vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
       downloads.push(this.download);
     });
-    const { library } = await twoMaps(() => ({
+    const { library } = await twoMaps((store) => ({
+      // A map an earlier editor stored, whose record no step lifts: its files are saved as they are.
+      store: () => ({
+        ...store,
+        async inventory() {
+          const read = await store.inventory();
+          const raw = { source: 'editor', index: { name: { pol: 'Stara' } } };
+          return { ...read, unreadable: [{ mapId: 'kept', why: 'older', raw, reproducible: false }] };
+        },
+      }),
       worker: {
         load: async () => ({ map: null, missing: [] }),
         copy: async () => ({ copied: false, failure: { kind: 'unreadable' } }),
         exportZip: async (mapId) => {
           exported.push(mapId);
+          return { kind: 'zip', zip: new Uint8Array([0x50, 0x4b]) };
+        },
+        exportKeptZip: async (mapId) => {
+          exported.push(`kept ${mapId}`);
           return { kind: 'zip', zip: new Uint8Array([0x50, 0x4b]) };
         },
         importZip: async () => ({ imported: false, failure: { kind: 'zip', refusal: 'noMap' } }),
@@ -271,7 +285,7 @@ describe('„Moje mapy”', () => {
       },
     }));
     library.show();
-    await vi.waitFor(() => expect(cards()).toHaveLength(2));
+    await vi.waitFor(() => expect(cards()).toHaveLength(3));
     const toast = () => document.querySelector('.editor-library .editor-toast')?.textContent;
     press(cardOf(OTHER_ID), 'Zapisz do pliku');
     await vi.waitFor(() => expect(toast()).toBe('Zapisano plik „Dolina.zip”.'));
@@ -279,6 +293,12 @@ describe('„Moje mapy”', () => {
     press(cardOf(COPY_ID), 'Zapisz do pliku');
     await vi.waitFor(() => expect(toast()).toBe('otwarta'));
     expect([openMapExports, exported]).toEqual([1, [OTHER_ID]]);
+    press(cardOf('kept'), 'Zapisz do pliku');
+    await vi.waitFor(() => expect(toast()).toBe('Zapisano plik „Stara.zip”.'));
+    expect([exported, downloads]).toEqual([
+      [OTHER_ID, 'kept kept'],
+      ['Dolina.zip', 'Stara.zip'],
+    ]);
     expect(document.querySelector('.editor-library__actions .editor-library__load')?.textContent).toBe(
       'Wczytaj z pliku',
     );
@@ -354,6 +374,7 @@ describe('„Moje mapy”', () => {
         load: async () => ({ map: null, missing: [] }),
         copy: async () => ({ copied: false, failure: { kind: 'unreadable' } }),
         exportZip: async () => ({ kind: 'failed' }),
+        exportKeptZip: async () => ({ kind: 'failed' }),
         importZip: async () => ({ imported: false, failure: { kind: 'failed', message: 'none' } }),
         importConverted: async () => ({ imported: false, failure: { kind: 'failed', message: 'none' } }),
         dispose: () => undefined,

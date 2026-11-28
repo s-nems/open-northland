@@ -22,8 +22,10 @@ export const library = {
   missing: '這張地圖缺少部分檔案，因此無法開啟。',
   unreadable: {
     newer: '由較新版本的遊戲儲存。請更新遊戲後再開啟。',
-    older: '由較早版本的編輯器儲存。此版本的遊戲無法開啟它，並會在下次儲存任何地圖時將其刪除。',
-    broken: '這張地圖的儲存資料已損壞，因此無法開啟。此版本的遊戲會在下次儲存任何地圖時將其刪除。',
+    older:
+      'Saved by an earlier version of the editor that this version of the game cannot read. The game keeps it: save it to a file and load that file again.',
+    broken:
+      'The saved data of this map is damaged, so it cannot be opened. The game keeps it: you can save its files to a file.',
   },
   action: {
     open: '開啟',

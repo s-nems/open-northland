@@ -1,23 +1,36 @@
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { MAP_FORMAT_VERSION, type MapFileSuffix } from '@open-northland/data/map-format';
+import {
+  MAP_DOCUMENT_SUFFIXES,
+  MAP_DOCUMENTS,
+  MAP_FORMAT_VERSION,
+  type MapFileSuffix,
+  SUB_MAP_DOCUMENTS,
+  SubMapId,
+  subMapDocumentSuffix,
+} from '@open-northland/data/map-format';
 import { IDBFactory, IDBKeyRange, IDBObjectStore } from 'fake-indexeddb';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { type MapDisk, nodeMapDisk } from '../../../../desktop/src/maps/disk.js';
 import { createDesktopMapStore } from '../../../../desktop/src/maps/store.js';
-import { CONTENT_NAMES, storedFiles } from '../../../../editor/test/fixtures/map.js';
+import { CONTENT_NAMES, MAP_ID, storedFiles } from '../../../../editor/test/fixtures/map.js';
 import { SHOWN_REFUSALS } from '../../../src/content/map/refusal-text.js';
 import {
   createInstalledMapStore,
+  createMapSourceRegistry,
   INSTALLED_MAP_RECORD_VERSION,
+  type InstallableMap,
   type InstalledMapRecord,
+  type InstalledMapStorage,
   installedRecord,
   MapStorageFullError,
+  RUNNING_CONTENT,
   retainedEntries,
 } from '../../../src/content/map-source/index.js';
 import {
   InstalledMapChangedError,
+  type RecordStep,
   type SavedCheck,
   savedCheck,
 } from '../../../src/content/map-source/installed.js';
@@ -26,6 +39,7 @@ import {
   desktopInstalledMapStorage,
 } from '../../../src/content/map-source/storage.js';
 import type { InstalledMapStore } from '../../../src/content/map-source/store.js';
+import { loadMapDocuments } from '../../../src/entries/editor/save/documents.js';
 import type { DesktopMaps } from '../../../src/view/platform/desktop-bridge.js';
 import { memoryInstalledStorage, TINY_FINGERPRINT } from '../../support/catalog-maps.js';
 
@@ -335,15 +349,18 @@ describe('an installed map store', () => {
     expect(records.size).toBe(5);
   });
 
-  it('drops a record it cannot read with its files on the next install', async () => {
+  it("drops an unread download's record with its files on the next install and keeps every other", async () => {
     const { storage, records, files: stored } = memoryInstalledStorage();
+    records.set('cn-old', { ...record('cn-old', 'cn-old', 1, 1), version: OLDER });
     records.set('broken', { version: 0, mapId: 'broken' });
-    stored.set('broken.json', new Uint8Array(1));
+    // Converted from a player's file the store no longer keeps: nothing would bring it back.
+    records.set('user-lost-1', { ...userRecord('user-lost-1', 'user-lost', 'original'), version: OLDER });
+    for (const mapId of ['cn-old', 'broken', 'user-lost-1']) stored.set(`${mapId}.json`, new Uint8Array(1));
     const store = createInstalledMapStore(storage, { budget: null });
     expect(await store.list()).toEqual([]);
     await store.install('a', [install(record('a', 'a', 1, 1))]);
-    expect([...records.keys()]).toEqual(['a']);
-    expect(stored.has('broken.json')).toBe(false);
+    expect([...records.keys()].sort()).toEqual(['a', 'broken', 'user-lost-1']);
+    expect([...stored.keys()].sort()).toEqual(['a.json', 'broken.json', 'user-lost-1.json']);
   });
 
   it('keeps terrain and sidecars on one revision after a replacement', async () => {
@@ -396,6 +413,163 @@ describe('an installed map store', () => {
 
 /** A revision id numbered `n`. */
 const revision = (n: number) => `00000000-0000-0000-0000-${String(n).padStart(12, '0')}`;
+
+/** The layout before this build's, which a test's own step lifts: it held no `languages`. */
+const OLDER = INSTALLED_MAP_RECORD_VERSION - 1;
+const OLDER_STEPS: readonly RecordStep[] = [
+  {
+    from: OLDER,
+    lift: (raw) => {
+      if (raw.mapId === 'boom') throw new Error('a step meets what it does not expect');
+      return { ...raw, languages: ['pol'] };
+    },
+  },
+];
+/** `stored` as the older layout wrote it. */
+const inOlderLayout = (stored: InstalledMapRecord): Record<string, unknown> => ({
+  ...Object.fromEntries(Object.entries(stored).filter(([key]) => key !== 'languages')),
+  version: OLDER,
+});
+
+/** The editor fixture's map, a main map and a sub-map, under an editor record of this layout. */
+function authoredMap(): InstallableMap {
+  const stored = storedFiles();
+  const files = new Map<MapFileSuffix, Uint8Array>();
+  for (const kind of MAP_DOCUMENTS)
+    files.set(MAP_DOCUMENT_SUFFIXES[kind], text(stored.documents[kind] ?? ''));
+  for (const [id, documents] of stored.subMaps)
+    for (const kind of SUB_MAP_DOCUMENTS)
+      files.set(subMapDocumentSuffix(SubMapId.parse(id), kind), text(documents[kind] ?? ''));
+  const base = userRecord(MAP_ID, MAP_ID, 'editor');
+  const size = [...files.values()].reduce((sum, bytes) => sum + bytes.length, 0);
+  return { record: { ...base, revision: revision(1), size, suffixes: [...files.keys()] }, files };
+}
+
+/**
+ * An editor map stored under the older layout, read first by this build, whose steps lift no older
+ * layout, then by one that lifts it: the first keeps it with its files and writes over it nowhere; the
+ * second opens, plays and saves it as a map of its own layout. Neither drops it on another write.
+ */
+async function authoredAcrossALayoutChange(storage: InstalledMapStorage): Promise<void> {
+  const authored = authoredMap();
+  const older = inOlderLayout(authored.record);
+  await storage.commit([], [{ record: older as never, files: authored.files }], { drop: [] });
+  const download = (mapId: string) => install(record(mapId, mapId, 1, 1));
+
+  const unlifted = createInstalledMapStore(storage, { budget: null });
+  const { maps, unreadable } = await unlifted.inventory();
+  expect(maps).toEqual([]);
+  expect(unreadable.map(({ mapId, why, reproducible }) => ({ mapId, why, reproducible }))).toEqual([
+    { mapId: MAP_ID, why: 'older', reproducible: false },
+  ]);
+  await unlifted.install('cn-x', [download('cn-x')]);
+  await expect(unlifted.install(MAP_ID, [authored])).rejects.toBeInstanceOf(InstalledMapChangedError);
+  expect(await storage.readMap(MAP_ID)).toEqual({ record: older, files: authored.files });
+  expect(texts((await unlifted.keptFiles(MAP_ID)) ?? new Map())).toEqual(texts(authored.files));
+  expect(await unlifted.keptFiles('cn-x')).toBeNull();
+
+  const store = createInstalledMapStore(storage, { budget: null, steps: OLDER_STEPS });
+  const lifted = (await store.list()).find((item) => item.mapId === MAP_ID);
+  expect(lifted).toEqual({ ...authored.record, languages: ['pol'] });
+  if (lifted === undefined) throw new Error('the older record does not lift');
+  const opened = await loadMapDocuments(MAP_ID, CONTENT_NAMES, store.fetchFor(lifted));
+  expect(opened.map?.subMaps.size).toBe(1);
+  const registry = createMapSourceRegistry({
+    shipped: async () => [],
+    store: () => store,
+    running: RUNNING_CONTENT,
+  });
+  expect(await registry.find(MAP_ID)).toMatchObject({ editor: true, stale: false });
+  expect((await registry.find(MAP_ID))?.refused).toBeUndefined();
+  await store.install('cn-y', [download('cn-y')]);
+  // The author's next save writes the record of this layout over the older one, at its revision.
+  const saved = { ...lifted, revision: revision(2) };
+  await store.update(
+    saved,
+    new Map([['.script.json', authored.files.get('.script.json') ?? text('')]]),
+    lifted.revision,
+  );
+  const after = await storage.readMap(MAP_ID);
+  expect(installedRecord(after.record)).toEqual(saved);
+  expect(texts(after.files)).toEqual(texts(authored.files));
+  expect((await store.list()).map((item) => item.mapId).sort()).toEqual([MAP_ID, 'cn-x', 'cn-y'].sort());
+}
+
+describe('a record layout change', () => {
+  beforeEach(() => {
+    vi.stubGlobal('indexedDB', new IDBFactory());
+    vi.stubGlobal('IDBKeyRange', IDBKeyRange);
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("keeps an author's map of an older layout in the browser, and plays it once a step lifts it", async () => {
+    await authoredAcrossALayoutChange(browserInstalledMapStorage());
+  });
+
+  it('reads forged and half-written older records without throwing, dropping one or losing another map', async () => {
+    const { storage, records, files: stored } = memoryInstalledStorage();
+    const mine = userRecord('mine', 'mine', 'editor');
+    const older = (mapId: string, extra: Record<string, unknown> = {}) => ({
+      ...inOlderLayout(userRecord(mapId, mapId, 'editor')),
+      ...extra,
+    });
+    const catalogue = (mapId: string) => ({
+      id: mapId,
+      fingerprint: TINY_FINGERPRINT,
+      minimap: false,
+      provenance: { kind: 'catalog', folder: mapId },
+    });
+    records.set('mine', mine);
+    // Under other keys: an older editor record and a download's record, both naming `mine`.
+    records.set('twin', older('mine'));
+    records.set('evil', { ...record('mine', 'mine', 1, 1), version: OLDER });
+    // The editor's own source with a catalogue id, wrong types, a huge name, a step that throws, an
+    // id no store takes, and an editor map whose script the store lacks.
+    records.set('cn-claim', older('cn-claim', { index: catalogue('cn-claim') }));
+    records.set('types', {
+      version: OLDER,
+      source: 'editor',
+      mapId: 'types',
+      revision: 7,
+      suffixes: '.json',
+      editor: [],
+    });
+    records.set('huge', older('huge', { index: { id: 'huge', name: { pol: 'x'.repeat(10_000_000) } } }));
+    records.set('boom', older('boom'));
+    records.set('long', { ...older('mine'), mapId: 'x'.repeat(1_000_000) });
+    records.set('lacking', older('lacking', { suffixes: ['.json', '.script.json'] }));
+    for (const mapId of ['mine', 'cn-claim', 'types', 'huge', 'boom', 'lacking'])
+      stored.set(`${mapId}.json`, text(mapId));
+    const store = createInstalledMapStore(storage, { budget: null, steps: OLDER_STEPS });
+
+    const { maps, unreadable } = await store.inventory();
+    expect(maps.map((item) => item.mapId).sort()).toEqual(['lacking', 'mine']);
+    expect(maps.find((item) => item.mapId === 'mine')).toEqual(mine);
+    expect(
+      unreadable.map(({ mapId, why, reproducible }) => `${mapId} ${why} ${reproducible}`).sort(),
+    ).toEqual(['boom older false', 'cn-claim older false', 'huge older false', 'types older false']);
+    const lacking = maps.find((item) => item.mapId === 'lacking');
+    if (lacking === undefined) throw new Error('the lacking map does not list');
+    expect((await store.fetchFor(lacking)('/maps/lacking.script.json')).status).toBe(404);
+
+    await store.install('cn-new', [install(record('cn-new', 'cn-new', 1, 1))]);
+    await expect(
+      store.install('cn-claim', [install(record('cn-claim', 'cn-claim', 1, 1))]),
+    ).rejects.toBeInstanceOf(InstalledMapChangedError);
+    expect([...records.keys()].sort()).toEqual(
+      ['boom', 'cn-claim', 'cn-new', 'evil', 'huge', 'lacking', 'long', 'mine', 'twin', 'types'].sort(),
+    );
+    expect(records.get('mine')).toEqual(mine);
+    expect(records.get('cn-claim')).toEqual(older('cn-claim', { index: catalogue('cn-claim') }));
+    expect(stored.get('mine.json')).toEqual(text('mine'));
+    // The author saves over the map another record names, which takes nothing of it.
+    await store.remove('mine', mine.revision);
+    expect(records.has('mine')).toBe(false);
+    expect(stored.has('cn-claim.json')).toBe(true);
+  });
+});
 const PICTURE = '.asset-0123456789abcdef.png' as const;
 const RECORDING = '.asset-fedcba9876543210.ogg' as const;
 const SUB_MAP = '.sub-s1.json' as const;
@@ -586,6 +760,15 @@ describe('an installed map store over the desktop shell', () => {
       throw Object.assign(new Error('ENOSPC: no space left on device'), { code: 'ENOSPC' });
     },
   };
+
+  it("keeps an author's map of an older layout on disk, and plays it once a step lifts it", async () => {
+    const root = await mkdtemp(join(tmpdir(), 'on-app-desktop-layout-'));
+    try {
+      await authoredAcrossALayoutChange(desktopInstalledMapStorage(bridge(root)));
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  });
 
   it('writes one document through the shell, and answers a full disk and a moved map as the web store does', async () => {
     const root = await mkdtemp(join(tmpdir(), 'on-app-desktop-full-'));

@@ -39,7 +39,7 @@ export interface MapCard {
   readonly words: string;
 }
 
-/** A stored map of the editor this build does not read, with why. */
+/** A stored map of the player's own this build does not read, with why. */
 export interface UnreadableCard {
   readonly mapId: string;
   readonly name: string | null;
@@ -58,6 +58,8 @@ export interface BinCard {
 /** What „Moje mapy” lists. */
 export interface LibraryShelf {
   readonly maps: readonly MapCard[];
+  /** The records the store keeps unread, an author's own above all: no download or kept import brings
+   *  their maps back. */
   readonly unreadable: readonly UnreadableCard[];
   readonly bin: readonly BinCard[];
   /** Maps whose time in the bin ran out, which the library removes for good; never the open one. */
@@ -88,8 +90,8 @@ function unreadableName(raw: unknown, language: MapTextLanguage): string | null 
 
 /**
  * What „Moje mapy” lists of `inventory`: the editor's maps, those in the bin apart and those whose
- * time there ran out; the stored maps of the editor this build does not read, a newer build's left
- * alone. Read off the records alone, so a list of hundreds of maps reads none of their files.
+ * time there ran out; the stored maps of the player's own this build does not read. Read off the
+ * records alone, so a list of hundreds of maps reads none of their files.
  */
 export function libraryShelf(inventory: StoredInventory, deps: ShelfDeps): LibraryShelf {
   const authored = inventory.maps.filter((record) => record.source === 'editor');
@@ -137,12 +139,9 @@ export function libraryShelf(inventory: StoredInventory, deps: ShelfDeps): Libra
       words: searchText(record.index.name),
     });
   }
-  const unreadable = inventory.unreadable.flatMap((item): UnreadableCard[] => {
-    const source = typeof item.raw === 'object' && item.raw !== null ? Reflect.get(item.raw, 'source') : null;
-    return source === 'editor'
-      ? [{ mapId: item.mapId, name: unreadableName(item.raw, deps.language), why: item.why }]
-      : [];
-  });
+  const unreadable = inventory.unreadable
+    .filter((item) => !item.reproducible)
+    .map((item) => ({ mapId: item.mapId, name: unreadableName(item.raw, deps.language), why: item.why }));
   return { maps, unreadable, bin, expired };
 }
 

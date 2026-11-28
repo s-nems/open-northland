@@ -167,7 +167,12 @@ downloaded again for another content version, an editor map is kept without one 
 build of its map format (`convertedFor`), and counts against no budget of the web build's own. An
 editor record's facts (`editor`) also keep what its last save found its documents to be (`check`), so
 the map lists tell a draft and its reason from the records alone; a map start reads the documents
-whole and checks them again (`content/map/documents.ts`).
+whole and checks them again (`content/map/documents.ts`). An editor record of an older layout is
+lifted through `RECORD_STEPS` (`installed.ts`): a bump of `INSTALLED_MAP_RECORD_VERSION` adds the step
+from the layout before, with a test that lifts a record of that layout. Any other record a build does not
+read stays with its files and is never written over, „Moje mapy” saving its files to a file, unless
+its map comes back without it (`reproducibleRecord`: a download, or a conversion of a kept original),
+which the next write drops.
 The catalogue API is `?api=`, else `ON_API_URL`, else `DEFAULT_API_URL` in both dev and production.
 Use an explicit override for a local API (`http://127.0.0.1:8790`).
 `test/support/mock-catalogue-api.ts` serves a synthetic catalogue for browser checks.

@@ -23,9 +23,9 @@ export const library = {
   unreadable: {
     newer: 'Mit einer neueren Version des Spiels gespeichert. Aktualisiere das Spiel, um sie zu öffnen.',
     older:
-      'Mit einer früheren Version des Editors gespeichert. Diese Version des Spiels öffnet sie nicht und entfernt sie beim nächsten Speichern einer Karte.',
+      'Saved by an earlier version of the editor that this version of the game cannot read. The game keeps it: save it to a file and load that file again.',
     broken:
-      'Die gespeicherten Daten dieser Karte sind beschädigt, deshalb lässt sie sich nicht öffnen. Diese Version des Spiels entfernt sie beim nächsten Speichern einer Karte.',
+      'The saved data of this map is damaged, so it cannot be opened. The game keeps it: you can save its files to a file.',
   },
   action: {
     open: 'Öffnen',

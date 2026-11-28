@@ -15,9 +15,14 @@ import {
   InstalledMapChangedError,
   type InstalledMapRecord,
   installedRecord,
+  liftedRecord,
   MAX_INSTALLED_MAP_BYTES,
   newerRecord,
+  RECORD_STEPS,
+  type RecordStep,
+  reproducibleRecord,
   retainedEntries,
+  storedRevision,
 } from './installed.js';
 import { browserInstalledMapStorage, desktopInstalledMapStorage } from './storage.js';
 
@@ -59,12 +64,16 @@ export interface InstalledMapStorage {
   commit(drop: readonly string[], put: readonly MapWrite[], sources: SourceChanges): Promise<void>;
 }
 
-/** A stored record this build does not read: a newer build's, an older layout's, or one not well
- *  formed, as it was stored. */
+/** A stored record this build does not read: a newer build's, an older layout's no step lifts, or
+ *  one not well formed, as it was stored. */
 export interface UnreadableRecord {
   readonly mapId: string;
   readonly why: 'newer' | 'older' | 'broken';
   readonly raw: unknown;
+  /** Whether its map comes back without it (`reproducibleRecord`): the next write drops such a record
+   *  of this or an older layout. The store keeps every other one, its files with it, and never
+   *  writes over it. */
+  readonly reproducible: boolean;
 }
 
 /** Everything the store holds of maps, as a list of them shows it without their files. */
@@ -82,8 +91,12 @@ export interface InstalledMapStore {
   inventory(): Promise<StoredInventory>;
   sources(): Promise<readonly LocalSourceRecord[]>;
   readSource(entryId: string): Promise<RetainedLocalSource | null>;
+  /** The files stored under `mapId`, as stored, while the store keeps a record of it this build does
+   *  not read and does not rebuild, for the player to save; null otherwise. */
+  keptFiles(mapId: string): Promise<ReadonlyMap<MapFileSuffix, Uint8Array> | null>;
   /** Replaces one complete map pack and, for a local import, its retained input. An editor map is a
-   *  pack of its own without one. */
+   *  pack of its own without one. Rejects with `InstalledMapChangedError`, writing nothing, a map
+   *  whose id a record the store keeps unread holds (`UnreadableRecord.reproducible`). */
   install(
     entryId: string,
     maps: readonly InstallableMap[],
@@ -116,6 +129,9 @@ export interface InstalledMapStore {
 export interface InstalledMapStoreOptions {
   /** Bytes the store may hold before evicting whole entries; null keeps everything. */
   readonly budget: number | null;
+  /** The steps an older editor record is lifted by, `RECORD_STEPS` unless a test reads a layout of
+   *  its own. */
+  readonly steps?: readonly RecordStep[];
 }
 
 function rawMapId(raw: unknown): string | null {
@@ -126,9 +142,11 @@ function rawMapId(raw: unknown): string | null {
 
 /** What the storage holds, as this build reads it. */
 interface StoredRecords {
+  /** One record per map id: this layout's first, then the older editor records lifted. */
   readonly valid: readonly InstalledMapRecord[];
-  /** Map ids of the records this build cannot read, a newer build's left out. */
-  readonly broken: readonly string[];
+  /** Map ids of the reproducible records this build cannot read, a newer build's left out: the next
+   *  write drops them. */
+  readonly rebuilt: readonly string[];
   readonly unreadable: readonly UnreadableRecord[];
   readonly sources: readonly LocalSourceRecord[];
 }
@@ -141,20 +159,29 @@ function unreadableWhy(raw: unknown): UnreadableRecord['why'] {
   return typeof version === 'number' && version < INSTALLED_MAP_RECORD_VERSION ? 'older' : 'broken';
 }
 
-/** The maps and local sources that leave with `entries`, and the maps of every broken record. */
+/** The map ids of the records the store keeps unread and never drops or writes over. */
+const keptIds = (stored: StoredRecords): ReadonlySet<string> =>
+  new Set(stored.unreadable.filter((record) => !record.reproducible).map((record) => record.mapId));
+
+/** The maps and local sources that leave with `entries`, and the maps of every rebuilt record; never
+ *  a map of another entry or a kept record's, whatever a source lists. */
 function leaving(
   stored: StoredRecords,
   entries: ReadonlySet<string>,
 ): { readonly maps: readonly string[]; readonly sources: readonly string[] } {
   const sources = stored.sources.filter((item) => entries.has(item.entryId));
+  const stays = new Set([
+    ...keptIds(stored),
+    ...stored.valid.filter((record) => !entries.has(record.entryId)).map((record) => record.mapId),
+  ]);
   return {
     maps: [
       ...new Set([
-        ...stored.broken,
+        ...stored.rebuilt,
         ...stored.valid.filter((record) => entries.has(record.entryId)).map((record) => record.mapId),
         ...sources.flatMap((item) => item.maps.map((map) => map.mapId)),
       ]),
-    ],
+    ].filter((mapId) => !stays.has(mapId)),
     sources: sources.map((item) => item.entryId),
   };
 }
@@ -164,7 +191,6 @@ function holds(stored: StoredRecords, entryId: string, maps: readonly Installabl
   const ids = new Set(maps.map((map) => map.record.mapId));
   return (
     stored.valid.some((record) => record.entryId === entryId || ids.has(record.mapId)) ||
-    stored.broken.some((mapId) => ids.has(mapId)) ||
     stored.unreadable.some((record) => ids.has(record.mapId)) ||
     stored.sources.some((item) => item.entryId === entryId)
   );
@@ -195,30 +221,40 @@ export function createInstalledMapStore(
 ): InstalledMapStore {
   // One object URL per stored picture, so a list redrawn after an install does not leak them.
   const pictures = new Map<string, Promise<string | null>>();
+  const steps = options.steps ?? RECORD_STEPS;
   const read = async (): Promise<StoredRecords> => {
     const raw = await storage.records();
     const valid: InstalledMapRecord[] = [];
-    const broken: string[] = [];
-    const unreadable: UnreadableRecord[] = [];
+    const taken = new Set<string>();
     const sources: LocalSourceRecord[] = [];
+    const others: unknown[] = [];
+    const take = (record: InstalledMapRecord | null): boolean => {
+      if (record === null || taken.has(record.mapId)) return false;
+      taken.add(record.mapId);
+      valid.push(record);
+      return true;
+    };
     for (const item of raw) {
       const source = localSourceRecord(item);
-      if (source !== null) {
-        sources.push(source);
-        continue;
-      }
-      const record = installedRecord(item);
-      if (record !== null) {
-        valid.push(record);
-        continue;
-      }
-      const mapId = rawMapId(item);
-      if (mapId === null) continue;
-      const why = unreadableWhy(item);
-      unreadable.push({ mapId, why, raw: item });
-      if (why !== 'newer') broken.push(mapId);
+      if (source !== null) sources.push(source);
+      else if (!take(installedRecord(item))) others.push(item);
     }
-    return { valid, broken, unreadable, sources };
+    // An older editor record never takes the id of a record of this layout.
+    const unread = others.filter((item) => !take(liftedRecord(item, steps)));
+    const keptSources = new Set(sources.map((item) => item.entryId));
+    const unreadable: UnreadableRecord[] = [];
+    for (const item of unread) {
+      const mapId = rawMapId(item);
+      // A second record naming a readable map's id is no map of its own: it neither lists, nor keeps
+      // nor drops that map.
+      if (mapId === null || taken.has(mapId)) continue;
+      const reproducible = reproducibleRecord(item, keptSources);
+      unreadable.push({ mapId, why: unreadableWhy(item), raw: item, reproducible });
+    }
+    const rebuilt = unreadable
+      .filter((record) => record.reproducible && record.why !== 'newer')
+      .map((record) => record.mapId);
+    return { valid, rebuilt, unreadable, sources };
   };
   const forgetPictures = (mapIds: readonly string[]): void => {
     for (const [key, picture] of pictures)
@@ -270,7 +306,9 @@ export function createInstalledMapStore(
         throw new Error('Source does not describe the installed map pack');
       const stored = await read();
       const { valid, sources } = stored;
-      if (absent && holds(stored, entryId, maps)) throw new InstalledMapChangedError();
+      const kept = keptIds(stored);
+      if ((absent && holds(stored, entryId, maps)) || maps.some((map) => kept.has(map.record.mapId)))
+        throw new InstalledMapChangedError();
       if (expectedSource !== undefined) {
         const current = sources.find((item) => item.entryId === entryId);
         if (
@@ -328,6 +366,10 @@ export function createInstalledMapStore(
     },
     async readSource(entryId) {
       return storage.readSource(entryId);
+    },
+    async keptFiles(mapId) {
+      if (!keptIds(await read()).has(mapId)) return null;
+      return (await storage.readMap(mapId)).files;
     },
     install: (entryId, maps, source, expectedSource) => put(entryId, maps, source, expectedSource, false),
     installNew: (entryId, maps) => put(entryId, maps, undefined, undefined, true),
@@ -393,8 +435,8 @@ export function createInstalledMapStore(
       let snapshot: Promise<ReadonlyMap<MapFileSuffix, Uint8Array>> | undefined;
       return storedMapFetch(record.mapId, async (suffix) => {
         snapshot ??= storage.readMap(record.mapId).then((stored) => {
-          const current = installedRecord(stored.record);
-          if (current === null || current.revision !== record.revision)
+          // The revision names the stored files, whatever layout their record was lifted from.
+          if (storedRevision(stored.record) !== record.revision)
             throw new Error('Installed map changed before loading');
           return stored.files;
         });

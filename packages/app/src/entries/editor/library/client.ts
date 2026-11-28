@@ -57,6 +57,9 @@ export interface LibraryClient {
   /** Library map `mapId` as one zip, as the store holds it; a failure when the library holds it no
    *  more. */
   exportZip(mapId: string): Promise<ZipExport>;
+  /** The stored files of map `mapId`, whose record this build does not read, as one zip as they are;
+   *  a failure when the store keeps no such record or no file of it. */
+  exportKeptZip(mapId: string): Promise<ZipExport>;
   /** Reads the map of `file` into the library as the new map `copy`, its title clear of `taken`. */
   importZip(file: Blob, copy: CopyStamp, taken: readonly MetaDocument['title'][]): Promise<ImportOutcome>;
   /** Stores the converted map `converted` as the new map `copy`, its title clear of `taken`; its
@@ -149,6 +152,12 @@ export function createLibraryClient(deps: LibraryClientDeps): LibraryClient {
       if (response.kind === 'notExported' && response.missing !== null)
         return { kind: 'missing', file: response.missing };
       return { kind: 'failed' };
+    },
+    async exportKeptZip(mapId) {
+      const response = await ask((id) => ({ kind: 'exportKept', id, mapId }));
+      return response instanceof Error || response.kind !== 'exported'
+        ? { kind: 'failed' }
+        : { kind: 'zip', zip: response.zip };
     },
     async importZip(file, copy, taken) {
       const response = await ask((id) => ({

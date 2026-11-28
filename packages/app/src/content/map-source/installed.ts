@@ -8,6 +8,7 @@ import {
   type MapFiles,
   mapStageRefusals,
   Release,
+  readsMapFormat,
   type StageRefusals,
   VALIDATION_STAGES,
   type ValidationStage,
@@ -17,9 +18,22 @@ import type { LocalSourceRecord } from '../local-import/source.js';
 import { SHOWN_REFUSALS, type ShownRefusal } from '../map/refusal-text.js';
 import { isMapId } from '../transfer/documents.js';
 
-/** The stored record layout; a reader accepts exactly this version. A store drops an older record
- *  and leaves a newer build's in place. */
+/** The stored record layout. A reader reads this version and lifts an older record of an editor map
+ *  through `RECORD_STEPS`; a store leaves a newer build's record in place. */
 export const INSTALLED_MAP_RECORD_VERSION = 7;
+
+/** One step: a stored record of layout `from`, as JSON, in the layout of `from + 1`; the reader sets
+ *  its `version`. Pure: it reads the record alone, and keeps its `source`, `mapId`, `entryId` and
+ *  `revision`, which every layout holds as they are. */
+export interface RecordStep {
+  readonly from: number;
+  readonly lift: (raw: Readonly<Record<string, unknown>>) => Record<string, unknown>;
+}
+
+/** The step from each older layout an editor map's record was stored in, oldest first: a bump of
+ *  `INSTALLED_MAP_RECORD_VERSION` adds the one from the layout before. Layout 7 is the first one
+ *  carried; a catalogue download or a converted import is rebuilt instead. */
+export const RECORD_STEPS: readonly RecordStep[] = [];
 
 /** The web budget of downloads and the maps converted from a player's files, retained sources
  *  included. Only catalogue downloads are evictable; local maps stay until removed. The editor's maps
@@ -133,16 +147,17 @@ export function checkedStage({ stage, refusals, omitted }: StageRefusals): Check
   };
 }
 
-/** Whether this build plays an installed map as stored: its documents are in this build's map
- *  format and, for a converted map, were converted for content of `irVersion`. An editor map names
- *  its content by slug, so a content rebuild never hides it. */
+/** Whether this build plays an installed map as stored: a converted map's documents are in this
+ *  build's map format and were converted for content of `irVersion`; an editor map's are in a format
+ *  this build reads, migrated as they load. An editor map names its content by slug, so a content
+ *  rebuild never hides it. */
 export function convertedFor(
   record: Pick<InstalledMapRecord, 'source' | 'irVersion' | 'mapFormat'>,
   irVersion: number,
 ): boolean {
-  return (
-    record.mapFormat === MAP_FORMAT_VERSION && (record.source === 'editor' || record.irVersion === irVersion)
-  );
+  return record.source === 'editor'
+    ? readsMapFormat(record.mapFormat)
+    : record.mapFormat === MAP_FORMAT_VERSION && record.irVersion === irVersion;
 }
 
 /** One map's downloaded files, ready to store. */
@@ -150,6 +165,9 @@ export interface InstallableMap {
   readonly record: InstalledMapRecord;
   readonly files: ReadonlyMap<MapFileSuffix, Uint8Array>;
 }
+
+/** A store revision: a UUID. */
+const REVISION = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 
 const isCount = (value: unknown): value is number =>
   typeof value === 'number' && Number.isSafeInteger(value) && value >= 0;
@@ -255,7 +273,7 @@ export function installedRecord(raw: unknown): InstalledMapRecord | null {
     r.version !== INSTALLED_MAP_RECORD_VERSION ||
     !isSource(r.source) ||
     typeof r.revision !== 'string' ||
-    !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(r.revision) ||
+    !REVISION.test(r.revision) ||
     typeof r.mapId !== 'string' ||
     !isMapId(r.mapId) ||
     typeof r.entryId !== 'string' ||
@@ -304,6 +322,51 @@ export function newerRecord(raw: unknown): boolean {
   if (typeof raw !== 'object' || raw === null) return false;
   const { version } = raw as Record<string, unknown>;
   return typeof version === 'number' && version > INSTALLED_MAP_RECORD_VERSION;
+}
+
+/** The revision a stored record names, of any layout, or null for none. */
+export function storedRevision(raw: unknown): string | null {
+  const revision = isRecordOf(raw) ? raw.revision : undefined;
+  return typeof revision === 'string' && REVISION.test(revision) ? revision : null;
+}
+
+/**
+ * An editor map's record of an older layout, lifted step by step to this one and read; null for any
+ * other record, for a layout no chain of `steps` lifts, and for one the steps make into a record that
+ * does not read or names another map, entry or revision.
+ */
+export function liftedRecord(
+  raw: unknown,
+  steps: readonly RecordStep[] = RECORD_STEPS,
+): InstalledMapRecord | null {
+  if (!isRecordOf(raw) || raw.source !== 'editor' || !isCount(raw.version)) return null;
+  let lifted: Readonly<Record<string, unknown>> = raw;
+  try {
+    for (let from = raw.version; from < INSTALLED_MAP_RECORD_VERSION; from++) {
+      const step = steps.find((item) => item.from === from);
+      if (step === undefined) return null;
+      lifted = { ...step.lift(lifted), version: from + 1 };
+    }
+  } catch {
+    // A step meets what an older build or a hand stored; what it cannot lift stays unread.
+    return null;
+  }
+  const record = raw.version < INSTALLED_MAP_RECORD_VERSION ? installedRecord(lifted) : null;
+  const same = (key: 'mapId' | 'entryId' | 'revision') => record?.[key] === raw[key];
+  return record?.source === 'editor' && same('mapId') && same('entryId') && same('revision') ? record : null;
+}
+
+/**
+ * Whether a stored record this build does not read names a map that comes back without it: a map
+ * converted from an original, downloaded again or converted again from the player's file the store
+ * keeps (`keptSources`, by entry). A map converted from a player's file the store no longer keeps
+ * stays, and so does every other, an editor map above all: it is its author's only copy.
+ */
+export function reproducibleRecord(raw: unknown, keptSources: ReadonlySet<string>): boolean {
+  if (!isRecordOf(raw) || raw.source !== 'original') return false;
+  if (typeof raw.entryId === 'string' && keptSources.has(raw.entryId)) return true;
+  const index = isRecordOf(raw.index) ? raw.index : {};
+  return !isRecordOf(index.provenance) || index.provenance.kind !== 'user';
 }
 
 interface EntryGroup {

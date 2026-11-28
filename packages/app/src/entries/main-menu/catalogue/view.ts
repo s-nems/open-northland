@@ -468,15 +468,16 @@ export function catalogueView(options: CatalogueViewOptions): CatalogueView {
     storageState = 'loading';
     refreshAll();
     try {
-      const [records, sources, unreadable] = await Promise.all([
-        store?.list() ?? [],
+      const [inventory, sources, folders] = await Promise.all([
+        store?.inventory() ?? null,
         store?.sources() ?? [],
         desktopMaps()?.unreadableCopies() ?? 0,
       ]);
       if (scope.signal.aborted || read !== installedRead) return;
-      installedView.showUnreadable(unreadable);
+      const keptRecords = inventory?.unreadable.filter((record) => !record.reproducible).length ?? 0;
+      installedView.showUnreadable(folders, keptRecords);
       // A map in the editor's bin is removed for the game.
-      installed = records.filter((record) => !inBin(record));
+      installed = (inventory?.maps ?? []).filter((record) => !inBin(record));
       localSources = sources;
       hasInstalledSnapshot = true;
       storageState = 'ready';

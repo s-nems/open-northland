@@ -237,11 +237,18 @@ describe('what „Moje mapy” lists', () => {
             mapId: 'newer',
             why: 'newer',
             raw: { source: 'editor', index: { name: { pol: 'Z przyszłości' } } },
+            reproducible: false,
           },
-          { mapId: 'older', why: 'older', raw: { source: 'editor', index: { name: 'not a name' } } },
-          { mapId: 'broken', why: 'broken', raw: { source: 'editor', index: null } },
-          { mapId: 'download', why: 'broken', raw: { source: 'original' } },
-          { mapId: 'junk', why: 'broken', raw: 42 },
+          {
+            mapId: 'older',
+            why: 'older',
+            raw: { source: 'editor', index: { name: 'not a name' } },
+            reproducible: false,
+          },
+          { mapId: 'broken', why: 'broken', raw: { source: 'editor', index: null }, reproducible: false },
+          // A download comes back from the catalogue; anything else is the player's own.
+          { mapId: 'download', why: 'broken', raw: { source: 'original' }, reproducible: true },
+          { mapId: 'junk', why: 'broken', raw: 42, reproducible: false },
         ],
       }),
       { now: NOW, openMapId: '', language: 'pol', running: RUNNING, gameMapName: () => undefined },
@@ -251,6 +258,7 @@ describe('what „Moje mapy” lists', () => {
       { mapId: 'newer', name: 'Z przyszłości', why: 'newer' },
       { mapId: 'older', name: null, why: 'older' },
       { mapId: 'broken', name: null, why: 'broken' },
+      { mapId: 'junk', name: null, why: 'broken' },
     ]);
     const unknown = libraryShelf(inventory([lacking], { missing: null }), {
       now: NOW,

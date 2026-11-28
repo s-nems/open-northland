@@ -130,7 +130,8 @@ export function installedPane(ctx: CatalogueContext, local: InstalledActions) {
   const head = node('div', 'catalogue-installed__head');
   const heading = node('h2');
   const summary = node('p', 'catalogue-installed__summary');
-  // The shell keeps folders of the player's files it cannot read, and opens their folder on request.
+  // The store keeps the player's maps it cannot read, the shell their folders too, and opens where
+  // they lie on request; the editor's library saves a kept record's files.
   const kept = node('div', 'catalogue-installed__kept');
   const keptLine = node('p', 'catalogue-installed__summary');
   const reveal = node('button', 'main-menu__ghost', text.showUnreadable);
@@ -151,10 +152,16 @@ export function installedPane(ctx: CatalogueContext, local: InstalledActions) {
   root.append(head, scroll);
   return {
     root,
-    /** Shows the line about the player's files the shell keeps unread, while there are any. */
-    showUnreadable(count: number): void {
+    /** Shows the line about the player's maps kept unread, while there are any: `folders` the shell
+     *  keeps unread and `records` the store keeps of maps this build does not read. */
+    showUnreadable(folders: number, records: number): void {
+      const count = folders + records;
       kept.hidden = count === 0;
-      keptLine.textContent = formatMessage(pluralForm(count, text.unreadable, bcp47Tag()), { count });
+      reveal.hidden = folders === 0;
+      keptLine.textContent = [
+        formatMessage(pluralForm(count, text.unreadable, bcp47Tag()), { count }),
+        ...(records > 0 ? [text.unreadableInLibrary] : []),
+      ].join(' ');
     },
     paint(groups: readonly InstalledGroup[], selectedId: string | null): void {
       const rows = installedMapRows(groups);
