@@ -170,6 +170,7 @@ async function openedStage(
       nodeAt: (x, y) => ({ col: x, row: y }),
       arm: (pick) => {
         seen.pick = pick;
+        seen.released = false;
       },
       release: () => {
         seen.released = true;
@@ -738,7 +739,13 @@ describe('the Objects stage', () => {
       seen.tools.at(-1),
     ]).toEqual(['Wskaźnik', null]);
     chooseTile(stage.element, 'Las');
-    expect([modeShown(stage.element), seen.tools.at(-1), pressed()]).toEqual(['Pędzlem', 'Postaw', 'false']);
+    // The brush takes the left button itself: the map waits for no click.
+    expect([modeShown(stage.element), seen.tools.at(-1), pressed(), seen.released]).toEqual([
+      'Pędzlem',
+      'Postaw',
+      'false',
+      true,
+    ]);
     stage.hover({ col: 1, row: 1 });
     expect(seen.ghosts.at(-1)).toMatch(/^około \d+ drzew/);
     press(canvas, 'pointerdown', 1, 1);
