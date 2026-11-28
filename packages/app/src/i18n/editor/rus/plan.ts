@@ -176,7 +176,7 @@ export const planWords = {
     kinds: {
       defend: 'Оборона области',
       attack: 'Атака на область',
-      createCreatures: 'Подкрепления',
+      createCreatures: 'Подкрепление',
       changeDiplomacy: 'Смена настроя',
       selfDestroyPlayer: 'Игрок отпускает своих людей',
     },

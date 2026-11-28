@@ -713,7 +713,7 @@ export const objects = {
     kind: 'Вид',
     groups: 'Группы',
     noGroups: 'Ни в одной группе. В группу его можно добавить на этапе «Правила», на вкладке «Группы».',
-    usedBy: 'Используют правила',
+    usedBy: 'Используется в правилах',
     usedByNone: 'Ни одно правило его не использует.',
     usedByMore: { one: 'и ещё {count} правило', few: 'и ещё {count} правила', many: 'и ещё {count} правил' },
     ruleLink: '{number} «{name}»',
