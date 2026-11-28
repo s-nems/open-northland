@@ -22,19 +22,18 @@ export interface GameMapsDialogDeps {
 }
 
 /** A row's name, or its id where the map has none. */
-export const rowName = (row: GameMapRow): string => (row.name === null ? row.id : shownMapText(row.name));
+const rowName = (row: GameMapRow): string => (row.name === null ? row.id : shownMapText(row.name));
 
 /** What a row says under its name: the kind, a campaign mission, the players. */
-export function rowLine(row: GameMapRow, words: EditorMessages): string {
+function rowLine(row: GameMapRow, words: EditorMessages): string {
   const own = words.first.gameMaps;
   const players = formatMessage(pluralForm(row.players, own.players, bcp47Tag()), { count: row.players });
   return [words.library.kind[row.kind], ...(row.campaign ? [own.campaign] : []), players].join(LINE_JOINER);
 }
 
 /**
- * „Otwórz kopię mapy z gry”: the game's maps with a search by name that folds case and diacritics, the
- * starter maps first and marked „dobra na początek”, each with „Otwórz kopię”. The search field holds
- * the keyboard when it opens; Tab walks the rows' buttons.
+ * „Otwórz kopię mapy z gry”: the game's maps by name with a search that folds case and diacritics, each
+ * with „Otwórz kopię”. The search field holds the keyboard when it opens; Tab walks the rows' buttons.
  */
 export function openGameMapsDialog(deps: GameMapsDialogDeps): { close(): void } {
   const { words } = deps;
@@ -63,12 +62,6 @@ export function openGameMapsDialog(deps: GameMapsDialogDeps): { close(): void } 
     const line = element('span', '');
     write(line, rowLine(row, words));
     text.append(name, line);
-    item.append(text);
-    if (row.starter) {
-      const tag = element('em', 'editor-first__starter');
-      write(tag, words.first.copy.starter);
-      item.append(tag);
-    }
     const open = button('on-button');
     write(open, own.open);
     setTip(open, formatMessage(own.openTip, { name: rowName(row) }));
@@ -77,7 +70,7 @@ export function openGameMapsDialog(deps: GameMapsDialogDeps): { close(): void } 
       dialog.close();
       deps.open(row.id);
     });
-    item.append(open);
+    item.append(text, open);
     return item;
   };
   const note = (text: string): HTMLElement => {

@@ -349,11 +349,11 @@ npm run test:boot -- --docker --angle=gl --boot-timeout-ms=240000    # Mesa llvm
 checkout through the editor on real maps, one fresh headless Chromium context per map, as an author
 would. Its contexts read the interface in Polish whatever the machine's language; `--map-minutes=<n>`
 raises the six minutes one map may take, for a loaded machine. First, in a context of its own, a new author's journey: the menu's „Edytor map” opens the
-first screen with starter maps, Enter opens „Nowa mapa”, the arrows choose „Mała” and Enter opens a
+first screen over the menu's backdrop, Enter opens „Nowa mapa”, the arrows choose „Mała” and Enter opens a
 new unsaved skirmish of that name and size, a stroke paints it, the first Ctrl+S saves it under its
 own address, „Moje mapy” shows its card and opens over the first screen once the author has a map,
 the file saved from the card and read back in with the first screen's „Wczytaj z pliku” opens as a
-map of its own, a starter map opens as a copy, and „Nowa mapa” from „Moje mapy” over the copy's unsaved change asks
+map of its own, a game map from „Wszystkie mapy z gry” opens as a copy, and „Nowa mapa” from „Moje mapy” over the copy's unsaved change asks
 „Mapa nie jest zapisana” and stays on „Zostań w edytorze”. Then, in a context of its own, maps in
 the old game's format built from the importer's test support go in from the first screen: a lone
 map.dat cut short is refused beside the buttons, a folder of three maps lists the two that convert

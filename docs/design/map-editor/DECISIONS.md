@@ -443,7 +443,7 @@ Reopening a decision means bringing new evidence of the same kind.
 | Day and night setting | Deferred: the game draws no night. When it does, the setting arrives as an optional field in one migration step |
 | Ramp and plateau tools | Rejected: „Ustaw wysokość” and „Wygładź” make both |
 | Symmetry painting | Deferred. Mirror and half turn of a region cover fair maps for now (`research/ux-review.md` section 4) |
-| Templates | Rejected for the first merge. Opening a copy of a game map, with starter maps marked, covers it |
+| Templates | Rejected for the first merge. Opening a copy of a game map covers it |
 | Random map generator | Out of scope; the external map generator is a separate tool |
 | Campaigns | Out of scope: stage order, world map and films need their own design |
 | Publishing to the catalogue | Deferred: the catalogue syncs only from its upstream today |

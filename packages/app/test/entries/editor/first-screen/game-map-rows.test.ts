@@ -1,10 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { MapSource } from '../../../../src/content/map-source/sources.js';
-import {
-  foundRows,
-  gameMapRows,
-  STARTER_MAPS,
-} from '../../../../src/entries/editor/first-screen/game-map-rows.js';
+import { foundRows, gameMapRows } from '../../../../src/entries/editor/first-screen/game-map-rows.js';
 
 const FINGERPRINT = 'a'.repeat(64);
 const source = (
@@ -21,9 +17,8 @@ const source = (
 
 describe('the game maps a copy is made of', () => {
   const collator = new Intl.Collator('pl', { sensitivity: 'base' });
-  const [starter] = STARTER_MAPS;
 
-  it('lists the game’s maps, not the author’s own or those the game refuses, the starters first', () => {
+  it('lists the game’s maps by name, not the author’s own or those the game refuses', () => {
     const rows = gameMapRows(
       [
         source(
@@ -41,17 +36,15 @@ describe('the game maps a copy is made of', () => {
         source('mine', { editor: true }),
         source('old', { stale: true }),
         source('newer', { refused: { kind: 'newer', release: '9.9.9' } } as Partial<MapSource>),
-        source(starter),
         source('mission', {}, { campaign: { campaign: 1, mission: 2 } }),
       ],
       'pol',
       collator,
     );
-    expect(rows.map((row) => row.id)).toEqual([starter, 'auto', 'mission', 'zamek']);
+    expect(rows.map((row) => row.id)).toEqual(['auto', 'mission', 'zamek']);
     expect(rows.find((row) => row.id === 'zamek')).toMatchObject({
       kind: 'skirmish',
       players: 1,
-      starter: false,
     });
     expect(rows.find((row) => row.id === 'mission')).toMatchObject({ kind: 'scenario', campaign: true });
   });

@@ -297,8 +297,7 @@ in the game's pause menu, to the same stage). There is no test mode. The editor 
 and the match back to the editor, through the app's entry swap (`swapToEntry`), never a page
 navigation.
 
-**First screen, library, dialogs.** With no maps: two cards, „Pusta mapa” and „Kopia mapy z gry” with
-starter maps marked „dobra na początek”, plus „Wczytaj z pliku” and „Wczytaj folder”; „Pusta mapa”
+**First screen, library, dialogs.** With no maps: two cards, „Pusta mapa” and „Kopia mapy z gry”, plus „Wczytaj z pliku” and „Wczytaj folder”; „Pusta mapa”
 says in one sentence that a new map needs players and their starts before it can be played. An author
 with maps finds „Moje mapy” open over the first screen, which then also offers „Moje mapy (N)”. Both take an
 editor zip or a map in the original game's format (ZIP, RAR, C2M, an installer EXE, or a map folder),

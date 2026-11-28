@@ -16,8 +16,8 @@ const STEP_TIMEOUT_MS = 30_000;
 const NEW_NAME = 'Nowa mapa (sprawdzenie)';
 /** The side of the preset „Mała”. */
 const SMALL_SIDE = 150;
-/** The starter map the pass opens as a copy from the first screen. */
-const STARTER = 'wody_nilu';
+/** The game map the pass opens as a copy from the first screen. */
+const GAME_MAP = 'wody_nilu';
 /** How far a stroke drags, in screen px. */
 const DRAG_PX = { x: 90, y: 30 };
 
@@ -92,8 +92,6 @@ export async function passFirstScreen(browser, { origin, shots, viewport }, resu
     await page.locator('.editor-first').waitFor({ timeout: OPEN_TIMEOUT_MS });
     if ((await page.locator('.editor-first__foot button:visible').count()) !== 3)
       fail('first screen: an author with no maps does not see the two files ways and the menu alone');
-    if (!(await holdsSoon(page, () => document.querySelectorAll('.editor-first__starter-row').length > 0)))
-      fail('first screen: no starter map is offered');
     if (!(await holdsSoon(page, menuBackdropShown)))
       fail("first screen: the menu's backdrop does not show under it");
     await shot('first');
@@ -221,12 +219,13 @@ export async function passFirstScreen(browser, { origin, shots, viewport }, resu
       await page.keyboard.press('Escape');
     }
 
-    // A starter map opens as an unsaved copy.
-    await page.locator(`.editor-first__starter-row[data-map-id="${STARTER}"]`).click();
+    // A game map from „Wszystkie mapy z gry” opens as an unsaved copy.
+    await page.getByRole('button', { name: 'Wszystkie mapy z gry' }).click();
+    await dialog.locator(`button[data-map-id="${GAME_MAP}"]`).click();
     await waitForEditor(page);
     const copy = await page.evaluate(opened);
-    if (copy.copyOf !== STARTER || copy.stored)
-      fail(`copy: the starter does not open as a copy (${JSON.stringify(copy)})`);
+    if (copy.copyOf !== GAME_MAP || copy.stored)
+      fail(`copy: the game map does not open as a copy (${JSON.stringify(copy)})`);
 
     // An unsaved change, then „Nowa mapa” from „Moje mapy” asks before the copy is left.
     await page.locator('.editor-mapname').fill(`${copy.title} (zmiana)`);

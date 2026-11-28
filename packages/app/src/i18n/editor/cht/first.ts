@@ -9,7 +9,6 @@ export const first = {
   copy: {
     title: '遊戲地圖的副本',
     text: '開啟一張現成的地圖，想改什麼就改什麼。遊戲中的原圖保持不變。',
-    starter: '適合入門',
     all: '全部遊戲地圖',
   },
   library: '我的地圖（{count}）',

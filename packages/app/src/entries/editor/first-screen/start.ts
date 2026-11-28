@@ -18,8 +18,7 @@ export interface StartDialogs {
   newMap(create: (request: NewMapRequest) => void): void;
   /** „Otwórz kopię mapy z gry”: `open` takes the id of the map chosen. */
   gameMaps(open: (mapId: string) => void): void;
-  /** The game's maps as the copy dialog lists them, the starters first; null where none could be
-   *  read. */
+  /** The game's maps as the copy dialog lists them; null where none could be read. */
   rows(): Promise<readonly GameMapRow[] | null>;
 }
 

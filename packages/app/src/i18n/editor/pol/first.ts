@@ -10,7 +10,6 @@ export const first = {
   copy: {
     title: 'Kopia mapy z gry',
     text: 'Otwierasz gotową mapę i zmieniasz, co chcesz. Oryginał w grze zostaje nietknięty.',
-    starter: 'dobra na początek',
     all: 'Wszystkie mapy z gry',
   },
   library: 'Moje mapy ({count})',

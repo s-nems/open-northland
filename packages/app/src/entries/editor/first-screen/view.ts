@@ -14,8 +14,6 @@ import { libraryShelf } from '../library/cards.js';
 import { createLibrary, type Library, type LibraryDeps } from '../library/view.js';
 import { createMapFileLoad } from '../map-file/load.js';
 import { menuButton } from '../shell/menu-button.js';
-import type { GameMapRow } from './game-map-rows.js';
-import { rowLine, rowName } from './game-maps-dialog.js';
 import { blankMapPicture } from './pictures.js';
 import type { NewMapRequest } from './request.js';
 import type { StartDialogs } from './start.js';
@@ -54,8 +52,7 @@ export interface FirstScreen {
 /**
  * The editor without a map (UI.md "First screen, library, dialogs"): „Pusta mapa”, which opens
  * „Nowa mapa” and says a new map needs players and starts before it is played, and „Kopia mapy z gry”
- * with the starter maps marked „dobra na początek” and every game map behind „Wszystkie mapy z gry”;
- * under them „Moje mapy” once the author has maps, „Wczytaj z pliku” and „Wczytaj folder”, which open
+ * with every game map behind „Wszystkie mapy z gry”; under them „Moje mapy” once the author has maps, „Wczytaj z pliku” and „Wczytaj folder”, which open
  * the map they read, and the way back to the menu; a file or folder dropped on it reads the same. An
  * author with maps finds „Moje mapy” open over it. Esc never leaves the editor.
  */
@@ -112,39 +109,19 @@ export function showFirstScreen(canvas: HTMLCanvasElement, deps: FirstScreenDeps
   });
 
   const copy = card(own.copy.title, own.copy.text);
-  const starters = element('ul', 'editor-first__starters');
   const allMaps = button('on-button editor-first__go');
   write(allMaps, own.copy.all);
   allMaps.addEventListener('click', () => dialogs.gameMaps((mapId) => deps.open(mapId)));
-  copy.root.append(starters, allMaps);
-  void dialogs.rows().then((rows) => showStarters(rows ?? []));
-  function showStarters(rows: readonly GameMapRow[]): void {
-    const picked = rows.filter((row) => row.starter);
-    starters.replaceChildren(
-      ...picked.map((row) => {
-        const item = element('li', '');
-        const open = button('editor-first__starter-row');
-        open.dataset.mapId = row.id;
-        const name = element('b', 'editor-maptext');
-        write(name, rowName(row));
-        const line = element('span', '');
-        write(line, rowLine(row, words));
-        const tag = element('em', 'editor-first__starter');
-        write(tag, own.copy.starter);
-        open.append(name, line, tag);
-        setTip(open, formatMessage(own.gameMaps.openTip, { name: rowName(row) }));
-        open.addEventListener('click', () => deps.open(row.id));
-        item.append(open);
-        return item;
-      }),
-    );
-    const shown = picked[0] ?? rows[0];
+  copy.root.append(allMaps);
+  // The card shows the minimap of the game map the copy dialog lists first.
+  void dialogs.rows().then((rows) => {
+    const shown = rows?.[0];
     if (shown === undefined) return;
     const image = element('img', '');
     image.alt = '';
     image.src = minimapUrl(shown.id);
     copy.picture.replaceChildren(image);
-  }
+  });
 
   const choices = element('div', 'editor-first__choices');
   choices.append(blank.root, copy.root);

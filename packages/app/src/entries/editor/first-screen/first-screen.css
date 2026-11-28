@@ -63,52 +63,6 @@
 .on-hud .editor-first__go {
   margin-top: auto;
 }
-.on-hud .editor-first__starters {
-  display: grid;
-  gap: 6px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.on-hud .editor-first__starter {
-  padding: 1px 8px;
-  border: 1px solid var(--bronze-hi);
-  border-radius: 999px;
-  color: var(--bronze-hi);
-  font-size: 12px;
-  font-style: normal;
-  white-space: nowrap;
-}
-.on-hud .editor-first__starter-row {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  gap: 2px 10px;
-  width: 100%;
-  padding: 7px 10px;
-  border: 1px solid #ffffff14;
-  border-radius: 3px;
-  background: #0c110f;
-  color: var(--text);
-  text-align: left;
-}
-.on-hud .editor-first__starter-row:hover,
-.on-hud .editor-first__starter-row:focus-visible {
-  border-color: var(--bronze-hi);
-}
-.on-hud .editor-first__starter-row > b {
-  grid-column: 1;
-  color: var(--text-hi);
-}
-.on-hud .editor-first__starter-row > span {
-  grid-column: 1;
-  color: var(--muted);
-  font-size: 13px;
-}
-.on-hud .editor-first__starter-row > .editor-first__starter {
-  grid-row: 1 / span 2;
-  grid-column: 2;
-  align-self: center;
-}
 .on-hud .editor-first__foot {
   display: flex;
   flex-wrap: wrap;

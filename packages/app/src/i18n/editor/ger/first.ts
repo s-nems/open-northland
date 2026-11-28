@@ -10,7 +10,6 @@ export const first = {
   copy: {
     title: 'Kopie einer Karte aus dem Spiel',
     text: 'Du öffnest eine fertige Karte und änderst, was du willst. Das Original im Spiel bleibt unberührt.',
-    starter: 'gut für den Anfang',
     all: 'Alle Karten des Spiels',
   },
   library: 'Meine Karten ({count})',

@@ -10,7 +10,6 @@ export const first = {
   copy: {
     title: 'Copia di una mappa del gioco',
     text: "Apri una mappa già fatta e cambi ciò che vuoi. L'originale nel gioco resta intatto.",
-    starter: 'buona per cominciare',
     all: 'Tutte le mappe del gioco',
   },
   library: 'Le mie mappe ({count})',
