@@ -710,7 +710,7 @@ export const objects = {
   },
   select: {
     filter: 'Il rettangolo prende',
-    all: 'tutto',
+    all: 'Tutto',
     allTip: 'Un rettangolo seleziona tutto ciò che copre.',
     empty:
       'Clicca un oggetto sulla mappa per selezionarlo. Maiusc + clic lo aggiunge o lo toglie, e un trascinamento da un punto vuoto seleziona un rettangolo.',

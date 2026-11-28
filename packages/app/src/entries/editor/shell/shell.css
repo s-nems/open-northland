@@ -155,21 +155,26 @@
     display: none;
   }
 }
+/* The stage tabs stand inside the bar's frame, edged all round. */
 .on-hud .editor-stages {
-  align-self: flex-end;
+  align-self: center;
   gap: 4px;
   min-width: 0;
-  margin-bottom: -6px;
   padding: 0 2px;
 }
 .on-hud .editor-stages .on-tab {
   display: flex;
   align-items: center;
   gap: 7px;
-  min-height: 38px;
-  padding: 9px 12px 10px;
+  min-height: 36px;
+  padding: 6px 12px;
+  border-bottom: 1px solid var(--wood-lo);
+  border-radius: 4px;
   font-size: 14px;
   white-space: nowrap;
+}
+.on-hud .editor-stages .on-tab[aria-selected="true"] {
+  border-color: #8d7549;
 }
 .on-hud .editor-top__map {
   display: flex;

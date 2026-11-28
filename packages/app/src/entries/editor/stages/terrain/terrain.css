@@ -34,6 +34,17 @@
   letter-spacing: 0.06em;
   white-space: nowrap;
 }
+/* A group's name as narrow as one tile sets tighter, and breaks as the tiles' names do only where even
+   that is too wide. */
+.on-hud .editor-tools__group {
+  align-self: end;
+  min-width: 0;
+  font-size: 11.5px;
+  letter-spacing: 0.03em;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  hyphens: auto;
+}
 .on-hud .editor-tool {
   display: grid;
   justify-items: center;
@@ -54,6 +65,13 @@
 .on-hud .editor-tool .on-glyph {
   width: 22px;
   height: 22px;
+}
+/* A name longer than its tile breaks at a hyphenation point, else anywhere, never past the tile. */
+.on-hud .editor-tool > span {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  hyphens: auto;
+  text-align: center;
 }
 /* The pointer's tile lies across the grid, its glyph beside its name. */
 .on-hud .editor-tool--pointer {

@@ -709,7 +709,7 @@ export const objects = {
   },
   select: {
     filter: 'Zaznaczaj',
-    all: 'wszystko',
+    all: 'Wszystko',
     allTip: 'Prostokąt zaznacza wszystko, co obejmie.',
     empty:
       'Kliknij obiekt na mapie, żeby go zaznaczyć. Shift + klik dodaje go albo odejmuje, a przeciągnięcie od pustego miejsca zaznacza prostokąt.',

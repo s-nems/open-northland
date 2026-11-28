@@ -5,6 +5,16 @@ import { type GridLines, rovingGrid } from '../../shell/grid.js';
 
 /** Everything, then each category, in the order of their chips. */
 const FILTERS: readonly CategoryFilter[] = ['all', ...OBJECT_CATEGORIES];
+/** The row lengths a panel of the default width holds, the first that fills every row winning. */
+const ROW_LENGTHS = [4, 3] as const;
+
+/** Lay `count` category chips in `chips` on a grid of equal cells whose every row is full. */
+export function layCategoryChips(chips: HTMLElement, count: number): void {
+  const columns = ROW_LENGTHS.find((length) => count % length === 0) ?? ROW_LENGTHS[0];
+  chips.classList.add('editor-objects__categories');
+  chips.style.setProperty('--editor-chip-columns', String(columns));
+  chips.style.setProperty('--editor-chip-count', String(count));
+}
 
 /** The words of a row of category chips: its caption, and the chip for everything with its tooltip. */
 export interface CategoryChipWords {
@@ -40,6 +50,7 @@ export function createCategoryChips(
     return { filter, chip };
   });
   chips.append(...chipOf.map(({ chip }) => chip));
+  layCategoryChips(chips, chipOf.length);
   const roving = rovingGrid(chips, (): GridLines => [chipOf.map(({ chip }) => chip)]);
   return {
     parts: [caption, chips],

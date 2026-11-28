@@ -717,7 +717,7 @@ export const objects = {
   },
   select: {
     filter: 'Rechteck wählt',
-    all: 'alles',
+    all: 'Alles',
     allTip: 'Ein Rechteck wählt alles aus, was es umfasst.',
     empty:
       'Klicke ein Objekt auf der Karte an, um es auszuwählen. Umschalt + Klick fügt es hinzu oder nimmt es heraus, und Ziehen von einer leeren Stelle wählt ein Rechteck aus.',

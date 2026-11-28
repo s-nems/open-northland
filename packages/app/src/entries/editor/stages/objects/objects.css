@@ -55,6 +55,30 @@
   padding: 4px 8px;
   font-size: 13px;
 }
+/* The category chips (category-chips.ts) fill a grid of equal cells, every row full; a panel wide
+   enough takes them on one row. */
+.on-hud .editor-objects__chips.editor-objects__categories {
+  display: grid;
+  grid-template-columns: repeat(var(--editor-chip-columns), minmax(0, 1fr));
+  grid-auto-rows: 1fr;
+}
+@container editor-panel (min-width: 760px) {
+  .on-hud .editor-objects__chips.editor-objects__categories {
+    grid-template-columns: repeat(var(--editor-chip-count), minmax(0, 1fr));
+  }
+}
+.on-hud.editor .editor-objects__categories > .on-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  padding: 4px;
+  line-height: 1.15;
+  text-align: center;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  hyphens: auto;
+}
 .on-hud .editor-objects__recent {
   display: flex;
   align-items: center;
@@ -418,14 +442,19 @@
   width: 5.5em;
 }
 .on-hud .editor-objects__actions {
-  display: flex;
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
   flex-shrink: 0;
-  gap: 6px;
+  gap: 4px;
   padding-top: 4px;
 }
 .on-hud .editor-objects__actions .on-button {
-  flex: 1;
+  justify-content: center;
+  min-width: 0;
   min-height: var(--editor-min-target);
+  padding: 4px;
+  text-align: center;
 }
 .on-hud .editor-objects__crew {
   flex: 1 0 100%;

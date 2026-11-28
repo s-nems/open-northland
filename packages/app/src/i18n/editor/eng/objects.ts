@@ -705,7 +705,7 @@ export const objects = {
   },
   select: {
     filter: 'Rectangle takes',
-    all: 'everything',
+    all: 'Everything',
     allTip: 'A rectangle selects everything it covers.',
     empty:
       'Click an object on the map to select it. Shift + click adds or removes it, and a drag from an empty spot selects a rectangle.',

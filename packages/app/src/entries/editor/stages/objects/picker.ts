@@ -7,6 +7,7 @@ import { formatMessage } from '../../../../i18n/index.js';
 import { type GridLines, rovingGrid } from '../../shell/grid.js';
 import { createSearchField } from '../../shell/search-field.js';
 import { type SearchWords, searchCatalogue } from './catalogue.js';
+import { layCategoryChips } from './category-chips.js';
 import { createCatalogueTiles, type TileGroup, type TileLook } from './tiles.js';
 
 /** Entries „Ostatnie” keeps. An editor design value. */
@@ -97,6 +98,7 @@ export function createPicker<Entry extends PickerEntry>(deps: PickerDeps<Entry>)
     return { id, chip };
   });
   chips.append(...chipOf.map(({ chip }) => chip));
+  layCategoryChips(chips, chipOf.length);
   const chipRoving = rovingGrid(chips, (): GridLines => [chipOf.map(({ chip }) => chip)]);
 
   const allRow = element('label', 'editor-objects__all');
