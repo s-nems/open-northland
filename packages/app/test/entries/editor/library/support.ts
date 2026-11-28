@@ -5,11 +5,12 @@ import { createLibraryClient, type LibraryClient } from '../../../../src/entries
 import type { LibraryResponse } from '../../../../src/entries/editor/library/protocol.js';
 import { type LibraryPort, serveLibrary } from '../../../../src/entries/editor/library/serve.js';
 import type { SaveStore } from '../../../../src/entries/editor/save/serve.js';
+import { pngHeaded } from '../../../support/png-head.js';
 import { copiedModel, directLink, SAVED, saverOf, storeRevision } from '../save/support.js';
 
-/** A picture's file, as small as a PNG's signature lets it be: the checks of a stored map read its
- *  bytes, not its pixels. */
-export const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3]);
+/** A picture's file of 1 x 1 px, as small as its header lets it be: the checks of a stored map read
+ *  its bytes and sides, not its pixels. */
+export const PNG = pngHeaded(1, 1, 1, 2, 3);
 
 /** The fixture copy, its sub-map included, with a picture among its files, saved into the library. */
 export async function savedWithPicture(open: () => SaveStore): Promise<void> {

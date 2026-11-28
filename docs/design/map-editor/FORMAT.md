@@ -1055,7 +1055,9 @@ The loader checks in this order and stops at the first stage that refuses:
    paragraphs in each language, as many as a converted page holds blocks (`pageParagraphs`).
 9. **Assets**: every listed file present, its length equal to `bytes`, hash and type matching: the
    file is stored under the listed type's suffix and its bytes open as that type's files do (the PNG
-   signature, the Ogg capture pattern). A file of another length is refused for its length alone.
+   signature, the Ogg capture pattern). A picture's header chunk (IHDR) gives the listed `width` and
+   `height`, neither past 1024 px, so the listing bounds what a browser decodes. A file of another
+   length is refused for its length alone.
    Hashing 24 MiB takes over 100 ms, so this stage runs when a map is installed and when a room
    delivers one, not on every load: a load passes no asset files and skips it with the asset part of
    stage 1, as does a room copy that came without assets ("Assets").

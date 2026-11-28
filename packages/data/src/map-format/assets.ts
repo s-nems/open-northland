@@ -71,3 +71,22 @@ export function assetTypeOf(bytes: Uint8Array): Asset['type'] | null {
   const match = ASSET_SIGNATURES.find(([, signature]) => signature.every((byte, at) => bytes[at] === byte));
   return match?.[0] ?? null;
 }
+
+/** A PNG's first chunk is its header (PNG specification, "IHDR Image header"): after the signature,
+ *  the chunk's length, 13, and its type, then the width and height as big-endian 32-bit numbers. */
+const PNG_IHDR_LENGTH_AT = 8;
+const PNG_IHDR_TYPE_AT = 12;
+const PNG_WIDTH_AT = 16;
+const PNG_HEIGHT_AT = 20;
+const PNG_IHDR_END = 24;
+const PNG_IHDR_BYTES = 13;
+const PNG_IHDR_TYPE = 'IHDR';
+
+/** The sides in px a PNG's header chunk gives, or null when `bytes` do not open with one. */
+export function pngSides(bytes: Uint8Array): { readonly width: number; readonly height: number } | null {
+  if (bytes.length < PNG_IHDR_END) return null;
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  const typed = [...PNG_IHDR_TYPE].every((char, i) => bytes[PNG_IHDR_TYPE_AT + i] === char.charCodeAt(0));
+  if (!typed || view.getUint32(PNG_IHDR_LENGTH_AT) !== PNG_IHDR_BYTES) return null;
+  return { width: view.getUint32(PNG_WIDTH_AT), height: view.getUint32(PNG_HEIGHT_AT) };
+}

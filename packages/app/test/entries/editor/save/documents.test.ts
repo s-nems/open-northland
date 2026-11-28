@@ -16,6 +16,7 @@ import {
 } from '../../../../../editor/test/fixtures/map.js';
 import { diag } from '../../../../src/diag/index.js';
 import { loadMapDocuments as loadServed } from '../../../../src/entries/editor/save/documents.js';
+import { pngHeaded } from '../../../support/png-head.js';
 
 /** The text each document of the served map answers with, and the bytes of each served file after the
  *  map id; an absent one is a 404, and a `broken` one fails to read. */
@@ -64,10 +65,10 @@ describe('loadMapDocuments', () => {
   });
 
   it('opens the files of the assets the meta lists, and none it does not list', async () => {
-    const picture = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1]);
+    const picture = pngHeaded(1, 1, 1);
     const recording = new Uint8Array([0x4f, 0x67, 0x67, 0x53, 2]);
     const missing = new Uint8Array([0x4f, 0x67, 0x67, 0x53, 3]);
-    const unlisted = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 4]);
+    const unlisted = pngHeaded(1, 1, 4);
     const pictureId = assetIdOf(picture);
     const recordingId = assetIdOf(recording);
     const missingId = assetIdOf(missing);
@@ -91,7 +92,7 @@ describe('loadMapDocuments', () => {
 
   it('opens the map with a file the store holds wrongly or cannot read as missing', async () => {
     vi.spyOn(console, 'warn').mockImplementation(() => {});
-    const png = (last: number) => new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, last]);
+    const png = (last: number) => pngHeaded(1, 1, last);
     const [kept, longer, other, broken] = [png(1), png(2), png(3), png(4)];
     const listed = (bytes: Uint8Array) => ({
       id: assetIdOf(bytes),

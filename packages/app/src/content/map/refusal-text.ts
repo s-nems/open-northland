@@ -156,6 +156,7 @@ export function refusalText(stage: ShownStage, seats: SeatNaming = refusalNaming
     case 'assets.wrongLength':
     case 'assets.wrongHash':
     case 'assets.wrongType':
+    case 'assets.wrongSize':
       return reasons.assets;
     case 'playable.noPersonSeat':
       return reasons.noPersonSeat;

@@ -147,13 +147,38 @@ export function subMap(id: string, documents: Fields = {}) {
 
 const PNG_SIGNATURE = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
 const OGG_SIGNATURE = [0x4f, 0x67, 0x67, 0x53];
+/** A picture's sides in px, as its header chunk and its meta row give them. */
+export const PICTURE_SIDE = 4;
+/** A fixture file's length: a PNG's header chunk and a byte past it to mark the file. */
+const FILE_BYTES = 32;
 
-/** A picture file of `length` bytes, the last telling two pictures apart, with its meta row. */
-export function picture(mark: number, length = 16) {
-  return asset('image/png', PNG_SIGNATURE, mark, length, { width: 4, height: 4 });
+/** The PNG header chunk after the signature: its length and type, then width and height. */
+const IHDR_LENGTH_AT = 8;
+export const IHDR_TYPE_AT = 12;
+const IHDR_WIDTH_AT = 16;
+const IHDR_HEIGHT_AT = 20;
+const IHDR_END = 24;
+const IHDR_BYTES = 13;
+
+/** The signature and header chunk of a PNG `width` by `height` px, its first bytes. */
+export function pngHead(width: number, height: number): Uint8Array {
+  const head = new Uint8Array(IHDR_END);
+  const view = new DataView(head.buffer);
+  head.set(PNG_SIGNATURE);
+  view.setUint32(IHDR_LENGTH_AT, IHDR_BYTES);
+  head.set(new TextEncoder().encode('IHDR'), IHDR_TYPE_AT);
+  view.setUint32(IHDR_WIDTH_AT, width);
+  view.setUint32(IHDR_HEIGHT_AT, height);
+  return head;
 }
 
-export function recording(mark: number, length = 16) {
+/** A picture file of `length` bytes, the last telling two pictures apart, with its meta row. */
+export function picture(mark: number, length = FILE_BYTES) {
+  const size = { width: PICTURE_SIDE, height: PICTURE_SIDE };
+  return asset('image/png', [...pngHead(PICTURE_SIDE, PICTURE_SIDE)], mark, length, size);
+}
+
+export function recording(mark: number, length = FILE_BYTES) {
   return asset('audio/ogg', OGG_SIGNATURE, mark, length, {});
 }
 

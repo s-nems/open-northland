@@ -1,4 +1,4 @@
-import { type Asset, assetIdOf, assetTypeOf } from '../assets.js';
+import { type Asset, assetIdOf, assetTypeOf, MAX_PICTURE_SIDE, pngSides } from '../assets.js';
 import type { MapAssetFile } from '../files.js';
 import { type FindingDocument, Findings, type MapRefusal, refusal } from './findings.js';
 
@@ -7,7 +7,8 @@ const META: FindingDocument = { document: 'meta', subMap: null };
 /**
  * Stage 9: every asset the meta document lists has its file, of the listed length and type, whose
  * bytes give the asset's id. A file's type is the one its name gives it, and its bytes must open as
- * a file of that type does. Unlisted files are ignored.
+ * a file of that type does; a picture's header gives the listed sides, neither past the format's cap,
+ * so what a browser decodes is bounded by the listing. Unlisted files are ignored.
  */
 export function assetRefusals(
   assets: readonly Asset[],
@@ -34,6 +35,21 @@ export function assetRefusals(
     const type = file.type !== listed.type ? file.type : (assetTypeOf(file.bytes) ?? '');
     if (type !== listed.type) {
       refusals.push(refusal('assets.wrongType', META, path, { asset, expected: listed.type, found: type }));
+      continue;
+    }
+    if (listed.type !== 'image/png') continue;
+    // A header that cannot be read gives no sides at all.
+    const sides = pngSides(file.bytes) ?? { width: 0, height: 0 };
+    const fits = Math.max(sides.width, sides.height) <= MAX_PICTURE_SIDE;
+    if (!fits || sides.width !== listed.width || sides.height !== listed.height) {
+      const size = { asset, width: listed.width, height: listed.height };
+      refusals.push(
+        refusal('assets.wrongSize', META, path, {
+          ...size,
+          foundWidth: sides.width,
+          foundHeight: sides.height,
+        }),
+      );
     }
   }
   return refusals;

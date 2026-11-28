@@ -278,11 +278,16 @@ describe("a room envelope's asset files", () => {
     await expect(
       decodeMapTransfer(withFiles([recordingAsset(PICTURE)], [pictureEntry]), expected()),
     ).rejects.toThrow(/match their listing/);
+    // A header wider than its listing, and a picture cut before its end chunk under its own id.
     const huge = PICTURE.slice();
     new DataView(huge.buffer).setUint32(16, 0x7fffffff);
     await expect(
       decodeMapTransfer(withFiles([pictureAsset(huge)], [file(huge)]), expected()),
-    ).rejects.toThrow(/bounded PNG/);
+    ).rejects.toThrow(/match their listing/);
+    const unended = PICTURE.slice(0, -1);
+    await expect(
+      decodeMapTransfer(withFiles([pictureAsset(unended)], [file(unended)]), expected()),
+    ).rejects.toThrow(/whole PNG/);
     for (const lying of [silentOggOpus(2 * 3600, 2), silentOggOpus(2, 2, 2)])
       await expect(
         decodeMapTransfer(withFiles([recordingAsset(lying)], [file(lying)]), expected()),

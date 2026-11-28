@@ -107,6 +107,14 @@ export interface RefusalParams {
   /** `found` is the id the file's bytes give. */
   'assets.wrongHash': OfAsset & { readonly found: string };
   'assets.wrongType': OfAsset & Mismatch;
+  /** A picture whose header gives other sides than `width` x `height` or a side past the format's
+   *  cap; 0 x 0 for a header that cannot be read. */
+  'assets.wrongSize': OfAsset & {
+    readonly width: number;
+    readonly height: number;
+    readonly foundWidth: number;
+    readonly foundHeight: number;
+  };
   'playable.noPersonSeat': None;
   'playable.personSeatWithoutUnit': OfSeat;
 }
@@ -153,6 +161,7 @@ const REFUSAL_REASONS: { readonly [Reason in RefusalReason]: true } = {
   'assets.wrongLength': true,
   'assets.wrongHash': true,
   'assets.wrongType': true,
+  'assets.wrongSize': true,
   'playable.noPersonSeat': true,
   'playable.personSeatWithoutUnit': true,
 };
