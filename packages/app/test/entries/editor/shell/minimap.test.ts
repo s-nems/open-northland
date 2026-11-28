@@ -65,6 +65,8 @@ describe("the editor's minimap", () => {
       terrain: { width: 4, height: 4, typeIds },
       cellColours: null,
       view,
+      size: 's',
+      keepSize: () => {},
       controls: document.createElement('div'),
       onJump: () => {},
     });
@@ -90,6 +92,8 @@ describe("the editor's minimap", () => {
       terrain: { width: 4, height: 4, typeIds },
       cellColours: null,
       view,
+      size: 's',
+      keepSize: () => {},
       controls: document.createElement('div'),
       onJump: () => {},
     });
@@ -121,6 +125,8 @@ describe("the editor's minimap", () => {
       terrain: { width: 4, height: 4, typeIds: new Array<number>(16).fill(0) },
       cellColours: null,
       view,
+      size: 's',
+      keepSize: () => {},
       controls: document.createElement('div'),
       onJump: () => {},
     });
@@ -141,6 +147,8 @@ describe("the editor's minimap", () => {
       terrain: { width: 4, height: 4, typeIds: new Array<number>(16).fill(0) },
       cellColours: null,
       view,
+      size: 's',
+      keepSize: () => {},
       controls,
       onJump: () => {},
     });
@@ -160,6 +168,30 @@ describe("the editor's minimap", () => {
     expect(controls.children).toHaveLength(0);
   });
 
+  it('steps through its three sizes from the one kept, keeping each pick and naming the next', async () => {
+    const view = document.body.appendChild(document.createElement('div'));
+    const controls = document.body.appendChild(document.createElement('div'));
+    const kept: string[] = [];
+    const minimap = createEditorMinimap({
+      words: (await loadEditorMessages('eng')).shell,
+      terrain: { width: 4, height: 4, typeIds: new Array<number>(16).fill(0) },
+      cellColours: null,
+      view,
+      size: 'm',
+      keepSize: (size) => kept.push(size),
+      controls,
+      onJump: () => {},
+    });
+    view.append(minimap.element);
+    const [size] = [...controls.querySelectorAll('button')];
+    expect(size?.dataset.tip).toBe('Minimap size: medium. Click for large');
+    size?.click();
+    size?.click();
+    expect(kept).toEqual(['l', 's']);
+    expect(size?.dataset.tip).toBe('Minimap size: small. Click for medium');
+    minimap.dispose();
+  });
+
   it('leaves the keyboard where it was on a press on the map', async () => {
     const view = document.body.appendChild(document.createElement('div'));
     const minimap = createEditorMinimap({
@@ -167,6 +199,8 @@ describe("the editor's minimap", () => {
       terrain: { width: 4, height: 4, typeIds: new Array<number>(16).fill(0) },
       cellColours: null,
       view,
+      size: 's',
+      keepSize: () => {},
       controls: document.createElement('div'),
       onJump: () => {},
     });

@@ -31,6 +31,7 @@ async function viewBar() {
     view,
     heights: () => ({ low: 12, middle: 40, high: 87, below: false, above: false }),
     onLayer: (layer, on) => switched.push([layer, on]),
+    wheelSizes: false,
     onWheel: () => {},
   });
   const toggles = [

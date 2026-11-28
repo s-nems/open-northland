@@ -219,4 +219,8 @@ export const shell = {
   },
   minimapHide: 'Nascondi la minimappa',
   minimapShow: 'Mostra la minimappa',
+  minimapSize: {
+    tip: 'Minimap size: {size}. Click for {next}',
+    sizes: { s: 'small', m: 'medium', l: 'large' },
+  },
 } as const satisfies EditorMessages['shell'];

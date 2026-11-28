@@ -212,4 +212,8 @@ export const shell = {
   },
   minimapHide: '隐藏小地图',
   minimapShow: '显示小地图',
+  minimapSize: {
+    tip: 'Minimap size: {size}. Click for {next}',
+    sizes: { s: 'small', m: 'medium', l: 'large' },
+  },
 } as const satisfies EditorMessages['shell'];

@@ -259,9 +259,17 @@ export interface MenuSettings {
   readonly autosaveCount: AutosaveCount;
   /** The map editor saves a map of the library on its own after each change („Autozapis”). */
   readonly editorAutosave: boolean;
+  /** The size of the map editor's minimap. */
+  readonly editorMinimapSize: EditorMinimapSize;
+  /** The wheel over the map editor's map sizes the armed brush rather than zooming. */
+  readonly editorWheelSizes: boolean;
   /** Which main-menu news columns the player folded, and what each last showed them. */
   readonly menuNews: MenuNewsColumns;
 }
+
+/** The map editor's minimap sizes, smallest first. */
+export const EDITOR_MINIMAP_SIZES = ['s', 'm', 'l'] as const;
+export type EditorMinimapSize = (typeof EDITOR_MINIMAP_SIZES)[number];
 
 /** The desktop game, known by its shell's bridge, owns its window and keeps sounding behind another
  *  one; a browser tab goes quiet among the player's other tabs. */
@@ -347,6 +355,8 @@ export function defaultSettings(): MenuSettings {
     autosaveMinutes: 0,
     autosaveCount: DEFAULT_AUTOSAVE_COUNT,
     editorAutosave: true,
+    editorMinimapSize: 's',
+    editorWheelSizes: false,
     menuNews: DEFAULT_MENU_NEWS,
   };
 }
@@ -489,6 +499,10 @@ export function parseStoredSettings(raw: string | null): MenuSettings {
     autosaveCount: AUTOSAVE_COUNTS.find((count) => count === record.autosaveCount) ?? DEFAULT_AUTOSAVE_COUNT,
     editorAutosave:
       typeof record.editorAutosave === 'boolean' ? record.editorAutosave : defaults.editorAutosave,
+    editorMinimapSize:
+      EDITOR_MINIMAP_SIZES.find((size) => size === record.editorMinimapSize) ?? defaults.editorMinimapSize,
+    editorWheelSizes:
+      typeof record.editorWheelSizes === 'boolean' ? record.editorWheelSizes : defaults.editorWheelSizes,
     displayMode: record.displayMode === 'fullscreen' ? 'fullscreen' : 'window',
     renderScale: clampRenderScale(record.renderScale),
     backingDensity: parseBackingDensitySetting(record.backingDensity) ?? 'auto',

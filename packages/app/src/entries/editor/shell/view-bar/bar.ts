@@ -66,7 +66,8 @@ export interface ViewBarDeps {
   /** The ends of the „Wysokości” wash as they stand. */
   readonly heights: () => HeightRange;
   readonly onLayer: (layer: ViewLayerId, on: boolean) => void;
-  /** The wheel toggle switched between zooming and sizing the brush. */
+  /** Whether the wheel sizes the brush as the editor opens; the toggle switching it calls `onWheel`. */
+  readonly wheelSizes: boolean;
   readonly onWheel: (sizes: boolean) => void;
 }
 
@@ -75,7 +76,8 @@ export interface ViewBarDeps {
  * arrows. A toggle the bar has no room for, the last of the bar's order first, wraps out of sight and
  * leaves the tab order and the walk; a button counting them then lists every layer by name. After
  * them the wheel toggle, which gives the wheel over the map to the armed brush's size in place of the
- * zoom. Layers and the wheel are kept for the session, and the legend shows the rows of the layers on.
+ * zoom. Layers are kept for the session, the wheel by the caller, and the legend shows the rows of the
+ * layers on.
  */
 export function createViewBar(deps: ViewBarDeps): ViewBar {
   const { words, bar } = deps;
@@ -87,13 +89,15 @@ export function createViewBar(deps: ViewBarDeps): ViewBar {
   setHidden(more, true);
   const wheel = button('on-button editor-viewbar__layer editor-viewbar__wheel', mouseGlyph('wheel'));
   wheel.setAttribute('aria-label', words.wheel.name);
-  setAttribute(wheel, 'aria-pressed', 'false');
-  setTip(wheel, words.wheel.zooms);
-  let wheelSizes = false;
-  wheel.addEventListener('click', () => {
-    wheelSizes = !wheelSizes;
+  let wheelSizes = deps.wheelSizes;
+  const showWheel = (): void => {
     setAttribute(wheel, 'aria-pressed', String(wheelSizes));
     setTip(wheel, wheelSizes ? words.wheel.sizes : words.wheel.zooms);
+  };
+  showWheel();
+  wheel.addEventListener('click', () => {
+    wheelSizes = !wheelSizes;
+    showWheel();
     deps.onWheel(wheelSizes);
   });
   bar.append(strip, more, wheel);

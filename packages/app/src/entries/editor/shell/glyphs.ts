@@ -1,11 +1,11 @@
+import type { EditorMinimapSize } from '../../../view/settings/store.js';
+
 /** The shell's own line glyphs, in the stroke style of the HUD's `GLYPH` set (`hud/dom/icons.ts`). */
 export const SHELL_GLYPH = {
   help: '<svg aria-hidden="true" class="on-glyph" viewBox="0 0 24 24"><path d="M9 9a3 3 0 1 1 4.5 2.6c-1 .6-1.5 1.2-1.5 2.4M12 18v.5"/></svg>',
   undo: '<svg aria-hidden="true" class="on-glyph" viewBox="0 0 24 24"><path d="M9 6 4 11l5 5M4 11h10a5 5 0 0 1 0 10h-3"/></svg>',
   redo: '<svg aria-hidden="true" class="on-glyph" viewBox="0 0 24 24"><path d="m15 6 5 5-5 5M20 11H10a5 5 0 0 0 0 10h3"/></svg>',
   play: '<svg aria-hidden="true" class="on-glyph" viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z"/></svg>',
-  expand:
-    '<svg aria-hidden="true" class="on-glyph" viewBox="0 0 24 24"><path d="M5 10V5h5M19 14v5h-5M5 5l6 6M19 19l-6-6"/></svg>',
   picture:
     '<svg aria-hidden="true" class="on-glyph" viewBox="0 0 24 24"><path d="M4 5h16v14H4zM4 16l5-5 4 4 2-2 5 5"/><circle cx="15.5" cy="9" r="1.5"/></svg>',
   sound:
@@ -39,4 +39,15 @@ const MOUSE_PART: Readonly<Record<MousePart, string>> = {
  *  names the part in words for assistive technology. */
 export function mouseGlyph(part: MousePart): string {
   return `<svg aria-hidden="true" class="on-glyph editor-mouse-glyph" viewBox="0 0 24 24">${MOUSE_BODY}${MOUSE_PART[part]}</svg>`;
+}
+
+/** The view's frame with the minimap in its bottom right corner, at each size of the minimap: the
+ *  corner panel's side in the glyph's 24-unit box. */
+const MINIMAP_GLYPH_SIDE: Readonly<Record<EditorMinimapSize, number>> = { s: 7, m: 10.5, l: 14 };
+const GLYPH_FRAME_END = 21;
+
+/** The minimap size button's glyph at `size`, a picture of the size it shows. */
+export function minimapSizeGlyph(size: EditorMinimapSize): string {
+  const at = GLYPH_FRAME_END - MINIMAP_GLYPH_SIDE[size];
+  return `<svg aria-hidden="true" class="on-glyph" viewBox="0 0 24 24"><path d="M3 4h18v17H3Z"/><path fill="currentColor" fill-opacity=".45" d="M${at} ${at}H${GLYPH_FRAME_END}V${GLYPH_FRAME_END}H${at}Z"/></svg>`;
 }

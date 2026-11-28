@@ -215,4 +215,8 @@ export const shell = {
   },
   minimapHide: 'Hide the minimap',
   minimapShow: 'Show the minimap',
+  minimapSize: {
+    tip: 'Minimap size: {size}. Click for {next}',
+    sizes: { s: 'small', m: 'medium', l: 'large' },
+  },
 } as const;

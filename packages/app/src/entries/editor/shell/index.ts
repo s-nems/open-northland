@@ -1052,7 +1052,11 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     view: frame.view,
     heights: () => layers.heights,
     onLayer: (layer, on) => layers.set(layer, on),
-    onWheel: () => showWheel(),
+    wheelSizes: readStoredSettings().editorWheelSizes,
+    onWheel: (sizes) => {
+      void patchStoredSettings({ editorWheelSizes: sizes });
+      showWheel();
+    },
   });
   /** The open stage's tool whose brush the wheel may size; null on a stage without one. */
   const brushStage = (): Pick<typeof terrain, 'brushed' | 'resizeBrush'> | null =>
@@ -1078,6 +1082,8 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     terrain: deps.terrain,
     cellColours: deps.cellColours,
     view: frame.view,
+    size: readStoredSettings().editorMinimapSize,
+    keepSize: (size) => void patchStoredSettings({ editorMinimapSize: size }),
     controls: status.minimap,
     onJump: (worldX, worldY) => camera.centreOn(worldX, worldY),
   });

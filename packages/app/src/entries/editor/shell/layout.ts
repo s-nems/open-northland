@@ -10,7 +10,7 @@ export const PANEL_KEY_STEP_PX = 40;
  *  list steps aside meanwhile. */
 export const ARMED_VIEW_SHARE = 0.5;
 export const ARMED_LIST_ASIDE_PX = 1700;
-/** A map view narrower than this starts its minimap small and its legend folded. */
+/** A map view narrower than this starts its legend folded. */
 export const NARROW_VIEW_PX = 400;
 
 /** A panel width the frame allows: the panel keeps its minimum and the map its own. */

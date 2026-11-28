@@ -28,17 +28,13 @@ import {
 } from '../../../hud/minimap/model.js';
 import type { EditorMessages } from '../../../i18n/editor/index.js';
 import { formatMessage, messages } from '../../../i18n/index.js';
-import { SHELL_GLYPH } from './glyphs.js';
+import { EDITOR_MINIMAP_SIZES, type EditorMinimapSize } from '../../../view/settings/store.js';
+import { minimapSizeGlyph } from './glyphs.js';
 
-/** The minimap's three widths, design px; the large one at most this share of the
- *  view's width. Editor design values. */
-const SIZES = ['s', 'm', 'l'] as const;
-type MinimapSize = (typeof SIZES)[number];
-const SIZE_PX: Readonly<Record<MinimapSize, number>> = { s: 180, m: 240, l: 420 };
-const LARGE_MAX_VIEW_SHARE = 0.6;
-/** The size before the author picks one: small in a narrow view, so the map keeps its room. */
-const DEFAULT_SIZE: MinimapSize = 'm';
-const NARROW_SIZE: MinimapSize = 's';
+/** The minimap's longer side at each size, design px, each at most this share of the view's width and
+ *  of its height, so the map keeps its room in a 1366 x 768 window. Editor design values. */
+const SIZE_PX: Readonly<Record<EditorMinimapSize, number>> = { s: 240, m: 380, l: 560 };
+const MAX_VIEW_SHARE = 0.6;
 /** The panel hugs the map, at most this many times as long as it is wide, so a long thin map keeps a
  *  picture to click; past it the map centres in the panel. An editor design value. */
 const MAX_PANEL_ASPECT = 3;
@@ -113,9 +109,11 @@ export interface EditorMinimapDeps {
   readonly terrain: SceneTerrain;
   /** `0xRRGGBB` per cell from the map's ground pages, or null for the typeId palette. */
   readonly cellColours: Uint32Array | null;
-  /** The view the minimap stands in: the large size takes at most a share of its width, and a narrow
-   *  view (`data-narrow`) starts it small. */
+  /** The view the minimap stands in, of whose width and height it takes at most a share. */
   readonly view: HTMLElement;
+  /** The size the author last picked, and where a new pick is kept. */
+  readonly size: EditorMinimapSize;
+  readonly keepSize: (size: EditorMinimapSize) => void;
   /** Where its size and show buttons stand: the status bar under it. */
   readonly controls: HTMLElement;
   readonly onJump: (worldX: number, worldY: number) => void;
@@ -138,7 +136,7 @@ export function createEditorMinimap(deps: EditorMinimapDeps): EditorMinimap {
   const viewCanvas = element('canvas', 'editor-minimap__view');
   viewCanvas.setAttribute('aria-hidden', 'true');
   root.append(canvas, viewCanvas);
-  const sizeButton = button('on-button editor-minimap__size', SHELL_GLYPH.expand);
+  const sizeButton = button('on-button editor-minimap__size');
   const shownButton = button('on-button editor-minimap__shown', GLYPH.map);
   shownButton.setAttribute('aria-label', hud.label);
   deps.controls.append(sizeButton, shownButton);
@@ -149,15 +147,15 @@ export function createEditorMinimap(deps: EditorMinimapDeps): EditorMinimap {
   let baker: MinimapPatchBaker = createWorkerMinimapBaker(minimapBakeScene(terrain, colourOfCell));
   /** Whether the bakes run on this thread, after the worker failed. */
   let inline = false;
-  /** The size the author picked; null keeps the one the view's width gives. */
-  let picked: MinimapSize | null = null;
+  let size: EditorMinimapSize = deps.size;
   let layout: MinimapLayout | null = null;
   let ground: ImageData | null = null;
   let view: Viewport | null = null;
   /** Whether the author shows the minimap. */
   let shown = true;
   let disposed = false;
-  const size = (): MinimapSize => picked ?? ('narrow' in deps.view.dataset ? NARROW_SIZE : DEFAULT_SIZE);
+  const nextSize = (): EditorMinimapSize =>
+    EDITOR_MINIMAP_SIZES[(EDITOR_MINIMAP_SIZES.indexOf(size) + 1) % EDITOR_MINIMAP_SIZES.length] ?? size;
 
   const drawGround = (): void => {
     if (context === null || ground === null) return;
@@ -203,9 +201,14 @@ export function createEditorMinimap(deps: EditorMinimapDeps): EditorMinimap {
     }
   };
 
-  /** The size button's name. */
+  /** The size button's picture of the size, and its name with the next size. */
   const showSize = (): void => {
-    const label = formatMessage(hud.sizeState, { size: hud.sizes[size()] });
+    const { tip, sizes } = words.minimapSize;
+    const label = formatMessage(tip, { size: sizes[size], next: sizes[nextSize()] });
+    if (sizeButton.dataset.size !== size) {
+      sizeButton.dataset.size = size;
+      sizeButton.innerHTML = minimapSizeGlyph(size);
+    }
     sizeButton.setAttribute('aria-label', label);
     setTip(sizeButton, label);
   };
@@ -213,10 +216,14 @@ export function createEditorMinimap(deps: EditorMinimapDeps): EditorMinimap {
   const lay = (): void => {
     // A hidden minimap is laid out as it shows again.
     if (!shown) return;
-    const chosen = size();
-    const side =
-      chosen === 'l' ? Math.min(SIZE_PX.l, deps.view.offsetWidth * LARGE_MAX_VIEW_SHARE) : SIZE_PX[chosen];
-    const { w, h } = panelSize(bounds, side);
+    const full = panelSize(bounds, SIZE_PX[size]);
+    const fit = Math.min(
+      1,
+      (deps.view.offsetWidth * MAX_VIEW_SHARE) / full.w,
+      (deps.view.offsetHeight * MAX_VIEW_SHARE) / full.h,
+    );
+    const w = full.w * fit;
+    const h = full.h * fit;
     const next = plainMinimapLayout({ x: 0, y: 0, w, h }, bounds);
     layout = next;
     setStyleVar(root, '--minimap-w', `${w}px`);
@@ -298,7 +305,8 @@ export function createEditorMinimap(deps: EditorMinimapDeps): EditorMinimap {
     if (canvas.hasPointerCapture(event.pointerId)) jumpTo(event);
   });
   sizeButton.addEventListener('click', () => {
-    picked = SIZES[(SIZES.indexOf(size()) + 1) % SIZES.length] ?? DEFAULT_SIZE;
+    size = nextSize();
+    deps.keepSize(size);
     lay();
   });
   const showShown = (): void => {
