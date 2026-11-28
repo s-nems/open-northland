@@ -36,7 +36,7 @@ function source(script: MissionScript): MissionBriefSource {
 }
 
 describe('opening briefing objectives', () => {
-  it('recognises only initially visible, unconditional briefing instructions', () => {
+  it('recognises only initially visible, unconditional briefing instructions and bare goal texts', () => {
     const variants: MissionDefinition[] = [
       opening,
       { ...opening, active: false },
@@ -48,8 +48,10 @@ describe('opening briefing objectives', () => {
       { ...opening, successfullIf: SUCCESSFUL_IF.any },
       { ...opening, successfullIf: SUCCESSFUL_IF.half },
       { ...opening, successfullIf: 99 },
+      { ...opening, goals: [], results: [] },
+      { ...opening, goals: [], results: [{ opcode: 'MissionWon', player: 0 }] },
     ];
-    expect([...briefingMatchObjectives({ missions: variants })]).toEqual(['0', '7', '8']);
+    expect([...briefingMatchObjectives({ missions: variants })]).toEqual(['0', '6', '7', '8', '10']);
     expect(briefingMatchObjectives(undefined).size).toBe(0);
   });
 

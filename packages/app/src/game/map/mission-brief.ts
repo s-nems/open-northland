@@ -75,7 +75,8 @@ export interface MissionBriefSource {
 
 /**
  * UI approximation: maps attach their overall objective to an initially visible, unconditional
- * briefing trigger. Its firing presents the instructions; only victory completes that objective.
+ * briefing trigger, or write it as an unconditional trigger with no results at all, which only
+ * carries the text. Its firing presents the instructions; only victory completes that objective.
  * Later activated chapters and goals with gameplay conditions keep their script status.
  */
 export function briefingMatchObjectives(script: MissionScript | undefined): ReadonlySet<string> {
@@ -88,9 +89,9 @@ export function briefingMatchObjectives(script: MissionScript | undefined): Read
       (mission.successfullIf === SUCCESSFUL_IF.all ||
         mission.successfullIf === SUCCESSFUL_IF.any ||
         mission.successfullIf === SUCCESSFUL_IF.half) &&
-      mission.goals.length > 0 &&
       mission.goals.every((goal) => goal.opcode === 'True') &&
-      mission.results.some((result) => result.opcode === 'PlayCutscene')
+      (mission.results.length === 0 ||
+        (mission.goals.length > 0 && mission.results.some((result) => result.opcode === 'PlayCutscene')))
     ) {
       objectives.add(String(index));
     }
