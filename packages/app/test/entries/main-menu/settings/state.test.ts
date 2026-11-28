@@ -116,6 +116,9 @@ describe('parseStoredSettings', () => {
       originalGameFolder: 'Cultures Northland',
       autosaveMinutes: 15,
       autosaveCount: 3,
+      editorAutosave: false,
+      editorMinimapSize: 'l',
+      editorWheelSizes: true,
       menuNews: {
         news: { collapsed: true, seen: ['0a1b2c3d'] },
         versions: { collapsed: false, seen: ['89abcdef', '01234567'] },
