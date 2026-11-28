@@ -48,8 +48,11 @@ export interface ScatterBlock {
   resize(step: number): void;
   /** Whether the brush sows shoals. */
   sowsShoals(): boolean;
-  /** The options a stroke of `source` sows with, which single placing of a preset's variants reads too. */
+  /** The options a stroke of `source` sows with. */
   optionsOf(source: BrushSource): ScatterOptions;
+  /** The options single placing of a preset's variants reads: every part, only where it grows, whatever
+   *  „Skład” and the brush's switches, hidden then, say. */
+  placingOptionsOf(source: BrushSource): ScatterOptions;
   hover(node: Tile | null): void;
   /** The tool lets go of the map or takes it up again as the stage closes or opens. */
   refresh(): void;
@@ -70,14 +73,15 @@ export function createScatterBlock(deps: ScatterBlockDeps): ScatterBlock {
   };
   /** The parts „Skład” keeps on, by source; every part until the author turns one off. */
   const partsOn = new Map<string, ReadonlySet<number>>();
-  const partsOf = (source: BrushSource): ReadonlySet<number> =>
-    partsOn.get(source.key) ?? new Set(source.parts.length === 0 ? [0] : source.parts.keys());
+  const partsOf = (source: BrushSource): ReadonlySet<number> => partsOn.get(source.key) ?? allParts(source);
   // „Tylko tam, gdzie to rośnie” holds only where the editor knows where a kind grows.
   const options = (source: BrushSource): ScatterOptions => ({
     ...sowing,
     onlyWhereItGrows: source.habitat && sowing.onlyWhereItGrows,
     parts: partsOf(source),
   });
+  const allParts = (source: BrushSource): ReadonlySet<number> =>
+    new Set(source.parts.length === 0 ? [0] : source.parts.keys());
 
   const panel = createScatterOptions(words.objects, (next) => {
     const { parts, ...rest } = next;
@@ -116,6 +120,12 @@ export function createScatterBlock(deps: ScatterBlockDeps): ScatterBlock {
     },
     sowsShoals: () => deps.source().sowing.sows === 'shoals',
     optionsOf: options,
+    placingOptionsOf: (source) => ({
+      ...sowing,
+      onlyWhereItGrows: source.habitat,
+      mixedAges: false,
+      parts: allParts(source),
+    }),
     hover: (node) => tool.hover(node),
     refresh: () => tool.refresh(),
     dispose: () => tool.dispose(),

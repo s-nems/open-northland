@@ -453,7 +453,7 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
     return presetVariantsAt(
       { scope, content: sowingContent, byName, herds: herdEntries, shoal: shoalEntry },
       chosen,
-      scatter.optionsOf(brush),
+      scatter.placingOptionsOf(brush),
       at === null ? null : { hx: at.col, hy: at.row },
     );
   };
@@ -461,19 +461,26 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
    *  showing, and the one shown. */
   let shownVariants: readonly CatalogueEntry[] = [];
   let shownVariant: CatalogueEntry | null = null;
+  /** Whether the pointer's node offers the preset's variants; one that offers none shows no variant. */
+  let offeredHere = true;
   /** What a click of single placing puts on node `at`, off the map with null. */
   const placingAt = (at: Tile | null): Placing => {
     if (chosen.thing !== 'preset')
       return { entry: chosen, level: levelOf(chosen), owner: ownerFor(chosen), refusal: null };
     const found = variantsAt(at);
+    const before = shownVariants;
+    const offered = !('reason' in found);
     let refusal: string | null = null;
-    if (!('reason' in found)) shownVariants = found;
+    if (offered) shownVariants = found;
     // A node something stands on keeps the variants shown before, whose kind says what stands there.
     else if (found.reason !== 'taken') refusal = scatterRefusalText(words, brush, found);
     if (shownVariants.length === 0) shownVariants = variantsOffMap();
     const entry = shownVariants[mod(variant, shownVariants.length)] ?? first;
-    if (entry !== shownVariant) {
+    const listed =
+      before.length === shownVariants.length && before.every((kind, at) => kind === shownVariants[at]);
+    if (entry !== shownVariant || !listed || offered !== offeredHere) {
       shownVariant = entry;
+      offeredHere = offered;
       showVariant();
     }
     return { entry, level: levelOf(entry), owner: null, refusal };
@@ -512,7 +519,8 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
   const showVariant = (): void => {
     const count = variantCount();
     const shown = chosen.thing === 'preset' ? shownVariant : chosen;
-    const showing = tool === 'place' && mode === 'single' && count > 1 && shown !== null;
+    const offered = chosen.thing !== 'preset' || offeredHere;
+    const showing = tool === 'place' && mode === 'single' && offered && count > 1 && shown !== null;
     setHidden(variantLine, !showing);
     if (!showing || shown === null) return;
     const family = chosen.thing === 'preset' ? shownVariants : familyOf(chosen);
@@ -709,6 +717,7 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
     variant = 0;
     shownVariants = [];
     shownVariant = null;
+    offeredHere = true;
     chooseMode(choice.thing === 'preset' ? 'brush' : 'single');
   }
 

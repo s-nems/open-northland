@@ -839,6 +839,32 @@ describe('placing singly and brushing with „Postaw”', () => {
     stage.dispose();
   });
 
+  it('shows no variant over a node the preset refuses, and the node’s own again past it', async () => {
+    const { stage, seen } = await openedStage();
+    chooseTile(stage.element, 'Las');
+    key('p');
+    const { pick } = seen;
+    if (pick === null) throw new Error('single placing armed nothing');
+    pick.hovering?.(WATER_NODE, false);
+    expect(variantLine(stage.element)).toBeNull();
+    pick.hovering?.(FREE_NODE, false);
+    expect(variantLine(stage.element)).toBe('Wariant 1 z 2: Buk 1. Następny: R.');
+    pick.hovering?.(WATER_NODE, false);
+    expect(variantLine(stage.element)).toBeNull();
+    stage.dispose();
+  });
+
+  it('places a preset’s variants singly whatever its hidden „Skład” keeps', async () => {
+    const { stage, seen } = await openedStage(meadow());
+    chooseTile(stage.element, 'Las');
+    // Its beeches, the fixture's only trees, left out of the brush's mix.
+    stage.element.querySelector<HTMLButtonElement>('.editor-objects__mix .editor-objects__filter')?.click();
+    key('p');
+    seen.pick?.hovering?.(OPEN_MEADOW, false);
+    expect(variantLine(stage.element)).toBe('Wariant 1 z 2: Buk 1. Następny: R.');
+    stage.dispose();
+  });
+
   it('steps a kind through the pictures of its family, the catalogue following, and says when it has one', async () => {
     const { stage, seen } = await openedStage(meadow());
     chooseTile(stage.element, 'Buk 1');
