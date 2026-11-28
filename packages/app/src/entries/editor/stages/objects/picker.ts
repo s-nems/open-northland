@@ -42,6 +42,9 @@ export interface PickerDeps<Entry extends PickerEntry> {
   /** The author chose `entry`: from a tile, „Ostatnie” or search, which `remembered` says puts it in
    *  „Ostatnie”, or as a category's first entry. */
   readonly onChoose: (entry: Entry, remembered: boolean) => void;
+  /** The owner of what the author places, on one line with the narrowing bar over the tiles, where the
+   *  author sees whom the list is for; null for none. */
+  readonly owner: HTMLElement | null;
   /** A bar over the tiles that narrows what the catalogue offers, as the nation switch does, shown
    *  over the categories it `heads` and over search; null for none. */
   readonly narrow: {
@@ -51,9 +54,11 @@ export interface PickerDeps<Entry extends PickerEntry> {
   } | null;
 }
 
-/** A catalogue: chips, „Pokaż wszystkie”, „Ostatnie”, search and tiles. */
+/** A catalogue: chips, search with „Pokaż wszystkie”, tiles, and „Ostatnie” for the caller to lay. */
 export interface Picker<Entry> {
   readonly element: HTMLElement;
+  /** „Ostatnie”, which the caller lays outside `element`; hidden while empty. */
+  readonly recent: HTMLElement;
   /** Show the catalogue with `chosen` pressed, and whether the tool is taken up. */
   show(chosen: Entry, armed: boolean): void;
   /** Put `entry` first in „Ostatnie”. */
@@ -127,8 +132,6 @@ export function createPicker<Entry extends PickerEntry>(deps: PickerDeps<Entry>)
   const recentRow = element('div', 'editor-objects__recent');
   const recentLabel = element('span', 'editor-objects__caption');
   write(recentLabel, words.recent);
-  const recentNone = element('span', 'editor-note');
-  write(recentNone, words.recentNone);
   const recentButtons = new Map<Entry, HTMLButtonElement>();
   const recentButton = (entry: Entry): HTMLButtonElement => {
     const known = recentButtons.get(entry);
@@ -172,8 +175,13 @@ export function createPicker<Entry extends PickerEntry>(deps: PickerDeps<Entry>)
     draw();
     tiles.focusFirst();
   });
-  root.append(chips, allRow, recentRow, search.element, ...(narrow === null ? [] : [narrow.element]));
-  root.append(tiles.element, revealAll);
+  // „Pokaż wszystkie” beside the search, both of which change what the list holds.
+  const searchRow = element('div', 'editor-objects__search-row');
+  searchRow.append(search.element, allRow);
+  // Whom the list is for: the owner and the people, one line over the tiles.
+  const forRow = element('div', 'editor-objects__for');
+  forRow.append(...(deps.owner === null ? [] : [deps.owner]), ...(narrow === null ? [] : [narrow.element]));
+  root.append(chips, searchRow, forRow, tiles.element, revealAll);
 
   /** What the tiles show now: the ranked hits of a search, those found by their names first and those
    *  only their category finds apart, else the category, „Inne” in its parts. */
@@ -203,7 +211,9 @@ export function createPicker<Entry extends PickerEntry>(deps: PickerDeps<Entry>)
       setAttribute(control, 'aria-pressed', String(entry === chosen));
     // The kind chosen from the row moves to its front, and a moved button loses the keyboard.
     const focused = document.activeElement;
-    setChildren(recentRow, [recentLabel, ...(controls.length === 0 ? [recentNone] : controls)]);
+    // An empty „Ostatnie” takes no room from the list.
+    recentRow.hidden = controls.length === 0;
+    setChildren(recentRow, [recentLabel, ...controls]);
     if (focused instanceof HTMLElement && focused !== document.activeElement && recentRow.contains(focused))
       focused.focus({ preventScroll: true });
     if (chosen === null) return;
@@ -225,6 +235,7 @@ export function createPicker<Entry extends PickerEntry>(deps: PickerDeps<Entry>)
 
   const picker: Picker<Entry> = {
     element: root,
+    recent: recentRow,
     show(next, nextArmed) {
       chosen = next;
       armed = nextArmed;

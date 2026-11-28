@@ -2,7 +2,7 @@ import type { EditorMessages } from '../eng/index.js';
 
 export const objects = {
   name: '物体',
-  summary: '树木、岩石、矿藏、动物、鱼群、建筑和人。',
+  summary: '自然、特效以及玩家拥有的一切。',
   tools: {
     label: '工具',
     pointer: '指针',
@@ -42,7 +42,6 @@ export const objects = {
     signposts: { label: 'Signposts', tip: "The players' signposts.", words: 'signpost sign road' },
   },
   recent: '最近',
-  recentNone: '还没有',
   search: '搜索：森林、矿石、箱子',
   searchLabel: '搜索物体',
   searchTip: '在名称、日常用词和原始图形名称中搜索，涵盖所有类别。',
@@ -65,6 +64,7 @@ export const objects = {
   herdPartial: '只放下了 {asked} 只中的 {placed} 只：周围没有更多空地。',
   find: {
     label: '在地图上查找…',
+    choose: 'Choose what to find',
     whole: '整个类别',
     single: '单一种类',
     kindCount: '{kind}（{count}）',
@@ -588,7 +588,6 @@ export const objects = {
     herdSizeRefused: '兽群有 {least} 到 {most} 只动物。',
     shoalFishTip: '鱼群中鱼的数量，{least} 到 {most} 条。',
     shoalFishRefused: '鱼群有 {least} 到 {most} 条鱼。',
-    note: '点击正好在点击处放置一个物体。Alt + 点击从地图上取用种类。',
   },
   refusals: {
     outsideMap: '在地图外',

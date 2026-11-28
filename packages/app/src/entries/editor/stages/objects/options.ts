@@ -53,8 +53,10 @@ export interface PlaceOptionsDeps {
 
 export interface PlaceOptions {
   readonly element: HTMLElement;
-  /** Show the options of `entry` at `level` and `owner`, and with `placing` the line that says how
-   *  „Postaw” works. */
+  /** The owner's row, which a caller may lay elsewhere than in `element`; `show` hides it as there. */
+  readonly owner: HTMLElement;
+  /** Show the options of `entry` at `level` and `owner`; with `placing` a herd shows no size, which is
+   *  the brush's. */
   show(entry: CatalogueEntry, level: number, owner: number | null, placing: boolean): void;
 }
 
@@ -70,8 +72,7 @@ interface LevelChoice {
  * The options of „Postaw”: „Właściciel” for a kind that can have one, with „niczyje”
  * and one chip per player on the player's colour; the object level under its own word for a kind with
  * more than one, a chest's contents with a search and the types without a reward of their own apart;
- * a herd's size and a shoal's fish, typed; and the line that says how the tool works. The properties of
- * a selected object show the same fields without that line.
+ * a herd's size and a shoal's fish, typed. The properties of a selected object show the same fields.
  */
 export function createPlaceOptions(deps: PlaceOptionsDeps): PlaceOptions {
   const { words } = deps;
@@ -138,8 +139,7 @@ export function createPlaceOptions(deps: PlaceOptionsDeps): PlaceOptions {
     SHOAL_FISH,
     formatMessage(words.options.shoalFishRefused, { least: SHOAL_FISH.least, most: SHOAL_FISH.most }),
   );
-  const note = element('p', 'editor-note');
-  root.append(ownerRow, levelRow, herd.row, shoal.row, note);
+  root.append(ownerRow, levelRow, herd.row, shoal.row);
 
   /** Each chip made so far by the seat it picks, null for „niczyje”: a chip stays while its player does,
    *  so the one the author pressed keeps the keyboard. */
@@ -217,9 +217,8 @@ export function createPlaceOptions(deps: PlaceOptionsDeps): PlaceOptions {
 
   return {
     element: root,
+    owner: ownerRow,
     show(entry, level, owner, placing) {
-      write(note, words.options.note);
-      setHidden(note, !placing);
       // Single placing puts one animal; a herd's size is the brush's.
       setHidden(herd.row, entry.thing !== 'herd' || placing);
       setHidden(shoal.row, entry.thing !== 'shoal');

@@ -2,7 +2,7 @@ import type { EditorMessages } from '../eng/index.js';
 
 export const objects = {
   name: 'Obiekty',
-  summary: 'Drzewa, skały, złoża, zwierzęta, ryby, budynki i ludzie.',
+  summary: 'Przyroda, efekty i wszystko, co należy do graczy.',
   tools: {
     label: 'Narzędzia',
     pointer: 'Wskaźnik',
@@ -51,7 +51,6 @@ export const objects = {
     signposts: { label: 'Drogowskazy', tip: 'Drogowskazy graczy.', words: 'drogowskaz znak droga' },
   },
   recent: 'Ostatnie',
-  recentNone: 'jeszcze nic',
   search: 'Szukaj: las, ruda, skrzynia',
   searchLabel: 'Szukaj obiektu',
   searchTip: 'Szuka w nazwie, w zwykłych słowach i w oryginalnej nazwie grafiki, we wszystkich kategoriach.',
@@ -75,6 +74,7 @@ export const objects = {
   herdPartial: 'Zmieściło się {placed} z {asked} zwierząt: wokół nie ma więcej wolnej ziemi.',
   find: {
     label: 'Znajdź na mapie…',
+    choose: 'Wybierz, co znaleźć',
     whole: 'Cała kategoria',
     single: 'Jeden rodzaj',
     kindCount: '{kind} ({count})',
@@ -605,7 +605,6 @@ export const objects = {
     herdSizeRefused: 'Stado liczy od {least} do {most} zwierząt.',
     shoalFishTip: 'Ile ryb ma ławica, od {least} do {most}.',
     shoalFishRefused: 'Ławica ma od {least} do {most} ryb.',
-    note: 'Klik stawia jeden obiekt dokładnie tam, gdzie klikniesz. Alt + klik pobiera rodzaj z mapy.',
   },
   refusals: {
     outsideMap: 'poza mapą',

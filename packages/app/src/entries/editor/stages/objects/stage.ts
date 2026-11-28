@@ -327,9 +327,28 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
     ownerTribe(),
     nationChanged,
   );
+  const options = createPlaceOptions({
+    words,
+    owners: () => ownerChoices(scope, deps.map, deps.choices.isHeadquarters),
+    chestReward: content.chestReward,
+    // The options show only while a single kind is chosen.
+    onLevel(level) {
+      if (chosen.thing !== 'preset') keepLevel(chosen, level);
+      show();
+    },
+    onOwner(next) {
+      if (chosen.thing === 'owned') {
+        unitOwner = next;
+        nations.follow(ownerTribe());
+      } else owner = next;
+      show();
+    },
+    starts: { placeStart: deps.placeStart, openPlayers: deps.openPlayers },
+  });
   const picker = createPicker({
     words,
     catalogue: choices,
+    owner: options.owner,
     narrow: {
       element: nations.element,
       offers: (entry) => entry.thing === 'preset' || ofNation(entry, nations.nation()),
@@ -359,38 +378,19 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
       select(entry);
     },
   });
-  // „Pojedynczo” and „Pędzlem”, the way „Postaw” places, with the variant single placing shows.
-  const modeRow = element('div', 'editor-objects__field');
-  const modeCaption = element('span', 'editor-objects__caption');
-  write(modeCaption, words.mode.label);
+  // „Pojedynczo” and „Pędzlem”, the way „Postaw” places, named by their own words, and „Ostatnie” on the
+  // same line where it fits.
+  const leadRow = element('div', 'editor-objects__lead');
   const modes = createSegmented(MODES, words.mode.label, (next) => pickMode(next));
   const syncModeKeys = walkStripWithArrows(modes.element);
-  modeRow.append(modeCaption, modes.element);
+  leadRow.append(modes.element, picker.recent);
   const variantLine = element('p', 'editor-note editor-objects__variant');
   variantLine.setAttribute('aria-live', 'polite');
-  const options = createPlaceOptions({
-    words,
-    owners: () => ownerChoices(scope, deps.map, deps.choices.isHeadquarters),
-    chestReward: content.chestReward,
-    // The options show only while a single kind is chosen.
-    onLevel(level) {
-      if (chosen.thing !== 'preset') keepLevel(chosen, level);
-      show();
-    },
-    onOwner(next) {
-      if (chosen.thing === 'owned') {
-        unitOwner = next;
-        nations.follow(ownerTribe());
-      } else owner = next;
-      show();
-    },
-    starts: { placeStart: deps.placeStart, openPlayers: deps.openPlayers },
-  });
   const eraseOptions = createEraseOptions(words, (next) => {
     eraser = { ...eraser, ...next };
     show();
   });
-  block.append(modeRow, picker.element, variantLine, options.element, eraseOptions.element);
+  block.append(leadRow, picker.element, variantLine, options.element, eraseOptions.element);
   root.append(toolRow, block);
   // One answer for every tool whether a node is free for a landscape object; a building's walls come from
   // the world the view shows.
@@ -693,7 +693,7 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
     const brushing = placing && mode === 'brush';
     const kind = chosen.thing === 'preset' ? null : chosen;
     picker.element.hidden = !placing;
-    setHidden(modeRow, !placing);
+    setHidden(leadRow, !placing);
     // The options hold while placing singly, and while the brush sows a herd, whose size is the brush's.
     options.element.hidden = kind === null || !(single || (brushing && kind.thing === 'herd'));
     eraseOptions.element.hidden = tool !== 'erase';
@@ -721,6 +721,8 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
     );
     syncModeKeys();
     if (kind !== null) options.show(kind, levelOf(kind), ownerFor(kind), single);
+    // The owner stands over the tiles, out of the options' block, and goes with the options.
+    if (options.element.hidden) setHidden(options.owner, true);
     eraseOptions.show(eraser);
     placeTool.refresh();
     eraseTool.refresh();

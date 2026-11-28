@@ -2,7 +2,7 @@ import type { EditorMessages } from '../eng/index.js';
 
 export const objects = {
   name: 'Объекты',
-  summary: 'Деревья, скалы, залежи, животные, рыба, здания и люди.',
+  summary: 'Природа, эффекты и всё, что принадлежит игрокам.',
   tools: {
     label: 'Инструменты',
     pointer: 'Указатель',
@@ -55,7 +55,6 @@ export const objects = {
     signposts: { label: 'Signposts', tip: "The players' signposts.", words: 'signpost sign road' },
   },
   recent: 'Недавние',
-  recentNone: 'пока ничего',
   search: 'Поиск: лес, руда, сундук',
   searchLabel: 'Найти объект',
   searchTip: 'Ищет в названии, в обычных словах и в исходном имени графики, во всех категориях.',
@@ -82,6 +81,7 @@ export const objects = {
   herdPartial: 'Поместилось только {placed} из {asked} животных: вокруг больше нет свободной земли.',
   find: {
     label: 'Найти на карте…',
+    choose: 'Choose what to find',
     whole: 'Вся категория',
     single: 'Один вид',
     kindCount: '{kind} ({count})',
@@ -613,7 +613,6 @@ export const objects = {
     herdSizeRefused: 'В стаде от {least} до {most} животных.',
     shoalFishTip: 'Сколько рыб в косяке, от {least} до {most}.',
     shoalFishRefused: 'В косяке от {least} до {most} рыб.',
-    note: 'Щелчок ставит один объект точно туда, где щёлкнешь. Alt + щелчок берёт вид с карты.',
   },
   refusals: {
     outsideMap: 'за пределами карты',

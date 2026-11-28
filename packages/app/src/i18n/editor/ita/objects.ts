@@ -2,7 +2,7 @@ import type { EditorMessages } from '../eng/index.js';
 
 export const objects = {
   name: 'Oggetti',
-  summary: 'Alberi, rocce, giacimenti, animali, pesci, edifici e persone.',
+  summary: 'Natura, effetti e tutto ciò che appartiene ai giocatori.',
   tools: {
     label: 'Strumenti',
     pointer: 'Puntatore',
@@ -55,7 +55,6 @@ export const objects = {
     signposts: { label: 'Signposts', tip: "The players' signposts.", words: 'signpost sign road' },
   },
   recent: 'Recenti',
-  recentNone: 'ancora niente',
   search: 'Cerca: bosco, minerale, cassa',
   searchLabel: 'Cerca un oggetto',
   searchTip: 'Cerca nel nome, nelle parole comuni e nel nome originale della grafica, in tutte le categorie.',
@@ -82,6 +81,7 @@ export const objects = {
   herdPartial: "Ci stanno solo {placed} animali su {asked}: intorno non c'è altro terreno libero.",
   find: {
     label: 'Trova sulla mappa…',
+    choose: 'Choose what to find',
     whole: "Un'intera categoria",
     single: 'Un tipo',
     kindCount: '{kind} ({count})',
@@ -609,7 +609,6 @@ export const objects = {
     herdSizeRefused: 'Un branco ha da {least} a {most} animali.',
     shoalFishTip: 'Quanti pesci ha il banco, da {least} a {most}.',
     shoalFishRefused: 'Un banco ha da {least} a {most} pesci.',
-    note: 'Un clic posa un oggetto esattamente dove clicchi. Alt + clic prende un tipo dalla mappa.',
   },
   refusals: {
     outsideMap: 'fuori dalla mappa',

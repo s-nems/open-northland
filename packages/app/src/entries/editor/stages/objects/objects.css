@@ -22,6 +22,15 @@
   padding: 5px 2px;
   font-size: 13px;
 }
+/* A panel with the room lays a tool's icon beside its name, a row lower. */
+@container editor-panel (min-width: 360px) {
+  .on-hud.editor .editor-objects__tool {
+    flex-direction: row;
+    justify-content: center;
+    gap: 8px;
+    padding: 4px;
+  }
+}
 /* Missing art: a dashed box with the tool's letter until the tool icons are drawn. */
 .on-hud .editor-objects__art {
   display: grid;
@@ -78,12 +87,22 @@
   align-items: center;
   justify-content: center;
   min-width: 0;
-  padding: 4px;
+  min-height: 26px;
+  padding: 2px 4px;
   line-height: 1.15;
   text-align: center;
   white-space: normal;
   overflow-wrap: anywhere;
   hyphens: auto;
+}
+/* The way „Postaw” places and „Ostatnie”, which wraps under it where the line is short. */
+.on-hud .editor-objects__lead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 10px;
+  flex-shrink: 0;
 }
 .on-hud .editor-objects__recent {
   display: flex;
@@ -114,13 +133,43 @@
   object-fit: contain;
 }
 .on-hud .editor-objects .editor-objects__search {
-  flex: 0 0 auto;
+  flex: 1 1 0;
+  min-width: 0;
   min-height: 34px;
 }
-/* The one part that scrolls, never under 84 px high. */
+/* The search with „Pokaż wszystkie” beside it, which wraps under a narrow search. */
+.on-hud .editor-objects__search-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  flex-shrink: 0;
+}
+.on-hud .editor-objects__search-row .editor-objects__search {
+  flex-basis: 150px;
+}
+/* Whom the list is for: the owner's chips and the people's emblems on one line where they fit. */
+.on-hud .editor-objects__for {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 14px;
+  flex-shrink: 0;
+}
+.on-hud .editor-objects__for > * {
+  max-width: 100%;
+}
+.on-hud .editor-objects__for .editor-objects__field {
+  gap: 4px 6px;
+}
+/* A line or a block whose every part is hidden takes no gap either. */
+.on-hud :is(.editor-objects__for, .editor-objects__options):not(:has(> :not([hidden]))) {
+  display: none;
+}
+/* The one part that scrolls and takes the height left; under two rows of tiles the block scrolls. */
 .on-hud .editor-objects__catalogue {
   flex: 1 1 0;
-  min-height: 84px;
+  min-height: 160px;
   overflow-y: auto;
   border: 1px solid #0006;
   border-radius: 3px;
@@ -145,7 +194,7 @@
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: 8px;
+  gap: 6px;
 }
 .on-hud .editor-objects__all {
   display: flex;
@@ -330,6 +379,8 @@
     .editor-objects__scatter,
     .editor-objects__mix,
     .editor-objects__all,
+    .editor-objects__recent,
+    .editor-objects__lead,
     .editor-objects__reveal-all,
     .editor-objects__steps
   )[hidden] {
@@ -360,14 +411,26 @@
   margin: 0 0 8px;
   padding-left: 18px;
 }
-/* The foot: „Znajdź na mapie” with its steps, and the count line. */
+/* The foot: „Znajdź na mapie” folded to its header, open with its steps and the count line. */
 .on-hud .editor-objects__foot {
   display: flex;
   flex-direction: column;
   gap: 6px;
   flex-shrink: 0;
-  padding-top: 8px;
+  padding-top: 4px;
   border-top: 1px solid color-mix(in srgb, var(--bronze) 45%, transparent);
+}
+.on-hud .editor-objects__fold[open] {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.on-hud .editor-objects__fold summary {
+  min-height: var(--editor-min-target);
+  padding: 6px 0;
+  color: var(--bronze-hi);
+  font-weight: 700;
+  cursor: pointer;
 }
 /* The dropdown's own basis is a width, which a column would take for its height. */
 .on-hud .editor-objects__foot .on-res-select {
@@ -513,7 +576,7 @@
   place-items: center;
   min-width: var(--editor-min-target);
   min-height: var(--editor-min-target);
-  padding: 2px;
+  padding: 0 2px;
   font-size: 13px;
 }
 .on-hud .editor-objects__nation-name {

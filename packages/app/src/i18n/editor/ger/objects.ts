@@ -2,7 +2,7 @@ import type { EditorMessages } from '../eng/index.js';
 
 export const objects = {
   name: 'Objekte',
-  summary: 'Bäume, Felsen, Vorkommen, Tiere, Fische, Gebäude und Menschen.',
+  summary: 'Natur, Effekte und alles, was den Spielern gehört.',
   tools: {
     label: 'Werkzeuge',
     pointer: 'Zeiger',
@@ -56,7 +56,6 @@ export const objects = {
     signposts: { label: 'Signposts', tip: "The players' signposts.", words: 'signpost sign road' },
   },
   recent: 'Zuletzt benutzt',
-  recentNone: 'noch nichts',
   search: 'Suchen: Wald, Erz, Kiste',
   searchLabel: 'Objekt suchen',
   searchTip: 'Sucht im Namen, in Alltagswörtern und im ursprünglichen Grafiknamen, in allen Kategorien.',
@@ -83,6 +82,7 @@ export const objects = {
   herdPartial: 'Nur {placed} von {asked} Tieren passen hin: Ringsum ist kein Platz mehr frei.',
   find: {
     label: 'Auf der Karte finden…',
+    choose: 'Choose what to find',
     whole: 'Eine ganze Kategorie',
     single: 'Eine Art',
     kindCount: '{kind} ({count})',
@@ -615,7 +615,6 @@ export const objects = {
     herdSizeRefused: 'Eine Herde hat {least} bis {most} Tiere.',
     shoalFishTip: 'Wie viele Fische der Schwarm hat, {least} bis {most}.',
     shoalFishRefused: 'Ein Schwarm hat {least} bis {most} Fische.',
-    note: 'Ein Klick setzt ein Objekt genau dorthin, wo du klickst. Alt + Klick übernimmt eine Art von der Karte.',
   },
   refusals: {
     outsideMap: 'außerhalb der Karte',

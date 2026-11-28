@@ -42,7 +42,7 @@ export interface FindDeps {
   readonly map: Pick<ObjectsMap, 'centreOn' | 'marks'>;
 }
 
-/** The panel's foot: „Znajdź na mapie” and the count line. */
+/** The panel's foot: „Znajdź na mapie” folded to its header, with the count line inside. */
 export interface FindFoot {
   readonly element: HTMLElement;
   /** The map's objects changed in `box`, or with null its units or seats somewhere: the count line reads
@@ -101,6 +101,12 @@ export function createFindFoot(deps: FindDeps): FindFoot {
   const tag = bcp47Tag();
   const compare = compareLabels(tag);
   const root = element('div', 'editor-objects__foot');
+  // Folded by default, so the catalogue over it keeps the height; open, it stays open for the session.
+  const fold = element('details', 'editor-objects__fold');
+  const title = element('summary', '');
+  write(title, find.label);
+  fold.append(title);
+  root.append(fold);
   const counts = createObjectCounts(deps.scope(), deps.kinds, deps.ownedKind);
   let targets = new Map<string, FindTarget>();
   let target: FindTarget | null = null;
@@ -120,7 +126,7 @@ export function createFindFoot(deps: FindDeps): FindFoot {
   const picker = dropdownControl<string>({
     label: find.label,
     className: 'on-res-select',
-    entries: [{ id: NOTHING, label: find.label }],
+    entries: [{ id: NOTHING, label: find.choose }],
     active: NOTHING,
     beforeOpen: () => {
       if (listStale) list();
@@ -145,7 +151,7 @@ export function createFindFoot(deps: FindDeps): FindFoot {
   const steps = element('div', 'editor-objects__steps');
   steps.append(previous, position, next);
   const count = element('p', 'editor-note editor-objects__count');
-  root.append(picker.root, steps, count);
+  fold.append(picker.root, steps, count);
 
   /** The hits of the target found again, the one shown kept by its node. */
   function findAgain(): void {
@@ -204,7 +210,7 @@ export function createFindFoot(deps: FindDeps): FindFoot {
       }),
     ]);
     const entries: DropdownEntry<string>[] = [
-      { id: NOTHING, label: find.label },
+      { id: NOTHING, label: find.choose },
       {
         group: find.whole,
         choices: categories.map((category) => ({

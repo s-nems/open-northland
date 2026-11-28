@@ -1,6 +1,6 @@
 export const objects = {
   name: 'Objects',
-  summary: 'Trees, rocks, deposits, animals, fish, buildings and people.',
+  summary: 'Nature, effects and everything the players own.',
   tools: {
     label: 'Tools',
     pointer: 'Pointer',
@@ -53,7 +53,6 @@ export const objects = {
     signposts: { label: 'Signposts', tip: "The players' signposts.", words: 'signpost sign road' },
   },
   recent: 'Recent',
-  recentNone: 'nothing yet',
   search: 'Search: forest, ore, chest',
   searchLabel: 'Search for an object',
   searchTip: 'Matches the name, everyday words and the original graphic name, in every category.',
@@ -77,6 +76,7 @@ export const objects = {
   herdPartial: 'Only {placed} of {asked} animals fit: there is no more free ground around.',
   find: {
     label: 'Find on the map…',
+    choose: 'Choose what to find',
     whole: 'A whole category',
     single: 'One kind',
     kindCount: '{kind} ({count})',
@@ -604,7 +604,6 @@ export const objects = {
     herdSizeRefused: 'A herd has {least} to {most} animals.',
     shoalFishTip: 'How many fish the shoal holds, {least} to {most}.',
     shoalFishRefused: 'A shoal holds {least} to {most} fish.',
-    note: 'A click places one object exactly where you click. Alt + click takes a kind from the map.',
   },
   refusals: {
     outsideMap: 'off the map',
