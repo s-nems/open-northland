@@ -11,9 +11,9 @@ export const save = {
   },
   tipSavedAt: '{state}。上次儲存：{time}',
   copyChanges: {
-    one: '副本：{count}處未儲存的變更',
-    few: '副本：{count}處未儲存的變更',
-    many: '副本：{count}處未儲存的變更',
+    one: '副本：{count} 處未儲存的變更',
+    few: '副本：{count} 處未儲存的變更',
+    many: '副本：{count} 處未儲存的變更',
   },
   tipCopy: '首次儲存（Ctrl+S）之前，這份副本的內容都不會保留。',
   newMap: {
@@ -41,25 +41,25 @@ export const save = {
     disk: '磁碟空間不足，無法儲存這張地圖（{needs} MiB）。',
     changed:
       '這張地圖已在另一個視窗中儲存，「我的地圖」中現在是那個版本。為了不覆寫它，編輯器不會把你的變更儲存到它上面。',
-    removed: '已儲存的地圖在此期間已從「我的地圖」中移除，例如在另一個視窗。',
+    removed: '已儲存的地圖在此期間已從「我的地圖」中移除，例如在另一個視窗中。',
     binned:
-      '這張地圖在此期間已被移入資源回收筒，例如在另一個視窗。「還原並儲存」會把它連同你的變更從資源回收筒中取出。',
+      '這張地圖在此期間已被移入回收筒，例如在另一個視窗中。「還原並儲存」會把它連同你的變更從回收筒中取出。',
     failed: '無法儲存地圖。',
   },
   details: '詳情',
-  storedIntact: '{time} 的上次儲存完好無損。',
+  storedIntact: '上次於 {time} 儲存的內容完好無損。',
   notStoredYet: '這張地圖還不在「我的地圖」中。',
   changesKept: '你的變更留在開啟的編輯器裡：可以繼續工作，復原也有效。只有不儲存就關閉編輯器，它們才會遺失。',
   unsavedSteps: {
-    one: '未儲存：{count}處變更。',
-    few: '未儲存：{count}處變更。',
-    many: '未儲存：{count}處變更。',
+    one: '未儲存：{count} 處變更。',
+    few: '未儲存：{count} 處變更。',
+    many: '未儲存：{count} 處變更。',
   },
   action: {
     save: '儲存',
     saveCopy: '儲存副本',
     saveNew: '儲存地圖',
-    retry: '重試',
+    retry: '再試一次',
     saveAsNew: '另存為新地圖',
     openStored: '載入已儲存的版本',
     openLibrary: '開啟「我的地圖」',
@@ -70,7 +70,7 @@ export const save = {
   toast: {
     saved: '地圖已儲存。',
     savedCopy: '地圖已儲存到「我的地圖」，名為「{name}」。從現在起它會自動儲存。',
-    failed: '無法儲存地圖。原因見頂列的「未儲存」。',
+    failed: '無法儲存地圖。原因寫在頂欄的「未儲存」下方。',
   },
   leave: {
     title: '地圖尚未儲存',
@@ -89,5 +89,5 @@ export const save = {
     body: '編輯器會按「我的地圖」中儲存的樣子開啟地圖。此視窗中的變更會遺失。',
     cancel: '取消',
   },
-  noDataPack: '此版本的遊戲不知道自己的資料包，因此編輯器無法把遊戲地圖作為副本開啟。',
+  noDataPack: '此版本的遊戲無法識別自己的資料包，因此編輯器無法把遊戲地圖作為副本開啟。',
 } as const;

@@ -11,9 +11,9 @@ export const save = {
   },
   tipSavedAt: '{state}。上次保存：{time}',
   copyChanges: {
-    one: '副本：{count}处未保存的更改',
-    few: '副本：{count}处未保存的更改',
-    many: '副本：{count}处未保存的更改',
+    one: '副本：{count} 处未保存的更改',
+    few: '副本：{count} 处未保存的更改',
+    many: '副本：{count} 处未保存的更改',
   },
   tipCopy: '首次保存（Ctrl+S）之前，这份副本的内容都不会保留。',
   newMap: {
@@ -41,19 +41,19 @@ export const save = {
     disk: '磁盘空间不足，无法保存这张地图（{needs} MiB）。',
     changed:
       '这张地图已在另一个窗口中保存，“我的地图”中现在是那个版本。为了不覆盖它，编辑器不会把你的更改保存到它上面。',
-    removed: '已保存的地图在此期间已从“我的地图”中移除，例如在另一个窗口。',
+    removed: '已保存的地图在此期间已从“我的地图”中移除，例如在另一个窗口中。',
     binned:
-      '这张地图在此期间已被移入回收站，例如在另一个窗口。“恢复并保存”会把它连同你的更改从回收站中取出。',
+      '这张地图在此期间已被移入回收站，例如在另一个窗口中。“恢复并保存”会把它连同你的更改从回收站中取出。',
     failed: '无法保存地图。',
   },
   details: '详情',
-  storedIntact: '{time} 的上次保存完好无损。',
+  storedIntact: '上次于 {time} 保存的内容完好无损。',
   notStoredYet: '这张地图还不在“我的地图”中。',
   changesKept: '你的更改留在打开的编辑器里：可以继续工作，撤销也有效。只有不保存就关闭编辑器，它们才会丢失。',
   unsavedSteps: {
-    one: '未保存：{count}处更改。',
-    few: '未保存：{count}处更改。',
-    many: '未保存：{count}处更改。',
+    one: '未保存：{count} 处更改。',
+    few: '未保存：{count} 处更改。',
+    many: '未保存：{count} 处更改。',
   },
   action: {
     save: '保存',
@@ -70,7 +70,7 @@ export const save = {
   toast: {
     saved: '地图已保存。',
     savedCopy: '地图已保存到“我的地图”，名为“{name}”。从现在起它会自动保存。',
-    failed: '无法保存地图。原因见顶栏的“未保存”。',
+    failed: '无法保存地图。原因写在顶栏的“未保存”下方。',
   },
   leave: {
     title: '地图尚未保存',
@@ -89,5 +89,5 @@ export const save = {
     body: '编辑器会按“我的地图”中保存的样子打开地图。此窗口中的更改会丢失。',
     cancel: '取消',
   },
-  noDataPack: '此版本的游戏不知道自己的数据包，因此编辑器无法把游戏地图作为副本打开。',
+  noDataPack: '此版本的游戏无法识别自己的数据包，因此编辑器无法把游戏地图作为副本打开。',
 } as const;
