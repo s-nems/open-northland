@@ -1,6 +1,8 @@
 import type { HouseholdEffect } from '../../details-panel/model/index.js';
+import type { SettlerHoverModel } from '../../hover-card/model.js';
 import type { KeybindingAction } from '../../keybindings.js';
 import type { GoodIconPainter } from '../good-art.js';
+import type { HoverCard } from '../hover-card.js';
 import type { TipChip } from '../parts/tip-layer.js';
 import type { SettlerPanelActions } from '../settler-panel/actions.js';
 
@@ -48,6 +50,10 @@ export interface BuildingPanelDeps {
   readonly plane: HTMLElement;
   readonly icons: GoodIconPainter;
   readonly tooltip: TipChip;
+  /** The card a person's well shows while the cursor rests on it, the same card a settler opens in the world. */
+  readonly hoverCard: HoverCard;
+  /** The card of the person `id`, one object per person and snapshot. */
+  readonly settlerHover: (id: number) => SettlerHoverModel | null;
   /** The view and selection presses the settler panel makes too. */
   readonly actions: Pick<SettlerPanelActions, 'centre' | 'select' | 'show' | 'clearSelection'>;
   readonly building: BuildingPanelActions;

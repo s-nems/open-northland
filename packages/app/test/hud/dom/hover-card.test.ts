@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createHouseCardLink, type HoverCard } from '../../../src/hud/dom/hover-card.js';
+import { createCardLink, type HoverCard } from '../../../src/hud/dom/hover-card.js';
 import type { BuildingHoverModel, HoverCardModel } from '../../../src/hud/hover-card/model.js';
 
 const HOUSE = 7;
@@ -34,13 +34,13 @@ function house(id: number, amount: number): BuildingHoverModel {
   };
 }
 
-describe('house card link', () => {
+describe('card link', () => {
   const POINT = { clientX: 10, clientY: 20 };
 
   it('follows a resting cursor’s house each tick and goes with a changed house', () => {
     const card = recordingCard();
     let amount = 1;
-    const link = createHouseCardLink(card, (id) => house(id, amount));
+    const link = createCardLink(card, (id) => house(id, amount));
     link.hover(HOUSE, POINT);
     amount = 2;
     link.update(HOUSE);
@@ -51,8 +51,8 @@ describe('house card link', () => {
 
   it('stays down once its owner hid the card, and leaves a card another link took', () => {
     const card = recordingCard();
-    const first = createHouseCardLink(card, (id) => house(id, 1));
-    const second = createHouseCardLink(card, (id) => house(id, 1));
+    const first = createCardLink(card, (id) => house(id, 1));
+    const second = createCardLink(card, (id) => house(id, 1));
     first.hover(HOUSE, POINT);
     card.hide();
     first.update(HOUSE);
@@ -65,7 +65,7 @@ describe('house card link', () => {
 
   it('shows nothing for a house without a card', () => {
     const card = recordingCard();
-    createHouseCardLink(card, () => null).hover(HOUSE, POINT);
+    createCardLink(card, () => null).hover(HOUSE, POINT);
     expect(card.shows).toBe(0);
   });
 });

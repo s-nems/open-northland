@@ -39,7 +39,8 @@ import { createVehiclePanel } from '../../../hud/dom/vehicle-panel/view.js';
 import { LiveFigures } from '../../../hud/figures/live-figures.js';
 import { clientToCanvas } from '../../../hud/geometry.js';
 import { type BuildingHoverContext, buildingHoverModel } from '../../../hud/hover-card/building.js';
-import type { BuildingHoverModel } from '../../../hud/hover-card/model.js';
+import type { BuildingHoverModel, SettlerHoverModel } from '../../../hud/hover-card/model.js';
+import { settlerHoverModel } from '../../../hud/hover-card/settler.js';
 import { type KeybindingAction, keyDisplayLabel } from '../../../hud/keybindings.js';
 import { createReplaceableMount } from '../../../hud/replaceable-mount.js';
 import { messages } from '../../../i18n/index.js';
@@ -216,6 +217,20 @@ export async function createUnitChrome(
     models.set(id, model);
     return model;
   };
+  /** One person's card per snapshot, viewer seat and landed panel answer, as the world hover reads it. */
+  const settlerHoverModels = memoBySnapshot(
+    () => new Map<number, SettlerHoverModel | null>(),
+    () => opts.viewer.version() + (opts.panelAnswersVersion?.() ?? 0),
+  );
+  const settlerHover = (id: number): SettlerHoverModel | null => {
+    const snapshot = opts.snapshot();
+    const models = settlerHoverModels(snapshot);
+    const known = models.get(id);
+    if (known !== undefined) return known;
+    const model = settlerHoverModel(snapshot, id, { ...modelContext, ...hoverContext });
+    models.set(id, model);
+    return model;
+  };
   // Its own chip: the frame loop hides the ground tooltip whenever the pointer is over the HUD, which is
   // exactly where this one must stay shown.
   const panelChip = createTooltip();
@@ -312,6 +327,8 @@ export async function createUnitChrome(
     plane: opts.domHud.plane,
     icons,
     tooltip: panelChip,
+    hoverCard,
+    settlerHover,
     actions: settlerActions,
     building: buildingPanelActions({
       snapshot: opts.snapshot,

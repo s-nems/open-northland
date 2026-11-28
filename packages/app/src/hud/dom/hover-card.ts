@@ -1,7 +1,6 @@
 import type { UiString } from '../../content/gui/gfx.js';
 import { messages } from '../../i18n/index.js';
 import type {
-  BuildingHoverModel,
   BuildingHoverState,
   HoverCardFact,
   HoverCardModel,
@@ -268,23 +267,23 @@ function clamp(value: number, max: number): number {
 }
 
 /**
- * A link naming a house that shows the house's card while the cursor rests on it. Pointer events place
- * the card; each tick's `update` gives it the house's fresh model at the last point, since a resting
- * cursor sends no event. A changed or dropped house takes the card with it: a relabelled link reports
- * no leave.
+ * A control standing for a house or a person that shows its card while the cursor rests on it. Pointer
+ * events place the card; each tick's `update` gives it the entity's fresh model at the last point, since
+ * a resting cursor sends no event. A changed or dropped entity takes the card with it: a relabelled
+ * control reports no leave.
  */
-export interface HouseCardLink {
-  /** The cursor over the link naming `house` (its event), or off it (null). */
-  hover(house: number | null, event: Pick<MouseEvent, 'clientX' | 'clientY'> | null): void;
-  /** A tick: the link names `house` now. */
-  update(house: number | null): void;
+export interface CardLink {
+  /** The cursor over the control standing for `entity` (its event), or off it (null). */
+  hover(entity: number | null, event: Pick<MouseEvent, 'clientX' | 'clientY'> | null): void;
+  /** A tick: the control stands for `entity` now. */
+  update(entity: number | null): void;
 }
 
-/** `modelOf` returns one object per house and snapshot, so a move over the link only repositions. */
-export function createHouseCardLink(
+/** `modelOf` returns one object per entity and snapshot, so a move over the control only repositions. */
+export function createCardLink(
   card: HoverCard,
-  modelOf: (house: number) => BuildingHoverModel | null,
-): HouseCardLink {
+  modelOf: (entity: number) => HoverCardModel | null,
+): CardLink {
   let carded: number | null = null;
   let shown: HoverCardModel | null = null;
   let at = { x: 0, y: 0 };
@@ -297,31 +296,31 @@ export function createHouseCardLink(
     if (carded !== null && card.showing() === shown) card.hide();
     forget();
   };
-  const put = (house: number): void => {
-    const model = modelOf(house);
+  const put = (entity: number): void => {
+    const model = modelOf(entity);
     if (model === null) {
       drop();
       return;
     }
-    carded = house;
+    carded = entity;
     shown = model;
     card.show(at.x, at.y, model);
   };
   return {
-    hover(house, event): void {
-      if (house === null || event === null) {
+    hover(entity, event): void {
+      if (entity === null || event === null) {
         drop();
         return;
       }
       at = { x: event.clientX, y: event.clientY };
-      put(house);
+      put(entity);
     },
-    update(house): void {
+    update(entity): void {
       if (carded === null) return;
       // Hidden by its owner (the panel or the window closed) or taken by another link.
       if (card.showing() !== shown) forget();
-      else if (house !== carded) drop();
-      else put(house);
+      else if (entity !== carded) drop();
+      else put(entity);
     },
   };
 }
