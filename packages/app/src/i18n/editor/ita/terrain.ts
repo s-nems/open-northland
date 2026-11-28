@@ -171,7 +171,7 @@ export const terrain = {
   tint: {
     palette: 'Tinte',
     none: 'Senza tinta',
-    noneTip: 'Il pennello toglie la tinta: il terreno torna al suo colore',
+    noneTip: 'Il pennello toglie la tinta: il suolo torna al suo colore',
     swatch: '{effect} (tinta {entry})',
     count:
       '{count} colori diversi della tabella del gioco, mostrati sul terreno sotto il puntatore: {ground}.',

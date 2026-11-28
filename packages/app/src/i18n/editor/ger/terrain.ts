@@ -171,7 +171,7 @@ export const terrain = {
   tint: {
     palette: 'Tönungen',
     none: 'Ohne Tönung',
-    noneTip: 'Der Pinsel nimmt die Tönung weg: Der Boden bekommt seine eigene Farbe zurück',
+    noneTip: 'Der Pinsel nimmt die Tönung weg: Der Untergrund bekommt seine eigene Farbe zurück',
     swatch: '{effect} (Tönung {entry})',
     count:
       '{count} verschiedene Farben aus der Tabelle des Spiels, gezeigt auf dem Untergrund unter dem Zeiger: {ground}.',

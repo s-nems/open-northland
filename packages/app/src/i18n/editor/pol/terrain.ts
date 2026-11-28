@@ -171,7 +171,7 @@ export const terrain = {
   tint: {
     palette: 'Barwy',
     none: 'Bez barwy',
-    noneTip: 'Pędzel zdejmuje barwę: ziemia wraca do swojego koloru',
+    noneTip: 'Pędzel zdejmuje barwę: podłoże wraca do swojego koloru',
     swatch: '{effect} (barwa {entry})',
     count: '{count} różnych barw z tabeli gry, pokazanych na podłożu pod kursorem: {ground}.',
     recentEmpty: 'Tu pojawią się barwy, którymi malujesz.',
