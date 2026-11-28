@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createSettingsPage, initialSettingsMemory } from '../../../src/view/settings/page.js';
 import { defaultSettings, type MenuSettings } from '../../../src/view/settings/store.js';
 
@@ -144,6 +144,7 @@ describe('a page shown outside the game', () => {
       subset: {
         tabs: ['graphics', 'gameplay'],
         hiddenRows: new Set(['notice-new-soldier', 'notice-adult-man', 'notice-adult-woman', 'language']),
+        restores: new Set(),
         note: 'Only what applies here.',
       },
     });
@@ -159,5 +160,41 @@ describe('a page shown outside the game', () => {
     expect(document.querySelector('.main-menu__settings-subset')?.textContent).toBe(
       'Only what applies here.',
     );
+  });
+});
+
+describe('„Przywróć domyślne” on a page shown outside the game', () => {
+  it('sets back only the settings the subset’s rows write', async () => {
+    const written: Partial<MenuSettings>[] = [];
+    const current: MenuSettings = {
+      ...defaultSettings(),
+      keyboardScrollSpeed: 2,
+      edgeScrollSpeed: 2,
+      volumes: { ...defaultSettings().volumes, music: 0 },
+    };
+    const page = createSettingsPage({
+      settings: {
+        current: () => current,
+        update: async (patch) => {
+          written.push(patch);
+          return true;
+        },
+        pinnedUiScale: null,
+        effectiveUiScaleFor: (factor) => factor,
+      },
+      memory: { ...initialSettingsMemory(), tab: 'gameplay' },
+      signal: new AbortController().signal,
+      subset: {
+        tabs: ['gameplay'],
+        hiddenRows: new Set(['edge-scroll-speed']),
+        restores: new Set(['keyboardScrollSpeed']),
+        note: 'Only what applies here.',
+      },
+    });
+    document.body.append(page.el);
+    page.render();
+    page.el.querySelector<HTMLButtonElement>('[data-settings-focus="restore"]')?.click();
+    await vi.waitFor(() => expect(written).toHaveLength(1));
+    expect(written[0]).toEqual({ keyboardScrollSpeed: defaultSettings().keyboardScrollSpeed });
   });
 });

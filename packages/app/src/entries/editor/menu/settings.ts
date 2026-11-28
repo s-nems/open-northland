@@ -45,6 +45,38 @@ const TAKEN_AT_ONCE: ReadonlySet<keyof MenuSettings> = new Set<keyof MenuSetting
   'autoErrorReports',
 ]);
 
+/** The settings the editor's rows write, which its „Przywróć domyślne” sets back and no other. */
+const EDITOR_RESTORES: ReadonlySet<keyof MenuSettings> = new Set<keyof MenuSettings>([
+  'uiScaleFactor',
+  'displayMode',
+  'renderScale',
+  'fpsLimit',
+  'postFxEnabled',
+  'occlusionFill',
+  'occlusionOutline',
+  'spriteSmoothing',
+  'enhancedSampling',
+  'pixelArtScaler',
+  'minimapFrame',
+  'softShadows',
+  'enhancedWater',
+  'environmentMotion',
+  'groundedBuildings',
+  'distantDetail',
+  'weather',
+  'dayNight',
+  'teamColorStrength',
+  'colorBlindFilter',
+  'cursorConfine',
+  'cursorTheme',
+  'cursorSize',
+  'language',
+  'keyboardScrollSpeed',
+  'edgeScrollSpeed',
+  'edgeScrollEnabled',
+  'autoErrorReports',
+]);
+
 /**
  * What the game's settings page leaves out in the editor: the sound, which the editor plays outside the
  * game's mixer, the game's keys, and the rows of a match alone: its units' selection and hints, the
@@ -71,6 +103,7 @@ export function editorSettingsSubset(note: string): SettingsSubset {
       'notice-adult-woman',
       'debug-tools',
     ]),
+    restores: EDITOR_RESTORES,
     note,
   };
 }

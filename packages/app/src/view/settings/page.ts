@@ -75,7 +75,21 @@ export function initialSettingsMemory(): SettingsMemory {
 export interface SettingsSubset {
   readonly tabs: readonly SettingsTab[];
   readonly hiddenRows: ReadonlySet<string>;
+  /** The settings the rows shown write, the only ones „Przywróć domyślne” sets back. */
+  readonly restores: ReadonlySet<keyof MenuSettings>;
   readonly note: string;
+}
+
+/** What „Przywróć domyślne” writes of `defaults`: all of them, or those `subset` shows. */
+function restoredOf(
+  defaults: Partial<MenuSettings>,
+  subset: SettingsSubset | undefined,
+): Partial<MenuSettings> {
+  if (subset === undefined) return defaults;
+  const restored: Partial<MenuSettings> = {};
+  for (const key of subset.restores)
+    if (defaults[key] !== undefined) Object.assign(restored, { [key]: defaults[key] });
+  return restored;
 }
 
 /** Whether `row` holds a control `subset` leaves out. */
@@ -513,7 +527,10 @@ export function createSettingsPage(opts: {
     restore.addEventListener('click', async () => {
       if (opts.confirmRestore !== undefined && !(await opts.confirmRestore())) return;
       if (scope.signal.aborted) return;
-      const displayReset = displayMode.reserve(defaultDisplayMode());
+      const displayReset =
+        opts.subset === undefined || opts.subset.restores.has('displayMode')
+          ? displayMode.reserve(defaultDisplayMode())
+          : { apply: () => undefined, cancel: () => undefined };
       const before = opts.settings.current();
       const beforeUiScaleCommit = uiScaleCommit;
       restore.disabled = true;
@@ -534,7 +551,7 @@ export function createSettingsPage(opts: {
         displayReset.cancel();
         return;
       }
-      void opts.settings.update(defaults).then((applied) => {
+      void opts.settings.update(restoredOf(defaults, opts.subset)).then((applied) => {
         if (!applied) {
           displayReset.cancel();
           render();
