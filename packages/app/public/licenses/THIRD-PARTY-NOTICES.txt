@@ -25,10 +25,18 @@ flag-icons (the flags beside players' names in the multiplayer menu, from the fl
 package, https://github.com/lipis/flag-icons)
   Copyright (c) 2013 Panayiotis Lipiridis, MIT license (below).
 
-Firefox Translations models (the on-device map-text translation data, fetched from Mozilla's public model bucket)
-  The model files are published by Mozilla as part of Firefox Translations and are distributed under the
-  Mozilla Public License 2.0. The model files are bundled unchanged; each downloaded file is checked
-  against its pinned uncompressed SHA-256 digest before it is included in a build.
+Bergamot translator engine (the WebAssembly translator the on-device map-text translation runs, from
+the @browsermt/bergamot-translator npm package, https://github.com/browsermt/bergamot-translator)
+  The engine build ships unchanged with the web and desktop bundles and runs in its own worker.
+  Distributed under the Mozilla Public License 2.0.
+  License: MPL-2.0.txt beside this notice.
+
+Firefox Translations models (the on-device map-text translation data)
+  The model files are published by Mozilla as part of Firefox Translations and are distributed under
+  the Mozilla Public License 2.0. They are not shipped with the game: when the reader turns the map
+  text translation on, the client downloads the pack it needs from opennorthland.org, and each file
+  is checked against its pinned uncompressed SHA-256 digest before the engine uses it. The files
+  themselves are served unchanged from Mozilla's public model bucket.
   Upstream: https://github.com/mozilla/translations
   License: MPL-2.0.txt beside this notice.
 

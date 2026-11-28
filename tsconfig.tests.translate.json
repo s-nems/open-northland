@@ -1,0 +1,15 @@
+{
+  "extends": "./tsconfig.tests.json",
+  "compilerOptions": {
+    "tsBuildInfoFile": "node_modules/.cache/tsconfig.tests-subset.tsbuildinfo"
+  },
+  "include": [
+    "packages/app/test/i18n/**/*",
+    "packages/app/test/hud/**/*",
+    "packages/app/test/entries/**/*",
+    "packages/app/test/content/**/*",
+    "packages/app/test/view/**/*",
+    "packages/app/test/game/**/*",
+    "packages/app/test/vite/**/*"
+  ]
+}
