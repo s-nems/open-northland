@@ -27,7 +27,7 @@ import { PLAIN_TINT } from './amounts.js';
 import type { CatalogueEntry, OwnedEntry } from './catalogue.js';
 import type { GhostView } from './ghost.js';
 import type { ObjectsMap } from './map.js';
-import type { OwnedPlacing } from './owned/placing.js';
+import { type OwnedPlacing, PREVIEW_UNIT_ID } from './owned/placing.js';
 
 /** What Alt + click took off a node: a landscape object with its level and owner, a shoal with its fish,
  *  or an animal's species. */
@@ -87,9 +87,6 @@ export interface PlaceToolDeps {
 /** The keys the mouse line names for „Postaw”, as the keyboard prints them. */
 const ALT_KEY = 'Alt';
 const ESC_KEY = 'Esc';
-/** The id of the unit a click would place, shown before it is placed: the format refuses a negative
- *  number, so no unit of an opened map holds it. */
-const PREVIEW_ID = 'u-1';
 
 type Unit = MapModel['main']['script']['units'][number];
 
@@ -204,7 +201,7 @@ export function createPlaceTool(deps: PlaceToolDeps): PlaceTool {
             at,
             refusal: deps.owned.refusalAt(unit, node),
             unit,
-            shown: { ...unit, id: PREVIEW_ID, ...node },
+            shown: { ...unit, id: PREVIEW_UNIT_ID, ...node },
           };
     return tried;
   };

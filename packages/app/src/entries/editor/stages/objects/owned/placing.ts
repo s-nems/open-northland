@@ -36,8 +36,9 @@ import type { OwnedNames } from './names.js';
 
 type Unit = ScriptDocument['units'][number];
 
-/** The id a unit's trial stands under before it is placed: no unit of the map has it. */
-const PREVIEW_ID: UnitId = 'u0';
+/** The id a unit stands under before it is placed, in its trial and its ghost: the format refuses a
+ *  negative number, so no unit of an opened map holds it. */
+export const PREVIEW_UNIT_ID: UnitId = 'u-1';
 
 /** An owned unit's edit tried on the map: why not, in words, or the script it makes and the units it put
  *  on a node they did not hold, the edited unit first. */
@@ -242,7 +243,7 @@ export function createOwnedPlacing(deps: OwnedPlacingDeps): OwnedPlacing {
       }
     },
     refusalAt(unit, at) {
-      const placed = { ...unit, id: PREVIEW_ID, ...at };
+      const placed = { ...unit, id: PREVIEW_UNIT_ID, ...at };
       const scoped = scopeOf(placed, []);
       if ('refusal' in scoped) return scoped.refusal;
       if (deps.scope.script.units.length >= MAX_LONG_LIST_ENTRIES)
