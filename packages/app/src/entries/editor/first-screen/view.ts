@@ -7,6 +7,7 @@ import { mountHudDomRoot } from '../../../hud/dom/root.js';
 import { displayViewOf, uiScaleFor } from '../../../hud/ui-scale.js';
 import type { EditorMessages } from '../../../i18n/editor/index.js';
 import { bcp47Tag, currentLocale, formatMessage, mapTextLanguage, messages } from '../../../i18n/index.js';
+import { mountMenuBackdrop } from '../../../view/boot/menu-backdrop.js';
 import { readStoredSettings } from '../../../view/settings/store.js';
 import { createTooltip } from '../../../view/tooltip.js';
 import { libraryShelf } from '../library/cards.js';
@@ -65,7 +66,9 @@ export function showFirstScreen(canvas: HTMLCanvasElement, deps: FirstScreenDeps
     uiScaleFor(displayViewOf(window.innerWidth, window.innerHeight), readStoredSettings().uiScaleFactor),
   );
   root.element.classList.add('editor');
-  root.element.append(element('div', 'editor-backdrop'));
+  // The menu's backdrop, which the first screen's panel stands over as the menu's screens do.
+  const backdrop = new AbortController();
+  mountMenuBackdrop(root.element, backdrop.signal);
   canvas.hidden = true;
   const scale = (): number => root.currentScale();
   const chip = createTooltip();
@@ -211,6 +214,7 @@ export function showFirstScreen(canvas: HTMLCanvasElement, deps: FirstScreenDeps
 
   return {
     dispose() {
+      backdrop.abort();
       load.dispose();
       library.dispose();
       tips.dispose();

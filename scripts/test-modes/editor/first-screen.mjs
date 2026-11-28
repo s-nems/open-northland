@@ -21,6 +21,10 @@ const STARTER = 'wody_nilu';
 /** How far a stroke drags, in screen px. */
 const DRAG_PX = { x: 90, y: 30 };
 
+/** The menu's backdrop stands under the first screen with a still of the menu's rotation shown. */
+const menuBackdropShown = () =>
+  document.querySelector('.on-hud.editor > .menu-backdrop .menu-backdrop__still.is-visible') !== null;
+
 const editorReady = () =>
   document.querySelector('.boot-card') === null &&
   document.querySelector('.editor-status') !== null &&
@@ -90,6 +94,8 @@ export async function passFirstScreen(browser, { origin, shots, viewport }, resu
       fail('first screen: an author with no maps does not see the two files ways and the menu alone');
     if (!(await holdsSoon(page, () => document.querySelectorAll('.editor-first__starter-row').length > 0)))
       fail('first screen: no starter map is offered');
+    if (!(await holdsSoon(page, menuBackdropShown)))
+      fail("first screen: the menu's backdrop does not show under it");
     await shot('first');
 
     // „Nowa mapa” by the keyboard: Enter opens it, the size row's arrows choose „Mała”, Enter creates.
