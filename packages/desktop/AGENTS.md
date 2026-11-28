@@ -50,10 +50,12 @@ converted content over the `app://` protocol. The root [`AGENTS.md`](../../AGENT
   generations stay until this build's first commit. Across manifest versions the store reads only what
   no download or rebuild brings back (`src/maps/manifest.ts`), the exception to reading only its own
   version: a local import's retained original files (their entry layout unchanged since version 2)
-  and, from version 7, the maps the editor saved and the folders kept unread (unchanged since 7). Each
-  entry is checked on disk; an intact one is listed, an import for the app to rebuild as the web does,
-  and the folder of any other is kept unread and never cleaned, the installed pane counting them.
-  Catalogue maps and converted imports of an older manifest are never read. Without a manifest every
+  and, from version 7, every map but a reproducible one and the folders kept unread (unchanged since
+  7). Each entry is checked on disk; an intact one is listed, an import for the app to rebuild as the
+  web does and a map for the app to read or keep, and the folder of any other is kept unread and
+  never cleaned, the installed pane counting them. A map whose record says `source: 'original'` with
+  `index.provenance.kind: 'catalog'`, or names a carried import's `entryId`, is reproducible: a
+  download or a rebuild brings it back, and it is never read. Without a manifest every
   generation folder is kept unread, so the first commit on a profile publishes a manifest before it
   stages anything. A read that cannot tell whether a file is there fails instead of taking it for
   gone. Each commit removes a partial manifest still there. The store's tests fail each disk change in

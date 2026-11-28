@@ -18,9 +18,9 @@ export const GENERATIONS = 'files';
 /** The first version that kept a player's original files of a local import; the layout of a source
  *  entry has not changed since. */
 export const FIRST_SOURCE_MANIFEST_VERSION = 2;
-/** The first version whose editor maps and kept unread folders a later build carries over; the
- *  layout of a map entry and of that list has not changed since. */
-export const FIRST_AUTHORED_MANIFEST_VERSION = 7;
+/** The first version whose maps of the player's own and kept unread folders a later build carries
+ *  over; the layout of a map entry and of that list has not changed since. */
+export const FIRST_OWN_MAPS_MANIFEST_VERSION = 7;
 /** Bounds the one read of the manifest, which holds records and never a map's files: a design value
  *  far above a profile of thousands of maps. */
 export const MAX_MANIFEST_BYTES = 256 * 1024 * 1024;
@@ -29,9 +29,10 @@ export const MAX_MANIFEST_BYTES = 256 * 1024 * 1024;
 export const MAX_OLDER_ENTRIES = 5000;
 /** Bounds the folders a manifest keeps unread, which a lost manifest fills with every folder there. */
 export const MAX_KEPT_FOLDERS = 100_000;
-/** The app's record marks a map the editor saved by its `source`: the author's own work, which no
- *  download or rebuild brings back. */
-const AUTHORED_SOURCE = 'editor';
+/** The app's record of a map converted from an original (`source`), and the provenance of one
+ *  downloaded from the catalogue (`index.provenance.kind`): what a download or a rebuild brings back. */
+const CONVERTED_SOURCE = 'original';
+const CATALOGUE_PROVENANCE = 'catalog';
 
 export interface StoredMap {
   readonly mapId: string;
@@ -138,14 +139,21 @@ function namedFolder(raw: unknown): string | null {
   return typeof folder === 'string' && INSTALLED_MAP_GENERATION.test(folder) ? folder : null;
 }
 
-/** Whether an untrusted map entry's record says the editor saved it. */
-function authored(raw: unknown): boolean {
-  if (typeof raw !== 'object' || raw === null) return false;
-  const record = (raw as Record<string, unknown>).record;
+const fields = (value: unknown): Readonly<Record<string, unknown>> =>
+  typeof value === 'object' && value !== null ? (value as Record<string, unknown>) : {};
+
+/**
+ * Whether an untrusted map entry's record shows its map comes back without it: converted from an
+ * original and either downloaded from the catalogue or imported from a file whose source entry
+ * `carried` holds. Any other entry, an editor map or one that does not say, is the player's own.
+ */
+function reproducible(raw: unknown, carried: ReadonlySet<string>): boolean {
+  const record = fields(fields(raw).record);
+  if (record.source !== CONVERTED_SOURCE) return false;
+  const provenance = fields(fields(record.index).provenance);
   return (
-    typeof record === 'object' &&
-    record !== null &&
-    (record as Record<string, unknown>).source === AUTHORED_SOURCE
+    provenance.kind === CATALOGUE_PROVENANCE ||
+    (typeof record.entryId === 'string' && carried.has(record.entryId))
   );
 }
 
@@ -189,8 +197,9 @@ async function checkedEntries<T extends { readonly folder: string }>(
 
 /**
  * What a build keeps of an older manifest: the original files of each local import (from version 2)
- * for the app to rebuild their maps from, and the editor's maps and the folders kept unread (from
- * version 7). Catalogue maps and converted imports are reproducible and not read.
+ * for the app to rebuild their maps from, and every map but a reproducible one and the folders kept
+ * unread (from version 7). Catalogue downloads and the maps of a carried import come back and are
+ * not read.
  */
 async function olderManifest(
   root: string,
@@ -213,10 +222,11 @@ async function olderManifest(
     (item) => holdsSource(folder(item.folder), item),
   );
   let maps: StoredMap[] = [];
-  if (version >= FIRST_AUTHORED_MANIFEST_VERSION) {
+  if (version >= FIRST_OWN_MAPS_MANIFEST_VERSION) {
     if (!Array.isArray(data.maps)) throw new Error('Invalid installed-map manifest');
+    const carried = new Set(sources.map((item) => item.record.entryId));
     maps = await checkedEntries(
-      (data.maps as unknown[]).filter(authored),
+      (data.maps as unknown[]).filter((raw) => !reproducible(raw, carried)),
       taken,
       unreadable,
       (raw) => {

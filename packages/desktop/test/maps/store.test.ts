@@ -17,7 +17,7 @@ import { MAX_MAP_FILES } from '@open-northland/data/map-format';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { type MapDisk, nodeMapDisk } from '../../src/maps/disk.js';
 import {
-  FIRST_AUTHORED_MANIFEST_VERSION,
+  FIRST_OWN_MAPS_MANIFEST_VERSION,
   FIRST_SOURCE_MANIFEST_VERSION,
   MANIFEST_VERSION,
   MAX_MANIFEST_BYTES,
@@ -626,6 +626,13 @@ async function archiveEntry(root: string, entryId: string, bytes: Uint8Array) {
   };
 }
 
+/** The app's record fields of a catalogue download of entry `entryId`. */
+const downloaded = (entryId: string) => ({
+  source: 'original',
+  entryId,
+  index: { provenance: { kind: 'catalog', folder: entryId } },
+});
+
 const writeManifest = (root: string, data: unknown) =>
   writeFile(join(root, 'installed.json'), JSON.stringify(data));
 
@@ -647,17 +654,21 @@ async function olderProfile(root: string, version: number) {
   const authoredTerrain = encode('authored terrain');
   const editorFolder = await generation(root, { 'user-mine.json': authoredTerrain });
   const kept = await generation(root, { '0.source': encode('unread') });
-  const map = (mapId: string, folder: string, source: string) => ({
+  const map = (mapId: string, folder: string, record: Readonly<Record<string, unknown>>) => ({
     mapId,
     folder,
-    record: { mapId, revision: randomUUID(), source },
+    record: { mapId, revision: randomUUID(), ...record },
     suffixes: ['.json'],
   });
-  const editor = map('user-mine', editorFolder, 'editor');
-  const keeps = version >= FIRST_AUTHORED_MANIFEST_VERSION;
+  const editor = map('user-mine', editorFolder, { source: 'editor' });
+  const keeps = version >= FIRST_OWN_MAPS_MANIFEST_VERSION;
   await writeManifest(root, {
     version,
-    maps: [map('cn-a', catalogue, 'catalog'), map('user-zip-1', converted, 'original'), editor],
+    maps: [
+      map('cn-a', catalogue, downloaded('cn-a')),
+      map('user-zip-1', converted, { source: 'original', entryId: 'user-zip' }),
+      editor,
+    ],
     sources: [zip, dir],
     ...(keeps ? { unreadable: [kept] } : {}),
   });
@@ -755,7 +766,7 @@ describe('an older manifest', () => {
       files: [['.json', encode('authored')]] as Files,
     };
     const catalogue = {
-      record: { mapId: 'cn-a', revision: randomUUID(), source: 'catalog' },
+      record: { mapId: 'cn-a', revision: randomUUID(), ...downloaded('cn-a') },
       files: [['.json', encode('download')]] as Files,
     };
     const source = {
@@ -763,7 +774,7 @@ describe('an older manifest', () => {
       input: { kind: 'archive', name: 'user-zip.zip', bytes: new Uint8Array([1, 2, 3]) },
     };
     const converted = {
-      record: { mapId: 'user-zip-1', revision: randomUUID(), source: 'original' },
+      record: { mapId: 'user-zip-1', revision: randomUUID(), source: 'original', entryId: 'user-zip' },
       files: [['.json', encode('converted')]] as Files,
     };
     await now.commit([], [authored]);
@@ -778,6 +789,36 @@ describe('an older manifest', () => {
     expect((await reopened.readMap('cn-a')).record).toBeNull();
     expect((await reopened.readMap('user-zip-1')).record).toBeNull();
     expect(await generations(root)).toHaveLength(3);
+  });
+
+  it("carries every map of the player's own into a later version and drops only what comes back", async () => {
+    const root = await profileRoot();
+    const now = createDesktopMapStore(root);
+    const own = (mapId: string, record: Readonly<Record<string, unknown>>) => ({
+      record: { mapId, revision: randomUUID(), ...record },
+      files: [['.json', encode(mapId)]] as Files,
+    });
+    // An editor map, a map converted from a file the store no longer keeps, a record that names no
+    // source, an original whose provenance does not read, and a catalogue download.
+    const kept = [
+      own('user-mine', { source: 'editor' }),
+      own('user-lost-1', {
+        source: 'original',
+        entryId: 'user-lost',
+        index: { provenance: { kind: 'user' } },
+      }),
+      own('odd', {}),
+      own('cn-odd', { source: 'original', entryId: 'cn-odd', index: 'not an index' }),
+    ];
+    for (const map of [...kept, own('cn-a', downloaded('cn-a'))]) await now.commit([], [map]);
+    const later = createDesktopMapStore(root, nodeMapDisk, MANIFEST_VERSION + 1);
+    expect(await later.list()).toEqual(kept.map((map) => map.record));
+    expect(await later.commit([], [pack('cn-b', 'terrain')])).toBe('committed');
+    const reopened = createDesktopMapStore(root, nodeMapDisk, MANIFEST_VERSION + 1);
+    for (const map of kept)
+      expect(byName((await reopened.readMap(map.record.mapId)).files)).toEqual(byName(map.files));
+    expect((await reopened.readMap('cn-a')).record).toBeNull();
+    expect(await generations(root)).toHaveLength(kept.length + 1);
   });
 
   it('keeps the imported files at every failing step of the first commit', async () => {
