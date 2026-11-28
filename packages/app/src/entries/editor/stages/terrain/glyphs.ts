@@ -23,10 +23,10 @@ export const TOOL_GLYPH: Readonly<Record<ToolId, string>> = {
   select: glyph('<rect x="4" y="5" width="16" height="14" stroke-dasharray="3 2.4"/>'),
   /* One cell of the map with a mark in it. */
   fix: glyph('<path d="M12 4 21 12 12 20 3 12Z"/><circle cx="12" cy="12" r="1.8"/>'),
-  /* A hill and an arrow up. */
-  raise: glyph('<path d="M2.5 20c4 0 5-7.5 9.5-7.5S17.5 20 21.5 20M12 9V3M9.2 5.8 12 3l2.8 2.8"/>'),
-  /* A hollow and an arrow down. */
-  lower: glyph('<path d="M2.5 11c4 0 5 8.5 9.5 8.500S17.5 11 21.5 11M12 3v6M9.2 6.2 12 9l2.8-2.8"/>'),
+  /* A hill and an arrow up and down. */
+  height: glyph(
+    '<path d="M2.5 20c4 0 5-7.5 9.5-7.5S17.5 20 21.5 20M12 10V2M9.2 4.8 12 2l2.8 2.8M9.2 7.2 12 10l2.8-2.8"/>',
+  ),
   /* Rough ground over the even ground it becomes. */
   smooth: glyph('<path d="M3 9l3-4 3 5 3-6 3 6 3-5 3 4M3 18c3-2 6-2 9 0s6 2 9 0"/>'),
   /* Even ground over the rough ground it becomes. */

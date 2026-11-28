@@ -86,7 +86,7 @@ export interface PlaceToolDeps {
   readonly keys: () => readonly ToolHint[];
   /** Alt + click took the object standing on a node. */
   readonly took: (taken: Taken) => void;
-  /** Esc or the right button put the tool down: the pointer takes over. */
+  /** Esc put the tool down: the pointer takes over. */
   readonly putDown: () => void;
 }
 
@@ -152,7 +152,11 @@ export function createPlaceTool(deps: PlaceToolDeps): PlaceTool {
   };
   // While Alt is held the left button's hint says what Alt + click does already.
   const tellMouse = (left: string): void =>
-    map.setMouse({ left, keys: altHeld ? deps.keys() : [takeKey, ...deps.keys()] });
+    map.setMouse({
+      left,
+      right: words.mouse.erasesSame,
+      keys: altHeld ? deps.keys() : [takeKey, ...deps.keys()],
+    });
 
   /** The nodes the units stand on, read again once the script changed. */
   let units: { readonly script: object; readonly nodes: ReadonlySet<number> } | null = null;

@@ -12,6 +12,8 @@ interface Options {
   readonly slide?: { by: number };
   readonly spacing?: number;
   readonly reachesPointer?: boolean;
+  /** Whether the tool has an opposite, which the right button paints. */
+  readonly opposite?: boolean;
 }
 
 /** One client px a vertex, so a pointer's client point is the vertex it stands on. */
@@ -23,10 +25,10 @@ function brush(options: Options = {}) {
     canvas,
     vertexAt: (x, y) => (x < 0 ? null : { column: x + (options.slide?.by ?? 0), row: y }),
     spaceGrabs: () => options.grabs === true,
-    paints: () => options.paints !== false,
+    paints: (button) => options.paints !== false && (button === 'main' || options.opposite === true),
     pick: (at: Vertex) => void told.push(`pick ${at.column},${at.row}`),
-    begin() {
-      told.push('begin');
+    begin(button) {
+      told.push(button === 'main' ? 'begin' : 'begin opposite');
       return {
         stroke: { stamp: () => {}, end: () => told.push('end'), cancel: () => told.push('cancel') },
         stamp: (at) => told.push(`stamp ${at.column},${at.row}`),
@@ -150,22 +152,29 @@ describe('the brush on the map', () => {
     right.pointer('pointerdown', 2, 3);
     right.pointer('pointermove', 3, 3, { buttons: 3 });
     expect(right.told).toEqual(['begin', 'began', 'stamp 2,3', 'cancel', 'cancelled']);
-    // The right button's menu event that follows was the stroke's too: it reaches nothing beyond the
-    // canvas, while the next right press, after a fresh one, does.
-    const reached: string[] = [];
-    const heard = (): number => reached.push('menu');
-    window.addEventListener('contextmenu', heard);
-    right.pointer('contextmenu', 3, 3, { buttons: 2 });
-    right.pointer('pointerdown', 3, 3, { button: 2, buttons: 2 });
-    right.pointer('contextmenu', 3, 3, { buttons: 2 });
-    window.removeEventListener('contextmenu', heard);
-    expect(reached).toEqual(['menu']);
 
     const idle = brush();
     const escapeKey = new KeyboardEvent('keydown', { key: 'Escape', cancelable: true });
     window.dispatchEvent(escapeKey);
     expect(escapeKey.defaultPrevented).toBe(false);
     expect(idle.told).toEqual([]);
+  });
+
+  it('paints the opposite with the right button where the tool has one, and nothing where it has none', () => {
+    const opposite = brush({ opposite: true });
+    opposite.pointer('pointerdown', 2, 3, { button: 2, buttons: 2 });
+    opposite.pointer('pointermove', 3, 3, { buttons: 2 });
+    opposite.pointer('pointerup', 3, 3, { button: 2, buttons: 0 });
+    expect(opposite.told).toEqual(['begin opposite', 'began', 'stamp 2,3', 'stamp 3,3', 'end', 'ended']);
+    // The left button joining a stroke of the right takes it back, as the right does the left's.
+    opposite.pointer('pointerdown', 2, 3, { button: 2, buttons: 2 });
+    opposite.pointer('pointermove', 3, 3, { buttons: 3 });
+    expect(opposite.told.slice(-2)).toEqual(['cancel', 'cancelled']);
+
+    const none = brush();
+    none.pointer('pointerdown', 2, 3, { button: 2, buttons: 2 });
+    none.pointer('pointerup', 2, 3, { button: 2, buttons: 0 });
+    expect(none.told).toEqual([]);
   });
 
   it('stamps nothing while another button grabs the view, and goes on where the pointer then stands', () => {

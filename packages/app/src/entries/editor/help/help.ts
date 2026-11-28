@@ -78,6 +78,7 @@ function shortcutGroups(words: EditorMessages): readonly ShortcutGroup[] {
       title: groups.view,
       rows: [
         { keys: mouse.wheel, does: formatMessage(does.zoom, zoom) },
+        { keys: plus(ALT, mouse.wheel), does: does.wheelBrush },
         { keys: both(mouse.middle, plus(mouse.space, mouse.left)), does: does.grab },
         { keys: both(inputs.arrows, inputs.edge), does: does.pan },
         {
@@ -93,7 +94,8 @@ function shortcutGroups(words: EditorMessages): readonly ShortcutGroup[] {
       title: groups.tools,
       rows: [
         { keys: mouse.left, does: does.use },
-        { keys: both(mouse.right, REGION_KEYS.deselect), does: does.putDown },
+        { keys: mouse.right, does: does.opposite },
+        { keys: REGION_KEYS.deselect, does: does.putDown },
         { keys: plus(ALT, mouse.left), does: does.pick },
         { keys: both(SMALLER_KEY, LARGER_KEY), does: does.brush },
         { keys: letter(TOOL_LETTERS.pointer), does: words.terrain.tools.pointer.name },

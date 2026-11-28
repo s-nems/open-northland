@@ -64,15 +64,10 @@ export const terrain = {
       tip: 'Ручной выбор стыка почв или тени в одной клетке',
       mouse: 'выбирает клетку',
     },
-    raise: {
-      name: 'Поднять',
-      tip: 'Поднимает местность под кистью. Вода поднимается вместе с ней и остаётся водой: сушу рисует «Почва»',
-      mouse: 'поднимает местность',
-    },
-    lower: {
-      name: 'Опустить',
-      tip: 'Опускает местность под кистью. Воду не создаёт: воду рисует «Вода»',
-      mouse: 'опускает местность',
+    height: {
+      name: 'Height',
+      tip: 'Raises or lowers the terrain under the brush: the left button does what the options say, the right button the opposite. Water rises with the land and stays water; lowering makes no water',
+      mouse: 'raises or lowers terrain',
     },
     smooth: {
       name: 'Сгладить',
@@ -130,6 +125,13 @@ export const terrain = {
   waterKind: 'Вид воды',
   strength: 'Сила',
   strengthTip: 'Насколько сильно одно касание кисти меняет высоту',
+  lift: {
+    label: 'Left button',
+    tip: 'What the left button does; the right button does the opposite',
+    raise: 'raises',
+    lower: 'lowers',
+    mouse: { raise: 'raises terrain', lower: 'lowers terrain' },
+  },
   height: 'Высота',
   heightTip: 'Высота, которую задаёт кисть: от {min} до {max}',
   pickHeight: 'Взять с карты',

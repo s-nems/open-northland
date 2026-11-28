@@ -27,6 +27,8 @@ export const help = {
     flat: 'плоский вид почвы',
     use: 'применяет инструмент',
     putDown: 'прерывает, откладывает инструмент',
+    opposite: "the left's opposite: lowers, removes road or objects",
+    wheelBrush: 'brush size; the wheel toggle on the bottom bar makes it the default',
     pick: 'берёт с карты, чем рисовать',
     brush: 'кисть меньше, больше',
     place: 'Поставить: по одному, кистью',

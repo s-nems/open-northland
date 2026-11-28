@@ -15,10 +15,13 @@ export interface ToolHint {
 export interface ToolMouse {
   /** What the left button does. */
   readonly left: string;
+  /** What the right button does, the opposite of the left's; absent where the tool has none. */
+  readonly right?: string;
   readonly keys: readonly ToolHint[];
 }
 
-/** The hints that hold whatever the stage: moving the view and zooming. */
+/** The hints that hold whatever the stage: moving the view, and the wheel, which zooms unless it sizes
+ *  the armed brush. */
 function constantHints(words: EditorMessages['shell']['mouse']): readonly ToolHint[] {
   return [
     {
@@ -64,6 +67,8 @@ export function createMouseLine(words: EditorMessages['shell']['mouse']): {
   /** What the left button does now, null on a stage without a tool of its own, where a click opens the
    *  object under it in Obiekty; whether that changed the line. */
   setLeft(does: string | null): boolean;
+  /** What the wheel does now; whether that changed the line. */
+  setWheel(does: string): boolean;
   /** The tool armed by its name, null for the pointer; whether that changed the line. */
   setArmed(name: string | null): boolean;
   /** The hints of the stage's tool, which stand after the left button's; returns them in their order,
@@ -84,14 +89,13 @@ export function createMouseLine(words: EditorMessages['shell']['mouse']): {
     return { node, does };
   };
   const left = hintNode({ inputs: [{ mouse: 'left' }], does: words.opensObject });
-  const constants = constantHints(words).map((hint) => hintNode(hint).node);
-  // The tool's name, then Esc and the right button, which give the pointer back.
+  const constantNodes = constantHints(words).map((hint) => hintNode(hint));
+  const constants = constantNodes.map((hint) => hint.node);
+  const wheel = constantNodes[constantNodes.length - 1]?.does;
+  // The tool's name, then Esc, which gives the pointer back.
   const armed = element('span', 'editor-mouse__armed');
   const armedName = element('b', 'editor-mouse__tool');
-  const back = hintNode(
-    { inputs: [{ mouse: 'right' }, { joint: '/' }, { key: words.escape }], does: words.toPointer },
-    'editor-mouse__back',
-  );
+  const back = hintNode({ inputs: [{ key: words.escape }], does: words.toPointer }, 'editor-mouse__back');
   armed.append(armedName, back.node);
   armed.hidden = true;
   let armedNow: string | null = null;
@@ -104,6 +108,7 @@ export function createMouseLine(words: EditorMessages['shell']['mouse']): {
     constants,
     armed: [back.node, armedName],
     setLeft: (does) => write(left.does, does ?? words.opensObject),
+    setWheel: (does) => wheel !== undefined && write(wheel, does),
     setArmed(name) {
       if (name === armedNow) return false;
       armedNow = name;

@@ -27,6 +27,8 @@ export const help = {
     flat: 'płaski widok podłoży',
     use: 'używa narzędzia',
     putDown: 'przerywa, odkłada narzędzie',
+    opposite: 'odwrotność lewego: obniża, usuwa drogę lub obiekty',
+    wheelBrush: 'rozmiar pędzla; na stałe: przełącznik kółka na dolnym pasku',
     pick: 'pobiera z mapy, czym malować',
     brush: 'mniejszy, większy pędzel',
     place: 'Postaw: pojedynczo, pędzlem',

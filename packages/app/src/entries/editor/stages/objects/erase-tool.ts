@@ -36,12 +36,16 @@ export interface EraseToolDeps {
   readonly options: () => EraserOptions;
   /** Whether the stage is open with „Gumka” chosen, and nothing else holds the keys. */
   readonly erases: () => boolean;
+  /** What the right button erases with while „Postaw” holds the left: the category of the chosen kind
+   *  and the brush placing sows with; null while it erases nothing. */
+  readonly opposite: () => EraserOptions | null;
   readonly toast: (text: string) => void;
   /** The question about groups closed: the keyboard goes back to the panel, never the page. */
   readonly keyboardBack: () => void;
 }
 
-/** „Gumka” on the map: the brush's outline under the pointer and the strokes of the left button. */
+/** „Gumka” on the map: the brush's outline under the pointer and the strokes of the left button, and
+ *  the strokes of the right button under „Postaw”. */
 export interface EraseTool {
   /** The node under the pointer, or null off the map. */
   hover(node: Tile | null): void;
@@ -60,7 +64,7 @@ const LARGER_KEY = ']';
  * undo step, ground left as it is, after asking about the units a rule's group holds and the links and
  * offers that go with them. Esc and the right button take the marks back
  * and erase nothing. The brush stamps on the nodes the pointer passes, so a brush one cell wide takes
- * the object of one node.
+ * the object of one node. Under „Postaw” the right button erases the same way what the left places.
  */
 export function createEraseTool(deps: EraseToolDeps): EraseTool {
   const { model, scope, map } = deps;
@@ -79,7 +83,7 @@ export function createEraseTool(deps: EraseToolDeps): EraseTool {
   const refresh = (): void => {
     const erases = deps.erases();
     if (erases) map.setMouse({ left: words.mouse.erases, keys: [sizeKeys] });
-    else input.end();
+    else if (deps.opposite() === null) input.end();
     const shown = erases && !map.armed() && hovered !== null;
     if (shown || outlined) map.outline(shown ? hovered : null, shapeOf());
     outlined = shown;
@@ -111,10 +115,12 @@ export function createEraseTool(deps: EraseToolDeps): EraseTool {
       return node === null ? null : { column: node.col, row: node.row };
     },
     spaceGrabs: () => map.spaceGrabs(),
-    paints: () => deps.erases() && !map.armed(),
+    paints: (button) => (button === 'main' ? deps.erases() && !map.armed() : deps.opposite() !== null),
     pick: () => {},
-    begin() {
-      const { filter, size } = deps.options();
+    begin(button) {
+      const options = button === 'main' ? deps.options() : deps.opposite();
+      if (options === null) return null;
+      const { filter, size } = options;
       const open = eraserMarks(scope, deps.kinds, filter, (node) => map.buildingOn(node));
       marks = open;
       // The brush's stamp spacing counted in nodes, half the way it counts in vertices, so a drag of a

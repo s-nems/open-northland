@@ -27,6 +27,8 @@ export const help = {
     flat: 'vista piatta del suolo',
     use: 'usa lo strumento',
     putDown: 'annulla, posa lo strumento',
+    opposite: "the left's opposite: lowers, removes road or objects",
+    wheelBrush: 'brush size; the wheel toggle on the bottom bar makes it the default',
     pick: 'preleva dalla mappa cosa dipingere',
     brush: 'pennello più piccolo, più grande',
     place: 'Posiziona: singolo, a pennello',

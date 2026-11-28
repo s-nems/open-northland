@@ -651,6 +651,7 @@ export const objects = {
     movesSelection: 'moves the selection',
     erases: 'removes objects',
     eraserSize: 'eraser size',
+    erasesSame: 'removes objects of the same category',
   },
   properties: {
     kinds: {

@@ -48,7 +48,7 @@ import { createEraseOptions } from './erase-options.js';
 import { createEraseTool, type EraserOptions } from './erase-tool.js';
 import { createFindFoot } from './find.js';
 import { createHiddenLine } from './hidden-line.js';
-import { type PlaceChoice, placePickerKinds } from './kind-picker.js';
+import { choiceCategory, type PlaceChoice, placePickerKinds } from './kind-picker.js';
 import type { ObjectsMap } from './map.js';
 import { createPlaceOptions, type OwnerChoice } from './options.js';
 import { seatNaming } from './owned/placing.js';
@@ -176,9 +176,13 @@ export interface ObjectsStage {
   nameOf(thing: Thing): string;
   /** Back from Reguły, where a link of the properties led: the selection and the keyboard return. */
   returned(): void;
-  /** Esc or the right button with nothing of the tool's own left to undo: an armed tool goes down for the
+  /** Esc with nothing of the tool's own left to undo: an armed tool goes down for the
    *  pointer. False where the pointer was chosen already. */
   putDown(): boolean;
+  /** Whether the stage is open with a tool whose brush has a size, which the wheel may change. */
+  brushed(): boolean;
+  /** One step of that brush's size, larger (1) or smaller (-1), as `]` and `[` take. */
+  resizeBrush(direction: 1 | -1): void;
   /** The map's deposits and shoals with how much each holds, for „Zasoby złóż”. */
   readonly amounts: AmountSource;
   dispose(): void;
@@ -217,6 +221,8 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
       nameOf: () => '',
       returned: () => {},
       putDown: () => false,
+      brushed: () => false,
+      resizeBrush: () => {},
       amounts,
       dispose: () => {},
     };
@@ -370,6 +376,14 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
     map: deps.map,
     options: () => eraser,
     erases: () => open && tool === 'erase' && !deps.busy(),
+    // „Postaw” erases its own category under the right button: one node placing singly, the brush's
+    // width with the brush. A pick armed over the brush takes the button; placing singly arms the map
+    // itself, and any other pick puts it down.
+    opposite: () => {
+      if (!open || tool !== 'place' || deps.busy() || (mode === 'brush' && deps.map.armed())) return null;
+      const size = mode === 'brush' ? scatter.optionsOf(brush).size : BRUSH_SIZE.least;
+      return { filter: choiceCategory(chosen), size };
+    },
     toast: deps.toast,
     keyboardBack: () => root.focus({ preventScroll: true }),
   });
@@ -697,6 +711,18 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
       ((mode === 'single' && chosen.thing === 'shoal') || (mode === 'brush' && scatter.sowsShoals()));
     deps.map.marks.shoals(placing ? scope.terrain.fish : null);
   }
+  /** Whether the tool has a brush whose size steps: „Gumka”, and „Postaw” brushing. */
+  function sized(): boolean {
+    return tool === 'erase' || (tool === 'place' && mode === 'brush');
+  }
+  /** One step of the brush of the tool, larger (1) or smaller (-1), within its range. */
+  function resizeBrush(direction: 1 | -1): void {
+    const step = direction * BRUSH_SIZE.step;
+    if (tool === 'place') scatter.resize(step);
+    else
+      eraser = { ...eraser, size: Math.min(BRUSH_SIZE.most, Math.max(BRUSH_SIZE.least, eraser.size + step)) };
+    show();
+  }
   function chooseTool(id: ToolId): void {
     tool = id;
     if (open && !(id === 'place' && mode === 'single')) placeTool.release();
@@ -791,17 +817,9 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
       }
       const smaller = event.key === SMALLER_KEY || event.code === SMALLER_CODE;
       const larger = event.key === LARGER_KEY || event.code === LARGER_CODE;
-      const brushing = tool === 'place' && mode === 'brush';
-      if ((tool === 'erase' || brushing) && (smaller || larger)) {
+      if (sized() && (smaller || larger)) {
         event.preventDefault();
-        const step = larger ? BRUSH_SIZE.step : -BRUSH_SIZE.step;
-        if (brushing) scatter.resize(step);
-        else
-          eraser = {
-            ...eraser,
-            size: Math.min(BRUSH_SIZE.most, Math.max(BRUSH_SIZE.least, eraser.size + step)),
-          };
-        show();
+        resizeBrush(larger ? 1 : -1);
         return;
       }
       if (tool === 'pointer' && setSize(selectTool.selected()) > 0 && REMOVE_KEYS.has(event.key)) {
@@ -877,6 +895,8 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
       chooseTool('pointer');
       return true;
     },
+    brushed: () => open && sized(),
+    resizeBrush,
     amounts,
     dispose() {
       lifetime.abort();

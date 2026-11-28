@@ -62,15 +62,10 @@ export const terrain = {
       tip: 'Picks the ground transition or the shade of one cell by hand',
       mouse: 'chooses a cell',
     },
-    raise: {
-      name: 'Raise',
-      tip: 'Raises the terrain under the brush. Water rises with it and stays water: land is painted with "Ground"',
-      mouse: 'raises terrain',
-    },
-    lower: {
-      name: 'Lower',
-      tip: 'Lowers the terrain under the brush. It makes no water: water is painted with "Water"',
-      mouse: 'lowers terrain',
+    height: {
+      name: 'Height',
+      tip: 'Raises or lowers the terrain under the brush: the left button does what the options say, the right button the opposite. Water rises with the land and stays water; lowering makes no water',
+      mouse: 'raises or lowers terrain',
     },
     smooth: {
       name: 'Smooth',
@@ -128,6 +123,13 @@ export const terrain = {
   waterKind: 'Kind of water',
   strength: 'Strength',
   strengthTip: 'How much one stamp of the brush changes the height',
+  lift: {
+    label: 'Left button',
+    tip: 'What the left button does; the right button does the opposite',
+    raise: 'raises',
+    lower: 'lowers',
+    mouse: { raise: 'raises terrain', lower: 'lowers terrain' },
+  },
   height: 'Height',
   heightTip: 'The height the brush sets, from {min} to {max}',
   pickHeight: 'Pick from the map',

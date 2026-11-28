@@ -92,6 +92,15 @@ export const shell = {
     cancels: '取消',
     opensObject: '在物件階段開啟所點的物件',
     toPointer: '返回指標',
+    wheelSizes: 'brush size (zooms with Alt)',
+    wheelZooms: 'zooms (brush size with Alt)',
+  },
+  wheel: {
+    name: 'Wheel: zoom | brush size',
+    zooms:
+      'The wheel over the map zooms. Click to make it change the brush size while a tool has a brush. With Alt the wheel does the other',
+    sizes:
+      'The wheel over the map changes the brush size while a tool has a brush, and zooms without one. Click to make it always zoom. With Alt the wheel does the other',
   },
   menu: {
     open: '選單（沒有選取任何東西時按 Esc）',

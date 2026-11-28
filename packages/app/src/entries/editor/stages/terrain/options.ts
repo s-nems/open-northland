@@ -13,7 +13,11 @@ import {
   type Strength,
 } from '@open-northland/editor/terrain';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
+import type { StrokeButton } from '../../brush/brush-input.js';
 import type { BrushToolId, ToolId } from './tools.js';
+
+/** What „Wysokość” does under the left button; the right does the other. */
+export type HeightLift = 'raise' | 'lower';
 
 /** The tool and its options, kept while the editor is open. */
 export interface TerrainOptions {
@@ -25,6 +29,7 @@ export interface TerrainOptions {
   readonly size: number;
   readonly shape: BrushShape;
   readonly strength: Strength;
+  readonly lift: HeightLift;
   /** The pattern of the bumps „Nierówności” makes. */
   readonly pattern: number;
   /** The height „Ustaw wysokość” sets. */
@@ -53,6 +58,7 @@ export function openingOptions(rules: GroundRules, ground: string): TerrainOptio
     size: BRUSH_SIZE.initial,
     shape: 'circle',
     strength: 1,
+    lift: 'raise',
     pattern: NOISE_PATTERNS.initial,
     height: HEIGHT_RANGE.initial,
     protect: true,
@@ -83,9 +89,23 @@ export function brushOf({ size, shape }: TerrainOptions): Brush {
   return { size, shape };
 }
 
-/** What the brush does at each stamp under `options`, whose tool is `tool`. */
-export function brushToolOf(options: TerrainOptions, tool: BrushToolId): BrushTool {
+/** What „Wysokość” does under `button`: the right button does the opposite of the left. */
+export function liftOf(options: TerrainOptions, button: StrokeButton): HeightLift {
+  if (button === 'main') return options.lift;
+  return options.lift === 'raise' ? 'lower' : 'raise';
+}
+
+/** What a road stroke of `button` does: the right button lifts where the left lays, and the other way. */
+export function roadModeOf(options: TerrainOptions, button: StrokeButton): RoadMode {
+  if (button === 'main') return options.road;
+  return options.road === 'lay' ? 'remove' : 'lay';
+}
+
+/** What the brush does at each stamp of `button` under `options`, whose tool is `tool`. */
+export function brushToolOf(options: TerrainOptions, tool: BrushToolId, button: StrokeButton): BrushTool {
   switch (tool) {
+    case 'height':
+      return { kind: liftOf(options, button), strength: options.strength };
     case 'ground':
       return { kind: 'ground', material: options.ground };
     case 'water':
@@ -107,13 +127,16 @@ export function groundName(words: EditorMessages['terrain'], material: string): 
   return names[material] ?? material;
 }
 
-/** The name of the undo step a stroke of `tool` under `options` leaves. */
+/** The name of the undo step a stroke of `tool` and `button` under `options` leaves. */
 export function strokeName(
   options: TerrainOptions,
   tool: BrushToolId | 'road',
   words: EditorMessages['terrain'],
+  button: StrokeButton,
 ): CatalogueText {
   switch (tool) {
+    case 'height':
+      return { key: `terrain.steps.${liftOf(options, button)}`, params: {} };
     case 'ground':
       return { key: 'terrain.steps.ground', params: { ground: groundName(words, options.ground) } };
     case 'water':
@@ -123,7 +146,10 @@ export function strokeName(
         ? { key: 'terrain.steps.untint', params: {} }
         : { key: 'terrain.steps.tint', params: { entry: options.tint } };
     case 'road':
-      return { key: options.road === 'lay' ? 'terrain.steps.road' : 'terrain.steps.roadRemoved', params: {} };
+      return {
+        key: roadModeOf(options, button) === 'lay' ? 'terrain.steps.road' : 'terrain.steps.roadRemoved',
+        params: {},
+      };
     case 'level':
       return { key: 'terrain.steps.level', params: { height: options.height } };
     case 'noise':

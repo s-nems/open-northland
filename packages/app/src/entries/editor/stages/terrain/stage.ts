@@ -14,6 +14,7 @@ import {
   NO_TINT,
   NOISE_PATTERNS,
   ROAD_WIDTH,
+  type RoadMode,
   type RoadStroke,
   roadFootprint,
   STRENGTHS,
@@ -25,7 +26,7 @@ import { isFieldKey } from '../../../../hud/hotkeys.js';
 import { type EditorMessages, joinSentences } from '../../../../i18n/editor/index.js';
 import { bcp47Tag, formatMessage, pluralForm } from '../../../../i18n/index.js';
 import { nodeBounds, type Tile } from '../../../../view/picking.js';
-import { createBrushInput, type OpenStroke } from '../../brush/brush-input.js';
+import { createBrushInput, type OpenStroke, type StrokeButton } from '../../brush/brush-input.js';
 import { brushOutlineShape, type OutlineCentre, type OutlineShape } from '../../brush/outline.js';
 import { nodesAlong, stampSpacing, stampsAlong, type Vertex, vertexOfNode } from '../../brush/path.js';
 import { createNumberField } from '../../controls/number-field.js';
@@ -45,9 +46,11 @@ import {
   brushOf,
   brushToolOf,
   groundName,
+  liftOf,
   materialsOf,
   nextPattern,
   openingOptions,
+  roadModeOf,
   steppedSize,
   strokeName,
   type TerrainOptions,
@@ -158,9 +161,13 @@ export interface TerrainStage {
   travelled(): void;
   /** Whether the pointer is chosen, whose click on a thing opens it in Obiekty. */
   pointing(): boolean;
-  /** Esc or the right button with nothing of the tool's own left to undo: an armed tool goes down for the
+  /** Esc with nothing of the tool's own left to undo: an armed tool goes down for the
    *  pointer. False where the pointer was chosen already. */
   putDown(): boolean;
+  /** Whether the stage is open with a tool whose brush has a size, which the wheel may change. */
+  brushed(): boolean;
+  /** One step of that brush's size, larger (1) or smaller (-1), as `]` and `[` take. */
+  resizeBrush(direction: 1 | -1): void;
   dispose(): void;
 }
 
@@ -287,6 +294,13 @@ export function createTerrainStage(deps: TerrainStageDeps): TerrainStage {
   }
   const roadBox = element('div', 'editor-terrain__section');
   roadBox.append(row(words.road.mode, roadMode.element), roadWidth.element, roadNote, roadLegend);
+
+  const lift = createSegmented(['raise', 'lower'] as const, words.lift.label, (next) =>
+    choose({ lift: next }),
+  );
+  const syncLiftKeys = walkStripWithArrows(lift.element);
+  const liftRow = row(words.lift.label, lift.element);
+  setTip(liftRow, words.lift.tip);
 
   const strength = createSlider(
     words.strength,
@@ -450,11 +464,12 @@ export function createTerrainStage(deps: TerrainStageDeps): TerrainStage {
     { node: tints.element, tools: ['tint'] },
     { node: landOnlyRow, tools: ['tint'] },
     { node: roadBox, tools: ['road'] },
-    { node: strength.element, tools: ['raise', 'lower', 'smooth', 'noise'] },
+    { node: liftRow, tools: ['height'] },
+    { node: strength.element, tools: ['height', 'smooth', 'noise'] },
     { node: heightBox, tools: ['level'] },
     { node: noiseBox, tools: ['noise'] },
     { node: brushBox, tools: BRUSH_TOOLS },
-    { node: protectRow, tools: ['ground', 'water', 'raise', 'lower', 'smooth', 'noise', 'level'] },
+    { node: protectRow, tools: ['ground', 'water', 'height', 'smooth', 'noise', 'level'] },
     { node: weather.panel, tools: ['weather'] },
     { node: fix.panel, tools: ['fix'] },
     { node: region.panel, tools: ['select'] },
@@ -469,11 +484,15 @@ export function createTerrainStage(deps: TerrainStageDeps): TerrainStage {
       inputs: [{ key: SMALLER_KEY }, { joint: '/' }, { key: LARGER_KEY }],
       does: tool === 'road' ? words.mouse.roadWidth : words.mouse.brushSize,
     };
-    if (tool === 'road')
+    if (tool === 'road') {
+      const does = (mode: RoadMode): string =>
+        mode === 'lay' ? words.tools.road.mouse : words.mouse.removeRoad;
       return {
-        left: options.road === 'lay' ? words.tools.road.mouse : words.mouse.removeRoad,
+        left: does(roadModeOf(options, 'main')),
+        right: does(roadModeOf(options, 'opposite')),
         keys: [brushSize],
       };
+    }
     if (tool === 'weather') {
       const onArea: ToolHint = { inputs: [{ mouse: 'left' }], does: words.mouse.onArea };
       const cancel: ToolHint = {
@@ -517,6 +536,12 @@ export function createTerrainStage(deps: TerrainStageDeps): TerrainStage {
             ? words.mouse.pickTint
             : words.mouse.pickHeight,
     };
+    if (tool === 'height')
+      return {
+        left: words.lift.mouse[liftOf(options, 'main')],
+        right: words.lift.mouse[liftOf(options, 'opposite')],
+        keys: [pick, brushSize],
+      };
     const left = tool === 'tint' && options.tint === NO_TINT ? untintHint() : words.tools[tool].mouse;
     return { left, keys: [pick, brushSize] };
   };
@@ -570,6 +595,8 @@ export function createTerrainStage(deps: TerrainStageDeps): TerrainStage {
     syncWaterKeys();
     roadMode.update({ lay: { label: words.road.lay }, remove: { label: words.road.remove } }, options.road);
     syncRoadKeys();
+    lift.update({ raise: { label: words.lift.raise }, lower: { label: words.lift.lower } }, options.lift);
+    syncLiftKeys();
     roadWidth.show(options.roadWidth);
     strength.show(options.strength);
     pattern.show(options.pattern);
@@ -635,7 +662,7 @@ export function createTerrainStage(deps: TerrainStageDeps): TerrainStage {
 
   /** The road stroke in progress, whose skipped water nodes its end tells of. */
   let road: RoadStroke | null = null;
-  const beginStroke = (): OpenStroke | null => {
+  const beginStroke = (button: StrokeButton): OpenStroke | null => {
     quiet();
     tintedSome = false;
     const { tool } = options;
@@ -656,8 +683,8 @@ export function createTerrainStage(deps: TerrainStageDeps): TerrainStage {
         history,
         scope.subMap,
         rules,
-        options.road,
-        strokeName(options, 'road', words),
+        roadModeOf(options, button),
+        strokeName(options, 'road', words, button),
       );
       const stamps = roadFootprint(options.roadWidth, terrain.width, terrain.height);
       const bounds = nodeBounds(terrain);
@@ -684,9 +711,9 @@ export function createTerrainStage(deps: TerrainStageDeps): TerrainStage {
       history,
       scope.subMap,
       rules,
-      brushToolOf(options, tool),
+      brushToolOf(options, tool, button),
       { protectHandPicked: options.protect },
-      strokeName(options, tool, words),
+      strokeName(options, tool, words, button),
     );
     const stamps = footprint;
     const adds = ADDING_TOOLS.has(tool);
@@ -735,11 +762,13 @@ export function createTerrainStage(deps: TerrainStageDeps): TerrainStage {
       return options.tool === 'road' ? { column: node.col, row: node.row } : vertexOf(node);
     },
     spaceGrabs: () => map.spaceGrabs(),
-    paints: () =>
+    // The right button paints the opposite of „Wysokość” and „Droga”; the other tools have none.
+    paints: (button) =>
       open &&
       options.tool !== 'pointer' &&
       options.tool !== 'weather' &&
       options.tool !== 'select' &&
+      (button === 'main' || options.tool === 'height' || options.tool === 'road') &&
       !map.armed() &&
       !deps.busy(),
     pick(at) {
@@ -760,6 +789,9 @@ export function createTerrainStage(deps: TerrainStageDeps): TerrainStage {
     },
   });
 
+  /** Whether the tool has a size to step: a brush's, or the road's width. */
+  const sized = (): boolean => isBrushTool(options.tool) || options.tool === 'road';
+
   keepKeyboardOnPanel(map.canvas, root, () => open && !map.armed() && !deps.busy(), lifetime.signal);
 
   window.addEventListener(
@@ -779,12 +811,7 @@ export function createTerrainStage(deps: TerrainStageDeps): TerrainStage {
       }
       const smaller = event.key === SMALLER_KEY || event.code === SMALLER_CODE;
       const larger = event.key === LARGER_KEY || event.code === LARGER_CODE;
-      if (
-        (smaller || larger) &&
-        options.tool !== 'pointer' &&
-        options.tool !== 'weather' &&
-        options.tool !== 'fix'
-      ) {
+      if ((smaller || larger) && sized()) {
         event.preventDefault();
         choose(steppedSize(options, larger ? 1 : -1));
         return;
@@ -840,6 +867,8 @@ export function createTerrainStage(deps: TerrainStageDeps): TerrainStage {
       choose({ tool: 'pointer' });
       return true;
     },
+    brushed: () => open && sized(),
+    resizeBrush: (direction) => choose(steppedSize(options, direction)),
     dispose() {
       lifetime.abort();
       input.dispose();

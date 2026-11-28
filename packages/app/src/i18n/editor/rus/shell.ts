@@ -93,6 +93,15 @@ export const shell = {
     cancels: 'отменяет',
     opensObject: 'открывает объект по щелчку в «Объектах»',
     toPointer: 'возвращает к указателю',
+    wheelSizes: 'brush size (zooms with Alt)',
+    wheelZooms: 'zooms (brush size with Alt)',
+  },
+  wheel: {
+    name: 'Wheel: zoom | brush size',
+    zooms:
+      'The wheel over the map zooms. Click to make it change the brush size while a tool has a brush. With Alt the wheel does the other',
+    sizes:
+      'The wheel over the map changes the brush size while a tool has a brush, and zooms without one. Click to make it always zoom. With Alt the wheel does the other',
   },
   menu: {
     open: 'Меню (Esc, когда ничего не выбрано)',

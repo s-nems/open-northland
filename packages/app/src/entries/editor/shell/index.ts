@@ -102,6 +102,7 @@ import type { HexNames } from '../view/hex-names.js';
 import type { UnitPreview } from '../view/unit-preview.js';
 import { createWorldUnits } from '../view/world-units.js';
 import { createArmedMap } from './armed.js';
+import { watchBrushWheel } from './brush-wheel.js';
 import { followFieldEdit } from './field-edit.js';
 import { createShellFrame } from './frame.js';
 import { createGameSoundPlayer } from './game-sound.js';
@@ -392,7 +393,10 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
   let toolMouse: ToolMouse | null = null;
   /** Whether a held Space grabs the map, so the left button moves the view whatever the tool. */
   let grabbing = false;
-  const showMouse = (): void =>
+  /** The wheel's hint follows the tool; it waits for the stages and the view bar, made after this. */
+  let showWheel = (): void => {};
+  const showMouse = (): void => {
+    showWheel();
     status.setMouse(
       grabbing ? shell.mouse.moves : (armedMouse ?? toolMouse?.left ?? null),
       // While the map is armed, the right button and Esc cancel it.
@@ -405,8 +409,16 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
                 does: shell.mouse.cancels,
               },
             ]
-          : (toolMouse?.keys ?? []),
+          : toolMouse === null
+            ? []
+            : [
+                ...(toolMouse.right === undefined
+                  ? []
+                  : [{ inputs: [{ mouse: 'right' } as const], does: toolMouse.right }]),
+                ...toolMouse.keys,
+              ],
     );
+  };
   // The camera decides whether a held Space grabs; the mouse line follows once it has.
   const followSpace = (event: Event): void => {
     if (event instanceof KeyboardEvent && event.code !== SPACE_CODE) return;
@@ -1057,7 +1069,26 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     view: frame.view,
     heights: () => layers.heights,
     onLayer: (layer, on) => layers.set(layer, on),
+    onWheel: () => showWheel(),
   });
+  /** The open stage's tool whose brush the wheel may size; null on a stage without one. */
+  const brushStage = (): Pick<typeof terrain, 'brushed' | 'resizeBrush'> | null =>
+    stage === 'terrain' ? terrain : stage === 'objects' ? objects : null;
+  const brushed = (): boolean => mapShown && brushStage()?.brushed() === true;
+  showWheel = () =>
+    status.setWheel(
+      !brushed() ? shell.mouse.zooms : viewBar.wheelSizes() ? shell.mouse.wheelSizes : shell.mouse.wheelZooms,
+    );
+  showWheel();
+  watchBrushWheel(
+    {
+      canvas: deps.canvas,
+      sizes: () => viewBar.wheelSizes(),
+      brushed,
+      resize: (direction) => brushStage()?.resizeBrush(direction),
+    },
+    lifetime.signal,
+  );
   showFixedLegend();
   const minimap = createEditorMinimap({
     words: shell,
@@ -1408,15 +1439,6 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     if (stage === 'objects') return objects.putDown();
     return false;
   }
-  // The right button on the map that nothing nearer took, a stroke, a drag, a paste, a selection or a
-  // pick, puts the armed tool down: the inner answers stop it at their tool.
-  window.addEventListener(
-    'contextmenu',
-    (event) => {
-      if (event.target === deps.canvas && !hold.held && keys.openPopover() === undefined) putToolDown();
-    },
-    { signal: lifetime.signal },
-  );
   watchMapJumps(
     {
       canvas: deps.canvas,

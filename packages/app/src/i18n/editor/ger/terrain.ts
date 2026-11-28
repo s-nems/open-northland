@@ -64,15 +64,10 @@ export const terrain = {
       tip: 'Wählt den Übergang der Böden oder den Schatten eines Feldes von Hand',
       mouse: 'wählt ein Feld',
     },
-    raise: {
-      name: 'Anheben',
-      tip: 'Hebt das Gelände unter dem Pinsel an. Wasser hebt sich mit und bleibt Wasser: Land malt „Boden“',
-      mouse: 'hebt Gelände an',
-    },
-    lower: {
-      name: 'Absenken',
-      tip: 'Senkt das Gelände unter dem Pinsel ab. Wasser entsteht dabei nicht: Wasser malt „Wasser“',
-      mouse: 'senkt Gelände ab',
+    height: {
+      name: 'Height',
+      tip: 'Raises or lowers the terrain under the brush: the left button does what the options say, the right button the opposite. Water rises with the land and stays water; lowering makes no water',
+      mouse: 'raises or lowers terrain',
     },
     smooth: {
       name: 'Glätten',
@@ -130,6 +125,13 @@ export const terrain = {
   waterKind: 'Art des Wassers',
   strength: 'Stärke',
   strengthTip: 'Wie stark ein Pinselabdruck die Höhe ändert',
+  lift: {
+    label: 'Left button',
+    tip: 'What the left button does; the right button does the opposite',
+    raise: 'raises',
+    lower: 'lowers',
+    mouse: { raise: 'raises terrain', lower: 'lowers terrain' },
+  },
   height: 'Höhe',
   heightTip: 'Die Höhe, die der Pinsel setzt: von {min} bis {max}',
   pickHeight: 'Von der Karte nehmen',

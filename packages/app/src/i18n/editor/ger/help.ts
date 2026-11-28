@@ -27,6 +27,8 @@ export const help = {
     flat: 'flache Bodenansicht',
     use: 'benutzt das Werkzeug',
     putDown: 'bricht ab, legt das Werkzeug weg',
+    opposite: "the left's opposite: lowers, removes road or objects",
+    wheelBrush: 'brush size; the wheel toggle on the bottom bar makes it the default',
     pick: 'nimmt von der Karte, was gemalt wird',
     brush: 'kleinerer, größerer Pinsel',
     place: 'Platzieren: einzeln, mit dem Pinsel',

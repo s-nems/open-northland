@@ -656,6 +656,7 @@ export const objects = {
     movesSelection: 'sposta la selezione',
     erases: 'toglie oggetti',
     eraserSize: 'dimensione della gomma',
+    erasesSame: 'removes objects of the same category',
   },
   properties: {
     kinds: {

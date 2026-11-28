@@ -8,8 +8,7 @@ export const TOOL_IDS = [
   'road',
   'select',
   'fix',
-  'raise',
-  'lower',
+  'height',
   'smooth',
   'noise',
   'level',
@@ -18,7 +17,7 @@ export const TOOL_IDS = [
 export type ToolId = (typeof TOOL_IDS)[number];
 
 /** The tools that paint with the brush of cells. */
-export const BRUSH_TOOLS = ['ground', 'water', 'tint', 'raise', 'lower', 'smooth', 'noise', 'level'] as const;
+export const BRUSH_TOOLS = ['ground', 'water', 'tint', 'height', 'smooth', 'noise', 'level'] as const;
 export type BrushToolId = (typeof BRUSH_TOOLS)[number];
 
 export function isBrushTool(tool: ToolId): tool is BrushToolId {
@@ -40,7 +39,7 @@ export const TOOL_ROWS: readonly (readonly {
     { group: 'fixes', tools: ['fix'] },
   ],
   [
-    { group: 'relief', tools: ['raise', 'lower', 'smooth', 'noise', 'level'] },
+    { group: 'relief', tools: ['height', 'smooth', 'noise', 'level'] },
     { group: 'weather', tools: ['weather'] },
   ],
 ];
@@ -54,8 +53,7 @@ export const TOOL_LETTERS: Readonly<Record<ToolId, string>> = {
   road: 'a',
   select: 's',
   fix: 'h',
-  raise: 'r',
-  lower: 'f',
+  height: 'r',
   smooth: 'g',
   noise: 'n',
   level: 't',
@@ -68,15 +66,14 @@ export const TOOL_PICKS: Readonly<Record<BrushToolId, 'ground' | 'tint' | 'heigh
   ground: 'ground',
   water: 'ground',
   tint: 'tint',
-  raise: 'height',
-  lower: 'height',
+  height: 'height',
   smooth: 'height',
   noise: 'height',
   level: 'height',
 };
 
 /** The tools whose every stamp adds to the one before, so a held pointer repeats them. */
-export const ADDING_TOOLS: ReadonlySet<BrushToolId> = new Set(['raise', 'lower', 'smooth', 'noise']);
+export const ADDING_TOOLS: ReadonlySet<BrushToolId> = new Set(['height', 'smooth', 'noise']);
 
 /** A held adding tool stamps again this long after its last stamp: ten stamps a second, so the
  *  lowest strength lifts the centre 50 units a second, slow enough to stop on a height. An editor

@@ -27,6 +27,8 @@ export const help = {
     flat: '平面地面视图',
     use: '使用工具',
     putDown: '取消，放下工具',
+    opposite: "the left's opposite: lowers, removes road or objects",
+    wheelBrush: 'brush size; the wheel toggle on the bottom bar makes it the default',
     pick: '从地图取用要画的内容',
     brush: '缩小、放大画笔',
     place: '放置：单个，画笔',

@@ -662,6 +662,7 @@ export const objects = {
     movesSelection: 'verschiebt die Auswahl',
     erases: 'entfernt Objekte',
     eraserSize: 'Radierergröße',
+    erasesSame: 'removes objects of the same category',
   },
   properties: {
     kinds: {

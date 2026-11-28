@@ -94,6 +94,15 @@ export const shell = {
     cancels: 'anuluje',
     opensObject: 'otwiera kliknięty obiekt w Obiektach',
     toPointer: 'wraca do wskaźnika',
+    wheelSizes: 'rozmiar pędzla (z Alt przybliża)',
+    wheelZooms: 'przybliża (z Alt rozmiar pędzla)',
+  },
+  wheel: {
+    name: 'Kółko: przybliżanie | rozmiar pędzla',
+    zooms:
+      'Kółko nad mapą przybliża. Kliknij, żeby zmieniało rozmiar pędzla, gdy narzędzie ma pędzel. Z Alt kółko robi to drugie',
+    sizes:
+      'Kółko nad mapą zmienia rozmiar pędzla, gdy narzędzie ma pędzel, a bez pędzla przybliża. Kliknij, żeby zawsze przybliżało. Z Alt kółko robi to drugie',
   },
   menu: {
     open: 'Menu (Esc, gdy nic nie jest wybrane)',

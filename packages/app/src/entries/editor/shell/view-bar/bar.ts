@@ -18,6 +18,7 @@ import {
   type ViewLayerId,
 } from '../../layers/catalogue.js';
 import type { HeightRange } from '../../layers/land-heights.js';
+import { mouseGlyph } from '../glyphs.js';
 import { FLAT_VIEW_LETTER, keyboardFocusWithin } from '../keys.js';
 import { createPopover, type Popover } from '../popover.js';
 import { LAYER_GLYPH } from './glyphs.js';
@@ -52,6 +53,8 @@ export interface ViewBar {
   setLayerRows(layer: ViewLayerId, signs: readonly LegendSign[] | null): void;
   /** The ends of the „Wysokości” wash moved: its legend row follows. */
   heightsMoved(): void;
+  /** Whether the wheel over the map sizes the armed brush rather than zooming. */
+  wheelSizes(): boolean;
   dispose(): void;
 }
 
@@ -66,13 +69,16 @@ export interface ViewBarDeps {
   /** The ends of the „Wysokości” wash as they stand. */
   readonly heights: () => HeightRange;
   readonly onLayer: (layer: ViewLayerId, on: boolean) => void;
+  /** The wheel toggle switched between zooming and sizing the brush. */
+  readonly onWheel: (sizes: boolean) => void;
 }
 
 /**
  * The view bar „Widok” on the status bar: an icon toggle per layer, one tab stop walked with the
  * arrows. A toggle the bar has no room for, the last of the bar's order first, wraps out of sight and
- * leaves the tab order and the walk; a button counting them then lists every layer by name. Layers are
- * kept for the session, and the legend shows the rows of those that are on.
+ * leaves the tab order and the walk; a button counting them then lists every layer by name. After
+ * them the wheel toggle, which gives the wheel over the map to the armed brush's size in place of the
+ * zoom. Layers and the wheel are kept for the session, and the legend shows the rows of the layers on.
  */
 export function createViewBar(deps: ViewBarDeps): ViewBar {
   const { words, bar } = deps;
@@ -82,7 +88,18 @@ export function createViewBar(deps: ViewBarDeps): ViewBar {
   const more = button('on-button editor-viewbar__more');
   more.setAttribute('aria-haspopup', 'dialog');
   setHidden(more, true);
-  bar.append(strip, more);
+  const wheel = button('on-button editor-viewbar__layer editor-viewbar__wheel', mouseGlyph('wheel'));
+  wheel.setAttribute('aria-label', words.wheel.name);
+  setAttribute(wheel, 'aria-pressed', 'false');
+  setTip(wheel, words.wheel.zooms);
+  let wheelSizes = false;
+  wheel.addEventListener('click', () => {
+    wheelSizes = !wheelSizes;
+    setAttribute(wheel, 'aria-pressed', String(wheelSizes));
+    setTip(wheel, wheelSizes ? words.wheel.sizes : words.wheel.zooms);
+    deps.onWheel(wheelSizes);
+  });
+  bar.append(strip, more, wheel);
   // At the frame's end: the toolbar takes the arrows of its own.
   const list = createPopover(deps.frame, more, 'editor-viewbar__list', words.layersAll, { host: deps.frame });
   const legend = createLegend(words, deps.heights, deps.view);
@@ -151,9 +168,10 @@ export function createViewBar(deps: ViewBarDeps): ViewBar {
   const walked = (): HTMLButtonElement[] => [
     ...toggles.filter((toggle) => !toggle.inert),
     ...(more.hidden ? [] : [more]),
+    wheel,
   ];
   const holdTabStop = (stop: HTMLButtonElement | undefined): void => {
-    for (const control of [...toggles, more]) control.tabIndex = control === stop ? 0 : -1;
+    for (const control of [...toggles, more, wheel]) control.tabIndex = control === stop ? 0 : -1;
   };
   /** A toggle any part of which lies outside the strip, wrapped onto its hidden line or past its edge,
    *  has no room: it leaves the tab order and the walk, the keyboard on it goes to the list's button,
@@ -227,6 +245,7 @@ export function createViewBar(deps: ViewBarDeps): ViewBar {
     setStageRows: (signs) => legend.setStageRows(signs),
     setLayerRows: (layer, signs) => legend.setLayerRows(layer, signs),
     heightsMoved: () => legend.show(on),
+    wheelSizes: () => wheelSizes,
     dispose() {
       observer.disconnect();
       legend.dispose();

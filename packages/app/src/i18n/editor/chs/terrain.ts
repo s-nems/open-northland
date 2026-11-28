@@ -64,15 +64,10 @@ export const terrain = {
       tip: '手动选择一个地块的地面衔接或阴影',
       mouse: '选择地块',
     },
-    raise: {
-      name: '抬高',
-      tip: '抬高画笔下的地形。水域会随之升高，仍是水域：陆地要用“地面”工具绘制',
-      mouse: '抬高地形',
-    },
-    lower: {
-      name: '降低',
-      tip: '降低画笔下的地形。不会产生水域：水域要用“水域”工具绘制',
-      mouse: '降低地形',
+    height: {
+      name: 'Height',
+      tip: 'Raises or lowers the terrain under the brush: the left button does what the options say, the right button the opposite. Water rises with the land and stays water; lowering makes no water',
+      mouse: 'raises or lowers terrain',
     },
     smooth: {
       name: '平滑',
@@ -130,6 +125,13 @@ export const terrain = {
   waterKind: '水域种类',
   strength: '力度',
   strengthTip: '画笔每次落下改变多少高度',
+  lift: {
+    label: 'Left button',
+    tip: 'What the left button does; the right button does the opposite',
+    raise: 'raises',
+    lower: 'lowers',
+    mouse: { raise: 'raises terrain', lower: 'lowers terrain' },
+  },
   height: '高度',
   heightTip: '画笔设定的高度：{min} 到 {max}',
   pickHeight: '从地图拾取',

@@ -25,6 +25,8 @@ export const help = {
     flat: 'flat ground view',
     use: 'uses the tool',
     putDown: 'cancels, puts the tool down',
+    opposite: "the left's opposite: lowers, removes road or objects",
+    wheelBrush: 'brush size; the wheel toggle on the bottom bar makes it the default',
     pick: 'picks what to paint from the map',
     brush: 'smaller, larger brush',
     place: 'Place: singly, with the brush',

@@ -631,6 +631,7 @@ export const objects = {
     movesSelection: '移动选中的',
     erases: '移除物体',
     eraserSize: '橡皮擦大小',
+    erasesSame: 'removes objects of the same category',
   },
   properties: {
     kinds: {

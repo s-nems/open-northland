@@ -660,6 +660,7 @@ export const objects = {
     movesSelection: 'переносит выделенное',
     erases: 'убирает объекты',
     eraserSize: 'размер ластика',
+    erasesSame: 'removes objects of the same category',
   },
   properties: {
     kinds: {

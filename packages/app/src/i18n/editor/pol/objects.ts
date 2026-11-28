@@ -655,6 +655,7 @@ export const objects = {
     movesSelection: 'przenosi zaznaczone',
     erases: 'usuwa obiekty',
     eraserSize: 'rozmiar gumki',
+    erasesSame: 'usuwa obiekty tej samej kategorii',
   },
   properties: {
     kinds: {

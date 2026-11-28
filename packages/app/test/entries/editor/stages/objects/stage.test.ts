@@ -381,6 +381,24 @@ describe('the Objects stage', () => {
     stage.dispose();
   });
 
+  it('erases with the right button what „Postaw” places singly, its category under the pointer, the tool kept', async () => {
+    const { stage, model, history, canvas, seen, pick } = await placingStage();
+    const { lanes, names } = model.main.terrain;
+    const at = EMPTY_AT;
+    const node = nodeOf(at);
+    pick.picked(at, 0, { alt: false, clientX: at.col, clientY: at.row });
+    expect(names.objects[lanes.objectType[node] ?? NO_OBJECT]).toBe('beech 01');
+    const right = (type: string, buttons: number) =>
+      canvas.dispatchEvent(new MouseEvent(type, { clientX: at.col, clientY: at.row, button: 2, buttons }));
+    right('pointerdown', 2);
+    right('contextmenu', 2);
+    right('pointerup', 0);
+    expect(lanes.objectType[node]).toBe(NO_OBJECT);
+    expect(history.nextUndo?.name).toEqual({ key: 'objects.steps.erase', params: { count: 1 } });
+    expect(seen.released).toBe(false);
+    stage.dispose();
+  });
+
   it('counts the map by category and finds a category’s objects one by one, in reading order', async () => {
     const { stage, seen } = await openedStage();
     const foot = stage.element.querySelector('.editor-objects__foot');

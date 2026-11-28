@@ -63,8 +63,9 @@ export interface StatusBar {
   /** What the left button does now, and the keys of the stage's tool after it; null on a stage without
    *  a tool of its own. */
   setMouse(left: string | null, tool: readonly ToolHint[]): void;
-  /** The stage's tool armed by its name, which Esc and the right button put down; null for the
-   *  pointer. */
+  /** What the wheel over the map does now. */
+  setWheel(does: string): void;
+  /** The stage's tool armed by its name, which Esc puts down; null for the pointer. */
   setArmed(name: string | null): void;
   dispose(): void;
 }
@@ -237,6 +238,9 @@ export function createStatusBar(
       if (!said && hints === toolHints) return;
       toolHints = hints;
       fit();
+    },
+    setWheel(does) {
+      if (mouse.setWheel(does)) fit();
     },
     setArmed(name) {
       if (mouse.setArmed(name)) fit();

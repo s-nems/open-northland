@@ -31,12 +31,16 @@ async function viewBar() {
     view,
     heights: () => ({ low: 12, middle: 40, high: 87, below: false, above: false }),
     onLayer: (layer, on) => switched.push([layer, on]),
+    onWheel: () => {},
   });
-  const toggles = [...bar.querySelectorAll<HTMLButtonElement>('.editor-viewbar__layer')];
+  const toggles = [
+    ...bar.querySelectorAll<HTMLButtonElement>('.editor-viewbar__strip .editor-viewbar__layer'),
+  ];
   const strip = bar.querySelector<HTMLElement>('.editor-viewbar__strip');
   const row = (layer: ViewLayerId) =>
     made.list.body.querySelector<HTMLButtonElement>(`.editor-viewbar__row[data-layer="${layer}"]`);
-  return { bar: made, toggles, strip, row, switched, words: words.shell };
+  const wheel = bar.querySelector<HTMLButtonElement>('.editor-viewbar__wheel');
+  return { bar: made, toggles, strip, row, switched, wheel, words: words.shell };
 }
 
 /** Lay the strip out `width` px wide with the toggles in one line from its right edge, as the browser
@@ -66,13 +70,16 @@ afterEach(() => {
 describe('the view bar', () => {
   it('walks its toggles with the arrows only while the keyboard holds the focus, the list hidden while all show', async () => {
     focusArrivesBy('keyboard');
-    const { bar, toggles, strip } = await viewBar();
+    const { bar, toggles, strip, wheel } = await viewBar();
     layOut(strip, toggles, toggles.length * TOGGLE_PX);
     expect(bar.more.hidden).toBe(true);
     toggles[0]?.focus();
     expect(pressOnFocus('ArrowRight')).toBe(true);
     expect(document.activeElement).toBe(toggles[1]);
+    // The wheel toggle comes last in the walk.
     toggles.at(-1)?.focus();
+    expect(pressOnFocus('ArrowRight')).toBe(true);
+    expect(document.activeElement).toBe(wheel);
     expect(pressOnFocus('ArrowRight')).toBe(true);
     expect(document.activeElement).toBe(toggles[0]);
 
@@ -85,7 +92,7 @@ describe('the view bar', () => {
 
   it('takes a toggle the bar has no room for out of sight, the walk and the tab order, and counts it on the list button', async () => {
     focusArrivesBy('keyboard');
-    const { bar, toggles, strip, row, switched } = await viewBar();
+    const { bar, toggles, strip, row, switched, wheel } = await viewBar();
     const kept = 3;
     const last = toggles.at(-1);
     last?.focus();
@@ -96,7 +103,10 @@ describe('the view bar', () => {
     // The keyboard on a toggle that left goes to the list's button, never to the page.
     expect(document.activeElement).toBe(bar.more);
     expect(pressOnFocus('ArrowRight')).toBe(true);
+    expect(document.activeElement).toBe(wheel);
+    expect(pressOnFocus('ArrowRight')).toBe(true);
     expect(document.activeElement).toBe(toggles[0]);
+    expect(pressOnFocus('ArrowLeft')).toBe(true);
     expect(pressOnFocus('ArrowLeft')).toBe(true);
     expect(pressOnFocus('ArrowLeft')).toBe(true);
     expect(document.activeElement).toBe(toggles[kept - 1]);

@@ -142,8 +142,8 @@ export function createScatterTool(deps: ScatterToolDeps): ScatterTool {
     inputs: [{ mouse: 'right' }, { joint: '/' }, { key: ESC_KEY }],
     does: words.mouse.cancelsStroke,
   };
-  // Esc and the right button cancel a stroke while one lasts, and else put the tool down, which the shell
-  // says.
+  // Esc and the right button cancel a stroke while one lasts; Esc else puts the tool down, which the
+  // shell says.
   const keys = (): readonly ToolHint[] => (stroke === null ? [sizeKeys] : [sizeKeys, cancelKeys]);
   /** How many things `count` is, in the source's words. */
   const counted = (source: BrushSource, count: number): string => source.counted(count, tag);
@@ -223,7 +223,11 @@ export function createScatterTool(deps: ScatterToolDeps): ScatterTool {
     const preset = sowing.source.label;
     if (at === null || said === null) {
       map.ghost(null);
-      map.setMouse({ left: formatMessage(words.mouse.scatters, { preset }), keys: keys() });
+      map.setMouse({
+        left: formatMessage(words.mouse.scatters, { preset }),
+        right: words.mouse.erasesSame,
+        keys: keys(),
+      });
       return;
     }
     map.ghost({
@@ -240,6 +244,7 @@ export function createScatterTool(deps: ScatterToolDeps): ScatterTool {
       left: said.refused
         ? formatMessage(words.mouse.scatterRefused, { reason: said.text })
         : formatMessage(words.mouse.scatters, { preset }),
+      right: words.mouse.erasesSame,
       keys: keys(),
     });
   };

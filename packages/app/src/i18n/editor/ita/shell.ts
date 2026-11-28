@@ -94,6 +94,15 @@ export const shell = {
     cancels: 'annulla',
     opensObject: "apre l'oggetto cliccato in Oggetti",
     toPointer: 'torna al puntatore',
+    wheelSizes: 'brush size (zooms with Alt)',
+    wheelZooms: 'zooms (brush size with Alt)',
+  },
+  wheel: {
+    name: 'Wheel: zoom | brush size',
+    zooms:
+      'The wheel over the map zooms. Click to make it change the brush size while a tool has a brush. With Alt the wheel does the other',
+    sizes:
+      'The wheel over the map changes the brush size while a tool has a brush, and zooms without one. Click to make it always zoom. With Alt the wheel does the other',
   },
   menu: {
     open: 'Menu (Esc, quando non è scelto nulla)',

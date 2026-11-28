@@ -263,13 +263,41 @@ describe('the Terrain stage', () => {
   it('chooses a tool by its letter, once while the letter is held, and never under Ctrl', async () => {
     const { key, chosenTool, seen } = await stage();
     key('r');
-    expect(chosenTool()).toBe('raise');
+    expect(chosenTool()).toBe('height');
     expect(seen.mouse?.left).toBe('podnosi teren');
     // With Alt a relief tool takes the height „Ustaw wysokość” sets.
     expect(seen.mouse?.keys.map((hint) => hint.does)).toEqual(['pobiera wysokość', 'rozmiar pędzla']);
     key('w', { repeat: true });
     key('w', { ctrlKey: true });
-    expect(chosenTool()).toBe('raise');
+    expect(chosenTool()).toBe('height');
+  });
+
+  it('does the opposite under the right button: „Wysokość” lowers where it raises, the road comes off', async () => {
+    const { key, click, chosenTool, seen, stepName } = await stage();
+    // F, the key „Obniż” had, chooses nothing now.
+    const before = chosenTool();
+    key('f');
+    expect(chosenTool()).toBe(before);
+    key('r');
+    expect([seen.mouse?.left, seen.mouse?.right]).toEqual(['podnosi teren', 'obniża teren']);
+    const right = { button: 2, buttons: 2 };
+    click(4, 4, right);
+    expect(stepName()).toBe('obniżenie terenu');
+    click(4, 4);
+    expect(stepName()).toBe('podniesienie terenu');
+    // „Lewy przycisk: obniża” swaps the two buttons.
+    [...document.querySelectorAll<HTMLButtonElement>('button')]
+      .find((made) => made.textContent === 'obniża')
+      ?.click();
+    expect([seen.mouse?.left, seen.mouse?.right]).toEqual(['obniża teren', 'podnosi teren']);
+    click(4, 4, right);
+    expect(stepName()).toBe('podniesienie terenu');
+    key('a');
+    expect([seen.mouse?.left, seen.mouse?.right]).toEqual(['kładzie drogę', 'usuwa drogę']);
+    // A tool without an opposite keeps the tool and paints nothing under the right button.
+    key('g');
+    click(4, 4, right);
+    expect([chosenTool(), stepName()]).toEqual(['smooth', 'podniesienie terenu']);
   });
 
   it('roughens with „Nierówności” by its pattern, the same bumps for the same pattern, another with „Inny wzór”', async () => {

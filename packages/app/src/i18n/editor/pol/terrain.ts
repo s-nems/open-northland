@@ -64,15 +64,10 @@ export const terrain = {
       tip: 'Ręczny wybór styku podłoży lub cienia w jednym polu',
       mouse: 'wybiera pole',
     },
-    raise: {
-      name: 'Podnieś',
-      tip: 'Podnosi teren pod pędzlem. Woda podnosi się razem z nim i zostaje wodą: ląd maluje „Podłoże”',
-      mouse: 'podnosi teren',
-    },
-    lower: {
-      name: 'Obniż',
-      tip: 'Obniża teren pod pędzlem. Wody nie tworzy: wodę maluje „Woda”',
-      mouse: 'obniża teren',
+    height: {
+      name: 'Wysokość',
+      tip: 'Podnosi albo obniża teren pod pędzlem: lewy przycisk robi to, co wybrano w opcjach, prawy odwrotnie. Woda podnosi się razem z terenem i zostaje wodą, a obniżanie wody nie tworzy',
+      mouse: 'podnosi albo obniża teren',
     },
     smooth: {
       name: 'Wygładź',
@@ -130,6 +125,13 @@ export const terrain = {
   waterKind: 'Rodzaj wody',
   strength: 'Siła',
   strengthTip: 'Jak mocno jedno przyłożenie pędzla zmienia wysokość',
+  lift: {
+    label: 'Lewy przycisk',
+    tip: 'Co robi lewy przycisk; prawy robi odwrotnie',
+    raise: 'podnosi',
+    lower: 'obniża',
+    mouse: { raise: 'podnosi teren', lower: 'obniża teren' },
+  },
   height: 'Wysokość',
   heightTip: 'Wysokość, którą ustawia pędzel: od {min} do {max}',
   pickHeight: 'Pobierz z mapy',

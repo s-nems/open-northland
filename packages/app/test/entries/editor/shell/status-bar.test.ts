@@ -207,10 +207,7 @@ describe('the status bar', () => {
     const { bar } = await statusBar();
     const armed = bar.element.querySelector<HTMLElement>('.editor-mouse__armed');
     bar.setArmed('Place');
-    expect([armed?.hidden, armed?.textContent]).toEqual([
-      false,
-      'PlaceRight button/Escreturns to the pointer',
-    ]);
+    expect([armed?.hidden, armed?.textContent]).toEqual([false, 'PlaceEscreturns to the pointer']);
     expect(armed?.nextElementSibling?.classList.contains('editor-mouse__hint')).toBe(true);
     bar.setArmed(null);
     expect(armed?.hidden).toBe(true);

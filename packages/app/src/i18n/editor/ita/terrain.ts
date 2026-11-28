@@ -64,15 +64,10 @@ export const terrain = {
       tip: "Scelta a mano del raccordo tra i suoli o dell'ombra di una casella",
       mouse: 'sceglie una casella',
     },
-    raise: {
-      name: 'Alza',
-      tip: "Alza il terreno sotto il pennello. L'acqua sale con lui e resta acqua: la terra si dipinge con «Suolo»",
-      mouse: 'alza il terreno',
-    },
-    lower: {
-      name: 'Abbassa',
-      tip: "Abbassa il terreno sotto il pennello. Non crea acqua: l'acqua si dipinge con «Acqua»",
-      mouse: 'abbassa il terreno',
+    height: {
+      name: 'Height',
+      tip: 'Raises or lowers the terrain under the brush: the left button does what the options say, the right button the opposite. Water rises with the land and stays water; lowering makes no water',
+      mouse: 'raises or lowers terrain',
     },
     smooth: {
       name: 'Leviga',
@@ -130,6 +125,13 @@ export const terrain = {
   waterKind: "Tipo d'acqua",
   strength: 'Forza',
   strengthTip: "Quanto un colpo di pennello cambia l'altezza",
+  lift: {
+    label: 'Left button',
+    tip: 'What the left button does; the right button does the opposite',
+    raise: 'raises',
+    lower: 'lowers',
+    mouse: { raise: 'raises terrain', lower: 'lowers terrain' },
+  },
   height: 'Altezza',
   heightTip: "L'altezza che il pennello imposta: da {min} a {max}",
   pickHeight: 'Prendi dalla mappa',
