@@ -50,6 +50,7 @@ const VP8L_VERSION_SHIFT = 29;
 const VP8 = 'VP8 ';
 const VP8L = 'VP8L';
 const VP8X = 'VP8X';
+const ALPH = 'ALPH';
 /** The chunks only an animation holds. */
 const ANIMATION_CHUNKS: ReadonlySet<string> = new Set(['ANIM', 'ANMF']);
 
@@ -126,8 +127,9 @@ export interface WebpPicture extends PictureSides {
 /**
  * A still WebP picture, or null for any other file: the whole container is walked, its RIFF size
  * must be the file's, and no chunk may run past it. A simple file is one lossy or lossless bitstream
- * chunk; an extended one opens with its header, is not animated, and holds one bitstream whose own
- * sides are the canvas's, so the listing bounds what a decoder allocates.
+ * chunk; an extended one opens with its only header, is not animated, and holds one bitstream whose
+ * own sides are the canvas's, so the listing bounds what a decoder allocates. A second header, or an
+ * alpha chunk beside a lossless bitstream, makes a file browsers refuse to draw.
  */
 export function webpPicture(bytes: Uint8Array): WebpPicture | null {
   if (!holdsAscii(bytes, 0, 'RIFF') || !holdsAscii(bytes, RIFF_FORM_AT, 'WEBP')) return null;
@@ -145,10 +147,11 @@ export function webpPicture(bytes: Uint8Array): WebpPicture | null {
   if (first.type === VP8 || first.type === VP8L) return rest.length === 0 ? read(first, null) : null;
   if (first.type !== VP8X || first.size !== VP8X_BYTES) return null;
   if (((bytes[first.at] ?? 0) & VP8X_ANIMATION_FLAG) !== 0) return null;
-  if (rest.some((chunk) => ANIMATION_CHUNKS.has(chunk.type))) return null;
+  if (rest.some((chunk) => ANIMATION_CHUNKS.has(chunk.type) || chunk.type === VP8X)) return null;
   const bitstreams = rest.filter((chunk) => chunk.type === VP8 || chunk.type === VP8L);
   const [bitstream] = bitstreams;
   if (bitstream === undefined || bitstreams.length > 1) return null;
+  if (bitstream.type === VP8L && rest.some((chunk) => chunk.type === ALPH)) return null;
   const u24 = (at: number) => view.getUint16(at, true) + ((bytes[at + 2] ?? 0) << 16);
   return read(bitstream, {
     width: u24(first.at + VP8X_WIDTH_AT) + 1,

@@ -103,6 +103,26 @@ describe('reading a WebP picture', () => {
     expect(webpPicture(webpFile([]))).toBeNull();
   });
 
+  it('reads the layouts a browser encoder writes, each chunk built here', () => {
+    const profile = chunk('ICCP', new Array<number>(456).fill(7));
+    const lossy = webpFile([
+      vp8x(WIDTH, HEIGHT, ALPHA_FLAG),
+      profile,
+      chunk('ALPH', [0, 1, 2]),
+      vp8(WIDTH, HEIGHT),
+    ]);
+    expect(webpPicture(lossy)).toEqual({ width: WIDTH, height: HEIGHT, lossless: false });
+    const lossless = webpFile([vp8x(WIDTH, HEIGHT, ALPHA_FLAG), profile, vp8l(WIDTH, HEIGHT)]);
+    expect(webpPicture(lossless)).toEqual({ width: WIDTH, height: HEIGHT, lossless: true });
+  });
+
+  it('refuses what browsers refuse to draw: a second extended header, and alpha beside a lossless bitstream', () => {
+    expect(webpPicture(webpFile([vp8x(WIDTH, HEIGHT), vp8x(WIDTH, HEIGHT), vp8(WIDTH, HEIGHT)]))).toBeNull();
+    expect(webpPicture(webpFile([vp8x(WIDTH, HEIGHT), vp8(WIDTH, HEIGHT), vp8x(WIDTH, HEIGHT)]))).toBeNull();
+    const alphaBeside = webpFile([vp8x(WIDTH, HEIGHT, ALPHA_FLAG), chunk('ALPH', [0]), vp8l(WIDTH, HEIGHT)]);
+    expect(webpPicture(alphaBeside)).toBeNull();
+  });
+
   it('reads no other file as a WebP, whatever bytes it holds, and never throws', () => {
     const wave = webpFile([vp8(WIDTH, HEIGHT)]);
     wave.set([0x57, 0x41, 0x56, 0x45], 8);
