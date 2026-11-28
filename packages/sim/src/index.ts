@@ -141,7 +141,6 @@ export {
 } from './inspect/hashtrace.js';
 export { homeFamilyCapacityView, homeWareStock, lodgingPiecesView } from './inspect/home-capacity.js';
 export { type HouseholdGoodPolicyView, householdGoodPolicyView } from './inspect/household-policy.js';
-export { mapFingerprint } from './inspect/map-fingerprint.js';
 export { clonePlain, cloneReadView } from './inspect/plain-clone.js';
 export {
   type EntitySnapshot,

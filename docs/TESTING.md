@@ -560,14 +560,6 @@ The relayed-session runs in `test:content` play a few hundred ticks by default; 
 lengthens them. `relay-map-parity.test.ts` is more than half of the suite's runtime, so `test:content`
 skips it unless `ON_RELAY_PARITY=on`; the release check runs it.
 
-`maps/format-baseline.test.ts` holds a map format change to what every map of the index builds: the
-hashes of the lobby rows, the program, AI rows and modules the world runs, the rest of its script,
-the authored placements, the terrain scene lanes, the map fingerprint, the continent labels and the
-built world's state. `ON_FORMAT_BASELINE=write` records them in the ignored `bench-out/format-baseline/`
-with the data pack and commit they were made over; `ON_FORMAT_BASELINE=compare` fails when that record
-is absent, incomplete or made over another data pack, and otherwise lists every changed key by map.
-Without the variable the file skips. A run over the whole corpus takes a few minutes.
-
 ## Mission playtests
 
 A mission playtest drives one real map's script to its end and reports what a player would meet on

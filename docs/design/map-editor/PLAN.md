@@ -506,8 +506,8 @@ where it misses its target.
   each walk the map's whole object list (`forEachPlacement`, 600,000 objects on 650 x 650) and into
   making the harvestables, not into the caches of M2-08's second sim seam, which was not built. The
   spawn order sets the entity ids, and the renderer picks looks by id: a placement index by type, or
-  any other change of that order, changes the match's build too and is held to the format baseline
-  (`ON_FORMAT_BASELINE=compare`). At a stroke's end the editor's minimap makes a new bake worker with
+  any other change of that order, changes the match's build too, so it must keep the spawn order. At
+  a stroke's end the editor's minimap makes a new bake worker with
   the new scene (`shell/minimap.ts` `redraw`) and the scene is made over every cell on the main
   thread, 28 to 33 ms on 650 x 650 and 56 to 90 ms on 1000 x 1000 with the buildings' tone: post the
   scene, or its changed box, to the worker that is there.
