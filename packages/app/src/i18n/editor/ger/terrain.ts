@@ -2,7 +2,7 @@ import type { EditorMessages } from '../eng/index.js';
 
 export const terrain = {
   name: 'Gelände',
-  summary: 'Untergrund, Wasser, Relief, Wege und Wetter.',
+  summary: 'Untergrund, Wasser, Relief, Straßen und Wetter.',
   grounds: {
     'meadow green': 'Wiese',
     'meadow dark': 'Dunkle Wiese',
@@ -80,12 +80,12 @@ export const terrain = {
     },
     tint: {
       name: 'Tönung',
-      tip: 'Tönt den Boden mit einer Farbe aus der Farbtabelle des Spiels',
+      tip: 'Tönt das Gelände mit einer Farbe aus der Farbtabelle des Spiels',
       mouse: 'malt die Tönung',
     },
     road: {
       name: 'Straße',
-      tip: 'Legt oder entfernt die Straße. Im Spiel gibt es eine Straße',
+      tip: 'Legt oder entfernt die Straße. Im Spiel gibt es nur eine Straßenart',
       mouse: 'legt die Straße',
     },
     noise: {
@@ -105,7 +105,7 @@ export const terrain = {
       placeholder: 'Untergrund suchen',
       label: 'Untergrund suchen',
     },
-    recent: 'Zuletzt',
+    recent: 'Zuletzt benutzt',
     recentEmpty: 'Hier erscheinen die Untergründe, mit denen du malst.',
     groups: {
       land: 'Land',
@@ -127,8 +127,8 @@ export const terrain = {
   height: 'Höhe',
   heightTip: 'Die Höhe, die der Pinsel setzt: von {min} bis {max}',
   pickHeight: 'Von der Karte nehmen',
-  pickHeightTip: 'Klicke und zeige dann auf ein Feld der Karte. Alt + Klick macht dasselbe',
-  pickingHeight: 'Zeige auf das Feld, dessen Höhe übernommen wird',
+  pickHeightTip: 'Klicke hier und dann auf ein Feld der Karte. Alt + Klick macht dasselbe',
+  pickingHeight: 'Klicke auf das Feld, dessen Höhe du übernehmen willst',
   size: 'Pinselgröße',
   sizeTip: 'Die Breite des Pinsels in Feldern. Die Tasten [ und ] verkleinern und vergrößern den Pinsel',
   shape: 'Form',
@@ -149,7 +149,7 @@ export const terrain = {
     noTintHere: 'dieses Feld hat keine Tönung',
     rightButton: 'Rechts',
     cancels: 'bricht ab',
-    dropCell: 'gibt das Feld frei',
+    dropCell: 'hebt die Auswahl des Feldes auf',
     paste: 'fügt den Ausschnitt ein',
     drop: 'legt den Ausschnitt ab',
     endPaste: 'beendet das Einfügen',
@@ -167,7 +167,7 @@ export const terrain = {
     another: 'Anderes Muster',
     anotherTip: 'Nimmt das nächste Muster: andere Stellen gehen hoch und runter',
   },
-  strokeCancelled: 'Strich abgebrochen: Die Karte ist wie vor ihm.',
+  strokeCancelled: 'Strich abgebrochen: Die Karte ist wie vorher.',
   tint: {
     palette: 'Tönungen',
     none: 'Ohne Tönung',
@@ -213,9 +213,9 @@ export const terrain = {
     remove: 'Straße entfernen',
     width: 'Breite',
     widthTip:
-      'Die Breite der Straße in Hexfeldern, nicht in Feldern wie der Pinsel: Ein Feld sind zwei Hexfelder. Die Tasten [ und ] ändern sie',
-    note: 'Im Spiel gibt es eine Straße, also gibt es nichts zu wählen. Die Straße liegt nur auf Land: Der Pinsel lässt Wasser und Fels aus.',
-    noPick: 'Im Spiel gibt es eine Straße, also gibt es nichts zu übernehmen.',
+      'Die Breite der Straße in Hexfeldern, nicht in Feldern wie der Pinsel: Ein Feld ist zwei Hexfelder breit. Die Tasten [ und ] ändern sie',
+    note: 'Im Spiel gibt es nur eine Straßenart, also gibt es nichts zu wählen. Die Straße liegt nur auf Land: Der Pinsel lässt Wasser und Fels aus.',
+    noPick: 'Im Spiel gibt es nur eine Straßenart, also gibt es nichts zu übernehmen.',
     skipped: 'Ein Teil des Strichs wurde ausgelassen: Wasser oder Fels.',
     waiting: {
       one: '{count} Straßenfeld wartet, bis das Feld frei ist: {blockers}.',
@@ -242,8 +242,8 @@ export const terrain = {
     },
     density: 'Stärke',
     densityTip: 'Wie dicht das Wetter fällt, von {min} bis {max}',
-    idle: 'Ziehe ein Rechteck auf der Karte. Es bekommt dieses Wetter und diese Stärke.',
-    selected: 'Gewähltes Gebiet: Ändere sein Wetter oder seine Stärke, ziehe eine Kante oder entferne es.',
+    idle: 'Ziehe ein Rechteck auf der Karte. Es bekommt dieses Wetter und diese Dichte.',
+    selected: 'Gewähltes Gebiet: Ändere sein Wetter oder seine Dichte, ziehe eine Kante oder entferne es.',
     list: 'Wettergebiete dieser Karte',
     none: 'Diese Karte hat noch keine Wettergebiete.',
     area: '{kind} {density} · {x0}, {y0} bis {x1}, {y1}',
@@ -274,7 +274,7 @@ export const terrain = {
     },
     shade: 'Hangschatten',
     shadeTip:
-      'Helligkeit des Feldes von {least} bis {most}. {flat} ist ebener Boden, weniger ist Schatten, mehr ein Hang in der Sonne',
+      'Helligkeit des Feldes von {least} bis {most}. {flat} ist ebenes Gelände, weniger ist Schatten, mehr ein Hang in der Sonne',
     restore: 'Automatische Wahl wiederherstellen',
     restoreTip: 'Das Feld bekommt Übergang und Schatten wieder aus der Regel, wie die Felder um es herum',
     alreadyAutomatic: 'Dieses Feld hat schon die automatische Wahl, daher hat sich nichts geändert.',
@@ -291,7 +291,8 @@ export const terrain = {
     copy: 'Kopieren',
     copyTip: 'Kopiert den gewählten Ausschnitt',
     cut: 'Ausschneiden',
-    cutTip: 'Kopiert den Ausschnitt und nimmt seine Objekte und Einheiten von der Karte; der Boden bleibt',
+    cutTip:
+      'Kopiert den Ausschnitt und nimmt seine Objekte und Einheiten von der Karte; der Untergrund bleibt',
     cutNeedsObjects: 'Ohne Objekte nimmt das Ausschneiden nichts weg: schalte „Mit Objekten“ ein',
     paste: 'Einfügen',
     pasteTip: 'Die Vorschau folgt dem Zeiger, ein Klick fügt ein, so oft du willst',
@@ -304,23 +305,23 @@ export const terrain = {
     layout: 'Lage des eingefügten Ausschnitts',
     mirrorX: 'Waagerecht spiegeln',
     mirrorXTip:
-      'Tauscht links und rechts. Genau, nur ein von Hand gelegtes Bodenbild einer Spielkarte wird nicht gespiegelt',
+      'Spiegelt links und rechts. Exakt, nur ein von Hand gelegtes Untergrundbild aus einer Karte des Spiels wird nicht gespiegelt',
     mirrorY: 'Senkrecht spiegeln',
     mirrorYTip:
-      'Tauscht oben und unten. Genau, nur ein von Hand gelegtes Bodenbild einer Spielkarte wird nicht gespiegelt',
+      'Spiegelt oben und unten. Exakt, nur ein von Hand gelegtes Untergrundbild aus einer Karte des Spiels wird nicht gespiegelt',
     halfTurn: 'Um 180° drehen',
     halfTurnTip:
-      'Eine halbe Drehung. Genau, nur ein von Hand gelegtes Bodenbild einer Spielkarte wird nicht gedreht',
+      'Eine halbe Drehung. Exakt, nur ein von Hand gelegtes Untergrundbild aus einer Karte des Spiels wird nicht gedreht',
     quarterTurn: 'Um 90° drehen',
     quarterTurnTip:
       'Eine Vierteldrehung. Das Raster der Karte ist nicht quadratisch, daher wird die Form gestreckt',
     copied: 'Kopiert: {columns} x {rows} Felder, {layout}.',
     copiedFrom: 'Kopiert von der Karte „{map}“: {columns} x {rows} Felder, {layout}.',
     resampled:
-      'Eine Vierteldrehung streckt die Form, weil das Raster der Karte nicht quadratisch ist. Die Übergänge der Böden werden neu gewählt, und von Hand korrigierte Felder und die in der Karte gespeicherte Gehschwierigkeit bekommen wieder die automatische Wahl.',
+      'Eine Vierteldrehung streckt die Form, weil das Raster der Karte nicht quadratisch ist. Die Übergänge der Untergründe werden neu gewählt, und von Hand korrigierte Felder und die in der Karte gespeicherte Gehschwierigkeit bekommen wieder die automatische Wahl.',
     seatsByNumber:
       'Einheiten, Mauern und Tore gehen an die Spieler mit denselben Nummern. Einheiten von Spielern, die diese Karte nicht hat, werden nicht eingefügt.',
-    brokenLines: 'Mauern und Straßen schräg zerfallen in Stücke: {list}.',
+    brokenLines: 'Schräge Mauern und Straßen zerfallen in Stücke: {list}.',
     brokenParts: {
       walls: 'Mauern von {before} auf {after}',
       roads: 'Straßen von {before} auf {after}',
@@ -339,7 +340,7 @@ export const terrain = {
     },
     withObjects: 'Mit Objekten',
     withObjectsTip:
-      'Einfügen, Verschieben und Ausschneiden nehmen Bäume, Felsen, Vorkommen, Fische, Gebäude und Menschen mit. Aus: nur der Boden',
+      'Einfügen, Verschieben und Ausschneiden nehmen Bäume, Felsen, Vorkommen, Fische, Gebäude und Menschen mit. Aus: nur der Untergrund',
     stays:
       'Orte, Wettergebiete und Regeln bleiben, wo sie sind. Eingefügte Einheiten bekommen neue Nummern und gehören zu keiner Gruppe.',
     ghostPaste: 'Du fügst ein, {layout}. Klicke zum Einfügen',
@@ -365,7 +366,7 @@ export const terrain = {
       units: 'Die Karte hätte mehr als {most} Einheiten',
       families: 'Die Karte hätte mehr als {most} Familienbande',
       shoals: 'Die Karte hätte mehr als {most} Fischschwärme',
-      names: 'Die Karte hat schon so viele Boden- oder Objektarten, wie sie speichern kann',
+      names: 'Die Karte hat schon so viele Untergrund- oder Objektarten, wie sie speichern kann',
       noFreeId: 'Die Nummern der Einheiten sind aufgebraucht',
     },
     question: {
@@ -381,7 +382,7 @@ export const terrain = {
         vehicle: 'Fahrzeuge',
         signpost: 'Wegweiser',
       },
-      links: 'Verbindungen, die sie nennen (Zuhause, Arbeit, Besatzung, Familie)',
+      links: 'Verbindungen, die auf sie verweisen (Zuhause, Arbeit, Besatzung, Familie)',
       groups: 'Gruppen, in denen niemand bleibt',
       startMoves:
         'der Start von Spieler {seat} ({name}): Sein Hauptquartier verschwindet, ein anderes wird der Start',
@@ -501,7 +502,7 @@ export const terrain = {
       south: '{amount} unten',
     },
     joiner: ', ',
-    newCells: 'Neue Felder erhalten Untergrund, Höhe und Färbung des nächsten Feldes am Kartenrand.',
+    newCells: 'Neue Felder erhalten Untergrund, Höhe und Tönung des nächsten Feldes am Kartenrand.',
     rowPairs:
       'Oben kommen und gehen Zeilen paarweise, weil jede zweite Zeile um ein halbes Feld versetzt liegt: Eine Zeile wandert nach unten.',
     lost: 'Beim Abschneiden verschwindet:',
@@ -536,16 +537,16 @@ export const terrain = {
         square: 'Quadrat {name}',
       },
       unnamed: 'ohne Namen bei {x}, {y}',
-      placeUnused: '{place}: Keine Regel benutzt ihn',
+      placeUnused: '{place}: von keiner Regel benutzt',
       placeUsed: {
-        one: '{place}: {count} Regel benutzt ihn ({rules}), ihr Feld wird leer',
-        few: '{place}: {count} Regeln benutzen ihn ({rules}), ihre Felder werden leer',
-        many: '{place}: {count} Regeln benutzen ihn ({rules}), ihre Felder werden leer',
+        one: '{place}: von {count} Regel benutzt ({rules}), ihr Feld wird leer',
+        few: '{place}: von {count} Regeln benutzt ({rules}), ihre Felder werden leer',
+        many: '{place}: von {count} Regeln benutzt ({rules}), ihre Felder werden leer',
       },
       placePlan: {
-        one: '{place}: {count} Feld eines Computerplans nennt ihn und wird leer',
-        few: '{place}: {count} Felder eines Computerplans nennen ihn und werden leer',
-        many: '{place}: {count} Felder eines Computerplans nennen ihn und werden leer',
+        one: '{place}: in {count} Feld des Computerplans genannt, es wird leer',
+        few: '{place}: in {count} Feldern des Computerplans genannt, sie werden leer',
+        many: '{place}: in {count} Feldern des Computerplans genannt, sie werden leer',
       },
       rule: '#{number} „{label}”',
       ruleNumber: '#{number}',
@@ -563,17 +564,17 @@ export const terrain = {
       siegeLandings: 'Landungen der Belagerung vom Meer',
       siegePorters: 'die Fahne der Träger der Belagerung',
       heroes: 'Helden',
-      heroesOff: 'Helden: alle, also schaltet sich die Erweiterung ab',
+      heroesOff: 'Helden: alle, also schaltet sich der Zusatz ab',
       views: {
         one: '{count} Schwenk der Spielansicht in der Einleitung zeigt den abgeschnittenen Teil: Er fällt weg, und seine Seite schwenkt die Ansicht nicht mehr dorthin',
         few: '{count} Schwenks der Spielansicht in der Einleitung zeigen den abgeschnittenen Teil: Sie fallen weg, und ihre Seiten schwenken die Ansicht nicht mehr dorthin',
         many: '{count} Schwenks der Spielansicht in der Einleitung zeigen den abgeschnittenen Teil: Sie fallen weg, und ihre Seiten schwenken die Ansicht nicht mehr dorthin',
       },
       roads: 'Straßen-Hexfelder',
-      tinted: 'gefärbte Felder',
+      tinted: 'getönte Felder',
       handFixed: 'von Hand korrigierte Felder',
       startPositions: 'in der Originalkarte gespeicherte Startpositionen',
-      marks: 'Markierungen „Soll so sein“ auf abgeschnittenen Feldern',
+      marks: 'Markierungen „So gewollt“ auf abgeschnittenen Feldern',
     },
     rawLines: {
       one: '{count} als Text gespeicherte Regelzeile bleibt, wie sie ist: Die Zahlen darin verschieben sich nicht.',
@@ -624,7 +625,7 @@ export const terrain = {
     resize: 'Änderung der Kartengröße ({width} x {height})',
     regionPasted: 'Einfügen eines Ausschnitts ({columns} x {rows})',
     regionMoved: 'Verschieben eines Ausschnitts ({columns} x {rows})',
-    regionCut: 'Ausschneiden eines Ausschnitts ({columns} x {rows})',
+    regionCut: 'Ausschneiden ({columns} x {rows})',
     fillGround: 'Füllen mit Untergrund ({ground})',
     replaceGround: 'Ersetzen von Untergrund ({from} durch {to})',
     fillHeight: 'Setzen der Höhe der Auswahl ({height})',
