@@ -14,6 +14,7 @@ import { mapSession } from '../../../../game/match/session-url.js';
 import { num } from '../../../../game/snapshot/index.js';
 import type { WorldTerrain } from '../../../map/world.js';
 import { buildMapWorldFromInputs } from '../../../map/world-inputs.js';
+import { animalsOnStoredNodes } from './stored-animals.js';
 
 /** What the editor's world is built from, as a match's world is. */
 export interface EditorWorldInputs {
@@ -63,9 +64,10 @@ export const EDITOR_WORLD_SEED = 1;
 /**
  * The world a match on the map stands in when it starts, watched by an observer with seed
  * {@link EDITOR_WORLD_SEED} and the script off, built by the match's own builder: every entity has a
- * match's id and position, so the looks the renderer picks by id are the match's. The resource nodes
- * and bushes the static layer draws until they are worked leave the snapshot. `terrain` is what an
- * earlier world of the same map, IR and content gave.
+ * match's id and position, so the looks the renderer picks by id are the match's, but an animal stands
+ * on its stored node ({@link animalsOnStoredNodes}). The resource nodes and bushes the static layer
+ * draws until they are worked leave the snapshot. `terrain` is what an earlier world of the same map,
+ * IR and content gave.
  */
 export function buildEditorWorld(inputs: EditorWorldInputs, terrain?: WorldTerrain): BuiltEditorWorld {
   const { map, script, ir, content } = inputs;
@@ -76,7 +78,11 @@ export function buildEditorWorld(inputs: EditorWorldInputs, terrain?: WorldTerra
     terrain,
   );
   const { sim, extras } = built;
-  const { tick, entities } = sim.snapshot();
+  const { tick, entities: started } = sim.snapshot();
+  const tribes = new Map((content?.tribes ?? []).map((row) => [row.id, row.typeId]));
+  const entities = animalsOnStoredNodes(started, inputs.entities?.animals ?? [], (species) =>
+    tribes.get(species),
+  );
   const statics = new Set<number>(extras.harvestablePlacements.map(([entity]) => entity));
   const hexes = sim.nodeFacts();
   if (hexes === null) throw new Error('the editor world is built on a map, so it has nodes');

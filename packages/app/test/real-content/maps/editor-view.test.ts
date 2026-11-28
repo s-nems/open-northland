@@ -86,6 +86,7 @@ import { createDrawnLandscape, type LandscapeSurface } from '../../../src/entrie
 import { groundRulesOf } from '../../../src/entries/editor/view/scene.js';
 import { buildEditorWorld, type EditorWorld } from '../../../src/entries/editor/view/world/build.js';
 import { createEditorWorldBuilder } from '../../../src/entries/editor/view/world/rebuild.js';
+import { animalsOnStoredNodes } from '../../../src/entries/editor/view/world/stored-animals.js';
 import { createTerrainOutbox } from '../../../src/entries/editor/view/world/terrain-post.js';
 import { buildMapWorldFromInputs } from '../../../src/entries/map/world-inputs.js';
 import { mapSession } from '../../../src/game/match/session-url.js';
@@ -353,7 +354,11 @@ describe.skipIf(!hasRealIr())("the editor's view of a served map", () => {
       const build = createEditorWorldBuilder({ ir, content: merge.content });
       const world = build({ terrain: { kind: 'whole', terrain }, script, entities });
       const match = await matchStart(mapId, ir);
-      expect(world.snapshot.entities).toEqual(match.entities);
+      // Every entity is the match's, but an animal stands on the node its record stores.
+      const tribes = new Map(merge.content.tribes.map((row) => [row.id, row.typeId]));
+      expect(world.snapshot.entities).toEqual(
+        animalsOnStoredNodes(match.entities, entities?.animals ?? [], (species) => tribes.get(species)),
+      );
       expect(world.hexes.facts).toEqual(match.facts);
     },
     SAMPLE_TIMEOUT_MS,
