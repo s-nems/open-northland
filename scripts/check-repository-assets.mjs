@@ -138,6 +138,10 @@ const reviewedBinaryAssets = new Set([
   'packages/desktop/resources/icon.ico',
   'packages/desktop/resources/icon.png',
   'packages/desktop/resources/portable-splash.bmp',
+  // The map format fixture's picture and recording: a 4 x 4 gradient and a tenth of a second of a
+  // 440 Hz tone, made for the fixture by the project's own PNG and Ogg Opus encoders.
+  'packages/data/test/fixtures/map-format/v1/3f6b2c1d-8e4a-4b7f-9c2d-5a1e7f3b9d40.asset-852289ab919cd6d4.png',
+  'packages/data/test/fixtures/map-format/v1/3f6b2c1d-8e4a-4b7f-9c2d-5a1e7f3b9d40.asset-9f6a6127fd36cf91.ogg',
 ]);
 
 // Shared cursor UI, generated without original-game input; only these reviewed deliveries are allowed.

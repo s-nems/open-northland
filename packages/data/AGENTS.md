@@ -54,7 +54,9 @@
 - `src/` root: lookups and pure helpers over parsed content, the content joins a map's names resolve
   through, and the base64 byte pair that map lanes and the network codecs share.
 
-Tests mirror `src/`; `test/schema/` holds the schema tests flat.
+Tests mirror `src/`; `test/schema/` holds the schema tests flat. `test/fixtures/map-format/v<N>/` holds
+the committed map of format version N, which `test/map-format/fixture.test.ts` reads byte for byte; a
+commit that changes the current version's documents updates its map.
 
 ## Verification
 
