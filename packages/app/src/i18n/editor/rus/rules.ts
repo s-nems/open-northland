@@ -100,8 +100,8 @@ export const rules = {
     unlock: 'разблокировка',
     ending: 'как заканчивается игра',
     recipe: 'готовые правила: {name}',
-    addSubMap: 'новая дополнительная карта «{title}»',
-    deleteSubMap: 'удаление дополнительной карты «{title}»',
+    addSubMap: 'новая вложенная карта «{title}»',
+    deleteSubMap: 'удаление вложенной карты «{title}»',
   },
   list: {
     tabsLabel: 'Части правил',
@@ -762,7 +762,7 @@ export const rules = {
       AllowHouse: 'сними для игрока {player} запрет карты, здание: {houseType}[, племя: {tribe}]',
       AddGoodsToHouses: 'положи в здания из группы {buildings}: {amount} × {good}',
       StartSubMission: {
-        subMap: 'перейди на дополнительную карту {map}',
+        subMap: 'перейди на вложенную карту {map}',
         separate: 'перейди на карту {map}',
       },
       EndSubMission: 'вернись на главную карту',
