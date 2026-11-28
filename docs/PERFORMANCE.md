@@ -481,7 +481,9 @@ plan's 33 ms, and the stroke's end: its own task, the time until the view is idl
 rebuilt and drawn) and the long tasks in between.
 
 Last, the placing row opens the map at 100 % under a clear sky on Obiekty with „Postaw” and clicks
-free nodes over the middle of the view until 12 objects are placed. A click is timed on the page
+free nodes over the middle of the view until 12 objects are placed; where a pass of clicks places too
+few, as on the open water in the middle of a mirrored 1000 x 1000 map, it holds the up arrow for 2.5 s
+and tries again, at most three times. A click is timed on the page
 thread from the button's release to the next task: the stage's checks, the edit with its undo step
 and the redraw of its node box; the world its worker rebuilds is not counted. The first click is left
 out, and `report.md` gives the objects the map held, the median and the slowest click beside the

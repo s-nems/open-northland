@@ -496,16 +496,27 @@ async function measurePlacing(page) {
       if (type !== empty) count++;
     return count;
   }, NO_OBJECT);
-  // Points over the view's middle, a row apart, until enough of them placed an object.
+  // Points over the view's middle, a row apart, until enough of them placed an object; where too few
+  // do, the view moves on and settles before the next pass.
   const view = await page.locator('.editor-view').boundingBox();
   if (view === null) throw new Error('the map view is not on the page');
   const across = Math.floor(view.width / 2 / PLACING.spacingPx);
   const placed = () => page.evaluate(() => window.__editorPlacing.times.length);
-  for (let at = 0; at < PLACING.tries && (await placed()) < PLACING.clicks; at++) {
-    const x = view.x + view.width / 4 + (at % across) * PLACING.spacingPx;
-    const y = view.y + view.height / 4 + Math.floor(at / across) * PLACING.spacingPx;
-    await page.mouse.click(x, y);
-    await page.waitForTimeout(PLACING.settleMs);
+  for (let pass = 0; pass <= PLACING.moves && (await placed()) < PLACING.clicks; pass++) {
+    if (pass > 0) {
+      await page.evaluate(() => document.activeElement?.blur());
+      await page.mouse.move(view.x + view.width / 2, view.y + view.height / 2);
+      await page.keyboard.down(PLACING.moveKey);
+      await page.waitForTimeout(PLACING.moveMs);
+      await page.keyboard.up(PLACING.moveKey);
+      await page.waitForTimeout(WARM_MS);
+    }
+    for (let at = 0; at < PLACING.tries && (await placed()) < PLACING.clicks; at++) {
+      const x = view.x + view.width / 4 + (at % across) * PLACING.spacingPx;
+      const y = view.y + view.height / 4 + Math.floor(at / across) * PLACING.spacingPx;
+      await page.mouse.click(x, y);
+      await page.waitForTimeout(PLACING.settleMs);
+    }
   }
   const times = await page.evaluate(() => window.__editorPlacing.times);
   const loadAtEnd = machineLoad();
