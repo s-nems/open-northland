@@ -24,7 +24,7 @@ What this settles:
   around an edit and will agree with what original maps already hold.
 - The `emt` lane value's `v % 6` is a mask of which of the triangle's three corners the overlay
   covers (the pair table below), and maps use the first two records of a kind about equally with no
-  pattern by position. `docs/formats/MAPDAT.md` describes it only as a pair index.
+  pattern by position. `docs/formats/MAPDAT.md` holds the table.
 - Continent ids and their anchor points in the original depend on the order the map was edited in,
   so only the partition is reproducible. No reader in the game needs the original ids ("Continents"
   below).
@@ -34,9 +34,6 @@ What stays open:
 - The transition rule is a usable editor rule, not a confirmed description of how the original
   computes: see "What stays uncertain" below.
 - The walk-sector tables, the `emm1` lane and the `lmlt` lane were not tested.
-- `docs/formats/MAPDAT.md` says the fish table's tail value is 500 throughout. Measured tails run
-  0 to 260 and 34 maps carry populated slots past the tail. The decoder reads the right swarms on
-  all 130 maps; only the sentence is wrong.
 
 ## Continents, fish and roads
 

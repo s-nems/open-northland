@@ -68,26 +68,48 @@ The simulation uses the half-cell lattice directly. Cell `(column, row)` maps to
 | `lmlp` | half-cell | authored landscape-object owner: a player slot at an `emla` anchor (0..12 observed), 255 for neutral |
 | `empa`, `empb` | cell triangles | final ground-pattern ids |
 | `emla` | half-cell | placed landscape-object ids |
-| `emt1` to `emt4` | cell | transition overlay ids and variants |
+| `emt1` to `emt4` | cell | transition overlays: the record and the covered corners of each triangle's two layers (below) |
 | `lmms` | half-cell | max moveable-unit size per the CulturesNation docs: distance from blocked nodes capped at 7 (range verified); collapsed to the cell `shore` lane |
-| `lmco` | half-cell | original continent id per node; the water key fishers and fish swarms are matched on |
 | `lmpr` | half-cell | walking roughness 0..5 per node: a human's step off a node costs `2·lmpr + 2` ticks shod and `2·lmpr + 4` barefoot (rested; two more once due for sleep, one more hauling), and the same value wears its shoes or, barefoot, its food bar. Every owned map carries it and every `lmro` road node holds 1 |
-| `lafm` | fixed records | authored fish swarms: populated position/count records become persistent sim stocks |
+| `lafm` | fixed records | authored fish swarms: each populated record's position and count become a persistent sim stock (below) |
 | `emvc` | cell | the author's `vertexcolors` palette index per cell, 0 neutral; emitted as `tints` only when a cell is tinted |
 | `emmi` | half-cell | the painted road: 0 none, 4 or 8 the road's two texture variants, the only values the data pack's maps hold; the terrain lift keeps the nodes that are not 0 as the road and warns on any other value |
 
 ### Verified `lafm` fish table
 
 Version 2 is a fixed 6004-byte payload: 500 little-endian 12-byte records followed by a `u32`
-slot count (500 throughout the owned corpus). Each record is `{ u16 hx, u16 hy, u32 count,
-u32 continent }`. A zero count is an unused slot; populated records retain slot order. Across the
-124 owned `map.dat` files, all carry the version-2 table, 78 contain populated swarms, and the
-observed maximum count is 30. The pipeline imports only populated records and validates their
-half-cell coordinates against the emitted map dimensions. It drops the record's `continent`: on 18 of
-the 180 pack maps some records name a different continent than `lmco` under them, so a swarm takes
-its water from `lmco`.
+slot count, the number of leading records the table uses. Each record is `{ u16 hx, u16 hy,
+u32 count, u32 continent }`; a zero count is an unused slot. Across the 130 owned `map.dat` files,
+all carry the version-2 table and the slot count runs from 0 to 500, 500 on two of them. 84 hold
+populated records before their slot count, the largest count 30. On 34 a record past the slot count
+still holds fish (4,711 in all). The pipeline reads the records before the slot count, imports the
+populated ones in slot order, validates their half-cell coordinates against the map's dimensions,
+and drops the stored continent: on 18 of the pack's maps some records name another water than the one
+under them, so a swarm takes its water from the continent the loader computes at its node
+([FORMAT.md](../design/map-editor/FORMAT.md) "Stored and computed lanes").
 
 The loader also exposes per-lane dimensions and dictionaries needed to resolve numeric ids.
+
+### `emt1` to `emt4` transition overlays
+
+Four `u8` cell lanes give each of a cell's two triangles up to two overlays: `emt1` and `emt2` the
+upper layer of triangle A and triangle B, `emt3` and `emt4` the layer beneath. 255 draws nothing.
+Any other value `v` names record `⌊v / 6⌋` of the map's `eatd` transition dictionary, and `v % 6`
+names the corners of the triangle the overlay covers. A cell's vertex is its node; triangle A has
+the corners own, SE and SW, triangle B own, E and SE:
+
+| `v % 6` | Triangle A covers | Triangle B covers |
+| --- | --- | --- |
+| 0 | own, SW | own, E |
+| 1 | own, SE | own, SE |
+| 2 | SE, SW | E, SE |
+| 3 | SE | SE |
+| 4 | SW | E |
+| 5 | own | own |
+
+No value covers all three corners. Observed on the 2.87 million overlays the 179 converted maps of
+the data pack store, not checked against the running original: a covered corner touches a triangle
+of the overlay's ground kind in at least 99.9% of them, an uncovered corner in at most 1.2%.
 
 ### Verified `lmlp` ownership lane
 
@@ -131,7 +153,8 @@ Treat these meanings as probe targets, not implementation evidence, until they a
 | Tag | Kind | Meaning |
 | --- | --- | --- |
 | `lmpa`, `lmpb` | derivable | pattern `LogicType` per triangle (water = 1, void = {0, 5, 6}, land = rest) |
-| `laco` | derivable | continent table: a `u32` count, then 16-byte records `{ u32 type, u16 x, u16 y, i32 size, u32 }` with type 1 land, 2 water and record 0 type 0; on `Mroczny_Swiat` the land sizes equal their `lmco` node counts. `lmco` node ids are imported |
+| `lmco` | derivable | continent id per node; the loader computes continents itself |
+| `laco` | derivable | continent table: a `u32` count, then 16-byte records `{ u32 type, u16 x, u16 y, i32 size, u32 }` with type 1 land, 2 water and record 0 type 0; on `Mroczny_Swiat` the land sizes equal their `lmco` node counts |
 | `lmtw` | derivable | per-node passability bits for the 6 lattice edge directions; replayed by `groundLattice` (derivation verified below) |
 | `lmwb`, `lmbb` | derivable | landscape walk/build blocking stamped from `emla` block areas (derivation verified below) |
 | `lmro`, `lmsb`, `lmhf`, `emm1` | derivable | road presence, walk-sector point marks, zeros, road-overlay visibility |
