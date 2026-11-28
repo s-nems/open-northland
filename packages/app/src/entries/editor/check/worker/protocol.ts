@@ -1,5 +1,5 @@
 import type { groundTable, MapContentNames } from '@open-northland/data/map-format';
-import type { Finding } from '@open-northland/editor/check';
+import type { Finding, HouseWater } from '@open-northland/editor/check';
 import type { MapContent } from '@open-northland/editor/model';
 import type { PostedChange } from '../../save/changes.js';
 
@@ -11,6 +11,9 @@ export interface WorkerCheckContent {
   readonly ground: Parameters<typeof groundTable>[0];
   /** Each house record that is a headquarters, as `house` and `level` joined by a NUL. */
   readonly headquarters: readonly string[];
+  /** What the game's load tests against water of each house record but a ship house, keyed as
+   *  `headquarters`. */
+  readonly houses: readonly (readonly [string, HouseWater])[];
 }
 
 export type CheckRequest =

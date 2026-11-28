@@ -4,6 +4,7 @@ import {
   type ContentSet,
   type FootprintCell,
 } from '@open-northland/data';
+import type { HouseWaterOf } from '@open-northland/editor/check';
 import {
   type BanKind,
   type BuildingGround,
@@ -49,6 +50,7 @@ export interface PlayerChoices {
   /** The ground the building of record `house` at `level` takes with its anchor at `at`, as the game's
    *  placement reads its footprint; null for one without a footprint. */
   footprint(house: string, level: number, at: StartNode): BuildingGround | null;
+  readonly houseWater: HouseWaterOf;
   /** What a person may be, by name: a life stage, a trade, a soldier class or a hero. */
   readonly people: readonly NamedSlug[];
   /** Every good, by name. */
@@ -198,6 +200,12 @@ export function playerChoices(
     },
     houseType,
     houseOfType,
+    houseWater(house, level) {
+      const type = houseType(house, level);
+      const building = type === undefined ? undefined : buildings.get(type.typeId);
+      if (type === undefined || building === undefined || building.ignoreContinents) return null;
+      return { door: buildingFootprintFor(building, type.tribe, house)?.door ?? null };
+    },
     footprint(house, level, at) {
       const type = houseType(house, level);
       const building = type === undefined ? undefined : buildings.get(type.typeId);

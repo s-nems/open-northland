@@ -279,6 +279,11 @@ export const check = {
         few: '{count} Einheiten stehen auf Wasser oder auf Gelände, das niemand begehen kann: Sie bleiben im Spiel stecken.',
         many: '{count} Einheiten stehen auf Wasser oder auf Gelände, das niemand begehen kann: Sie bleiben im Spiel stecken.',
       },
+      houseInWater: {
+        one: '{count} Gebäude steht im Wasser oder hat dort seine Tür: Das Spiel setzt es nicht.',
+        few: '{count} Gebäude stehen im Wasser oder haben dort ihre Tür: Das Spiel setzt sie nicht.',
+        many: '{count} Gebäude stehen im Wasser oder haben dort ihre Tür: Das Spiel setzt sie nicht.',
+      },
     },
     check: {
       staleMark: {

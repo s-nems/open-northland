@@ -11,6 +11,7 @@ import {
   type Finding,
   gameStageFindings,
   groundFindings,
+  type HouseWaterOf,
   mapChecks,
   mapGround,
 } from '@open-northland/editor/check';
@@ -151,17 +152,18 @@ interface Content {
   readonly names: MapContentNames;
   readonly ground: GroundTable;
   readonly isHeadquarters: HeadquartersTest;
+  readonly houseWater: HouseWaterOf;
 }
 
 /** Every finding the editor gives `model`: the game's stages, the checks of the ground and the
  *  editor's own checks. */
-function findingsOf(model: MapModel, { names, ground, isHeadquarters }: Content): Finding[] {
+function findingsOf(model: MapModel, { names, ground, isHeadquarters, houseWater }: Content): Finding[] {
   const game = gameStageFindings(model, names, ({ terrain }) => decodedTerrainOf(terrain));
   const { width, height, names: terrainNames, lanes } = model.main.terrain;
   const groundLanes = { patterns: terrainNames.patterns, a: lanes.groundA, b: lanes.groundB };
   const lattice = groundLatticeOf(width, height, groundLanes, ground);
   const own = createProblemChecker(mapChecks(model, { isHeadquarters })).refresh(model);
-  const onGround = groundFindings(model, mapGround(lattice, width, height), isHeadquarters);
+  const onGround = groundFindings(model, mapGround(lattice, width, height), { isHeadquarters, houseWater });
   return [...game.findings, ...onGround, ...own];
 }
 
@@ -175,11 +177,11 @@ async function readEveryMap(): Promise<Corpus> {
   const names = mapContentNamesOf(ir);
   if (names === null) throw new Error('the content has no names to check maps against');
   const { real, merge } = await loadContentUnderTest();
-  const { isHeadquarters } = playerChoices(real, {
+  const { isHeadquarters, houseWater } = playerChoices(real, {
     content: (_kind, id) => id,
     stance: (stance) => stance,
   });
-  const content: Content = { names, ground: mapGroundTable(ir), isHeadquarters };
+  const content: Content = { names, ground: mapGroundTable(ir), isHeadquarters, houseWater };
   const journeyContent = {
     rules: groundRules(conversionViewUnderTest(), transitionRecordsUnderTest()),
     kinds: landscapeKinds(merge.content),

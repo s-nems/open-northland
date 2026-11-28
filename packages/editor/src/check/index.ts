@@ -1,4 +1,11 @@
-export { groundFindings, type MapGround, mapGround } from './catalogue/ground.js';
+export {
+  type GroundContent,
+  groundFindings,
+  type HouseWater,
+  type HouseWaterOf,
+  type MapGround,
+  mapGround,
+} from './catalogue/ground.js';
 export { type CheckContent, mapChecks } from './catalogue/index.js';
 export {
   type Check,

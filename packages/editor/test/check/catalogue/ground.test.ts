@@ -32,16 +32,24 @@ function mapWith(fields: Record<string, unknown>, fish: { hx: number; hy: number
   return openMapModel({ ...map, main: { ...map.main, terrain, script: playersScript(fields) } });
 }
 
+/** The fixture's well, its door a node east of its anchor, and a ship house, which may stand on water;
+ *  the other houses have no door. */
+const WELL = 'viking well';
+const SHIPYARD = 'viking shipyard';
+const houseWater = (house: string) =>
+  house === SHIPYARD ? null : { door: house === WELL ? { dx: 1, dy: 0 } : null };
+
 const found = (model: ReturnType<typeof mapWith>) =>
-  groundFindings(model, mapGround(lattice(), SIZE.width, SIZE.height), (house) => house === HQ).map(
-    (finding) => ({
-      check: finding.check,
-      message: finding.message.key,
-      subject: subjectKey(finding.subject),
-      ...(finding.fix?.to.kind === 'unit' ? { fixedIn: stageOfFix(finding.fix.to) } : {}),
-      node: finding.node,
-    }),
-  );
+  groundFindings(model, mapGround(lattice(), SIZE.width, SIZE.height), {
+    isHeadquarters: (house) => house === HQ,
+    houseWater,
+  }).map((finding) => ({
+    check: finding.check,
+    message: finding.message.key,
+    subject: subjectKey(finding.subject),
+    ...(finding.fix?.to.kind === 'unit' ? { fixedIn: stageOfFix(finding.fix.to) } : {}),
+    node: finding.node,
+  }));
 
 describe('the checks of the ground', () => {
   it('names a fish shoal off the water and a unit off the land, a ship and its crew not', () => {
@@ -72,6 +80,38 @@ describe('the checks of the ground', () => {
         // A player's unit is fixed where Obiekty shows it selected.
         fixedIn: 'objects',
         node: { hx: 19, hy: 4 },
+      },
+    ]);
+  });
+
+  it('names a house the game leaves out for its door or anchor in water, a ship house as a unit off land', () => {
+    const house = (id: string, name: string, hx: number) =>
+      ({ id, kind: 'building', hx, hy: 4, seat: 0, house: name, level: 0 }) as const;
+    const model = mapWith({
+      seats: [seatRow(0, 'blue', { type: 'human' })],
+      units: [
+        house('u1', WELL, RIVER.from - 1),
+        house('u2', WELL, 4),
+        house('u3', 'viking home', RIVER.from),
+        house('u4', SHIPYARD, RIVER.from),
+      ],
+    });
+    const inWater = (subject: string, hx: number) => ({
+      check: 'objects.houseInWater',
+      message: 'check.problems.objects.houseInWater',
+      subject,
+      fixedIn: 'objects',
+      node: { hx, hy: 4 },
+    });
+    expect(found(model)).toEqual([
+      inWater('/u1', RIVER.from - 1),
+      inWater('/u3', RIVER.from),
+      {
+        check: 'objects.unitOffLand',
+        message: 'check.problems.objects.unitOffLand',
+        subject: '/u4',
+        fixedIn: 'objects',
+        node: { hx: RIVER.from, hy: 4 },
       },
     ]);
   });

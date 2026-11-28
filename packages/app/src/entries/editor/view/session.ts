@@ -5,9 +5,9 @@ import type {
   MetaDocument,
 } from '@open-northland/data/map-format';
 import {
-  type CheckContent,
   type ConversionNotes,
   conversionCheck,
+  type GroundContent,
   mapChecks,
 } from '@open-northland/editor/check';
 import { createHistory, type History } from '@open-northland/editor/history';
@@ -16,7 +16,7 @@ import { desktopMapsPort } from '../../../view/platform/desktop-bridge.js';
 import { holdDocument, replaceEntryUrl } from '../../../view/platform/navigation-guard.js';
 import { savedAddress } from '../address.js';
 import { createMapProblems, type MapProblems } from '../check/problems.js';
-import { headquartersKeys } from '../check/worker/headquarters.js';
+import { headquartersKeys, housesInWater } from '../check/worker/headquarters.js';
 import { createGameStageCheck, workerCheckLink } from '../check/worker/link.js';
 import type { LibraryClient } from '../library/client.js';
 import { copyTitle, listedTitles } from '../save/copy-name.js';
@@ -49,7 +49,7 @@ export interface EditorSession {
   /** The map's problems, which the Check stage lists, checked as the map changes against `content`:
    *  made by the first view that asks, which every later view shares. For a map converted from the
    *  original format and opened for the first time, `conversion` adds what its conversion lost. */
-  problems(content: CheckContent, conversion: ConversionNotes | null): MapProblems;
+  problems(content: GroundContent, conversion: ConversionNotes | null): MapProblems;
   /** The library's worker, which opened a map of the library and makes its copies. */
   readonly library: LibraryClient;
   /** The region „Zaznacz” copied, the tab's, which outlasts the session. */
@@ -164,7 +164,12 @@ export function openEditorSession(
         checks: [...mapChecks(model, content), ...(conversion === null ? [] : [conversionCheck(conversion)])],
         game: createGameStageCheck(
           model,
-          { names, ground, headquarters: headquartersKeys(names, content.isHeadquarters) },
+          {
+            names,
+            ground,
+            headquarters: headquartersKeys(names, content.isHeadquarters),
+            houses: housesInWater(names, content.houseWater),
+          },
           workerCheckLink,
         ),
       });

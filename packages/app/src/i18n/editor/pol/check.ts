@@ -267,6 +267,11 @@ export const check = {
         few: '{count} jednostki stoją na wodzie albo na ziemi, po której nie da się chodzić: w grze utkną.',
         many: '{count} jednostek stoi na wodzie albo na ziemi, po której nie da się chodzić: w grze utkną.',
       },
+      houseInWater: {
+        one: '{count} budynek stoi w wodzie albo ma w niej drzwi: gra go nie postawi.',
+        few: '{count} budynki stoją w wodzie albo mają w niej drzwi: gra ich nie postawi.',
+        many: '{count} budynków stoi w wodzie albo ma w niej drzwi: gra ich nie postawi.',
+      },
     },
     check: {
       staleMark: {

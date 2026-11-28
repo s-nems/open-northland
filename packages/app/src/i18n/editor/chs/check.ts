@@ -255,6 +255,11 @@ export const check = {
         few: '{count} 个单位站在水上或无法行走的地面上：它们在对局中会被困住。',
         many: '{count} 个单位站在水上或无法行走的地面上：它们在对局中会被困住。',
       },
+      houseInWater: {
+        one: '{count} 座建筑立在水里或门在水里：游戏不会放置它。',
+        few: '{count} 座建筑立在水里或门在水里：游戏不会放置它们。',
+        many: '{count} 座建筑立在水里或门在水里：游戏不会放置它们。',
+      },
     },
     check: {
       staleMark: {

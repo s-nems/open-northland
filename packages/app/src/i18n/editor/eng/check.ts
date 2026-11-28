@@ -269,6 +269,11 @@ export const check = {
         few: '{count} units stand on water or on ground nobody can walk on: they get stuck in the match.',
         many: '{count} units stand on water or on ground nobody can walk on: they get stuck in the match.',
       },
+      houseInWater: {
+        one: '{count} building stands or has its door in water: the game does not place it.',
+        few: '{count} buildings stand or have their doors in water: the game does not place them.',
+        many: '{count} buildings stand or have their doors in water: the game does not place them.',
+      },
     },
     check: {
       staleMark: {

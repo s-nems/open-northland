@@ -45,6 +45,7 @@ export const CHOICES: PlayerChoices = {
   houseType: (house) => (house === HQ ? { building: 'headquarters', typeId: 1, tribe: 1 } : undefined),
   houseOfType: () => undefined,
   footprint: (_house, _level, at) => ({ kept: [at], walls: [at], grass: [] }),
+  houseWater: () => null,
   people: [{ slug: 'woman', name: 'Kobieta' }],
   goods: [{ slug: 'wood', name: 'Drewno' }],
   name: (_, slug) => NAMES[slug],

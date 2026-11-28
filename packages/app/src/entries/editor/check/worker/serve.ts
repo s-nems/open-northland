@@ -9,6 +9,7 @@ import {
   type GameStageFindings,
   gameStageFindings,
   groundFindings,
+  type HouseWaterOf,
   type MapGround,
   mapGround,
 } from '@open-northland/editor/check';
@@ -29,6 +30,7 @@ interface Session {
   readonly names: MapContentNames;
   readonly ground: GroundTable;
   readonly isHeadquarters: HeadquartersTest;
+  readonly houseWater: HouseWaterOf;
   /** Each terrain in the format's form and its ground, until a change puts another terrain in its
    *  scope. */
   readonly decoded: WeakMap<EditorTerrain, DecodedTerrain>;
@@ -45,13 +47,15 @@ export function serveChecks(port: CheckPort): void {
   let session: Session | null = null;
   port.onmessage = ({ data }) => {
     if (data.kind === 'open') {
-      const { names, ground, headquarters } = data.content;
+      const { names, ground, headquarters, houses } = data.content;
       const keys = new Set(headquarters);
+      const waterOf = new Map(houses);
       session = {
         map: data.map,
         names,
         ground: groundTable(ground),
         isHeadquarters: (house, level) => keys.has(`${house}${HEADQUARTERS_KEY_JOIN}${level}`),
+        houseWater: (house, level) => waterOf.get(`${house}${HEADQUARTERS_KEY_JOIN}${level}`) ?? null,
         decoded: new WeakMap(),
         grounds: new WeakMap(),
       };
@@ -68,7 +72,15 @@ export function serveChecks(port: CheckPort): void {
   };
 }
 
-function findingsOf({ map, names, ground, isHeadquarters, decoded, grounds }: Session): GameStageFindings {
+function findingsOf({
+  map,
+  names,
+  ground,
+  isHeadquarters,
+  houseWater,
+  decoded,
+  grounds,
+}: Session): GameStageFindings {
   const stages = gameStageFindings(map, names, ({ terrain }) => held(decoded, terrain, decodedTerrainOf));
   const heldGround = held(grounds, map.main.terrain, ({ width, height, names: { patterns }, lanes }) =>
     mapGround(
@@ -78,7 +90,7 @@ function findingsOf({ map, names, ground, isHeadquarters, decoded, grounds }: Se
     ),
   );
   return {
-    findings: [...stages.findings, ...groundFindings(map, heldGround, isHeadquarters)],
+    findings: [...stages.findings, ...groundFindings(map, heldGround, { isHeadquarters, houseWater })],
     omitted: stages.omitted,
   };
 }

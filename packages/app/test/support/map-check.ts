@@ -13,6 +13,7 @@ export const FIXTURE_CHECK_CONTENT = {
   names: CONTENT_NAMES,
   ground: { patterns: [], triangleTypes: [] },
   headquarters: [],
+  houses: [],
 } as const;
 
 /** A check worker served in this thread, its messages cloned as a worker's would be. */

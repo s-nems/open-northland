@@ -70,6 +70,7 @@ export const CHECKS = {
   'terrain.unknownTransition': { severity: 'warning', reads: WHOLE_MAP },
   'objects.fishOffWater': { severity: 'warning', reads: GROUND },
   'objects.unitOffLand': { severity: 'warning', reads: GROUND },
+  'objects.houseInWater': { severity: 'warning', reads: GROUND },
   'objects.unknownObjectType': { severity: 'warning', reads: WHOLE_MAP },
   'check.staleMark': { severity: 'warning', reads: WHOLE_MAP },
   // What converting an original-format map could not carry over: they read the conversion's notes,
