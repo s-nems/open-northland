@@ -554,10 +554,10 @@ function applyCommand(
       makeChild(world, ctx, command);
       return;
     case 'equipGood':
-      equipGood(world, ctx, command);
+      obeyDespiteHunger(world, ctx, command.entity, () => equipGood(world, ctx, command));
       return;
     case 'unequipGood':
-      unequipGood(world, ctx, command);
+      obeyDespiteHunger(world, ctx, command.entity, () => unequipGood(world, ctx, command));
       return;
     case 'setAssistantGrant':
       setAssistantGrant(world, ctx, command);

@@ -99,51 +99,54 @@ function stampEquipOrder(
 
 /**
  * Order one owned adult settler to put `goodType` on in slot (`group`, `slot`) - see the command doc. The
- * slot address must exist, and a good with no `equip` class is not wearable.
+ * slot address must exist, and a good with no `equip` class is not wearable. True when the order was taken.
  */
 export function equipGood(
   world: World,
   ctx: SystemContext,
   command: Extract<Command, { kind: 'equipGood' }>,
-): void {
+): boolean {
   const terrain = ctx.terrain;
-  if (terrain === undefined) return; // mapless sim: no stores to fetch from
+  if (terrain === undefined) return false; // mapless sim: no stores to fetch from
   const e = command.entity;
-  if (!isEquipOrderable(world, ctx, e, command.group)) return;
+  if (!isEquipOrderable(world, ctx, e, command.group)) return false;
   const jobType = world.get(e, Settler).jobType;
-  if (!isValidSlotAddress(command.group, command.slot)) return;
+  if (!isValidSlotAddress(command.group, command.slot)) return false;
   const good = contentIndex(ctx.content).goods.get(command.goodType);
-  if (good?.equip === undefined || good.equip.category !== command.group) return;
-  if (!canEquipCategory(ctx.content, jobType, command.group)) return;
-  if (isHeroJob(ctx.content, jobType) && !heroMayCarry(ctx.content, command.goodType)) return;
+  if (good?.equip === undefined || good.equip.category !== command.group) return false;
+  if (!canEquipCategory(ctx.content, jobType, command.group)) return false;
+  if (isHeroJob(ctx.content, jobType) && !heroMayCarry(ctx.content, command.goodType)) return false;
   stampEquipOrder(world, ctx, terrain, e, {
     group: command.group,
     slot: command.slot,
     goodType: command.goodType,
     skipReturn: command.skipReturn === true,
   });
+  return true;
 }
 
 /**
  * Order one owned adult settler to take the good in slot (`group`, `slot`) off - see the command doc.
- * An empty slot (or a settler with no {@link Equipment} at all) is a recoverable no-op.
+ * An empty slot (or a settler with no {@link Equipment} at all) is a recoverable no-op. True when the order
+ * was taken.
  */
 export function unequipGood(
   world: World,
   ctx: SystemContext,
   command: Extract<Command, { kind: 'unequipGood' }>,
-): void {
+): boolean {
   const terrain = ctx.terrain;
-  if (terrain === undefined) return;
+  if (terrain === undefined) return false;
   const e = command.entity;
-  if (!isEquipOrderable(world, ctx, e, command.group)) return;
-  if (!isValidSlotAddress(command.group, command.slot)) return;
+  if (!isEquipOrderable(world, ctx, e, command.group)) return false;
+  if (!isValidSlotAddress(command.group, command.slot)) return false;
   const eq = world.tryGet(e, Equipment);
-  if (eq === undefined || equipSlotValue(eq, command.group, command.slot) === null) return;
+  if (eq === undefined || equipSlotValue(eq, command.group, command.slot) === null) return false;
   stampEquipOrder(world, ctx, terrain, e, {
     group: command.group,
     slot: command.slot,
     goodType: null,
     skipReturn: false,
   });
+  return true;
 }

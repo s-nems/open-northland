@@ -25,7 +25,8 @@ import { standsAtPost } from '../../conflict/tower-post.js';
 import { jobCanHarvest } from '../../economy/work-flag.js';
 import { planWomanHoard } from '../../family/hoard.js';
 import { planChildWander } from '../../family/wander.js';
-import { endMealBreak } from '../../orders/meal-break.js';
+import { DRINK_IN_PLACE_LEVEL, drinkPressingDraughts, stopToDrink } from '../../lifecycle/needs/index.js';
+import { breaksForMeal, endMealBreak, startMealBreak } from '../../orders/meal-break.js';
 import { isFisherJob, MILITARY_MODE } from '../../readviews/index.js';
 import { type NavigationLimit, navigationLimitFor } from '../../signposts/index.js';
 import { planGossipIdle, planGossipSeek } from '../../social/index.js';
@@ -69,7 +70,7 @@ import {
   planWorkshopSupplier,
   routableCartLoad,
 } from './economy/index.js';
-import { planEquipOrder } from './equip-order.js';
+import { fetchesHungerDraught, planEquipOrder, runsPlayerEquipErrand } from './equip-order.js';
 import { planFarmer } from './farming/index.js';
 import { planGraduateWait } from './graduate-wait.js';
 import { isServedAtHome } from './home-errands.js';
@@ -258,6 +259,18 @@ function planBreak(
     }
   }
 
+  // A player's equip errand holds the needs rungs off as a player's walk does: the settler drinks what it
+  // carries, and only hunger at the critical level takes it off the errand, on a meal break, unless the
+  // errand is fetching a draught that answers hunger, its meal. A need the player ordered still runs first,
+  // and a rider, whom the vehicle rungs keep from the errand, keeps its needs rungs.
+  const errand =
+    runsPlayerEquipErrand(world, e) && orderedNeed(world, e) === undefined && !world.has(e, Rider);
+  if (errand) {
+    drinkPressingDraughts(world, ctx, e);
+    if (stopToDrink(world, ctx, pass.front, e, DRINK_IN_PLACE_LEVEL)) return true;
+    if (!fetchesHungerDraught(world, ctx, e) && breaksForMeal(world, ctx, e)) startMealBreak(world, e);
+  }
+
   // Hunger took the settler off its orders: it eats and nothing else, and once the hunger rung has
   // nothing left to do the break ends and the orders resume next tick, the settler standing until then.
   if (world.has(e, MealBreak)) {
@@ -278,9 +291,10 @@ function planBreak(
 
   // Already home for one need: top the others up before stepping back out, rather than walking the whole
   // errand again for each bar.
-  if (planHomeTopUp(world, ctx, e, settler, pass.supply)) return true;
+  if (!errand && planHomeTopUp(world, ctx, e, settler, pass.supply)) return true;
 
   if (
+    !errand &&
     planNeeds(
       world,
       ctx,
@@ -329,9 +343,10 @@ function planBreak(
   // standing soldier rungs below, which take him back over once he has walked home.
   if (planCoinDrill(plan, settler, pass.spacing, pass.idle)) return true;
   // EQUIP ERRAND: the player's or the assistant's, outranking the DEFEND hold below, socialising and every
-  // economy rung, but under the needs drives and the ownership gate. A DEFEND guard walks the errand and
-  // re-holds its unchanged anchor afterwards, since the combat walk-back pass defers to a live errand. A
-  // garrison steps down from his tower first: a route cannot start inside the building's walk-blocked body.
+  // economy rung, but under the ownership gate, and the assistant's under the needs drives too. A DEFEND
+  // guard walks the errand and re-holds its unchanged anchor afterwards, since the combat walk-back pass
+  // defers to a live errand. A garrison steps down from his tower first: a route cannot start inside the
+  // building's walk-blocked body.
   if (
     planEquipOrder(world, ctx, terrain, e, settler, here, limit, pass.targets, pass.supply, pass.equipFetches)
   ) {

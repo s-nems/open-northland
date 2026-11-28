@@ -5,6 +5,7 @@ import {
   CurrentAtomic,
   DeferredOrder,
   Equipment,
+  EquipOrder,
   MealBreak,
   MealBreakRetry,
   MISSION_BEHAVIOUR,
@@ -48,6 +49,7 @@ const SOLDIER = 31;
 const HEADQUARTERS = 1;
 const FOOD = 3;
 const MEAD = 13;
+const FOOD_POTION = 14; // fixture `potion_food_small`
 const LARDER = 5;
 const WALK_BUDGET = 1200;
 const EAT_ATOMIC = 10;
@@ -55,6 +57,8 @@ const EAT_TICKS = 5; // fixture `viking_eat` length
 /** Ticks of drain before a walker given this much hunger reaches the critical level: well into its walk. */
 const TICKS_TO_CRITICAL = 40;
 const NEARLY_CRITICAL: Fixed = fx.sub(NEED_CRITICAL_THRESHOLD, needBar(TICKS_TO_CRITICAL));
+/** A pile column a walker from column 2 reaches only after the grace an order earns has run out. */
+const POTION_BEYOND_GRACE_X = 24;
 
 function freshSim(width = 96, height = 8): Simulation {
   return new Simulation({ seed: 1, content: testContent(), map: grassMap(width, height) });
@@ -73,6 +77,12 @@ function larderAt(sim: Simulation, x: number, y: number): Entity {
   sim.world.add(e, Owner, { player: HUMAN_PLAYER });
   sim.world.add(e, Stockpile, { amounts: new Map([[FOOD, LARDER]]) });
   return e;
+}
+
+function pileAt(sim: Simulation, x: number, y: number, goodType: number): void {
+  const e = sim.world.create();
+  sim.world.add(e, Position, { x: fx.fromInt(x), y: fx.fromInt(y) });
+  sim.world.add(e, Stockpile, { amounts: new Map([[goodType, 1]]) });
 }
 
 function walk(e: Entity, cx: number, cy: number, queued = false): Command {
@@ -236,6 +246,18 @@ describe('meal break', () => {
     expect(brokeEarly).toBe(false);
     expect(sim.world.has(e, PlayerOrder)).toBe(true);
     expect(stepUntil(sim, e, () => sim.world.has(e, MealBreak))).toBe(true);
+  });
+
+  it('fetches the food potion the player orders a starving settler instead of walking off to food', () => {
+    const sim = freshSim();
+    const larder = larderAt(sim, 60, 6);
+    pileAt(sim, POTION_BEYOND_GRACE_X, 2, FOOD_POTION);
+    const e = ownedSettler(sim, 2, 2, WOODCUTTER, { hunger: NEED_CRITICAL_THRESHOLD });
+    sim.enqueueSetup({ kind: 'equipGood', entity: e, group: 'misc', slot: 0, goodType: FOOD_POTION });
+    stepUntil(sim, e, () => sim.tick > 1 && !sim.world.has(e, EquipOrder));
+    expect(sim.world.get(e, Equipment).misc[0]?.goodType).toBe(FOOD_POTION);
+    expect(hunger(sim, e)).toBeLessThan(NEED_DRIVE_THRESHOLD);
+    expect(sim.world.get(larder, Stockpile).amounts.get(FOOD)).toBe(LARDER);
   });
 
   it("never breaks a map script's walk", () => {

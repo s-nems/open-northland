@@ -108,6 +108,18 @@ export function planEquipOrder(
   }
 }
 
+/** Whether `e` runs an equip errand its player gave it. */
+export function runsPlayerEquipErrand(world: World, e: Entity): boolean {
+  return world.tryGet(e, EquipOrder)?.issuer === 'player';
+}
+
+/** Whether `e`'s equip errand is still fetching a draught that restores hunger. */
+export function fetchesHungerDraught(world: World, ctx: SystemContext, e: Entity): boolean {
+  const order = world.tryGet(e, EquipOrder);
+  if (order?.stage !== 'acquire' || order.goodType === null) return false;
+  return contentIndex(ctx.content).goods.get(order.goodType)?.equip?.restorePct?.hunger !== undefined;
+}
+
 /** Recheck a player intent when it becomes active: the settler's profession may have changed meanwhile. */
 function playerIntentAllowed(
   ctx: SystemContext,
