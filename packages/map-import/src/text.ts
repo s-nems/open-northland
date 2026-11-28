@@ -1,6 +1,10 @@
 import { MAP_TEXT_LANGUAGES, type MapText } from '@open-northland/data';
 import { MAP_FORMAT_VERSION, type StringsDocument, TextId } from '@open-northland/data/map-format';
+import { parseIniSections, type RuleSection } from '@open-northland/formats/ini';
 import type { MapStringTables } from './meta.js';
+
+/** The code page of a map folder's script files (`map.ini` and the `.inc` files) not written in UTF-8. */
+const SCRIPT_FILE_ENCODING = 'windows-1250';
 
 /** The supported map corpus uses CP1250 in Latin slots, including Polish text stored under `ger`.
  * German umlauts and ß share those byte positions. The Russian slot uses CP1251. Italian text uses
@@ -9,13 +13,27 @@ export function mapTextEncoding(language: string): string {
   return language === 'rus' ? 'windows-1251' : language === 'ita' ? 'windows-1252' : 'windows-1250';
 }
 
-/** Authored plaintext may be UTF-8; accept it only when the entire file decodes without errors. */
-export function decodeMapText(bytes: Uint8Array, language: string): string {
+/**
+ * A map file's text, decided per file: UTF-8 when the whole file decodes as UTF-8, otherwise
+ * `encoding`. A legacy file reads as UTF-8 only when every byte above ASCII falls into a valid
+ * sequence: a pair such as `ÓŁ` can, a lone `ł` or `ś` cannot.
+ */
+function decodeMapFile(bytes: Uint8Array, encoding: string): string {
   try {
     return new TextDecoder('utf-8', { fatal: true }).decode(bytes);
   } catch {
-    return new TextDecoder(mapTextEncoding(language)).decode(bytes);
+    return new TextDecoder(encoding).decode(bytes);
   }
+}
+
+/** A string table, `briefings.txt` or page of `language`'s text folder. */
+export function decodeMapText(bytes: Uint8Array, language: string): string {
+  return decodeMapFile(bytes, mapTextEncoding(language));
+}
+
+/** A script file of a map folder (`map.ini`, `player.inc`, `mission.inc`, ...) as its sections. */
+export function scriptFileSections(bytes: Uint8Array): RuleSection[] {
+  return parseIniSections(decodeMapFile(bytes, SCRIPT_FILE_ENCODING));
 }
 
 /**

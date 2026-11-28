@@ -21,11 +21,10 @@ the folder, `packages/data/src/map-format/` for the documents.
 | `opennorthland.json` | what this engine adds (below) |
 
 The text form and the packed form convert to the same documents, so a map kept as text is edited with
-a text editor: a mission's time, a seat's `playeroption`, a placed settler. Script files are read as
-CP1250. A `strings.ini`, `briefings.txt` or page is read as UTF-8 when the whole file is valid UTF-8,
-otherwise, like a `strings.cif`, as CP1251 under `text/rus`, CP1252 under `text/ita` and CP1250
-elsewhere. A file the
-importer does not know is ignored.
+a text editor: a mission's time, a seat's `playeroption`, a placed settler. Each script file,
+`strings.ini`, `briefings.txt` and page is read as UTF-8 when the whole file is valid UTF-8. Otherwise
+a script file is read as CP1250, and a text file, like a `strings.cif`, as CP1251 under `text/rus`,
+CP1252 under `text/ita` and CP1250 elsewhere. A file the importer does not know is ignored.
 
 The map's id comes from its folder name (accents folded, lower-cased, runs of other characters as
 `_`), or from the import that installs it. Nothing inside the folder names the map's identity.

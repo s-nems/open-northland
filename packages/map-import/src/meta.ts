@@ -31,7 +31,6 @@ import {
   extractMapTypes,
   extractMusicType,
   extractStringTable,
-  iniBytesToSections,
   type MapTypeHeader,
   parseIniSections,
   type RuleSection,
@@ -40,7 +39,7 @@ import { DecodeLimitError } from '@open-northland/formats/limit';
 import { errorMessage } from './errors.js';
 import type { MapFolder } from './folder.js';
 import { HEADER_FILES, STRING_TABLE_DIR, STRING_TABLE_FILES } from './layout.js';
-import { decodeMapText, mapTextEncoding } from './text.js';
+import { decodeMapText, mapTextEncoding, scriptFileSections } from './text.js';
 
 /** One map folder's string tables, keyed by the language subfolder they were read from. */
 export type MapStringTables = Partial<Record<MapTextLanguage, Record<number, string>>>;
@@ -99,7 +98,7 @@ function resolveMapHeader(folder: MapFolder, cifSections: readonly RuleSection[]
     const bytes = folder.read([file]);
     if (bytes === undefined) continue;
     try {
-      consider(iniBytesToSections(bytes));
+      consider(scriptFileSections(bytes));
     } catch (err) {
       folder.warn(`${file} unreadable: ${errorMessage(err)}`);
     }

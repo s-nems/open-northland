@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { buildStringCif } from '../../formats/test/fixtures/cif.js';
 import { resolveMapBriefing } from '../src/briefing.js';
 import { loadMapStringTables, resolveMapMeta } from '../src/meta.js';
-import { decodeMapText, liftStrings } from '../src/text.js';
+import { decodeMapText, liftStrings, scriptFileSections } from '../src/text.js';
 import { testFolder } from './support/folder.js';
 
 const latinBytes = (text: string) => Uint8Array.from(text, (char) => char.charCodeAt(0));
@@ -73,6 +73,13 @@ describe('map text encodings', () => {
 
   it('falls back as a whole file when a legacy byte sequence is not valid UTF-8', () => {
     expect(decodeMapText(latinBytes('Bj\xf6rn i \xb3\xf3d\x9f'), 'ger')).toBe('Björn i łódź');
+  });
+
+  it('reads a script file as UTF-8 when the whole file is, otherwise as CP1250', () => {
+    const label = (bytes: Uint8Array) => scriptFileSections(bytes)[0]?.props[0]?.values[0];
+    const script = (debuginfo: string) => `[MissionData]\ndebuginfo "${debuginfo}"\nactive 1\n`;
+    expect(label(new TextEncoder().encode(script('Porażka, więc źle')))).toBe('Porażka, więc źle');
+    expect(label(latinBytes(script('Pora\xbfka, wi\xeac \x9fle')))).toBe('Porażka, więc źle');
   });
 });
 

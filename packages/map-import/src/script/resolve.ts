@@ -1,9 +1,10 @@
 import { type MapScript, type MapText, mapSeatLines } from '@open-northland/data';
-import { extractMapScript, iniBytesToSections, type RuleSection } from '@open-northland/formats/ini';
+import { extractMapScript, type RuleSection } from '@open-northland/formats/ini';
 import { errorMessage } from '../errors.js';
 import type { MapFolder } from '../folder.js';
 import { MAP_CIF_FILE, SCRIPT_FILES } from '../layout.js';
 import { type MapStringTables, mapTextOf, preferredStringTable } from '../meta.js';
+import { scriptFileSections } from '../text.js';
 
 /**
  * Resolves one map folder's player roster, diplomacy and mission triggers: the already-decoded sibling
@@ -27,7 +28,7 @@ export function resolveMapScript(
       const bytes = folder.read([inc]);
       if (bytes === undefined) continue;
       try {
-        sections.push(...iniBytesToSections(bytes));
+        sections.push(...scriptFileSections(bytes));
         read.push(inc);
       } catch (err) {
         folder.warn(`${inc} unreadable: ${errorMessage(err)}`);

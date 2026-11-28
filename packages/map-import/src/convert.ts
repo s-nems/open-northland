@@ -26,7 +26,6 @@ import type { HypertextBudget } from '@open-northland/formats/hypertext';
 import {
   cifLinesToSections,
   extractStaticObjects,
-  iniBytesToSections,
   type MapStaticObjects,
   type RuleSection,
 } from '@open-northland/formats/ini';
@@ -56,6 +55,7 @@ import { resolveMapScript } from './script/resolve.js';
 import type { ConversionTables } from './tables.js';
 import { type MapDatTerrainFile, mapDatRoads, mapDatToTerrain } from './terrain/index.js';
 import { liftTerrain } from './terrain/lift.js';
+import { scriptFileSections } from './text.js';
 import type { MapTree } from './tree.js';
 import { convertBriefingVoices } from './voices.js';
 
@@ -267,7 +267,7 @@ function readEntities(
     const bytes = folder.read([file]);
     if (bytes === undefined) continue;
     try {
-      entities = extractStaticObjects(iniBytesToSections(bytes), onUnknownVerb);
+      entities = extractStaticObjects(scriptFileSections(bytes), onUnknownVerb);
     } catch (err) {
       folder.warn(`${file} undecodable: ${errorMessage(err)}`);
     }
