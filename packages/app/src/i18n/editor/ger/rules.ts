@@ -460,7 +460,7 @@ export const rules = {
       level: 'Stufe',
       line: 'Infozeile',
       map: 'Karte',
-      marker: 'Marker',
+      marker: 'Markierung',
       otherPeople: 'zweite Gruppe',
       otherPlayer: 'zweiter Spieler',
       otherVehicles: 'zweite Fahrzeuggruppe',
@@ -742,8 +742,8 @@ export const rules = {
         'Spieler {player} übernimmt die Fahrzeuge aus Gruppe {vehicles}, während die Besatzungen ihren Besitzer behalten',
       ChangeHousesPlayerId: 'Spieler {player} übernimmt die Gebäude aus Gruppe {buildings}',
       SetImportHumanFlag: {
-        on: 'zeige den Marker über den Köpfen der Menschen aus Gruppe {people}',
-        off: 'blende den Marker über den Köpfen der Menschen aus Gruppe {people} aus',
+        on: 'zeige die Markierung über den Köpfen der Menschen aus Gruppe {people}',
+        off: 'blende die Markierung über den Köpfen der Menschen aus Gruppe {people} aus',
       },
       EnableJob: 'Spieler {player} erhält die Entdeckung des Berufs: {job}[, Stamm: {tribe}]',
       EnableHouse: 'Spieler {player} erhält die Entdeckung des Gebäudes: {houseType}[, Stamm: {tribe}]',
@@ -782,7 +782,7 @@ export const rules = {
       ChangeHumanObjectIdInArea: 'die Leute von Spieler {player} im Gebiet {area} kommen in Gruppe {people}',
       HealHumansInArea: 'heile alle im Gebiet {area}',
       ClearTribute: 'ziehe Tribut {tribute} zurück',
-      SetGuiMarker: 'setze Marker {marker} am Punkt {point}',
+      SetGuiMarker: 'setze Markierung {marker} am Punkt {point}',
       SetHumanName: 'die erste Person aus Gruppe {people} erhält den Namen {text}',
       SetWeather: {
         rain: 'setze das Wetter im Quadrat {square}: Regen, Dichte {density}',
@@ -907,12 +907,12 @@ export const rules = {
       SetRandomChestOnPosition:
         'stelle eine Kiste in die Nähe von Punkt {point}, Inhalt, zufällig eines von: {chestKinds}',
       SetMapAreaMarker: {
-        on: 'umgib das Gebiet {area} mit einem Ring aus Markern[, jeder {step}. Marker]',
-        off: 'entferne den Ring aus Markern um das Gebiet {area}[, jeder {step}. Marker]',
+        on: 'umgib das Gebiet {area} mit einem Ring aus Markierungen[, jede {step}. Markierung]',
+        off: 'entferne den Ring aus Markierungen um das Gebiet {area}[, jede {step}. Markierung]',
       },
       SetMapAreaMarkerMagic: {
-        on: 'umgib das Gebiet {area} mit einem magischen Ring[, jeder {step}. Marker]',
-        off: 'entferne den magischen Ring um das Gebiet {area}[, jeder {step}. Marker]',
+        on: 'umgib das Gebiet {area} mit einem magischen Ring[, jede {step}. Markierung]',
+        off: 'entferne den magischen Ring um das Gebiet {area}[, jede {step}. Markierung]',
       },
     },
     shortcuts: {
@@ -981,7 +981,7 @@ export const rules = {
       NO_MESSAGES: 'löst keine Meldungen aus',
       NOT_CONTROLLABLE: 'nimmt keine Befehle des Spielers an',
       JOB_LOCKED: 'kann den Beruf nicht wechseln',
-      IMPORTED: 'mit Marker über dem Kopf',
+      IMPORTED: 'mit Markierung über dem Kopf',
       UNLIMITED_WALK_RANGE: 'läuft auch außerhalb der Wegweiserreichweite',
       WALKS_SLOWLY: 'läuft halb so schnell',
       NO_JOB_EXPERIENCE: 'sammelt keine Erfahrung',

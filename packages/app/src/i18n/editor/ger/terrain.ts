@@ -574,7 +574,7 @@ export const terrain = {
       tinted: 'getönte Felder',
       handFixed: 'von Hand korrigierte Felder',
       startPositions: 'in der Originalkarte gespeicherte Startpositionen',
-      marks: 'Markierungen „So gewollt“ auf abgeschnittenen Feldern',
+      marks: 'Vermerke „So gewollt“ auf abgeschnittenen Feldern',
     },
     rawLines: {
       one: '{count} als Text gespeicherte Regelzeile bleibt, wie sie ist: Die Zahlen darin verschieben sich nicht.',

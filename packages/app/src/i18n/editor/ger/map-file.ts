@@ -91,7 +91,7 @@ export const mapFile = {
     keptWhere:
       'Bedingungs- und Aktionszeilen stehen in ihren Regeln in „{stage}“, so geschrieben wie in der alten Karte; die übrigen Zeilen behält der Editor unverändert, auch wenn er sie nicht zeigt. „{check}“ listet beide auf.',
     changed: 'Bei der Umwandlung geändert',
-    recordings: 'Sprachaufnahmen im Format Ogg Opus gespeichert: {count}, zusammen {size} MiB.',
+    recordings: 'Sprecheraufnahmen im Format Ogg Opus gespeichert: {count}, zusammen {size} MiB.',
     roads: 'Gemalte Straßen sind jetzt Straßen, auf denen die Siedler gehen.',
     neverHolds:
       'Regeln, deren Bedingung das Spiel nie erfüllt, als Regeln gespeichert, die nie greifen: {count}.',
