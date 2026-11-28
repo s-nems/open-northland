@@ -105,6 +105,8 @@ export const shell = {
   zoomTip: 'Zoom. Ctrl + 0 sets 100%',
   viewLabel: 'Map view',
   layersAll: 'All view layers',
+  layersMore: '+{count}',
+  layersMapHidden: 'The map is hidden: “Show map” or the M key brings it back.',
   layerTip: '{name}\n{tip}',
   layerKeyTip: '{name} ({key})\n{tip}',
   heightAtMost: '≤ {value}',
@@ -160,6 +162,7 @@ export const shell = {
   legend: {
     grid: 'Hex grid: one mesh is one hex of the "Position" reading.',
     heights: 'The lighter, the higher: from {low} to {high}.',
+    heightsFlat: 'The height is {low} everywhere.',
     amounts: 'number beside a deposit: how much it holds',
     flat: 'The ground in flat colours, without shading or tint.',
     picked: 'dot: a cell fixed by hand',

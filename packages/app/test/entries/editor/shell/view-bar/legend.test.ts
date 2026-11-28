@@ -27,11 +27,12 @@ async function legendOf(
   heights: HeightRange = { low: 12, middle: 40, high: 87, below: false, above: false },
 ) {
   const words = await loadEditorMessages('eng');
-  const legend = createLegend(words.shell, () => heights, view);
+  const read = vi.fn(() => heights);
+  const legend = createLegend(words.shell, read, view);
   legend.show(new Set(layers));
   document.body.append(view, legend.element);
   const rows = () => [...legend.element.querySelectorAll('li')];
-  return { legend, rows };
+  return { legend, rows, read };
 }
 
 beforeEach(() => vi.stubGlobal('ResizeObserver', HandResizes));
@@ -55,6 +56,29 @@ describe('the legend', () => {
     expect(texts()).toEqual([
       'The lighter, the higher: from 12 to 87.',
       'Hex grid: one mesh is one hex of the "Position" reading.',
+    ]);
+  });
+
+  it('reads the heights only while „Wysokości” is on', async () => {
+    const { legend, read } = await legendOf(['grid', 'walk']);
+    legend.setZoom(2);
+    expect(read).not.toHaveBeenCalled();
+    legend.show(new Set(['heights']));
+    expect(read).toHaveBeenCalled();
+  });
+
+  it('gives land of one height one swatch with that height', async () => {
+    const view = document.createElement('div');
+    const { rows } = await legendOf(['heights'], view, {
+      low: 50,
+      middle: 50,
+      high: 50,
+      below: false,
+      above: false,
+    });
+    expect([rows()[0]?.dataset.sign, rows()[0]?.textContent]).toEqual([
+      'heightsFlat',
+      'The height is 50 everywhere.',
     ]);
   });
 

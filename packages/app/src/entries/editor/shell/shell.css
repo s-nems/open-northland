@@ -4,6 +4,7 @@
 /* "side": a tool panel beside the map. "wide": the panel is the workspace and the map a pane on the
    right that the splitter resizes and that can close. */
 .on-hud .editor-frame {
+  container: editor-frame / inline-size;
   --editor-top-height: 52px;
   --editor-status-height: 40px;
   /* The hex line holds nine readings in ten in full at 1366 px and more on a wider window. */
@@ -147,6 +148,15 @@
   flex-shrink: 0;
   padding: 4px 10px;
 }
+/* Below the editor's least window, „Moje mapy” is its glyph, so the bar keeps every part in it. */
+@container editor-frame (max-width: 1365px) {
+  .on-hud .editor-top__library {
+    padding: 4px 8px;
+  }
+  .on-hud .editor-top__library > span {
+    display: none;
+  }
+}
 .on-hud .editor-stages {
   align-self: flex-end;
   gap: 4px;
@@ -163,11 +173,10 @@
   font-size: 14px;
   white-space: nowrap;
 }
-/* The name keeps a short title's room while the view's layers give way to it. */
 .on-hud .editor-top__map {
   display: flex;
   align-items: center;
-  flex: 1 1 120px;
+  flex: 1 1 0;
   min-width: 0;
 }
 /* The map's name, a field that reads as the bar's title until it is hovered or holds the keyboard. */
@@ -311,80 +320,6 @@
   align-items: center;
   gap: 8px;
   margin-top: 2px;
-}
-/* The view's layers on the top bar: an icon toggle each, then the list of them all. The toggles past
-   the bar's room wrap onto a second line the strip cuts off, the line's room left over at its start,
-   beside the map's name. The group gives way before the name does, down to the list's button. */
-.on-hud .editor-viewbar {
-  display: flex;
-  align-items: center;
-  flex: 0 1000 auto;
-  gap: 2px;
-  min-width: calc(var(--editor-min-target) + 4px);
-}
-.on-hud .editor-viewbar__strip {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: 2px;
-  min-width: 0;
-  height: var(--editor-min-target);
-  overflow: hidden;
-}
-.on-hud.editor .editor-viewbar :is(.editor-viewbar__layer, .editor-viewbar__more) {
-  justify-content: center;
-  width: var(--editor-min-target);
-  height: var(--editor-min-target);
-  padding: 0;
-}
-.on-hud .editor-viewbar__more {
-  flex-shrink: 0;
-  margin-left: 4px;
-}
-.on-hud .editor-viewbar .editor-viewbar__layer .on-glyph {
-  width: 20px;
-  height: 20px;
-}
-/* A pressed toggle's glyph takes the gold's dark ink, as its row in the list does. */
-.on-hud :is(.editor-viewbar__layer, .editor-viewbar__row)[aria-pressed="true"] .on-glyph {
-  color: var(--ink);
-}
-/* The list of every layer by name: a row each, pressed in gold as the toggles are. */
-.on-hud .editor-popover.editor-viewbar__list {
-  padding: 6px;
-}
-.on-hud .editor-viewbar__row {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  width: 100%;
-  min-height: var(--editor-min-target);
-  padding: 4px 10px 4px 8px;
-  border: 1px solid transparent;
-  border-radius: 3px;
-  background: none;
-  color: var(--text);
-  text-align: start;
-  white-space: nowrap;
-}
-.on-hud .editor-viewbar__row:hover {
-  border-color: var(--bronze-lo);
-  background: #0004;
-}
-.on-hud .editor-viewbar__row[aria-pressed="true"] {
-  border-color: var(--bronze);
-  background: linear-gradient(#e8c479, #b58a3f);
-  color: var(--ink);
-  font-weight: 700;
-}
-.on-hud .editor-viewbar__name {
-  flex: 1;
-}
-.on-hud .editor-viewbar__key {
-  padding: 0 5px;
-  border: 1px solid currentColor;
-  border-radius: 3px;
-  font: 700 11.5px var(--font-body);
 }
 .on-hud .editor-top__play {
   flex-shrink: 0;
@@ -579,10 +514,14 @@
 .on-hud .editor-legend__row[data-sign="grid"] .editor-legend__sign {
   transform: rotate(45deg) scale(0.8);
 }
-/* „Wysokości”: its ramp from the low end to the high end, as wide as two signs. */
+/* „Wysokości”: its ramp from the low end to the high end, as wide as two signs; on land of one height,
+   that height's one colour. */
 .on-hud .editor-legend__row[data-sign="heights"] .editor-legend__sign {
   width: 36px;
   background: var(--editor-heights-ramp);
+}
+.on-hud .editor-legend__row[data-sign="heightsFlat"] .editor-legend__sign {
+  background: var(--editor-heights-middle);
 }
 .on-hud .editor-legend__row[data-sign="flat"] .editor-legend__sign {
   background: linear-gradient(90deg, #6f9a48 50%, #d6c184 50%);
@@ -690,6 +629,7 @@
   position: absolute;
   right: 0;
   bottom: 0;
+  box-sizing: content-box;
   width: var(--minimap-w);
   height: var(--minimap-h);
   border-top: 1px solid var(--bronze-lo);
@@ -837,7 +777,7 @@
   flex-shrink: 0;
   gap: 4px;
 }
-.on-hud :is(.editor-zoom, .editor-minimap-controls) .on-medallion {
+.on-hud .editor-zoom .on-medallion {
   width: var(--editor-min-target);
   height: var(--editor-min-target);
 }
@@ -846,23 +786,112 @@
   height: 14px;
   stroke-width: 2.4;
 }
-/* The minimap's buttons stand beside the zoom, under the minimap they size and show. */
-.on-hud .editor-minimap-controls {
+/* The view's layers, then the minimap's buttons beside the zoom, under the minimap: each group behind
+   a divider. A layer toggle past the bar's room wraps onto a second line the strip cuts off, the
+   line's room left over at its start, and the button after the strip lists every layer; the group
+   gives way only once the hex line has, and in a frame of 1366 px and wider not at all. */
+.on-hud :is(.editor-viewbar, .editor-minimap-controls) {
   display: flex;
   align-items: center;
+  gap: 2px;
+  margin-left: 4px;
+  padding-left: 8px;
+  border-left: 1px solid var(--bronze-lo);
+}
+.on-hud .editor-viewbar {
+  flex: 0 0.001 auto;
+  min-width: calc(var(--editor-min-target) + 9px);
+}
+.on-hud .editor-minimap-controls {
   flex-shrink: 0;
-  gap: 4px;
-  margin-left: 8px;
 }
-.on-hud .editor-minimap-controls .on-medallion .on-glyph {
-  width: 16px;
-  height: 16px;
+@container editor-frame (min-width: 1366px) {
+  .on-hud .editor-viewbar {
+    flex-shrink: 0;
+  }
 }
-/* Shown, the minimap's switch is pressed in the game's gold. */
-.on-hud .editor-minimap-controls .on-medallion[aria-pressed="true"] {
-  border-color: var(--bronze);
-  background: radial-gradient(circle at 40% 35%, #f2d48f, #b58a3f 75%);
+.on-hud .editor-viewbar__strip {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 2px;
+  min-width: 0;
+  height: var(--editor-min-target);
+  overflow: hidden;
+}
+.on-hud.editor :is(.editor-viewbar__layer, .editor-minimap-controls .on-button) {
+  justify-content: center;
+  width: var(--editor-min-target);
+  height: var(--editor-min-target);
+  padding: 0;
+}
+.on-hud .editor-viewbar .editor-viewbar__layer .on-glyph {
+  width: 20px;
+  height: 20px;
+}
+/* A pressed toggle's glyph takes the gold's dark ink, as its row in the list does. */
+.on-hud
+  :is(.editor-viewbar__layer, .editor-viewbar__row, .editor-minimap__shown)[aria-pressed="true"]
+  .on-glyph {
   color: var(--ink);
+}
+/* The list's button counts the layers the bar has no room for: a count, never a layer's glyph. */
+.on-hud.editor .on-button.editor-viewbar__more {
+  flex-shrink: 0;
+  min-width: var(--editor-min-target);
+  margin-left: 2px;
+  padding: 2px 8px;
+  border-style: dashed;
+  border-radius: 16px;
+  font: 700 13px var(--font-body);
+}
+.on-hud .editor-viewbar__more[hidden] {
+  display: none;
+}
+/* The list of every layer by name: a row each, pressed in gold as the toggles are. */
+.on-hud .editor-popover.editor-viewbar__list {
+  padding: 6px;
+}
+.on-hud .editor-viewbar__row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: var(--editor-min-target);
+  padding: 4px 10px 4px 8px;
+  border: 1px solid transparent;
+  border-radius: 3px;
+  background: none;
+  color: var(--text);
+  text-align: start;
+  white-space: nowrap;
+}
+.on-hud .editor-viewbar__row:not([aria-disabled="true"]):hover {
+  border-color: var(--bronze-lo);
+  background: #0004;
+}
+.on-hud .editor-viewbar__row[aria-pressed="true"] {
+  border-color: var(--bronze);
+  background: linear-gradient(#e8c479, #b58a3f);
+  color: var(--ink);
+  font-weight: 700;
+}
+.on-hud .editor-viewbar__row[aria-disabled="true"] {
+  border-style: dashed;
+  border-color: #fff4;
+  background: #0003;
+  color: #b3ab99;
+  font-weight: 400;
+  cursor: var(--cursor-not-allowed, not-allowed);
+}
+.on-hud .editor-viewbar__name {
+  flex: 1;
+}
+.on-hud .editor-viewbar__key {
+  padding: 0 5px;
+  border: 1px solid currentColor;
+  border-radius: 3px;
+  font: 700 11.5px var(--font-body);
 }
 .on-hud .editor-zoom__value {
   min-width: 48px;
@@ -983,8 +1012,7 @@
    trail") ---------- */
 .on-hud .editor-armed {
   position: absolute;
-  /* Under the view bar, which runs along the top of the map. */
-  top: 64px;
+  top: 10px;
   left: 50%;
   z-index: 5;
   display: flex;

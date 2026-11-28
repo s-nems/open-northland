@@ -15,6 +15,9 @@ class HandResizes {
   disconnect(): void {}
 }
 
+/** A toggle's side, as the bar lays it out. */
+const TOGGLE_PX = 32;
+
 async function viewBar() {
   const words = await loadEditorMessages('eng');
   const frame = document.body.appendChild(document.createElement('div'));
@@ -30,15 +33,26 @@ async function viewBar() {
     onLayer: (layer, on) => switched.push([layer, on]),
   });
   const toggles = [...bar.querySelectorAll<HTMLButtonElement>('.editor-viewbar__layer')];
+  const strip = bar.querySelector<HTMLElement>('.editor-viewbar__strip');
   const row = (layer: ViewLayerId) =>
     made.list.body.querySelector<HTMLButtonElement>(`.editor-viewbar__row[data-layer="${layer}"]`);
-  return { bar: made, toggles, row, switched };
+  return { bar: made, toggles, strip, row, switched, words: words.shell };
 }
 
-/** Lay `toggle` out on the strip's line `line`, as the browser wraps the ones past the bar's room. */
-function onLine(toggle: HTMLElement | undefined, line: number): void {
-  if (toggle !== undefined)
-    Object.defineProperty(toggle, 'offsetTop', { configurable: true, value: line * 34 });
+/** Lay the strip out `width` px wide with the toggles in one line from its right edge, as the browser
+ *  does with the line's room left over at its start, and tell the bar. */
+function layOut(strip: HTMLElement | null, toggles: readonly HTMLElement[], width: number): void {
+  const box = (left: number, top: number, side: number, height: number) => () =>
+    ({ left, top, right: left + side, bottom: top + height, width: side, height }) as DOMRect;
+  if (strip !== null) strip.getBoundingClientRect = box(0, 0, width, TOGGLE_PX);
+  const fit = Math.floor(width / TOGGLE_PX);
+  for (const [at, toggle] of toggles.entries()) {
+    // The ones past the room wrap onto the next line, the last of them first.
+    const line = at < fit ? 0 : 1;
+    const left = width - (Math.min(fit, toggles.length) - (at % Math.max(1, fit))) * TOGGLE_PX;
+    toggle.getBoundingClientRect = box(line === 0 ? left : 0, line * TOGGLE_PX, TOGGLE_PX, TOGGLE_PX);
+  }
+  for (const resize of resized) resize();
 }
 
 beforeEach(() => vi.stubGlobal('ResizeObserver', HandResizes));
@@ -50,32 +64,35 @@ afterEach(() => {
 });
 
 describe('the view bar', () => {
-  it('walks its toggles and the list button with the arrows only while the keyboard holds the focus', async () => {
+  it('walks its toggles with the arrows only while the keyboard holds the focus, the list hidden while all show', async () => {
     focusArrivesBy('keyboard');
-    const { bar, toggles } = await viewBar();
+    const { bar, toggles, strip } = await viewBar();
+    layOut(strip, toggles, toggles.length * TOGGLE_PX);
+    expect(bar.more.hidden).toBe(true);
     toggles[0]?.focus();
     expect(pressOnFocus('ArrowRight')).toBe(true);
     expect(document.activeElement).toBe(toggles[1]);
     toggles.at(-1)?.focus();
     expect(pressOnFocus('ArrowRight')).toBe(true);
-    expect(document.activeElement).toBe(bar.more);
+    expect(document.activeElement).toBe(toggles[0]);
 
     vi.restoreAllMocks();
     focusArrivesBy('click');
-    toggles[0]?.focus();
+    toggles[1]?.focus();
     expect(pressOnFocus('ArrowRight')).toBe(false);
-    expect(document.activeElement).toBe(toggles[0]);
+    expect(document.activeElement).toBe(toggles[1]);
   });
 
-  it('takes a toggle the top bar has no room for out of the walk, and still switches its layer from the list', async () => {
+  it('takes a toggle the bar has no room for out of sight, the walk and the tab order, and counts it on the list button', async () => {
     focusArrivesBy('keyboard');
-    const { bar, toggles, row, switched } = await viewBar();
+    const { bar, toggles, strip, row, switched } = await viewBar();
     const kept = 3;
-    for (const [at, toggle] of toggles.entries()) onLine(toggle, at < kept ? 0 : 1);
     const last = toggles.at(-1);
     last?.focus();
-    for (const resize of resized) resize();
+    layOut(strip, toggles, kept * TOGGLE_PX);
     expect(toggles.map((toggle) => toggle.inert)).toEqual(toggles.map((_, at) => at >= kept));
+    expect(toggles.filter((toggle) => toggle.inert).every((toggle) => toggle.tabIndex === -1)).toBe(true);
+    expect([bar.more.hidden, bar.more.textContent]).toEqual([false, `+${toggles.length - kept}`]);
     // The keyboard on a toggle that left goes to the list's button, never to the page.
     expect(document.activeElement).toBe(bar.more);
     expect(pressOnFocus('ArrowRight')).toBe(true);
@@ -91,6 +108,13 @@ describe('the view bar', () => {
       'true',
       'true',
     ]);
+  });
+
+  it('leaves no toggle in the tab order once the strip has no room at all', async () => {
+    const { bar, toggles, strip } = await viewBar();
+    layOut(strip, toggles, 0);
+    expect(toggles.every((toggle) => toggle.inert && toggle.tabIndex === -1)).toBe(true);
+    expect(bar.more.tabIndex).toBe(0);
   });
 
   it('names each toggle and its key, and switches the two ground washes in turn', async () => {
@@ -110,6 +134,22 @@ describe('the view bar', () => {
     ]);
     expect([bar.isOn('walk'), bar.isOn('starts')]).toEqual([false, true]);
     expect(row('walk')?.getAttribute('aria-pressed')).toBe('false');
+  });
+
+  it('refuses its toggles and rows while the map is hidden, saying why, and takes them back', async () => {
+    const { bar, toggles, row, switched, words } = await viewBar();
+    bar.setMapShown(false);
+    toggles[0]?.click();
+    row('grid')?.click();
+    expect(switched).toEqual([]);
+    expect(toggles[0]?.getAttribute('aria-disabled')).toBe('true');
+    expect(toggles[0]?.dataset.tip?.split('\n')[1]).toBe(words.layersMapHidden);
+    expect(row('grid')?.dataset.tip).toBe(words.layersMapHidden);
+
+    bar.setMapShown(true);
+    toggles[0]?.click();
+    expect(switched).toEqual([['heights', true]]);
+    expect(row('grid')?.dataset.tip).not.toBe(words.layersMapHidden);
   });
 
   it('shows the legend of the layers that are on', async () => {

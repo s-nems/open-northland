@@ -103,6 +103,8 @@ export const shell = {
   zoomTip: '縮放。Ctrl + 0 設為 100%',
   viewLabel: '地圖檢視',
   layersAll: '全部檢視圖層',
+  layersMore: '+{count}',
+  layersMapHidden: '地圖已隱藏：「顯示地圖」或按 M 鍵可恢復。',
   layerTip: '{name}\n{tip}',
   layerKeyTip: '{name}（{key}）\n{tip}',
   heightAtMost: '≤ {value}',
@@ -158,6 +160,7 @@ export const shell = {
   legend: {
     grid: '格的網格：一個網眼就是「位置」讀數中的一格。',
     heights: '越亮越高：從 {low} 到 {high}。',
+    heightsFlat: '各處高度均為 {low}。',
     amounts: '礦藏旁的數字：其中有多少資源',
     flat: '以平塗顏色顯示地面，不帶陰影和色調。',
     picked: '圓點：手動修正過的地塊',

@@ -7,8 +7,8 @@ import {
 } from '@open-northland/render';
 import { cellNode, nodeLift, paintsWater } from '@open-northland/render/data';
 import { BitmapText, BufferImageSource, Container, Mesh, Texture } from 'pixi.js';
-import { HEIGHT_RAMP, HEIGHT_WASH_ALPHA } from './catalogue.js';
 import { type CellGrid, type CellRange, latticeGeometry } from './cells.js';
+import { HEIGHT_WASH_ALPHA, heightRampColour } from './height-ramp.js';
 import { countLandHeights, type HeightRange, type LandHeights } from './land-heights.js';
 
 /** Texels of the wash's ramp from the land's low end to its high end. */
@@ -37,17 +37,6 @@ const HALF = 0.5;
 /** The most the ramp bends to put the land's middle height at its middle. An editor design value. */
 const BEND_LIMIT = 3;
 
-/** `HEIGHT_RAMP`'s colour at `t` in [0, 1], its stops evenly apart, as RGB bytes. */
-function rampColour(t: number): readonly [number, number, number] {
-  const at = t * (HEIGHT_RAMP.length - 1);
-  const stop = Math.min(HEIGHT_RAMP.length - 2, Math.floor(at));
-  const from = HEIGHT_RAMP[stop] ?? 0;
-  const to = HEIGHT_RAMP[stop + 1] ?? from;
-  const mix = (shift: number): number =>
-    Math.round(((from >> shift) & BYTE) * (1 - (at - stop)) + ((to >> shift) & BYTE) * (at - stop));
-  return [mix(RED_SHIFT), mix(GREEN_SHIFT), mix(0)];
-}
-
 /** How the wash lays heights along its ramp: from `low` over `span`, bent by `exponent`. */
 export interface RampFit {
   readonly low: number;
@@ -60,12 +49,14 @@ export interface RampFit {
 export function rampFit(range: HeightRange): RampFit {
   const span = range.high - range.low;
   const middle = span > 0 ? (range.middle - range.low) / span : HALF;
-  const bend = middle > 0 && middle < 1 ? Math.log(HALF) / Math.log(middle) : 1;
+  // Land all at one end bends the ramp as far as it goes towards that end.
+  const bend = middle <= 0 ? 1 / BEND_LIMIT : middle >= 1 ? BEND_LIMIT : Math.log(HALF) / Math.log(middle);
   return { low: range.low, span, exponent: Math.min(BEND_LIMIT, Math.max(1 / BEND_LIMIT, bend)) };
 }
 
 /** Where a lattice vertex of `height`, its cell `water` part water, samples the wash: along the ramp as
- *  `fit` lays it, at an end past the range; on the land's row, the clear row or between them. */
+ *  `fit` lays it, at an end past the range, in its middle on land of one height; on the land's row, the
+ *  clear row or between them. */
 export function writeHeightUv(
   height: number,
   water: number,
@@ -73,7 +64,7 @@ export function writeHeightUv(
   uvs: Float32Array,
   at: number,
 ): void {
-  const t = fit.span > 0 ? Math.min(1, Math.max(0, (height - fit.low) / fit.span)) ** fit.exponent : 0;
+  const t = fit.span > 0 ? Math.min(1, Math.max(0, (height - fit.low) / fit.span)) ** fit.exponent : HALF;
   uvs[at] = (t * (RAMP_TEXELS - 1) + HALF) / RAMP_TEXELS;
   uvs[at + 1] = LAND_V + water * (WATER_V - LAND_V);
 }
@@ -82,10 +73,10 @@ export function writeHeightUv(
 function rampTexture(): Texture {
   const pixels = new Uint8Array(RAMP_TEXELS * RAMP_ROWS * RGBA);
   for (let texel = 0; texel < RAMP_TEXELS; texel++) {
-    const colour = rampColour(texel / (RAMP_TEXELS - 1));
+    const colour = heightRampColour(texel / (RAMP_TEXELS - 1));
     for (let row = 0; row < RAMP_ROWS; row++) {
       const at = (row * RAMP_TEXELS + texel) * RGBA;
-      pixels.set(colour, at);
+      pixels.set([(colour >> RED_SHIFT) & BYTE, (colour >> GREEN_SHIFT) & BYTE, colour & BYTE], at);
       pixels[at + ALPHA] = row === 0 ? Math.round(HEIGHT_WASH_ALPHA * OPAQUE) : 0;
     }
   }
@@ -101,7 +92,7 @@ function rampTexture(): Texture {
 
 /**
  * „Wysokości”: the height wash on the ground's lattice (`latticeGeometry`), its colour blending between
- * the cells' heights along `HEIGHT_RAMP` from the land's low end to its high end, clear over water.
+ * the cells' heights along the height ramp from the land's low end to its high end, clear over water.
  * Each cell's height shows as a number at its centre once there is room for it. `terrain`'s elevation
  * and ground lanes are read as they stand.
  */

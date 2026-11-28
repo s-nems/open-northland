@@ -133,7 +133,7 @@ export interface EditorMinimapDeps {
 }
 
 /**
- * The map's picture flush in the bottom right corner of the view (UI.md "Map view"), a hairline round
+ * The map's picture flush in the bottom right corner of the view, a hairline round
  * it and no frame, projected as the game's minimap is, from its ground bake; in three sizes, shown or
  * hidden by its buttons on the status bar. A left click or drag on it moves the view there.
  */
@@ -149,8 +149,8 @@ export function createEditorMinimap(deps: EditorMinimapDeps): EditorMinimap {
   const viewCanvas = element('canvas', 'editor-minimap__view');
   viewCanvas.setAttribute('aria-hidden', 'true');
   root.append(canvas, viewCanvas);
-  const sizeButton = button('on-medallion editor-minimap__size', SHELL_GLYPH.expand);
-  const shownButton = button('on-medallion editor-minimap__shown', GLYPH.map);
+  const sizeButton = button('on-button editor-minimap__size', SHELL_GLYPH.expand);
+  const shownButton = button('on-button editor-minimap__shown', GLYPH.map);
   shownButton.setAttribute('aria-label', hud.label);
   deps.controls.append(sizeButton, shownButton);
 
@@ -214,6 +214,12 @@ export function createEditorMinimap(deps: EditorMinimapDeps): EditorMinimap {
     }
   };
 
+  /** The size button's name, and while the map is hidden, why it waits. */
+  const showSize = (): void => {
+    const label = formatMessage(hud.sizeState, { size: hud.sizes[size()] });
+    sizeButton.setAttribute('aria-label', label);
+    setTip(sizeButton, isDisabled(sizeButton) ? words.layersMapHidden : label);
+  };
   /** Lay the panel out for the size and bake the ground at the map's size in device px. */
   const lay = (): void => {
     // A hidden minimap is laid out as it shows again.
@@ -230,9 +236,7 @@ export function createEditorMinimap(deps: EditorMinimapDeps): EditorMinimap {
     setStyleVar(root, '--map-y', `${next.map.y}px`);
     setStyleVar(root, '--map-w', `${next.map.w}px`);
     setStyleVar(root, '--map-h', `${next.map.h}px`);
-    const label = formatMessage(hud.sizeState, { size: hud.sizes[chosen] });
-    setTip(sizeButton, label);
-    sizeButton.setAttribute('aria-label', label);
+    showSize();
     const drawn = canvas.getBoundingClientRect();
     const pxW = Math.max(1, Math.round(drawn.width * window.devicePixelRatio));
     const pxH = Math.max(1, Math.round(drawn.height * window.devicePixelRatio));
@@ -314,7 +318,10 @@ export function createEditorMinimap(deps: EditorMinimapDeps): EditorMinimap {
     // The size waits for the minimap it sizes.
     setHidden(sizeButton, !shown);
     setAttribute(shownButton, 'aria-pressed', String(shown));
-    setTip(shownButton, shown ? words.minimapHide : words.minimapShow);
+    setTip(
+      shownButton,
+      isDisabled(shownButton) ? words.layersMapHidden : shown ? words.minimapHide : words.minimapShow,
+    );
   };
   shownButton.addEventListener('click', () => {
     if (isDisabled(shownButton)) return;
@@ -323,6 +330,7 @@ export function createEditorMinimap(deps: EditorMinimapDeps): EditorMinimap {
     if (shown) lay();
   });
   showShown();
+  showSize();
   // The view's design px change with the window and with the interface scale alike.
   const observer = new ResizeObserver(lay);
   observer.observe(deps.view);
@@ -332,6 +340,8 @@ export function createEditorMinimap(deps: EditorMinimapDeps): EditorMinimap {
     setMapShown(mapShown) {
       setDisabled(sizeButton, !mapShown);
       setDisabled(shownButton, !mapShown);
+      showSize();
+      showShown();
     },
     showView(next) {
       view = next;

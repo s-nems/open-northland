@@ -1,4 +1,13 @@
-import { button, element, setAttribute, setTip, write } from '../../../../hud/dom/parts/dom.js';
+import {
+  button,
+  element,
+  isDisabled,
+  setAttribute,
+  setDisabled,
+  setHidden,
+  setTip,
+  write,
+} from '../../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { bcp47Tag, formatMessage } from '../../../../i18n/index.js';
 import {
@@ -11,7 +20,7 @@ import {
 import type { HeightRange } from '../../layers/land-heights.js';
 import { FLAT_VIEW_LETTER, keyboardFocusWithin } from '../keys.js';
 import { createPopover, type Popover } from '../popover.js';
-import { LAYER_GLYPH, LAYERS_GLYPH } from './glyphs.js';
+import { LAYER_GLYPH } from './glyphs.js';
 import { createLegend } from './legend.js';
 
 const STEP_KEYS: Readonly<Record<string, 1 | -1>> = { ArrowRight: 1, ArrowLeft: -1 };
@@ -19,17 +28,22 @@ const STEP_KEYS: Readonly<Record<string, 1 | -1>> = { ArrowRight: 1, ArrowLeft: 
 /** The layers a key of the shell switches, by the key's printed letter. */
 const LAYER_KEYS: Readonly<Partial<Record<ViewLayerId, string>>> = { flat: FLAT_VIEW_LETTER.toUpperCase() };
 
+/** A toggle further than this outside the strip's box is out of sight. */
+const SIGHT_TOLERANCE_PX = 0.5;
+
 export interface ViewBar {
   /** The legend of the layers that are on, for the view's top right corner. */
   readonly legend: HTMLElement;
-  /** The group's last button, which opens `list`. */
+  /** The button that opens `list`, shown while some toggle has no room. */
   readonly more: HTMLButtonElement;
-  /** Every layer by name, the ones the top bar has no room for among them. */
+  /** Every layer by name, the ones the bar has no room for among them. */
   readonly list: Popover;
   toggle(layer: ViewLayerId): void;
   /** Switch `layer` on or off, as its toggle does. */
   set(layer: ViewLayerId, on: boolean): void;
   isOn(layer: ViewLayerId): boolean;
+  /** Whether the map shows: while a wide stage hides it, the toggles are refused and say why. */
+  setMapShown(shown: boolean): void;
   /** The view's zoom, which a legend names while its layer waits for a closer one. */
   setZoom(scale: number): void;
   /** The rows of what the open stage draws on the map itself, after the layers' rows; none to clear. */
@@ -43,7 +57,7 @@ export interface ViewBar {
 
 export interface ViewBarDeps {
   readonly words: EditorMessages['shell'];
-  /** The top bar's place for the layers' group, which this fills. */
+  /** The status bar's place for the layers' group, which this fills. */
   readonly bar: HTMLElement;
   /** The editor's frame, which the list keeps inside. */
   readonly frame: HTMLElement;
@@ -55,28 +69,30 @@ export interface ViewBarDeps {
 }
 
 /**
- * The view bar „Widok” on the top bar (UI.md "Map view"): an icon toggle per layer, one tab stop walked
- * with the arrows, and a last button listing every layer by name. The toggles the bar has no room for
- * wrap out of sight and leave the walk, the last of the bar's order first; the list still holds them.
- * Layers are kept for the session, and the legend shows the rows of those that are on.
+ * The view bar „Widok” on the status bar: an icon toggle per layer, one tab stop walked with the
+ * arrows. A toggle the bar has no room for, the last of the bar's order first, wraps out of sight and
+ * leaves the tab order and the walk; a button counting them then lists every layer by name. Layers are
+ * kept for the session, and the legend shows the rows of those that are on.
  */
 export function createViewBar(deps: ViewBarDeps): ViewBar {
   const { words, bar } = deps;
   bar.setAttribute('role', 'toolbar');
   bar.setAttribute('aria-label', words.viewLabel);
   const strip = element('div', 'editor-viewbar__strip');
-  const more = button('on-button editor-viewbar__more', LAYERS_GLYPH);
-  more.setAttribute('aria-label', words.layersAll);
+  const more = button('on-button editor-viewbar__more');
   more.setAttribute('aria-haspopup', 'dialog');
-  setTip(more, words.layersAll);
+  setHidden(more, true);
   bar.append(strip, more);
   // At the frame's end: the toolbar takes the arrows of its own.
   const list = createPopover(deps.frame, more, 'editor-viewbar__list', words.layersAll, { host: deps.frame });
   const legend = createLegend(words, deps.heights, deps.view);
   const percent = new Intl.NumberFormat(bcp47Tag(), { style: 'percent', maximumFractionDigits: 0 });
   const on = new Set<ViewLayerId>();
+  let mapShown = true;
 
+  /** What a layer draws, or while the map is hidden, why it waits. */
   const tipOf = (layer: ViewLayerId): string => {
+    if (!mapShown) return words.layersMapHidden;
     const from = DRAWS_FROM_ZOOM[layer];
     return formatMessage(words.layers[layer].tip, from === undefined ? {} : { zoom: percent.format(from) });
   };
@@ -87,26 +103,17 @@ export function createViewBar(deps: ViewBarDeps): ViewBar {
     const key = LAYER_KEYS[layer];
     if (key !== undefined) made.setAttribute('aria-keyshortcuts', key);
     setAttribute(made, 'aria-pressed', 'false');
-    made.addEventListener('click', () => setLayer(layer, !on.has(layer)));
+    made.addEventListener('click', () => {
+      if (!isDisabled(made)) setLayer(layer, !on.has(layer));
+    });
     return made;
   };
-  const toggles = VIEW_LAYERS.map((layer, index) => {
+  const toggles = VIEW_LAYERS.map((layer) => {
     const toggle = control(layer, 'on-button editor-viewbar__layer');
-    const name = words.layers[layer].name;
-    toggle.setAttribute('aria-label', name);
-    const key = LAYER_KEYS[layer];
-    const tip = tipOf(layer);
-    setTip(
-      toggle,
-      key === undefined
-        ? formatMessage(words.layerTip, { name, tip })
-        : formatMessage(words.layerKeyTip, { name, key, tip }),
-    );
-    toggle.tabIndex = index === 0 ? 0 : -1;
+    toggle.setAttribute('aria-label', words.layers[layer].name);
     strip.append(toggle);
     return toggle;
   });
-  more.tabIndex = -1;
   const rows = VIEW_LAYERS.map((layer) => {
     const row = control(layer, 'editor-viewbar__row');
     const name = element('span', 'editor-viewbar__name');
@@ -118,29 +125,65 @@ export function createViewBar(deps: ViewBarDeps): ViewBar {
       write(letter, key);
       row.append(letter);
     }
-    setTip(row, tipOf(layer));
     list.body.append(row);
     return row;
   });
+  const showTips = (): void => {
+    for (const [at, layer] of VIEW_LAYERS.entries()) {
+      const name = words.layers[layer].name;
+      const key = LAYER_KEYS[layer];
+      const tip = tipOf(layer);
+      const toggle = toggles[at];
+      if (toggle !== undefined)
+        setTip(
+          toggle,
+          key === undefined || !mapShown
+            ? formatMessage(words.layerTip, { name, tip })
+            : formatMessage(words.layerKeyTip, { name, key, tip }),
+        );
+      const row = rows[at];
+      if (row !== undefined) setTip(row, tip);
+    }
+  };
+  showTips();
 
   /** The bar's controls in sight, which the arrows walk: the toggles it has room for, then the list's. */
-  const walked = (): HTMLButtonElement[] => [...toggles.filter((toggle) => !toggle.inert), more];
-  const holdTabStop = (stop: HTMLButtonElement): void => {
+  const walked = (): HTMLButtonElement[] => [
+    ...toggles.filter((toggle) => !toggle.inert),
+    ...(more.hidden ? [] : [more]),
+  ];
+  const holdTabStop = (stop: HTMLButtonElement | undefined): void => {
     for (const control of [...toggles, more]) control.tabIndex = control === stop ? 0 : -1;
   };
-  /** A toggle wrapped onto the strip's hidden line has no room on the bar: it leaves the walk, and the
-   *  keyboard on it goes to the list's button. */
+  /** A toggle any part of which lies outside the strip, wrapped onto its hidden line or past its edge,
+   *  has no room: it leaves the tab order and the walk, the keyboard on it goes to the list's button,
+   *  and that button counts the toggles out of sight. */
   const fit = (): void => {
-    const line = toggles[0]?.offsetTop ?? 0;
+    const box = strip.getBoundingClientRect();
     const focused = document.activeElement;
-    for (const toggle of toggles) toggle.inert = toggle.offsetTop > line;
-    if (focused instanceof HTMLButtonElement && focused.inert) more.focus();
+    let hidden = 0;
+    for (const toggle of toggles) {
+      const at = toggle.getBoundingClientRect();
+      toggle.inert =
+        at.top >= box.bottom - SIGHT_TOLERANCE_PX ||
+        at.left < box.left - SIGHT_TOLERANCE_PX ||
+        at.right > box.right + SIGHT_TOLERANCE_PX;
+      if (toggle.inert) hidden++;
+    }
+    setHidden(more, hidden === 0);
+    if (hidden > 0) {
+      const count = formatMessage(words.layersMore, { count: hidden });
+      write(more, count);
+      more.setAttribute('aria-label', `${count}. ${words.layersAll}`);
+      setTip(more, words.layersAll);
+    }
+    if (focused instanceof HTMLButtonElement && toggles.includes(focused) && focused.inert) more.focus();
     const shown = walked();
-    if (!shown.some((control) => control.tabIndex === 0)) holdTabStop(more);
+    holdTabStop(shown.find((control) => control.tabIndex === 0) ?? shown[0]);
   };
   const observer = new ResizeObserver(fit);
   observer.observe(strip);
-  // A toggle the mouse focused leaves the arrows to the map (UI.md "Keyboard").
+  // A toggle the mouse focused leaves the arrows to the map.
   const keyboardFocused = keyboardFocusWithin(bar);
   bar.addEventListener('keydown', (event) => {
     const step = STEP_KEYS[event.key];
@@ -175,6 +218,11 @@ export function createViewBar(deps: ViewBarDeps): ViewBar {
     toggle: (layer) => setLayer(layer, !on.has(layer)),
     set: setLayer,
     isOn: (layer) => on.has(layer),
+    setMapShown(shown) {
+      mapShown = shown;
+      for (const control of [...toggles, ...rows]) setDisabled(control, !shown);
+      showTips();
+    },
     setZoom: (scale) => legend.setZoom(scale),
     setStageRows: (signs) => legend.setStageRows(signs),
     setLayerRows: (layer, signs) => legend.setLayerRows(layer, signs),

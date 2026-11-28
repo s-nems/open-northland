@@ -4,7 +4,6 @@ import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { bcp47Tag, formatMessage } from '../../../../i18n/index.js';
 import {
   DRAWS_FROM_ZOOM,
-  HEIGHT_RAMP,
   HEX_WASH,
   LEGEND_ROWS,
   type LegendSign,
@@ -13,6 +12,7 @@ import {
   type ViewLayerId,
   type Wash,
 } from '../../layers/catalogue.js';
+import { HEIGHT_RAMP, heightRampColour } from '../../layers/height-ramp.js';
 import type { HeightRange } from '../../layers/land-heights.js';
 
 const RED_SHIFT = 16;
@@ -20,6 +20,14 @@ const GREEN_SHIFT = 8;
 const BYTE = 0xff;
 const HEX_DIGITS = 6;
 const LEGEND_ROWS_ID = 'editor-legend-rows';
+/** Where on the ramp land of one height takes its colour. */
+const RAMP_MIDDLE = 0.5;
+
+/** A row of the legend: its sign, none for a note, and its words. */
+interface Row {
+  readonly sign: string | null;
+  readonly text: string;
+}
 
 function cssColour(colour: number): string {
   return `#${colour.toString(16).padStart(HEX_DIGITS, '0')}`;
@@ -44,7 +52,7 @@ export interface Legend {
 }
 
 /**
- * The legend of the view layers that are on (UI.md "View layers"), whose title folds it. The fold is
+ * The legend of the view layers that are on, whose title folds it. The fold is
  * kept for the session; until the author folds or opens it, it is folded in a narrow view
  * (`data-narrow`). `heights` gives the ends of the „Wysokości” wash as they stand.
  */
@@ -70,6 +78,7 @@ export function createLegend(
     '--editor-heights-ramp',
     `linear-gradient(90deg, ${HEIGHT_RAMP.map(cssColour).join(', ')})`,
   );
+  legend.style.setProperty('--editor-heights-middle', cssColour(heightRampColour(RAMP_MIDDLE)));
   /** Whether the author folded the legend; null follows the view's width. */
   let folded: boolean | null = null;
   const showFold = (): void => {
@@ -93,18 +102,25 @@ export function createLegend(
   /** The rows as last drawn; null before the first draw. */
   let shown: string | null = null;
 
-  /** A layer's rows, and while the layer waits for a closer zoom, a note from which zoom it draws: a row
-   *  without a sign. */
-  const rowsOf = (layer: ViewLayerId): { readonly sign: string | null; readonly text: string }[] => {
+  /** „Wysokości”'s row, the land counted only once the layer is on: the ramp's ends, an end some land
+   *  lies past said so, or on land of one height that height in the ramp's middle colour. */
+  const heightsRow = (): Row => {
     const range = heights();
-    // An end some land lies past says so.
+    if (range.low === range.high)
+      return { sign: 'heightsFlat', text: formatMessage(words.legend.heightsFlat, { low: range.low }) };
     const ends = {
       low: range.below ? formatMessage(words.heightAtMost, { value: range.low }) : range.low,
       high: range.above ? formatMessage(words.heightAtLeast, { value: range.high }) : range.high,
     };
-    const rows: { readonly sign: string | null; readonly text: string }[] = (
-      rowsInstead.get(layer) ?? LEGEND_ROWS[layer]
-    ).map((sign) => ({ sign, text: formatMessage(words.legend[sign], ends) }));
+    return { sign: 'heights', text: formatMessage(words.legend.heights, ends) };
+  };
+  /** A layer's rows, and while the layer waits for a closer zoom, a note from which zoom it draws: a row
+   *  without a sign. */
+  const rowsOf = (layer: ViewLayerId): Row[] => {
+    const rows = (rowsInstead.get(layer) ?? LEGEND_ROWS[layer]).map(
+      (sign): Row =>
+        sign === 'heights' ? heightsRow() : { sign, text: formatMessage(words.legend[sign], {}) },
+    );
     const from = DRAWS_FROM_ZOOM[layer];
     const said = words.layers[layer];
     if (from === undefined || scale >= from || !('later' in said)) return rows;

@@ -106,6 +106,8 @@ export const shell = {
   zoomTip: 'Zoom. Strg + 0 stellt 100% ein',
   viewLabel: 'Ansicht der Karte',
   layersAll: 'Alle Ansichtsebenen',
+  layersMore: '+{count}',
+  layersMapHidden: 'Die Karte ist ausgeblendet: „Karte zeigen“ oder die Taste M holt sie zurück.',
   layerTip: '{name}\n{tip}',
   layerKeyTip: '{name} ({key})\n{tip}',
   heightAtMost: '≤ {value}',
@@ -161,6 +163,7 @@ export const shell = {
   legend: {
     grid: 'Hexgitter: Jede Wabe ist ein Hexfeld der Anzeige „Position“.',
     heights: 'Je heller, desto höher: von {low} bis {high}.',
+    heightsFlat: 'Überall Höhe {low}.',
     amounts: 'Zahl neben einem Vorkommen: wie viel es enthält',
     flat: 'Der Boden in flachen Farben, ohne Schatten und Tönung.',
     picked: 'Punkt: ein von Hand korrigiertes Feld',

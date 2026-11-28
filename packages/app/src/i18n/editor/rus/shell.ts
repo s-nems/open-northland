@@ -104,6 +104,8 @@ export const shell = {
   zoomTip: 'Масштаб. Ctrl + 0 ставит 100%',
   viewLabel: 'Вид карты',
   layersAll: 'Все слои вида',
+  layersMore: '+{count}',
+  layersMapHidden: 'Карта скрыта: «Показать карту» или клавиша M возвращает её.',
   layerTip: '{name}\n{tip}',
   layerKeyTip: '{name} ({key})\n{tip}',
   heightAtMost: '≤ {value}',
@@ -159,6 +161,7 @@ export const shell = {
   legend: {
     grid: 'Сетка гексов: одна ячейка равна одному гексу строки «Позиция».',
     heights: 'Чем светлее, тем выше: от {low} до {high}.',
+    heightsFlat: 'Высота везде {low}.',
     amounts: 'число у залежи: сколько в ней ресурса',
     flat: 'Почва плоскими цветами, без теней и оттенков.',
     picked: 'точка: клетка, исправленная вручную',

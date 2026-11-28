@@ -158,12 +158,7 @@ async function measureWindow(page, cdp, name, spec, zooms) {
     { timeout: OPEN_TIMEOUT_MS },
   );
   const openMs = Date.now() - openedAt;
-  // Through the list of every layer, whatever room the top bar has for the layer's own toggle.
-  for (const layer of spec.layers) {
-    await page.click('.editor-viewbar__more');
-    await page.click(`.editor-viewbar__row[data-layer="${layer}"]`);
-    await page.keyboard.press('Escape');
-  }
+  for (const layer of spec.layers) await page.click(`.editor-viewbar__layer[data-layer="${layer}"]`);
   // A toggle the mouse pressed keeps the focus; the arrows then pan the map.
   await page.evaluate(() => document.activeElement?.blur());
   // The pointer rests over the middle of the view, away from the edges that scroll it.

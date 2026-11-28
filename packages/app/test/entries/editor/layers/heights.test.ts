@@ -42,9 +42,16 @@ describe('the „Wysokości” wash', () => {
     expect(shore).toBeCloseTo((land + water) / 2);
   });
 
-  it('gives a map of one height its low end', () => {
+  it("gives land of one height the ramp's middle colour", () => {
     const flat = { low: 50, middle: 50, high: 50, below: false, above: false };
-    expect(sample(50, 0, flat)[0]).toBe(sample(0, 0, flat)[0]);
-    expect(sample(50, 0, flat)[0]).toBe(sample(20)[0]);
+    expect(sample(50, 0, flat)[0]).toBeCloseTo((sample(20)[0] + sample(60)[0]) / 2);
+  });
+
+  it('bends the ramp as far as it goes for land all at its low end', () => {
+    const [low] = sample(20);
+    const [high] = sample(60);
+    const crowded = { ...EVEN, middle: 20 };
+    expect(sample(21, 0, crowded)[0]).toBeGreaterThan(sample(21)[0]);
+    expect(sample(30, 0, crowded)[0]).toBeLessThan((low + high) * 0.75);
   });
 });

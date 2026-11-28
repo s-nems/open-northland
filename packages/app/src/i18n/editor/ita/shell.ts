@@ -105,6 +105,8 @@ export const shell = {
   zoomTip: 'Ingrandimento. Ctrl + 0 imposta il 100%',
   viewLabel: 'Vista della mappa',
   layersAll: 'Tutti i livelli della vista',
+  layersMore: '+{count}',
+  layersMapHidden: 'La mappa è nascosta: «Mostra la mappa» o il tasto M la riporta.',
   layerTip: '{name}\n{tip}',
   layerKeyTip: '{name} ({key})\n{tip}',
   heightAtMost: '≤ {value}',
@@ -160,6 +162,7 @@ export const shell = {
   legend: {
     grid: "Griglia di esagoni: ogni cella è un esagono dell'indicatore «Posizione».",
     heights: 'Più chiaro, più alto: da {low} a {high}.',
+    heightsFlat: 'Altezza {low} ovunque.',
     amounts: 'numero accanto a un giacimento: quanto contiene',
     flat: 'Il suolo in colori piatti, senza ombre né tinte.',
     picked: 'punto: una casella ritoccata a mano',

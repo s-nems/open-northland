@@ -96,8 +96,8 @@ export interface StartMarks {
  * the same size on screen at every zoom: each start a disc in its player's colour with the number, the
  * selected one ringed in gold with its ground; a closed player's hollow and dashed.
  */
-/** `world` places the nodes; `covers` gives the world boxes of what lies over the view (the view bar, the
- *  armed banner, the legend), which the ghost's label keeps clear of. */
+/** `world` places the nodes; `covers` gives the world boxes of what lies over the view (the armed banner
+ *  and the legend), which the ghost's label keeps clear of. */
 export function createStartMarks(world: NodeWorld, covers: () => readonly WorldBox[]): StartMarks {
   const container = new Container();
   const shapes = new Graphics();

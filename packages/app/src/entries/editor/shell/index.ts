@@ -950,6 +950,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     // A hidden map neither moves nor answers the mouse.
     camera.setSuspended(!mapShown);
     status.setMapShown(mapShown);
+    viewBar.setMapShown(mapShown);
     minimap.setMapShown(mapShown);
     viewMoved = true;
   };
@@ -1041,7 +1042,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
   deps.renderer.addViewMarks(objectMarks.container);
   const viewBar = createViewBar({
     words: shell,
-    bar: top.view,
+    bar: status.view,
     frame: frame.element,
     view: frame.view,
     heights: () => layers.heights,

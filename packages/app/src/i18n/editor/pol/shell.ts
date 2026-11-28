@@ -105,6 +105,8 @@ export const shell = {
   zoomTip: 'Powiększenie. Ctrl + 0 ustawia 100%',
   viewLabel: 'Widok mapy',
   layersAll: 'Wszystkie warstwy widoku',
+  layersMore: '+{count}',
+  layersMapHidden: 'Mapa jest schowana: „Pokaż mapę” albo klawisz M ją przywraca.',
   layerTip: '{name}\n{tip}',
   layerKeyTip: '{name} ({key})\n{tip}',
   heightAtMost: '≤ {value}',
@@ -160,6 +162,7 @@ export const shell = {
   legend: {
     grid: 'Siatka hexów: jedno oczko to jeden hex z odczytu „Pozycja”.',
     heights: 'Im jaśniej, tym wyżej: od {low} do {high}.',
+    heightsFlat: 'Wysokość wszędzie {low}.',
     amounts: 'liczba przy złożu: ile surowca w nim jest',
     flat: 'Podłoże płaskimi kolorami, bez cieni i barw.',
     picked: 'kropka: pole poprawione ręcznie',
