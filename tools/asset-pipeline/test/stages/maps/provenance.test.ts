@@ -27,5 +27,9 @@ it.each([
   ['Maps/Community/Tutorial_007/', false],
   ['maps/community/tutorial_009', true],
 ])('lets a source-language overlay edit %s: %s', (folder, takes) => {
-  expect(takesSourceLanguageOverlays(folder)).toBe(takes);
+  expect(takesSourceLanguageOverlays(folder, undefined)).toBe(takes);
+});
+
+it('keeps a source-language overlay off a map the pack takes from an original game', () => {
+  expect(takesSourceLanguageOverlays('maps/community/multiplayer_001_militar', 'asgard')).toBe(false);
 });

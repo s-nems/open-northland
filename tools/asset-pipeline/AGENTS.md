@@ -46,7 +46,9 @@ correction keeps:
 
 - the text of a campaign map and of the original game's tutorials the mod bundles under
   `maps/community/` (`tutorial_001` to `tutorial_007`), which is original text no source-language
-  overlay may carry; `stages/maps/provenance.ts` names them;
+  overlay may carry; `stages/maps/provenance.ts` names them. A map whose `opennorthland.json` names
+  its original `game` is the original's text as well and takes no source-language overlay; the data
+  pack ships its text as it should read;
 - a structural repair of a `briefings.txt`: a duplicated, missing or misspelt `[blockstart:…]` or
   `[blockend:…]` marker, a stray character after one, a block split in two, a broken `<picture:…>`
   tag. A file that also edits prose keeps only the repair, re-pinned to the same hash, and the edited

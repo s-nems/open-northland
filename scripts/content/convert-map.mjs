@@ -167,7 +167,10 @@ const map = await mapImport.convertMapFolder(tree, key, {
   shippedFile: corrections.shipped,
   minimap: synthesizeMinimap,
   correctStrings: (id, tables) => pipeline.strings.correctMapStrings(mapStringCorrections, id, tables),
-  overlays: pipeline.overlays.mapOverlaySource(roots, pipeline.provenance.takesSourceLanguageOverlays(key)),
+  overlays: pipeline.overlays.mapOverlaySource(
+    roots,
+    pipeline.provenance.takesSourceLanguageOverlays(key, mapImport.mapAdditionsGame(tree, key)),
+  ),
   onWarning: (message) => console.warn(`[convert-map] ${message}`),
 });
 console.log(

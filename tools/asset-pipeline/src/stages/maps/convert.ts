@@ -10,6 +10,7 @@ import {
   MapImportError,
   type MapOverlayOutcome,
   type MapTree,
+  mapAdditionsGame,
   mapFileNames,
   mapFiles,
   NO_IMPORT_LIMITS,
@@ -123,7 +124,7 @@ export async function convertMapDatTree(
   const done: MapDatConversion[] = [];
   for (const [index, key] of folders.entries()) {
     // The provenance reads the folder path case-folded, so the lower-cased key classifies it alike.
-    const overlays = mapOverlaySource(roots, takesSourceLanguageOverlays(key));
+    const overlays = mapOverlaySource(roots, takesSourceLanguageOverlays(key, mapAdditionsGame(tree, key)));
     let map: ConvertedMap;
     try {
       map = await convertMapFolder(

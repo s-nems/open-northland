@@ -1,3 +1,4 @@
+export { mapAdditionsGame } from './additions.js';
 export type { ArchiveFormat } from './archives/entries.js';
 export {
   detectArchiveFormat,

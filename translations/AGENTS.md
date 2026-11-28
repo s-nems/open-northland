@@ -47,7 +47,8 @@ of the same language, `map.dat` and alias adds the first 12 hex digits of its `b
 - An overlay language (`ita`, `chs`, `cht`) may overlay anything. A source language (`pol`, `eng`, `ger`,
   `rus`) may overlay only a community map (pack provenance `mod` or `user`, or a catalogue archive);
   the pipeline refuses a source-language overlay on a campaign map, on the original game's tutorials
-  the mod bundles (`tutorial_001` to `tutorial_007`), on an object table and on a book, because that
+  the mod bundles (`tutorial_001` to `tutorial_007`), on a map whose `opennorthland.json` names the
+  original game it comes from (`game`), on an object table and on a book, because that
   would be a committed copy of the original text. Those keep `tools/asset-pipeline/corrections/`.
   It also refuses a source-language `names` overlay: a source language shows the pools' own spelling,
   which a change to `packages/data/src/names/` edits.

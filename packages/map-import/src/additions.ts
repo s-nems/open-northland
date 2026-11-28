@@ -6,13 +6,15 @@ import {
   type MapMeta,
   type MapScript,
   mapModulesStringIds,
+  type OriginalGame,
 } from '@open-northland/data';
 import { errorMessage, MapImportError } from './errors.js';
-import type { MapFolder } from './folder.js';
+import { DEFAULT_ROOT_NAME, type MapFolder, mapFolderOf } from './folder.js';
 import { mapIdFromFolderName } from './folders.js';
 import { type MapStringTables, mapTextOf } from './meta.js';
 import type { MapDatTerrainFile } from './terrain/index.js';
 import { applyMapObjectEdits } from './terrain/object-edits.js';
+import type { MapTree } from './tree.js';
 
 /**
  * The folder's `opennorthland.json`, or undefined when it holds none. A file that is not this
@@ -27,6 +29,12 @@ export function readMapAdditions(folder: MapFolder): MapAdditionsFile | undefine
   } catch (err) {
     throw refusal(folder, errorMessage(err));
   }
+}
+
+/** The original game the `opennorthland.json` of folder `key` names; refuses a bad file as
+ *  {@link readMapAdditions} does. */
+export function mapAdditionsGame(tree: MapTree, key: string): OriginalGame | undefined {
+  return readMapAdditions(mapFolderOf(tree, key, DEFAULT_ROOT_NAME, () => {}))?.game;
 }
 
 /** The meta fields the file adds: the mode with its texts resolved and its map named by id, the
