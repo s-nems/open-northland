@@ -6,7 +6,7 @@ export const planVocabulary = {
     true: 'всегда',
     onTime: 'с начала карты прошло {ticks}',
     onTimer:
-      'сначала {delayTicks} не выполнено, затем по очереди: {activeTicks} выполнено, {inactiveTicks} нет',
+      'сначала {delayTicks} не выполняется, затем попеременно: {activeTicks} выполняется, {inactiveTicks} нет',
     onConditions: '{mode}: {slots}',
     onConditionChangeDelayed: {
       activation: 'прошло {delayTicks} с тех пор, как {source} стало выполняться',
@@ -14,22 +14,22 @@ export const planVocabulary = {
     },
     onDiplomacyChange: 'у игрока {from} к игроку {to} настрой {stance}',
     onCreatureInRange: {
-      seat: 'кто-то из игрока {player} находится в области {area}',
-      any: '{player} имеет кого-то в области {area}',
+      seat: 'кто-то из людей игрока {player} находится в области {area}',
+      any: '{player} присутствует в области {area}',
     },
     onHouseInRange: {
       seat: 'у игрока {player} есть в области {area}: {houseType}',
-      any: '{player} имеет в области {area}: {houseType}',
+      any: '{player} владеет в области {area}: {houseType}',
     },
     onPlayerSeen: 'игрок {seer} уже встретил игрока {seen}',
     onPlayerDead: 'игрок {player} выбыл из игры',
-    onNumberOfSoldiers: 'у игрока {player} солдат: не меньше {count}',
+    onNumberOfSoldiers: 'у игрока {player} солдат: не менее {count}',
     onExternal: 'правила подали этому игроку сигнал {signal}',
   },
   tasks: {
     defend: '{condition}: защищай область {area} силами от {min} до {max} солдат, вес {priority}',
     attack:
-      '{condition}: атакуй область {area} силами от {min} до {max} солдат, вес {priority}, сбор в точке {rally}, стойка: {soldierStance}',
+      '{condition}: атакуй область {area} силами от {min} до {max} солдат, вес {priority}, сбор в точке {rally}, режим: {soldierStance}',
     createCreatures:
       '{condition}: этот игрок получает {count} × {job} в точке {point}[, племя: {tribe}][, группа: {group}]',
     changeDiplomacy: '{condition}: настрой к игроку {player}: {stance}, один раз',
@@ -39,8 +39,8 @@ export const planVocabulary = {
     sticky: ' (выполнившись раз, остаётся выполненным)',
     enemiesOnly: ' (только враги)',
     soldiersOnly: ' (только солдаты)',
-    finishedOnly: ' (без строек)',
-    raised: ' (подан при старте)',
+    finishedOnly: ' (без стройплощадок)',
+    raised: ' (подан в начале)',
     once: ', один раз',
   },
   modes: {
@@ -64,8 +64,8 @@ export const planVocabulary = {
     missingCondition: 'условие, которого нет в плане',
     anyPlayer: 'другой игрок',
     anyHouse: 'любое здание',
-    noSignal: 'никакой сигнал',
-    stanceNone: 'без стойки',
+    noSignal: 'нет сигнала',
+    stanceNone: 'без режима',
     stanceFlee: 'Бегство',
   },
 } as const satisfies EditorMessages['rules']['vocabulary']['plan'];
