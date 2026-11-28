@@ -12,7 +12,7 @@ export const objects = {
     select: 'Auswählen',
     selectTip: 'Wählt Objekte aus, um sie zu ändern, zu verschieben, zu kopieren oder zu entfernen.',
     erase: 'Radierer',
-    eraseTip: 'Entfernt die Objekte unter dem Pinsel. Der Untergrund bleibt, wie er ist.',
+    eraseTip: 'Entfernt die Objekte unter dem Pinsel. Der Boden bleibt, wie er ist.',
     key: 'Taste: {key}',
   },
   categories: {
@@ -97,7 +97,7 @@ export const objects = {
       'Alles unter dem Radierer: Pflanzen, Felsen, Vorkommen, Tiere, Fische, Effekte, Andere sowie Gebäude und Menschen.',
     size: 'Radierergröße',
     sizeTip: 'Radierer kleiner oder größer machen: [ und ]',
-    note: 'Entfernt die Objekte unter dem Radierer, der Untergrund bleibt, wie er ist. Ein Strich ist ein Schritt zum Rückgängigmachen. Bei Objekten aus der Gruppe einer Regel und bei ihren Verbindungen fragt der Radierer zuerst.',
+    note: 'Entfernt die Objekte unter dem Radierer, der Boden bleibt, wie er ist. Ein Strich ist ein Schritt zum Rückgängigmachen. Bei Objekten aus der Gruppe einer Regel und bei ihren Verbindungen fragt der Radierer zuerst.',
     cancelled: 'Radieren abgebrochen, nichts wurde entfernt.',
   },
   scatter: {
@@ -228,7 +228,7 @@ export const objects = {
     densityValue: '{value}, {word}',
     onlyWhere: 'Nur wo es wächst',
     onlyWhereTip:
-      'Der Pinsel lässt Untergrund aus, auf dem es nicht wächst, und steile Hänge. Ausgeschaltet gilt nur die feste Grenze: nichts vom Land auf dem Wasser.',
+      'Der Pinsel lässt Boden aus, auf dem es nicht wächst, und steile Hänge. Ausgeschaltet gilt nur die feste Grenze: nichts vom Land auf dem Wasser.',
     mixedAges: 'Verschiedenes Alter',
     mixedAgesTip:
       'Jede Pflanze bekommt eine zufällige Wachstumsstufe. Ausgeschaltet werden die Pflanzen ausgewachsen gestreut.',
@@ -249,7 +249,7 @@ export const objects = {
       desertStone: 'auf Steinwüste',
       mountain: 'auf Fels',
       mud: 'auf Schlamm',
-      other: 'auf diesem Untergrund',
+      other: 'auf diesem Boden',
       water: 'im Wasser',
       steep: 'an einem steilen Hang',
     },
@@ -618,8 +618,8 @@ export const objects = {
     edge: 'zu nah am Kartenrand',
     takenOwned: 'belegt: {thing}, {player}',
     noBuild: 'hier lässt sich nicht bauen',
-    groundWalls: 'unter den Mauern des Gebäudes liegt Untergrund, auf dem sich nicht bauen lässt',
-    groundMargin: 'der Rand um das Gebäude reicht auf Untergrund, auf dem sich nicht bauen lässt',
+    groundWalls: 'unter den Mauern des Gebäudes liegt Boden, auf dem sich nicht bauen lässt',
+    groundMargin: 'der Rand um das Gebäude reicht auf Boden, auf dem sich nicht bauen lässt',
     shipOnWater: 'ein Schiff nur auf dem Wasser',
     vehicleOnLand: 'ein Karren nur an Land',
     noOwner: 'lege zuerst im Arbeitsschritt Spieler einen Spieler an',

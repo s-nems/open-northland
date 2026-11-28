@@ -2,7 +2,7 @@ export const first = {
   subtitle: { none: 'Du hast noch keine Karte. Womit fängst du an?', some: 'Womit fängst du an?' },
   blank: {
     title: 'Leere Karte',
-    text: 'Du wählst Art, Größe und Untergrund und malst den Rest nach deinen Vorstellungen.',
+    text: 'Du wählst Art, Größe und Boden und malst den Rest nach deinen Vorstellungen.',
     players:
       'Bevor jemand darauf spielen kann, braucht eine neue Karte Spieler und ihre Starts: Die fügst du im Arbeitsschritt „Spieler“ hinzu.',
     start: 'Mit einer leeren Karte beginnen',
@@ -35,8 +35,8 @@ export const first = {
     customNote: '{least} bis {most} Felder je Seite',
     width: 'Breite in Feldern',
     height: 'Höhe in Feldern',
-    ground: 'Untergrund zu Beginn',
-    groundTip: '{ground}: Die ganze Karte beginnt mit diesem Untergrund',
+    ground: 'Boden zu Beginn',
+    groundTip: '{ground}: Die ganze Karte beginnt mit diesem Boden',
     name: 'Kartenname',
     cancel: 'Abbrechen',
     create: 'Karte erstellen',
@@ -61,6 +61,6 @@ export const first = {
     firstScreen: 'Startbildschirm des Editors',
     title: 'Eine solche neue Karte kann der Editor nicht erstellen.',
     kind: 'Die Adresse nennt keine Kartenart, die der Editor kennt.',
-    ground: 'Die Adresse nennt einen Untergrund, mit dem eine neue Karte nicht beginnen kann.',
+    ground: 'Die Adresse nennt einen Boden, mit dem eine neue Karte nicht beginnen kann.',
   },
 } as const;

@@ -2,7 +2,7 @@ import type { EditorMessages } from '../eng/index.js';
 
 export const terrain = {
   name: 'Gelände',
-  summary: 'Untergrund, Wasser, Relief, Straßen und Wetter.',
+  summary: 'Boden, Wasser, Relief, Straßen und Wetter.',
   grounds: {
     'meadow green': 'Wiese',
     'meadow dark': 'Dunkle Wiese',
@@ -32,16 +32,16 @@ export const terrain = {
   toolGrid: 'Geländewerkzeuge',
   groups: {
     painting: 'Malen',
-    region: 'Ausschnitt',
-    fixes: 'Korrekturen',
+    region: 'Auswahl',
+    fixes: 'Korrektur',
     relief: 'Relief',
     weather: 'Wetter',
   },
   tools: {
     ground: {
-      name: 'Untergrund',
-      tip: 'Malt den gewählten Untergrund, auch auf Wasser',
-      mouse: 'malt Untergrund',
+      name: 'Boden',
+      tip: 'Malt den gewählten Boden, auch auf Wasser',
+      mouse: 'malt Boden',
     },
     water: {
       name: 'Wasser',
@@ -55,12 +55,12 @@ export const terrain = {
     },
     fix: {
       name: 'Feld korrigieren',
-      tip: 'Wählt den Übergang der Untergründe oder den Schatten eines Feldes von Hand',
+      tip: 'Wählt den Übergang der Böden oder den Schatten eines Feldes von Hand',
       mouse: 'wählt ein Feld',
     },
     raise: {
       name: 'Anheben',
-      tip: 'Hebt das Gelände unter dem Pinsel an. Wasser hebt sich mit und bleibt Wasser: Land malt „Untergrund“',
+      tip: 'Hebt das Gelände unter dem Pinsel an. Wasser hebt sich mit und bleibt Wasser: Land malt „Boden“',
       mouse: 'hebt Gelände an',
     },
     lower: {
@@ -89,7 +89,7 @@ export const terrain = {
       mouse: 'legt die Straße',
     },
     noise: {
-      name: 'Unebenheiten',
+      name: 'Aufrauen',
       tip: 'Hebt und senkt das Gelände unter dem Pinsel nach einem Muster, Wasser auch. Das Muster legt die Form der Unebenheiten fest, und jeder Pinselabdruck fügt es noch einmal hinzu',
       mouse: 'macht Unebenheiten',
     },
@@ -102,11 +102,11 @@ export const terrain = {
   toolTip: '{tip} ({key})',
   palette: {
     search: {
-      placeholder: 'Untergrund suchen',
-      label: 'Untergrund suchen',
+      placeholder: 'Boden suchen',
+      label: 'Boden suchen',
     },
     recent: 'Zuletzt benutzt',
-    recentEmpty: 'Hier erscheinen die Untergründe, mit denen du malst.',
+    recentEmpty: 'Hier erscheinen die Böden, mit denen du malst.',
     groups: {
       land: 'Land',
       sand: 'Sand',
@@ -118,7 +118,7 @@ export const terrain = {
       other: 'Sonstige',
     },
     swatchTip: '{ground} ({material})',
-    noMatch: 'Kein Untergrund passt zu „{query}“.',
+    noMatch: 'Kein Boden passt zu „{query}“.',
     waterTool: 'Wasser malt das Werkzeug „Wasser“.',
   },
   waterKind: 'Art des Wassers',
@@ -138,7 +138,7 @@ export const terrain = {
   protectTip:
     'Der Pinsel lässt von Hand korrigierte Felder aus: Ihre Übergänge und ihr Schatten bleiben. Auf Karten aus dem Spiel von Anfang an eingeschaltet',
   mouse: {
-    pickGround: 'nimmt den Untergrund',
+    pickGround: 'nimmt den Boden',
     pickHeight: 'nimmt die Höhe',
     brushSize: 'Pinselgröße',
     pickTint: 'nimmt die Tönung',
@@ -171,10 +171,10 @@ export const terrain = {
   tint: {
     palette: 'Tönungen',
     none: 'Ohne Tönung',
-    noneTip: 'Der Pinsel nimmt die Tönung weg: Der Untergrund bekommt seine eigene Farbe zurück',
+    noneTip: 'Der Pinsel nimmt die Tönung weg: Der Boden bekommt seine eigene Farbe zurück',
     swatch: '{effect} (Tönung {entry})',
     count:
-      '{count} verschiedene Farben aus der Tabelle des Spiels, gezeigt auf dem Untergrund unter dem Zeiger: {ground}.',
+      '{count} verschiedene Farben aus der Tabelle des Spiels, gezeigt auf dem Boden unter dem Zeiger: {ground}.',
     recentEmpty: 'Hier erscheinen die Tönungen, mit denen du malst.',
     unavailable: 'Die Farbtabelle des Spiels ist nicht verfügbar, also gibt es nichts zu malen.',
     landOnly: 'Nur Land',
@@ -254,17 +254,17 @@ export const terrain = {
     label: '{kind} {density}',
   },
   fix: {
-    idle: 'Klicke auf ein Feld der Karte und wähle dann seinen Übergang der Untergründe oder seinen Schatten.',
+    idle: 'Klicke auf ein Feld der Karte und wähle dann seinen Übergang der Böden oder seinen Schatten.',
     chosen: 'Feld beim Hexfeld {x}, {y}.',
     automatic: 'Übergang und Schatten sind automatisch gewählt.',
     picked: 'Der Übergang ist von Hand gewählt.',
     imported: 'Der in der Karte gespeicherte Übergang weicht von der automatischen Wahl ab.',
     shaded: 'Der Schatten ist von Hand gesetzt.',
-    variants: 'Übergang der Untergründe in diesem Feld',
+    variants: 'Übergang der Böden in diesem Feld',
     now: 'Jetzt',
     nowNote: 'Das Feld, wie es aussah, als du es gewählt hast. Klicke, um dahin zurückzukehren.',
     noVariants:
-      'In diesem Feld treffen keine zwei Untergründe aufeinander, daher gibt es keinen Übergang zur Wahl. Den Schatten kannst du setzen.',
+      'In diesem Feld treffen keine zwei Böden aufeinander, daher gibt es keinen Übergang zur Wahl. Den Schatten kannst du setzen.',
     variant: 'Übergang an den Ecken: {corners} (Muster {pattern})',
     corners: {
       topLeft: 'oben links',
@@ -278,7 +278,7 @@ export const terrain = {
     restore: 'Automatische Wahl wiederherstellen',
     restoreTip: 'Das Feld bekommt Übergang und Schatten wieder aus der Regel, wie die Felder um es herum',
     alreadyAutomatic: 'Dieses Feld hat schon die automatische Wahl, daher hat sich nichts geändert.',
-    note: 'Von Hand korrigierte Felder zeigt die Ansicht „Untergrundarten“ (Taste V). Der Pinsel lässt sie aus, solange „Von Hand korrigierte Felder schützen“ eingeschaltet ist.',
+    note: 'Von Hand korrigierte Felder zeigt die Ansicht „Bodenarten“ (Taste V). Der Pinsel lässt sie aus, solange „Von Hand korrigierte Felder schützen“ eingeschaltet ist.',
   },
   region: {
     idle: 'Ziehe ein Rechteck auf der Karte: Du wählst die Felder, die es umfasst.',
@@ -291,8 +291,7 @@ export const terrain = {
     copy: 'Kopieren',
     copyTip: 'Kopiert den gewählten Ausschnitt',
     cut: 'Ausschneiden',
-    cutTip:
-      'Kopiert den Ausschnitt und nimmt seine Objekte und Einheiten von der Karte; der Untergrund bleibt',
+    cutTip: 'Kopiert den Ausschnitt und nimmt seine Objekte und Einheiten von der Karte; der Boden bleibt',
     cutNeedsObjects: 'Ohne Objekte nimmt das Ausschneiden nichts weg: schalte „Mit Objekten“ ein',
     paste: 'Einfügen',
     pasteTip: 'Die Vorschau folgt dem Zeiger, ein Klick fügt ein, so oft du willst',
@@ -305,20 +304,20 @@ export const terrain = {
     layout: 'Lage des eingefügten Ausschnitts',
     mirrorX: 'Waagerecht spiegeln',
     mirrorXTip:
-      'Spiegelt links und rechts. Exakt, nur ein von Hand gelegtes Untergrundbild aus einer Karte des Spiels wird nicht gespiegelt',
+      'Spiegelt links und rechts. Exakt, nur ein von Hand gelegtes Bodenbild aus einer Karte des Spiels wird nicht gespiegelt',
     mirrorY: 'Senkrecht spiegeln',
     mirrorYTip:
-      'Spiegelt oben und unten. Exakt, nur ein von Hand gelegtes Untergrundbild aus einer Karte des Spiels wird nicht gespiegelt',
+      'Spiegelt oben und unten. Exakt, nur ein von Hand gelegtes Bodenbild aus einer Karte des Spiels wird nicht gespiegelt',
     halfTurn: 'Um 180° drehen',
     halfTurnTip:
-      'Eine halbe Drehung. Exakt, nur ein von Hand gelegtes Untergrundbild aus einer Karte des Spiels wird nicht gedreht',
+      'Eine halbe Drehung. Exakt, nur ein von Hand gelegtes Bodenbild aus einer Karte des Spiels wird nicht gedreht',
     quarterTurn: 'Um 90° drehen',
     quarterTurnTip:
       'Eine Vierteldrehung. Das Raster der Karte ist nicht quadratisch, daher wird die Form gestreckt',
     copied: 'Kopiert: {columns} x {rows} Felder, {layout}.',
     copiedFrom: 'Kopiert von der Karte „{map}“: {columns} x {rows} Felder, {layout}.',
     resampled:
-      'Eine Vierteldrehung streckt die Form, weil das Raster der Karte nicht quadratisch ist. Die Übergänge der Untergründe werden neu gewählt, und von Hand korrigierte Felder und die in der Karte gespeicherte Gehschwierigkeit bekommen wieder die automatische Wahl.',
+      'Eine Vierteldrehung streckt die Form, weil das Raster der Karte nicht quadratisch ist. Die Übergänge der Böden werden neu gewählt, und von Hand korrigierte Felder und die in der Karte gespeicherte Gehschwierigkeit bekommen wieder die automatische Wahl.',
     seatsByNumber:
       'Einheiten, Mauern und Tore gehen an die Spieler mit denselben Nummern. Einheiten von Spielern, die diese Karte nicht hat, werden nicht eingefügt.',
     brokenLines: 'Schräge Mauern und Straßen zerfallen in Stücke: {list}.',
@@ -340,7 +339,7 @@ export const terrain = {
     },
     withObjects: 'Mit Objekten',
     withObjectsTip:
-      'Einfügen, Verschieben und Ausschneiden nehmen Bäume, Felsen, Vorkommen, Fische, Gebäude und Menschen mit. Aus: nur der Untergrund',
+      'Einfügen, Verschieben und Ausschneiden nehmen Bäume, Felsen, Vorkommen, Fische, Gebäude und Menschen mit. Aus: nur der Boden',
     stays:
       'Orte, Wettergebiete und Regeln bleiben, wo sie sind. Eingefügte Einheiten bekommen neue Nummern und gehören zu keiner Gruppe.',
     ghostPaste: 'Du fügst ein, {layout}. Klicke zum Einfügen',
@@ -366,7 +365,7 @@ export const terrain = {
       units: 'Die Karte hätte mehr als {most} Einheiten',
       families: 'Die Karte hätte mehr als {most} Familienbande',
       shoals: 'Die Karte hätte mehr als {most} Fischschwärme',
-      names: 'Die Karte hat schon so viele Untergrund- oder Objektarten, wie sie speichern kann',
+      names: 'Die Karte hat schon so viele Boden- oder Objektarten, wie sie speichern kann',
       noFreeId: 'Die Nummern der Einheiten sind aufgebraucht',
     },
     question: {
@@ -409,25 +408,24 @@ export const terrain = {
   fill: {
     heading: 'Auswahl füllen',
     open: {
-      ground: 'Mit Untergrund füllen…',
-      replace: 'Untergrund ersetzen…',
+      ground: 'Mit Boden füllen…',
+      replace: 'Boden ersetzen…',
       height: 'Höhe setzen…',
     },
-    groundTip: 'Legt einen Untergrund auf jedes Feld der Auswahl, nie darüber hinaus',
-    replaceTip:
-      'Ersetzt einen Untergrund durch einen anderen in der Auswahl, ohne Auswahl auf der ganzen Karte',
+    groundTip: 'Legt einen Boden auf jedes Feld der Auswahl, nie darüber hinaus',
+    replaceTip: 'Ersetzt einen Boden durch einen anderen in der Auswahl, ohne Auswahl auf der ganzen Karte',
     heightTip: 'Setzt eine Höhe auf jedes Feld der Auswahl, auch auf Wasser',
     titles: {
-      ground: 'Mit Untergrund füllen',
-      replace: 'Untergrund ersetzen',
-      replaceWholeMap: 'Untergrund auf der ganzen Karte ersetzen',
+      ground: 'Mit Boden füllen',
+      replace: 'Boden ersetzen',
+      replaceWholeMap: 'Boden auf der ganzen Karte ersetzen',
       height: 'Höhe setzen',
     },
     selection: 'Auswahl: {columns} x {rows} Felder.',
     wholeMap: 'Nichts ist ausgewählt, also die ganze Karte: {width} x {height} Felder.',
-    edge: 'Nur die Felder der Auswahl ändern sich, nichts darüber hinaus. Ein Dreieck an ihrem Rand, zwischen einem gewählten Feld und dem Feld daneben, zeigt einen der beiden Untergründe und kann so den Untergrund des Nachbarn behalten.',
-    from: 'Diesen Untergrund ersetzen',
-    to: 'durch diesen Untergrund',
+    edge: 'Nur die Felder der Auswahl ändern sich, nichts darüber hinaus. Ein Dreieck an ihrem Rand, zwischen einem gewählten Feld und dem Feld daneben, zeigt einen der beiden Böden und kann so den Boden des Nachbarn behalten.',
+    from: 'Diesen Boden ersetzen',
+    to: 'durch diesen Boden',
     held: '{ground}: {count}',
     heightRange: 'Eine Höhe von {min} bis {max}',
     water: 'Wasser bleibt Wasser und bekommt diese Höhe wie Land.',
@@ -437,8 +435,8 @@ export const terrain = {
       many: '{count} Felder ändern sich.',
     },
     nothing: {
-      ground: 'Nichts würde sich ändern: Die ganze Auswahl hat schon diesen Untergrund.',
-      replace: 'Nichts würde sich ändern: Wähle einen anderen Untergrund als den, den du ersetzt.',
+      ground: 'Nichts würde sich ändern: Die ganze Auswahl hat schon diesen Boden.',
+      replace: 'Nichts würde sich ändern: Wähle einen anderen Boden als den, den du ersetzt.',
       height: 'Nichts würde sich ändern: Die ganze Auswahl hat schon diese Höhe.',
     },
     confirm: {
@@ -454,9 +452,9 @@ export const terrain = {
     failed: 'Ein Fehler hat das Füllen abgebrochen: Die Karte ist wie vorher.',
     protectTip: 'Das Füllen lässt von Hand korrigierte Felder aus: Ihre Übergänge und ihr Schatten bleiben',
     stranded: {
-      one: 'Auf Feldern, die sich ändern, steht {count} Einheit, die auf diesem Untergrund nicht stehen kann: Sie bleibt, wo sie ist.',
-      few: 'Auf Feldern, die sich ändern, stehen {count} Einheiten, die auf diesem Untergrund nicht stehen können: Sie bleiben, wo sie sind.',
-      many: 'Auf Feldern, die sich ändern, stehen {count} Einheiten, die auf diesem Untergrund nicht stehen können: Sie bleiben, wo sie sind.',
+      one: 'Auf Feldern, die sich ändern, steht {count} Einheit, die auf diesem Boden nicht stehen kann: Sie bleibt, wo sie ist.',
+      few: 'Auf Feldern, die sich ändern, stehen {count} Einheiten, die auf diesem Boden nicht stehen können: Sie bleiben, wo sie sind.',
+      many: 'Auf Feldern, die sich ändern, stehen {count} Einheiten, die auf diesem Boden nicht stehen können: Sie bleiben, wo sie sind.',
     },
     strandedChecked: {
       one: '„Prüfung“ führt sie auf.',
@@ -502,7 +500,7 @@ export const terrain = {
       south: '{amount} unten',
     },
     joiner: ', ',
-    newCells: 'Neue Felder erhalten Untergrund, Höhe und Tönung des nächsten Feldes am Kartenrand.',
+    newCells: 'Neue Felder erhalten Boden, Höhe und Tönung des nächsten Feldes am Kartenrand.',
     rowPairs:
       'Oben kommen und gehen Zeilen paarweise, weil jede zweite Zeile um ein halbes Feld versetzt liegt: Eine Zeile wandert nach unten.',
     lost: 'Beim Abschneiden verschwindet:',
@@ -604,7 +602,7 @@ export const terrain = {
       'Die Karte ließ sich in der neuen Größe nicht aufbauen, darum wurde die Größenänderung rückgängig gemacht.',
   },
   steps: {
-    ground: 'Malen von Untergrund ({ground})',
+    ground: 'Malen von Boden ({ground})',
     water: 'Malen von Wasser ({water})',
     raise: 'Anheben des Geländes',
     lower: 'Absenken des Geländes',
@@ -618,7 +616,7 @@ export const terrain = {
     weatherAdded: 'Wettergebiet ({kind})',
     weatherChanged: 'Ändern eines Wettergebiets',
     weatherRemoved: 'Entfernen eines Wettergebiets',
-    fixTransition: 'Wahl eines Übergangs der Untergründe',
+    fixTransition: 'Wahl eines Übergangs der Böden',
     fixStored: 'Rückkehr zum Aussehen des Feldes bei der Wahl',
     fixShade: 'Ändern des Hangschattens',
     fixRestore: 'automatische Wahl eines Feldes',
@@ -626,8 +624,8 @@ export const terrain = {
     regionPasted: 'Einfügen eines Ausschnitts ({columns} x {rows})',
     regionMoved: 'Verschieben eines Ausschnitts ({columns} x {rows})',
     regionCut: 'Ausschneiden ({columns} x {rows})',
-    fillGround: 'Füllen mit Untergrund ({ground})',
-    replaceGround: 'Ersetzen von Untergrund ({from} durch {to})',
+    fillGround: 'Füllen mit Boden ({ground})',
+    replaceGround: 'Ersetzen von Boden ({from} durch {to})',
     fillHeight: 'Setzen der Höhe der Auswahl ({height})',
   },
 } as const satisfies EditorMessages['terrain'];

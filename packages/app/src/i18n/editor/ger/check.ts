@@ -260,11 +260,11 @@ export const check = {
     },
     terrain: {
       unknownMaterial:
-        'Die Karte nennt den Untergrund „{name}“, den diese Spielversion nicht kennt: Der Editor wählt dafür keine Muster und Übergänge.',
+        'Die Karte nennt den Boden „{name}“, den diese Spielversion nicht kennt: Der Editor wählt dafür keine Muster und Übergänge.',
       unknownPattern:
-        'Die Karte nutzt das Untergrundmuster „{name}“, das diese Spielversion nicht kennt: Das Spiel zeigt diese Felder anders, und man läuft darüber wie über gewöhnliches Land.',
+        'Die Karte nutzt das Bodenmuster „{name}“, das diese Spielversion nicht kennt: Das Spiel zeigt diese Felder anders, und man läuft darüber wie über gewöhnliches Land.',
       unknownTransition:
-        'Die Karte nutzt den Untergrundübergang „{name}“, den diese Spielversion nicht kennt: Das Spiel zeichnet ihn nicht.',
+        'Die Karte nutzt den Bodenübergang „{name}“, den diese Spielversion nicht kennt: Das Spiel zeichnet ihn nicht.',
     },
     objects: {
       unknownObjectType:

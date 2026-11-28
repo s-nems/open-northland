@@ -121,7 +121,7 @@ export const shell = {
       later: 'Die Zahlen erscheinen ab Zoom {zoom} (jetzt {now}).',
     },
     amounts: {
-      name: 'Vorkommensmengen',
+      name: 'Rohstoffmengen',
       tip: 'Wie viel jedes Vorkommen enthält und wie viele Fische jeder Schwarm hat. Die Zahlen erscheinen ab Zoom {zoom}',
       later: 'Die Zahlen erscheinen ab Zoom {zoom} (jetzt {now}).',
     },
@@ -131,7 +131,7 @@ export const shell = {
       later: 'Die Zeichen erscheinen ab Zoom {zoom} (jetzt {now}).',
     },
     occupied: {
-      name: 'Belegte Hexfelder',
+      name: 'Belegung',
       tip: 'Die Hexfelder, die Objekte und Einheiten belegen. Sie erscheinen ab Zoom {zoom}',
       later: 'Die Umrisse erscheinen ab Zoom {zoom} (jetzt {now}).',
     },
@@ -141,12 +141,12 @@ export const shell = {
       later: 'Die Nummern erscheinen ab Zoom {zoom} (jetzt {now}).',
     },
     starts: {
-      name: 'Startumgebungen',
+      name: 'Startgebiete',
       tip: 'Ein gestrichelter Ring in der Farbe des Spielers um jeden Start, mit der Nummer des Spielers: das Land rund um den Start',
     },
     flat: {
-      name: 'Untergrundarten',
-      tip: 'Eine flache Ansicht: nur die Arten des Untergrunds, ohne Schatten und Tönung',
+      name: 'Bodenarten',
+      tip: 'Eine flache Ansicht: nur die Arten des Bodens, ohne Schatten und Tönung',
     },
     tints: {
       name: 'Tönungen',
@@ -161,7 +161,7 @@ export const shell = {
     grid: 'Hexgitter: Jede Wabe ist ein Hexfeld der Anzeige „Position“.',
     heights: 'Je heller, desto höher: von {low} bis {high}.',
     amounts: 'Zahl neben einem Vorkommen: wie viel es enthält',
-    flat: 'Der Untergrund in flachen Farben, ohne Schatten und Tönung.',
+    flat: 'Der Boden in flachen Farben, ohne Schatten und Tönung.',
     picked: 'Punkt: ein von Hand korrigiertes Feld',
     build: 'grün: Gehen und Bauen',
     walk: 'gelb mit Strich: nur Gehen, hier kann kein Gebäude stehen',

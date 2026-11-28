@@ -46,7 +46,7 @@ export const help = {
     },
     pick: {
       keys: 'Alt + Klick',
-      does: 'nimmt von der Karte, womit das Werkzeug malt: einen Untergrund, eine Höhe, eine Tönung oder eine Objektart',
+      does: 'nimmt von der Karte, womit das Werkzeug malt: einen Boden, eine Höhe, eine Tönung oder eine Objektart',
     },
     minimap: { keys: 'Klick auf die Minikarte, Ziehen darauf', does: 'bringt die Ansicht dorthin' },
     undo: {
@@ -72,7 +72,7 @@ export const help = {
       keys: 'Strg + Plus, Strg + Minus, Strg + 0',
       does: 'heranzoomen, herauszoomen, zurück auf 100%. Mit den Tasten hält der Zoom unterwegs immer bei 100% an',
     },
-    flat: { keys: 'V', does: 'die flache Ansicht „Untergrundarten“' },
+    flat: { keys: 'V', does: 'die flache Ansicht „Bodenarten“' },
     pane: {
       keys: 'M',
       does: 'Karte im breiten Layout zeigen oder ausblenden: in Regeln, in Texte und Dateien und neben den Tabellen in Spieler',
@@ -92,7 +92,7 @@ export const help = {
     'Eine Karte entsteht in sechs Arbeitsschritten, in der Reihenfolge der Reiter. Das Zeichen auf einem Reiter sagt, ob der Arbeitsschritt Hinweise hat oder das Spiel verhindert.',
   stages: {
     terrain:
-      'Untergrund, Wasser, Tönungen und Straßen malen. „Anheben“, „Absenken“, „Glätten“ und „Höhe setzen“ formen das Gelände, „Wettergebiet“ zeichnet das Wetter, mit dem die Karte beginnt; „Unebenheiten“ hebt und senkt das Gelände nach einem Muster, das du siehst und änderst: Das Muster legt die Form fest, und jeder Strich fügt es noch einmal hinzu. Ufer und Übergänge zwischen Untergründen entstehen von selbst; „Feld korrigieren“ ändert sie von Hand in einem Feld. „Auswählen“ nimmt ein Rechteck der Karte: kopieren, ausschneiden, verschieben (D) und einfügen, auch waagerecht (X) oder senkrecht (Y) gespiegelt, um 180° (O) oder um 90° (Umschalt + O) gedreht. Eine Vierteldrehung streckt die Form, weil das Raster der Karte nicht quadratisch ist, und schräge Mauern und Straßen zerfallen in Stücke: Die Leiste links sagt es vor dem Einfügen. Ein kopierter Teil bleibt, wenn du im selben Fenster eine andere Karte öffnest, und lässt sich dort einfügen; Einheiten, Mauern und Tore gehen an die Spieler mit denselben Nummern. „Größe“ in der unteren Leiste ändert die Größe der Karte. Unter den Knöpfen von „Auswählen“ füllst du die Auswahl mit einem Untergrund oder einer Höhe, und „Untergrund ersetzen…“ tauscht einen Untergrund gegen einen anderen in der Auswahl oder, ohne Auswahl, auf der ganzen Karte.',
+      'Boden, Wasser, Tönungen und Straßen malen. „Anheben“, „Absenken“, „Glätten“ und „Höhe setzen“ formen das Gelände, „Wettergebiet“ zeichnet das Wetter, mit dem die Karte beginnt; „Aufrauen“ hebt und senkt das Gelände nach einem Muster, das du siehst und änderst: Das Muster legt die Form fest, und jeder Strich fügt es noch einmal hinzu. Ufer und Übergänge zwischen Böden entstehen von selbst; „Feld korrigieren“ ändert sie von Hand in einem Feld. „Auswählen“ nimmt ein Rechteck der Karte: kopieren, ausschneiden, verschieben (D) und einfügen, auch waagerecht (X) oder senkrecht (Y) gespiegelt, um 180° (O) oder um 90° (Umschalt + O) gedreht. Eine Vierteldrehung streckt die Form, weil das Raster der Karte nicht quadratisch ist, und schräge Mauern und Straßen zerfallen in Stücke: Die Leiste links sagt es vor dem Einfügen. Ein kopierter Teil bleibt, wenn du im selben Fenster eine andere Karte öffnest, und lässt sich dort einfügen; Einheiten, Mauern und Tore gehen an die Spieler mit denselben Nummern. „Größe“ in der unteren Leiste ändert die Größe der Karte. Unter den Knöpfen von „Auswählen“ füllst du die Auswahl mit einem Boden oder einer Höhe, und „Boden ersetzen…“ tauscht einen Boden gegen einen anderen in der Auswahl oder, ohne Auswahl, auf der ganzen Karte.',
     objects:
       '„Streuen“ setzt mit einem Strich eine natürliche Gruppe: einen Wald, eine Lichtung, eine Erzader. „Setzen“ setzt ein Objekt pro Klick, auch Gebäude, Leute und Fahrzeuge der Spieler. „Auswählen“ wählt Objekte aus: ein Klick nimmt eines, Umschalt + Klick fügt hinzu oder nimmt heraus, und ein Rechteck nimmt alles, was es umfasst, von dem, was unter „Rechteck wählt“ eingestellt ist. Die Auswahl ziehst du an eine andere Stelle, kopierst und fügst sie ein, auch auf einer anderen Karte, oder entfernst sie. Ein Objekt zeigt seine Eigenschaften: Art, Besitzer, Stufe oder Beruf, Position, Gruppen und die Regeln, die es nutzen; mehrere zeigen eine Übersicht und einen gemeinsamen Besitzer. „Radierer“ nimmt Objekte unter dem Pinsel weg. „Auf der Karte finden…“ führt zu jedem Objekt einer Art.',
     players:
@@ -149,7 +149,7 @@ export const help = {
     title: 'Tipp',
     dismiss: 'Verstanden',
     terrain:
-      'Wähle links einen Untergrund aus der Palette und ziehe die Maus über die Karte. Ufer und Übergänge zwischen Untergründen entstehen von selbst.',
+      'Wähle links einen Boden aus der Palette und ziehe die Maus über die Karte. Ufer und Übergänge zwischen Böden entstehen von selbst.',
     objects: 'Wähle „Streuen“ und „Wald“ und ziehe dann über die Karte, wo die Bäume wachsen sollen.',
     players:
       'Jeder Spieler hat hier eine Zeile mit Name, Stamm und Farbe. „Start setzen“ oder „Auf der Karte versetzen“ und ein Klick auf die Karte setzen seinen Start, mit Gebäuden, Leuten und Vorräten.',

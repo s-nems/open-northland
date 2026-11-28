@@ -127,7 +127,7 @@ export const players = {
   skirmishTribe:
     'Der Raum lässt jeden Spieler mit einem anderen zivilisierten Stamm spielen, der Stamm ist hier also nur die Wahl, mit der der Raum beginnt.',
   controls: {
-    room: 'Der Raum entscheidet',
+    room: 'Raum wählt',
     closed: 'Geschlossen',
     details: {
       human: 'ein Mensch spielt ihn',
@@ -150,7 +150,7 @@ export const players = {
     number: 'Nummer des Spielers im Skript: {seat}. Farbe in der Lobby: {colour}.',
     numberClosed: 'Nummer des Spielers im Skript: {seat}. Farbe in der Lobby: {colour}. Geschlossen.',
     nameLabel: 'Name von Spieler {seat}',
-    namePlaceholder: '{colour} (ohne Namen)',
+    namePlaceholder: '{colour} (namenlos)',
     colourLabel: 'Farbe von Spieler {seat}',
     colourSwap: 'Spieler {seat} hat sie: Die Farben werden getauscht',
     tribeLabel: 'Stamm von Spieler {seat}',
@@ -329,7 +329,7 @@ export const players = {
     fixedColoursOn: 'Die Farbwahl im Raum ist gesperrt: Jeder Spieler behält die Farbe seiner Zeile.',
     fixedColoursOff:
       'Der Raum lässt die Spieler ihre Farben ändern. Eingeschaltet sperrt es die Wahl, und jeder Spieler behält die Farbe seiner Zeile.',
-    roomChoice: 'Der Raum entscheidet',
+    roomChoice: 'Raum wählt',
     oreNote: 'Der Raum öffnet die Karte mit diesem Wert und kann ihn ändern.',
     others:
       'Jede andere Einstellung („{map}“, „{fog}“, „{progression}“ und die übrigen) wählt der Raum; die Karte kann keine davon sperren.',
@@ -353,10 +353,10 @@ export const players = {
       water: 'Wasser',
       taken: 'zu nah an: {thing}',
       takenUnknown: 'diese Stelle ist belegt',
-      ground: 'Untergrund, auf dem sich nicht bauen lässt',
+      ground: 'Boden, auf dem sich nicht bauen lässt',
       takenOwned: 'zu nah an: {thing}, {player}',
-      groundWalls: 'unter den Mauern des Hauptquartiers ist Untergrund, auf dem sich nicht bauen lässt',
-      groundMargin: 'der Rand um das Hauptquartier reicht auf Untergrund, auf dem sich nicht bauen lässt',
+      groundWalls: 'unter den Mauern des Hauptquartiers ist Boden, auf dem sich nicht bauen lässt',
+      groundMargin: 'der Rand um das Hauptquartier reicht auf Boden, auf dem sich nicht bauen lässt',
       stand: 'hier kann niemand stehen',
       gap: 'zu nah am Start von {player}: weniger als {gap} Hexfelder',
     },
