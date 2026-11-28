@@ -107,7 +107,7 @@ export function scatterRefusalText(
 }
 
 /**
- * The brush of „Postaw” (UI.md "Options"): under the pointer its outline with what one click sows about, or
+ * The brush of „Postaw”: under the pointer its outline with what one click sows about, or
  * why it sows nothing; a drag sows under the brush, its things shown as ghosts with their count at the
  * pointer, and the release writes them as one undo step. Esc and the right button take the stroke back
  * and sow nothing. Each stroke draws from a seed of its own.

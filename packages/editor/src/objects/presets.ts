@@ -1,7 +1,7 @@
 import type { LandscapeKind, ObjectCategory } from './landscape.js';
 
 /**
- * The presets of the brush of „Postaw” (UI.md "Catalogue"): what one stroke sows and where each part
+ * The presets of the brush of „Postaw”: what one stroke sows and where each part
  * grows, and the sowing of one kind alone. Every
  * number and list here is an editor design value; each says what it rests on. The shares and spacings
  * were measured on the 107 maps of the data pack: where an object's node lies (the materials of the

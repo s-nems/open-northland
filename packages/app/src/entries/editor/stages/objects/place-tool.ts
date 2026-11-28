@@ -120,7 +120,7 @@ export interface PlaceTool {
 }
 
 /**
- * „Postaw” placing singly (UI.md "Tools"): each click places one object of the chosen kind, level and
+ * „Postaw” placing singly: each click places one object of the chosen kind, level and
  * owner on the node under the pointer as one undo step and the tool stays armed; a spot the placement
  * refuses, off the map too, shows the ghost with a cross and the reason, naming what stands there, which
  * also replaces the left button's hint, and a click there places nothing and says why. Alt + click takes

@@ -48,7 +48,7 @@ function inputNode(input: HintInput, words: EditorMessages['shell']['mouse']): H
 }
 
 /**
- * The status bar's line of what the mouse does now (UI.md "Mouse"): the tool armed with the way back to
+ * The status bar's line of what the mouse does now: the tool armed with the way back to
  * the pointer, the left button's hint, then the keys of the stage's tool, then the hints that hold
  * whatever the stage. The status bar decides which of them fit.
  */

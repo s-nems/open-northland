@@ -15,7 +15,7 @@ import { createScatterOptions } from './scatter-options.js';
 import { createScatterTool } from './scatter-tool.js';
 import type { ObjectsContent } from './stage.js';
 
-/** „Rozmiar pędzla” of „Postaw” brushing as the stage opens (UI.md "Tools"). An editor design value. */
+/** „Rozmiar pędzla” of „Postaw” brushing as the stage opens. An editor design value. */
 const SCATTER_SIZE = 7;
 
 export interface ScatterBlockDeps {
@@ -60,7 +60,7 @@ export interface ScatterBlock {
 }
 
 /**
- * The brush of „Postaw” (UI.md "Options"): the brush, the density, the two switches and „Skład”, all kept
+ * The brush of „Postaw”: the brush, the density, the two switches and „Skład”, all kept
  * for the session, and the strokes on the map.
  */
 export function createScatterBlock(deps: ScatterBlockDeps): ScatterBlock {

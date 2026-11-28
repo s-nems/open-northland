@@ -1,4 +1,4 @@
-/** The Terrain stage's tools this grid shows, in the order of their groups (UI.md "Teren"): the pointer
+/** The Terrain stage's tools this grid shows, in the order of their groups: the pointer
  *  first, which paints nothing. */
 export const TOOL_IDS = [
   'pointer',

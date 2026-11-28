@@ -20,7 +20,7 @@ export interface ScatterOptionsPanel {
 }
 
 /**
- * The options of „Postaw” brushing (UI.md "Options"): „Rozmiar pędzla”, „Gęstość” with its word, „Tylko
+ * The options of „Postaw” brushing: „Rozmiar pędzla”, „Gęstość” with its word, „Tylko
  * tam, gdzie to rośnie” for what is known to grow somewhere, „Różny wiek” for plants that grow in stages,
  * „Skład” for a preset of several parts, at least one of which stays on.
  */

@@ -17,7 +17,7 @@ export interface ToolGrid {
 }
 
 /**
- * The stage's tools (UI.md "Teren"): the pointer first, across the grid, then tiles six to a row under the
+ * The stage's tools: the pointer first, across the grid, then tiles six to a row under the
  * names of their groups, one tab stop walked with the arrows, Home and End.
  */
 export function createToolGrid(words: EditorMessages['terrain'], onPick: (tool: ToolId) => void): ToolGrid {

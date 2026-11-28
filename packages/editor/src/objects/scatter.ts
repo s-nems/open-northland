@@ -349,7 +349,7 @@ function spacingPx(sowing: HerdSowing | ShoalSowing, options: ScatterOptions): n
 }
 
 /**
- * Begin a stroke of `sowing` on `scope` (UI.md "Options"): each stamp sows the nodes of the brush it covers
+ * Begin a stroke of `sowing` on `scope`: each stamp sows the nodes of the brush it covers
  * for the first time in the stroke, each at most one thing and never where something stands. A sowing of
  * landscape objects takes a free node with a chance of its share at the density, thinning out towards the
  * outline and gathered by a clump pattern the stroke's seed lays; with „Tylko tam, gdzie to rośnie” only

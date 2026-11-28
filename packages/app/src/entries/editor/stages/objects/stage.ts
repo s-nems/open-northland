@@ -65,7 +65,7 @@ import type { Thing } from './select/hit.js';
 import { familyVariants, presetVariantsAt } from './variants.js';
 import './objects.css';
 
-/** The stage's tools (UI.md "Tools"), in their order, with their letters: the pointer first, which
+/** The stage's tools, in their order, with their letters: the pointer first, which
  *  selects. */
 const TOOLS = [
   { id: 'pointer', key: 'Q' },
@@ -185,7 +185,7 @@ export interface ObjectsStage {
 }
 
 /**
- * The Obiekty stage (UI.md "Obiekty"): the pointer, which selects, „Postaw” and „Gumka”; for „Postaw” the
+ * The Obiekty stage: the pointer, which selects, „Postaw” and „Gumka”; for „Postaw” the
  * catalogue of the presets and the content's kinds, how it places them, singly or with the brush, and
  * the options of the choice, and for „Gumka” what it takes off and its width. Choosing a single kind
  * places singly, a preset brushes; P and B switch. What the author chooses lives for the session; every

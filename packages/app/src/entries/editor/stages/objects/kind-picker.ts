@@ -31,7 +31,7 @@ export function choiceCategory(choice: PlaceChoice): ObjectCategory {
 }
 
 /**
- * How „Postaw” lists what it places (UI.md "Catalogue"): a chip for every category; a category's presets
+ * How „Postaw” lists what it places: a chip for every category; a category's presets
  * under „Mieszanki” before its single kinds, „Inne” and „Budynki i ludzie” under their headings; each
  * tile's look. A chip leads to the first entry that keeps the way of placing `brushing` says: a preset
  * while the brush is chosen, else a single kind.
