@@ -96,3 +96,14 @@
 .catalogue__open[hidden] {
   display: none;
 }
+
+.catalogue-installed__kept {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: calc(var(--u) * 10);
+}
+
+.catalogue-installed__kept[hidden] {
+  display: none;
+}

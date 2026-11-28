@@ -18,6 +18,7 @@ import {
 import { errorText } from '../../../diag/error-text.js';
 import { bcp47Tag, compareLabels, formatMessage, messages, pluralForm } from '../../../i18n/index.js';
 import { runningGame, type VersionGap } from '../../../update/outdated.js';
+import { desktopMaps } from '../../../view/platform/desktop-bridge.js';
 import { type MenuConfirmCopy, menuConfirm } from '../confirm.js';
 import { node } from '../dom.js';
 import { refusedReason } from '../map-select/card.js';
@@ -467,8 +468,13 @@ export function catalogueView(options: CatalogueViewOptions): CatalogueView {
     storageState = 'loading';
     refreshAll();
     try {
-      const [records, sources] = await Promise.all([store?.list() ?? [], store?.sources() ?? []]);
+      const [records, sources, unreadable] = await Promise.all([
+        store?.list() ?? [],
+        store?.sources() ?? [],
+        desktopMaps()?.unreadableCopies() ?? 0,
+      ]);
       if (scope.signal.aborted || read !== installedRead) return;
+      installedView.showUnreadable(unreadable);
       // A map in the editor's bin is removed for the game.
       installed = records.filter((record) => !inBin(record));
       localSources = sources;

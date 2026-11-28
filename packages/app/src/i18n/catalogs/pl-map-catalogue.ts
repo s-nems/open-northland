@@ -198,6 +198,12 @@ export const plMapCatalogue = {
     savedOn: 'Zapisana {date}',
     notListed: 'Nie ma jej już w katalogu',
     fromEditor: 'Z edytora',
+    unreadable: {
+      one: 'Nie udało się odczytać {count} zaimportowanej kopii. Została na dysku.',
+      few: 'Nie udało się odczytać {count} zaimportowanych kopii. Zostały na dysku.',
+      many: 'Nie udało się odczytać {count} zaimportowanych kopii. Zostały na dysku.',
+    },
+    showUnreadable: 'Pokaż folder',
     openInEditor: 'Otwórz w edytorze',
     openInEditorTip: 'Mapy z edytora zmieniasz i usuwasz w edytorze, w „Moich mapach”.',
   },

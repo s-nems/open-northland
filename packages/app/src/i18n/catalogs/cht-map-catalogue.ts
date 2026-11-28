@@ -193,6 +193,12 @@ export const chtMapCatalogue = {
     savedOn: '儲存於 {date}',
     notListed: '已不在地圖庫中',
     fromEditor: '來自編輯器',
+    unreadable: {
+      one: '無法讀取 {count} 個匯入的副本。它們仍保留在磁碟上。',
+      few: '無法讀取 {count} 個匯入的副本。它們仍保留在磁碟上。',
+      many: '無法讀取 {count} 個匯入的副本。它們仍保留在磁碟上。',
+    },
+    showUnreadable: '顯示資料夾',
     openInEditor: '在編輯器中開啟',
     openInEditorTip: '編輯器的地圖在編輯器的「我的地圖」中變更和刪除。',
   },

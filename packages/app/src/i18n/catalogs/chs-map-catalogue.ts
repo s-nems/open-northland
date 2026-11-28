@@ -193,6 +193,12 @@ export const chsMapCatalogue = {
     savedOn: '保存于 {date}',
     notListed: '已不在地图库中',
     fromEditor: '来自编辑器',
+    unreadable: {
+      one: '无法读取 {count} 个导入的副本。它们仍保留在磁盘上。',
+      few: '无法读取 {count} 个导入的副本。它们仍保留在磁盘上。',
+      many: '无法读取 {count} 个导入的副本。它们仍保留在磁盘上。',
+    },
+    showUnreadable: '显示文件夹',
     openInEditor: '在编辑器中打开',
     openInEditorTip: '编辑器的地图在编辑器的“我的地图”中更改和删除。',
   },

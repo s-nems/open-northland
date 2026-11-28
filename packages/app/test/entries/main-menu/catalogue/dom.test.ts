@@ -273,6 +273,26 @@ it('offers a kept source whose maps are not converted for this build to load aga
   expect(rebuild).toHaveBeenCalledWith('user-pack');
 });
 
+it("names the player's files the shell keeps unread and asks the shell to show their folder", () => {
+  const shown = vi.fn(async () => {});
+  vi.stubGlobal('desktop', { maps: { showUnreadableCopies: shown } });
+  try {
+    const pane = installedPane(ctx, { pick: vi.fn(), rebuild: vi.fn() });
+    const text = messages().mapCatalogue.installedView;
+    const kept = pane.root.querySelector<HTMLElement>('.catalogue-installed__kept');
+    expect(kept?.hidden).toBe(true);
+    pane.showUnreadable(2);
+    expect(kept?.hidden).toBe(false);
+    expect(kept?.textContent).toContain(formatMessage(text.unreadable.few, { count: 2 }));
+    kept?.querySelector('button')?.click();
+    expect(shown).toHaveBeenCalledWith();
+    pane.showUnreadable(0);
+    expect(kept?.hidden).toBe(true);
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+
 it('hides campaign-only imports even without a campaign slot', () => {
   const map = importedMap(1);
   const pane = installedPane(ctx, { pick: vi.fn(), rebuild: vi.fn() });

@@ -214,6 +214,12 @@ export const itMapCatalogue = {
     savedOn: 'Salvata il {date}',
     notListed: 'Non più presente nel catalogo',
     fromEditor: "Dall'editor",
+    unreadable: {
+      one: 'Impossibile leggere {count} copia importata. È rimasta sul disco.',
+      few: 'Impossibile leggere {count} copie importate. Sono rimaste sul disco.',
+      many: 'Impossibile leggere {count} copie importate. Sono rimaste sul disco.',
+    },
+    showUnreadable: 'Mostra cartella',
     openInEditor: "Apri nell'editor",
     openInEditorTip: "Le mappe dell'editor si cambiano e si eliminano nell'editor, in «Le mie mappe».",
   },

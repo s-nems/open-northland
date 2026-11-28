@@ -130,13 +130,32 @@ export function installedPane(ctx: CatalogueContext, local: InstalledActions) {
   const head = node('div', 'catalogue-installed__head');
   const heading = node('h2');
   const summary = node('p', 'catalogue-installed__summary');
-  head.append(heading, summary);
+  // The shell keeps folders of the player's files it cannot read, and opens their folder on request.
+  const kept = node('div', 'catalogue-installed__kept');
+  const keptLine = node('p', 'catalogue-installed__summary');
+  const reveal = node('button', 'main-menu__ghost', text.showUnreadable);
+  reveal.type = 'button';
+  reveal.addEventListener(
+    'click',
+    () =>
+      void desktopMaps()
+        ?.showUnreadableCopies()
+        .catch(() => undefined),
+  );
+  kept.append(keptLine, reveal);
+  kept.hidden = true;
+  head.append(heading, summary, kept);
   const scroll = node('div', 'main-menu__map-scroll catalogue-installed__scroll');
   const list = node('div', 'catalogue-installed__list');
   scroll.append(list);
   root.append(head, scroll);
   return {
     root,
+    /** Shows the line about the player's files the shell keeps unread, while there are any. */
+    showUnreadable(count: number): void {
+      kept.hidden = count === 0;
+      keptLine.textContent = formatMessage(pluralForm(count, text.unreadable, bcp47Tag()), { count });
+    },
     paint(groups: readonly InstalledGroup[], selectedId: string | null): void {
       const rows = installedMapRows(groups);
       heading.textContent = formatMessage(catalogue.tabs.installed, { count: rows.length });

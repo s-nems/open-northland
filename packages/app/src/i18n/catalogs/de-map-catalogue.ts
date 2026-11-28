@@ -198,6 +198,12 @@ export const deMapCatalogue = {
     savedOn: 'Gespeichert am {date}',
     notListed: 'Nicht mehr im Katalog',
     fromEditor: 'Aus dem Editor',
+    unreadable: {
+      one: '{count} importierte Kopie konnte nicht gelesen werden. Sie liegt weiter auf dem Datenträger.',
+      few: '{count} importierte Kopien konnten nicht gelesen werden. Sie liegen weiter auf dem Datenträger.',
+      many: '{count} importierte Kopien konnten nicht gelesen werden. Sie liegen weiter auf dem Datenträger.',
+    },
+    showUnreadable: 'Ordner anzeigen',
     openInEditor: 'Im Editor öffnen',
     openInEditorTip: 'Karten aus dem Editor änderst und entfernst du im Editor, unter „Meine Karten“.',
   },

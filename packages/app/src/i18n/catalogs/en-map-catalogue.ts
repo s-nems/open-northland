@@ -196,6 +196,12 @@ export const enMapCatalogue = {
     savedOn: 'Saved {date}',
     notListed: 'No longer listed in the catalogue',
     fromEditor: 'From the editor',
+    unreadable: {
+      one: '{count} imported copy could not be read. It is still on disk.',
+      few: '{count} imported copies could not be read. They are still on disk.',
+      many: '{count} imported copies could not be read. They are still on disk.',
+    },
+    showUnreadable: 'Show folder',
     openInEditor: 'Open in the editor',
     openInEditorTip: "You change and remove the editor's maps in the editor, in “My maps”.",
   },
