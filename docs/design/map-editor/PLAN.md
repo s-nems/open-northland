@@ -398,7 +398,7 @@ make two packages unsafe to run at the same time. Only the integrator edits the 
 | M9-04 | Sub-maps in the editor | medium | M9-01, M6-04, M8-05, M1-07b | - | no | done |
 | M9-05 | Original-format maps from disk | medium | M9-02, M8-05, M1-08, M7-03 | M8-05 („Wczytaj z pliku”) | no | done |
 | M10-01 | Rules fingerprint in saves | small | M1-07b | `sim/src/save` | no | done |
-| M10-02 | Translation review | medium | every package that adds strings | i18n | no | todo |
+| M10-02 | Translation review | medium | every package that adds strings | i18n | no | done |
 | M10-03 | Editor help pages | small | M9-03 | - | no | done |
 | M10-04 | Performance pass | medium | M3-03, M9-01, M6-03a | - | no | todo |
 | M10-05 | Contracts and docs | small | every package except M10-06 | AGENTS files | no | done |
@@ -478,11 +478,6 @@ Goal: the first fixture of the migration chain and the contract text that goes w
   (`entries/editor/save/serve.ts`); without it the game cannot list the copy as a draft.
 
 ## M10 Polish and merge preparation
-
-#### M10-02 Translation review (medium)
-Goal: every editor string and sentence template reviewed in German, Russian, Italian and both Chinese
-scripts, in long-language layouts.
-- Verify: preview in each language at 1366 x 768; `npm run build` typechecks every catalogue.
 
 #### M10-04 Performance pass (medium)
 Goal: every row of "Measuring" measured with `bench:editor` on 650 x 650 and 1000 x 1000, and fixed
