@@ -11,13 +11,13 @@ export const itRefusedMap = {
     tooLarge: 'La mappa è troppo grande perché il gioco la carichi.',
     missingFiles: 'Manca una parte dei file della mappa.',
     damaged: 'I file della mappa sono danneggiati.',
-    tooManySubMaps: 'La mappa ha più mappe secondarie di quante il gioco ne carichi ({max}).',
+    tooManySubMaps: 'La mappa ha più sottomappe di quante il gioco ne carichi ({max}).',
     newer: 'Creata con la versione {release}. Aggiorna il gioco per giocarci.',
     newerUnnamed: 'Creata con una versione più recente del gioco. Aggiorna il gioco per giocarci.',
     emptyField: 'Nelle regole della mappa è rimasto un campo da compilare.',
     dangling: 'La mappa rimanda a qualcosa che non contiene più.',
-    subMapStartsItself: 'Una mappa secondaria avvia se stessa.',
-    subMapCycle: 'Le mappe secondarie si avviano a vicenda senza fine.',
+    subMapStartsItself: 'Una sottomappa avvia se stessa.',
+    subMapCycle: 'Le sottomappe si avviano a vicenda senza fine.',
     missingNames: {
       tribe: {
         one: 'La mappa usa una tribù che questa versione del gioco non ha: {names}.',

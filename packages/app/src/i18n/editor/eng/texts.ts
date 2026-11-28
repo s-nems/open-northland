@@ -525,7 +525,11 @@ export const texts = {
     player: 'Player {seat}',
     group: 'Group "{label}"',
     groupNumber: 'Group no. {number}',
-    addons: { siege: 'Add-ons: Siege', gearSchedule: 'Add-ons: Gear over time', heroes: 'Add-ons: Heroes' },
+    addons: {
+      siege: 'Add-ons: Siege',
+      gearSchedule: 'Add-ons: Gear deliveries over time',
+      heroes: 'Add-ons: Heroes',
+    },
     page: 'Briefing "{label}"',
     map: 'Map',
     subMap: 'Sub-map "{title}"',

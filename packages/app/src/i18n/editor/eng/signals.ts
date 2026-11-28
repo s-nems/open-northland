@@ -21,7 +21,7 @@ export const signals = {
   tributeLead:
     'The paying player sees the tribute in the diplomacy window as a demand for goods and can pay it. Paying alone changes nothing: something happens only in a rule that waits for the condition "tribute is paid".',
   signalLead:
-    'A signal is a sign for the computer of a player. When a rule sends it with the effect "send signal", the condition of that computer plan that waits for this number holds, and the computer does what the plan ties to it.',
+    'A signal is a sign for the computer of a player. When a rule sends it with the action "send signal", the condition of that computer plan that waits for this number holds, and the computer does what the plan ties to it.',
   usedBy: 'Rules that use it',
   tributeRoles: {
     opens: 'Open it',
@@ -35,7 +35,7 @@ export const signals = {
   unpaid: 'No rule waits for the payment, so paying changes nothing.',
   addPaidRule: 'Add a rule that waits for the payment',
   paidRuleName: 'After tribute {name} is paid',
-  unsent: 'No rule sends this signal: the effect "send signal" in a rule sends it.',
+  unsent: 'No rule sends this signal: the action "send signal" in a rule sends it.',
   addSendingRule: 'Add a rule that sends it',
   sendingRuleName: 'Send signal {name}',
   neverOpened: 'No rule opens this tribute, so the player never sees it and "is paid" never holds.',

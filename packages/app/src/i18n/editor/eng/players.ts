@@ -105,7 +105,7 @@ export const players = {
     note: 'One click makes the players in lobby colours. You can change how many later.',
     skirmish: 'In a skirmish the room decides who plays which player, and with which tribe.',
     scenario:
-      'In a scenario the first player gets the control „{human}” and the others „{computer}”. You can change that in the list.',
+      'In a scenario the first player gets the control “{human}” and the others “{computer}”. You can change that in the list.',
   },
   add: 'Add player',
   addFull: 'A map holds at most 16 players, numbers 0 to 15.',
@@ -116,7 +116,7 @@ export const players = {
     ),
     unloadable: 'A player without any unit blocks play: the game does not load such a map yet.',
     started: 'Every player a person may take has somewhere to start.',
-    noPerson: 'No player has the control „{human}”: a scenario needs one.',
+    noPerson: 'No player has the control “{human}”: a scenario needs one.',
     inGame: counted(
       'In the match: {count} player, {closed} closed.',
       'In the match: {count} players, {closed} closed.',
@@ -130,19 +130,19 @@ export const players = {
     closed: 'Closed',
     details: {
       human: 'a person plays it',
-      computer: "lobby: „{mapAi}”, the game's computer plays it",
-      mapAi: "lobby: „{mapAi}”, the computer plays it by the map's plan",
+      computer: "lobby: “{mapAi}”, the game's computer plays it",
+      mapAi: "lobby: “{mapAi}”, the computer plays it by the map's plan",
       room: 'a person or the computer, as the room decides',
       closed: 'not in the match or the lobby',
     },
     says: {
       human: 'A person plays this player: in the lobby it is the seat a player takes.',
       computer:
-        "No person can take this player. The game's computer plays it, and the lobby shows it as „{mapAi}”.",
+        "No person can take this player. The game's computer plays it, and the lobby shows it as “{mapAi}”.",
       mapAi:
-        "No person can take this player. The computer plays it by the map's plan, and the lobby shows it as „{mapAi}”.",
-      room: 'A person can take this player. When nobody does, „{computer}” plays it, and the room can also choose „{absent}”.',
-      idle: 'No person can take this player and the computer does not play it: the lobby shows it as „{idle}”.',
+        "No person can take this player. The computer plays it by the map's plan, and the lobby shows it as “{mapAi}”.",
+      room: 'A person can take this player. When nobody does, “{computer}” plays it, and the room can also choose “{absent}”.',
+      idle: 'No person can take this player and the computer does not play it: the lobby shows it as “{idle}”.',
     },
   },
   row: {
@@ -163,7 +163,7 @@ export const players = {
     monsterTip: 'A monster tribe of a converted map stays as the map has it.',
     closedLine: 'Closed: not in the match or the lobby.',
     closedHolds: ' On the map it has: {objects}. None of it is made, and the map does not show it.',
-    closedSkirmish: '„{closed}” turns the player off for good. For the room to decide, choose „{room}”.',
+    closedSkirmish: '“{closed}” turns the player off for good. For the room to decide, choose “{room}”.',
     blankName: 'Spaces alone are no name. Clear the field to name the player by its colour.',
     bansMoved: counted(
       '{count} map ban moved to the tribe {tribe}.',
@@ -184,10 +184,10 @@ export const players = {
   },
   toasts: {
     planRemoved:
-      '{player}: the computer plan was removed with the control „{computer}”. Undo brings it back.',
+      '{player}: the computer plan was removed with the control “{computer}”. Undo brings it back.',
     closed:
       '{player} is closed: not in the match or the lobby. What it owns left the map view but stays saved.',
-    demoted: '{player} now has the control „{control}”: a scenario has one person.',
+    demoted: '{player} now has the control “{control}”: a scenario has one person.',
     reopened: '{player} is back in the match: {control}.',
   },
   detail: {
@@ -227,7 +227,7 @@ export const players = {
     converted: 'from a converted map; the game shows this paper and does nothing with it',
     remove: 'Remove: {paper}',
     full: 'A player holds at most {max} papers.',
-    note: 'A paper puts up a finished building at once and for free. The player holds these papers from the start of the match, at most {max}. A room can switch papers off with its „{papers}” setting.',
+    note: 'A paper puts up a finished building at once and for free. The player holds these papers from the start of the match, at most {max}. A room can switch papers off with its “{papers}” setting.',
   },
   bans: {
     title: 'Map bans',
@@ -235,14 +235,14 @@ export const players = {
     kinds: { job: 'Professions', house: 'Buildings', good: 'Products' },
     otherTribe: '{name} [tribe: {tribe}]',
     remove: 'Lift the ban: {name}',
-    allowedRows: 'Rows „allowed” from the map, which forbid nothing: {count}',
+    allowedRows: 'Rows “allowed” from the map, which forbid nothing: {count}',
     add: 'Add a ban…',
-    note: "The player's people cannot learn a banned profession, it cannot put up a banned building and its workshops cannot make a banned product, until a rule lifts the ban („lift the map ban”).",
+    note: "The player's people cannot learn a banned profession, it cannot put up a banned building and its workshops cannot make a banned product, until a rule lifts the ban (“lift the map ban”).",
     noLifting: "No rule lifts this player's bans.",
     lifting: counted("{count} rule lifts this player's bans:", "{count} rules lift this player's bans:"),
     joiner: ', ',
     more: counted(' and {count} more', ' and {count} more'),
-    rule: '#{number} „{label}”',
+    rule: '#{number} “{label}”',
     ruleNumber: '#{number}',
   },
   offers: {
@@ -277,7 +277,7 @@ export const players = {
   teams: {
     title: 'Teams',
     note: 'Players of one team are friendly toward each other and win together.',
-    empty: 'Add players first, in „Players and starts”.',
+    empty: 'Add players first, in “Players and starts”.',
     closedTag: 'closed',
     closedNote: 'A closed player keeps its team and attitudes. They take effect when you open it.',
     attitudes: 'Attitudes',
@@ -295,7 +295,7 @@ export const players = {
     pair: '{a} and {b}',
     direction: '{from} toward {to}',
     bothWays: 'both ways',
-    bothWaysNote: 'As the rule action „set the attitude … both ways”.',
+    bothWaysNote: 'As the rule action “set the attitude … both ways”.',
     locks: {
       title: 'Locks of this pair',
       counted: 'Locks of this pair ({count})',
@@ -304,7 +304,7 @@ export const players = {
       hide: 'Hide this pair in the {diplomacy} window',
       hideDetails: 'No attitude buttons',
       notes: {
-        notChangeable: 'The {diplomacy} window says „{blocked}”; a rule can still change the attitude.',
+        notChangeable: 'The {diplomacy} window says “{blocked}”; a rule can still change the attitude.',
         hide: 'The two players do not see each other in the {diplomacy} window.',
         hideDetails: 'The {diplomacy} window shows the pair without the buttons that change the attitude.',
       },
@@ -322,7 +322,7 @@ export const players = {
     roomChoice: 'The room decides',
     oreNote: 'The room opens with this value and may change it.',
     others:
-      'The room chooses every other setting („{map}”, „{fog}”, „{progression}” and the rest); the map cannot lock any of them.',
+      'The room chooses every other setting (“{map}”, “{fog}”, “{progression}” and the rest); the map cannot lock any of them.',
   },
   /** Undo steps, in words that complete "Undo: …". */
   placing: {

@@ -388,7 +388,7 @@ export const rules = {
     goalMissing:
       'Without a text the player does not see this objective: the mission book leaves out a rule that has none.',
     goalEmphasis:
-      "The text starts with „@”: the game prints it without the sign, in the mission book's emphasis colour.",
+      "The text starts with “@”: the game prints it without the sign, in the mission book's emphasis colour.",
     goalEmptied:
       'The player sees no objective from this rule any more. The text and its translations are now under “Unused” in Texts.',
     otherLanguages: 'Other languages are written in Texts.',
