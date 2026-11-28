@@ -26,7 +26,7 @@ export const places = {
   about: 'Il nome lo vede solo l’autore: è così che le frasi delle regole chiamano questo luogo.',
   leads: {
     point:
-      'Un punto è un nodo della mappa. Una regola vi mette persone, edifici o forzieri, vi manda persone o vi sposta la vista del giocatore.',
+      'Un punto è un nodo della mappa. Una regola vi mette persone, edifici o casse, vi manda persone o vi sposta la vista del giocatore.',
     area: 'Un’area è un centro e un raggio: ogni esagono non più lontano dal centro del raggio, bordo compreso. Una regola controlla chi vi si trova, oppure la scopre.',
     square:
       'Un quadrato è un centro e un mezzo lato: tanti nodi dal centro in ogni direzione. Una regola vi cambia il tempo atmosferico.',

@@ -395,7 +395,7 @@ export const players = {
     needsStart:
       'Persone, edifici e scorte di una partenza stanno attorno al suo quartier generale, quindi prima posiziona la partenza.',
     people: 'Persone',
-    addPerson: 'Aggiungi un mestiere…',
+    addPerson: 'Aggiungi una professione…',
     buildings: 'Edifici',
     addBuilding: 'Aggiungi un edificio…',
     middle: 'al centro della partenza',
