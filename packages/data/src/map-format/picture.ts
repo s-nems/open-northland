@@ -6,6 +6,8 @@ export interface PictureSides {
   readonly height: number;
 }
 
+/** The bytes every PNG opens with (PNG specification, "PNG signature"). */
+export const PNG_SIGNATURE: readonly number[] = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
 /** A PNG's first chunk is its header (PNG specification, "IHDR Image header"): after the signature,
  *  the chunk's length, 13, and its type, then the width and height as big-endian 32-bit numbers. */
 const PNG_IHDR_LENGTH_AT = 8;
@@ -69,9 +71,10 @@ function holdsAscii(bytes: Uint8Array, at: number, text: string): boolean {
 
 const viewOf = (bytes: Uint8Array) => new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
 
-/** The sides in px a PNG's header chunk gives, or null when `bytes` do not open with one. */
+/** The sides in px a PNG's header chunk gives, or null when `bytes` do not open with the signature
+ *  and that chunk. */
 function pngSides(bytes: Uint8Array): PictureSides | null {
-  if (bytes.length < PNG_IHDR_END) return null;
+  if (bytes.length < PNG_IHDR_END || !PNG_SIGNATURE.every((byte, at) => bytes[at] === byte)) return null;
   const view = viewOf(bytes);
   if (
     !holdsAscii(bytes, PNG_IHDR_TYPE_AT, PNG_IHDR_TYPE) ||

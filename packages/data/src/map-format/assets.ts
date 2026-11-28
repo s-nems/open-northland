@@ -2,6 +2,7 @@ import { sha256 } from '@noble/hashes/sha2.js';
 import { bytesToHex } from '@noble/hashes/utils.js';
 import { z } from 'zod';
 import { ASSET_ID_HEX_DIGITS, AssetId } from './ids.js';
+import { PNG_SIGNATURE } from './picture.js';
 
 const MIB = 1024 * 1024;
 const MAX_PICTURE_BYTES = 2 * MIB;
@@ -104,7 +105,7 @@ const ASSET_SIGNATURES: readonly (readonly [
   Asset['type'],
   readonly (readonly [number, readonly number[]])[],
 ])[] = [
-  ['image/png', [[0, [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]]]],
+  ['image/png', [[0, PNG_SIGNATURE]]],
   [
     'image/webp',
     [

@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { BriefingDocument, uniqueLabel } from '../../src/map-format/briefing.js';
+import {
+  BriefingDocument,
+  convertedPictureAsset,
+  convertedPictureFile,
+  uniqueLabel,
+} from '../../src/map-format/briefing.js';
 import { MAX_LABEL_CHARS } from '../../src/map-format/ids.js';
 
 const header = { document: 'briefing', format: 1, map: 'magiczny_las' } as const;
@@ -48,6 +53,12 @@ describe('briefing pages', () => {
     expect(accepts('0123456789abcdef.ogg')).toBe(false);
     expect(accepts('0123456789abcdef.webp.png')).toBe(false);
     expect(accepts('abc.png')).toBe(false);
+    for (const type of ['image/png', 'image/webp'] as const) {
+      const id = '0123456789abcdef';
+      expect(convertedPictureAsset(convertedPictureFile({ id, type }))).toEqual({ id, type });
+    }
+    expect(() => convertedPictureAsset('0123456789abcdef.ogg')).toThrow();
+    expect(() => convertedPictureAsset('0123456789abcdef')).toThrow();
     expect(accepts('mythology_01.png')).toBe(false);
   });
 

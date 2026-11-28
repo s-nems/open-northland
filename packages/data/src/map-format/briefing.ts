@@ -22,12 +22,13 @@ export function convertedPictureFile(asset: Pick<PictureAsset, 'id' | 'type'>): 
   return `${asset.id}${ASSET_EXTENSIONS[asset.type]}`;
 }
 
-/** The asset a converted page's picture file names and the type its extension gives it; the schema
- *  admits only an asset id with a picture type's extension. */
+/** The asset a converted page's picture file names and the type its extension gives it. The schema
+ *  admits only an asset id with a picture type's extension, so any other file is a caller's error. */
 export function convertedPictureAsset(file: string): Pick<PictureAsset, 'id' | 'type'> {
   const dot = file.lastIndexOf('.');
   const extension = file.slice(dot);
-  const type = PICTURE_TYPES.find((each) => ASSET_EXTENSIONS[each] === extension) ?? 'image/png';
+  const type = PICTURE_TYPES.find((each) => ASSET_EXTENSIONS[each] === extension);
+  if (dot < 0 || type === undefined) throw new Error(`map format: ${file} names no picture asset`);
   return { id: file.slice(0, dot), type };
 }
 

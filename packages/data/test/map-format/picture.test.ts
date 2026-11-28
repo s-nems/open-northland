@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { pictureSides, webpLargestSides, webpPicture } from '../../src/map-format/picture.js';
 import { ALPHA_FLAG, ANIMATION_FLAG, chunk, vp8, vp8l, vp8x, webpFile } from '../support/webp.js';
+import { pngHead } from './validate/fixture.js';
 
 const WIDTH = 300;
 const HEIGHT = 200;
@@ -195,5 +196,15 @@ describe('the largest picture a WebP names, as an upload bounds its decode', () 
     for (let length = 0; length < whole.length; length++) {
       expect(() => webpLargestSides(whole.subarray(0, length))).not.toThrow();
     }
+  });
+});
+
+describe('reading a PNG picture', () => {
+  it('reads its header chunk only after its signature', () => {
+    const header = pngHead(WIDTH, HEIGHT);
+    expect(pictureSides('image/png', header)).toEqual({ width: WIDTH, height: HEIGHT });
+    const unsigned = header.slice();
+    unsigned[0] = 0;
+    expect(pictureSides('image/png', unsigned)).toBeNull();
   });
 });
