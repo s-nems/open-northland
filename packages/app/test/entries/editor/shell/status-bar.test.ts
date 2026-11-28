@@ -161,6 +161,6 @@ describe('the status bar', () => {
     expect(said()).toEqual(['paints ground', 'picks the ground']);
     bar.setMouse(null, []);
     roomAfter(0);
-    expect(said()).toEqual(['nothing yet (tools being built)', 'moves the view', 'zooms']);
+    expect(said()).toEqual(['opens the clicked object in Objects', 'moves the view', 'zooms']);
   });
 });

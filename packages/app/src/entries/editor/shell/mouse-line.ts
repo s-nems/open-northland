@@ -58,7 +58,8 @@ export function createMouseLine(words: EditorMessages['shell']['mouse']): {
   readonly left: HTMLElement;
   /** The hints that hold whatever the stage, in their order. */
   readonly constants: readonly HTMLElement[];
-  /** What the left button does now, null for nothing; whether that changed the line. */
+  /** What the left button does now, null on a stage without a tool of its own, where a click opens the
+   *  object under it in Obiekty; whether that changed the line. */
   setLeft(does: string | null): boolean;
   /** The hints of the stage's tool, which stand after the left button's; returns them in their order,
    *  the very nodes of the call before where the hints are the same. */
@@ -74,7 +75,7 @@ export function createMouseLine(words: EditorMessages['shell']['mouse']): {
     node.append(does);
     return { node, does };
   };
-  const left = hintNode({ inputs: [{ mouse: 'left' }], does: words.nothing });
+  const left = hintNode({ inputs: [{ mouse: 'left' }], does: words.opensObject });
   const constants = constantHints(words).map((hint) => hintNode(hint).node);
   line.append(left.node, ...constants);
   let tool: readonly HTMLElement[] = [];
@@ -83,7 +84,7 @@ export function createMouseLine(words: EditorMessages['shell']['mouse']): {
     element: line,
     left: left.node,
     constants,
-    setLeft: (does) => write(left.does, does ?? words.nothing),
+    setLeft: (does) => write(left.does, does ?? words.opensObject),
     setTool(hints) {
       // The line is read out as it changes, so the same hints leave it untouched.
       const key = JSON.stringify(hints);

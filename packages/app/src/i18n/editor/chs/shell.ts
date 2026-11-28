@@ -93,7 +93,7 @@ export const shell = {
     zooms: '缩放',
     escape: 'Esc',
     cancels: '取消',
-    nothing: '暂无作用（工具制作中）',
+    opensObject: '在物体阶段打开所点的物体',
   },
   size: '大小：{width} × {height} {cells}（{hexWidth} × {hexHeight} {hexes}）',
   cells: { one: '地块', few: '地块', many: '地块' },

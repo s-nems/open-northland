@@ -97,7 +97,7 @@ export const shell = {
     zooms: 'przybliża',
     escape: 'Esc',
     cancels: 'anuluje',
-    nothing: 'na razie nic (narzędzia w budowie)',
+    opensObject: 'otwiera kliknięty obiekt w Obiektach',
   },
   size: 'Rozmiar: {width} x {height} {cells} ({hexWidth} x {hexHeight} {hexes})',
   cells: { one: 'pole', few: 'pola', many: 'pól' },

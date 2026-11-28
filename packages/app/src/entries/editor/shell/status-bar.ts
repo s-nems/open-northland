@@ -56,8 +56,8 @@ export interface StatusBar {
   /** While a wide stage hides the map, the mouse line greys, the zoom is refused and the position is
    *  blank. */
   setMapShown(shown: boolean): void;
-  /** What the left button does now, and the keys of the stage's tool after it; null for a left button
-   *  that does nothing. */
+  /** What the left button does now, and the keys of the stage's tool after it; null on a stage without
+   *  a tool of its own. */
   setMouse(left: string | null, tool: readonly ToolHint[]): void;
   dispose(): void;
 }
