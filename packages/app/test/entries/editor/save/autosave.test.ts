@@ -68,7 +68,12 @@ function countedSaver(stored = true) {
   return { saver, saves };
 }
 
-function autosaveOver(saver: AutosavedSaver, clock: AutosaveClock, busy: () => boolean = () => false) {
+function autosaveOver(
+  saver: AutosavedSaver,
+  clock: AutosaveClock,
+  busy: () => boolean = () => false,
+  on = true,
+) {
   let changed: () => void = () => undefined;
   const ended: SaveOutcome[] = [];
   const autosave = createAutosave({
@@ -81,6 +86,7 @@ function autosaveOver(saver: AutosavedSaver, clock: AutosaveClock, busy: () => b
     },
     busy,
     clock,
+    on,
     ended: (outcome) => ended.push(outcome),
   });
   return { autosave, ended, change: () => changed() };
@@ -107,6 +113,7 @@ describe('the autosave of an open map', () => {
       changes: (listener) => model.listen(listener),
       busy: () => false,
       clock,
+      on: true,
       ended: (outcome) => ended.push(outcome),
     });
     await advance(AUTOSAVE_LONGEST_MS * 2);
@@ -137,6 +144,7 @@ describe('the autosave of an open map', () => {
       changes: (listener) => model.listen(listener),
       busy: () => false,
       clock,
+      on: true,
       ended: () => undefined,
     });
     edit(model, history, 77);
@@ -177,6 +185,29 @@ describe('the autosave of an open map', () => {
     expect(saves).toHaveLength(1);
   });
 
+  it('writes nothing while „Autozapis” is off, and saves what waits a quiet spell after it is turned on', async () => {
+    const { saver, saves } = countedSaver();
+    saver.unsaved = true;
+    const { clock, advance } = manualClock();
+    const { autosave, change } = autosaveOver(saver, clock, () => false, false);
+    change();
+    await advance(AUTOSAVE_LONGEST_MS * 2);
+    expect(await autosave.now()).toBeNull();
+    expect(saves).toHaveLength(0);
+
+    autosave.turn(true);
+    await advance(AUTOSAVE_QUIET_MS - 1);
+    expect(saves).toHaveLength(0);
+    await advance(1);
+    expect(saves).toHaveLength(1);
+
+    // Turned off, a change waiting for its quiet spell is not saved.
+    autosave.turn(false);
+    change();
+    await advance(AUTOSAVE_LONGEST_MS * 2);
+    expect(saves).toHaveLength(1);
+  });
+
   it('tries a refused write again only after the next change, and never one stored as another map', async () => {
     const { saver, saves } = countedSaver();
     saver.unsaved = true;
@@ -213,6 +244,7 @@ describe('the autosave of an open map', () => {
       changes: (listener) => model.listen(listener),
       busy: () => false,
       clock,
+      on: true,
       ended: (outcome) => ended.push(outcome),
     });
     refuseOnce(new MapStorageFullError());

@@ -257,6 +257,8 @@ export interface MenuSettings {
   readonly originalGameFolder: string | null;
   readonly autosaveMinutes: AutosaveMinutes;
   readonly autosaveCount: AutosaveCount;
+  /** The map editor saves a map of the library on its own after each change („Autozapis”). */
+  readonly editorAutosave: boolean;
   /** Which main-menu news columns the player folded, and what each last showed them. */
   readonly menuNews: MenuNewsColumns;
 }
@@ -344,6 +346,7 @@ export function defaultSettings(): MenuSettings {
     originalGameFolder: null,
     autosaveMinutes: 0,
     autosaveCount: DEFAULT_AUTOSAVE_COUNT,
+    editorAutosave: true,
     menuNews: DEFAULT_MENU_NEWS,
   };
 }
@@ -484,6 +487,8 @@ export function parseStoredSettings(raw: string | null): MenuSettings {
         ? record.autosaveMinutes
         : 0,
     autosaveCount: AUTOSAVE_COUNTS.find((count) => count === record.autosaveCount) ?? DEFAULT_AUTOSAVE_COUNT,
+    editorAutosave:
+      typeof record.editorAutosave === 'boolean' ? record.editorAutosave : defaults.editorAutosave,
     displayMode: record.displayMode === 'fullscreen' ? 'fullscreen' : 'window',
     renderScale: clampRenderScale(record.renderScale),
     backingDensity: parseBackingDensitySetting(record.backingDensity) ?? 'auto',

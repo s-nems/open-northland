@@ -46,7 +46,8 @@ export const help = {
   how: 'How it works',
   notes: {
     stroke: 'One brush stroke is one undo step.',
-    saved: 'A map in "{library}" saves itself and is on the game\'s map list.',
+    saved:
+      'A map in "{library}" is on the game\'s map list and saves itself while "Autosave" is ticked under the save state on the top bar.',
     firstSave: 'A new map or a copy of a game map gets there on its first {save}.',
     play: '"{play}" saves nothing; only "{confirm}" saves.',
     check: '"{check}" lists what blocks play. Click a line to go to the fix.',

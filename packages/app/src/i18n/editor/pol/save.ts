@@ -25,6 +25,7 @@ export const save = {
     },
     tip: 'Nic z tej mapy nie jest zachowane do pierwszego zapisu (Ctrl+S).',
     about: 'To nowa mapa. Pierwszy zapis doda ją do „Moich map”, a od tej chwili zapisuje się sama.',
+    aboutManual: 'To nowa mapa. Pierwszy zapis doda ją do „Moich map”.',
     leave: 'To nowa mapa, której nie ma jeszcze w „Moich mapach”.',
   },
   about: {
@@ -68,9 +69,13 @@ export const save = {
     exportFile: 'Zapisz do pliku',
   },
   saveKey: 'Ctrl+S',
+  autosave: 'Autozapis',
+  autosaveTip:
+    'Zapisuje mapę z „Moich map” chwilę po każdej zmianie. Wyłączony: mapa zapisuje się tylko przez „Zapisz” albo Ctrl+S, a wyjście z niezapisanymi zmianami najpierw pyta.',
   toast: {
     saved: 'Mapa zapisana.',
     savedCopy: 'Mapa zapisana w „Moich mapach” jako „{name}”. Od teraz zapisuje się sama.',
+    savedCopyManual: 'Mapa zapisana w „Moich mapach” jako „{name}”.',
     failed: 'Nie udało się zapisać mapy. Powód jest pod „Nie zapisano” na górnym pasku.',
   },
   leave: {

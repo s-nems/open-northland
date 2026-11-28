@@ -25,6 +25,7 @@ export const save = {
     },
     tip: 'Nothing of this map is kept until its first save (Ctrl+S).',
     about: 'This is a new map. Its first save adds it to "My maps", and from then on it saves itself.',
+    aboutManual: 'This is a new map. Its first save adds it to "My maps".',
     leave: 'This is a new map that "My maps" does not hold yet.',
   },
   about: {
@@ -68,9 +69,13 @@ export const save = {
     exportFile: 'Save to file',
   },
   saveKey: 'Ctrl+S',
+  autosave: 'Autosave',
+  autosaveTip:
+    'Saves a map from "My maps" a moment after each change. Off: the map saves only by "Save" or Ctrl+S, and leaving with unsaved changes asks first.',
   toast: {
     saved: 'Map saved.',
     savedCopy: 'Map saved in "My maps" as "{name}". From now on it saves itself.',
+    savedCopyManual: 'Map saved in "My maps" as "{name}".',
     failed: 'The map could not be saved. The reason is under "Not saved" on the top bar.',
   },
   leave: {

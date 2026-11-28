@@ -25,6 +25,7 @@ export const save = {
     },
     tip: 'До первого сохранения (Ctrl+S) из этой карты ничего не записано.',
     about: 'Это новая карта. Первое сохранение добавит её в «Мои карты», а дальше она сохраняется сама.',
+    aboutManual: 'This is a new map. Its first save adds it to "My maps".',
     leave: 'Это новая карта, которой ещё нет в «Моих картах».',
   },
   about: {
@@ -68,9 +69,13 @@ export const save = {
     exportFile: 'Сохранить в файл',
   },
   saveKey: 'Ctrl+S',
+  autosave: 'Autosave',
+  autosaveTip:
+    'Saves a map from "My maps" a moment after each change. Off: the map saves only by "Save" or Ctrl+S, and leaving with unsaved changes asks first.',
   toast: {
     saved: 'Карта сохранена.',
     savedCopy: 'Карта сохранена в «Моих картах» как «{name}». Теперь она сохраняется сама.',
+    savedCopyManual: 'Map saved in "My maps" as "{name}".',
     failed: 'Не удалось сохранить карту. Причина указана под «Не сохранено» на верхней панели.',
   },
   leave: {

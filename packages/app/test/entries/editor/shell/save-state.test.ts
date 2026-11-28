@@ -137,13 +137,14 @@ function handClock() {
   };
 }
 
-function mounted(saver: MapSaver) {
+function mounted(saver: MapSaver, autosaveOn = true) {
   const frame = document.body.appendChild(document.createElement('div'));
   const control = frame.appendChild(document.createElement('button'));
   const toasts: string[] = [];
   const opened: string[] = [];
   const holds: boolean[] = [];
   const library = { opened: 0, exported: 0 };
+  const kept: boolean[] = [];
   const time = handClock();
   let change: () => void = () => undefined;
   const state = createSaveState({
@@ -170,6 +171,8 @@ function mounted(saver: MapSaver) {
     },
     busy: () => false,
     clock: time.clock,
+    autosaveOn,
+    keepAutosave: (on) => kept.push(on),
   });
   /** Presses the button named `label`, the one inside `within` where the page holds two. */
   const press = (label: string, within = 'body'): void => {
@@ -185,7 +188,7 @@ function mounted(saver: MapSaver) {
     change();
     time.advance(AUTOSAVE_QUIET_MS);
   };
-  return { state, control, toasts, opened, holds, press, dialogText, editAndRest, library };
+  return { state, control, toasts, opened, holds, press, dialogText, editAndRest, library, kept };
 }
 
 const settled = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0));
@@ -267,7 +270,7 @@ describe('the save state of the top bar', () => {
   it('keeps the technical text of a failure behind „Szczegóły”', () => {
     const { saver } = saverIn({ status: 'failed', failure: { kind: 'failed', message: 'Disk I/O failed' } });
     const { state } = mounted(saver);
-    const [lead, details] = state.popover.body.children;
+    const [lead, details] = state.popover.body.querySelector('.editor-savestate__state')?.children ?? [];
     expect(lead?.textContent).toBe('Nie udało się zapisać mapy.');
     expect(details?.tagName).toBe('DETAILS');
     expect(details?.querySelector('summary')?.textContent).toBe('Szczegóły');
@@ -450,6 +453,35 @@ describe('the save state of the top bar', () => {
     expect(document.querySelector('dialog')).not.toBeNull();
     state.dispose();
     expect(document.querySelector('dialog')).toBeNull();
+  });
+
+  it('with „Autozapis” off saves only when asked, and asks before leaving a stored map with changes', async () => {
+    const { saver, calls, turn } = saverIn({ status: 'unsaved', unsaved: true });
+    const { state, control, editAndRest, dialogText, press, kept } = mounted(saver, false);
+    const box = document.querySelector<HTMLInputElement>('.editor-savestate__auto input') as HTMLInputElement;
+    expect(box.checked).toBe(false);
+    editAndRest();
+    editAndRest();
+    await settled();
+    expect([calls.saves, control.textContent]).toEqual([0, 'Niezapisane zmiany']);
+
+    const left: string[] = [];
+    state.leaveAfterAsking(() => left.push('left'));
+    expect([left, calls.saves]).toEqual([[], 0]);
+    expect(dialogText()).toContain('Mapa nie jest zapisana');
+    press('Zostań w edytorze');
+
+    state.shortcut();
+    await settled();
+    expect(calls.saves).toBe(1);
+
+    // Turned on, the switch is kept for the next map and saves what waits after a quiet spell.
+    box.click();
+    expect(kept).toEqual([true]);
+    turn({ status: 'unsaved', unsaved: true });
+    editAndRest();
+    await settled();
+    expect(calls.saves).toBe(2);
   });
 
   it('tells a refused autosave once, retries it after the next change, and says when it saved again', async () => {

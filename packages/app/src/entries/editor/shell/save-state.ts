@@ -61,6 +61,9 @@ export interface SaveStateDeps {
   /** Whether an edit is under way, which no autosave interrupts. */
   readonly busy: () => boolean;
   readonly clock: AutosaveClock;
+  /** The author's „Autozapis” as the map opens, and where its change is kept. */
+  readonly autosaveOn: boolean;
+  readonly keepAutosave: (on: boolean) => void;
 }
 
 /** The top bar's save state: what the library holds of the open map, the save itself,
@@ -100,7 +103,8 @@ export function createSaveState(deps: SaveStateDeps): SaveState {
     else {
       // The name the game's lists show the new map under, in the reader's language.
       const name = localizedMapText(outcome.title, mapTextLanguage(currentLocale())) ?? outcome.mapId;
-      deps.toast(formatMessage(words.toast.savedCopy, { name: shownMapText(name) }));
+      const said = autosaveOn ? words.toast.savedCopy : words.toast.savedCopyManual;
+      deps.toast(formatMessage(said, { name: shownMapText(name) }));
     }
     return outcome.saved;
   };
@@ -111,13 +115,32 @@ export function createSaveState(deps: SaveStateDeps): SaveState {
     if (outcome.saved === refused) deps.toast(outcome.saved ? words.toast.saved : words.toast.failed);
     refused = !outcome.saved;
   };
+  let autosaveOn = deps.autosaveOn;
   const autosave = createAutosave({
     saver,
     changes: deps.changes,
     busy: deps.busy,
     clock: deps.clock,
+    on: autosaveOn,
     ended: finishQuietly,
   });
+  const autosaveRow = element('label', 'editor-savestate__auto');
+  const autosaveBox = element('input', '');
+  autosaveBox.type = 'checkbox';
+  autosaveBox.checked = autosaveOn;
+  const autosaveText = element('span', '');
+  write(autosaveText, words.autosave);
+  autosaveRow.append(autosaveBox, autosaveText);
+  setTip(autosaveRow, words.autosaveTip);
+  autosaveBox.addEventListener('change', () => {
+    autosaveOn = autosaveBox.checked;
+    autosave.turn(autosaveOn);
+    deps.keepAutosave(autosaveOn);
+    show();
+  });
+  /** The part of the popover that follows the saver; „Autozapis” under it stays put, keeping its focus. */
+  const stateBox = element('div', 'editor-savestate__state');
+  popover.body.append(stateBox, autosaveRow);
   // A hidden page may be discarded or closed without a question: what is unsaved saves first.
   const hidden = (): void => {
     if (document.visibilityState === 'hidden') void autosave.now();
@@ -190,7 +213,7 @@ export function createSaveState(deps: SaveStateDeps): SaveState {
   };
 
   const show = (): void => {
-    const view = saveView(saver, deps.copyOf, words, tag);
+    const view = saveView(saver, deps.copyOf, words, tag, autosaveOn);
     control.dataset.state = view.mark;
     mark.innerHTML = MARK_GLYPH[view.mark];
     write(label, copying ? words.state.savingCopy : view.label);
@@ -210,7 +233,7 @@ export function createSaveState(deps: SaveStateDeps): SaveState {
       write(key, words.saveKey);
       actions.append(key);
     }
-    popover.body.replaceChildren(
+    stateBox.replaceChildren(
       lead,
       ...(view.details === null ? [] : [disclosure(words.details, view.details)]),
       ...rest.map(paragraph),
@@ -295,9 +318,9 @@ export function createSaveState(deps: SaveStateDeps): SaveState {
       handOver(leave);
       return;
     }
-    // A map the library holds saves itself on the way out; a refused save, a copy no save stored yet
-    // and typing a field has not committed, which no save holds, ask.
-    if (!saver.stored || !mayRetry(saver.failure) || saver.typing) {
+    // A map the library holds saves itself on the way out while „Autozapis” is on; a refused save, a
+    // copy no save stored yet and typing a field has not committed, which no save holds, ask.
+    if (!autosaveOn || !saver.stored || !mayRetry(saver.failure) || saver.typing) {
       askBeforeLeaving(leave, false);
       return;
     }

@@ -20,7 +20,7 @@ type ViewedSaver = Parameters<typeof saveView>[0];
 const view = (
   state: Omit<ViewedSaver, 'unsavedSteps'> & Partial<Pick<ViewedSaver, 'unsavedSteps'>>,
   copyOf: CopyOf = 'map',
-) => saveView({ unsavedSteps: null, ...state }, copyOf, words, TAG, NOW);
+) => saveView({ unsavedSteps: null, ...state }, copyOf, words, TAG, true, NOW);
 const failed = (failure: SaveFailure, savedAt: string | null = TODAY, unsavedSteps: number | null = null) =>
   view({ status: 'failed', stored: savedAt !== null, failure, savedAt, unsavedSteps });
 

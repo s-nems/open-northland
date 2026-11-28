@@ -88,6 +88,7 @@ export function saveView(
   copyOf: CopyOf,
   words: SaveWords,
   tag: string,
+  autosave = true,
   now: Date = new Date(),
 ): SaveView {
   const { status, failure } = saver;
@@ -145,7 +146,8 @@ export function saveView(
     case 'copy':
     case 'copyChanged': {
       const kept = mark === 'copyChanged' ? [keeps] : [];
-      if (copyOf === 'new') return { ...shown, lines: [words.newMap.about, ...kept], actions: ['saveNew'] };
+      const about = autosave ? words.newMap.about : words.newMap.aboutManual;
+      if (copyOf === 'new') return { ...shown, lines: [about, ...kept], actions: ['saveNew'] };
       const mission = copyOf === 'map' ? [] : [words.about[copyOf]];
       return { ...shown, lines: [words.about.copy, ...mission, ...kept], actions: ['saveCopy'] };
     }

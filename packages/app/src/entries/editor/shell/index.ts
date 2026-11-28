@@ -35,7 +35,7 @@ import type { EditorReturn } from '../../../view/editor-address.js';
 import { detailModeOf } from '../../../view/graphics/enhancements.js';
 import { applyWhenWarmed } from '../../../view/graphics/shader-warmup.js';
 import { nodeBounds, type Tile } from '../../../view/picking.js';
-import { readStoredSettings } from '../../../view/settings/store.js';
+import { patchStoredSettings, readStoredSettings } from '../../../view/settings/store.js';
 import { createTooltip } from '../../../view/tooltip.js';
 import { OPENING_STAGE } from '../address.js';
 import { createBrushOutline } from '../brush/outline.js';
@@ -1091,6 +1091,8 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     // An autosave waits for a stroke, a drag, a held editor and typing to end.
     busy: () => pointerHeld() || hold.held || deps.saver.typing,
     clock: windowClock,
+    autosaveOn: readStoredSettings().editorAutosave,
+    keepAutosave: (on) => void patchStoredSettings({ editorAutosave: on }),
   });
   // The way out asks first while the map holds changes no save stored; opening another map likewise.
   const leave = (): void => save.leaveAfterAsking(deps.onLeave);

@@ -48,7 +48,8 @@ export const help = {
   how: 'Jak to działa',
   notes: {
     stroke: 'Jedno pociągnięcie pędzla to jeden krok cofania.',
-    saved: 'Mapa w „Moich mapach” zapisuje się sama i jest na liście map w grze.',
+    saved:
+      'Mapa w „Moich mapach” jest na liście map w grze i zapisuje się sama, dopóki w stanie zapisu na górnym pasku jest zaznaczony „Autozapis”.',
     firstSave: 'Nowa mapa i kopia mapy z gry trafiają tam przy pierwszym {save}.',
     play: '„{play}” nic nie zapisuje; zapisuje dopiero „{confirm}”.',
     check: '„{check}” wymienia, co blokuje grę. Klik w wiersz prowadzi do poprawki.',

@@ -24,6 +24,8 @@ export interface AutosaveDeps {
    *  typing a field has not committed. */
   readonly busy: () => boolean;
   readonly clock: AutosaveClock;
+  /** Whether the author's „Autozapis” is on as the map opens. */
+  readonly on: boolean;
   /** Told how each autosave ended. */
   readonly ended: (outcome: SaveOutcome) => void;
 }
@@ -32,6 +34,8 @@ export interface AutosaveDeps {
 export interface Autosave {
   /** Saves at once what no save stored, unless an edit is under way; null when nothing was saved. */
   now(): Promise<SaveOutcome | null>;
+  /** Turns the autosave on or off; turned on, it saves what no save stored after a quiet spell. */
+  turn(on: boolean): void;
   dispose(): void;
 }
 
@@ -42,7 +46,7 @@ export interface Autosave {
  * enters the library, and only while it holds unsaved changes. It never starts during an edit or
  * beside a running save: it looks again a quiet spell later. A store's refusal is tried again on the
  * same cadence after the next change, never in a loop; a map stored as another's or gone since is not
- * tried again, since the same write would be refused.
+ * tried again, since the same write would be refused. Turned off, it writes nothing.
  */
 export function createAutosave(deps: AutosaveDeps): Autosave {
   const { saver, clock } = deps;
@@ -50,8 +54,9 @@ export function createAutosave(deps: AutosaveDeps): Autosave {
   let firstChange: number | null = null;
   let lastChange = 0;
   let cancel: (() => void) | null = null;
+  let on = deps.on;
 
-  const wanted = (): boolean => saver.stored && saver.unsaved && mayRetry(saver.failure);
+  const wanted = (): boolean => on && saver.stored && saver.unsaved && mayRetry(saver.failure);
 
   /** When the next autosave is due by the changes alone. */
   const due = (): number =>
@@ -80,6 +85,7 @@ export function createAutosave(deps: AutosaveDeps): Autosave {
   // A stroke changes the map many times a second: a change moves the due time, and the timer
   // already waiting reads it when it fires.
   const stop = deps.changes(() => {
+    if (!on) return;
     const now = clock.now();
     lastChange = now;
     firstChange ??= now;
@@ -92,6 +98,17 @@ export function createAutosave(deps: AutosaveDeps): Autosave {
       cancel?.();
       cancel = null;
       return save();
+    },
+    turn(next) {
+      on = next;
+      cancel?.();
+      cancel = null;
+      firstChange = null;
+      if (!on) return;
+      // Changes made while it was off count as made now.
+      lastChange = clock.now();
+      firstChange = lastChange;
+      wait(AUTOSAVE_QUIET_MS);
     },
     dispose() {
       stop();
