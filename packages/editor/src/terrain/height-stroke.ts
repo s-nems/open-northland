@@ -1,7 +1,6 @@
 import type { EditorTerrain, TerrainEdit } from '../model/index.js';
 import type { BrushStamp } from './brush.js';
 import type { TerrainUpkeep } from './terrain-upkeep.js';
-import { VERTEX_NEIGHBOURS, vertexNeighbour } from './triangles.js';
 
 /** The heights the tools write; the format's lane holds more.
  *  Editor design values. */
@@ -14,8 +13,8 @@ export const STRENGTHS: readonly Strength[] = [1, 2, 3];
 /** How far one stamp of „Podnieś” or „Obniż” moves the vertex under the brush's centre, by
  *  strength. Editor design values. */
 const HEIGHT_STEPS: Readonly<Record<Strength, number>> = { 1: 5, 2: 10, 3: 25 };
-/** The share of the way to the mean of its neighbours one stamp of „Wygładź” moves a vertex, by
- *  strength, as a fraction. Editor design values. */
+/** The share of the way to its target one stamp of „Wygładź” moves the vertex under the brush's centre,
+ *  by strength, as a fraction; the rest of the brush moves less by the falloff. Editor design values. */
 const SMOOTH_SHARES: Readonly<Record<Strength, readonly [number, number]>> = {
   1: [1, 4],
   2: [1, 2],
@@ -27,10 +26,16 @@ const NOISE_STEPS: Readonly<Record<Strength, number>> = { 1: 5, 2: 10, 3: 25 };
 /** The patterns „Nierówności” offers, each its own bumps. Editor design values. */
 export const NOISE_PATTERNS = { least: 1, most: 9999, initial: 1 } as const;
 
+/** What „Wygładź” moves the heights under the brush toward: their mean, which levels the ground, or
+ *  the plane fitted through them, which keeps the place's general slope. */
+export type SmoothTarget = 'mean' | 'plane';
+export const SMOOTH_TARGETS: readonly SmoothTarget[] = ['mean', 'plane'];
+
 /** What a height stroke does at each stamp. „Nierówności” moves each vertex by the amount its pattern
  *  gives it there. */
 export type HeightTool =
-  | { readonly kind: 'raise' | 'lower' | 'smooth'; readonly strength: Strength }
+  | { readonly kind: 'raise' | 'lower'; readonly strength: Strength }
+  | { readonly kind: 'smooth'; readonly strength: Strength; readonly target: SmoothTarget }
   | { readonly kind: 'noise'; readonly strength: Strength; readonly pattern: number }
   | { readonly kind: 'level'; readonly height: number };
 
@@ -95,26 +100,14 @@ export function heightStroke(
     if (!Number.isInteger(tool.pattern) || tool.pattern < least || tool.pattern > most)
       throw new RangeError(`height stroke: no pattern ${tool.pattern} in ${least} to ${most}`);
   }
-  const { width, height, lanes } = terrain;
+  const { width, lanes } = terrain;
   const { elevation } = lanes;
+  /** The heights „Wygładź” moves toward at this stamp, by the stamp's covered vertex. */
+  let targets = new Float64Array(0);
 
-  /** The heights beside `cell` on the map, as their sum and their count. */
-  const beside = (cell: number): readonly [sum: number, count: number] => {
-    const column = cell % width;
-    const row = (cell - column) / width;
-    let sum = 0;
-    let count = 0;
-    for (const step of VERTEX_NEIGHBOURS) {
-      const at = vertexNeighbour(width, height, column, row, step);
-      if (at === -1) continue;
-      sum += elevation[at] ?? 0;
-      count++;
-    }
-    return [sum, count];
-  };
-
-  /** The height `cell`, `distance` from the centre of a brush of `radius`, takes at this stamp. */
-  const heightAt = (cell: number, distance: number, radius: number): number => {
+  /** The height `cell`, the `index`-th of a stamp `distance` from the centre of a brush of `radius`,
+   *  takes at this stamp. */
+  const heightAt = (cell: number, index: number, distance: number, radius: number): number => {
     const now = elevation[cell] ?? 0;
     switch (tool.kind) {
       case 'raise':
@@ -128,11 +121,9 @@ export function heightStroke(
         return now + Math.sign(amount) * heightFalloff(Math.abs(amount), distance, radius);
       }
       case 'smooth': {
-        const [sum, count] = beside(cell);
-        if (count === 0) return now;
         const [share, of] = SMOOTH_SHARES[tool.strength];
-        // Rounded toward the vertex's own height.
-        return now + Math.trunc(((sum - count * now) * share) / (count * of));
+        const moved = ((targets[index] ?? now) - now) * share * (radius + 1 - distance);
+        return now + Math.round(moved / (of * (radius + 1)));
       }
     }
   };
@@ -141,10 +132,14 @@ export function heightStroke(
   return {
     stamp({ cells, distances, radius, box }) {
       upkeep.covered(cells);
+      if (tool.kind === 'smooth') {
+        if (targets.length < cells.length) targets = new Float64Array(cells.length);
+        smoothTargets(elevation, width, cells, tool.target, targets);
+      }
       if (heights.length < cells.length) heights = new Uint8Array(cells.length);
       for (let i = 0; i < cells.length; i++) {
         const cell = cells[i] ?? 0;
-        heights[i] = cappedHeight(elevation[cell] ?? 0, heightAt(cell, distances[i] ?? 0, radius));
+        heights[i] = cappedHeight(elevation[cell] ?? 0, heightAt(cell, i, distances[i] ?? 0, radius));
       }
       let changed = false;
       for (let i = 0; i < cells.length; i++) {
@@ -157,4 +152,65 @@ export function heightStroke(
       if (changed) upkeep.elevationChanged(box);
     },
   };
+}
+
+/** Below this the vertices of a stamp lie on one line, and no plane is fitted through them. */
+const COLLINEAR = 1e-9;
+
+/**
+ * Writes into `into` the height each vertex of `cells` moves toward under „Wygładź”: the mean of their
+ * heights, or for `plane` the least-squares plane through them. A vertex sits at its node, two half
+ * cells a column and an odd row one further east, so a slope the map draws evenly is a plane here.
+ * A stamp on one line, as a brush of one vertex, falls back to the mean.
+ * The plane follows the original editor's behaviour as the owner describes it, unconfirmed.
+ */
+function smoothTargets(
+  elevation: ArrayLike<number>,
+  width: number,
+  cells: Uint32Array,
+  target: SmoothTarget,
+  into: Float64Array,
+): void {
+  const count = cells.length;
+  const xOf = (cell: number): number => {
+    const column = cell % width;
+    return 2 * column + (((cell - column) / width) & 1);
+  };
+  const yOf = (cell: number): number => Math.floor(cell / width);
+  let sumX = 0;
+  let sumY = 0;
+  let sumH = 0;
+  for (const cell of cells) {
+    sumX += xOf(cell);
+    sumY += yOf(cell);
+    sumH += elevation[cell] ?? 0;
+  }
+  const meanX = sumX / count;
+  const meanY = sumY / count;
+  const meanH = sumH / count;
+  let xx = 0;
+  let xy = 0;
+  let yy = 0;
+  let xh = 0;
+  let yh = 0;
+  if (target === 'plane') {
+    for (const cell of cells) {
+      const x = xOf(cell) - meanX;
+      const y = yOf(cell) - meanY;
+      const h = (elevation[cell] ?? 0) - meanH;
+      xx += x * x;
+      xy += x * y;
+      yy += y * y;
+      xh += x * h;
+      yh += y * h;
+    }
+  }
+  const det = xx * yy - xy * xy;
+  const fits = target === 'plane' && det > COLLINEAR;
+  const slopeX = fits ? (xh * yy - yh * xy) / det : 0;
+  const slopeY = fits ? (yh * xx - xh * xy) / det : 0;
+  for (let i = 0; i < count; i++) {
+    const cell = cells[i] ?? 0;
+    into[i] = meanH + slopeX * (xOf(cell) - meanX) + slopeY * (yOf(cell) - meanY);
+  }
 }

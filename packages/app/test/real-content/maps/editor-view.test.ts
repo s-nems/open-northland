@@ -462,7 +462,7 @@ describe.skipIf(!hasRealIr())("the editor's view of a served map", () => {
         { kind: 'raise', strength: 3 },
         { kind: 'ground', material: painted[painted.length - 1]?.name ?? '' },
         { kind: 'lower', strength: 2 },
-        { kind: 'smooth', strength: 2 },
+        { kind: 'smooth', strength: 2, target: 'plane' },
         { kind: 'level', height: 90 },
       ];
       const history = createHistory();

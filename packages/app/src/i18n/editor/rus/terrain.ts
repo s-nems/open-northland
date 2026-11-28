@@ -71,7 +71,7 @@ export const terrain = {
     },
     smooth: {
       name: 'Сгладить',
-      tip: 'Смягчает резкие перепады высоты, в том числе под водой',
+      tip: 'Evens out the terrain under the brush, to flat ground or to one even slope, under water too',
       mouse: 'сглаживает местность',
     },
     level: {
@@ -174,6 +174,12 @@ export const terrain = {
     patternRefused: 'Узор: целое число от {min} до {max}.',
     another: 'Другой узор',
     anotherTip: 'Берёт следующий узор: вверх и вниз пойдут другие места',
+  },
+  smooth: {
+    label: 'Smooths',
+    tip: 'To the mean: the heights under the brush move toward their mean, and the ground goes flat. To a plane: they move toward the plane that fits them best, so the ground becomes one even slope and keeps its general tilt',
+    mean: 'To the mean',
+    plane: 'To a plane',
   },
   strokeCancelled: 'Мазок отменён: карта такая же, как до него.',
   tint: {

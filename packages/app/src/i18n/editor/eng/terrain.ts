@@ -69,7 +69,7 @@ export const terrain = {
     },
     smooth: {
       name: 'Smooth',
-      tip: 'Softens sharp differences in height, under water too',
+      tip: 'Evens out the terrain under the brush, to flat ground or to one even slope, under water too',
       mouse: 'smooths terrain',
     },
     level: {
@@ -172,6 +172,12 @@ export const terrain = {
     patternRefused: 'A pattern is a whole number from {min} to {max}.',
     another: 'Another pattern',
     anotherTip: 'Takes the next pattern: other places go up and down',
+  },
+  smooth: {
+    label: 'Smooths',
+    tip: 'To the mean: the heights under the brush move toward their mean, and the ground goes flat. To a plane: they move toward the plane that fits them best, so the ground becomes one even slope and keeps its general tilt',
+    mean: 'To the mean',
+    plane: 'To a plane',
   },
   strokeCancelled: 'Stroke cancelled: the map is as it was before it.',
   tint: {

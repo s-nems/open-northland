@@ -27,7 +27,14 @@ export {
 } from './fill.js';
 export { type GroundMaterial, type GroundRules, type GroundTool, groundRules } from './ground-rules.js';
 export { type GroundPaint, type GroundStroke, groundStroke } from './ground-stroke.js';
-export { HEIGHT_RANGE, NOISE_PATTERNS, STRENGTHS, type Strength } from './height-stroke.js';
+export {
+  HEIGHT_RANGE,
+  NOISE_PATTERNS,
+  SMOOTH_TARGETS,
+  type SmoothTarget,
+  STRENGTHS,
+  type Strength,
+} from './height-stroke.js';
 export { TILING_BLOCKS } from './pattern-tile.js';
 export { copyRegion } from './region/copy.js';
 export {

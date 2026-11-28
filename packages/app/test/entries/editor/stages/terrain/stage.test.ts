@@ -322,6 +322,21 @@ describe('the Terrain stage', () => {
     expect(heights()).not.toEqual(first);
   });
 
+  it('smooths toward the mean or toward the plane, as „Wygładza” says', async () => {
+    const { view, terrain, key, click } = await stage();
+    key('g');
+    const choice = (label: string): HTMLButtonElement | undefined =>
+      [...view.element.querySelectorAll<HTMLButtonElement>('.on-segmented button')].find(
+        (made) => made.textContent === label,
+      );
+    expect(choice('Do średniej')?.getAttribute('aria-pressed')).toBe('true');
+    choice('Do płaszczyzny')?.click();
+    expect(choice('Do płaszczyzny')?.getAttribute('aria-pressed')).toBe('true');
+    // Flat ground is its own plane and its own mean.
+    click(4, 4);
+    expect(Array.from(terrain.lanes.elevation).every((height) => height === 20)).toBe(true);
+  });
+
   it('steps the brush with [ and ] inside its range and outlines it under the pointer', async () => {
     const { view, key, seen } = await stage();
     view.hover({ col: 8, row: 6 });

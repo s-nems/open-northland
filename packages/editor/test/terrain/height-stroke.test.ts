@@ -34,14 +34,25 @@ const withCell = (heights: number[], cell: number, height: number): number[] => 
   return heights;
 };
 
-/** One stamp of `tool` with `brush` centred on the vertex 12, as an edit of its own. */
-function stamp(model: MapModel, terrain: EditorTerrain, tool: HeightTool, brush: Brush, centre = 12): void {
+/** `times` stamps of one stroke of `tool` with `brush` centred on the vertex 12, as an edit of its
+ *  own; `between` runs before each stamp. */
+function stamp(
+  model: MapModel,
+  terrain: EditorTerrain,
+  tool: HeightTool,
+  brush: Brush,
+  { times = 1, between = (_stamp: number) => {} } = {},
+): void {
+  const centre = 12;
   const edit = model.editTerrain(null);
   try {
     const upkeep = terrainUpkeep(terrain, edit, RULES, { protectHandPicked: true });
     const stroke = heightStroke(terrain, edit, upkeep, tool);
     const footprint = brushFootprint(brush, terrain.width, terrain.height);
-    stroke.stamp(footprint.stamp(centre % terrain.width, Math.floor(centre / terrain.width)));
+    for (let at = 0; at < times; at++) {
+      between(at);
+      stroke.stamp(footprint.stamp(centre % terrain.width, Math.floor(centre / terrain.width)));
+    }
     upkeep.settle();
   } finally {
     edit.finish(STEP);
@@ -63,6 +74,7 @@ const PATTERN_SEVEN: readonly number[] = Object.assign(flat(100), {
 });
 const ONE: Brush = { size: 1, shape: 'circle' };
 const THREE: Brush = { size: 3, shape: 'circle' };
+const FIVE: Brush = { size: 5, shape: 'circle' };
 /** The vertex 12 and the six beside it. */
 const RING = [6, 7, 11, 13, 16, 17];
 
@@ -103,41 +115,6 @@ describe('height stroke', () => {
     const high = meadow(flat(248));
     stamp(high.model, high.terrain, { kind: 'raise', strength: 1 }, ONE);
     expect(high.terrain.lanes.elevation[12]).toBe(250);
-  });
-
-  it('smooths a vertex a quarter, a half or all of the way to the mean of its six neighbours', () => {
-    for (const [strength, height] of [
-      [1, 30],
-      [2, 20],
-      [3, 0],
-    ] as const) {
-      const { model, terrain } = meadow(withCell(flat(0), 12, 40));
-      stamp(model, terrain, { kind: 'smooth', strength }, ONE);
-      expect(terrain.lanes.elevation[12]).toBe(height);
-    }
-  });
-
-  it('rounds a smoothed height toward the height the vertex had', () => {
-    // The neighbours hold 9, 9, 9, 9, 9 and 8: a mean of 8.83 under a vertex of 10.
-    const below = flat(9);
-    below[12] = 10;
-    below[6] = 8;
-    const down = meadow(below);
-    stamp(down.model, down.terrain, { kind: 'smooth', strength: 3 }, ONE);
-    expect(down.terrain.lanes.elevation[12]).toBe(9);
-    // One neighbour of 7 over a vertex of 0: a mean of 1.17.
-    const up = meadow(withCell(flat(0), 6, 7));
-    stamp(up.model, up.terrain, { kind: 'smooth', strength: 3 }, ONE);
-    expect(up.terrain.lanes.elevation[12]).toBe(1);
-  });
-
-  it('smooths every vertex of a stamp by the heights before the stamp', () => {
-    const { model, terrain } = meadow(withCell(flat(0), 12, 60));
-    stamp(model, terrain, { kind: 'smooth', strength: 3 }, THREE);
-    // The peak falls to its neighbours' mean of 0; each neighbour had the peak beside it: 60 / 6.
-    const expected = flat(0);
-    for (const cell of RING) expected[cell] = 10;
-    expect(heights(terrain)).toEqual(expected);
   });
 
   it('sets one height under the brush', () => {
@@ -193,6 +170,79 @@ describe('height stroke', () => {
     stroke.stamp(brushFootprint(THREE, WIDTH, WIDTH).stamp(2, 2));
     expect(told).toEqual([]);
     expect(edit.finish(STEP)).toBeNull();
+  });
+});
+
+/** The heights of the plane rising 2 a half cell east and 3 a row south, from 40: the vertex of the
+ *  cell (c, r) sits at the node (2c + (r & 1), 2r). */
+const tilted = (): number[] =>
+  Array.from({ length: WIDTH * WIDTH }, (_, cell) => {
+    const column = cell % WIDTH;
+    const row = Math.floor(cell / WIDTH);
+    return 40 + 2 * (2 * column + (row & 1)) + 3 * row;
+  });
+/** The vertices a brush of five covers around the vertex 12. */
+const covered = (): number[] => Array.from(brushFootprint(FIVE, WIDTH, WIDTH).stamp(2, 2).cells);
+const spread = (terrain: EditorTerrain, cells: readonly number[]): number => {
+  const under = cells.map((cell) => terrain.lanes.elevation[cell] ?? 0);
+  return Math.max(...under) - Math.min(...under);
+};
+const smooth = (target: 'mean' | 'plane'): HeightTool => ({ kind: 'smooth', strength: 3, target });
+const HELD = 40;
+
+describe('„Wygładź”', () => {
+  it('leaves a tilted plane as it is toward the plane, and levels it toward the mean', () => {
+    const plane = meadow(tilted());
+    stamp(plane.model, plane.terrain, smooth('plane'), FIVE, { times: HELD });
+    expect(heights(plane.terrain)).toEqual(tilted());
+    const mean = meadow(tilted());
+    const before = spread(mean.terrain, covered());
+    stamp(mean.model, mean.terrain, smooth('mean'), FIVE, { times: HELD });
+    // The edge of the brush moves a third of the way at a stamp, so it stops a rounding short.
+    expect(before).toBe(20);
+    expect(spread(mean.terrain, covered())).toBeLessThanOrEqual(2);
+    expect(spread(mean.terrain, [12, ...RING])).toBeLessThanOrEqual(1);
+  });
+
+  it('brings a bumpy slope to its plane', () => {
+    // Bumps of no slope and no mean of their own: the centre up, the ring's opposite pairs up, down and
+    // level, so the plane through the bumpy heights is the slope under them.
+    const bumps = tilted();
+    for (const [cell, bump] of [
+      [12, 6],
+      [6, 3],
+      [17, 3],
+      [7, -6],
+      [16, -6],
+    ] as const)
+      bumps[cell] = (bumps[cell] ?? 0) + bump;
+    const { model, terrain } = meadow(bumps);
+    stamp(model, terrain, smooth('plane'), FIVE, { times: HELD });
+    const plane = tilted();
+    for (const cell of [12, ...RING])
+      expect(Math.abs((terrain.lanes.elevation[cell] ?? 0) - (plane[cell] ?? 0))).toBeLessThanOrEqual(1);
+  });
+
+  it('moves the centre a quarter, a half or all of the way to the mean, and the ring half as far', () => {
+    // A peak of 42 over the six beside it at 0: the seven heights' mean is 6.
+    for (const [strength, centre, ring] of [
+      [1, 33, 1],
+      [2, 24, 2],
+      [3, 6, 3],
+    ] as const) {
+      const { model, terrain } = meadow(withCell(flat(0), 12, 42));
+      stamp(model, terrain, { kind: 'smooth', strength, target: 'mean' }, THREE);
+      expect(terrain.lanes.elevation[12]).toBe(centre);
+      expect(RING.map((cell) => terrain.lanes.elevation[cell])).toEqual(RING.map(() => ring));
+    }
+  });
+
+  it('changes nothing under a brush of one vertex', () => {
+    for (const target of ['mean', 'plane'] as const) {
+      const { model, terrain } = meadow(withCell(flat(0), 12, 40));
+      stamp(model, terrain, smooth(target), ONE);
+      expect(terrain.lanes.elevation[12]).toBe(40);
+    }
   });
 });
 

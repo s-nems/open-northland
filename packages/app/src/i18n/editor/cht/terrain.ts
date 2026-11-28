@@ -71,7 +71,7 @@ export const terrain = {
     },
     smooth: {
       name: '平滑',
-      tip: '緩和陡峭的高度差，水下也一樣',
+      tip: 'Evens out the terrain under the brush, to flat ground or to one even slope, under water too',
       mouse: '平滑地形',
     },
     level: {
@@ -172,6 +172,12 @@ export const terrain = {
     patternRefused: '圖案是 {min} 到 {max} 之間的整數。',
     another: '換一個圖案',
     anotherTip: '使用下一個圖案：其他位置會升高和降低',
+  },
+  smooth: {
+    label: 'Smooths',
+    tip: 'To the mean: the heights under the brush move toward their mean, and the ground goes flat. To a plane: they move toward the plane that fits them best, so the ground becomes one even slope and keeps its general tilt',
+    mean: 'To the mean',
+    plane: 'To a plane',
   },
   strokeCancelled: '已取消這一筆：地圖恢復到落筆前。',
   tint: {

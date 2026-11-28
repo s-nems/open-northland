@@ -17,6 +17,7 @@ import {
   type RoadMode,
   type RoadStroke,
   roadFootprint,
+  SMOOTH_TARGETS,
   STRENGTHS,
 } from '@open-northland/editor/terrain';
 import { button, element, setHidden, setTip, write } from '../../../../hud/dom/parts/dom.js';
@@ -359,6 +360,12 @@ export function createTerrainStage(deps: TerrainStageDeps): TerrainStage {
   patternLine.append(pattern.input, anotherPattern);
   const noiseBox = element('div', 'editor-terrain__section');
   noiseBox.append(row(words.noise.pattern, patternLine), pattern.note);
+  const smoothTarget = createSegmented(SMOOTH_TARGETS, words.smooth.label, (next) =>
+    choose({ smoothTarget: next }),
+  );
+  const syncSmoothKeys = walkStripWithArrows(smoothTarget.element);
+  const smoothRow = row(words.smooth.label, smoothTarget.element);
+  setTip(smoothRow, words.smooth.tip);
 
   const size = createSlider(words.size, words.sizeTip, BRUSH_SIZE, (value) => choose({ size: value }));
   const shape = createSegmented(['circle', 'square'] as const, words.shape, (next) =>
@@ -467,6 +474,7 @@ export function createTerrainStage(deps: TerrainStageDeps): TerrainStage {
     { node: liftRow, tools: ['height'] },
     { node: strength.element, tools: ['height', 'smooth', 'noise'] },
     { node: heightBox, tools: ['level'] },
+    { node: smoothRow, tools: ['smooth'] },
     { node: noiseBox, tools: ['noise'] },
     { node: brushBox, tools: BRUSH_TOOLS },
     { node: protectRow, tools: ['ground', 'water', 'height', 'smooth', 'noise', 'level'] },
@@ -600,6 +608,11 @@ export function createTerrainStage(deps: TerrainStageDeps): TerrainStage {
     roadWidth.show(options.roadWidth);
     strength.show(options.strength);
     pattern.show(options.pattern);
+    smoothTarget.update(
+      { mean: { label: words.smooth.mean }, plane: { label: words.smooth.plane } },
+      options.smoothTarget,
+    );
+    syncSmoothKeys();
     height.show(options.height);
     exactHeight.show(options.height);
     size.show(options.size);

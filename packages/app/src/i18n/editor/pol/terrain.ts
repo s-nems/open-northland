@@ -71,7 +71,7 @@ export const terrain = {
     },
     smooth: {
       name: 'Wygładź',
-      tip: 'Łagodzi ostre różnice wysokości, także pod wodą',
+      tip: 'Wyrównuje teren pod pędzlem do płaskiego albo do równego stoku, także pod wodą',
       mouse: 'wygładza teren',
     },
     level: {
@@ -174,6 +174,12 @@ export const terrain = {
     patternRefused: 'Wzór to liczba całkowita od {min} do {max}.',
     another: 'Inny wzór',
     anotherTip: 'Bierze następny wzór: w górę i w dół pójdą inne miejsca',
+  },
+  smooth: {
+    label: 'Wygładza',
+    tip: 'Do średniej: wysokości pod pędzlem zbliżają się do ich średniej, a teren robi się płaski. Do płaszczyzny: zbliżają się do płaszczyzny najlepiej do nich dopasowanej, więc teren robi się równym stokiem i zachowuje ogólne nachylenie',
+    mean: 'Do średniej',
+    plane: 'Do płaszczyzny',
   },
   strokeCancelled: 'Pociągnięcie anulowane: mapa jest taka jak przed nim.',
   tint: {

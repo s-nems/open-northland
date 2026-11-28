@@ -71,7 +71,7 @@ export const terrain = {
     },
     smooth: {
       name: 'Leviga',
-      tip: "Addolcisce i dislivelli bruschi, anche sott'acqua",
+      tip: 'Evens out the terrain under the brush, to flat ground or to one even slope, under water too',
       mouse: 'leviga il terreno',
     },
     level: {
@@ -174,6 +174,12 @@ export const terrain = {
     patternRefused: 'Il motivo è un numero intero da {min} a {max}.',
     another: 'Altro motivo',
     anotherTip: 'Prende il motivo successivo: salgono e scendono altri punti',
+  },
+  smooth: {
+    label: 'Smooths',
+    tip: 'To the mean: the heights under the brush move toward their mean, and the ground goes flat. To a plane: they move toward the plane that fits them best, so the ground becomes one even slope and keeps its general tilt',
+    mean: 'To the mean',
+    plane: 'To a plane',
   },
   strokeCancelled: 'Pennellata annullata: la mappa è come prima.',
   tint: {

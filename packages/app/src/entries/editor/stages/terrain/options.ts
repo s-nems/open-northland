@@ -10,6 +10,7 @@ import {
   NOISE_PATTERNS,
   ROAD_WIDTH,
   type RoadMode,
+  type SmoothTarget,
   type Strength,
 } from '@open-northland/editor/terrain';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
@@ -32,6 +33,8 @@ export interface TerrainOptions {
   readonly lift: HeightLift;
   /** The pattern of the bumps „Nierówności” makes. */
   readonly pattern: number;
+  /** What „Wygładź” moves the heights toward: „Do średniej” or „Do płaszczyzny”. */
+  readonly smoothTarget: SmoothTarget;
   /** The height „Ustaw wysokość” sets. */
   readonly height: number;
   readonly protect: boolean;
@@ -60,6 +63,7 @@ export function openingOptions(rules: GroundRules, ground: string): TerrainOptio
     strength: 1,
     lift: 'raise',
     pattern: NOISE_PATTERNS.initial,
+    smoothTarget: 'mean',
     height: HEIGHT_RANGE.initial,
     protect: true,
     tint: NO_TINT,
@@ -116,8 +120,8 @@ export function brushToolOf(options: TerrainOptions, tool: BrushToolId, button: 
       return { kind: 'level', height: options.height };
     case 'noise':
       return { kind: 'noise', strength: options.strength, pattern: options.pattern };
-    default:
-      return { kind: tool, strength: options.strength };
+    case 'smooth':
+      return { kind: 'smooth', strength: options.strength, target: options.smoothTarget };
   }
 }
 
