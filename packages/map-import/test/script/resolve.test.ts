@@ -4,9 +4,9 @@ import { testFolder } from '../support/folder.js';
 
 /**
  * The per-folder script resolution (`script.ts`): plaintext `player.inc`/`mission.inc` → one
- * MapScript, with roster names resolved through the map's string table. Fixtures are plain ASCII
- * (windows-1250 decodes ASCII 1:1); the reducer grammar itself is pinned in the formats package's
- * `ini/map-script.test.ts`.
+ * MapScript, with roster names resolved through the map's string table. Fixtures are plain ASCII,
+ * which UTF-8 and windows-1250 decode alike, but for the UTF-8 one; the reducer grammar itself is
+ * pinned in the formats package's `ini/map-script.test.ts`.
  */
 describe('resolveMapScript', () => {
   let dir = testFolder();
@@ -51,6 +51,12 @@ describe('resolveMapScript', () => {
       ]),
     ).toEqual([[1, false, true, 0]]);
     expect(script?.source?.file).toBe('x/player.inc+mission.inc+ai.inc');
+  });
+
+  it('reads a mission.inc written in UTF-8 as UTF-8', () => {
+    const label = 'Porażka, więc źle';
+    dir.write('mission.inc', new TextEncoder().encode(`[MissionData]\ndebuginfo "${label}"\ngoal "True"\n`));
+    expect(resolveMapScript(dir.folder, undefined, {})?.missions[0]?.debugName).toBe(label);
   });
 
   it('names a seat only from a section the game reads seat lines from', () => {
