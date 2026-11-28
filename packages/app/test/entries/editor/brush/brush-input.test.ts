@@ -150,6 +150,16 @@ describe('the brush on the map', () => {
     right.pointer('pointerdown', 2, 3);
     right.pointer('pointermove', 3, 3, { buttons: 3 });
     expect(right.told).toEqual(['begin', 'began', 'stamp 2,3', 'cancel', 'cancelled']);
+    // The right button's menu event that follows was the stroke's too: it reaches nothing beyond the
+    // canvas, while the next right press, after a fresh one, does.
+    const reached: string[] = [];
+    const heard = (): number => reached.push('menu');
+    window.addEventListener('contextmenu', heard);
+    right.pointer('contextmenu', 3, 3, { buttons: 2 });
+    right.pointer('pointerdown', 3, 3, { button: 2, buttons: 2 });
+    right.pointer('contextmenu', 3, 3, { buttons: 2 });
+    window.removeEventListener('contextmenu', heard);
+    expect(reached).toEqual(['menu']);
 
     const idle = brush();
     const escapeKey = new KeyboardEvent('keydown', { key: 'Escape', cancelable: true });

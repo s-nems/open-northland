@@ -80,6 +80,9 @@ export function createBrushInput(deps: BrushInputDeps): BrushInput {
     open.last = at;
     open.stampedAt = performance.now();
   };
+  /** Whether the right button took the last stroke back before its `contextmenu` came: that press is
+   *  the stroke's, so the event goes no further. A fresh press of the pointer clears it. */
+  let rightTookStroke = false;
   /** Ends the open stroke: kept, with a last stamp at `at` for a tool that reaches the pointer, or
    *  cancelled. */
   const end = (at: Vertex | null, cancel = false): void => {
@@ -112,6 +115,7 @@ export function createBrushInput(deps: BrushInputDeps): BrushInput {
   canvas.addEventListener(
     'pointerdown',
     (event) => {
+      rightTookStroke = false;
       if (event.button !== LEFT_BUTTON || open !== null || !deps.paints() || deps.spaceGrabs()) return;
       const at = deps.vertexAt(event.clientX, event.clientY);
       if (at === null) return;
@@ -157,6 +161,7 @@ export function createBrushInput(deps: BrushInputDeps): BrushInput {
     (event) => {
       if (open === null || open.pointer !== event.pointerId) return;
       if ((event.buttons & RIGHT_HELD) !== 0) {
+        rightTookStroke = true;
         end(null, true);
         return;
       }
@@ -216,7 +221,8 @@ export function createBrushInput(deps: BrushInputDeps): BrushInput {
   canvas.addEventListener(
     'contextmenu',
     (event) => {
-      if (open === null) return;
+      if (open === null && !rightTookStroke) return;
+      rightTookStroke = false;
       event.preventDefault();
       // The right button was the stroke's: the shell's own answer to it waits for the next press.
       event.stopPropagation();
