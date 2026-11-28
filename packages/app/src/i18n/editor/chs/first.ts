@@ -1,8 +1,8 @@
 export const first = {
-  subtitle: { none: '你还没有任何地图。从哪里开始？', some: '从哪里开始？' },
+  subtitle: { none: '你还没有任何地图。想从哪里开始？', some: '想从哪里开始？' },
   blank: {
     title: '空白地图',
-    text: '你选择类型、大小和地面，其余的按你的想法绘制。',
+    text: '选好类型、大小和地面，其余的按自己的想法绘制。',
     players: '新地图要先有玩家和他们的起点才能游玩：在“玩家”阶段添加。',
     start: '从空白地图开始',
   },
@@ -21,21 +21,21 @@ export const first = {
     kinds: {
       skirmish: {
         name: '遭遇战',
-        note: '谁扮演哪个玩家在开局前决定。打败所有对手的一方获胜。不需要规则。',
+        note: '谁操控哪个玩家，在开局前决定。击败所有对手的一方获胜。不需要规则。',
       },
       scenario: {
         name: '剧本',
-        note: '有剧情的地图：事先就知道人类扮演哪个玩家。简报、目标和规则引导游戏。',
+        note: '有剧情的地图：事先就确定人类操控哪个玩家。简报、目标和规则推动游戏进展。',
       },
     },
     size: '大小',
     sizes: { small: '小', medium: '中', large: '大', custom: '自定义大小' },
-    cells: '{width} x {height} 格',
-    customNote: '每边 {least} 到 {most} 格',
-    width: '宽度（格）',
-    height: '高度（格）',
+    cells: '{width} × {height} 地块',
+    customNote: '每边 {least} 到 {most} 个地块',
+    width: '宽度（地块）',
+    height: '高度（地块）',
     ground: '初始地面',
-    groundTip: '{ground}：整张地图都以这种地面开始',
+    groundTip: '{ground}：整张地图起初都铺这种地面',
     name: '地图名称',
     cancel: '取消',
     create: '创建地图',
@@ -46,7 +46,7 @@ export const first = {
     search: {
       placeholder: '搜索地图…',
       label: '搜索游戏地图',
-      tip: '在地图名称的每种语言中搜索',
+      tip: '搜索地图名称，所有语言均可',
     },
     open: '打开副本',
     openTip: '打开地图“{name}”的副本',
@@ -58,7 +58,7 @@ export const first = {
   },
   refused: {
     firstScreen: '编辑器首页',
-    title: '编辑器无法创建这样的新地图。',
+    title: '无法创建这样的新地图。',
     kind: '地址中没有编辑器认识的地图类型。',
     ground: '地址中的地面不能作为新地图的起始地面。',
   },

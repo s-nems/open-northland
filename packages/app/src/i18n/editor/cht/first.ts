@@ -1,8 +1,8 @@
 export const first = {
-  subtitle: { none: '你還沒有任何地圖。從哪裡開始？', some: '從哪裡開始？' },
+  subtitle: { none: '你還沒有任何地圖。想從哪裡開始？', some: '想從哪裡開始？' },
   blank: {
     title: '空白地圖',
-    text: '你選擇類型、大小和地面，其餘的按你的想法繪製。',
+    text: '選好類型、大小和地面，其餘的按自己的想法繪製。',
     players: '新地圖要先有玩家和他們的起點才能遊玩：在「玩家」階段新增。',
     start: '從空白地圖開始',
   },
@@ -13,7 +13,7 @@ export const first = {
     all: '全部遊戲地圖',
   },
   library: '我的地圖（{count}）',
-  libraryTip: '你儲存的地圖，可搜尋，附回收筒',
+  libraryTip: '你儲存的地圖，可搜尋，帶回收筒',
   newMap: {
     title: '新地圖',
     subtitle: '這些以後都可以變更。',
@@ -21,21 +21,21 @@ export const first = {
     kinds: {
       skirmish: {
         name: '遭遇戰',
-        note: '誰扮演哪個玩家在開局前決定。打敗所有對手的一方獲勝。不需要規則。',
+        note: '誰操控哪個玩家，在開局前決定。擊敗所有對手的一方獲勝。不需要規則。',
       },
       scenario: {
         name: '劇本',
-        note: '有劇情的地圖：事先就知道人類扮演哪個玩家。簡報、目標和規則引導遊戲。',
+        note: '有劇情的地圖：事先就確定真人操控哪個玩家。簡報、目標和規則推動遊戲進展。',
       },
     },
     size: '大小',
     sizes: { small: '小', medium: '中', large: '大', custom: '自訂大小' },
-    cells: '{width} x {height} 格',
-    customNote: '每邊 {least} 到 {most} 格',
-    width: '寬度（格）',
-    height: '高度（格）',
+    cells: '{width} × {height} 地塊',
+    customNote: '每邊 {least} 到 {most} 個地塊',
+    width: '寬度（地塊）',
+    height: '高度（地塊）',
     ground: '初始地面',
-    groundTip: '{ground}：整張地圖都以這種地面開始',
+    groundTip: '{ground}：整張地圖起初都鋪這種地面',
     name: '地圖名稱',
     cancel: '取消',
     create: '建立地圖',
@@ -46,7 +46,7 @@ export const first = {
     search: {
       placeholder: '搜尋地圖…',
       label: '搜尋遊戲地圖',
-      tip: '在地圖名稱的每種語言中搜尋',
+      tip: '搜尋地圖名稱，所有語言均可',
     },
     open: '開啟副本',
     openTip: '開啟地圖「{name}」的副本',
@@ -58,7 +58,7 @@ export const first = {
   },
   refused: {
     firstScreen: '編輯器首頁',
-    title: '編輯器無法建立這樣的新地圖。',
+    title: '無法建立這樣的新地圖。',
     kind: '網址中沒有編輯器認識的地圖類型。',
     ground: '網址中的地面不能作為新地圖的起始地面。',
   },
