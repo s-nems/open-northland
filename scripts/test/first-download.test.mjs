@@ -26,8 +26,10 @@ const APP = 'packages/app/';
 const MENU_ENTRY = 'src/entries/main-menu/index.ts';
 /** A match, which a player who never opens the editor plays as well. */
 const MAP_ENTRY = 'src/entries/map.ts';
+/** A relayed game's lobby (`?relay=`), which hands over to a match. */
+const RELAY_ENTRY = 'src/entries/relay.ts';
 /** The entries whose first download this test bounds. */
-const FIRST_DOWNLOAD_ENTRIES = [MENU_ENTRY, MAP_ENTRY];
+const FIRST_DOWNLOAD_ENTRIES = [MENU_ENTRY, MAP_ENTRY, RELAY_ENTRY];
 /** The JavaScript Ogg Opus decoder, a chunk of its own fetched only where a browser decodes no Ogg Opus. */
 const OPUS_DECODER_ENTRY = 'src/content/audio/opus-decoder.ts';
 const OPUS_DECODER_SOURCES = [`${APP}${OPUS_DECODER_ENTRY}`, 'packages/formats/src/audio/opus.ts'];
@@ -83,17 +85,15 @@ function* firstDownloadChunks(manifest, entry) {
   }
 }
 
-test("the menu's and a match's first downloads carry no editor module, catalogue or stylesheet", {
+test("the menu's, a relayed game's and a match's first downloads carry no editor module, catalogue or stylesheet", {
   skip,
 }, () => {
   assert.equal(reason, null, `ON_REQUIRE_APP_BUILD=on: ${reason}`);
   const manifest = readManifest();
   const entry = entryKey(manifest);
   const routes = routeKeys(manifest, entry);
-  assert.ok(
-    routes.has(MENU_ENTRY) && routes.has(MAP_ENTRY) && routes.has(EDITOR_ENTRY),
-    `the menu, a match or the editor is no route of ${entry}`,
-  );
+  const missing = [...FIRST_DOWNLOAD_ENTRIES, EDITOR_ENTRY].filter((key) => !routes.has(key));
+  assert.deepEqual(missing, [], `no route of ${entry}`);
   const editor = manifest[EDITOR_ENTRY];
   const editorKeys = staticImporters(manifest, [EDITOR_ENTRY, ...(editor.dynamicImports ?? [])]).keys();
   const editorSources = [...editorKeys]
@@ -119,7 +119,7 @@ test("the menu's and a match's first downloads carry no editor module, catalogue
   assert.deepEqual(carried, []);
 });
 
-test("the menu's and a match's first downloads carry no Ogg Opus decoder", { skip }, () => {
+test("the menu's, a relayed game's and a match's first downloads carry no Ogg Opus decoder", { skip }, () => {
   assert.equal(reason, null, `ON_REQUIRE_APP_BUILD=on: ${reason}`);
   const manifest = readManifest();
   const entry = entryKey(manifest);
