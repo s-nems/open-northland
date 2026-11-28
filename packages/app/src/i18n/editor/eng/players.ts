@@ -162,7 +162,7 @@ export const players = {
     noStart: 'no start',
     monsterTip: 'A monster tribe of a converted map stays as the map has it.',
     closedLine: 'Closed: not in the match or the lobby.',
-    closedHolds: ' On the map it has: {objects}. None of it is made, and the map does not show it.',
+    closedHolds: 'On the map it has: {objects}. None of it is made, and the map does not show it.',
     closedSkirmish: '“{closed}” turns the player off for good. For the room to decide, choose “{room}”.',
     blankName: 'Spaces alone are no name. Clear the field to name the player by its colour.',
     bansMoved: counted(

@@ -172,7 +172,7 @@ export const players = {
     noStart: 'bez startu',
     monsterTip: 'Plemię potworów z przekonwertowanej mapy zostaje takie, jak ma je mapa.',
     closedLine: 'Zamknięty: nie ma go w grze ani w lobby.',
-    closedHolds: ' Ma na mapie: {objects}. Nic z tego nie powstaje i nie widać tego na mapie.',
+    closedHolds: 'Ma na mapie: {objects}. Nic z tego nie powstaje i nie widać tego na mapie.',
     closedSkirmish: '„{closed}” wyłącza gracza na stałe. Żeby zdecydował pokój, wybierz „{room}”.',
     blankName: 'Same spacje nie są nazwą. Wyczyść pole, żeby gracz nosił nazwę koloru.',
     bansMoved: forms(

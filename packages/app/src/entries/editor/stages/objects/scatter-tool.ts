@@ -248,7 +248,10 @@ export function createScatterTool(deps: ScatterToolDeps): ScatterTool {
     const reasons = SKIPPED_ORDER.filter((by) => (skipped.get(by) ?? 0) > 0).map(
       (by) => scatter.skippedBy[by],
     );
-    return formatMessage(scatter.skipped, { things: counted(entry, total), reasons: reasons.join(', ') });
+    return formatMessage(scatter.skipped, {
+      things: counted(entry, total),
+      reasons: reasons.join(deps.words.shell.listJoiner),
+    });
   };
   const write = (sowing: Sowing, sown: readonly Sown[], count: number): void => {
     const { entry } = sowing;

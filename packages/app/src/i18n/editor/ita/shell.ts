@@ -20,6 +20,8 @@ export const shell = {
   mapUnavailableReason: 'La mappa manca o è danneggiata.',
   mapFilesMissing: 'Mancano questi file della mappa: {files}.',
   mapFilesMore: 'e altri {count}',
+  listJoiner: ', ',
+  sentenceJoint: ' ',
   armedCancel: 'Annulla',
   position: 'Posizione: {x}, {y} (esagoni)',
   positionOffMap: 'Posizione: fuori dalla mappa',

@@ -20,6 +20,8 @@ export const shell = {
   mapUnavailableReason: 'Die Karte fehlt oder ist beschädigt.',
   mapFilesMissing: 'Diese Dateien der Karte fehlen: {files}.',
   mapFilesMore: 'und {count} weitere',
+  listJoiner: ', ',
+  sentenceJoint: ' ',
   armedCancel: 'Abbrechen',
   position: 'Position: {x}, {y} (Hexfelder)',
   positionOffMap: 'Position: außerhalb der Karte',

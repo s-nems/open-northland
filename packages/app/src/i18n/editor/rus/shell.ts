@@ -19,6 +19,8 @@ export const shell = {
   mapUnavailableReason: 'Карты нет или она повреждена.',
   mapFilesMissing: 'Не хватает этих файлов карты: {files}.',
   mapFilesMore: 'и ещё {count}',
+  listJoiner: ', ',
+  sentenceJoint: ' ',
   armedCancel: 'Отмена',
   position: 'Позиция: {x}, {y} (гексы)',
   positionOffMap: 'Позиция: за пределами карты',

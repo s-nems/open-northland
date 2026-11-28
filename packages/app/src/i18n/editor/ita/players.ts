@@ -166,7 +166,7 @@ export const players = {
     noStart: 'senza partenza',
     monsterTip: 'Una tribù di mostri di una mappa convertita resta come la mappa la ha.',
     closedLine: 'Chiuso: non è né in partita né nella lobby.',
-    closedHolds: ' Sulla mappa ha: {objects}. Niente di tutto questo nasce, e la mappa non lo mostra.',
+    closedHolds: 'Sulla mappa ha: {objects}. Niente di tutto questo nasce, e la mappa non lo mostra.',
     closedSkirmish: '«{closed}» spegne il giocatore per sempre. Perché decida la stanza, scegli «{room}».',
     blankName:
       'Solo spazi non sono un nome. Svuota il campo perché il giocatore porti il nome del suo colore.',

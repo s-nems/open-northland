@@ -19,6 +19,9 @@ export const shell = {
   mapUnavailableReason: 'The map is missing or damaged.',
   mapFilesMissing: 'These files of the map are missing: {files}.',
   mapFilesMore: 'and {count} more',
+  /** Between the items of a list in running text, and between two sentences (none in Chinese). */
+  listJoiner: ', ',
+  sentenceJoint: ' ',
   armedCancel: 'Cancel',
   position: 'Position: {x}, {y} (hexes)',
   positionOffMap: 'Position: off the map',

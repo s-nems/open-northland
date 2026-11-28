@@ -486,7 +486,7 @@ export function createEndingLine(deps: EndingLineDeps): EndingLine {
           : own.detail.lastStanding
         : formatMessage(own.detail.rivals, {
             human,
-            rivals: (seats?.rivals ?? []).map(seat).join(', '),
+            rivals: (seats?.rivals ?? []).map(seat).join(words.shell.listJoiner),
           }),
       goods: formatMessage(skirmish ? own.detail.goodsRow : own.detail.goodsRule, {
         human,
@@ -538,9 +538,19 @@ export function createEndingLine(deps: EndingLineDeps): EndingLine {
     );
     if (!skirmish && seats !== null && entry === 'eliminate') {
       if (others.length > 0)
-        said.push(formatMessage(own.detail.otherHumans, { human, others: others.map(seat).join(', ') }));
+        said.push(
+          formatMessage(own.detail.otherHumans, {
+            human,
+            others: others.map(seat).join(words.shell.listJoiner),
+          }),
+        );
       if (seats.allies.length > 0)
-        said.push(formatMessage(own.detail.allies, { human, allies: seats.allies.map(seat).join(', ') }));
+        said.push(
+          formatMessage(own.detail.allies, {
+            human,
+            allies: seats.allies.map(seat).join(words.shell.listJoiner),
+          }),
+        );
     }
     if (noWin) said.push(own.noWin);
     notes.replaceChildren(...said.map((text) => noteLine(text)));

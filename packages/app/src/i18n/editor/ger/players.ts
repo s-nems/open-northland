@@ -163,7 +163,7 @@ export const players = {
     noStart: 'ohne Start',
     monsterTip: 'Ein Monsterstamm einer umgewandelten Karte bleibt, wie die Karte ihn hat.',
     closedLine: 'Geschlossen: nicht im Spiel und nicht in der Lobby.',
-    closedHolds: ' Auf der Karte hat er: {objects}. Nichts davon entsteht, und die Karte zeigt es nicht.',
+    closedHolds: 'Auf der Karte hat er: {objects}. Nichts davon entsteht, und die Karte zeigt es nicht.',
     closedSkirmish:
       '„{closed}“ schaltet den Spieler für immer ab. Damit der Raum entscheidet, wähle „{room}“.',
     blankName:

@@ -19,6 +19,8 @@ export const shell = {
   mapUnavailableReason: '地圖不存在或已損壞。',
   mapFilesMissing: '地圖缺少這些檔案：{files}。',
   mapFilesMore: '以及另外 {count} 個',
+  listJoiner: '、',
+  sentenceJoint: '',
   armedCancel: '取消',
   position: '位置：{x}, {y}（格）',
   positionOffMap: '位置：地圖外',

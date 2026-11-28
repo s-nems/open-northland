@@ -309,7 +309,7 @@ export function createSeatRow(ctx: PlayersContext, seat: Seat, events: SeatRowEv
       notice.show(
         [ctx.told(rowKey(seat, 'team')), ctx.told(rowKey(seat, 'tribe'))]
           .filter((text) => text !== '')
-          .join(' '),
+          .join(ctx.words.shell.sentenceJoint),
       );
       write(says, reads === 'closed' ? '' : lobbyWords(own.controls.says[reads]));
       setHidden(says, !selected || reads === 'closed');
@@ -325,10 +325,14 @@ export function createSeatRow(ctx: PlayersContext, seat: Seat, events: SeatRowEv
               });
         const skirmish =
           view.kind === 'skirmish'
-            ? ` ${formatMessage(own.row.closedSkirmish, { closed: own.controls.closed, room: own.controls.room })}`
+            ? formatMessage(own.row.closedSkirmish, { closed: own.controls.closed, room: own.controls.room })
             : '';
         closedLine.innerHTML = GLYPH.lock;
-        closedLine.append(`${own.row.closedLine}${holds}${skirmish}`);
+        closedLine.append(
+          [own.row.closedLine, holds, skirmish]
+            .filter((text) => text !== '')
+            .join(ctx.words.shell.sentenceJoint),
+        );
       }
     },
   };
