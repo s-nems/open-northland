@@ -1,5 +1,8 @@
+import type { LandscapeKind, ObjectCategory } from './landscape.js';
+
 /**
- * The presets of „Rozsiej” (UI.md "Catalogue"): what one stroke sows and where each part grows. Every
+ * The presets of the brush of „Postaw” (UI.md "Catalogue"): what one stroke sows and where each part
+ * grows, and the sowing of one kind alone. Every
  * number and list here is an editor design value; each says what it rests on. The shares and spacings
  * were measured on the 107 maps of the data pack: where an object's node lies (the materials of the
  * corners of the triangles touching it) and how many objects of its group stand within three cells'
@@ -83,38 +86,39 @@ const PRESET_IDS = [
 ] as const;
 export type PresetId = (typeof PRESET_IDS)[number];
 
-/** A preset of landscape objects: its catalogue category, its parts, the share of the brush's free nodes
- *  it sows at „Gęstość” 3, how strongly it gathers in clumps (0 evenly to 1 in clumps with clearings
- *  between), and the steepest ground it grows on, the most its node's corners differ in height, null for
- *  any. */
-export interface LandscapePreset {
-  readonly id: PresetId;
+/** What a stroke of landscape objects sows: its catalogue category, its parts, the share of the brush's
+ *  free nodes it sows at „Gęstość” 3, how strongly it gathers in clumps (0 evenly to 1 in clumps with
+ *  clearings between), and the steepest ground it grows on, the most its node's corners differ in height,
+ *  null for any. */
+export interface LandscapeSowing {
   readonly sows: 'landscape';
-  readonly category: 'trees' | 'rocks' | 'deposits';
+  readonly category: ObjectCategory;
   readonly parts: readonly LandscapePart[];
   readonly share: number;
   readonly clumping: number;
   readonly steepest: number | null;
 }
 
-/** A preset of animals: its parts and the cells' width between two herds at „Gęstość” 3. */
-export interface HerdPreset {
-  readonly id: PresetId;
+/** What a stroke of animals sows: its parts and the cells' width between two herds at „Gęstość” 3. */
+export interface HerdSowing {
   readonly sows: 'herds';
   readonly category: 'animals';
   readonly parts: readonly HerdPart[];
   readonly spacing: number;
 }
 
-/** A preset of fish shoals: the cells' width between two shoals at „Gęstość” 3. */
-export interface ShoalPreset {
-  readonly id: PresetId;
+/** What a stroke of fish shoals sows: the cells' width between two shoals at „Gęstość” 3. */
+export interface ShoalSowing {
   readonly sows: 'shoals';
   readonly category: 'fish';
   readonly spacing: number;
 }
 
-export type ScatterPreset = LandscapePreset | HerdPreset | ShoalPreset;
+/** What one stroke of the brush sows: a preset's mix, or one kind alone. */
+export type Sowing = LandscapeSowing | HerdSowing | ShoalSowing;
+
+/** A preset of the catalogue: a sowing under its id. */
+export type ScatterPreset = Sowing & { readonly id: PresetId };
 
 /** Graphics numbered `from` to `to` of a family named `name` with the number in place of `#`. */
 function numbered(name: string, from: number, to: number): string[] {
@@ -395,3 +399,59 @@ export const DENSITY = { least: 1, most: 5, initial: 3 } as const;
 /** What each step of „Gęstość” multiplies a preset's share by, from 1 up: 3 sows as the pack's maps hold
  *  it in the median, 2 and 4 near their quarter points (13 and 34 of 113 trees), 1 and 5 beyond. */
 export const DENSITY_FACTORS = [0.3, 0.6, 1, 1.5, 2] as const;
+
+/** The share of the brush's free nodes one landscape kind no preset sows takes at „Gęstość” 3: as loose as
+ *  rubble lies. An editor design value. */
+const LONE_SHARE = RUBBLE_SHARE;
+
+/** The sowing of one landscape kind alone (UI.md "Options", „Pędzlem”), and whether it knows where the kind
+ *  grows: a kind a preset sows grows on the grounds that preset gives it, as densely, clumped and steep as
+ *  the preset's own; one no preset sows takes every ground and lies loose. */
+export function kindSowing(kind: LandscapeKind): {
+  readonly sowing: LandscapeSowing;
+  readonly habitat: boolean;
+} {
+  for (const preset of SCATTER_PRESETS) {
+    if (preset.sows !== 'landscape') continue;
+    const grounds = GROUND_NAMES.filter((ground) =>
+      preset.parts.some((part) => part.kinds[ground]?.includes(kind.name) === true),
+    );
+    if (grounds.length === 0) continue;
+    const { share, clumping, steepest } = preset;
+    return { sowing: alone(kind, grounds, share, clumping, steepest), habitat: true };
+  }
+  return { sowing: alone(kind, GROUND_NAMES, LONE_SHARE, LOOSE_CLUMPING, null), habitat: false };
+}
+
+function alone(
+  kind: LandscapeKind,
+  grounds: readonly GroundName[],
+  share: number,
+  clumping: number,
+  steepest: number | null,
+): LandscapeSowing {
+  const kinds = Object.fromEntries(grounds.map((ground) => [ground, [kind.name]]));
+  return {
+    sows: 'landscape',
+    category: kind.category,
+    parts: [{ weight: 1, kinds }],
+    share,
+    clumping,
+    steepest,
+  };
+}
+
+/** The sowing of herds of `species` alone, `size` animals each, as far apart as the preset that sows the
+ *  species keeps them, else as game. */
+export function herdSowing(species: string, size: number): HerdSowing {
+  const preset = SCATTER_PRESETS.find(
+    (each) => each.sows === 'herds' && each.parts.some((part) => part.species === species),
+  );
+  const spacing = preset?.sows === 'herds' ? preset.spacing : GAME_SPACING;
+  return {
+    sows: 'herds',
+    category: 'animals',
+    parts: [{ weight: 1, species, herd: { least: size, most: size } }],
+    spacing,
+  };
+}

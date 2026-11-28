@@ -6,12 +6,16 @@ import { IN_SET, type MapModel, NO_OBJECT } from '../../src/model/index.js';
 import {
   beginScatter,
   freeNodes,
+  herdSowing,
+  kindSowing,
   type LandscapeKind,
   SCATTER_PRESETS,
   type ScatterOptions,
   type ScatterPreset,
+  type Sowing,
   type Sown,
   scatterEstimate,
+  sownKindsAt,
   writeScatter,
 } from '../../src/objects/index.js';
 import { DENSITY_FACTORS } from '../../src/objects/presets.js';
@@ -147,8 +151,8 @@ const options = (overrides: Partial<ScatterOptions> = {}): ScatterOptions => ({
 });
 
 /** One stroke of `preset` stamped across the whole map, ended. */
-function sowAll(model: MapModel, preset: ScatterPreset, with_: ScatterOptions, seed = 1): readonly Sown[] {
-  const stroke = beginScatter(model.main, contentOf(model), preset, with_, seeded(seed));
+function sowAll(model: MapModel, sowing: Sowing, with_: ScatterOptions, seed = 1): readonly Sown[] {
+  const stroke = beginScatter(model.main, contentOf(model), sowing, with_, seeded(seed));
   for (const at of EVERY_NODE) if (at.hx % STAMP_EVERY === 0 && at.hy % STAMP_EVERY === 0) stroke.stamp(at);
   return stroke.end();
 }
@@ -392,5 +396,77 @@ describe('a stroke of „Rozsiej”', () => {
       );
     expect(inVillage).toEqual([]);
     expect([...stroke.skipped.keys()].sort()).toEqual(['building', 'road', 'unit']);
+  });
+});
+
+/** A graphic no preset names: a decoration that stands on land. */
+const LONE: LandscapeKind = {
+  name: 'decor 01',
+  category: 'other',
+  ground: { anywhere: false, land: true, water: false },
+  ownable: false,
+  highest: 1,
+  states: 1,
+};
+
+describe('one kind alone', () => {
+  const beech = KINDS.get('beech 01');
+  if (beech === undefined) throw new Error('the presets name beech 01');
+
+  it('grows a kind a preset sows only where that preset grows it, and nothing else', () => {
+    const { sowing, habitat } = kindSowing(beech);
+    expect(habitat).toBe(true);
+    const model = opened();
+    const sown = sowAll(model, sowing, options({ parts: new Set([0]) }));
+    expect(sown.length).toBeGreaterThan(0);
+    expect(sown.every((thing) => thing.thing === 'landscape' && thing.kind === beech)).toBe(true);
+    expect(sown.filter(({ hx }) => hx >= NODES_ACROSS / 2)).toEqual([]);
+  });
+
+  it('lays a kind no preset sows on any ground, never on water', () => {
+    const { sowing, habitat } = kindSowing(LONE);
+    expect(habitat).toBe(false);
+    const model = opened();
+    const content = { ...contentOf(model), kinds: new Map([...KINDS, [LONE.name, LONE]]) };
+    const stroke = beginScatter(model.main, content, sowing, options({ onlyWhereItGrows: false }), seeded(6));
+    for (const at of EVERY_NODE) if (at.hx % STAMP_EVERY === 0 && at.hy % STAMP_EVERY === 0) stroke.stamp(at);
+    const sown = stroke.end();
+    const { kinds } = groundOf(model);
+    expect(sown.some(({ hx }) => hx > NODES_ACROSS / 2 + 2)).toBe(true);
+    expect(sown.filter(({ hx, hy }) => kinds[hy * NODES_ACROSS + hx] === GROUND_WATER)).toEqual([]);
+  });
+
+  it('sows herds of one species of one size, as far apart as its preset keeps them', () => {
+    const predators = presetOf('predators');
+    const sowing = herdSowing('wolves', 2);
+    expect(sowing.parts).toEqual([{ weight: 1, species: 'wolves', herd: { least: 2, most: 2 } }]);
+    expect(predators.sows === 'herds' && sowing.spacing === predators.spacing).toBe(true);
+  });
+});
+
+describe('the kinds a stroke may sow on one node', () => {
+  it('names the kinds of the parts left on that grow on the ground there, or why none does', () => {
+    const model = opened();
+    const content = contentOf(model);
+    const forest = presetOf('forest');
+    if (forest.sows !== 'landscape') throw new Error('the forest sows landscape');
+    const meadow = sownKindsAt(model.main, content, forest, options({ parts: new Set([0]) }), {
+      hx: 8,
+      hy: 30,
+    });
+    expect(Array.isArray(meadow) && meadow.map((kind) => kind.name)).toEqual([
+      'beech 01',
+      'beech 02',
+      'beech 03',
+    ]);
+    const lake = { hx: ((LAKE.x0 + LAKE.x1) * HALF_CELLS_PER_CELL) / 2, hy: LAKE.y0 + LAKE.y1 };
+    expect(sownKindsAt(model.main, content, forest, options(), lake)).toEqual({ reason: 'water' });
+    expect(sownKindsAt(model.main, content, forest, options(), { hx: 34, hy: 30 })).toEqual({
+      reason: 'ground',
+      ground: 'mountain',
+    });
+    const stand = STANDING[0] ?? 0;
+    const taken = { hx: stand % NODES_ACROSS, hy: Math.floor(stand / NODES_ACROSS) };
+    expect(sownKindsAt(model.main, content, forest, options(), taken)).toEqual({ reason: 'taken' });
   });
 });

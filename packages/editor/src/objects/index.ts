@@ -67,10 +67,14 @@ export {
 } from './owned.js';
 export {
   DENSITY,
+  type HerdSowing,
+  herdSowing,
+  kindSowing,
   type LandscapePart,
-  type LandscapePreset,
+  type LandscapeSowing,
   SCATTER_PRESETS,
   type ScatterPreset,
+  type Sowing,
 } from './presets.js';
 export {
   beginScatter,
@@ -82,6 +86,7 @@ export {
   type SkippedBy,
   type Sown,
   scatterEstimate,
+  sownKindsAt,
   writeScatter,
 } from './scatter.js';
 export {

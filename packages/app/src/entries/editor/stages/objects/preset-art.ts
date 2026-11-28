@@ -1,7 +1,7 @@
 import type {
   LandscapeKind,
   LandscapePart,
-  LandscapePreset,
+  LandscapeSowing,
   ScatterPreset,
 } from '@open-northland/editor/objects';
 import { drawableFrame, type MapObjectSprite } from '@open-northland/render';
@@ -53,7 +53,7 @@ export function createPresetArt(
 
 /** The graphics a landscape preset's picture shows, back to front: its parts' first graphics by weight
  *  with the leading part's in front, and the leading part again where it has fewer parts than places. */
-function groupOf(preset: LandscapePreset, kinds: ReadonlyMap<string, LandscapeKind>): LandscapeKind[] {
+function groupOf(preset: LandscapeSowing, kinds: ReadonlyMap<string, LandscapeKind>): LandscapeKind[] {
   const graphicsOf = (part: LandscapePart): LandscapeKind[] =>
     (Object.values(part.kinds)[0] ?? []).flatMap((name) => kinds.get(name) ?? []);
   const byWeight = [...preset.parts].sort((a, b) => b.weight - a.weight);

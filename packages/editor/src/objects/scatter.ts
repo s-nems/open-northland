@@ -32,11 +32,11 @@ import {
   GROUND_NAMES,
   GROUNDS,
   type GroundName,
-  type HerdPreset,
+  type HerdSowing,
   type LandscapePart,
-  type LandscapePreset,
-  type ScatterPreset,
-  type ShoalPreset,
+  type LandscapeSowing,
+  type ShoalSowing,
+  type Sowing,
 } from './presets.js';
 
 /** Numbers from 0 up to 1, the same run of them for the same seed; a stroke draws every choice from it. */
@@ -53,7 +53,7 @@ export interface ScatterOptions {
   readonly onlyWhereItGrows: boolean;
   /** „Różny wiek”: each plant's growth drawn by the stroke's seed, else full grown. */
   readonly mixedAges: boolean;
-  /** „Skład”: the preset's parts left on, by their index. */
+  /** „Skład”: the sowing's parts left on, by their index. */
   readonly parts: ReadonlySet<number>;
 }
 
@@ -83,7 +83,7 @@ export type Sown =
   | { readonly thing: 'shoal'; readonly hx: number; readonly hy: number; readonly count: number };
 
 /**
- * Why a node takes nothing: its ground is one the preset's parts left on do not grow on (named by its
+ * Why a node takes nothing: its ground is one the sowing's parts left on do not grow on (named by its
  * group, null for a ground no group holds), its slope is too steep, it is water under a land thing or
  * land under a shoal, something stands there, it lies off the map, the map holds the most shoals the
  * format takes, or no animal can walk it.
@@ -220,7 +220,7 @@ function materialGrounds(terrain: EditorTerrain): (GroundName | null)[] {
   return terrain.names.materials.map((material) => groupOf.get(material) ?? null);
 }
 
-/** What a node offers a preset of landscape objects: the ground group most of its corners lie on and what
+/** What a node offers a sowing of landscape objects: the ground group most of its corners lie on and what
  *  keeps a sown thing off it, or why it takes nothing. */
 type LandscapeSpot =
   | { readonly ground: GroundName | null; readonly blocked: SkippedBy | null }
@@ -228,17 +228,17 @@ type LandscapeSpot =
 
 const isRefusal = (spot: LandscapeSpot): spot is ScatterRefusal => 'reason' in spot;
 
-/** Reads what each node of a stamp offers a preset of landscape objects. */
+/** Reads what each node of a stamp offers a sowing of landscape objects. */
 function landscapeSpots(
   scope: MapScopeModel,
   content: ScatterContent,
-  preset: LandscapePreset,
+  sowing: LandscapeSowing,
   options: ScatterOptions,
 ) {
   const { terrain } = scope;
   const grounds = materialGrounds(terrain);
   const nodeWidth = terrain.width * HALF_CELLS_PER_CELL;
-  const partsOn = preset.parts.filter((_, at) => options.parts.has(at));
+  const partsOn = sowing.parts.filter((_, at) => options.parts.has(at));
   const grows = new Set(partsOn.flatMap((part) => Object.keys(part.kinds) as GroundName[]));
   const source = {
     width: terrain.width,
@@ -287,7 +287,7 @@ function landscapeSpots(
       low = Math.min(low, height);
       high = Math.max(high, height);
     }
-    if (options.onlyWhereItGrows && preset.steepest !== null && high - low > preset.steepest)
+    if (options.onlyWhereItGrows && sowing.steepest !== null && high - low > sowing.steepest)
       return { reason: 'steep' };
     const taker = content.free.takerAt(node % nodeWidth, Math.floor(node / nodeWidth));
     if (taker === 'object') return { reason: 'taken' };
@@ -338,31 +338,31 @@ function refusalTally() {
 }
 
 /** The share of free nodes that take a thing at the options' density. */
-function densityShare(preset: LandscapePreset, options: ScatterOptions): number {
-  return preset.share * (DENSITY_FACTORS[options.density - 1] ?? 1);
+function densityShare(sowing: LandscapeSowing, options: ScatterOptions): number {
+  return sowing.share * (DENSITY_FACTORS[options.density - 1] ?? 1);
 }
 
 /** The screen distance between herds or shoals at the options' density, in px: closer as the density
  *  grows, so the things per area follow its factor. */
-function spacingPx(preset: HerdPreset | ShoalPreset, options: ScatterOptions): number {
-  return (preset.spacing * CELL_PX) / Math.sqrt(DENSITY_FACTORS[options.density - 1] ?? 1);
+function spacingPx(sowing: HerdSowing | ShoalSowing, options: ScatterOptions): number {
+  return (sowing.spacing * CELL_PX) / Math.sqrt(DENSITY_FACTORS[options.density - 1] ?? 1);
 }
 
 /**
- * Begin a stroke of `preset` on `scope` (UI.md "Options"): each stamp sows the nodes of the brush it covers
- * for the first time in the stroke, each at most one thing and never where something stands. A preset of
+ * Begin a stroke of `sowing` on `scope` (UI.md "Options"): each stamp sows the nodes of the brush it covers
+ * for the first time in the stroke, each at most one thing and never where something stands. A sowing of
  * landscape objects takes a free node with a chance of its share at the density, thinning out towards the
  * outline and gathered by a clump pattern the stroke's seed lays; with „Tylko tam, gdzie to rośnie” only
  * where every corner of the node's triangles lies on a ground its parts grow on and the slope is not too
- * steep, and always on land. A preset of animals sows a herd round a stamp's centre where an animal can
- * stand, a preset of shoals a shoal on water, each one apart from the others at the density's spacing.
+ * steep, and always on land. A sowing of animals sows a herd round a stamp's centre where an animal can
+ * stand, a sowing of shoals a shoal on water, each one apart from the others at the density's spacing.
  * Every draw comes from `random`, so the same seed and the same stamps sow the same things. A stamp costs
  * the nodes it covers.
  */
 export function beginScatter(
   scope: MapScopeModel,
   content: ScatterContent,
-  preset: ScatterPreset,
+  sowing: Sowing,
   options: ScatterOptions,
   random: Random,
 ): ScatterStroke {
@@ -372,11 +372,11 @@ export function beginScatter(
   const tally: StrokeTally = { sown, refusals, skipped };
   let count = 0;
   const stamp =
-    preset.sows === 'landscape'
-      ? landscapeStamper(scope, content, preset, options, random, tally)
-      : preset.sows === 'herds'
-        ? herdStamper(scope, content, preset, options, random, tally)
-        : shoalStamper(scope, content, preset, options, tally);
+    sowing.sows === 'landscape'
+      ? landscapeStamper(scope, content, sowing, options, random, tally)
+      : sowing.sows === 'herds'
+        ? herdStamper(scope, content, sowing, options, random, tally)
+        : shoalStamper(scope, content, sowing, options, tally);
   return {
     stamp(at) {
       count += stamp.stamp(at);
@@ -395,7 +395,7 @@ export function beginScatter(
   };
 }
 
-/** A stamper of one kind of preset: a stamp sows and says how many things it added, the finish sows what
+/** A stamper of one kind of sowing: a stamp sows and says how many things it added, the finish sows what
  *  waited for the brush to leave it, and the fallback sows the one a stroke that sowed nothing may still
  *  sow. */
 interface Stamper {
@@ -422,14 +422,14 @@ interface Covered {
 function landscapeStamper(
   scope: MapScopeModel,
   content: ScatterContent,
-  preset: LandscapePreset,
+  sowing: LandscapeSowing,
   options: ScatterOptions,
   random: Random,
   { sown, refusals, skipped }: StrokeTally,
 ): Stamper {
   const { terrain } = scope;
-  const spots = landscapeSpots(scope, content, preset, options);
-  const share = densityShare(preset, options);
+  const spots = landscapeSpots(scope, content, sowing, options);
+  const share = densityShare(sowing, options);
   const seed = Math.floor(random() * UINT32_RANGE);
   const seen = new Set<number>();
   const covered = new Map<number, Covered>();
@@ -444,7 +444,7 @@ function landscapeStamper(
     const kinds = part === undefined ? [] : spots.kindsFor(part, ground);
     const kind = kinds[Math.floor(random() * kinds.length)];
     if (kind === undefined) return false;
-    const grows = options.mixedAges && preset.category === 'trees' && kind.highest > 1;
+    const grows = options.mixedAges && sowing.category === 'trees' && kind.highest > 1;
     const level = grows ? 1 + Math.floor(random() * kind.highest) : kind.highest;
     sown.push({
       thing: 'landscape',
@@ -460,7 +460,7 @@ function landscapeStamper(
   const decide = (node: number, { ground, blocked, reach }: Covered): number => {
     const hx = node % spots.nodeWidth;
     const hy = Math.floor(node / spots.nodeWidth);
-    const clump = 1 - preset.clumping + 2 * preset.clumping * clumpAt(seed, hx, hy);
+    const clump = 1 - sowing.clumping + 2 * sowing.clumping * clumpAt(seed, hx, hy);
     if (random() >= share * edgeWeight(reach) * clump) return 0;
     if (blocked !== null) {
       skipped.set(blocked, (skipped.get(blocked) ?? 0) + 1);
@@ -525,7 +525,7 @@ function landscapeStamper(
 function herdStamper(
   scope: MapScopeModel,
   content: ScatterContent,
-  preset: HerdPreset,
+  sowing: HerdSowing,
   options: ScatterOptions,
   random: Random,
   { sown, refusals }: StrokeTally,
@@ -533,8 +533,8 @@ function herdStamper(
   const { terrain } = scope;
   const taken = new Set(unitNodes(terrain, scope.script.units));
   const centres: { readonly x: number; readonly y: number }[] = [];
-  const spacing = spacingPx(preset, options);
-  const parts = preset.parts.filter((_, at) => options.parts.has(at));
+  const spacing = spacingPx(sowing, options);
+  const parts = sowing.parts.filter((_, at) => options.parts.has(at));
   return {
     stamp(at) {
       if (!onLattice(terrain, at.hx, at.hy)) {
@@ -572,12 +572,12 @@ function herdStamper(
 function shoalStamper(
   scope: MapScopeModel,
   content: ScatterContent,
-  preset: ShoalPreset,
+  sowing: ShoalSowing,
   options: ScatterOptions,
   { sown, refusals }: StrokeTally,
 ): Stamper {
   const { terrain } = scope;
-  const spacing = spacingPx(preset, options);
+  const spacing = spacingPx(sowing, options);
   const held = new Set(terrain.fish.map(({ hx, hy }) => `${hx},${hy}`));
   const source = {
     width: terrain.width,
@@ -614,25 +614,25 @@ function shoalStamper(
 }
 
 /**
- * How many things one click of `preset` at node `at` sows, about: the chance of each free node it may sow
+ * How many things one click of `sowing` at node `at` sows, about: the chance of each free node it may sow
  * summed, at least one where any node takes something; with the reason none does where none does. Its
  * cost is a stamp's.
  */
 export function scatterEstimate(
   scope: MapScopeModel,
   content: ScatterContent,
-  preset: ScatterPreset,
+  sowing: Sowing,
   options: ScatterOptions,
   at: LatticeNode,
 ): { readonly count: number; readonly refusal: ScatterRefusal | null } {
-  if (preset.sows !== 'landscape') {
+  if (sowing.sows !== 'landscape') {
     // A click sows one herd or one shoal round its centre; a stroke with a fixed draw says whether it can.
-    const stroke = beginScatter(scope, content, preset, options, () => 0);
+    const stroke = beginScatter(scope, content, sowing, options, () => 0);
     stroke.stamp(at);
     return { count: stroke.count, refusal: stroke.count > 0 ? null : stroke.refusal() };
   }
-  const spots = landscapeSpots(scope, content, preset, options);
-  const share = densityShare(preset, options);
+  const spots = landscapeSpots(scope, content, sowing, options);
+  const share = densityShare(sowing, options);
   const nodes = brushNodes(scope.terrain, at, options.size);
   const kindOf = spots.kindsOf(nodes);
   const refusals = refusalTally();
@@ -656,6 +656,27 @@ export function scatterEstimate(
   return open === 0
     ? { count: 0, refusal: refusals.most() }
     : { count: Math.max(1, Math.round(expected)), refusal: null };
+}
+
+/**
+ * The landscape kinds a stroke of `sowing` may sow on node `at` as the map stands, each once in its parts'
+ * order: those of the parts left on that grow on the ground under it. Why it takes none where it takes
+ * none, something standing there included. Its cost is the node's surroundings.
+ */
+export function sownKindsAt(
+  scope: MapScopeModel,
+  content: ScatterContent,
+  sowing: LandscapeSowing,
+  options: ScatterOptions,
+  at: LatticeNode,
+): readonly LandscapeKind[] | ScatterRefusal {
+  if (!onLattice(scope.terrain, at.hx, at.hy)) return { reason: 'outsideMap' };
+  const spots = landscapeSpots(scope, content, sowing, options);
+  const node = nodeIndex(scope.terrain, at.hx, at.hy);
+  const spot = spots.spotAt(node, spots.kindsOf([node]));
+  if (isRefusal(spot)) return spot;
+  const kinds = new Set(spots.partsFor(spot.ground).flatMap((part) => spots.kindsFor(part, spot.ground)));
+  return kinds.size === 0 ? { reason: 'ground', ground: spot.ground } : [...kinds];
 }
 
 /**
