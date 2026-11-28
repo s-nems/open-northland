@@ -4,6 +4,7 @@ import type { MissionPage } from '../../../../src/game/map/mission-brief.js';
 import { type BookWindowDeps, createBookWindow } from '../../../../src/hud/dom/mission-book/book-window.js';
 import { messages } from '../../../../src/i18n/index.js';
 import type { TranslateChoice } from '../../../../src/i18n/translate/mission-translate.js';
+import { STILL_CAMERA } from '../../../support/still-camera.js';
 
 beforeEach(() => {
   // jsdom lays out nothing and ships neither observer nor font set.
@@ -31,6 +32,7 @@ function mount(choice: TranslateChoice = 'auto', enabled = true, notice: string 
   let chosen: TranslateChoice = choice;
   const deps: BookWindowDeps = {
     plane,
+    camera: STILL_CAMERA,
     chapters: () => [null],
     page: (): MissionPage => ({ title: 'Wyspy', blocks: [], lang: 'pol' }),
     goals: () => [],
