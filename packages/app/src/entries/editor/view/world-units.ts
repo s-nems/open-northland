@@ -30,16 +30,25 @@ export function unitKindOfEntity(entity: SnapshotEntity): Unit['kind'] | null {
 
 const keyOf = (kind: Unit['kind'], hx: number, hy: number): string => `${kind}:${hx},${hy}`;
 
+/** How many entities of a world stand as units on each node, counted once a world. */
+const unitsOnNodes = new WeakMap<WorldSnapshot, ReadonlyMap<string, number>>();
+
 /** How many entities of `world` stand on node `(hx, hy)` as units of the documents would. */
 export function unitEntitiesAt(world: WorldSnapshot, hx: number, hy: number): number {
-  let count = 0;
-  for (const entity of world.entities) {
-    const position = positionOf(entity);
-    if (position === undefined || unitKindOfEntity(entity) === null) continue;
-    const node = nodeOfPosition(position.x, position.y);
-    if (node.hx === hx && node.hy === hy) count++;
+  let counts = unitsOnNodes.get(world);
+  if (counts === undefined) {
+    const counted = new Map<string, number>();
+    for (const entity of world.entities) {
+      const position = positionOf(entity);
+      if (position === undefined || unitKindOfEntity(entity) === null) continue;
+      const node = nodeOfPosition(position.x, position.y);
+      const key = `${node.hx},${node.hy}`;
+      counted.set(key, (counted.get(key) ?? 0) + 1);
+    }
+    unitsOnNodes.set(world, counted);
+    counts = counted;
   }
-  return count;
+  return counts.get(`${hx},${hy}`) ?? 0;
 }
 
 /**
