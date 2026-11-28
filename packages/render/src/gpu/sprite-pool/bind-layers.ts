@@ -165,8 +165,10 @@ export class LayerBinder {
 
   /** Whether `pe`'s sprite class still suits `item`: a cart turns from its own sprite into the driving
    *  figure and back as its driver boards and steps off, and a settler's look can move between an
-   *  indexed and a baked atlas when its job or weapon changes. */
+   *  indexed and a baked atlas when its job or weapon changes. An item of another kind never suits: an
+   *  editor world built anew hands its ids out again, so one ref can name a house, then a person. */
   suits(pe: PooledEntity, item: DrawItem): boolean {
+    if (pe.kind !== item.kind) return false;
     if (pe.kind !== 'vehicle' && pe.kind !== 'settler') return true;
     return (pe.paletted ? pe.palette : undefined) === this.paletteFor(pe.kind, item);
   }

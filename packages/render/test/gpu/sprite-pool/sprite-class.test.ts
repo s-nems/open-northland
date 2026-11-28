@@ -1,6 +1,6 @@
 import { Container, Rectangle, Sprite, Texture, TextureSource } from 'pixi.js';
 import { describe, expect, it } from 'vitest';
-import type { Camera, Viewport } from '../../../src/data/projection/index.js';
+import { type Camera, ONE, type Viewport } from '../../../src/data/projection/index.js';
 import type { ElevationField } from '../../../src/data/terrain/index.js';
 import { PalettedQuad } from '../../../src/gpu/paletted-sprite/index.js';
 import { palettedLutOf } from '../../../src/gpu/pixel-art/registry.js';
@@ -502,6 +502,47 @@ describe('LayerBinder - an animal settler is never paletted, even with the LUT l
     const container = layer.children[0] as Container;
     expect(container.children.length).toBeGreaterThan(0);
     for (const spr of container.children) expect(spr).toBeInstanceOf(Sprite);
+  });
+});
+
+describe('SpritePool - an id that comes to name an entity of another kind', () => {
+  // A match never hands an id out again, but an editor world built anew does: the entity drawn under
+  // one id turns from a house into a person, or back.
+  const HOUSE_TYPE = 13;
+  const houses = new TextureSource({ width: 64, height: 64 });
+  const mixedSheet: SpriteSheet = {
+    ...sheet,
+    bindings: {
+      ...sheet.bindings,
+      building: { byType: { [HOUSE_TYPE]: { layer: 'houses', bob: BODY_BOB } }, default: BODY_BOB },
+    },
+    families: { houses: { source: houses, atlas } },
+    palette: syntheticHumanLut(),
+  };
+  const house = entity(1, 0, 0, { Building: { buildingType: HOUSE_TYPE, built: ONE } });
+  const person = entity(1, 0, 0, { Settler: { tribe: 0 } });
+  const drawAs = (pool: SpritePool, layer: Container, standing: typeof house) => {
+    pool.reconcile(poolFrame(snapshotOf([standing])));
+    expect(layer.children).toHaveLength(1);
+    const drawn = (layer.children[0] as Container).children.filter((child) => child.visible);
+    expect(drawn.length).toBeGreaterThan(0);
+    return drawn;
+  };
+
+  it('draws a person through the palette LUT where a house stood', () => {
+    const layer = new Container();
+    const pool = new SpritePool(layer, new TextureCache(), mixedSheet);
+    for (const spr of drawAs(pool, layer, house)) expect(spr).not.toBeInstanceOf(PalettedQuad);
+    // On a house's plain sprites the indexed body would read no palette: a black silhouette.
+    for (const spr of drawAs(pool, layer, person)) expect(spr).toBeInstanceOf(PalettedQuad);
+  });
+
+  it('draws a house on plain sprites where a person stood', () => {
+    const layer = new Container();
+    const pool = new SpritePool(layer, new TextureCache(), mixedSheet);
+    for (const spr of drawAs(pool, layer, person)) expect(spr).toBeInstanceOf(PalettedQuad);
+    // On a person's quads the house would read the person's palette row: speckled in its colours.
+    for (const spr of drawAs(pool, layer, house)) expect(spr).not.toBeInstanceOf(PalettedQuad);
   });
 });
 

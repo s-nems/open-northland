@@ -1209,18 +1209,20 @@ export class SpritePool {
 
   /**
    * `item`'s pooled entity, minted on first sight and minted again when its sprite class no longer suits
-   * it. The replacement keeps the old one's motion and sighting, so the swap never snaps or restarts a
-   * gait.
+   * it. A replacement of the same kind keeps the old one's motion and sighting, so the swap never snaps
+   * or restarts a gait; one of another kind stands for another entity and starts as first sighted.
    */
   private pooledFor(item: SpriteDrawItem): PooledEntity {
     const pe = this.pool.get(item.ref);
     if (pe !== undefined && this.binder.suits(pe, item)) return pe;
     const fresh = this.binder.create(item.kind, item);
     if (pe !== undefined) {
-      Object.assign(fresh.motion, pe.motion);
-      if (pe.lastFacing !== undefined) fresh.lastFacing = pe.lastFacing;
-      fresh.lastSeen = pe.lastSeen;
-      fresh.viewSeen = pe.viewSeen;
+      if (pe.kind === item.kind) {
+        Object.assign(fresh.motion, pe.motion);
+        if (pe.lastFacing !== undefined) fresh.lastFacing = pe.lastFacing;
+        fresh.lastSeen = pe.lastSeen;
+        fresh.viewSeen = pe.viewSeen;
+      }
       if (pe.attached) {
         pe.container.removeFromParent();
         this.attached.delete(pe);
