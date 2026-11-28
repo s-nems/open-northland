@@ -120,7 +120,7 @@ export const rules = {
       'Ищет слово или название в названиях, предложениях, текстах целей и именах из скрипта. #41 открывает правило с этим номером.',
     filtersButton: 'Фильтры',
     filtersCount: 'Фильтры ({count})',
-    add: 'Добавить правило',
+    add: 'Правило',
     addTip: 'Новое правило после открытого, в той же папке',
     recipes: 'Готовые правила',
     newFolder: 'Новая папка',
@@ -611,7 +611,7 @@ export const rules = {
         'у игрока {player} не менее {amount} солдат',
       ),
       DetectGuide: 'у игрока {player} есть знак в области {area}',
-      TimeGone: 'прошло {seconds} с тех пор, как это правило включили',
+      TimeGone: 'с включения этого правила прошло {seconds}',
       CheckMission: 'условия правила {rule} выполняются прямо сейчас',
       PayTribute: 'дань {tribute} уплачена',
       Population: forms(
@@ -652,7 +652,7 @@ export const rules = {
       ),
       CheckNumberOfWildAnimals: wildAnimals('на карте'),
       RandomTimeGone:
-        'прошло случайное время (от {half} до чуть менее {seconds}) с тех пор, как это правило включили',
+        'с включения этого правила прошло случайное время (от {half} до чуть менее {seconds})',
       IfMissionIsActive: 'правило {rule} включено (ждёт своих условий)',
       NumberOfAnimals: {
         seat: counts(
