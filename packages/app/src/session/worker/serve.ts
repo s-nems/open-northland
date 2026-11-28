@@ -693,31 +693,33 @@ export class ServedSession<E> {
         if (this.replaySource === undefined) {
           throw new Error('this session keeps no replay: its input is not its own command log');
         }
-        // The log crosses as the text its queue already holds, joined into the document whole, so no
-        // command ever materializes as an object on either side.
+        // Hash, tick and log are read together before the first await: the session keeps stepping
+        // while a snapshot decodes or the text compresses.
+        const source = this.replaySource;
+        const stateHash = this.sim.hashState();
+        const untilTick = this.sim.tick;
+        const logText = this.sim.commands.logText();
+        const snapshot = source.initialSaveSnapshot ?? null;
         const text = replayDocumentTextOf({
           savedAt: call.options.savedAt,
           startedAt: call.options.startedAt,
           irVersion: call.options.irVersion,
           identity: call.options.identity,
           mapFingerprint: this.sim.mapFingerprint ?? null,
-          stateHash: this.sim.hashState(),
-          descriptor: this.replaySource.descriptor,
-          fromTick: this.replaySource.fromTick,
-          untilTick: this.sim.tick,
+          stateHash,
+          descriptor: source.descriptor,
+          fromTick: source.fromTick,
+          untilTick,
           initialSaveText:
-            this.replaySource.initialSaveSnapshot === undefined ||
-            this.replaySource.initialSaveSnapshot === null
-              ? this.replaySource.initialSaveText
-              : serializeSaveGame(await decodeSnapshot(this.replaySource.initialSaveSnapshot)),
-          logText: this.sim.commands.logText(),
+            snapshot === null ? source.initialSaveText : serializeSaveGame(await decodeSnapshot(snapshot)),
+          logText,
         });
         const bytes = await compressSaveText(text);
         return {
           bytes,
-          mapId: worldIdOf(this.replaySource.descriptor),
-          seed: this.replaySource.descriptor.seed,
-          untilTick: this.sim.tick,
+          mapId: worldIdOf(source.descriptor),
+          seed: source.descriptor.seed,
+          untilTick,
           savedAt: call.options.savedAt,
           startedAt: call.options.startedAt,
           identity: call.options.identity,

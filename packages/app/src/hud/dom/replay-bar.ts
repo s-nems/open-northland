@@ -22,7 +22,10 @@ export function createReplayProgress(untilTick: number): ReplayProgress {
   const text = element('span', 'on-replay-progress__text');
   root.append(fill, text);
   let shownText = '';
+  let shownTick = -1;
   const update = (tick: number): void => {
+    if (tick === shownTick) return;
+    shownTick = tick;
     const share = Math.min(1, Math.max(0, tick / total));
     fill.style.width = `${(share * 100).toFixed(1)}%`;
     const label = `${formatSimClock(tick)} / ${formatSimClock(untilTick)}`;

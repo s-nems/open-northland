@@ -29,6 +29,8 @@ export interface CandidateWorld<E> {
   readonly extras: E;
   readonly options: WorkerSessionOptions;
   readonly buildMs: number;
+  /** Where the served session's replay capture reads its start. */
+  readonly replaySource?: ReplaySource;
 }
 
 interface PendingRequest {
@@ -99,13 +101,13 @@ export class RelayedWorldPort<B, E> implements WorldPort {
       extras: built.extras,
       options: answer.options,
       buildMs: performance.now() - startMs,
+      ...(built.replaySource === undefined ? {} : { replaySource: built.replaySource }),
     };
     this.candidates.set(sim, candidate);
     request.resolve({
       sim,
       generation: built.generation,
       ...(built.initialSeatSetups === undefined ? {} : { initialSeatSetups: built.initialSeatSetups }),
-      ...(built.replaySource === undefined ? {} : { replaySource: built.replaySource }),
       ...(answer.initialSaveFingerprint === undefined
         ? {}
         : { initialSaveFingerprint: answer.initialSaveFingerprint }),

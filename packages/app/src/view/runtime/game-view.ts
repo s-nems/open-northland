@@ -374,6 +374,8 @@ export interface GameViewHandle {
   presentation(): string | null;
 }
 
+/** How long leaving to the menu waits for the session's recording before it leaves without it. */
+const REPLAY_ON_LEAVE_TIMEOUT_MS = 3000;
 const PAUSE_HOLDER_MENU = 'menu';
 const PAUSE_HOLDER_MISSION = 'mission';
 const PAUSE_HOLDER_VERDICT = 'verdict';
@@ -498,25 +500,30 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
   };
   const leaveWorld = createEntryExit({ teardown: teardownWorld });
   const onReturnToMenu = deps.onReturnToMenu;
+  let leaving = false;
   const quitToMenu = (): void => {
+    if (leaving) return;
+    leaving = true;
     // The session's recording is written before the world goes down, so leaving to the menu keeps it
-    // whole; the capture rewrites the slot the session's earlier captures already hold.
-    void saveLoad
+    // whole; the capture rewrites the slot the session's earlier captures already hold. A session
+    // that cannot answer in time still leaves, without its last stretch.
+    const recorded = saveLoad
       .saveReplay()
-      .catch((err: unknown) => diag.warn('save', `recording the session on leave failed: ${String(err)}`))
-      .then(() => {
-        if (onReturnToMenu !== undefined) {
-          destroy();
-          onReturnToMenu();
-          return;
-        }
-        const search = new URLSearchParams(menuSearch());
-        if (deps.campaign !== undefined) {
-          search.set('menu', 'campaign');
-          search.set('campaign', deps.campaign.id);
-        }
-        leaveWorld(`?${search}`);
-      });
+      .catch((err: unknown) => diag.warn('save', `recording the session on leave failed: ${String(err)}`));
+    const waited = new Promise<void>((resolve) => setTimeout(resolve, REPLAY_ON_LEAVE_TIMEOUT_MS));
+    void Promise.race([recorded, waited]).then(() => {
+      if (onReturnToMenu !== undefined) {
+        destroy();
+        onReturnToMenu();
+        return;
+      }
+      const search = new URLSearchParams(menuSearch());
+      if (deps.campaign !== undefined) {
+        search.set('menu', 'campaign');
+        search.set('campaign', deps.campaign.id);
+      }
+      leaveWorld(`?${search}`);
+    });
   };
   const replayStart = sharedClock ? null : replayPlan(params, deps.parentSave, deps.restartSubMission);
   const replay: ReplayOffer | undefined =

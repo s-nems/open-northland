@@ -1,5 +1,5 @@
 import { type GameSession, parseGameSession } from '@open-northland/lockstep';
-import { type LoggedCommand, SAVE_FORMAT_VERSION } from '@open-northland/sim';
+import { type LoggedCommand, parseCommandLog, SAVE_FORMAT_VERSION } from '@open-northland/sim';
 import type { SaveBytes } from './codec.js';
 
 /**
@@ -114,24 +114,6 @@ function safeInteger(value: unknown, field: string): number {
   return value;
 }
 
-function loggedCommandOf(value: unknown, at: number): LoggedCommand {
-  if (typeof value !== 'object' || value === null || Array.isArray(value)) {
-    throw new Error(`replay log entry ${at} must be a record`);
-  }
-  const raw = value as Record<string, unknown>;
-  if (typeof raw.command !== 'object' || raw.command === null || Array.isArray(raw.command)) {
-    throw new Error(`replay log entry ${at} carries no command`);
-  }
-  if (typeof raw.origin !== 'string') throw new Error(`replay log entry ${at} carries no origin`);
-  // The command's shape is the sim's own from when it applied; `ReplayTransport` hands it to
-  // `enqueueAt`, which validates the tick it claims.
-  return {
-    ...(raw as unknown as LoggedCommand),
-    applyTick: safeInteger(raw.applyTick, `log entry ${at} applyTick`),
-    sequence: safeInteger(raw.sequence, `replay log entry ${at} sequence`),
-  };
-}
-
 /** What the capture call carries beside the sim: the stamps only the capture moment knows. The
  *  recording's save-format stamp is this build's own, so both sides import it rather than pass it. */
 export interface ReplayCaptureOptions {
@@ -157,17 +139,18 @@ export interface ReplayCaptureFile {
   readonly identity: ReplayIdentity;
 }
 
-function identityOf(raw: Record<string, unknown>): ReplayIdentity {
-  for (const field of ['clientBuild', 'gameVersion', 'contentFingerprint'] as const) {
-    const value = raw[field];
-    if (typeof value !== 'string' || value.length === 0) {
-      throw new Error(`replay ${field} must be a non-empty string`);
-    }
+function nonEmptyString(value: unknown, field: string): string {
+  if (typeof value !== 'string' || value.length === 0) {
+    throw new Error(`replay ${field} must be a non-empty string`);
   }
+  return value;
+}
+
+function identityOf(raw: Record<string, unknown>): ReplayIdentity {
   return {
-    clientBuild: raw.clientBuild as string,
-    gameVersion: raw.gameVersion as string,
-    contentFingerprint: raw.contentFingerprint as string,
+    clientBuild: nonEmptyString(raw.clientBuild, 'clientBuild'),
+    gameVersion: nonEmptyString(raw.gameVersion, 'gameVersion'),
+    contentFingerprint: nonEmptyString(raw.contentFingerprint, 'contentFingerprint'),
   };
 }
 
@@ -223,7 +206,6 @@ export function parseReplayDocument(text: string): ReplayDocument {
   if (raw.initialSave !== null && (typeof raw.initialSave !== 'object' || Array.isArray(raw.initialSave))) {
     throw new Error('replay initialSave must be a save document or null');
   }
-  if (!Array.isArray(raw.log)) throw new Error('replay log must be an array');
   return {
     kind: REPLAY_KIND,
     version: REPLAY_FORMAT_VERSION,
@@ -238,7 +220,7 @@ export function parseReplayDocument(text: string): ReplayDocument {
     fromTick,
     untilTick,
     initialSave: raw.initialSave as SaveGameDocument | null,
-    log: raw.log.map(loggedCommandOf),
+    log: parseCommandLog(raw.log),
   };
 }
 

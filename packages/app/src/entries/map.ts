@@ -6,6 +6,7 @@ import { hasDebugFlag } from '../diag/debug-flags.js';
 import { diag, HASH_TRACE_DEBUG_FLAG } from '../diag/index.js';
 import type { SessionRosterSlot } from '../game/match/session-url.js';
 import { drawSessionSeed, mapIdParam, mapSession, seedParam } from '../game/match/session-url.js';
+import { formatMessage, messages } from '../i18n/index.js';
 import { endpointPort } from '../session/worker/port.js';
 import { startWorkerSession, type WorkerSession } from '../session/worker/worker-session.js';
 import { formatSearch, introParam } from '../view/params.js';
@@ -47,9 +48,9 @@ export async function renderMap(canvas: HTMLCanvasElement, params: URLSearchPara
   }
   const replayDocument = staged.replay?.document ?? null;
   if (replayDocument !== null) {
-    const halt = (message: string): void => {
+    const halt = (message: string, detail?: string): void => {
       scope.abort();
-      haltOnFailedRestore(new Error(message));
+      haltOnFailedRestore(new Error(message), detail);
     };
     if (replayDocument.descriptor.world.kind !== 'map') {
       halt('only a map session records a replay this boot can play');
@@ -63,8 +64,10 @@ export async function renderMap(canvas: HTMLCanvasElement, params: URLSearchPara
       gameVersion: GAME_VERSION,
     });
     if (refusal !== null) {
+      const version = replayDocument.identity.gameVersion;
       halt(
-        `the replay was recorded on game version ${replayDocument.identity.gameVersion}, which this build cannot play`,
+        `the replay was recorded on game version ${version}, which this build cannot play`,
+        formatMessage(messages().saveList.replayOtherVersion, { version }),
       );
       return;
     }

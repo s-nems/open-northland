@@ -30,7 +30,7 @@ export interface MatchResultDeps {
   /** Starts over from a defeat, as a new match. */
   readonly playAgain?: ReplayOffer;
   /** Records this session's replay on its own. Wired only for a session that keeps one, so a
-   *  playback or a shared game records nothing. */
+   *  playback records nothing. */
   readonly recordReplay?: () => Promise<'saved' | 'failed'>;
   /** Whether the viewer of a shared game still holds a seat: closing the window keeps playing with it. */
   readonly holdsSeat?: () => boolean;

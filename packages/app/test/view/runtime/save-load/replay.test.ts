@@ -120,15 +120,16 @@ describe('replay document', () => {
     );
   });
 
-  it('refuses a log entry that carries no command or a negative tick', () => {
-    const broken = documentTextOf({
-      fromTick: 0,
-      untilTick: 5,
-      logText:
-        '[{"v":2,"origin":"admin","command":{},"applyTick":2,"sequence":0},' +
-        '{"v":2,"origin":"admin","command":{},"applyTick":-3,"sequence":1}]',
-    });
-    expect(() => parseReplayDocument(broken)).toThrow(/applyTick/);
+  it('refuses a log whose entries are not commands the sim knows, or run out of order', () => {
+    const entry = (applyTick: number, kind: string): string =>
+      `{"v":2,"origin":"admin","command":{"kind":"${kind}","enabled":true},"applyTick":${applyTick},"sequence":0}`;
+    const withLog = (logText: string): string => documentTextOf({ fromTick: 0, untilTick: 5, logText });
+    expect(() => parseReplayDocument(withLog(`[${entry(2, 'setNeedsEnabled')}]`))).not.toThrow();
+    expect(() => parseReplayDocument(withLog(`[${entry(2, 'noSuchCommand')}]`))).toThrow(/command/);
+    expect(() =>
+      parseReplayDocument(withLog(`[${entry(3, 'setNeedsEnabled')},${entry(2, 'setNeedsEnabled')}]`)),
+    ).toThrow(/does not follow/);
+    expect(() => parseReplayDocument(withLog(`[${entry(-3, 'setNeedsEnabled')}]`))).toThrow(/applyTick/);
   });
 
   it('plays a recorded session back as a spectator seat', () => {

@@ -10,7 +10,7 @@ import { displayNameOf } from './list-model.js';
 import { relaunchSearch } from './relaunch.js';
 import type { ReplayCaptureFile, ReplayCaptureOptions } from './replay.js';
 import { replaySlotKeyOf, replaySlotNameOf } from './replay.js';
-import type { ReplaySlotInfo, ReplayStore } from './replay-store.js';
+import type { ReplayStore } from './replay-store.js';
 import type { SaveSlotInfo, SaveStore } from './store.js';
 import type { SavedView } from './view-state.js';
 
@@ -73,8 +73,6 @@ export interface SaveLoadSession {
   saveGame(name: string): Promise<SaveOutcome>;
   /** Record the running session's replay into the replay store, under its auto name. */
   saveReplay(): Promise<SaveOutcome>;
-  /** Every stored replay, newest first, for the menu's replay screen. */
-  listReplays(): Promise<ReplaySlotInfo[]>;
   /** Stage the running game for this page's next boot to pick up where it stands; no slot is written. */
   stageForReload(): Promise<void>;
   loadSave(id: string): Promise<LoadOutcome>;
@@ -102,6 +100,38 @@ export function saveLoadSession(deps: SaveLoadDeps): SaveLoadSession {
   const sessionStartedAt = (): number => {
     if (startedAt === null) startedAt = Date.now();
     return startedAt;
+  };
+  let replayWrites: Promise<SaveOutcome> = Promise.resolve({ kind: 'saved' });
+  const writeReplay = async (): Promise<SaveOutcome> => {
+    const capture = deps.captureReplayFile;
+    const store = deps.replayStore;
+    if (capture === undefined || store === undefined) return { kind: 'failed' };
+    try {
+      const at = sessionStartedAt();
+      const file = await capture({
+        savedAt: Date.now(),
+        startedAt: at,
+        irVersion: deps.host.content.manifest.version,
+        identity: {
+          clientBuild: CLIENT_BUILD,
+          gameVersion: GAME_VERSION,
+          contentFingerprint: contentLobbyFingerprint(deps.host.content),
+        },
+      });
+      await store.write(replaySlotKeyOf(file.startedAt, file.seed), file.bytes, {
+        name: replaySlotNameOf(file.mapId, file.startedAt),
+        mapId: file.mapId,
+        untilTick: file.untilTick,
+        seed: file.seed,
+        savedAt: file.savedAt,
+        clientBuild: file.identity.clientBuild,
+        gameVersion: file.identity.gameVersion,
+      });
+      return { kind: 'saved' };
+    } catch (err) {
+      diag.warn('save', `writing the session replay failed: ${String(err)}`);
+      return { kind: 'failed' };
+    }
   };
   let forced: { priorPaused: boolean } | null = null;
   const forcePause = (): void => {
@@ -208,39 +238,13 @@ export function saveLoadSession(deps: SaveLoadDeps): SaveLoadSession {
     },
 
     /** Record the running session's replay into the replay store, under its auto name. */
-    async saveReplay(): Promise<SaveOutcome> {
-      const capture = deps.captureReplayFile;
-      const store = deps.replayStore;
-      if (capture === undefined || store === undefined) return { kind: 'failed' };
-      try {
-        const at = sessionStartedAt();
-        const file = await capture({
-          savedAt: Date.now(),
-          startedAt: at,
-          irVersion: deps.host.content.manifest.version,
-          identity: {
-            clientBuild: CLIENT_BUILD,
-            gameVersion: GAME_VERSION,
-            contentFingerprint: contentLobbyFingerprint(deps.host.content),
-          },
-        });
-        await store.write(replaySlotKeyOf(file.startedAt, file.seed), file.bytes, {
-          name: replaySlotNameOf(file.mapId, file.startedAt),
-          mapId: file.mapId,
-          untilTick: file.untilTick,
-          seed: file.seed,
-          savedAt: file.savedAt,
-          clientBuild: file.identity.clientBuild,
-          gameVersion: file.identity.gameVersion,
-        });
-        return { kind: 'saved' };
-      } catch (err) {
-        diag.warn('save', `writing the session replay failed: ${String(err)}`);
-        return { kind: 'failed' };
-      }
+    saveReplay(): Promise<SaveOutcome> {
+      // One capture at a time: a session's captures share a slot, so an earlier one finishing last
+      // would overwrite the later recording.
+      const outcome = replayWrites.then(writeReplay);
+      replayWrites = outcome;
+      return outcome;
     },
-
-    listReplays: () => deps.replayStore?.list() ?? Promise.resolve([]),
 
     async loadSave(id: string): Promise<LoadOutcome> {
       let bytes: SaveBytes | null;

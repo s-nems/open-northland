@@ -70,11 +70,11 @@ export async function takePendingSession(): Promise<PendingSession | null> {
     if (typeof value !== 'object' || value === null || !('bytes' in value) || !isSaveBytes(value.bytes)) {
       return null;
     }
-    const record = value as Record<string, unknown>;
-    const bytes = record.bytes as SaveBytes;
-    if (record.kind === 'replay') return { kind: 'replay', bytes };
-    if (record.kind === 'save' && typeof record.resume === 'boolean') {
-      return { kind: 'save', bytes, resume: record.resume };
+    const { bytes } = value;
+    if (!('kind' in value)) return null;
+    if (value.kind === 'replay') return { kind: 'replay', bytes };
+    if (value.kind === 'save' && 'resume' in value && typeof value.resume === 'boolean') {
+      return { kind: 'save', bytes, resume: value.resume };
     }
     return null;
   } finally {

@@ -1,5 +1,6 @@
 import type { ContentSet, MapScript, TerrainMapFile } from '@open-northland/data';
 import { assertMapModulesFitMap, type MapModulesContentNames, mapLobbySlots } from '@open-northland/data';
+import { IR_VERSION } from '@open-northland/data/ir-version';
 import { type GameSession, localPlayerOf, parseSavedSessionMetadata } from '@open-northland/lockstep';
 import { DESCRIPTOR_WORLD } from '@open-northland/net-protocol';
 import { type Entity, parseSaveGame, type SaveGame } from '@open-northland/sim';
@@ -18,7 +19,11 @@ import type { WorkerSessionOptions } from '../../session/worker/protocol.js';
 import { servedOverReplay } from '../../session/worker/replay.js';
 import type { BuiltWorld, HostedBuild } from '../../session/worker/serve.js';
 import { saveDocumentOf } from '../../view/runtime/save-load/codec.js';
-import { parseReplayDocument, type ReplayDocument } from '../../view/runtime/save-load/replay.js';
+import {
+  parseReplayDocument,
+  type ReplayDocument,
+  replayRefusalOn,
+} from '../../view/runtime/save-load/replay.js';
 import { buildMapWorld, restoreMapWorld } from './world.js';
 
 /**
@@ -157,9 +162,8 @@ function recordedByMessage(replay: ReplayDocument): string {
  *  bump plays a different match, and only the build and content fingerprints name it. The map's
  *  own fingerprint is checked against the built world. */
 function refuseForeignReplay(replay: ReplayDocument, content: MapWorldInputs['content']): void {
-  if (replay.identity.clientBuild !== CLIENT_BUILD || replay.identity.gameVersion !== GAME_VERSION) {
-    throw new Error(recordedByMessage(replay));
-  }
+  const here = { irVersion: IR_VERSION, clientBuild: CLIENT_BUILD, gameVersion: GAME_VERSION };
+  if (replayRefusalOn(replay, here) !== null) throw new Error(recordedByMessage(replay));
   // A checkout without served content runs the sandbox catalog, whose fingerprint is checked on
   // the capture side only; a release build always serves content, which always stamps it.
   if (content !== null && replay.identity.contentFingerprint !== contentLobbyFingerprint(content)) {

@@ -1,6 +1,6 @@
 import { type ContentSet, contentFingerprint, jsonFingerprint } from '@open-northland/data';
 import { type LobbyCompatibility, PROTOCOL_VERSION } from '@open-northland/net-protocol';
-import { GAME_VERSION } from '../build-version.js';
+import { CLIENT_BUILD, GAME_VERSION } from '../build-version.js';
 import { mapFetch } from './map-source/sources.js';
 import { loadRealContent, mergeRealContent } from './real-content.js';
 import {
@@ -10,8 +10,6 @@ import {
   validMapId,
 } from './transfer/index.js';
 import { type ContentFetch, contentFetch } from './url.js';
-
-declare const __CLIENT_BUILD__: string;
 
 /** The content fingerprint a lobby and a replay stamp: what the served content says, what it merges
  *  to once the real files overlay the catalog, and the authored names the scripts join against. */
@@ -30,7 +28,7 @@ export function contentLobbyFingerprint(content: ContentSet): string {
 export async function loadLobbyCompatibility(
   mapId: string,
   fetchImpl: ContentFetch = contentFetch,
-  client = typeof __CLIENT_BUILD__ === 'string' ? __CLIENT_BUILD__ : 'unbundled',
+  client = CLIENT_BUILD,
   supplied?: VerifiedMapDocuments | null,
 ): Promise<LobbyCompatibility> {
   validMapId(mapId);
