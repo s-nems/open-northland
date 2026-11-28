@@ -154,12 +154,6 @@ describe("the editor's minimap", () => {
     expect(state()).toEqual([true, true, 'false']);
     expect(shown?.dataset.tip).toBe('Show the minimap');
 
-    minimap.setMapShown(false);
-    shown?.click();
-    expect(state()).toEqual([true, true, 'false']);
-    expect(shown?.getAttribute('aria-disabled')).toBe('true');
-    expect(shown?.dataset.tip).toMatch(/^The map is hidden/);
-    minimap.setMapShown(true);
     shown?.click();
     expect(state()).toEqual([false, false, 'true']);
     minimap.dispose();

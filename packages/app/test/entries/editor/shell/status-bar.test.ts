@@ -62,18 +62,6 @@ describe('the status bar', () => {
     expect(zooms).toEqual([1]);
   });
 
-  it('while the map is hidden, refuses the zoom and reads no position', async () => {
-    const { bar, zoomOut, zoomIn, position } = await statusBar();
-    bar.setZoom(1);
-    bar.showPosition({ col: 12, row: 34 });
-    expect(position()).toBe('Position: 12, 34 (hexes)');
-    bar.setMapShown(false);
-    bar.showPosition({ col: 13, row: 34 });
-    expect(position()).toBe('Position: - (hexes)');
-    expect([zoomOut, zoomIn].map((button) => button.getAttribute('aria-disabled'))).toEqual(['true', 'true']);
-    expect(bar.element.querySelector('.editor-mouse')?.classList.contains('editor-mouse--off')).toBe(true);
-  });
-
   it('drops whole parts while the bar is narrow: the constant hints from the right, the size, the left hint', async () => {
     let fit = (): void => {};
     vi.stubGlobal(

@@ -1,4 +1,4 @@
-/* „Porównanie startów”: the wide layout's workspace, one row per player.
+/* „Porównanie startów”: the stage's panel in place of its tabs, one row per player.
    Sizes are editor design values in design px of the HUD plane. */
 .on-hud :is(.editor-compare, .editor-compare *)[hidden] {
   display: none;

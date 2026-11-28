@@ -97,7 +97,7 @@ export function createGroupForm(deps: GroupFormDeps): GroupForm {
       commit: deps.commit,
       toast: deps.toast,
       quoted: deps.name,
-      keepsPane: true,
+      keepsView: true,
       ended: () => {
         deps.pickEnded();
         picking = false;

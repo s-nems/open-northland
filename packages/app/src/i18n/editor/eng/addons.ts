@@ -46,7 +46,7 @@ export const addons = {
     offToast: 'Add-on "{name}" switched off. The editor keeps its settings until it is closed.',
     switchLabel: 'Switch the add-on "{name}" on',
     toPlayers: 'Go to Players',
-    coordinatesHint: 'Read coordinates in the "Position" field of the bottom bar, after "Show map".',
+    coordinatesHint: 'Read coordinates in the "Position" field of the bottom bar while pointing at the map.',
     unset: {
       text: 'to set',
       tip: 'The editor put a value here for now: set the point where it belongs.',

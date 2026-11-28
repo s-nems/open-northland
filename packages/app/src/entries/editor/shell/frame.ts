@@ -5,40 +5,30 @@ import type { ViewInsets } from '../../../view/camera/index.js';
 import { keyboardFocusWithin } from './keys.js';
 import {
   ARMED_LIST_ASIDE_PX,
-  ARMED_PANE_SHARE,
-  clampPaneWidth,
-  defaultPaneWidth,
+  ARMED_VIEW_SHARE,
+  clampPanelWidth,
   NARROW_VIEW_PX,
-  PANE_KEY_STEP_PX,
-  type PaneState,
-  paneStartsOpen,
-  STAGE_LAYOUT,
-  sidePanelWidth,
+  PANEL_DEFAULT_PX,
+  PANEL_KEY_STEP_PX,
 } from './layout.js';
 
-const WIDER_KEY = 'ArrowLeft';
-const NARROWER_KEY = 'ArrowRight';
-const HIDE_KEY = 'Enter';
+const WIDER_KEY = 'ArrowRight';
+const NARROWER_KEY = 'ArrowLeft';
+const RESET_KEY = 'Enter';
 
 /**
- * The editor's frame: a top bar, a status bar, and between them a stage's panel and the
- * map view. A side stage puts its tool panel beside the map; a wide stage's panel is the workspace and
- * the map a pane on the right, behind a splitter, that the author shows, hides and resizes.
+ * The editor's frame: a top bar, a status bar, and between them the stage's panel and the map view. The
+ * panel's inner edge is a handle that sets its width for every stage; the map takes the rest.
  */
 export interface ShellFrame {
   readonly element: HTMLElement;
   /** Where the map shows: nothing covers the canvas here. */
   readonly view: HTMLElement;
   setStage(stage: StageId): void;
-  /** Give side stage `stage` the wide layout while a table of it is open, or its own again. */
-  setWide(stage: StageId, wide: boolean): void;
-  /** Show or hide the open wide stage's map pane; a side stage has none. */
-  togglePane(): void;
-  /** While the map is armed a wide stage's pane shows, at least half of the frame, the rule list
-   *  stepping aside in a narrow frame; disarmed, the pane goes back to how it stood, or stays as the pick
-   *  opened it with `keepPane`. */
-  setArmed(armed: boolean, keepPane?: boolean): void;
-  /** Whether the author drags the splitter now. */
+  /** While the map is armed it takes at least half of the frame, the rule list stepping aside in a narrow
+   *  frame; disarmed, the panel goes back to its width, or stays as the pick left it with `keepPanel`. */
+  setArmed(armed: boolean, keepPanel?: boolean): void;
+  /** Whether the author drags the panel's edge now. */
   dragging(): boolean;
   dispose(): void;
 }
@@ -52,10 +42,12 @@ export interface ShellFrameParts {
 export interface ShellFrameEvents {
   /** The edges the frame's bars and panels cover, in screen px of the canvas, whenever they move. */
   readonly onView: (insets: ViewInsets) => void;
-  /** Where the open stage's map stands now. */
-  readonly onPane: (state: PaneState) => void;
-  /** The splitter's Enter hid the pane: the keyboard goes to the button that shows it again. */
-  readonly onPaneHiddenByKey: () => void;
+}
+
+/** Where the panel's width is kept between editors: read once, written when the author sets it. */
+export interface PanelWidthStore {
+  read(): number;
+  store(width: number): void;
 }
 
 export function createShellFrame(
@@ -63,6 +55,7 @@ export function createShellFrame(
   parts: ShellFrameParts,
   canvas: HTMLCanvasElement,
   events: ShellFrameEvents,
+  widthStore: PanelWidthStore,
 ): ShellFrame {
   const frame = element('div', 'editor-frame');
   const splitter = element('div', 'editor-splitter');
@@ -74,50 +67,25 @@ export function createShellFrame(
   const view = element('main', 'editor-view');
   frame.append(parts.top, parts.panel, splitter, view, parts.status);
 
-  let stage: StageId | null = null;
-  /** The side stages a table of which takes the wide layout now. */
-  const widened = new Set<StageId>();
-  const layoutOf = (of: StageId) => (widened.has(of) ? 'wide' : STAGE_LAYOUT[of]);
-  const paneOpen = new Map<StageId, boolean>();
-  let paneWidth: number | null = null;
-  /** How the pane stood when the map was armed, put back once it is not. */
-  let beforeArmed: { readonly open: boolean; readonly width: number | null } | null = null;
+  /** The width the author set; the frame shows it clamped to the room there is. */
+  let chosen = widthStore.read();
+  /** The width the map's arming set aside, put back once it is not armed. */
+  let beforeArmed: number | null = null;
   const frameWidth = (): number => frame.offsetWidth;
-  const wide = (): boolean => stage !== null && layoutOf(stage) === 'wide';
-  const paneState = (): PaneState => {
-    if (stage === null || !wide()) return 'side';
-    return paneOpen.get(stage) === true ? 'open' : 'closed';
+  // A frame not laid out yet has no room to clamp to.
+  const shown = (): number => (frameWidth() === 0 ? chosen : clampPanelWidth(chosen, frameWidth()));
+  const applyWidth = (): void => setStyleVar(frame, '--editor-panel-width', `${shown()}px`);
+  const choose = (width: number): void => {
+    chosen = clampPanelWidth(width, frameWidth());
+    beforeArmed = null;
+    widthStore.store(chosen);
+    applyWidth();
   };
+  applyWidth();
 
-  const setPaneWidth = (width: number): void => {
-    paneWidth = clampPaneWidth(width, frameWidth());
-    setStyleVar(frame, '--editor-pane-width', `${paneWidth}px`);
-  };
-  const applyPane = (): void => {
-    const state = paneState();
-    if (state === 'side') frame.removeAttribute('data-pane');
-    else setAttribute(frame, 'data-pane', state);
-    events.onPane(state);
-  };
-  const setPane = (open: boolean): void => {
-    if (stage === null || !wide()) return;
-    paneOpen.set(stage, open);
-    applyPane();
-  };
-
-  const applyLayout = (): void => {
-    if (stage === null) return;
-    setAttribute(frame, 'data-layout', layoutOf(stage));
-    if (wide()) {
-      if (paneWidth === null) setPaneWidth(defaultPaneWidth(frameWidth()));
-      if (!paneOpen.has(stage)) paneOpen.set(stage, paneStartsOpen(stage, frameWidth()));
-    }
-    applyPane();
-  };
-
-  // The view's box moves with the layout, the window and the interface scale alike.
+  // The view's box moves with the panel, the window and the interface scale alike.
   const observer = new ResizeObserver(() => {
-    if (paneWidth !== null) setPaneWidth(paneWidth);
+    applyWidth();
     const at = view.getBoundingClientRect();
     if (at.width === 0 || at.height === 0) return;
     if (view.offsetWidth < NARROW_VIEW_PX) view.dataset.narrow = '';
@@ -145,59 +113,43 @@ export function createShellFrame(
     if (!dragging) return;
     const box = frame.getBoundingClientRect();
     // Client px over the frame's design px.
-    setPaneWidth(((box.right - event.clientX) * frame.offsetWidth) / box.width);
+    choose(((event.clientX - box.left) * frame.offsetWidth) / box.width);
   });
-  splitter.addEventListener('dblclick', () => setPane(false));
-  // A splitter the mouse focused leaves the arrows to the map.
+  splitter.addEventListener('dblclick', () => choose(PANEL_DEFAULT_PX));
+  // An edge the mouse focused leaves the arrows to the map.
   const keyboardFocused = keyboardFocusWithin(splitter);
   splitter.addEventListener('keydown', (event) => {
     if (!keyboardFocused(event)) return;
     const step = event.key === WIDER_KEY ? 1 : event.key === NARROWER_KEY ? -1 : 0;
-    if (step !== 0) {
-      event.preventDefault();
-      setPaneWidth(view.offsetWidth + step * PANE_KEY_STEP_PX);
-    } else if (event.key === HIDE_KEY) {
-      event.preventDefault();
-      setPane(false);
-      events.onPaneHiddenByKey();
-    }
+    if (step !== 0) choose(shown() + step * PANEL_KEY_STEP_PX);
+    else if (event.key === RESET_KEY) choose(PANEL_DEFAULT_PX);
+    else return;
+    event.preventDefault();
   });
 
   return {
     element: frame,
     view,
     setStage(next) {
-      stage = next;
       setAttribute(frame, 'data-stage', next);
-      setStyleVar(frame, '--editor-panel-width', `${sidePanelWidth(next)}px`);
-      applyLayout();
     },
-    setWide(of, on) {
-      if (on) widened.add(of);
-      else widened.delete(of);
-      if (of === stage) applyLayout();
-    },
-    togglePane() {
-      setPane(paneState() === 'closed');
-    },
-    setArmed(armed, keepPane = false) {
+    setArmed(armed, keepPanel = false) {
       if (!armed) {
         delete frame.dataset.armed;
-        // A pick from a list beside the map leaves the pane as the pick opened it.
-        if (keepPane) beforeArmed = null;
-        if (beforeArmed !== null) {
-          const { open, width } = beforeArmed;
-          beforeArmed = null;
-          if (width !== null) setPaneWidth(width);
-          setPane(open);
+        // A pick from a list beside the map leaves the panel as the pick opened it.
+        if (beforeArmed !== null && !keepPanel) {
+          chosen = beforeArmed;
+          applyWidth();
         }
+        beforeArmed = null;
         return;
       }
       frame.dataset.armed = frameWidth() < ARMED_LIST_ASIDE_PX ? 'narrow' : 'wide';
-      if (!wide() || beforeArmed !== null) return;
-      beforeArmed = { open: paneState() === 'open', width: paneWidth };
-      setPaneWidth(Math.max(paneWidth ?? 0, frameWidth() * ARMED_PANE_SHARE));
-      setPane(true);
+      const most = frameWidth() * (1 - ARMED_VIEW_SHARE);
+      if (beforeArmed !== null || shown() <= most) return;
+      beforeArmed = chosen;
+      chosen = most;
+      applyWidth();
     },
     dragging: () => dragging,
     dispose() {

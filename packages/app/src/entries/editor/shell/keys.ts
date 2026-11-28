@@ -6,7 +6,6 @@ export type ShellKey =
   | 'undo'
   | 'redo'
   | 'flatView'
-  | 'mapPane'
   | 'help'
   | 'play'
   | 'save'
@@ -16,7 +15,6 @@ export type ShellKey =
 
 /** The shell's letters; a stage's tool letters never reuse them. */
 export const FLAT_VIEW_LETTER = 'v';
-const MAP_PANE_LETTER = 'm';
 export const SAVE_LETTER = 's';
 export const UNDO_LETTER = 'z';
 export const REDO_LETTER = 'y';
@@ -92,7 +90,6 @@ export function shellKeyOf(event: KeyboardEvent, typing: FieldTyping): ShellKey 
   }
   if (event.shiftKey || event.repeat) return null;
   if (letter === FLAT_VIEW_LETTER) return 'flatView';
-  if (letter === MAP_PANE_LETTER) return 'mapPane';
   return null;
 }
 
@@ -110,7 +107,6 @@ export interface ShellKeyActions {
   readonly travel: (direction: 'undo' | 'redo') => void;
   readonly walk: (direction: 1 | -1) => void;
   readonly flatView: () => void;
-  readonly mapPane: () => void;
   /** Whether the editor is held still, as while a copy saves: then no key of the shell answers. */
   readonly held: () => boolean;
 }
@@ -149,8 +145,7 @@ export function handleShellKey(event: KeyboardEvent, actions: ShellKeyActions, t
     if (armed?.continuous !== true) armed?.close();
     actions.travel(key);
   } else if (key === 'nextProblem' || key === 'previousProblem') actions.walk(key === 'nextProblem' ? 1 : -1);
-  else if (key === 'flatView') actions.flatView();
-  else actions.mapPane();
+  else actions.flatView();
 }
 
 /**

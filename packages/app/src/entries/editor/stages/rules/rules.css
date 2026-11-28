@@ -20,6 +20,17 @@
   scrollbar-color: var(--bronze-lo) transparent;
   scrollbar-width: thin;
 }
+/* A panel too narrow for the two columns stacks the list over what is opened. */
+@container editor-panel (max-width: 759px) {
+  .on-hud .editor-rules {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .on-hud .editor-rules__left {
+    border-right: 0;
+    border-bottom: 1px solid color-mix(in srgb, var(--bronze) 45%, transparent);
+  }
+}
 .on-hud .editor-rules__panel {
   display: flex;
   flex: 1;

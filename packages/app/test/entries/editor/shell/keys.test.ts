@@ -33,7 +33,7 @@ function keyAt(
 }
 
 describe('shellKeyOf', () => {
-  it('undoes and redoes with Ctrl or Cmd, and takes V and M bare, on any layout', () => {
+  it('undoes and redoes with Ctrl or Cmd, and takes V bare, on any layout', () => {
     const page = document.body;
     expect(keyAt(page, { ctrlKey: true, key: 'z', code: 'KeyZ' })).toBe('undo');
     expect(keyAt(page, { metaKey: true, key: 'z', code: 'KeyZ' })).toBe('undo');
@@ -41,10 +41,8 @@ describe('shellKeyOf', () => {
     expect(keyAt(page, { ctrlKey: true, key: 'y', code: 'KeyY' })).toBe('redo');
     expect(keyAt(page, { key: 'v', code: 'KeyV' })).toBe('flatView');
     expect(keyAt(page, { key: 'м', code: 'KeyV' })).toBe('flatView');
-    expect(keyAt(page, { key: 'm', code: 'KeyM' })).toBe('mapPane');
-    expect(keyAt(page, { key: 'ь', code: 'KeyM' })).toBe('mapPane');
-    expect(keyAt(page, { shiftKey: true, key: 'M', code: 'KeyM' })).toBeNull();
-    expect(keyAt(page, { ctrlKey: true, key: 'm', code: 'KeyM' })).toBeNull();
+    expect(keyAt(page, { shiftKey: true, key: 'V', code: 'KeyV' })).toBeNull();
+    expect(keyAt(page, { ctrlKey: true, key: 'v', code: 'KeyV' })).toBeNull();
     expect(keyAt(page, { key: 'b', code: 'KeyB' })).toBeNull();
   });
 
@@ -60,7 +58,6 @@ describe('shellKeyOf', () => {
   it('leaves undo and the letters to a text field, while F1 and Esc reach the shell from it', () => {
     const field = document.body.appendChild(document.createElement('input'));
     expect(keyAt(field, { ctrlKey: true, key: 'z', code: 'KeyZ' })).toBeNull();
-    expect(keyAt(field, { key: 'm', code: 'KeyM' })).toBeNull();
     expect(keyAt(field, { key: 'v', code: 'KeyV' })).toBeNull();
     expect(keyAt(field, { key: 'F1', code: 'F1' })).toBe('help');
     expect(keyAt(field, { key: 'Escape', code: 'Escape' })).toBe('escape');
@@ -120,7 +117,6 @@ describe('shellKeyOf', () => {
   it('switches a toggle once while its key is held, while undo steps on', () => {
     const page = document.body;
     expect(keyAt(page, { key: 'v', code: 'KeyV', repeat: true })).toBeNull();
-    expect(keyAt(page, { key: 'm', code: 'KeyM', repeat: true })).toBeNull();
     expect(keyAt(page, { key: 'F1', code: 'F1', repeat: true })).toBeNull();
     expect(keyAt(page, { ctrlKey: true, key: 'z', code: 'KeyZ', repeat: true })).toBe('undo');
   });
@@ -159,7 +155,6 @@ describe('handleShellKey', () => {
       travel: (direction) => done.push(direction),
       walk: (direction) => done.push(direction === 1 ? 'next' : 'previous'),
       flatView: () => done.push('flat'),
-      mapPane: () => done.push('pane'),
       held: () => held,
     };
     const press = (init: KeyboardEventInit, answered = false): boolean => {
@@ -177,7 +172,7 @@ describe('handleShellKey', () => {
       { ctrlKey: true, key: 'z', code: 'KeyZ' },
       { ctrlKey: true, key: 's', code: 'KeyS' },
       { key: 'F1', code: 'F1' },
-      { key: 'm', code: 'KeyM' },
+      { key: 'v', code: 'KeyV' },
     ];
     expect(keys.map((key) => press(key))).toEqual([true, true, true, true]);
     expect(done).toEqual([]);

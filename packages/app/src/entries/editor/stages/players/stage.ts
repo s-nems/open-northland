@@ -15,7 +15,6 @@ import { formatMessage } from '../../../../i18n/index.js';
 import { nodeBounds } from '../../../../view/picking.js';
 import { focusBack } from '../../shell/armed.js';
 import { focusedKey, focusKey, KEY_ATTRIBUTE } from '../../shell/control-key.js';
-import type { PaneState } from '../../shell/layout.js';
 import { createTabRow } from '../../shell/tab-row.js';
 import type { ToastActions } from '../../shell/toast.js';
 import type { ContentChoices } from '../rules/addons/choices.js';
@@ -81,10 +80,6 @@ export interface PlayersStageDeps {
   readonly objectMeasure: ObjectMeasure;
   /** The editor's frame, which a popover keeps inside. */
   readonly frame: () => HTMLElement;
-  /** Give the stage the wide layout while the plan or the comparison is open, or its side panel again. */
-  readonly wide: (on: boolean) => void;
-  /** Show or hide the map pane beside the plan or the comparison. */
-  readonly togglePane: () => void;
   /** Leave the trail `label` in the status bar, whose way back `back` runs inside this stage. */
   readonly trail: (label: string, back: { readonly label: string; readonly run: () => void }) => void;
 }
@@ -108,8 +103,6 @@ export interface PlayersStage {
   /** Open the computer plan of `seat`, the keyboard on the field `path` names, else on its first
    *  field to fill in, else on its way back. */
   openPlan(seat: Seat, path?: readonly (string | number)[]): void;
-  /** Name what the map button of the plan and the comparison does now. */
-  setPane(state: PaneState): void;
   /** The view shows another world: an open comparison measures it while the stage shows. */
   worldShown(): void;
   /** The stage shows again: an open comparison measures the map as it stands now. */
@@ -233,7 +226,7 @@ export function createPlayersStage(deps: PlayersStageDeps): PlayersStage {
   const body = element('div', 'editor-stage__body editor-players__scroll');
   body.append(...Object.values(panels));
 
-  // „Plan komputera”: the wide layout in place of the tabs, while it is open.
+  // „Plan komputera”: in place of the tabs, while it is open.
   const reading = ruleReading(model, scope, ctx.rules, deps.ruleContent, words);
   const planMap = guardPicks(
     deps.planMap,
@@ -258,20 +251,16 @@ export function createPlayersStage(deps: PlayersStageDeps): PlayersStage {
     map: planMap,
     marks: planMarks,
     back: () => closePlan(),
-    togglePane: deps.togglePane,
     trail: deps.trail,
   });
-  // „Porównanie startów”: the wide layout in place of the tabs, while it is open.
+  // „Porównanie startów”: in place of the tabs, while it is open.
   const comparison = createStartComparison(scope, deps.objectMeasure, deps.choices);
-  /** Where the map stands, which a row of the comparison opens when it is hidden. */
-  let pane: PaneState = 'side';
   const compareView = createCompareView({
     ctx,
     comparison,
     selected: () => roster.selected(),
     select(seat, at) {
       roster.select(seat);
-      if (pane === 'closed') deps.togglePane();
       deps.centreOn(at.hx, at.hy);
       compareView.refresh();
     },
@@ -288,7 +277,6 @@ export function createPlayersStage(deps: PlayersStageDeps): PlayersStage {
       render();
       focusKey(root, COMPARE_KEY, root);
     },
-    togglePane: deps.togglePane,
   });
   /** Whether the stage shows now: another stage's tab hides its panel. */
   const showing = (): boolean => root.isConnected && root.closest('[hidden]') === null;
@@ -299,16 +287,14 @@ export function createPlayersStage(deps: PlayersStageDeps): PlayersStage {
   function openWide(view: 'plan' | 'compare'): void {
     if (placing.armed() !== null) deps.map.cancel();
     wide = view;
-    deps.wide(true);
   }
-  /** The tabs again in the side layout, the map's pick of a wide view cancelled; a closed comparison
-   *  lets go of what it measured. */
+  /** The tabs again, the map's pick of a wide view cancelled; a closed comparison lets go of what it
+   *  measured. */
   function closeWide(): void {
     if (wide === null) return;
     if (wide === 'compare') comparison.release();
     wide = null;
     deps.map.cancel();
-    deps.wide(false);
   }
 
   function openPlan(seat: Seat, path?: readonly (string | number)[]): void {
@@ -457,11 +443,6 @@ export function createPlayersStage(deps: PlayersStageDeps): PlayersStage {
       left = null;
     },
     openPlan,
-    setPane(state) {
-      pane = state;
-      planView.setPane(state);
-      compareView.setPane(state);
-    },
     worldShown() {
       if (wide === 'compare' && showing()) compareView.refresh();
     },

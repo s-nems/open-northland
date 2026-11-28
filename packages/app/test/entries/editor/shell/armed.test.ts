@@ -18,9 +18,9 @@ async function armedMap(grabs = false) {
     canvas,
     nodeAt: (x, y) => ({ col: x, row: y }),
     spaceGrabs: () => grabs,
-    armed: (mouse, keepPane) => {
+    armed: (mouse, keepView) => {
       hints.push(mouse);
-      kept.push(keepPane);
+      kept.push(keepView);
     },
     hint: (mouse) => hints.push(mouse),
   });
@@ -150,12 +150,12 @@ describe('the armed map', () => {
     expect(point.picked).toEqual([[{ col: 3, row: 1 }, 0, false]]);
   });
 
-  it('waits on the banner, picks the middle of the view on Enter, and says whether the pane stays', async () => {
+  it('waits on the banner, picks the middle of the view on Enter, and says whether the map keeps its room', async () => {
     const { view, map, kept } = await armedMap();
     view.getBoundingClientRect = () => ({ left: 10, top: 20, width: 100, height: 60 }) as DOMRect;
     const entered: Tile[] = [];
     const point = pick(null);
-    map.arm({ ...point.spec, enter: (at) => entered.push(at), keepsPane: true, continuous: true });
+    map.arm({ ...point.spec, enter: (at) => entered.push(at), keepsView: true, continuous: true });
     const banner = view.querySelector<HTMLElement>('.editor-armed');
     const cancel = view.querySelector<HTMLButtonElement>('.editor-armed button');
     expect(document.activeElement).toBe(banner);

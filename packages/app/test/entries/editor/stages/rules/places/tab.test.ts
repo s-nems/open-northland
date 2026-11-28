@@ -341,7 +341,7 @@ describe('the Miejsca tab', () => {
   it('adds a point by keyboard: Enter on the banner names one at the middle of the view', async () => {
     const { model, map } = await openTab();
     click(buttonNamed('Dodaj punkt'));
-    expect(map.armed()?.keepsPane).toBe(true);
+    expect(map.armed()?.keepsView).toBe(true);
     map.armed()?.enter?.({ col: 3, row: 2 });
     const numbers = [
       ...document.querySelectorAll<HTMLInputElement>('dialog[open] .editor-name-dialog__number input'),

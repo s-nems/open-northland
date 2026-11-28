@@ -1,4 +1,4 @@
-/* „Plan komputera”: the wide layout's workspace, the seat's switches beside its
+/* „Plan komputera”: the stage's panel in place of its tabs, the seat's switches beside its
    named conditions and tasks. Widths are editor design values in design px of the HUD plane. */
 .on-hud :is(.editor-plan, .editor-plan *)[hidden] {
   display: none;
@@ -65,8 +65,8 @@
 .on-hud .editor-plan__lines {
   padding-right: 18px;
 }
-/* A workspace narrowed by the map pane stacks the switches over the lines, and both scroll together.
-   The width is an editor design value. */
+/* A panel narrower than this stacks the switches over the lines, and both scroll together. The width is
+   an editor design value. */
 @container (max-width: 1100px) {
   .on-hud .editor-plan__body {
     grid-template: max-content max-content / minmax(0, 1fr);

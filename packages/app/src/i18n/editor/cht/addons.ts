@@ -39,7 +39,7 @@ export const addons = {
     offToast: '附加功能「{name}」已關閉。在你關閉編輯器之前，編輯器會記住它的設定。',
     switchLabel: '開啟附加功能「{name}」',
     toPlayers: '前往「玩家」階段',
-    coordinatesHint: '點擊「顯示地圖」後，可在底部欄的「位置」中讀出座標。',
+    coordinatesHint: 'Read coordinates in the "Position" field of the bottom bar while pointing at the map.',
     unset: {
       text: '待設定',
       tip: '編輯器暫時在這裡填了一個值：請把這個點設到它該在的位置。',

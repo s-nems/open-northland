@@ -12,7 +12,6 @@ import { GLYPH } from '../../../../../hud/dom/icons.js';
 import { button, element, setHidden, setTip, write } from '../../../../../hud/dom/parts/dom.js';
 import { bcp47Tag, formatMessage, formatNumber, pluralForm } from '../../../../../i18n/index.js';
 import { focusedKey, focusKey, KEY_ATTRIBUTE } from '../../../shell/control-key.js';
-import type { PaneState } from '../../../shell/layout.js';
 import type { PlayersContext } from '../context.js';
 import { seatBadge } from '../teams.js';
 import { type PlayersView, seatName, seatText } from '../view.js';
@@ -39,7 +38,7 @@ interface Marks {
   readonly goods: ReadonlyMap<string, number>;
 }
 
-const KEYS = { back: 'compare.back', pane: 'compare.pane' } as const;
+const KEYS = { back: 'compare.back' } as const;
 /** The key of a seat's row control: the way to its start, or „Postaw start”. */
 const seatKey = (seat: Seat): string => `compare.seat.${seat}`;
 
@@ -63,13 +62,12 @@ export interface CompareViewDeps {
   readonly comparison: StartComparison;
   /** The player the roster holds selected, whose row is marked. */
   readonly selected: () => Seat | null;
-  /** Select `seat` and show its start, on node `at`, on the map pane. */
+  /** Select `seat` and show its start, on node `at`, on the map. */
   readonly select: (seat: Seat, at: StartNode) => void;
   /** „Postaw start” of a seat without one. */
   readonly place: (seat: Seat) => void;
   /** „Wróć do listy graczy”. */
   readonly back: () => void;
-  readonly togglePane: () => void;
 }
 
 /** The comparison of the starts, shown in place of the stage's tabs. */
@@ -79,11 +77,10 @@ export interface CompareView {
   refresh(): void;
   /** Put the keyboard on the selected player's row, else on the first row, else on the way back. */
   focusStart(): void;
-  setPane(state: PaneState): void;
 }
 
 /**
- * „Porównanie startów”: the wide layout with one row per player, what its
+ * „Porównanie startów”: in place of the stage's tabs, one row per player, what its
  * start holds and what lies round it, and the walking route to its nearest rival. The lowest value of a
  * column carries a warning sign and a word where the values differ. A row's control selects the player
  * and shows its start on the map, or arms „Postaw start” for a player without one. It edits nothing.
@@ -103,16 +100,11 @@ export function createCompareView(deps: CompareViewDeps): CompareView {
   write(subtitle, formatMessage(own.subtitle, { radius: COMPARISON_RADIUS_HEXES }));
   titles.append(title, subtitle);
   const tools = element('div', 'editor-compare__tools');
-  const pane = button('on-button', GLYPH.map);
-  pane.setAttribute(KEY_ATTRIBUTE, KEYS.pane);
-  const paneLabel = element('span', '');
-  pane.append(paneLabel);
-  pane.addEventListener('click', () => deps.togglePane());
   const back = button('on-button on-button--primary', GLYPH.back);
   back.setAttribute(KEY_ATTRIBUTE, KEYS.back);
   back.append(own.back);
   back.addEventListener('click', () => deps.back());
-  tools.append(pane, back);
+  tools.append(back);
   head.append(titles, tools);
 
   const body = element('div', 'editor-compare__body');
@@ -288,9 +280,6 @@ export function createCompareView(deps: CompareViewDeps): CompareView {
       const chosen =
         seat === null ? null : root.querySelector<HTMLElement>(`[${KEY_ATTRIBUTE}="${seatKey(seat)}"]`);
       (chosen ?? first ?? back).focus();
-    },
-    setPane(state) {
-      write(paneLabel, state === 'open' ? ctx.words.shell.hideMap : ctx.words.shell.showMap);
     },
   };
 }

@@ -81,7 +81,7 @@ export function pickPlace(
   texts: PlaceTexts,
   made: (place: NewPlace, name: string) => void,
   ended: () => void,
-  keepsPane = false,
+  keepsView = false,
 ): void {
   const { words, marks } = deps;
   let naming = false;
@@ -115,7 +115,7 @@ export function pickPlace(
     picked: name,
     // Enter on the banner names a place at the middle of the view, its numbers typed in the dialog.
     enter: (at) => name(at, 0),
-    keepsPane,
+    keepsView,
     stays: true,
     cancelled: () => {
       marks.preview(null);
@@ -198,8 +198,8 @@ export interface MemberPickDeps {
   /** A group as running text names it: „„Bjarni””. */
   readonly quoted: (group: Group) => string;
   readonly ended: () => void;
-  /** The map pane stays open after the pick, as the author picks from a list beside it. */
-  readonly keepsPane?: boolean;
+  /** The map keeps the room it took after the pick, as the author picks from a list beside it. */
+  readonly keepsView?: boolean;
 }
 
 /**
@@ -252,7 +252,7 @@ export function pickMembers(
     stays: true,
     continuous: true,
     keeps: () => session.has(members.script()),
-    ...(members.keepsPane === true ? { keepsPane: true } : {}),
+    ...(members.keepsView === true ? { keepsView: true } : {}),
     cancelled: () => {
       marks.lightGroup(null);
       members.ended();

@@ -256,7 +256,7 @@ export async function rebuildViews(page) {
     await page.waitForFunction((id) => new URL(location.href).searchParams.get('submap') === id, subMap, {
       timeout: OPEN_TIMEOUT_MS,
     });
-    // Reguły takes the wide layout, which hides the map; Teren shows it.
+    // The view is compared on Teren, where the smoke drew it.
     await stageTab(page, TERRAIN).click();
     await rebuilt(what);
   };

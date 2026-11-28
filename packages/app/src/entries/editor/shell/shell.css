@@ -1,29 +1,25 @@
 /* The editor's frame: the game's HUD parts (foundation.css) laid out in the editor's two layouts.
    Sizes are design px of the HUD plane; widths and heights here are editor design values. */
 
-/* "side": a tool panel beside the map. "wide": the panel is the workspace and the map a pane on the
-   right that the splitter resizes and that can close. */
+/* The stage's panel beside the map; its inner edge (frame.ts) sets one width for every stage. */
 .on-hud .editor-frame {
   container: editor-frame / inline-size;
   --editor-top-height: 52px;
   --editor-status-height: 40px;
   /* The hex line holds nine readings in ten in full at 1366 px and more on a wider window. */
   --editor-hexline-width: clamp(16em, 22vw, 36em);
-  --editor-splitter-width: 10px;
+  --editor-splitter-width: 8px;
   position: absolute;
   inset: 0;
   display: grid;
   grid-template:
     "top top top" var(--editor-top-height)
     "panel split view" minmax(0, 1fr)
-    "status status status" var(--editor-status-height) / var(--editor-panel-width) 0 minmax(0, 1fr);
+    "status status status" var(--editor-status-height) / var(--editor-panel-width) var(
+      --editor-splitter-width
+    )
+    minmax(0, 1fr);
   font-size: 14px;
-}
-.on-hud .editor-frame[data-layout="wide"] {
-  grid-template-columns: minmax(0, 1fr) var(--editor-splitter-width) var(--editor-pane-width);
-}
-.on-hud .editor-frame[data-layout="wide"][data-pane="closed"] {
-  grid-template-columns: minmax(0, 1fr) 0 0;
 }
 .on-hud .editor-frame > :not(.editor-view, .editor-toasts) {
   pointer-events: auto;
@@ -355,6 +351,7 @@
 
 /* ---------- panel ---------- */
 .on-hud .editor-panel {
+  container: editor-panel / inline-size;
   grid-area: panel;
   min-width: 0;
   min-height: 0;
@@ -387,10 +384,7 @@
   margin: 0;
   font-size: 13px;
 }
-.on-hud .editor-stage__pane {
-  flex-shrink: 0;
-}
-/* A stage's own header controls stand right, before the pane button. */
+/* A stage's own header controls stand right. */
 .on-hud .editor-stage__tools {
   display: flex;
   align-items: center;
@@ -452,8 +446,14 @@
   height: 44px;
   background: var(--bronze-hi);
 }
-.on-hud .editor-frame:not([data-layout="wide"][data-pane="open"]) .editor-splitter {
-  display: none;
+.on-hud .editor-splitter:is(:hover, :focus-visible)::after {
+  width: 4px;
+  height: 88px;
+  background: var(--text-hi);
+}
+.on-hud .editor-splitter:focus-visible {
+  outline: 2px solid var(--bronze-hi);
+  outline-offset: -2px;
 }
 
 /* ---------- map view: transparent over the canvas; only what floats on it takes the pointer ---------- */
@@ -463,9 +463,6 @@
   min-width: 0;
   overflow: hidden;
   pointer-events: none;
-}
-.on-hud .editor-frame[data-layout="wide"][data-pane="closed"] .editor-view {
-  visibility: hidden;
 }
 .on-hud .editor-view > * {
   pointer-events: auto;
@@ -798,15 +795,6 @@
 .on-hud .editor-mouse-glyph__lit {
   fill: var(--bronze-hi);
   stroke: none;
-}
-/* The map is hidden: nothing the mouse does reaches it. */
-.on-hud .editor-mouse--off,
-.on-hud .editor-mouse--off .editor-mouse__key,
-.on-hud .editor-mouse--off .editor-mouse-glyph.on-glyph {
-  color: var(--muted);
-}
-.on-hud .editor-mouse--off .editor-mouse-glyph__lit {
-  fill: currentColor;
 }
 .on-hud .editor-zoom {
   display: flex;

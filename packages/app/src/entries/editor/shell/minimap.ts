@@ -9,16 +9,7 @@ import {
 } from '@open-northland/render';
 import { diag } from '../../../diag/index.js';
 import { GLYPH } from '../../../hud/dom/icons.js';
-import {
-  button,
-  element,
-  isDisabled,
-  setAttribute,
-  setDisabled,
-  setHidden,
-  setStyleVar,
-  setTip,
-} from '../../../hud/dom/parts/dom.js';
+import { button, element, setAttribute, setHidden, setStyleVar, setTip } from '../../../hud/dom/parts/dom.js';
 import {
   createInlineMinimapBaker,
   createWorkerMinimapBaker,
@@ -108,8 +99,6 @@ export interface MinimapStart {
 
 export interface EditorMinimap {
   readonly element: HTMLElement;
-  /** While a wide stage hides the map, the buttons are refused as the zoom is. */
-  setMapShown(shown: boolean): void;
   /** The world box the view shows; draws its rectangle over the map. */
   showView(view: Viewport): void;
   /** The players' starts, each a disc in its colour. */
@@ -214,11 +203,11 @@ export function createEditorMinimap(deps: EditorMinimapDeps): EditorMinimap {
     }
   };
 
-  /** The size button's name, and while the map is hidden, why it waits. */
+  /** The size button's name. */
   const showSize = (): void => {
     const label = formatMessage(hud.sizeState, { size: hud.sizes[size()] });
     sizeButton.setAttribute('aria-label', label);
-    setTip(sizeButton, isDisabled(sizeButton) ? words.layersMapHidden : label);
+    setTip(sizeButton, label);
   };
   /** Lay the panel out for the size and bake the ground at the map's size in device px. */
   const lay = (): void => {
@@ -309,7 +298,6 @@ export function createEditorMinimap(deps: EditorMinimapDeps): EditorMinimap {
     if (canvas.hasPointerCapture(event.pointerId)) jumpTo(event);
   });
   sizeButton.addEventListener('click', () => {
-    if (isDisabled(sizeButton)) return;
     picked = SIZES[(SIZES.indexOf(size()) + 1) % SIZES.length] ?? DEFAULT_SIZE;
     lay();
   });
@@ -318,13 +306,9 @@ export function createEditorMinimap(deps: EditorMinimapDeps): EditorMinimap {
     // The size waits for the minimap it sizes.
     setHidden(sizeButton, !shown);
     setAttribute(shownButton, 'aria-pressed', String(shown));
-    setTip(
-      shownButton,
-      isDisabled(shownButton) ? words.layersMapHidden : shown ? words.minimapHide : words.minimapShow,
-    );
+    setTip(shownButton, shown ? words.minimapHide : words.minimapShow);
   };
   shownButton.addEventListener('click', () => {
-    if (isDisabled(shownButton)) return;
     shown = !shown;
     showShown();
     if (shown) lay();
@@ -337,12 +321,6 @@ export function createEditorMinimap(deps: EditorMinimapDeps): EditorMinimap {
 
   return {
     element: root,
-    setMapShown(mapShown) {
-      setDisabled(sizeButton, !mapShown);
-      setDisabled(shownButton, !mapShown);
-      showSize();
-      showShown();
-    },
     showView(next) {
       view = next;
       drawView();

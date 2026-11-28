@@ -48,8 +48,8 @@ export interface BannerPick extends PickAnswers {
   /** Enter on the banner picks node `at`, the one at the middle of the view, as a click there would:
    *  the way to pick by keyboard. */
   readonly enter?: (at: Tile) => void;
-  /** The map pane stays open after the pick ends, as the author picked from a list beside it. */
-  readonly keepsPane?: boolean;
+  /** The map keeps the room it took after the pick ends, as the author picked from a list beside it. */
+  readonly keepsView?: boolean;
   /** The node under the pointer, null over the interface or out of the window, past the map's edge the
    *  node it would be on with `offMap` set: what the left button does there, in place of `mouse`, or
    *  null for `mouse`. Arming hands it the pointer's last node at once. */
@@ -86,9 +86,9 @@ export interface ArmedMapDeps {
   readonly nodeAt: (clientX: number, clientY: number) => Tile | null;
   /** Whether a held Space gives the left button to grabbing the map, as the camera decides. */
   readonly spaceGrabs: () => boolean;
-  /** The map was armed with the left button's hint, or disarmed with null, the pane kept open after it
-   *  when `keepPane`. A stage's tool arms neither: it tells the status bar itself. */
-  readonly armed: (mouse: string | null, keepPane: boolean) => void;
+  /** The map was armed with the left button's hint, or disarmed with null, the map keeping its room after
+   *  it when `keepView`. A stage's tool arms neither: it tells the status bar itself. */
+  readonly armed: (mouse: string | null, keepView: boolean) => void;
   /** The left button's hint changed while a banner pick stays armed. */
   readonly hint: (mouse: string) => void;
 }
@@ -168,7 +168,7 @@ export function createArmedMap(deps: ArmedMapDeps): ArmedMap {
     // A tool arms neither the banner, the cursor nor the status bar, so it ends none of them.
     if (ending === null || ending.tool === true) return;
     if (ending.cursor !== undefined) setCanvasCursor(deps.canvas, 'pick', null);
-    deps.armed(null, ending.keepsPane === true);
+    deps.armed(null, ending.keepsView === true);
   };
   const cancel = (): void => {
     const ending = pick;

@@ -179,8 +179,6 @@ export async function openPlayersStage(
     planMap: fakeMap(),
     objectMeasure: options.objectMeasure ?? (() => undefined),
     frame: () => document.body,
-    wide: () => {},
-    togglePane: () => {},
     trail: (label, back) => trails.push({ label, back }),
   });
   document.body.append(stage.element);

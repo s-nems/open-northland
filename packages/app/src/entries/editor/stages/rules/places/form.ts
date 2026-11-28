@@ -203,7 +203,7 @@ export function createPlaceForm(deps: PlaceFormDeps): PlaceForm {
         focusBack(repick);
       },
       stays: false,
-      keepsPane: true,
+      keepsView: true,
       cancelled: () => {
         deps.marks.preview(null);
         focusBack(repick);

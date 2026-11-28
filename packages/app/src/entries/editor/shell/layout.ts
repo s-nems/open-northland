@@ -1,53 +1,19 @@
-import type { StageId } from '@open-northland/editor/model';
-
-/** A stage's frame: a tool panel beside the map, or a workspace with the map as a pane. */
-export type StageLayout = 'side' | 'wide';
-
-/** Where the open stage's map stands: beside a side panel, or a wide stage's pane, open or closed. */
-export type PaneState = 'side' | 'open' | 'closed';
-
-export const STAGE_LAYOUT: Readonly<Record<StageId, StageLayout>> = {
-  terrain: 'side',
-  objects: 'side',
-  players: 'side',
-  rules: 'wide',
-  texts: 'wide',
-  check: 'side',
-};
-
-/** Design px of a side stage's tool panel (M0-D2). Editor design values. */
-const SIDE_PANEL_PX = 420;
-const OBJECTS_PANEL_PX = 320;
-
-export function sidePanelWidth(stage: StageId): number {
-  return stage === 'objects' ? OBJECTS_PANEL_PX : SIDE_PANEL_PX;
-}
-
-/** The wide layout's map pane, in design px of the frame. Editor design values. */
-const PANE_DEFAULT_SHARE = 0.3;
-const PANE_MIN_PX = 260;
-const WORKSPACE_MIN_PX = 620;
-/** What one arrow key on the splitter moves it by. */
-export const PANE_KEY_STEP_PX = 40;
-/** From this frame width the Rules pane starts open; below it the rule list needs the room. */
-const RULES_PANE_OPEN_FROM_PX = 1500;
-/** While the map is armed the pane takes at least this share of the frame, and below this frame width
- *  the rule list steps aside meanwhile. */
-export const ARMED_PANE_SHARE = 0.5;
+/** The tool panel beside the map, in design px of the frame: one width for every stage, which the author
+ *  drags at its inner edge. Editor design values. */
+export const PANEL_DEFAULT_PX = 420;
+const PANEL_MIN_PX = 300;
+/** The map keeps this much of the frame beside the widest panel, so its edge stays in reach. */
+const VIEW_MIN_PX = 120;
+/** What one arrow key on the panel's edge moves it by. */
+export const PANEL_KEY_STEP_PX = 40;
+/** While the map is armed it takes at least this share of the frame, and below this frame width the rule
+ *  list steps aside meanwhile. */
+export const ARMED_VIEW_SHARE = 0.5;
 export const ARMED_LIST_ASIDE_PX = 1700;
 /** A map view narrower than this starts its minimap small and its legend folded. */
 export const NARROW_VIEW_PX = 400;
 
-/** A pane width the frame allows: the pane keeps its minimum and the workspace keeps its own. */
-export function clampPaneWidth(width: number, frameWidth: number): number {
-  return Math.max(PANE_MIN_PX, Math.min(width, frameWidth - WORKSPACE_MIN_PX));
-}
-
-export function defaultPaneWidth(frameWidth: number): number {
-  return clampPaneWidth(frameWidth * PANE_DEFAULT_SHARE, frameWidth);
-}
-
-/** Whether a wide stage opens with its map pane shown, before the author shows or hides it. */
-export function paneStartsOpen(stage: StageId, frameWidth: number): boolean {
-  return stage === 'rules' && frameWidth >= RULES_PANE_OPEN_FROM_PX;
+/** A panel width the frame allows: the panel keeps its minimum and the map its own. */
+export function clampPanelWidth(width: number, frameWidth: number): number {
+  return Math.max(PANEL_MIN_PX, Math.min(width, frameWidth - VIEW_MIN_PX));
 }

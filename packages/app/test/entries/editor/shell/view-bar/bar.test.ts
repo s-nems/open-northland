@@ -146,22 +146,6 @@ describe('the view bar', () => {
     expect(row('walk')?.getAttribute('aria-pressed')).toBe('false');
   });
 
-  it('refuses its toggles and rows while the map is hidden, saying why, and takes them back', async () => {
-    const { bar, toggles, row, switched, words } = await viewBar();
-    bar.setMapShown(false);
-    toggles[0]?.click();
-    row('grid')?.click();
-    expect(switched).toEqual([]);
-    expect(toggles[0]?.getAttribute('aria-disabled')).toBe('true');
-    expect(toggles[0]?.dataset.tip?.split('\n')[1]).toBe(words.layersMapHidden);
-    expect(row('grid')?.dataset.tip).toBe(words.layersMapHidden);
-
-    bar.setMapShown(true);
-    toggles[0]?.click();
-    expect(switched).toEqual([['heights', true]]);
-    expect(row('grid')?.dataset.tip).not.toBe(words.layersMapHidden);
-  });
-
   it('shows the legend of the layers that are on', async () => {
     const { bar } = await viewBar();
     expect(bar.legend.hidden).toBe(true);

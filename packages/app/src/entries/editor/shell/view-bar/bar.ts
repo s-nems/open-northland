@@ -3,7 +3,6 @@ import {
   element,
   isDisabled,
   setAttribute,
-  setDisabled,
   setHidden,
   setTip,
   write,
@@ -43,8 +42,6 @@ export interface ViewBar {
   /** Switch `layer` on or off, as its toggle does. */
   set(layer: ViewLayerId, on: boolean): void;
   isOn(layer: ViewLayerId): boolean;
-  /** Whether the map shows: while a wide stage hides it, the toggles are refused and say why. */
-  setMapShown(shown: boolean): void;
   /** The view's zoom, which a legend names while its layer waits for a closer one. */
   setZoom(scale: number): void;
   /** The rows of what the open stage draws on the map itself, after the layers' rows; none to clear. */
@@ -105,11 +102,9 @@ export function createViewBar(deps: ViewBarDeps): ViewBar {
   const legend = createLegend(words, deps.heights, deps.view);
   const percent = new Intl.NumberFormat(bcp47Tag(), { style: 'percent', maximumFractionDigits: 0 });
   const on = new Set<ViewLayerId>();
-  let mapShown = true;
 
-  /** What a layer draws, or while the map is hidden, why it waits. */
+  /** What a layer draws. */
   const tipOf = (layer: ViewLayerId): string => {
-    if (!mapShown) return words.layersMapHidden;
     const from = DRAWS_FROM_ZOOM[layer];
     return formatMessage(words.layers[layer].tip, from === undefined ? {} : { zoom: percent.format(from) });
   };
@@ -154,7 +149,7 @@ export function createViewBar(deps: ViewBarDeps): ViewBar {
       if (toggle !== undefined)
         setTip(
           toggle,
-          key === undefined || !mapShown
+          key === undefined
             ? formatMessage(words.layerTip, { name, tip })
             : formatMessage(words.layerKeyTip, { name, key, tip }),
         );
@@ -236,11 +231,6 @@ export function createViewBar(deps: ViewBarDeps): ViewBar {
     toggle: (layer) => setLayer(layer, !on.has(layer)),
     set: setLayer,
     isOn: (layer) => on.has(layer),
-    setMapShown(shown) {
-      mapShown = shown;
-      for (const control of [...toggles, ...rows]) setDisabled(control, !shown);
-      showTips();
-    },
     setZoom: (scale) => legend.setZoom(scale),
     setStageRows: (signs) => legend.setStageRows(signs),
     setLayerRows: (layer, signs) => legend.setLayerRows(layer, signs),

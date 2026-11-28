@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createShellFrame } from '../../../../src/entries/editor/shell/frame.js';
-import type { PaneState } from '../../../../src/entries/editor/shell/layout.js';
+import { PANEL_DEFAULT_PX, PANEL_KEY_STEP_PX } from '../../../../src/entries/editor/shell/layout.js';
 import { loadEditorMessages } from '../../../../src/i18n/editor/index.js';
 import { focusArrivesBy, pressOnFocus } from '../../../support/keyboard-focus.js';
 
@@ -10,25 +10,29 @@ class NoResizes {
   disconnect(): void {}
 }
 
-async function frame() {
+const FRAME_PX = 1366;
+
+async function frame(stored = PANEL_DEFAULT_PX) {
   const words = await loadEditorMessages('eng');
-  const panes: PaneState[] = [];
-  let hiddenByKey = 0;
+  const kept: number[] = [];
   const part = (): HTMLElement => document.createElement('div');
   const shell = createShellFrame(
     words.shell,
     { top: part(), panel: part(), status: part() },
     document.createElement('canvas'),
-    {
-      onView: () => {},
-      onPane: (state) => panes.push(state),
-      onPaneHiddenByKey: () => hiddenByKey++,
-    },
+    { onView: () => {} },
+    { read: () => stored, store: (width) => kept.push(width) },
   );
+  // jsdom lays nothing out: the frame stands 1366 px wide at the interface scale 1.
+  Object.defineProperty(shell.element, 'offsetWidth', { value: FRAME_PX });
+  shell.element.getBoundingClientRect = () => new DOMRect(0, 0, FRAME_PX, 768);
   document.body.append(shell.element);
   const splitter = shell.element.querySelector<HTMLElement>('[role="separator"]');
   if (splitter === null) throw new Error('the frame has no splitter');
-  return { shell, panes, splitter, hiddenByKey: () => hiddenByKey };
+  // jsdom has no pointer capture.
+  splitter.setPointerCapture = () => {};
+  const width = (): string => shell.element.style.getPropertyValue('--editor-panel-width');
+  return { shell, splitter, kept, width };
 }
 
 beforeEach(() => vi.stubGlobal('ResizeObserver', NoResizes));
@@ -39,44 +43,54 @@ afterEach(() => {
 });
 
 describe('the shell frame', () => {
-  it("says when a wide stage's pane hides the map, so the map stops moving and drawing", async () => {
-    const { shell, panes } = await frame();
+  it('sets one panel width for every stage by dragging its edge, keeps it, and puts the default back on a double click', async () => {
+    const { shell, splitter, kept, width } = await frame();
     shell.setStage('terrain');
-    // A narrow window opens Rules with its pane closed.
+    splitter.dispatchEvent(new PointerEvent('pointerdown', { pointerId: 1 }));
+    expect(shell.dragging()).toBe(true);
+    splitter.dispatchEvent(new PointerEvent('pointermove', { pointerId: 1, clientX: 900 }));
+    splitter.dispatchEvent(new PointerEvent('lostpointercapture', { pointerId: 1 }));
+    expect(shell.dragging()).toBe(false);
     shell.setStage('rules');
-    shell.togglePane();
-    shell.togglePane();
-    shell.setStage('check');
-    expect(panes).toEqual(['side', 'closed', 'open', 'closed', 'side']);
+    expect(width()).toBe('900px');
+    expect(kept.at(-1)).toBe(900);
+
+    // The map keeps its edge in reach however far the panel is dragged.
+    splitter.dispatchEvent(new PointerEvent('pointerdown', { pointerId: 1 }));
+    splitter.dispatchEvent(new PointerEvent('pointermove', { pointerId: 1, clientX: FRAME_PX }));
+    expect(Number.parseFloat(width())).toBeLessThan(FRAME_PX);
+
+    splitter.dispatchEvent(new MouseEvent('dblclick'));
+    expect(width()).toBe(`${PANEL_DEFAULT_PX}px`);
   });
 
-  it('hides the pane with Enter on the splitter only under keyboard focus, then hands the focus on', async () => {
-    const { shell, panes, splitter, hiddenByKey } = await frame();
-    shell.setStage('rules');
-    shell.togglePane();
+  it('moves the edge with the arrows only under keyboard focus', async () => {
+    const { splitter, width } = await frame();
     focusArrivesBy('click');
     splitter.focus();
-    expect(pressOnFocus('Enter')).toBe(false);
-    expect(pressOnFocus('ArrowLeft')).toBe(false);
-    expect(panes.at(-1)).toBe('open');
+    expect(pressOnFocus('ArrowRight')).toBe(false);
+    expect(width()).toBe(`${PANEL_DEFAULT_PX}px`);
 
     vi.restoreAllMocks();
     focusArrivesBy('keyboard');
     splitter.blur();
     splitter.focus();
+    expect(pressOnFocus('ArrowRight')).toBe(true);
+    expect(width()).toBe(`${PANEL_DEFAULT_PX + PANEL_KEY_STEP_PX}px`);
     expect(pressOnFocus('Enter')).toBe(true);
-    expect(panes.at(-1)).toBe('closed');
-    expect(hiddenByKey()).toBe(1);
+    expect(width()).toBe(`${PANEL_DEFAULT_PX}px`);
   });
 
-  it('holds while the splitter is dragged', async () => {
-    const { shell, splitter } = await frame();
-    // jsdom has no pointer capture.
-    splitter.setPointerCapture = () => {};
-    shell.setStage('rules');
-    splitter.dispatchEvent(new PointerEvent('pointerdown', { pointerId: 1 }));
-    expect(shell.dragging()).toBe(true);
-    splitter.dispatchEvent(new PointerEvent('lostpointercapture', { pointerId: 1 }));
-    expect(shell.dragging()).toBe(false);
+  it('gives an armed map half of the frame and the panel its width back after', async () => {
+    const wide = 1000;
+    const { shell, width } = await frame(wide);
+    shell.setArmed(true);
+    expect(width()).toBe(`${FRAME_PX / 2}px`);
+    shell.setArmed(false);
+    expect(width()).toBe(`${wide}px`);
+
+    shell.setArmed(true);
+    shell.setArmed(false, true);
+    expect(width()).toBe(`${FRAME_PX / 2}px`);
   });
 });

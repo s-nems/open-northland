@@ -42,7 +42,7 @@ export const addons = {
     offToast: 'Dodatek „{name}” wyłączony. Edytor pamięta jego ustawienia, dopóki go nie zamkniesz.',
     switchLabel: 'Włącz dodatek „{name}”',
     toPlayers: 'Przejdź do etapu Gracze',
-    coordinatesHint: 'Współrzędne odczytasz w polu „Pozycja” na dolnym pasku, po „Pokaż mapę”.',
+    coordinatesHint: 'Współrzędne odczytasz w polu „Pozycja” na dolnym pasku, wskazując miejsce na mapie.',
     unset: {
       text: 'do ustawienia',
       tip: 'Edytor wpisał tu wartość na razie: ustaw punkt tam, gdzie ma być.',

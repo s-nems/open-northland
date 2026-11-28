@@ -48,7 +48,6 @@ import { dropdownControl } from '../../../../../hud/dom/parts/dropdown.js';
 import { createSwitch } from '../../../../../hud/dom/parts/switch.js';
 import { bcp47Tag, formatMessage, messages, pluralForm } from '../../../../../i18n/index.js';
 import { nodeBounds } from '../../../../../view/picking.js';
-import type { PaneState } from '../../../shell/layout.js';
 import { createNote } from '../../../shell/note.js';
 import { createPopover, type Popover } from '../../../shell/popover.js';
 import type { ContentChoices } from '../../rules/addons/choices.js';
@@ -103,8 +102,6 @@ export interface PlanViewDeps {
   readonly marks: RuleMarks;
   /** „Wróć do listy graczy”. */
   readonly back: () => void;
-  /** Show or hide the map pane beside the plan. */
-  readonly togglePane: () => void;
   /** Leave the trail `label` in the status bar, whose way back `back` runs here. */
   readonly trail: (label: string, back: { readonly label: string; readonly run: () => void }) => void;
 }
@@ -125,7 +122,6 @@ export interface PlanView {
   focusStart(): void;
   /** Put the keyboard on the field `path` of the plan names, as a use or a refusal names it. */
   focusPath(path: readonly (string | number)[]): void;
-  setPane(state: PaneState): void;
   /** The popover or dialog open in the plan, which takes the keys. */
   popover(): { close(): void } | null;
   dispose(): void;
@@ -140,7 +136,7 @@ export function pathKey(path: readonly (string | number)[]): string {
 }
 
 /**
- * „Plan komputera (dla wprawnych)”: the wide layout with the seat's switches on
+ * „Plan komputera (dla wprawnych)”: in place of the stage's tabs, the seat's switches on
  * the left and its named conditions and tasks on the right, each a line of the Rules stage's own line
  * list with the plan's sentences; what the plan must still fill in, with the way to it; the lines the
  * editor keeps as written. Every edit is one undo step of the Gracze stage.
@@ -237,15 +233,11 @@ export function createPlanView(deps: PlanViewDeps): PlanView {
     onPick: (id) => show(Number(id)),
   });
   seatChoice.button.dataset.focus = KEYS.seat;
-  const pane = button('on-button', GLYPH.map);
-  const paneLabel = element('span', '');
-  pane.append(paneLabel);
-  pane.addEventListener('click', () => deps.togglePane());
   const back = button('on-button on-button--primary', GLYPH.back);
   back.append(own.back);
   back.dataset.focus = KEYS.back;
   back.addEventListener('click', () => deps.back());
-  tools.append(originalsLabel, seatChoice.root, pane, back);
+  tools.append(originalsLabel, seatChoice.root, back);
   head.append(titles, tools);
 
   const unfilled = element('p', 'editor-plan__unfilled');
@@ -613,7 +605,7 @@ export function createPlanView(deps: PlanViewDeps): PlanView {
       focusLine(list === 'tasks' ? 'actions' : 'conditions', index);
   }
 
-  /** The places the plan names, drawn on the map pane with their names. */
+  /** The places the plan names, drawn on the map with their names. */
   function showPlaces(current: ComputerSeat): void {
     const ids = new Set(
       computerReferences(current).flatMap((reference) =>
@@ -705,9 +697,6 @@ export function createPlanView(deps: PlanViewDeps): PlanView {
       else focusPath(first);
     },
     focusPath,
-    setPane(state) {
-      write(paneLabel, state === 'open' ? words.shell.hideMap : words.shell.showMap);
-    },
     popover: () =>
       slots.current() ?? (adding?.open === true ? adding : listing?.open === true ? listing : null),
     dispose() {

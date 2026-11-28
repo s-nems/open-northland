@@ -110,12 +110,12 @@ import { watchHeldPointer } from './held-pointer.js';
 import { type CellTint, hexLineText } from './hex-line.js';
 import { createEditorHold } from './hold.js';
 import { handleShellKey, type ShellKeyActions, watchFieldTyping } from './keys.js';
-import type { PaneState } from './layout.js';
 import { watchMapJumps } from './map-jump.js';
 import { mapNameOf, shownMapText } from './map-text.js';
 import { problemSummary, type StageMark, stageMark } from './marks.js';
 import { createEditorMinimap } from './minimap.js';
 import type { ToolMouse } from './mouse-line.js';
+import { readPanelWidth, storePanelWidth } from './panel-width.js';
 import { createStagePanels } from './panels.js';
 import { createPopover, type Popover } from './popover.js';
 import type { CursorPosition } from './position.js';
@@ -296,8 +296,6 @@ export interface EditorShell {
   /** The view draws the documents' units as they now stand over the world it shows: what reads the
    *  world's entities follows, and what the hex line reads off the world still lags. */
   unitsShown(): void;
-  /** Whether the map shows: a wide stage's closed pane hides it, and then nothing draws it. */
-  mapShown(): boolean;
   /** After each drawn frame: what follows the camera and the history. */
   afterFrame(): void;
   /** „Zagraj” on the open map. */
@@ -319,7 +317,6 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
 
   // The opening stage is entered from the editor's first, as a switch to it would be.
   let stage: StageId = OPENING_STAGE;
-  let mapShown = true;
 
   const tabs = createStageTabs(words, (next) => openStage(next));
   const top = createTopBar(shell, tabs.element, (name) => texts.renameMap(name));
@@ -813,8 +810,6 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     planMap: mapOver(planMarks),
     objectMeasure: deps.objects.measure,
     frame: () => frame.element,
-    wide: (on) => frame.setWide('players', on),
-    togglePane: () => frame.togglePane(),
     trail: (label, back) => {
       trail.show(label, 'players', { steps: [], back });
     },
@@ -896,7 +891,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
   const exportFoot = createExportFoot(words.check.foot, bcp47Tag(), () =>
     openExport.saved((text) => toasts.show(text)),
   );
-  const panels = createStagePanels(words, () => frame.togglePane(), {
+  const panels = createStagePanels(words, {
     terrain: { body: terrain.element },
     objects: { body: objects.element },
     players: { body: players.element },
@@ -941,7 +936,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
       scale: root.currentScale(),
       closed: () => {
         resizing = null;
-        camera.setSuspended(!mapShown);
+        camera.setSuspended(false);
       },
     });
   }
@@ -958,23 +953,12 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
 
   /** Set when the uncovered part of the view moved, which a symmetric move does without a camera move. */
   let viewMoved = true;
-  /** The rules' marks show on the Reguły stage while its map shows, and cost nothing otherwise. */
+  /** The rules' marks show on the Reguły stage, the plan's and the starts' on Gracze, and cost nothing
+   *  otherwise. */
   const showMarks = (): void => {
-    marks.setShown(stage === 'rules' && mapShown);
-    planMarks.setShown(stage === 'players' && mapShown);
-    startMarks.setShown(stage === 'players' && mapShown);
-  };
-  const showPane = (state: PaneState): void => {
-    panels.setPane(state);
-    players.setPane(state);
-    mapShown = state !== 'closed';
-    showMarks();
-    // A hidden map neither moves nor answers the mouse.
-    camera.setSuspended(!mapShown);
-    status.setMapShown(mapShown);
-    viewBar.setMapShown(mapShown);
-    minimap.setMapShown(mapShown);
-    viewMoved = true;
+    marks.setShown(stage === 'rules');
+    planMarks.setShown(stage === 'players');
+    startMarks.setShown(stage === 'players');
   };
   const frame = createShellFrame(
     shell,
@@ -985,9 +969,8 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
         camera.setViewInsets(insets);
         viewMoved = true;
       },
-      onPane: showPane,
-      onPaneHiddenByKey: () => panels.focusPaneButton(stage),
     },
+    { read: readPanelWidth, store: storePanelWidth },
   );
   plane.append(frame.element);
   // Under the view's own controls, over the map.
@@ -998,9 +981,9 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     canvas: deps.canvas,
     nodeAt: deps.nodeAt,
     spaceGrabs: () => camera.spaceGrabs(),
-    armed(mouse, keepPane) {
+    armed(mouse, keepPanel) {
       if (stage === 'players') viewBar.setStageRows(mouse === null ? START_RINGS : PLACING_RINGS);
-      frame.setArmed(mouse !== null, keepPane);
+      frame.setArmed(mouse !== null, keepPanel);
       armedMouse = mouse;
       showMouse();
       terrain.armedChanged();
@@ -1213,7 +1196,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     },
     help: () => toggleHelp(),
     leave,
-    holdMap: (held) => camera.setSuspended(held || !mapShown),
+    holdMap: (held) => camera.setSuspended(held),
     home: () => top.menu,
   });
   top.menu.addEventListener('click', () => {
@@ -1417,10 +1400,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     play: () => play.start(),
     travel,
     walk: (direction) => check.step(direction),
-    flatView: () => {
-      if (mapShown) viewBar.toggle('flat');
-    },
-    mapPane: () => frame.togglePane(),
+    flatView: () => viewBar.toggle('flat'),
     held: () => hold.held,
   };
   /** Whether a popover the browser shows is open, which closes itself on Esc. */
@@ -1445,7 +1425,6 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
       // The stages without a tool of their own, and Teren while its pointer is chosen.
       jumps: () =>
         (JUMPING_STAGES.has(stage) || (stage === 'terrain' && terrain.pointing())) &&
-        mapShown &&
         keys.openPopover() === undefined,
       picking: () => armed.current() !== null,
       spaceGrabs: () => camera.spaceGrabs(),
@@ -1542,11 +1521,11 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     showPosition(position, beyond) {
       status.showPosition(position);
       const node = position === null || position === 'offMap' ? null : position;
-      layers.hover(mapShown ? node : null);
+      layers.hover(node);
       terrain.hover(node);
       objects.hover(node);
       const offMap = position === 'offMap' && beyond !== null;
-      armed.hover(mapShown ? (offMap ? beyond : node) : null, mapShown && offMap);
+      armed.hover(offMap ? beyond : node, offMap);
       const { hexes, hexNames } = deps.world();
       const hex = node === null ? null : hexAt(hexes, node.col, node.row);
       status.showHexLine(
@@ -1571,7 +1550,6 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
       followWorld();
     },
     unitsShown: followWorld,
-    mapShown: () => mapShown,
     play: () => play.start(),
     showFix: () => void check.markFirstBlocking(),
     afterFrame() {

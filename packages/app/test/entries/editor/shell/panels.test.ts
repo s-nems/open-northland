@@ -13,7 +13,7 @@ describe('the stage panels', () => {
     body.innerHTML =
       '<p hidden><button>hidden</button></p><button disabled>off</button><button tabindex="-1">walked</button><button id="first">first</button>';
     const other = () => ({ body: document.createElement('div') });
-    const panels = createStagePanels(words, () => {}, {
+    const panels = createStagePanels(words, {
       terrain: { body },
       objects: other(),
       players: other(),

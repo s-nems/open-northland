@@ -57,9 +57,6 @@ export interface StatusBar {
   /** The editor world lags the map, or is the map's again: what a hex allows dims meanwhile. */
   setWorldStale(stale: boolean): void;
   setZoom(scale: number): void;
-  /** While a wide stage hides the map, the mouse line greys, the zoom is refused and the position is
-   *  blank. */
-  setMapShown(shown: boolean): void;
   /** What the left button does now, and the keys of the stage's tool after it; null on a stage without
    *  a tool of its own. */
   setMouse(left: string | null, tool: readonly ToolHint[]): void;
@@ -178,15 +175,14 @@ export function createStatusBar(
   const observer = new ResizeObserver(fit);
   observer.observe(mouse.element);
 
-  let mapShown = true;
   let scale = 1;
-  /** A zoom button refuses at its bound of the range, and while the map is hidden. */
+  /** A zoom button refuses at its bound of the range. */
   const showZoom = (): void => {
     const shown = Math.round(scale * PERCENT);
     const atMin = shown <= Math.round(EDITOR_ZOOM_RANGE.min * PERCENT);
     const atMax = shown >= Math.round(EDITOR_ZOOM_RANGE.max * PERCENT);
-    setDisabled(zoomOut, !mapShown || atMin);
-    setDisabled(zoomIn, !mapShown || atMax);
+    setDisabled(zoomOut, atMin);
+    setDisabled(zoomIn, atMax);
     const bound = (template: string, at: number): string =>
       formatMessage(template, { zoom: percentFormat.format(at) });
     setTip(zoomOut, atMin ? bound(words.zoomMin, EDITOR_ZOOM_RANGE.min) : words.zoomOut);
@@ -211,25 +207,16 @@ export function createStatusBar(
       setAttribute(summary, 'aria-label', `${text}. ${words.openCheck}`);
     },
     showPosition(at) {
-      position.show(mapShown ? at : null);
+      position.show(at);
     },
     showHexLine(line) {
-      writeHexLine(mapShown ? line : null);
+      writeHexLine(line);
     },
     setWorldStale(stale) {
       hexState.classList.toggle('editor-hexline__state--stale', stale);
     },
     setZoom(next) {
       scale = next;
-      showZoom();
-    },
-    setMapShown(shown) {
-      mapShown = shown;
-      mouse.element.classList.toggle('editor-mouse--off', !shown);
-      if (!shown) {
-        position.show(null);
-        writeHexLine(null);
-      }
       showZoom();
     },
     setMouse(left, tool) {
