@@ -38,7 +38,8 @@ const RUNNING_TICKS = 20;
 const TICK_POLL_MS = 250;
 /** Esc presses for the pause menu: the first may close the opening briefing. */
 const MENU_TRIES = 6;
-const MENU_TRY_MS = 1_500;
+/** How long a press waits for the pause menu before the next one, ample on a loaded machine. */
+const MENU_SHOWS_MS = 5_000;
 /** The slot the match is saved into before the map changes again, and what „Wczytaj grę” says of it
  *  then. */
 const SAVE_NAME = 'Przed zmianą';
@@ -229,9 +230,11 @@ export async function editorJourney({ page, menu, files, stored, scratch }: Jour
   await page.reload();
   await runs(page);
   const menuOpen = page.locator('.on-system-menu');
+  // Each Esc is pressed only once the one before had its time to show the menu: a press while a slow
+  // machine still opens it would close it again.
   for (let tries = 0; tries < MENU_TRIES && !(await menuOpen.isVisible()); tries++) {
-    await page.waitForTimeout(MENU_TRY_MS);
     await page.keyboard.press('Escape');
+    await menuOpen.waitFor({ state: 'visible', timeout: MENU_SHOWS_MS }).catch(() => undefined);
   }
   // A game saved now, which the menu refuses once the map changes again.
   await page.getByRole('button', { name: 'Zapisz grę' }).click();
