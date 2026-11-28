@@ -12,7 +12,7 @@ export const things = {
   showUsers: 'Diese Regeln in der Liste zeigen ({count})',
   roles: { conditions: 'In Bedingungen', actions: 'In Aktionen' },
   deleting: {
-    keep: 'In diesen Zeilen bleibt ein leeres Feld: Die Karte startet nicht, bis du es füllst.',
+    keep: 'In diesen Zeilen bleibt eine Angabe leer: Die Karte startet nicht, bis du sie ergänzt.',
     cancel: 'Abbrechen',
   },
 } as const satisfies EditorMessages['rules']['things'];

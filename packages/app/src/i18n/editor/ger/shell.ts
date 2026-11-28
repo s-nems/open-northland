@@ -25,7 +25,7 @@ export const shell = {
   positionOffMap: 'Position: außerhalb der Karte',
   positionNone: 'Position: - (Hexfelder)',
   positionTip:
-    'Position des Mauszeigers in Hexfeldern, wie die Regeln sie zählen. Ein Feld sind zwei Hexfelder.',
+    'Position des Mauszeigers in Hexfeldern, wie die Regeln sie zählen. Ein Feld ist zwei Hexfelder breit.',
   loadingTip:
     'Die Karte verschiebst du mit der mittleren Maustaste oder mit Leertaste und linker Maustaste. Das Mausrad zoomt dort, wo der Mauszeiger steht.',
   library: 'Meine Karten',
@@ -47,9 +47,9 @@ export const shell = {
   help: 'Hilfe: Maus und Tasten, Arbeitsschritte, Karten und Regeln (F1)',
   notBuiltTitle: 'Im Bau',
   notBuilt:
-    'Die Werkzeuge dieses Schritts entstehen noch. Die Karte kannst du dir schon ansehen: verschieben, heranzoomen und Ansichtsebenen einschalten.',
+    'Die Werkzeuge dieses Arbeitsschritts entstehen noch. Die Karte kannst du dir schon ansehen: verschieben, heranzoomen und Ansichtsebenen einschalten.',
   notBuiltPaneClosed:
-    'Die Werkzeuge dieses Schritts entstehen noch. Die Karte kannst du dir schon ansehen: klicke auf „Karte zeigen“ oder drücke M.',
+    'Die Werkzeuge dieses Arbeitsschritts entstehen noch. Die Karte kannst du dir schon ansehen: klicke auf „Karte zeigen“ oder drücke M.',
   showMap: 'Karte zeigen',
   hideMap: 'Karte ausblenden',
   splitter: 'Breite der Karte',
@@ -80,10 +80,10 @@ export const shell = {
   trailBack: 'Zurück zu: {stage}',
   trailClose: 'Schließen',
   trailAbout: '{text}: {about}',
-  trailUndone: 'Rückgängig gemacht im Schritt {stage}',
-  trailRedone: 'Wiederholt im Schritt {stage}',
-  toastUndone: 'Rückgängig gemacht: {step} (Schritt {stage})',
-  toastRedone: 'Wiederholt: {step} (Schritt {stage})',
+  trailUndone: 'Rückgängig gemacht im Arbeitsschritt {stage}',
+  trailRedone: 'Wiederholt im Arbeitsschritt {stage}',
+  toastUndone: 'Rückgängig gemacht: {step} (Arbeitsschritt {stage})',
+  toastRedone: 'Wiederholt: {step} (Arbeitsschritt {stage})',
   toastUndoneHere: 'Rückgängig gemacht: {step}',
   toastRedoneHere: 'Wiederholt: {step}',
   mouse: {
@@ -112,36 +112,36 @@ export const shell = {
   layers: {
     grid: {
       name: 'Gitter',
-      tip: 'Das Gitter der Hexfelder, derselben, die die Anzeige „Position“ zählt',
-      later: 'Das Gitter erscheint ab {zoom} Zoom (jetzt {now}).',
+      tip: 'Das Gitter der Hexfelder, in denen die Anzeige „Position“ zählt',
+      later: 'Das Gitter erscheint ab Zoom {zoom} (jetzt {now}).',
     },
     heights: {
       name: 'Höhen',
-      tip: 'Die Höhe des Geländes. Die Zahlen erscheinen ab {zoom} Zoom',
-      later: 'Die Zahlen erscheinen ab {zoom} Zoom (jetzt {now}).',
+      tip: 'Die Höhe des Geländes. Die Zahlen erscheinen ab Zoom {zoom}',
+      later: 'Die Zahlen erscheinen ab Zoom {zoom} (jetzt {now}).',
     },
     amounts: {
       name: 'Vorkommensmengen',
-      tip: 'Wie viel jedes Vorkommen enthält und wie viele Fische jeder Schwarm hat. Die Zahlen erscheinen ab {zoom} Zoom',
-      later: 'Die Zahlen erscheinen ab {zoom} Zoom (jetzt {now}).',
+      tip: 'Wie viel jedes Vorkommen enthält und wie viele Fische jeder Schwarm hat. Die Zahlen erscheinen ab Zoom {zoom}',
+      later: 'Die Zahlen erscheinen ab Zoom {zoom} (jetzt {now}).',
     },
     walk: {
       name: 'Gehen und Bauen',
-      tip: 'Wo Siedler gehen und wo Gebäude stehen können. Die Zeichen in den Hexfeldern erscheinen ab {zoom} Zoom',
-      later: 'Die Zeichen erscheinen ab {zoom} Zoom (jetzt {now}).',
+      tip: 'Wo Siedler gehen und wo Gebäude stehen können. Die Zeichen in den Hexfeldern erscheinen ab Zoom {zoom}',
+      later: 'Die Zeichen erscheinen ab Zoom {zoom} (jetzt {now}).',
     },
     occupied: {
       name: 'Belegte Hexfelder',
-      tip: 'Die Hexfelder, die Objekte und Einheiten belegen. Sie erscheinen ab {zoom} Zoom',
-      later: 'Die Umrisse erscheinen ab {zoom} Zoom (jetzt {now}).',
+      tip: 'Die Hexfelder, die Objekte und Einheiten belegen. Sie erscheinen ab Zoom {zoom}',
+      later: 'Die Umrisse erscheinen ab Zoom {zoom} (jetzt {now}).',
     },
     owners: {
       name: 'Besitzer',
-      tip: 'Ein Wimpel mit der Nummer des Besitzers über allem, was einem Spieler gehört. Die Nummern erscheinen ab {zoom} Zoom',
-      later: 'Die Nummern erscheinen ab {zoom} Zoom (jetzt {now}).',
+      tip: 'Ein Wimpel mit der Nummer des Besitzers über allem, was einem Spieler gehört. Die Nummern erscheinen ab Zoom {zoom}',
+      later: 'Die Nummern erscheinen ab Zoom {zoom} (jetzt {now}).',
     },
     starts: {
-      name: 'Startumgebung',
+      name: 'Startumgebungen',
       tip: 'Ein gestrichelter Ring in der Farbe des Spielers um jeden Start, mit der Nummer des Spielers: das Land rund um den Start',
     },
     flat: {
@@ -150,15 +150,15 @@ export const shell = {
     },
     tints: {
       name: 'Tönungen',
-      tip: 'Felder, die mit einer Farbe aus der Farbtabelle des Spiels getönt sind. Die Zeichen sind ab {zoom} Zoom zu sehen',
-      later: 'Die Zeichen erscheinen ab {zoom} Zoom (jetzt {now}).',
+      tip: 'Felder, die mit einer Farbe aus der Farbtabelle des Spiels getönt sind. Die Zeichen sind ab Zoom {zoom} zu sehen',
+      later: 'Die Zeichen erscheinen ab Zoom {zoom} (jetzt {now}).',
     },
   },
   legendTitle: 'Legende',
   legendShow: 'Legende zeigen',
   legendHide: 'Legende ausblenden',
   legend: {
-    grid: 'Hexgitter: eine Masche ist ein Hexfeld der Anzeige „Position“.',
+    grid: 'Hexgitter: Jede Wabe ist ein Hexfeld der Anzeige „Position“.',
     heights: 'Je heller, desto höher: von {low} bis {high}.',
     amounts: 'Zahl neben einem Vorkommen: wie viel es enthält',
     flat: 'Der Untergrund in flachen Farben, ohne Schatten und Tönung.',
@@ -172,11 +172,12 @@ export const shell = {
       'gestrichelte Linie: belegt das Hexfeld nur (Einheit, Wegweiser oder der Platz neben einem Gebäude oder Baum)',
     owner: 'Wimpel: der Besitzer, darin die Nummer des Spielers',
     nobody: 'ohne Wimpel: wild oder herrenlos',
-    tinted: 'Rhombus in der Farbe der Tönung: Das Feld ist getönt',
+    tinted: 'Raute in der Farbe der Tönung: Das Feld ist getönt',
     ring: 'gestrichelte Linie: Umgebung eines Starts, innen die Nummer des Spielers',
-    startRing: 'goldene gestrichelte Linie: Boden des gewählten Starts, der frei zum Bauen bleiben soll',
-    ghostRing: 'gestrichelte Linie um den Start, der gesetzt wird: Boden, den seine Ausstattung nimmt',
-    gapRing: 'dünne rote Linie: {gap} Hexe vom Start eines anderen Spielers, näher steht kein Start',
+    startRing: 'goldene gestrichelte Linie: Gelände des gewählten Starts, das zum Bauen frei bleiben soll',
+    ghostRing: 'gestrichelte Linie um den Start, der gesetzt wird: Gelände, das seine Ausstattung belegt',
+    gapRing:
+      'dünne rote Linie: {gap} Hexfelder vom Start eines anderen Spielers, näher kann kein Start stehen',
   },
   hexStates: {
     build: 'Gehen und Bauen',

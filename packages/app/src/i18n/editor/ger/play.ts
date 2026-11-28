@@ -15,7 +15,7 @@ export const play = {
       few: 'Und noch {count} Probleme.',
       many: 'Und noch {count} Probleme.',
     },
-    note: 'Hinweise und eine fehlende Kartenbeschreibung halten das Spiel nicht auf.',
+    note: 'Hinweise und eine fehlende Kartenbeschreibung verhindern das Spiel nicht.',
     cancel: 'Abbrechen',
     openCheck: 'Prüfung öffnen',
   },

@@ -22,7 +22,7 @@ export const help = {
     },
     drag: {
       keys: 'Mittlere Maustaste + ziehen, Leertaste + ziehen',
-      does: 'verschiebt die Ansicht im Griff: der Punkt unter dem Mauszeiger bleibt unter ihm',
+      does: 'zieht die Ansicht mit: Der Punkt unter dem Mauszeiger bleibt unter dem Mauszeiger',
     },
     edge: {
       keys: 'Mauszeiger am Bildschirmrand',
@@ -34,7 +34,7 @@ export const help = {
     },
     selectDrag: {
       keys: 'Ziehen',
-      does: 'mit „Auswählen“ von einer leeren Stelle wählt ein Rechteck aus (Gelände, Objekte); ausgewählte Objekte ziehen verschiebt sie',
+      does: 'mit „Auswählen“ von einer leeren Stelle aus: wählt ein Rechteck aus (Gelände, Objekte); Ziehen ausgewählter Objekte verschiebt sie',
     },
     shiftClick: {
       keys: 'Umschalt + Klick, Umschalt + Ziehen',
@@ -42,7 +42,7 @@ export const help = {
     },
     jump: {
       keys: 'Klick auf ein Objekt',
-      does: 'öffnet bei Spieler, Regeln, Texte und Prüfung die Objekte mit diesem Objekt ausgewählt',
+      does: 'öffnet in Spieler, Regeln, Texte und Dateien oder Prüfung den Arbeitsschritt Objekte, mit diesem Objekt ausgewählt',
     },
     pick: {
       keys: 'Alt + Klick',
@@ -66,7 +66,7 @@ export const help = {
     },
     arrows: {
       keys: 'Pfeiltasten',
-      does: 'verschieben immer die Ansicht, auch wenn im Spiel andere Tasten belegt sind. Nur eine mit Tab erreichte Reiterzeile geht mit ihnen durch ihre Reiter',
+      does: 'verschieben immer die Ansicht, auch wenn im Spiel andere Tasten belegt sind. Nur in einer mit Tab erreichten Reiterzeile wechseln sie die Reiter',
     },
     zoom: {
       keys: 'Strg + Plus, Strg + Minus, Strg + 0',
@@ -75,7 +75,7 @@ export const help = {
     flat: { keys: 'V', does: 'die flache Ansicht „Untergrundarten“' },
     pane: {
       keys: 'M',
-      does: 'Karte im breiten Aufbau zeigen oder ausblenden: in Regeln, in Texte und Dateien und neben den Tabellen von Spieler',
+      does: 'Karte im breiten Layout zeigen oder ausblenden: in Regeln, in Texte und Dateien und neben den Tabellen in Spieler',
     },
     help: { keys: 'F1', does: 'diese Hilfe' },
     play: {
@@ -89,7 +89,7 @@ export const help = {
     },
   },
   stagesIntro:
-    'Eine Karte entsteht in sechs Arbeitsschritten, in der Reihenfolge der Reiter. Das Zeichen auf einem Reiter sagt, ob der Schritt Hinweise hat oder das Spiel verhindert.',
+    'Eine Karte entsteht in sechs Arbeitsschritten, in der Reihenfolge der Reiter. Das Zeichen auf einem Reiter sagt, ob der Arbeitsschritt Hinweise hat oder das Spiel verhindert.',
   stages: {
     terrain:
       'Untergrund, Wasser, Tönungen und Straßen malen. „Anheben“, „Absenken“, „Glätten“ und „Höhe setzen“ formen das Gelände, „Wettergebiet“ zeichnet das Wetter, mit dem die Karte beginnt; „Unebenheiten“ hebt und senkt das Gelände nach einem Muster, das du siehst und änderst: Das Muster legt die Form fest, und jeder Strich fügt es noch einmal hinzu. Ufer und Übergänge zwischen Untergründen entstehen von selbst; „Feld korrigieren“ ändert sie von Hand in einem Feld. „Auswählen“ nimmt ein Rechteck der Karte: kopieren, ausschneiden, verschieben (D) und einfügen, auch waagerecht (X) oder senkrecht (Y) gespiegelt, um 180° (O) oder um 90° (Umschalt + O) gedreht. Eine Vierteldrehung streckt die Form, weil das Raster der Karte nicht quadratisch ist, und schräge Mauern und Straßen zerfallen in Stücke: Die Leiste links sagt es vor dem Einfügen. Ein kopierter Teil bleibt, wenn du im selben Fenster eine andere Karte öffnest, und lässt sich dort einfügen; Einheiten, Mauern und Tore gehen an die Spieler mit denselben Nummern. „Größe“ in der unteren Leiste ändert die Größe der Karte. Unter den Knöpfen von „Auswählen“ füllst du die Auswahl mit einem Untergrund oder einer Höhe, und „Untergrund ersetzen…“ tauscht einen Untergrund gegen einen anderen in der Auswahl oder, ohne Auswahl, auf der ganzen Karte.',
@@ -98,7 +98,7 @@ export const help = {
     players:
       'Wer spielt, mit welchem Stamm und welcher Farbe, und wo jeder Spieler beginnt. Ein Start kommt mit seinen Gebäuden, Leuten und Vorräten auf die Karte. Hier auch: Teams und Verhältnisse, die Raumeinstellungen und der Computerplan. „Starts vergleichen“ zeigt nebeneinander, womit jeder Spieler beginnt und was um seinen Start liegt.',
     rules:
-      'Was während des Spiels geschieht und wie es endet. Eine Regel hat Bedingungen und Aktionen: Sind die Bedingungen erfüllt, führt das Spiel die Aktionen aus. „Fertige Regeln“ legen ganze Sätze an, etwa Angriffswellen oder ein Ziel mit Belohnung. Orte und Gruppen werden auf der Karte gewählt. Die Seite „Wie Regeln wirken“ sagt, wann das Spiel sie prüft.',
+      'Was während des Spiels geschieht und wie es endet. Eine Regel hat Bedingungen und Aktionen: Sind die Bedingungen erfüllt, führt das Spiel die Aktionen aus. „Fertige Regeln“ legen mehrere Regeln auf einmal an, etwa Angriffswellen oder ein Ziel mit Belohnung. Orte und Gruppen zeigst du auf der Karte. Die Seite „Wie Regeln wirken“ sagt, wann das Spiel sie prüft.',
     texts:
       'Name und Beschreibung der Karte, die Texte von Regeln und Zielen, die Seiten der Einleitung, Bilder und Aufnahmen. Jeder Text kann mehrere Sprachen haben; der Editor zeigt, welche Übersetzungen fehlen.',
     check:
@@ -107,11 +107,11 @@ export const help = {
   maps: {
     library: {
       title: 'Meine Karten',
-      text: 'Alle deine Karten. Sie stehen auch in der Kartenliste des Spiels. Hier öffnest, duplizierst, speicherst du Karten in eine Datei und löschst sie (eine gelöschte wartet im Papierkorb), beginnst eine neue Karte oder eine Kopie einer Spielkarte und kehrst ins Menü zurück.',
+      text: 'Alle deine Karten. Sie stehen auch in der Kartenliste des Spiels. Hier öffnest und duplizierst du Karten, speicherst sie in eine Datei und entfernst sie (eine entfernte wartet im Papierkorb), beginnst eine neue Karte oder eine Kopie einer Karte aus dem Spiel und kehrst ins Menü zurück.',
     },
     saving: {
       title: 'Speichern',
-      text: 'Eine Karte aus „Meine Karten“ speichert sich kurz nach jeder Änderung selbst; ob sie gespeichert ist, steht neben dem Kartennamen in der oberen Leiste. Eine Kopie einer Spielkarte und eine neue Karte kommen beim ersten Speichern (Strg + S) zu „Meine Karten“.',
+      text: 'Eine Karte aus „Meine Karten“ speichert sich kurz nach jeder Änderung selbst; ob sie gespeichert ist, steht neben dem Kartennamen in der oberen Leiste. Eine Kopie einer Karte aus dem Spiel und eine neue Karte kommen beim ersten Speichern (Strg + S) zu „Meine Karten“.',
     },
     files: {
       title: 'Dateien',
@@ -119,7 +119,7 @@ export const help = {
     },
     subMaps: {
       title: 'Unterkarten',
-      text: 'Eine Karte kann andere Karten enthalten, etwa eine Höhle. Jede hat ihr eigenes Gelände, ihre Objekte, Spieler, Regeln, Texte und Seiten der Einleitung; Bilder und Aufnahmen teilen sie sich. Unterkarten fügst du bei den Regeln im Reiter „Zusätze“ unter der Liste der Zusätze hinzu und benennst, beschreibst und löschst sie dort. Hat die Karte Unterkarten, wählt der Umschalter in der oberen Leiste, welche du bearbeitest, „Hauptkarte“ oder eine von ihnen; dort steht auch „Unterkarte hinzufügen“. Eine Regel bringt den Spieler mit der Aktion „wechsle zur Unterkarte“ dorthin und mit „kehre zur Hauptkarte zurück“ wieder zurück. Unterkarten laufen nur im Einzelspieler, und „Wie das Spiel endet“ und die „Raumeinstellungen“ legt die Hauptkarte fest. Ein Verlauf zum Rückgängigmachen umfasst alle Karten: Machst du einen Schritt einer anderen Karte rückgängig, zeigt der Editor diese Karte.',
+      text: 'Eine Karte kann andere Karten enthalten, etwa eine Höhle. Jede hat ihr eigenes Gelände, ihre Objekte, Spieler, Regeln, Texte und Seiten der Einleitung; Bilder und Aufnahmen teilen sie sich. Unterkarten fügst du bei den Regeln im Reiter „Zusätze“ unter der Liste der Zusätze hinzu und benennst, beschreibst und löschst sie dort. Hat die Karte Unterkarten, wählt der Umschalter in der oberen Leiste, welche du bearbeitest, „Hauptkarte“ oder eine von ihnen; dort steht auch „Unterkarte hinzufügen“. Eine Regel bringt den Spieler mit der Aktion „wechsle zur Unterkarte“ dorthin und mit „kehre zur Hauptkarte zurück“ wieder zurück. Unterkarten funktionieren nur im Einzelspiel, und „Wie das Spiel endet“ und die „Raumeinstellungen“ legt die Hauptkarte fest. Ein Verlauf zum Rückgängigmachen umfasst alle Karten: Machst du einen Schritt einer anderen Karte rückgängig, zeigt der Editor diese Karte.',
     },
     play: {
       title: 'Spielen',
@@ -128,7 +128,7 @@ export const help = {
   },
   rules: {
     checks: {
-      one: 'Jede {count} Sekunde prüft das Spiel jede eingeschaltete Regel, von oben nach unten in der Liste. Einmal prüft es auch gleich beim Öffnen der Karte, sodass eine Einleitung zum Start sofort erscheint.',
+      one: 'Im Abstand von {count} Sekunde prüft das Spiel jede eingeschaltete Regel, von oben nach unten in der Liste. Einmal prüft es auch gleich beim Öffnen der Karte, sodass eine Einleitung zum Start sofort erscheint.',
       few: 'Alle {count} Sekunden prüft das Spiel jede eingeschaltete Regel, von oben nach unten in der Liste. Einmal prüft es auch gleich beim Öffnen der Karte, sodass eine Einleitung zum Start sofort erscheint.',
       many: 'Alle {count} Sekunden prüft das Spiel jede eingeschaltete Regel, von oben nach unten in der Liste. Einmal prüft es auch gleich beim Öffnen der Karte, sodass eine Einleitung zum Start sofort erscheint.',
     },
@@ -142,11 +142,11 @@ export const help = {
     tryOut:
       'Eine Regel probierst du mit „Spielen“ aus: Das ist ein gewöhnliches Spiel ohne Testmodus, daher sagt der Editor nie voraus, wann eine Regel greift.',
   },
-  showHints: 'Hinweise der Arbeitsschritte zeigen',
-  hintsShown: 'Die Hinweise erscheinen wieder in den Arbeitsschritten {stages}.',
+  showHints: 'Tipps der Arbeitsschritte zeigen',
+  hintsShown: 'Die Tipps erscheinen wieder in den Arbeitsschritten {stages}.',
   openKnowledge: 'Wissen öffnen',
   hint: {
-    title: 'Hinweis',
+    title: 'Tipp',
     dismiss: 'Verstanden',
     terrain:
       'Wähle links einen Untergrund aus der Palette und ziehe die Maus über die Karte. Ufer und Übergänge zwischen Untergründen entstehen von selbst.',
