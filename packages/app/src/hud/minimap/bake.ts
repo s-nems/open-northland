@@ -317,6 +317,16 @@ export function* pictureBands(
   }
 }
 
+/** A baker on the calling thread, for a minimap whose worker failed. */
+export function createInlineMinimapBaker(scene: MinimapBakeScene): MinimapPatchBaker {
+  const cached = createCachedMinimapBake(scene);
+  return {
+    bake: async (width, height, mode, objects) => cached.bake(width, height, mode, objects),
+    patch: (box, part) => cached.patch(box, part),
+    dispose: () => {},
+  };
+}
+
 /** The part of a `Worker` the bake client uses, so a test can stand in for the thread. */
 export interface MinimapBakeWorker {
   addEventListener(type: 'message', listener: (event: MessageEvent<MinimapBakeReply>) => void): void;

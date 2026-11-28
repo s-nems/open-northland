@@ -11,8 +11,10 @@ import { GLYPH } from '../../../hud/dom/icons.js';
 import { button, element, setHidden, setTip, write } from '../../../hud/dom/parts/dom.js';
 import { createMinimapBacking } from '../../../hud/minimap/backing.js';
 import {
+  createInlineMinimapBaker,
   createWorkerMinimapBaker,
   type MinimapGroundPicture,
+  type MinimapPatchBaker,
   minimapBakeScene,
   pictureBands,
   RGBA,
@@ -147,7 +149,9 @@ export function createEditorMinimap(deps: EditorMinimapDeps): EditorMinimap {
   const context = canvas.getContext('2d');
   const viewContext = viewCanvas.getContext('2d');
   const colourOfCell = cellColourResolver(deps.cellColours, flatTileColour);
-  const baker = createWorkerMinimapBaker(minimapBakeScene(terrain, colourOfCell));
+  let baker: MinimapPatchBaker = createWorkerMinimapBaker(minimapBakeScene(terrain, colourOfCell));
+  /** Whether the bakes run on this thread, after the worker failed. */
+  let inline = false;
   /** The size the author picked; null keeps the one the view's width gives. */
   let picked: MinimapSize | null = null;
   let layout: MinimapLayout | null = null;
@@ -239,17 +243,26 @@ export function createEditorMinimap(deps: EditorMinimapDeps): EditorMinimap {
     drawGround();
   };
   /** Bake the ground at the canvas's size; a picture of another size than the canvas now has is
-   *  dropped, and the bake of the new size draws the whole picture. */
+   *  dropped, and the bake of the new size draws the whole picture. A failed worker fails every bake
+   *  after, so the terrain as it stands is baked on this thread from then on. */
   const bake = (): void => {
+    const from = baker;
     const pxW = canvas.width;
     const pxH = canvas.height;
-    void baker.bake(pxW, pxH, 'natural').then(
+    void from.bake(pxW, pxH, 'natural').then(
       (picture) => {
-        if (!disposed && canvas.width === pxW && canvas.height === pxH) paint(picture, pxW, pxH);
+        if (!disposed && from === baker && canvas.width === pxW && canvas.height === pxH)
+          paint(picture, pxW, pxH);
       },
       (error: unknown) => {
-        // A disposed baker ends the bakes it holds; any other failure keeps the picture.
-        if (!disposed) diag.warn('hud', `minimap ground bake failed: ${String(error)}`);
+        // A disposed baker ends the bakes it holds; a bake on this thread that fails keeps the picture.
+        if (disposed || from !== baker) return;
+        diag.warn('hud', `minimap ground bake failed: ${String(error)}`);
+        if (inline) return;
+        from.dispose();
+        baker = createInlineMinimapBaker(minimapBakeScene(terrain, colourOfCell));
+        inline = true;
+        bake();
       },
     );
   };
