@@ -8,9 +8,8 @@ The documents a map consists of, as the game loads them and the editor saves the
 
 - `MAP_FORMAT_VERSION` is one integer shared by every document of a map. It lives in
   `packages/data/src/map-format/version.ts`, beside the format schemas in
-  `packages/data/src/map-format/`, and is independent of `IR_VERSION`. It starts at 1. Until the first
-  release that carries the editor, version 1 is replaced freely; from that release on, "Migration"
-  applies.
+  `packages/data/src/map-format/`, and is independent of `IR_VERSION`. It starts at 1. Until release
+  0.9.0, which ships the editor, version 1 is replaced freely; from 0.9.0 on, "Migration" applies.
 - One format: the editor writes exactly what the game reads; there is no project format. Autosave
   writes the same documents to the same library. If the library keeps earlier versions of a map, each
   is a whole copy of the documents and assets; the format needs nothing for it.
@@ -1035,9 +1034,8 @@ The loader checks in this order and stops at the first stage that refuses:
    refused once, before any sub-map is read. A copy a room sent ("Assets") holds the main map alone,
    so its listing is not compared with its files.
 3. **Version**: a newer `format` refuses the map as "made with release X" (from the frozen
-   `saved.release`). Until the first release that ships the editor freezes a version, a reader
-   accepts only the current `format`; from then on, an older one runs the migration chain
-   ("Migration") and the rest checks the migrated form.
+   `saved.release`). An older released `format` runs the migration chain ("Migration") and the rest
+   checks the migrated form; a `format` no chain lifts is refused at the shape stage.
 4. **Shape**: strict schemas, types, bounds, enum values, list lengths; lane tags, base64, lengths
    and value bounds; fish swarms inside the lattice; id prefixes; no repeated name in a name
    dictionary; `identity.id` equal to `header.map`.
@@ -1322,17 +1320,16 @@ form everywhere; no reader finishes a conversion another one started.
 
 ## Migration
 
-- Migration and "this map needs a newer game" key on `format`, never on the game release. A release
-  that changed the format freezes its version and adds exactly one step from the previous
-  released version: `packages/data/src/map-format/migrate/v<N>.ts`, a pure function from version
-  `N - 1` documents to version `N`, over decoded lanes. A step that follows a data pack rename carries
-  its own rename table and never reads `ir.json`. A step that changes a computed-lane rule writes the
-  exceptions that keep old values.
-- Each released version keeps a fixture, `packages/data/test/fixtures/map-format/v<N>/`: one small
-  map with every document, a sub-map, every rule shape, raw lines and one asset. A test migrates every
-  fixture to the current version and compares it with the current fixture.
-- A reader runs every step from the stored version, back to the first release with the editor, and
-  checks the result as current; the library writes the migrated documents back on the author's next
-  save. A newer map is listed as "made with release X" and cannot be played, sent or edited.
+What an author may rely on from release 0.9.0 on:
+
+- A map saved by a release opens, plays and is edited in every later release. A release that changed
+  the format lifts it as it reads it, one step per released version; the stored files stay as they
+  are until the author's next save writes them in the current version.
+- A map saved by a newer release is listed as "made with release X" and cannot be played, sent or
+  edited there; that build changes and removes nothing of it.
+- No version change deletes an author's map, of the format or of the store that holds it. A map a
+  build cannot read stays stored and listed, and its files can be saved to a file.
+- Migration keys on `format`, never on the game release. Saves of a match are not migrated
+  ("Fingerprints and saves"). How a step is written: `packages/data/AGENTS.md` "Map format migration".
 - Converted originals are converted again, not migrated. The catalogue keeps uploaded editor maps at
   their version and serves them migrated per release.

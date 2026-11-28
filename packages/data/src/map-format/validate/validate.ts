@@ -1,5 +1,6 @@
 import type { MapContentNames } from '../content-names.js';
 import type { MapAssetFile, MapDocuments, MapFiles } from '../files.js';
+import { migratedMap } from '../migrate/steps.js';
 import { assetRefusals } from './assets.js';
 import { contentNameIndex, contentNameRefusals } from './content.js';
 import { Findings, type MapRefusal, type MapWarning, type ValidationStage } from './findings.js';
@@ -61,7 +62,7 @@ export function validateMap(files: MapFiles, content: MapContentNames): MapValid
   if (read instanceof Findings) return unreadable('parse', read);
   const newer = versionRefusals(read);
   if (!newer.empty) return unreadable('version', newer);
-  const map = parseShapes(read);
+  const map = parseShapes(migratedMap(read));
   if (map instanceof Findings) return unreadable('shape', map);
 
   const warnings = warningsOf(map, content, files.copy === 'whole');

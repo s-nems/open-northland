@@ -14,7 +14,7 @@
 - This package contains data rules and pure helpers. It does not import app, sim, render, browser, or
   Node I/O code.
 - Any schema change outside `src/map-format/` bumps `IR_VERSION`, a new lane included;
-  `src/map-format/` follows `MAP_FORMAT_VERSION` (`docs/formats/MAP-FORMAT.md` "Migration").
+  `src/map-format/` follows `MAP_FORMAT_VERSION` ("Map format migration" below).
   `mapModuleSchemas` in `src/map-modules/schema.ts` builds the modules of both, so a change to a module
   schema bumps `IR_VERSION` and follows `MAP_FORMAT_VERSION`.
 
@@ -56,8 +56,26 @@
 
 Tests mirror `src/`; `test/schema/` holds the schema tests flat. `test/fixtures/map-format/v<N>/` holds
 the committed map of format version N, which `test/map-format/fixture.test.ts` reads byte for byte. A
-commit that changes the current version's documents writes its map again in the same commit with
-`npx tsx packages/data/test/support/map-format-fixture.ts`, which keeps its two asset files.
+commit that changes the current, unreleased version's documents writes its map again in the same
+commit with `npx tsx packages/data/test/support/map-format-fixture.ts`, which keeps its two asset files.
+
+## Map format migration
+
+Until release 0.9.0 ships, version 1 changes like any persisted format. From then on, a release that
+changes the map documents does this once, before it ships:
+
+- Raises `MAP_FORMAT_VERSION` by one; until the release ships, the new version changes without a step.
+- Adds one step from the previous released version, `src/map-format/migrate/v<N>.ts`: a pure
+  function (`FormatStep`) from the whole map's version `N - 1` documents, as JSON, to version `N`,
+  headers included. It carries its own rename tables and never reads `ir.json`; a changed
+  computed-lane rule writes the exceptions that keep old values. It is listed in `FORMAT_STEPS`
+  (`migrate/steps.ts`).
+- Keeps the fixture of every released version: `v<N - 1>/` is frozen and `v<N>/` is written beside
+  it. A test lifts every older fixture and compares it with the current one.
+
+`validateMap` runs the steps between its version and shape stages, so every reader of a stored map
+lifts it; a newer version is refused at the version stage, and one no chain of steps lifts at the
+shape stage. `placedDocument` reads a single document of the current version only.
 
 ## Verification
 

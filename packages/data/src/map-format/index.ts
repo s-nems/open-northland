@@ -97,6 +97,7 @@ export {
   MetaDocument,
   Release,
 } from './meta.js';
+export { readsMapFormat } from './migrate/steps.js';
 export { type ModuleText, moduleTexts } from './module-texts.js';
 export {
   type Family,
