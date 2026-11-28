@@ -67,7 +67,7 @@ function atlasPanel(
  * rails, no lower than the frame's slices allow, so a wide map keeps a frame at most 1.5 times as wide
  * as it is high.
  */
-export function framedPanelSize(
+function framedPanelSize(
   bounds: WorldBounds,
   side: number,
   artScale: number,
@@ -82,8 +82,13 @@ export function framedPanelSize(
 }
 
 /** The corner frame round `panel`: its hole inside the rails and the whole map centred in it. */
-export function cornerFrameLayout(panel: Rect, bounds: WorldBounds, artScale: number): MinimapLayout {
+function cornerFrameLayout(panel: Rect, bounds: WorldBounds, artScale: number): MinimapLayout {
   return framedLayout(panel, bounds, artScale, BORDER);
+}
+
+/** `panel` with no frame: its hole is the whole panel, the whole map centred in it at design scale. */
+export function plainMinimapLayout(panel: Rect, bounds: WorldBounds): MinimapLayout {
+  return framedLayout(panel, bounds, 1, 0);
 }
 
 /**

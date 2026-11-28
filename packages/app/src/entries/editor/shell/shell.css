@@ -128,7 +128,8 @@
     .editor-legend,
     .editor-legend__rows,
     .editor-popover,
-    .editor-minimap-open,
+    .editor-minimap,
+    .editor-minimap__size,
     .editor-mouse__hint
   )[hidden] {
   display: none;
@@ -637,42 +638,31 @@
   border-radius: 50%;
 }
 
-/* The minimap in the bottom right corner of the view, in the game's corner minimap frame. */
-.on-hud .editor-minimap-wrap {
-  position: absolute;
-  right: 12px;
-  bottom: 12px;
-  pointer-events: none;
-}
+/* The minimap flush in the bottom right corner of the view, on the status bar and the window's edge,
+   with a hairline on its two open sides; a map of another shape than the panel sits on dark ground. */
 .on-hud .editor-minimap {
-  position: relative;
-}
-.on-hud .editor-minimap .on-medallion {
   position: absolute;
-  top: -8px;
-  z-index: 1;
-  width: var(--editor-min-target);
-  height: var(--editor-min-target);
-  pointer-events: auto;
+  right: 0;
+  bottom: 0;
+  width: var(--minimap-w);
+  height: var(--minimap-h);
+  border-top: 1px solid var(--bronze-lo);
+  border-left: 1px solid var(--bronze-lo);
+  background: var(--deep);
 }
-.on-hud .editor-minimap .on-medallion .on-glyph {
-  width: 16px;
-  height: 16px;
-}
-.on-hud .editor-minimap__size {
-  left: -8px;
-}
-.on-hud .editor-minimap__hide {
-  right: -8px;
+.on-hud .editor-minimap__map,
+.on-hud .editor-minimap__view {
+  position: absolute;
+  top: var(--map-y);
+  left: var(--map-x);
+  width: var(--map-w);
+  height: var(--map-h);
 }
 .on-hud .editor-minimap__map {
   cursor: pointer;
 }
 .on-hud .editor-minimap__view {
   pointer-events: none;
-}
-.on-hud .editor-minimap-open {
-  pointer-events: auto;
 }
 
 /* ---------- status bar ---------- */
@@ -801,7 +791,7 @@
   flex-shrink: 0;
   gap: 4px;
 }
-.on-hud .editor-zoom .on-medallion {
+.on-hud :is(.editor-zoom, .editor-minimap-controls) .on-medallion {
   width: var(--editor-min-target);
   height: var(--editor-min-target);
 }
@@ -809,6 +799,24 @@
   width: 14px;
   height: 14px;
   stroke-width: 2.4;
+}
+/* The minimap's buttons stand beside the zoom, under the minimap they size and show. */
+.on-hud .editor-minimap-controls {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  gap: 4px;
+  margin-left: 8px;
+}
+.on-hud .editor-minimap-controls .on-medallion .on-glyph {
+  width: 16px;
+  height: 16px;
+}
+/* Shown, the minimap's switch is pressed in the game's gold. */
+.on-hud .editor-minimap-controls .on-medallion[aria-pressed="true"] {
+  border-color: var(--bronze);
+  background: radial-gradient(circle at 40% 35%, #f2d48f, #b58a3f 75%);
+  color: var(--ink);
 }
 .on-hud .editor-zoom__value {
   min-width: 48px;

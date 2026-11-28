@@ -5,11 +5,20 @@ import {
   type SceneTerrain,
   terrainWorldBounds,
   type Viewport,
+  type WorldBounds,
 } from '@open-northland/render';
 import { diag } from '../../../diag/index.js';
 import { GLYPH } from '../../../hud/dom/icons.js';
-import { button, element, setHidden, setTip, write } from '../../../hud/dom/parts/dom.js';
-import { createMinimapBacking } from '../../../hud/minimap/backing.js';
+import {
+  button,
+  element,
+  isDisabled,
+  setAttribute,
+  setDisabled,
+  setHidden,
+  setStyleVar,
+  setTip,
+} from '../../../hud/dom/parts/dom.js';
 import {
   createInlineMinimapBaker,
   createWorkerMinimapBaker,
@@ -19,20 +28,16 @@ import {
   pictureBands,
   RGBA,
 } from '../../../hud/minimap/bake.js';
-import type { MinimapFrame } from '../../../hud/minimap/frames.js';
 import {
-  cornerFrameLayout,
-  framedPanelSize,
   type MinimapLayout,
   minimapToWorld,
+  plainMinimapLayout,
   viewportRectOnMinimap,
-  visibleMinimapRect,
   worldToMinimap,
 } from '../../../hud/minimap/model.js';
 import type { EditorMessages } from '../../../i18n/editor/index.js';
 import { formatMessage, messages } from '../../../i18n/index.js';
 import { SHELL_GLYPH } from './glyphs.js';
-import '../../../hud/minimap/chrome.css';
 
 /** The minimap's three widths (UI.md "Map view"), design px; the large one at most this share of the
  *  view's width. Editor design values. */
@@ -40,11 +45,12 @@ const SIZES = ['s', 'm', 'l'] as const;
 type MinimapSize = (typeof SIZES)[number];
 const SIZE_PX: Readonly<Record<MinimapSize, number>> = { s: 180, m: 240, l: 420 };
 const LARGE_MAX_VIEW_SHARE = 0.6;
-/** The size before the author picks one: small in a narrow view, so the view bar keeps its room. */
+/** The size before the author picks one: small in a narrow view, so the map keeps its room. */
 const DEFAULT_SIZE: MinimapSize = 'm';
 const NARROW_SIZE: MinimapSize = 's';
-/** The frame's own px: the editor's plane is already scaled. */
-const ART_SCALE = 1;
+/** The panel hugs the map, at most this many times as long as it is wide, so a long thin map keeps a
+ *  picture to click; past it the map centres in the panel. An editor design value. */
+const MAX_PANEL_ASPECT = 3;
 const LEFT_BUTTON = 0;
 /** The view rectangle on the map. */
 const VIEW_RECT_COLOUR = '#fff5d6';
@@ -84,6 +90,14 @@ function terrainOfBox(terrain: SceneTerrain, box: CellBox): SceneTerrain {
   };
 }
 
+/** The panel of a minimap `side` design px along the map's longer side: the map's own shape, its short
+ *  side held to `MAX_PANEL_ASPECT`. */
+function panelSize(bounds: WorldBounds, side: number): { readonly w: number; readonly h: number } {
+  const fit = side / Math.max(bounds.width, bounds.height);
+  const least = side / MAX_PANEL_ASPECT;
+  return { w: Math.max(least, bounds.width * fit), h: Math.max(least, bounds.height * fit) };
+}
+
 /** A start as the minimap marks it: where it stands in world px, its player's number and colour. */
 export interface MinimapStart {
   readonly x: number;
@@ -94,6 +108,8 @@ export interface MinimapStart {
 
 export interface EditorMinimap {
   readonly element: HTMLElement;
+  /** While a wide stage hides the map, the buttons are refused as the zoom is. */
+  setMapShown(shown: boolean): void;
   /** The world box the view shows; draws its rectangle over the map. */
   showView(view: Viewport): void;
   /** The players' starts, each a disc in its colour. */
@@ -108,43 +124,35 @@ export interface EditorMinimapDeps {
   readonly terrain: SceneTerrain;
   /** `0xRRGGBB` per cell from the map's ground pages, or null for the typeId palette. */
   readonly cellColours: Uint32Array | null;
-  readonly frame: MinimapFrame;
   /** The view the minimap stands in: the large size takes at most a share of its width, and a narrow
    *  view (`data-narrow`) starts it small. */
   readonly view: HTMLElement;
+  /** Where its size and show buttons stand: the status bar under it. */
+  readonly controls: HTMLElement;
   readonly onJump: (worldX: number, worldY: number) => void;
 }
 
 /**
- * The map's picture in the bottom right corner of the view (UI.md "Map view"), in the game's corner
- * frame, laid out and projected as the game's minimap is, from its ground bake; in three sizes and with
- * a hide button. A left click or drag on it moves the view there.
+ * The map's picture flush in the bottom right corner of the view (UI.md "Map view"), a hairline round
+ * it and no frame, projected as the game's minimap is, from its ground bake; in three sizes, shown or
+ * hidden by its buttons on the status bar. A left click or drag on it moves the view there.
  */
 export function createEditorMinimap(deps: EditorMinimapDeps): EditorMinimap {
   const { words, terrain } = deps;
   const hud = messages().hud.minimap;
   const bounds = terrainWorldBounds(terrain.width, terrain.height);
 
-  const wrap = element('div', 'editor-minimap-wrap');
-  const root = element('div', 'on-minimap-chrome editor-minimap');
-  root.dataset.frame = deps.frame;
-  const backing = createMinimapBacking(root);
-  const canvas = element('canvas', 'on-minimap-chrome__canvas editor-minimap__map');
+  const root = element('div', 'editor-minimap');
+  const canvas = element('canvas', 'editor-minimap__map');
   canvas.setAttribute('aria-label', hud.label);
   // The view's rectangle on a canvas of its own over the map's, so a camera move redraws only it.
-  const viewCanvas = element('canvas', 'on-minimap-chrome__canvas editor-minimap__view');
+  const viewCanvas = element('canvas', 'editor-minimap__view');
   viewCanvas.setAttribute('aria-hidden', 'true');
-  const frameArt = element('div', 'on-minimap-chrome__frame');
+  root.append(canvas, viewCanvas);
   const sizeButton = button('on-medallion editor-minimap__size', SHELL_GLYPH.expand);
-  const hideButton = button('on-medallion editor-minimap__hide', GLYPH.minus);
-  hideButton.setAttribute('aria-label', words.minimapHide);
-  setTip(hideButton, words.minimapHide);
-  root.append(canvas, viewCanvas, frameArt, sizeButton, hideButton);
-  const showButton = button('on-button editor-minimap-open', GLYPH.map);
-  const showLabel = element('span', '');
-  write(showLabel, hud.label);
-  showButton.append(showLabel);
-  wrap.append(root, showButton);
+  const shownButton = button('on-medallion editor-minimap__shown', GLYPH.map);
+  shownButton.setAttribute('aria-label', hud.label);
+  deps.controls.append(sizeButton, shownButton);
 
   const context = canvas.getContext('2d');
   const viewContext = viewCanvas.getContext('2d');
@@ -157,6 +165,8 @@ export function createEditorMinimap(deps: EditorMinimapDeps): EditorMinimap {
   let layout: MinimapLayout | null = null;
   let ground: ImageData | null = null;
   let view: Viewport | null = null;
+  /** Whether the author shows the minimap. */
+  let shown = true;
   let disposed = false;
   const size = (): MinimapSize => picked ?? ('narrow' in deps.view.dataset ? NARROW_SIZE : DEFAULT_SIZE);
 
@@ -170,7 +180,7 @@ export function createEditorMinimap(deps: EditorMinimapDeps): EditorMinimap {
     viewContext.clearRect(0, 0, viewCanvas.width, viewCanvas.height);
     const rect = layout === null || view === null ? null : viewportRectOnMinimap(layout, bounds, view);
     if (layout === null || rect === null) return;
-    // From the frame's px to the canvas's, which covers the map's picture.
+    // From the panel's px to the canvas's, which covers the map's picture.
     const sx = viewCanvas.width / layout.map.w;
     const sy = viewCanvas.height / layout.map.h;
     viewContext.strokeStyle = VIEW_RECT_COLOUR;
@@ -204,24 +214,28 @@ export function createEditorMinimap(deps: EditorMinimapDeps): EditorMinimap {
     }
   };
 
-  /** Lay the frame out for the size and bake the ground at the map's size in device px. */
+  /** Lay the panel out for the size and bake the ground at the map's size in device px. */
   const lay = (): void => {
+    // A hidden minimap is laid out as it shows again.
+    if (!shown) return;
     const chosen = size();
     const side =
       chosen === 'l' ? Math.min(SIZE_PX.l, deps.view.offsetWidth * LARGE_MAX_VIEW_SHARE) : SIZE_PX[chosen];
-    const { w, h } = framedPanelSize(bounds, side, ART_SCALE);
-    const next = cornerFrameLayout({ x: 0, y: 0, w, h }, bounds, ART_SCALE);
+    const { w, h } = panelSize(bounds, side);
+    const next = plainMinimapLayout({ x: 0, y: 0, w, h }, bounds);
     layout = next;
-    root.style.width = `${w}px`;
-    root.style.height = `${h}px`;
-    // The backing's own layout writes the map's box into the custom properties the canvas reads.
-    backing.setLayout(next.panel, visibleMinimapRect(next), ART_SCALE);
+    setStyleVar(root, '--minimap-w', `${w}px`);
+    setStyleVar(root, '--minimap-h', `${h}px`);
+    setStyleVar(root, '--map-x', `${next.map.x}px`);
+    setStyleVar(root, '--map-y', `${next.map.y}px`);
+    setStyleVar(root, '--map-w', `${next.map.w}px`);
+    setStyleVar(root, '--map-h', `${next.map.h}px`);
     const label = formatMessage(hud.sizeState, { size: hud.sizes[chosen] });
     setTip(sizeButton, label);
     sizeButton.setAttribute('aria-label', label);
-    const shown = canvas.getBoundingClientRect();
-    const pxW = Math.max(1, Math.round(shown.width * window.devicePixelRatio));
-    const pxH = Math.max(1, Math.round(shown.height * window.devicePixelRatio));
+    const drawn = canvas.getBoundingClientRect();
+    const pxW = Math.max(1, Math.round(drawn.width * window.devicePixelRatio));
+    const pxH = Math.max(1, Math.round(drawn.height * window.devicePixelRatio));
     if (canvas.width === pxW && canvas.height === pxH) {
       drawView();
       return;
@@ -269,14 +283,14 @@ export function createEditorMinimap(deps: EditorMinimapDeps): EditorMinimap {
 
   const jumpTo = (event: PointerEvent): void => {
     if (layout === null) return;
-    const box = root.getBoundingClientRect();
-    // Client px over the frame's own px.
-    const scale = box.width / root.offsetWidth;
+    const box = canvas.getBoundingClientRect();
+    // Client px over the picture's own px.
+    const scale = box.width / canvas.offsetWidth;
     const world = minimapToWorld(
       layout,
       bounds,
-      (event.clientX - box.left) / scale,
-      (event.clientY - box.top) / scale,
+      layout.map.x + (event.clientX - box.left) / scale,
+      layout.map.y + (event.clientY - box.top) / scale,
     );
     deps.onJump(world.x, world.y);
   };
@@ -291,26 +305,34 @@ export function createEditorMinimap(deps: EditorMinimapDeps): EditorMinimap {
     if (canvas.hasPointerCapture(event.pointerId)) jumpTo(event);
   });
   sizeButton.addEventListener('click', () => {
+    if (isDisabled(sizeButton)) return;
     picked = SIZES[(SIZES.indexOf(size()) + 1) % SIZES.length] ?? DEFAULT_SIZE;
     lay();
   });
-  const setShown = (shown: boolean): void => {
+  const showShown = (): void => {
     setHidden(root, !shown);
-    setHidden(showButton, shown);
-    (shown ? hideButton : showButton).focus();
+    // The size waits for the minimap it sizes.
+    setHidden(sizeButton, !shown);
+    setAttribute(shownButton, 'aria-pressed', String(shown));
+    setTip(shownButton, shown ? words.minimapHide : words.minimapShow);
   };
-  hideButton.addEventListener('click', () => setShown(false));
-  showButton.addEventListener('click', () => {
-    setShown(true);
-    lay();
+  shownButton.addEventListener('click', () => {
+    if (isDisabled(shownButton)) return;
+    shown = !shown;
+    showShown();
+    if (shown) lay();
   });
-  setHidden(showButton, true);
+  showShown();
   // The view's design px change with the window and with the interface scale alike.
   const observer = new ResizeObserver(lay);
   observer.observe(deps.view);
 
   return {
-    element: wrap,
+    element: root,
+    setMapShown(mapShown) {
+      setDisabled(sizeButton, !mapShown);
+      setDisabled(shownButton, !mapShown);
+    },
     showView(next) {
       view = next;
       drawView();
@@ -333,7 +355,9 @@ export function createEditorMinimap(deps: EditorMinimapDeps): EditorMinimap {
       disposed = true;
       observer.disconnect();
       baker.dispose();
-      wrap.remove();
+      root.remove();
+      sizeButton.remove();
+      shownButton.remove();
     },
   };
 }

@@ -11,7 +11,7 @@ export const PLAYERS_TABS = ['roster', 'teams', 'room'];
 const PLAYER_ROW = '.editor-seat:not(.editor-seat--gap)';
 /** What lies over the map, where a click places nothing. */
 const OVER_MAP = [
-  '.editor-minimap-wrap',
+  '.editor-minimap',
   '.editor-viewbar',
   '.editor-legend',
   '.editor-armed',

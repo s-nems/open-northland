@@ -188,4 +188,5 @@ export const shell = {
     joint: '，',
   },
   minimapHide: '隐藏小地图',
+  minimapShow: '显示小地图',
 } as const satisfies EditorMessages['shell'];

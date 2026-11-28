@@ -193,4 +193,5 @@ export const shell = {
     joint: ', ',
   },
   minimapHide: 'Minikarte ausblenden',
+  minimapShow: 'Minikarte einblenden',
 } as const satisfies EditorMessages['shell'];

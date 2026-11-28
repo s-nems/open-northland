@@ -4,7 +4,6 @@ import type { CellBox } from '@open-northland/render';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createEditorMinimap } from '../../../../src/entries/editor/shell/minimap.js';
 import type { MinimapBakeScene, MinimapPatchBaker } from '../../../../src/hud/minimap/bake.js';
-import { DEFAULT_MINIMAP_FRAME } from '../../../../src/hud/minimap/frames.js';
 import { loadEditorMessages } from '../../../../src/i18n/editor/index.js';
 
 /** A baker the minimap made: on a worker or on the page's thread, the scene it was made with, the
@@ -65,8 +64,8 @@ describe("the editor's minimap", () => {
       words: (await loadEditorMessages('pol')).shell,
       terrain: { width: 4, height: 4, typeIds },
       cellColours: null,
-      frame: DEFAULT_MINIMAP_FRAME,
       view,
+      controls: document.createElement('div'),
       onJump: () => {},
     });
     view.append(minimap.element);
@@ -90,8 +89,8 @@ describe("the editor's minimap", () => {
       words: (await loadEditorMessages('pol')).shell,
       terrain: { width: 4, height: 4, typeIds },
       cellColours: null,
-      frame: DEFAULT_MINIMAP_FRAME,
       view,
+      controls: document.createElement('div'),
       onJump: () => {},
     });
     view.append(minimap.element);
@@ -121,8 +120,8 @@ describe("the editor's minimap", () => {
       words: (await loadEditorMessages('pol')).shell,
       terrain: { width: 4, height: 4, typeIds: new Array<number>(16).fill(0) },
       cellColours: null,
-      frame: DEFAULT_MINIMAP_FRAME,
       view,
+      controls: document.createElement('div'),
       onJump: () => {},
     });
     view.append(minimap.element);
@@ -134,14 +133,46 @@ describe("the editor's minimap", () => {
     expect(rejections).toEqual([]);
   });
 
+  it('shows and hides by its switch on the status bar, whose size button waits for it, and refuses both while the map is hidden', async () => {
+    const view = document.body.appendChild(document.createElement('div'));
+    const controls = document.body.appendChild(document.createElement('div'));
+    const minimap = createEditorMinimap({
+      words: (await loadEditorMessages('eng')).shell,
+      terrain: { width: 4, height: 4, typeIds: new Array<number>(16).fill(0) },
+      cellColours: null,
+      view,
+      controls,
+      onJump: () => {},
+    });
+    view.append(minimap.element);
+    const [size, shown] = [...controls.querySelectorAll('button')];
+    const state = () => [minimap.element.hidden, size?.hidden, shown?.getAttribute('aria-pressed')];
+    expect(state()).toEqual([false, false, 'true']);
+    expect(shown?.dataset.tip).toBe('Hide the minimap');
+
+    shown?.click();
+    expect(state()).toEqual([true, true, 'false']);
+    expect(shown?.dataset.tip).toBe('Show the minimap');
+
+    minimap.setMapShown(false);
+    shown?.click();
+    expect(state()).toEqual([true, true, 'false']);
+    expect(shown?.getAttribute('aria-disabled')).toBe('true');
+    minimap.setMapShown(true);
+    shown?.click();
+    expect(state()).toEqual([false, false, 'true']);
+    minimap.dispose();
+    expect(controls.children).toHaveLength(0);
+  });
+
   it('leaves the keyboard where it was on a press on the map', async () => {
     const view = document.body.appendChild(document.createElement('div'));
     const minimap = createEditorMinimap({
       words: (await loadEditorMessages('pol')).shell,
       terrain: { width: 4, height: 4, typeIds: new Array<number>(16).fill(0) },
       cellColours: null,
-      frame: DEFAULT_MINIMAP_FRAME,
       view,
+      controls: document.createElement('div'),
       onJump: () => {},
     });
     view.append(minimap.element);

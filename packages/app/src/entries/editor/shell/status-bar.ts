@@ -39,11 +39,13 @@ export interface StatusBarActions {
 
 /**
  * The status bar (UI.md "Status bar"): undo and redo, the problem summary that opens Check, the trail,
- * the mouse line, the map's size, which opens the resize, the cursor's position with the hex line and
- * the zoom.
+ * the mouse line, the map's size, which opens the resize, the cursor's position with the hex line, the
+ * minimap's buttons and the zoom.
  */
 export interface StatusBar {
   readonly element: HTMLElement;
+  /** Where the minimap's buttons stand, beside the zoom under it, which `minimap.ts` fills. */
+  readonly minimap: HTMLElement;
   /** The next steps to undo and redo, named in their tooltips; null when there is none. */
   setHistory(undo: string | null, redo: string | null): void;
   setSummary(summary: ProblemSummary): void;
@@ -133,7 +135,9 @@ export function createStatusBar(
   zoom.append(zoomOut, percent, zoomIn);
   const percentFormat = new Intl.NumberFormat(bcp47Tag(), { style: 'percent', maximumFractionDigits: 0 });
 
-  bar.append(undo, redo, summary, trail, mouse.element, cells, position.element, hexLine, zoom);
+  const minimap = element('div', 'editor-minimap-controls');
+
+  bar.append(undo, redo, summary, trail, mouse.element, cells, position.element, hexLine, minimap, zoom);
   // A narrow bar drops whole parts, never a cut word (UI.md "Status bar"): the constant mouse hints from
   // the right, then the tool's keys from the right, then the map's size, last the left button's hint.
   let toolHints: readonly HTMLElement[] = [];
@@ -169,6 +173,7 @@ export function createStatusBar(
   };
   return {
     element: bar,
+    minimap,
     setHistory(nextUndo, nextRedo) {
       step(undo, nextUndo, words.undoStep, words.nothingToUndo);
       step(redo, nextRedo, words.redoStep, words.nothingToRedo);

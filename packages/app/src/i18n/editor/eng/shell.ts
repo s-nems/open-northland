@@ -190,4 +190,5 @@ export const shell = {
     joint: ', ',
   },
   minimapHide: 'Hide the minimap',
+  minimapShow: 'Show the minimap',
 } as const;

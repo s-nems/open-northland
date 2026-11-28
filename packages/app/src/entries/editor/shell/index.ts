@@ -950,6 +950,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     // A hidden map neither moves nor answers the mouse.
     camera.setSuspended(!mapShown);
     status.setMapShown(mapShown);
+    minimap.setMapShown(mapShown);
     viewMoved = true;
   };
   const frame = createShellFrame(
@@ -1044,8 +1045,8 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     words: shell,
     terrain: deps.terrain,
     cellColours: deps.cellColours,
-    frame: readStoredSettings().minimapFrame,
     view: frame.view,
+    controls: status.minimap,
     onJump: (worldX, worldY) => camera.centreOn(worldX, worldY),
   });
   frame.view.append(viewBar.element, minimap.element);

@@ -189,4 +189,5 @@ export const shell = {
     joint: ', ',
   },
   minimapHide: 'Скрыть мини-карту',
+  minimapShow: 'Показать мини-карту',
 } as const satisfies EditorMessages['shell'];

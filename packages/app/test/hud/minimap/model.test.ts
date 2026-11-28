@@ -15,6 +15,7 @@ import {
   minimapToWorld,
   nextMinimapSize,
   overviewLayout,
+  plainMinimapLayout,
   pointOverMinimap,
   pointOverMinimapHole,
   refillChangedFogCells,
@@ -324,6 +325,22 @@ describe('world↔minimap projection', () => {
     expect(pointOverMinimap(layout, chromeX, layout.inner.y + 1)).toBe(true);
     expect(pointOverMinimapHole(layout, chromeX, layout.inner.y + 1)).toBe(false);
     expect(pointOverMinimapHole(layout, layout.inner.x + 1, layout.inner.y + 1)).toBe(true);
+  });
+});
+
+describe('plainMinimapLayout', () => {
+  it('lays the whole map over a panel of its shape edge to edge, and centres it in a wider one', () => {
+    const bounds = terrainWorldBounds(64, 32);
+    const fitted = plainMinimapLayout({ x: 0, y: 0, w: bounds.width / 10, h: bounds.height / 10 }, bounds);
+    expect(fitted.inner).toEqual(fitted.panel);
+    expect(fitted.map.x).toBeCloseTo(0);
+    expect(fitted.map.y).toBeCloseTo(0);
+    expect(fitted.map.w).toBeCloseTo(fitted.panel.w);
+    expect(fitted.map.h).toBeCloseTo(fitted.panel.h);
+
+    const wider = plainMinimapLayout({ x: 0, y: 0, w: bounds.width / 5, h: bounds.height / 10 }, bounds);
+    expect(wider.map.h).toBeCloseTo(wider.panel.h);
+    expect(wider.map.x).toBeCloseTo((wider.panel.w - wider.map.w) / 2);
   });
 });
 

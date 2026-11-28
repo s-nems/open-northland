@@ -191,4 +191,5 @@ export const shell = {
     joint: ', ',
   },
   minimapHide: 'Schowaj minimapę',
+  minimapShow: 'Pokaż minimapę',
 } as const satisfies EditorMessages['shell'];
