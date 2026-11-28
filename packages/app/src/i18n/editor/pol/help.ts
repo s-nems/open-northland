@@ -8,9 +8,13 @@ export const help = {
   note: 'Dolny pasek zawsze mówi, co teraz robi mysz.',
   rows: {
     left: { keys: 'Lewy przycisk', does: 'używa narzędzia etapu: maluje, stawia, zaznacza, wskazuje' },
+    place: {
+      keys: 'Klik z „Postaw” pojedynczo',
+      does: 'stawia obiekt widoczny pod kursorem dokładnie w tym miejscu; gdy nie może, mówi dlaczego przy kursorze i po kliknięciu',
+    },
     cancel: {
       keys: 'Prawy przycisk, Esc',
-      does: 'przerywa to, co trwa: pociągnięcie pędzla (nie zostawia kroku cofania), wklejanie, przenoszenie, wskazywanie na mapie',
+      does: 'przerywa to, co trwa: pociągnięcie pędzla (nie zostawia kroku cofania), wklejanie, przenoszenie, wskazywanie na mapie; gdy nic nie trwa, odkłada narzędzie i wraca do wskaźnika',
     },
     drag: {
       keys: 'Środkowy przycisk + przeciągnij, Spacja + przeciągnij',
@@ -26,7 +30,7 @@ export const help = {
     },
     selectDrag: {
       keys: 'Przeciągnięcie',
-      does: 'z „Zaznacz” od pustego miejsca zaznacza prostokąt (Teren, Obiekty); przeciągnięcie zaznaczonych obiektów przenosi je',
+      does: 'wskaźnikiem w Obiektach i „Zaznacz” w Terenie od pustego miejsca zaznacza prostokąt; przeciągnięcie zaznaczonych obiektów przenosi je',
     },
     shiftClick: {
       keys: 'Shift + klik, Shift + przeciągnięcie',
@@ -34,7 +38,7 @@ export const help = {
     },
     jump: {
       keys: 'Klik w obiekt',
-      does: 'w Graczach, Regułach, Tekstach i Sprawdzeniu otwiera Obiekty z tym obiektem zaznaczonym',
+      does: 'w Graczach, Regułach, Tekstach i Sprawdzeniu, a w Terenie ze wskaźnikiem, otwiera Obiekty z tym obiektem zaznaczonym',
     },
     pick: {
       keys: 'Alt + klik',
@@ -50,6 +54,18 @@ export const help = {
     remove: { keys: 'Delete, Backspace', does: 'usuwa zaznaczone obiekty (Obiekty)' },
     brush: { keys: '[, ]', does: 'mniejszy i większy pędzel (Teren, Obiekty)' },
     letters: { keys: 'Litery', does: 'wybierają narzędzia etapu: literę narzędzia podaje jego podpowiedź' },
+    pointer: {
+      keys: 'Q',
+      does: 'wskaźnik, czyli zwykły kursor (Teren, Obiekty)',
+    },
+    placing: {
+      keys: 'P, B',
+      does: '„Postaw” w Obiektach: pojedynczo albo pędzlem',
+    },
+    variant: {
+      keys: 'R, Shift + R',
+      does: 'następny i poprzedni wariant obiektu stawianego pojedynczo',
+    },
     arrows: {
       keys: 'Strzałki',
       does: 'zawsze przesuwają widok, choćby w grze ustawiono inne klawisze. Tylko rząd zakładek, do którego doszedłeś klawiszem Tab, chodzi nimi po zakładkach',
@@ -71,7 +87,7 @@ export const help = {
     problems: { keys: 'F8, Shift + F8', does: 'następny i poprzedni problem z listy Sprawdzenia' },
     escape: {
       keys: 'Esc',
-      does: 'zamyka tylko to, co otwarte na wierzchu: okienko, potem wklejanie albo zaznaczenie. Nigdy nie wychodzi z edytora',
+      does: 'cofa jedną rzecz naraz, od najbliższej: zamyka okienko albo menu, przerywa pociągnięcie lub przeciąganie, odkłada narzędzie i wraca do wskaźnika, odznacza; gdy nic z tego nie trwa, otwiera menu edytora. Nigdy nie wychodzi z edytora',
     },
   },
   stagesIntro:
@@ -80,7 +96,7 @@ export const help = {
     terrain:
       'Malujesz podłoże, wodę, barwy i drogi. „Podnieś”, „Obniż”, „Wygładź” i „Ustaw wysokość” rzeźbią teren, a „Obszar pogody” rysuje pogodę, z którą mapa zaczyna; „Nierówności” podnoszą i obniżają teren według wzoru, który widzisz i zmieniasz: wzór ustala kształt, a każde pociągnięcie dodaje go jeszcze raz. Brzegi i styki podłoży układają się same; „Popraw pole” zmienia je ręcznie w jednym polu. „Zaznacz” bierze prostokąt mapy: kopiujesz go, wycinasz, przenosisz (D) i wklejasz, także odbity w poziomie (X) albo w pionie (Y), obrócony o 180° (O) albo o 90° (Shift + O). Ćwierć obrotu rozciąga kształt, bo siatka mapy nie jest kwadratowa, a mury i drogi po skosie rozpadają się na kawałki: panel mówi o tym przed wklejeniem. Skopiowany fragment zostaje po otwarciu innej mapy w tym samym oknie, więc wkleisz go i tam; jednostki, mury i bramy trafiają do graczy o tych samych numerach. Rozmiar mapy zmienia „Rozmiar” na dolnym pasku. Pod przyciskami „Zaznacz” wypełnisz zaznaczenie jednym podłożem albo jedną wysokością, a „Zamień podłoże…” zamienia jedno podłoże na drugie w zaznaczeniu albo, bez niego, na całej mapie.',
     objects:
-      '„Rozsiej” jednym pociągnięciem stawia naturalną grupę: las, polanę, żyłę rudy. „Postaw” stawia jeden obiekt na kliknięcie, także budynki, ludzi i wehikuły graczy. „Zaznacz” zaznacza obiekty: klik jeden, Shift + klik dodaje albo odejmuje, a prostokąt bierze wszystko, co obejmie, z tego, co wybierasz w „Zaznaczaj”. Zaznaczone przeciągasz w inne miejsce, kopiujesz i wklejasz, także na innej mapie, albo usuwasz. Jeden obiekt pokazuje swoje właściwości: rodzaj, właściciela, poziom albo zawód, pozycję, grupy i reguły, które go używają; kilka pokazuje podsumowanie i wspólnego właściciela. „Gumka” zdejmuje obiekty spod pędzla. „Znajdź na mapie…” prowadzi do każdego obiektu danego rodzaju.',
+      '„Postaw” stawia obiekty na dwa sposoby. Pojedynczo (P) obiekt widoczny pod kursorem staje dokładnie tam, gdzie klikniesz; R zmienia wariant, na przykład obraz drzewa. Pędzlem (B) jedno pociągnięcie rozsiewa obiekty tak, jak rosną w naturze. Wybrany rodzaj stawia się pojedynczo, a mieszanka, jak „Las” albo „Żyła złota”, pędzlem; przełącznik „Jak stawia” zmienia to w każdej chwili. Budynki, ludzi i wehikuły graczy stawiasz tylko pojedynczo. Wskaźnik zaznacza obiekty: klik jeden, Shift + klik dodaje albo odejmuje, a prostokąt bierze wszystko, co obejmie, z tego, co wybierasz w „Zaznaczaj”. Zaznaczone przeciągasz w inne miejsce, kopiujesz i wklejasz, także na innej mapie, albo usuwasz. Jeden obiekt pokazuje swoje właściwości: rodzaj, właściciela, poziom albo zawód, pozycję, grupy i reguły, które go używają; kilka pokazuje podsumowanie i wspólnego właściciela. „Gumka” zdejmuje obiekty spod pędzla. „Znajdź na mapie…” prowadzi do każdego obiektu danego rodzaju.',
     players:
       'Kto gra, jakim plemieniem i kolorem, i gdzie zaczyna. Start stawiasz na mapie razem z jego budynkami, ludźmi i zapasami. Tu są też drużyny i stosunki, ustawienia pokoju i plan komputera. „Porównanie startów” pokazuje obok siebie, z czym każdy gracz zaczyna i co ma wokół startu.',
     rules:
@@ -110,6 +126,10 @@ export const help = {
     play: {
       title: 'Zagraj',
       text: '„Zagraj” (F5) najpierw sprawdza mapę. Gdy gra by jej nie wczytała, edytor odmawia i niczego nie zapisuje: okienko wymienia problemy, każdy z drogą do poprawki, i prowadzi do Sprawdzenia. Gdy mapa jest gotowa, okienko „Zagraj na tej mapie” mówi, co się stanie, a dopiero „Zapisz i zagraj” zapisuje mapę i otwiera zwykły start gry, bez trybu testowego. Powrót: w grze naciśnij Esc i wybierz „Wróć do edytora”. Edytor otworzy się na tym samym etapie, z mapą taką, jak ją zapisano przed grą, i z nową historią cofania.',
+    },
+    menu: {
+      title: 'Menu i ustawienia',
+      text: 'Koło zębate na prawym końcu górnego paska, a także Esc, gdy nic innego nie trwa, otwierają menu edytora: ustawienia gry (grafika, skala interfejsu, język, kamera), tę pomoc i powrót do menu gry. Skala interfejsu i grafika zmieniają się od razu. Język, skalę renderowania i podobne edytor stosuje po zamknięciu ustawień, budując widok mapy na nowo; zmiany na mapie zostają.',
     },
   },
   rules: {

@@ -6,9 +6,13 @@ export const help = {
   note: 'The bar at the bottom always says what the mouse does now.',
   rows: {
     left: { keys: 'Left button', does: "uses the stage's tool: paints, places, selects, points" },
+    place: {
+      keys: 'Click with "Place" singly',
+      does: 'places the object shown under the cursor exactly there; where it cannot, says why at the cursor and after the click',
+    },
     cancel: {
       keys: 'Right button, Esc',
-      does: 'cancels what is going on: a brush stroke (it leaves no undo step), a paste, a move, pointing at the map',
+      does: 'cancels what is going on: a brush stroke (it leaves no undo step), a paste, a move, pointing at the map; with nothing going on, puts the tool down and goes back to the pointer',
     },
     drag: {
       keys: 'Middle button + drag, Space + drag',
@@ -24,7 +28,7 @@ export const help = {
     },
     selectDrag: {
       keys: 'Drag',
-      does: 'with "Select", from an empty spot selects a rectangle (Terrain, Objects); a drag of selected objects moves them',
+      does: 'with the pointer in Objects and "Select" in Terrain, from an empty spot selects a rectangle; a drag of selected objects moves them',
     },
     shiftClick: {
       keys: 'Shift + click, Shift + drag',
@@ -32,7 +36,7 @@ export const help = {
     },
     jump: {
       keys: 'Click on an object',
-      does: 'on Players, Rules, Texts and Check opens Objects with that object selected',
+      does: 'on Players, Rules, Texts and Check, and on Terrain with the pointer, opens Objects with that object selected',
     },
     pick: {
       keys: 'Alt + click',
@@ -48,6 +52,18 @@ export const help = {
     remove: { keys: 'Delete, Backspace', does: 'removes the selected objects (Objects)' },
     brush: { keys: '[, ]', does: 'smaller and larger brush (Terrain, Objects)' },
     letters: { keys: 'Letters', does: "choose the stage's tools: each tool's tooltip gives its letter" },
+    pointer: {
+      keys: 'Q',
+      does: 'the pointer, the plain cursor (Terrain, Objects)',
+    },
+    placing: {
+      keys: 'P, B',
+      does: '"Place" in Objects: singly or with the brush',
+    },
+    variant: {
+      keys: 'R, Shift + R',
+      does: 'next and previous variant of the object placed singly',
+    },
     arrows: {
       keys: 'Arrows',
       does: 'always move the view, whatever keys the game binds for it. Only a row of tabs you reached with Tab walks its tabs with them',
@@ -69,7 +85,7 @@ export const help = {
     problems: { keys: 'F8, Shift + F8', does: 'next and previous problem in the Check list' },
     escape: {
       keys: 'Esc',
-      does: 'closes only what is open on top: a window, then a paste or a selection. It never leaves the editor',
+      does: 'undoes one thing a press, the nearest first: closes a window or the menu, cancels a stroke or a drag, puts the tool down for the pointer, clears the selection; with none of that going on, opens the editor menu. It never leaves the editor',
     },
   },
   stagesIntro:
@@ -78,7 +94,7 @@ export const help = {
     terrain:
       'Paint ground, water, tints and roads. "Raise", "Lower", "Smooth" and "Set height" shape the land, and "Weather area" draws the weather the map starts with; "Roughen" raises and lowers the land by a pattern you see and change: the pattern fixes the shape, and every stroke adds it once more. Shores and the edges between grounds form on their own; "Fix a cell" changes them by hand in one cell. "Select" takes a rectangle of the map: copy, cut, move (D) and paste it, also mirrored left to right (X) or top to bottom (Y), turned by 180° (O) or by 90° (Shift + O). A quarter turn stretches the shape, since the map\'s grid is not square, and walls and roads along a slant break into pieces: the panel says so before the paste. A copied region stays when you open another map in the same window, so you can paste it there too; its units, walls and gates go to the players of the same numbers. "Size" on the bottom bar changes the size of the map. Under the buttons of "Select" you fill the selection with one ground or one height, and "Replace ground…" swaps one ground for another in the selection or, without one, on the whole map.',
     objects:
-      '"Scatter" puts a natural group with one stroke: a forest, a glade, a vein of ore. "Place" puts one object per click, the players\' buildings, people and vehicles too. "Select" selects objects: a click takes one, Shift + click adds or takes out, and a rectangle takes everything it covers of what "Rectangle takes" names. You drag the selection elsewhere, copy and paste it, also on another map, or remove it. One object shows its properties: kind, owner, level or profession, position, groups and the rules that use it; several show a summary and a common owner. "Eraser" takes objects off under the brush. "Find on the map…" leads to every object of a kind.',
+      '"Place" places objects two ways. Singly (P), the object shown under the cursor stands exactly where you click; R changes its variant, a tree\'s picture for one. With the brush (B), one stroke scatters objects the way they grow in nature. A kind you pick places singly and a mix, as "Forest" or "Gold vein", with the brush; the "How it places" switch changes that at any time. The players\' buildings, people and vehicles place singly only. The pointer selects objects: a click takes one, Shift + click adds or takes out, and a rectangle takes everything it covers of what "Rectangle takes" names. You drag the selection elsewhere, copy and paste it, also on another map, or remove it. One object shows its properties: kind, owner, level or profession, position, groups and the rules that use it; several show a summary and a common owner. "Eraser" takes objects off under the brush. "Find on the map…" leads to every object of a kind.',
     players:
       'Who plays, with which tribe and colour, and where each player starts. A start goes on the map with its buildings, people and stock. Here too: teams and attitudes, the room settings and the computer plan. "Compare starts" shows side by side what each player starts with and what lies around its start.',
     rules:
@@ -108,6 +124,10 @@ export const help = {
     play: {
       title: 'Play',
       text: '"Play" (F5) checks the map first. When the game would not load it, the editor refuses and saves nothing: the dialog lists the problems, each with the way to its fix, and leads to Check. When the map is ready, the dialog "Play this map" says what happens, and only "Save and play" saves the map and opens an ordinary game start, with no test mode. To come back, press Esc in the game and choose "Back to the editor": the editor opens on the same stage, with the map as it was saved before the game and a new undo history.',
+    },
+    menu: {
+      title: 'Menu and settings',
+      text: "The gear at the right end of the top bar, and Esc when nothing else is going on, open the editor menu: the game's settings (graphics, interface scale, language, camera), this help and the way back to the game's menu. The interface scale and the graphics change at once. The language, the render scale and the like the editor takes once you close the settings, building the map view anew; your changes to the map stay.",
     },
   },
   rules: {

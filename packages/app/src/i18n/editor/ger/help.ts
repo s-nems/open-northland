@@ -16,9 +16,13 @@ export const help = {
       keys: 'Linke Maustaste',
       does: 'benutzt das Werkzeug des Arbeitsschritts: malt, setzt, wählt aus, zeigt',
     },
+    place: {
+      keys: 'Klick mit „Setzen“ einzeln',
+      does: 'setzt das Objekt unter dem Mauszeiger genau dorthin; geht es nicht, sagt es den Grund am Mauszeiger und nach dem Klick',
+    },
     cancel: {
       keys: 'Rechte Maustaste, Esc',
-      does: 'bricht ab, was gerade läuft: einen Pinselstrich (er hinterlässt keinen Schritt zum Rückgängigmachen), das Einfügen, das Verschieben, das Zeigen auf die Karte',
+      does: 'bricht ab, was gerade läuft: einen Pinselstrich (er hinterlässt keinen Schritt zum Rückgängigmachen), das Einfügen, das Verschieben, das Zeigen auf die Karte; läuft nichts, legt es das Werkzeug weg und kehrt zum Zeiger zurück',
     },
     drag: {
       keys: 'Mittlere Maustaste + ziehen, Leertaste + ziehen',
@@ -34,7 +38,7 @@ export const help = {
     },
     selectDrag: {
       keys: 'Ziehen',
-      does: 'mit „Auswählen“ von einer leeren Stelle aus: wählt ein Rechteck aus (Gelände, Objekte); Ziehen ausgewählter Objekte verschiebt sie',
+      does: 'mit dem Zeiger in Objekte und „Auswählen“ in Gelände von einer leeren Stelle aus: wählt ein Rechteck aus; Ziehen ausgewählter Objekte verschiebt sie',
     },
     shiftClick: {
       keys: 'Umschalt + Klick, Umschalt + Ziehen',
@@ -42,7 +46,7 @@ export const help = {
     },
     jump: {
       keys: 'Klick auf ein Objekt',
-      does: 'öffnet in Spieler, Regeln, Texte und Dateien oder Prüfung den Arbeitsschritt Objekte, mit diesem Objekt ausgewählt',
+      does: 'öffnet in Spieler, Regeln, Texte und Dateien oder Prüfung und in Gelände mit dem Zeiger den Arbeitsschritt Objekte, mit diesem Objekt ausgewählt',
     },
     pick: {
       keys: 'Alt + Klick',
@@ -63,6 +67,18 @@ export const help = {
     letters: {
       keys: 'Buchstaben',
       does: 'wählen die Werkzeuge des Arbeitsschritts: den Buchstaben nennt der Tooltip des Werkzeugs',
+    },
+    pointer: {
+      keys: 'Q',
+      does: 'der Zeiger, der normale Mauszeiger (Gelände, Objekte)',
+    },
+    placing: {
+      keys: 'P, B',
+      does: '„Setzen“ in Objekte: einzeln oder mit dem Pinsel',
+    },
+    variant: {
+      keys: 'R, Umschalt + R',
+      does: 'nächste und vorige Variante des einzeln gesetzten Objekts',
     },
     arrows: {
       keys: 'Pfeiltasten',
@@ -85,7 +101,7 @@ export const help = {
     problems: { keys: 'F8, Umschalt + F8', does: 'nächstes und vorheriges Problem der Prüfliste' },
     escape: {
       keys: 'Esc',
-      does: 'schließt nur, was oben offen ist: ein Fenster, dann das Einfügen oder eine Auswahl. Verlässt nie den Editor',
+      does: 'macht pro Druck eine Sache rückgängig, die nächste zuerst: schließt ein Fenster oder das Menü, bricht einen Strich oder ein Ziehen ab, legt das Werkzeug für den Zeiger weg, hebt die Auswahl auf; läuft nichts davon, öffnet es das Menü des Editors. Verlässt nie den Editor',
     },
   },
   stagesIntro:
@@ -94,7 +110,7 @@ export const help = {
     terrain:
       'Boden, Wasser, Tönungen und Straßen malen. „Anheben“, „Absenken“, „Glätten“ und „Höhe setzen“ formen das Gelände, „Wettergebiet“ zeichnet das Wetter, mit dem die Karte beginnt; „Aufrauen“ hebt und senkt das Gelände nach einem Muster, das du siehst und änderst: Das Muster legt die Form fest, und jeder Strich fügt es noch einmal hinzu. Ufer und Übergänge zwischen Böden entstehen von selbst; „Feld korrigieren“ ändert sie von Hand in einem Feld. „Auswählen“ nimmt ein Rechteck der Karte: kopieren, ausschneiden, verschieben (D) und einfügen, auch waagerecht (X) oder senkrecht (Y) gespiegelt, um 180° (O) oder um 90° (Umschalt + O) gedreht. Eine Vierteldrehung streckt die Form, weil das Raster der Karte nicht quadratisch ist, und schräge Mauern und Straßen zerfallen in Stücke: Die Leiste links sagt es vor dem Einfügen. Ein kopierter Teil bleibt, wenn du im selben Fenster eine andere Karte öffnest, und lässt sich dort einfügen; Einheiten, Mauern und Tore gehen an die Spieler mit denselben Nummern. „Größe“ in der unteren Leiste ändert die Größe der Karte. Unter den Knöpfen von „Auswählen“ füllst du die Auswahl mit einem Boden oder einer Höhe, und „Boden ersetzen…“ tauscht einen Boden gegen einen anderen in der Auswahl oder, ohne Auswahl, auf der ganzen Karte.',
     objects:
-      '„Streuen“ setzt mit einem Strich eine natürliche Gruppe: einen Wald, eine Lichtung, eine Erzader. „Setzen“ setzt ein Objekt pro Klick, auch Gebäude, Leute und Fahrzeuge der Spieler. „Auswählen“ wählt Objekte aus: ein Klick nimmt eines, Umschalt + Klick fügt hinzu oder nimmt heraus, und ein Rechteck nimmt alles, was es umfasst, von dem, was unter „Rechteck wählt“ eingestellt ist. Die Auswahl ziehst du an eine andere Stelle, kopierst und fügst sie ein, auch auf einer anderen Karte, oder entfernst sie. Ein Objekt zeigt seine Eigenschaften: Art, Besitzer, Stufe oder Beruf, Position, Gruppen und die Regeln, die es nutzen; mehrere zeigen eine Übersicht und einen gemeinsamen Besitzer. „Radierer“ nimmt Objekte unter dem Pinsel weg. „Auf der Karte finden…“ führt zu jedem Objekt einer Art.',
+      '„Setzen“ setzt Objekte auf zwei Arten. Einzeln (P) steht das Objekt unter dem Mauszeiger genau dort, wo du klickst; R wechselt seine Variante, etwa das Bild eines Baums. Mit dem Pinsel (B) verstreut ein Strich Objekte so, wie sie in der Natur wachsen. Eine gewählte Art setzt sich einzeln, eine Mischung wie „Wald“ oder „Goldader“ mit dem Pinsel; der Schalter „Wie es setzt“ ändert das jederzeit. Gebäude, Leute und Fahrzeuge der Spieler setzt du nur einzeln. Der Zeiger wählt Objekte aus: ein Klick nimmt eines, Umschalt + Klick fügt hinzu oder nimmt heraus, und ein Rechteck nimmt alles, was es umfasst, von dem, was unter „Rechteck wählt“ eingestellt ist. Die Auswahl ziehst du an eine andere Stelle, kopierst und fügst sie ein, auch auf einer anderen Karte, oder entfernst sie. Ein Objekt zeigt seine Eigenschaften: Art, Besitzer, Stufe oder Beruf, Position, Gruppen und die Regeln, die es nutzen; mehrere zeigen eine Übersicht und einen gemeinsamen Besitzer. „Radierer“ nimmt Objekte unter dem Pinsel weg. „Auf der Karte finden…“ führt zu jedem Objekt einer Art.',
     players:
       'Wer spielt, mit welchem Stamm und welcher Farbe, und wo jeder Spieler beginnt. Ein Start kommt mit seinen Gebäuden, Leuten und Vorräten auf die Karte. Hier auch: Teams und Verhältnisse, die Raumeinstellungen und der Computerplan. „Starts vergleichen“ zeigt nebeneinander, womit jeder Spieler beginnt und was um seinen Start liegt.',
     rules:
@@ -124,6 +140,10 @@ export const help = {
     play: {
       title: 'Spielen',
       text: '„Spielen“ (F5) prüft die Karte zuerst. Würde das Spiel sie nicht laden, lehnt der Editor ab und speichert nichts: Das Fenster nennt die Probleme, jedes mit dem Weg zur Behebung, und führt zur Prüfung. Ist die Karte bereit, sagt das Fenster „Auf dieser Karte spielen“, was geschieht, und erst „Speichern und spielen“ speichert die Karte und öffnet einen gewöhnlichen Spielstart, ohne Testmodus. Zurück: im Spiel Esc drücken und „Zurück zum Editor“ wählen. Der Editor öffnet sich im selben Arbeitsschritt, mit der Karte, wie sie vor dem Spiel gespeichert wurde, und mit einem neuen Verlauf zum Rückgängigmachen.',
+    },
+    menu: {
+      title: 'Menü und Einstellungen',
+      text: 'Das Zahnrad am rechten Ende der oberen Leiste und Esc, wenn sonst nichts läuft, öffnen das Menü des Editors: die Einstellungen des Spiels (Grafik, Skalierung der Oberfläche, Sprache, Kamera), diese Hilfe und den Weg zurück ins Menü des Spiels. Skalierung und Grafik ändern sich sofort. Sprache, Renderskalierung und Ähnliches übernimmt der Editor, wenn du die Einstellungen schließt, und baut dazu die Kartenansicht neu auf; deine Änderungen an der Karte bleiben.',
     },
   },
   rules: {

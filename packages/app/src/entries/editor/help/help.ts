@@ -18,6 +18,7 @@ type HelpRow = keyof HelpWords['rows'];
 /** The help's tables (UI.md "Mouse", "Keyboard"): only what the editor does today. */
 const MOUSE_ROWS: readonly HelpRow[] = [
   'left',
+  'place',
   'cancel',
   'selectDrag',
   'shiftClick',
@@ -35,6 +36,9 @@ const KEY_ROWS: readonly HelpRow[] = [
   'remove',
   'brush',
   'letters',
+  'pointer',
+  'placing',
+  'variant',
   'arrows',
   'zoom',
   'flat',
@@ -52,7 +56,14 @@ const ROW_NUMBERS = {
   most: Math.round(EDITOR_ZOOM_RANGE.max * PERCENT),
 };
 /** The sections of „Mapy i gra”, in their order. */
-const MAP_SECTIONS: readonly (keyof HelpWords['maps'])[] = ['library', 'saving', 'files', 'subMaps', 'play'];
+const MAP_SECTIONS: readonly (keyof HelpWords['maps'])[] = [
+  'library',
+  'saving',
+  'files',
+  'subMaps',
+  'play',
+  'menu',
+];
 /** The points of „Jak działają reguły” after the first, the checks' cadence (RULES.md "How rules run"). */
 const RULE_POINTS = ['fires', 'once', 'clock', 'levels'] as const;
 
