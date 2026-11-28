@@ -8,6 +8,10 @@ export const PICK_LOCAL_MAP_CHANNEL = 'maps:pick';
 export const CANCEL_LOCAL_MAP_PICK_CHANNEL = 'maps:cancel-pick';
 export const READ_MAP_SOURCE_CHANNEL = 'maps:read-source';
 export const DROP_LOCAL_MAP_CHANNEL = 'maps:drop';
+/** How many folders of the player's files the store keeps unread, and the request to show them in
+ *  the system's file manager; the page names no path. */
+export const UNREADABLE_MAPS_CHANNEL = 'maps:unreadable';
+export const SHOW_UNREADABLE_MAPS_CHANNEL = 'maps:show-unreadable';
 /** Asks where to save a map's file and writes it there. */
 export const SAVE_MAP_FILE_CHANNEL = 'maps:save-file';
 

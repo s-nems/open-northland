@@ -20,6 +20,8 @@ import {
   READ_MAP_FILE_CHANNEL,
   READ_MAP_SOURCE_CHANNEL,
   SAVE_MAP_FILE_CHANNEL,
+  SHOW_UNREADABLE_MAPS_CHANNEL,
+  UNREADABLE_MAPS_CHANNEL,
 } from './maps/channels.js';
 import { ORIGINAL_GAME_STATUS_CHANNEL, PICK_ORIGINAL_GAME_CHANNEL } from './original-game/channels.js';
 import type { OriginalGamePick, OriginalGameStatus } from './original-game/gate.js';
@@ -84,6 +86,10 @@ contextBridge.exposeInMainWorld('desktop', {
     readMap: (mapId: unknown) => ipcRenderer.invoke(READ_MAP_CHANNEL, mapId),
     commit: (drop: unknown, put: unknown, sources: unknown) =>
       ipcRenderer.invoke(COMMIT_MAPS_CHANNEL, drop, put, sources),
+    unreadableCopies: (): Promise<number> => ipcRenderer.invoke(UNREADABLE_MAPS_CHANNEL),
+    showUnreadableCopies: async (): Promise<void> => {
+      await ipcRenderer.invoke(SHOW_UNREADABLE_MAPS_CHANNEL);
+    },
   },
   faults: {
     pending: (): Promise<ShellFault[]> => ipcRenderer.invoke(PENDING_FAULTS_CHANNEL),

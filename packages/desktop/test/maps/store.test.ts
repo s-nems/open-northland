@@ -1,17 +1,29 @@
 import { randomUUID } from 'node:crypto';
-import { mkdir, mkdtemp, readdir, readFile, rm, stat, symlink, truncate, writeFile } from 'node:fs/promises';
+import {
+  chmod,
+  mkdir,
+  mkdtemp,
+  readdir,
+  readFile,
+  rm,
+  stat,
+  symlink,
+  truncate,
+  writeFile,
+} from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { MAX_MAP_FILES } from '@open-northland/data/map-format';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { type MapDisk, nodeMapDisk } from '../../src/maps/disk.js';
 import {
-  createDesktopMapStore,
+  FIRST_AUTHORED_MANIFEST_VERSION,
   FIRST_SOURCE_MANIFEST_VERSION,
   MANIFEST_VERSION,
   MAX_MANIFEST_BYTES,
-  MAX_OLDER_SOURCES,
-} from '../../src/maps/store.js';
+  MAX_OLDER_ENTRIES,
+} from '../../src/maps/manifest.js';
+import { createDesktopMapStore } from '../../src/maps/store.js';
 
 /** A menu picture named by its asset id, as the app's store names one. */
 const PICTURE = '.asset-0123456789abcdef.png';
@@ -358,18 +370,19 @@ describe('a failure at any step of a commit', () => {
     expect(steps).toBeGreaterThanOrEqual(6);
   });
 
-  it('leaves the first commit on an empty profile either absent or whole', async () => {
+  it('leaves the first commit on an empty profile either absent or whole, never a lost manifest', async () => {
     const map = fullPack('cn-a', 'first');
+    // A folder found without a manifest is kept unread; a crash of the first commit leaves none.
     const state = async (store: Store) => {
       const stored = await store.readMap('cn-a');
-      return { record: stored.record, files: byName(stored.files) };
+      return { record: stored.record, files: byName(stored.files), unread: await store.unreadableCopies() };
     };
     await everyStep({
       seed: async () => undefined,
       commit: (store) => store.commit([], [map]),
       stored: state,
-      before: { record: null, files: new Map() },
-      after: { record: map.record, files: byName(map.files) },
+      before: { record: null, files: new Map(), unread: 0 },
+      after: { record: map.record, files: byName(map.files), unread: 0 },
     });
   });
 
@@ -616,8 +629,8 @@ async function archiveEntry(root: string, entryId: string, bytes: Uint8Array) {
 const writeManifest = (root: string, data: unknown) =>
   writeFile(join(root, 'installed.json'), JSON.stringify(data));
 
-/** An older build's profile: a catalogue map, a local import's converted map beside its archive, and
- *  an import of a folder. */
+/** An older build's profile: a catalogue map, a local import's converted map beside its archive, an
+ *  import of a folder and, from the version that keeps them, an editor's map and a folder kept unread. */
 async function olderProfile(root: string, version: number) {
   const archive = encode('archive bytes');
   const terrain = encode('terrain');
@@ -631,22 +644,32 @@ async function olderProfile(root: string, version: number) {
   };
   const catalogue = await generation(root, { 'cn-a.json': encode('catalogue terrain') });
   const converted = await generation(root, { 'user-zip-1.json': encode('converted terrain') });
-  const map = (mapId: string, folder: string) => ({
+  const authoredTerrain = encode('authored terrain');
+  const editorFolder = await generation(root, { 'user-mine.json': authoredTerrain });
+  const kept = await generation(root, { '0.source': encode('unread') });
+  const map = (mapId: string, folder: string, source: string) => ({
     mapId,
     folder,
-    record: { mapId, revision: randomUUID() },
+    record: { mapId, revision: randomUUID(), source },
     suffixes: ['.json'],
   });
+  const editor = map('user-mine', editorFolder, 'editor');
+  const keeps = version >= FIRST_AUTHORED_MANIFEST_VERSION;
   await writeManifest(root, {
     version,
-    maps: [map('cn-a', catalogue), map('user-zip-1', converted)],
+    maps: [map('cn-a', catalogue, 'catalog'), map('user-zip-1', converted, 'original'), editor],
     sources: [zip, dir],
+    ...(keeps ? { unreadable: [kept] } : {}),
   });
   return {
     zip,
     dir,
     catalogue,
     converted,
+    editor,
+    authoredTerrain,
+    kept,
+    keeps,
     zipSource: { record: zip.record, input: { kind: 'archive', name: zip.record.name, bytes: archive } },
     dirSource: {
       record: dir.record,
@@ -673,42 +696,88 @@ describe('an older manifest', () => {
     await Promise.all(roots.splice(0).map((path) => rm(path, { recursive: true, force: true })));
   });
 
-  it("keeps a player's imported files through the first commit and offers them for a rebuild", async () => {
-    for (let version = FIRST_SOURCE_MANIFEST_VERSION; version < MANIFEST_VERSION; version++) {
-      const label = `version ${version}`;
-      const root = await profileRoot();
-      const profile = await olderProfile(root, version);
-      const store = createDesktopMapStore(root);
-      // Converted maps are not read: the catalogue map downloads again, the import is rebuilt.
-      expect(await store.list(), label).toEqual([profile.zip.record, profile.dir.record]);
-      const download = pack('cn-b', 'terrain');
-      expect(await store.commit([], [download]), label).toBe('committed');
-      const folders = await generations(root);
-      expect(folders, label).toEqual(expect.arrayContaining([profile.zip.folder, profile.dir.folder]));
-      expect(folders, label).not.toContain(profile.catalogue);
-      expect(folders, label).not.toContain(profile.converted);
-      const restarted = createDesktopMapStore(root);
-      expect(await restarted.list(), label).toEqual([
-        download.record,
-        profile.zip.record,
-        profile.dir.record,
-      ]);
-      expect(await restarted.readSource('user-zip'), label).toEqual(profile.zipSource);
-      expect(await restarted.readSource('user-dir'), label).toEqual(profile.dirSource);
-      // The app's rebuild writes the maps and the source anew; the old copy goes once replaced.
-      const rebuilt = pack('user-zip-1', 'rebuilt');
-      expect(
-        await restarted.commit(['user-zip-1'], [rebuilt], {
-          drop: ['user-zip'],
-          put: profile.zipSource,
-          expected: profile.zip.record,
-        }),
-        label,
-      ).toBe('committed');
-      expect(await generations(root), label).not.toContain(profile.zip.folder);
-      expect(await createDesktopMapStore(root).readSource('user-zip'), label).toEqual(profile.zipSource);
-      expect((await createDesktopMapStore(root).readMap('user-zip-1')).record, label).toEqual(rebuilt.record);
-    }
+  it("keeps a player's own files through the first commit and offers the imports for a rebuild", async () => {
+    // This build, and a later one reading this build's manifest as older.
+    for (const reader of [MANIFEST_VERSION, MANIFEST_VERSION + 1])
+      for (let version = FIRST_SOURCE_MANIFEST_VERSION; version < reader; version++) {
+        const label = `version ${version} read by ${reader}`;
+        const root = await profileRoot();
+        const profile = await olderProfile(root, version);
+        const open = () => createDesktopMapStore(root, nodeMapDisk, reader);
+        const store = open();
+        const authored = profile.keeps ? [profile.editor.record] : [];
+        // Catalogue maps and converted imports are not read: one downloads again, the other is rebuilt.
+        expect(await store.list(), label).toEqual([...authored, profile.zip.record, profile.dir.record]);
+        expect(await store.unreadableCopies(), label).toBe(profile.keeps ? 1 : 0);
+        const download = pack('cn-b', 'terrain');
+        expect(await store.commit([], [download]), label).toBe('committed');
+        const folders = await generations(root);
+        const own = [profile.zip.folder, profile.dir.folder];
+        if (profile.keeps) own.push(profile.editor.folder, profile.kept);
+        expect(folders, label).toEqual(expect.arrayContaining(own));
+        expect(folders, label).not.toContain(profile.catalogue);
+        expect(folders, label).not.toContain(profile.converted);
+        const restarted = open();
+        expect(await restarted.list(), label).toEqual([
+          ...authored,
+          download.record,
+          profile.zip.record,
+          profile.dir.record,
+        ]);
+        expect(await restarted.unreadableCopies(), label).toBe(profile.keeps ? 1 : 0);
+        expect(await restarted.readSource('user-zip'), label).toEqual(profile.zipSource);
+        expect(await restarted.readSource('user-dir'), label).toEqual(profile.dirSource);
+        if (profile.keeps)
+          expect((await restarted.readMap('user-mine')).files, label).toEqual([
+            ['.json', profile.authoredTerrain],
+          ]);
+        // The app's rebuild writes the maps and the source anew; the old copy goes once replaced.
+        const rebuilt = pack('user-zip-1', 'rebuilt');
+        expect(
+          await restarted.commit(['user-zip-1'], [rebuilt], {
+            drop: ['user-zip'],
+            put: profile.zipSource,
+            expected: profile.zip.record,
+          }),
+          label,
+        ).toBe('committed');
+        expect(await generations(root), label).not.toContain(profile.zip.folder);
+        expect(await open().readSource('user-zip'), label).toEqual(profile.zipSource);
+        expect((await open().readMap('user-zip-1')).record, label).toEqual(rebuilt.record);
+      }
+  });
+
+  it("carries an editor's map and the imports into a later version, and drops the catalogue map", async () => {
+    const root = await profileRoot();
+    const now = createDesktopMapStore(root);
+    const authored = {
+      record: { mapId: 'user-mine', revision: randomUUID(), source: 'editor' },
+      files: [['.json', encode('authored')]] as Files,
+    };
+    const catalogue = {
+      record: { mapId: 'cn-a', revision: randomUUID(), source: 'catalog' },
+      files: [['.json', encode('download')]] as Files,
+    };
+    const source = {
+      record: sourceRecord('user-zip', 3),
+      input: { kind: 'archive', name: 'user-zip.zip', bytes: new Uint8Array([1, 2, 3]) },
+    };
+    const converted = {
+      record: { mapId: 'user-zip-1', revision: randomUUID(), source: 'original' },
+      files: [['.json', encode('converted')]] as Files,
+    };
+    await now.commit([], [authored]);
+    await now.commit([], [catalogue]);
+    await now.commit([], [converted], { drop: [], put: source });
+    const later = createDesktopMapStore(root, nodeMapDisk, MANIFEST_VERSION + 1);
+    expect(await later.list()).toEqual([authored.record, source.record]);
+    expect(await later.commit([], [pack('cn-b', 'terrain')])).toBe('committed');
+    const reopened = createDesktopMapStore(root, nodeMapDisk, MANIFEST_VERSION + 1);
+    expect(byName((await reopened.readMap('user-mine')).files)).toEqual(byName(authored.files));
+    expect(await reopened.readSource('user-zip')).toEqual(source);
+    expect((await reopened.readMap('cn-a')).record).toBeNull();
+    expect((await reopened.readMap('user-zip-1')).record).toBeNull();
+    expect(await generations(root)).toHaveLength(3);
   });
 
   it('keeps the imported files at every failing step of the first commit', async () => {
@@ -793,6 +862,38 @@ describe('an older manifest', () => {
     expect(await readFile(join(root, 'files', kept[0] ?? '', '0.source'))).toEqual(Buffer.from('abc'));
   });
 
+  it('keeps every folder of a lost manifest unread and counts them for the player', async () => {
+    const root = await profileRoot();
+    const folders = [await generation(root, { '0.source': encode('mine') }), await generation(root)];
+    const store = createDesktopMapStore(root);
+    expect(await store.list()).toEqual([]);
+    expect(await store.unreadableCopies()).toBe(folders.length);
+    expect(await store.commit([], [pack('cn-b', 'terrain')])).toBe('committed');
+    const restarted = createDesktopMapStore(root);
+    expect(await restarted.unreadableCopies()).toBe(folders.length);
+    await restarted.commit(['cn-b'], []);
+    expect(await generations(root)).toEqual([...folders].sort());
+  });
+
+  it('fails a read it cannot finish and deletes nothing, then reads the files once it can', async () => {
+    const root = await profileRoot();
+    const profile = await olderProfile(root, FIRST_SOURCE_MANIFEST_VERSION);
+    const locked = join(root, 'files', profile.zip.folder);
+    const NO_ACCESS = 0o000;
+    const OWNER_ACCESS = 0o700;
+    await chmod(locked, NO_ACCESS);
+    try {
+      await expect(createDesktopMapStore(root).list()).rejects.toThrow(/EACCES/);
+      await expect(createDesktopMapStore(root).commit([], [pack('cn-b', 'terrain')])).rejects.toThrow(
+        /EACCES/,
+      );
+    } finally {
+      await chmod(locked, OWNER_ACCESS);
+    }
+    expect(await generations(root)).toContain(profile.catalogue);
+    expect(await createDesktopMapStore(root).readSource('user-zip')).toEqual(profile.zipSource);
+  });
+
   it('refuses an older manifest beyond its bounds and deletes nothing', async () => {
     const root = await profileRoot();
     const entry = await archiveEntry(root, 'user-zip', encode('kept'));
@@ -806,7 +907,7 @@ describe('an older manifest', () => {
     const older = { version: FIRST_SOURCE_MANIFEST_VERSION, maps: [] };
     await writeManifest(root, {
       ...older,
-      sources: Array.from({ length: MAX_OLDER_SOURCES + 1 }, () => entry),
+      sources: Array.from({ length: MAX_OLDER_ENTRIES + 1 }, () => entry),
     });
     await refused(/manifest/);
     await writeManifest(root, { ...older, sources: { 0: entry } });

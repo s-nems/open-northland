@@ -25,6 +25,7 @@ it('round-trips the web source contract through desktop storage and rebuilds wit
       drop: async () => ({ kind: 'cancelled' }),
       cancelPick: async () => {},
       saveFile: async () => ({ kind: 'cancelled' }),
+      showUnreadableCopies: async () => {},
     };
     const store = createInstalledMapStore(desktopInstalledMapStorage(bridge), { budget: null });
     const files = Object.fromEntries(

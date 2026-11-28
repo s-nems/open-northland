@@ -12,15 +12,16 @@ converted content over the `app://` protocol. The root [`AGENTS.md`](../../AGENT
   Its preload exposes only `window.desktop.fullscreen` (read, set,
   subscribe), `window.desktop.cursorConfine` (set the mode; present only where the shell holds the
   cursor), `window.desktop.originalGame` (status, pick a folder), `window.desktop.maps`
-  (pick/drop/cancel a local file or folder, list records, read a map snapshot, file or retained source,
-  commit maps, or one map's changed files, and source together, and save a map's file where the save
-  dialog says, `src/maps/map-file.ts`) and `window.desktop.faults` (pending
-  faults, clear by id, build versions and machine facts, how the previous run ended), which the app
-  feature-detects. It also forwards to the shell a `MessagePort` the page posts to its own window as
-  `open-northland:maps-port`, since a port does not cross the bridge: the shell serves the map
-  store's reads and its commit on that port (`src/maps/port.ts`), so a worker of the page writes a
-  map without the page's main thread. Keep that bridge narrow, validate every IPC argument and
-  sender, and keep sandbox and context isolation on.
+  (pick/drop/cancel a local file or folder, list records, read a map snapshot, file or retained
+  source, commit maps, or one map's changed files, and source together, save a map's file where the
+  save dialog says, `src/maps/map-file.ts`, and count the folders of the player's files the store
+  keeps unread and open their folder in the system's file manager, the page naming no path) and
+  `window.desktop.faults` (pending faults, clear by id, build versions and machine facts, how the
+  previous run ended), which the app feature-detects. It also forwards to the shell a `MessagePort`
+  the page posts to its own window as `open-northland:maps-port`, since a port does not cross the
+  bridge: the shell serves the map store's reads and its commit on that port (`src/maps/port.ts`), so
+  a worker of the page writes a map without the page's main thread. Keep that bridge narrow, validate
+  every IPC argument and sender, and keep sandbox and context isolation on.
   Saves live in the page's IndexedDB like in a browser. A page or mail link the game opens goes to
   the system browser or mail client, never a second window.
 - `src/cursor/` keeps the system cursor inside the focused game window in the mode the page sets
@@ -46,12 +47,17 @@ converted content over the `app://` protocol. The root [`AGENTS.md`](../../AGENT
   rejection keeps only its message. Reads and commits share one queue; cleanup follows publication
   and finishes before the queue moves on. The first read removes a partial manifest a crash left
   and, under a manifest of this version, every generation it does not name; an older version's
-  generations stay until this build's first commit. The one exception to reading only its own version
-  is a local import's retained original files (their layout unchanged since version 2): each entry is
-  checked on disk, an intact one is listed for the app to rebuild as the web does, and the folder of
-  one it cannot read is kept and never cleaned; an older manifest's converted maps are never read.
-  Each commit removes a partial manifest still there. The store's tests fail each disk change in turn,
-  as a refusal and as a crash, but a missing flush passes them: the flushes are kept by review.
+  generations stay until this build's first commit. Across manifest versions the store reads only what
+  no download or rebuild brings back (`src/maps/manifest.ts`), the exception to reading only its own
+  version: a local import's retained original files (their entry layout unchanged since version 2)
+  and, from version 7, the maps the editor saved and the folders kept unread (unchanged since 7). Each
+  entry is checked on disk; an intact one is listed, an import for the app to rebuild as the web does,
+  and the folder of any other is kept unread and never cleaned, the installed pane counting them.
+  Catalogue maps and converted imports of an older manifest are never read. Without a manifest every
+  generation folder is kept unread, so the first commit on a profile publishes a manifest before it
+  stages anything. A read that cannot tell whether a file is there fails instead of taking it for
+  gone. Each commit removes a partial manifest still there. The store's tests fail each disk change in
+  turn, as a refusal and as a crash, but a missing flush passes them: the flushes are kept by review.
   Original input paths are metadata; retained bytes use numeric file slots in immutable generations.
   Native picks enforce shared import limits before reading and refuse symlinks. The app owns the
   record schema; the shell validates IPC shapes, paths, revisions and per-request sizes. There is no
@@ -80,17 +86,19 @@ converted content over the `app://` protocol. The root [`AGENTS.md`](../../AGENT
   profile's `maps/` for installed maps and `faults/` for recorded faults. Do not duplicate that choice elsewhere.
 - Keep `main.ts` and `window/create.ts` free of logic worth a unit test; routing, containment and
   path rules live in `protocol/routing.ts`, `protocol/static-files.ts`, `protocol/file-response.ts`,
-  `maps/installed.ts`, `maps/store.ts`, `maps/disk.ts`, `maps/port.ts`, `maps/map-file.ts`,
-  `faults/store.ts`, `faults/redact.ts`, `faults/hung-stack.ts`, `faults/reload-guard.ts`,
-  `faults/shell-run.ts`, `faults/machine-facts.ts`, `paths.ts`, `window/state.ts`,
-  `window/control.ts` and `cursor/confine.ts`, which import nothing from `electron`.
+  `maps/installed.ts`, `maps/manifest.ts`, `maps/store.ts`, `maps/disk.ts`, `maps/port.ts`,
+  `maps/map-file.ts`, `faults/store.ts`, `faults/redact.ts`, `faults/hung-stack.ts`,
+  `faults/reload-guard.ts`, `faults/shell-run.ts`, `faults/machine-facts.ts`, `paths.ts`,
+  `window/state.ts`, `window/control.ts` and `cursor/confine.ts`, which import nothing from
+  `electron`.
 
 ## Layout
 
 - `src/` root: the bundle entries `main.ts` and `preload.ts`, `paths.ts`, `gpu-info.ts`,
   `application-menu.ts`.
-- `src/maps/`: installed-map IPC channels, storage and its disk writes (`disk.ts`), the port a page's
-  worker writes through, a map's file saved where the dialog says, and native local-map input.
+- `src/maps/`: installed-map IPC channels, storage, the manifest it reads across versions, its disk
+  writes (`disk.ts`), the port a page's worker writes through, a map's file saved where the dialog
+  says, and native local-map input.
 - `src/protocol/`: the `app://` scheme, its routing and static-file responses.
 - `src/window/`: the game window, its saved state, fullscreen control and leave prompt.
 - `src/cursor/`: holding the cursor inside the game window, its native calls and IPC channels.

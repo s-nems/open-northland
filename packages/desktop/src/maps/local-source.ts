@@ -1,7 +1,6 @@
-import { lstat } from 'node:fs/promises';
 import { join } from 'node:path';
 import { DEFAULT_IMPORT_LIMITS } from '@open-northland/map-import/input';
-import type { MapDisk } from './disk.js';
+import { type MapDisk, presentEntry } from './disk.js';
 import {
   INSTALLED_MAP_GENERATION,
   MAX_INSTALLED_MAP_RECORD_BYTES,
@@ -115,13 +114,12 @@ export async function readSource(path: string, source: StoredSource): Promise<So
 /** Whether `path` is a folder holding every slot `source` names as a regular file within the import's
  *  limits, their sizes adding up to the record's: what `readSource` reads, checked without reading it. */
 export async function holdsSource(path: string, source: StoredSource): Promise<boolean> {
-  const info = (file: string) => lstat(file).catch(() => null);
-  if ((await info(path))?.isDirectory() !== true) return false;
+  if ((await presentEntry(path))?.isDirectory() !== true) return false;
   const limit =
     source.kind === 'archive' ? DEFAULT_IMPORT_LIMITS.archiveBytes : DEFAULT_IMPORT_LIMITS.entryBytes;
   let total = 0;
   for (const i of source.paths.keys()) {
-    const file = await info(join(path, `${i}.source`));
+    const file = await presentEntry(join(path, `${i}.source`));
     if (file === null || !file.isFile() || file.size > limit) return false;
     total += file.size;
     if (total > DEFAULT_IMPORT_LIMITS.unpackedBytes) return false;

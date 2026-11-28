@@ -25,6 +25,8 @@ import {
   READ_MAP_FILE_CHANNEL,
   READ_MAP_SOURCE_CHANNEL,
   SAVE_MAP_FILE_CHANNEL,
+  SHOW_UNREADABLE_MAPS_CHANNEL,
+  UNREADABLE_MAPS_CHANNEL,
 } from '../maps/channels.js';
 import { createLocalMapPicker } from '../maps/local-input.js';
 import { createMapFileSaver } from '../maps/map-file.js';
@@ -244,6 +246,15 @@ export function createWindow({
   ipcMain.handle(COMMIT_MAPS_CHANNEL, (event, drop: unknown, put: unknown, sources: unknown) => {
     if (!fromGame(event)) throw new Error('Refused');
     return maps.commit(drop, put, sources);
+  });
+  ipcMain.handle(UNREADABLE_MAPS_CHANNEL, (event) => {
+    if (!fromGame(event)) throw new Error('Refused');
+    return maps.unreadableCopies();
+  });
+  ipcMain.handle(SHOW_UNREADABLE_MAPS_CHANNEL, async (event) => {
+    if (!fromGame(event)) throw new Error('Refused');
+    const failure = await shell.openPath(maps.folder);
+    if (failure !== '') throw new Error(failure);
   });
   ipcMain.on(MAPS_PORT_CHANNEL, (event) => {
     const [port] = event.ports;

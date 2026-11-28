@@ -63,6 +63,10 @@ export interface DesktopMaps extends DesktopMapStore {
   cancelPick(): Promise<void>;
   /** Asks where to save a map's file, offering `name`, and writes `bytes` there. */
   saveFile(name: string, bytes: Uint8Array): Promise<DesktopFileSave>;
+  /** How many folders of the player's files the shell keeps without reading them. */
+  unreadableCopies(): Promise<number>;
+  /** Opens the shell's folder that holds them in the system's file manager. */
+  showUnreadableCopies(): Promise<void>;
 }
 
 export function desktopMaps(): DesktopMaps | null {

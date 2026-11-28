@@ -1,5 +1,6 @@
+import type { Stats } from 'node:fs';
 import { constants } from 'node:fs';
-import { copyFile, link, mkdir, open, rename, rm } from 'node:fs/promises';
+import { copyFile, link, lstat, mkdir, open, rename, rm } from 'node:fs/promises';
 import { setTimeout as sleep } from 'node:timers/promises';
 
 /** What Windows answers a rename over a file another process holds open for a moment, such as an
@@ -26,6 +27,22 @@ export function retryingRename(
       }
     }
   };
+}
+
+/** What `lstat` answers where nothing is: the entry, or a folder on its path, is missing. */
+const ABSENT_CODES: ReadonlySet<string> = new Set(['ENOENT', 'ENOTDIR']);
+
+/** The entry at `path` as `lstat` sees it, or null where nothing is. Any other failure (a refused
+ *  permission, an I/O error) throws, so a read that cannot tell fails and is tried again, never taken
+ *  for a loss. */
+export async function presentEntry(path: string): Promise<Stats | null> {
+  try {
+    return await lstat(path);
+  } catch (error) {
+    const code = (error as NodeJS.ErrnoException | null)?.code;
+    if (code !== undefined && ABSENT_CODES.has(code)) return null;
+    throw error;
+  }
 }
 
 /** What a file system answers a folder flush it cannot make: some shared-folder mounts refuse a

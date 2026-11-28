@@ -578,6 +578,7 @@ describe('an installed map store over the desktop shell', () => {
     drop: async () => ({ kind: 'cancelled' }),
     cancelPick: async () => {},
     saveFile: async () => ({ kind: 'cancelled' }),
+    showUnreadableCopies: async () => {},
   });
   const fullDisk: MapDisk = {
     ...nodeMapDisk,
